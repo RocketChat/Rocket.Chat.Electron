@@ -26,7 +26,7 @@ import { setupServerViewDisplayMedia } from '../../../screenSharing/serverViewSc
 import { SERVER_DOCUMENT_VIEWER_OPEN_URL } from '../../../servers/actions';
 import { attachBootWatchdog } from '../../../servers/bootWatchdog';
 import type { Server } from '../../../servers/common';
-import { getServerLoadUrl } from '../../../servers/common';
+import { getServerLoadUrl, redactServerUrl } from '../../../servers/common';
 import { reloadAfterStorageWipe } from '../../../servers/reloadAfterStorageWipe';
 import { dispatch, listen, select } from '../../../store';
 import { openExternal } from '../../../utils/browserLauncher';
@@ -451,7 +451,9 @@ const initializeServerWebContentsAfterAttach = (
     stopWaitingForServer = waitUntilReachable(guestWebContents, serverUrl, {
       onReachable: () => {
         stopWaitingForServer = undefined;
-        loggers.servers.info(`Server is reachable again: ${serverUrl}`);
+        loggers.servers.info(
+          `Server is reachable again: ${redactServerUrl(serverUrl)}`
+        );
         reloadServerView();
       },
       backoff: reconnectBackoff,
@@ -523,7 +525,9 @@ const initializeServerWebContentsAfterAttach = (
 
   const handleUnresponsive = (): void => {
     markUnresponsive(guestWebContents);
-    loggers.servers.warn(`Server view became unresponsive: ${serverUrl}`);
+    loggers.servers.warn(
+      `Server view became unresponsive: ${redactServerUrl(serverUrl)}`
+    );
     if (!isServerStillAdded()) {
       return;
     }
@@ -540,7 +544,9 @@ const initializeServerWebContentsAfterAttach = (
   const handleResponsive = (): void => {
     markResponsive(guestWebContents);
     failures.clear();
-    loggers.servers.info(`Server view became responsive again: ${serverUrl}`);
+    loggers.servers.info(
+      `Server view became responsive again: ${redactServerUrl(serverUrl)}`
+    );
     if (!isServerStillAdded()) {
       return;
     }
@@ -579,7 +585,9 @@ const initializeServerWebContentsAfterAttach = (
       reloadServerView();
     },
     onRecovered: () => {
-      loggers.servers.info(`Server view loaded after all: ${serverUrl}`);
+      loggers.servers.info(
+        `Server view loaded after all: ${redactServerUrl(serverUrl)}`
+      );
       stopReconnecting();
       failures.clear();
       if (!isServerStillAdded()) {
@@ -606,7 +614,7 @@ const initializeServerWebContentsAfterAttach = (
       return;
     }
     loggers.servers.error(
-      `Server view renderer is gone (${details.reason}, exit code ${details.exitCode}): ${serverUrl}`
+      `Server view renderer is gone (${details.reason}, exit code ${details.exitCode}): ${redactServerUrl(serverUrl)}`
     );
     if (guestWebContents.isDestroyed() || !isServerStillAdded()) {
       return;

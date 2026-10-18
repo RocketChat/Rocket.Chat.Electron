@@ -25,6 +25,7 @@ import {
   WEBVIEW_GIT_COMMIT_HASH_CHANGED,
 } from '../../ui/actions';
 import * as urls from '../../urls';
+import { redactServerUrl } from '../common';
 import type { Server } from '../common';
 import type {
   CloudInfo,
@@ -229,7 +230,10 @@ const loadFromCache = (serverUrl: string): SupportedVersions | undefined => {
     if (!cached) return undefined;
     return cached as SupportedVersions;
   } catch (error) {
-    console.warn(`Error loading cache for ${serverUrl}:`, error);
+    console.warn(
+      `Error loading cache for ${redactServerUrl(serverUrl)}:`,
+      error
+    );
     return undefined;
   }
 };
@@ -238,7 +242,10 @@ const saveToCache = (serverUrl: string, data: SupportedVersions): void => {
   try {
     supportedVersionsStore.set(getCacheKey(serverUrl), data);
   } catch (error) {
-    console.warn(`Error saving cache for ${serverUrl}:`, error);
+    console.warn(
+      `Error saving cache for ${redactServerUrl(serverUrl)}:`,
+      error
+    );
   }
 };
 
@@ -305,13 +312,16 @@ const getUniqueId = async (
     const value = data?.settings?.[0]?.value;
 
     if (!value) {
-      console.warn(`No unique ID found for server ${url}`);
+      console.warn(`No unique ID found for server ${redactServerUrl(url)}`);
       return null;
     }
 
     return value;
   } catch (error) {
-    console.warn(`Error fetching unique ID for server ${url}:`, error);
+    console.warn(
+      `Error fetching unique ID for server ${redactServerUrl(url)}:`,
+      error
+    );
     return null;
   }
 };

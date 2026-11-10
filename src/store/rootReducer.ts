@@ -5,6 +5,7 @@ import { appPath } from '../app/reducers/appPath';
 import { appVersion } from '../app/reducers/appVersion';
 import { machineTheme } from '../app/reducers/machineTheme';
 import { mainWindowTitle } from '../app/reducers/mainWindowTitle';
+import { overriddenSettingKeys } from '../app/reducers/overriddenSettingKeys';
 import { screenCaptureFallbackForced } from '../app/reducers/screenCaptureFallbackForced';
 import { DEEP_LINKS_SERVER_ADDED } from '../deepLinks/actions';
 import { downloads } from '../downloads/reducers/downloads';
@@ -128,6 +129,7 @@ const combinedReducer = combineReducers({
   mainWindowTitle,
   machineTheme,
   newUpdateVersion,
+  overriddenSettingKeys,
   openDialog,
   rootWindowIcon,
   rootWindowState,

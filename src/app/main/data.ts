@@ -14,7 +14,10 @@ import {
 import { APP_SETTINGS_LOADED } from '../actions';
 import { selectPersistableValues } from '../selectors';
 import { setSaveSettingsBeforeRelaunch } from './app';
-import { getMachineOverriddenSettingsPath } from './machineSettingsPath';
+import {
+  getAppOverriddenSettingsPath,
+  getUserDataOverriddenSettingsPath,
+} from './overriddenSettings';
 import {
   flushPersistedValues,
   getPersistedMeta,
@@ -27,10 +30,7 @@ const loadUserDataOverriddenSettings = async (): Promise<
   Record<string, string>
 > => {
   try {
-    const filePath = path.join(
-      app.getPath('userData'),
-      'overridden-settings.json'
-    );
+    const filePath = getUserDataOverriddenSettingsPath();
     const content = await fs.promises.readFile(filePath, 'utf8');
     const json = JSON.parse(content);
 
@@ -44,14 +44,7 @@ const loadAppAsarOverriddenSettings = async (): Promise<
   Record<string, string>
 > => {
   try {
-    let filePath = path.join(
-      app.getAppPath(),
-      app.getAppPath().endsWith('app.asar') ? '..' : '.',
-      'overridden-settings.json'
-    );
-
-    filePath = getMachineOverriddenSettingsPath() ?? filePath;
-
+    const filePath = getAppOverriddenSettingsPath();
     const content = await fs.promises.readFile(filePath, 'utf8');
     const json = JSON.parse(content);
 
@@ -280,6 +273,7 @@ export const mergePersistableValues = async (
       isContextMenuEnabledOverride,
       isDeveloperModeEnabledOverride,
       isAddNewServersEnabledOverride,
+      overriddenSettingKeys: Object.keys(mergedOverrides),
     },
   });
 

@@ -345,6 +345,7 @@
       "logging": "Logging",
       "telephony": "Telephony",
       "videoCalls": "Video calls",
+      "performance": "Performance",
       "advanced": "Advanced",
       "experimental": "Experimental",
       "uiPreview": "Web UI preview"

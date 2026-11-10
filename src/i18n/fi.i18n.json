@@ -356,7 +356,8 @@
     },
     "sections": {
       "experimental": "Kokeellinen",
-      "uiPreview": "Verkkokäyttöliittymän esikatselu"
+      "uiPreview": "Verkkokäyttöliittymän esikatselu",
+      "performance": "Suorituskyky"
     }
   },
   "error": {

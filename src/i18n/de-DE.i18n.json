@@ -352,7 +352,8 @@
       "videoCalls": "Videoanrufe",
       "advanced": "Erweitert",
       "experimental": "Experimentell",
-      "uiPreview": "Web-UI-Vorschau"
+      "uiPreview": "Web-UI-Vorschau",
+      "performance": "Leistung"
     },
     "options": {
       "report": {

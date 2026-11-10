@@ -356,7 +356,8 @@
     },
     "sections": {
       "experimental": "Expérimental",
-      "uiPreview": "Aperçu de l'interface web"
+      "uiPreview": "Aperçu de l'interface web",
+      "performance": "Performances"
     }
   },
   "error": {

@@ -78,7 +78,8 @@
     },
     "sections": {
       "experimental": "Eksperimentelt",
-      "uiPreview": "Førehandsvising av nettgrensesnitt"
+      "uiPreview": "Førehandsvising av nettgrensesnitt",
+      "performance": "Yting"
     }
   },
   "serverInfo": {

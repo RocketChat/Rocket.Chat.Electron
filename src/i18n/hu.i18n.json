@@ -251,6 +251,7 @@
     "certificates": "Tanúsítványok",
     "developer": "Fejlesztő",
     "sections": {
+      "performance": "Teljesítmény",
       "logging": "Naplózás",
       "experimental": "Kísérleti",
       "uiPreview": "Webes felület előnézete"

@@ -207,7 +207,8 @@
     },
     "sections": {
       "experimental": "実験的機能",
-      "uiPreview": "Web UI プレビュー"
+      "uiPreview": "Web UI プレビュー",
+      "performance": "パフォーマンス"
     }
   },
   "error": {

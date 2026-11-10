@@ -390,7 +390,8 @@
     },
     "sections": {
       "experimental": "Experimentellt",
-      "uiPreview": "Förhandsvisning av webbgränssnitt"
+      "uiPreview": "Förhandsvisning av webbgränssnitt",
+      "performance": "Prestanda"
     }
   },
   "error": {

@@ -230,7 +230,8 @@
     },
     "sections": {
       "experimental": "Eksperymentalne",
-      "uiPreview": "Podgląd interfejsu webowego"
+      "uiPreview": "Podgląd interfejsu webowego",
+      "performance": "Wydajność"
     }
   },
   "error": {

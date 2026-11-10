@@ -83,7 +83,8 @@
     },
     "sections": {
       "experimental": "Sperimentale",
-      "uiPreview": "Anteprima dell'interfaccia web"
+      "uiPreview": "Anteprima dell'interfaccia web",
+      "performance": "Prestazioni"
     }
   },
   "tabBar": {

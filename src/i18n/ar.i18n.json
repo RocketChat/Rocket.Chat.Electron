@@ -78,7 +78,8 @@
     },
     "sections": {
       "experimental": "تجريبي",
-      "uiPreview": "معاينة واجهة الويب"
+      "uiPreview": "معاينة واجهة الويب",
+      "performance": "الأداء"
     }
   },
   "serverInfo": {

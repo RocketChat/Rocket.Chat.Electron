@@ -220,7 +220,8 @@
     },
     "sections": {
       "experimental": "Deneysel",
-      "uiPreview": "Web arayüzü önizlemesi"
+      "uiPreview": "Web arayüzü önizlemesi",
+      "performance": "Performans"
     }
   },
   "error": {

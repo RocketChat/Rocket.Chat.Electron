@@ -199,7 +199,8 @@
     },
     "sections": {
       "experimental": "實驗性功能",
-      "uiPreview": "Web 介面預覽"
+      "uiPreview": "Web 介面預覽",
+      "performance": "效能"
     }
   },
   "error": {

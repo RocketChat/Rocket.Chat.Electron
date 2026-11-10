@@ -376,7 +376,8 @@
     },
     "sections": {
       "experimental": "Experimental",
-      "uiPreview": "Prévia de UI web"
+      "uiPreview": "Prévia de UI web",
+      "performance": "Desempenho"
     }
   },
   "error": {

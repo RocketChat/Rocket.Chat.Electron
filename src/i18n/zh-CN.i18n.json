@@ -256,7 +256,8 @@
     },
     "sections": {
       "experimental": "实验性功能",
-      "uiPreview": "Web 界面预览"
+      "uiPreview": "Web 界面预览",
+      "performance": "性能"
     }
   },
   "error": {

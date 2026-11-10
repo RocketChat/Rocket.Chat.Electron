@@ -262,6 +262,13 @@ export const mergePersistableValues = async (
       ? null
       : mergedOverrides.isAddNewServersEnabled === true ||
         String(mergedOverrides.isAddNewServersEnabled).toLowerCase() === 'true';
+  // Shown unless the administrator explicitly turns it off.
+  const isPerformanceSettingsSectionEnabled = !(
+    mergedOverrides.isPerformanceSettingsSectionEnabled === false ||
+    String(
+      mergedOverrides.isPerformanceSettingsSectionEnabled
+    ).toLowerCase() === 'false'
+  );
 
   dispatch({
     type: APP_SETTINGS_LOADED,
@@ -273,6 +280,7 @@ export const mergePersistableValues = async (
       isContextMenuEnabledOverride,
       isDeveloperModeEnabledOverride,
       isAddNewServersEnabledOverride,
+      isPerformanceSettingsSectionEnabled,
       overriddenSettingKeys: Object.keys(mergedOverrides),
     },
   });

@@ -533,6 +533,7 @@ The app reads `overridden-settings.json` from the per-user folder (`%APPDATA%\Ro
 | `isContextMenuEnabled`             | boolean | `true`  | Show the right-click menu inside workspaces. When set, it locks the **View > Right-click menu** item. |
 | `isHardwareAccelerationEnabled`    | boolean | `true`  | Use the GPU to draw the app. `false` turns hardware acceleration off from the first launch, the same as `--disable-gpu`. |
 | `isTransparentWindowEnabled`       | boolean | `false` | macOS only. Show the vibrancy material behind the app window. It uses more GPU power, also when the app is idle. |
+| `isPerformanceSettingsSectionEnabled` | boolean | `true` | Show the **Performance** section in the settings window. `false` hides the section and its settings from the sidebar and the search. The settings keep their values, and this file can still set them. |
 
 `isContextMenuEnabled` is a lock. The other settings in this table set a value
 when the app starts, and the user can change it until the next start. When

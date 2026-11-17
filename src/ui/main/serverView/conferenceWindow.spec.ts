@@ -24,6 +24,7 @@ jest.mock('electron', () => ({
 
 jest.mock('../../../ipc/main', () => ({
   handle: jest.fn(),
+  setTrustedSenderCheck: jest.fn(),
 }));
 
 jest.mock('../../../navigation/main', () => ({

@@ -32,7 +32,10 @@ jest.mock('electron', () => ({
   powerMonitor: { on: jest.fn(), off: jest.fn() },
 }));
 
-jest.mock('../../../ipc/main', () => ({ handle: jest.fn() }));
+jest.mock('../../../ipc/main', () => ({
+  handle: jest.fn(),
+  setTrustedSenderCheck: jest.fn(),
+}));
 jest.mock('../../../navigation/main', () => ({ isProtocolAllowed: jest.fn() }));
 jest.mock('../../../screenSharing/serverViewScreenSharing', () => ({
   setupServerViewDisplayMedia: jest.fn(),

@@ -1,5 +1,5 @@
 import styled from '@emotion/styled';
-import { MessageHighlight } from '@rocket.chat/fuselage';
+import { Icon, MessageHighlight } from '@rocket.chat/fuselage';
 import DOMPurify from 'dompurify';
 import { Marked } from 'marked';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -64,6 +64,11 @@ const Body = styled.div`
 
   & a[data-agent-chip] {
     text-decoration: none;
+  }
+
+  & a[data-agent-chip] .rcx-icon {
+    vertical-align: text-bottom;
+    margin-inline-end: 2px;
   }
 
   & code {
@@ -168,14 +173,15 @@ export const AgentMarkdown = ({
         parent.setAttribute('data-agent-gallery', '');
     }
     setImageSlots(slots);
-    // A bare link into a workspace shows the room it opens, like a room mention.
+    // Each link into a workspace shows as a chip, like a room mention.
     const chips = [...element.querySelectorAll<HTMLElement>('a[href]')].flatMap(
       (anchor) => {
         const href = anchor.getAttribute('href') ?? '';
-        const chip =
-          anchor.textContent?.trim() === href
-            ? chipForWorkspaceLink(href, workspaceUrls)
-            : undefined;
+        const chip = chipForWorkspaceLink(
+          href,
+          workspaceUrls,
+          anchor.textContent ?? ''
+        );
         if (!chip) return [];
         anchor.textContent = '';
         anchor.title = href;
@@ -186,9 +192,18 @@ export const AgentMarkdown = ({
     setChipSlots(chips);
   }, [html, conversationId, workspaceUrls]);
 
-  const chipLabel = ({ kind, room }: WorkspaceLinkChip) => {
+  // The icon names the kind, so a room label drops its own # or @.
+  const chipLabel = ({ kind, room, label }: WorkspaceLinkChip) => {
+    if (kind === 'room' && (label ?? room))
+      return (label ?? room ?? '').replace(/^[#@]/, '');
+    if (label) return label;
     if (!room) return t(`agent.linkChip.direct.${kind}`);
-    return kind === 'room' ? room : t(`agent.linkChip.${kind}`, { room });
+    return t(`agent.linkChip.${kind}`, { room });
+  };
+
+  const chipIcon = ({ kind, room }: WorkspaceLinkChip) => {
+    if (kind !== 'room') return kind;
+    return room?.startsWith('#') ? 'hashtag' : 'at';
   };
 
   // A native listener, because React does not pass clicks inside the image
@@ -226,7 +241,12 @@ export const AgentMarkdown = ({
         )}
       {chipSlots.map(({ slot, chip }, index) =>
         createPortal(
-          <MessageHighlight variant='link' clickable>
+          <MessageHighlight
+            variant='link'
+            clickable
+            data-agent-chip-kind={chip.kind}
+          >
+            <Icon name={chipIcon(chip)} size='x16' />
             {chipLabel(chip)}
           </MessageHighlight>,
           slot,

@@ -30,6 +30,22 @@ describe('chipForWorkspaceLink', () => {
   });
 
   it.each([
+    [
+      'https://chat.example.com/channel/general?msg=abc',
+      ' Bob on the release ',
+      { kind: 'message', room: '#general', label: 'Bob on the release' },
+    ],
+    [
+      'https://chat.example.com/channel/general',
+      'https://chat.example.com/channel/general',
+      { kind: 'room', room: '#general' },
+    ],
+    ['https://chat.example.com/direct/bob', '', { kind: 'room', room: '@bob' }],
+  ])('a link to %s with the text "%s" is a chip', (href, text, chip) => {
+    expect(chipForWorkspaceLink(href, WORKSPACES, text)).toEqual(chip);
+  });
+
+  it.each([
     'https://example.com/channel/general',
     'https://chat.example.com/home',
     'https://chat.example.com/channel/general/files',

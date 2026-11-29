@@ -461,6 +461,29 @@ export const AgentView = ({
     );
   }
 
+  const conversationList = (
+    <ConversationList
+      workspaces={workspaces}
+      workspaceUrl={workspaceUrl}
+      onSelectWorkspace={selectWorkspace}
+      conversations={conversations}
+      selectedId={selectedId}
+      onSelect={(id) => {
+        setSelectedId(id);
+        setError(null);
+        closeListIfNarrow();
+      }}
+      onMenu={(id) =>
+        invoke('agent/conversation-menu', id).catch((caught) =>
+          setError(errorMessage(caught))
+        )
+      }
+      onNew={startNewConversation}
+      statuses={statuses}
+      fill={isNarrow}
+    />
+  );
+
   return (
     <Box
       display='flex'
@@ -468,27 +491,7 @@ export const AgentView = ({
       flexGrow={1}
       style={{ minHeight: 0, minWidth: 0 }}
     >
-      {isListOpen && (
-        <ConversationList
-          workspaces={workspaces}
-          workspaceUrl={workspaceUrl}
-          onSelectWorkspace={selectWorkspace}
-          conversations={conversations}
-          selectedId={selectedId}
-          onSelect={(id) => {
-            setSelectedId(id);
-            setError(null);
-            closeListIfNarrow();
-          }}
-          onMenu={(id) =>
-            invoke('agent/conversation-menu', id).catch((caught) =>
-              setError(errorMessage(caught))
-            )
-          }
-          onNew={startNewConversation}
-          statuses={statuses}
-        />
-      )}
+      {isListOpen && !isNarrow && conversationList}
       <Box
         display='flex'
         flexDirection='column'
@@ -543,90 +546,105 @@ export const AgentView = ({
           )}
           {headerActions}
         </Box>
-        {setupStep ? (
-          <Box flexGrow={1} style={{ overflowY: 'auto', minHeight: 0 }}>
-            {setupStep}
-          </Box>
-        ) : (
-          <>
-            {selectedId ? (
-              <TranscriptLog
-                conversationId={selectedId}
-                entries={entries}
-                isWorking={isWorking}
-                respondingRequests={respondingRequests}
-                onRespondToPermission={respondToPermission}
-              />
-            ) : (
-              <Box
-                display='flex'
-                flexGrow={1}
-                alignItems='center'
-                justifyContent='center'
-                padding={24}
-              >
-                <States>
-                  <StatesIcon name='stars' />
-                  <StatesTitle>
-                    {t('agent.empty.title', {
-                      workspace:
-                        workspaces.find(({ url }) => url === workspaceUrl)
-                          ?.title ?? '',
-                    })}
-                  </StatesTitle>
-                  <StatesSubtitle>
-                    {t('agent.empty.description')}
-                  </StatesSubtitle>
-                </States>
-              </Box>
-            )}
-            {statusLine && (
-              <Box
-                display='flex'
-                alignItems='center'
-                gap={8}
-                paddingInline={16}
-                paddingBlock={4}
-                fontScale='c1'
-                color={statusLine.isError ? 'danger' : 'hint'}
-                role='status'
-              >
-                {!statusLine.isError && <Throbber size='x8' inheritColor />}
-                {statusLine.text}
-              </Box>
-            )}
-            <Composer
-              text={text}
-              onTextChange={setText}
-              links={links}
-              onRemoveLink={(link) =>
-                setLinks((current) => current.filter((item) => item !== link))
-              }
-              quote={quote}
-              onRemoveQuote={() => setQuote(null)}
-              images={images}
-              onImagesChange={setImages}
-              config={config}
-              onConfigChange={changeConfig}
-              onError={setError}
-              onMention={(mention) =>
-                setMentions((current) =>
-                  current.some(
-                    ({ kind, id }) => kind === mention.kind && id === mention.id
+        <Box
+          display='flex'
+          flexDirection='column'
+          flexGrow={1}
+          position='relative'
+          style={{ minHeight: 0 }}
+        >
+          {setupStep ? (
+            <Box flexGrow={1} style={{ overflowY: 'auto', minHeight: 0 }}>
+              {setupStep}
+            </Box>
+          ) : (
+            <>
+              {selectedId ? (
+                <TranscriptLog
+                  conversationId={selectedId}
+                  entries={entries}
+                  isWorking={isWorking}
+                  respondingRequests={respondingRequests}
+                  onRespondToPermission={respondToPermission}
+                />
+              ) : (
+                <Box
+                  display='flex'
+                  flexGrow={1}
+                  alignItems='center'
+                  justifyContent='center'
+                  padding={24}
+                >
+                  <States>
+                    <StatesIcon name='stars' />
+                    <StatesTitle>
+                      {t('agent.empty.title', {
+                        workspace:
+                          workspaces.find(({ url }) => url === workspaceUrl)
+                            ?.title ?? '',
+                      })}
+                    </StatesTitle>
+                    <StatesSubtitle>
+                      {t('agent.empty.description')}
+                    </StatesSubtitle>
+                  </States>
+                </Box>
+              )}
+              {statusLine && (
+                <Box
+                  display='flex'
+                  alignItems='center'
+                  gap={8}
+                  paddingInline={16}
+                  paddingBlock={4}
+                  fontScale='c1'
+                  color={statusLine.isError ? 'danger' : 'hint'}
+                  role='status'
+                >
+                  {!statusLine.isError && <Throbber size='x8' inheritColor />}
+                  {statusLine.text}
+                </Box>
+              )}
+              <Composer
+                text={text}
+                onTextChange={setText}
+                links={links}
+                onRemoveLink={(link) =>
+                  setLinks((current) => current.filter((item) => item !== link))
+                }
+                quote={quote}
+                onRemoveQuote={() => setQuote(null)}
+                images={images}
+                onImagesChange={setImages}
+                config={config}
+                onConfigChange={changeConfig}
+                onError={setError}
+                onMention={(mention) =>
+                  setMentions((current) =>
+                    current.some(
+                      ({ kind, id }) =>
+                        kind === mention.kind && id === mention.id
+                    )
+                      ? current
+                      : [...current, mention]
                   )
-                    ? current
-                    : [...current, mention]
-                )
-              }
-              workspaceUrl={workspaceUrl}
-              isWorking={isWorking}
-              disabled={hasCredentials !== true}
-              onSend={send}
-              onStop={stop}
-              inputRef={inputRef}
-            />
-          </>
-        )}
+                }
+                workspaceUrl={workspaceUrl}
+                isWorking={isWorking}
+                disabled={hasCredentials !== true}
+                onSend={send}
+                onStop={stop}
+                inputRef={inputRef}
+              />
+            </>
+          )}
+          {/* In the side panel the list covers the conversation, which stays mounted under it. */}
+          {isListOpen && isNarrow && (
+            <Box position='absolute' bg='light' style={{ inset: 0, zIndex: 1 }}>
+              {conversationList}
+            </Box>
+          )}
+        </Box>
       </Box>
     </Box>
   );

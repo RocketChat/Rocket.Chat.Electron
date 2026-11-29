@@ -62,6 +62,8 @@ type ConversationListProps = {
   onMenu: (id: string) => void;
   onNew: () => void;
   statuses: Record<string, { status: AgentStatus }>;
+  /** Takes the whole width of its container instead of a side column. */
+  fill?: boolean;
 };
 
 export const ConversationList = ({
@@ -74,6 +76,7 @@ export const ConversationList = ({
   onMenu,
   onNew,
   statuses,
+  fill = false,
 }: ConversationListProps) => {
   const { t, i18n } = useTranslation();
   const activity = useSelector(({ agentActivity }: RootState) => agentActivity);
@@ -145,9 +148,13 @@ export const ConversationList = ({
       flexDirection='column'
       gap={8}
       padding={12}
-      borderInlineEndWidth={1}
+      borderInlineEndWidth={fill ? 0 : 1}
       borderColor='extra-light'
-      style={{ width: 240, minWidth: 240, minHeight: 0 }}
+      style={
+        fill
+          ? { width: '100%', height: '100%', minHeight: 0 }
+          : { width: 240, minWidth: 240, minHeight: 0 }
+      }
     >
       {/* The Select grows to fill a flex column; its own row keeps its height. */}
       {/* The legacy Select's chevron takes the text color around it. */}

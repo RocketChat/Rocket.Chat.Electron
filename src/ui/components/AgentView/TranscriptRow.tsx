@@ -8,12 +8,14 @@ import { permissionRequestId } from './transcript';
 
 type TranscriptRowProps = {
   entry: AgentEntry;
+  conversationId: string | null;
   respondingRequests: ReadonlySet<string>;
   onRespondToPermission: (requestId: string, optionId: string | null) => void;
 };
 
 export const TranscriptRow = ({
   entry,
+  conversationId,
   respondingRequests,
   onRespondToPermission,
 }: TranscriptRowProps) => {
@@ -21,7 +23,7 @@ export const TranscriptRow = ({
     case 'user':
       return <UserRow entry={entry} />;
     case 'agent':
-      return <AgentRow entry={entry} />;
+      return <AgentRow entry={entry} conversationId={conversationId} />;
     case 'thought':
       return <ThoughtRow entry={entry} />;
     case 'tool':

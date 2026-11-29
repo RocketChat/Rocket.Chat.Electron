@@ -1,5 +1,6 @@
 import type { JsonRpcRequest, JsonRpcResponse, Upstream } from './gate';
 import {
+  collectUrls,
   createCoreMcpUpstream,
   createRestHistoryReader,
   createGate,
@@ -442,5 +443,24 @@ describe('startGateServer', () => {
     } finally {
       await server.close();
     }
+  });
+});
+
+describe('collectUrls', () => {
+  it('finds absolute links and workspace upload paths in a tool result', () => {
+    const inner = JSON.stringify({
+      messages: [
+        {
+          msg: 'see https://example.org/a.png and https://example.org/a.png',
+          attachments: [{ image_url: '/file-upload/F1/shot.png' }],
+        },
+      ],
+    });
+    const result = JSON.stringify({ content: [{ type: 'text', text: inner }] });
+
+    expect(collectUrls(result, WORKSPACE).sort()).toEqual([
+      `${WORKSPACE}/file-upload/F1/shot.png`,
+      'https://example.org/a.png',
+    ]);
   });
 });

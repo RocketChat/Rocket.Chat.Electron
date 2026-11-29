@@ -113,6 +113,7 @@ export const createAgentManager = ({
       createGate({
         upstream: createCoreMcpUpstream(credentials),
         workspaceUrl: conversation.workspaceUrl,
+        onSeenUrls: (urls) => store.addSeenUrls(conversationId, urls),
         readHistoryOverRest: createRestHistoryReader(credentials),
       })
     );

@@ -4,6 +4,7 @@ import type {
   AgentConversation,
   AgentEntry,
   AgentHandOff,
+  AgentImageResolution,
   AgentPanelEvent,
 } from '../agent/common';
 import type { Download } from '../downloads/common';
@@ -117,6 +118,12 @@ type ChannelToArgsMap = {
   'agent/event': (event: AgentPanelEvent) => void;
   'agent/hand-off': (handOff: AgentHandOff) => void;
   'agent/attach-view': () => AgentHandOff | null;
+  'agent/resolve-image': (
+    conversationId: string,
+    src: string,
+    approved: boolean
+  ) => AgentImageResolution;
+  'agent/save-image': (dataUrl: string, name: string) => boolean;
   'browser/open-url': (url: string) => void;
   'document-viewer/open-window': (
     url: string,

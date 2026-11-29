@@ -2,17 +2,29 @@ import styled from '@emotion/styled';
 import DOMPurify from 'dompurify';
 import { shell } from 'electron';
 import { Marked } from 'marked';
-import type { MouseEvent } from 'react';
-import { useMemo } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
-// Loading an image would send its URL, which chat content can make the agent fill
-// with private text, so an image shows as a link the user must click.
+import { AgentImage } from './AgentImage';
+
+const HTML_ESCAPES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
+
+// The view never loads an image URL itself: each image becomes a slot that `AgentImage` fills.
 const marked = new Marked({
   gfm: true,
   breaks: true,
   renderer: {
     image: ({ href, text }) =>
-      `<a href="${encodeURI(href)}">${text || href}</a>`,
+      `<span data-agent-image="${escapeHtml(href)}" data-alt="${escapeHtml(text)}">${escapeHtml(text || href)}</span>`,
   },
 });
 
@@ -73,8 +85,17 @@ const Body = styled.div`
 
 const OPENABLE = ['http:', 'https:', 'mailto:'];
 
-/** Agent text is untrusted: it is sanitized, and its links open in the browser. */
-export const AgentMarkdown = ({ text }: { text: string }) => {
+/** Agent text is untrusted: it is sanitized, its links open in the browser, and its images load through the main process. */
+export const AgentMarkdown = ({
+  text,
+  conversationId,
+}: {
+  text: string;
+  conversationId: string | null;
+}) => {
+  const body = useRef<HTMLDivElement>(null);
+  const [imageSlots, setImageSlots] = useState<HTMLElement[]>([]);
+
   const html = useMemo(
     () =>
       DOMPurify.sanitize(marked.parse(text, { async: false }) as string, {
@@ -84,19 +105,55 @@ export const AgentMarkdown = ({ text }: { text: string }) => {
     [text]
   );
 
-  const handleClick = (event: MouseEvent<HTMLDivElement>) => {
-    const anchor = (event.target as HTMLElement).closest('a');
-    if (!anchor) return;
-    event.preventDefault();
-    try {
-      const url = new URL(anchor.getAttribute('href') ?? '');
-      if (OPENABLE.includes(url.protocol)) void shell.openExternal(url.href);
-    } catch {
-      // Not a URL: nothing to open.
-    }
-  };
+  // The HTML is written here, not through React, so a re-render never replaces
+  // the image slots that the portals below render into.
+  useLayoutEffect(() => {
+    const element = body.current;
+    if (!element) return;
+    element.innerHTML = html;
+    const slots = [
+      ...element.querySelectorAll<HTMLElement>('span[data-agent-image]'),
+    ];
+    // The alt text is only a fallback for a view without a conversation.
+    if (conversationId) for (const slot of slots) slot.textContent = '';
+    setImageSlots(slots);
+  }, [html, conversationId]);
+
+  // A native listener, because React does not pass clicks inside the image
+  // portals through this element.
+  useEffect(() => {
+    const element = body.current;
+    if (!element) return undefined;
+    const openLink = (event: MouseEvent) => {
+      const anchor = (event.target as HTMLElement).closest('a');
+      if (!anchor) return;
+      event.preventDefault();
+      try {
+        const url = new URL(anchor.getAttribute('href') ?? '');
+        if (OPENABLE.includes(url.protocol)) void shell.openExternal(url.href);
+      } catch {
+        // Not a URL: nothing to open.
+      }
+    };
+    element.addEventListener('click', openLink);
+    return () => element.removeEventListener('click', openLink);
+  }, []);
 
   return (
-    <Body onClick={handleClick} dangerouslySetInnerHTML={{ __html: html }} />
+    <>
+      <Body ref={body} data-agent-answer />
+      {conversationId &&
+        imageSlots.map((slot, index) =>
+          createPortal(
+            <AgentImage
+              conversationId={conversationId}
+              src={slot.dataset.agentImage ?? ''}
+              alt={slot.dataset.alt ?? ''}
+            />,
+            slot,
+            `${index}:${slot.dataset.agentImage}`
+          )
+        )}
+    </>
   );
 };

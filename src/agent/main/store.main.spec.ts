@@ -136,4 +136,25 @@ describe('openAgentStore', () => {
     expect(store.listEntries(id)).toEqual([]);
     store.close();
   });
+
+  it('remembers the URLs seen in workspace data for each conversation', () => {
+    const store = openAgentStore(':memory:', now);
+    const a = store.createConversation({
+      workspaceUrl: 'https://chat.example.com/',
+      title: 'A',
+      agent: 'claude',
+    });
+    const b = store.createConversation({
+      workspaceUrl: 'https://chat.example.com/',
+      title: 'B',
+      agent: 'claude',
+    });
+
+    store.addSeenUrls(a.id, ['https://example.org/x.png']);
+    store.addSeenUrls(a.id, ['https://example.org/x.png']);
+
+    expect(store.hasSeenUrl(a.id, 'https://example.org/x.png')).toBe(true);
+    expect(store.hasSeenUrl(b.id, 'https://example.org/x.png')).toBe(false);
+    store.close();
+  });
 });

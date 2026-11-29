@@ -1054,6 +1054,21 @@
       "userId": "User ID",
       "token": "Personal access token",
       "save": "Save"
+    },
+    "image": {
+      "loading": "Loading image",
+      "load": "Load image",
+      "seen": "This URL was posted in the workspace.",
+      "unseen": "This URL is not in the workspace data. The agent wrote it.",
+      "unavailable": "Image unavailable",
+      "preview": "Open image",
+      "close": "Close",
+      "fit": "Fit to window",
+      "zoom": "Zoom",
+      "zoomable": "{{name}}, image you can zoom. Click or press Enter to zoom, pinch or press plus and minus to change the zoom, drag to move.",
+      "save": "Save image",
+      "previous": "Previous image",
+      "next": "Next image"
     }
   }
 }

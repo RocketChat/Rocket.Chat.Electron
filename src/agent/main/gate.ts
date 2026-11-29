@@ -167,6 +167,26 @@ export const parseWorkspaceLink = (
   };
 };
 
+const ABSOLUTE_URL = /https?:\/\/[^\s"'<>\\)\]]+/g;
+// Rocket.Chat keeps uploads and avatars as paths on the workspace. Tool results
+// hold JSON inside JSON, so a path can end with an escaped quote.
+const WORKSPACE_PATH = /"(\/(?:file-upload|avatar|ufs)\/[^"\\]+)\\?"/g;
+
+/** Lists the distinct absolute URLs in a piece of workspace data. */
+export const collectUrls = (text: string, workspaceUrl: string): string[] => {
+  const urls = new Set<string>();
+  const add = (candidate: string, base?: string) => {
+    try {
+      urls.add(new URL(candidate, base).href);
+    } catch {
+      // Not a URL.
+    }
+  };
+  for (const [url] of text.matchAll(ABSOLUTE_URL)) add(url);
+  for (const [, path] of text.matchAll(WORKSPACE_PATH)) add(path, workspaceUrl);
+  return [...urls];
+};
+
 const HISTORY_TOOL_BY_ROOM_TYPE: Record<string, string> = {
   c: 'get_channels_history',
   p: 'get_groups_history',
@@ -201,11 +221,14 @@ export const createGate = ({
   upstream,
   workspaceUrl,
   onCall,
+  onSeenUrls,
   readHistoryOverRest,
 }: {
   upstream: Upstream;
   workspaceUrl: string;
   onCall?: (call: GateCall) => void;
+  /** Gets the URLs found in each tool result, so images from workspace data can be told apart. */
+  onSeenUrls?: (urls: string[]) => void;
   /** Reads room history from REST when the server's MCP has no history tool yet. */
   readHistoryOverRest?: RestHistoryReader;
 }): Gate => {
@@ -375,6 +398,12 @@ export const createGate = ({
     recent_messages: recentMessages,
   };
 
+  const noteUrls = (result: unknown) => {
+    if (!onSeenUrls || result === undefined) return;
+    const urls = collectUrls(JSON.stringify(result), workspaceUrl);
+    if (urls.length > 0) onSeenUrls(urls);
+  };
+
   const handle = async (
     message: JsonRpcRequest
   ): Promise<JsonRpcResponse | null> => {
@@ -403,7 +432,9 @@ export const createGate = ({
       if (helper) {
         onCall?.({ tool: name as string, allowed: true });
         try {
-          return { jsonrpc: '2.0', id, result: await helper(args) };
+          const result = await helper(args);
+          noteUrls(result);
+          return { jsonrpc: '2.0', id, result };
         } catch (error) {
           return {
             jsonrpc: '2.0',
@@ -426,7 +457,9 @@ export const createGate = ({
         };
       }
       onCall?.({ tool: name, allowed: true });
-      return upstream(message);
+      const response = await upstream(message);
+      noteUrls(response?.result);
+      return response;
     }
 
     // Protocol messages (initialize, ping, notifications) pass through unchanged.

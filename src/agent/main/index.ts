@@ -1,12 +1,14 @@
+import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import type { WebContents } from 'electron';
-import { app, BrowserWindow, safeStorage } from 'electron';
+import { app, BrowserWindow, dialog, safeStorage } from 'electron';
 
 import { handle, invoke } from '../../ipc/main';
 import { dispatch, select } from '../../store';
 import type { AgentCredentials, AgentHandOff } from '../common';
 import { AGENT_CREDENTIALS_SAVED } from '../common';
+import { imageFileFromDataUrl, resolveAgentImage } from './images';
 import type { AgentCommand, AgentManager } from './manager';
 import { createAgentManager, DEFAULT_AGENT_COMMAND } from './manager';
 import type { AgentStore } from './store';
@@ -184,6 +186,44 @@ export const setupAgent = () => {
         error: error instanceof Error ? error.message : String(error),
       };
     }
+  });
+
+  handle('agent/resolve-image', async (_, conversationId, src, approved) => {
+    requireEnabled();
+    const conversation = getStore().getConversation(conversationId);
+    if (!conversation) {
+      return { kind: 'failed' as const, url: src, reason: 'not-found' };
+    }
+    let credentials = null;
+    try {
+      credentials = readCredentials(conversation.workspaceUrl);
+    } catch {
+      // Without a token, workspace images that need a login fail to load.
+    }
+    return resolveAgentImage({
+      src,
+      workspaceUrl: conversation.workspaceUrl,
+      credentials,
+      approved,
+      isSeen: (url) => getStore().hasSeenUrl(conversationId, url),
+    });
+  });
+
+  // The view already holds the bytes, so saving needs no new request.
+  handle('agent/save-image', async (webContents, dataUrl, name) => {
+    requireEnabled();
+    const file = imageFileFromDataUrl(dataUrl, name);
+    if (!file) throw new Error('Not an image');
+    const options = {
+      defaultPath: path.join(app.getPath('downloads'), file.fileName),
+    };
+    const window = BrowserWindow.fromWebContents(webContents);
+    const { canceled, filePath } = window
+      ? await dialog.showSaveDialog(window, options)
+      : await dialog.showSaveDialog(options);
+    if (canceled || !filePath) return false;
+    await writeFile(filePath, file.bytes);
+    return true;
   });
 
   handle('agent/cancel', async (_, conversationId) => {

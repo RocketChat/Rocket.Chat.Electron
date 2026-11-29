@@ -66,6 +66,7 @@ export const TranscriptLog = ({
           <TranscriptRow
             key={entry.ref ?? `row-${index}`}
             entry={entry}
+            conversationId={conversationId}
             respondingRequests={respondingRequests}
             onRespondToPermission={onRespondToPermission}
           />

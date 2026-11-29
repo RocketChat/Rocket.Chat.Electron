@@ -677,6 +677,21 @@
       "userId": "ID do usuário",
       "token": "Token de acesso pessoal",
       "save": "Salvar"
+    },
+    "image": {
+      "loading": "Carregando imagem",
+      "load": "Carregar imagem",
+      "seen": "Esta URL foi publicada no workspace.",
+      "unseen": "Esta URL não está nos dados do workspace. O agente a escreveu.",
+      "unavailable": "Imagem indisponível",
+      "preview": "Abrir imagem",
+      "close": "Fechar",
+      "fit": "Ajustar à janela",
+      "zoom": "Zoom",
+      "zoomable": "{{name}}, imagem com zoom. Clique ou pressione Enter para ampliar, use o gesto de pinça ou as teclas mais e menos para mudar o zoom, arraste para mover.",
+      "save": "Salvar imagem",
+      "previous": "Imagem anterior",
+      "next": "Próxima imagem"
     }
   }
 }

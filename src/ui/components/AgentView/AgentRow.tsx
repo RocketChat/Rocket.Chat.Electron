@@ -6,7 +6,13 @@ import type { AgentEntry } from '../../../agent/common';
 import { useCopiedFeedback } from '../../windowChrome/useCopiedFeedback';
 import { AgentMarkdown } from './AgentMarkdown';
 
-export const AgentRow = ({ entry }: { entry: AgentEntry }) => {
+export const AgentRow = ({
+  entry,
+  conversationId,
+}: {
+  entry: AgentEntry;
+  conversationId: string | null;
+}) => {
   const { t } = useTranslation();
   const [hasCopied, acknowledgeCopy] = useCopiedFeedback(t('agent.copied'));
 
@@ -23,7 +29,7 @@ export const AgentRow = ({ entry }: { entry: AgentEntry }) => {
       color='default'
       fontScale='p2'
     >
-      <AgentMarkdown text={entry.text} />
+      <AgentMarkdown text={entry.text} conversationId={conversationId} />
       <Box display='flex'>
         <IconButton
           tiny

@@ -52,6 +52,11 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS entries_order ON entries (conversation_id, id);
   CREATE UNIQUE INDEX IF NOT EXISTS entries_ref
     ON entries (conversation_id, ref) WHERE ref IS NOT NULL;
+  CREATE TABLE IF NOT EXISTS seen_urls (
+    conversation_id TEXT NOT NULL REFERENCES conversations (id) ON DELETE CASCADE,
+    url TEXT NOT NULL,
+    PRIMARY KEY (conversation_id, url)
+  );
 `;
 
 type ConversationRow = {
@@ -212,6 +217,19 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     touch.run(at, conversationId);
   };
 
+  /** Records URLs that came back in workspace data, so the view can tell them from URLs the agent wrote. */
+  const addSeenUrls = (conversationId: string, urls: string[]) => {
+    const insert = db.prepare(
+      'INSERT OR IGNORE INTO seen_urls (conversation_id, url) VALUES (?, ?)'
+    );
+    for (const url of urls) insert.run(conversationId, url);
+  };
+
+  const hasSeenUrl = (conversationId: string, url: string) =>
+    db
+      .prepare('SELECT 1 FROM seen_urls WHERE conversation_id = ? AND url = ?')
+      .get(conversationId, url) !== undefined;
+
   const listEntries = (conversationId: string): Entry[] =>
     (
       db
@@ -228,6 +246,8 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     deleteConversation,
     putEntry,
     listEntries,
+    addSeenUrls,
+    hasSeenUrl,
     close: () => db.close(),
   };
 };

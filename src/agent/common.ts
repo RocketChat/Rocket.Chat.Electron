@@ -115,3 +115,8 @@ export const linkForContextMenu = ({
   }
   return new URL(page.pathname, page.origin).href;
 };
+
+export type AgentImageResolution =
+  | { kind: 'loaded'; dataUrl: string }
+  | { kind: 'ask'; url: string; seen: boolean }
+  | { kind: 'failed'; url: string; reason: string };

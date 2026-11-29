@@ -1,0 +1,187 @@
+import { Box, Button, Icon } from '@rocket.chat/fuselage';
+import type { KeyboardEvent, MouseEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { AgentImageResolution } from '../../../agent/common';
+import { invoke } from '../../../ipc/renderer';
+import type { ViewerImage } from './ImageViewer';
+import { ImageViewer } from './ImageViewer';
+
+// An answer renders again on every streamed chunk; resolve each image once.
+const resolutions = new Map<string, Promise<AgentImageResolution>>();
+
+const resolveImage = (
+  conversationId: string,
+  src: string,
+  approved: boolean
+) => {
+  const key = `${conversationId}\n${src}\n${approved}`;
+  let resolution = resolutions.get(key);
+  if (!resolution) {
+    resolution = invoke('agent/resolve-image', conversationId, src, approved);
+    resolutions.set(key, resolution);
+  }
+  return resolution;
+};
+
+type AgentImageProps = {
+  conversationId: string;
+  src: string;
+  alt: string;
+};
+
+/**
+ * An image in the agent's answer. The main process loads it: workspace images
+ * at once, any other host only after the user reads its URL and approves it.
+ */
+export const AgentImage = ({ conversationId, src, alt }: AgentImageProps) => {
+  const { t } = useTranslation();
+  const [approved, setApproved] = useState(false);
+  const [viewing, setViewing] = useState<{
+    images: ViewerImage[];
+    index: number;
+  } | null>(null);
+  const closeViewer = useCallback(() => setViewing(null), []);
+  const [resolution, setResolution] = useState<AgentImageResolution | null>(
+    null
+  );
+
+  useEffect(() => {
+    let current = true;
+    resolveImage(conversationId, src, approved).then(
+      (next) => current && setResolution(next),
+      () =>
+        current &&
+        setResolution({ kind: 'failed', url: src, reason: 'unavailable' })
+    );
+    return () => {
+      current = false;
+    };
+  }, [conversationId, src, approved]);
+
+  if (!resolution || (approved && resolution.kind === 'ask')) {
+    return (
+      <Box
+        is='span'
+        role='status'
+        aria-label={t('agent.image.loading')}
+        display='inline-block'
+        borderRadius={4}
+        bg='tint'
+        style={{ width: 160, height: 90 }}
+      />
+    );
+  }
+
+  if (resolution.kind === 'loaded') {
+    // An image inside a link follows the link.
+    // The viewer pages through the loaded images of the same answer.
+    const openViewer = (event: MouseEvent | KeyboardEvent) => {
+      const thumb = event.currentTarget as HTMLImageElement;
+      if (thumb.closest('a')) return;
+      event.preventDefault();
+      const thumbs = [
+        ...(thumb
+          .closest('[data-agent-answer]')
+          ?.querySelectorAll<HTMLImageElement>('img[data-caption]') ?? [thumb]),
+      ].filter((image) => !image.closest('a'));
+      setViewing({
+        images: thumbs.map((image) => ({
+          src: image.src,
+          alt: image.alt,
+          caption: image.dataset.caption ?? '',
+        })),
+        index: Math.max(0, thumbs.indexOf(thumb)),
+      });
+    };
+    return (
+      <>
+        <img
+          src={resolution.dataUrl}
+          alt={alt}
+          data-caption={[alt, src].filter(Boolean).join(' · ')}
+          role='button'
+          tabIndex={0}
+          aria-label={alt || t('agent.image.preview')}
+          decoding='async'
+          loading='lazy'
+          draggable={false}
+          onClick={openViewer}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') openViewer(event);
+          }}
+          style={{
+            display: 'block',
+            maxWidth: 'min(100%, 30rem)',
+            maxHeight: '20rem',
+            objectFit: 'contain',
+            borderRadius: 8,
+            cursor: 'zoom-in',
+          }}
+        />
+        {viewing && (
+          <ImageViewer
+            images={viewing.images}
+            initialIndex={viewing.index}
+            onClose={closeViewer}
+          />
+        )}
+      </>
+    );
+  }
+
+  if (resolution.kind === 'failed') {
+    return (
+      <Box
+        is='span'
+        role='alert'
+        display='inline-flex'
+        alignItems='center'
+        gap={6}
+        paddingInline={8}
+        paddingBlock={4}
+        borderRadius={4}
+        bg='tint'
+        color='hint'
+        fontScale='c1'
+      >
+        <Icon name='warning' size='x16' />
+        {[t('agent.image.unavailable'), alt, resolution.url]
+          .filter(Boolean)
+          .join(' · ')}
+      </Box>
+    );
+  }
+
+  // Another host: the user sees the full URL and where it came from before anything loads.
+  return (
+    <Box
+      is='span'
+      display='inline-flex'
+      flexDirection='column'
+      alignItems='flex-start'
+      gap={6}
+      maxWidth='100%'
+      paddingInline={12}
+      paddingBlock={8}
+      borderWidth={1}
+      borderColor='extra-light'
+      borderRadius={4}
+    >
+      <Box is='code' fontScale='c1' style={{ wordBreak: 'break-all' }}>
+        {resolution.url}
+      </Box>
+      <Box
+        is='span'
+        fontScale='c1'
+        color={resolution.seen ? 'hint' : 'status-font-on-warning'}
+      >
+        {t(resolution.seen ? 'agent.image.seen' : 'agent.image.unseen')}
+      </Box>
+      <Button small secondary icon='image' onClick={() => setApproved(true)}>
+        {t('agent.image.load')}
+      </Button>
+    </Box>
+  );
+};

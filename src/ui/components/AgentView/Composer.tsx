@@ -4,7 +4,6 @@ import {
   Chip,
   Icon,
   IconButton,
-  Tag,
   TextAreaInput,
 } from '@rocket.chat/fuselage';
 import type {
@@ -237,6 +236,8 @@ export const Composer = ({
         <TextAreaInput
           ref={inputRef}
           rows={3}
+          // Fuselage breaks a textarea inside words; whole words wrap here, and only a long link breaks.
+          style={{ wordBreak: 'normal', overflowWrap: 'anywhere' }}
           value={text}
           placeholder={t('agent.composerPlaceholder')}
           aria-label={t('agent.composerPlaceholder')}
@@ -287,13 +288,6 @@ export const Composer = ({
           onChange={onConfigChange}
         />
         <Box flexGrow={1} />
-        <Tag
-          icon={<Icon name='lock' size='x12' />}
-          title={t('agent.readOnly.description')}
-          tabIndex={0}
-        >
-          {t('agent.readOnly.label')}
-        </Tag>
         {isWorking ? (
           <Button small danger icon='stop' onClick={onStop}>
             {t('agent.stop')}
@@ -309,6 +303,20 @@ export const Composer = ({
             {t('agent.send')}
           </Button>
         )}
+      </Box>
+      {/* A footer note, so the toolbar keeps one line in the side panel. */}
+      <Box
+        display='flex'
+        alignItems='center'
+        justifyContent='center'
+        gap={4}
+        fontScale='c1'
+        color='hint'
+        title={t('agent.readOnly.description')}
+        tabIndex={0}
+      >
+        <Icon name='lock' size='x12' />
+        {t('agent.readOnly.label')}
       </Box>
     </Box>
   );

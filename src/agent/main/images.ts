@@ -4,6 +4,26 @@ export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 const MAX_REDIRECTS = 3;
 
+// A body without Content-Length is read in parts and dropped at the limit, never held whole.
+const readAtMost = async (response: Response, limit: number) => {
+  if (!response.body) return Buffer.alloc(0);
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    // eslint-disable-next-line no-await-in-loop -- each part comes after the previous one
+    const { done, value } = await reader.read();
+    if (done) return Buffer.concat(chunks);
+    size += value.byteLength;
+    if (size > limit) {
+      // eslint-disable-next-line no-await-in-loop -- the loop ends here
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+};
+
 /**
  * Turns an image URL from the agent's answer into something the view can show.
  * Workspace images load with the access token. Any other host loads only after
@@ -74,8 +94,8 @@ export const resolveAgentImage = async ({
   if (Number(response.headers.get('content-length')) > MAX_IMAGE_BYTES) {
     return failed('too-large');
   }
-  const bytes = Buffer.from(await response.arrayBuffer());
-  if (bytes.length > MAX_IMAGE_BYTES) return failed('too-large');
+  const bytes = await readAtMost(response, MAX_IMAGE_BYTES);
+  if (!bytes) return failed('too-large');
   return {
     kind: 'loaded',
     dataUrl: `data:${type};base64,${bytes.toString('base64')}`,

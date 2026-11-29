@@ -105,6 +105,26 @@ describe('resolveAgentImage', () => {
     expect(calls()[0].headers).toEqual({});
   });
 
+  it('stops reading a body without Content-Length at the size limit', async () => {
+    const chunk = new Uint8Array(1024 * 1024);
+    let sent = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull: (controller) => {
+        sent += chunk.byteLength;
+        controller.enqueue(chunk);
+      },
+    });
+    const { fetchImpl } = fetchFrom(
+      new Response(body, { headers: { 'content-type': 'image/png' } })
+    );
+
+    await expect(resolve('/endless.png', fetchImpl)).resolves.toMatchObject({
+      kind: 'failed',
+      reason: 'too-large',
+    });
+    expect(sent).toBeLessThanOrEqual(MAX_IMAGE_BYTES + 3 * chunk.byteLength);
+  });
+
   it('refuses what is not a small http image', async () => {
     const { fetchImpl } = fetchFrom(
       new Response('<html>', { headers: { 'content-type': 'text/html' } }),

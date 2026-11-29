@@ -198,39 +198,58 @@ export const ConversationList = ({
                   cursor: 'pointer',
                 }}
               >
-                <Box display='flex' alignItems='center' gap={8} minWidth={0}>
-                  <Box fontScale='p2b' flexGrow={1} withTruncatedText>
-                    {conversation.title || t('agent.newConversation')}
-                  </Box>
+                <Box
+                  fontScale='p2b'
+                  withTruncatedText
+                  title={conversation.title || undefined}
+                >
+                  {conversation.title || t('agent.newConversation')}
+                </Box>
+                <Box
+                  display='flex'
+                  alignItems='center'
+                  gap={8}
+                  minWidth={0}
+                  fontScale='c1'
+                  color='hint'
+                >
                   <Box
                     is='span'
                     flexShrink={0}
-                    fontScale='c1'
-                    color='hint'
                     title={new Date(conversation.updatedAt).toLocaleString(
                       i18n.language
                     )}
                   >
                     {shortTimeAgo(conversation.updatedAt, i18n.language)}
                   </Box>
-                </Box>
-                <Box
-                  display='flex'
-                  alignItems='center'
-                  gap={4}
-                  minWidth={0}
-                  fontScale='c1'
-                  color={status === 'error' ? 'danger' : 'hint'}
-                >
-                  {isWorking && <Throbber size='x8' inheritColor />}
-                  {status === 'error' && <Icon name='warning' size='x16' />}
-                  {!isWorking && status !== 'error' && (
+                  <Box
+                    is='span'
+                    display='flex'
+                    alignItems='center'
+                    gap={4}
+                    flexGrow={1}
+                    minWidth={0}
+                    color={status === 'error' ? 'danger' : 'hint'}
+                  >
+                    {isWorking && <Throbber size='x8' inheritColor />}
+                    {status === 'error' && <Icon name='warning' size='x16' />}
+                    {(isWorking || status === 'error') && (
+                      <Box is='span' withTruncatedText>
+                        {t(`agent.status.${status}`)}
+                      </Box>
+                    )}
+                  </Box>
+                  {/* The shared tooltip shows each line of the title on its own row. */}
+                  <Box
+                    is='span'
+                    display='flex'
+                    flexShrink={0}
+                    color='hint'
+                    title={[agentName(conversation.agent), conversation.model]
+                      .filter(Boolean)
+                      .join('\n')}
+                  >
                     <Icon name='stars' size='x16' />
-                  )}
-                  <Box is='span' withTruncatedText>
-                    {isWorking || status === 'error'
-                      ? t(`agent.status.${status}`)
-                      : agentName(conversation.agent)}
                   </Box>
                 </Box>
               </Box>

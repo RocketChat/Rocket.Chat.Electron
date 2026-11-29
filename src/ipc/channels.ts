@@ -129,6 +129,7 @@ type ChannelToArgsMap = {
   'agent/install-claude-code': () => { ok: boolean; output: string };
   'agent/open-claude-login': () => void;
   'agent/has-credentials': (workspaceUrl: string) => boolean;
+  'agent/account-hint': (workspaceUrl: string) => string | null;
   'agent/save-credentials': (
     workspaceUrl: string,
     userId: string,

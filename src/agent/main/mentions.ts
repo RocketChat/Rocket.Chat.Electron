@@ -229,3 +229,23 @@ export const searchMentions = async ({
     ...rooms.filter((room) => !isExact(room)),
   ].slice(0, MAX_RESULTS);
 };
+
+/**
+ * The username that the agent reads the workspace as, when the user logged in to
+ * the workspace view is another user; null when they are the same or unknown.
+ */
+export const agentAccountHint = async ({
+  credentials,
+  viewUserId,
+  fetchImpl = fetch,
+}: {
+  credentials: Credentials;
+  viewUserId: string | undefined;
+  fetchImpl?: typeof fetch;
+}): Promise<string | null> => {
+  if (!viewUserId || viewUserId === credentials.userId) return null;
+  const { username } = (await getJson(credentials, 'me', {}, fetchImpl)) as {
+    username?: unknown;
+  };
+  return typeof username === 'string' && username ? username : null;
+};

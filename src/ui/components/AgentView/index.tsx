@@ -112,6 +112,11 @@ export const AgentView = ({
   );
   const [error, setError] = useState<string | null>(null);
   const [hasCredentials, setHasCredentials] = useState<boolean | null>(null);
+  // The token's username, when another user is logged in to the workspace view.
+  const [accountHint, setAccountHint] = useState<string | null>(null);
+  const isViewLoggedIn = servers.find(
+    ({ url }) => url === workspaceUrl
+  )?.userLoggedIn;
   // What the user must install or do first; undefined until the first check ends.
   const [setupProblem, setSetupProblem] = useState<
     AgentSetupProblem | null | undefined
@@ -179,6 +184,18 @@ export const AgentView = ({
       isCurrent = false;
     };
   }, [workspaceUrl, reloadConversations]);
+
+  useEffect(() => {
+    setAccountHint(null);
+    if (!workspaceUrl || !hasCredentials) return undefined;
+    let isCurrent = true;
+    invoke('agent/account-hint', workspaceUrl)
+      .then((result) => isCurrent && setAccountHint(result))
+      .catch(() => undefined);
+    return () => {
+      isCurrent = false;
+    };
+  }, [workspaceUrl, hasCredentials, isViewLoggedIn]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -502,6 +519,19 @@ export const AgentView = ({
           <Box fontScale='p2b' flexGrow={1} withTruncatedText>
             {selected?.title || t('agent.newConversation')}
           </Box>
+          {accountHint && (
+            <Box
+              fontScale='c1'
+              color='hint'
+              maxWidth='40%'
+              flexShrink={0}
+              withTruncatedText
+              title={t('agent.accountHint.title', { username: accountHint })}
+              data-agent-account-hint
+            >
+              {t('agent.accountHint.label', { username: accountHint })}
+            </Box>
+          )}
           {isNarrow && !isListOpen && (
             <IconButton
               small

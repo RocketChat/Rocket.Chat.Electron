@@ -1037,6 +1037,10 @@
     "workspace": "Workspace",
     "conversations": "Conversations",
     "newConversation": "New conversation",
+    "accountHint": {
+      "label": "as @{{username}}",
+      "title": "The agent reads this workspace as @{{username}}, not as the user logged in here. Its answers show what @{{username}} can see."
+    },
     "deleteDialog": {
       "menuItem": "Delete conversation…",
       "message": "Delete “{{title}}”?",

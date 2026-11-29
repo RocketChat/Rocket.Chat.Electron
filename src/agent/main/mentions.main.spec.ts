@@ -1,4 +1,4 @@
-import { mentionAvatarUrl, searchMentions } from './mentions';
+import { agentAccountHint, mentionAvatarUrl, searchMentions } from './mentions';
 
 const credentials = {
   workspaceUrl: 'https://chat.example.com',
@@ -233,5 +233,31 @@ describe('mentionAvatarUrl', () => {
         username: '..',
       })
     ).toBeNull();
+  });
+});
+
+describe('agentAccountHint', () => {
+  it('shows no hint and asks nothing when the view user is the token user', async () => {
+    const { fetchImpl, calls } = fetchFor({});
+
+    await expect(
+      agentAccountHint({ credentials, viewUserId: 'U', fetchImpl })
+    ).resolves.toBeNull();
+    await expect(
+      agentAccountHint({ credentials, viewUserId: undefined, fetchImpl })
+    ).resolves.toBeNull();
+    expect(calls).toHaveLength(0);
+  });
+
+  it('names the token user when another user is logged in to the view', async () => {
+    const { fetchImpl, calls } = fetchFor({
+      me: () => json({ _id: 'U', username: 'jean.brito' }),
+    });
+
+    await expect(
+      agentAccountHint({ credentials, viewUserId: 'V', fetchImpl })
+    ).resolves.toBe('jean.brito');
+    expect(calls[0].url.pathname).toBe('/api/v1/me');
+    expect(calls[0].init.redirect).toBe('error');
   });
 });

@@ -11,6 +11,7 @@ import {
   nativeImage,
   Notification,
   safeStorage,
+  webContents as electronWebContents,
 } from 'electron';
 import i18next from 'i18next';
 
@@ -35,7 +36,7 @@ import { imageFileFromDataUrl, resolveAgentImage } from './images';
 import { openAgentLink } from './links';
 import type { AgentCommand, AgentManager } from './manager';
 import { createAgentManager } from './manager';
-import { mentionAvatarUrl, searchMentions } from './mentions';
+import { agentAccountHint, mentionAvatarUrl, searchMentions } from './mentions';
 import type { AgentStore } from './store';
 import { openAgentStore } from './store';
 import {
@@ -455,6 +456,23 @@ export const setupAgent = () => {
   handle('agent/has-credentials', async (_, workspaceUrl) =>
     Boolean(findServer(workspaceUrl)?.agentCredentials)
   );
+
+  // The web client keeps the logged-in user's ID in this cookie, so no script runs in the page.
+  handle('agent/account-hint', async (_, workspaceUrl) => {
+    requireEnabled();
+    const server = findServer(workspaceUrl);
+    if (!server?.agentCredentials || !server.webContentsId) return null;
+    const view = electronWebContents.fromId(server.webContentsId);
+    if (!view) return null;
+    const [cookie] = await view.session.cookies.get({
+      url: workspaceUrl,
+      name: 'rc_uid',
+    });
+    return agentAccountHint({
+      credentials: readCredentials(workspaceUrl),
+      viewUserId: cookie?.value,
+    }).catch(() => null);
+  });
 
   handle('agent/save-credentials', async (_, workspaceUrl, userId, token) => {
     try {

@@ -1043,6 +1043,10 @@
     "workspace": "Arbeitsbereich",
     "conversations": "Unterhaltungen",
     "newConversation": "Neue Unterhaltung",
+    "accountHint": {
+      "label": "als @{{username}}",
+      "title": "Der Agent liest diesen Workspace als @{{username}}, nicht als der hier angemeldete Benutzer. Seine Antworten zeigen, was @{{username}} sehen kann."
+    },
     "deleteDialog": {
       "menuItem": "Unterhaltung löschen…",
       "message": "„{{title}}“ löschen?",

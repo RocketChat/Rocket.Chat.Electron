@@ -660,6 +660,10 @@
     "workspace": "Workspace",
     "conversations": "Conversas",
     "newConversation": "Nova conversa",
+    "accountHint": {
+      "label": "como @{{username}}",
+      "title": "O agente lê este workspace como @{{username}}, não como o usuário conectado aqui. As respostas mostram o que @{{username}} pode ver."
+    },
     "deleteDialog": {
       "menuItem": "Excluir conversa…",
       "message": "Excluir “{{title}}”?",

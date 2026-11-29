@@ -221,9 +221,15 @@ export const createAgentManager = ({
           const title = params.toolCall?.title ?? 'The agent wants to act';
           const options = params.options as PermissionOption[];
           // The gate itself refuses every write, so reads through it need no extra approval.
-          const gateRead = title.startsWith(`${MCP_SERVER_NAME}: `)
-            ? options.find((option) => option.kind === 'allow_once')
-            : undefined;
+          // Only the tool name proves that a call goes through the gate: the agent writes
+          // the title, and the title of a shell command is the command text.
+          const toolName = (params.toolCall as { name?: unknown } | undefined)
+            ?.name;
+          const gateRead =
+            typeof toolName === 'string' &&
+            toolName.startsWith(`mcp__${MCP_SERVER_NAME}__`)
+              ? options.find((option) => option.kind === 'allow_once')
+              : undefined;
           if (gateRead) {
             return {
               outcome: {

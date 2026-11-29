@@ -123,13 +123,51 @@ const Body = styled.div`
     border-radius: 0;
   }
 
-  & [data-agent-table-scroll] {
-    overflow-x: auto;
+  /* A table has no bar row: its Copy button sits over the end of the header row. */
+  & [data-agent-block]:has(> [data-agent-table-scroll]) {
+    position: relative;
   }
 
-  /* Each column keeps its words on one line up to 240 px, and the box scrolls sideways. */
+  &
+    [data-agent-block]:has(> [data-agent-table-scroll])
+    > [data-agent-block-bar] {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    z-index: 1;
+    padding: 4px;
+    border-bottom: none;
+  }
+
+  & [data-agent-table-scroll] {
+    overflow-x: auto;
+    container-type: inline-size;
+  }
+
+  /* The edge that hides more columns fades out.
+     shortcut: the fade sides assume left-to-right text; flip them for a right-to-left answer if one shows. */
+  & [data-agent-table-scroll][data-fade-end] {
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+
+  & [data-agent-table-scroll][data-fade-start] {
+    mask-image: linear-gradient(to right, transparent, #000 32px);
+  }
+
+  & [data-agent-table-scroll][data-fade-start][data-fade-end] {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 32px,
+      #000 calc(100% - 32px),
+      transparent
+    );
+  }
+
+  /* Each column keeps its words on one line up to 240 px, and the box scrolls sideways. A narrow table fills its box. */
   & table {
     width: max-content;
+    min-width: 100%;
     border-collapse: collapse;
     overflow-wrap: normal;
   }
@@ -147,8 +185,19 @@ const Body = styled.div`
     background-color: var(--rcx-color-surface-tint);
   }
 
+  /* The first column (often a date) leaves room for the others. */
   & [data-agent-table-scroll] tr > :first-child {
+    max-width: min(240px, 40cqi);
     border-inline-start: none;
+  }
+
+  & [data-agent-table-scroll] tr:first-child > * {
+    border-top: none;
+  }
+
+  /* Room for the Copy button when the table scrolls to its end. */
+  & [data-agent-table-scroll] tr:first-child > :last-child {
+    padding-inline-end: 32px;
   }
 
   & [data-agent-table-scroll] tr > :last-child {
@@ -219,7 +268,7 @@ export const AgentMarkdown = ({
   // the image slots that the portals below render into.
   useLayoutEffect(() => {
     const element = body.current;
-    if (!element) return;
+    if (!element) return undefined;
     element.innerHTML = html;
     const slots = [
       ...element.querySelectorAll<HTMLElement>('span[data-agent-image]'),
@@ -292,6 +341,30 @@ export const AgentMarkdown = ({
       };
     });
     setBlockSlots([...codeBlocks, ...tableBlocks]);
+    // Each table box marks the sides that hide more columns, for its edge fade.
+    const markFade = (scroll: HTMLElement) => {
+      const start = Math.abs(scroll.scrollLeft);
+      scroll.toggleAttribute('data-fade-start', start > 1);
+      scroll.toggleAttribute(
+        'data-fade-end',
+        start + scroll.clientWidth < scroll.scrollWidth - 1
+      );
+    };
+    const resizes = new ResizeObserver((entries) => {
+      for (const { target } of entries) markFade(target as HTMLElement);
+    });
+    for (const { slot } of tableBlocks)
+      resizes.observe(slot.nextElementSibling as HTMLElement);
+    const onScroll = (event: Event) => {
+      const target = event.target as HTMLElement;
+      if (target.matches?.('[data-agent-table-scroll]')) markFade(target);
+    };
+    // A scroll event does not bubble, so the capture phase sees each table box.
+    element.addEventListener('scroll', onScroll, true);
+    return () => {
+      resizes.disconnect();
+      element.removeEventListener('scroll', onScroll, true);
+    };
   }, [html, text, conversationId, workspaceUrls]);
 
   // The icon names the kind, so a room label drops its own # or @.

@@ -1,4 +1,4 @@
-import type { AgentMention, AgentPresence } from '../common';
+import type { AgentMention, AgentPresence, AgentUserCard } from '../common';
 
 type Credentials = { workspaceUrl: string; userId: string; token: string };
 
@@ -248,4 +248,56 @@ export const agentAccountHint = async ({
     username?: unknown;
   };
   return typeof username === 'string' && username ? username : null;
+};
+
+// shortcut: ASCII usernames only, the workspace default; widen it for workspaces that allow UTF-8 usernames.
+const USERNAME = /^[\w.-]{1,64}$/;
+
+/** What the card of a person named in an answer shows, with the person's user id and without the avatar; null for a name that is no user. */
+export const fetchUserCard = async ({
+  credentials,
+  username,
+  fetchImpl = fetch,
+}: {
+  credentials: Credentials;
+  username: string;
+  fetchImpl?: typeof fetch;
+}): Promise<
+  | (Omit<AgentUserCard, 'avatar'> & { id: string; directMessageUrl: string })
+  | null
+> => {
+  if (!USERNAME.test(username)) return null;
+  let user: Record<string, unknown> | undefined;
+  try {
+    ({ user } = (await getJson(
+      credentials,
+      'users.info',
+      { username },
+      fetchImpl
+    )) as {
+      user?: Record<string, unknown>;
+    });
+  } catch {
+    // The workspace answers 400 for a name that is no user.
+    return null;
+  }
+  if (typeof user?.username !== 'string' || typeof user._id !== 'string')
+    return null;
+  const text = (value: unknown) =>
+    typeof value === 'string' && value.trim() ? value : undefined;
+  return {
+    id: user._id,
+    username: user.username,
+    name: text(user.name),
+    status: isPresence(user.status) ? user.status : undefined,
+    statusText: text(user.statusText),
+    utcOffset:
+      typeof user.utcOffset === 'number' && Number.isFinite(user.utcOffset)
+        ? user.utcOffset
+        : undefined,
+    directMessageUrl: new URL(
+      `direct/${encodeURIComponent(user.username)}`,
+      credentials.workspaceUrl.replace(/\/?$/, '/')
+    ).href,
+  };
 };

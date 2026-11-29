@@ -33,10 +33,15 @@ import {
   openClaudeLogin,
 } from './claudeCode';
 import { imageFileFromDataUrl, resolveAgentImage } from './images';
-import { openAgentLink } from './links';
+import { canOpenDirectMessageInView, openAgentLink } from './links';
 import type { AgentCommand, AgentManager } from './manager';
 import { createAgentManager } from './manager';
-import { agentAccountHint, mentionAvatarUrl, searchMentions } from './mentions';
+import {
+  agentAccountHint,
+  fetchUserCard,
+  mentionAvatarUrl,
+  searchMentions,
+} from './mentions';
 import type { AgentStore } from './store';
 import { openAgentStore } from './store';
 import {
@@ -413,6 +418,41 @@ export const setupAgent = () => {
       approved: false,
     });
     return avatar.kind === 'loaded' ? avatar.dataUrl : null;
+  });
+
+  handle('agent/user-card', async (_, conversationId, username) => {
+    requireEnabled();
+    const conversation = getStore().getConversation(conversationId);
+    if (!conversation) return null;
+    const credentials = readCredentials(conversation.workspaceUrl);
+    const card = await fetchUserCard({ credentials, username });
+    if (!card) return null;
+    const src = mentionAvatarUrl(conversation.workspaceUrl, {
+      kind: 'user',
+      id: '',
+      username: card.username,
+    });
+    const avatar = src
+      ? await resolveAgentImage({
+          src,
+          workspaceUrl: conversation.workspaceUrl,
+          credentials,
+          isSeen: () => true,
+          approved: false,
+        })
+      : null;
+    const { id, directMessageUrl, ...shown } = card;
+    return {
+      ...shown,
+      avatar: avatar?.kind === 'loaded' ? avatar.dataUrl : null,
+      // The direct message opens in the workspace view, so its user's permissions decide.
+      directMessageUrl: (await canOpenDirectMessageInView(
+        conversation.workspaceUrl,
+        id
+      ))
+        ? directMessageUrl
+        : undefined,
+    };
   });
 
   handle('agent/get-config', async () => {

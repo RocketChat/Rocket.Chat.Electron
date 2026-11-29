@@ -805,6 +805,11 @@
         "thread": "Thread em uma mensagem direta"
       }
     },
+    "userCard": {
+      "label": "Cartão de usuário de @{{username}}",
+      "notFound": "Nenhum usuário do workspace tem este nome de usuário.",
+      "directMessage": "Mensagem direta"
+    },
     "activity": {
       "working": "Trabalhando…",
       "waiting": "Aguardando você",

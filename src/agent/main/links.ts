@@ -55,3 +55,40 @@ export const openAgentLink = async (href: string) => {
   }
   await webContents.loadURL(link.href);
 };
+
+/**
+ * Whether the user logged in to the workspace view can open a direct message
+ * with this person there: they have one already, or may start one (`create-d`),
+ * as the workspace's own user card checks. The check runs in the view with its
+ * own login, so its token never leaves the page.
+ */
+export const canOpenDirectMessageInView = async (
+  workspaceUrl: string,
+  userId: string
+): Promise<boolean> => {
+  const webContents = getWebContentsByServerUrl(workspaceUrl);
+  if (!webContents || webContents.isDestroyed()) return false;
+  const api = new URL('api/v1/', workspaceUrl.replace(/\/?$/, '/')).href;
+  try {
+    const allowed: unknown = await webContents.executeJavaScript(
+      `(async (api, userId) => {
+        const me = localStorage.getItem('Meteor.userId');
+        const token = localStorage.getItem('Meteor.loginToken');
+        if (!me || !token) return false;
+        const get = (route) => fetch(api + route, { headers: { 'x-user-id': me, 'x-auth-token': token } })
+          .then((response) => (response.ok ? response.json() : {}), () => ({}));
+        const [{ subscription }, { roles = [] }, { update = [] }] = await Promise.all([
+          get('subscriptions.getOne?roomId=' + encodeURIComponent([me, userId].sort().join(''))),
+          get('me'),
+          get('permissions.listAll'),
+        ]);
+        const createD = update.find((permission) => permission._id === 'create-d');
+        return !!subscription || !!createD?.roles?.some((role) => roles.includes(role));
+      })(${JSON.stringify(api)}, ${JSON.stringify(userId)})`
+    );
+    return allowed === true;
+  } catch {
+    // A view that is loading or logged out offers no direct message.
+    return false;
+  }
+};

@@ -12,6 +12,8 @@ import type { RootState } from '../../../store/rootReducer';
 import { AgentImage } from './AgentImage';
 import type { BlockBarProps } from './BlockBar';
 import { BlockBar } from './BlockBar';
+import { useUserCard } from './UserCard';
+import { markUserMentions } from './userMentions';
 import type { WorkspaceLinkChip } from './workspaceLinks';
 import { chipForWorkspaceLink } from './workspaceLinks';
 
@@ -88,6 +90,20 @@ const Body = styled.div`
   & a[data-agent-chip] .rcx-icon {
     vertical-align: text-bottom;
     margin-inline-end: 2px;
+  }
+
+  /* A person reads as a mention in the workspace: a tinted name. */
+  & [data-agent-user] {
+    padding: 0 2px;
+    border-radius: 4px;
+    font-weight: 600;
+    color: var(--rcx-color-status-font-on-info);
+    background-color: var(--rcx-color-status-background-info);
+    cursor: pointer;
+  }
+
+  & [data-agent-user]:hover {
+    text-decoration: underline;
   }
 
   & code {
@@ -314,6 +330,8 @@ export const AgentMarkdown = ({
       }
     );
     setChipSlots(chips);
+    // Each `@username` opens the person's card, as a name does in the workspace.
+    if (conversationId) markUserMentions(element);
     // Each code block and table gets a bar with its language and a Copy button.
     const wrap = (target: HTMLElement) => {
       const block = document.createElement('div');
@@ -402,9 +420,12 @@ export const AgentMarkdown = ({
     return () => element.removeEventListener('click', openLink);
   }, []);
 
+  const userCard = useUserCard(body, conversationId);
+
   return (
     <>
       <Body ref={body} data-agent-answer />
+      {userCard}
       {conversationId &&
         imageSlots.map((slot, index) =>
           createPortal(

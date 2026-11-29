@@ -1174,6 +1174,11 @@
         "thread": "Thread in a direct message"
       }
     },
+    "userCard": {
+      "label": "User card of @{{username}}",
+      "notFound": "No user has this username in the workspace.",
+      "directMessage": "Direct message"
+    },
     "activity": {
       "working": "Working…",
       "waiting": "Waiting for you",

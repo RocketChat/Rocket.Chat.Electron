@@ -7,6 +7,7 @@ import type {
   AgentConfigOption,
   AgentImageResolution,
   AgentMention,
+  AgentUserCard,
   AgentPanelEvent,
   AgentPromptInput,
   AgentSetupProblem,
@@ -117,6 +118,10 @@ type ChannelToArgsMap = {
     workspaceUrl: string,
     mention: AgentMention
   ) => string | null;
+  'agent/user-card': (
+    conversationId: string,
+    username: string
+  ) => AgentUserCard | null;
   'agent/get-config': () => AgentConfigOption[];
   'agent/set-config': (configId: string, value: string) => AgentConfigOption[];
   'agent/cancel': (conversationId: string) => void;

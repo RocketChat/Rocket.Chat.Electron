@@ -119,6 +119,20 @@ export type AgentMention =
       team?: boolean;
     };
 
+/** What the card of a person named in an answer shows. */
+export type AgentUserCard = {
+  username: string;
+  name?: string;
+  status?: AgentPresence;
+  statusText?: string;
+  /** Hours from UTC of the person's clock. */
+  utcOffset?: number;
+  /** The avatar as a data URL; null when it does not load. */
+  avatar: string | null;
+  /** Opens the direct message with the person in the workspace view; absent when the user cannot open one. */
+  directMessageUrl?: string;
+};
+
 /** One message from the composer. */
 export type AgentPromptInput = {
   text: string;

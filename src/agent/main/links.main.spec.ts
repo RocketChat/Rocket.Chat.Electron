@@ -3,7 +3,7 @@ import { shell } from 'electron';
 import { select } from '../../store';
 import { getWebContentsByServerUrl } from '../../ui/main/serverView';
 import { findWorkspaceOf } from '../common';
-import { openAgentLink } from './links';
+import { canOpenDirectMessageInView, openAgentLink } from './links';
 
 jest.mock('electron', () => ({ shell: { openExternal: jest.fn() } }));
 jest.mock('../../store', () => ({ dispatch: jest.fn(), select: jest.fn() }));
@@ -70,5 +70,75 @@ describe('openAgentLink', () => {
     expect(shell.openExternal).toHaveBeenCalledTimes(1);
     expect(shell.openExternal).toHaveBeenCalledWith('https://example.com/page');
     expect(webContents.executeJavaScript).not.toHaveBeenCalled();
+  });
+});
+
+describe('canOpenDirectMessageInView', () => {
+  const answers = (routes: Record<string, unknown>) => {
+    const requests: { url: string; headers: unknown }[] = [];
+    const page = {
+      localStorage: {
+        getItem: (key: string) =>
+          ({ 'Meteor.userId': 'Vb', 'Meteor.loginToken': 'T' })[key] ?? null,
+      },
+      fetch: async (url: string, init: { headers: unknown }) => {
+        requests.push({ url, headers: init.headers });
+        const route = url.replace('https://chat.example.com/api/v1/', '');
+        const body = Object.entries(routes).find(([prefix]) =>
+          route.startsWith(prefix)
+        )?.[1];
+        return { ok: body !== undefined, json: async () => body };
+      },
+    };
+    // The page script runs with the fake page's localStorage and fetch.
+    const executeJavaScript = (code: string) =>
+      new Function('localStorage', 'fetch', `return ${code}`)(
+        page.localStorage,
+        page.fetch
+      );
+    jest.mocked(getWebContentsByServerUrl).mockReturnValue({
+      isDestroyed: () => false,
+      executeJavaScript,
+    } as never);
+    return requests;
+  };
+
+  it('allows a direct message the view user has, asking with the view login', async () => {
+    const requests = answers({
+      'subscriptions.getOne?roomId=VaVb': { subscription: { rid: 'VaVb' } },
+      'me': { roles: ['user'] },
+      'permissions.listAll': { update: [] },
+    });
+    await expect(
+      canOpenDirectMessageInView('https://chat.example.com', 'Va')
+    ).resolves.toBe(true);
+    expect(requests[0].headers).toEqual({
+      'x-user-id': 'Vb',
+      'x-auth-token': 'T',
+    });
+  });
+
+  it('allows a new direct message only for a view user with create-d', async () => {
+    const permissions = {
+      update: [{ _id: 'create-d', roles: ['admin', 'staff'] }],
+    };
+    answers({
+      'me': { roles: ['user', 'staff'] },
+      'permissions.listAll': permissions,
+    });
+    await expect(
+      canOpenDirectMessageInView('https://chat.example.com', 'Va')
+    ).resolves.toBe(true);
+    answers({ 'me': { roles: ['user'] }, 'permissions.listAll': permissions });
+    await expect(
+      canOpenDirectMessageInView('https://chat.example.com', 'Va')
+    ).resolves.toBe(false);
+  });
+
+  it('allows nothing without a workspace view', async () => {
+    jest.mocked(getWebContentsByServerUrl).mockReturnValue(undefined);
+    await expect(
+      canOpenDirectMessageInView('https://chat.example.com', 'Va')
+    ).resolves.toBe(false);
   });
 });

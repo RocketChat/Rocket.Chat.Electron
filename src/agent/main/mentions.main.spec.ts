@@ -1,4 +1,9 @@
-import { agentAccountHint, mentionAvatarUrl, searchMentions } from './mentions';
+import {
+  agentAccountHint,
+  fetchUserCard,
+  mentionAvatarUrl,
+  searchMentions,
+} from './mentions';
 
 const credentials = {
   workspaceUrl: 'https://chat.example.com',
@@ -259,5 +264,52 @@ describe('agentAccountHint', () => {
     ).resolves.toBe('jean.brito');
     expect(calls[0].url.pathname).toBe('/api/v1/me');
     expect(calls[0].init.redirect).toBe('error');
+  });
+});
+
+describe('fetchUserCard', () => {
+  it('reads the user with the token, and gives the direct message link', async () => {
+    const { fetchImpl, calls } = fetchFor({
+      'users.info': () =>
+        json({
+          user: {
+            _id: 'u1',
+            username: 'diego.mello',
+            name: 'Diego Mello',
+            status: 'away',
+            statusText: 'In a meeting',
+            utcOffset: -3,
+          },
+        }),
+    });
+    await expect(
+      fetchUserCard({ credentials, username: 'diego.mello', fetchImpl })
+    ).resolves.toEqual({
+      id: 'u1',
+      username: 'diego.mello',
+      name: 'Diego Mello',
+      status: 'away',
+      statusText: 'In a meeting',
+      utcOffset: -3,
+      directMessageUrl: 'https://chat.example.com/direct/diego.mello',
+    });
+    expect(calls[0].url.searchParams.get('username')).toBe('diego.mello');
+    expect(calls[0].init.headers).toEqual({
+      'x-user-id': 'U',
+      'x-auth-token': 'T',
+    });
+  });
+
+  it('gives null for a name that is no user, and asks nothing for a name that is no username', async () => {
+    const { fetchImpl, calls } = fetchFor({
+      'users.info': () => json({ success: false }, 400),
+    });
+    await expect(
+      fetchUserCard({ credentials, username: 'nobody', fetchImpl })
+    ).resolves.toBeNull();
+    await expect(
+      fetchUserCard({ credentials, username: '../me', fetchImpl })
+    ).resolves.toBeNull();
+    expect(calls).toHaveLength(1);
   });
 });

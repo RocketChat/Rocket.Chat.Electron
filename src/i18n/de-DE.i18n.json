@@ -1184,6 +1184,11 @@
         "thread": "Thread in einer Direktnachricht"
       }
     },
+    "userCard": {
+      "label": "Benutzerkarte von @{{username}}",
+      "notFound": "Kein Benutzer im Arbeitsbereich hat diesen Benutzernamen.",
+      "directMessage": "Direktnachricht"
+    },
     "activity": {
       "working": "Arbeitet…",
       "waiting": "Wartet auf dich",

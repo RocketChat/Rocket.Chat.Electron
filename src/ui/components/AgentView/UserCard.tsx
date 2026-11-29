@@ -1,0 +1,323 @@
+import {
+  Avatar,
+  Box,
+  Button,
+  Icon,
+  Position,
+  Skeleton,
+  StatusBullet,
+  Tile,
+} from '@rocket.chat/fuselage';
+import type { RefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { AgentUserCard } from '../../../agent/common';
+import { invoke } from '../../../ipc/renderer';
+
+// A pointer that only passes over a name does not open its card.
+const OPEN_DELAY_MS = 400;
+// Time to move the pointer from the name to the card.
+const CLOSE_DELAY_MS = 250;
+// shortcut: a presence that changes while cached shows on the next card after a minute; subscribe to presence if that matters.
+const CACHE_MS = 60_000;
+
+const cards = new Map<
+  string,
+  { loadedAt: number; card: Promise<AgentUserCard | null> }
+>();
+
+const loadCard = (conversationId: string, username: string) => {
+  const key = `${conversationId}\n${username}`;
+  const cached = cards.get(key);
+  if (cached && Date.now() - cached.loadedAt < CACHE_MS) return cached.card;
+  const card = invoke('agent/user-card', conversationId, username).catch(
+    () => null
+  );
+  cards.set(key, { loadedAt: Date.now(), card });
+  return card;
+};
+
+/** The person's clock now, as the workspace's user card shows it: 19:35 (UTC -3). */
+export const localTime = (
+  utcOffset: number,
+  language: string,
+  now = Date.now()
+) =>
+  `${new Intl.DateTimeFormat(language, {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'UTC',
+  }).format(
+    now + utcOffset * 3_600_000
+  )} (UTC ${utcOffset >= 0 ? '+' : ''}${utcOffset})`;
+
+type UserCardProps = {
+  conversationId: string;
+  username: string;
+  anchor: HTMLElement;
+  onPointerEnter: () => void;
+  onPointerLeave: () => void;
+  onClose: () => void;
+};
+
+/** A short card of a person named in an answer, with a button that opens a direct message with them. */
+const UserCard = ({
+  conversationId,
+  username,
+  anchor,
+  onPointerEnter,
+  onPointerLeave,
+  onClose,
+}: UserCardProps) => {
+  const { t, i18n } = useTranslation();
+  const anchorRef = useRef(anchor);
+  anchorRef.current = anchor;
+  const [card, setCard] = useState<AgentUserCard | null | undefined>();
+
+  useEffect(() => {
+    let current = true;
+    setCard(undefined);
+    loadCard(conversationId, username).then((next) => current && setCard(next));
+    return () => {
+      current = false;
+    };
+  }, [conversationId, username]);
+
+  const openDirectMessage = () => {
+    if (!card?.directMessageUrl) return;
+    void invoke('agent/open-link', card.directMessageUrl);
+    onClose();
+  };
+
+  const name = card?.name ?? username;
+  const presence = card?.status ? t(`tray.presence.${card.status}`) : null;
+
+  return (
+    <Position
+      anchor={anchorRef as RefObject<Element>}
+      placement='bottom-start'
+      margin={4}
+    >
+      {/* No focus move on open: a card opened by hover must not take the focus from what the user is doing. */}
+      <Tile
+        role='dialog'
+        aria-label={t('agent.userCard.label', { username })}
+        elevation='2'
+        padding={16}
+        display='flex'
+        flexDirection='column'
+        gap={16}
+        color='default'
+        fontScale='p2'
+        // Position sets the style prop, so the size goes in Box props.
+        width={300}
+        maxWidth='calc(100vw - 32px)'
+        onPointerEnter={onPointerEnter}
+        onPointerLeave={onPointerLeave}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape') return;
+          event.stopPropagation();
+          onClose();
+          anchor.focus();
+        }}
+      >
+        <Box display='flex' alignItems='center' gap={12} minWidth={0}>
+          {card?.avatar ? (
+            <Avatar size='x36' url={card.avatar} alt='' />
+          ) : (
+            <Box
+              flexShrink={0}
+              width='x36'
+              height='x36'
+              borderRadius={4}
+              bg='tint'
+            />
+          )}
+          <Box display='flex' flexDirection='column' minWidth={0} flexGrow={1}>
+            <Box
+              display='flex'
+              alignItems='center'
+              gap={4}
+              minWidth={0}
+              fontScale='h4'
+              color='titles-labels'
+            >
+              {card?.status && (
+                <StatusBullet
+                  status={card.status}
+                  role='img'
+                  aria-label={presence ?? ''}
+                />
+              )}
+              <Box withTruncatedText title={name}>
+                {card === undefined ? <Skeleton width={120} /> : name}
+              </Box>
+            </Box>
+            {(presence || card?.statusText) && (
+              <Box
+                fontScale='p2'
+                color='hint'
+                withTruncatedText
+                title={card?.statusText}
+              >
+                {[presence, card?.statusText].filter(Boolean).join(' - ')}
+              </Box>
+            )}
+          </Box>
+        </Box>
+        {card === null && (
+          <Box color='hint'>{t('agent.userCard.notFound')}</Box>
+        )}
+        {card && (
+          <Box
+            is='ul'
+            display='flex'
+            flexDirection='column'
+            gap={8}
+            margin={0}
+            padding={0}
+            style={{ listStyle: 'none' }}
+          >
+            {card.name && card.name !== card.username && (
+              <Box
+                is='li'
+                display='flex'
+                alignItems='center'
+                gap={8}
+                minWidth={0}
+              >
+                <Icon name='at' size='x20' color='hint' />
+                <Box withTruncatedText>{card.username}</Box>
+              </Box>
+            )}
+            {card.utcOffset !== undefined && (
+              <Box
+                is='li'
+                display='flex'
+                alignItems='center'
+                gap={8}
+                minWidth={0}
+              >
+                <Icon name='clock' size='x20' color='hint' />
+                <Box withTruncatedText>
+                  {localTime(card.utcOffset, i18n.language)}
+                </Box>
+              </Box>
+            )}
+          </Box>
+        )}
+        {card?.directMessageUrl && (
+          <Button small icon='balloon' onClick={openDirectMessage}>
+            {t('agent.userCard.directMessage')}
+          </Button>
+        )}
+      </Tile>
+    </Position>
+  );
+};
+
+/**
+ * Opens the card of a person named in an answer: on a short hover, a click, or
+ * Enter on the name. The card stays open while the pointer is over it.
+ */
+export const useUserCard = (
+  body: RefObject<HTMLElement | null>,
+  conversationId: string | null
+) => {
+  const [open, setOpen] = useState<{
+    anchor: HTMLElement;
+    username: string;
+  } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const later = (action: () => void, delay: number) => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(action, delay);
+  };
+  const keepOpen = () => clearTimeout(timer.current);
+  const close = () => {
+    clearTimeout(timer.current);
+    setOpen(null);
+  };
+
+  useEffect(() => {
+    const element = body.current;
+    if (!element || !conversationId) return undefined;
+    const mentionOf = (target: EventTarget | null) =>
+      (target as HTMLElement | null)?.closest?.<HTMLElement>(
+        '[data-agent-user]'
+      ) ?? null;
+    const show = (anchor: HTMLElement) =>
+      setOpen((current) =>
+        current?.anchor === anchor
+          ? current
+          : { anchor, username: anchor.dataset.agentUser ?? '' }
+      );
+    const onOver = (event: PointerEvent) => {
+      const anchor = mentionOf(event.target);
+      if (anchor) later(() => show(anchor), OPEN_DELAY_MS);
+    };
+    const onOut = (event: PointerEvent) => {
+      if (mentionOf(event.target) && !mentionOf(event.relatedTarget))
+        later(() => setOpen(null), CLOSE_DELAY_MS);
+    };
+    const onClick = (event: MouseEvent) => {
+      const anchor = mentionOf(event.target);
+      if (!anchor) return;
+      clearTimeout(timer.current);
+      show(anchor);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      const anchor = mentionOf(event.target);
+      if (!anchor) return;
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        clearTimeout(timer.current);
+        show(anchor);
+      } else if (event.key === 'Escape') {
+        close();
+      }
+    };
+    element.addEventListener('pointerover', onOver);
+    element.addEventListener('pointerout', onOut);
+    element.addEventListener('click', onClick);
+    element.addEventListener('keydown', onKeyDown);
+    return () => {
+      clearTimeout(timer.current);
+      element.removeEventListener('pointerover', onOver);
+      element.removeEventListener('pointerout', onOut);
+      element.removeEventListener('click', onClick);
+      element.removeEventListener('keydown', onKeyDown);
+    };
+  }, [body, conversationId]);
+
+  // The card stays where it opened, so a scroll or a click elsewhere closes it.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onScroll = () => close();
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as HTMLElement;
+      if (!target.closest('[role=dialog]') && target !== open.anchor) close();
+    };
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('pointerdown', onPointerDown, true);
+    return () => {
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('pointerdown', onPointerDown, true);
+    };
+  }, [open]);
+
+  if (!open || !conversationId || !open.anchor.isConnected) return null;
+  return (
+    <UserCard
+      key={open.username}
+      conversationId={conversationId}
+      username={open.username}
+      anchor={open.anchor}
+      onPointerEnter={keepOpen}
+      onPointerLeave={() => later(() => setOpen(null), CLOSE_DELAY_MS)}
+      onClose={close}
+    />
+  );
+};

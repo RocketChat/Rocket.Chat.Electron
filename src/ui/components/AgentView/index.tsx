@@ -267,9 +267,15 @@ export const AgentView = ({
     setError(null);
   };
 
+  // In the narrow panel the list covers most of the conversation, so a choice closes it.
+  const closeListIfNarrow = () => {
+    if (isNarrow) setIsListOpen(false);
+  };
+
   const startNewConversation = () => {
     setSelectedId(null);
     setError(null);
+    closeListIfNarrow();
     inputRef.current?.focus();
   };
 
@@ -441,6 +447,7 @@ export const AgentView = ({
           onSelect={(id) => {
             setSelectedId(id);
             setError(null);
+            closeListIfNarrow();
           }}
           onMenu={(id) =>
             invoke('agent/conversation-menu', id).catch((caught) =>

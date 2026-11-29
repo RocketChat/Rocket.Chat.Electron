@@ -1,4 +1,9 @@
-import { AGENT_PANEL_EXPANDED_SET, SIDE_BAR_SERVER_SELECTED } from '../actions';
+import {
+  AGENT_PANEL_EXPANDED_SET,
+  MENU_BAR_ADD_NEW_SERVER_CLICKED,
+  SIDE_BAR_SERVER_SELECTED,
+  WEBVIEW_FOCUS_REQUESTED,
+} from '../actions';
 import {
   isAgentPanelExpanded,
   selectIsAgentFullView,
@@ -25,6 +30,18 @@ describe('isAgentPanelExpanded', () => {
         type: SIDE_BAR_SERVER_SELECTED,
         payload: 'https://a.example/',
       })
+    ).toBe(false);
+  });
+
+  it('goes back to a side panel when a notification or the add-server page needs the workspace area', () => {
+    expect(
+      isAgentPanelExpanded(true, {
+        type: WEBVIEW_FOCUS_REQUESTED,
+        payload: { url: 'https://a.example/', view: 'server' },
+      })
+    ).toBe(false);
+    expect(
+      isAgentPanelExpanded(true, { type: MENU_BAR_ADD_NEW_SERVER_CLICKED })
     ).toBe(false);
   });
 

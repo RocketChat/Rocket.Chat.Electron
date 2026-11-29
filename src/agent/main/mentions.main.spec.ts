@@ -152,6 +152,41 @@ describe('searchMentions', () => {
     }
   });
 
+  it('puts the room with the exact name first, also when spotlight cuts it off', async () => {
+    const { fetchImpl, calls } = fetchFor({
+      'subscriptions.get': () =>
+        json({ update: [{ rid: 'j1', t: 'c', name: 'voice-general-ga' }] }),
+      'teams.list': () => json({ teams: [] }),
+      // Spotlight sorts by name, uppercase first, and returns five rooms.
+      'spotlight': () =>
+        json({
+          rooms: ['General-a', 'General-b', 'OpenTX_General', 'x_general'].map(
+            (name) => ({ _id: name, t: 'c', name })
+          ),
+        }),
+      'rooms.info': () =>
+        json({ room: { _id: 'GENERAL', t: 'c', name: 'general' } }),
+    });
+
+    const rooms = await searchMentions({
+      credentials: credentialsOf('exact'),
+      kind: 'room',
+      term: 'general',
+      fetchImpl,
+    });
+
+    expect(rooms.map(({ id }) => id)).toEqual([
+      'GENERAL',
+      'j1',
+      'General-a',
+      'General-b',
+      'OpenTX_General',
+      'x_general',
+    ]);
+    const info = calls.find(({ url }) => url.pathname.endsWith('rooms.info'));
+    expect(info?.url.searchParams.get('roomName')).toBe('general');
+  });
+
   it('still lists the joined rooms when the other searches fail', async () => {
     const { fetchImpl } = fetchFor({
       'subscriptions.get': subscriptions,

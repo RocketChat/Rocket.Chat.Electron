@@ -180,7 +180,7 @@ export const searchMentions = async ({
       .slice(0, MAX_RESULTS);
   }
 
-  const [joined, others] = await Promise.all([
+  const [joined, others, exact] = await Promise.all([
     joinedRoomsOf(credentials, fetchImpl),
     // Rooms the user has not joined are extra; the joined ones still show without them.
     (
@@ -193,18 +193,39 @@ export const searchMentions = async ({
         rooms?: SpotlightRoom[];
       }>
     ).catch(() => ({ rooms: [] })),
+    // Spotlight sorts by name, uppercase first, and stops at five rooms, so it can cut the exact name.
+    term
+      ? (
+          getJson(
+            credentials,
+            'rooms.info',
+            { roomName: term },
+            fetchImpl
+          ) as Promise<{ room?: SpotlightRoom }>
+        ).then(
+          ({ room }) => room,
+          () => undefined
+        )
+      : undefined,
   ]);
   const lowerTerm = term.toLowerCase();
   const matches = joined.filter(({ name, fname }) =>
     [name, fname].some((text) => text?.toLowerCase().includes(lowerTerm))
   );
   const seen = new Set(matches.map(({ id }) => id));
-  const notJoined = (others.rooms ?? []).flatMap(
-    ({ _id, t, name, fname, teamMain }): RoomMention[] => {
-      if (!name || !isRoomType(t) || seen.has(_id)) return [];
-      seen.add(_id);
-      return [{ kind: 'room', id: _id, name, fname, type: t, team: teamMain }];
-    }
-  );
-  return [...matches, ...notJoined].slice(0, MAX_RESULTS);
+  const notJoined = [
+    ...(exact ? [exact] : []),
+    ...(others.rooms ?? []),
+  ].flatMap(({ _id, t, name, fname, teamMain }): RoomMention[] => {
+    if (!name || !isRoomType(t) || seen.has(_id)) return [];
+    seen.add(_id);
+    return [{ kind: 'room', id: _id, name, fname, type: t, team: teamMain }];
+  });
+  const rooms = [...matches, ...notJoined];
+  const isExact = ({ name, fname }: RoomMention) =>
+    [name, fname].some((text) => text?.toLowerCase() === lowerTerm);
+  return [
+    ...rooms.filter(isExact),
+    ...rooms.filter((room) => !isExact(room)),
+  ].slice(0, MAX_RESULTS);
 };

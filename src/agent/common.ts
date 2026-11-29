@@ -141,6 +141,18 @@ export type AgentHandOff = {
   quote?: string;
 };
 
+/** The added workspace that a link points into, if any. */
+export const findWorkspaceOf = (link: URL, workspaceUrls: string[]) =>
+  workspaceUrls.find((workspaceUrl) => {
+    const workspace = new URL(workspaceUrl);
+    const base = workspace.pathname.endsWith('/')
+      ? workspace.pathname
+      : `${workspace.pathname}/`;
+    return (
+      link.origin === workspace.origin && `${link.pathname}/`.startsWith(base)
+    );
+  });
+
 /**
  * The link for what the user right-clicked: the message under the cursor when there is
  * one, else a workspace link under the cursor, else the room that is open.

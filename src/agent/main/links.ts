@@ -4,20 +4,9 @@ import { DEEP_LINKS_SERVER_FOCUSED } from '../../deepLinks/actions';
 import { dispatch, select } from '../../store';
 import { getRootWindow } from '../../ui/main/rootWindow';
 import { getWebContentsByServerUrl } from '../../ui/main/serverView';
+import { findWorkspaceOf } from '../common';
 
 const OPENABLE = ['http:', 'https:', 'mailto:'];
-
-/** The added workspace that a link points into, if any. */
-export const findWorkspaceOf = (link: URL, workspaceUrls: string[]) =>
-  workspaceUrls.find((workspaceUrl) => {
-    const workspace = new URL(workspaceUrl);
-    const base = workspace.pathname.endsWith('/')
-      ? workspace.pathname
-      : `${workspace.pathname}/`;
-    return (
-      link.origin === workspace.origin && `${link.pathname}/`.startsWith(base)
-    );
-  });
 
 /**
  * Opens a link from an agent answer: a link into an added workspace shows that place

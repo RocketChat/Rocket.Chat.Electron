@@ -2,7 +2,8 @@ import { shell } from 'electron';
 
 import { select } from '../../store';
 import { getWebContentsByServerUrl } from '../../ui/main/serverView';
-import { findWorkspaceOf, openAgentLink } from './links';
+import { findWorkspaceOf } from '../common';
+import { openAgentLink } from './links';
 
 jest.mock('electron', () => ({ shell: { openExternal: jest.fn() } }));
 jest.mock('../../store', () => ({ dispatch: jest.fn(), select: jest.fn() }));

@@ -730,6 +730,13 @@
       "working": "Trabalhando…",
       "waiting": "Aguardando você",
       "unread": "Nova resposta"
+    },
+    "model": {
+      "title": "Modelo",
+      "search": "Buscar modelos…",
+      "none": "Nenhum modelo encontrado.",
+      "standard": "Padrão",
+      "fast": "Rápido"
     }
   }
 }

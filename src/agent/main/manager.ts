@@ -110,6 +110,16 @@ const shownConfig = (
 const isOffered = (option: AgentConfigOption | undefined, value: string) =>
   Boolean(option?.options.some((item) => item.value === value));
 
+// The default entry names the model it stands for in its description.
+const modelName = (config: AgentConfigOption[]) => {
+  const option = config.find(({ category }) => category === 'model');
+  const item = option?.options.find(
+    ({ value }) => value === option.currentValue
+  );
+  if (!item) return null;
+  return (item.value === 'default' && item.description) || item.name;
+};
+
 const CONFIG_CHOICES = 'agent.config';
 const CONFIG_OPTIONS = 'agent.configOptions';
 
@@ -149,6 +159,16 @@ export const createAgentManager = ({
   const publishConfig = (options: AgentConfigOption[]) => {
     store.setSetting(CONFIG_OPTIONS, options);
     emit({ type: 'config', options });
+  };
+
+  const currentConfig = (): AgentConfigOption[] => {
+    const saved = choices();
+    return (store.getSetting<AgentConfigOption[]>(CONFIG_OPTIONS) ?? []).map(
+      (option) =>
+        isOffered(option, saved[option.id])
+          ? { ...option, currentValue: saved[option.id] }
+          : option
+    );
   };
 
   const record = (conversationId: string, patch: EntryPatch) => {
@@ -386,6 +406,9 @@ export const createAgentManager = ({
             });
             return 'refusal';
           }
+          // After the saved choices apply, so the first prompt records its model too.
+          const model = modelName(currentConfig());
+          if (model) store.setModel(conversationId, model);
           const build = createTranscriptBuilder(turnId);
           onUpdate = (update) => {
             const patch = build(update);
@@ -488,15 +511,7 @@ export const createAgentManager = ({
       return (await get(conversationId)).prompt(input, turnId);
     },
     /** The options for the picker, with the user's choices, before or during a session. */
-    getConfig: (): AgentConfigOption[] => {
-      const saved = choices();
-      return (store.getSetting<AgentConfigOption[]>(CONFIG_OPTIONS) ?? []).map(
-        (option) =>
-          isOffered(option, saved[option.id])
-            ? { ...option, currentValue: saved[option.id] }
-            : option
-      );
-    },
+    getConfig: currentConfig,
     setConfig: async (configId: string, value: string) => {
       store.setSetting(CONFIG_CHOICES, { ...choices(), [configId]: value });
       const sessions = await Promise.all(

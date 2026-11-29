@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
 import { openAgentStore } from './store';
 
@@ -122,6 +123,29 @@ describe('openAgentStore', () => {
     expect(store.listConversations()).toHaveLength(3);
     expect(b.id).not.toBe(a.id);
     store.close();
+  });
+
+  it('adds the model column to a database from an earlier build', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'agent-store-'));
+    const file = path.join(dir, 'agent.db');
+    try {
+      const old = new DatabaseSync(file);
+      old.exec(
+        'CREATE TABLE conversations (id TEXT PRIMARY KEY, workspace_url TEXT NOT NULL, title TEXT NOT NULL, agent TEXT NOT NULL, acp_session_id TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)'
+      );
+      old.exec(
+        "INSERT INTO conversations VALUES ('old', 'https://chat.example.com/', 'Old', 'claude', NULL, 1, 1)"
+      );
+      old.close();
+
+      const store = openAgentStore(file, now);
+      expect(store.getConversation('old')?.model).toBeNull();
+      store.setModel('old', 'Opus 5.5');
+      expect(store.getConversation('old')?.model).toBe('Opus 5.5');
+      store.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('deletes a conversation together with its transcript', () => {

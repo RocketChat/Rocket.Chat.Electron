@@ -248,6 +248,7 @@ describe('createAgentManager', () => {
           .map(({ params }) => `${params.configId}=${params.value}`)
       ).toEqual(['model=sonnet', 'effort=medium']);
       expect(current()).toEqual(['model=sonnet', 'effort=medium']);
+      expect(store.getConversation(conversation.id)?.model).toBe('SONNET');
       expect(events).toContainEqual({
         type: 'config',
         options: manager.getConfig(),

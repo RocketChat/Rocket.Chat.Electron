@@ -21,6 +21,8 @@ export type AgentConversation = {
   workspaceUrl: string;
   title: string;
   agent: string;
+  /** The model of the last prompt, as the agent names it. */
+  model: string | null;
   createdAt: number;
   updatedAt: number;
 };

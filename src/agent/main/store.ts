@@ -9,6 +9,8 @@ export type Conversation = {
   title: string;
   agent: string;
   acpSessionId: string | null;
+  /** The model of the last prompt, as the agent names it. */
+  model: string | null;
   createdAt: number;
   updatedAt: number;
 };
@@ -35,6 +37,7 @@ const SCHEMA = `
     title TEXT NOT NULL,
     agent TEXT NOT NULL,
     acp_session_id TEXT,
+    model TEXT,
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   );
@@ -69,6 +72,7 @@ type ConversationRow = {
   title: string;
   agent: string;
   acp_session_id: string | null;
+  model: string | null;
   created_at: number;
   updated_at: number;
 };
@@ -89,6 +93,7 @@ const toConversation = (row: ConversationRow): Conversation => ({
   title: row.title,
   agent: row.agent,
   acpSessionId: row.acp_session_id,
+  model: row.model,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
@@ -112,6 +117,12 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
   const db = new DatabaseSync(filePath, { enableForeignKeyConstraints: true });
   if (filePath !== ':memory:') db.exec('PRAGMA journal_mode = WAL');
   db.exec(SCHEMA);
+  // A database from an earlier build has no model column yet.
+  const columns = db.prepare('PRAGMA table_info(conversations)').all() as {
+    name: string;
+  }[];
+  if (!columns.some(({ name }) => name === 'model'))
+    db.exec('ALTER TABLE conversations ADD COLUMN model TEXT');
 
   const touch = db.prepare(
     'UPDATE conversations SET updated_at = ? WHERE id = ?'
@@ -137,6 +148,7 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
       title,
       agent,
       acpSessionId: null,
+      model: null,
       createdAt: at,
       updatedAt: at,
     };
@@ -174,6 +186,13 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
   const setSessionId = (id: string, acpSessionId: string) => {
     db.prepare('UPDATE conversations SET acp_session_id = ? WHERE id = ?').run(
       acpSessionId,
+      id
+    );
+  };
+
+  const setModel = (id: string, model: string) => {
+    db.prepare('UPDATE conversations SET model = ? WHERE id = ?').run(
+      model,
       id
     );
   };
@@ -260,6 +279,7 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     listConversations,
     renameConversation,
     setSessionId,
+    setModel,
     deleteConversation,
     putEntry,
     listEntries,

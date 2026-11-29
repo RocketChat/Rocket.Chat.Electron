@@ -1113,6 +1113,15 @@
       "rooms": "Räume",
       "none": "Keine Ergebnisse"
     },
+    "linkChip": {
+      "message": "Nachricht in {{room}}",
+      "thread": "Thread in {{room}}",
+      "direct": {
+        "room": "Direktnachricht",
+        "message": "Nachricht in einer Direktnachricht",
+        "thread": "Thread in einer Direktnachricht"
+      }
+    },
     "activity": {
       "working": "Arbeitet…",
       "waiting": "Wartet auf dich",

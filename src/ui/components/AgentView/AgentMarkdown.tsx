@@ -1,11 +1,17 @@
 import styled from '@emotion/styled';
+import { MessageHighlight } from '@rocket.chat/fuselage';
 import DOMPurify from 'dompurify';
 import { Marked } from 'marked';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
+import { useSelector } from 'react-redux';
 
 import { invoke } from '../../../ipc/renderer';
+import type { RootState } from '../../../store/rootReducer';
 import { AgentImage } from './AgentImage';
+import type { WorkspaceLinkChip } from './workspaceLinks';
+import { chipForWorkspaceLink } from './workspaceLinks';
 
 const HTML_ESCAPES: Record<string, string> = {
   '&': '&amp;',
@@ -56,6 +62,10 @@ const Body = styled.div`
     color: var(--rcx-color-font-info);
   }
 
+  & a[data-agent-chip] {
+    text-decoration: none;
+  }
+
   & code {
     font-family: monospace;
     font-size: 90%;
@@ -101,8 +111,14 @@ export const AgentMarkdown = ({
   text: string;
   conversationId: string | null;
 }) => {
+  const { t } = useTranslation();
   const body = useRef<HTMLDivElement>(null);
   const [imageSlots, setImageSlots] = useState<HTMLElement[]>([]);
+  const [chipSlots, setChipSlots] = useState<
+    { slot: HTMLElement; chip: WorkspaceLinkChip }[]
+  >([]);
+  const servers = useSelector(({ servers }: RootState) => servers);
+  const workspaceUrls = useMemo(() => servers.map(({ url }) => url), [servers]);
 
   const html = useMemo(
     () =>
@@ -152,7 +168,28 @@ export const AgentMarkdown = ({
         parent.setAttribute('data-agent-gallery', '');
     }
     setImageSlots(slots);
-  }, [html, conversationId]);
+    // A bare link into a workspace shows the room it opens, like a room mention.
+    const chips = [...element.querySelectorAll<HTMLElement>('a[href]')].flatMap(
+      (anchor) => {
+        const href = anchor.getAttribute('href') ?? '';
+        const chip =
+          anchor.textContent?.trim() === href
+            ? chipForWorkspaceLink(href, workspaceUrls)
+            : undefined;
+        if (!chip) return [];
+        anchor.textContent = '';
+        anchor.title = href;
+        anchor.setAttribute('data-agent-chip', '');
+        return [{ slot: anchor, chip }];
+      }
+    );
+    setChipSlots(chips);
+  }, [html, conversationId, workspaceUrls]);
+
+  const chipLabel = ({ kind, room }: WorkspaceLinkChip) => {
+    if (!room) return t(`agent.linkChip.direct.${kind}`);
+    return kind === 'room' ? room : t(`agent.linkChip.${kind}`, { room });
+  };
 
   // A native listener, because React does not pass clicks inside the image
   // portals through this element.
@@ -187,6 +224,15 @@ export const AgentMarkdown = ({
             `${index}:${slot.dataset.agentImage}`
           )
         )}
+      {chipSlots.map(({ slot, chip }, index) =>
+        createPortal(
+          <MessageHighlight variant='link' clickable>
+            {chipLabel(chip)}
+          </MessageHighlight>,
+          slot,
+          `chip:${index}`
+        )
+      )}
     </>
   );
 };

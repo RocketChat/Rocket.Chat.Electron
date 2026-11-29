@@ -730,6 +730,15 @@
       "rooms": "Salas",
       "none": "Nenhum resultado"
     },
+    "linkChip": {
+      "message": "Mensagem em {{room}}",
+      "thread": "Thread em {{room}}",
+      "direct": {
+        "room": "Mensagem direta",
+        "message": "Mensagem em uma mensagem direta",
+        "thread": "Thread em uma mensagem direta"
+      }
+    },
     "activity": {
       "working": "Trabalhando…",
       "waiting": "Aguardando você",

@@ -31,10 +31,9 @@ export type Upstream = (
 
 export type GateCall = { tool: string; allowed: boolean };
 
-/** Lets an agent read one workspace, and write to it only through the write tools. */
+/** Lets an agent read one workspace and never write to it. */
 export type Gate = {
   handle: (message: JsonRpcRequest) => Promise<JsonRpcResponse | null>;
-  roomName: (roomId: string) => Promise<string | undefined>;
 };
 
 const INVALID_REQUEST = -32600;
@@ -100,45 +99,6 @@ const HELPER_TOOLS: McpTool[] = [
     },
   },
 ];
-
-// The writes that Settings > Agent > "Workspace write access" adds. The agent asks the
-// user before each call, so the schemas carry only what the user can judge in the prompt.
-const WRITE_TOOLS: McpTool[] = [
-  {
-    name: 'send_message',
-    description:
-      'Send a message as the user to a room, or reply in a thread with `threadId`. The user approves each message before it is sent. Send only when the user asks you to.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        roomId: { type: 'string', description: 'The room id (rid).' },
-        text: { type: 'string', description: 'The message, in Markdown.' },
-        threadId: {
-          type: 'string',
-          description: 'The id of the thread parent message, to reply in it.',
-        },
-      },
-      required: ['roomId', 'text'],
-    },
-  },
-  {
-    name: 'add_reaction',
-    description:
-      'Add an emoji reaction as the user to a message. The user approves each reaction first. React only when the user asks you to.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        messageId: { type: 'string', description: 'The message id.' },
-        emoji: { type: 'string', description: 'The emoji, like :thumbsup:.' },
-      },
-      required: ['messageId', 'emoji'],
-    },
-  },
-];
-
-/** A gate tool that changes the workspace, so it always waits for the user's answer. */
-export const isWriteTool = (name: unknown): boolean =>
-  WRITE_TOOLS.some((tool) => tool.name === name);
 
 export type RawMessage = {
   _id: string;
@@ -318,12 +278,9 @@ export const createGate = ({
   onCall,
   onSeenUrls,
   readHistoryOverRest,
-  allowWrites = false,
 }: {
   upstream: Upstream;
   workspaceUrl: string;
-  /** Offers the write tools; the agent's own permission prompt guards each call. */
-  allowWrites?: boolean;
   onCall?: (call: GateCall) => void;
   /** Gets the URLs found in each tool result, so images from workspace data can be told apart. */
   onSeenUrls?: (urls: string[]) => void;
@@ -332,7 +289,7 @@ export const createGate = ({
 }): Gate => {
   let nextId = 0;
 
-  // Calls a core tool and returns its JSON payload, or throws its error text.
+  // Calls a core read tool and returns its JSON payload, or throws its error text.
   const read = async (
     tool: string,
     args: Record<string, unknown>
@@ -492,62 +449,12 @@ export const createGate = ({
     });
   };
 
-  const sendMessage = async ({ roomId, text, threadId }: any) => {
-    if (
-      typeof roomId !== 'string' ||
-      typeof text !== 'string' ||
-      !text.trim()
-    ) {
-      return toolError('`roomId` and `text` are required.');
-    }
-    const { message } = await read('post_chat_sendMessage', {
-      message: {
-        rid: roomId,
-        msg: text,
-        ...(typeof threadId === 'string' && threadId && { tmid: threadId }),
-      },
-    });
-    return toolText({ sent: compactMessage(message) });
-  };
-
-  const addReaction = async ({ messageId, emoji }: any) => {
-    if (typeof messageId !== 'string' || typeof emoji !== 'string') {
-      return toolError('`messageId` and `emoji` are required.');
-    }
-    await read('post_chat_react_by_emoji_messageId', {
-      messageId,
-      emoji,
-      shouldReact: true,
-    });
-    return toolText({ reacted: { messageId, emoji } });
-  };
-
   const helpers: Record<
     string,
     (args: Record<string, unknown>) => Promise<unknown>
   > = {
     open_url: openUrl,
     recent_messages: recentMessages,
-    ...(allowWrites && {
-      send_message: sendMessage,
-      add_reaction: addReaction,
-    }),
-  };
-
-  /** The name a permission prompt shows for a room: "general", or "@alice" for a DM. */
-  const roomName = async (roomId: string): Promise<string | undefined> => {
-    try {
-      const { room } = await read('get_rooms_info', { roomId });
-      const usernames = (room?.usernames ?? []) as string[];
-      return (
-        room?.fname ??
-        room?.name ??
-        ([...new Set(usernames)].map((name) => `@${name}`).join(', ') ||
-          undefined)
-      );
-    } catch {
-      return undefined;
-    }
   };
 
   const noteUrls = (result: unknown) => {
@@ -584,7 +491,6 @@ export const createGate = ({
         result: {
           tools: [
             ...HELPER_TOOLS,
-            ...(allowWrites ? WRITE_TOOLS : []),
             ...tools.filter((tool) => isReadTool(tool.name)),
           ],
         },
@@ -646,7 +552,7 @@ export const createGate = ({
     };
   };
 
-  return { handle, roomName };
+  return { handle };
 };
 
 const HISTORY_ROUTE_BY_ROOM_TYPE: Record<string, string> = {
@@ -736,9 +642,7 @@ export type GateServer = {
 };
 
 /** Serves a gate on localhost; only a caller with the session token gets through. */
-export const startGateServer = async (
-  gate: Pick<Gate, 'handle'>
-): Promise<GateServer> => {
+export const startGateServer = async (gate: Gate): Promise<GateServer> => {
   const token = randomBytes(24).toString('hex');
   const server = createServer(async (req, res) => {
     if (req.headers.authorization !== `Bearer ${token}`) {

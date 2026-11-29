@@ -10,21 +10,6 @@ describe('toolLabel', () => {
       { key: 'readMessages' },
     ],
     [
-      'mcp__rocketchat__send_message',
-      { roomId: 'r1', text: 'Hello' },
-      { key: 'sendMessage', values: { text: 'Hello' } },
-    ],
-    [
-      'rocketchat: send_message',
-      { roomId: 'r1', text: 'Yes', threadId: 't1' },
-      { key: 'reply', values: { text: 'Yes' } },
-    ],
-    [
-      'rocketchat: add_reaction',
-      { messageId: 'm1', emoji: ':tada:' },
-      { key: 'react', values: { emoji: ':tada:' } },
-    ],
-    [
       'rocketchat: open_url',
       { url: 'https://chat.example.com/channel/general?msg=abc' },
       { key: 'open_message', values: { room: '#general' } },
@@ -73,19 +58,6 @@ describe('toolLabel', () => {
     expect(toolLabel(title, JSON.stringify(input), workspaces)).toEqual(
       expected
     );
-  });
-
-  it('names the room of a write, and keeps the sign of a DM', () => {
-    const input = JSON.stringify({ roomId: 'd1', text: 'Hi' });
-    expect(
-      toolLabel('rocketchat: send_message', input, workspaces, '@alice')
-    ).toEqual({ key: 'sendMessageIn', values: { text: 'Hi', room: '@alice' } });
-    expect(
-      toolLabel('rocketchat: send_message', input, workspaces, 'general')
-    ).toEqual({
-      key: 'sendMessageIn',
-      values: { text: 'Hi', room: '#general' },
-    });
   });
 
   it('names the room that the result of a read by room ID names', () => {

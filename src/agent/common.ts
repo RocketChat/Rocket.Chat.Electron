@@ -18,15 +18,12 @@ export type AgentSettings = {
   claudeAiConnectors: boolean;
   /** The folder where the built-in tools run; empty means the agent's own folder. */
   workingFolder: string;
-  /** Sending messages and reactions in the workspace, each one after the user approves it. */
-  workspaceWrite: boolean;
 };
 
 export const DEFAULT_AGENT_SETTINGS: AgentSettings = {
   claudeCodeTools: false,
   claudeAiConnectors: false,
   workingFolder: '',
-  workspaceWrite: false,
 };
 
 /**

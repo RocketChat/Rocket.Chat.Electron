@@ -147,7 +147,6 @@ const ask = (sessionId, name, title) => new Promise((resolve) => {
     toolCall: { toolCallId: 'call-' + id, title, name },
     options: [
       { optionId: 'allow', kind: 'allow_once', name: 'Allow' },
-      { optionId: 'always', kind: 'allow_always', name: 'Always allow' },
       { optionId: 'deny', kind: 'reject_once', name: 'Deny' },
     ],
   } });
@@ -311,7 +310,7 @@ describe('createAgentManager', () => {
         claudeCode: { options: { settingSources: [], tools: [] } },
       });
       const prompt = JSON.stringify(sent[5].params.prompt);
-      expect(prompt).toContain('you cannot send, edit, delete or react');
+      expect(prompt).toContain('You cannot send, edit, delete or react');
       expect(store.getConversation(conversation.id)?.acpSessionId).toBe(
         'new-session'
       );
@@ -411,52 +410,6 @@ describe('createAgentManager', () => {
       await manager.respondToPermission(conversation.id, requestId, 'deny');
       await expect(turn).resolves.toBe('end_turn');
       expect(answers()[1]).toEqual({ outcome: 'selected', optionId: 'deny' });
-    } finally {
-      await manager.closeAll();
-    }
-  });
-
-  it('asks the user before each workspace write, with no "always allow"', async () => {
-    const { store, manager } = setup({
-      ...DEFAULT_AGENT_SETTINGS,
-      workspaceWrite: true,
-    });
-    const conversation = store.createConversation({
-      workspaceUrl: WORKSPACE,
-      title: 'Writes',
-      agent: 'claude',
-    });
-
-    try {
-      for (const [tool, answer] of [
-        ['send_message', 'deny'],
-        ['add_reaction', 'allow'],
-      ]) {
-        // Only this turn's question counts.
-        events.splice(0);
-        const turn = manager.prompt(conversation.id, {
-          text: `ask:mcp__rocketchat__${tool} [rocketchat: ${tool}]`,
-        });
-        // eslint-disable-next-line no-await-in-loop -- one question at a time
-        const requestId = await waitingRequest();
-        expect(statuses().pop()).toBe('waiting');
-        const row = store
-          .listEntries(conversation.id)
-          .find(({ ref }) => ref === `permission:${requestId}`);
-        expect(
-          (row?.data as { options: { kind: string }[] }).options.map(
-            ({ kind }) => kind
-          )
-        ).toEqual(['allow_once', 'reject_once']);
-        // eslint-disable-next-line no-await-in-loop -- one question at a time
-        await manager.respondToPermission(conversation.id, requestId, answer);
-        // eslint-disable-next-line no-await-in-loop -- one question at a time
-        await expect(turn).resolves.toBe('end_turn');
-      }
-      expect(answers()).toEqual([
-        { outcome: 'selected', optionId: 'deny' },
-        { outcome: 'selected', optionId: 'allow' },
-      ]);
     } finally {
       await manager.closeAll();
     }

@@ -29,12 +29,11 @@ import type {
 import { DEFAULT_AGENT_SETTINGS } from '../common';
 import { claudeCodeCommand } from './claudeCode';
 import { agentErrorKind, noticeRow } from './errors';
-import type { Gate, GateServer } from './gate';
+import type { GateServer } from './gate';
 import {
   createCoreMcpUpstream,
   createGate,
   createRestHistoryReader,
-  isWriteTool,
   startGateServer,
 } from './gate';
 import type { AgentStore } from './store';
@@ -231,10 +230,8 @@ export const createAgentManager = ({
     };
 
     let gate: GateServer;
-    let workspaceGate: Gate;
     let command: AgentCommand;
-    const settings = getSettings();
-    const access = sessionAccess(settings, workingDirectory);
+    const access = sessionAccess(getSettings(), workingDirectory);
     try {
       command = await getCommand();
       const credentials = await getCredentials(conversation.workspaceUrl);
@@ -248,17 +245,17 @@ export const createAgentManager = ({
           `The agent's working folder "${access.cwd}" is not a folder on this computer. Change it in Settings > Agent.`
         );
       }
-      workspaceGate = createGate({
-        upstream: createCoreMcpUpstream({
-          ...credentials,
-          onRejected: (detail) => dropWorkspace('token', detail),
-        }),
-        workspaceUrl: conversation.workspaceUrl,
-        onSeenUrls: (urls) => store.addSeenUrls(conversationId, urls),
-        readHistoryOverRest: createRestHistoryReader(credentials),
-        allowWrites: settings.workspaceWrite,
-      });
-      gate = await startGateServer(workspaceGate);
+      gate = await startGateServer(
+        createGate({
+          upstream: createCoreMcpUpstream({
+            ...credentials,
+            onRejected: (detail) => dropWorkspace('token', detail),
+          }),
+          workspaceUrl: conversation.workspaceUrl,
+          onSeenUrls: (urls) => store.addSeenUrls(conversationId, urls),
+          readHistoryOverRest: createRestHistoryReader(credentials),
+        })
+      );
     } catch (error) {
       fail(error);
       throw error;
@@ -312,23 +309,15 @@ export const createAgentManager = ({
         async ({ params, signal }) => {
           const requestId = randomUUID();
           const title = params.toolCall?.title ?? 'The agent wants to act';
+          const options = params.options as AgentPermissionOption[];
+          // The gate itself refuses every write, so reads through it need no extra approval.
           // Only the tool name proves that a call goes through the gate: the agent writes
           // the title, and the title of a shell command is the command text.
           const toolName = (params.toolCall as { name?: unknown } | undefined)
             ?.name;
-          const gateTool =
+          const gateRead =
             typeof toolName === 'string' &&
             toolName.startsWith(`mcp__${MCP_SERVER_NAME}__`)
-              ? toolName.slice(`mcp__${MCP_SERVER_NAME}__`.length)
-              : undefined;
-          const isGateWrite = isWriteTool(gateTool);
-          // A workspace write asks every time, so "always allow" is not offered for it.
-          const options = (params.options as AgentPermissionOption[]).filter(
-            (option) => !isGateWrite || option.kind !== 'allow_always'
-          );
-          // The gate refuses every write but its write tools, so other gate calls need no approval.
-          const gateRead =
-            gateTool !== undefined && !isGateWrite
               ? options.find((option) => option.kind === 'allow_once')
               : undefined;
           if (gateRead) {
@@ -339,24 +328,11 @@ export const createAgentManager = ({
               },
             };
           }
-          // What a write sends and where, so the user can judge it before the call.
-          const rawInput = params.toolCall?.rawInput as
-            | { roomId?: unknown }
-            | undefined;
-          const write = isGateWrite
-            ? {
-                input: JSON.stringify(rawInput ?? {}),
-                room:
-                  typeof rawInput?.roomId === 'string'
-                    ? await workspaceGate.roomName(rawInput.roomId)
-                    : undefined,
-              }
-            : {};
           record(conversationId, {
             kind: 'permission',
             ref: `permission:${requestId}`,
             text: title,
-            data: { status: 'waiting', options, ...write },
+            data: { status: 'waiting', options },
             mode: 'replace',
           });
           emit({ type: 'status', conversationId, status: 'waiting' });
@@ -378,7 +354,7 @@ export const createAgentManager = ({
             kind: 'permission',
             ref: `permission:${requestId}`,
             text: title,
-            data: { status: chosen?.kind ?? 'cancelled', options, ...write },
+            data: { status: chosen?.kind ?? 'cancelled', options },
             mode: 'replace',
           });
           return optionId

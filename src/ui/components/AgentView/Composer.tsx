@@ -71,9 +71,7 @@ export const Composer = ({
   const { t } = useTranslation();
   // The footer says when Settings > Agent gives the agent more than the workspace.
   const access = useSelector(({ agentSettings }: RootState) =>
-    agentSettings.workspaceWrite ||
-    agentSettings.claudeCodeTools ||
-    agentSettings.claudeAiConnectors
+    agentSettings.claudeCodeTools || agentSettings.claudeAiConnectors
       ? 'extraTools'
       : 'readOnly'
   );

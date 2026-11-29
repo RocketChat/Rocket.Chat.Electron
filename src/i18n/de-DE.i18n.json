@@ -528,10 +528,6 @@
           "closed": "Geschlossen"
         }
       },
-      "agentWorkspaceWrite": {
-        "title": "Schreibzugriff auf den Workspace",
-        "description": "Erlaubt dem Agenten, in Ihrem Namen in diesem Workspace Nachrichten zu senden, in Threads zu antworten und Reaktionen hinzuzufügen. Jeder Schreibvorgang zeigt, was er sendet, und fragt zuerst um Ihre Erlaubnis."
-      },
       "agentClaudeCodeTools": {
         "title": "Claude Code-Werkzeuge",
         "description": "Erlaubt dem Agenten, auf diesem Computer Shell-Befehle auszuführen, Dateien zu lesen und zu ändern und im Web zu suchen. Jeder Befehl und jede Dateiänderung fragt zuerst nach Ihrer Erlaubnis."
@@ -1108,12 +1104,7 @@
         "readMessage": "Nachricht lesen",
         "readRoom": "Raumdetails lesen",
         "readRoomOf": "Details von {{room}} lesen",
-        "readOther": "Daten des Arbeitsbereichs lesen: {{what}}",
-        "sendMessage": "\"{{text}}\" senden",
-        "sendMessageIn": "\"{{text}}\" in {{room}} senden",
-        "reply": "In einem Thread antworten: \"{{text}}\"",
-        "replyIn": "In einem Thread in {{room}} antworten: \"{{text}}\"",
-        "react": "Mit {{emoji}} reagieren"
+        "readOther": "Daten des Arbeitsbereichs lesen: {{what}}"
       },
       "workedFor": "{{duration}} gearbeitet",
       "group": {
@@ -1169,7 +1160,7 @@
     },
     "extraTools": {
       "label": "Zusätzliche Werkzeuge aktiv",
-      "description": "Der Agent liest diesen Workspace mit Ihrem Zugriffstoken.\nEinstellungen > Agent kann ihm zusätzlich erlauben, in diesem Workspace zu schreiben, oder ihm Claude Code-Werkzeuge oder claude.ai-Konnektoren geben. Jeder Schreibvorgang, jeder Befehl und jede Dateiänderung fragt zuerst."
+      "description": "Der Agent liest diesen Workspace mit Ihrem Zugriffstoken und kann ihn nicht ändern.\nEinstellungen > Agent gibt ihm zusätzlich Claude Code-Werkzeuge oder claude.ai-Konnektoren. Jeder Befehl und jede Dateiänderung fragt zuerst."
     },
     "mention": {
       "people": "Personen",

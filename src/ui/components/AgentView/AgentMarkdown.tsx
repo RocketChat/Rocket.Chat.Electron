@@ -1,5 +1,5 @@
 import styled from '@emotion/styled';
-import { Icon, MessageHighlight } from '@rocket.chat/fuselage';
+import { Icon } from '@rocket.chat/fuselage';
 import DOMPurify from 'dompurify';
 import { Marked } from 'marked';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -76,8 +76,13 @@ const Body = styled.div`
     color: var(--rcx-color-font-info);
   }
 
+  /* A chip reads as a link in the sentence: no fill, and a long one wraps. */
   & a[data-agent-chip] {
     text-decoration: none;
+  }
+
+  & a[data-agent-chip]:hover {
+    text-decoration: underline;
   }
 
   & a[data-agent-chip] .rcx-icon {
@@ -304,6 +309,7 @@ export const AgentMarkdown = ({
         anchor.textContent = '';
         anchor.title = href;
         anchor.setAttribute('data-agent-chip', '');
+        anchor.setAttribute('data-agent-chip-kind', chip.kind);
         return [{ slot: anchor, chip }];
       }
     );
@@ -419,14 +425,10 @@ export const AgentMarkdown = ({
       )}
       {chipSlots.map(({ slot, chip }, index) =>
         createPortal(
-          <MessageHighlight
-            variant='link'
-            clickable
-            data-agent-chip-kind={chip.kind}
-          >
+          <>
             <Icon name={chipIcon(chip)} size='x16' />
             {chipLabel(chip)}
-          </MessageHighlight>,
+          </>,
           slot,
           `chip:${index}`
         )

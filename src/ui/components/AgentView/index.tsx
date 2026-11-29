@@ -23,6 +23,7 @@ import type {
 } from '../../../agent/common';
 import { handle, invoke } from '../../../ipc/renderer';
 import type { RootState } from '../../../store/rootReducer';
+import { formatServerTitle } from '../utils/formatServerTitle';
 import { Composer } from './Composer';
 import { ConversationList } from './ConversationList';
 import { CredentialsForm } from './CredentialsForm';
@@ -59,7 +60,11 @@ export const AgentView = ({
   const { t } = useTranslation();
   const servers = useSelector(({ servers }: RootState) => servers);
   const workspaces = useMemo(
-    () => servers.map(({ url, title }) => ({ url, title: title || url })),
+    () =>
+      servers.map(({ url, title }) => ({
+        url,
+        title: formatServerTitle(title || url),
+      })),
     [servers]
   );
 

@@ -123,6 +123,11 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
   }[];
   if (!columns.some(({ name }) => name === 'model'))
     db.exec('ALTER TABLE conversations ADD COLUMN model TEXT');
+  // No agent runs before the store opens, so a question still waiting lost its turn.
+  db.exec(
+    `UPDATE entries SET data = json_set(data, '$.status', 'cancelled')
+     WHERE kind = 'permission' AND json_extract(data, '$.status') = 'waiting'`
+  );
 
   const touch = db.prepare(
     'UPDATE conversations SET updated_at = ? WHERE id = ?'

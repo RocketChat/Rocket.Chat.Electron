@@ -48,7 +48,10 @@ jest.mock('@agentclientprotocol/sdk', () => {
               } else if (message.method) {
                 // A request can wait for the user, so it must not stop the reading.
                 void Promise.resolve(
-                  requests.get(message.method)?.({ params: message.params })
+                  requests.get(message.method)?.({
+                    params: message.params,
+                    signal: new AbortController().signal,
+                  })
                 ).then((result) =>
                   write({ jsonrpc: '2.0', id: message.id, result })
                 );
@@ -356,6 +359,121 @@ describe('createAgentManager', () => {
       await manager.respondToPermission(conversation.id, requestId, 'deny');
       await expect(turn).resolves.toBe('end_turn');
       expect(answers()[1]).toEqual({ outcome: 'selected', optionId: 'deny' });
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it('ends the turn when the user stops it during a question', async () => {
+    const { store, manager } = setup();
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Stop',
+      agent: 'claude',
+    });
+
+    try {
+      const turn = manager.prompt(conversation.id, {
+        text: 'ask:Bash [ls]',
+      });
+      const requestId = await waitingRequest();
+      // A second message cannot start while this turn runs.
+      await expect(
+        manager.prompt(conversation.id, { text: 'Again' })
+      ).rejects.toThrow(/still answering/);
+
+      await manager.cancel(conversation.id);
+      await expect(turn).resolves.toBe('cancelled');
+      expect(answers()).toEqual([{ outcome: 'cancelled' }]);
+      const row = store
+        .listEntries(conversation.id)
+        .find(({ ref }) => ref === `permission:${requestId}`);
+      expect(row?.data).toMatchObject({ status: 'cancelled' });
+      expect(statuses().pop()).toBe('ready');
+      expect(
+        store
+          .listEntries(conversation.id)
+          .filter(({ kind }) => kind === 'user')
+          .map(({ text }) => text)
+      ).toEqual(['ask:Bash [ls]']);
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it('reports a turn that fails, and a start that fails', async () => {
+    const { store, manager } = setup();
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Failures',
+      agent: 'claude',
+    });
+
+    try {
+      await expect(
+        manager.prompt(conversation.id, { text: 'fail-turn' })
+      ).rejects.toThrow('Not logged in');
+      expect(events.pop()).toMatchObject({
+        type: 'status',
+        status: 'error',
+        message: 'Not logged in',
+      });
+    } finally {
+      await manager.closeAll();
+    }
+
+    const noCommand = createAgentManager({
+      store,
+      workingDirectory: path.join(dir, 'workspace'),
+      getCredentials: async (workspaceUrl) => ({
+        workspaceUrl,
+        userId: 'U',
+        token: 'T',
+      }),
+      emit: (event) => events.push(event),
+      command: { command: path.join(dir, 'no-such-agent'), args: [] },
+    });
+    await expect(
+      noCommand.prompt(conversation.id, { text: 'Hello' })
+    ).rejects.toThrow(/ENOENT/);
+    expect(statuses().pop()).toBe('error');
+
+    const noToken = createAgentManager({
+      store,
+      workingDirectory: path.join(dir, 'workspace'),
+      getCredentials: async () => {
+        throw new Error('The token cannot be decrypted');
+      },
+      emit: (event) => events.push(event),
+    });
+    await expect(
+      noToken.prompt(conversation.id, { text: 'Hello' })
+    ).rejects.toThrow('decrypted');
+    expect(events.pop()).toMatchObject({
+      type: 'status',
+      status: 'error',
+      message: 'The token cannot be decrypted',
+    });
+  });
+
+  it('keeps a new session when the closed one exits later', async () => {
+    const { store, manager } = setup();
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Restart',
+      agent: 'claude',
+    });
+    const pids = () => [...new Set(requests().map(({ pid }) => pid))];
+
+    try {
+      await manager.prompt(conversation.id, { text: 'One' });
+      await manager.close(conversation.id);
+      await manager.prompt(conversation.id, { text: 'Two' });
+      // Let the first process exit.
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await manager.prompt(conversation.id, { text: 'Three' });
+
+      expect(pids()).toHaveLength(2);
     } finally {
       await manager.closeAll();
     }

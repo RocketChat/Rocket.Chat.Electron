@@ -62,6 +62,9 @@ export const AgentView = ({
 }: AgentViewProps) => {
   const { t } = useTranslation();
   const servers = useSelector(({ servers }: RootState) => servers);
+  const agentActivity = useSelector(
+    ({ agentActivity }: RootState) => agentActivity
+  );
   const workspaces = useMemo(
     () =>
       servers.map(({ url, title }) => ({
@@ -313,11 +316,15 @@ export const AgentView = ({
   };
 
   const status = selectedId ? statuses[selectedId] : undefined;
+  // The shared activity knows a turn that started before this view opened.
+  const activity = selectedId ? agentActivity[selectedId]?.state : undefined;
   // A turn that waits for a permission is still running; the composer stays busy.
   const isWorking =
     status?.status === 'working' ||
     status?.status === 'starting' ||
-    status?.status === 'waiting';
+    status?.status === 'waiting' ||
+    activity === 'working' ||
+    activity === 'waiting';
   const selected = conversations.find(({ id }) => id === selectedId);
 
   const statusLine = (() => {

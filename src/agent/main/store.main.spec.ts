@@ -148,6 +148,46 @@ describe('openAgentStore', () => {
     }
   });
 
+  it('cancels the questions that still waited when the app stopped', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'agent-store-'));
+    const file = path.join(dir, 'agent.db');
+    try {
+      const store = openAgentStore(file, now);
+      const conversation = store.createConversation({
+        workspaceUrl: 'https://chat.example.com/',
+        title: 'Quit while asking',
+        agent: 'claude',
+      });
+      for (const [ref, status] of [
+        ['permission:waiting', 'waiting'],
+        ['permission:answered', 'allow_once'],
+      ]) {
+        store.putEntry({
+          conversationId: conversation.id,
+          kind: 'permission',
+          ref,
+          text: 'Run ls',
+          data: { status, options: [] },
+          mode: 'replace',
+        });
+      }
+      store.close();
+
+      const reopened = openAgentStore(file, now);
+      expect(
+        reopened
+          .listEntries(conversation.id)
+          .map(({ ref, data }) => [ref, (data as { status: string }).status])
+      ).toEqual([
+        ['permission:waiting', 'cancelled'],
+        ['permission:answered', 'allow_once'],
+      ]);
+      reopened.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('deletes a conversation together with its transcript', () => {
     const store = openAgentStore(':memory:', now);
     const { id } = store.createConversation({

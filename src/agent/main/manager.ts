@@ -128,7 +128,6 @@ type Running = {
   gate: GateServer;
   sessionId: string;
   firstTurn: boolean;
-  busy: boolean;
   close: () => void;
   prompt: (input: PromptInput, turnId: string) => Promise<string>;
   cancel: () => Promise<void>;
@@ -151,6 +150,8 @@ export const createAgentManager = ({
   command?: AgentCommand;
 }) => {
   const running = new Map<string, Promise<Running>>();
+  // Conversations with a turn in progress, from the user's message to the answer's end.
+  const turns = new Set<string>();
 
   // The user's choices apply to every session; the last options an agent offered let the
   // picker show before a session starts.
@@ -176,28 +177,54 @@ export const createAgentManager = ({
     emit({ type: 'entry', conversationId, patch });
   };
 
-  const start = async (conversationId: string): Promise<Running> => {
+  // `isCurrent` tells whether this session is still the conversation's one: a closed
+  // or replaced session reports nothing more.
+  const start = async (
+    conversationId: string,
+    isCurrent: () => boolean
+  ): Promise<Running> => {
     const conversation = store.getConversation(conversationId);
     if (!conversation) throw new Error('Conversation not found');
     emit({ type: 'status', conversationId, status: 'starting' });
+    const fail = (error: unknown, detail?: string) => {
+      if (!isCurrent()) return;
+      emit({
+        type: 'status',
+        conversationId,
+        status: 'error',
+        message:
+          detail || (error instanceof Error ? error.message : String(error)),
+      });
+    };
 
-    const credentials = await getCredentials(conversation.workspaceUrl);
-    const gate = await startGateServer(
-      createGate({
-        upstream: createCoreMcpUpstream(credentials),
-        workspaceUrl: conversation.workspaceUrl,
-        onSeenUrls: (urls) => store.addSeenUrls(conversationId, urls),
-        readHistoryOverRest: createRestHistoryReader(credentials),
-      })
-    );
+    let gate: GateServer;
+    try {
+      const credentials = await getCredentials(conversation.workspaceUrl);
+      mkdirSync(workingDirectory, { recursive: true });
+      gate = await startGateServer(
+        createGate({
+          upstream: createCoreMcpUpstream(credentials),
+          workspaceUrl: conversation.workspaceUrl,
+          onSeenUrls: (urls) => store.addSeenUrls(conversationId, urls),
+          readHistoryOverRest: createRestHistoryReader(credentials),
+        })
+      );
+    } catch (error) {
+      fail(error);
+      throw error;
+    }
 
-    mkdirSync(workingDirectory, { recursive: true });
     const child = spawn(command.command, command.args, {
       cwd: workingDirectory,
       stdio: ['pipe', 'pipe', 'pipe'],
       shell: process.platform === 'win32',
       windowsHide: true,
     });
+    // A missing command emits only `error`; unhandled, it would end the main process.
+    const spawnFailed = new Promise<never>((_, reject) => {
+      child.once('error', reject);
+    });
+    spawnFailed.catch(() => undefined);
     let stderrTail = '';
     child.stderr?.on('data', (chunk: Buffer) => {
       stderrTail = (stderrTail + chunk.toString()).slice(-2000);
@@ -216,7 +243,7 @@ export const createAgentManager = ({
       })
       .onRequest(
         methods.client.session.requestPermission,
-        async ({ params }) => {
+        async ({ params, signal }) => {
           const requestId = randomUUID();
           const title = params.toolCall?.title ?? 'The agent wants to act';
           const options = params.options as PermissionOption[];
@@ -253,12 +280,17 @@ export const createAgentManager = ({
             options,
           });
           emit({ type: 'status', conversationId, status: 'waiting' });
-          const optionId = await new Promise<string | null>((resolve) =>
-            permissions.set(requestId, resolve)
-          );
+          const optionId = await new Promise<string | null>((resolve) => {
+            permissions.set(requestId, resolve);
+            // The agent withdraws the question when its turn ends.
+            signal.addEventListener('abort', () => resolve(null), {
+              once: true,
+            });
+          });
           permissions.delete(requestId);
-          // The turn goes on once the user has answered every request.
-          if (permissions.size === 0) {
+          // The turn goes on once the user has answered every request; a withdrawn
+          // question means the turn ends instead.
+          if (permissions.size === 0 && optionId !== null) {
             emit({ type: 'status', conversationId, status: 'working' });
           }
           const chosen = options.find((option) => option.optionId === optionId);
@@ -298,13 +330,16 @@ export const createAgentManager = ({
     };
 
     try {
-      const init = await agent.request(methods.agent.initialize, {
-        protocolVersion: PROTOCOL_VERSION,
-        clientCapabilities: {
-          fs: { readTextFile: false, writeTextFile: false },
-          terminal: false,
-        },
-      });
+      const init = await Promise.race([
+        agent.request(methods.agent.initialize, {
+          protocolVersion: PROTOCOL_VERSION,
+          clientCapabilities: {
+            fs: { readTextFile: false, writeTextFile: false },
+            terminal: false,
+          },
+        }),
+        spawnFailed,
+      ]);
 
       const mcpServers = [
         {
@@ -406,13 +441,14 @@ export const createAgentManager = ({
         sessionId: activeSessionId,
         // A new session has not seen the instructions yet.
         firstTurn: !resumed,
-        busy: false,
         permissions,
         close,
         cancel: async () => {
           await agent.notify(methods.agent.session.cancel, {
             sessionId: activeSessionId,
           });
+          // A question that waits for the user would keep the turn open.
+          for (const resolve of permissions.values()) resolve(null);
         },
         applyChoices,
         prompt: async (input, turnId) => {
@@ -436,7 +472,6 @@ export const createAgentManager = ({
             const patch = build(update);
             if (patch) record(conversationId, patch);
           };
-          state.busy = true;
           emit({ type: 'status', conversationId, status: 'working' });
           try {
             const response = await agent.request<PromptResponse>(
@@ -450,18 +485,27 @@ export const createAgentManager = ({
               }
             );
             state.firstTurn = false;
+            if (isCurrent()) {
+              emit({ type: 'status', conversationId, status: 'ready' });
+            }
             return response.stopReason;
+          } catch (error) {
+            fail(error);
+            throw error;
           } finally {
-            state.busy = false;
             onUpdate = () => undefined;
-            emit({ type: 'status', conversationId, status: 'ready' });
           }
         },
       };
 
       child.once('exit', (code) => {
-        running.delete(conversationId);
+        // Questions that wait for the user end with the process.
+        for (const resolve of permissions.values()) resolve(null);
         void gate.close();
+        const current = isCurrent();
+        if (current) running.delete(conversationId);
+        // A newer session of this conversation reports its own status.
+        if (!current && running.has(conversationId)) return;
         emit({
           type: 'status',
           conversationId,
@@ -474,13 +518,7 @@ export const createAgentManager = ({
       return state;
     } catch (error) {
       close();
-      const message = error instanceof Error ? error.message : String(error);
-      emit({
-        type: 'status',
-        conversationId,
-        status: 'error',
-        message: stderrTail.trim().split('\n').pop() || message,
-      });
+      fail(error, stderrTail.trim().split('\n').pop());
       throw error;
     }
   };
@@ -491,7 +529,7 @@ export const createAgentManager = ({
       [...running].map(async ([id, session]) => {
         if (id === conversationId) return;
         const state = await session.catch(() => null);
-        if (state && !state.busy && running.get(id) === session) {
+        if (state && !turns.has(id) && running.get(id) === session) {
           running.delete(id);
           state.close();
         }
@@ -500,37 +538,56 @@ export const createAgentManager = ({
   };
 
   const get = (conversationId: string) => {
-    let session = running.get(conversationId);
-    if (!session) {
-      void closeIdleExcept(conversationId);
-      session = start(conversationId);
-      session.catch(() => running.delete(conversationId));
-      running.set(conversationId, session);
-    }
+    const existing = running.get(conversationId);
+    if (existing) return existing;
+    void closeIdleExcept(conversationId);
+    const session: Promise<Running> = start(
+      conversationId,
+      () => running.get(conversationId) === session
+    );
+    session.catch(() => {
+      if (running.get(conversationId) === session) {
+        running.delete(conversationId);
+      }
+    });
+    running.set(conversationId, session);
     return session;
+  };
+
+  const runTurn = async (conversationId: string, input: PromptInput) => {
+    // The message shows at once, while the agent process may still be starting.
+    const turnId = randomUUID();
+    const { links = [], images = [] } = input;
+    record(conversationId, {
+      kind: 'user',
+      ref: `user:${turnId}`,
+      text: input.text,
+      data:
+        links.length || images.length
+          ? {
+              ...(links.length && { links }),
+              ...(images.length && { images }),
+            }
+          : undefined,
+      mode: 'replace',
+    });
+    return (await get(conversationId)).prompt(input, turnId);
   };
 
   return {
     prompt: async (conversationId: string, input: PromptInput) => {
       // Refuse an image Claude cannot read before the turn shows.
       promptImages(input.images ?? []);
-      // The message shows at once, while the agent process may still be starting.
-      const turnId = randomUUID();
-      const { links = [], images = [] } = input;
-      record(conversationId, {
-        kind: 'user',
-        ref: `user:${turnId}`,
-        text: input.text,
-        data:
-          links.length || images.length
-            ? {
-                ...(links.length && { links }),
-                ...(images.length && { images }),
-              }
-            : undefined,
-        mode: 'replace',
-      });
-      return (await get(conversationId)).prompt(input, turnId);
+      // A second turn would take over the updates of the one in progress.
+      if (turns.has(conversationId)) {
+        throw new Error('The agent is still answering in this conversation.');
+      }
+      turns.add(conversationId);
+      try {
+        return await runTurn(conversationId, input);
+      } finally {
+        turns.delete(conversationId);
+      }
     },
     /** The options for the picker, with the user's choices, before or during a session. */
     getConfig: currentConfig,

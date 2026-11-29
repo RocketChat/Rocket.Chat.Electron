@@ -24,7 +24,6 @@ import { AttachedImages } from './AttachedImages';
 import { ConfigMenu } from './ConfigMenu';
 import type { MentionTrigger } from './MentionPopup';
 import { MentionPopup, mentionText, useMentionPopup } from './MentionPopup';
-import { WorkspacePicker } from './WorkspacePicker';
 import { imageFiles, readAttachment } from './attachments';
 
 type ComposerProps = {
@@ -40,10 +39,7 @@ type ComposerProps = {
   onConfigChange: (configId: string, value: string) => void;
   onError: (message: string) => void;
   onMention: (mention: AgentMention) => void;
-  workspaces: { url: string; title: string }[];
   workspaceUrl: string | null;
-  workspaceLocked: boolean;
-  onSelectWorkspace: (url: string) => void;
   isWorking: boolean;
   disabled: boolean;
   onSend: () => void;
@@ -64,10 +60,7 @@ export const Composer = ({
   onConfigChange,
   onError,
   onMention,
-  workspaces,
   workspaceUrl,
-  workspaceLocked,
-  onSelectWorkspace,
   isWorking,
   disabled,
   onSend,
@@ -294,6 +287,13 @@ export const Composer = ({
           onChange={onConfigChange}
         />
         <Box flexGrow={1} />
+        <Tag
+          icon={<Icon name='lock' size='x12' />}
+          title={t('agent.readOnly.description')}
+          tabIndex={0}
+        >
+          {t('agent.readOnly.label')}
+        </Tag>
         {isWorking ? (
           <Button small danger icon='stop' onClick={onStop}>
             {t('agent.stop')}
@@ -309,22 +309,6 @@ export const Composer = ({
             {t('agent.send')}
           </Button>
         )}
-      </Box>
-      <Box display='flex' alignItems='center' gap={8}>
-        <WorkspacePicker
-          workspaces={workspaces}
-          workspaceUrl={workspaceUrl}
-          locked={workspaceLocked}
-          onSelect={onSelectWorkspace}
-        />
-        <Box flexGrow={1} />
-        <Tag
-          icon={<Icon name='lock' size='x12' />}
-          title={t('agent.readOnly.description')}
-          tabIndex={0}
-        >
-          {t('agent.readOnly.label')}
-        </Tag>
       </Box>
     </Box>
   );

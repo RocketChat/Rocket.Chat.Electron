@@ -1092,11 +1092,6 @@
       "people": "People",
       "rooms": "Rooms",
       "none": "No results"
-    },
-    "workspacePicker": {
-      "title": "Workspace the agent reads",
-      "locked": "This conversation reads {{workspace}}. Start a new conversation to use another workspace.",
-      "only": "The agent reads {{workspace}}."
     }
   }
 }

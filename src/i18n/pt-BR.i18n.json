@@ -715,11 +715,6 @@
       "people": "Pessoas",
       "rooms": "Salas",
       "none": "Nenhum resultado"
-    },
-    "workspacePicker": {
-      "title": "Workspace que o agente lê",
-      "locked": "Esta conversa lê {{workspace}}. Comece uma nova conversa para usar outro workspace.",
-      "only": "O agente lê {{workspace}}."
     }
   }
 }

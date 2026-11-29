@@ -8,6 +8,8 @@ type ToolCallFields = {
   status?: string | null;
   kind?: string | null;
   rawInput?: unknown;
+  content?: unknown;
+  rawOutput?: unknown;
 };
 
 /** The subset of ACP `session/update` payloads the panel shows. */
@@ -24,6 +26,9 @@ type ToolState = {
   status: string;
   kind?: string;
   input?: string;
+  /** The room the result names, for a read by room ID. */
+  room?: string;
+  error?: string;
   startedAt: number;
   endedAt?: number;
 };
@@ -39,6 +44,47 @@ const preview = (value: unknown): string | undefined => {
   return text.length > MAX_INPUT_PREVIEW
     ? `${text.slice(0, MAX_INPUT_PREVIEW)}…`
     : text;
+};
+
+const textBlocks = (value: unknown): string[] => {
+  if (typeof value === 'string') return [value];
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((block) => {
+    // ACP wraps each block of `content` as `{ type: 'content', content }`.
+    const inner = block?.type === 'content' ? block.content : block;
+    return inner?.type === 'text' && typeof inner.text === 'string'
+      ? [inner.text]
+      : [];
+  });
+};
+
+/** The text of a tool result, from `content` or, when that is empty, `rawOutput`. */
+const resultText = ({ content, rawOutput }: ToolCallFields) => {
+  const blocks = textBlocks(content);
+  const text = (blocks.length > 0 ? blocks : textBlocks(rawOutput)).join('\n');
+  return text.trim() === '' ? undefined : text;
+};
+
+const roomNameOf = (text: string | undefined): string | undefined => {
+  try {
+    const { room } = JSON.parse(text ?? '');
+    const name = room?.fname ?? room?.name;
+    return typeof name === 'string' && name !== '' ? name : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** The message of an error result, without the code fence and JSON around it. */
+const errorMessageOf = (text: string | undefined): string | undefined => {
+  const body = text?.replace(/^\s*```\w*\n([\s\S]*?)\n```\s*$/, '$1');
+  try {
+    const { error } = JSON.parse(body ?? '');
+    if (typeof error === 'string' && error !== '') return error;
+  } catch {
+    // Plain text is the message.
+  }
+  return body;
 };
 
 /**
@@ -66,11 +112,17 @@ export const createTranscriptBuilder = (
     const previous = tools.get(update.toolCallId);
     const status = update.status ?? previous?.status ?? 'pending';
     const startedAt = previous?.startedAt ?? now();
+    const result = resultText(update);
     const state: ToolState = {
       title: update.title ?? previous?.title ?? 'Tool',
       status,
       kind: update.kind ?? previous?.kind,
       input: preview(update.rawInput) ?? previous?.input,
+      room: roomNameOf(result) ?? previous?.room,
+      error:
+        status === 'failed'
+          ? preview(errorMessageOf(result)) ?? previous?.error
+          : undefined,
       startedAt,
       endedAt: previous?.endedAt ?? (isFinished(status) ? now() : undefined),
     };
@@ -83,6 +135,8 @@ export const createTranscriptBuilder = (
         status: state.status,
         kind: state.kind,
         input: state.input,
+        ...(state.room && { room: state.room }),
+        ...(state.error && { error: state.error }),
         startedAt: state.startedAt,
         endedAt: state.endedAt,
       },

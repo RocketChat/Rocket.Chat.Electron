@@ -680,6 +680,7 @@
       "running": "Executando",
       "done": "Concluído",
       "failed": "Falhou",
+      "error": "Erro",
       "label": {
         "readMessages": "Ler mensagens recentes de uma sala",
         "readMessagesIn": "Ler mensagens recentes de {{room}}",

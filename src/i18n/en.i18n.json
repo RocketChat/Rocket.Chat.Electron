@@ -1057,6 +1057,7 @@
       "running": "Running",
       "done": "Done",
       "failed": "Failed",
+      "error": "Error",
       "label": {
         "readMessages": "Read recent messages in a room",
         "readMessagesIn": "Read recent messages in {{room}}",

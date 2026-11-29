@@ -404,7 +404,11 @@ export const createGate = ({
       .sort(byTime)
       .slice(-limit)
       .map(compactMessage);
-    return toolText({ roomId, messages: newestLast });
+    return toolText({
+      roomId,
+      room: { name: room?.fname ?? room?.name, type: room?.t },
+      messages: newestLast,
+    });
   };
 
   const helpers: Record<

@@ -75,6 +75,40 @@ describe('createTranscriptBuilder', () => {
       null,
     ]);
   });
+
+  it('keeps the room a result names and the text of a failed result', () => {
+    const build = createTranscriptBuilder('t1', () => 0);
+    build({ sessionUpdate: 'tool_call', toolCallId: 'c1', title: 'read' });
+
+    const read = build({
+      sessionUpdate: 'tool_call_update',
+      toolCallId: 'c1',
+      status: 'completed',
+      content: [
+        {
+          type: 'content',
+          content: { type: 'text', text: '{"room":{"name":"general"}}' },
+        },
+      ],
+    });
+    build({ sessionUpdate: 'tool_call', toolCallId: 'c2', title: 'read' });
+    const failed = build({
+      sessionUpdate: 'tool_call_update',
+      toolCallId: 'c2',
+      status: 'failed',
+      rawOutput: [
+        {
+          type: 'text',
+          text: '```\n{"success":false,"error":"Room not found"}\n```',
+        },
+      ],
+    });
+
+    expect(read?.data).toMatchObject({ room: 'general' });
+    expect(read?.data).not.toHaveProperty('error');
+    expect(failed?.data).toMatchObject({ error: 'Room not found' });
+    expect(failed?.data).not.toHaveProperty('room');
+  });
 });
 
 describe('buildPrompt', () => {

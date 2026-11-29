@@ -38,6 +38,9 @@ export type ToolData = {
   status?: 'pending' | 'in_progress' | 'completed' | 'failed' | string;
   kind?: string;
   input?: string;
+  /** The room the result names, for a read by room ID. */
+  room?: string;
+  error?: string;
   startedAt?: number;
   endedAt?: number;
 };

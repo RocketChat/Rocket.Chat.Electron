@@ -286,7 +286,7 @@ describe('createGate', () => {
       message('m1', '2026-11-20T10:01:00.000Z'),
     ];
     const { upstream, calls } = fakeCore({
-      get_rooms_info: () => ({ room: { _id: 'RID', t: 'd' } }),
+      get_rooms_info: () => ({ room: { _id: 'RID', t: 'd', name: 'alice' } }),
       get_dm_history: () => ({ messages }),
     });
     const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
@@ -295,6 +295,7 @@ describe('createGate', () => {
       call('recent_messages', { roomId: 'RID', count: 2 })
     );
 
+    expect(payload(response).room).toEqual({ name: 'alice', type: 'd' });
     expect(payload(response).messages.map((m: { id: string }) => m.id)).toEqual(
       ['m2', 'm3']
     );

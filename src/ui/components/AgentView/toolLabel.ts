@@ -17,8 +17,8 @@ const parseInput = (input: string | undefined): Record<string, unknown> => {
 const text = (value: unknown): string | undefined =>
   typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined;
 
-const roomOf = (args: Record<string, unknown>) => {
-  const name = text(args.roomName);
+const roomOf = (args: Record<string, unknown>, resultRoom?: string) => {
+  const name = text(args.roomName) ?? text(resultRoom);
   return name && `#${name.replace(/^#/, '')}`;
 };
 
@@ -34,12 +34,14 @@ const humanize = (tool: string) =>
 export const toolLabel = (
   title: string,
   input: string | undefined,
-  workspaceUrls: string[]
+  workspaceUrls: string[],
+  /** The room the result names, for a read by room ID. */
+  resultRoom?: string
 ): ToolLabel | undefined => {
   const tool = WORKSPACE_TOOL.exec(title)?.[1];
   if (!tool) return undefined;
   const args = parseInput(input);
-  const room = roomOf(args);
+  const room = roomOf(args, resultRoom);
   switch (tool) {
     case 'recent_messages':
       return room

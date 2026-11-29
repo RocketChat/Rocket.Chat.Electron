@@ -48,16 +48,18 @@ export const ToolRow = ({ entry }: { entry: AgentEntry }) => {
       toolLabel(
         entry.text,
         data.input,
-        servers.map(({ url }) => url)
+        servers.map(({ url }) => url),
+        data.room
       ),
-    [entry.text, data.input, servers]
+    [entry.text, data.input, servers, data.room]
   );
   const duration =
     data.startedAt !== undefined && data.endedAt !== undefined
       ? formatToolDuration(data.endedAt - data.startedAt, i18n.language)
       : undefined;
   return (
-    <Details>
+    // A failure opens with its error in view.
+    <Details open={isFailed && !!data.error}>
       <summary>
         {toolStatusIcon(data.status, t)}
         <Box
@@ -82,6 +84,28 @@ export const ToolRow = ({ entry }: { entry: AgentEntry }) => {
         )}
       </summary>
       {data.input && <pre>{data.input}</pre>}
+      {isFailed && data.error && (
+        <Box
+          mbs={4}
+          p={8}
+          borderRadius={4}
+          bg='tint'
+          borderInlineStartWidth={4}
+          borderInlineStartStyle='solid'
+          borderInlineStartColor='stroke-error'
+          color='danger'
+        >
+          <Box fontScale='c2'>{t('agent.tool.error')}</Box>
+          <Box
+            is='pre'
+            fontScale='c1'
+            mb={0}
+            style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
+          >
+            {data.error}
+          </Box>
+        </Box>
+      )}
     </Details>
   );
 };

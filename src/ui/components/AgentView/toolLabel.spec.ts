@@ -60,6 +60,17 @@ describe('toolLabel', () => {
     );
   });
 
+  it('names the room that the result of a read by room ID names', () => {
+    expect(
+      toolLabel(
+        'rocketchat: recent_messages',
+        '{"roomId":"GENERAL"}',
+        workspaces,
+        'general'
+      )
+    ).toEqual({ key: 'readMessagesIn', values: { room: '#general' } });
+  });
+
   it('keeps the plain label when the input is not JSON', () => {
     expect(
       toolLabel('rocketchat: get_chat_search', '{"searchText":"rel…', [])

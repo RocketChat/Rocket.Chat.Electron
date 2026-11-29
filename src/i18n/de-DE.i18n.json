@@ -1063,6 +1063,7 @@
       "running": "Läuft",
       "done": "Fertig",
       "failed": "Fehlgeschlagen",
+      "error": "Fehler",
       "label": {
         "readMessages": "Neueste Nachrichten in einem Raum lesen",
         "readMessagesIn": "Neueste Nachrichten in {{room}} lesen",

@@ -73,6 +73,14 @@ export const AgentView = ({
 
   const [conversations, setConversations] = useState<AgentConversation[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // A conversation belongs to one workspace: when the view moves to another, for
+  // example because its workspace was removed, the conversation closes.
+  const [selectedWorkspaceUrl, setSelectedWorkspaceUrl] =
+    useState(workspaceUrl);
+  if (selectedWorkspaceUrl !== workspaceUrl) {
+    setSelectedWorkspaceUrl(workspaceUrl);
+    setSelectedId(null);
+  }
   const [entries, setEntries] = useState<AgentEntry[]>([]);
   const [statuses, setStatuses] = useState<Record<string, ConversationStatus>>(
     {}

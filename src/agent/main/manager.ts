@@ -19,11 +19,13 @@ import {
 
 import type {
   AgentConfigOption,
+  AgentErrorKind,
   AgentEntryPatch as EntryPatch,
   AgentPanelEvent,
   AgentPermissionOption,
 } from '../common';
 import { claudeCodeCommand } from './claudeCode';
+import { agentErrorKind } from './errors';
 import type { GateServer } from './gate';
 import {
   createCoreMcpUpstream,
@@ -54,11 +56,6 @@ export type AgentCommand = {
 export type AgentEvent = Exclude<AgentPanelEvent, { type: 'deleted' }>;
 
 const MCP_SERVER_NAME = 'rocketchat';
-
-// The ACP error code for "authentication required".
-const AUTH_REQUIRED = -32000;
-const NOT_LOGGED_IN =
-  'Claude Code is not logged in on this computer. Run claude in a terminal and log in, then try again.';
 
 // Claude Code adapter options: skip the user's own Claude settings (Remote Control,
 // hooks, plugins, personal MCP servers) and every built-in tool (shell, files, web,
@@ -171,19 +168,32 @@ export const createAgentManager = ({
     const conversation = store.getConversation(conversationId);
     if (!conversation) throw new Error('Conversation not found');
     emit({ type: 'status', conversationId, status: 'starting' });
-    const fail = (error: unknown, detail?: string) => {
+    // The status marks the conversation; the transcript row says what failed and keeps the raw text.
+    const report = (errorKind: AgentErrorKind, message: string) => {
       if (!isCurrent()) return;
       emit({
         type: 'status',
         conversationId,
         status: 'error',
-        message:
-          (error as { code?: unknown } | null)?.code === AUTH_REQUIRED
-            ? NOT_LOGGED_IN
-            : detail ||
-              (error instanceof Error ? error.message : String(error)),
+        message,
+        errorKind,
+      });
+      record(conversationId, {
+        kind: 'error',
+        ref: `error:${randomUUID()}`,
+        text: message,
+        data: { errorKind },
+        mode: 'replace',
       });
     };
+    const fail = (error: unknown, detail?: string) => {
+      const kind = agentErrorKind(error);
+      report(
+        kind === 'other' && detail ? agentErrorKind(detail) : kind,
+        detail || (error instanceof Error ? error.message : String(error))
+      );
+    };
+    let isTokenRejected = false;
 
     let gate: GateServer;
     let command: AgentCommand;
@@ -193,7 +203,14 @@ export const createAgentManager = ({
       mkdirSync(workingDirectory, { recursive: true });
       gate = await startGateServer(
         createGate({
-          upstream: createCoreMcpUpstream(credentials),
+          upstream: createCoreMcpUpstream({
+            ...credentials,
+            onRejected: (detail) => {
+              if (isTokenRejected) return;
+              isTokenRejected = true;
+              report('token', detail);
+            },
+          }),
           workspaceUrl: conversation.workspaceUrl,
           onSeenUrls: (urls) => store.addSeenUrls(conversationId, urls),
           readHistoryOverRest: createRestHistoryReader(credentials),

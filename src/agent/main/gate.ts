@@ -598,11 +598,14 @@ export const createCoreMcpUpstream = ({
   userId,
   token,
   fetchImpl = fetch,
+  onRejected,
 }: {
   workspaceUrl: string;
   userId: string;
   token: string;
   fetchImpl?: typeof fetch;
+  /** The workspace refused the token, with the text it answered. */
+  onRejected?: (detail: string) => void;
 }): Upstream => {
   const endpoint = new URL('api/v1/mcp', workspaceUrl.replace(/\/?$/, '/'))
     .href;
@@ -620,6 +623,9 @@ export const createCoreMcpUpstream = ({
       redirect: 'error',
     });
     const text = await response.text();
+    if (response.status === 401 || response.status === 403) {
+      onRejected?.(`HTTP ${response.status} ${text}`.trim());
+    }
     if (response.status === 202 || !text) return null;
     // The server answers with plain JSON or with one SSE `data:` event.
     const json = text.trimStart().startsWith('{')

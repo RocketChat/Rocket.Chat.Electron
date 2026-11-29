@@ -1059,6 +1059,15 @@
       "working": "Der Agent arbeitet…",
       "error": "Der Agent wurde wegen eines Fehlers beendet."
     },
+    "error": {
+      "login": "Claude Code ist auf diesem Computer nicht angemeldet. Melde dich erneut bei Claude an und sende deine Nachricht dann noch einmal.",
+      "model": "Dein Claude-Konto kann das ausgewählte Modell nicht verwenden. Wähle im Modellmenü ein anderes Modell und sende deine Nachricht dann noch einmal.",
+      "token": "Der Arbeitsbereich hat das persönliche Zugriffstoken des Agenten nicht akzeptiert. Es ist möglicherweise abgelaufen oder gelöscht. Erstelle unter Konto > Persönliche Zugriffstoken ein neues Token.",
+      "network": "Der Agent kann Claude nicht erreichen. Prüfe deine Internetverbindung oder deinen Proxy und sende deine Nachricht dann noch einmal.",
+      "rateLimit": "Dein Claude-Konto hat sein Nutzungslimit erreicht. Warte, bis das Limit zurückgesetzt wird, und sende deine Nachricht dann noch einmal.",
+      "other": "Der Agent wurde wegen eines Fehlers beendet. Sende deine Nachricht noch einmal.",
+      "details": "Details"
+    },
     "tool": {
       "running": "Läuft",
       "done": "Fertig",

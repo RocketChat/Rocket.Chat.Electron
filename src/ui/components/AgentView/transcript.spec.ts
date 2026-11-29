@@ -122,6 +122,34 @@ describe('groupToolRuns', () => {
 });
 
 describe('foldTurns', () => {
+  it('drops the answer that only repeats the raw text of the error row', () => {
+    const user = entry({ kind: 'user', ref: null, createdAt: 1 });
+    const echo = entry({
+      ref: 'echo',
+      text: 'API Error: Connection refused (ECONNREFUSED)',
+      createdAt: 2,
+    });
+    const error = entry({
+      kind: 'error',
+      ref: 'error:1',
+      text: 'Internal error: API Error: Connection refused (ECONNREFUSED)',
+      data: { errorKind: 'network' },
+      createdAt: 3,
+    });
+    const answer = entry({ ref: 'answer', text: 'Hello', createdAt: 4 });
+
+    expect(foldTurns([user, echo, error], false)).toEqual([
+      { entry: user },
+      { entry: error },
+    ]);
+    // A later answer is not an echo of an earlier error.
+    expect(foldTurns([user, error, answer], false)).toEqual([
+      { entry: user },
+      { entry: error },
+      { entry: answer },
+    ]);
+  });
+
   const prompt = entry({ kind: 'user', ref: null, createdAt: 1000 });
   const thought = entry({ kind: 'thought', ref: 'th', createdAt: 1100 });
   const note = entry({ ref: 'note', text: 'Let me look', createdAt: 1200 });

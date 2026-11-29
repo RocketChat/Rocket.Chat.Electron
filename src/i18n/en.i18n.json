@@ -1053,6 +1053,15 @@
       "working": "The agent is working…",
       "error": "The agent stopped because of an error."
     },
+    "error": {
+      "login": "Claude Code is not logged in on this computer. Log in to Claude again, then send your message again.",
+      "model": "Your Claude account cannot use the selected model. Pick another model in the model menu, then send your message again.",
+      "token": "The workspace did not accept the agent's personal access token. It can be expired or deleted. Create a new token in Account > Personal access tokens.",
+      "network": "The agent cannot reach Claude. Check your internet connection or proxy, then send your message again.",
+      "rateLimit": "Your Claude account reached its usage limit. Wait until the limit resets, then send your message again.",
+      "other": "The agent stopped because of an error. Send your message again.",
+      "details": "Details"
+    },
     "tool": {
       "running": "Running",
       "done": "Done",

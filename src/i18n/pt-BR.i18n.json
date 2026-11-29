@@ -676,6 +676,15 @@
       "working": "O agente está trabalhando…",
       "error": "O agente parou por causa de um erro."
     },
+    "error": {
+      "login": "O Claude Code não está conectado neste computador. Entre no Claude novamente e envie sua mensagem de novo.",
+      "model": "Sua conta do Claude não pode usar o modelo selecionado. Escolha outro modelo no menu de modelos e envie sua mensagem de novo.",
+      "token": "O workspace não aceitou o token de acesso pessoal do agente. Ele pode ter expirado ou sido excluído. Crie um novo token em Conta > Tokens de acesso pessoal.",
+      "network": "O agente não consegue acessar o Claude. Verifique sua conexão com a internet ou o proxy e envie sua mensagem de novo.",
+      "rateLimit": "Sua conta do Claude atingiu o limite de uso. Aguarde o limite ser renovado e envie sua mensagem de novo.",
+      "other": "O agente parou por causa de um erro. Envie sua mensagem de novo.",
+      "details": "Detalhes"
+    },
     "tool": {
       "running": "Executando",
       "done": "Concluído",

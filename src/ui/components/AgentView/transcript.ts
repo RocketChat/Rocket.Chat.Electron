@@ -109,13 +109,28 @@ const foldTurn = (turn: AgentEntry[], isDone: boolean): TranscriptItem[] => {
   ];
 };
 
+// Claude also sends the raw text of a failure as an answer; the error row keeps it under "Details".
+const withoutErrorEcho = (entries: AgentEntry[]) => {
+  const errors = entries.filter(({ kind }) => kind === 'error');
+  return entries.filter(
+    (entry) =>
+      entry.kind !== 'agent' ||
+      !entry.text.trim() ||
+      !errors.some(
+        (error) =>
+          error.createdAt >= entry.createdAt &&
+          error.text.endsWith(entry.text.trim())
+      )
+  );
+};
+
 /** Folds each finished turn's work into one "Worked for" item above its answer; the running turn shows its tool runs. */
 export const foldTurns = (
   entries: AgentEntry[],
   isWorking: boolean
 ): TranscriptItem[] => {
   const turns: AgentEntry[][] = [];
-  for (const entry of entries) {
+  for (const entry of withoutErrorEcho(entries)) {
     if (entry.kind === 'user' || turns.length === 0) turns.push([]);
     turns[turns.length - 1].push(entry);
   }

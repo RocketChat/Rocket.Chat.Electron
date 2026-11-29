@@ -43,7 +43,17 @@ export type AgentEntryKind =
   | 'agent'
   | 'thought'
   | 'tool'
-  | 'permission';
+  | 'permission'
+  | 'error';
+
+/** What went wrong with the agent, for a message that says what to do. */
+export type AgentErrorKind =
+  | 'login'
+  | 'model'
+  | 'token'
+  | 'network'
+  | 'rateLimit'
+  | 'other';
 
 export type AgentEntry = {
   kind: AgentEntryKind;
@@ -131,6 +141,7 @@ export type AgentPanelEvent =
       conversationId: string;
       status: AgentStatus;
       message?: string;
+      errorKind?: AgentErrorKind;
     }
   | { type: 'config'; options: AgentConfigOption[] };
 

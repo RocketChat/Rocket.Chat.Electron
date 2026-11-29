@@ -1,5 +1,6 @@
 import type { AgentEntry } from '../../../agent/common';
 import { AgentRow } from './AgentRow';
+import { ErrorRow } from './ErrorRow';
 import { PermissionRow } from './PermissionRow';
 import { ThoughtRow } from './ThoughtRow';
 import { ToolRow } from './ToolRow';
@@ -28,6 +29,8 @@ export const TranscriptRow = ({
       return <ThoughtRow entry={entry} />;
     case 'tool':
       return <ToolRow entry={entry} />;
+    case 'error':
+      return <ErrorRow entry={entry} />;
     case 'permission':
       return (
         <PermissionRow

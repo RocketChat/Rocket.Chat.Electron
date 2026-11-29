@@ -421,11 +421,23 @@ describe('createAgentManager', () => {
       await expect(
         manager.prompt(conversation.id, { text: 'fail-turn' })
       ).rejects.toThrow('Not logged in');
-      expect(events.pop()).toMatchObject({
-        type: 'status',
-        status: 'error',
-        message: expect.stringContaining('Run claude in a terminal and log in'),
-      });
+      // The status names the kind; the row keeps the raw text after the status clears.
+      expect(events.slice(-2)).toMatchObject([
+        { type: 'status', status: 'error', errorKind: 'login' },
+        {
+          type: 'entry',
+          patch: {
+            kind: 'error',
+            text: 'Not logged in',
+            data: { errorKind: 'login' },
+          },
+        },
+      ]);
+      expect(
+        store
+          .listEntries(conversation.id)
+          .filter(({ kind }) => kind === 'error')
+      ).toHaveLength(1);
     } finally {
       await manager.closeAll();
     }
@@ -463,7 +475,7 @@ describe('createAgentManager', () => {
     await expect(
       noClaude.prompt(conversation.id, { text: 'Hello' })
     ).rejects.toThrow('not installed');
-    expect(events.pop()).toMatchObject({
+    expect(events[events.length - 2]).toMatchObject({
       status: 'error',
       message: 'Claude Code is not installed on this computer.',
     });
@@ -479,7 +491,7 @@ describe('createAgentManager', () => {
     await expect(
       noToken.prompt(conversation.id, { text: 'Hello' })
     ).rejects.toThrow('decrypted');
-    expect(events.pop()).toMatchObject({
+    expect(events[events.length - 2]).toMatchObject({
       type: 'status',
       status: 'error',
       message: 'The token cannot be decrypted',

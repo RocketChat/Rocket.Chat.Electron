@@ -431,6 +431,25 @@ describe('createCoreMcpUpstream', () => {
     });
     expect(init.redirect).toBe('error');
   });
+
+  it('reports a token that the workspace refuses', async () => {
+    // The reply of a real workspace to a revoked token.
+    const body =
+      '{"jsonrpc":"2.0","id":null,"error":{"code":-32001,"message":"Invalid or expired credentials"}}';
+    const onRejected = jest.fn();
+    const upstream = createCoreMcpUpstream({
+      workspaceUrl: WORKSPACE,
+      userId: 'U',
+      token: 'revoked',
+      fetchImpl: (async () =>
+        new Response(body, { status: 401 })) as unknown as typeof fetch,
+      onRejected,
+    });
+
+    await upstream({ jsonrpc: '2.0', id: 1, method: 'initialize' });
+
+    expect(onRejected).toHaveBeenCalledWith(`HTTP 401 ${body}`);
+  });
 });
 
 describe('createRestHistoryReader', () => {

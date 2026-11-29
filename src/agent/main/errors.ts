@@ -1,0 +1,37 @@
+import type { AgentErrorKind } from '../common';
+
+// The ACP error code for "authentication required".
+const AUTH_REQUIRED = -32000;
+
+// The kinds that the ACP adapter puts in `data.errorKind` when Claude fails a turn.
+const KIND_BY_CLAUDE_ERROR: Record<string, AgentErrorKind> = {
+  authentication_failed: 'login',
+  oauth_org_not_allowed: 'login',
+  model_not_found: 'model',
+  rate_limit: 'rateLimit',
+};
+
+// Claude reports a lost connection as a server error, so its text decides.
+const NETWORK_TEXT =
+  /\b(ECONNREFUSED|ECONNRESET|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|ENETUNREACH)\b|fetch failed|connection (refused|error)|can't reach/i;
+
+/** Which plain message an agent failure gets, from its ACP error code, its kind or its text. */
+export const agentErrorKind = (error: unknown): AgentErrorKind => {
+  const { code, data, message } = (error ?? {}) as {
+    code?: unknown;
+    data?: { errorKind?: unknown };
+    message?: unknown;
+  };
+  if (code === AUTH_REQUIRED) return 'login';
+  const text = typeof message === 'string' ? message : String(error);
+  const kind =
+    typeof data?.errorKind === 'string'
+      ? KIND_BY_CLAUDE_ERROR[data.errorKind]
+      : undefined;
+  if (kind) return kind;
+  if (NETWORK_TEXT.test(text)) return 'network';
+  if (/\brun \/login\b|not logged in|login expired/i.test(text)) return 'login';
+  if (/selected model|model_not_found/i.test(text)) return 'model';
+  if (/\b429\b|rate.?limit|usage limit/i.test(text)) return 'rateLimit';
+  return 'other';
+};

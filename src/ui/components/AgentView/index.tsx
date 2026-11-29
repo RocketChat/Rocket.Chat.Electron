@@ -18,6 +18,7 @@ import type {
   AgentConversation,
   AgentMention,
   AgentEntry,
+  AgentErrorKind,
   AgentHandOff,
   AgentPanelEvent,
   AgentSetupProblem,
@@ -34,7 +35,11 @@ import { SetupGuide } from './SetupGuide';
 import { TranscriptLog } from './TranscriptLog';
 import { applyEntryPatch, conversationTitle } from './transcript';
 
-type ConversationStatus = { status: AgentStatus; message?: string };
+type ConversationStatus = {
+  status: AgentStatus;
+  message?: string;
+  errorKind?: AgentErrorKind;
+};
 
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
@@ -216,6 +221,7 @@ export const AgentView = ({
         [event.conversationId]: {
           status: event.status,
           message: event.message,
+          errorKind: event.errorKind,
         },
       }));
       if (event.status === 'ready') void reloadConversations();
@@ -389,10 +395,10 @@ export const AgentView = ({
       case 'working':
         return { text: t('agent.status.working'), isError: false };
       case 'error':
-        return {
-          text: status.message || t('agent.status.error'),
-          isError: true,
-        };
+        // An error with a kind has its own row in the transcript.
+        return status.errorKind
+          ? null
+          : { text: status.message || t('agent.status.error'), isError: true };
       default:
         return null;
     }

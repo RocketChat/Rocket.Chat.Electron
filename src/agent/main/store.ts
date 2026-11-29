@@ -16,7 +16,13 @@ export type Conversation = {
 };
 
 /** One row of a conversation transcript, in the order it happened. */
-export type EntryKind = 'user' | 'agent' | 'thought' | 'tool' | 'permission';
+export type EntryKind =
+  | 'user'
+  | 'agent'
+  | 'thought'
+  | 'tool'
+  | 'permission'
+  | 'error';
 
 export type Entry = {
   id: number;

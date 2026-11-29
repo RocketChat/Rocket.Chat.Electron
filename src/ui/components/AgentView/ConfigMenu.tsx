@@ -2,7 +2,6 @@ import styled from '@emotion/styled';
 import {
   Box,
   Button,
-  ButtonGroup,
   Dropdown,
   Icon,
   Option,
@@ -55,7 +54,7 @@ type ConfigMenuProps = {
   onChange: (configId: string, value: string) => void;
 };
 
-/** The model, its effort and its speed, in one panel above the composer. */
+/** The model and its effort, in one panel above the composer. */
 export const ConfigMenu = ({
   options,
   disabled,
@@ -71,7 +70,6 @@ export const ConfigMenu = ({
 
   const model = options.find(({ category }) => category === 'model');
   const effort = options.find(({ category }) => category === 'thought_level');
-  const speed = options.find(({ category }) => category === 'speed');
 
   const close = () => {
     setIsOpen(false);
@@ -88,7 +86,7 @@ export const ConfigMenu = ({
     return () => document.removeEventListener('keydown', handleKeyDown);
   });
 
-  if (!model && !effort && !speed) return null;
+  if (!model && !effort) return null;
 
   const term = search.trim().toLowerCase();
   // The search reaches every version the agent offers; the plain list keeps the newest.
@@ -98,7 +96,6 @@ export const ConfigMenu = ({
         ({ name, description }) =>
           !term || `${name} ${description ?? ''}`.toLowerCase().includes(term)
       );
-  const isFast = speed?.currentValue === 'on';
   const label = [
     model && currentName(model),
     effort && effort.currentValue !== 'default' && currentName(effort),
@@ -137,7 +134,7 @@ export const ConfigMenu = ({
         ref={reference}
         small
         secondary
-        icon={isFast ? 'lightning' : 'stars'}
+        icon='stars'
         disabled={disabled}
         aria-haspopup='dialog'
         aria-expanded={isOpen}
@@ -280,36 +277,6 @@ export const ConfigMenu = ({
                     </Box>
                   )}
                 </Box>
-                {speed && (
-                  <Box
-                    display='flex'
-                    padding={8}
-                    borderBlockStartWidth={1}
-                    borderColor='extra-light'
-                  >
-                    <ButtonGroup role='radiogroup' aria-label={speed.name}>
-                      {[false, true].map((fast) => (
-                        <Button
-                          key={String(fast)}
-                          small
-                          primary={fast === isFast}
-                          secondary={fast !== isFast}
-                          icon={fast ? 'lightning' : undefined}
-                          role='radio'
-                          aria-checked={fast === isFast}
-                          onClick={() =>
-                            fast !== isFast &&
-                            onChange(speed.id, fast ? 'on' : 'off')
-                          }
-                        >
-                          {t(
-                            fast ? 'agent.model.fast' : 'agent.model.standard'
-                          )}
-                        </Button>
-                      ))}
-                    </ButtonGroup>
-                  </Box>
-                )}
               </Box>
             </Dropdown>
           </PanelLayer>

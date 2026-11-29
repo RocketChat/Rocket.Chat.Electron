@@ -113,7 +113,7 @@ const fs = require('fs');
 const send = (message) => process.stdout.write(JSON.stringify(message) + '\\n');
 // Like the Claude adapter: each model has its own effort levels, and a model change resets the effort.
 const efforts = { opus: ['low', 'high'], sonnet: ['low', 'medium'] };
-const config = { model: 'opus', effort: 'high', mode: 'auto' };
+const config = { model: 'opus', effort: 'high', mode: 'auto', fast: 'on' };
 const select = (id, category, values) => ({
   id, name: id, category, type: 'select', currentValue: config[id],
   options: values.map((value) => ({ value, name: value.toUpperCase() })),
@@ -122,6 +122,7 @@ const configOptions = () => [
   select('model', 'model', Object.keys(efforts)),
   select('effort', 'thought_level', efforts[config.model]),
   select('mode', 'mode', ['default', 'auto']),
+  select('fast', 'speed', ['off', 'on']),
 ];
 require('readline').createInterface({ input: process.stdin }).on('line', (line) => {
   const message = JSON.parse(line);
@@ -213,9 +214,11 @@ describe('createAgentManager', () => {
         'session/load',
         'session/new',
         'session/set_mode',
+        // Fast mode, which the fake agent starts with, is turned off.
+        'session/set_config_option',
         'session/prompt',
       ]);
-      const prompt = JSON.stringify(sent[4].params.prompt);
+      const prompt = JSON.stringify(sent[5].params.prompt);
       expect(prompt).toContain('You cannot send, edit, delete or react');
       expect(store.getConversation(conversation.id)?.acpSessionId).toBe(
         'new-session'
@@ -246,7 +249,8 @@ describe('createAgentManager', () => {
         requests()
           .filter(({ method }) => method === 'session/set_config_option')
           .map(({ params }) => `${params.configId}=${params.value}`)
-      ).toEqual(['model=sonnet', 'effort=medium']);
+      ).toEqual(['model=sonnet', 'effort=medium', 'fast=off']);
+      // Fast mode is forced off and stays out of the picker.
       expect(current()).toEqual(['model=sonnet', 'effort=medium']);
       expect(store.getConversation(conversation.id)?.model).toBe('SONNET');
       expect(events).toContainEqual({

@@ -734,9 +734,7 @@
     "model": {
       "title": "Modelo",
       "search": "Buscar modelos…",
-      "none": "Nenhum modelo encontrado.",
-      "standard": "Padrão",
-      "fast": "Rápido"
+      "none": "Nenhum modelo encontrado."
     }
   }
 }

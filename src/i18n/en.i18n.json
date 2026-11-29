@@ -1111,9 +1111,7 @@
     "model": {
       "title": "Model",
       "search": "Search models…",
-      "none": "No model matches.",
-      "standard": "Standard",
-      "fast": "Fast"
+      "none": "No model matches."
     }
   }
 }

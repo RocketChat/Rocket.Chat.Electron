@@ -79,9 +79,9 @@ const ISOLATED_SESSION_META = {
   claudeCode: { options: { settingSources: [] } },
 };
 
-// The picker offers the model, its effort and fast mode. The mode stays "ask first", and
+// The picker offers the model and its effort. The mode stays "ask first", and
 // workflows that start many agents stay off: this assistant only reads the workspace.
-const SHOWN_CONFIG_CATEGORIES = new Set(['model', 'thought_level', 'speed']);
+const SHOWN_CONFIG_CATEGORIES = new Set(['model', 'thought_level']);
 
 const shownConfig = (
   options: SessionConfigOption[] | null | undefined
@@ -377,6 +377,17 @@ export const createAgentManager = ({
             configOptions = (await setOption(id, value)).configOptions;
           } catch {
             // The agent refused this choice; it keeps its own value.
+          }
+        }
+        // shortcut: fast mode stays off, also when the user's own agent settings turn it on; offer it in the picker when the product wants it.
+        const speed = configOptions?.find(
+          (option) => option.category === 'speed'
+        );
+        if (speed?.type === 'select' && speed.currentValue !== 'off') {
+          try {
+            configOptions = (await setOption(speed.id, 'off')).configOptions;
+          } catch {
+            // The agent refused; it keeps its own speed.
           }
         }
         if (configOptions) publishConfig(shownConfig(configOptions));

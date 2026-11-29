@@ -45,7 +45,10 @@ export type ToolData = {
   endedAt?: number;
 };
 
-export type TranscriptItem = { entry: AgentEntry } | { tools: AgentEntry[] };
+export type TranscriptItem =
+  | { entry: AgentEntry }
+  | { tools: AgentEntry[] }
+  | { work: TranscriptItem[]; ms: number };
 
 const isDoneTool = ({ kind, data }: AgentEntry) =>
   kind === 'tool' && (data as ToolData | undefined)?.status === 'completed';
@@ -69,6 +72,56 @@ export const groupToolRuns = (entries: AgentEntry[]): TranscriptItem[] => {
   }
   flush();
   return items;
+};
+
+// What a finished turn folds away: everything but the prompt, the answer, permission rows
+// and tool calls that did not finish well.
+const isFoldableWork = (entry: AgentEntry) =>
+  entry.kind === 'thought' || entry.kind === 'agent' || isDoneTool(entry);
+
+const foldTurn = (turn: AgentEntry[], isDone: boolean): TranscriptItem[] => {
+  const answerIndex = turn.map(({ kind }) => kind).lastIndexOf('agent');
+  const work = turn.filter(
+    (entry, index) => index !== answerIndex && isFoldableWork(entry)
+  );
+  if (
+    !isDone ||
+    answerIndex === -1 ||
+    !work.some(({ kind }) => kind === 'tool' || kind === 'thought')
+  ) {
+    return groupToolRuns(turn);
+  }
+  // The work time ends when the answer starts, or when a later tool call ends.
+  const end = Math.max(
+    turn[answerIndex].createdAt,
+    ...work.map(({ data }) => (data as ToolData | undefined)?.endedAt ?? 0)
+  );
+  const rest = turn.filter((entry) => !work.includes(entry));
+  const fold: TranscriptItem = {
+    work: groupToolRuns(work),
+    ms: end - turn[0].createdAt,
+  };
+  const atPrompt = rest[0]?.kind === 'user' ? 1 : 0;
+  return [
+    ...rest.slice(0, atPrompt).map((entry) => ({ entry })),
+    fold,
+    ...rest.slice(atPrompt).map((entry) => ({ entry })),
+  ];
+};
+
+/** Folds each finished turn's work into one "Worked for" item above its answer; the running turn shows its tool runs. */
+export const foldTurns = (
+  entries: AgentEntry[],
+  isWorking: boolean
+): TranscriptItem[] => {
+  const turns: AgentEntry[][] = [];
+  for (const entry of entries) {
+    if (entry.kind === 'user' || turns.length === 0) turns.push([]);
+    turns[turns.length - 1].push(entry);
+  }
+  return turns.flatMap((turn, index) =>
+    foldTurn(turn, !isWorking || index < turns.length - 1)
+  );
 };
 
 export type PermissionData = {

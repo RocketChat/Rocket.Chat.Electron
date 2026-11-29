@@ -1080,6 +1080,7 @@
         "readRoomOf": "Details von {{room}} lesen",
         "readOther": "Daten des Arbeitsbereichs lesen: {{what}}"
       },
+      "workedFor": "{{duration}} gearbeitet",
       "group": {
         "readRooms_other": "{{count}} Räume lesen",
         "searches_other": "{{count}} Suchen ausführen",

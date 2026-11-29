@@ -5,7 +5,9 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import type { AgentEntry } from '../../../agent/common';
 import { ToolGroupRow } from './ToolGroupRow';
 import { TranscriptRow } from './TranscriptRow';
-import { groupToolRuns } from './transcript';
+import { WorkRow } from './WorkRow';
+import type { TranscriptItem } from './transcript';
+import { foldTurns } from './transcript';
 
 // Within this distance of the end the view still counts as following the stream.
 const FOLLOW_ZONE_PX = 48;
@@ -13,6 +15,8 @@ const FOLLOW_ZONE_PX = 48;
 type TranscriptLogProps = {
   conversationId: string | null;
   entries: AgentEntry[];
+  /** The last turn still runs, so its work stays unfolded. */
+  isWorking: boolean;
   respondingRequests: ReadonlySet<string>;
   onRespondToPermission: (requestId: string, optionId: string | null) => void;
   children?: ReactNode;
@@ -22,13 +26,17 @@ type TranscriptLogProps = {
 export const TranscriptLog = ({
   conversationId,
   entries,
+  isWorking,
   respondingRequests,
   onRespondToPermission,
   children,
 }: TranscriptLogProps) => {
   const scroller = useRef<HTMLDivElement>(null);
   const isFollowing = useRef(true);
-  const items = useMemo(() => groupToolRuns(entries), [entries]);
+  const items = useMemo(
+    () => foldTurns(entries, isWorking),
+    [entries, isWorking]
+  );
 
   useLayoutEffect(() => {
     isFollowing.current = true;
@@ -40,6 +48,33 @@ export const TranscriptLog = ({
       element.scrollTop = element.scrollHeight;
     }
   }, [conversationId, entries]);
+
+  const renderItem = (item: TranscriptItem, index: number): ReactNode => {
+    if ('work' in item) {
+      return (
+        <WorkRow key={`work-${index}`} ms={item.ms}>
+          {item.work.map(renderItem)}
+        </WorkRow>
+      );
+    }
+    if ('tools' in item) {
+      return (
+        <ToolGroupRow
+          key={`group-${item.tools[0].ref ?? index}`}
+          tools={item.tools}
+        />
+      );
+    }
+    return (
+      <TranscriptRow
+        key={item.entry.ref ?? `row-${index}`}
+        entry={item.entry}
+        conversationId={conversationId}
+        respondingRequests={respondingRequests}
+        onRespondToPermission={onRespondToPermission}
+      />
+    );
+  };
 
   const handleScroll = () => {
     const element = scroller.current;
@@ -65,22 +100,7 @@ export const TranscriptLog = ({
         padding={16}
         style={{ maxWidth: 820, marginInline: 'auto' }}
       >
-        {items.map((item, index) =>
-          'tools' in item ? (
-            <ToolGroupRow
-              key={`group-${item.tools[0].ref ?? index}`}
-              tools={item.tools}
-            />
-          ) : (
-            <TranscriptRow
-              key={item.entry.ref ?? `row-${index}`}
-              entry={item.entry}
-              conversationId={conversationId}
-              respondingRequests={respondingRequests}
-              onRespondToPermission={onRespondToPermission}
-            />
-          )
-        )}
+        {items.map(renderItem)}
         {children}
       </Box>
     </Box>

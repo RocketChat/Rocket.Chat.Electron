@@ -2,6 +2,7 @@ import type { AgentEntry } from '../../../agent/common';
 import {
   applyEntryPatch,
   conversationTitle,
+  foldTurns,
   groupToolRuns,
   permissionRequestId,
   sortPermissionOptions,
@@ -116,6 +117,64 @@ describe('groupToolRuns', () => {
       { entry: single },
       { entry: answer },
       { entry: running },
+    ]);
+  });
+});
+
+describe('foldTurns', () => {
+  const prompt = entry({ kind: 'user', ref: null, createdAt: 1000 });
+  const thought = entry({ kind: 'thought', ref: 'th', createdAt: 1100 });
+  const note = entry({ ref: 'note', text: 'Let me look', createdAt: 1200 });
+  const search = entry({
+    kind: 'tool',
+    ref: 's',
+    createdAt: 1300,
+    data: { status: 'completed', endedAt: 4000 },
+  });
+  const failed = entry({
+    kind: 'tool',
+    ref: 'f',
+    createdAt: 1400,
+    data: { status: 'failed' },
+  });
+  const permission = entry({ kind: 'permission', ref: 'permission:1' });
+  const answer = entry({ ref: 'answer', createdAt: 3000 });
+
+  it('folds a finished turn into one item after the prompt, until the answer or the last tool end', () => {
+    expect(
+      foldTurns(
+        [prompt, thought, note, search, failed, permission, answer],
+        false
+      )
+    ).toEqual([
+      { entry: prompt },
+      {
+        work: [{ entry: thought }, { entry: note }, { entry: search }],
+        ms: 3000,
+      },
+      { entry: failed },
+      { entry: permission },
+      { entry: answer },
+    ]);
+  });
+
+  it('leaves the running turn and a turn with no answer or no work unfolded', () => {
+    const second = entry({ kind: 'user', ref: null, createdAt: 5000 });
+    expect(foldTurns([prompt, search, answer, second, search], true)).toEqual([
+      { entry: prompt },
+      { work: [{ entry: search }], ms: 3000 },
+      { entry: answer },
+      { entry: second },
+      { entry: search },
+    ]);
+    expect(foldTurns([prompt, search], false)).toEqual([
+      { entry: prompt },
+      { entry: search },
+    ]);
+    expect(foldTurns([prompt, note, answer], false)).toEqual([
+      { entry: prompt },
+      { entry: note },
+      { entry: answer },
     ]);
   });
 });

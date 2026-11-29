@@ -697,6 +697,7 @@
         "readRoomOf": "Ler detalhes de {{room}}",
         "readOther": "Ler dados do workspace: {{what}}"
       },
+      "workedFor": "Trabalhou por {{duration}}",
       "group": {
         "readRooms_other": "Ler {{count}} salas",
         "searches_other": "Fazer {{count}} pesquisas",

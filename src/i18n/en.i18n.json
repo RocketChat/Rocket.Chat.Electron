@@ -1074,6 +1074,7 @@
         "readRoomOf": "Read details of {{room}}",
         "readOther": "Read workspace data: {{what}}"
       },
+      "workedFor": "Worked for {{duration}}",
       "group": {
         "readRooms_other": "Read {{count}} rooms",
         "searches_other": "Run {{count}} searches",

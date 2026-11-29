@@ -509,6 +509,7 @@ export const AgentView = ({
               <TranscriptLog
                 conversationId={selectedId}
                 entries={entries}
+                isWorking={isWorking}
                 respondingRequests={respondingRequests}
                 onRespondToPermission={respondToPermission}
               />

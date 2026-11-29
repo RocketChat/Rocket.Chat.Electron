@@ -7,7 +7,7 @@ import type { AgentImageResolution } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
 import { ImageSourceBadge } from './ImageSourceBadge';
 import type { ViewerImage } from './ImageViewer';
-import { ImageViewer } from './ImageViewer';
+import { ImageViewer, openImageMenu } from './ImageViewer';
 
 // An answer renders again on every streamed chunk; resolve each image once.
 const resolutions = new Map<string, Promise<AgentImageResolution>>();
@@ -126,6 +126,7 @@ export const AgentImage = ({
           loading='lazy'
           draggable={false}
           onClick={openViewer}
+          onContextMenu={(event) => openImageMenu(event, alt)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' || event.key === ' ') openViewer(event);
           }}

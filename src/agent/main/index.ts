@@ -2,9 +2,19 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import type { WebContents } from 'electron';
-import { app, BrowserWindow, dialog, safeStorage } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  dialog,
+  Menu,
+  nativeImage,
+  safeStorage,
+} from 'electron';
+import i18next from 'i18next';
 
 import { handle, invoke } from '../../ipc/main';
+import { loggers } from '../../logging/scopes';
 import { dispatch, select } from '../../store';
 import type { AgentCredentials, AgentHandOff } from '../common';
 import { AGENT_CREDENTIALS_SAVED } from '../common';
@@ -210,8 +220,11 @@ export const setupAgent = () => {
   });
 
   // The view already holds the bytes, so saving needs no new request.
-  handle('agent/save-image', async (webContents, dataUrl, name) => {
-    requireEnabled();
+  const saveImage = async (
+    webContents: WebContents,
+    dataUrl: string,
+    name: string
+  ) => {
     const file = imageFileFromDataUrl(dataUrl, name);
     if (!file) throw new Error('Not an image');
     const options = {
@@ -224,7 +237,41 @@ export const setupAgent = () => {
     if (canceled || !filePath) return false;
     await writeFile(filePath, file.bytes);
     return true;
+  };
+
+  handle('agent/save-image', async (webContents, dataUrl, name) => {
+    requireEnabled();
+    return saveImage(webContents, dataUrl, name);
   });
+
+  // The same image actions as the context menu of a workspace view.
+  handle(
+    'agent/image-context-menu',
+    async (webContents, dataUrl, name, x, y, svgAsPng) => {
+      requireEnabled();
+      const t = i18next.t.bind(i18next);
+      Menu.buildFromTemplate([
+        {
+          label: t('contextMenu.saveImageAs'),
+          click: () => {
+            saveImage(webContents, dataUrl, name).catch((error) =>
+              loggers.ui.warn('The agent image could not be saved', error)
+            );
+          },
+        },
+        {
+          label: t('contextMenu.copyImage'),
+          // Chromium copies an SVG as HTML only, so the view sends it drawn as a PNG.
+          click: () =>
+            svgAsPng?.startsWith('data:image/png;base64,')
+              ? clipboard.writeImage(nativeImage.createFromDataURL(svgAsPng))
+              : webContents.copyImageAt(x, y),
+        },
+      ]).popup({
+        window: BrowserWindow.fromWebContents(webContents) ?? undefined,
+      });
+    }
+  );
 
   handle('agent/cancel', async (_, conversationId) => {
     await manager?.cancel(conversationId);

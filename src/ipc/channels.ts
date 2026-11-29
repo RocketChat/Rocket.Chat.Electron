@@ -124,6 +124,13 @@ type ChannelToArgsMap = {
     approved: boolean
   ) => AgentImageResolution;
   'agent/save-image': (dataUrl: string, name: string) => boolean;
+  'agent/image-context-menu': (
+    dataUrl: string,
+    name: string,
+    x: number,
+    y: number,
+    svgAsPng: string | null
+  ) => void;
   'browser/open-url': (url: string) => void;
   'document-viewer/open-window': (
     url: string,

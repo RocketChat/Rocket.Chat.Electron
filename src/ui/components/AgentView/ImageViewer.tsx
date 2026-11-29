@@ -22,6 +22,32 @@ const readAvailableSize = (gallery: boolean) => ({
   height: Math.max(1, window.innerHeight - CHROME_HEIGHT),
 });
 
+// An SVG has no pixel size of its own: draw it at the size it shows, sharp on this screen.
+const drawAsPng = (image: HTMLImageElement) => {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(image.clientWidth * window.devicePixelRatio);
+  canvas.height = Math.round(image.clientHeight * window.devicePixelRatio);
+  canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/png');
+};
+
+/** Opens the save and copy menu of an image at the pointer. */
+export const openImageMenu = (
+  event: MouseEvent<HTMLImageElement>,
+  name: string
+) => {
+  event.preventDefault();
+  const image = event.currentTarget;
+  invoke(
+    'agent/image-context-menu',
+    image.src,
+    name || 'image',
+    event.clientX,
+    event.clientY,
+    image.src.startsWith('data:image/svg+xml') ? drawAsPng(image) : null
+  ).catch((error) => console.warn('The image menu could not open', error));
+};
+
 export type ViewerImage = {
   src: string;
   alt: string;
@@ -333,6 +359,7 @@ export const ImageViewer = ({
             src={src}
             alt={alt}
             draggable={false}
+            onContextMenu={(event) => openImageMenu(event, alt)}
             onLoad={(event) =>
               setNatural({
                 width: event.currentTarget.naturalWidth,

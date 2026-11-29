@@ -5,6 +5,8 @@ import { createPortal, flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { invoke } from '../../../ipc/renderer';
+import type { ImageSource } from './ImageSourceBadge';
+import { ImageSourceBadge } from './ImageSourceBadge';
 
 const MAX_ZOOM = 8;
 // The toolbar and the caption take this much of the window height.
@@ -20,7 +22,12 @@ const readAvailableSize = (gallery: boolean) => ({
   height: Math.max(1, window.innerHeight - CHROME_HEIGHT),
 });
 
-export type ViewerImage = { src: string; alt: string; caption: string };
+export type ViewerImage = {
+  src: string;
+  alt: string;
+  caption: string;
+  source: ImageSource;
+};
 
 type ImageViewerProps = {
   images: ViewerImage[];
@@ -37,7 +44,7 @@ export const ImageViewer = ({
   const { t } = useTranslation();
   const gallery = images.length > 1;
   const [index, setIndex] = useState(initialIndex);
-  const { src, alt, caption } = images[index];
+  const { src, alt, caption, source } = images[index];
   const [available, setAvailable] = useState(() => readAvailableSize(gallery));
   const [natural, setNatural] = useState({ width: 0, height: 0 });
   const [zoom, setZoom] = useState(1);
@@ -361,16 +368,23 @@ export const ImageViewer = ({
       </Box>
       <Box data-backdrop display='flex' justifyContent='center' p={16}>
         <Box
+          display='flex'
+          alignItems='center'
+          gap={8}
           maxWidth='100%'
-          paddingInline={12}
+          paddingInlineStart={4}
+          paddingInlineEnd={12}
           paddingBlock={4}
           borderRadius={8}
           bg='light'
           color='hint'
           fontScale='c1'
-          withTruncatedText
         >
-          {gallery ? `${caption} (${index + 1}/${images.length})` : caption}
+          {/* The source stays in view after the thumbnail is covered. */}
+          <ImageSourceBadge {...source} />
+          <Box withTruncatedText>
+            {gallery ? `${caption} (${index + 1}/${images.length})` : caption}
+          </Box>
         </Box>
       </Box>
     </ModalBackdrop>,

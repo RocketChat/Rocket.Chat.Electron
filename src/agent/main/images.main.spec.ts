@@ -46,6 +46,9 @@ describe('resolveAgentImage', () => {
     await expect(resolve('/file-upload/F1/a.png', fetchImpl)).resolves.toEqual({
       kind: 'loaded',
       dataUrl: 'data:image/png;base64,AQID',
+      url: `${WORKSPACE}file-upload/F1/a.png`,
+      external: false,
+      seen: true,
     });
     expect(calls()).toEqual([
       {
@@ -66,7 +69,8 @@ describe('resolveAgentImage', () => {
 
     const result = await resolve(`${WORKSPACE}file-upload/F1/a.png`, fetchImpl);
 
-    expect(result.kind).toBe('loaded');
+    // A redirect to file storage is still an image of the workspace.
+    expect(result).toMatchObject({ kind: 'loaded', external: false });
     expect(calls()[1]).toEqual({
       url: 'https://bucket.example.net/a.png?sig=1',
       headers: {},
@@ -88,7 +92,12 @@ describe('resolveAgentImage', () => {
     const approved = await resolve('https://evil.example/p.png', fetchImpl, {
       approved: true,
     });
-    expect(approved.kind).toBe('loaded');
+    expect(approved).toMatchObject({
+      kind: 'loaded',
+      url: 'https://evil.example/p.png',
+      external: true,
+      seen: false,
+    });
     expect(calls()[0].headers).toEqual({});
   });
 

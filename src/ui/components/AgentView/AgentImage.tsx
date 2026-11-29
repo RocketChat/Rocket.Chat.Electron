@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { AgentImageResolution } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
+import { ImageSourceBadge } from './ImageSourceBadge';
 import type { ViewerImage } from './ImageViewer';
 import { ImageViewer } from './ImageViewer';
 
@@ -75,10 +76,10 @@ export const AgentImage = ({ conversationId, src, alt }: AgentImageProps) => {
   }
 
   if (resolution.kind === 'loaded') {
-    // An image inside a link follows the link.
     // The viewer pages through the loaded images of the same answer.
     const openViewer = (event: MouseEvent | KeyboardEvent) => {
       const thumb = event.currentTarget as HTMLImageElement;
+      // An image inside a link follows the link.
       if (thumb.closest('a')) return;
       event.preventDefault();
       const thumbs = [
@@ -91,16 +92,26 @@ export const AgentImage = ({ conversationId, src, alt }: AgentImageProps) => {
           src: image.src,
           alt: image.alt,
           caption: image.dataset.caption ?? '',
+          source: {
+            url: image.dataset.url ?? '',
+            external: image.dataset.external === 'true',
+            seen: image.dataset.seen === 'true',
+          },
         })),
         index: Math.max(0, thumbs.indexOf(thumb)),
       });
     };
     return (
-      <>
+      // A block box gives an image without a size of its own (an SVG avatar)
+      // a width to fill; a shrink-to-fit box collapses it to nothing.
+      <Box is='span' position='relative' display='block' maxWidth='100%'>
         <img
           src={resolution.dataUrl}
           alt={alt}
-          data-caption={[alt, src].filter(Boolean).join(' · ')}
+          data-caption={[alt, resolution.url].filter(Boolean).join(' · ')}
+          data-url={resolution.url}
+          data-external={resolution.external}
+          data-seen={resolution.seen}
           role='button'
           tabIndex={0}
           aria-label={alt || t('agent.image.preview')}
@@ -120,6 +131,18 @@ export const AgentImage = ({ conversationId, src, alt }: AgentImageProps) => {
             cursor: 'zoom-in',
           }}
         />
+        <Box
+          is='span'
+          position='absolute'
+          insetBlockStart={8}
+          insetInlineStart={8}
+        >
+          <ImageSourceBadge
+            url={resolution.url}
+            external={resolution.external}
+            seen={resolution.seen}
+          />
+        </Box>
         {viewing && (
           <ImageViewer
             images={viewing.images}
@@ -127,7 +150,7 @@ export const AgentImage = ({ conversationId, src, alt }: AgentImageProps) => {
             onClose={closeViewer}
           />
         )}
-      </>
+      </Box>
     );
   }
 

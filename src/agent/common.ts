@@ -117,6 +117,13 @@ export const linkForContextMenu = ({
 };
 
 export type AgentImageResolution =
-  | { kind: 'loaded'; dataUrl: string }
+  | {
+      kind: 'loaded';
+      dataUrl: string;
+      url: string;
+      /** The image is not on the workspace, so the user approved its URL. */
+      external: boolean;
+      seen: boolean;
+    }
   | { kind: 'ask'; url: string; seen: boolean }
   | { kind: 'failed'; url: string; reason: string };

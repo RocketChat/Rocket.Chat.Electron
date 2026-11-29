@@ -1068,7 +1068,11 @@
       "zoomable": "{{name}}, image you can zoom. Click or press Enter to zoom, pinch or press plus and minus to change the zoom, drag to move.",
       "save": "Save image",
       "previous": "Previous image",
-      "next": "Next image"
+      "next": "Next image",
+      "workspace": "Workspace image",
+      "external": "External image",
+      "from": "From {{host}}",
+      "approved": "Loaded after you approved its URL."
     }
   }
 }

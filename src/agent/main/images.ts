@@ -34,7 +34,8 @@ export const resolveAgentImage = async ({
     return { kind: 'failed', url: url.href, reason: 'invalid-url' };
   }
   const workspaceOrigin = new URL(workspaceUrl).origin;
-  if (url.origin !== workspaceOrigin && !approved) {
+  const external = url.origin !== workspaceOrigin;
+  if (external && !approved) {
     return { kind: 'ask', url: url.href, seen: isSeen(url.href) };
   }
 
@@ -73,6 +74,9 @@ export const resolveAgentImage = async ({
   return {
     kind: 'loaded',
     dataUrl: `data:${type};base64,${bytes.toString('base64')}`,
+    url: url.href,
+    external,
+    seen: !external || isSeen(url.href),
   };
 };
 

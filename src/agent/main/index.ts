@@ -9,6 +9,7 @@ import {
   dialog,
   Menu,
   nativeImage,
+  Notification,
   safeStorage,
 } from 'electron';
 import i18next from 'i18next';
@@ -18,7 +19,8 @@ import { loggers } from '../../logging/scopes';
 import { dispatch, select } from '../../store';
 import type { AgentActivity, AgentCredentials, AgentStatus } from '../common';
 import { AGENT_ACTIVITY_CHANGED, AGENT_CREDENTIALS_SAVED } from '../common';
-import { nextAgentActivity, withoutConversation } from './activity';
+import type { AgentTurnNotice } from './activity';
+import { nextAgentActivity, turnNotice, withoutConversation } from './activity';
 import {
   checkClaudeCode,
   claudeCodeCommand,
@@ -33,6 +35,7 @@ import { mentionAvatarUrl, searchMentions } from './mentions';
 import type { AgentStore } from './store';
 import { openAgentStore } from './store';
 import {
+  handOffToAgent,
   isAgentEnabled,
   sendToViews,
   takePendingHandOff,
@@ -81,11 +84,56 @@ const publishActivity = (next: AgentActivity) => {
   dispatch({ type: AGENT_ACTIVITY_CHANGED, payload: activity });
 };
 
+const isShownInFocusedWindow = (conversationId: string) =>
+  [...viewedConversations].some(
+    ([webContents, viewed]) =>
+      viewed === conversationId &&
+      !webContents.isDestroyed() &&
+      !!BrowserWindow.fromWebContents(webContents)?.isFocused()
+  );
+
+// One notification per conversation; a reference keeps its click alive until then.
+const notifications = new Map<string, Notification>();
+
+const dropNotification = (conversationId: string) => {
+  notifications.get(conversationId)?.close();
+  notifications.delete(conversationId);
+};
+
+/** Tells a user who looks elsewhere that a conversation has an answer, a question or a failure. */
+const notifyTurn = (
+  conversationId: string,
+  workspaceUrl: string,
+  notice: AgentTurnNotice
+) => {
+  if (!Notification.isSupported() || isShownInFocusedWindow(conversationId)) {
+    return;
+  }
+  dropNotification(conversationId);
+  const t = i18next.t.bind(i18next);
+  const notification = new Notification({
+    title: t(`agent.notification.${notice}`),
+    body:
+      store?.getConversation(conversationId)?.title ||
+      t('agent.newConversation'),
+  });
+  notification.on('click', () => {
+    if (notifications.get(conversationId) === notification) {
+      notifications.delete(conversationId);
+    }
+    handOffToAgent({ workspaceUrl, links: [], conversationId });
+  });
+  notifications.set(conversationId, notification);
+  notification.show();
+};
+
 const trackStatus = (conversationId: string, status: AgentStatus) => {
   const previous = lastStatuses.get(conversationId);
   lastStatuses.set(conversationId, status);
   const workspaceUrl = store?.getConversation(conversationId)?.workspaceUrl;
   if (!workspaceUrl) return;
+  const notice = turnNotice(previous, status);
+  if (notice) notifyTurn(conversationId, workspaceUrl, notice);
   publishActivity(
     nextAgentActivity(activity, {
       conversationId,
@@ -195,6 +243,7 @@ export const setupAgent = () => {
     await getManager().close(conversationId);
     getStore().deleteConversation(conversationId);
     lastStatuses.delete(conversationId);
+    dropNotification(conversationId);
     publishActivity(withoutConversation(activity, conversationId));
     sendToViews('agent/event', { type: 'deleted', conversationId });
   };

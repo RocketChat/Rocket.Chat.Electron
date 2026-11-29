@@ -1,5 +1,5 @@
 import type { AgentActivity, AgentStatus } from '../common';
-import { nextAgentActivity, withoutConversation } from './activity';
+import { nextAgentActivity, turnNotice, withoutConversation } from './activity';
 
 const WORKSPACE = 'https://chat.example.com/';
 
@@ -79,5 +79,42 @@ describe('nextAgentActivity', () => {
     ).toBe(activity);
     expect(withoutConversation(activity, 'other')).toBe(activity);
     expect(withoutConversation(activity, 'c1')).toEqual({});
+  });
+});
+
+describe('turnNotice', () => {
+  const notices = (statuses: AgentStatus[]) =>
+    statuses.map((status, index) => turnNotice(statuses[index - 1], status));
+
+  it('tells once that a first turn has its answer, not when the agent process is up', () => {
+    expect(notices(['starting', 'ready', 'working', 'ready'])).toEqual([
+      null,
+      null,
+      null,
+      'answered',
+    ]);
+  });
+
+  it('tells once that a turn waits for a permission', () => {
+    expect(notices(['working', 'waiting', 'working', 'ready'])).toEqual([
+      null,
+      'waiting',
+      null,
+      'answered',
+    ]);
+  });
+
+  it('tells that a turn failed, also when the agent did not start or its process ended', () => {
+    expect(notices(['starting', 'error'])).toEqual([null, 'failed']);
+    expect(notices(['working', 'error'])).toEqual([null, 'failed']);
+    expect(notices(['working', 'stopped'])).toEqual([null, 'failed']);
+  });
+
+  it('says nothing when an idle agent process ends', () => {
+    expect(notices(['working', 'ready', 'stopped'])).toEqual([
+      null,
+      'answered',
+      null,
+    ]);
   });
 });

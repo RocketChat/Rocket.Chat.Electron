@@ -227,6 +227,14 @@ export const AgentView = ({
   const applyHandOff = useStableCallback((handOff: AgentHandOff) => {
     const isSameWorkspace = handOff.workspaceUrl === workspaceUrl;
     setPickedWorkspaceUrl(handOff.workspaceUrl);
+    if (handOff.conversationId) {
+      // Set after the workspace, which closes the conversation of another workspace.
+      setSelectedWorkspaceUrl(handOff.workspaceUrl);
+      setSelectedId(handOff.conversationId);
+      setError(null);
+      if (isNarrow) setIsListOpen(false);
+      return;
+    }
     // Keep the open conversation when the hand-off is about the same workspace.
     if (!isSameWorkspace) setSelectedId(null);
     setLinks((current) => [

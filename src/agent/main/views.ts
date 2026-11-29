@@ -48,7 +48,9 @@ export const sendToViews = (
 export const handOffToAgent = (handOff: AgentHandOff) => {
   const latest = [...views].pop();
   if (latest && !latest.isDestroyed()) {
-    BrowserWindow.fromWebContents(latest)?.show();
+    const window = BrowserWindow.fromWebContents(latest);
+    window?.show();
+    window?.focus();
     sendToViews('agent/hand-off', handOff, [latest]);
     return;
   }

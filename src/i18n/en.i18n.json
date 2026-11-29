@@ -1145,6 +1145,11 @@
       "waiting": "Waiting for you",
       "unread": "New answer"
     },
+    "notification": {
+      "answered": "Answer ready",
+      "waiting": "The agent needs your permission",
+      "failed": "The agent could not finish"
+    },
     "model": {
       "title": "Model",
       "search": "Search models…",

@@ -768,6 +768,11 @@
       "waiting": "Aguardando você",
       "unread": "Nova resposta"
     },
+    "notification": {
+      "answered": "Resposta pronta",
+      "waiting": "O agente precisa da sua permissão",
+      "failed": "O agente não conseguiu terminar"
+    },
     "model": {
       "title": "Modelo",
       "search": "Buscar modelos…",

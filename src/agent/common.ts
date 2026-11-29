@@ -139,6 +139,8 @@ export type AgentHandOff = {
   workspaceUrl: string;
   links: string[];
   quote?: string;
+  /** Opens this conversation, for example from a notification, and leaves the composer as it is. */
+  conversationId?: string;
 };
 
 /** The added workspace that a link points into, if any. */

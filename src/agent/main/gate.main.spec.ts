@@ -191,6 +191,73 @@ describe('createGate', () => {
     expect(payload(response).message._id).toBe('M1');
   });
 
+  it('adds a permalink to each message in a core read result', async () => {
+    const { upstream, calls } = fakeCore({
+      get_rooms_info: () => ({ room: { _id: 'GRP', name: 'team', t: 'p' } }),
+      get_chat_search: () => ({
+        messages: [
+          message('m1', '2026-11-20T10:00:00.000Z', { rid: 'GRP' }),
+          message('m2', '2026-11-20T10:01:00.000Z', {
+            rid: 'GRP',
+            tmid: 'm1',
+          }),
+        ],
+        subscription: { _id: 'S1', rid: 'GRP', u: { _id: 'U1' } },
+      }),
+    });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const response = await gate.handle(
+      call('get_chat_search', { roomId: 'GRP', searchText: 'release' })
+    );
+
+    const { messages, subscription } = payload(response);
+    expect(messages.map((m: { link: string }) => m.link)).toEqual([
+      `${WORKSPACE}/group/team?msg=m1`,
+      `${WORKSPACE}/group/team/thread/m1?msg=m2`,
+    ]);
+    expect(subscription.link).toBeUndefined();
+    // One room read serves every message of that room.
+    expect(calls.map((c) => c.name)).toEqual([
+      'get_chat_search',
+      'get_rooms_info',
+    ]);
+  });
+
+  it('links messages of rooms in the same result without reading each room', async () => {
+    const lastMessage = (rid: string) =>
+      message(`last-${rid}`, '2026-11-20T10:00:00.000Z', { rid });
+    const { upstream, calls } = fakeCore({
+      get_channels_list_joined: () => ({
+        channels: ['A', 'B', 'C', 'D'].map((id) => ({
+          _id: id,
+          t: 'c',
+          name: `room-${id}`,
+          lastMessage: lastMessage(id),
+        })),
+      }),
+      get_chat_search: () => ({
+        messages: ['X', 'Y', 'Z'].map((rid) => lastMessage(rid)),
+      }),
+    });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const joined = payload(await gate.handle(call('get_channels_list_joined')));
+    expect(joined.channels[3].lastMessage.link).toBe(
+      `${WORKSPACE}/channel/room-D?msg=last-D`
+    );
+    expect(calls.map((c) => c.name)).toEqual(['get_channels_list_joined']);
+
+    // Unknown rooms cost a read each, so only the first two get one.
+    const search = payload(
+      await gate.handle(call('get_chat_search', { searchText: 'x' }))
+    );
+    expect(
+      search.messages.map((m: { link?: string }) => Boolean(m.link))
+    ).toEqual([true, true, false]);
+    expect(calls.filter((c) => c.name === 'get_rooms_info')).toHaveLength(2);
+  });
+
   it('cuts a read result too large for the conversation and says how to narrow it', async () => {
     const big = 'x'.repeat(MAX_RESULT_CHARS + 500);
     const { upstream } = fakeCore({ get_chat_search: () => ({ big }) });
@@ -251,6 +318,7 @@ describe('createGate', () => {
       ts: '2026-11-20T10:00:00.000Z',
       user: 'alice',
       text: 'text M1',
+      link: `${WORKSPACE}/channel/general?msg=M1`,
     });
     const ids = (list: { id: string }[]) => list.map((m) => m.id);
     expect(ids(around.before)).toEqual(['b1', 'b2']);
@@ -287,7 +355,11 @@ describe('createGate', () => {
     const { thread } = payload(response);
     expect(thread.parent.id).toBe('T1');
     expect(thread.replies).toEqual([
-      expect.objectContaining({ id: 'r1', threadId: 'T1' }),
+      expect.objectContaining({
+        id: 'r1',
+        threadId: 'T1',
+        link: `${WORKSPACE}/channel/team/thread/T1?msg=r1`,
+      }),
     ]);
   });
 
@@ -321,6 +393,9 @@ describe('createGate', () => {
     );
 
     expect(payload(response).room).toEqual({ name: 'alice', type: 'd' });
+    expect(payload(response).messages[0].link).toBe(
+      `${WORKSPACE}/direct/RID?msg=m2`
+    );
     expect(payload(response).messages.map((m: { id: string }) => m.id)).toEqual(
       ['m2', 'm3']
     );

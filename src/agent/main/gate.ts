@@ -120,6 +120,7 @@ export type CompactMessage = {
   replies?: number;
   type?: string;
   attachments?: string[];
+  link?: string;
 };
 
 const timestampOf = (ts: RawMessage['ts']): string => {
@@ -128,7 +129,10 @@ const timestampOf = (ts: RawMessage['ts']): string => {
   return '';
 };
 
-export const compactMessage = (message: RawMessage): CompactMessage => {
+export const compactMessage = (
+  message: RawMessage,
+  link?: string
+): CompactMessage => {
   const attachments = (message.attachments ?? [])
     .map((attachment) => attachment.title ?? attachment.description ?? '')
     .filter(Boolean);
@@ -141,7 +145,37 @@ export const compactMessage = (message: RawMessage): CompactMessage => {
     ...(message.tcount && { replies: message.tcount }),
     ...(message.t && { type: message.t }),
     ...(attachments.length > 0 && { attachments }),
+    ...(link && { link }),
   };
+};
+
+export type RoomRef = { _id?: string; t?: string; name?: string };
+
+const ROOM_ROUTE: Record<string, string> = {
+  c: 'channel',
+  p: 'group',
+  d: 'direct',
+  l: 'live',
+};
+
+/** The permalink a reader opens for a message; a thread reply opens in its thread. */
+export const messageLink = (
+  workspaceUrl: string,
+  room: RoomRef | undefined,
+  message: { _id: string; tmid?: string }
+): string | undefined => {
+  const route = room?.t ? ROOM_ROUTE[room.t] : undefined;
+  // Channel and group routes take the room name; direct and omnichannel routes take the room id.
+  const reference =
+    route === 'channel' || route === 'group' ? room?.name : room?._id;
+  if (!route || !reference) return undefined;
+  const thread = message.tmid
+    ? `/thread/${encodeURIComponent(message.tmid)}`
+    : '';
+  return new URL(
+    `${route}/${encodeURIComponent(reference)}${thread}?msg=${encodeURIComponent(message._id)}`,
+    workspaceUrl.replace(/\/?$/, '/')
+  ).href;
 };
 
 export type ParsedLink = {
@@ -236,6 +270,8 @@ const toolError = (text: string) => ({
 
 // Claude Code moves a larger result to a local file, and this agent has no tool that reads files.
 export const MAX_RESULT_CHARS = 40_000;
+
+const MAX_ROOM_READS = 2;
 
 /** Keeps a tool result small enough to stay in the conversation, with a note to narrow the call. */
 export const capResult = (
@@ -337,14 +373,21 @@ export const createGate = ({
   const byTime = (a: RawMessage, b: RawMessage) =>
     timestampOf(a.ts).localeCompare(timestampOf(b.ts));
 
-  const readThread = async (threadId: string) => {
+  // Each message carries its permalink, so an answer can link what it cites.
+  const compactIn = (room: RoomRef | undefined) => {
+    if (room?._id) rooms.set(room._id, room);
+    return (message: RawMessage) =>
+      compactMessage(message, messageLink(workspaceUrl, room, message));
+  };
+
+  const readThread = async (threadId: string, room: RoomRef | undefined) => {
     const [parent, replies] = await Promise.all([
       read('get_chat_getMessage', { msgId: threadId }),
       read('get_chat_getThreadMessages', { tmid: threadId, count: 100 }),
     ]);
     return {
-      parent: compactMessage(parent.message),
-      replies: (replies.messages as RawMessage[]).map(compactMessage),
+      parent: compactIn(room)(parent.message),
+      replies: (replies.messages as RawMessage[]).map(compactIn(room)),
     };
   };
 
@@ -362,8 +405,8 @@ export const createGate = ({
     const main = (messages: RawMessage[]) =>
       messages.filter((message) => !message.tmid).sort(byTime);
     return {
-      before: main(before).slice(-CONTEXT_BEFORE).map(compactMessage),
-      after: main(after).slice(0, CONTEXT_AFTER).map(compactMessage),
+      before: main(before).slice(-CONTEXT_BEFORE).map(compactIn(room)),
+      after: main(after).slice(0, CONTEXT_AFTER).map(compactIn(room)),
     };
   };
 
@@ -397,7 +440,7 @@ export const createGate = ({
       target?.tmid ??
       (target?.tcount ? target._id : undefined);
     const [thread, around] = await Promise.all([
-      threadId ? readThread(threadId) : undefined,
+      threadId ? readThread(threadId, room) : undefined,
       target && !threadId && room?._id ? readAround(room, target) : undefined,
     ]);
     return toolText({
@@ -407,7 +450,7 @@ export const createGate = ({
         type: room?.t,
         topic: room?.topic,
       },
-      ...(target && { message: compactMessage(target) }),
+      ...(target && { message: compactIn(room)(target) }),
       ...(around && { around }),
       ...(thread && { thread }),
     });
@@ -441,12 +484,88 @@ export const createGate = ({
       .filter((message) => !message.tmid)
       .sort(byTime)
       .slice(-limit)
-      .map(compactMessage);
+      .map(compactIn(room));
     return toolText({
       roomId,
       room: { name: room?.fname ?? room?.name, type: room?.t },
       messages: newestLast,
     });
+  };
+
+  // Rooms from earlier results, so most messages need no extra read.
+  const rooms = new Map<string, RoomRef>();
+  const roomOf = async (rid: string) => {
+    if (!rooms.has(rid)) {
+      try {
+        const { room } = await read('get_rooms_info', { roomId: rid });
+        if (room) rooms.set(rid, room);
+      } catch {
+        // No link for this room; a later result can still find it.
+      }
+    }
+    return rooms.get(rid);
+  };
+
+  // Core results name a message's room by id only; the permalink needs its type and name.
+  const linkMessages = async (
+    response: JsonRpcResponse | null
+  ): Promise<JsonRpcResponse | null> => {
+    const result = response?.result as
+      | { content?: { type?: string; text?: unknown }[]; isError?: boolean }
+      | undefined;
+    const [first, ...rest] = result?.content ?? [];
+    if (!response || result?.isError || typeof first?.text !== 'string') {
+      return response;
+    }
+    let data: unknown;
+    try {
+      data = JSON.parse(first.text);
+    } catch {
+      return response;
+    }
+    const messages: (RawMessage & { rid: string; link?: string })[] = [];
+    const walk = (value: unknown) => {
+      if (!value || typeof value !== 'object') return;
+      const fields = value as Record<string, unknown>;
+      // A room has a room type and no `rid`; a message type is in `t` too, next to its `rid`.
+      if (
+        typeof fields._id === 'string' &&
+        typeof fields.t === 'string' &&
+        fields.t in ROOM_ROUTE &&
+        !('rid' in fields)
+      ) {
+        rooms.set(fields._id, fields as RoomRef);
+      }
+      if (
+        typeof fields._id === 'string' &&
+        typeof fields.rid === 'string' &&
+        // Subscriptions also carry `rid` and `u`, but no message text.
+        typeof fields.msg === 'string'
+      ) {
+        messages.push(value as RawMessage & { rid: string });
+      }
+      Object.values(fields).forEach(walk);
+    };
+    walk(data);
+    if (messages.length === 0) return response;
+    // Room reads count against the workspace rate limit, so a result with many rooms links only the first few.
+    const unknown = [...new Set(messages.map(({ rid }) => rid))].filter(
+      (rid) => !rooms.has(rid)
+    );
+    await Promise.all(unknown.slice(0, MAX_ROOM_READS).map(roomOf));
+    for (const message of messages) {
+      const link = messageLink(workspaceUrl, rooms.get(message.rid), message);
+      if (link) message.link = link;
+    }
+    return {
+      ...response,
+      // Without the structured copy, which no longer matches the text.
+      result: {
+        ...result,
+        structuredContent: undefined,
+        content: [{ ...first, text: JSON.stringify(data) }, ...rest],
+      },
+    };
   };
 
   const helpers: Record<
@@ -529,7 +648,7 @@ export const createGate = ({
         };
       }
       onCall?.({ tool: name, allowed: true });
-      const response = capResult(await upstream(message));
+      const response = capResult(await linkMessages(await upstream(message)));
       noteUrls(response?.result);
       return response;
     }

@@ -10,6 +10,8 @@ import { useSelector } from 'react-redux';
 import { invoke } from '../../../ipc/renderer';
 import type { RootState } from '../../../store/rootReducer';
 import { AgentImage } from './AgentImage';
+import type { BlockBarProps } from './BlockBar';
+import { BlockBar } from './BlockBar';
 import type { WorkspaceLinkChip } from './workspaceLinks';
 import { chipForWorkspaceLink } from './workspaceLinks';
 
@@ -34,8 +36,20 @@ const marked = new Marked({
   },
 });
 
+// The Markdown source of each table, in document order, for its Copy button.
+const tableSources = (text: string) => {
+  const sources: string[] = [];
+  marked.walkTokens(marked.lexer(text), (token) => {
+    if (token.type === 'table') sources.push(token.raw.trim());
+  });
+  return sources;
+};
+
+type BlockSlot = BlockBarProps & { slot: HTMLElement };
+
 const Body = styled.div`
   overflow-wrap: anywhere;
+  min-width: 0;
 
   & > :first-child {
     margin-top: 0;
@@ -91,6 +105,60 @@ const Body = styled.div`
     background: none;
   }
 
+  & [data-agent-block] {
+    margin: 0 0 8px;
+    border: 1px solid var(--rcx-color-stroke-extra-light);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  & [data-agent-block-bar] {
+    padding: 2px 4px 2px 8px;
+    background-color: var(--rcx-color-surface-tint);
+    border-bottom: 1px solid var(--rcx-color-stroke-extra-light);
+  }
+
+  & [data-agent-block] > pre {
+    margin: 0;
+    border-radius: 0;
+  }
+
+  & [data-agent-table-scroll] {
+    overflow-x: auto;
+  }
+
+  /* Each column keeps its words on one line up to 240 px, and the box scrolls sideways. */
+  & table {
+    width: max-content;
+    border-collapse: collapse;
+    overflow-wrap: normal;
+  }
+
+  & th,
+  & td {
+    max-width: 240px;
+    padding: 4px 8px;
+    border: 1px solid var(--rcx-color-stroke-light);
+    text-align: start;
+    vertical-align: top;
+  }
+
+  & th {
+    background-color: var(--rcx-color-surface-tint);
+  }
+
+  & [data-agent-table-scroll] tr > :first-child {
+    border-inline-start: none;
+  }
+
+  & [data-agent-table-scroll] tr > :last-child {
+    border-inline-end: none;
+  }
+
+  & [data-agent-table-scroll] tr:last-child > * {
+    border-bottom: none;
+  }
+
   & [data-agent-gallery] {
     display: flex;
     flex-wrap: wrap;
@@ -122,6 +190,7 @@ export const AgentMarkdown = ({
   const [chipSlots, setChipSlots] = useState<
     { slot: HTMLElement; chip: WorkspaceLinkChip }[]
   >([]);
+  const [blockSlots, setBlockSlots] = useState<BlockSlot[]>([]);
   const servers = useSelector(({ servers }: RootState) => servers);
   const workspaceUrls = useMemo(() => servers.map(({ url }) => url), [servers]);
 
@@ -190,7 +259,40 @@ export const AgentMarkdown = ({
       }
     );
     setChipSlots(chips);
-  }, [html, conversationId, workspaceUrls]);
+    // Each code block and table gets a bar with its language and a Copy button.
+    const wrap = (target: HTMLElement) => {
+      const block = document.createElement('div');
+      block.setAttribute('data-agent-block', '');
+      const bar = document.createElement('div');
+      bar.setAttribute('data-agent-block-bar', '');
+      target.replaceWith(block);
+      block.append(bar, target);
+      return bar;
+    };
+    const codeBlocks = [...element.querySelectorAll('pre')].map((pre) => {
+      const code = pre.querySelector('code');
+      return {
+        slot: wrap(pre),
+        label: /language-(\S+)/.exec(code?.className ?? '')?.[1] ?? '',
+        copyText: (code ?? pre).textContent ?? '',
+      };
+    });
+    const tables = [...element.querySelectorAll('table')];
+    const sources = tableSources(text);
+    const tableBlocks = tables.map((table, index) => {
+      const scroll = document.createElement('div');
+      scroll.setAttribute('data-agent-table-scroll', '');
+      table.replaceWith(scroll);
+      scroll.append(table);
+      return {
+        slot: wrap(scroll),
+        label: '',
+        // shortcut: a raw HTML table makes the counts differ, then no table gets a Copy; build Markdown from the cells if that happens.
+        copyText: sources.length === tables.length ? sources[index] : undefined,
+      };
+    });
+    setBlockSlots([...codeBlocks, ...tableBlocks]);
+  }, [html, text, conversationId, workspaceUrls]);
 
   // The icon names the kind, so a room label drops its own # or @.
   const chipLabel = ({ kind, room, label }: WorkspaceLinkChip) => {
@@ -239,6 +341,9 @@ export const AgentMarkdown = ({
             `${index}:${slot.dataset.agentImage}`
           )
         )}
+      {blockSlots.map(({ slot, ...bar }, index) =>
+        createPortal(<BlockBar {...bar} />, slot, `block:${index}`)
+      )}
       {chipSlots.map(({ slot, chip }, index) =>
         createPortal(
           <MessageHighlight

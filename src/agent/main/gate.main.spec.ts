@@ -5,6 +5,7 @@ import {
   createCoreMcpUpstream,
   createRestHistoryReader,
   createGate,
+  isWriteTool,
   parseWorkspaceLink,
   startGateServer,
 } from './gate';
@@ -109,6 +110,100 @@ describe('createGate', () => {
       'recent_messages',
       'get_chat_getMessage',
     ]);
+  });
+
+  it('offers the write tools only when writes are allowed, and still refuses raw writes', async () => {
+    const names = async (allowWrites?: boolean) => {
+      const { upstream } = fakeCore();
+      const gate = createGate({
+        upstream,
+        workspaceUrl: WORKSPACE,
+        allowWrites,
+      });
+      const response = await gate.handle({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/list',
+      });
+      return (response?.result as { tools: { name: string }[] }).tools
+        .map((tool) => tool.name)
+        .filter(isWriteTool);
+    };
+    expect(await names()).toEqual([]);
+    expect(await names(true)).toEqual(['send_message', 'add_reaction']);
+
+    const { upstream, calls } = fakeCore();
+    const off = createGate({ upstream, workspaceUrl: WORKSPACE });
+    const on = createGate({
+      upstream,
+      workspaceUrl: WORKSPACE,
+      allowWrites: true,
+    });
+    const send = call('send_message', { roomId: 'RID', text: 'hi' });
+    expect((await off.handle(send))?.error?.message).toMatch(/can only read/);
+    expect(
+      (await on.handle(call('post_chat_sendMessage', { message: {} })))?.error
+        ?.message
+    ).toMatch(/can only read/);
+    expect(calls).toEqual([]);
+  });
+
+  it('sends a message, a thread reply and a reaction through the core tools', async () => {
+    const { upstream, calls } = fakeCore({
+      post_chat_sendMessage: ({ message: sent }) => ({
+        message: message('M1', '2026-11-29T10:00:00.000Z', {
+          msg: sent.msg,
+          tmid: sent.tmid,
+        }),
+      }),
+      post_chat_react_by_emoji_messageId: () => ({ success: true }),
+    });
+    const gate = createGate({
+      upstream,
+      workspaceUrl: WORKSPACE,
+      allowWrites: true,
+    });
+
+    const sent = payload(
+      await gate.handle(call('send_message', { roomId: 'RID', text: 'hi' }))
+    );
+    await gate.handle(
+      call('send_message', { roomId: 'RID', text: 'yes', threadId: 'T1' })
+    );
+    await gate.handle(
+      call('add_reaction', { messageId: 'M1', emoji: ':thumbsup:' })
+    );
+    const empty = await gate.handle(call('send_message', { roomId: 'RID' }));
+
+    expect(sent.sent).toMatchObject({ id: 'M1', text: 'hi' });
+    expect(calls).toEqual([
+      {
+        name: 'post_chat_sendMessage',
+        args: { message: { rid: 'RID', msg: 'hi' } },
+      },
+      {
+        name: 'post_chat_sendMessage',
+        args: { message: { rid: 'RID', msg: 'yes', tmid: 'T1' } },
+      },
+      {
+        name: 'post_chat_react_by_emoji_messageId',
+        args: { messageId: 'M1', emoji: ':thumbsup:', shouldReact: true },
+      },
+    ]);
+    expect(empty?.result).toMatchObject({ isError: true });
+  });
+
+  it('names a room for a write prompt, and a DM by its members', async () => {
+    const { upstream } = fakeCore({
+      get_rooms_info: ({ roomId }) =>
+        roomId === 'DM'
+          ? { room: { _id: 'DM', t: 'd', usernames: ['bob', 'bob'] } }
+          : { room: { _id: roomId, name: 'general', t: 'c' } },
+    });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    expect(await gate.roomName('RID')).toBe('general');
+    expect(await gate.roomName('DM')).toBe('@bob');
   });
 
   it.each(['post_chat_sendMessage', 'delete_chat_delete', 'getx', undefined])(

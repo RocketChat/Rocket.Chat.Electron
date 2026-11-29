@@ -19,7 +19,8 @@ const text = (value: unknown): string | undefined =>
 
 const roomOf = (args: Record<string, unknown>, resultRoom?: string) => {
   const name = text(args.roomName) ?? text(resultRoom);
-  return name && `#${name.replace(/^#/, '')}`;
+  // A DM goes by its members ("@alice"), which keep their own sign.
+  return name && (name.startsWith('@') ? name : `#${name.replace(/^#/, '')}`);
 };
 
 /** `get_teams_list` reads as "teams list". */
@@ -65,6 +66,13 @@ export const toolLabel = (
         ? { key: 'lookUp', values: { query } }
         : { key: 'readOther', values: { what: humanize(tool) } };
     }
+    case 'send_message': {
+      const values = { text: text(args.text) ?? '', ...(room && { room }) };
+      const key = text(args.threadId) ? 'reply' : 'sendMessage';
+      return { key: room ? `${key}In` : key, values };
+    }
+    case 'add_reaction':
+      return { key: 'react', values: { emoji: text(args.emoji) ?? '' } };
     case 'get_chat_getThreadMessages':
       return { key: 'readThread' };
     case 'get_chat_getMessage':

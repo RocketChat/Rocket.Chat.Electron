@@ -522,6 +522,10 @@
           "closed": "Closed"
         }
       },
+      "agentWorkspaceWrite": {
+        "title": "Workspace write access",
+        "description": "Lets the agent send messages, reply in threads and add reactions as you in this workspace. Each write shows what it sends and asks for your permission first."
+      },
       "agentClaudeCodeTools": {
         "title": "Claude Code tools",
         "description": "Lets the agent run shell commands, read and change files, and search the web on this computer. Each command and each file change asks for your permission first."
@@ -1096,7 +1100,12 @@
         "readMessage": "Read a message",
         "readRoom": "Read room details",
         "readRoomOf": "Read details of {{room}}",
-        "readOther": "Read workspace data: {{what}}"
+        "readOther": "Read workspace data: {{what}}",
+        "sendMessage": "Send \"{{text}}\"",
+        "sendMessageIn": "Send \"{{text}}\" in {{room}}",
+        "reply": "Reply in a thread: \"{{text}}\"",
+        "replyIn": "Reply in a thread in {{room}}: \"{{text}}\"",
+        "react": "React with {{emoji}}"
       },
       "workedFor": "Worked for {{duration}}",
       "group": {
@@ -1152,7 +1161,7 @@
     },
     "extraTools": {
       "label": "Extra tools on",
-      "description": "The agent reads this workspace with your access token and cannot change it.\nSettings > Agent also gives it Claude Code tools or claude.ai connectors. Each command and file change asks first."
+      "description": "The agent reads this workspace with your access token.\nSettings > Agent can also let it write in this workspace, or give it Claude Code tools or claude.ai connectors. Each write, command and file change asks first."
     },
     "mention": {
       "people": "People",

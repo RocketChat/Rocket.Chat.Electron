@@ -17,6 +17,7 @@ export const AgentSection = () => {
   const settings = useSelector(({ agentSettings }: RootState) => agentSettings);
   const dispatch = useDispatch<Dispatch<RootAction>>();
   const { t } = useTranslation();
+  const writeId = useId();
   const toolsId = useId();
   const connectorsId = useId();
   const folderId = useId();
@@ -27,6 +28,15 @@ export const AgentSection = () => {
   return (
     <Box is='form' onSubmit={(event) => event.preventDefault()}>
       <FieldGroup>
+        <ToggleField
+          id={writeId}
+          label={t('settings.options.agentWorkspaceWrite.title')}
+          description={t('settings.options.agentWorkspaceWrite.description')}
+          checked={settings.workspaceWrite}
+          onChange={(event: ChangeEvent<HTMLInputElement>) =>
+            change({ workspaceWrite: event.currentTarget.checked })
+          }
+        />
         <ToggleField
           id={toolsId}
           label={t('settings.options.agentClaudeCodeTools.title')}

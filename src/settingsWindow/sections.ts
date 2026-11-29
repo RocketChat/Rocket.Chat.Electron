@@ -114,6 +114,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     icon: 'stars',
     labelKey: 'settings.sections.agent',
     settingKeys: [
+      'settings.options.agentWorkspaceWrite',
       'settings.options.agentClaudeCodeTools',
       'settings.options.agentClaudeAiConnectors',
       'settings.options.agentWorkingFolder',

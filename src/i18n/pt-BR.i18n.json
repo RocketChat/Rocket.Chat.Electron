@@ -357,6 +357,10 @@
           "closed": "Fechado"
         }
       },
+      "agentWorkspaceWrite": {
+        "title": "Acesso de escrita no workspace",
+        "description": "Permite que o agente envie mensagens, responda em threads e adicione reações em seu nome neste workspace. Cada escrita mostra o que envia e pede sua permissão antes."
+      },
       "agentClaudeCodeTools": {
         "title": "Ferramentas do Claude Code",
         "description": "Permite que o agente execute comandos no terminal, leia e altere arquivos e pesquise na web neste computador. Cada comando e cada alteração de arquivo pede sua permissão antes."
@@ -719,7 +723,12 @@
         "readMessage": "Ler uma mensagem",
         "readRoom": "Ler detalhes da sala",
         "readRoomOf": "Ler detalhes de {{room}}",
-        "readOther": "Ler dados do workspace: {{what}}"
+        "readOther": "Ler dados do workspace: {{what}}",
+        "sendMessage": "Enviar \"{{text}}\"",
+        "sendMessageIn": "Enviar \"{{text}}\" em {{room}}",
+        "reply": "Responder em uma thread: \"{{text}}\"",
+        "replyIn": "Responder em uma thread em {{room}}: \"{{text}}\"",
+        "react": "Reagir com {{emoji}}"
       },
       "workedFor": "Trabalhou por {{duration}}",
       "group": {
@@ -775,7 +784,7 @@
     },
     "extraTools": {
       "label": "Ferramentas extras ativas",
-      "description": "O agente lê este workspace com seu token de acesso e não pode alterá-lo.\nConfigurações > Agente também dá a ele ferramentas do Claude Code ou conectores do claude.ai. Cada comando e alteração de arquivo pede permissão antes."
+      "description": "O agente lê este workspace com seu token de acesso.\nConfigurações > Agente também pode permitir que ele escreva neste workspace, ou dar a ele ferramentas do Claude Code ou conectores do claude.ai. Cada escrita, comando e alteração de arquivo pede permissão antes."
     },
     "mention": {
       "people": "Pessoas",

@@ -141,6 +141,10 @@ export const foldTurns = (
 
 export type PermissionData = {
   status?: string;
+  /** The call's input, for a workspace write. */
+  input?: string;
+  /** The room a workspace write goes to. */
+  room?: string;
   options?: {
     optionId: string;
     kind: 'allow_once' | 'allow_always' | 'reject_once' | 'reject_always';

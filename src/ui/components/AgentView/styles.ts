@@ -53,7 +53,8 @@ const pulse = keyframes`
   }
 `;
 
-// The stars of the agent: blue and pulsing while a turn runs.
+// The stars of the agent: blue and pulsing while a turn runs. The pulse only fades, with
+// no movement, so it stays on when the system asks for reduced motion.
 export const ActivityGlyph = styled.span`
   position: relative;
   display: inline-flex;
@@ -61,10 +62,6 @@ export const ActivityGlyph = styled.span`
   &[data-working='true'] {
     color: ${ACTIVITY_BLUE};
     animation: ${pulse} 1.4s ease-in-out infinite;
-
-    @media (prefers-reduced-motion: reduce) {
-      animation: none;
-    }
   }
 `;
 

@@ -2,8 +2,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import type { AgentSettings } from '../common';
+import { DEFAULT_AGENT_SETTINGS } from '../common';
 import type { AgentEvent } from './manager';
-import { createAgentManager } from './manager';
+import { createAgentManager, sessionAccess } from './manager';
 import { openAgentStore } from './store';
 
 // Jest cannot load the ESM-only ACP SDK, so this stand-in speaks the same
@@ -193,7 +195,7 @@ describe('createAgentManager', () => {
   let log: string;
   let events: AgentEvent[];
 
-  const setup = () => {
+  const setup = (settings?: AgentSettings) => {
     const script = path.join(dir, 'fake-agent.js');
     writeFileSync(script, FAKE_AGENT);
     const store = openAgentStore(':memory:');
@@ -208,6 +210,7 @@ describe('createAgentManager', () => {
       emit: (event) => events.push(event),
       // Main-process specs run in Electron, so the fake agent runs on the Node from PATH, like npx.
       getCommand: async () => ({ command: 'node', args: [script, log] }),
+      getSettings: settings && (() => settings),
     });
     return { store, manager };
   };
@@ -295,6 +298,30 @@ describe('createAgentManager', () => {
       expect(store.getConversation(conversation.id)?.acpSessionId).toBe(
         'new-session'
       );
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it('starts the session in the working folder with the built-in tools when the settings allow them', async () => {
+    const { store, manager } = setup({
+      ...DEFAULT_AGENT_SETTINGS,
+      claudeCodeTools: true,
+      workingFolder: dir,
+    });
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Tools',
+      agent: 'claude',
+    });
+
+    try {
+      await manager.prompt(conversation.id, { text: 'Hello' });
+      const created = requests().find(({ method }) => method === 'session/new');
+      expect(created?.params.cwd).toBe(dir);
+      expect(created?.params._meta).toEqual({
+        claudeCode: { options: { settingSources: [] } },
+      });
     } finally {
       await manager.closeAll();
     }
@@ -559,5 +586,49 @@ describe('createAgentManager', () => {
     } finally {
       await manager.closeAll();
     }
+  });
+});
+
+describe('sessionAccess', () => {
+  const agentFolder = '/agent';
+
+  it('gives only the workspace when every switch is off', () => {
+    expect(sessionAccess(DEFAULT_AGENT_SETTINGS, agentFolder)).toEqual({
+      cwd: agentFolder,
+      meta: { claudeCode: { options: { settingSources: [], tools: [] } } },
+      env: { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' },
+    });
+  });
+
+  it('keeps the agent folder while the built-in tools are off', () => {
+    expect(
+      sessionAccess(
+        { ...DEFAULT_AGENT_SETTINGS, workingFolder: '/project' },
+        agentFolder
+      ).cwd
+    ).toBe(agentFolder);
+  });
+
+  it('gives the built-in tools in the working folder, or in the agent folder when it is empty', () => {
+    const tools = { ...DEFAULT_AGENT_SETTINGS, claudeCodeTools: true };
+    expect(
+      sessionAccess({ ...tools, workingFolder: ' /project ' }, agentFolder)
+    ).toMatchObject({
+      cwd: '/project',
+      meta: { claudeCode: { options: { settingSources: [] } } },
+    });
+    expect(
+      sessionAccess(tools, agentFolder).meta.claudeCode.options
+    ).not.toHaveProperty('tools');
+    expect(sessionAccess(tools, agentFolder).cwd).toBe(agentFolder);
+  });
+
+  it('lets the claude.ai connectors load only when their switch is on', () => {
+    expect(
+      sessionAccess(
+        { ...DEFAULT_AGENT_SETTINGS, claudeAiConnectors: true },
+        agentFolder
+      ).env
+    ).toEqual({});
   });
 });

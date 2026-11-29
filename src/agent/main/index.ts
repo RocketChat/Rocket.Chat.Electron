@@ -16,9 +16,13 @@ import i18next from 'i18next';
 
 import { handle } from '../../ipc/main';
 import { loggers } from '../../logging/scopes';
-import { dispatch, select } from '../../store';
+import { dispatch, listen, select } from '../../store';
 import type { AgentActivity, AgentCredentials, AgentStatus } from '../common';
-import { AGENT_ACTIVITY_CHANGED, AGENT_CREDENTIALS_SAVED } from '../common';
+import {
+  AGENT_ACTIVITY_CHANGED,
+  AGENT_CREDENTIALS_SAVED,
+  AGENT_SETTINGS_CHANGED,
+} from '../common';
 import type { AgentTurnNotice } from './activity';
 import { nextAgentActivity, turnNotice, withoutConversation } from './activity';
 import {
@@ -158,6 +162,7 @@ const getManager = () => {
     workingDirectory: path.join(app.getPath('userData'), 'agent', 'workspace'),
     getCredentials: async (workspaceUrl) => readCredentials(workspaceUrl),
     getCommand: agentCommand,
+    getSettings: () => select(({ agentSettings }) => agentSettings),
     emit: (event) => {
       if (event.type === 'status') {
         trackStatus(event.conversationId, event.status);
@@ -483,6 +488,11 @@ export const setupAgent = () => {
         error: error instanceof Error ? error.message : String(error),
       };
     }
+  });
+
+  // A session keeps the access it started with, so idle ones restart with the new settings.
+  listen(AGENT_SETTINGS_CHANGED, () => {
+    void manager?.closeIdle();
   });
 
   app.on('before-quit', () => {

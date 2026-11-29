@@ -8,6 +8,23 @@ export type AgentCredentials = {
 
 export const AGENT_CREDENTIALS_SAVED = 'agent/credentials-saved';
 export const AGENT_ACTIVITY_CHANGED = 'agent/activity-changed';
+export const AGENT_SETTINGS_CHANGED = 'agent/settings-changed';
+
+/** What the agent may use beyond the workspace; everything is off until a developer turns it on. */
+export type AgentSettings = {
+  /** Claude Code's built-in tools: shell, files, web and subagents. */
+  claudeCodeTools: boolean;
+  /** The connectors of the user's claude.ai account. */
+  claudeAiConnectors: boolean;
+  /** The folder where the built-in tools run; empty means the agent's own folder. */
+  workingFolder: string;
+};
+
+export const DEFAULT_AGENT_SETTINGS: AgentSettings = {
+  claudeCodeTools: false,
+  claudeAiConnectors: false,
+  workingFolder: '',
+};
 
 /**
  * The conversations that need a mark in the UI, by id: a turn still running, a turn
@@ -25,6 +42,7 @@ export type AgentActionTypeToPayloadMap = {
     agentCredentials: AgentCredentials | undefined;
   };
   [AGENT_ACTIVITY_CHANGED]: AgentActivity;
+  [AGENT_SETTINGS_CHANGED]: Partial<AgentSettings>;
 };
 
 export type AgentConversation = {
@@ -53,6 +71,7 @@ export type AgentErrorKind =
   | 'token'
   | 'network'
   | 'rateLimit'
+  | 'folder'
   | 'other';
 
 export type AgentEntry = {

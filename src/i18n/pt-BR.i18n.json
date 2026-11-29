@@ -356,10 +356,24 @@
           "merged": "Mesclado",
           "closed": "Fechado"
         }
+      },
+      "agentClaudeCodeTools": {
+        "title": "Ferramentas do Claude Code",
+        "description": "Permite que o agente execute comandos no terminal, leia e altere arquivos e pesquise na web neste computador. Cada comando e cada alteração de arquivo pede sua permissão antes."
+      },
+      "agentWorkingFolder": {
+        "title": "Pasta de trabalho",
+        "description": "A pasta onde as ferramentas do Claude Code são executadas. Deixe vazio para usar a pasta do próprio agente.",
+        "placeholder": "/caminho/da/pasta"
+      },
+      "agentClaudeAiConnectors": {
+        "title": "Conectores do claude.ai",
+        "description": "Permite que o agente use os conectores da sua conta claude.ai, por exemplo agenda ou documentos. Alguns conectores podem alterar dados fora deste workspace."
       }
     },
     "sections": {
-      "uiPreview": "Prévia de UI web"
+      "uiPreview": "Prévia de UI web",
+      "agent": "Agente"
     }
   },
   "error": {
@@ -682,6 +696,7 @@
       "token": "O workspace não aceitou o token de acesso pessoal do agente. Ele pode ter expirado ou sido excluído. Crie um novo token em Conta > Tokens de acesso pessoal.",
       "network": "O agente não consegue acessar o Claude. Verifique sua conexão com a internet ou o proxy e envie sua mensagem de novo.",
       "rateLimit": "Sua conta do Claude atingiu o limite de uso. Aguarde o limite ser renovado e envie sua mensagem de novo.",
+      "folder": "A pasta de trabalho do agente não existe neste computador. Altere-a em Configurações > Agente e envie sua mensagem de novo.",
       "other": "O agente parou por causa de um erro. Envie sua mensagem de novo.",
       "details": "Detalhes"
     },
@@ -757,6 +772,10 @@
     "readOnly": {
       "label": "Somente leitura",
       "description": "O agente lê este workspace com o seu token de acesso.\nEle não pode enviar, editar, excluir nem reagir a nada."
+    },
+    "extraTools": {
+      "label": "Ferramentas extras ativas",
+      "description": "O agente lê este workspace com seu token de acesso e não pode alterá-lo.\nConfigurações > Agente também dá a ele ferramentas do Claude Code ou conectores do claude.ai. Cada comando e alteração de arquivo pede permissão antes."
     },
     "mention": {
       "people": "Pessoas",

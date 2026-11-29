@@ -33,5 +33,6 @@ export const agentErrorKind = (error: unknown): AgentErrorKind => {
   if (/\brun \/login\b|not logged in|login expired/i.test(text)) return 'login';
   if (/selected model|model_not_found/i.test(text)) return 'model';
   if (/\b429\b|rate.?limit|usage limit/i.test(text)) return 'rateLimit';
+  if (/working folder/i.test(text)) return 'folder';
   return 'other';
 };

@@ -344,7 +344,8 @@
       "telephony": "Telephony",
       "videoCalls": "Video calls",
       "advanced": "Advanced",
-      "uiPreview": "Web UI preview"
+      "uiPreview": "Web UI preview",
+      "agent": "Agent"
     },
     "options": {
       "report": {
@@ -520,6 +521,19 @@
           "merged": "Merged",
           "closed": "Closed"
         }
+      },
+      "agentClaudeCodeTools": {
+        "title": "Claude Code tools",
+        "description": "Lets the agent run shell commands, read and change files, and search the web on this computer. Each command and each file change asks for your permission first."
+      },
+      "agentWorkingFolder": {
+        "title": "Working folder",
+        "description": "The folder where the Claude Code tools run. Leave it empty to use the agent's own folder.",
+        "placeholder": "/path/to/folder"
+      },
+      "agentClaudeAiConnectors": {
+        "title": "claude.ai connectors",
+        "description": "Lets the agent use the connectors of your claude.ai account, for example calendar or documents. Some connectors can change data outside this workspace."
       }
     },
     "appearance": "Appearance",
@@ -1059,6 +1073,7 @@
       "token": "The workspace did not accept the agent's personal access token. It can be expired or deleted. Create a new token in Account > Personal access tokens.",
       "network": "The agent cannot reach Claude. Check your internet connection or proxy, then send your message again.",
       "rateLimit": "Your Claude account reached its usage limit. Wait until the limit resets, then send your message again.",
+      "folder": "The agent's working folder is not on this computer. Change it in Settings > Agent, then send your message again.",
       "other": "The agent stopped because of an error. Send your message again.",
       "details": "Details"
     },
@@ -1134,6 +1149,10 @@
     "readOnly": {
       "label": "Read-only",
       "description": "The agent reads this workspace with your access token.\nIt cannot send, edit, delete or react to anything."
+    },
+    "extraTools": {
+      "label": "Extra tools on",
+      "description": "The agent reads this workspace with your access token and cannot change it.\nSettings > Agent also gives it Claude Code tools or claude.ai connectors. Each command and file change asks first."
     },
     "mention": {
       "people": "People",

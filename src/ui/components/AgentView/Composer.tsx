@@ -16,9 +16,11 @@ import type {
 } from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSelector } from 'react-redux';
 
 import type { AgentConfigOption, AgentMention } from '../../../agent/common';
 import { MAX_PROMPT_IMAGES } from '../../../agent/common';
+import type { RootState } from '../../../store/rootReducer';
 import { AttachedImages } from './AttachedImages';
 import { ConfigMenu } from './ConfigMenu';
 import type { MentionTrigger } from './MentionPopup';
@@ -67,6 +69,12 @@ export const Composer = ({
   inputRef,
 }: ComposerProps) => {
   const { t } = useTranslation();
+  // The footer says when Settings > Agent gives the agent more than the workspace.
+  const access = useSelector(({ agentSettings }: RootState) =>
+    agentSettings.claudeCodeTools || agentSettings.claudeAiConnectors
+      ? 'extraTools'
+      : 'readOnly'
+  );
   const fileInput = useRef<HTMLInputElement>(null);
   const [caret, setCaret] = useState(0);
   const pendingCaret = useRef<number | null>(null);
@@ -312,11 +320,11 @@ export const Composer = ({
         gap={4}
         fontScale='c1'
         color='hint'
-        title={t('agent.readOnly.description')}
+        title={t(`agent.${access}.description`)}
         tabIndex={0}
       >
-        <Icon name='lock' size='x12' />
-        {t('agent.readOnly.label')}
+        <Icon name={access === 'readOnly' ? 'lock' : 'warning'} size='x12' />
+        {t(`agent.${access}.label`)}
       </Box>
     </Box>
   );

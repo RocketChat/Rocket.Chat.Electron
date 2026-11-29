@@ -349,7 +349,8 @@
       "telephony": "Telefonie",
       "videoCalls": "Videoanrufe",
       "advanced": "Erweitert",
-      "uiPreview": "Web-UI-Vorschau"
+      "uiPreview": "Web-UI-Vorschau",
+      "agent": "Agent"
     },
     "options": {
       "report": {
@@ -526,6 +527,19 @@
           "merged": "Zusammengeführt",
           "closed": "Geschlossen"
         }
+      },
+      "agentClaudeCodeTools": {
+        "title": "Claude Code-Werkzeuge",
+        "description": "Erlaubt dem Agenten, auf diesem Computer Shell-Befehle auszuführen, Dateien zu lesen und zu ändern und im Web zu suchen. Jeder Befehl und jede Dateiänderung fragt zuerst nach Ihrer Erlaubnis."
+      },
+      "agentWorkingFolder": {
+        "title": "Arbeitsordner",
+        "description": "Der Ordner, in dem die Claude Code-Werkzeuge laufen. Leer lassen, um den eigenen Ordner des Agenten zu verwenden.",
+        "placeholder": "/pfad/zum/ordner"
+      },
+      "agentClaudeAiConnectors": {
+        "title": "claude.ai-Konnektoren",
+        "description": "Erlaubt dem Agenten, die Konnektoren Ihres claude.ai-Kontos zu verwenden, zum Beispiel Kalender oder Dokumente. Manche Konnektoren können Daten außerhalb dieses Workspace ändern."
       }
     },
     "appearance": "Darstellung",
@@ -1065,6 +1079,7 @@
       "token": "Der Arbeitsbereich hat das persönliche Zugriffstoken des Agenten nicht akzeptiert. Es ist möglicherweise abgelaufen oder gelöscht. Erstelle unter Konto > Persönliche Zugriffstoken ein neues Token.",
       "network": "Der Agent kann Claude nicht erreichen. Prüfe deine Internetverbindung oder deinen Proxy und sende deine Nachricht dann noch einmal.",
       "rateLimit": "Dein Claude-Konto hat sein Nutzungslimit erreicht. Warte, bis das Limit zurückgesetzt wird, und sende deine Nachricht dann noch einmal.",
+      "folder": "Der Arbeitsordner des Agenten ist auf diesem Computer nicht vorhanden. Ändern Sie ihn unter Einstellungen > Agent und senden Sie Ihre Nachricht erneut.",
       "other": "Der Agent wurde wegen eines Fehlers beendet. Sende deine Nachricht noch einmal.",
       "details": "Details"
     },
@@ -1140,6 +1155,10 @@
     "readOnly": {
       "label": "Nur lesen",
       "description": "Der Agent liest diesen Arbeitsbereich mit deinem Zugriffstoken.\nEr kann nichts senden, bearbeiten, löschen oder darauf reagieren."
+    },
+    "extraTools": {
+      "label": "Zusätzliche Werkzeuge aktiv",
+      "description": "Der Agent liest diesen Workspace mit Ihrem Zugriffstoken und kann ihn nicht ändern.\nEinstellungen > Agent gibt ihm zusätzlich Claude Code-Werkzeuge oder claude.ai-Konnektoren. Jeder Befehl und jede Dateiänderung fragt zuerst."
     },
     "mention": {
       "people": "Personen",

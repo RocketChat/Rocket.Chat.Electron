@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, statSync } from 'node:fs';
+import path from 'node:path';
 import { Readable, Writable } from 'node:stream';
 
 import type {
@@ -23,7 +24,9 @@ import type {
   AgentEntryPatch as EntryPatch,
   AgentPanelEvent,
   AgentPermissionOption,
+  AgentSettings,
 } from '../common';
+import { DEFAULT_AGENT_SETTINGS } from '../common';
 import { claudeCodeCommand } from './claudeCode';
 import { agentErrorKind } from './errors';
 import type { GateServer } from './gate';
@@ -57,11 +60,29 @@ export type AgentEvent = Exclude<AgentPanelEvent, { type: 'deleted' }>;
 
 const MCP_SERVER_NAME = 'rocketchat';
 
-// Claude Code adapter options: skip the user's own Claude settings (Remote Control,
-// hooks, plugins, personal MCP servers) and every built-in tool (shell, files, web,
-// subagents), so the session sees only this workspace.
-const ISOLATED_SESSION_META = {
-  claudeCode: { options: { settingSources: [], tools: [] } },
+/**
+ * What a new session may use besides the workspace, from the Developer Mode agent
+ * settings. The user's own Claude settings (Remote Control, hooks, plugins, personal
+ * MCP servers) never load. With every switch off the session sees only this workspace.
+ */
+export const sessionAccess = (settings: AgentSettings, agentFolder: string) => {
+  const folder = settings.workingFolder.trim();
+  return {
+    cwd: settings.claudeCodeTools && folder ? folder : agentFolder,
+    meta: {
+      claudeCode: {
+        options: {
+          settingSources: [],
+          // An empty list removes every built-in tool: shell, files, web and subagents.
+          ...(settings.claudeCodeTools ? {} : { tools: [] }),
+        },
+      },
+    },
+    // The claude.ai connectors (calendar, docs and others) can write outside this workspace.
+    env: settings.claudeAiConnectors
+      ? {}
+      : { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' },
+  };
 };
 
 // The picker offers the model and its effort. The mode stays "ask first", and
@@ -124,12 +145,14 @@ export const createAgentManager = ({
   getCredentials,
   emit,
   getCommand = claudeCodeCommand,
+  getSettings = () => DEFAULT_AGENT_SETTINGS,
 }: {
   store: AgentStore;
   workingDirectory: string;
   getCredentials: (workspaceUrl: string) => Promise<WorkspaceCredentials>;
   emit: (event: AgentEvent) => void;
   getCommand?: () => Promise<AgentCommand>;
+  getSettings?: () => AgentSettings;
 }) => {
   const running = new Map<string, Promise<Running>>();
   // Conversations with a turn in progress, from the user's message to the answer's end.
@@ -197,10 +220,20 @@ export const createAgentManager = ({
 
     let gate: GateServer;
     let command: AgentCommand;
+    const access = sessionAccess(getSettings(), workingDirectory);
     try {
       command = await getCommand();
       const credentials = await getCredentials(conversation.workspaceUrl);
-      mkdirSync(workingDirectory, { recursive: true });
+      if (access.cwd === workingDirectory) {
+        mkdirSync(workingDirectory, { recursive: true });
+      } else if (
+        !path.isAbsolute(access.cwd) ||
+        !statSync(access.cwd, { throwIfNoEntry: false })?.isDirectory()
+      ) {
+        throw new Error(
+          `The agent's working folder "${access.cwd}" is not a folder on this computer. Change it in Settings > Agent.`
+        );
+      }
       gate = await startGateServer(
         createGate({
           upstream: createCoreMcpUpstream({
@@ -222,9 +255,9 @@ export const createAgentManager = ({
     }
 
     const child = spawn(command.command, command.args, {
-      cwd: workingDirectory,
+      cwd: access.cwd,
       stdio: ['pipe', 'pipe', 'pipe'],
-      env: command.env,
+      env: { ...(command.env ?? process.env), ...access.env },
       shell: process.platform === 'win32',
       windowsHide: true,
     });
@@ -358,9 +391,9 @@ export const createAgentManager = ({
             methods.agent.session.load,
             {
               sessionId,
-              cwd: workingDirectory,
+              cwd: access.cwd,
               mcpServers,
-              _meta: ISOLATED_SESSION_META,
+              _meta: access.meta,
             }
           ));
           return true;
@@ -381,9 +414,9 @@ export const createAgentManager = ({
         const created = await agent.request<NewSessionResponse>(
           methods.agent.session.new,
           {
-            cwd: workingDirectory,
+            cwd: access.cwd,
             mcpServers,
-            _meta: ISOLATED_SESSION_META,
+            _meta: access.meta,
           }
         );
         sessionId = created.sessionId;
@@ -522,7 +555,7 @@ export const createAgentManager = ({
   };
 
   // Each agent process holds hundreds of MB; keep only the ones still answering.
-  const closeIdleExcept = async (conversationId: string) => {
+  const closeIdleExcept = async (conversationId?: string) => {
     await Promise.all(
       [...running].map(async ([id, session]) => {
         if (id === conversationId) return;
@@ -613,6 +646,8 @@ export const createAgentManager = ({
       running.delete(conversationId);
       (await session?.catch(() => null))?.close();
     },
+    /** Ends the sessions with no turn in progress; they start again on the next prompt. */
+    closeIdle: () => closeIdleExcept(),
     closeAll: async () => {
       const sessions = [...running.values()];
       running.clear();

@@ -47,6 +47,12 @@ describe('agentErrorKind', () => {
         errorKind: 'server_error',
       }),
     ],
+    [
+      'folder',
+      new Error(
+        'The agent\'s working folder "/missing" is not a folder on this computer. Change it in Settings > Agent.'
+      ),
+    ],
     ['other', new Error('This agent cannot read images.')],
   ])('maps a %s sample', (kind, error) => {
     expect(agentErrorKind(error)).toBe(kind);

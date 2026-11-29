@@ -3,6 +3,7 @@ import type { ComponentType } from 'react';
 
 import type { Surfaces } from '../ui/windowChrome/appearance';
 import { AdvancedSection } from './sections/AdvancedSection';
+import { AgentSection } from './sections/AgentSection';
 import { AppearanceSection } from './sections/AppearanceSection';
 import { CertificatesSection } from './sections/CertificatesSection';
 import { GeneralSection } from './sections/GeneralSection';
@@ -15,6 +16,7 @@ export type SettingsSectionId =
   | 'certificates'
   | 'telephony'
   | 'videoCalls'
+  | 'agent'
   | 'advanced';
 
 /** Every section is handed the window's surfaces; most ignore them. */
@@ -38,6 +40,8 @@ export type SettingsSectionDefinition = {
    * no change at all.
    */
   settingKeys: string[];
+  /** Listed only while Developer Mode is on. */
+  isDeveloperOnly?: boolean;
   Component: ComponentType<SettingsSectionProps>;
 };
 
@@ -104,6 +108,18 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       'settings.options.clearPermittedScreenCaptureServers',
     ],
     Component: VideoCallsSection,
+  },
+  {
+    id: 'agent',
+    icon: 'stars',
+    labelKey: 'settings.sections.agent',
+    settingKeys: [
+      'settings.options.agentClaudeCodeTools',
+      'settings.options.agentClaudeAiConnectors',
+      'settings.options.agentWorkingFolder',
+    ],
+    isDeveloperOnly: true,
+    Component: AgentSection,
   },
   {
     id: 'advanced',

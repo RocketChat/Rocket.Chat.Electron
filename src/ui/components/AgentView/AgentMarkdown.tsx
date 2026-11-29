@@ -110,7 +110,19 @@ export const AgentMarkdown = ({
     () =>
       DOMPurify.sanitize(marked.parse(text, { async: false }) as string, {
         USE_PROFILES: { html: true },
-        FORBID_TAGS: ['img', 'video', 'audio', 'source', 'picture'],
+        FORBID_TAGS: [
+          'img',
+          'video',
+          'audio',
+          'source',
+          'picture',
+          // A form would navigate the window, which the link handler cannot stop.
+          'form',
+          'button',
+          'input',
+          'select',
+          'textarea',
+        ],
       }),
     [text]
   );

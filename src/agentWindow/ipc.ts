@@ -124,10 +124,9 @@ const buildAgentWindow = async (): Promise<void> => {
     if (agentWindow === openedWindow) agentWindow = null;
   });
 
-  agentWindow.webContents.on('will-navigate', (event: Event, url: string) => {
-    if (!url.startsWith('file://')) {
-      event.preventDefault();
-    }
+  // The window runs with Node, and its page never navigates; a form in an answer must not load another file.
+  agentWindow.webContents.on('will-navigate', (event: Event) => {
+    event.preventDefault();
   });
 
   watchWindowBounds('agent', agentWindow);

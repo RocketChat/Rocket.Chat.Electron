@@ -16,7 +16,21 @@ type SpotlightRoom = {
   teamMain?: boolean;
 };
 
+type Subscription = {
+  rid: string;
+  t?: string;
+  name?: string;
+  fname?: string;
+  /** When the user last opened the room. */
+  ls?: string;
+};
+
+type RoomMention = Extract<AgentMention, { kind: 'room' }>;
+
 const MAX_RESULTS = 10;
+
+// shortcut: a room joined or renamed in the last 5 minutes can be missing; refresh on change if that matters.
+const JOINED_ROOMS_TTL_MS = 5 * 60_000;
 
 // Public and private rooms; DMs and omnichannel rooms are not offered.
 const isRoomType = (type: unknown): type is 'c' | 'p' =>
@@ -66,9 +80,69 @@ const getJson = async (
   return response.json();
 };
 
+const loadJoinedRooms = async (
+  credentials: Credentials,
+  fetchImpl: typeof fetch
+): Promise<RoomMention[]> => {
+  const [{ update = [] }, { teams = [] }] = await Promise.all([
+    getJson(credentials, 'subscriptions.get', {}, fetchImpl) as Promise<{
+      update?: Subscription[];
+    }>,
+    // Without the team list, team rooms show as plain rooms.
+    (
+      getJson(
+        credentials,
+        'teams.list',
+        { count: '100' },
+        fetchImpl
+      ) as Promise<{
+        teams?: { roomId?: string }[];
+      }>
+    ).catch(() => ({ teams: [] })),
+  ]);
+  const teamRooms = new Set(teams.map(({ roomId }) => roomId));
+  const lastSeen = (subscription: Subscription) =>
+    Date.parse(subscription.ls ?? '') || 0;
+  return update
+    .filter(({ name, t }) => name && isRoomType(t))
+    .sort((a, b) => lastSeen(b) - lastSeen(a))
+    .map(({ rid, t, name, fname }) => ({
+      kind: 'room' as const,
+      id: rid,
+      name: name as string,
+      fname,
+      type: t as 'c' | 'p',
+      team: teamRooms.has(rid),
+    }));
+};
+
+const joinedRooms = new Map<
+  string,
+  { loadedAt: number; rooms: Promise<RoomMention[]> }
+>();
+
+/** The rooms the user joined, the most recently opened first, as the workspace's composer lists them. */
+const joinedRoomsOf = (credentials: Credentials, fetchImpl: typeof fetch) => {
+  const key = `${credentials.workspaceUrl}\n${credentials.userId}`;
+  const cached = joinedRooms.get(key);
+  if (cached && Date.now() - cached.loadedAt < JOINED_ROOMS_TTL_MS) {
+    return cached.rooms;
+  }
+  const entry = {
+    loadedAt: Date.now(),
+    rooms: loadJoinedRooms(credentials, fetchImpl),
+  };
+  joinedRooms.set(key, entry);
+  // A failed load is tried again on the next keystroke.
+  entry.rooms.catch(() => {
+    if (joinedRooms.get(key) === entry) joinedRooms.delete(key);
+  });
+  return entry.rooms;
+};
+
 /**
  * The users or rooms that match what the user typed after `@` or `#`, like the
- * workspace's own composer: the rooms the user joined first, then other public rooms.
+ * workspace's own composer: the joined rooms, the most recently opened first, then other public rooms.
  */
 export const searchMentions = async ({
   credentials,
@@ -107,12 +181,7 @@ export const searchMentions = async ({
   }
 
   const [joined, others] = await Promise.all([
-    getJson(
-      credentials,
-      'rooms.autocomplete.channelAndPrivate',
-      { selector: JSON.stringify({ name: term }) },
-      fetchImpl
-    ) as Promise<{ items?: SpotlightRoom[] }>,
+    joinedRoomsOf(credentials, fetchImpl),
     // Rooms the user has not joined are extra; the joined ones still show without them.
     (
       getJson(
@@ -125,21 +194,17 @@ export const searchMentions = async ({
       }>
     ).catch(() => ({ rooms: [] })),
   ]);
-  const seen = new Set<string>();
-  return [...(joined.items ?? []), ...(others.rooms ?? [])]
-    .flatMap(({ _id, t, name, fname, teamMain }) => {
+  const lowerTerm = term.toLowerCase();
+  const matches = joined.filter(({ name, fname }) =>
+    [name, fname].some((text) => text?.toLowerCase().includes(lowerTerm))
+  );
+  const seen = new Set(matches.map(({ id }) => id));
+  const notJoined = (others.rooms ?? []).flatMap(
+    ({ _id, t, name, fname, teamMain }): RoomMention[] => {
       if (!name || !isRoomType(t) || seen.has(_id)) return [];
       seen.add(_id);
-      return [
-        {
-          kind: 'room' as const,
-          id: _id,
-          name,
-          fname,
-          type: t,
-          team: teamMain,
-        },
-      ];
-    })
-    .slice(0, MAX_RESULTS);
+      return [{ kind: 'room', id: _id, name, fname, type: t, team: teamMain }];
+    }
+  );
+  return [...matches, ...notJoined].slice(0, MAX_RESULTS);
 };

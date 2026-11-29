@@ -57,34 +57,52 @@ describe('searchMentions', () => {
     });
   });
 
-  it('lists joined rooms first, then other public rooms, without DMs or repeats', async () => {
+  // Each test has its own workspace, so the joined rooms of one are not cached for another.
+  const credentialsOf = (workspace: string) => ({
+    ...credentials,
+    workspaceUrl: `https://${workspace}.example.com`,
+  });
+
+  const subscriptions = () =>
+    json({
+      update: [
+        { rid: 'r1', t: 'c', name: 'general', ls: '2026-11-01T00:00:00Z' },
+        {
+          rid: 'r2',
+          t: 'p',
+          name: 'x1',
+          fname: 'Release',
+          ls: '2026-11-20T00:00:00Z',
+        },
+        { rid: 'r4', t: 'c', name: 'random-old' },
+        { rid: 'd1', t: 'd', name: 'jean', ls: '2026-11-28T00:00:00Z' },
+      ],
+    });
+
+  it('lists joined rooms by last visit, then other public rooms, without DMs or repeats', async () => {
     const { fetchImpl, calls } = fetchFor({
-      'rooms.autocomplete.channelAndPrivate': () =>
-        json({
-          items: [
-            { _id: 'r2', t: 'p', name: 'release', fname: 'Release' },
-            { _id: 'r1', t: 'c', name: 'general', teamMain: true },
-          ],
-        }),
+      'subscriptions.get': subscriptions,
+      'teams.list': () => json({ teams: [{ roomId: 'r1' }] }),
       'spotlight': () =>
         json({
           users: [],
           rooms: [
             { _id: 'r1', t: 'c', name: 'general' },
-            { _id: 'r3', t: 'c', name: 'random' },
-            { _id: 'd1', t: 'd', name: 'jean' },
+            { _id: 'r3', t: 'c', name: 'rust', teamMain: true },
+            { _id: 'd2', t: 'd', name: 'rita' },
           ],
         }),
     });
 
     const rooms = await searchMentions({
-      credentials,
+      credentials: credentialsOf('rooms'),
       kind: 'room',
-      term: 'r',
+      term: 'R',
       fetchImpl,
     });
 
-    expect(rooms.map(({ id }) => id)).toEqual(['r2', 'r1', 'r3']);
+    // `R` matches the display name of r2 and the names of r1 and r4.
+    expect(rooms.map(({ id }) => id)).toEqual(['r2', 'r1', 'r4', 'r3']);
     expect(rooms[1]).toEqual({
       kind: 'room',
       id: 'r1',
@@ -93,24 +111,62 @@ describe('searchMentions', () => {
       type: 'c',
       team: true,
     });
-    const params = (route: string) =>
-      calls.find(({ url }) => url.pathname.endsWith(route))?.url.searchParams;
-    expect(
-      params('rooms.autocomplete.channelAndPrivate')?.get('selector')
-    ).toBe('{"name":"r"}');
-    expect(params('spotlight')?.get('query')).toBe('#r');
+    expect(rooms[3]).toMatchObject({ id: 'r3', team: true });
+    const spotlight = calls.find(({ url }) =>
+      url.pathname.endsWith('spotlight')
+    );
+    expect(spotlight?.url.searchParams.get('query')).toBe('#R');
   });
 
-  it('still lists the joined rooms when the search for other rooms fails', async () => {
+  it('loads the joined rooms once in five minutes, and again after a failure', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    let fails = true;
+    const { fetchImpl, calls } = fetchFor({
+      'subscriptions.get': () => (fails ? json({}, 500) : subscriptions()),
+      'teams.list': () => json({ teams: [] }),
+      'spotlight': () => json({ rooms: [] }),
+    });
+    const search = () =>
+      searchMentions({
+        credentials: credentialsOf('cache'),
+        kind: 'room',
+        term: '',
+        fetchImpl,
+      });
+    const loads = () =>
+      calls.filter(({ url }) => url.pathname.endsWith('subscriptions.get'))
+        .length;
+
+    try {
+      await expect(search()).rejects.toThrow('subscriptions.get answered 500');
+      fails = false;
+      await expect(search()).resolves.toHaveLength(3);
+      await search();
+      expect(loads()).toBe(2);
+
+      now.mockReturnValue(1_000_000 + 5 * 60_000);
+      await search();
+      expect(loads()).toBe(3);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it('still lists the joined rooms when the other searches fail', async () => {
     const { fetchImpl } = fetchFor({
-      'rooms.autocomplete.channelAndPrivate': () =>
-        json({ items: [{ _id: 'r1', t: 'c', name: 'general' }] }),
+      'subscriptions.get': subscriptions,
+      'teams.list': () => json({}, 403),
       'spotlight': () => json({ success: false }, 400),
     });
 
     await expect(
-      searchMentions({ credentials, kind: 'room', term: '', fetchImpl })
-    ).resolves.toMatchObject([{ id: 'r1' }]);
+      searchMentions({
+        credentials: credentialsOf('fallback'),
+        kind: 'room',
+        term: 'general',
+        fetchImpl,
+      })
+    ).resolves.toEqual([expect.objectContaining({ id: 'r1', team: false })]);
   });
 });
 

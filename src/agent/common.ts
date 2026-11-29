@@ -1,10 +1,9 @@
 import type { Server } from '../servers/common';
 
-/** A personal access token; `token` is encrypted with the OS keychain when it can be. */
+/** A personal access token; `token` is encrypted with the OS keychain, in base64. */
 export type AgentCredentials = {
   userId: string;
   token: string;
-  encrypted: boolean;
 };
 
 export const AGENT_CREDENTIALS_SAVED = 'agent/credentials-saved';

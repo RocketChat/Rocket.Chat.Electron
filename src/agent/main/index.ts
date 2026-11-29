@@ -50,9 +50,7 @@ const readCredentials = (workspaceUrl: string) => {
   return {
     workspaceUrl,
     userId: credentials.userId,
-    token: credentials.encrypted
-      ? safeStorage.decryptString(Buffer.from(credentials.token, 'base64'))
-      : credentials.token,
+    token: safeStorage.decryptString(Buffer.from(credentials.token, 'base64')),
   };
 };
 
@@ -422,16 +420,25 @@ export const setupAgent = () => {
   handle('agent/save-credentials', async (_, workspaceUrl, userId, token) => {
     try {
       requireEnabled();
+      // The token can write to the workspace, so it is never saved in plain text.
+      // On Linux, the basic_text backend encrypts with a fixed password.
+      if (
+        !safeStorage.isEncryptionAvailable() ||
+        (process.platform === 'linux' &&
+          safeStorage.getSelectedStorageBackend() === 'basic_text')
+      ) {
+        throw new Error(
+          'This computer has no secure storage for the token, so it cannot be saved. On Linux, unlock or install a keyring and try again.'
+        );
+      }
       await verifyToken(workspaceUrl, userId.trim(), token.trim());
-      const encrypted = safeStorage.isEncryptionAvailable();
       dispatch({
         type: AGENT_CREDENTIALS_SAVED,
         payload: {
           url: workspaceUrl,
           agentCredentials: {
             userId: userId.trim(),
-            token: encrypted ? encrypt(token.trim()) : token.trim(),
-            encrypted,
+            token: encrypt(token.trim()),
           },
         },
       });

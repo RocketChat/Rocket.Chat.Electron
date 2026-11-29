@@ -154,6 +154,8 @@ type PersistableValues_4_18_0 = PersistableValues_4_17_0 & {
 
 type PersistableValues_4_19_0 = PersistableValues_4_18_0 & {
   isContextMenuEnabled: boolean;
+  /** The width of the agent side panel, in pixels; absent until the user drags its edge. */
+  agentPanelWidth?: number;
 };
 
 export type PersistableValues = Omit<

@@ -690,6 +690,7 @@ const selectWindowDeps = createStructuredSelector({
     isAddNewServersEnabled,
   isDeveloperModeEnabled: ({ isDeveloperModeEnabled }: RootState) =>
     isDeveloperModeEnabled,
+  isAgentPanelOpen: ({ isAgentPanelOpen }: RootState) => isAgentPanelOpen,
   isUpdatingAllowed: ({ isUpdatingAllowed }: RootState) => isUpdatingAllowed,
   isUpdatingEnabled: ({ isUpdatingEnabled }: RootState) => isUpdatingEnabled,
   updateStore: ({ updateStore }: RootState) => updateStore,
@@ -1207,6 +1208,7 @@ export const selectServerSwitcherMenuTemplate = createSelector(
     currentView,
     isAddNewServersEnabled,
     isDeveloperModeEnabled,
+    isAgentPanelOpen,
     isUpdatingAllowed,
     isUpdatingEnabled,
     updateStore,
@@ -1279,7 +1281,7 @@ export const selectServerSwitcherMenuTemplate = createSelector(
           id: 'agent',
           label: t('agent.title'),
           type: 'checkbox',
-          checked: currentView === 'agent',
+          checked: isAgentPanelOpen,
           click: () => {
             dispatch({ type: SIDE_BAR_AGENT_BUTTON_CLICKED });
           },

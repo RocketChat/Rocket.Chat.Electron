@@ -53,8 +53,8 @@ export const TabBar = ({
     ({ isDeveloperModeEnabled }: RootState) => isDeveloperModeEnabled
   );
 
-  const isAgentViewOpen = useSelector(
-    ({ currentView }: RootState) => currentView === 'agent'
+  const isAgentPanelOpen = useSelector(
+    ({ isAgentPanelOpen }: RootState) => isAgentPanelOpen
   );
   const agentActivity = useSelector(
     ({ agentActivity }: RootState) => agentActivity
@@ -230,8 +230,8 @@ export const TabBar = ({
                 unread={hasAgentUnread}
               />
             }
-            pressed={isAgentViewOpen}
-            aria-pressed={isAgentViewOpen}
+            pressed={isAgentPanelOpen}
+            aria-pressed={isAgentPanelOpen}
             title={agentLabel.join('\n')}
             aria-label={agentLabel.join(', ')}
             onClick={() => dispatch({ type: SIDE_BAR_AGENT_BUTTON_CLICKED })}

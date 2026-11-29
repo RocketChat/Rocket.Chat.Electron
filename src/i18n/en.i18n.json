@@ -1015,6 +1015,10 @@
   "agent": {
     "title": "Agent",
     "openInWindow": "Open in new window",
+    "closePanel": "Close the agent panel",
+    "expandPanel": "Expand",
+    "resizePanel": "Resize the agent panel",
+    "showAsPanel": "Show as side panel",
     "showInMainWindow": "Show in main window",
     "workspace": "Workspace",
     "conversations": "Conversations",

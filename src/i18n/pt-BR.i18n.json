@@ -638,6 +638,10 @@
   "agent": {
     "title": "Agente",
     "openInWindow": "Abrir em nova janela",
+    "closePanel": "Fechar o painel do agente",
+    "expandPanel": "Expandir",
+    "resizePanel": "Redimensionar o painel do agente",
+    "showAsPanel": "Mostrar como painel lateral",
     "showInMainWindow": "Mostrar na janela principal",
     "workspace": "Workspace",
     "conversations": "Conversas",

@@ -1,5 +1,6 @@
 import {
   Box,
+  IconButton,
   States,
   StatesIcon,
   StatesSubtitle,
@@ -53,6 +54,8 @@ type AgentViewProps = {
   onHandOff?: () => void;
   /** False while the host hides the view; an answer that ends then is unread. */
   isVisible?: boolean;
+  /** A narrow host, such as the side panel: the conversation list opens from the header. */
+  isNarrow?: boolean;
 };
 
 /** The agent: conversations per workspace, the transcript and the composer. */
@@ -61,8 +64,12 @@ export const AgentView = ({
   headerActions,
   onHandOff,
   isVisible = true,
+  isNarrow = false,
 }: AgentViewProps) => {
   const { t } = useTranslation();
+  const [isListOpen, setIsListOpen] = useState(!isNarrow);
+  // A wide host shows the list; a narrow one starts with it closed.
+  useEffect(() => setIsListOpen(!isNarrow), [isNarrow]);
   const servers = useSelector(({ servers }: RootState) => servers);
   const agentActivity = useSelector(
     ({ agentActivity }: RootState) => agentActivity
@@ -424,24 +431,26 @@ export const AgentView = ({
       flexGrow={1}
       style={{ minHeight: 0, minWidth: 0 }}
     >
-      <ConversationList
-        workspaces={workspaces}
-        workspaceUrl={workspaceUrl}
-        onSelectWorkspace={selectWorkspace}
-        conversations={conversations}
-        selectedId={selectedId}
-        onSelect={(id) => {
-          setSelectedId(id);
-          setError(null);
-        }}
-        onMenu={(id) =>
-          invoke('agent/conversation-menu', id).catch((caught) =>
-            setError(errorMessage(caught))
-          )
-        }
-        onNew={startNewConversation}
-        statuses={statuses}
-      />
+      {isListOpen && (
+        <ConversationList
+          workspaces={workspaces}
+          workspaceUrl={workspaceUrl}
+          onSelectWorkspace={selectWorkspace}
+          conversations={conversations}
+          selectedId={selectedId}
+          onSelect={(id) => {
+            setSelectedId(id);
+            setError(null);
+          }}
+          onMenu={(id) =>
+            invoke('agent/conversation-menu', id).catch((caught) =>
+              setError(errorMessage(caught))
+            )
+          }
+          onNew={startNewConversation}
+          statuses={statuses}
+        />
+      )}
       <Box
         display='flex'
         flexDirection='column'
@@ -458,9 +467,29 @@ export const AgentView = ({
           borderColor='extra-light'
           color='default'
         >
+          {isNarrow && (
+            <IconButton
+              small
+              icon='history'
+              pressed={isListOpen}
+              aria-pressed={isListOpen}
+              title={t('agent.conversations')}
+              aria-label={t('agent.conversations')}
+              onClick={() => setIsListOpen((isOpen) => !isOpen)}
+            />
+          )}
           <Box fontScale='p2b' flexGrow={1} withTruncatedText>
             {selected?.title || t('agent.newConversation')}
           </Box>
+          {isNarrow && !isListOpen && (
+            <IconButton
+              small
+              icon='edit-rounded'
+              title={t('agent.newConversation')}
+              aria-label={t('agent.newConversation')}
+              onClick={startNewConversation}
+            />
+          )}
           {headerActions}
         </Box>
         {setupStep ? (

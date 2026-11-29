@@ -11,9 +11,7 @@ import type { RootState } from '../store/rootReducer';
 import {
   AGENT_VIEW_OPEN_IN_WINDOW_CLICKED,
   AGENT_VIEW_SHOW_IN_MAIN_WINDOW_REQUESTED,
-  SIDE_BAR_ADD_NEW_SERVER_CLICKED,
   SIDE_BAR_AGENT_BUTTON_CLICKED,
-  SIDE_BAR_SERVER_SELECTED,
 } from '../ui/actions';
 import { getRootWindow } from '../ui/main/rootWindow';
 import { watchWindowControls } from '../ui/main/secondaryWindowControls';
@@ -166,17 +164,6 @@ const showRootWindow = async () => {
   rootWindow.focus();
 };
 
-/** Takes the main window off the agent view, back to a server or the add-server page. */
-const leaveAgentViewInMainWindow = () => {
-  if (select(({ currentView }: RootState) => currentView) !== 'agent') return;
-  const firstServerUrl = select(({ servers }: RootState) => servers[0]?.url);
-  if (firstServerUrl) {
-    dispatch({ type: SIDE_BAR_SERVER_SELECTED, payload: firstServerUrl });
-    return;
-  }
-  dispatch({ type: SIDE_BAR_ADD_NEW_SERVER_CLICKED });
-};
-
 export const startAgentWindowHandler = (): void => {
   app.on('before-quit', () => {
     isAppQuitting = true;
@@ -209,7 +196,6 @@ export const startAgentWindowHandler = (): void => {
     (isEnabled) => {
       if (isEnabled) return;
       closeAgentWindow();
-      leaveAgentViewInMainWindow();
     }
   );
 

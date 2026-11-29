@@ -679,7 +679,23 @@
     "tool": {
       "running": "Executando",
       "done": "Concluído",
-      "failed": "Falhou"
+      "failed": "Falhou",
+      "label": {
+        "readMessages": "Ler mensagens recentes de uma sala",
+        "readMessagesIn": "Ler mensagens recentes de {{room}}",
+        "openLink": "Abrir um link do workspace",
+        "open_room": "Abrir {{room}}",
+        "open_message": "Abrir uma mensagem em {{room}}",
+        "open_thread": "Abrir uma thread em {{room}}",
+        "search": "Pesquisar mensagens",
+        "searchFor": "Pesquisar mensagens por \"{{query}}\"",
+        "lookUp": "Procurar \"{{query}}\"",
+        "readThread": "Ler uma thread",
+        "readMessage": "Ler uma mensagem",
+        "readRoom": "Ler detalhes da sala",
+        "readRoomOf": "Ler detalhes de {{room}}",
+        "readOther": "Ler dados do workspace: {{what}}"
+      }
     },
     "permission": {
       "answered": "Resposta: {{option}}",

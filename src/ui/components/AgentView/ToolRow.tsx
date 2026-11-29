@@ -1,9 +1,13 @@
 import { Box, Icon, Throbber } from '@rocket.chat/fuselage';
 import type { TFunction } from 'i18next';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSelector } from 'react-redux';
 
 import type { AgentEntry } from '../../../agent/common';
+import type { RootState } from '../../../store/rootReducer';
 import { Details } from './styles';
+import { formatToolDuration, toolLabel } from './toolLabel';
 import type { ToolData } from './transcript';
 
 const toolStatusIcon = (status: ToolData['status'], t: TFunction) => {
@@ -35,34 +39,45 @@ const toolStatusIcon = (status: ToolData['status'], t: TFunction) => {
 };
 
 export const ToolRow = ({ entry }: { entry: AgentEntry }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const data = (entry.data ?? {}) as ToolData;
   const isFailed = data.status === 'failed';
+  const servers = useSelector(({ servers }: RootState) => servers);
+  const label = useMemo(
+    () =>
+      toolLabel(
+        entry.text,
+        data.input,
+        servers.map(({ url }) => url)
+      ),
+    [entry.text, data.input, servers]
+  );
+  const duration =
+    data.startedAt !== undefined && data.endedAt !== undefined
+      ? formatToolDuration(data.endedAt - data.startedAt, i18n.language)
+      : undefined;
   return (
     <Details>
       <summary>
         {toolStatusIcon(data.status, t)}
-        {/* A long command truncates; the arguments give up their room first. */}
         <Box
           fontScale='c2'
           color={isFailed ? 'danger' : 'default'}
           withTruncatedText
+          flexGrow={1}
         >
-          {entry.text}
+          {label
+            ? t(`agent.tool.label.${label.key}`, label.values)
+            : entry.text}
         </Box>
         {isFailed && (
           <Box fontScale='c1' color='danger' flexShrink={0}>
             {t('agent.tool.failed')}
           </Box>
         )}
-        {data.input && (
-          <Box
-            fontScale='c1'
-            color='hint'
-            withTruncatedText
-            style={{ flexShrink: 100 }}
-          >
-            {data.input}
+        {duration && (
+          <Box fontScale='c1' color='hint' flexShrink={0}>
+            {duration}
           </Box>
         )}
       </summary>

@@ -1056,7 +1056,23 @@
     "tool": {
       "running": "Running",
       "done": "Done",
-      "failed": "Failed"
+      "failed": "Failed",
+      "label": {
+        "readMessages": "Read recent messages in a room",
+        "readMessagesIn": "Read recent messages in {{room}}",
+        "openLink": "Open a workspace link",
+        "open_room": "Open {{room}}",
+        "open_message": "Open a message in {{room}}",
+        "open_thread": "Open a thread in {{room}}",
+        "search": "Search messages",
+        "searchFor": "Search messages for \"{{query}}\"",
+        "lookUp": "Look up \"{{query}}\"",
+        "readThread": "Read a thread",
+        "readMessage": "Read a message",
+        "readRoom": "Read room details",
+        "readRoomOf": "Read details of {{room}}",
+        "readOther": "Read workspace data: {{what}}"
+      }
     },
     "permission": {
       "answered": "Answered: {{option}}",

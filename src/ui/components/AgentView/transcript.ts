@@ -38,6 +38,8 @@ export type ToolData = {
   status?: 'pending' | 'in_progress' | 'completed' | 'failed' | string;
   kind?: string;
   input?: string;
+  startedAt?: number;
+  endedAt?: number;
 };
 
 export type PermissionData = {

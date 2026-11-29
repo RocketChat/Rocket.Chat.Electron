@@ -1062,7 +1062,23 @@
     "tool": {
       "running": "Läuft",
       "done": "Fertig",
-      "failed": "Fehlgeschlagen"
+      "failed": "Fehlgeschlagen",
+      "label": {
+        "readMessages": "Neueste Nachrichten in einem Raum lesen",
+        "readMessagesIn": "Neueste Nachrichten in {{room}} lesen",
+        "openLink": "Link des Arbeitsbereichs öffnen",
+        "open_room": "{{room}} öffnen",
+        "open_message": "Nachricht in {{room}} öffnen",
+        "open_thread": "Thread in {{room}} öffnen",
+        "search": "Nachrichten durchsuchen",
+        "searchFor": "Nachrichten nach „{{query}}“ durchsuchen",
+        "lookUp": "„{{query}}“ nachschlagen",
+        "readThread": "Thread lesen",
+        "readMessage": "Nachricht lesen",
+        "readRoom": "Raumdetails lesen",
+        "readRoomOf": "Details von {{room}} lesen",
+        "readOther": "Daten des Arbeitsbereichs lesen: {{what}}"
+      }
     },
     "permission": {
       "answered": "Beantwortet: {{option}}",

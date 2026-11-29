@@ -4,6 +4,7 @@ import { useSelector } from 'react-redux';
 
 import type { RootState } from '../../../store/rootReducer';
 import { AddServerView } from '../AddServerView';
+import { AgentPane } from '../AgentView/AgentPane';
 import { ClearCacheDialog } from '../ClearCacheDialog';
 import { OutlookCredentialsDialog } from '../OutlookCredentialsDialog';
 import { RootScreenSharePicker } from '../RootScreenSharePicker';
@@ -190,6 +191,7 @@ export const Shell = () => {
           >
             <ServersView />
             <AddServerView />
+            <AgentPane />
           </Box>
         </Box>
       </Box>

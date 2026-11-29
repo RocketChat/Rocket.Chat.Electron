@@ -1,0 +1,98 @@
+import type { AgentEntry } from '../../../agent/common';
+import {
+  applyEntryPatch,
+  conversationTitle,
+  permissionRequestId,
+  sortPermissionOptions,
+} from './transcript';
+
+const entry = (overrides: Partial<AgentEntry>): AgentEntry => ({
+  kind: 'agent',
+  ref: 'turn:1',
+  text: '',
+  data: undefined,
+  createdAt: 1,
+  ...overrides,
+});
+
+describe('applyEntryPatch', () => {
+  it('adds a row for a ref it has not seen', () => {
+    const entries = applyEntryPatch(
+      [],
+      { kind: 'agent', ref: 'turn:1', text: 'Hel', mode: 'append' },
+      5
+    );
+    expect(entries).toEqual([
+      {
+        kind: 'agent',
+        ref: 'turn:1',
+        text: 'Hel',
+        data: undefined,
+        createdAt: 5,
+      },
+    ]);
+  });
+
+  it('appends streamed text to the row with the same ref', () => {
+    const entries = applyEntryPatch([entry({ text: 'Hel' })], {
+      kind: 'agent',
+      ref: 'turn:1',
+      text: 'lo',
+      mode: 'append',
+    });
+    expect(entries).toHaveLength(1);
+    expect(entries[0].text).toBe('Hello');
+    expect(entries[0].createdAt).toBe(1);
+  });
+
+  it('replaces the text and data of a row in place', () => {
+    const before = [
+      entry({ kind: 'user', ref: 'user:1', text: 'hi' }),
+      entry({
+        kind: 'tool',
+        ref: 'tool:a',
+        text: 'Read',
+        data: { status: 'in_progress' },
+      }),
+      entry({ ref: 'turn:2', text: 'after' }),
+    ];
+    const after = applyEntryPatch(before, {
+      kind: 'tool',
+      ref: 'tool:a',
+      text: 'Read room',
+      data: { status: 'completed' },
+      mode: 'replace',
+    });
+    expect(after.map(({ ref }) => ref)).toEqual(['user:1', 'tool:a', 'turn:2']);
+    expect(after[1]).toMatchObject({
+      text: 'Read room',
+      data: { status: 'completed' },
+    });
+    expect(before[1].text).toBe('Read');
+  });
+});
+
+describe('permission helpers', () => {
+  it('reads the request id from the row ref', () => {
+    expect(permissionRequestId('permission:42')).toBe('42');
+    expect(permissionRequestId('tool:42')).toBeNull();
+    expect(permissionRequestId(null)).toBeNull();
+  });
+
+  it('orders options from the safest to the riskiest', () => {
+    const sorted = sortPermissionOptions([
+      { kind: 'allow_always', optionId: 'a' },
+      { kind: 'allow_once', optionId: 'b' },
+      { kind: 'reject_once', optionId: 'c' },
+    ]);
+    expect(sorted.map(({ optionId }) => optionId)).toEqual(['c', 'b', 'a']);
+  });
+});
+
+describe('conversationTitle', () => {
+  it('keeps the first 60 characters of the prompt on one line', () => {
+    expect(conversationTitle(`  a\nb ${'x'.repeat(80)}`)).toBe(
+      `a b ${'x'.repeat(56)}`
+    );
+  });
+});

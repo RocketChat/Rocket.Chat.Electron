@@ -1,0 +1,419 @@
+import {
+  Box,
+  States,
+  StatesIcon,
+  StatesSubtitle,
+  StatesTitle,
+  Throbber,
+} from '@rocket.chat/fuselage';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
+import type { ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useSelector } from 'react-redux';
+
+import type {
+  AgentConversation,
+  AgentEntry,
+  AgentHandOff,
+  AgentPanelEvent,
+  AgentStatus,
+} from '../../../agent/common';
+import { handle, invoke } from '../../../ipc/renderer';
+import type { RootState } from '../../../store/rootReducer';
+import { Composer } from './Composer';
+import { ConversationList } from './ConversationList';
+import { CredentialsForm } from './CredentialsForm';
+import { TranscriptLog } from './TranscriptLog';
+import { applyEntryPatch, conversationTitle } from './transcript';
+
+type ConversationStatus = { status: AgentStatus; message?: string };
+
+const errorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+
+const quoteAsMarkdown = (quote: string) =>
+  quote
+    .split('\n')
+    .map((line) => `> ${line}`)
+    .join('\n');
+
+type AgentViewProps = {
+  /** The workspace to show until the reader or a hand-off picks one. */
+  defaultWorkspaceUrl: string | null;
+  /** Controls for the header, such as moving the view to another window. */
+  headerActions?: ReactNode;
+  /** Lets the host bring the view forward when "Send to agent" reaches it. */
+  onHandOff?: () => void;
+};
+
+/** The agent: conversations per workspace, the transcript and the composer. */
+export const AgentView = ({
+  defaultWorkspaceUrl,
+  headerActions,
+  onHandOff,
+}: AgentViewProps) => {
+  const { t } = useTranslation();
+  const servers = useSelector(({ servers }: RootState) => servers);
+  const workspaces = useMemo(
+    () => servers.map(({ url, title }) => ({ url, title: title || url })),
+    [servers]
+  );
+
+  const [pickedWorkspaceUrl, setPickedWorkspaceUrl] = useState<string | null>(
+    null
+  );
+  const workspaceUrl =
+    [pickedWorkspaceUrl, defaultWorkspaceUrl, workspaces[0]?.url].find(
+      (url) => !!url && workspaces.some((workspace) => workspace.url === url)
+    ) ?? null;
+
+  const [conversations, setConversations] = useState<AgentConversation[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [entries, setEntries] = useState<AgentEntry[]>([]);
+  const [statuses, setStatuses] = useState<Record<string, ConversationStatus>>(
+    {}
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [hasCredentials, setHasCredentials] = useState<boolean | null>(null);
+  const [respondingRequests, setRespondingRequests] = useState<
+    ReadonlySet<string>
+  >(new Set());
+
+  const [text, setText] = useState('');
+  const [links, setLinks] = useState<string[]>([]);
+  const [quote, setQuote] = useState<string | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  // A conversation created by this view starts empty; loading it could drop the first patches.
+  const createdConversationId = useRef<string | null>(null);
+
+  const reloadConversations = useStableCallback(async () => {
+    if (!workspaceUrl) {
+      setConversations([]);
+      return;
+    }
+    try {
+      setConversations(await invoke('agent/list-conversations', workspaceUrl));
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  });
+
+  useEffect(() => {
+    setHasCredentials(null);
+    if (!workspaceUrl) return undefined;
+    let isCurrent = true;
+    void reloadConversations();
+    invoke('agent/has-credentials', workspaceUrl)
+      .then((result) => isCurrent && setHasCredentials(result))
+      .catch((caught) => isCurrent && setError(errorMessage(caught)));
+    return () => {
+      isCurrent = false;
+    };
+  }, [workspaceUrl, reloadConversations]);
+
+  useEffect(() => {
+    if (!selectedId) {
+      setEntries([]);
+      return undefined;
+    }
+    if (createdConversationId.current === selectedId) {
+      createdConversationId.current = null;
+      return undefined;
+    }
+    let isCurrent = true;
+    invoke('agent/get-entries', selectedId)
+      .then((loaded) => isCurrent && setEntries(loaded))
+      .catch((caught) => isCurrent && setError(errorMessage(caught)));
+    return () => {
+      isCurrent = false;
+    };
+  }, [selectedId]);
+
+  const handleEvent = useStableCallback((event: AgentPanelEvent) => {
+    if (event.type === 'entry' && event.conversationId === selectedId) {
+      setEntries((current) => applyEntryPatch(current, event.patch));
+    }
+    if (event.type === 'status') {
+      setStatuses((current) => ({
+        ...current,
+        [event.conversationId]: {
+          status: event.status,
+          message: event.message,
+        },
+      }));
+      if (event.status === 'ready') void reloadConversations();
+    }
+  });
+
+  const applyHandOff = useStableCallback((handOff: AgentHandOff) => {
+    const isSameWorkspace = handOff.workspaceUrl === workspaceUrl;
+    setPickedWorkspaceUrl(handOff.workspaceUrl);
+    // Keep the open conversation when the hand-off is about the same workspace.
+    if (!isSameWorkspace) setSelectedId(null);
+    setLinks((current) => [
+      ...new Set([...(isSameWorkspace ? current : []), ...handOff.links]),
+    ]);
+    setQuote(handOff.quote ?? null);
+    setError(null);
+    inputRef.current?.focus();
+  });
+
+  const notifyHandOff = useStableCallback(() => onHandOff?.());
+
+  useEffect(() => {
+    const unhandleEvent = handle('agent/event', async (event) =>
+      handleEvent(event)
+    );
+    const unhandleHandOff = handle('agent/hand-off', async (handOff) => {
+      applyHandOff(handOff);
+      notifyHandOff();
+    });
+    invoke('agent/attach-view')
+      .then((handOff) => handOff && applyHandOff(handOff))
+      .catch((caught) => setError(errorMessage(caught)));
+    return () => {
+      unhandleEvent();
+      unhandleHandOff();
+    };
+  }, [handleEvent, applyHandOff, notifyHandOff]);
+
+  const selectWorkspace = (url: string) => {
+    setPickedWorkspaceUrl(url);
+    setSelectedId(null);
+    setError(null);
+  };
+
+  const startNewConversation = () => {
+    setSelectedId(null);
+    setError(null);
+    inputRef.current?.focus();
+  };
+
+  const deleteConversation = async (id: string) => {
+    try {
+      await invoke('agent/delete-conversation', id);
+      if (id === selectedId) setSelectedId(null);
+      await reloadConversations();
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  };
+
+  const send = async () => {
+    if (!workspaceUrl) return;
+    const body = text.trim();
+    const prompt = [quote ? quoteAsMarkdown(quote) : '', body]
+      .filter(Boolean)
+      .join('\n\n');
+    const sentLinks = links;
+    setError(null);
+    try {
+      let conversationId = selectedId;
+      if (!conversationId) {
+        const conversation = await invoke(
+          'agent/create-conversation',
+          workspaceUrl,
+          conversationTitle(body || quote || sentLinks[0] || '')
+        );
+        conversationId = conversation.id;
+        createdConversationId.current = conversationId;
+        setEntries([]);
+        setSelectedId(conversationId);
+        void reloadConversations();
+      }
+      setText('');
+      setLinks([]);
+      setQuote(null);
+      const result = await invoke(
+        'agent/prompt',
+        conversationId,
+        prompt,
+        sentLinks
+      );
+      if (!result.ok) setError(result.error);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  };
+
+  const stop = () => {
+    if (selectedId) {
+      invoke('agent/cancel', selectedId).catch((caught) =>
+        setError(errorMessage(caught))
+      );
+    }
+  };
+
+  const respondToPermission = async (
+    requestId: string,
+    optionId: string | null
+  ) => {
+    if (!selectedId) return;
+    setRespondingRequests((current) => new Set(current).add(requestId));
+    try {
+      await invoke(
+        'agent/respond-to-permission',
+        selectedId,
+        requestId,
+        optionId
+      );
+    } catch (caught) {
+      setError(errorMessage(caught));
+    } finally {
+      setRespondingRequests((current) => {
+        const next = new Set(current);
+        next.delete(requestId);
+        return next;
+      });
+    }
+  };
+
+  const status = selectedId ? statuses[selectedId] : undefined;
+  const isWorking =
+    status?.status === 'working' || status?.status === 'starting';
+  const selected = conversations.find(({ id }) => id === selectedId);
+
+  const statusLine = (() => {
+    if (error) return { text: error, isError: true };
+    switch (status?.status) {
+      case 'starting':
+        return { text: t('agent.status.starting'), isError: false };
+      case 'working':
+        return { text: t('agent.status.working'), isError: false };
+      case 'error':
+        return {
+          text: status.message || t('agent.status.error'),
+          isError: true,
+        };
+      default:
+        return null;
+    }
+  })();
+
+  if (workspaces.length === 0) {
+    return (
+      <Box
+        display='flex'
+        flexGrow={1}
+        alignItems='center'
+        justifyContent='center'
+      >
+        <States>
+          <StatesIcon name='ai' />
+          <StatesTitle>{t('agent.noWorkspaces')}</StatesTitle>
+        </States>
+      </Box>
+    );
+  }
+
+  return (
+    <Box
+      display='flex'
+      flexDirection='row'
+      flexGrow={1}
+      style={{ minHeight: 0, minWidth: 0 }}
+    >
+      <ConversationList
+        workspaces={workspaces}
+        workspaceUrl={workspaceUrl}
+        onSelectWorkspace={selectWorkspace}
+        conversations={conversations}
+        selectedId={selectedId}
+        onSelect={(id) => {
+          setSelectedId(id);
+          setError(null);
+        }}
+        onDelete={deleteConversation}
+        onNew={startNewConversation}
+      />
+      <Box
+        display='flex'
+        flexDirection='column'
+        flexGrow={1}
+        style={{ minHeight: 0, minWidth: 0 }}
+      >
+        <Box
+          display='flex'
+          alignItems='center'
+          gap={8}
+          paddingInline={16}
+          paddingBlock={8}
+          borderBlockEndWidth={1}
+          borderColor='extra-light'
+          color='default'
+        >
+          <Box fontScale='p2b' flexGrow={1} withTruncatedText>
+            {selected?.title || t('agent.newConversation')}
+          </Box>
+          {headerActions}
+        </Box>
+        {hasCredentials === false && workspaceUrl ? (
+          <Box flexGrow={1} style={{ overflowY: 'auto', minHeight: 0 }}>
+            <CredentialsForm
+              workspaceUrl={workspaceUrl}
+              onSaved={() => setHasCredentials(true)}
+            />
+          </Box>
+        ) : (
+          <>
+            {selectedId ? (
+              <TranscriptLog
+                conversationId={selectedId}
+                entries={entries}
+                respondingRequests={respondingRequests}
+                onRespondToPermission={respondToPermission}
+              />
+            ) : (
+              <Box
+                display='flex'
+                flexGrow={1}
+                alignItems='center'
+                justifyContent='center'
+                padding={24}
+              >
+                <States>
+                  <StatesIcon name='ai' />
+                  <StatesTitle>{t('agent.empty.title')}</StatesTitle>
+                  <StatesSubtitle>
+                    {t('agent.empty.description')}
+                  </StatesSubtitle>
+                </States>
+              </Box>
+            )}
+            {statusLine && (
+              <Box
+                display='flex'
+                alignItems='center'
+                gap={8}
+                paddingInline={16}
+                paddingBlock={4}
+                fontScale='c1'
+                color={statusLine.isError ? 'danger' : 'hint'}
+                role='status'
+              >
+                {!statusLine.isError && <Throbber size='x8' inheritColor />}
+                {statusLine.text}
+              </Box>
+            )}
+            <Composer
+              text={text}
+              onTextChange={setText}
+              links={links}
+              onRemoveLink={(link) =>
+                setLinks((current) => current.filter((item) => item !== link))
+              }
+              quote={quote}
+              onRemoveQuote={() => setQuote(null)}
+              isWorking={isWorking}
+              disabled={hasCredentials !== true}
+              onSend={send}
+              onStop={stop}
+              inputRef={inputRef}
+            />
+          </>
+        )}
+      </Box>
+    </Box>
+  );
+};

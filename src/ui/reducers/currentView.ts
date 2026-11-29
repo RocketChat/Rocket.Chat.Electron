@@ -8,9 +8,12 @@ import type { ActionOf } from '../../store/actions';
 import type { SIDE_BAR_SERVER_REMOVE } from '../actions';
 import {
   ADD_SERVER_VIEW_SERVER_ADDED,
+  AGENT_VIEW_OPEN_IN_WINDOW_CLICKED,
+  AGENT_VIEW_SHOW_IN_MAIN_WINDOW_REQUESTED,
   MENU_BAR_ADD_NEW_SERVER_CLICKED,
   MENU_BAR_SELECT_SERVER_CLICKED,
   SIDE_BAR_ADD_NEW_SERVER_CLICKED,
+  SIDE_BAR_AGENT_BUTTON_CLICKED,
   SIDE_BAR_DOWNLOADS_BUTTON_CLICKED,
   SIDE_BAR_SETTINGS_BUTTON_CLICKED,
   SIDE_BAR_REMOVE_SERVER_CLICKED,
@@ -21,6 +24,8 @@ import {
 
 type CurrentViewAction =
   | ActionOf<typeof ADD_SERVER_VIEW_SERVER_ADDED>
+  | ActionOf<typeof AGENT_VIEW_OPEN_IN_WINDOW_CLICKED>
+  | ActionOf<typeof AGENT_VIEW_SHOW_IN_MAIN_WINDOW_REQUESTED>
   | ActionOf<typeof APP_SETTINGS_LOADED>
   | ActionOf<typeof DEEP_LINKS_SERVER_ADDED>
   | ActionOf<typeof DEEP_LINKS_SERVER_FOCUSED>
@@ -28,6 +33,7 @@ type CurrentViewAction =
   | ActionOf<typeof MENU_BAR_SELECT_SERVER_CLICKED>
   | ActionOf<typeof SERVERS_LOADED>
   | ActionOf<typeof SIDE_BAR_ADD_NEW_SERVER_CLICKED>
+  | ActionOf<typeof SIDE_BAR_AGENT_BUTTON_CLICKED>
   | ActionOf<typeof SIDE_BAR_DOWNLOADS_BUTTON_CLICKED>
   | ActionOf<typeof SIDE_BAR_SETTINGS_BUTTON_CLICKED>
   | ActionOf<typeof SIDE_BAR_REMOVE_SERVER_CLICKED>
@@ -36,7 +42,7 @@ type CurrentViewAction =
   | ActionOf<typeof WEBVIEW_FOCUS_REQUESTED>
   | ActionOf<typeof SIDE_BAR_SERVER_REMOVE>;
 
-type CurrentViewState = 'add-new-server' | { url: string };
+type CurrentViewState = 'add-new-server' | 'agent' | { url: string };
 
 /**
  * Views the root window no longer has: downloads and settings each open in a
@@ -48,6 +54,19 @@ type CurrentViewState = 'add-new-server' | { url: string };
  */
 const isRetiredView = (view: unknown): boolean =>
   view === 'downloads' || view === 'settings';
+
+/**
+ * The view a launch may restore. The agent view is never restored: it needs Developer
+ * Mode and selects no server, so the main window opens on the first server instead.
+ */
+export const withoutAgentView = <V>(
+  view: V | 'agent',
+  servers: readonly { url: string }[] | undefined
+): V | { url: string } | 'add-new-server' => {
+  if (view !== 'agent') return view;
+  const [first] = servers ?? [];
+  return first ? { url: first.url } : 'add-new-server';
+};
 
 export const currentView = (
   state: CurrentViewState = 'add-new-server',
@@ -75,11 +94,19 @@ export const currentView = (
     }
 
     case APP_SETTINGS_LOADED: {
-      const { currentView = state } = action.payload;
+      const { currentView = state, servers } = action.payload;
       return isRetiredView(currentView)
         ? state
-        : (currentView as CurrentViewState);
+        : (withoutAgentView(currentView, servers) as CurrentViewState);
     }
+
+    case SIDE_BAR_AGENT_BUTTON_CLICKED:
+    case AGENT_VIEW_SHOW_IN_MAIN_WINDOW_REQUESTED:
+      return 'agent';
+
+    // The agent view moves to its own window and the main window goes back to a server.
+    case AGENT_VIEW_OPEN_IN_WINDOW_CLICKED:
+      return action.payload ? { url: action.payload } : 'add-new-server';
 
     case MENU_BAR_ADD_NEW_SERVER_CLICKED:
     case SIDE_BAR_ADD_NEW_SERVER_CLICKED:

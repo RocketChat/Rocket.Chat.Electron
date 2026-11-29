@@ -1,0 +1,446 @@
+import type { JsonRpcRequest, JsonRpcResponse, Upstream } from './gate';
+import {
+  createCoreMcpUpstream,
+  createRestHistoryReader,
+  createGate,
+  parseWorkspaceLink,
+  startGateServer,
+} from './gate';
+
+const WORKSPACE = 'https://chat.example.com';
+
+const textResult = (id: JsonRpcRequest['id'], value: unknown) => ({
+  jsonrpc: '2.0' as const,
+  id: id ?? null,
+  result: { content: [{ type: 'text', text: JSON.stringify(value) }] },
+});
+
+const message = (id: string, ts: string, extra: object = {}) => ({
+  _id: id,
+  ts,
+  msg: `text ${id}`,
+  u: { username: 'alice' },
+  ...extra,
+});
+
+// A fake core MCP: answers a few read tools and records every call it receives.
+const fakeCore = (overrides: Record<string, (args: any) => unknown> = {}) => {
+  const calls: { name: string; args: any }[] = [];
+  const tools: Record<string, (args: any) => unknown> = {
+    get_rooms_info: (args) => ({
+      room: { _id: 'RID', name: args.roomName ?? 'general', t: 'c' },
+    }),
+    get_chat_getMessage: (args) => ({
+      message: message(args.msgId, '2026-11-20T10:00:00.000Z'),
+    }),
+    get_chat_getThreadMessages: () => ({
+      messages: [message('r1', '2026-11-20T10:01:00.000Z', { tmid: 'T1' })],
+    }),
+    ...overrides,
+  };
+  const upstream: Upstream = jest.fn(
+    async (request: JsonRpcRequest): Promise<JsonRpcResponse | null> => {
+      if (request.method === 'tools/list') {
+        return {
+          jsonrpc: '2.0',
+          id: request.id ?? null,
+          result: {
+            tools: [
+              { name: 'get_chat_getMessage', inputSchema: { type: 'object' } },
+              {
+                name: 'post_chat_sendMessage',
+                inputSchema: { type: 'object' },
+              },
+              { name: 'delete_chat_delete', inputSchema: { type: 'object' } },
+            ],
+          },
+        };
+      }
+      if (request.method === 'tools/call') {
+        const name = request.params?.name as string;
+        const args = request.params?.arguments;
+        calls.push({ name, args });
+        const tool = tools[name];
+        if (!tool) {
+          return {
+            jsonrpc: '2.0',
+            id: request.id ?? null,
+            error: { code: -1, message: 'unknown' },
+          };
+        }
+        return textResult(request.id, tool(args));
+      }
+      return null;
+    }
+  );
+  return { upstream, calls };
+};
+
+const call = (name: string, args: object = {}): JsonRpcRequest => ({
+  jsonrpc: '2.0',
+  id: 1,
+  method: 'tools/call',
+  params: { name, arguments: args },
+});
+
+const payload = (response: JsonRpcResponse | null) =>
+  JSON.parse(
+    (response?.result as { content: { text: string }[] }).content[0].text
+  );
+
+describe('createGate', () => {
+  it('lists only read tools plus the helper tools', async () => {
+    const { upstream } = fakeCore();
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const response = await gate.handle({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/list',
+    });
+
+    const names = (response?.result as { tools: { name: string }[] }).tools.map(
+      (tool) => tool.name
+    );
+    expect(names).toEqual([
+      'open_url',
+      'recent_messages',
+      'get_chat_getMessage',
+    ]);
+  });
+
+  it.each(['post_chat_sendMessage', 'delete_chat_delete', 'getx', undefined])(
+    'refuses %s without contacting the workspace',
+    async (name) => {
+      const { upstream, calls } = fakeCore();
+      const onCall = jest.fn();
+      const gate = createGate({ upstream, workspaceUrl: WORKSPACE, onCall });
+
+      const response = await gate.handle({
+        jsonrpc: '2.0',
+        id: 7,
+        method: 'tools/call',
+        params: { name, arguments: { message: { rid: 'x', msg: 'x' } } },
+      });
+
+      expect(response?.error?.message).toMatch(/can only read/);
+      expect(calls).toEqual([]);
+      expect(onCall).toHaveBeenCalledWith({
+        tool: String(name),
+        allowed: false,
+      });
+    }
+  );
+
+  it('refuses a read that would create a DM from a username', async () => {
+    const { upstream, calls } = fakeCore();
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const refused = await gate.handle(
+      call('get_dm_messages', { username: 'bob' })
+    );
+    await gate.handle(call('get_dm_messages', { roomId: 'RID' }));
+
+    expect(refused?.error?.message).toMatch(/can only read/);
+    expect(calls).toEqual([
+      { name: 'get_dm_messages', args: { roomId: 'RID' } },
+    ]);
+  });
+
+  it('forwards a read tool unchanged', async () => {
+    const { upstream, calls } = fakeCore();
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const response = await gate.handle(
+      call('get_chat_getMessage', { msgId: 'M1' })
+    );
+
+    expect(calls).toEqual([
+      { name: 'get_chat_getMessage', args: { msgId: 'M1' } },
+    ]);
+    expect(payload(response).message._id).toBe('M1');
+  });
+
+  it('opens a message permalink with the messages around it', async () => {
+    const { upstream, calls } = fakeCore({
+      get_channels_history: (args) =>
+        args.latest
+          ? {
+              messages: [
+                message('b2', '2026-11-20T09:59:00.000Z'),
+                message('reply', '2026-11-20T09:59:30.000Z', { tmid: 'X' }),
+                message('b1', '2026-11-20T09:58:00.000Z'),
+              ],
+            }
+          : {
+              messages: [
+                message('a2', '2026-11-20T10:02:00.000Z'),
+                message('a1', '2026-11-20T10:01:00.000Z'),
+              ],
+            },
+    });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const response = await gate.handle(
+      call('open_url', { url: `${WORKSPACE}/channel/general?msg=M1` })
+    );
+
+    const history = calls.filter((c) => c.name === 'get_channels_history');
+    expect(history.map((c) => c.args)).toEqual([
+      { roomId: 'RID', count: 50, latest: '2026-11-20T10:00:00.000Z' },
+      { roomId: 'RID', count: 50, oldest: '2026-11-20T10:00:00.000Z' },
+    ]);
+    const { room, message: target, around } = payload(response);
+    expect(room).toEqual({ id: 'RID', name: 'general', type: 'c' });
+    expect(target).toEqual({
+      id: 'M1',
+      ts: '2026-11-20T10:00:00.000Z',
+      user: 'alice',
+      text: 'text M1',
+    });
+    const ids = (list: { id: string }[]) => list.map((m) => m.id);
+    expect(ids(around.before)).toEqual(['b1', 'b2']);
+    expect(ids(around.after)).toEqual(['a1', 'a2']);
+  });
+
+  it('opens the whole thread for a permalink to a reply', async () => {
+    const { upstream } = fakeCore({
+      get_chat_getMessage: ({ msgId }) => ({
+        message: message(String(msgId), '2026-11-20T10:00:00.000Z', {
+          ...(msgId === 'M1' && { tmid: 'T1' }),
+        }),
+      }),
+    });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const response = await gate.handle(
+      call('open_url', { url: `${WORKSPACE}/channel/general?msg=M1` })
+    );
+
+    const { thread, around } = payload(response);
+    expect(thread.parent.id).toBe('T1');
+    expect(around).toBeUndefined();
+  });
+
+  it('opens a thread link with its parent and replies', async () => {
+    const { upstream } = fakeCore();
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const response = await gate.handle(
+      call('open_url', { url: `${WORKSPACE}/group/team/thread/T1` })
+    );
+
+    const { thread } = payload(response);
+    expect(thread.parent.id).toBe('T1');
+    expect(thread.replies).toEqual([
+      expect.objectContaining({ id: 'r1', threadId: 'T1' }),
+    ]);
+  });
+
+  it('refuses a link from another server', async () => {
+    const { upstream, calls } = fakeCore();
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const response = await gate.handle(
+      call('open_url', { url: 'https://evil.example.com/channel/general' })
+    );
+
+    expect(response?.result).toMatchObject({ isError: true });
+    expect(calls).toEqual([]);
+  });
+
+  it('reads a room through its history tool, oldest first, without thread replies', async () => {
+    const messages = [
+      message('m3', '2026-11-20T10:03:00.000Z'),
+      message('reply', '2026-11-20T10:04:00.000Z', { tmid: 'm1' }),
+      message('m2', '2026-11-20T10:02:00.000Z'),
+      message('m1', '2026-11-20T10:01:00.000Z'),
+    ];
+    const { upstream, calls } = fakeCore({
+      get_rooms_info: () => ({ room: { _id: 'RID', t: 'd' } }),
+      get_dm_history: () => ({ messages }),
+    });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const response = await gate.handle(
+      call('recent_messages', { roomId: 'RID', count: 2 })
+    );
+
+    expect(payload(response).messages.map((m: { id: string }) => m.id)).toEqual(
+      ['m2', 'm3']
+    );
+    expect(calls.map((c) => c.name)).toEqual([
+      'get_rooms_info',
+      'get_dm_history',
+    ]);
+    expect(calls[1].args).toEqual({ roomId: 'RID', count: 2 });
+  });
+
+  it('reads history over REST when the server has no history tool for the room', async () => {
+    const { upstream, calls } = fakeCore();
+    const readHistoryOverRest = jest.fn(async () => [
+      message('m1', '2026-11-20T10:01:00.000Z'),
+    ]);
+    const gate = createGate({
+      upstream,
+      workspaceUrl: WORKSPACE,
+      readHistoryOverRest,
+    });
+
+    const response = await gate.handle(
+      call('recent_messages', { roomId: 'RID', count: 5 })
+    );
+
+    expect(readHistoryOverRest).toHaveBeenCalledWith('c', 'RID', 5, {});
+    expect(calls.map((c) => c.name)).toEqual([
+      'get_rooms_info',
+      'get_channels_history',
+    ]);
+    expect(payload(response).messages).toHaveLength(1);
+  });
+
+  it('pages by last update when the server has no history tool for the room', async () => {
+    const { upstream, calls } = fakeCore({
+      get_chat_syncMessages: () => ({
+        result: { updated: [message('m1', '2026-11-20T10:01:00.000Z')] },
+      }),
+    });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const response = await gate.handle(
+      call('recent_messages', { roomId: 'RID' })
+    );
+
+    expect(calls.map((c) => c.name)).toEqual([
+      'get_rooms_info',
+      'get_channels_history',
+      'get_chat_syncMessages',
+    ]);
+    expect(calls[2].args).toMatchObject({
+      roomId: 'RID',
+      type: 'UPDATED',
+      count: 100,
+    });
+    expect(payload(response).messages).toHaveLength(1);
+  });
+});
+
+describe('parseWorkspaceLink', () => {
+  it('reads a DM link and a workspace under a sub-path', () => {
+    expect(
+      parseWorkspaceLink(
+        'https://host.example.com/chat/direct/ABC?msg=M9',
+        'https://host.example.com/chat/'
+      )
+    ).toEqual({
+      roomType: 'direct',
+      room: 'ABC',
+      messageId: 'M9',
+      threadId: undefined,
+    });
+  });
+
+  it('rejects a path that is not a room', () => {
+    expect(
+      parseWorkspaceLink(`${WORKSPACE}/admin/users`, WORKSPACE)
+    ).toHaveProperty('error');
+  });
+});
+
+describe('createCoreMcpUpstream', () => {
+  it('sends the token headers and reads an SSE answer', async () => {
+    const fetchImpl = jest.fn(
+      async () =>
+        new Response(
+          'event: message\ndata: {"jsonrpc":"2.0","id":1,"result":{}}\n'
+        )
+    );
+    const upstream = createCoreMcpUpstream({
+      workspaceUrl: `${WORKSPACE}/`,
+      userId: 'U',
+      token: 'T',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    const response = await upstream({ jsonrpc: '2.0', id: 1, method: 'ping' });
+
+    expect(response).toEqual({ jsonrpc: '2.0', id: 1, result: {} });
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(url).toBe(`${WORKSPACE}/api/v1/mcp`);
+    expect(init.headers).toMatchObject({
+      'x-user-id': 'U',
+      'x-auth-token': 'T',
+    });
+  });
+});
+
+describe('createRestHistoryReader', () => {
+  it('reads the history route of the room type with the token headers', async () => {
+    const fetchImpl = jest.fn(
+      async () => new Response(JSON.stringify({ messages: [{ _id: 'm1' }] }))
+    );
+    const read = createRestHistoryReader({
+      workspaceUrl: WORKSPACE,
+      userId: 'U',
+      token: 'T',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    expect(await read('p', 'RID', 20)).toEqual([{ _id: 'm1' }]);
+    expect(await read('l', 'RID', 20)).toBeNull();
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [
+      URL,
+      RequestInit,
+    ];
+    expect(url.href).toBe(
+      `${WORKSPACE}/api/v1/groups.history?roomId=RID&count=20`
+    );
+    expect(init.headers).toMatchObject({
+      'x-user-id': 'U',
+      'x-auth-token': 'T',
+    });
+
+    await read('c', 'RID', 10, { latest: '2026-11-20T10:00:00.000Z' });
+    const [windowed] = fetchImpl.mock.calls[1] as unknown as [URL];
+    expect(windowed.searchParams.get('latest')).toBe(
+      '2026-11-20T10:00:00.000Z'
+    );
+  });
+});
+
+describe('startGateServer', () => {
+  it('accepts only POST requests that carry the session token', async () => {
+    const handle = jest.fn(async (request: JsonRpcRequest) => ({
+      jsonrpc: '2.0' as const,
+      id: request.id ?? null,
+      result: { ok: true },
+    }));
+    const server = await startGateServer({ handle });
+    const post = (headers: Record<string, string>, method = 'POST') =>
+      fetch(server.url, {
+        method,
+        headers,
+        body:
+          method === 'POST'
+            ? JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' })
+            : undefined,
+      });
+
+    try {
+      expect((await post({})).status).toBe(401);
+      expect((await post({ authorization: 'Bearer wrong' })).status).toBe(401);
+      expect(
+        (await post({ authorization: `Bearer ${server.token}` }, 'GET')).status
+      ).toBe(405);
+      const ok = await post({ authorization: `Bearer ${server.token}` });
+      expect(ok.status).toBe(200);
+      expect(await ok.json()).toMatchObject({ result: { ok: true } });
+      expect(handle).toHaveBeenCalledTimes(1);
+    } finally {
+      await server.close();
+    }
+  });
+});

@@ -1,0 +1,139 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+import { openAgentStore } from './store';
+
+describe('openAgentStore', () => {
+  let clock = 1000;
+  const now = () => ++clock;
+
+  it('keeps conversations and their transcript after the store is reopened', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'agent-store-'));
+    // A folder that does not exist yet, as on the first run.
+    const file = path.join(dir, 'agent', 'agent.db');
+    try {
+      const store = openAgentStore(file, now);
+      const conversation = store.createConversation({
+        workspaceUrl: 'https://chat.example.com/',
+        title: 'Release thread',
+        agent: 'claude',
+      });
+      store.setSessionId(conversation.id, 'acp-1');
+      store.putEntry({
+        conversationId: conversation.id,
+        kind: 'user',
+        text: 'Summarize this',
+        data: { links: ['https://chat.example.com/channel/release'] },
+      });
+      store.close();
+
+      const reopened = openAgentStore(file, now);
+      expect(reopened.getConversation(conversation.id)).toMatchObject({
+        title: 'Release thread',
+        acpSessionId: 'acp-1',
+      });
+      expect(reopened.listEntries(conversation.id)).toEqual([
+        expect.objectContaining({
+          kind: 'user',
+          text: 'Summarize this',
+          data: { links: ['https://chat.example.com/channel/release'] },
+        }),
+      ]);
+      reopened.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('streams agent text into one entry and updates a tool call in place', () => {
+    const store = openAgentStore(':memory:', now);
+    const { id } = store.createConversation({
+      workspaceUrl: 'https://chat.example.com/',
+      title: 'x',
+      agent: 'claude',
+    });
+
+    store.putEntry({
+      conversationId: id,
+      kind: 'agent',
+      ref: 'm1',
+      text: 'Hel',
+      mode: 'append',
+    });
+    store.putEntry({
+      conversationId: id,
+      kind: 'tool',
+      ref: 't1',
+      text: 'open_url',
+      data: { status: 'pending' },
+    });
+    store.putEntry({
+      conversationId: id,
+      kind: 'agent',
+      ref: 'm1',
+      text: 'lo',
+      mode: 'append',
+    });
+    store.putEntry({
+      conversationId: id,
+      kind: 'tool',
+      ref: 't1',
+      text: 'open_url',
+      data: { status: 'completed' },
+    });
+
+    expect(
+      store
+        .listEntries(id)
+        .map(({ kind, text, data }) => ({ kind, text, data }))
+    ).toEqual([
+      { kind: 'agent', text: 'Hello', data: null },
+      { kind: 'tool', text: 'open_url', data: { status: 'completed' } },
+    ]);
+    store.close();
+  });
+
+  it('lists the most recently used conversations first, per workspace', () => {
+    const store = openAgentStore(':memory:', now);
+    const a = store.createConversation({
+      workspaceUrl: 'https://a.example.com/',
+      title: 'a',
+      agent: 'claude',
+    });
+    const b = store.createConversation({
+      workspaceUrl: 'https://a.example.com/',
+      title: 'b',
+      agent: 'claude',
+    });
+    store.createConversation({
+      workspaceUrl: 'https://b.example.com/',
+      title: 'c',
+      agent: 'claude',
+    });
+    store.putEntry({ conversationId: a.id, kind: 'user', text: 'newer' });
+
+    expect(
+      store.listConversations('https://a.example.com/').map((c) => c.title)
+    ).toEqual(['a', 'b']);
+    expect(store.listConversations()).toHaveLength(3);
+    expect(b.id).not.toBe(a.id);
+    store.close();
+  });
+
+  it('deletes a conversation together with its transcript', () => {
+    const store = openAgentStore(':memory:', now);
+    const { id } = store.createConversation({
+      workspaceUrl: 'https://a.example.com/',
+      title: 'a',
+      agent: 'claude',
+    });
+    store.putEntry({ conversationId: id, kind: 'user', text: 'hi' });
+
+    store.deleteConversation(id);
+
+    expect(store.getConversation(id)).toBeNull();
+    expect(store.listEntries(id)).toEqual([]);
+    store.close();
+  });
+});

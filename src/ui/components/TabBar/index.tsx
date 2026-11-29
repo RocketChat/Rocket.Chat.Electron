@@ -5,7 +5,10 @@ import { useSelector } from 'react-redux';
 
 import { dispatch } from '../../../store';
 import type { RootState } from '../../../store/rootReducer';
-import { SIDE_BAR_ADD_NEW_SERVER_CLICKED } from '../../actions';
+import {
+  SIDE_BAR_ADD_NEW_SERVER_CLICKED,
+  SIDE_BAR_AGENT_BUTTON_CLICKED,
+} from '../../actions';
 import { isDarwin } from '../../utils/platform';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { useServers } from '../hooks/useServers';
@@ -42,6 +45,14 @@ export const TabBar = ({
 
   const isAddNewServersEnabled = useSelector(
     ({ isAddNewServersEnabled }: RootState) => isAddNewServersEnabled
+  );
+
+  const isDeveloperModeEnabled = useSelector(
+    ({ isDeveloperModeEnabled }: RootState) => isDeveloperModeEnabled
+  );
+
+  const isAgentViewOpen = useSelector(
+    ({ currentView }: RootState) => currentView === 'agent'
   );
 
   const isTransparentWindowEnabled = useSelector(
@@ -185,6 +196,19 @@ export const TabBar = ({
           </TabBarButtonWrapper>
         )}
       </TabList>
+      {isDeveloperModeEnabled && (
+        <TabBarButtonWrapper>
+          <IconButton
+            medium
+            icon='ai'
+            pressed={isAgentViewOpen}
+            aria-pressed={isAgentViewOpen}
+            title={t('agent.title')}
+            aria-label={t('agent.title')}
+            onClick={() => dispatch({ type: SIDE_BAR_AGENT_BUTTON_CLICKED })}
+          />
+        </TabBarButtonWrapper>
+      )}
       <DragSpacer orientation={orientation} />
       {trailingSlot}
     </Strip>

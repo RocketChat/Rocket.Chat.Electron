@@ -1,11 +1,13 @@
 import { createSelector, createStructuredSelector } from 'reselect';
 
 import type { RootState } from '../store/rootReducer';
+import { withoutAgentView } from '../ui/reducers/currentView';
 
 // Split into two structured selectors: a single one with 46+ keys exceeds
 // TypeScript's type-instantiation depth limit under ts-jest (TS2589).
 const selectPersistableValuesA = createStructuredSelector({
-  currentView: ({ currentView }: RootState) => currentView,
+  currentView: ({ currentView, servers }: RootState) =>
+    withoutAgentView(currentView, servers),
   doCheckForUpdatesOnStartup: ({ doCheckForUpdatesOnStartup }: RootState) =>
     doCheckForUpdatesOnStartup,
   downloads: ({ downloads }: RootState) => downloads,

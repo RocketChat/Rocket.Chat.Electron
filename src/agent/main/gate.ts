@@ -1,0 +1,570 @@
+import { randomBytes } from 'node:crypto';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+
+export type JsonRpcId = string | number | null;
+
+export type JsonRpcRequest = {
+  jsonrpc: '2.0';
+  id?: JsonRpcId;
+  method: string;
+  params?: Record<string, unknown>;
+};
+
+export type JsonRpcResponse = {
+  jsonrpc: '2.0';
+  id: JsonRpcId;
+  result?: unknown;
+  error?: { code: number; message: string };
+};
+
+export type McpTool = {
+  name: string;
+  description?: string;
+  inputSchema: Record<string, unknown>;
+};
+
+/** Sends one JSON-RPC message to the workspace MCP; `null` for a notification. */
+export type Upstream = (
+  message: JsonRpcRequest
+) => Promise<JsonRpcResponse | null>;
+
+export type GateCall = { tool: string; allowed: boolean };
+
+/** Lets an agent read one workspace and never write to it. */
+export type Gate = {
+  handle: (message: JsonRpcRequest) => Promise<JsonRpcResponse | null>;
+};
+
+const INVALID_PARAMS = -32602;
+
+// Core MCP tools mirror REST routes; `get_*` tools map to GET routes, which only read.
+export const isReadTool = (name: unknown): name is string =>
+  typeof name === 'string' && /^get_[A-Za-z0-9_]+$/.test(name);
+
+// These GET routes create the DM when they get a `username` and no DM exists yet.
+const DM_CREATING_READS = new Set([
+  'get_dm_files',
+  'get_dm_members',
+  'get_dm_messages',
+]);
+
+export const writesDespiteGet = (
+  name: string,
+  args: Record<string, unknown>
+): boolean => DM_CREATING_READS.has(name) && 'username' in args;
+
+const HELPER_TOOLS: McpTool[] = [
+  {
+    name: 'open_url',
+    description:
+      'Open a Rocket.Chat link of this workspace: a room, a message permalink (?msg=) or a thread (/thread/<id>). Returns the room, the message with the messages around it, and the whole thread when the link or the message belongs to one.',
+    inputSchema: {
+      type: 'object',
+      properties: { url: { type: 'string', description: 'The full link.' } },
+      required: ['url'],
+    },
+  },
+  {
+    name: 'recent_messages',
+    description:
+      'The latest messages of a room, newest last. Use it to read what is happening in a channel, group or DM.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        roomId: { type: 'string', description: 'The room id (rid).' },
+        count: {
+          type: 'number',
+          description: 'How many messages to return, 1 to 200. Default 50.',
+        },
+      },
+      required: ['roomId'],
+    },
+  },
+];
+
+export type RawMessage = {
+  _id: string;
+  ts?: string | { $date: number };
+  msg?: string;
+  u?: { username?: string; name?: string };
+  tmid?: string;
+  tcount?: number;
+  t?: string;
+  attachments?: { title?: string; description?: string }[];
+};
+
+export type CompactMessage = {
+  id: string;
+  ts: string;
+  user: string;
+  text: string;
+  threadId?: string;
+  replies?: number;
+  type?: string;
+  attachments?: string[];
+};
+
+const timestampOf = (ts: RawMessage['ts']): string => {
+  if (typeof ts === 'string') return ts;
+  if (ts && typeof ts === 'object') return new Date(ts.$date).toISOString();
+  return '';
+};
+
+export const compactMessage = (message: RawMessage): CompactMessage => {
+  const attachments = (message.attachments ?? [])
+    .map((attachment) => attachment.title ?? attachment.description ?? '')
+    .filter(Boolean);
+  return {
+    id: message._id,
+    ts: timestampOf(message.ts),
+    user: message.u?.username ?? message.u?.name ?? 'unknown',
+    text: message.msg ?? '',
+    ...(message.tmid && { threadId: message.tmid }),
+    ...(message.tcount && { replies: message.tcount }),
+    ...(message.t && { type: message.t }),
+    ...(attachments.length > 0 && { attachments }),
+  };
+};
+
+export type ParsedLink = {
+  roomType: 'channel' | 'group' | 'direct' | 'live';
+  room: string;
+  messageId?: string;
+  threadId?: string;
+};
+
+const ROOM_PATH =
+  /^\/(channel|group|direct|live)\/([^/?#]+)(?:\/thread\/([^/?#]+))?/;
+
+export const parseWorkspaceLink = (
+  link: string,
+  workspaceUrl: string
+): ParsedLink | { error: string } => {
+  let url: URL;
+  try {
+    url = new URL(link);
+  } catch {
+    return { error: 'This is not a valid link.' };
+  }
+  const workspace = new URL(workspaceUrl);
+  if (url.origin !== workspace.origin) {
+    return { error: `This link is not from ${workspace.origin}.` };
+  }
+  const basePath = workspace.pathname.replace(/\/$/, '');
+  const path = url.pathname.startsWith(basePath)
+    ? url.pathname.slice(basePath.length)
+    : url.pathname;
+  const match = ROOM_PATH.exec(path);
+  if (!match) {
+    return { error: 'This link does not point to a room, message or thread.' };
+  }
+  return {
+    roomType: match[1] as ParsedLink['roomType'],
+    room: decodeURIComponent(match[2]),
+    threadId: match[3],
+    messageId: url.searchParams.get('msg') ?? undefined,
+  };
+};
+
+const HISTORY_TOOL_BY_ROOM_TYPE: Record<string, string> = {
+  c: 'get_channels_history',
+  p: 'get_groups_history',
+  d: 'get_dm_history',
+};
+
+const CONTEXT_BEFORE = 10;
+const CONTEXT_AFTER = 5;
+// History can include thread replies, which the context leaves out, so each read takes a wider page.
+const CONTEXT_PAGE = 50;
+
+/** Bounds a history read to messages older than `latest` or newer than `oldest` (ISO dates). */
+export type HistoryWindow = { latest?: string; oldest?: string };
+
+export type RestHistoryReader = (
+  roomType: string | undefined,
+  roomId: string,
+  count: number,
+  window?: HistoryWindow
+) => Promise<RawMessage[] | null>;
+
+const toolText = (value: unknown) => ({
+  content: [{ type: 'text', text: JSON.stringify(value) }],
+});
+
+const toolError = (text: string) => ({
+  content: [{ type: 'text', text }],
+  isError: true,
+});
+
+export const createGate = ({
+  upstream,
+  workspaceUrl,
+  onCall,
+  readHistoryOverRest,
+}: {
+  upstream: Upstream;
+  workspaceUrl: string;
+  onCall?: (call: GateCall) => void;
+  /** Reads room history from REST when the server's MCP has no history tool yet. */
+  readHistoryOverRest?: RestHistoryReader;
+}): Gate => {
+  let nextId = 0;
+
+  // Calls a core read tool and returns its JSON payload, or throws its error text.
+  const read = async (
+    tool: string,
+    args: Record<string, unknown>
+  ): Promise<any> => {
+    onCall?.({ tool, allowed: true });
+    const response = await upstream({
+      jsonrpc: '2.0',
+      id: `gate-${++nextId}`,
+      method: 'tools/call',
+      params: { name: tool, arguments: args },
+    });
+    const result = response?.result as
+      | { content?: { text?: string }[]; isError?: boolean }
+      | undefined;
+    const text = result?.content?.[0]?.text;
+    if (response?.error || result?.isError || text === undefined) {
+      throw new Error(response?.error?.message ?? text ?? `${tool} failed`);
+    }
+    return JSON.parse(text);
+  };
+
+  // The MCP history tool first; servers without it get the same route over REST.
+  const readHistory = async (
+    roomType: string | undefined,
+    roomId: string,
+    count: number,
+    window: HistoryWindow = {}
+  ): Promise<RawMessage[]> => {
+    try {
+      const historyTool = HISTORY_TOOL_BY_ROOM_TYPE[roomType as string];
+      if (!historyTool) throw new Error('No history tool for this room type');
+      const { messages } = await read(historyTool, {
+        roomId,
+        count,
+        ...window,
+      });
+      return messages;
+    } catch {
+      return (
+        (await readHistoryOverRest?.(roomType, roomId, count, window)) ?? []
+      );
+    }
+  };
+
+  const byTime = (a: RawMessage, b: RawMessage) =>
+    timestampOf(a.ts).localeCompare(timestampOf(b.ts));
+
+  const readThread = async (threadId: string) => {
+    const [parent, replies] = await Promise.all([
+      read('get_chat_getMessage', { msgId: threadId }),
+      read('get_chat_getThreadMessages', { tmid: threadId, count: 100 }),
+    ]);
+    return {
+      parent: compactMessage(parent.message),
+      replies: (replies.messages as RawMessage[]).map(compactMessage),
+    };
+  };
+
+  // The conversation around a top-level message, like a reader scrolled to it.
+  const readAround = async (
+    room: { _id: string; t?: string },
+    target: RawMessage
+  ) => {
+    const ts = timestampOf(target.ts);
+    if (!ts) return undefined;
+    const [before, after] = await Promise.all([
+      readHistory(room.t, room._id, CONTEXT_PAGE, { latest: ts }),
+      readHistory(room.t, room._id, CONTEXT_PAGE, { oldest: ts }),
+    ]);
+    const main = (messages: RawMessage[]) =>
+      messages.filter((message) => !message.tmid).sort(byTime);
+    return {
+      before: main(before).slice(-CONTEXT_BEFORE).map(compactMessage),
+      after: main(after).slice(0, CONTEXT_AFTER).map(compactMessage),
+    };
+  };
+
+  const findRoom = async (link: ParsedLink) => {
+    const byId = link.roomType === 'direct' || link.roomType === 'live';
+    try {
+      const { room } = await read(
+        'get_rooms_info',
+        byId ? { roomId: link.room } : { roomName: link.room }
+      );
+      return room;
+    } catch (error) {
+      if (!byId) throw error;
+      // A DM link can carry the other user's username instead of the room id.
+      const { room } = await read('get_rooms_info', { roomName: link.room });
+      return room;
+    }
+  };
+
+  const openUrl = async ({ url }: { url?: unknown }) => {
+    if (typeof url !== 'string') return toolError('`url` is required.');
+    const link = parseWorkspaceLink(url, workspaceUrl);
+    if ('error' in link) return toolError(link.error);
+    const room = await findRoom(link);
+    const target: RawMessage | undefined = link.messageId
+      ? (await read('get_chat_getMessage', { msgId: link.messageId })).message
+      : undefined;
+    // A reply or a thread parent opens its whole thread; other messages open their surroundings.
+    const threadId =
+      link.threadId ??
+      target?.tmid ??
+      (target?.tcount ? target._id : undefined);
+    const [thread, around] = await Promise.all([
+      threadId ? readThread(threadId) : undefined,
+      target && !threadId && room?._id ? readAround(room, target) : undefined,
+    ]);
+    return toolText({
+      room: {
+        id: room?._id,
+        name: room?.fname ?? room?.name,
+        type: room?.t,
+        topic: room?.topic,
+      },
+      ...(target && { message: compactMessage(target) }),
+      ...(around && { around }),
+      ...(thread && { thread }),
+    });
+  };
+
+  const recentMessages = async ({
+    roomId,
+    count,
+  }: {
+    roomId?: unknown;
+    count?: unknown;
+  }) => {
+    if (typeof roomId !== 'string') return toolError('`roomId` is required.');
+    const limit = Math.min(
+      200,
+      Math.max(1, typeof count === 'number' ? Math.floor(count) : 50)
+    );
+    const { room } = await read('get_rooms_info', { roomId });
+    let messages = await readHistory(room?.t, roomId, limit);
+    if (messages.length === 0) {
+      // shortcut: last resort pages by last update, so edited old messages can show up.
+      const { result } = await read('get_chat_syncMessages', {
+        roomId,
+        type: 'UPDATED',
+        previous: String(Date.now()),
+        count: limit * 2,
+      });
+      messages = result?.updated ?? [];
+    }
+    const newestLast = messages
+      .filter((message) => !message.tmid)
+      .sort(byTime)
+      .slice(-limit)
+      .map(compactMessage);
+    return toolText({ roomId, messages: newestLast });
+  };
+
+  const helpers: Record<
+    string,
+    (args: Record<string, unknown>) => Promise<unknown>
+  > = {
+    open_url: openUrl,
+    recent_messages: recentMessages,
+  };
+
+  const handle = async (
+    message: JsonRpcRequest
+  ): Promise<JsonRpcResponse | null> => {
+    const id = message.id ?? null;
+
+    if (message.method === 'tools/list') {
+      const response = await upstream(message);
+      const tools = ((response?.result as { tools?: McpTool[] })?.tools ??
+        []) as McpTool[];
+      return {
+        jsonrpc: '2.0',
+        id,
+        result: {
+          tools: [
+            ...HELPER_TOOLS,
+            ...tools.filter((tool) => isReadTool(tool.name)),
+          ],
+        },
+      };
+    }
+
+    if (message.method === 'tools/call') {
+      const name = message.params?.name;
+      const args = (message.params?.arguments ?? {}) as Record<string, unknown>;
+      const helper = typeof name === 'string' ? helpers[name] : undefined;
+      if (helper) {
+        onCall?.({ tool: name as string, allowed: true });
+        try {
+          return { jsonrpc: '2.0', id, result: await helper(args) };
+        } catch (error) {
+          return {
+            jsonrpc: '2.0',
+            id,
+            result: toolError(
+              error instanceof Error ? error.message : String(error)
+            ),
+          };
+        }
+      }
+      if (!isReadTool(name) || writesDespiteGet(name, args)) {
+        onCall?.({ tool: String(name), allowed: false });
+        return {
+          jsonrpc: '2.0',
+          id,
+          error: {
+            code: INVALID_PARAMS,
+            message: `Tool ${String(name)} is not available: the desktop agent can only read the workspace.`,
+          },
+        };
+      }
+      onCall?.({ tool: name, allowed: true });
+      return upstream(message);
+    }
+
+    // Protocol messages (initialize, ping, notifications) pass through unchanged.
+    return upstream(message);
+  };
+
+  return { handle };
+};
+
+const HISTORY_ROUTE_BY_ROOM_TYPE: Record<string, string> = {
+  c: 'channels.history',
+  p: 'groups.history',
+  d: 'im.history',
+};
+
+/** Reads the latest messages of a room from the REST API with a personal access token. */
+export const createRestHistoryReader =
+  ({
+    workspaceUrl,
+    userId,
+    token,
+    fetchImpl = fetch,
+  }: {
+    workspaceUrl: string;
+    userId: string;
+    token: string;
+    fetchImpl?: typeof fetch;
+  }): RestHistoryReader =>
+  async (roomType, roomId, count, window = {}) => {
+    const route = roomType ? HISTORY_ROUTE_BY_ROOM_TYPE[roomType] : undefined;
+    if (!route) return null;
+    const url = new URL(`api/v1/${route}`, workspaceUrl.replace(/\/?$/, '/'));
+    url.searchParams.set('roomId', roomId);
+    url.searchParams.set('count', String(count));
+    if (window.latest) url.searchParams.set('latest', window.latest);
+    if (window.oldest) url.searchParams.set('oldest', window.oldest);
+    const response = await fetchImpl(url, {
+      headers: { 'x-user-id': userId, 'x-auth-token': token },
+    });
+    if (!response.ok) return null;
+    const { messages } = (await response.json()) as { messages?: RawMessage[] };
+    return messages ?? null;
+  };
+
+/** Sends JSON-RPC messages to a workspace's core MCP with a personal access token. */
+export const createCoreMcpUpstream = ({
+  workspaceUrl,
+  userId,
+  token,
+  fetchImpl = fetch,
+}: {
+  workspaceUrl: string;
+  userId: string;
+  token: string;
+  fetchImpl?: typeof fetch;
+}): Upstream => {
+  const endpoint = new URL('api/v1/mcp', workspaceUrl.replace(/\/?$/, '/'))
+    .href;
+  return async (message) => {
+    const response = await fetchImpl(endpoint, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'accept': 'application/json, text/event-stream',
+        'x-user-id': userId,
+        'x-auth-token': token,
+      },
+      body: JSON.stringify(message),
+    });
+    const text = await response.text();
+    if (response.status === 202 || !text) return null;
+    // The server answers with plain JSON or with one SSE `data:` event.
+    const json = text.trimStart().startsWith('{')
+      ? text
+      : text.split('data:').pop() ?? '';
+    return JSON.parse(json) as JsonRpcResponse;
+  };
+};
+
+export type GateServer = {
+  url: string;
+  token: string;
+  close: () => Promise<void>;
+};
+
+/** Serves a gate on localhost; only a caller with the session token gets through. */
+export const startGateServer = async (gate: Gate): Promise<GateServer> => {
+  const token = randomBytes(24).toString('hex');
+  const server = createServer(async (req, res) => {
+    if (req.headers.authorization !== `Bearer ${token}`) {
+      res.writeHead(401).end();
+      return;
+    }
+    if (req.method !== 'POST') {
+      res.writeHead(405).end();
+      return;
+    }
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    let message: JsonRpcRequest;
+    try {
+      message = JSON.parse(body);
+    } catch {
+      res.writeHead(400).end();
+      return;
+    }
+    try {
+      const reply = await gate.handle(message);
+      if (!reply) {
+        res.writeHead(202).end();
+        return;
+      }
+      res
+        .writeHead(200, { 'content-type': 'application/json' })
+        .end(JSON.stringify(reply));
+    } catch (error) {
+      res.writeHead(502, { 'content-type': 'application/json' }).end(
+        JSON.stringify({
+          jsonrpc: '2.0',
+          id: message.id ?? null,
+          error: {
+            code: -32603,
+            message: error instanceof Error ? error.message : String(error),
+          },
+        })
+      );
+    }
+  });
+  await new Promise<void>((resolve) =>
+    server.listen(0, '127.0.0.1', () => resolve())
+  );
+  const { port } = server.address() as AddressInfo;
+  return {
+    url: `http://127.0.0.1:${port}/mcp`,
+    token,
+    close: () =>
+      new Promise<void>((resolve) => {
+        server.close(() => resolve());
+      }),
+  };
+};

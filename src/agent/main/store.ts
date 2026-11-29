@@ -1,0 +1,233 @@
+import { randomUUID } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
+export type Conversation = {
+  id: string;
+  workspaceUrl: string;
+  title: string;
+  agent: string;
+  acpSessionId: string | null;
+  createdAt: number;
+  updatedAt: number;
+};
+
+/** One row of a conversation transcript, in the order it happened. */
+export type EntryKind = 'user' | 'agent' | 'thought' | 'tool' | 'permission';
+
+export type Entry = {
+  id: number;
+  conversationId: string;
+  kind: EntryKind;
+  ref: string | null;
+  text: string;
+  data: unknown;
+  createdAt: number;
+};
+
+export type AgentStore = ReturnType<typeof openAgentStore>;
+
+const SCHEMA = `
+  CREATE TABLE IF NOT EXISTS conversations (
+    id TEXT PRIMARY KEY,
+    workspace_url TEXT NOT NULL,
+    title TEXT NOT NULL,
+    agent TEXT NOT NULL,
+    acp_session_id TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS conversations_recent
+    ON conversations (workspace_url, updated_at DESC);
+  CREATE TABLE IF NOT EXISTS entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    conversation_id TEXT NOT NULL REFERENCES conversations (id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    ref TEXT,
+    text TEXT NOT NULL DEFAULT '',
+    data TEXT,
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS entries_order ON entries (conversation_id, id);
+  CREATE UNIQUE INDEX IF NOT EXISTS entries_ref
+    ON entries (conversation_id, ref) WHERE ref IS NOT NULL;
+`;
+
+type ConversationRow = {
+  id: string;
+  workspace_url: string;
+  title: string;
+  agent: string;
+  acp_session_id: string | null;
+  created_at: number;
+  updated_at: number;
+};
+
+type EntryRow = {
+  id: number;
+  conversation_id: string;
+  kind: EntryKind;
+  ref: string | null;
+  text: string;
+  data: string | null;
+  created_at: number;
+};
+
+const toConversation = (row: ConversationRow): Conversation => ({
+  id: row.id,
+  workspaceUrl: row.workspace_url,
+  title: row.title,
+  agent: row.agent,
+  acpSessionId: row.acp_session_id,
+  createdAt: row.created_at,
+  updatedAt: row.updated_at,
+});
+
+const toEntry = (row: EntryRow): Entry => ({
+  id: row.id,
+  conversationId: row.conversation_id,
+  kind: row.kind,
+  ref: row.ref,
+  text: row.text,
+  data: row.data === null ? null : JSON.parse(row.data),
+  createdAt: row.created_at,
+});
+
+/** Keeps agent conversations on this device so the user can return to them. */
+export const openAgentStore = (filePath: string, now = () => Date.now()) => {
+  // SQLite creates the file but not its folder, which does not exist on the first run.
+  if (filePath !== ':memory:')
+    mkdirSync(path.dirname(filePath), { recursive: true });
+  // shortcut: plain text on disk, no encryption; secure it together with the E2EE work.
+  const db = new DatabaseSync(filePath, { enableForeignKeyConstraints: true });
+  if (filePath !== ':memory:') db.exec('PRAGMA journal_mode = WAL');
+  db.exec(SCHEMA);
+
+  const touch = db.prepare(
+    'UPDATE conversations SET updated_at = ? WHERE id = ?'
+  );
+
+  const createConversation = ({
+    workspaceUrl,
+    title,
+    agent,
+  }: {
+    workspaceUrl: string;
+    title: string;
+    agent: string;
+  }): Conversation => {
+    const id = randomUUID();
+    const at = now();
+    db.prepare(
+      'INSERT INTO conversations (id, workspace_url, title, agent, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
+    ).run(id, workspaceUrl, title, agent, at, at);
+    return {
+      id,
+      workspaceUrl,
+      title,
+      agent,
+      acpSessionId: null,
+      createdAt: at,
+      updatedAt: at,
+    };
+  };
+
+  const getConversation = (id: string): Conversation | null => {
+    const row = db
+      .prepare('SELECT * FROM conversations WHERE id = ?')
+      .get(id) as ConversationRow | undefined;
+    return row ? toConversation(row) : null;
+  };
+
+  const listConversations = (workspaceUrl?: string): Conversation[] => {
+    const rows = (
+      workspaceUrl
+        ? db
+            .prepare(
+              'SELECT * FROM conversations WHERE workspace_url = ? ORDER BY updated_at DESC'
+            )
+            .all(workspaceUrl)
+        : db
+            .prepare('SELECT * FROM conversations ORDER BY updated_at DESC')
+            .all()
+    ) as ConversationRow[];
+    return rows.map(toConversation);
+  };
+
+  const renameConversation = (id: string, title: string) => {
+    db.prepare('UPDATE conversations SET title = ? WHERE id = ?').run(
+      title,
+      id
+    );
+  };
+
+  const setSessionId = (id: string, acpSessionId: string) => {
+    db.prepare('UPDATE conversations SET acp_session_id = ? WHERE id = ?').run(
+      acpSessionId,
+      id
+    );
+  };
+
+  const deleteConversation = (id: string) => {
+    db.prepare('DELETE FROM conversations WHERE id = ?').run(id);
+  };
+
+  /**
+   * Adds a transcript entry. An entry with a `ref` (a streamed message or a tool call id)
+   * is updated in place when it comes again: `append` adds to its text, `replace` swaps it.
+   */
+  const putEntry = ({
+    conversationId,
+    kind,
+    text = '',
+    data,
+    ref,
+    mode = 'replace',
+  }: {
+    conversationId: string;
+    kind: EntryKind;
+    text?: string;
+    data?: unknown;
+    ref?: string;
+    mode?: 'append' | 'replace';
+  }) => {
+    const at = now();
+    const json = data === undefined ? null : JSON.stringify(data);
+    if (ref === undefined) {
+      db.prepare(
+        'INSERT INTO entries (conversation_id, kind, text, data, created_at) VALUES (?, ?, ?, ?, ?)'
+      ).run(conversationId, kind, text, json, at);
+    } else {
+      const merge =
+        mode === 'append'
+          ? 'text = entries.text || excluded.text'
+          : 'text = excluded.text';
+      db.prepare(
+        `INSERT INTO entries (conversation_id, kind, ref, text, data, created_at) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT (conversation_id, ref) WHERE ref IS NOT NULL
+         DO UPDATE SET ${merge}, data = COALESCE(excluded.data, entries.data)`
+      ).run(conversationId, kind, ref, text, json, at);
+    }
+    touch.run(at, conversationId);
+  };
+
+  const listEntries = (conversationId: string): Entry[] =>
+    (
+      db
+        .prepare('SELECT * FROM entries WHERE conversation_id = ? ORDER BY id')
+        .all(conversationId) as EntryRow[]
+    ).map(toEntry);
+
+  return {
+    createConversation,
+    getConversation,
+    listConversations,
+    renameConversation,
+    setSessionId,
+    deleteConversation,
+    putEntry,
+    listEntries,
+    close: () => db.close(),
+  };
+};

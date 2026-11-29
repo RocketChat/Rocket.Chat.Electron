@@ -1,5 +1,7 @@
 import { app, dialog } from 'electron';
 
+import { setupAgent } from './agent/main';
+import { startAgentWindowHandler } from './agentWindow/ipc';
 import {
   performElectronStartup,
   setupApp,
@@ -186,6 +188,8 @@ const start = async (): Promise<void> => {
   setupPowerMonitor();
   await setupUpdates();
   setupDownloads();
+  setupAgent();
+  startAgentWindowHandler();
   handleCertificatesManager();
 
   dock.setUp();

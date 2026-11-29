@@ -33,6 +33,11 @@ jest.mock('../AddServerView', () => ({
   AddServerView: () => <div data-testid='add-server-view' />,
 }));
 
+jest.mock('../AgentView/AgentPane', () => ({
+  __esModule: true,
+  AgentPane: () => <div data-testid='agent-pane' />,
+}));
+
 jest.mock('../TopBar', () => ({
   __esModule: true,
   TopBar: ({

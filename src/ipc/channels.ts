@@ -1,5 +1,11 @@
 import type { AnyAction } from 'redux';
 
+import type {
+  AgentConversation,
+  AgentEntry,
+  AgentHandOff,
+  AgentPanelEvent,
+} from '../agent/common';
 import type { Download } from '../downloads/common';
 import type { OutlookEventsResponse } from '../outlookCalendar/type';
 import type { MediaCaptureState, Server } from '../servers/common';
@@ -84,6 +90,33 @@ type ChannelToArgsMap = {
   'outlook-calendar/has-credentials': () => boolean;
   'outlook-calendar/clear-credentials': () => void;
   'outlook-calendar/set-user-token': (token: string, userId: string) => void;
+  'agent/list-conversations': (workspaceUrl?: string) => AgentConversation[];
+  'agent/create-conversation': (
+    workspaceUrl: string,
+    title: string
+  ) => AgentConversation;
+  'agent/delete-conversation': (conversationId: string) => void;
+  'agent/get-entries': (conversationId: string) => AgentEntry[];
+  'agent/prompt': (
+    conversationId: string,
+    text: string,
+    links: string[]
+  ) => { ok: true } | { ok: false; error: string };
+  'agent/cancel': (conversationId: string) => void;
+  'agent/respond-to-permission': (
+    conversationId: string,
+    requestId: string,
+    optionId: string | null
+  ) => void;
+  'agent/has-credentials': (workspaceUrl: string) => boolean;
+  'agent/save-credentials': (
+    workspaceUrl: string,
+    userId: string,
+    token: string
+  ) => { ok: true } | { ok: false; error: string };
+  'agent/event': (event: AgentPanelEvent) => void;
+  'agent/hand-off': (handOff: AgentHandOff) => void;
+  'agent/attach-view': () => AgentHandOff | null;
   'browser/open-url': (url: string) => void;
   'document-viewer/open-window': (
     url: string,

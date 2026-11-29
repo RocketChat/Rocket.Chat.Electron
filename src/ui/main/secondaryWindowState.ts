@@ -14,6 +14,7 @@ export type SecondaryWindowId =
   | 'logViewer'
   | 'downloads'
   | 'settings'
+  | 'agent'
   | 'documentViewer';
 
 export type SecondaryWindowBounds = Rectangle;

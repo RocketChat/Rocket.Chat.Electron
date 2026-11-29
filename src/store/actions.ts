@@ -1,3 +1,4 @@
+import type { AgentActionTypeToPayloadMap } from '../agent/common';
 import type { AppActionTypeToPayloadMap } from '../app/actions';
 import type { DeepLinksActionTypeToPayloadMap } from '../deepLinks/actions';
 import type { DownloadsActionTypeToPayloadMap } from '../downloads/actions';
@@ -28,6 +29,7 @@ type ActionTypeToPayloadMap = AppActionTypeToPayloadMap &
   UpdatesActionTypeToPayloadMap &
   UserPresenceActionTypeToPayloadMap &
   OutlookCalendarActionTypeToPayloadMap &
+  AgentActionTypeToPayloadMap &
   TelephonyActionTypeToPayloadMap;
 
 type RootActions = {

@@ -1,0 +1,42 @@
+import type { AgentEntry } from '../../../agent/common';
+import { AgentRow } from './AgentRow';
+import { PermissionRow } from './PermissionRow';
+import { ThoughtRow } from './ThoughtRow';
+import { ToolRow } from './ToolRow';
+import { UserRow } from './UserRow';
+import { permissionRequestId } from './transcript';
+
+type TranscriptRowProps = {
+  entry: AgentEntry;
+  respondingRequests: ReadonlySet<string>;
+  onRespondToPermission: (requestId: string, optionId: string | null) => void;
+};
+
+export const TranscriptRow = ({
+  entry,
+  respondingRequests,
+  onRespondToPermission,
+}: TranscriptRowProps) => {
+  switch (entry.kind) {
+    case 'user':
+      return <UserRow entry={entry} />;
+    case 'agent':
+      return <AgentRow entry={entry} />;
+    case 'thought':
+      return <ThoughtRow entry={entry} />;
+    case 'tool':
+      return <ToolRow entry={entry} />;
+    case 'permission':
+      return (
+        <PermissionRow
+          entry={entry}
+          isResponding={respondingRequests.has(
+            permissionRequestId(entry.ref) ?? ''
+          )}
+          onRespond={onRespondToPermission}
+        />
+      );
+    default:
+      return null;
+  }
+};

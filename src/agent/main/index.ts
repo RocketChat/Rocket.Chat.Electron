@@ -1,0 +1,233 @@
+import path from 'node:path';
+
+import type { WebContents } from 'electron';
+import { app, BrowserWindow, safeStorage } from 'electron';
+
+import { handle, invoke } from '../../ipc/main';
+import { dispatch, select } from '../../store';
+import type { AgentCredentials, AgentHandOff } from '../common';
+import { AGENT_CREDENTIALS_SAVED } from '../common';
+import type { AgentCommand, AgentManager } from './manager';
+import { createAgentManager, DEFAULT_AGENT_COMMAND } from './manager';
+import type { AgentStore } from './store';
+import { openAgentStore } from './store';
+
+const AGENT_NAME = 'claude';
+
+/** The agent is a Developer Mode experiment until it ships. */
+export const isAgentEnabled = () =>
+  select(({ isDeveloperModeEnabled }) => isDeveloperModeEnabled);
+
+const findServer = (workspaceUrl: string) =>
+  select(({ servers }) => servers.find(({ url }) => url === workspaceUrl));
+
+const readCredentials = (workspaceUrl: string) => {
+  const credentials = findServer(workspaceUrl)?.agentCredentials;
+  if (!credentials) {
+    throw new Error(
+      'Add a personal access token for this workspace to use the agent.'
+    );
+  }
+  return {
+    workspaceUrl,
+    userId: credentials.userId,
+    token: credentials.encrypted
+      ? safeStorage.decryptString(Buffer.from(credentials.token, 'base64'))
+      : credentials.token,
+  };
+};
+
+// A developer can run another ACP agent with a JSON array, e.g. ["/path/to/agent", "--flag"].
+const agentCommand = (): AgentCommand => {
+  const custom = process.env.ROCKETCHAT_DESKTOP_AGENT_COMMAND;
+  if (!custom) return DEFAULT_AGENT_COMMAND;
+  const [command, ...args] = JSON.parse(custom) as string[];
+  return { command, args };
+};
+
+// Every open agent view (in the main window or in its own window) gets the same events.
+const views = new Set<WebContents>();
+let pendingHandOff: AgentHandOff | null = null;
+let openAgentView: () => void = () => undefined;
+
+/** The agent window module registers how to open the agent view for a hand-off. */
+export const setAgentViewOpener = (open: () => void) => {
+  openAgentView = open;
+};
+
+const sendToViews = (
+  channel: 'agent/event' | 'agent/hand-off',
+  payload: unknown,
+  targets: Iterable<WebContents> = views
+) => {
+  for (const webContents of targets) {
+    if (webContents.isDestroyed()) continue;
+    // The view answers each message; nothing waits for that answer.
+    void (invoke as (...args: unknown[]) => Promise<unknown>)(
+      webContents,
+      channel,
+      payload
+    ).catch(() => undefined);
+  }
+};
+
+export const handOffToAgent = (handOff: AgentHandOff) => {
+  const latest = [...views].pop();
+  if (latest && !latest.isDestroyed()) {
+    BrowserWindow.fromWebContents(latest)?.show();
+    sendToViews('agent/hand-off', handOff, [latest]);
+    return;
+  }
+  pendingHandOff = handOff;
+  openAgentView();
+};
+
+let store: AgentStore | undefined;
+let manager: AgentManager | undefined;
+
+const getStore = () => {
+  store ??= openAgentStore(
+    path.join(app.getPath('userData'), 'agent', 'conversations.db')
+  );
+  return store;
+};
+
+const getManager = () => {
+  manager ??= createAgentManager({
+    store: getStore(),
+    workingDirectory: path.join(app.getPath('userData'), 'agent', 'workspace'),
+    getCredentials: async (workspaceUrl) => readCredentials(workspaceUrl),
+    command: agentCommand(),
+    emit: (event) => sendToViews('agent/event', event),
+  });
+  return manager;
+};
+
+const requireEnabled = () => {
+  if (!isAgentEnabled()) throw new Error('The agent needs Developer Mode.');
+};
+
+const verifyToken = async (
+  workspaceUrl: string,
+  userId: string,
+  token: string
+) => {
+  const response = await fetch(new URL('api/v1/me', workspaceUrl), {
+    headers: { 'x-user-id': userId, 'x-auth-token': token },
+  });
+  if (!response.ok) {
+    throw new Error(
+      'The workspace did not accept this user ID and token. Check both and try again.'
+    );
+  }
+};
+
+const encrypt = (token: string): AgentCredentials['token'] =>
+  safeStorage.encryptString(token).toString('base64');
+
+export const setupAgent = () => {
+  handle('agent/attach-view', async (webContents) => {
+    views.add(webContents);
+    webContents.once('destroyed', () => views.delete(webContents));
+    const handOff = pendingHandOff;
+    pendingHandOff = null;
+    return handOff;
+  });
+
+  handle('agent/list-conversations', async (_, workspaceUrl) => {
+    requireEnabled();
+    return getStore().listConversations(workspaceUrl);
+  });
+
+  handle('agent/create-conversation', async (_, workspaceUrl, title) => {
+    requireEnabled();
+    return getStore().createConversation({
+      workspaceUrl,
+      title,
+      agent: AGENT_NAME,
+    });
+  });
+
+  handle('agent/delete-conversation', async (_, conversationId) => {
+    requireEnabled();
+    await getManager().close(conversationId);
+    getStore().deleteConversation(conversationId);
+  });
+
+  handle('agent/get-entries', async (_, conversationId) => {
+    requireEnabled();
+    return getStore()
+      .listEntries(conversationId)
+      .map(({ kind, ref, text, data, createdAt }) => ({
+        kind,
+        ref,
+        text,
+        data,
+        createdAt,
+      }));
+  });
+
+  handle('agent/prompt', async (_, conversationId, text, links) => {
+    requireEnabled();
+    // The answer streams to the panel as events; the call only reports a failure to start.
+    const done = getManager().prompt(conversationId, { text, links });
+    try {
+      await Promise.race([
+        done,
+        new Promise((resolve) => setTimeout(resolve, 0)),
+      ]);
+      done.catch(() => undefined);
+      return { ok: true as const };
+    } catch (error) {
+      return {
+        ok: false as const,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  });
+
+  handle('agent/cancel', async (_, conversationId) => {
+    await manager?.cancel(conversationId);
+  });
+
+  handle(
+    'agent/respond-to-permission',
+    async (_, conversationId, requestId, optionId) => {
+      await manager?.respondToPermission(conversationId, requestId, optionId);
+    }
+  );
+
+  handle('agent/has-credentials', async (_, workspaceUrl) =>
+    Boolean(findServer(workspaceUrl)?.agentCredentials)
+  );
+
+  handle('agent/save-credentials', async (_, workspaceUrl, userId, token) => {
+    try {
+      requireEnabled();
+      await verifyToken(workspaceUrl, userId.trim(), token.trim());
+      const encrypted = safeStorage.isEncryptionAvailable();
+      dispatch({
+        type: AGENT_CREDENTIALS_SAVED,
+        payload: {
+          url: workspaceUrl,
+          agentCredentials: {
+            userId: userId.trim(),
+            token: encrypted ? encrypt(token.trim()) : token.trim(),
+            encrypted,
+          },
+        },
+      });
+      return { ok: true as const };
+    } catch (error) {
+      return {
+        ok: false as const,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  });
+
+  app.on('before-quit', () => {
+    void manager?.closeAll();
+    store?.close();
+  });
+};

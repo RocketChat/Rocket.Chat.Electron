@@ -1,5 +1,6 @@
 {
   "contextMenu": {
+    "sendToAgent": "Enviar para o agente",
     "cut": "Recor&tar",
     "copy": "&Copiar",
     "paste": "Co&lar",
@@ -633,5 +634,49 @@
     "exceptionExpires": "Expira em: {{date}}",
     "moreExceptions": "... e mais {{count}}",
     "noExceptions": "Nenhuma exceção de versão configurada"
+  },
+  "agent": {
+    "title": "Agente",
+    "openInWindow": "Abrir em nova janela",
+    "showInMainWindow": "Mostrar na janela principal",
+    "workspace": "Workspace",
+    "conversations": "Conversas",
+    "newConversation": "Nova conversa",
+    "deleteConversation": "Excluir conversa",
+    "noConversations": "Ainda não há conversas neste workspace.",
+    "noWorkspaces": "Adicione um workspace para usar o agente.",
+    "empty": {
+      "title": "Nenhuma conversa aberta",
+      "description": "Clique com o botão direito em uma mensagem e escolha Enviar para o agente, ou inicie uma nova conversa."
+    },
+    "composerPlaceholder": "Pergunte ao agente sobre este workspace",
+    "send": "Enviar",
+    "stop": "Parar",
+    "removeLink": "Remover link",
+    "removeQuote": "Remover citação",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "thinking": "Pensando",
+    "status": {
+      "starting": "Iniciando o agente…",
+      "working": "O agente está trabalhando…",
+      "error": "O agente parou por causa de um erro."
+    },
+    "tool": {
+      "running": "Executando",
+      "done": "Concluído",
+      "failed": "Falhou"
+    },
+    "permission": {
+      "answered": "Resposta: {{option}}",
+      "cancelled": "Cancelado"
+    },
+    "credentials": {
+      "title": "Conecte o agente a este workspace",
+      "description": "O agente lê este workspace com um token de acesso pessoal. Crie um em Rocket.Chat > Conta > Tokens de acesso pessoal.",
+      "userId": "ID do usuário",
+      "token": "Token de acesso pessoal",
+      "save": "Salvar"
+    }
   }
 }

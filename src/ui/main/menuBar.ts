@@ -44,6 +44,7 @@ import {
   SIDE_BAR_SERVER_REMOVE,
   SIDE_BAR_SERVER_TOGGLE_MUTE,
   SIDE_BAR_SETTINGS_BUTTON_CLICKED,
+  SIDE_BAR_AGENT_BUTTON_CLICKED,
   WEBVIEW_SERVER_RELOADED,
   WINDOW_BOUNDS_RESET,
 } from '../actions';
@@ -1273,6 +1274,17 @@ export const selectServerSwitcherMenuTemplate = createSelector(
           dispatch({ type: SIDE_BAR_DOWNLOADS_BUTTON_CLICKED });
         },
       },
+      ...on(isDeveloperModeEnabled, () => [
+        {
+          id: 'agent',
+          label: t('agent.title'),
+          type: 'checkbox',
+          checked: currentView === 'agent',
+          click: () => {
+            dispatch({ type: SIDE_BAR_AGENT_BUTTON_CLICKED });
+          },
+        } as MenuItemConstructorOptions,
+      ]),
       ...on(isAddNewServersEnabled, () => [
         {
           id: 'addNewServer',

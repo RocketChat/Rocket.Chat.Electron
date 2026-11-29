@@ -89,6 +89,8 @@ export const ServerSwitcher = () => {
     switch (currentView) {
       case 'add-new-server':
         return t('sidebar.addNewServer');
+      case 'agent':
+        return t('agent.title');
       default:
         return activeServer
           ? formatServerTitle(activeServer.title ?? activeServer.url)

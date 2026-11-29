@@ -1,5 +1,6 @@
 {
   "contextMenu": {
+    "sendToAgent": "Send to agent",
     "cut": "Cu&t",
     "copy": "&Copy",
     "paste": "&Paste",
@@ -1009,6 +1010,50 @@
         "linux.xdg.tel": "Linux xdg-mime points click-to-call (tel:) at Rocket.Chat",
         "linux.xdg.callto": "Linux xdg-mime points click-to-conference (callto:) at Rocket.Chat"
       }
+    }
+  },
+  "agent": {
+    "title": "Agent",
+    "openInWindow": "Open in new window",
+    "showInMainWindow": "Show in main window",
+    "workspace": "Workspace",
+    "conversations": "Conversations",
+    "newConversation": "New conversation",
+    "deleteConversation": "Delete conversation",
+    "noConversations": "No conversations in this workspace yet.",
+    "noWorkspaces": "Add a workspace to use the agent.",
+    "empty": {
+      "title": "No conversation is open",
+      "description": "Right-click a message and choose Send to agent, or start a new conversation."
+    },
+    "composerPlaceholder": "Ask the agent about this workspace",
+    "send": "Send",
+    "stop": "Stop",
+    "removeLink": "Remove link",
+    "removeQuote": "Remove quote",
+    "copy": "Copy",
+    "copied": "Copied",
+    "thinking": "Thinking",
+    "status": {
+      "starting": "Starting the agent…",
+      "working": "The agent is working…",
+      "error": "The agent stopped because of an error."
+    },
+    "tool": {
+      "running": "Running",
+      "done": "Done",
+      "failed": "Failed"
+    },
+    "permission": {
+      "answered": "Answered: {{option}}",
+      "cancelled": "Cancelled"
+    },
+    "credentials": {
+      "title": "Connect the agent to this workspace",
+      "description": "The agent reads this workspace with a personal access token. Create one in Rocket.Chat > Account > Personal access tokens.",
+      "userId": "User ID",
+      "token": "Personal access token",
+      "save": "Save"
     }
   }
 }

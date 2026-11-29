@@ -36,7 +36,21 @@ export type Gate = {
   handle: (message: JsonRpcRequest) => Promise<JsonRpcResponse | null>;
 };
 
+const INVALID_REQUEST = -32600;
+const METHOD_NOT_FOUND = -32601;
 const INVALID_PARAMS = -32602;
+
+// MCP methods that only read, besides tools, which the gate filters itself.
+const READ_METHODS = new Set([
+  'initialize',
+  'ping',
+  'resources/list',
+  'resources/templates/list',
+  'resources/read',
+  'prompts/list',
+  'prompts/get',
+  'completion/complete',
+]);
 
 // Core MCP tools mirror REST routes; `get_*` tools map to GET routes, which only read.
 export const isReadTool = (name: unknown): name is string =>
@@ -52,7 +66,10 @@ const DM_CREATING_READS = new Set([
 export const writesDespiteGet = (
   name: string,
   args: Record<string, unknown>
-): boolean => DM_CREATING_READS.has(name) && 'username' in args;
+): boolean =>
+  // The im.* routes are aliases of the dm.* routes.
+  DM_CREATING_READS.has(name.replace(/^get_im_/, 'get_dm_')) &&
+  'username' in args;
 
 const HELPER_TOOLS: McpTool[] = [
   {
@@ -407,6 +424,19 @@ export const createGate = ({
   const handle = async (
     message: JsonRpcRequest
   ): Promise<JsonRpcResponse | null> => {
+    // A batch or another shape has no method the gate can check.
+    if (
+      typeof message !== 'object' ||
+      message === null ||
+      Array.isArray(message) ||
+      typeof message.method !== 'string'
+    ) {
+      return {
+        jsonrpc: '2.0',
+        id: null,
+        error: { code: INVALID_REQUEST, message: 'Send one JSON-RPC request.' },
+      };
+    }
     const id = message.id ?? null;
 
     if (message.method === 'tools/list') {
@@ -462,8 +492,22 @@ export const createGate = ({
       return response;
     }
 
-    // Protocol messages (initialize, ping, notifications) pass through unchanged.
-    return upstream(message);
+    // Protocol messages and reads pass through unchanged; any other method is refused.
+    if (
+      READ_METHODS.has(message.method) ||
+      message.method.startsWith('notifications/')
+    ) {
+      return upstream(message);
+    }
+    if (message.id === undefined) return null;
+    return {
+      jsonrpc: '2.0',
+      id,
+      error: {
+        code: METHOD_NOT_FOUND,
+        message: `Method ${message.method} is not available: the desktop agent can only read the workspace.`,
+      },
+    };
   };
 
   return { handle };
@@ -496,8 +540,10 @@ export const createRestHistoryReader =
     url.searchParams.set('count', String(count));
     if (window.latest) url.searchParams.set('latest', window.latest);
     if (window.oldest) url.searchParams.set('oldest', window.oldest);
+    // A redirect could carry the token to another host, so none is followed.
     const response = await fetchImpl(url, {
       headers: { 'x-user-id': userId, 'x-auth-token': token },
+      redirect: 'error',
     });
     if (!response.ok) return null;
     const { messages } = (await response.json()) as { messages?: RawMessage[] };
@@ -528,6 +574,8 @@ export const createCoreMcpUpstream = ({
         'x-auth-token': token,
       },
       body: JSON.stringify(message),
+      // A redirect could carry the token to another host, so none is followed.
+      redirect: 'error',
     });
     const text = await response.text();
     if (response.status === 202 || !text) return null;

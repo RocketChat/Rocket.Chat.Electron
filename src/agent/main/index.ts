@@ -164,8 +164,10 @@ const verifyToken = async (
   userId: string,
   token: string
 ) => {
+  // A redirect could carry the token to another host, so none is followed.
   const response = await fetch(new URL('api/v1/me', workspaceUrl), {
     headers: { 'x-user-id': userId, 'x-auth-token': token },
+    redirect: 'error',
   });
   if (!response.ok) {
     throw new Error(

@@ -140,11 +140,39 @@ describe('createGate', () => {
     const refused = await gate.handle(
       call('get_dm_messages', { username: 'bob' })
     );
+    // The im.* routes are aliases of the dm.* routes.
+    const refusedAlias = await gate.handle(
+      call('get_im_messages', { username: 'bob' })
+    );
     await gate.handle(call('get_dm_messages', { roomId: 'RID' }));
 
     expect(refused?.error?.message).toMatch(/can only read/);
+    expect(refusedAlias?.error?.message).toMatch(/can only read/);
     expect(calls).toEqual([
       { name: 'get_dm_messages', args: { roomId: 'RID' } },
+    ]);
+  });
+
+  it('refuses a batch and every method that is not a read', async () => {
+    const upstream = jest.fn<ReturnType<Upstream>, Parameters<Upstream>>(
+      async () => null
+    );
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+    const batch = [call('post_chat_sendMessage', { rid: 'RID', msg: 'hi' })];
+
+    const refusedBatch = await gate.handle(batch as unknown as JsonRpcRequest);
+    const refusedMethod = await gate.handle({
+      jsonrpc: '2.0',
+      id: 7,
+      method: 'resources/subscribe',
+      params: { uri: 'x' },
+    });
+    await gate.handle({ jsonrpc: '2.0', id: 8, method: 'ping' });
+
+    expect(refusedBatch?.error?.code).toBe(-32600);
+    expect(refusedMethod?.error?.message).toMatch(/can only read/);
+    expect(upstream.mock.calls.map(([request]) => request.method)).toEqual([
+      'ping',
     ]);
   });
 
@@ -375,6 +403,7 @@ describe('createCoreMcpUpstream', () => {
       'x-user-id': 'U',
       'x-auth-token': 'T',
     });
+    expect(init.redirect).toBe('error');
   });
 });
 
@@ -403,6 +432,7 @@ describe('createRestHistoryReader', () => {
       'x-user-id': 'U',
       'x-auth-token': 'T',
     });
+    expect(init.redirect).toBe('error');
 
     await read('c', 'RID', 10, { latest: '2026-11-20T10:00:00.000Z' });
     const [windowed] = fetchImpl.mock.calls[1] as unknown as [URL];

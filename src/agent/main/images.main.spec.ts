@@ -53,7 +53,11 @@ describe('resolveAgentImage', () => {
     expect(calls()).toEqual([
       {
         url: `${WORKSPACE}file-upload/F1/a.png`,
-        headers: { 'x-user-id': 'U', 'x-auth-token': 'T' },
+        headers: {
+          'x-user-id': 'U',
+          'x-auth-token': 'T',
+          'cookie': 'rc_uid=U; rc_token=T',
+        },
       },
     ]);
   });

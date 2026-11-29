@@ -26,6 +26,7 @@ describe('openAgentStore', () => {
         text: 'Summarize this',
         data: { links: ['https://chat.example.com/channel/release'] },
       });
+      store.setSetting('agent.config', { model: 'sonnet' });
       store.close();
 
       const reopened = openAgentStore(file, now);
@@ -40,6 +41,8 @@ describe('openAgentStore', () => {
           data: { links: ['https://chat.example.com/channel/release'] },
         }),
       ]);
+      expect(reopened.getSetting('agent.config')).toEqual({ model: 'sonnet' });
+      expect(reopened.getSetting('missing')).toBeNull();
       reopened.close();
     } finally {
       rmSync(dir, { recursive: true, force: true });

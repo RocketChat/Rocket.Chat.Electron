@@ -57,6 +57,10 @@ const SCHEMA = `
     url TEXT NOT NULL,
     PRIMARY KEY (conversation_id, url)
   );
+  CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
 `;
 
 type ConversationRow = {
@@ -237,6 +241,19 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
         .all(conversationId) as EntryRow[]
     ).map(toEntry);
 
+  const getSetting = <T>(key: string): T | null => {
+    const row = db
+      .prepare('SELECT value FROM settings WHERE key = ?')
+      .get(key) as { value: string } | undefined;
+    return row ? (JSON.parse(row.value) as T) : null;
+  };
+
+  const setSetting = (key: string, value: unknown) => {
+    db.prepare(
+      'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value'
+    ).run(key, JSON.stringify(value));
+  };
+
   return {
     createConversation,
     getConversation,
@@ -248,6 +265,8 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     listEntries,
     addSeenUrls,
     hasSeenUrl,
+    getSetting,
+    setSetting,
     close: () => db.close(),
   };
 };

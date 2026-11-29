@@ -7,7 +7,7 @@ import type { AgentImageResolution } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
 import { ImageSourceBadge } from './ImageSourceBadge';
 import type { ViewerImage } from './ImageViewer';
-import { ImageViewer, openImageMenu } from './ImageViewer';
+import { ImageViewer, openImageMenu, THUMBNAIL_BORDER } from './ImageViewer';
 
 // An answer renders again on every streamed chunk; resolve each image once.
 const resolutions = new Map<string, Promise<AgentImageResolution>>();
@@ -136,7 +136,10 @@ export const AgentImage = ({
               ? { height: '10rem', width: 'auto', maxWidth: '20rem' }
               : { maxWidth: 'min(100%, 30rem)', maxHeight: '20rem' }),
             objectFit: compact ? 'cover' : 'contain',
+            boxSizing: 'border-box',
+            border: THUMBNAIL_BORDER,
             borderRadius: 8,
+            background: 'var(--rcx-color-surface-tint)',
             cursor: 'zoom-in',
           }}
         />

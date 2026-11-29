@@ -5,8 +5,11 @@ import { mkdirSync } from 'node:fs';
 import { Readable, Writable } from 'node:stream';
 
 import type {
+  LoadSessionResponse,
   NewSessionResponse,
   PromptResponse,
+  SessionConfigOption,
+  SetSessionConfigOptionResponse,
 } from '@agentclientprotocol/sdk';
 import {
   client,
@@ -15,6 +18,7 @@ import {
   PROTOCOL_VERSION,
 } from '@agentclientprotocol/sdk';
 
+import type { AgentConfigOption } from '../common';
 import type { GateServer } from './gate';
 import {
   createCoreMcpUpstream,
@@ -24,7 +28,11 @@ import {
 } from './gate';
 import type { AgentStore } from './store';
 import type { EntryPatch, PromptInput, SessionUpdate } from './transcript';
-import { buildPrompt, createTranscriptBuilder } from './transcript';
+import {
+  buildPrompt,
+  createTranscriptBuilder,
+  promptImages,
+} from './transcript';
 
 export type WorkspaceCredentials = {
   workspaceUrl: string;
@@ -54,7 +62,8 @@ export type AgentEvent =
       conversationId: string;
       status: 'starting' | 'ready' | 'working' | 'stopped' | 'error';
       message?: string;
-    };
+    }
+  | { type: 'config'; options: AgentConfigOption[] };
 
 // shortcut: Claude through the ACP adapter from npm, which needs Node on PATH; ship an agent registry later.
 export const DEFAULT_AGENT_COMMAND: AgentCommand = {
@@ -70,6 +79,40 @@ const ISOLATED_SESSION_META = {
   claudeCode: { options: { settingSources: [] } },
 };
 
+// The picker offers the model, its effort and fast mode. The mode stays "ask first", and
+// workflows that start many agents stay off: this assistant only reads the workspace.
+const SHOWN_CONFIG_CATEGORIES = new Set(['model', 'thought_level', 'speed']);
+
+const shownConfig = (
+  options: SessionConfigOption[] | null | undefined
+): AgentConfigOption[] =>
+  (options ?? []).flatMap((option) =>
+    option.type === 'select' &&
+    SHOWN_CONFIG_CATEGORIES.has(option.category ?? '')
+      ? [
+          {
+            id: option.id,
+            name: option.name,
+            category: option.category ?? '',
+            currentValue: option.currentValue,
+            options: option.options
+              .flatMap((item) => ('group' in item ? item.options : [item]))
+              .map(({ value, name, description }) => ({
+                value,
+                name,
+                description,
+              })),
+          },
+        ]
+      : []
+  );
+
+const isOffered = (option: AgentConfigOption | undefined, value: string) =>
+  Boolean(option?.options.some((item) => item.value === value));
+
+const CONFIG_CHOICES = 'agent.config';
+const CONFIG_OPTIONS = 'agent.configOptions';
+
 type Running = {
   process: ChildProcess;
   gate: GateServer;
@@ -79,6 +122,7 @@ type Running = {
   close: () => void;
   prompt: (input: PromptInput, turnId: string) => Promise<string>;
   cancel: () => Promise<void>;
+  applyChoices: () => Promise<void>;
   permissions: Map<string, (optionId: string | null) => void>;
 };
 
@@ -97,6 +141,15 @@ export const createAgentManager = ({
   command?: AgentCommand;
 }) => {
   const running = new Map<string, Promise<Running>>();
+
+  // The user's choices apply to every session; the last options an agent offered let the
+  // picker show before a session starts.
+  const choices = () =>
+    store.getSetting<Record<string, string>>(CONFIG_CHOICES) ?? {};
+  const publishConfig = (options: AgentConfigOption[]) => {
+    store.setSetting(CONFIG_OPTIONS, options);
+    emit({ type: 'config', options });
+  };
 
   const record = (conversationId: string, patch: EntryPatch) => {
     store.putEntry({ conversationId, ...patch });
@@ -135,6 +188,10 @@ export const createAgentManager = ({
 
     const app = client({ name: 'Rocket.Chat Desktop' })
       .onNotification(methods.client.session.update, ({ params }) => {
+        if (params.update.sessionUpdate === 'config_option_update') {
+          publishConfig(shownConfig(params.update.configOptions));
+          return;
+        }
         onUpdate(params.update as SessionUpdate);
       })
       .onRequest(
@@ -230,12 +287,15 @@ export const createAgentManager = ({
       // Replayed history is already in the store; updates are ignored while loading.
       const loaded = async (sessionId: string) => {
         try {
-          await agent.request(methods.agent.session.load, {
-            sessionId,
-            cwd: workingDirectory,
-            mcpServers,
-            _meta: ISOLATED_SESSION_META,
-          });
+          ({ configOptions } = await agent.request<LoadSessionResponse>(
+            methods.agent.session.load,
+            {
+              sessionId,
+              cwd: workingDirectory,
+              mcpServers,
+              _meta: ISOLATED_SESSION_META,
+            }
+          ));
           return true;
         } catch {
           // The agent lost this session (for example its files were removed); start a new one.
@@ -244,6 +304,7 @@ export const createAgentManager = ({
       };
 
       let sessionId = conversation.acpSessionId;
+      let configOptions: SessionConfigOption[] | null | undefined;
       const resumed = Boolean(
         sessionId &&
           init.agentCapabilities?.loadSession &&
@@ -259,6 +320,7 @@ export const createAgentManager = ({
           }
         );
         sessionId = created.sessionId;
+        configOptions = created.configOptions;
         store.setSessionId(conversationId, sessionId);
       }
 
@@ -269,6 +331,33 @@ export const createAgentManager = ({
       });
 
       const activeSessionId = sessionId as string;
+      // Saved choices win over the agent's own values, also after a model change resets
+      // the effort. They go in the agent's order, so the model comes before its effort.
+      const setOption = (configId: string, value: string) =>
+        agent.request<SetSessionConfigOptionResponse>(
+          methods.agent.session.setConfigOption,
+          { sessionId: activeSessionId, configId, value }
+        );
+      const applyChoices = async () => {
+        const saved = choices();
+        for (const { id } of shownConfig(configOptions)) {
+          const option = shownConfig(configOptions).find(
+            (item) => item.id === id
+          );
+          const value = saved[id];
+          if (option?.currentValue === value || !isOffered(option, value))
+            continue;
+          try {
+            // eslint-disable-next-line no-await-in-loop -- each choice changes the options the next one checks
+            configOptions = (await setOption(id, value)).configOptions;
+          } catch {
+            // The agent refused this choice; it keeps its own value.
+          }
+        }
+        if (configOptions) publishConfig(shownConfig(configOptions));
+      };
+      await applyChoices();
+
       const state: Running = {
         process: child,
         gate,
@@ -283,7 +372,20 @@ export const createAgentManager = ({
             sessionId: activeSessionId,
           });
         },
+        applyChoices,
         prompt: async (input, turnId) => {
+          if (
+            input.images?.length &&
+            !init.agentCapabilities?.promptCapabilities?.image
+          ) {
+            emit({
+              type: 'status',
+              conversationId,
+              status: 'error',
+              message: 'This agent cannot read images.',
+            });
+            return 'refusal';
+          }
           const build = createTranscriptBuilder(turnId);
           onUpdate = (update) => {
             const patch = build(update);
@@ -365,16 +467,42 @@ export const createAgentManager = ({
 
   return {
     prompt: async (conversationId: string, input: PromptInput) => {
+      // Refuse an image Claude cannot read before the turn shows.
+      promptImages(input.images ?? []);
       // The message shows at once, while the agent process may still be starting.
       const turnId = randomUUID();
+      const { links = [], images = [] } = input;
       record(conversationId, {
         kind: 'user',
         ref: `user:${turnId}`,
         text: input.text,
-        data: input.links?.length ? { links: input.links } : undefined,
+        data:
+          links.length || images.length
+            ? {
+                ...(links.length && { links }),
+                ...(images.length && { images }),
+              }
+            : undefined,
         mode: 'replace',
       });
       return (await get(conversationId)).prompt(input, turnId);
+    },
+    /** The options for the picker, with the user's choices, before or during a session. */
+    getConfig: (): AgentConfigOption[] => {
+      const saved = choices();
+      return (store.getSetting<AgentConfigOption[]>(CONFIG_OPTIONS) ?? []).map(
+        (option) =>
+          isOffered(option, saved[option.id])
+            ? { ...option, currentValue: saved[option.id] }
+            : option
+      );
+    },
+    setConfig: async (configId: string, value: string) => {
+      store.setSetting(CONFIG_CHOICES, { ...choices(), [configId]: value });
+      const sessions = await Promise.all(
+        [...running.values()].map((session) => session.catch(() => null))
+      );
+      await Promise.all(sessions.map((session) => session?.applyChoices()));
     },
     cancel: async (conversationId: string) => {
       const session = running.get(conversationId);

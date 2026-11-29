@@ -9,6 +9,8 @@ import type { ImageSource } from './ImageSourceBadge';
 import { ImageSourceBadge } from './ImageSourceBadge';
 
 const MAX_ZOOM = 8;
+/** Frames a thumbnail, so an image with a background like the panel's keeps its edge. */
+export const THUMBNAIL_BORDER = '1px solid var(--rcx-color-stroke-light)';
 // The toolbar and the caption take this much of the window height.
 const CHROME_HEIGHT = 160;
 
@@ -52,7 +54,8 @@ export type ViewerImage = {
   src: string;
   alt: string;
   caption: string;
-  source: ImageSource;
+  /** Where an image of the answer comes from; the user's own attachments have none. */
+  source?: ImageSource;
 };
 
 type ImageViewerProps = {
@@ -408,7 +411,7 @@ export const ImageViewer = ({
           fontScale='c1'
         >
           {/* The source stays in view after the thumbnail is covered. */}
-          <ImageSourceBadge {...source} />
+          {source && <ImageSourceBadge {...source} />}
           <Box withTruncatedText>
             {gallery ? `${caption} (${index + 1}/${images.length})` : caption}
           </Box>

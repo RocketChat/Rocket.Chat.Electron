@@ -2,11 +2,30 @@ import {
   Box,
   Button,
   Chip,
+  Icon,
   IconButton,
+  Tag,
   TextAreaInput,
 } from '@rocket.chat/fuselage';
-import type { KeyboardEvent, Ref } from 'react';
+import type {
+  ClipboardEvent,
+  Dispatch,
+  DragEvent,
+  KeyboardEvent,
+  RefObject,
+  SetStateAction,
+} from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import type { AgentConfigOption, AgentMention } from '../../../agent/common';
+import { MAX_PROMPT_IMAGES } from '../../../agent/common';
+import { AttachedImages } from './AttachedImages';
+import { ConfigMenu } from './ConfigMenu';
+import type { MentionTrigger } from './MentionPopup';
+import { MentionPopup, mentionText, useMentionPopup } from './MentionPopup';
+import { WorkspacePicker } from './WorkspacePicker';
+import { imageFiles, readAttachment } from './attachments';
 
 type ComposerProps = {
   text: string;
@@ -15,11 +34,21 @@ type ComposerProps = {
   onRemoveLink: (link: string) => void;
   quote: string | null;
   onRemoveQuote: () => void;
+  images: string[];
+  onImagesChange: Dispatch<SetStateAction<string[]>>;
+  config: AgentConfigOption[];
+  onConfigChange: (configId: string, value: string) => void;
+  onError: (message: string) => void;
+  onMention: (mention: AgentMention) => void;
+  workspaces: { url: string; title: string }[];
+  workspaceUrl: string | null;
+  workspaceLocked: boolean;
+  onSelectWorkspace: (url: string) => void;
   isWorking: boolean;
   disabled: boolean;
   onSend: () => void;
   onStop: () => void;
-  inputRef: Ref<HTMLTextAreaElement>;
+  inputRef: RefObject<HTMLTextAreaElement | null>;
 };
 
 export const Composer = ({
@@ -29,6 +58,16 @@ export const Composer = ({
   onRemoveLink,
   quote,
   onRemoveQuote,
+  images,
+  onImagesChange,
+  config,
+  onConfigChange,
+  onError,
+  onMention,
+  workspaces,
+  workspaceUrl,
+  workspaceLocked,
+  onSelectWorkspace,
   isWorking,
   disabled,
   onSend,
@@ -36,12 +75,82 @@ export const Composer = ({
   inputRef,
 }: ComposerProps) => {
   const { t } = useTranslation();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [caret, setCaret] = useState(0);
+  const pendingCaret = useRef<number | null>(null);
+
+  // Like the workspace composer: the picked name replaces what was typed after `@` or `#`.
+  const selectMention = (mention: AgentMention, trigger: MentionTrigger) => {
+    const inserted = `${mentionText(mention)} `;
+    onTextChange(text.slice(0, trigger.start) + inserted + text.slice(caret));
+    onMention(mention);
+    pendingCaret.current = trigger.start + inserted.length;
+  };
+  const mentions = useMentionPopup({
+    workspaceUrl: disabled ? null : workspaceUrl,
+    text,
+    caret,
+    onSelect: selectMention,
+  });
+
+  useLayoutEffect(() => {
+    const position = pendingCaret.current;
+    if (position === null) return;
+    pendingCaret.current = null;
+    inputRef.current?.setSelectionRange(position, position);
+    setCaret(position);
+  }, [text, inputRef]);
   const canSend =
     !disabled &&
     !isWorking &&
-    (text.trim() !== '' || links.length > 0 || !!quote);
+    (text.trim() !== '' || links.length > 0 || !!quote || images.length > 0);
+
+  const attach = async (files: File[]) => {
+    const room = MAX_PROMPT_IMAGES - images.length;
+    if (files.length > room) {
+      onError(t('agent.attachment.tooMany', { count: MAX_PROMPT_IMAGES }));
+    }
+    const read = await Promise.allSettled(
+      files.slice(0, Math.max(0, room)).map(readAttachment)
+    );
+    if (read.some(({ status }) => status === 'rejected')) {
+      onError(t('agent.attachment.unreadable'));
+    }
+    const added = read.flatMap((result) =>
+      result.status === 'fulfilled' ? [result.value] : []
+    );
+    if (added.length) onImagesChange((current) => [...current, ...added]);
+  };
+
+  const handlePaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+    const files = imageFiles(event.clipboardData.files);
+    if (files.length === 0) return;
+    event.preventDefault();
+    void attach(files);
+  };
+
+  const handleDragOver = (event: DragEvent) => {
+    if (!disabled && event.dataTransfer.types.includes('Files')) {
+      event.preventDefault();
+    }
+  };
+
+  const handleDrop = (event: DragEvent) => {
+    if (disabled) return;
+    event.preventDefault();
+    const files = [...event.dataTransfer.files];
+    if (imageFiles(files).length < files.length) {
+      onError(t('agent.attachment.unreadable'));
+    }
+    void attach(imageFiles(files));
+  };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (!event.nativeEvent.isComposing && mentions.handleKeyDown(event)) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     // An IME uses Enter to commit its candidate, not to send.
     if (
       event.key !== 'Enter' ||
@@ -62,6 +171,8 @@ export const Composer = ({
       padding={12}
       borderBlockStartWidth={1}
       borderColor='extra-light'
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
     >
       {quote && (
         <Box
@@ -107,6 +218,28 @@ export const Composer = ({
           ))}
         </Box>
       )}
+      {images.length > 0 && (
+        <AttachedImages
+          images={images}
+          size={56}
+          onRemove={(index) =>
+            onImagesChange((current) => current.filter((_, i) => i !== index))
+          }
+        />
+      )}
+      {mentions.trigger && workspaceUrl && (
+        <MentionPopup
+          workspaceUrl={workspaceUrl}
+          kind={mentions.trigger.kind}
+          items={mentions.items}
+          active={mentions.active}
+          listboxId={mentions.listboxId}
+          onSelect={(mention) =>
+            mentions.trigger && selectMention(mention, mentions.trigger)
+          }
+          onHover={mentions.setActive}
+        />
+      )}
       <Box display='flex'>
         <TextAreaInput
           ref={inputRef}
@@ -114,14 +247,53 @@ export const Composer = ({
           value={text}
           placeholder={t('agent.composerPlaceholder')}
           aria-label={t('agent.composerPlaceholder')}
+          role='combobox'
+          aria-autocomplete='list'
+          aria-expanded={Boolean(mentions.trigger)}
+          aria-controls={mentions.trigger ? mentions.listboxId : undefined}
+          aria-activedescendant={
+            mentions.trigger ? mentions.activeId : undefined
+          }
           disabled={disabled}
-          onChange={(event) =>
-            onTextChange((event.target as HTMLTextAreaElement).value)
+          onChange={(event) => {
+            const input = event.target as HTMLTextAreaElement;
+            onTextChange(input.value);
+            setCaret(input.selectionStart);
+          }}
+          onSelect={(event) =>
+            setCaret((event.target as HTMLTextAreaElement).selectionStart)
           }
           onKeyDown={handleKeyDown}
+          onPaste={handlePaste}
         />
       </Box>
-      <Box display='flex' justifyContent='flex-end' gap={8}>
+      <Box display='flex' flexWrap='wrap' alignItems='center' gap={8}>
+        <IconButton
+          small
+          icon='clip'
+          title={t('agent.attach')}
+          aria-label={t('agent.attach')}
+          disabled={disabled}
+          onClick={() => fileInput.current?.click()}
+        />
+        <input
+          ref={fileInput}
+          type='file'
+          accept='image/*'
+          multiple
+          hidden
+          onChange={(event) => {
+            void attach([...(event.target.files ?? [])]);
+            // The same file can be chosen again after it is removed.
+            event.target.value = '';
+          }}
+        />
+        <ConfigMenu
+          options={config}
+          disabled={disabled}
+          onChange={onConfigChange}
+        />
+        <Box flexGrow={1} />
         {isWorking ? (
           <Button small danger icon='stop' onClick={onStop}>
             {t('agent.stop')}
@@ -137,6 +309,22 @@ export const Composer = ({
             {t('agent.send')}
           </Button>
         )}
+      </Box>
+      <Box display='flex' alignItems='center' gap={8}>
+        <WorkspacePicker
+          workspaces={workspaces}
+          workspaceUrl={workspaceUrl}
+          locked={workspaceLocked}
+          onSelect={onSelectWorkspace}
+        />
+        <Box flexGrow={1} />
+        <Tag
+          icon={<Icon name='lock' size='x12' />}
+          title={t('agent.readOnly.description')}
+          tabIndex={0}
+        >
+          {t('agent.readOnly.label')}
+        </Tag>
       </Box>
     </Box>
   );

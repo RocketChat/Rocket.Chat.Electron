@@ -4,8 +4,11 @@ import type {
   AgentConversation,
   AgentEntry,
   AgentHandOff,
+  AgentConfigOption,
   AgentImageResolution,
+  AgentMention,
   AgentPanelEvent,
+  AgentPromptInput,
 } from '../agent/common';
 import type { Download } from '../downloads/common';
 import type { OutlookEventsResponse } from '../outlookCalendar/type';
@@ -100,9 +103,19 @@ type ChannelToArgsMap = {
   'agent/get-entries': (conversationId: string) => AgentEntry[];
   'agent/prompt': (
     conversationId: string,
-    text: string,
-    links: string[]
+    input: AgentPromptInput
   ) => { ok: true } | { ok: false; error: string };
+  'agent/search-mentions': (
+    workspaceUrl: string,
+    kind: AgentMention['kind'],
+    term: string
+  ) => AgentMention[];
+  'agent/mention-avatar': (
+    workspaceUrl: string,
+    mention: AgentMention
+  ) => string | null;
+  'agent/get-config': () => AgentConfigOption[];
+  'agent/set-config': (configId: string, value: string) => AgentConfigOption[];
   'agent/cancel': (conversationId: string) => void;
   'agent/respond-to-permission': (
     conversationId: string,

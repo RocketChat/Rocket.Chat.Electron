@@ -13,7 +13,9 @@ import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 
 import type {
+  AgentConfigOption,
   AgentConversation,
+  AgentMention,
   AgentEntry,
   AgentHandOff,
   AgentPanelEvent,
@@ -24,6 +26,7 @@ import type { RootState } from '../../../store/rootReducer';
 import { Composer } from './Composer';
 import { ConversationList } from './ConversationList';
 import { CredentialsForm } from './CredentialsForm';
+import { mentionText } from './MentionPopup';
 import { TranscriptLog } from './TranscriptLog';
 import { applyEntryPatch, conversationTitle } from './transcript';
 
@@ -83,6 +86,9 @@ export const AgentView = ({
   const [text, setText] = useState('');
   const [links, setLinks] = useState<string[]>([]);
   const [quote, setQuote] = useState<string | null>(null);
+  const [images, setImages] = useState<string[]>([]);
+  const [mentions, setMentions] = useState<AgentMention[]>([]);
+  const [config, setConfig] = useState<AgentConfigOption[]>([]);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // A conversation created by this view starts empty; loading it could drop the first patches.
   const createdConversationId = useRef<string | null>(null);
@@ -131,6 +137,7 @@ export const AgentView = ({
   }, [selectedId]);
 
   const handleEvent = useStableCallback((event: AgentPanelEvent) => {
+    if (event.type === 'config') setConfig(event.options);
     if (event.type === 'entry' && event.conversationId === selectedId) {
       setEntries((current) => applyEntryPatch(current, event.patch));
     }
@@ -172,6 +179,9 @@ export const AgentView = ({
     invoke('agent/attach-view')
       .then((handOff) => handOff && applyHandOff(handOff))
       .catch((caught) => setError(errorMessage(caught)));
+    invoke('agent/get-config')
+      .then(setConfig)
+      .catch((caught) => setError(errorMessage(caught)));
     return () => {
       unhandleEvent();
       unhandleHandOff();
@@ -180,6 +190,8 @@ export const AgentView = ({
 
   const selectWorkspace = (url: string) => {
     setPickedWorkspaceUrl(url);
+    // A user or a room belongs to the workspace it was picked in.
+    setMentions([]);
     setSelectedId(null);
     setError(null);
   };
@@ -207,6 +219,11 @@ export const AgentView = ({
       .filter(Boolean)
       .join('\n\n');
     const sentLinks = links;
+    const sentImages = images;
+    // A mention the user deleted from the text is not sent.
+    const sentMentions = mentions.filter((mention) =>
+      prompt.includes(mentionText(mention))
+    );
     setError(null);
     try {
       let conversationId = selectedId;
@@ -225,16 +242,24 @@ export const AgentView = ({
       setText('');
       setLinks([]);
       setQuote(null);
-      const result = await invoke(
-        'agent/prompt',
-        conversationId,
-        prompt,
-        sentLinks
-      );
+      setImages([]);
+      setMentions([]);
+      const result = await invoke('agent/prompt', conversationId, {
+        text: prompt,
+        links: sentLinks,
+        images: sentImages,
+        mentions: sentMentions,
+      });
       if (!result.ok) setError(result.error);
     } catch (caught) {
       setError(errorMessage(caught));
     }
+  };
+
+  const changeConfig = (configId: string, value: string) => {
+    invoke('agent/set-config', configId, value)
+      .then(setConfig)
+      .catch((caught) => setError(errorMessage(caught)));
   };
 
   const stop = () => {
@@ -374,7 +399,13 @@ export const AgentView = ({
               >
                 <States>
                   <StatesIcon name='ai' />
-                  <StatesTitle>{t('agent.empty.title')}</StatesTitle>
+                  <StatesTitle>
+                    {t('agent.empty.title', {
+                      workspace:
+                        workspaces.find(({ url }) => url === workspaceUrl)
+                          ?.title ?? '',
+                    })}
+                  </StatesTitle>
                   <StatesSubtitle>
                     {t('agent.empty.description')}
                   </StatesSubtitle>
@@ -405,6 +436,24 @@ export const AgentView = ({
               }
               quote={quote}
               onRemoveQuote={() => setQuote(null)}
+              images={images}
+              onImagesChange={setImages}
+              config={config}
+              onConfigChange={changeConfig}
+              onError={setError}
+              onMention={(mention) =>
+                setMentions((current) =>
+                  current.some(
+                    ({ kind, id }) => kind === mention.kind && id === mention.id
+                  )
+                    ? current
+                    : [...current, mention]
+                )
+              }
+              workspaces={workspaces}
+              workspaceUrl={workspaceUrl}
+              workspaceLocked={selectedId !== null}
+              onSelectWorkspace={selectWorkspace}
               isWorking={isWorking}
               disabled={hasCredentials !== true}
               onSend={send}

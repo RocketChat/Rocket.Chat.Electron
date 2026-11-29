@@ -1023,10 +1023,10 @@
     "noConversations": "No conversations in this workspace yet.",
     "noWorkspaces": "Add a workspace to use the agent.",
     "empty": {
-      "title": "No conversation is open",
+      "title": "What do you want to know about {{workspace}}?",
       "description": "Right-click a message and choose Send to agent, or start a new conversation."
     },
-    "composerPlaceholder": "Ask the agent about this workspace",
+    "composerPlaceholder": "Ask about this workspace. Paste links or images.",
     "send": "Send",
     "stop": "Stop",
     "removeLink": "Remove link",
@@ -1073,6 +1073,30 @@
       "external": "External image",
       "from": "From {{host}}",
       "approved": "Loaded after you approved its URL."
+    },
+    "attach": "Attach images",
+    "attachment": {
+      "caption": "Attached image {{index}}",
+      "remove": "Remove image",
+      "unreadable": "The agent reads only images. One or more files were not added.",
+      "tooMany": "A message can have up to {{count}} images."
+    },
+    "config": {
+      "title": "Model and effort"
+    },
+    "readOnly": {
+      "label": "Read-only",
+      "description": "The agent reads this workspace with your access token.\nIt cannot send, edit, delete or react to anything."
+    },
+    "mention": {
+      "people": "People",
+      "rooms": "Rooms",
+      "none": "No results"
+    },
+    "workspacePicker": {
+      "title": "Workspace the agent reads",
+      "locked": "This conversation reads {{workspace}}. Start a new conversation to use another workspace.",
+      "only": "The agent reads {{workspace}}."
     }
   }
 }

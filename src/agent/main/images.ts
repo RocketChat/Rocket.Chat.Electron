@@ -52,7 +52,12 @@ export const resolveAgentImage = async ({
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const headers: Record<string, string> =
       credentials && target.origin === workspaceOrigin
-        ? { 'x-user-id': credentials.userId, 'x-auth-token': credentials.token }
+        ? {
+            'x-user-id': credentials.userId,
+            'x-auth-token': credentials.token,
+            // Avatars read the login from cookies when the workspace hides them from guests.
+            'cookie': `rc_uid=${credentials.userId}; rc_token=${credentials.token}`,
+          }
         : {};
     // eslint-disable-next-line no-await-in-loop -- each hop depends on the previous answer
     response = await fetchImpl(target, { headers, redirect: 'manual' });

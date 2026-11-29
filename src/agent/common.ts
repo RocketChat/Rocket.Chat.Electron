@@ -53,6 +53,49 @@ export type AgentStatus =
   | 'stopped'
   | 'error';
 
+/** A user or a room the user picked with `@` or `#` in the composer. */
+export type AgentPresence = 'online' | 'away' | 'busy' | 'offline';
+
+export type AgentMention =
+  | {
+      kind: 'user';
+      id: string;
+      username: string;
+      name?: string;
+      status?: AgentPresence;
+    }
+  | {
+      kind: 'room';
+      id: string;
+      name: string;
+      fname?: string;
+      /** `c` for a public room, `p` for a private one. */
+      type: 'c' | 'p';
+      team?: boolean;
+    };
+
+/** One message from the composer. */
+export type AgentPromptInput = {
+  text: string;
+  links: string[];
+  /** Data URLs of the images the user attached. */
+  images: string[];
+  mentions: AgentMention[];
+};
+
+/** The most images one message can carry. */
+export const MAX_PROMPT_IMAGES = 10;
+
+/** A choice the agent offers for its sessions, such as the model or its effort. */
+export type AgentConfigOption = {
+  id: string;
+  name: string;
+  /** ACP category, such as `model`, `thought_level` or `speed`. */
+  category: string;
+  currentValue: string;
+  options: { value: string; name: string; description?: string | null }[];
+};
+
 /** What the main process tells the panel while an agent works. */
 export type AgentPanelEvent =
   | {
@@ -78,7 +121,8 @@ export type AgentPanelEvent =
       conversationId: string;
       status: AgentStatus;
       message?: string;
-    };
+    }
+  | { type: 'config'; options: AgentConfigOption[] };
 
 /** What "Send to agent" hands to the panel. */
 export type AgentHandOff = {

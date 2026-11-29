@@ -21,6 +21,7 @@ import { AGENT_CREDENTIALS_SAVED } from '../common';
 import { imageFileFromDataUrl, resolveAgentImage } from './images';
 import type { AgentCommand, AgentManager } from './manager';
 import { createAgentManager, DEFAULT_AGENT_COMMAND } from './manager';
+import { mentionAvatarUrl, searchMentions } from './mentions';
 import type { AgentStore } from './store';
 import { openAgentStore } from './store';
 
@@ -179,10 +180,10 @@ export const setupAgent = () => {
       }));
   });
 
-  handle('agent/prompt', async (_, conversationId, text, links) => {
+  handle('agent/prompt', async (_, conversationId, input) => {
     requireEnabled();
     // The answer streams to the panel as events; the call only reports a failure to start.
-    const done = getManager().prompt(conversationId, { text, links });
+    const done = getManager().prompt(conversationId, input);
     try {
       await Promise.race([
         done,
@@ -272,6 +273,41 @@ export const setupAgent = () => {
       });
     }
   );
+
+  handle('agent/search-mentions', async (_, workspaceUrl, kind, term) => {
+    requireEnabled();
+    return searchMentions({
+      credentials: readCredentials(workspaceUrl),
+      kind,
+      term,
+    });
+  });
+
+  handle('agent/mention-avatar', async (_, workspaceUrl, mention) => {
+    requireEnabled();
+    const src = mentionAvatarUrl(workspaceUrl, mention);
+    if (!src) return null;
+    const avatar = await resolveAgentImage({
+      src,
+      workspaceUrl,
+      credentials: readCredentials(workspaceUrl),
+      isSeen: () => true,
+      approved: false,
+    });
+    return avatar.kind === 'loaded' ? avatar.dataUrl : null;
+  });
+
+  handle('agent/get-config', async () => {
+    requireEnabled();
+    return getManager().getConfig();
+  });
+
+  handle('agent/set-config', async (_, configId, value) => {
+    requireEnabled();
+    const manager = getManager();
+    await manager.setConfig(configId, value);
+    return manager.getConfig();
+  });
 
   handle('agent/cancel', async (_, conversationId) => {
     await manager?.cancel(conversationId);

@@ -1,11 +1,12 @@
 import { Box, Chip } from '@rocket.chat/fuselage';
 
 import type { AgentEntry } from '../../../agent/common';
+import { AttachedImages } from './AttachedImages';
 
-const userLinks = (data: unknown): string[] => {
-  const links = (data as { links?: unknown } | undefined)?.links;
-  return Array.isArray(links)
-    ? links.filter((link) => typeof link === 'string')
+const strings = (data: unknown, key: 'links' | 'images'): string[] => {
+  const list = (data as Record<string, unknown> | undefined)?.[key];
+  return Array.isArray(list)
+    ? list.filter((item) => typeof item === 'string')
     : [];
 };
 
@@ -27,10 +28,13 @@ export const UserRow = ({ entry }: { entry: AgentEntry }) => (
         overflowWrap: 'anywhere',
       }}
     >
+      {strings(entry.data, 'images').length > 0 && (
+        <AttachedImages images={strings(entry.data, 'images')} size={96} />
+      )}
       {entry.text}
-      {userLinks(entry.data).length > 0 && (
+      {strings(entry.data, 'links').length > 0 && (
         <Box display='flex' flexWrap='wrap' gap={4}>
-          {userLinks(entry.data).map((link) => (
+          {strings(entry.data, 'links').map((link) => (
             <Chip key={link} title={link} renderDismissSymbol={() => null}>
               {link}
             </Chip>

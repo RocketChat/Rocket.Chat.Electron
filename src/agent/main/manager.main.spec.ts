@@ -92,6 +92,7 @@ jest.mock('@agentclientprotocol/sdk', () => {
           new: method('session/new'),
           load: method('session/load'),
           setMode: method('session/set_mode'),
+          setConfigOption: method('session/set_config_option'),
           prompt: method('session/prompt'),
           cancel: method('session/cancel'),
         },
@@ -110,6 +111,18 @@ jest.mock('@agentclientprotocol/sdk', () => {
 const FAKE_AGENT = `
 const fs = require('fs');
 const send = (message) => process.stdout.write(JSON.stringify(message) + '\\n');
+// Like the Claude adapter: each model has its own effort levels, and a model change resets the effort.
+const efforts = { opus: ['low', 'high'], sonnet: ['low', 'medium'] };
+const config = { model: 'opus', effort: 'high', mode: 'auto' };
+const select = (id, category, values) => ({
+  id, name: id, category, type: 'select', currentValue: config[id],
+  options: values.map((value) => ({ value, name: value.toUpperCase() })),
+});
+const configOptions = () => [
+  select('model', 'model', Object.keys(efforts)),
+  select('effort', 'thought_level', efforts[config.model]),
+  select('mode', 'mode', ['default', 'auto']),
+];
 require('readline').createInterface({ input: process.stdin }).on('line', (line) => {
   const message = JSON.parse(line);
   if (message.id === undefined) return;
@@ -121,7 +134,11 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
     case 'session/load':
       return send({ jsonrpc: '2.0', id: message.id, error: { code: -32002, message: 'Session not found' } });
     case 'session/new':
-      return reply({ sessionId: 'new-session' });
+      return reply({ sessionId: 'new-session', configOptions: configOptions() });
+    case 'session/set_config_option':
+      config[message.params.configId] = message.params.value;
+      if (message.params.configId === 'model') config.effort = efforts[config.model][0];
+      return reply({ configOptions: configOptions() });
     case 'session/set_mode':
       return reply({});
     case 'session/prompt':
@@ -203,6 +220,45 @@ describe('createAgentManager', () => {
       expect(store.getConversation(conversation.id)?.acpSessionId).toBe(
         'new-session'
       );
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it('applies the saved model before the saved effort, and offers only the shown options', async () => {
+    const { store, manager } = setup();
+    // Saved in this order on purpose: the effort must still follow the model.
+    store.setSetting('agent.config', { effort: 'medium', model: 'sonnet' });
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Models',
+      agent: 'claude',
+    });
+    const current = () =>
+      manager
+        .getConfig()
+        .map(({ id, currentValue }) => `${id}=${currentValue}`);
+
+    try {
+      await manager.prompt(conversation.id, { text: 'Hello' });
+
+      expect(
+        requests()
+          .filter(({ method }) => method === 'session/set_config_option')
+          .map(({ params }) => `${params.configId}=${params.value}`)
+      ).toEqual(['model=sonnet', 'effort=medium']);
+      expect(current()).toEqual(['model=sonnet', 'effort=medium']);
+      expect(events).toContainEqual({
+        type: 'config',
+        options: manager.getConfig(),
+      });
+
+      await manager.setConfig('effort', 'low');
+      expect(current()).toEqual(['model=sonnet', 'effort=low']);
+      expect(store.getSetting('agent.config')).toEqual({
+        effort: 'low',
+        model: 'sonnet',
+      });
     } finally {
       await manager.closeAll();
     }

@@ -24,7 +24,12 @@ type ToolState = {
   status: string;
   kind?: string;
   input?: string;
+  startedAt: number;
+  endedAt?: number;
 };
+
+const isFinished = (status: string) =>
+  status === 'completed' || status === 'failed';
 
 const MAX_INPUT_PREVIEW = 500;
 
@@ -40,7 +45,10 @@ const preview = (value: unknown): string | undefined => {
  * Turns the agent's stream of updates into transcript rows. Text that arrives after a
  * tool call starts a new row, so the transcript keeps the order the user saw.
  */
-export const createTranscriptBuilder = (turnId: string) => {
+export const createTranscriptBuilder = (
+  turnId: string,
+  now: () => number = Date.now
+) => {
   let segment = 0;
   let segmentKind: EntryKind | null = null;
   const tools = new Map<string, ToolState>();
@@ -56,18 +64,28 @@ export const createTranscriptBuilder = (turnId: string) => {
   const toolPatch = (update: ToolCallFields): EntryPatch => {
     segmentKind = null;
     const previous = tools.get(update.toolCallId);
+    const status = update.status ?? previous?.status ?? 'pending';
+    const startedAt = previous?.startedAt ?? now();
     const state: ToolState = {
       title: update.title ?? previous?.title ?? 'Tool',
-      status: update.status ?? previous?.status ?? 'pending',
+      status,
       kind: update.kind ?? previous?.kind,
       input: preview(update.rawInput) ?? previous?.input,
+      startedAt,
+      endedAt: previous?.endedAt ?? (isFinished(status) ? now() : undefined),
     };
     tools.set(update.toolCallId, state);
     return {
       kind: 'tool',
       ref: `tool:${update.toolCallId}`,
       text: state.title,
-      data: { status: state.status, kind: state.kind, input: state.input },
+      data: {
+        status: state.status,
+        kind: state.kind,
+        input: state.input,
+        startedAt: state.startedAt,
+        endedAt: state.endedAt,
+      },
       mode: 'replace',
     };
   };

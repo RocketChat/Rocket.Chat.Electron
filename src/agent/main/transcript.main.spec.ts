@@ -6,7 +6,8 @@ import {
 
 describe('createTranscriptBuilder', () => {
   it('keeps text, tool calls and later text as separate rows in order', () => {
-    const build = createTranscriptBuilder('t1');
+    const clock = [1000, 1400];
+    const build = createTranscriptBuilder('t1', () => clock.shift() ?? 0);
 
     const patches = [
       build({
@@ -52,6 +53,8 @@ describe('createTranscriptBuilder', () => {
           status: 'pending',
           kind: undefined,
           input: '{"url":"https://x"}',
+          startedAt: 1000,
+          endedAt: undefined,
         },
         mode: 'replace',
       },
@@ -63,6 +66,8 @@ describe('createTranscriptBuilder', () => {
           status: 'completed',
           kind: undefined,
           input: '{"url":"https://x"}',
+          startedAt: 1000,
+          endedAt: 1400,
         },
         mode: 'replace',
       },

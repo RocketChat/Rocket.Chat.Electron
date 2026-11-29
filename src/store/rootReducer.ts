@@ -24,6 +24,7 @@ import {
   telephonyGlobalShortcutRegistrationStatus,
   telephonyPreferredServer,
 } from '../telephony/reducers';
+import { agentActivity } from '../ui/reducers/agentActivity';
 import { availableBrowsers } from '../ui/reducers/availableBrowsers';
 import { currentView } from '../ui/reducers/currentView';
 import { dialogs } from '../ui/reducers/dialogs';
@@ -85,6 +86,7 @@ import {
 } from '../updates/reducers';
 
 export const rootReducer = combineReducers({
+  agentActivity,
   allowedJitsiServers,
   allowInsecureOutlookConnections,
   outlookCalendarSyncInterval,

@@ -8,12 +8,23 @@ export type AgentCredentials = {
 };
 
 export const AGENT_CREDENTIALS_SAVED = 'agent/credentials-saved';
+export const AGENT_ACTIVITY_CHANGED = 'agent/activity-changed';
+
+/**
+ * The conversations that need a mark in the UI, by id: a turn still running, or an
+ * answer that ended while no open view showed its conversation.
+ */
+export type AgentActivity = Record<
+  string,
+  { workspaceUrl: Server['url']; state: 'working' | 'unread' }
+>;
 
 export type AgentActionTypeToPayloadMap = {
   [AGENT_CREDENTIALS_SAVED]: {
     url: Server['url'];
     agentCredentials: AgentCredentials | undefined;
   };
+  [AGENT_ACTIVITY_CHANGED]: AgentActivity;
 };
 
 export type AgentConversation = {

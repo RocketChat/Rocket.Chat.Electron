@@ -151,6 +151,13 @@ export const TabBarButtonWrapper = styled.div`
   }
 `;
 
+// Like the downloads button: full strength while the agent works or has an unread answer.
+export const AgentButtonWrapper = styled(TabBarButtonWrapper)`
+  &[data-active='true'] button {
+    opacity: 1;
+  }
+`;
+
 type TabProps = {
   isSelected: boolean;
   isCompact: boolean;

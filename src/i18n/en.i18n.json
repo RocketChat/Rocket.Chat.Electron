@@ -1102,6 +1102,10 @@
       "people": "People",
       "rooms": "Rooms",
       "none": "No results"
+    },
+    "activity": {
+      "working": "Working…",
+      "unread": "New answer"
     }
   }
 }

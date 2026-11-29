@@ -49,6 +49,8 @@ type AgentViewProps = {
   headerActions?: ReactNode;
   /** Lets the host bring the view forward when "Send to agent" reaches it. */
   onHandOff?: () => void;
+  /** False while the host hides the view; an answer that ends then is unread. */
+  isVisible?: boolean;
 };
 
 /** The agent: conversations per workspace, the transcript and the composer. */
@@ -56,6 +58,7 @@ export const AgentView = ({
   defaultWorkspaceUrl,
   headerActions,
   onHandOff,
+  isVisible = true,
 }: AgentViewProps) => {
   const { t } = useTranslation();
   const servers = useSelector(({ servers }: RootState) => servers);
@@ -148,6 +151,13 @@ export const AgentView = ({
       isCurrent = false;
     };
   }, [selectedId]);
+
+  // The main process marks an answer unread only when no view shows its conversation.
+  useEffect(() => {
+    invoke('agent/view-conversation', isVisible ? selectedId : null).catch(
+      () => undefined
+    );
+  }, [isVisible, selectedId]);
 
   const handleEvent = useStableCallback((event: AgentPanelEvent) => {
     if (event.type === 'config') setConfig(event.options);

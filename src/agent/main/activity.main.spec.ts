@@ -1,0 +1,68 @@
+import type { AgentActivity, AgentStatus } from '../common';
+import { nextAgentActivity, withoutConversation } from './activity';
+
+const WORKSPACE = 'https://chat.example.com/';
+
+// Plays a run of statuses for one conversation, the way the manager emits them.
+const play = (statuses: AgentStatus[], isViewed: boolean) => {
+  let activity: AgentActivity = {};
+  let previous: AgentStatus | undefined;
+  const seen: (string | undefined)[] = [];
+  for (const status of statuses) {
+    activity = nextAgentActivity(activity, {
+      conversationId: 'c1',
+      workspaceUrl: WORKSPACE,
+      previous,
+      status,
+      isViewed,
+    });
+    previous = status;
+    seen.push(activity.c1?.state);
+  }
+  return seen;
+};
+
+describe('nextAgentActivity', () => {
+  it('keeps a first turn working while the agent starts, then marks it unread when nobody looks', () => {
+    expect(play(['starting', 'ready', 'working', 'ready'], false)).toEqual([
+      'working',
+      'working',
+      'working',
+      'unread',
+    ]);
+  });
+
+  it('clears the mark when the turn ends in an open view', () => {
+    expect(play(['working', 'ready'], true)).toEqual(['working', undefined]);
+  });
+
+  it('marks a turn that fails or stops as unread', () => {
+    expect(play(['starting', 'error'], false)).toEqual(['working', 'unread']);
+    expect(play(['working', 'stopped'], false)).toEqual(['working', 'unread']);
+  });
+
+  it('leaves an unread answer alone when an idle agent process stops', () => {
+    expect(play(['working', 'ready', 'stopped'], false)).toEqual([
+      'working',
+      'unread',
+      'unread',
+    ]);
+  });
+
+  it('returns the same object when nothing changes, so nothing is published', () => {
+    const activity: AgentActivity = {
+      c1: { workspaceUrl: WORKSPACE, state: 'working' },
+    };
+    expect(
+      nextAgentActivity(activity, {
+        conversationId: 'c1',
+        workspaceUrl: WORKSPACE,
+        previous: 'starting',
+        status: 'working',
+        isViewed: false,
+      })
+    ).toBe(activity);
+    expect(withoutConversation(activity, 'other')).toBe(activity);
+    expect(withoutConversation(activity, 'c1')).toEqual({});
+  });
+});

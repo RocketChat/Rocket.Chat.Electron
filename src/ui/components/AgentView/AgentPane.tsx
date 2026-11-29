@@ -54,6 +54,7 @@ export const AgentPane = () => {
       <AgentView
         defaultWorkspaceUrl={returnUrl}
         onHandOff={showHere}
+        isVisible={isVisible}
         headerActions={
           <Button
             small

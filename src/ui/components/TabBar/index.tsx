@@ -10,12 +10,14 @@ import {
   SIDE_BAR_AGENT_BUTTON_CLICKED,
 } from '../../actions';
 import { isDarwin } from '../../utils/platform';
+import { AgentActivityGlyph } from '../AgentView/AgentActivityGlyph';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { useServers } from '../hooks/useServers';
 import { useShellTheme } from '../hooks/useShellTheme';
 import { useSorting } from '../hooks/useSorting';
 import WorkspaceTab from './WorkspaceTab';
 import {
+  AgentButtonWrapper,
   TabBarButtonWrapper,
   DragSpacer,
   Strip,
@@ -54,6 +56,22 @@ export const TabBar = ({
   const isAgentViewOpen = useSelector(
     ({ currentView }: RootState) => currentView === 'agent'
   );
+  const agentActivity = useSelector(
+    ({ agentActivity }: RootState) => agentActivity
+  );
+  // A removed workspace hides its conversations, so it hides their marks too.
+  const agentStates = Object.values(agentActivity)
+    .filter(({ workspaceUrl }) =>
+      servers.some(({ url }) => url === workspaceUrl)
+    )
+    .map(({ state }) => state);
+  const isAgentWorking = agentStates.includes('working');
+  const hasAgentUnread = agentStates.includes('unread');
+  const agentLabel = [
+    t('agent.title'),
+    ...(isAgentWorking ? [t('agent.activity.working')] : []),
+    ...(hasAgentUnread ? [t('agent.activity.unread')] : []),
+  ];
 
   const isTransparentWindowEnabled = useSelector(
     ({ isTransparentWindowEnabled }: RootState) => isTransparentWindowEnabled
@@ -197,17 +215,23 @@ export const TabBar = ({
         )}
       </TabList>
       {isDeveloperModeEnabled && (
-        <TabBarButtonWrapper>
+        <AgentButtonWrapper data-active={isAgentWorking || hasAgentUnread}>
           <IconButton
             medium
-            icon='stars'
+            icon={
+              <AgentActivityGlyph
+                size='x24'
+                working={isAgentWorking}
+                unread={hasAgentUnread}
+              />
+            }
             pressed={isAgentViewOpen}
             aria-pressed={isAgentViewOpen}
-            title={t('agent.title')}
-            aria-label={t('agent.title')}
+            title={agentLabel.join('\n')}
+            aria-label={agentLabel.join(', ')}
             onClick={() => dispatch({ type: SIDE_BAR_AGENT_BUTTON_CLICKED })}
           />
-        </TabBarButtonWrapper>
+        </AgentButtonWrapper>
       )}
       <DragSpacer orientation={orientation} />
       {trailingSlot}

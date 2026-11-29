@@ -5,16 +5,18 @@ import {
   Option,
   SelectLegacy,
   TextInput,
-  Throbber,
 } from '@rocket.chat/fuselage';
 import type { OptionProps } from '@rocket.chat/fuselage';
 import type { MouseEvent } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSelector } from 'react-redux';
 
 import type { AgentConversation, AgentStatus } from '../../../agent/common';
+import type { RootState } from '../../../store/rootReducer';
+import { AgentActivityGlyph } from './AgentActivityGlyph';
 import { WorkspaceIcon } from './WorkspaceIcon';
-import { ConversationCard } from './styles';
+import { ACTIVITY_BLUE, ActivityDot, ConversationCard } from './styles';
 
 const UNITS: [string, number][] = [
   ['week', 7 * 86_400_000],
@@ -49,36 +51,6 @@ export const shortTimeAgo = (
 const agentName = (agent: string) =>
   agent.charAt(0).toUpperCase() + agent.slice(1);
 
-// The legacy Select is the one that renders custom options; the value of each is the workspace URL.
-const renderWorkspaceOption = (props: OptionProps) => (
-  <Option {...props} avatar={<WorkspaceIcon url={String(props.value)} />} />
-);
-
-const renderSelectedWorkspace = ({
-  value,
-  label,
-}: {
-  value: string;
-  label: string;
-}) => (
-  <Box
-    is='span'
-    display='flex'
-    alignItems='center'
-    flexGrow={1}
-    gap={8}
-    marginInline={4}
-    minWidth={0}
-    fontScale='p2'
-    color='default'
-  >
-    <WorkspaceIcon url={value} />
-    <Box is='span' withTruncatedText>
-      {label}
-    </Box>
-  </Box>
-);
-
 type ConversationListProps = {
   workspaces: { url: string; title: string }[];
   workspaceUrl: string | null;
@@ -104,11 +76,68 @@ export const ConversationList = ({
   statuses,
 }: ConversationListProps) => {
   const { t, i18n } = useTranslation();
+  const activity = useSelector(({ agentActivity }: RootState) => agentActivity);
+  const unreadWorkspaces = new Set(
+    Object.values(activity).flatMap(({ workspaceUrl, state }) =>
+      state === 'unread' ? [workspaceUrl] : []
+    )
+  );
   const [search, setSearch] = useState('');
   const term = search.trim().toLowerCase();
   const shown = term
     ? conversations.filter(({ title }) => title.toLowerCase().includes(term))
     : conversations;
+
+  // The legacy Select is the one that renders custom options; the value of each is the workspace URL.
+  const renderWorkspaceOption = (props: OptionProps) => (
+    <Option
+      {...props}
+      avatar={
+        <Box is='span' position='relative' display='flex'>
+          <WorkspaceIcon url={String(props.value)} />
+          {unreadWorkspaces.has(String(props.value)) && (
+            <ActivityDot size={8} />
+          )}
+        </Box>
+      }
+    />
+  );
+
+  // A dot after the name tells that another workspace has an unread answer.
+  const renderSelectedWorkspace = ({
+    value,
+    label,
+  }: {
+    value: string;
+    label: string;
+  }) => (
+    <Box
+      is='span'
+      display='flex'
+      alignItems='center'
+      flexGrow={1}
+      gap={8}
+      marginInline={4}
+      minWidth={0}
+      fontScale='p2'
+      color='default'
+    >
+      <WorkspaceIcon url={value} />
+      <Box is='span' withTruncatedText>
+        {label}
+      </Box>
+      {[...unreadWorkspaces].some((url) => url !== value) && (
+        <Box
+          is='span'
+          flexShrink={0}
+          width={8}
+          height={8}
+          borderRadius='full'
+          style={{ backgroundColor: ACTIVITY_BLUE }}
+        />
+      )}
+    </Box>
+  );
 
   return (
     <Box
@@ -171,7 +200,14 @@ export const ConversationList = ({
         {shown.map((conversation) => {
           const isSelected = conversation.id === selectedId;
           const status = statuses[conversation.id]?.status;
-          const isWorking = status === 'working' || status === 'starting';
+          const isWorking = activity[conversation.id]?.state === 'working';
+          const isUnread = activity[conversation.id]?.state === 'unread';
+          const isError = !isWorking && status === 'error';
+          const statusText =
+            (isWorking && t('agent.activity.working')) ||
+            (isError && t('agent.status.error')) ||
+            (isUnread && t('agent.activity.unread')) ||
+            null;
           return (
             <ConversationCard key={conversation.id} data-selected={isSelected}>
               <Box
@@ -229,13 +265,14 @@ export const ConversationList = ({
                     gap={4}
                     flexGrow={1}
                     minWidth={0}
-                    color={status === 'error' ? 'danger' : 'hint'}
+                    color={
+                      (isError && 'danger') || (isUnread && 'info') || 'hint'
+                    }
                   >
-                    {isWorking && <Throbber size='x8' inheritColor />}
-                    {status === 'error' && <Icon name='warning' size='x16' />}
-                    {(isWorking || status === 'error') && (
+                    {isError && <Icon name='warning' size='x16' />}
+                    {statusText && (
                       <Box is='span' withTruncatedText>
-                        {t(`agent.status.${status}`)}
+                        {statusText}
                       </Box>
                     )}
                   </Box>
@@ -249,7 +286,11 @@ export const ConversationList = ({
                       .filter(Boolean)
                       .join('\n')}
                   >
-                    <Icon name='stars' size='x16' />
+                    <AgentActivityGlyph
+                      size='x16'
+                      working={isWorking}
+                      unread={isUnread}
+                    />
                   </Box>
                 </Box>
               </Box>

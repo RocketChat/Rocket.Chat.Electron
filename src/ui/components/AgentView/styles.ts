@@ -1,3 +1,4 @@
+import { keyframes } from '@emotion/react';
 import styled from '@emotion/styled';
 
 // Native <details> keeps the collapsed state keyboard accessible with no extra code.
@@ -41,4 +42,40 @@ export const ConversationCard = styled.li`
   &[data-selected='true'] {
     background-color: var(--rcx-color-surface-selected);
   }
+`;
+
+// The blue of a download in progress, so both mean "something for you" in every theme.
+export const ACTIVITY_BLUE = 'var(--rcx-color-font-info, #095ad2)';
+
+const pulse = keyframes`
+  50% {
+    opacity: 0.4;
+  }
+`;
+
+// The stars of the agent: blue and pulsing while a turn runs.
+export const ActivityGlyph = styled.span`
+  position: relative;
+  display: inline-flex;
+
+  &[data-working='true'] {
+    color: ${ACTIVITY_BLUE};
+    animation: ${pulse} 1.4s ease-in-out infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+`;
+
+// Like the dot of a finished download nobody has opened yet.
+export const ActivityDot = styled.span<{ size: number }>`
+  position: absolute;
+  top: ${({ size }) => -size / 4}px;
+  right: ${({ size }) => -size / 4}px;
+  width: ${({ size }) => size}px;
+  height: ${({ size }) => size}px;
+  border-radius: 50%;
+  background-color: ${ACTIVITY_BLUE};
+  pointer-events: none;
 `;

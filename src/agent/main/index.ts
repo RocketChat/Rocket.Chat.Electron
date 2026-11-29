@@ -16,8 +16,14 @@ import i18next from 'i18next';
 import { handle, invoke } from '../../ipc/main';
 import { loggers } from '../../logging/scopes';
 import { dispatch, select } from '../../store';
-import type { AgentCredentials, AgentHandOff } from '../common';
-import { AGENT_CREDENTIALS_SAVED } from '../common';
+import type {
+  AgentActivity,
+  AgentCredentials,
+  AgentHandOff,
+  AgentStatus,
+} from '../common';
+import { AGENT_ACTIVITY_CHANGED, AGENT_CREDENTIALS_SAVED } from '../common';
+import { nextAgentActivity, withoutConversation } from './activity';
 import { imageFileFromDataUrl, resolveAgentImage } from './images';
 import type { AgentCommand, AgentManager } from './manager';
 import { createAgentManager, DEFAULT_AGENT_COMMAND } from './manager';
@@ -98,6 +104,34 @@ export const handOffToAgent = (handOff: AgentHandOff) => {
 let store: AgentStore | undefined;
 let manager: AgentManager | undefined;
 
+// The conversation each view shows, so an answer that ends there is not unread.
+const viewedConversations = new Map<WebContents, string | null>();
+const lastStatuses = new Map<string, AgentStatus>();
+// shortcut: kept in memory only, so unread marks clear when the app restarts.
+let activity: AgentActivity = {};
+
+const publishActivity = (next: AgentActivity) => {
+  if (next === activity) return;
+  activity = next;
+  dispatch({ type: AGENT_ACTIVITY_CHANGED, payload: activity });
+};
+
+const trackStatus = (conversationId: string, status: AgentStatus) => {
+  const previous = lastStatuses.get(conversationId);
+  lastStatuses.set(conversationId, status);
+  const workspaceUrl = store?.getConversation(conversationId)?.workspaceUrl;
+  if (!workspaceUrl) return;
+  publishActivity(
+    nextAgentActivity(activity, {
+      conversationId,
+      workspaceUrl,
+      previous,
+      status,
+      isViewed: [...viewedConversations.values()].includes(conversationId),
+    })
+  );
+};
+
 const getStore = () => {
   store ??= openAgentStore(
     path.join(app.getPath('userData'), 'agent', 'conversations.db')
@@ -111,7 +145,12 @@ const getManager = () => {
     workingDirectory: path.join(app.getPath('userData'), 'agent', 'workspace'),
     getCredentials: async (workspaceUrl) => readCredentials(workspaceUrl),
     command: agentCommand(),
-    emit: (event) => sendToViews('agent/event', event),
+    emit: (event) => {
+      if (event.type === 'status') {
+        trackStatus(event.conversationId, event.status);
+      }
+      sendToViews('agent/event', event);
+    },
   });
   return manager;
 };
@@ -141,7 +180,10 @@ const encrypt = (token: string): AgentCredentials['token'] =>
 export const setupAgent = () => {
   handle('agent/attach-view', async (webContents) => {
     views.add(webContents);
-    webContents.once('destroyed', () => views.delete(webContents));
+    webContents.once('destroyed', () => {
+      views.delete(webContents);
+      viewedConversations.delete(webContents);
+    });
     const handOff = pendingHandOff;
     pendingHandOff = null;
     return handOff;
@@ -187,6 +229,8 @@ export const setupAgent = () => {
     if (response !== 0) return;
     await getManager().close(conversationId);
     getStore().deleteConversation(conversationId);
+    lastStatuses.delete(conversationId);
+    publishActivity(withoutConversation(activity, conversationId));
     sendToViews('agent/event', { type: 'deleted', conversationId });
   };
 
@@ -207,6 +251,13 @@ export const setupAgent = () => {
     ]).popup({
       window: BrowserWindow.fromWebContents(webContents) ?? undefined,
     });
+  });
+
+  handle('agent/view-conversation', async (webContents, conversationId) => {
+    viewedConversations.set(webContents, conversationId);
+    if (conversationId && activity[conversationId]?.state === 'unread') {
+      publishActivity(withoutConversation(activity, conversationId));
+    }
   });
 
   handle('agent/get-entries', async (_, conversationId) => {

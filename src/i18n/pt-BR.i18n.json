@@ -725,6 +725,10 @@
       "people": "Pessoas",
       "rooms": "Salas",
       "none": "Nenhum resultado"
+    },
+    "activity": {
+      "working": "Trabalhando…",
+      "unread": "Nova resposta"
     }
   }
 }

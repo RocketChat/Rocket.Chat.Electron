@@ -200,7 +200,7 @@ export const TabBar = ({
         <TabBarButtonWrapper>
           <IconButton
             medium
-            icon='ai'
+            icon='stars'
             pressed={isAgentViewOpen}
             aria-pressed={isAgentViewOpen}
             title={t('agent.title')}

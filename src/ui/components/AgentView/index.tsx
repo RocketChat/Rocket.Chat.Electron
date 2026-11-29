@@ -333,7 +333,7 @@ export const AgentView = ({
         justifyContent='center'
       >
         <States>
-          <StatesIcon name='ai' />
+          <StatesIcon name='stars' />
           <StatesTitle>{t('agent.noWorkspaces')}</StatesTitle>
         </States>
       </Box>
@@ -406,7 +406,7 @@ export const AgentView = ({
                 padding={24}
               >
                 <States>
-                  <StatesIcon name='ai' />
+                  <StatesIcon name='stars' />
                   <StatesTitle>
                     {t('agent.empty.title', {
                       workspace:

@@ -12,7 +12,7 @@ import type { Key } from 'react';
 import type { AgentConfigOption } from '../../../agent/common';
 
 const ICONS: Record<string, Keys> = {
-  model: 'ai',
+  model: 'stars',
   thought_level: 'lamp-bulb',
   speed: 'lightning',
 };

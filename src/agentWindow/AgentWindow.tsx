@@ -49,7 +49,7 @@ export const AgentWindow = ({ paletteTheme }: AgentWindowProps) => {
         style={{ backgroundColor: surfaces.panel }}
       >
         <WindowToolbar>
-          <Icon name='ai' size='x16' color='hint' />
+          <Icon name='stars' size='x16' color='hint' />
           <Box
             marginInlineStart='x4'
             fontScale='p2b'

@@ -187,6 +187,9 @@ export const claudeCodeCommand = async (): Promise<AgentCommand> => {
       CLAUDE_CODE_EXECUTABLE: tools.claude,
       // The adapter's own copy of Claude Code is a download of hundreds of MB; the user's copy runs instead.
       npm_config_omit: 'optional',
+      // Behind tool search the model sees only the tool names and guesses the arguments;
+      // the workspace read tools are about 1,600 tokens, so their schemas load up front.
+      ENABLE_TOOL_SEARCH: 'false',
     },
   };
 };

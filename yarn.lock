@@ -70,6 +70,19 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@agentclientprotocol/sdk@npm:2.12.0":
+  version: 2.12.0
+  resolution: "@agentclientprotocol/sdk@npm:2.12.0"
+  peerDependencies:
+    "@modelcontextprotocol/server": ^2.4.0
+    zod: ^3.25.76 || ^4.0.0
+  peerDependenciesMeta:
+    "@modelcontextprotocol/server":
+      optional: true
+  checksum: 10/a00444337e4e47ea85939bc6009058113f8a7e4f5125fa5e86016104c95d1f8166987ce2d79cbdb5a15b7466dd90945a9f15397d3030384f62ed06db88510dcd
+  languageName: node
+  linkType: hard
+
 "@ampproject/remapping@npm:^2.2.0":
   version: 2.3.0
   resolution: "@ampproject/remapping@npm:2.3.0"
@@ -14688,6 +14701,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "rocketchat@workspace:."
   dependencies:
+    "@agentclientprotocol/sdk": "npm:2.12.0"
     "@babel/core": "npm:~7.23.9"
     "@babel/eslint-parser": "npm:~7.23.3"
     "@babel/plugin-proposal-class-properties": "npm:~7.18.6"
@@ -14789,6 +14803,7 @@ __metadata:
     typescript: "npm:~5.7.3"
     xvfb-maybe: "npm:~0.2.1"
     yaml: "npm:^1.10.2"
+    zod: "npm:4.1.12"
   dependenciesMeta:
     fsevents:
       optional: true
@@ -17205,5 +17220,12 @@ __metadata:
   version: 3.23.8
   resolution: "zod@npm:3.23.8"
   checksum: 10/846fd73e1af0def79c19d510ea9e4a795544a67d5b34b7e1c4d0425bf6bfd1c719446d94cdfa1721c1987d891321d61f779e8236fde517dc0e524aa851a6eff1
+  languageName: node
+  linkType: hard
+
+"zod@npm:4.1.12":
+  version: 4.1.12
+  resolution: "zod@npm:4.1.12"
+  checksum: 10/c5f04e6ac306515c4db6ef73cf7705f521c7a2107c8c8912416a0658d689f361db9bee829b0bf01ef4a22492f1065c5cbcdb523ce532606ac6792fd714f3c326
   languageName: node
   linkType: hard

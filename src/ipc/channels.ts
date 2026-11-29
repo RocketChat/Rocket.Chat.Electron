@@ -143,6 +143,8 @@ type ChannelToArgsMap = {
     approved: boolean
   ) => AgentImageResolution;
   'agent/save-image': (dataUrl: string, name: string) => boolean;
+  /** A link clicked in an answer: a workspace link opens in that workspace's view. */
+  'agent/open-link': (href: string) => void;
   'agent/image-context-menu': (
     dataUrl: string,
     name: string,

@@ -1,10 +1,10 @@
 import styled from '@emotion/styled';
 import DOMPurify from 'dompurify';
-import { shell } from 'electron';
 import { Marked } from 'marked';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { invoke } from '../../../ipc/renderer';
 import { AgentImage } from './AgentImage';
 
 const HTML_ESCAPES: Record<string, string> = {
@@ -93,9 +93,7 @@ const Body = styled.div`
   }
 `;
 
-const OPENABLE = ['http:', 'https:', 'mailto:'];
-
-/** Agent text is untrusted: it is sanitized, its links open in the browser, and its images load through the main process. */
+/** Agent text is untrusted: it is sanitized, the main process opens its links, and its images load through the main process. */
 export const AgentMarkdown = ({
   text,
   conversationId,
@@ -165,12 +163,7 @@ export const AgentMarkdown = ({
       const anchor = (event.target as HTMLElement).closest('a');
       if (!anchor) return;
       event.preventDefault();
-      try {
-        const url = new URL(anchor.getAttribute('href') ?? '');
-        if (OPENABLE.includes(url.protocol)) void shell.openExternal(url.href);
-      } catch {
-        // Not a URL: nothing to open.
-      }
+      void invoke('agent/open-link', anchor.getAttribute('href') ?? '');
     };
     element.addEventListener('click', openLink);
     return () => element.removeEventListener('click', openLink);

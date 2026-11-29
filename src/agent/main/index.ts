@@ -26,6 +26,7 @@ import {
   openClaudeLogin,
 } from './claudeCode';
 import { imageFileFromDataUrl, resolveAgentImage } from './images';
+import { openAgentLink } from './links';
 import type { AgentCommand, AgentManager } from './manager';
 import { createAgentManager } from './manager';
 import { mentionAvatarUrl, searchMentions } from './mentions';
@@ -330,6 +331,11 @@ export const setupAgent = () => {
       });
     }
   );
+
+  handle('agent/open-link', async (_, href) => {
+    requireEnabled();
+    await openAgentLink(href);
+  });
 
   handle('agent/search-mentions', async (_, workspaceUrl, kind, term) => {
     requireEnabled();

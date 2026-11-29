@@ -56,8 +56,11 @@ describe('openAgentLink', () => {
   it('routes a workspace link inside the workspace view', async () => {
     await openAgentLink('https://chat.example.com/channel/general?msg=abc');
     expect(shell.openExternal).not.toHaveBeenCalled();
+    // The web client router reads ?msg= only from the popstate state.
     expect(webContents.executeJavaScript).toHaveBeenCalledWith(
-      expect.stringContaining('"/channel/general?msg=abc"')
+      expect.stringContaining(
+        `new PopStateEvent('popstate', { state: {"path":"/channel/general?msg=abc"} })`
+      )
     );
   });
 

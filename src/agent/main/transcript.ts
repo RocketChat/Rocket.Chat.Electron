@@ -1,15 +1,6 @@
-import type { AgentMention } from '../common';
+import type { AgentEntryPatch as EntryPatch, AgentMention } from '../common';
 import { MAX_PROMPT_IMAGES } from '../common';
 import type { EntryKind } from './store';
-
-/** A change to one transcript row, ready for the store and the panel. */
-export type EntryPatch = {
-  kind: EntryKind;
-  ref: string;
-  text: string;
-  data?: unknown;
-  mode: 'append' | 'replace';
-};
 
 type ToolCallFields = {
   toolCallId: string;

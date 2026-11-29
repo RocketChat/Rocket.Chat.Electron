@@ -110,27 +110,19 @@ export type AgentConfigOption = {
   options: { value: string; name: string; description?: string | null }[];
 };
 
+/** A change to one transcript row, for the store and the panel. */
+export type AgentEntryPatch = {
+  kind: AgentEntryKind;
+  ref: string;
+  text: string;
+  data?: unknown;
+  mode: 'append' | 'replace';
+};
+
 /** What the main process tells the panel while an agent works. */
 export type AgentPanelEvent =
   | { type: 'deleted'; conversationId: string }
-  | {
-      type: 'entry';
-      conversationId: string;
-      patch: {
-        kind: AgentEntryKind;
-        ref: string;
-        text: string;
-        data?: unknown;
-        mode: 'append' | 'replace';
-      };
-    }
-  | {
-      type: 'permission';
-      conversationId: string;
-      requestId: string;
-      title: string;
-      options: AgentPermissionOption[];
-    }
+  | { type: 'entry'; conversationId: string; patch: AgentEntryPatch }
   | {
       type: 'status';
       conversationId: string;

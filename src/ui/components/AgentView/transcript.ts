@@ -1,6 +1,7 @@
-import type { AgentEntry, AgentPanelEvent } from '../../../agent/common';
-
-export type EntryPatch = Extract<AgentPanelEvent, { type: 'entry' }>['patch'];
+import type {
+  AgentEntry,
+  AgentEntryPatch as EntryPatch,
+} from '../../../agent/common';
 
 /** Applies one streamed change: a patch updates the row with its ref, or adds a row. */
 export const applyEntryPatch = (

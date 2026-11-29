@@ -1,4 +1,3 @@
-import type { ChildProcess } from 'node:child_process';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
@@ -18,7 +17,12 @@ import {
   PROTOCOL_VERSION,
 } from '@agentclientprotocol/sdk';
 
-import type { AgentConfigOption, AgentStatus } from '../common';
+import type {
+  AgentConfigOption,
+  AgentEntryPatch as EntryPatch,
+  AgentPanelEvent,
+  AgentPermissionOption,
+} from '../common';
 import type { GateServer } from './gate';
 import {
   createCoreMcpUpstream,
@@ -27,7 +31,7 @@ import {
   startGateServer,
 } from './gate';
 import type { AgentStore } from './store';
-import type { EntryPatch, PromptInput, SessionUpdate } from './transcript';
+import type { PromptInput, SessionUpdate } from './transcript';
 import {
   buildPrompt,
   createTranscriptBuilder,
@@ -42,28 +46,7 @@ export type WorkspaceCredentials = {
 
 export type AgentCommand = { command: string; args: string[] };
 
-export type PermissionOption = {
-  optionId: string;
-  kind: 'allow_once' | 'allow_always' | 'reject_once' | 'reject_always';
-  name: string;
-};
-
-export type AgentEvent =
-  | { type: 'entry'; conversationId: string; patch: EntryPatch }
-  | {
-      type: 'permission';
-      conversationId: string;
-      requestId: string;
-      title: string;
-      options: PermissionOption[];
-    }
-  | {
-      type: 'status';
-      conversationId: string;
-      status: AgentStatus;
-      message?: string;
-    }
-  | { type: 'config'; options: AgentConfigOption[] };
+export type AgentEvent = Exclude<AgentPanelEvent, { type: 'deleted' }>;
 
 // shortcut: Claude through the ACP adapter from npm, which needs Node on PATH; ship an agent registry later.
 export const DEFAULT_AGENT_COMMAND: AgentCommand = {
@@ -124,9 +107,6 @@ const CONFIG_CHOICES = 'agent.config';
 const CONFIG_OPTIONS = 'agent.configOptions';
 
 type Running = {
-  process: ChildProcess;
-  gate: GateServer;
-  sessionId: string;
   firstTurn: boolean;
   close: () => void;
   prompt: (input: PromptInput, turnId: string) => Promise<string>;
@@ -246,7 +226,7 @@ export const createAgentManager = ({
         async ({ params, signal }) => {
           const requestId = randomUUID();
           const title = params.toolCall?.title ?? 'The agent wants to act';
-          const options = params.options as PermissionOption[];
+          const options = params.options as AgentPermissionOption[];
           // The gate itself refuses every write, so reads through it need no extra approval.
           // Only the tool name proves that a call goes through the gate: the agent writes
           // the title, and the title of a shell command is the command text.
@@ -271,13 +251,6 @@ export const createAgentManager = ({
             text: title,
             data: { status: 'waiting', options },
             mode: 'replace',
-          });
-          emit({
-            type: 'permission',
-            conversationId,
-            requestId,
-            title,
-            options,
           });
           emit({ type: 'status', conversationId, status: 'waiting' });
           const optionId = await new Promise<string | null>((resolve) => {
@@ -436,9 +409,6 @@ export const createAgentManager = ({
       await applyChoices();
 
       const state: Running = {
-        process: child,
-        gate,
-        sessionId: activeSessionId,
         // A new session has not seen the instructions yet.
         firstTurn: !resumed,
         permissions,

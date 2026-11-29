@@ -181,13 +181,6 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     return rows.map(toConversation);
   };
 
-  const renameConversation = (id: string, title: string) => {
-    db.prepare('UPDATE conversations SET title = ? WHERE id = ?').run(
-      title,
-      id
-    );
-  };
-
   const setSessionId = (id: string, acpSessionId: string) => {
     db.prepare('UPDATE conversations SET acp_session_id = ? WHERE id = ?').run(
       acpSessionId,
@@ -282,7 +275,6 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     createConversation,
     getConversation,
     listConversations,
-    renameConversation,
     setSessionId,
     setModel,
     deleteConversation,

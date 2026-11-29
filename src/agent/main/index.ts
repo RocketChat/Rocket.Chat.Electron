@@ -13,15 +13,10 @@ import {
 } from 'electron';
 import i18next from 'i18next';
 
-import { handle, invoke } from '../../ipc/main';
+import { handle } from '../../ipc/main';
 import { loggers } from '../../logging/scopes';
 import { dispatch, select } from '../../store';
-import type {
-  AgentActivity,
-  AgentCredentials,
-  AgentHandOff,
-  AgentStatus,
-} from '../common';
+import type { AgentActivity, AgentCredentials, AgentStatus } from '../common';
 import { AGENT_ACTIVITY_CHANGED, AGENT_CREDENTIALS_SAVED } from '../common';
 import { nextAgentActivity, withoutConversation } from './activity';
 import {
@@ -36,12 +31,14 @@ import { createAgentManager } from './manager';
 import { mentionAvatarUrl, searchMentions } from './mentions';
 import type { AgentStore } from './store';
 import { openAgentStore } from './store';
+import {
+  isAgentEnabled,
+  sendToViews,
+  takePendingHandOff,
+  views,
+} from './views';
 
 const AGENT_NAME = 'claude';
-
-/** The agent is a Developer Mode experiment until it ships. */
-export const isAgentEnabled = () =>
-  select(({ isDeveloperModeEnabled }) => isDeveloperModeEnabled);
 
 const findServer = (workspaceUrl: string) =>
   select(({ servers }) => servers.find(({ url }) => url === workspaceUrl));
@@ -66,43 +63,6 @@ const agentCommand = async (): Promise<AgentCommand> => {
   if (!custom) return claudeCodeCommand();
   const [command, ...args] = JSON.parse(custom) as string[];
   return { command, args };
-};
-
-// Every open agent view (in the main window or in its own window) gets the same events.
-const views = new Set<WebContents>();
-let pendingHandOff: AgentHandOff | null = null;
-let openAgentView: () => void = () => undefined;
-
-/** The agent window module registers how to open the agent view for a hand-off. */
-export const setAgentViewOpener = (open: () => void) => {
-  openAgentView = open;
-};
-
-const sendToViews = (
-  channel: 'agent/event' | 'agent/hand-off',
-  payload: unknown,
-  targets: Iterable<WebContents> = views
-) => {
-  for (const webContents of targets) {
-    if (webContents.isDestroyed()) continue;
-    // The view answers each message; nothing waits for that answer.
-    void (invoke as (...args: unknown[]) => Promise<unknown>)(
-      webContents,
-      channel,
-      payload
-    ).catch(() => undefined);
-  }
-};
-
-export const handOffToAgent = (handOff: AgentHandOff) => {
-  const latest = [...views].pop();
-  if (latest && !latest.isDestroyed()) {
-    BrowserWindow.fromWebContents(latest)?.show();
-    sendToViews('agent/hand-off', handOff, [latest]);
-    return;
-  }
-  pendingHandOff = handOff;
-  openAgentView();
 };
 
 let store: AgentStore | undefined;
@@ -190,9 +150,7 @@ export const setupAgent = () => {
       views.delete(webContents);
       viewedConversations.delete(webContents);
     });
-    const handOff = pendingHandOff;
-    pendingHandOff = null;
-    return handOff;
+    return takePendingHandOff();
   });
 
   handle('agent/list-conversations', async (_, workspaceUrl) => {

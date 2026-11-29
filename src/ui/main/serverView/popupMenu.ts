@@ -7,7 +7,7 @@ import { clipboard, Menu } from 'electron';
 import i18next from 'i18next';
 
 import { linkForContextMenu } from '../../../agent/common';
-import { handOffToAgent, isAgentEnabled } from '../../../agent/main';
+import { handOffToAgent, isAgentEnabled } from '../../../agent/main/views';
 import { isProtocolAllowed } from '../../../navigation/main';
 import {
   SPELL_CHECKING_LANGUAGE_TOGGLED,

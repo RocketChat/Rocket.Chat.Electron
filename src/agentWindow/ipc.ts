@@ -4,7 +4,7 @@ import type { Event } from 'electron';
 import { app, BrowserWindow, screen, nativeTheme } from 'electron';
 import i18next from 'i18next';
 
-import { setAgentViewOpener } from '../agent/main';
+import { setAgentViewOpener } from '../agent/main/views';
 import { packageJsonInformation } from '../app/main/app';
 import { dispatch, listen, select, watch } from '../store';
 import type { RootState } from '../store/rootReducer';

@@ -28,6 +28,7 @@ import { ConversationList } from './ConversationList';
 import { CredentialsForm } from './CredentialsForm';
 import { mentionText } from './MentionPopup';
 import { TranscriptLog } from './TranscriptLog';
+import { WorkspacePicker } from './WorkspacePicker';
 import { applyEntryPatch, conversationTitle } from './transcript';
 
 type ConversationStatus = { status: AgentStatus; message?: string };
@@ -94,29 +95,33 @@ export const AgentView = ({
   const createdConversationId = useRef<string | null>(null);
 
   const reloadConversations = useStableCallback(async () => {
-    if (!workspaceUrl) {
-      setConversations([]);
-      return;
-    }
     try {
-      setConversations(await invoke('agent/list-conversations', workspaceUrl));
+      const lists = await Promise.all(
+        workspaces.map(({ url }) => invoke('agent/list-conversations', url))
+      );
+      setConversations(lists.flat());
     } catch (caught) {
       setError(errorMessage(caught));
     }
   });
 
+  // The server list changes with every badge; the history depends only on which workspaces exist.
+  const workspaceUrls = workspaces.map(({ url }) => url).join('\n');
+  useEffect(() => {
+    void reloadConversations();
+  }, [workspaceUrls, reloadConversations]);
+
   useEffect(() => {
     setHasCredentials(null);
     if (!workspaceUrl) return undefined;
     let isCurrent = true;
-    void reloadConversations();
     invoke('agent/has-credentials', workspaceUrl)
       .then((result) => isCurrent && setHasCredentials(result))
       .catch((caught) => isCurrent && setError(errorMessage(caught)));
     return () => {
       isCurrent = false;
     };
-  }, [workspaceUrl, reloadConversations]);
+  }, [workspaceUrl]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -193,6 +198,15 @@ export const AgentView = ({
     // A user or a room belongs to the workspace it was picked in.
     setMentions([]);
     setSelectedId(null);
+    setError(null);
+  };
+
+  const selectConversation = (conversation: AgentConversation) => {
+    if (conversation.workspaceUrl !== workspaceUrl) {
+      setPickedWorkspaceUrl(conversation.workspaceUrl);
+      setMentions([]);
+    }
+    setSelectedId(conversation.id);
     setError(null);
   };
 
@@ -341,14 +355,9 @@ export const AgentView = ({
     >
       <ConversationList
         workspaces={workspaces}
-        workspaceUrl={workspaceUrl}
-        onSelectWorkspace={selectWorkspace}
         conversations={conversations}
         selectedId={selectedId}
-        onSelect={(id) => {
-          setSelectedId(id);
-          setError(null);
-        }}
+        onSelect={selectConversation}
         onDelete={deleteConversation}
         onNew={startNewConversation}
       />
@@ -375,6 +384,16 @@ export const AgentView = ({
         </Box>
         {hasCredentials === false && workspaceUrl ? (
           <Box flexGrow={1} style={{ overflowY: 'auto', minHeight: 0 }}>
+            {/* Without a token there is no composer, and so no other way to change the workspace. */}
+            <Box paddingInline={24} paddingBlockStart={24}>
+              <WorkspacePicker
+                workspaces={workspaces}
+                workspaceUrl={workspaceUrl}
+                locked={false}
+                onSelect={selectWorkspace}
+                placement='bottom-start'
+              />
+            </Box>
             <CredentialsForm
               workspaceUrl={workspaceUrl}
               onSaved={() => setHasCredentials(true)}

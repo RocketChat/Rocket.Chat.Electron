@@ -1,5 +1,4 @@
-import { Box, Button, IconButton, Select } from '@rocket.chat/fuselage';
-import type { Key } from 'react';
+import { Box, Button, IconButton } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
 import type { AgentConversation } from '../../../agent/common';
@@ -23,19 +22,16 @@ const relativeTime = (time: number, language: string): string => {
 
 type ConversationListProps = {
   workspaces: { url: string; title: string }[];
-  workspaceUrl: string | null;
-  onSelectWorkspace: (url: string) => void;
   conversations: AgentConversation[];
   selectedId: string | null;
-  onSelect: (id: string) => void;
+  onSelect: (conversation: AgentConversation) => void;
   onDelete: (id: string) => void;
   onNew: () => void;
 };
 
+/** The history of every workspace, one group per workspace. */
 export const ConversationList = ({
   workspaces,
-  workspaceUrl,
-  onSelectWorkspace,
   conversations,
   selectedId,
   onSelect,
@@ -43,6 +39,16 @@ export const ConversationList = ({
   onNew,
 }: ConversationListProps) => {
   const { t, i18n } = useTranslation();
+  // With one workspace, its name above the list says nothing new.
+  const showsWorkspaces = workspaces.length > 1;
+  const groups = workspaces
+    .map((workspace) => ({
+      ...workspace,
+      conversations: conversations.filter(
+        ({ workspaceUrl }) => workspaceUrl === workspace.url
+      ),
+    }))
+    .filter((group) => group.conversations.length > 0);
 
   return (
     <Box
@@ -54,83 +60,98 @@ export const ConversationList = ({
       borderColor='extra-light'
       style={{ width: 240, minWidth: 240, minHeight: 0 }}
     >
-      {/* The Select grows to fill a flex column; its own row keeps its height. */}
-      <Box display='flex' flexShrink={0}>
-        <Select
-          aria-label={t('agent.workspace')}
-          options={workspaces.map(({ url, title }) => [url, title])}
-          value={workspaceUrl}
-          onChange={(key: Key) => onSelectWorkspace(String(key))}
-        />
-      </Box>
       <Button small secondary icon='plus' onClick={onNew}>
         {t('agent.newConversation')}
       </Button>
       <Box
-        is='ul'
-        aria-label={t('agent.conversations')}
         display='flex'
         flexDirection='column'
-        gap={2}
-        margin={0}
-        padding={0}
-        style={{ listStyle: 'none', overflowY: 'auto', minHeight: 0 }}
+        gap={12}
+        style={{ overflowY: 'auto', minHeight: 0 }}
       >
-        {conversations.length === 0 && (
-          <Box is='li' fontScale='c1' color='hint' paddingBlock={8}>
+        {groups.length === 0 && (
+          <Box fontScale='c1' color='hint' paddingBlock={8}>
             {t('agent.noConversations')}
           </Box>
         )}
-        {conversations.map((conversation) => {
-          const isSelected = conversation.id === selectedId;
-          return (
-            <Box
-              is='li'
-              key={conversation.id}
-              display='flex'
-              alignItems='center'
-              gap={4}
-              borderRadius={4}
-              bg={isSelected ? 'selected' : undefined}
-            >
+        {groups.map((group) => (
+          <Box key={group.url} display='flex' flexDirection='column' gap={4}>
+            {showsWorkspaces && (
               <Box
-                is='button'
-                type='button'
-                aria-current={isSelected ? 'true' : undefined}
-                onClick={() => onSelect(conversation.id)}
-                display='flex'
-                flexDirection='column'
-                flexGrow={1}
-                paddingBlock={6}
+                fontScale='c2'
+                color='hint'
                 paddingInline={8}
-                color='default'
-                style={{
-                  minWidth: 0,
-                  border: 0,
-                  background: 'none',
-                  textAlign: 'start',
-                  cursor: 'pointer',
-                }}
+                title={group.url}
+                withTruncatedText
               >
-                <Box fontScale='p2m' withTruncatedText>
-                  {conversation.title || t('agent.newConversation')}
-                </Box>
-                <Box fontScale='c1' color='hint'>
-                  {relativeTime(conversation.updatedAt, i18n.language)}
-                </Box>
+                {group.title}
               </Box>
-              <Box flexShrink={0} paddingInlineEnd={4}>
-                <IconButton
-                  tiny
-                  icon='trash'
-                  title={t('agent.deleteConversation')}
-                  aria-label={t('agent.deleteConversation')}
-                  onClick={() => onDelete(conversation.id)}
-                />
-              </Box>
+            )}
+            <Box
+              is='ul'
+              aria-label={
+                showsWorkspaces ? group.title : t('agent.conversations')
+              }
+              display='flex'
+              flexDirection='column'
+              gap={2}
+              margin={0}
+              padding={0}
+              style={{ listStyle: 'none' }}
+            >
+              {group.conversations.map((conversation) => {
+                const isSelected = conversation.id === selectedId;
+                return (
+                  <Box
+                    is='li'
+                    key={conversation.id}
+                    display='flex'
+                    alignItems='center'
+                    gap={4}
+                    borderRadius={4}
+                    bg={isSelected ? 'selected' : undefined}
+                  >
+                    <Box
+                      is='button'
+                      type='button'
+                      aria-current={isSelected ? 'true' : undefined}
+                      onClick={() => onSelect(conversation)}
+                      display='flex'
+                      flexDirection='column'
+                      flexGrow={1}
+                      paddingBlock={6}
+                      paddingInline={8}
+                      color='default'
+                      style={{
+                        minWidth: 0,
+                        border: 0,
+                        background: 'none',
+                        textAlign: 'start',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Box fontScale='p2m' withTruncatedText>
+                        {conversation.title || t('agent.newConversation')}
+                      </Box>
+                      <Box fontScale='c1' color='hint'>
+                        {relativeTime(conversation.updatedAt, i18n.language)}
+                      </Box>
+                    </Box>
+                    <Box flexShrink={0} paddingInlineEnd={4}>
+                      <IconButton
+                        tiny
+                        icon='trash'
+                        title={t('agent.deleteConversation')}
+                        aria-label={t('agent.deleteConversation')}
+                        onClick={() => onDelete(conversation.id)}
+                      />
+                    </Box>
+                  </Box>
+                );
+              })}
             </Box>
-          );
-        })}
+          </Box>
+        ))}
       </Box>
     </Box>
   );

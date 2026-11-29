@@ -17,6 +17,8 @@ type WorkspacePickerProps = {
   /** A conversation stays with the workspace it started in. */
   locked: boolean;
   onSelect: (url: string) => void;
+  /** Where the menu opens: above the composer, below a heading. */
+  placement?: 'top-start' | 'bottom-start';
 };
 
 /** The workspace the agent reads: a choice for a new conversation, fixed after that. */
@@ -25,6 +27,7 @@ export const WorkspacePicker = ({
   workspaceUrl,
   locked,
   onSelect,
+  placement = 'top-start',
 }: WorkspacePickerProps) => {
   const { t } = useTranslation();
   const current = workspaces.find(({ url }) => url === workspaceUrl);
@@ -61,7 +64,7 @@ export const WorkspacePicker = ({
       title={t('agent.workspacePicker.title')}
       aria-label={t('agent.workspacePicker.title')}
       icon='rocketchat'
-      placement='top-start'
+      placement={placement}
       maxWidth='x320'
       button={
         <Button small secondary>

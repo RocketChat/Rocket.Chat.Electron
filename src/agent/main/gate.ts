@@ -234,6 +234,44 @@ const toolError = (text: string) => ({
   isError: true,
 });
 
+// Claude Code moves a larger result to a local file, and this agent has no tool that reads files.
+export const MAX_RESULT_CHARS = 40_000;
+
+/** Keeps a tool result small enough to stay in the conversation, with a note to narrow the call. */
+export const capResult = (
+  response: JsonRpcResponse | null
+): JsonRpcResponse | null => {
+  const result = response?.result as
+    | { content?: { type?: string; text?: unknown }[]; isError?: boolean }
+    | undefined;
+  const blocks = result?.content ?? [];
+  const size = (block: { text?: unknown }) =>
+    typeof block.text === 'string' ? block.text.length : 0;
+  const total = blocks.reduce((sum, block) => sum + size(block), 0);
+  if (!response || total <= MAX_RESULT_CHARS) return response;
+  let left = MAX_RESULT_CHARS;
+  const kept = blocks.flatMap((block) => {
+    if (typeof block.text !== 'string') return [block];
+    const text = block.text.slice(0, left);
+    left -= text.length;
+    return text ? [{ ...block, text }] : [];
+  });
+  return {
+    ...response,
+    // Without the structured copy of the full result, which the cut text no longer matches.
+    result: {
+      isError: result?.isError,
+      content: [
+        ...kept,
+        {
+          type: 'text',
+          text: `[Result cut: the workspace returned ${total} characters, and only the first ${MAX_RESULT_CHARS} are shown. For the rest, call the tool again with a smaller count, an offset or a narrower query.]`,
+        },
+      ],
+    },
+  };
+};
+
 export const createGate = ({
   upstream,
   workspaceUrl,
@@ -491,7 +529,7 @@ export const createGate = ({
         };
       }
       onCall?.({ tool: name, allowed: true });
-      const response = await upstream(message);
+      const response = capResult(await upstream(message));
       noteUrls(response?.result);
       return response;
     }

@@ -1,5 +1,6 @@
 import type { JsonRpcRequest, JsonRpcResponse, Upstream } from './gate';
 import {
+  MAX_RESULT_CHARS,
   collectUrls,
   createCoreMcpUpstream,
   createRestHistoryReader,
@@ -188,6 +189,30 @@ describe('createGate', () => {
       { name: 'get_chat_getMessage', args: { msgId: 'M1' } },
     ]);
     expect(payload(response).message._id).toBe('M1');
+  });
+
+  it('cuts a read result too large for the conversation and says how to narrow it', async () => {
+    const big = 'x'.repeat(MAX_RESULT_CHARS + 500);
+    const { upstream } = fakeCore({ get_chat_search: () => ({ big }) });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const response = await gate.handle(
+      call('get_chat_search', { roomId: 'RID', searchText: 'release' })
+    );
+
+    const [text, note] = (response?.result as { content: { text: string }[] })
+      .content;
+    expect(text.text).toHaveLength(MAX_RESULT_CHARS);
+    expect(note.text).toContain(
+      `returned ${JSON.stringify({ big }).length} characters`
+    );
+    expect(note.text).toContain('narrower query');
+
+    // A result under the limit passes unchanged.
+    const small = await gate.handle(
+      call('get_chat_getMessage', { msgId: 'M1' })
+    );
+    expect((small?.result as { content: unknown[] }).content).toHaveLength(1);
   });
 
   it('opens a message permalink with the messages around it', async () => {

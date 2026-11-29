@@ -1079,6 +1079,12 @@
         "readRoom": "Raumdetails lesen",
         "readRoomOf": "Details von {{room}} lesen",
         "readOther": "Daten des Arbeitsbereichs lesen: {{what}}"
+      },
+      "group": {
+        "readRooms_other": "{{count}} Räume lesen",
+        "searches_other": "{{count}} Suchen ausführen",
+        "openLinks_other": "{{count}} Links öffnen",
+        "tools_other": "{{count}} Werkzeuge verwenden"
       }
     },
     "permission": {

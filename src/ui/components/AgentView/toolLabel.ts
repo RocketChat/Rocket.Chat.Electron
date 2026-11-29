@@ -78,6 +78,27 @@ export const toolLabel = (
   }
 };
 
+const GROUP_OF: Record<string, string> = {
+  readMessages: 'readRooms',
+  readMessagesIn: 'readRooms',
+  readRoom: 'readRooms',
+  readRoomOf: 'readRooms',
+  search: 'searches',
+  searchFor: 'searches',
+  lookUp: 'searches',
+  openLink: 'openLinks',
+  open_room: 'openLinks',
+  open_message: 'openLinks',
+  open_thread: 'openLinks',
+};
+
+/** The i18n key under `agent.tool.group` for a folded run: one kind of call, or "tools" for a mix. */
+export const toolGroupKey = (labels: (ToolLabel | undefined)[]): string => {
+  const groups = new Set(labels.map((label) => label && GROUP_OF[label.key]));
+  const [only] = groups;
+  return groups.size === 1 && only ? only : 'tools';
+};
+
 /** "0.4 s", "12 s" or "1.5 min", in the reader's locale. */
 export const formatToolDuration = (ms: number, locale?: string): string => {
   // A call under 0.1 s still shows a time, not "0 sec".

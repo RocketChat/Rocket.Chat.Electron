@@ -1,9 +1,11 @@
 import { Box } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 
 import type { AgentEntry } from '../../../agent/common';
+import { ToolGroupRow } from './ToolGroupRow';
 import { TranscriptRow } from './TranscriptRow';
+import { groupToolRuns } from './transcript';
 
 // Within this distance of the end the view still counts as following the stream.
 const FOLLOW_ZONE_PX = 48;
@@ -26,6 +28,7 @@ export const TranscriptLog = ({
 }: TranscriptLogProps) => {
   const scroller = useRef<HTMLDivElement>(null);
   const isFollowing = useRef(true);
+  const items = useMemo(() => groupToolRuns(entries), [entries]);
 
   useLayoutEffect(() => {
     isFollowing.current = true;
@@ -62,15 +65,22 @@ export const TranscriptLog = ({
         padding={16}
         style={{ maxWidth: 820, marginInline: 'auto' }}
       >
-        {entries.map((entry, index) => (
-          <TranscriptRow
-            key={entry.ref ?? `row-${index}`}
-            entry={entry}
-            conversationId={conversationId}
-            respondingRequests={respondingRequests}
-            onRespondToPermission={onRespondToPermission}
-          />
-        ))}
+        {items.map((item, index) =>
+          'tools' in item ? (
+            <ToolGroupRow
+              key={`group-${item.tools[0].ref ?? index}`}
+              tools={item.tools}
+            />
+          ) : (
+            <TranscriptRow
+              key={item.entry.ref ?? `row-${index}`}
+              entry={item.entry}
+              conversationId={conversationId}
+              respondingRequests={respondingRequests}
+              onRespondToPermission={onRespondToPermission}
+            />
+          )
+        )}
         {children}
       </Box>
     </Box>

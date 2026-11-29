@@ -696,6 +696,12 @@
         "readRoom": "Ler detalhes da sala",
         "readRoomOf": "Ler detalhes de {{room}}",
         "readOther": "Ler dados do workspace: {{what}}"
+      },
+      "group": {
+        "readRooms_other": "Ler {{count}} salas",
+        "searches_other": "Fazer {{count}} pesquisas",
+        "openLinks_other": "Abrir {{count}} links",
+        "tools_other": "Usar {{count}} ferramentas"
       }
     },
     "permission": {

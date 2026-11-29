@@ -1,4 +1,4 @@
-import { formatToolDuration, toolLabel } from './toolLabel';
+import { formatToolDuration, toolGroupKey, toolLabel } from './toolLabel';
 
 const workspaces = ['https://chat.example.com/'];
 
@@ -91,5 +91,21 @@ describe('formatToolDuration', () => {
     [90_000, '1.5 min'],
   ])('formats %i ms as %s', (ms, expected) => {
     expect(formatToolDuration(ms, 'en')).toBe(expected);
+  });
+});
+
+describe('toolGroupKey', () => {
+  it.each([
+    [['readMessagesIn', 'readRoomOf', 'readMessages'], 'readRooms'],
+    [['searchFor', 'lookUp'], 'searches'],
+    [['open_room', 'open_thread'], 'openLinks'],
+    [['readMessagesIn', 'searchFor'], 'tools'],
+    [['readThread', 'readThread'], 'tools'],
+  ])('names the run %j as %s', (keys, expected) => {
+    expect(toolGroupKey(keys.map((key) => ({ key })))).toBe(expected);
+  });
+
+  it('names a run with a call it cannot label as tools', () => {
+    expect(toolGroupKey([{ key: 'search' }, undefined])).toBe('tools');
   });
 });

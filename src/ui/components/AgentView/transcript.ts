@@ -45,6 +45,32 @@ export type ToolData = {
   endedAt?: number;
 };
 
+export type TranscriptItem = { entry: AgentEntry } | { tools: AgentEntry[] };
+
+const isDoneTool = ({ kind, data }: AgentEntry) =>
+  kind === 'tool' && (data as ToolData | undefined)?.status === 'completed';
+
+/** Folds each run of 2 or more successful tool calls into one item; failed and running calls stay alone. */
+export const groupToolRuns = (entries: AgentEntry[]): TranscriptItem[] => {
+  const items: TranscriptItem[] = [];
+  let run: AgentEntry[] = [];
+  const flush = () => {
+    if (run.length >= 2) items.push({ tools: run });
+    else run.forEach((entry) => items.push({ entry }));
+    run = [];
+  };
+  for (const entry of entries) {
+    if (isDoneTool(entry)) {
+      run.push(entry);
+      continue;
+    }
+    flush();
+    items.push({ entry });
+  }
+  flush();
+  return items;
+};
+
 export type PermissionData = {
   status?: string;
   options?: {

@@ -2,6 +2,7 @@ import type { AgentEntry } from '../../../agent/common';
 import {
   applyEntryPatch,
   conversationTitle,
+  groupToolRuns,
   permissionRequestId,
   sortPermissionOptions,
 } from './transcript';
@@ -94,5 +95,27 @@ describe('conversationTitle', () => {
     expect(conversationTitle(`  a\nb ${'x'.repeat(80)}`)).toBe(
       `a b ${'x'.repeat(56)}`
     );
+  });
+});
+
+describe('groupToolRuns', () => {
+  const tool = (ref: string, status: string) =>
+    entry({ kind: 'tool', ref, data: { status } });
+
+  it('folds 2 or more successful calls and keeps failed and running calls alone', () => {
+    const a = tool('a', 'completed');
+    const b = tool('b', 'completed');
+    const c = tool('c', 'completed');
+    const failed = tool('d', 'failed');
+    const single = tool('e', 'completed');
+    const answer = entry({ ref: 'turn:2' });
+    const running = tool('f', 'in_progress');
+    expect(groupToolRuns([a, b, c, failed, single, answer, running])).toEqual([
+      { tools: [a, b, c] },
+      { entry: failed },
+      { entry: single },
+      { entry: answer },
+      { entry: running },
+    ]);
   });
 });

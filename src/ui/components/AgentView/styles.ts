@@ -17,6 +17,10 @@ export const Details = styled.details`
     display: none;
   }
 
+  &[open] > summary > [data-chevron] {
+    transform: rotate(180deg);
+  }
+
   & > pre {
     margin: 4px 0 0;
     padding: 8px;

@@ -1073,6 +1073,12 @@
         "readRoom": "Read room details",
         "readRoomOf": "Read details of {{room}}",
         "readOther": "Read workspace data: {{what}}"
+      },
+      "group": {
+        "readRooms_other": "Read {{count}} rooms",
+        "searches_other": "Run {{count}} searches",
+        "openLinks_other": "Open {{count}} links",
+        "tools_other": "Use {{count}} tools"
       }
     },
     "permission": {

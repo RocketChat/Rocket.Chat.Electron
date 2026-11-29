@@ -1,8 +1,15 @@
-import { Box, Button, IconButton, Select } from '@rocket.chat/fuselage';
-import type { Key } from 'react';
+import {
+  Box,
+  Button,
+  IconButton,
+  Option,
+  SelectLegacy,
+} from '@rocket.chat/fuselage';
+import type { OptionProps } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
 import type { AgentConversation } from '../../../agent/common';
+import { WorkspaceIcon } from './WorkspaceIcon';
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['day', 86_400_000],
@@ -20,6 +27,36 @@ const relativeTime = (time: number, language: string): string => {
   }
   return format.format(0, 'minute');
 };
+
+// The legacy Select is the one that renders custom options; the value of each is the workspace URL.
+const renderWorkspaceOption = (props: OptionProps) => (
+  <Option {...props} avatar={<WorkspaceIcon url={String(props.value)} />} />
+);
+
+const renderSelectedWorkspace = ({
+  value,
+  label,
+}: {
+  value: string;
+  label: string;
+}) => (
+  <Box
+    is='span'
+    display='flex'
+    alignItems='center'
+    flexGrow={1}
+    gap={8}
+    marginInline={4}
+    minWidth={0}
+    fontScale='p2'
+    color='default'
+  >
+    <WorkspaceIcon url={value} />
+    <Box is='span' withTruncatedText>
+      {label}
+    </Box>
+  </Box>
+);
 
 type ConversationListProps = {
   workspaces: { url: string; title: string }[];
@@ -55,12 +92,18 @@ export const ConversationList = ({
       style={{ width: 240, minWidth: 240, minHeight: 0 }}
     >
       {/* The Select grows to fill a flex column; its own row keeps its height. */}
-      <Box display='flex' flexShrink={0}>
-        <Select
+      {/* The Select grows to fill a flex column; its own row keeps its height. */}
+      {/* The legacy Select's chevron takes the text color around it. */}
+      <Box display='flex' flexShrink={0} color='default'>
+        <SelectLegacy
+          // It keeps its own value; a new key follows a change from outside, such as a hand-off.
+          key={workspaceUrl}
           aria-label={t('agent.workspace')}
           options={workspaces.map(({ url, title }) => [url, title])}
-          value={workspaceUrl}
-          onChange={(key: Key) => onSelectWorkspace(String(key))}
+          value={workspaceUrl ?? undefined}
+          onChange={onSelectWorkspace}
+          renderItem={renderWorkspaceOption}
+          renderSelected={renderSelectedWorkspace}
         />
       </Box>
       <Button small secondary icon='plus' onClick={onNew}>

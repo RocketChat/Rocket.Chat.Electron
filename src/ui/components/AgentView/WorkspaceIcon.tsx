@@ -1,0 +1,27 @@
+import { Box, Icon } from '@rocket.chat/fuselage';
+import { useSelector } from 'react-redux';
+
+import type { RootState } from '../../../store/rootReducer';
+
+/** The workspace's own icon, as on its tab; the Rocket.Chat icon when it has none. */
+export const WorkspaceIcon = ({ url }: { url: string }) => {
+  const favicon = useSelector(
+    ({ servers }: RootState) =>
+      servers.find((server) => server.url === url)?.favicon
+  );
+
+  return favicon ? (
+    <Box
+      is='img'
+      src={favicon}
+      alt=''
+      flexShrink={0}
+      width='x20'
+      height='x20'
+      borderRadius={4}
+      style={{ objectFit: 'contain' }}
+    />
+  ) : (
+    <Icon name='rocketchat' size='x20' color='hint' />
+  );
+};

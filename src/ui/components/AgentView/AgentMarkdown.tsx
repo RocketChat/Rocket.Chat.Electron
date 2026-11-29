@@ -76,6 +76,16 @@ const Body = styled.div`
     background: none;
   }
 
+  & [data-agent-gallery] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  & [data-agent-gallery] > br {
+    display: none;
+  }
+
   & blockquote {
     padding-inline-start: 8px;
     border-inline-start: 3px solid var(--rcx-color-stroke-light);
@@ -116,6 +126,21 @@ export const AgentMarkdown = ({
     ];
     // The alt text is only a fallback for a view without a conversation.
     if (conversationId) for (const slot of slots) slot.textContent = '';
+    // Images that stand alone together in one paragraph show side by side.
+    for (const parent of new Set(slots.map((slot) => slot.parentElement))) {
+      const onlyImages = [...(parent?.childNodes ?? [])].every(
+        (node) =>
+          (node instanceof HTMLElement &&
+            (node.matches('span[data-agent-image]') || node.matches('br'))) ||
+          (node.nodeType === Node.TEXT_NODE && !node.textContent?.trim())
+      );
+      if (
+        parent &&
+        onlyImages &&
+        parent.querySelectorAll('span[data-agent-image]').length > 1
+      )
+        parent.setAttribute('data-agent-gallery', '');
+    }
     setImageSlots(slots);
   }, [html, conversationId]);
 
@@ -149,6 +174,9 @@ export const AgentMarkdown = ({
               conversationId={conversationId}
               src={slot.dataset.agentImage ?? ''}
               alt={slot.dataset.alt ?? ''}
+              compact={
+                slot.parentElement?.hasAttribute('data-agent-gallery') ?? false
+              }
             />,
             slot,
             `${index}:${slot.dataset.agentImage}`

@@ -30,13 +30,20 @@ type AgentImageProps = {
   conversationId: string;
   src: string;
   alt: string;
+  /** One of several images side by side. */
+  compact?: boolean;
 };
 
 /**
  * An image in the agent's answer. The main process loads it: workspace images
  * at once, any other host only after the user reads its URL and approves it.
  */
-export const AgentImage = ({ conversationId, src, alt }: AgentImageProps) => {
+export const AgentImage = ({
+  conversationId,
+  src,
+  alt,
+  compact = false,
+}: AgentImageProps) => {
   const { t } = useTranslation();
   const [approved, setApproved] = useState(false);
   const [viewing, setViewing] = useState<{
@@ -124,9 +131,10 @@ export const AgentImage = ({ conversationId, src, alt }: AgentImageProps) => {
           }}
           style={{
             display: 'block',
-            maxWidth: 'min(100%, 30rem)',
-            maxHeight: '20rem',
-            objectFit: 'contain',
+            ...(compact
+              ? { height: '10rem', width: 'auto', maxWidth: '20rem' }
+              : { maxWidth: 'min(100%, 30rem)', maxHeight: '20rem' }),
+            objectFit: compact ? 'cover' : 'contain',
             borderRadius: 8,
             cursor: 'zoom-in',
           }}

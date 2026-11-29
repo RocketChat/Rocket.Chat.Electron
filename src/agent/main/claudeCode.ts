@@ -190,6 +190,9 @@ export const claudeCodeCommand = async (): Promise<AgentCommand> => {
       // Behind tool search the model sees only the tool names and guesses the arguments;
       // the workspace read tools are about 1,600 tokens, so their schemas load up front.
       ENABLE_TOOL_SEARCH: 'false',
+      // The connectors of the user's claude.ai account (calendar, docs and others) can write
+      // outside this workspace, and the settings options do not turn them off.
+      ENABLE_CLAUDEAI_MCP_SERVERS: 'false',
     },
   };
 };

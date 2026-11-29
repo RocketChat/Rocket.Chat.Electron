@@ -60,10 +60,11 @@ const AUTH_REQUIRED = -32000;
 const NOT_LOGGED_IN =
   'Claude Code is not logged in on this computer. Run claude in a terminal and log in, then try again.';
 
-// Claude Code adapter option: skip the user's own Claude settings (Remote Control,
-// hooks, plugins, personal MCP servers), so the session sees only this workspace.
+// Claude Code adapter options: skip the user's own Claude settings (Remote Control,
+// hooks, plugins, personal MCP servers) and every built-in tool (shell, files, web,
+// subagents), so the session sees only this workspace.
 const ISOLATED_SESSION_META = {
-  claudeCode: { options: { settingSources: [] } },
+  claudeCode: { options: { settingSources: [], tools: [] } },
 };
 
 // The picker offers the model and its effort. The mode stays "ask first", and

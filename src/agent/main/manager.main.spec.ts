@@ -286,6 +286,10 @@ describe('createAgentManager', () => {
         'session/set_config_option',
         'session/prompt',
       ]);
+      // Only the workspace tools: no user settings and no built-in shell, file or web tool.
+      expect(sent[2].params._meta).toEqual({
+        claudeCode: { options: { settingSources: [], tools: [] } },
+      });
       const prompt = JSON.stringify(sent[5].params.prompt);
       expect(prompt).toContain('You cannot send, edit, delete or react');
       expect(store.getConversation(conversation.id)?.acpSessionId).toBe(

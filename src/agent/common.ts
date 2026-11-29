@@ -11,12 +11,13 @@ export const AGENT_CREDENTIALS_SAVED = 'agent/credentials-saved';
 export const AGENT_ACTIVITY_CHANGED = 'agent/activity-changed';
 
 /**
- * The conversations that need a mark in the UI, by id: a turn still running, or an
- * answer that ended while no open view showed its conversation.
+ * The conversations that need a mark in the UI, by id: a turn still running, a turn
+ * that waits for the user's permission, or an answer that ended while no open view
+ * showed its conversation.
  */
 export type AgentActivity = Record<
   string,
-  { workspaceUrl: Server['url']; state: 'working' | 'unread' }
+  { workspaceUrl: Server['url']; state: 'working' | 'waiting' | 'unread' }
 >;
 
 export type AgentActionTypeToPayloadMap = {
@@ -63,6 +64,7 @@ export type AgentStatus =
   | 'starting'
   | 'ready'
   | 'working'
+  | 'waiting'
   | 'stopped'
   | 'error';
 

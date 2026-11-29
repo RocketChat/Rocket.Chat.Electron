@@ -1105,6 +1105,7 @@
     },
     "activity": {
       "working": "Working…",
+      "waiting": "Waiting for you",
       "unread": "New answer"
     }
   }

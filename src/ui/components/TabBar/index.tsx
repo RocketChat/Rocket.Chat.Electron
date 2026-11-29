@@ -66,9 +66,11 @@ export const TabBar = ({
     )
     .map(({ state }) => state);
   const isAgentWorking = agentStates.includes('working');
+  const isAgentWaiting = agentStates.includes('waiting');
   const hasAgentUnread = agentStates.includes('unread');
   const agentLabel = [
     t('agent.title'),
+    ...(isAgentWaiting ? [t('agent.activity.waiting')] : []),
     ...(isAgentWorking ? [t('agent.activity.working')] : []),
     ...(hasAgentUnread ? [t('agent.activity.unread')] : []),
   ];
@@ -215,13 +217,16 @@ export const TabBar = ({
         )}
       </TabList>
       {isDeveloperModeEnabled && (
-        <AgentButtonWrapper data-active={isAgentWorking || hasAgentUnread}>
+        <AgentButtonWrapper
+          data-active={isAgentWorking || isAgentWaiting || hasAgentUnread}
+        >
           <IconButton
             medium
             icon={
               <AgentActivityGlyph
                 size='x24'
                 working={isAgentWorking}
+                waiting={isAgentWaiting}
                 unread={hasAgentUnread}
               />
             }

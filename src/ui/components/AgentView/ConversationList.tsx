@@ -201,9 +201,11 @@ export const ConversationList = ({
           const isSelected = conversation.id === selectedId;
           const status = statuses[conversation.id]?.status;
           const isWorking = activity[conversation.id]?.state === 'working';
+          const isWaiting = activity[conversation.id]?.state === 'waiting';
           const isUnread = activity[conversation.id]?.state === 'unread';
-          const isError = !isWorking && status === 'error';
+          const isError = !isWorking && !isWaiting && status === 'error';
           const statusText =
+            (isWaiting && t('agent.activity.waiting')) ||
             (isWorking && t('agent.activity.working')) ||
             (isError && t('agent.status.error')) ||
             (isUnread && t('agent.activity.unread')) ||
@@ -266,7 +268,10 @@ export const ConversationList = ({
                     flexGrow={1}
                     minWidth={0}
                     color={
-                      (isError && 'danger') || (isUnread && 'info') || 'hint'
+                      (isError && 'danger') ||
+                      (isWaiting && 'status-font-on-warning') ||
+                      (isUnread && 'info') ||
+                      'hint'
                     }
                   >
                     {isError && <Icon name='warning' size='x16' />}
@@ -289,6 +294,7 @@ export const ConversationList = ({
                     <AgentActivityGlyph
                       size='x16'
                       working={isWorking}
+                      waiting={isWaiting}
                       unread={isUnread}
                     />
                   </Box>

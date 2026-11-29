@@ -12,8 +12,9 @@ export const withoutConversation = (
 };
 
 /**
- * Follows a status change of one conversation: a running turn marks it working, and
- * a turn that ends marks it unread unless an open view shows it.
+ * Follows a status change of one conversation: a running turn marks it working, a
+ * permission request marks it waiting, and a turn that ends marks it unread unless an
+ * open view shows it.
  */
 export const nextAgentActivity = (
   activity: AgentActivity,
@@ -31,14 +32,17 @@ export const nextAgentActivity = (
     isViewed: boolean;
   }
 ): AgentActivity => {
-  if (RUNNING.has(status)) {
-    return activity[conversationId]?.state === 'working'
+  if (RUNNING.has(status) || status === 'waiting') {
+    const state = status === 'waiting' ? 'waiting' : 'working';
+    return activity[conversationId]?.state === state
       ? activity
-      : { ...activity, [conversationId]: { workspaceUrl, state: 'working' } };
+      : { ...activity, [conversationId]: { workspaceUrl, state } };
   }
   // "ready" after "starting" only means the agent process is up; the turn goes on.
   const endsTurn =
-    previous === 'working' || (previous === 'starting' && status !== 'ready');
+    previous === 'working' ||
+    previous === 'waiting' ||
+    (previous === 'starting' && status !== 'ready');
   if (!endsTurn) return activity;
   return isViewed
     ? withoutConversation(activity, conversationId)

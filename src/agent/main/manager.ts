@@ -18,7 +18,7 @@ import {
   PROTOCOL_VERSION,
 } from '@agentclientprotocol/sdk';
 
-import type { AgentConfigOption } from '../common';
+import type { AgentConfigOption, AgentStatus } from '../common';
 import type { GateServer } from './gate';
 import {
   createCoreMcpUpstream,
@@ -60,7 +60,7 @@ export type AgentEvent =
   | {
       type: 'status';
       conversationId: string;
-      status: 'starting' | 'ready' | 'working' | 'stopped' | 'error';
+      status: AgentStatus;
       message?: string;
     }
   | { type: 'config'; options: AgentConfigOption[] };
@@ -246,10 +246,15 @@ export const createAgentManager = ({
             title,
             options,
           });
+          emit({ type: 'status', conversationId, status: 'waiting' });
           const optionId = await new Promise<string | null>((resolve) =>
             permissions.set(requestId, resolve)
           );
           permissions.delete(requestId);
+          // The turn goes on once the user has answered every request.
+          if (permissions.size === 0) {
+            emit({ type: 'status', conversationId, status: 'working' });
+          }
           const chosen = options.find((option) => option.optionId === optionId);
           record(conversationId, {
             kind: 'permission',

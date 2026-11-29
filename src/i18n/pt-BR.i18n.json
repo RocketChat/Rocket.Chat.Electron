@@ -728,6 +728,7 @@
     },
     "activity": {
       "working": "Trabalhando…",
+      "waiting": "Aguardando você",
       "unread": "Nova resposta"
     }
   }

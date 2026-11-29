@@ -313,8 +313,11 @@ export const AgentView = ({
   };
 
   const status = selectedId ? statuses[selectedId] : undefined;
+  // A turn that waits for a permission is still running; the composer stays busy.
   const isWorking =
-    status?.status === 'working' || status?.status === 'starting';
+    status?.status === 'working' ||
+    status?.status === 'starting' ||
+    status?.status === 'waiting';
   const selected = conversations.find(({ id }) => id === selectedId);
 
   const statusLine = (() => {

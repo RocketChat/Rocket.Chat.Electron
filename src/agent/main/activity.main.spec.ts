@@ -36,6 +36,21 @@ describe('nextAgentActivity', () => {
     expect(play(['working', 'ready'], true)).toEqual(['working', undefined]);
   });
 
+  it('marks a turn that waits for a permission, and back to working once answered', () => {
+    expect(play(['working', 'waiting', 'working', 'ready'], false)).toEqual([
+      'working',
+      'waiting',
+      'working',
+      'unread',
+    ]);
+    // Closing the agent while it waits ends the turn too.
+    expect(play(['working', 'waiting', 'stopped'], false)).toEqual([
+      'working',
+      'waiting',
+      'unread',
+    ]);
+  });
+
   it('marks a turn that fails or stops as unread', () => {
     expect(play(['starting', 'error'], false)).toEqual(['working', 'unread']);
     expect(play(['working', 'stopped'], false)).toEqual(['working', 'unread']);

@@ -47,14 +47,32 @@ export const ConversationCard = styled.li`
 // The blue of a download in progress, so both mean "something for you" in every theme.
 export const ACTIVITY_BLUE = 'var(--rcx-color-font-info, #095ad2)';
 
+// A turn that waits for the user: the color of a warning.
+export const WAITING_COLOR = 'var(--rcx-color-status-font-on-warning, #b87c09)';
+
 const pulse = keyframes`
   50% {
     opacity: 0.4;
   }
 `;
 
-// The stars of the agent: blue and pulsing while a turn runs. The pulse only fades, with
-// no movement, so it stays on when the system asks for reduced motion.
+// A double flash and a rest: it asks for attention, unlike the slow pulse of work.
+const flash = keyframes`
+  0%,
+  20%,
+  40%,
+  100% {
+    opacity: 1;
+  }
+  10%,
+  30% {
+    opacity: 0.2;
+  }
+`;
+
+// The stars of the agent: blue and pulsing while a turn runs, flashing in the warning
+// color while it waits for the user. Both only fade, with no movement, so they stay on
+// when the system asks for reduced motion.
 export const ActivityGlyph = styled.span`
   position: relative;
   display: inline-flex;
@@ -62,6 +80,11 @@ export const ActivityGlyph = styled.span`
   &[data-working='true'] {
     color: ${ACTIVITY_BLUE};
     animation: ${pulse} 1.4s ease-in-out infinite;
+  }
+
+  &[data-waiting='true'] {
+    color: ${WAITING_COLOR};
+    animation: ${flash} 2s ease-in-out infinite;
   }
 `;
 

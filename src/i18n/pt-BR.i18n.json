@@ -729,9 +729,17 @@
       },
       "workedFor": "Trabalhou por {{duration}}",
       "group": {
+        "readRooms_one": "Ler {{count}} sala",
+        "readRooms_many": "Ler {{count}} salas",
         "readRooms_other": "Ler {{count}} salas",
+        "searches_one": "Fazer {{count}} pesquisa",
+        "searches_many": "Fazer {{count}} pesquisas",
         "searches_other": "Fazer {{count}} pesquisas",
+        "openLinks_one": "Abrir {{count}} link",
+        "openLinks_many": "Abrir {{count}} links",
         "openLinks_other": "Abrir {{count}} links",
+        "tools_one": "Usar {{count}} ferramenta",
+        "tools_many": "Usar {{count}} ferramentas",
         "tools_other": "Usar {{count}} ferramentas"
       }
     },

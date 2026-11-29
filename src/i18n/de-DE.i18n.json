@@ -1112,9 +1112,13 @@
       },
       "workedFor": "{{duration}} gearbeitet",
       "group": {
+        "readRooms_one": "{{count}} Raum lesen",
         "readRooms_other": "{{count}} Räume lesen",
+        "searches_one": "{{count}} Suche ausführen",
         "searches_other": "{{count}} Suchen ausführen",
+        "openLinks_one": "{{count}} Link öffnen",
         "openLinks_other": "{{count}} Links öffnen",
+        "tools_one": "{{count}} Werkzeug verwenden",
         "tools_other": "{{count}} Werkzeuge verwenden"
       }
     },

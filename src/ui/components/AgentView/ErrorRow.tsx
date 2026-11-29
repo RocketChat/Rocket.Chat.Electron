@@ -4,12 +4,16 @@ import { useTranslation } from 'react-i18next';
 import type { AgentEntry, AgentErrorKind } from '../../../agent/common';
 import { Details } from './styles';
 
-/** A failure in plain words, with what to do; the raw text waits behind "Details". */
+/**
+ * A failure in plain words, with what to do; the raw text waits behind "Details".
+ * A notice from the agent tools is not a failure: it shows its own plain text.
+ */
 export const ErrorRow = ({ entry }: { entry: AgentEntry }) => {
   const { t } = useTranslation();
   const { errorKind = 'other' } = (entry.data ?? {}) as {
     errorKind?: AgentErrorKind;
   };
+  const isNotice = errorKind === 'notice';
   return (
     <Box
       p={8}
@@ -17,16 +21,25 @@ export const ErrorRow = ({ entry }: { entry: AgentEntry }) => {
       bg='tint'
       borderInlineStartWidth={4}
       borderInlineStartStyle='solid'
-      borderInlineStartColor='stroke-error'
+      borderInlineStartColor={isNotice ? 'stroke-medium' : 'stroke-error'}
       data-agent-error={errorKind}
     >
       <Box display='flex' alignItems='flex-start' gap={6}>
-        <Icon name='error-circle' size='x16' color='danger' />
+        <Icon
+          name={isNotice ? 'info-circled' : 'error-circle'}
+          size='x16'
+          color={isNotice ? 'hint' : 'danger'}
+        />
         <Box fontScale='p2' color='default' flexGrow={1}>
           {t(`agent.error.${errorKind}`)}
+          {isNotice && (
+            <Box fontScale='p2' color='hint' mbs={4}>
+              {entry.text}
+            </Box>
+          )}
         </Box>
       </Box>
-      {entry.text && (
+      {entry.text && !isNotice && (
         <Details>
           <summary>
             <Box fontScale='c1' pis={22}>

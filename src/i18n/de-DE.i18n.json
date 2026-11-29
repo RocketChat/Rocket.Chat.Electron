@@ -1084,6 +1084,8 @@
       "network": "Der Agent kann Claude nicht erreichen. Prüfe deine Internetverbindung oder deinen Proxy und sende deine Nachricht dann noch einmal.",
       "rateLimit": "Dein Claude-Konto hat sein Nutzungslimit erreicht. Warte, bis das Limit zurückgesetzt wird, und sende deine Nachricht dann noch einmal.",
       "folder": "Der Arbeitsordner des Agenten ist auf diesem Computer nicht vorhanden. Ändern Sie ihn unter Einstellungen > Agent und senden Sie Ihre Nachricht erneut.",
+      "workspace": "Der Agent kann die Workspace-Werkzeuge nicht nutzen und hat deshalb angehalten, bevor er ohne Ihren Workspace antwortet. Prüfen Sie die Verbindung zum Workspace und senden Sie Ihre Nachricht erneut.",
+      "notice": "Hinweis der Agent-Werkzeuge:",
       "other": "Der Agent wurde wegen eines Fehlers beendet. Sende deine Nachricht noch einmal.",
       "details": "Details"
     },

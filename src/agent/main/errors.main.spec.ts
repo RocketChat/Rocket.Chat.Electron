@@ -1,4 +1,5 @@
-import { agentErrorKind } from './errors';
+import type { AgentNotice } from './errors';
+import { agentErrorKind, noticeRow } from './errors';
 
 // What the ACP client rejects with: the adapter's code, message and `data.errorKind`.
 const acpError = (code: number, message: string, data?: object) =>
@@ -62,5 +63,63 @@ describe('agentErrorKind', () => {
     expect(
       agentErrorKind('Error: getaddrinfo ENOTFOUND api.anthropic.com')
     ).toBe('network');
+  });
+});
+
+describe('noticeRow', () => {
+  // Notices that the ACP adapter 0.113.0 sends when the client can show them.
+  it.each([
+    [
+      'workspace',
+      {
+        severity: 'warning',
+        title: 'MCP server "rocketchat" failed to start',
+        description:
+          'Its tools are unavailable in this session. Run /mcp for the error.',
+      },
+    ],
+    [
+      'workspace',
+      {
+        severity: 'info',
+        title: 'MCP server "rocketchat" needs authentication',
+        description:
+          'Its tools are unavailable until the server is authenticated.',
+      },
+    ],
+    [
+      'workspace',
+      {
+        severity: 'warning',
+        title: '2 MCP servers failed to start',
+        description:
+          'The tools of "claude.ai Gmail" and "rocketchat" are unavailable in this session. HTTP 401',
+      },
+    ],
+    [
+      'notice',
+      {
+        severity: 'warning',
+        title: 'MCP server "claude.ai Gmail" failed to start',
+        description:
+          'Its tools are unavailable in this session. Run /mcp for the error.',
+      },
+    ],
+    ['notice', { severity: 'info', title: 'Task stopped by user' }],
+    [
+      'notice',
+      {
+        severity: 'warning',
+        title: 'Claude reported a warning',
+        description: 'The response was cut at the output token limit.',
+      },
+    ],
+  ] as [string, AgentNotice][])('gives a %s row', (errorKind, notice) => {
+    expect(noticeRow(notice, 'rocketchat')).toEqual({
+      errorKind,
+      text: notice.description
+        ? `${notice.title}: ${notice.description}`
+        : notice.title,
+    });
   });
 });

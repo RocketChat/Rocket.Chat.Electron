@@ -136,6 +136,8 @@ const configOptions = () => [
 const log = (entry) => fs.appendFileSync(process.argv[2], JSON.stringify({ pid: process.pid, ...entry }) + '\\n');
 // A prompt with "ask:<tool name> [<title>]" asks the client for a permission, like a tool call.
 const questions = new Map();
+let onCancel = () => undefined;
+const update = (sessionId, value) => send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId, update: value } });
 let nextQuestion = 1000;
 const ask = (sessionId, name, title) => new Promise((resolve) => {
   const id = ++nextQuestion;
@@ -155,6 +157,10 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
   if (message.method === undefined) {
     log({ method: 'answer', params: message.result });
     return questions.get(message.id)?.(message.result);
+  }
+  if (message.method === 'session/cancel') {
+    log({ method: message.method, params: message.params });
+    return onCancel();
   }
   if (message.id === undefined) return;
   log({ method: message.method, params: message.params });
@@ -176,6 +182,16 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
       const text = message.params.prompt.map((block) => block.text || '').join('\\n');
       if (text.includes('fail-turn')) {
         return send({ jsonrpc: '2.0', id: message.id, error: { code: -32000, message: 'Not logged in' } });
+      }
+      // Like adapter 0.113.0 when the workspace MCP server fails: a notice, then Claude answers anyway.
+      if (text.includes('workspace-down')) {
+        update(message.params.sessionId, { sessionUpdate: 'notice', severity: 'warning', title: 'MCP server "rocketchat" failed to start', description: 'Its tools are unavailable in this session. Run /mcp for the error.' });
+        update(message.params.sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'An answer without the workspace' } });
+        onCancel = () => reply({ stopReason: 'cancelled' });
+        return;
+      }
+      if (text.includes('send-notice')) {
+        update(message.params.sessionId, { sessionUpdate: 'notice', severity: 'info', title: 'Task stopped by user' });
       }
       const asked = /ask:(\\S+) \\[(.*?)\\]/.exec(text);
       if (asked) {
@@ -590,6 +606,59 @@ describe('createAgentManager', () => {
       await manager.prompt(conversation.id, { text: 'Three' });
 
       expect(pids()).toHaveLength(2);
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it('shows adapter notices as rows, and stops the turn when the workspace tools fail', async () => {
+    const { store, manager } = setup();
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Notices',
+      agent: 'claude',
+    });
+    const entries = () => store.listEntries(conversation.id);
+
+    try {
+      await manager.prompt(conversation.id, { text: 'send-notice' });
+      // With the capability, the adapter sends notices apart from Claude's answer.
+      expect(
+        requests().find(({ method }) => method === 'initialize')?.params
+          .clientCapabilities.session
+      ).toEqual({ notices: {} });
+      expect(
+        entries().filter(({ kind }) => kind === 'error' || kind === 'agent')
+      ).toMatchObject([
+        {
+          kind: 'error',
+          text: 'Task stopped by user',
+          data: { errorKind: 'notice' },
+        },
+        { kind: 'agent', text: 'hi' },
+      ]);
+
+      await expect(
+        manager.prompt(conversation.id, { text: 'workspace-down' })
+      ).rejects.toThrow('MCP server "rocketchat" failed to start');
+      expect(requests().some(({ method }) => method === 'session/cancel')).toBe(
+        true
+      );
+      expect(
+        entries().some(({ text }) => text.includes('without the workspace'))
+      ).toBe(false);
+      expect(entries().pop()).toMatchObject({
+        kind: 'error',
+        data: { errorKind: 'workspace' },
+      });
+      expect(statuses().pop()).toBe('error');
+
+      // The next prompt starts a new session, which checks the workspace again.
+      await manager.prompt(conversation.id, { text: 'Hello' });
+      const sessions = requests()
+        .filter(({ method }) => method === 'initialize')
+        .map(({ pid }) => pid);
+      expect(new Set(sessions).size).toBe(2);
     } finally {
       await manager.closeAll();
     }

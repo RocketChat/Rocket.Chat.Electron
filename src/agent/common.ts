@@ -75,6 +75,8 @@ export type AgentErrorKind =
   | 'network'
   | 'rateLimit'
   | 'folder'
+  | 'workspace'
+  | 'notice'
   | 'other';
 
 export type AgentEntry = {

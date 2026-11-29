@@ -701,6 +701,8 @@
       "network": "O agente não consegue acessar o Claude. Verifique sua conexão com a internet ou o proxy e envie sua mensagem de novo.",
       "rateLimit": "Sua conta do Claude atingiu o limite de uso. Aguarde o limite ser renovado e envie sua mensagem de novo.",
       "folder": "A pasta de trabalho do agente não existe neste computador. Altere-a em Configurações > Agente e envie sua mensagem de novo.",
+      "workspace": "O agente não consegue usar as ferramentas do workspace, então parou antes de responder sem o seu workspace. Verifique a conexão com o workspace e envie a mensagem de novo.",
+      "notice": "Aviso das ferramentas do agente:",
       "other": "O agente parou por causa de um erro. Envie sua mensagem de novo.",
       "details": "Detalhes"
     },

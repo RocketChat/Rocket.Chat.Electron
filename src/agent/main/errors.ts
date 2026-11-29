@@ -36,3 +36,30 @@ export const agentErrorKind = (error: unknown): AgentErrorKind => {
   if (/working folder/i.test(text)) return 'folder';
   return 'other';
 };
+
+/** A `notice` session update: a plain-text message from the agent adapter, not from Claude. */
+export type AgentNotice = {
+  severity?: string;
+  title: string;
+  description?: string | null;
+};
+
+/**
+ * Which row an adapter notice gets: `workspace` when the workspace tools named
+ * `serverName` did not start, else a plain `notice`. The text keeps the adapter's words.
+ */
+export const noticeRow = (
+  notice: AgentNotice,
+  serverName: string
+): { errorKind: AgentErrorKind; text: string } => {
+  const text = notice.description
+    ? `${notice.title}: ${notice.description}`
+    : notice.title;
+  return {
+    errorKind:
+      /\bMCP servers?\b/.test(notice.title) && text.includes(`"${serverName}"`)
+        ? 'workspace'
+        : 'notice',
+    text,
+  };
+};

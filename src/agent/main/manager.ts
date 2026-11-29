@@ -28,7 +28,7 @@ import type {
 } from '../common';
 import { DEFAULT_AGENT_SETTINGS } from '../common';
 import { claudeCodeCommand } from './claudeCode';
-import { agentErrorKind } from './errors';
+import { agentErrorKind, noticeRow } from './errors';
 import type { Gate, GateServer } from './gate';
 import {
   createCoreMcpUpstream,
@@ -210,14 +210,25 @@ export const createAgentManager = ({
         mode: 'replace',
       });
     };
+    // Without the workspace tools, Claude would answer from its own knowledge, so the
+    // turn stops and the next prompt starts a new session that checks the workspace again.
+    let workspaceDown: Error | undefined;
+    let stopTurn: () => void = () => undefined;
+    const dropWorkspace = (errorKind: AgentErrorKind, detail: string) => {
+      if (workspaceDown) return;
+      workspaceDown = new Error(detail);
+      report(errorKind, detail);
+      if (isCurrent()) running.delete(conversationId);
+      stopTurn();
+    };
     const fail = (error: unknown, detail?: string) => {
+      if (workspaceDown && error === workspaceDown) return;
       const kind = agentErrorKind(error);
       report(
         kind === 'other' && detail ? agentErrorKind(detail) : kind,
         detail || (error instanceof Error ? error.message : String(error))
       );
     };
-    let isTokenRejected = false;
 
     let gate: GateServer;
     let workspaceGate: Gate;
@@ -240,11 +251,7 @@ export const createAgentManager = ({
       workspaceGate = createGate({
         upstream: createCoreMcpUpstream({
           ...credentials,
-          onRejected: (detail) => {
-            if (isTokenRejected) return;
-            isTokenRejected = true;
-            report('token', detail);
-          },
+          onRejected: (detail) => dropWorkspace('token', detail),
         }),
         workspaceUrl: conversation.workspaceUrl,
         onSeenUrls: (urls) => store.addSeenUrls(conversationId, urls),
@@ -281,6 +288,21 @@ export const createAgentManager = ({
       .onNotification(methods.client.session.update, ({ params }) => {
         if (params.update.sessionUpdate === 'config_option_update') {
           publishConfig(shownConfig(params.update.configOptions));
+          return;
+        }
+        if (params.update.sessionUpdate === 'notice') {
+          const { errorKind, text } = noticeRow(params.update, MCP_SERVER_NAME);
+          if (errorKind === 'workspace') {
+            dropWorkspace(errorKind, text);
+          } else if (isCurrent()) {
+            record(conversationId, {
+              kind: 'error',
+              ref: `notice:${randomUUID()}`,
+              text,
+              data: { errorKind },
+              mode: 'replace',
+            });
+          }
           return;
         }
         onUpdate(params.update as SessionUpdate);
@@ -394,6 +416,8 @@ export const createAgentManager = ({
           clientCapabilities: {
             fs: { readTextFile: false, writeTextFile: false },
             terminal: false,
+            // Without it, the adapter writes its notices into Claude's answer as markdown.
+            session: { notices: {} },
           },
         }),
         spawnFailed,
@@ -522,10 +546,15 @@ export const createAgentManager = ({
           // After the saved choices apply, so the first prompt records its model too.
           const model = modelName(currentConfig());
           if (model) store.setModel(conversationId, model);
+          if (workspaceDown) throw workspaceDown;
           const build = createTranscriptBuilder(turnId);
           onUpdate = (update) => {
             const patch = build(update);
             if (patch) record(conversationId, patch);
+          };
+          stopTurn = () => {
+            onUpdate = () => undefined;
+            void state.cancel();
           };
           emit({ type: 'status', conversationId, status: 'working' });
           try {
@@ -540,6 +569,7 @@ export const createAgentManager = ({
               }
             );
             state.firstTurn = false;
+            if (workspaceDown) throw workspaceDown;
             if (isCurrent()) {
               emit({ type: 'status', conversationId, status: 'ready' });
             }
@@ -549,6 +579,8 @@ export const createAgentManager = ({
             throw error;
           } finally {
             onUpdate = () => undefined;
+            stopTurn = () => undefined;
+            if (workspaceDown) close();
           }
         },
       };
@@ -557,6 +589,8 @@ export const createAgentManager = ({
         // Questions that wait for the user end with the process.
         for (const resolve of permissions.values()) resolve(null);
         void gate.close();
+        // The workspace row already says why this session ended.
+        if (workspaceDown) return;
         const current = isCurrent();
         if (current) running.delete(conversationId);
         // A newer session of this conversation reports its own status.
@@ -569,6 +603,7 @@ export const createAgentManager = ({
         });
       });
 
+      if (workspaceDown) throw workspaceDown;
       emit({ type: 'status', conversationId, status: 'ready' });
       return state;
     } catch (error) {

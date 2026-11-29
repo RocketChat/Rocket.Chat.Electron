@@ -17,6 +17,11 @@ export const Details = styled.details`
     display: none;
   }
 
+  /* The answer sits a step further from the folded work than rows sit from each other. */
+  &[data-turn-work] {
+    margin-block-end: 4px;
+  }
+
   &[open] > summary > [data-chevron] {
     transform: rotate(180deg);
   }

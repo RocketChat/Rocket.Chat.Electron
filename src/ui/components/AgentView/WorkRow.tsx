@@ -18,7 +18,7 @@ export const WorkRow = ({
     <Details data-turn-work>
       <summary>
         <Icon name='clock' size='x16' />
-        <Box fontScale='c2' withTruncatedText flexGrow={1}>
+        <Box fontScale='c1' withTruncatedText>
           {t('agent.tool.workedFor', {
             duration: formatToolDuration(ms, i18n.language),
           })}

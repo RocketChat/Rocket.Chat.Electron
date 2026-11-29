@@ -32,7 +32,7 @@ export const ToolGroupRow = ({ tools }: { tools: AgentEntry[] }) => {
           color='status-font-on-success'
           aria-label={t('agent.tool.done')}
         />
-        <Box fontScale='c2' withTruncatedText flexGrow={1}>
+        <Box fontScale='c1' withTruncatedText>
           {t(`agent.tool.group.${key}`, { count: tools.length })}
         </Box>
         <Icon name='chevron-down' size='x16' data-chevron />

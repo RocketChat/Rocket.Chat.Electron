@@ -42,10 +42,11 @@ export const ToolRow = ({ entry }: { entry: AgentEntry }) => {
     <Details>
       <summary>
         {toolStatusIcon(data.status, t)}
+        {/* A long command truncates; the arguments give up their room first. */}
         <Box
           fontScale='c2'
           color={isFailed ? 'danger' : 'default'}
-          flexShrink={0}
+          withTruncatedText
         >
           {entry.text}
         </Box>
@@ -55,7 +56,12 @@ export const ToolRow = ({ entry }: { entry: AgentEntry }) => {
           </Box>
         )}
         {data.input && (
-          <Box fontScale='c1' color='hint' withTruncatedText>
+          <Box
+            fontScale='c1'
+            color='hint'
+            withTruncatedText
+            style={{ flexShrink: 100 }}
+          >
             {data.input}
           </Box>
         )}

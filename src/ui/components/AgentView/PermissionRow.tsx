@@ -35,7 +35,9 @@ export const PermissionRow = ({
     >
       <Box display='flex' alignItems='center' gap={6} fontScale='p2b'>
         <Icon name='shield' size='x16' />
-        {entry.text}
+        <Box minWidth={0} style={{ overflowWrap: 'anywhere' }}>
+          {entry.text}
+        </Box>
       </Box>
       {isWaiting ? (
         <Box display='flex' flexWrap='wrap' gap={8}>

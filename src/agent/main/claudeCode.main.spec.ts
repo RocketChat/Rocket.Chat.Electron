@@ -1,0 +1,136 @@
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+import {
+  findExecutable,
+  findTools,
+  loginShellCandidates,
+  mergePaths,
+  readShellPath,
+} from './claudeCode';
+
+const dir = mkdtempSync(path.join(tmpdir(), 'agent-path-'));
+afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+const script = (name: string, body: string) => {
+  const file = path.join(dir, name);
+  writeFileSync(file, `#!/bin/sh\n${body}`);
+  chmodSync(file, 0o755);
+  return file;
+};
+
+const unix = process.platform === 'win32' ? describe.skip : describe;
+
+unix('findExecutable', () => {
+  it('returns the first match on the search path, or null', async () => {
+    const empty = path.join(dir, 'empty');
+    const bin = path.join(dir, 'bin');
+    mkdirSync(empty);
+    mkdirSync(bin);
+    writeFileSync(path.join(bin, 'tool'), '');
+    chmodSync(path.join(bin, 'tool'), 0o755);
+
+    const searchPath = [empty, bin].join(path.delimiter);
+    await expect(findExecutable('tool', searchPath)).resolves.toBe(
+      path.join(bin, 'tool')
+    );
+    await expect(findExecutable('missing', searchPath)).resolves.toBeNull();
+  });
+});
+
+unix('readShellPath', () => {
+  it('reads PATH as the login shell sets it, also when its startup prints text', async () => {
+    // A stand-in for the user's shell: its startup files print a banner and add a folder to PATH.
+    const shell = script(
+      'login-shell',
+      'echo "Welcome $PATH"\nPATH=/from/login/shell:$PATH\nexport PATH\nexec /bin/sh -c "$2"\n'
+    );
+
+    const found = await readShellPath(shell);
+    expect(found?.split(path.delimiter)[0]).toBe('/from/login/shell');
+  });
+
+  it('reports nothing when the shell does not print PATH', async () => {
+    await expect(
+      readShellPath(script('broken-shell', 'exit 1\n'))
+    ).resolves.toBeUndefined();
+    await expect(
+      readShellPath(path.join(dir, 'no-such-shell'))
+    ).resolves.toBeUndefined();
+  });
+});
+
+describe('mergePaths', () => {
+  it('keeps the first copy of each folder, in order', () => {
+    const [a, b, c] = ['/a', '/b', '/c'];
+    expect(
+      mergePaths(
+        [a, b].join(path.delimiter),
+        undefined,
+        [b, c].join(path.delimiter)
+      )
+    ).toBe([a, b, c].join(path.delimiter));
+  });
+});
+
+describe('loginShellCandidates', () => {
+  it('tries each shell once', () => {
+    const candidates = loginShellCandidates('/bin/zsh', '/bin/zsh');
+    expect(candidates.filter((shell) => shell === '/bin/zsh')).toHaveLength(1);
+    expect(candidates[0]).toBe('/bin/zsh');
+  });
+});
+
+unix('findTools', () => {
+  // Each case gets its own folder of stand-in tools.
+  const tools = (name: string, files: Record<string, string>) => {
+    const folder = path.join(dir, name);
+    mkdirSync(folder);
+    for (const [file, body] of Object.entries(files)) {
+      writeFileSync(path.join(folder, file), `#!/bin/sh\n${body}`);
+      chmodSync(path.join(folder, file), 0o755);
+    }
+    return folder;
+  };
+  const claude = (loggedIn: boolean) =>
+    // Like the real CLI, the status command exits with 1 when nobody is logged in.
+    `[ "$1" = auth ] && echo '{"loggedIn": ${loggedIn}}' && exit ${loggedIn ? 0 : 1}; exit 0\n`;
+
+  it('names the first thing the user must install or do', async () => {
+    await expect(findTools(tools('none', {}))).resolves.toEqual({
+      problem: 'claude',
+    });
+    await expect(
+      findTools(tools('broken', { claude: 'exit 1\n', npx: '' }))
+    ).resolves.toEqual({ problem: 'claude-broken' });
+    await expect(
+      findTools(tools('no-node', { claude: claude(true) }))
+    ).resolves.toEqual({ problem: 'node' });
+
+    const loggedOut = tools('logged-out', { claude: claude(false), npx: '' });
+    await expect(findTools(loggedOut, { checkLogin: true })).resolves.toEqual({
+      problem: 'login',
+    });
+    // Only the setup check asks for the login; the agent start reports it itself.
+    await expect(findTools(loggedOut)).resolves.toMatchObject({
+      problem: null,
+    });
+  });
+
+  it('returns the tools when everything is ready', async () => {
+    const ready = tools('ready', { claude: claude(true), npx: '' });
+    await expect(findTools(ready, { checkLogin: true })).resolves.toEqual({
+      problem: null,
+      PATH: ready,
+      claude: path.join(ready, 'claude'),
+      npx: path.join(ready, 'npx'),
+    });
+  });
+});

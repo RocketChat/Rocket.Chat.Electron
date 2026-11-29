@@ -9,6 +9,7 @@ import type {
   AgentMention,
   AgentPanelEvent,
   AgentPromptInput,
+  AgentSetupProblem,
 } from '../agent/common';
 import type { Download } from '../downloads/common';
 import type { OutlookEventsResponse } from '../outlookCalendar/type';
@@ -124,6 +125,9 @@ type ChannelToArgsMap = {
     requestId: string,
     optionId: string | null
   ) => void;
+  'agent/check-setup': () => AgentSetupProblem | null;
+  'agent/install-claude-code': () => { ok: boolean; output: string };
+  'agent/open-claude-login': () => void;
   'agent/has-credentials': (workspaceUrl: string) => boolean;
   'agent/save-credentials': (
     workspaceUrl: string,

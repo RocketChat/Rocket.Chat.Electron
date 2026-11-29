@@ -23,6 +23,7 @@ import type {
   AgentPanelEvent,
   AgentPermissionOption,
 } from '../common';
+import { claudeCodeCommand } from './claudeCode';
 import type { GateServer } from './gate';
 import {
   createCoreMcpUpstream,
@@ -44,17 +45,20 @@ export type WorkspaceCredentials = {
   token: string;
 };
 
-export type AgentCommand = { command: string; args: string[] };
+export type AgentCommand = {
+  command: string;
+  args: string[];
+  env?: NodeJS.ProcessEnv;
+};
 
 export type AgentEvent = Exclude<AgentPanelEvent, { type: 'deleted' }>;
 
-// shortcut: Claude through the ACP adapter from npm, which needs Node on PATH; ship an agent registry later.
-export const DEFAULT_AGENT_COMMAND: AgentCommand = {
-  command: process.platform === 'win32' ? 'npx.cmd' : 'npx',
-  args: ['-y', '@agentclientprotocol/claude-agent-acp@0.113.0'],
-};
-
 const MCP_SERVER_NAME = 'rocketchat';
+
+// The ACP error code for "authentication required".
+const AUTH_REQUIRED = -32000;
+const NOT_LOGGED_IN =
+  'Claude Code is not logged in on this computer. Run claude in a terminal and log in, then try again.';
 
 // Claude Code adapter option: skip the user's own Claude settings (Remote Control,
 // hooks, plugins, personal MCP servers), so the session sees only this workspace.
@@ -121,13 +125,13 @@ export const createAgentManager = ({
   workingDirectory,
   getCredentials,
   emit,
-  command = DEFAULT_AGENT_COMMAND,
+  getCommand = claudeCodeCommand,
 }: {
   store: AgentStore;
   workingDirectory: string;
   getCredentials: (workspaceUrl: string) => Promise<WorkspaceCredentials>;
   emit: (event: AgentEvent) => void;
-  command?: AgentCommand;
+  getCommand?: () => Promise<AgentCommand>;
 }) => {
   const running = new Map<string, Promise<Running>>();
   // Conversations with a turn in progress, from the user's message to the answer's end.
@@ -173,12 +177,17 @@ export const createAgentManager = ({
         conversationId,
         status: 'error',
         message:
-          detail || (error instanceof Error ? error.message : String(error)),
+          (error as { code?: unknown } | null)?.code === AUTH_REQUIRED
+            ? NOT_LOGGED_IN
+            : detail ||
+              (error instanceof Error ? error.message : String(error)),
       });
     };
 
     let gate: GateServer;
+    let command: AgentCommand;
     try {
+      command = await getCommand();
       const credentials = await getCredentials(conversation.workspaceUrl);
       mkdirSync(workingDirectory, { recursive: true });
       gate = await startGateServer(
@@ -197,6 +206,7 @@ export const createAgentManager = ({
     const child = spawn(command.command, command.args, {
       cwd: workingDirectory,
       stdio: ['pipe', 'pipe', 'pipe'],
+      env: command.env,
       shell: process.platform === 'win32',
       windowsHide: true,
     });

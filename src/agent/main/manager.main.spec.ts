@@ -68,7 +68,11 @@ jest.mock('@agentclientprotocol/sdk', () => {
                 const id = ++nextId;
                 pending.set(id, (message) =>
                   message.error
-                    ? reject(new Error(message.error.message))
+                    ? reject(
+                        Object.assign(new Error(message.error.message), {
+                          code: message.error.code,
+                        })
+                      )
                     : resolve(message.result)
                 );
                 void write({ jsonrpc: '2.0', id, method: name, params });
@@ -203,7 +207,7 @@ describe('createAgentManager', () => {
       }),
       emit: (event) => events.push(event),
       // Main-process specs run in Electron, so the fake agent runs on the Node from PATH, like npx.
-      command: { command: 'node', args: [script, log] },
+      getCommand: async () => ({ command: 'node', args: [script, log] }),
     });
     return { store, manager };
   };
@@ -416,7 +420,7 @@ describe('createAgentManager', () => {
       expect(events.pop()).toMatchObject({
         type: 'status',
         status: 'error',
-        message: 'Not logged in',
+        message: expect.stringContaining('Run claude in a terminal and log in'),
       });
     } finally {
       await manager.closeAll();
@@ -431,12 +435,34 @@ describe('createAgentManager', () => {
         token: 'T',
       }),
       emit: (event) => events.push(event),
-      command: { command: path.join(dir, 'no-such-agent'), args: [] },
+      getCommand: async () => ({
+        command: path.join(dir, 'no-such-agent'),
+        args: [],
+      }),
     });
     await expect(
       noCommand.prompt(conversation.id, { text: 'Hello' })
     ).rejects.toThrow(/ENOENT/);
     expect(statuses().pop()).toBe('error');
+
+    const noClaude = createAgentManager({
+      store,
+      workingDirectory: path.join(dir, 'workspace'),
+      getCredentials: async () => {
+        throw new Error('Not reached');
+      },
+      emit: (event) => events.push(event),
+      getCommand: async () => {
+        throw new Error('Claude Code is not installed on this computer.');
+      },
+    });
+    await expect(
+      noClaude.prompt(conversation.id, { text: 'Hello' })
+    ).rejects.toThrow('not installed');
+    expect(events.pop()).toMatchObject({
+      status: 'error',
+      message: 'Claude Code is not installed on this computer.',
+    });
 
     const noToken = createAgentManager({
       store,

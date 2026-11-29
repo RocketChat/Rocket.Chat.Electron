@@ -19,6 +19,7 @@ import type {
   AgentEntry,
   AgentHandOff,
   AgentPanelEvent,
+  AgentSetupProblem,
   AgentStatus,
 } from '../../../agent/common';
 import { handle, invoke } from '../../../ipc/renderer';
@@ -28,6 +29,7 @@ import { Composer } from './Composer';
 import { ConversationList } from './ConversationList';
 import { CredentialsForm } from './CredentialsForm';
 import { mentionText } from './MentionPopup';
+import { SetupGuide } from './SetupGuide';
 import { TranscriptLog } from './TranscriptLog';
 import { applyEntryPatch, conversationTitle } from './transcript';
 
@@ -98,6 +100,11 @@ export const AgentView = ({
   );
   const [error, setError] = useState<string | null>(null);
   const [hasCredentials, setHasCredentials] = useState<boolean | null>(null);
+  // What the user must install or do first; undefined until the first check ends.
+  const [setupProblem, setSetupProblem] = useState<
+    AgentSetupProblem | null | undefined
+  >(undefined);
+  const [isCheckingSetup, setIsCheckingSetup] = useState(false);
   const [respondingRequests, setRespondingRequests] = useState<
     ReadonlySet<string>
   >(new Set());
@@ -123,6 +130,30 @@ export const AgentView = ({
       setError(errorMessage(caught));
     }
   });
+
+  const checkSetup = useStableCallback(async () => {
+    setIsCheckingSetup(true);
+    try {
+      setSetupProblem(await invoke('agent/check-setup'));
+    } catch {
+      // The agent start reports the problem itself.
+      setSetupProblem(null);
+    } finally {
+      setIsCheckingSetup(false);
+    }
+  });
+
+  useEffect(() => {
+    void checkSetup();
+  }, [checkSetup]);
+
+  // The user fixes the setup in a terminal or an installer, then comes back to this window.
+  useEffect(() => {
+    if (!setupProblem) return undefined;
+    const recheck = () => void checkSetup();
+    window.addEventListener('focus', recheck);
+    return () => window.removeEventListener('focus', recheck);
+  }, [setupProblem, checkSetup]);
 
   useEffect(() => {
     setHasCredentials(null);
@@ -181,6 +212,8 @@ export const AgentView = ({
         },
       }));
       if (event.status === 'ready') void reloadConversations();
+      // A start can fail because a tool was removed or the login expired.
+      if (event.status === 'error') void checkSetup();
     }
   });
 
@@ -344,6 +377,30 @@ export const AgentView = ({
     }
   })();
 
+  // The user installs the tools first, then connects the workspace.
+  const setupStep = (() => {
+    if (setupProblem) {
+      return (
+        <SetupGuide
+          // A new problem starts with no message from the last one.
+          key={setupProblem}
+          problem={setupProblem}
+          isChecking={isCheckingSetup}
+          onCheckAgain={() => void checkSetup()}
+        />
+      );
+    }
+    if (hasCredentials === false && workspaceUrl) {
+      return (
+        <CredentialsForm
+          workspaceUrl={workspaceUrl}
+          onSaved={() => setHasCredentials(true)}
+        />
+      );
+    }
+    return null;
+  })();
+
   if (workspaces.length === 0) {
     return (
       <Box
@@ -406,12 +463,9 @@ export const AgentView = ({
           </Box>
           {headerActions}
         </Box>
-        {hasCredentials === false && workspaceUrl ? (
+        {setupStep ? (
           <Box flexGrow={1} style={{ overflowY: 'auto', minHeight: 0 }}>
-            <CredentialsForm
-              workspaceUrl={workspaceUrl}
-              onSaved={() => setHasCredentials(true)}
-            />
+            {setupStep}
           </Box>
         ) : (
           <>

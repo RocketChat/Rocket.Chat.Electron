@@ -1112,6 +1112,29 @@
       "title": "Model",
       "search": "Search models…",
       "none": "No model matches."
+    },
+    "setup": {
+      "checkAgain": "Check again",
+      "instructions": "Open install instructions",
+      "claude": {
+        "title": "Install Claude Code",
+        "description": "The agent runs on Claude Code on this computer, and it was not found. Select Install to run the official installer, or run this command in a terminal."
+      },
+      "claude-broken": {
+        "title": "Claude Code does not start",
+        "description": "Claude Code is installed, but it stops with an error. Run this command in a terminal to see the problem. Fix it, then select Check again."
+      },
+      "node": {
+        "title": "Install Node.js",
+        "description": "The agent needs Node.js to start Claude Code, and it was not found on this computer. Install Node.js, then select Check again."
+      },
+      "login": {
+        "title": "Log in to Claude Code",
+        "description": "Claude Code is installed, but it is not logged in. Select Log in to open a terminal window with this command, then follow the steps there."
+      },
+      "install": "Install",
+      "installFailed": "The installation did not complete. This is the end of its output:",
+      "logIn": "Log in"
     }
   }
 }

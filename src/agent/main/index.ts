@@ -24,9 +24,15 @@ import type {
 } from '../common';
 import { AGENT_ACTIVITY_CHANGED, AGENT_CREDENTIALS_SAVED } from '../common';
 import { nextAgentActivity, withoutConversation } from './activity';
+import {
+  checkClaudeCode,
+  claudeCodeCommand,
+  installClaudeCode,
+  openClaudeLogin,
+} from './claudeCode';
 import { imageFileFromDataUrl, resolveAgentImage } from './images';
 import type { AgentCommand, AgentManager } from './manager';
-import { createAgentManager, DEFAULT_AGENT_COMMAND } from './manager';
+import { createAgentManager } from './manager';
 import { mentionAvatarUrl, searchMentions } from './mentions';
 import type { AgentStore } from './store';
 import { openAgentStore } from './store';
@@ -55,9 +61,9 @@ const readCredentials = (workspaceUrl: string) => {
 };
 
 // A developer can run another ACP agent with a JSON array, e.g. ["/path/to/agent", "--flag"].
-const agentCommand = (): AgentCommand => {
+const agentCommand = async (): Promise<AgentCommand> => {
   const custom = process.env.ROCKETCHAT_DESKTOP_AGENT_COMMAND;
-  if (!custom) return DEFAULT_AGENT_COMMAND;
+  if (!custom) return claudeCodeCommand();
   const [command, ...args] = JSON.parse(custom) as string[];
   return { command, args };
 };
@@ -142,7 +148,7 @@ const getManager = () => {
     store: getStore(),
     workingDirectory: path.join(app.getPath('userData'), 'agent', 'workspace'),
     getCredentials: async (workspaceUrl) => readCredentials(workspaceUrl),
-    command: agentCommand(),
+    getCommand: agentCommand,
     emit: (event) => {
       if (event.type === 'status') {
         trackStatus(event.conversationId, event.status);
@@ -412,6 +418,21 @@ export const setupAgent = () => {
       await manager?.respondToPermission(conversationId, requestId, optionId);
     }
   );
+
+  // A developer's own agent command skips the check, because it may not use Claude Code.
+  handle('agent/check-setup', async () =>
+    process.env.ROCKETCHAT_DESKTOP_AGENT_COMMAND ? null : checkClaudeCode()
+  );
+
+  handle('agent/install-claude-code', async () => {
+    requireEnabled();
+    return installClaudeCode();
+  });
+
+  handle('agent/open-claude-login', async () => {
+    requireEnabled();
+    await openClaudeLogin();
+  });
 
   handle('agent/has-credentials', async (_, workspaceUrl) =>
     Boolean(findServer(workspaceUrl)?.agentCredentials)

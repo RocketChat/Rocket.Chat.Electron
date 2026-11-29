@@ -120,6 +120,9 @@ export type AgentEntryPatch = {
 };
 
 /** What the main process tells the panel while an agent works. */
+/** What the user must install or do before the agent can start. */
+export type AgentSetupProblem = 'claude' | 'claude-broken' | 'node' | 'login';
+
 export type AgentPanelEvent =
   | { type: 'deleted'; conversationId: string }
   | { type: 'entry'; conversationId: string; patch: AgentEntryPatch }

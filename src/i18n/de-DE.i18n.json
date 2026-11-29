@@ -14,7 +14,8 @@
     "copyLinkText": "Linktext kopieren",
     "openLink": "Link öffnen",
     "saveImageAs": "Bild speichern als...",
-    "copyImage": "Kopiere das Bild"
+    "copyImage": "Kopiere das Bild",
+    "sendToAgent": "An Agent senden"
   },
   "dialog": {
     "transparencyRestart": {
@@ -1015,6 +1016,135 @@
         "linux.xdg.tel": "Linux-xdg-mime leitet Click-to-Call (tel:) an Rocket.Chat weiter",
         "linux.xdg.callto": "Linux-xdg-mime leitet Click-to-Conference (callto:) an Rocket.Chat weiter"
       }
+    }
+  },
+  "agent": {
+    "title": "Agent",
+    "openInWindow": "In neuem Fenster öffnen",
+    "closePanel": "Agent-Bereich schließen",
+    "expandPanel": "Erweitern",
+    "resizePanel": "Größe des Agent-Bereichs ändern",
+    "showAsPanel": "Als Seitenbereich anzeigen",
+    "showInMainWindow": "Im Hauptfenster anzeigen",
+    "workspace": "Arbeitsbereich",
+    "conversations": "Unterhaltungen",
+    "newConversation": "Neue Unterhaltung",
+    "deleteDialog": {
+      "menuItem": "Unterhaltung löschen…",
+      "message": "„{{title}}“ löschen?",
+      "detail": "Die Unterhaltung und ihr Verlauf werden von diesem Computer entfernt. Dies kann nicht rückgängig gemacht werden.",
+      "delete": "Löschen",
+      "cancel": "Abbrechen"
+    },
+    "noConversations": "Noch keine Unterhaltungen in diesem Arbeitsbereich.",
+    "search": {
+      "placeholder": "Suchen",
+      "none": "Keine Unterhaltung passt zu deiner Suche."
+    },
+    "noWorkspaces": "Füge einen Arbeitsbereich hinzu, um den Agent zu nutzen.",
+    "empty": {
+      "title": "Was möchtest du über {{workspace}} wissen?",
+      "description": "Klicke mit der rechten Maustaste auf eine Nachricht und wähle „An Agent senden“, oder starte eine neue Unterhaltung."
+    },
+    "composerPlaceholder": "Frag etwas zu diesem Arbeitsbereich. Füge Links oder Bilder ein.",
+    "send": "Senden",
+    "stop": "Stoppen",
+    "removeLink": "Link entfernen",
+    "removeQuote": "Zitat entfernen",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "thinking": "Denkt nach",
+    "status": {
+      "starting": "Agent wird gestartet…",
+      "working": "Der Agent arbeitet…",
+      "error": "Der Agent wurde wegen eines Fehlers beendet."
+    },
+    "tool": {
+      "running": "Läuft",
+      "done": "Fertig",
+      "failed": "Fehlgeschlagen"
+    },
+    "permission": {
+      "answered": "Beantwortet: {{option}}",
+      "cancelled": "Abgebrochen"
+    },
+    "credentials": {
+      "title": "Agent mit diesem Arbeitsbereich verbinden",
+      "description": "Der Agent liest diesen Arbeitsbereich mit einem persönlichen Zugriffstoken. Erstelle eines in Rocket.Chat > Konto > Persönliche Zugriffstoken.",
+      "userId": "Benutzer-ID",
+      "token": "Persönliches Zugriffstoken",
+      "save": "Speichern"
+    },
+    "image": {
+      "loading": "Bild wird geladen",
+      "load": "Bild laden",
+      "seen": "Diese URL wurde im Arbeitsbereich gepostet.",
+      "unseen": "Diese URL ist nicht in den Daten des Arbeitsbereichs. Der Agent hat sie geschrieben.",
+      "unavailable": "Bild nicht verfügbar",
+      "preview": "Bild öffnen",
+      "close": "Schließen",
+      "fit": "An Fenster anpassen",
+      "zoom": "Zoom",
+      "zoomable": "{{name}}, zoombares Bild. Klicke oder drücke die Eingabetaste zum Zoomen, ziehe zwei Finger zusammen oder drücke Plus und Minus, um den Zoom zu ändern, und ziehe, um das Bild zu verschieben.",
+      "save": "Bild speichern",
+      "previous": "Vorheriges Bild",
+      "next": "Nächstes Bild",
+      "workspace": "Bild aus dem Arbeitsbereich",
+      "external": "Externes Bild",
+      "from": "Von {{host}}",
+      "approved": "Geladen, nachdem du die URL freigegeben hast."
+    },
+    "attach": "Bilder anhängen",
+    "attachment": {
+      "caption": "Angehängtes Bild {{index}}",
+      "remove": "Bild entfernen",
+      "unreadable": "Der Agent liest nur Bilder. Eine oder mehrere Dateien wurden nicht hinzugefügt.",
+      "tooMany": "Eine Nachricht kann bis zu {{count}} Bilder enthalten."
+    },
+    "config": {
+      "title": "Modell und Aufwand"
+    },
+    "readOnly": {
+      "label": "Nur lesen",
+      "description": "Der Agent liest diesen Arbeitsbereich mit deinem Zugriffstoken.\nEr kann nichts senden, bearbeiten, löschen oder darauf reagieren."
+    },
+    "mention": {
+      "people": "Personen",
+      "rooms": "Räume",
+      "none": "Keine Ergebnisse"
+    },
+    "activity": {
+      "working": "Arbeitet…",
+      "waiting": "Wartet auf dich",
+      "unread": "Neue Antwort"
+    },
+    "model": {
+      "title": "Modell",
+      "search": "Modelle suchen…",
+      "none": "Kein Modell passt."
+    },
+    "setup": {
+      "checkAgain": "Erneut prüfen",
+      "instructions": "Installationsanleitung öffnen",
+      "claude": {
+        "title": "Claude Code installieren",
+        "description": "Der Agent nutzt Claude Code auf diesem Computer, und es wurde nicht gefunden. Wähle „Installieren“, um das offizielle Installationsprogramm auszuführen, oder führe diesen Befehl in einem Terminal aus."
+      },
+      "claude-broken": {
+        "title": "Claude Code startet nicht",
+        "description": "Claude Code ist installiert, beendet sich aber mit einem Fehler. Führe diesen Befehl in einem Terminal aus, um das Problem zu sehen. Behebe es und wähle dann „Erneut prüfen“."
+      },
+      "node": {
+        "title": "Node.js installieren",
+        "description": "Der Agent braucht Node.js, um Claude Code zu starten, und es wurde auf diesem Computer nicht gefunden. Installiere Node.js und wähle dann „Erneut prüfen“."
+      },
+      "login": {
+        "title": "Bei Claude Code anmelden",
+        "description": "Claude Code ist installiert, aber nicht angemeldet. Wähle „Anmelden“, um ein Terminalfenster mit diesem Befehl zu öffnen, und folge dort den Schritten."
+      },
+      "install": "Installieren",
+      "installFailed": "Die Installation wurde nicht abgeschlossen. Das ist das Ende ihrer Ausgabe:",
+      "logIn": "Anmelden"
     }
   }
 }

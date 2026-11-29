@@ -98,6 +98,7 @@ export type AgentConfigOption = {
 
 /** What the main process tells the panel while an agent works. */
 export type AgentPanelEvent =
+  | { type: 'deleted'; conversationId: string }
   | {
       type: 'entry';
       conversationId: string;

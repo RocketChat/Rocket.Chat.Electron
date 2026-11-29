@@ -642,8 +642,18 @@
     "workspace": "Workspace",
     "conversations": "Conversas",
     "newConversation": "Nova conversa",
-    "deleteConversation": "Excluir conversa",
+    "deleteDialog": {
+      "menuItem": "Excluir conversa…",
+      "message": "Excluir “{{title}}”?",
+      "detail": "A conversa e o histórico dela são removidos deste computador. Não é possível desfazer.",
+      "delete": "Excluir",
+      "cancel": "Cancelar"
+    },
     "noConversations": "Ainda não há conversas neste workspace.",
+    "search": {
+      "placeholder": "Pesquisar",
+      "none": "Nenhuma conversa corresponde à pesquisa."
+    },
     "noWorkspaces": "Adicione um workspace para usar o agente.",
     "empty": {
       "title": "O que você quer saber sobre {{workspace}}?",

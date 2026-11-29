@@ -99,7 +99,7 @@ type ChannelToArgsMap = {
     workspaceUrl: string,
     title: string
   ) => AgentConversation;
-  'agent/delete-conversation': (conversationId: string) => void;
+  'agent/conversation-menu': (conversationId: string) => void;
   'agent/get-entries': (conversationId: string) => AgentEntry[];
   'agent/prompt': (
     conversationId: string,

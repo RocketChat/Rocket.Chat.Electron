@@ -161,10 +161,52 @@ export const setupAgent = () => {
     });
   });
 
-  handle('agent/delete-conversation', async (_, conversationId) => {
-    requireEnabled();
+  // Delete sits behind a context menu and a confirmation, so one stray click deletes nothing.
+  const confirmDelete = async (
+    webContents: WebContents,
+    conversationId: string
+  ) => {
+    const conversation = getStore().getConversation(conversationId);
+    if (!conversation) return;
+    const t = i18next.t.bind(i18next);
+    const window = BrowserWindow.fromWebContents(webContents);
+    const options = {
+      type: 'warning' as const,
+      message: t('agent.deleteDialog.message', {
+        title: conversation.title || t('agent.newConversation'),
+      }),
+      detail: t('agent.deleteDialog.detail'),
+      buttons: [t('agent.deleteDialog.delete'), t('agent.deleteDialog.cancel')],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+    };
+    const { response } = window
+      ? await dialog.showMessageBox(window, options)
+      : await dialog.showMessageBox(options);
+    if (response !== 0) return;
     await getManager().close(conversationId);
     getStore().deleteConversation(conversationId);
+    sendToViews('agent/event', { type: 'deleted', conversationId });
+  };
+
+  handle('agent/conversation-menu', async (webContents, conversationId) => {
+    requireEnabled();
+    Menu.buildFromTemplate([
+      {
+        label: i18next.t('agent.deleteDialog.menuItem'),
+        click: () => {
+          confirmDelete(webContents, conversationId).catch((error) =>
+            loggers.ui.warn(
+              'The agent conversation could not be deleted',
+              error
+            )
+          );
+        },
+      },
+    ]).popup({
+      window: BrowserWindow.fromWebContents(webContents) ?? undefined,
+    });
   });
 
   handle('agent/get-entries', async (_, conversationId) => {

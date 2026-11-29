@@ -1019,8 +1019,18 @@
     "workspace": "Workspace",
     "conversations": "Conversations",
     "newConversation": "New conversation",
-    "deleteConversation": "Delete conversation",
+    "deleteDialog": {
+      "menuItem": "Delete conversation…",
+      "message": "Delete “{{title}}”?",
+      "detail": "The conversation and its history are removed from this computer. You cannot undo this.",
+      "delete": "Delete",
+      "cancel": "Cancel"
+    },
     "noConversations": "No conversations in this workspace yet.",
+    "search": {
+      "placeholder": "Search",
+      "none": "No conversations match your search."
+    },
     "noWorkspaces": "Add a workspace to use the agent.",
     "empty": {
       "title": "What do you want to know about {{workspace}}?",

@@ -29,3 +29,16 @@ export const Details = styled.details`
     background-color: var(--rcx-color-surface-tint);
   }
 `;
+
+// A conversation card: highlighted on hover and when it is the open one.
+export const ConversationCard = styled.li`
+  border-radius: 8px;
+
+  &:hover:not([data-selected='true']) {
+    background-color: var(--rcx-color-surface-hover);
+  }
+
+  &[data-selected='true'] {
+    background-color: var(--rcx-color-surface-selected);
+  }
+`;

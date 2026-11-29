@@ -151,6 +151,11 @@ export const AgentView = ({
 
   const handleEvent = useStableCallback((event: AgentPanelEvent) => {
     if (event.type === 'config') setConfig(event.options);
+    // Any open view can delete a conversation; every view drops it.
+    if (event.type === 'deleted') {
+      if (event.conversationId === selectedId) setSelectedId(null);
+      void reloadConversations();
+    }
     if (event.type === 'entry' && event.conversationId === selectedId) {
       setEntries((current) => applyEntryPatch(current, event.patch));
     }
@@ -213,16 +218,6 @@ export const AgentView = ({
     setSelectedId(null);
     setError(null);
     inputRef.current?.focus();
-  };
-
-  const deleteConversation = async (id: string) => {
-    try {
-      await invoke('agent/delete-conversation', id);
-      if (id === selectedId) setSelectedId(null);
-      await reloadConversations();
-    } catch (caught) {
-      setError(errorMessage(caught));
-    }
   };
 
   const send = async () => {
@@ -362,8 +357,13 @@ export const AgentView = ({
           setSelectedId(id);
           setError(null);
         }}
-        onDelete={deleteConversation}
+        onMenu={(id) =>
+          invoke('agent/conversation-menu', id).catch((caught) =>
+            setError(errorMessage(caught))
+          )
+        }
         onNew={startNewConversation}
+        statuses={statuses}
       />
       <Box
         display='flex'

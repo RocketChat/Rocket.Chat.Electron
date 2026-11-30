@@ -100,16 +100,9 @@ const UserCard = ({
       margin={4}
     >
       {/* No focus move on open: a card opened by hover must not take the focus from what the user is doing. */}
-      <Tile
+      <Box
         role='dialog'
         aria-label={t('agent.userCard.label', { username })}
-        elevation='2'
-        padding={16}
-        display='flex'
-        flexDirection='column'
-        gap={16}
-        color='default'
-        fontScale='p2'
         // Position sets the style prop, so the size goes in Box props.
         width={300}
         maxWidth='calc(100vw - 32px)'
@@ -122,97 +115,110 @@ const UserCard = ({
           anchor.focus();
         }}
       >
-        <Box display='flex' alignItems='center' gap={12} minWidth={0}>
-          {card?.avatar ? (
-            <Avatar size='x36' url={card.avatar} alt='' />
-          ) : (
-            <Box
-              flexShrink={0}
-              width='x36'
-              height='x36'
-              borderRadius={4}
-              bg='tint'
-            />
-          )}
-          <Box display='flex' flexDirection='column' minWidth={0} flexGrow={1}>
-            <Box
-              display='flex'
-              alignItems='center'
-              gap={4}
-              minWidth={0}
-              fontScale='h4'
-              color='titles-labels'
-            >
-              {card?.status && (
-                <StatusBullet
-                  status={card.status}
-                  role='img'
-                  aria-label={presence ?? ''}
+        <Tile elevation='2'>
+          <Box display='flex' flexDirection='column' gap={16}>
+            <Box display='flex' alignItems='center' gap={12} minWidth={0}>
+              {card?.avatar ? (
+                <Avatar size='x36' url={card.avatar} alt='' />
+              ) : (
+                <Box
+                  flexShrink={0}
+                  width='x36'
+                  height='x36'
+                  borderRadius={4}
+                  bg='tint'
                 />
               )}
-              <Box withTruncatedText title={name}>
-                {card === undefined ? <Skeleton width={120} /> : name}
+              <Box
+                display='flex'
+                flexDirection='column'
+                minWidth={0}
+                flexGrow={1}
+              >
+                <Box
+                  display='flex'
+                  alignItems='center'
+                  gap={4}
+                  minWidth={0}
+                  fontScale='h4'
+                  color='titles-labels'
+                >
+                  {card?.status && (
+                    <StatusBullet
+                      status={card.status}
+                      role='img'
+                      aria-label={presence ?? ''}
+                    />
+                  )}
+                  <Box withTruncatedText title={name}>
+                    {card === undefined ? <Skeleton width={120} /> : name}
+                  </Box>
+                </Box>
+                {(presence || card?.statusText) && (
+                  <Box
+                    fontScale='p2'
+                    color='hint'
+                    withTruncatedText
+                    title={card?.statusText}
+                  >
+                    {[presence, card?.statusText].filter(Boolean).join(' - ')}
+                  </Box>
+                )}
               </Box>
             </Box>
-            {(presence || card?.statusText) && (
+            {card === null && (
+              <Box color='hint'>{t('agent.userCard.notFound')}</Box>
+            )}
+            {card && (
               <Box
-                fontScale='p2'
-                color='hint'
-                withTruncatedText
-                title={card?.statusText}
+                is='ul'
+                display='flex'
+                flexDirection='column'
+                gap={8}
+                margin={0}
+                padding={0}
+                style={{ listStyle: 'none' }}
               >
-                {[presence, card?.statusText].filter(Boolean).join(' - ')}
+                {card.name && card.name !== card.username && (
+                  <Box
+                    is='li'
+                    display='flex'
+                    alignItems='center'
+                    gap={8}
+                    minWidth={0}
+                  >
+                    <Box is='span' display='flex' color='hint'>
+                      <Icon name='at' size='x20' />
+                    </Box>
+                    <Box withTruncatedText>{card.username}</Box>
+                  </Box>
+                )}
+                {card.utcOffset !== undefined && (
+                  <Box
+                    is='li'
+                    display='flex'
+                    alignItems='center'
+                    gap={8}
+                    minWidth={0}
+                  >
+                    <Box is='span' display='flex' color='hint'>
+                      <Icon name='clock' size='x20' />
+                    </Box>
+                    <Box withTruncatedText>
+                      {localTime(card.utcOffset, i18n.language)}
+                    </Box>
+                  </Box>
+                )}
               </Box>
+            )}
+            {card?.directMessageUrl && (
+              <Button small icon='balloon' onClick={openDirectMessage}>
+                {t('agent.userCard.directMessage')}
+              </Button>
             )}
           </Box>
-        </Box>
-        {card === null && (
-          <Box color='hint'>{t('agent.userCard.notFound')}</Box>
-        )}
-        {card && (
-          <Box
-            is='ul'
-            display='flex'
-            flexDirection='column'
-            gap={8}
-            margin={0}
-            padding={0}
-            style={{ listStyle: 'none' }}
-          >
-            {card.name && card.name !== card.username && (
-              <Box
-                is='li'
-                display='flex'
-                alignItems='center'
-                gap={8}
-                minWidth={0}
-              >
-                <Icon name='at' size='x20' color='hint' />
-                <Box withTruncatedText>{card.username}</Box>
-              </Box>
-            )}
-            {card.utcOffset !== undefined && (
-              <Box
-                is='li'
-                display='flex'
-                alignItems='center'
-                gap={8}
-                minWidth={0}
-              >
-                <Icon name='clock' size='x20' color='hint' />
-                <Box withTruncatedText>
-                  {localTime(card.utcOffset, i18n.language)}
-                </Box>
-              </Box>
-            )}
-          </Box>
-        )}
-        {card?.directMessageUrl && (
-          <Button small icon='balloon' onClick={openDirectMessage}>
-            {t('agent.userCard.directMessage')}
-          </Button>
-        )}
-      </Tile>
+        </Tile>
+      </Box>
     </Position>
   );
 };

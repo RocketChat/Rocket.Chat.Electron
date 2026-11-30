@@ -22,6 +22,8 @@ export const WorkspaceIcon = ({ url }: { url: string }) => {
       style={{ objectFit: 'contain' }}
     />
   ) : (
-    <Icon name='rocketchat' size='x20' color='hint' />
+    <Box is='span' display='flex' flexShrink={0} color='hint'>
+      <Icon name='rocketchat' size='x20' />
+    </Box>
   );
 };

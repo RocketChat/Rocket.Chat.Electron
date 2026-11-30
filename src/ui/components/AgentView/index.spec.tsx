@@ -189,3 +189,28 @@ describe('AgentView workspace switch', () => {
     });
   });
 });
+
+describe('AgentView send', () => {
+  it('empties the draft of a new conversation once it is sent', async () => {
+    await renderView();
+    await type('hello');
+    await click('send');
+    await settle(() => creation.resolve(conversation('a-new', A)));
+
+    await click('new');
+
+    expect(screen.getByLabelText('draft')).toHaveValue('');
+  });
+
+  it('keeps an edit made while the new conversation is created', async () => {
+    await renderView();
+    await type('hello');
+    await click('send');
+    await type('hello world');
+    await settle(() => creation.resolve(conversation('a-new', A)));
+
+    await click('new');
+
+    expect(screen.getByLabelText('draft')).toHaveValue('hello world');
+  });
+});

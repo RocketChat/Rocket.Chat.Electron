@@ -389,6 +389,7 @@ export const AgentView = ({
   const send = async () => {
     if (!workspaceUrl) return;
     const sentDraftKey = shownDraftKey;
+    const sentDraft = drafts[sentDraftKey];
     const body = text.trim();
     const prompt = [quote ? quoteAsMarkdown(quote) : '', body]
       .filter(Boolean)
@@ -417,7 +418,12 @@ export const AgentView = ({
           void reloadConversations();
         }
       }
-      updateDraft(EMPTY_DRAFT, sentDraftKey);
+      // An edit made while the conversation was created is not part of the prompt, so it stays.
+      setDrafts((current) =>
+        current[sentDraftKey] === sentDraft
+          ? changeDraft(current, sentDraftKey, EMPTY_DRAFT)
+          : current
+      );
       const result = await invoke('agent/prompt', conversationId, {
         text: prompt,
         links: sentLinks,

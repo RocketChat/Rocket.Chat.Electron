@@ -6,6 +6,7 @@ import { useSelector } from 'react-redux';
 
 import type { AgentEntry } from '../../../agent/common';
 import type { RootState } from '../../../store/rootReducer';
+import { highlightToolInput } from './codeHighlight';
 import { Details } from './styles';
 import { formatToolDuration, toolLabel } from './toolLabel';
 import type { ToolData } from './transcript';
@@ -53,6 +54,11 @@ export const ToolRow = ({ entry }: { entry: AgentEntry }) => {
       ),
     [entry.text, data.input, servers, data.room]
   );
+  // highlight.js escapes the text it colors, so its HTML is safe to set.
+  const inputHtml = useMemo(
+    () => (data.input ? highlightToolInput(data.input) : null),
+    [data.input]
+  );
   const duration =
     data.startedAt !== undefined && data.endedAt !== undefined
       ? formatToolDuration(data.endedAt - data.startedAt, i18n.language)
@@ -83,7 +89,11 @@ export const ToolRow = ({ entry }: { entry: AgentEntry }) => {
           </Box>
         )}
       </summary>
-      {data.input && <pre>{data.input}</pre>}
+      {inputHtml ? (
+        <pre className='hljs' dangerouslySetInnerHTML={{ __html: inputHtml }} />
+      ) : (
+        data.input && <pre>{data.input}</pre>
+      )}
       {isFailed && data.error && (
         <Box
           mbs={4}

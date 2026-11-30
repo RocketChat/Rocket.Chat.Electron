@@ -2,6 +2,7 @@ import styled from '@emotion/styled';
 import { Icon } from '@rocket.chat/fuselage';
 import DOMPurify from 'dompurify';
 import { Marked } from 'marked';
+import { markedHighlight } from 'marked-highlight';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +14,7 @@ import { AgentImage } from './AgentImage';
 import type { BlockBarProps } from './BlockBar';
 import { BlockBar } from './BlockBar';
 import { useSeenPeople, useUserCard } from './UserCard';
+import { CODE_COLORS, highlightCode } from './codeHighlight';
 import { markUserMentions } from './userMentions';
 import type { WorkspaceLinkChip } from './workspaceLinks';
 import { chipForWorkspaceLink } from './workspaceLinks';
@@ -29,14 +31,22 @@ const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
 
 // The view never loads an image URL itself: each image becomes a slot that `AgentImage` fills.
-const marked = new Marked({
-  gfm: true,
-  breaks: true,
-  renderer: {
-    image: ({ href, text }) =>
-      `<span data-agent-image="${escapeHtml(href)}" data-alt="${escapeHtml(text)}">${escapeHtml(text || href)}</span>`,
-  },
-});
+// Each code block gets the workspace's code style; a known language is colored too.
+const marked = new Marked(
+  markedHighlight({
+    emptyLangClass: 'hljs',
+    langPrefix: 'hljs language-',
+    highlight: (code, language) => highlightCode(code, language) ?? code,
+  }),
+  {
+    gfm: true,
+    breaks: true,
+    renderer: {
+      image: ({ href, text }) =>
+        `<span data-agent-image="${escapeHtml(href)}" data-alt="${escapeHtml(text)}">${escapeHtml(text || href)}</span>`,
+    },
+  }
+);
 
 // The Markdown source of each table, in document order, for its Copy button.
 const tableSources = (text: string) => {
@@ -134,6 +144,8 @@ const Body = styled.div`
     padding: 0;
     background: none;
   }
+
+  ${CODE_COLORS}
 
   & [data-agent-block] {
     margin: 0 0 8px;

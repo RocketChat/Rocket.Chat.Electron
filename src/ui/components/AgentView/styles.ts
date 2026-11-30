@@ -1,6 +1,8 @@
 import { keyframes } from '@emotion/react';
 import styled from '@emotion/styled';
 
+import { CODE_COLORS } from './codeHighlight';
+
 // Native <details> keeps the collapsed state keyboard accessible with no extra code.
 export const Details = styled.details`
   & > summary {
@@ -38,6 +40,8 @@ export const Details = styled.details`
     font-size: 12px;
     background-color: var(--rcx-color-surface-tint);
   }
+
+  ${CODE_COLORS}
 `;
 
 // A conversation card: highlighted on hover and when it is the open one.

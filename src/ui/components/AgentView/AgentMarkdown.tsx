@@ -92,18 +92,13 @@ const Body = styled.div`
     margin-inline-end: 2px;
   }
 
-  /* A person reads as a mention in the workspace: a tinted name. */
+  /* A person reads as a mention in the workspace's messages: a gold name with no pill.
+     shortcut: Fuselage 0.80 draws the "other" highlight as a grey pill; delete these two variables after the upgrade to Fuselage 2.0, which draws it as core does. */
   & [data-agent-user] {
-    padding: 0 2px;
-    border-radius: 4px;
-    font-weight: 600;
-    color: var(--rcx-color-status-font-on-info);
-    background-color: var(--rcx-color-status-background-info);
-    cursor: pointer;
-  }
-
-  & [data-agent-user]:hover {
-    text-decoration: underline;
+    --rcx-message-highlight-colors-other-color: var(
+      --rcx-color-status-font-on-warning
+    );
+    --rcx-message-highlight-colors-background-other-color: transparent;
   }
 
   & code {

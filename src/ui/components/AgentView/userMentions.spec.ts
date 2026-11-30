@@ -16,7 +16,9 @@ describe('markUserMentions', () => {
       '<p>Ask @diego.mello, or (@ana_b) and @rocket-cat.</p>'
     );
     expect(usernames).toEqual(['diego.mello', 'ana_b', 'rocket-cat']);
-    expect(html).toContain('Ask <span data-agent-user="diego.mello"');
+    expect(html).toContain(
+      'Ask <span class="rcx-message__highlight rcx-message__highlight--other rcx-message__highlight--clickable" data-agent-user="diego.mello"'
+    );
     expect(html).toContain('>@rocket-cat</span>.</p>');
   });
 

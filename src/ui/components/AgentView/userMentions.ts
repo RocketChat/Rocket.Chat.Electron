@@ -24,6 +24,9 @@ export const markUserMentions = (root: HTMLElement): HTMLElement[] => {
       const start = (match.index ?? 0) + before.length;
       const mention = root.ownerDocument.createElement('span');
       mention.textContent = `@${username}`;
+      // The classes of the workspace's mention highlight (MessageHighlight variant='other' clickable).
+      mention.className =
+        'rcx-message__highlight rcx-message__highlight--other rcx-message__highlight--clickable';
       mention.dataset.agentUser = username;
       mention.tabIndex = 0;
       mention.setAttribute('role', 'button');

@@ -137,6 +137,7 @@ const log = (entry) => fs.appendFileSync(process.argv[2], JSON.stringify({ pid: 
 // A prompt with "ask:<tool name> [<title>]" asks the client for a permission, like a tool call.
 const questions = new Map();
 let onCancel = () => undefined;
+let gateServer;
 const update = (sessionId, value) => send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId, update: value } });
 let nextQuestion = 1000;
 const ask = (sessionId, name, title) => new Promise((resolve) => {
@@ -170,6 +171,7 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
     case 'session/load':
       return send({ jsonrpc: '2.0', id: message.id, error: { code: -32002, message: 'Session not found' } });
     case 'session/new':
+      gateServer = message.params.mcpServers[0];
       return reply({ sessionId: 'new-session', configOptions: configOptions() });
     case 'session/set_config_option':
       config[message.params.configId] = message.params.value;
@@ -179,6 +181,17 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
       return reply({});
     case 'session/prompt': {
       const text = message.params.prompt.map((block) => block.text || '').join('\\n');
+      // Like Claude Code calling a workspace tool: the gate's answer becomes the reply.
+      if (text.includes('gate-call')) {
+        return fetch(gateServer.url, {
+          method: 'POST',
+          headers: { authorization: gateServer.headers[0].value, 'content-type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_chat_getMessage', arguments: { msgId: 'M' } } }),
+        }).then((response) => response.text()).then((body) => {
+          update(message.params.sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: body } });
+          reply({ stopReason: 'end_turn' });
+        });
+      }
       if (text.includes('fail-turn')) {
         return send({ jsonrpc: '2.0', id: message.id, error: { code: -32000, message: 'Not logged in' } });
       }
@@ -539,6 +552,40 @@ describe('createAgentManager', () => {
       status: 'error',
       message: 'The token cannot be decrypted',
     });
+  });
+
+  it('stops the reads of a running session once the workspace user changes', async () => {
+    const script = path.join(dir, 'fake-agent.js');
+    writeFileSync(script, FAKE_AGENT);
+    const store = openAgentStore(':memory:');
+    let isSameUser = true;
+    const manager = createAgentManager({
+      store,
+      workingDirectory: path.join(dir, 'workspace'),
+      getCredentials: async (workspaceUrl) => {
+        if (!isSameUser) throw new Error('Another user is logged in');
+        return { workspaceUrl, userId: 'U', token: 'T' };
+      },
+      emit: (event) => events.push(event),
+      getCommand: async () => ({ command: 'node', args: [script, log] }),
+    });
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Switch',
+      agent: 'claude',
+    });
+    try {
+      await manager.prompt(conversation.id, { text: 'Hello' });
+      isSameUser = false;
+      await manager.prompt(conversation.id, { text: 'gate-call' });
+      const answer = store
+        .listEntries(conversation.id)
+        .filter(({ kind }) => kind === 'agent')
+        .pop();
+      expect(answer?.text).toContain('Another user is logged in');
+    } finally {
+      await manager.closeAll();
+    }
   });
 
   it('keeps a new session when the closed one exits later', async () => {

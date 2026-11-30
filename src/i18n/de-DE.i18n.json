@@ -1043,9 +1043,11 @@
     "workspace": "Arbeitsbereich",
     "conversations": "Unterhaltungen",
     "newConversation": "Neue Unterhaltung",
-    "accountHint": {
-      "label": "als @{{username}}",
-      "title": "Der Agent liest diesen Workspace als @{{username}}, nicht als der hier angemeldete Benutzer. Seine Antworten zeigen, was @{{username}} sehen kann."
+    "accountMismatch": {
+      "title": "Als Benutzer des Agenten anmelden",
+      "description": "Das Token des Agenten gehört zu @{{username}}, und dieser Workspace ist mit einem anderen Benutzer oder gar nicht angemeldet. Der Agent liest den Workspace nur als der hier angemeldete Benutzer. Melden Sie sich als @{{username}} an oder ersetzen Sie das Token durch eines des hier angemeldeten Benutzers.",
+      "descriptionUnknown": "Dieser Workspace ist mit einem anderen Benutzer als dem Benutzer des Agenten-Tokens oder gar nicht angemeldet. Der Agent liest den Workspace nur als der hier angemeldete Benutzer. Melden Sie sich als Benutzer des Tokens an oder ersetzen Sie das Token.",
+      "replaceToken": "Token ersetzen"
     },
     "deleteDialog": {
       "menuItem": "Unterhaltung löschen…",

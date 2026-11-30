@@ -2,6 +2,8 @@ import {
   Box,
   IconButton,
   States,
+  StatesAction,
+  StatesActions,
   StatesIcon,
   StatesSubtitle,
   StatesTitle,
@@ -112,8 +114,10 @@ export const AgentView = ({
   );
   const [error, setError] = useState<string | null>(null);
   const [hasCredentials, setHasCredentials] = useState<boolean | null>(null);
-  // The token's username, when another user is logged in to the workspace view.
-  const [accountHint, setAccountHint] = useState<string | null>(null);
+  // Set when the workspace view is not logged in as the token's user: the agent then does not work.
+  const [accountMismatch, setAccountMismatch] = useState<{
+    tokenUsername: string | null;
+  } | null>(null);
   const isViewLoggedIn = servers.find(
     ({ url }) => url === workspaceUrl
   )?.userLoggedIn;
@@ -185,17 +189,23 @@ export const AgentView = ({
     };
   }, [workspaceUrl, reloadConversations]);
 
+  // A login or a logout in the workspace view changes whose conversations show.
   useEffect(() => {
-    setAccountHint(null);
+    setAccountMismatch(null);
     if (!workspaceUrl || !hasCredentials) return undefined;
     let isCurrent = true;
-    invoke('agent/account-hint', workspaceUrl)
-      .then((result) => isCurrent && setAccountHint(result))
+    invoke('agent/account-mismatch', workspaceUrl)
+      .then((result) => {
+        if (!isCurrent) return;
+        setAccountMismatch(result);
+        if (result) setSelectedId(null);
+        void reloadConversations();
+      })
       .catch(() => undefined);
     return () => {
       isCurrent = false;
     };
-  }, [workspaceUrl, hasCredentials, isViewLoggedIn]);
+  }, [workspaceUrl, hasCredentials, isViewLoggedIn, reloadConversations]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -442,6 +452,33 @@ export const AgentView = ({
         />
       );
     }
+    if (accountMismatch) {
+      const username = accountMismatch.tokenUsername;
+      return (
+        <Box
+          display='flex'
+          flexGrow={1}
+          alignItems='center'
+          justifyContent='center'
+          padding={24}
+        >
+          <States>
+            <StatesIcon name='user' />
+            <StatesTitle>{t('agent.accountMismatch.title')}</StatesTitle>
+            <StatesSubtitle>
+              {username
+                ? t('agent.accountMismatch.description', { username })
+                : t('agent.accountMismatch.descriptionUnknown')}
+            </StatesSubtitle>
+            <StatesActions>
+              <StatesAction onClick={() => setHasCredentials(false)}>
+                {t('agent.accountMismatch.replaceToken')}
+              </StatesAction>
+            </StatesActions>
+          </States>
+        </Box>
+      );
+    }
     return null;
   })();
 
@@ -522,19 +559,6 @@ export const AgentView = ({
           <Box fontScale='p2b' flexGrow={1} withTruncatedText>
             {selected?.title || t('agent.newConversation')}
           </Box>
-          {accountHint && (
-            <Box
-              fontScale='c1'
-              color='hint'
-              maxWidth='40%'
-              flexShrink={0}
-              withTruncatedText
-              title={t('agent.accountHint.title', { username: accountHint })}
-              data-agent-account-hint
-            >
-              {t('agent.accountHint.label', { username: accountHint })}
-            </Box>
-          )}
           {isNarrow && !isListOpen && (
             <IconButton
               small

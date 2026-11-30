@@ -231,10 +231,10 @@ export const searchMentions = async ({
 };
 
 /**
- * The username that the agent reads the workspace as, when the user logged in to
- * the workspace view is another user; null when they are the same or unknown.
+ * The token's username, when the workspace view is not logged in as the
+ * token's user, so the agent cannot work; null when they are the same user.
  */
-export const agentAccountHint = async ({
+export const agentAccountMismatch = async ({
   credentials,
   viewUserId,
   fetchImpl = fetch,
@@ -242,12 +242,14 @@ export const agentAccountHint = async ({
   credentials: Credentials;
   viewUserId: string | undefined;
   fetchImpl?: typeof fetch;
-}): Promise<string | null> => {
-  if (!viewUserId || viewUserId === credentials.userId) return null;
+}): Promise<{ tokenUsername: string | null } | null> => {
+  if (viewUserId === credentials.userId) return null;
   const { username } = (await getJson(credentials, 'me', {}, fetchImpl)) as {
     username?: unknown;
   };
-  return typeof username === 'string' && username ? username : null;
+  return {
+    tokenUsername: typeof username === 'string' && username ? username : null,
+  };
 };
 
 // shortcut: ASCII usernames only, the workspace default; widen it for workspaces that allow UTF-8 usernames.

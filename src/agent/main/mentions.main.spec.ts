@@ -1,5 +1,5 @@
 import {
-  agentAccountHint,
+  agentAccountMismatch,
   fetchUserCard,
   mentionAvatarUrl,
   searchMentions,
@@ -241,27 +241,27 @@ describe('mentionAvatarUrl', () => {
   });
 });
 
-describe('agentAccountHint', () => {
-  it('shows no hint and asks nothing when the view user is the token user', async () => {
+describe('agentAccountMismatch', () => {
+  it('finds no mismatch and asks nothing when the view user is the token user', async () => {
     const { fetchImpl, calls } = fetchFor({});
 
     await expect(
-      agentAccountHint({ credentials, viewUserId: 'U', fetchImpl })
-    ).resolves.toBeNull();
-    await expect(
-      agentAccountHint({ credentials, viewUserId: undefined, fetchImpl })
+      agentAccountMismatch({ credentials, viewUserId: 'U', fetchImpl })
     ).resolves.toBeNull();
     expect(calls).toHaveLength(0);
   });
 
-  it('names the token user when another user is logged in to the view', async () => {
+  it('names the token user when another user or no user is logged in to the view', async () => {
     const { fetchImpl, calls } = fetchFor({
       me: () => json({ _id: 'U', username: 'jean.brito' }),
     });
 
     await expect(
-      agentAccountHint({ credentials, viewUserId: 'V', fetchImpl })
-    ).resolves.toBe('jean.brito');
+      agentAccountMismatch({ credentials, viewUserId: 'V', fetchImpl })
+    ).resolves.toEqual({ tokenUsername: 'jean.brito' });
+    await expect(
+      agentAccountMismatch({ credentials, viewUserId: undefined, fetchImpl })
+    ).resolves.toEqual({ tokenUsername: 'jean.brito' });
     expect(calls[0].url.pathname).toBe('/api/v1/me');
     expect(calls[0].init.redirect).toBe('error');
   });

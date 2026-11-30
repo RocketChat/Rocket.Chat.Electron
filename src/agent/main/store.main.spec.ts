@@ -244,6 +244,43 @@ describe('openAgentStore', () => {
   });
 });
 
+describe('conversations per user', () => {
+  it('lists only the conversations of one user, after the first user claims the old ones', () => {
+    const store = openAgentStore(':memory:');
+    const workspaceUrl = 'https://chat.example.com/';
+    const old = store.createConversation({
+      workspaceUrl,
+      title: 'Old',
+      agent: 'claude',
+    });
+    store.createConversation({
+      workspaceUrl,
+      userId: 'A',
+      title: 'Of A',
+      agent: 'claude',
+    });
+    store.createConversation({
+      workspaceUrl,
+      userId: 'B',
+      title: 'Of B',
+      agent: 'claude',
+    });
+    const titles = (userId: string) =>
+      store
+        .listUserConversations(workspaceUrl, userId)
+        .map(({ title }) => title)
+        .sort();
+
+    expect(titles('A')).toEqual(['Of A']);
+    store.claimConversations(workspaceUrl, 'A');
+    store.claimConversations(workspaceUrl, 'B');
+    expect(titles('A')).toEqual(['Of A', 'Old']);
+    expect(titles('B')).toEqual(['Of B']);
+    expect(store.getConversation(old.id)?.userId).toBe('A');
+    store.close();
+  });
+});
+
 describe('user cards', () => {
   it('keeps the last card of each person per workspace, until it is deleted', () => {
     const store = openAgentStore(':memory:');

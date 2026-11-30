@@ -245,16 +245,26 @@ export const createAgentManager = ({
           `The agent's working folder "${access.cwd}" is not a folder on this computer. Change it in Settings > Agent.`
         );
       }
+      const core = createCoreMcpUpstream({
+        ...credentials,
+        onRejected: (detail) => dropWorkspace('token', detail),
+      });
+      const readOverRest = createRestHistoryReader(credentials);
+      // Each read asks for the credentials again, so a logout or another user in the workspace stops the session's reads.
+      const checkAccount = () => getCredentials(conversation.workspaceUrl);
       gate = await startGateServer(
         createGate({
-          upstream: createCoreMcpUpstream({
-            ...credentials,
-            onRejected: (detail) => dropWorkspace('token', detail),
-          }),
+          upstream: async (request) => {
+            await checkAccount();
+            return core(request);
+          },
           workspaceUrl: conversation.workspaceUrl,
           onSeenUrls: (urls) => store.addSeenUrls(conversationId, urls),
           onSeenPeople: (people) => store.addSeenPeople(conversationId, people),
-          readHistoryOverRest: createRestHistoryReader(credentials),
+          readHistoryOverRest: async (...args) => {
+            await checkAccount();
+            return readOverRest(...args);
+          },
         })
       );
     } catch (error) {

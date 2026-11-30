@@ -8,6 +8,8 @@ export type Conversation = {
   workspaceUrl: string;
   title: string;
   agent: string;
+  /** The workspace user whose token the agent reads with; only that user sees the conversation. */
+  userId: string | null;
   acpSessionId: string | null;
   /** The model of the last prompt, as the agent names it. */
   model: string | null;
@@ -90,6 +92,7 @@ type ConversationRow = {
   workspace_url: string;
   title: string;
   agent: string;
+  user_id: string | null;
   acp_session_id: string | null;
   model: string | null;
   created_at: number;
@@ -111,6 +114,7 @@ const toConversation = (row: ConversationRow): Conversation => ({
   workspaceUrl: row.workspace_url,
   title: row.title,
   agent: row.agent,
+  userId: row.user_id,
   acpSessionId: row.acp_session_id,
   model: row.model,
   createdAt: row.created_at,
@@ -142,6 +146,8 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
   }[];
   if (!columns.some(({ name }) => name === 'model'))
     db.exec('ALTER TABLE conversations ADD COLUMN model TEXT');
+  if (!columns.some(({ name }) => name === 'user_id'))
+    db.exec('ALTER TABLE conversations ADD COLUMN user_id TEXT');
   // No agent runs before the store opens, so a question still waiting lost its turn.
   db.exec(
     `UPDATE entries SET data = json_set(data, '$.status', 'cancelled')
@@ -154,23 +160,26 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
 
   const createConversation = ({
     workspaceUrl,
+    userId = null,
     title,
     agent,
   }: {
     workspaceUrl: string;
+    userId?: string | null;
     title: string;
     agent: string;
   }): Conversation => {
     const id = randomUUID();
     const at = now();
     db.prepare(
-      'INSERT INTO conversations (id, workspace_url, title, agent, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
-    ).run(id, workspaceUrl, title, agent, at, at);
+      'INSERT INTO conversations (id, workspace_url, user_id, title, agent, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    ).run(id, workspaceUrl, userId, title, agent, at, at);
     return {
       id,
       workspaceUrl,
       title,
       agent,
+      userId,
       acpSessionId: null,
       model: null,
       createdAt: at,
@@ -198,6 +207,30 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
             .all()
     ) as ConversationRow[];
     return rows.map(toConversation);
+  };
+
+  /** The conversations of one workspace user, newest first. */
+  const listUserConversations = (
+    workspaceUrl: string,
+    userId: string
+  ): Conversation[] =>
+    (
+      db
+        .prepare(
+          'SELECT * FROM conversations WHERE workspace_url = ? AND user_id = ? ORDER BY updated_at DESC'
+        )
+        .all(workspaceUrl, userId) as ConversationRow[]
+    ).map(toConversation);
+
+  /**
+   * Gives the conversations saved before they had a user to the first user who
+   * opens the workspace's agent.
+   * shortcut: correct while one person used the agent before this change (developer builds only); delete with the next database reset.
+   */
+  const claimConversations = (workspaceUrl: string, userId: string) => {
+    db.prepare(
+      'UPDATE conversations SET user_id = ? WHERE workspace_url = ? AND user_id IS NULL'
+    ).run(userId, workspaceUrl);
   };
 
   const setSessionId = (id: string, acpSessionId: string) => {
@@ -341,6 +374,8 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     createConversation,
     getConversation,
     listConversations,
+    listUserConversations,
+    claimConversations,
     setSessionId,
     setModel,
     deleteConversation,

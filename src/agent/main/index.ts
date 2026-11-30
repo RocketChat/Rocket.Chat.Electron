@@ -42,7 +42,7 @@ import { canOpenDirectMessageInView, openAgentLink } from './links';
 import type { AgentCommand, AgentManager } from './manager';
 import { createAgentManager } from './manager';
 import {
-  agentAccountHint,
+  agentAccountMismatch,
   fetchUserCard,
   mentionAvatarUrl,
   searchMentions,
@@ -62,7 +62,23 @@ const AGENT_NAME = 'claude';
 const findServer = (workspaceUrl: string) =>
   select(({ servers }) => servers.find(({ url }) => url === workspaceUrl));
 
-const readCredentials = (workspaceUrl: string) => {
+/** The user logged in to the workspace view; the web client keeps its ID in this cookie, so no script runs in the page. */
+const readViewUserId = async (
+  workspaceUrl: string
+): Promise<string | undefined> => {
+  const webContentsId = findServer(workspaceUrl)?.webContentsId;
+  const view = webContentsId
+    ? electronWebContents.fromId(webContentsId)
+    : undefined;
+  if (!view || view.isDestroyed()) return undefined;
+  const [cookie] = await view.session.cookies.get({
+    url: workspaceUrl,
+    name: 'rc_uid',
+  });
+  return cookie?.value || undefined;
+};
+
+const readSavedCredentials = (workspaceUrl: string) => {
   const credentials = findServer(workspaceUrl)?.agentCredentials;
   if (!credentials) {
     throw new Error(
@@ -74,6 +90,21 @@ const readCredentials = (workspaceUrl: string) => {
     userId: credentials.userId,
     token: safeStorage.decryptString(Buffer.from(credentials.token, 'base64')),
   };
+};
+
+/**
+ * The saved token of a workspace, only while the workspace view is logged in
+ * as the token's user, so another person who logs in at this computer cannot
+ * read the workspace with it.
+ */
+const readCredentials = async (workspaceUrl: string) => {
+  const credentials = readSavedCredentials(workspaceUrl);
+  if ((await readViewUserId(workspaceUrl)) !== credentials.userId) {
+    throw new Error(
+      'The agent works only while this workspace is logged in as the user of its token.'
+    );
+  }
+  return credentials;
 };
 
 // A developer can run another ACP agent with a JSON array, e.g. ["/path/to/agent", "--flag"].
@@ -167,6 +198,26 @@ const getStore = () => {
   return store;
 };
 
+/**
+ * A conversation with the credentials to read its workspace, when it belongs
+ * to the user logged in there now; null for another user's conversation.
+ */
+const readOwnConversation = async (conversationId: string) => {
+  const conversation = getStore().getConversation(conversationId);
+  if (!conversation) return null;
+  const credentials = await readCredentials(conversation.workspaceUrl);
+  return conversation.userId === credentials.userId
+    ? { conversation, credentials }
+    : null;
+};
+
+/** Throws unless the conversation belongs to the user logged in to its workspace now. */
+const requireOwnConversation = async (conversationId: string) => {
+  const own = await readOwnConversation(conversationId);
+  if (!own) throw new Error('This conversation belongs to another user.');
+  return own;
+};
+
 const getManager = () => {
   manager ??= createAgentManager({
     store: getStore(),
@@ -203,6 +254,8 @@ const verifyToken = async (
       'The workspace did not accept this user ID and token. Check both and try again.'
     );
   }
+  const { username } = (await response.json()) as { username?: unknown };
+  return typeof username === 'string' ? username : userId;
 };
 
 const encrypt = (token: string): AgentCredentials['token'] =>
@@ -218,15 +271,22 @@ export const setupAgent = () => {
     return takePendingHandOff();
   });
 
+  // Each workspace user sees only their own conversations.
   handle('agent/list-conversations', async (_, workspaceUrl) => {
     requireEnabled();
-    return getStore().listConversations(workspaceUrl);
+    if (!workspaceUrl) return [];
+    const credentials = await readCredentials(workspaceUrl).catch(() => null);
+    if (!credentials) return [];
+    getStore().claimConversations(workspaceUrl, credentials.userId);
+    return getStore().listUserConversations(workspaceUrl, credentials.userId);
   });
 
   handle('agent/create-conversation', async (_, workspaceUrl, title) => {
     requireEnabled();
+    const { userId } = await readCredentials(workspaceUrl);
     return getStore().createConversation({
       workspaceUrl,
+      userId,
       title,
       agent: AGENT_NAME,
     });
@@ -237,8 +297,7 @@ export const setupAgent = () => {
     webContents: WebContents,
     conversationId: string
   ) => {
-    const conversation = getStore().getConversation(conversationId);
-    if (!conversation) return;
+    const { conversation } = await requireOwnConversation(conversationId);
     const t = i18next.t.bind(i18next);
     const window = BrowserWindow.fromWebContents(webContents);
     const options = {
@@ -266,6 +325,7 @@ export const setupAgent = () => {
 
   handle('agent/conversation-menu', async (webContents, conversationId) => {
     requireEnabled();
+    await requireOwnConversation(conversationId);
     Menu.buildFromTemplate([
       {
         label: i18next.t('agent.deleteDialog.menuItem'),
@@ -292,6 +352,7 @@ export const setupAgent = () => {
 
   handle('agent/get-entries', async (_, conversationId) => {
     requireEnabled();
+    await requireOwnConversation(conversationId);
     return getStore()
       .listEntries(conversationId)
       .map(({ kind, ref, text, data, createdAt }) => ({
@@ -305,6 +366,14 @@ export const setupAgent = () => {
 
   handle('agent/prompt', async (_, conversationId, input) => {
     requireEnabled();
+    try {
+      await requireOwnConversation(conversationId);
+    } catch (error) {
+      return {
+        ok: false as const,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
     // The answer streams to the panel as events; the call only reports a failure to start.
     const done = getManager().prompt(conversationId, input);
     try {
@@ -324,16 +393,11 @@ export const setupAgent = () => {
 
   handle('agent/resolve-image', async (_, conversationId, src, approved) => {
     requireEnabled();
-    const conversation = getStore().getConversation(conversationId);
-    if (!conversation) {
+    const own = await readOwnConversation(conversationId).catch(() => null);
+    if (!own) {
       return { kind: 'failed' as const, url: src, reason: 'not-found' };
     }
-    let credentials = null;
-    try {
-      credentials = readCredentials(conversation.workspaceUrl);
-    } catch {
-      // Without a token, workspace images that need a login fail to load.
-    }
+    const { conversation, credentials } = own;
     return resolveAgentImage({
       src,
       workspaceUrl: conversation.workspaceUrl,
@@ -405,7 +469,7 @@ export const setupAgent = () => {
   handle('agent/search-mentions', async (_, workspaceUrl, kind, term) => {
     requireEnabled();
     return searchMentions({
-      credentials: readCredentials(workspaceUrl),
+      credentials: await readCredentials(workspaceUrl),
       kind,
       term,
     });
@@ -418,7 +482,7 @@ export const setupAgent = () => {
     const avatar = await resolveAgentImage({
       src,
       workspaceUrl,
-      credentials: readCredentials(workspaceUrl),
+      credentials: await readCredentials(workspaceUrl),
       isSeen: () => true,
       approved: false,
     });
@@ -427,9 +491,8 @@ export const setupAgent = () => {
 
   handle('agent/user-card', async (_, conversationId, username) => {
     requireEnabled();
-    const conversation = getStore().getConversation(conversationId);
-    if (!conversation) return null;
-    const credentials = readCredentials(conversation.workspaceUrl);
+    const { conversation, credentials } =
+      await requireOwnConversation(conversationId);
     const card = await fetchUserCard({ credentials, username });
     if (!card) {
       getStore().deleteUserCard(conversation.workspaceUrl, username);
@@ -473,13 +536,16 @@ export const setupAgent = () => {
 
   handle('agent/seen-people', async (_, conversationId) => {
     requireEnabled();
+    if (!(await readOwnConversation(conversationId).catch(() => null)))
+      return [];
     return getStore().listSeenPeople(conversationId);
   });
 
   handle('agent/stored-user-card', async (_, conversationId, username) => {
     requireEnabled();
-    const conversation = getStore().getConversation(conversationId);
-    if (!conversation) return null;
+    const own = await readOwnConversation(conversationId).catch(() => null);
+    if (!own) return null;
+    const { conversation } = own;
     return getStore().getUserCard<AgentUserCard>(
       conversation.workspaceUrl,
       username
@@ -528,21 +594,14 @@ export const setupAgent = () => {
     Boolean(findServer(workspaceUrl)?.agentCredentials)
   );
 
-  // The web client keeps the logged-in user's ID in this cookie, so no script runs in the page.
-  handle('agent/account-hint', async (_, workspaceUrl) => {
+  handle('agent/account-mismatch', async (_, workspaceUrl) => {
     requireEnabled();
-    const server = findServer(workspaceUrl);
-    if (!server?.agentCredentials || !server.webContentsId) return null;
-    const view = electronWebContents.fromId(server.webContentsId);
-    if (!view) return null;
-    const [cookie] = await view.session.cookies.get({
-      url: workspaceUrl,
-      name: 'rc_uid',
-    });
-    return agentAccountHint({
-      credentials: readCredentials(workspaceUrl),
-      viewUserId: cookie?.value,
-    }).catch(() => null);
+    if (!findServer(workspaceUrl)?.agentCredentials) return null;
+    const viewUserId = await readViewUserId(workspaceUrl);
+    return agentAccountMismatch({
+      credentials: readSavedCredentials(workspaceUrl),
+      viewUserId,
+    }).catch(() => ({ tokenUsername: null }));
   });
 
   handle('agent/save-credentials', async (_, workspaceUrl, userId, token) => {
@@ -559,7 +618,17 @@ export const setupAgent = () => {
           'This computer has no secure storage for the token, so it cannot be saved. On Linux, unlock or install a keyring and try again.'
         );
       }
-      await verifyToken(workspaceUrl, userId.trim(), token.trim());
+      const tokenUsername = await verifyToken(
+        workspaceUrl,
+        userId.trim(),
+        token.trim()
+      );
+      // The agent reads as the user logged in to the workspace, never as someone else.
+      if ((await readViewUserId(workspaceUrl)) !== userId.trim()) {
+        throw new Error(
+          `This token belongs to @${tokenUsername}. Log in to this workspace as @${tokenUsername}, or use a token of the user logged in here.`
+        );
+      }
       dispatch({
         type: AGENT_CREDENTIALS_SAVED,
         payload: {

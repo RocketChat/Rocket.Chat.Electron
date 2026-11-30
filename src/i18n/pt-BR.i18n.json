@@ -660,9 +660,11 @@
     "workspace": "Workspace",
     "conversations": "Conversas",
     "newConversation": "Nova conversa",
-    "accountHint": {
-      "label": "como @{{username}}",
-      "title": "O agente lê este workspace como @{{username}}, não como o usuário conectado aqui. As respostas mostram o que @{{username}} pode ver."
+    "accountMismatch": {
+      "title": "Entre como o usuário do agente",
+      "description": "O token do agente pertence a @{{username}}, e este workspace está conectado com outro usuário ou com nenhum. O agente lê o workspace somente como o usuário conectado aqui. Entre como @{{username}} ou troque o token por um do usuário conectado aqui.",
+      "descriptionUnknown": "Este workspace está conectado com um usuário diferente do usuário do token do agente, ou com nenhum. O agente lê o workspace somente como o usuário conectado aqui. Entre como o usuário do token ou troque o token.",
+      "replaceToken": "Trocar token"
     },
     "deleteDialog": {
       "menuItem": "Excluir conversa…",

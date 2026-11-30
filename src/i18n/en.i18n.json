@@ -1037,9 +1037,11 @@
     "workspace": "Workspace",
     "conversations": "Conversations",
     "newConversation": "New conversation",
-    "accountHint": {
-      "label": "as @{{username}}",
-      "title": "The agent reads this workspace as @{{username}}, not as the user logged in here. Its answers show what @{{username}} can see."
+    "accountMismatch": {
+      "title": "Log in as the agent's user",
+      "description": "The agent's token belongs to @{{username}}, and this workspace is logged in as another user, or as no one. The agent reads the workspace only as the user logged in here. Log in as @{{username}}, or replace the token with one of the user logged in here.",
+      "descriptionUnknown": "This workspace is logged in as another user than the user of the agent's token, or as no one. The agent reads the workspace only as the user logged in here. Log in as the token's user, or replace the token.",
+      "replaceToken": "Replace token"
     },
     "deleteDialog": {
       "menuItem": "Delete conversation…",

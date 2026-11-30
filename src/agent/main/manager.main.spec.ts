@@ -543,6 +543,8 @@ describe('createAgentManager', () => {
         throw new Error('The token cannot be decrypted');
       },
       emit: (event) => events.push(event),
+      // The default looks for Claude Code on this computer, and CI has none.
+      getCommand: async () => ({ command: 'claude', args: [] }),
     });
     await expect(
       noToken.prompt(conversation.id, { text: 'Hello' })

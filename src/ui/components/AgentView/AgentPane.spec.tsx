@@ -44,4 +44,18 @@ describe('AgentPane resize', () => {
       payload: expect.any(Number),
     });
   });
+
+  it('gives the separator the same maximum as the resize limit', () => {
+    const { innerWidth } = window;
+    window.innerWidth = 1000;
+    try {
+      renderPane();
+      const separator = screen.getByRole('separator');
+      expect(separator).toHaveAttribute('aria-valuemin', '360');
+      // The window keeps 480px for the workspace, so 1000px leaves 520px for the panel.
+      expect(separator).toHaveAttribute('aria-valuemax', '520');
+    } finally {
+      window.innerWidth = innerWidth;
+    }
+  });
 });

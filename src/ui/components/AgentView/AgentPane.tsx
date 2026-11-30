@@ -116,6 +116,7 @@ export const AgentPane = () => {
         aria-label={t('agent.resizePanel')}
         aria-valuenow={width}
         aria-valuemin={MIN_WIDTH}
+        aria-valuemax={maxWidth()}
         tabIndex={0}
         display={isOpen && !isFull ? 'block' : 'none'}
         flexShrink={0}

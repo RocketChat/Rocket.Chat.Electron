@@ -2,6 +2,7 @@ import type { AnyAction } from 'redux';
 
 import type {
   AgentConversation,
+  AgentConversationMatch,
   AgentEntry,
   AgentHandOff,
   AgentConfigOption,
@@ -97,6 +98,10 @@ type ChannelToArgsMap = {
   'outlook-calendar/clear-credentials': () => void;
   'outlook-calendar/set-user-token': (token: string, userId: string) => void;
   'agent/list-conversations': (workspaceUrl?: string) => AgentConversation[];
+  'agent/search-conversations': (
+    workspaceUrl: string,
+    term: string
+  ) => AgentConversationMatch[];
   'agent/create-conversation': (
     workspaceUrl: string,
     title: string

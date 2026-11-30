@@ -60,6 +60,13 @@ export type AgentConversation = {
   updatedAt: number;
 };
 
+/** A conversation whose prompts or answers contain a search term. */
+export type AgentConversationMatch = {
+  conversationId: string;
+  /** The text around the first match, on one line. */
+  snippet: string;
+};
+
 export type AgentEntryKind =
   | 'user'
   | 'agent'

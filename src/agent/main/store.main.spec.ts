@@ -160,6 +160,47 @@ describe('openAgentStore', () => {
     }
   });
 
+  it('finds the conversations of one user whose prompts or answers contain a term', () => {
+    const store = openAgentStore(':memory:', now);
+    const workspaceUrl = 'https://a.example.com/';
+    const create = (userId: string, title: string) =>
+      store.createConversation({ workspaceUrl, userId, title, agent: 'claude' })
+        .id;
+    const release = create('u1', 'Release');
+    const percent = create('u1', 'Percent');
+    const other = create('u2', 'Other user');
+    store.putEntry({
+      conversationId: release,
+      kind: 'agent',
+      text: `${'Lorem ipsum dolor sit amet. '.repeat(4)}The DEPLOY\nfailed on Friday, ${'and more text after it. '.repeat(4)}`,
+    });
+    store.putEntry({ conversationId: release, kind: 'user', text: 'deploy' });
+    store.putEntry({
+      conversationId: percent,
+      kind: 'agent',
+      text: 'Coverage went to 100% today',
+    });
+    store.putEntry({ conversationId: other, kind: 'agent', text: 'deploy' });
+
+    const [match, ...rest] = store.searchUserConversations(
+      workspaceUrl,
+      'u1',
+      'deploy'
+    );
+    expect(rest).toEqual([]);
+    expect(match.conversationId).toBe(release);
+    expect(match.snippet).toMatch(/^….*The DEPLOY failed on Friday.*…$/);
+    expect(match.snippet.length).toBeLessThanOrEqual(62);
+    // LIKE wildcards in the term match only themselves.
+    expect(
+      store
+        .searchUserConversations(workspaceUrl, 'u1', '%')
+        .map(({ conversationId }) => conversationId)
+    ).toEqual([percent]);
+    expect(store.searchUserConversations(workspaceUrl, 'u1', '_')).toEqual([]);
+    store.close();
+  });
+
   it('adds the model column to a database from an earlier build', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'agent-store-'));
     const file = path.join(dir, 'agent.db');

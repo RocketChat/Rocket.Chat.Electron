@@ -7,12 +7,18 @@ import {
   TextInput,
 } from '@rocket.chat/fuselage';
 import type { OptionProps } from '@rocket.chat/fuselage';
+import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
 import type { MouseEvent } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 
-import type { AgentConversation, AgentStatus } from '../../../agent/common';
+import type {
+  AgentConversation,
+  AgentConversationMatch,
+  AgentStatus,
+} from '../../../agent/common';
+import { invoke } from '../../../ipc/renderer';
 import type { RootState } from '../../../store/rootReducer';
 import { AgentActivityGlyph } from './AgentActivityGlyph';
 import { WorkspaceIcon } from './WorkspaceIcon';
@@ -94,9 +100,42 @@ export const ConversationList = ({
   );
   const [search, setSearch] = useState('');
   const term = search.trim().toLowerCase();
+  // The answers are searched once typing pauses; each result keeps its term, so a stale one is not shown.
+  const debouncedTerm = useDebouncedValue(term, 200);
+  const [found, setFound] = useState<{
+    term: string;
+    matches: AgentConversationMatch[];
+  }>({ term: '', matches: [] });
+  useEffect(() => {
+    if (!workspaceUrl || debouncedTerm.length < 2) return undefined;
+    let isCurrent = true;
+    invoke('agent/search-conversations', workspaceUrl, debouncedTerm)
+      .then(
+        (matches) => isCurrent && setFound({ term: debouncedTerm, matches })
+      )
+      .catch(() => undefined);
+    return () => {
+      isCurrent = false;
+    };
+  }, [workspaceUrl, debouncedTerm]);
+  const snippets = new Map(
+    found.term === term && term.length >= 2
+      ? found.matches.map(({ conversationId, snippet }) => [
+          conversationId,
+          snippet,
+        ])
+      : []
+  );
   const shown = term
-    ? conversations.filter(({ title }) => title.toLowerCase().includes(term))
+    ? conversations.filter(
+        ({ id, title }) =>
+          title.toLowerCase().includes(term) || snippets.has(id)
+      )
     : conversations;
+  const termPattern = new RegExp(
+    `(${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`,
+    'i'
+  );
 
   // The legacy Select is the one that renders custom options; the value of each is the workspace URL.
   const renderWorkspaceOption = (props: OptionProps) => (
@@ -299,6 +338,28 @@ export const ConversationList = ({
                       </Box>
                     )}
                   </Box>
+                  {snippets.has(conversation.id) && (
+                    <Box fontScale='c1' color='hint' withTruncatedText>
+                      {/* The words that match the search stand out. */}
+                      {(snippets.get(conversation.id) ?? '')
+                        .split(termPattern)
+                        .map((part, index) =>
+                          index % 2 ? (
+                            <Box
+                              is='mark'
+                              key={index}
+                              fontWeight={700}
+                              color='default'
+                              style={{ backgroundColor: 'transparent' }}
+                            >
+                              {part}
+                            </Box>
+                          ) : (
+                            part
+                          )
+                        )}
+                    </Box>
+                  )}
                   <Box
                     display='flex'
                     alignItems='center'

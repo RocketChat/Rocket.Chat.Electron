@@ -135,6 +135,19 @@ const toEntry = (row: EntryRow): Entry => ({
   createdAt: row.created_at,
 });
 
+const SNIPPET_LENGTH = 60;
+
+/** About 60 characters of the text on one line, with the first match of the term near the start. */
+export const snippetAround = (text: string, term: string) => {
+  const line = text.replace(/\s+/g, ' ').trim();
+  const at = Math.max(0, line.toLowerCase().indexOf(term.toLowerCase()));
+  const start = Math.max(0, Math.min(at - 20, line.length - SNIPPET_LENGTH));
+  const end = start + SNIPPET_LENGTH;
+  return `${start > 0 ? '…' : ''}${line.slice(start, end).trim()}${
+    end < line.length ? '…' : ''
+  }`;
+};
+
 /** Keeps agent conversations on this device so the user can return to them. */
 export const openAgentStore = (filePath: string, now = () => Date.now()) => {
   // SQLite creates the file but not its folder, which does not exist on the first run.
@@ -228,6 +241,36 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
         )
         .all(workspaceUrl, userId) as ConversationRow[]
     ).map(toConversation);
+
+  /**
+   * The conversations of one workspace user whose prompts or answers contain
+   * the term, each with a short part of the text around the first match.
+   * shortcut: SQLite LIKE ignores case for ASCII letters only; add a folded text column if users miss accented matches.
+   */
+  const searchUserConversations = (
+    workspaceUrl: string,
+    userId: string,
+    term: string
+  ): { conversationId: string; snippet: string }[] => {
+    const pattern = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
+    const rows = db
+      .prepare(
+        `SELECT c.id AS id, e.text AS text FROM conversations c
+         JOIN entries e ON e.id = (
+           SELECT id FROM entries
+           WHERE conversation_id = c.id AND kind IN ('user', 'agent')
+             AND text LIKE ? ESCAPE '\\'
+           ORDER BY id LIMIT 1
+         )
+         WHERE c.workspace_url = ? AND c.user_id = ?
+         ORDER BY c.updated_at DESC`
+      )
+      .all(pattern, workspaceUrl, userId) as { id: string; text: string }[];
+    return rows.map(({ id, text }) => ({
+      conversationId: id,
+      snippet: snippetAround(text, term),
+    }));
+  };
 
   /**
    * Gives the conversations saved before they had a user to the first user who
@@ -396,6 +439,7 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     getConversation,
     listConversations,
     listUserConversations,
+    searchUserConversations,
     claimConversations,
     setSessionId,
     setModel,

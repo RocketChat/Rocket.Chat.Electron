@@ -281,6 +281,17 @@ export const setupAgent = () => {
     return getStore().listUserConversations(workspaceUrl, credentials.userId);
   });
 
+  handle('agent/search-conversations', async (_, workspaceUrl, term) => {
+    requireEnabled();
+    const credentials = await readCredentials(workspaceUrl).catch(() => null);
+    if (!credentials || term.trim().length < 2) return [];
+    return getStore().searchUserConversations(
+      workspaceUrl,
+      credentials.userId,
+      term.trim()
+    );
+  });
+
   handle('agent/create-conversation', async (_, workspaceUrl, title) => {
     requireEnabled();
     const { userId } = await readCredentials(workspaceUrl);

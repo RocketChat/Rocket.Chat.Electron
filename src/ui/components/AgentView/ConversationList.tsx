@@ -269,9 +269,9 @@ export const ConversationList = ({
           return (
             <ConversationCard key={conversation.id} data-selected={isSelected}>
               {conversation.id === renamingId ? (
-                <Box paddingBlock={4} paddingInline={4}>
+                // In a row the field takes the full width of the card, so the whole title stays readable.
+                <Box display='flex' paddingBlock={4} paddingInline={4}>
                   <TextInput
-                    small
                     autoFocus
                     defaultValue={conversation.title}
                     maxLength={60}

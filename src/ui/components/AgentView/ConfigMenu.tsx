@@ -253,9 +253,14 @@ export const ConfigMenu = ({
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const step = event.key === 'ArrowDown' ? 1 : -1;
-      setActive((current) =>
-        rows.length ? (current + step + rows.length) % rows.length : 0
-      );
+      const next = rows.length
+        ? (active + step + rows.length) % rows.length
+        : 0;
+      setActive(next);
+      const row = rows[next];
+      document
+        .getElementById(`${listId}-${row?.provider}-${row?.value}`)
+        ?.scrollIntoView?.({ block: 'nearest' });
     }
     if (event.key === 'Enter' && rows[active]) {
       event.preventDefault();
@@ -355,9 +360,12 @@ export const ConfigMenu = ({
                 aria-label={t('agent.model.title')}
                 display='flex'
                 flexDirection='column'
-                style={{ width: 'min(560px, 94vw)' }}
+                style={{
+                  width: 'min(560px, 94vw)',
+                  height: 'min(320px, 70vh)',
+                }}
               >
-                <Box display='flex' style={{ minHeight: 0 }}>
+                <Box display='flex' flexGrow={1} style={{ minHeight: 0 }}>
                   <Box
                     role='toolbar'
                     aria-orientation='vertical'
@@ -368,6 +376,7 @@ export const ConfigMenu = ({
                     padding={6}
                     borderInlineEndWidth={1}
                     borderColor='extra-light'
+                    style={{ overflowY: 'auto' }}
                   >
                     {tabButton(
                       'favorites',
@@ -396,6 +405,7 @@ export const ConfigMenu = ({
                     flexGrow={1}
                     minWidth={0}
                     padding={8}
+                    style={{ minHeight: 0 }}
                   >
                     <TextInput
                       ref={searchRef}
@@ -418,109 +428,112 @@ export const ConfigMenu = ({
                       onKeyDown={handleSearchKeyDown}
                     />
                     <Box
-                      is='ul'
-                      id={listId}
-                      role='listbox'
-                      aria-label={tabTitle}
                       marginBlockStart={8}
-                      padding={0}
-                      style={{
-                        listStyle: 'none',
-                        maxHeight: 300,
-                        overflowY: 'auto',
-                      }}
+                      flexGrow={1}
+                      style={{ minHeight: 0, overflowY: 'auto' }}
                     >
-                      {rows.map((row, index) => {
-                        const isCurrent =
-                          row.provider === provider &&
-                          row.value === model?.currentValue;
-                        const starred = isFavorite(row);
-                        return (
-                          <Option
-                            key={`${row.provider}-${row.value}`}
-                            id={`${listId}-${row.provider}-${row.value}`}
-                            role='option'
-                            selected={isCurrent}
-                            title={row.description ?? undefined}
-                            focus={index === active}
-                            onMouseEnter={() => setActive(index)}
-                            onClick={() => pickModel(row)}
-                            label={
+                      <Box
+                        is='ul'
+                        id={listId}
+                        role='listbox'
+                        aria-label={tabTitle}
+                        padding={0}
+                        style={{ listStyle: 'none' }}
+                      >
+                        {rows.map((row, index) => {
+                          const isCurrent =
+                            row.provider === provider &&
+                            row.value === model?.currentValue;
+                          const starred = isFavorite(row);
+                          return (
+                            <Option
+                              key={`${row.provider}-${row.value}`}
+                              id={`${listId}-${row.provider}-${row.value}`}
+                              role='option'
+                              selected={isCurrent}
+                              title={row.description ?? undefined}
+                              focus={index === active}
+                              onMouseEnter={() => setActive(index)}
+                              onClick={() => pickModel(row)}
+                              label={
+                                <Box
+                                  is='span'
+                                  display='flex'
+                                  alignItems='center'
+                                  gap={8}
+                                >
+                                  <AgentLogo provider={row.provider} />
+                                  <Box is='span' withTruncatedText>
+                                    {row.name}
+                                  </Box>
+                                  {isCurrent && (
+                                    <Icon name='check' size='x16' />
+                                  )}
+                                </Box>
+                              }
+                            >
                               <Box
-                                is='span'
                                 display='flex'
                                 alignItems='center'
-                                gap={8}
+                                gap={4}
+                                flexShrink={0}
                               >
-                                <AgentLogo provider={row.provider} />
-                                <Box is='span' withTruncatedText>
-                                  {row.name}
-                                </Box>
-                                {isCurrent && <Icon name='check' size='x16' />}
+                                {(starred || index === active) && (
+                                  <IconButton
+                                    tiny
+                                    icon={starred ? 'star-filled' : 'star'}
+                                    title={t(
+                                      starred
+                                        ? 'agent.model.removeFavorite'
+                                        : 'agent.model.addFavorite',
+                                      { model: row.name }
+                                    )}
+                                    aria-label={t(
+                                      starred
+                                        ? 'agent.model.removeFavorite'
+                                        : 'agent.model.addFavorite',
+                                      { model: row.name }
+                                    )}
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      toggleFavorite(row);
+                                    }}
+                                  />
+                                )}
+                                {index < MAX_SHORTCUTS && (
+                                  <Box
+                                    is='kbd'
+                                    fontScale='c1'
+                                    color='hint'
+                                    backgroundColor='tint'
+                                    borderRadius={4}
+                                    paddingInline={4}
+                                  >
+                                    {shortcutLabel(index)}
+                                  </Box>
+                                )}
                               </Box>
-                            }
+                            </Option>
+                          );
+                        })}
+                        {rows.length === 0 && (
+                          <Box is='li' fontScale='c1' color='hint' padding={8}>
+                            {emptyText}
+                          </Box>
+                        )}
+                      </Box>
+                      {hiddenCount > 0 && (
+                        <Box marginBlockStart={4}>
+                          <Button
+                            small
+                            secondary
+                            onClick={() => setShowAll(true)}
                           >
-                            <Box
-                              display='flex'
-                              alignItems='center'
-                              gap={4}
-                              flexShrink={0}
-                            >
-                              {(starred || index === active) && (
-                                <IconButton
-                                  tiny
-                                  icon={starred ? 'star-filled' : 'star'}
-                                  title={t(
-                                    starred
-                                      ? 'agent.model.removeFavorite'
-                                      : 'agent.model.addFavorite',
-                                    { model: row.name }
-                                  )}
-                                  aria-label={t(
-                                    starred
-                                      ? 'agent.model.removeFavorite'
-                                      : 'agent.model.addFavorite',
-                                    { model: row.name }
-                                  )}
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    toggleFavorite(row);
-                                  }}
-                                />
-                              )}
-                              {index < MAX_SHORTCUTS && (
-                                <Box
-                                  is='kbd'
-                                  fontScale='c1'
-                                  color='hint'
-                                  backgroundColor='tint'
-                                  borderRadius={4}
-                                  paddingInline={4}
-                                >
-                                  {shortcutLabel(index)}
-                                </Box>
-                              )}
-                            </Box>
-                          </Option>
-                        );
-                      })}
-                      {rows.length === 0 && (
-                        <Box is='li' fontScale='c1' color='hint' padding={8}>
-                          {emptyText}
+                            {t('agent.model.showMore')}
+                          </Button>
                         </Box>
                       )}
                     </Box>
-                    {hiddenCount > 0 && (
-                      <Box marginBlockStart={4}>
-                        <Button
-                          small
-                          secondary
-                          onClick={() => setShowAll(true)}
-                        >
-                          {t('agent.model.showMore')}
-                        </Button>
-                      </Box>
-                    )}
                   </Box>
                   {effort && (
                     <Box
@@ -530,7 +543,7 @@ export const ConfigMenu = ({
                       padding={8}
                       borderInlineStartWidth={1}
                       borderColor='extra-light'
-                      style={{ width: 168 }}
+                      style={{ width: 168, overflowY: 'auto' }}
                     >
                       <Box
                         display='flex'
@@ -583,6 +596,7 @@ export const ConfigMenu = ({
                   alignItems='center'
                   justifyContent='space-between'
                   gap={8}
+                  flexShrink={0}
                   padding={8}
                   borderBlockStartWidth={1}
                   borderColor='extra-light'

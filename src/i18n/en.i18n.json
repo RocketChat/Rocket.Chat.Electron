@@ -1085,6 +1085,7 @@
     "copy": "Copy",
     "copied": "Copied",
     "reply": "Reply",
+    "jumpToLatest": "Jump to latest",
     "thinking": "Thinking",
     "status": {
       "starting": "Starting the agent…",

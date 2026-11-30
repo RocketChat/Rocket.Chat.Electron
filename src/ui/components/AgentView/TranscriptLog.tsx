@@ -1,6 +1,7 @@
-import { Box } from '@rocket.chat/fuselage';
+import { Box, Button } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { AgentEntry } from '../../../agent/common';
 import { ToolGroupRow } from './ToolGroupRow';
@@ -33,8 +34,11 @@ export const TranscriptLog = ({
   onReply,
   children,
 }: TranscriptLogProps) => {
+  const { t } = useTranslation();
   const scroller = useRef<HTMLDivElement>(null);
   const isFollowing = useRef(true);
+  // True while the reader is above the follow zone, so the jump control shows.
+  const [isAway, setIsAway] = useState(false);
   const items = useMemo(
     () => foldTurns(entries, isWorking),
     [entries, isWorking]
@@ -42,6 +46,7 @@ export const TranscriptLog = ({
 
   useLayoutEffect(() => {
     isFollowing.current = true;
+    setIsAway(false);
   }, [conversationId]);
 
   useLayoutEffect(() => {
@@ -82,30 +87,68 @@ export const TranscriptLog = ({
   const handleScroll = () => {
     const element = scroller.current;
     if (!element) return;
-    isFollowing.current =
-      element.scrollHeight - element.scrollTop - element.clientHeight <=
-      FOLLOW_ZONE_PX;
+    const distance =
+      element.scrollHeight - element.scrollTop - element.clientHeight;
+    isFollowing.current = distance <= FOLLOW_ZONE_PX;
+    setIsAway(distance > FOLLOW_ZONE_PX);
+  };
+
+  // A click returns the view to the end, and the stream is followed again.
+  const jumpToLatest = () => {
+    const element = scroller.current;
+    if (!element) return;
+    isFollowing.current = true;
+    setIsAway(false);
+    element.scrollTop = element.scrollHeight;
   };
 
   return (
     <Box
-      ref={scroller}
-      onScroll={handleScroll}
-      role='log'
-      aria-live='polite'
+      display='flex'
+      flexDirection='column'
       flexGrow={1}
-      style={{ overflowY: 'auto', minHeight: 0 }}
+      position='relative'
+      style={{ minHeight: 0 }}
     >
       <Box
-        display='flex'
-        flexDirection='column'
-        gap={12}
-        padding={16}
-        style={{ maxWidth: 820, marginInline: 'auto' }}
+        ref={scroller}
+        onScroll={handleScroll}
+        role='log'
+        aria-live='polite'
+        flexGrow={1}
+        style={{ overflowY: 'auto', minHeight: 0 }}
       >
-        {items.map(renderItem)}
-        {children}
+        <Box
+          display='flex'
+          flexDirection='column'
+          gap={12}
+          padding={16}
+          style={{ maxWidth: 820, marginInline: 'auto' }}
+        >
+          {items.map(renderItem)}
+          {children}
+        </Box>
       </Box>
+      {isAway && (
+        <Box
+          position='absolute'
+          style={{
+            bottom: 16,
+            left: '50%',
+            transform: 'translateX(-50%)',
+          }}
+        >
+          <Button
+            small
+            secondary
+            icon='arrow-down'
+            aria-label={t('agent.jumpToLatest')}
+            onClick={jumpToLatest}
+          >
+            {t('agent.jumpToLatest')}
+          </Button>
+        </Box>
+      )}
     </Box>
   );
 };

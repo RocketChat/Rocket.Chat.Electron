@@ -1091,6 +1091,7 @@
     "copy": "Kopieren",
     "copied": "Kopiert",
     "reply": "Antworten",
+    "jumpToLatest": "Zum Neuesten springen",
     "thinking": "Denkt nach",
     "status": {
       "starting": "Agent wird gestartet…",

@@ -708,6 +708,7 @@
     "copy": "Copiar",
     "copied": "Copiado",
     "reply": "Responder",
+    "jumpToLatest": "Ir para o mais recente",
     "thinking": "Pensando",
     "status": {
       "starting": "Iniciando o agente…",

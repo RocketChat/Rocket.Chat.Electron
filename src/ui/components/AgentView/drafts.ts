@@ -20,11 +20,21 @@ export const EMPTY_DRAFT: Draft = {
 
 const STORAGE_KEY = 'agent-drafts';
 
-/** A conversation keeps its own draft; a new conversation has one draft per workspace. */
+/**
+ * A conversation keeps its own draft. A new conversation has one draft for each
+ * workspace and token user, and none while that user is unknown, so that another
+ * user of the workspace never sees it.
+ */
 export const draftKey = (
   conversationId: string | null,
-  workspaceUrl: string | null
-): string => conversationId ?? `new:${workspaceUrl ?? ''}`;
+  workspaceUrl: string | null,
+  tokenUserId: string | null
+): string | null => {
+  if (conversationId) return conversationId;
+  return workspaceUrl && tokenUserId
+    ? `new:${workspaceUrl}:${tokenUserId}`
+    : null;
+};
 
 const isEmpty = ({ text, links, quote, images }: Draft) =>
   text === '' && links.length === 0 && !quote && images.length === 0;

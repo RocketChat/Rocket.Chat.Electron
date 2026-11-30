@@ -167,13 +167,22 @@ export const AgentView = ({
   // The composer shows the draft of the open conversation, or of a new one in this workspace.
   const [drafts, setDrafts] = useState<Drafts>(loadDrafts);
   useEffect(() => saveDrafts(drafts), [drafts]);
-  const shownDraftKey = draftKey(selectedId, workspaceUrl);
+  const tokenUserIdOf = (url: string | null) =>
+    servers.find((server) => server.url === url)?.agentCredentials?.userId ??
+    null;
+  const shownDraftKey = draftKey(
+    selectedId,
+    workspaceUrl,
+    tokenUserIdOf(workspaceUrl)
+  );
   const { text, links, quote, images, mentions } =
-    drafts[shownDraftKey] ?? EMPTY_DRAFT;
+    (shownDraftKey && drafts[shownDraftKey]) || EMPTY_DRAFT;
   const updateDraft = (
     change: Partial<Draft> | ((draft: Draft) => Partial<Draft>),
     key = shownDraftKey
-  ) => setDrafts((current) => changeDraft(current, key, change));
+  ) => {
+    if (key) setDrafts((current) => changeDraft(current, key, change));
+  };
   const [config, setConfig] = useState<AgentConfigOption[]>([]);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // A conversation created by this view starts empty; loading it could drop the first patches.
@@ -335,7 +344,13 @@ export const AgentView = ({
         links: [...new Set([...draft.links, ...handOff.links])],
         quote: handOff.quote ?? null,
       }),
-      isSameWorkspace ? shownDraftKey : draftKey(null, handOff.workspaceUrl)
+      isSameWorkspace
+        ? shownDraftKey
+        : draftKey(
+            null,
+            handOff.workspaceUrl,
+            tokenUserIdOf(handOff.workspaceUrl)
+          )
     );
     setError(null);
     inputRef.current?.focus();
@@ -389,7 +404,7 @@ export const AgentView = ({
   const send = async () => {
     if (!workspaceUrl) return;
     const sentDraftKey = shownDraftKey;
-    const sentDraft = drafts[sentDraftKey];
+    const sentDraft = sentDraftKey ? drafts[sentDraftKey] : undefined;
     const body = text.trim();
     const prompt = [quote ? quoteAsMarkdown(quote) : '', body]
       .filter(Boolean)
@@ -420,7 +435,7 @@ export const AgentView = ({
       }
       // An edit made while the conversation was created is not part of the prompt, so it stays.
       setDrafts((current) =>
-        current[sentDraftKey] === sentDraft
+        sentDraftKey && current[sentDraftKey] === sentDraft
           ? changeDraft(current, sentDraftKey, EMPTY_DRAFT)
           : current
       );

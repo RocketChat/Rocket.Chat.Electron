@@ -10,11 +10,18 @@ import {
 const mention: AgentMention = { kind: 'user', id: 'u1', username: 'jean' };
 
 describe('draftKey', () => {
-  it('keys a conversation by its id and a new one by its workspace', () => {
-    expect(draftKey('c1', 'https://a.example.com')).toBe('c1');
-    expect(draftKey(null, 'https://a.example.com')).not.toBe(
-      draftKey(null, 'https://b.example.com')
+  it('keys a conversation by its id and a new one by its workspace and user', () => {
+    expect(draftKey('c1', 'https://a.example.com', 'u1')).toBe('c1');
+    expect(draftKey(null, 'https://a.example.com', 'u1')).not.toBe(
+      draftKey(null, 'https://b.example.com', 'u1')
     );
+    expect(draftKey(null, 'https://a.example.com', 'u1')).not.toBe(
+      draftKey(null, 'https://a.example.com', 'u2')
+    );
+  });
+
+  it('has no key for a new conversation while the user is unknown', () => {
+    expect(draftKey(null, 'https://a.example.com', null)).toBeNull();
   });
 });
 

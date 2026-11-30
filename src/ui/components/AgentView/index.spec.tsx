@@ -1,5 +1,6 @@
 import { AgentView } from '.';
 import type { AgentConversation } from '../../../agent/common';
+import { AGENT_CREDENTIALS_SAVED } from '../../../agent/common';
 import { handle, invoke } from '../../../ipc/renderer';
 import { act, fireEvent, renderWithStore, screen } from '../../test-utils';
 
@@ -127,15 +128,16 @@ beforeEach(() => {
 });
 
 const renderView = async () => {
-  renderWithStore(<AgentView defaultWorkspaceUrl={A} />, {
+  const { store } = renderWithStore(<AgentView defaultWorkspaceUrl={A} />, {
     preloadedState: {
       servers: [
-        { url: A, title: 'A' },
-        { url: B, title: 'B' },
+        { url: A, title: 'A', agentCredentials: { userId: 'u1', token: 'x' } },
+        { url: B, title: 'B', agentCredentials: { userId: 'u1', token: 'x' } },
       ],
     },
   });
   await act(async () => undefined);
+  return store;
 };
 
 const settle = (resolve: () => void) =>
@@ -212,5 +214,25 @@ describe('AgentView send', () => {
     await click('new');
 
     expect(screen.getByLabelText('draft')).toHaveValue('hello world');
+  });
+});
+
+describe('AgentView drafts', () => {
+  it('shows the draft of a new conversation only to the user who wrote it', async () => {
+    const store = await renderView();
+    await type('a secret');
+    const saveToken = (userId: string) =>
+      settle(() =>
+        store.dispatch({
+          type: AGENT_CREDENTIALS_SAVED,
+          payload: { url: A, agentCredentials: { userId, token: 'y' } },
+        })
+      );
+
+    await saveToken('u2');
+    expect(screen.getByLabelText('draft')).toHaveValue('');
+
+    await saveToken('u1');
+    expect(screen.getByLabelText('draft')).toHaveValue('a secret');
   });
 });

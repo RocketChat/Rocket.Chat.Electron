@@ -691,9 +691,13 @@ export const createGate = ({
       if (helper) {
         onCall?.({ tool: name as string, allowed: true });
         try {
-          const result = await helper(args);
-          noteUrls(result);
-          return { jsonrpc: '2.0', id, result };
+          const response = capResult({
+            jsonrpc: '2.0',
+            id,
+            result: await helper(args),
+          });
+          noteUrls(response?.result);
+          return response;
         } catch (error) {
           return {
             jsonrpc: '2.0',

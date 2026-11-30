@@ -348,6 +348,27 @@ describe('createGate', () => {
     expect((small?.result as { content: unknown[] }).content).toHaveLength(1);
   });
 
+  it('cuts a helper result too large for the conversation', async () => {
+    const long = 'x'.repeat(MAX_RESULT_CHARS / 4);
+    const { upstream } = fakeCore({
+      get_channels_history: () => ({
+        messages: ['m1', 'm2', 'm3', 'm4', 'm5'].map((id) =>
+          message(id, '2026-11-20T10:00:00.000Z', { msg: long })
+        ),
+      }),
+    });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const response = await gate.handle(
+      call('recent_messages', { roomId: 'RID' })
+    );
+
+    const [text, note] = (response?.result as { content: { text: string }[] })
+      .content;
+    expect(text.text).toHaveLength(MAX_RESULT_CHARS);
+    expect(note.text).toContain('narrower query');
+  });
+
   it('opens a message permalink with the messages around it', async () => {
     const { upstream, calls } = fakeCore({
       get_channels_history: (args) =>

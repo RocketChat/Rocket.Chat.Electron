@@ -130,12 +130,12 @@ export const foldTurns = (
   isWorking: boolean
 ): TranscriptItem[] => {
   const turns: AgentEntry[][] = [];
-  for (const entry of withoutErrorEcho(entries)) {
+  for (const entry of entries) {
     if (entry.kind === 'user' || turns.length === 0) turns.push([]);
     turns[turns.length - 1].push(entry);
   }
   return turns.flatMap((turn, index) =>
-    foldTurn(turn, !isWorking || index < turns.length - 1)
+    foldTurn(withoutErrorEcho(turn), !isWorking || index < turns.length - 1)
   );
 };
 

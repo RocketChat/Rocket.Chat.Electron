@@ -202,6 +202,32 @@ describe('foldTurns', () => {
     ]);
   });
 
+  it('keeps an answer whose text an error of a later turn repeats', () => {
+    const firstUser = entry({ kind: 'user', ref: null, createdAt: 1 });
+    const firstAnswer = entry({
+      ref: 'answer:1',
+      text: 'Connection refused',
+      createdAt: 2,
+    });
+    const secondUser = entry({ kind: 'user', ref: null, createdAt: 3 });
+    const error = entry({
+      kind: 'error',
+      ref: 'error:2',
+      text: 'Internal error: Connection refused',
+      data: { errorKind: 'network' },
+      createdAt: 4,
+    });
+
+    expect(
+      foldTurns([firstUser, firstAnswer, secondUser, error], false)
+    ).toEqual([
+      { entry: firstUser },
+      { entry: firstAnswer },
+      { entry: secondUser },
+      { entry: error },
+    ]);
+  });
+
   const prompt = entry({ kind: 'user', ref: null, createdAt: 1000 });
   const thought = entry({ kind: 'thought', ref: 'th', createdAt: 1100 });
   const note = entry({ ref: 'note', text: 'Let me look', createdAt: 1200 });

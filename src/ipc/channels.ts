@@ -12,6 +12,7 @@ import type {
   AgentPanelEvent,
   AgentPromptInput,
   AgentProvider,
+  AgentProviderDetails,
   AgentProviderStatus,
   AgentRuntimeMode,
   AgentSetupProblem,
@@ -116,6 +117,7 @@ type ChannelToArgsMap = {
     runtimeMode: AgentRuntimeMode
   ) => void;
   'agent/provider-status': (refresh?: boolean) => AgentProviderStatus[];
+  'agent/provider-details': (provider: AgentProvider) => AgentProviderDetails;
   'agent/conversation-menu': (conversationId: string) => void;
   'agent/rename-conversation': (conversationId: string, title: string) => void;
   /** The conversation a view shows to the user, or null while the view is hidden. */

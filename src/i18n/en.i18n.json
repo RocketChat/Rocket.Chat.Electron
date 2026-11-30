@@ -569,6 +569,20 @@
           "title": "Launch arguments",
           "description": "Extra arguments for {{command}} when a session starts.",
           "placeholder": "e.g. {{example}}"
+        },
+        "update": {
+          "available": "Version {{version}} is available. Update it with this command:",
+          "copy": "Copy command",
+          "copied": "Copied"
+        },
+        "usage": {
+          "checking": "Checking usage…",
+          "unavailable": "Usage is not available for this login.",
+          "session": "Session",
+          "weekly": "Weekly",
+          "monthly": "Monthly",
+          "left": "{{label}}: {{left}}% left · resets {{resets}}",
+          "leftNoReset": "{{label}}: {{left}}% left"
         }
       }
     },

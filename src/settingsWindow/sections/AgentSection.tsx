@@ -38,6 +38,7 @@ import { defaultStarterPrompts } from '../../ui/components/AgentView/starterProm
 import { SettingField } from '../../ui/components/SettingsView/features/SettingField';
 import { SettingGroupDivider } from '../../ui/components/SettingsView/features/SettingGroupDivider';
 import { ToggleField } from '../../ui/components/SettingsView/features/ToggleField';
+import { AgentProviderDetails } from './AgentProviderDetails';
 
 /** The fields an agent offers besides Enabled and Binary path; Grok has neither folder nor arguments. */
 const PROVIDER_FIELDS: Record<
@@ -165,6 +166,10 @@ const renderProviderFields = ({
         >
           {statusText}
         </Box>
+        {/* Mounted again after each check, so Check again also reads the usage again. */}
+        {settings.enabled && status?.state === 'ready' && (
+          <AgentProviderDetails provider={provider} />
+        )}
       </Box>
       <ToggleField
         id={enabledId}

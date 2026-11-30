@@ -1,0 +1,134 @@
+import {
+  claudeUsageWindows,
+  codexUsageWindows,
+  grokUsageWindows,
+  isOlder,
+  updateCommand,
+} from './usage';
+
+describe('claudeUsageWindows', () => {
+  it('reads the session, the week and each model week', () => {
+    expect(
+      claudeUsageWindows({
+        rate_limits_available: true,
+        rate_limits: {
+          five_hour: { utilization: 12.5, resets_at: '2026-11-30T15:00:00Z' },
+          seven_day: { utilization: 40, resets_at: null },
+          model_scoped: [{ display_name: 'Opus', utilization: 130 }],
+        },
+      })
+    ).toEqual([
+      {
+        kind: 'session',
+        usedPercent: 12.5,
+        resetsAt: Date.parse('2026-11-30T15:00:00Z'),
+      },
+      { kind: 'weekly', usedPercent: 40, resetsAt: null },
+      { kind: 'weekly', model: 'Opus', usedPercent: 100, resetsAt: null },
+    ]);
+  });
+
+  it('reports no limits for a login without them', () => {
+    expect(claudeUsageWindows({ rate_limits_available: false })).toBeNull();
+  });
+});
+
+describe('codexUsageWindows', () => {
+  it('names each window by its length and reads seconds as a time', () => {
+    expect(
+      codexUsageWindows({
+        rateLimitsByLimitId: {
+          codex: {
+            limitId: 'codex',
+            primary: {
+              usedPercent: 7,
+              windowDurationMins: 300,
+              resetsAt: 1_800_000_000,
+            },
+            secondary: { usedPercent: 55, windowDurationMins: 10080 },
+          },
+        },
+      })
+    ).toEqual([
+      { kind: 'session', usedPercent: 7, resetsAt: 1_800_000_000_000 },
+      { kind: 'weekly', usedPercent: 55, resetsAt: null },
+    ]);
+  });
+
+  it('ignores a limit that Codex conversations do not spend', () => {
+    expect(
+      codexUsageWindows({
+        rateLimits: { limitId: 'other', primary: { usedPercent: 1 } },
+      })
+    ).toBeNull();
+  });
+});
+
+describe('grokUsageWindows', () => {
+  it('reads the credits of the current period', () => {
+    expect(
+      grokUsageWindows({
+        config: {
+          creditUsagePercent: 25,
+          currentPeriod: {
+            type: 'USAGE_PERIOD_TYPE_MONTHLY',
+            end: '2026-12-01T00:00:00Z',
+          },
+        },
+      })
+    ).toEqual([
+      {
+        kind: 'monthly',
+        usedPercent: 25,
+        resetsAt: Date.parse('2026-12-01T00:00:00Z'),
+      },
+    ]);
+  });
+
+  it('reports nothing for a period it does not know', () => {
+    expect(grokUsageWindows({ config: {} })).toBeNull();
+  });
+});
+
+describe('isOlder', () => {
+  it.each([
+    ['2.1.300 (Claude Code)', '2.1.332', true],
+    ['codex-cli 0.172.0', '0.172.0', false],
+    ['1.0.92', '1.0.9', false],
+    ['1.0.92', '1.1.0', true],
+    [null, '1.0.0', false],
+  ])('%s against %s gives %s', (installed, latest, expected) => {
+    expect(isOlder(installed, latest)).toBe(expected);
+  });
+});
+
+describe('updateCommand', () => {
+  it.each([
+    [
+      'codex',
+      '/usr/local/lib/node_modules/@openai/codex/bin/codex.js',
+      'npm install -g @openai/codex@latest',
+    ],
+    [
+      'codex',
+      '/Users/me/.volta/bin/codex',
+      'npm install -g @openai/codex@latest',
+    ],
+    [
+      'grok',
+      'C:\\Users\\me\\AppData\\Roaming\\npm\\grok.cmd',
+      'npm install -g @xai-official/grok@latest',
+    ],
+    [
+      'claude',
+      '/opt/homebrew/Caskroom/claude-code/2.1/claude',
+      'brew upgrade --cask claude-code',
+    ],
+    ['grok', '/Users/me/.grok/bin/grok', 'grok update'],
+  ] as const)(
+    '%s at %s updates with %s',
+    async (provider, executable, expected) => {
+      await expect(updateCommand(provider, executable)).resolves.toBe(expected);
+    }
+  );
+});

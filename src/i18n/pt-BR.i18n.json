@@ -404,6 +404,20 @@
           "title": "Argumentos de inicialização",
           "description": "Argumentos extras para {{command}} quando uma sessão começa.",
           "placeholder": "ex.: {{example}}"
+        },
+        "update": {
+          "available": "A versão {{version}} está disponível. Atualize com este comando:",
+          "copy": "Copiar comando",
+          "copied": "Copiado"
+        },
+        "usage": {
+          "checking": "Verificando uso…",
+          "unavailable": "O uso não está disponível para este login.",
+          "session": "Sessão",
+          "weekly": "Semanal",
+          "monthly": "Mensal",
+          "left": "{{label}}: {{left}}% restante · reinicia {{resets}}",
+          "leftNoReset": "{{label}}: {{left}}% restante"
         }
       }
     },

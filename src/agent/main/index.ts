@@ -51,7 +51,11 @@ import {
   mentionAvatarUrl,
   searchMentions,
 } from './mentions';
-import { providerCommand, providerStatuses } from './providers';
+import {
+  providerCommand,
+  providerDetails,
+  providerStatuses,
+} from './providers';
 import type { AgentStore } from './store';
 import { openAgentStore } from './store';
 import {
@@ -342,6 +346,12 @@ export const setupAgent = () => {
   handle('agent/provider-status', async (_, refresh) => {
     requireEnabled();
     return providerStatuses(agentSettings().providers, refresh);
+  });
+
+  handle('agent/provider-details', async (_, provider) => {
+    requireEnabled();
+    requireProvider(provider);
+    return providerDetails(provider, agentSettings().providers[provider]);
   });
 
   // Delete sits behind a context menu and a confirmation, so one stray click deletes nothing.

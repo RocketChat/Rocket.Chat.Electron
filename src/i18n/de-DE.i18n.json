@@ -575,6 +575,20 @@
           "title": "Startargumente",
           "description": "Zusätzliche Argumente für {{command}}, wenn eine Sitzung startet.",
           "placeholder": "z. B. {{example}}"
+        },
+        "update": {
+          "available": "Version {{version}} ist verfügbar. Aktualisieren Sie sie mit diesem Befehl:",
+          "copy": "Befehl kopieren",
+          "copied": "Kopiert"
+        },
+        "usage": {
+          "checking": "Nutzung wird geprüft…",
+          "unavailable": "Für diese Anmeldung ist keine Nutzung verfügbar.",
+          "session": "Sitzung",
+          "weekly": "Wöchentlich",
+          "monthly": "Monatlich",
+          "left": "{{label}}: {{left}} % übrig · zurückgesetzt {{resets}}",
+          "leftNoReset": "{{label}}: {{left}} % übrig"
         }
       }
     },

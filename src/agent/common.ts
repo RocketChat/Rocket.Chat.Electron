@@ -79,6 +79,25 @@ export const DEFAULT_AGENT_SETTINGS: AgentSettings = {
   defaultRuntimeMode: 'approval-required',
 };
 
+/** One limit of the agent's plan, such as its 5-hour session or its week. */
+export type AgentUsageWindow = {
+  kind: 'session' | 'weekly' | 'monthly';
+  /** The model that this limit covers alone, by the agent's own name for it. */
+  model?: string;
+  usedPercent: number;
+  /** Epoch milliseconds, or null when the agent does not say. */
+  resetsAt: number | null;
+};
+
+/** What Settings shows about an agent besides whether it can start. */
+export type AgentProviderDetails = {
+  provider: AgentProvider;
+  /** The newer version that the user can install, or null when the installed one is current or unknown. */
+  update: { version: string; command: string } | null;
+  /** Null when this login reports no limits or the check failed. */
+  usage: AgentUsageWindow[] | null;
+};
+
 /** Whether an agent can start, from its version and login checks. */
 export type AgentProviderStatus = {
   provider: AgentProvider;

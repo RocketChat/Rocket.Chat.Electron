@@ -5,6 +5,7 @@ import { promisify } from 'node:util';
 
 import type {
   AgentProvider,
+  AgentProviderDetails,
   AgentProviderSettings,
   AgentProviderStatus,
   AgentRuntimeMode,
@@ -20,6 +21,7 @@ import {
 import { connectCodex } from './codex';
 import { connectAcp } from './connection';
 import type { AgentCommand } from './manager';
+import { isOlder, latestVersion, readUsage, updateCommand } from './usage';
 
 const run = promisify(execFile);
 const PROBE_TIMEOUT_MS = 10_000;
@@ -150,6 +152,8 @@ type Probe = {
   status: AgentProviderStatus;
   /** Present only when the agent can start. */
   command?: (mode: AgentRuntimeMode) => AgentCommand;
+  /** The agent's own program and the environment it runs in, when it can start. */
+  tool?: { executable: string; env: NodeJS.ProcessEnv };
 };
 
 const probe = async (
@@ -195,6 +199,10 @@ const probe = async (
     const extraArgs = claudeExtraArgs(settings.launchArgs);
     return {
       ...result('ready', null, tools.version, tools.authLabel ?? null),
+      tool: {
+        executable: tools.claude,
+        env: { ...process.env, ...env, PATH: tools.PATH },
+      },
       command: () => ({
         ...adapterCommand(tools, env),
         ...(Object.keys(extraArgs).length > 0 && {
@@ -290,6 +298,7 @@ const probe = async (
     process.platform === 'win32' && !binaryPath ? provider : executable;
   return {
     ...result('ready', null, version, authLabel),
+    tool: { executable, env },
     command: (requested) => {
       if (provider === 'codex') {
         return {
@@ -363,4 +372,22 @@ export const providerCommand = async (
   const { status, command } = await cachedProbe(provider, settings, true);
   if (!command) throw new Error(status.message ?? 'The agent cannot start.');
   return command(runtimeMode);
+};
+
+/** The update and the plan usage of an agent that can start; both stay null when it cannot. */
+export const providerDetails = async (
+  provider: AgentProvider,
+  settings: AgentProviderSettings
+): Promise<AgentProviderDetails> => {
+  const { status, tool } = await cachedProbe(provider, settings, false);
+  if (!tool) return { provider, update: null, usage: null };
+  const [update, usage] = await Promise.all([
+    latestVersion(provider).then(async (version) =>
+      version && isOlder(status.version, version)
+        ? { version, command: await updateCommand(provider, tool.executable) }
+        : null
+    ),
+    readUsage(provider, forShell(tool.executable), tool.env).catch(() => null),
+  ]);
+  return { provider, update, usage };
 };

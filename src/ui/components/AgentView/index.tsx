@@ -144,9 +144,8 @@ export const AgentView = ({
   const agentActivity = useSelector(
     ({ agentActivity }: RootState) => agentActivity
   );
-  const starterPrompts = starterPromptsToShow(
-    useSelector(({ agentSettings }: RootState) => agentSettings.starterPrompts),
-    t
+  const savedStarterPrompts = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.starterPrompts
   );
   const defaultProvider = useSelector(
     ({ agentSettings }: RootState) => agentSettings.defaultProvider
@@ -203,6 +202,8 @@ export const AgentView = ({
   // The room or thread open in the workspace goes with each message, unless the user removed its chip.
   const { view, removedView, removeView, restoreView } =
     useOpenView(workspaceUrl);
+  // The default prompts ask about the open room only while it goes with the message.
+  const starterPrompts = starterPromptsToShow(savedStarterPrompts, t, !!view);
   const isViewLoggedIn = servers.find(
     ({ url }) => url === workspaceUrl
   )?.userLoggedIn;

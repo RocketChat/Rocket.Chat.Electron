@@ -372,7 +372,7 @@
       },
       "agentStarterPrompts": {
         "title": "Sugestões iniciais",
-        "description": "As sugestões que uma nova conversa oferece. Escreva uma sugestão por linha. Deixe o campo vazio para não mostrar sugestões.",
+        "description": "As sugestões que uma nova conversa oferece. As sugestões padrão perguntam sobre a sala aberta, ou sobre todo o workspace quando nenhuma sala vai com a mensagem. Escreva uma sugestão por linha. Deixe o campo vazio para não mostrar sugestões.",
         "restore": "Restaurar padrões"
       },
       "agentProvider": {
@@ -739,6 +739,12 @@
     "empty": {
       "title": "O que você quer saber sobre {{workspace}}?",
       "description": "Clique com o botão direito em uma mensagem e escolha Enviar para o agente, ou inicie uma nova conversa."
+    },
+    "roomStarterPrompts": {
+      "summary": "Resuma o que foi dito aqui.",
+      "open": "O que ainda está em aberto aqui, e quem deve responder?",
+      "waiting": "O que aqui ainda espera uma resposta minha?",
+      "decisions": "O que as pessoas decidiram aqui?"
     },
     "starterPrompts": {
       "today": "O que aconteceu nas minhas salas hoje?",

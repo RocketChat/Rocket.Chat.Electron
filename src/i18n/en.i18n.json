@@ -537,7 +537,7 @@
       },
       "agentStarterPrompts": {
         "title": "Starter prompts",
-        "description": "The prompts that a new conversation offers. Write one prompt on each line. Leave the field empty to show no prompts.",
+        "description": "The prompts that a new conversation offers. The defaults ask about the open room, or about the whole workspace when no room goes with the message. Write one prompt on each line. Leave the field empty to show no prompts.",
         "restore": "Restore defaults"
       },
       "agentProvider": {
@@ -1116,6 +1116,12 @@
     "empty": {
       "title": "What do you want to know about {{workspace}}?",
       "description": "Right-click a message and choose Send to agent, or start a new conversation."
+    },
+    "roomStarterPrompts": {
+      "summary": "Summarize what was said here.",
+      "open": "What is still open here, and who should answer it?",
+      "waiting": "What here still waits for my answer?",
+      "decisions": "What did people decide here?"
     },
     "starterPrompts": {
       "today": "What happened in my rooms today?",

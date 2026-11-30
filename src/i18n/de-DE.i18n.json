@@ -543,7 +543,7 @@
       },
       "agentStarterPrompts": {
         "title": "Startvorschläge",
-        "description": "Die Vorschläge, die eine neue Unterhaltung anbietet. Schreiben Sie einen Vorschlag pro Zeile. Lassen Sie das Feld leer, um keine Vorschläge anzuzeigen.",
+        "description": "Die Vorschläge, die eine neue Unterhaltung anbietet. Die Standardvorschläge fragen nach dem offenen Raum oder nach dem ganzen Workspace, wenn kein Raum zur Nachricht gehört. Schreiben Sie einen Vorschlag pro Zeile. Lassen Sie das Feld leer, um keine Vorschläge anzuzeigen.",
         "restore": "Standardwerte wiederherstellen"
       },
       "agentProvider": {
@@ -1122,6 +1122,12 @@
     "empty": {
       "title": "Was möchtest du über {{workspace}} wissen?",
       "description": "Klicke mit der rechten Maustaste auf eine Nachricht und wähle „An Agent senden“, oder starte eine neue Unterhaltung."
+    },
+    "roomStarterPrompts": {
+      "summary": "Fasse zusammen, was hier gesagt wurde.",
+      "open": "Was ist hier noch offen, und wer sollte antworten?",
+      "waiting": "Was wartet hier noch auf meine Antwort?",
+      "decisions": "Was wurde hier entschieden?"
     },
     "starterPrompts": {
       "today": "Was ist heute in meinen Räumen passiert?",

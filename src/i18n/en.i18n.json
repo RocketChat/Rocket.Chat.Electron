@@ -1129,7 +1129,8 @@
       "thread": "{{room}} · Thread",
       "direct": "Direct message",
       "live": "Omnichannel",
-      "remove": "Do not send the open room"
+      "remove": "Remove from context",
+      "add": "Add to context"
     },
     "removeLink": "Remove link",
     "removeQuote": "Remove quote",

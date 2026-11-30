@@ -39,6 +39,8 @@ const renderComposer = (
     onRemoveLink: jest.fn(),
     view: undefined,
     onRemoveView: jest.fn(),
+    removedView: undefined,
+    onRestoreView: jest.fn(),
     quote: null,
     onRemoveQuote: jest.fn(),
     images: [],

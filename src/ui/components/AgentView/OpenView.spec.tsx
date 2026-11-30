@@ -16,8 +16,11 @@ const invokeMock = invoke as jest.MockedFunction<typeof invoke>;
 const WORKSPACE = 'https://chat.example.com/';
 
 const Chip = () => {
-  const { view, removeView } = useOpenView(WORKSPACE);
-  return view ? <OpenViewChip view={view} onRemove={removeView} /> : null;
+  const { view, removedView, removeView, restoreView } = useOpenView(WORKSPACE);
+  if (view) return <OpenViewChip view={view} onRemove={removeView} />;
+  return removedView ? (
+    <OpenViewChip view={removedView} onAdd={restoreView} />
+  ) : null;
 };
 
 const renderAt = (lastPath: string) => {
@@ -33,8 +36,13 @@ const renderAt = (lastPath: string) => {
         payload: { url: WORKSPACE, pageUrl },
       });
     });
-  const chip = () => screen.queryByRole('button');
-  return { navigate, chip };
+  // The included chip shows its link as the tooltip; only its cross removes it.
+  const chip = () => screen.queryByTitle(/^https:\/\/chat\.example\.com\//);
+  const removeButton = () =>
+    screen.getByRole('button', { name: /^agent\.view\.remove/ });
+  const addChip = () =>
+    screen.queryByRole('button', { name: /^agent\.view\.add/ });
+  return { navigate, chip, removeButton, addChip };
 };
 
 describe('useOpenView', () => {
@@ -64,13 +72,35 @@ describe('useOpenView', () => {
   });
 
   it('leaves out a removed room until another room opens', () => {
-    const { navigate, chip } = renderAt(`${WORKSPACE}channel/general`);
+    const { navigate, chip, removeButton, addChip } = renderAt(
+      `${WORKSPACE}channel/general`
+    );
 
-    fireEvent.click(chip() as HTMLElement);
+    fireEvent.click(removeButton());
     expect(chip()).toBeNull();
+    expect(addChip()).toHaveTextContent('general');
     navigate(`${WORKSPACE}channel/random`);
     expect(chip()).toHaveTextContent('random');
     navigate(`${WORKSPACE}channel/general`);
     expect(chip()).toHaveTextContent('general');
+  });
+
+  it('adds the removed room back from its dimmed chip', () => {
+    const { chip, removeButton, addChip } = renderAt(
+      `${WORKSPACE}channel/general`
+    );
+
+    fireEvent.click(removeButton());
+    fireEvent.click(addChip() as HTMLElement);
+    expect(chip()).toHaveTextContent('general');
+    expect(addChip()).toBeNull();
+  });
+
+  it('keeps the room when the chip itself is clicked', () => {
+    const { chip, removeButton } = renderAt(`${WORKSPACE}channel/general`);
+
+    fireEvent.click(chip() as HTMLElement);
+    expect(chip()).toHaveTextContent('general');
+    expect(removeButton()).toBeInTheDocument();
   });
 });

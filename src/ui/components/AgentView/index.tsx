@@ -192,7 +192,8 @@ export const AgentView = ({
     tokenUsername: string | null;
   } | null>(null);
   // The room or thread open in the workspace goes with each message, unless the user removed its chip.
-  const { view, removeView } = useOpenView(workspaceUrl);
+  const { view, removedView, removeView, restoreView } =
+    useOpenView(workspaceUrl);
   const isViewLoggedIn = servers.find(
     ({ url }) => url === workspaceUrl
   )?.userLoggedIn;
@@ -925,6 +926,8 @@ export const AgentView = ({
                 lastPrompt={lastPrompt}
                 view={view}
                 onRemoveView={removeView}
+                removedView={removedView}
+                onRestoreView={restoreView}
                 links={links}
                 onRemoveLink={(link) =>
                   updateDraft((draft) => ({

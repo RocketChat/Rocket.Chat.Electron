@@ -752,7 +752,8 @@
       "thread": "{{room}} · Tópico",
       "direct": "Mensagem direta",
       "live": "Omnichannel",
-      "remove": "Não enviar a sala aberta"
+      "remove": "Remover do contexto",
+      "add": "Adicionar ao contexto"
     },
     "removeLink": "Remover link",
     "removeQuote": "Remover citação",

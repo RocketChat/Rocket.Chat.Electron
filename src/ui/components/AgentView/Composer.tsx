@@ -57,6 +57,9 @@ type ComposerProps = {
   /** The room or thread open in the workspace view, which goes with the message. */
   view: AgentPromptView | undefined;
   onRemoveView: () => void;
+  /** The open room after the user removed it; its chip adds it back. */
+  removedView: AgentPromptView | undefined;
+  onRestoreView: () => void;
   quote: string | null;
   onRemoveQuote: () => void;
   images: string[];
@@ -93,6 +96,8 @@ export const Composer = ({
   onRemoveLink,
   view,
   onRemoveView,
+  removedView,
+  onRestoreView,
   quote,
   onRemoveQuote,
   images,
@@ -272,9 +277,8 @@ export const Composer = ({
           />
         </Box>
       )}
-      {(view || links.length > 0) && (
+      {links.length > 0 && (
         <Box display='flex' flexWrap='wrap' gap={4}>
-          {view && <OpenViewChip view={view} onRemove={onRemoveView} />}
           {links.map((link) => (
             <Chip
               key={link}
@@ -362,27 +366,37 @@ export const Composer = ({
           justifyContent='space-between'
           width='full'
         >
-          <ButtonGroup small>
-            <IconButton
-              small
-              icon='clip'
-              title={t('agent.attach')}
-              aria-label={t('agent.attach')}
-              disabled={disabled}
-              onClick={() => fileInput.current?.click()}
-            />
-            <ConfigMenu
-              provider={provider}
-              providerStatuses={providerStatuses}
-              isProviderLocked={isProviderLocked}
-              onProviderChange={onProviderChange}
-              configs={configs}
-              runtimeMode={runtimeMode}
-              onRuntimeModeChange={onRuntimeModeChange}
-              disabled={disabled}
-              onChange={onConfigChange}
-            />
-          </ButtonGroup>
+          <Box display='flex' alignItems='center' gap={8} minWidth={0}>
+            <ButtonGroup small>
+              <IconButton
+                small
+                icon='clip'
+                title={t('agent.attach')}
+                aria-label={t('agent.attach')}
+                disabled={disabled}
+                onClick={() => fileInput.current?.click()}
+              />
+              <ConfigMenu
+                provider={provider}
+                providerStatuses={providerStatuses}
+                isProviderLocked={isProviderLocked}
+                onProviderChange={onProviderChange}
+                configs={configs}
+                runtimeMode={runtimeMode}
+                onRuntimeModeChange={onRuntimeModeChange}
+                disabled={disabled}
+                onChange={onConfigChange}
+              />
+            </ButtonGroup>
+            {(view || removedView) && (
+              <Box minWidth={0} overflow='hidden'>
+                {view && <OpenViewChip view={view} onRemove={onRemoveView} />}
+                {removedView && (
+                  <OpenViewChip view={removedView} onAdd={onRestoreView} />
+                )}
+              </Box>
+            )}
+          </Box>
           <input
             ref={fileInput}
             type='file'

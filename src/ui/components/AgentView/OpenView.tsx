@@ -1,4 +1,5 @@
-import { Box, Chip, Icon } from '@rocket.chat/fuselage';
+import { css } from '@rocket.chat/css-in-js';
+import { Box, Chip, Icon, IconButton, Palette } from '@rocket.chat/fuselage';
 import type { ComponentProps } from 'react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +11,22 @@ import { invoke } from '../../../ipc/renderer';
 import type { RootState } from '../../../store/rootReducer';
 
 type IconName = ComponentProps<typeof Icon>['name'];
+
+// The included room uses the primary "on" color of a selected button, so it reads as
+// going with the message.
+const includedStyle = css`
+  background-color: var(--rcx-color-button-background-primary-default, #095ad2);
+  color: var(--rcx-color-button-font-on-primary, #fff);
+`;
+
+// A removed room is outlined, not filled, so it reads as left out of the message.
+const removedStyle = css`
+  & > .rcx-chip {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px ${Palette.stroke['stroke-light']};
+    color: ${Palette.text['font-hint']};
+  }
+`;
 
 const ROOM_ICONS: Record<ParsedLink['roomType'], IconName> = {
   channel: 'hash',
@@ -58,9 +75,13 @@ export const useOpenView = (workspaceUrl: string | null) => {
   useEffect(() => {
     setRemovedLink((removed) => (removed === link ? removed : null));
   }, [link]);
+  const isRemoved = !!view && view.link === removedLink;
   return {
-    view: view?.link === removedLink ? undefined : view,
+    view: isRemoved ? undefined : view,
+    /** The open room after the user removed it, so the composer can offer it again. */
+    removedView: isRemoved ? view : undefined,
     removeView: () => setRemovedLink(view?.link ?? null),
+    restoreView: () => setRemovedLink(null),
   };
 };
 
@@ -103,25 +124,75 @@ const useViewOf = (
   };
 };
 
-/** The open room or thread that goes with a message; the composer's chip removes it. */
+/**
+ * The open room or thread that goes with a message. With `onRemove` it is included and
+ * its cross removes it; with `onAdd` it shows a removed room, dimmed, and adds it back.
+ * With neither, it shows the room that went with a sent message.
+ */
 export const OpenViewChip = ({
   view,
   onRemove,
+  onAdd,
 }: {
   view: AgentPromptView;
   onRemove?: () => void;
+  onAdd?: () => void;
 }) => {
   const { t } = useTranslation();
-  return (
-    <Chip
-      title={onRemove ? `${t('agent.view.remove')}: ${view.link}` : view.link}
-      onClick={onRemove}
-      renderDismissSymbol={onRemove ? undefined : () => null}
-    >
-      <Box is='span' display='inline-flex' alignItems='center' gap={4}>
-        <Icon name={viewIcon(view.link)} size='x16' />
-        {view.label}
+  // No margin and no inline box, so the chip stays as tall as a small button.
+  const content = (
+    <Box is='span' display='flex' alignItems='center' gap={4} margin={0}>
+      {onAdd && <Icon name='plus' size='x16' />}
+      <Icon name={viewIcon(view.link)} size='x16' />
+      {view.label}
+    </Box>
+  );
+
+  if (onRemove) {
+    return (
+      <Box
+        className={includedStyle}
+        display='flex'
+        alignItems='center'
+        gap={4}
+        height={28}
+        paddingInlineStart={8}
+        paddingInlineEnd={4}
+        borderRadius={4}
+        fontScale='p2'
+        title={view.link}
+      >
+        {content}
+        <IconButton
+          tiny
+          primary
+          icon='cross'
+          title={t('agent.view.remove')}
+          aria-label={`${t('agent.view.remove')}: ${view.label}`}
+          onClick={onRemove}
+        />
       </Box>
+    );
+  }
+
+  if (onAdd) {
+    return (
+      <Box display='flex' className={removedStyle}>
+        <Chip
+          title={t('agent.view.add')}
+          aria-label={`${t('agent.view.add')}: ${view.label}`}
+          onClick={onAdd}
+          renderDismissSymbol={() => null}
+        >
+          {content}
+        </Chip>
+      </Box>
+    );
+  }
+
+  return (
+    <Chip title={view.link} renderDismissSymbol={() => null}>
+      {content}
     </Chip>
   );
 };

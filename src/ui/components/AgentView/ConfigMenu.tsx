@@ -452,28 +452,33 @@ export const ConfigMenu = ({
                                 gap={4}
                                 flexShrink={0}
                               >
-                                {(starred || index === active) && (
-                                  <IconButton
-                                    tiny
-                                    icon={starred ? 'star-filled' : 'star'}
-                                    title={t(
-                                      starred
-                                        ? 'agent.model.removeFavorite'
-                                        : 'agent.model.addFavorite',
-                                      { model: row.name }
-                                    )}
-                                    aria-label={t(
-                                      starred
-                                        ? 'agent.model.removeFavorite'
-                                        : 'agent.model.addFavorite',
-                                      { model: row.name }
-                                    )}
-                                    onClick={(event) => {
-                                      event.stopPropagation();
-                                      toggleFavorite(row);
-                                    }}
-                                  />
-                                )}
+                                {/* Every row keeps the star's room, so hovering does not change its height. */}
+                                <IconButton
+                                  tiny
+                                  style={{
+                                    visibility:
+                                      starred || index === active
+                                        ? 'visible'
+                                        : 'hidden',
+                                  }}
+                                  icon={starred ? 'star-filled' : 'star'}
+                                  title={t(
+                                    starred
+                                      ? 'agent.model.removeFavorite'
+                                      : 'agent.model.addFavorite',
+                                    { model: row.name }
+                                  )}
+                                  aria-label={t(
+                                    starred
+                                      ? 'agent.model.removeFavorite'
+                                      : 'agent.model.addFavorite',
+                                    { model: row.name }
+                                  )}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    toggleFavorite(row);
+                                  }}
+                                />
                                 {index < MAX_SHORTCUTS && (
                                   <Box
                                     is='kbd'

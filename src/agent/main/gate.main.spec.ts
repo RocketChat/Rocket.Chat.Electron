@@ -192,6 +192,71 @@ describe('createGate', () => {
     expect(payload(response).message._id).toBe('M1');
   });
 
+  // A workspace MCP that lists one read tool with the given input schema and records each call.
+  const schemaCore = (inputSchema: Record<string, unknown>) => {
+    const received: JsonRpcRequest[] = [];
+    const upstream: Upstream = jest.fn(
+      async (request: JsonRpcRequest): Promise<JsonRpcResponse | null> => {
+        if (request.method === 'tools/list') {
+          return {
+            jsonrpc: '2.0',
+            id: request.id ?? null,
+            result: {
+              tools: [{ name: 'get_subscriptions_get', inputSchema }],
+            },
+          };
+        }
+        received.push(request);
+        return textResult(request.id, { update: [] });
+      }
+    );
+    return { upstream, received };
+  };
+
+  it('drops the arguments that a read tool schema does not declare', async () => {
+    const { upstream, received } = schemaCore({
+      type: 'object',
+      properties: { updatedSince: { type: 'string' } },
+      additionalProperties: false,
+    });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+    await gate.handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+
+    await gate.handle(
+      call('get_subscriptions_get', { count: 5, updatedSince: '2026-11-01' })
+    );
+
+    expect(received[0].params?.arguments).toEqual({
+      updatedSince: '2026-11-01',
+    });
+  });
+
+  it('passes the arguments unchanged when the tool schema is not known', async () => {
+    const { upstream, received } = schemaCore({
+      type: 'object',
+      properties: {},
+      additionalProperties: false,
+    });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    await gate.handle(call('get_subscriptions_get', { count: 5 }));
+
+    expect(received[0].params?.arguments).toEqual({ count: 5 });
+  });
+
+  it('passes the arguments unchanged when the tool schema does not close the object', async () => {
+    const { upstream, received } = schemaCore({
+      type: 'object',
+      properties: { updatedSince: { type: 'string' } },
+    });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+    await gate.handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+
+    await gate.handle(call('get_subscriptions_get', { count: 5 }));
+
+    expect(received[0].params?.arguments).toEqual({ count: 5 });
+  });
+
   it('adds a permalink to each message in a core read result', async () => {
     const { upstream, calls } = fakeCore({
       get_rooms_info: () => ({ room: { _id: 'GRP', name: 'team', t: 'p' } }),

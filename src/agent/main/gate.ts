@@ -358,11 +358,35 @@ export const createGate = ({
   onSeenPeople?: (people: SeenPerson[]) => void;
 }): Gate => {
   let nextId = 0;
+  // The input schema of each upstream tool, from the last tools/list.
+  let upstreamSchemas = new Map<string, Record<string, unknown>>();
 
   const notePeople = (payload: unknown) => {
     if (!onSeenPeople) return;
     const people = collectPeople(payload);
     if (people.length > 0) onSeenPeople(people);
+  };
+
+  // The workspace refuses a read that sends an argument its tool schema does not declare.
+  const withDeclaredArguments = (
+    message: JsonRpcRequest,
+    tool: string
+  ): JsonRpcRequest => {
+    const schema = upstreamSchemas.get(tool);
+    if (schema?.additionalProperties !== false) return message;
+    const declared = new Set(
+      Object.keys((schema.properties ?? {}) as Record<string, unknown>)
+    );
+    const args = (message.params?.arguments ?? {}) as Record<string, unknown>;
+    return {
+      ...message,
+      params: {
+        ...message.params,
+        arguments: Object.fromEntries(
+          Object.entries(args).filter(([key]) => declared.has(key))
+        ),
+      },
+    };
   };
 
   // Calls a core read tool and returns its JSON payload, or throws its error text.
@@ -646,6 +670,9 @@ export const createGate = ({
       const response = await upstream(message);
       const tools = ((response?.result as { tools?: McpTool[] })?.tools ??
         []) as McpTool[];
+      upstreamSchemas = new Map(
+        tools.map((tool) => [tool.name, tool.inputSchema])
+      );
       return {
         jsonrpc: '2.0',
         id,
@@ -690,7 +717,9 @@ export const createGate = ({
         };
       }
       onCall?.({ tool: name, allowed: true });
-      const response = capResult(await linkMessages(await upstream(message)));
+      const response = capResult(
+        await linkMessages(await upstream(withDeclaredArguments(message, name)))
+      );
       noteUrls(response?.result);
       // A core tool answers with its JSON payload as the text of each content item.
       for (const { text } of (

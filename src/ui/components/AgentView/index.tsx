@@ -19,7 +19,6 @@ import { useSelector } from 'react-redux';
 import type {
   AgentConfigOption,
   AgentConversation,
-  AgentMention,
   AgentEntry,
   AgentErrorKind,
   AgentHandOff,
@@ -36,6 +35,14 @@ import { CredentialsForm } from './CredentialsForm';
 import { mentionText } from './MentionPopup';
 import { SetupGuide } from './SetupGuide';
 import { TranscriptLog } from './TranscriptLog';
+import type { Draft, Drafts } from './drafts';
+import {
+  EMPTY_DRAFT,
+  changeDraft,
+  draftKey,
+  loadDrafts,
+  saveDrafts,
+} from './drafts';
 import { starterPromptsToShow } from './starterPrompts';
 import { applyEntryPatch, conversationTitle } from './transcript';
 
@@ -136,11 +143,16 @@ export const AgentView = ({
     ReadonlySet<string>
   >(new Set());
 
-  const [text, setText] = useState('');
-  const [links, setLinks] = useState<string[]>([]);
-  const [quote, setQuote] = useState<string | null>(null);
-  const [images, setImages] = useState<string[]>([]);
-  const [mentions, setMentions] = useState<AgentMention[]>([]);
+  // The composer shows the draft of the open conversation, or of a new one in this workspace.
+  const [drafts, setDrafts] = useState<Drafts>(loadDrafts);
+  useEffect(() => saveDrafts(drafts), [drafts]);
+  const shownDraftKey = draftKey(selectedId, workspaceUrl);
+  const { text, links, quote, images, mentions } =
+    drafts[shownDraftKey] ?? EMPTY_DRAFT;
+  const updateDraft = (
+    change: Partial<Draft> | ((draft: Draft) => Partial<Draft>),
+    key = shownDraftKey
+  ) => setDrafts((current) => changeDraft(current, key, change));
   const [config, setConfig] = useState<AgentConfigOption[]>([]);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // A conversation created by this view starts empty; loading it could drop the first patches.
@@ -243,6 +255,7 @@ export const AgentView = ({
     // Any open view can delete a conversation; every view drops it.
     if (event.type === 'deleted') {
       if (event.conversationId === selectedId) setSelectedId(null);
+      updateDraft(EMPTY_DRAFT, event.conversationId);
       void reloadConversations();
     }
     if (event.type === 'entry' && event.conversationId === selectedId) {
@@ -276,10 +289,13 @@ export const AgentView = ({
     }
     // Keep the open conversation when the hand-off is about the same workspace.
     if (!isSameWorkspace) setSelectedId(null);
-    setLinks((current) => [
-      ...new Set([...(isSameWorkspace ? current : []), ...handOff.links]),
-    ]);
-    setQuote(handOff.quote ?? null);
+    updateDraft(
+      (draft) => ({
+        links: [...new Set([...draft.links, ...handOff.links])],
+        quote: handOff.quote ?? null,
+      }),
+      isSameWorkspace ? shownDraftKey : draftKey(null, handOff.workspaceUrl)
+    );
     setError(null);
     inputRef.current?.focus();
   });
@@ -308,8 +324,6 @@ export const AgentView = ({
 
   const selectWorkspace = (url: string) => {
     setPickedWorkspaceUrl(url);
-    // A user or a room belongs to the workspace it was picked in.
-    setMentions([]);
     setSelectedId(null);
     setError(null);
   };
@@ -328,6 +342,7 @@ export const AgentView = ({
 
   const send = async () => {
     if (!workspaceUrl) return;
+    const sentDraftKey = shownDraftKey;
     const body = text.trim();
     const prompt = [quote ? quoteAsMarkdown(quote) : '', body]
       .filter(Boolean)
@@ -353,11 +368,7 @@ export const AgentView = ({
         setSelectedId(conversationId);
         void reloadConversations();
       }
-      setText('');
-      setLinks([]);
-      setQuote(null);
-      setImages([]);
-      setMentions([]);
+      updateDraft(EMPTY_DRAFT, sentDraftKey);
       const result = await invoke('agent/prompt', conversationId, {
         text: prompt,
         links: sentLinks,
@@ -632,7 +643,7 @@ export const AgentView = ({
                             key={prompt}
                             renderDismissSymbol={() => null}
                             onClick={() => {
-                              setText(prompt);
+                              updateDraft({ text: prompt });
                               inputRef.current?.focus();
                             }}
                           >
@@ -664,28 +675,37 @@ export const AgentView = ({
               )}
               <Composer
                 text={text}
-                onTextChange={setText}
+                onTextChange={(next) => updateDraft({ text: next })}
                 lastPrompt={lastPrompt}
                 links={links}
                 onRemoveLink={(link) =>
-                  setLinks((current) => current.filter((item) => item !== link))
+                  updateDraft((draft) => ({
+                    links: draft.links.filter((item) => item !== link),
+                  }))
                 }
                 quote={quote}
-                onRemoveQuote={() => setQuote(null)}
+                onRemoveQuote={() => updateDraft({ quote: null })}
                 images={images}
-                onImagesChange={setImages}
+                onImagesChange={(change) =>
+                  updateDraft((draft) => ({
+                    images:
+                      typeof change === 'function'
+                        ? change(draft.images)
+                        : change,
+                  }))
+                }
                 config={config}
                 onConfigChange={changeConfig}
                 onError={setError}
                 onMention={(mention) =>
-                  setMentions((current) =>
-                    current.some(
+                  updateDraft((draft) => ({
+                    mentions: draft.mentions.some(
                       ({ kind, id }) =>
                         kind === mention.kind && id === mention.id
                     )
-                      ? current
-                      : [...current, mention]
-                  )
+                      ? draft.mentions
+                      : [...draft.mentions, mention],
+                  }))
                 }
                 workspaceUrl={workspaceUrl}
                 isWorking={isWorking}

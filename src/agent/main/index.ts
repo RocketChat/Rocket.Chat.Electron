@@ -696,7 +696,7 @@ export const setupAgent = () => {
     }
   });
 
-  // A session keeps the access it started with, so idle ones restart with the new settings.
+  // A session keeps the access it started with, so each one restarts with the new settings.
   listen(AGENT_SETTINGS_CHANGED, () => {
     void manager?.closeIdle();
   });

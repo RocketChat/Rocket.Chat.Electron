@@ -747,6 +747,36 @@ describe('createAgentManager', () => {
     }
   });
 
+  it('ends a session that answers during a settings change once its turn ends', async () => {
+    const settings = { ...DEFAULT_AGENT_SETTINGS };
+    const { store, manager } = setup(settings);
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Settings',
+      agent: 'claude',
+    });
+    const created = () =>
+      requests().filter(({ method }) => method === 'session/new');
+
+    try {
+      const turn = manager.prompt(conversation.id, { text: 'ask:Bash [ls]' });
+      const requestId = await waitingRequest();
+      settings.claudeCodeTools = true;
+      await manager.closeIdle();
+      await manager.respondToPermission(conversation.id, requestId, 'allow');
+      await expect(turn).resolves.toBe('end_turn');
+
+      await manager.prompt(conversation.id, { text: 'Hello' });
+      expect(created()).toHaveLength(2);
+      expect(new Set(created().map(({ pid }) => pid)).size).toBe(2);
+      expect(created()[1].params._meta).toEqual({
+        claudeCode: { options: { settingSources: [] } },
+      });
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
   it('stops the idle agent of another conversation when a new one starts', async () => {
     const { store, manager } = setup();
     const first = store.createConversation({

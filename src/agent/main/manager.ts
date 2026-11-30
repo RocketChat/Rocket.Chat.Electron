@@ -160,6 +160,8 @@ export const createAgentManager = ({
   const running = new Map<string, Promise<Running>>();
   // Conversations with a turn in progress, from the user's message to the answer's end.
   const turns = new Set<string>();
+  // Conversations whose session ends when its turn ends, because it started with old settings.
+  const retiring = new Set<string>();
 
   // The user's choices apply to every session; the last options an agent offered let the
   // picker show before a session starts.
@@ -640,6 +642,12 @@ export const createAgentManager = ({
     return session;
   };
 
+  const close = async (conversationId: string) => {
+    const session = running.get(conversationId);
+    running.delete(conversationId);
+    (await session?.catch(() => null))?.close();
+  };
+
   const runTurn = async (conversationId: string, input: PromptInput) => {
     // The message shows at once, while the agent process may still be starting.
     const turnId = randomUUID();
@@ -673,6 +681,7 @@ export const createAgentManager = ({
         return await runTurn(conversationId, input);
       } finally {
         turns.delete(conversationId);
+        if (retiring.delete(conversationId)) await close(conversationId);
       }
     },
     /** The options for the picker, with the user's choices, before or during a session. */
@@ -696,13 +705,15 @@ export const createAgentManager = ({
       const session = running.get(conversationId);
       (await session)?.permissions.get(requestId)?.(optionId);
     },
-    close: async (conversationId: string) => {
-      const session = running.get(conversationId);
-      running.delete(conversationId);
-      (await session?.catch(() => null))?.close();
+    close,
+    /**
+     * Ends the sessions with no turn in progress now, and the others when their turn
+     * ends; each starts again on the next prompt.
+     */
+    closeIdle: () => {
+      for (const conversationId of turns) retiring.add(conversationId);
+      return closeIdleExcept();
     },
-    /** Ends the sessions with no turn in progress; they start again on the next prompt. */
-    closeIdle: () => closeIdleExcept(),
     closeAll: async () => {
       const sessions = [...running.values()];
       running.clear();

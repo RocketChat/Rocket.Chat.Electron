@@ -58,8 +58,12 @@ type ConversationListProps = {
   conversations: AgentConversation[];
   selectedId: string | null;
   onSelect: (id: string) => void;
-  /** Opens the conversation's menu, where it can be deleted. */
+  /** Opens the conversation's menu, where it can be renamed, pinned or deleted. */
   onMenu: (id: string) => void;
+  /** The conversation whose title the user edits in place, or null. */
+  renamingId: string | null;
+  onRename: (id: string, title: string) => void;
+  onCancelRename: () => void;
   onNew: () => void;
   statuses: Record<string, { status: AgentStatus }>;
   /** Takes the whole width of its container instead of a side column. */
@@ -74,6 +78,9 @@ export const ConversationList = ({
   selectedId,
   onSelect,
   onMenu,
+  renamingId,
+  onRename,
+  onCancelRename,
   onNew,
   statuses,
   fill = false,
@@ -219,94 +226,137 @@ export const ConversationList = ({
             null;
           return (
             <ConversationCard key={conversation.id} data-selected={isSelected}>
-              <Box
-                is='button'
-                type='button'
-                aria-current={isSelected ? 'true' : undefined}
-                onClick={() => onSelect(conversation.id)}
-                // The menu key and Shift+F10 open it from the keyboard too.
-                onContextMenu={(event: MouseEvent) => {
-                  event.preventDefault();
-                  onMenu(conversation.id);
-                }}
-                display='flex'
-                flexDirection='column'
-                gap={2}
-                width='full'
-                paddingBlock={8}
-                paddingInline={10}
-                color='default'
-                style={{
-                  border: 0,
-                  background: 'none',
-                  textAlign: 'start',
-                  cursor: 'pointer',
-                }}
-              >
-                <Box
-                  fontScale='p2b'
-                  withTruncatedText
-                  title={conversation.title || undefined}
-                >
-                  {conversation.title || t('agent.newConversation')}
-                </Box>
-                <Box
-                  display='flex'
-                  alignItems='center'
-                  gap={8}
-                  minWidth={0}
-                  fontScale='c1'
-                  color='hint'
-                >
-                  <Box
-                    is='span'
-                    flexShrink={0}
-                    title={new Date(conversation.updatedAt).toLocaleString(
-                      i18n.language
-                    )}
-                  >
-                    {shortTimeAgo(conversation.updatedAt, i18n.language)}
-                  </Box>
-                  <Box
-                    is='span'
-                    display='flex'
-                    alignItems='center'
-                    gap={4}
-                    flexGrow={1}
-                    minWidth={0}
-                    color={
-                      (isError && 'danger') ||
-                      (isWaiting && 'status-font-on-warning') ||
-                      (isUnread && 'info') ||
-                      'hint'
+              {conversation.id === renamingId ? (
+                <Box paddingBlock={4} paddingInline={4}>
+                  <TextInput
+                    small
+                    autoFocus
+                    defaultValue={conversation.title}
+                    maxLength={60}
+                    aria-label={t('agent.conversationMenu.rename')}
+                    onFocus={(event) =>
+                      (event.currentTarget as HTMLInputElement).select()
                     }
-                  >
-                    {isError && <Icon name='warning' size='x16' />}
-                    {statusText && (
-                      <Box is='span' withTruncatedText>
-                        {statusText}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        onRename(
+                          conversation.id,
+                          (event.currentTarget as HTMLInputElement).value
+                        );
+                      }
+                      if (event.key === 'Escape') {
+                        event.stopPropagation();
+                        onCancelRename();
+                      }
+                    }}
+                    onBlur={onCancelRename}
+                  />
+                </Box>
+              ) : (
+                <Box
+                  is='button'
+                  type='button'
+                  aria-current={isSelected ? 'true' : undefined}
+                  onClick={() => onSelect(conversation.id)}
+                  // The menu key and Shift+F10 open it from the keyboard too.
+                  onContextMenu={(event: MouseEvent) => {
+                    event.preventDefault();
+                    onMenu(conversation.id);
+                  }}
+                  display='flex'
+                  flexDirection='column'
+                  gap={2}
+                  width='full'
+                  paddingBlock={8}
+                  paddingInline={10}
+                  color='default'
+                  style={{
+                    border: 0,
+                    background: 'none',
+                    textAlign: 'start',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Box display='flex' alignItems='center' gap={4} minWidth={0}>
+                    <Box
+                      fontScale='p2b'
+                      flexGrow={1}
+                      withTruncatedText
+                      title={conversation.title || undefined}
+                    >
+                      {conversation.title || t('agent.newConversation')}
+                    </Box>
+                    {conversation.pinnedAt !== null && (
+                      <Box
+                        is='span'
+                        display='flex'
+                        flexShrink={0}
+                        color='hint'
+                        title={t('agent.conversationMenu.pinned')}
+                      >
+                        <Icon name='pin' size='x16' />
                       </Box>
                     )}
                   </Box>
-                  {/* The shared tooltip shows each line of the title on its own row. */}
                   <Box
-                    is='span'
                     display='flex'
-                    flexShrink={0}
+                    alignItems='center'
+                    gap={8}
+                    minWidth={0}
+                    fontScale='c1'
                     color='hint'
-                    title={[agentName(conversation.agent), conversation.model]
-                      .filter(Boolean)
-                      .join('\n')}
                   >
-                    <AgentActivityGlyph
-                      size='x16'
-                      working={isWorking}
-                      waiting={isWaiting}
-                      unread={isUnread}
-                    />
+                    <Box
+                      is='span'
+                      flexShrink={0}
+                      title={new Date(conversation.updatedAt).toLocaleString(
+                        i18n.language
+                      )}
+                    >
+                      {shortTimeAgo(conversation.updatedAt, i18n.language)}
+                    </Box>
+                    <Box
+                      is='span'
+                      display='flex'
+                      alignItems='center'
+                      gap={4}
+                      flexGrow={1}
+                      minWidth={0}
+                      color={
+                        (isError && 'danger') ||
+                        (isWaiting && 'status-font-on-warning') ||
+                        (isUnread && 'info') ||
+                        'hint'
+                      }
+                    >
+                      {isError && <Icon name='warning' size='x16' />}
+                      {statusText && (
+                        <Box is='span' withTruncatedText>
+                          {statusText}
+                        </Box>
+                      )}
+                    </Box>
+                    {/* The shared tooltip shows each line of the title on its own row. */}
+                    <Box
+                      is='span'
+                      display='flex'
+                      flexShrink={0}
+                      color='hint'
+                      title={[agentName(conversation.agent), conversation.model]
+                        .filter(Boolean)
+                        .join('\n')}
+                    >
+                      <AgentActivityGlyph
+                        size='x16'
+                        working={isWorking}
+                        waiting={isWaiting}
+                        unread={isUnread}
+                      />
+                    </Box>
                   </Box>
                 </Box>
-              </Box>
+              )}
             </ConversationCard>
           );
         })}

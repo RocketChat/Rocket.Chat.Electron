@@ -1055,6 +1055,12 @@
       "delete": "Delete",
       "cancel": "Cancel"
     },
+    "conversationMenu": {
+      "rename": "Rename",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "pinned": "Pinned"
+    },
     "noConversations": "No conversations in this workspace yet.",
     "search": {
       "placeholder": "Search",

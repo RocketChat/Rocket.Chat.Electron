@@ -54,6 +54,8 @@ export type AgentConversation = {
   agent: string;
   /** The model of the last prompt, as the agent names it. */
   model: string | null;
+  /** When the user pinned the conversation to the top of the list, or null. */
+  pinnedAt: number | null;
   createdAt: number;
   updatedAt: number;
 };
@@ -172,6 +174,10 @@ export type AgentSetupProblem = 'claude' | 'claude-broken' | 'node' | 'login';
 
 export type AgentPanelEvent =
   | { type: 'deleted'; conversationId: string }
+  /** The user changed the title or the pin of a conversation. */
+  | { type: 'updated'; conversationId: string }
+  /** The user chose Rename in the conversation menu of this view. */
+  | { type: 'rename'; conversationId: string }
   | { type: 'entry'; conversationId: string; patch: AgentEntryPatch }
   | {
       type: 'status';

@@ -113,6 +113,7 @@ export const AgentView = ({
 
   const [conversations, setConversations] = useState<AgentConversation[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
   // A conversation belongs to one workspace: when the view moves to another, for
   // example because its workspace was removed, the conversation closes.
   const [selectedWorkspaceUrl, setSelectedWorkspaceUrl] =
@@ -257,6 +258,11 @@ export const AgentView = ({
       if (event.conversationId === selectedId) setSelectedId(null);
       updateDraft(EMPTY_DRAFT, event.conversationId);
       void reloadConversations();
+    }
+    if (event.type === 'updated') void reloadConversations();
+    if (event.type === 'rename') {
+      setIsListOpen(true);
+      setRenamingId(event.conversationId);
     }
     if (event.type === 'entry' && event.conversationId === selectedId) {
       setEntries((current) => applyEntryPatch(current, event.patch));
@@ -534,6 +540,15 @@ export const AgentView = ({
           setError(errorMessage(caught))
         )
       }
+      renamingId={renamingId}
+      onRename={(id, title) => {
+        setRenamingId(null);
+        if (!title.trim()) return;
+        invoke('agent/rename-conversation', id, title).catch((caught) =>
+          setError(errorMessage(caught))
+        );
+      }}
+      onCancelRename={() => setRenamingId(null)}
       onNew={startNewConversation}
       statuses={statuses}
       fill={isNarrow}

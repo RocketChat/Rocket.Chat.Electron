@@ -56,7 +56,10 @@ export type AgentCommand = {
   env?: NodeJS.ProcessEnv;
 };
 
-export type AgentEvent = Exclude<AgentPanelEvent, { type: 'deleted' }>;
+export type AgentEvent = Exclude<
+  AgentPanelEvent,
+  { type: 'deleted' | 'updated' | 'rename' }
+>;
 
 const MCP_SERVER_NAME = 'rocketchat';
 

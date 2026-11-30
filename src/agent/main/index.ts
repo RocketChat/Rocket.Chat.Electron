@@ -323,10 +323,38 @@ export const setupAgent = () => {
     sendToViews('agent/event', { type: 'deleted', conversationId });
   };
 
+  const togglePin = async (conversationId: string) => {
+    const { conversation } = await requireOwnConversation(conversationId);
+    getStore().setPinned(conversationId, conversation.pinnedAt === null);
+    sendToViews('agent/event', { type: 'updated', conversationId });
+  };
+
   handle('agent/conversation-menu', async (webContents, conversationId) => {
     requireEnabled();
-    await requireOwnConversation(conversationId);
+    const { conversation } = await requireOwnConversation(conversationId);
+    const t = i18next.t.bind(i18next);
     Menu.buildFromTemplate([
+      {
+        label: t('agent.conversationMenu.rename'),
+        // A native menu takes no text, so the view that opened it edits the title in place.
+        click: () =>
+          sendToViews('agent/event', { type: 'rename', conversationId }, [
+            webContents,
+          ]),
+      },
+      {
+        label: t(
+          conversation.pinnedAt === null
+            ? 'agent.conversationMenu.pin'
+            : 'agent.conversationMenu.unpin'
+        ),
+        click: () => {
+          togglePin(conversationId).catch((error) =>
+            loggers.ui.warn('The agent conversation could not be pinned', error)
+          );
+        },
+      },
+      { type: 'separator' },
       {
         label: i18next.t('agent.deleteDialog.menuItem'),
         click: () => {
@@ -341,6 +369,15 @@ export const setupAgent = () => {
     ]).popup({
       window: BrowserWindow.fromWebContents(webContents) ?? undefined,
     });
+  });
+
+  handle('agent/rename-conversation', async (_, conversationId, title) => {
+    requireEnabled();
+    await requireOwnConversation(conversationId);
+    const trimmed = title.trim().slice(0, 60);
+    if (!trimmed) return;
+    getStore().renameConversation(conversationId, trimmed);
+    sendToViews('agent/event', { type: 'updated', conversationId });
   });
 
   handle('agent/view-conversation', async (webContents, conversationId) => {

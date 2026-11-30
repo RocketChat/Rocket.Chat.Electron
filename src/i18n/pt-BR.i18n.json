@@ -678,6 +678,12 @@
       "delete": "Excluir",
       "cancel": "Cancelar"
     },
+    "conversationMenu": {
+      "rename": "Renomear",
+      "pin": "Fixar",
+      "unpin": "Desafixar",
+      "pinned": "Fixada"
+    },
     "noConversations": "Ainda não há conversas neste workspace.",
     "search": {
       "placeholder": "Pesquisar",

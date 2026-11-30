@@ -125,6 +125,41 @@ describe('openAgentStore', () => {
     store.close();
   });
 
+  it('lists pinned conversations first, latest pin first, and keeps pins and titles after a reopen', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'agent-store-'));
+    const file = path.join(dir, 'agent.db');
+    const workspaceUrl = 'https://a.example.com/';
+    try {
+      const store = openAgentStore(file, now);
+      const [a, b, c, d] = ['a', 'b', 'c', 'd'].map((title) =>
+        store.createConversation({
+          workspaceUrl,
+          userId: 'u1',
+          title,
+          agent: 'claude',
+        })
+      );
+      store.setPinned(b.id, true);
+      store.setPinned(c.id, true);
+      store.setPinned(a.id, true);
+      store.setPinned(a.id, false);
+      store.renameConversation(d.id, 'Renamed');
+      store.close();
+
+      const reopened = openAgentStore(file, now);
+      expect(
+        reopened.listUserConversations(workspaceUrl, 'u1').map((x) => x.title)
+      ).toEqual(['c', 'b', 'Renamed', 'a']);
+      expect(reopened.getConversation(a.id)?.pinnedAt).toBeNull();
+      expect(reopened.getConversation(c.id)?.pinnedAt).toEqual(
+        expect.any(Number)
+      );
+      reopened.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('adds the model column to a database from an earlier build', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'agent-store-'));
     const file = path.join(dir, 'agent.db');

@@ -1061,6 +1061,12 @@
       "delete": "Löschen",
       "cancel": "Abbrechen"
     },
+    "conversationMenu": {
+      "rename": "Umbenennen",
+      "pin": "Anheften",
+      "unpin": "Lösen",
+      "pinned": "Angeheftet"
+    },
     "noConversations": "Noch keine Unterhaltungen in diesem Arbeitsbereich.",
     "search": {
       "placeholder": "Suchen",

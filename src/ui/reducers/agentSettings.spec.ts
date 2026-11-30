@@ -6,7 +6,7 @@ import { APP_SETTINGS_LOADED } from '../../app/actions';
 import { agentSettings } from './agentSettings';
 
 describe('agentSettings', () => {
-  it('starts with every switch off', () => {
+  it('starts with the default agents and the strictest access', () => {
     expect(agentSettings(undefined, { type: 'other' } as any)).toEqual(
       DEFAULT_AGENT_SETTINGS
     );
@@ -16,9 +16,9 @@ describe('agentSettings', () => {
     expect(
       agentSettings(DEFAULT_AGENT_SETTINGS, {
         type: AGENT_SETTINGS_CHANGED,
-        payload: { claudeCodeTools: true },
+        payload: { defaultRuntimeMode: 'full-access' },
       })
-    ).toEqual({ ...DEFAULT_AGENT_SETTINGS, claudeCodeTools: true });
+    ).toEqual({ ...DEFAULT_AGENT_SETTINGS, defaultRuntimeMode: 'full-access' });
   });
 
   it('saves the starter prompts, and forgets them on Restore defaults', () => {
@@ -51,5 +51,42 @@ describe('agentSettings', () => {
         payload: {},
       } as any)
     ).toEqual(DEFAULT_AGENT_SETTINGS);
+  });
+
+  it('migrates the settings of a version that ran only one agent', () => {
+    expect(
+      agentSettings(DEFAULT_AGENT_SETTINGS, {
+        type: APP_SETTINGS_LOADED,
+        payload: {
+          agentSettings: {
+            workingFolder: '/project',
+            claudeCodeTools: true,
+            claudeAiConnectors: true,
+          },
+        },
+      } as any)
+    ).toEqual({ ...DEFAULT_AGENT_SETTINGS, workingFolder: '/project' });
+  });
+
+  it('completes each saved agent with its defaults', () => {
+    const restored = agentSettings(DEFAULT_AGENT_SETTINGS, {
+      type: APP_SETTINGS_LOADED,
+      payload: {
+        agentSettings: {
+          workingFolder: '',
+          providers: { codex: { binaryPath: '/opt/codex' } },
+          defaultProvider: 'codex',
+        },
+      },
+    } as any);
+    expect(restored.providers).toEqual({
+      ...DEFAULT_AGENT_SETTINGS.providers,
+      codex: {
+        ...DEFAULT_AGENT_SETTINGS.providers.codex,
+        binaryPath: '/opt/codex',
+      },
+    });
+    expect(restored.defaultProvider).toBe('codex');
+    expect(restored.defaultRuntimeMode).toBe('approval-required');
   });
 });

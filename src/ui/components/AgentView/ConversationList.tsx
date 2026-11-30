@@ -18,6 +18,7 @@ import type {
   AgentConversationMatch,
   AgentStatus,
 } from '../../../agent/common';
+import { AGENT_PROVIDER_NAMES } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
 import type { RootState } from '../../../store/rootReducer';
 import { AgentActivityGlyph } from './AgentActivityGlyph';
@@ -52,10 +53,6 @@ export const shortTimeAgo = (
     unitDisplay: 'narrow',
   }).format(Math.max(1, Math.floor(elapsed / size)));
 };
-
-// The agent's command name, as a person reads it.
-const agentName = (agent: string) =>
-  agent.charAt(0).toUpperCase() + agent.slice(1);
 
 type ConversationListProps = {
   workspaces: { url: string; title: string }[];
@@ -407,7 +404,10 @@ export const ConversationList = ({
                       display='flex'
                       flexShrink={0}
                       color='hint'
-                      title={[agentName(conversation.agent), conversation.model]
+                      title={[
+                        AGENT_PROVIDER_NAMES[conversation.agent],
+                        conversation.model,
+                      ]
                         .filter(Boolean)
                         .join('\n')}
                     >

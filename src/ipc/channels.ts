@@ -11,6 +11,9 @@ import type {
   AgentUserCard,
   AgentPanelEvent,
   AgentPromptInput,
+  AgentProvider,
+  AgentProviderStatus,
+  AgentRuntimeMode,
   AgentSetupProblem,
 } from '../agent/common';
 import type { Download } from '../downloads/common';
@@ -104,8 +107,15 @@ type ChannelToArgsMap = {
   ) => AgentConversationMatch[];
   'agent/create-conversation': (
     workspaceUrl: string,
-    title: string
+    title: string,
+    provider: AgentProvider,
+    runtimeMode: AgentRuntimeMode
   ) => AgentConversation;
+  'agent/set-runtime-mode': (
+    conversationId: string,
+    runtimeMode: AgentRuntimeMode
+  ) => void;
+  'agent/provider-status': (refresh?: boolean) => AgentProviderStatus[];
   'agent/conversation-menu': (conversationId: string) => void;
   'agent/rename-conversation': (conversationId: string, title: string) => void;
   /** The conversation a view shows to the user, or null while the view is hidden. */
@@ -135,8 +145,12 @@ type ChannelToArgsMap = {
   'agent/seen-people': (
     conversationId: string
   ) => { username: string; name?: string }[];
-  'agent/get-config': () => AgentConfigOption[];
-  'agent/set-config': (configId: string, value: string) => AgentConfigOption[];
+  'agent/get-config': (provider: AgentProvider) => AgentConfigOption[];
+  'agent/set-config': (
+    provider: AgentProvider,
+    configId: string,
+    value: string
+  ) => AgentConfigOption[];
   'agent/cancel': (conversationId: string) => void;
   'agent/respond-to-permission': (
     conversationId: string,

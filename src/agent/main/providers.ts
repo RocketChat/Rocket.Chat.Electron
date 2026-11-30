@@ -1,0 +1,366 @@
+import { execFile } from 'node:child_process';
+import { access, constants } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { promisify } from 'node:util';
+
+import type {
+  AgentProvider,
+  AgentProviderSettings,
+  AgentProviderStatus,
+  AgentRuntimeMode,
+} from '../common';
+import { AGENT_PROVIDER_NAMES, AGENT_PROVIDERS } from '../common';
+import {
+  adapterCommand,
+  findExecutable,
+  findTools,
+  PROBLEM_MESSAGES,
+  readLoginShellPath,
+} from './claudeCode';
+import { connectCodex } from './codex';
+import { connectAcp } from './connection';
+import type { AgentCommand } from './manager';
+
+const run = promisify(execFile);
+const PROBE_TIMEOUT_MS = 10_000;
+
+/** Splits launch arguments as a terminal would, with quotes that group, and no expansion. */
+export const tokenizeArgs = (text: string): string[] => {
+  const args: string[] = [];
+  let current: string | null = null;
+  let quote: string | null = null;
+  for (const char of text) {
+    if (quote) {
+      if (char === quote) quote = null;
+      else current = (current ?? '') + char;
+    } else if (char === '"' || char === "'") {
+      quote = char;
+      current ??= '';
+    } else if (/\s/.test(char)) {
+      if (current !== null) args.push(current);
+      current = null;
+    } else {
+      current = (current ?? '') + char;
+    }
+  }
+  if (current !== null) args.push(current);
+  return args;
+};
+
+/** The launch arguments as flag names, each with its value or null for a flag without one. */
+export const claudeExtraArgs = (launchArgs: string) => {
+  const tokens = tokenizeArgs(launchArgs);
+  const extraArgs: Record<string, string | null> = {};
+  for (let i = 0; i < tokens.length; i++) {
+    // shortcut: a word that is not a flag or its value has no place in the map, so it is dropped; report it when users need positional arguments.
+    if (tokens[i].startsWith('-')) {
+      const name = tokens[i].replace(/^-+/, '');
+      const equals = name.indexOf('=');
+      const next = tokens[i + 1];
+      if (equals >= 0)
+        extraArgs[name.slice(0, equals)] = name.slice(equals + 1);
+      else if (next !== undefined && !next.startsWith('-')) {
+        extraArgs[name] = next;
+        i++;
+      } else extraArgs[name] = null;
+    }
+  }
+  return extraArgs;
+};
+
+// Grok prompts for what Auto refuses only for an extension client, and a cancel stops its queued background work.
+const GROK_META = {
+  initialize: { clientType: 'extension' },
+  cancel: { cancelTrigger: 'ctrl_c' },
+};
+
+/** The login that `codex login status` reports; the plan needs a running app server, so it is left out. */
+export const codexAuthLabel = ({
+  stdout = '',
+  stderr = '',
+}: {
+  stdout?: string;
+  stderr?: string;
+}) => {
+  const output = `${stdout}\n${stderr}`;
+  if (/api key/i.test(output)) return 'OpenAI API Key';
+  if (/chatgpt/i.test(output)) return 'ChatGPT Subscription';
+  return null;
+};
+
+/** Grok takes an API key from its environment before its own account login. */
+export const grokAuthLabel = (env: NodeJS.ProcessEnv, modelsOutput: string) => {
+  if (env.XAI_API_KEY?.trim()) return 'xAI API key';
+  return /you are logged in/i.test(modelsOutput) ? 'Grok account' : null;
+};
+
+const GROK_ARGS = {
+  'approval-required': ['--permission-mode', 'default', 'agent', 'stdio'],
+  'auto': ['--permission-mode', 'auto', 'agent', 'stdio'],
+  'full-access': ['agent', '--always-approve', 'stdio'],
+};
+
+/** The mode Grok runs in for the requested mode, and the arguments that start it so. */
+export const grokLaunch = (requested: AgentRuntimeMode) => {
+  const mode =
+    requested in GROK_ARGS
+      ? (requested as keyof typeof GROK_ARGS)
+      : 'approval-required';
+  return { mode, args: GROK_ARGS[mode] };
+};
+
+const expandHome = (value: string) =>
+  value.trim().replace(/^~(?=$|[\\/])/, homedir());
+
+const firstLine = (text = '') => text.trim().split('\n')[0].trim();
+
+// Windows runs commands through a shell, so a value with spaces or shell characters must be quoted.
+const forShell = (value: string) =>
+  process.platform === 'win32' && /[\s&|<>^()]/.test(value)
+    ? `"${value}"`
+    : value;
+
+const exec = (file: string, args: string[], env: NodeJS.ProcessEnv) =>
+  run(forShell(file), args, {
+    timeout: PROBE_TIMEOUT_MS,
+    env,
+    shell: process.platform === 'win32',
+    windowsHide: true,
+  });
+
+type ExecFailure = {
+  code?: unknown;
+  killed?: boolean;
+  stdout?: string;
+  stderr?: string;
+  message?: string;
+};
+
+const findBinary = async (name: string, searchPath: string) => {
+  if (process.platform !== 'win32') return findExecutable(name, searchPath);
+  for (const file of [`${name}.exe`, `${name}.cmd`]) {
+    // eslint-disable-next-line no-await-in-loop -- the first match wins
+    const found = await findExecutable(file, searchPath);
+    if (found) return found;
+  }
+  return null;
+};
+
+type Probe = {
+  status: AgentProviderStatus;
+  /** Present only when the agent can start. */
+  command?: (mode: AgentRuntimeMode) => AgentCommand;
+};
+
+const probe = async (
+  provider: AgentProvider,
+  settings: AgentProviderSettings
+): Promise<Probe> => {
+  const name = AGENT_PROVIDER_NAMES[provider];
+  const result = (
+    state: AgentProviderStatus['state'],
+    message: string | null,
+    version: string | null = null,
+    authLabel: string | null = null
+  ): Probe => ({ status: { provider, state, version, authLabel, message } });
+
+  if (!settings.enabled) {
+    return result(
+      'disabled',
+      `${name} is turned off. Turn it on in the agent settings, then try again.`
+    );
+  }
+  const PATH = await readLoginShellPath();
+  const binaryPath = expandHome(settings.binaryPath);
+  const homePath = expandHome(settings.homePath);
+
+  if (provider === 'claude') {
+    const env = homePath ? { CLAUDE_CONFIG_DIR: homePath } : undefined;
+    const tools = await findTools(PATH, {
+      checkLogin: true,
+      executable: binaryPath || undefined,
+      env,
+    });
+    if (tools.problem) {
+      const state = (
+        {
+          'claude': 'not-installed',
+          'claude-broken': 'error',
+          'node': 'error',
+          'login': 'not-authenticated',
+        } as const
+      )[tools.problem];
+      return result(state, PROBLEM_MESSAGES[tools.problem], tools.version);
+    }
+    const extraArgs = claudeExtraArgs(settings.launchArgs);
+    return {
+      ...result('ready', null, tools.version, tools.authLabel ?? null),
+      command: () => ({
+        ...adapterCommand(tools, env),
+        ...(Object.keys(extraArgs).length > 0 && {
+          sessionMeta: { claudeCode: { options: { extraArgs } } },
+        }),
+        connect: (child, handlers) =>
+          connectAcp(child, handlers, {
+            kind: 'session',
+            ids: {
+              'approval-required': 'default',
+              'auto-accept-edits': 'acceptEdits',
+              'auto': 'auto',
+              'full-access': 'bypassPermissions',
+            },
+          }),
+      }),
+    };
+  }
+
+  const executable = binaryPath
+    ? await access(binaryPath, constants.X_OK).then(
+        () => binaryPath,
+        () => null
+      )
+    : await findBinary(provider, PATH);
+  if (!executable) {
+    return result(
+      'not-installed',
+      binaryPath
+        ? `${name} was not found at ${binaryPath}. Correct the path in the agent settings, then try again.`
+        : `${name} is not installed on this computer. Install ${name}, run ${provider} login in a terminal, then try again.`
+    );
+  }
+  const env: NodeJS.ProcessEnv = {
+    ...process.env,
+    PATH,
+    // The agent does not expand a leading ~ itself.
+    ...(provider === 'codex' && homePath && { CODEX_HOME: homePath }),
+  };
+
+  let version: string;
+  try {
+    version = firstLine((await exec(executable, ['--version'], env)).stdout);
+  } catch (error) {
+    const { killed, stderr, message } = error as ExecFailure;
+    const reason = killed
+      ? `it did not answer in ${PROBE_TIMEOUT_MS / 1000} seconds`
+      : firstLine(stderr) || firstLine(message);
+    return result(
+      'error',
+      `${name} does not start: ${reason}. Run ${provider} --version in a terminal to see the problem, then try again.`
+    );
+  }
+
+  const notLoggedIn = result(
+    'not-authenticated',
+    `${name} is not logged in. Run ${provider} login in a terminal, then try again.`,
+    version
+  );
+  let authLabel: string | null = null;
+  if (provider === 'codex') {
+    try {
+      authLabel = codexAuthLabel(
+        await exec(executable, ['login', 'status'], env)
+      );
+    } catch (error) {
+      if (typeof (error as ExecFailure).code === 'number') return notLoggedIn;
+      return result(
+        'error',
+        `${name} did not report its login. Run codex login status in a terminal to see the problem, then try again.`,
+        version
+      );
+    }
+  } else {
+    const { stdout = '', stderr = '' } = await exec(executable, ['models'], {
+      ...env,
+      GROK_DISABLE_AUTOUPDATER: '1',
+    }).catch((error: ExecFailure) => error);
+    const output = `${stdout}\n${stderr}`;
+    // Output in another shape leaves the login unknown, and the agent reports a missing login when it starts.
+    if (
+      !/you are logged in/i.test(output) &&
+      /not authenticated|not logged in/i.test(output)
+    ) {
+      return notLoggedIn;
+    }
+    authLabel = grokAuthLabel(env, output);
+  }
+
+  const launchArgs = tokenizeArgs(settings.launchArgs);
+  // Windows runs the command through a shell, which finds the bare name on PATH.
+  const command =
+    process.platform === 'win32' && !binaryPath ? provider : executable;
+  return {
+    ...result('ready', null, version, authLabel),
+    command: (requested) => {
+      if (provider === 'codex') {
+        return {
+          command: forShell(command),
+          args: ['app-server', ...launchArgs].map(forShell),
+          env,
+          connect: (child, handlers) =>
+            connectCodex(child, handlers, { initialMode: requested }),
+        };
+      }
+      const { mode, args } = grokLaunch(requested);
+      return {
+        command: forShell(command),
+        args,
+        env,
+        connect: (child, handlers) =>
+          connectAcp(child, handlers, { kind: 'launch', mode }, GROK_META),
+      };
+    },
+  };
+};
+
+const probes = new Map<AgentProvider, { key: string; probe: Promise<Probe> }>();
+
+const cachedProbe = (
+  provider: AgentProvider,
+  settings: AgentProviderSettings,
+  refresh: boolean
+) => {
+  const key = JSON.stringify(settings);
+  const cached = probes.get(provider);
+  if (!refresh && cached?.key === key) return cached.probe;
+  const fresh = probe(provider, settings).catch(
+    (error): Probe => ({
+      status: {
+        provider,
+        state: 'error',
+        version: null,
+        authLabel: null,
+        message: error instanceof Error ? error.message : String(error),
+      },
+    })
+  );
+  probes.set(provider, { key, probe: fresh });
+  return fresh;
+};
+
+/** Whether the agent can start with these settings; `refresh` checks again instead of reusing the last answer. */
+export const providerStatus = async (
+  provider: AgentProvider,
+  settings: AgentProviderSettings,
+  refresh = false
+) => (await cachedProbe(provider, settings, refresh)).status;
+
+export const providerStatuses = (
+  settings: Record<AgentProvider, AgentProviderSettings>,
+  refresh = false
+) =>
+  Promise.all(
+    AGENT_PROVIDERS.map((provider) =>
+      providerStatus(provider, settings[provider], refresh)
+    )
+  );
+
+/** Starts the agent that the user installed, with their own setup; rejects with what the user must do when it cannot start. */
+export const providerCommand = async (
+  provider: AgentProvider,
+  settings: AgentProviderSettings,
+  runtimeMode: AgentRuntimeMode
+): Promise<AgentCommand> => {
+  const { status, command } = await cachedProbe(provider, settings, true);
+  if (!command) throw new Error(status.message ?? 'The agent cannot start.');
+  return command(runtimeMode);
+};

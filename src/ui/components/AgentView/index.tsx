@@ -24,6 +24,10 @@ import type {
   AgentErrorKind,
   AgentHandOff,
   AgentPanelEvent,
+  AgentProvider,
+  AgentProviderStatus,
+  AgentRuntimeMode,
+  AgentSettings,
   AgentSetupProblem,
   AgentStatus,
 } from '../../../agent/common';
@@ -36,6 +40,7 @@ import { Composer } from './Composer';
 import { ConversationList } from './ConversationList';
 import { CredentialsForm } from './CredentialsForm';
 import { mentionText } from './MentionPopup';
+import { supportedRuntimeMode } from './RuntimeModeMenu';
 import { SetupGuide } from './SetupGuide';
 import { TranscriptLog } from './TranscriptLog';
 import type { Draft, Drafts } from './drafts';
@@ -69,6 +74,32 @@ const quoteAsMarkdown = (quote: string) =>
     .split('\n')
     .map((line) => `> ${line}`)
     .join('\n');
+
+/**
+ * The agent and mode of a new conversation: the picked ones, else the defaults. An agent
+ * that cannot start gives way to the first ready one.
+ */
+const draftOf = (
+  picked: { agent: AgentProvider | null; runtimeMode: AgentRuntimeMode | null },
+  defaults: Pick<AgentSettings, 'defaultProvider' | 'defaultRuntimeMode'>,
+  statuses: AgentProviderStatus[]
+) => {
+  const isNotReady = (provider: AgentProvider) =>
+    statuses.some(
+      (status) => status.provider === provider && status.state !== 'ready'
+    );
+  const agent =
+    [picked.agent, defaults.defaultProvider].find(
+      (provider): provider is AgentProvider =>
+        !!provider && !isNotReady(provider)
+    ) ??
+    statuses.find(({ state }) => state === 'ready')?.provider ??
+    defaults.defaultProvider;
+  return {
+    agent,
+    runtimeMode: picked.runtimeMode ?? defaults.defaultRuntimeMode,
+  };
+};
 
 type AgentViewProps = {
   /** The workspace to show until the reader or a hand-off picks one. */
@@ -106,6 +137,12 @@ export const AgentView = ({
   const starterPrompts = starterPromptsToShow(
     useSelector(({ agentSettings }: RootState) => agentSettings.starterPrompts),
     t
+  );
+  const defaultProvider = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.defaultProvider
+  );
+  const defaultRuntimeMode = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.defaultRuntimeMode
   );
   const workspaces = useMemo(
     () =>
@@ -186,7 +223,17 @@ export const AgentView = ({
   ) => {
     if (key) setDrafts((current) => changeDraft(current, key, change));
   };
-  const [config, setConfig] = useState<AgentConfigOption[]>([]);
+  const [configs, setConfigs] = useState<
+    Record<AgentProvider, AgentConfigOption[]>
+  >({ claude: [], codex: [], grok: [] });
+  const [providerStatuses, setProviderStatuses] = useState<
+    AgentProviderStatus[]
+  >([]);
+  // The agent and the mode the user picked for a new conversation; null keeps the defaults.
+  const [pickedProvider, setPickedProvider] = useState<AgentProvider | null>(
+    null
+  );
+  const [pickedMode, setPickedMode] = useState<AgentRuntimeMode | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // A conversation created by this view starts empty; loading it could drop the first patches.
   const createdConversationId = useRef<string | null>(null);
@@ -226,6 +273,22 @@ export const AgentView = ({
   useEffect(() => {
     void checkSetup();
   }, [checkSetup]);
+
+  const checkProviders = useStableCallback(async (refresh?: boolean) => {
+    try {
+      setProviderStatuses(await invoke('agent/provider-status', refresh));
+    } catch {
+      // An agent that cannot start reports it when the conversation starts.
+    }
+  });
+
+  // The user installs an agent or changes Settings > Agent in another window.
+  useEffect(() => {
+    void checkProviders();
+    const recheck = () => void checkProviders();
+    window.addEventListener('focus', recheck);
+    return () => window.removeEventListener('focus', recheck);
+  }, [checkProviders]);
 
   // The user fixes the setup in a terminal or an installer, then comes back to this window.
   useEffect(() => {
@@ -292,7 +355,12 @@ export const AgentView = ({
   }, [isVisible, selectedId]);
 
   const handleEvent = useStableCallback((event: AgentPanelEvent) => {
-    if (event.type === 'config') setConfig(event.options);
+    if (event.type === 'config') {
+      setConfigs((current) => ({
+        ...current,
+        [event.provider]: event.options,
+      }));
+    }
     // Any open view can delete a conversation; every view drops it.
     if (event.type === 'deleted') {
       if (event.conversationId === selectedId) setSelectedId(null);
@@ -318,7 +386,10 @@ export const AgentView = ({
       }));
       if (event.status === 'ready') void reloadConversations();
       // A start can fail because a tool was removed or the login expired.
-      if (event.status === 'error') void checkSetup();
+      if (event.status === 'error') {
+        void checkSetup();
+        void checkProviders(true);
+      }
     }
   });
 
@@ -372,9 +443,6 @@ export const AgentView = ({
     invoke('agent/attach-view')
       .then((handOff) => handOff && applyHandOff(handOff))
       .catch((caught) => setError(errorMessage(caught)));
-    invoke('agent/get-config')
-      .then(setConfig)
-      .catch((caught) => setError(errorMessage(caught)));
     return () => {
       unhandleEvent();
       unhandleHandOff();
@@ -404,6 +472,30 @@ export const AgentView = ({
     inputRef.current?.focus();
   };
 
+  // Until the list of a new workspace arrives, the rows of the last one stay hidden.
+  const shownConversations = conversations.filter(
+    (conversation) => conversation.workspaceUrl === workspaceUrl
+  );
+  const selected = shownConversations.find(({ id }) => id === selectedId);
+
+  const draft = draftOf(
+    { agent: pickedProvider, runtimeMode: pickedMode },
+    { defaultProvider, defaultRuntimeMode },
+    providerStatuses
+  );
+  // A started conversation keeps its own agent and mode.
+  const shown = selected ?? draft;
+  const shownProvider = shown.agent;
+  const shownMode = supportedRuntimeMode(shownProvider, shown.runtimeMode);
+
+  useEffect(() => {
+    invoke('agent/get-config', shownProvider)
+      .then((options) =>
+        setConfigs((current) => ({ ...current, [shownProvider]: options }))
+      )
+      .catch((caught) => setError(errorMessage(caught)));
+  }, [shownProvider]);
+
   const send = async () => {
     if (!workspaceUrl) return;
     const sentDraftKey = shownDraftKey;
@@ -414,6 +506,8 @@ export const AgentView = ({
       .join('\n\n');
     const sentLinks = links;
     const sentImages = images;
+    const sentProvider = shownProvider;
+    const sentMode = shownMode;
     // A mention the user deleted from the text is not sent.
     const sentMentions = mentions.filter((mention) =>
       prompt.includes(mentionText(mention))
@@ -425,7 +519,9 @@ export const AgentView = ({
         const conversation = await invoke(
           'agent/create-conversation',
           workspaceUrl,
-          conversationTitle(body || quote || sentLinks[0] || '')
+          conversationTitle(body || quote || sentLinks[0] || ''),
+          sentProvider,
+          sentMode
         );
         conversationId = conversation.id;
         // The prompt still goes out, but a view that left the workspace does not open it.
@@ -455,9 +551,31 @@ export const AgentView = ({
   };
 
   const changeConfig = (configId: string, value: string) => {
-    invoke('agent/set-config', configId, value)
-      .then(setConfig)
+    const provider = shownProvider;
+    invoke('agent/set-config', provider, configId, value)
+      .then((options) =>
+        setConfigs((current) => ({ ...current, [provider]: options }))
+      )
       .catch((caught) => setError(errorMessage(caught)));
+  };
+
+  const changeRuntimeMode = (mode: AgentRuntimeMode) => {
+    if (!selectedId) {
+      setPickedMode(mode);
+      return;
+    }
+    const conversationId = selectedId;
+    setConversations((current) =>
+      current.map((conversation) =>
+        conversation.id === conversationId
+          ? { ...conversation, runtimeMode: mode }
+          : conversation
+      )
+    );
+    invoke('agent/set-runtime-mode', conversationId, mode).catch((caught) => {
+      setError(errorMessage(caught));
+      void reloadConversations();
+    });
   };
 
   const stop = () => {
@@ -502,11 +620,6 @@ export const AgentView = ({
     status?.status === 'waiting' ||
     activity === 'working' ||
     activity === 'waiting';
-  // Until the list of a new workspace arrives, the rows of the last one stay hidden.
-  const shownConversations = conversations.filter(
-    (conversation) => conversation.workspaceUrl === workspaceUrl
-  );
-  const selected = shownConversations.find(({ id }) => id === selectedId);
   const lastPrompt =
     entries.filter(({ kind }) => kind === 'user').pop()?.text ?? null;
 
@@ -799,7 +912,13 @@ export const AgentView = ({
                         : change,
                   }))
                 }
-                config={config}
+                provider={shownProvider}
+                providerStatuses={providerStatuses}
+                isProviderLocked={!!selectedId}
+                onProviderChange={setPickedProvider}
+                runtimeMode={shownMode}
+                onRuntimeModeChange={changeRuntimeMode}
+                config={configs[shownProvider]}
                 onConfigChange={changeConfig}
                 onError={setError}
                 onMention={(mention) =>

@@ -522,23 +522,54 @@
           "closed": "Closed"
         }
       },
-      "agentClaudeCodeTools": {
-        "title": "Claude Code tools",
-        "description": "Lets the agent run shell commands, read and change files, and search the web on this computer. Each command and each file change asks for your permission first."
+      "agentDefaultProvider": {
+        "title": "Default agent",
+        "description": "The agent of a new conversation. You can choose another one in the model menu of the composer."
+      },
+      "agentDefaultRuntimeMode": {
+        "title": "Default access",
+        "description": "What the agent of a new conversation can do before it asks you."
       },
       "agentWorkingFolder": {
         "title": "Working folder",
-        "description": "The folder where the Claude Code tools run. Leave it empty to use the agent's own folder.",
+        "description": "The folder where the agent runs. Leave it empty to use the agent's own folder.",
         "placeholder": "/path/to/folder"
-      },
-      "agentClaudeAiConnectors": {
-        "title": "claude.ai connectors",
-        "description": "Lets the agent use the connectors of your claude.ai account, for example calendar or documents. Some connectors can change data outside this workspace."
       },
       "agentStarterPrompts": {
         "title": "Starter prompts",
         "description": "The prompts that a new conversation offers. Write one prompt on each line. Leave the field empty to show no prompts.",
         "restore": "Restore defaults"
+      },
+      "agentProvider": {
+        "status": {
+          "checking": "Checking…",
+          "ready": "Ready, version {{version}}",
+          "readyNoVersion": "Ready",
+          "unavailable": "Not available",
+          "authenticated": "Authenticated · {{method}} · version {{version}}",
+          "authenticatedNoVersion": "Authenticated · {{method}}",
+          "disabled": "Turned off"
+        },
+        "checkAgain": "Check again",
+        "checkAgainAgent": "Check {{agent}} again",
+        "enabled": {
+          "title": "Enabled",
+          "description": "Offers {{agent}} in the agent panel."
+        },
+        "options": "Launch options",
+        "binaryPath": {
+          "title": "Binary path",
+          "description": "The {{agent}} executable. Leave it empty to use the one on your PATH."
+        },
+        "homePath": {
+          "title": "{{variable}} path",
+          "description": "The folder where {{agent}} keeps its configuration. Leave it empty to use {{folder}}."
+        },
+        "launchArgs": {
+          "title": "Launch arguments",
+          "description": "Extra arguments for {{command}} when a session starts.",
+          "placeholder": "e.g. {{example}}"
+        }
       }
     },
     "appearance": "Appearance",
@@ -1173,13 +1204,29 @@
     "config": {
       "title": "Model and effort"
     },
-    "readOnly": {
-      "label": "Read-only",
-      "description": "The agent reads this workspace with your access token.\nIt cannot send, edit, delete or react to anything."
+    "runtimeMode": {
+      "title": "Access",
+      "approval-required": {
+        "label": "Supervised",
+        "description": "Ask before commands and file changes."
+      },
+      "auto-accept-edits": {
+        "label": "Auto-accept edits",
+        "description": "Auto-approve edits, ask before other actions."
+      },
+      "auto": {
+        "label": "Auto",
+        "description": "Supported agents approve routine actions; others still ask."
+      },
+      "full-access": {
+        "label": "Full access",
+        "description": "Allow commands and edits without prompts."
+      }
     },
-    "extraTools": {
-      "label": "Extra tools on",
-      "description": "The agent reads this workspace with your access token and cannot change it.\nSettings > Agent also gives it Claude Code tools or claude.ai connectors. Each command and file change asks first."
+    "provider": {
+      "title": "Agent",
+      "locked": "This conversation stays with {{agent}}",
+      "unavailable": "Not available"
     },
     "mention": {
       "people": "People",

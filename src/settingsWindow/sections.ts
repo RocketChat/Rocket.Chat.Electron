@@ -114,9 +114,10 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     icon: 'stars',
     labelKey: 'settings.sections.agent',
     settingKeys: [
-      'settings.options.agentClaudeCodeTools',
-      'settings.options.agentClaudeAiConnectors',
+      'settings.options.agentDefaultProvider',
+      'settings.options.agentDefaultRuntimeMode',
       'settings.options.agentWorkingFolder',
+      'settings.options.agentStarterPrompts',
     ],
     isDeveloperOnly: true,
     Component: AgentSection,

@@ -1,0 +1,165 @@
+import type { ChildProcess } from 'node:child_process';
+import { Readable, Writable } from 'node:stream';
+
+import type {
+  ContentBlock,
+  LoadSessionResponse,
+  McpServer,
+  NewSessionResponse,
+  PromptResponse,
+  RequestPermissionRequest,
+  RequestPermissionResponse,
+  SessionConfigOption,
+  SessionModeState,
+  SessionNotification,
+  SetSessionConfigOptionResponse,
+  StopReason,
+} from '@agentclientprotocol/sdk';
+import {
+  client,
+  methods,
+  ndJsonStream,
+  PROTOCOL_VERSION,
+} from '@agentclientprotocol/sdk';
+
+import type { AgentRuntimeMode } from '../common';
+
+export type SessionParams = {
+  cwd: string;
+  mcpServers: McpServer[];
+  _meta?: Record<string, unknown>;
+};
+
+export type SessionSetup = {
+  configOptions?: SessionConfigOption[] | null;
+  modes?: SessionModeState | null;
+};
+
+/** What the manager needs from an agent, in the shapes of the Agent Client Protocol. */
+export type AgentConnection = {
+  initialize: () => Promise<{ loadSession: boolean; images: boolean }>;
+  newSession: (
+    params: SessionParams
+  ) => Promise<SessionSetup & { sessionId: string }>;
+  /** Rejects when the agent lost the session. */
+  loadSession: (
+    params: SessionParams & { sessionId: string }
+  ) => Promise<SessionSetup>;
+  /**
+   * Makes the session ask as the mode says. `restart` means the agent takes the mode
+   * only when it starts, so the manager starts a new session with it.
+   */
+  applyRuntimeMode: (
+    sessionId: string,
+    mode: AgentRuntimeMode,
+    setup: SessionSetup
+  ) => Promise<'applied' | 'restart'>;
+  setConfigOption: (
+    sessionId: string,
+    configId: string,
+    value: string
+  ) => Promise<SessionConfigOption[] | null | undefined>;
+  prompt: (sessionId: string, prompt: ContentBlock[]) => Promise<StopReason>;
+  cancel: (sessionId: string) => Promise<void>;
+  close: () => void;
+};
+
+export type ConnectionHandlers = {
+  onUpdate: (update: SessionNotification['update']) => void;
+  requestPermission: (
+    params: RequestPermissionRequest,
+    signal: AbortSignal
+  ) => Promise<RequestPermissionResponse>;
+};
+
+export type AcpModes =
+  /** The agent's session mode for each runtime mode. */
+  | { kind: 'session'; ids: Record<AgentRuntimeMode, string> }
+  /** The agent took its mode from its launch arguments. */
+  | { kind: 'launch'; mode: AgentRuntimeMode };
+
+/** Talks the Agent Client Protocol with an agent process over its stdio. */
+export const connectAcp = (
+  child: ChildProcess,
+  handlers: ConnectionHandlers,
+  modes?: AcpModes,
+  /** Extra `_meta` that an agent reads on these requests. */
+  meta: {
+    initialize?: Record<string, unknown>;
+    cancel?: Record<string, unknown>;
+  } = {}
+): AgentConnection => {
+  const app = client({ name: 'Rocket.Chat Desktop' })
+    .onNotification(methods.client.session.update, ({ params }) =>
+      handlers.onUpdate(params.update)
+    )
+    .onRequest(methods.client.session.requestPermission, ({ params, signal }) =>
+      handlers.requestPermission(params, signal)
+    );
+  const connection = app.connect(
+    ndJsonStream(
+      Writable.toWeb(child.stdin!) as WritableStream<Uint8Array>,
+      Readable.toWeb(child.stdout!) as ReadableStream<Uint8Array>
+    )
+  );
+  const { agent } = connection;
+  return {
+    initialize: async () => {
+      const init = await agent.request(methods.agent.initialize, {
+        protocolVersion: PROTOCOL_VERSION,
+        clientCapabilities: {
+          fs: { readTextFile: false, writeTextFile: false },
+          terminal: false,
+          // Without it, the adapter writes its notices into the answer as markdown.
+          session: { notices: {} },
+        },
+        ...(meta.initialize && { _meta: meta.initialize }),
+      });
+      return {
+        loadSession: Boolean(init.agentCapabilities?.loadSession),
+        images: Boolean(init.agentCapabilities?.promptCapabilities?.image),
+      };
+    },
+    newSession: (params) =>
+      agent.request<NewSessionResponse>(methods.agent.session.new, params),
+    loadSession: (params) =>
+      agent.request<LoadSessionResponse>(methods.agent.session.load, params),
+    applyRuntimeMode: async (sessionId, mode, setup) => {
+      if (modes?.kind === 'launch') {
+        return modes.mode === mode ? 'applied' : 'restart';
+      }
+      const modeId = modes?.ids[mode];
+      // An agent without this mode keeps its own; a custom agent has no mapping.
+      if (
+        modeId &&
+        setup.modes?.availableModes.some(({ id }) => id === modeId)
+      ) {
+        await agent.request(methods.agent.session.setMode, {
+          sessionId,
+          modeId,
+        });
+      }
+      return 'applied';
+    },
+    setConfigOption: async (sessionId, configId, value) =>
+      (
+        await agent.request<SetSessionConfigOptionResponse>(
+          methods.agent.session.setConfigOption,
+          { sessionId, configId, value }
+        )
+      ).configOptions,
+    prompt: async (sessionId, prompt) =>
+      (
+        await agent.request<PromptResponse>(methods.agent.session.prompt, {
+          sessionId,
+          prompt,
+        })
+      ).stopReason,
+    cancel: (sessionId) =>
+      agent.notify(methods.agent.session.cancel, {
+        sessionId,
+        ...(meta.cancel && { _meta: meta.cancel }),
+      }),
+    close: () => connection.close(),
+  };
+};

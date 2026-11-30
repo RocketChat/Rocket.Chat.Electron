@@ -143,7 +143,7 @@ export const findExecutable = async (name: string, searchPath: string) => {
   return null;
 };
 
-const PROBLEM_MESSAGES: Record<AgentSetupProblem, string> = {
+export const PROBLEM_MESSAGES: Record<AgentSetupProblem, string> = {
   'claude':
     'Claude Code is not installed on this computer. Install Claude Code, run claude in a terminal and log in, then try again.',
   'claude-broken':
@@ -154,71 +154,155 @@ const PROBLEM_MESSAGES: Record<AgentSetupProblem, string> = {
     'Claude Code is not logged in on this computer. Run claude in a terminal and log in, then try again.',
 };
 
-type Tools =
-  | { problem: null; PATH: string; claude: string; npx: string }
-  | { problem: AgentSetupProblem };
+type ReadyTools = {
+  problem: null;
+  PATH: string;
+  claude: string;
+  npx: string;
+  version: string;
+  authLabel?: string;
+};
 
-/** Finds what the agent needs on this PATH; `checkLogin` also asks Claude Code whether the user logged in. */
+type Tools = ReadyTools | { problem: AgentSetupProblem; version?: string };
+
+type ClaudeAuthStatus = {
+  loggedIn?: unknown;
+  authMethod?: unknown;
+  apiKeySource?: unknown;
+  subscriptionType?: unknown;
+};
+
+const CLAUDE_PLANS: Record<string, string> = {
+  free: 'Free',
+  pro: 'Pro',
+  team: 'Team',
+  enterprise: 'Enterprise',
+  max: 'Max',
+  max5: 'Max',
+  max5x: 'Max',
+  maxplan: 'Max',
+  max20: 'Ultra',
+  max20x: 'Ultra',
+};
+
+/** The login of `claude auth status`, named as Claude names its plans. */
+export const claudeAuthLabel = ({
+  authMethod,
+  apiKeySource,
+  subscriptionType,
+}: ClaudeAuthStatus) => {
+  const method = String(authMethod ?? '')
+    .toLowerCase()
+    .replace(/[\s_-]+/g, '');
+  if (
+    ['apikey', 'anthropicapikey', 'anthropicauthtoken'].includes(method) ||
+    (typeof apiKeySource === 'string' && apiKeySource.trim() !== '')
+  ) {
+    return 'Claude API Key';
+  }
+  if (typeof subscriptionType !== 'string' || !subscriptionType.trim()) {
+    return undefined;
+  }
+  const plan = subscriptionType
+    .toLowerCase()
+    .replace(/[\s_-]+/g, '')
+    .replace(/^claude/, '')
+    .replace(/subscription$/, '');
+  const name =
+    CLAUDE_PLANS[plan] ??
+    subscriptionType.replace(/\b\w/g, (letter) => letter.toUpperCase());
+  return `Claude ${name} Subscription`;
+};
+
+/**
+ * Finds what the agent needs on this PATH; `checkLogin` also asks Claude Code whether the user logged in.
+ * `executable` replaces the Claude Code found on PATH, and `env` adds to the environment of each check.
+ */
 export const findTools = async (
   searchPath: string,
-  { checkLogin = false } = {}
+  {
+    checkLogin = false,
+    executable,
+    env: extraEnv,
+  }: { checkLogin?: boolean; executable?: string; env?: NodeJS.ProcessEnv } = {}
 ): Promise<Tools> => {
   const isWindows = process.platform === 'win32';
-  const env = { ...process.env, PATH: searchPath };
-  const claude = await findExecutable(
-    isWindows ? 'claude.exe' : 'claude',
-    searchPath
-  );
+  const env = { ...process.env, ...extraEnv, PATH: searchPath };
+  const claude = executable
+    ? await access(executable, constants.X_OK).then(
+        () => executable,
+        () => null
+      )
+    : await findExecutable(isWindows ? 'claude.exe' : 'claude', searchPath);
   if (!claude) return { problem: 'claude' };
+  let version: string;
   try {
-    await run(claude, ['--version'], { timeout: 10000, env });
+    const { stdout } = await run(claude, ['--version'], {
+      timeout: 10000,
+      env,
+    });
+    version = stdout.trim().split('\n')[0].trim();
   } catch {
     return { problem: 'claude-broken' };
   }
   const npx = await findExecutable(isWindows ? 'npx.cmd' : 'npx', searchPath);
-  if (!npx) return { problem: 'node' };
+  if (!npx) return { problem: 'node', version };
   if (checkLogin) {
     // The status command prints its JSON also when it exits with 1 for a missing login.
     const status = await run(claude, ['auth', 'status'], {
       timeout: 10000,
       env,
     }).catch((error: { stdout?: string }) => ({ stdout: error.stdout ?? '' }));
+    let auth: ClaudeAuthStatus | undefined;
     try {
-      if (
-        (JSON.parse(status.stdout) as { loggedIn?: unknown }).loggedIn === false
-      ) {
-        return { problem: 'login' };
-      }
+      auth = JSON.parse(status.stdout) as ClaudeAuthStatus;
     } catch {
       // An older Claude Code has no status command; the agent reports a missing login when it starts.
     }
+    if (auth?.loggedIn === false) return { problem: 'login', version };
+    const authLabel = auth && claudeAuthLabel(auth);
+    return {
+      problem: null,
+      PATH: searchPath,
+      claude,
+      npx,
+      version,
+      ...(authLabel && { authLabel }),
+    };
   }
-  return { problem: null, PATH: searchPath, claude, npx };
+  return { problem: null, PATH: searchPath, claude, npx, version };
 };
 
 /** The first thing the user must install or do before the agent can start, or null. */
 export const checkClaudeCode = async () =>
   (await findTools(await readLoginShellPath(), { checkLogin: true })).problem;
 
+/** Runs the ACP adapter on these tools, with `env` added to the agent's environment. */
+export const adapterCommand = (
+  tools: ReadyTools,
+  env?: NodeJS.ProcessEnv
+): AgentCommand => ({
+  // Windows runs the command through a shell, and a full path with spaces would break it.
+  command: process.platform === 'win32' ? 'npx.cmd' : tools.npx,
+  args: ADAPTER_ARGS,
+  env: {
+    ...process.env,
+    ...env,
+    PATH: tools.PATH,
+    CLAUDE_CODE_EXECUTABLE: tools.claude,
+    // The adapter's own copy of Claude Code is a download of hundreds of MB; the user's copy runs instead.
+    npm_config_omit: 'optional',
+    // Behind tool search the model sees only the tool names and guesses the arguments;
+    // the workspace read tools are about 1,600 tokens, so their schemas load up front.
+    ENABLE_TOOL_SEARCH: 'false',
+  },
+});
+
 /** Runs the ACP adapter on the Claude Code that the user installed and logged in to. */
 export const claudeCodeCommand = async (): Promise<AgentCommand> => {
   const tools = await findTools(await readLoginShellPath());
   if (tools.problem) throw new Error(PROBLEM_MESSAGES[tools.problem]);
-  return {
-    // Windows runs the command through a shell, and a full path with spaces would break it.
-    command: process.platform === 'win32' ? 'npx.cmd' : tools.npx,
-    args: ADAPTER_ARGS,
-    env: {
-      ...process.env,
-      PATH: tools.PATH,
-      CLAUDE_CODE_EXECUTABLE: tools.claude,
-      // The adapter's own copy of Claude Code is a download of hundreds of MB; the user's copy runs instead.
-      npm_config_omit: 'optional',
-      // Behind tool search the model sees only the tool names and guesses the arguments;
-      // the workspace read tools are about 1,600 tokens, so their schemas load up front.
-      ENABLE_TOOL_SEARCH: 'false',
-    },
-  };
+  return adapterCommand(tools);
 };
 
 const INSTALL_COMMAND =

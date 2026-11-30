@@ -1,5 +1,8 @@
 import { AgentView } from '.';
-import type { AgentConversation } from '../../../agent/common';
+import type {
+  AgentConversation,
+  AgentProviderStatus,
+} from '../../../agent/common';
 import { AGENT_CREDENTIALS_SAVED } from '../../../agent/common';
 import { handle, invoke } from '../../../ipc/renderer';
 import { act, fireEvent, renderWithStore, screen } from '../../test-utils';
@@ -83,6 +86,7 @@ const conversation = (id: string, workspaceUrl: string): AgentConversation => ({
   workspaceUrl,
   title: id,
   agent: 'claude',
+  runtimeMode: 'approval-required',
   model: null,
   pinnedAt: null,
   createdAt: 0,
@@ -99,11 +103,13 @@ const deferred = <T,>() => {
 
 let lists: Record<string, ReturnType<typeof deferred<AgentConversation[]>>>;
 let creation: ReturnType<typeof deferred<AgentConversation>>;
+let providerStatuses: AgentProviderStatus[];
 
 beforeEach(() => {
   localStorage.clear();
   lists = { [A]: deferred(), [B]: deferred() };
   creation = deferred();
+  providerStatuses = [];
   jest.mocked(handle).mockReturnValue(() => undefined);
   jest.mocked(invoke).mockImplementation(((
     channel: string,
@@ -118,6 +124,8 @@ beforeEach(() => {
         return Promise.resolve(true);
       case 'agent/prompt':
         return Promise.resolve({ ok: true });
+      case 'agent/provider-status':
+        return Promise.resolve(providerStatuses);
       case 'agent/get-entries':
       case 'agent/get-config':
         return Promise.resolve([]);
@@ -250,5 +258,59 @@ describe('AgentView drafts', () => {
     });
 
     expect(screen.getByLabelText('draft')).toHaveValue('from the other window');
+  });
+});
+
+describe('AgentView agent', () => {
+  it('starts a new conversation with the default agent and access', async () => {
+    await renderView();
+    await type('hello');
+    await click('send');
+
+    expect(invoke).toHaveBeenCalledWith(
+      'agent/create-conversation',
+      A,
+      'hello',
+      'claude',
+      'approval-required'
+    );
+  });
+
+  it('starts with the first ready agent when the default one cannot start', async () => {
+    providerStatuses = [
+      {
+        provider: 'claude',
+        state: 'not-installed',
+        version: null,
+        authLabel: null,
+        message: 'Install it.',
+      },
+      {
+        provider: 'codex',
+        state: 'disabled',
+        version: null,
+        authLabel: null,
+        message: null,
+      },
+      {
+        provider: 'grok',
+        state: 'ready',
+        version: '1.0.0',
+        authLabel: null,
+        message: null,
+      },
+    ];
+    await renderView();
+    await type('hello');
+    await click('send');
+
+    expect(invoke).toHaveBeenCalledWith(
+      'agent/create-conversation',
+      A,
+      'hello',
+      'grok',
+      'approval-required'
+    );
+    expect(invoke).toHaveBeenCalledWith('agent/get-config', 'grok');
   });
 });

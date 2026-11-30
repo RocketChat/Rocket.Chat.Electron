@@ -1,33 +1,28 @@
+import type { ChildProcess } from 'node:child_process';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import { Readable, Writable } from 'node:stream';
 
 import type {
-  LoadSessionResponse,
-  NewSessionResponse,
-  PromptResponse,
   SessionConfigOption,
-  SetSessionConfigOptionResponse,
-} from '@agentclientprotocol/sdk';
-import {
-  client,
-  methods,
-  ndJsonStream,
-  PROTOCOL_VERSION,
+  SessionModeState,
 } from '@agentclientprotocol/sdk';
 
 import type {
   AgentConfigOption,
   AgentErrorKind,
+  AgentProvider,
+  AgentRuntimeMode,
   AgentEntryPatch as EntryPatch,
   AgentPanelEvent,
   AgentPermissionOption,
   AgentSettings,
 } from '../common';
-import { DEFAULT_AGENT_SETTINGS } from '../common';
+import { DEFAULT_AGENT_SETTINGS, PROVIDER_RUNTIME_MODES } from '../common';
 import { claudeCodeCommand } from './claudeCode';
+import type { AgentConnection, ConnectionHandlers } from './connection';
+import { connectAcp } from './connection';
 import { agentErrorKind, noticeRow } from './errors';
 import type { GateServer } from './gate';
 import {
@@ -54,6 +49,13 @@ export type AgentCommand = {
   command: string;
   args: string[];
   env?: NodeJS.ProcessEnv;
+  /** Goes to the agent with each new or loaded session. */
+  sessionMeta?: Record<string, unknown>;
+  /** How the agent talks; absent means the Agent Client Protocol with no mode mapping. */
+  connect?: (
+    child: ChildProcess,
+    handlers: ConnectionHandlers
+  ) => AgentConnection;
 };
 
 export type AgentEvent = Exclude<
@@ -64,29 +66,15 @@ export type AgentEvent = Exclude<
 const MCP_SERVER_NAME = 'rocketchat';
 
 /**
- * What a new session may use besides the workspace, from the Developer Mode agent
- * settings. The user's own Claude settings (Remote Control, hooks, plugins, personal
- * MCP servers) never load. With every switch off the session sees only this workspace.
+ * Where a new session runs. The agent loads the user's own setup (settings, plugins,
+ * MCP servers and connectors), as it does in a terminal.
  */
-export const sessionAccess = (settings: AgentSettings, agentFolder: string) => {
-  const folder = settings.workingFolder.trim();
-  return {
-    cwd: settings.claudeCodeTools && folder ? folder : agentFolder,
-    meta: {
-      claudeCode: {
-        options: {
-          settingSources: [],
-          // An empty list removes every built-in tool: shell, files, web and subagents.
-          ...(settings.claudeCodeTools ? {} : { tools: [] }),
-        },
-      },
-    },
-    // The claude.ai connectors (calendar, docs and others) can write outside this workspace.
-    env: settings.claudeAiConnectors
-      ? {}
-      : { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' },
-  };
-};
+export const sessionAccess = (
+  settings: AgentSettings,
+  agentFolder: string
+) => ({
+  cwd: settings.workingFolder.trim() || agentFolder,
+});
 
 // The picker offers the model and its effort. The mode stays "ask first", and
 // workflows that start many agents stay off: this assistant only reads the workspace.
@@ -129,15 +117,20 @@ const modelName = (config: AgentConfigOption[]) => {
   return (item.value === 'default' && item.description) || item.name;
 };
 
-const CONFIG_CHOICES = 'agent.config';
-const CONFIG_OPTIONS = 'agent.configOptions';
+// Each agent offers its own models, so the choices and the options are kept per agent.
+const configChoicesKey = (provider: AgentProvider) =>
+  `agent.config.${provider}`;
+const configOptionsKey = (provider: AgentProvider) =>
+  `agent.configOptions.${provider}`;
 
 type Running = {
+  provider: AgentProvider;
   firstTurn: boolean;
   close: () => void;
   prompt: (input: PromptInput, turnId: string) => Promise<string>;
   cancel: () => Promise<void>;
   applyChoices: () => Promise<void>;
+  applyRuntimeMode: (mode: AgentRuntimeMode) => Promise<'applied' | 'restart'>;
   permissions: Map<string, (optionId: string | null) => void>;
 };
 
@@ -147,14 +140,17 @@ export const createAgentManager = ({
   workingDirectory,
   getCredentials,
   emit,
-  getCommand = claudeCodeCommand,
+  getCommand = () => claudeCodeCommand(),
   getSettings = () => DEFAULT_AGENT_SETTINGS,
 }: {
   store: AgentStore;
   workingDirectory: string;
   getCredentials: (workspaceUrl: string) => Promise<WorkspaceCredentials>;
   emit: (event: AgentEvent) => void;
-  getCommand?: () => Promise<AgentCommand>;
+  getCommand?: (
+    provider: AgentProvider,
+    runtimeMode: AgentRuntimeMode
+  ) => Promise<AgentCommand>;
   getSettings?: () => AgentSettings;
 }) => {
   const running = new Map<string, Promise<Running>>();
@@ -165,20 +161,24 @@ export const createAgentManager = ({
 
   // The user's choices apply to every session; the last options an agent offered let the
   // picker show before a session starts.
-  const choices = () =>
-    store.getSetting<Record<string, string>>(CONFIG_CHOICES) ?? {};
-  const publishConfig = (options: AgentConfigOption[]) => {
-    store.setSetting(CONFIG_OPTIONS, options);
-    emit({ type: 'config', options });
+  const choices = (provider: AgentProvider) =>
+    store.getSetting<Record<string, string>>(configChoicesKey(provider)) ?? {};
+  const publishConfig = (
+    provider: AgentProvider,
+    options: AgentConfigOption[]
+  ) => {
+    store.setSetting(configOptionsKey(provider), options);
+    emit({ type: 'config', provider, options });
   };
 
-  const currentConfig = (): AgentConfigOption[] => {
-    const saved = choices();
-    return (store.getSetting<AgentConfigOption[]>(CONFIG_OPTIONS) ?? []).map(
-      (option) =>
-        isOffered(option, saved[option.id])
-          ? { ...option, currentValue: saved[option.id] }
-          : option
+  const currentConfig = (provider: AgentProvider): AgentConfigOption[] => {
+    const saved = choices(provider);
+    return (
+      store.getSetting<AgentConfigOption[]>(configOptionsKey(provider)) ?? []
+    ).map((option) =>
+      isOffered(option, saved[option.id])
+        ? { ...option, currentValue: saved[option.id] }
+        : option
     );
   };
 
@@ -195,6 +195,7 @@ export const createAgentManager = ({
   ): Promise<Running> => {
     const conversation = store.getConversation(conversationId);
     if (!conversation) throw new Error('Conversation not found');
+    const provider = conversation.agent;
     emit({ type: 'status', conversationId, status: 'starting' });
     // The status marks the conversation; the transcript row says what failed and keeps the raw text.
     const report = (errorKind: AgentErrorKind, message: string) => {
@@ -239,7 +240,7 @@ export const createAgentManager = ({
     let userId: string;
     const access = sessionAccess(getSettings(), workingDirectory);
     try {
-      command = await getCommand();
+      command = await getCommand(provider, conversation.runtimeMode);
       const credentials = await getCredentials(conversation.workspaceUrl);
       ({ userId } = credentials);
       if (access.cwd === workingDirectory) {
@@ -283,7 +284,7 @@ export const createAgentManager = ({
     const child = spawn(command.command, command.args, {
       cwd: access.cwd,
       stdio: ['pipe', 'pipe', 'pipe'],
-      env: { ...(command.env ?? process.env), ...access.env },
+      env: command.env ?? process.env,
       shell: process.platform === 'win32',
       windowsHide: true,
     });
@@ -309,14 +310,14 @@ export const createAgentManager = ({
     const permissions = new Map<string, (optionId: string | null) => void>();
     let onUpdate: (update: SessionUpdate) => void = () => undefined;
 
-    const app = client({ name: 'Rocket.Chat Desktop' })
-      .onNotification(methods.client.session.update, ({ params }) => {
-        if (params.update.sessionUpdate === 'config_option_update') {
-          publishConfig(shownConfig(params.update.configOptions));
+    const handlers: ConnectionHandlers = {
+      onUpdate: (update) => {
+        if (update.sessionUpdate === 'config_option_update') {
+          publishConfig(provider, shownConfig(update.configOptions));
           return;
         }
-        if (params.update.sessionUpdate === 'notice') {
-          const { errorKind, text } = noticeRow(params.update, MCP_SERVER_NAME);
+        if (update.sessionUpdate === 'notice') {
+          const { errorKind, text } = noticeRow(update, MCP_SERVER_NAME);
           if (errorKind === 'workspace') {
             dropWorkspace(errorKind, text);
           } else if (isCurrent()) {
@@ -330,78 +331,70 @@ export const createAgentManager = ({
           }
           return;
         }
-        onUpdate(params.update as SessionUpdate);
-      })
-      .onRequest(
-        methods.client.session.requestPermission,
-        async ({ params, signal }) => {
-          const requestId = randomUUID();
-          const title = params.toolCall?.title ?? 'The agent wants to act';
-          const options = params.options as AgentPermissionOption[];
-          // The gate itself refuses every write, so reads through it need no extra approval.
-          // Only the tool name proves that a call goes through the gate: the agent writes
-          // the title, and the title of a shell command is the command text.
-          const toolName = (params.toolCall as { name?: unknown } | undefined)
-            ?.name;
-          const gateRead =
-            typeof toolName === 'string' &&
-            toolName.startsWith(`mcp__${MCP_SERVER_NAME}__`)
-              ? options.find((option) => option.kind === 'allow_once')
-              : undefined;
-          if (gateRead) {
-            return {
-              outcome: {
-                outcome: 'selected' as const,
-                optionId: gateRead.optionId,
-              },
-            };
-          }
-          record(conversationId, {
-            kind: 'permission',
-            ref: `permission:${requestId}`,
-            text: title,
-            data: { status: 'waiting', options },
-            mode: 'replace',
-          });
-          emit({ type: 'status', conversationId, status: 'waiting' });
-          const optionId = await new Promise<string | null>((resolve) => {
-            permissions.set(requestId, resolve);
-            // The agent withdraws the question when its turn ends.
-            signal.addEventListener('abort', () => resolve(null), {
-              once: true,
-            });
-          });
-          permissions.delete(requestId);
-          // The turn goes on once the user has answered every request; a withdrawn
-          // question means the turn ends instead.
-          if (permissions.size === 0 && optionId !== null) {
-            emit({ type: 'status', conversationId, status: 'working' });
-          }
-          const chosen = options.find((option) => option.optionId === optionId);
-          record(conversationId, {
-            kind: 'permission',
-            ref: `permission:${requestId}`,
-            text: title,
-            data: { status: chosen?.kind ?? 'cancelled', options },
-            mode: 'replace',
-          });
-          return optionId
-            ? { outcome: { outcome: 'selected' as const, optionId } }
-            : { outcome: { outcome: 'cancelled' as const } };
+        onUpdate(update as SessionUpdate);
+      },
+      requestPermission: async (params, signal) => {
+        const requestId = randomUUID();
+        const title = params.toolCall?.title ?? 'The agent wants to act';
+        const options = params.options as AgentPermissionOption[];
+        // The gate itself refuses every write, so reads through it need no extra approval.
+        // Only the tool name proves that a call goes through the gate: the agent writes
+        // the title, and the title of a shell command is the command text.
+        const toolName = (params.toolCall as { name?: unknown } | undefined)
+          ?.name;
+        const gateRead =
+          typeof toolName === 'string' &&
+          toolName.startsWith(`mcp__${MCP_SERVER_NAME}__`)
+            ? options.find((option) => option.kind === 'allow_once')
+            : undefined;
+        if (gateRead) {
+          return {
+            outcome: {
+              outcome: 'selected' as const,
+              optionId: gateRead.optionId,
+            },
+          };
         }
-      );
+        record(conversationId, {
+          kind: 'permission',
+          ref: `permission:${requestId}`,
+          text: title,
+          data: { status: 'waiting', options },
+          mode: 'replace',
+        });
+        emit({ type: 'status', conversationId, status: 'waiting' });
+        const optionId = await new Promise<string | null>((resolve) => {
+          permissions.set(requestId, resolve);
+          // The agent withdraws the question when its turn ends.
+          signal.addEventListener('abort', () => resolve(null), {
+            once: true,
+          });
+        });
+        permissions.delete(requestId);
+        // The turn goes on once the user has answered every request; a withdrawn
+        // question means the turn ends instead.
+        if (permissions.size === 0 && optionId !== null) {
+          emit({ type: 'status', conversationId, status: 'working' });
+        }
+        const chosen = options.find((option) => option.optionId === optionId);
+        record(conversationId, {
+          kind: 'permission',
+          ref: `permission:${requestId}`,
+          text: title,
+          data: { status: chosen?.kind ?? 'cancelled', options },
+          mode: 'replace',
+        });
+        return optionId
+          ? { outcome: { outcome: 'selected' as const, optionId } }
+          : { outcome: { outcome: 'cancelled' as const } };
+      },
+    };
 
-    const connection = app.connect(
-      ndJsonStream(
-        Writable.toWeb(child.stdin!) as WritableStream<Uint8Array>,
-        Readable.toWeb(child.stdout!) as ReadableStream<Uint8Array>
-      )
-    );
-    const { agent } = connection;
+    const agent = (command.connect ?? connectAcp)(child, handlers);
 
     const close = () => {
       for (const resolve of permissions.values()) resolve(null);
-      connection.close();
+      agent.close();
       // On Windows the child is a shell; kill its tree, or the agent outlives the app.
       if (process.platform === 'win32' && child.pid) {
         spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
@@ -414,18 +407,7 @@ export const createAgentManager = ({
     };
 
     try {
-      const init = await Promise.race([
-        agent.request(methods.agent.initialize, {
-          protocolVersion: PROTOCOL_VERSION,
-          clientCapabilities: {
-            fs: { readTextFile: false, writeTextFile: false },
-            terminal: false,
-            // Without it, the adapter writes its notices into Claude's answer as markdown.
-            session: { notices: {} },
-          },
-        }),
-        spawnFailed,
-      ]);
+      const init = await Promise.race([agent.initialize(), spawnFailed]);
 
       const mcpServers = [
         {
@@ -439,15 +421,12 @@ export const createAgentManager = ({
       // Replayed history is already in the store; updates are ignored while loading.
       const loaded = async (sessionId: string) => {
         try {
-          ({ configOptions } = await agent.request<LoadSessionResponse>(
-            methods.agent.session.load,
-            {
-              sessionId,
-              cwd: access.cwd,
-              mcpServers,
-              _meta: access.meta,
-            }
-          ));
+          ({ configOptions, modes } = await agent.loadSession({
+            sessionId,
+            cwd: access.cwd,
+            mcpServers,
+            _meta: command.sessionMeta,
+          }));
           return true;
         } catch {
           // The agent lost this session (for example its files were removed); start a new one.
@@ -457,41 +436,32 @@ export const createAgentManager = ({
 
       let sessionId = conversation.acpSessionId;
       let configOptions: SessionConfigOption[] | null | undefined;
+      let modes: SessionModeState | null | undefined;
       const resumed = Boolean(
-        sessionId &&
-          init.agentCapabilities?.loadSession &&
-          (await loaded(sessionId))
+        sessionId && init.loadSession && (await loaded(sessionId))
       );
       if (!resumed) {
-        const created = await agent.request<NewSessionResponse>(
-          methods.agent.session.new,
-          {
-            cwd: access.cwd,
-            mcpServers,
-            _meta: access.meta,
-          }
-        );
+        const created = await agent.newSession({
+          cwd: access.cwd,
+          mcpServers,
+          _meta: command.sessionMeta,
+        });
         sessionId = created.sessionId;
-        configOptions = created.configOptions;
+        ({ configOptions, modes } = created);
         store.setSessionId(conversationId, sessionId);
       }
 
-      // The user's own agent settings may skip approvals; this session always asks first.
-      await agent.request(methods.agent.session.setMode, {
-        sessionId,
-        modeId: 'default',
-      });
-
       const activeSessionId = sessionId as string;
+      // The conversation's mode wins over the mode of the user's own agent settings.
+      const applyRuntimeMode = (mode: AgentRuntimeMode) =>
+        agent.applyRuntimeMode(activeSessionId, mode, { configOptions, modes });
+      await applyRuntimeMode(conversation.runtimeMode);
       // Saved choices win over the agent's own values, also after a model change resets
       // the effort. They go in the agent's order, so the model comes before its effort.
       const setOption = (configId: string, value: string) =>
-        agent.request<SetSessionConfigOptionResponse>(
-          methods.agent.session.setConfigOption,
-          { sessionId: activeSessionId, configId, value }
-        );
+        agent.setConfigOption(activeSessionId, configId, value);
       const applyChoices = async () => {
-        const saved = choices();
+        const saved = choices(provider);
         for (const { id } of shownConfig(configOptions)) {
           const option = shownConfig(configOptions).find(
             (item) => item.id === id
@@ -501,7 +471,7 @@ export const createAgentManager = ({
             continue;
           try {
             // eslint-disable-next-line no-await-in-loop -- each choice changes the options the next one checks
-            configOptions = (await setOption(id, value)).configOptions;
+            configOptions = await setOption(id, value);
           } catch {
             // The agent refused this choice; it keeps its own value.
           }
@@ -512,33 +482,32 @@ export const createAgentManager = ({
         );
         if (speed?.type === 'select' && speed.currentValue !== 'off') {
           try {
-            configOptions = (await setOption(speed.id, 'off')).configOptions;
+            configOptions = await setOption(speed.id, 'off');
           } catch {
             // The agent refused; it keeps its own speed.
           }
         }
-        if (configOptions) publishConfig(shownConfig(configOptions));
+        if (configOptions) {
+          publishConfig(provider, shownConfig(configOptions));
+        }
       };
       await applyChoices();
 
       const state: Running = {
+        provider,
+        applyRuntimeMode,
         // A new session has not seen the instructions yet.
         firstTurn: !resumed,
         permissions,
         close,
         cancel: async () => {
-          await agent.notify(methods.agent.session.cancel, {
-            sessionId: activeSessionId,
-          });
+          await agent.cancel(activeSessionId);
           // A question that waits for the user would keep the turn open.
           for (const resolve of permissions.values()) resolve(null);
         },
         applyChoices,
         prompt: async (input, turnId) => {
-          if (
-            input.images?.length &&
-            !init.agentCapabilities?.promptCapabilities?.image
-          ) {
+          if (input.images?.length && !init.images) {
             emit({
               type: 'status',
               conversationId,
@@ -548,7 +517,7 @@ export const createAgentManager = ({
             return 'refusal';
           }
           // After the saved choices apply, so the first prompt records its model too.
-          const model = modelName(currentConfig());
+          const model = modelName(currentConfig(provider));
           if (model) store.setModel(conversationId, model);
           if (workspaceDown) throw workspaceDown;
           const build = createTranscriptBuilder(turnId);
@@ -562,23 +531,20 @@ export const createAgentManager = ({
           };
           emit({ type: 'status', conversationId, status: 'working' });
           try {
-            const response = await agent.request<PromptResponse>(
-              methods.agent.session.prompt,
-              {
-                sessionId: activeSessionId,
-                prompt: buildPrompt(input, {
-                  workspaceUrl: conversation.workspaceUrl,
-                  userId,
-                  firstTurn: state.firstTurn,
-                }),
-              }
+            const stopReason = await agent.prompt(
+              activeSessionId,
+              buildPrompt(input, {
+                workspaceUrl: conversation.workspaceUrl,
+                userId,
+                firstTurn: state.firstTurn,
+              })
             );
             state.firstTurn = false;
             if (workspaceDown) throw workspaceDown;
             if (isCurrent()) {
               emit({ type: 'status', conversationId, status: 'ready' });
             }
-            return response.stopReason;
+            return stopReason;
           } catch (error) {
             fail(error);
             throw error;
@@ -695,12 +661,38 @@ export const createAgentManager = ({
     },
     /** The options for the picker, with the user's choices, before or during a session. */
     getConfig: currentConfig,
-    setConfig: async (configId: string, value: string) => {
-      store.setSetting(CONFIG_CHOICES, { ...choices(), [configId]: value });
+    setConfig: async (
+      provider: AgentProvider,
+      configId: string,
+      value: string
+    ) => {
+      store.setSetting(configChoicesKey(provider), {
+        ...choices(provider),
+        [configId]: value,
+      });
       const sessions = await Promise.all(
         [...running.values()].map((session) => session.catch(() => null))
       );
-      await Promise.all(sessions.map((session) => session?.applyChoices()));
+      await Promise.all(
+        sessions.map((session) =>
+          session?.provider === provider ? session.applyChoices() : undefined
+        )
+      );
+    },
+    setRuntimeMode: async (conversationId: string, mode: AgentRuntimeMode) => {
+      const conversation = store.getConversation(conversationId);
+      if (!conversation) throw new Error('Conversation not found');
+      if (!PROVIDER_RUNTIME_MODES[conversation.agent].includes(mode)) {
+        throw new Error('This agent cannot run in this mode.');
+      }
+      store.setRuntimeMode(conversationId, mode);
+      const session = await running.get(conversationId)?.catch(() => null);
+      if (!session || (await session.applyRuntimeMode(mode)) === 'applied') {
+        return;
+      }
+      // The agent takes this mode only when it starts: the next prompt starts it again.
+      if (turns.has(conversationId)) retiring.add(conversationId);
+      else await close(conversationId);
     },
     cancel: async (conversationId: string) => {
       const session = running.get(conversationId);

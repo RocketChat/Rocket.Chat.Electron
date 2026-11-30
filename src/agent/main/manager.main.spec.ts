@@ -2,8 +2,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import type { AgentSettings } from '../common';
+import type { AgentRuntimeMode, AgentSettings } from '../common';
 import { DEFAULT_AGENT_SETTINGS } from '../common';
+import type { AcpModes } from './connection';
+import { connectAcp } from './connection';
 import type { AgentEvent } from './manager';
 import { createAgentManager, sessionAccess } from './manager';
 import { openAgentStore } from './store';
@@ -172,7 +174,12 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
       return send({ jsonrpc: '2.0', id: message.id, error: { code: -32002, message: 'Session not found' } });
     case 'session/new':
       gateServer = message.params.mcpServers[0];
-      return reply({ sessionId: 'new-session', configOptions: configOptions() });
+      return reply({
+        sessionId: 'new-session',
+        configOptions: configOptions(),
+        // Like the Claude adapter; Grok offers no session modes.
+        ...(process.argv[3] === 'no-modes' ? {} : { modes: { currentModeId: 'auto', availableModes: ['default', 'acceptEdits', 'auto', 'bypassPermissions'].map((id) => ({ id, name: id })) } }),
+      });
     case 'session/set_config_option':
       config[message.params.configId] = message.params.value;
       if (message.params.configId === 'model') config.effort = efforts[config.model][0];
@@ -224,12 +231,29 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
 
 const WORKSPACE = 'https://chat.example.com/';
 
+// The session modes of the Claude adapter, as the real launcher maps them.
+const CLAUDE_MODES: AcpModes = {
+  kind: 'session',
+  ids: {
+    'approval-required': 'default',
+    'auto-accept-edits': 'acceptEdits',
+    'auto': 'auto',
+    'full-access': 'bypassPermissions',
+  },
+};
+
 describe('createAgentManager', () => {
   let dir: string;
   let log: string;
   let events: AgentEvent[];
 
-  const setup = (settings?: AgentSettings) => {
+  const setup = (
+    settings?: AgentSettings,
+    {
+      modes = () => CLAUDE_MODES,
+      noModes = false,
+    }: { modes?: (mode: AgentRuntimeMode) => AcpModes; noModes?: boolean } = {}
+  ) => {
     const script = path.join(dir, 'fake-agent.js');
     writeFileSync(script, FAKE_AGENT);
     const store = openAgentStore(':memory:');
@@ -243,7 +267,12 @@ describe('createAgentManager', () => {
       }),
       emit: (event) => events.push(event),
       // Main-process specs run in Electron, so the fake agent runs on the Node from PATH, like npx.
-      getCommand: async () => ({ command: 'node', args: [script, log] }),
+      getCommand: async (_provider, runtimeMode) => ({
+        command: 'node',
+        args: [script, log, ...(noModes ? ['no-modes'] : [])],
+        connect: (child, handlers) =>
+          connectAcp(child, handlers, modes(runtimeMode)),
+      }),
       getSettings: settings && (() => settings),
     });
     return { store, manager };
@@ -329,10 +358,8 @@ describe('createAgentManager', () => {
         'session/set_config_option',
         'session/prompt',
       ]);
-      // Only the workspace tools: no user settings and no built-in shell, file or web tool.
-      expect(sent[2].params._meta).toEqual({
-        claudeCode: { options: { settingSources: [], tools: [] } },
-      });
+      // The agent loads the user's own setup, as in a terminal.
+      expect(sent[2].params._meta).toBeUndefined();
       const prompt = JSON.stringify(sent[5].params.prompt);
       expect(prompt).toContain('You cannot send, edit, delete or react');
       expect(store.getConversation(conversation.id)?.acpSessionId).toBe(
@@ -343,10 +370,9 @@ describe('createAgentManager', () => {
     }
   });
 
-  it('starts the session in the working folder with the built-in tools when the settings allow them', async () => {
+  it('starts the session in the working folder', async () => {
     const { store, manager } = setup({
       ...DEFAULT_AGENT_SETTINGS,
-      claudeCodeTools: true,
       workingFolder: dir,
     });
     const conversation = store.createConversation({
@@ -359,9 +385,6 @@ describe('createAgentManager', () => {
       await manager.prompt(conversation.id, { text: 'Hello' });
       const created = requests().find(({ method }) => method === 'session/new');
       expect(created?.params.cwd).toBe(dir);
-      expect(created?.params._meta).toEqual({
-        claudeCode: { options: { settingSources: [] } },
-      });
     } finally {
       await manager.closeAll();
     }
@@ -370,7 +393,10 @@ describe('createAgentManager', () => {
   it('applies the saved model before the saved effort, and offers only the shown options', async () => {
     const { store, manager } = setup();
     // Saved in this order on purpose: the effort must still follow the model.
-    store.setSetting('agent.config', { effort: 'medium', model: 'sonnet' });
+    store.setSetting('agent.config.claude', {
+      effort: 'medium',
+      model: 'sonnet',
+    });
     const conversation = store.createConversation({
       workspaceUrl: WORKSPACE,
       title: 'Models',
@@ -378,7 +404,7 @@ describe('createAgentManager', () => {
     });
     const current = () =>
       manager
-        .getConfig()
+        .getConfig('claude')
         .map(({ id, currentValue }) => `${id}=${currentValue}`);
 
     try {
@@ -394,12 +420,15 @@ describe('createAgentManager', () => {
       expect(store.getConversation(conversation.id)?.model).toBe('SONNET');
       expect(events).toContainEqual({
         type: 'config',
-        options: manager.getConfig(),
+        provider: 'claude',
+        options: manager.getConfig('claude'),
       });
+      // Another agent keeps its own options.
+      expect(manager.getConfig('codex')).toEqual([]);
 
-      await manager.setConfig('effort', 'low');
+      await manager.setConfig('claude', 'effort', 'low');
       expect(current()).toEqual(['model=sonnet', 'effort=low']);
-      expect(store.getSetting('agent.config')).toEqual({
+      expect(store.getSetting('agent.config.claude')).toEqual({
         effort: 'low',
         model: 'sonnet',
       });
@@ -788,7 +817,7 @@ describe('createAgentManager', () => {
     try {
       const turn = manager.prompt(conversation.id, { text: 'ask:Bash [ls]' });
       const requestId = await waitingRequest();
-      settings.claudeCodeTools = true;
+      settings.workingFolder = dir;
       await manager.closeIdle();
       await manager.respondToPermission(conversation.id, requestId, 'allow');
       await expect(turn).resolves.toBe('end_turn');
@@ -796,12 +825,106 @@ describe('createAgentManager', () => {
       await manager.prompt(conversation.id, { text: 'Hello' });
       expect(created()).toHaveLength(2);
       expect(new Set(created().map(({ pid }) => pid)).size).toBe(2);
-      expect(created()[1].params._meta).toEqual({
-        claudeCode: { options: { settingSources: [] } },
-      });
+      expect(created()[1].params.cwd).toBe(dir);
     } finally {
       await manager.closeAll();
     }
+  });
+
+  it('skips the session mode for an agent that offers none', async () => {
+    const { store, manager } = setup(undefined, {
+      noModes: true,
+      modes: (mode) => ({ kind: 'launch', mode }),
+    });
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Grok',
+      agent: 'grok',
+    });
+
+    try {
+      await expect(
+        manager.prompt(conversation.id, { text: 'Hello' })
+      ).resolves.toBe('end_turn');
+      expect(requests().map(({ method }) => method)).not.toContain(
+        'session/set_mode'
+      );
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it('applies the access mode of the conversation, also while its session runs', async () => {
+    const { store, manager } = setup();
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Modes',
+      agent: 'claude',
+    });
+    const modeIds = () =>
+      requests()
+        .filter(({ method }) => method === 'session/set_mode')
+        .map(({ params }) => params.modeId);
+
+    try {
+      await manager.prompt(conversation.id, { text: 'Hello' });
+      expect(modeIds()).toEqual(['default']);
+
+      await manager.setRuntimeMode(conversation.id, 'auto-accept-edits');
+      expect(modeIds()).toEqual(['default', 'acceptEdits']);
+      expect(store.getConversation(conversation.id)?.runtimeMode).toBe(
+        'auto-accept-edits'
+      );
+      // The same process goes on with the new mode.
+      expect(new Set(requests().map(({ pid }) => pid)).size).toBe(1);
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it('starts the agent again for a mode that it takes only when it starts', async () => {
+    const launched: AgentRuntimeMode[] = [];
+    const { store, manager } = setup(undefined, {
+      noModes: true,
+      modes: (mode) => {
+        launched.push(mode);
+        return { kind: 'launch', mode };
+      },
+    });
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Restart',
+      agent: 'grok',
+    });
+    const created = () =>
+      requests().filter(({ method }) => method === 'session/new');
+
+    try {
+      await manager.prompt(conversation.id, { text: 'Hello' });
+      await manager.setRuntimeMode(conversation.id, 'full-access');
+      await manager.prompt(conversation.id, { text: 'Again' });
+
+      expect(launched).toEqual(['approval-required', 'full-access']);
+      expect(new Set(created().map(({ pid }) => pid)).size).toBe(2);
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it('refuses a mode that the agent of the conversation does not have', async () => {
+    const { store, manager } = setup();
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Grok',
+      agent: 'grok',
+    });
+
+    await expect(
+      manager.setRuntimeMode(conversation.id, 'auto-accept-edits')
+    ).rejects.toThrow('This agent cannot run in this mode.');
+    expect(store.getConversation(conversation.id)?.runtimeMode).toBe(
+      'approval-required'
+    );
   });
 
   it('stops the idle agent of another conversation when a new one starts', async () => {
@@ -848,43 +971,15 @@ describe('createAgentManager', () => {
 describe('sessionAccess', () => {
   const agentFolder = '/agent';
 
-  it('gives only the workspace when every switch is off', () => {
+  it('runs in the agent folder until the settings give a working folder', () => {
     expect(sessionAccess(DEFAULT_AGENT_SETTINGS, agentFolder)).toEqual({
       cwd: agentFolder,
-      meta: { claudeCode: { options: { settingSources: [], tools: [] } } },
-      env: { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' },
-    });
-  });
-
-  it('keeps the agent folder while the built-in tools are off', () => {
-    expect(
-      sessionAccess(
-        { ...DEFAULT_AGENT_SETTINGS, workingFolder: '/project' },
-        agentFolder
-      ).cwd
-    ).toBe(agentFolder);
-  });
-
-  it('gives the built-in tools in the working folder, or in the agent folder when it is empty', () => {
-    const tools = { ...DEFAULT_AGENT_SETTINGS, claudeCodeTools: true };
-    expect(
-      sessionAccess({ ...tools, workingFolder: ' /project ' }, agentFolder)
-    ).toMatchObject({
-      cwd: '/project',
-      meta: { claudeCode: { options: { settingSources: [] } } },
     });
     expect(
-      sessionAccess(tools, agentFolder).meta.claudeCode.options
-    ).not.toHaveProperty('tools');
-    expect(sessionAccess(tools, agentFolder).cwd).toBe(agentFolder);
-  });
-
-  it('lets the claude.ai connectors load only when their switch is on', () => {
-    expect(
       sessionAccess(
-        { ...DEFAULT_AGENT_SETTINGS, claudeAiConnectors: true },
+        { ...DEFAULT_AGENT_SETTINGS, workingFolder: ' /project ' },
         agentFolder
-      ).env
-    ).toEqual({});
+      )
+    ).toEqual({ cwd: '/project' });
   });
 });

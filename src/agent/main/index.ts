@@ -21,19 +21,23 @@ import { dispatch, listen, select } from '../../store';
 import type {
   AgentActivity,
   AgentCredentials,
+  AgentProvider,
+  AgentRuntimeMode,
   AgentStatus,
   AgentUserCard,
 } from '../common';
 import {
   AGENT_ACTIVITY_CHANGED,
   AGENT_CREDENTIALS_SAVED,
+  AGENT_PROVIDER_NAMES,
+  AGENT_PROVIDERS,
   AGENT_SETTINGS_CHANGED,
+  PROVIDER_RUNTIME_MODES,
 } from '../common';
 import type { AgentTurnNotice } from './activity';
 import { nextAgentActivity, turnNotice, withoutConversation } from './activity';
 import {
   checkClaudeCode,
-  claudeCodeCommand,
   installClaudeCode,
   openClaudeLogin,
 } from './claudeCode';
@@ -47,6 +51,7 @@ import {
   mentionAvatarUrl,
   searchMentions,
 } from './mentions';
+import { providerCommand, providerStatuses } from './providers';
 import type { AgentStore } from './store';
 import { openAgentStore } from './store';
 import {
@@ -56,8 +61,6 @@ import {
   takePendingHandOff,
   views,
 } from './views';
-
-const AGENT_NAME = 'claude';
 
 const findServer = (workspaceUrl: string) =>
   select(({ servers }) => servers.find(({ url }) => url === workspaceUrl));
@@ -107,12 +110,25 @@ const readCredentials = async (workspaceUrl: string) => {
   return credentials;
 };
 
+const agentSettings = () => select(({ agentSettings }) => agentSettings);
+
 // A developer can run another ACP agent with a JSON array, e.g. ["/path/to/agent", "--flag"].
-const agentCommand = async (): Promise<AgentCommand> => {
+const agentCommand = async (
+  provider: AgentProvider,
+  runtimeMode: AgentRuntimeMode
+): Promise<AgentCommand> => {
   const custom = process.env.ROCKETCHAT_DESKTOP_AGENT_COMMAND;
-  if (!custom) return claudeCodeCommand();
-  const [command, ...args] = JSON.parse(custom) as string[];
-  return { command, args };
+  if (custom) {
+    const [command, ...args] = JSON.parse(custom) as string[];
+    return { command, args };
+  }
+  const settings = agentSettings().providers[provider];
+  if (!settings.enabled) {
+    throw new Error(
+      `${AGENT_PROVIDER_NAMES[provider]} is turned off in Settings > Agent.`
+    );
+  }
+  return providerCommand(provider, settings, runtimeMode);
 };
 
 let store: AgentStore | undefined;
@@ -224,7 +240,7 @@ const getManager = () => {
     workingDirectory: path.join(app.getPath('userData'), 'agent', 'workspace'),
     getCredentials: async (workspaceUrl) => readCredentials(workspaceUrl),
     getCommand: agentCommand,
-    getSettings: () => select(({ agentSettings }) => agentSettings),
+    getSettings: agentSettings,
     emit: (event) => {
       if (event.type === 'status') {
         trackStatus(event.conversationId, event.status);
@@ -237,6 +253,12 @@ const getManager = () => {
 
 const requireEnabled = () => {
   if (!isAgentEnabled()) throw new Error('The agent needs Developer Mode.');
+};
+
+const requireProvider = (provider: unknown) => {
+  if (!AGENT_PROVIDERS.includes(provider as AgentProvider)) {
+    throw new Error('Unknown agent.');
+  }
 };
 
 const verifyToken = async (
@@ -292,15 +314,34 @@ export const setupAgent = () => {
     );
   });
 
-  handle('agent/create-conversation', async (_, workspaceUrl, title) => {
+  handle(
+    'agent/create-conversation',
+    async (_, workspaceUrl, title, provider, runtimeMode) => {
+      requireEnabled();
+      requireProvider(provider);
+      if (!PROVIDER_RUNTIME_MODES[provider].includes(runtimeMode)) {
+        throw new Error('This agent cannot run in this mode.');
+      }
+      const { userId } = await readCredentials(workspaceUrl);
+      return getStore().createConversation({
+        workspaceUrl,
+        userId,
+        title,
+        agent: provider,
+        runtimeMode,
+      });
+    }
+  );
+
+  handle('agent/set-runtime-mode', async (_, conversationId, runtimeMode) => {
     requireEnabled();
-    const { userId } = await readCredentials(workspaceUrl);
-    return getStore().createConversation({
-      workspaceUrl,
-      userId,
-      title,
-      agent: AGENT_NAME,
-    });
+    await requireOwnConversation(conversationId);
+    await getManager().setRuntimeMode(conversationId, runtimeMode);
+  });
+
+  handle('agent/provider-status', async (_, refresh) => {
+    requireEnabled();
+    return providerStatuses(agentSettings().providers, refresh);
   });
 
   // Delete sits behind a context menu and a confirmation, so one stray click deletes nothing.
@@ -600,16 +641,18 @@ export const setupAgent = () => {
     );
   });
 
-  handle('agent/get-config', async () => {
+  handle('agent/get-config', async (_, provider) => {
     requireEnabled();
-    return getManager().getConfig();
+    requireProvider(provider);
+    return getManager().getConfig(provider);
   });
 
-  handle('agent/set-config', async (_, configId, value) => {
+  handle('agent/set-config', async (_, provider, configId, value) => {
     requireEnabled();
+    requireProvider(provider);
     const manager = getManager();
-    await manager.setConfig(configId, value);
-    return manager.getConfig();
+    await manager.setConfig(provider, configId, value);
+    return manager.getConfig(provider);
   });
 
   handle('agent/cancel', async (_, conversationId) => {
@@ -624,8 +667,12 @@ export const setupAgent = () => {
   );
 
   // A developer's own agent command skips the check, because it may not use Claude Code.
+  // The guide helps to set up Claude Code; the picker tells what each other agent needs.
   handle('agent/check-setup', async () =>
-    process.env.ROCKETCHAT_DESKTOP_AGENT_COMMAND ? null : checkClaudeCode()
+    process.env.ROCKETCHAT_DESKTOP_AGENT_COMMAND ||
+    !agentSettings().providers.claude.enabled
+      ? null
+      : checkClaudeCode()
   );
 
   handle('agent/install-claude-code', async () => {

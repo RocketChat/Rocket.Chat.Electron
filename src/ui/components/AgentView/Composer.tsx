@@ -2,7 +2,6 @@ import {
   Box,
   Button,
   Chip,
-  Icon,
   IconButton,
   TextAreaInput,
 } from '@rocket.chat/fuselage';
@@ -16,15 +15,20 @@ import type {
 } from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSelector } from 'react-redux';
 
-import type { AgentConfigOption, AgentMention } from '../../../agent/common';
+import type {
+  AgentConfigOption,
+  AgentMention,
+  AgentProvider,
+  AgentProviderStatus,
+  AgentRuntimeMode,
+} from '../../../agent/common';
 import { MAX_PROMPT_IMAGES } from '../../../agent/common';
-import type { RootState } from '../../../store/rootReducer';
 import { AttachedImages } from './AttachedImages';
 import { ConfigMenu } from './ConfigMenu';
 import type { MentionTrigger } from './MentionPopup';
 import { MentionPopup, mentionText, useMentionPopup } from './MentionPopup';
+import { RuntimeModeMenu } from './RuntimeModeMenu';
 import { imageFiles, readAttachment } from './attachments';
 
 type ComposerProps = {
@@ -38,6 +42,13 @@ type ComposerProps = {
   onRemoveQuote: () => void;
   images: string[];
   onImagesChange: Dispatch<SetStateAction<string[]>>;
+  provider: AgentProvider;
+  providerStatuses: AgentProviderStatus[];
+  /** A started conversation stays with its agent. */
+  isProviderLocked: boolean;
+  onProviderChange: (provider: AgentProvider) => void;
+  runtimeMode: AgentRuntimeMode;
+  onRuntimeModeChange: (mode: AgentRuntimeMode) => void;
   config: AgentConfigOption[];
   onConfigChange: (configId: string, value: string) => void;
   onError: (message: string) => void;
@@ -60,6 +71,12 @@ export const Composer = ({
   onRemoveQuote,
   images,
   onImagesChange,
+  provider,
+  providerStatuses,
+  isProviderLocked,
+  onProviderChange,
+  runtimeMode,
+  onRuntimeModeChange,
   config,
   onConfigChange,
   onError,
@@ -72,12 +89,6 @@ export const Composer = ({
   inputRef,
 }: ComposerProps) => {
   const { t } = useTranslation();
-  // The footer says when Settings > Agent gives the agent more than the workspace.
-  const access = useSelector(({ agentSettings }: RootState) =>
-    agentSettings.claudeCodeTools || agentSettings.claudeAiConnectors
-      ? 'extraTools'
-      : 'readOnly'
-  );
   const fileInput = useRef<HTMLInputElement>(null);
   const [caret, setCaret] = useState(0);
   const pendingCaret = useRef<number | null>(null);
@@ -322,6 +333,10 @@ export const Composer = ({
           }}
         />
         <ConfigMenu
+          provider={provider}
+          providerStatuses={providerStatuses}
+          isProviderLocked={isProviderLocked}
+          onProviderChange={onProviderChange}
           options={config}
           disabled={disabled}
           onChange={onConfigChange}
@@ -343,19 +358,14 @@ export const Composer = ({
           </Button>
         )}
       </Box>
-      {/* A footer note, so the toolbar keeps one line in the side panel. */}
-      <Box
-        display='flex'
-        alignItems='center'
-        justifyContent='center'
-        gap={4}
-        fontScale='c1'
-        color='hint'
-        title={t(`agent.${access}.description`)}
-        tabIndex={0}
-      >
-        <Icon name={access === 'readOnly' ? 'lock' : 'warning'} size='x12' />
-        {t(`agent.${access}.label`)}
+      {/* In the footer, so the toolbar keeps one line in the side panel. */}
+      <Box display='flex' justifyContent='center'>
+        <RuntimeModeMenu
+          provider={provider}
+          mode={runtimeMode}
+          disabled={disabled}
+          onChange={onRuntimeModeChange}
+        />
       </Box>
     </Box>
   );

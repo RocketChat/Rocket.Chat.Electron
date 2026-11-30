@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import {
+  claudeAuthLabel,
   findExecutable,
   findTools,
   loginShellCandidates,
@@ -142,9 +143,10 @@ unix('findTools', () => {
     }
     return folder;
   };
+  const VERSION = '2.1.0 (Claude Code)';
   const claude = (loggedIn: boolean) =>
     // Like the real CLI, the status command exits with 1 when nobody is logged in.
-    `[ "$1" = auth ] && echo '{"loggedIn": ${loggedIn}}' && exit ${loggedIn ? 0 : 1}; exit 0\n`;
+    `[ "$1" = --version ] && echo '${VERSION}' && echo 'second line'\n[ "$1" = auth ] && echo '{"loggedIn": ${loggedIn}}' && exit ${loggedIn ? 0 : 1}; exit 0\n`;
 
   it('names the first thing the user must install or do', async () => {
     await expect(findTools(tools('none', {}))).resolves.toEqual({
@@ -155,11 +157,12 @@ unix('findTools', () => {
     ).resolves.toEqual({ problem: 'claude-broken' });
     await expect(
       findTools(tools('no-node', { claude: claude(true) }))
-    ).resolves.toEqual({ problem: 'node' });
+    ).resolves.toEqual({ problem: 'node', version: VERSION });
 
     const loggedOut = tools('logged-out', { claude: claude(false), npx: '' });
     await expect(findTools(loggedOut, { checkLogin: true })).resolves.toEqual({
       problem: 'login',
+      version: VERSION,
     });
     // Only the setup check asks for the login; the agent start reports it itself.
     await expect(findTools(loggedOut)).resolves.toMatchObject({
@@ -174,6 +177,49 @@ unix('findTools', () => {
       PATH: ready,
       claude: path.join(ready, 'claude'),
       npx: path.join(ready, 'npx'),
+      version: VERSION,
     });
+  });
+
+  it('checks the given executable with the given environment instead of the one on PATH', async () => {
+    const folder = tools('override', {
+      npx: '',
+      // Logged in only with the configuration folder that the settings name.
+      custom: `[ "$1" = auth ] && [ "$CLAUDE_CONFIG_DIR" = /custom ] && echo '{"loggedIn": true}' && exit 0\n[ "$1" = auth ] && echo '{"loggedIn": false}' && exit 1; exit 0\n`,
+    });
+    const executable = path.join(folder, 'custom');
+    await expect(
+      findTools(folder, { checkLogin: true, executable })
+    ).resolves.toEqual({ problem: 'login', version: '' });
+    await expect(
+      findTools(folder, {
+        checkLogin: true,
+        executable,
+        env: { CLAUDE_CONFIG_DIR: '/custom' },
+      })
+    ).resolves.toMatchObject({ problem: null, claude: executable });
+    await expect(
+      findTools(folder, { executable: path.join(folder, 'missing') })
+    ).resolves.toEqual({ problem: 'claude' });
+  });
+});
+
+describe('claudeAuthLabel', () => {
+  it.each([
+    [
+      { authMethod: 'claude.ai', subscriptionType: 'team' },
+      'Claude Team Subscription',
+    ],
+    [{ subscriptionType: 'max20' }, 'Claude Ultra Subscription'],
+    [
+      { subscriptionType: 'claude_pro_subscription' },
+      'Claude Pro Subscription',
+    ],
+    [{ subscriptionType: 'student' }, 'Claude Student Subscription'],
+    [{ authMethod: 'api_key', subscriptionType: 'team' }, 'Claude API Key'],
+    [{ apiKeySource: 'ANTHROPIC_API_KEY' }, 'Claude API Key'],
+    [{ authMethod: 'claude.ai' }, undefined],
+  ])('names %j as %s', (status, label) => {
+    expect(claudeAuthLabel(status)).toBe(label);
   });
 });

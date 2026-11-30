@@ -5,13 +5,19 @@ import {
   Dropdown,
   Icon,
   Option,
+  OptionDescriptionBlock,
   TextInput,
 } from '@rocket.chat/fuselage';
 import type { KeyboardEvent } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { AgentConfigOption } from '../../../agent/common';
+import type {
+  AgentConfigOption,
+  AgentProvider,
+  AgentProviderStatus,
+} from '../../../agent/common';
+import { AGENT_PROVIDERS, AGENT_PROVIDER_NAMES } from '../../../agent/common';
 
 /**
  * The agent offers every model the account can use, older versions too. The menu
@@ -37,25 +43,36 @@ const currentName = (option: AgentConfigOption) => {
   return (item.value === 'default' && item.description) || item.name;
 };
 
-const Backdrop = styled.div`
+export const Backdrop = styled.div`
   position: fixed;
   inset: 0;
   z-index: 10;
 `;
 
-const PanelLayer = styled.div`
+export const PanelLayer = styled.div`
   position: fixed;
   z-index: 11;
 `;
 
 type ConfigMenuProps = {
+  provider: AgentProvider;
+  /** An agent with a status other than ready cannot start a conversation. */
+  providerStatuses: AgentProviderStatus[];
+  /** A started conversation stays with its agent. */
+  isProviderLocked: boolean;
+  onProviderChange: (provider: AgentProvider) => void;
+  /** The model and effort of the shown agent; empty before that agent ever started. */
   options: AgentConfigOption[];
   disabled: boolean;
   onChange: (configId: string, value: string) => void;
 };
 
-/** The model and its effort, in one panel above the composer. */
+/** The agent, its model and its effort, in one panel above the composer. */
 export const ConfigMenu = ({
+  provider,
+  providerStatuses,
+  isProviderLocked,
+  onProviderChange,
   options,
   disabled,
   onChange,
@@ -86,7 +103,27 @@ export const ConfigMenu = ({
     return () => document.removeEventListener('keydown', handleKeyDown);
   });
 
-  if (!model && !effort) return null;
+  const providerChoice = (item: AgentProvider) => {
+    const status = providerStatuses.find((entry) => entry.provider === item);
+    const isNotReady = !!status && status.state !== 'ready';
+    if (item === provider) {
+      return { isDisabled: false, hint: isNotReady ? status.message : null };
+    }
+    if (isProviderLocked) {
+      return {
+        isDisabled: true,
+        hint: t('agent.provider.locked', {
+          agent: AGENT_PROVIDER_NAMES[provider],
+        }),
+      };
+    }
+    return {
+      isDisabled: isNotReady,
+      hint: isNotReady
+        ? status.message ?? t('agent.provider.unavailable')
+        : null,
+    };
+  };
 
   const term = search.trim().toLowerCase();
   // The search reaches every version the agent offers; the plain list keeps the newest.
@@ -96,12 +133,13 @@ export const ConfigMenu = ({
         ({ name, description }) =>
           !term || `${name} ${description ?? ''}`.toLowerCase().includes(term)
       );
-  const label = [
-    model && currentName(model),
-    effort && effort.currentValue !== 'default' && currentName(effort),
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const label =
+    [
+      model && currentName(model),
+      effort && effort.currentValue !== 'default' && currentName(effort),
+    ]
+      .filter(Boolean)
+      .join(' · ') || AGENT_PROVIDER_NAMES[provider];
 
   const pickModel = (value: string) => {
     if (model && value !== model.currentValue) onChange(model.id, value);
@@ -138,10 +176,10 @@ export const ConfigMenu = ({
         disabled={disabled}
         aria-haspopup='dialog'
         aria-expanded={isOpen}
-        title={t('agent.model.title')}
+        title={`${AGENT_PROVIDER_NAMES[provider]} · ${t('agent.model.title')}`}
         onClick={() => (isOpen ? close() : setIsOpen(true))}
       >
-        {label || t('agent.model.title')}
+        {label}
       </Button>
       {isOpen && (
         <>
@@ -155,6 +193,47 @@ export const ConfigMenu = ({
                 flexDirection='column'
                 style={{ width: 'min(480px, 90vw)' }}
               >
+                <Box
+                  is='ul'
+                  role='listbox'
+                  aria-label={t('agent.provider.title')}
+                  padding={8}
+                  margin={0}
+                  borderBlockEndWidth={model || effort ? 1 : 0}
+                  borderColor='extra-light'
+                  style={{ listStyle: 'none' }}
+                >
+                  {AGENT_PROVIDERS.map((item) => {
+                    const isCurrent = item === provider;
+                    const { isDisabled, hint } = providerChoice(item);
+                    const pick = () =>
+                      !isCurrent && !isDisabled && onProviderChange(item);
+                    return (
+                      <Option
+                        key={item}
+                        role='option'
+                        tabIndex={isDisabled ? -1 : 0}
+                        selected={isCurrent}
+                        disabled={isDisabled}
+                        aria-disabled={isDisabled}
+                        label={
+                          <>
+                            {AGENT_PROVIDER_NAMES[item]}
+                            {hint && (
+                              <OptionDescriptionBlock>
+                                {hint}
+                              </OptionDescriptionBlock>
+                            )}
+                          </>
+                        }
+                        onClick={pick}
+                        onKeyDown={choiceKeys(pick)}
+                      >
+                        {isCurrent && <Icon name='check' size='x16' />}
+                      </Option>
+                    );
+                  })}
+                </Box>
                 <Box display='flex' style={{ minHeight: 0 }}>
                   {model && (
                     <Box

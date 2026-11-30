@@ -10,22 +10,84 @@ export const AGENT_CREDENTIALS_SAVED = 'agent/credentials-saved';
 export const AGENT_ACTIVITY_CHANGED = 'agent/activity-changed';
 export const AGENT_SETTINGS_CHANGED = 'agent/settings-changed';
 
-/** What the agent may use beyond the workspace; everything is off until a developer turns it on. */
+/** The coding agents that the panel can run, each one installed by the user. */
+export const AGENT_PROVIDERS = ['claude', 'codex', 'grok'] as const;
+export type AgentProvider = (typeof AGENT_PROVIDERS)[number];
+
+export const AGENT_PROVIDER_NAMES: Record<AgentProvider, string> = {
+  claude: 'Claude Code',
+  codex: 'Codex',
+  grok: 'Grok',
+};
+
+/** How much the agent may do before it asks the user, from the strictest to the freest. */
+export const AGENT_RUNTIME_MODES = [
+  'approval-required',
+  'auto-accept-edits',
+  'auto',
+  'full-access',
+] as const;
+export type AgentRuntimeMode = (typeof AGENT_RUNTIME_MODES)[number];
+
+/** The modes each agent can run in. Grok has no mode that only accepts edits. */
+export const PROVIDER_RUNTIME_MODES: Record<
+  AgentProvider,
+  readonly AgentRuntimeMode[]
+> = {
+  claude: AGENT_RUNTIME_MODES,
+  codex: AGENT_RUNTIME_MODES,
+  grok: ['approval-required', 'auto', 'full-access'],
+};
+
+export type AgentProviderSettings = {
+  enabled: boolean;
+  /** The agent's executable; empty means the one found on PATH. */
+  binaryPath: string;
+  /** The agent's own configuration folder (CLAUDE_CONFIG_DIR, CODEX_HOME); empty means its default. Grok has none. */
+  homePath: string;
+  /** More arguments for the agent, as the user types them in a terminal. Grok has none. */
+  launchArgs: string;
+};
+
 export type AgentSettings = {
-  /** Claude Code's built-in tools: shell, files, web and subagents. */
-  claudeCodeTools: boolean;
-  /** The connectors of the user's claude.ai account. */
-  claudeAiConnectors: boolean;
-  /** The folder where the built-in tools run; empty means the agent's own folder. */
+  /** The folder where the agent runs; empty means the agent's own folder. */
   workingFolder: string;
   /** The prompts a new conversation offers, one per entry; absent means the translated defaults. */
   starterPrompts?: string[];
+  providers: Record<AgentProvider, AgentProviderSettings>;
+  /** The agent and the mode of a new conversation. */
+  defaultProvider: AgentProvider;
+  defaultRuntimeMode: AgentRuntimeMode;
 };
 
+const providerDefaults = (enabled: boolean): AgentProviderSettings => ({
+  enabled,
+  binaryPath: '',
+  homePath: '',
+  launchArgs: '',
+});
+
 export const DEFAULT_AGENT_SETTINGS: AgentSettings = {
-  claudeCodeTools: false,
-  claudeAiConnectors: false,
   workingFolder: '',
+  providers: {
+    claude: providerDefaults(true),
+    codex: providerDefaults(true),
+    grok: providerDefaults(false),
+  },
+  defaultProvider: 'claude',
+  // Workspace messages from other people reach the agent, so it asks before it acts.
+  defaultRuntimeMode: 'approval-required',
+};
+
+/** Whether an agent can start, from its version and login checks. */
+export type AgentProviderStatus = {
+  provider: AgentProvider;
+  state: 'ready' | 'disabled' | 'not-installed' | 'not-authenticated' | 'error';
+  version: string | null;
+  /** How the agent logs in, by product name, such as "Claude Team Subscription"; null when unknown. */
+  authLabel: string | null;
+  /** What the user must do, in English, for a state other than ready. */
+  message: string | null;
 };
 
 /**
@@ -51,7 +113,8 @@ export type AgentConversation = {
   id: string;
   workspaceUrl: string;
   title: string;
-  agent: string;
+  agent: AgentProvider;
+  runtimeMode: AgentRuntimeMode;
   /** The model of the last prompt, as the agent names it. */
   model: string | null;
   /** When the user pinned the conversation to the top of the list, or null. */
@@ -193,7 +256,7 @@ export type AgentPanelEvent =
       message?: string;
       errorKind?: AgentErrorKind;
     }
-  | { type: 'config'; options: AgentConfigOption[] };
+  | { type: 'config'; provider: AgentProvider; options: AgentConfigOption[] };
 
 /** What "Send to agent" hands to the panel. */
 export type AgentHandOff = {

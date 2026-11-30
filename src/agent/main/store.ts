@@ -3,11 +3,14 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
+import type { AgentProvider, AgentRuntimeMode } from '../common';
+
 export type Conversation = {
   id: string;
   workspaceUrl: string;
   title: string;
-  agent: string;
+  agent: AgentProvider;
+  runtimeMode: AgentRuntimeMode;
   /** The workspace user whose token the agent reads with; only that user sees the conversation. */
   userId: string | null;
   acpSessionId: string | null;
@@ -93,7 +96,8 @@ type ConversationRow = {
   id: string;
   workspace_url: string;
   title: string;
-  agent: string;
+  agent: AgentProvider;
+  runtime_mode: AgentRuntimeMode;
   user_id: string | null;
   acp_session_id: string | null;
   model: string | null;
@@ -117,6 +121,7 @@ const toConversation = (row: ConversationRow): Conversation => ({
   workspaceUrl: row.workspace_url,
   title: row.title,
   agent: row.agent,
+  runtimeMode: row.runtime_mode,
   userId: row.user_id,
   acpSessionId: row.acp_session_id,
   model: row.model,
@@ -167,6 +172,11 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     db.exec('ALTER TABLE conversations ADD COLUMN user_id TEXT');
   if (!columns.some(({ name }) => name === 'pinned_at'))
     db.exec('ALTER TABLE conversations ADD COLUMN pinned_at INTEGER');
+  // Conversations from before the access modes asked first.
+  if (!columns.some(({ name }) => name === 'runtime_mode'))
+    db.exec(
+      "ALTER TABLE conversations ADD COLUMN runtime_mode TEXT NOT NULL DEFAULT 'approval-required'"
+    );
   // No agent runs before the store opens, so a question still waiting lost its turn.
   db.exec(
     `UPDATE entries SET data = json_set(data, '$.status', 'cancelled')
@@ -182,22 +192,25 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     userId = null,
     title,
     agent,
+    runtimeMode = 'approval-required',
   }: {
     workspaceUrl: string;
     userId?: string | null;
     title: string;
-    agent: string;
+    agent: AgentProvider;
+    runtimeMode?: AgentRuntimeMode;
   }): Conversation => {
     const id = randomUUID();
     const at = now();
     db.prepare(
-      'INSERT INTO conversations (id, workspace_url, user_id, title, agent, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
-    ).run(id, workspaceUrl, userId, title, agent, at, at);
+      'INSERT INTO conversations (id, workspace_url, user_id, title, agent, runtime_mode, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(id, workspaceUrl, userId, title, agent, runtimeMode, at, at);
     return {
       id,
       workspaceUrl,
       title,
       agent,
+      runtimeMode,
       userId,
       acpSessionId: null,
       model: null,
@@ -293,6 +306,13 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
   const setModel = (id: string, model: string) => {
     db.prepare('UPDATE conversations SET model = ? WHERE id = ?').run(
       model,
+      id
+    );
+  };
+
+  const setRuntimeMode = (id: string, runtimeMode: AgentRuntimeMode) => {
+    db.prepare('UPDATE conversations SET runtime_mode = ? WHERE id = ?').run(
+      runtimeMode,
       id
     );
   };
@@ -443,6 +463,7 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     claimConversations,
     setSessionId,
     setModel,
+    setRuntimeMode,
     renameConversation,
     setPinned,
     deleteConversation,

@@ -357,23 +357,54 @@
           "closed": "Fechado"
         }
       },
-      "agentClaudeCodeTools": {
-        "title": "Ferramentas do Claude Code",
-        "description": "Permite que o agente execute comandos no terminal, leia e altere arquivos e pesquise na web neste computador. Cada comando e cada alteração de arquivo pede sua permissão antes."
+      "agentDefaultProvider": {
+        "title": "Agente padrão",
+        "description": "O agente de uma nova conversa. Você pode escolher outro no menu de modelos do campo de mensagem."
+      },
+      "agentDefaultRuntimeMode": {
+        "title": "Acesso padrão",
+        "description": "O que o agente de uma nova conversa pode fazer antes de perguntar a você."
       },
       "agentWorkingFolder": {
         "title": "Pasta de trabalho",
-        "description": "A pasta onde as ferramentas do Claude Code são executadas. Deixe vazio para usar a pasta do próprio agente.",
+        "description": "A pasta onde o agente é executado. Deixe vazio para usar a pasta do próprio agente.",
         "placeholder": "/caminho/da/pasta"
-      },
-      "agentClaudeAiConnectors": {
-        "title": "Conectores do claude.ai",
-        "description": "Permite que o agente use os conectores da sua conta claude.ai, por exemplo agenda ou documentos. Alguns conectores podem alterar dados fora deste workspace."
       },
       "agentStarterPrompts": {
         "title": "Sugestões iniciais",
         "description": "As sugestões que uma nova conversa oferece. Escreva uma sugestão por linha. Deixe o campo vazio para não mostrar sugestões.",
         "restore": "Restaurar padrões"
+      },
+      "agentProvider": {
+        "status": {
+          "checking": "Verificando…",
+          "ready": "Pronto, versão {{version}}",
+          "readyNoVersion": "Pronto",
+          "unavailable": "Indisponível",
+          "authenticated": "Autenticado · {{method}} · versão {{version}}",
+          "authenticatedNoVersion": "Autenticado · {{method}}",
+          "disabled": "Desativado"
+        },
+        "checkAgain": "Verificar novamente",
+        "checkAgainAgent": "Verificar {{agent}} novamente",
+        "enabled": {
+          "title": "Ativado",
+          "description": "Oferece o {{agent}} no painel do agente."
+        },
+        "options": "Opções de inicialização",
+        "binaryPath": {
+          "title": "Caminho do executável",
+          "description": "O executável do {{agent}}. Deixe vazio para usar o que está no seu PATH."
+        },
+        "homePath": {
+          "title": "Caminho de {{variable}}",
+          "description": "A pasta onde o {{agent}} guarda a configuração. Deixe vazio para usar {{folder}}."
+        },
+        "launchArgs": {
+          "title": "Argumentos de inicialização",
+          "description": "Argumentos extras para {{command}} quando uma sessão começa.",
+          "placeholder": "ex.: {{example}}"
+        }
       }
     },
     "sections": {
@@ -804,13 +835,29 @@
     "config": {
       "title": "Modelo e esforço"
     },
-    "readOnly": {
-      "label": "Somente leitura",
-      "description": "O agente lê este workspace com o seu token de acesso.\nEle não pode enviar, editar, excluir nem reagir a nada."
+    "runtimeMode": {
+      "title": "Acesso",
+      "approval-required": {
+        "label": "Supervisionado",
+        "description": "Pergunta antes de comandos e alterações de arquivos."
+      },
+      "auto-accept-edits": {
+        "label": "Aceitar edições automaticamente",
+        "description": "Aprova edições automaticamente e pergunta antes de outras ações."
+      },
+      "auto": {
+        "label": "Automático",
+        "description": "Agentes compatíveis aprovam ações de rotina; os outros continuam perguntando."
+      },
+      "full-access": {
+        "label": "Acesso total",
+        "description": "Permite comandos e edições sem perguntar."
+      }
     },
-    "extraTools": {
-      "label": "Ferramentas extras ativas",
-      "description": "O agente lê este workspace com seu token de acesso e não pode alterá-lo.\nConfigurações > Agente também dá a ele ferramentas do Claude Code ou conectores do claude.ai. Cada comando e alteração de arquivo pede permissão antes."
+    "provider": {
+      "title": "Agente",
+      "locked": "Esta conversa continua com {{agent}}",
+      "unavailable": "Indisponível"
     },
     "mention": {
       "people": "Pessoas",

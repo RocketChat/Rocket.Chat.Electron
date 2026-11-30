@@ -287,15 +287,24 @@ export const createAgentManager = ({
       shell: process.platform === 'win32',
       windowsHide: true,
     });
-    // A missing command emits only `error`; unhandled, it would end the main process.
-    const spawnFailed = new Promise<never>((_, reject) => {
-      child.once('error', reject);
-    });
-    spawnFailed.catch(() => undefined);
     let stderrTail = '';
     child.stderr?.on('data', (chunk: Buffer) => {
       stderrTail = (stderrTail + chunk.toString()).slice(-2000);
     });
+    // A missing command emits only `error`; unhandled, it would end the main process. On
+    // Windows the command runs in a shell, which reports a missing command and exits.
+    const spawnFailed = new Promise<never>((_, reject) => {
+      child.once('error', reject);
+      child.once('close', (code) =>
+        reject(
+          new Error(
+            stderrTail.trim().replace(/\s+/g, ' ') ||
+              `The agent stopped before it started (exit code ${code}).`
+          )
+        )
+      );
+    });
+    spawnFailed.catch(() => undefined);
 
     const permissions = new Map<string, (optionId: string | null) => void>();
     let onUpdate: (update: SessionUpdate) => void = () => undefined;

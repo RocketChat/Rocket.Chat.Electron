@@ -525,7 +525,28 @@ describe('createAgentManager', () => {
     });
     await expect(
       noCommand.prompt(conversation.id, { text: 'Hello' })
-    ).rejects.toThrow(/ENOENT/);
+    ).rejects.toThrow(/ENOENT|not recognized/);
+    expect(statuses().pop()).toBe('error');
+
+    const exitsEarly = path.join(dir, 'exits-early.js');
+    writeFileSync(
+      exitsEarly,
+      "process.stderr.write('The agent cannot start.\\n'); process.exit(3);"
+    );
+    const earlyExit = createAgentManager({
+      store,
+      workingDirectory: path.join(dir, 'workspace'),
+      getCredentials: async (workspaceUrl) => ({
+        workspaceUrl,
+        userId: 'U',
+        token: 'T',
+      }),
+      emit: (event) => events.push(event),
+      getCommand: async () => ({ command: 'node', args: [exitsEarly] }),
+    });
+    await expect(
+      earlyExit.prompt(conversation.id, { text: 'Hello' })
+    ).rejects.toThrow('The agent cannot start.');
     expect(statuses().pop()).toBe('error');
 
     const noClaude = createAgentManager({

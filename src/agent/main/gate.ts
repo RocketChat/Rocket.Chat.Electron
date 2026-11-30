@@ -158,7 +158,6 @@ const GROUP_USERNAMES = new Set(['all', 'here']);
 export const collectPeople = (value: unknown): SeenPerson[] => {
   const people = new Map<string, SeenPerson>();
   const walk = (node: unknown) => {
-    if (Array.isArray(node)) node.forEach(walk);
     if (!node || typeof node !== 'object') return;
     const { username, name } = node as Record<string, unknown>;
     if (

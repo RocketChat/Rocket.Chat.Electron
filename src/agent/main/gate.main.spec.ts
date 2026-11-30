@@ -698,6 +698,26 @@ describe('collectPeople', () => {
       })
     ).toEqual([{ username: 'ann.b', name: 'Ann Brown' }, { username: 'carl' }]);
   });
+
+  it('visits each element of nested arrays once', () => {
+    const user = { username: 'ann.b' };
+    let visits = 0;
+    Object.defineProperty(user, 'name', {
+      enumerable: true,
+      get: () => {
+        visits += 1;
+        return 'Ann Brown';
+      },
+    });
+    let nested: unknown = user;
+    for (let depth = 0; depth < 10; depth += 1) nested = [nested];
+
+    expect(collectPeople(nested)).toEqual([
+      { username: 'ann.b', name: 'Ann Brown' },
+    ]);
+    // Each visit of the user object reads its name twice; 10 nested arrays add no visit.
+    expect(visits).toBe(2);
+  });
 });
 
 describe('createGate people', () => {

@@ -2,6 +2,8 @@ import { Box, Chip } from '@rocket.chat/fuselage';
 
 import type { AgentEntry } from '../../../agent/common';
 import { AttachedImages } from './AttachedImages';
+import { CopyButton } from './CopyButton';
+import { RevealOnHover } from './styles';
 
 const strings = (data: unknown, key: 'links' | 'images'): string[] => {
   const list = (data as Record<string, unknown> | undefined)?.[key];
@@ -11,7 +13,7 @@ const strings = (data: unknown, key: 'links' | 'images'): string[] => {
 };
 
 export const UserRow = ({ entry }: { entry: AgentEntry }) => (
-  <Box display='flex' justifyContent='flex-end'>
+  <RevealOnHover>
     <Box
       display='flex'
       flexDirection='column'
@@ -42,5 +44,6 @@ export const UserRow = ({ entry }: { entry: AgentEntry }) => (
         </Box>
       )}
     </Box>
-  </Box>
+    <CopyButton text={entry.text} />
+  </RevealOnHover>
 );

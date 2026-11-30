@@ -44,6 +44,23 @@ export const Details = styled.details`
   ${CODE_COLORS}
 `;
 
+// A row whose action button stays hidden until the pointer or the keyboard reaches the row.
+export const RevealOnHover = styled.div`
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 4px;
+
+  & > button {
+    opacity: 0;
+  }
+
+  &:hover > button,
+  &:focus-within > button {
+    opacity: 1;
+  }
+`;
+
 // A conversation card: highlighted on hover and when it is the open one.
 export const ConversationCard = styled.li`
   border-radius: 8px;

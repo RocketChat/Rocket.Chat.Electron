@@ -346,7 +346,8 @@ export const AgentMarkdown = ({
     );
     const chips = anchors.flatMap((anchor, index) => {
       const chip = anchorChips[index];
-      if (!chip) return [];
+      // Clearing the text would detach the image slot inside the link.
+      if (!chip || anchor.querySelector('[data-agent-image]')) return [];
       anchor.textContent = '';
       anchor.title = anchor.getAttribute('href') ?? '';
       anchor.setAttribute('data-agent-chip', '');

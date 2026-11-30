@@ -1,0 +1,54 @@
+import { renderWithStore } from '../../test-utils';
+import { AgentMarkdown } from './AgentMarkdown';
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+
+jest.mock('../../../ipc/renderer', () => ({ invoke: jest.fn() }));
+
+// shortcut: marked and marked-highlight are ESM-only and fail under Jest, so the text is already HTML here, upgrade when Jest transforms them.
+jest.mock('marked', () => ({
+  Marked: class {
+    parse(html: string) {
+      return html;
+    }
+
+    walkTokens() {}
+
+    lexer() {
+      return [];
+    }
+  },
+}));
+jest.mock('marked-highlight', () => ({ markedHighlight: () => ({}) }));
+
+const WORKSPACE = 'https://chat.example.com/';
+
+const renderAnswer = (html: string) =>
+  renderWithStore(<AgentMarkdown text={html} conversationId={null} />, {
+    preloadedState: { servers: [{ url: WORKSPACE }] } as never,
+  });
+
+describe('AgentMarkdown workspace links', () => {
+  it('keeps the image inside a link to a workspace room', () => {
+    const { container } = renderAnswer(
+      `<a href="${WORKSPACE}channel/general"><span data-agent-image="https://files.example.com/a.png" data-alt="diagram">diagram</span></a>`
+    );
+    expect(
+      container.querySelector('a[href] span[data-agent-image]')
+    ).not.toBeNull();
+    expect(container.querySelector('[data-agent-chip]')).toBeNull();
+  });
+
+  it('turns a text-only link to a workspace room into a chip', () => {
+    const { container } = renderAnswer(
+      `<a href="${WORKSPACE}channel/general">general</a>`
+    );
+    expect(
+      container
+        .querySelector('a[data-agent-chip]')
+        ?.getAttribute('data-agent-chip-kind')
+    ).toBe('room');
+  });
+});

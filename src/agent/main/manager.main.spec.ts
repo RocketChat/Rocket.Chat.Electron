@@ -296,7 +296,13 @@ describe('createAgentManager', () => {
   });
 
   afterEach(() => {
-    rmSync(dir, { recursive: true, force: true });
+    // Windows keeps the folder locked for a moment after a closed agent process exits.
+    rmSync(dir, {
+      recursive: true,
+      force: true,
+      maxRetries: 20,
+      retryDelay: 100,
+    });
   });
 
   it('starts a new session with the instructions when the saved one cannot load', async () => {

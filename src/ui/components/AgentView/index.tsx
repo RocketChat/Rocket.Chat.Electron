@@ -223,8 +223,9 @@ export const AgentView = ({
   ) => {
     if (key) setDrafts((current) => changeDraft(current, key, change));
   };
+  // Undefined while the agent is asked for its options the first time.
   const [configs, setConfigs] = useState<
-    Record<AgentProvider, AgentConfigOption[]>
+    Record<AgentProvider, AgentConfigOption[] | undefined>
   >({ claude: [], codex: [], grok: [] });
   const [providerStatuses, setProviderStatuses] = useState<
     AgentProviderStatus[]
@@ -499,11 +500,19 @@ export const AgentView = ({
       ...(readyProviders.split(',').filter(Boolean) as AgentProvider[]),
     ]);
     for (const provider of providers) {
+      setConfigs((current) =>
+        current[provider]?.length
+          ? current
+          : { ...current, [provider]: undefined }
+      );
       invoke('agent/get-config', provider)
         .then((options) =>
           setConfigs((current) => ({ ...current, [provider]: options }))
         )
-        .catch((caught) => setError(errorMessage(caught)));
+        .catch((caught) => {
+          setConfigs((current) => ({ ...current, [provider]: [] }));
+          setError(errorMessage(caught));
+        });
     }
   }, [shownProvider, readyProviders]);
 

@@ -1290,7 +1290,8 @@
       "showMore": "Mehr anzeigen",
       "addFavorite": "{{model}} zu den Favoriten hinzufügen",
       "removeFavorite": "{{model}} aus den Favoriten entfernen",
-      "notStarted": "Starten Sie eine Unterhaltung mit {{agent}}, um seine Modelle zu sehen."
+      "loading": "Modelle werden geladen…",
+      "unavailable": "{{agent}} hat seine Modelle nicht gemeldet."
     },
     "setup": {
       "checkAgain": "Erneut prüfen",

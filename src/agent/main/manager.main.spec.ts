@@ -437,6 +437,49 @@ describe('createAgentManager', () => {
     }
   });
 
+  it("reads an agent's options before its first conversation, once, with no prompt", async () => {
+    const { store, manager } = setup();
+
+    const [first, second] = await Promise.all([
+      manager.loadConfig('claude'),
+      manager.loadConfig('claude'),
+    ]);
+
+    expect(first.map(({ id }) => id)).toEqual(['model', 'effort', 'fast']);
+    expect(second).toEqual(first);
+    expect(requests().map(({ method }) => method)).toEqual([
+      'initialize',
+      'session/new',
+    ]);
+    expect(requests()[1].params.mcpServers).toEqual([]);
+    expect(store.getSetting('agent.configOptions.claude')).toEqual(first);
+    expect(events).toContainEqual({
+      type: 'config',
+      provider: 'claude',
+      options: first,
+    });
+    // Saved options need no new session.
+    await manager.loadConfig('claude');
+    expect(requests()).toHaveLength(2);
+  });
+
+  it('has no options for an agent that cannot start', async () => {
+    const store = openAgentStore(':memory:');
+    const manager = createAgentManager({
+      store,
+      workingDirectory: path.join(dir, 'workspace'),
+      getCredentials: async () => {
+        throw new Error('Not reached');
+      },
+      emit: (event) => events.push(event),
+      getCommand: async () => {
+        throw new Error('Install Claude Code and try again.');
+      },
+    });
+
+    await expect(manager.loadConfig('claude')).resolves.toEqual([]);
+  });
+
   it('keeps Fast mode on when the user picked it', async () => {
     const { store, manager } = setup();
     store.setSetting('agent.config.claude', { fast: 'on' });

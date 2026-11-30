@@ -48,8 +48,8 @@ type ComposerProps = {
   onProviderChange: (provider: AgentProvider) => void;
   runtimeMode: AgentRuntimeMode;
   onRuntimeModeChange: (mode: AgentRuntimeMode) => void;
-  /** The model, effort and speed of each agent. */
-  configs: Record<AgentProvider, AgentConfigOption[]>;
+  /** The model, effort and speed of each agent; undefined while the agent is asked. */
+  configs: Record<AgentProvider, AgentConfigOption[] | undefined>;
   onConfigChange: (
     provider: AgentProvider,
     configId: string,

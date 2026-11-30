@@ -1280,7 +1280,8 @@
       "showMore": "Show more",
       "addFavorite": "Add {{model}} to favorites",
       "removeFavorite": "Remove {{model}} from favorites",
-      "notStarted": "Start a conversation with {{agent}} to see its models."
+      "loading": "Loading models…",
+      "unavailable": "{{agent}} did not report its models."
     },
     "setup": {
       "checkAgain": "Check again",

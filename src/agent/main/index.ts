@@ -654,7 +654,7 @@ export const setupAgent = () => {
   handle('agent/get-config', async (_, provider) => {
     requireEnabled();
     requireProvider(provider);
-    return getManager().getConfig(provider);
+    return getManager().loadConfig(provider);
   });
 
   handle('agent/set-config', async (_, provider, configId, value) => {

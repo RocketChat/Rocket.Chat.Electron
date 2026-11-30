@@ -911,7 +911,8 @@
       "showMore": "Mostrar mais",
       "addFavorite": "Adicionar {{model}} aos favoritos",
       "removeFavorite": "Remover {{model}} dos favoritos",
-      "notStarted": "Inicie uma conversa com {{agent}} para ver os modelos dele."
+      "loading": "Carregando modelos…",
+      "unavailable": "{{agent}} não informou os modelos dele."
     },
     "setup": {
       "checkAgain": "Verificar novamente",

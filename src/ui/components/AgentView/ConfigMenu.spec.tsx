@@ -122,6 +122,14 @@ describe('ConfigMenu models', () => {
     expect(modelNames()).toContainEqual(expect.stringContaining('Opus 4.6'));
   });
 
+  it('says the models are loading while the agent is asked for them', () => {
+    const { tab } = openMenu({ configs: { ...CONFIGS, codex: undefined } });
+
+    fireEvent.click(tab('Codex'));
+
+    expect(screen.getByText('agent.model.loading')).toBeInTheDocument();
+  });
+
   it('starts a new conversation with a model of another agent', () => {
     const { tab, models, onProviderChange, onChange } = openMenu();
 

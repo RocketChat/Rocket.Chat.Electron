@@ -124,6 +124,19 @@ const configChoicesKey = (provider: AgentProvider) =>
 const configOptionsKey = (provider: AgentProvider) =>
   `agent.configOptions.${provider}`;
 
+/** Stops an agent process; on Windows the child is a shell, so its whole tree stops. */
+const stopProcess = (child: ChildProcess) => {
+  if (process.platform === 'win32' && child.pid) {
+    spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
+      windowsHide: true,
+    });
+  } else {
+    child.kill();
+  }
+};
+
+const DISCOVERY_TIMEOUT_MS = 60_000;
+
 type Running = {
   provider: AgentProvider;
   firstTurn: boolean;
@@ -181,6 +194,72 @@ export const createAgentManager = ({
         ? { ...option, currentValue: saved[option.id] }
         : option
     );
+  };
+
+  // The picker needs an agent's models before its first conversation. A session that gets
+  // no prompt reports them and spends no tokens; it has no workspace tools.
+  const discovering = new Map<AgentProvider, Promise<AgentConfigOption[]>>();
+  const discoverConfig = async (
+    provider: AgentProvider
+  ): Promise<AgentConfigOption[]> => {
+    const command = await getCommand(provider, 'approval-required');
+    const access = sessionAccess(getSettings(), workingDirectory);
+    if (access.cwd === workingDirectory) {
+      mkdirSync(workingDirectory, { recursive: true });
+    }
+    const child = spawn(command.command, command.args, {
+      cwd: access.cwd,
+      stdio: ['pipe', 'pipe', 'ignore'],
+      env: command.env ?? process.env,
+      shell: process.platform === 'win32',
+      windowsHide: true,
+    });
+    let timer: NodeJS.Timeout | undefined;
+    const failed = new Promise<never>((_, reject) => {
+      child.once('error', reject);
+      child.once('close', () => reject(new Error('The agent stopped.')));
+      timer = setTimeout(
+        () => reject(new Error('The agent did not answer.')),
+        DISCOVERY_TIMEOUT_MS
+      );
+    });
+    failed.catch(() => undefined);
+    const agent = (command.connect ?? connectAcp)(child, {
+      onUpdate: () => undefined,
+      requestPermission: async () => ({ outcome: { outcome: 'cancelled' } }),
+    });
+    try {
+      await Promise.race([agent.initialize(), failed]);
+      const { configOptions } = await Promise.race([
+        agent.newSession({
+          cwd: access.cwd,
+          mcpServers: [],
+          _meta: command.sessionMeta,
+        }),
+        failed,
+      ]);
+      const options = shownConfig(configOptions);
+      if (options.length > 0) publishConfig(provider, options);
+      return currentConfig(provider);
+    } finally {
+      clearTimeout(timer);
+      agent.close();
+      stopProcess(child);
+    }
+  };
+  /** The picker's options, read from the agent once when no session has reported them yet. */
+  const loadConfig = (provider: AgentProvider) => {
+    const known = currentConfig(provider);
+    if (known.length > 0) return Promise.resolve(known);
+    let pending = discovering.get(provider);
+    if (!pending) {
+      pending = discoverConfig(provider)
+        // An agent that cannot start has no options yet; its status says why.
+        .catch(() => [])
+        .finally(() => discovering.delete(provider));
+      discovering.set(provider, pending);
+    }
+    return pending;
   };
 
   const record = (conversationId: string, patch: EntryPatch) => {
@@ -396,14 +475,8 @@ export const createAgentManager = ({
     const close = () => {
       for (const resolve of permissions.values()) resolve(null);
       agent.close();
-      // On Windows the child is a shell; kill its tree, or the agent outlives the app.
-      if (process.platform === 'win32' && child.pid) {
-        spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
-          windowsHide: true,
-        });
-      } else {
-        child.kill();
-      }
+      // Else the agent outlives the app.
+      stopProcess(child);
       void gate.close();
     };
 
@@ -667,6 +740,7 @@ export const createAgentManager = ({
     },
     /** The options for the picker, with the user's choices, before or during a session. */
     getConfig: currentConfig,
+    loadConfig,
     setConfig: async (
       provider: AgentProvider,
       configId: string,

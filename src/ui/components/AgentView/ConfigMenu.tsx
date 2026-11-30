@@ -76,8 +76,8 @@ type ConfigMenuProps = {
   /** A started conversation stays with its agent. */
   isProviderLocked: boolean;
   onProviderChange: (provider: AgentProvider) => void;
-  /** The model, effort and speed of each agent; empty before that agent ever started. */
-  configs: Record<AgentProvider, AgentConfigOption[]>;
+  /** The model, effort and speed of each agent; undefined while the agent is asked. */
+  configs: Record<AgentProvider, AgentConfigOption[] | undefined>;
   onChange: (provider: AgentProvider, configId: string, value: string) => void;
   runtimeMode: AgentRuntimeMode;
   onRuntimeModeChange: (mode: AgentRuntimeMode) => void;
@@ -111,7 +111,7 @@ export const ConfigMenu = ({
   const searchRef = useRef<HTMLInputElement>(null);
   const listId = useId();
 
-  const config = configs[provider];
+  const config = configs[provider] ?? [];
   const model = byCategory(config, 'model');
   const effort = byCategory(config, 'thought_level');
   const speed = byCategory(config, 'speed');
@@ -161,7 +161,7 @@ export const ConfigMenu = ({
   };
 
   const rowsOf = (item: AgentProvider, all: boolean): Row[] => {
-    const option = byCategory(configs[item], 'model');
+    const option = byCategory(configs[item] ?? [], 'model');
     if (!option) return [];
     return (all ? option.options : newestModels(option)).map((entry) => ({
       ...entry,
@@ -214,7 +214,7 @@ export const ConfigMenu = ({
 
   const pickModel = (row: Row) => {
     if (providerChoice(row.provider).isDisabled) return;
-    const option = byCategory(configs[row.provider], 'model');
+    const option = byCategory(configs[row.provider] ?? [], 'model');
     if (row.provider !== provider) onProviderChange(row.provider);
     if (option && row.value !== option.currentValue) {
       onChange(row.provider, option.id, row.value);
@@ -319,7 +319,10 @@ export const ConfigMenu = ({
     if (term) return t('agent.model.none');
     if (tab === 'favorites') return t('agent.model.noFavorites');
     const { hint } = providerChoice(tab);
-    return hint ?? t('agent.model.notStarted', { agent: tabTitle });
+    if (hint) return hint;
+    return configs[tab]
+      ? t('agent.model.unavailable', { agent: tabTitle })
+      : t('agent.model.loading');
   })();
 
   // The agent lists its speeds from the slowest to the fastest.

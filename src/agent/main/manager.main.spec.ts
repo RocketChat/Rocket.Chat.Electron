@@ -202,6 +202,11 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
         onCancel = () => reply({ stopReason: 'cancelled' });
         return;
       }
+      // The workspace tools fail after the answer, while the session waits for the next prompt.
+      if (text.includes('tools-fail-later')) {
+        setTimeout(() => update(message.params.sessionId, { sessionUpdate: 'notice', severity: 'warning', title: 'MCP server "rocketchat" failed to start', description: 'Its tools are unavailable in this session. Run /mcp for the error.' }), 100);
+        return reply({ stopReason: 'end_turn' });
+      }
       if (text.includes('send-notice')) {
         update(message.params.sessionId, { sessionUpdate: 'notice', severity: 'info', title: 'Task stopped by user' });
       }
@@ -661,6 +666,31 @@ describe('createAgentManager', () => {
         .filter(({ method }) => method === 'initialize')
         .map(({ pid }) => pid);
       expect(new Set(sessions).size).toBe(2);
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it('stops an idle agent when the workspace tools fail between turns', async () => {
+    const { store, manager } = setup();
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Idle failure',
+      agent: 'claude',
+    });
+
+    try {
+      await manager.prompt(conversation.id, { text: 'tools-fail-later' });
+      const [pid] = requests().map(({ pid }) => pid);
+      await until(() => statuses().includes('error'));
+      await until(() => {
+        try {
+          process.kill(pid, 0);
+          return false;
+        } catch {
+          return true;
+        }
+      });
     } finally {
       await manager.closeAll();
     }

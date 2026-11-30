@@ -572,7 +572,7 @@ export const createAgentManager = ({
             throw error;
           } finally {
             onUpdate = () => undefined;
-            stopTurn = () => undefined;
+            stopTurn = close;
             if (workspaceDown) close();
           }
         },
@@ -597,6 +597,8 @@ export const createAgentManager = ({
       });
 
       if (workspaceDown) throw workspaceDown;
+      // Between turns, a lost workspace ends the session at once.
+      stopTurn = close;
       emit({ type: 'status', conversationId, status: 'ready' });
       return state;
     } catch (error) {

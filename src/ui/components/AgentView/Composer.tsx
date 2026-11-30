@@ -20,6 +20,7 @@ import type {
   AgentConfigOption,
   AgentMention,
   AgentProvider,
+  AgentPromptView,
   AgentProviderStatus,
   AgentRuntimeMode,
 } from '../../../agent/common';
@@ -28,6 +29,7 @@ import { AttachedImages } from './AttachedImages';
 import { ConfigMenu } from './ConfigMenu';
 import type { MentionTrigger } from './MentionPopup';
 import { MentionPopup, mentionText, useMentionPopup } from './MentionPopup';
+import { OpenViewChip } from './OpenView';
 import { imageFiles, readAttachment } from './attachments';
 
 type ComposerProps = {
@@ -37,6 +39,9 @@ type ComposerProps = {
   lastPrompt: string | null;
   links: string[];
   onRemoveLink: (link: string) => void;
+  /** The room or thread open in the workspace view, which goes with the message. */
+  view: AgentPromptView | undefined;
+  onRemoveView: () => void;
   quote: string | null;
   onRemoveQuote: () => void;
   images: string[];
@@ -71,6 +76,8 @@ export const Composer = ({
   lastPrompt,
   links,
   onRemoveLink,
+  view,
+  onRemoveView,
   quote,
   onRemoveQuote,
   images,
@@ -250,8 +257,9 @@ export const Composer = ({
           />
         </Box>
       )}
-      {links.length > 0 && (
+      {(view || links.length > 0) && (
         <Box display='flex' flexWrap='wrap' gap={4}>
+          {view && <OpenViewChip view={view} onRemove={onRemoveView} />}
           {links.map((link) => (
             <Chip
               key={link}

@@ -235,6 +235,15 @@ export type AgentPromptInput = {
   /** Data URLs of the images the user attached. */
   images: string[];
   mentions: AgentMention[];
+  /** The room or thread open in the workspace view, which "this thread" or "here" means. */
+  view?: AgentPromptView;
+};
+
+export type AgentPromptView = {
+  /** A link that `viewLinkOf` made. */
+  link: string;
+  /** What the panel shows for it, such as "#general"; the agent does not get it. */
+  label: string;
 };
 
 /** The most images one message can carry. */
@@ -342,6 +351,26 @@ export const parseWorkspaceLink = (
     threadId: match[3],
     messageId: url.searchParams.get('msg') ?? undefined,
   };
+};
+
+/**
+ * The room or thread that a page of the workspace shows, as a link the agent can open.
+ * Undefined for a page that is not a room, such as Home or Administration.
+ */
+export const viewLinkOf = (
+  pageUrl: string | undefined,
+  workspaceUrl: string
+): string | undefined => {
+  if (!pageUrl) return undefined;
+  const link = parseWorkspaceLink(pageUrl, workspaceUrl);
+  if ('error' in link) return undefined;
+  const thread = link.threadId
+    ? `/thread/${encodeURIComponent(link.threadId)}`
+    : '';
+  return new URL(
+    `${link.roomType}/${encodeURIComponent(link.room)}${thread}`,
+    workspaceUrl.replace(/\/?$/, '/')
+  ).href;
 };
 
 /**

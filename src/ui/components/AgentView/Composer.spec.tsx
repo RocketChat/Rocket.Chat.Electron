@@ -37,6 +37,8 @@ const renderComposer = (
     lastPrompt: 'Summarize the room',
     links: [],
     onRemoveLink: jest.fn(),
+    view: undefined,
+    onRemoveView: jest.fn(),
     quote: null,
     onRemoveQuote: jest.fn(),
     images: [],

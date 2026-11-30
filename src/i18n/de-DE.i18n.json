@@ -1131,6 +1131,12 @@
     "composerPlaceholder": "Frag etwas zu diesem Arbeitsbereich. Füge Links oder Bilder ein.",
     "send": "Senden",
     "stop": "Stoppen",
+    "view": {
+      "thread": "{{room}} · Thread",
+      "direct": "Direktnachricht",
+      "live": "Omnichannel",
+      "remove": "Den offenen Raum nicht senden"
+    },
     "removeLink": "Link entfernen",
     "removeQuote": "Zitat entfernen",
     "copy": "Kopieren",

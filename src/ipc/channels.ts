@@ -132,6 +132,8 @@ type ChannelToArgsMap = {
     kind: AgentMention['kind'],
     term: string
   ) => AgentMention[];
+  /** The name of the open direct message or omnichannel room; null when unknown. */
+  'agent/view-label': (workspaceUrl: string, link: string) => string | null;
   'agent/mention-avatar': (
     workspaceUrl: string,
     mention: AgentMention

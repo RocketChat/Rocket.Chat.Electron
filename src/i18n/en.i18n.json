@@ -1125,6 +1125,12 @@
     "composerPlaceholder": "Ask about this workspace. Paste links or images.",
     "send": "Send",
     "stop": "Stop",
+    "view": {
+      "thread": "{{room}} · Thread",
+      "direct": "Direct message",
+      "live": "Omnichannel",
+      "remove": "Do not send the open room"
+    },
     "removeLink": "Remove link",
     "removeQuote": "Remove quote",
     "copy": "Copy",

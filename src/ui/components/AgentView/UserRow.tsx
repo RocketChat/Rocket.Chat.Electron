@@ -1,8 +1,9 @@
 import { Box, Chip } from '@rocket.chat/fuselage';
 
-import type { AgentEntry } from '../../../agent/common';
+import type { AgentEntry, AgentPromptView } from '../../../agent/common';
 import { AttachedImages } from './AttachedImages';
 import { CopyButton } from './CopyButton';
+import { OpenViewChip } from './OpenView';
 import { RevealOnHover } from './styles';
 
 const strings = (data: unknown, key: 'links' | 'images'): string[] => {
@@ -10,6 +11,14 @@ const strings = (data: unknown, key: 'links' | 'images'): string[] => {
   return Array.isArray(list)
     ? list.filter((item) => typeof item === 'string')
     : [];
+};
+
+// The open room or thread that went with the message, as the store keeps it.
+const viewOf = (data: unknown): AgentPromptView | undefined => {
+  const view = (data as { view?: Partial<AgentPromptView> } | undefined)?.view;
+  return typeof view?.link === 'string' && typeof view.label === 'string'
+    ? { link: view.link, label: view.label }
+    : undefined;
 };
 
 export const UserRow = ({ entry }: { entry: AgentEntry }) => (
@@ -34,8 +43,11 @@ export const UserRow = ({ entry }: { entry: AgentEntry }) => (
         <AttachedImages images={strings(entry.data, 'images')} size={96} />
       )}
       {entry.text}
-      {strings(entry.data, 'links').length > 0 && (
+      {(viewOf(entry.data) || strings(entry.data, 'links').length > 0) && (
         <Box display='flex' flexWrap='wrap' gap={4}>
+          {viewOf(entry.data) && (
+            <OpenViewChip view={viewOf(entry.data) as AgentPromptView} />
+          )}
           {strings(entry.data, 'links').map((link) => (
             <Chip key={link} title={link} renderDismissSymbol={() => null}>
               {link}

@@ -33,6 +33,8 @@ import {
   AGENT_PROVIDERS,
   AGENT_SETTINGS_CHANGED,
   PROVIDER_RUNTIME_MODES,
+  parseWorkspaceLink,
+  viewLinkOf,
 } from '../common';
 import type { AgentTurnNotice } from './activity';
 import { nextAgentActivity, turnNotice, withoutConversation } from './activity';
@@ -47,6 +49,7 @@ import type { AgentCommand, AgentManager } from './manager';
 import { createAgentManager } from './manager';
 import {
   agentAccountMismatch,
+  fetchRoomLabel,
   fetchUserCard,
   mentionAvatarUrl,
   searchMentions,
@@ -465,8 +468,11 @@ export const setupAgent = () => {
 
   handle('agent/prompt', async (_, conversationId, input) => {
     requireEnabled();
+    let workspaceUrl: string;
     try {
-      await requireOwnConversation(conversationId);
+      ({
+        conversation: { workspaceUrl },
+      } = await requireOwnConversation(conversationId));
     } catch (error) {
       return {
         ok: false as const,
@@ -474,7 +480,14 @@ export const setupAgent = () => {
       };
     }
     // The answer streams to the panel as events; the call only reports a failure to start.
-    const done = getManager().prompt(conversationId, input);
+    // The panel sends the open view; only a room or thread of this workspace goes on.
+    const viewLink = viewLinkOf(input.view?.link, workspaceUrl);
+    const label = input.view?.label;
+    const view =
+      viewLink && typeof label === 'string' && label.trim()
+        ? { link: viewLink, label: label.trim().slice(0, 200) }
+        : undefined;
+    const done = getManager().prompt(conversationId, { ...input, view });
     try {
       await Promise.race([
         done,
@@ -571,6 +584,19 @@ export const setupAgent = () => {
       credentials: await readCredentials(workspaceUrl),
       kind,
       term,
+    });
+  });
+
+  handle('agent/view-label', async (_, workspaceUrl, link) => {
+    requireEnabled();
+    const parsed = parseWorkspaceLink(link, workspaceUrl);
+    // Only a direct message or an omnichannel room shows an ID in its link.
+    if ('error' in parsed || !['direct', 'live'].includes(parsed.roomType)) {
+      return null;
+    }
+    return fetchRoomLabel({
+      credentials: await readCredentials(workspaceUrl),
+      roomId: parsed.room,
     });
   });
 

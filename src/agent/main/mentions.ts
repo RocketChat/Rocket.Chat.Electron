@@ -255,6 +255,32 @@ export const agentAccountMismatch = async ({
 // shortcut: ASCII usernames only, the workspace default; widen it for workspaces that allow UTF-8 usernames.
 const USERNAME = /^[\w.-]{1,64}$/;
 
+/**
+ * The name the workspace shows for a room the user joined, such as the other person of a
+ * direct message, whose link carries only the room ID. Null when the user did not join it.
+ */
+export const fetchRoomLabel = async ({
+  credentials,
+  roomId,
+  fetchImpl = fetch,
+}: {
+  credentials: Credentials;
+  roomId: string;
+  fetchImpl?: typeof fetch;
+}): Promise<string | null> => {
+  try {
+    const { subscription } = (await getJson(
+      credentials,
+      'subscriptions.getOne',
+      { roomId },
+      fetchImpl
+    )) as { subscription?: { fname?: string; name?: string } };
+    return subscription?.fname || subscription?.name || null;
+  } catch {
+    return null;
+  }
+};
+
 /** What the card of a person named in an answer shows, with the person's user id and without the avatar; null for a name that is no user. */
 export const fetchUserCard = async ({
   credentials,

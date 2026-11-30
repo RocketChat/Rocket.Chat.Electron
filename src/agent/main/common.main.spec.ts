@@ -1,4 +1,4 @@
-import { linkForContextMenu, parseWorkspaceLink } from '../common';
+import { linkForContextMenu, parseWorkspaceLink, viewLinkOf } from '../common';
 
 const WORKSPACE = 'https://chat.example.com';
 
@@ -49,5 +49,38 @@ describe('parseWorkspaceLink', () => {
     expect(
       parseWorkspaceLink(`${WORKSPACE}/admin/users`, WORKSPACE)
     ).toHaveProperty('error');
+  });
+});
+
+describe('viewLinkOf', () => {
+  it.each([
+    [
+      'keeps the thread and drops the message and the side panel',
+      `${WORKSPACE}/channel/general/thread/T1?msg=M1`,
+      `${WORKSPACE}/channel/general/thread/T1`,
+    ],
+    [
+      'keeps the room of a side panel',
+      `${WORKSPACE}/group/team/members-list`,
+      `${WORKSPACE}/group/team`,
+    ],
+    ['ignores a page that is not a room', `${WORKSPACE}/home`, undefined],
+    [
+      'ignores another workspace',
+      'https://other.example.com/channel/general',
+      undefined,
+    ],
+    ['ignores a view with no page yet', undefined, undefined],
+  ])('%s', (_, pageUrl, expected) => {
+    expect(viewLinkOf(pageUrl, WORKSPACE)).toBe(expected);
+  });
+
+  it('keeps the sub-path of the workspace', () => {
+    expect(
+      viewLinkOf(
+        'https://host.example.com/chat/direct/ABC',
+        'https://host.example.com/chat/'
+      )
+    ).toBe('https://host.example.com/chat/direct/ABC');
   });
 });

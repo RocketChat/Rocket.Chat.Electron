@@ -705,16 +705,17 @@ export const createAgentManager = ({
   const runTurn = async (conversationId: string, input: PromptInput) => {
     // The message shows at once, while the agent process may still be starting.
     const turnId = randomUUID();
-    const { links = [], images = [] } = input;
+    const { links = [], images = [], view } = input;
     record(conversationId, {
       kind: 'user',
       ref: `user:${turnId}`,
       text: input.text,
       data:
-        links.length || images.length
+        links.length || images.length || view
           ? {
               ...(links.length && { links }),
               ...(images.length && { images }),
+              ...(view && { view }),
             }
           : undefined,
       mode: 'replace',

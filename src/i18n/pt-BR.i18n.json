@@ -748,6 +748,12 @@
     "composerPlaceholder": "Pergunte sobre este workspace. Cole links ou imagens.",
     "send": "Enviar",
     "stop": "Parar",
+    "view": {
+      "thread": "{{room}} · Tópico",
+      "direct": "Mensagem direta",
+      "live": "Omnichannel",
+      "remove": "Não enviar a sala aberta"
+    },
     "removeLink": "Remover link",
     "removeQuote": "Remover citação",
     "copy": "Copiar",

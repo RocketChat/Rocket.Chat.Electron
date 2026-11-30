@@ -137,6 +137,28 @@ describe('buildPrompt', () => {
     expect(later).toEqual([{ type: 'text', text: 'And now?' }]);
   });
 
+  it('says which room or thread the user has open, and only for this workspace', () => {
+    const prompt = (link: string) =>
+      (
+        buildPrompt(
+          { text: 'Summarize this thread', view: { link, label: 'general' } },
+          { workspaceUrl: 'https://chat.example.com/', firstTurn: false }
+        )[0] as { text: string }
+      ).text;
+
+    expect(
+      prompt('https://chat.example.com/channel/general/thread/T1')
+    ).toContain(
+      "Open in the user's workspace view: https://chat.example.com/channel/general/thread/T1 (a thread)."
+    );
+    expect(prompt('https://chat.example.com/channel/general')).toContain(
+      '(a room)'
+    );
+    expect(prompt('https://other.example.com/channel/general')).toBe(
+      'Summarize this thread'
+    );
+  });
+
   it('puts the attached images before the text, and refuses anything else', () => {
     const options = {
       workspaceUrl: 'https://chat.example.com/',

@@ -1,5 +1,9 @@
-import type { AgentEntryPatch as EntryPatch, AgentMention } from '../common';
-import { MAX_PROMPT_IMAGES } from '../common';
+import type {
+  AgentEntryPatch as EntryPatch,
+  AgentMention,
+  AgentPromptView,
+} from '../common';
+import { MAX_PROMPT_IMAGES, parseWorkspaceLink } from '../common';
 import type { EntryKind } from './store';
 
 type ToolCallFields = {
@@ -183,6 +187,7 @@ export type PromptInput = {
   /** Data URLs of the images the user attached. */
   images?: string[];
   mentions?: AgentMention[];
+  view?: AgentPromptView;
 };
 
 // Claude refuses an image over 5 MB in base64; the composer scales larger ones down first.
@@ -239,8 +244,15 @@ const mentionLine = (
 };
 
 /** Builds the ACP prompt blocks for one user turn. */
+// Each message says it again, so a conversation started before this line existed gets it too.
+const viewLine = (link: string, workspaceUrl: string) => {
+  const parsed = parseWorkspaceLink(link, workspaceUrl);
+  if ('error' in parsed) return null;
+  return `Open in the user's workspace view: ${link} (${parsed.threadId ? 'a thread' : 'a room'}). "This thread", "this room", "this conversation" and "here" mean it. Read it with open_url only when the message needs it.`;
+};
+
 export const buildPrompt = (
-  { text, links = [], images = [], mentions = [] }: PromptInput,
+  { text, links = [], images = [], mentions = [], view }: PromptInput,
   {
     workspaceUrl,
     userId,
@@ -263,6 +275,7 @@ export const buildPrompt = (
         links.length > 0 &&
           `Links:\n${links.map((link) => `- ${link}`).join('\n')}`,
         mentionLines.length > 0 && `Mentions:\n${mentionLines.join('\n')}`,
+        view && viewLine(view.link, workspaceUrl),
       ]
         .filter(Boolean)
         .join('\n\n'),

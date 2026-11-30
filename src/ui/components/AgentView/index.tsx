@@ -40,6 +40,7 @@ import { Composer } from './Composer';
 import { ConversationList } from './ConversationList';
 import { CredentialsForm } from './CredentialsForm';
 import { mentionText } from './MentionPopup';
+import { useOpenView } from './OpenView';
 import { supportedRuntimeMode } from './RuntimeModeMenu';
 import { SetupGuide } from './SetupGuide';
 import { TranscriptLog } from './TranscriptLog';
@@ -190,6 +191,8 @@ export const AgentView = ({
   const [accountMismatch, setAccountMismatch] = useState<{
     tokenUsername: string | null;
   } | null>(null);
+  // The room or thread open in the workspace goes with each message, unless the user removed its chip.
+  const { view, removeView } = useOpenView(workspaceUrl);
   const isViewLoggedIn = servers.find(
     ({ url }) => url === workspaceUrl
   )?.userLoggedIn;
@@ -518,6 +521,7 @@ export const AgentView = ({
 
   const send = async () => {
     if (!workspaceUrl) return;
+    const sentView = view;
     const sentDraftKey = shownDraftKey;
     const sentDraft = sentDraftKey ? drafts[sentDraftKey] : undefined;
     const body = text.trim();
@@ -563,6 +567,7 @@ export const AgentView = ({
         links: sentLinks,
         images: sentImages,
         mentions: sentMentions,
+        view: sentView,
       });
       if (!result.ok) setError(result.error);
     } catch (caught) {
@@ -918,6 +923,8 @@ export const AgentView = ({
                 text={text}
                 onTextChange={(next) => updateDraft({ text: next })}
                 lastPrompt={lastPrompt}
+                view={view}
+                onRemoveView={removeView}
                 links={links}
                 onRemoveLink={(link) =>
                   updateDraft((draft) => ({

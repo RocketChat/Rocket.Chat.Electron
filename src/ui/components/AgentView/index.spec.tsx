@@ -235,4 +235,20 @@ describe('AgentView drafts', () => {
     await saveToken('u1');
     expect(screen.getByLabelText('draft')).toHaveValue('a secret');
   });
+
+  it('shows the draft that the other agent window saves', async () => {
+    await renderView();
+
+    await settle(() => {
+      localStorage.setItem(
+        'agent-drafts',
+        JSON.stringify({ [`new:${A}:u1`]: { text: 'from the other window' } })
+      );
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'agent-drafts' })
+      );
+    });
+
+    expect(screen.getByLabelText('draft')).toHaveValue('from the other window');
+  });
 });

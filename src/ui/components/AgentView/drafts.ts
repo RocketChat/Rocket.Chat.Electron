@@ -55,7 +55,6 @@ export const changeDraft = (
 };
 
 // shortcut: the startup migration of the root window clears file:// localStorage, so drafts survive a window reload but not an app restart; move them to the main-process store when they must.
-// shortcut: two open views keep their own copy and the last write wins; sync them through the storage event when that matters.
 /** The drafts saved by the last write, without images. */
 export const loadDrafts = (): Drafts => {
   try {
@@ -88,4 +87,25 @@ export const saveDrafts = (drafts: Drafts): void => {
   } catch {
     // A full or blocked storage keeps the drafts for this session only.
   }
+};
+
+/** Takes the drafts that another window saves, and keeps the images of this window. */
+export const listenToSavedDrafts = (
+  setDrafts: (change: (current: Drafts) => Drafts) => void
+): (() => void) => {
+  const handleStorage = ({ key }: StorageEvent) => {
+    if (key !== STORAGE_KEY) return;
+    const saved = loadDrafts();
+    setDrafts((current) => {
+      const next = { ...saved };
+      Object.entries(current).forEach(([id, { images }]) => {
+        if (images.length > 0) {
+          next[id] = { ...(saved[id] ?? EMPTY_DRAFT), images };
+        }
+      });
+      return next;
+    });
+  };
+  window.addEventListener('storage', handleStorage);
+  return () => window.removeEventListener('storage', handleStorage);
 };

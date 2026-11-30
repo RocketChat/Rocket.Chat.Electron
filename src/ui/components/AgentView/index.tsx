@@ -43,6 +43,7 @@ import {
   EMPTY_DRAFT,
   changeDraft,
   draftKey,
+  listenToSavedDrafts,
   loadDrafts,
   saveDrafts,
 } from './drafts';
@@ -167,6 +168,8 @@ export const AgentView = ({
   // The composer shows the draft of the open conversation, or of a new one in this workspace.
   const [drafts, setDrafts] = useState<Drafts>(loadDrafts);
   useEffect(() => saveDrafts(drafts), [drafts]);
+  // A draft written in the other agent window shows here too.
+  useEffect(() => listenToSavedDrafts(setDrafts), []);
   const tokenUserIdOf = (url: string | null) =>
     servers.find((server) => server.url === url)?.agentCredentials?.userId ??
     null;

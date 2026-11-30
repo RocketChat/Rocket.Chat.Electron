@@ -1,8 +1,10 @@
 import type { AgentMention } from '../../../agent/common';
+import type { Drafts } from './drafts';
 import {
   EMPTY_DRAFT,
   changeDraft,
   draftKey,
+  listenToSavedDrafts,
   loadDrafts,
   saveDrafts,
 } from './drafts';
@@ -81,5 +83,35 @@ describe('saveDrafts and loadDrafts', () => {
       saveDrafts({ c1: { ...EMPTY_DRAFT, text: 'x' } })
     ).not.toThrow();
     setItem.mockRestore();
+  });
+});
+
+describe('listenToSavedDrafts', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('takes the drafts of another window and keeps the images of this one', () => {
+    let drafts: Drafts = {
+      c1: { ...EMPTY_DRAFT, text: 'old', images: ['data:image/png;base64,A'] },
+      c2: { ...EMPTY_DRAFT, images: ['data:image/png;base64,B'] },
+      c3: { ...EMPTY_DRAFT, text: 'removed there' },
+    };
+    const stop = listenToSavedDrafts((change) => {
+      drafts = change(drafts);
+    });
+    saveDrafts({ c1: { ...EMPTY_DRAFT, text: 'new' } });
+
+    window.dispatchEvent(new StorageEvent('storage', { key: 'other' }));
+    expect(drafts.c3.text).toBe('removed there');
+
+    window.dispatchEvent(new StorageEvent('storage', { key: 'agent-drafts' }));
+    expect(drafts).toEqual({
+      c1: { ...EMPTY_DRAFT, text: 'new', images: ['data:image/png;base64,A'] },
+      c2: { ...EMPTY_DRAFT, images: ['data:image/png;base64,B'] },
+    });
+
+    stop();
+    saveDrafts({});
+    window.dispatchEvent(new StorageEvent('storage', { key: 'agent-drafts' }));
+    expect(drafts.c1.text).toBe('new');
   });
 });

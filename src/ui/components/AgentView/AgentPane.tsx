@@ -88,11 +88,13 @@ export const AgentPane = () => {
     const stop = () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
       saveWidth(latest);
       setDragWidth(null);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
   };
 
   const resizeWithKeys = (event: KeyboardEvent<HTMLDivElement>) => {

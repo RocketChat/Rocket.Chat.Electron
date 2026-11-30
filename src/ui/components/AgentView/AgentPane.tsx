@@ -1,5 +1,4 @@
 import { Box, IconButton } from '@rocket.chat/fuselage';
-import type { KeyboardEvent, PointerEvent } from 'react';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
@@ -15,16 +14,14 @@ import {
   SIDE_BAR_AGENT_BUTTON_CLICKED,
 } from '../../actions';
 import { selectIsAgentFullView } from '../../reducers/isAgentPanelExpanded';
+import { ResizeHandle, useDragWidth } from './ResizeHandle';
 
 const MIN_WIDTH = 360;
 // The workspace keeps this much room next to the panel.
 const MIN_WORKSPACE_WIDTH = 480;
-const KEYBOARD_STEP = 16;
 
 const maxWidth = () =>
   Math.max(MIN_WIDTH, window.innerWidth - MIN_WORKSPACE_WIDTH);
-const clampWidth = (width: number) =>
-  Math.round(Math.min(maxWidth(), Math.max(MIN_WIDTH, width)));
 
 const saveWidth = (width: number) =>
   dispatch({ type: AGENT_PANEL_RESIZED, payload: width });
@@ -54,9 +51,7 @@ export const AgentPane = () => {
     ({ agentPanelWidth }: RootState) => agentPanelWidth
   );
   // The width follows the pointer while dragging and is saved once, at the end.
-  const [dragWidth, setDragWidth] = useState<number | null>(null);
-  const width = dragWidth ?? savedWidth;
-  const isResizing = dragWidth !== null;
+  const [width, setDragWidth] = useDragWidth(savedWidth);
 
   useEffect(() => {
     if (isOpen) setHasOpened(true);
@@ -72,64 +67,23 @@ export const AgentPane = () => {
     dispatch({ type: AGENT_VIEW_SHOW_IN_MAIN_WINDOW_REQUESTED });
   }, []);
 
-  // A webview under the pointer takes its events, so a cover catches them while dragging.
-  const startResize = (event: PointerEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    const panelRight = event.currentTarget.parentElement
-      ?.querySelector('[data-agent-panel]')
-      ?.getBoundingClientRect().right;
-    if (panelRight === undefined) return;
-    let latest = clampWidth(width);
-    setDragWidth(latest);
-    const move = (moved: globalThis.PointerEvent) => {
-      latest = clampWidth(panelRight - moved.clientX);
-      setDragWidth(latest);
-    };
-    const stop = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', stop);
-      window.removeEventListener('pointercancel', stop);
-      saveWidth(latest);
-      setDragWidth(null);
-    };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', stop);
-    window.addEventListener('pointercancel', stop);
-  };
-
-  const resizeWithKeys = (event: KeyboardEvent<HTMLDivElement>) => {
-    const step = { ArrowLeft: KEYBOARD_STEP, ArrowRight: -KEYBOARD_STEP }[
-      event.key
-    ];
-    if (!step) return;
-    event.preventDefault();
-    saveWidth(clampWidth(width + step));
-  };
-
   if (!isDeveloperModeEnabled || !(hasOpened || isOpen)) return null;
 
   return (
     <>
-      <Box
-        role='separator'
-        aria-orientation='vertical'
-        aria-label={t('agent.resizePanel')}
-        aria-valuenow={width}
-        aria-valuemin={MIN_WIDTH}
-        aria-valuemax={maxWidth()}
-        tabIndex={0}
-        display={isOpen && !isFull ? 'block' : 'none'}
-        flexShrink={0}
-        onPointerDown={startResize}
-        onKeyDown={resizeWithKeys}
-        style={{ width: 8, marginLeft: -4, cursor: 'col-resize' }}
+      <ResizeHandle
+        label={t('agent.resizePanel')}
+        width={width}
+        min={MIN_WIDTH}
+        max={maxWidth()}
+        edge='start'
+        getBox={(handle) =>
+          handle.parentElement?.querySelector('[data-agent-panel]')
+        }
+        onDrag={setDragWidth}
+        onResize={saveWidth}
+        hidden={!isOpen || isFull}
       />
-      {isResizing && (
-        <Box
-          position='fixed'
-          style={{ inset: 0, zIndex: 1000, cursor: 'col-resize' }}
-        />
-      )}
       <Box
         data-agent-panel
         display={isOpen ? 'flex' : 'none'}

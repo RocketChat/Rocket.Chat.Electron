@@ -131,7 +131,8 @@ export const AgentPane = () => {
         data-agent-panel
         display={isOpen ? 'flex' : 'none'}
         flexDirection='column'
-        flexShrink={0}
+        // In the full view a wide line, such as a row of starter prompts, must not push it past the window.
+        flexShrink={isFull ? 1 : 0}
         flexGrow={isFull ? 1 : 0}
         bg='light'
         style={{

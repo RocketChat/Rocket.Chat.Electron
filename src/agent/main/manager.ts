@@ -250,26 +250,27 @@ export const createAgentManager = ({
           `The agent's working folder "${access.cwd}" is not a folder on this computer. Change it in Settings > Agent.`
         );
       }
-      const core = createCoreMcpUpstream({
-        ...credentials,
-        onRejected: (detail) => dropWorkspace('token', detail),
-      });
-      const readOverRest = createRestHistoryReader(credentials);
-      // Each read asks for the credentials again, so a logout or another user in the workspace stops the session's reads.
-      const checkAccount = () => getCredentials(conversation.workspaceUrl);
+      // Each read asks for the credentials again and reads with them, so a logout or
+      // another user in the workspace stops the session's reads, and a new token applies.
+      const checkAccount = async () => {
+        const current = await getCredentials(conversation.workspaceUrl);
+        if (current.userId !== userId) {
+          throw new Error('This conversation belongs to another user.');
+        }
+        return current;
+      };
       gate = await startGateServer(
         createGate({
-          upstream: async (request) => {
-            await checkAccount();
-            return core(request);
-          },
+          upstream: async (request) =>
+            createCoreMcpUpstream({
+              ...(await checkAccount()),
+              onRejected: (detail) => dropWorkspace('token', detail),
+            })(request),
           workspaceUrl: conversation.workspaceUrl,
           onSeenUrls: (urls) => store.addSeenUrls(conversationId, urls),
           onSeenPeople: (people) => store.addSeenPeople(conversationId, people),
-          readHistoryOverRest: async (...args) => {
-            await checkAccount();
-            return readOverRest(...args);
-          },
+          readHistoryOverRest: async (...args) =>
+            createRestHistoryReader(await checkAccount())(...args),
         })
       );
     } catch (error) {

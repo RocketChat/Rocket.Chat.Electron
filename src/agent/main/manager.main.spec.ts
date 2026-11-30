@@ -595,6 +595,57 @@ describe('createAgentManager', () => {
     }
   });
 
+  it('reads with the token that passes the account check, and only as the session user', async () => {
+    const script = path.join(dir, 'fake-agent.js');
+    writeFileSync(script, FAKE_AGENT);
+    const store = openAgentStore(':memory:');
+    let account = { userId: 'U', token: 'T1' };
+    const manager = createAgentManager({
+      store,
+      workingDirectory: path.join(dir, 'workspace'),
+      getCredentials: async (workspaceUrl) => ({ workspaceUrl, ...account }),
+      emit: (event) => events.push(event),
+      getCommand: async () => ({ command: 'node', args: [script, log] }),
+    });
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Tokens',
+      agent: 'claude',
+    });
+    const sentTokens: string[] = [];
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (_url, init) => {
+        sentTokens.push(
+          (init?.headers as Record<string, string>)['x-auth-token']
+        );
+        return new Response(
+          JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [] } }),
+          { headers: { 'content-type': 'application/json' } }
+        );
+      });
+    try {
+      await manager.prompt(conversation.id, { text: 'Hello' });
+      // The user replaces the token during the session.
+      account = { userId: 'U', token: 'T2' };
+      await manager.prompt(conversation.id, { text: 'gate-call' });
+      expect(sentTokens).toEqual(['T2']);
+
+      // Another user logs in to the workspace and saves a valid token.
+      account = { userId: 'B', token: 'TB' };
+      await manager.prompt(conversation.id, { text: 'gate-call' });
+      expect(sentTokens).toEqual(['T2']);
+      const answer = store
+        .listEntries(conversation.id)
+        .filter(({ kind }) => kind === 'agent')
+        .pop();
+      expect(answer?.text).toContain('belongs to another user');
+    } finally {
+      fetchSpy.mockRestore();
+      await manager.closeAll();
+    }
+  });
+
   it('keeps a new session when the closed one exits later', async () => {
     const { store, manager } = setup();
     const conversation = store.createConversation({

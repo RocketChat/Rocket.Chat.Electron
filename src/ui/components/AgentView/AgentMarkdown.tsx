@@ -17,7 +17,7 @@ import { useSeenPeople, useUserCard } from './UserCard';
 import { CODE_COLORS, highlightCode } from './codeHighlight';
 import { markUserMentions } from './userMentions';
 import type { WorkspaceLinkChip } from './workspaceLinks';
-import { chipForWorkspaceLink } from './workspaceLinks';
+import { chipsForAnswerLinks } from './workspaceLinks';
 
 const HTML_ESCAPES: Record<string, string> = {
   '&': '&amp;',
@@ -336,22 +336,23 @@ export const AgentMarkdown = ({
     }
     setImageSlots(slots);
     // Each link into a workspace shows as a chip, like a room mention.
-    const chips = [...element.querySelectorAll<HTMLElement>('a[href]')].flatMap(
-      (anchor) => {
-        const href = anchor.getAttribute('href') ?? '';
-        const chip = chipForWorkspaceLink(
-          href,
-          workspaceUrls,
-          anchor.textContent ?? ''
-        );
-        if (!chip) return [];
-        anchor.textContent = '';
-        anchor.title = href;
-        anchor.setAttribute('data-agent-chip', '');
-        anchor.setAttribute('data-agent-chip-kind', chip.kind);
-        return [{ slot: anchor, chip }];
-      }
+    const anchors = [...element.querySelectorAll<HTMLElement>('a[href]')];
+    const anchorChips = chipsForAnswerLinks(
+      anchors.map((anchor) => ({
+        href: anchor.getAttribute('href') ?? '',
+        text: anchor.textContent ?? '',
+      })),
+      workspaceUrls
     );
+    const chips = anchors.flatMap((anchor, index) => {
+      const chip = anchorChips[index];
+      if (!chip) return [];
+      anchor.textContent = '';
+      anchor.title = anchor.getAttribute('href') ?? '';
+      anchor.setAttribute('data-agent-chip', '');
+      anchor.setAttribute('data-agent-chip-kind', chip.kind);
+      return [{ slot: anchor, chip }];
+    });
     setChipSlots(chips);
     // Each `@username` opens the person's card, as a name does in the workspace.
     setMentions(conversationId ? markUserMentions(element, people) : []);

@@ -47,3 +47,19 @@ export const chipForWorkspaceLink = (
     ? { kind, ...named }
     : { kind, room: `@${name}`, ...named };
 };
+
+/** The chip of each link in one answer; a bare URL to a target that a named link in the answer shows gets none. */
+export const chipsForAnswerLinks = (
+  links: { href: string; text: string }[],
+  workspaceUrls: string[]
+): (WorkspaceLinkChip | undefined)[] => {
+  const chips = links.map(({ href, text }) =>
+    chipForWorkspaceLink(href, workspaceUrls, text)
+  );
+  const namedHrefs = new Set(
+    links.flatMap(({ href }, index) => (chips[index]?.label ? [href] : []))
+  );
+  return chips.map((chip, index) =>
+    chip && !chip.label && namedHrefs.has(links[index].href) ? undefined : chip
+  );
+};

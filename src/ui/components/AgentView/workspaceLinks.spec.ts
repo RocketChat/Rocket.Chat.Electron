@@ -1,4 +1,4 @@
-import { chipForWorkspaceLink } from './workspaceLinks';
+import { chipForWorkspaceLink, chipsForAnswerLinks } from './workspaceLinks';
 
 const WORKSPACES = ['https://chat.example.com/', 'https://example.org/chat'];
 
@@ -54,5 +54,50 @@ describe('chipForWorkspaceLink', () => {
     'not a link',
   ])('shows no chip for %s', (href) => {
     expect(chipForWorkspaceLink(href, WORKSPACES)).toBeUndefined();
+  });
+
+  it('gives a bare URL no chip when a named link in the answer has its target', () => {
+    const general = 'https://chat.example.com/channel/general';
+    expect(
+      chipsForAnswerLinks(
+        [
+          { href: general, text: 'the general channel' },
+          { href: general, text: general },
+        ],
+        WORKSPACES
+      )
+    ).toEqual([
+      { kind: 'room', room: '#general', label: 'the general channel' },
+      undefined,
+    ]);
+    expect(
+      chipsForAnswerLinks(
+        [
+          { href: general, text: general },
+          { href: general, text: 'the general channel' },
+        ],
+        WORKSPACES
+      )
+    ).toEqual([
+      undefined,
+      { kind: 'room', room: '#general', label: 'the general channel' },
+    ]);
+  });
+
+  it('keeps the bare URL chip when no named link in the answer has its target', () => {
+    const general = 'https://chat.example.com/channel/general';
+    const random = 'https://chat.example.com/channel/random';
+    expect(
+      chipsForAnswerLinks(
+        [
+          { href: general, text: 'the general channel' },
+          { href: random, text: random },
+        ],
+        WORKSPACES
+      )
+    ).toEqual([
+      { kind: 'room', room: '#general', label: 'the general channel' },
+      { kind: 'room', room: '#random' },
+    ]);
   });
 });

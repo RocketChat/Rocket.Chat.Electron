@@ -179,13 +179,21 @@ export const AgentView = ({
   // A conversation created by this view starts empty; loading it could drop the first patches.
   const createdConversationId = useRef<string | null>(null);
 
+  const currentWorkspaceUrl = useRef(workspaceUrl);
+  currentWorkspaceUrl.current = workspaceUrl;
+
   const reloadConversations = useStableCallback(async () => {
     if (!workspaceUrl) {
       setConversations([]);
       return;
     }
+    const listedWorkspaceUrl = workspaceUrl;
     try {
-      setConversations(await invoke('agent/list-conversations', workspaceUrl));
+      const listed = await invoke('agent/list-conversations', workspaceUrl);
+      // The list of a workspace the view has left must not replace the current one.
+      if (currentWorkspaceUrl.current === listedWorkspaceUrl) {
+        setConversations(listed);
+      }
     } catch (caught) {
       setError(errorMessage(caught));
     }
@@ -467,7 +475,11 @@ export const AgentView = ({
     status?.status === 'waiting' ||
     activity === 'working' ||
     activity === 'waiting';
-  const selected = conversations.find(({ id }) => id === selectedId);
+  // Until the list of a new workspace arrives, the rows of the last one stay hidden.
+  const shownConversations = conversations.filter(
+    (conversation) => conversation.workspaceUrl === workspaceUrl
+  );
+  const selected = shownConversations.find(({ id }) => id === selectedId);
   const lastPrompt =
     entries.filter(({ kind }) => kind === 'user').pop()?.text ?? null;
 
@@ -578,7 +590,7 @@ export const AgentView = ({
       workspaces={workspaces}
       workspaceUrl={workspaceUrl}
       onSelectWorkspace={followsWorkspace ? undefined : selectWorkspace}
-      conversations={conversations}
+      conversations={shownConversations}
       selectedId={selectedId}
       onSelect={(id) => {
         setSelectedId(id);

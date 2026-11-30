@@ -1,0 +1,169 @@
+import { AgentView } from '.';
+import type { AgentConversation } from '../../../agent/common';
+import { handle, invoke } from '../../../ipc/renderer';
+import { act, fireEvent, renderWithStore, screen } from '../../test-utils';
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string) => key,
+    i18n: { language: 'en', changeLanguage: jest.fn() },
+  }),
+  Trans: ({ children }: { children: React.ReactNode }) => children,
+  initReactI18next: { type: '3rdParty', init: () => {} },
+}));
+
+jest.mock('../../../ipc/renderer', () => ({
+  invoke: jest.fn(),
+  handle: jest.fn(),
+}));
+
+jest.mock('./ConversationList', () => ({
+  ConversationList: ({
+    workspaces,
+    onSelectWorkspace,
+    conversations,
+    onSelect,
+    onNew,
+  }: {
+    workspaces: { url: string }[];
+    onSelectWorkspace?: (url: string) => void;
+    conversations: { id: string }[];
+    onSelect: (id: string) => void;
+    onNew: () => void;
+  }) => (
+    <div>
+      {workspaces.map(({ url }) => (
+        <button key={url} onClick={() => onSelectWorkspace?.(url)}>
+          {`workspace ${url}`}
+        </button>
+      ))}
+      {conversations.map(({ id }) => (
+        <button key={id} onClick={() => onSelect(id)}>
+          {`row ${id}`}
+        </button>
+      ))}
+      <button onClick={onNew}>new</button>
+    </div>
+  ),
+}));
+
+jest.mock('./Composer', () => ({
+  Composer: ({
+    text,
+    onTextChange,
+    onSend,
+  }: {
+    text: string;
+    onTextChange: (text: string) => void;
+    onSend: () => void;
+  }) => (
+    <>
+      <textarea
+        aria-label='draft'
+        value={text}
+        onChange={(event) => onTextChange(event.target.value)}
+      />
+      <button onClick={onSend}>send</button>
+    </>
+  ),
+}));
+
+jest.mock('./TranscriptLog', () => ({
+  TranscriptLog: ({ conversationId }: { conversationId: string }) => (
+    <div>{`transcript ${conversationId}`}</div>
+  ),
+}));
+
+const A = 'https://a.example.com';
+const B = 'https://b.example.com';
+
+const conversation = (id: string, workspaceUrl: string): AgentConversation => ({
+  id,
+  workspaceUrl,
+  title: id,
+  agent: 'claude',
+  model: null,
+  pinnedAt: null,
+  createdAt: 0,
+  updatedAt: 0,
+});
+
+const deferred = <T,>() => {
+  let resolve: (value: T) => void = () => undefined;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+};
+
+let lists: Record<string, ReturnType<typeof deferred<AgentConversation[]>>>;
+let creation: ReturnType<typeof deferred<AgentConversation>>;
+
+beforeEach(() => {
+  localStorage.clear();
+  lists = { [A]: deferred(), [B]: deferred() };
+  creation = deferred();
+  jest.mocked(handle).mockReturnValue(() => undefined);
+  jest.mocked(invoke).mockImplementation(((
+    channel: string,
+    ...args: unknown[]
+  ) => {
+    switch (channel) {
+      case 'agent/list-conversations':
+        return lists[args[0] as string].promise;
+      case 'agent/create-conversation':
+        return creation.promise;
+      case 'agent/has-credentials':
+        return Promise.resolve(true);
+      case 'agent/prompt':
+        return Promise.resolve({ ok: true });
+      case 'agent/get-entries':
+      case 'agent/get-config':
+        return Promise.resolve([]);
+      default:
+        return Promise.resolve(null);
+    }
+  }) as typeof invoke);
+});
+
+const renderView = async () => {
+  renderWithStore(<AgentView defaultWorkspaceUrl={A} />, {
+    preloadedState: {
+      servers: [
+        { url: A, title: 'A' },
+        { url: B, title: 'B' },
+      ],
+    },
+  });
+  await act(async () => undefined);
+};
+
+const settle = (resolve: () => void) =>
+  act(async () => {
+    resolve();
+  });
+
+const click = (text: string) =>
+  settle(() => fireEvent.click(screen.getByText(text)));
+
+describe('AgentView workspace switch', () => {
+  it('hides the conversations of the last workspace while the next one loads', async () => {
+    await renderView();
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    expect(screen.getByText('row a1')).toBeInTheDocument();
+
+    await click(`workspace ${B}`);
+
+    expect(screen.queryByText('row a1')).not.toBeInTheDocument();
+  });
+
+  it('drops a conversation list that arrives after the user left its workspace', async () => {
+    await renderView();
+    await click(`workspace ${B}`);
+    await settle(() => lists[B].resolve([conversation('b1', B)]));
+
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+
+    expect(screen.getByText('row b1')).toBeInTheDocument();
+  });
+});

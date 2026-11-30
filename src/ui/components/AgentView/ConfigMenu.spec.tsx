@@ -109,17 +109,14 @@ const openMenu = (
 };
 
 describe('ConfigMenu models', () => {
-  it("lists the newest models of the conversation's agent, and the older ones on request", () => {
+  it("lists every model the conversation's agent offers", () => {
     const { modelNames } = openMenu();
 
     expect(modelNames()).toEqual([
       expect.stringContaining('Opus 5.5'),
+      expect.stringContaining('Opus 4.6'),
       expect.stringContaining('Sonnet 5.5'),
     ]);
-    fireEvent.click(
-      screen.getByRole('button', { name: 'agent.model.showMore' })
-    );
-    expect(modelNames()).toContainEqual(expect.stringContaining('Opus 4.6'));
   });
 
   it('says the models are loading while the agent is asked for them', () => {
@@ -146,7 +143,7 @@ describe('ConfigMenu models', () => {
       ? { metaKey: true }
       : { ctrlKey: true };
 
-    fireEvent.keyDown(window, { key: '2', ...modifier });
+    fireEvent.keyDown(window, { key: '3', ...modifier });
 
     expect(onChange).toHaveBeenCalledWith('claude', 'model', 'sonnet-5.5');
   });
@@ -223,7 +220,7 @@ describe('ConfigMenu favorites', () => {
   it('saves a starred model and opens on the favorites next time', () => {
     const { store, models } = openMenu();
 
-    fireEvent.mouseEnter(models()[1]);
+    fireEvent.mouseEnter(models()[2]);
     fireEvent.click(
       screen.getByRole('button', {
         name: 'agent.model.addFavorite {"model":"Sonnet 5.5"}',

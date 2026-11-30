@@ -1277,7 +1277,6 @@
       "none": "No model matches.",
       "favorites": "Favorites",
       "noFavorites": "No favorites yet. Star a model to add it.",
-      "showMore": "Show more",
       "addFavorite": "Add {{model}} to favorites",
       "removeFavorite": "Remove {{model}} from favorites",
       "loading": "Loading models…",

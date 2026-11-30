@@ -1287,7 +1287,6 @@
       "none": "Kein Modell passt.",
       "favorites": "Favoriten",
       "noFavorites": "Noch keine Favoriten. Markieren Sie ein Modell mit einem Stern.",
-      "showMore": "Mehr anzeigen",
       "addFavorite": "{{model}} zu den Favoriten hinzufügen",
       "removeFavorite": "{{model}} aus den Favoriten entfernen",
       "loading": "Modelle werden geladen…",

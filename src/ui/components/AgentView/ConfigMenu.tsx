@@ -30,21 +30,6 @@ import type { RootState } from '../../../store/rootReducer';
 import { AgentLogo } from './AgentLogo';
 import { Backdrop, PanelLayer, RuntimeModeMenu } from './RuntimeModeMenu';
 
-/**
- * The agent offers every model the account can use, older versions too. The list
- * keeps the newest of each family ("Opus 5.5", not "Opus 4.6"), and the current one.
- */
-export const newestModels = (option: AgentConfigOption) => {
-  const families = new Set<string>();
-  return option.options.filter(({ value, name }) => {
-    // shortcut: the agent lists each family newest first, as claude-agent-acp 0.113 does; compare versions if another agent does not.
-    const family = name.replace(/\s+[\d.]+$/, '');
-    const isNew = !families.has(family);
-    families.add(family);
-    return isNew || value === option.currentValue;
-  });
-};
-
 // The default entry names the model it stands for in its description.
 const currentName = (option: AgentConfigOption) => {
   const item = option.options.find(
@@ -104,7 +89,6 @@ export const ConfigMenu = ({
   const [isOpen, setIsOpen] = useState(false);
   const [tab, setTab] = useState<Tab>(provider);
   const [search, setSearch] = useState('');
-  const [showAll, setShowAll] = useState(false);
   const [active, setActive] = useState(0);
   const reference = useRef<HTMLButtonElement>(null);
   const target = useRef<HTMLDivElement>(null);
@@ -160,14 +144,11 @@ export const ConfigMenu = ({
     };
   };
 
-  const rowsOf = (item: AgentProvider, all: boolean): Row[] => {
-    const option = byCategory(configs[item] ?? [], 'model');
-    if (!option) return [];
-    return (all ? option.options : newestModels(option)).map((entry) => ({
+  const rowsOf = (item: AgentProvider): Row[] =>
+    (byCategory(configs[item] ?? [], 'model')?.options ?? []).map((entry) => ({
       ...entry,
       provider: item,
     }));
-  };
   // An agent turned off in Settings stays out of the picker, unless the conversation uses it.
   const shownProviders = AGENT_PROVIDERS.filter(
     (item) =>
@@ -179,22 +160,17 @@ export const ConfigMenu = ({
   const favoriteRows = (): Row[] =>
     favorites.flatMap(({ provider: item, model: value }) =>
       shownProviders.includes(item)
-        ? rowsOf(item, true).filter((row) => row.value === value)
+        ? rowsOf(item).filter((row) => row.value === value)
         : []
     );
 
   const term = search.trim().toLowerCase();
-  const tabRows = tab === 'favorites' ? favoriteRows() : rowsOf(tab, true);
-  const shortRows = tab === 'favorites' ? tabRows : rowsOf(tab, false);
-  // The search reaches every version the agent offers; the plain list keeps the newest.
+  const tabRows = tab === 'favorites' ? favoriteRows() : rowsOf(tab);
   const rows = term
     ? tabRows.filter(({ name, description }) =>
         `${name} ${description ?? ''}`.toLowerCase().includes(term)
       )
-    : (showAll ? tabRows : shortRows).filter(
-        (row) => !providerChoice(row.provider).isDisabled
-      );
-  const hiddenCount = term || showAll ? 0 : tabRows.length - shortRows.length;
+    : tabRows.filter((row) => !providerChoice(row.provider).isDisabled);
 
   const open = () => {
     const hasFavorite = favoriteRows().some(
@@ -207,7 +183,6 @@ export const ConfigMenu = ({
   const close = () => {
     setIsOpen(false);
     setSearch('');
-    setShowAll(false);
     setActive(0);
     reference.current?.focus();
   };
@@ -277,7 +252,6 @@ export const ConfigMenu = ({
 
   const changeTab = (next: Tab) => {
     setTab(next);
-    setShowAll(false);
     setActive(0);
     searchRef.current?.focus();
   };
@@ -522,17 +496,6 @@ export const ConfigMenu = ({
                           </Box>
                         )}
                       </Box>
-                      {hiddenCount > 0 && (
-                        <Box marginBlockStart={4}>
-                          <Button
-                            small
-                            secondary
-                            onClick={() => setShowAll(true)}
-                          >
-                            {t('agent.model.showMore')}
-                          </Button>
-                        </Box>
-                      )}
                     </Box>
                   </Box>
                   {effort && (

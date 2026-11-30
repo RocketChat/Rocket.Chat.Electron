@@ -908,7 +908,6 @@
       "none": "Nenhum modelo encontrado.",
       "favorites": "Favoritos",
       "noFavorites": "Nenhum favorito ainda. Marque um modelo com a estrela.",
-      "showMore": "Mostrar mais",
       "addFavorite": "Adicionar {{model}} aos favoritos",
       "removeFavorite": "Remover {{model}} dos favoritos",
       "loading": "Carregando modelos…",

@@ -19,6 +19,7 @@ type TranscriptLogProps = {
   isWorking: boolean;
   respondingRequests: ReadonlySet<string>;
   onRespondToPermission: (requestId: string, optionId: string | null) => void;
+  onReply: (text: string) => void;
   children?: ReactNode;
 };
 
@@ -29,6 +30,7 @@ export const TranscriptLog = ({
   isWorking,
   respondingRequests,
   onRespondToPermission,
+  onReply,
   children,
 }: TranscriptLogProps) => {
   const scroller = useRef<HTMLDivElement>(null);
@@ -72,6 +74,7 @@ export const TranscriptLog = ({
         conversationId={conversationId}
         respondingRequests={respondingRequests}
         onRespondToPermission={onRespondToPermission}
+        onReply={onReply}
       />
     );
   };

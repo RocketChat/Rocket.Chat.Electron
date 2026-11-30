@@ -1084,6 +1084,7 @@
     "removeQuote": "Remove quote",
     "copy": "Copy",
     "copied": "Copied",
+    "reply": "Reply",
     "thinking": "Thinking",
     "status": {
       "starting": "Starting the agent…",

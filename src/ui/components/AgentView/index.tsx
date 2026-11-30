@@ -346,6 +346,11 @@ export const AgentView = ({
     inputRef.current?.focus();
   };
 
+  const replyWithQuote = (text: string) => {
+    updateDraft({ quote: text });
+    inputRef.current?.focus();
+  };
+
   const send = async () => {
     if (!workspaceUrl) return;
     const sentDraftKey = shownDraftKey;
@@ -624,6 +629,7 @@ export const AgentView = ({
                   isWorking={isWorking}
                   respondingRequests={respondingRequests}
                   onRespondToPermission={respondToPermission}
+                  onReply={replyWithQuote}
                 />
               ) : (
                 <Box

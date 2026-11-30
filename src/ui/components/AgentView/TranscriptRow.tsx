@@ -12,6 +12,7 @@ type TranscriptRowProps = {
   conversationId: string | null;
   respondingRequests: ReadonlySet<string>;
   onRespondToPermission: (requestId: string, optionId: string | null) => void;
+  onReply: (text: string) => void;
 };
 
 export const TranscriptRow = ({
@@ -19,12 +20,19 @@ export const TranscriptRow = ({
   conversationId,
   respondingRequests,
   onRespondToPermission,
+  onReply,
 }: TranscriptRowProps) => {
   switch (entry.kind) {
     case 'user':
       return <UserRow entry={entry} />;
     case 'agent':
-      return <AgentRow entry={entry} conversationId={conversationId} />;
+      return (
+        <AgentRow
+          entry={entry}
+          conversationId={conversationId}
+          onReply={onReply}
+        />
+      );
     case 'thought':
       return <ThoughtRow entry={entry} />;
     case 'tool':

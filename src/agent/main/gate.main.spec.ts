@@ -6,7 +6,6 @@ import {
   createCoreMcpUpstream,
   createRestHistoryReader,
   createGate,
-  parseWorkspaceLink,
   startGateServer,
 } from './gate';
 
@@ -539,28 +538,6 @@ describe('createGate', () => {
       count: 100,
     });
     expect(payload(response).messages).toHaveLength(1);
-  });
-});
-
-describe('parseWorkspaceLink', () => {
-  it('reads a DM link and a workspace under a sub-path', () => {
-    expect(
-      parseWorkspaceLink(
-        'https://host.example.com/chat/direct/ABC?msg=M9',
-        'https://host.example.com/chat/'
-      )
-    ).toEqual({
-      roomType: 'direct',
-      room: 'ABC',
-      messageId: 'M9',
-      threadId: undefined,
-    });
-  });
-
-  it('rejects a path that is not a room', () => {
-    expect(
-      parseWorkspaceLink(`${WORKSPACE}/admin/users`, WORKSPACE)
-    ).toHaveProperty('error');
   });
 });
 

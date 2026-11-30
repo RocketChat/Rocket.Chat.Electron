@@ -2,6 +2,9 @@ import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
+import type { ParsedLink } from '../common';
+import { parseWorkspaceLink } from '../common';
+
 export type JsonRpcId = string | number | null;
 
 export type JsonRpcRequest = {
@@ -206,46 +209,6 @@ export const messageLink = (
     `${route}/${encodeURIComponent(reference)}${thread}?msg=${encodeURIComponent(message._id)}`,
     workspaceUrl.replace(/\/?$/, '/')
   ).href;
-};
-
-export type ParsedLink = {
-  roomType: 'channel' | 'group' | 'direct' | 'live';
-  room: string;
-  messageId?: string;
-  threadId?: string;
-};
-
-const ROOM_PATH =
-  /^\/(channel|group|direct|live)\/([^/?#]+)(?:\/thread\/([^/?#]+))?/;
-
-export const parseWorkspaceLink = (
-  link: string,
-  workspaceUrl: string
-): ParsedLink | { error: string } => {
-  let url: URL;
-  try {
-    url = new URL(link);
-  } catch {
-    return { error: 'This is not a valid link.' };
-  }
-  const workspace = new URL(workspaceUrl);
-  if (url.origin !== workspace.origin) {
-    return { error: `This link is not from ${workspace.origin}.` };
-  }
-  const basePath = workspace.pathname.replace(/\/$/, '');
-  const path = url.pathname.startsWith(basePath)
-    ? url.pathname.slice(basePath.length)
-    : url.pathname;
-  const match = ROOM_PATH.exec(path);
-  if (!match) {
-    return { error: 'This link does not point to a room, message or thread.' };
-  }
-  return {
-    roomType: match[1] as ParsedLink['roomType'],
-    room: decodeURIComponent(match[2]),
-    threadId: match[3],
-    messageId: url.searchParams.get('msg') ?? undefined,
-  };
 };
 
 const ABSOLUTE_URL = /https?:\/\/[^\s"'<>\\)\]]+/g;

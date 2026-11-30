@@ -304,6 +304,46 @@ export const findWorkspaceOf = (link: URL, workspaceUrls: string[]) =>
       );
     });
 
+export type ParsedLink = {
+  roomType: 'channel' | 'group' | 'direct' | 'live';
+  room: string;
+  messageId?: string;
+  threadId?: string;
+};
+
+const ROOM_PATH =
+  /^\/(channel|group|direct|live)\/([^/?#]+)(?:\/thread\/([^/?#]+))?/;
+
+export const parseWorkspaceLink = (
+  link: string,
+  workspaceUrl: string
+): ParsedLink | { error: string } => {
+  let url: URL;
+  try {
+    url = new URL(link);
+  } catch {
+    return { error: 'This is not a valid link.' };
+  }
+  const workspace = new URL(workspaceUrl);
+  if (url.origin !== workspace.origin) {
+    return { error: `This link is not from ${workspace.origin}.` };
+  }
+  const basePath = workspace.pathname.replace(/\/$/, '');
+  const path = url.pathname.startsWith(basePath)
+    ? url.pathname.slice(basePath.length)
+    : url.pathname;
+  const match = ROOM_PATH.exec(path);
+  if (!match) {
+    return { error: 'This link does not point to a room, message or thread.' };
+  }
+  return {
+    roomType: match[1] as ParsedLink['roomType'],
+    room: decodeURIComponent(match[2]),
+    threadId: match[3],
+    messageId: url.searchParams.get('msg') ?? undefined,
+  };
+};
+
 /**
  * The link for what the user right-clicked: the message under the cursor when there is
  * one, else a workspace link under the cursor, else the room that is open.

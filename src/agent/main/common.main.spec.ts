@@ -1,4 +1,6 @@
-import { linkForContextMenu } from '../common';
+import { linkForContextMenu, parseWorkspaceLink } from '../common';
+
+const WORKSPACE = 'https://chat.example.com';
 
 describe('linkForContextMenu', () => {
   const pageUrl = 'https://chat.example.com/channel/general/thread/T1?jump=x';
@@ -25,5 +27,27 @@ describe('linkForContextMenu', () => {
         linkUrl: 'https://evil.example.com/channel/x',
       })
     ).toBe('https://chat.example.com/channel/general/thread/T1');
+  });
+});
+
+describe('parseWorkspaceLink', () => {
+  it('reads a DM link and a workspace under a sub-path', () => {
+    expect(
+      parseWorkspaceLink(
+        'https://host.example.com/chat/direct/ABC?msg=M9',
+        'https://host.example.com/chat/'
+      )
+    ).toEqual({
+      roomType: 'direct',
+      room: 'ABC',
+      messageId: 'M9',
+      threadId: undefined,
+    });
+  });
+
+  it('rejects a path that is not a room', () => {
+    expect(
+      parseWorkspaceLink(`${WORKSPACE}/admin/users`, WORKSPACE)
+    ).toHaveProperty('error');
   });
 });

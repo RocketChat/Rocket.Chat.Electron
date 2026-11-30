@@ -157,6 +157,8 @@ type PersistableValues_4_19_0 = PersistableValues_4_18_0 & {
   isContextMenuEnabled: boolean;
   /** The width of the agent side panel, in pixels; absent until the user drags its edge. */
   agentPanelWidth?: number;
+  /** The width of the agent's conversation list, in pixels; absent until the user drags its edge. */
+  agentListWidth?: number;
   /** The agent's Developer Mode switches; absent until the user changes one. */
   agentSettings?: AgentSettings;
 };

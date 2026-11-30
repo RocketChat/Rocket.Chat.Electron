@@ -34,13 +34,14 @@ import type {
 import { handle, invoke } from '../../../ipc/renderer';
 import type { RootAction } from '../../../store/actions';
 import type { RootState } from '../../../store/rootReducer';
-import { SIDE_BAR_SERVER_SELECTED } from '../../actions';
+import { AGENT_LIST_RESIZED, SIDE_BAR_SERVER_SELECTED } from '../../actions';
 import { formatServerTitle } from '../utils/formatServerTitle';
 import { Composer } from './Composer';
 import { ConversationList } from './ConversationList';
 import { CredentialsForm } from './CredentialsForm';
 import { mentionText } from './MentionPopup';
 import { useOpenView } from './OpenView';
+import { ResizeHandle, useDragWidth } from './ResizeHandle';
 import { supportedRuntimeMode } from './RuntimeModeMenu';
 import { SetupGuide } from './SetupGuide';
 import { TranscriptLog } from './TranscriptLog';
@@ -60,6 +61,10 @@ import {
   formatTurnElapsed,
   turnStartedAt,
 } from './transcript';
+
+// The conversation list never takes more than half the view; its style caps that.
+const MIN_LIST_WIDTH = 200;
+const MAX_LIST_WIDTH = 480;
 
 type ConversationStatus = {
   status: AgentStatus;
@@ -129,6 +134,10 @@ export const AgentView = ({
   const { t } = useTranslation();
   const dispatch = useDispatch<Dispatch<RootAction>>();
   const [isListOpen, setIsListOpen] = useState(!isNarrow);
+  const listWidth = useSelector(
+    ({ agentListWidth }: RootState) => agentListWidth
+  );
+  const [shownListWidth, setListDragWidth] = useDragWidth(listWidth);
   // A wide host shows the list; a narrow one starts with it closed.
   useEffect(() => setIsListOpen(!isNarrow), [isNarrow]);
   const servers = useSelector(({ servers }: RootState) => servers);
@@ -783,6 +792,7 @@ export const AgentView = ({
       onNew={startNewConversation}
       statuses={statuses}
       fill={isNarrow}
+      width={shownListWidth}
     />
   );
 
@@ -793,7 +803,23 @@ export const AgentView = ({
       flexGrow={1}
       style={{ minHeight: 0, minWidth: 0 }}
     >
-      {isListOpen && !isNarrow && conversationList}
+      {isListOpen && !isNarrow && (
+        <>
+          {conversationList}
+          <ResizeHandle
+            label={t('agent.resizeList')}
+            width={shownListWidth}
+            min={MIN_LIST_WIDTH}
+            max={MAX_LIST_WIDTH}
+            edge='end'
+            getBox={(handle) => handle.previousElementSibling}
+            onDrag={setListDragWidth}
+            onResize={(width) =>
+              dispatch({ type: AGENT_LIST_RESIZED, payload: width })
+            }
+          />
+        </>
+      )}
       <Box
         display='flex'
         flexDirection='column'

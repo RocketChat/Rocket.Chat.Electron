@@ -25,6 +25,7 @@ import {
   telephonyPreferredServer,
 } from '../telephony/reducers';
 import { agentActivity } from '../ui/reducers/agentActivity';
+import { agentListWidth } from '../ui/reducers/agentListWidth';
 import { agentPanelWidth } from '../ui/reducers/agentPanelWidth';
 import { agentSettings } from '../ui/reducers/agentSettings';
 import { availableBrowsers } from '../ui/reducers/availableBrowsers';
@@ -150,6 +151,7 @@ export const rootReducer = combineReducers({
   videoCallWindowState,
   isVideoCallWindowPersistenceEnabled,
   agentPanelWidth,
+  agentListWidth,
   agentSettings,
   isAgentPanelExpanded,
   isAgentPanelOpen,

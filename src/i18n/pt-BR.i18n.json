@@ -705,6 +705,7 @@
     "closePanel": "Fechar o painel do agente",
     "expandPanel": "Expandir",
     "resizePanel": "Redimensionar o painel do agente",
+    "resizeList": "Redimensionar a lista de conversas",
     "showAsPanel": "Mostrar como painel lateral",
     "showInMainWindow": "Mostrar na janela principal",
     "workspace": "Workspace",

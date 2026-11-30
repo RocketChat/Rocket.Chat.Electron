@@ -1082,6 +1082,7 @@
     "closePanel": "Close the agent panel",
     "expandPanel": "Expand",
     "resizePanel": "Resize the agent panel",
+    "resizeList": "Resize the conversation list",
     "showAsPanel": "Show as side panel",
     "showInMainWindow": "Show in main window",
     "workspace": "Workspace",

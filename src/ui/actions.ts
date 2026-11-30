@@ -64,6 +64,7 @@ export const AGENT_VIEW_SHOW_IN_MAIN_WINDOW_REQUESTED =
   'agent-view/show-in-main-window-requested';
 export const AGENT_PANEL_EXPANDED_SET = 'agent-panel/expanded-set';
 export const AGENT_PANEL_RESIZED = 'agent-panel/resized';
+export const AGENT_LIST_RESIZED = 'agent-panel/list-resized';
 export const SIDE_BAR_REMOVE_SERVER_CLICKED = 'side-bar/remove-server-clicked';
 export const SIDE_BAR_SERVER_SELECTED = 'side-bar/server-selected';
 export const SIDE_BAR_SERVERS_SORTED = 'side-bar/servers-sorted';
@@ -249,6 +250,8 @@ export type UiActionTypeToPayloadMap = {
   [AGENT_PANEL_EXPANDED_SET]: boolean;
   /** The new width of the agent side panel, in pixels. */
   [AGENT_PANEL_RESIZED]: number;
+  /** The new width of the agent's conversation list, in pixels. */
+  [AGENT_LIST_RESIZED]: number;
   [SIDE_BAR_REMOVE_SERVER_CLICKED]: Server['url'];
   [SIDE_BAR_SERVER_SELECTED]: Server['url'];
   [SIDE_BAR_SERVERS_SORTED]: Server['url'][];

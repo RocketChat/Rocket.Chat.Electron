@@ -21,6 +21,7 @@ import type {
 import { AGENT_PROVIDER_NAMES } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
 import type { RootState } from '../../../store/rootReducer';
+import { DEFAULT_AGENT_LIST_WIDTH } from '../../reducers/agentListWidth';
 import { AgentActivityGlyph } from './AgentActivityGlyph';
 import { WorkspaceIcon } from './WorkspaceIcon';
 import { ACTIVITY_BLUE, ActivityDot, ConversationCard } from './styles';
@@ -72,6 +73,8 @@ type ConversationListProps = {
   statuses: Record<string, { status: AgentStatus }>;
   /** Takes the whole width of its container instead of a side column. */
   fill?: boolean;
+  /** The width of the side column, in pixels. */
+  width?: number;
 };
 
 export const ConversationList = ({
@@ -88,6 +91,7 @@ export const ConversationList = ({
   onNew,
   statuses,
   fill = false,
+  width = DEFAULT_AGENT_LIST_WIDTH,
 }: ConversationListProps) => {
   const { t, i18n } = useTranslation();
   const activity = useSelector(({ agentActivity }: RootState) => agentActivity);
@@ -197,7 +201,7 @@ export const ConversationList = ({
       style={
         fill
           ? { width: '100%', height: '100%', minHeight: 0 }
-          : { width: 240, minWidth: 240, minHeight: 0 }
+          : { width, minWidth: 0, maxWidth: '50%', flexShrink: 0, minHeight: 0 }
       }
     >
       {/* The Select grows to fill a flex column; its own row keeps its height. */}

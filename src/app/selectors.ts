@@ -116,6 +116,7 @@ const selectPersistableValuesB = createStructuredSelector({
   isContextMenuEnabled: ({ isContextMenuEnabled }: RootState) =>
     isContextMenuEnabled,
   agentPanelWidth: ({ agentPanelWidth }: RootState) => agentPanelWidth,
+  agentListWidth: ({ agentListWidth }: RootState) => agentListWidth,
   agentSettings: ({ agentSettings }: RootState) => agentSettings,
 });
 

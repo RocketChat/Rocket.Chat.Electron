@@ -1088,6 +1088,7 @@
     "closePanel": "Agent-Bereich schließen",
     "expandPanel": "Erweitern",
     "resizePanel": "Größe des Agent-Bereichs ändern",
+    "resizeList": "Größe der Unterhaltungsliste ändern",
     "showAsPanel": "Als Seitenbereich anzeigen",
     "showInMainWindow": "Im Hauptfenster anzeigen",
     "workspace": "Arbeitsbereich",

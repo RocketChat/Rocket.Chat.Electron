@@ -29,16 +29,30 @@ const cards = new Map<
   { loadedAt: number; card: Promise<AgentUserCard | null | undefined> }
 >();
 
-const loadCard = (conversationId: string, username: string) => {
+export const loadCard = (conversationId: string, username: string) => {
   const key = `${conversationId}\n${username}`;
   const cached = cards.get(key);
   if (cached && Date.now() - cached.loadedAt < CACHE_MS) return cached.card;
-  const card = invoke('agent/user-card', conversationId, username).catch(
-    () => undefined
-  );
+  const card: Promise<AgentUserCard | null | undefined> = invoke(
+    'agent/user-card',
+    conversationId,
+    username
+  ).catch(() => {
+    // A failed load, such as a rate limit, is asked again on the next hover.
+    if (cards.get(key)?.card === card) cards.delete(key);
+    return undefined;
+  });
   cards.set(key, { loadedAt: Date.now(), card });
   return card;
 };
+
+/** The card to show after a load: a load that failed keeps the shown card, or shows the name alone, never "no such user". */
+export const cardAfterLoad = (
+  shown: AgentUserCard | null | undefined,
+  loaded: AgentUserCard | null | undefined,
+  username: string
+): AgentUserCard | null =>
+  loaded !== undefined ? loaded : shown ?? { username, avatar: null };
 
 // Each card reads the workspace up to three times, and a workspace allows about ten calls a minute on a route by default.
 const takePrefetch = createBudget(5, 60_000);
@@ -99,8 +113,7 @@ const UserCard = ({
     loadCard(conversationId, username).then((next) => {
       if (!current) return;
       loaded = true;
-      // A card that did not load keeps the stored one.
-      setCard((shown) => (next === undefined ? shown ?? null : next));
+      setCard((shown) => cardAfterLoad(shown, next, username));
     });
     return () => {
       current = false;
@@ -192,48 +205,50 @@ const UserCard = ({
             {card === null && (
               <Box color='hint'>{t('agent.userCard.notFound')}</Box>
             )}
-            {card && (
-              <Box
-                is='ul'
-                display='flex'
-                flexDirection='column'
-                gap={8}
-                margin={0}
-                padding={0}
-                style={{ listStyle: 'none' }}
-              >
-                {card.name && card.name !== card.username && (
-                  <Box
-                    is='li'
-                    display='flex'
-                    alignItems='center'
-                    gap={8}
-                    minWidth={0}
-                  >
-                    <Box is='span' display='flex' color='hint'>
-                      <Icon name='at' size='x20' />
+            {card &&
+              ((card.name && card.name !== card.username) ||
+                card.utcOffset !== undefined) && (
+                <Box
+                  is='ul'
+                  display='flex'
+                  flexDirection='column'
+                  gap={8}
+                  margin={0}
+                  padding={0}
+                  style={{ listStyle: 'none' }}
+                >
+                  {card.name && card.name !== card.username && (
+                    <Box
+                      is='li'
+                      display='flex'
+                      alignItems='center'
+                      gap={8}
+                      minWidth={0}
+                    >
+                      <Box is='span' display='flex' color='hint'>
+                        <Icon name='at' size='x20' />
+                      </Box>
+                      <Box withTruncatedText>{card.username}</Box>
                     </Box>
-                    <Box withTruncatedText>{card.username}</Box>
-                  </Box>
-                )}
-                {card.utcOffset !== undefined && (
-                  <Box
-                    is='li'
-                    display='flex'
-                    alignItems='center'
-                    gap={8}
-                    minWidth={0}
-                  >
-                    <Box is='span' display='flex' color='hint'>
-                      <Icon name='clock' size='x20' />
+                  )}
+                  {card.utcOffset !== undefined && (
+                    <Box
+                      is='li'
+                      display='flex'
+                      alignItems='center'
+                      gap={8}
+                      minWidth={0}
+                    >
+                      <Box is='span' display='flex' color='hint'>
+                        <Icon name='clock' size='x20' />
+                      </Box>
+                      <Box withTruncatedText>
+                        {localTime(card.utcOffset, i18n.language)}
+                      </Box>
                     </Box>
-                    <Box withTruncatedText>
-                      {localTime(card.utcOffset, i18n.language)}
-                    </Box>
-                  </Box>
-                )}
-              </Box>
-            )}
+                  )}
+                </Box>
+              )}
             {card?.directMessageUrl && (
               <Button small icon='balloon' onClick={openDirectMessage}>
                 {t('agent.userCard.directMessage')}

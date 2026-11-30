@@ -92,10 +92,28 @@ describe('permission helpers', () => {
 });
 
 describe('conversationTitle', () => {
-  it('keeps the first 60 characters of the prompt on one line', () => {
-    expect(conversationTitle(`  a\nb ${'x'.repeat(80)}`)).toBe(
-      `a b ${'x'.repeat(56)}`
+  it('keeps a short prompt unchanged, on one line', () => {
+    expect(conversationTitle('  Summarize\n the   room ')).toBe(
+      'Summarize the room'
     );
+    expect(conversationTitle('x'.repeat(60))).toBe('x'.repeat(60));
+  });
+
+  it('cuts a long prompt after the last whole word that fits', () => {
+    const title = conversationTitle(`${'word '.repeat(20)}end`);
+    expect(title).toBe(`${'word '.repeat(11)}word…`);
+    expect(title.length).toBeLessThanOrEqual(60);
+    expect(conversationTitle(`  a\nb ${'x'.repeat(80)}`)).toBe('a b…');
+  });
+
+  it('keeps a word that ends just before the limit', () => {
+    expect(conversationTitle(`${'x'.repeat(59)} more`)).toBe(
+      `${'x'.repeat(59)}…`
+    );
+  });
+
+  it('cuts one word longer than the limit in the middle', () => {
+    expect(conversationTitle('x'.repeat(80))).toBe(`${'x'.repeat(59)}…`);
   });
 });
 

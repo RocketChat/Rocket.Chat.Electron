@@ -171,6 +171,12 @@ export const sortPermissionOptions = <T extends { kind: string }>(
     (a, b) => RISK_ORDER.indexOf(a.kind) - RISK_ORDER.indexOf(b.kind)
   );
 
-/** The title a new conversation gets from its first prompt. */
-export const conversationTitle = (text: string): string =>
-  text.trim().replace(/\s+/g, ' ').slice(0, 60);
+const TITLE_LENGTH = 60;
+
+/** The title a new conversation gets from its first prompt: one line, cut after a whole word. */
+export const conversationTitle = (text: string): string => {
+  const line = text.trim().replace(/\s+/g, ' ');
+  if (line.length <= TITLE_LENGTH) return line;
+  const space = line.lastIndexOf(' ', TITLE_LENGTH - 1);
+  return `${line.slice(0, space > 0 ? space : TITLE_LENGTH - 1)}…`;
+};

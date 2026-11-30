@@ -14,7 +14,8 @@ import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { ReactNode } from 'react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+import type { Dispatch } from 'redux';
 
 import type {
   AgentConfigOption,
@@ -27,7 +28,9 @@ import type {
   AgentStatus,
 } from '../../../agent/common';
 import { handle, invoke } from '../../../ipc/renderer';
+import type { RootAction } from '../../../store/actions';
 import type { RootState } from '../../../store/rootReducer';
+import { SIDE_BAR_SERVER_SELECTED } from '../../actions';
 import { formatServerTitle } from '../utils/formatServerTitle';
 import { Composer } from './Composer';
 import { ConversationList } from './ConversationList';
@@ -77,6 +80,8 @@ type AgentViewProps = {
   isVisible?: boolean;
   /** A narrow host, such as the side panel: the conversation list opens from the header. */
   isNarrow?: boolean;
+  /** A host beside a workspace: the view shows that workspace and offers no other. */
+  followsWorkspace?: boolean;
 };
 
 /** The agent: conversations per workspace, the transcript and the composer. */
@@ -86,8 +91,10 @@ export const AgentView = ({
   onHandOff,
   isVisible = true,
   isNarrow = false,
+  followsWorkspace = false,
 }: AgentViewProps) => {
   const { t } = useTranslation();
+  const dispatch = useDispatch<Dispatch<RootAction>>();
   const [isListOpen, setIsListOpen] = useState(!isNarrow);
   // A wide host shows the list; a narrow one starts with it closed.
   useEffect(() => setIsListOpen(!isNarrow), [isNarrow]);
@@ -111,8 +118,16 @@ export const AgentView = ({
   const [pickedWorkspaceUrl, setPickedWorkspaceUrl] = useState<string | null>(
     null
   );
+  // A pick from the wide view does not outlive a move beside a workspace.
+  useEffect(() => {
+    if (followsWorkspace) setPickedWorkspaceUrl(null);
+  }, [followsWorkspace]);
   const workspaceUrl =
-    [pickedWorkspaceUrl, defaultWorkspaceUrl, workspaces[0]?.url].find(
+    [
+      followsWorkspace ? null : pickedWorkspaceUrl,
+      defaultWorkspaceUrl,
+      workspaces[0]?.url,
+    ].find(
       (url) => !!url && workspaces.some((workspace) => workspace.url === url)
     ) ?? null;
 
@@ -290,6 +305,13 @@ export const AgentView = ({
   const applyHandOff = useStableCallback((handOff: AgentHandOff) => {
     const isSameWorkspace = handOff.workspaceUrl === workspaceUrl;
     setPickedWorkspaceUrl(handOff.workspaceUrl);
+    // Beside a workspace, a hand-off for another one opens that workspace's tab.
+    if (followsWorkspace && !isSameWorkspace) {
+      dispatch({
+        type: SIDE_BAR_SERVER_SELECTED,
+        payload: handOff.workspaceUrl,
+      });
+    }
     if (handOff.conversationId) {
       // Set after the workspace, which closes the conversation of another workspace.
       setSelectedWorkspaceUrl(handOff.workspaceUrl);
@@ -555,7 +577,7 @@ export const AgentView = ({
     <ConversationList
       workspaces={workspaces}
       workspaceUrl={workspaceUrl}
-      onSelectWorkspace={selectWorkspace}
+      onSelectWorkspace={followsWorkspace ? undefined : selectWorkspace}
       conversations={conversations}
       selectedId={selectedId}
       onSelect={(id) => {

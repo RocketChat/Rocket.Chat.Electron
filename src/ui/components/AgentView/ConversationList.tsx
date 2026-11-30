@@ -60,7 +60,8 @@ const agentName = (agent: string) =>
 type ConversationListProps = {
   workspaces: { url: string; title: string }[];
   workspaceUrl: string | null;
-  onSelectWorkspace: (url: string) => void;
+  /** Without it, the list stays on its workspace and shows no workspace picker. */
+  onSelectWorkspace?: (url: string) => void;
   conversations: AgentConversation[];
   selectedId: string | null;
   onSelect: (id: string) => void;
@@ -204,18 +205,20 @@ export const ConversationList = ({
     >
       {/* The Select grows to fill a flex column; its own row keeps its height. */}
       {/* The legacy Select's chevron takes the text color around it. */}
-      <Box display='flex' flexShrink={0} color='default'>
-        <SelectLegacy
-          // It keeps its own value; a new key follows a change from outside, such as a hand-off.
-          key={workspaceUrl}
-          aria-label={t('agent.workspace')}
-          options={workspaces.map(({ url, title }) => [url, title])}
-          value={workspaceUrl ?? undefined}
-          onChange={onSelectWorkspace}
-          renderItem={renderWorkspaceOption}
-          renderSelected={renderSelectedWorkspace}
-        />
-      </Box>
+      {onSelectWorkspace && (
+        <Box display='flex' flexShrink={0} color='default'>
+          <SelectLegacy
+            // It keeps its own value; a new key follows a change from outside, such as a hand-off.
+            key={workspaceUrl}
+            aria-label={t('agent.workspace')}
+            options={workspaces.map(({ url, title }) => [url, title])}
+            value={workspaceUrl ?? undefined}
+            onChange={onSelectWorkspace}
+            renderItem={renderWorkspaceOption}
+            renderSelected={renderSelectedWorkspace}
+          />
+        </Box>
+      )}
       <Box display='flex' alignItems='center' gap={4} flexShrink={0}>
         <TextInput
           small

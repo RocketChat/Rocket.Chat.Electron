@@ -158,6 +158,7 @@ export const AgentPane = () => {
           onHandOff={showHere}
           isVisible={isOpen}
           isNarrow={!isFull}
+          followsWorkspace={!isFull}
           headerActions={
             <>
               <IconButton

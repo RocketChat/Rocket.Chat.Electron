@@ -126,6 +126,9 @@ type ChannelToArgsMap = {
     conversationId: string,
     username: string
   ) => AgentUserCard | null;
+  'agent/seen-people': (
+    conversationId: string
+  ) => { username: string; name?: string }[];
   'agent/get-config': () => AgentConfigOption[];
   'agent/set-config': (configId: string, value: string) => AgentConfigOption[];
   'agent/cancel': (conversationId: string) => void;

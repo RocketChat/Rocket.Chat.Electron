@@ -66,6 +66,12 @@ const SCHEMA = `
     url TEXT NOT NULL,
     PRIMARY KEY (conversation_id, url)
   );
+  CREATE TABLE IF NOT EXISTS seen_people (
+    conversation_id TEXT NOT NULL REFERENCES conversations (id) ON DELETE CASCADE,
+    username TEXT NOT NULL,
+    name TEXT,
+    PRIMARY KEY (conversation_id, username)
+  );
   CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -264,6 +270,27 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
       .prepare('SELECT 1 FROM seen_urls WHERE conversation_id = ? AND url = ?')
       .get(conversationId, url) !== undefined;
 
+  /** Records the people found in workspace data, so the view can open a card from their names. */
+  const addSeenPeople = (
+    conversationId: string,
+    people: { username: string; name?: string }[]
+  ) => {
+    const insert = db.prepare(
+      'INSERT INTO seen_people (conversation_id, username, name) VALUES (?, ?, ?) ON CONFLICT (conversation_id, username) DO UPDATE SET name = COALESCE(excluded.name, seen_people.name)'
+    );
+    for (const { username, name } of people)
+      insert.run(conversationId, username, name ?? null);
+  };
+
+  const listSeenPeople = (conversationId: string) =>
+    (
+      db
+        .prepare(
+          'SELECT username, name FROM seen_people WHERE conversation_id = ? ORDER BY username'
+        )
+        .all(conversationId) as { username: string; name: string | null }[]
+    ).map(({ username, name }) => (name ? { username, name } : { username }));
+
   const listEntries = (conversationId: string): Entry[] =>
     (
       db
@@ -321,6 +348,8 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     listEntries,
     addSeenUrls,
     hasSeenUrl,
+    addSeenPeople,
+    listSeenPeople,
     getSetting,
     setSetting,
     getUserCard,

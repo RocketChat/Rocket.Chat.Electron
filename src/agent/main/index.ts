@@ -471,6 +471,11 @@ export const setupAgent = () => {
     return fresh;
   });
 
+  handle('agent/seen-people', async (_, conversationId) => {
+    requireEnabled();
+    return getStore().listSeenPeople(conversationId);
+  });
+
   handle('agent/stored-user-card', async (_, conversationId, username) => {
     requireEnabled();
     const conversation = getStore().getConversation(conversationId);

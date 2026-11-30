@@ -38,6 +38,43 @@ describe('markUserMentions', () => {
   });
 });
 
+describe('markUserMentions with known people', () => {
+  const people = [
+    { username: 'divyanshu.patil', name: 'Divyanshu Patil' },
+    { username: 'rohit.b', name: 'Rohit Bansal' },
+    { username: 'diego', name: 'Diego' },
+  ];
+  const markKnown = (html: string) => {
+    const root = document.createElement('div');
+    root.innerHTML = html;
+    return markUserMentions(root, people).map((mention) => [
+      mention.textContent,
+      mention.dataset.agentUser,
+      mention.classList.contains('rcx-message__highlight'),
+    ]);
+  };
+
+  it('marks bare usernames and full names, without the mention highlight', () => {
+    expect(
+      markKnown(
+        '<p><strong>divyanshu.patil, May 28:</strong> Rohit Bansal answered @rohit.b.</p>'
+      )
+    ).toEqual([
+      ['@rohit.b', 'rohit.b', true],
+      ['divyanshu.patil', 'divyanshu.patil', false],
+      ['Rohit Bansal', 'rohit.b', false],
+    ]);
+  });
+
+  it('skips one-word names, plain-word usernames, and parts of longer words', () => {
+    expect(
+      markKnown(
+        '<p>Diego and diego said divyanshu.patil2 x.divyanshu.patil Rohit Bansals</p>'
+      )
+    ).toEqual([]);
+  });
+});
+
 describe('createBudget', () => {
   it('allows the limit in a window, then again once the oldest action leaves it', () => {
     const take = createBudget(2, 60_000);

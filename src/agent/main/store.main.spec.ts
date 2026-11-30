@@ -224,6 +224,24 @@ describe('openAgentStore', () => {
     expect(store.hasSeenUrl(b.id, 'https://example.org/x.png')).toBe(false);
     store.close();
   });
+
+  it('remembers the people seen in workspace data, keeping a name once known', () => {
+    const store = openAgentStore(':memory:', now);
+    const a = store.createConversation({
+      workspaceUrl: 'https://chat.example.com/',
+      title: 'A',
+      agent: 'claude',
+    });
+    store.addSeenPeople(a.id, [{ username: 'bob.b', name: 'Bob Brown' }]);
+    store.addSeenPeople(a.id, [{ username: 'bob.b' }, { username: 'ann' }]);
+    expect(store.listSeenPeople(a.id)).toEqual([
+      { username: 'ann' },
+      { username: 'bob.b', name: 'Bob Brown' },
+    ]);
+    store.deleteConversation(a.id);
+    expect(store.listSeenPeople(a.id)).toEqual([]);
+    store.close();
+  });
 });
 
 describe('user cards', () => {

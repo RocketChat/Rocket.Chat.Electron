@@ -12,7 +12,7 @@ import type { RootState } from '../../../store/rootReducer';
 import { AgentImage } from './AgentImage';
 import type { BlockBarProps } from './BlockBar';
 import { BlockBar } from './BlockBar';
-import { useUserCard } from './UserCard';
+import { useSeenPeople, useUserCard } from './UserCard';
 import { markUserMentions } from './userMentions';
 import type { WorkspaceLinkChip } from './workspaceLinks';
 import { chipForWorkspaceLink } from './workspaceLinks';
@@ -99,6 +99,20 @@ const Body = styled.div`
       --rcx-color-status-font-on-warning
     );
     --rcx-message-highlight-colors-background-other-color: transparent;
+  }
+
+  /* A name written without @ keeps the text's look and opens the card like a link. */
+  & [data-agent-user]:not(.rcx-message__highlight) {
+    cursor: pointer;
+  }
+
+  & [data-agent-user]:not(.rcx-message__highlight):hover {
+    text-decoration: underline;
+  }
+
+  & [data-agent-user]:not(.rcx-message__highlight):focus-visible {
+    border-radius: 2px;
+    outline: 2px solid var(--rcx-color-stroke-highlight);
   }
 
   & code {
@@ -257,6 +271,7 @@ export const AgentMarkdown = ({
   >([]);
   const [blockSlots, setBlockSlots] = useState<BlockSlot[]>([]);
   const [mentions, setMentions] = useState<HTMLElement[]>([]);
+  const people = useSeenPeople(conversationId, text);
   const servers = useSelector(({ servers }: RootState) => servers);
   const workspaceUrls = useMemo(() => servers.map(({ url }) => url), [servers]);
 
@@ -327,7 +342,7 @@ export const AgentMarkdown = ({
     );
     setChipSlots(chips);
     // Each `@username` opens the person's card, as a name does in the workspace.
-    setMentions(conversationId ? markUserMentions(element) : []);
+    setMentions(conversationId ? markUserMentions(element, people) : []);
     // Each code block and table gets a bar with its language and a Copy button.
     const wrap = (target: HTMLElement) => {
       const block = document.createElement('div');
@@ -385,7 +400,7 @@ export const AgentMarkdown = ({
       resizes.disconnect();
       element.removeEventListener('scroll', onScroll, true);
     };
-  }, [html, text, conversationId, workspaceUrls]);
+  }, [html, text, conversationId, workspaceUrls, people]);
 
   // The icon names the kind, so a room label drops its own # or @.
   const chipLabel = ({ kind, room, label }: WorkspaceLinkChip) => {

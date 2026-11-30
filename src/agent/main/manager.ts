@@ -253,6 +253,7 @@ export const createAgentManager = ({
           }),
           workspaceUrl: conversation.workspaceUrl,
           onSeenUrls: (urls) => store.addSeenUrls(conversationId, urls),
+          onSeenPeople: (people) => store.addSeenPeople(conversationId, people),
           readHistoryOverRest: createRestHistoryReader(credentials),
         })
       );

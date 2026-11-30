@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { AgentUserCard } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
+import type { KnownPerson } from './userMentions';
 import { createBudget } from './userMentions';
 
 // A pointer that only passes over a name does not open its card.
@@ -62,6 +63,43 @@ const prefetchCard = (conversationId: string, username: string) => {
   const cached = cards.get(`${conversationId}\n${username}`);
   if (cached && Date.now() - cached.loadedAt < CACHE_MS) return;
   if (takePrefetch()) void loadCard(conversationId, username);
+};
+
+// An answer that streams asks for the people at most this often.
+const PEOPLE_FRESH_MS = 2000;
+
+const seenPeople = new Map<
+  string,
+  { loadedAt: number; people: Promise<KnownPerson[]> }
+>();
+
+const loadSeenPeople = (conversationId: string) => {
+  const cached = seenPeople.get(conversationId);
+  if (cached && Date.now() - cached.loadedAt < PEOPLE_FRESH_MS)
+    return cached.people;
+  const people = invoke('agent/seen-people', conversationId).catch(() =>
+    cached ? cached.people : []
+  );
+  seenPeople.set(conversationId, { loadedAt: Date.now(), people });
+  return people;
+};
+
+/** The people the agent read in this conversation; reloaded while the answer `text` grows, as each read adds people. */
+export const useSeenPeople = (conversationId: string | null, text: string) => {
+  const [people, setPeople] = useState<KnownPerson[]>([]);
+  useEffect(() => {
+    if (!conversationId) return undefined;
+    let current = true;
+    void loadSeenPeople(conversationId).then((next) => {
+      // The list only grows, so the same length is the same list.
+      if (current)
+        setPeople((shown) => (shown.length === next.length ? shown : next));
+    });
+    return () => {
+      current = false;
+    };
+  }, [conversationId, text]);
+  return people;
 };
 
 /** The person's clock now, as the workspace's user card shows it: 19:35 (UTC -3). */

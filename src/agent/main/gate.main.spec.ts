@@ -1,6 +1,7 @@
 import type { JsonRpcRequest, JsonRpcResponse, Upstream } from './gate';
 import {
   MAX_RESULT_CHARS,
+  collectPeople,
   collectUrls,
   createCoreMcpUpstream,
   createRestHistoryReader,
@@ -611,6 +612,51 @@ describe('collectUrls', () => {
     expect(collectUrls(result, WORKSPACE).sort()).toEqual([
       `${WORKSPACE}/file-upload/F1/shot.png`,
       'https://example.org/a.png',
+    ]);
+  });
+});
+
+describe('collectPeople', () => {
+  it('finds each user with a username, keeps a known name, and skips group mentions', () => {
+    expect(
+      collectPeople({
+        messages: [
+          {
+            u: { _id: 'A', username: 'ann.b', name: 'Ann Brown' },
+            mentions: [
+              { _id: 'all', username: 'all' },
+              { _id: 'C', username: 'carl' },
+            ],
+          },
+          { u: { _id: 'A', username: 'ann.b' } },
+        ],
+      })
+    ).toEqual([{ username: 'ann.b', name: 'Ann Brown' }, { username: 'carl' }]);
+  });
+});
+
+describe('createGate people', () => {
+  it('reports the people of helper reads and of core tools that pass through', async () => {
+    const { upstream } = fakeCore({
+      get_chat_getMessage: (args) => ({
+        message: message(args.msgId, '2026-11-20T10:00:00.000Z', {
+          u: { username: 'ann.b', name: 'Ann Brown' },
+        }),
+      }),
+    });
+    const seen: unknown[] = [];
+    const gate = createGate({
+      upstream,
+      workspaceUrl: WORKSPACE,
+      onSeenPeople: (people) => seen.push(...people),
+    });
+    await gate.handle(call('get_chat_getMessage', { msgId: 'M1' }));
+    await gate.handle(
+      call('open_url', { url: `${WORKSPACE}/channel/general?msg=M2` })
+    );
+    expect(seen).toEqual([
+      { username: 'ann.b', name: 'Ann Brown' },
+      { username: 'ann.b', name: 'Ann Brown' },
     ]);
   });
 });

@@ -149,6 +149,37 @@ export const compactMessage = (
   };
 };
 
+export type SeenPerson = { username: string; name?: string };
+
+// The workspace's group mentions name no person.
+const GROUP_USERNAMES = new Set(['all', 'here']);
+
+/** The people in a workspace answer: each user object (`u`, `mentions`) with a username, and its display name. */
+export const collectPeople = (value: unknown): SeenPerson[] => {
+  const people = new Map<string, SeenPerson>();
+  const walk = (node: unknown) => {
+    if (Array.isArray(node)) node.forEach(walk);
+    if (!node || typeof node !== 'object') return;
+    const { username, name } = node as Record<string, unknown>;
+    if (
+      typeof username === 'string' &&
+      username &&
+      !GROUP_USERNAMES.has(username)
+    ) {
+      const known = people.get(username);
+      people.set(
+        username,
+        typeof name === 'string' && name.trim()
+          ? { username, name: name.trim() }
+          : known ?? { username }
+      );
+    }
+    Object.values(node).forEach(walk);
+  };
+  walk(value);
+  return [...people.values()];
+};
+
 export type RoomRef = { _id?: string; t?: string; name?: string };
 
 const ROOM_ROUTE: Record<string, string> = {
@@ -314,6 +345,7 @@ export const createGate = ({
   onCall,
   onSeenUrls,
   readHistoryOverRest,
+  onSeenPeople,
 }: {
   upstream: Upstream;
   workspaceUrl: string;
@@ -322,8 +354,16 @@ export const createGate = ({
   onSeenUrls?: (urls: string[]) => void;
   /** Reads room history from REST when the server's MCP has no history tool yet. */
   readHistoryOverRest?: RestHistoryReader;
+  /** Gets the people found in each workspace answer, so the view can open a card from their names. */
+  onSeenPeople?: (people: SeenPerson[]) => void;
 }): Gate => {
   let nextId = 0;
+
+  const notePeople = (payload: unknown) => {
+    if (!onSeenPeople) return;
+    const people = collectPeople(payload);
+    if (people.length > 0) onSeenPeople(people);
+  };
 
   // Calls a core read tool and returns its JSON payload, or throws its error text.
   const read = async (
@@ -344,7 +384,9 @@ export const createGate = ({
     if (response?.error || result?.isError || text === undefined) {
       throw new Error(response?.error?.message ?? text ?? `${tool} failed`);
     }
-    return JSON.parse(text);
+    const payload = JSON.parse(text);
+    notePeople(payload);
+    return payload;
   };
 
   // The MCP history tool first; servers without it get the same route over REST.
@@ -650,6 +692,16 @@ export const createGate = ({
       onCall?.({ tool: name, allowed: true });
       const response = capResult(await linkMessages(await upstream(message)));
       noteUrls(response?.result);
+      // A core tool answers with its JSON payload as the text of each content item.
+      for (const { text } of (
+        response?.result as { content?: { text?: unknown }[] } | undefined
+      )?.content ?? []) {
+        try {
+          if (typeof text === 'string') notePeople(JSON.parse(text));
+        } catch {
+          // A text that is not JSON names no person.
+        }
+      }
       return response;
     }
 

@@ -234,10 +234,12 @@ export const createAgentManager = ({
 
     let gate: GateServer;
     let command: AgentCommand;
+    let userId: string;
     const access = sessionAccess(getSettings(), workingDirectory);
     try {
       command = await getCommand();
       const credentials = await getCredentials(conversation.workspaceUrl);
+      ({ userId } = credentials);
       if (access.cwd === workingDirectory) {
         mkdirSync(workingDirectory, { recursive: true });
       } else if (
@@ -554,6 +556,7 @@ export const createAgentManager = ({
                 sessionId: activeSessionId,
                 prompt: buildPrompt(input, {
                   workspaceUrl: conversation.workspaceUrl,
+                  userId,
                   firstTurn: state.firstTurn,
                 }),
               }

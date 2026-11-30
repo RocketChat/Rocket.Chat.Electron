@@ -208,18 +208,30 @@ const isText = (value: unknown): value is string =>
   typeof value === 'string' && value !== '' && !/[\r\n]/.test(value);
 
 /** Tells the agent exactly which user or room each `@` or `#` in the text is. */
-const mentionLine = (mention: AgentMention, workspaceUrl: string) => {
+const mentionLine = (
+  mention: AgentMention,
+  workspaceUrl: string,
+  userId: string | undefined
+) => {
+  const linkTo = (path: string) =>
+    new URL(path, workspaceUrl.replace(/\/?$/, '/')).href;
   if (
     mention.kind === 'user' &&
     isText(mention.username) &&
     isText(mention.id)
   ) {
     const name = isText(mention.name) ? ` (${mention.name})` : '';
-    return `- @${mention.username}: the user ${mention.username}${name}, user ID ${mention.id}`;
+    // A direct message's room ID is the two user IDs, sorted and joined, so the agent opens it without a search.
+    const direct =
+      isText(userId) && userId !== mention.id
+        ? `, your direct messages with them: ${linkTo(`direct/${encodeURIComponent([userId, mention.id].sort().join(''))}`)}`
+        : '';
+    return `- @${mention.username}: the user ${mention.username}${name}, user ID ${mention.id}${direct}`;
   }
   if (mention.kind === 'room' && isText(mention.name) && isText(mention.id)) {
-    const path = `${mention.type === 'p' ? 'group' : 'channel'}/${encodeURIComponent(mention.name)}`;
-    const link = new URL(path, workspaceUrl.replace(/\/?$/, '/')).href;
+    const link = linkTo(
+      `${mention.type === 'p' ? 'group' : 'channel'}/${encodeURIComponent(mention.name)}`
+    );
     const name = isText(mention.fname) ? mention.fname : mention.name;
     return `- #${mention.name}: the room ${name}, room ID ${mention.id}, ${link}`;
   }
@@ -229,10 +241,14 @@ const mentionLine = (mention: AgentMention, workspaceUrl: string) => {
 /** Builds the ACP prompt blocks for one user turn. */
 export const buildPrompt = (
   { text, links = [], images = [], mentions = [] }: PromptInput,
-  { workspaceUrl, firstTurn }: { workspaceUrl: string; firstTurn: boolean }
+  {
+    workspaceUrl,
+    userId,
+    firstTurn,
+  }: { workspaceUrl: string; userId?: string; firstTurn: boolean }
 ) => {
   const mentionLines = mentions
-    .map((mention) => mentionLine(mention, workspaceUrl))
+    .map((mention) => mentionLine(mention, workspaceUrl, userId))
     .filter((line): line is string => line !== null);
   return [
     ...(firstTurn

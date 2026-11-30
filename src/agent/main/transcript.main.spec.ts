@@ -195,4 +195,32 @@ describe('buildPrompt', () => {
       ].join('\n'),
     });
   });
+
+  it('links a mentioned user to the direct messages with the user', () => {
+    const [block] = buildPrompt(
+      {
+        text: 'Calls with @zoe, and mine with @me',
+        mentions: [
+          { kind: 'user', id: 'b2', username: 'zoe' },
+          { kind: 'user', id: 'a1', username: 'me' },
+        ],
+      },
+      {
+        workspaceUrl: 'https://chat.example.com/',
+        userId: 'a1',
+        firstTurn: false,
+      }
+    );
+
+    expect(block).toEqual({
+      type: 'text',
+      text: [
+        'Calls with @zoe, and mine with @me',
+        '',
+        'Mentions:',
+        '- @zoe: the user zoe, user ID b2, your direct messages with them: https://chat.example.com/direct/a1b2',
+        '- @me: the user me, user ID a1',
+      ].join('\n'),
+    });
+  });
 });

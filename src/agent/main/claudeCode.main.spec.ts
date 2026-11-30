@@ -1,7 +1,9 @@
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -64,6 +66,47 @@ unix('readShellPath', () => {
     await expect(
       readShellPath(path.join(dir, 'no-such-shell'))
     ).resolves.toBeUndefined();
+  });
+
+  it('gives up at the deadline and stops a descendant that keeps the output open', async () => {
+    const pidFile = path.join(dir, 'descendant.pid');
+    const shell = script(
+      'hanging-shell',
+      `sleep 60 &\necho $! > '${pidFile}'\nwait\n`
+    );
+    const isRunning = (pid: number) => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    // Polls with the real clock; the fake timers move only the deadline of the code under test.
+    const until = async (condition: () => boolean) => {
+      const end = Date.now() + 5000;
+      while (!condition() && Date.now() < end) {
+        // eslint-disable-next-line no-await-in-loop -- polls a real process
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+    };
+    jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick', 'Date'] });
+    try {
+      const found = readShellPath(shell);
+      await until(
+        () =>
+          existsSync(pidFile) && readFileSync(pidFile, 'utf8').endsWith('\n')
+      );
+      const descendant = Number(readFileSync(pidFile, 'utf8'));
+
+      jest.advanceTimersByTime(5000);
+
+      await expect(found).resolves.toBeUndefined();
+      await until(() => !isRunning(descendant));
+      expect(isRunning(descendant)).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
 

@@ -1,3 +1,4 @@
+import type { ChildProcess } from 'node:child_process';
 import { execFile, spawn } from 'node:child_process';
 import { access, constants, writeFile } from 'node:fs/promises';
 import { homedir, tmpdir, userInfo } from 'node:os';
@@ -34,6 +35,29 @@ export const loginShellCandidates = (
   ] as string[];
 };
 
+// Stops the child and its descendants. A descendant can keep the output pipe open, so a caller settles without waiting for close.
+const stopTree = (child: ChildProcess) => {
+  child.stdout?.destroy();
+  child.stderr?.destroy();
+  if (child.pid === undefined) return;
+  if (process.platform === 'win32') {
+    // Windows has no process groups; taskkill /T follows the parent links instead.
+    execFile(
+      'taskkill',
+      ['/pid', String(child.pid), '/T', '/F'],
+      { windowsHide: true },
+      () => undefined
+    );
+    return;
+  }
+  try {
+    // The child runs detached, so its process id is also the id of its group.
+    process.kill(-child.pid, 'SIGKILL');
+  } catch {
+    child.kill('SIGKILL');
+  }
+};
+
 export const readShellPath = (shell: string) =>
   new Promise<string | undefined>((resolve) => {
     const command = DEBUG_TRAP_SHELLS.has(path.basename(shell))
@@ -46,7 +70,10 @@ export const readShellPath = (shell: string) =>
       stdio: ['ignore', 'pipe', 'ignore'],
     });
     let output = '';
-    const timer = setTimeout(() => child.kill('SIGKILL'), 5000);
+    const timer = setTimeout(() => {
+      stopTree(child);
+      done();
+    }, 5000);
     child.stdout.on('data', (chunk: Buffer) => {
       output += chunk.toString();
     });
@@ -217,7 +244,10 @@ export const installClaudeCode = () =>
     };
     child.stdout.on('data', collect);
     child.stderr.on('data', collect);
-    const timer = setTimeout(() => child.kill('SIGKILL'), 5 * 60_000);
+    const timer = setTimeout(() => {
+      stopTree(child);
+      done(false);
+    }, 5 * 60_000);
     const done = (ok: boolean) => {
       clearTimeout(timer);
       // The installer can change the shell files that set PATH.

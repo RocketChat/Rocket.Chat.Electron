@@ -419,6 +419,8 @@ export const AgentView = ({
     activity === 'working' ||
     activity === 'waiting';
   const selected = conversations.find(({ id }) => id === selectedId);
+  const lastPrompt =
+    entries.filter(({ kind }) => kind === 'user').pop()?.text ?? null;
 
   const statusLine = (() => {
     if (error) return { text: error, isError: true };
@@ -663,6 +665,7 @@ export const AgentView = ({
               <Composer
                 text={text}
                 onTextChange={setText}
+                lastPrompt={lastPrompt}
                 links={links}
                 onRemoveLink={(link) =>
                   setLinks((current) => current.filter((item) => item !== link))

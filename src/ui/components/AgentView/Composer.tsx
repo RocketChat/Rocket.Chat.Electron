@@ -30,6 +30,8 @@ import { imageFiles, readAttachment } from './attachments';
 type ComposerProps = {
   text: string;
   onTextChange: (text: string) => void;
+  /** The last prompt of the open conversation, which ArrowUp puts back in an empty composer. */
+  lastPrompt: string | null;
   links: string[];
   onRemoveLink: (link: string) => void;
   quote: string | null;
@@ -51,6 +53,7 @@ type ComposerProps = {
 export const Composer = ({
   text,
   onTextChange,
+  lastPrompt,
   links,
   onRemoveLink,
   quote,
@@ -78,6 +81,8 @@ export const Composer = ({
   const fileInput = useRef<HTMLInputElement>(null);
   const [caret, setCaret] = useState(0);
   const pendingCaret = useRef<number | null>(null);
+  // The text ArrowUp put back, until the user changes it; ArrowDown then empties the composer.
+  const recalled = useRef<string | null>(null);
 
   // Like the workspace composer: the picked name replaces what was typed after `@` or `#`.
   const selectMention = (mention: AgentMention, trigger: MentionTrigger) => {
@@ -145,10 +150,35 @@ export const Composer = ({
     void attach(imageFiles(files));
   };
 
+  // shortcut: a recalled prompt brings its mentions back as plain text, store them on the user entry when a resend must keep them.
+  const handleRecall = (key: string) => {
+    if (key === 'ArrowUp' && text === '' && lastPrompt) {
+      recalled.current = lastPrompt;
+      onTextChange(lastPrompt);
+      pendingCaret.current = lastPrompt.length;
+      return true;
+    }
+    if (key === 'ArrowDown' && text !== '' && text === recalled.current) {
+      recalled.current = null;
+      onTextChange('');
+      pendingCaret.current = 0;
+      return true;
+    }
+    return false;
+  };
+
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (!event.nativeEvent.isComposing && mentions.handleKeyDown(event)) {
       event.preventDefault();
       event.stopPropagation();
+      return;
+    }
+    if (
+      !event.nativeEvent.isComposing &&
+      !mentions.trigger &&
+      handleRecall(event.key)
+    ) {
+      event.preventDefault();
       return;
     }
     // An IME uses Enter to commit its candidate, not to send.
@@ -259,6 +289,7 @@ export const Composer = ({
           disabled={disabled}
           onChange={(event) => {
             const input = event.target as HTMLTextAreaElement;
+            recalled.current = null;
             onTextChange(input.value);
             setCaret(input.selectionStart);
           }}

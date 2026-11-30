@@ -58,6 +58,8 @@ export type AgentSettings = {
   /** The agent and the mode of a new conversation. */
   defaultProvider: AgentProvider;
   defaultRuntimeMode: AgentRuntimeMode;
+  /** The models the user starred in the model picker, by agent and model value. */
+  favoriteModels?: { provider: AgentProvider; model: string }[];
 };
 
 const providerDefaults = (enabled: boolean): AgentProviderSettings => ({
@@ -244,6 +246,8 @@ export type AgentConfigOption = {
   name: string;
   /** ACP category, such as `model`, `thought_level` or `speed`. */
   category: string;
+  /** Why the option is limited, such as Fast mode on a plan that does not have it. */
+  description?: string | null;
   currentValue: string;
   options: { value: string; name: string; description?: string | null }[];
 };

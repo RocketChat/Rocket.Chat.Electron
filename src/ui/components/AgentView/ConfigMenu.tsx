@@ -1,26 +1,37 @@
-import styled from '@emotion/styled';
 import {
   Box,
   Button,
+  ButtonGroup,
   Dropdown,
   Icon,
+  IconButton,
   Option,
-  OptionDescriptionBlock,
   TextInput,
 } from '@rocket.chat/fuselage';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactElement } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useDispatch, useSelector } from 'react-redux';
+import type { Dispatch } from 'redux';
 
 import type {
   AgentConfigOption,
   AgentProvider,
   AgentProviderStatus,
+  AgentRuntimeMode,
 } from '../../../agent/common';
-import { AGENT_PROVIDERS, AGENT_PROVIDER_NAMES } from '../../../agent/common';
+import {
+  AGENT_PROVIDERS,
+  AGENT_PROVIDER_NAMES,
+  AGENT_SETTINGS_CHANGED,
+} from '../../../agent/common';
+import type { RootAction } from '../../../store/actions';
+import type { RootState } from '../../../store/rootReducer';
+import { AgentLogo } from './AgentLogo';
+import { Backdrop, PanelLayer, RuntimeModeMenu } from './RuntimeModeMenu';
 
 /**
- * The agent offers every model the account can use, older versions too. The menu
+ * The agent offers every model the account can use, older versions too. The list
  * keeps the newest of each family ("Opus 5.5", not "Opus 4.6"), and the current one.
  */
 export const newestModels = (option: AgentConfigOption) => {
@@ -43,16 +54,20 @@ const currentName = (option: AgentConfigOption) => {
   return (item.value === 'default' && item.description) || item.name;
 };
 
-export const Backdrop = styled.div`
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-`;
+const byCategory = (options: AgentConfigOption[], category: string) =>
+  options.find((option) => option.category === category);
 
-export const PanelLayer = styled.div`
-  position: fixed;
-  z-index: 11;
-`;
+const isMac = navigator.userAgent.includes('Mac');
+const MAX_SHORTCUTS = 9;
+
+type Tab = AgentProvider | 'favorites';
+
+type Row = {
+  provider: AgentProvider;
+  value: string;
+  name: string;
+  description?: string | null;
+};
 
 type ConfigMenuProps = {
   provider: AgentProvider;
@@ -61,53 +76,73 @@ type ConfigMenuProps = {
   /** A started conversation stays with its agent. */
   isProviderLocked: boolean;
   onProviderChange: (provider: AgentProvider) => void;
-  /** The model and effort of the shown agent; empty before that agent ever started. */
-  options: AgentConfigOption[];
+  /** The model, effort and speed of each agent; empty before that agent ever started. */
+  configs: Record<AgentProvider, AgentConfigOption[]>;
+  onChange: (provider: AgentProvider, configId: string, value: string) => void;
+  runtimeMode: AgentRuntimeMode;
+  onRuntimeModeChange: (mode: AgentRuntimeMode) => void;
   disabled: boolean;
-  onChange: (configId: string, value: string) => void;
 };
 
-/** The agent, its model and its effort, in one panel above the composer. */
+/** The agent, its model, effort and speed, and its access, in one panel above the composer. */
 export const ConfigMenu = ({
   provider,
   providerStatuses,
   isProviderLocked,
   onProviderChange,
-  options,
-  disabled,
+  configs,
   onChange,
+  runtimeMode,
+  onRuntimeModeChange,
+  disabled,
 }: ConfigMenuProps) => {
   const { t } = useTranslation();
+  const favorites = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.favoriteModels ?? []
+  );
+  const dispatch = useDispatch<Dispatch<RootAction>>();
   const [isOpen, setIsOpen] = useState(false);
+  const [tab, setTab] = useState<Tab>(provider);
   const [search, setSearch] = useState('');
+  const [showAll, setShowAll] = useState(false);
   const [active, setActive] = useState(0);
   const reference = useRef<HTMLButtonElement>(null);
   const target = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const listId = useId();
 
-  const model = options.find(({ category }) => category === 'model');
-  const effort = options.find(({ category }) => category === 'thought_level');
+  const config = configs[provider];
+  const model = byCategory(config, 'model');
+  const effort = byCategory(config, 'thought_level');
+  const speed = byCategory(config, 'speed');
 
-  const close = () => {
-    setIsOpen(false);
-    setSearch('');
-    reference.current?.focus();
-  };
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape') close();
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => document.removeEventListener('keydown', handleKeyDown);
-  });
+  const isFavorite = (row: Row) =>
+    favorites.some(
+      (favorite) =>
+        favorite.provider === row.provider && favorite.model === row.value
+    );
+  const toggleFavorite = (row: Row) =>
+    dispatch({
+      type: AGENT_SETTINGS_CHANGED,
+      payload: {
+        favoriteModels: isFavorite(row)
+          ? favorites.filter(
+              (favorite) =>
+                favorite.provider !== row.provider ||
+                favorite.model !== row.value
+            )
+          : [...favorites, { provider: row.provider, model: row.value }],
+      },
+    });
 
   const providerChoice = (item: AgentProvider) => {
     const status = providerStatuses.find((entry) => entry.provider === item);
     const isNotReady = !!status && status.state !== 'ready';
     if (item === provider) {
-      return { isDisabled: false, hint: isNotReady ? status.message : null };
+      return {
+        isDisabled: false,
+        hint: isNotReady ? status.message : null,
+      };
     }
     if (isProviderLocked) {
       return {
@@ -125,37 +160,106 @@ export const ConfigMenu = ({
     };
   };
 
+  const rowsOf = (item: AgentProvider, all: boolean): Row[] => {
+    const option = byCategory(configs[item], 'model');
+    if (!option) return [];
+    return (all ? option.options : newestModels(option)).map((entry) => ({
+      ...entry,
+      provider: item,
+    }));
+  };
+  // An agent turned off in Settings stays out of the picker, unless the conversation uses it.
+  const shownProviders = AGENT_PROVIDERS.filter(
+    (item) =>
+      item === provider ||
+      providerStatuses.find((entry) => entry.provider === item)?.state !==
+        'disabled'
+  );
+
+  const favoriteRows = (): Row[] =>
+    favorites.flatMap(({ provider: item, model: value }) =>
+      shownProviders.includes(item)
+        ? rowsOf(item, true).filter((row) => row.value === value)
+        : []
+    );
+
   const term = search.trim().toLowerCase();
+  const tabRows = tab === 'favorites' ? favoriteRows() : rowsOf(tab, true);
+  const shortRows = tab === 'favorites' ? tabRows : rowsOf(tab, false);
   // The search reaches every version the agent offers; the plain list keeps the newest.
-  const models = !model
-    ? []
-    : (term ? model.options : newestModels(model)).filter(
-        ({ name, description }) =>
-          !term || `${name} ${description ?? ''}`.toLowerCase().includes(term)
+  const rows = term
+    ? tabRows.filter(({ name, description }) =>
+        `${name} ${description ?? ''}`.toLowerCase().includes(term)
+      )
+    : (showAll ? tabRows : shortRows).filter(
+        (row) => !providerChoice(row.provider).isDisabled
       );
+  const hiddenCount = term || showAll ? 0 : tabRows.length - shortRows.length;
+
+  const open = () => {
+    const hasFavorite = favoriteRows().some(
+      (row) => !providerChoice(row.provider).isDisabled
+    );
+    setTab(hasFavorite ? 'favorites' : provider);
+    setIsOpen(true);
+  };
+
+  const close = () => {
+    setIsOpen(false);
+    setSearch('');
+    setShowAll(false);
+    setActive(0);
+    reference.current?.focus();
+  };
+
+  const pickModel = (row: Row) => {
+    if (providerChoice(row.provider).isDisabled) return;
+    const option = byCategory(configs[row.provider], 'model');
+    if (row.provider !== provider) onProviderChange(row.provider);
+    if (option && row.value !== option.currentValue) {
+      onChange(row.provider, option.id, row.value);
+    }
+  };
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    // Capture, so the picker's shortcuts win over the composer and the app's own.
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        close();
+        return;
+      }
+      const isShortcut = isMac ? event.metaKey : event.ctrlKey;
+      const index = Number(event.key) - 1;
+      if (!isShortcut || !(index >= 0 && index < MAX_SHORTCUTS)) return;
+      if (!rows[index]) return;
+      event.preventDefault();
+      event.stopPropagation();
+      pickModel(rows[index]);
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  });
+
   const label =
     [
       model && currentName(model),
       effort && effort.currentValue !== 'default' && currentName(effort),
     ]
       .filter(Boolean)
-      .join(' · ') || AGENT_PROVIDER_NAMES[provider];
-
-  const pickModel = (value: string) => {
-    if (model && value !== model.currentValue) onChange(model.id, value);
-  };
+      .join(' ') || AGENT_PROVIDER_NAMES[provider];
 
   const handleSearchKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const step = event.key === 'ArrowDown' ? 1 : -1;
       setActive((current) =>
-        models.length ? (current + step + models.length) % models.length : 0
+        rows.length ? (current + step + rows.length) % rows.length : 0
       );
     }
-    if (event.key === 'Enter' && models[active]) {
+    if (event.key === 'Enter' && rows[active]) {
       event.preventDefault();
-      pickModel(models[active].value);
+      pickModel(rows[active]);
     }
   };
 
@@ -166,20 +270,77 @@ export const ConfigMenu = ({
     pick();
   };
 
+  const changeTab = (next: Tab) => {
+    setTab(next);
+    setShowAll(false);
+    setActive(0);
+    searchRef.current?.focus();
+  };
+
+  const tabButton = (
+    item: Tab,
+    title: string,
+    icon: ReactElement,
+    isDisabled = false
+  ) => (
+    <Box key={item} position='relative' display='flex' justifyContent='center'>
+      {tab === item && (
+        <Box
+          position='absolute'
+          borderInlineStartWidth={3}
+          borderColor='highlight'
+          borderRadius='full'
+          aria-hidden='true'
+          style={{ insetInlineEnd: -6, top: 8, bottom: 8 }}
+        />
+      )}
+      <IconButton
+        small
+        icon={icon}
+        title={title}
+        aria-label={title}
+        aria-pressed={tab === item}
+        pressed={tab === item}
+        disabled={isDisabled}
+        onClick={() => changeTab(item)}
+      />
+    </Box>
+  );
+
+  const shortcutLabel = (index: number) =>
+    isMac ? `⌘${index + 1}` : `Ctrl+${index + 1}`;
+
+  const tabTitle =
+    tab === 'favorites'
+      ? t('agent.model.favorites')
+      : AGENT_PROVIDER_NAMES[tab];
+
+  const emptyText = (() => {
+    if (term) return t('agent.model.none');
+    if (tab === 'favorites') return t('agent.model.noFavorites');
+    const { hint } = providerChoice(tab);
+    return hint ?? t('agent.model.notStarted', { agent: tabTitle });
+  })();
+
+  // The agent lists its speeds from the slowest to the fastest.
+  const speedLabels = [t('agent.speed.standard'), t('agent.speed.fast')];
+
   return (
     <>
       <Button
         ref={reference}
         small
         secondary
-        icon='stars'
         disabled={disabled}
         aria-haspopup='dialog'
         aria-expanded={isOpen}
         title={`${AGENT_PROVIDER_NAMES[provider]} · ${t('agent.model.title')}`}
-        onClick={() => (isOpen ? close() : setIsOpen(true))}
+        onClick={() => (isOpen ? close() : open())}
       >
-        {label}
+        <Box is='span' display='flex' alignItems='center' gap={6}>
+          <AgentLogo provider={provider} />
+          {label}
+        </Box>
       </Button>
       {isOpen && (
         <>
@@ -191,123 +352,180 @@ export const ConfigMenu = ({
                 aria-label={t('agent.model.title')}
                 display='flex'
                 flexDirection='column'
-                style={{ width: 'min(480px, 90vw)' }}
+                style={{ width: 'min(560px, 94vw)' }}
               >
-                <Box
-                  is='ul'
-                  role='listbox'
-                  aria-label={t('agent.provider.title')}
-                  padding={8}
-                  margin={0}
-                  borderBlockEndWidth={model || effort ? 1 : 0}
-                  borderColor='extra-light'
-                  style={{ listStyle: 'none' }}
-                >
-                  {AGENT_PROVIDERS.map((item) => {
-                    const isCurrent = item === provider;
-                    const { isDisabled, hint } = providerChoice(item);
-                    const pick = () =>
-                      !isCurrent && !isDisabled && onProviderChange(item);
-                    return (
-                      <Option
-                        key={item}
-                        role='option'
-                        tabIndex={isDisabled ? -1 : 0}
-                        selected={isCurrent}
-                        disabled={isDisabled}
-                        aria-disabled={isDisabled}
-                        label={
-                          <>
-                            {AGENT_PROVIDER_NAMES[item]}
-                            {hint && (
-                              <OptionDescriptionBlock>
-                                {hint}
-                              </OptionDescriptionBlock>
-                            )}
-                          </>
-                        }
-                        onClick={pick}
-                        onKeyDown={choiceKeys(pick)}
-                      >
-                        {isCurrent && <Icon name='check' size='x16' />}
-                      </Option>
-                    );
-                  })}
-                </Box>
                 <Box display='flex' style={{ minHeight: 0 }}>
-                  {model && (
+                  <Box
+                    role='toolbar'
+                    aria-orientation='vertical'
+                    aria-label={t('agent.provider.title')}
+                    display='flex'
+                    flexDirection='column'
+                    gap={4}
+                    padding={6}
+                    borderInlineEndWidth={1}
+                    borderColor='extra-light'
+                  >
+                    {tabButton(
+                      'favorites',
+                      t('agent.model.favorites'),
+                      <Icon name='star-filled' size='x20' />
+                    )}
                     <Box
-                      display='flex'
-                      flexDirection='column'
-                      flexGrow={1}
-                      minWidth={0}
-                      padding={8}
+                      borderBlockEndWidth={1}
+                      borderColor='extra-light'
+                      marginBlock={2}
+                    />
+                    {shownProviders.map((item) => {
+                      const { isDisabled, hint } = providerChoice(item);
+                      const name = AGENT_PROVIDER_NAMES[item];
+                      return tabButton(
+                        item,
+                        hint ? `${name}: ${hint}` : name,
+                        <AgentLogo provider={item} size={20} />,
+                        isDisabled
+                      );
+                    })}
+                  </Box>
+                  <Box
+                    display='flex'
+                    flexDirection='column'
+                    flexGrow={1}
+                    minWidth={0}
+                    padding={8}
+                  >
+                    <TextInput
+                      ref={searchRef}
+                      small
+                      autoFocus
+                      value={search}
+                      placeholder={t('agent.model.search')}
+                      aria-label={t('agent.model.search')}
+                      aria-controls={listId}
+                      aria-activedescendant={
+                        rows[active]
+                          ? `${listId}-${rows[active].provider}-${rows[active].value}`
+                          : undefined
+                      }
+                      addon={<Icon name='magnifier' size='x16' />}
+                      onChange={(event) => {
+                        setSearch((event.target as HTMLInputElement).value);
+                        setActive(0);
+                      }}
+                      onKeyDown={handleSearchKeyDown}
+                    />
+                    <Box
+                      is='ul'
+                      id={listId}
+                      role='listbox'
+                      aria-label={tabTitle}
+                      marginBlockStart={8}
+                      padding={0}
+                      style={{
+                        listStyle: 'none',
+                        maxHeight: 300,
+                        overflowY: 'auto',
+                      }}
                     >
-                      <TextInput
-                        small
-                        autoFocus
-                        value={search}
-                        placeholder={t('agent.model.search')}
-                        aria-label={t('agent.model.search')}
-                        aria-controls={listId}
-                        aria-activedescendant={
-                          models[active]
-                            ? `${listId}-${models[active].value}`
-                            : undefined
-                        }
-                        addon={<Icon name='magnifier' size='x16' />}
-                        onChange={(event) => {
-                          setSearch((event.target as HTMLInputElement).value);
-                          setActive(0);
-                        }}
-                        onKeyDown={handleSearchKeyDown}
-                      />
-                      <Box
-                        is='ul'
-                        id={listId}
-                        role='listbox'
-                        aria-label={model.name}
-                        marginBlockStart={8}
-                        padding={0}
-                        style={{
-                          listStyle: 'none',
-                          maxHeight: 280,
-                          overflowY: 'auto',
-                        }}
-                      >
-                        {models.map((item, index) => {
-                          const isCurrent = item.value === model.currentValue;
-                          return (
-                            <Option
-                              key={item.value}
-                              id={`${listId}-${item.value}`}
-                              role='option'
-                              selected={isCurrent}
-                              label={item.name}
-                              title={item.description ?? undefined}
-                              focus={index === active}
-                              onMouseEnter={() => setActive(index)}
-                              onClick={() => pickModel(item.value)}
+                      {rows.map((row, index) => {
+                        const isCurrent =
+                          row.provider === provider &&
+                          row.value === model?.currentValue;
+                        const starred = isFavorite(row);
+                        return (
+                          <Option
+                            key={`${row.provider}-${row.value}`}
+                            id={`${listId}-${row.provider}-${row.value}`}
+                            role='option'
+                            selected={isCurrent}
+                            title={row.description ?? undefined}
+                            focus={index === active}
+                            onMouseEnter={() => setActive(index)}
+                            onClick={() => pickModel(row)}
+                            label={
+                              <Box
+                                is='span'
+                                display='flex'
+                                alignItems='center'
+                                gap={8}
+                              >
+                                <AgentLogo provider={row.provider} />
+                                <Box is='span' withTruncatedText>
+                                  {row.name}
+                                </Box>
+                                {isCurrent && <Icon name='check' size='x16' />}
+                              </Box>
+                            }
+                          >
+                            <Box
+                              display='flex'
+                              alignItems='center'
+                              gap={4}
+                              flexShrink={0}
                             >
-                              {isCurrent && <Icon name='check' size='x16' />}
-                            </Option>
-                          );
-                        })}
-                        {models.length === 0 && (
-                          <Box is='li' fontScale='c1' color='hint' padding={8}>
-                            {t('agent.model.none')}
-                          </Box>
-                        )}
-                      </Box>
+                              {(starred || index === active) && (
+                                <IconButton
+                                  tiny
+                                  icon={starred ? 'star-filled' : 'star'}
+                                  title={t(
+                                    starred
+                                      ? 'agent.model.removeFavorite'
+                                      : 'agent.model.addFavorite',
+                                    { model: row.name }
+                                  )}
+                                  aria-label={t(
+                                    starred
+                                      ? 'agent.model.removeFavorite'
+                                      : 'agent.model.addFavorite',
+                                    { model: row.name }
+                                  )}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    toggleFavorite(row);
+                                  }}
+                                />
+                              )}
+                              {index < MAX_SHORTCUTS && (
+                                <Box
+                                  is='kbd'
+                                  fontScale='c1'
+                                  color='hint'
+                                  backgroundColor='tint'
+                                  borderRadius={4}
+                                  paddingInline={4}
+                                >
+                                  {shortcutLabel(index)}
+                                </Box>
+                              )}
+                            </Box>
+                          </Option>
+                        );
+                      })}
+                      {rows.length === 0 && (
+                        <Box is='li' fontScale='c1' color='hint' padding={8}>
+                          {emptyText}
+                        </Box>
+                      )}
                     </Box>
-                  )}
+                    {hiddenCount > 0 && (
+                      <Box marginBlockStart={4}>
+                        <Button
+                          small
+                          secondary
+                          onClick={() => setShowAll(true)}
+                        >
+                          {t('agent.model.showMore')}
+                        </Button>
+                      </Box>
+                    )}
+                  </Box>
                   {effort && (
                     <Box
                       display='flex'
                       flexDirection='column'
                       flexShrink={0}
                       padding={8}
-                      borderInlineStartWidth={model ? 1 : 0}
+                      borderInlineStartWidth={1}
                       borderColor='extra-light'
                       style={{ width: 168 }}
                     >
@@ -337,7 +555,8 @@ export const ConfigMenu = ({
                         {effort.options.map((item) => {
                           const isCurrent = item.value === effort.currentValue;
                           const pick = () =>
-                            !isCurrent && onChange(effort.id, item.value);
+                            !isCurrent &&
+                            onChange(provider, effort.id, item.value);
                           return (
                             <Option
                               key={item.value}
@@ -355,6 +574,51 @@ export const ConfigMenu = ({
                       </Box>
                     </Box>
                   )}
+                </Box>
+                <Box
+                  display='flex'
+                  alignItems='center'
+                  justifyContent='space-between'
+                  gap={8}
+                  padding={8}
+                  borderBlockStartWidth={1}
+                  borderColor='extra-light'
+                >
+                  {speed && speed.options.length === 2 ? (
+                    <ButtonGroup
+                      role='radiogroup'
+                      aria-label={speed.name}
+                      title={speed.description ?? undefined}
+                    >
+                      {speed.options.map((item, index) => {
+                        const isCurrent = item.value === speed.currentValue;
+                        return (
+                          <Button
+                            key={item.value}
+                            small
+                            primary={isCurrent}
+                            secondary={!isCurrent}
+                            role='radio'
+                            aria-checked={isCurrent}
+                            onClick={() =>
+                              !isCurrent &&
+                              onChange(provider, speed.id, item.value)
+                            }
+                          >
+                            {speedLabels[index]}
+                          </Button>
+                        );
+                      })}
+                    </ButtonGroup>
+                  ) : (
+                    <span />
+                  )}
+                  <RuntimeModeMenu
+                    provider={provider}
+                    mode={runtimeMode}
+                    disabled={disabled}
+                    onChange={onRuntimeModeChange}
+                  />
                 </Box>
               </Box>
             </Dropdown>

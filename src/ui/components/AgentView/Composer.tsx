@@ -28,7 +28,6 @@ import { AttachedImages } from './AttachedImages';
 import { ConfigMenu } from './ConfigMenu';
 import type { MentionTrigger } from './MentionPopup';
 import { MentionPopup, mentionText, useMentionPopup } from './MentionPopup';
-import { RuntimeModeMenu } from './RuntimeModeMenu';
 import { imageFiles, readAttachment } from './attachments';
 
 type ComposerProps = {
@@ -49,8 +48,13 @@ type ComposerProps = {
   onProviderChange: (provider: AgentProvider) => void;
   runtimeMode: AgentRuntimeMode;
   onRuntimeModeChange: (mode: AgentRuntimeMode) => void;
-  config: AgentConfigOption[];
-  onConfigChange: (configId: string, value: string) => void;
+  /** The model, effort and speed of each agent. */
+  configs: Record<AgentProvider, AgentConfigOption[]>;
+  onConfigChange: (
+    provider: AgentProvider,
+    configId: string,
+    value: string
+  ) => void;
   onError: (message: string) => void;
   onMention: (mention: AgentMention) => void;
   workspaceUrl: string | null;
@@ -77,7 +81,7 @@ export const Composer = ({
   onProviderChange,
   runtimeMode,
   onRuntimeModeChange,
-  config,
+  configs,
   onConfigChange,
   onError,
   onMention,
@@ -337,7 +341,9 @@ export const Composer = ({
           providerStatuses={providerStatuses}
           isProviderLocked={isProviderLocked}
           onProviderChange={onProviderChange}
-          options={config}
+          configs={configs}
+          runtimeMode={runtimeMode}
+          onRuntimeModeChange={onRuntimeModeChange}
           disabled={disabled}
           onChange={onConfigChange}
         />
@@ -357,15 +363,6 @@ export const Composer = ({
             {t('agent.send')}
           </Button>
         )}
-      </Box>
-      {/* In the footer, so the toolbar keeps one line in the side panel. */}
-      <Box display='flex' justifyContent='center'>
-        <RuntimeModeMenu
-          provider={provider}
-          mode={runtimeMode}
-          disabled={disabled}
-          onChange={onRuntimeModeChange}
-        />
       </Box>
     </Box>
   );

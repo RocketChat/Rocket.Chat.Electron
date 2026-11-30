@@ -905,7 +905,13 @@
     "model": {
       "title": "Modelo",
       "search": "Buscar modelos…",
-      "none": "Nenhum modelo encontrado."
+      "none": "Nenhum modelo encontrado.",
+      "favorites": "Favoritos",
+      "noFavorites": "Nenhum favorito ainda. Marque um modelo com a estrela.",
+      "showMore": "Mostrar mais",
+      "addFavorite": "Adicionar {{model}} aos favoritos",
+      "removeFavorite": "Remover {{model}} dos favoritos",
+      "notStarted": "Inicie uma conversa com {{agent}} para ver os modelos dele."
     },
     "setup": {
       "checkAgain": "Verificar novamente",
@@ -929,6 +935,10 @@
       "install": "Instalar",
       "installFailed": "A instalação não terminou. Este é o fim da saída:",
       "logIn": "Fazer login"
+    },
+    "speed": {
+      "standard": "Padrão",
+      "fast": "Rápido"
     }
   }
 }

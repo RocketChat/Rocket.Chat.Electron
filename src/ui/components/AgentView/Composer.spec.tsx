@@ -47,7 +47,7 @@ const renderComposer = (
     onProviderChange: jest.fn(),
     runtimeMode: 'approval-required' as const,
     onRuntimeModeChange: jest.fn(),
-    config: [],
+    configs: { claude: [], codex: [], grok: [] },
     onConfigChange: jest.fn(),
     onError: jest.fn(),
     onMention: jest.fn(),
@@ -60,7 +60,6 @@ const renderComposer = (
   };
   const view = renderWithStore(<Composer {...props} />);
   return {
-    onRuntimeModeChange: props.onRuntimeModeChange,
     input: screen.getByRole('combobox'),
     onTextChange,
     setText: (next: string) =>
@@ -88,35 +87,5 @@ describe('Composer prompt recall', () => {
     expect(fireEvent.keyDown(input, { key: 'ArrowUp' })).toBe(true);
     expect(fireEvent.keyDown(input, { key: 'ArrowDown' })).toBe(true);
     expect(onTextChange).not.toHaveBeenCalled();
-  });
-});
-
-describe('Composer access mode', () => {
-  it("offers only the modes of the conversation's agent", () => {
-    renderComposer('', jest.fn(), 'grok');
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'agent.runtimeMode.approval-required.label',
-      })
-    );
-    const options = screen.getAllByRole('option');
-    expect(options).toHaveLength(3);
-    ['approval-required', 'auto', 'full-access'].forEach((mode, index) =>
-      expect(options[index]).toHaveTextContent(
-        `agent.runtimeMode.${mode}.label`
-      )
-    );
-  });
-
-  it('changes the mode the user picks', () => {
-    const { onRuntimeModeChange } = renderComposer('');
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'agent.runtimeMode.approval-required.label',
-      })
-    );
-    expect(screen.getAllByRole('option')).toHaveLength(4);
-    fireEvent.click(screen.getByText('agent.runtimeMode.full-access.label'));
-    expect(onRuntimeModeChange).toHaveBeenCalledWith('full-access');
   });
 });

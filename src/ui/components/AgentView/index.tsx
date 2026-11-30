@@ -488,13 +488,24 @@ export const AgentView = ({
   const shownProvider = shown.agent;
   const shownMode = supportedRuntimeMode(shownProvider, shown.runtimeMode);
 
+  // The picker lists the models of every agent that can start, besides the shown one.
+  const readyProviders = providerStatuses
+    .filter(({ state }) => state === 'ready')
+    .map(({ provider }) => provider)
+    .join();
   useEffect(() => {
-    invoke('agent/get-config', shownProvider)
-      .then((options) =>
-        setConfigs((current) => ({ ...current, [shownProvider]: options }))
-      )
-      .catch((caught) => setError(errorMessage(caught)));
-  }, [shownProvider]);
+    const providers = new Set([
+      shownProvider,
+      ...(readyProviders.split(',').filter(Boolean) as AgentProvider[]),
+    ]);
+    for (const provider of providers) {
+      invoke('agent/get-config', provider)
+        .then((options) =>
+          setConfigs((current) => ({ ...current, [provider]: options }))
+        )
+        .catch((caught) => setError(errorMessage(caught)));
+    }
+  }, [shownProvider, readyProviders]);
 
   const send = async () => {
     if (!workspaceUrl) return;
@@ -550,8 +561,11 @@ export const AgentView = ({
     }
   };
 
-  const changeConfig = (configId: string, value: string) => {
-    const provider = shownProvider;
+  const changeConfig = (
+    provider: AgentProvider,
+    configId: string,
+    value: string
+  ) => {
     invoke('agent/set-config', provider, configId, value)
       .then((options) =>
         setConfigs((current) => ({ ...current, [provider]: options }))
@@ -918,7 +932,7 @@ export const AgentView = ({
                 onProviderChange={setPickedProvider}
                 runtimeMode={shownMode}
                 onRuntimeModeChange={changeRuntimeMode}
-                config={configs[shownProvider]}
+                configs={configs}
                 onConfigChange={changeConfig}
                 onError={setError}
                 onMention={(mention) =>

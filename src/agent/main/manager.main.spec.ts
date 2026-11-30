@@ -415,8 +415,8 @@ describe('createAgentManager', () => {
           .filter(({ method }) => method === 'session/set_config_option')
           .map(({ params }) => `${params.configId}=${params.value}`)
       ).toEqual(['model=sonnet', 'effort=medium', 'fast=off']);
-      // Fast mode is forced off and stays out of the picker.
-      expect(current()).toEqual(['model=sonnet', 'effort=medium']);
+      // Fast mode starts off, and the picker offers it.
+      expect(current()).toEqual(['model=sonnet', 'effort=medium', 'fast=off']);
       expect(store.getConversation(conversation.id)?.model).toBe('SONNET');
       expect(events).toContainEqual({
         type: 'config',
@@ -427,11 +427,38 @@ describe('createAgentManager', () => {
       expect(manager.getConfig('codex')).toEqual([]);
 
       await manager.setConfig('claude', 'effort', 'low');
-      expect(current()).toEqual(['model=sonnet', 'effort=low']);
+      expect(current()).toEqual(['model=sonnet', 'effort=low', 'fast=off']);
       expect(store.getSetting('agent.config.claude')).toEqual({
         effort: 'low',
         model: 'sonnet',
       });
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it('keeps Fast mode on when the user picked it', async () => {
+    const { store, manager } = setup();
+    store.setSetting('agent.config.claude', { fast: 'on' });
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Fast',
+      agent: 'claude',
+    });
+
+    try {
+      await manager.prompt(conversation.id, { text: 'Hello' });
+
+      expect(
+        requests().filter(
+          ({ method, params }) =>
+            method === 'session/set_config_option' && params.configId === 'fast'
+        )
+      ).toEqual([]);
+      expect(
+        manager.getConfig('claude').find(({ id }) => id === 'fast')
+          ?.currentValue
+      ).toBe('on');
     } finally {
       await manager.closeAll();
     }

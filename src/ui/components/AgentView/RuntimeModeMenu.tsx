@@ -1,3 +1,4 @@
+import styled from '@emotion/styled';
 import {
   Box,
   Button,
@@ -11,7 +12,18 @@ import { useTranslation } from 'react-i18next';
 
 import type { AgentProvider, AgentRuntimeMode } from '../../../agent/common';
 import { PROVIDER_RUNTIME_MODES } from '../../../agent/common';
-import { Backdrop, PanelLayer } from './ConfigMenu';
+
+// A click outside a menu closes it; the layer keeps the menu above the panel.
+export const Backdrop = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+`;
+
+export const PanelLayer = styled.div`
+  position: fixed;
+  z-index: 11;
+`;
 
 const modeIcon = (mode: AgentRuntimeMode) =>
   mode === 'approval-required' ? 'lock' : 'warning';

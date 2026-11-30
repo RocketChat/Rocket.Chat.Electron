@@ -1274,7 +1274,13 @@
     "model": {
       "title": "Model",
       "search": "Search models…",
-      "none": "No model matches."
+      "none": "No model matches.",
+      "favorites": "Favorites",
+      "noFavorites": "No favorites yet. Star a model to add it.",
+      "showMore": "Show more",
+      "addFavorite": "Add {{model}} to favorites",
+      "removeFavorite": "Remove {{model}} from favorites",
+      "notStarted": "Start a conversation with {{agent}} to see its models."
     },
     "setup": {
       "checkAgain": "Check again",
@@ -1298,6 +1304,10 @@
       "install": "Install",
       "installFailed": "The installation did not complete. This is the end of its output:",
       "logIn": "Log in"
+    },
+    "speed": {
+      "standard": "Standard",
+      "fast": "Fast"
     }
   }
 }

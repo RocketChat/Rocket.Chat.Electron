@@ -76,9 +76,9 @@ export const sessionAccess = (
   cwd: settings.workingFolder.trim() || agentFolder,
 });
 
-// The picker offers the model and its effort. The mode stays "ask first", and
+// The picker offers the model, its effort and its speed. The mode stays "ask first", and
 // workflows that start many agents stay off: this assistant only reads the workspace.
-const SHOWN_CONFIG_CATEGORIES = new Set(['model', 'thought_level']);
+const SHOWN_CONFIG_CATEGORIES = new Set(['model', 'thought_level', 'speed']);
 
 const shownConfig = (
   options: SessionConfigOption[] | null | undefined
@@ -91,6 +91,7 @@ const shownConfig = (
             id: option.id,
             name: option.name,
             category: option.category ?? '',
+            ...(option.description && { description: option.description }),
             currentValue: option.currentValue,
             options: option.options
               .flatMap((item) => ('group' in item ? item.options : [item]))
@@ -476,11 +477,16 @@ export const createAgentManager = ({
             // The agent refused this choice; it keeps its own value.
           }
         }
-        // shortcut: fast mode stays off, also when the user's own agent settings turn it on; offer it in the picker when the product wants it.
+        // Fast mode costs more, so it stays off until the user picks it, also when the user's
+        // own agent settings turn it on.
         const speed = configOptions?.find(
           (option) => option.category === 'speed'
         );
-        if (speed?.type === 'select' && speed.currentValue !== 'off') {
+        if (
+          speed?.type === 'select' &&
+          speed.currentValue !== 'off' &&
+          choices(provider)[speed.id] === undefined
+        ) {
           try {
             configOptions = await setOption(speed.id, 'off');
           } catch {

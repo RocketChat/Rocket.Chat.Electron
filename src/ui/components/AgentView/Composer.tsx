@@ -1,17 +1,20 @@
+import { css } from '@rocket.chat/css-in-js';
 import {
   Box,
-  Button,
+  ButtonGroup,
   Chip,
   IconButton,
-  TextAreaInput,
+  Palette,
 } from '@rocket.chat/fuselage';
 import type {
+  ChangeEvent,
   ClipboardEvent,
   Dispatch,
   DragEvent,
   KeyboardEvent,
   RefObject,
   SetStateAction,
+  SyntheticEvent,
 } from 'react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -31,6 +34,18 @@ import type { MentionTrigger } from './MentionPopup';
 import { MentionPopup, mentionText, useMentionPopup } from './MentionPopup';
 import { OpenViewChip } from './OpenView';
 import { imageFiles, readAttachment } from './attachments';
+
+// The input of the workspace's own message composer.
+const inputStyle = css`
+  resize: none;
+  background-color: transparent;
+  word-break: normal;
+  overflow-wrap: anywhere;
+
+  &::placeholder {
+    color: ${Palette.text['font-annotation']};
+  }
+`;
 
 type ComposerProps = {
   text: string;
@@ -271,15 +286,6 @@ export const Composer = ({
           ))}
         </Box>
       )}
-      {images.length > 0 && (
-        <AttachedImages
-          images={images}
-          size={56}
-          onRemove={(index) =>
-            onImagesChange((current) => current.filter((_, i) => i !== index))
-          }
-        />
-      )}
       {mentions.trigger && workspaceUrl && (
         <MentionPopup
           workspaceUrl={workspaceUrl}
@@ -293,12 +299,26 @@ export const Composer = ({
           onHover={mentions.setActive}
         />
       )}
-      <Box display='flex'>
-        <TextAreaInput
+      {/* The same box as the workspace's composer: the text, the images, then a toolbar. */}
+      <Box
+        rcx-input-box__wrapper
+        role='group'
+        display='flex'
+        flexDirection='column'
+        overflow='hidden'
+        padding={0}
+      >
+        <Box
+          is='textarea'
           ref={inputRef}
-          rows={3}
-          // Fuselage breaks a textarea inside words; whole words wrap here, and only a long link breaks.
-          style={{ wordBreak: 'normal', overflowWrap: 'anywhere' }}
+          className={inputStyle}
+          rows={4}
+          width='full'
+          paddingInline={12}
+          paddingBlock={16}
+          borderWidth={0}
+          color='default'
+          fontScale='p2'
           value={text}
           placeholder={t('agent.composerPlaceholder')}
           aria-label={t('agent.composerPlaceholder')}
@@ -310,67 +330,95 @@ export const Composer = ({
             mentions.trigger ? mentions.activeId : undefined
           }
           disabled={disabled}
-          onChange={(event) => {
-            const input = event.target as HTMLTextAreaElement;
+          onChange={(event: ChangeEvent<HTMLTextAreaElement>) => {
             recalled.current = null;
-            onTextChange(input.value);
-            setCaret(input.selectionStart);
+            onTextChange(event.target.value);
+            setCaret(event.target.selectionStart);
           }}
-          onSelect={(event) =>
-            setCaret((event.target as HTMLTextAreaElement).selectionStart)
+          onSelect={(event: SyntheticEvent<HTMLTextAreaElement>) =>
+            setCaret(event.currentTarget.selectionStart)
           }
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
         />
-      </Box>
-      <Box display='flex' flexWrap='wrap' alignItems='center' gap={8}>
-        <IconButton
-          small
-          icon='clip'
-          title={t('agent.attach')}
-          aria-label={t('agent.attach')}
-          disabled={disabled}
-          onClick={() => fileInput.current?.click()}
-        />
-        <input
-          ref={fileInput}
-          type='file'
-          accept='image/*'
-          multiple
-          hidden
-          onChange={(event) => {
-            void attach([...(event.target.files ?? [])]);
-            // The same file can be chosen again after it is removed.
-            event.target.value = '';
-          }}
-        />
-        <ConfigMenu
-          provider={provider}
-          providerStatuses={providerStatuses}
-          isProviderLocked={isProviderLocked}
-          onProviderChange={onProviderChange}
-          configs={configs}
-          runtimeMode={runtimeMode}
-          onRuntimeModeChange={onRuntimeModeChange}
-          disabled={disabled}
-          onChange={onConfigChange}
-        />
-        <Box flexGrow={1} />
-        {isWorking ? (
-          <Button small danger icon='stop' onClick={onStop}>
-            {t('agent.stop')}
-          </Button>
-        ) : (
-          <Button
-            small
-            primary
-            icon='send'
-            disabled={!canSend}
-            onClick={onSend}
-          >
-            {t('agent.send')}
-          </Button>
+        {images.length > 0 && (
+          <Box paddingInline={12} paddingBlockEnd={8}>
+            <AttachedImages
+              images={images}
+              size={56}
+              onRemove={(index) =>
+                onImagesChange((current) =>
+                  current.filter((_, i) => i !== index)
+                )
+              }
+            />
+          </Box>
         )}
+        <Box
+          backgroundColor='surface-neutral'
+          padding={4}
+          display='flex'
+          alignItems='center'
+          justifyContent='space-between'
+          width='full'
+        >
+          <ButtonGroup small>
+            <IconButton
+              small
+              icon='clip'
+              title={t('agent.attach')}
+              aria-label={t('agent.attach')}
+              disabled={disabled}
+              onClick={() => fileInput.current?.click()}
+            />
+            <ConfigMenu
+              provider={provider}
+              providerStatuses={providerStatuses}
+              isProviderLocked={isProviderLocked}
+              onProviderChange={onProviderChange}
+              configs={configs}
+              runtimeMode={runtimeMode}
+              onRuntimeModeChange={onRuntimeModeChange}
+              disabled={disabled}
+              onChange={onConfigChange}
+            />
+          </ButtonGroup>
+          <input
+            ref={fileInput}
+            type='file'
+            accept='image/*'
+            multiple
+            hidden
+            onChange={(event) => {
+              void attach([...(event.target.files ?? [])]);
+              // The same file can be chosen again after it is removed.
+              event.target.value = '';
+            }}
+          />
+          <ButtonGroup small>
+            {isWorking ? (
+              <IconButton
+                small
+                danger
+                icon='stop'
+                title={t('agent.stop')}
+                aria-label={t('agent.stop')}
+                onClick={onStop}
+              />
+            ) : (
+              <IconButton
+                small
+                secondary={canSend}
+                info={canSend}
+                icon='send'
+                title={t('agent.send')}
+                aria-label={t('agent.send')}
+                disabled={!canSend}
+                onClick={onSend}
+              />
+            )}
+          </ButtonGroup>
+        </Box>
       </Box>
     </Box>
   );

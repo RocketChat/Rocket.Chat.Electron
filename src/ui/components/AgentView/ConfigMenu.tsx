@@ -2,14 +2,15 @@ import {
   Box,
   Button,
   ButtonGroup,
-  Dropdown,
   Icon,
   IconButton,
   Option,
   TextInput,
+  Tile,
 } from '@rocket.chat/fuselage';
 import type { KeyboardEvent, ReactElement } from 'react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import type { Dispatch } from 'redux';
@@ -44,6 +45,8 @@ const byCategory = (options: AgentConfigOption[], category: string) =>
 
 const isMac = navigator.userAgent.includes('Mac');
 const MAX_SHORTCUTS = 9;
+/** The gap between the picker, its button and the window edges, in pixels. */
+const PANEL_MARGIN = 8;
 
 type Tab = AgentProvider | 'favorites';
 
@@ -216,6 +219,27 @@ export const ConfigMenu = ({
     return () => window.removeEventListener('keydown', handleKeyDown, true);
   });
 
+  // Above the button and inside the window, placed before the first paint so it never jumps.
+  useLayoutEffect(() => {
+    const panel = target.current;
+    const button = reference.current;
+    if (!isOpen || !panel || !button) return undefined;
+    const place = () => {
+      const anchor = button.getBoundingClientRect();
+      const width = panel.offsetWidth;
+      // Starts at the button's left edge, or ends at its right edge when the window is too narrow.
+      const left =
+        anchor.left + width + PANEL_MARGIN <= window.innerWidth
+          ? anchor.left
+          : anchor.right - width;
+      panel.style.top = `${Math.max(PANEL_MARGIN, anchor.top - panel.offsetHeight - PANEL_MARGIN)}px`;
+      panel.style.left = `${Math.max(PANEL_MARGIN, left)}px`;
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [isOpen]);
+
   const label =
     [
       model && currentName(model),
@@ -324,292 +348,313 @@ export const ConfigMenu = ({
           {label}
         </Box>
       </Button>
-      {isOpen && (
-        <>
-          <Backdrop onMouseDown={close} />
-          <PanelLayer>
-            <Dropdown reference={reference} ref={target} placement='top-start'>
-              <Box
-                role='dialog'
-                aria-label={t('agent.model.title')}
+      {/* Outside the composer box, whose style changes when it holds a small input. */}
+      {isOpen &&
+        createPortal(
+          <>
+            <Backdrop onMouseDown={close} />
+            <PanelLayer>
+              <Tile
+                ref={target}
+                elevation='2'
+                padding={0}
+                position='fixed'
                 display='flex'
                 flexDirection='column'
-                style={{
-                  width: 'min(560px, 94vw)',
-                  height: 'min(320px, 70vh)',
-                }}
+                overflow='auto'
               >
-                <Box display='flex' flexGrow={1} style={{ minHeight: 0 }}>
+                <Box flexShrink={1} paddingBlock={12}>
                   <Box
-                    role='toolbar'
-                    aria-orientation='vertical'
-                    aria-label={t('agent.provider.title')}
+                    role='dialog'
+                    aria-label={t('agent.model.title')}
                     display='flex'
                     flexDirection='column'
-                    gap={4}
-                    padding={6}
-                    borderInlineEndWidth={1}
-                    borderColor='extra-light'
-                    style={{ overflowY: 'auto' }}
+                    style={{
+                      width: 'min(560px, 94vw)',
+                      height: 'min(320px, 70vh)',
+                    }}
                   >
-                    {tabButton(
-                      'favorites',
-                      t('agent.model.favorites'),
-                      <Icon name='star-filled' size='x20' />
-                    )}
-                    <Box
-                      borderBlockEndWidth={1}
-                      borderColor='extra-light'
-                      marginBlock={2}
-                    />
-                    {shownProviders.map((item) => {
-                      const { isDisabled, hint } = providerChoice(item);
-                      const name = AGENT_PROVIDER_NAMES[item];
-                      return tabButton(
-                        item,
-                        hint ? `${name}: ${hint}` : name,
-                        <AgentLogo provider={item} size={20} />,
-                        isDisabled
-                      );
-                    })}
-                  </Box>
-                  <Box
-                    display='flex'
-                    flexDirection='column'
-                    flexGrow={1}
-                    minWidth={0}
-                    padding={8}
-                    style={{ minHeight: 0 }}
-                  >
-                    <TextInput
-                      ref={searchRef}
-                      small
-                      autoFocus
-                      value={search}
-                      placeholder={t('agent.model.search')}
-                      aria-label={t('agent.model.search')}
-                      aria-controls={listId}
-                      aria-activedescendant={
-                        rows[active]
-                          ? `${listId}-${rows[active].provider}-${rows[active].value}`
-                          : undefined
-                      }
-                      addon={<Icon name='magnifier' size='x16' />}
-                      onChange={(event) => {
-                        setSearch((event.target as HTMLInputElement).value);
-                        setActive(0);
-                      }}
-                      onKeyDown={handleSearchKeyDown}
-                    />
-                    <Box
-                      marginBlockStart={8}
-                      flexGrow={1}
-                      style={{ minHeight: 0, overflowY: 'auto' }}
-                    >
+                    <Box display='flex' flexGrow={1} style={{ minHeight: 0 }}>
                       <Box
-                        is='ul'
-                        id={listId}
-                        role='listbox'
-                        aria-label={tabTitle}
-                        padding={0}
-                        style={{ listStyle: 'none' }}
+                        role='toolbar'
+                        aria-orientation='vertical'
+                        aria-label={t('agent.provider.title')}
+                        display='flex'
+                        flexDirection='column'
+                        gap={4}
+                        padding={6}
+                        borderInlineEndWidth={1}
+                        borderColor='extra-light'
+                        style={{ overflowY: 'auto' }}
                       >
-                        {rows.map((row, index) => {
-                          const isCurrent =
-                            row.provider === provider &&
-                            row.value === model?.currentValue;
-                          const starred = isFavorite(row);
-                          return (
-                            <Option
-                              key={`${row.provider}-${row.value}`}
-                              id={`${listId}-${row.provider}-${row.value}`}
-                              role='option'
-                              selected={isCurrent}
-                              title={row.description ?? undefined}
-                              focus={index === active}
-                              onMouseEnter={() => setActive(index)}
-                              onClick={() => pickModel(row)}
-                              label={
-                                <Box
-                                  is='span'
-                                  display='flex'
-                                  alignItems='center'
-                                  gap={8}
+                        {tabButton(
+                          'favorites',
+                          t('agent.model.favorites'),
+                          <Icon name='star-filled' size='x20' />
+                        )}
+                        <Box
+                          borderBlockEndWidth={1}
+                          borderColor='extra-light'
+                          marginBlock={2}
+                        />
+                        {shownProviders.map((item) => {
+                          const { isDisabled, hint } = providerChoice(item);
+                          const name = AGENT_PROVIDER_NAMES[item];
+                          return tabButton(
+                            item,
+                            hint ? `${name}: ${hint}` : name,
+                            <AgentLogo provider={item} size={20} />,
+                            isDisabled
+                          );
+                        })}
+                      </Box>
+                      <Box
+                        display='flex'
+                        flexDirection='column'
+                        flexGrow={1}
+                        minWidth={0}
+                        padding={8}
+                        style={{ minHeight: 0 }}
+                      >
+                        <TextInput
+                          ref={searchRef}
+                          small
+                          autoFocus
+                          value={search}
+                          placeholder={t('agent.model.search')}
+                          aria-label={t('agent.model.search')}
+                          aria-controls={listId}
+                          aria-activedescendant={
+                            rows[active]
+                              ? `${listId}-${rows[active].provider}-${rows[active].value}`
+                              : undefined
+                          }
+                          addon={<Icon name='magnifier' size='x16' />}
+                          onChange={(event) => {
+                            setSearch((event.target as HTMLInputElement).value);
+                            setActive(0);
+                          }}
+                          onKeyDown={handleSearchKeyDown}
+                        />
+                        <Box
+                          marginBlockStart={8}
+                          flexGrow={1}
+                          style={{ minHeight: 0, overflowY: 'auto' }}
+                        >
+                          <Box
+                            is='ul'
+                            id={listId}
+                            role='listbox'
+                            aria-label={tabTitle}
+                            padding={0}
+                            style={{ listStyle: 'none' }}
+                          >
+                            {rows.map((row, index) => {
+                              const isCurrent =
+                                row.provider === provider &&
+                                row.value === model?.currentValue;
+                              const starred = isFavorite(row);
+                              return (
+                                <Option
+                                  key={`${row.provider}-${row.value}`}
+                                  id={`${listId}-${row.provider}-${row.value}`}
+                                  role='option'
+                                  selected={isCurrent}
+                                  title={row.description ?? undefined}
+                                  focus={index === active}
+                                  onMouseEnter={() => setActive(index)}
+                                  onClick={() => pickModel(row)}
+                                  label={
+                                    <Box
+                                      is='span'
+                                      display='flex'
+                                      alignItems='center'
+                                      gap={8}
+                                    >
+                                      <AgentLogo provider={row.provider} />
+                                      <Box is='span' withTruncatedText>
+                                        {row.name}
+                                      </Box>
+                                      {isCurrent && (
+                                        <Icon name='check' size='x16' />
+                                      )}
+                                    </Box>
+                                  }
                                 >
-                                  <AgentLogo provider={row.provider} />
-                                  <Box is='span' withTruncatedText>
-                                    {row.name}
+                                  <Box
+                                    display='flex'
+                                    alignItems='center'
+                                    gap={4}
+                                    flexShrink={0}
+                                  >
+                                    {/* Every row keeps the star's room, so hovering does not change its height. */}
+                                    <IconButton
+                                      tiny
+                                      style={{
+                                        visibility:
+                                          starred || index === active
+                                            ? 'visible'
+                                            : 'hidden',
+                                      }}
+                                      icon={starred ? 'star-filled' : 'star'}
+                                      title={t(
+                                        starred
+                                          ? 'agent.model.removeFavorite'
+                                          : 'agent.model.addFavorite',
+                                        { model: row.name }
+                                      )}
+                                      aria-label={t(
+                                        starred
+                                          ? 'agent.model.removeFavorite'
+                                          : 'agent.model.addFavorite',
+                                        { model: row.name }
+                                      )}
+                                      onClick={(event) => {
+                                        event.stopPropagation();
+                                        toggleFavorite(row);
+                                      }}
+                                    />
+                                    {index < MAX_SHORTCUTS && (
+                                      <Box
+                                        is='kbd'
+                                        fontScale='c1'
+                                        color='hint'
+                                        backgroundColor='tint'
+                                        borderRadius={4}
+                                        paddingInline={4}
+                                      >
+                                        {shortcutLabel(index)}
+                                      </Box>
+                                    )}
                                   </Box>
+                                </Option>
+                              );
+                            })}
+                            {rows.length === 0 && (
+                              <Box
+                                is='li'
+                                fontScale='c1'
+                                color='hint'
+                                padding={8}
+                              >
+                                {emptyText}
+                              </Box>
+                            )}
+                          </Box>
+                        </Box>
+                      </Box>
+                      {effort && (
+                        <Box
+                          display='flex'
+                          flexDirection='column'
+                          flexShrink={0}
+                          padding={8}
+                          borderInlineStartWidth={1}
+                          borderColor='extra-light'
+                          style={{ width: 168, overflowY: 'auto' }}
+                        >
+                          <Box
+                            display='flex'
+                            justifyContent='space-between'
+                            gap={8}
+                            paddingInline={8}
+                            paddingBlock={6}
+                            fontScale='c2'
+                            color='hint'
+                          >
+                            <span>{effort.name}</span>
+                            {model && (
+                              <Box is='span' withTruncatedText>
+                                {currentName(model)}
+                              </Box>
+                            )}
+                          </Box>
+                          <Box
+                            is='ul'
+                            role='listbox'
+                            aria-label={effort.name}
+                            padding={0}
+                            style={{ listStyle: 'none' }}
+                          >
+                            {effort.options.map((item) => {
+                              const isCurrent =
+                                item.value === effort.currentValue;
+                              const pick = () =>
+                                !isCurrent &&
+                                onChange(provider, effort.id, item.value);
+                              return (
+                                <Option
+                                  key={item.value}
+                                  role='option'
+                                  selected={isCurrent}
+                                  tabIndex={0}
+                                  label={item.name}
+                                  onClick={pick}
+                                  onKeyDown={choiceKeys(pick)}
+                                >
                                   {isCurrent && (
                                     <Icon name='check' size='x16' />
                                   )}
-                                </Box>
-                              }
-                            >
-                              <Box
-                                display='flex'
-                                alignItems='center'
-                                gap={4}
-                                flexShrink={0}
-                              >
-                                {/* Every row keeps the star's room, so hovering does not change its height. */}
-                                <IconButton
-                                  tiny
-                                  style={{
-                                    visibility:
-                                      starred || index === active
-                                        ? 'visible'
-                                        : 'hidden',
-                                  }}
-                                  icon={starred ? 'star-filled' : 'star'}
-                                  title={t(
-                                    starred
-                                      ? 'agent.model.removeFavorite'
-                                      : 'agent.model.addFavorite',
-                                    { model: row.name }
-                                  )}
-                                  aria-label={t(
-                                    starred
-                                      ? 'agent.model.removeFavorite'
-                                      : 'agent.model.addFavorite',
-                                    { model: row.name }
-                                  )}
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    toggleFavorite(row);
-                                  }}
-                                />
-                                {index < MAX_SHORTCUTS && (
-                                  <Box
-                                    is='kbd'
-                                    fontScale='c1'
-                                    color='hint'
-                                    backgroundColor='tint'
-                                    borderRadius={4}
-                                    paddingInline={4}
-                                  >
-                                    {shortcutLabel(index)}
-                                  </Box>
-                                )}
-                              </Box>
-                            </Option>
-                          );
-                        })}
-                        {rows.length === 0 && (
-                          <Box is='li' fontScale='c1' color='hint' padding={8}>
-                            {emptyText}
+                                </Option>
+                              );
+                            })}
                           </Box>
-                        )}
-                      </Box>
+                        </Box>
+                      )}
                     </Box>
-                  </Box>
-                  {effort && (
                     <Box
                       display='flex'
-                      flexDirection='column'
+                      alignItems='center'
+                      justifyContent='space-between'
+                      gap={8}
                       flexShrink={0}
                       padding={8}
-                      borderInlineStartWidth={1}
+                      borderBlockStartWidth={1}
                       borderColor='extra-light'
-                      style={{ width: 168, overflowY: 'auto' }}
                     >
-                      <Box
-                        display='flex'
-                        justifyContent='space-between'
-                        gap={8}
-                        paddingInline={8}
-                        paddingBlock={6}
-                        fontScale='c2'
-                        color='hint'
-                      >
-                        <span>{effort.name}</span>
-                        {model && (
-                          <Box is='span' withTruncatedText>
-                            {currentName(model)}
-                          </Box>
-                        )}
-                      </Box>
-                      <Box
-                        is='ul'
-                        role='listbox'
-                        aria-label={effort.name}
-                        padding={0}
-                        style={{ listStyle: 'none' }}
-                      >
-                        {effort.options.map((item) => {
-                          const isCurrent = item.value === effort.currentValue;
-                          const pick = () =>
-                            !isCurrent &&
-                            onChange(provider, effort.id, item.value);
-                          return (
-                            <Option
-                              key={item.value}
-                              role='option'
-                              selected={isCurrent}
-                              tabIndex={0}
-                              label={item.name}
-                              onClick={pick}
-                              onKeyDown={choiceKeys(pick)}
-                            >
-                              {isCurrent && <Icon name='check' size='x16' />}
-                            </Option>
-                          );
-                        })}
-                      </Box>
+                      {speed && speed.options.length === 2 ? (
+                        <ButtonGroup
+                          role='radiogroup'
+                          aria-label={speed.name}
+                          title={speed.description ?? undefined}
+                        >
+                          {speed.options.map((item, index) => {
+                            const isCurrent = item.value === speed.currentValue;
+                            return (
+                              <Button
+                                key={item.value}
+                                small
+                                primary={isCurrent}
+                                secondary={!isCurrent}
+                                role='radio'
+                                aria-checked={isCurrent}
+                                onClick={() =>
+                                  !isCurrent &&
+                                  onChange(provider, speed.id, item.value)
+                                }
+                              >
+                                {speedLabels[index]}
+                              </Button>
+                            );
+                          })}
+                        </ButtonGroup>
+                      ) : (
+                        <span />
+                      )}
+                      <RuntimeModeMenu
+                        provider={provider}
+                        mode={runtimeMode}
+                        disabled={disabled}
+                        onChange={onRuntimeModeChange}
+                      />
                     </Box>
-                  )}
+                  </Box>
                 </Box>
-                <Box
-                  display='flex'
-                  alignItems='center'
-                  justifyContent='space-between'
-                  gap={8}
-                  flexShrink={0}
-                  padding={8}
-                  borderBlockStartWidth={1}
-                  borderColor='extra-light'
-                >
-                  {speed && speed.options.length === 2 ? (
-                    <ButtonGroup
-                      role='radiogroup'
-                      aria-label={speed.name}
-                      title={speed.description ?? undefined}
-                    >
-                      {speed.options.map((item, index) => {
-                        const isCurrent = item.value === speed.currentValue;
-                        return (
-                          <Button
-                            key={item.value}
-                            small
-                            primary={isCurrent}
-                            secondary={!isCurrent}
-                            role='radio'
-                            aria-checked={isCurrent}
-                            onClick={() =>
-                              !isCurrent &&
-                              onChange(provider, speed.id, item.value)
-                            }
-                          >
-                            {speedLabels[index]}
-                          </Button>
-                        );
-                      })}
-                    </ButtonGroup>
-                  ) : (
-                    <span />
-                  )}
-                  <RuntimeModeMenu
-                    provider={provider}
-                    mode={runtimeMode}
-                    disabled={disabled}
-                    onChange={onRuntimeModeChange}
-                  />
-                </Box>
-              </Box>
-            </Dropdown>
-          </PanelLayer>
-        </>
-      )}
+              </Tile>
+            </PanelLayer>
+          </>,
+          document.body
+        )}
     </>
   );
 };

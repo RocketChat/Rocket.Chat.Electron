@@ -22,6 +22,7 @@ const includedStyle = css`
 // A removed room is outlined, not filled, so it reads as left out of the message.
 const removedStyle = css`
   & > .rcx-chip {
+    min-width: 0;
     background-color: transparent;
     box-shadow: inset 0 0 0 1px ${Palette.stroke['stroke-light']};
     color: ${Palette.text['font-hint']};
@@ -139,12 +140,22 @@ export const OpenViewChip = ({
   onAdd?: () => void;
 }) => {
   const { t } = useTranslation();
-  // No margin and no inline box, so the chip stays as tall as a small button.
+  // No margin and no inline box, so the chip stays as tall as a small button. A long
+  // name ends in an ellipsis on one line.
   const content = (
-    <Box is='span' display='flex' alignItems='center' gap={4} margin={0}>
+    <Box
+      is='span'
+      display='flex'
+      alignItems='center'
+      gap={4}
+      margin={0}
+      minWidth={0}
+    >
       {onAdd && <Icon name='plus' size='x16' />}
       <Icon name={viewIcon(view.link)} size='x16' />
-      {view.label}
+      <Box is='span' withTruncatedText>
+        {view.label}
+      </Box>
     </Box>
   );
 
@@ -155,6 +166,7 @@ export const OpenViewChip = ({
         display='flex'
         alignItems='center'
         gap={4}
+        minWidth={0}
         height={28}
         paddingInlineStart={8}
         paddingInlineEnd={4}
@@ -177,7 +189,7 @@ export const OpenViewChip = ({
 
   if (onAdd) {
     return (
-      <Box display='flex' className={removedStyle}>
+      <Box display='flex' minWidth={0} className={removedStyle}>
         <Chip
           title={t('agent.view.add')}
           aria-label={`${t('agent.view.add')}: ${view.label}`}

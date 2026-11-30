@@ -3,9 +3,11 @@ import {
   applyEntryPatch,
   conversationTitle,
   foldTurns,
+  formatTurnElapsed,
   groupToolRuns,
   permissionRequestId,
   sortPermissionOptions,
+  turnStartedAt,
 } from './transcript';
 
 const entry = (overrides: Partial<AgentEntry>): AgentEntry => ({
@@ -15,6 +17,38 @@ const entry = (overrides: Partial<AgentEntry>): AgentEntry => ({
   data: undefined,
   createdAt: 1,
   ...overrides,
+});
+
+describe('formatTurnElapsed', () => {
+  it('shows minutes and a two-digit second', () => {
+    expect(formatTurnElapsed(0)).toBe('0:00');
+    expect(formatTurnElapsed(42_999)).toBe('0:42');
+    expect(formatTurnElapsed(65_000)).toBe('1:05');
+    expect(formatTurnElapsed(725_000)).toBe('12:05');
+  });
+
+  it('shows 0:00 for a clock that runs behind the start', () => {
+    expect(formatTurnElapsed(-5000)).toBe('0:00');
+  });
+});
+
+describe('turnStartedAt', () => {
+  it('is the time of the last message the user sent', () => {
+    const entries = [
+      entry({ kind: 'user', ref: null, createdAt: 1000 }),
+      entry({ kind: 'agent', ref: 'turn:1', createdAt: 2000 }),
+      entry({ kind: 'user', ref: null, createdAt: 3000 }),
+      entry({ kind: 'tool', ref: 'tool:1', createdAt: 4000 }),
+    ];
+    expect(turnStartedAt(entries)).toBe(3000);
+  });
+
+  it('is undefined when the user has sent nothing', () => {
+    expect(turnStartedAt([entry({ kind: 'agent', ref: 'turn:1' })])).toBe(
+      undefined
+    );
+    expect(turnStartedAt([])).toBe(undefined);
+  });
 });
 
 describe('applyEntryPatch', () => {

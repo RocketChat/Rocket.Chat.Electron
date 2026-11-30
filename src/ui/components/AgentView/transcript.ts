@@ -180,3 +180,18 @@ export const conversationTitle = (text: string): string => {
   const space = line.lastIndexOf(' ', TITLE_LENGTH - 1);
   return `${line.slice(0, space > 0 ? space : TITLE_LENGTH - 1)}…`;
 };
+
+/** The time a running turn has taken, as m:ss, such as 0:42 or 12:05. */
+export const formatTurnElapsed = (ms: number): string => {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}:${String(seconds % 60).padStart(2, '0')}`;
+};
+
+/** When the running turn started: the time of the last message the user sent. */
+export const turnStartedAt = (entries: AgentEntry[]): number | undefined => {
+  for (let index = entries.length - 1; index >= 0; index -= 1) {
+    if (entries[index].kind === 'user') return entries[index].createdAt;
+  }
+  return undefined;
+};

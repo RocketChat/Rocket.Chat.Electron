@@ -1094,7 +1094,7 @@
     "thinking": "Denkt nach",
     "status": {
       "starting": "Agent wird gestartet…",
-      "working": "Der Agent arbeitet…",
+      "working": "Der Agent arbeitet… · {{time}}",
       "error": "Der Agent wurde wegen eines Fehlers beendet."
     },
     "error": {

@@ -1088,7 +1088,7 @@
     "thinking": "Thinking",
     "status": {
       "starting": "Starting the agent…",
-      "working": "The agent is working…",
+      "working": "The agent is working… · {{time}}",
       "error": "The agent stopped because of an error."
     },
     "error": {

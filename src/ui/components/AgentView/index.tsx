@@ -12,7 +12,7 @@ import {
 } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { ReactNode } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 
@@ -44,7 +44,12 @@ import {
   saveDrafts,
 } from './drafts';
 import { starterPromptsToShow } from './starterPrompts';
-import { applyEntryPatch, conversationTitle } from './transcript';
+import {
+  applyEntryPatch,
+  conversationTitle,
+  formatTurnElapsed,
+  turnStartedAt,
+} from './transcript';
 
 type ConversationStatus = {
   status: AgentStatus;
@@ -444,13 +449,31 @@ export const AgentView = ({
   const lastPrompt =
     entries.filter(({ kind }) => kind === 'user').pop()?.text ?? null;
 
+  // The turn timer counts each second while the agent works; a new turn starts it at zero.
+  const [now, setNow] = useState(() => Date.now());
+  const isTurnRunning = status?.status === 'working';
+  useLayoutEffect(() => {
+    if (!isTurnRunning) return undefined;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [isTurnRunning]);
+
   const statusLine = (() => {
     if (error) return { text: error, isError: true };
     switch (status?.status) {
       case 'starting':
         return { text: t('agent.status.starting'), isError: false };
-      case 'working':
-        return { text: t('agent.status.working'), isError: false };
+      case 'working': {
+        const startedAt = turnStartedAt(entries);
+        const elapsed = startedAt === undefined ? 0 : now - startedAt;
+        return {
+          text: t('agent.status.working', {
+            time: formatTurnElapsed(elapsed),
+          }),
+          isError: false,
+        };
+      }
       case 'error':
         // An error with a kind has its own row in the transcript.
         return status.errorKind

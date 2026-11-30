@@ -1,5 +1,6 @@
 import {
   Box,
+  Chip,
   IconButton,
   States,
   StatesAction,
@@ -35,6 +36,7 @@ import { CredentialsForm } from './CredentialsForm';
 import { mentionText } from './MentionPopup';
 import { SetupGuide } from './SetupGuide';
 import { TranscriptLog } from './TranscriptLog';
+import { starterPromptsToShow } from './starterPrompts';
 import { applyEntryPatch, conversationTitle } from './transcript';
 
 type ConversationStatus = {
@@ -80,6 +82,10 @@ export const AgentView = ({
   const servers = useSelector(({ servers }: RootState) => servers);
   const agentActivity = useSelector(
     ({ agentActivity }: RootState) => agentActivity
+  );
+  const starterPrompts = starterPromptsToShow(
+    useSelector(({ agentSettings }: RootState) => agentSettings.starterPrompts),
+    t
   );
   const workspaces = useMemo(
     () =>
@@ -611,6 +617,31 @@ export const AgentView = ({
                     <StatesSubtitle>
                       {t('agent.empty.description')}
                     </StatesSubtitle>
+                    {starterPrompts.length > 0 && (
+                      <Box
+                        display='flex'
+                        flexWrap='wrap'
+                        justifyContent='center'
+                        gap={8}
+                        marginBlockStart={16}
+                      >
+                        {starterPrompts.map((prompt) => (
+                          <Chip
+                            key={prompt}
+                            renderDismissSymbol={() => null}
+                            onClick={() => {
+                              setText(prompt);
+                              inputRef.current?.focus();
+                            }}
+                          >
+                            {/* A long prompt wraps instead of ending in an ellipsis. */}
+                            <Box is='span' style={{ whiteSpace: 'normal' }}>
+                              {prompt}
+                            </Box>
+                          </Chip>
+                        ))}
+                      </Box>
+                    )}
                   </States>
                 </Box>
               )}

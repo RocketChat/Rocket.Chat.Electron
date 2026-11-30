@@ -534,6 +534,11 @@
       "agentClaudeAiConnectors": {
         "title": "claude.ai connectors",
         "description": "Lets the agent use the connectors of your claude.ai account, for example calendar or documents. Some connectors can change data outside this workspace."
+      },
+      "agentStarterPrompts": {
+        "title": "Starter prompts",
+        "description": "The prompts that a new conversation offers. Write one prompt on each line. Leave the field empty to show no prompts.",
+        "restore": "Restore defaults"
       }
     },
     "appearance": "Appearance",
@@ -1059,6 +1064,12 @@
     "empty": {
       "title": "What do you want to know about {{workspace}}?",
       "description": "Right-click a message and choose Send to agent, or start a new conversation."
+    },
+    "starterPrompts": {
+      "today": "What happened in my rooms today?",
+      "mentions": "Which messages mention me and still wait for my answer?",
+      "missed": "Summarize the discussions I missed this week.",
+      "decisions": "What did people decide in my rooms this week?"
     },
     "composerPlaceholder": "Ask about this workspace. Paste links or images.",
     "send": "Send",

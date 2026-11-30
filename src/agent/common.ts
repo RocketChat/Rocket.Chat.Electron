@@ -18,6 +18,8 @@ export type AgentSettings = {
   claudeAiConnectors: boolean;
   /** The folder where the built-in tools run; empty means the agent's own folder. */
   workingFolder: string;
+  /** The prompts a new conversation offers, one per entry; absent means the translated defaults. */
+  starterPrompts?: string[];
 };
 
 export const DEFAULT_AGENT_SETTINGS: AgentSettings = {

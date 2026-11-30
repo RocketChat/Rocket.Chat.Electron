@@ -369,6 +369,11 @@
       "agentClaudeAiConnectors": {
         "title": "Conectores do claude.ai",
         "description": "Permite que o agente use os conectores da sua conta claude.ai, por exemplo agenda ou documentos. Alguns conectores podem alterar dados fora deste workspace."
+      },
+      "agentStarterPrompts": {
+        "title": "Sugestões iniciais",
+        "description": "As sugestões que uma nova conversa oferece. Escreva uma sugestão por linha. Deixe o campo vazio para não mostrar sugestões.",
+        "restore": "Restaurar padrões"
       }
     },
     "sections": {
@@ -682,6 +687,12 @@
     "empty": {
       "title": "O que você quer saber sobre {{workspace}}?",
       "description": "Clique com o botão direito em uma mensagem e escolha Enviar para o agente, ou inicie uma nova conversa."
+    },
+    "starterPrompts": {
+      "today": "O que aconteceu nas minhas salas hoje?",
+      "mentions": "Quais mensagens me mencionam e ainda esperam minha resposta?",
+      "missed": "Resuma as discussões que perdi nesta semana.",
+      "decisions": "O que as pessoas decidiram nas minhas salas nesta semana?"
     },
     "composerPlaceholder": "Pergunte sobre este workspace. Cole links ou imagens.",
     "send": "Enviar",

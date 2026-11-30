@@ -540,6 +540,11 @@
       "agentClaudeAiConnectors": {
         "title": "claude.ai-Konnektoren",
         "description": "Erlaubt dem Agenten, die Konnektoren Ihres claude.ai-Kontos zu verwenden, zum Beispiel Kalender oder Dokumente. Manche Konnektoren können Daten außerhalb dieses Workspace ändern."
+      },
+      "agentStarterPrompts": {
+        "title": "Startvorschläge",
+        "description": "Die Vorschläge, die eine neue Unterhaltung anbietet. Schreiben Sie einen Vorschlag pro Zeile. Lassen Sie das Feld leer, um keine Vorschläge anzuzeigen.",
+        "restore": "Standardwerte wiederherstellen"
       }
     },
     "appearance": "Darstellung",
@@ -1065,6 +1070,12 @@
     "empty": {
       "title": "Was möchtest du über {{workspace}} wissen?",
       "description": "Klicke mit der rechten Maustaste auf eine Nachricht und wähle „An Agent senden“, oder starte eine neue Unterhaltung."
+    },
+    "starterPrompts": {
+      "today": "Was ist heute in meinen Räumen passiert?",
+      "mentions": "Welche Nachrichten erwähnen mich und warten noch auf meine Antwort?",
+      "missed": "Fasse die Diskussionen zusammen, die ich diese Woche verpasst habe.",
+      "decisions": "Was wurde diese Woche in meinen Räumen entschieden?"
     },
     "composerPlaceholder": "Frag etwas zu diesem Arbeitsbereich. Füge Links oder Bilder ein.",
     "send": "Senden",

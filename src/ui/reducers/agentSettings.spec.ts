@@ -21,6 +21,23 @@ describe('agentSettings', () => {
     ).toEqual({ ...DEFAULT_AGENT_SETTINGS, claudeCodeTools: true });
   });
 
+  it('saves the starter prompts, and forgets them on Restore defaults', () => {
+    const edited = agentSettings(DEFAULT_AGENT_SETTINGS, {
+      type: AGENT_SETTINGS_CHANGED,
+      payload: { starterPrompts: ['First', ''] },
+    });
+    expect(edited.starterPrompts).toEqual(['First', '']);
+    const restored = agentSettings(edited, {
+      type: AGENT_SETTINGS_CHANGED,
+      payload: { starterPrompts: undefined },
+    });
+    expect(restored.starterPrompts).toBeUndefined();
+    // The saved profile drops the absent value, so the next launch shows the defaults.
+    expect(JSON.parse(JSON.stringify(restored))).not.toHaveProperty(
+      'starterPrompts'
+    );
+  });
+
   it('restores the saved settings at launch, and keeps the defaults for a profile without them', () => {
     expect(
       agentSettings(DEFAULT_AGENT_SETTINGS, {

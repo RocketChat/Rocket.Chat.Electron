@@ -409,10 +409,13 @@ export const AgentView = ({
           conversationTitle(body || quote || sentLinks[0] || '')
         );
         conversationId = conversation.id;
-        createdConversationId.current = conversationId;
-        setEntries([]);
-        setSelectedId(conversationId);
-        void reloadConversations();
+        // The prompt still goes out, but a view that left the workspace does not open it.
+        if (currentWorkspaceUrl.current === workspaceUrl) {
+          createdConversationId.current = conversationId;
+          setEntries([]);
+          setSelectedId(conversationId);
+          void reloadConversations();
+        }
       }
       updateDraft(EMPTY_DRAFT, sentDraftKey);
       const result = await invoke('agent/prompt', conversationId, {

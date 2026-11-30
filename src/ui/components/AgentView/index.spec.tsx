@@ -146,6 +146,11 @@ const settle = (resolve: () => void) =>
 const click = (text: string) =>
   settle(() => fireEvent.click(screen.getByText(text)));
 
+const type = (value: string) =>
+  settle(() =>
+    fireEvent.change(screen.getByLabelText('draft'), { target: { value } })
+  );
+
 describe('AgentView workspace switch', () => {
   it('hides the conversations of the last workspace while the next one loads', async () => {
     await renderView();
@@ -165,5 +170,22 @@ describe('AgentView workspace switch', () => {
     await settle(() => lists[A].resolve([conversation('a1', A)]));
 
     expect(screen.getByText('row b1')).toBeInTheDocument();
+  });
+
+  it('does not open a conversation created after the user left its workspace', async () => {
+    await renderView();
+    await type('hello');
+    await click('send');
+    await click(`workspace ${B}`);
+
+    await settle(() => creation.resolve(conversation('a-new', A)));
+
+    expect(screen.queryByText('transcript a-new')).not.toBeInTheDocument();
+    expect(invoke).toHaveBeenCalledWith('agent/prompt', 'a-new', {
+      text: 'hello',
+      links: [],
+      images: [],
+      mentions: [],
+    });
   });
 });

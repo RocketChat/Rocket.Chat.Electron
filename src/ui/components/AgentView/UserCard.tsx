@@ -370,7 +370,14 @@ export const useUserCard = (
     };
   }, [open]);
 
-  if (!open || !conversationId || !open.anchor.isConnected) return null;
+  // A name that left the screen, such as in a closed panel, keeps no card at the window's corner.
+  if (
+    !open ||
+    !conversationId ||
+    !open.anchor.isConnected ||
+    open.anchor.getClientRects().length === 0
+  )
+    return null;
   return (
     <UserCard
       key={open.username}

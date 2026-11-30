@@ -204,17 +204,19 @@ export type AgentHandOff = {
   conversationId?: string;
 };
 
-/** The added workspace that a link points into, if any. */
+/** The added workspace that a link points into, if any. The longest path wins when several match. */
 export const findWorkspaceOf = (link: URL, workspaceUrls: string[]) =>
-  workspaceUrls.find((workspaceUrl) => {
-    const workspace = new URL(workspaceUrl);
-    const base = workspace.pathname.endsWith('/')
-      ? workspace.pathname
-      : `${workspace.pathname}/`;
-    return (
-      link.origin === workspace.origin && `${link.pathname}/`.startsWith(base)
-    );
-  });
+  [...workspaceUrls]
+    .sort((a, b) => new URL(b).pathname.length - new URL(a).pathname.length)
+    .find((workspaceUrl) => {
+      const workspace = new URL(workspaceUrl);
+      const base = workspace.pathname.endsWith('/')
+        ? workspace.pathname
+        : `${workspace.pathname}/`;
+      return (
+        link.origin === workspace.origin && `${link.pathname}/`.startsWith(base)
+      );
+    });
 
 /**
  * The link for what the user right-clicked: the message under the cursor when there is

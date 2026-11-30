@@ -56,6 +56,23 @@ describe('chipForWorkspaceLink', () => {
     expect(chipForWorkspaceLink(href, WORKSPACES)).toBeUndefined();
   });
 
+  it('reads the room under the workspace with the longest path, whatever the order', () => {
+    const href = 'https://example.org/chat/channel/general';
+    const chip = { kind: 'room', room: '#general' };
+    expect(
+      chipForWorkspaceLink(href, [
+        'https://example.org/',
+        'https://example.org/chat',
+      ])
+    ).toEqual(chip);
+    expect(
+      chipForWorkspaceLink(href, [
+        'https://example.org/chat',
+        'https://example.org/',
+      ])
+    ).toEqual(chip);
+  });
+
   it('gives a bare URL no chip when a named link in the answer has its target', () => {
     const general = 'https://chat.example.com/channel/general';
     expect(

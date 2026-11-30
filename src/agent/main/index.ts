@@ -49,6 +49,7 @@ import type { AgentCommand, AgentManager } from './manager';
 import { createAgentManager } from './manager';
 import {
   agentAccountMismatch,
+  fetchAccountUser,
   fetchRoomLabel,
   fetchUserCard,
   mentionAvatarUrl,
@@ -248,6 +249,7 @@ const getManager = () => {
     getCredentials: async (workspaceUrl) => readCredentials(workspaceUrl),
     getCommand: agentCommand,
     getSettings: agentSettings,
+    getAccountUser: (credentials) => fetchAccountUser(credentials),
     emit: (event) => {
       if (event.type === 'status') {
         trackStatus(event.conversationId, event.status);

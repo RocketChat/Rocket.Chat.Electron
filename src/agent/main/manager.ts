@@ -31,6 +31,7 @@ import {
   createRestHistoryReader,
   startGateServer,
 } from './gate';
+import type { AccountUser } from './mentions';
 import type { AgentStore } from './store';
 import type { PromptInput, SessionUpdate } from './transcript';
 import {
@@ -156,6 +157,7 @@ export const createAgentManager = ({
   emit,
   getCommand = () => claudeCodeCommand(),
   getSettings = () => DEFAULT_AGENT_SETTINGS,
+  getAccountUser = async () => null,
 }: {
   store: AgentStore;
   workingDirectory: string;
@@ -166,6 +168,10 @@ export const createAgentManager = ({
     runtimeMode: AgentRuntimeMode
   ) => Promise<AgentCommand>;
   getSettings?: () => AgentSettings;
+  /** The user the credentials belong to, whom the agent addresses as "you". */
+  getAccountUser?: (
+    credentials: WorkspaceCredentials
+  ) => Promise<AccountUser | null>;
 }) => {
   const running = new Map<string, Promise<Running>>();
   // Conversations with a turn in progress, from the user's message to the answer's end.
@@ -318,11 +324,14 @@ export const createAgentManager = ({
     let gate: GateServer;
     let command: AgentCommand;
     let userId: string;
+    let accountUser: Promise<AccountUser | null> = Promise.resolve(null);
     const access = sessionAccess(getSettings(), workingDirectory);
     try {
       command = await getCommand(provider, conversation.runtimeMode);
       const credentials = await getCredentials(conversation.workspaceUrl);
       ({ userId } = credentials);
+      // Asked now and awaited at the first prompt, so it does not delay the session.
+      accountUser = getAccountUser(credentials).catch(() => null);
       if (access.cwd === workingDirectory) {
         mkdirSync(workingDirectory, { recursive: true });
       } else if (
@@ -615,6 +624,7 @@ export const createAgentManager = ({
               buildPrompt(input, {
                 workspaceUrl: conversation.workspaceUrl,
                 userId,
+                user: state.firstTurn ? await accountUser : undefined,
                 firstTurn: state.firstTurn,
               })
             );

@@ -1,5 +1,6 @@
 import {
   agentAccountMismatch,
+  fetchAccountUser,
   fetchUserCard,
   mentionAvatarUrl,
   searchMentions,
@@ -238,6 +239,30 @@ describe('mentionAvatarUrl', () => {
         username: '..',
       })
     ).toBeNull();
+  });
+});
+
+describe('fetchAccountUser', () => {
+  it('reads the username and the name of the token user, with the token', async () => {
+    const { fetchImpl, calls } = fetchFor({
+      me: () =>
+        json({ _id: 'U', username: 'jean.brito', name: ' Jean Brito ' }),
+    });
+
+    await expect(fetchAccountUser(credentials, fetchImpl)).resolves.toEqual({
+      username: 'jean.brito',
+      name: 'Jean Brito',
+    });
+    expect(calls[0].init).toMatchObject({
+      headers: { 'x-user-id': 'U', 'x-auth-token': 'T' },
+      redirect: 'error',
+    });
+  });
+
+  it('gives no user when the workspace answers without a username', async () => {
+    const { fetchImpl } = fetchFor({ me: () => json({ _id: 'U' }) });
+
+    await expect(fetchAccountUser(credentials, fetchImpl)).resolves.toBeNull();
   });
 });
 

@@ -230,6 +230,25 @@ export const searchMentions = async ({
   ].slice(0, MAX_RESULTS);
 };
 
+export type AccountUser = { username: string; name?: string };
+
+/** The user the token belongs to, so the agent knows who "I" is; null when the workspace does not say. */
+export const fetchAccountUser = async (
+  credentials: Credentials,
+  fetchImpl: typeof fetch = fetch
+): Promise<AccountUser | null> => {
+  const { username, name } = (await getJson(
+    credentials,
+    'me',
+    {},
+    fetchImpl
+  )) as { username?: unknown; name?: unknown };
+  if (typeof username !== 'string' || !username) return null;
+  return typeof name === 'string' && name.trim()
+    ? { username, name: name.trim() }
+    : { username };
+};
+
 /**
  * The token's username, when the workspace view is not logged in as the
  * token's user, so the agent cannot work; null when they are the same user.

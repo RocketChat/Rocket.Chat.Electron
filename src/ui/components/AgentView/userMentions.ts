@@ -39,3 +39,14 @@ export const markUserMentions = (root: HTMLElement): HTMLElement[] => {
     );
   });
 };
+
+/** Allows at most `limit` actions in any `windowMs`; each allowed action counts. */
+export const createBudget = (limit: number, windowMs: number) => {
+  const times: number[] = [];
+  return (now = Date.now()) => {
+    while (times.length > 0 && now - times[0] >= windowMs) times.shift();
+    if (times.length >= limit) return false;
+    times.push(now);
+    return true;
+  };
+};

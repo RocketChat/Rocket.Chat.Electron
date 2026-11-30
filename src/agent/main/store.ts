@@ -70,6 +70,13 @@ const SCHEMA = `
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS user_cards (
+    workspace_url TEXT NOT NULL,
+    username TEXT NOT NULL,
+    card TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (workspace_url, username)
+  );
 `;
 
 type ConversationRow = {
@@ -277,6 +284,32 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     ).run(key, JSON.stringify(value));
   };
 
+  /** The last card read for a person, shown while the card loads again. */
+  const getUserCard = <T>(workspaceUrl: string, username: string): T | null => {
+    const row = db
+      .prepare(
+        'SELECT card FROM user_cards WHERE workspace_url = ? AND username = ?'
+      )
+      .get(workspaceUrl, username) as { card: string } | undefined;
+    return row ? (JSON.parse(row.card) as T) : null;
+  };
+
+  const putUserCard = (
+    workspaceUrl: string,
+    username: string,
+    card: unknown
+  ) => {
+    db.prepare(
+      'INSERT INTO user_cards (workspace_url, username, card, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT (workspace_url, username) DO UPDATE SET card = excluded.card, updated_at = excluded.updated_at'
+    ).run(workspaceUrl, username, JSON.stringify(card), now());
+  };
+
+  const deleteUserCard = (workspaceUrl: string, username: string) => {
+    db.prepare(
+      'DELETE FROM user_cards WHERE workspace_url = ? AND username = ?'
+    ).run(workspaceUrl, username);
+  };
+
   return {
     createConversation,
     getConversation,
@@ -290,6 +323,9 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     hasSeenUrl,
     getSetting,
     setSetting,
+    getUserCard,
+    putUserCard,
+    deleteUserCard,
     close: () => db.close(),
   };
 };

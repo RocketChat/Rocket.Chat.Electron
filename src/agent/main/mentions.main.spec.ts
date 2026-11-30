@@ -312,4 +312,13 @@ describe('fetchUserCard', () => {
     ).resolves.toBeNull();
     expect(calls).toHaveLength(1);
   });
+
+  it('fails, not null, when the workspace cannot answer, so a stored card stays', async () => {
+    const { fetchImpl } = fetchFor({
+      'users.info': () => json({ success: false }, 503),
+    });
+    await expect(
+      fetchUserCard({ credentials, username: 'diego.mello', fetchImpl })
+    ).rejects.toThrow('users.info answered 503');
+  });
 });

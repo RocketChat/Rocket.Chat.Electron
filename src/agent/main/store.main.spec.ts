@@ -225,3 +225,23 @@ describe('openAgentStore', () => {
     store.close();
   });
 });
+
+describe('user cards', () => {
+  it('keeps the last card of each person per workspace, until it is deleted', () => {
+    const store = openAgentStore(':memory:');
+    const card = { username: 'bob', name: 'Bob', avatar: null };
+    store.putUserCard('https://a.example.com/', 'bob', card);
+    store.putUserCard('https://a.example.com/', 'bob', {
+      ...card,
+      name: 'Bob B',
+    });
+    expect(store.getUserCard('https://a.example.com/', 'bob')).toEqual({
+      ...card,
+      name: 'Bob B',
+    });
+    expect(store.getUserCard('https://b.example.com/', 'bob')).toBeNull();
+    store.deleteUserCard('https://a.example.com/', 'bob');
+    expect(store.getUserCard('https://a.example.com/', 'bob')).toBeNull();
+    store.close();
+  });
+});

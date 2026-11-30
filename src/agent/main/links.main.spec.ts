@@ -74,16 +74,22 @@ describe('openAgentLink', () => {
 });
 
 describe('canOpenDirectMessageInView', () => {
-  const answers = (routes: Record<string, unknown>) => {
+  // The create-d answer is kept per workspace, so each test uses its own workspace.
+  const answers = (
+    workspaceUrl: string,
+    routes: Record<string, unknown>,
+    viewUserId = 'Vb'
+  ) => {
     const requests: { url: string; headers: unknown }[] = [];
     const page = {
       localStorage: {
         getItem: (key: string) =>
-          ({ 'Meteor.userId': 'Vb', 'Meteor.loginToken': 'T' })[key] ?? null,
+          ({ 'Meteor.userId': viewUserId, 'Meteor.loginToken': 'T' })[key] ??
+          null,
       },
       fetch: async (url: string, init: { headers: unknown }) => {
         requests.push({ url, headers: init.headers });
-        const route = url.replace('https://chat.example.com/api/v1/', '');
+        const route = url.replace(`${workspaceUrl}/api/v1/`, '');
         const body = Object.entries(routes).find(([prefix]) =>
           route.startsWith(prefix)
         )?.[1];
@@ -102,15 +108,18 @@ describe('canOpenDirectMessageInView', () => {
     } as never);
     return requests;
   };
+  const permissions = {
+    update: [{ _id: 'create-d', roles: ['admin', 'staff'] }],
+  };
 
   it('allows a direct message the view user has, asking with the view login', async () => {
-    const requests = answers({
+    const requests = answers('https://a.example.com', {
       'subscriptions.getOne?roomId=VaVb': { subscription: { rid: 'VaVb' } },
       'me': { roles: ['user'] },
       'permissions.listAll': { update: [] },
     });
     await expect(
-      canOpenDirectMessageInView('https://chat.example.com', 'Va')
+      canOpenDirectMessageInView('https://a.example.com', 'Va')
     ).resolves.toBe(true);
     expect(requests[0].headers).toEqual({
       'x-user-id': 'Vb',
@@ -119,20 +128,64 @@ describe('canOpenDirectMessageInView', () => {
   });
 
   it('allows a new direct message only for a view user with create-d', async () => {
-    const permissions = {
-      update: [{ _id: 'create-d', roles: ['admin', 'staff'] }],
-    };
-    answers({
+    answers('https://b.example.com', {
       'me': { roles: ['user', 'staff'] },
       'permissions.listAll': permissions,
     });
     await expect(
-      canOpenDirectMessageInView('https://chat.example.com', 'Va')
+      canOpenDirectMessageInView('https://b.example.com', 'Va')
     ).resolves.toBe(true);
-    answers({ 'me': { roles: ['user'] }, 'permissions.listAll': permissions });
+    answers('https://c.example.com', {
+      'me': { roles: ['user'] },
+      'permissions.listAll': permissions,
+    });
     await expect(
-      canOpenDirectMessageInView('https://chat.example.com', 'Va')
+      canOpenDirectMessageInView('https://c.example.com', 'Va')
     ).resolves.toBe(false);
+  });
+
+  it('reads the permissions once per view user', async () => {
+    const routes = {
+      'me': { roles: ['staff'] },
+      'permissions.listAll': permissions,
+    };
+    const routesOf = (requests: { url: string }[]) =>
+      requests.map(({ url }) => url.split('/api/v1/')[1].split('?')[0]);
+    answers('https://d.example.com', routes);
+    await canOpenDirectMessageInView('https://d.example.com', 'Va');
+    const again = answers('https://d.example.com', routes);
+    await expect(
+      canOpenDirectMessageInView('https://d.example.com', 'Vc')
+    ).resolves.toBe(true);
+    expect(routesOf(again)).toEqual(['subscriptions.getOne']);
+    const otherUser = answers(
+      'https://d.example.com',
+      { 'me': { roles: ['user'] }, 'permissions.listAll': permissions },
+      'Vz'
+    );
+    await expect(
+      canOpenDirectMessageInView('https://d.example.com', 'Va')
+    ).resolves.toBe(false);
+    expect(routesOf(otherUser)).toEqual([
+      'subscriptions.getOne',
+      'me',
+      'permissions.listAll',
+    ]);
+  });
+
+  it('gives no answer when the view is stuck', async () => {
+    jest.useFakeTimers();
+    try {
+      jest.mocked(getWebContentsByServerUrl).mockReturnValue({
+        isDestroyed: () => false,
+        executeJavaScript: () => new Promise(() => undefined),
+      } as never);
+      const answer = canOpenDirectMessageInView('https://e.example.com', 'Va');
+      await jest.advanceTimersByTimeAsync(3000);
+      await expect(answer).resolves.toBeUndefined();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('allows nothing without a workspace view', async () => {

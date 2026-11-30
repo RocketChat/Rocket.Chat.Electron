@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { AgentUserCard } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
+import { createBudget } from './userMentions';
 
 // A pointer that only passes over a name does not open its card.
 const OPEN_DELAY_MS = 400;
@@ -22,9 +23,10 @@ const CLOSE_DELAY_MS = 250;
 // shortcut: a presence that changes while cached shows on the next card after a minute; subscribe to presence if that matters.
 const CACHE_MS = 60_000;
 
+// undefined: the card did not load; null: the workspace has no such user.
 const cards = new Map<
   string,
-  { loadedAt: number; card: Promise<AgentUserCard | null> }
+  { loadedAt: number; card: Promise<AgentUserCard | null | undefined> }
 >();
 
 const loadCard = (conversationId: string, username: string) => {
@@ -32,10 +34,20 @@ const loadCard = (conversationId: string, username: string) => {
   const cached = cards.get(key);
   if (cached && Date.now() - cached.loadedAt < CACHE_MS) return cached.card;
   const card = invoke('agent/user-card', conversationId, username).catch(
-    () => null
+    () => undefined
   );
   cards.set(key, { loadedAt: Date.now(), card });
   return card;
+};
+
+// Each card reads the workspace up to three times, and a workspace allows about ten calls a minute on a route by default.
+const takePrefetch = createBudget(5, 60_000);
+
+/** Loads the card of a name the user can see, so it opens at once on hover; a hover or a click loads beyond the budget. */
+const prefetchCard = (conversationId: string, username: string) => {
+  const cached = cards.get(`${conversationId}\n${username}`);
+  if (cached && Date.now() - cached.loadedAt < CACHE_MS) return;
+  if (takePrefetch()) void loadCard(conversationId, username);
 };
 
 /** The person's clock now, as the workspace's user card shows it: 19:35 (UTC -3). */
@@ -77,8 +89,19 @@ const UserCard = ({
 
   useEffect(() => {
     let current = true;
+    let loaded = false;
     setCard(undefined);
-    loadCard(conversationId, username).then((next) => current && setCard(next));
+    // The stored card shows at once; the card read now replaces it.
+    invoke('agent/stored-user-card', conversationId, username).then(
+      (stored) => current && !loaded && stored && setCard(stored),
+      () => undefined
+    );
+    loadCard(conversationId, username).then((next) => {
+      if (!current) return;
+      loaded = true;
+      // A card that did not load keeps the stored one.
+      setCard((shown) => (next === undefined ? shown ?? null : next));
+    });
     return () => {
       current = false;
     };
@@ -229,7 +252,8 @@ const UserCard = ({
  */
 export const useUserCard = (
   body: RefObject<HTMLElement | null>,
-  conversationId: string | null
+  conversationId: string | null,
+  mentions: HTMLElement[]
 ) => {
   const [open, setOpen] = useState<{
     anchor: HTMLElement;
@@ -297,6 +321,23 @@ export const useUserCard = (
       element.removeEventListener('keydown', onKeyDown);
     };
   }, [body, conversationId]);
+
+  // A name loads its card when it scrolls into view, before the user points at it.
+  useEffect(() => {
+    if (!conversationId || mentions.length === 0) return undefined;
+    const observer = new IntersectionObserver((entries) => {
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        observer.unobserve(target);
+        prefetchCard(
+          conversationId,
+          (target as HTMLElement).dataset.agentUser ?? ''
+        );
+      }
+    });
+    for (const mention of mentions) observer.observe(mention);
+    return () => observer.disconnect();
+  }, [conversationId, mentions]);
 
   // The card stays where it opened, so a scroll or a click elsewhere closes it.
   useEffect(() => {

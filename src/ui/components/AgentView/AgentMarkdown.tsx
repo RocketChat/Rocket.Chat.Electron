@@ -261,6 +261,7 @@ export const AgentMarkdown = ({
     { slot: HTMLElement; chip: WorkspaceLinkChip }[]
   >([]);
   const [blockSlots, setBlockSlots] = useState<BlockSlot[]>([]);
+  const [mentions, setMentions] = useState<HTMLElement[]>([]);
   const servers = useSelector(({ servers }: RootState) => servers);
   const workspaceUrls = useMemo(() => servers.map(({ url }) => url), [servers]);
 
@@ -331,7 +332,7 @@ export const AgentMarkdown = ({
     );
     setChipSlots(chips);
     // Each `@username` opens the person's card, as a name does in the workspace.
-    if (conversationId) markUserMentions(element);
+    setMentions(conversationId ? markUserMentions(element) : []);
     // Each code block and table gets a bar with its language and a Copy button.
     const wrap = (target: HTMLElement) => {
       const block = document.createElement('div');
@@ -420,7 +421,7 @@ export const AgentMarkdown = ({
     return () => element.removeEventListener('click', openLink);
   }, []);
 
-  const userCard = useUserCard(body, conversationId);
+  const userCard = useUserCard(body, conversationId, mentions);
 
   return (
     <>

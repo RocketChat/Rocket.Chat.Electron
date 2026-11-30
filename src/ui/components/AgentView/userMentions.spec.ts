@@ -1,4 +1,4 @@
-import { markUserMentions } from './userMentions';
+import { createBudget, markUserMentions } from './userMentions';
 
 const mark = (html: string) => {
   const root = document.createElement('div');
@@ -33,5 +33,16 @@ describe('markUserMentions', () => {
     markUserMentions(root);
     expect(markUserMentions(root)).toEqual([]);
     expect(root.querySelectorAll('[data-agent-user]')).toHaveLength(1);
+  });
+});
+
+describe('createBudget', () => {
+  it('allows the limit in a window, then again once the oldest action leaves it', () => {
+    const take = createBudget(2, 60_000);
+    expect([take(0), take(10), take(20)]).toEqual([true, true, false]);
+    expect(take(59_999)).toBe(false);
+    expect(take(60_000)).toBe(true);
+    expect(take(60_005)).toBe(false);
+    expect(take(60_010)).toBe(true);
   });
 });

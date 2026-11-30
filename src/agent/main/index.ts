@@ -18,7 +18,12 @@ import i18next from 'i18next';
 import { handle } from '../../ipc/main';
 import { loggers } from '../../logging/scopes';
 import { dispatch, listen, select } from '../../store';
-import type { AgentActivity, AgentCredentials, AgentStatus } from '../common';
+import type {
+  AgentActivity,
+  AgentCredentials,
+  AgentStatus,
+  AgentUserCard,
+} from '../common';
 import {
   AGENT_ACTIVITY_CHANGED,
   AGENT_CREDENTIALS_SAVED,
@@ -426,33 +431,54 @@ export const setupAgent = () => {
     if (!conversation) return null;
     const credentials = readCredentials(conversation.workspaceUrl);
     const card = await fetchUserCard({ credentials, username });
-    if (!card) return null;
+    if (!card) {
+      getStore().deleteUserCard(conversation.workspaceUrl, username);
+      return null;
+    }
     const src = mentionAvatarUrl(conversation.workspaceUrl, {
       kind: 'user',
       id: '',
       username: card.username,
     });
-    const avatar = src
-      ? await resolveAgentImage({
-          src,
-          workspaceUrl: conversation.workspaceUrl,
-          credentials,
-          isSeen: () => true,
-          approved: false,
-        })
-      : null;
     const { id, directMessageUrl, ...shown } = card;
-    return {
+    const [avatar, canOpenDirectMessage] = await Promise.all([
+      src
+        ? resolveAgentImage({
+            src,
+            workspaceUrl: conversation.workspaceUrl,
+            credentials,
+            isSeen: () => true,
+            approved: false,
+          })
+        : null,
+      // The direct message opens in the workspace view, so its user's permissions decide.
+      canOpenDirectMessageInView(conversation.workspaceUrl, id),
+    ]);
+    const fresh: AgentUserCard = {
       ...shown,
       avatar: avatar?.kind === 'loaded' ? avatar.dataUrl : null,
-      // The direct message opens in the workspace view, so its user's permissions decide.
-      directMessageUrl: (await canOpenDirectMessageInView(
-        conversation.workspaceUrl,
-        id
-      ))
-        ? directMessageUrl
-        : undefined,
+      directMessageUrl:
+        canOpenDirectMessage ??
+        // A view that did not answer keeps the last known answer.
+        !!getStore().getUserCard<AgentUserCard>(
+          conversation.workspaceUrl,
+          username
+        )?.directMessageUrl
+          ? directMessageUrl
+          : undefined,
     };
+    getStore().putUserCard(conversation.workspaceUrl, username, fresh);
+    return fresh;
+  });
+
+  handle('agent/stored-user-card', async (_, conversationId, username) => {
+    requireEnabled();
+    const conversation = getStore().getConversation(conversationId);
+    if (!conversation) return null;
+    return getStore().getUserCard<AgentUserCard>(
+      conversation.workspaceUrl,
+      username
+    );
   });
 
   handle('agent/get-config', async () => {

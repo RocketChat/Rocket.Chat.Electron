@@ -535,6 +535,14 @@
         "description": "The folder where the agent runs. Leave it empty to use the agent's own folder.",
         "placeholder": "/path/to/folder"
       },
+      "agentCodeFolders": {
+        "title": "Code folders",
+        "description": "Folders of code that the agent reads to answer questions about their projects. Describe what each folder holds, for example \"the desktop app\", so the agent checks the right one. Claude Code cannot change these folders in any access mode. Other agents are only told not to change them.",
+        "path": "Folder",
+        "about": "What it holds",
+        "remove": "Remove folder",
+        "add": "Add folder"
+      },
       "agentStarterPrompts": {
         "title": "Starter prompts",
         "description": "The prompts that a new conversation offers. The defaults ask about the open room, or about the whole workspace when no room goes with the message. Write one prompt on each line. Leave the field empty to show no prompts.",

@@ -541,6 +541,14 @@
         "description": "Der Ordner, in dem der Agent läuft. Leer lassen, um den eigenen Ordner des Agenten zu verwenden.",
         "placeholder": "/pfad/zum/ordner"
       },
+      "agentCodeFolders": {
+        "title": "Code-Ordner",
+        "description": "Ordner mit Code, die der Agent liest, um Fragen zu ihren Projekten zu beantworten. Beschreibe, was jeder Ordner enthält, zum Beispiel „die Desktop-App“, damit der Agent den richtigen Ordner prüft. Claude Code kann diese Ordner in keinem Zugriffsmodus ändern. Andere Agenten werden nur angewiesen, sie nicht zu ändern.",
+        "path": "Ordner",
+        "about": "Inhalt",
+        "remove": "Ordner entfernen",
+        "add": "Ordner hinzufügen"
+      },
       "agentStarterPrompts": {
         "title": "Startvorschläge",
         "description": "Die Vorschläge, die eine neue Unterhaltung anbietet. Die Standardvorschläge fragen nach dem offenen Raum oder nach dem ganzen Workspace, wenn kein Raum zur Nachricht gehört. Schreiben Sie einen Vorschlag pro Zeile. Lassen Sie das Feld leer, um keine Vorschläge anzuzeigen.",

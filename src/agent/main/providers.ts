@@ -1,6 +1,5 @@
 import { execFile } from 'node:child_process';
 import { access, constants } from 'node:fs/promises';
-import { homedir } from 'node:os';
 import { promisify } from 'node:util';
 
 import type {
@@ -17,7 +16,9 @@ import {
   findTools,
   PROBLEM_MESSAGES,
   readLoginShellPath,
+  folderRule,
 } from './claudeCode';
+import { expandHome } from './codeFolders';
 import { connectCodex } from './codex';
 import { connectAcp } from './connection';
 import type { AgentCommand } from './manager';
@@ -111,9 +112,6 @@ export const grokLaunch = (requested: AgentRuntimeMode) => {
   return { mode, args: GROK_ARGS[mode] };
 };
 
-const expandHome = (value: string) =>
-  value.trim().replace(/^~(?=$|[\\/])/, homedir());
-
 const firstLine = (text = '') => text.trim().split('\n')[0].trim();
 
 // Windows runs commands through a shell, so a value with spaces or shell characters must be quoted.
@@ -151,7 +149,8 @@ const findBinary = async (name: string, searchPath: string) => {
 type Probe = {
   status: AgentProviderStatus;
   /** Present only when the agent can start. */
-  command?: (mode: AgentRuntimeMode) => AgentCommand;
+  /** `readFolders` are folders that the agent can read without asking. */
+  command?: (mode: AgentRuntimeMode, readFolders?: string[]) => AgentCommand;
   /** The agent's own program and the environment it runs in, when it can start. */
   tool?: { executable: string; env: NodeJS.ProcessEnv };
 };
@@ -203,22 +202,36 @@ const probe = async (
         executable: tools.claude,
         env: { ...process.env, ...env, PATH: tools.PATH },
       },
-      command: () => ({
-        ...adapterCommand(tools, env),
-        ...(Object.keys(extraArgs).length > 0 && {
-          sessionMeta: { claudeCode: { options: { extraArgs } } },
-        }),
-        connect: (child, handlers) =>
-          connectAcp(child, handlers, {
-            kind: 'session',
-            ids: {
-              'approval-required': 'default',
-              'auto-accept-edits': 'acceptEdits',
-              'auto': 'auto',
-              'full-access': 'bypassPermissions',
-            },
+      command: (_mode, readFolders = []) => {
+        const options = {
+          ...(Object.keys(extraArgs).length > 0 && { extraArgs }),
+          // Reads need no question, and every mode refuses a change, also through a shell command.
+          ...(readFolders.length > 0 && {
+            allowedTools: readFolders.map((folder) =>
+              folderRule('Read', folder)
+            ),
+            disallowedTools: readFolders.map((folder) =>
+              folderRule('Edit', folder)
+            ),
           }),
-      }),
+        };
+        return {
+          ...adapterCommand(tools, env),
+          ...(Object.keys(options).length > 0 && {
+            sessionMeta: { claudeCode: { options } },
+          }),
+          connect: (child, handlers) =>
+            connectAcp(child, handlers, {
+              kind: 'session',
+              ids: {
+                'approval-required': 'default',
+                'auto-accept-edits': 'acceptEdits',
+                'auto': 'auto',
+                'full-access': 'bypassPermissions',
+              },
+            }),
+        };
+      },
     };
   }
 
@@ -367,11 +380,12 @@ export const providerStatuses = (
 export const providerCommand = async (
   provider: AgentProvider,
   settings: AgentProviderSettings,
-  runtimeMode: AgentRuntimeMode
+  runtimeMode: AgentRuntimeMode,
+  readFolders: string[] = []
 ): Promise<AgentCommand> => {
   const { status, command } = await cachedProbe(provider, settings, true);
   if (!command) throw new Error(status.message ?? 'The agent cannot start.');
-  return command(runtimeMode);
+  return command(runtimeMode, readFolders);
 };
 
 /** The update and the plan usage of an agent that can start; both stay null when it cannot. */

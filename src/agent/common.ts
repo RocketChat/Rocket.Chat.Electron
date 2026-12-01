@@ -49,9 +49,14 @@ export type AgentProviderSettings = {
   launchArgs: string;
 };
 
+/** A folder of code on this computer that the agent can read, with what it holds in the user's words. */
+export type AgentCodeFolder = { path: string; about: string };
+
 export type AgentSettings = {
   /** The folder where the agent runs; empty means the agent's own folder. */
   workingFolder: string;
+  /** The folders of code that the agent checks for questions about their projects. */
+  codeFolders: AgentCodeFolder[];
   /** The prompts a new conversation offers, one per entry; absent means the translated defaults. */
   starterPrompts?: string[];
   providers: Record<AgentProvider, AgentProviderSettings>;
@@ -71,6 +76,7 @@ const providerDefaults = (enabled: boolean): AgentProviderSettings => ({
 
 export const DEFAULT_AGENT_SETTINGS: AgentSettings = {
   workingFolder: '',
+  codeFolders: [],
   providers: {
     claude: providerDefaults(true),
     codex: providerDefaults(true),

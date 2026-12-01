@@ -360,6 +360,28 @@ exit 0
     await expect(
       providerCommand('claude', settings(), 'auto')
     ).resolves.not.toHaveProperty('sessionMeta');
+    // The code folders are readable without a question and refuse changes; the launch arguments stay.
+    await expect(
+      providerCommand(
+        'claude',
+        settings({
+          binaryPath: path.join(target, 'claude'),
+          launchArgs: '--chrome',
+        }),
+        'auto',
+        ['/code/app']
+      )
+    ).resolves.toMatchObject({
+      sessionMeta: {
+        claudeCode: {
+          options: {
+            extraArgs: { chrome: null },
+            allowedTools: ['Read(//code/app/**)'],
+            disallowedTools: ['Edit(//code/app/**)'],
+          },
+        },
+      },
+    });
 
     await expect(
       providerCommand('codex', settings({ enabled: false }), 'auto')

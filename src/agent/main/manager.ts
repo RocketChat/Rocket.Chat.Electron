@@ -21,6 +21,8 @@ import type {
 } from '../common';
 import { DEFAULT_AGENT_SETTINGS, PROVIDER_RUNTIME_MODES } from '../common';
 import { claudeCodeCommand } from './claudeCode';
+import type { CodeFolder } from './codeFolders';
+import { resolveCodeFolders } from './codeFolders';
 import type { AgentConnection, ConnectionHandlers } from './connection';
 import { connectAcp } from './connection';
 import { agentErrorKind, isShownNotice, noticeRow } from './errors';
@@ -164,9 +166,11 @@ export const createAgentManager = ({
   workingDirectory: string;
   getCredentials: (workspaceUrl: string) => Promise<WorkspaceCredentials>;
   emit: (event: AgentEvent) => void;
+  /** `readFolders` are folders that the agent can read without asking. */
   getCommand?: (
     provider: AgentProvider,
-    runtimeMode: AgentRuntimeMode
+    runtimeMode: AgentRuntimeMode,
+    readFolders?: string[]
   ) => Promise<AgentCommand>;
   getSettings?: () => AgentSettings;
   /** The user the credentials belong to, whom the agent addresses as "you". */
@@ -327,8 +331,14 @@ export const createAgentManager = ({
     let userId: string;
     let accountUser: Promise<AccountUser | null> = Promise.resolve(null);
     const access = sessionAccess(getSettings(), workingDirectory);
+    let codeFolders: CodeFolder[] = [];
     try {
-      command = await getCommand(provider, conversation.runtimeMode);
+      codeFolders = await resolveCodeFolders(getSettings().codeFolders);
+      command = await getCommand(
+        provider,
+        conversation.runtimeMode,
+        codeFolders.map(({ path: folder }) => folder)
+      );
       const credentials = await getCredentials(conversation.workspaceUrl);
       ({ userId } = credentials);
       // Asked now and awaited at the first prompt, so it does not delay the session.
@@ -593,6 +603,8 @@ export const createAgentManager = ({
       };
       await applyChoices();
 
+      // Each session hears the code folders once: a resumed one can have older ones.
+      let foldersShown = false;
       const state: Running = {
         provider,
         applyRuntimeMode,
@@ -638,9 +650,11 @@ export const createAgentManager = ({
                 userId,
                 user: state.firstTurn ? await accountUser : undefined,
                 firstTurn: state.firstTurn,
+                codeFolders: foldersShown ? [] : codeFolders,
               })
             );
             state.firstTurn = false;
+            foldersShown = true;
             if (workspaceDown) throw workspaceDown;
             if (isCurrent()) {
               emit({ type: 'status', conversationId, status: 'ready' });

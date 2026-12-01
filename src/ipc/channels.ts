@@ -164,6 +164,8 @@ type ChannelToArgsMap = {
   'agent/check-setup': () => AgentSetupProblem | null;
   'agent/install-claude-code': () => { ok: boolean; output: string };
   'agent/open-claude-login': () => void;
+  /** Asks the user for a folder; null when they cancel. */
+  'agent/choose-folder': () => string | null;
   'agent/has-credentials': (workspaceUrl: string) => boolean;
   'agent/account-mismatch': (
     workspaceUrl: string

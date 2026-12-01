@@ -19,6 +19,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import type { Dispatch } from 'redux';
 
 import type {
+  AgentCodeFolder,
   AgentProvider,
   AgentProviderSettings,
   AgentProviderStatus,
@@ -252,6 +253,7 @@ export const AgentSection = () => {
   const providerId = useId();
   const modeId = useId();
   const folderId = useId();
+  const codeFoldersId = useId();
   const promptsId = useId();
   const providersId = useId();
   const [statuses, checkAgain] = useProviderStatuses(settings.providers);
@@ -320,6 +322,85 @@ export const AgentSection = () => {
               change({ workingFolder: event.currentTarget.value })
             }
           />
+        </SettingField>
+        <SettingField
+          htmlFor={codeFoldersId}
+          label={t('settings.options.agentCodeFolders.title')}
+          description={t('settings.options.agentCodeFolders.description')}
+        >
+          <Box display='flex' flexDirection='column' gap={8} width='full'>
+            {settings.codeFolders.map((folder, index) => {
+              const changeFolder = (folderChange: Partial<AgentCodeFolder>) =>
+                change({
+                  codeFolders: settings.codeFolders.map((other, at) =>
+                    at === index ? { ...other, ...folderChange } : other
+                  ),
+                });
+              return (
+                <Box key={index} display='flex' alignItems='center' gap={8}>
+                  <Box display='flex' flexGrow={3} flexBasis={0} minWidth={0}>
+                    <TextInput
+                      id={index === 0 ? codeFoldersId : undefined}
+                      aria-label={t('settings.options.agentCodeFolders.path')}
+                      value={folder.path}
+                      placeholder={t(
+                        'settings.options.agentWorkingFolder.placeholder'
+                      )}
+                      spellCheck={false}
+                      onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                        changeFolder({ path: event.currentTarget.value })
+                      }
+                    />
+                  </Box>
+                  <Box display='flex' flexGrow={2} flexBasis={0} minWidth={0}>
+                    <TextInput
+                      aria-label={t('settings.options.agentCodeFolders.about')}
+                      value={folder.about}
+                      placeholder={t('settings.options.agentCodeFolders.about')}
+                      onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                        changeFolder({ about: event.currentTarget.value })
+                      }
+                    />
+                  </Box>
+                  <IconButton
+                    icon='trash'
+                    small
+                    title={t('settings.options.agentCodeFolders.remove')}
+                    aria-label={t('settings.options.agentCodeFolders.remove')}
+                    onClick={() =>
+                      change({
+                        codeFolders: settings.codeFolders.filter(
+                          (_, at) => at !== index
+                        ),
+                      })
+                    }
+                  />
+                </Box>
+              );
+            })}
+            <Box>
+              <Button
+                id={
+                  settings.codeFolders.length === 0 ? codeFoldersId : undefined
+                }
+                small
+                secondary
+                onClick={async () => {
+                  const chosen = await invoke('agent/choose-folder');
+                  if (chosen) {
+                    change({
+                      codeFolders: [
+                        ...settings.codeFolders,
+                        { path: chosen, about: '' },
+                      ],
+                    });
+                  }
+                }}
+              >
+                {t('settings.options.agentCodeFolders.add')}
+              </Button>
+            </Box>
+          </Box>
         </SettingField>
         <SettingField
           htmlFor={promptsId}

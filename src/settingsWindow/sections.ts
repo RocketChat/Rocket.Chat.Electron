@@ -117,6 +117,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       'settings.options.agentDefaultProvider',
       'settings.options.agentDefaultRuntimeMode',
       'settings.options.agentWorkingFolder',
+      'settings.options.agentCodeFolders',
       'settings.options.agentStarterPrompts',
     ],
     isDeveloperOnly: true,

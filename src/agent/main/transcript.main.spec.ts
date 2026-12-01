@@ -137,6 +137,46 @@ describe('buildPrompt', () => {
     expect(later).toEqual([{ type: 'text', text: 'And now?' }]);
   });
 
+  it('names the code folders with the instructions, and alone first in a resumed session', () => {
+    const codeFolders = [
+      {
+        path: '/code/app',
+        about: 'the desktop app',
+        repository: 'github.com/acme/app',
+      },
+      { path: '/code/notes', about: '' },
+    ];
+    const [first] = buildPrompt(
+      { text: 'Is #12 released?' },
+      {
+        workspaceUrl: 'https://chat.example.com/',
+        firstTurn: true,
+        codeFolders,
+      }
+    );
+    const resumed = buildPrompt(
+      { text: 'And #13?' },
+      {
+        workspaceUrl: 'https://chat.example.com/',
+        firstTurn: false,
+        codeFolders,
+      }
+    );
+
+    expect(first).toMatchObject({
+      text: expect.stringMatching(
+        /cannot send[^]*\n- \/code\/app \(github\.com\/acme\/app\): the desktop app\n- \/code\/notes\n/
+      ),
+    });
+    expect(resumed).toEqual([
+      {
+        type: 'text',
+        text: expect.stringMatching(/^The user's code is in these folders/),
+      },
+      { type: 'text', text: 'And #13?' },
+    ]);
+  });
+
   it('tells the agent who the user is, so it says "you" to them', () => {
     const [instructions] = buildPrompt(
       { text: 'Summarize' },

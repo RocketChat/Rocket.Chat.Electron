@@ -370,6 +370,14 @@
         "description": "A pasta onde o agente é executado. Deixe vazio para usar a pasta do próprio agente.",
         "placeholder": "/caminho/da/pasta"
       },
+      "agentCodeFolders": {
+        "title": "Pastas de código",
+        "description": "Pastas de código que o agente lê para responder perguntas sobre os projetos delas. Descreva o que cada pasta contém, por exemplo \"o app desktop\", para o agente consultar a pasta certa. O Claude Code não pode alterar essas pastas em nenhum modo de acesso. Os outros agentes só recebem a instrução de não alterá-las.",
+        "path": "Pasta",
+        "about": "O que contém",
+        "remove": "Remover pasta",
+        "add": "Adicionar pasta"
+      },
       "agentStarterPrompts": {
         "title": "Sugestões iniciais",
         "description": "As sugestões que uma nova conversa oferece. As sugestões padrão perguntam sobre a sala aberta, ou sobre todo o workspace quando nenhuma sala vai com a mensagem. Escreva uma sugestão por linha. Deixe o campo vazio para não mostrar sugestões.",

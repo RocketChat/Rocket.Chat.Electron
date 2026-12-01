@@ -123,7 +123,8 @@ const agentSettings = () => select(({ agentSettings }) => agentSettings);
 // A developer can run another ACP agent with a JSON array, e.g. ["/path/to/agent", "--flag"].
 const agentCommand = async (
   provider: AgentProvider,
-  runtimeMode: AgentRuntimeMode
+  runtimeMode: AgentRuntimeMode,
+  readFolders?: string[]
 ): Promise<AgentCommand> => {
   const custom = process.env.ROCKETCHAT_DESKTOP_AGENT_COMMAND;
   if (custom) {
@@ -136,7 +137,7 @@ const agentCommand = async (
       `${AGENT_PROVIDER_NAMES[provider]} is turned off in Settings > Agent.`
     );
   }
-  return providerCommand(provider, settings, runtimeMode);
+  return providerCommand(provider, settings, runtimeMode, readFolders);
 };
 
 let store: AgentStore | undefined;
@@ -346,6 +347,15 @@ export const setupAgent = () => {
     requireEnabled();
     await requireOwnConversation(conversationId);
     await getManager().setRuntimeMode(conversationId, runtimeMode);
+  });
+
+  handle('agent/choose-folder', async (webContents) => {
+    const window = BrowserWindow.fromWebContents(webContents);
+    const options = { properties: ['openDirectory' as const] };
+    const { canceled, filePaths } = window
+      ? await dialog.showOpenDialog(window, options)
+      : await dialog.showOpenDialog(options);
+    return canceled ? null : filePaths[0] ?? null;
   });
 
   handle('agent/provider-status', async (_, refresh) => {

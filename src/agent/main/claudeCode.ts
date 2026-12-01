@@ -379,3 +379,26 @@ export const openClaudeLogin = async () => {
   }
   throw new Error('Run claude auth login in a terminal, then try again.');
 };
+
+/**
+ * The Claude Code permission rule for a tool on everything in a folder. `//` starts an absolute
+ * path, and a Windows path matches in its POSIX form, such as /c/Users. An Edit rule also
+ * covers Write and the shell commands that write files.
+ */
+// shortcut: a folder name with *, ? or [ reads as a pattern; escape them when a user needs one.
+export const folderRule = (
+  tool: 'Read' | 'Edit',
+  folder: string,
+  platform = process.platform
+) => {
+  const posix =
+    platform === 'win32'
+      ? folder
+          .replace(
+            /^([A-Za-z]):/,
+            (_, drive: string) => `/${drive.toLowerCase()}`
+          )
+          .replaceAll('\\', '/')
+      : folder;
+  return `${tool}(/${posix.replace(/\/+$/, '')}/**)`;
+};

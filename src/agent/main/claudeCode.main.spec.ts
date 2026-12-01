@@ -14,6 +14,7 @@ import {
   claudeAuthLabel,
   findExecutable,
   findTools,
+  folderRule,
   loginShellCandidates,
   mergePaths,
   readShellPath,
@@ -221,5 +222,21 @@ describe('claudeAuthLabel', () => {
     [{ authMethod: 'claude.ai' }, undefined],
   ])('names %j as %s', (status, label) => {
     expect(claudeAuthLabel(status)).toBe(label);
+  });
+});
+
+describe('folderRule', () => {
+  it.each([
+    ['/Users/ana/code/app', 'darwin', 'Read(//Users/ana/code/app/**)'],
+    ['/home/ana/app/', 'linux', 'Read(//home/ana/app/**)'],
+    ['C:\\Users\\ana\\app', 'win32', 'Read(//c/Users/ana/app/**)'],
+  ] as const)('lets the agent read %s on %s', (folder, platform, rule) => {
+    expect(folderRule('Read', folder, platform)).toBe(rule);
+  });
+
+  it('names the same folder for a rule that refuses changes', () => {
+    expect(folderRule('Edit', '/home/ana/app', 'linux')).toBe(
+      'Edit(//home/ana/app/**)'
+    );
   });
 });

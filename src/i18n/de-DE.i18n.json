@@ -1186,6 +1186,7 @@
         "lookUp": "„{{query}}“ nachschlagen",
         "readThread": "Thread lesen",
         "readMessage": "Nachricht lesen",
+        "readImage": "Bild ansehen",
         "readRoom": "Raumdetails lesen",
         "readRoomOf": "Details von {{room}} lesen",
         "readOther": "Daten des Arbeitsbereichs lesen: {{what}}"

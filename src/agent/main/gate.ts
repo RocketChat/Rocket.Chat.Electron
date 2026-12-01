@@ -4,6 +4,7 @@ import type { AddressInfo } from 'node:net';
 
 import type { ParsedLink } from '../common';
 import { parseWorkspaceLink } from '../common';
+import type { AgentImage } from './images';
 
 export type JsonRpcId = string | number | null;
 
@@ -78,7 +79,7 @@ const HELPER_TOOLS: McpTool[] = [
   {
     name: 'open_url',
     description:
-      'Open a Rocket.Chat link of this workspace: a room, a message permalink (?msg=) or a thread (/thread/<id>). Returns the room, the message with the messages around it, and the whole thread when the link or the message belongs to one.',
+      'Open a Rocket.Chat link of this workspace: a room, a message permalink (?msg=) or a thread (/thread/<id>). Returns the room, the message with the messages around it, and the whole thread when the link or the message belongs to one. A message with attached images lists them in `images`; look at one with read_image.',
     inputSchema: {
       type: 'object',
       properties: { url: { type: 'string', description: 'The full link.' } },
@@ -101,6 +102,18 @@ const HELPER_TOOLS: McpTool[] = [
       required: ['roomId'],
     },
   },
+  {
+    name: 'read_image',
+    description:
+      'Look at an image attached to a workspace message. Give one URL from the `images` of a message. Returns the image.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        url: { type: 'string', description: 'The image URL from `images`.' },
+      },
+      required: ['url'],
+    },
+  },
 ];
 
 export type RawMessage = {
@@ -111,7 +124,13 @@ export type RawMessage = {
   tmid?: string;
   tcount?: number;
   t?: string;
-  attachments?: { title?: string; description?: string }[];
+  attachments?: {
+    title?: string;
+    description?: string;
+    title_link?: string;
+    image_url?: string;
+    image_type?: string;
+  }[];
 };
 
 export type CompactMessage = {
@@ -123,6 +142,7 @@ export type CompactMessage = {
   replies?: number;
   type?: string;
   attachments?: string[];
+  images?: string[];
   link?: string;
 };
 
@@ -132,13 +152,24 @@ const timestampOf = (ts: RawMessage['ts']): string => {
   return '';
 };
 
+// A path on the workspace, not an image of another host.
+const UPLOAD_PATH = /^\/[^/]/;
+
 export const compactMessage = (
   message: RawMessage,
-  link?: string
+  link?: string,
+  workspaceUrl?: string
 ): CompactMessage => {
   const attachments = (message.attachments ?? [])
     .map((attachment) => attachment.title ?? attachment.description ?? '')
     .filter(Boolean);
+  // An uploaded image links its original in `title_link`, and its thumbnail in `image_url`.
+  const images = (message.attachments ?? [])
+    .map(({ title_link: original, image_url: shown, image_type: type }) =>
+      type?.startsWith('image/') && original ? original : shown
+    )
+    .filter((path): path is string => !!path && UPLOAD_PATH.test(path))
+    .map((path) => (workspaceUrl ? new URL(path, workspaceUrl).href : path));
   return {
     id: message._id,
     ts: timestampOf(message.ts),
@@ -148,6 +179,7 @@ export const compactMessage = (
     ...(message.tcount && { replies: message.tcount }),
     ...(message.t && { type: message.t }),
     ...(attachments.length > 0 && { attachments }),
+    ...(images.length > 0 && { images }),
     ...(link && { link }),
   };
 };
@@ -328,6 +360,7 @@ export const createGate = ({
   onSeenUrls,
   readHistoryOverRest,
   onSeenPeople,
+  readImage,
 }: {
   upstream: Upstream;
   workspaceUrl: string;
@@ -338,6 +371,8 @@ export const createGate = ({
   readHistoryOverRest?: RestHistoryReader;
   /** Gets the people found in each workspace answer, so the view can open a card from their names. */
   onSeenPeople?: (people: SeenPerson[]) => void;
+  /** Loads a file that was uploaded to the workspace, as an image the agent can look at. */
+  readImage?: (url: string) => Promise<AgentImage[]>;
 }): Gate => {
   let nextId = 0;
   // The input schema of each upstream tool, from the last tools/list.
@@ -428,7 +463,11 @@ export const createGate = ({
   const compactIn = (room: RoomRef | undefined) => {
     if (room?._id) rooms.set(room._id, room);
     return (message: RawMessage) =>
-      compactMessage(message, messageLink(workspaceUrl, room, message));
+      compactMessage(
+        message,
+        messageLink(workspaceUrl, room, message),
+        workspaceUrl
+      );
   };
 
   const readThread = async (threadId: string, room: RoomRef | undefined) => {
@@ -638,12 +677,55 @@ export const createGate = ({
     };
   };
 
+  // Only uploaded files: any other path of the workspace can be an API call.
+  const basePath = new URL(workspaceUrl).pathname.replace(/\/$/, '');
+  const isUpload = (pathname: string) =>
+    pathname.startsWith(basePath) &&
+    /^\/(?:file-upload|ufs)\//.test(pathname.slice(basePath.length));
+
+  const readImageTool = async ({ url }: { url?: unknown }) => {
+    if (typeof url !== 'string') return toolError('`url` is required.');
+    let target: URL;
+    try {
+      target = new URL(url, workspaceUrl);
+    } catch {
+      return toolError('The URL is not valid.');
+    }
+    if (
+      target.origin !== new URL(workspaceUrl).origin ||
+      !isUpload(target.pathname)
+    ) {
+      return toolError(
+        'read_image opens only files uploaded to this workspace: a URL from the `images` of a message.'
+      );
+    }
+    if (!readImage) return toolError('This session cannot load images.');
+    const images = await readImage(target.href);
+    return {
+      content: [
+        {
+          type: 'text',
+          text:
+            images.length > 1
+              ? `The image at ${target.href}, in ${images.length} overlapping parts, from the start:`
+              : `The image at ${target.href}:`,
+        },
+        ...images.map(({ data, mimeType }) => ({
+          type: 'image',
+          data,
+          mimeType,
+        })),
+      ],
+    };
+  };
+
   const helpers: Record<
     string,
     (args: Record<string, unknown>) => Promise<unknown>
   > = {
     open_url: openUrl,
     recent_messages: recentMessages,
+    read_image: readImageTool,
   };
 
   const noteUrls = (result: unknown) => {
@@ -682,7 +764,9 @@ export const createGate = ({
         id,
         result: {
           tools: [
-            ...HELPER_TOOLS,
+            ...HELPER_TOOLS.filter(
+              ({ name }) => name !== 'read_image' || readImage
+            ),
             ...tools.filter((tool) => isReadTool(tool.name)),
           ],
         },

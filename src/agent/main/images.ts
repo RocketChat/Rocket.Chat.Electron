@@ -1,3 +1,6 @@
+import type { NativeImage } from 'electron';
+import { nativeImage } from 'electron';
+
 import type { AgentImageResolution as ImageResolution } from '../common';
 
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -103,6 +106,91 @@ export const resolveAgentImage = async ({
     external,
     seen: !external || isSeen(url.href),
   };
+};
+
+/** An image as an MCP tool result carries it. */
+export type AgentImage = { data: string; mimeType: string };
+
+// The image types that the Claude API reads.
+const AGENT_IMAGE_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/gif',
+  'image/webp',
+]);
+
+// The Claude API scales a longer edge down to about this size, and makes small text unreadable.
+export const MAX_TILE_EDGE = 1568;
+const MAX_TILES = 4;
+// The parts overlap, so a line of text at a cut shows whole in one of them.
+const TILE_OVERLAP = 48;
+// The API refuses an image over 5 MB of base64.
+const MAX_TILE_BYTES = 3.75 * 1024 * 1024;
+
+const encode = (image: NativeImage): AgentImage => {
+  const png = image.toPNG();
+  return png.length <= MAX_TILE_BYTES
+    ? { data: png.toString('base64'), mimeType: 'image/png' }
+    : { data: image.toJPEG(85).toString('base64'), mimeType: 'image/jpeg' };
+};
+
+/**
+ * The image as the agent reads it best. A small image of a type the agent reads goes as it is.
+ * A larger one is scaled until its short edge fits, and a long one is cut into parts along its
+ * long edge, so the text in a long screenshot stays readable.
+ */
+export const agentImagesOf = (resolution: ImageResolution): AgentImage[] => {
+  if (resolution.kind === 'ask') {
+    throw new Error('The agent can look only at images of this workspace.');
+  }
+  if (resolution.kind === 'failed') {
+    throw new Error(`The image did not load (${resolution.reason}).`);
+  }
+  const [, mimeType = '', data = ''] =
+    /^data:([^;]+);base64,(.*)$/.exec(resolution.dataUrl) ?? [];
+  const readable =
+    AGENT_IMAGE_TYPES.has(mimeType) &&
+    Buffer.byteLength(data, 'base64') <= MAX_TILE_BYTES;
+  const image = nativeImage.createFromDataURL(resolution.dataUrl);
+  if (image.isEmpty()) {
+    if (readable) return [{ data, mimeType }];
+    throw new Error(
+      `The agent cannot look at ${mimeType || 'this'} images. It reads PNG, JPEG, GIF and WebP.`
+    );
+  }
+  const { width, height } = image.getSize();
+  const long = Math.max(width, height);
+  if (readable && long <= MAX_TILE_EDGE) return [{ data, mimeType }];
+  const scale = Math.min(
+    1,
+    MAX_TILE_EDGE / Math.min(width, height),
+    (MAX_TILE_EDGE * MAX_TILES) / long
+  );
+  const scaled =
+    scale < 1
+      ? image.resize({
+          width: Math.round(width * scale),
+          height: Math.round(height * scale),
+          quality: 'best',
+        })
+      : image;
+  const size = scaled.getSize();
+  const tall = size.height >= size.width;
+  const length = tall ? size.height : size.width;
+  const count = Math.ceil(length / MAX_TILE_EDGE);
+  if (count === 1) return [encode(scaled)];
+  const step = Math.ceil(length / count);
+  return Array.from({ length: count }, (_, index) => {
+    const offset = Math.max(0, index * step - TILE_OVERLAP);
+    const extent = Math.min(length, (index + 1) * step) - offset;
+    return encode(
+      scaled.crop(
+        tall
+          ? { x: 0, y: offset, width: size.width, height: extent }
+          : { x: offset, y: 0, width: extent, height: size.height }
+      )
+    );
+  });
 };
 
 const EXTENSIONS: Record<string, string> = {

@@ -461,6 +461,103 @@ describe('createGate', () => {
     expect(calls).toEqual([]);
   });
 
+  describe('images', () => {
+    // The attachment of an uploaded image in Rocket.Chat 8.x, and a link preview of another host.
+    const withImages = () =>
+      fakeCore({
+        get_chat_getMessage: (args) => ({
+          message: message(args.msgId, '2026-11-20T10:00:00.000Z', {
+            attachments: [
+              {
+                title: 'shot.png',
+                title_link: '/file-upload/ORIGINAL/shot.png',
+                image_url: '/file-upload/THUMB/shot.png',
+                image_type: 'image/png',
+              },
+              { title: 'Preview', image_url: 'https://cdn.example.org/x.png' },
+            ],
+          }),
+        }),
+      });
+
+    it('lists the original of each uploaded image of a message', async () => {
+      const { upstream } = withImages();
+      const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+      const response = await gate.handle(
+        call('open_url', { url: `${WORKSPACE}/channel/general?msg=M1` })
+      );
+
+      expect(payload(response).message.images).toEqual([
+        `${WORKSPACE}/file-upload/ORIGINAL/shot.png`,
+      ]);
+    });
+
+    it('offers read_image only when the session can load images', async () => {
+      const { upstream } = fakeCore();
+      const gate = createGate({
+        upstream,
+        workspaceUrl: WORKSPACE,
+        readImage: jest.fn(),
+      });
+
+      const response = await gate.handle({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/list',
+      });
+
+      expect(
+        (response?.result as { tools: { name: string }[] }).tools.map(
+          ({ name }) => name
+        )
+      ).toContain('read_image');
+    });
+
+    it('gives the agent every part of an uploaded image', async () => {
+      const { upstream } = fakeCore();
+      const readImage = jest.fn(async () => [
+        { data: 'AAA', mimeType: 'image/png' },
+        { data: 'BBB', mimeType: 'image/png' },
+      ]);
+      const gate = createGate({ upstream, workspaceUrl: WORKSPACE, readImage });
+
+      const response = await gate.handle(
+        call('read_image', { url: '/file-upload/ORIGINAL/shot.png' })
+      );
+
+      expect(readImage).toHaveBeenCalledWith(
+        `${WORKSPACE}/file-upload/ORIGINAL/shot.png`
+      );
+      expect(response?.result).toEqual({
+        content: [
+          {
+            type: 'text',
+            text: `The image at ${WORKSPACE}/file-upload/ORIGINAL/shot.png, in 2 overlapping parts, from the start:`,
+          },
+          { type: 'image', data: 'AAA', mimeType: 'image/png' },
+          { type: 'image', data: 'BBB', mimeType: 'image/png' },
+        ],
+      });
+    });
+
+    it.each([
+      'https://cdn.example.org/file-upload/x.png',
+      `${WORKSPACE}/api/v1/me`,
+      `${WORKSPACE}/file-upload/../api/v1/me`,
+      `${WORKSPACE}/avatar/alice`,
+    ])('loads nothing for %s', async (url) => {
+      const { upstream } = fakeCore();
+      const readImage = jest.fn();
+      const gate = createGate({ upstream, workspaceUrl: WORKSPACE, readImage });
+
+      const response = await gate.handle(call('read_image', { url }));
+
+      expect(response?.result).toMatchObject({ isError: true });
+      expect(readImage).not.toHaveBeenCalled();
+    });
+  });
+
   describe('a read that the workspace refuses with no reason', () => {
     // Rocket.Chat 8.x answers chat.getMessage for an unknown ID with a bare {"success":false}.
     const refusing = (): Upstream => async (request) => {

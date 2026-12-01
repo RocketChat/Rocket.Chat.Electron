@@ -1,6 +1,10 @@
+import { nativeImage } from 'electron';
+
 import {
+  agentImagesOf,
   imageFileFromDataUrl,
   MAX_IMAGE_BYTES,
+  MAX_TILE_EDGE,
   resolveAgentImage,
 } from './images';
 
@@ -166,5 +170,79 @@ describe('imageFileFromDataUrl', () => {
     ).toBe('image.png');
     expect(imageFileFromDataUrl('data:text/html;base64,AQID', 'x')).toBeNull();
     expect(imageFileFromDataUrl('https://example.com/a.png', 'x')).toBeNull();
+  });
+});
+
+describe('agentImagesOf', () => {
+  // A PNG of this size, with the bytes that Electron encodes.
+  const pngOf = (width: number, height: number) =>
+    nativeImage
+      .createFromBitmap(Buffer.alloc(width * height * 4, 0x80), {
+        width,
+        height,
+      })
+      .toDataURL();
+  const loaded = (dataUrl: string) => ({
+    kind: 'loaded' as const,
+    dataUrl,
+    url: `${WORKSPACE}file-upload/F1/a.png`,
+    external: false,
+    seen: true,
+  });
+  const sizes = (dataUrl: string) =>
+    agentImagesOf(loaded(dataUrl)).map(({ data, mimeType }) =>
+      nativeImage.createFromDataURL(`data:${mimeType};base64,${data}`).getSize()
+    );
+
+  it('keeps a small image as it is', () => {
+    const dataUrl = pngOf(960, 358);
+
+    expect(agentImagesOf(loaded(dataUrl))).toEqual([
+      { data: dataUrl.split(',')[1], mimeType: 'image/png' },
+    ]);
+  });
+
+  it('scales a large image until its short edge fits', () => {
+    expect(sizes(pngOf(3000, 3000))).toEqual([
+      { width: MAX_TILE_EDGE, height: MAX_TILE_EDGE },
+    ]);
+  });
+
+  it('cuts a long screenshot into overlapping parts at full size', () => {
+    // 5000 px in 4 parts of 1250 px, each but the first with the 48 px before it.
+    expect(sizes(pngOf(400, 5000))).toEqual([
+      { width: 400, height: 1250 },
+      { width: 400, height: 1298 },
+      { width: 400, height: 1298 },
+      { width: 400, height: 1298 },
+    ]);
+  });
+
+  it('scales a wide image to its short edge, then cuts it', () => {
+    // 3000 x 2000 scales to 2352 x 1568, then cuts in 2 parts.
+    expect(sizes(pngOf(3000, 2000))).toEqual([
+      { width: 1176, height: MAX_TILE_EDGE },
+      { width: 1224, height: MAX_TILE_EDGE },
+    ]);
+  });
+
+  it('says why the agent cannot look at an image', () => {
+    expect(() =>
+      agentImagesOf(
+        loaded(
+          `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>').toString('base64')}`
+        )
+      )
+    ).toThrow('The agent cannot look at image/svg+xml images.');
+    expect(() =>
+      agentImagesOf({ kind: 'failed', url: 'x', reason: 'http-404' })
+    ).toThrow('The image did not load (http-404).');
+    expect(() =>
+      agentImagesOf({
+        kind: 'ask',
+        url: 'https://cdn.example.org/x.png',
+        seen: false,
+      })
+    ).toThrow('The agent can look only at images of this workspace.');
   });
 });

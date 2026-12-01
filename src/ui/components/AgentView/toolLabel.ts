@@ -71,6 +71,8 @@ export const toolLabel = (
       return { key: 'readThread' };
     case 'get_chat_getMessage':
       return { key: 'readMessage' };
+    case 'read_image':
+      return { key: 'readImage' };
     case 'get_rooms_info':
       return room
         ? { key: 'readRoomOf', values: { room } }

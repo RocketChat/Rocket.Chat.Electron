@@ -45,6 +45,11 @@ describe('toolLabel', () => {
       { key: 'readThread' },
     ],
     [
+      'rocketchat: read_image',
+      { url: 'https://chat.example.com/file-upload/F1/shot.png' },
+      { key: 'readImage' },
+    ],
+    [
       'rocketchat: get_teams_list',
       {},
       { key: 'readOther', values: { what: 'teams list' } },

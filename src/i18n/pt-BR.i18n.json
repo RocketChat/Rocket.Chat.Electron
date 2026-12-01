@@ -803,6 +803,7 @@
         "lookUp": "Procurar \"{{query}}\"",
         "readThread": "Ler uma thread",
         "readMessage": "Ler uma mensagem",
+        "readImage": "Ver uma imagem",
         "readRoom": "Ler detalhes da sala",
         "readRoomOf": "Ler detalhes de {{room}}",
         "readOther": "Ler dados do workspace: {{what}}"

@@ -1180,6 +1180,7 @@
         "lookUp": "Look up \"{{query}}\"",
         "readThread": "Read a thread",
         "readMessage": "Read a message",
+        "readImage": "Look at an image",
         "readRoom": "Read room details",
         "readRoomOf": "Read details of {{room}}",
         "readOther": "Read workspace data: {{what}}"

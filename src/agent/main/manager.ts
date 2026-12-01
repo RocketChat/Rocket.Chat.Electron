@@ -31,6 +31,7 @@ import {
   createRestHistoryReader,
   startGateServer,
 } from './gate';
+import { agentImagesOf, resolveAgentImage } from './images';
 import type { AccountUser } from './mentions';
 import type { AgentStore } from './store';
 import type { PromptInput, SessionUpdate } from './transcript';
@@ -363,6 +364,16 @@ export const createAgentManager = ({
           onSeenPeople: (people) => store.addSeenPeople(conversationId, people),
           readHistoryOverRest: async (...args) =>
             createRestHistoryReader(await checkAccount())(...args),
+          readImage: async (url) =>
+            agentImagesOf(
+              await resolveAgentImage({
+                src: url,
+                workspaceUrl: conversation.workspaceUrl,
+                credentials: await checkAccount(),
+                isSeen: () => true,
+                approved: false,
+              })
+            ),
         })
       );
     } catch (error) {

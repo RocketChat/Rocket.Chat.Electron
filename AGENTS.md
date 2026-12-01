@@ -135,6 +135,8 @@ Read the doc that matches the task. Do not scan `docs/` wholesale.
 - QA assets under `qa/`: [qa/AGENTS.md](qa/AGENTS.md). A QA pass on a PR,
   branch or release candidate:
   [skills/desktop-qa-flows/SKILL.md](skills/desktop-qa-flows/SKILL.md).
+- A captioned demo video of a branch's features:
+  [skills/feature-demo-video/SKILL.md](skills/feature-demo-video/SKILL.md).
 - The build, `src/public` and `app/`, patches, `yarn build-assets`, code
   signing and `mac.bundleVersion`:
   [docs/build-and-packaging.md](docs/build-and-packaging.md).

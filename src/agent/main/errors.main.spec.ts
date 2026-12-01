@@ -1,5 +1,5 @@
 import type { AgentNotice } from './errors';
-import { agentErrorKind, noticeRow } from './errors';
+import { agentErrorKind, isShownNotice, noticeRow } from './errors';
 
 // What the ACP client rejects with: the adapter's code, message and `data.errorKind`.
 const acpError = (code: number, message: string, data?: object) =>
@@ -121,5 +121,19 @@ describe('noticeRow', () => {
         ? `${notice.title}: ${notice.description}`
         : notice.title,
     });
+  });
+});
+
+describe('isShownNotice', () => {
+  it.each([
+    [false, { severity: 'info', title: 'Remote Control connected' }],
+    [false, { severity: 'error', title: 'Could not start Remote Control' }],
+    [true, { severity: 'info', title: 'Task stopped by user' }],
+    [
+      true,
+      { severity: 'warning', title: 'MCP server "rocketchat" failed to start' },
+    ],
+  ] as [boolean, AgentNotice][])('%s for %j', (shown, notice) => {
+    expect(isShownNotice(notice)).toBe(shown);
   });
 });

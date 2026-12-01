@@ -23,7 +23,7 @@ import { DEFAULT_AGENT_SETTINGS, PROVIDER_RUNTIME_MODES } from '../common';
 import { claudeCodeCommand } from './claudeCode';
 import type { AgentConnection, ConnectionHandlers } from './connection';
 import { connectAcp } from './connection';
-import { agentErrorKind, noticeRow } from './errors';
+import { agentErrorKind, isShownNotice, noticeRow } from './errors';
 import type { GateServer } from './gate';
 import {
   createCoreMcpUpstream,
@@ -406,6 +406,7 @@ export const createAgentManager = ({
           return;
         }
         if (update.sessionUpdate === 'notice') {
+          if (!isShownNotice(update)) return;
           const { errorKind, text } = noticeRow(update, MCP_SERVER_NAME);
           if (errorKind === 'workspace') {
             dropWorkspace(errorKind, text);

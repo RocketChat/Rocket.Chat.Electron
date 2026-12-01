@@ -45,6 +45,14 @@ export type AgentNotice = {
 };
 
 /**
+ * Whether the conversation shows an adapter notice. Remote Control comes from the
+ * user's own Claude Code settings: its notice is not about the answer, and it holds a
+ * link to the session.
+ */
+export const isShownNotice = ({ title }: AgentNotice): boolean =>
+  !/\bRemote Control\b/i.test(title);
+
+/**
  * Which row an adapter notice gets: `workspace` when the workspace tools named
  * `serverName` did not start, else a plain `notice`. The text keeps the adapter's words.
  */

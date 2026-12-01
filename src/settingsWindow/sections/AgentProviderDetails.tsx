@@ -33,16 +33,33 @@ const windowLabel = (window: AgentUsageWindow, t: TFunction) => {
   return window.model ? `${label} · ${window.model}` : label;
 };
 
-/** The newer version of an enabled agent and how much of its plan is spent. */
+/**
+ * The newer version of an enabled agent and how much of its plan is spent. The last answer
+ * stays on screen while a new one comes, after each change of `refreshKey`.
+ */
 export const AgentProviderDetails = ({
   provider,
+  refreshKey,
 }: {
   provider: AgentProvider;
+  refreshKey?: number;
 }) => {
   const { t, i18n } = useTranslation();
   // Undefined while the agent is asked; null when it could not answer.
   const [details, setDetails] = useState<Details | null>();
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    let isCurrent = true;
+    invoke('agent/last-provider-details', provider)
+      .then((last) => {
+        if (isCurrent && last) setDetails((current) => current ?? last);
+      })
+      .catch(() => undefined);
+    return () => {
+      isCurrent = false;
+    };
+  }, [provider]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -52,7 +69,7 @@ export const AgentProviderDetails = ({
     return () => {
       isCurrent = false;
     };
-  }, [provider]);
+  }, [provider, refreshKey]);
 
   useEffect(() => {
     if (!copied) return undefined;

@@ -57,6 +57,7 @@ import {
 } from './mentions';
 import {
   providerCommand,
+  lastProviderDetails,
   providerDetails,
   providerStatuses,
 } from './providers';
@@ -367,6 +368,12 @@ export const setupAgent = () => {
     requireEnabled();
     requireProvider(provider);
     return providerDetails(provider, agentSettings().providers[provider]);
+  });
+
+  handle('agent/last-provider-details', async (_, provider) => {
+    requireEnabled();
+    requireProvider(provider);
+    return lastProviderDetails(provider, agentSettings().providers[provider]);
   });
 
   // Delete sits behind a context menu and a confirmation, so one stray click deletes nothing.

@@ -10,7 +10,7 @@ import {
 } from '@rocket.chat/fuselage';
 import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
 import type { ChangeEvent } from 'react';
-import { Fragment, useEffect, useId, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import type { Dispatch } from 'redux';
@@ -39,23 +39,51 @@ import { AgentProviderBlock } from './AgentProviderBlock';
 
 /**
  * Whether the agents can start, checked again shortly after the user stops typing in their fields,
- * and on request after the user installs or logs in to an agent outside the app.
+ * and on request after the user installs or logs in to an agent outside the app. The last answer
+ * stays while a new check runs, so the agents do not flash back to "Checking…".
  */
 const useProviderStatuses = (providers: AgentSettings['providers']) => {
   const [statuses, setStatuses] = useState<AgentProviderStatus[] | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [checks, setChecks] = useState(0);
   const [round, setRound] = useState(0);
   const checkedProviders = useDebouncedValue(providers, 500);
+  const isFirstCheck = useRef(true);
+
+  // The last answers come at once, so a window opened again does not wait for the full check.
   useEffect(() => {
     let isCurrent = true;
-    setStatuses(null);
+    invoke('agent/provider-status', false)
+      .then((last) => isCurrent && setStatuses((current) => current ?? last))
+      .catch(() => undefined);
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let isCurrent = true;
+    setChecking(true);
     invoke('agent/provider-status', true)
       .then((result) => isCurrent && setStatuses(result))
-      .catch(() => isCurrent && setStatuses([]));
+      .catch(() => isCurrent && setStatuses([]))
+      .finally(() => {
+        if (!isCurrent) return;
+        setChecking(false);
+        // The usage is read when it first shows, so only a later check reads it again.
+        if (!isFirstCheck.current) setChecks((count) => count + 1);
+        isFirstCheck.current = false;
+      });
     return () => {
       isCurrent = false;
     };
   }, [checkedProviders, round]);
-  return [statuses, () => setRound((current) => current + 1)] as const;
+  return {
+    statuses,
+    checking,
+    checks,
+    checkAgain: () => setRound((current) => current + 1),
+  };
 };
 
 /** What a new conversation starts with, the agents it can run, and the folders they work with. */
@@ -68,7 +96,9 @@ export const AgentSection = () => {
   const folderId = useId();
   const codeFoldersId = useId();
   const promptsId = useId();
-  const [statuses, checkAgain] = useProviderStatuses(settings.providers);
+  const { statuses, checking, checks, checkAgain } = useProviderStatuses(
+    settings.providers
+  );
 
   const change = (payload: Partial<AgentSettings>) =>
     dispatch({ type: AGENT_SETTINGS_CHANGED, payload });
@@ -191,6 +221,8 @@ export const AgentSection = () => {
                   },
                 })
               }
+              checking={checking}
+              checks={checks}
               onCheckAgain={checkAgain}
             />
           </Fragment>

@@ -71,6 +71,35 @@ describe('AgentProviderDetails', () => {
     expect(screen.queryByText(new RegExp(`${key}.usage.resets`))).toBeNull();
   });
 
+  it('shows the last answer while it asks the agent again', async () => {
+    const last = {
+      provider: 'codex',
+      update: null,
+      usage: [{ kind: 'weekly', usedPercent: 60, resetsAt: null }],
+    };
+    let answer: (details: unknown) => void = () => undefined;
+    invokeMock.mockImplementation(((channel: string) =>
+      channel === 'agent/last-provider-details'
+        ? Promise.resolve(last)
+        : new Promise((resolve) => {
+            answer = resolve;
+          })) as never);
+
+    render(<AgentProviderDetails provider='codex' />);
+
+    expect(
+      await screen.findByText(`${key}.usage.left {"left":40}`)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(`${key}.usage.checking`)).toBeNull();
+    answer({
+      ...last,
+      usage: [{ kind: 'weekly', usedPercent: 70, resetsAt: null }],
+    });
+    expect(
+      await screen.findByText(`${key}.usage.left {"left":30}`)
+    ).toBeInTheDocument();
+  });
+
   it('says when the login reports no usage', async () => {
     invokeMock.mockRejectedValue(new Error('The agent stopped.'));
 

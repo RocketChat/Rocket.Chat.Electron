@@ -388,8 +388,31 @@ export const providerCommand = async (
   return command(runtimeMode, readFolders);
 };
 
+const lastDetails = new Map<
+  AgentProvider,
+  { key: string; details: AgentProviderDetails }
+>();
+
+/** The last answer of `providerDetails` for these settings, shown while a new answer comes; null when there is none. */
+export const lastProviderDetails = (
+  provider: AgentProvider,
+  settings: AgentProviderSettings
+) => {
+  const last = lastDetails.get(provider);
+  return last?.key === JSON.stringify(settings) ? last.details : null;
+};
+
 /** The update and the plan usage of an agent that can start; both stay null when it cannot. */
 export const providerDetails = async (
+  provider: AgentProvider,
+  settings: AgentProviderSettings
+): Promise<AgentProviderDetails> => {
+  const details = await readDetails(provider, settings);
+  lastDetails.set(provider, { key: JSON.stringify(settings), details });
+  return details;
+};
+
+const readDetails = async (
   provider: AgentProvider,
   settings: AgentProviderSettings
 ): Promise<AgentProviderDetails> => {

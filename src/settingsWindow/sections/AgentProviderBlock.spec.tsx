@@ -111,6 +111,8 @@ describe('AgentProviderBlock', () => {
         settings={settings}
         status={status({ provider: 'codex' })}
         onChange={onChange}
+        checking={false}
+        checks={1}
         onCheckAgain={jest.fn()}
       />
     );
@@ -128,6 +130,8 @@ describe('AgentProviderBlock', () => {
         settings={settings}
         status={status({ provider: 'codex' })}
         onChange={jest.fn()}
+        checking={false}
+        checks={1}
         onCheckAgain={jest.fn()}
       />
     );

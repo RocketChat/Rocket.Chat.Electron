@@ -104,6 +104,10 @@ type AgentProviderBlockProps = {
   settings: AgentProviderSettings;
   /** Null while the first check runs; undefined when the check did not report this agent. */
   status: Status;
+  /** True while a check runs; `status` is then the answer of the last check. */
+  checking: boolean;
+  /** Counts the finished checks, so the usage is read again after each one. */
+  checks: number;
   onChange: (change: Partial<AgentProviderSettings>) => void;
   onCheckAgain: () => void;
 };
@@ -114,6 +118,8 @@ export const AgentProviderBlock = ({
   settings,
   status,
   onChange,
+  checking,
+  checks,
   onCheckAgain,
 }: AgentProviderBlockProps) => {
   const { t } = useTranslation();
@@ -121,7 +127,9 @@ export const AgentProviderBlock = ({
   const [showOptions, setShowOptions] = useState(false);
   const agent = AGENT_PROVIDER_NAMES[provider];
   const { command, home, launchArgs } = PROVIDER_FIELDS[provider];
-  const view = statusView(settings.enabled, status, t, agent);
+  // An agent just turned on has no answer yet: the last check saw it off.
+  const shown = checking && status?.state === 'disabled' ? null : status;
+  const view = statusView(settings.enabled, shown, t, agent);
 
   const text =
     (field: keyof AgentProviderSettings) =>
@@ -157,7 +165,7 @@ export const AgentProviderBlock = ({
                   icon='refresh'
                   title={t(`${key}.checkAgain`)}
                   aria-label={t(`${key}.checkAgainAgent`, { agent })}
-                  disabled={status === null}
+                  disabled={checking}
                   onClick={onCheckAgain}
                 />
                 <IconButton
@@ -194,9 +202,8 @@ export const AgentProviderBlock = ({
           </Box>
         )}
       </Box>
-      {/* Mounted again after each check, so Check again also reads the usage again. */}
       {settings.enabled && status?.state === 'ready' && (
-        <AgentProviderDetails provider={provider} />
+        <AgentProviderDetails provider={provider} refreshKey={checks} />
       )}
       {settings.enabled && showOptions && (
         <FieldGroup id={`${id}-options`}>

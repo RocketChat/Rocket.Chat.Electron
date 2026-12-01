@@ -261,6 +261,26 @@ const toolError = (text: string) => ({
   isError: true,
 });
 
+// A read that the workspace refuses with a bare `{"success":false}` gives no reason.
+const NO_REASON: Record<string, string> = {
+  get_chat_getMessage:
+    'The workspace has no message with this ID. The message can be deleted, or the ID can belong to something else, such as a file.',
+};
+
+/** The error text of a failed read, with a reason in place of a bare `{"success":false}`. */
+export const failureText = (tool: string, text: string): string => {
+  try {
+    const value = JSON.parse(text);
+    if (value?.success !== false || 'error' in value) return text;
+  } catch {
+    return text;
+  }
+  return (
+    NO_REASON[tool] ??
+    `The workspace refused ${tool} and gave no reason. Check the IDs in its arguments.`
+  );
+};
+
 // Claude Code moves a larger result to a local file, and this agent has no tool that reads files.
 export const MAX_RESULT_CHARS = 40_000;
 
@@ -368,7 +388,10 @@ export const createGate = ({
       | undefined;
     const text = result?.content?.[0]?.text;
     if (response?.error || result?.isError || text === undefined) {
-      throw new Error(response?.error?.message ?? text ?? `${tool} failed`);
+      throw new Error(
+        response?.error?.message ??
+          (text === undefined ? `${tool} failed` : failureText(tool, text))
+      );
     }
     const payload = JSON.parse(text);
     notePeople(payload);
@@ -518,6 +541,25 @@ export const createGate = ({
       room: { name: room?.fname ?? room?.name, type: room?.t },
       messages: newestLast,
     });
+  };
+
+  const withFailureText = (
+    tool: string,
+    response: JsonRpcResponse | null
+  ): JsonRpcResponse | null => {
+    const result = response?.result as
+      | { content?: { text?: unknown }[]; isError?: boolean }
+      | undefined;
+    const [first, ...rest] = result?.content ?? [];
+    if (!response || !result?.isError || typeof first?.text !== 'string') {
+      return response;
+    }
+    const text = failureText(tool, first.text);
+    if (text === first.text) return response;
+    return {
+      ...response,
+      result: { ...result, content: [{ ...first, text }, ...rest] },
+    };
   };
 
   // Rooms from earlier results, so most messages need no extra read.
@@ -684,7 +726,12 @@ export const createGate = ({
       }
       onCall?.({ tool: name, allowed: true });
       const response = capResult(
-        await linkMessages(await upstream(withDeclaredArguments(message, name)))
+        await linkMessages(
+          withFailureText(
+            name,
+            await upstream(withDeclaredArguments(message, name))
+          )
+        )
       );
       noteUrls(response?.result);
       // A core tool answers with its JSON payload as the text of each content item.

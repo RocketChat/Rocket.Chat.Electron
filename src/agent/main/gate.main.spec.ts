@@ -461,6 +461,55 @@ describe('createGate', () => {
     expect(calls).toEqual([]);
   });
 
+  describe('a read that the workspace refuses with no reason', () => {
+    // Rocket.Chat 8.x answers chat.getMessage for an unknown ID with a bare {"success":false}.
+    const refusing = (): Upstream => async (request) => {
+      if (request.params?.name === 'get_rooms_info') {
+        return textResult(request.id, { room: { _id: 'RID', t: 'd' } });
+      }
+      return {
+        jsonrpc: '2.0',
+        id: request.id ?? null,
+        result: {
+          content: [{ type: 'text', text: '{"success":false}' }],
+          isError: true,
+        },
+      };
+    };
+    const errorText = (response: JsonRpcResponse | null) =>
+      (response?.result as { content: { text: string }[] }).content[0].text;
+
+    it.each([
+      ['open_url', { url: `${WORKSPACE}/direct/RID?msg=FILE_ID` }],
+      ['get_chat_getMessage', { msgId: 'FILE_ID' }],
+    ])('says that %s found no message', async (tool, args) => {
+      const gate = createGate({
+        upstream: refusing(),
+        workspaceUrl: WORKSPACE,
+      });
+
+      const response = await gate.handle(call(tool, args));
+
+      expect(response?.result).toMatchObject({ isError: true });
+      expect(errorText(response)).toMatch(/has no message with this ID/);
+    });
+
+    it('names the tool of another read', async () => {
+      const gate = createGate({
+        upstream: refusing(),
+        workspaceUrl: WORKSPACE,
+      });
+
+      const response = await gate.handle(
+        call('get_rooms_members', { roomId: 'RID' })
+      );
+
+      expect(errorText(response)).toBe(
+        'The workspace refused get_rooms_members and gave no reason. Check the IDs in its arguments.'
+      );
+    });
+  });
+
   it('reads a room through its history tool, oldest first, without thread replies', async () => {
     const messages = [
       message('m3', '2026-11-20T10:03:00.000Z'),

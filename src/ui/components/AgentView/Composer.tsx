@@ -364,6 +364,7 @@ export const Composer = ({
           display='flex'
           alignItems='center'
           justifyContent='space-between'
+          gap={8}
           width='full'
         >
           <Box display='flex' alignItems='center' gap={8} minWidth={0}>

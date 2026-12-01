@@ -1,10 +1,12 @@
 import {
+  Badge,
   Box,
   Button,
   ButtonGroup,
   Icon,
   IconButton,
   Option,
+  ProgressBar,
   TextInput,
   Tile,
 } from '@rocket.chat/fuselage';
@@ -18,6 +20,7 @@ import type { Dispatch } from 'redux';
 import type {
   AgentConfigOption,
   AgentProvider,
+  AgentProviderDetails,
   AgentProviderStatus,
   AgentRuntimeMode,
 } from '../../../agent/common';
@@ -26,6 +29,12 @@ import {
   AGENT_PROVIDER_NAMES,
   AGENT_SETTINGS_CHANGED,
 } from '../../../agent/common';
+import { invoke } from '../../../ipc/renderer';
+import {
+  resetsIn,
+  resetsOn,
+  windowLabel,
+} from '../../../settingsWindow/sections/AgentProviderDetails';
 import type { RootAction } from '../../../store/actions';
 import type { RootState } from '../../../store/rootReducer';
 import { AgentLogo } from './AgentLogo';
@@ -47,6 +56,11 @@ const isMac = navigator.userAgent.includes('Mac');
 const MAX_SHORTCUTS = 9;
 /** The gap between the picker, its button and the window edges, in pixels. */
 const PANEL_MARGIN = 8;
+/** Each usage check starts the agent, so the picker shows the last answer and asks again at most once a minute. */
+const USAGE_MAX_AGE = 60_000;
+const usageAskedAt = new Map<AgentProvider, number>();
+/** At this share left or less, a limit turns red and its agent gets a dot in the rail. */
+const LOW_LEFT = 10;
 
 type Tab = AgentProvider | 'favorites';
 
@@ -84,7 +98,7 @@ export const ConfigMenu = ({
   onRuntimeModeChange,
   disabled,
 }: ConfigMenuProps) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const favorites = useSelector(
     ({ agentSettings }: RootState) => agentSettings.favoriteModels ?? []
   );
@@ -97,6 +111,9 @@ export const ConfigMenu = ({
   const target = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const listId = useId();
+  const [usageByProvider, setUsageByProvider] = useState<
+    Partial<Record<AgentProvider, AgentProviderDetails>>
+  >({});
 
   const config = configs[provider] ?? [];
   const model = byCategory(config, 'model');
@@ -219,6 +236,58 @@ export const ConfigMenu = ({
     return () => window.removeEventListener('keydown', handleKeyDown, true);
   });
 
+  // The usage of the agent whose models the list shows; Favorites mixes agents, so it has none.
+  const usageProvider = isOpen && tab !== 'favorites' ? tab : null;
+
+  const remember = (answer: AgentProviderDetails | null) => {
+    if (answer) {
+      setUsageByProvider((current) => ({
+        ...current,
+        [answer.provider]: answer,
+      }));
+    }
+  };
+
+  // Saved answers cost nothing, so they are read before the picker opens, and again on each open and close.
+  useEffect(() => {
+    for (const item of AGENT_PROVIDERS) {
+      invoke('agent/last-provider-details', item)
+        .then(remember)
+        .catch(() => undefined);
+    }
+  }, [isOpen]);
+
+  // Every agent that can start is asked on open, so another tab has fresh usage before the user selects it.
+  useEffect(() => {
+    if (!isOpen) return;
+    for (const { provider: item, state } of providerStatuses) {
+      if (state !== 'ready') continue;
+      if (Date.now() - (usageAskedAt.get(item) ?? 0) <= USAGE_MAX_AGE) continue;
+      usageAskedAt.set(item, Date.now());
+      invoke('agent/provider-details', item)
+        .then(remember)
+        .catch(() => undefined);
+    }
+  }, [isOpen, providerStatuses]);
+
+  const tabWindows = usageProvider && usageByProvider[usageProvider]?.usage;
+  const usage =
+    usageProvider && tabWindows?.length
+      ? { provider: usageProvider, windows: tabWindows }
+      : null;
+
+  /** The smallest share left of the agent's shared limits, when it is low; a limit of one model does not count. */
+  const lowLeft = (item: AgentProvider) => {
+    const shared = (usageByProvider[item]?.usage ?? []).filter(
+      (window) => !window.model
+    );
+    if (!shared.length) return null;
+    const left = Math.round(
+      Math.min(...shared.map((window) => 100 - window.usedPercent))
+    );
+    return left <= LOW_LEFT ? left : null;
+  };
+
   // Above the button and inside the window, placed before the first paint so it never jumps.
   useLayoutEffect(() => {
     const panel = target.current;
@@ -284,9 +353,25 @@ export const ConfigMenu = ({
     item: Tab,
     title: string,
     icon: ReactElement,
-    isDisabled = false
+    isDisabled = false,
+    isLow = false
   ) => (
     <Box key={item} position='relative' display='flex' justifyContent='center'>
+      {isLow && (
+        <Box
+          position='absolute'
+          display='flex'
+          aria-hidden='true'
+          style={{
+            top: 2,
+            insetInlineEnd: 2,
+            zIndex: 1,
+            pointerEvents: 'none',
+          }}
+        >
+          <Badge variant='danger' small />
+        </Box>
+      )}
       {tab === item && (
         <Box
           position='absolute'
@@ -400,11 +485,20 @@ export const ConfigMenu = ({
                         {shownProviders.map((item) => {
                           const { isDisabled, hint } = providerChoice(item);
                           const name = AGENT_PROVIDER_NAMES[item];
+                          const low = lowLeft(item);
+                          const lowText =
+                            low !== null &&
+                            t('settings.options.agentProvider.usage.left', {
+                              left: low,
+                            });
                           return tabButton(
                             item,
-                            hint ? `${name}: ${hint}` : name,
+                            hint || lowText
+                              ? `${name}: ${hint || lowText}`
+                              : name,
                             <AgentLogo provider={item} size={20} />,
-                            isDisabled
+                            isDisabled,
+                            low !== null
                           );
                         })}
                       </Box>
@@ -542,6 +636,80 @@ export const ConfigMenu = ({
                             )}
                           </Box>
                         </Box>
+                        {usage && (
+                          <Box
+                            display='flex'
+                            gap={12}
+                            flexShrink={0}
+                            marginBlockStart={8}
+                            paddingInline={8}
+                          >
+                            {usage.windows.map((window) => {
+                              const left = Math.round(100 - window.usedPercent);
+                              const label = windowLabel(window, t);
+                              const summary = [
+                                `${AGENT_PROVIDER_NAMES[usage.provider]} · ${label}`,
+                                t('settings.options.agentProvider.usage.left', {
+                                  left,
+                                }),
+                                window.resetsAt !== null &&
+                                  t(
+                                    'settings.options.agentProvider.usage.resets',
+                                    {
+                                      resets: `${resetsIn(
+                                        window.resetsAt,
+                                        Date.now(),
+                                        i18n.language
+                                      )} (${resetsOn(
+                                        window.resetsAt,
+                                        Date.now(),
+                                        i18n.language
+                                      )})`,
+                                    }
+                                  ),
+                              ]
+                                .filter(Boolean)
+                                .join(' · ');
+                              return (
+                                <Box
+                                  key={`${window.kind}-${window.model ?? ''}`}
+                                  title={summary}
+                                  display='flex'
+                                  flexDirection='column'
+                                  gap={2}
+                                  flexGrow={1}
+                                  flexBasis='0'
+                                  minWidth={0}
+                                >
+                                  <Box
+                                    display='flex'
+                                    justifyContent='space-between'
+                                    gap={4}
+                                    fontScale='c2'
+                                    color='hint'
+                                  >
+                                    {/* A limit of one model has no room for "Weekly · Fable"; the title says it in full. */}
+                                    <Box is='span' withTruncatedText>
+                                      {window.model ?? label}
+                                    </Box>
+                                    <Box is='span' flexShrink={0}>
+                                      {new Intl.NumberFormat(i18n.language, {
+                                        style: 'percent',
+                                      }).format(left / 100)}
+                                    </Box>
+                                  </Box>
+                                  <ProgressBar
+                                    percentage={left}
+                                    variant={
+                                      left <= LOW_LEFT ? 'danger' : 'info'
+                                    }
+                                    aria-label={summary}
+                                  />
+                                </Box>
+                              );
+                            })}
+                          </Box>
+                        )}
                       </Box>
                       {effort && (
                         <Box

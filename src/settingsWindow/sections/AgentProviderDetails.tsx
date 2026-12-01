@@ -28,7 +28,31 @@ export const resetsIn = (resetsAt: number, now: number, language: string) => {
   );
 };
 
-const windowLabel = (window: AgentUsageWindow, t: TFunction) => {
+/**
+ * When the limit resets, in the app's language: "3:45 PM" today, "tomorrow 9:00 AM", "Fri 9:00 AM"
+ * in the next six days (a later reset could share today's weekday), and the date after that.
+ */
+export const resetsOn = (resetsAt: number, now: number, language: string) => {
+  const date = new Date(resetsAt);
+  const time = { hour: 'numeric', minute: '2-digit' } as const;
+  const clock = new Intl.DateTimeFormat(language, time).format(date);
+  const today = new Date(now);
+  if (date.toDateString() === today.toDateString()) return clock;
+  today.setDate(today.getDate() + 1);
+  if (date.toDateString() === today.toDateString()) {
+    const tomorrow = new Intl.RelativeTimeFormat(language, {
+      numeric: 'auto',
+    }).format(1, 'day');
+    return `${tomorrow} ${clock}`;
+  }
+  const day =
+    resetsAt - now < 6 * UNITS[0][1]
+      ? ({ weekday: 'short' } as const)
+      : ({ month: 'short', day: 'numeric' } as const);
+  return new Intl.DateTimeFormat(language, { ...day, ...time }).format(date);
+};
+
+export const windowLabel = (window: AgentUsageWindow, t: TFunction) => {
   const label = t(`${key}.usage.${window.kind}`);
   return window.model ? `${label} · ${window.model}` : label;
 };

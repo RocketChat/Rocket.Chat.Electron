@@ -1,11 +1,56 @@
 import type {
   AgentConfigOption,
   AgentProvider,
+  AgentProviderDetails,
   AgentProviderStatus,
 } from '../../../agent/common';
 import { DEFAULT_AGENT_SETTINGS } from '../../../agent/common';
+import { invoke } from '../../../ipc/renderer';
 import { fireEvent, renderWithStore, screen, within } from '../../test-utils';
 import { ConfigMenu } from './ConfigMenu';
+
+jest.mock('../../../ipc/renderer', () => ({ invoke: jest.fn() }));
+
+// The usage stays unanswered, unless a test gives an answer.
+beforeEach(() => {
+  jest.mocked(invoke).mockReset();
+  jest.mocked(invoke).mockReturnValue(new Promise(() => undefined));
+});
+
+const USAGE: AgentProviderDetails = {
+  provider: 'claude',
+  update: null,
+  usage: [
+    {
+      kind: 'session',
+      usedPercent: 38,
+      resetsAt: Date.now() + 2 * 60 * 60_000,
+    },
+    { kind: 'weekly', usedPercent: 95, resetsAt: null },
+  ],
+};
+
+// Each agent answers with its own usage; Codex has spent 20% of its week, and Grok 97% of its month.
+const answerUsage = () =>
+  jest.mocked(invoke).mockImplementation(((
+    _channel: string,
+    provider: AgentProvider
+  ) =>
+    Promise.resolve(
+      provider === 'claude'
+        ? USAGE
+        : {
+            provider,
+            update: null,
+            usage: [
+              {
+                kind: provider === 'codex' ? 'weekly' : 'monthly',
+                usedPercent: provider === 'codex' ? 20 : 97,
+                resetsAt: null,
+              },
+            ],
+          }
+    )) as typeof invoke);
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -272,6 +317,97 @@ describe('ConfigMenu footer', () => {
       expect(modes[index]).toHaveTextContent(`agent.runtimeMode.${mode}.label`)
     );
     expect(modes).toHaveLength(3);
+  });
+
+  it("shows how much of the agent's plan is left", async () => {
+    answerUsage();
+    openMenu();
+
+    expect(
+      await screen.findByTitle(/usage\.session · .*"left":62/)
+    ).toHaveTextContent('62%');
+    expect(screen.getByTitle(/usage\.weekly · .*"left":5/)).toHaveTextContent(
+      '5%'
+    );
+  });
+
+  it('shows the usage of the agent whose tab is open, and none on Favorites', async () => {
+    answerUsage();
+    const { tab } = openMenu({}, [{ provider: 'claude', model: 'opus-5.5' }]);
+
+    expect(screen.queryByTitle(/usage\./)).not.toBeInTheDocument();
+    fireEvent.click(tab('Codex'));
+    expect(
+      await screen.findByTitle(/^Codex · .*usage\.weekly · .*"left":80/)
+    ).toHaveTextContent('80%');
+    expect(screen.queryByTitle(/usage\.session/)).not.toBeInTheDocument();
+  });
+
+  it('marks an agent with little usage left in the rail', async () => {
+    answerUsage();
+    const { tab } = openMenu();
+
+    await screen.findByTitle(/usage\.session/);
+    expect(tab('Grok')).toHaveAccessibleName(/^Grok: .*"left":3/);
+    expect(tab('Codex')).toHaveAccessibleName('Codex');
+  });
+
+  it('asks every agent that can start for its usage on open, at most once a minute', async () => {
+    answerUsage();
+    const now = jest.spyOn(Date, 'now').mockReturnValue(4_000_000_000_000);
+    const asked = () =>
+      jest
+        .mocked(invoke)
+        .mock.calls.filter(([channel]) => channel === 'agent/provider-details')
+        .map(([, provider]) => provider);
+    const reopen = () => {
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      fireEvent.click(screen.getByRole('button', { expanded: false }));
+    };
+    try {
+      openMenu({
+        providerStatuses: [
+          ready('claude'),
+          ready('codex'),
+          { ...ready('grok'), state: 'not-authenticated' },
+        ],
+      });
+      expect(asked()).toEqual(['claude', 'codex']);
+      reopen();
+      expect(asked()).toHaveLength(2);
+
+      now.mockReturnValue(4_000_000_000_000 + 61_000);
+      reopen();
+      expect(asked()).toEqual(['claude', 'codex', 'claude', 'codex']);
+      await screen.findByTitle(/usage\.session/);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
+  it('reads the saved usage before the picker opens', () => {
+    renderWithStore(
+      <ConfigMenu
+        provider='claude'
+        providerStatuses={[ready('claude')]}
+        isProviderLocked={false}
+        onProviderChange={jest.fn()}
+        configs={CONFIGS}
+        onChange={jest.fn()}
+        runtimeMode='approval-required'
+        onRuntimeModeChange={jest.fn()}
+        disabled={false}
+      />
+    );
+
+    expect(
+      jest
+        .mocked(invoke)
+        .mock.calls.filter(
+          ([channel]) => channel === 'agent/last-provider-details'
+        )
+        .map(([, provider]) => provider)
+    ).toEqual(['claude', 'codex', 'grok']);
   });
 
   it('names the model and its effort on the button', () => {

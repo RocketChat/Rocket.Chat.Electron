@@ -1,6 +1,10 @@
 import { invoke } from '../../ipc/renderer';
 import { render, screen, userEvent } from '../../ui/test-utils';
-import { AgentProviderDetails, resetsIn } from './AgentProviderDetails';
+import {
+  AgentProviderDetails,
+  resetsIn,
+  resetsOn,
+} from './AgentProviderDetails';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -121,5 +125,20 @@ describe('resetsIn', () => {
     [0, 'in 1 minute'],
   ])('%d ms from now reads "%s"', (offset, expected) => {
     expect(resetsIn(now + offset, now, 'en')).toBe(expected);
+  });
+});
+
+describe('resetsOn', () => {
+  // Local times, so the day checks hold in every time zone of the CI runners.
+  const now = new Date(2026, 11, 1, 10, 0).getTime(); // Tuesday
+
+  it.each([
+    [new Date(2026, 11, 1, 15, 45), /^3:45\sPM$/],
+    [new Date(2026, 11, 2, 0, 30), /^tomorrow\s12:30\sAM$/],
+    [new Date(2026, 11, 6, 9, 0), /^Sun,?\s9:00\sAM$/],
+    // Six days or more could share today's weekday, so it names the date.
+    [new Date(2026, 11, 8, 9, 0), /^Dec\s8,?\s9:00\sAM$/],
+  ])('%s reads %s', (resetsAt, expected) => {
+    expect(resetsOn(resetsAt.getTime(), now, 'en')).toMatch(expected);
   });
 });

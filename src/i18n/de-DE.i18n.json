@@ -1222,7 +1222,13 @@
     },
     "credentials": {
       "title": "Agent mit diesem Arbeitsbereich verbinden",
-      "description": "Der Agent liest diesen Arbeitsbereich mit einem persönlichen Zugriffstoken. Erstelle eines in Rocket.Chat > Konto > Persönliche Zugriffstoken.",
+      "description": "Der Agent liest diesen Arbeitsbereich mit einem persönlichen Zugriffstoken deines Benutzers.",
+      "steps": {
+        "open": "Wähle Persönliche Zugriffstoken öffnen. Der Arbeitsbereich öffnet Konto > Persönliche Zugriffstoken.",
+        "add": "Gib einen Namen für das Token ein, zum Beispiel \"Desktop-Agent\", und wähle Hinzufügen.",
+        "paste": "Kopiere das Token und die Benutzer-ID, die der Arbeitsbereich anzeigt, und füge sie unten ein."
+      },
+      "openTokens": "Persönliche Zugriffstoken öffnen",
       "userId": "Benutzer-ID",
       "token": "Persönliches Zugriffstoken",
       "save": "Speichern"

@@ -843,7 +843,13 @@
     },
     "credentials": {
       "title": "Conecte o agente a este workspace",
-      "description": "O agente lê este workspace com um token de acesso pessoal. Crie um em Rocket.Chat > Conta > Tokens de acesso pessoal.",
+      "description": "O agente lê este workspace com um token de acesso pessoal do seu usuário.",
+      "steps": {
+        "open": "Selecione Abrir tokens de acesso pessoal. O workspace abre Conta > Tokens de acesso pessoal.",
+        "add": "Digite um nome para o token, por exemplo \"Agente do Desktop\", e selecione Adicionar.",
+        "paste": "Copie o token e o ID do usuário que o workspace mostra e cole-os abaixo."
+      },
+      "openTokens": "Abrir tokens de acesso pessoal",
       "userId": "ID do usuário",
       "token": "Token de acesso pessoal",
       "save": "Salvar"

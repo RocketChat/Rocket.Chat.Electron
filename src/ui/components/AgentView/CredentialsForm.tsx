@@ -66,6 +66,28 @@ export const CredentialsForm = ({
       <Box fontScale='p2' color='hint'>
         {t('agent.credentials.description')}
       </Box>
+      <Box is='ol' fontScale='p2' paddingInlineStart={20} margin={0}>
+        {(['open', 'add', 'paste'] as const).map((step) => (
+          <Box is='li' key={step} marginBlockEnd={4}>
+            {t(`agent.credentials.steps.${step}`)}
+          </Box>
+        ))}
+      </Box>
+      <Box>
+        <Button
+          secondary
+          small
+          icon='new-window'
+          onClick={() =>
+            void invoke(
+              'agent/open-link',
+              new URL('account/tokens', workspaceUrl).href
+            )
+          }
+        >
+          {t('agent.credentials.openTokens')}
+        </Button>
+      </Box>
       <Box is='label' htmlFor={userIdField} fontScale='p2m'>
         {t('agent.credentials.userId')}
       </Box>

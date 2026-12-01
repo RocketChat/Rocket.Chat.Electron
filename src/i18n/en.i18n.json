@@ -1212,7 +1212,13 @@
     },
     "credentials": {
       "title": "Connect the agent to this workspace",
-      "description": "The agent reads this workspace with a personal access token. Create one in Rocket.Chat > Account > Personal access tokens.",
+      "description": "The agent reads this workspace with a personal access token of your user.",
+      "steps": {
+        "open": "Select Open personal access tokens. The workspace opens Account > Personal access tokens.",
+        "add": "Type a name for the token, for example \"Desktop agent\", and select Add.",
+        "paste": "Copy the token and the user ID that the workspace shows, and paste them below."
+      },
+      "openTokens": "Open personal access tokens",
       "userId": "User ID",
       "token": "Personal access token",
       "save": "Save"

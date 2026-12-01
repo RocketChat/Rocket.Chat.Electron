@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { AgentProvider, AgentRuntimeMode } from '../../../agent/common';
 import { PROVIDER_RUNTIME_MODES } from '../../../agent/common';
+import { scrollbarStyles } from '../../windowChrome/styles';
 
 // A click outside a menu closes it; the layer keeps the menu above the panel.
 export const Backdrop = styled.div`
@@ -23,6 +24,7 @@ export const Backdrop = styled.div`
 export const PanelLayer = styled.div`
   position: fixed;
   z-index: 11;
+  ${scrollbarStyles('&')}
 `;
 
 const modeIcon = (mode: AgentRuntimeMode) =>

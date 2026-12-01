@@ -9,6 +9,36 @@ export const TEXT_BUTTON_CLASS = 'rcx-window-text-button';
 export const SEARCH_FIELD_CLASS = 'rcx-window-search-field';
 export const LIST_ROW_CLASS = 'rcx-window-list-row';
 
+/**
+ * Thin scrollbars tinted from the text color, so that they suit the light and the dark theme.
+ * `scope` keeps them inside one part of a window that has other scrollbars.
+ */
+export const scrollbarStyles = (scope = '') => css`
+  ${scope} ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ${scope} ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ${scope} ::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 6px;
+    background-clip: content-box;
+    background-color: color-mix(in srgb, currentColor 22%, transparent);
+  }
+
+  ${scope} ::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, currentColor 34%, transparent);
+  }
+
+  ${scope} ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+`;
+
 type WindowChromeGlobalStylesProps = {
   paletteTheme: PaletteTheme;
   surfaces: Surfaces;
@@ -81,29 +111,7 @@ export const WindowChromeGlobalStyles = ({
         --rcx-input-colors-background-color: ${surfaces.field};
       }
 
-      ::-webkit-scrollbar {
-        width: 10px;
-        height: 10px;
-      }
-
-      ::-webkit-scrollbar-track {
-        background: transparent;
-      }
-
-      ::-webkit-scrollbar-thumb {
-        border: 2px solid transparent;
-        border-radius: 6px;
-        background-clip: content-box;
-        background-color: color-mix(in srgb, currentColor 22%, transparent);
-      }
-
-      ::-webkit-scrollbar-thumb:hover {
-        background-color: color-mix(in srgb, currentColor 34%, transparent);
-      }
-
-      ::-webkit-scrollbar-corner {
-        background: transparent;
-      }
+      ${scrollbarStyles()}
     `}
   />
 );

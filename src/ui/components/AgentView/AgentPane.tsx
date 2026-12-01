@@ -1,3 +1,4 @@
+import { Global } from '@emotion/react';
 import { Box, IconButton } from '@rocket.chat/fuselage';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -14,6 +15,7 @@ import {
   SIDE_BAR_AGENT_BUTTON_CLICKED,
 } from '../../actions';
 import { selectIsAgentFullView } from '../../reducers/isAgentPanelExpanded';
+import { scrollbarStyles } from '../../windowChrome/styles';
 import { ResizeHandle, useDragWidth } from './ResizeHandle';
 
 const MIN_WIDTH = 360;
@@ -71,6 +73,8 @@ export const AgentPane = () => {
 
   return (
     <>
+      {/* The secondary windows' scrollbars; the rest of the main window keeps its own. */}
+      <Global styles={scrollbarStyles('[data-agent-panel]')} />
       <ResizeHandle
         label={t('agent.resizePanel')}
         width={width}

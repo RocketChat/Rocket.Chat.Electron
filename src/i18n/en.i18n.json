@@ -522,6 +522,12 @@
           "closed": "Closed"
         }
       },
+      "agentGroups": {
+        "conversations": "New conversations",
+        "folders": "Folders",
+        "agents": "Agents",
+        "agentsDescription": "The agents that the panel can use. Each agent runs on this computer with its own login."
+      },
       "agentDefaultProvider": {
         "title": "Default agent",
         "description": "The agent of a new conversation. You can choose another one in the model menu of the composer."
@@ -537,10 +543,10 @@
       },
       "agentCodeFolders": {
         "title": "Code folders",
-        "description": "Folders of code that the agent reads to answer questions about their projects. Describe what each folder holds, for example \"the desktop app\", so the agent checks the right one. Claude Code cannot change these folders in any access mode. Other agents are only told not to change them.",
-        "path": "Folder",
-        "about": "What it holds",
-        "remove": "Remove folder",
+        "description": "Folders of code that the agent reads to answer questions about their projects. Describe each folder, so the agent checks the right one. Claude Code cannot change these folders in any access mode. Other agents are only told not to change them.",
+        "about": "What {{folder}} holds",
+        "aboutPlaceholder": "What it holds, for example: the desktop app",
+        "remove": "Remove {{folder}}",
         "add": "Add folder"
       },
       "agentStarterPrompts": {
@@ -551,20 +557,19 @@
       "agentProvider": {
         "status": {
           "checking": "Checking…",
-          "ready": "Ready, version {{version}}",
-          "readyNoVersion": "Ready",
+          "ready": "Ready",
+          "signedIn": "Signed in",
+          "notSignedIn": "Not signed in",
+          "notInstalled": "Not installed",
           "unavailable": "Not available",
-          "authenticated": "Authenticated · {{method}} · version {{version}}",
-          "authenticatedNoVersion": "Authenticated · {{method}}",
-          "disabled": "Turned off"
+          "disabled": "Off",
+          "version": "Version {{version}}"
         },
+        "offHint": "Turn it on to offer {{agent}} in the agent panel.",
         "checkAgain": "Check again",
         "checkAgainAgent": "Check {{agent}} again",
-        "enabled": {
-          "title": "Enabled",
-          "description": "Offers {{agent}} in the agent panel."
-        },
         "options": "Launch options",
+        "optionsAgent": "{{agent}} launch options",
         "binaryPath": {
           "title": "Binary path",
           "description": "The {{agent}} executable. Leave it empty to use the one on your PATH."
@@ -579,7 +584,7 @@
           "placeholder": "e.g. {{example}}"
         },
         "update": {
-          "available": "Version {{version}} is available. Update it with this command:",
+          "available": "Version {{version}} is available",
           "copy": "Copy command",
           "copied": "Copied"
         },
@@ -589,8 +594,8 @@
           "session": "Session",
           "weekly": "Weekly",
           "monthly": "Monthly",
-          "left": "{{label}}: {{left}}% left · resets {{resets}}",
-          "leftNoReset": "{{label}}: {{left}}% left"
+          "left": "{{left}}% left",
+          "resets": "Resets {{resets}}"
         }
       }
     },

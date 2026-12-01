@@ -1,27 +1,22 @@
 import type { SelectOption } from '@rocket.chat/fuselage';
 import {
-  Accordion,
-  AccordionItem,
   Box,
   Button,
+  Divider,
   FieldGroup,
-  IconButton,
   Select,
   TextAreaInput,
   TextInput,
 } from '@rocket.chat/fuselage';
 import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
-import type { TFunction } from 'i18next';
 import type { ChangeEvent } from 'react';
-import { useEffect, useId, useState } from 'react';
+import { Fragment, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import type { Dispatch } from 'redux';
 
 import type {
-  AgentCodeFolder,
   AgentProvider,
-  AgentProviderSettings,
   AgentProviderStatus,
   AgentRuntimeMode,
   AgentSettings,
@@ -38,30 +33,9 @@ import type { RootState } from '../../store/rootReducer';
 import { defaultStarterPrompts } from '../../ui/components/AgentView/starterPrompts';
 import { SettingField } from '../../ui/components/SettingsView/features/SettingField';
 import { SettingGroupDivider } from '../../ui/components/SettingsView/features/SettingGroupDivider';
-import { ToggleField } from '../../ui/components/SettingsView/features/ToggleField';
-import { AgentProviderDetails } from './AgentProviderDetails';
-
-/** The fields an agent offers besides Enabled and Binary path; Grok has neither folder nor arguments. */
-const PROVIDER_FIELDS: Record<
-  AgentProvider,
-  {
-    command: string;
-    home?: { variable: string; folder: string };
-    launchArgs?: { command: string; example?: string };
-  }
-> = {
-  claude: {
-    command: 'claude',
-    home: { variable: 'CLAUDE_CONFIG_DIR', folder: '~/.claude' },
-    launchArgs: { command: 'Claude Code', example: '--chrome' },
-  },
-  codex: {
-    command: 'codex',
-    home: { variable: 'CODEX_HOME', folder: '~/.codex' },
-    launchArgs: { command: 'codex app-server' },
-  },
-  grok: { command: 'grok' },
-};
+import { SettingGroupTitle } from '../../ui/components/SettingsView/features/SettingGroupTitle';
+import { AgentCodeFolders } from './AgentCodeFolders';
+import { AgentProviderBlock } from './AgentProviderBlock';
 
 /**
  * Whether the agents can start, checked again shortly after the user stops typing in their fields,
@@ -84,168 +58,7 @@ const useProviderStatuses = (providers: AgentSettings['providers']) => {
   return [statuses, () => setRound((current) => current + 1)] as const;
 };
 
-type ProviderFieldsProps = {
-  provider: AgentProvider;
-  settings: AgentProviderSettings;
-  /** Null while the first check runs; undefined when the check did not report this agent. */
-  status: AgentProviderStatus | null | undefined;
-  onChange: (change: Partial<AgentProviderSettings>) => void;
-  onCheckAgain: () => void;
-  t: TFunction;
-  idPrefix: string;
-};
-
-/** One agent's status line and fields. */
-const renderProviderFields = ({
-  provider,
-  settings,
-  status,
-  onChange,
-  onCheckAgain,
-  t,
-  idPrefix,
-}: ProviderFieldsProps) => {
-  const enabledId = `${idPrefix}-${provider}-enabled`;
-  const binaryId = `${idPrefix}-${provider}-binary`;
-  const homeId = `${idPrefix}-${provider}-home`;
-  const argsId = `${idPrefix}-${provider}-args`;
-  const agent = AGENT_PROVIDER_NAMES[provider];
-  const { command, home, launchArgs } = PROVIDER_FIELDS[provider];
-  const key = 'settings.options.agentProvider';
-
-  const statusText = (() => {
-    if (!settings.enabled) return t(`${key}.status.disabled`);
-    if (status === null) return t(`${key}.status.checking`);
-    if (status?.state === 'ready' && status.authLabel) {
-      return status.version
-        ? t(`${key}.status.authenticated`, {
-            method: status.authLabel,
-            version: status.version,
-          })
-        : t(`${key}.status.authenticatedNoVersion`, {
-            method: status.authLabel,
-          });
-    }
-    if (status?.state === 'ready') {
-      return status.version
-        ? t(`${key}.status.ready`, { version: status.version })
-        : t(`${key}.status.readyNoVersion`);
-    }
-    return status?.message ?? t(`${key}.status.unavailable`);
-  })();
-  const isProblem =
-    !!status && status.state !== 'ready' && status.state !== 'disabled';
-
-  const text =
-    (field: keyof AgentProviderSettings) =>
-    (event: ChangeEvent<HTMLInputElement>) =>
-      onChange({ [field]: event.currentTarget.value });
-
-  return (
-    <FieldGroup>
-      <Box display='flex' flexDirection='column' gap={4}>
-        <Box display='flex' alignItems='center' justifyContent='space-between'>
-          <Box fontScale='h4' color='default'>
-            {agent}
-          </Box>
-          {settings.enabled && (
-            <IconButton
-              small
-              icon='refresh'
-              title={t(`${key}.checkAgain`)}
-              aria-label={t(`${key}.checkAgainAgent`, { agent })}
-              disabled={status === null}
-              onClick={onCheckAgain}
-            />
-          )}
-        </Box>
-        <Box
-          fontScale='c1'
-          color={isProblem ? 'danger' : 'hint'}
-          role='status'
-          aria-live='polite'
-        >
-          {statusText}
-        </Box>
-        {/* Mounted again after each check, so Check again also reads the usage again. */}
-        {settings.enabled && status?.state === 'ready' && (
-          <AgentProviderDetails provider={provider} />
-        )}
-      </Box>
-      <ToggleField
-        id={enabledId}
-        label={t(`${key}.enabled.title`)}
-        description={t(`${key}.enabled.description`, { agent })}
-        checked={settings.enabled}
-        onChange={(event: ChangeEvent<HTMLInputElement>) =>
-          onChange({ enabled: event.currentTarget.checked })
-        }
-      />
-      {/* Remounted on each switch, so turning an agent off also folds its options away. */}
-      <Accordion key={String(settings.enabled)}>
-        <AccordionItem title={t(`${key}.options`)} disabled={!settings.enabled}>
-          <FieldGroup>
-            <SettingField
-              htmlFor={binaryId}
-              label={t(`${key}.binaryPath.title`)}
-              description={t(`${key}.binaryPath.description`, { agent })}
-            >
-              <TextInput
-                id={binaryId}
-                value={settings.binaryPath}
-                placeholder={command}
-                spellCheck={false}
-                onChange={text('binaryPath')}
-              />
-            </SettingField>
-            {home && (
-              <SettingField
-                htmlFor={homeId}
-                label={t(`${key}.homePath.title`, { variable: home.variable })}
-                description={t(`${key}.homePath.description`, {
-                  agent,
-                  folder: home.folder,
-                })}
-              >
-                <TextInput
-                  id={homeId}
-                  value={settings.homePath}
-                  placeholder={home.folder}
-                  spellCheck={false}
-                  onChange={text('homePath')}
-                />
-              </SettingField>
-            )}
-            {launchArgs && (
-              <SettingField
-                htmlFor={argsId}
-                label={t(`${key}.launchArgs.title`)}
-                description={t(`${key}.launchArgs.description`, {
-                  command: launchArgs.command,
-                })}
-              >
-                <TextInput
-                  id={argsId}
-                  value={settings.launchArgs}
-                  placeholder={
-                    launchArgs.example &&
-                    t(`${key}.launchArgs.placeholder`, {
-                      example: launchArgs.example,
-                    })
-                  }
-                  spellCheck={false}
-                  onChange={text('launchArgs')}
-                />
-              </SettingField>
-            )}
-          </FieldGroup>
-        </AccordionItem>
-      </Accordion>
-    </FieldGroup>
-  );
-};
-
-/** The agents the panel can run, what a new conversation starts with, and its starter prompts. */
+/** What a new conversation starts with, the agents it can run, and the folders they work with. */
 export const AgentSection = () => {
   const settings = useSelector(({ agentSettings }: RootState) => agentSettings);
   const dispatch = useDispatch<Dispatch<RootAction>>();
@@ -255,7 +68,6 @@ export const AgentSection = () => {
   const folderId = useId();
   const codeFoldersId = useId();
   const promptsId = useId();
-  const providersId = useId();
   const [statuses, checkAgain] = useProviderStatuses(settings.providers);
 
   const change = (payload: Partial<AgentSettings>) =>
@@ -272,6 +84,9 @@ export const AgentSection = () => {
 
   return (
     <Box is='form' onSubmit={(event) => event.preventDefault()}>
+      <SettingGroupTitle>
+        {t('settings.options.agentGroups.conversations')}
+      </SettingGroupTitle>
       <FieldGroup>
         <SettingField
           htmlFor={providerId}
@@ -309,100 +124,6 @@ export const AgentSection = () => {
           />
         </SettingField>
         <SettingField
-          htmlFor={folderId}
-          label={t('settings.options.agentWorkingFolder.title')}
-          description={t('settings.options.agentWorkingFolder.description')}
-        >
-          <TextInput
-            id={folderId}
-            value={settings.workingFolder}
-            placeholder={t('settings.options.agentWorkingFolder.placeholder')}
-            spellCheck={false}
-            onChange={(event: ChangeEvent<HTMLInputElement>) =>
-              change({ workingFolder: event.currentTarget.value })
-            }
-          />
-        </SettingField>
-        <SettingField
-          htmlFor={codeFoldersId}
-          label={t('settings.options.agentCodeFolders.title')}
-          description={t('settings.options.agentCodeFolders.description')}
-        >
-          <Box display='flex' flexDirection='column' gap={8} width='full'>
-            {settings.codeFolders.map((folder, index) => {
-              const changeFolder = (folderChange: Partial<AgentCodeFolder>) =>
-                change({
-                  codeFolders: settings.codeFolders.map((other, at) =>
-                    at === index ? { ...other, ...folderChange } : other
-                  ),
-                });
-              return (
-                <Box key={index} display='flex' alignItems='center' gap={8}>
-                  <Box display='flex' flexGrow={3} flexBasis={0} minWidth={0}>
-                    <TextInput
-                      id={index === 0 ? codeFoldersId : undefined}
-                      aria-label={t('settings.options.agentCodeFolders.path')}
-                      value={folder.path}
-                      placeholder={t(
-                        'settings.options.agentWorkingFolder.placeholder'
-                      )}
-                      spellCheck={false}
-                      onChange={(event: ChangeEvent<HTMLInputElement>) =>
-                        changeFolder({ path: event.currentTarget.value })
-                      }
-                    />
-                  </Box>
-                  <Box display='flex' flexGrow={2} flexBasis={0} minWidth={0}>
-                    <TextInput
-                      aria-label={t('settings.options.agentCodeFolders.about')}
-                      value={folder.about}
-                      placeholder={t('settings.options.agentCodeFolders.about')}
-                      onChange={(event: ChangeEvent<HTMLInputElement>) =>
-                        changeFolder({ about: event.currentTarget.value })
-                      }
-                    />
-                  </Box>
-                  <IconButton
-                    icon='trash'
-                    small
-                    title={t('settings.options.agentCodeFolders.remove')}
-                    aria-label={t('settings.options.agentCodeFolders.remove')}
-                    onClick={() =>
-                      change({
-                        codeFolders: settings.codeFolders.filter(
-                          (_, at) => at !== index
-                        ),
-                      })
-                    }
-                  />
-                </Box>
-              );
-            })}
-            <Box>
-              <Button
-                id={
-                  settings.codeFolders.length === 0 ? codeFoldersId : undefined
-                }
-                small
-                secondary
-                onClick={async () => {
-                  const chosen = await invoke('agent/choose-folder');
-                  if (chosen) {
-                    change({
-                      codeFolders: [
-                        ...settings.codeFolders,
-                        { path: chosen, about: '' },
-                      ],
-                    });
-                  }
-                }}
-              >
-                {t('settings.options.agentCodeFolders.add')}
-              </Button>
-            </Box>
-          </Box>
-        </SettingField>
-        <SettingField
           htmlFor={promptsId}
           label={t('settings.options.agentStarterPrompts.title')}
           description={t('settings.options.agentStarterPrompts.description')}
@@ -424,45 +145,91 @@ export const AgentSection = () => {
                 }
               />
             </Box>
-            <Box>
-              <Button
-                small
-                secondary
-                disabled={settings.starterPrompts === undefined}
-                onClick={() => change({ starterPrompts: undefined })}
-              >
-                {t('settings.options.agentStarterPrompts.restore')}
-              </Button>
-            </Box>
+            {settings.starterPrompts !== undefined && (
+              <Box>
+                <Button
+                  small
+                  secondary
+                  icon='refresh'
+                  onClick={() => change({ starterPrompts: undefined })}
+                >
+                  {t('settings.options.agentStarterPrompts.restore')}
+                </Button>
+              </Box>
+            )}
           </Box>
         </SettingField>
       </FieldGroup>
-      {AGENT_PROVIDERS.map((provider) => (
-        <Box key={provider}>
-          <SettingGroupDivider />
-          {renderProviderFields({
-            provider,
-            settings: settings.providers[provider],
-            status:
-              statuses === null
-                ? null
-                : statuses.find((status) => status.provider === provider),
-            onChange: (providerChange) =>
-              change({
-                providers: {
-                  ...settings.providers,
-                  [provider]: {
-                    ...settings.providers[provider],
-                    ...providerChange,
+
+      <SettingGroupDivider />
+
+      <SettingGroupTitle
+        description={t('settings.options.agentGroups.agentsDescription')}
+      >
+        {t('settings.options.agentGroups.agents')}
+      </SettingGroupTitle>
+      <Box display='flex' flexDirection='column' gap={8}>
+        {AGENT_PROVIDERS.map((provider, index) => (
+          <Fragment key={provider}>
+            {index > 0 && <Divider />}
+            <AgentProviderBlock
+              provider={provider}
+              settings={settings.providers[provider]}
+              status={
+                statuses === null
+                  ? null
+                  : statuses.find((status) => status.provider === provider)
+              }
+              onChange={(providerChange) =>
+                change({
+                  providers: {
+                    ...settings.providers,
+                    [provider]: {
+                      ...settings.providers[provider],
+                      ...providerChange,
+                    },
                   },
-                },
-              }),
-            onCheckAgain: checkAgain,
-            t,
-            idPrefix: providersId,
-          })}
-        </Box>
-      ))}
+                })
+              }
+              onCheckAgain={checkAgain}
+            />
+          </Fragment>
+        ))}
+      </Box>
+
+      <SettingGroupDivider />
+
+      <SettingGroupTitle>
+        {t('settings.options.agentGroups.folders')}
+      </SettingGroupTitle>
+      <FieldGroup>
+        <SettingField
+          htmlFor={folderId}
+          label={t('settings.options.agentWorkingFolder.title')}
+          description={t('settings.options.agentWorkingFolder.description')}
+        >
+          <TextInput
+            id={folderId}
+            value={settings.workingFolder}
+            placeholder={t('settings.options.agentWorkingFolder.placeholder')}
+            spellCheck={false}
+            onChange={(event: ChangeEvent<HTMLInputElement>) =>
+              change({ workingFolder: event.currentTarget.value })
+            }
+          />
+        </SettingField>
+        <SettingField
+          htmlFor={codeFoldersId}
+          label={t('settings.options.agentCodeFolders.title')}
+          description={t('settings.options.agentCodeFolders.description')}
+        >
+          <AgentCodeFolders
+            id={codeFoldersId}
+            folders={settings.codeFolders}
+            onChange={(codeFolders) => change({ codeFolders })}
+          />
+        </SettingField>
+      </FieldGroup>
     </Box>
   );
 };

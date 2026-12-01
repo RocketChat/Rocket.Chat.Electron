@@ -1,4 +1,4 @@
-import { Box, Button, ProgressBar } from '@rocket.chat/fuselage';
+import { Box, Button, Callout, ProgressBar } from '@rocket.chat/fuselage';
 import type { TFunction } from 'i18next';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -65,26 +65,12 @@ export const AgentProviderDetails = ({
   const now = Date.now();
 
   return (
-    <Box display='flex' flexDirection='column' gap={8}>
+    <Box display='flex' flexDirection='column' gap={12}>
       {update && (
-        <Box display='flex' flexDirection='column' gap={4}>
-          <Box fontScale='c1' color='default'>
-            {t(`${key}.update.available`, { version: update.version })}
-          </Box>
-          <Box display='flex' alignItems='center' gap={8}>
-            <Box
-              is='code'
-              fontScale='c1'
-              color='default'
-              backgroundColor='tint'
-              paddingInline={8}
-              paddingBlock={4}
-              borderRadius={4}
-              flexGrow={1}
-              withTruncatedText
-            >
-              {update.command}
-            </Box>
+        <Callout
+          type='info'
+          title={t(`${key}.update.available`, { version: update.version })}
+          actions={
             <Button
               small
               secondary
@@ -95,8 +81,22 @@ export const AgentProviderDetails = ({
             >
               {copied ? t(`${key}.update.copied`) : t(`${key}.update.copy`)}
             </Button>
+          }
+        >
+          <Box
+            is='code'
+            fontFamily='mono'
+            fontScale='c1'
+            color='default'
+            backgroundColor='tint'
+            paddingInline='x8'
+            paddingBlock='x4'
+            borderRadius='x4'
+            withTruncatedText
+          >
+            {update.command}
           </Box>
-        </Box>
+        </Callout>
       )}
       {details === undefined && (
         <Box fontScale='c1' color='hint'>
@@ -108,33 +108,47 @@ export const AgentProviderDetails = ({
           {t(`${key}.usage.unavailable`)}
         </Box>
       )}
-      {usage?.map((window) => {
-        const left = Math.round(100 - window.usedPercent);
-        const label = windowLabel(window, t);
-        return (
-          <Box
-            key={`${window.kind}-${window.model ?? ''}`}
-            display='flex'
-            flexDirection='column'
-            gap={4}
-          >
-            <Box fontScale='c1' color='default'>
-              {window.resetsAt === null
-                ? t(`${key}.usage.leftNoReset`, { label, left })
-                : t(`${key}.usage.left`, {
-                    label,
-                    left,
-                    resets: resetsIn(window.resetsAt, now, i18n.language),
-                  })}
-            </Box>
-            <ProgressBar
-              percentage={left}
-              variant={left <= 10 ? 'danger' : 'info'}
-              aria-label={label}
-            />
-          </Box>
-        );
-      })}
+      {!!usage?.length && (
+        // One column for each limit; they wrap below each other in a narrow window.
+        <Box display='flex' flexWrap='wrap' gap={16}>
+          {usage.map((window) => {
+            const left = Math.round(100 - window.usedPercent);
+            const label = windowLabel(window, t);
+            return (
+              <Box
+                key={`${window.kind}-${window.model ?? ''}`}
+                display='flex'
+                flexDirection='column'
+                gap={4}
+                flexGrow={1}
+                flexBasis='0'
+                minWidth='x160'
+              >
+                <Box display='flex' justifyContent='space-between' gap={8}>
+                  <Box fontScale='c1' color='default' withTruncatedText>
+                    {label}
+                  </Box>
+                  <Box fontScale='c1' color='default' flexShrink={0}>
+                    {t(`${key}.usage.left`, { left })}
+                  </Box>
+                </Box>
+                <ProgressBar
+                  percentage={left}
+                  variant={left <= 10 ? 'danger' : 'info'}
+                  aria-label={label}
+                />
+                {window.resetsAt !== null && (
+                  <Box fontScale='c1' color='hint' withTruncatedText>
+                    {t(`${key}.usage.resets`, {
+                      resets: resetsIn(window.resetsAt, now, i18n.language),
+                    })}
+                  </Box>
+                )}
+              </Box>
+            );
+          })}
+        </Box>
+      )}
     </Box>
   );
 };

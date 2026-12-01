@@ -63,10 +63,12 @@ describe('AgentProviderDetails', () => {
 
     expect(screen.getByText(`${key}.usage.checking`)).toBeInTheDocument();
     expect(
-      await screen.findByText(
-        `${key}.usage.leftNoReset {"label":"${key}.usage.weekly · Opus","left":8}`
-      )
+      await screen.findByText(`${key}.usage.weekly · Opus`)
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(`${key}.usage.left {"left":8}`)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(new RegExp(`${key}.usage.resets`))).toBeNull();
   });
 
   it('says when the login reports no usage', async () => {

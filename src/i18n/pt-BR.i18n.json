@@ -357,6 +357,12 @@
           "closed": "Fechado"
         }
       },
+      "agentGroups": {
+        "conversations": "Novas conversas",
+        "folders": "Pastas",
+        "agents": "Agentes",
+        "agentsDescription": "Os agentes que o painel pode usar. Cada agente roda neste computador com o próprio login."
+      },
       "agentDefaultProvider": {
         "title": "Agente padrão",
         "description": "O agente de uma nova conversa. Você pode escolher outro no menu de modelos do campo de mensagem."
@@ -372,10 +378,10 @@
       },
       "agentCodeFolders": {
         "title": "Pastas de código",
-        "description": "Pastas de código que o agente lê para responder perguntas sobre os projetos delas. Descreva o que cada pasta contém, por exemplo \"o app desktop\", para o agente consultar a pasta certa. O Claude Code não pode alterar essas pastas em nenhum modo de acesso. Os outros agentes só recebem a instrução de não alterá-las.",
-        "path": "Pasta",
-        "about": "O que contém",
-        "remove": "Remover pasta",
+        "description": "Pastas de código que o agente lê para responder perguntas sobre os projetos delas. Descreva cada pasta, para o agente consultar a pasta certa. O Claude Code não pode alterar essas pastas em nenhum modo de acesso. Os outros agentes só recebem a instrução de não alterá-las.",
+        "about": "O que {{folder}} contém",
+        "aboutPlaceholder": "O que contém, por exemplo: o app desktop",
+        "remove": "Remover {{folder}}",
         "add": "Adicionar pasta"
       },
       "agentStarterPrompts": {
@@ -386,20 +392,19 @@
       "agentProvider": {
         "status": {
           "checking": "Verificando…",
-          "ready": "Pronto, versão {{version}}",
-          "readyNoVersion": "Pronto",
+          "ready": "Pronto",
+          "signedIn": "Conectado",
+          "notSignedIn": "Não conectado",
+          "notInstalled": "Não instalado",
           "unavailable": "Indisponível",
-          "authenticated": "Autenticado · {{method}} · versão {{version}}",
-          "authenticatedNoVersion": "Autenticado · {{method}}",
-          "disabled": "Desativado"
+          "disabled": "Desligado",
+          "version": "Versão {{version}}"
         },
+        "offHint": "Ligue para oferecer o {{agent}} no painel do agente.",
         "checkAgain": "Verificar novamente",
         "checkAgainAgent": "Verificar {{agent}} novamente",
-        "enabled": {
-          "title": "Ativado",
-          "description": "Oferece o {{agent}} no painel do agente."
-        },
         "options": "Opções de inicialização",
+        "optionsAgent": "Opções de inicialização do {{agent}}",
         "binaryPath": {
           "title": "Caminho do executável",
           "description": "O executável do {{agent}}. Deixe vazio para usar o que está no seu PATH."
@@ -414,7 +419,7 @@
           "placeholder": "ex.: {{example}}"
         },
         "update": {
-          "available": "A versão {{version}} está disponível. Atualize com este comando:",
+          "available": "A versão {{version}} está disponível",
           "copy": "Copiar comando",
           "copied": "Copiado"
         },
@@ -424,8 +429,8 @@
           "session": "Sessão",
           "weekly": "Semanal",
           "monthly": "Mensal",
-          "left": "{{label}}: {{left}}% restante · reinicia {{resets}}",
-          "leftNoReset": "{{label}}: {{left}}% restante"
+          "left": "{{left}}% restante",
+          "resets": "Reinicia {{resets}}"
         }
       }
     },

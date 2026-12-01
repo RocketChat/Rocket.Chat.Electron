@@ -23,6 +23,7 @@ import type {
   AgentProviderDetails,
   AgentProviderStatus,
   AgentRuntimeMode,
+  AgentSettings,
 } from '../../../agent/common';
 import {
   AGENT_PROVIDERS,
@@ -61,6 +62,8 @@ const USAGE_MAX_AGE = 60_000;
 const usageAskedAt = new Map<AgentProvider, number>();
 /** At this share left or less, a limit turns red and its agent gets a dot in the rail. */
 const LOW_LEFT = 10;
+// One empty list for every render, so the selector result stays equal with no favorites.
+const NO_FAVORITES: NonNullable<AgentSettings['favoriteModels']> = [];
 
 type Tab = AgentProvider | 'favorites';
 
@@ -100,7 +103,8 @@ export const ConfigMenu = ({
 }: ConfigMenuProps) => {
   const { t, i18n } = useTranslation();
   const favorites = useSelector(
-    ({ agentSettings }: RootState) => agentSettings.favoriteModels ?? []
+    ({ agentSettings }: RootState) =>
+      agentSettings.favoriteModels ?? NO_FAVORITES
   );
   const dispatch = useDispatch<Dispatch<RootAction>>();
   const [isOpen, setIsOpen] = useState(false);

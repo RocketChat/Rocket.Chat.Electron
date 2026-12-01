@@ -6,7 +6,7 @@ import type {
 import { clipboard, Menu } from 'electron';
 import i18next from 'i18next';
 
-import { linkForContextMenu } from '../../../agent/common';
+import { linkForContextMenu, MESSAGE_ELEMENT } from '../../../agent/common';
 import { handOffToAgent, isAgentEnabled } from '../../../agent/main/views';
 import { isProtocolAllowed } from '../../../navigation/main';
 import {
@@ -174,7 +174,7 @@ const findMessageIdAt = (
   const zoom = webContents.getZoomFactor() || 1;
   return webContents
     .executeJavaScript(
-      `document.elementFromPoint(${x / zoom}, ${y / zoom})?.closest('[data-id]')?.getAttribute('data-id') ?? null`
+      `document.elementFromPoint(${x / zoom}, ${y / zoom})?.closest(${JSON.stringify(MESSAGE_ELEMENT)})?.getAttribute('data-id') ?? null`
     )
     .catch(() => null);
 };

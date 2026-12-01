@@ -374,6 +374,12 @@ export const viewLinkOf = (
 };
 
 /**
+ * The message element of the web client. An image in a message carries the file ID in
+ * its own `data-id`, so a plain `[data-id]` can name the file instead of the message.
+ */
+export const MESSAGE_ELEMENT = '[role="listitem"][data-id]';
+
+/**
  * The link for what the user right-clicked: the message under the cursor when there is
  * one, else a workspace link under the cursor, else the room that is open.
  */

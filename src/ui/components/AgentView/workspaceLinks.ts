@@ -10,8 +10,9 @@ export type WorkspaceLinkChip = {
 
 const ROOM_PATH =
   /^\/(channel|group|direct)\/([^/?#]+)(?:\/thread\/([^/?#]+))?\/?$/;
-// A direct message link holds the other user's username or the room id, which joins two user ids.
-const DIRECT_ROOM_ID = /^[A-Za-z0-9]{34}$/;
+// A direct message link holds the other user's username or the room id. The id of a
+// two-person room joins two user ids, and a group direct message has its own id.
+const DIRECT_ROOM_ID = /^(?:[A-Za-z0-9]{34}|[0-9a-f]{24})$/;
 
 /** What a chip shows for a link to a room, message or thread of an added workspace. */
 export const chipForWorkspaceLink = (

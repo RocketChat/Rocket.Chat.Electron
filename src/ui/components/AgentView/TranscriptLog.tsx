@@ -8,7 +8,7 @@ import { ToolGroupRow } from './ToolGroupRow';
 import { TranscriptRow } from './TranscriptRow';
 import { WorkRow } from './WorkRow';
 import type { TranscriptItem } from './transcript';
-import { foldTurns } from './transcript';
+import { foldTurns, withViewRooms } from './transcript';
 
 // Within this distance of the end the view still counts as following the stream.
 const FOLLOW_ZONE_PX = 48;
@@ -40,7 +40,7 @@ export const TranscriptLog = ({
   // True while the reader is above the follow zone, so the jump control shows.
   const [isAway, setIsAway] = useState(false);
   const items = useMemo(
-    () => foldTurns(entries, isWorking),
+    () => foldTurns(withViewRooms(entries), isWorking),
     [entries, isWorking]
   );
 

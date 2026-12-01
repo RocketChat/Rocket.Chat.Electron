@@ -25,6 +25,11 @@ describe('chipForWorkspaceLink', () => {
       `https://chat.example.com/direct/${'a'.repeat(17)}${'B'.repeat(17)}?msg=x`,
       { kind: 'message' },
     ],
+    // A group direct message.
+    [
+      'https://chat.example.com/direct/69664bc87fbb8044a00d5b46?msg=x',
+      { kind: 'message' },
+    ],
   ])('%s', (href, chip) => {
     expect(chipForWorkspaceLink(href, WORKSPACES)).toEqual(chip);
   });

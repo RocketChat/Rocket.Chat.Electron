@@ -45,6 +45,41 @@ export type ToolData = {
   endedAt?: number;
 };
 
+// The room of a workspace link, so a message or thread link matches the view of its room.
+const roomKeyOf = (url: string): string | undefined => {
+  try {
+    const { origin, pathname } = new URL(url);
+    return `${origin}${pathname.replace(/\/thread\/[^/]+\/?$/, '')}`;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * Names the room of each workspace link that a tool opened from the view that the user's
+ * messages carried. A direct message has no name in the workspace, only in the view.
+ */
+export const withViewRooms = (entries: AgentEntry[]): AgentEntry[] => {
+  const labels = new Map<string, string>();
+  return entries.map((entry) => {
+    const view = (entry.data as { view?: { link?: string; label?: string } })
+      ?.view;
+    const key = view?.link && roomKeyOf(view.link);
+    if (entry.kind === 'user' && key && view?.label)
+      labels.set(key, view.label);
+    const data = entry.data as ToolData | undefined;
+    if (entry.kind !== 'tool' || data?.room || !data?.input) return entry;
+    let url: unknown;
+    try {
+      ({ url } = JSON.parse(data.input));
+    } catch {
+      return entry;
+    }
+    const room = typeof url === 'string' && labels.get(roomKeyOf(url) ?? '');
+    return room ? { ...entry, data: { ...data, room } } : entry;
+  });
+};
+
 export type TranscriptItem =
   | { entry: AgentEntry }
   | { tools: AgentEntry[] }

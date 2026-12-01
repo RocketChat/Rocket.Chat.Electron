@@ -60,6 +60,26 @@ describe('toolLabel', () => {
     );
   });
 
+  it('names a direct message link from the room that the row carries', () => {
+    const url =
+      'https://chat.example.com/direct/69664bc87fbb8044a00d5b46?msg=M1';
+
+    expect(
+      toolLabel(
+        'rocketchat: open_url',
+        JSON.stringify({ url }),
+        workspaces,
+        'Ann Brown, Carl Diaz'
+      )
+    ).toEqual({
+      key: 'open_message',
+      values: { room: 'Ann Brown, Carl Diaz' },
+    });
+    expect(
+      toolLabel('rocketchat: open_url', JSON.stringify({ url }), workspaces)
+    ).toEqual({ key: 'openLink' });
+  });
+
   it('names the room that the result of a read by room ID names', () => {
     expect(
       toolLabel(

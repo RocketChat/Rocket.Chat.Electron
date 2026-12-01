@@ -50,8 +50,10 @@ export const toolLabel = (
     case 'open_url': {
       const url = text(args.url);
       const chip = url ? chipForWorkspaceLink(url, workspaceUrls) : undefined;
-      if (!chip?.room) return { key: 'openLink' };
-      return { key: `open_${chip.kind}`, values: { room: chip.room } };
+      // A direct message link holds only an ID; the name comes from the result or the view.
+      const name = chip?.room ?? (chip && text(resultRoom));
+      if (!chip || !name) return { key: 'openLink' };
+      return { key: `open_${chip.kind}`, values: { room: name } };
     }
     case 'get_chat_search': {
       const query = text(args.searchText);

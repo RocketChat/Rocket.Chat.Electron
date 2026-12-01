@@ -8,6 +8,7 @@ import {
   permissionRequestId,
   sortPermissionOptions,
   turnStartedAt,
+  withViewRooms,
 } from './transcript';
 
 const entry = (overrides: Partial<AgentEntry>): AgentEntry => ({
@@ -282,5 +283,43 @@ describe('foldTurns', () => {
       { entry: note },
       { entry: answer },
     ]);
+  });
+});
+
+describe('withViewRooms', () => {
+  const DM = 'https://chat.example.com/direct/69664bc87fbb8044a00d5b46';
+  const user = entry({
+    kind: 'user',
+    ref: 'user:1',
+    data: { view: { link: DM, label: 'Ann Brown, Carl Diaz' } },
+  });
+  const tool = (url: string, room?: string) =>
+    entry({
+      kind: 'tool',
+      ref: `tool:${url}`,
+      text: 'rocketchat: open_url',
+      data: { status: 'failed', input: JSON.stringify({ url }), room },
+    });
+
+  it('names a link to the room of the view, for a message and a thread', () => {
+    const [, message, thread] = withViewRooms([
+      user,
+      tool(`${DM}?msg=M1`),
+      tool(`${DM}/thread/T1`),
+    ]);
+
+    expect(message.data).toMatchObject({ room: 'Ann Brown, Carl Diaz' });
+    expect(thread.data).toMatchObject({ room: 'Ann Brown, Carl Diaz' });
+  });
+
+  it('keeps the room of a result, and names no link to another room', () => {
+    const [, named, other] = withViewRooms([
+      user,
+      tool(`${DM}?msg=M1`, 'From the result'),
+      tool('https://chat.example.com/direct/aaaaaaaaaaaaaaaaaaaaaaaa?msg=M2'),
+    ]);
+
+    expect(named.data).toMatchObject({ room: 'From the result' });
+    expect((other.data as { room?: string }).room).toBeUndefined();
   });
 });

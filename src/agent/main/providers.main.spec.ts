@@ -9,7 +9,7 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 
-import type { AgentProviderSettings } from '../common';
+import type { AgentProviderDetails, AgentProviderSettings } from '../common';
 import { connectCodex } from './codex';
 import type { ConnectionHandlers } from './connection';
 import { connectAcp } from './connection';
@@ -23,6 +23,8 @@ import {
   providerStatuses,
   tokenizeArgs,
 } from './providers';
+import type * as Providers from './providers';
+import { openAgentStore } from './store';
 
 let mockSearchPath = '';
 const mockReadLoginShellPath = jest.fn(() => Promise.resolve(mockSearchPath));
@@ -407,5 +409,59 @@ describe('login labels', () => {
     );
     expect(grokAuthLabel({ XAI_API_KEY: ' ' }, loggedIn)).toBe('Grok account');
     expect(grokAuthLabel({}, 'Default model: grok-4.7')).toBeNull();
+  });
+});
+
+describe('saved provider details', () => {
+  const file = path.join(dir, 'conversations.db');
+  const turnedOff = settings({ enabled: false, launchArgs: '--key s3cret' });
+  // A new start of the app: a new module and a new connection to the same database.
+  const restart = () => {
+    let fresh: typeof Providers | undefined;
+    jest.isolateModules(() => {
+      fresh = jest.requireActual<typeof Providers>('./providers');
+    });
+    const store = openAgentStore(file);
+    fresh!.keepProviderDetailsIn(() => store);
+    return { ...fresh!, store };
+  };
+
+  it('shows the last usage after a restart, without the launch arguments', async () => {
+    const first = restart();
+    await first.providerDetails('grok', turnedOff);
+    const saved = first.store.getSetting<{
+      key: string;
+      details: AgentProviderDetails;
+    }>('providerDetails:grok');
+    expect(JSON.stringify(saved)).not.toContain('s3cret');
+
+    const now = Date.now();
+    first.store.setSetting('providerDetails:grok', {
+      ...saved,
+      details: {
+        ...saved!.details,
+        usage: [
+          { kind: 'session', usedPercent: 60, resetsAt: now - 60_000 },
+          { kind: 'weekly', usedPercent: 30, resetsAt: now + 60 * 60_000 },
+        ],
+      },
+    });
+    first.store.close();
+
+    const second = restart();
+    expect(second.lastProviderDetails('grok', turnedOff)).toEqual({
+      provider: 'grok',
+      update: null,
+      usage: [
+        // Past its reset, the session starts again.
+        { kind: 'session', usedPercent: 0, resetsAt: null },
+        { kind: 'weekly', usedPercent: 30, resetsAt: now + 60 * 60_000 },
+      ],
+    });
+    // Other settings may name another agent or login.
+    expect(
+      second.lastProviderDetails('grok', { ...turnedOff, launchArgs: '' })
+    ).toBeNull();
+    second.store.close();
   });
 });

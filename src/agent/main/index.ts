@@ -56,6 +56,7 @@ import {
   searchMentions,
 } from './mentions';
 import {
+  keepProviderDetailsIn,
   providerCommand,
   lastProviderDetails,
   providerDetails,
@@ -295,6 +296,8 @@ const encrypt = (token: string): AgentCredentials['token'] =>
   safeStorage.encryptString(token).toString('base64');
 
 export const setupAgent = () => {
+  keepProviderDetailsIn(getStore);
+
   handle('agent/attach-view', async (webContents) => {
     views.add(webContents);
     webContents.once('destroyed', () => {

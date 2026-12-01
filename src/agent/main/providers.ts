@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { access, constants } from 'node:fs/promises';
 import { promisify } from 'node:util';
 
@@ -22,6 +23,7 @@ import { expandHome } from './codeFolders';
 import { connectCodex } from './codex';
 import { connectAcp } from './connection';
 import type { AgentCommand } from './manager';
+import type { AgentStore } from './store';
 import { isOlder, latestVersion, readUsage, updateCommand } from './usage';
 
 const run = promisify(execFile);
@@ -388,18 +390,47 @@ export const providerCommand = async (
   return command(runtimeMode, readFolders);
 };
 
-const lastDetails = new Map<
-  AgentProvider,
-  { key: string; details: AgentProviderDetails }
->();
+type DetailsStore = Pick<AgentStore, 'getSetting' | 'setSetting'>;
+type SavedDetails = { key: string; details: AgentProviderDetails };
+
+let getDetailsStore: (() => DetailsStore) | null = null;
+
+/** Keeps the last answers in the agent's database, so that the usage shows at once after a new start of the app. */
+export const keepProviderDetailsIn = (getStore: () => DetailsStore) => {
+  getDetailsStore = getStore;
+};
+
+const detailsKey = (provider: AgentProvider) => `providerDetails:${provider}`;
+
+// A hash, so that the database never holds the launch arguments, which can carry a secret.
+const settingsKey = (settings: AgentProviderSettings) =>
+  createHash('sha256').update(JSON.stringify(settings)).digest('hex');
+
+/** A limit past its reset time starts again, so nothing of it is spent before a new answer says so. */
+const withoutPastResets = (
+  details: AgentProviderDetails,
+  now: number
+): AgentProviderDetails => ({
+  ...details,
+  usage:
+    details.usage?.map((window) =>
+      window.resetsAt !== null && window.resetsAt <= now
+        ? { ...window, usedPercent: 0, resetsAt: null }
+        : window
+    ) ?? null,
+});
 
 /** The last answer of `providerDetails` for these settings, shown while a new answer comes; null when there is none. */
 export const lastProviderDetails = (
   provider: AgentProvider,
   settings: AgentProviderSettings
 ) => {
-  const last = lastDetails.get(provider);
-  return last?.key === JSON.stringify(settings) ? last.details : null;
+  const last = getDetailsStore?.().getSetting<SavedDetails>(
+    detailsKey(provider)
+  );
+  return last?.key === settingsKey(settings)
+    ? withoutPastResets(last.details, Date.now())
+    : null;
 };
 
 /** The update and the plan usage of an agent that can start; both stay null when it cannot. */
@@ -408,7 +439,10 @@ export const providerDetails = async (
   settings: AgentProviderSettings
 ): Promise<AgentProviderDetails> => {
   const details = await readDetails(provider, settings);
-  lastDetails.set(provider, { key: JSON.stringify(settings), details });
+  getDetailsStore?.().setSetting(detailsKey(provider), {
+    key: settingsKey(settings),
+    details,
+  } satisfies SavedDetails);
   return details;
 };
 

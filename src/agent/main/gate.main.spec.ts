@@ -154,6 +154,27 @@ describe('createGate', () => {
     ]);
   });
 
+  it('refuses a split DM read tool that would create a DM from a username', async () => {
+    const { upstream, calls } = fakeCore();
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    // The server splits a route with several argument sets into `_by_<keys>` tools.
+    for (const name of [
+      'get_dm_messages_by_username',
+      'get_dm_files_by_username',
+      'get_im_members_by_username',
+    ]) {
+      // eslint-disable-next-line no-await-in-loop -- each call is checked alone
+      const refused = await gate.handle(call(name, { username: 'bob' }));
+      expect(refused?.error?.message).toMatch(/can only read/);
+    }
+    await gate.handle(call('get_dm_messages_by_roomId', { roomId: 'RID' }));
+
+    expect(calls).toEqual([
+      { name: 'get_dm_messages_by_roomId', args: { roomId: 'RID' } },
+    ]);
+  });
+
   it('refuses a batch and every method that is not a read', async () => {
     const upstream = jest.fn<ReturnType<Upstream>, Parameters<Upstream>>(
       async () => null

@@ -62,18 +62,13 @@ export const isReadTool = (name: unknown): name is string =>
   typeof name === 'string' && /^get_[A-Za-z0-9_]+$/.test(name);
 
 // These GET routes create the DM when they get a `username` and no DM exists yet.
-const DM_CREATING_READS = new Set([
-  'get_dm_files',
-  'get_dm_members',
-  'get_dm_messages',
-]);
-
+// The im.* routes are aliases of the dm.* routes, and a route with several argument
+// sets is split into one `_by_<keys>` tool per set.
 export const writesDespiteGet = (
   name: string,
   args: Record<string, unknown>
 ): boolean =>
-  // The im.* routes are aliases of the dm.* routes.
-  DM_CREATING_READS.has(name.replace(/^get_im_/, 'get_dm_')) &&
+  /^get_(?:dm|im)_(?:files|members|messages)(?:_|$)/.test(name) &&
   'username' in args;
 
 const HELPER_TOOLS: McpTool[] = [

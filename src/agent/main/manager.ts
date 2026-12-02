@@ -503,7 +503,10 @@ export const createAgentManager = ({
 
     const agent = (command.connect ?? connectAcp)(child, handlers);
 
+    // A process that the app stops is not a failure, also when it exits with an error code.
+    let closing = false;
     const close = () => {
+      closing = true;
       for (const resolve of permissions.values()) resolve(null);
       agent.close();
       // Else the agent outlives the app.
@@ -605,6 +608,8 @@ export const createAgentManager = ({
 
       // Each session hears the code folders once: a resumed one can have older ones.
       let foldersShown = false;
+      // A Stop can come before the prompt goes out, when the agent has no turn to stop yet.
+      let stopRequested = false;
       const state: Running = {
         provider,
         applyRuntimeMode,
@@ -613,12 +618,14 @@ export const createAgentManager = ({
         permissions,
         close,
         cancel: async () => {
+          stopRequested = true;
           await agent.cancel(activeSessionId);
           // A question that waits for the user would keep the turn open.
           for (const resolve of permissions.values()) resolve(null);
         },
         applyChoices,
         prompt: async (input, turnId) => {
+          stopRequested = false;
           if (input.images?.length && !init.images) {
             emit({
               type: 'status',
@@ -643,18 +650,22 @@ export const createAgentManager = ({
           };
           emit({ type: 'status', conversationId, status: 'working' });
           try {
-            const stopReason = await agent.prompt(
-              activeSessionId,
-              buildPrompt(input, {
-                workspaceUrl: conversation.workspaceUrl,
-                userId,
-                user: state.firstTurn ? await accountUser : undefined,
-                firstTurn: state.firstTurn,
-                codeFolders: foldersShown ? [] : codeFolders,
-              })
-            );
-            state.firstTurn = false;
-            foldersShown = true;
+            const user = state.firstTurn ? await accountUser : undefined;
+            let stopReason: string = 'cancelled';
+            if (!stopRequested) {
+              stopReason = await agent.prompt(
+                activeSessionId,
+                buildPrompt(input, {
+                  workspaceUrl: conversation.workspaceUrl,
+                  userId,
+                  user,
+                  firstTurn: state.firstTurn,
+                  codeFolders: foldersShown ? [] : codeFolders,
+                })
+              );
+              state.firstTurn = false;
+              foldersShown = true;
+            }
             if (workspaceDown) throw workspaceDown;
             if (isCurrent()) {
               emit({ type: 'status', conversationId, status: 'ready' });
@@ -684,8 +695,9 @@ export const createAgentManager = ({
         emit({
           type: 'status',
           conversationId,
-          status: code === 0 || code === null ? 'stopped' : 'error',
-          message: code ? stderrTail.trim().split('\n').pop() : undefined,
+          status: closing || code === 0 || code === null ? 'stopped' : 'error',
+          message:
+            !closing && code ? stderrTail.trim().split('\n').pop() : undefined,
         });
       });
 

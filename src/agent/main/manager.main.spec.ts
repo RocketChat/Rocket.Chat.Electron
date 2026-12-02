@@ -252,7 +252,12 @@ describe('createAgentManager', () => {
     {
       modes = () => CLAUDE_MODES,
       noModes = false,
-    }: { modes?: (mode: AgentRuntimeMode) => AcpModes; noModes?: boolean } = {}
+      getAccountUser,
+    }: {
+      modes?: (mode: AgentRuntimeMode) => AcpModes;
+      noModes?: boolean;
+      getAccountUser?: () => Promise<null>;
+    } = {}
   ) => {
     const script = path.join(dir, 'fake-agent.js');
     writeFileSync(script, FAKE_AGENT);
@@ -274,6 +279,7 @@ describe('createAgentManager', () => {
           connectAcp(child, handlers, modes(runtimeMode)),
       }),
       getSettings: settings && (() => settings),
+      getAccountUser,
     });
     return { store, manager };
   };
@@ -573,6 +579,97 @@ describe('createAgentManager', () => {
     } finally {
       await manager.closeAll();
     }
+  });
+
+  it('ends a turn that the user stops before its prompt goes to the agent', async () => {
+    let accountUserLoaded: (user: null) => void = () => undefined;
+    const { store, manager } = setup(undefined, {
+      // The first prompt waits for the account user, which comes after the Stop.
+      getAccountUser: () =>
+        new Promise((resolve) => {
+          accountUserLoaded = resolve;
+        }),
+    });
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Early stop',
+      agent: 'claude',
+    });
+
+    try {
+      const turn = manager.prompt(conversation.id, { text: 'Hello' });
+      await until(() => statuses().includes('working'));
+      await manager.cancel(conversation.id);
+      accountUserLoaded(null);
+
+      await expect(turn).resolves.toBe('cancelled');
+      expect(statuses().pop()).toBe('ready');
+      const methods = () => requests().map(({ method }) => method);
+      expect(methods()).not.toContain('session/prompt');
+
+      // The next prompt still carries the instructions of a first turn.
+      await expect(
+        manager.prompt(conversation.id, { text: 'Again' })
+      ).resolves.toBe('end_turn');
+      const sent = requests().find(({ method }) => method === 'session/prompt');
+      expect(JSON.stringify(sent?.params.prompt)).toContain(
+        'You cannot send, edit, delete or react'
+      );
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it('reports a closed agent as stopped, also when it exits with an error code', async () => {
+    const script = path.join(dir, 'fake-agent.js');
+    writeFileSync(script, FAKE_AGENT);
+    // Like an agent that taskkill stops on Windows: it exits with code 1.
+    const stopsWithError = path.join(dir, 'stops-with-error.js');
+    writeFileSync(
+      stopsWithError,
+      "const stop = () => { process.stderr.write('Terminated\\n'); process.exit(1); };" +
+        "process.on('SIGTERM', stop); process.stdin.on('end', stop); require('./fake-agent.js');"
+    );
+    const store = openAgentStore(':memory:');
+    const manager = createAgentManager({
+      store,
+      workingDirectory: path.join(dir, 'workspace'),
+      getCredentials: async (workspaceUrl) => ({
+        workspaceUrl,
+        userId: 'U',
+        token: 'T',
+      }),
+      emit: (event) => events.push(event),
+      getCommand: async () => ({
+        command: 'node',
+        args: [stopsWithError, log],
+      }),
+    });
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Close',
+      agent: 'claude',
+    });
+
+    await manager.prompt(conversation.id, { text: 'Hello' });
+    const before = events.length;
+    await manager.close(conversation.id);
+    await until(() =>
+      events
+        .slice(before)
+        .some(
+          (event) =>
+            event.type === 'status' &&
+            (event.status === 'stopped' || event.status === 'error')
+        )
+    );
+    expect(events.slice(before)).toContainEqual({
+      type: 'status',
+      conversationId: conversation.id,
+      status: 'stopped',
+      message: undefined,
+    });
+    expect(statuses()).not.toContain('error');
   });
 
   it('reports a turn that fails, and a start that fails', async () => {

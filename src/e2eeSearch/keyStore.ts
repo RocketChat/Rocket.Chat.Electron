@@ -155,11 +155,7 @@ const sealIndexKey = (key: Buffer, wrapKey: Buffer): string => {
 };
 
 // Undefined when the wrap key is not the one that sealed the index key.
-// Exported for the dev snapshot scan tool, which must not write key.bin.
-export const openIndexKey = (
-  sealed: string,
-  wrapKey: Buffer
-): Buffer | undefined => {
+const openIndexKey = (sealed: string, wrapKey: Buffer): Buffer | undefined => {
   const bytes = Buffer.from(sealed.slice(WRAPPED_PREFIX.length), 'base64');
   if (bytes.length !== IV_BYTES + TAG_BYTES + INDEX_KEY_BYTES) return undefined;
   const kek = keyEncryptionKey(wrapKey);

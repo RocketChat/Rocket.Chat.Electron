@@ -98,9 +98,8 @@ export const isDevTestKeyWrapped = (encrypted: Buffer): boolean => {
   return head.length === MAGIC.length && timingSafeEqual(head, MAGIC);
 };
 
-// Opens a dev test key wrap with the given key. It reads and writes no file,
-// so the snapshot scan tool can use it on a dev profile.
-export const openDevTestKeyWrap = (encrypted: Buffer, key: Buffer): string => {
+// Opens a dev test key wrap with the given key.
+const openDevTestKeyWrap = (encrypted: Buffer, key: Buffer): string => {
   if (!isDevTestKeyWrapped(encrypted)) {
     throw new Error('Error while decrypting');
   }

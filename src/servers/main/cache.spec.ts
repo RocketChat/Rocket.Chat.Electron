@@ -89,14 +89,17 @@ const createMockWebContents = (
     reloadIgnoringCache: jest.fn(() => {
       order.push('reload');
     }),
-    executeJavaScript: jest.fn().mockImplementation(async (code: string) => {
-      order.push('localstorage');
-      return runInNewContext(code, {
-        localStorage,
-        URL,
-        location: { origin: pageOrigin },
-      });
-    }),
+    executeJavaScript: jest.fn(),
+    executeJavaScriptInIsolatedWorld: jest
+      .fn()
+      .mockImplementation(async (_worldId: number, [{ code }]) => {
+        order.push('localstorage');
+        return runInNewContext(code, {
+          localStorage,
+          URL,
+          location: { origin: pageOrigin },
+        });
+      }),
   }) as unknown as WebContents;
   return { guest, localStorage, removeItem, clear, setItem, order };
 };
@@ -147,9 +150,7 @@ describe('servers/cache handleUserLoggedOutDataClearing', () => {
     expect(mockGetWebContentsByServerUrl).toHaveBeenCalledWith(workspace);
     expect(localStorage).toEqual({});
     expect(guest.session.clearCache).toHaveBeenCalledTimes(1);
-    expect(guest.session.clearStorageData).toHaveBeenCalledWith({
-      storages: otherStorages,
-    });
+    expect(guest.session.clearStorageData).toHaveBeenCalledWith();
     expect(guest.reloadIgnoringCache).toHaveBeenCalledTimes(1);
   });
 
@@ -169,30 +170,104 @@ describe('servers/cache handleUserLoggedOutDataClearing', () => {
     expect(mockGetWebContentsByServerUrl).toHaveBeenCalledWith(workspace);
   });
 
-  it('retains scoped consent and catch-up times without a transient opt-out', async () => {
+  it('clears every origin of the partition and writes the scoped catch-up times back', async () => {
     const retained = {
-      [consentKey()]: 'true',
       [syncTimeKey()]: '1234',
-      [consentKey(workspace, 'u2_[]"')]: 'true',
       [syncTimeKey(workspace, 'u2_[]"')]: '5678.5',
-      [consentKey(workspace, 'a'.repeat(129))]: 'true',
+      [syncTimeKey(workspace, 'a'.repeat(129))]: '1',
     };
-    const { guest, localStorage, removeItem, clear, setItem, order } =
+    const { guest, localStorage, clear, setItem, order } =
       createMockWebContents({ ...retained, 'Meteor.loginToken': 'secret' });
 
     await logOut(guest);
 
     expect(localStorage).toEqual(retained);
-    for (const key of Object.keys(retained)) {
-      expect(removeItem).not.toHaveBeenCalledWith(key);
+    expect(guest.session.clearStorageData).toHaveBeenCalledTimes(1);
+    expect(guest.session.clearStorageData).toHaveBeenCalledWith();
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(setItem).toHaveBeenCalledTimes(3);
+    for (const [key, value] of Object.entries(retained)) {
+      expect(setItem).toHaveBeenCalledWith(key, value);
     }
-    expect(removeItem).toHaveBeenCalledWith('Meteor.loginToken');
-    expect(clear).not.toHaveBeenCalled();
-    expect(setItem).not.toHaveBeenCalled();
-    expect(guest.session.clearStorageData).toHaveBeenCalledWith({
-      storages: otherStorages,
+    expect(order).toEqual(['localstorage', 'clear', 'localstorage', 'reload']);
+  });
+
+  it('reads and writes the catch-up times in an isolated world, out of reach of page code', async () => {
+    const { guest } = createMockWebContents({
+      [syncTimeKey()]: '1234',
+      'Meteor.loginToken': 'secret',
     });
-    expect(order).toEqual(['localstorage', 'clear', 'reload']);
+
+    await logOut(guest);
+
+    expect(guest.executeJavaScript).not.toHaveBeenCalled();
+    const isolated = guest.executeJavaScriptInIsolatedWorld as jest.Mock;
+    expect(isolated).toHaveBeenCalledTimes(2);
+    for (const [worldId] of isolated.mock.calls) {
+      expect(worldId).toBeGreaterThan(0);
+    }
+  });
+
+  it('writes back only valid catch-up times from the page result, up to a limit', async () => {
+    const { guest, localStorage } = createMockWebContents();
+    const valid = Array.from({ length: 150 }, (_, i): [string, string] => [
+      syncTimeKey(workspace, `u${i}`),
+      '1234',
+    ]);
+    const isolated = guest.executeJavaScriptInIsolatedWorld as jest.Mock;
+    isolated.mockResolvedValueOnce([
+      ['Meteor.loginToken', 'secret'],
+      [syncTimeKey(workspace, 'bad-value'), 1234],
+      [42, '1234'],
+      [syncTimeKey(workspace, 'long-value'), '1'.repeat(100)],
+      [syncTimeKey('https://other.example/'), '1234'],
+      [syncTimeKey(workspace, 'extra'), '1234', 'extra'],
+      [`${syncTimeKey(workspace, 'long-key')}${' '.repeat(5_000)}`, '1234'],
+      'junk',
+      ...valid,
+    ]);
+
+    await logOut(guest);
+
+    expect(guest.session.clearStorageData).toHaveBeenCalledWith();
+    expect(localStorage).toEqual(Object.fromEntries(valid.slice(0, 100)));
+  });
+
+  it('ignores a page result that is not a list', async () => {
+    const { guest, localStorage } = createMockWebContents({
+      'Meteor.loginToken': 'secret',
+    });
+    (guest.executeJavaScriptInIsolatedWorld as jest.Mock).mockResolvedValueOnce(
+      { [syncTimeKey()]: '1234' }
+    );
+
+    await logOut(guest);
+
+    expect(localStorage).toEqual({});
+    expect(guest.session.clearStorageData).toHaveBeenCalledWith();
+    expect(guest.reloadIgnoringCache).toHaveBeenCalledTimes(1);
+  });
+
+  it('still clears and reloads when the catch-up times cannot be written back', async () => {
+    const { guest, localStorage } = createMockWebContents({
+      [syncTimeKey()]: '1234',
+      'Meteor.loginToken': 'secret',
+    });
+    const isolated = guest.executeJavaScriptInIsolatedWorld as jest.Mock;
+    const read = isolated.getMockImplementation()!;
+    isolated
+      .mockImplementationOnce(read)
+      .mockRejectedValueOnce(new TypeError('page gone'));
+
+    await logOut(guest);
+
+    expect(localStorage).toEqual({});
+    expect(guest.session.clearStorageData).toHaveBeenCalledWith();
+    expect(loggers.e2eeSearch.warn).toHaveBeenCalledWith(
+      'local search metadata not kept after a login data clear',
+      { name: 'TypeError' }
+    );
+    expect(guest.reloadIgnoringCache).toHaveBeenCalledTimes(1);
   });
 
   it('does not retain legacy, malformed, noncanonical, or unrelated metadata', async () => {
@@ -215,64 +290,49 @@ describe('servers/cache handleUserLoggedOutDataClearing', () => {
       ['http://open.rocket.chat/', 'u1'],
     ];
     const entries: Record<string, string> = {
-      [consentKey()]: 'true',
       [syncTimeKey()]: '1234',
       'Meteor.loginToken': 'secret',
       'E2EESearch_OptIn_u1': 'true',
       'E2EESearch_SyncedAt_u1': '1234',
-      'E2EESearch_OptIn_v2_bad': 'true',
       'E2EESearch_SyncedAt_v2_bad': '1234',
-      [`E2EESearch_OptIn_v2_[ "${workspace}", "u1" ]`]: 'true',
+      [`E2EESearch_SyncedAt_v2_[ "${workspace}", "u1" ]`]: '1234',
     };
     for (const scope of invalidScopes) {
-      entries[`E2EESearch_OptIn_v2_${JSON.stringify(scope)}`] = 'true';
       entries[`E2EESearch_SyncedAt_v2_${JSON.stringify(scope)}`] = '1234';
     }
     const { guest, localStorage } = createMockWebContents(entries);
 
     await logOut(guest);
 
-    expect(localStorage).toEqual({
-      [consentKey()]: 'true',
-      [syncTimeKey()]: '1234',
-    });
+    expect(localStorage).toEqual({ [syncTimeKey()]: '1234' });
   });
 
-  it('keeps the search preferences (chosen rooms and pace) of the workspace', async () => {
+  it('removes the search preferences (chosen rooms and pace) of the workspace', async () => {
     const preferences = JSON.stringify({ rooms: ['r1'], pauseSeconds: 3 });
     const { guest, localStorage } = createMockWebContents({
       [preferencesKey()]: preferences,
       [preferencesKey('https://other.example/')]: preferences,
       'E2EESearch_Prefs_v2_bad': preferences,
+      [syncTimeKey()]: '1234',
       'Meteor.loginToken': 'secret',
     });
 
     await logOut(guest);
 
-    expect(localStorage).toEqual({ [preferencesKey()]: preferences });
+    expect(localStorage).toEqual({ [syncTimeKey()]: '1234' });
   });
 
-  it.each(['not json', '[]', 'null', '42', '"rooms"'])(
-    'removes search preferences with the invalid value %j',
-    async (value) => {
-      const { guest, localStorage } = createMockWebContents({
-        [preferencesKey()]: value,
-      });
-      await logOut(guest);
-      expect(localStorage).toEqual({});
-    }
-  );
+  it('removes the consent of the workspace', async () => {
+    const { guest, localStorage } = createMockWebContents({
+      [consentKey()]: 'true',
+      [syncTimeKey()]: '1234',
+      'Meteor.loginToken': 'secret',
+    });
 
-  it.each(['false', 'TRUE', '1', '', ' true '])(
-    'removes consent with the invalid value %j',
-    async (value) => {
-      const { guest, localStorage } = createMockWebContents({
-        [consentKey()]: value,
-      });
-      await logOut(guest);
-      expect(localStorage).toEqual({});
-    }
-  );
+    await logOut(guest);
+
+    expect(localStorage).toEqual({ [syncTimeKey()]: '1234' });
+  });
 
   it.each(['0', '-1', 'NaN', 'Infinity', '-Infinity', '', ' ', '1234ms'])(
     'removes a catch-up time with the invalid value %j',
@@ -288,13 +348,12 @@ describe('servers/cache handleUserLoggedOutDataClearing', () => {
   it('uses the canonical workspace root, not the current page path', async () => {
     const current = 'https://chat.example/a/';
     const retained = {
-      [consentKey(current)]: 'true',
       [syncTimeKey(current)]: '1234',
     };
     const { guest, localStorage } = createMockWebContents(
       {
         ...retained,
-        [consentKey('https://chat.example/b/')]: 'true',
+        [syncTimeKey('https://chat.example/b/')]: '5678',
         [syncTimeKey('https://chat.example/a/settings/')]: '5678',
       },
       'https://chat.example'
@@ -314,7 +373,7 @@ describe('servers/cache handleUserLoggedOutDataClearing', () => {
     `${workspace}#other`,
   ])('retains no metadata for an ambiguous workspace %j', async (url) => {
     const { guest, localStorage } = createMockWebContents({
-      [consentKey()]: 'true',
+      [syncTimeKey()]: '1234',
       'Meteor.loginToken': 'secret',
     });
     await logOut(guest, url);
@@ -323,10 +382,10 @@ describe('servers/cache handleUserLoggedOutDataClearing', () => {
 
   it('ends the login session when selective local storage removal fails', async () => {
     const { guest, localStorage } = createMockWebContents({
-      [consentKey()]: 'true',
+      [syncTimeKey()]: '1234',
       'Meteor.loginToken': 'secret',
     });
-    (guest.executeJavaScript as jest.Mock).mockRejectedValue(
+    (guest.executeJavaScriptInIsolatedWorld as jest.Mock).mockRejectedValue(
       new TypeError('page gone')
     );
 
@@ -344,10 +403,10 @@ describe('servers/cache handleUserLoggedOutDataClearing', () => {
     jest.useFakeTimers();
     try {
       const { guest, localStorage } = createMockWebContents({
-        [consentKey()]: 'true',
+        [syncTimeKey()]: '1234',
         'Meteor.loginToken': 'secret',
       });
-      (guest.executeJavaScript as jest.Mock).mockReturnValue(
+      (guest.executeJavaScriptInIsolatedWorld as jest.Mock).mockReturnValue(
         new Promise(() => undefined)
       );
 
@@ -366,7 +425,7 @@ describe('servers/cache handleUserLoggedOutDataClearing', () => {
   it('clears all storage when the page is not on the workspace origin', async () => {
     const { guest, localStorage } = createMockWebContents(
       {
-        [consentKey()]: 'true',
+        [syncTimeKey()]: '1234',
         'Meteor.loginToken': 'secret',
       },
       'https://sso.example.com'
@@ -389,13 +448,14 @@ describe('servers/cache handleClearCacheDialog', () => {
     handleClearCacheDialog();
   });
 
-  it('retains scoped search metadata in place when it deletes login data', async () => {
+  it('retains scoped search metadata when it deletes login data', async () => {
     const retained = {
-      [consentKey()]: 'true',
       [syncTimeKey()]: '1234',
     };
-    const { guest, localStorage, removeItem, clear, setItem } =
-      createMockWebContents({ ...retained, 'Meteor.loginToken': 'secret' });
+    const { guest, localStorage, setItem } = createMockWebContents({
+      ...retained,
+      'Meteor.loginToken': 'secret',
+    });
     mockFromId.mockReturnValue(guest);
 
     await dispatchAction(CLEAR_CACHE_DIALOG_DELETE_LOGIN_DATA_CLICKED, 9);
@@ -403,12 +463,8 @@ describe('servers/cache handleClearCacheDialog', () => {
     expect(mockFromId).toHaveBeenCalledWith(9);
     expect(mockGetServerUrlByWebContentsId).toHaveBeenCalledWith(9);
     expect(localStorage).toEqual(retained);
-    expect(removeItem).toHaveBeenCalledTimes(1);
-    expect(clear).not.toHaveBeenCalled();
-    expect(setItem).not.toHaveBeenCalled();
-    expect(guest.session.clearStorageData).toHaveBeenCalledWith({
-      storages: otherStorages,
-    });
+    expect(setItem).toHaveBeenCalledTimes(1);
+    expect(guest.session.clearStorageData).toHaveBeenCalledWith();
     expect(guest.reloadIgnoringCache).toHaveBeenCalledTimes(1);
   });
 
@@ -416,9 +472,8 @@ describe('servers/cache handleClearCacheDialog', () => {
     const current = 'https://chat.example/a/';
     const { guest, localStorage } = createMockWebContents(
       {
-        [consentKey(current)]: 'true',
         [syncTimeKey(current)]: '1234',
-        [consentKey('https://chat.example/b/')]: 'true',
+        [syncTimeKey('https://chat.example/b/')]: '5678',
         'Meteor.loginToken': 'secret',
       },
       'https://chat.example'
@@ -430,15 +485,12 @@ describe('servers/cache handleClearCacheDialog', () => {
 
     await dispatchAction(CLEAR_CACHE_DIALOG_DELETE_LOGIN_DATA_CLICKED, 9);
 
-    expect(localStorage).toEqual({
-      [consentKey(current)]: 'true',
-      [syncTimeKey(current)]: '1234',
-    });
+    expect(localStorage).toEqual({ [syncTimeKey(current)]: '1234' });
   });
 
   it('clears login data without retaining metadata if the workspace is unknown', async () => {
     const { guest, localStorage } = createMockWebContents({
-      [consentKey()]: 'true',
+      [syncTimeKey()]: '1234',
       'Meteor.loginToken': 'secret',
     });
     mockFromId.mockReturnValue(guest);
@@ -469,12 +521,11 @@ describe('servers/cache handleClearCacheDialog', () => {
     expect(localStorage).toEqual({});
     expect(order).toEqual(['clear', 'reload']);
     expect(guest.session.clearStorageData).toHaveBeenCalledWith();
-    expect(guest.executeJavaScript).not.toHaveBeenCalled();
+    expect(guest.executeJavaScriptInIsolatedWorld).not.toHaveBeenCalled();
   });
 
   it('leaves login data and search metadata unchanged when it keeps login data', async () => {
     const retained = {
-      [consentKey()]: 'true',
       [syncTimeKey()]: '1234',
       'Meteor.loginToken': 'secret',
     };
@@ -484,7 +535,7 @@ describe('servers/cache handleClearCacheDialog', () => {
     await dispatchAction(CLEAR_CACHE_DIALOG_KEEP_LOGIN_DATA_CLICKED, 9);
 
     expect(localStorage).toEqual(retained);
-    expect(guest.executeJavaScript).not.toHaveBeenCalled();
+    expect(guest.executeJavaScriptInIsolatedWorld).not.toHaveBeenCalled();
     expect(guest.session.clearStorageData).toHaveBeenCalledWith({
       storages: otherStorages,
     });

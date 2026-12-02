@@ -34,43 +34,53 @@ export const clearWebviewStorageKeepingLoginData = async (
   reloadAfterStorageWipe(guestWebContents);
 };
 
+// Logging out must end every login in the partition, including an SSO page or
+// an embedded app on another origin, so the whole session storage goes. The
+// workspace catch-up times survive when the page can hand them over.
 export const clearWebviewStorageDeletingLoginData = async (
   guestWebContents: WebContents,
   keepSearchMetadataForWorkspace?: string
 ) => {
   if (!guestWebContents) return;
   await guestWebContents.session.clearCache();
-  let localStorageCleared = false;
-  if (keepSearchMetadataForWorkspace !== undefined) {
+  const workspace =
+    keepSearchMetadataForWorkspace === undefined
+      ? undefined
+      : canonicalWorkspace(keepSearchMetadataForWorkspace);
+  let kept: SyncTime[] = [];
+  if (workspace) {
     try {
-      await clearLocalStorageKeepingSearchIndexMetadata(
-        guestWebContents,
-        keepSearchMetadataForWorkspace
-      );
-      localStorageCleared = true;
+      kept = await readSearchIndexMetadata(guestWebContents, workspace);
     } catch (error) {
-      // If the page cannot clear login data, the session-wide clear must do it.
-      loggers.e2eeSearch.warn(
-        'local search metadata not kept after a login data clear',
-        summarizeError(error)
-      );
+      warnMetadataNotKept(error);
     }
   }
-  if (localStorageCleared) {
-    await guestWebContents.session.clearStorageData({
-      storages: [
-        'cookies',
-        'indexdb',
-        'filesystem',
-        'shadercache',
-        'serviceworkers',
-        'cachestorage',
-      ],
-    });
-  } else {
-    await guestWebContents.session.clearStorageData();
+  await guestWebContents.session.clearStorageData();
+  if (workspace && kept.length > 0) {
+    try {
+      await runInWorkspacePage(
+        guestWebContents,
+        `(() => {
+    if (location.origin !== ${JSON.stringify(new URL(workspace).origin)}) {
+      throw new Error('wrong origin');
+    }
+    for (const [key, value] of ${JSON.stringify(kept)}) {
+      localStorage.setItem(key, value);
+    }
+  })()`
+      );
+    } catch (error) {
+      warnMetadataNotKept(error);
+    }
   }
   reloadAfterStorageWipe(guestWebContents);
+};
+
+const warnMetadataNotKept = (error: unknown): void => {
+  loggers.e2eeSearch.warn(
+    'local search metadata not kept after a login data clear',
+    summarizeError(error)
+  );
 };
 
 // Match the web client's workspace identity, not a route within the workspace.
@@ -93,68 +103,100 @@ const canonicalWorkspace = (workspaceUrl: string): string | undefined => {
   }
 };
 
-const CLEAR_LOCAL_STORAGE_TIMEOUT_MS = 3_000;
+const PAGE_SCRIPT_TIMEOUT_MS = 3_000;
+// Page code cannot replace the storage functions of an isolated world, and the
+// world still shares the page's storage.
+const SEARCH_METADATA_WORLD_ID = 1032;
 
-// Removing and restoring consent sends a transient opt-out to other pages,
-// which can delete the retained index. Leave valid scoped metadata untouched.
-// A page on another origin, such as an SSO page, holds no workspace metadata.
-const clearLocalStorageKeepingSearchIndexMetadata = async (
+const runInWorkspacePage = async (
   guestWebContents: WebContents,
-  workspaceUrl: string
-): Promise<void> => {
-  const workspace = canonicalWorkspace(workspaceUrl);
+  code: string
+): Promise<unknown> => {
   // Electron holds the script while the page loads, so a stuck page never answers.
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(
-      () => reject(new Error('local storage clear timed out')),
-      CLEAR_LOCAL_STORAGE_TIMEOUT_MS
+      () => reject(new Error('local storage script timed out')),
+      PAGE_SCRIPT_TIMEOUT_MS
     );
   });
   try {
-    await Promise.race([
-      guestWebContents.executeJavaScript(`(() => {
-    const workspace = ${JSON.stringify(workspace ?? null)};
-    if (!workspace || location.origin !== new URL(workspace).origin) {
-      throw new Error('wrong origin');
-    }
-    const consentPrefix = 'E2EESearch_OptIn_v2_';
-    const syncTimePrefix = 'E2EESearch_SyncedAt_v2_';
-    const preferencesPrefix = 'E2EESearch_Prefs_v2_';
-    const keep = (key) => {
-      const prefix = key.startsWith(consentPrefix) ? consentPrefix :
-        key.startsWith(syncTimePrefix) ? syncTimePrefix :
-        key.startsWith(preferencesPrefix) ? preferencesPrefix : undefined;
-      if (!workspace || !prefix) return false;
-      try {
-        const suffix = key.slice(prefix.length);
-        const scope = JSON.parse(suffix);
-        if (!Array.isArray(scope) || scope.length !== 2 ||
-            scope[0] !== workspace || typeof scope[1] !== 'string' ||
-            !scope[1] || JSON.stringify(scope) !== suffix) return false;
-        const value = localStorage.getItem(key);
-        if (prefix === preferencesPrefix) {
-          // The rooms chosen for local search and the indexing pace. Without
-          // them, the next open removes every room from the retained index.
-          const preferences = value === null ? null : JSON.parse(value);
-          return preferences !== null && typeof preferences === 'object' &&
-            !Array.isArray(preferences);
-        }
-        return prefix === consentPrefix ? value === 'true' :
-          value !== null && Number.isFinite(Number(value)) && Number(value) > 0;
-      } catch {
-        return false;
-      }
-    };
-    for (const key of Object.keys(localStorage)) {
-      if (!keep(key)) localStorage.removeItem(key);
-    }
-  })()`),
+    return await Promise.race([
+      guestWebContents.executeJavaScriptInIsolatedWorld(
+        SEARCH_METADATA_WORLD_ID,
+        [{ code }]
+      ),
       timeout,
     ]);
   } finally {
     clearTimeout(timer);
   }
+};
+
+type SyncTime = [key: string, value: string];
+
+const SYNC_TIME_PREFIX = 'E2EESearch_SyncedAt_v2_';
+const MAX_KEPT_SYNC_TIMES = 100;
+const MAX_SYNC_TIME_KEY_LENGTH = 2_048;
+const MAX_SYNC_TIME_VALUE_LENGTH = 64;
+
+// The page result is untrusted: keep only a positive time scoped to exactly
+// this workspace and a user.
+const isSyncTimeOf =
+  (workspace: string) =>
+  (entry: unknown): entry is SyncTime => {
+    if (!Array.isArray(entry) || entry.length !== 2) return false;
+    const [key, value]: unknown[] = entry;
+    if (
+      typeof key !== 'string' ||
+      typeof value !== 'string' ||
+      key.length > MAX_SYNC_TIME_KEY_LENGTH ||
+      value.length > MAX_SYNC_TIME_VALUE_LENGTH ||
+      !key.startsWith(SYNC_TIME_PREFIX)
+    ) {
+      return false;
+    }
+    const suffix = key.slice(SYNC_TIME_PREFIX.length);
+    try {
+      const scope: unknown = JSON.parse(suffix);
+      if (
+        !Array.isArray(scope) ||
+        scope.length !== 2 ||
+        scope[0] !== workspace ||
+        typeof scope[1] !== 'string' ||
+        !scope[1] ||
+        JSON.stringify(scope) !== suffix
+      ) {
+        return false;
+      }
+    } catch {
+      return false;
+    }
+    const time = Number(value);
+    return Number.isFinite(time) && time > 0;
+  };
+
+// Keep the valid catch-up times of this workspace. The retained sealed index
+// needs them, so the next open does not index every room again.
+// A page on another origin, such as an SSO page, holds no workspace metadata.
+const readSearchIndexMetadata = async (
+  guestWebContents: WebContents,
+  workspace: string
+): Promise<SyncTime[]> => {
+  const result = await runInWorkspacePage(
+    guestWebContents,
+    `(() => {
+    if (location.origin !== ${JSON.stringify(new URL(workspace).origin)}) {
+      throw new Error('wrong origin');
+    }
+    const prefix = ${JSON.stringify(SYNC_TIME_PREFIX)};
+    return Object.keys(localStorage)
+      .filter((key) => key.startsWith(prefix))
+      .map((key) => [key, localStorage.getItem(key)]);
+  })()`
+  );
+  if (!Array.isArray(result)) return [];
+  return result.filter(isSyncTimeOf(workspace)).slice(0, MAX_KEPT_SYNC_TIMES);
 };
 
 export const handleClearCacheDialog = () => {

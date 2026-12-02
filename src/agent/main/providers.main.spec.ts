@@ -437,7 +437,7 @@ exit 0
         PATH: target,
         CLAUDE_CODE_EXECUTABLE: path.join(target, 'claude'),
         CLAUDE_CONFIG_DIR: '/claude-home',
-        ENABLE_TOOL_SEARCH: 'false',
+        ENABLE_TOOL_SEARCH: 'auto',
       },
       sessionMeta: { claudeCode: { options: { extraArgs: { chrome: null } } } },
     });

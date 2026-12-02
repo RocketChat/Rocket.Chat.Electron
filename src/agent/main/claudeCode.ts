@@ -307,9 +307,10 @@ export const adapterCommand = (
     PATH: tools.PATH,
     // The user's Claude Code runs instead of the copy in the adapter's optional dependency, which the app does not ship.
     CLAUDE_CODE_EXECUTABLE: tools.claude,
-    // Behind tool search the model sees only the tool names and guesses the arguments;
-    // the workspace read tools are about 1,600 tokens, so their schemas load up front.
-    ENABLE_TOOL_SEARCH: 'false',
+    // Behind tool search the model sees only the tool names and guesses the arguments, so
+    // the schemas load up front while all MCP tools fit in 10% of the context. The user's
+    // claude.ai connectors can be larger than the whole context, and then go behind it.
+    ENABLE_TOOL_SEARCH: 'auto',
   },
 });
 

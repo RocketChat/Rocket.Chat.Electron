@@ -39,6 +39,8 @@ export type GateCall = { tool: string; allowed: boolean };
 /** Lets an agent read one workspace and never write to it. */
 export type Gate = {
   handle: (message: JsonRpcRequest) => Promise<JsonRpcResponse | null>;
+  /** Starts the reading budget of a new turn. */
+  startTurn: () => void;
 };
 
 const INVALID_REQUEST = -32600;
@@ -314,19 +316,99 @@ export const MAX_RESULT_CHARS = 40_000;
 
 const MAX_ROOM_READS = 2;
 
-/** Keeps a tool result small enough to stay in the conversation, with a note to narrow the call. */
+// About 100k tokens: the model's context also holds the instructions, the tools and the answer.
+export const TURN_READ_BUDGET = 300_000;
+// shortcut: an image counts as the text of about the tokens it costs, until the gate knows its size.
+const IMAGE_READ_COST = 6_000;
+
+type ResultBlock = { type?: string; text?: unknown };
+
+const blockSize = (block: ResultBlock) => {
+  if (typeof block.text === 'string') return block.text.length;
+  return block.type === 'image' ? IMAGE_READ_COST : 0;
+};
+
+const listsIn = (value: unknown): unknown[][] => {
+  if (Array.isArray(value)) return [value, ...value.flatMap(listsIn)];
+  if (!value || typeof value !== 'object') return [];
+  return Object.values(value).flatMap(listsIn);
+};
+
+/** How many items of the largest list in a JSON result fit in `limit` characters. Null when it has no list. */
+const itemsThatFit = (text: string, limit: number) => {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  const [list] = listsIn(data)
+    .filter((items) => items.length > 1)
+    .map((items) => ({
+      count: items.length,
+      size: JSON.stringify(items).length,
+    }))
+    .sort((a, b) => b.size - a.size);
+  if (!list) return null;
+  const perItem = list.size / list.count;
+  // shortcut: the average item size gives the count; a read that still does not fit gets a new count.
+  const fit = Math.floor((limit - (text.length - list.size)) / perItem);
+  return {
+    count: list.count,
+    perItem: Math.round(perItem),
+    fit: Math.min(Math.max(fit, 0), list.count - 1),
+  };
+};
+
+/** Whether a tool takes a `count` and an `offset`, to page a list that does not fit. */
+type ToolPaging = { count: boolean; offset: boolean };
+
+/**
+ * Keeps a tool result within `limit` characters. A list result that does not fit is not
+ * loaded: the agent gets its size and the count that fits, and chooses the next read. Other
+ * text keeps its start.
+ */
 export const capResult = (
-  response: JsonRpcResponse | null
+  response: JsonRpcResponse | null,
+  limit = MAX_RESULT_CHARS,
+  reason = `the ${MAX_RESULT_CHARS} characters that one result can show`,
+  paging: ToolPaging = { count: true, offset: true }
 ): JsonRpcResponse | null => {
   const result = response?.result as
-    | { content?: { type?: string; text?: unknown }[]; isError?: boolean }
+    | { content?: ResultBlock[]; isError?: boolean }
     | undefined;
   const blocks = result?.content ?? [];
-  const size = (block: { text?: unknown }) =>
+  const size = (block: ResultBlock) =>
     typeof block.text === 'string' ? block.text.length : 0;
   const total = blocks.reduce((sum, block) => sum + size(block), 0);
-  if (!response || total <= MAX_RESULT_CHARS) return response;
-  let left = MAX_RESULT_CHARS;
+  if (!response || total <= limit) return response;
+
+  const first = blocks.find((block) => typeof block.text === 'string');
+  const others = total - (first ? size(first) : 0);
+  const list =
+    first && others < limit
+      ? itemsThatFit(String(first.text), limit - others)
+      : null;
+  if (list) {
+    // Only the arguments the tool declares: the workspace refuses any other.
+    const ways = [
+      paging.count && `a count of ${list.fit} or less`,
+      paging.offset && 'a later offset',
+      'a narrower query or time',
+    ].filter(Boolean);
+    const next =
+      list.fit > 0
+        ? `About ${list.fit} items fit. Call the tool again with ${ways.slice(0, -1).join(', ')}${ways.length > 1 ? ' or ' : ''}${ways[ways.length - 1]}.`
+        : 'Not even one item fits. Answer with what you have read, and say what you did not check.';
+    return {
+      ...response,
+      result: toolError(
+        `[Not loaded: this read returned ${list.count} items in ${total} characters, about ${list.perItem} for each item, more than ${reason}. ${next}]`
+      ),
+    };
+  }
+
+  let left = limit;
   const kept = blocks.flatMap((block) => {
     if (typeof block.text !== 'string') return [block];
     const text = block.text.slice(0, left);
@@ -342,7 +424,7 @@ export const capResult = (
         ...kept,
         {
           type: 'text',
-          text: `[Result cut: the workspace returned ${total} characters, and only the first ${MAX_RESULT_CHARS} are shown. For the rest, call the tool again with a smaller count, an offset or a narrower query.]`,
+          text: `[Result cut: the workspace returned ${total} characters, more than ${reason}, and only the first ${limit} are shown. For the rest, call the tool again with a smaller count, an offset or a narrower query.]`,
         },
       ],
     },
@@ -378,6 +460,17 @@ export const createGate = ({
     if (!onSeenPeople) return;
     const people = collectPeople(payload);
     if (people.length > 0) onSeenPeople(people);
+  };
+
+  const pagingOf = (tool: unknown): ToolPaging | undefined => {
+    const schema =
+      typeof tool === 'string'
+        ? upstreamSchemas.get(tool) ??
+          HELPER_TOOLS.find(({ name }) => name === tool)?.inputSchema
+        : undefined;
+    if (!schema) return undefined;
+    const declared = (schema.properties ?? {}) as Record<string, unknown>;
+    return { count: 'count' in declared, offset: 'offset' in declared };
   };
 
   // The workspace refuses a read that sends an argument its tool schema does not declare.
@@ -805,11 +898,12 @@ export const createGate = ({
       if (helper) {
         onCall?.({ tool: name as string, allowed: true });
         try {
-          const response = capResult({
-            jsonrpc: '2.0',
-            id,
-            result: await helper(args),
-          });
+          const response = capResult(
+            { jsonrpc: '2.0', id, result: await helper(args) },
+            undefined,
+            undefined,
+            pagingOf(name)
+          );
           noteUrls(response?.result);
           return response;
         } catch (error) {
@@ -840,7 +934,10 @@ export const createGate = ({
             name,
             await upstream(withDeclaredArguments(message, name))
           )
-        )
+        ),
+        undefined,
+        undefined,
+        pagingOf(name)
       );
       noteUrls(response?.result);
       // A core tool answers with its JSON payload as the text of each content item.
@@ -874,7 +971,58 @@ export const createGate = ({
     };
   };
 
-  return { handle };
+  // Each turn reads at most TURN_READ_BUDGET characters of workspace text, so its results
+  // cannot outgrow the model's context. Each result tells the agent what is left.
+  let turnRead = 0;
+  const spent = (id: JsonRpcRequest['id']): JsonRpcResponse => ({
+    jsonrpc: '2.0',
+    id: id ?? null,
+    result: toolError(
+      `This turn already read ${TURN_READ_BUDGET} characters of workspace text, which is the most that fits next to the answer. Answer with what you have read, and say what you did not check. The user can ask about the rest in the next message.`
+    ),
+  });
+
+  return {
+    handle: async (message) => {
+      if (message.method !== 'tools/call') return handle(message);
+      if (turnRead >= TURN_READ_BUDGET) return spent(message.id);
+      const answer = await handle(message);
+      // Reads that run at the same time share what is left when each one ends.
+      const left = TURN_READ_BUDGET - turnRead;
+      if (left <= 0) return spent(message.id);
+      const response = capResult(
+        answer,
+        left,
+        `the ${left} characters left in the reading budget of this turn`,
+        pagingOf(message.params?.name)
+      );
+      const result = response?.result as
+        | { content?: ResultBlock[] }
+        | undefined;
+      if (!response || !result?.content) return response;
+      turnRead += result.content.reduce(
+        (sum, block) => sum + blockSize(block),
+        0
+      );
+      const remaining = Math.max(TURN_READ_BUDGET - turnRead, 0);
+      return {
+        ...response,
+        result: {
+          ...result,
+          content: [
+            ...result.content,
+            {
+              type: 'text',
+              text: `[Reading budget of this turn: ${remaining} of ${TURN_READ_BUDGET} characters left.${remaining < TURN_READ_BUDGET / 2 ? ' Read only what the answer still needs.' : ''}]`,
+            },
+          ],
+        },
+      };
+    },
+    startTurn: () => {
+      turnRead = 0;
+    },
+  };
 };
 
 const HISTORY_ROUTE_BY_ROOM_TYPE: Record<string, string> = {

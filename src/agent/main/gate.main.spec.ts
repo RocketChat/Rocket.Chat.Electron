@@ -9,6 +9,7 @@ import {
   createGate,
   mcpRefusal,
   startGateServer,
+  TURN_READ_BUDGET,
 } from './gate';
 
 const WORKSPACE = 'https://chat.example.com';
@@ -418,14 +419,17 @@ describe('createGate', () => {
     );
     expect(note.text).toContain('narrower query');
 
-    // A result under the limit passes unchanged.
     const small = await gate.handle(
       call('get_chat_getMessage', { msgId: 'M1' })
     );
-    expect((small?.result as { content: unknown[] }).content).toHaveLength(1);
+    // A result under the limit passes unchanged, with the budget left after it.
+    const [whole, budget] = (small?.result as { content: { text: string }[] })
+      .content;
+    expect(JSON.parse(whole.text).message._id).toBe('M1');
+    expect(budget.text).toContain('Reading budget of this turn');
   });
 
-  it('cuts a helper result too large for the conversation', async () => {
+  it('gives the size of a list result too large for the conversation, without loading it', async () => {
     const long = 'x'.repeat(MAX_RESULT_CHARS / 4);
     const { upstream } = fakeCore({
       get_channels_history: () => ({
@@ -440,10 +444,14 @@ describe('createGate', () => {
       call('recent_messages', { roomId: 'RID' })
     );
 
-    const [text, note] = (response?.result as { content: { text: string }[] })
-      .content;
-    expect(text.text).toHaveLength(MAX_RESULT_CHARS);
-    expect(note.text).toContain('narrower query');
+    const result = response?.result as {
+      content: { text: string }[];
+      isError?: boolean;
+    };
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toMatch(
+      /^\[Not loaded: this read returned 5 items in \d+ characters, about \d+ for each item, more than the 40000 characters that one result can show\. About 3 items fit\. Call the tool again with a count of 3 or less/
+    );
   });
 
   it('opens a message permalink with the messages around it', async () => {
@@ -637,6 +645,10 @@ describe('createGate', () => {
           },
           { type: 'image', data: 'AAA', mimeType: 'image/png' },
           { type: 'image', data: 'BBB', mimeType: 'image/png' },
+          {
+            type: 'text',
+            text: expect.stringMatching(/^\[Reading budget of this turn: /),
+          },
         ],
       });
     });
@@ -943,6 +955,122 @@ describe('createRestHistoryReader', () => {
   });
 });
 
+describe('turn read budget', () => {
+  // A room list with `count` rooms of about 1000 characters each.
+  const rooms = (args: { count?: number }) => ({
+    rooms: Array.from({ length: args.count ?? 30 }, (_, index) => ({
+      _id: `R${index}`,
+      description: 'x'.repeat(1_000),
+    })),
+  });
+  const text = (response: JsonRpcResponse | null) =>
+    (response?.result as { content: { text: string }[] }).content
+      .map((block) => block.text)
+      .join('\n');
+  const isError = (response: JsonRpcResponse | null) =>
+    Boolean((response?.result as { isError?: boolean } | undefined)?.isError);
+  const fitCount = (answer: string) =>
+    Number(/a count of (\d+) or less/.exec(answer)?.[1]);
+
+  it('loads the reads that fit, and gives the agent the size of a read that does not', async () => {
+    const { upstream } = fakeCore({ get_rooms_get: rooms });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+    gate.startTurn();
+
+    const first = await gate.handle(call('get_rooms_get'));
+    expect(text(first)).toMatch(
+      /\[Reading budget of this turn: \d+ of 300000 characters left\.\]$/
+    );
+
+    const answers: JsonRpcResponse[] = [];
+    while (answers.length < 20 && !isError(answers[answers.length - 1])) {
+      // eslint-disable-next-line no-await-in-loop -- each read must see the reads before it
+      answers.push((await gate.handle(call('get_rooms_get')))!);
+    }
+    const report = text(answers[answers.length - 1]);
+    // Nothing of the read that does not fit reaches the agent.
+    expect(report).not.toContain('xxxx');
+    expect(report).toContain('[Not loaded: this read returned 30 items in');
+    expect(report).toContain('left in the reading budget of this turn');
+    const count = fitCount(report);
+    expect(count).toBeGreaterThan(0);
+    expect(count).toBeLessThan(30);
+
+    // The count it gives fits.
+    const smaller = await gate.handle(call('get_rooms_get', { count }));
+    expect(isError(smaller)).toBe(false);
+    expect(JSON.parse(text(smaller).split('\n')[0]).rooms).toHaveLength(count);
+  });
+
+  it('ends a turn whose budget is spent, and starts again on the next turn', async () => {
+    const { upstream } = fakeCore({ get_rooms_get: rooms });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+    gate.startTurn();
+
+    let count = 30;
+    let answer = '';
+    for (let read = 0; read < 60 && count > 0; read++) {
+      // eslint-disable-next-line no-await-in-loop -- each read must see the reads before it
+      answer = text(await gate.handle(call('get_rooms_get', { count })));
+      if (answer.startsWith('[Not loaded')) count = fitCount(answer) || 0;
+    }
+    expect(answer).toMatch(/Not even one item fits|This turn already read/);
+    expect(answer).toContain('Answer with what you have read');
+
+    gate.startTurn();
+    const next = await gate.handle(call('get_rooms_get'));
+    expect(isError(next)).toBe(false);
+  });
+
+  it('offers only the paging arguments that the tool declares', async () => {
+    const upstream: Upstream = jest.fn(
+      async (request: JsonRpcRequest): Promise<JsonRpcResponse | null> =>
+        request.method === 'tools/list'
+          ? {
+              jsonrpc: '2.0',
+              id: request.id ?? null,
+              result: {
+                tools: [
+                  {
+                    name: 'get_subscriptions_get',
+                    inputSchema: {
+                      type: 'object',
+                      properties: { updatedSince: { type: 'string' } },
+                    },
+                  },
+                ],
+              },
+            }
+          : textResult(request.id, rooms({ count: 60 }))
+    );
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+    await gate.handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+
+    const report = text(await gate.handle(call('get_subscriptions_get')));
+
+    expect(report).toContain('[Not loaded: this read returned 60 items');
+    expect(report).toContain(
+      'Call the tool again with a narrower query or time.'
+    );
+    expect(report).not.toMatch(/count of|offset/);
+  });
+
+  it('shares the budget between reads that run at the same time', async () => {
+    const { upstream } = fakeCore({ get_rooms_get: rooms });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+    gate.startTurn();
+
+    const answers = await Promise.all(
+      Array.from({ length: 15 }, () => gate.handle(call('get_rooms_get')))
+    );
+
+    const loaded = answers.filter((answer) => !isError(answer));
+    expect(loaded.length).toBeLessThan(15);
+    const read = loaded.reduce((sum, answer) => sum + text(answer).length, 0);
+    expect(read).toBeLessThanOrEqual(TURN_READ_BUDGET);
+  });
+});
+
 describe('startGateServer', () => {
   it('accepts only POST requests that carry the session token', async () => {
     const handle = jest.fn(async (request: JsonRpcRequest) => ({
@@ -950,7 +1078,7 @@ describe('startGateServer', () => {
       id: request.id ?? null,
       result: { ok: true },
     }));
-    const server = await startGateServer({ handle });
+    const server = await startGateServer({ handle, startTurn: jest.fn() });
     const post = (headers: Record<string, string>, method = 'POST') =>
       fetch(server.url, {
         method,

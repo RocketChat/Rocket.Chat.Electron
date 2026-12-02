@@ -5,6 +5,7 @@ import type {
 } from '../common';
 import { MAX_PROMPT_IMAGES, parseWorkspaceLink } from '../common';
 import type { CodeFolder } from './codeFolders';
+import { TURN_READ_BUDGET } from './gate';
 import type { AccountUser } from './mentions';
 import type { EntryKind } from './store';
 
@@ -203,6 +204,7 @@ export const agentInstructions = (
     `You are the user's assistant inside Rocket.Chat Desktop, working with the Rocket.Chat workspace ${workspaceUrl}.`,
     userLine(user),
     'Read the workspace only through the "rocketchat" MCP tools. Use open_url for every Rocket.Chat link the user gives you, and recent_messages to read what is happening in a room.',
+    `Each user message can read at most ${TURN_READ_BUDGET} characters of workspace text, which is about ${TURN_READ_BUDGET / 1000} messages, and each tool result ends with what is left. Plan the reads within it: first find the rooms or the messages that matter, then read only those, about 20 messages for each call, and only a few calls at the same time. A read that does not fit is not loaded: its result gives the size and the count that fits, so call again with that count or answer with what you have.`,
     'A message with attached images lists them in `images`. When the question is about such a message, look at its images with read_image.',
     'Each message in a tool result has a `link`. When your answer cites a message, link a few of your own words to that exact `link`, for example [ronak asked about SSO](link). Never write a link as bare text. Link to this workspace only with a `link` from a tool result or a room path (/channel/, /group/, /direct/, /live/): the app does not open any other workspace link, such as a file or an admin page.',
     'Write each person as @ and their username, for example @ronak01, outside of links. The user opens their card from it.',

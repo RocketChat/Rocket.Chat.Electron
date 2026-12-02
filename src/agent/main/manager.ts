@@ -25,7 +25,7 @@ import { resolveCodeFolders } from './codeFolders';
 import type { AgentConnection, ConnectionHandlers } from './connection';
 import { connectAcp } from './connection';
 import { agentErrorKind, isShownNotice, noticeRow } from './errors';
-import type { GateServer } from './gate';
+import type { Gate, GateServer } from './gate';
 import {
   createCoreMcpUpstream,
   createGate,
@@ -326,6 +326,7 @@ export const createAgentManager = ({
     };
 
     let gate: GateServer;
+    let workspaceGate: Gate;
     let command: AgentCommand;
     let userId: string;
     let accountUser: Promise<AccountUser | null> = Promise.resolve(null);
@@ -361,30 +362,29 @@ export const createAgentManager = ({
         }
         return current;
       };
-      gate = await startGateServer(
-        createGate({
-          upstream: async (request) =>
-            createCoreMcpUpstream({
-              ...(await checkAccount()),
-              onRejected: (refusal, detail) => dropWorkspace(refusal, detail),
-            })(request),
-          workspaceUrl: conversation.workspaceUrl,
-          onSeenUrls: (urls) => store.addSeenUrls(conversationId, urls),
-          onSeenPeople: (people) => store.addSeenPeople(conversationId, people),
-          readHistoryOverRest: async (...args) =>
-            createRestHistoryReader(await checkAccount())(...args),
-          readImage: async (url) =>
-            agentImagesOf(
-              await resolveAgentImage({
-                src: url,
-                workspaceUrl: conversation.workspaceUrl,
-                credentials: await checkAccount(),
-                isSeen: () => true,
-                approved: false,
-              })
-            ),
-        })
-      );
+      workspaceGate = createGate({
+        upstream: async (request) =>
+          createCoreMcpUpstream({
+            ...(await checkAccount()),
+            onRejected: (refusal, detail) => dropWorkspace(refusal, detail),
+          })(request),
+        workspaceUrl: conversation.workspaceUrl,
+        onSeenUrls: (urls) => store.addSeenUrls(conversationId, urls),
+        onSeenPeople: (people) => store.addSeenPeople(conversationId, people),
+        readHistoryOverRest: async (...args) =>
+          createRestHistoryReader(await checkAccount())(...args),
+        readImage: async (url) =>
+          agentImagesOf(
+            await resolveAgentImage({
+              src: url,
+              workspaceUrl: conversation.workspaceUrl,
+              credentials: await checkAccount(),
+              isSeen: () => true,
+              approved: false,
+            })
+          ),
+      });
+      gate = await startGateServer(workspaceGate);
     } catch (error) {
       fail(error);
       throw error;
@@ -652,6 +652,7 @@ export const createAgentManager = ({
             const user = state.firstTurn ? await accountUser : undefined;
             let stopReason: string = 'cancelled';
             if (!stopRequested) {
+              workspaceGate.startTurn();
               stopReason = await agent.prompt(
                 activeSessionId,
                 buildPrompt(input, {

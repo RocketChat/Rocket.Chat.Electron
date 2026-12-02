@@ -60,10 +60,10 @@ const writeStateFile: WriteState = async (state) => {
 };
 
 // Runs in an isolated world of the server page. It opens only databases
-// that already exist, and it returns the database names and whether a cached
-// room or subscription still holds a decrypted E2EE last message (an old web
-// client writes those again, so a purge would not last). No message text
-// leaves the page.
+// that already exist, and it returns the page origin, the database names and
+// whether a cached room or subscription still holds a decrypted E2EE last
+// message (an old web client writes those again, so a purge would not last).
+// No message text leaves the page.
 const INSPECT_SCRIPT = `(async () => {
   const names = (await indexedDB.databases()).map((db) => db.name);
   const isDecrypted = (record) =>
@@ -88,10 +88,14 @@ const INSPECT_SCRIPT = `(async () => {
         !!value && Array.isArray(value.records) && value.records.some(isDecrypted));
     }
   }
-  return { names, decrypted };
+  return { origin: location.origin, names, decrypted };
 })()`;
 
-export type WebClientDatabases = { names: string[]; decrypted: boolean };
+export type WebClientDatabases = {
+  origin: string;
+  names: string[];
+  decrypted: boolean;
+};
 
 // `undefined` means: purge now.
 export const nextPurgeState = (
@@ -111,6 +115,7 @@ export const nextPurgeState = (
 const isWebClientDatabases = (value: unknown): value is WebClientDatabases =>
   typeof value === 'object' &&
   value !== null &&
+  typeof (value as WebClientDatabases).origin === 'string' &&
   Array.isArray((value as WebClientDatabases).names) &&
   (value as WebClientDatabases).names.every((n) => typeof n === 'string') &&
   typeof (value as WebClientDatabases).decrypted === 'boolean';
@@ -139,26 +144,25 @@ const setServerState = (
 
 // A clear issued before the page uses its partition left the bytes on disk in
 // the app, so the clear runs on the live session and the page reloads.
-export const purgeWebClientCacheOnce = async (
+const purge = async (
   serverUrl: string,
+  origin: string,
   guestWebContents: GuestWebContents,
   readState: ReadState,
   writeState: WriteState
 ): Promise<void> => {
-  const origin = originOf(serverUrl);
-  if (!origin) {
-    return;
-  }
   const result: unknown =
     await guestWebContents.executeJavaScriptInIsolatedWorld(ISOLATED_WORLD_ID, [
       { code: INSPECT_SCRIPT },
     ]);
-  if (!isWebClientDatabases(result)) {
+  // A page of another origin, such as an SSO page, tells nothing about the
+  // server's databases.
+  if (!isWebClientDatabases(result) || result.origin !== origin) {
     return;
   }
 
   const state = await readState();
-  let next = nextPurgeState(state[serverUrl], result, serverUrl);
+  const next = nextPurgeState(state[serverUrl], result, serverUrl);
   if (next === 'blocked') {
     loggers.servers.warn(
       'IndexedDB has a database that is not a cache; old cache bytes kept',
@@ -170,13 +174,47 @@ export const purgeWebClientCacheOnce = async (
       origin,
       storages: ['indexdb'],
     });
-    next = 'purged';
-    await setServerState(readState, writeState, serverUrl, next);
-    guestWebContents.reload();
+    purgedWebviews.add(guestWebContents);
+    try {
+      await setServerState(readState, writeState, serverUrl, 'purged');
+    } finally {
+      // A page that keeps running without its database crashes later.
+      guestWebContents.reload();
+    }
     return;
   }
   if (state[serverUrl] !== next) {
     await setServerState(readState, writeState, serverUrl, next);
+  }
+};
+
+// Each page load reports the server version more than one time. One purge per
+// server at a time, so the page does not lose its database twice.
+const purgesInProgress = new Set<string>();
+// A purge whose state could not be saved still reloads the page. The next
+// load of that webview must not purge again, or a state file that cannot be
+// written reloads the page without end.
+const purgedWebviews = new WeakSet<GuestWebContents>();
+
+export const purgeWebClientCacheOnce = async (
+  serverUrl: string,
+  guestWebContents: GuestWebContents,
+  readState: ReadState,
+  writeState: WriteState
+): Promise<void> => {
+  const origin = originOf(serverUrl);
+  if (
+    !origin ||
+    purgesInProgress.has(serverUrl) ||
+    purgedWebviews.has(guestWebContents)
+  ) {
+    return;
+  }
+  purgesInProgress.add(serverUrl);
+  try {
+    await purge(serverUrl, origin, guestWebContents, readState, writeState);
+  } finally {
+    purgesInProgress.delete(serverUrl);
   }
 };
 

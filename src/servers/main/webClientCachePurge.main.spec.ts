@@ -58,8 +58,13 @@ describe('isCacheOnlyIndexedDb', () => {
 });
 
 describe('purgeWebClientCacheOnce', () => {
-  const guest = (names: string[], decrypted = false) => ({
+  const guest = (
+    names: string[],
+    decrypted = false,
+    origin = new URL(names[0] ?? server).origin
+  ) => ({
     executeJavaScriptInIsolatedWorld: jest.fn(async () => ({
+      origin,
       names,
       decrypted,
     })),
@@ -154,5 +159,42 @@ describe('purgeWebClientCacheOnce', () => {
       ),
     ]);
     expect(store.get()).toEqual({ [server]: 'purged', [other]: 'purged' });
+  });
+
+  it('leaves the server untouched while the webview shows a page of another origin', async () => {
+    const store = memoryState();
+    const wc = guest([], false, 'https://sso.example.com');
+    await run(store, wc);
+    expect(wc.session.clearStorageData).not.toHaveBeenCalled();
+    expect(wc.reload).not.toHaveBeenCalled();
+    expect(store.writeState).not.toHaveBeenCalled();
+  });
+
+  it('reloads after the clear even when the state write fails', async () => {
+    const store = memoryState();
+    store.writeState.mockRejectedValueOnce(new Error('disk full'));
+    const wc = guest([server]);
+    await expect(run(store, wc)).rejects.toThrow('disk full');
+    expect(wc.session.clearStorageData).toHaveBeenCalledTimes(1);
+    expect(wc.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not clear again after a reload when the state cannot be saved', async () => {
+    const store = memoryState();
+    store.writeState.mockRejectedValue(new Error('disk full'));
+    const wc = guest([server]);
+    await expect(run(store, wc)).rejects.toThrow('disk full');
+    // The reload reports the server version again.
+    await run(store, wc);
+    expect(wc.session.clearStorageData).toHaveBeenCalledTimes(1);
+    expect(wc.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears and reloads one time when two version updates arrive together', async () => {
+    const store = memoryState();
+    const wc = guest([server]);
+    await Promise.all([run(store, wc), run(store, wc)]);
+    expect(wc.session.clearStorageData).toHaveBeenCalledTimes(1);
+    expect(wc.reload).toHaveBeenCalledTimes(1);
   });
 });

@@ -1113,6 +1113,21 @@
       "descriptionUnknown": "Dieser Workspace ist mit einem anderen Benutzer als dem Benutzer des Agenten-Tokens oder gar nicht angemeldet. Der Agent liest den Workspace nur als der hier angemeldete Benutzer. Melden Sie sich als Benutzer des Tokens an oder ersetzen Sie das Token.",
       "replaceToken": "Token ersetzen"
     },
+    "workspaceAccess": {
+      "access": {
+        "title": "Kein Agent-Zugriff",
+        "description": "Der Agent liest diesen Workspace über MCP, und Ihr Benutzer hat die Berechtigung access-mcp nicht. Bitten Sie einen Workspace-Administrator, sie einer Ihrer Rollen unter Administration > Berechtigungen zu geben."
+      },
+      "mcpOff": {
+        "title": "MCP ist in diesem Workspace ausgeschaltet",
+        "description": "Der Agent liest den Workspace über MCP. Ein Workspace-Administrator kann es unter Administration > AI Center > MCP einschalten. MCP benötigt Rocket.Chat 8.8.0 oder höher und die AI-Lizenz."
+      },
+      "token": {
+        "title": "Der Workspace hat das Token abgelehnt",
+        "description": "Der Workspace hat das persönliche Zugriffstoken des Agenten nicht akzeptiert. Es kann abgelaufen oder gelöscht sein. Ersetzen Sie es durch ein neues Token."
+      },
+      "checkAgain": "Erneut prüfen"
+    },
     "deleteDialog": {
       "menuItem": "Unterhaltung löschen…",
       "message": "„{{title}}“ löschen?",
@@ -1174,6 +1189,8 @@
       "login": "Claude Code ist auf diesem Computer nicht angemeldet. Melde dich erneut bei Claude an und sende deine Nachricht dann noch einmal.",
       "model": "Dein Claude-Konto kann das ausgewählte Modell nicht verwenden. Wähle im Modellmenü ein anderes Modell und sende deine Nachricht dann noch einmal.",
       "token": "Der Arbeitsbereich hat das persönliche Zugriffstoken des Agenten nicht akzeptiert. Es ist möglicherweise abgelaufen oder gelöscht. Erstelle unter Konto > Persönliche Zugriffstoken ein neues Token.",
+      "access": "Ihr Workspace-Administrator hat Ihnen keinen Agent-Zugriff gegeben. Bitten Sie ihn um die Berechtigung access-mcp und senden Sie Ihre Nachricht dann erneut.",
+      "mcpOff": "MCP ist in diesem Workspace ausgeschaltet, daher kann der Agent ihn nicht lesen. Bitten Sie einen Workspace-Administrator, MCP im AI Center einzuschalten, und senden Sie Ihre Nachricht dann erneut.",
       "network": "Der Agent kann Claude nicht erreichen. Prüfe deine Internetverbindung oder deinen Proxy und sende deine Nachricht dann noch einmal.",
       "rateLimit": "Dein Claude-Konto hat sein Nutzungslimit erreicht. Warte, bis das Limit zurückgesetzt wird, und sende deine Nachricht dann noch einmal.",
       "folder": "Der Arbeitsordner des Agenten ist auf diesem Computer nicht vorhanden. Ändern Sie ihn unter Einstellungen > Agent und senden Sie Ihre Nachricht erneut.",

@@ -1,11 +1,13 @@
 import type { JsonRpcRequest, JsonRpcResponse, Upstream } from './gate';
 import {
   MAX_RESULT_CHARS,
+  checkMcpAccess,
   collectPeople,
   collectUrls,
   createCoreMcpUpstream,
   createRestHistoryReader,
   createGate,
+  mcpRefusal,
   startGateServer,
 } from './gate';
 
@@ -776,7 +778,78 @@ describe('createCoreMcpUpstream', () => {
 
     await upstream({ jsonrpc: '2.0', id: 1, method: 'initialize' });
 
-    expect(onRejected).toHaveBeenCalledWith(`HTTP 401 ${body}`);
+    expect(onRejected).toHaveBeenCalledWith('token', `HTTP 401 ${body}`);
+  });
+});
+
+describe('mcpRefusal', () => {
+  it.each([
+    // The answers of Rocket.Chat 8.8.0 to 9.0 on /api/v1/mcp.
+    [401, '{"jsonrpc":"2.0","id":null,"error":{"code":-32001}}', 'token'],
+    [
+      403,
+      '{"success":false,"error":"User does not have the permissions required for this action [error-unauthorized]","errorType":"error-forbidden"}',
+      'access',
+    ],
+    // Rocket.Chat 9.1, for a user without access-mcp.
+    [
+      403,
+      '{"success":false,"error":"User does not have the permissions required for this action","errorType":"error-forbidden"}',
+      'access',
+    ],
+    [403, '<html>Forbidden by proxy</html>', 'token'],
+    [
+      404,
+      '{"jsonrpc":"2.0","id":null,"error":{"code":-32601,"message":"MCP endpoint is disabled"}}',
+      'mcpOff',
+    ],
+    // A workspace older than 8.8 has no such route.
+    [404, '{"success":false,"error":"Not found"}', 'mcpOff'],
+    [
+      400,
+      '{"success":false,"error":"This is an enterprise feature [error-action-not-allowed]"}',
+      'mcpOff',
+    ],
+    [400, '{"jsonrpc":"2.0","error":{"code":-32600}}', null],
+    [200, '{"jsonrpc":"2.0","id":0,"result":{}}', null],
+  ])('reads HTTP %i %s as %s', (status, text, expected) => {
+    expect(mcpRefusal(status, text)).toBe(expected);
+  });
+});
+
+describe('checkMcpAccess', () => {
+  const check = (fetchImpl: () => Promise<Response>) =>
+    checkMcpAccess({
+      workspaceUrl: WORKSPACE,
+      userId: 'U',
+      token: 'T',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+  it('names the refusal of the workspace', async () => {
+    await expect(
+      check(async () =>
+        Response.json(
+          {
+            success: false,
+            error:
+              'User does not have the permissions required for this action',
+          },
+          { status: 403 }
+        )
+      )
+    ).resolves.toBe('access');
+  });
+
+  it('lets the agent in when the workspace answers, or when it cannot be reached', async () => {
+    await expect(
+      check(async () => Response.json({ jsonrpc: '2.0', id: 0, result: {} }))
+    ).resolves.toBeNull();
+    await expect(
+      check(async () => {
+        throw new TypeError('fetch failed');
+      })
+    ).resolves.toBeNull();
   });
 });
 

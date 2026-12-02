@@ -366,7 +366,7 @@ export const createAgentManager = ({
           upstream: async (request) =>
             createCoreMcpUpstream({
               ...(await checkAccount()),
-              onRejected: (detail) => dropWorkspace('token', detail),
+              onRejected: (refusal, detail) => dropWorkspace(refusal, detail),
             })(request),
           workspaceUrl: conversation.workspaceUrl,
           onSeenUrls: (urls) => store.addSeenUrls(conversationId, urls),

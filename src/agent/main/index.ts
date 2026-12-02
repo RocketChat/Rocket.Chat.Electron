@@ -43,6 +43,7 @@ import {
   installClaudeCode,
   openClaudeLogin,
 } from './claudeCode';
+import { checkMcpAccess } from './gate';
 import { imageFileFromDataUrl, resolveAgentImage } from './images';
 import { canOpenDirectMessageInView, openAgentLink } from './links';
 import type { AgentCommand, AgentManager } from './manager';
@@ -756,6 +757,12 @@ export const setupAgent = () => {
       credentials: readSavedCredentials(workspaceUrl),
       viewUserId,
     }).catch(() => ({ tokenUsername: null }));
+  });
+
+  handle('agent/workspace-access', async (_, workspaceUrl) => {
+    requireEnabled();
+    if (!findServer(workspaceUrl)?.agentCredentials) return null;
+    return checkMcpAccess(readSavedCredentials(workspaceUrl));
   });
 
   handle('agent/save-credentials', async (_, workspaceUrl, userId, token) => {

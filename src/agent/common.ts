@@ -173,12 +173,20 @@ export type AgentErrorKind =
   | 'login'
   | 'model'
   | 'token'
+  | 'access'
+  | 'mcpOff'
   | 'network'
   | 'rateLimit'
   | 'folder'
   | 'workspace'
   | 'notice'
   | 'other';
+
+/** Why the workspace refuses the agent: its token, the user's `access-mcp` permission, or MCP itself. */
+export type AgentWorkspaceRefusal = Extract<
+  AgentErrorKind,
+  'token' | 'access' | 'mcpOff'
+>;
 
 export type AgentEntry = {
   kind: AgentEntryKind;

@@ -45,6 +45,10 @@ import { ResizeHandle, useDragWidth } from './ResizeHandle';
 import { supportedRuntimeMode } from './RuntimeModeMenu';
 import { SetupGuide } from './SetupGuide';
 import { TranscriptLog } from './TranscriptLog';
+import {
+  WorkspaceRefusalState,
+  useWorkspaceRefusal,
+} from './WorkspaceRefusalState';
 import type { Draft, Drafts } from './drafts';
 import {
   EMPTY_DRAFT,
@@ -384,6 +388,11 @@ export const AgentView = ({
       isCurrent = false;
     };
   }, [workspaceUrl, hasCredentials, isViewLoggedIn, reloadConversations]);
+
+  const { refusal, checkAgain } = useWorkspaceRefusal(
+    workspaceUrl,
+    hasCredentials
+  );
 
   useEffect(() => {
     if (!selectedId) {
@@ -811,6 +820,15 @@ export const AgentView = ({
             </StatesActions>
           </States>
         </Box>
+      );
+    }
+    if (refusal) {
+      return (
+        <WorkspaceRefusalState
+          refusal={refusal}
+          onReplaceToken={() => setHasCredentials(false)}
+          onCheckAgain={checkAgain}
+        />
       );
     }
     return null;

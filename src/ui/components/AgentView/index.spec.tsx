@@ -4,6 +4,7 @@ import type {
   AgentEntry,
   AgentHandOff,
   AgentProviderStatus,
+  AgentWorkspaceRefusal,
 } from '../../../agent/common';
 import { AGENT_CREDENTIALS_SAVED } from '../../../agent/common';
 import { handle, invoke } from '../../../ipc/renderer';
@@ -117,6 +118,7 @@ let entryLists: Record<string, ReturnType<typeof deferred<AgentEntry[]>>>;
 let creation: ReturnType<typeof deferred<AgentConversation>>;
 let providerStatuses: AgentProviderStatus[];
 let hasCredentials: boolean;
+let workspaceRefusals: (AgentWorkspaceRefusal | null)[];
 
 const entry = (text: string): AgentEntry => ({
   kind: 'user',
@@ -134,6 +136,7 @@ beforeEach(() => {
   creation = deferred();
   providerStatuses = [];
   hasCredentials = true;
+  workspaceRefusals = [];
   jest.mocked(handle).mockReturnValue(() => undefined);
   jest.mocked(invoke).mockImplementation(((
     channel: string,
@@ -146,6 +149,8 @@ beforeEach(() => {
         return creation.promise;
       case 'agent/has-credentials':
         return Promise.resolve(hasCredentials);
+      case 'agent/workspace-access':
+        return Promise.resolve(workspaceRefusals.shift() ?? null);
       case 'agent/prompt':
         return Promise.resolve({ ok: true });
       case 'agent/provider-status':
@@ -194,6 +199,36 @@ const type = (value: string) =>
   settle(() =>
     fireEvent.change(screen.getByLabelText('draft'), { target: { value } })
   );
+
+describe('AgentView workspace access', () => {
+  it('blocks the agent of a user without the access-mcp permission until a check passes', async () => {
+    workspaceRefusals = ['access'];
+    await renderView();
+
+    expect(
+      screen.getByText('agent.workspaceAccess.access.title')
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('draft')).not.toBeInTheDocument();
+
+    await click('agent.workspaceAccess.checkAgain');
+
+    expect(
+      screen.queryByText('agent.workspaceAccess.access.title')
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText('draft')).toBeInTheDocument();
+  });
+
+  it('offers a new token when the workspace refuses the saved one', async () => {
+    workspaceRefusals = ['token'];
+    await renderView();
+
+    await click('agent.accountMismatch.replaceToken');
+
+    expect(
+      screen.queryByText('agent.workspaceAccess.token.title')
+    ).not.toBeInTheDocument();
+  });
+});
 
 describe('AgentView workspace switch', () => {
   it('hides the conversations of the last workspace while the next one loads', async () => {

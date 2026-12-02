@@ -730,6 +730,21 @@
       "descriptionUnknown": "Este workspace está conectado com um usuário diferente do usuário do token do agente, ou com nenhum. O agente lê o workspace somente como o usuário conectado aqui. Entre como o usuário do token ou troque o token.",
       "replaceToken": "Trocar token"
     },
+    "workspaceAccess": {
+      "access": {
+        "title": "Sem acesso ao agente",
+        "description": "O agente lê este workspace pelo MCP, e o seu usuário não tem a permissão access-mcp. Peça a um administrador do workspace para dá-la a um dos seus papéis em Administração > Permissões."
+      },
+      "mcpOff": {
+        "title": "O MCP está desligado neste workspace",
+        "description": "O agente lê o workspace pelo MCP. Um administrador do workspace pode ligá-lo em Administração > AI Center > MCP. O MCP precisa do Rocket.Chat 8.8.0 ou mais recente e da licença de IA."
+      },
+      "token": {
+        "title": "O workspace recusou o token",
+        "description": "O workspace não aceitou o token de acesso pessoal do agente. Ele pode ter expirado ou sido excluído. Substitua-o por um token novo."
+      },
+      "checkAgain": "Verificar de novo"
+    },
     "deleteDialog": {
       "menuItem": "Excluir conversa…",
       "message": "Excluir “{{title}}”?",
@@ -791,6 +806,8 @@
       "login": "O Claude Code não está conectado neste computador. Entre no Claude novamente e envie sua mensagem de novo.",
       "model": "Sua conta do Claude não pode usar o modelo selecionado. Escolha outro modelo no menu de modelos e envie sua mensagem de novo.",
       "token": "O workspace não aceitou o token de acesso pessoal do agente. Ele pode ter expirado ou sido excluído. Crie um novo token em Conta > Tokens de acesso pessoal.",
+      "access": "O administrador do workspace não deu acesso ao agente para você. Peça a permissão access-mcp e envie a mensagem de novo.",
+      "mcpOff": "O MCP está desligado neste workspace, então o agente não consegue lê-lo. Peça a um administrador do workspace para ligar o MCP no AI Center e envie a mensagem de novo.",
       "network": "O agente não consegue acessar o Claude. Verifique sua conexão com a internet ou o proxy e envie sua mensagem de novo.",
       "rateLimit": "Sua conta do Claude atingiu o limite de uso. Aguarde o limite ser renovado e envie sua mensagem de novo.",
       "folder": "A pasta de trabalho do agente não existe neste computador. Altere-a em Configurações > Agente e envie sua mensagem de novo.",

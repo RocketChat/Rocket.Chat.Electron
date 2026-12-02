@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import type { ParsedLink } from '../common';
+import type { AgentWorkspaceRefusal, ParsedLink } from '../common';
 import { parseWorkspaceLink } from '../common';
 import type { AgentImage } from './images';
 import { isWorkspaceFile } from './images';
@@ -896,6 +896,21 @@ export const createRestHistoryReader =
     return messages ?? null;
   };
 
+/**
+ * Why the workspace MCP refused a request, from its status: the token (401), the user's
+ * `access-mcp` permission (403), or MCP off, without the AI license or older than 8.8 (404 or 400).
+ */
+export const mcpRefusal = (
+  status: number,
+  text: string
+): AgentWorkspaceRefusal | null => {
+  if (status === 401) return 'token';
+  if (status === 403) return /permission/i.test(text) ? 'access' : 'token';
+  if (status === 404) return 'mcpOff';
+  if (status === 400 && /error-action-not-allowed/.test(text)) return 'mcpOff';
+  return null;
+};
+
 /** Sends JSON-RPC messages to a workspace's core MCP with a personal access token. */
 export const createCoreMcpUpstream = ({
   workspaceUrl,
@@ -908,8 +923,8 @@ export const createCoreMcpUpstream = ({
   userId: string;
   token: string;
   fetchImpl?: typeof fetch;
-  /** The workspace refused the token, with the text it answered. */
-  onRejected?: (detail: string) => void;
+  /** The workspace refused the request, with the text it answered. */
+  onRejected?: (refusal: AgentWorkspaceRefusal, detail: string) => void;
 }): Upstream => {
   const endpoint = new URL('api/v1/mcp', workspaceUrl.replace(/\/?$/, '/'))
     .href;
@@ -927,9 +942,9 @@ export const createCoreMcpUpstream = ({
       redirect: 'error',
     });
     const text = await response.text();
-    if (response.status === 401 || response.status === 403) {
-      onRejected?.(`HTTP ${response.status} ${text}`.trim());
-    }
+    const refusal = mcpRefusal(response.status, text);
+    if (refusal)
+      onRejected?.(refusal, `HTTP ${response.status} ${text}`.trim());
     if (response.status === 202 || !text) return null;
     // The server answers with plain JSON or with one SSE `data:` event.
     const json = text.trimStart().startsWith('{')
@@ -937,6 +952,20 @@ export const createCoreMcpUpstream = ({
       : text.split('data:').pop() ?? '';
     return JSON.parse(json) as JsonRpcResponse;
   };
+};
+
+/** Whether the workspace lets this user's agent in; null when it does, or when it cannot be reached. */
+export const checkMcpAccess = async (
+  options: Omit<Parameters<typeof createCoreMcpUpstream>[0], 'onRejected'>
+) => {
+  let refusal: AgentWorkspaceRefusal | null = null;
+  await createCoreMcpUpstream({
+    ...options,
+    onRejected: (kind) => {
+      refusal = kind;
+    },
+  })({ jsonrpc: '2.0', id: 0, method: 'ping' }).catch(() => undefined);
+  return refusal as AgentWorkspaceRefusal | null;
 };
 
 export type GateServer = {

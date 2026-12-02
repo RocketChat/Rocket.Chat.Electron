@@ -16,6 +16,7 @@ import type {
   AgentProviderStatus,
   AgentRuntimeMode,
   AgentSetupProblem,
+  AgentWorkspaceRefusal,
 } from '../agent/common';
 import type { Download } from '../downloads/common';
 import type { OutlookEventsResponse } from '../outlookCalendar/type';
@@ -173,6 +174,10 @@ type ChannelToArgsMap = {
   'agent/account-mismatch': (
     workspaceUrl: string
   ) => { tokenUsername: string | null } | null;
+  /** Why the workspace refuses the agent of the saved token; null when it lets it in. */
+  'agent/workspace-access': (
+    workspaceUrl: string
+  ) => AgentWorkspaceRefusal | null;
   'agent/save-credentials': (
     workspaceUrl: string,
     userId: string,

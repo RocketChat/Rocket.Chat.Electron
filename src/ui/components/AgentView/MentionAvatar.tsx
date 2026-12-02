@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 
 import type { AgentMention } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
+import { remember } from './boundedCache';
 
 // The list opens on every `@` and `#`; load each avatar once.
 const avatars = new Map<string, Promise<string | null>>();
@@ -19,7 +20,9 @@ const loadAvatar = (workspaceUrl: string, mention: AgentMention) => {
     avatar = invoke('agent/mention-avatar', workspaceUrl, mention).catch(
       () => null
     );
-    avatars.set(key, avatar);
+    remember(avatars, key, avatar);
+    // A missing avatar is asked again the next time the list shows the item.
+    void avatar.then((url) => url === null && avatars.delete(key));
   }
   return avatar;
 };

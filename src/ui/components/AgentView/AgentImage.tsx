@@ -8,22 +8,46 @@ import { invoke } from '../../../ipc/renderer';
 import { ImageSourceBadge } from './ImageSourceBadge';
 import type { ViewerImage } from './ImageViewer';
 import { ImageViewer, openImageMenu, THUMBNAIL_BORDER } from './ImageViewer';
+import { remember } from './boundedCache';
 
 // An answer renders again on every streamed chunk; resolve each image once.
-const resolutions = new Map<string, Promise<AgentImageResolution>>();
+// The settled result lets a remounted image draw its last state at once.
+type Resolving = {
+  promise: Promise<AgentImageResolution>;
+  result?: AgentImageResolution;
+};
+const resolutions = new Map<string, Resolving>();
+
+// The images the user approved, so a remount does not ask again.
+const approvals = new Set<string>();
+
+const resolutionKey = (
+  conversationId: string,
+  src: string,
+  approved: boolean
+) => `${conversationId}\n${src}\n${approved}`;
 
 const resolveImage = (
   conversationId: string,
   src: string,
   approved: boolean
 ) => {
-  const key = `${conversationId}\n${src}\n${approved}`;
-  let resolution = resolutions.get(key);
-  if (!resolution) {
-    resolution = invoke('agent/resolve-image', conversationId, src, approved);
-    resolutions.set(key, resolution);
-  }
-  return resolution;
+  const key = resolutionKey(conversationId, src, approved);
+  const cached = resolutions.get(key);
+  if (cached) return cached.promise;
+  const entry: Resolving = {
+    promise: invoke('agent/resolve-image', conversationId, src, approved),
+  };
+  remember(resolutions, key, entry);
+  // A failed image, such as one asked while offline, is tried again on the next mount.
+  void entry.promise.then(
+    (result) => {
+      if (result.kind === 'failed') resolutions.delete(key);
+      else entry.result = result;
+    },
+    () => resolutions.delete(key)
+  );
+  return entry.promise;
 };
 
 type AgentImageProps = {
@@ -45,14 +69,22 @@ export const AgentImage = ({
   compact = false,
 }: AgentImageProps) => {
   const { t } = useTranslation();
-  const [approved, setApproved] = useState(false);
+  const [approved, setApproved] = useState(() =>
+    approvals.has(`${conversationId}\n${src}`)
+  );
+  const approve = () => {
+    approvals.add(`${conversationId}\n${src}`);
+    setApproved(true);
+  };
   const [viewing, setViewing] = useState<{
     images: ViewerImage[];
     index: number;
   } | null>(null);
   const closeViewer = useCallback(() => setViewing(null), []);
   const [resolution, setResolution] = useState<AgentImageResolution | null>(
-    null
+    () =>
+      resolutions.get(resolutionKey(conversationId, src, approved))?.result ??
+      null
   );
 
   useEffect(() => {
@@ -214,7 +246,7 @@ export const AgentImage = ({
       >
         {t(resolution.seen ? 'agent.image.seen' : 'agent.image.unseen')}
       </Box>
-      <Button small secondary icon='image' onClick={() => setApproved(true)}>
+      <Button small secondary icon='image' onClick={approve}>
         {t('agent.image.load')}
       </Button>
     </Box>

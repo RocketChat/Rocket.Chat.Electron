@@ -359,9 +359,10 @@ exit 0
         'full-access': 'bypassPermissions',
       },
     });
-    await expect(
-      providerCommand('claude', settings(), 'auto')
-    ).resolves.not.toHaveProperty('sessionMeta');
+    // The user's settings files cannot allow commands or add MCP servers, also with no options.
+    expect(
+      (await providerCommand('claude', settings(), 'auto')).sessionMeta
+    ).toEqual({ claudeCode: { options: { settingSources: [] } } });
     // The code folders are readable without a question and refuse changes; the launch arguments stay.
     await expect(
       providerCommand(
@@ -378,6 +379,7 @@ exit 0
         claudeCode: {
           options: {
             extraArgs: { chrome: null },
+            settingSources: [],
             allowedTools: ['Read(//code/app/**)'],
             disallowedTools: ['Edit(//code/app/**)'],
           },

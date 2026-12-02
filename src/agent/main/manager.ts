@@ -70,8 +70,8 @@ export type AgentEvent = Exclude<
 const MCP_SERVER_NAME = 'rocketchat';
 
 /**
- * Where a new session runs. The agent loads the user's own setup (settings, plugins,
- * MCP servers and connectors), as it does in a terminal.
+ * Where a new session runs. Codex and Grok load the user's own setup, as in a terminal;
+ * Claude Code runs without the user's settings files (see the Claude launch options).
  */
 export const sessionAccess = (
   settings: AgentSettings,

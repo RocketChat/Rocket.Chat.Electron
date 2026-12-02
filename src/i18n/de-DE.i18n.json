@@ -549,7 +549,7 @@
       },
       "agentCodeFolders": {
         "title": "Code-Ordner",
-        "description": "Ordner mit Code, die der Agent liest, um Fragen zu ihren Projekten zu beantworten. Beschreiben Sie jeden Ordner, damit der Agent den richtigen prüft. Claude Code kann diese Ordner in keinem Zugriffsmodus ändern. Andere Agenten werden nur angewiesen, sie nicht zu ändern.",
+        "description": "Ordner mit Code, die der Agent liest, um Fragen zu ihren Projekten zu beantworten. Beschreiben Sie jeden Ordner, damit der Agent den richtigen prüft. In jedem Zugriffsmodus verweigert Claude Code Änderungen an diesen Ordnern mit seinen Datei-Werkzeugen und mit den Shell-Befehlen, die es erkennt. Ein Skript, das es ausführt, kann sie trotzdem ändern. Andere Agenten werden nur angewiesen, sie nicht zu ändern.",
         "about": "Was {{folder}} enthält",
         "aboutPlaceholder": "Inhalt, zum Beispiel: die Desktop-App",
         "remove": "{{folder}} entfernen",

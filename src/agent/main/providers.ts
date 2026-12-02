@@ -150,8 +150,7 @@ const findBinary = async (name: string, searchPath: string) => {
 
 type Probe = {
   status: AgentProviderStatus;
-  /** Present only when the agent can start. */
-  /** `readFolders` are folders that the agent can read without asking. */
+  /** Present only when the agent can start; `readFolders` are folders that the agent can read without asking. */
   command?: (mode: AgentRuntimeMode, readFolders?: string[]) => AgentCommand;
   /** The agent's own program and the environment it runs in, when it can start. */
   tool?: { executable: string; env: NodeJS.ProcessEnv };
@@ -207,7 +206,12 @@ const probe = async (
       command: (_mode, readFolders = []) => {
         const options = {
           ...(Object.keys(extraArgs).length > 0 && { extraArgs }),
-          // Reads need no question, and every mode refuses a change, also through a shell command.
+          // The user's settings files can allow any command, which would skip the questions of
+          // the access mode, and can add MCP servers; the session takes none of them.
+          settingSources: [],
+          // Reads need no question. In every mode, Claude's file tools and the shell commands that
+          // Claude Code recognizes (such as sed, tee and redirects) cannot change these folders;
+          // a script that opens files itself still can.
           ...(readFolders.length > 0 && {
             allowedTools: readFolders.map((folder) =>
               folderRule('Read', folder)
@@ -219,9 +223,7 @@ const probe = async (
         };
         return {
           ...adapterCommand(tools, env),
-          ...(Object.keys(options).length > 0 && {
-            sessionMeta: { claudeCode: { options } },
-          }),
+          sessionMeta: { claudeCode: { options } },
           connect: (child, handlers) =>
             connectAcp(child, handlers, {
               kind: 'session',

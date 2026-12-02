@@ -378,7 +378,7 @@
       },
       "agentCodeFolders": {
         "title": "Pastas de código",
-        "description": "Pastas de código que o agente lê para responder perguntas sobre os projetos delas. Descreva cada pasta, para o agente consultar a pasta certa. O Claude Code não pode alterar essas pastas em nenhum modo de acesso. Os outros agentes só recebem a instrução de não alterá-las.",
+        "description": "Pastas de código que o agente lê para responder perguntas sobre os projetos delas. Descreva cada pasta, para o agente consultar a pasta certa. Em todos os modos de acesso, o Claude Code se recusa a alterar essas pastas com as próprias ferramentas de arquivo e com os comandos de shell que reconhece. Um script que ele executa ainda pode alterá-las. Os outros agentes só recebem a instrução de não alterá-las.",
         "about": "O que {{folder}} contém",
         "aboutPlaceholder": "O que contém, por exemplo: o app desktop",
         "remove": "Remover {{folder}}",

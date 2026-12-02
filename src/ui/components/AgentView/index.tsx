@@ -279,7 +279,7 @@ export const AgentView = ({
   // Undefined while the agent is asked for its options the first time.
   const [configs, setConfigs] = useState<
     Record<AgentProvider, AgentConfigOption[] | undefined>
-  >({ claude: [], codex: [], grok: [] });
+  >({ claude: [], codex: [], grok: [], opencode: [] });
   const [providerStatuses, setProviderStatuses] = useState<
     AgentProviderStatus[]
   >([]);

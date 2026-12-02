@@ -106,6 +106,7 @@ const CONFIGS: Record<AgentProvider, AgentConfigOption[]> = {
   ],
   codex: [select('model', 'model', 'gpt-6', ['GPT-6', 'GPT-6 Mini'])],
   grok: [],
+  opencode: [],
 };
 
 const openMenu = (
@@ -407,7 +408,7 @@ describe('ConfigMenu footer', () => {
           ([channel]) => channel === 'agent/last-provider-details'
         )
         .map(([, provider]) => provider)
-    ).toEqual(['claude', 'codex', 'grok']);
+    ).toEqual(['claude', 'codex', 'grok', 'opencode']);
   });
 
   it('names the model and its effort on the button', () => {

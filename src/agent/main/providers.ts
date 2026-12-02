@@ -1,7 +1,10 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { access, constants } from 'node:fs/promises';
+import { access, constants, mkdir } from 'node:fs/promises';
+import path from 'node:path';
 import { promisify } from 'node:util';
+
+import { app } from 'electron';
 
 import type {
   AgentProvider,
@@ -23,6 +26,7 @@ import { expandHome } from './codeFolders';
 import { connectCodex } from './codex';
 import { connectAcp } from './connection';
 import type { AgentCommand } from './manager';
+import { MCP_SERVER_NAME } from './manager';
 import type { AgentStore } from './store';
 import { isOlder, latestVersion, readUsage, updateCommand } from './usage';
 
@@ -93,6 +97,102 @@ export const codexAuthLabel = ({
   return null;
 };
 
+/** The OpenCode logins that `opencode auth list` shows as stored, by provider name. */
+export const opencodeAuthLabel = (output: string) =>
+  [
+    ...new Set(
+      output
+        .split('\n')
+        .filter((line) => /\sstored\s*$/i.test(line))
+        .map((line) => line.trim().split(/\s{2,}/)[0])
+    ),
+  ].join(', ') || null;
+
+type OpencodeRule = {
+  action: string;
+  resource: string;
+  effect: 'allow' | 'ask' | 'deny';
+};
+
+const opencodeRule = (
+  action: string,
+  effect: OpencodeRule['effect'],
+  resource = '*'
+): OpencodeRule => ({ action, resource, effect });
+
+const OPENCODE_READS = ['read', 'glob', 'grep', 'question'].map((action) =>
+  opencodeRule(action, 'allow')
+);
+
+const OPENCODE_MODES: Record<AgentRuntimeMode, OpencodeRule[]> = {
+  'approval-required': [opencodeRule('*', 'ask'), ...OPENCODE_READS],
+  'auto-accept-edits': [
+    opencodeRule('*', 'ask'),
+    ...OPENCODE_READS,
+    opencodeRule('edit', 'allow'),
+  ],
+  'auto': [
+    opencodeRule('*', 'allow'),
+    opencodeRule('external_directory', 'ask'),
+  ],
+  'full-access': [opencodeRule('*', 'allow')],
+};
+
+/**
+ * The access mode as OpenCode permission rules, where the last matching rule wins.
+ * The code folders are readable without a question and refuse edits in every mode.
+ */
+export const opencodePermissions = (
+  mode: AgentRuntimeMode,
+  readFolders: string[] = []
+): OpencodeRule[] => [
+  ...OPENCODE_MODES[mode],
+  // The workspace tools go through the gate, which refuses every write.
+  opencodeRule(`${MCP_SERVER_NAME}_*`, 'allow'),
+  ...readFolders.flatMap((folder) => {
+    const inside = `${folder.replace(/\\/g, '/').replace(/\/$/, '')}/*`;
+    return [
+      opencodeRule('external_directory', 'allow', inside),
+      opencodeRule('read', 'allow', inside),
+      opencodeRule('edit', 'deny', inside),
+    ];
+  }),
+];
+
+// OpenCode reads these from the environment: a config, a project config or a config
+// folder of the user's could allow every tool or load plugins and MCP servers.
+const OPENCODE_USER_CONFIG = [
+  'OPENCODE_CONFIG',
+  'OPENCODE_CONFIG_CONTENT',
+  'OPENCODE_CLI_CONFIG_CONTENT',
+  'OPENCODE_CONFIG_DIR',
+  'OPENCODE_PERMISSION',
+];
+
+/** The environment of an OpenCode session: only the app's config, with the access mode's rules. */
+export const opencodeEnv = (
+  env: NodeJS.ProcessEnv,
+  configDir: string,
+  mode: AgentRuntimeMode,
+  readFolders: string[] = []
+): NodeJS.ProcessEnv => ({
+  ...Object.fromEntries(
+    Object.entries(env).filter(([name]) => !OPENCODE_USER_CONFIG.includes(name))
+  ),
+  // An empty folder of the app's own replaces the user's config, plugins and MCP servers.
+  OPENCODE_CONFIG_DIR: configDir,
+  OPENCODE_DISABLE_PROJECT_CONFIG: '1',
+  OPENCODE_DISABLE_CLAUDE_CODE: '1',
+  OPENCODE_DISABLE_AUTOUPDATE: '1',
+  OPENCODE_CONFIG_CONTENT: JSON.stringify({
+    permissions: opencodePermissions(mode, readFolders),
+  }),
+});
+
+/** The OpenCode config folder of the app, which holds no config of the user's. */
+const opencodeConfigDir = () =>
+  path.join(app.getPath('userData'), 'agent', 'opencode');
+
 /** Grok takes an API key from its environment before its own account login. */
 export const grokAuthLabel = (env: NodeJS.ProcessEnv, modelsOutput: string) => {
   if (env.XAI_API_KEY?.trim()) return 'xAI API key';
@@ -113,6 +213,9 @@ export const grokLaunch = (requested: AgentRuntimeMode) => {
       : 'approval-required';
   return { mode, args: GROK_ARGS[mode] };
 };
+
+const loginCommand = (provider: AgentProvider) =>
+  provider === 'opencode' ? 'opencode auth login' : `${provider} login`;
 
 const firstLine = (text = '') => text.trim().split('\n')[0].trim();
 
@@ -250,7 +353,7 @@ const probe = async (
       'not-installed',
       binaryPath
         ? `${name} was not found at ${binaryPath}. Correct the path in the agent settings, then try again.`
-        : `${name} is not installed on this computer. Install ${name}, run ${provider} login in a terminal, then try again.`
+        : `${name} is not installed on this computer. Install ${name}, run ${loginCommand(provider)} in a terminal, then try again.`
     );
   }
   const env: NodeJS.ProcessEnv = {
@@ -276,11 +379,33 @@ const probe = async (
 
   const notLoggedIn = result(
     'not-authenticated',
-    `${name} is not logged in. Run ${provider} login in a terminal, then try again.`,
+    `${name} is not logged in. Run ${loginCommand(provider)} in a terminal, then try again.`,
     version
   );
+  // The permission rules of the app use the format of OpenCode 2.
+  if (
+    provider === 'opencode' &&
+    !/\bv?([2-9]|\d{2,})\.\d+\.\d+/.test(version)
+  ) {
+    return result(
+      'error',
+      `${name} ${version} is too old: the app needs OpenCode 2 or later. Run opencode upgrade in a terminal, then try again.`,
+      version
+    );
+  }
   let authLabel: string | null = null;
-  if (provider === 'codex') {
+  if (provider === 'opencode') {
+    const { stdout = '', stderr = '' } = await exec(
+      executable,
+      ['auth', 'list'],
+      { ...env, OPENCODE_DISABLE_AUTOUPDATE: '1' }
+    ).catch((error: ExecFailure) => error);
+    const output = `${stdout}\n${stderr}`;
+    // An empty list has no login; output in another shape leaves the login unknown.
+    if (!output.trim()) return notLoggedIn;
+    authLabel = opencodeAuthLabel(output);
+    await mkdir(opencodeConfigDir(), { recursive: true });
+  } else if (provider === 'codex') {
     try {
       authLabel = codexAuthLabel(
         await exec(executable, ['login', 'status'], env)
@@ -316,7 +441,7 @@ const probe = async (
   return {
     ...result('ready', null, version, authLabel),
     tool: { executable, env },
-    command: (requested) => {
+    command: (requested, readFolders = []) => {
       if (provider === 'codex') {
         return {
           command: forShell(command),
@@ -324,6 +449,33 @@ const probe = async (
           env,
           connect: (child, handlers) =>
             connectCodex(child, handlers, { initialMode: requested }),
+        };
+      }
+      if (provider === 'opencode') {
+        return {
+          command: forShell(command),
+          args: ['acp'],
+          env: opencodeEnv(env, opencodeConfigDir(), requested, readFolders),
+          connect: (child, handlers) =>
+            connectAcp(
+              child,
+              {
+                ...handlers,
+                // OpenCode saves an "always" answer as a rule of the project, which a later
+                // session in a stricter mode would follow without a question.
+                requestPermission: (params, signal) =>
+                  handlers.requestPermission(
+                    {
+                      ...params,
+                      options: params.options.filter(
+                        ({ kind }) => kind !== 'allow_always'
+                      ),
+                    },
+                    signal
+                  ),
+              },
+              { kind: 'launch', mode: requested }
+            ),
         };
       }
       const { mode, args } = grokLaunch(requested);

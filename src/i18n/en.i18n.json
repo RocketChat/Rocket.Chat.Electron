@@ -543,7 +543,7 @@
       },
       "agentCodeFolders": {
         "title": "Code folders",
-        "description": "Folders of code that the agent reads to answer questions about their projects. Describe each folder, so the agent checks the right one. In every access mode, Claude Code refuses to change these folders with its file tools and with the shell commands that it recognizes. A script that it runs can still change them. Other agents are only told not to change them.",
+        "description": "Folders of code that the agent reads to answer questions about their projects. Describe each folder, so the agent checks the right one. In every access mode, Claude Code and OpenCode refuse to change these folders with their file tools, and Claude Code also refuses the shell commands that it recognizes. A script or another shell command can still change them. Other agents are only told not to change them.",
         "about": "What {{folder}} holds",
         "aboutPlaceholder": "What it holds, for example: the desktop app",
         "remove": "Remove {{folder}}",

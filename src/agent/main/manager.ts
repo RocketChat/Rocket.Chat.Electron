@@ -66,11 +66,11 @@ export type AgentEvent = Exclude<
   { type: 'deleted' | 'updated' | 'rename' }
 >;
 
-const MCP_SERVER_NAME = 'rocketchat';
+export const MCP_SERVER_NAME = 'rocketchat';
 
 /**
  * Where a new session runs. Codex and Grok load the user's own setup, as in a terminal;
- * Claude Code runs without the user's settings files (see the Claude launch options).
+ * Claude Code and OpenCode run without the user's settings files (see their launch options).
  */
 export const sessionAccess = (
   settings: AgentSettings,

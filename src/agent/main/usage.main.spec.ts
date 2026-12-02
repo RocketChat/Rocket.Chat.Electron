@@ -182,6 +182,12 @@ describe('updateCommand', () => {
       'brew upgrade --cask claude-code',
     ],
     ['grok', '/Users/me/.grok/bin/grok', 'grok update'],
+    // OpenCode finds out itself how it was installed.
+    [
+      'opencode',
+      '/Users/me/.bun/install/global/node_modules/@opencode/cli/bin/opencode.exe',
+      'opencode upgrade',
+    ],
   ] as const)(
     '%s at %s updates with %s',
     async (provider, executable, expected) => {

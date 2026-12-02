@@ -22,7 +22,7 @@ import { AgentProviderDetails } from './AgentProviderDetails';
 
 const key = 'settings.options.agentProvider';
 
-/** The fields an agent offers besides Binary path; Grok has neither folder nor arguments. */
+/** The fields an agent offers besides Binary path; Grok and OpenCode have neither folder nor arguments. */
 const PROVIDER_FIELDS: Record<
   AgentProvider,
   {
@@ -42,6 +42,7 @@ const PROVIDER_FIELDS: Record<
     launchArgs: { command: 'codex app-server' },
   },
   grok: { command: 'grok' },
+  opencode: { command: 'opencode' },
 };
 
 type Status = AgentProviderStatus | null | undefined;

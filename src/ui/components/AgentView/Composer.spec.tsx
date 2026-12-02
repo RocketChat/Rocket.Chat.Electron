@@ -51,7 +51,7 @@ const renderComposer = (
     onProviderChange: jest.fn(),
     runtimeMode: 'approval-required' as const,
     onRuntimeModeChange: jest.fn(),
-    configs: { claude: [], codex: [], grok: [] },
+    configs: { claude: [], codex: [], grok: [], opencode: [] },
     onConfigChange: jest.fn(),
     onError: jest.fn(),
     onMention: jest.fn(),

@@ -11,13 +11,14 @@ export const AGENT_ACTIVITY_CHANGED = 'agent/activity-changed';
 export const AGENT_SETTINGS_CHANGED = 'agent/settings-changed';
 
 /** The coding agents that the panel can run, each one installed by the user. */
-export const AGENT_PROVIDERS = ['claude', 'codex', 'grok'] as const;
+export const AGENT_PROVIDERS = ['claude', 'codex', 'grok', 'opencode'] as const;
 export type AgentProvider = (typeof AGENT_PROVIDERS)[number];
 
 export const AGENT_PROVIDER_NAMES: Record<AgentProvider, string> = {
   claude: 'Claude Code',
   codex: 'Codex',
   grok: 'Grok',
+  opencode: 'OpenCode',
 };
 
 /** How much the agent may do before it asks the user, from the strictest to the freest. */
@@ -37,15 +38,16 @@ export const PROVIDER_RUNTIME_MODES: Record<
   claude: AGENT_RUNTIME_MODES,
   codex: AGENT_RUNTIME_MODES,
   grok: ['approval-required', 'auto', 'full-access'],
+  opencode: AGENT_RUNTIME_MODES,
 };
 
 export type AgentProviderSettings = {
   enabled: boolean;
   /** The agent's executable; empty means the one found on PATH. */
   binaryPath: string;
-  /** The agent's own configuration folder (CLAUDE_CONFIG_DIR, CODEX_HOME); empty means its default. Grok has none. */
+  /** The agent's own configuration folder (CLAUDE_CONFIG_DIR, CODEX_HOME); empty means its default. Grok and OpenCode have none. */
   homePath: string;
-  /** More arguments for the agent, as the user types them in a terminal. Grok has none. */
+  /** More arguments for the agent, as the user types them in a terminal. Grok and OpenCode have none. */
   launchArgs: string;
 };
 
@@ -81,6 +83,7 @@ export const DEFAULT_AGENT_SETTINGS: AgentSettings = {
     claude: providerDefaults(true),
     codex: providerDefaults(true),
     grok: providerDefaults(false),
+    opencode: providerDefaults(false),
   },
   defaultProvider: 'claude',
   // Workspace messages from other people reach the agent, so it asks before it acts.

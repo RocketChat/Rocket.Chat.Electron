@@ -15,6 +15,7 @@ const NPM_PACKAGES: Record<AgentProvider, string> = {
   claude: '@anthropic-ai/claude-code',
   codex: '@openai/codex',
   grok: '@xai-official/grok',
+  opencode: '@opencode/cli',
 };
 
 const toPercent = (value: unknown) =>
@@ -314,7 +315,9 @@ export const readUsage = (
 ): Promise<AgentUsageWindow[] | null> => {
   if (provider === 'claude') return claudeUsage(executable, env);
   if (provider === 'codex') return codexUsage(executable, env);
-  return grokUsage(env);
+  if (provider === 'grok') return grokUsage(env);
+  // OpenCode reports no plan limits.
+  return Promise.resolve(null);
 };
 
 const latestVersions = new Map<
@@ -372,6 +375,8 @@ export const updateCommand = async (
   provider: AgentProvider,
   executable: string
 ) => {
+  // OpenCode updates itself the way it was installed.
+  if (provider === 'opencode') return 'opencode upgrade';
   const target = await realpath(executable).catch(() => executable);
   const where = `${executable}\n${target}`.replace(/\\/g, '/');
   if (/\/node_modules\/|\/\.volta\/|\/npm\/[^/]+(\.cmd)?$/i.test(where)) {

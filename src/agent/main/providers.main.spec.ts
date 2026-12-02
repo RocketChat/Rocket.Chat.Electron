@@ -18,6 +18,8 @@ import {
   codexAuthLabel,
   grokAuthLabel,
   grokLaunch,
+  opencodeAuthLabel,
+  opencodePermissions,
   providerCommand,
   providerStatus,
   providerStatuses,
@@ -108,6 +110,55 @@ describe('grokLaunch', () => {
   });
 });
 
+describe('opencodePermissions', () => {
+  const effect = (
+    rules: ReturnType<typeof opencodePermissions>,
+    action: string,
+    resource = 'x'
+  ) => {
+    const match = (pattern: string, value: string) =>
+      new RegExp(
+        `^${pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`
+      ).test(value);
+    // The last matching rule wins, as in OpenCode.
+    return rules
+      .filter(
+        (rule) => match(rule.action, action) && match(rule.resource, resource)
+      )
+      .pop()?.effect;
+  };
+
+  it.each([
+    ['approval-required', 'ask', 'ask', 'allow'],
+    ['auto-accept-edits', 'ask', 'allow', 'allow'],
+    ['auto', 'allow', 'allow', 'allow'],
+    ['full-access', 'allow', 'allow', 'allow'],
+  ] as const)('%s: shell %s, edit %s, read %s', (mode, shell, edit, read) => {
+    const rules = opencodePermissions(mode);
+    expect(effect(rules, 'shell')).toBe(shell);
+    expect(effect(rules, 'edit')).toBe(edit);
+    expect(effect(rules, 'read')).toBe(read);
+    // The workspace tools go through the gate, which refuses every write.
+    expect(effect(rules, 'rocketchat_get_dm_messages')).toBe('allow');
+  });
+
+  it('asks before Auto leaves the working folder', () => {
+    expect(effect(opencodePermissions('auto'), 'external_directory')).toBe(
+      'ask'
+    );
+  });
+
+  it('lets every mode read the code folders and refuse their edits', () => {
+    for (const mode of ['approval-required', 'full-access'] as const) {
+      const rules = opencodePermissions(mode, ['/code/app/', 'C:\\src\\lib']);
+      expect(effect(rules, 'read', '/code/app/a.ts')).toBe('allow');
+      expect(effect(rules, 'external_directory', '/code/app/*')).toBe('allow');
+      expect(effect(rules, 'edit', '/code/app/a.ts')).toBe('deny');
+      expect(effect(rules, 'edit', 'C:/src/lib/a.ts')).toBe('deny');
+    }
+  });
+});
+
 const unix = process.platform === 'win32' ? describe.skip : describe;
 
 // The stand-in executables are shell scripts, which Windows cannot run.
@@ -132,6 +183,13 @@ exit 0
 [ "$1" = models ] && [ "$GROK_DISABLE_AUTOUPDATER" = 1 ] && echo '${models}' && exit ${exitCode}
 exit 3
 `;
+  const opencode = (logins: string, version = 'opencode v2.4.3') =>
+    `[ "$1" = --version ] && echo '${version}' && exit 0
+[ "$1" = auth ] && [ "$2" = list ] && printf '%s' '${logins}' && exit 0
+exit 3
+`;
+  const LOGINS =
+    'OpenAI    OAuth      stored\nOpenCode  API key    stored\nOpenCode  Personal   stored\n';
   const claude = `[ "$1" = --version ] && echo '2.0.0 (Claude Code)' && exit 0
 [ "$1" = auth ] && echo '{"loggedIn": true}' && exit 0
 exit 0
@@ -176,6 +234,7 @@ exit 0
     mockSearchPath = folder('ready', {
       codex: codex(home),
       grok: grok('You are logged in with grok.com.'),
+      opencode: opencode(LOGINS),
       claude,
       node: '',
     });
@@ -186,6 +245,7 @@ exit 0
           claude: settings(),
           codex: settings({ homePath: '~/codex-home' }),
           grok: settings(),
+          opencode: settings(),
         },
         true
       )
@@ -209,6 +269,13 @@ exit 0
         state: 'ready',
         version: 'grok 1.0.0 (abc) [stable]',
         authLabel: 'Grok account',
+        message: null,
+      },
+      {
+        provider: 'opencode',
+        state: 'ready',
+        version: 'opencode v2.4.3',
+        authLabel: 'OpenAI, OpenCode',
         message: null,
       },
     ]);
@@ -238,6 +305,27 @@ exit 0
     await expect(providerCommand('grok', settings(), 'auto')).rejects.toThrow(
       'Grok is not logged in.'
     );
+  });
+
+  it('tells the user to log in to OpenCode, or to update an OpenCode 1', async () => {
+    mockSearchPath = folder('opencode-logged-out', { opencode: opencode('') });
+    await expect(
+      providerStatus('opencode', settings(), true)
+    ).resolves.toMatchObject({
+      state: 'not-authenticated',
+      message:
+        'OpenCode is not logged in. Run opencode auth login in a terminal, then try again.',
+    });
+    // The permission rules of the app use the format of OpenCode 2.
+    mockSearchPath = folder('opencode-old', {
+      opencode: opencode(LOGINS, '1.17.18'),
+    });
+    await expect(
+      providerStatus('opencode', settings(), true)
+    ).resolves.toMatchObject({
+      state: 'error',
+      message: expect.stringContaining('needs OpenCode 2 or later'),
+    });
   });
 
   it('counts a login it cannot read as ready', async () => {
@@ -395,9 +483,73 @@ exit 0
       providerCommand('codex', settings({ enabled: false }), 'auto')
     ).rejects.toThrow('Codex is turned off.');
   });
+
+  it('starts OpenCode with only the config of the app', async () => {
+    mockSearchPath = folder('opencode-launch', { opencode: opencode(LOGINS) });
+    process.env.OPENCODE_CONFIG = '/home/me/allow-everything.json';
+    let command: Awaited<ReturnType<typeof providerCommand>>;
+    try {
+      command = await providerCommand(
+        'opencode',
+        settings(),
+        'approval-required',
+        ['/code/app']
+      );
+    } finally {
+      delete process.env.OPENCODE_CONFIG;
+    }
+    expect(command).toMatchObject({
+      command: path.join(mockSearchPath, 'opencode'),
+      args: ['acp'],
+      env: {
+        OPENCODE_CONFIG_DIR: expect.stringMatching(/[\\/]agent[\\/]opencode$/),
+        OPENCODE_DISABLE_PROJECT_CONFIG: '1',
+        OPENCODE_DISABLE_CLAUDE_CODE: '1',
+      },
+    });
+    expect(command.env).not.toHaveProperty('OPENCODE_CONFIG');
+    expect(
+      JSON.parse(command.env?.OPENCODE_CONFIG_CONTENT ?? '{}').permissions
+    ).toEqual(opencodePermissions('approval-required', ['/code/app']));
+
+    // OpenCode would save an "always" answer for the project, past the access mode.
+    const requestPermission = jest.fn();
+    command.connect?.({} as ChildProcess, {
+      onUpdate: jest.fn(),
+      requestPermission,
+    });
+    const [, handlers, modes] = jest.mocked(connectAcp).mock.lastCall ?? [];
+    expect(modes).toEqual({ kind: 'launch', mode: 'approval-required' });
+    const { signal } = new AbortController();
+    void handlers?.requestPermission(
+      {
+        sessionId: 's',
+        toolCall: { toolCallId: 't' },
+        options: [
+          { optionId: 'once', name: 'Allow once', kind: 'allow_once' },
+          { optionId: 'always', name: 'Always allow', kind: 'allow_always' },
+          { optionId: 'reject', name: 'Reject', kind: 'reject_once' },
+        ],
+      },
+      signal
+    );
+    expect(requestPermission.mock.calls[0][0].options).toEqual([
+      { optionId: 'once', name: 'Allow once', kind: 'allow_once' },
+      { optionId: 'reject', name: 'Reject', kind: 'reject_once' },
+    ]);
+  });
 });
 
 describe('login labels', () => {
+  it('names each stored OpenCode login once', () => {
+    expect(
+      opencodeAuthLabel(
+        'OpenAI    OAuth   stored\nxAI       OAuth   expired\nOpenCode  API key stored\nOpenCode  Personal  stored\n'
+      )
+    ).toBe('OpenAI, OpenCode');
+    expect(opencodeAuthLabel('Credentials: none')).toBeNull();
+  });
+
   it('names the Codex login from its status output', () => {
     expect(codexAuthLabel({ stdout: 'Logged in using ChatGPT\n' })).toBe(
       'ChatGPT Subscription'

@@ -279,7 +279,8 @@ const verifyToken = async (
   token: string
 ) => {
   // A redirect could carry the token to another host, so none is followed.
-  const response = await fetch(new URL('api/v1/me', workspaceUrl), {
+  const me = new URL('api/v1/me', workspaceUrl.replace(/\/?$/, '/'));
+  const response = await fetch(me, {
     headers: { 'x-user-id': userId, 'x-auth-token': token },
     redirect: 'error',
   });
@@ -759,6 +760,8 @@ export const setupAgent = () => {
 
   handle('agent/save-credentials', async (_, workspaceUrl, userId, token) => {
     try {
+      // The token goes only to a workspace the user added.
+      if (!findServer(workspaceUrl)) throw new Error('Unknown workspace.');
       requireEnabled();
       // The token can write to the workspace, so it is never saved in plain text.
       // On Linux, the basic_text backend encrypts with a fixed password.

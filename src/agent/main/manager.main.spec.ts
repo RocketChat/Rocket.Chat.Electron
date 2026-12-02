@@ -199,6 +199,10 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
           reply({ stopReason: 'end_turn' });
         });
       }
+      // Like adapter 0.113.0 when the tool results of a turn outgrow the model's context.
+      if (text.includes('too-long')) {
+        return send({ jsonrpc: '2.0', id: message.id, error: { code: -32603, message: 'Internal error: Prompt is too long' } });
+      }
       if (text.includes('fail-turn')) {
         return send({ jsonrpc: '2.0', id: message.id, error: { code: -32000, message: 'Not logged in' } });
       }
@@ -670,6 +674,43 @@ describe('createAgentManager', () => {
       message: undefined,
     });
     expect(statuses()).not.toContain('error');
+  });
+
+  it('starts a new session after a turn that outgrew the context', async () => {
+    const { store, manager } = setup();
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Mentions',
+      agent: 'claude',
+    });
+
+    try {
+      await expect(
+        manager.prompt(conversation.id, { text: 'too-long' })
+      ).rejects.toThrow('Prompt is too long');
+      expect(events.slice(-2)).toMatchObject([
+        { type: 'status', status: 'error', errorKind: 'tooLong' },
+        {
+          type: 'entry',
+          patch: { kind: 'error', data: { errorKind: 'tooLong' } },
+        },
+      ]);
+      // The saved session holds the results that did not fit, so it is not loaded again.
+      expect(store.getConversation(conversation.id)?.acpSessionId).toBeNull();
+
+      await expect(
+        manager.prompt(conversation.id, { text: 'Hello' })
+      ).resolves.toBe('end_turn');
+      expect(
+        requests()
+          .map(({ method }) => method)
+          .filter(
+            (method) => method === 'session/new' || method === 'session/load'
+          )
+      ).toEqual(['session/new', 'session/new']);
+    } finally {
+      await manager.closeAll();
+    }
   });
 
   it('reports a turn that fails, and a start that fails', async () => {

@@ -177,6 +177,7 @@ export type AgentErrorKind =
   | 'mcpOff'
   | 'network'
   | 'rateLimit'
+  | 'tooLong'
   | 'folder'
   | 'workspace'
   | 'notice'

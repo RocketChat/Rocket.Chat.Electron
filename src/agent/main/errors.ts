@@ -34,6 +34,11 @@ export const agentErrorKind = (error: unknown): AgentErrorKind => {
   if (/selected model|model_not_found/i.test(text)) return 'model';
   if (/\b429\b|rate.?limit|usage limit/i.test(text)) return 'rateLimit';
   if (/working folder/i.test(text)) return 'folder';
+  const details =
+    typeof (data as { details?: unknown } | undefined)?.details === 'string'
+      ? (data as { details: string }).details
+      : '';
+  if (/prompt is too long/i.test(`${text} ${details}`)) return 'tooLong';
   return 'other';
 };
 

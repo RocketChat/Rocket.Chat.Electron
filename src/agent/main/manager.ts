@@ -672,6 +672,12 @@ export const createAgentManager = ({
             return stopReason;
           } catch (error) {
             fail(error);
+            // The session keeps the results that did not fit, so each next message would fail too.
+            if (agentErrorKind(error) === 'tooLong') {
+              store.setSessionId(conversationId, null);
+              if (isCurrent()) running.delete(conversationId);
+              close();
+            }
             throw error;
           } finally {
             onUpdate = () => undefined;

@@ -1187,6 +1187,7 @@
       "mcpOff": "MCP is off on this workspace, so the agent cannot read it. Ask a workspace administrator to turn on MCP in AI Center, then send your message again.",
       "network": "The agent cannot reach Claude. Check your internet connection or proxy, then send your message again.",
       "rateLimit": "Your Claude account reached its usage limit. Wait until the limit resets, then send your message again.",
+      "tooLong": "This question needed more workspace text than the model can hold at once. Ask about fewer rooms or a shorter time. Your next message starts a new agent session, which does not remember the earlier answers of this conversation.",
       "folder": "The agent's working folder is not on this computer. Change it in Settings > Agent, then send your message again.",
       "workspace": "The agent cannot use the workspace tools, so it stopped before it answered without your workspace. Check the connection to the workspace, then send your message again.",
       "notice": "Note from the agent tools:",

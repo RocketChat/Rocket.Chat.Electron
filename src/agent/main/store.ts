@@ -281,7 +281,7 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     ).run(userId, workspaceUrl);
   };
 
-  const setSessionId = (id: string, acpSessionId: string) => {
+  const setSessionId = (id: string, acpSessionId: string | null) => {
     db.prepare('UPDATE conversations SET acp_session_id = ? WHERE id = ?').run(
       acpSessionId,
       id

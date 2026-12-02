@@ -54,6 +54,7 @@ describe('agentErrorKind', () => {
         'The agent\'s working folder "/missing" is not a folder on this computer. Change it in Settings > Agent.'
       ),
     ],
+    ['tooLong', acpError(-32603, 'Internal error: Prompt is too long', {})],
     ['other', new Error('This agent cannot read images.')],
   ])('maps a %s sample', (kind, error) => {
     expect(agentErrorKind(error)).toBe(kind);

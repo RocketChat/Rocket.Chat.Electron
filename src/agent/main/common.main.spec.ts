@@ -50,6 +50,24 @@ describe('parseWorkspaceLink', () => {
       parseWorkspaceLink(`${WORKSPACE}/admin/users`, WORKSPACE)
     ).toHaveProperty('error');
   });
+
+  it('reads an omnichannel room link as a live room', () => {
+    expect(parseWorkspaceLink(`${WORKSPACE}/live/abc123`, WORKSPACE)).toEqual({
+      roomType: 'live',
+      room: 'abc123',
+      messageId: undefined,
+      threadId: undefined,
+    });
+  });
+
+  it.each(['100%zz', '100%'])(
+    'rejects the room name %s with a lone percent sign instead of throwing',
+    (room) => {
+      expect(
+        parseWorkspaceLink(`${WORKSPACE}/channel/${room}`, WORKSPACE)
+      ).toEqual({ error: 'This is not a valid link.' });
+    }
+  );
 });
 
 describe('viewLinkOf', () => {

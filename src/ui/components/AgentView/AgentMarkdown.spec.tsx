@@ -51,6 +51,14 @@ describe('AgentMarkdown workspace links', () => {
         ?.getAttribute('data-agent-chip-kind')
     ).toBe('room');
   });
+
+  it('names an omnichannel room link as omnichannel, not as a direct message', () => {
+    const href = `${WORKSPACE}live/abc123`;
+    const { container } = renderAnswer(`<a href="${href}">${href}</a>`);
+    const chip = container.querySelector('a[data-agent-chip]');
+    expect(chip?.textContent).toContain('agent.view.live');
+    expect(chip?.textContent).not.toContain('agent.linkChip.direct');
+  });
 });
 
 describe('AgentMarkdown sanitizing', () => {

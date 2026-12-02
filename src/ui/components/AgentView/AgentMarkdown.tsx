@@ -420,7 +420,8 @@ export const AgentMarkdown = ({
   }, [html, text, conversationId, workspaceUrls, people]);
 
   // The icon names the kind, so a room label drops its own # or @.
-  const chipLabel = ({ kind, room, label }: WorkspaceLinkChip) => {
+  const chipLabel = ({ kind, room: name, label, live }: WorkspaceLinkChip) => {
+    const room = live ? t('agent.view.live') : name;
     if (kind === 'room' && (label ?? room))
       return (label ?? room ?? '').replace(/^[#@]/, '');
     if (label) return label;
@@ -428,8 +429,9 @@ export const AgentMarkdown = ({
     return t(`agent.linkChip.${kind}`, { room });
   };
 
-  const chipIcon = ({ kind, room }: WorkspaceLinkChip) => {
+  const chipIcon = ({ kind, room, live }: WorkspaceLinkChip) => {
     if (kind !== 'room') return kind;
+    if (live) return 'headset';
     return room?.startsWith('#') ? 'hashtag' : 'at';
   };
 

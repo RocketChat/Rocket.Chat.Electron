@@ -1,3 +1,4 @@
+import { parseWorkspaceLink } from '../../../agent/common';
 import { chipForWorkspaceLink, chipsForAnswerLinks } from './workspaceLinks';
 
 const WORKSPACES = ['https://chat.example.com/', 'https://example.org/chat'];
@@ -53,12 +54,30 @@ describe('chipForWorkspaceLink', () => {
   it.each([
     'https://example.com/channel/general',
     'https://chat.example.com/home',
-    'https://chat.example.com/channel/general/files',
-    'https://chat.example.com/live/abc',
     'https://chat.example.com/channel/%E0',
     'not a link',
   ])('shows no chip for %s', (href) => {
     expect(chipForWorkspaceLink(href, WORKSPACES)).toBeUndefined();
+  });
+
+  it('reads a sub-page of a room as the room, as the composer does', () => {
+    expect(
+      chipForWorkspaceLink(
+        'https://chat.example.com/channel/general/files',
+        WORKSPACES
+      )
+    ).toEqual({ kind: 'room', room: '#general' });
+  });
+
+  it('marks an omnichannel room link, which names no room, as the parser reads it', () => {
+    const href = 'https://chat.example.com/live/abc123';
+    expect(parseWorkspaceLink(href, WORKSPACES[0])).toMatchObject({
+      roomType: 'live',
+    });
+    expect(chipForWorkspaceLink(href, WORKSPACES)).toEqual({
+      kind: 'room',
+      live: true,
+    });
   });
 
   it('reads the room under the workspace with the longest path, whatever the order', () => {

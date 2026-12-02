@@ -1,4 +1,4 @@
-import { findWorkspaceOf } from '../../../agent/common';
+import { findWorkspaceOf, parseWorkspaceLink } from '../../../agent/common';
 
 export type WorkspaceLinkChip = {
   kind: 'room' | 'message' | 'thread';
@@ -6,10 +6,10 @@ export type WorkspaceLinkChip = {
   room?: string;
   /** The link's own text, when the answer gave the link a name. */
   label?: string;
+  /** An omnichannel room, which its link names only by ID. */
+  live?: true;
 };
 
-const ROOM_PATH =
-  /^\/(channel|group|direct)\/([^/?#]+)(?:\/thread\/([^/?#]+))?\/?$/;
 // A direct message link holds the other user's username or the room id. The id of a
 // two-person room joins two user ids, and a group direct message has its own id.
 const DIRECT_ROOM_ID = /^(?:[A-Za-z0-9]{34}|[0-9a-f]{24})$/;
@@ -28,22 +28,17 @@ export const chipForWorkspaceLink = (
   }
   const workspaceUrl = findWorkspaceOf(link, workspaceUrls);
   if (!workspaceUrl) return undefined;
-  const basePath = new URL(workspaceUrl).pathname.replace(/\/$/, '');
-  const match = ROOM_PATH.exec(link.pathname.slice(basePath.length));
-  if (!match) return undefined;
-  const [, type, encodedName, threadId] = match;
-  let name: string;
-  try {
-    name = decodeURIComponent(encodedName);
-  } catch {
-    return undefined;
-  }
+  const parsed = parseWorkspaceLink(href, workspaceUrl);
+  if ('error' in parsed) return undefined;
+  const { roomType, room: name, threadId, messageId } = parsed;
   let kind: WorkspaceLinkChip['kind'] = 'room';
   if (threadId) kind = 'thread';
-  else if (link.searchParams.has('msg')) kind = 'message';
+  else if (messageId !== undefined) kind = 'message';
   const label = text?.trim();
   const named = label && label !== href ? { label } : {};
-  if (type !== 'direct') return { kind, room: `#${name}`, ...named };
+  // An omnichannel room link holds only its ID, so it has no name to show.
+  if (roomType === 'live') return { kind, live: true, ...named };
+  if (roomType !== 'direct') return { kind, room: `#${name}`, ...named };
   return DIRECT_ROOM_ID.test(name)
     ? { kind, ...named }
     : { kind, room: `@${name}`, ...named };

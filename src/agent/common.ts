@@ -351,9 +351,16 @@ export const parseWorkspaceLink = (
   if (!match) {
     return { error: 'This link does not point to a room, message or thread.' };
   }
+  let room: string;
+  try {
+    room = decodeURIComponent(match[2]);
+  } catch {
+    // A lone `%` in a room name makes decodeURIComponent throw URIError.
+    return { error: 'This is not a valid link.' };
+  }
   return {
     roomType: match[1] as ParsedLink['roomType'],
-    room: decodeURIComponent(match[2]),
+    room,
     threadId: match[3],
     messageId: url.searchParams.get('msg') ?? undefined,
   };

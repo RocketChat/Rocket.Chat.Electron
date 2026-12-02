@@ -71,6 +71,25 @@ describe('useOpenView', () => {
     );
   });
 
+  it('shows no chip for a room name with a lone percent sign, instead of crashing', () => {
+    const { chip } = renderAt(`${WORKSPACE}channel/100%`);
+
+    expect(chip()).toBeNull();
+  });
+
+  it('looks up an omnichannel room by its ID, as it does a direct message', async () => {
+    invokeMock.mockResolvedValue('Support Queue' as never);
+    const { chip } = renderAt(`${WORKSPACE}live/abc123`);
+
+    expect(chip()).toHaveTextContent('agent.view.live');
+    expect(await screen.findByText('Support Queue')).toBeInTheDocument();
+    expect(invokeMock).toHaveBeenCalledWith(
+      'agent/view-label',
+      WORKSPACE,
+      `${WORKSPACE}live/abc123`
+    );
+  });
+
   it('leaves out a removed room until another room opens', () => {
     const { navigate, chip, removeButton, addChip } = renderAt(
       `${WORKSPACE}channel/general`

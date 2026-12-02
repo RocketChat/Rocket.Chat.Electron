@@ -85,6 +85,22 @@ describe('toolLabel', () => {
     ).toEqual({ key: 'openLink' });
   });
 
+  it('names an omnichannel room link from the result, as it names a direct message', () => {
+    const url = 'https://chat.example.com/live/abc123';
+
+    expect(
+      toolLabel(
+        'rocketchat: open_url',
+        JSON.stringify({ url }),
+        workspaces,
+        'Support Queue'
+      )
+    ).toEqual({ key: 'open_room', values: { room: 'Support Queue' } });
+    expect(
+      toolLabel('rocketchat: open_url', JSON.stringify({ url }), workspaces)
+    ).toEqual({ key: 'openLink' });
+  });
+
   it('names the room that the result of a read by room ID names', () => {
     expect(
       toolLabel(

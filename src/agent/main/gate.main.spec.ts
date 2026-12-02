@@ -432,6 +432,28 @@ describe('createGate', () => {
     expect(ids(around.after)).toEqual(['a1', 'a2']);
   });
 
+  it('says the messages around a permalink are unavailable when every history read fails', async () => {
+    // The fake core has no history tool, and the REST read is refused.
+    const { upstream } = fakeCore();
+    const readHistoryOverRest = jest.fn(async () => null);
+    const gate = createGate({
+      upstream,
+      workspaceUrl: WORKSPACE,
+      readHistoryOverRest,
+    });
+
+    const response = await gate.handle(
+      call('open_url', { url: `${WORKSPACE}/channel/general?msg=M1` })
+    );
+
+    expect(readHistoryOverRest).toHaveBeenCalledTimes(2);
+    const { message: target, around } = payload(response);
+    expect(target.id).toBe('M1');
+    expect(around).toEqual({
+      unavailable: 'The messages around this one did not load: unknown',
+    });
+  });
+
   it('opens the whole thread for a permalink to a reply', async () => {
     const { upstream } = fakeCore({
       get_chat_getMessage: ({ msgId }) => ({

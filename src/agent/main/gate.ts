@@ -445,10 +445,16 @@ export const createGate = ({
         ...window,
       });
       return messages;
-    } catch {
-      return (
-        (await readHistoryOverRest?.(roomType, roomId, count, window)) ?? []
+    } catch (error) {
+      const messages = await readHistoryOverRest?.(
+        roomType,
+        roomId,
+        count,
+        window
       );
+      // An empty list would tell the agent that the room has no such messages.
+      if (!messages) throw error;
+      return messages;
     }
   };
 
@@ -484,10 +490,21 @@ export const createGate = ({
   ) => {
     const ts = timestampOf(target.ts);
     if (!ts) return undefined;
-    const [before, after] = await Promise.all([
-      readHistory(room.t, room._id, CONTEXT_PAGE, { latest: ts }),
-      readHistory(room.t, room._id, CONTEXT_PAGE, { oldest: ts }),
-    ]);
+    let before: RawMessage[];
+    let after: RawMessage[];
+    try {
+      [before, after] = await Promise.all([
+        readHistory(room.t, room._id, CONTEXT_PAGE, { latest: ts }),
+        readHistory(room.t, room._id, CONTEXT_PAGE, { oldest: ts }),
+      ]);
+    } catch (error) {
+      // The message still opens; the agent learns that its surroundings are unknown.
+      return {
+        unavailable: `The messages around this one did not load: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      };
+    }
     const main = (messages: RawMessage[]) =>
       messages.filter((message) => !message.tmid).sort(byTime);
     return {
@@ -555,7 +572,10 @@ export const createGate = ({
       Math.max(1, typeof count === 'number' ? Math.floor(count) : 50)
     );
     const { room } = await read('get_rooms_info', { roomId });
-    let messages = await readHistory(room?.t, roomId, limit);
+    // A failed history read falls back to the read by last update below.
+    let messages = await readHistory(room?.t, roomId, limit).catch(
+      (): RawMessage[] => []
+    );
     if (messages.length === 0) {
       // shortcut: last resort pages by last update, so edited old messages can show up.
       const { result } = await read('get_chat_syncMessages', {

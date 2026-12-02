@@ -75,6 +75,21 @@ type ConversationStatus = {
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
+const tokenUserIdOf = (servers: RootState['servers'], url: string | null) =>
+  servers.find((server) => server.url === url)?.agentCredentials?.userId ??
+  null;
+
+// A hand-off made before the token user is known waits in this shape.
+type PendingHandOff = { links: string[]; quote: string | null };
+
+const withHandOff = (
+  draft: Draft,
+  { links, quote }: PendingHandOff
+): Partial<Draft> => ({
+  links: [...new Set([...draft.links, ...links])],
+  quote,
+});
+
 const quoteAsMarkdown = (quote: string) =>
   quote
     .split('\n')
@@ -221,13 +236,37 @@ export const AgentView = ({
   useEffect(() => saveDrafts(drafts), [drafts]);
   // A draft written in the other agent window shows here too.
   useEffect(() => listenToSavedDrafts(setDrafts), []);
-  const tokenUserIdOf = (url: string | null) =>
-    servers.find((server) => server.url === url)?.agentCredentials?.userId ??
-    null;
+  // A hand-off to a workspace without a saved token waits here until its draft has a key.
+  const [pendingHandOffs, setPendingHandOffs] = useState<
+    Record<string, PendingHandOff>
+  >({});
+  useEffect(() => {
+    const ready = Object.keys(pendingHandOffs).flatMap((url) => {
+      const key = draftKey(null, url, tokenUserIdOf(servers, url));
+      return key ? [{ url, key }] : [];
+    });
+    if (ready.length === 0) return;
+    setDrafts((current) =>
+      ready.reduce(
+        (next, { url, key }) =>
+          changeDraft(next, key, (draft) =>
+            withHandOff(draft, pendingHandOffs[url])
+          ),
+        current
+      )
+    );
+    setPendingHandOffs((current) =>
+      Object.fromEntries(
+        Object.entries(current).filter(
+          ([url]) => !ready.some((item) => item.url === url)
+        )
+      )
+    );
+  }, [pendingHandOffs, servers]);
   const shownDraftKey = draftKey(
     selectedId,
     workspaceUrl,
-    tokenUserIdOf(workspaceUrl)
+    tokenUserIdOf(servers, workspaceUrl)
   );
   const { text, links, quote, images, mentions } =
     (shownDraftKey && drafts[shownDraftKey]) || EMPTY_DRAFT;
@@ -252,6 +291,8 @@ export const AgentView = ({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // A conversation created by this view starts empty; loading it could drop the first patches.
   const createdConversationId = useRef<string | null>(null);
+  // True while a send runs, so a second Enter cannot start a second conversation.
+  const sendInFlight = useRef(false);
 
   const currentWorkspaceUrl = useRef(workspaceUrl);
   currentWorkspaceUrl.current = workspaceUrl;
@@ -353,6 +394,8 @@ export const AgentView = ({
       createdConversationId.current = null;
       return undefined;
     }
+    // The rows of the last conversation must not show under this one while it loads.
+    setEntries([]);
     let isCurrent = true;
     invoke('agent/get-entries', selectedId)
       .then((loaded) => isCurrent && setEntries(loaded))
@@ -428,19 +471,34 @@ export const AgentView = ({
     }
     // Keep the open conversation when the hand-off is about the same workspace.
     if (!isSameWorkspace) setSelectedId(null);
-    updateDraft(
-      (draft) => ({
-        links: [...new Set([...draft.links, ...handOff.links])],
-        quote: handOff.quote ?? null,
-      }),
-      isSameWorkspace
-        ? shownDraftKey
-        : draftKey(
-            null,
-            handOff.workspaceUrl,
-            tokenUserIdOf(handOff.workspaceUrl)
-          )
-    );
+    const handedOff: PendingHandOff = {
+      links: handOff.links,
+      quote: handOff.quote ?? null,
+    };
+    const key = isSameWorkspace
+      ? shownDraftKey
+      : draftKey(
+          null,
+          handOff.workspaceUrl,
+          tokenUserIdOf(servers, handOff.workspaceUrl)
+        );
+    if (key) {
+      updateDraft((draft) => withHandOff(draft, handedOff), key);
+    } else {
+      // Without a saved token the draft has no key yet, so the hand-off waits for it.
+      setPendingHandOffs((current) => ({
+        ...current,
+        [handOff.workspaceUrl]: {
+          links: [
+            ...new Set([
+              ...(current[handOff.workspaceUrl]?.links ?? []),
+              ...handOff.links,
+            ]),
+          ],
+          quote: handedOff.quote,
+        },
+      }));
+    }
     setError(null);
     inputRef.current?.focus();
   });
@@ -482,10 +540,11 @@ export const AgentView = ({
     inputRef.current?.focus();
   };
 
-  const replyWithQuote = (text: string) => {
+  // Stable, so a memoized transcript row does not render again on each view render.
+  const replyWithQuote = useStableCallback((text: string) => {
     updateDraft({ quote: text });
     inputRef.current?.focus();
-  };
+  });
 
   // Until the list of a new workspace arrives, the rows of the last one stay hidden.
   const shownConversations = conversations.filter(
@@ -530,7 +589,7 @@ export const AgentView = ({
     }
   }, [shownProvider, readyProviders]);
 
-  const send = async () => {
+  const sendPrompt = async () => {
     if (!workspaceUrl) return;
     const sentView = view;
     const sentDraftKey = shownDraftKey;
@@ -586,6 +645,16 @@ export const AgentView = ({
     }
   };
 
+  const send = async () => {
+    if (sendInFlight.current) return;
+    sendInFlight.current = true;
+    try {
+      await sendPrompt();
+    } finally {
+      sendInFlight.current = false;
+    }
+  };
+
   const changeConfig = (
     provider: AgentProvider,
     configId: string,
@@ -625,29 +694,28 @@ export const AgentView = ({
     }
   };
 
-  const respondToPermission = async (
-    requestId: string,
-    optionId: string | null
-  ) => {
-    if (!selectedId) return;
-    setRespondingRequests((current) => new Set(current).add(requestId));
-    try {
-      await invoke(
-        'agent/respond-to-permission',
-        selectedId,
-        requestId,
-        optionId
-      );
-    } catch (caught) {
-      setError(errorMessage(caught));
-    } finally {
-      setRespondingRequests((current) => {
-        const next = new Set(current);
-        next.delete(requestId);
-        return next;
-      });
+  const respondToPermission = useStableCallback(
+    async (requestId: string, optionId: string | null) => {
+      if (!selectedId) return;
+      setRespondingRequests((current) => new Set(current).add(requestId));
+      try {
+        await invoke(
+          'agent/respond-to-permission',
+          selectedId,
+          requestId,
+          optionId
+        );
+      } catch (caught) {
+        setError(errorMessage(caught));
+      } finally {
+        setRespondingRequests((current) => {
+          const next = new Set(current);
+          next.delete(requestId);
+          return next;
+        });
+      }
     }
-  };
+  );
 
   const status = selectedId ? statuses[selectedId] : undefined;
   // The shared activity knows a turn that started before this view opened.

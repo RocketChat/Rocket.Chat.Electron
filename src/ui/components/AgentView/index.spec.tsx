@@ -1,6 +1,8 @@
 import { AgentView } from '.';
 import type {
   AgentConversation,
+  AgentEntry,
+  AgentHandOff,
   AgentProviderStatus,
 } from '../../../agent/common';
 import { AGENT_CREDENTIALS_SAVED } from '../../../agent/common';
@@ -73,8 +75,17 @@ jest.mock('./Composer', () => ({
 }));
 
 jest.mock('./TranscriptLog', () => ({
-  TranscriptLog: ({ conversationId }: { conversationId: string }) => (
-    <div>{`transcript ${conversationId}`}</div>
+  TranscriptLog: ({
+    conversationId,
+    entries,
+  }: {
+    conversationId: string;
+    entries: AgentEntry[];
+  }) => (
+    <>
+      <div>{`transcript ${conversationId}`}</div>
+      <span aria-label='rows'>{entries.map(({ text }) => text).join(' ')}</span>
+    </>
   ),
 }));
 
@@ -102,14 +113,27 @@ const deferred = <T,>() => {
 };
 
 let lists: Record<string, ReturnType<typeof deferred<AgentConversation[]>>>;
+let entryLists: Record<string, ReturnType<typeof deferred<AgentEntry[]>>>;
 let creation: ReturnType<typeof deferred<AgentConversation>>;
 let providerStatuses: AgentProviderStatus[];
+let hasCredentials: boolean;
+
+const entry = (text: string): AgentEntry => ({
+  kind: 'user',
+  ref: text,
+  text,
+  data: null,
+  createdAt: 0,
+});
 
 beforeEach(() => {
+  jest.clearAllMocks();
   localStorage.clear();
   lists = { [A]: deferred(), [B]: deferred() };
+  entryLists = {};
   creation = deferred();
   providerStatuses = [];
+  hasCredentials = true;
   jest.mocked(handle).mockReturnValue(() => undefined);
   jest.mocked(invoke).mockImplementation(((
     channel: string,
@@ -121,12 +145,16 @@ beforeEach(() => {
       case 'agent/create-conversation':
         return creation.promise;
       case 'agent/has-credentials':
-        return Promise.resolve(true);
+        return Promise.resolve(hasCredentials);
       case 'agent/prompt':
         return Promise.resolve({ ok: true });
       case 'agent/provider-status':
         return Promise.resolve(providerStatuses);
-      case 'agent/get-entries':
+      case 'agent/get-entries': {
+        const id = args[0] as string;
+        if (!entryLists[id]) entryLists[id] = deferred();
+        return entryLists[id].promise;
+      }
       case 'agent/get-config':
         return Promise.resolve([]);
       default:
@@ -135,11 +163,17 @@ beforeEach(() => {
   }) as typeof invoke);
 });
 
-const renderView = async () => {
+const renderView = async (hasSavedCredentialsOfA = true) => {
   const { store } = renderWithStore(<AgentView defaultWorkspaceUrl={A} />, {
     preloadedState: {
       servers: [
-        { url: A, title: 'A', agentCredentials: { userId: 'u1', token: 'x' } },
+        {
+          url: A,
+          title: 'A',
+          agentCredentials: hasSavedCredentialsOfA
+            ? { userId: 'u1', token: 'x' }
+            : undefined,
+        },
         { url: B, title: 'B', agentCredentials: { userId: 'u1', token: 'x' } },
       ],
     },
@@ -210,6 +244,19 @@ describe('AgentView send', () => {
     await click('new');
 
     expect(screen.getByLabelText('draft')).toHaveValue('');
+  });
+
+  it('starts one conversation when Enter is pressed twice before it exists', async () => {
+    await renderView();
+    await type('hello');
+    await click('send');
+    await click('send');
+    await settle(() => creation.resolve(conversation('a-new', A)));
+
+    const callsOf = (channel: string) =>
+      jest.mocked(invoke).mock.calls.filter(([name]) => name === channel);
+    expect(callsOf('agent/create-conversation')).toHaveLength(1);
+    expect(callsOf('agent/prompt')).toHaveLength(1);
   });
 
   it('keeps an edit made while the new conversation is created', async () => {
@@ -312,5 +359,67 @@ describe('AgentView agent', () => {
       'approval-required'
     );
     expect(invoke).toHaveBeenCalledWith('agent/get-config', 'grok');
+  });
+});
+
+describe('AgentView conversation switch', () => {
+  it('shows no rows of the last conversation while the next one loads', async () => {
+    await renderView();
+    await settle(() =>
+      lists[A].resolve([conversation('a1', A), conversation('a2', A)])
+    );
+    await click('row a1');
+    await settle(() => entryLists.a1.resolve([entry('from a1')]));
+    expect(screen.getByLabelText('rows').textContent).toBe('from a1');
+
+    await click('row a2');
+
+    expect(screen.getByLabelText('rows').textContent).toBe('');
+  });
+
+  it('drops the late answer of the last conversation', async () => {
+    await renderView();
+    await settle(() =>
+      lists[A].resolve([conversation('a1', A), conversation('a2', A)])
+    );
+    await click('row a1');
+    await click('row a2');
+    await settle(() => entryLists.a2.resolve([entry('from a2')]));
+    await settle(() => entryLists.a1.resolve([entry('late a1')]));
+
+    expect(screen.getByLabelText('rows').textContent).toBe('from a2');
+  });
+});
+
+describe('AgentView hand-off', () => {
+  it('adds a hand-off made before the credentials are saved once they are', async () => {
+    hasCredentials = false;
+    const store = await renderView(false);
+    const calls = jest
+      .mocked(handle)
+      .mock.calls.filter(([channel]) => channel === 'agent/hand-off');
+    const handOff = calls[calls.length - 1][1] as unknown as (
+      handOff: AgentHandOff
+    ) => void;
+
+    await settle(() =>
+      handOff({
+        workspaceUrl: A,
+        links: ['https://a.example.com/doc'],
+        quote: 'the quote',
+      })
+    );
+    await settle(() =>
+      store.dispatch({
+        type: AGENT_CREDENTIALS_SAVED,
+        payload: { url: A, agentCredentials: { userId: 'u1', token: 'y' } },
+      })
+    );
+
+    const saved = JSON.parse(localStorage.getItem('agent-drafts') ?? '{}');
+    expect(saved[`new:${A}:u1`]).toMatchObject({
+      links: ['https://a.example.com/doc'],
+      quote: 'the quote',
+    });
   });
 });

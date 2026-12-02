@@ -147,6 +147,77 @@ describe('E2EE search host', () => {
     await host.dispose();
   });
 
+  it('saves again after a failed save, on the normal schedule', async () => {
+    jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+    const workers = createFakeWorkers();
+    let failingSaves = 2;
+    let saves = 0;
+    // A worker whose save fails, like a full disk.
+    const spawn = (): WorkerTransport => {
+      const transport = workers.spawn();
+      const listeners: Array<(response: WorkerResponse) => void> = [];
+      transport.onMessage((response) =>
+        listeners.forEach((listener) => listener(response))
+      );
+      return {
+        ...transport,
+        onMessage: (listener) => listeners.push(listener),
+        postMessage: (request) => {
+          if (request.method === 'save') saves++;
+          if (request.method !== 'save' || failingSaves === 0) {
+            transport.postMessage(request);
+            return;
+          }
+          failingSaves--;
+          // The fake clock owns queueMicrotask, so the answer uses a promise.
+          void Promise.resolve().then(() =>
+            listeners.forEach((listener) =>
+              listener({
+                id: request.id,
+                ok: false,
+                error: { name: 'Error', message: 'disk full' },
+              })
+            )
+          );
+        },
+      };
+    };
+    const onSaveError = jest.fn();
+    const host = createSearchHost({ spawn, onSaveError });
+    await host.open(indexId, openArgs);
+    await host.call(indexId, 'upsert', docs(10));
+
+    await jest.advanceTimersByTimeAsync(SAVE_DELAY_MS);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(saves).toBe(1);
+    expect(onSaveError).toHaveBeenCalledTimes(1);
+    expect(host.hasUnsavedChanges()).toBe(true);
+
+    // The next change saves after the normal delay, not at once.
+    await host.call(indexId, 'remove', ['m1']);
+    await jest.advanceTimersByTimeAsync(SAVE_DELAY_MS - 1);
+    expect(saves).toBe(1);
+    await jest.advanceTimersByTimeAsync(1);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(saves).toBe(2);
+    expect(host.hasUnsavedChanges()).toBe(true);
+
+    // With no new change, nothing retries in a loop. The quit save does.
+    await jest.advanceTimersByTimeAsync(SAVE_DELAY_MS * 4);
+    expect(saves).toBe(2);
+    await host.flush();
+    expect(saves).toBe(3);
+    expect(host.hasUnsavedChanges()).toBe(false);
+
+    // A close whose save keeps failing ends, and leaves nothing to save.
+    failingSaves = Infinity;
+    await host.call(indexId, 'upsert', docs(1));
+    await host.close(indexId);
+    expect(saves).toBe(4);
+    expect(host.hasUnsavedChanges()).toBe(false);
+    await host.dispose();
+  });
+
   it('saves at most 60 s after the first change while changes keep coming', async () => {
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
     const workers = createFakeWorkers();
@@ -482,7 +553,9 @@ describe('E2EE search host', () => {
   describe('worker time across servers', () => {
     // A worker stand-in that answers only when the spec says so, so the spec
     // sees the order in which the host posts the calls.
-    const createManualWorkers = () => {
+    const createManualWorkers = (
+      valueOf: (request: WorkerRequest) => unknown = (request) => request.method
+    ) => {
       const posted: WorkerRequest[] = [];
       const answered = new Set<number>();
       const messageListeners: Array<(response: WorkerResponse) => void> = [];
@@ -498,7 +571,7 @@ describe('E2EE search host', () => {
         if (!request) throw new Error('no call waits for an answer');
         answered.add(request.id);
         messageListeners.forEach((listener) =>
-          listener({ id: request.id, ok: true, value: request.method })
+          listener({ id: request.id, ok: true, value: valueOf(request) })
         );
         await new Promise((resolve) => setImmediate(resolve));
       };
@@ -548,6 +621,37 @@ describe('E2EE search host', () => {
           .map((r) => r.args[0])
       ).toEqual(Array.from({ length: 32 }, (_, i) => i));
     });
+
+    it.each([
+      ['snapshot', ['open', 'resetCheckpoints', 'stats']],
+      ['file', ['open', 'stats']],
+    ])(
+      'after a crash, a %s index sends %j to the new worker',
+      async (store, expected) => {
+        jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+        const workers = createManualWorkers((request) =>
+          request.method === 'open' ? { store } : request.method
+        );
+        const host = createSearchHost({ spawn: workers.spawn });
+        const opening = host.open(serverA, openArgs);
+        await new Promise((resolve) => setImmediate(resolve));
+        await workers.answerNext();
+        await opening;
+        workers.crash();
+        const before = workers.posted.length;
+
+        const next = host.call(serverA, 'stats');
+        for (let i = 0; i < 5 && workers.waiting() > 0; i++) {
+          // eslint-disable-next-line no-await-in-loop -- answers the calls in order
+          await workers.answerNext();
+        }
+
+        await expect(next).resolves.toBe('stats');
+        expect(workers.posted.slice(before).map((r) => r.method)).toEqual(
+          expected
+        );
+      }
+    );
 
     it('a crash rejects the calls that wait in the host queue', async () => {
       const workers = createManualWorkers();

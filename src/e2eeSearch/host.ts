@@ -102,7 +102,7 @@ export const createSearchHost = ({
   const dirty = new Set<string>();
   const dirtySince = new Map<string, number>();
   const saveTimers = new Map<string, ReturnType<typeof setTimeout>>();
-  const saving = new Map<string, Promise<void>>();
+  const saving = new Map<string, Promise<boolean>>();
   // The open and close calls of one index run in order. A reload closes the
   // old document's session while the new page opens the same index, and a
   // close that finishes after that open would drop the new session's index.
@@ -120,6 +120,13 @@ export const createSearchHost = ({
     if ((value as WorkerOpenResult).indexLost) {
       notifyIndexEvent(indexId, { type: 'lost' });
     }
+  };
+  // A snapshot index lost every change after its last save, so each room
+  // must be crawled again. The file store keeps every committed change.
+  const resetAfterCrash = async (indexId: string, value: unknown) => {
+    if ((value as WorkerOpenResult).store === 'file') return;
+    await send(indexId, 'resetCheckpoints', []);
+    scheduleSave(indexId);
   };
 
   const inOrder = <T>(indexId: string, task: () => Promise<T>): Promise<T> => {
@@ -230,7 +237,13 @@ export const createSearchHost = ({
     dirtySince.delete(indexId);
   };
 
-  const save = async (indexId: string) => {
+  const markDirty = (indexId: string) => {
+    if (!dirty.has(indexId)) dirtySince.set(indexId, Date.now());
+    dirty.add(indexId);
+  };
+
+  // False when the save failed.
+  const save = async (indexId: string): Promise<boolean> => {
     cancelSave(indexId);
     // One save of an index at a time: a second save waits for the first.
     for (let running = saving.get(indexId); running; ) {
@@ -238,24 +251,29 @@ export const createSearchHost = ({
       await running;
       running = saving.get(indexId);
     }
-    if (!dirty.has(indexId)) return;
+    if (!dirty.has(indexId)) return true;
     markClean(indexId);
     const running = call(indexId, 'save').then(
-      () => undefined,
-      (error) => onSaveError?.(indexId, error)
+      () => true,
+      (error) => {
+        onSaveError?.(indexId, error);
+        // The next scheduled save or the quit save tries again. A discarded
+        // or closed index has nothing left to save.
+        if (openArgs.has(indexId)) markDirty(indexId);
+        return false;
+      }
     );
     saving.set(indexId, running);
     try {
-      await running;
+      return await running;
     } finally {
       if (saving.get(indexId) === running) saving.delete(indexId);
     }
   };
 
   const scheduleSave = (indexId: string) => {
+    markDirty(indexId);
     const now = Date.now();
-    if (!dirty.has(indexId)) dirtySince.set(indexId, now);
-    dirty.add(indexId);
     const deadline = (dirtySince.get(indexId) ?? now) + saveMaxWaitMs;
     clearTimeout(saveTimers.get(indexId));
     saveTimers.set(
@@ -280,9 +298,9 @@ export const createSearchHost = ({
         recovery = (async () => {
           const reopen = openArgs.get(indexId);
           if (reopen) {
-            checkOpenResult(indexId, await send(indexId, 'open', [reopen]));
-            await send(indexId, 'resetCheckpoints', []);
-            scheduleSave(indexId);
+            const value = await send(indexId, 'open', [reopen]);
+            checkOpenResult(indexId, value);
+            await resetAfterCrash(indexId, value);
           }
           needsOpen.delete(indexId);
         })();
@@ -315,10 +333,7 @@ export const createSearchHost = ({
       inOrder(indexId, async () => {
         const value = await send(indexId, 'open', [args]);
         checkOpenResult(indexId, value);
-        if (needsOpen.has(indexId)) {
-          await send(indexId, 'resetCheckpoints', []);
-          scheduleSave(indexId);
-        }
+        if (needsOpen.has(indexId)) await resetAfterCrash(indexId, value);
         const previous = openArgs.get(indexId);
         openArgs.set(indexId, ownCopyOf(args));
         // A reopen that read the old copy was queued before this open, so
@@ -333,11 +348,14 @@ export const createSearchHost = ({
     close: (indexId) =>
       inOrder(indexId, async () => {
         // A call that was in flight can change the index while the save
-        // runs, so save again until nothing is left to save.
+        // runs, so save again until nothing is left to save. A save that
+        // fails does not repeat: the changes of the closed index are lost.
+        let saved: boolean;
         do {
           // eslint-disable-next-line no-await-in-loop -- saves the changes that came in during the last save
-          await save(indexId);
-        } while (dirty.has(indexId));
+          saved = await save(indexId);
+        } while (saved && dirty.has(indexId));
+        markClean(indexId);
         const args = openArgs.get(indexId);
         openArgs.delete(indexId);
         needsOpen.delete(indexId);

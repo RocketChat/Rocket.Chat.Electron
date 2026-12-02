@@ -263,12 +263,8 @@ export const agentAccountMismatch = async ({
   fetchImpl?: typeof fetch;
 }): Promise<{ tokenUsername: string | null } | null> => {
   if (viewUserId === credentials.userId) return null;
-  const { username } = (await getJson(credentials, 'me', {}, fetchImpl)) as {
-    username?: unknown;
-  };
-  return {
-    tokenUsername: typeof username === 'string' && username ? username : null,
-  };
+  const user = await fetchAccountUser(credentials, fetchImpl);
+  return { tokenUsername: user?.username ?? null };
 };
 
 // shortcut: ASCII usernames only, the workspace default; widen it for workspaces that allow UTF-8 usernames.

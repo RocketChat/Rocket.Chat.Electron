@@ -276,10 +276,10 @@ export type AgentEntryPatch = {
   mode: 'append' | 'replace';
 };
 
-/** What the main process tells the panel while an agent works. */
 /** What the user must install or do before the agent can start. */
 export type AgentSetupProblem = 'claude' | 'claude-broken' | 'node' | 'login';
 
+/** What the main process tells the panel while an agent works. */
 export type AgentPanelEvent =
   | { type: 'deleted'; conversationId: string }
   /** The user changed the title or the pin of a conversation. */

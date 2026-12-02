@@ -78,7 +78,7 @@ export const ConversationCard = styled.li`
 export const ACTIVITY_BLUE = 'var(--rcx-color-font-info, #095ad2)';
 
 // A turn that waits for the user: the color of a warning.
-export const WAITING_COLOR = 'var(--rcx-color-status-font-on-warning, #b87c09)';
+const WAITING_COLOR = 'var(--rcx-color-status-font-on-warning, #b87c09)';
 
 const pulse = keyframes`
   50% {

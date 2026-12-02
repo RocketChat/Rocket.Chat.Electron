@@ -39,7 +39,7 @@ const ROOM_ICONS: Record<ParsedLink['roomType'], IconName> = {
 const VIEW_PATH = /\/(channel|group|direct|live)\/[^/]+(\/thread\/)?/;
 
 /** The icon of a room or thread link, as the workspace's sidebar shows the room. */
-export const viewIcon = (link: string): IconName => {
+const viewIcon = (link: string): IconName => {
   const match = VIEW_PATH.exec(new URL(link).pathname);
   if (!match) return 'hash';
   return match[2] ? 'thread' : ROOM_ICONS[match[1] as ParsedLink['roomType']];

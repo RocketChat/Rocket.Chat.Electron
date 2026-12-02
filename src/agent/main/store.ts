@@ -227,21 +227,6 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     return row ? toConversation(row) : null;
   };
 
-  const listConversations = (workspaceUrl?: string): Conversation[] => {
-    const rows = (
-      workspaceUrl
-        ? db
-            .prepare(
-              'SELECT * FROM conversations WHERE workspace_url = ? ORDER BY updated_at DESC'
-            )
-            .all(workspaceUrl)
-        : db
-            .prepare('SELECT * FROM conversations ORDER BY updated_at DESC')
-            .all()
-    ) as ConversationRow[];
-    return rows.map(toConversation);
-  };
-
   /** The conversations of one workspace user: the pinned ones first, latest pin first, then the newest. */
   const listUserConversations = (
     workspaceUrl: string,
@@ -457,7 +442,6 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
   return {
     createConversation,
     getConversation,
-    listConversations,
     listUserConversations,
     searchUserConversations,
     claimConversations,

@@ -98,33 +98,6 @@ describe('openAgentStore', () => {
     store.close();
   });
 
-  it('lists the most recently used conversations first, per workspace', () => {
-    const store = openAgentStore(':memory:', now);
-    const a = store.createConversation({
-      workspaceUrl: 'https://a.example.com/',
-      title: 'a',
-      agent: 'claude',
-    });
-    const b = store.createConversation({
-      workspaceUrl: 'https://a.example.com/',
-      title: 'b',
-      agent: 'claude',
-    });
-    store.createConversation({
-      workspaceUrl: 'https://b.example.com/',
-      title: 'c',
-      agent: 'claude',
-    });
-    store.putEntry({ conversationId: a.id, kind: 'user', text: 'newer' });
-
-    expect(
-      store.listConversations('https://a.example.com/').map((c) => c.title)
-    ).toEqual(['a', 'b']);
-    expect(store.listConversations()).toHaveLength(3);
-    expect(b.id).not.toBe(a.id);
-    store.close();
-  });
-
   it('lists pinned conversations first, latest pin first, and keeps pins and titles after a reopen', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'agent-store-'));
     const file = path.join(dir, 'agent.db');

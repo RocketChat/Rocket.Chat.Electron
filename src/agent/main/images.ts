@@ -28,8 +28,31 @@ const readAtMost = async (response: Response, limit: number) => {
 };
 
 /**
+ * Whether a URL names a file the workspace stores. Only these paths may get the
+ * access token: any other path of the workspace can be an API call.
+ */
+export const isWorkspaceFile = (
+  url: URL,
+  workspaceUrl: string,
+  { avatars = false } = {}
+) => {
+  const workspace = new URL(workspaceUrl);
+  const basePath = workspace.pathname.replace(/\/$/, '');
+  const files = avatars
+    ? /^\/(?:file-upload|ufs|avatar)\//
+    : /^\/(?:file-upload|ufs)\//;
+  return (
+    url.origin === workspace.origin &&
+    url.pathname.startsWith(basePath) &&
+    files.test(url.pathname.slice(basePath.length)) &&
+    // A proxy that decodes an encoded `/`, `\` or `.` could resolve the path to an API route.
+    !/%(?:2f|5c|2e)/i.test(url.pathname)
+  );
+};
+
+/**
  * Turns an image URL from the agent's answer into something the view can show.
- * Workspace images load with the access token. Any other host loads only after
+ * Stored workspace files load with the access token. Any other host loads only after
  * the user approves its URL, because the agent can be made to put private text in it.
  */
 export const resolveAgentImage = async ({
@@ -67,6 +90,9 @@ export const resolveAgentImage = async ({
     url: url.href,
     reason,
   });
+  // Any other path of the workspace loads without the token, as a public image such as a custom emoji.
+  const isFile = (target: URL) =>
+    isWorkspaceFile(target, workspaceUrl, { avatars: true });
 
   // Redirects are followed by hand: file storage can redirect to another host,
   // and the access token must never go there.
@@ -74,7 +100,7 @@ export const resolveAgentImage = async ({
   let response: Response | undefined;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const headers: Record<string, string> =
-      credentials && target.origin === workspaceOrigin
+      credentials && isFile(target)
         ? {
             'x-user-id': credentials.userId,
             'x-auth-token': credentials.token,

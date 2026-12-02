@@ -3,6 +3,7 @@ import { nativeImage } from 'electron';
 import {
   agentImagesOf,
   imageFileFromDataUrl,
+  isWorkspaceFile,
   MAX_IMAGE_BYTES,
   MAX_TILE_EDGE,
   resolveAgentImage,
@@ -85,6 +86,41 @@ describe('resolveAgentImage', () => {
     });
   });
 
+  it('sends the token only to the stored files of the workspace', async () => {
+    const { fetchImpl, calls } = fetchFrom(
+      png(),
+      new Response(null, {
+        status: 302,
+        headers: { location: '/chat/api/v1/me' },
+      }),
+      png()
+    );
+    const resolveIn = (src: string) =>
+      resolveAgentImage({
+        src,
+        workspaceUrl: 'https://example.org/chat/',
+        credentials,
+        approved: false,
+        isSeen: () => false,
+        fetchImpl,
+      });
+
+    // An image URL in an answer can name an API route, which the token would authorize.
+    await resolveIn('/chat/api/v1/dm.messages?username=bob');
+    await resolveIn('/chat/file-upload/F1/a.png');
+    expect(calls()).toEqual([
+      {
+        url: 'https://example.org/chat/api/v1/dm.messages?username=bob',
+        headers: {},
+      },
+      {
+        url: 'https://example.org/chat/file-upload/F1/a.png',
+        headers: expect.objectContaining({ 'x-auth-token': 'T' }),
+      },
+      { url: 'https://example.org/chat/api/v1/me', headers: {} },
+    ]);
+  });
+
   it('asks before it loads an image from another host, and says where the URL came from', async () => {
     const { fetchImpl, calls } = fetchFrom(png());
 
@@ -122,7 +158,9 @@ describe('resolveAgentImage', () => {
       new Response(body, { headers: { 'content-type': 'image/png' } })
     );
 
-    await expect(resolve('/endless.png', fetchImpl)).resolves.toMatchObject({
+    await expect(
+      resolve('/file-upload/F1/endless.png', fetchImpl)
+    ).resolves.toMatchObject({
       kind: 'failed',
       reason: 'too-large',
     });
@@ -140,17 +178,36 @@ describe('resolveAgentImage', () => {
       })
     );
 
-    await expect(resolve('/page', fetchImpl)).resolves.toMatchObject({
+    await expect(
+      resolve('/file-upload/F1/page', fetchImpl)
+    ).resolves.toMatchObject({
       kind: 'failed',
       reason: 'not-an-image',
     });
-    await expect(resolve('/big.png', fetchImpl)).resolves.toMatchObject({
+    await expect(resolve('/avatar/bob', fetchImpl)).resolves.toMatchObject({
       kind: 'failed',
       reason: 'too-large',
     });
     await expect(
       resolve('file:///etc/passwd', fetchImpl, { approved: true })
     ).resolves.toMatchObject({ kind: 'failed', reason: 'invalid-url' });
+  });
+});
+
+describe('isWorkspaceFile', () => {
+  const at = (path: string) =>
+    isWorkspaceFile(new URL(path, 'https://h/'), 'https://h/chat/');
+
+  it('accepts a stored file under the base path only', () => {
+    expect(at('/chat/file-upload/F1/a.png')).toBe(true);
+    expect(at('/chat-evil/file-upload/F1/a.png')).toBe(false);
+    expect(at('/chat/api/v1/me')).toBe(false);
+  });
+
+  it('refuses an encoded separator that a proxy could resolve to an API route', () => {
+    expect(at('/chat/file-upload/..%2F..%2Fapi%2Fv1%2Fme')).toBe(false);
+    expect(at('/chat/file-upload/%2e%2e/%2e%2e/api/v1/me')).toBe(false);
+    expect(at('/chat/file-upload/..%5C..%5Capi')).toBe(false);
   });
 });
 

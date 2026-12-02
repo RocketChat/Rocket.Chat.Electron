@@ -5,6 +5,7 @@ import type { AddressInfo } from 'node:net';
 import type { ParsedLink } from '../common';
 import { parseWorkspaceLink } from '../common';
 import type { AgentImage } from './images';
+import { isWorkspaceFile } from './images';
 
 export type JsonRpcId = string | number | null;
 
@@ -677,12 +678,6 @@ export const createGate = ({
     };
   };
 
-  // Only uploaded files: any other path of the workspace can be an API call.
-  const basePath = new URL(workspaceUrl).pathname.replace(/\/$/, '');
-  const isUpload = (pathname: string) =>
-    pathname.startsWith(basePath) &&
-    /^\/(?:file-upload|ufs)\//.test(pathname.slice(basePath.length));
-
   const readImageTool = async ({ url }: { url?: unknown }) => {
     if (typeof url !== 'string') return toolError('`url` is required.');
     let target: URL;
@@ -691,10 +686,7 @@ export const createGate = ({
     } catch {
       return toolError('The URL is not valid.');
     }
-    if (
-      target.origin !== new URL(workspaceUrl).origin ||
-      !isUpload(target.pathname)
-    ) {
+    if (!isWorkspaceFile(target, workspaceUrl)) {
       return toolError(
         'read_image opens only files uploaded to this workspace: a URL from the `images` of a message.'
       );

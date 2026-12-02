@@ -9,7 +9,7 @@ import {
   Tile,
 } from '@rocket.chat/fuselage';
 import type { RefObject } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { AgentUserCard } from '../../../agent/common';
@@ -304,7 +304,6 @@ const UserCard = ({
  * Enter on the name. The card stays open while the pointer is over it.
  */
 export const useUserCard = (
-  body: RefObject<HTMLElement | null>,
   conversationId: string | null,
   mentions: HTMLElement[]
 ) => {
@@ -324,56 +323,59 @@ export const useUserCard = (
     setOpen(null);
   };
 
-  useEffect(() => {
-    const element = body.current;
-    if (!element || !conversationId) return undefined;
-    const mentionOf = (target: EventTarget | null) =>
-      (target as HTMLElement | null)?.closest?.<HTMLElement>(
-        '[data-agent-user]'
-      ) ?? null;
-    const show = (anchor: HTMLElement) =>
-      setOpen((current) =>
-        current?.anchor === anchor
-          ? current
-          : { anchor, username: anchor.dataset.agentUser ?? '' }
-      );
-    const onOver = (event: PointerEvent) => {
-      const anchor = mentionOf(event.target);
-      if (anchor) later(() => show(anchor), OPEN_DELAY_MS);
-    };
-    const onOut = (event: PointerEvent) => {
-      if (mentionOf(event.target) && !mentionOf(event.relatedTarget))
-        later(() => setOpen(null), CLOSE_DELAY_MS);
-    };
-    const onClick = (event: MouseEvent) => {
-      const anchor = mentionOf(event.target);
-      if (!anchor) return;
-      clearTimeout(timer.current);
-      show(anchor);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      const anchor = mentionOf(event.target);
-      if (!anchor) return;
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
+  // The callback ref of the answer's body: it listens on whichever node the body mounts.
+  const attachBody = useCallback(
+    (element: HTMLElement | null) => {
+      if (!element || !conversationId) return undefined;
+      const mentionOf = (target: EventTarget | null) =>
+        (target as HTMLElement | null)?.closest?.<HTMLElement>(
+          '[data-agent-user]'
+        ) ?? null;
+      const show = (anchor: HTMLElement) =>
+        setOpen((current) =>
+          current?.anchor === anchor
+            ? current
+            : { anchor, username: anchor.dataset.agentUser ?? '' }
+        );
+      const onOver = (event: PointerEvent) => {
+        const anchor = mentionOf(event.target);
+        if (anchor) later(() => show(anchor), OPEN_DELAY_MS);
+      };
+      const onOut = (event: PointerEvent) => {
+        if (mentionOf(event.target) && !mentionOf(event.relatedTarget))
+          later(() => setOpen(null), CLOSE_DELAY_MS);
+      };
+      const onClick = (event: MouseEvent) => {
+        const anchor = mentionOf(event.target);
+        if (!anchor) return;
         clearTimeout(timer.current);
         show(anchor);
-      } else if (event.key === 'Escape') {
-        close();
-      }
-    };
-    element.addEventListener('pointerover', onOver);
-    element.addEventListener('pointerout', onOut);
-    element.addEventListener('click', onClick);
-    element.addEventListener('keydown', onKeyDown);
-    return () => {
-      clearTimeout(timer.current);
-      element.removeEventListener('pointerover', onOver);
-      element.removeEventListener('pointerout', onOut);
-      element.removeEventListener('click', onClick);
-      element.removeEventListener('keydown', onKeyDown);
-    };
-  }, [body, conversationId]);
+      };
+      const onKeyDown = (event: KeyboardEvent) => {
+        const anchor = mentionOf(event.target);
+        if (!anchor) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          clearTimeout(timer.current);
+          show(anchor);
+        } else if (event.key === 'Escape') {
+          close();
+        }
+      };
+      element.addEventListener('pointerover', onOver);
+      element.addEventListener('pointerout', onOut);
+      element.addEventListener('click', onClick);
+      element.addEventListener('keydown', onKeyDown);
+      return () => {
+        clearTimeout(timer.current);
+        element.removeEventListener('pointerover', onOver);
+        element.removeEventListener('pointerout', onOut);
+        element.removeEventListener('click', onClick);
+        element.removeEventListener('keydown', onKeyDown);
+      };
+    },
+    [conversationId]
+  );
 
   // A name loads its card when it scrolls into view, before the user points at it.
   useEffect(() => {
@@ -415,8 +417,8 @@ export const useUserCard = (
     !open.anchor.isConnected ||
     open.anchor.getClientRects().length === 0
   )
-    return null;
-  return (
+    return { attachBody, userCard: null };
+  const userCard = (
     <UserCard
       key={open.username}
       conversationId={conversationId}
@@ -427,4 +429,5 @@ export const useUserCard = (
       onClose={close}
     />
   );
+  return { attachBody, userCard };
 };

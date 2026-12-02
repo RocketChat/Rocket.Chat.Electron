@@ -3,7 +3,14 @@ import { Icon } from '@rocket.chat/fuselage';
 import DOMPurify from 'dompurify';
 import { Marked } from 'marked';
 import { markedHighlight } from 'marked-highlight';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useDeferredValue,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
@@ -276,7 +283,11 @@ export const AgentMarkdown = ({
   conversationId: string | null;
 }) => {
   const { t } = useTranslation();
-  const body = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement | null>(null);
+  // A streamed answer can skip the chunks that arrive while the last one still renders.
+  const shownText = useDeferredValue(text);
+  // The image slots the HTML showed last, so an unchanged image keeps its node.
+  const shownSlots = useRef<HTMLElement[]>([]);
   const [imageSlots, setImageSlots] = useState<HTMLElement[]>([]);
   const [chipSlots, setChipSlots] = useState<
     { slot: HTMLElement; chip: WorkspaceLinkChip }[]
@@ -289,7 +300,7 @@ export const AgentMarkdown = ({
 
   const html = useMemo(
     () =>
-      DOMPurify.sanitize(marked.parse(text, { async: false }) as string, {
+      DOMPurify.sanitize(marked.parse(shownText, { async: false }) as string, {
         USE_PROFILES: { html: true },
         FORBID_TAGS: [
           'img',
@@ -308,7 +319,7 @@ export const AgentMarkdown = ({
         ],
         FORBID_ATTR: ['style'],
       }),
-    [text]
+    [shownText]
   );
 
   // The HTML is written here, not through React, so a re-render never replaces
@@ -337,7 +348,6 @@ export const AgentMarkdown = ({
       )
         parent.setAttribute('data-agent-gallery', '');
     }
-    setImageSlots(slots);
     // Each link into a workspace shows as a chip, like a room mention.
     const anchors = [...element.querySelectorAll<HTMLElement>('a[href]')];
     const anchorChips = chipsForAnswerLinks(
@@ -379,7 +389,7 @@ export const AgentMarkdown = ({
       };
     });
     const tables = [...element.querySelectorAll('table')];
-    const sources = tableSources(text);
+    const sources = tableSources(shownText);
     const tableBlocks = tables.map((table, index) => {
       const scroll = document.createElement('div');
       scroll.setAttribute('data-agent-table-scroll', '');
@@ -393,6 +403,22 @@ export const AgentMarkdown = ({
       };
     });
     setBlockSlots([...codeBlocks, ...tableBlocks]);
+    // An image the last chunk showed keeps its node, so its load, approval and viewer stay.
+    // This runs last, as the steps above must not touch the content the image draws.
+    const kept = slots.map((slot, index) => {
+      const shown = shownSlots.current[index];
+      if (
+        !shown ||
+        shown === slot ||
+        shown.dataset.agentImage !== slot.dataset.agentImage ||
+        shown.dataset.alt !== slot.dataset.alt
+      )
+        return slot;
+      slot.replaceWith(shown);
+      return shown;
+    });
+    shownSlots.current = kept;
+    setImageSlots(kept);
     // Each table box marks the sides that hide more columns, for its edge fade.
     const markFade = (scroll: HTMLElement) => {
       const start = Math.abs(scroll.scrollLeft);
@@ -417,7 +443,7 @@ export const AgentMarkdown = ({
       resizes.disconnect();
       element.removeEventListener('scroll', onScroll, true);
     };
-  }, [html, text, conversationId, workspaceUrls, people]);
+  }, [html, shownText, conversationId, workspaceUrls, people]);
 
   // The icon names the kind, so a room label drops its own # or @.
   const chipLabel = ({ kind, room: name, label, live }: WorkspaceLinkChip) => {
@@ -435,26 +461,37 @@ export const AgentMarkdown = ({
     return room?.startsWith('#') ? 'hashtag' : 'at';
   };
 
-  // A native listener, because React does not pass clicks inside the image
-  // portals through this element.
-  useEffect(() => {
-    const element = body.current;
-    if (!element) return undefined;
-    const openLink = (event: MouseEvent) => {
-      const anchor = (event.target as HTMLElement).closest('a');
-      if (!anchor) return;
-      event.preventDefault();
-      void invoke('agent/open-link', anchor.getAttribute('href') ?? '');
-    };
-    element.addEventListener('click', openLink);
-    return () => element.removeEventListener('click', openLink);
-  }, []);
+  const { attachBody: attachCard, userCard } = useUserCard(
+    conversationId,
+    mentions
+  );
 
-  const userCard = useUserCard(body, conversationId, mentions);
+  // The body's ref: it keeps the node for the effects above and listens on it.
+  const attachBody = useCallback(
+    (element: HTMLDivElement) => {
+      body.current = element;
+      // A native listener, because React does not pass clicks inside the image
+      // portals through this element.
+      const openLink = (event: MouseEvent) => {
+        const anchor = (event.target as HTMLElement).closest('a');
+        if (!anchor) return;
+        event.preventDefault();
+        void invoke('agent/open-link', anchor.getAttribute('href') ?? '');
+      };
+      element.addEventListener('click', openLink);
+      const detachCard = attachCard(element);
+      return () => {
+        body.current = null;
+        element.removeEventListener('click', openLink);
+        detachCard?.();
+      };
+    },
+    [attachCard]
+  );
 
   return (
     <>
-      <Body ref={body} data-agent-answer />
+      <Body ref={attachBody} data-agent-answer />
       {userCard}
       {conversationId &&
         imageSlots.map((slot, index) =>
@@ -468,7 +505,7 @@ export const AgentMarkdown = ({
               }
             />,
             slot,
-            `${index}:${slot.dataset.agentImage}`
+            `${conversationId}:${index}:${slot.dataset.agentImage}`
           )
         )}
       {blockSlots.map(({ slot, ...bar }, index) =>

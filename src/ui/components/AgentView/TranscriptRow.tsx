@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 import type { AgentEntry } from '../../../agent/common';
 import { AgentRow } from './AgentRow';
 import { ErrorRow } from './ErrorRow';
@@ -15,7 +17,7 @@ type TranscriptRowProps = {
   onReply: (text: string) => void;
 };
 
-export const TranscriptRow = ({
+const TranscriptRowBody = ({
   entry,
   conversationId,
   respondingRequests,
@@ -53,3 +55,6 @@ export const TranscriptRow = ({
       return null;
   }
 };
+
+// The view re-renders each second for the turn timer; a row re-renders only when its props change.
+export const TranscriptRow = memo(TranscriptRowBody);

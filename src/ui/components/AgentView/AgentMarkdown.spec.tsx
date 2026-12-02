@@ -1,3 +1,6 @@
+import { act } from '@testing-library/react';
+
+import { invoke } from '../../../ipc/renderer';
 import { renderWithStore } from '../../test-utils';
 import { AgentMarkdown } from './AgentMarkdown';
 
@@ -69,5 +72,39 @@ describe('AgentMarkdown sanitizing', () => {
     expect(container.querySelector('style')).toBeNull();
     expect(container.querySelector('[style]')).toBeNull();
     expect(container.textContent).toContain('fake');
+  });
+});
+
+describe('AgentMarkdown images', () => {
+  const IMAGE = 'https://chat.example.com/a.png';
+  const slot = `<p><span data-agent-image="${IMAGE}" data-alt="a">a</span></p>`;
+
+  beforeEach(() => {
+    jest.mocked(invoke).mockImplementation((async (channel: string) =>
+      channel === 'agent/resolve-image'
+        ? {
+            kind: 'loaded',
+            dataUrl: 'data:image/png;base64,AA==',
+            url: IMAGE,
+            external: false,
+            seen: true,
+          }
+        : []) as never);
+  });
+
+  it('keeps a loaded image when the next chunk arrives', async () => {
+    const view = renderWithStore(
+      <AgentMarkdown text={slot} conversationId='c1' />,
+      { preloadedState: { servers: [{ url: WORKSPACE }] } as never }
+    );
+    const image = await view.findByRole('button', { name: 'a' });
+    await act(async () => {
+      view.rerender(
+        <AgentMarkdown text={`${slot}<p>more text</p>`} conversationId='c1' />
+      );
+    });
+    expect(view.container.textContent).toContain('more text');
+    expect(view.getByRole('button', { name: 'a' })).toBe(image);
+    expect(image.isConnected).toBe(true);
   });
 });

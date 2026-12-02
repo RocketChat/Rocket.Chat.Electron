@@ -8,8 +8,21 @@ import { promisify, stripVTControlCharacters } from 'node:util';
 import type { AgentSetupProblem } from '../common';
 import type { AgentCommand } from './manager';
 
-// shortcut: the ACP adapter comes from npm, so the user needs Node.js; bundle it in a utility process when Windows testers need it.
-const ADAPTER_ARGS = ['-y', '@agentclientprotocol/claude-agent-acp@0.113.0'];
+// shortcut: the adapter runs on the user's Node.js, because packaged builds turn off ELECTRON_RUN_AS_NODE (RunAsNode fuse); run it in a utility process to drop that need.
+// The adapter is an app dependency locked in yarn.lock. It ships out of app.asar, because Node.js cannot read app.asar.
+const adapterEntry = () =>
+  path
+    .join(
+      path.dirname(
+        require.resolve('@agentclientprotocol/claude-agent-acp/package.json')
+      ),
+      'dist',
+      'index.js'
+    )
+    .replace(
+      `${path.sep}app.asar${path.sep}`,
+      `${path.sep}app.asar.unpacked${path.sep}`
+    );
 
 const run = promisify(execFile);
 // The official installer puts Claude Code here, also when the shell PATH does not have the folder yet.
@@ -158,7 +171,7 @@ type ReadyTools = {
   problem: null;
   PATH: string;
   claude: string;
-  npx: string;
+  node: string;
   version: string;
   authLabel?: string;
 };
@@ -245,8 +258,11 @@ export const findTools = async (
   } catch {
     return { problem: 'claude-broken' };
   }
-  const npx = await findExecutable(isWindows ? 'npx.cmd' : 'npx', searchPath);
-  if (!npx) return { problem: 'node', version };
+  const node = await findExecutable(
+    isWindows ? 'node.exe' : 'node',
+    searchPath
+  );
+  if (!node) return { problem: 'node', version };
   if (checkLogin) {
     // The status command prints its JSON also when it exits with 1 for a missing login.
     const status = await run(claude, ['auth', 'status'], {
@@ -265,12 +281,12 @@ export const findTools = async (
       problem: null,
       PATH: searchPath,
       claude,
-      npx,
+      node,
       version,
       ...(authLabel && { authLabel }),
     };
   }
-  return { problem: null, PATH: searchPath, claude, npx, version };
+  return { problem: null, PATH: searchPath, claude, node, version };
 };
 
 /** The first thing the user must install or do before the agent can start, or null. */
@@ -283,27 +299,19 @@ export const adapterCommand = (
   env?: NodeJS.ProcessEnv
 ): AgentCommand => ({
   // Windows runs the command through a shell, and a full path with spaces would break it.
-  command: process.platform === 'win32' ? 'npx.cmd' : tools.npx,
-  args: ADAPTER_ARGS,
+  command: process.platform === 'win32' ? 'node' : tools.node,
+  args: [process.platform === 'win32' ? `"${adapterEntry()}"` : adapterEntry()],
   env: {
     ...process.env,
     ...env,
     PATH: tools.PATH,
+    // The user's Claude Code runs instead of the copy in the adapter's optional dependency, which the app does not ship.
     CLAUDE_CODE_EXECUTABLE: tools.claude,
-    // The adapter's own copy of Claude Code is a download of hundreds of MB; the user's copy runs instead.
-    npm_config_omit: 'optional',
     // Behind tool search the model sees only the tool names and guesses the arguments;
     // the workspace read tools are about 1,600 tokens, so their schemas load up front.
     ENABLE_TOOL_SEARCH: 'false',
   },
 });
-
-/** Runs the ACP adapter on the Claude Code that the user installed and logged in to. */
-export const claudeCodeCommand = async (): Promise<AgentCommand> => {
-  const tools = await findTools(await readLoginShellPath());
-  if (tools.problem) throw new Error(PROBLEM_MESSAGES[tools.problem]);
-  return adapterCommand(tools);
-};
 
 const INSTALL_COMMAND =
   process.platform === 'win32'
@@ -383,7 +391,8 @@ export const openClaudeLogin = async () => {
 /**
  * The Claude Code permission rule for a tool on everything in a folder. `//` starts an absolute
  * path, and a Windows path matches in its POSIX form, such as /c/Users. An Edit rule also
- * covers Write and the shell commands that write files.
+ * covers Write and the shell commands that Claude Code recognizes, not a script that writes
+ * files itself.
  */
 // shortcut: a folder name with *, ? or [ reads as a pattern; escape them when a user needs one.
 export const folderRule = (

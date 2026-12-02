@@ -70,6 +70,20 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@agentclientprotocol/claude-agent-acp@npm:0.113.0":
+  version: 0.113.0
+  resolution: "@agentclientprotocol/claude-agent-acp@npm:0.113.0"
+  dependencies:
+    "@agentclientprotocol/sdk": "npm:2.12.0"
+    "@anthropic-ai/claude-agent-sdk": "npm:0.3.331"
+    diff: "npm:9.0.0"
+    zod: "npm:4.6.7"
+  bin:
+    claude-agent-acp: dist/index.js
+  checksum: 10/3655cf0b0cc217a53e55a07f98266c5a7397eb05af2639694cd0b6900ca41f66d6c121ac32ea8fd1ccfe696996a3662bf4db73050c9a98f7893d7185301457c8
+  languageName: node
+  linkType: hard
+
 "@agentclientprotocol/sdk@npm:2.12.0":
   version: 2.12.0
   resolution: "@agentclientprotocol/sdk@npm:2.12.0"
@@ -90,6 +104,99 @@ __metadata:
     "@jridgewell/gen-mapping": "npm:^0.3.5"
     "@jridgewell/trace-mapping": "npm:^0.3.24"
   checksum: 10/f3451525379c68a73eb0a1e65247fbf28c0cccd126d93af21c75fceff77773d43c0d4a2d51978fb131aff25b5f2cb41a9fe48cc296e61ae65e679c4f6918b0ab
+  languageName: node
+  linkType: hard
+
+"@anthropic-ai/claude-agent-sdk-darwin-arm64@npm:0.3.331":
+  version: 0.3.331
+  resolution: "@anthropic-ai/claude-agent-sdk-darwin-arm64@npm:0.3.331"
+  conditions: os=darwin & cpu=arm64
+  languageName: node
+  linkType: hard
+
+"@anthropic-ai/claude-agent-sdk-darwin-x64@npm:0.3.331":
+  version: 0.3.331
+  resolution: "@anthropic-ai/claude-agent-sdk-darwin-x64@npm:0.3.331"
+  conditions: os=darwin & cpu=x64
+  languageName: node
+  linkType: hard
+
+"@anthropic-ai/claude-agent-sdk-linux-arm64-musl@npm:0.3.331":
+  version: 0.3.331
+  resolution: "@anthropic-ai/claude-agent-sdk-linux-arm64-musl@npm:0.3.331"
+  conditions: os=linux & cpu=arm64 & libc=musl
+  languageName: node
+  linkType: hard
+
+"@anthropic-ai/claude-agent-sdk-linux-arm64@npm:0.3.331":
+  version: 0.3.331
+  resolution: "@anthropic-ai/claude-agent-sdk-linux-arm64@npm:0.3.331"
+  conditions: os=linux & cpu=arm64 & libc=glibc
+  languageName: node
+  linkType: hard
+
+"@anthropic-ai/claude-agent-sdk-linux-x64-musl@npm:0.3.331":
+  version: 0.3.331
+  resolution: "@anthropic-ai/claude-agent-sdk-linux-x64-musl@npm:0.3.331"
+  conditions: os=linux & cpu=x64 & libc=musl
+  languageName: node
+  linkType: hard
+
+"@anthropic-ai/claude-agent-sdk-linux-x64@npm:0.3.331":
+  version: 0.3.331
+  resolution: "@anthropic-ai/claude-agent-sdk-linux-x64@npm:0.3.331"
+  conditions: os=linux & cpu=x64 & libc=glibc
+  languageName: node
+  linkType: hard
+
+"@anthropic-ai/claude-agent-sdk-win32-arm64@npm:0.3.331":
+  version: 0.3.331
+  resolution: "@anthropic-ai/claude-agent-sdk-win32-arm64@npm:0.3.331"
+  conditions: os=win32 & cpu=arm64
+  languageName: node
+  linkType: hard
+
+"@anthropic-ai/claude-agent-sdk-win32-x64@npm:0.3.331":
+  version: 0.3.331
+  resolution: "@anthropic-ai/claude-agent-sdk-win32-x64@npm:0.3.331"
+  conditions: os=win32 & cpu=x64
+  languageName: node
+  linkType: hard
+
+"@anthropic-ai/claude-agent-sdk@npm:0.3.331":
+  version: 0.3.331
+  resolution: "@anthropic-ai/claude-agent-sdk@npm:0.3.331"
+  dependencies:
+    "@anthropic-ai/claude-agent-sdk-darwin-arm64": "npm:0.3.331"
+    "@anthropic-ai/claude-agent-sdk-darwin-x64": "npm:0.3.331"
+    "@anthropic-ai/claude-agent-sdk-linux-arm64": "npm:0.3.331"
+    "@anthropic-ai/claude-agent-sdk-linux-arm64-musl": "npm:0.3.331"
+    "@anthropic-ai/claude-agent-sdk-linux-x64": "npm:0.3.331"
+    "@anthropic-ai/claude-agent-sdk-linux-x64-musl": "npm:0.3.331"
+    "@anthropic-ai/claude-agent-sdk-win32-arm64": "npm:0.3.331"
+    "@anthropic-ai/claude-agent-sdk-win32-x64": "npm:0.3.331"
+  peerDependencies:
+    "@anthropic-ai/sdk": ">=0.93.0"
+    "@modelcontextprotocol/sdk": ^1.29.0
+    zod: ^4.0.0
+  dependenciesMeta:
+    "@anthropic-ai/claude-agent-sdk-darwin-arm64":
+      optional: true
+    "@anthropic-ai/claude-agent-sdk-darwin-x64":
+      optional: true
+    "@anthropic-ai/claude-agent-sdk-linux-arm64":
+      optional: true
+    "@anthropic-ai/claude-agent-sdk-linux-arm64-musl":
+      optional: true
+    "@anthropic-ai/claude-agent-sdk-linux-x64":
+      optional: true
+    "@anthropic-ai/claude-agent-sdk-linux-x64-musl":
+      optional: true
+    "@anthropic-ai/claude-agent-sdk-win32-arm64":
+      optional: true
+    "@anthropic-ai/claude-agent-sdk-win32-x64":
+      optional: true
+  checksum: 10/a671cd3ebedb8fe5e58b14b8bbce69be1aff2f074c75317c1eb6a5fbc9d3889e748fae30d1b6a4c5c0be883189bea14adafc1f685db7f0e38e4152aa74aa837e
   languageName: node
   linkType: hard
 
@@ -7881,6 +7988,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"diff@npm:9.0.0":
+  version: 9.0.0
+  resolution: "diff@npm:9.0.0"
+  checksum: 10/f8b5e38a6a7ec73d1850ccb7ff19cda1d02502dc0f2c562ada0f40d7211bfb3075c2f3742104619a1f8f47ae333d48a6c77bffb080a2df900db36935080ea4fb
+  languageName: node
+  linkType: hard
+
 "diff@npm:^4.0.1":
   version: 4.0.4
   resolution: "diff@npm:4.0.4"
@@ -14701,6 +14815,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "rocketchat@workspace:."
   dependencies:
+    "@agentclientprotocol/claude-agent-acp": "npm:0.113.0"
     "@agentclientprotocol/sdk": "npm:2.12.0"
     "@babel/core": "npm:~7.23.9"
     "@babel/eslint-parser": "npm:~7.23.3"

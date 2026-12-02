@@ -20,7 +20,6 @@ import type {
   AgentSettings,
 } from '../common';
 import { DEFAULT_AGENT_SETTINGS, PROVIDER_RUNTIME_MODES } from '../common';
-import { claudeCodeCommand } from './claudeCode';
 import type { CodeFolder } from './codeFolders';
 import { resolveCodeFolders } from './codeFolders';
 import type { AgentConnection, ConnectionHandlers } from './connection';
@@ -158,7 +157,7 @@ export const createAgentManager = ({
   workingDirectory,
   getCredentials,
   emit,
-  getCommand = () => claudeCodeCommand(),
+  getCommand,
   getSettings = () => DEFAULT_AGENT_SETTINGS,
   getAccountUser = async () => null,
 }: {
@@ -167,7 +166,7 @@ export const createAgentManager = ({
   getCredentials: (workspaceUrl: string) => Promise<WorkspaceCredentials>;
   emit: (event: AgentEvent) => void;
   /** `readFolders` are folders that the agent can read without asking. */
-  getCommand?: (
+  getCommand: (
     provider: AgentProvider,
     runtimeMode: AgentRuntimeMode,
     readFolders?: string[]

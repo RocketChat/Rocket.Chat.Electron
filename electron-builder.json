@@ -1,5 +1,15 @@
 {
-  "files": ["app/**/*", "package.json"],
+  "files": [
+    "app/**/*",
+    "package.json",
+    "!node_modules/@anthropic-ai/claude-agent-sdk-*{,/**/*}"
+  ],
+  "asarUnpack": [
+    "node_modules/@agentclientprotocol/**/*",
+    "node_modules/@anthropic-ai/claude-agent-sdk/**/*",
+    "node_modules/diff/**/*",
+    "node_modules/zod/**/*"
+  ],
   "extraResources": [
     "build/icon.ico",
     {

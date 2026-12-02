@@ -312,6 +312,61 @@ describe('createGate', () => {
     ]);
   });
 
+  it('gives the agent each message of a core read result in its compact form', async () => {
+    const { upstream } = fakeCore({
+      get_rooms_info: () => ({ room: { _id: 'GRP', name: 'team', t: 'p' } }),
+      get_chat_getMentionedMessages: () => ({
+        messages: [
+          message('m1', '2026-11-20T10:00:00.000Z', {
+            rid: 'GRP',
+            u: { _id: 'U1', username: 'bob', name: 'Bob Stone' },
+            md: [
+              {
+                type: 'PARAGRAPH',
+                value: [{ type: 'PLAIN_TEXT', value: 'x'.repeat(2000) }],
+              },
+            ],
+            mentions: [{ _id: 'U2', username: 'carol', name: 'Carol' }],
+            urls: [],
+            _updatedAt: '2026-11-20T10:00:00.000Z',
+          }),
+        ],
+        total: 1,
+      }),
+    });
+    const seen: { username: string; name?: string }[] = [];
+    const gate = createGate({
+      upstream,
+      workspaceUrl: WORKSPACE,
+      onSeenPeople: (people) => seen.push(...people),
+    });
+
+    const response = await gate.handle(
+      call('get_chat_getMentionedMessages', { roomId: 'GRP' })
+    );
+
+    expect(payload(response)).toEqual({
+      messages: [
+        {
+          id: 'm1',
+          ts: '2026-11-20T10:00:00.000Z',
+          user: 'bob',
+          text: 'text m1',
+          link: `${WORKSPACE}/group/team?msg=m1`,
+          roomId: 'GRP',
+        },
+      ],
+      total: 1,
+    });
+    // The people of the full objects still reach the mention list.
+    expect(seen).toEqual(
+      expect.arrayContaining([
+        { username: 'bob', name: 'Bob Stone' },
+        { username: 'carol', name: 'Carol' },
+      ])
+    );
+  });
+
   it('links messages of rooms in the same result without reading each room', async () => {
     const lastMessage = (rid: string) =>
       message(`last-${rid}`, '2026-11-20T10:00:00.000Z', { rid });

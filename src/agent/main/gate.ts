@@ -649,6 +649,13 @@ export const createGate = ({
       return response;
     }
     const messages: (RawMessage & { rid: string; link?: string })[] = [];
+    // Subscriptions also carry `rid` and `u`, but no message text.
+    const isMessage = (
+      fields: Record<string, unknown>
+    ): fields is RawMessage & { rid: string; link?: string } =>
+      typeof fields._id === 'string' &&
+      typeof fields.rid === 'string' &&
+      typeof fields.msg === 'string';
     const walk = (value: unknown) => {
       if (!value || typeof value !== 'object') return;
       const fields = value as Record<string, unknown>;
@@ -661,14 +668,7 @@ export const createGate = ({
       ) {
         rooms.set(fields._id, fields as RoomRef);
       }
-      if (
-        typeof fields._id === 'string' &&
-        typeof fields.rid === 'string' &&
-        // Subscriptions also carry `rid` and `u`, but no message text.
-        typeof fields.msg === 'string'
-      ) {
-        messages.push(value as RawMessage & { rid: string });
-      }
+      if (isMessage(fields)) messages.push(fields);
       Object.values(fields).forEach(walk);
     };
     walk(data);
@@ -682,13 +682,31 @@ export const createGate = ({
       const link = messageLink(workspaceUrl, rooms.get(message.rid), message);
       if (link) message.link = link;
     }
+    // The names of people are read before their user objects go.
+    notePeople(data);
+    // A full message object is about ten times its compact form, and a turn that reads many
+    // rooms would grow past the model's context.
+    const shorten = (value: unknown): unknown => {
+      if (Array.isArray(value)) return value.map(shorten);
+      if (!value || typeof value !== 'object') return value;
+      const fields = value as Record<string, unknown>;
+      if (isMessage(fields)) {
+        return {
+          ...compactMessage(fields, fields.link, workspaceUrl),
+          roomId: fields.rid,
+        };
+      }
+      return Object.fromEntries(
+        Object.entries(fields).map(([key, field]) => [key, shorten(field)])
+      );
+    };
     return {
       ...response,
       // Without the structured copy, which no longer matches the text.
       result: {
         ...result,
         structuredContent: undefined,
-        content: [{ ...first, text: JSON.stringify(data) }, ...rest],
+        content: [{ ...first, text: JSON.stringify(shorten(data)) }, ...rest],
       },
     };
   };

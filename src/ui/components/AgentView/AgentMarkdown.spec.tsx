@@ -52,3 +52,14 @@ describe('AgentMarkdown workspace links', () => {
     ).toBe('room');
   });
 });
+
+describe('AgentMarkdown sanitizing', () => {
+  it('removes style tags and style attributes from the answer', () => {
+    const { container } = renderAnswer(
+      'Hi<style>button{order:-1}</style><div style="position:fixed;inset:0;z-index:9999;background:#fff">fake</div>'
+    );
+    expect(container.querySelector('style')).toBeNull();
+    expect(container.querySelector('[style]')).toBeNull();
+    expect(container.textContent).toContain('fake');
+  });
+});

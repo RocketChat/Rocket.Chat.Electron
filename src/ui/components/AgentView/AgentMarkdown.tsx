@@ -303,7 +303,10 @@ export const AgentMarkdown = ({
           'input',
           'select',
           'textarea',
+          // A style could restyle or cover the window, such as its permission buttons.
+          'style',
         ],
+        FORBID_ATTR: ['style'],
       }),
     [text]
   );

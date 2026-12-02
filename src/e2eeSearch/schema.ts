@@ -94,9 +94,30 @@ const RECENT_PAGE_CONTINUATION = `
        OR (m.ts = :cursorTs AND m.id COLLATE BINARY < :cursorId))
 `;
 
-export const SEARCH_RECENT_PAGE_SQL = `${SEARCH_SELECT}
-${RECENT_PAGE_CONTINUATION}
-ORDER BY m.ts DESC, m.id COLLATE BINARY DESC
+// Pages follow the rowid (see ROWID_TS_SHIFT), so a page reads about :limit
+// matches and does not sort all of them (100,000 messages, a word in half of
+// them: 117 ms per page before). Messages of one ms come in insert order.
+// A cursor message that was deleted or moved continues the page below its ms.
+// shortcut: that skips its unseen same-ms messages, and a cursor message
+// stored again in its ms (new rowid) repeats same-ms messages; put the rowid
+// in the cursor if same-ms messages become common.
+// min() makes one upper rowid bound, because FTS5 uses only one.
+export const SEARCH_RECENT_PAGE_SQL = `
+SELECT m.id, m.rid, m.tmid, m.uid, m.username, m.ts,
+       snippet(messages_fts, 0, char(57344), char(57345), '…', 12) AS snippet
+FROM messages_fts
+JOIN messages m ON m.rowid = messages_fts.rowid
+WHERE messages_fts MATCH :match
+  AND messages_fts.rowid >= CAST(:fromKey AS INTEGER) * ${2 ** ROWID_TS_SHIFT}
+  AND messages_fts.rowid < min(
+        coalesce((SELECT rowid FROM messages WHERE id = :cursorId AND ts = :cursorTs),
+                 CAST(:cursorTsKey AS INTEGER) * ${2 ** ROWID_TS_SHIFT}),
+        (CAST(:toKey AS INTEGER) + 1) * ${2 ** ROWID_TS_SHIFT})
+  AND (:rid IS NULL OR m.rid = :rid)
+  AND (:uid IS NULL OR m.uid = :uid)
+  AND (:username IS NULL OR m.username = :username COLLATE NOCASE)
+  AND m.ts BETWEEN :from AND :to
+ORDER BY messages_fts.rowid DESC
 LIMIT :limit`;
 
 // The rowid follows ts (see ROWID_TS_SHIFT), so FTS5 reads the matches

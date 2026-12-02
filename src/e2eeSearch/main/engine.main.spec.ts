@@ -8,7 +8,7 @@ import {
 } from '../engine';
 import type { SearchEngine } from '../engine';
 import { MAX_QUERY_TOKENS, toMatch } from '../sanitize';
-import { SCHEMA_VERSION } from '../schema';
+import { SCHEMA_VERSION, SEARCH_RECENT_PAGE_SQL } from '../schema';
 import type {
   E2EESearchDoc,
   E2EESearchRecentCursor,
@@ -571,7 +571,7 @@ describe('e2eeSearch recent pagination', () => {
     query: E2EESearchRecentQuery
   ): E2EESearchRecentPage[] => {
     const pages: E2EESearchRecentPage[] = [];
-    let cursor: E2EESearchRecentCursor | undefined;
+    let { cursor } = query;
     for (let index = 0; index < 210; index++) {
       const page = engine.searchRecentPage({ ...query, cursor });
       pages.push(page);
@@ -585,7 +585,7 @@ describe('e2eeSearch recent pagination', () => {
   };
 
   // These IDs, timestamps and page sizes follow the B1 recent-pages fixture.
-  it('visits 205 matching timestamp ties once and preserves the room filter', () => {
+  it('visits 205 matching timestamp ties once in insert order and preserves the room filter', () => {
     const documents = Array.from({ length: 205 }, (_, index) =>
       doc({
         id: `message-${String(index).padStart(3, '0')}`,
@@ -603,13 +603,15 @@ describe('e2eeSearch recent pagination', () => {
     const pages = collectPages({ text: 'needle', rid: 'room-1', limit: 100 });
     const visited = pages.flatMap(({ hits }) => hits.map(({ id }) => id));
     expect(pages.map(({ hits }) => hits.length)).toEqual([100, 100, 5]);
-    expect(visited).toEqual(documents.map(({ id }) => id).reverse());
+    expect(visited).toEqual(documents.map(({ id }) => id));
     expect(new Set(visited).size).toBe(205);
     expect(pages[2]).not.toHaveProperty('nextCursor');
   });
 
+  // A word search pages in rowid order: timestamp ties come newest insert
+  // first. A filters-only page sorts the ties by ID.
   it.each(['needle', ''])(
-    'uses UTF-8 binary ID order for timestamp ties (%j)',
+    'orders timestamp ties by insert (words) or UTF-8 binary ID (filters only) (%j)',
     (text) => {
       const messageIds = ['a', 'z', 'é', '', '😀'];
       engine.upsert(
@@ -617,10 +619,11 @@ describe('e2eeSearch recent pagination', () => {
           .reverse()
           .map((id) => doc({ id, rid: 'unicode-room', body: 'needle' }))
       );
-      const expected = [...messageIds].sort((left, right) =>
+      const byId = [...messageIds].sort((left, right) =>
         Buffer.compare(Buffer.from(right), Buffer.from(left))
       );
-      expect(expected).not.toEqual([...messageIds].sort().reverse());
+      expect(byId).not.toEqual([...messageIds].sort().reverse());
+      const expected = text ? messageIds : byId;
       const pages = collectPages({ text, rid: 'unicode-room', limit: 1 });
       expect(pages.flatMap(({ hits }) => hits.map(({ id }) => id))).toEqual(
         expected
@@ -670,7 +673,7 @@ describe('e2eeSearch recent pagination', () => {
     }
   );
 
-  it('continues strictly at and between timestamp and ID boundaries', () => {
+  it('continues below the cursor message, or below its ms when it is gone', () => {
     engine.upsert([
       doc({ id: 'older-z', body: 'needle', ts: 999.5 }),
       doc({ id: 'a', body: 'needle', ts: 1000.5 }),
@@ -682,13 +685,58 @@ describe('e2eeSearch recent pagination', () => {
         .searchRecentPage({ text: 'needle', cursor })
         .hits.map(({ id }) => id);
     expect(nextIds({ ts: 1000.5, id: 'z' })).toEqual(['a', 'older-z']);
-    expect(nextIds({ ts: 1000.5, id: 'm' })).toEqual(['a', 'older-z']);
+    expect(nextIds({ ts: 1000.5, id: 'm' })).toEqual(['older-z']);
     expect(nextIds({ ts: 1000.5, id: 'a' })).toEqual(['older-z']);
     expect(nextIds({ ts: 1000, id: 'z' })).toEqual(['older-z']);
     expect(nextIds({ ts: 999.5, id: 'older-z' })).toEqual([]);
     expect(
       engine.searchRecentPage({ text: 'needle', from: 1001, to: 1000 })
     ).toEqual({ hits: [] });
+  });
+
+  it('returns every match once when the cursor message is deleted between pages', () => {
+    engine.upsert(
+      Array.from({ length: 30 }, (_, index) =>
+        doc({ id: `m-${index}`, body: 'needle', ts: 1000 + index })
+      )
+    );
+    const first = engine.searchRecentPage({ text: 'needle', limit: 7 });
+    expect(first.nextCursor).toEqual({ ts: 1023, id: 'm-23' });
+    engine.remove(['m-23']);
+    const rest = collectPages({
+      text: 'needle',
+      limit: 7,
+      cursor: first.nextCursor,
+    });
+    const visited = [first, ...rest].flatMap(({ hits }) =>
+      hits.map(({ id }) => id)
+    );
+    expect(visited).toEqual(
+      Array.from({ length: 30 }, (_, index) => `m-${29 - index}`)
+    );
+    expect(new Set(visited).size).toBe(visited.length);
+  });
+
+  it('pages a word search without sorting every match', () => {
+    const plan = db
+      .prepare(`EXPLAIN QUERY PLAN ${SEARCH_RECENT_PAGE_SQL}`)
+      .all({
+        match: 'needle',
+        rid: 'r1',
+        uid: null,
+        username: null,
+        from: 0,
+        to: 2000,
+        fromKey: 0,
+        toKey: 2000,
+        cursorId: 'a',
+        cursorTs: 1000,
+        cursorTsKey: 1000,
+        limit: 51,
+      }) as { detail: string }[];
+    const details = plan.map(({ detail }) => detail).join('\n');
+    expect(details).toContain('VIRTUAL TABLE');
+    expect(details).not.toContain('TEMP B-TREE');
   });
 
   it('orders exact timestamps outside the rowid timestamp range', () => {
@@ -771,7 +819,7 @@ describe('e2eeSearch recent pagination', () => {
     ).toThrow(E2EESearchInputError);
   });
 
-  it('escapes snippets and leaves legacy timestamp-tie order unchanged', () => {
+  it('escapes snippets and orders timestamp ties like the recent search', () => {
     engine.upsert([
       doc({ id: 'z', body: '<img> needle & "quote"' }),
       doc({ id: 'a', body: 'needle' }),
@@ -780,8 +828,8 @@ describe('e2eeSearch recent pagination', () => {
       engine.search({ text: 'needle', order: 'recent' }).map(({ id }) => id)
     ).toEqual(['a', 'z']);
     const page = engine.searchRecentPage({ text: 'needle' });
-    expect(page.hits.map(({ id }) => id)).toEqual(['z', 'a']);
-    expect(page.hits[0].snippet).toBe(
+    expect(page.hits.map(({ id }) => id)).toEqual(['a', 'z']);
+    expect(page.hits[1].snippet).toBe(
       '&lt;img&gt; <mark>needle</mark> &amp; &quot;quote&quot;'
     );
     expect(

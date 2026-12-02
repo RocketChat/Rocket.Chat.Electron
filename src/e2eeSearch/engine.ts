@@ -403,9 +403,16 @@ export const createSearchEngine = (
         cursorId: query.cursor?.id ?? null,
         limit: limit + 1,
       };
+      const toKey = tsKey(params.to);
       const rows = (
         match
-          ? searchRecentPage.all({ ...params, match })
+          ? searchRecentPage.all({
+              ...params,
+              match,
+              fromKey: tsKey(params.from),
+              toKey,
+              cursorTsKey: query.cursor ? tsKey(query.cursor.ts) : toKey + 1,
+            })
           : searchRecentPageFiltersOnly.all(params)
       ) as MessageRow[];
       const hits = rows

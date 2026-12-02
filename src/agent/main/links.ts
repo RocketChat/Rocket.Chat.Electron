@@ -8,9 +8,22 @@ import { findWorkspaceOf } from '../common';
 
 const OPENABLE = ['http:', 'https:', 'mailto:'];
 
+// The web client pages that the panel links to. Any other path of the workspace can be
+// an API route or a page that acts on load with the login, such as /invite.
+const VIEW_ROUTE =
+  /^\/?$|^\/(?:channel|group|direct|live)\/[^/]|^\/home$|^\/account\//;
+
+const isViewRoute = (link: URL, workspaceUrl: string) =>
+  VIEW_ROUTE.test(
+    link.pathname.slice(
+      new URL(workspaceUrl).pathname.replace(/\/$/, '').length
+    )
+  );
+
 /**
  * Opens a link from an agent answer: a link into an added workspace shows that place
  * in the workspace view of the main window, and any other link opens the browser.
+ * A workspace link that is not a place to show does not open.
  */
 export const openAgentLink = async (href: string) => {
   let link: URL;
@@ -28,6 +41,7 @@ export const openAgentLink = async (href: string) => {
   const webContents = workspaceUrl
     ? getWebContentsByServerUrl(workspaceUrl)
     : undefined;
+  if (workspaceUrl && !isViewRoute(link, workspaceUrl)) return;
   if (!workspaceUrl || !webContents || webContents.isDestroyed()) {
     await shell.openExternal(link.href);
     return;
@@ -44,7 +58,9 @@ export const openAgentLink = async (href: string) => {
   // the same { path } state its own navigation sends.
   // shortcut: needs a web client router that follows popstate (8.x and 9.x do);
   // switch to the 'navigate-to-route' bridge when the web client handles it.
-  if (new URL(webContents.getURL()).origin === link.origin) {
+  // A view that has not loaded a page yet has an empty URL.
+  const viewUrl = webContents.getURL();
+  if (viewUrl && new URL(viewUrl).origin === link.origin) {
     const state = JSON.stringify({
       path: link.pathname + link.search + link.hash,
     });

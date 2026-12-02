@@ -64,6 +64,36 @@ describe('openAgentLink', () => {
     );
   });
 
+  it('does not open a workspace path that is not a place in the workspace', async () => {
+    // An API route or a page that acts on load, such as an invite, runs with the login.
+    await openAgentLink(
+      'https://chat.example.com/api/v1/dm.messages?username=bob'
+    );
+    await openAgentLink('https://example.org/chat/api/v1/me');
+    await openAgentLink('https://chat.example.com/invite/abc');
+    expect(shell.openExternal).not.toHaveBeenCalled();
+    expect(webContents.executeJavaScript).not.toHaveBeenCalled();
+    expect(webContents.loadURL).not.toHaveBeenCalled();
+
+    await openAgentLink('https://example.org/chat/account/tokens');
+    await openAgentLink('https://example.org/chat/direct/RID/thread/T1');
+    expect(shell.openExternal).not.toHaveBeenCalled();
+    expect(webContents.loadURL).toHaveBeenCalledTimes(2);
+  });
+
+  it('loads the link in a view that has no page yet', async () => {
+    jest.mocked(getWebContentsByServerUrl).mockReturnValue({
+      ...webContents,
+      getURL: () => '',
+    } as never);
+
+    await openAgentLink('https://chat.example.com/channel/general');
+
+    expect(webContents.loadURL).toHaveBeenCalledWith(
+      'https://chat.example.com/channel/general'
+    );
+  });
+
   it('opens other links in the browser and ignores other protocols', async () => {
     await openAgentLink('https://example.com/page');
     await openAgentLink('javascript:alert(1)');

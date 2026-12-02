@@ -393,10 +393,65 @@
           "merged": "Fusionado",
           "closed": "Cerrado"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Buscar mensajes cifrados",
+        "noServers": "Añada un espacio de trabajo para configurar la búsqueda de sus mensajes cifrados.",
+        "signIn": "Abra este espacio de trabajo e inicie sesión para configurar la búsqueda de sus mensajes cifrados.",
+        "enabled": {
+          "title": "Indexar mis mensajes cifrados en este equipo",
+          "description": "Experimental. Mantiene en este equipo un índice cifrado de los mensajes descifrados, para poder buscar aquí en las salas cifradas. El servidor nunca recibe el índice ni esta configuración. Desactívelo para borrar de inmediato el índice de este espacio de trabajo de este equipo."
+        },
+        "rooms": {
+          "title": "Salas indexadas",
+          "description": "Este equipo indexa solo las salas cifradas de esta lista. Para añadir una sala, use el campo de abajo o el botón Indexar esta sala en la búsqueda de la sala.",
+          "empty": "Este equipo no indexa salas de este espacio de trabajo.",
+          "left": "Una sala de la que ya no forma parte",
+          "remove": "Quitar",
+          "removeAll": "Quitar todas las salas",
+          "add": "Indexar sala",
+          "addPlaceholder": "Seleccione una sala cifrada",
+          "openWorkspace": "Abra este espacio de trabajo para listar sus salas cifradas.",
+          "status": {
+            "done": "Todos los mensajes están indexados",
+            "since": "Indexados desde {{date}}. Los mensajes más antiguos todavía se están indexando.",
+            "waiting": "Esperando para indexar",
+            "unavailable": "Abra este espacio de trabajo y desbloquee sus mensajes cifrados para ver el estado de indexación de cada sala."
+          }
+        },
+        "pace": {
+          "title": "Indexación de mensajes antiguos",
+          "description": "Hasta dónde atrás y con qué rapidez indexa este equipo los mensajes antiguos de las salas de la lista. Los valores más rápidos aumentan la carga en el servidor.",
+          "backfillMonths": {
+            "title": "Profundidad del historial (meses)",
+            "description": "Hasta dónde atrás indexa la aplicación los mensajes cifrados antiguos. 0 indexa solo los mensajes nuevos. Predeterminado: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Límite de historial por sala (mensajes)",
+            "description": "La aplicación deja de indexar los mensajes antiguos de una sala tras este número de mensajes, o al llegar a la profundidad del historial, lo que ocurra primero. 0 significa sin límite. Predeterminado: 0. Los mensajes nuevos siempre se indexan."
+          },
+          "pageSize": {
+            "title": "Mensajes por solicitud de historial",
+            "description": "Cuántos mensajes antiguos pide la aplicación en cada solicitud, de 10 a 100. Predeterminado: 100. Las páginas más grandes aumentan la carga en el servidor en cada solicitud."
+          },
+          "pauseSeconds": {
+            "title": "Pausa entre solicitudes de historial (segundos)",
+            "description": "Cuánto espera la aplicación entre dos solicitudes al indexar mensajes cifrados antiguos. Predeterminado: 12. Los valores más bajos aumentan la carga en el servidor. Sigue aplicándose el límite de frecuencia del servidor."
+          },
+          "backoffMinSeconds": {
+            "title": "Espera mínima antes de reintentar (segundos)",
+            "description": "Tras un límite de frecuencia (429) o un error del servidor (5xx), la aplicación espera un tiempo aleatorio entre la mitad de este valor y el valor completo antes de volver a intentarlo. Duplica la espera tras cada nuevo error, hasta el máximo. Predeterminado: 10. Un tiempo Retry-After del servidor siempre tiene prioridad."
+          },
+          "backoffMaxSeconds": {
+            "title": "Espera máxima antes de reintentar (segundos)",
+            "description": "La espera más larga de la aplicación antes de volver a intentarlo tras errores de límite de frecuencia (429) o del servidor (5xx). Predeterminado: 600. Un tiempo Retry-After del servidor siempre tiene prioridad."
+          }
+        }
       }
     },
     "sections": {
-      "uiPreview": "Vista previa de la UI web"
+      "uiPreview": "Vista previa de la UI web",
+      "localSearch": "Búsqueda local"
     }
   },
   "error": {

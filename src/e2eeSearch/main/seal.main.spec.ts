@@ -132,6 +132,7 @@ describe('E2EE search index sealing', () => {
         closes.push(closing);
         return closing;
       },
+      isEnabled: () => true,
       wipeIndex: async (indexId) => {
         await host.discard(indexId);
         rmSync(indexId, { recursive: true, force: true });

@@ -227,10 +227,65 @@
           "merged": "Birleştirildi",
           "closed": "Kapalı"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Şifreli mesajlarda ara",
+        "noServers": "Şifreli mesajlarında aramayı ayarlamak için bir çalışma alanı ekleyin.",
+        "signIn": "Şifreli mesajlarında aramayı ayarlamak için bu çalışma alanını açın ve oturum açın.",
+        "enabled": {
+          "title": "Şifreli mesajlarımı bu bilgisayarda dizinle",
+          "description": "Deneysel. Bu bilgisayarda, çözülmüş mesajlarınızın şifreli bir dizinini tutar; böylece şifreli odalarda burada arama yapabilirsiniz. Sunucu dizini ya da bu ayarları asla almaz. Bu çalışma alanının dizinini bu bilgisayardan hemen silmek için kapatın."
+        },
+        "rooms": {
+          "title": "Dizinlenen odalar",
+          "description": "Bu bilgisayar yalnızca bu listedeki şifreli odaları dizinler. Oda eklemek için aşağıdaki alanı veya oda aramasındaki Bu odayı dizinle düğmesini kullanın.",
+          "empty": "Bu bilgisayar bu çalışma alanının hiçbir odasını dizinlemez.",
+          "left": "Artık üyesi olmadığınız bir oda",
+          "remove": "Kaldır",
+          "removeAll": "Tüm odaları kaldır",
+          "add": "Odayı dizinle",
+          "addPlaceholder": "Şifreli bir oda seçin",
+          "openWorkspace": "Şifreli odalarını listelemek için bu çalışma alanını açın.",
+          "status": {
+            "done": "Tüm mesajlar dizinlendi",
+            "since": "{{date}} tarihinden beri dizinlendi. Daha eski mesajlar hâlâ dizinleniyor.",
+            "waiting": "Dizinlenmeyi bekliyor",
+            "unavailable": "Bu çalışma alanını açın ve her odanın dizinleme durumunu görmek için şifreli mesajlarının kilidini açın."
+          }
+        },
+        "pace": {
+          "title": "Eski mesajların dizinlenmesi",
+          "description": "Bu bilgisayarın listedeki odaların eski mesajlarını ne kadar geriye dönük ve ne kadar hızlı dizinlediği. Daha hızlı değerler sunucuya daha fazla yük bindirir.",
+          "backfillMonths": {
+            "title": "Geçmiş derinliği (ay)",
+            "description": "Uygulamanın eski şifreli mesajları ne kadar geriye dönük dizinleyeceği. 0 yalnızca yeni mesajları dizinler. Varsayılan: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Oda başına geçmiş sınırı (mesaj)",
+            "description": "Uygulama, bir odanın eski mesajlarını bu kadar mesajdan sonra veya geçmiş derinliğine ulaşınca, hangisi önce olursa, dizinlemeyi durdurur. 0 sınır olmadığı anlamına gelir. Varsayılan: 0. Yeni mesajlar her zaman dizinlenir."
+          },
+          "pageSize": {
+            "title": "Geçmiş isteği başına mesaj",
+            "description": "Uygulamanın her istekte istediği eski mesaj sayısı, 10 ile 100 arasında. Varsayılan: 100. Daha büyük sayfalar her istekte sunucuya daha fazla yük bindirir."
+          },
+          "pauseSeconds": {
+            "title": "Geçmiş istekleri arasındaki bekleme (saniye)",
+            "description": "Uygulama eski şifreli mesajları dizinlerken iki istek arasında ne kadar bekler. Varsayılan: 12. Daha düşük değerler sunucuya daha fazla yük bindirir. Sunucunun istek hız sınırı yine geçerlidir."
+          },
+          "backoffMinSeconds": {
+            "title": "Yeniden denemeden önce en kısa bekleme (saniye)",
+            "description": "Bir hız sınırı (429) ya da sunucu hatasından (5xx) sonra uygulama, yeniden denemeden önce bu değerin yarısı ile tam değeri arasında rastgele bir süre bekler. Her yeni hatadan sonra beklemeyi, en fazla maksimum değere kadar iki katına çıkarır. Varsayılan: 10. Sunucudan gelen Retry-After süresi her zaman önceliklidir."
+          },
+          "backoffMaxSeconds": {
+            "title": "Yeniden denemeden önce en uzun bekleme (saniye)",
+            "description": "Hız sınırı (429) veya sunucu hatalarından (5xx) sonra uygulamanın yeniden denemeden önce beklediği en uzun süre. Varsayılan: 600. Sunucudan gelen Retry-After süresi her zaman önceliklidir."
+          }
+        }
       }
     },
     "sections": {
-      "uiPreview": "Web arayüzü önizlemesi"
+      "uiPreview": "Web arayüzü önizlemesi",
+      "localSearch": "Yerel arama"
     }
   },
   "error": {

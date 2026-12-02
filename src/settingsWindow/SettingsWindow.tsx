@@ -3,7 +3,9 @@ import { useLocalStorage } from '@rocket.chat/fuselage-hooks';
 import type { ChangeEvent } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSelector } from 'react-redux';
 
+import type { RootState } from '../store/rootReducer';
 import TooltipProvider from '../ui/components/utils/TooltipProvider';
 import { WindowToolbar } from '../ui/windowChrome/WindowToolbar';
 import type { PaletteTheme } from '../ui/windowChrome/appearance';
@@ -60,6 +62,18 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
     },
     [setPersistedSection]
   );
+
+  // A link from a workspace, such as the local search of encrypted messages,
+  // opens the window on its section.
+  const requestedSection = useSelector(
+    ({ settingsWindowRequestedSection }: RootState) =>
+      settingsWindowRequestedSection
+  );
+  useEffect(() => {
+    if (!requestedSection) return;
+    setSearchFilter('');
+    setCurrentSection(requestedSection.id);
+  }, [requestedSection, setCurrentSection]);
 
   const handleSearchFilterChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {

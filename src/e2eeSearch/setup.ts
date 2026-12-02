@@ -1,16 +1,20 @@
+import { readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import type { IpcMainInvokeEvent, Session } from 'electron';
 import { app, ipcMain, safeStorage, session, utilityProcess } from 'electron';
+import type { IpcMainInvokeEvent, Session } from 'electron';
 
+import { handle } from '../ipc/main';
 import { loggers } from '../logging/scopes';
 import { serializeCertificate } from '../navigation/main';
 import { dispatch, listen, select } from '../store';
 import {
   CLEAR_CACHE_DIALOG_DELETE_LOGIN_AND_SEARCH_DATA_CLICKED,
   E2EE_SEARCH_INDEX_STATS_UPDATED,
+  E2EE_SEARCH_SETTINGS_VIEW_CHANGED,
   SETTINGS_CLEAR_E2EE_SEARCH_INDEX_CLICKED,
   SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED,
+  SETTINGS_WINDOW_SECTION_REQUESTED,
   SIDE_BAR_REMOVE_SERVER_CLICKED,
   WEBVIEW_USER_LOGGED_IN,
 } from '../ui/actions';
@@ -40,11 +44,23 @@ import {
   loadOwnedIndexKey,
 } from './ownerKey';
 import type { OwnerKeyFingerprint } from './ownerKey';
+import { normalizeSettings, toRoomStatus } from './settings';
+import {
+  createE2EESearchSettingsBridge,
+  E2EE_SEARCH_SETTINGS_CHANNEL,
+} from './settingsBridge';
+import { createE2EESearchSettingsStore } from './settingsStore';
+import { isSettingsWindow, updateServerSettings } from './settingsUpdate';
 import {
   createTrustedCertificateVerifyProc,
   createUserCheckFetch,
 } from './trustedCertificate';
-import type { E2EESearchOpenResult } from './types';
+import type {
+  E2EESearchOpenResult,
+  E2EESearchRoomState,
+  E2EESearchRoomStatus,
+  E2EESearchServerSettings,
+} from './types';
 import {
   fetchServerPublicKey,
   NO_KEY_RETRY_DELAYS_MS,
@@ -331,7 +347,100 @@ const serverRequestsOf = (event: IpcMainInvokeEvent, serverUrl: string) => {
   };
 };
 
+const getSettingsFile = (): string =>
+  path.join(app.getPath('userData'), 'e2ee-search-settings.json');
+
+const settingsStore = createE2EESearchSettingsStore({
+  read: () =>
+    readFile(getSettingsFile(), 'utf8').catch((error: unknown) => {
+      if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return undefined;
+      throw error;
+    }),
+  // A temporary file and a rename, so a crash never leaves half a file.
+  write: async (contents) => {
+    const file = getSettingsFile();
+    const temp = `${file}.tmp`;
+    await writeFile(temp, contents, { encoding: 'utf8', mode: 0o600 });
+    await rename(temp, file);
+  },
+  onWriteError: (error) =>
+    loggers.e2eeSearch.warn('settings save failed', summarizeError(error)),
+});
+
+// The status of the indexed rooms of one user, read from the index that a
+// page holds open. Undefined when no page holds it open, or a read fails.
+const roomStatusOf = async (
+  serverUrl: string,
+  userId: string,
+  rids: string[],
+  isIndexOpen: (indexId: string) => boolean
+): Promise<Record<string, E2EESearchRoomStatus> | undefined> => {
+  const indexId = getIndexDir(serverUrl, userId);
+  if (rids.length === 0 || !isIndexOpen(indexId)) return undefined;
+  try {
+    // shortcut: one worker call per room; batch them in the worker if users
+    // index hundreds of rooms.
+    const states = await Promise.all(
+      rids.map(
+        (rid) =>
+          getE2EESearchHost().call(indexId, 'getRoomState', rid) as Promise<
+            E2EESearchRoomState | undefined
+          >
+      )
+    );
+    return Object.fromEntries(
+      rids.map((rid, i) => [rid, toRoomStatus(states[i])])
+    );
+  } catch (error) {
+    loggers.e2eeSearch.warn('room status read failed', summarizeError(error));
+    return undefined;
+  }
+};
+
+const settingsViewOf = (
+  isIndexOpen: (indexId: string) => boolean
+): Promise<E2EESearchServerSettings[]> =>
+  Promise.all(
+    select(({ servers }) => servers).map(async ({ url, title }) => {
+      const userId = settingsStore.currentUserOf(url);
+      if (userId === undefined) {
+        return {
+          serverUrl: url,
+          title: title || url,
+          settings: normalizeSettings(undefined),
+        };
+      }
+      const settings = settingsStore.get(url, userId);
+      const roomStatus = settings.enabled
+        ? await roomStatusOf(url, userId, settings.rooms, isIndexOpen)
+        : undefined;
+      return {
+        serverUrl: url,
+        title: title || url,
+        userId,
+        settings,
+        rooms: settingsStore.roomNamesOf(url, userId),
+        ...(roomStatus && { roomStatus }),
+      };
+    })
+  );
+
+// Settings reads its whole view again at each change, so a page that
+// changes room state or names in a loop reaches it at most once per this
+// interval. The last change always reaches it.
+const VIEW_CHANGE_INTERVAL_MS = 250;
+let viewChangeTimer: ReturnType<typeof setTimeout> | undefined;
+const notifyViewChanged = () => {
+  viewChangeTimer ??= setTimeout(() => {
+    viewChangeTimer = undefined;
+    dispatch({ type: E2EE_SEARCH_SETTINGS_VIEW_CHANGED });
+  }, VIEW_CHANGE_INTERVAL_MS);
+};
+
 export const setupE2EESearch = (): void => {
+  const settingsLoaded = settingsStore.load().catch((error: unknown) => {
+    loggers.e2eeSearch.warn('settings load failed', summarizeError(error));
+  });
   const handleCall = createE2EESearchIpcHandler({
     resolveServerUrl: (event) => resolveServerUrl(event as IpcMainInvokeEvent),
     verifyUserId: (event, serverUrl, userId) =>
@@ -365,6 +474,10 @@ export const setupE2EESearch = (): void => {
         .deleteUserIndex(path.dirname(indexId), indexId)
         .finally(publishIndexStats),
     userIndexId: getIndexDir,
+    isEnabled: async (serverUrl, userId) => {
+      await settingsLoaded;
+      return settingsStore.get(serverUrl, userId).enabled;
+    },
     logError: (method, error) =>
       loggers.e2eeSearch.error(
         `bridge call ${method} failed`,
@@ -374,12 +487,79 @@ export const setupE2EESearch = (): void => {
       loggers.e2eeSearch.warn(`bridge call ${method} before the index is open`),
     logOwnerKeyError: (error) =>
       loggers.e2eeSearch.warn('owner key fetch failed', summarizeError(error)),
+    onStatusChange: notifyViewChanged,
   });
   ipcMain.handle(E2EE_SEARCH_CHANNEL, (event, method, ...args) =>
     handleCall(event, method, ...args)
   );
 
+  const handleSettingsCall = createE2EESearchSettingsBridge({
+    resolveServerUrl: (event) => resolveServerUrl(event as IpcMainInvokeEvent),
+    verifyUserId: (event, serverUrl, userId) =>
+      verifyServerUserId(
+        serverRequestsOf(event as IpcMainInvokeEvent, serverUrl),
+        serverUrl,
+        userId
+      ),
+    store: settingsStore,
+    openSettings: () =>
+      dispatch({
+        type: SETTINGS_WINDOW_SECTION_REQUESTED,
+        payload: 'localSearch',
+      }),
+    logError: (method, error) =>
+      loggers.e2eeSearch.error(
+        `bridge call ${method} failed`,
+        summarizeError(error)
+      ),
+  });
+  ipcMain.handle(
+    E2EE_SEARCH_SETTINGS_CHANNEL,
+    async (event, method, ...args) => {
+      await settingsLoaded;
+      return handleSettingsCall(event, method, ...args);
+    }
+  );
+
+  settingsStore.onViewChange(notifyViewChanged);
+
+  handle('e2ee-search-settings/get', async (webContents) => {
+    if (!isSettingsWindow(webContents)) throw new Error('not allowed');
+    await settingsLoaded;
+    return settingsViewOf(handleCall.isIndexOpen);
+  });
+
+  handle(
+    'e2ee-search-settings/update',
+    async (webContents, serverUrl, userId, patch) => {
+      if (!isSettingsWindow(webContents)) throw new Error('not allowed');
+      await settingsLoaded;
+      return updateServerSettings(
+        {
+          store: settingsStore,
+          endUserSession: handleCall.endUserSession,
+          deleteUserIndex: (url, userId) => {
+            const indexId = getIndexDir(url, userId);
+            return getUserIndexLimiter()
+              .deleteUserIndex(path.dirname(indexId), indexId)
+              .catch((error: unknown) =>
+                loggers.e2eeSearch.warn(
+                  'index delete failed after an opt-out',
+                  summarizeError(error)
+                )
+              )
+              .finally(publishIndexStats);
+          },
+        },
+        serverUrl,
+        userId,
+        patch
+      );
+    }
+  );
+
   listen(SIDE_BAR_REMOVE_SERVER_CLICKED, ({ payload: serverUrl }) => {
+    void settingsLoaded.then(() => settingsStore.removeServer(serverUrl));
     // Through the limiter, so an open of the server that waits or
     // runs cannot write the folder again after the delete.
     getUserIndexLimiter()
@@ -426,7 +606,10 @@ export const setupE2EESearch = (): void => {
     userLoggedInByUrl.set(url, userLoggedIn);
     // The next user of the same page must open again. A close of an
     // index that is not open does nothing, so every logout counts here.
-    if (userLoggedIn === false) handleCall.endUserSession(url);
+    if (userLoggedIn === false) {
+      handleCall.endUserSession(url);
+      handleSettingsCall.endUserSession(url);
+    }
     if (wasLoggedIn !== true || userLoggedIn !== false) return;
     getUserIndexLimiter()
       .deleteUserIndexes(getServerIndexDir(url))
@@ -460,17 +643,24 @@ export const setupE2EESearch = (): void => {
   });
 
   // will-quit runs after the windows close. When an index has unsaved changes,
-  // hold the quit until the worker writes its snapshot, then finish it with
-  // app.exit, because a second app.quit() would run every quit listener again.
+  // or a settings change is not on disk yet (an opt-out must survive the quit),
+  // hold the quit until both are written, then finish it with app.exit,
+  // because a second app.quit() would run every quit listener again.
   app.on('will-quit', (event) => {
-    if (!host?.hasUnsavedChanges()) {
+    if (!host?.hasUnsavedChanges() && !settingsStore.hasPendingWrite()) {
       void host?.dispose();
       return;
     }
     event.preventDefault();
     const current = host;
     host = undefined;
-    void disposeBeforeQuit(current, QUIT_SAVE_TIMEOUT_MS, () =>
+    const pending = {
+      dispose: () =>
+        Promise.all([current?.dispose(), settingsStore.flush()]).then(
+          () => undefined
+        ),
+    };
+    void disposeBeforeQuit(pending, QUIT_SAVE_TIMEOUT_MS, () =>
       loggers.e2eeSearch.warn('quit did not wait for the last index save', {
         timeoutMs: QUIT_SAVE_TIMEOUT_MS,
       })

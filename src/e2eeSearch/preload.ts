@@ -2,12 +2,38 @@ import { ipcRenderer } from 'electron';
 
 import { E2EE_SEARCH_CHANNEL, E2EE_SEARCH_EVENT_CHANNEL } from './ipc';
 import type { BridgeMethod } from './ipc';
-import type { E2EESearchIndexEvent, SearchIndexBackend } from './types';
+import {
+  E2EE_SEARCH_SETTINGS_CHANNEL,
+  E2EE_SEARCH_SETTINGS_EVENT_CHANNEL,
+} from './settingsBridge';
+import type { SettingsBridgeMethod } from './settingsBridge';
+import type {
+  E2EESearchIndexEvent,
+  E2EESearchSettings,
+  SearchIndexBackend,
+} from './types';
 
 const call =
   (method: BridgeMethod) =>
   (...args: unknown[]): Promise<any> =>
     ipcRenderer.invoke(E2EE_SEARCH_CHANNEL, method, ...args);
+
+const callSettings =
+  (method: SettingsBridgeMethod) =>
+  (...args: unknown[]): Promise<any> =>
+    ipcRenderer.invoke(E2EE_SEARCH_SETTINGS_CHANNEL, method, ...args);
+
+// The main process sends changes only to a document that called getSettings.
+const settingsListeners = new Set<(settings: E2EESearchSettings) => void>();
+ipcRenderer?.on(E2EE_SEARCH_SETTINGS_EVENT_CHANNEL, (_event, settings) => {
+  for (const listener of [...settingsListeners]) {
+    try {
+      listener(settings as E2EESearchSettings);
+    } catch {
+      // A page callback must not stop the other listeners.
+    }
+  }
+});
 
 let generation = 0;
 let eventToken: string | undefined;
@@ -102,5 +128,21 @@ export const e2eeSearch: SearchIndexBackend = {
   close: () => {
     endSession();
     return call('close')();
+  },
+  getSettings: callSettings('getSettings'),
+  onSettingsChange(listener) {
+    settingsListeners.add(listener);
+    return () => {
+      settingsListeners.delete(listener);
+    };
+  },
+  indexRoom: callSettings('indexRoom'),
+  setRoomNames: callSettings('setRoomNames'),
+  // Only a user action opens Settings, so a page cannot take the focus.
+  openSettings() {
+    if (!navigator.userActivation?.isActive) {
+      return Promise.reject(new Error('openSettings needs a user gesture'));
+    }
+    return callSettings('openSettings')();
   },
 };

@@ -104,6 +104,12 @@ type IpcDeps = {
   wipeIndex(indexId: string): Promise<void>;
   // The index id of one user of one server, open or not.
   userIndexId(serverUrl: string, userId: string): string;
+  // True when the user turned on E2EE search for this server. The page
+  // cannot open an index of a user who did not opt in, or who opted out.
+  isEnabled(serverUrl: string, userId: string): boolean | Promise<boolean>;
+  // An index opened or closed, or the page changed the state of a room.
+  // Settings shows the indexing status of the open indexes.
+  onStatusChange?(): void;
   // Gets the full error of a failed call, with the index id. It writes to
   // the main-process log, never to the page.
   logError(method: BridgeMethod, error: unknown): void;
@@ -188,6 +194,8 @@ export const E2EE_SEARCH_LOCKED_RESULT: E2EESearchOpenResult = Object.freeze({
 
 export const E2EE_SEARCH_LOCKED_ERROR = 'E2EE search index is locked';
 
+export const E2EE_SEARCH_OFF_ERROR = 'E2EE search is off for this user';
+
 const VOID_METHODS = new Set<BridgeMethod>([
   'upsert',
   'remove',
@@ -261,6 +269,7 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
     if (!session) return;
     sessions.delete(senderId);
     session.unsubscribe?.();
+    deps.onStatusChange?.();
     if (
       ![...sessions.values()].some(({ indexId }) => indexId === session.indexId)
     ) {
@@ -385,6 +394,7 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
     if (!session || session.serverUrl !== serverUrl) return undefined;
     sessions.delete(sender.id);
     session.unsubscribe?.();
+    deps.onStatusChange?.();
     if (
       [...sessions.values()].some(({ indexId }) => indexId === session.indexId)
     ) {
@@ -488,6 +498,11 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
           bindUser(sender.id, userId);
           closeSession(sender.id);
         }
+        // The page opens at every start, so a user who is not opted in is
+        // an expected state, not a failure.
+        if (!(await deps.isEnabled(serverUrl, userId))) {
+          throw markExpectedError(new Error(E2EE_SEARCH_OFF_ERROR));
+        }
         // A server that cannot tell the key only leaves the open as it was
         // before the key check: nothing is deleted.
         const ownerKey = await deps
@@ -519,6 +534,14 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
           .catch((error: unknown) => {
             throw toPageError(deps, method, error);
           });
+        // An opt-out that deleted the index while it opened must not leave
+        // the index open, or its folder on disk.
+        if (!(await deps.isEnabled(serverUrl, userId))) {
+          await deps
+            .wipeIndex(indexId)
+            .catch((error: unknown) => deps.logError(method, error));
+          throw markExpectedError(new Error(E2EE_SEARCH_OFF_ERROR));
+        }
         if (isStale(sender.id, token) || lostBinding(sender.id, userId)) {
           if (
             ![...sessions.values()].some(
@@ -536,6 +559,7 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
         }
         const session: Session = { serverUrl, indexId };
         sessions.set(sender.id, session);
+        deps.onStatusChange?.();
         const eventToken = args[1];
         const supportsEvents =
           typeof eventToken === 'string' &&
@@ -605,6 +629,7 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
       // the same user again.
       sessions.delete(sender.id);
       session.unsubscribe?.();
+      deps.onStatusChange?.();
       await deps.wipeIndex(session.indexId).catch((error: unknown) => {
         throw toPageError(deps, method, error);
       });
@@ -615,6 +640,9 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
       .catch((error: unknown) => {
         throw toPageError(deps, method, error);
       });
+    if (method === 'setRoomState' || method === 'removeRoom') {
+      deps.onStatusChange?.();
+    }
     if (VOID_METHODS.has(method)) return undefined;
     // A switch to another user, a logout or a navigation can end the session
     // while the call runs. The answer comes from the index of that session,
@@ -664,5 +692,12 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
     }
   };
 
-  return Object.assign(handleEventAndZeroWrapKey, { endUserSession });
+  // True while a page has the index open. Only then can main read it.
+  const isIndexOpen = (indexId: string) =>
+    [...sessions.values()].some((session) => session.indexId === indexId);
+
+  return Object.assign(handleEventAndZeroWrapKey, {
+    endUserSession,
+    isIndexOpen,
+  });
 };

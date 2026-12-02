@@ -349,7 +349,8 @@
       "telephony": "Telefonie",
       "videoCalls": "Videoanrufe",
       "advanced": "Erweitert",
-      "uiPreview": "Web-UI-Vorschau"
+      "uiPreview": "Web-UI-Vorschau",
+      "localSearch": "Lokale Suche"
     },
     "options": {
       "report": {
@@ -554,6 +555,60 @@
           "draft": "Entwurf",
           "merged": "Zusammengeführt",
           "closed": "Geschlossen"
+        }
+      },
+      "e2eeSearchSettings": {
+        "title": "Verschlüsselte Nachrichten durchsuchen",
+        "noServers": "Füge einen Arbeitsbereich hinzu, um die Suche seiner verschlüsselten Nachrichten einzurichten.",
+        "signIn": "Öffne diesen Arbeitsbereich und melde dich an, um die Suche seiner verschlüsselten Nachrichten einzurichten.",
+        "enabled": {
+          "title": "Verschlüsselte Nachrichten auf diesem Computer indexieren",
+          "description": "Experimentell. Auf diesem Computer wird ein verschlüsselter Index der entschlüsselten Nachrichten gespeichert, damit verschlüsselte Räume hier durchsucht werden können. Der Server erhält weder den Index noch diese Einstellungen. Ausschalten, um den Index dieses Arbeitsbereichs sofort von diesem Computer zu löschen."
+        },
+        "rooms": {
+          "title": "Indizierte Räume",
+          "description": "Dieser Computer indexiert nur die verschlüsselten Räume in dieser Liste. Um einen Raum hinzuzufügen, das Feld unten verwenden oder in der Raumsuche auf „Diesen Raum indexieren“ klicken.",
+          "empty": "Dieser Computer indexiert keine Räume dieses Arbeitsbereichs.",
+          "left": "Ein Raum, dem Sie nicht mehr angehören",
+          "remove": "Entfernen",
+          "removeAll": "Alle Räume entfernen",
+          "add": "Raum indexieren",
+          "addPlaceholder": "Verschlüsselten Raum auswählen",
+          "openWorkspace": "Öffne diesen Arbeitsbereich, um seine verschlüsselten Räume aufzulisten.",
+          "status": {
+            "done": "Alle Nachrichten sind indexiert",
+            "since": "Indexiert seit {{date}}. Ältere Nachrichten werden noch indexiert.",
+            "waiting": "Wartet auf Indexierung",
+            "unavailable": "Öffne diesen Arbeitsbereich und entsperre seine verschlüsselten Nachrichten, um den Indexierungsstatus jedes Raums zu sehen."
+          }
+        },
+        "pace": {
+          "title": "Indexierung alter Nachrichten",
+          "description": "Wie weit zurück und wie schnell dieser Computer die alten Nachrichten der Räume in der Liste indexiert. Schnellere Werte erhöhen die Last auf dem Server.",
+          "backfillMonths": {
+            "title": "Verlaufstiefe (Monate)",
+            "description": "Wie weit zurück die App alte verschlüsselte Nachrichten indexiert. 0 indexiert nur neue Nachrichten. Standard: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Verlaufsgrenze pro Raum (Nachrichten)",
+            "description": "Die App hört auf, die alten Nachrichten eines Raums zu indexieren, sobald so viele Nachrichten erreicht sind oder die Verlaufstiefe erreicht ist, je nachdem, was zuerst eintritt. 0 bedeutet keine Grenze. Standard: 0. Neue Nachrichten werden immer indexiert."
+          },
+          "pageSize": {
+            "title": "Nachrichten pro Verlaufsanfrage",
+            "description": "Wie viele alte Nachrichten die App pro Anfrage anfordert, von 10 bis 100. Standard: 100. Größere Seiten erhöhen die Last auf dem Server pro Anfrage."
+          },
+          "pauseSeconds": {
+            "title": "Pause zwischen Verlaufsanfragen (Sekunden)",
+            "description": "Wie lange die App zwischen zwei Anfragen wartet, wenn sie alte verschlüsselte Nachrichten indexiert. Standard: 12. Kleinere Werte erhöhen die Last auf dem Server. Das Ratenlimit des Servers gilt weiterhin."
+          },
+          "backoffMinSeconds": {
+            "title": "Mindestwartezeit bei Wiederholung (Sekunden)",
+            "description": "Nach einem Ratenlimit (429) oder einem Serverfehler (5xx) wartet die App eine zufällige Zeit zwischen der Hälfte dieses Werts und dem vollen Wert, bevor sie es erneut versucht. Nach jedem neuen Fehler verdoppelt sich die Wartezeit, bis zum Maximum. Standard: 10. Eine Retry-After-Zeit des Servers hat immer Vorrang."
+          },
+          "backoffMaxSeconds": {
+            "title": "Maximale Wartezeit bei Wiederholung (Sekunden)",
+            "description": "Die längste Wartezeit der App, bevor sie nach Ratenlimit- (429) oder Serverfehlern (5xx) erneut versucht. Standard: 600. Eine Retry-After-Zeit des Servers hat immer Vorrang."
+          }
         }
       }
     },

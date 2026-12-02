@@ -109,6 +109,57 @@ export type E2EESearchScope = {
   wrapKey?: Uint8Array;
 };
 
+// The user's choices for the local search on this device, for one server.
+// The desktop app keeps them, and Settings changes them. The server never
+// receives them.
+export type E2EESearchSettings = {
+  // The opt-in. While it is false, the web client opens no index.
+  enabled: boolean;
+  // The encrypted rooms that the user chose to index. No other room is
+  // indexed.
+  rooms: string[];
+  // How far back the history of a room is indexed. 0 indexes only new
+  // messages.
+  backfillMonths: number;
+  // The backfill of a room stops after this many messages. 0 sets no limit.
+  maxMessagesPerRoom: number;
+  // Messages per history request.
+  pageSize: number;
+  // The wait between two history requests.
+  pauseSeconds: number;
+  // The first wait after a rate limit or a server error.
+  backoffMinSeconds: number;
+  // The longest wait after rate limits or server errors.
+  backoffMaxSeconds: number;
+};
+
+// An encrypted room of the user, as the web client names it.
+export type E2EESearchRoomInfo = { rid: string; name: string };
+
+// The settings of one server, as the Settings window shows them. `userId` is
+// undefined until a user of the server signs in.
+export type E2EESearchServerSettings = {
+  serverUrl: string;
+  title: string;
+  userId?: string;
+  settings: E2EESearchSettings;
+  // Undefined until the workspace sends its rooms in this app session.
+  rooms?: E2EESearchRoomInfo[];
+  // The indexing status of each indexed room. Undefined while no page has
+  // the index open, because only an open index can be read.
+  roomStatus?: Record<string, E2EESearchRoomStatus>;
+};
+
+// A change from Settings. Rooms change by addition and removal.
+export type E2EESearchSettingsPatch = Partial<
+  Omit<E2EESearchSettings, 'rooms'>
+> & { addRooms?: string[]; removeRooms?: string[] };
+
+// `since`: the index holds every message of the room sent after this time.
+export type E2EESearchRoomStatus =
+  | { done: true }
+  | { done: false; since?: number };
+
 export type SearchIndexBackend = {
   open(scope: E2EESearchScope): Promise<E2EESearchOpenResult>;
   upsert(docs: E2EESearchDoc[]): Promise<void>;
@@ -130,4 +181,18 @@ export type SearchIndexBackend = {
   // The web client must check that the method exists, because an older
   // desktop app does not have it.
   close(): Promise<void>;
+  // The server confirms the user, and the document binds to that user. Works
+  // while the index is closed or locked.
+  getSettings(userId: string): Promise<E2EESearchSettings>;
+  // Valid after `getSettings` in the same document. Fires when the user
+  // changes the settings in the desktop app.
+  onSettingsChange(
+    listener: (settings: E2EESearchSettings) => void
+  ): () => void;
+  // "Index this room" in the search of a room.
+  indexRoom(rid: string): Promise<E2EESearchSettings>;
+  // The encrypted rooms of the user. The main process keeps them in memory.
+  setRoomNames(rooms: E2EESearchRoomInfo[]): Promise<void>;
+  // Opens the local search section of the Settings window.
+  openSettings(): Promise<void>;
 };

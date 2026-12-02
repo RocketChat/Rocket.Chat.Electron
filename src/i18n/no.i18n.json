@@ -257,7 +257,8 @@
     "developer": "Utvikler",
     "sections": {
       "logging": "Logging",
-      "uiPreview": "Forhåndsvisning av nettgrensesnitt"
+      "uiPreview": "Forhåndsvisning av nettgrensesnitt",
+      "localSearch": "Lokalt søk"
     },
     "options": {
       "report": {
@@ -421,6 +422,60 @@
           "draft": "Utkast",
           "merged": "Flettet",
           "closed": "Lukket"
+        }
+      },
+      "e2eeSearchSettings": {
+        "title": "Søk i krypterte meldinger",
+        "noServers": "Legg til et arbeidsområde for å sette opp søk i de krypterte meldingene.",
+        "signIn": "Åpne dette arbeidsområdet og logg inn for å sette opp søk i de krypterte meldingene.",
+        "enabled": {
+          "title": "Indekser mine krypterte meldinger på denne datamaskinen",
+          "description": "Eksperimentelt. Holder en kryptert indeks over de dekrypterte meldingene dine på denne datamaskinen, slik at du kan søke i krypterte rom her. Serveren får aldri indeksen eller disse innstillingene. Slå den av for å slette indeksen til dette arbeidsområdet fra denne datamaskinen med én gang."
+        },
+        "rooms": {
+          "title": "Indekserte rom",
+          "description": "Denne datamaskinen indekserer bare de krypterte rommene i denne listen. For å legge til et rom, bruk feltet under eller knappen Indekser dette rommet i romsøket.",
+          "empty": "Denne datamaskinen indekserer ingen rom i dette arbeidsområdet.",
+          "left": "Et rom du ikke lenger er med i",
+          "remove": "Fjern",
+          "removeAll": "Fjern alle rom",
+          "add": "Indekser rom",
+          "addPlaceholder": "Velg et kryptert rom",
+          "openWorkspace": "Åpne dette arbeidsområdet for å liste opp de krypterte rommene.",
+          "status": {
+            "done": "Alle meldinger er indeksert",
+            "since": "Indeksert siden {{date}}. Eldre meldinger blir fortsatt indeksert.",
+            "waiting": "Venter på indeksering",
+            "unavailable": "Åpne dette arbeidsområdet og lås opp de krypterte meldingene for å se indekseringsstatus for hvert rom."
+          }
+        },
+        "pace": {
+          "title": "Indeksering av gamle meldinger",
+          "description": "Hvor langt tilbake og hvor raskt denne datamaskinen indekserer de gamle meldingene i rommene på listen. Raskere verdier gir mer belastning på serveren.",
+          "backfillMonths": {
+            "title": "Historikkdybde (måneder)",
+            "description": "Hvor langt tilbake appen indekserer gamle krypterte meldinger. 0 indekserer bare nye meldinger. Standard: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Historikkgrense per rom (meldinger)",
+            "description": "Appen slutter å indeksere de gamle meldingene i et rom etter så mange meldinger, eller ved historikkdybden, avhengig av hva som kommer først. 0 betyr ingen grense. Standard: 0. Nye meldinger indekseres alltid."
+          },
+          "pageSize": {
+            "title": "Meldinger per historikkforespørsel",
+            "description": "Hvor mange gamle meldinger appen ber om i hver forespørsel, fra 10 til 100. Standard: 100. Større sider gir mer belastning på serveren for hver forespørsel."
+          },
+          "pauseSeconds": {
+            "title": "Pause mellom historikkforespørsler (sekunder)",
+            "description": "Hvor lenge appen venter mellom to forespørsler når den indekserer gamle krypterte meldinger. Standard: 12. Lavere verdier gir mer belastning på serveren. Serverens grense for forespørsler gjelder fortsatt."
+          },
+          "backoffMinSeconds": {
+            "title": "Minste ventetid før nytt forsøk (sekunder)",
+            "description": "Etter en grense for forespørsler (429) eller en serverfeil (5xx) venter appen en tilfeldig tid mellom halvparten av denne verdien og hele verdien før den prøver igjen. Den dobler ventetiden etter hver ny feil, opp til maksimum. Standard: 10. En Retry-After-tid fra serveren går alltid foran."
+          },
+          "backoffMaxSeconds": {
+            "title": "Lengste ventetid før nytt forsøk (sekunder)",
+            "description": "Den lengste ventetiden til appen før den prøver igjen etter feil med grense for forespørsler (429) eller serverfeil (5xx). Standard: 600. En Retry-After-tid fra serveren går alltid foran."
+          }
         }
       }
     }

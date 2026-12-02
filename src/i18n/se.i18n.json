@@ -89,10 +89,65 @@
           "merged": "Ovttastuvvon",
           "closed": "Giddejuvvon"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Gávdnat krypterejuvvon teavsttaid",
+        "noServers": "Lasit bargobáikki, vai sáhttit heivehit dan krypterejuvvon teavsttaid gávdnama.",
+        "signIn": "Ranggaš dan bargobáikki ja logge sisa, vai sáhttit heivehit dan krypterejuvvon teavsttaid gávdnama.",
+        "enabled": {
+          "title": "Indekseret mu krypterejuvvon teavsttat dán dihtorii",
+          "description": "Eksperimentála. Dán dihtorii hálddaša krypterejuvvon indeksa mu dekrypterejuvvon teavsttaide, ja danne sáhttá gávdnat krypterejuvvon rumiin dás. Serveret ii oaččo indeksa dahje dáid heivehusaid. Sihkkot dan, vai dán bargobáikki indeksa sihkkojuvvo dán dihtorii dál."
+        },
+        "rooms": {
+          "title": "Indekseren rumat",
+          "description": "Dán dihtorii indekserejuvvojit dušše dát krypterejuvvon rumit dán listtus. Lasihit rumma, geavat vuollel čuvvojuvvon kenttá dahje gávdnanrummas nappi Indekser dát rum.",
+          "empty": "Dán dihtorii ii leat indekserejuvvon rumit dán bargobáikkis.",
+          "left": "Rum, man ii leat lágádus eret",
+          "remove": "Sihkkot",
+          "removeAll": "Sihkkot buot rumiid",
+          "add": "Indekser rum",
+          "addPlaceholder": "Vállje krypterejuvvon rum",
+          "openWorkspace": "Rahpa dán bargobáikki, vai listtuhat dan krypterejuvvon rumiid.",
+          "status": {
+            "done": "Buot teavstat leat indekserejuvvon",
+            "since": "Indekserejuvvon {{date}} rájes. Boaris teavstat indekserejuvvojit ain.",
+            "waiting": "Vuordit indekseremii",
+            "unavailable": "Rahpa dán bargobáikki ja rahpa dan krypterejuvvon teavstat, vai oaidnat juohke rumi indekseremiid dili."
+          }
+        },
+        "pace": {
+          "title": "Boaris teavsttaid indeksen",
+          "description": "Man guhkás ovddos ja man jođus dán dihtor indekserejuvvojit listtus olles rumiid boaris teavstat. Jođus ortnegat lasihit servera gáddodaga.",
+          "backfillMonths": {
+            "title": "Historjá syvvodat (mánut)",
+            "description": "Man guhkás ovddos appa indekserejuvvo boaris krypterejuvvon teavstat. 0 indekserejuvvo dušše ođđa teavstat. Standárdda: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Historjá rádjá juohke rumi ovddas (teavstat)",
+            "description": "Appa lahkká rumi boaris teavstaid indeksema maŋŋá nu máŋga teavsta dahje historjá syvvodaga, buot ovdal dađistaga. 0 mearkkaša ii rádjá. Standárdda: 0. Ođđa teavsttat indekserejuvvojit ámmát."
+          },
+          "pageSize": {
+            "title": "Teavsttat historjá gálvvus",
+            "description": "Man máŋga boaris teavsttaid appa gávne juohke gálvvus, 10:s 100:ai. Standárdda: 100. Stuorát siidut lasihit servera gáddodaga juohke gálvvus."
+          },
+          "pauseSeconds": {
+            "title": "Stánsa historjá gálvvuid gaskkas (sekunddat)",
+            "description": "Man guhkás appa stánsá gaskal guokte gálvvu go indekserejuvvo boaris krypterejuvvon teavstat. Standárdda: 12. Unnit árvut lasihit servera gáddodaga. Servera gálvvu rádjá ain guoská."
+          },
+          "backoffMinSeconds": {
+            "title": "Vuollámus stánsa ovdal ođđasis mearkkáeaddji (sekunddat)",
+            "description": "Maŋŋá gálvvu rádjá (429) dahje servera meannudanvuogádat (5xx), appa stánsá álki áigái gaskal dán árvvu bealli ja dan olles árvvu ovdal go ođđasis geahččá. Son duppalastá stánsa juohke ođđa meattáhusa maŋŋá, gitta muttu rádjái. Standárdda: 10. Servera Retry-After áigi lea juohke áigge vuoruhuvvon."
+          },
+          "backoffMaxSeconds": {
+            "title": "Stuorámus stánsa ovdal ođđasis mearkkáeaddji (sekunddat)",
+            "description": "Appa stuorámus stánsa ovdal go ođđasis geahččá gálvvu rádjá (429) dahje servera (5xx) meattáhusaid maŋŋá. Standárdda: 600. Servera Retry-After áigi lea juohke áigge vuoruhuvvon."
+          }
+        }
       }
     },
     "sections": {
-      "uiPreview": "Web-geavaheaddjilakta-ovdačájáhus"
+      "uiPreview": "Web-geavaheaddjilakta-ovdačájáhus",
+      "localSearch": "Báikkálaš gávdnan"
     }
   },
   "serverInfo": {

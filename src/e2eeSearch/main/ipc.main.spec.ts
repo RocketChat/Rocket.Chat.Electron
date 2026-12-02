@@ -17,6 +17,7 @@ import {
 import type { E2EESearchSender } from '../ipc';
 import type { OwnerKeyFingerprint } from '../ownerKey';
 import { e2eeSearch } from '../preload';
+import { SETTINGS_BRIDGE_METHODS } from '../settingsBridge';
 import type { E2EESearchDoc, E2EESearchHit } from '../types';
 import {
   E2EESearchInputError,
@@ -116,6 +117,9 @@ describe('E2EE search IPC handler', () => {
   let ownerKeyErrors: unknown[];
   // The indexes that a bridge wipe deleted.
   let wipedIndexIds: string[];
+  let statusChanges: number;
+  // The answer of the opt-in check, read at each call.
+  let enabled: () => boolean | Promise<boolean>;
   const handle = (
     sender: E2EESearchSender,
     method: unknown,
@@ -149,6 +153,8 @@ describe('E2EE search IPC handler', () => {
     ownerKeyGate = Promise.resolve();
     ownerKeyErrors = [];
     wipedIndexIds = [];
+    statusChanges = 0;
+    enabled = () => true;
     handleEvent = createE2EESearchIpcHandler({
       resolveServerUrl: ({ sender }) => servers.get(sender.id),
       verifyUserId: async ({ sender }, serverUrl, userId) => {
@@ -187,6 +193,7 @@ describe('E2EE search IPC handler', () => {
         return host.call(indexId, method, ...args);
       },
       close: (indexId) => host.close(indexId),
+      isEnabled: () => enabled(),
       wipeIndex: async (indexId) => {
         wipedIndexIds.push(indexId);
         await host.discard(indexId);
@@ -206,6 +213,9 @@ describe('E2EE search IPC handler', () => {
       },
       logOwnerKeyError: (error) => {
         ownerKeyErrors.push(error);
+      },
+      onStatusChange: () => {
+        statusChanges += 1;
       },
     });
   });
@@ -227,11 +237,79 @@ describe('E2EE search IPC handler', () => {
       (hit) => hit.id
     );
 
-  it('exposes the backend methods and the event subscription on the bridge', () => {
+  it('exposes the backend methods, the settings methods and the event subscriptions on the bridge', () => {
     expect(Object.keys(e2eeSearch).sort()).toEqual(
-      [...BRIDGE_METHODS, 'onIndexEvent'].sort()
+      [
+        ...BRIDGE_METHODS,
+        ...SETTINGS_BRIDGE_METHODS,
+        'onIndexEvent',
+        'onSettingsChange',
+      ].sort()
     );
     expect(BRIDGE_METHODS).toHaveLength(12);
+  });
+
+  // Settings reads the room status only from an index that a page holds open.
+  it('reports which indexes are open and each change of their status', async () => {
+    const webview = createSender(95);
+    servers.set(webview.id, SERVER_A);
+    const indexId = userIndexDir(SERVER_A, 'userA');
+    expect(handleEvent.isIndexOpen(indexId)).toBe(false);
+
+    await handle(webview, 'open', { userId: 'userA' });
+    expect(handleEvent.isIndexOpen(indexId)).toBe(true);
+    expect(statusChanges).toBe(1);
+
+    await handle(webview, 'setRoomState', 'r1', { backfillDone: true });
+    await handle(webview, 'search', { text: NEEDLE });
+    expect(statusChanges).toBe(2);
+
+    await handle(webview, 'close');
+    expect(handleEvent.isIndexOpen(indexId)).toBe(false);
+    expect(statusChanges).toBe(3);
+  });
+
+  describe('the opt-in of the user', () => {
+    it('refuses an open of a user who is not opted in, and opens no index', async () => {
+      const webview = createSender(96);
+      servers.set(webview.id, SERVER_A);
+      enabled = () => false;
+
+      const opening = handle(webview, 'open', { userId: 'userA' });
+
+      await expect(opening).rejects.toThrow('E2EE search is off for this user');
+      expect(isExpectedError(await opening.catch((error) => error))).toBe(true);
+      expect(wrapKeys).toEqual([]);
+      expect(existsSync(userIndexDir(SERVER_A, 'userA'))).toBe(false);
+      expect(handleEvent.isIndexOpen(userIndexDir(SERVER_A, 'userA'))).toBe(
+        false
+      );
+    });
+
+    it('deletes an index whose open finished after an opt-out', async () => {
+      const webview = createSender(97);
+      servers.set(webview.id, SERVER_A);
+      const indexId = userIndexDir(SERVER_A, 'userA');
+      let release!: () => void;
+      openGate = new Promise((resolve) => {
+        release = resolve;
+      });
+
+      const opening = handle(webview, 'open', { userId: 'userA' });
+      // The open waits in openIndex when the user opts out.
+      while (wrapKeys.length === 0) {
+        // eslint-disable-next-line no-await-in-loop -- waits for the open to reach openIndex
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+      enabled = () => false;
+      release();
+
+      await expect(opening).rejects.toThrow('E2EE search is off for this user');
+      expect(wipedIndexIds).toEqual([indexId]);
+      expect(existsSync(indexId)).toBe(false);
+      expect(handleEvent.isIndexOpen(indexId)).toBe(false);
+      expect(host.indexIds()).toEqual([]);
+    });
   });
 
   // The web client closes the index at logout, also when the desktop misses
@@ -697,6 +775,7 @@ describe('E2EE search IPC handler', () => {
       close: async (indexId) => {
         closed.push(indexId);
       },
+      isEnabled: () => true,
       wipeIndex: async () => undefined,
       userIndexId: (serverUrl, userId) => `${serverUrl} ${userId}`,
       logError: () => undefined,
@@ -767,6 +846,7 @@ describe('E2EE search IPC handler', () => {
       }),
       call: async () => ({ docs: 0 }),
       close: async () => undefined,
+      isEnabled: () => true,
       wipeIndex: async () => undefined,
       userIndexId: (serverUrl, userId) => `${serverUrl} ${userId}`,
       logError: () => undefined,
@@ -833,6 +913,7 @@ describe('E2EE search IPC handler', () => {
         close: async (indexId) => {
           closed.push(indexId);
         },
+        isEnabled: () => true,
         wipeIndex: async (indexId) => {
           wiped.push(indexId);
         },
@@ -950,6 +1031,7 @@ describe('E2EE search IPC handler', () => {
       },
       call: () => Promise.reject(new Error('must not call')),
       close: async () => undefined,
+      isEnabled: () => true,
       wipeIndex: async () => undefined,
       userIndexId: (serverUrl, userId) => `${serverUrl} ${userId}`,
       logError: (...args) => {
@@ -1062,6 +1144,7 @@ describe('E2EE search IPC handler', () => {
       }),
       call: async () => ({ docs: 0 }),
       close: async () => undefined,
+      isEnabled: () => true,
       wipeIndex: async () => undefined,
       userIndexId: (serverUrl, userId) => `${serverUrl} ${userId}`,
       logError: () => undefined,

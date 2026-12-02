@@ -241,10 +241,65 @@
           "merged": "Scalony",
           "closed": "Zamknięty"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Przeszukaj zaszyfrowane wiadomości",
+        "noServers": "Dodaj przestrzeń roboczą, aby skonfigurować wyszukiwanie jej zaszyfrowanych wiadomości.",
+        "signIn": "Otwórz tę przestrzeń roboczą i zaloguj się, aby skonfigurować wyszukiwanie jej zaszyfrowanych wiadomości.",
+        "enabled": {
+          "title": "Indeksuj moje zaszyfrowane wiadomości na tym komputerze",
+          "description": "Funkcja eksperymentalna. Zachowuje na tym komputerze zaszyfrowany indeks odszyfrowanych wiadomości, dzięki czemu można tu przeszukiwać zaszyfrowane pokoje. Serwer nigdy nie otrzymuje indeksu ani tych ustawień. Wyłącz ją, aby od razu usunąć z tego komputera indeks tej przestrzeni roboczej."
+        },
+        "rooms": {
+          "title": "Indeksowane pokoje",
+          "description": "Ten komputer indeksuje tylko zaszyfrowane pokoje z tej listy. Aby dodać pokój, użyj poniższego pola lub przycisku Indeksuj ten pokój w wyszukiwaniu pokoju.",
+          "empty": "Ten komputer nie indeksuje żadnych pokoi tej przestrzeni roboczej.",
+          "left": "Pokój, w którym nie jesteś już członkiem",
+          "remove": "Usuń",
+          "removeAll": "Usuń wszystkie pokoje",
+          "add": "Indeksuj pokój",
+          "addPlaceholder": "Wybierz zaszyfrowany pokój",
+          "openWorkspace": "Otwórz tę przestrzeń roboczą, aby wyświetlić listę jej zaszyfrowanych pokoi.",
+          "status": {
+            "done": "Wszystkie wiadomości są zindeksowane",
+            "since": "Zindeksowane od {{date}}. Starsze wiadomości są nadal indeksowane.",
+            "waiting": "Oczekuje na indeksowanie",
+            "unavailable": "Otwórz tę przestrzeń roboczą i odblokuj jej zaszyfrowane wiadomości, aby zobaczyć stan indeksowania każdego pokoju."
+          }
+        },
+        "pace": {
+          "title": "Indeksowanie starych wiadomości",
+          "description": "Jak daleko wstecz i jak szybko ten komputer indeksuje stare wiadomości pokoi z listy. Szybsze wartości zwiększają obciążenie serwera.",
+          "backfillMonths": {
+            "title": "Głębokość historii (miesiące)",
+            "description": "Jak daleko wstecz aplikacja indeksuje stare zaszyfrowane wiadomości. 0 indeksuje tylko nowe wiadomości. Domyślnie: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Limit historii na pokój (wiadomości)",
+            "description": "Aplikacja przestaje indeksować stare wiadomości pokoju po tej liczbie wiadomości albo na głębokości historii – zależnie od tego, co nastąpi wcześniej. 0 oznacza brak limitu. Domyślnie: 0. Nowe wiadomości są zawsze indeksowane."
+          },
+          "pageSize": {
+            "title": "Wiadomości na jedno żądanie historii",
+            "description": "Ile starych wiadomości aplikacja pobiera w każdym żądaniu, od 10 do 100. Domyślnie: 100. Większe strony zwiększają obciążenie serwera przy każdym żądaniu."
+          },
+          "pauseSeconds": {
+            "title": "Przerwa między żądaniami historii (sekundy)",
+            "description": "Jak długo aplikacja czeka między dwoma żądaniami podczas indeksowania starych zaszyfrowanych wiadomości. Domyślnie: 12. Niższe wartości zwiększają obciążenie serwera. Nadal obowiązuje limit żądań serwera."
+          },
+          "backoffMinSeconds": {
+            "title": "Minimalny czas oczekiwania przed ponowieniem (sekundy)",
+            "description": "Po przekroczeniu limitu żądań (429) lub błędzie serwera (5xx) aplikacja czeka losowy czas między połową tej wartości a jej pełnym czasem, zanim spróbuje ponownie. Po każdym nowym błędzie podwaja czas oczekiwania, aż do maksimum. Domyślnie: 10. Czas Retry-After z serwera ma zawsze pierwszeństwo."
+          },
+          "backoffMaxSeconds": {
+            "title": "Maksymalny czas oczekiwania przed ponowieniem (sekundy)",
+            "description": "Najdłuższy czas oczekiwania aplikacji przed ponowną próbą po błędach limitu żądań (429) lub serwera (5xx). Domyślnie: 600. Czas Retry-After z serwera ma zawsze pierwszeństwo."
+          }
+        }
       }
     },
     "sections": {
-      "uiPreview": "Podgląd interfejsu webowego"
+      "uiPreview": "Podgląd interfejsu webowego",
+      "localSearch": "Wyszukiwanie lokalne"
     }
   },
   "error": {

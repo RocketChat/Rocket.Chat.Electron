@@ -386,10 +386,65 @@
           "merged": "Mesclado",
           "closed": "Fechado"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Pesquisar mensagens criptografadas",
+        "noServers": "Adicione um workspace para configurar a busca das mensagens criptografadas dele.",
+        "signIn": "Abra este workspace e entre para configurar a busca das mensagens criptografadas dele.",
+        "enabled": {
+          "title": "Indexar minhas mensagens criptografadas neste computador",
+          "description": "Experimental. Mantém neste computador um índice criptografado das suas mensagens descriptografadas, para que você possa pesquisar salas criptografadas aqui. O servidor nunca recebe o índice nem estas configurações. Desative para apagar deste computador, de imediato, o índice deste workspace."
+        },
+        "rooms": {
+          "title": "Salas indexadas",
+          "description": "Este computador indexa apenas as salas criptografadas desta lista. Para adicionar uma sala, use o campo abaixo ou o botão Indexar esta sala na busca da sala.",
+          "empty": "Este computador não indexa salas deste workspace.",
+          "left": "Uma sala da qual você não faz mais parte",
+          "remove": "Remover",
+          "removeAll": "Remover todas as salas",
+          "add": "Indexar sala",
+          "addPlaceholder": "Selecione uma sala criptografada",
+          "openWorkspace": "Abra este workspace para listar as salas criptografadas dele.",
+          "status": {
+            "done": "Todas as mensagens estão indexadas",
+            "since": "Indexadas desde {{date}}. As mensagens mais antigas ainda estão sendo indexadas.",
+            "waiting": "Aguardando indexação",
+            "unavailable": "Abra este workspace e desbloqueie as mensagens criptografadas dele para ver o status de indexação de cada sala."
+          }
+        },
+        "pace": {
+          "title": "Indexação de mensagens antigas",
+          "description": "Até quando voltar e com que rapidez este computador indexa as mensagens antigas das salas da lista. Valores mais rápidos aumentam a carga no servidor.",
+          "backfillMonths": {
+            "title": "Profundidade do histórico (meses)",
+            "description": "Até quando voltar o app indexa mensagens criptografadas antigas. 0 indexa apenas as mensagens novas. Padrão: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Limite de histórico por sala (mensagens)",
+            "description": "O app para de indexar as mensagens antigas de uma sala após este número de mensagens, ou na profundidade do histórico, o que vier primeiro. 0 significa sem limite. Padrão: 0. As mensagens novas são sempre indexadas."
+          },
+          "pageSize": {
+            "title": "Mensagens por pedido de histórico",
+            "description": "Quantas mensagens antigas o app pede em cada pedido, de 10 a 100. Padrão: 100. Páginas maiores aumentam a carga no servidor a cada pedido."
+          },
+          "pauseSeconds": {
+            "title": "Pausa entre pedidos de histórico (segundos)",
+            "description": "Quanto tempo o app espera entre dois pedidos ao indexar mensagens criptografadas antigas. Padrão: 12. Valores menores aumentam a carga no servidor. O limite de taxa do servidor continua valendo."
+          },
+          "backoffMinSeconds": {
+            "title": "Espera mínima antes de tentar de novo (segundos)",
+            "description": "Após um limite de taxa (429) ou um erro do servidor (5xx), o app espera um tempo aleatório entre a metade deste valor e o valor total antes de tentar de novo. Ele dobra a espera a cada novo erro, até o máximo. Padrão: 10. Um tempo Retry-After do servidor sempre prevalece."
+          },
+          "backoffMaxSeconds": {
+            "title": "Espera máxima antes de tentar de novo (segundos)",
+            "description": "A espera mais longa do app antes de tentar de novo após erros de limite de taxa (429) ou do servidor (5xx). Padrão: 600. Um tempo Retry-After do servidor sempre prevalece."
+          }
+        }
       }
     },
     "sections": {
-      "uiPreview": "Prévia de UI web"
+      "uiPreview": "Prévia de UI web",
+      "localSearch": "Busca local"
     }
   },
   "error": {

@@ -146,6 +146,10 @@ export const SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED =
   'settings/e2ee-search-index-stats-requested';
 export const E2EE_SEARCH_INDEX_STATS_UPDATED =
   'e2ee-search/index-stats-updated';
+export const E2EE_SEARCH_SETTINGS_VIEW_CHANGED =
+  'e2ee-search/settings-view-changed';
+export const SETTINGS_WINDOW_SECTION_REQUESTED =
+  'settings-window/section-requested';
 export const SETTINGS_SET_OUTLOOK_CALENDAR_SYNC_INTERVAL_CHANGED =
   'settings/set-outlook-calendar-sync-interval-changed';
 export const SETTINGS_NTLM_CREDENTIALS_CHANGED =
@@ -358,6 +362,8 @@ export type UiActionTypeToPayloadMap = {
   [SETTINGS_CLEAR_E2EE_SEARCH_INDEX_CLICKED]: void;
   [SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED]: void;
   [E2EE_SEARCH_INDEX_STATS_UPDATED]: E2EESearchServerIndexStats[];
+  [E2EE_SEARCH_SETTINGS_VIEW_CHANGED]: void;
+  [SETTINGS_WINDOW_SECTION_REQUESTED]: string;
   [SETTINGS_SET_OUTLOOK_CALENDAR_SYNC_INTERVAL_CHANGED]: number;
   [SETTINGS_NTLM_CREDENTIALS_CHANGED]: boolean;
   [SETTINGS_AVAILABLE_BROWSERS_UPDATED]: string[];

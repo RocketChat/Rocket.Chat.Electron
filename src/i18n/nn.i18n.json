@@ -89,10 +89,65 @@
           "merged": "Fletta",
           "closed": "Lukka"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Søk i krypterte meldingar",
+        "noServers": "Legg til eit arbeidsområde for å setje opp søket i krypterte meldingar.",
+        "signIn": "Opne dette arbeidsområdet og logg inn for å setje opp søket i krypterte meldingar.",
+        "enabled": {
+          "title": "Indekser mine krypterte meldingar på denne datamaskina",
+          "description": "Eksperimentelt. Held ein kryptert indeks over dei dekrypterte meldingane dine på denne datamaskina, slik at du kan søkje i krypterte rom her. Serveren får aldri indeksen eller desse innstillingane. Slå det av for å slette indeksen til dette arbeidsområdet frå denne datamaskina med ein gong."
+        },
+        "rooms": {
+          "title": "Indekserte rom",
+          "description": "Denne datamaskina indekserer berre dei krypterte romma i denne lista. For å leggje til eit rom, bruk feltet under eller knappen Indekser dette rommet i romsøket.",
+          "empty": "Denne datamaskina indekserer ingen rom i dette arbeidsområdet.",
+          "left": "Eit rom du ikkje lenger er med i",
+          "remove": "Fjern",
+          "removeAll": "Fjern alle rom",
+          "add": "Indekser rom",
+          "addPlaceholder": "Vel eit kryptert rom",
+          "openWorkspace": "Opne dette arbeidsområdet for å lista opp dei krypterte romma.",
+          "status": {
+            "done": "Alle meldingane er indekserte",
+            "since": "Indeksert sidan {{date}}. Eldre meldingar blir framleis indekserte.",
+            "waiting": "Ventar på indeksering",
+            "unavailable": "Opne dette arbeidsområdet og lås opp dei krypterte meldingane for å sjå indekseringsstatusen for kvart rom."
+          }
+        },
+        "pace": {
+          "title": "Indeksering av gamle meldingar",
+          "description": "Kor langt tilbake og kor raskt denne datamaskina indekserer dei gamle meldingane i romma på lista. Raskare verdiar gjev meir last på serveren.",
+          "backfillMonths": {
+            "title": "Historikkdjupne (månader)",
+            "description": "Kor langt tilbake appen indekserer gamle krypterte meldingar. 0 indekserer berre nye meldingar. Standard: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Historikkgrense per rom (meldingar)",
+            "description": "Appen stansar indekseringa av gamle meldingar i eit rom etter så mange meldingar, eller ved historikkdjupna, alt etter kva som kjem først. 0 betyr ingen grense. Standard: 0. Nye meldingar blir alltid indekserte."
+          },
+          "pageSize": {
+            "title": "Meldingar per historikkførespurnad",
+            "description": "Kor mange gamle meldingar appen ber om i kvar førespurnad, frå 10 til 100. Standard: 100. Større sider gjev meir last på serveren for kvar førespurnad."
+          },
+          "pauseSeconds": {
+            "title": "Pause mellom historikkførespurnader (sekund)",
+            "description": "Kor lenge appen ventar mellom to førespurnader når han indekserer gamle krypterte meldingar. Standard: 12. Lågare verdiar gjev meir last på serveren. Serverens grense for førespurnader gjeld framleis."
+          },
+          "backoffMinSeconds": {
+            "title": "Minste ventetid før nytt forsøk (sekund)",
+            "description": "Etter ein grense for førespurnader (429) eller ein serverfeil (5xx) ventar appen ei tilfeldig tid mellom halvparten av denne verdien og heile verdien før han prøver på nytt. Han doblar ventetida etter kvar ny feil, opp til maksimum. Standard: 10. Ei Retry-After-tid frå serveren går alltid føre."
+          },
+          "backoffMaxSeconds": {
+            "title": "Høgaste ventetid før nytt forsøk (sekund)",
+            "description": "Den lengste ventetida til appen før han prøver på nytt etter feil med grense for førespurnader (429) eller serverfeil (5xx). Standard: 600. Ei Retry-After-tid frå serveren går alltid føre."
+          }
+        }
       }
     },
     "sections": {
-      "uiPreview": "Førehandsvising av nettgrensesnitt"
+      "uiPreview": "Førehandsvising av nettgrensesnitt",
+      "localSearch": "Lokalt søk"
     }
   },
   "serverInfo": {

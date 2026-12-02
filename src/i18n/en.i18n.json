@@ -344,7 +344,8 @@
       "telephony": "Telephony",
       "videoCalls": "Video calls",
       "advanced": "Advanced",
-      "uiPreview": "Web UI preview"
+      "uiPreview": "Web UI preview",
+      "localSearch": "Local search"
     },
     "options": {
       "report": {
@@ -548,6 +549,60 @@
           "draft": "Draft",
           "merged": "Merged",
           "closed": "Closed"
+        }
+      },
+      "e2eeSearchSettings": {
+        "title": "Search encrypted messages",
+        "noServers": "Add a workspace to set up the search of its encrypted messages.",
+        "signIn": "Open this workspace and sign in to set up the search of its encrypted messages.",
+        "enabled": {
+          "title": "Index my encrypted messages on this computer",
+          "description": "Experimental. Keep an encrypted index of your decrypted messages on this computer, so you can search encrypted rooms here. The server never receives the index or these settings. Turn it off to delete the index of this workspace from this computer at once."
+        },
+        "rooms": {
+          "title": "Indexed rooms",
+          "description": "This computer indexes only the encrypted rooms in this list. To add a room, use the field below or Index this room in the search of the room.",
+          "empty": "This computer indexes no rooms of this workspace.",
+          "left": "A room you are no longer in",
+          "remove": "Remove",
+          "removeAll": "Remove all rooms",
+          "add": "Index room",
+          "addPlaceholder": "Select an encrypted room",
+          "openWorkspace": "Open this workspace to list its encrypted rooms.",
+          "status": {
+            "done": "All messages are indexed",
+            "since": "Indexed since {{date}}. Older messages are still being indexed.",
+            "waiting": "Waiting to index",
+            "unavailable": "Open this workspace and unlock its encrypted messages to see the indexing status of each room."
+          }
+        },
+        "pace": {
+          "title": "Indexing of old messages",
+          "description": "How far back and how fast this computer indexes the old messages of the rooms in the list. Faster values add load on the server.",
+          "backfillMonths": {
+            "title": "History depth (months)",
+            "description": "How far back the app indexes old encrypted messages. 0 indexes only new messages. Default: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "History limit per room (messages)",
+            "description": "The app stops indexing the old messages of a room after this many messages, or at the history depth, whichever comes first. 0 means no limit. Default: 0. New messages are always indexed."
+          },
+          "pageSize": {
+            "title": "Messages per history request",
+            "description": "How many old messages the app asks for in each request, from 10 to 100. Default: 100. Larger pages add load on the server for each request."
+          },
+          "pauseSeconds": {
+            "title": "Pause between history requests (seconds)",
+            "description": "How long the app waits between two requests when it indexes old encrypted messages. Default: 12. Lower values add load on the server. The server rate limit still applies."
+          },
+          "backoffMinSeconds": {
+            "title": "Minimum retry wait (seconds)",
+            "description": "After a rate limit (429) or server (5xx) error, the app waits a random time between half of this value and the full value before it tries again. It doubles the wait after each new error, up to the maximum. Default: 10. A Retry-After time from the server always wins."
+          },
+          "backoffMaxSeconds": {
+            "title": "Maximum retry wait (seconds)",
+            "description": "The longest wait of the app before it tries again after rate limit (429) or server (5xx) errors. Default: 600. A Retry-After time from the server always wins."
+          }
         }
       }
     },

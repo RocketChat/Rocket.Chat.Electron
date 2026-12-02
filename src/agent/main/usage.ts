@@ -5,6 +5,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 
 import type { AgentProvider, AgentUsageWindow } from '../common';
+import { stopProcess } from './manager';
 
 const USAGE_TIMEOUT_MS = 20_000;
 const REGISTRY_TIMEOUT_MS = 4_000;
@@ -54,10 +55,18 @@ const askProcess = (
     });
     const send = (message: unknown) =>
       child.stdin.write(`${JSON.stringify(message)}\n`);
+    let finished = false;
     const finish = (settle: () => void) => {
+      if (finished) return;
+      finished = true;
       clearTimeout(timer);
       lines.close();
-      child.kill();
+      child.stdin.end();
+      // On Windows the child is a shell, and the agent under it must stop too. An exited
+      // child's ID can already belong to another process.
+      if (child.exitCode === null && child.signalCode === null) {
+        stopProcess(child);
+      }
       settle();
     };
     const timer = setTimeout(

@@ -129,7 +129,7 @@ const configOptionsKey = (provider: AgentProvider) =>
   `agent.configOptions.${provider}`;
 
 /** Stops an agent process; on Windows the child is a shell, so its whole tree stops. */
-const stopProcess = (child: ChildProcess) => {
+export const stopProcess = (child: ChildProcess) => {
   if (process.platform === 'win32' && child.pid) {
     spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
       windowsHide: true,

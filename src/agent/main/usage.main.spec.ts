@@ -1,10 +1,67 @@
+import type { ChildProcess } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { EventEmitter } from 'node:events';
+import { PassThrough } from 'node:stream';
+
+import { stopProcess } from './manager';
 import {
   claudeUsageWindows,
   codexUsageWindows,
   grokUsageWindows,
   isOlder,
+  readUsage,
   updateCommand,
 } from './usage';
+
+jest.mock('node:child_process', () => ({ spawn: jest.fn() }));
+jest.mock('./manager', () => ({ stopProcess: jest.fn() }));
+
+// A stand-in for `codex app-server` that answers each request on its stdout.
+const fakeCodex = (exitCode: number | null = null) => {
+  const stdin = new PassThrough();
+  const stdout = new PassThrough();
+  const child = Object.assign(new EventEmitter(), {
+    stdin,
+    stdout,
+    exitCode,
+    signalCode: null,
+  });
+  stdin.on('data', (chunk: Buffer) => {
+    for (const line of chunk.toString().trim().split('\n')) {
+      const { id } = JSON.parse(line);
+      if (id === 1) stdout.write('{"id":1,"result":{}}\n');
+      if (id === 2) {
+        stdout.write(
+          '{"id":2,"result":{"rateLimits":{"limitId":"codex","primary":{"usedPercent":5,"windowDurationMins":300}}}}\n'
+        );
+      }
+    }
+  });
+  jest.mocked(spawn).mockReturnValueOnce(child as unknown as ChildProcess);
+  return child;
+};
+
+describe('readUsage', () => {
+  beforeEach(() => jest.mocked(stopProcess).mockClear());
+
+  it('stops the whole agent process once it has the answer', async () => {
+    const child = fakeCodex();
+
+    await expect(readUsage('codex', 'codex', {})).resolves.toEqual([
+      { kind: 'session', usedPercent: 5, resetsAt: null },
+    ]);
+    expect(stopProcess).toHaveBeenCalledTimes(1);
+    expect(stopProcess).toHaveBeenCalledWith(child);
+    expect(child.stdin.writableEnded).toBe(true);
+  });
+
+  it('does not stop an agent process that already exited, whose ID can be reused', async () => {
+    fakeCodex(0);
+
+    await readUsage('codex', 'codex', {});
+    expect(stopProcess).not.toHaveBeenCalled();
+  });
+});
 
 describe('claudeUsageWindows', () => {
   it('reads the session, the week and each model week', () => {

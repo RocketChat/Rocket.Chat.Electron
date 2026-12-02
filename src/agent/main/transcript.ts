@@ -215,6 +215,10 @@ export const agentInstructions = (
     .filter(Boolean)
     .join('\n');
 
+// The same message again, after the session that held too much was compacted.
+const RETRY_LINE =
+  'Your first attempt to answer the message below read more workspace text than the model can hold, and it failed. The session was shortened since. Read less this time: a smaller count, fewer rooms or a shorter time. Answer with what fits, and say what you did not check.';
+
 export type PromptInput = {
   text: string;
   links?: string[];
@@ -293,6 +297,7 @@ export const buildPrompt = (
     user,
     firstTurn,
     codeFolders = [],
+    retry = false,
   }: {
     workspaceUrl: string;
     userId?: string;
@@ -300,6 +305,8 @@ export const buildPrompt = (
     firstTurn: boolean;
     /** Sent with the instructions, or alone when a resumed session may not know them. */
     codeFolders?: readonly CodeFolder[];
+    /** The message runs again after it outgrew the model's context. */
+    retry?: boolean;
   }
 ) => {
   const intro = firstTurn
@@ -315,6 +322,7 @@ export const buildPrompt = (
     {
       type: 'text' as const,
       text: [
+        retry && RETRY_LINE,
         text,
         links.length > 0 &&
           `Links:\n${links.map((link) => `- ${link}`).join('\n')}`,

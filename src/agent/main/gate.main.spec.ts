@@ -1055,6 +1055,27 @@ describe('turn read budget', () => {
     expect(report).not.toMatch(/count of|offset/);
   });
 
+  it('reads no more than the context can still take, by the last usage report', async () => {
+    const { upstream } = fakeCore({ get_rooms_get: rooms });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+    gate.startTurn();
+    // 80% of 200000 tokens is 160000; 150000 are used, so 10000 tokens (30000 characters) stay.
+    gate.noteContext(150_000, 200_000);
+
+    const first = await gate.handle(call('get_rooms_get', { count: 20 }));
+    expect(isError(first)).toBe(false);
+    const report = text(
+      await gate.handle(call('get_rooms_get', { count: 20 }))
+    );
+    expect(report).toContain("that the model's context can still take");
+    expect(fitCount(report)).toBeLessThan(20);
+
+    // A compaction frees the context, and the next report says so.
+    gate.noteContext(10_000, 200_000);
+    const after = await gate.handle(call('get_rooms_get', { count: 20 }));
+    expect(isError(after)).toBe(false);
+  });
+
   it('shares the budget between reads that run at the same time', async () => {
     const { upstream } = fakeCore({ get_rooms_get: rooms });
     const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
@@ -1078,7 +1099,11 @@ describe('startGateServer', () => {
       id: request.id ?? null,
       result: { ok: true },
     }));
-    const server = await startGateServer({ handle, startTurn: jest.fn() });
+    const server = await startGateServer({
+      handle,
+      startTurn: jest.fn(),
+      noteContext: jest.fn(),
+    });
     const post = (headers: Record<string, string>, method = 'POST') =>
       fetch(server.url, {
         method,

@@ -1193,7 +1193,7 @@
       "mcpOff": "MCP ist in diesem Workspace ausgeschaltet, daher kann der Agent ihn nicht lesen. Bitten Sie einen Workspace-Administrator, MCP im AI Center einzuschalten, und senden Sie Ihre Nachricht dann erneut.",
       "network": "Der Agent kann Claude nicht erreichen. Prüfe deine Internetverbindung oder deinen Proxy und sende deine Nachricht dann noch einmal.",
       "rateLimit": "Dein Claude-Konto hat sein Nutzungslimit erreicht. Warte, bis das Limit zurückgesetzt wird, und sende deine Nachricht dann noch einmal.",
-      "tooLong": "Diese Frage brauchte mehr Workspace-Text, als das Modell auf einmal fassen kann. Fragen Sie nach weniger Räumen oder einem kürzeren Zeitraum. Ihre nächste Nachricht startet eine neue Agent-Sitzung, die sich nicht an die früheren Antworten dieser Unterhaltung erinnert.",
+      "tooLong": "Diese Frage brauchte mehr Workspace-Text, als das Modell auf einmal fassen kann, auch nachdem die App die Sitzung gekürzt hat. Fragen Sie nach weniger Räumen oder einem kürzeren Zeitraum. Ihre nächste Nachricht startet eine neue Agent-Sitzung, die sich nicht an die früheren Antworten dieser Unterhaltung erinnert.",
       "folder": "Der Arbeitsordner des Agenten ist auf diesem Computer nicht vorhanden. Ändern Sie ihn unter Einstellungen > Agent und senden Sie Ihre Nachricht erneut.",
       "workspace": "Der Agent kann die Workspace-Werkzeuge nicht nutzen und hat deshalb angehalten, bevor er ohne Ihren Workspace antwortet. Prüfen Sie die Verbindung zum Workspace und senden Sie Ihre Nachricht erneut.",
       "notice": "Hinweis der Agent-Werkzeuge:",

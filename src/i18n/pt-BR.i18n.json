@@ -810,7 +810,7 @@
       "mcpOff": "O MCP está desligado neste workspace, então o agente não consegue lê-lo. Peça a um administrador do workspace para ligar o MCP no AI Center e envie a mensagem de novo.",
       "network": "O agente não consegue acessar o Claude. Verifique sua conexão com a internet ou o proxy e envie sua mensagem de novo.",
       "rateLimit": "Sua conta do Claude atingiu o limite de uso. Aguarde o limite ser renovado e envie sua mensagem de novo.",
-      "tooLong": "Esta pergunta precisou de mais texto do workspace do que o modelo consegue guardar de uma vez. Pergunte sobre menos salas ou um período mais curto. A sua próxima mensagem inicia uma nova sessão do agente, que não lembra as respostas anteriores desta conversa.",
+      "tooLong": "Esta pergunta precisou de mais texto do workspace do que o modelo consegue guardar de uma vez, também depois que o aplicativo encurtou a sessão. Pergunte sobre menos salas ou um período mais curto. A sua próxima mensagem inicia uma nova sessão do agente, que não lembra as respostas anteriores desta conversa.",
       "folder": "A pasta de trabalho do agente não existe neste computador. Altere-a em Configurações > Agente e envie sua mensagem de novo.",
       "workspace": "O agente não consegue usar as ferramentas do workspace, então parou antes de responder sem o seu workspace. Verifique a conexão com o workspace e envie a mensagem de novo.",
       "notice": "Aviso das ferramentas do agente:",

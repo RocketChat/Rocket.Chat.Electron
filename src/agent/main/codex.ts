@@ -531,6 +531,18 @@ export const connectCodex = (
           endTurn(params.threadId, { error: new Error(params.error.message) });
         }
         return;
+      case 'thread/tokenUsage/updated': {
+        const { last, modelContextWindow } = params.tokenUsage ?? {};
+        // Also outside a prompt: a compaction changes what the session holds.
+        if (last && modelContextWindow) {
+          handlers.onUpdate({
+            sessionUpdate: 'usage_update',
+            used: last.totalTokens,
+            size: modelContextWindow,
+          });
+        }
+        return;
+      }
       case 'item/agentMessage/delta':
         onUpdate(params.threadId, {
           sessionUpdate: 'agent_message_chunk',
@@ -684,6 +696,26 @@ export const connectCodex = (
         throw new Error(`Codex has no option ${configId}.`);
       }
       return configOptions(session);
+    },
+    compact: async (sessionId) => {
+      if (turns.has(sessionId)) throw new Error('A turn is already running.');
+      // Codex compacts in a turn of its own, which ends with turn/completed.
+      const done = new Promise<StopReason>((resolve, reject) => {
+        turns.set(sessionId, {
+          interruptRequested: false,
+          questions: new AbortController(),
+          resolve,
+          reject,
+        });
+      });
+      done.catch(() => undefined);
+      try {
+        await request('thread/compact/start', { threadId: sessionId });
+      } catch (error) {
+        endTurn(sessionId, { error: error as Error });
+      }
+      await done;
+      return true;
     },
     prompt: async (sessionId, blocks) => {
       const session = sessionOf(sessionId);

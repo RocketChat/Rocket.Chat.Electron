@@ -60,6 +60,8 @@ export type AgentConnection = {
     value: string
   ) => Promise<SessionConfigOption[] | null | undefined>;
   prompt: (sessionId: string, prompt: ContentBlock[]) => Promise<StopReason>;
+  /** Shortens the session's context in place. False when the agent cannot compact. */
+  compact: (sessionId: string) => Promise<boolean>;
   cancel: (sessionId: string) => Promise<void>;
   close: () => void;
 };
@@ -89,10 +91,18 @@ export const connectAcp = (
     cancel?: Record<string, unknown>;
   } = {}
 ): AgentConnection => {
+  // The slash commands the agent offers; `/compact` is sent only when it is one of them.
+  const commands = new Set<string>();
   const app = client({ name: 'Rocket.Chat Desktop' })
-    .onNotification(methods.client.session.update, ({ params }) =>
-      handlers.onUpdate(params.update)
-    )
+    .onNotification(methods.client.session.update, ({ params }) => {
+      if (params.update.sessionUpdate === 'available_commands_update') {
+        commands.clear();
+        for (const { name } of params.update.availableCommands) {
+          commands.add(name);
+        }
+      }
+      handlers.onUpdate(params.update);
+    })
     .onRequest(methods.client.session.requestPermission, ({ params, signal }) =>
       handlers.requestPermission(params, signal)
     );
@@ -155,6 +165,14 @@ export const connectAcp = (
           prompt,
         })
       ).stopReason,
+    compact: async (sessionId) => {
+      if (!commands.has('compact')) return false;
+      await agent.request<PromptResponse>(methods.agent.session.prompt, {
+        sessionId,
+        prompt: [{ type: 'text', text: '/compact' }],
+      });
+      return true;
+    },
     cancel: (sessionId) =>
       agent.notify(methods.agent.session.cancel, {
         sessionId,

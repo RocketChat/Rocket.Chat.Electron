@@ -174,6 +174,8 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
       return send({ jsonrpc: '2.0', id: message.id, error: { code: -32002, message: 'Session not found' } });
     case 'session/new':
       gateServer = message.params.mcpServers[0];
+      // Like the Claude adapter, which offers /compact among its commands.
+      setTimeout(() => update('new-session', { sessionUpdate: 'available_commands_update', availableCommands: [{ name: 'compact', description: 'Compact', input: null }] }), 0);
       return reply({
         sessionId: 'new-session',
         configOptions: configOptions(),
@@ -199,8 +201,17 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
           reply({ stopReason: 'end_turn' });
         });
       }
+      // Like the Claude adapter: a compaction leaves a short summary in the session.
+      if (text === '/compact') {
+        update(message.params.sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Compacted' } });
+        update(message.params.sessionId, { sessionUpdate: 'usage_update', used: 10000, size: 200000 });
+        return reply({ stopReason: 'end_turn' });
+      }
+      if (text.includes('fill-context')) {
+        update(message.params.sessionId, { sessionUpdate: 'usage_update', used: 150000, size: 200000 });
+      }
       // Like adapter 0.113.0 when the tool results of a turn outgrow the model's context.
-      if (text.includes('too-long')) {
+      if (text.includes('too-long') && !(text.includes('too-long-once') && text.includes('Your first attempt'))) {
         return send({ jsonrpc: '2.0', id: message.id, error: { code: -32603, message: 'Internal error: Prompt is too long' } });
       }
       if (text.includes('fail-turn')) {
@@ -676,7 +687,85 @@ describe('createAgentManager', () => {
     expect(statuses()).not.toContain('error');
   });
 
-  it('starts a new session after a turn that outgrew the context', async () => {
+  const promptTexts = () =>
+    requests()
+      .filter(({ method }) => method === 'session/prompt')
+      .map(({ params }) =>
+        params.prompt
+          .map((block: { text?: string }) => block.text ?? '')
+          .join('\n')
+      );
+
+  it('compacts a session that holds more than half of the context before the next turn', async () => {
+    const { store, manager } = setup();
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Mentions',
+      agent: 'claude',
+    });
+
+    try {
+      await manager.prompt(conversation.id, { text: 'Hello' });
+      await manager.prompt(conversation.id, { text: 'fill-context' });
+      await manager.prompt(conversation.id, { text: 'Next' });
+
+      expect(promptTexts().map((text) => text.split('\n').pop())).toEqual([
+        'Hello',
+        'fill-context',
+        '/compact',
+        'Next',
+      ]);
+      // The same session, and the compaction's own text is not in the answer.
+      expect(
+        requests().filter(({ method }) => method === 'session/new')
+      ).toHaveLength(1);
+      expect(
+        events.some(
+          (event) =>
+            event.type === 'entry' && event.patch.text?.includes('Compacted')
+        )
+      ).toBe(false);
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it('compacts the session after an overflow and answers the message again in it', async () => {
+    const { store, manager } = setup();
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Mentions',
+      agent: 'claude',
+    });
+
+    try {
+      await expect(
+        manager.prompt(conversation.id, { text: 'too-long-once' })
+      ).resolves.toBe('end_turn');
+
+      const texts = promptTexts();
+      expect(texts.map((text) => text.split('\n').pop())).toEqual([
+        'too-long-once',
+        '/compact',
+        'too-long-once',
+      ]);
+      expect(texts[2]).toContain(
+        'Your first attempt to answer the message below'
+      );
+      expect(
+        requests().filter(({ method }) => method === 'session/new')
+      ).toHaveLength(1);
+      expect(
+        events.some(
+          (event) => event.type === 'entry' && event.patch.kind === 'error'
+        )
+      ).toBe(false);
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it('starts a new session only when the compacted session still overflows', async () => {
     const { store, manager } = setup();
     const conversation = store.createConversation({
       workspaceUrl: WORKSPACE,
@@ -695,7 +784,7 @@ describe('createAgentManager', () => {
           patch: { kind: 'error', data: { errorKind: 'tooLong' } },
         },
       ]);
-      // The saved session holds the results that did not fit, so it is not loaded again.
+      // The saved session still holds too much, so it is not loaded again.
       expect(store.getConversation(conversation.id)?.acpSessionId).toBeNull();
 
       await expect(

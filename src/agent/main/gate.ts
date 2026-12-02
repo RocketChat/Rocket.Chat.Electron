@@ -41,6 +41,8 @@ export type Gate = {
   handle: (message: JsonRpcRequest) => Promise<JsonRpcResponse | null>;
   /** Starts the reading budget of a new turn. */
   startTurn: () => void;
+  /** The tokens that the session holds and the model's context size, as the agent reports them. */
+  noteContext: (used: number, size: number) => void;
 };
 
 const INVALID_REQUEST = -32600;
@@ -318,6 +320,11 @@ const MAX_ROOM_READS = 2;
 
 // About 100k tokens: the model's context also holds the instructions, the tools and the answer.
 export const TURN_READ_BUDGET = 300_000;
+// Reads stop when the session holds this share of the model's context: the rest is for the
+// answer and for a compaction, which sends the whole session to the model once more.
+export const CONTEXT_READ_SHARE = 0.8;
+// shortcut: a token counts as 3 characters of JSON text; the next usage report corrects the count.
+const CHARS_PER_TOKEN = 3;
 // shortcut: an image counts as the text of about the tokens it costs, until the gate knows its size.
 const IMAGE_READ_COST = 6_000;
 
@@ -971,40 +978,63 @@ export const createGate = ({
     };
   };
 
-  // Each turn reads at most TURN_READ_BUDGET characters of workspace text, so its results
-  // cannot outgrow the model's context. Each result tells the agent what is left.
+  // A turn reads at most TURN_READ_BUDGET characters of workspace text, and never more than
+  // the model's context can still take, so its results cannot outgrow the context. Each
+  // result tells the agent what is left.
   let turnRead = 0;
-  const spent = (id: JsonRpcRequest['id']): JsonRpcResponse => ({
+  // The characters the context could take at the last usage report, and those read since.
+  let contextRoom: number | null = null;
+  let readSinceReport = 0;
+  const budget = () => {
+    const turnLeft = TURN_READ_BUDGET - turnRead;
+    const contextLeft =
+      contextRoom === null ? Infinity : contextRoom - readSinceReport;
+    return contextLeft < turnLeft
+      ? {
+          left: Math.max(contextLeft, 0),
+          what: "the model's context can still take for workspace text",
+          spent:
+            "The model's context is almost full, and more workspace text would not fit next to the answer.",
+        }
+      : {
+          left: Math.max(turnLeft, 0),
+          what: 'are left in the reading budget of this turn',
+          spent: `This turn already read ${TURN_READ_BUDGET} characters of workspace text, which is the most that fits next to the answer.`,
+        };
+  };
+  const spent = (id: JsonRpcRequest['id'], why: string): JsonRpcResponse => ({
     jsonrpc: '2.0',
     id: id ?? null,
     result: toolError(
-      `This turn already read ${TURN_READ_BUDGET} characters of workspace text, which is the most that fits next to the answer. Answer with what you have read, and say what you did not check. The user can ask about the rest in the next message.`
+      `${why} Answer with what you have read, and say what you did not check. The user can ask about the rest in the next message.`
     ),
   });
 
   return {
     handle: async (message) => {
       if (message.method !== 'tools/call') return handle(message);
-      if (turnRead >= TURN_READ_BUDGET) return spent(message.id);
+      if (budget().left <= 0) return spent(message.id, budget().spent);
       const answer = await handle(message);
       // Reads that run at the same time share what is left when each one ends.
-      const left = TURN_READ_BUDGET - turnRead;
-      if (left <= 0) return spent(message.id);
+      const { left, what, spent: why } = budget();
+      if (left <= 0) return spent(message.id, why);
       const response = capResult(
         answer,
         left,
-        `the ${left} characters left in the reading budget of this turn`,
+        `the ${left} characters that ${what}`,
         pagingOf(message.params?.name)
       );
       const result = response?.result as
         | { content?: ResultBlock[] }
         | undefined;
       if (!response || !result?.content) return response;
-      turnRead += result.content.reduce(
+      const size = result.content.reduce(
         (sum, block) => sum + blockSize(block),
         0
       );
-      const remaining = Math.max(TURN_READ_BUDGET - turnRead, 0);
+      turnRead += size;
+      readSinceReport += size;
+      const remaining = budget().left;
       return {
         ...response,
         result: {
@@ -1021,6 +1051,11 @@ export const createGate = ({
     },
     startTurn: () => {
       turnRead = 0;
+    },
+    noteContext: (used, size) => {
+      contextRoom =
+        Math.max(size * CONTEXT_READ_SHARE - used, 0) * CHARS_PER_TOKEN;
+      readSinceReport = 0;
     },
   };
 };

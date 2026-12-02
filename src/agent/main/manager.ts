@@ -140,6 +140,10 @@ export const stopProcess = (child: ChildProcess) => {
 
 const DISCOVERY_TIMEOUT_MS = 60_000;
 
+// A session that holds more than this share of the model's context is compacted before a
+// turn, so the turn has room for its reading budget.
+const COMPACT_SHARE = 0.5;
+
 type Running = {
   provider: AgentProvider;
   firstTurn: boolean;
@@ -327,6 +331,8 @@ export const createAgentManager = ({
 
     let gate: GateServer;
     let workspaceGate: Gate;
+    // What the session holds and the model's context size, from the agent's last usage report.
+    let context: { used: number; size: number } | null = null;
     let command: AgentCommand;
     let userId: string;
     let accountUser: Promise<AccountUser | null> = Promise.resolve(null);
@@ -421,6 +427,11 @@ export const createAgentManager = ({
 
     const handlers: ConnectionHandlers = {
       onUpdate: (update) => {
+        if (update.sessionUpdate === 'usage_update') {
+          context = { used: update.used, size: update.size };
+          workspaceGate.noteContext(update.used, update.size);
+          return;
+        }
         if (update.sessionUpdate === 'config_option_update') {
           publishConfig(provider, shownConfig(update.configOptions));
           return;
@@ -647,13 +658,25 @@ export const createAgentManager = ({
             onUpdate = () => undefined;
             void state.cancel();
           };
+          // The compaction's own updates are not part of the answer.
+          const compact = async () => {
+            const shown = onUpdate;
+            onUpdate = () => undefined;
+            try {
+              return await agent.compact(activeSessionId);
+            } catch {
+              return false;
+            } finally {
+              onUpdate = shown;
+            }
+          };
           emit({ type: 'status', conversationId, status: 'working' });
           try {
             const user = state.firstTurn ? await accountUser : undefined;
             let stopReason: string = 'cancelled';
-            if (!stopRequested) {
+            const ask = (retry: boolean) => {
               workspaceGate.startTurn();
-              stopReason = await agent.prompt(
+              return agent.prompt(
                 activeSessionId,
                 buildPrompt(input, {
                   workspaceUrl: conversation.workspaceUrl,
@@ -661,8 +684,29 @@ export const createAgentManager = ({
                   user,
                   firstTurn: state.firstTurn,
                   codeFolders: foldersShown ? [] : codeFolders,
+                  retry,
                 })
               );
+            };
+            // A session over half full is shortened first, so the turn has room to read.
+            if (
+              !stopRequested &&
+              context &&
+              context.used > context.size * COMPACT_SHARE
+            ) {
+              await compact();
+            }
+            if (!stopRequested) {
+              try {
+                stopReason = await ask(false);
+              } catch (error) {
+                // The session keeps the results that did not fit: it is shortened, and the
+                // same message runs again in it.
+                if (agentErrorKind(error) !== 'tooLong' || !(await compact())) {
+                  throw error;
+                }
+                stopReason = await ask(true);
+              }
               state.firstTurn = false;
               foldersShown = true;
             }
@@ -673,7 +717,7 @@ export const createAgentManager = ({
             return stopReason;
           } catch (error) {
             fail(error);
-            // The session keeps the results that did not fit, so each next message would fail too.
+            // The session still holds too much, so each next message would fail too.
             if (agentErrorKind(error) === 'tooLong') {
               store.setSessionId(conversationId, null);
               if (isCurrent()) running.delete(conversationId);

@@ -961,12 +961,13 @@ describe('createRestHistoryReader', () => {
 });
 
 describe('turn read budget', () => {
-  // A room list with `count` rooms of about 1000 characters each.
+  // A page of a room list with `count` rooms of about 1000 characters each.
   const rooms = (args: { count?: number }) => ({
     rooms: Array.from({ length: args.count ?? 30 }, (_, index) => ({
       _id: `R${index}`,
       description: 'x'.repeat(1_000),
     })),
+    total: 100,
   });
   const text = (response: JsonRpcResponse | null) =>
     (response?.result as { content: { text: string }[] }).content
@@ -1086,6 +1087,44 @@ describe('turn read budget', () => {
     expect(report).not.toMatch(/count of|offset/);
   });
 
+  it('offers no offset for a tool that declares no arguments and does not page', async () => {
+    // The workspace declares no arguments for subscriptions.get, and refuses an offset.
+    const subscriptions = {
+      update: Array.from({ length: 60 }, (_, index) => ({
+        rid: `R${index}`,
+        name: 'x'.repeat(1_000),
+      })),
+      remove: [],
+    };
+    const upstream: Upstream = jest.fn(
+      async (request: JsonRpcRequest): Promise<JsonRpcResponse | null> =>
+        request.method === 'tools/list'
+          ? {
+              jsonrpc: '2.0',
+              id: request.id ?? null,
+              result: {
+                tools: [
+                  {
+                    name: 'get_subscriptions_get',
+                    inputSchema: { type: 'object' },
+                  },
+                ],
+              },
+            }
+          : textResult(request.id, subscriptions)
+    );
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+    await gate.handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+
+    const report = text(await gate.handle(call('get_subscriptions_get')));
+
+    expect(report).toContain('[Partly loaded: this read returned 60 items');
+    expect(report).toContain(
+      'For the rest, call the tool again with a narrower query or time.'
+    );
+    expect(report).not.toMatch(/offset/);
+  });
+
   it('reads no more than the context can still take, by the last usage report', async () => {
     const { upstream } = fakeCore({ get_rooms_get: rooms });
     const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
@@ -1163,12 +1202,12 @@ describe('turn read budget', () => {
     const loaded = answers.filter(isLoaded);
     expect(loaded.length).toBeLessThan(15);
     // The budget line that ends each result is not workspace text.
-    const read = loaded.reduce(
-      (sum, answer) =>
-        sum +
-        text(answer).replace(/\n\[Reading budget of this turn:.*$/, '').length,
-      0
-    );
+    const read = loaded
+      .flatMap(
+        (answer) => (answer?.result as { content: { text: string }[] }).content
+      )
+      .filter((block) => !block.text.startsWith('[Reading budget'))
+      .reduce((sum, block) => sum + block.text.length, 0);
     expect(read).toBeLessThanOrEqual(TURN_READ_BUDGET);
   });
 });

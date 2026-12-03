@@ -521,7 +521,7 @@ export const createGate = ({
         ? upstreamSchemas.get(tool) ??
           HELPER_TOOLS.find(({ name }) => name === tool)?.inputSchema
         : undefined;
-    // A tool that declares no arguments gets every argument, and the workspace's search pages with it.
+    // The thread tool pages its replies, also where the workspace declares no arguments for it.
     const takesOffset = (properties?: Record<string, unknown>) =>
       !properties || 'offset' in properties;
     if (tool === 'recent_messages') {
@@ -553,14 +553,26 @@ export const createGate = ({
         },
       };
     }
+    const properties = schema?.properties as
+      | Record<string, unknown>
+      | undefined;
+    // A tool that declares no arguments, such as subscriptions.get, can refuse an offset.
+    // It pages only when this call sent paging arguments, or its answer counts the pages.
+    const pages = (data: unknown) =>
+      properties
+        ? 'offset' in properties
+        : ['offset', 'count'].some((key) => args && key in args) ||
+          ['offset', 'total'].some(
+            (key) =>
+              typeof (data as Record<string, unknown> | null)?.[key] ===
+              'number'
+          );
     return {
       newestLast: false,
-      rest: takesOffset(
-        schema?.properties as Record<string, unknown> | undefined
-      )
-        ? restByOffset(Number(args?.offset) || 0)
-        : () =>
-            'For the rest, call the tool again with a narrower query or time.',
+      rest: (loaded, data) =>
+        pages(data)
+          ? restByOffset(Number(args?.offset) || 0)(loaded)
+          : 'For the rest, call the tool again with a narrower query or time.',
     };
   };
 

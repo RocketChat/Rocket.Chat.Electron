@@ -135,7 +135,7 @@ export const OutlookCredentialsDialog = () => {
   return (
     <Dialog isVisible={isVisible} onClose={handleCancel}>
       <Box width='x336'>
-        <Box fontScale='h3' mbe='x16'>
+        <Box fontScale='h3' marginBlockEnd='x16'>
           {t('dialog.outlookCalendar.title')}
         </Box>
         <FieldGroup>
@@ -185,7 +185,7 @@ export const OutlookCredentialsDialog = () => {
                   />
                 )}
               />
-              <FieldLabel mis={4} htmlFor='check-box'>
+              <FieldLabel marginInlineStart={4} htmlFor='check-box'>
                 {t('dialog.outlookCalendar.remember_credentials')}
               </FieldLabel>
             </FieldRow>

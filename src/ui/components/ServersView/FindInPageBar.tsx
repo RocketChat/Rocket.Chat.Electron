@@ -78,7 +78,7 @@ export const FindInPageBar = ({
         }
         onKeyDown={handleKeyDown}
         placeholder={t('findInPage.placeholder')}
-        addon={
+        endAddon={
           <Box fontScale='c1' color='hint'>
             {counterText}
           </Box>

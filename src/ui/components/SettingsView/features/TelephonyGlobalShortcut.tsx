@@ -190,7 +190,7 @@ export const TelephonyGlobalShortcut = (
             disabled={!isTelephonyEnabled}
             type='button'
             onClick={handleSave}
-            mis='x8'
+            marginInlineStart='x8'
           >
             {t('settings.options.telephonyShortcut.save')}
           </Button>
@@ -199,7 +199,7 @@ export const TelephonyGlobalShortcut = (
             disabled={!isTelephonyEnabled}
             type='button'
             onClick={handleClear}
-            mis='x8'
+            marginInlineStart='x8'
           >
             {t('settings.options.telephonyShortcut.clear')}
           </Button>

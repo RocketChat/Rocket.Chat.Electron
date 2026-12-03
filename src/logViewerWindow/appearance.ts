@@ -11,14 +11,14 @@ export const LEVEL_ACCENT: Record<LogLevel, string> = {
 
 export const LEVEL_BADGE_VARIANT: Record<
   LogLevel,
-  'danger' | 'warning' | 'primary' | 'secondary' | 'ghost'
+  'danger' | 'warning' | 'primary' | 'secondary'
 > = {
   error: 'danger',
   warn: 'warning',
   info: 'primary',
   debug: 'secondary',
-  verbose: 'ghost',
-  silly: 'ghost',
+  verbose: 'secondary',
+  silly: 'secondary',
 };
 
 export const LOG_LEVELS: LogLevel[] = [

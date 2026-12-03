@@ -417,7 +417,7 @@ export const UpdateLabel = () => {
                   paddingBlock='x12'
                   paddingInline='x12'
                   marginBlockEnd='x12'
-                  bg='tint'
+                  backgroundColor='tint'
                 >
                   <Box
                     display='flex'

@@ -1171,9 +1171,9 @@ function LogViewerWindow({ paletteTheme }: LogViewerWindowProps) {
                           cursor: 'pointer',
                         }}
                         zIndex={10}
-                        pi='x12'
-                        pb='x6'
-                        borderRadius='x24'
+                        paddingInline='x12'
+                        paddingBlock='x6'
+                        borderRadius='full'
                         backgroundColor='status-background-info'
                         color='status-font-on-info'
                         fontScale='c1'

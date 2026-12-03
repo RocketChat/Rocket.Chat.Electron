@@ -4,6 +4,7 @@ import {
   Callout,
   Label,
   Tabs,
+  TabsItem,
   Scrollable,
   PaletteStyleTag,
 } from '@rocket.chat/fuselage';
@@ -213,18 +214,18 @@ export function ScreenSharePicker({
             </Box>
 
             <Tabs>
-              <Tabs.Item
+              <TabsItem
                 selected={currentTab === 'screen'}
                 onClick={() => setCurrentTab('screen')}
               >
                 {t('screenSharing.entireScreen')}
-              </Tabs.Item>
-              <Tabs.Item
+              </TabsItem>
+              <TabsItem
                 selected={currentTab === 'window'}
                 onClick={() => setCurrentTab('window')}
               >
                 {t('screenSharing.applicationWindow')}
-              </Tabs.Item>
+              </TabsItem>
             </Tabs>
           </Box>
           <Box
@@ -287,7 +288,7 @@ export function ScreenSharePicker({
                       alignItems='center'
                       justifyContent='center'
                       width='100%'
-                      p='x16'
+                      padding='x16'
                       style={{ gridColumn: '1 / -1' }}
                     >
                       <Label>
@@ -305,13 +306,15 @@ export function ScreenSharePicker({
                         display='flex'
                         flexDirection='column'
                         onClick={handleScreenSharingSourceClick(id)}
-                        bg={selectedSourceId === id ? 'selected' : 'light'}
+                        backgroundColor={
+                          selectedSourceId === id ? 'selected' : 'light'
+                        }
                         border={
                           selectedSourceId === id
                             ? '2px solid var(--rcx-color-stroke-highlight)'
                             : '1px solid var(--rcx-color-stroke-light)'
                         }
-                        borderRadius='x2'
+                        borderRadius='small'
                         cursor='pointer'
                         className='screen-share-thumbnail'
                         style={{
@@ -344,7 +347,7 @@ export function ScreenSharePicker({
                           />
                         </Box>
                         <Box
-                          p='x4'
+                          padding='x4'
                           style={{
                             position: 'absolute',
                             bottom: '0',

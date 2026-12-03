@@ -77,7 +77,7 @@ export const UiPreviewHistory = ({ servers }: UiPreviewHistoryProps) => {
   };
 
   return (
-    <Box display='flex' flexDirection='column' mbe={16}>
+    <Box display='flex' flexDirection='column' marginBlockEnd={16}>
       <Box display='flex' alignItems='center'>
         <TextInput
           aria-label={t('settings.options.uiPreview.title')}
@@ -99,7 +99,7 @@ export const UiPreviewHistory = ({ servers }: UiPreviewHistoryProps) => {
         />
         <Button
           primary
-          mis={8}
+          marginInlineStart={8}
           loading={isAdding}
           disabled={isAdding || !input.trim()}
           onClick={handleAdd}
@@ -108,12 +108,17 @@ export const UiPreviewHistory = ({ servers }: UiPreviewHistoryProps) => {
         </Button>
       </Box>
       {status && (
-        <Box fontScale='c1' color={status.color} mbs={4} role='status'>
+        <Box
+          fontScale='c1'
+          color={status.color}
+          marginBlockStart={4}
+          role='status'
+        >
           {status.text}
         </Box>
       )}
       {servers.length > 1 && history.length > 0 && (
-        <Field mbs={16}>
+        <Field marginBlockStart={16}>
           <FieldLabel>{t('settings.options.uiPreview.applyTo')}</FieldLabel>
           <Select
             aria-label={t('settings.options.uiPreview.applyTo')}
@@ -127,7 +132,7 @@ export const UiPreviewHistory = ({ servers }: UiPreviewHistoryProps) => {
         </Field>
       )}
       {history.length > 0 && (
-        <Box display='flex' flexDirection='column' mbs={16}>
+        <Box display='flex' flexDirection='column' marginBlockStart={16}>
           {history.map((entry) => (
             <UiPreviewHistoryItem
               key={entry.input}

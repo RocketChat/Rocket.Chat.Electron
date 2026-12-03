@@ -111,7 +111,7 @@ export const LogViewerSidebar = ({
         className={SEARCH_FIELD_CLASS}
       >
         <SearchInput
-          addon={<Icon name='magnifier' size='x20' />}
+          endAddon={<Icon name='magnifier' size='x20' />}
           aria-label={t('logViewer.placeholders.searchLogs')}
           placeholder={t('logViewer.placeholders.searchLogs')}
           value={searchFilter}

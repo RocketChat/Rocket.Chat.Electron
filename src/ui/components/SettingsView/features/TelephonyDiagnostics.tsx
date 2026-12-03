@@ -148,7 +148,7 @@ export const TelephonyDiagnostics = () => {
       justifyContent='space-between'
       width='100%'
     >
-      <Box display='flex' flexDirection='column' mie='x8'>
+      <Box display='flex' flexDirection='column' marginInlineEnd='x8'>
         <Box fontScale='h4' color='default'>
           {t('telephony.diagnostics.title')}
         </Box>
@@ -204,7 +204,7 @@ export const TelephonyDiagnostics = () => {
               <Fragment key={check.id}>
                 {index > 0 && <Divider marginBlock='x0' />}
                 <Box display='flex' alignItems='center' paddingBlock='x12'>
-                  <Box flexGrow={1} mie='x16'>
+                  <Box flexGrow={1} marginInlineEnd='x16'>
                     <Box fontScale='p2' color='default'>
                       {t(`telephony.diagnostics.checks.${check.id}`, {
                         defaultValue: check.label,
@@ -225,7 +225,7 @@ export const TelephonyDiagnostics = () => {
                   <Box display='flex' alignItems='center' flexShrink={0}>
                     {check.status !== 'pass' &&
                       check.action === 'openDefaultAppsSettings' && (
-                        <Box mie='x8'>
+                        <Box marginInlineEnd='x8'>
                           <Button
                             type='button'
                             icon='new-window'

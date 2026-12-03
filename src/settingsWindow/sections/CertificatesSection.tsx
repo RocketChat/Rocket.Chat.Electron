@@ -81,7 +81,7 @@ export const CertificatesSection = ({ surfaces }: CertificatesSectionProps) => {
     <Box display='flex' flexDirection='column' style={{ minHeight: 0 }}>
       <Box className={SEARCH_FIELD_CLASS} marginBlockEnd='x12'>
         <SearchInput
-          addon={<Icon name='magnifier' size='x20' />}
+          endAddon={<Icon name='magnifier' size='x20' />}
           aria-label={t('certificatesManager.filter')}
           placeholder={t('certificatesManager.filter')}
           value={filter}
@@ -118,9 +118,9 @@ export const CertificatesSection = ({ surfaces }: CertificatesSectionProps) => {
         </States>
       ) : (
         <Box
-          borderWidth='x1'
+          borderWidth='default'
           borderColor='extra-light'
-          borderRadius='x4'
+          borderRadius='medium'
           style={{ overflow: 'hidden' }}
         >
           {visible.map(({ domain, isTrusted }) => (

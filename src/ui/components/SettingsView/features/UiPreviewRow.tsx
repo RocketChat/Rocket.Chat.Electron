@@ -49,7 +49,7 @@ export const UiPreviewRow = ({ server }: UiPreviewRowProps) => {
       display='flex'
       alignItems='center'
       justifyContent='space-between'
-      mbe={12}
+      marginBlockEnd={12}
       aria-label={server.title ?? server.url}
       role='group'
     >
@@ -66,7 +66,7 @@ export const UiPreviewRow = ({ server }: UiPreviewRowProps) => {
       </Box>
       <Button
         small
-        mis={8}
+        marginInlineStart={8}
         flexShrink={0}
         loading={isRestoring}
         disabled={isRestoring || !activeLabel}

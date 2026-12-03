@@ -185,7 +185,7 @@ export const SupportedVersionDialog = () => {
           <ModalContent>
             <Box fontScale='p2b'>{expirationMessage?.subtitle}</Box>
 
-            <Box fontScale='p2' mbs={20}>
+            <Box fontScale='p2' marginBlockStart={20}>
               {expirationMessage?.description}
             </Box>
           </ModalContent>

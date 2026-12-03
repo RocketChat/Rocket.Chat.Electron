@@ -174,8 +174,9 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
       return send({ jsonrpc: '2.0', id: message.id, error: { code: -32002, message: 'Session not found' } });
     case 'session/new':
       gateServer = message.params.mcpServers[0];
-      // Like the Claude adapter, which offers /compact among its commands.
-      setTimeout(() => update('new-session', { sessionUpdate: 'available_commands_update', availableCommands: [{ name: 'compact', description: 'Compact', input: null }] }), 0);
+      // Like the Claude adapter, which offers /compact among its commands. It is sent before the
+      // reply, so a prompt that overflows at once cannot fail before the app knows /compact.
+      update('new-session', { sessionUpdate: 'available_commands_update', availableCommands: [{ name: 'compact', description: 'Compact', input: null }] });
       return reply({
         sessionId: 'new-session',
         configOptions: configOptions(),

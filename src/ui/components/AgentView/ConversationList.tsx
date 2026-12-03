@@ -4,6 +4,7 @@ import {
   IconButton,
   Option,
   SelectLegacy,
+  Tag,
   TextInput,
 } from '@rocket.chat/fuselage';
 import type { OptionProps } from '@rocket.chat/fuselage';
@@ -23,6 +24,7 @@ import { invoke } from '../../../ipc/renderer';
 import type { RootState } from '../../../store/rootReducer';
 import { DEFAULT_AGENT_LIST_WIDTH } from '../../reducers/agentListWidth';
 import { AgentActivityGlyph } from './AgentActivityGlyph';
+import { viewIcon } from './OpenView';
 import { WorkspaceIcon } from './WorkspaceIcon';
 import { ACTIVITY_BLUE, ActivityDot, ConversationCard } from './styles';
 
@@ -381,6 +383,23 @@ export const ConversationList = ({
                     >
                       {shortTimeAgo(conversation.updatedAt, i18n.language)}
                     </Box>
+                    {/* Where the user was when the conversation started, as conversations can share a title. */}
+                    {conversation.place && (
+                      <Tag
+                        icon={
+                          <Icon
+                            name={viewIcon(conversation.place.link)}
+                            size='x12'
+                          />
+                        }
+                        title={conversation.place.label}
+                        flexShrink={1}
+                        minWidth={0}
+                        withTruncatedText
+                      >
+                        {conversation.place.label}
+                      </Tag>
+                    )}
                     <Box
                       is='span'
                       display='flex'

@@ -101,6 +101,7 @@ const conversation = (id: string, workspaceUrl: string): AgentConversation => ({
   runtimeMode: 'approval-required',
   model: null,
   pinnedAt: null,
+  place: null,
   createdAt: 0,
   updatedAt: 0,
 });

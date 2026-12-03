@@ -3,7 +3,11 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import type { AgentProvider, AgentRuntimeMode } from '../common';
+import type {
+  AgentPromptView,
+  AgentProvider,
+  AgentRuntimeMode,
+} from '../common';
 
 export type Conversation = {
   id: string;
@@ -18,6 +22,8 @@ export type Conversation = {
   model: string | null;
   /** When the user pinned the conversation to the top of the list, or null. */
   pinnedAt: number | null;
+  /** The room or thread open in the workspace view at the first prompt. */
+  place: AgentPromptView | null;
   createdAt: number;
   updatedAt: number;
 };
@@ -102,6 +108,7 @@ type ConversationRow = {
   acp_session_id: string | null;
   model: string | null;
   pinned_at: number | null;
+  place: string | null;
   created_at: number;
   updated_at: number;
 };
@@ -116,6 +123,12 @@ type EntryRow = {
   created_at: number;
 };
 
+// The place of a conversation comes from its first prompt, so no column has to follow it.
+const SELECT_CONVERSATIONS = `SELECT c.*, (
+  SELECT json_extract(e.data, '$.view') FROM entries e
+  WHERE e.conversation_id = c.id AND e.kind = 'user' ORDER BY e.id LIMIT 1
+) AS place FROM conversations c`;
+
 const toConversation = (row: ConversationRow): Conversation => ({
   id: row.id,
   workspaceUrl: row.workspace_url,
@@ -126,6 +139,7 @@ const toConversation = (row: ConversationRow): Conversation => ({
   acpSessionId: row.acp_session_id,
   model: row.model,
   pinnedAt: row.pinned_at,
+  place: row.place === null ? null : JSON.parse(row.place),
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
@@ -215,15 +229,16 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
       acpSessionId: null,
       model: null,
       pinnedAt: null,
+      place: null,
       createdAt: at,
       updatedAt: at,
     };
   };
 
   const getConversation = (id: string): Conversation | null => {
-    const row = db
-      .prepare('SELECT * FROM conversations WHERE id = ?')
-      .get(id) as ConversationRow | undefined;
+    const row = db.prepare(`${SELECT_CONVERSATIONS} WHERE c.id = ?`).get(id) as
+      | ConversationRow
+      | undefined;
     return row ? toConversation(row) : null;
   };
 
@@ -235,7 +250,7 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     (
       db
         .prepare(
-          'SELECT * FROM conversations WHERE workspace_url = ? AND user_id = ? ORDER BY pinned_at IS NULL, pinned_at DESC, updated_at DESC'
+          `${SELECT_CONVERSATIONS} WHERE c.workspace_url = ? AND c.user_id = ? ORDER BY c.pinned_at IS NULL, c.pinned_at DESC, c.updated_at DESC`
         )
         .all(workspaceUrl, userId) as ConversationRow[]
     ).map(toConversation);

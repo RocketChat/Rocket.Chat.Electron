@@ -151,6 +151,8 @@ export type AgentConversation = {
   model: string | null;
   /** When the user pinned the conversation to the top of the list, or null. */
   pinnedAt: number | null;
+  /** The room or thread open in the workspace view at the first prompt. */
+  place: AgentPromptView | null;
   createdAt: number;
   updatedAt: number;
 };

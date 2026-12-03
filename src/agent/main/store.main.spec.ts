@@ -133,6 +133,57 @@ describe('openAgentStore', () => {
     }
   });
 
+  it('names each conversation after the room open at its first prompt', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'agent-store-'));
+    const workspaceUrl = 'https://a.example.com/';
+    try {
+      const store = openAgentStore(path.join(dir, 'agent.db'), now);
+      const [inRoom, noRoom] = ['in room', 'no room'].map((title) =>
+        store.createConversation({
+          workspaceUrl,
+          userId: 'u1',
+          title,
+          agent: 'claude',
+        })
+      );
+      const view = (label: string) => ({
+        view: { link: `${workspaceUrl}channel/${label.slice(1)}`, label },
+      });
+      store.putEntry({
+        conversationId: inRoom.id,
+        kind: 'user',
+        text: 'first',
+        data: view('#general'),
+      });
+      // A later prompt in another room does not rename the place.
+      store.putEntry({
+        conversationId: inRoom.id,
+        kind: 'user',
+        text: 'second',
+        data: view('#random'),
+      });
+      store.putEntry({ conversationId: noRoom.id, kind: 'user', text: 'hi' });
+
+      expect(store.getConversation(inRoom.id)?.place).toEqual({
+        link: `${workspaceUrl}channel/general`,
+        label: '#general',
+      });
+      expect(
+        store
+          .listUserConversations(workspaceUrl, 'u1')
+          .map(({ title, place }) => [title, place?.label ?? null])
+      ).toEqual(
+        expect.arrayContaining([
+          ['in room', '#general'],
+          ['no room', null],
+        ])
+      );
+      store.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('finds the conversations of one user whose prompts or answers contain a term', () => {
     const store = openAgentStore(':memory:', now);
     const workspaceUrl = 'https://a.example.com/';

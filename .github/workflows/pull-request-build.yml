@@ -81,6 +81,18 @@ jobs:
       - name: Install package dependencies
         run: yarn install
 
+      # A macOS build updates itself from this pull request's folder in the
+      # bucket. Each build gets a higher version, so the app sees the next
+      # build as an update.
+      - name: Give the macOS build its own version
+        if: ${{ matrix.build-target == 'mac' }}
+        run: |
+          base=$(node -p "require('./package.json').version")
+          case "$base" in *-*) sep=. ;; *) sep=- ;; esac
+          version="${base}${sep}pr.${{ github.event.pull_request.number }}.${{ github.run_number }}"
+          node -e "const fs = require('fs'); const p = JSON.parse(fs.readFileSync('package.json', 'utf8')); p.version = process.argv[1]; fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\\n');" "$version"
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+
       - name: Build app/
         run: yarn build
         env:
@@ -550,9 +562,13 @@ jobs:
         if: ${{ matrix.build-target == 'mac' }}
         run: |
           sudo mdutil -a -i off
-          # PR artifacts: dmg only (pkg/zip/mas are release-only targets)
-          yarn electron-builder --publish never --mac dmg --universal
+          # PR artifacts: dmg, plus the zip that the updater installs (pkg/mas
+          # are release-only targets). The build reads its updates from
+          # FEED_URL instead of the GitHub releases.
+          node -e "const fs = require('fs'); const c = JSON.parse(fs.readFileSync('electron-builder.json', 'utf8')); c.publish = [{ provider: 'generic', url: process.env.FEED_URL }]; fs.writeFileSync('electron-builder.pr.json', JSON.stringify(c, null, 2));"
+          yarn electron-builder --config electron-builder.pr.json --publish never --mac dmg zip --universal
         env:
+          FEED_URL: https://s3.us-east-1.wasabisys.com/${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/
           CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
           CSC_FOR_PULL_REQUEST: true
@@ -585,11 +601,24 @@ jobs:
       - name: Upload Artifacts to Wasabi (macOS)
         if: ${{ matrix.build-target == 'mac' }}
         run: |
-          aws s3 cp dist/ s3://${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/ --recursive \
+          dest="s3://${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/"
+          aws s3 cp dist/ "$dest" --recursive \
             --acl public-read \
             --endpoint-url=https://s3.us-east-1.wasabisys.com \
             --exclude "*" \
-            --include "rocketchat-*.dmg"
+            --include "rocketchat-*.dmg" \
+            --include "rocketchat-*.zip" \
+            --include "rocketchat-*.blockmap"
+          # The feed goes last, so it never names a file that is not uploaded yet.
+          aws s3 cp dist/latest-mac.yml "${dest}latest-mac.yml" \
+            --acl public-read \
+            --endpoint-url=https://s3.us-east-1.wasabisys.com
+          # Each build has new file names, so remove the files of older builds.
+          aws s3 rm "$dest" --recursive \
+            --endpoint-url=https://s3.us-east-1.wasabisys.com \
+            --exclude "*" \
+            --include "rocketchat-*" \
+            --exclude "rocketchat-${APP_VERSION}-*"
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.WASABI_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.WASABI_SECRET_ACCESS_KEY }}

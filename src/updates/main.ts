@@ -829,13 +829,20 @@ export const setupUpdateLabelFlow = (): void => {
   });
 };
 
+/** A build of a pull request, versioned `<version>-pr.<number>.<run>` by its CI. */
+export const isPullRequestBuild = (version: string): boolean =>
+  /[-.]pr\.\d+\.\d+$/.test(version);
+
 // electron-updater allows prereleases whenever the running version has a
 // prerelease id, so an alpha build on the stable channel matches no GitHub
 // release. Its `channel` setter also turns downgrades on, which would offer
 // that alpha build the previous stable. Set all three together: a channel
 // change only ever moves the app forward.
 const applyUpdateChannel = (channel: string): void => {
-  autoUpdater.channel = channel;
+  // A pull request build updates from its own feed, which has only `latest` files.
+  autoUpdater.channel = isPullRequestBuild(app.getVersion())
+    ? 'latest'
+    : channel;
   autoUpdater.allowPrerelease = channel === 'alpha' || channel === 'beta';
   autoUpdater.allowDowngrade = false;
 };

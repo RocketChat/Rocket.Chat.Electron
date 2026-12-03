@@ -564,8 +564,9 @@ jobs:
           sudo mdutil -a -i off
           # PR artifacts: dmg, plus the zip that the updater installs (pkg/mas
           # are release-only targets). The build reads its updates from
-          # FEED_URL instead of the GitHub releases.
-          node -e "const fs = require('fs'); const c = JSON.parse(fs.readFileSync('electron-builder.json', 'utf8')); c.publish = [{ provider: 'generic', url: process.env.FEED_URL }]; fs.writeFileSync('electron-builder.pr.json', JSON.stringify(c, null, 2));"
+          # FEED_URL instead of the GitHub releases. Without `channel`,
+          # electron-builder names the feed after the version's `pr` id.
+          node -e "const fs = require('fs'); const c = JSON.parse(fs.readFileSync('electron-builder.json', 'utf8')); c.publish = [{ provider: 'generic', url: process.env.FEED_URL, channel: 'latest' }]; fs.writeFileSync('electron-builder.pr.json', JSON.stringify(c, null, 2));"
           yarn electron-builder --config electron-builder.pr.json --publish never --mac dmg zip --universal
         env:
           FEED_URL: https://s3.us-east-1.wasabisys.com/${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/

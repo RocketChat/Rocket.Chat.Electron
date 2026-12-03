@@ -1,5 +1,5 @@
 import { Box, IconButton, Tag } from '@rocket.chat/fuselage';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Download } from '../downloads/common';
@@ -109,6 +109,16 @@ export const DownloadRow = ({
 
   const [hasCopiedLink, acknowledgeCopy] = useCopiedFeedback();
 
+  const [retryFailed, setRetryFailed] = useState(false);
+  const retry = async () => {
+    try {
+      const result = await invoke('downloads/retry', itemId);
+      setRetryFailed(result === 'unavailable');
+    } catch {
+      setRetryFailed(true);
+    }
+  };
+
   const run = useCallback(
     (channel: Parameters<typeof invoke>[0]) => () => {
       invoke(channel as any, itemId as never);
@@ -205,6 +215,11 @@ export const DownloadRow = ({
             </Box>
           )}
         </Box>
+        {errored && retryFailed && (
+          <Box role='alert' color='danger' fontScale='c1' marginBlockStart='x2'>
+            {t('downloads.item.retryFailed')}
+          </Box>
+        )}
         {meta && (
           <Box
             color='hint'
@@ -267,7 +282,7 @@ export const DownloadRow = ({
             icon='refresh'
             title={t('downloads.item.retry')}
             aria-label={t('downloads.item.retry')}
-            onClick={run('downloads/retry')}
+            onClick={retry}
           />
         )}
         {!expired && (

@@ -1,3 +1,5 @@
+import { EventEmitter } from 'events';
+
 import type { BrowserWindow, Event, WebContents } from 'electron';
 
 import { isProtocolAllowed } from '../../../navigation/main';
@@ -238,60 +240,63 @@ describe('serverView audio state and mute handling', () => {
   it('ignores a destroyed webview that has already been replaced for the same server', () => {
     const serverUrl = 'https://open.rocket.chat';
 
-    const createGuest = () => {
-      const handlers: Record<string, (...args: any[]) => void> = {};
-      const guest = {
-        addListener: jest.fn((event: string, handler: any) => {
-          handlers[event] = handler;
-        }),
-        on: jest.fn(),
-        removeAllListeners: jest.fn(),
+    const session = Object.assign(new EventEmitter(), {
+      clearStorageData: jest.fn(),
+      flushStorageData: jest.fn(),
+    });
+    const trackDownload = jest.fn();
+    session.on('will-download', trackDownload);
+
+    const createGuest = () =>
+      Object.assign(new EventEmitter(), {
         setWindowOpenHandler: jest.fn(),
         setAudioMuted: jest.fn(),
         isAudioMuted: jest.fn(() => false),
         isDestroyed: jest.fn(() => false),
         isLoading: jest.fn(() => false),
-        session: {
-          on: jest.fn(),
-          removeAllListeners: jest.fn(),
-          clearStorageData: jest.fn(),
-          flushStorageData: jest.fn(),
-        },
-      } as unknown as WebContents;
-      return { guest, handlers };
-    };
+        session,
+      });
 
     const mockFromId = jest.requireMock('electron').webContents
       .fromId as jest.Mock;
     const webviewAttachedCallback = getWebviewAttachedCallback();
 
     const outgoing = createGuest();
-    mockFromId.mockReturnValue(outgoing.guest);
+    mockFromId.mockReturnValue(outgoing);
     webviewAttachedCallback({ payload: { webContentsId: 1, url: serverUrl } });
 
     const replacement = createGuest();
-    mockFromId.mockReturnValue(replacement.guest);
+    mockFromId.mockReturnValue(replacement);
     webviewAttachedCallback({ payload: { webContentsId: 2, url: serverUrl } });
 
     mockDispatch.mockClear();
     mockSelect.mockClear();
 
-    outgoing.handlers.destroyed?.();
+    outgoing.emit('destroyed');
 
     expect(mockDispatch).not.toHaveBeenCalledWith({
       type: WEBVIEW_AUDIO_STATE_CHANGED,
       payload: { url: serverUrl, isAudible: false },
     });
-    expect(outgoing.guest.session.clearStorageData).not.toHaveBeenCalled();
-    expect(outgoing.guest.session.flushStorageData).not.toHaveBeenCalled();
+    expect(outgoing.session.clearStorageData).not.toHaveBeenCalled();
+    expect(outgoing.session.flushStorageData).not.toHaveBeenCalled();
+
+    const markdown = {
+      getURL: () => `${serverUrl}/file/plan.md?download=`,
+      getFilename: () => 'plan.md',
+      cancel: jest.fn(),
+    };
+    session.emit('will-download', {}, markdown, replacement);
+    expect(trackDownload).toHaveBeenCalledTimes(1);
+    expect(markdown.cancel).toHaveBeenCalledTimes(1);
 
     const toggleMuteCallback = mockListen.mock.calls.find(
       ([actionType]) => actionType === SIDE_BAR_SERVER_TOGGLE_MUTE
     )?.[1] as (action: unknown) => void;
     toggleMuteCallback({ payload: serverUrl });
 
-    expect(replacement.guest.setAudioMuted).toHaveBeenCalledWith(true);
-    expect(outgoing.guest.setAudioMuted).not.toHaveBeenCalled();
+    expect(replacement.setAudioMuted).toHaveBeenCalledWith(true);
+    expect(outgoing.setAudioMuted).not.toHaveBeenCalled();
   });
 
   describe('audible hold-off (debounce quiet gaps)', () => {

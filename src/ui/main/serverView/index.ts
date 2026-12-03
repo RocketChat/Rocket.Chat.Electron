@@ -4,6 +4,7 @@ import path from 'path';
 import type {
   BrowserWindow,
   ContextMenuParams,
+  DownloadItem,
   Event,
   Input,
   MediaAccessPermissionRequest,
@@ -365,8 +366,7 @@ const initializeServerWebContentsAfterAttach = (
 
   const webviewSession = guestWebContents.session;
 
-  // Intercept markdown file downloads and open in document viewer
-  webviewSession.on('will-download', (_event, item) => {
+  const openMarkdownInViewer = (_event: Event, item: DownloadItem): void => {
     const downloadUrl = item.getURL();
     if (!isMarkdownViewerDownloadUrl(downloadUrl, item.getFilename())) return;
     item.cancel();
@@ -378,11 +378,12 @@ const initializeServerWebContentsAfterAttach = (
         documentFormat: 'markdown',
       },
     });
-  });
+  };
+  webviewSession.on('will-download', openMarkdownInViewer);
 
   guestWebContents.addListener('destroyed', () => {
     guestWebContents.removeAllListeners();
-    webviewSession.removeAllListeners();
+    webviewSession.removeListener('will-download', openMarkdownInViewer);
 
     if (audibleHoldTimer) {
       clearTimeout(audibleHoldTimer);

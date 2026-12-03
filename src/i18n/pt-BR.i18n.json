@@ -198,6 +198,7 @@
       }
     },
     "item": {
+      "retryFailed": "Abra a mensagem original e baixe o arquivo novamente.",
       "cancel": "Cancelar",
       "copyLink": "Copiar link",
       "errored": "Download cancelado",

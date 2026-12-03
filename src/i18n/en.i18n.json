@@ -583,6 +583,10 @@
           "description": "Extra arguments for {{command}} when a session starts.",
           "placeholder": "e.g. {{example}}"
         },
+        "userSetup": {
+          "title": "Use my {{agent}} setup",
+          "description": "Loads your CLAUDE.md, settings, hooks, skills, plugins and MCP servers, as {{agent}} does in a terminal. Your permission rules then decide which tools run without the questions of Supervised, also MCP tools that send or change things. Workspace messages from other people reach the agent, so allow only the tools you trust."
+        },
         "update": {
           "available": "Version {{version}} is available",
           "copy": "Copy command",

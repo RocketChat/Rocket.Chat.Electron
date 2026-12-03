@@ -18,6 +18,7 @@ import type {
 } from '../../agent/common';
 import { AGENT_PROVIDER_NAMES } from '../../agent/common';
 import { SettingField } from '../../ui/components/SettingsView/features/SettingField';
+import { ToggleField } from '../../ui/components/SettingsView/features/ToggleField';
 import { AgentProviderDetails } from './AgentProviderDetails';
 
 const key = 'settings.options.agentProvider';
@@ -29,12 +30,15 @@ const PROVIDER_FIELDS: Record<
     command: string;
     home?: { variable: string; folder: string };
     launchArgs?: { command: string; example?: string };
+    /** Whether the agent can load the user's own setup files. */
+    userSetup?: boolean;
   }
 > = {
   claude: {
     command: 'claude',
     home: { variable: 'CLAUDE_CONFIG_DIR', folder: '~/.claude' },
     launchArgs: { command: 'Claude Code', example: '--chrome' },
+    userSetup: true,
   },
   codex: {
     command: 'codex',
@@ -127,7 +131,7 @@ export const AgentProviderBlock = ({
   const id = useId();
   const [showOptions, setShowOptions] = useState(false);
   const agent = AGENT_PROVIDER_NAMES[provider];
-  const { command, home, launchArgs } = PROVIDER_FIELDS[provider];
+  const { command, home, launchArgs, userSetup } = PROVIDER_FIELDS[provider];
   // An agent just turned on has no answer yet: the last check saw it off.
   const shown = checking && status?.state === 'disabled' ? null : status;
   const view = statusView(settings.enabled, shown, t, agent);
@@ -260,6 +264,17 @@ export const AgentProviderBlock = ({
                 onChange={text('launchArgs')}
               />
             </SettingField>
+          )}
+          {userSetup && (
+            <ToggleField
+              id={`${id}-user-setup`}
+              label={t(`${key}.userSetup.title`, { agent })}
+              description={t(`${key}.userSetup.description`, { agent })}
+              checked={settings.userSetup ?? false}
+              onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                onChange({ userSetup: event.currentTarget.checked })
+              }
+            />
           )}
         </FieldGroup>
       )}

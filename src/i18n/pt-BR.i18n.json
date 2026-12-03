@@ -418,6 +418,10 @@
           "description": "Argumentos extras para {{command}} quando uma sessão começa.",
           "placeholder": "ex.: {{example}}"
         },
+        "userSetup": {
+          "title": "Usar minha configuração do {{agent}}",
+          "description": "Carrega seu CLAUDE.md, settings, hooks, skills, plugins e servidores MCP, como o {{agent}} faz no terminal. Suas regras de permissão passam a decidir quais ferramentas rodam sem as perguntas do modo Supervisionado, também ferramentas MCP que enviam ou alteram coisas. Mensagens de outras pessoas no workspace chegam ao agente, então permita só as ferramentas em que você confia."
+        },
         "update": {
           "available": "A versão {{version}} está disponível",
           "copy": "Copiar comando",

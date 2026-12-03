@@ -455,6 +455,17 @@ exit 0
     expect(
       (await providerCommand('claude', settings(), 'auto')).sessionMeta
     ).toEqual({ claudeCode: { options: { settingSources: [] } } });
+    // The user's own setup, with its MCP servers and plugins, loads only when the user turns it on.
+    expect(
+      (await providerCommand('claude', settings({ userSetup: true }), 'auto'))
+        .sessionMeta
+    ).toEqual({
+      claudeCode: {
+        options: {
+          settingSources: ['user', 'project', 'local'],
+        },
+      },
+    });
     // The code folders are readable without a question and refuse changes; the launch arguments stay.
     await expect(
       providerCommand(

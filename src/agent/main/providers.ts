@@ -309,9 +309,11 @@ const probe = async (
       command: (_mode, readFolders = []) => {
         const options = {
           ...(Object.keys(extraArgs).length > 0 && { extraArgs }),
-          // The user's settings files can allow any command, which would skip the questions of
-          // the access mode, and can add MCP servers; the session takes none of them.
-          settingSources: [],
+          // The user's setup can allow any command or MCP tool, which skips the questions of the
+          // access mode, so the session loads it only when the user turns that on.
+          settingSources: settings.userSetup
+            ? ['user', 'project', 'local']
+            : [],
           // Reads need no question. In every mode, Claude's file tools and the shell commands that
           // Claude Code recognizes (such as sed, tee and redirects) cannot change these folders;
           // a script that opens files itself still can.

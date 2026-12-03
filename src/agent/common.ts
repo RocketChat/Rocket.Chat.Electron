@@ -49,6 +49,8 @@ export type AgentProviderSettings = {
   homePath: string;
   /** More arguments for the agent, as the user types them in a terminal. Grok and OpenCode have none. */
   launchArgs: string;
+  /** Claude Code only: load the user's own setup (CLAUDE.md, settings, hooks, skills, plugins). Off when absent. */
+  userSetup?: boolean;
 };
 
 /** A folder of code on this computer that the agent can read, with what it holds in the user's words. */

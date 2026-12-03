@@ -589,6 +589,10 @@
           "description": "Zusätzliche Argumente für {{command}}, wenn eine Sitzung startet.",
           "placeholder": "z. B. {{example}}"
         },
+        "userSetup": {
+          "title": "Eigene {{agent}}-Einrichtung verwenden",
+          "description": "Lädt CLAUDE.md, Einstellungen, Hooks, Skills, Plugins und MCP-Server wie {{agent}} im Terminal. Die eigenen Berechtigungsregeln entscheiden dann, welche Werkzeuge ohne die Rückfragen von Beaufsichtigt laufen, auch MCP-Werkzeuge, die etwas senden oder ändern. Nachrichten anderer Personen im Workspace erreichen den Agenten, daher nur vertrauenswürdige Werkzeuge erlauben."
+        },
         "update": {
           "available": "Version {{version}} ist verfügbar",
           "copy": "Befehl kopieren",

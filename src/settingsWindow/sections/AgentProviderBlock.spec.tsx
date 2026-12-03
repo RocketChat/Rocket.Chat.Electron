@@ -144,5 +144,38 @@ describe('AgentProviderBlock', () => {
     await user.click(options);
     expect(options).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByPlaceholderText('codex')).toBeInTheDocument();
+    // Only Claude Code can load the user's own setup.
+    expect(
+      screen.queryByRole('checkbox', { name: /userSetup\.title/ })
+    ).toBeNull();
+  });
+
+  it('turns on the user setup of Claude Code from its launch options', async () => {
+    const onChange = jest.fn();
+    const user = userEvent.setup();
+    render(
+      <AgentProviderBlock
+        provider='claude'
+        settings={settings}
+        status={status({ provider: 'claude' })}
+        onChange={onChange}
+        checking={false}
+        checks={1}
+        onCheckAgain={jest.fn()}
+      />
+    );
+
+    await user.click(
+      screen.getByRole('button', {
+        name: `${key}.optionsAgent {"agent":"Claude Code"}`,
+      })
+    );
+    const userSetup = screen.getByRole('checkbox', {
+      name: `${key}.userSetup.title {"agent":"Claude Code"}`,
+    });
+    expect(userSetup).not.toBeChecked();
+    await user.click(userSetup);
+
+    expect(onChange).toHaveBeenCalledWith({ userSetup: true });
   });
 });

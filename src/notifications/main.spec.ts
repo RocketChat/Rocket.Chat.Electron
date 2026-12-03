@@ -66,6 +66,10 @@ jest.mock('../logging/scopes', () => ({
   },
 }));
 
+jest.mock('i18next', () => ({
+  t: (key: string) => (key === 'notifications.reply' ? 'Antworten' : key),
+}));
+
 const listeners = new Map<string, (action: any) => void | Promise<void>>();
 
 const mockDispatch = jest.fn();
@@ -125,6 +129,14 @@ describe('notifications/main win32 activation routing', () => {
     expect(Notification.handleActivation).toHaveBeenCalledWith(
       handleNotificationActivation
     );
+  });
+
+  it('gives a reply toast a translated reply button with the activation arguments Electron uses', async () => {
+    await createTestNotification('reply-xml');
+
+    const { toastXml } = notificationInstances[0].options;
+    expect(toastXml).toContain('content="Antworten" hint-inputId="reply"');
+    expect(toastXml).toContain('arguments="type=reply&amp;tag=reply-xml"');
   });
 
   it('dispatches NOTIFICATIONS_NOTIFICATION_REPLIED for a reply activation', async () => {

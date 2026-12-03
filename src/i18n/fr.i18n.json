@@ -588,5 +588,8 @@
     "exceptionExpires": "Expire : {{date}}",
     "moreExceptions": "... et {{count}} de plus",
     "noExceptions": "Aucune exception de version configurée"
+  },
+  "notifications": {
+    "reply": "Répondre"
   }
 }

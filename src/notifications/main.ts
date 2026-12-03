@@ -1,5 +1,11 @@
+import { createHash } from 'crypto';
+import { mkdir, writeFile } from 'fs/promises';
+import { tmpdir } from 'os';
+import path from 'path';
+
 import type { NativeImage } from 'electron';
 import { Notification, nativeImage } from 'electron';
+import i18next from 'i18next';
 
 import { invoke } from '../ipc/main';
 import { loggers } from '../logging/scopes';
@@ -20,6 +26,7 @@ import {
 } from './actions';
 import attentionDrawing from './attentionDrawing';
 import type { ExtendedNotificationOptions } from './common';
+import { buildWindowsReplyToastXml } from './main/windowsReplyToastXml';
 import { parseActivationArguments } from './parseActivationArguments';
 
 type NotificationRoutingMeta = {
@@ -59,6 +66,8 @@ const resolveIcon = async (
 };
 
 const notifications = new Map();
+// Icon file of each Windows reply toast, kept so an update can rebuild its XML.
+const windowsReplyToastIcons = new Map<string, string | undefined>();
 // Windows only: instances whose banner already closed but whose Action Center
 // card may still be showing, so an explicit dismissal can still remove it.
 const closedNotifications = new Map<string, Electron.Notification>();
@@ -83,6 +92,56 @@ const setNotificationRoutingMeta = (
   }
 };
 
+// A custom toast XML needs the icon as a file. The name is the hash of the
+// image, so one avatar is written once.
+const saveToastIcon = async (
+  icon: NativeImage | undefined
+): Promise<string | undefined> => {
+  if (!icon || icon.isEmpty()) {
+    return undefined;
+  }
+
+  try {
+    const png = icon.toPNG();
+    const dir = path.join(tmpdir(), 'rocketchat-toast-icons');
+    const file = path.join(
+      dir,
+      `${createHash('sha1').update(png).digest('hex')}.png`
+    );
+    await mkdir(dir, { recursive: true });
+    await writeFile(file, png);
+    return file;
+  } catch (error) {
+    loggers.notifications.warn('could not save the toast icon', error);
+    return undefined;
+  }
+};
+
+const getWindowsReplyToastXml = async (
+  id: string,
+  {
+    title,
+    body,
+    silent,
+    actions,
+  }: { title: string; body: string; silent?: boolean; actions?: string[] },
+  icon?: NativeImage
+): Promise<string> => {
+  if (icon || !windowsReplyToastIcons.has(id)) {
+    windowsReplyToastIcons.set(id, await saveToastIcon(icon));
+  }
+
+  return buildWindowsReplyToastXml({
+    id,
+    title,
+    body,
+    iconPath: windowsReplyToastIcons.get(id),
+    silent,
+    actions,
+    replyLabel: i18next.t('notifications.reply'),
+  });
+};
+
 const createNotification = async (
   id: string,
   {
@@ -102,19 +161,35 @@ const createNotification = async (
     (state) => state.isNotificationQuickReplyEnabled
   );
 
+  const resolvedIcon = await resolveIcon(icon);
+  const hasReply = canReply && isQuickReplyEnabled;
+
   const notification = new Notification({
     id,
     title,
     subtitle,
     body: body ?? '',
-    icon: await resolveIcon(icon),
+    icon: resolvedIcon,
     silent: silent ?? undefined,
-    hasReply: canReply && isQuickReplyEnabled,
+    hasReply,
     actions: actions?.map((action) => ({
       type: 'button',
       text: action.title,
     })),
     ...(requireInteraction !== undefined && { requireInteraction }),
+    ...(process.platform === 'win32' &&
+      hasReply && {
+        toastXml: await getWindowsReplyToastXml(
+          id,
+          {
+            title,
+            body: body ?? '',
+            silent: silent ?? undefined,
+            actions: actions?.map((action) => action.title),
+          },
+          resolvedIcon
+        ),
+      }),
   });
 
   notification.addListener('show', () => {
@@ -141,6 +216,7 @@ const createNotification = async (
 
     const notification = notifications.get(id);
     notifications.delete(id);
+    windowsReplyToastIcons.delete(id);
 
     // On Windows a toast that times out raises `close` while its Action Center
     // card stays visible and still accepts quick replies. Keep the instance
@@ -250,15 +326,28 @@ const updateNotification = async (
     notification.silent = silent;
   }
 
-  if (icon !== undefined) {
-    const resolvedIcon = await resolveIcon(icon);
-    if (resolvedIcon) {
-      notification.icon = resolvedIcon;
-    }
+  const resolvedIcon = icon !== undefined ? await resolveIcon(icon) : undefined;
+  if (resolvedIcon) {
+    notification.icon = resolvedIcon;
   }
 
   if (requireInteraction !== undefined) {
     notification.requireInteraction = requireInteraction;
+  }
+
+  if (process.platform === 'win32' && notification.hasReply) {
+    notification.toastXml = await getWindowsReplyToastXml(
+      id,
+      {
+        title: notification.title,
+        body: notification.body,
+        silent: notification.silent,
+        actions: notification.actions.map(
+          ({ text }: Electron.NotificationAction) => text
+        ),
+      },
+      resolvedIcon
+    );
   }
 
   let changedToVoice = false;

@@ -1,7 +1,6 @@
 import {
   Box,
   Chip,
-  IconButton,
   States,
   StatesAction,
   StatesActions,
@@ -36,6 +35,7 @@ import type { RootAction } from '../../../store/actions';
 import type { RootState } from '../../../store/rootReducer';
 import { AGENT_LIST_RESIZED, SIDE_BAR_SERVER_SELECTED } from '../../actions';
 import { formatServerTitle } from '../utils/formatServerTitle';
+import { AgentHeader } from './AgentHeader';
 import { Composer } from './Composer';
 import { ConversationList } from './ConversationList';
 import { CredentialsForm } from './CredentialsForm';
@@ -850,6 +850,10 @@ export const AgentView = ({
     );
   }
 
+  // In the side panel the list covers the conversation, and the header follows which one shows.
+  const isPanelList = isNarrow && isListOpen;
+  const isPanelConversation = isNarrow && !isListOpen;
+
   const conversationList = (
     <ConversationList
       workspaces={workspaces}
@@ -913,41 +917,14 @@ export const AgentView = ({
         flexGrow={1}
         style={{ minHeight: 0, minWidth: 0 }}
       >
-        <Box
-          display='flex'
-          alignItems='center'
-          gap={8}
-          paddingInline={16}
-          paddingBlock={8}
-          borderBlockEndWidth={1}
-          borderColor='extra-light'
-          color='default'
-        >
-          {isNarrow && (
-            <IconButton
-              small
-              icon='history'
-              pressed={isListOpen}
-              aria-pressed={isListOpen}
-              title={t('agent.conversations')}
-              aria-label={t('agent.conversations')}
-              onClick={() => setIsListOpen((isOpen) => !isOpen)}
-            />
-          )}
-          <Box fontScale='p2b' flexGrow={1} withTruncatedText>
-            {selected?.title || t('agent.newConversation')}
-          </Box>
-          {isNarrow && !isListOpen && (
-            <IconButton
-              small
-              icon='edit-rounded'
-              title={t('agent.newConversation')}
-              aria-label={t('agent.newConversation')}
-              onClick={startNewConversation}
-            />
-          )}
-          {headerActions}
-        </Box>
+        <AgentHeader
+          title={selected?.title}
+          isPanelList={isPanelList}
+          isPanelConversation={isPanelConversation}
+          onOpenList={() => setIsListOpen(true)}
+          onNew={startNewConversation}
+          actions={headerActions}
+        />
         <Box
           display='flex'
           flexDirection='column'
@@ -1087,7 +1064,7 @@ export const AgentView = ({
             </>
           )}
           {/* In the side panel the list covers the conversation, which stays mounted under it. */}
-          {isListOpen && isNarrow && (
+          {isPanelList && (
             <Box position='absolute' bg='light' style={{ inset: 0, zIndex: 1 }}>
               {conversationList}
             </Box>

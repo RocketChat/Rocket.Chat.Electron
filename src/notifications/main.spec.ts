@@ -222,6 +222,45 @@ describe('notifications/main win32 activation routing', () => {
     expect(instance.show).not.toHaveBeenCalled();
   });
 
+  it('keeps the icon of a new toast when a closed toast with the same tag finishes its update', async () => {
+    const { nativeImage } = jest.requireMock('electron');
+    nativeImage.createFromDataURL.mockReturnValue({
+      isEmpty: () => false,
+      toPNG: () => Buffer.from('png'),
+    });
+    let finishIconWrite!: () => void;
+    mockWriteFile.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishIconWrite = resolve;
+      })
+    );
+    const createRequested = listeners.get('notifications/create-requested')!;
+    const send = (payload: Record<string, unknown>) =>
+      createRequested({
+        type: 'notifications/create-requested',
+        payload: { tag: 'reply-reused', canReply: true, ...payload },
+        meta: { id: 'req-2' },
+        ipcMeta: { type: 'single', webContentsId: 7 },
+      });
+
+    await send({ title: 'Old' });
+    const closed = notificationInstances[0];
+    const staleUpdate = send({
+      title: 'Old again',
+      icon: 'data:image/png;base64,AA==',
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    closed.listeners.close[0]();
+    await send({ title: 'New', icon: 'data:image/png;base64,AA==' });
+    finishIconWrite();
+    await staleUpdate;
+    await send({ title: 'New again' });
+
+    const current = notificationInstances[1];
+    expect(current.toastXml).toContain('<text>New again</text>');
+    expect(current.toastXml).toContain('<image ');
+  });
+
   it('dispatches NOTIFICATIONS_NOTIFICATION_REPLIED for a reply activation', async () => {
     await createTestNotification('reply-abc123');
 

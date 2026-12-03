@@ -127,16 +127,23 @@ const getWindowsReplyToastXml = async (
     silent?: boolean;
     actions?: string[];
   },
-  icon?: NativeImage
+  icon?: NativeImage,
+  isCurrent: () => boolean = () => true
 ): Promise<string> => {
+  let iconPath = windowsReplyToastIcons.get(id);
   if (icon || !windowsReplyToastIcons.has(id)) {
-    windowsReplyToastIcons.set(id, await saveToastIcon(icon));
+    iconPath = await saveToastIcon(icon);
+    // A toast closed during the write must not replace the icon of a newer
+    // toast with the same tag.
+    if (isCurrent()) {
+      windowsReplyToastIcons.set(id, iconPath);
+    }
   }
 
   return buildWindowsReplyToastXml({
     id,
     ...getContent(),
-    iconPath: windowsReplyToastIcons.get(id),
+    iconPath,
     // A missing translation must not cost the notification its button.
     replyLabel:
       i18next.t('notifications.reply', { defaultValue: 'Reply' }) || 'Reply',
@@ -337,6 +344,7 @@ const updateNotification = async (
   }
 
   if (process.platform === 'win32' && notification.hasReply) {
+    const isCurrent = () => notifications.get(id) === notification;
     const toastXml = await getWindowsReplyToastXml(
       id,
       () => ({
@@ -347,13 +355,13 @@ const updateNotification = async (
           ({ text }: Electron.NotificationAction) => text
         ),
       }),
-      resolvedIcon
+      resolvedIcon,
+      isCurrent
     );
 
     // The user can close the toast while its icon is saved. Showing it then
     // would bring back a toast that the user dismissed.
-    if (notifications.get(id) !== notification) {
-      windowsReplyToastIcons.delete(id);
+    if (!isCurrent()) {
       return id;
     }
 

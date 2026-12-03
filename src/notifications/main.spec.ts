@@ -188,6 +188,40 @@ describe('notifications/main win32 activation routing', () => {
     expect(notificationInstances[0].toastXml).toContain('<text>Second</text>');
   });
 
+  it('does not show again a toast that was closed during an update', async () => {
+    const { nativeImage } = jest.requireMock('electron');
+    nativeImage.createFromDataURL.mockReturnValue({
+      isEmpty: () => false,
+      toPNG: () => Buffer.from('png'),
+    });
+    let finishIconWrite!: () => void;
+    mockWriteFile.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishIconWrite = resolve;
+      })
+    );
+
+    await createTestNotification('reply-closed');
+    const instance = notificationInstances[0];
+    instance.show.mockClear();
+    const update = listeners.get('notifications/create-requested')!({
+      type: 'notifications/create-requested',
+      payload: {
+        tag: 'reply-closed',
+        title: 'Later',
+        icon: 'data:image/png;base64,AA==',
+      },
+      meta: { id: 'req-2' },
+      ipcMeta: { type: 'single', webContentsId: 7 },
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    instance.listeners.close[0]();
+    finishIconWrite();
+    await update;
+
+    expect(instance.show).not.toHaveBeenCalled();
+  });
+
   it('dispatches NOTIFICATIONS_NOTIFICATION_REPLIED for a reply activation', async () => {
     await createTestNotification('reply-abc123');
 

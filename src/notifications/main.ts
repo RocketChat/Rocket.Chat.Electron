@@ -337,7 +337,7 @@ const updateNotification = async (
   }
 
   if (process.platform === 'win32' && notification.hasReply) {
-    notification.toastXml = await getWindowsReplyToastXml(
+    const toastXml = await getWindowsReplyToastXml(
       id,
       () => ({
         title: notification.title,
@@ -349,6 +349,15 @@ const updateNotification = async (
       }),
       resolvedIcon
     );
+
+    // The user can close the toast while its icon is saved. Showing it then
+    // would bring back a toast that the user dismissed.
+    if (notifications.get(id) !== notification) {
+      windowsReplyToastIcons.delete(id);
+      return id;
+    }
+
+    notification.toastXml = toastXml;
   }
 
   let changedToVoice = false;

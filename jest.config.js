@@ -22,6 +22,11 @@ const findJsdomSpecs = (dir) =>
 
 const JSDOM_SPECS = findJsdomSpecs(path.join(__dirname, 'src'));
 
+// Fuselage 2's CommonJS bundle requires these ESM-only companions, and the
+// Jest module loader cannot require ESM, so ts-jest transpiles them too.
+const ESM_ONLY_PACKAGES =
+  '@rocket\\.chat/(css-in-js|css-supports|emitter|fuselage-tokens|icons|memo|stylis-logical-props-middleware)';
+
 // Transpile-only ts-jest: every spec is compiled as an isolated module instead
 // of building a full type-checking Program per file. Cold-cache transform time
 // drops by roughly 60%, and CI always runs cold. Type errors in specs are still
@@ -29,7 +34,13 @@ const JSDOM_SPECS = findJsdomSpecs(path.join(__dirname, 'src'));
 // Passed as inline compiler options so tsconfig.json itself is unchanged.
 const tsJestTransform = {
   '^.+\\.tsx?$': ['ts-jest', { tsconfig: { isolatedModules: true } }],
+  [`/node_modules/${ESM_ONLY_PACKAGES}/.+\\.js$`]: [
+    'ts-jest',
+    { tsconfig: { isolatedModules: true, allowJs: true } },
+  ],
 };
+
+const transformIgnorePatterns = [`/node_modules/(?!${ESM_ONLY_PACKAGES}/)`];
 
 module.exports = {
   collectCoverageFrom: [
@@ -46,6 +57,7 @@ module.exports = {
   projects: [
     {
       transform: tsJestTransform,
+      transformIgnorePatterns,
       errorOnDeprecated: true,
       runner: '@kayahr/jest-electron-runner',
       testEnvironment: '@kayahr/jest-electron-runner/environment',
@@ -59,6 +71,7 @@ module.exports = {
     },
     {
       transform: tsJestTransform,
+      transformIgnorePatterns,
       errorOnDeprecated: true,
       testEnvironment: 'jsdom',
       testMatch: JSDOM_SPECS,
@@ -66,6 +79,7 @@ module.exports = {
     },
     {
       transform: tsJestTransform,
+      transformIgnorePatterns,
       errorOnDeprecated: true,
       runner: '@kayahr/jest-electron-runner/main',
       testEnvironment: 'node',
@@ -85,6 +99,7 @@ module.exports = {
     },
     {
       transform: tsJestTransform,
+      transformIgnorePatterns,
       errorOnDeprecated: true,
       testEnvironment: 'node',
       testMatch: ['<rootDir>/scripts/**/*.(spec|test).ts'],

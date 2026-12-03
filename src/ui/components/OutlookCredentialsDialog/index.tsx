@@ -170,24 +170,26 @@ export const OutlookCredentialsDialog = () => {
             </Callout>
           )}
           <Field>
-            <FieldRow justifyContent='initial'>
-              <Controller
-                control={control}
-                name='rememberCredentials'
-                render={({
-                  field: { onChange, value, ref },
-                }): ReactElement<any> => (
-                  <CheckBox
-                    ref={ref}
-                    onChange={onChange}
-                    checked={value}
-                    id='check-box'
-                  />
-                )}
-              />
-              <FieldLabel marginInlineStart={4} htmlFor='check-box'>
-                {t('dialog.outlookCalendar.remember_credentials')}
-              </FieldLabel>
+            <FieldRow>
+              <Box display='flex' alignItems='center' gap='x4'>
+                <Controller
+                  control={control}
+                  name='rememberCredentials'
+                  render={({
+                    field: { onChange, value, ref },
+                  }): ReactElement<any> => (
+                    <CheckBox
+                      ref={ref}
+                      onChange={onChange}
+                      checked={value}
+                      id='check-box'
+                    />
+                  )}
+                />
+                <FieldLabel htmlFor='check-box'>
+                  {t('dialog.outlookCalendar.remember_credentials')}
+                </FieldLabel>
+              </Box>
             </FieldRow>
           </Field>
           <Box display='flex' alignItems='end' justifyContent='space-between'>
@@ -197,7 +199,7 @@ export const OutlookCredentialsDialog = () => {
                   {t('dialog.outlookCalendar.cancel')}
                 </Button>
                 <Button
-                  primary
+                  variant='primary'
                   disabled={isSubmitting}
                   onClick={handleSubmit(handleAuth)}
                 >

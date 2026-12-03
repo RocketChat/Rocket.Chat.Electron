@@ -237,40 +237,41 @@ export function ScreenSharePicker({
             flexGrow={1}
           >
             {!isScreenRecordingPermissionGranted ? (
-              <Callout
-                title={t('screenSharing.permissionDenied')}
-                type='danger'
-                margin='x32'
-              >
-                {t('screenSharing.permissionRequired')}
-                <br />
-                {t('screenSharing.permissionInstructions')}{' '}
-                <Box
-                  is='a'
-                  href='#'
-                  onClick={(e: React.MouseEvent) => {
-                    e.preventDefault();
-                    const url =
-                      process.platform === 'darwin'
-                        ? 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture'
-                        : 'ms-settings:privacy-screencapture';
-                    ipcRenderer.invoke(openUrlChannel, url);
-                  }}
-                  style={{
-                    color: 'inherit',
-                    textDecoration: 'underline',
-                    cursor: 'pointer',
-                  }}
+              <Box margin='x32'>
+                <Callout
+                  title={t('screenSharing.permissionDenied')}
+                  type='danger'
                 >
-                  {t('screenSharing.openSystemPreferences')}
-                </Box>
-                {process.platform === 'darwin' && (
-                  <>
-                    <br />
-                    {t('screenSharing.permissionAlreadyOnHint')}
-                  </>
-                )}
-              </Callout>
+                  {t('screenSharing.permissionRequired')}
+                  <br />
+                  {t('screenSharing.permissionInstructions')}{' '}
+                  <Box
+                    is='a'
+                    href='#'
+                    onClick={(e: React.MouseEvent) => {
+                      e.preventDefault();
+                      const url =
+                        process.platform === 'darwin'
+                          ? 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture'
+                          : 'ms-settings:privacy-screencapture';
+                      ipcRenderer.invoke(openUrlChannel, url);
+                    }}
+                    style={{
+                      color: 'inherit',
+                      textDecoration: 'underline',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {t('screenSharing.openSystemPreferences')}
+                  </Box>
+                  {process.platform === 'darwin' && (
+                    <>
+                      <br />
+                      {t('screenSharing.permissionAlreadyOnHint')}
+                    </>
+                  )}
+                </Callout>
+              </Box>
             ) : (
               <Scrollable vertical>
                 <Box
@@ -392,7 +393,11 @@ export function ScreenSharePicker({
             marginBlockStart='auto'
           >
             <Button onClick={handleClose}>{t('screenSharing.cancel')}</Button>
-            <Button primary onClick={handleShare} disabled={!selectedSourceId}>
+            <Button
+              variant='primary'
+              onClick={handleShare}
+              disabled={!selectedSourceId}
+            >
               {t('screenSharing.share')}
             </Button>
           </Box>

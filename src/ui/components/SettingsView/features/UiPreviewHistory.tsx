@@ -77,48 +77,44 @@ export const UiPreviewHistory = ({ servers }: UiPreviewHistoryProps) => {
   };
 
   return (
-    <Box display='flex' flexDirection='column' marginBlockEnd={16}>
-      <Box display='flex' alignItems='center'>
-        <TextInput
-          aria-label={t('settings.options.uiPreview.title')}
-          placeholder={t('settings.options.uiPreview.placeholder')}
-          value={input}
-          onChange={(event: ChangeEvent<HTMLInputElement>) => {
-            setInput(event.currentTarget.value);
-            // A failure names what was typed, so editing it makes the message stale.
-            if (!isAdding) {
-              setStatus(null);
-            }
-          }}
-          onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              handleAdd();
-            }
-          }}
-        />
-        <Button
-          primary
-          marginInlineStart={8}
-          loading={isAdding}
-          disabled={isAdding || !input.trim()}
-          onClick={handleAdd}
-        >
-          {t('settings.options.uiPreview.add')}
-        </Button>
-      </Box>
-      {status && (
-        <Box
-          fontScale='c1'
-          color={status.color}
-          marginBlockStart={4}
-          role='status'
-        >
-          {status.text}
+    <Box display='flex' flexDirection='column' gap='x16' marginBlockEnd={16}>
+      <Box display='flex' flexDirection='column' gap='x4'>
+        <Box display='flex' alignItems='center' gap='x8'>
+          <TextInput
+            aria-label={t('settings.options.uiPreview.title')}
+            placeholder={t('settings.options.uiPreview.placeholder')}
+            value={input}
+            onChange={(event: ChangeEvent<HTMLInputElement>) => {
+              setInput(event.currentTarget.value);
+              // A failure names what was typed, so editing it makes the message stale.
+              if (!isAdding) {
+                setStatus(null);
+              }
+            }}
+            onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                handleAdd();
+              }
+            }}
+          />
+          <Button
+            variant='primary'
+            loading={isAdding}
+            disabled={isAdding || !input.trim()}
+            onClick={handleAdd}
+          >
+            {t('settings.options.uiPreview.add')}
+          </Button>
         </Box>
-      )}
+        {status && (
+          <Box fontScale='c1' color={status.color} role='status'>
+            {status.text}
+          </Box>
+        )}
+      </Box>
       {servers.length > 1 && history.length > 0 && (
-        <Field marginBlockStart={16}>
+        <Field>
           <FieldLabel>{t('settings.options.uiPreview.applyTo')}</FieldLabel>
           <Select
             aria-label={t('settings.options.uiPreview.applyTo')}
@@ -132,7 +128,7 @@ export const UiPreviewHistory = ({ servers }: UiPreviewHistoryProps) => {
         </Field>
       )}
       {history.length > 0 && (
-        <Box display='flex' flexDirection='column' marginBlockStart={16}>
+        <Box display='flex' flexDirection='column'>
           {history.map((entry) => (
             <UiPreviewHistoryItem
               key={entry.input}

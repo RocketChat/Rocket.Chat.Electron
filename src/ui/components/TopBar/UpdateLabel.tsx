@@ -445,13 +445,13 @@ export const UpdateLabel = () => {
                 </Box>
 
                 <ButtonGroup stretch>
-                  <Button type='button' small onClick={handleSkipClick}>
+                  <Button type='button' size='small' onClick={handleSkipClick}>
                     {t('dialog.update.skip')}
                   </Button>
                   <Button
                     type='button'
-                    small
-                    primary
+                    variant='primary'
+                    size='small'
                     onClick={handleInstallClick}
                   >
                     {updateStore

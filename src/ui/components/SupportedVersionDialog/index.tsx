@@ -176,7 +176,7 @@ export const SupportedVersionDialog = () => {
       <ModalBackdrop>
         <Modal>
           <ModalHeader>
-            <ModalIcon name='warning' color='danger' />
+            <ModalIcon name='warning' variant='danger' />
             <ModalHeaderText>
               <ModalTitle>{expirationMessage?.title}</ModalTitle>
             </ModalHeaderText>
@@ -191,7 +191,7 @@ export const SupportedVersionDialog = () => {
           </ModalContent>
           <ModalFooter>
             <ModalFooterControllers>
-              <Button secondary onClick={handleMoreInfoButtonClick}>
+              <Button variant='secondary' onClick={handleMoreInfoButtonClick}>
                 {t('unsupportedServer.moreInformation')}
               </Button>
             </ModalFooterControllers>

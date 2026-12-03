@@ -1022,7 +1022,7 @@ function LogViewerWindow({ paletteTheme }: LogViewerWindowProps) {
               type='danger'
               actions={
                 <IconButton
-                  small
+                  size='small'
                   icon='cross'
                   title={t('logViewer.buttons.dismissError')}
                   aria-label={t('logViewer.buttons.dismissError')}
@@ -1121,12 +1121,14 @@ function LogViewerWindow({ paletteTheme }: LogViewerWindowProps) {
                   alignItems='center'
                   flexGrow={1}
                 >
-                  <Callout type='danger' width='x368' maxWidth='100%'>
-                    <Box marginBlockEnd='x8'>{loadError}</Box>
-                    <Button small onClick={handleRefresh}>
-                      {t('logViewer.buttons.retry')}
-                    </Button>
-                  </Callout>
+                  <Box width='x368' maxWidth='100%'>
+                    <Callout type='danger'>
+                      <Box marginBlockEnd='x8'>{loadError}</Box>
+                      <Button size='small' onClick={handleRefresh}>
+                        {t('logViewer.buttons.retry')}
+                      </Button>
+                    </Callout>
+                  </Box>
                 </Box>
               )}
               {!isLoading && !loadError && visibleLogs.length === 0 && (

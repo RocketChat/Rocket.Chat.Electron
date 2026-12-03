@@ -190,10 +190,11 @@ export const UiPreviewHistoryItem = ({
         display='flex'
         alignItems='center'
         flexShrink={0}
+        gap='x4'
         marginInlineStart={8}
       >
         <Button
-          small
+          size='small'
           loading={busy === 'apply'}
           disabled={busy !== null}
           onClick={handleApply}
@@ -201,8 +202,7 @@ export const UiPreviewHistoryItem = ({
           {t('settings.options.uiPreview.apply')}
         </Button>
         <IconButton
-          small
-          marginInlineStart={4}
+          size='small'
           icon='refresh'
           title={t('settings.options.uiPreview.refresh')}
           aria-label={t('settings.options.uiPreview.refresh')}
@@ -210,8 +210,7 @@ export const UiPreviewHistoryItem = ({
           onClick={handleRefresh}
         />
         <IconButton
-          small
-          marginInlineStart={4}
+          size='small'
           icon='trash'
           title={t('settings.options.uiPreview.remove')}
           aria-label={t('settings.options.uiPreview.remove')}

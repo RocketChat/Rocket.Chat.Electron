@@ -234,12 +234,13 @@ export const LogViewerSidebar = ({
                   >
                     {label}
                   </Box>
-                  <ToggleSwitch
-                    flexShrink={0}
-                    checked={checked}
-                    onChange={onToggle}
-                    aria-label={label}
-                  />
+                  <Box flexShrink={0}>
+                    <ToggleSwitch
+                      checked={checked}
+                      onChange={onToggle}
+                      aria-label={label}
+                    />
+                  </Box>
                 </Box>
               ))}
             </FilterSection>

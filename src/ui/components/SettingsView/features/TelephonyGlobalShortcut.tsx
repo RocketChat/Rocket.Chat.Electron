@@ -1,4 +1,10 @@
-import { Box, Button, FieldHint, TextInput } from '@rocket.chat/fuselage';
+import {
+  Box,
+  Button,
+  FieldError,
+  FieldHint,
+  TextInput,
+} from '@rocket.chat/fuselage';
 import type { KeyboardEvent } from 'react';
 import { useCallback, useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -169,7 +175,7 @@ export const TelephonyGlobalShortcut = (
       description={t('settings.options.telephonyShortcut.description')}
     >
       <Box display='flex' flexDirection='column' flexGrow={1}>
-        <Box display='flex' alignItems='center'>
+        <Box display='flex' alignItems='center' gap='x8'>
           <TextInput
             id={shortcutInputId}
             data-testid='telephony-shortcut-input'
@@ -190,7 +196,6 @@ export const TelephonyGlobalShortcut = (
             disabled={!isTelephonyEnabled}
             type='button'
             onClick={handleSave}
-            marginInlineStart='x8'
           >
             {t('settings.options.telephonyShortcut.save')}
           </Button>
@@ -199,20 +204,17 @@ export const TelephonyGlobalShortcut = (
             disabled={!isTelephonyEnabled}
             type='button'
             onClick={handleClear}
-            marginInlineStart='x8'
           >
             {t('settings.options.telephonyShortcut.clear')}
           </Button>
         </Box>
 
         {telephonyGlobalShortcutRegistrationStatus.error && (
-          <FieldHint color='danger'>
+          <FieldError>
             {telephonyGlobalShortcutRegistrationStatus.error}
-          </FieldHint>
+          </FieldError>
         )}
-        {validationError && (
-          <FieldHint color='danger'>{validationError}</FieldHint>
-        )}
+        {validationError && <FieldError>{validationError}</FieldError>}
         {isRegistered && (
           <FieldHint>
             {t('settings.options.telephonyShortcut.registered')}

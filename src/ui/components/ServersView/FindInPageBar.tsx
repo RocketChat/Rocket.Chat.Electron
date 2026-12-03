@@ -86,21 +86,21 @@ export const FindInPageBar = ({
       />
       <IconButton
         icon='chevron-up'
-        small
+        size='small'
         title={t('findInPage.previous')}
         aria-label={t('findInPage.previous')}
         onClick={onPrevious}
       />
       <IconButton
         icon='chevron-down'
-        small
+        size='small'
         title={t('findInPage.next')}
         aria-label={t('findInPage.next')}
         onClick={onNext}
       />
       <IconButton
         icon='cross'
-        small
+        size='small'
         title={t('findInPage.close')}
         aria-label={t('findInPage.close')}
         onClick={onClose}

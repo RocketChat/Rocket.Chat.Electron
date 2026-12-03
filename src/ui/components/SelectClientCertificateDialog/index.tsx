@@ -95,8 +95,7 @@ export const SelectClientCertificateDialog = () => {
                           </Box>
                         </Box>
                         <Button
-                          primary
-                          flexShrink={1}
+                          variant='primary'
                           onClick={handleSelect(certificate)}
                         >
                           {t('dialog.selectClientCertificate.select')}

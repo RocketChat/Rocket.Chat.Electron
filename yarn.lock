@@ -4112,25 +4112,25 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rocket.chat/css-in-js@npm:~0.33.1, @rocket.chat/css-in-js@npm:~0.33.2":
-  version: 0.33.3
-  resolution: "@rocket.chat/css-in-js@npm:0.33.3"
+"@rocket.chat/css-in-js@npm:~0.34.0":
+  version: 0.34.0
+  resolution: "@rocket.chat/css-in-js@npm:0.34.0"
   dependencies:
     "@emotion/hash": "npm:^0.9.2"
-    "@rocket.chat/css-supports": "npm:~0.31.27"
-    "@rocket.chat/memo": "npm:~0.31.26"
-    "@rocket.chat/stylis-logical-props-middleware": "npm:~0.31.27"
+    "@rocket.chat/css-supports": "npm:~0.32.0"
+    "@rocket.chat/memo": "npm:~0.32.0"
+    "@rocket.chat/stylis-logical-props-middleware": "npm:~0.32.0"
     stylis: "npm:~4.4.0"
-  checksum: 10/d424cf7ce4f75c82cdd5c02cda56e4d812bb2208a4902d3985505db0339fe07b577eef459232196475b44e2d793ed00aac530a2092197c91ceba7154e802111a
+  checksum: 10/58537b9063cff052dcfddc02fa0ab38a27a265cea5f3e96a52d859a46d47301de9373299caba63ee47582071f1bc48b3898c6c4391c2813fd6bbfca1f544ca43
   languageName: node
   linkType: hard
 
-"@rocket.chat/css-supports@npm:~0.31.27":
-  version: 0.31.27
-  resolution: "@rocket.chat/css-supports@npm:0.31.27"
+"@rocket.chat/css-supports@npm:~0.32.0":
+  version: 0.32.0
+  resolution: "@rocket.chat/css-supports@npm:0.32.0"
   dependencies:
-    "@rocket.chat/memo": "npm:~0.31.26"
-  checksum: 10/2fa2201869702d3ba1a68114327dd98dd8a274be48265fadd3530aec9ed60480605786d3d19cf3913364a8247e9220e3531a264df2d7f5d23c3489f114ae32e2
+    "@rocket.chat/memo": "npm:~0.32.0"
+  checksum: 10/b840935e8330d8ffeb325cf9bd0356b1254cc3f66526abec026991844c551cc3a683fe668afe5eba86e29f59c84acee6fa0b5eaa9d5927f6fceef368c861076e
   languageName: node
   linkType: hard
 
@@ -4172,6 +4172,13 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@rocket.chat/emitter@npm:~0.34.0":
+  version: 0.34.0
+  resolution: "@rocket.chat/emitter@npm:0.34.0"
+  checksum: 10/1cf1fa25ccac9966e5fe027c4f98980fdfe8a4b53e833018db38604289f0301776efee67c02d7f7b10d34d1177f40b1865ea4f36e31cc4ae46e99ec5a1ca91d6
+  languageName: node
+  linkType: hard
+
 "@rocket.chat/eslint-config@npm:~0.7.0":
   version: 0.7.0
   resolution: "@rocket.chat/eslint-config@npm:0.7.0"
@@ -4194,14 +4201,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rocket.chat/fuselage-hooks@npm:0.43.1":
-  version: 0.43.1
-  resolution: "@rocket.chat/fuselage-hooks@npm:0.43.1"
+"@rocket.chat/fuselage-hooks@npm:0.44.1":
+  version: 0.44.1
+  resolution: "@rocket.chat/fuselage-hooks@npm:0.44.1"
+  dependencies:
+    "@rocket.chat/emitter": "npm:~0.34.0"
+    "@rocket.chat/fuselage-tokens": "npm:^0.37.0"
   peerDependencies:
-    "@rocket.chat/emitter": "*"
-    "@rocket.chat/fuselage-tokens": "*"
     react: "*"
-  checksum: 10/623225c53dd2f81ae6283222d605db286fccbb695e762d2a6fbc70eb3a5f00e1e6f1759bf81a2bd5b898e758605154b273051cd00ba170fdf572d3320ea0ed14
+  checksum: 10/988ef5cc9700240e063c03518db96605094fae10c25caa702e5f5d42a8c6420c141efc674cfb574899be3428f6b7465fcfe45a3f9299121d30fec9e8ddf58826
   languageName: node
   linkType: hard
 
@@ -4219,46 +4227,46 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rocket.chat/fuselage-tokens@npm:^0.36.0":
-  version: 0.36.0
-  resolution: "@rocket.chat/fuselage-tokens@npm:0.36.0"
-  checksum: 10/d8a5f641c11b60b9d9ed107254dfb799988dbb0f2de4e688e9f02a64472fb04d13111e8a8e108a91a829e402cb3f9996a23dd6283889765ca058e5f273f7997a
+"@rocket.chat/fuselage-tokens@npm:^0.37.0":
+  version: 0.37.0
+  resolution: "@rocket.chat/fuselage-tokens@npm:0.37.0"
+  checksum: 10/56162c99bcac37194bb10046eded97955d2b6f2fe2bab01cf63af266005a16090de500e302823f70a87d596c2a164467ef3e23621e7d19aa20b8db60518418a3
   languageName: node
   linkType: hard
 
-"@rocket.chat/fuselage@npm:0.96.0":
-  version: 0.96.0
-  resolution: "@rocket.chat/fuselage@npm:0.96.0"
+"@rocket.chat/fuselage@npm:2.0.0":
+  version: 2.0.0
+  resolution: "@rocket.chat/fuselage@npm:2.0.0"
   dependencies:
-    "@rocket.chat/css-in-js": "npm:~0.33.1"
-    "@rocket.chat/fuselage-tokens": "npm:^0.36.0"
-    "@rocket.chat/memo": "npm:~0.31.25"
+    "@rocket.chat/css-in-js": "npm:~0.34.0"
+    "@rocket.chat/fuselage-tokens": "npm:^0.37.0"
+    "@rocket.chat/memo": "npm:~0.32.0"
     invariant: "npm:^2.2.4"
     react-aria: "npm:~3.37.0"
     react-is: "npm:~19.2.8"
     react-keyed-flatten-children: "npm:~5.1.3"
     react-stately: "npm:~3.35.0"
   peerDependencies:
-    "@rocket.chat/fuselage-hooks": "*"
-    "@rocket.chat/icons": "*"
+    "@rocket.chat/fuselage-hooks": 0.44.1
+    "@rocket.chat/icons": 0.53.0
     react: "*"
     react-dom: "*"
     react-virtuoso: "*"
-  checksum: 10/0e6c19e981a884d6631902cf8f1e70ef7e341e95fb36396d29714096ad3bded61f1e6a85868c2cb3eef11a1bec80c45e8529fa8ca9488f4a5a9ce4a5fce6ffa5
+  checksum: 10/4e12f9f6e78241d12e45eb91997ad1f536554565a6a6445dc081ba4f77dd2995758101cea262fa06f80eb9c7857a8ff3e999f08df60590610b72685152aa2760
   languageName: node
   linkType: hard
 
-"@rocket.chat/icons@npm:0.51.0":
-  version: 0.51.0
-  resolution: "@rocket.chat/icons@npm:0.51.0"
-  checksum: 10/60389ef2e71e258a1506d195b9f573657f8c9f082e733739c8325958af46f3b42fd3bbe5e849b81a99af058ead352efa4a22fba7067e98fea70d42c92d398d8c
+"@rocket.chat/icons@npm:0.53.0":
+  version: 0.53.0
+  resolution: "@rocket.chat/icons@npm:0.53.0"
+  checksum: 10/fa61f9531e20b7dd56efc3a17d937416eabc8c262c212b633eb15f0e8a528fc83292bdb49497ffafb604eeb0e45c3c309c018cb513a8cc2ad2095fd3302878d3
   languageName: node
   linkType: hard
 
-"@rocket.chat/memo@npm:~0.31.25, @rocket.chat/memo@npm:~0.31.26":
-  version: 0.31.26
-  resolution: "@rocket.chat/memo@npm:0.31.26"
-  checksum: 10/6ac1be1faa92c8e3361b1d6b7582edb64e4c5e5a181b8c451ab1e3a6be9ecf3b685c51e6ec4696e1abfd3a5c969bfedc7adb78c4a6d74b22f896c30dbdab836e
+"@rocket.chat/memo@npm:~0.32.0":
+  version: 0.32.0
+  resolution: "@rocket.chat/memo@npm:0.32.0"
+  checksum: 10/aa2845f4be3b0446406590e0f861abe13f03353236339e28108f3975fd2cee8df0148e6423524394c7994bc64dcea0a569a77868dd71c2f989f3539fd5b1e417
   languageName: node
   linkType: hard
 
@@ -4271,14 +4279,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@rocket.chat/stylis-logical-props-middleware@npm:~0.31.27":
-  version: 0.31.27
-  resolution: "@rocket.chat/stylis-logical-props-middleware@npm:0.31.27"
+"@rocket.chat/stylis-logical-props-middleware@npm:~0.32.0":
+  version: 0.32.0
+  resolution: "@rocket.chat/stylis-logical-props-middleware@npm:0.32.0"
   dependencies:
-    "@rocket.chat/css-supports": "npm:~0.31.27"
+    "@rocket.chat/css-supports": "npm:~0.32.0"
   peerDependencies:
     stylis: ~4.4.0
-  checksum: 10/37775eba8cf5b89d223ae809ba7bda0e5888d33d90e7f2153ed301046f667b718f88ccc3e9ed672a4b5aed2abc48066fde9fde1210e5fd9e097cfee2d90357ea
+  checksum: 10/7f1126ca609ba0454015aba913d4e24e8edb394b7172fa3df6a38101fcf766cb0366c9c786b1bcff4c0a0206f5494050942efd8f63b3a20b55e572488d00792b
   languageName: node
   linkType: hard
 
@@ -14703,13 +14711,13 @@ __metadata:
     "@fiahfy/icns-convert": "npm:~0.0.12"
     "@fiahfy/ico-convert": "npm:~0.0.12"
     "@kayahr/jest-electron-runner": "npm:29.14.0"
-    "@rocket.chat/css-in-js": "npm:~0.33.2"
+    "@rocket.chat/css-in-js": "npm:~0.34.0"
     "@rocket.chat/desktop-api": "npm:~1.1.0"
     "@rocket.chat/eslint-config": "npm:~0.7.0"
-    "@rocket.chat/fuselage": "npm:0.96.0"
-    "@rocket.chat/fuselage-hooks": "npm:0.43.1"
+    "@rocket.chat/fuselage": "npm:2.0.0"
+    "@rocket.chat/fuselage-hooks": "npm:0.44.1"
     "@rocket.chat/fuselage-polyfills": "npm:~0.31.25"
-    "@rocket.chat/icons": "npm:0.51.0"
+    "@rocket.chat/icons": "npm:0.53.0"
     "@rocket.chat/prettier-config": "npm:~0.31.25"
     "@rollup/plugin-babel": "npm:~6.0.4"
     "@rollup/plugin-commonjs": "npm:~25.0.7"

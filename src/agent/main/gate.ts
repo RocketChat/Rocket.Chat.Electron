@@ -341,8 +341,11 @@ const listsIn = (value: unknown): unknown[][] => {
   return Object.values(value).flatMap(listsIn);
 };
 
-/** How many items of the largest list in a JSON result fit in `limit` characters. Null when it has no list. */
-const itemsThatFit = (text: string, limit: number) => {
+/**
+ * The largest list in a JSON result, and how many of its items fit in `limit` characters,
+ * from its start or from its end. Null when the result has no list.
+ */
+const itemsThatFit = (text: string, limit: number, fromEnd: boolean) => {
   let data: unknown;
   try {
     data = JSON.parse(text);
@@ -351,35 +354,52 @@ const itemsThatFit = (text: string, limit: number) => {
   }
   const [list] = listsIn(data)
     .filter((items) => items.length > 1)
-    .map((items) => ({
-      count: items.length,
-      size: JSON.stringify(items).length,
-    }))
+    .map((items) => ({ items, size: JSON.stringify(items).length }))
     .sort((a, b) => b.size - a.size);
   if (!list) return null;
-  const perItem = list.size / list.count;
-  // shortcut: the average item size gives the count; a read that still does not fit gets a new count.
-  const fit = Math.floor((limit - (text.length - list.size)) / perItem);
+  // A pretty-printed result is larger than its compact form in the same proportion.
+  const scale = text.length / JSON.stringify(data).length;
+  let used = (JSON.stringify(data).length - list.size + 2) * scale;
+  let fit = 0;
+  for (const item of fromEnd ? [...list.items].reverse() : list.items) {
+    used += (JSON.stringify(item).length + 1) * scale;
+    if (used > limit) break;
+    fit += 1;
+  }
   return {
-    count: list.count,
-    perItem: Math.round(perItem),
-    fit: Math.min(Math.max(fit, 0), list.count - 1),
+    data,
+    items: list.items,
+    perItem: Math.round(list.size / list.items.length),
+    fit: Math.min(fit, list.items.length - 1),
   };
 };
 
-/** Whether a tool takes a `count` and an `offset`, to page a list that does not fit. */
-type ToolPaging = { count: boolean; offset: boolean };
+/**
+ * How the agent reads the rest of a list that does not fit: whether the list ends with the
+ * newest items, which are the ones to keep, and the sentence that says how to read the rest.
+ */
+type ToolPaging = {
+  newestLast: boolean;
+  rest: (loaded: number, data: unknown) => string;
+};
+
+const restByOffset =
+  (start = 0) =>
+  (loaded: number) =>
+    `For the rest, call the tool again with an offset of ${start + loaded}.`;
+
+// Room for the note that says what a partly loaded result leaves out.
+const NOTE_ROOM = 400;
 
 /**
- * Keeps a tool result within `limit` characters. A list result that does not fit is not
- * loaded: the agent gets its size and the count that fits, and chooses the next read. Other
- * text keeps its start.
+ * Keeps a tool result within `limit` characters. A list result that does not fit loads the
+ * items that fit, and a note tells the agent how to read the rest. Other text keeps its start.
  */
 export const capResult = (
   response: JsonRpcResponse | null,
   limit = MAX_RESULT_CHARS,
   reason = `the ${MAX_RESULT_CHARS} characters that one result can show`,
-  paging: ToolPaging = { count: true, offset: true }
+  paging: ToolPaging = { newestLast: false, rest: restByOffset() }
 ): JsonRpcResponse | null => {
   const result = response?.result as
     | { content?: ResultBlock[]; isError?: boolean }
@@ -393,25 +413,48 @@ export const capResult = (
   const first = blocks.find((block) => typeof block.text === 'string');
   const others = total - (first ? size(first) : 0);
   const list =
-    first && others < limit
-      ? itemsThatFit(String(first.text), limit - others)
+    first && others + NOTE_ROOM < limit
+      ? itemsThatFit(
+          String(first.text),
+          limit - others - NOTE_ROOM,
+          paging.newestLast
+        )
       : null;
-  if (list) {
-    // Only the arguments the tool declares: the workspace refuses any other.
-    const ways = [
-      paging.count && `a count of ${list.fit} or less`,
-      paging.offset && 'a later offset',
-      'a narrower query or time',
-    ].filter(Boolean);
-    const next =
-      list.fit > 0
-        ? `About ${list.fit} items fit. Call the tool again with ${ways.slice(0, -1).join(', ')}${ways.length > 1 ? ' or ' : ''}${ways[ways.length - 1]}.`
-        : 'Not even one item fits. Answer with what you have read, and say what you did not check.';
+  if (list && list.fit === 0) {
     return {
       ...response,
-      result: toolError(
-        `[Not loaded: this read returned ${list.count} items in ${total} characters, about ${list.perItem} for each item, more than ${reason}. ${next}]`
-      ),
+      result: {
+        content: [
+          {
+            type: 'text',
+            text: `[Not loaded: this read returned ${list.items.length} items in ${total} characters, about ${list.perItem} for each item, more than ${reason}. Not even one item fits. Answer with what you have read, and say what you did not check.]`,
+          },
+        ],
+      },
+    };
+  }
+  if (list) {
+    const count = list.items.length;
+    if (paging.newestLast) list.items.splice(0, count - list.fit);
+    else list.items.splice(list.fit);
+    const rest = `Only the ${paging.newestLast ? 'newest' : 'first'} ${list.fit} items are loaded. ${paging.rest(list.fit, list.data)}`;
+    return {
+      ...response,
+      // Without the structured copy of the full result, which the loaded part no longer matches.
+      result: {
+        isError: result?.isError,
+        content: [
+          ...blocks.map((block) =>
+            block === first
+              ? { ...block, text: JSON.stringify(list.data) }
+              : block
+          ),
+          {
+            type: 'text',
+            text: `[Partly loaded: this read returned ${count} items in ${total} characters, more than ${reason}. ${rest}]`,
+          },
+        ],
+      },
     };
   }
 
@@ -469,15 +512,56 @@ export const createGate = ({
     if (people.length > 0) onSeenPeople(people);
   };
 
-  const pagingOf = (tool: unknown): ToolPaging | undefined => {
+  const pagingOf = (
+    tool: unknown,
+    args?: Record<string, unknown>
+  ): ToolPaging => {
     const schema =
       typeof tool === 'string'
         ? upstreamSchemas.get(tool) ??
           HELPER_TOOLS.find(({ name }) => name === tool)?.inputSchema
         : undefined;
-    if (!schema) return undefined;
-    const declared = (schema.properties ?? {}) as Record<string, unknown>;
-    return { count: 'count' in declared, offset: 'offset' in declared };
+    // A tool that declares no arguments gets every argument, and the workspace's search pages with it.
+    const takesOffset = (properties?: Record<string, unknown>) =>
+      !properties || 'offset' in properties;
+    if (tool === 'recent_messages') {
+      return {
+        newestLast: true,
+        rest: () =>
+          'For older ones, read the room history with a time before the oldest loaded item.',
+      };
+    }
+    if (tool === 'open_url') {
+      // open_url cuts the replies of a thread, and only the thread tool reads the others.
+      const threadTool = 'get_chat_getThreadMessages';
+      const pagesReplies = takesOffset(
+        upstreamSchemas.get(threadTool)?.properties as
+          | Record<string, unknown>
+          | undefined
+      );
+      return {
+        newestLast: false,
+        rest: (loaded, data) => {
+          const threadId = (data as { thread?: { parent?: { id?: unknown } } })
+            ?.thread?.parent?.id;
+          if (typeof threadId !== 'string') {
+            return 'The rest did not load: answer with what loaded, and say what you did not check.';
+          }
+          return pagesReplies
+            ? `For the other replies, call ${threadTool} with tmid ${threadId} and an offset of ${loaded}.`
+            : 'This workspace cannot page the replies of a thread: answer with the replies that loaded, and say that the others did not load.';
+        },
+      };
+    }
+    return {
+      newestLast: false,
+      rest: takesOffset(
+        schema?.properties as Record<string, unknown> | undefined
+      )
+        ? restByOffset(Number(args?.offset) || 0)
+        : () =>
+            'For the rest, call the tool again with a narrower query or time.',
+    };
   };
 
   // The workspace refuses a read that sends an argument its tool schema does not declare.
@@ -905,14 +989,7 @@ export const createGate = ({
       if (helper) {
         onCall?.({ tool: name as string, allowed: true });
         try {
-          const response = capResult(
-            { jsonrpc: '2.0', id, result: await helper(args) },
-            undefined,
-            undefined,
-            pagingOf(name)
-          );
-          noteUrls(response?.result);
-          return response;
+          return { jsonrpc: '2.0', id, result: await helper(args) };
         } catch (error) {
           return {
             jsonrpc: '2.0',
@@ -935,29 +1012,12 @@ export const createGate = ({
         };
       }
       onCall?.({ tool: name, allowed: true });
-      const response = capResult(
-        await linkMessages(
-          withFailureText(
-            name,
-            await upstream(withDeclaredArguments(message, name))
-          )
-        ),
-        undefined,
-        undefined,
-        pagingOf(name)
+      return linkMessages(
+        withFailureText(
+          name,
+          await upstream(withDeclaredArguments(message, name))
+        )
       );
-      noteUrls(response?.result);
-      // A core tool answers with its JSON payload as the text of each content item.
-      for (const { text } of (
-        response?.result as { content?: { text?: unknown }[] } | undefined
-      )?.content ?? []) {
-        try {
-          if (typeof text === 'string') notePeople(JSON.parse(text));
-        } catch {
-          // A text that is not JSON names no person.
-        }
-      }
-      return response;
     }
 
     // Protocol messages and reads pass through unchanged; any other method is refused.
@@ -1018,12 +1078,29 @@ export const createGate = ({
       // Reads that run at the same time share what is left when each one ends.
       const { left, what, spent: why } = budget();
       if (left <= 0) return spent(message.id, why);
+      // One cut, to the smaller limit, so that its note counts the whole read.
       const response = capResult(
         answer,
-        left,
-        `the ${left} characters that ${what}`,
-        pagingOf(message.params?.name)
+        Math.min(left, MAX_RESULT_CHARS),
+        left < MAX_RESULT_CHARS
+          ? `the ${left} characters that ${what}`
+          : undefined,
+        pagingOf(
+          message.params?.name,
+          message.params?.arguments as Record<string, unknown> | undefined
+        )
       );
+      // Only what reaches the agent: the URLs it can cite and the people it can name.
+      noteUrls(response?.result);
+      for (const { text } of (
+        response?.result as { content?: { text?: unknown }[] } | undefined
+      )?.content ?? []) {
+        try {
+          if (typeof text === 'string') notePeople(JSON.parse(text));
+        } catch {
+          // A text that is not JSON names no person.
+        }
+      }
       const result = response?.result as
         | { content?: ResultBlock[] }
         | undefined;

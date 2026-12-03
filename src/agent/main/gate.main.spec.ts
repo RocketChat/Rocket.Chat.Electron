@@ -429,12 +429,12 @@ describe('createGate', () => {
     expect(budget.text).toContain('Reading budget of this turn');
   });
 
-  it('gives the size of a list result too large for the conversation, without loading it', async () => {
+  it('loads the newest messages that fit, and says that older ones are left out', async () => {
     const long = 'x'.repeat(MAX_RESULT_CHARS / 4);
     const { upstream } = fakeCore({
       get_channels_history: () => ({
-        messages: ['m1', 'm2', 'm3', 'm4', 'm5'].map((id) =>
-          message(id, '2026-11-20T10:00:00.000Z', { msg: long })
+        messages: ['m5', 'm4', 'm3', 'm2', 'm1'].map((id, index) =>
+          message(id, `2026-11-20T10:0${5 - index}:00.000Z`, { msg: long })
         ),
       }),
     });
@@ -448,9 +448,14 @@ describe('createGate', () => {
       content: { text: string }[];
       isError?: boolean;
     };
-    expect(result.isError).toBe(true);
-    expect(result.content[0].text).toMatch(
-      /^\[Not loaded: this read returned 5 items in \d+ characters, about \d+ for each item, more than the 40000 characters that one result can show\. About 3 items fit\. Call the tool again with a count of 3 or less/
+    // The user sees a partly loaded read as a finished call, not as a failure.
+    expect(result.isError).toBeUndefined();
+    const loaded = JSON.parse(result.content[0].text).messages.map(
+      ({ id }: { id: string }) => id
+    );
+    expect(loaded).toEqual(['m3', 'm4', 'm5']);
+    expect(result.content[1].text).toMatch(
+      /^\[Partly loaded: this read returned 5 items in \d+ characters, more than the 40000 characters that one result can show\. Only the newest 3 items are loaded\./
     );
   });
 
@@ -969,10 +974,16 @@ describe('turn read budget', () => {
       .join('\n');
   const isError = (response: JsonRpcResponse | null) =>
     Boolean((response?.result as { isError?: boolean } | undefined)?.isError);
-  const fitCount = (answer: string) =>
-    Number(/a count of (\d+) or less/.exec(answer)?.[1]);
+  const isLoaded = (response: JsonRpcResponse | null) =>
+    !isError(response) && !text(response).startsWith('[Not loaded');
+  const nextOffset = (answer: string) =>
+    Number(/an offset of (\d+)/.exec(answer)?.[1]);
+  const loadedRooms = (response: JsonRpcResponse | null) =>
+    JSON.parse(text(response).split('\n')[0]).rooms as unknown[];
+  const isPartial = (response: JsonRpcResponse | null) =>
+    text(response).includes('[Partly loaded:');
 
-  it('loads the reads that fit, and gives the agent the size of a read that does not', async () => {
+  it('loads the part of a read that fits, and gives the offset of the rest', async () => {
     const { upstream } = fakeCore({ get_rooms_get: rooms });
     const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
     gate.startTurn();
@@ -983,23 +994,41 @@ describe('turn read budget', () => {
     );
 
     const answers: JsonRpcResponse[] = [];
-    while (answers.length < 20 && !isError(answers[answers.length - 1])) {
+    while (
+      answers.length < 20 &&
+      !isPartial(answers[answers.length - 1] ?? first)
+    ) {
       // eslint-disable-next-line no-await-in-loop -- each read must see the reads before it
       answers.push((await gate.handle(call('get_rooms_get')))!);
     }
-    const report = text(answers[answers.length - 1]);
-    // Nothing of the read that does not fit reaches the agent.
-    expect(report).not.toContain('xxxx');
-    expect(report).toContain('[Not loaded: this read returned 30 items in');
+    const partial = answers[answers.length - 1];
+    const report = text(partial);
+    expect(report).toContain('[Partly loaded: this read returned 30 items in');
     expect(report).toContain('left in the reading budget of this turn');
-    const count = fitCount(report);
+    // The offset of the rest starts after the last loaded item.
+    const count = loadedRooms(partial).length;
     expect(count).toBeGreaterThan(0);
     expect(count).toBeLessThan(30);
+    expect(nextOffset(report)).toBe(count);
+  });
 
-    // The count it gives fits.
-    const smaller = await gate.handle(call('get_rooms_get', { count }));
-    expect(isError(smaller)).toBe(false);
-    expect(JSON.parse(text(smaller).split('\n')[0]).rooms).toHaveLength(count);
+  it('loads only what fits when the first items are the largest, and continues the offset', async () => {
+    const shrinking = (args: { count?: number }) => ({
+      rooms: Array.from({ length: args.count ?? 60 }, (_, index) => ({
+        _id: `R${index}`,
+        description: 'x'.repeat(index < 30 ? 2_000 : 10),
+      })),
+    });
+    const { upstream } = fakeCore({ get_rooms_get: shrinking });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const response = await gate.handle(call('get_rooms_get', { offset: 10 }));
+
+    const count = loadedRooms(response).length;
+    expect(count).toBeGreaterThan(0);
+    expect(count).toBeLessThan(30);
+    expect(nextOffset(text(response))).toBe(10 + count);
+    expect(text(response).length).toBeLessThanOrEqual(MAX_RESULT_CHARS);
   });
 
   it('ends a turn whose budget is spent, and starts again on the next turn', async () => {
@@ -1007,19 +1036,21 @@ describe('turn read budget', () => {
     const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
     gate.startTurn();
 
-    let count = 30;
     let answer = '';
-    for (let read = 0; read < 60 && count > 0; read++) {
+    for (
+      let read = 0;
+      read < 60 && !answer.includes('Answer with what you have read');
+      read++
+    ) {
       // eslint-disable-next-line no-await-in-loop -- each read must see the reads before it
-      answer = text(await gate.handle(call('get_rooms_get', { count })));
-      if (answer.startsWith('[Not loaded')) count = fitCount(answer) || 0;
+      answer = text(await gate.handle(call('get_rooms_get')));
     }
     expect(answer).toMatch(/Not even one item fits|This turn already read/);
     expect(answer).toContain('Answer with what you have read');
 
     gate.startTurn();
     const next = await gate.handle(call('get_rooms_get'));
-    expect(isError(next)).toBe(false);
+    expect(isLoaded(next)).toBe(true);
   });
 
   it('offers only the paging arguments that the tool declares', async () => {
@@ -1048,9 +1079,9 @@ describe('turn read budget', () => {
 
     const report = text(await gate.handle(call('get_subscriptions_get')));
 
-    expect(report).toContain('[Not loaded: this read returned 60 items');
+    expect(report).toContain('[Partly loaded: this read returned 60 items');
     expect(report).toContain(
-      'Call the tool again with a narrower query or time.'
+      'For the rest, call the tool again with a narrower query or time.'
     );
     expect(report).not.toMatch(/count of|offset/);
   });
@@ -1063,17 +1094,61 @@ describe('turn read budget', () => {
     gate.noteContext(150_000, 200_000);
 
     const first = await gate.handle(call('get_rooms_get', { count: 20 }));
-    expect(isError(first)).toBe(false);
-    const report = text(
-      await gate.handle(call('get_rooms_get', { count: 20 }))
-    );
-    expect(report).toContain("that the model's context can still take");
-    expect(fitCount(report)).toBeLessThan(20);
+    expect(isLoaded(first)).toBe(true);
+    const second = await gate.handle(call('get_rooms_get', { count: 20 }));
+    expect(text(second)).toContain("that the model's context can still take");
+    expect(loadedRooms(second).length).toBeLessThan(20);
 
     // A compaction frees the context, and the next report says so.
     gate.noteContext(10_000, 200_000);
     const after = await gate.handle(call('get_rooms_get', { count: 20 }));
-    expect(isError(after)).toBe(false);
+    expect(isLoaded(after)).toBe(true);
+  });
+
+  it('counts the whole read in the note when the budget left is under one result', async () => {
+    const { upstream } = fakeCore({ get_rooms_get: rooms });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+    gate.startTurn();
+    // 30000 characters stay, less than the 40000 of one result.
+    gate.noteContext(150_000, 200_000);
+
+    const response = await gate.handle(call('get_rooms_get', { count: 100 }));
+
+    expect(text(response)).toContain(
+      '[Partly loaded: this read returned 100 items in'
+    );
+    expect(text(response)).toContain("that the model's context can still take");
+    expect(nextOffset(text(response))).toBe(loadedRooms(response).length);
+  });
+
+  it('points a long thread of open_url to the thread tool for the other replies', async () => {
+    const { upstream } = fakeCore({
+      get_chat_getMessage: (args) => ({
+        message: message(args.msgId, '2026-11-20T10:00:00.000Z', {
+          tcount: 100,
+        }),
+      }),
+      get_chat_getThreadMessages: () => ({
+        messages: Array.from({ length: 100 }, (_, index) =>
+          message(`r${index}`, '2026-11-20T10:01:00.000Z', {
+            tmid: 'T1',
+            msg: 'x'.repeat(1_000),
+          })
+        ),
+      }),
+    });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const response = await gate.handle(
+      call('open_url', { url: `${WORKSPACE}/channel/general?msg=T1` })
+    );
+
+    const loaded = JSON.parse(text(response).split('\n')[0]).thread.replies;
+    expect(loaded.length).toBeGreaterThan(0);
+    expect(loaded.length).toBeLessThan(100);
+    expect(text(response)).toContain(
+      `For the other replies, call get_chat_getThreadMessages with tmid T1 and an offset of ${loaded.length}.`
+    );
   });
 
   it('shares the budget between reads that run at the same time', async () => {
@@ -1085,9 +1160,15 @@ describe('turn read budget', () => {
       Array.from({ length: 15 }, () => gate.handle(call('get_rooms_get')))
     );
 
-    const loaded = answers.filter((answer) => !isError(answer));
+    const loaded = answers.filter(isLoaded);
     expect(loaded.length).toBeLessThan(15);
-    const read = loaded.reduce((sum, answer) => sum + text(answer).length, 0);
+    // The budget line that ends each result is not workspace text.
+    const read = loaded.reduce(
+      (sum, answer) =>
+        sum +
+        text(answer).replace(/\n\[Reading budget of this turn:.*$/, '').length,
+      0
+    );
     expect(read).toBeLessThanOrEqual(TURN_READ_BUDGET);
   });
 });

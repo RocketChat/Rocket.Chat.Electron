@@ -585,5 +585,8 @@
     "exceptionExpires": "Vanhenee: {{date}}",
     "moreExceptions": "... ja {{count}} muuta",
     "noExceptions": "Versiopoikkeuksia ei ole määritetty"
+  },
+  "notifications": {
+    "reply": "Vastaa"
   }
 }

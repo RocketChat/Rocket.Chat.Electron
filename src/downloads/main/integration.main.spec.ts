@@ -1,8 +1,9 @@
 import type { DownloadItem, Event, WebContents } from 'electron';
-import { clipboard, shell, webContents } from 'electron';
+import { clipboard, shell } from 'electron';
 
 import { handle as mockHandle } from '../../ipc/main';
 import { createMainReduxStore, dispatch, select } from '../../store';
+import { getWebContentsByServerUrl } from '../../ui/main/serverView';
 import {
   DOWNLOAD_CREATED,
   DOWNLOAD_REMOVED,
@@ -28,9 +29,10 @@ jest.mock('electron', () => ({
   shell: {
     showItemInFolder: jest.fn(),
   },
-  webContents: {
-    getAllWebContents: jest.fn(() => []),
-  },
+}));
+
+jest.mock('../../ui/main/serverView', () => ({
+  getWebContentsByServerUrl: jest.fn(),
 }));
 
 // Mock IPC handler
@@ -107,10 +109,12 @@ describe('downloads integration tests', () => {
     it('should handle complete download lifecycle', async () => {
       const mockEvent = createMockEvent();
 
-      // Setup webContents for tracking
-      const webContentsMock = webContents as jest.Mocked<typeof webContents>;
       const mockWC = createMockWebContents();
-      webContentsMock.getAllWebContents.mockReturnValue([mockWC] as any);
+      jest
+        .mocked(getWebContentsByServerUrl)
+        .mockImplementation((url) =>
+          url === 'https://open.rocket.chat' ? mockWC : undefined
+        );
 
       // Create a download item
       const mockItem = createMockDownloadItem();
@@ -131,6 +135,11 @@ describe('downloads integration tests', () => {
         if (typeof selector === 'function') {
           return selector({
             servers: [
+              {
+                url: 'https://other.example',
+                title: 'Unattached workspace',
+                webContentsId: mockWC.id,
+              },
               {
                 url: 'https://open.rocket.chat',
                 title: 'Rocket.Chat Community',
@@ -334,14 +343,15 @@ describe('downloads integration tests', () => {
     it('should handle multiple simultaneous downloads', async () => {
       const mockEvent = createMockEvent();
 
-      // Mock webContents for tracking
-      const webContentsMock = webContents as jest.Mocked<typeof webContents>;
       const mockWC1 = createMockWebContents(123);
       const mockWC2 = createMockWebContents(456);
-      webContentsMock.getAllWebContents.mockReturnValue([
-        mockWC1,
-        mockWC2,
-      ] as any);
+      const workspaces = new Map([
+        ['https://server1.com', mockWC1],
+        ['https://server2.com', mockWC2],
+      ]);
+      jest
+        .mocked(getWebContentsByServerUrl)
+        .mockImplementation((url) => workspaces.get(url));
 
       // Mock store with multiple servers
       (select as jest.MockedFunction<typeof select>).mockImplementation(
@@ -385,6 +395,7 @@ describe('downloads integration tests', () => {
         type: DOWNLOAD_CREATED,
         payload: expect.objectContaining({
           fileName: 'file1.pdf',
+          serverUrl: 'https://server1.com',
         }),
       });
 
@@ -392,6 +403,7 @@ describe('downloads integration tests', () => {
         type: DOWNLOAD_CREATED,
         payload: expect.objectContaining({
           fileName: 'file2.jpg',
+          serverUrl: 'https://server2.com',
         }),
       });
     });

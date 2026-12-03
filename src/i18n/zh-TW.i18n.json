@@ -99,6 +99,9 @@
     "back": "返回"
   },
   "downloads": {
+    "item": {
+      "retryFailed": "請開啟原始訊息並重新下載檔案。"
+    },
     "empty": {
       "title": "尚無下載項目",
       "subtitle": "您下載的檔案將會顯示在這裡。"

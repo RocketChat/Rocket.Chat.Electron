@@ -132,6 +132,9 @@
     "back": "Wstecz"
   },
   "downloads": {
+    "item": {
+      "retryFailed": "Otwórz oryginalną wiadomość i pobierz plik ponownie."
+    },
     "empty": {
       "title": "Brak pobrań",
       "subtitle": "Pobrane pliki pojawią się tutaj."

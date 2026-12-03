@@ -1,9 +1,11 @@
+import { EventEmitter } from 'events';
 import path from 'path';
 
 import type { DownloadItem } from 'electron';
-import { app, webContents } from 'electron';
+import { app } from 'electron';
 import electronDl from 'electron-dl';
 
+import { handleWillDownloadEvent } from '../main';
 import { setupElectronDlWithTracking } from './setup';
 
 // Mock fs functions for directory validation
@@ -21,11 +23,11 @@ jest.mock('os', () => ({
 
 // Mock all dependencies with comprehensive mocking
 jest.mock('electron', () => ({
-  app: {
+  app: Object.assign(new (jest.requireActual('events').EventEmitter)(), {
     getPath: jest.fn(() => '/Users/test/Downloads'),
-  },
+  }),
   webContents: {
-    getAllWebContents: jest.fn(() => []),
+    getAllWebContents: () => [{ id: 11, isDestroyed: () => false }],
   },
 }));
 
@@ -72,10 +74,13 @@ jest.mock('../../notifications/preload', () => ({
 // Don't mock the setup module - we want to use the real implementation
 // but with mocked dependencies. The mocks above will handle the dependencies.
 
+afterEach(() => {
+  app.removeAllListeners('session-created');
+});
+
 describe('Download Folder Persistence', () => {
   let electronDlMock: jest.MockedFunction<typeof electronDl>;
   let appMock: jest.Mocked<typeof app>;
-  let webContentsMock: jest.Mocked<typeof webContents>;
 
   beforeEach(() => {
     // Clear all mocks
@@ -84,11 +89,9 @@ describe('Download Folder Persistence', () => {
     // Set up mocks
     electronDlMock = electronDl as jest.MockedFunction<typeof electronDl>;
     appMock = app as jest.Mocked<typeof app>;
-    webContentsMock = webContents as jest.Mocked<typeof webContents>;
 
     // Set up default mock behaviors
     appMock.getPath.mockReturnValue('/Users/test/Downloads');
-    webContentsMock.getAllWebContents.mockReturnValue([]);
     sharedMockStore.get.mockReturnValue('/Users/test/Downloads');
     sharedMockStore.set.mockReturnValue(undefined);
   });
@@ -458,24 +461,18 @@ describe('Download Folder Persistence', () => {
       }).not.toThrow();
     });
 
-    it('should handle missing webContents', () => {
-      expect(onStartedCallback).toBeDefined();
+    it('tracks the workspace that started the download with another window open', () => {
+      const session = new EventEmitter();
+      const source = { id: 3 };
+      const event = { defaultPrevented: false };
+      const item = createMockDownloadItem('minutes.bin');
 
-      webContentsMock.getAllWebContents.mockReturnValue([]);
-      const mockItem = createMockDownloadItem('test.pdf');
+      app.emit('session-created', session);
+      onStartedCallback(item);
+      session.emit('will-download', event, item, source);
 
-      expect(() => onStartedCallback(mockItem)).not.toThrow();
-    });
-
-    it('should handle webContents with missing isDestroyed method', () => {
-      expect(onStartedCallback).toBeDefined();
-
-      const mockWebContents = { id: 123 } as any;
-      webContentsMock.getAllWebContents.mockReturnValue([mockWebContents]);
-
-      const mockItem = createMockDownloadItem('test.pdf');
-
-      expect(() => onStartedCallback(mockItem)).not.toThrow();
+      expect(handleWillDownloadEvent).toHaveBeenCalledTimes(1);
+      expect(handleWillDownloadEvent).toHaveBeenCalledWith(event, item, source);
     });
 
     it('should handle path operations on malformed paths', () => {

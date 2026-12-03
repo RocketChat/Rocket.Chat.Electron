@@ -212,6 +212,7 @@
       }
     },
     "item": {
+      "retryFailed": "Nyissa meg az eredeti üzenetet, és töltse le újra a fájlt.",
       "cancel": "Mégse",
       "copyLink": "Hivatkozás másolása",
       "errored": "Letöltés megszakítva",

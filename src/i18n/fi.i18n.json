@@ -191,6 +191,7 @@
       }
     },
     "item": {
+      "retryFailed": "Avaa alkuperäinen viesti ja lataa tiedosto uudelleen.",
       "cancel": "Peruuta",
       "copyLink": "Kopioi linkki",
       "errored": "Lataus peruutettu",

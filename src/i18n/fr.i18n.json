@@ -191,6 +191,7 @@
       }
     },
     "item": {
+      "retryFailed": "Ouvrez le message d’origine et téléchargez à nouveau le fichier.",
       "cancel": "Annuler",
       "copyLink": "Copier le lien",
       "errored": "Téléchargement annulé",

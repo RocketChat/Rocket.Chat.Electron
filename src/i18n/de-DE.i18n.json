@@ -1000,5 +1000,8 @@
         "linux.xdg.callto": "Linux-xdg-mime leitet Click-to-Conference (callto:) an Rocket.Chat weiter"
       }
     }
+  },
+  "notifications": {
+    "reply": "Antworten"
   }
 }

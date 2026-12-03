@@ -575,5 +575,8 @@
     "exceptionExpires": "Истекает: {{date}}",
     "moreExceptions": "... и ещё {{count}}",
     "noExceptions": "Исключения для версий не настроены"
+  },
+  "notifications": {
+    "reply": "Ответить"
   }
 }

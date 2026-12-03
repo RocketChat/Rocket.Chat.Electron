@@ -366,10 +366,7 @@ export const ShortcutChip = styled.span`
   opacity: 0.7;
 `;
 
-/* Colors come from the Fuselage Badge variant tokens. The ghost variant is
-   deliberate: its background (stroke-dark) flips to a light gray in the dark
-   palette, keeping the badge visible on the dark tab strip, where the
-   server's secondary/level-1 badge color would blend in. Overriding the text
+/* Colors come from the Fuselage Badge variant tokens. Overriding the text
    color here once broke the badge by referencing a token that does not
    exist. */
 export const TabBadge = styled(Badge)`
@@ -382,7 +379,17 @@ export const TabBadge = styled(Badge)`
    The dot matches the macOS dock badge (dock.setBadge('•') renders its
    bullet at ~1/8 of the badge diameter → 2px inside the 16px badge) and
    uses currentColor so it follows the variant's font token. */
-export const UnreadDotBadge = styled(TabBadge)`
+/* Neutral badge for unread counts and dots. Fuselage 0.86 removed the
+   `ghost` Badge variant, so this points the default (secondary) variant's
+   theme variables at the token chain ghost used. Its background (stroke-dark)
+   flips to a light gray in the dark palette, keeping the badge visible on the
+   dark tab strip, where the secondary/level-1 badge color would blend in. */
+export const NeutralTabBadge = styled(TabBadge)`
+  --rcx-badge-colors-secondary-background-color: var(--rcx-color-stroke-dark);
+  --rcx-badge-colors-secondary-color: var(--rcx-color-font-pure-white);
+`;
+
+export const UnreadDotBadge = styled(NeutralTabBadge)`
   align-items: center;
 
   &::before {
@@ -399,7 +406,7 @@ export const UnreadDotBadge = styled(TabBadge)`
    Badge ships min-width/min-height of 1rem plus 2px/4px padding; without
    resetting the padding and the fixed box, an 8px dot renders as a 16x8
    pill. */
-export const UnreadDot = styled(TabBadge)`
+export const UnreadDot = styled(NeutralTabBadge)`
   width: 8px;
   min-width: 8px;
   height: 8px;
@@ -435,8 +442,8 @@ export const BadgeWrapper = styled.div`
 `;
 
 /* Same 16px footprint as TabBadge/Badge (min-width/min-height: 1rem), reusing
-   the Fuselage ghost badge token chain so the speaker reads as a sibling of
-   the mention/unread badges. The mute control keeps this neutral ghost badge
+   the neutral badge token chain (NeutralTabBadge) so the speaker reads as a sibling of
+   the mention/unread badges. The mute control keeps this neutral badge
    in both states — the Fuselage `volume` / `volume-off` glyph alone signals
    muted vs. unmuted. Red is reserved for the capture (rec) indicator, matching
    Chrome, which colors only camera/mic/screen capture and leaves audio
@@ -457,14 +464,8 @@ export const SpeakerButton = styled.span`
   border-radius: 9999px;
   box-shadow: 0 0 1px 1px rgba(0, 0, 0, 0.2);
   cursor: pointer;
-  background-color: var(
-    --rcx-badge-colors-ghost-background-color,
-    var(--rcx-color-stroke-dark, var(--rcx-color-neutral-700, #6c737a))
-  );
-  color: var(
-    --rcx-badge-colors-ghost-color,
-    var(--rcx-color-font-pure-white, #fff)
-  );
+  background-color: var(--rcx-color-stroke-dark);
+  color: var(--rcx-color-font-pure-white);
 `;
 
 /* The UI preview badge takes the bottom-right corner, below the mention/

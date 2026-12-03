@@ -6,6 +6,7 @@ import type { AgentWorkspaceRefusal, ParsedLink } from '../common';
 import { parseWorkspaceLink } from '../common';
 import type { AgentImage } from './images';
 import { isWorkspaceFile } from './images';
+import { KNOWN_TOOL_SCHEMAS } from './toolSchemas';
 
 export type JsonRpcId = string | number | null;
 
@@ -27,6 +28,29 @@ export type McpTool = {
   name: string;
   description?: string;
   inputSchema: Record<string, unknown>;
+};
+
+/**
+ * A read tool with the arguments of its route, when the workspace lists it with none. An older
+ * workspace lists every read tool as `{"type":"object"}`, and the agent then guesses the arguments.
+ */
+const withKnownSchema = (tool: McpTool): McpTool => {
+  const known = KNOWN_TOOL_SCHEMAS[tool.name];
+  if (!known || tool.inputSchema?.properties) return tool;
+  // A description that is only the route line gets the route's own summary.
+  const plain = !tool.description?.includes('\n');
+  return {
+    ...tool,
+    description:
+      plain && known.about
+        ? [tool.description, known.about].filter(Boolean).join('\n\n')
+        : tool.description,
+    inputSchema: {
+      type: 'object',
+      properties: known.properties,
+      ...(known.required && { required: known.required }),
+    },
+  };
 };
 
 /** Sends one JSON-RPC message to the workspace MCP; `null` for a notification. */
@@ -598,6 +622,55 @@ export const createGate = ({
     };
   };
 
+  // The workspace refuses a key that its route does not take, and does not say which key.
+  const withoutRefusedArguments = async (
+    message: JsonRpcRequest,
+    tool: string,
+    response: JsonRpcResponse | null
+  ): Promise<JsonRpcResponse | null> => {
+    const result = response?.result as
+      | { content?: { text?: unknown }[]; isError?: boolean }
+      | undefined;
+    const refusal = result?.isError
+      ? String(result.content?.[0]?.text ?? '')
+      : response?.error?.message ?? '';
+    const properties = upstreamSchemas.get(tool)?.properties as
+      | Record<string, unknown>
+      | undefined;
+    if (!properties || !/must NOT have additional properties/.test(refusal)) {
+      return response;
+    }
+    const args = (message.params?.arguments ?? {}) as Record<string, unknown>;
+    const dropped = Object.keys(args).filter((key) => !(key in properties));
+    if (dropped.length === 0) return response;
+    const retry = await upstream({
+      ...message,
+      params: {
+        ...message.params,
+        arguments: Object.fromEntries(
+          Object.entries(args).filter(([key]) => key in properties)
+        ),
+      },
+    });
+    const retried = retry?.result as
+      | { content?: { type?: string; text?: unknown }[]; isError?: boolean }
+      | undefined;
+    if (!retried?.content || retried.isError) return retry;
+    return {
+      ...retry,
+      result: {
+        ...retried,
+        content: [
+          ...retried.content,
+          {
+            type: 'text',
+            text: `[The workspace does not take ${dropped.map((key) => `\`${key}\``).join(', ')} for this tool, so the read ran without them.]`,
+          },
+        ],
+      },
+    } as JsonRpcResponse;
+  };
+
   // Calls a core read tool and returns its JSON payload, or throws its error text.
   const read = async (
     tool: string,
@@ -975,8 +1048,9 @@ export const createGate = ({
 
     if (message.method === 'tools/list') {
       const response = await upstream(message);
-      const tools = ((response?.result as { tools?: McpTool[] })?.tools ??
-        []) as McpTool[];
+      const tools = (
+        ((response?.result as { tools?: McpTool[] })?.tools ?? []) as McpTool[]
+      ).map(withKnownSchema);
       upstreamSchemas = new Map(
         tools.map((tool) => [tool.name, tool.inputSchema])
       );
@@ -1027,7 +1101,11 @@ export const createGate = ({
       return linkMessages(
         withFailureText(
           name,
-          await upstream(withDeclaredArguments(message, name))
+          await withoutRefusedArguments(
+            message,
+            name,
+            await upstream(withDeclaredArguments(message, name))
+          )
         )
       );
     }

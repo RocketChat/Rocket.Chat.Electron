@@ -7,10 +7,12 @@ import {
   createCoreMcpUpstream,
   createRestHistoryReader,
   createGate,
+  isReadTool,
   mcpRefusal,
   startGateServer,
   TURN_READ_BUDGET,
 } from './gate';
+import { KNOWN_TOOL_SCHEMAS } from './toolSchemas';
 
 const WORKSPACE = 'https://chat.example.com';
 
@@ -1209,6 +1211,152 @@ describe('turn read budget', () => {
       .filter((block) => !block.text.startsWith('[Reading budget'))
       .reduce((sum, block) => sum + block.text.length, 0);
     expect(read).toBeLessThanOrEqual(TURN_READ_BUDGET);
+  });
+});
+
+describe('read tools of a workspace that lists no arguments', () => {
+  // A workspace refuses a key its route does not take, in this form.
+  const refused = (id: JsonRpcRequest['id']): JsonRpcResponse => ({
+    jsonrpc: '2.0',
+    id: id ?? null,
+    result: {
+      isError: true,
+      content: [
+        {
+          type: 'text',
+          text: '{"success":false,"errorType":"error-invalid-params","error":"must NOT have additional properties"}',
+        },
+      ],
+    },
+  });
+  const workspace = (
+    tools: { name: string; inputSchema: object; description?: string }[]
+  ) => {
+    const calls: Record<string, unknown>[] = [];
+    const upstream: Upstream = jest.fn(
+      async (request: JsonRpcRequest): Promise<JsonRpcResponse | null> => {
+        if (request.method === 'tools/list') {
+          return { jsonrpc: '2.0', id: request.id ?? null, result: { tools } };
+        }
+        const args = (request.params?.arguments ?? {}) as Record<
+          string,
+          unknown
+        >;
+        calls.push(args);
+        return 'fields' in args || 'count' in args
+          ? refused(request.id)
+          : textResult(request.id, { messages: [] });
+      }
+    );
+    return { upstream, calls };
+  };
+  const listed = async (gate: ReturnType<typeof createGate>) =>
+    (
+      (await gate.handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' }))
+        ?.result as {
+        tools: { name: string; description?: string; inputSchema: any }[];
+      }
+    ).tools;
+
+  it('gives a tool listed with no arguments the arguments of its route', async () => {
+    const { upstream } = workspace([
+      {
+        name: 'get_chat_getThreadMessages',
+        description: 'GET /api/v1/chat.getThreadMessages (Chat)',
+        inputSchema: { type: 'object' },
+      },
+    ]);
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const tool = (await listed(gate)).find(
+      ({ name }) => name === 'get_chat_getThreadMessages'
+    );
+
+    expect(tool?.inputSchema.required).toEqual(['tmid']);
+    expect(Object.keys(tool?.inputSchema.properties)).toEqual(
+      expect.arrayContaining(['tmid', 'count', 'offset'])
+    );
+    expect(tool?.inputSchema.properties).not.toHaveProperty('fields');
+    expect(tool?.description).toBe(
+      `GET /api/v1/chat.getThreadMessages (Chat)\n\n${KNOWN_TOOL_SCHEMAS.get_chat_getThreadMessages.about}`
+    );
+  });
+
+  it('keeps the arguments and description that the workspace lists', async () => {
+    const inputSchema = {
+      type: 'object',
+      properties: { tmid: { type: 'string' } },
+      required: ['tmid'],
+    };
+    const description =
+      'GET /api/v1/chat.getThreadMessages (Chat)\n\nThe replies of a thread';
+    const { upstream } = workspace([
+      { name: 'get_chat_getThreadMessages', description, inputSchema },
+    ]);
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const [tool] = (await listed(gate)).filter(
+      ({ name }) => name === 'get_chat_getThreadMessages'
+    );
+
+    expect(tool).toEqual({
+      name: 'get_chat_getThreadMessages',
+      description,
+      inputSchema,
+    });
+  });
+
+  it('reads again without the arguments that the route does not take', async () => {
+    const { upstream, calls } = workspace([
+      { name: 'get_chat_getThreadMessages', inputSchema: { type: 'object' } },
+    ]);
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+    await listed(gate);
+
+    const response = await gate.handle(
+      call('get_chat_getThreadMessages', { tmid: 'T1', fields: '{"msg":1}' })
+    );
+
+    expect(calls).toEqual([
+      { tmid: 'T1', fields: '{"msg":1}' },
+      { tmid: 'T1' },
+    ]);
+    const result = response?.result as {
+      isError?: boolean;
+      content: { text: string }[];
+    };
+    expect(result.isError).toBeFalsy();
+    expect(result.content.map(({ text }) => text).join('\n')).toContain(
+      'The workspace does not take `fields` for this tool, so the read ran without them.'
+    );
+  });
+
+  it('reads once when every argument is one that the route takes', async () => {
+    const { upstream, calls } = workspace([
+      { name: 'get_chat_getThreadMessages', inputSchema: { type: 'object' } },
+    ]);
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+    await listed(gate);
+
+    // `count` is an argument of the route, so its refusal is the workspace's answer.
+    const response = await gate.handle(
+      call('get_chat_getThreadMessages', { tmid: 'T1', count: 5 })
+    );
+
+    expect(calls).toHaveLength(1);
+    expect((response?.result as { isError?: boolean }).isError).toBe(true);
+  });
+
+  it('knows only tools that the gate lets the agent read', () => {
+    const names = Object.keys(KNOWN_TOOL_SCHEMAS);
+
+    expect(names.length).toBeGreaterThan(40);
+    expect(names.filter((name) => !isReadTool(name))).toEqual([]);
+    for (const { properties, required = [] } of Object.values(
+      KNOWN_TOOL_SCHEMAS
+    )) {
+      expect(required.filter((key) => !(key in properties))).toEqual([]);
+    }
   });
 });
 

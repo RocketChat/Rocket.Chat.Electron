@@ -5,19 +5,14 @@ import { useSelector } from 'react-redux';
 
 import { dispatch } from '../../../store';
 import type { RootState } from '../../../store/rootReducer';
-import {
-  SIDE_BAR_ADD_NEW_SERVER_CLICKED,
-  SIDE_BAR_AGENT_BUTTON_CLICKED,
-} from '../../actions';
+import { SIDE_BAR_ADD_NEW_SERVER_CLICKED } from '../../actions';
 import { isDarwin } from '../../utils/platform';
-import { AgentActivityGlyph } from '../AgentView/AgentActivityGlyph';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { useServers } from '../hooks/useServers';
 import { useShellTheme } from '../hooks/useShellTheme';
 import { useSorting } from '../hooks/useSorting';
 import WorkspaceTab from './WorkspaceTab';
 import {
-  AgentButtonWrapper,
   TabBarButtonWrapper,
   DragSpacer,
   Strip,
@@ -48,32 +43,6 @@ export const TabBar = ({
   const isAddNewServersEnabled = useSelector(
     ({ isAddNewServersEnabled }: RootState) => isAddNewServersEnabled
   );
-
-  const isDeveloperModeEnabled = useSelector(
-    ({ isDeveloperModeEnabled }: RootState) => isDeveloperModeEnabled
-  );
-
-  const isAgentPanelOpen = useSelector(
-    ({ isAgentPanelOpen }: RootState) => isAgentPanelOpen
-  );
-  const agentActivity = useSelector(
-    ({ agentActivity }: RootState) => agentActivity
-  );
-  // A removed workspace hides its conversations, so it hides their marks too.
-  const agentStates = Object.values(agentActivity)
-    .filter(({ workspaceUrl }) =>
-      servers.some(({ url }) => url === workspaceUrl)
-    )
-    .map(({ state }) => state);
-  const isAgentWorking = agentStates.includes('working');
-  const isAgentWaiting = agentStates.includes('waiting');
-  const hasAgentUnread = agentStates.includes('unread');
-  const agentLabel = [
-    t('agent.title'),
-    ...(isAgentWaiting ? [t('agent.activity.waiting')] : []),
-    ...(isAgentWorking ? [t('agent.activity.working')] : []),
-    ...(hasAgentUnread ? [t('agent.activity.unread')] : []),
-  ];
 
   const isTransparentWindowEnabled = useSelector(
     ({ isTransparentWindowEnabled }: RootState) => isTransparentWindowEnabled
@@ -216,28 +185,6 @@ export const TabBar = ({
           </TabBarButtonWrapper>
         )}
       </TabList>
-      {isDeveloperModeEnabled && (
-        <AgentButtonWrapper
-          data-active={isAgentWorking || isAgentWaiting || hasAgentUnread}
-        >
-          <IconButton
-            medium
-            icon={
-              <AgentActivityGlyph
-                size='x24'
-                working={isAgentWorking}
-                waiting={isAgentWaiting}
-                unread={hasAgentUnread}
-              />
-            }
-            pressed={isAgentPanelOpen}
-            aria-pressed={isAgentPanelOpen}
-            title={agentLabel.join('\n')}
-            aria-label={agentLabel.join(', ')}
-            onClick={() => dispatch({ type: SIDE_BAR_AGENT_BUTTON_CLICKED })}
-          />
-        </AgentButtonWrapper>
-      )}
       <DragSpacer orientation={orientation} />
       {trailingSlot}
     </Strip>

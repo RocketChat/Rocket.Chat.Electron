@@ -15,6 +15,7 @@ import { ServerInfoModal } from '../ServerInfoModal';
 import { ServersView } from '../ServersView';
 import { SupportedVersionDialog } from '../SupportedVersionDialog';
 import { TabBar } from '../TabBar';
+import { AgentButton } from '../TabBar/AgentButton';
 import { MeatballMenuButton } from '../TabBar/MeatballMenuButton';
 import { WindowControls } from '../TabBar/WindowControls';
 import { TelephonyDefaultHandlerPromptModal } from '../TelephonyDefaultHandlerPromptModal';
@@ -115,6 +116,7 @@ export const Shell = () => {
               leadingSlot={
                 <>
                   <MeatballMenuButton />
+                  <AgentButton />
                   <UpdateLabel />
                   <DownloadsIndicator />
                 </>
@@ -130,6 +132,7 @@ export const Shell = () => {
               <>
                 <UpdateLabel />
                 <DownloadsIndicator />
+                <AgentButton />
                 <MeatballMenuButton />
               </>
             }
@@ -144,6 +147,7 @@ export const Shell = () => {
               <>
                 <UpdateLabel />
                 <DownloadsIndicator compact />
+                <AgentButton tiny />
               </>
             }
           />
@@ -154,6 +158,7 @@ export const Shell = () => {
               leadingSlot={
                 <>
                   {navigationLayout === 'hidden' && <MeatballMenuButton tiny />}
+                  <AgentButton tiny />
                   <UpdateLabel />
                   <DownloadsIndicator compact />
                 </>

@@ -28,6 +28,7 @@ import {
   Favicon,
   Initials,
   Label,
+  NeutralTabBadge,
   PreviewBadgeWrapper,
   ShortcutChip,
   SpeakerButton,
@@ -263,14 +264,10 @@ const WorkspaceTab = ({
       return <TabBadge variant='warning'>!</TabBadge>;
     }
     if (displayCount) {
-      return <TabBadge variant='ghost'>{displayCount}</TabBadge>;
+      return <NeutralTabBadge>{displayCount}</NeutralTabBadge>;
     }
     if (hasUnreadMessages) {
-      return isVertical ? (
-        <UnreadDotBadge variant='ghost' />
-      ) : (
-        <UnreadDot variant='ghost' />
-      );
+      return isVertical ? <UnreadDotBadge /> : <UnreadDot />;
     }
     return null;
   })();

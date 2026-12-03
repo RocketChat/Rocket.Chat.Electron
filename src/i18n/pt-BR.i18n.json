@@ -996,5 +996,8 @@
       "standard": "Padrão",
       "fast": "Rápido"
     }
+  },
+  "notifications": {
+    "reply": "Responder"
   }
 }

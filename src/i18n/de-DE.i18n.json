@@ -1375,5 +1375,8 @@
       "standard": "Standard",
       "fast": "Schnell"
     }
+  },
+  "notifications": {
+    "reply": "Antworten"
   }
 }

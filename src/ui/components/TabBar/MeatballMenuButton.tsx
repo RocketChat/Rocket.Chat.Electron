@@ -69,7 +69,7 @@ export const MeatballMenuButton = ({
   return (
     <TabBarButtonWrapper>
       <IconButton
-        {...(tiny ? { tiny: true } : { medium: true })}
+        size={tiny ? 'tiny' : 'medium'}
         ref={buttonRef}
         icon={orientation === 'horizontal' ? 'meatballs' : 'kebab'}
         aria-haspopup='menu'

@@ -1,6 +1,6 @@
 // An example tour: the workspace tabs and the Add workspace view. Copy it to start a new tour.
 //
-//   node skills/feature-demo-video/scripts/record.mjs skills/feature-demo-video/tours/workspaces.mjs --server chat.example.com
+//   node skills/feature-tour/scripts/record.mjs skills/feature-tour/tours/workspaces.mjs --server chat.example.com
 
 /** The tab of a workspace. Its label holds the workspace URL. */
 const tab = (host) =>

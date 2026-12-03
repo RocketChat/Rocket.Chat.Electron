@@ -1,12 +1,20 @@
 #!/usr/bin/env node
-// Records a captioned video tour of features in the running dev app (`yarn start`) on macOS.
-// A tour file holds the scenes, and this engine runs them with real mouse and keyboard input.
-// Runbook: skills/feature-demo-video/SKILL.md. Usage: --help.
+// Runs a tour of features in the running dev app (`yarn start`) on macOS, with real mouse and
+// keyboard input. It records a captioned video, or with --guide a step-by-step guide with a
+// screenshot for each caption. A tour file holds the scenes.
+// Runbook: skills/feature-tour/SKILL.md. Usage: --help.
 //
 // The scenes and the waits run one after another, by design.
 /* eslint-disable no-await-in-loop */
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, rmSync, statSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -15,7 +23,7 @@ import { parseArgs } from 'node:util';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../../..');
 const CDP = path.join(repo, 'skills/dev-app-verify/scripts/cdp.mjs');
-const WORK = path.join(repo, '.localdev/feature-demo-video');
+const WORK = path.join(repo, '.localdev/feature-tour');
 const HID_SOURCE = path.join(here, 'hid.swift');
 const HID = path.join(WORK, 'hid');
 // The window stays clear of the top-right corner, where macOS shows banners from other apps.
@@ -38,6 +46,12 @@ const ENGINE_OPTIONS = {
     default: false,
     description: 'Run the scenes with no recording. Save the start frame.',
   },
+  guide: {
+    type: 'boolean',
+    default: false,
+    description:
+      'Make a step-by-step guide, not a video: a screenshot for each caption, as Markdown, HTML and PDF.',
+  },
   speed: {
     type: 'string',
     default: '6',
@@ -46,7 +60,7 @@ const ENGINE_OPTIONS = {
   out: {
     type: 'string',
     description:
-      'The video file. Default: .localdev/feature-demo-video/<tour>-<time>.mp4.',
+      'The video file. Default: .localdev/feature-tour/<tour>-<time>.mp4.',
   },
 };
 
@@ -59,7 +73,7 @@ const usage = (tourOptions = {}) => {
           description
       )
       .join('\n');
-  return `Usage: node skills/feature-demo-video/scripts/record.mjs <tour.mjs> --server <host> [options]
+  return `Usage: node skills/feature-tour/scripts/record.mjs <tour.mjs> --server <host> [options]
 
 ${lines(ENGINE_OPTIONS)}
 ${Object.keys(tourOptions).length ? `\nTour options:\n${lines(tourOptions)}\n` : ''}
@@ -134,7 +148,7 @@ const has = (command, args) => {
     return false;
   }
 };
-if (!opt.dry && !has('ffmpeg', ['-version']))
+if (!opt.dry && !opt.guide && !has('ffmpeg', ['-version']))
   fail('ffmpeg is missing. Install it with: brew install ffmpeg');
 mkdirSync(WORK, { recursive: true });
 mkdirSync(path.dirname(out), { recursive: true });
@@ -148,7 +162,9 @@ for (const file of readdirSync(path.dirname(out))) {
   const prefix = `${path.basename(base)}-`;
   if (
     file.startsWith(prefix) &&
-    /^(fail-.+|sheet-\d+|start)\.png$/.test(file.slice(prefix.length))
+    /^(fail-.+|sheet-\d+|guide-\d+|start)\.png$|^guide\.(md|html|pdf)$/.test(
+      file.slice(prefix.length)
+    )
   ) {
     rmSync(path.join(path.dirname(out), file));
   }
@@ -205,7 +221,8 @@ const at = (
   main(`
 const body = ${JSON.stringify(`const el = await waitFor(() => { const e = (${find}); const r = e?.getBoundingClientRect(); return r && r.width > 0 && r.height > 0 ? e : null; }, ${JSON.stringify(find.slice(0, 90))}, ${timeout});
 ${scroll ? "el.scrollIntoView({ block: 'center' }); await sleep(500);" : ''}
-const b = el.getBoundingClientRect();
+// A link that wraps has one box per line, and the middle of all of them can fall between the lines.
+const b = el.getClientRects()[0] ?? el.getBoundingClientRect();
 if (!globalThis.__demoPresses) { globalThis.__demoPresses = 0; addEventListener('pointerdown', () => globalThis.__demoPresses++, true); }
 return { x: b.x + b.width * ${fx} + ${dx}, y: b.y + b.height * ${fy} + ${dy}, presses: globalThis.__demoPresses };`)};
 const where = ${JSON.stringify(where)};
@@ -262,12 +279,55 @@ const exists = (find, where = 'main') => run(where, `return !!(${find});`);
 
 // The caption band is a window of the app, as wide as the main window and just under it.
 // The recording takes in both, so each caption spans the video and covers no part of the app.
-const caption = (text) =>
+const setCaption = (text) =>
   main(`
 const band = globalThis.__demoCaption;
 if (band && !band.isDestroyed()) await band.webContents.executeJavaScript(${JSON.stringify(
     `document.getElementById('t').textContent = ${JSON.stringify(text)};`
   )});`);
+// The window and caption band on screen, and when the scenes started.
+let rect = null;
+let recordStart = 0;
+
+// A guide step shows the app at the last long pause of its caption: there the video lingers on
+// the result, before the scene cleans up. A caption with no long pause shows its end.
+const guideSteps = [];
+let currentScene = null;
+let pendingStep = null;
+let pendingShot = null;
+const shoot = () => {
+  const [x, y, w, h] = rect.split(',').map(Number);
+  const file = `${base}-guide-${String(guideSteps.length + 1).padStart(2, '0')}.png`;
+  execFileSync('screencapture', [
+    '-x',
+    '-R',
+    [x, y, w, h - CAPTION_HEIGHT].join(','),
+    file,
+  ]);
+  return file;
+};
+const shootStep = async () => {
+  if (!pendingStep) return;
+  if (!pendingShot) {
+    await sleep(400);
+    pendingShot = shoot();
+  }
+  guideSteps.push({ ...pendingStep, file: pendingShot });
+  pendingStep = null;
+  pendingShot = null;
+};
+const pause = async (ms) => {
+  await sleep(ms);
+  if (opt.guide && pendingStep && ms > 1000) pendingShot = shoot();
+};
+const caption = async (text) => {
+  if (opt.guide && recordStart) {
+    await shootStep();
+    // The step belongs to the scene that set its caption, not to the scene that shoots it.
+    pendingStep = text ? { text, scene: currentScene } : null;
+  }
+  return setCaption(text);
+};
 const CAPTION_PAGE = `<!doctype html><meta charset="utf-8"><style>
 html, body { margin: 0; height: 100%; background: #111827; overflow: hidden; }
 body { display: flex; align-items: center; justify-content: center; padding: 0 32px; box-sizing: border-box; }
@@ -276,7 +336,6 @@ body { display: flex; align-items: center; justify-content: center; padding: 0 3
 
 // A slow wait, such as an answer from a server, plays faster in the video.
 const segments = [];
-let recordStart = 0;
 const fast = async (wait) => {
   const from = Date.now();
   try {
@@ -332,7 +391,7 @@ const t = {
   step,
   caption,
   fast,
-  sleep,
+  sleep: pause,
   waitForMenu,
   pickMenuItem,
   clipboard,
@@ -347,7 +406,6 @@ process.on('SIGINT', () => {
   interrupted = true;
 });
 let failure = null;
-let rect = null;
 try {
   // --- Prepare (not recorded).
   PID = main('return process.pid;');
@@ -411,7 +469,9 @@ return [b.x, b.y, b.width, b.height + ${CAPTION_HEIGHT}].join(',');`);
   const [x, y, w, h] = rect.split(',').map(Number);
   hid('move', x + w * 0.35, y + h * 0.5);
 
-  if (opt.dry) {
+  if (opt.guide) {
+    step(`guide ${rect}`);
+  } else if (opt.dry) {
     await caption('The caption band spans the width of the video');
     await sleep(300);
     execFileSync('screencapture', ['-x', '-R', rect, `${base}-start.png`]);
@@ -442,10 +502,14 @@ return [b.x, b.y, b.width, b.height + ${CAPTION_HEIGHT}].join(',');`);
   // A failed scene closes any open menu, and the tour goes on, so one run shows the rest.
   for (const name of names) {
     step(`scene ${name}`);
+    currentScene = name;
     try {
       await tour.scenes[name](t);
     } catch (error) {
       failure = error;
+      // A guide leaves out the step that failed.
+      pendingStep = null;
+      pendingShot = null;
       const message = String(error.message);
       console.error(
         `[demo] scene ${name} failed: ${message.split('\n').find((l) => /^(cdp|hid):/.test(l)) ?? message.split('\n')[0].slice(0, 200)}`
@@ -469,6 +533,7 @@ return [b.x, b.y, b.width, b.height + ${CAPTION_HEIGHT}].join(',');`);
     if (interrupted || lostFront || (recorder && recorder.exitCode !== null))
       break;
   }
+  if (opt.guide && !interrupted) await shootStep();
 } catch (error) {
   failure = error;
   console.error(`[demo] ${error.message}`);
@@ -582,5 +647,87 @@ if (recorder) {
   );
   step(`done: ${out}`);
   step(`review these before you share the video: ${base}-sheet-*.png`);
+}
+if (opt.guide && guideSteps.length) {
+  // The tour can give the guide a title, text before and after the steps, a heading for the
+  // steps of each scene, and a note under a step. The text parts are HTML.
+  const {
+    title = tourName,
+    intro = '',
+    outro = '',
+    sections = {},
+    notes = {},
+  } = tour.guide ?? {};
+  const escape = (text) =>
+    text.replace(
+      /[&<>"]/g,
+      (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]
+    );
+  const parts = [];
+  let section = null;
+  guideSteps.forEach(({ text, file, scene }, i) => {
+    if (sections[scene] && sections[scene] !== section) {
+      section = sections[scene];
+      parts.push({ heading: section });
+    }
+    parts.push({
+      n: i + 1,
+      text,
+      image: path.basename(file),
+      note: notes[text],
+    });
+  });
+  const md = `${base}-guide.md`;
+  writeFileSync(
+    md,
+    `# ${title}\n\n${intro ? `${intro}\n\n` : ''}${parts
+      .map((part) =>
+        part.heading
+          ? `## ${part.heading}\n`
+          : `${part.n}. ${part.text}\n\n   ![${part.text}](${part.image})\n${part.note ? `\n   ${part.note}\n` : ''}`
+      )
+      .join('\n')}${outro ? `\n${outro}\n` : ''}`
+  );
+  const html = `${base}-guide.html`;
+  writeFileSync(
+    html,
+    `<!doctype html><html><head><meta charset="utf-8"><title>${escape(title)}</title><style>
+@page { size: A4; margin: 14mm; }
+body { font: 11pt/1.45 -apple-system, "Helvetica Neue", sans-serif; color: #1f2329; max-width: 900px; margin: 0 auto; }
+h1 { font-size: 20pt; margin: 0 0 6pt; }
+h2 { font-size: 14pt; margin: 18pt 0 6pt; border-bottom: 1px solid #e4e7ea; padding-bottom: 3pt; }
+.step { break-inside: avoid; margin: 0 0 12pt; }
+.step h3 { font-size: 11pt; margin: 0 0 4pt; display: flex; gap: 8pt; align-items: baseline; }
+.step h3 span { background: #156ff5; color: #fff; border-radius: 10pt; min-width: 16pt; text-align: center; font-size: 9pt; padding: 1pt 4pt; }
+.step img { width: 100%; border: 1px solid #e4e7ea; border-radius: 4pt; }
+.note { font-size: 9.5pt; color: #6c727a; margin: 3pt 0 0; }
+</style></head><body><h1>${escape(title)}</h1>${intro}${parts
+      .map((part) =>
+        part.heading
+          ? `<h2>${escape(part.heading)}</h2>`
+          : `<section class="step"><h3><span>${part.n}</span>${escape(part.text)}</h3><img src="${part.image}" alt="${escape(part.text)}">${part.note ? `<p class="note">${part.note}</p>` : ''}</section>`
+      )
+      .join('')}${outro}</body></html>`
+  );
+  // The dev app prints the page, so the PDF needs no other browser.
+  const pdf = `${base}-guide.pdf`;
+  try {
+    main(`
+const page = new electron.BrowserWindow({ show: false });
+try {
+  await page.loadFile(${JSON.stringify(html)});
+  const data = await page.webContents.printToPDF({ pageSize: 'A4', printBackground: true });
+  require('node:fs').writeFileSync(${JSON.stringify(pdf)}, data);
+} finally {
+  page.destroy();
+}`);
+    step(`guide: ${pdf}`);
+  } catch (error) {
+    console.error(`[demo] the PDF failed: ${error.message}`);
+  }
+  step(`guide: ${md} and ${html}`);
+  step(
+    `review each screenshot before you share the guide: ${base}-guide-*.png`
+  );
 }
 if (failure) process.exitCode = 1;

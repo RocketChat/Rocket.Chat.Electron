@@ -1,13 +1,13 @@
 ---
-name: feature-demo-video
-description: Records a captioned video tour of features in the running Rocket.Chat Desktop dev app on macOS. A tour file holds the scenes. The engine runs them with real mouse and keyboard input, blurs private lists, plays slow waits faster, and writes contact sheets for a privacy review. Use when a request asks for a demo video, a feature tour, or a screen recording of what a branch adds.
+name: feature-tour
+description: Runs a tour of features in the running Rocket.Chat Desktop dev app on macOS, with real mouse and keyboard input. It records a captioned demo video, or with --guide it makes a step-by-step guide with one screenshot for each step, as Markdown, HTML and PDF. A tour file holds the scenes and serves both outputs. Use it for a demo video, a feature tour or a screen recording of what a branch adds. Use it also for a tutorial, a test guide or a how-to with screenshots.
 ---
 
-# Record a feature demo video
+# Feature tour: demo video and step-by-step guide
 
-The engine `skills/feature-demo-video/scripts/record.mjs` drives the dev app
+The engine `skills/feature-tour/scripts/record.mjs` drives the dev app
 that `yarn start` runs. It moves the real cursor and types real keys through a
-small helper, `skills/feature-demo-video/scripts/hid.swift`. Hovers, drags and
+small helper, `skills/feature-tour/scripts/hid.swift`. Hovers, drags and
 native menus then work as they do for a person. Input events sent through the
 inspector do not open native menus and do not move the cursor in the video.
 
@@ -15,21 +15,32 @@ Each scene shows one feature and a caption under the app window. The caption
 band is a window of the app, as wide as the main window. The recording takes in
 both windows.
 
+One tour gives two outputs:
+
+- **Video** (default): a captioned MP4, with slow waits played faster, and
+  contact sheets for the privacy review.
+- **Guide** (`--guide`): one numbered step for each caption, with a
+  screenshot of the app window. The engine writes `<out>-guide.md`,
+  `<out>-guide.html` and `<out>-guide.pdf`. The dev app prints the PDF, so no
+  other browser is necessary. Use the guide for a test guide or a tutorial that
+  people read at their own pace.
+
 ## Requirements
 
 - macOS, with the dev app running (`yarn start`). The engine talks to the app
   through the inspector on port 9339. See `skills/dev-app-verify/SKILL.md`.
 - In System Settings > Privacy & Security, give the terminal that runs the
   engine two permissions. **Accessibility** lets it send the input. **Screen
-  Recording** lets it record the video.
-- `ffmpeg` (`brew install ffmpeg`) and `swiftc` (`xcode-select --install`).
-  The first run builds the input helper into `.localdev/feature-demo-video/`.
+  Recording** lets it record the video and the screenshots.
+- `swiftc` (`xcode-select --install`). A video also needs `ffmpeg`
+  (`brew install ffmpeg`).
+  The first run builds the input helper into `.localdev/feature-tour/`.
 - The workspace of the tour is in the app, with a test account logged in.
 - The app shows English. The tours find controls by their English labels.
 
 ## Privacy
 
-A demo video goes to other people. It must show only test accounts, test rooms
+A video or a guide goes to other people. It must show only test accounts, test rooms
 and the feature.
 
 The engine does these steps for each take:
@@ -39,43 +50,54 @@ The engine does these steps for each take:
 - It mutes the notifications of the app.
 - It puts the window at the left of the screen, away from the macOS banners.
 - It refuses a click on the edge of the window or outside it.
-- It stops and deletes the recording when another app comes to the front.
+- It stops and deletes the recording when another app comes to the front. It
+  does not start when another app is in front.
 
 The engine does not know the panels of a feature. A tour blurs each other list
 that can show private names in its `prepare()`, or it closes that panel.
 
 ## Procedure
 
-1. Find the tour of the feature in `skills/feature-demo-video/tours/`. A tour
+1. Find the tour of the feature in `skills/feature-tour/tours/`. A tour
    for a feature that is not on `dev` yet is on the feature branch. If no tour
-   exists, copy `skills/feature-demo-video/tours/workspaces.mjs` and write the
+   exists, copy `skills/feature-tour/tours/workspaces.mjs` and write the
    scenes (see "Write a tour").
 2. Do a dry run. It runs the scenes and does not record:
 
    ```sh
-   node skills/feature-demo-video/scripts/record.mjs <tour.mjs> --server <host> --dry
+   node skills/feature-tour/scripts/record.mjs <tour.mjs> --server <host> --dry
    ```
 
 3. Open the start frame (`<out>-start.png`). Make sure that the blurs hide each
    private name.
 4. Read the screenshot of each failed scene (`<out>-fail-<scene>.png`). Fix the
    tour or the product, then do step 2 again.
-5. Record. Use the command of step 2 without `--dry`. Do not touch the mouse or
-   the keyboard until the engine prints `done`.
-6. Read each contact sheet (`<out>-sheet-NN.png`). A sheet shows one frame for
-   each 3 seconds. Look for room names, messages of other people,
-   notifications and other apps.
-7. Send the video only after the review.
+5. Ask the user to keep the mouse and the keyboard free. Then record. Use the
+   command of step 2 without `--dry`, or with `--guide` in its place for a
+   guide. Use `--scenes` to choose the steps of a guide. Do not touch the mouse
+   or the keyboard until the engine prints `done` or `guide`.
+6. Review the output:
+
+   - Video: read each contact sheet (`<out>-sheet-NN.png`). A sheet shows one
+     frame for each 3 seconds.
+   - Guide: read each step screenshot (`<out>-guide-NN.png`). Make sure that
+     each one shows the result that its caption names.
+
+   Look for room names, messages of other people, notifications and other
+   apps.
+
+7. Send the video or the guide only after the review. For a guide, send the
+   PDF.
 8. Ask the user before you delete the test items that the tour made, such as
    conversations. The dev app writes to the real profile.
 
-Run `node skills/feature-demo-video/scripts/record.mjs <tour.mjs> --help` for
+Run `node skills/feature-tour/scripts/record.mjs <tour.mjs> --help` for
 the options of the engine and of the tour. The default output folder is
-`.localdev/feature-demo-video/`.
+`.localdev/feature-tour/`.
 
 | Exit code | Meaning                                                          |
 | --------- | ---------------------------------------------------------------- |
-| 0         | The engine made the video.                                       |
+| 0         | The engine made the video or the guide.                          |
 | 1         | A scene or the preparation failed. Read the `fail` screenshots.  |
 | 2         | Usage error, or a tool is missing.                               |
 | 3         | Another app came to the front. The engine deleted the recording. |
@@ -95,12 +117,18 @@ A tour is an ES module. It exports:
   the engine preparation and before the recording.
 - `restore(t)`: undoes what `prepare()` changed. It runs also when
   `prepare()` failed.
+- `guide`: the text of the guide around the steps. All fields are optional.
+  `title` is the heading. `intro` and `outro` are HTML that comes before and
+  after the steps, for example the setup steps that the tour cannot show.
+  `sections` maps a scene name to a heading over its steps. `notes` maps a
+  caption to a note under its screenshot, for example when the dev profile
+  shows a value that is not the default.
 
 The context `t` has these members:
 
 | Member                                                           | Use                                                                                                                                                             |
 | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `t.opt`                                                          | The parsed options, `t.opt.server` included.                                                                                                                    |
+| `t.opt`                                                          | The parsed options, `t.opt.server` and `t.opt.guide` included.                                                                                                  |
 | `t.scenes`, `t.runId`                                            | The scenes of this run, and an id (`HH:MM`) for the names of the items that the tour makes.                                                                     |
 | `t.main(code)`                                                   | Runs code in the main process, with `win`, `wc`, `workspacePage()` and `settingsWindow()` in scope.                                                             |
 | `t.run(where, code)`, `t.ui(code)`                               | Runs code in a renderer: `'main'`, `'page'` (the workspace) or `'settings'`. `t.ui` is `'main'`. The code can use `visible`, `waitFor`, `byLabel` and `byText`. |
@@ -133,6 +161,12 @@ Each rule comes from a take that failed.
   product has a gap. Fix the product, not the tour.
 - Use `t.runId` in the names of the items that the tour makes. Then a scene
   does not pick an item from an earlier run.
+- After the action of a caption, wait more than 1 second with `t.sleep()` on
+  the result. A guide takes the screenshot of a step at the last such wait,
+  before the scene cleans up. Keep a wait after the cleanup at 1 second or
+  less. A caption with no long wait gets the screenshot at the next caption.
+- A caption that makes sense only in a video, such as a sped-up wait, goes
+  under `if (!t.opt.guide)`.
 
 ## Troubleshooting
 

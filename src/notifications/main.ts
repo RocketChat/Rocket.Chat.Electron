@@ -117,14 +117,16 @@ const saveToastIcon = async (
   }
 };
 
+// The content is read after the icon is saved, so that an earlier update that
+// finishes late cannot show older text than a later update.
 const getWindowsReplyToastXml = async (
   id: string,
-  {
-    title,
-    body,
-    silent,
-    actions,
-  }: { title: string; body: string; silent?: boolean; actions?: string[] },
+  getContent: () => {
+    title: string;
+    body: string;
+    silent?: boolean;
+    actions?: string[];
+  },
   icon?: NativeImage
 ): Promise<string> => {
   if (icon || !windowsReplyToastIcons.has(id)) {
@@ -133,13 +135,11 @@ const getWindowsReplyToastXml = async (
 
   return buildWindowsReplyToastXml({
     id,
-    title,
-    body,
+    ...getContent(),
     iconPath: windowsReplyToastIcons.get(id),
-    silent,
-    actions,
     // A missing translation must not cost the notification its button.
-    replyLabel: i18next.t('notifications.reply') || 'Reply',
+    replyLabel:
+      i18next.t('notifications.reply', { defaultValue: 'Reply' }) || 'Reply',
   });
 };
 
@@ -182,12 +182,12 @@ const createNotification = async (
       hasReply && {
         toastXml: await getWindowsReplyToastXml(
           id,
-          {
+          () => ({
             title,
             body: body ?? '',
             silent: silent ?? undefined,
             actions: actions?.map((action) => action.title),
-          },
+          }),
           resolvedIcon
         ),
       }),
@@ -339,14 +339,14 @@ const updateNotification = async (
   if (process.platform === 'win32' && notification.hasReply) {
     notification.toastXml = await getWindowsReplyToastXml(
       id,
-      {
+      () => ({
         title: notification.title,
         body: notification.body,
         silent: notification.silent,
         actions: notification.actions.map(
           ({ text }: Electron.NotificationAction) => text
         ),
-      },
+      }),
       resolvedIcon
     );
   }

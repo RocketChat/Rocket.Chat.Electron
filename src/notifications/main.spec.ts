@@ -21,6 +21,13 @@ jest.mock('electron', () => {
 
     constructor(options: any) {
       this.options = options;
+      Object.assign(this, {
+        title: options.title,
+        body: options.body,
+        silent: options.silent,
+        hasReply: options.hasReply,
+        actions: options.actions ?? [],
+      });
       // eslint-disable-next-line @typescript-eslint/no-use-before-define
       notificationInstances.push(this);
     }
@@ -40,6 +47,13 @@ jest.mock('electron', () => {
     nativeImage: { createFromDataURL: jest.fn() },
   };
 });
+
+const mockWriteFile = jest.fn();
+
+jest.mock('fs/promises', () => ({
+  mkdir: jest.fn(),
+  writeFile: (...args: unknown[]) => mockWriteFile(...args),
+}));
 
 jest.mock('../ipc/main', () => ({
   invoke: jest.fn(),
@@ -137,6 +151,41 @@ describe('notifications/main win32 activation routing', () => {
     const { toastXml } = notificationInstances[0].options;
     expect(toastXml).toContain('content="Antworten" hint-inputId="reply"');
     expect(toastXml).toContain('arguments="type=reply&amp;tag=reply-xml"');
+  });
+
+  it('keeps the newest text when an earlier toast update finishes last', async () => {
+    const { nativeImage } = jest.requireMock('electron');
+    nativeImage.createFromDataURL.mockReturnValue({
+      isEmpty: () => false,
+      toPNG: () => Buffer.from('png'),
+    });
+    let finishIconWrite!: () => void;
+    mockWriteFile.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishIconWrite = resolve;
+      })
+    );
+
+    await createTestNotification('reply-race');
+    const createRequested = listeners.get('notifications/create-requested')!;
+    const update = (payload: Record<string, unknown>) =>
+      createRequested({
+        type: 'notifications/create-requested',
+        payload: { tag: 'reply-race', ...payload },
+        meta: { id: 'req-2' },
+        ipcMeta: { type: 'single', webContentsId: 7 },
+      });
+
+    const earlier = update({
+      title: 'First',
+      icon: 'data:image/png;base64,AA==',
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    await update({ title: 'Second' });
+    finishIconWrite();
+    await earlier;
+
+    expect(notificationInstances[0].toastXml).toContain('<text>Second</text>');
   });
 
   it('dispatches NOTIFICATIONS_NOTIFICATION_REPLIED for a reply activation', async () => {

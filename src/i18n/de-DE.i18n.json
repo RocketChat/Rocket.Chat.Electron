@@ -582,6 +582,7 @@
     "showOnUnreadMessage": "Bei ungelesenen Nachrichten anzeigen",
     "showServerList": "Server liste",
     "showTrayIcon": "Symbole in menüleiste",
+    "enableContextMenu": "Kontextmenü",
     "toggleDevTools": "&DevTools ein-/ausblenden",
     "workspaceSwitcher": "Arbeitsbereich-Umschalter",
     "workspaceTabs": "Tabs",
@@ -999,5 +1000,8 @@
         "linux.xdg.callto": "Linux-xdg-mime leitet Click-to-Conference (callto:) an Rocket.Chat weiter"
       }
     }
+  },
+  "notifications": {
+    "reply": "Antworten"
   }
 }

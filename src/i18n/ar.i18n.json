@@ -143,5 +143,8 @@
   },
   "tabBar": {
     "uiPreview": "معاينة الواجهة: {{- label}}"
+  },
+  "notifications": {
+    "reply": "رد"
   }
 }

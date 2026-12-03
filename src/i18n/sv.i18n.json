@@ -634,5 +634,8 @@
     "exceptionExpires": "Upphör: {{date}}",
     "moreExceptions": "... och {{count}} till",
     "noExceptions": "Inga versionsundantag har konfigurerats"
+  },
+  "notifications": {
+    "reply": "Svara"
   }
 }

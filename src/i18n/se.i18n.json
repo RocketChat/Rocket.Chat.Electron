@@ -139,5 +139,8 @@
   },
   "tabBar": {
     "uiPreview": "Geavaheaddjilakta-ovdačájáhus: {{- label}}"
+  },
+  "notifications": {
+    "reply": "Vástit"
   }
 }

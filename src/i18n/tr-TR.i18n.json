@@ -412,5 +412,8 @@
     "exceptionExpires": "Sona erme: {{date}}",
     "moreExceptions": "... ve {{count}} tane daha",
     "noExceptions": "Yapılandırılmış sürüm istisnası yok"
+  },
+  "notifications": {
+    "reply": "Yanıtla"
   }
 }

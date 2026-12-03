@@ -35,9 +35,10 @@ import { MentionPopup, mentionText, useMentionPopup } from './MentionPopup';
 import { OpenViewChip } from './OpenView';
 import { imageFiles, readAttachment } from './attachments';
 
-// The input of the workspace's own message composer.
+// The input of the workspace's own message composer, which grows with its text.
 const inputStyle = css`
   resize: none;
+  field-sizing: content;
   background-color: transparent;
   word-break: normal;
   overflow-wrap: anywhere;
@@ -240,7 +241,10 @@ export const Composer = ({
       display='flex'
       flexDirection='column'
       gap={8}
-      padding={12}
+      paddingInline={12}
+      paddingBlockStart={12}
+      // The workspace leaves this room under its composer, so the two line up side by side.
+      paddingBlockEnd={20}
       borderBlockStartWidth={1}
       borderColor='extra-light'
       onDragOver={handleDragOver}
@@ -316,7 +320,9 @@ export const Composer = ({
           is='textarea'
           ref={inputRef}
           className={inputStyle}
-          rows={4}
+          rows={1}
+          minHeight={52}
+          maxHeight={155}
           width='full'
           paddingInline={12}
           paddingBlock={16}

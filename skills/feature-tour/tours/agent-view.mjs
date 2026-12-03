@@ -3,7 +3,7 @@
 // the direct messages with a test user, so the answer shows mentions, links, a table and code.
 // The Home page of --server must link #react-native, and that room needs a message with replies.
 //
-//   node skills/feature-demo-video/scripts/record.mjs skills/feature-demo-video/tours/agent-view.mjs \
+//   node skills/feature-tour/scripts/record.mjs skills/feature-tour/tours/agent-view.mjs \
 //     --server chat.example.com --user test.user [--other second.example.com] [--model "<name>"]
 //
 // The `ask` scene must run before the scenes that read its answer.
@@ -11,6 +11,43 @@
 //
 // The scenes type and wait one step after another, by design.
 /* eslint-disable no-await-in-loop */
+
+// The tester guide for internal testers:
+//   ... agent-view.mjs --server <host> --user <user> --guide \
+//     --scenes intro,starters,room,picker,history,usersetup
+export const guide = {
+  title: 'Local agent in Rocket.Chat Desktop',
+  intro: `<p>Ask questions about your workspace from the desktop app. Your own coding agent (Claude Code, Codex, Grok or OpenCode) answers from the workspace messages. The agent can only read the workspace. It cannot send, edit or delete anything.</p>
+<h2>Set up (about 5 minutes)</h2>
+<ol>
+<li>Install the test build. The installers for macOS, Windows and Linux are at the top of <b>github.com/RocketChat/Rocket.Chat.Electron/pull/3700</b>.</li>
+<li>Install an agent and log in to it. Claude Code is the easiest: the agent view can install it and start the login for you. Claude Code also needs Node.js.</li>
+<li>In the app menu, select <b>Help &gt; Developer Mode</b>.</li>
+<li>Select the <b>Agent</b> button (stars icon) in the top bar.</li>
+<li>If a setup screen shows, follow its steps.</li>
+<li>Select <b>Open personal access tokens</b>. Create a token in the workspace, then paste the token and your user ID in the agent view and select <b>Save</b>.</li>
+</ol>`,
+  sections: {
+    intro: 'Ask about the workspace',
+    starters: 'Ask about the workspace',
+    room: 'Ask about the workspace',
+    picker: 'Ask about the workspace',
+    history: 'Find your conversations',
+    usersetup: 'Settings',
+  },
+  // The dev profile can differ from the defaults that a tester sees.
+  notes: {
+    'Settings > Agent turns each agent on or off':
+      'For a new install, the default access is Supervised: the agent asks before it runs a command.',
+    'Use my Claude Code setup loads your CLAUDE.md, skills and MCP servers':
+      'The switch is off by default. With it on, your own permission rules decide which tools run without a question.',
+  },
+  outro: `<h2>Also try</h2>
+<ol><li>Right-click a message in the workspace and select <b>Send to agent</b>. The message goes to the composer as a link.</li>
+<li>Type <b>#</b> in the composer to add a room, or <b>@</b> to mention a person.</li></ol>
+<h2>Feedback</h2>
+<p>Reply in the thread with what worked, what did not, and a screenshot. If an answer is wrong, send the question you asked. To turn the feature off, clear <b>Help &gt; Developer Mode</b>.</p>`,
+};
 
 export const options = {
   'user': {
@@ -89,7 +126,9 @@ const waitForTurn = async (t) => {
     `await waitFor(() => [...document.querySelectorAll('[data-agent-panel] button')].find(${isStop}), 'Stop button', 30000);`
   );
   await t.sleep(6000);
-  await t.caption(`Waiting for the agent (sped up ${t.opt.speed}×)`);
+  // A guide shows the answer, not the wait.
+  if (!t.opt.guide)
+    await t.caption(`Waiting for the agent (sped up ${t.opt.speed}×)`);
   await t.fast(() =>
     t.ui(
       `await waitFor(() => ![...document.querySelectorAll('[data-agent-panel] button')].find(${isStop}) && document.body, 'the end of the turn', ${Number(t.opt['answer-timeout']) * 1000});`
@@ -632,6 +671,61 @@ return out;`
       t.click('main', conversationRow(demoTitle(t)));
       await t.sleep(1000);
     }
+  },
+
+  async history(t) {
+    await t.caption('The back arrow opens the list of conversations');
+    t.click('main', t.label('Conversations'));
+    t.ui(
+      `await waitFor(() => visible(document.querySelector('ul[aria-label="Conversations"]')) && document.body, 'the conversation list', 5000);`
+    );
+    await t.sleep(1500);
+    await t.caption('Each conversation shows the room where it started');
+    // The tour blurs the rows from before it; a tag of this run's conversation is clear.
+    const tag = `[...document.querySelectorAll('ul[aria-label="Conversations"] > li .rcx-tag')].find((tag) => visible(tag) && !tag.closest('li').style.filter)`;
+    t.move('main', tag);
+    await t.sleep(2200);
+    t.click('main', tag);
+    t.ui(
+      `await waitFor(() => !visible(document.querySelector('ul[aria-label="Conversations"]')) && document.body, 'the conversation', 5000);`
+    );
+    await t.sleep(1000);
+  },
+
+  async usersetup(t) {
+    await t.caption('Settings > Agent turns each agent on or off');
+    t.main(`
+electron.Menu.getApplicationMenu().getMenuItemById('settings').click();
+for (let i = 0; i < 50 && !settingsWindow(); i++) await new Promise((r) => setTimeout(r, 100));
+const settings = settingsWindow();
+if (!settings) throw new Error('The Settings window did not open.');
+// The recording shows the main window only, so Settings opens over it.
+const b = win.getBounds();
+settings.setBounds({ x: b.x + 60, y: b.y + 60, width: b.width - 120, height: b.height - 120 });
+settings.focus();
+await new Promise((r) => setTimeout(r, 1200));`);
+    t.click(
+      'settings',
+      `document.getElementById('settings-section-tab-agent')`
+    );
+    t.run(
+      'settings',
+      `await waitFor(() => byLabel('Claude Code launch options'), 'the Claude Code block', 5000);`
+    );
+    await t.sleep(1800);
+    await t.caption(
+      'Use my Claude Code setup loads your CLAUDE.md, skills and MCP servers'
+    );
+    t.click('settings', t.label('Claude Code launch options'));
+    const toggle = `[...document.querySelectorAll('label')].find((l) => visible(l) && l.textContent.trim() === 'Use my Claude Code setup')`;
+    t.run(
+      'settings',
+      `await waitFor(() => ${toggle}, 'the user setup switch', 5000);`
+    );
+    t.move('settings', toggle, { scroll: true });
+    await t.sleep(3500);
+    t.main(`settingsWindow()?.close();`);
+    await t.sleep(800);
   },
 
   async sendto(t) {

@@ -138,7 +138,8 @@ const getWindowsReplyToastXml = async (
     iconPath: windowsReplyToastIcons.get(id),
     silent,
     actions,
-    replyLabel: i18next.t('notifications.reply'),
+    // A missing translation must not cost the notification its button.
+    replyLabel: i18next.t('notifications.reply') || 'Reply',
   });
 };
 

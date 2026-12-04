@@ -363,7 +363,7 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
       throw new Error(
         owned === 'failed'
           ? E2EE_SEARCH_GENERIC_ERROR
-          : 'E2EE search index is open for another user'
+          : 'E2EE search index refused: the login session is missing, expired or of another user'
       );
     }
     const current = boundUserIds.get(sender.id);
@@ -505,7 +505,7 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
           throw new Error(
             owned === 'failed'
               ? E2EE_SEARCH_GENERIC_ERROR
-              : 'E2EE search index is open for another user'
+              : 'E2EE search index refused: the login session is missing, expired or of another user'
           );
         }
         // An open or a wipe that the server confirmed bound another user

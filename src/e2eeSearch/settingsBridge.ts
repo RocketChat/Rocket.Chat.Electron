@@ -116,7 +116,10 @@ export const createE2EESearchSettingsBridge = (deps: SettingsBridgeDeps) => {
     if (documents.get(sender.id) !== token) {
       throw new Error(E2EE_SEARCH_GENERIC_ERROR);
     }
-    if (!owned) throw new Error('E2EE search settings belong to another user');
+    if (!owned)
+      throw new Error(
+        'E2EE search settings refused: the login session is missing, expired or of another user'
+      );
     bindings.set(sender.id, { serverUrl, userId, sender });
     deps.store.setCurrentUser(serverUrl, userId);
     return deps.store.get(serverUrl, userId);

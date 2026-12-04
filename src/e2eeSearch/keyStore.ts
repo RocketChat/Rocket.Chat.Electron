@@ -243,7 +243,7 @@ export const createKeyStore = ({
     );
     if (isHardCodedWrap(wrapped)) return 'hard-coded-wrap';
     if (timedOut()) return 'timeout';
-    await mkdir(dir, { recursive: true });
+    await mkdir(dir, { recursive: true, mode: 0o700 });
     await writeAtomically(keyFile, wrapped);
     return 'written';
   };

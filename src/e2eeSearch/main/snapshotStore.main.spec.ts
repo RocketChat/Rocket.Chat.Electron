@@ -1,5 +1,12 @@
 import { randomBytes } from 'node:crypto';
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -60,6 +67,19 @@ describe('e2eeSearch snapshot store', () => {
   afterEach(async () => {
     await rm(dir, { recursive: true, force: true });
   });
+
+  // Windows has no POSIX mode bits.
+  (process.platform === 'win32' ? it.skip : it)(
+    'creates the index folder for the user only',
+    async () => {
+      const indexDir = path.join(dir, 'index');
+      await createSnapshotStore({
+        dir: indexDir,
+        indexKey: persistentKey(),
+      }).save(randomBytes(16));
+      expect((await stat(indexDir)).mode & 0o777).toBe(0o700);
+    }
+  );
 
   it('round trips the bytes and starts with the RCES header', async () => {
     const indexKey = persistentKey();

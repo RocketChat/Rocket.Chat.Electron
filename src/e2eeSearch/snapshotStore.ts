@@ -172,7 +172,7 @@ export const createSnapshotStore = ({
     async save(plain) {
       if (!indexKey.persistent) return;
       discardOld = false;
-      await mkdir(dir, { recursive: true });
+      await mkdir(dir, { recursive: true, mode: 0o700 });
       // Write a temporary file, then rename it. A crash leaves the last good
       // snapshot in place.
       const temp = `${file}.${process.pid}.${Date.now()}.tmp`;

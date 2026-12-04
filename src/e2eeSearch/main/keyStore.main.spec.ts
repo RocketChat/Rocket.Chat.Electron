@@ -1,5 +1,12 @@
 import type * as NodeCrypto from 'node:crypto';
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import {
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -87,6 +94,20 @@ describe('e2eeSearch key store', () => {
     expect(second.key.equals(first.key)).toBe(true);
     expect(await readdir(dir)).toEqual([KEY_FILE_NAME]);
   });
+
+  // Windows has no POSIX mode bits.
+  (process.platform === 'win32' ? it.skip : it)(
+    'creates the index folder for the user only',
+    async () => {
+      const indexDir = path.join(dir, 'index');
+      await createKeyStore({
+        dir: indexDir,
+        safeStorage: fakeSafeStorage(),
+        platform: 'linux',
+      }).load();
+      expect((await stat(indexDir)).mode & 0o777).toBe(0o700);
+    }
+  );
 
   it('does not ask for the Linux backend on other platforms', async () => {
     const safeStorage = fakeSafeStorage({ backend: 'unknown' });

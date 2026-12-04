@@ -198,16 +198,26 @@ irreversible step (merge, tag push, release publish) explicitly.
    ```
    A locale file whose end differs between `dev` and the release branch
    conflicts on each new key. Resolve it with a script, not by hand. The
-   script reads the file from the release side (`git show HEAD:<file>`) and
-   adds the new key with its value from the fix. It writes the file back as
-   JSON with a 2-space indent and a final newline. Then `git add` the file,
-   and run the specs of the changed modules and `npx tsc --noEmit`.
+   script reads the file from the release side (`git show HEAD:<file>`).
+   It applies every change that the fix makes to that file, new keys and
+   changed values (`git show <fix-commit-sha> -- <file>`). It writes the
+   file back as JSON with a 2-space indent and a final newline. Then
+   `git add` each resolved file and run `git cherry-pick --continue`. Check
+   with `git log -1` that the fix commit exists before you push. Run the
+   specs of the changed modules and `npx tsc --noEmit`.
    **GATE: show the cherry-picked commits and STOP for approval** before
    the push. Push, and open one PR per fix that targets
    **`release/<X.Y.x>`**, with the title of the `dev` PR. Wait for the
-   checks, then squash-merge it (typically `--admin`). Each fix keeps its own
-   commit on the release branch, below the bump.
-3. Bump `"version"` in `package.json` to `X.Y.Z` and `mac.bundleVersion` in
+   checks. **GATE: STOP until the user says merge.** Then squash-merge it
+   (typically `--admin`). Each fix keeps its own commit on the release
+   branch, below the bump.
+3. Cut a bump branch from the fresh release branch. Never commit the bump
+   to `release/<X.Y.x>` directly:
+   ```sh
+   git fetch origin release/<X.Y.x>
+   git switch -c chore/bump-<X.Y.Z> origin/release/<X.Y.x>
+   ```
+   Bump `"version"` in `package.json` to `X.Y.Z` and `mac.bundleVersion` in
    `electron-builder.json`.
    Read `mac.bundleVersion` on `origin/dev`, `origin/master` and each
    `origin/release/*` branch (`git show <ref>:electron-builder.json`). Set

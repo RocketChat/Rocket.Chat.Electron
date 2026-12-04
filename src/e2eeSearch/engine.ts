@@ -52,7 +52,6 @@ export type SearchEngine = {
   setRoomState(rid: string, state: E2EESearchRoomState): void;
   stats(): E2EESearchStats;
   wipe(): void;
-  checkIntegrity(): void;
 };
 
 type MessageRow = {
@@ -160,7 +159,7 @@ export const createSearchEngine = (
     ) {
       const existingTable = db
         .prepare(
-          "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name IN ('meta', 'messages', 'messages_fts', 'room_state', 'pending_decrypt') LIMIT 1"
+          "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name IN ('meta', 'messages', 'messages_fts', 'room_state') LIMIT 1"
         )
         .get();
       inTransaction(() => createSchema(db, userId));
@@ -202,7 +201,6 @@ export const createSearchEngine = (
         (excluded.rid, excluded.tmid, excluded.uid, excluded.username,
          excluded.ts, excluded.updated_at, excluded.kind, excluded.body)
   `);
-  const deletePending = db.prepare('DELETE FROM pending_decrypt WHERE id = ?');
   const deleteMessage = db.prepare('DELETE FROM messages WHERE id = ?');
   const countDocs = db.prepare('SELECT count(*) AS docs FROM messages');
   // Free pages (after a delete or a rolled-back upsert) are room for new docs.
@@ -285,7 +283,6 @@ export const createSearchEngine = (
             kind: doc.kind,
             body: doc.body.replace(MARKERS, ''),
           });
-          deletePending.run(doc.id);
         }
         checkCaps();
       });
@@ -293,10 +290,7 @@ export const createSearchEngine = (
 
     remove(ids) {
       inTransaction(() => {
-        for (const id of ids) {
-          deleteMessage.run(id);
-          deletePending.run(id);
-        }
+        for (const id of ids) deleteMessage.run(id);
       });
     },
 
@@ -304,14 +298,13 @@ export const createSearchEngine = (
       inTransaction(() => {
         db.prepare('DELETE FROM messages WHERE rid = ?').run(rid);
         db.prepare('DELETE FROM room_state WHERE rid = ?').run(rid);
-        db.prepare('DELETE FROM pending_decrypt WHERE rid = ?').run(rid);
       });
     },
 
     listRooms() {
       const rows = db
         .prepare(
-          'SELECT rid FROM messages UNION SELECT rid FROM room_state UNION SELECT rid FROM pending_decrypt ORDER BY rid'
+          'SELECT rid FROM messages UNION SELECT rid FROM room_state ORDER BY rid'
         )
         .all() as { rid: string }[];
       return rows.map(({ rid }) => rid);
@@ -480,13 +473,6 @@ export const createSearchEngine = (
 
     wipe() {
       inTransaction(() => createSchema(db, userId));
-    },
-
-    // Throws when the FTS index does not match the messages table.
-    checkIntegrity() {
-      db.prepare(
-        "INSERT INTO messages_fts (messages_fts, rank) VALUES ('integrity-check', 1)"
-      ).run();
     },
   };
 };

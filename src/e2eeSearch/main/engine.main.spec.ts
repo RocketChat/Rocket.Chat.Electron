@@ -37,6 +37,14 @@ const doc = (
   ...overrides,
 });
 
+// Throws when the FTS index does not match the messages table.
+const checkFts = (db: DatabaseSyncType) =>
+  db
+    .prepare(
+      "INSERT INTO messages_fts (messages_fts, rank) VALUES ('integrity-check', 1)"
+    )
+    .run();
+
 const ids = (engine: SearchEngine, text: string, extra = {}) =>
   engine
     .search({ text, ...extra })
@@ -326,7 +334,7 @@ describe('e2eeSearch engine', () => {
     engine.upsert([doc({ id: 'a', body: 'texto antigo', updatedAt: 4000 })]);
     expect(ids(engine, 'antigo')).toEqual([]);
     expect(ids(engine, 'cancelada')).toEqual(['a']);
-    expect(() => engine.checkIntegrity()).not.toThrow();
+    expect(() => checkFts(db)).not.toThrow();
   });
 
   it('changes no row when the same version of a message is upserted again', () => {
@@ -340,7 +348,7 @@ describe('e2eeSearch engine', () => {
     engine.upsert([doc({ id: 'a', body: 'Reunião movida' })]);
     expect(totalChanges()).toBeGreaterThan(before);
     expect(ids(engine, 'movida')).toEqual(['a']);
-    expect(() => engine.checkIntegrity()).not.toThrow();
+    expect(() => checkFts(db)).not.toThrow();
   });
 
   it('removes messages by id and by room', () => {
@@ -353,7 +361,18 @@ describe('e2eeSearch engine', () => {
     expect(ids(engine, 'orcamento')).toEqual(['a']);
     expect(engine.getRoomState('r2')).toBeUndefined();
     expect(engine.stats()).toMatchObject({ docs: 1, rooms: 1 });
-    expect(() => engine.checkIntegrity()).not.toThrow();
+    expect(() => checkFts(db)).not.toThrow();
+  });
+
+  // Nothing wrote the pending list: core keeps it in memory.
+  it('has no table of messages that wait for a decrypt', () => {
+    const tables = (
+      db
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .all() as { name: string }[]
+    ).map(({ name }) => name);
+    expect(tables).toContain('messages');
+    expect(tables).not.toContain('pending_decrypt');
   });
 
   it('lists each room that has messages or a room state, once', () => {
@@ -542,7 +561,7 @@ describe('e2eeSearch engine', () => {
     const upgraded = createSearchEngine(db, { userId: 'someone-else' });
     expect(upgraded.recreated).toBe(true);
     expect(ids(upgraded, 'segredo')).toEqual([]);
-    expect(() => upgraded.checkIntegrity()).not.toThrow();
+    expect(() => checkFts(db)).not.toThrow();
   });
 
   it('rolls back a batch that fails half way', () => {

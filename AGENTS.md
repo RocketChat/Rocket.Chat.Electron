@@ -143,6 +143,8 @@ Read the doc that matches the task. Do not scan `docs/` wholesale.
   skill drives the whole flow. Expired CI credentials:
   [docs/RENEW_CI_CREDENTIALS.md](docs/RENEW_CI_CREDENTIALS.md). Alpha update
   tests: [docs/qa-alpha-update-testing.md](docs/qa-alpha-update-testing.md).
+  PR build update tests:
+  [skills/pr-update-test/SKILL.md](skills/pr-update-test/SKILL.md).
 - Subsystems: [Windows notifications](docs/windows-notifications.md),
   [startup and boot](docs/startup-debugging.md),
   [supported versions](docs/supported-versions-flow.md),

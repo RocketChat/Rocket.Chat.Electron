@@ -7,6 +7,7 @@
 // The poll loops wait for app state one step at a time, by design.
 /* eslint-disable no-await-in-loop */
 
+import path from 'node:path';
 import vm from 'node:vm';
 
 // setTimeout runs a longer delay at once. The socket request adds 5000 ms.
@@ -21,6 +22,9 @@ Dev app commands (main-process inspector, default port 9339):
                                 Prints the result as JSON.
   webview <url-part> '<expr>'   Run JS in the page of the server webview whose
                                 URL contains <url-part>. Prints the result as JSON.
+  window <url-part> '<expr>'    Run JS in the page of the one window whose URL
+                                contains <url-part>, such as settings-window.
+  screenshot <url-part> <file>  Show and focus that window, then save it as PNG.
   add-server <url>              Fill and submit the add-server form of the root
                                 window. Waits for the new server webview.
   login <url-part>              Log in on that webview with DEV_APP_USER and
@@ -47,6 +51,10 @@ Options:
   --port <n>      CDP port (default 9339 or 9222, see above).
   --timeout <ms>  Time limit for each command (default 30000).
   --main-world    frame: use the page's own world (page globals).
+  --no-gesture    webview, window: run the JS without a user gesture. By default
+                  the JS counts as a user click, so a check of an API that needs
+                  a click passes when it must fail. It first waits up to 6 s
+                  for a click from an earlier call to end.
   -h, --help      Show this help.
   --              Stop option parsing (for an expression that starts with --).
 
@@ -83,6 +91,7 @@ const parseArgs = (argv) => {
     timeout: 30000,
     help: false,
     mainWorld: false,
+    noGesture: false,
   };
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
@@ -97,6 +106,10 @@ const parseArgs = (argv) => {
     }
     if (arg === '--main-world') {
       options.mainWorld = true;
+      continue;
+    }
+    if (arg === '--no-gesture') {
+      options.noGesture = true;
       continue;
     }
     const match = /^--(port|timeout)(?:=(.*))?$/.exec(arg);
@@ -378,16 +391,59 @@ function mainLibrary(electron) {
       urls: all.map((wc) => wc.getURL()),
     };
   };
-  const pageEval = async (contents, source) => {
+  const pageEval = async (contents, source, userGesture = true) => {
     try {
-      return await contents.executeJavaScript(source, true);
+      // A click from an earlier call stays active about 5 s. Wait it out, so
+      // that a check without a gesture cannot pass on that old click.
+      for (let waited = 0; !userGesture; waited += 250) {
+        if (
+          !(await contents.executeJavaScript(
+            'navigator.userActivation.isActive',
+            false
+          ))
+        ) {
+          break;
+        }
+        if (waited >= 6000) {
+          return {
+            ok: false,
+            error: 'The page still has an active user gesture after 6 s.',
+          };
+        }
+        await sleep(250);
+      }
+      return await contents.executeJavaScript(source, userGesture);
     } catch (error) {
       return { ok: false, error: String((error && error.message) || error) };
     }
   };
+  const findWindow = (part) => {
+    const all = electron.BrowserWindow.getAllWindows().filter(
+      (w) => !w.isDestroyed()
+    );
+    const matches = all.filter((w) => w.webContents.getURL().includes(part));
+    if (matches.length === 1) {
+      return { window: matches[0] };
+    }
+    return {
+      error:
+        matches.length === 0
+          ? `No window URL contains "${part}".`
+          : `${matches.length} window URLs contain "${part}". Use a longer substring.`,
+      urls: all.map((w) => w.webContents.getURL()),
+    };
+  };
   const menuItem = (id) =>
     electron.Menu.getApplicationMenu()?.getMenuItemById(id) ?? null;
-  return { sleep, rootWindow, guests, findGuest, pageEval, menuItem };
+  return {
+    sleep,
+    rootWindow,
+    guests,
+    findGuest,
+    findWindow,
+    pageEval,
+    menuItem,
+  };
 }
 
 const runInMain = (session, fn, args, limitMs) =>
@@ -401,19 +457,35 @@ const unwrap = (result) => {
     return result.value;
   }
   const urls = result?.urls
-    ? `\nWebview URLs:${result.urls.length ? result.urls.map((u) => `\n  ${u || '(empty: no page committed yet)'}`).join('') : ' (none)'}`
+    ? `\nURLs:${result.urls.length ? result.urls.map((u) => `\n  ${u || '(empty: no page committed yet)'}`).join('') : ' (none)'}`
     : '';
   throw new CliError(`${result?.error ?? 'Unknown failure.'}${urls}`);
 };
 
 // ---------------------------------------------------------------- main-side
 
-async function webviewInMain(lib, { part, source }) {
-  const found = lib.findGuest(part);
-  if (!found.guest) {
+// Runs JS in the page of a server webview or of a window.
+async function pageInMain(lib, { kind, part, source, userGesture }) {
+  const found = kind === 'window' ? lib.findWindow(part) : lib.findGuest(part);
+  const contents = found.window?.webContents ?? found.guest;
+  if (!contents) {
     return { ok: false, error: found.error, urls: found.urls };
   }
-  return lib.pageEval(found.guest, source);
+  return lib.pageEval(contents, source, userGesture);
+}
+
+// An occluded window returns its last painted frame, so show it first.
+async function screenshotInMain(lib, { part, file }) {
+  const found = lib.findWindow(part);
+  if (!found.window) {
+    return { ok: false, error: found.error, urls: found.urls };
+  }
+  found.window.show();
+  found.window.focus();
+  await lib.sleep(800);
+  const image = await found.window.webContents.capturePage();
+  require('fs').writeFileSync(file, image.toPNG());
+  return { ok: true, value: { file, ...image.getSize() } };
 }
 
 async function addServerInMain(
@@ -802,6 +874,8 @@ const run = async () => {
   const commands = {
     'main': [1, "main '<expr>'"],
     'webview': [2, "webview <url-part> '<expr>'"],
+    'window': [2, "window <url-part> '<expr>'"],
+    'screenshot': [2, 'screenshot <url-part> <file>'],
     'add-server': [1, 'add-server <url>'],
     'login': [1, 'login <url-part>'],
     'reload-webview': [1, 'reload-webview <url-part>'],
@@ -850,12 +924,30 @@ const run = async () => {
         print(await session.evaluate(wrapMain(args[0])));
         break;
       case 'webview':
+      case 'window':
         print(
           unwrap(
             await runInMain(
               session,
-              webviewInMain,
-              { part: args[0], source: wrapPage(toFunctionBody(args[1])) },
+              pageInMain,
+              {
+                kind: command,
+                part: args[0],
+                source: wrapPage(toFunctionBody(args[1])),
+                userGesture: !options.noGesture,
+              },
+              limitMs
+            )
+          )
+        );
+        break;
+      case 'screenshot':
+        print(
+          unwrap(
+            await runInMain(
+              session,
+              screenshotInMain,
+              { part: args[0], file: path.resolve(args[1]) },
               limitMs
             )
           )

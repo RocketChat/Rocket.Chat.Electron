@@ -1,0 +1,87 @@
+v2.id,suite_id,suite,suite_without_cases,title,description,preconditions,postconditions,severity,priority,status,automation,steps_type,tags,steps_actions,steps_data,steps_results
+"","1","E2EE local search","1","","","","","","","","","","","","",""
+"","1","E2EE local search","","Opt in, index an encrypted room and find its messages","Source flow: E2EESEARCH-QA-001
+
+After the opt-in and Index this room, a word from an encrypted message of that room shows as a highlighted result in the Search messages panel.","installed_branch_build
+e2ee_workspace_signed_in
+developer_mode_on
+ui_preview_43785_applied
+e2ee_unlocked","- Screenshot of the Search messages panel with a highlighted encrypted result.
+- Screenshot of the `Local search` section after step 6.","critical","high","actual","manual","classic","E2EESEARCH-QA-001,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:installed_branch_build,requires:e2ee_workspace_signed_in,requires:developer_mode_on,requires:ui_preview_43785_applied,requires:e2ee_unlocked","1. ""Open an encrypted room from the left room list (a lock or key icon shows next to its name). Read one message and pick an uncommon word from it.""
+2. ""Open the Search messages panel: at the right end of the room header, click the magnifier icon, or click the three-dot kebab button and then `Search messages`. Type the word.""
+3. ""Press Command+, (macOS) or Ctrl+, (Windows, Linux). In the left list of the `App settings` window, click `Local search`. Under the workspace name, click the switch `Index my encrypted messages on this computer` so it turns blue.""
+4. ""Go back to the main window. In the Search messages panel of the room, find the box `This room is not indexed` below the search field and click `Index this room`.""
+5. ""Clear the search field, then type the word from step 1 again.""
+6. ""In `App settings` > `Local search`, look at `Indexed rooms` and at `Local search index` lower on the page.""","1. ""Encrypted room with messages
+Agent: Open the room and record one word of a decrypted message.""
+2. ""Word from step 1
+Agent: Type the word in the panel input with placeholder `Search messages`.""
+3. ""Agent: Turn on the opt-in in the Settings window.""
+4. ""Agent: Click the `Index this room` button.""
+5. ""Word from step 1
+Agent: Count the highlighted results.""
+6. ""Agent: Capture the Settings window.""","1. ""The messages show as normal text, not as """"This message is end-to-end encrypted"""".""
+2. ""Before the opt-in, the encrypted message is not in the results.""
+3. ""The switch is on. The `Indexed rooms` list shows. Its text is `This computer indexes no rooms of this workspace.`""
+4. ""The box changes to `This room is indexed`, with a green check icon.""
+5. ""The encrypted message shows in the results, with the word highlighted in yellow. The hint below the field reads `Encrypted messages are searched on this device. The search text also goes to the server, …`.""
+6. ""The room shows with its name and `All messages are indexed` or `Indexed since <date>. Older messages are still being indexed.` `Local search index` shows a message count above 0 and `Encrypted on disk`."""
+"","1","E2EE local search","","A room removed in Settings leaves the index and the search at once","Source flow: E2EESEARCH-QA-002
+
+After Remove, the room's encrypted messages no longer show in the search and the index message count drops by the room's count.","e2eesearch_qa_001_passed","- Screenshot of `Indexed rooms` and `Local search index` before and after Remove.
+- Screenshot of the empty search result.","major","high","actual","manual","classic","E2EESEARCH-QA-002,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2eesearch_qa_001_passed","1. ""Keep the room from E2EESEARCH-QA-001 open with its Search messages panel. Note the message count in `App settings` > `Local search` > `Local search index`.""
+2. ""In `App settings` > `Local search` > `Indexed rooms`, find the row with the room name and click `Remove` at the right of that row.""
+3. ""Look at `Local search index` again.""
+4. ""In the main window, clear the search field of the panel and type the same word as before.""
+5. ""Ask another member to post an encrypted message with a new uncommon word in that room. Search for the new word.""","1. ""Indexed room
+Agent: Record the count.""
+2. ""Agent: Click the row's `Remove` button.""
+3. ""Agent: Read the count.""
+4. ""Word from E2EESEARCH-QA-001
+Agent: Count the highlighted results.""
+5. ""New word
+Agent: Post from a second account, then search.""","1. ""The count is above 0.""
+2. ""The row goes away. If no room is left, the list reads `This computer indexes no rooms of this workspace.`""
+3. ""The message count drops by the room's messages (to 0 if it was the only room).""
+4. ""No encrypted result shows. The box below the field reads `This room is not indexed`.""
+5. ""No result for the new word."""
+"","1","E2EE local search","","Old messages fill in, and the index stays after a restart","Source flow: E2EESEARCH-QA-003
+
+An old encrypted message becomes searchable without scrolling to it, and after quit and restart the room stays indexed and searchable.","e2ee_unlocked
+room_with_messages_older_than_one_day","- Screenshot of the old-message result before and after the restart.
+- Screenshot of `Local search index` after the restart.","major","high","actual","manual","classic","E2EESEARCH-QA-003,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2ee_unlocked,requires:room_with_messages_older_than_one_day","1. ""Pick an encrypted room that is not indexed yet and that has messages older than the visible part of the room. Scroll up only to read one uncommon word of an old message, then go back down to the newest message.""
+2. ""Open the Search messages panel of the room and click `Index this room`. Wait 1 minute. Do not scroll the room.""
+3. ""Search for the word from step 1. If no result shows yet, wait one more minute and search again.""
+4. ""Quit the app fully: Command+Q on macOS, or `File` > `Quit` on Windows and Linux. Start it again and open the same workspace and room. Unlock E2EE if the app asks.""
+5. ""Open the Search messages panel and search for the same word.""","1. ""Old message, less than 12 months old
+Agent: Record the word and the message date.""
+2. ""Agent: Click the button and wait.""
+3. ""Old word
+Agent: Search until a result or 3 minutes pass.""
+4. ""Agent: Quit and relaunch.""
+5. ""Old word
+Agent: Search and capture Settings.""","1. ""You know a word that only an old message has.""
+2. ""The box shows `This room is indexed`. While old messages are still read, it can show `Results include every message since <date>. Older messages are still being indexed.`""
+3. ""The old message shows as a result, with the word highlighted.""
+4. ""The app starts normally.""
+5. ""The result shows again without a new `Index this room` click. `App settings` > `Local search` shows the room in `Indexed rooms` and `Encrypted on disk` in `Local search index`."""
+"","1","E2EE local search","","Turning the opt-in off, Clear Cache and Clear local search index delete the index","Source flow: E2EESEARCH-QA-004
+
+Each of the three delete paths leaves no indexed encrypted message on the computer, and search finds no encrypted message until the user opts in and adds a room again.","e2eesearch_qa_001_passed","- Screenshot of `Local search index` after steps 1, 4 and 6.
+- Screenshot of the Clear Cache dialog with the search box checked.","critical","high","actual","manual","classic","E2EESEARCH-QA-004,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2eesearch_qa_001_passed","1. ""Make sure one room is indexed (E2EESEARCH-QA-001). In `App settings` > `Local search`, click the switch `Index my encrypted messages on this computer` to turn it off.""
+2. ""In the room's Search messages panel, search for the word from E2EESEARCH-QA-001.""
+3. ""Turn the opt-in on again and click `Index this room` in the panel. Confirm that the word is found again.""
+4. ""Right-click the workspace icon in the left server list (or open its menu) and click `Clear Cache`. In the dialog `Keep your login session?`, check the box `Also turn off the local search of encrypted messages for this workspace, and delete its index`, then click `Keep login session`.""
+5. ""Repeat step 3. Then run `Clear Cache` again, leave the search box unchecked, and click `Keep login session`.""
+6. ""In `App settings` > `Local search`, click `Clear local search index`. In the dialog `Clear the local search index?`, click `Clear index`.""","1. ""Agent: Turn the opt-in off.""
+2. ""Known word
+Agent: Search.""
+3. ""Agent: Re-index the room.""
+4. ""Agent: Run Clear Cache with the search box checked.""
+5. ""Agent: Run Clear Cache without the box.""
+6. ""Agent: Clear the index and read the stats.""","1. ""The switch turns gray. `Local search index` no longer counts messages for this workspace.""
+2. ""No encrypted result.""
+3. ""The result shows.""
+4. ""The workspace reloads. In `App settings` > `Local search`, the switch is off and the workspace has no indexed messages.""
+5. ""After the reload, the switch is still on and the room is still indexed.""
+6. ""`Local search index` reads `This computer has no search index of encrypted messages.` or a count of 0. The workspace builds the index again from the server for the rooms in the list."""

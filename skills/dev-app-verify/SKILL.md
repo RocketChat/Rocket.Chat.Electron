@@ -73,6 +73,9 @@ Options and exit codes:
 - `--port <n>` sets the CDP port. The default is 9339 for the dev app
   commands and 9222 for `targets`, `eval` and `frame`.
 - `--timeout <ms>` sets the time limit of one command. The default is 30000.
+- `--file <path>` reads the code of `main`, `webview`, `eval` or `frame`
+  from a file. Leave the `'<expr>'` argument out. Use it for code with
+  quotes, because shell quotes break inline code.
 - Put `--` before an expression that starts with `--`.
 - Exit code 0 is success. Exit code 1 is a failure: an exception, a timeout,
   no matching webview or target, or no inspector. Exit code 2 is a usage error.

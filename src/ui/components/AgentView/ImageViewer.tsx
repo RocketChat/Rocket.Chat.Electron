@@ -320,8 +320,7 @@ export const ImageViewer = ({
         {gallery && (
           <IconButton
             variant='secondary'
-            // shortcut: icons up to 0.52 draw chevron-left pointing right; swap back with icons 0.53.
-            icon='chevron-right'
+            icon='chevron-left'
             title={t('agent.image.previous')}
             aria-label={t('agent.image.previous')}
             onClick={() => navigate(-1)}
@@ -389,7 +388,7 @@ export const ImageViewer = ({
         {gallery && (
           <IconButton
             variant='secondary'
-            icon='chevron-left'
+            icon='chevron-right'
             title={t('agent.image.next')}
             aria-label={t('agent.image.next')}
             onClick={() => navigate(1)}

@@ -92,7 +92,9 @@ irreversible step (merge, tag push, release publish) explicitly.
    `release/X.Y.x` branch for a patch). It lists the English keys added since
    the last tag that a loaded locale does not translate. `yarn release:tag`
    refuses the tag while any are missing, so report them now. The fix is a PR
-   that adds the missing values before the bump PR merges.
+   that adds the missing values before the bump PR merges. An older
+   `release/X.Y.x` branch can lack this script. Then report the gap, and let
+   the translation guard of `yarn release:tag` do the check.
 
 ## Phase 1 — Release notes draft
 
@@ -188,13 +190,23 @@ irreversible step (merge, tag push, release publish) explicitly.
    git worktree add "$RELEASE_WT" -b release/<X.Y.x> origin/release/<X.Y.x>
    ```
    Run every command below inside `$RELEASE_WT`.
-2. Cherry-pick the target fixes from `dev` onto the release branch, in a
-   worktree checked out to `release/<X.Y.x>`:
+2. Cherry-pick each target fix from `dev` onto a branch cut from the release
+   branch. Never commit to `release/<X.Y.x>` directly:
    ```sh
-   git cherry-pick <fix-commit-sha> [...]
+   git switch -c cherry-pick/<pr>-release-<X.Y.x> origin/release/<X.Y.x>
+   git cherry-pick <fix-commit-sha>
    ```
+   A locale file whose end differs between `dev` and the release branch
+   conflicts on each new key. Resolve it with a script, not by hand. The
+   script reads the file from the release side (`git show HEAD:<file>`) and
+   adds the new key with its value from the fix. It writes the file back as
+   JSON with a 2-space indent and a final newline. Then `git add` the file,
+   and run the specs of the changed modules and `npx tsc --noEmit`.
    **GATE: show the cherry-picked commits and STOP for approval** before
-   the push.
+   the push. Push, and open one PR per fix that targets
+   **`release/<X.Y.x>`**, with the title of the `dev` PR. Wait for the
+   checks, then squash-merge it (typically `--admin`). Each fix keeps its own
+   commit on the release branch, below the bump.
 3. Bump `"version"` in `package.json` to `X.Y.Z` and `mac.bundleVersion` in
    `electron-builder.json`.
    Read `mac.bundleVersion` on `origin/dev`, `origin/master` and each
@@ -427,7 +439,10 @@ lands on `dev` first. NEVER back-merge `master` into `dev`.
    before the promotion.
 5. **Patch only**: merge the release branch into `master`, so that `master`
    holds the latest stable release. Skip this for a patch on an older line
-   (for example `4.16.2` after `4.17.0` shipped).
+   (for example `4.16.2` after `4.17.0` shipped). First look for an open PR
+   from an earlier patch (`gh pr list --base master --head release/<X.Y.x>`).
+   Its head is the release branch, so it already carries this version.
+   Rename it to the new version and use it. Otherwise create one:
    ```sh
    gh pr create --base master --head release/<X.Y.x> --title "chore: merge <version> into master"
    ```

@@ -92,10 +92,10 @@ core).
 
 - Each desktop rule above has a main-process spec in `src/e2eeSearch/main/`.
 - The core has a contract suite that does not depend on a backend
-  (`apps/meteor/client/lib/e2eeSearch/searchIndexBackendContract.ts`). It
+  (`apps/meteor/tests/mocks/client/searchIndexBackendContract.ts`). It
   takes the test runner as an argument, so Jest and Playwright can run it.
 - The memory-only fake backend runs the suite
-  (`fakeSearchIndexBackend.spec.ts`, 19 cases). The browser backend must run
+  (`fakeSearchIndexBackend.spec.ts`, 20 cases). The browser backend must run
   the same suite when it ships.
 - The desktop index does not run the core suite, because the two repositories
   do not share test code. The desktop specs cover the same rules.

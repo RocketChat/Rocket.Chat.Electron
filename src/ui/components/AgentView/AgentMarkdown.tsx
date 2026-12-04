@@ -51,6 +51,17 @@ const marked = new Marked(
     renderer: {
       image: ({ href, text }) =>
         `<span data-agent-image="${escapeHtml(href)}" data-alt="${escapeHtml(text)}">${escapeHtml(text || href)}</span>`,
+      // The message body numbers a list item from its value, as the workspace's messages do.
+      list(token) {
+        if (!token.ordered) return false;
+        const start = typeof token.start === 'number' ? token.start : 1;
+        const items = token.items
+          .map((item, index) =>
+            this.listitem(item).replace('<li>', `<li value="${start + index}">`)
+          )
+          .join('');
+        return `<ol>\n${items}</ol>\n`;
+      },
     },
   }
 );
@@ -79,16 +90,24 @@ const Body = styled.div`
   }
 
   & p,
-  & ul,
-  & ol,
   & pre,
-  & blockquote {
+  & ul,
+  & ol {
     margin: 0 0 8px;
   }
 
-  & ul,
-  & ol {
-    padding-inline-start: 20px;
+  /* The message body's markers, with a hanging indent: an answer's items wrap far more than a chat message's. */
+  & :is(ul, ol) > li {
+    position: relative;
+    padding-inline-start: 32px;
+  }
+
+  & :is(ul, ol) > li::before {
+    position: absolute;
+    inset-inline-start: 0;
+    width: 26px;
+    padding: 0;
+    text-align: end;
   }
 
   & a {
@@ -107,15 +126,6 @@ const Body = styled.div`
   & a[data-agent-chip] .rcx-icon {
     vertical-align: text-bottom;
     margin-inline-end: 2px;
-  }
-
-  /* A person reads as a mention in the workspace's messages: a gold name with no pill.
-     shortcut: Fuselage 0.80 draws the "other" highlight as a grey pill; delete these two variables after the upgrade to Fuselage 2.0, which draws it as core does. */
-  & [data-agent-user] {
-    --rcx-message-highlight-colors-other-color: var(
-      --rcx-color-status-font-on-warning
-    );
-    --rcx-message-highlight-colors-background-other-color: transparent;
   }
 
   /* A name written without @ keeps the text's look and opens the card like a link. */
@@ -265,12 +275,6 @@ const Body = styled.div`
 
   & [data-agent-gallery] > br {
     display: none;
-  }
-
-  & blockquote {
-    padding-inline-start: 8px;
-    border-inline-start: 3px solid var(--rcx-color-stroke-light);
-    color: var(--rcx-color-font-hint);
   }
 `;
 

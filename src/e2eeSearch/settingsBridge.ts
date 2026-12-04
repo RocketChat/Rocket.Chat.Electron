@@ -23,7 +23,7 @@ export const SETTINGS_BRIDGE_METHODS = [
 export type SettingsBridgeMethod = (typeof SETTINGS_BRIDGE_METHODS)[number];
 
 // Settings calls are few: login, a click, a change of the room list.
-export const MAX_SETTINGS_CALLS_IN_FLIGHT_PER_WEBVIEW = 4;
+const MAX_SETTINGS_CALLS_IN_FLIGHT_PER_WEBVIEW = 4;
 
 type SettingsBridgeDeps = {
   resolveServerUrl(event: E2EESearchEvent): string | undefined;

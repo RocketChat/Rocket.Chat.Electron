@@ -133,6 +133,7 @@ describe('E2EE search index sealing', () => {
         return closing;
       },
       isEnabled: () => true,
+      roomsOf: () => ['r1'],
       wipeIndex: async (indexId) => {
         await host.discard(indexId);
         rmSync(indexId, { recursive: true, force: true });

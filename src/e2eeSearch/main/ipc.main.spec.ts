@@ -31,6 +31,8 @@ import type { WorkerResponse } from '../workerProtocol';
 const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
 
 const NEEDLE = 'zanzibarquokka';
+// One key for every index, like the key store gives the same key to each open.
+const stableKey = randomBytes(32);
 const SERVER_A = 'https://a.example.com/';
 const SERVER_B = 'https://b.example.com/';
 
@@ -120,6 +122,8 @@ describe('E2EE search IPC handler', () => {
   let statusChanges: number;
   // The answer of the opt-in check, read at each call.
   let enabled: () => boolean | Promise<boolean>;
+  // The rooms that the user chose in Settings.
+  let rooms: string[];
   const handle = (
     sender: E2EESearchSender,
     method: unknown,
@@ -155,6 +159,7 @@ describe('E2EE search IPC handler', () => {
     wipedIndexIds = [];
     statusChanges = 0;
     enabled = () => true;
+    rooms = ['r1'];
     handleEvent = createE2EESearchIpcHandler({
       resolveServerUrl: ({ sender }) => servers.get(sender.id),
       verifyUserId: async ({ sender }, serverUrl, userId) => {
@@ -184,7 +189,11 @@ describe('E2EE search IPC handler', () => {
         const result = await host.open(dir, {
           userId,
           dir,
-          indexKey: { persistent: true, key: randomBytes(32), reset: false },
+          indexKey: {
+            persistent: true,
+            key: Buffer.from(stableKey),
+            reset: false,
+          },
         });
         return { indexId: dir, result: result as any };
       },
@@ -194,6 +203,7 @@ describe('E2EE search IPC handler', () => {
       },
       close: (indexId) => host.close(indexId),
       isEnabled: () => enabled(),
+      roomsOf: () => rooms,
       wipeIndex: async (indexId) => {
         wipedIndexIds.push(indexId);
         await host.discard(indexId);
@@ -312,6 +322,89 @@ describe('E2EE search IPC handler', () => {
     });
   });
 
+  // Main, not the page, decides which rooms the index holds.
+  describe('room list', () => {
+    const roomDoc = (id: string, rid: string) => ({
+      ...doc(id, NEEDLE),
+      rid,
+    });
+
+    it('drops the docs of a room that the user did not choose', async () => {
+      const webview = createSender(80);
+      servers.set(webview.id, SERVER_A);
+      await handle(webview, 'open', { userId: 'userA' });
+
+      await handle(webview, 'upsert', [
+        roomDoc('chosen', 'r1'),
+        roomDoc('other', 'r2'),
+      ]);
+
+      expect(await searchIds(webview)).toEqual(['chosen']);
+    });
+
+    it('removes at open the rooms that Settings removed while the index was closed', async () => {
+      const webview = createSender(81);
+      servers.set(webview.id, SERVER_A);
+      rooms = ['r1', 'r2'];
+      await handle(webview, 'open', { userId: 'userA' });
+      await handle(webview, 'upsert', [
+        roomDoc('kept', 'r1'),
+        roomDoc('removed', 'r2'),
+      ]);
+      await handle(webview, 'close');
+
+      rooms = ['r1'];
+      await handle(webview, 'open', { userId: 'userA' });
+
+      expect(await handle(webview, 'listRooms')).toEqual(['r1']);
+      expect(await searchIds(webview)).toEqual(['kept']);
+    });
+
+    // Upsert dropped the docs of the removed room, so its progress must not
+    // move past them.
+    it('keeps no progress of a room that Settings removed', async () => {
+      const webview = createSender(82);
+      servers.set(webview.id, SERVER_A);
+      rooms = ['r1', 'r2'];
+      await handle(webview, 'open', { userId: 'userA' });
+      await handle(webview, 'setRoomState', 'r2', {
+        backfillCursor: 'c1',
+        backfillDone: false,
+      });
+
+      rooms = ['r1'];
+      await expect(
+        handle(webview, 'setRoomState', 'r2', {
+          backfillCursor: 'c2',
+          backfillDone: false,
+        })
+      ).resolves.toBeUndefined();
+
+      rooms = ['r1', 'r2'];
+      expect(await handle(webview, 'getRoomState', 'r2')).toMatchObject({
+        backfillCursor: 'c1',
+      });
+    });
+
+    it('opens the index when the removal of unchosen rooms fails', async () => {
+      const webview = createSender(83);
+      servers.set(webview.id, SERVER_A);
+      const failure = new Error('disk full');
+      // The first call after the open is the room list.
+      callGate = Promise.reject(failure);
+      callGate.catch(() => undefined);
+      gatedIndexIds.add(userIndexDir(SERVER_A, 'userA'));
+
+      await expect(
+        handle(webview, 'open', { userId: 'userA' })
+      ).resolves.toMatchObject({ store: 'snapshot' });
+      expect(logged).toEqual([['open', failure]]);
+      expect(handleEvent.isIndexOpen(userIndexDir(SERVER_A, 'userA'))).toBe(
+        true
+      );
+    });
+  });
+
   // The web client closes the index at logout, also when the desktop misses
   // the logout signal. The index stays on disk for the next open.
   describe('close', () => {
@@ -408,6 +501,7 @@ describe('E2EE search IPC handler', () => {
   });
 
   it('lists the indexed rooms of the sender index only', async () => {
+    rooms = ['r1', 'roomA2'];
     await handle(webviewA, 'open', { userId: 'user1' });
     await handle(webviewB, 'open', { userId: 'user1' });
     await handle(webviewA, 'upsert', [doc('mA', `secret ${NEEDLE}`)]);
@@ -486,7 +580,9 @@ describe('E2EE search IPC handler', () => {
     await expect(
       handle(webviewA, 'open', { userId: '../user2' })
     ).rejects.toBeInstanceOf(E2EESearchInputError);
-    expect(methods.filter((method) => method !== 'open')).toEqual([]);
+    expect(
+      methods.filter((method) => method !== 'open' && method !== 'listRooms')
+    ).toEqual([]);
 
     await expect(
       handle(webviewA, 'upsert', [doc('m1', 'x'.repeat(MAX_BODY_LENGTH))])
@@ -776,6 +872,7 @@ describe('E2EE search IPC handler', () => {
         closed.push(indexId);
       },
       isEnabled: () => true,
+      roomsOf: () => ['r1'],
       wipeIndex: async () => undefined,
       userIndexId: (serverUrl, userId) => `${serverUrl} ${userId}`,
       logError: () => undefined,
@@ -847,6 +944,7 @@ describe('E2EE search IPC handler', () => {
       call: async () => ({ docs: 0 }),
       close: async () => undefined,
       isEnabled: () => true,
+      roomsOf: () => ['r1'],
       wipeIndex: async () => undefined,
       userIndexId: (serverUrl, userId) => `${serverUrl} ${userId}`,
       logError: () => undefined,
@@ -914,6 +1012,7 @@ describe('E2EE search IPC handler', () => {
           closed.push(indexId);
         },
         isEnabled: () => true,
+        roomsOf: () => ['r1'],
         wipeIndex: async (indexId) => {
           wiped.push(indexId);
         },
@@ -1032,6 +1131,7 @@ describe('E2EE search IPC handler', () => {
       call: () => Promise.reject(new Error('must not call')),
       close: async () => undefined,
       isEnabled: () => true,
+      roomsOf: () => ['r1'],
       wipeIndex: async () => undefined,
       userIndexId: (serverUrl, userId) => `${serverUrl} ${userId}`,
       logError: (...args) => {
@@ -1145,6 +1245,7 @@ describe('E2EE search IPC handler', () => {
       call: async () => ({ docs: 0 }),
       close: async () => undefined,
       isEnabled: () => true,
+      roomsOf: () => ['r1'],
       wipeIndex: async () => undefined,
       userIndexId: (serverUrl, userId) => `${serverUrl} ${userId}`,
       logError: () => undefined,

@@ -1,7 +1,7 @@
 // The contract of `RocketChatDesktop.e2eeSearch`. Keep it in sync with the
 // types in `@rocket.chat/desktop-api`.
 
-export type E2EESearchDocKind = 'text' | 'file' | 'attachment';
+type E2EESearchDocKind = 'text' | 'file' | 'attachment';
 
 export type E2EESearchDoc = {
   id: string;
@@ -53,7 +53,7 @@ export type E2EESearchRecentPage = {
 
 export type E2EESearchIndexEvent = { type: 'lost' } | { type: 'changed' };
 
-export type E2EESearchCapabilities = {
+type E2EESearchCapabilities = {
   recentCursor: 1;
   lifecycleEvents: 1;
   close: 1;

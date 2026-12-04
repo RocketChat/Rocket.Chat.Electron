@@ -159,6 +159,7 @@ it.each(['close', 'switch'] as const)(
       },
       onIndexEvent: host.onIndexEvent,
       isEnabled: () => true,
+      roomsOf: () => ['room'],
       wipeIndex: host.discard,
       userIndexId: (_url, userId) => indexId(userId),
       logError: jest.fn(),

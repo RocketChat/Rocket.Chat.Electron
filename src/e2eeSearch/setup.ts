@@ -96,12 +96,31 @@ const spawnUtilityWorker = (): WorkerTransport => {
 
 let host: SearchHost | undefined;
 
+// The at-rest state of each index that the worker opened, for Settings.
+const encryptedAtRest = new Map<string, boolean>();
+const indexLimits = new Map<string, IndexLimit>();
+
+// Settings shows no state of an index that is not open any more.
+const forgetIndexState = (indexId: string) => {
+  encryptedAtRest.delete(indexId);
+  indexLimits.delete(indexId);
+};
+
 export const getE2EESearchHost = (): SearchHost => {
-  host ??= createSearchHost({
-    spawn: spawnUtilityWorker,
-    onSaveError: (_indexId, error) =>
-      loggers.e2eeSearch.warn('snapshot save failed', summarizeError(error)),
-  });
+  if (!host) {
+    const created = createSearchHost({
+      spawn: spawnUtilityWorker,
+      onSaveError: (_indexId, error) =>
+        loggers.e2eeSearch.warn('snapshot save failed', summarizeError(error)),
+    });
+    host = {
+      ...created,
+      close: (indexId) =>
+        created.close(indexId).finally(() => forgetIndexState(indexId)),
+      discard: (indexId) =>
+        created.discard(indexId).finally(() => forgetIndexState(indexId)),
+    };
+  }
   return host;
 };
 
@@ -157,10 +176,6 @@ const getSafeStorage = () => {
   }
   return safeStorage;
 };
-
-// The at-rest state of each index that the worker opened, for Settings.
-const encryptedAtRest = new Map<string, boolean>();
-const indexLimits = new Map<string, IndexLimit>();
 
 // One limiter for the app: it keeps one plain user index for each server,
 // and the sealed indexes next to it.
@@ -478,6 +493,10 @@ export const setupE2EESearch = (): void => {
       await settingsLoaded;
       return settingsStore.get(serverUrl, userId).enabled;
     },
+    roomsOf: async (serverUrl, userId) => {
+      await settingsLoaded;
+      return settingsStore.get(serverUrl, userId).rooms;
+    },
     logError: (method, error) =>
       loggers.e2eeSearch.error(
         `bridge call ${method} failed`,
@@ -522,6 +541,18 @@ export const setupE2EESearch = (): void => {
   );
 
   settingsStore.onViewChange(notifyViewChanged);
+
+  // A room removed in Settings leaves an open index at once, not only at
+  // the next open.
+  settingsStore.onChange(({ serverUrl, userId, settings }) => {
+    const indexId = getIndexDir(serverUrl, userId);
+    if (!settings.enabled || !handleCall.isIndexOpen(indexId)) return;
+    void handleCall
+      .removeUnchosenRooms(indexId, serverUrl, userId)
+      .catch((error: unknown) =>
+        loggers.e2eeSearch.warn('room removal failed', summarizeError(error))
+      );
+  });
 
   handle('e2ee-search-settings/get', async (webContents) => {
     if (!isSettingsWindow(webContents)) throw new Error('not allowed');
@@ -583,6 +614,12 @@ export const setupE2EESearch = (): void => {
         (server) => server.webContentsId === webContentsId
       )?.url;
       if (!serverUrl) return;
+      // The opt-in and the room list go too, so the next login does not
+      // index again. A live page loses its session and must open again,
+      // which the removed opt-in refuses.
+      handleCall.endUserSession(serverUrl);
+      handleSettingsCall.endUserSession(serverUrl);
+      void settingsLoaded.then(() => settingsStore.removeServer(serverUrl));
       getUserIndexLimiter()
         .removeServer(getServerIndexDir(serverUrl))
         .catch((error) =>

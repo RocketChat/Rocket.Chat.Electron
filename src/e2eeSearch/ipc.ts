@@ -1,7 +1,11 @@
 import { markExpectedError } from '../logging/expectedErrors';
 import type { OwnerKeyFingerprint } from './ownerKey';
 import { SCHEMA_VERSION } from './schema';
-import type { E2EESearchIndexEvent, E2EESearchOpenResult } from './types';
+import type {
+  E2EESearchDoc,
+  E2EESearchIndexEvent,
+  E2EESearchOpenResult,
+} from './types';
 import {
   E2EE_SEARCH_KEY_MISMATCH_ERROR_NAME,
   E2EESearchInputError,
@@ -17,7 +21,7 @@ import type { WorkerMethod } from './workerProtocol';
 
 export const E2EE_SEARCH_CHANNEL = 'e2ee-search/call';
 export const E2EE_SEARCH_EVENT_CHANNEL = 'e2ee-search/event';
-export const E2EE_SEARCH_CAPABILITIES = Object.freeze({
+const E2EE_SEARCH_CAPABILITIES = Object.freeze({
   recentCursor: 1,
   lifecycleEvents: 1,
   close: 1,
@@ -107,6 +111,8 @@ type IpcDeps = {
   // True when the user turned on E2EE search for this server. The page
   // cannot open an index of a user who did not opt in, or who opted out.
   isEnabled(serverUrl: string, userId: string): boolean | Promise<boolean>;
+  // The rooms that the user chose to index. The index holds no other room.
+  roomsOf(serverUrl: string, userId: string): string[] | Promise<string[]>;
   // An index opened or closed, or the page changed the state of a room.
   // Settings shows the indexing status of the open indexes.
   onStatusChange?(): void;
@@ -194,7 +200,7 @@ export const E2EE_SEARCH_LOCKED_RESULT: E2EESearchOpenResult = Object.freeze({
 
 export const E2EE_SEARCH_LOCKED_ERROR = 'E2EE search index is locked';
 
-export const E2EE_SEARCH_OFF_ERROR = 'E2EE search is off for this user';
+const E2EE_SEARCH_OFF_ERROR = 'E2EE search is off for this user';
 
 const VOID_METHODS = new Set<BridgeMethod>([
   'upsert',
@@ -427,6 +433,29 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
     );
   };
 
+  // Removes from the index the rooms that the user no longer chose in Settings.
+  const removeUnchosenRooms = async (
+    indexId: string,
+    serverUrl: string,
+    userId: string
+  ) => {
+    const chosen = new Set(await deps.roomsOf(serverUrl, userId));
+    const indexed = (await deps.call(indexId, 'listRooms')) as string[];
+    await Promise.all(
+      indexed
+        .filter((rid) => !chosen.has(rid))
+        .map((rid) => deps.call(indexId, 'removeRoom', rid))
+    );
+  };
+
+  // The page writes only the rooms that the user chose in Settings.
+  const chosenRoomsOf = async (senderId: number, serverUrl: string) => {
+    const userId = boundUserIds.get(senderId);
+    return new Set(
+      userId === undefined ? [] : await deps.roomsOf(serverUrl, userId)
+    );
+  };
+
   // The calls of each webview that have not returned yet.
   const callsInFlight = new Map<number, number>();
 
@@ -542,6 +571,11 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
             .catch((error: unknown) => deps.logError(method, error));
           throw markExpectedError(new Error(E2EE_SEARCH_OFF_ERROR));
         }
+        // A room removed in Settings while no page held the index open
+        // still has rows. A failed removal does not stop the open.
+        await removeUnchosenRooms(indexId, serverUrl, userId).catch(
+          (error: unknown) => deps.logError(method, error)
+        );
         if (isStale(sender.id, token) || lostBinding(sender.id, userId)) {
           if (
             ![...sessions.values()].some(
@@ -635,8 +669,24 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
       });
       return undefined;
     }
+    let callArgs = validateArgs(method, args);
+    if (method === 'upsert') {
+      const chosen = await chosenRoomsOf(sender.id, serverUrl);
+      callArgs = [
+        (callArgs[0] as E2EESearchDoc[]).filter(({ rid }) => chosen.has(rid)),
+      ];
+      if ((callArgs[0] as E2EESearchDoc[]).length === 0) return undefined;
+    }
+    // The progress of a removed room would skip the docs that upsert
+    // dropped, if the user adds the room again.
+    if (
+      method === 'setRoomState' &&
+      !(await chosenRoomsOf(sender.id, serverUrl)).has(callArgs[0] as string)
+    ) {
+      return undefined;
+    }
     const value = await deps
-      .call(session.indexId, method, ...validateArgs(method, args))
+      .call(session.indexId, method, ...callArgs)
       .catch((error: unknown) => {
         throw toPageError(deps, method, error);
       });
@@ -699,5 +749,6 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
   return Object.assign(handleEventAndZeroWrapKey, {
     endUserSession,
     isIndexOpen,
+    removeUnchosenRooms,
   });
 };

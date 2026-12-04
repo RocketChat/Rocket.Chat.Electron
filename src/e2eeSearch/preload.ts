@@ -136,7 +136,13 @@ export const e2eeSearch: SearchIndexBackend = {
       settingsListeners.delete(listener);
     };
   },
-  indexRoom: callSettings('indexRoom'),
+  // Only a user action adds a room, so a page cannot index rooms by itself.
+  indexRoom(rid) {
+    if (!navigator.userActivation?.isActive) {
+      return Promise.reject(new Error('indexRoom needs a user gesture'));
+    }
+    return callSettings('indexRoom')(rid);
+  },
   setRoomNames: callSettings('setRoomNames'),
   // Only a user action opens Settings, so a page cannot take the focus.
   openSettings() {

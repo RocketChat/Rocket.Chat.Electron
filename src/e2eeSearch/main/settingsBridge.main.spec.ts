@@ -221,4 +221,33 @@ describe('E2EE search settings bridge', () => {
       else Reflect.deleteProperty(globalThis, 'navigator');
     }
   });
+
+  it('lets the page add a room only during a user action', async () => {
+    const invoke = ipcRenderer.invoke as jest.Mock;
+    invoke.mockClear();
+    const setActive = (isActive: boolean) =>
+      Object.defineProperty(globalThis, 'navigator', {
+        value: { userActivation: { isActive } },
+        configurable: true,
+      });
+    const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+    try {
+      setActive(false);
+      await expect(e2eeSearch.indexRoom('r1')).rejects.toThrow(
+        'indexRoom needs a user gesture'
+      );
+      expect(invoke).not.toHaveBeenCalled();
+
+      setActive(true);
+      await e2eeSearch.indexRoom('r1');
+      expect(invoke).toHaveBeenCalledWith(
+        expect.any(String),
+        'indexRoom',
+        'r1'
+      );
+    } finally {
+      if (original) Object.defineProperty(globalThis, 'navigator', original);
+      else Reflect.deleteProperty(globalThis, 'navigator');
+    }
+  });
 });

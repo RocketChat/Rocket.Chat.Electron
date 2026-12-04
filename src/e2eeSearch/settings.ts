@@ -38,8 +38,8 @@ export const E2EE_SEARCH_NUMBER_SETTINGS: readonly {
   { field: 'backoffMaxSeconds', min: 1 },
 ];
 
-export const MAX_SETTINGS_ROOMS = 10_000;
-export const MAX_ROOM_NAME_LENGTH = 512;
+const MAX_SETTINGS_ROOMS = 10_000;
+const MAX_ROOM_NAME_LENGTH = 512;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -81,6 +81,10 @@ export const normalizeSettings = (value: unknown): E2EESearchSettings => {
   }
   for (const { field } of E2EE_SEARCH_NUMBER_SETTINGS) {
     if (isInRange(field, value[field])) settings[field] = value[field];
+  }
+  if (settings.backoffMinSeconds > settings.backoffMaxSeconds) {
+    settings.backoffMinSeconds = DEFAULT_E2EE_SEARCH_SETTINGS.backoffMinSeconds;
+    settings.backoffMaxSeconds = DEFAULT_E2EE_SEARCH_SETTINGS.backoffMaxSeconds;
   }
   return settings;
 };

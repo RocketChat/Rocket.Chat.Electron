@@ -167,7 +167,9 @@ export const createE2EESearchSettingsStore = (deps: StoreDeps) => {
       userId: string,
       rooms: E2EESearchRoomInfo[]
     ): void {
-      roomNames.set(namesKey(serverUrl, userId), rooms);
+      const key = namesKey(serverUrl, userId);
+      if (JSON.stringify(roomNames.get(key)) === JSON.stringify(rooms)) return;
+      roomNames.set(key, rooms);
       notifyView();
     },
 

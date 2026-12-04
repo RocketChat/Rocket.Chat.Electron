@@ -155,6 +155,39 @@ describe('E2EE search settings store', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it('does not refresh Settings for the same room names', async () => {
+    const { store } = fixture();
+    await store.load();
+    store.setRoomNames(serverA, 'u1', [{ rid: 'r1', name: 'room' }]);
+    const onViewChange = jest.fn();
+    store.onViewChange(onViewChange);
+
+    store.setRoomNames(serverA, 'u1', [{ rid: 'r1', name: 'room' }]);
+    expect(onViewChange).not.toHaveBeenCalled();
+
+    store.setRoomNames(serverA, 'u1', [{ rid: 'r1', name: 'renamed' }]);
+    expect(onViewChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('resets a minimum retry delay that is above the maximum', async () => {
+    const { store } = fixture(
+      JSON.stringify({
+        version: 1,
+        servers: {
+          [serverA]: {
+            users: { u1: { backoffMinSeconds: 900, backoffMaxSeconds: 60 } },
+          },
+        },
+      })
+    );
+    await store.load();
+
+    expect(store.get(serverA, 'u1')).toMatchObject({
+      backoffMinSeconds: DEFAULT_E2EE_SEARCH_SETTINGS.backoffMinSeconds,
+      backoffMaxSeconds: DEFAULT_E2EE_SEARCH_SETTINGS.backoffMaxSeconds,
+    });
+  });
+
   it('never replaces a file that it could not read', async () => {
     const write = jest.fn(async () => undefined);
     const store = createE2EESearchSettingsStore({

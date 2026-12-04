@@ -78,9 +78,8 @@ Options and exit codes:
 - `--no-gesture` runs the JS of `webview` and `window` without a user
   gesture. By default the JS counts as a user click. Use `--no-gesture` to
   test an API that needs a click, or the check passes when it must fail.
-  A gesture stays active for about 5 seconds, so wait that long after a call
-  without the flag. In a live test, a `--no-gesture` call right after a
-  gesture call still saw `navigator.userActivation.isActive === true`.
+  A click stays active for about 5 seconds, so the call first waits up to 6
+  seconds for a click from an earlier call to end, and fails if it does not.
 - Put `--` before an expression that starts with `--`.
 - Exit code 0 is success. Exit code 1 is a failure: an exception, a timeout,
   no matching webview or target, or no inspector. Exit code 2 is a usage error.

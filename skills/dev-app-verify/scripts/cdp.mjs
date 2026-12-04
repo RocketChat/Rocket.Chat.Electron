@@ -53,8 +53,8 @@ Options:
   --main-world    frame: use the page's own world (page globals).
   --no-gesture    webview, window: run the JS without a user gesture. By default
                   the JS counts as a user click, so a check of an API that needs
-                  a click passes when it must fail. A gesture stays active
-                  about 5 s, so wait that long after a call without the flag.
+                  a click passes when it must fail. It first waits up to 6 s
+                  for a click from an earlier call to end.
   -h, --help      Show this help.
   --              Stop option parsing (for an expression that starts with --).
 
@@ -393,6 +393,25 @@ function mainLibrary(electron) {
   };
   const pageEval = async (contents, source, userGesture = true) => {
     try {
+      // A click from an earlier call stays active about 5 s. Wait it out, so
+      // that a check without a gesture cannot pass on that old click.
+      for (let waited = 0; !userGesture; waited += 250) {
+        if (
+          !(await contents.executeJavaScript(
+            'navigator.userActivation.isActive',
+            false
+          ))
+        ) {
+          break;
+        }
+        if (waited >= 6000) {
+          return {
+            ok: false,
+            error: 'The page still has an active user gesture after 6 s.',
+          };
+        }
+        await sleep(250);
+      }
       return await contents.executeJavaScript(source, userGesture);
     } catch (error) {
       return { ok: false, error: String((error && error.message) || error) };
@@ -445,20 +464,14 @@ const unwrap = (result) => {
 
 // ---------------------------------------------------------------- main-side
 
-async function webviewInMain(lib, { part, source, userGesture }) {
-  const found = lib.findGuest(part);
-  if (!found.guest) {
+// Runs JS in the page of a server webview or of a window.
+async function pageInMain(lib, { kind, part, source, userGesture }) {
+  const found = kind === 'window' ? lib.findWindow(part) : lib.findGuest(part);
+  const contents = found.window?.webContents ?? found.guest;
+  if (!contents) {
     return { ok: false, error: found.error, urls: found.urls };
   }
-  return lib.pageEval(found.guest, source, userGesture);
-}
-
-async function windowInMain(lib, { part, source, userGesture }) {
-  const found = lib.findWindow(part);
-  if (!found.window) {
-    return { ok: false, error: found.error, urls: found.urls };
-  }
-  return lib.pageEval(found.window.webContents, source, userGesture);
+  return lib.pageEval(contents, source, userGesture);
 }
 
 // An occluded window returns its last painted frame, so show it first.
@@ -911,28 +924,14 @@ const run = async () => {
         print(await session.evaluate(wrapMain(args[0])));
         break;
       case 'webview':
-        print(
-          unwrap(
-            await runInMain(
-              session,
-              webviewInMain,
-              {
-                part: args[0],
-                source: wrapPage(toFunctionBody(args[1])),
-                userGesture: !options.noGesture,
-              },
-              limitMs
-            )
-          )
-        );
-        break;
       case 'window':
         print(
           unwrap(
             await runInMain(
               session,
-              windowInMain,
+              pageInMain,
               {
+                kind: command,
                 part: args[0],
                 source: wrapPage(toFunctionBody(args[1])),
                 userGesture: !options.noGesture,

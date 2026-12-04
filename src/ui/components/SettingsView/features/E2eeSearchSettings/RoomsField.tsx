@@ -83,9 +83,8 @@ export const RoomsField = ({
               )}
             </Box>
             <Button
-              small
-              secondary
-              danger
+              size='small'
+              variant='secondary-danger'
               onClick={() => update({ removeRooms: [rid] })}
             >
               {t(`${KEY}.rooms.remove`)}
@@ -97,9 +96,8 @@ export const RoomsField = ({
         <FieldRow>
           <ButtonGroup>
             <Button
-              small
-              secondary
-              danger
+              size='small'
+              variant='secondary-danger'
               onClick={() => update({ removeRooms: chosen })}
             >
               {t(`${KEY}.rooms.removeAll`)}
@@ -122,7 +120,7 @@ export const RoomsField = ({
               />
             </Box>
             <Button
-              primary
+              variant='primary'
               disabled={!selected}
               onClick={() => {
                 update({ addRooms: [selected] });

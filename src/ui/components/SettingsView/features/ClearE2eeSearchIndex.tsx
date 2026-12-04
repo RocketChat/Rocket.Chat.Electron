@@ -42,7 +42,10 @@ export const ClearE2eeSearchIndex = (props: ClearE2eeSearchIndexProps) => {
   return (
     <Field className={props.className}>
       <FieldRow>
-        <Button secondary danger onClick={() => setIsConfirming(true)}>
+        <Button
+          variant='secondary-danger'
+          onClick={() => setIsConfirming(true)}
+        >
           {t('settings.options.clearE2eeSearchIndex.title')}
         </Button>
       </FieldRow>
@@ -55,7 +58,7 @@ export const ClearE2eeSearchIndex = (props: ClearE2eeSearchIndexProps) => {
         <ModalBackdrop onDismiss={handleCancel}>
           <Modal>
             <ModalHeader>
-              <ModalIcon name='warning' color='danger' />
+              <ModalIcon name='warning' variant='danger' />
               <ModalHeaderText>
                 <ModalTitle>
                   {t('settings.options.clearE2eeSearchIndex.confirm.title')}
@@ -70,10 +73,10 @@ export const ClearE2eeSearchIndex = (props: ClearE2eeSearchIndexProps) => {
             </ModalContent>
             <ModalFooter>
               <ModalFooterControllers>
-                <Button secondary onClick={handleCancel}>
+                <Button variant='secondary' onClick={handleCancel}>
                   {t('settings.options.clearE2eeSearchIndex.confirm.cancel')}
                 </Button>
-                <Button danger onClick={handleConfirm}>
+                <Button variant='danger' onClick={handleConfirm}>
                   {t('settings.options.clearE2eeSearchIndex.confirm.confirm')}
                 </Button>
               </ModalFooterControllers>

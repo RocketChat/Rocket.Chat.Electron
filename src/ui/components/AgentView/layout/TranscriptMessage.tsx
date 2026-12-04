@@ -1,0 +1,77 @@
+import {
+  Box,
+  Message,
+  MessageContainer,
+  MessageHeader,
+  MessageLeftContainer,
+  MessageName,
+  MessageNameContainer,
+  MessageRole,
+  MessageRoles,
+  MessageTimestamp,
+  MessageToolbar,
+  MessageToolbarWrapper,
+} from '@rocket.chat/fuselage';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+
+type TranscriptMessageProps = {
+  avatar: ReactNode;
+  name: string | undefined;
+  role?: string;
+  createdAt: number;
+  /** A follow-up of the same author shows no avatar and no header, as in a room. */
+  sequential: boolean;
+  /** The actions that show while the pointer is over the message. */
+  actions?: ReactNode;
+  children: ReactNode;
+};
+
+/** A transcript row laid out as a message of the workspace: avatar, name, time, then the content. */
+export const TranscriptMessage = ({
+  avatar,
+  name,
+  role,
+  createdAt,
+  sequential,
+  actions,
+  children,
+}: TranscriptMessageProps) => {
+  const { i18n } = useTranslation();
+  const time = new Date(createdAt);
+  return (
+    <Message sequential={sequential}>
+      <MessageLeftContainer>{!sequential && avatar}</MessageLeftContainer>
+      <MessageContainer>
+        {!sequential && (
+          <MessageHeader>
+            {name && (
+              <MessageNameContainer>
+                <MessageName>{name}</MessageName>
+              </MessageNameContainer>
+            )}
+            {role && (
+              <MessageRoles>
+                <MessageRole>{role}</MessageRole>
+              </MessageRoles>
+            )}
+            <MessageTimestamp title={time.toLocaleString(i18n.language)}>
+              {time.toLocaleTimeString(i18n.language, {
+                hour: 'numeric',
+                minute: '2-digit',
+              })}
+            </MessageTimestamp>
+          </MessageHeader>
+        )}
+        <Box display='flex' flexDirection='column' gap={4} minWidth={0}>
+          {children}
+        </Box>
+      </MessageContainer>
+      {actions && (
+        <MessageToolbarWrapper>
+          <MessageToolbar>{actions}</MessageToolbar>
+        </MessageToolbarWrapper>
+      )}
+    </Message>
+  );
+};

@@ -1,5 +1,6 @@
 {
   "contextMenu": {
+    "sendToAgent": "Enviar para o agente",
     "cut": "Recor&tar",
     "copy": "&Copiar",
     "paste": "Co&lar",
@@ -355,10 +356,91 @@
           "merged": "Mesclado",
           "closed": "Fechado"
         }
+      },
+      "agentGroups": {
+        "conversations": "Novas conversas",
+        "folders": "Pastas",
+        "agents": "Agentes",
+        "agentsDescription": "Os agentes que o painel pode usar. Cada agente roda neste computador com o próprio login."
+      },
+      "agentDefaultProvider": {
+        "title": "Agente padrão",
+        "description": "O agente de uma nova conversa. Você pode escolher outro no menu de modelos do campo de mensagem."
+      },
+      "agentDefaultRuntimeMode": {
+        "title": "Acesso padrão",
+        "description": "O que o agente de uma nova conversa pode fazer antes de perguntar a você."
+      },
+      "agentWorkingFolder": {
+        "title": "Pasta de trabalho",
+        "description": "A pasta onde o agente é executado. Deixe vazio para usar a pasta do próprio agente.",
+        "placeholder": "/caminho/da/pasta"
+      },
+      "agentCodeFolders": {
+        "title": "Pastas de código",
+        "description": "Pastas de código que o agente lê para responder perguntas sobre os projetos delas. Descreva cada pasta, para o agente consultar a pasta certa. Em todos os modos de acesso, o Claude Code e o OpenCode se recusam a alterar essas pastas com as próprias ferramentas de arquivo, e o Claude Code também recusa os comandos de shell que reconhece. Um script ou outro comando de shell ainda pode alterá-las. Os outros agentes só recebem a instrução de não alterá-las.",
+        "about": "O que {{folder}} contém",
+        "aboutPlaceholder": "O que contém, por exemplo: o app desktop",
+        "remove": "Remover {{folder}}",
+        "add": "Adicionar pasta"
+      },
+      "agentStarterPrompts": {
+        "title": "Sugestões iniciais",
+        "description": "As sugestões que uma nova conversa oferece. As sugestões padrão perguntam sobre a sala aberta, ou sobre todo o workspace quando nenhuma sala vai com a mensagem. Escreva uma sugestão por linha. Deixe o campo vazio para não mostrar sugestões.",
+        "restore": "Restaurar padrões"
+      },
+      "agentProvider": {
+        "status": {
+          "checking": "Verificando…",
+          "ready": "Pronto",
+          "signedIn": "Conectado",
+          "notSignedIn": "Não conectado",
+          "notInstalled": "Não instalado",
+          "unavailable": "Indisponível",
+          "disabled": "Desligado",
+          "version": "Versão {{version}}"
+        },
+        "offHint": "Ligue para oferecer o {{agent}} no painel do agente.",
+        "checkAgain": "Verificar novamente",
+        "checkAgainAgent": "Verificar {{agent}} novamente",
+        "options": "Opções de inicialização",
+        "optionsAgent": "Opções de inicialização do {{agent}}",
+        "binaryPath": {
+          "title": "Caminho do executável",
+          "description": "O executável do {{agent}}. Deixe vazio para usar o que está no seu PATH."
+        },
+        "homePath": {
+          "title": "Caminho de {{variable}}",
+          "description": "A pasta onde o {{agent}} guarda a configuração. Deixe vazio para usar {{folder}}."
+        },
+        "launchArgs": {
+          "title": "Argumentos de inicialização",
+          "description": "Argumentos extras para {{command}} quando uma sessão começa.",
+          "placeholder": "ex.: {{example}}"
+        },
+        "userSetup": {
+          "title": "Usar minha configuração do {{agent}}",
+          "description": "Carrega seu CLAUDE.md, settings, hooks, skills, plugins e servidores MCP, como o {{agent}} faz no terminal. Suas regras de permissão passam a decidir quais ferramentas rodam sem as perguntas do modo Supervisionado, também ferramentas MCP que enviam ou alteram coisas. Mensagens de outras pessoas no workspace chegam ao agente, então permita só as ferramentas em que você confia."
+        },
+        "update": {
+          "available": "A versão {{version}} está disponível",
+          "copy": "Copiar comando",
+          "copied": "Copiado"
+        },
+        "usage": {
+          "checking": "Verificando uso…",
+          "unavailable": "O uso não está disponível para este login.",
+          "session": "Sessão",
+          "weekly": "Semanal",
+          "monthly": "Mensal",
+          "left": "{{left}}% restante",
+          "resets": "Reinicia {{resets}}"
+        }
       }
     },
     "sections": {
-      "uiPreview": "Prévia de UI web"
+      "uiPreview": "Prévia de UI web",
+      "agent": "Agente"
     }
   },
   "error": {
@@ -633,6 +715,287 @@
     "exceptionExpires": "Expira em: {{date}}",
     "moreExceptions": "... e mais {{count}}",
     "noExceptions": "Nenhuma exceção de versão configurada"
+  },
+  "agent": {
+    "title": "Agente",
+    "openInWindow": "Abrir em nova janela",
+    "closePanel": "Fechar o painel do agente",
+    "expandPanel": "Expandir",
+    "resizePanel": "Redimensionar o painel do agente",
+    "resizeList": "Redimensionar a lista de conversas",
+    "showAsPanel": "Mostrar como painel lateral",
+    "showInMainWindow": "Mostrar na janela principal",
+    "workspace": "Workspace",
+    "conversations": "Conversas",
+    "newConversation": "Nova conversa",
+    "accountMismatch": {
+      "title": "Entre como o usuário do agente",
+      "description": "O token do agente pertence a @{{username}}, e este workspace está conectado com outro usuário ou com nenhum. O agente lê o workspace somente como o usuário conectado aqui. Entre como @{{username}} ou troque o token por um do usuário conectado aqui.",
+      "descriptionUnknown": "Este workspace está conectado com um usuário diferente do usuário do token do agente, ou com nenhum. O agente lê o workspace somente como o usuário conectado aqui. Entre como o usuário do token ou troque o token.",
+      "replaceToken": "Trocar token"
+    },
+    "workspaceAccess": {
+      "access": {
+        "title": "Sem acesso ao agente",
+        "description": "O agente lê este workspace pelo MCP, e o seu usuário não tem a permissão access-mcp. Peça a um administrador do workspace para dá-la a um dos seus papéis em Administração > Permissões."
+      },
+      "mcpOff": {
+        "title": "O MCP está desligado neste workspace",
+        "description": "O agente lê o workspace pelo MCP. Um administrador do workspace pode ligá-lo em Administração > AI Center > MCP. O MCP precisa do Rocket.Chat 8.8.0 ou mais recente e da licença de IA."
+      },
+      "token": {
+        "title": "O workspace recusou o token",
+        "description": "O workspace não aceitou o token de acesso pessoal do agente. Ele pode ter expirado ou sido excluído. Substitua-o por um token novo."
+      },
+      "checkAgain": "Verificar de novo"
+    },
+    "deleteDialog": {
+      "menuItem": "Excluir conversa…",
+      "message": "Excluir “{{title}}”?",
+      "detail": "A conversa e o histórico dela são removidos deste computador. Não é possível desfazer.",
+      "delete": "Excluir",
+      "cancel": "Cancelar"
+    },
+    "conversationMenu": {
+      "rename": "Renomear",
+      "pin": "Fixar",
+      "unpin": "Desafixar",
+      "pinned": "Fixada"
+    },
+    "noConversations": "Ainda não há conversas neste workspace.",
+    "search": {
+      "placeholder": "Pesquisar",
+      "none": "Nenhuma conversa corresponde à pesquisa."
+    },
+    "noWorkspaces": "Adicione um workspace para usar o agente.",
+    "empty": {
+      "title": "O que você quer saber sobre {{workspace}}?",
+      "description": "Clique com o botão direito em uma mensagem e escolha Enviar para o agente, ou inicie uma nova conversa."
+    },
+    "roomStarterPrompts": {
+      "summary": "Resuma o que foi dito aqui.",
+      "open": "O que ainda está em aberto aqui, e quem deve responder?",
+      "waiting": "O que aqui ainda espera uma resposta minha?",
+      "decisions": "O que as pessoas decidiram aqui?"
+    },
+    "starterPrompts": {
+      "today": "O que aconteceu nas minhas salas hoje?",
+      "mentions": "Quais mensagens me mencionam e ainda esperam minha resposta?",
+      "missed": "Resuma as discussões que perdi nesta semana.",
+      "decisions": "O que as pessoas decidiram nas minhas salas nesta semana?"
+    },
+    "composerPlaceholder": "Pergunte sobre este workspace. Cole links ou imagens.",
+    "send": "Enviar",
+    "stop": "Parar",
+    "view": {
+      "thread": "{{room}} · Tópico",
+      "direct": "Mensagem direta",
+      "live": "Omnichannel",
+      "remove": "Remover do contexto",
+      "add": "Adicionar ao contexto"
+    },
+    "removeLink": "Remover link",
+    "removeQuote": "Remover citação",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "reply": "Responder",
+    "jumpToLatest": "Ir para o mais recente",
+    "thinking": "Pensando",
+    "status": {
+      "starting": "Iniciando o agente…",
+      "working": "O agente está trabalhando… · {{time}}",
+      "error": "O agente parou por causa de um erro."
+    },
+    "error": {
+      "login": "O Claude Code não está conectado neste computador. Entre no Claude novamente e envie sua mensagem de novo.",
+      "model": "Sua conta do Claude não pode usar o modelo selecionado. Escolha outro modelo no menu de modelos e envie sua mensagem de novo.",
+      "token": "O workspace não aceitou o token de acesso pessoal do agente. Ele pode ter expirado ou sido excluído. Crie um novo token em Conta > Tokens de acesso pessoal.",
+      "access": "O administrador do workspace não deu acesso ao agente para você. Peça a permissão access-mcp e envie a mensagem de novo.",
+      "mcpOff": "O MCP está desligado neste workspace, então o agente não consegue lê-lo. Peça a um administrador do workspace para ligar o MCP no AI Center e envie a mensagem de novo.",
+      "network": "O agente não consegue acessar o Claude. Verifique sua conexão com a internet ou o proxy e envie sua mensagem de novo.",
+      "rateLimit": "Sua conta do Claude atingiu o limite de uso. Aguarde o limite ser renovado e envie sua mensagem de novo.",
+      "tooLong": "Esta pergunta precisou de mais texto do workspace do que o modelo consegue guardar de uma vez, também depois que o aplicativo encurtou a sessão. Pergunte sobre menos salas ou um período mais curto. A sua próxima mensagem inicia uma nova sessão do agente, que não lembra as respostas anteriores desta conversa.",
+      "folder": "A pasta de trabalho do agente não existe neste computador. Altere-a em Configurações > Agente e envie sua mensagem de novo.",
+      "workspace": "O agente não consegue usar as ferramentas do workspace, então parou antes de responder sem o seu workspace. Verifique a conexão com o workspace e envie a mensagem de novo.",
+      "notice": "Aviso das ferramentas do agente:",
+      "other": "O agente parou por causa de um erro. Envie sua mensagem de novo.",
+      "details": "Detalhes"
+    },
+    "tool": {
+      "running": "Executando",
+      "done": "Concluído",
+      "failed": "Falhou",
+      "error": "Erro",
+      "label": {
+        "readMessages": "Ler mensagens recentes de uma sala",
+        "readMessagesIn": "Ler mensagens recentes de {{room}}",
+        "openLink": "Abrir um link do workspace",
+        "open_room": "Abrir {{room}}",
+        "open_message": "Abrir uma mensagem em {{room}}",
+        "open_thread": "Abrir uma thread em {{room}}",
+        "search": "Pesquisar mensagens",
+        "searchFor": "Pesquisar mensagens por \"{{query}}\"",
+        "lookUp": "Procurar \"{{query}}\"",
+        "readThread": "Ler uma thread",
+        "readMessage": "Ler uma mensagem",
+        "readImage": "Ver uma imagem",
+        "readRoom": "Ler detalhes da sala",
+        "readRoomOf": "Ler detalhes de {{room}}",
+        "readOther": "Ler dados do workspace: {{what}}"
+      },
+      "workedFor": "Trabalhou por {{duration}}",
+      "group": {
+        "readRooms_one": "Ler {{count}} sala",
+        "readRooms_many": "Ler {{count}} salas",
+        "readRooms_other": "Ler {{count}} salas",
+        "searches_one": "Fazer {{count}} pesquisa",
+        "searches_many": "Fazer {{count}} pesquisas",
+        "searches_other": "Fazer {{count}} pesquisas",
+        "openLinks_one": "Abrir {{count}} link",
+        "openLinks_many": "Abrir {{count}} links",
+        "openLinks_other": "Abrir {{count}} links",
+        "tools_one": "Usar {{count}} ferramenta",
+        "tools_many": "Usar {{count}} ferramentas",
+        "tools_other": "Usar {{count}} ferramentas"
+      }
+    },
+    "permission": {
+      "answered": "Resposta: {{option}}",
+      "cancelled": "Cancelado"
+    },
+    "credentials": {
+      "title": "Conecte o agente a este workspace",
+      "description": "O agente lê este workspace com um token de acesso pessoal do seu usuário.",
+      "steps": {
+        "open": "Selecione Abrir tokens de acesso pessoal. O workspace abre Conta > Tokens de acesso pessoal.",
+        "add": "Digite um nome para o token, por exemplo \"Agente do Desktop\", e selecione Adicionar.",
+        "paste": "Copie o token e o ID do usuário que o workspace mostra e cole-os abaixo."
+      },
+      "openTokens": "Abrir tokens de acesso pessoal",
+      "userId": "ID do usuário",
+      "token": "Token de acesso pessoal",
+      "save": "Salvar"
+    },
+    "image": {
+      "loading": "Carregando imagem",
+      "load": "Carregar imagem",
+      "seen": "Esta URL foi publicada no workspace.",
+      "unseen": "Esta URL não está nos dados do workspace. O agente a escreveu.",
+      "unavailable": "Imagem indisponível",
+      "preview": "Abrir imagem",
+      "close": "Fechar",
+      "fit": "Ajustar à janela",
+      "zoom": "Zoom",
+      "zoomable": "{{name}}, imagem com zoom. Clique ou pressione Enter para ampliar, use o gesto de pinça ou as teclas mais e menos para mudar o zoom, arraste para mover.",
+      "save": "Salvar imagem",
+      "previous": "Imagem anterior",
+      "next": "Próxima imagem",
+      "workspace": "Imagem do workspace",
+      "external": "Imagem externa",
+      "from": "De {{host}}",
+      "approved": "Carregada depois que você aprovou a URL."
+    },
+    "attach": "Anexar imagens",
+    "attachment": {
+      "caption": "Imagem anexada {{index}}",
+      "remove": "Remover imagem",
+      "unreadable": "O agente lê somente imagens. Um ou mais arquivos não foram adicionados.",
+      "tooMany": "Uma mensagem pode ter até {{count}} imagens."
+    },
+    "config": {
+      "title": "Modelo e esforço"
+    },
+    "runtimeMode": {
+      "title": "Acesso",
+      "approval-required": {
+        "label": "Supervisionado",
+        "description": "Pergunta antes de comandos e alterações de arquivos."
+      },
+      "auto-accept-edits": {
+        "label": "Aceitar edições automaticamente",
+        "description": "Aprova edições automaticamente e pergunta antes de outras ações."
+      },
+      "auto": {
+        "label": "Automático",
+        "description": "Agentes compatíveis aprovam ações de rotina; os outros continuam perguntando."
+      },
+      "full-access": {
+        "label": "Acesso total",
+        "description": "Permite comandos e edições sem perguntar."
+      }
+    },
+    "provider": {
+      "title": "Agente",
+      "locked": "Esta conversa continua com {{agent}}",
+      "unavailable": "Indisponível"
+    },
+    "mention": {
+      "people": "Pessoas",
+      "rooms": "Salas",
+      "none": "Nenhum resultado"
+    },
+    "linkChip": {
+      "message": "Mensagem em {{room}}",
+      "thread": "Thread em {{room}}",
+      "direct": {
+        "room": "Mensagem direta",
+        "message": "Mensagem em uma mensagem direta",
+        "thread": "Thread em uma mensagem direta"
+      }
+    },
+    "userCard": {
+      "label": "Cartão de usuário de @{{username}}",
+      "notFound": "Nenhum usuário do workspace tem este nome de usuário.",
+      "directMessage": "Mensagem direta"
+    },
+    "activity": {
+      "working": "Trabalhando…",
+      "waiting": "Aguardando você",
+      "unread": "Nova resposta"
+    },
+    "notification": {
+      "answered": "Resposta pronta",
+      "waiting": "O agente precisa da sua permissão",
+      "failed": "O agente não conseguiu terminar"
+    },
+    "model": {
+      "title": "Modelo",
+      "search": "Buscar modelos…",
+      "none": "Nenhum modelo encontrado.",
+      "favorites": "Favoritos",
+      "noFavorites": "Nenhum favorito ainda. Marque um modelo com a estrela.",
+      "addFavorite": "Adicionar {{model}} aos favoritos",
+      "removeFavorite": "Remover {{model}} dos favoritos",
+      "loading": "Carregando modelos…",
+      "unavailable": "{{agent}} não informou os modelos dele."
+    },
+    "setup": {
+      "checkAgain": "Verificar novamente",
+      "instructions": "Abrir instruções de instalação",
+      "claude": {
+        "title": "Instale o Claude Code",
+        "description": "O agente usa o Claude Code deste computador, e ele não foi encontrado. Selecione Instalar para executar o instalador oficial, ou execute este comando em um terminal."
+      },
+      "claude-broken": {
+        "title": "O Claude Code não inicia",
+        "description": "O Claude Code está instalado, mas termina com um erro. Execute este comando em um terminal para ver o problema. Corrija-o e selecione Verificar novamente."
+      },
+      "node": {
+        "title": "Instale o Node.js",
+        "description": "O agente precisa do Node.js para iniciar o Claude Code, e ele não foi encontrado neste computador. Instale o Node.js e selecione Verificar novamente."
+      },
+      "login": {
+        "title": "Faça login no Claude Code",
+        "description": "O Claude Code está instalado, mas não está conectado. Selecione Fazer login para abrir uma janela de terminal com este comando e siga os passos nela."
+      },
+      "install": "Instalar",
+      "installFailed": "A instalação não terminou. Este é o fim da saída:",
+      "logIn": "Fazer login"
+    },
+    "speed": {
+      "standard": "Padrão",
+      "fast": "Rápido"
+    }
   },
   "notifications": {
     "reply": "Responder"

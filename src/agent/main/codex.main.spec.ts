@@ -1,0 +1,441 @@
+import type { ChildProcess } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+import { connectCodex } from './codex';
+import type { AgentConnection, ConnectionHandlers } from './connection';
+import type { AgentNotice } from './errors';
+import { noticeRow } from './errors';
+
+// Answers like `codex app-server` and logs each message it receives, one JSON per line.
+const FAKE_APP_SERVER = `
+const fs = require('fs');
+const readline = require('readline');
+const log = process.argv[2];
+const send = (message) => process.stdout.write(JSON.stringify(message) + '\\n');
+const notify = (method, params) => send({ method, params });
+const completeTurn = (status, error = null) =>
+  notify('turn/completed', { threadId: 'thread-1', turn: { id: 'turn-1', status, error } });
+const MODELS = [
+  { model: 'gpt-a', displayName: 'GPT A', description: 'A', hidden: false, isDefault: true,
+    defaultReasoningEffort: 'low',
+    supportedReasoningEfforts: [{ reasoningEffort: 'low', description: 'Low' }, { reasoningEffort: 'medium', description: 'Medium' }] },
+  { model: 'gpt-b', displayName: 'GPT B', description: 'B', hidden: false, isDefault: false,
+    defaultReasoningEffort: 'medium',
+    supportedReasoningEfforts: [{ reasoningEffort: 'low', description: 'Low' }, { reasoningEffort: 'medium', description: 'Medium' }, { reasoningEffort: 'high', description: 'High' }] },
+];
+let afterReply = () => undefined;
+readline.createInterface({ input: process.stdin }).on('line', (line) => {
+  fs.appendFileSync(log, line + '\\n');
+  const message = JSON.parse(line);
+  if (!message.method) {
+    afterReply();
+    return;
+  }
+  const reply = (result) => send({ id: message.id, result });
+  switch (message.method) {
+    case 'initialize':
+      return reply({ userAgent: 'fake' });
+    case 'model/list':
+      return reply({ data: MODELS, nextCursor: null });
+    case 'thread/start':
+    case 'thread/resume':
+      if (message.params.threadId === 'lost') {
+        return send({ id: message.id, error: { code: -32600, message: 'no rollout found' } });
+      }
+      if (message.params.cwd.endsWith('down')) {
+        notify('mcpServer/startupStatus/updated', { threadId: null, name: 'rocketchat', environmentId: null,
+          status: 'failed', error: 'connection refused', failureReason: null });
+      }
+      return reply({ thread: { id: 'thread-1' }, model: 'gpt-b', reasoningEffort: 'high' });
+    case 'turn/interrupt':
+      reply({});
+      return completeTurn('interrupted');
+    case 'turn/start': {
+      reply({ turn: { id: 'turn-1', status: 'inProgress', error: null } });
+      notify('turn/started', { threadId: 'thread-1', turn: { id: 'turn-1', status: 'inProgress' } });
+      const text = message.params.input.map((item) => item.text ?? '').join(' ');
+      const item = { type: 'commandExecution', id: 'cmd-1', command: 'ls', status: 'inProgress', aggregatedOutput: null };
+      if (text.includes('stream')) {
+        notify('item/reasoning/summaryTextDelta', { threadId: 'thread-1', turnId: 'turn-1', itemId: 'r-1', delta: 'thinking' });
+        notify('item/agentMessage/delta', { threadId: 'thread-1', turnId: 'turn-1', itemId: 'm-1', delta: 'hi' });
+        notify('item/started', { threadId: 'thread-1', turnId: 'turn-1', item });
+        notify('item/completed', { threadId: 'thread-1', turnId: 'turn-1', item: { ...item, status: 'completed', aggregatedOutput: 'a.txt' } });
+        notify('thread/tokenUsage/updated', { threadId: 'thread-1' });
+        return completeTurn('completed');
+      }
+      if (text.includes('approve')) {
+        afterReply = () => completeTurn('completed');
+        return send({ id: 'srv-1', method: 'item/commandExecution/requestApproval',
+          params: { threadId: 'thread-1', turnId: 'turn-1', itemId: 'cmd-1', command: 'rm -rf build' } });
+      }
+      if (text.includes('workspace')) {
+        afterReply = () => completeTurn('completed');
+        return send({ id: 'srv-2', method: 'mcpServer/elicitation/request',
+          params: { threadId: 'thread-1', turnId: 'turn-1', serverName: 'rocketchat', mode: 'form',
+            message: 'Allow the rocketchat MCP server to run tool "recent_messages"?', requestedSchema: { type: 'object', properties: {} },
+            _meta: { codex_approval_kind: 'mcp_tool_call', persist: ['session', 'always'] } } });
+      }
+      if (text.includes('unknown')) {
+        afterReply = () => completeTurn('completed');
+        return send({ id: 'srv-3', method: 'item/tool/call', params: { threadId: 'thread-1' } });
+      }
+      if (text.includes('fail')) {
+        notify('error', { threadId: 'thread-1', turnId: 'turn-1', willRetry: true, error: { message: 'Reconnecting' } });
+        return completeTurn('failed', { message: 'Quota exceeded' });
+      }
+      return undefined;
+    }
+    default:
+      return undefined;
+  }
+});
+`;
+
+const MCP_SERVERS = [
+  {
+    type: 'http' as const,
+    name: 'rocketchat',
+    url: 'http://127.0.0.1:4000/mcp',
+    headers: [{ name: 'Authorization', value: 'Bearer secret' }],
+  },
+];
+
+type Logged = {
+  id?: number | string;
+  method?: string;
+  params?: any;
+  result?: any;
+  error?: any;
+};
+
+describe('connectCodex', () => {
+  let dir: string;
+  let log: string;
+  let child: ChildProcess;
+  let connection: AgentConnection;
+  let updates: unknown[];
+  let permission: jest.Mock;
+
+  const received = (): Logged[] =>
+    readFileSync(log, 'utf8')
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line));
+  const sent = (method: string) =>
+    received().filter((message) => message.method === method);
+  const replyTo = (id: string) =>
+    received().find((message) => message.id === id && !message.method);
+
+  const connect = (mode: 'approval-required' | 'full-access') => {
+    child = spawn('node', [path.join(dir, 'fake.js'), log], {
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    const handlers: ConnectionHandlers = {
+      onUpdate: (update) => updates.push(update),
+      requestPermission: permission,
+    };
+    connection = connectCodex(child, handlers, { initialMode: mode });
+    return connection;
+  };
+
+  const startSession = async (
+    mode: 'approval-required' | 'full-access' = 'approval-required'
+  ) => {
+    const agent = connect(mode);
+    await agent.initialize();
+    return (await agent.newSession({ cwd: dir, mcpServers: MCP_SERVERS }))
+      .sessionId;
+  };
+
+  const choose = (kind: string) =>
+    permission.mockImplementation(async ({ options }) => ({
+      outcome: {
+        outcome: 'selected',
+        optionId: options.find((option: any) => option.kind === kind).optionId,
+      },
+    }));
+
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), 'agent-codex-'));
+    log = path.join(dir, 'received.jsonl');
+    writeFileSync(log, '');
+    writeFileSync(path.join(dir, 'fake.js'), FAKE_APP_SERVER);
+    updates = [];
+    permission = jest.fn();
+  });
+
+  afterEach(() => {
+    connection.close();
+    child.kill();
+    // Windows keeps the folder locked for a moment after the process exits.
+    rmSync(dir, {
+      recursive: true,
+      force: true,
+      maxRetries: 20,
+      retryDelay: 100,
+    });
+  });
+
+  it('initializes, then starts a thread with the workspace server and its token', async () => {
+    const agent = connect('approval-required');
+    await expect(agent.initialize()).resolves.toEqual({
+      loadSession: true,
+      images: true,
+    });
+    const session = await agent.newSession({
+      cwd: dir,
+      mcpServers: MCP_SERVERS,
+    });
+
+    expect(received().map(({ method }) => method)).toEqual([
+      'initialize',
+      'initialized',
+      'thread/start',
+      'model/list',
+    ]);
+    expect(sent('initialize')[0].params).toMatchObject({
+      clientInfo: { name: 'rocketchat_desktop', title: 'Rocket.Chat Desktop' },
+      capabilities: { experimentalApi: true },
+    });
+    expect(sent('thread/start')[0].params).toEqual({
+      cwd: dir,
+      config: {
+        mcp_servers: {
+          rocketchat: {
+            url: 'http://127.0.0.1:4000/mcp',
+            http_headers: { Authorization: 'Bearer secret' },
+          },
+        },
+      },
+    });
+    expect(session).toMatchObject({ sessionId: 'thread-1', modes: null });
+    expect(session.configOptions).toEqual([
+      expect.objectContaining({
+        id: 'model',
+        category: 'model',
+        currentValue: 'gpt-b',
+        options: [
+          { value: 'gpt-a', name: 'GPT A', description: 'A' },
+          { value: 'gpt-b', name: 'GPT B', description: 'B' },
+        ],
+      }),
+      expect.objectContaining({
+        id: 'reasoning_effort',
+        category: 'thought_level',
+        currentValue: 'high',
+        options: [
+          expect.objectContaining({ value: 'low' }),
+          expect.objectContaining({ value: 'medium' }),
+          expect.objectContaining({ value: 'high' }),
+        ],
+      }),
+    ]);
+  });
+
+  it('rejects a thread that Codex cannot resume', async () => {
+    const agent = connect('approval-required');
+    await agent.initialize();
+    await expect(
+      agent.loadSession({
+        sessionId: 'lost',
+        cwd: dir,
+        mcpServers: MCP_SERVERS,
+      })
+    ).rejects.toThrow('no rollout found');
+  });
+
+  it('resets the effort when the new model does not offer it', async () => {
+    const sessionId = await startSession();
+    const options = await connection.setConfigOption(
+      sessionId,
+      'model',
+      'gpt-a'
+    );
+    expect(options?.map((option) => option.currentValue)).toEqual([
+      'gpt-a',
+      'low',
+    ]);
+  });
+
+  it('asks first in approval-required mode', async () => {
+    const sessionId = await startSession('approval-required');
+    await connection.prompt(sessionId, [
+      { type: 'image', mimeType: 'image/png', data: 'AAAA' },
+      { type: 'text', text: 'stream' },
+    ]);
+    expect(sent('turn/start')[0].params).toEqual({
+      threadId: 'thread-1',
+      input: [
+        { type: 'image', url: 'data:image/png;base64,AAAA' },
+        { type: 'text', text: 'stream', text_elements: [] },
+      ],
+      model: 'gpt-b',
+      effort: 'high',
+      summary: 'auto',
+      approvalPolicy: 'untrusted',
+      approvalsReviewer: 'user',
+      sandboxPolicy: { type: 'readOnly' },
+    });
+  });
+
+  it('runs without sandbox or questions after a switch to full-access', async () => {
+    const sessionId = await startSession('approval-required');
+    await expect(
+      connection.applyRuntimeMode(sessionId, 'full-access', {})
+    ).resolves.toBe('applied');
+    await connection.prompt(sessionId, [{ type: 'text', text: 'stream' }]);
+    expect(sent('turn/start')[0].params).toMatchObject({
+      approvalPolicy: {
+        granular: {
+          mcp_elicitations: true,
+          request_permissions: false,
+          rules: false,
+          sandbox_approval: false,
+          skill_approval: false,
+        },
+      },
+      approvalsReviewer: 'user',
+      sandboxPolicy: { type: 'dangerFullAccess' },
+    });
+  });
+
+  it('streams the answer, the thinking and the tool calls as session updates', async () => {
+    const sessionId = await startSession();
+    await expect(
+      connection.prompt(sessionId, [{ type: 'text', text: 'stream' }])
+    ).resolves.toBe('end_turn');
+    expect(updates).toEqual([
+      {
+        sessionUpdate: 'agent_thought_chunk',
+        content: { type: 'text', text: 'thinking' },
+      },
+      {
+        sessionUpdate: 'agent_message_chunk',
+        content: { type: 'text', text: 'hi' },
+      },
+      expect.objectContaining({
+        sessionUpdate: 'tool_call',
+        toolCallId: 'cmd-1',
+        title: 'ls',
+        kind: 'execute',
+        status: 'in_progress',
+      }),
+      expect.objectContaining({
+        sessionUpdate: 'tool_call_update',
+        toolCallId: 'cmd-1',
+        status: 'completed',
+        content: [
+          { type: 'content', content: { type: 'text', text: 'a.txt' } },
+        ],
+      }),
+    ]);
+  });
+
+  it.each([
+    ['allow_once', 'accept'],
+    ['reject_once', 'decline'],
+  ])('answers a command approval with %s as %s', async (kind, decision) => {
+    choose(kind);
+    const sessionId = await startSession();
+    await expect(
+      connection.prompt(sessionId, [{ type: 'text', text: 'approve' }])
+    ).resolves.toBe('end_turn');
+    expect(permission).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionId: 'thread-1',
+        toolCall: expect.objectContaining({
+          toolCallId: 'cmd-1',
+          title: 'rm -rf build',
+        }),
+      }),
+      expect.any(AbortSignal)
+    );
+    expect(replyTo('srv-1')?.result).toEqual({ decision });
+  });
+
+  it('names a workspace tool approval so the manager can recognize it', async () => {
+    choose('allow_once');
+    const sessionId = await startSession();
+    await connection.prompt(sessionId, [{ type: 'text', text: 'workspace' }]);
+    expect(permission.mock.calls[0][0].toolCall.name).toMatch(
+      /^mcp__rocketchat__/
+    );
+    expect(replyTo('srv-2')?.result).toEqual({
+      action: 'accept',
+      content: {},
+      _meta: null,
+    });
+  });
+
+  it('reports a workspace server that fails to start, also outside a prompt', async () => {
+    const agent = connect('approval-required');
+    await agent.initialize();
+    await agent.newSession({
+      cwd: path.join(dir, 'down'),
+      mcpServers: MCP_SERVERS,
+    });
+    expect(updates).toEqual([
+      {
+        sessionUpdate: 'notice',
+        severity: 'warning',
+        title: 'MCP server "rocketchat" failed to start',
+        description: 'connection refused',
+      },
+    ]);
+    expect(noticeRow(updates[0] as AgentNotice, 'rocketchat').errorKind).toBe(
+      'workspace'
+    );
+  });
+
+  it('interrupts the running turn and reports it cancelled', async () => {
+    const sessionId = await startSession();
+    const turn = connection.prompt(sessionId, [{ type: 'text', text: 'wait' }]);
+    await connection.cancel(sessionId);
+    await expect(turn).resolves.toBe('cancelled');
+    expect(sent('turn/interrupt')[0].params).toEqual({
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+    });
+  });
+
+  it("rejects a failed turn with Codex's message and ignores errors it retries", async () => {
+    const sessionId = await startSession();
+    await expect(
+      connection.prompt(sessionId, [{ type: 'text', text: 'fail' }])
+    ).rejects.toThrow('Quota exceeded');
+  });
+
+  it('refuses a server request it does not support', async () => {
+    const sessionId = await startSession();
+    await connection.prompt(sessionId, [{ type: 'text', text: 'unknown' }]);
+    expect(replyTo('srv-3')?.error).toEqual({
+      code: -32601,
+      message: 'item/tool/call is not supported by Rocket.Chat Desktop.',
+    });
+  });
+
+  it('withdraws an open question and rejects the turn when it closes', async () => {
+    permission.mockImplementation(
+      (_params, signal: AbortSignal) =>
+        new Promise((resolve) =>
+          signal.addEventListener('abort', () =>
+            resolve({ outcome: { outcome: 'cancelled' } })
+          )
+        )
+    );
+    const sessionId = await startSession();
+    const turn = connection.prompt(sessionId, [
+      { type: 'text', text: 'approve' },
+    ]);
+    while (permission.mock.calls.length === 0) {
+      // eslint-disable-next-line no-await-in-loop -- waits for the question to arrive
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    connection.close();
+    await expect(turn).rejects.toThrow('closed');
+    expect(permission.mock.calls[0][1].aborted).toBe(true);
+  });
+});

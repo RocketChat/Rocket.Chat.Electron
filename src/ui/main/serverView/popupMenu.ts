@@ -6,12 +6,14 @@ import type {
 import { clipboard, Menu } from 'electron';
 import i18next from 'i18next';
 
+import { linkForContextMenu, MESSAGE_ELEMENT } from '../../../agent/common';
+import { handOffToAgent, isAgentEnabled } from '../../../agent/main/views';
 import { isProtocolAllowed } from '../../../navigation/main';
 import {
   SPELL_CHECKING_LANGUAGE_TOGGLED,
   SPELL_CHECKING_TOGGLED,
 } from '../../../spellChecking/actions';
-import { dispatch } from '../../../store';
+import { dispatch, select } from '../../../store';
 import { openExternal } from '../../../utils/browserLauncher';
 
 const t = i18next.t.bind(i18next);
@@ -163,6 +165,53 @@ const createLinkMenuTemplate = (
       ]
     : [];
 
+// Reads which message is under the cursor; the web client marks each one with data-id.
+const findMessageIdAt = (
+  webContents: WebContents,
+  x: number,
+  y: number
+): Promise<string | null> => {
+  const zoom = webContents.getZoomFactor() || 1;
+  return webContents
+    .executeJavaScript(
+      `document.elementFromPoint(${x / zoom}, ${y / zoom})?.closest(${JSON.stringify(MESSAGE_ELEMENT)})?.getAttribute('data-id') ?? null`
+    )
+    .catch(() => null);
+};
+
+const createAgentMenuTemplate = (
+  serverViewWebContents: WebContents,
+  { x, y, linkURL, selectionText }: ContextMenuParams
+): MenuItemConstructorOptions[] => {
+  if (!isAgentEnabled()) return [];
+  const workspaceUrl = select(({ servers }) =>
+    servers.find(
+      ({ webContentsId }) => webContentsId === serverViewWebContents.id
+    )
+  )?.url;
+  if (!workspaceUrl) return [];
+  return [
+    {
+      label: t('contextMenu.sendToAgent'),
+      click: async () => {
+        const messageId = await findMessageIdAt(serverViewWebContents, x, y);
+        handOffToAgent({
+          workspaceUrl,
+          links: [
+            linkForContextMenu({
+              pageUrl: serverViewWebContents.getURL(),
+              messageId,
+              linkUrl: linkURL,
+            }),
+          ],
+          quote: selectionText.trim() || undefined,
+        });
+      },
+    },
+    { type: 'separator' },
+  ];
+};
+
 const createDefaultMenuTemplate = (
   _serverViewWebContents: WebContents,
   {
@@ -224,5 +273,6 @@ export const createPopupMenuForServerView = (
     ...createSpellCheckingMenuTemplate(serverViewWebContents, params),
     ...createImageMenuTemplate(serverViewWebContents, params),
     ...createLinkMenuTemplate(serverViewWebContents, params),
+    ...createAgentMenuTemplate(serverViewWebContents, params),
     ...createDefaultMenuTemplate(serverViewWebContents, params),
   ]);

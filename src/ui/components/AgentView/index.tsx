@@ -1,0 +1,1101 @@
+import {
+  Box,
+  Chip,
+  States,
+  StatesAction,
+  StatesActions,
+  StatesIcon,
+  StatesSubtitle,
+  StatesTitle,
+  Throbber,
+} from '@rocket.chat/fuselage';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
+import type { ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useDispatch, useSelector } from 'react-redux';
+import type { Dispatch } from 'redux';
+
+import type {
+  AgentConfigOption,
+  AgentConversation,
+  AgentEntry,
+  AgentErrorKind,
+  AgentHandOff,
+  AgentPanelEvent,
+  AgentProvider,
+  AgentProviderStatus,
+  AgentRuntimeMode,
+  AgentSettings,
+  AgentSetupProblem,
+  AgentStatus,
+} from '../../../agent/common';
+import { handle, invoke } from '../../../ipc/renderer';
+import type { RootAction } from '../../../store/actions';
+import type { RootState } from '../../../store/rootReducer';
+import { AGENT_LIST_RESIZED, SIDE_BAR_SERVER_SELECTED } from '../../actions';
+import { formatServerTitle } from '../utils/formatServerTitle';
+import { AgentHeader } from './AgentHeader';
+import { Composer } from './Composer';
+import { ConversationList } from './ConversationList';
+import { CredentialsForm } from './CredentialsForm';
+import { mentionText } from './MentionPopup';
+import { useOpenView } from './OpenView';
+import { ResizeHandle, useDragWidth } from './ResizeHandle';
+import { supportedRuntimeMode } from './RuntimeModeMenu';
+import { SetupGuide } from './SetupGuide';
+import { TranscriptLog } from './TranscriptLog';
+import {
+  WorkspaceRefusalState,
+  useWorkspaceRefusal,
+} from './WorkspaceRefusalState';
+import type { Draft, Drafts } from './drafts';
+import {
+  EMPTY_DRAFT,
+  changeDraft,
+  draftKey,
+  listenToSavedDrafts,
+  loadDrafts,
+  saveDrafts,
+} from './drafts';
+import { starterPromptsToShow } from './starterPrompts';
+import {
+  applyEntryPatch,
+  conversationTitle,
+  formatTurnElapsed,
+  turnStartedAt,
+} from './transcript';
+import { useAccountUser } from './useAccountUser';
+
+// The conversation list never takes more than half the view; its style caps that.
+const MIN_LIST_WIDTH = 200;
+const MAX_LIST_WIDTH = 480;
+
+type ConversationStatus = {
+  status: AgentStatus;
+  message?: string;
+  errorKind?: AgentErrorKind;
+};
+
+const errorMessage = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+
+const tokenUserIdOf = (servers: RootState['servers'], url: string | null) =>
+  servers.find((server) => server.url === url)?.agentCredentials?.userId ??
+  null;
+
+// A hand-off made before the token user is known waits in this shape.
+type PendingHandOff = { links: string[]; quote: string | null };
+
+const withHandOff = (
+  draft: Draft,
+  { links, quote }: PendingHandOff
+): Partial<Draft> => ({
+  links: [...new Set([...draft.links, ...links])],
+  quote,
+});
+
+const quoteAsMarkdown = (quote: string) =>
+  quote
+    .split('\n')
+    .map((line) => `> ${line}`)
+    .join('\n');
+
+/**
+ * The agent and mode of a new conversation: the picked ones, else the defaults. An agent
+ * that cannot start gives way to the first ready one.
+ */
+const draftOf = (
+  picked: { agent: AgentProvider | null; runtimeMode: AgentRuntimeMode | null },
+  defaults: Pick<AgentSettings, 'defaultProvider' | 'defaultRuntimeMode'>,
+  statuses: AgentProviderStatus[]
+) => {
+  const isNotReady = (provider: AgentProvider) =>
+    statuses.some(
+      (status) => status.provider === provider && status.state !== 'ready'
+    );
+  const agent =
+    [picked.agent, defaults.defaultProvider].find(
+      (provider): provider is AgentProvider =>
+        !!provider && !isNotReady(provider)
+    ) ??
+    statuses.find(({ state }) => state === 'ready')?.provider ??
+    defaults.defaultProvider;
+  return {
+    agent,
+    runtimeMode: picked.runtimeMode ?? defaults.defaultRuntimeMode,
+  };
+};
+
+type AgentViewProps = {
+  /** The workspace to show until the reader or a hand-off picks one. */
+  defaultWorkspaceUrl: string | null;
+  /** Controls for the header, such as moving the view to another window. */
+  headerActions?: ReactNode;
+  /** Lets the host bring the view forward when "Send to agent" reaches it. */
+  onHandOff?: () => void;
+  /** False while the host hides the view; an answer that ends then is unread. */
+  isVisible?: boolean;
+  /** A narrow host, such as the side panel: the conversation list opens from the header. */
+  isNarrow?: boolean;
+  /** A host beside a workspace: the view shows that workspace and offers no other. */
+  followsWorkspace?: boolean;
+};
+
+/** The agent: conversations per workspace, the transcript and the composer. */
+export const AgentView = ({
+  defaultWorkspaceUrl,
+  headerActions,
+  onHandOff,
+  isVisible = true,
+  isNarrow = false,
+  followsWorkspace = false,
+}: AgentViewProps) => {
+  const { t } = useTranslation();
+  const dispatch = useDispatch<Dispatch<RootAction>>();
+  const [isListOpen, setIsListOpen] = useState(!isNarrow);
+  const listWidth = useSelector(
+    ({ agentListWidth }: RootState) => agentListWidth
+  );
+  const [shownListWidth, setListDragWidth] = useDragWidth(listWidth);
+  // A wide host shows the list; a narrow one starts with it closed.
+  useEffect(() => setIsListOpen(!isNarrow), [isNarrow]);
+  const servers = useSelector(({ servers }: RootState) => servers);
+  const agentActivity = useSelector(
+    ({ agentActivity }: RootState) => agentActivity
+  );
+  const savedStarterPrompts = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.starterPrompts
+  );
+  const defaultProvider = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.defaultProvider
+  );
+  const defaultRuntimeMode = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.defaultRuntimeMode
+  );
+  const workspaces = useMemo(
+    () =>
+      servers.map(({ url, title }) => ({
+        url,
+        title: formatServerTitle(title || url),
+      })),
+    [servers]
+  );
+
+  const [pickedWorkspaceUrl, setPickedWorkspaceUrl] = useState<string | null>(
+    null
+  );
+  // A pick from the wide view does not outlive a move beside a workspace.
+  useEffect(() => {
+    if (followsWorkspace) setPickedWorkspaceUrl(null);
+  }, [followsWorkspace]);
+  const workspaceUrl =
+    [
+      followsWorkspace ? null : pickedWorkspaceUrl,
+      defaultWorkspaceUrl,
+      workspaces[0]?.url,
+    ].find(
+      (url) => !!url && workspaces.some((workspace) => workspace.url === url)
+    ) ?? null;
+
+  const [conversations, setConversations] = useState<AgentConversation[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  // A conversation belongs to one workspace: when the view moves to another, for
+  // example because its workspace was removed, the conversation closes.
+  const [selectedWorkspaceUrl, setSelectedWorkspaceUrl] =
+    useState(workspaceUrl);
+  if (selectedWorkspaceUrl !== workspaceUrl) {
+    setSelectedWorkspaceUrl(workspaceUrl);
+    setSelectedId(null);
+  }
+  const [entries, setEntries] = useState<AgentEntry[]>([]);
+  const [statuses, setStatuses] = useState<Record<string, ConversationStatus>>(
+    {}
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [hasCredentials, setHasCredentials] = useState<boolean | null>(null);
+  // Set when the workspace view is not logged in as the token's user: the agent then does not work.
+  const [accountMismatch, setAccountMismatch] = useState<{
+    tokenUsername: string | null;
+  } | null>(null);
+  // The room or thread open in the workspace goes with each message, unless the user removed its chip.
+  const { view, removedView, removeView, restoreView } =
+    useOpenView(workspaceUrl);
+  // The default prompts ask about the open room only while it goes with the message.
+  const starterPrompts = starterPromptsToShow(savedStarterPrompts, t, !!view);
+  const isViewLoggedIn = servers.find(
+    ({ url }) => url === workspaceUrl
+  )?.userLoggedIn;
+  // A view created after the first check, as at startup, can be logged in as the token's user.
+  const viewWebContentsId = servers.find(
+    ({ url }) => url === workspaceUrl
+  )?.webContentsId;
+  // What the user must install or do first; undefined until the first check ends.
+  const [setupProblem, setSetupProblem] = useState<
+    AgentSetupProblem | null | undefined
+  >(undefined);
+  const [isCheckingSetup, setIsCheckingSetup] = useState(false);
+  const [respondingRequests, setRespondingRequests] = useState<
+    ReadonlySet<string>
+  >(new Set());
+
+  // The composer shows the draft of the open conversation, or of a new one in this workspace.
+  const [drafts, setDrafts] = useState<Drafts>(loadDrafts);
+  useEffect(() => saveDrafts(drafts), [drafts]);
+  // A draft written in the other agent window shows here too.
+  useEffect(() => listenToSavedDrafts(setDrafts), []);
+  // A hand-off to a workspace without a saved token waits here until its draft has a key.
+  const [pendingHandOffs, setPendingHandOffs] = useState<
+    Record<string, PendingHandOff>
+  >({});
+  useEffect(() => {
+    const ready = Object.keys(pendingHandOffs).flatMap((url) => {
+      const key = draftKey(null, url, tokenUserIdOf(servers, url));
+      return key ? [{ url, key }] : [];
+    });
+    if (ready.length === 0) return;
+    setDrafts((current) =>
+      ready.reduce(
+        (next, { url, key }) =>
+          changeDraft(next, key, (draft) =>
+            withHandOff(draft, pendingHandOffs[url])
+          ),
+        current
+      )
+    );
+    setPendingHandOffs((current) =>
+      Object.fromEntries(
+        Object.entries(current).filter(
+          ([url]) => !ready.some((item) => item.url === url)
+        )
+      )
+    );
+  }, [pendingHandOffs, servers]);
+  const shownDraftKey = draftKey(
+    selectedId,
+    workspaceUrl,
+    tokenUserIdOf(servers, workspaceUrl)
+  );
+  const { text, links, quote, images, mentions } =
+    (shownDraftKey && drafts[shownDraftKey]) || EMPTY_DRAFT;
+  const updateDraft = (
+    change: Partial<Draft> | ((draft: Draft) => Partial<Draft>),
+    key = shownDraftKey
+  ) => {
+    if (key) setDrafts((current) => changeDraft(current, key, change));
+  };
+  // Undefined while the agent is asked for its options the first time.
+  const [configs, setConfigs] = useState<
+    Record<AgentProvider, AgentConfigOption[] | undefined>
+  >({ claude: [], codex: [], grok: [], opencode: [] });
+  const [providerStatuses, setProviderStatuses] = useState<
+    AgentProviderStatus[]
+  >([]);
+  // The agent and the mode the user picked for a new conversation; null keeps the defaults.
+  const [pickedProvider, setPickedProvider] = useState<AgentProvider | null>(
+    null
+  );
+  const [pickedMode, setPickedMode] = useState<AgentRuntimeMode | null>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  // A conversation created by this view starts empty; loading it could drop the first patches.
+  const createdConversationId = useRef<string | null>(null);
+  // True while a send runs, so a second Enter cannot start a second conversation.
+  const sendInFlight = useRef(false);
+
+  const currentWorkspaceUrl = useRef(workspaceUrl);
+  currentWorkspaceUrl.current = workspaceUrl;
+
+  const reloadConversations = useStableCallback(async () => {
+    if (!workspaceUrl) {
+      setConversations([]);
+      return;
+    }
+    const listedWorkspaceUrl = workspaceUrl;
+    try {
+      const listed = await invoke('agent/list-conversations', workspaceUrl);
+      // The list of a workspace the view has left must not replace the current one.
+      if (currentWorkspaceUrl.current === listedWorkspaceUrl) {
+        setConversations(listed);
+      }
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  });
+
+  const checkSetup = useStableCallback(async () => {
+    setIsCheckingSetup(true);
+    try {
+      setSetupProblem(await invoke('agent/check-setup'));
+    } catch {
+      // The agent start reports the problem itself.
+      setSetupProblem(null);
+    } finally {
+      setIsCheckingSetup(false);
+    }
+  });
+
+  useEffect(() => {
+    void checkSetup();
+  }, [checkSetup]);
+
+  const checkProviders = useStableCallback(async (refresh?: boolean) => {
+    try {
+      setProviderStatuses(await invoke('agent/provider-status', refresh));
+    } catch {
+      // An agent that cannot start reports it when the conversation starts.
+    }
+  });
+
+  // The user installs an agent or changes Settings > Agent in another window.
+  useEffect(() => {
+    void checkProviders();
+    const recheck = () => void checkProviders();
+    window.addEventListener('focus', recheck);
+    return () => window.removeEventListener('focus', recheck);
+  }, [checkProviders]);
+
+  // The user fixes the setup in a terminal or an installer, then comes back to this window.
+  useEffect(() => {
+    if (!setupProblem) return undefined;
+    const recheck = () => void checkSetup();
+    window.addEventListener('focus', recheck);
+    return () => window.removeEventListener('focus', recheck);
+  }, [setupProblem, checkSetup]);
+
+  useEffect(() => {
+    setHasCredentials(null);
+    if (!workspaceUrl) return undefined;
+    let isCurrent = true;
+    void reloadConversations();
+    invoke('agent/has-credentials', workspaceUrl)
+      .then((result) => isCurrent && setHasCredentials(result))
+      .catch((caught) => isCurrent && setError(errorMessage(caught)));
+    return () => {
+      isCurrent = false;
+    };
+  }, [workspaceUrl, reloadConversations]);
+
+  // A login or a logout in the workspace view changes whose conversations show.
+  useEffect(() => {
+    setAccountMismatch(null);
+    if (!workspaceUrl || !hasCredentials) return undefined;
+    let isCurrent = true;
+    invoke('agent/account-mismatch', workspaceUrl)
+      .then((result) => {
+        if (!isCurrent) return;
+        setAccountMismatch(result);
+        if (result) setSelectedId(null);
+        void reloadConversations();
+      })
+      .catch(() => undefined);
+    return () => {
+      isCurrent = false;
+    };
+  }, [
+    workspaceUrl,
+    hasCredentials,
+    isViewLoggedIn,
+    viewWebContentsId,
+    reloadConversations,
+  ]);
+
+  // Who writes the prompts, for the name and the avatar on them.
+  const accountUser = useAccountUser(
+    workspaceUrl,
+    hasCredentials === true && !accountMismatch && !!isViewLoggedIn
+  );
+
+  const { refusal, checkAgain } = useWorkspaceRefusal(
+    workspaceUrl,
+    hasCredentials
+  );
+
+  useEffect(() => {
+    if (!selectedId) {
+      setEntries([]);
+      return undefined;
+    }
+    if (createdConversationId.current === selectedId) {
+      createdConversationId.current = null;
+      return undefined;
+    }
+    // The rows of the last conversation must not show under this one while it loads.
+    setEntries([]);
+    let isCurrent = true;
+    invoke('agent/get-entries', selectedId)
+      .then((loaded) => isCurrent && setEntries(loaded))
+      .catch((caught) => isCurrent && setError(errorMessage(caught)));
+    return () => {
+      isCurrent = false;
+    };
+  }, [selectedId]);
+
+  // The main process marks an answer unread only when no view shows its conversation.
+  useEffect(() => {
+    invoke('agent/view-conversation', isVisible ? selectedId : null).catch(
+      () => undefined
+    );
+  }, [isVisible, selectedId]);
+
+  const handleEvent = useStableCallback((event: AgentPanelEvent) => {
+    if (event.type === 'config') {
+      setConfigs((current) => ({
+        ...current,
+        [event.provider]: event.options,
+      }));
+    }
+    // Any open view can delete a conversation; every view drops it.
+    if (event.type === 'deleted') {
+      if (event.conversationId === selectedId) setSelectedId(null);
+      updateDraft(EMPTY_DRAFT, event.conversationId);
+      void reloadConversations();
+    }
+    if (event.type === 'updated') void reloadConversations();
+    if (event.type === 'rename') {
+      setIsListOpen(true);
+      setRenamingId(event.conversationId);
+    }
+    if (event.type === 'entry' && event.conversationId === selectedId) {
+      setEntries((current) => applyEntryPatch(current, event.patch));
+    }
+    if (event.type === 'status') {
+      setStatuses((current) => ({
+        ...current,
+        [event.conversationId]: {
+          status: event.status,
+          message: event.message,
+          errorKind: event.errorKind,
+        },
+      }));
+      if (event.status === 'ready') void reloadConversations();
+      // A start can fail because a tool was removed or the login expired.
+      if (event.status === 'error') {
+        void checkSetup();
+        void checkProviders(true);
+      }
+    }
+  });
+
+  const applyHandOff = useStableCallback((handOff: AgentHandOff) => {
+    const isSameWorkspace = handOff.workspaceUrl === workspaceUrl;
+    setPickedWorkspaceUrl(handOff.workspaceUrl);
+    // Beside a workspace, a hand-off for another one opens that workspace's tab.
+    if (followsWorkspace && !isSameWorkspace) {
+      dispatch({
+        type: SIDE_BAR_SERVER_SELECTED,
+        payload: handOff.workspaceUrl,
+      });
+    }
+    if (handOff.conversationId) {
+      // Set after the workspace, which closes the conversation of another workspace.
+      setSelectedWorkspaceUrl(handOff.workspaceUrl);
+      setSelectedId(handOff.conversationId);
+      setError(null);
+      if (isNarrow) setIsListOpen(false);
+      return;
+    }
+    // Keep the open conversation when the hand-off is about the same workspace.
+    if (!isSameWorkspace) setSelectedId(null);
+    const handedOff: PendingHandOff = {
+      links: handOff.links,
+      quote: handOff.quote ?? null,
+    };
+    const key = isSameWorkspace
+      ? shownDraftKey
+      : draftKey(
+          null,
+          handOff.workspaceUrl,
+          tokenUserIdOf(servers, handOff.workspaceUrl)
+        );
+    if (key) {
+      updateDraft((draft) => withHandOff(draft, handedOff), key);
+    } else {
+      // Without a saved token the draft has no key yet, so the hand-off waits for it.
+      setPendingHandOffs((current) => ({
+        ...current,
+        [handOff.workspaceUrl]: {
+          links: [
+            ...new Set([
+              ...(current[handOff.workspaceUrl]?.links ?? []),
+              ...handOff.links,
+            ]),
+          ],
+          quote: handedOff.quote,
+        },
+      }));
+    }
+    setError(null);
+    inputRef.current?.focus();
+  });
+
+  const notifyHandOff = useStableCallback(() => onHandOff?.());
+
+  useEffect(() => {
+    const unhandleEvent = handle('agent/event', async (event) =>
+      handleEvent(event)
+    );
+    const unhandleHandOff = handle('agent/hand-off', async (handOff) => {
+      applyHandOff(handOff);
+      notifyHandOff();
+    });
+    invoke('agent/attach-view')
+      .then((handOff) => handOff && applyHandOff(handOff))
+      .catch((caught) => setError(errorMessage(caught)));
+    return () => {
+      unhandleEvent();
+      unhandleHandOff();
+    };
+  }, [handleEvent, applyHandOff, notifyHandOff]);
+
+  const selectWorkspace = (url: string) => {
+    setPickedWorkspaceUrl(url);
+    setSelectedId(null);
+    setError(null);
+  };
+
+  // In the narrow panel the list covers most of the conversation, so a choice closes it.
+  const closeListIfNarrow = () => {
+    if (isNarrow) setIsListOpen(false);
+  };
+
+  const startNewConversation = () => {
+    setSelectedId(null);
+    setError(null);
+    closeListIfNarrow();
+    inputRef.current?.focus();
+  };
+
+  // Stable, so a memoized transcript row does not render again on each view render.
+  const replyWithQuote = useStableCallback((text: string) => {
+    updateDraft({ quote: text });
+    inputRef.current?.focus();
+  });
+
+  // Until the list of a new workspace arrives, the rows of the last one stay hidden.
+  const shownConversations = conversations.filter(
+    (conversation) => conversation.workspaceUrl === workspaceUrl
+  );
+  const selected = shownConversations.find(({ id }) => id === selectedId);
+
+  const draft = draftOf(
+    { agent: pickedProvider, runtimeMode: pickedMode },
+    { defaultProvider, defaultRuntimeMode },
+    providerStatuses
+  );
+  // A started conversation keeps its own agent and mode.
+  const shown = selected ?? draft;
+  const shownProvider = shown.agent;
+  const shownMode = supportedRuntimeMode(shownProvider, shown.runtimeMode);
+
+  // The picker lists the models of every agent that can start, besides the shown one.
+  const readyProviders = providerStatuses
+    .filter(({ state }) => state === 'ready')
+    .map(({ provider }) => provider)
+    .join();
+  useEffect(() => {
+    const providers = new Set([
+      shownProvider,
+      ...(readyProviders.split(',').filter(Boolean) as AgentProvider[]),
+    ]);
+    for (const provider of providers) {
+      setConfigs((current) =>
+        current[provider]?.length
+          ? current
+          : { ...current, [provider]: undefined }
+      );
+      invoke('agent/get-config', provider)
+        .then((options) =>
+          setConfigs((current) => ({ ...current, [provider]: options }))
+        )
+        .catch((caught) => {
+          setConfigs((current) => ({ ...current, [provider]: [] }));
+          setError(errorMessage(caught));
+        });
+    }
+  }, [shownProvider, readyProviders]);
+
+  const sendPrompt = async () => {
+    if (!workspaceUrl) return;
+    const sentView = view;
+    const sentDraftKey = shownDraftKey;
+    const sentDraft = sentDraftKey ? drafts[sentDraftKey] : undefined;
+    const body = text.trim();
+    const prompt = [quote ? quoteAsMarkdown(quote) : '', body]
+      .filter(Boolean)
+      .join('\n\n');
+    const sentLinks = links;
+    const sentImages = images;
+    const sentProvider = shownProvider;
+    const sentMode = shownMode;
+    // A mention the user deleted from the text is not sent.
+    const sentMentions = mentions.filter((mention) =>
+      prompt.includes(mentionText(mention))
+    );
+    setError(null);
+    try {
+      let conversationId = selectedId;
+      if (!conversationId) {
+        const conversation = await invoke(
+          'agent/create-conversation',
+          workspaceUrl,
+          conversationTitle(body || quote || sentLinks[0] || ''),
+          sentProvider,
+          sentMode
+        );
+        conversationId = conversation.id;
+        // The prompt still goes out, but a view that left the workspace does not open it.
+        if (currentWorkspaceUrl.current === workspaceUrl) {
+          createdConversationId.current = conversationId;
+          setEntries([]);
+          setSelectedId(conversationId);
+          void reloadConversations();
+        }
+      }
+      // An edit made while the conversation was created is not part of the prompt, so it stays.
+      setDrafts((current) =>
+        sentDraftKey && current[sentDraftKey] === sentDraft
+          ? changeDraft(current, sentDraftKey, EMPTY_DRAFT)
+          : current
+      );
+      const result = await invoke('agent/prompt', conversationId, {
+        text: prompt,
+        links: sentLinks,
+        images: sentImages,
+        mentions: sentMentions,
+        view: sentView,
+      });
+      if (!result.ok) setError(result.error);
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  };
+
+  const send = async () => {
+    if (sendInFlight.current) return;
+    sendInFlight.current = true;
+    try {
+      await sendPrompt();
+    } finally {
+      sendInFlight.current = false;
+    }
+  };
+
+  const changeConfig = (
+    provider: AgentProvider,
+    configId: string,
+    value: string
+  ) => {
+    invoke('agent/set-config', provider, configId, value)
+      .then((options) =>
+        setConfigs((current) => ({ ...current, [provider]: options }))
+      )
+      .catch((caught) => setError(errorMessage(caught)));
+  };
+
+  const changeRuntimeMode = (mode: AgentRuntimeMode) => {
+    if (!selectedId) {
+      setPickedMode(mode);
+      return;
+    }
+    const conversationId = selectedId;
+    setConversations((current) =>
+      current.map((conversation) =>
+        conversation.id === conversationId
+          ? { ...conversation, runtimeMode: mode }
+          : conversation
+      )
+    );
+    invoke('agent/set-runtime-mode', conversationId, mode).catch((caught) => {
+      setError(errorMessage(caught));
+      void reloadConversations();
+    });
+  };
+
+  const stop = () => {
+    if (selectedId) {
+      invoke('agent/cancel', selectedId).catch((caught) =>
+        setError(errorMessage(caught))
+      );
+    }
+  };
+
+  const respondToPermission = useStableCallback(
+    async (requestId: string, optionId: string | null) => {
+      if (!selectedId) return;
+      setRespondingRequests((current) => new Set(current).add(requestId));
+      try {
+        await invoke(
+          'agent/respond-to-permission',
+          selectedId,
+          requestId,
+          optionId
+        );
+      } catch (caught) {
+        setError(errorMessage(caught));
+      } finally {
+        setRespondingRequests((current) => {
+          const next = new Set(current);
+          next.delete(requestId);
+          return next;
+        });
+      }
+    }
+  );
+
+  const status = selectedId ? statuses[selectedId] : undefined;
+  // The shared activity knows a turn that started before this view opened.
+  const activity = selectedId ? agentActivity[selectedId]?.state : undefined;
+  // A turn that waits for a permission is still running; the composer stays busy.
+  const isWorking =
+    status?.status === 'working' ||
+    status?.status === 'starting' ||
+    status?.status === 'waiting' ||
+    activity === 'working' ||
+    activity === 'waiting';
+  const lastPrompt =
+    entries.filter(({ kind }) => kind === 'user').pop()?.text ?? null;
+
+  // The turn timer counts each second while the agent works; a new turn starts it at zero.
+  const [now, setNow] = useState(() => Date.now());
+  const isTurnRunning = status?.status === 'working';
+  useLayoutEffect(() => {
+    if (!isTurnRunning) return undefined;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [isTurnRunning]);
+
+  const statusLine = (() => {
+    if (error) return { text: error, isError: true };
+    switch (status?.status) {
+      case 'starting':
+        return { text: t('agent.status.starting'), isError: false };
+      case 'working': {
+        const startedAt = turnStartedAt(entries);
+        const elapsed = startedAt === undefined ? 0 : now - startedAt;
+        return {
+          text: t('agent.status.working', {
+            time: formatTurnElapsed(elapsed),
+          }),
+          isError: false,
+        };
+      }
+      case 'error':
+        // An error with a kind has its own row in the transcript.
+        return status.errorKind
+          ? null
+          : { text: status.message || t('agent.status.error'), isError: true };
+      default:
+        return null;
+    }
+  })();
+
+  // The user installs the tools first, then connects the workspace.
+  const setupStep = (() => {
+    if (setupProblem) {
+      return (
+        <SetupGuide
+          // A new problem starts with no message from the last one.
+          key={setupProblem}
+          problem={setupProblem}
+          isChecking={isCheckingSetup}
+          onCheckAgain={() => void checkSetup()}
+        />
+      );
+    }
+    if (hasCredentials === false && workspaceUrl) {
+      return (
+        <CredentialsForm
+          workspaceUrl={workspaceUrl}
+          onSaved={() => setHasCredentials(true)}
+        />
+      );
+    }
+    if (accountMismatch) {
+      const username = accountMismatch.tokenUsername;
+      return (
+        <Box
+          display='flex'
+          flexGrow={1}
+          alignItems='center'
+          justifyContent='center'
+          padding={24}
+        >
+          <States>
+            <StatesIcon name='user' />
+            <StatesTitle>{t('agent.accountMismatch.title')}</StatesTitle>
+            <StatesSubtitle>
+              {username
+                ? t('agent.accountMismatch.description', { username })
+                : t('agent.accountMismatch.descriptionUnknown')}
+            </StatesSubtitle>
+            <StatesActions>
+              <StatesAction onClick={() => setHasCredentials(false)}>
+                {t('agent.accountMismatch.replaceToken')}
+              </StatesAction>
+            </StatesActions>
+          </States>
+        </Box>
+      );
+    }
+    if (refusal) {
+      return (
+        <WorkspaceRefusalState
+          refusal={refusal}
+          onReplaceToken={() => setHasCredentials(false)}
+          onCheckAgain={checkAgain}
+        />
+      );
+    }
+    return null;
+  })();
+
+  if (workspaces.length === 0) {
+    return (
+      <Box
+        display='flex'
+        flexGrow={1}
+        alignItems='center'
+        justifyContent='center'
+      >
+        <States>
+          <StatesIcon name='stars' />
+          <StatesTitle>{t('agent.noWorkspaces')}</StatesTitle>
+        </States>
+      </Box>
+    );
+  }
+
+  // In the side panel the list covers the conversation, and the header follows which one shows.
+  const isPanelList = isNarrow && isListOpen;
+  const isPanelConversation = isNarrow && !isListOpen;
+
+  const conversationList = (
+    <ConversationList
+      workspaces={workspaces}
+      workspaceUrl={workspaceUrl}
+      onSelectWorkspace={followsWorkspace ? undefined : selectWorkspace}
+      conversations={shownConversations}
+      selectedId={selectedId}
+      onSelect={(id) => {
+        setSelectedId(id);
+        setError(null);
+        closeListIfNarrow();
+      }}
+      onMenu={(id) =>
+        invoke('agent/conversation-menu', id).catch((caught) =>
+          setError(errorMessage(caught))
+        )
+      }
+      renamingId={renamingId}
+      onRename={(id, title) => {
+        setRenamingId(null);
+        if (!title.trim()) return;
+        invoke('agent/rename-conversation', id, title).catch((caught) =>
+          setError(errorMessage(caught))
+        );
+      }}
+      onCancelRename={() => setRenamingId(null)}
+      onNew={startNewConversation}
+      statuses={statuses}
+      fill={isNarrow}
+      width={shownListWidth}
+    />
+  );
+
+  return (
+    // The text color a Contextualbar gives its header and content.
+    <Box
+      display='flex'
+      flexDirection='row'
+      flexGrow={1}
+      color='default'
+      style={{ minHeight: 0, minWidth: 0 }}
+    >
+      {isListOpen && !isNarrow && (
+        <>
+          {conversationList}
+          <ResizeHandle
+            label={t('agent.resizeList')}
+            width={shownListWidth}
+            min={MIN_LIST_WIDTH}
+            max={MAX_LIST_WIDTH}
+            edge='end'
+            getBox={(handle) => handle.previousElementSibling}
+            onDrag={setListDragWidth}
+            onResize={(width) =>
+              dispatch({ type: AGENT_LIST_RESIZED, payload: width })
+            }
+          />
+        </>
+      )}
+      <Box
+        display='flex'
+        flexDirection='column'
+        flexGrow={1}
+        style={{ minHeight: 0, minWidth: 0 }}
+      >
+        <AgentHeader
+          title={selected?.title}
+          isPanelList={isPanelList}
+          isPanelConversation={isPanelConversation}
+          onOpenList={() => setIsListOpen(true)}
+          onNew={startNewConversation}
+          actions={headerActions}
+        />
+        <Box
+          display='flex'
+          flexDirection='column'
+          flexGrow={1}
+          position='relative'
+          style={{ minHeight: 0 }}
+        >
+          {setupStep ? (
+            <Box flexGrow={1} style={{ overflowY: 'auto', minHeight: 0 }}>
+              {setupStep}
+            </Box>
+          ) : (
+            <>
+              {selectedId ? (
+                <TranscriptLog
+                  conversationId={selectedId}
+                  entries={entries}
+                  agent={selected?.agent ?? shownProvider}
+                  user={accountUser}
+                  isWorking={isWorking}
+                  respondingRequests={respondingRequests}
+                  onRespondToPermission={respondToPermission}
+                  onReply={replyWithQuote}
+                />
+              ) : (
+                <Box
+                  display='flex'
+                  flexGrow={1}
+                  alignItems='center'
+                  justifyContent='center'
+                  padding={24}
+                >
+                  <States>
+                    <StatesIcon name='stars' />
+                    <StatesTitle>
+                      {t('agent.empty.title', {
+                        workspace:
+                          workspaces.find(({ url }) => url === workspaceUrl)
+                            ?.title ?? '',
+                      })}
+                    </StatesTitle>
+                    <StatesSubtitle>
+                      {t('agent.empty.description')}
+                    </StatesSubtitle>
+                    {starterPrompts.length > 0 && (
+                      <Box
+                        display='flex'
+                        flexWrap='wrap'
+                        justifyContent='center'
+                        gap={8}
+                        marginBlockStart={16}
+                      >
+                        {starterPrompts.map((prompt) => (
+                          <Chip
+                            key={prompt}
+                            renderDismissSymbol={() => null}
+                            onClick={() => {
+                              updateDraft({ text: prompt });
+                              inputRef.current?.focus();
+                            }}
+                          >
+                            {/* A long prompt wraps instead of ending in an ellipsis. */}
+                            <Box is='span' style={{ whiteSpace: 'normal' }}>
+                              {prompt}
+                            </Box>
+                          </Chip>
+                        ))}
+                      </Box>
+                    )}
+                  </States>
+                </Box>
+              )}
+              {statusLine && (
+                <Box
+                  display='flex'
+                  alignItems='center'
+                  gap={8}
+                  paddingInline={16}
+                  paddingBlock={4}
+                  fontScale='c1'
+                  color={statusLine.isError ? 'danger' : 'hint'}
+                  role='status'
+                >
+                  {!statusLine.isError && <Throbber size='x8' inheritColor />}
+                  {statusLine.text}
+                </Box>
+              )}
+              <Composer
+                text={text}
+                onTextChange={(next) => updateDraft({ text: next })}
+                lastPrompt={lastPrompt}
+                view={view}
+                onRemoveView={removeView}
+                removedView={removedView}
+                onRestoreView={restoreView}
+                links={links}
+                onRemoveLink={(link) =>
+                  updateDraft((draft) => ({
+                    links: draft.links.filter((item) => item !== link),
+                  }))
+                }
+                quote={quote}
+                onRemoveQuote={() => updateDraft({ quote: null })}
+                images={images}
+                onImagesChange={(change) =>
+                  updateDraft((draft) => ({
+                    images:
+                      typeof change === 'function'
+                        ? change(draft.images)
+                        : change,
+                  }))
+                }
+                provider={shownProvider}
+                providerStatuses={providerStatuses}
+                isProviderLocked={!!selectedId}
+                onProviderChange={setPickedProvider}
+                runtimeMode={shownMode}
+                onRuntimeModeChange={changeRuntimeMode}
+                configs={configs}
+                onConfigChange={changeConfig}
+                onError={setError}
+                onMention={(mention) =>
+                  updateDraft((draft) => ({
+                    mentions: draft.mentions.some(
+                      ({ kind, id }) =>
+                        kind === mention.kind && id === mention.id
+                    )
+                      ? draft.mentions
+                      : [...draft.mentions, mention],
+                  }))
+                }
+                workspaceUrl={workspaceUrl}
+                isWorking={isWorking}
+                disabled={hasCredentials !== true}
+                onSend={send}
+                onStop={stop}
+                inputRef={inputRef}
+              />
+            </>
+          )}
+          {/* In the side panel the list covers the conversation, which stays mounted under it. */}
+          {isPanelList && (
+            <Box
+              position='absolute'
+              backgroundColor='room'
+              style={{ inset: 0, zIndex: 1 }}
+            >
+              {conversationList}
+            </Box>
+          )}
+        </Box>
+      </Box>
+    </Box>
+  );
+};

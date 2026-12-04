@@ -115,6 +115,9 @@ const selectPersistableValuesB = createStructuredSelector({
   uiPreviewHistory: ({ uiPreviewHistory }: RootState) => uiPreviewHistory,
   isContextMenuEnabled: ({ isContextMenuEnabled }: RootState) =>
     isContextMenuEnabled,
+  agentPanelWidth: ({ agentPanelWidth }: RootState) => agentPanelWidth,
+  agentListWidth: ({ agentListWidth }: RootState) => agentListWidth,
+  agentSettings: ({ agentSettings }: RootState) => agentSettings,
 });
 
 export const selectPersistableValues = createSelector(

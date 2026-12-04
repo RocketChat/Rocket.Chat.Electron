@@ -26,6 +26,12 @@ jest.mock('../../../navigation/main', () => ({
   isProtocolAllowed: jest.fn(),
 }));
 
+// The agent's "Send to agent" item shows only in Developer Mode.
+jest.mock('../../../agent/main/views', () => ({
+  isAgentEnabled: () => false,
+  handOffToAgent: jest.fn(),
+}));
+
 jest.mock('../../../store', () => ({
   dispatch: jest.fn(),
 }));

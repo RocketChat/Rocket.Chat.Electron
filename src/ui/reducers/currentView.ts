@@ -49,6 +49,19 @@ type CurrentViewState = 'add-new-server' | { url: string };
 const isRetiredView = (view: unknown): boolean =>
   view === 'downloads' || view === 'settings';
 
+/**
+ * The view a launch may restore. A profile saved when the agent was a view of its own
+ * names `agent`; the agent is a panel next to a server now, so that launch opens the first server.
+ */
+export const withoutAgentView = <V>(
+  view: V | 'agent',
+  servers: readonly { url: string }[] | undefined
+): V | { url: string } | 'add-new-server' => {
+  if (view !== 'agent') return view;
+  const [first] = servers ?? [];
+  return first ? { url: first.url } : 'add-new-server';
+};
+
 export const currentView = (
   state: CurrentViewState = 'add-new-server',
   action: CurrentViewAction
@@ -75,10 +88,10 @@ export const currentView = (
     }
 
     case APP_SETTINGS_LOADED: {
-      const { currentView = state } = action.payload;
+      const { currentView = state, servers } = action.payload;
       return isRetiredView(currentView)
         ? state
-        : (currentView as CurrentViewState);
+        : (withoutAgentView(currentView, servers) as CurrentViewState);
     }
 
     case MENU_BAR_ADD_NEW_SERVER_CLICKED:

@@ -1,5 +1,23 @@
 import type { AnyAction } from 'redux';
 
+import type {
+  AgentConversation,
+  AgentConversationMatch,
+  AgentEntry,
+  AgentHandOff,
+  AgentConfigOption,
+  AgentImageResolution,
+  AgentMention,
+  AgentUserCard,
+  AgentPanelEvent,
+  AgentPromptInput,
+  AgentProvider,
+  AgentProviderDetails,
+  AgentProviderStatus,
+  AgentRuntimeMode,
+  AgentSetupProblem,
+  AgentWorkspaceRefusal,
+} from '../agent/common';
 import type { Download } from '../downloads/common';
 import type { OutlookEventsResponse } from '../outlookCalendar/type';
 import type { MediaCaptureState, Server } from '../servers/common';
@@ -84,6 +102,109 @@ type ChannelToArgsMap = {
   'outlook-calendar/has-credentials': () => boolean;
   'outlook-calendar/clear-credentials': () => void;
   'outlook-calendar/set-user-token': (token: string, userId: string) => void;
+  'agent/list-conversations': (workspaceUrl?: string) => AgentConversation[];
+  'agent/search-conversations': (
+    workspaceUrl: string,
+    term: string
+  ) => AgentConversationMatch[];
+  'agent/create-conversation': (
+    workspaceUrl: string,
+    title: string,
+    provider: AgentProvider,
+    runtimeMode: AgentRuntimeMode
+  ) => AgentConversation;
+  'agent/set-runtime-mode': (
+    conversationId: string,
+    runtimeMode: AgentRuntimeMode
+  ) => void;
+  'agent/provider-status': (refresh?: boolean) => AgentProviderStatus[];
+  'agent/provider-details': (provider: AgentProvider) => AgentProviderDetails;
+  'agent/last-provider-details': (
+    provider: AgentProvider
+  ) => AgentProviderDetails | null;
+  'agent/conversation-menu': (conversationId: string) => void;
+  'agent/rename-conversation': (conversationId: string, title: string) => void;
+  /** The conversation a view shows to the user, or null while the view is hidden. */
+  'agent/view-conversation': (conversationId: string | null) => void;
+  'agent/get-entries': (conversationId: string) => AgentEntry[];
+  'agent/prompt': (
+    conversationId: string,
+    input: AgentPromptInput
+  ) => { ok: true } | { ok: false; error: string };
+  'agent/search-mentions': (
+    workspaceUrl: string,
+    kind: AgentMention['kind'],
+    term: string
+  ) => AgentMention[];
+  /** The name of the open direct message or omnichannel room; null when unknown. */
+  'agent/view-label': (workspaceUrl: string, link: string) => string | null;
+  'agent/mention-avatar': (
+    workspaceUrl: string,
+    mention: AgentMention
+  ) => string | null;
+  /** The token's user, who writes the prompts, with the avatar as a data URL. */
+  'agent/account-user': (
+    workspaceUrl: string
+  ) => { username: string; name?: string; avatar: string | null } | null;
+  'agent/user-card': (
+    conversationId: string,
+    username: string
+  ) => AgentUserCard | null;
+  'agent/stored-user-card': (
+    conversationId: string,
+    username: string
+  ) => AgentUserCard | null;
+  'agent/seen-people': (
+    conversationId: string
+  ) => { username: string; name?: string }[];
+  'agent/get-config': (provider: AgentProvider) => AgentConfigOption[];
+  'agent/set-config': (
+    provider: AgentProvider,
+    configId: string,
+    value: string
+  ) => AgentConfigOption[];
+  'agent/cancel': (conversationId: string) => void;
+  'agent/respond-to-permission': (
+    conversationId: string,
+    requestId: string,
+    optionId: string | null
+  ) => void;
+  'agent/check-setup': () => AgentSetupProblem | null;
+  'agent/install-claude-code': () => { ok: boolean; output: string };
+  'agent/open-claude-login': () => void;
+  /** Asks the user for a folder; null when they cancel. */
+  'agent/choose-folder': () => string | null;
+  'agent/has-credentials': (workspaceUrl: string) => boolean;
+  'agent/account-mismatch': (
+    workspaceUrl: string
+  ) => { tokenUsername: string | null } | null;
+  /** Why the workspace refuses the agent of the saved token; null when it lets it in. */
+  'agent/workspace-access': (
+    workspaceUrl: string
+  ) => AgentWorkspaceRefusal | null;
+  'agent/save-credentials': (
+    workspaceUrl: string,
+    userId: string,
+    token: string
+  ) => { ok: true } | { ok: false; error: string };
+  'agent/event': (event: AgentPanelEvent) => void;
+  'agent/hand-off': (handOff: AgentHandOff) => void;
+  'agent/attach-view': () => AgentHandOff | null;
+  'agent/resolve-image': (
+    conversationId: string,
+    src: string,
+    approved: boolean
+  ) => AgentImageResolution;
+  'agent/save-image': (dataUrl: string, name: string) => boolean;
+  /** A link clicked in an answer: a workspace link opens in that workspace's view. */
+  'agent/open-link': (href: string) => void;
+  'agent/image-context-menu': (
+    dataUrl: string,
+    name: string,
+    x: number,
+    y: number,
+    svgAsPng: string | null
+  ) => void;
   'browser/open-url': (url: string) => void;
   'document-viewer/open-window': (
     url: string,

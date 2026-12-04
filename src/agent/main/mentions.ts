@@ -1,0 +1,348 @@
+import type { AgentMention, AgentPresence, AgentUserCard } from '../common';
+
+type Credentials = { workspaceUrl: string; userId: string; token: string };
+
+type SpotlightUser = {
+  _id: string;
+  username?: string;
+  name?: string;
+  status?: string;
+};
+type SpotlightRoom = {
+  _id: string;
+  t?: string;
+  name?: string;
+  fname?: string;
+  teamMain?: boolean;
+};
+
+type Subscription = {
+  rid: string;
+  t?: string;
+  name?: string;
+  fname?: string;
+  /** When the user last opened the room. */
+  ls?: string;
+};
+
+type RoomMention = Extract<AgentMention, { kind: 'room' }>;
+
+const MAX_RESULTS = 10;
+
+// shortcut: a room joined or renamed in the last 5 minutes can be missing; refresh on change if that matters.
+const JOINED_ROOMS_TTL_MS = 5 * 60_000;
+
+// Public and private rooms; DMs and omnichannel rooms are not offered.
+const isRoomType = (type: unknown): type is 'c' | 'p' =>
+  type === 'c' || type === 'p';
+
+const isPresence = (status: unknown): status is AgentPresence =>
+  status === 'online' ||
+  status === 'away' ||
+  status === 'busy' ||
+  status === 'offline';
+
+const AVATAR_SIZE = 56;
+
+/** The avatar of a user or a room, as the workspace serves it; null for a name that leaves the avatar route. */
+export const mentionAvatarUrl = (
+  workspaceUrl: string,
+  mention: AgentMention
+): string | null => {
+  const base = new URL(workspaceUrl.replace(/\/?$/, '/'));
+  const route =
+    mention.kind === 'user'
+      ? `avatar/${encodeURIComponent(mention.username)}`
+      : `avatar/room/${encodeURIComponent(mention.id)}`;
+  const url = new URL(route, base);
+  // A name such as `..` resolves to another route of the workspace.
+  if (!url.pathname.startsWith(`${base.pathname}avatar/`)) return null;
+  url.searchParams.set('size', String(AVATAR_SIZE));
+  return url.href;
+};
+
+const getJson = async (
+  { workspaceUrl, userId, token }: Credentials,
+  route: string,
+  params: Record<string, string>,
+  fetchImpl: typeof fetch
+) => {
+  const url = new URL(`api/v1/${route}`, workspaceUrl.replace(/\/?$/, '/'));
+  for (const [key, value] of Object.entries(params)) {
+    url.searchParams.set(key, value);
+  }
+  // A redirect could carry the token to another host, so none is followed.
+  const response = await fetchImpl(url, {
+    headers: { 'x-user-id': userId, 'x-auth-token': token },
+    redirect: 'error',
+  });
+  if (!response.ok) throw new Error(`${route} answered ${response.status}`);
+  return response.json();
+};
+
+const loadJoinedRooms = async (
+  credentials: Credentials,
+  fetchImpl: typeof fetch
+): Promise<RoomMention[]> => {
+  const [{ update = [] }, { teams = [] }] = await Promise.all([
+    getJson(credentials, 'subscriptions.get', {}, fetchImpl) as Promise<{
+      update?: Subscription[];
+    }>,
+    // Without the team list, team rooms show as plain rooms.
+    (
+      getJson(
+        credentials,
+        'teams.list',
+        { count: '100' },
+        fetchImpl
+      ) as Promise<{
+        teams?: { roomId?: string }[];
+      }>
+    ).catch(() => ({ teams: [] })),
+  ]);
+  const teamRooms = new Set(teams.map(({ roomId }) => roomId));
+  const lastSeen = (subscription: Subscription) =>
+    Date.parse(subscription.ls ?? '') || 0;
+  return update
+    .filter(({ name, t }) => name && isRoomType(t))
+    .sort((a, b) => lastSeen(b) - lastSeen(a))
+    .map(({ rid, t, name, fname }) => ({
+      kind: 'room' as const,
+      id: rid,
+      name: name as string,
+      fname,
+      type: t as 'c' | 'p',
+      team: teamRooms.has(rid),
+    }));
+};
+
+const joinedRooms = new Map<
+  string,
+  { loadedAt: number; rooms: Promise<RoomMention[]> }
+>();
+
+/** The rooms the user joined, the most recently opened first, as the workspace's composer lists them. */
+const joinedRoomsOf = (credentials: Credentials, fetchImpl: typeof fetch) => {
+  const key = `${credentials.workspaceUrl}\n${credentials.userId}`;
+  const cached = joinedRooms.get(key);
+  if (cached && Date.now() - cached.loadedAt < JOINED_ROOMS_TTL_MS) {
+    return cached.rooms;
+  }
+  const entry = {
+    loadedAt: Date.now(),
+    rooms: loadJoinedRooms(credentials, fetchImpl),
+  };
+  joinedRooms.set(key, entry);
+  // A failed load is tried again on the next keystroke.
+  entry.rooms.catch(() => {
+    if (joinedRooms.get(key) === entry) joinedRooms.delete(key);
+  });
+  return entry.rooms;
+};
+
+/**
+ * The users or rooms that match what the user typed after `@` or `#`, like the
+ * workspace's own composer: the joined rooms, the most recently opened first, then other public rooms.
+ */
+export const searchMentions = async ({
+  credentials,
+  kind,
+  term,
+  fetchImpl = fetch,
+}: {
+  credentials: Credentials;
+  kind: AgentMention['kind'];
+  term: string;
+  fetchImpl?: typeof fetch;
+}): Promise<AgentMention[]> => {
+  if (kind === 'user') {
+    // The prefix limits spotlight to users; without it a large workspace took 12.6 s, with it 2.5 s.
+    const { users = [] } = (await getJson(
+      credentials,
+      'spotlight',
+      { query: `@${term}` },
+      fetchImpl
+    )) as { users?: SpotlightUser[] };
+    return users
+      .flatMap(({ _id, username, name, status }) =>
+        username
+          ? [
+              {
+                kind: 'user' as const,
+                id: _id,
+                username,
+                name,
+                status: isPresence(status) ? status : undefined,
+              },
+            ]
+          : []
+      )
+      .slice(0, MAX_RESULTS);
+  }
+
+  const [joined, others, exact] = await Promise.all([
+    joinedRoomsOf(credentials, fetchImpl),
+    // Rooms the user has not joined are extra; the joined ones still show without them.
+    (
+      getJson(
+        credentials,
+        'spotlight',
+        { query: `#${term}` },
+        fetchImpl
+      ) as Promise<{
+        rooms?: SpotlightRoom[];
+      }>
+    ).catch(() => ({ rooms: [] })),
+    // Spotlight sorts by name, uppercase first, and stops at five rooms, so it can cut the exact name.
+    term
+      ? (
+          getJson(
+            credentials,
+            'rooms.info',
+            { roomName: term },
+            fetchImpl
+          ) as Promise<{ room?: SpotlightRoom }>
+        ).then(
+          ({ room }) => room,
+          () => undefined
+        )
+      : undefined,
+  ]);
+  const lowerTerm = term.toLowerCase();
+  const matches = joined.filter(({ name, fname }) =>
+    [name, fname].some((text) => text?.toLowerCase().includes(lowerTerm))
+  );
+  const seen = new Set(matches.map(({ id }) => id));
+  const notJoined = [
+    ...(exact ? [exact] : []),
+    ...(others.rooms ?? []),
+  ].flatMap(({ _id, t, name, fname, teamMain }): RoomMention[] => {
+    if (!name || !isRoomType(t) || seen.has(_id)) return [];
+    seen.add(_id);
+    return [{ kind: 'room', id: _id, name, fname, type: t, team: teamMain }];
+  });
+  const rooms = [...matches, ...notJoined];
+  const isExact = ({ name, fname }: RoomMention) =>
+    [name, fname].some((text) => text?.toLowerCase() === lowerTerm);
+  return [
+    ...rooms.filter(isExact),
+    ...rooms.filter((room) => !isExact(room)),
+  ].slice(0, MAX_RESULTS);
+};
+
+export type AccountUser = { username: string; name?: string };
+
+/** The user the token belongs to, so the agent knows who "I" is; null when the workspace does not say. */
+export const fetchAccountUser = async (
+  credentials: Credentials,
+  fetchImpl: typeof fetch = fetch
+): Promise<AccountUser | null> => {
+  const { username, name } = (await getJson(
+    credentials,
+    'me',
+    {},
+    fetchImpl
+  )) as { username?: unknown; name?: unknown };
+  if (typeof username !== 'string' || !username) return null;
+  return typeof name === 'string' && name.trim()
+    ? { username, name: name.trim() }
+    : { username };
+};
+
+/**
+ * The token's username, when the workspace view is not logged in as the
+ * token's user, so the agent cannot work; null when they are the same user.
+ */
+export const agentAccountMismatch = async ({
+  credentials,
+  viewUserId,
+  fetchImpl = fetch,
+}: {
+  credentials: Credentials;
+  viewUserId: string | undefined;
+  fetchImpl?: typeof fetch;
+}): Promise<{ tokenUsername: string | null } | null> => {
+  if (viewUserId === credentials.userId) return null;
+  const user = await fetchAccountUser(credentials, fetchImpl);
+  return { tokenUsername: user?.username ?? null };
+};
+
+// shortcut: ASCII usernames only, the workspace default; widen it for workspaces that allow UTF-8 usernames.
+const USERNAME = /^[\w.-]{1,64}$/;
+
+/**
+ * The name the workspace shows for a room the user joined, such as the other person of a
+ * direct message, whose link carries only the room ID. Null when the user did not join it.
+ */
+export const fetchRoomLabel = async ({
+  credentials,
+  roomId,
+  fetchImpl = fetch,
+}: {
+  credentials: Credentials;
+  roomId: string;
+  fetchImpl?: typeof fetch;
+}): Promise<string | null> => {
+  try {
+    const { subscription } = (await getJson(
+      credentials,
+      'subscriptions.getOne',
+      { roomId },
+      fetchImpl
+    )) as { subscription?: { fname?: string; name?: string } };
+    return subscription?.fname || subscription?.name || null;
+  } catch {
+    return null;
+  }
+};
+
+/** What the card of a person named in an answer shows, with the person's user id and without the avatar; null for a name that is no user. */
+export const fetchUserCard = async ({
+  credentials,
+  username,
+  fetchImpl = fetch,
+}: {
+  credentials: Credentials;
+  username: string;
+  fetchImpl?: typeof fetch;
+}): Promise<
+  | (Omit<AgentUserCard, 'avatar'> & { id: string; directMessageUrl: string })
+  | null
+> => {
+  if (!USERNAME.test(username)) return null;
+  let user: Record<string, unknown> | undefined;
+  try {
+    ({ user } = (await getJson(
+      credentials,
+      'users.info',
+      { username },
+      fetchImpl
+    )) as {
+      user?: Record<string, unknown>;
+    });
+  } catch (error) {
+    // The workspace answers 400 for a name that is no user; any other failure says nothing about the user.
+    if (error instanceof Error && /answered 40[04]$/.test(error.message))
+      return null;
+    throw error;
+  }
+  if (typeof user?.username !== 'string' || typeof user._id !== 'string')
+    return null;
+  const text = (value: unknown) =>
+    typeof value === 'string' && value.trim() ? value : undefined;
+  return {
+    id: user._id,
+    username: user.username,
+    name: text(user.name),
+    status: isPresence(user.status) ? user.status : undefined,
+    statusText: text(user.statusText),
+    utcOffset:
+      typeof user.utcOffset === 'number' && Number.isFinite(user.utcOffset)
+        ? user.utcOffset
+        : undefined,
+    directMessageUrl: new URL(
+      `direct/${encodeURIComponent(user.username)}`,
+      credentials.workspaceUrl.replace(/\/?$/, '/')
+    ).href,
+  };
+};

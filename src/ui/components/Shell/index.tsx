@@ -3,7 +3,9 @@ import { useLayoutEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
 
 import type { RootState } from '../../../store/rootReducer';
+import { selectIsAgentFullView } from '../../reducers/isAgentPanelExpanded';
 import { AddServerView } from '../AddServerView';
+import { AgentPane } from '../AgentView/AgentPane';
 import { ClearCacheDialog } from '../ClearCacheDialog';
 import { OutlookCredentialsDialog } from '../OutlookCredentialsDialog';
 import { RootScreenSharePicker } from '../RootScreenSharePicker';
@@ -13,6 +15,7 @@ import { ServerInfoModal } from '../ServerInfoModal';
 import { ServersView } from '../ServersView';
 import { SupportedVersionDialog } from '../SupportedVersionDialog';
 import { TabBar } from '../TabBar';
+import { AgentButton } from '../TabBar/AgentButton';
 import { MeatballMenuButton } from '../TabBar/MeatballMenuButton';
 import { WindowControls } from '../TabBar/WindowControls';
 import { TelephonyDefaultHandlerPromptModal } from '../TelephonyDefaultHandlerPromptModal';
@@ -45,6 +48,7 @@ export const Shell = () => {
   const navigationLayout = useSelector(
     ({ navigationLayout }: RootState) => navigationLayout
   );
+  const isAgentFullView = useSelector(selectIsAgentFullView);
   const isWindowExpanded = useSelector(
     ({ rootWindowState }: RootState) =>
       rootWindowState.maximized || rootWindowState.fullscreen
@@ -114,6 +118,7 @@ export const Shell = () => {
               leadingSlot={
                 <>
                   <MeatballMenuButton />
+                  <AgentButton />
                   <UpdateLabel />
                   <DownloadsIndicator />
                 </>
@@ -129,6 +134,7 @@ export const Shell = () => {
               <>
                 <UpdateLabel />
                 <DownloadsIndicator />
+                <AgentButton />
                 <MeatballMenuButton />
               </>
             }
@@ -143,6 +149,7 @@ export const Shell = () => {
               <>
                 <UpdateLabel />
                 <DownloadsIndicator compact />
+                <AgentButton tiny />
               </>
             }
           />
@@ -153,6 +160,7 @@ export const Shell = () => {
               leadingSlot={
                 <>
                   {navigationLayout === 'hidden' && <MeatballMenuButton tiny />}
+                  <AgentButton tiny />
                   <UpdateLabel />
                   <DownloadsIndicator compact />
                 </>
@@ -164,7 +172,12 @@ export const Shell = () => {
               textAlignment='left'
             />
           )}
-        <Box display='flex' flexDirection='row' flexGrow={1}>
+        <Box
+          display='flex'
+          flexDirection='row'
+          flexGrow={1}
+          style={{ minHeight: 0 }}
+        >
           {navigationLayout === 'sidebar' && (
             <TabBar
               isTransparentWindowEnabled={appliedTransparency}
@@ -173,11 +186,13 @@ export const Shell = () => {
             />
           )}
           <Box
-            width='100%'
+            flexGrow={1}
             position='relative'
             alignSelf='stretch'
-            flexBasis='1 1 auto'
+            // The full agent view covers the workspace; the webviews stay loaded behind it.
+            display={isAgentFullView ? 'none' : undefined}
             style={{
+              minWidth: 0,
               boxShadow: '0 0 3px 0px rgba(0,0,0,0.1)',
               border: '1px solid rgba(0,0,0,0.1)',
               overflow: 'hidden',
@@ -193,6 +208,7 @@ export const Shell = () => {
             <ServersView />
             <AddServerView />
           </Box>
+          <AgentPane />
         </Box>
       </Box>
       <ServerInfoModal />

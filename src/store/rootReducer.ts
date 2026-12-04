@@ -24,12 +24,18 @@ import {
   telephonyGlobalShortcutRegistrationStatus,
   telephonyPreferredServer,
 } from '../telephony/reducers';
+import { agentActivity } from '../ui/reducers/agentActivity';
+import { agentListWidth } from '../ui/reducers/agentListWidth';
+import { agentPanelWidth } from '../ui/reducers/agentPanelWidth';
+import { agentSettings } from '../ui/reducers/agentSettings';
 import { availableBrowsers } from '../ui/reducers/availableBrowsers';
 import { currentView } from '../ui/reducers/currentView';
 import { dialogs } from '../ui/reducers/dialogs';
 import { e2ePdfPreviewSizeLimit } from '../ui/reducers/e2ePdfPreviewSizeLimit';
 import { hasHideOnTrayNotificationShown } from '../ui/reducers/hasHideOnTrayNotificationShown';
 import { isAddNewServersEnabled } from '../ui/reducers/isAddNewServersEnabled';
+import { isAgentPanelExpanded } from '../ui/reducers/isAgentPanelExpanded';
+import { isAgentPanelOpen } from '../ui/reducers/isAgentPanelOpen';
 import { isContextMenuEnabled } from '../ui/reducers/isContextMenuEnabled';
 import { isContextMenuEnabledOverride } from '../ui/reducers/isContextMenuEnabledOverride';
 import { isDebugLoggingEnabled } from '../ui/reducers/isDebugLoggingEnabled';
@@ -85,6 +91,7 @@ import {
 } from '../updates/reducers';
 
 export const rootReducer = combineReducers({
+  agentActivity,
   allowedJitsiServers,
   allowInsecureOutlookConnections,
   outlookCalendarSyncInterval,
@@ -143,6 +150,11 @@ export const rootReducer = combineReducers({
   isNTLMCredentialsEnabled,
   videoCallWindowState,
   isVideoCallWindowPersistenceEnabled,
+  agentPanelWidth,
+  agentListWidth,
+  agentSettings,
+  isAgentPanelExpanded,
+  isAgentPanelOpen,
   isDeveloperModeEnabled,
   isDebugLoggingEnabled,
   e2ePdfPreviewSizeLimit,

@@ -1,0 +1,482 @@
+import { randomUUID } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+
+import type {
+  AgentPromptView,
+  AgentProvider,
+  AgentRuntimeMode,
+} from '../common';
+
+export type Conversation = {
+  id: string;
+  workspaceUrl: string;
+  title: string;
+  agent: AgentProvider;
+  runtimeMode: AgentRuntimeMode;
+  /** The workspace user whose token the agent reads with; only that user sees the conversation. */
+  userId: string | null;
+  acpSessionId: string | null;
+  /** The model of the last prompt, as the agent names it. */
+  model: string | null;
+  /** When the user pinned the conversation to the top of the list, or null. */
+  pinnedAt: number | null;
+  /** The room or thread open in the workspace view at the first prompt. */
+  place: AgentPromptView | null;
+  createdAt: number;
+  updatedAt: number;
+};
+
+/** One row of a conversation transcript, in the order it happened. */
+export type EntryKind =
+  | 'user'
+  | 'agent'
+  | 'thought'
+  | 'tool'
+  | 'permission'
+  | 'error';
+
+export type Entry = {
+  id: number;
+  conversationId: string;
+  kind: EntryKind;
+  ref: string | null;
+  text: string;
+  data: unknown;
+  createdAt: number;
+};
+
+export type AgentStore = ReturnType<typeof openAgentStore>;
+
+const SCHEMA = `
+  CREATE TABLE IF NOT EXISTS conversations (
+    id TEXT PRIMARY KEY,
+    workspace_url TEXT NOT NULL,
+    title TEXT NOT NULL,
+    agent TEXT NOT NULL,
+    acp_session_id TEXT,
+    model TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS conversations_recent
+    ON conversations (workspace_url, updated_at DESC);
+  CREATE TABLE IF NOT EXISTS entries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    conversation_id TEXT NOT NULL REFERENCES conversations (id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    ref TEXT,
+    text TEXT NOT NULL DEFAULT '',
+    data TEXT,
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS entries_order ON entries (conversation_id, id);
+  CREATE UNIQUE INDEX IF NOT EXISTS entries_ref
+    ON entries (conversation_id, ref) WHERE ref IS NOT NULL;
+  CREATE TABLE IF NOT EXISTS seen_urls (
+    conversation_id TEXT NOT NULL REFERENCES conversations (id) ON DELETE CASCADE,
+    url TEXT NOT NULL,
+    PRIMARY KEY (conversation_id, url)
+  );
+  CREATE TABLE IF NOT EXISTS seen_people (
+    conversation_id TEXT NOT NULL REFERENCES conversations (id) ON DELETE CASCADE,
+    username TEXT NOT NULL,
+    name TEXT,
+    PRIMARY KEY (conversation_id, username)
+  );
+  CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS user_cards (
+    workspace_url TEXT NOT NULL,
+    username TEXT NOT NULL,
+    card TEXT NOT NULL,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (workspace_url, username)
+  );
+`;
+
+type ConversationRow = {
+  id: string;
+  workspace_url: string;
+  title: string;
+  agent: AgentProvider;
+  runtime_mode: AgentRuntimeMode;
+  user_id: string | null;
+  acp_session_id: string | null;
+  model: string | null;
+  pinned_at: number | null;
+  place: string | null;
+  created_at: number;
+  updated_at: number;
+};
+
+type EntryRow = {
+  id: number;
+  conversation_id: string;
+  kind: EntryKind;
+  ref: string | null;
+  text: string;
+  data: string | null;
+  created_at: number;
+};
+
+// The place of a conversation comes from its first prompt, so no column has to follow it.
+const SELECT_CONVERSATIONS = `SELECT c.*, (
+  SELECT json_extract(e.data, '$.view') FROM entries e
+  WHERE e.conversation_id = c.id AND e.kind = 'user' ORDER BY e.id LIMIT 1
+) AS place FROM conversations c`;
+
+const toConversation = (row: ConversationRow): Conversation => ({
+  id: row.id,
+  workspaceUrl: row.workspace_url,
+  title: row.title,
+  agent: row.agent,
+  runtimeMode: row.runtime_mode,
+  userId: row.user_id,
+  acpSessionId: row.acp_session_id,
+  model: row.model,
+  pinnedAt: row.pinned_at,
+  place: row.place === null ? null : JSON.parse(row.place),
+  createdAt: row.created_at,
+  updatedAt: row.updated_at,
+});
+
+const toEntry = (row: EntryRow): Entry => ({
+  id: row.id,
+  conversationId: row.conversation_id,
+  kind: row.kind,
+  ref: row.ref,
+  text: row.text,
+  data: row.data === null ? null : JSON.parse(row.data),
+  createdAt: row.created_at,
+});
+
+const SNIPPET_LENGTH = 60;
+
+/** About 60 characters of the text on one line, with the first match of the term near the start. */
+export const snippetAround = (text: string, term: string) => {
+  const line = text.replace(/\s+/g, ' ').trim();
+  const at = Math.max(0, line.toLowerCase().indexOf(term.toLowerCase()));
+  const start = Math.max(0, Math.min(at - 20, line.length - SNIPPET_LENGTH));
+  const end = start + SNIPPET_LENGTH;
+  return `${start > 0 ? '…' : ''}${line.slice(start, end).trim()}${
+    end < line.length ? '…' : ''
+  }`;
+};
+
+/** Keeps agent conversations on this device so the user can return to them. */
+export const openAgentStore = (filePath: string, now = () => Date.now()) => {
+  // SQLite creates the file but not its folder, which does not exist on the first run.
+  if (filePath !== ':memory:')
+    mkdirSync(path.dirname(filePath), { recursive: true });
+  // shortcut: plain text on disk, no encryption; secure it together with the E2EE work.
+  const db = new DatabaseSync(filePath, { enableForeignKeyConstraints: true });
+  if (filePath !== ':memory:') db.exec('PRAGMA journal_mode = WAL');
+  db.exec(SCHEMA);
+  // A database from an earlier build has no model column yet.
+  const columns = db.prepare('PRAGMA table_info(conversations)').all() as {
+    name: string;
+  }[];
+  if (!columns.some(({ name }) => name === 'model'))
+    db.exec('ALTER TABLE conversations ADD COLUMN model TEXT');
+  if (!columns.some(({ name }) => name === 'user_id'))
+    db.exec('ALTER TABLE conversations ADD COLUMN user_id TEXT');
+  if (!columns.some(({ name }) => name === 'pinned_at'))
+    db.exec('ALTER TABLE conversations ADD COLUMN pinned_at INTEGER');
+  // Conversations from before the access modes asked first.
+  if (!columns.some(({ name }) => name === 'runtime_mode'))
+    db.exec(
+      "ALTER TABLE conversations ADD COLUMN runtime_mode TEXT NOT NULL DEFAULT 'approval-required'"
+    );
+  // No agent runs before the store opens, so a question still waiting lost its turn.
+  db.exec(
+    `UPDATE entries SET data = json_set(data, '$.status', 'cancelled')
+     WHERE kind = 'permission' AND json_extract(data, '$.status') = 'waiting'`
+  );
+
+  const touch = db.prepare(
+    'UPDATE conversations SET updated_at = ? WHERE id = ?'
+  );
+
+  const createConversation = ({
+    workspaceUrl,
+    userId = null,
+    title,
+    agent,
+    runtimeMode = 'approval-required',
+  }: {
+    workspaceUrl: string;
+    userId?: string | null;
+    title: string;
+    agent: AgentProvider;
+    runtimeMode?: AgentRuntimeMode;
+  }): Conversation => {
+    const id = randomUUID();
+    const at = now();
+    db.prepare(
+      'INSERT INTO conversations (id, workspace_url, user_id, title, agent, runtime_mode, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(id, workspaceUrl, userId, title, agent, runtimeMode, at, at);
+    return {
+      id,
+      workspaceUrl,
+      title,
+      agent,
+      runtimeMode,
+      userId,
+      acpSessionId: null,
+      model: null,
+      pinnedAt: null,
+      place: null,
+      createdAt: at,
+      updatedAt: at,
+    };
+  };
+
+  const getConversation = (id: string): Conversation | null => {
+    const row = db.prepare(`${SELECT_CONVERSATIONS} WHERE c.id = ?`).get(id) as
+      | ConversationRow
+      | undefined;
+    return row ? toConversation(row) : null;
+  };
+
+  /** The conversations of one workspace user: the pinned ones first, latest pin first, then the newest. */
+  const listUserConversations = (
+    workspaceUrl: string,
+    userId: string
+  ): Conversation[] =>
+    (
+      db
+        .prepare(
+          `${SELECT_CONVERSATIONS} WHERE c.workspace_url = ? AND c.user_id = ? ORDER BY c.pinned_at IS NULL, c.pinned_at DESC, c.updated_at DESC`
+        )
+        .all(workspaceUrl, userId) as ConversationRow[]
+    ).map(toConversation);
+
+  /**
+   * The conversations of one workspace user whose prompts or answers contain
+   * the term, each with a short part of the text around the first match.
+   * shortcut: SQLite LIKE ignores case for ASCII letters only; add a folded text column if users miss accented matches.
+   */
+  const searchUserConversations = (
+    workspaceUrl: string,
+    userId: string,
+    term: string
+  ): { conversationId: string; snippet: string }[] => {
+    const pattern = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
+    const rows = db
+      .prepare(
+        `SELECT c.id AS id, e.text AS text FROM conversations c
+         JOIN entries e ON e.id = (
+           SELECT id FROM entries
+           WHERE conversation_id = c.id AND kind IN ('user', 'agent')
+             AND text LIKE ? ESCAPE '\\'
+           ORDER BY id LIMIT 1
+         )
+         WHERE c.workspace_url = ? AND c.user_id = ?
+         ORDER BY c.updated_at DESC`
+      )
+      .all(pattern, workspaceUrl, userId) as { id: string; text: string }[];
+    return rows.map(({ id, text }) => ({
+      conversationId: id,
+      snippet: snippetAround(text, term),
+    }));
+  };
+
+  /**
+   * Gives the conversations saved before they had a user to the first user who
+   * opens the workspace's agent.
+   * shortcut: correct while one person used the agent before this change (developer builds only); delete with the next database reset.
+   */
+  const claimConversations = (workspaceUrl: string, userId: string) => {
+    db.prepare(
+      'UPDATE conversations SET user_id = ? WHERE workspace_url = ? AND user_id IS NULL'
+    ).run(userId, workspaceUrl);
+  };
+
+  const setSessionId = (id: string, acpSessionId: string | null) => {
+    db.prepare('UPDATE conversations SET acp_session_id = ? WHERE id = ?').run(
+      acpSessionId,
+      id
+    );
+  };
+
+  const setModel = (id: string, model: string) => {
+    db.prepare('UPDATE conversations SET model = ? WHERE id = ?').run(
+      model,
+      id
+    );
+  };
+
+  const setRuntimeMode = (id: string, runtimeMode: AgentRuntimeMode) => {
+    db.prepare('UPDATE conversations SET runtime_mode = ? WHERE id = ?').run(
+      runtimeMode,
+      id
+    );
+  };
+
+  const renameConversation = (id: string, title: string) => {
+    db.prepare('UPDATE conversations SET title = ? WHERE id = ?').run(
+      title,
+      id
+    );
+  };
+
+  const setPinned = (id: string, pinned: boolean) => {
+    db.prepare('UPDATE conversations SET pinned_at = ? WHERE id = ?').run(
+      pinned ? now() : null,
+      id
+    );
+  };
+
+  const deleteConversation = (id: string) => {
+    db.prepare('DELETE FROM conversations WHERE id = ?').run(id);
+  };
+
+  /**
+   * Adds a transcript entry. An entry with a `ref` (a streamed message or a tool call id)
+   * is updated in place when it comes again: `append` adds to its text, `replace` swaps it.
+   */
+  const putEntry = ({
+    conversationId,
+    kind,
+    text = '',
+    data,
+    ref,
+    mode = 'replace',
+  }: {
+    conversationId: string;
+    kind: EntryKind;
+    text?: string;
+    data?: unknown;
+    ref?: string;
+    mode?: 'append' | 'replace';
+  }) => {
+    const at = now();
+    const json = data === undefined ? null : JSON.stringify(data);
+    if (ref === undefined) {
+      db.prepare(
+        'INSERT INTO entries (conversation_id, kind, text, data, created_at) VALUES (?, ?, ?, ?, ?)'
+      ).run(conversationId, kind, text, json, at);
+    } else {
+      const merge =
+        mode === 'append'
+          ? 'text = entries.text || excluded.text'
+          : 'text = excluded.text';
+      db.prepare(
+        `INSERT INTO entries (conversation_id, kind, ref, text, data, created_at) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT (conversation_id, ref) WHERE ref IS NOT NULL
+         DO UPDATE SET ${merge}, data = COALESCE(excluded.data, entries.data)`
+      ).run(conversationId, kind, ref, text, json, at);
+    }
+    touch.run(at, conversationId);
+  };
+
+  /** Records URLs that came back in workspace data, so the view can tell them from URLs the agent wrote. */
+  const addSeenUrls = (conversationId: string, urls: string[]) => {
+    const insert = db.prepare(
+      'INSERT OR IGNORE INTO seen_urls (conversation_id, url) VALUES (?, ?)'
+    );
+    for (const url of urls) insert.run(conversationId, url);
+  };
+
+  const hasSeenUrl = (conversationId: string, url: string) =>
+    db
+      .prepare('SELECT 1 FROM seen_urls WHERE conversation_id = ? AND url = ?')
+      .get(conversationId, url) !== undefined;
+
+  /** Records the people found in workspace data, so the view can open a card from their names. */
+  const addSeenPeople = (
+    conversationId: string,
+    people: { username: string; name?: string }[]
+  ) => {
+    const insert = db.prepare(
+      'INSERT INTO seen_people (conversation_id, username, name) VALUES (?, ?, ?) ON CONFLICT (conversation_id, username) DO UPDATE SET name = COALESCE(excluded.name, seen_people.name)'
+    );
+    for (const { username, name } of people)
+      insert.run(conversationId, username, name ?? null);
+  };
+
+  const listSeenPeople = (conversationId: string) =>
+    (
+      db
+        .prepare(
+          'SELECT username, name FROM seen_people WHERE conversation_id = ? ORDER BY username'
+        )
+        .all(conversationId) as { username: string; name: string | null }[]
+    ).map(({ username, name }) => (name ? { username, name } : { username }));
+
+  const listEntries = (conversationId: string): Entry[] =>
+    (
+      db
+        .prepare('SELECT * FROM entries WHERE conversation_id = ? ORDER BY id')
+        .all(conversationId) as EntryRow[]
+    ).map(toEntry);
+
+  const getSetting = <T>(key: string): T | null => {
+    const row = db
+      .prepare('SELECT value FROM settings WHERE key = ?')
+      .get(key) as { value: string } | undefined;
+    return row ? (JSON.parse(row.value) as T) : null;
+  };
+
+  const setSetting = (key: string, value: unknown) => {
+    db.prepare(
+      'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value'
+    ).run(key, JSON.stringify(value));
+  };
+
+  /** The last card read for a person, shown while the card loads again. */
+  const getUserCard = <T>(workspaceUrl: string, username: string): T | null => {
+    const row = db
+      .prepare(
+        'SELECT card FROM user_cards WHERE workspace_url = ? AND username = ?'
+      )
+      .get(workspaceUrl, username) as { card: string } | undefined;
+    return row ? (JSON.parse(row.card) as T) : null;
+  };
+
+  const putUserCard = (
+    workspaceUrl: string,
+    username: string,
+    card: unknown
+  ) => {
+    db.prepare(
+      'INSERT INTO user_cards (workspace_url, username, card, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT (workspace_url, username) DO UPDATE SET card = excluded.card, updated_at = excluded.updated_at'
+    ).run(workspaceUrl, username, JSON.stringify(card), now());
+  };
+
+  const deleteUserCard = (workspaceUrl: string, username: string) => {
+    db.prepare(
+      'DELETE FROM user_cards WHERE workspace_url = ? AND username = ?'
+    ).run(workspaceUrl, username);
+  };
+
+  return {
+    createConversation,
+    getConversation,
+    listUserConversations,
+    searchUserConversations,
+    claimConversations,
+    setSessionId,
+    setModel,
+    setRuntimeMode,
+    renameConversation,
+    setPinned,
+    deleteConversation,
+    putEntry,
+    listEntries,
+    addSeenUrls,
+    hasSeenUrl,
+    addSeenPeople,
+    listSeenPeople,
+    getSetting,
+    setSetting,
+    getUserCard,
+    putUserCard,
+    deleteUserCard,
+    close: () => db.close(),
+  };
+};

@@ -1,0 +1,909 @@
+import type { ChildProcess } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, statSync } from 'node:fs';
+import path from 'node:path';
+
+import type {
+  SessionConfigOption,
+  SessionModeState,
+} from '@agentclientprotocol/sdk';
+
+import type {
+  AgentConfigOption,
+  AgentErrorKind,
+  AgentProvider,
+  AgentRuntimeMode,
+  AgentEntryPatch as EntryPatch,
+  AgentPanelEvent,
+  AgentPermissionOption,
+  AgentSettings,
+} from '../common';
+import { DEFAULT_AGENT_SETTINGS, PROVIDER_RUNTIME_MODES } from '../common';
+import type { CodeFolder } from './codeFolders';
+import { resolveCodeFolders } from './codeFolders';
+import type { AgentConnection, ConnectionHandlers } from './connection';
+import { connectAcp } from './connection';
+import { agentErrorKind, isShownNotice, noticeRow } from './errors';
+import type { Gate, GateServer } from './gate';
+import {
+  createCoreMcpUpstream,
+  createGate,
+  createRestHistoryReader,
+  startGateServer,
+} from './gate';
+import { agentImagesOf, resolveAgentImage } from './images';
+import type { AccountUser } from './mentions';
+import type { AgentStore } from './store';
+import type { PromptInput, SessionUpdate } from './transcript';
+import {
+  buildPrompt,
+  createTranscriptBuilder,
+  promptImages,
+} from './transcript';
+
+export type WorkspaceCredentials = {
+  workspaceUrl: string;
+  userId: string;
+  token: string;
+};
+
+export type AgentCommand = {
+  command: string;
+  args: string[];
+  env?: NodeJS.ProcessEnv;
+  /** Goes to the agent with each new or loaded session. */
+  sessionMeta?: Record<string, unknown>;
+  /** How the agent talks; absent means the Agent Client Protocol with no mode mapping. */
+  connect?: (
+    child: ChildProcess,
+    handlers: ConnectionHandlers
+  ) => AgentConnection;
+};
+
+export type AgentEvent = Exclude<
+  AgentPanelEvent,
+  { type: 'deleted' | 'updated' | 'rename' }
+>;
+
+export const MCP_SERVER_NAME = 'rocketchat';
+
+/**
+ * Where a new session runs. Codex and Grok load the user's own setup, as in a terminal;
+ * Claude Code and OpenCode run without the user's settings files (see their launch options).
+ */
+export const sessionAccess = (
+  settings: AgentSettings,
+  agentFolder: string
+) => ({
+  cwd: settings.workingFolder.trim() || agentFolder,
+});
+
+// The picker offers the model, its effort and its speed. The mode stays "ask first", and
+// workflows that start many agents stay off: this assistant only reads the workspace.
+const SHOWN_CONFIG_CATEGORIES = new Set(['model', 'thought_level', 'speed']);
+
+const shownConfig = (
+  options: SessionConfigOption[] | null | undefined
+): AgentConfigOption[] =>
+  (options ?? []).flatMap((option) =>
+    option.type === 'select' &&
+    SHOWN_CONFIG_CATEGORIES.has(option.category ?? '')
+      ? [
+          {
+            id: option.id,
+            name: option.name,
+            category: option.category ?? '',
+            ...(option.description && { description: option.description }),
+            currentValue: option.currentValue,
+            options: option.options
+              .flatMap((item) => ('group' in item ? item.options : [item]))
+              .map(({ value, name, description }) => ({
+                value,
+                name,
+                description,
+              })),
+          },
+        ]
+      : []
+  );
+
+const isOffered = (option: AgentConfigOption | undefined, value: string) =>
+  Boolean(option?.options.some((item) => item.value === value));
+
+// The default entry names the model it stands for in its description.
+const modelName = (config: AgentConfigOption[]) => {
+  const option = config.find(({ category }) => category === 'model');
+  const item = option?.options.find(
+    ({ value }) => value === option.currentValue
+  );
+  if (!item) return null;
+  return (item.value === 'default' && item.description) || item.name;
+};
+
+// Each agent offers its own models, so the choices and the options are kept per agent.
+const configChoicesKey = (provider: AgentProvider) =>
+  `agent.config.${provider}`;
+const configOptionsKey = (provider: AgentProvider) =>
+  `agent.configOptions.${provider}`;
+
+/** Stops an agent process; on Windows the child is a shell, so its whole tree stops. */
+export const stopProcess = (child: ChildProcess) => {
+  if (process.platform === 'win32' && child.pid) {
+    spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
+      windowsHide: true,
+    });
+  } else {
+    child.kill();
+  }
+};
+
+const DISCOVERY_TIMEOUT_MS = 60_000;
+
+// A session that holds more than this share of the model's context is compacted before a
+// turn, so the turn has room for its reading budget.
+const COMPACT_SHARE = 0.5;
+
+type Running = {
+  provider: AgentProvider;
+  firstTurn: boolean;
+  close: () => void;
+  prompt: (input: PromptInput, turnId: string) => Promise<string>;
+  cancel: () => Promise<void>;
+  applyChoices: () => Promise<void>;
+  applyRuntimeMode: (mode: AgentRuntimeMode) => Promise<'applied' | 'restart'>;
+  permissions: Map<string, (optionId: string | null) => void>;
+};
+
+/** Runs one local agent per open conversation and records what it does. */
+export const createAgentManager = ({
+  store,
+  workingDirectory,
+  getCredentials,
+  emit,
+  getCommand,
+  getSettings = () => DEFAULT_AGENT_SETTINGS,
+  getAccountUser = async () => null,
+}: {
+  store: AgentStore;
+  workingDirectory: string;
+  getCredentials: (workspaceUrl: string) => Promise<WorkspaceCredentials>;
+  emit: (event: AgentEvent) => void;
+  /** `readFolders` are folders that the agent can read without asking. */
+  getCommand: (
+    provider: AgentProvider,
+    runtimeMode: AgentRuntimeMode,
+    readFolders?: string[]
+  ) => Promise<AgentCommand>;
+  getSettings?: () => AgentSettings;
+  /** The user the credentials belong to, whom the agent addresses as "you". */
+  getAccountUser?: (
+    credentials: WorkspaceCredentials
+  ) => Promise<AccountUser | null>;
+}) => {
+  const running = new Map<string, Promise<Running>>();
+  // Conversations with a turn in progress, from the user's message to the answer's end.
+  const turns = new Set<string>();
+  // Conversations whose session ends when its turn ends, because it started with old settings.
+  const retiring = new Set<string>();
+
+  // The user's choices apply to every session; the last options an agent offered let the
+  // picker show before a session starts.
+  const choices = (provider: AgentProvider) =>
+    store.getSetting<Record<string, string>>(configChoicesKey(provider)) ?? {};
+  const publishConfig = (
+    provider: AgentProvider,
+    options: AgentConfigOption[]
+  ) => {
+    store.setSetting(configOptionsKey(provider), options);
+    emit({ type: 'config', provider, options });
+  };
+
+  const currentConfig = (provider: AgentProvider): AgentConfigOption[] => {
+    const saved = choices(provider);
+    return (
+      store.getSetting<AgentConfigOption[]>(configOptionsKey(provider)) ?? []
+    ).map((option) =>
+      isOffered(option, saved[option.id])
+        ? { ...option, currentValue: saved[option.id] }
+        : option
+    );
+  };
+
+  // The picker needs an agent's models before its first conversation. A session that gets
+  // no prompt reports them and spends no tokens; it has no workspace tools.
+  const discovering = new Map<AgentProvider, Promise<AgentConfigOption[]>>();
+  const discoverConfig = async (
+    provider: AgentProvider
+  ): Promise<AgentConfigOption[]> => {
+    const command = await getCommand(provider, 'approval-required');
+    const access = sessionAccess(getSettings(), workingDirectory);
+    if (access.cwd === workingDirectory) {
+      mkdirSync(workingDirectory, { recursive: true });
+    }
+    const child = spawn(command.command, command.args, {
+      cwd: access.cwd,
+      stdio: ['pipe', 'pipe', 'ignore'],
+      env: command.env ?? process.env,
+      shell: process.platform === 'win32',
+      windowsHide: true,
+    });
+    let timer: NodeJS.Timeout | undefined;
+    const failed = new Promise<never>((_, reject) => {
+      child.once('error', reject);
+      child.once('close', () => reject(new Error('The agent stopped.')));
+      timer = setTimeout(
+        () => reject(new Error('The agent did not answer.')),
+        DISCOVERY_TIMEOUT_MS
+      );
+    });
+    failed.catch(() => undefined);
+    const agent = (command.connect ?? connectAcp)(child, {
+      onUpdate: () => undefined,
+      requestPermission: async () => ({ outcome: { outcome: 'cancelled' } }),
+    });
+    try {
+      await Promise.race([agent.initialize(), failed]);
+      const { configOptions } = await Promise.race([
+        agent.newSession({
+          cwd: access.cwd,
+          mcpServers: [],
+          _meta: command.sessionMeta,
+        }),
+        failed,
+      ]);
+      const options = shownConfig(configOptions);
+      if (options.length > 0) publishConfig(provider, options);
+      return currentConfig(provider);
+    } finally {
+      clearTimeout(timer);
+      agent.close();
+      stopProcess(child);
+    }
+  };
+  /** The picker's options, read from the agent once when no session has reported them yet. */
+  const loadConfig = (provider: AgentProvider) => {
+    const known = currentConfig(provider);
+    if (known.length > 0) return Promise.resolve(known);
+    let pending = discovering.get(provider);
+    if (!pending) {
+      pending = discoverConfig(provider)
+        // An agent that cannot start has no options yet; its status says why.
+        .catch(() => [])
+        .finally(() => discovering.delete(provider));
+      discovering.set(provider, pending);
+    }
+    return pending;
+  };
+
+  const record = (conversationId: string, patch: EntryPatch) => {
+    store.putEntry({ conversationId, ...patch });
+    emit({ type: 'entry', conversationId, patch });
+  };
+
+  // `isCurrent` tells whether this session is still the conversation's one: a closed
+  // or replaced session reports nothing more.
+  const start = async (
+    conversationId: string,
+    isCurrent: () => boolean
+  ): Promise<Running> => {
+    const conversation = store.getConversation(conversationId);
+    if (!conversation) throw new Error('Conversation not found');
+    const provider = conversation.agent;
+    emit({ type: 'status', conversationId, status: 'starting' });
+    // The status marks the conversation; the transcript row says what failed and keeps the raw text.
+    const report = (errorKind: AgentErrorKind, message: string) => {
+      if (!isCurrent()) return;
+      emit({
+        type: 'status',
+        conversationId,
+        status: 'error',
+        message,
+        errorKind,
+      });
+      record(conversationId, {
+        kind: 'error',
+        ref: `error:${randomUUID()}`,
+        text: message,
+        data: { errorKind },
+        mode: 'replace',
+      });
+    };
+    // Without the workspace tools, Claude would answer from its own knowledge, so the
+    // turn stops and the next prompt starts a new session that checks the workspace again.
+    let workspaceDown: Error | undefined;
+    let stopTurn: () => void = () => undefined;
+    const dropWorkspace = (errorKind: AgentErrorKind, detail: string) => {
+      if (workspaceDown) return;
+      workspaceDown = new Error(detail);
+      report(errorKind, detail);
+      if (isCurrent()) running.delete(conversationId);
+      stopTurn();
+    };
+    const fail = (error: unknown, detail?: string) => {
+      if (workspaceDown && error === workspaceDown) return;
+      const kind = agentErrorKind(error);
+      report(
+        kind === 'other' && detail ? agentErrorKind(detail) : kind,
+        detail || (error instanceof Error ? error.message : String(error))
+      );
+    };
+
+    let gate: GateServer;
+    let workspaceGate: Gate;
+    // What the session holds and the model's context size, from the agent's last usage report.
+    let context: { used: number; size: number } | null = null;
+    let command: AgentCommand;
+    let userId: string;
+    let accountUser: Promise<AccountUser | null> = Promise.resolve(null);
+    const access = sessionAccess(getSettings(), workingDirectory);
+    let codeFolders: CodeFolder[] = [];
+    try {
+      codeFolders = await resolveCodeFolders(getSettings().codeFolders);
+      command = await getCommand(
+        provider,
+        conversation.runtimeMode,
+        codeFolders.map(({ path: folder }) => folder)
+      );
+      const credentials = await getCredentials(conversation.workspaceUrl);
+      ({ userId } = credentials);
+      // Asked now and awaited at the first prompt, so it does not delay the session.
+      accountUser = getAccountUser(credentials).catch(() => null);
+      if (access.cwd === workingDirectory) {
+        mkdirSync(workingDirectory, { recursive: true });
+      } else if (
+        !path.isAbsolute(access.cwd) ||
+        !statSync(access.cwd, { throwIfNoEntry: false })?.isDirectory()
+      ) {
+        throw new Error(
+          `The agent's working folder "${access.cwd}" is not a folder on this computer. Change it in Settings > Agent.`
+        );
+      }
+      // Each read asks for the credentials again and reads with them, so a logout or
+      // another user in the workspace stops the session's reads, and a new token applies.
+      const checkAccount = async () => {
+        const current = await getCredentials(conversation.workspaceUrl);
+        if (current.userId !== userId) {
+          throw new Error('This conversation belongs to another user.');
+        }
+        return current;
+      };
+      workspaceGate = createGate({
+        upstream: async (request) =>
+          createCoreMcpUpstream({
+            ...(await checkAccount()),
+            onRejected: (refusal, detail) => dropWorkspace(refusal, detail),
+          })(request),
+        workspaceUrl: conversation.workspaceUrl,
+        onSeenUrls: (urls) => store.addSeenUrls(conversationId, urls),
+        onSeenPeople: (people) => store.addSeenPeople(conversationId, people),
+        readHistoryOverRest: async (...args) =>
+          createRestHistoryReader(await checkAccount())(...args),
+        readImage: async (url) =>
+          agentImagesOf(
+            await resolveAgentImage({
+              src: url,
+              workspaceUrl: conversation.workspaceUrl,
+              credentials: await checkAccount(),
+              isSeen: () => true,
+              approved: false,
+            })
+          ),
+      });
+      gate = await startGateServer(workspaceGate);
+    } catch (error) {
+      fail(error);
+      throw error;
+    }
+
+    const child = spawn(command.command, command.args, {
+      cwd: access.cwd,
+      stdio: ['pipe', 'pipe', 'pipe'],
+      env: command.env ?? process.env,
+      shell: process.platform === 'win32',
+      windowsHide: true,
+    });
+    let stderrTail = '';
+    child.stderr?.on('data', (chunk: Buffer) => {
+      stderrTail = (stderrTail + chunk.toString()).slice(-2000);
+    });
+    // A missing command emits only `error`; unhandled, it would end the main process. On
+    // Windows the command runs in a shell, which reports a missing command and exits.
+    const spawnFailed = new Promise<never>((_, reject) => {
+      child.once('error', reject);
+      child.once('close', (code) =>
+        reject(
+          new Error(
+            stderrTail.trim().replace(/\s+/g, ' ') ||
+              `The agent stopped before it started (exit code ${code}).`
+          )
+        )
+      );
+    });
+    spawnFailed.catch(() => undefined);
+
+    const permissions = new Map<string, (optionId: string | null) => void>();
+    let onUpdate: (update: SessionUpdate) => void = () => undefined;
+
+    const handlers: ConnectionHandlers = {
+      onUpdate: (update) => {
+        if (update.sessionUpdate === 'usage_update') {
+          context = { used: update.used, size: update.size };
+          workspaceGate.noteContext(update.used, update.size);
+          return;
+        }
+        if (update.sessionUpdate === 'config_option_update') {
+          publishConfig(provider, shownConfig(update.configOptions));
+          return;
+        }
+        if (update.sessionUpdate === 'notice') {
+          if (!isShownNotice(update)) return;
+          const { errorKind, text } = noticeRow(update, MCP_SERVER_NAME);
+          if (errorKind === 'workspace') {
+            dropWorkspace(errorKind, text);
+          } else if (isCurrent()) {
+            record(conversationId, {
+              kind: 'error',
+              ref: `notice:${randomUUID()}`,
+              text,
+              data: { errorKind },
+              mode: 'replace',
+            });
+          }
+          return;
+        }
+        onUpdate(update as SessionUpdate);
+      },
+      requestPermission: async (params, signal) => {
+        const requestId = randomUUID();
+        const title = params.toolCall?.title ?? 'The agent wants to act';
+        const options = params.options as AgentPermissionOption[];
+        // The gate itself refuses every write, so reads through it need no extra approval.
+        // Only the tool name proves that a call goes through the gate: the agent writes
+        // the title, and the title of a shell command is the command text.
+        const toolName = (params.toolCall as { name?: unknown } | undefined)
+          ?.name;
+        const gateRead =
+          typeof toolName === 'string' &&
+          toolName.startsWith(`mcp__${MCP_SERVER_NAME}__`)
+            ? options.find((option) => option.kind === 'allow_once')
+            : undefined;
+        if (gateRead) {
+          return {
+            outcome: {
+              outcome: 'selected' as const,
+              optionId: gateRead.optionId,
+            },
+          };
+        }
+        record(conversationId, {
+          kind: 'permission',
+          ref: `permission:${requestId}`,
+          text: title,
+          data: { status: 'waiting', options },
+          mode: 'replace',
+        });
+        emit({ type: 'status', conversationId, status: 'waiting' });
+        const optionId = await new Promise<string | null>((resolve) => {
+          permissions.set(requestId, resolve);
+          // The agent withdraws the question when its turn ends.
+          signal.addEventListener('abort', () => resolve(null), {
+            once: true,
+          });
+        });
+        permissions.delete(requestId);
+        // The turn goes on once the user has answered every request; a withdrawn
+        // question means the turn ends instead.
+        if (permissions.size === 0 && optionId !== null) {
+          emit({ type: 'status', conversationId, status: 'working' });
+        }
+        const chosen = options.find((option) => option.optionId === optionId);
+        record(conversationId, {
+          kind: 'permission',
+          ref: `permission:${requestId}`,
+          text: title,
+          data: { status: chosen?.kind ?? 'cancelled', options },
+          mode: 'replace',
+        });
+        return optionId
+          ? { outcome: { outcome: 'selected' as const, optionId } }
+          : { outcome: { outcome: 'cancelled' as const } };
+      },
+    };
+
+    const agent = (command.connect ?? connectAcp)(child, handlers);
+
+    // A process that the app stops is not a failure, also when it exits with an error code.
+    let closing = false;
+    const close = () => {
+      closing = true;
+      for (const resolve of permissions.values()) resolve(null);
+      agent.close();
+      // Else the agent outlives the app.
+      stopProcess(child);
+      void gate.close();
+    };
+
+    try {
+      const init = await Promise.race([agent.initialize(), spawnFailed]);
+
+      const mcpServers = [
+        {
+          type: 'http' as const,
+          name: MCP_SERVER_NAME,
+          url: gate.url,
+          headers: [{ name: 'Authorization', value: `Bearer ${gate.token}` }],
+        },
+      ];
+
+      // Replayed history is already in the store; updates are ignored while loading.
+      const loaded = async (sessionId: string) => {
+        try {
+          ({ configOptions, modes } = await agent.loadSession({
+            sessionId,
+            cwd: access.cwd,
+            mcpServers,
+            _meta: command.sessionMeta,
+          }));
+          return true;
+        } catch {
+          // The agent lost this session (for example its files were removed); start a new one.
+          return false;
+        }
+      };
+
+      let sessionId = conversation.acpSessionId;
+      let configOptions: SessionConfigOption[] | null | undefined;
+      let modes: SessionModeState | null | undefined;
+      const resumed = Boolean(
+        sessionId && init.loadSession && (await loaded(sessionId))
+      );
+      if (!resumed) {
+        const created = await agent.newSession({
+          cwd: access.cwd,
+          mcpServers,
+          _meta: command.sessionMeta,
+        });
+        sessionId = created.sessionId;
+        ({ configOptions, modes } = created);
+        store.setSessionId(conversationId, sessionId);
+      }
+
+      const activeSessionId = sessionId as string;
+      // The conversation's mode wins over the mode of the user's own agent settings.
+      const applyRuntimeMode = (mode: AgentRuntimeMode) =>
+        agent.applyRuntimeMode(activeSessionId, mode, { configOptions, modes });
+      await applyRuntimeMode(conversation.runtimeMode);
+      // Saved choices win over the agent's own values, also after a model change resets
+      // the effort. They go in the agent's order, so the model comes before its effort.
+      const setOption = (configId: string, value: string) =>
+        agent.setConfigOption(activeSessionId, configId, value);
+      const applyChoices = async () => {
+        const saved = choices(provider);
+        for (const { id } of shownConfig(configOptions)) {
+          const option = shownConfig(configOptions).find(
+            (item) => item.id === id
+          );
+          const value = saved[id];
+          if (option?.currentValue === value || !isOffered(option, value))
+            continue;
+          try {
+            // eslint-disable-next-line no-await-in-loop -- each choice changes the options the next one checks
+            configOptions = await setOption(id, value);
+          } catch {
+            // The agent refused this choice; it keeps its own value.
+          }
+        }
+        // Fast mode costs more, so it stays off until the user picks it, also when the user's
+        // own agent settings turn it on.
+        const speed = configOptions?.find(
+          (option) => option.category === 'speed'
+        );
+        if (
+          speed?.type === 'select' &&
+          speed.currentValue !== 'off' &&
+          choices(provider)[speed.id] === undefined
+        ) {
+          try {
+            configOptions = await setOption(speed.id, 'off');
+          } catch {
+            // The agent refused; it keeps its own speed.
+          }
+        }
+        if (configOptions) {
+          publishConfig(provider, shownConfig(configOptions));
+        }
+      };
+      await applyChoices();
+
+      // Each session hears the code folders once: a resumed one can have older ones.
+      let foldersShown = false;
+      // A Stop can come before the prompt goes out, when the agent has no turn to stop yet.
+      let stopRequested = false;
+      const state: Running = {
+        provider,
+        applyRuntimeMode,
+        // A new session has not seen the instructions yet.
+        firstTurn: !resumed,
+        permissions,
+        close,
+        cancel: async () => {
+          stopRequested = true;
+          await agent.cancel(activeSessionId);
+          // A question that waits for the user would keep the turn open.
+          for (const resolve of permissions.values()) resolve(null);
+        },
+        applyChoices,
+        prompt: async (input, turnId) => {
+          stopRequested = false;
+          if (input.images?.length && !init.images) {
+            emit({
+              type: 'status',
+              conversationId,
+              status: 'error',
+              message: 'This agent cannot read images.',
+            });
+            return 'refusal';
+          }
+          // After the saved choices apply, so the first prompt records its model too.
+          const model = modelName(currentConfig(provider));
+          if (model) store.setModel(conversationId, model);
+          if (workspaceDown) throw workspaceDown;
+          const build = createTranscriptBuilder(turnId);
+          onUpdate = (update) => {
+            const patch = build(update);
+            if (patch) record(conversationId, patch);
+          };
+          stopTurn = () => {
+            onUpdate = () => undefined;
+            void state.cancel();
+          };
+          // The compaction's own updates are not part of the answer.
+          const compact = async () => {
+            const shown = onUpdate;
+            onUpdate = () => undefined;
+            try {
+              return await agent.compact(activeSessionId);
+            } catch {
+              return false;
+            } finally {
+              onUpdate = shown;
+            }
+          };
+          emit({ type: 'status', conversationId, status: 'working' });
+          try {
+            const user = state.firstTurn ? await accountUser : undefined;
+            let stopReason: string = 'cancelled';
+            const ask = (retry: boolean) => {
+              workspaceGate.startTurn();
+              return agent.prompt(
+                activeSessionId,
+                buildPrompt(input, {
+                  workspaceUrl: conversation.workspaceUrl,
+                  userId,
+                  user,
+                  firstTurn: state.firstTurn,
+                  codeFolders: foldersShown ? [] : codeFolders,
+                  retry,
+                })
+              );
+            };
+            // A session over half full is shortened first, so the turn has room to read.
+            if (
+              !stopRequested &&
+              context &&
+              context.used > context.size * COMPACT_SHARE
+            ) {
+              await compact();
+            }
+            if (!stopRequested) {
+              try {
+                stopReason = await ask(false);
+              } catch (error) {
+                // The session keeps the results that did not fit: it is shortened, and the
+                // same message runs again in it.
+                if (agentErrorKind(error) !== 'tooLong' || !(await compact())) {
+                  throw error;
+                }
+                stopReason = await ask(true);
+              }
+              state.firstTurn = false;
+              foldersShown = true;
+            }
+            if (workspaceDown) throw workspaceDown;
+            if (isCurrent()) {
+              emit({ type: 'status', conversationId, status: 'ready' });
+            }
+            return stopReason;
+          } catch (error) {
+            fail(error);
+            // The session still holds too much, so each next message would fail too.
+            if (agentErrorKind(error) === 'tooLong') {
+              store.setSessionId(conversationId, null);
+              if (isCurrent()) running.delete(conversationId);
+              close();
+            }
+            throw error;
+          } finally {
+            onUpdate = () => undefined;
+            stopTurn = close;
+            if (workspaceDown) close();
+          }
+        },
+      };
+
+      child.once('exit', (code) => {
+        // Questions that wait for the user end with the process.
+        for (const resolve of permissions.values()) resolve(null);
+        void gate.close();
+        // The workspace row already says why this session ended.
+        if (workspaceDown) return;
+        const current = isCurrent();
+        if (current) running.delete(conversationId);
+        // A newer session of this conversation reports its own status.
+        if (!current && running.has(conversationId)) return;
+        emit({
+          type: 'status',
+          conversationId,
+          status: closing || code === 0 || code === null ? 'stopped' : 'error',
+          message:
+            !closing && code ? stderrTail.trim().split('\n').pop() : undefined,
+        });
+      });
+
+      if (workspaceDown) throw workspaceDown;
+      // Between turns, a lost workspace ends the session at once.
+      stopTurn = close;
+      emit({ type: 'status', conversationId, status: 'ready' });
+      return state;
+    } catch (error) {
+      close();
+      fail(error, stderrTail.trim().split('\n').pop());
+      throw error;
+    }
+  };
+
+  // Each agent process holds hundreds of MB; keep only the ones still answering.
+  const closeIdleExcept = async (conversationId?: string) => {
+    await Promise.all(
+      [...running].map(async ([id, session]) => {
+        if (id === conversationId) return;
+        const state = await session.catch(() => null);
+        if (state && !turns.has(id) && running.get(id) === session) {
+          running.delete(id);
+          state.close();
+        }
+      })
+    );
+  };
+
+  const get = (conversationId: string) => {
+    const existing = running.get(conversationId);
+    if (existing) return existing;
+    void closeIdleExcept(conversationId);
+    const session: Promise<Running> = start(
+      conversationId,
+      () => running.get(conversationId) === session
+    );
+    session.catch(() => {
+      if (running.get(conversationId) === session) {
+        running.delete(conversationId);
+      }
+    });
+    running.set(conversationId, session);
+    return session;
+  };
+
+  const close = async (conversationId: string) => {
+    const session = running.get(conversationId);
+    running.delete(conversationId);
+    (await session?.catch(() => null))?.close();
+  };
+
+  const runTurn = async (conversationId: string, input: PromptInput) => {
+    // The message shows at once, while the agent process may still be starting.
+    const turnId = randomUUID();
+    const { links = [], images = [], view } = input;
+    record(conversationId, {
+      kind: 'user',
+      ref: `user:${turnId}`,
+      text: input.text,
+      data:
+        links.length || images.length || view
+          ? {
+              ...(links.length && { links }),
+              ...(images.length && { images }),
+              ...(view && { view }),
+            }
+          : undefined,
+      mode: 'replace',
+    });
+    return (await get(conversationId)).prompt(input, turnId);
+  };
+
+  return {
+    prompt: async (conversationId: string, input: PromptInput) => {
+      // Refuse an image Claude cannot read before the turn shows.
+      promptImages(input.images ?? []);
+      // A second turn would take over the updates of the one in progress.
+      if (turns.has(conversationId)) {
+        throw new Error('The agent is still answering in this conversation.');
+      }
+      turns.add(conversationId);
+      try {
+        return await runTurn(conversationId, input);
+      } finally {
+        turns.delete(conversationId);
+        if (retiring.delete(conversationId)) await close(conversationId);
+      }
+    },
+    /** The options for the picker, with the user's choices, before or during a session. */
+    getConfig: currentConfig,
+    loadConfig,
+    setConfig: async (
+      provider: AgentProvider,
+      configId: string,
+      value: string
+    ) => {
+      store.setSetting(configChoicesKey(provider), {
+        ...choices(provider),
+        [configId]: value,
+      });
+      const sessions = await Promise.all(
+        [...running.values()].map((session) => session.catch(() => null))
+      );
+      await Promise.all(
+        sessions.map((session) =>
+          session?.provider === provider ? session.applyChoices() : undefined
+        )
+      );
+    },
+    setRuntimeMode: async (conversationId: string, mode: AgentRuntimeMode) => {
+      const conversation = store.getConversation(conversationId);
+      if (!conversation) throw new Error('Conversation not found');
+      if (!PROVIDER_RUNTIME_MODES[conversation.agent].includes(mode)) {
+        throw new Error('This agent cannot run in this mode.');
+      }
+      store.setRuntimeMode(conversationId, mode);
+      const session = await running.get(conversationId)?.catch(() => null);
+      if (!session || (await session.applyRuntimeMode(mode)) === 'applied') {
+        return;
+      }
+      // The agent takes this mode only when it starts: the next prompt starts it again.
+      if (turns.has(conversationId)) retiring.add(conversationId);
+      else await close(conversationId);
+    },
+    cancel: async (conversationId: string) => {
+      const session = running.get(conversationId);
+      if (session) await (await session).cancel();
+    },
+    respondToPermission: async (
+      conversationId: string,
+      requestId: string,
+      optionId: string | null
+    ) => {
+      const session = running.get(conversationId);
+      (await session)?.permissions.get(requestId)?.(optionId);
+    },
+    close,
+    /**
+     * Ends the sessions with no turn in progress now, and the others when their turn
+     * ends; each starts again on the next prompt.
+     */
+    closeIdle: () => {
+      for (const conversationId of turns) retiring.add(conversationId);
+      return closeIdleExcept();
+    },
+    closeAll: async () => {
+      const sessions = [...running.values()];
+      running.clear();
+      await Promise.all(
+        sessions.map(async (session) =>
+          (await session.catch(() => null))?.close()
+        )
+      );
+    },
+  };
+};
+
+export type AgentManager = ReturnType<typeof createAgentManager>;

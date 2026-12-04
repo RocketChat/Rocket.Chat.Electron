@@ -109,6 +109,9 @@
       "cancel": "İptal",
       "developerModeRequired": "Arayüz önizlemelerini yüklemek için Yardım > Geliştirici Modu seçeneğini açın.",
       "failed": "Arayüz önizlemesi yüklenemedi."
+    },
+    "clearCache": {
+      "removeSearchData": "Bu çalışma alanı için şifreli mesajlarda yerel aramayı da kapat ve dizinini sil"
     }
   },
   "documentViewer": {
@@ -157,6 +160,35 @@
         "loading": "Tarayıcılar yükleniyor...",
         "current": "Şu anda kullanılan:"
       },
+      "clearE2eeSearchIndex": {
+        "title": "Yerel arama dizinini temizle",
+        "description": "Bu uygulamanın bu bilgisayarda tuttuğu şifreli mesajların arama dizinini tüm çalışma alanları için siler. Uygulama dizini sunucudan yeniden oluşturur.",
+        "confirm": {
+          "title": "Yerel arama dizini temizlensin mi?",
+          "message": "Bu işlem, bu bilgisayardaki tüm çalışma alanları için şifreli mesajların arama dizinini siler. Her çalışma alanı dizini sunucudan yeniden oluşturur. O zamana kadar arama daha az mesaj bulur.",
+          "confirm": "Dizini temizle",
+          "cancel": "İptal"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Yerel arama dizini",
+        "empty": "Bu bilgisayarda şifreli mesajların arama dizini yok.",
+        "removedServer": "Kaldırılan çalışma alanı",
+        "countWhenOpen": "Mesaj sayısı, çalışma alanı dizini açtığında görünür",
+        "messages_one": "{{count}} mesaj",
+        "messages_other": "{{count}} mesaj",
+        "onDisk": "Diskte {{size, byteSize}}",
+        "encrypted": "Diskte şifreli",
+        "memoryOnly": "Yalnızca bellekte, diske kaydedilmez",
+        "mixed": "Kısmen diskte şifreli, kısmen yalnızca bellekte",
+        "limit": {
+          "no-encryption": "Bu sistem uygulama için dosyaları şifreleyemiyor, bu yüzden arama dizini bellekte kalıyor ve her açılışta yeniden oluşturuluyor. Arama çalışmaya devam ediyor.",
+          "basic-text-backend": "Kullanılabilir bir sistem anahtar zinciri yok, bu yüzden arama dizini bellekte kalıyor. Diskte tutmak için gnome-keyring veya KWallet'ı kurup kilidini açın, ardından uygulamayı yeniden başlatın. Arama çalışmaya devam ediyor.",
+          "keychain-timeout": "Sistem anahtar zinciri zamanında yanıt vermedi, bu yüzden arama dizini bellekte kalıyor. Diskte tutmak için anahtar zincirinin kilidini açın ve uygulamayı yeniden başlatın. Arama çalışmaya devam ediyor.",
+          "hard-coded-wrap": "Kullanılabilir bir sistem anahtar zinciri yok, bu yüzden arama dizini bellekte kalıyor. Diskte tutmak için gnome-keyring veya KWallet'ı kurup kilidini açın, ardından uygulamayı yeniden başlatın. Arama çalışmaya devam ediyor.",
+          "native-module-unavailable": "Hızlı dizin bu sistemde başlatılamadı. Arama çalışıyor ancak kaydetme daha yavaş."
+        }
+      },
       "transparentWindow": {
         "title": "Şeffaf pencere efekti",
         "description": "Pencere için yerel titreşim/şeffaflık efektini etkinleştir. Uygulamak için yeniden başlatma gerektirir."
@@ -195,10 +227,65 @@
           "merged": "Birleştirildi",
           "closed": "Kapalı"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Şifreli mesajlarda ara",
+        "noServers": "Şifreli mesajlarında aramayı ayarlamak için bir çalışma alanı ekleyin.",
+        "signIn": "Şifreli mesajlarında aramayı ayarlamak için bu çalışma alanını açın ve oturum açın.",
+        "enabled": {
+          "title": "Şifreli mesajlarımı bu bilgisayarda dizinle",
+          "description": "Deneysel. Bu bilgisayarda, çözülmüş mesajlarınızın şifreli bir dizinini tutar; böylece şifreli odalarda burada arama yapabilirsiniz. Sunucu dizini ya da bu ayarları asla almaz. Bu çalışma alanının dizinini bu bilgisayardan hemen silmek için kapatın."
+        },
+        "rooms": {
+          "title": "Dizinlenen odalar",
+          "description": "Bu bilgisayar yalnızca bu listedeki şifreli odaları dizinler. Oda eklemek için aşağıdaki alanı veya oda aramasındaki Bu odayı dizinle düğmesini kullanın.",
+          "empty": "Bu bilgisayar bu çalışma alanının hiçbir odasını dizinlemez.",
+          "left": "Artık üyesi olmadığınız bir oda",
+          "remove": "Kaldır",
+          "removeAll": "Tüm odaları kaldır",
+          "add": "Odayı dizinle",
+          "addPlaceholder": "Şifreli bir oda seçin",
+          "openWorkspace": "Şifreli odalarını listelemek için bu çalışma alanını açın.",
+          "status": {
+            "done": "Tüm mesajlar dizinlendi",
+            "since": "{{date}} tarihinden beri dizinlendi. Daha eski mesajlar hâlâ dizinleniyor.",
+            "waiting": "Dizinlenmeyi bekliyor",
+            "unavailable": "Bu çalışma alanını açın ve her odanın dizinleme durumunu görmek için şifreli mesajlarının kilidini açın."
+          }
+        },
+        "pace": {
+          "title": "Eski mesajların dizinlenmesi",
+          "description": "Bu bilgisayarın listedeki odaların eski mesajlarını ne kadar geriye dönük ve ne kadar hızlı dizinlediği. Daha hızlı değerler sunucuya daha fazla yük bindirir.",
+          "backfillMonths": {
+            "title": "Geçmiş derinliği (ay)",
+            "description": "Uygulamanın eski şifreli mesajları ne kadar geriye dönük dizinleyeceği. 0 yalnızca yeni mesajları dizinler. Varsayılan: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Oda başına geçmiş sınırı (mesaj)",
+            "description": "Uygulama, bir odanın eski mesajlarını bu kadar mesajdan sonra veya geçmiş derinliğine ulaşınca, hangisi önce olursa, dizinlemeyi durdurur. 0 sınır olmadığı anlamına gelir. Varsayılan: 0. Yeni mesajlar her zaman dizinlenir."
+          },
+          "pageSize": {
+            "title": "Geçmiş isteği başına mesaj",
+            "description": "Uygulamanın her istekte istediği eski mesaj sayısı, 10 ile 100 arasında. Varsayılan: 100. Daha büyük sayfalar her istekte sunucuya daha fazla yük bindirir."
+          },
+          "pauseSeconds": {
+            "title": "Geçmiş istekleri arasındaki bekleme (saniye)",
+            "description": "Uygulama eski şifreli mesajları dizinlerken iki istek arasında ne kadar bekler. Varsayılan: 12. Daha düşük değerler sunucuya daha fazla yük bindirir. Sunucunun istek hız sınırı yine geçerlidir."
+          },
+          "backoffMinSeconds": {
+            "title": "Yeniden denemeden önce en kısa bekleme (saniye)",
+            "description": "Bir hız sınırı (429) ya da sunucu hatasından (5xx) sonra uygulama, yeniden denemeden önce bu değerin yarısı ile tam değeri arasında rastgele bir süre bekler. Her yeni hatadan sonra beklemeyi, en fazla maksimum değere kadar iki katına çıkarır. Varsayılan: 10. Sunucudan gelen Retry-After süresi her zaman önceliklidir."
+          },
+          "backoffMaxSeconds": {
+            "title": "Yeniden denemeden önce en uzun bekleme (saniye)",
+            "description": "Hız sınırı (429) veya sunucu hatalarından (5xx) sonra uygulamanın yeniden denemeden önce beklediği en uzun süre. Varsayılan: 600. Sunucudan gelen Retry-After süresi her zaman önceliklidir."
+          }
+        }
       }
     },
     "sections": {
-      "uiPreview": "Web arayüzü önizlemesi"
+      "uiPreview": "Web arayüzü önizlemesi",
+      "localSearch": "Yerel arama"
     }
   },
   "error": {

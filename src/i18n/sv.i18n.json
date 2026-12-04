@@ -61,7 +61,8 @@
       "keepLoginData": "Behåll inloggningssessionen",
       "deleteLoginData": "Radera inloggningssessionen",
       "clearingWait": "Vänligen vänta",
-      "cancel": "Avbryt"
+      "cancel": "Avbryt",
+      "removeSearchData": "Stäng också av lokal sökning i krypterade meddelanden för den här arbetsytan och ta bort dess index"
     },
     "downloadRemoval": {
       "title": "Är du säker?",
@@ -314,6 +315,35 @@
         "loading": "Laddar webbläsare...",
         "current": "Använder för närvarande:"
       },
+      "clearE2eeSearchIndex": {
+        "title": "Töm lokalt sökindex",
+        "description": "Ta bort sökindexet för krypterade meddelanden som appen sparar på den här datorn, för alla arbetsytor. Appen bygger upp det igen från servern.",
+        "confirm": {
+          "title": "Tömma lokalt sökindex?",
+          "message": "Detta tar bort sökindexet för krypterade meddelanden på den här datorn, för alla arbetsytor. Varje arbetsyta bygger upp det igen från servern. Fram till dess hittar sökningen färre meddelanden.",
+          "confirm": "Töm index",
+          "cancel": "Avbryt"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Lokalt sökindex",
+        "empty": "Den här datorn har inget sökindex för krypterade meddelanden.",
+        "removedServer": "Borttagen arbetsyta",
+        "countWhenOpen": "Antalet meddelanden visas när arbetsytan öppnar indexet",
+        "messages_one": "{{count}} meddelande",
+        "messages_other": "{{count}} meddelanden",
+        "onDisk": "{{size, byteSize}} på disk",
+        "encrypted": "Krypterad på disk",
+        "memoryOnly": "Endast i minnet, inte sparad på disk",
+        "mixed": "Delvis krypterad på disk, delvis endast i minnet",
+        "limit": {
+          "no-encryption": "Det här systemet kan inte kryptera filer åt appen, så sökindexet stannar i minnet och byggs om vid varje start. Sökningen fungerar ändå.",
+          "basic-text-backend": "Ingen systemnyckelring finns tillgänglig, så sökindexet stannar i minnet. Installera och lås upp gnome-keyring eller KWallet och starta om appen för att behålla det på disken. Sökningen fungerar ändå.",
+          "keychain-timeout": "Systemnyckelringen svarade inte i tid, så sökindexet stannar i minnet. Lås upp nyckelringen och starta om appen för att behålla det på disken. Sökningen fungerar ändå.",
+          "hard-coded-wrap": "Ingen systemnyckelring finns tillgänglig, så sökindexet stannar i minnet. Installera och lås upp gnome-keyring eller KWallet och starta om appen för att behålla det på disken. Sökningen fungerar ändå.",
+          "native-module-unavailable": "Det snabba indexet kunde inte starta på det här systemet. Sökningen fungerar, men sparandet går långsammare."
+        }
+      },
       "clearPermittedScreenCaptureServers": {
         "title": "Rensa behörigheter för skärmdumpning",
         "description": "Ta bort skärmdumpstillstånden som valts för att inte fråga igen vid videosamtal."
@@ -369,10 +399,65 @@
           "merged": "Sammanfogad",
           "closed": "Stängd"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Sök i krypterade meddelanden",
+        "noServers": "Lägg till en arbetsyta för att ställa in sökningen i dess krypterade meddelanden.",
+        "signIn": "Öppna den här arbetsytan och logga in för att ställa in sökningen i dess krypterade meddelanden.",
+        "enabled": {
+          "title": "Indexera mina krypterade meddelanden på den här datorn",
+          "description": "Experimentellt. Behåller ett krypterat index över dina avkrypterade meddelanden på den här datorn, så att du kan söka i krypterade rum här. Servern tar aldrig emot indexet eller dessa inställningar. Stäng av det för att direkt ta bort indexet för den här arbetsytan från datorn."
+        },
+        "rooms": {
+          "title": "Indexerade rum",
+          "description": "Den här datorn indexerar bara de krypterade rummen i den här listan. För att lägga till ett rum, använd fältet nedan eller knappen Indexera det här rummet i rumssökningen.",
+          "empty": "Den här datorn indexerar inga rum i den här arbetsytan.",
+          "left": "Ett rum du inte längre är med i",
+          "remove": "Ta bort",
+          "removeAll": "Ta bort alla rum",
+          "add": "Indexera rum",
+          "addPlaceholder": "Välj ett krypterat rum",
+          "openWorkspace": "Öppna den här arbetsytan för att lista dess krypterade rum.",
+          "status": {
+            "done": "Alla meddelanden är indexerade",
+            "since": "Indexerade sedan {{date}}. Äldre meddelanden indexeras fortfarande.",
+            "waiting": "Väntar på indexering",
+            "unavailable": "Öppna den här arbetsytan och lås upp dess krypterade meddelanden för att se indexeringsstatus för varje rum."
+          }
+        },
+        "pace": {
+          "title": "Indexering av äldre meddelanden",
+          "description": "Hur långt bakåt och hur snabbt den här datorn indexerar de äldre meddelandena i rummen i listan. Snabbare värden ökar belastningen på servern.",
+          "backfillMonths": {
+            "title": "Historikdjup (månader)",
+            "description": "Hur långt bakåt appen indexerar äldre krypterade meddelanden. 0 indexerar bara nya meddelanden. Standard: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Historikgräns per rum (meddelanden)",
+            "description": "Appen slutar indexera ett rums äldre meddelanden efter så här många meddelanden, eller vid historikdjupet, beroende på vad som inträffar först. 0 betyder ingen gräns. Standard: 0. Nya meddelanden indexeras alltid."
+          },
+          "pageSize": {
+            "title": "Meddelanden per historikförfrågan",
+            "description": "Hur många äldre meddelanden appen begär i varje förfrågan, från 10 till 100. Standard: 100. Större sidor ökar belastningen på servern för varje förfrågan."
+          },
+          "pauseSeconds": {
+            "title": "Paus mellan historikförfrågningar (sekunder)",
+            "description": "Hur länge appen väntar mellan två förfrågningar när den indexerar äldre krypterade meddelanden. Standard: 12. Lägre värden ökar belastningen på servern. Serverns hastighetsgräns gäller fortfarande."
+          },
+          "backoffMinSeconds": {
+            "title": "Kortaste väntetid före nytt försök (sekunder)",
+            "description": "Efter en hastighetsgräns (429) eller ett serverfel (5xx) väntar appen en slumpmässig tid mellan hälften av det här värdet och hela värdet innan den försöker igen. Den dubblar väntetiden efter varje nytt fel, upp till maxvärdet. Standard: 10. En Retry-After-tid från servern går alltid före."
+          },
+          "backoffMaxSeconds": {
+            "title": "Längsta väntetid före nytt försök (sekunder)",
+            "description": "Appens längsta väntetid innan den försöker igen efter fel med hastighetsgräns (429) eller serverfel (5xx). Standard: 600. En Retry-After-tid från servern går alltid före."
+          }
+        }
       }
     },
     "sections": {
-      "uiPreview": "Förhandsvisning av webbgränssnitt"
+      "uiPreview": "Förhandsvisning av webbgränssnitt",
+      "localSearch": "Lokal sökning"
     }
   },
   "error": {

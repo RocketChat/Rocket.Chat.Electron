@@ -110,6 +110,9 @@
       "cancel": "取消",
       "developerModeRequired": "请启用 帮助 > 开发者模式 以加载界面预览。",
       "failed": "无法加载界面预览。"
+    },
+    "clearCache": {
+      "removeSearchData": "同时关闭此工作区加密消息的本地搜索，并删除其索引"
     }
   },
   "documentViewer": {
@@ -206,6 +209,34 @@
         "title": "菜单栏中的未读数",
         "description": "在菜单栏图标旁显示未读提及的数量。"
       },
+      "clearE2eeSearchIndex": {
+        "title": "清除本地搜索索引",
+        "description": "删除本应用在此电脑上保存的加密消息搜索索引，适用于所有工作区。应用会再次从服务器构建该索引。",
+        "confirm": {
+          "title": "要清除本地搜索索引吗？",
+          "message": "这会删除此电脑上所有工作区的加密消息搜索索引。每个工作区会从服务器重新建立索引。在此之前，搜索找到的消息会变少。",
+          "confirm": "清除索引",
+          "cancel": "取消"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "本地搜索索引",
+        "empty": "此电脑上没有加密消息的搜索索引。",
+        "removedServer": "已移除的工作区",
+        "countWhenOpen": "工作区打开索引后显示消息数量",
+        "messages_other": "{{count}} 条消息",
+        "onDisk": "磁盘上 {{size, byteSize}}",
+        "encrypted": "磁盘上已加密",
+        "memoryOnly": "仅保存在内存中，未保存到磁盘",
+        "mixed": "部分已加密保存在磁盘上，部分仅保存在内存中",
+        "limit": {
+          "no-encryption": "此系统无法为应用加密文件，因此搜索索引保留在内存中，并在每次启动时重建。搜索仍可使用。",
+          "basic-text-backend": "没有可用的系统密钥环，因此搜索索引保留在内存中。请安装并解锁 gnome-keyring 或 KWallet，然后重启应用，以便将索引保存在磁盘上。搜索仍可使用。",
+          "keychain-timeout": "系统密钥环未在规定时间内响应，因此搜索索引保留在内存中。请解锁密钥环并重启应用，以便将索引保存在磁盘上。搜索仍可使用。",
+          "hard-coded-wrap": "没有可用的系统密钥环，因此搜索索引保留在内存中。请安装并解锁 gnome-keyring 或 KWallet，然后重启应用，以便将索引保存在磁盘上。搜索仍可使用。",
+          "native-module-unavailable": "无法在此系统上启动快速索引。搜索可用，但保存会更慢。"
+        }
+      },
       "uiPreview": {
         "title": "加载 Web 界面构建",
         "description": "在保留会话的情况下，用 Rocket.Chat Web 客户端的某个构建替代工作区自身的界面。请添加“develop”或 Rocket.Chat PR 编号（均从 ghcr.io 拉取），或已托管包的 URL，然后将其应用到工作区。刷新某个条目会检查是否有更新的构建，并重新加载正在使用它的工作区。",
@@ -233,10 +264,65 @@
           "merged": "已合并",
           "closed": "已关闭"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "搜索加密消息",
+        "noServers": "添加工作区后，即可设置其加密消息的搜索。",
+        "signIn": "打开此工作区并登录后，即可设置其加密消息的搜索。",
+        "enabled": {
+          "title": "在此电脑上为我的加密消息建立索引",
+          "description": "实验性功能。在此电脑上保存已解密消息的加密索引，以便在此搜索加密房间。服务器不会收到索引或这些设置。关闭此功能可立即从此电脑删除此工作区的索引。"
+        },
+        "rooms": {
+          "title": "已索引的房间",
+          "description": "此电脑仅为此列表中的加密房间建立索引。要添加房间，请使用下方的字段，或在房间搜索中点击“索引此房间”。",
+          "empty": "此电脑未为此工作区的任何房间建立索引。",
+          "left": "您已不在其中的房间",
+          "remove": "移除",
+          "removeAll": "移除所有房间",
+          "add": "索引房间",
+          "addPlaceholder": "选择加密房间",
+          "openWorkspace": "打开此工作区以列出其加密房间。",
+          "status": {
+            "done": "所有消息已建立索引",
+            "since": "自 {{date}} 起已建立索引。较早的消息仍在建立索引。",
+            "waiting": "等待建立索引",
+            "unavailable": "打开此工作区并解锁其加密消息，即可查看每个房间的索引状态。"
+          }
+        },
+        "pace": {
+          "title": "旧消息的索引",
+          "description": "此电脑向前索引列表中房间旧消息的时间范围与速度。速度越快，服务器负载越高。",
+          "backfillMonths": {
+            "title": "历史记录深度（月）",
+            "description": "应用向前索引旧加密消息的时间范围。0 表示仅索引新消息。默认值：12。"
+          },
+          "maxMessagesPerRoom": {
+            "title": "每个房间的历史记录上限（消息数）",
+            "description": "应用在索引房间旧消息达到此消息数，或达到历史记录深度（以先到者为准）后停止。0 表示不设上限。默认值：0。新消息始终会被索引。"
+          },
+          "pageSize": {
+            "title": "每次历史记录请求的消息数",
+            "description": "应用每次请求的旧消息数，范围为 10 到 100。默认值：100。每次请求的页面越大，服务器负载越高。"
+          },
+          "pauseSeconds": {
+            "title": "历史记录请求之间的暂停时间（秒）",
+            "description": "应用在索引旧加密消息时，两次请求之间的等待时间。默认值：12。值越小，服务器负载越高。服务器的速率限制仍然适用。"
+          },
+          "backoffMinSeconds": {
+            "title": "最短重试等待时间（秒）",
+            "description": "遇到速率限制（429）或服务器（5xx）错误后，应用会在此值的一半到完整值之间随机等待一段时间再重试。每出现一个新错误，等待时间加倍，直至达到最大值。默认值：10。服务器返回的 Retry-After 时间始终优先。"
+          },
+          "backoffMaxSeconds": {
+            "title": "最长重试等待时间（秒）",
+            "description": "遇到速率限制（429）或服务器（5xx）错误后，应用再次重试前的最长等待时间。默认值：600。服务器返回的 Retry-After 时间始终优先。"
+          }
+        }
       }
     },
     "sections": {
-      "uiPreview": "Web 界面预览"
+      "uiPreview": "Web 界面预览",
+      "localSearch": "本地搜索"
     }
   },
   "error": {

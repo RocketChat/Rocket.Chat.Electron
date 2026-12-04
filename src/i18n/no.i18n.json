@@ -61,7 +61,8 @@
       "keepLoginData": "Fortsett påloggingsøkten",
       "deleteLoginData": "Slette påloggingsøkten",
       "clearingWait": "Vent",
-      "cancel": "Kansellere"
+      "cancel": "Kansellere",
+      "removeSearchData": "Slå også av lokalt søk i krypterte meldinger for dette arbeidsområdet, og slett indeksen"
     },
     "downloadRemoval": {
       "title": "Er du sikker?",
@@ -256,7 +257,8 @@
     "developer": "Utvikler",
     "sections": {
       "logging": "Logging",
-      "uiPreview": "Forhåndsvisning av nettgrensesnitt"
+      "uiPreview": "Forhåndsvisning av nettgrensesnitt",
+      "localSearch": "Lokalt søk"
     },
     "options": {
       "report": {
@@ -326,6 +328,35 @@
         "loading": "Laster inn nettlesere ...",
         "current": "Bruker for øyeblikket:"
       },
+      "clearE2eeSearchIndex": {
+        "title": "Tøm lokal søkeindeks",
+        "description": "Slett søkeindeksen for krypterte meldinger som appen lagrer på denne datamaskinen, for alle arbeidsområder. Appen bygger den opp igjen fra serveren.",
+        "confirm": {
+          "title": "Tømme lokal søkeindeks?",
+          "message": "Dette sletter søkeindeksen for krypterte meldinger på denne datamaskinen, for alle arbeidsområder. Hvert arbeidsområde bygger den på nytt fra serveren. Frem til da finner søket færre meldinger.",
+          "confirm": "Tøm indeks",
+          "cancel": "Avbryt"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Lokal søkeindeks",
+        "empty": "Denne datamaskinen har ingen søkeindeks for krypterte meldinger.",
+        "removedServer": "Fjernet arbeidsområde",
+        "countWhenOpen": "Antall meldinger vises når arbeidsområdet åpner indeksen",
+        "messages_one": "{{count}} melding",
+        "messages_other": "{{count}} meldinger",
+        "onDisk": "{{size, byteSize}} på disk",
+        "encrypted": "Kryptert på disk",
+        "memoryOnly": "Bare i minnet, ikke lagret på disk",
+        "mixed": "Delvis kryptert på disk, delvis bare i minnet",
+        "limit": {
+          "no-encryption": "Dette systemet kan ikke kryptere filer for appen, så søkeindeksen blir værende i minnet og bygges på nytt ved hver oppstart. Søk fungerer fortsatt.",
+          "basic-text-backend": "Ingen systemnøkkelring er tilgjengelig, så søkeindeksen blir værende i minnet. Installer og lås opp gnome-keyring eller KWallet, og start appen på nytt for å beholde den på disken. Søk fungerer fortsatt.",
+          "keychain-timeout": "Systemnøkkelringen svarte ikke i tide, så søkeindeksen blir værende i minnet. Lås opp nøkkelringen og start appen på nytt for å beholde den på disken. Søk fungerer fortsatt.",
+          "hard-coded-wrap": "Ingen systemnøkkelring er tilgjengelig, så søkeindeksen blir værende i minnet. Installer og lås opp gnome-keyring eller KWallet, og start appen på nytt for å beholde den på disken. Søk fungerer fortsatt.",
+          "native-module-unavailable": "Den raske indeksen kunne ikke starte på dette systemet. Søk fungerer, men lagring går tregere."
+        }
+      },
       "clearPermittedScreenCaptureServers": {
         "title": "Fjern skjermopptakstillatelser",
         "description": "Fjern skjermopptakstillatelsene på videosamtaler som ble valgt for ikke å spørre igjen."
@@ -391,6 +422,60 @@
           "draft": "Utkast",
           "merged": "Flettet",
           "closed": "Lukket"
+        }
+      },
+      "e2eeSearchSettings": {
+        "title": "Søk i krypterte meldinger",
+        "noServers": "Legg til et arbeidsområde for å sette opp søk i de krypterte meldingene.",
+        "signIn": "Åpne dette arbeidsområdet og logg inn for å sette opp søk i de krypterte meldingene.",
+        "enabled": {
+          "title": "Indekser mine krypterte meldinger på denne datamaskinen",
+          "description": "Eksperimentelt. Holder en kryptert indeks over de dekrypterte meldingene dine på denne datamaskinen, slik at du kan søke i krypterte rom her. Serveren får aldri indeksen eller disse innstillingene. Slå den av for å slette indeksen til dette arbeidsområdet fra denne datamaskinen med én gang."
+        },
+        "rooms": {
+          "title": "Indekserte rom",
+          "description": "Denne datamaskinen indekserer bare de krypterte rommene i denne listen. For å legge til et rom, bruk feltet under eller knappen Indekser dette rommet i romsøket.",
+          "empty": "Denne datamaskinen indekserer ingen rom i dette arbeidsområdet.",
+          "left": "Et rom du ikke lenger er med i",
+          "remove": "Fjern",
+          "removeAll": "Fjern alle rom",
+          "add": "Indekser rom",
+          "addPlaceholder": "Velg et kryptert rom",
+          "openWorkspace": "Åpne dette arbeidsområdet for å liste opp de krypterte rommene.",
+          "status": {
+            "done": "Alle meldinger er indeksert",
+            "since": "Indeksert siden {{date}}. Eldre meldinger blir fortsatt indeksert.",
+            "waiting": "Venter på indeksering",
+            "unavailable": "Åpne dette arbeidsområdet og lås opp de krypterte meldingene for å se indekseringsstatus for hvert rom."
+          }
+        },
+        "pace": {
+          "title": "Indeksering av gamle meldinger",
+          "description": "Hvor langt tilbake og hvor raskt denne datamaskinen indekserer de gamle meldingene i rommene på listen. Raskere verdier gir mer belastning på serveren.",
+          "backfillMonths": {
+            "title": "Historikkdybde (måneder)",
+            "description": "Hvor langt tilbake appen indekserer gamle krypterte meldinger. 0 indekserer bare nye meldinger. Standard: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Historikkgrense per rom (meldinger)",
+            "description": "Appen slutter å indeksere de gamle meldingene i et rom etter så mange meldinger, eller ved historikkdybden, avhengig av hva som kommer først. 0 betyr ingen grense. Standard: 0. Nye meldinger indekseres alltid."
+          },
+          "pageSize": {
+            "title": "Meldinger per historikkforespørsel",
+            "description": "Hvor mange gamle meldinger appen ber om i hver forespørsel, fra 10 til 100. Standard: 100. Større sider gir mer belastning på serveren for hver forespørsel."
+          },
+          "pauseSeconds": {
+            "title": "Pause mellom historikkforespørsler (sekunder)",
+            "description": "Hvor lenge appen venter mellom to forespørsler når den indekserer gamle krypterte meldinger. Standard: 12. Lavere verdier gir mer belastning på serveren. Serverens grense for forespørsler gjelder fortsatt."
+          },
+          "backoffMinSeconds": {
+            "title": "Minste ventetid før nytt forsøk (sekunder)",
+            "description": "Etter en grense for forespørsler (429) eller en serverfeil (5xx) venter appen en tilfeldig tid mellom halvparten av denne verdien og hele verdien før den prøver igjen. Den dobler ventetiden etter hver ny feil, opp til maksimum. Standard: 10. En Retry-After-tid fra serveren går alltid foran."
+          },
+          "backoffMaxSeconds": {
+            "title": "Lengste ventetid før nytt forsøk (sekunder)",
+            "description": "Den lengste ventetiden til appen før den prøver igjen etter feil med grense for forespørsler (429) eller serverfeil (5xx). Standard: 600. En Retry-After-tid fra serveren går alltid foran."
+          }
         }
       }
     }

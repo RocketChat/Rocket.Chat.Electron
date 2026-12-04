@@ -151,6 +151,9 @@
       "cancel": "Annuler",
       "developerModeRequired": "Activez Aide > Mode développeur pour charger des aperçus de l'interface.",
       "failed": "L'aperçu de l'interface n'a pas pu être chargé."
+    },
+    "clearCache": {
+      "removeSearchData": "Désactiver aussi la recherche locale des messages chiffrés pour cet espace de travail et supprimer son index"
     }
   },
   "documentViewer": {
@@ -293,6 +296,36 @@
         "loading": "Chargement des navigateurs...",
         "current": "Actuellement utilisé:"
       },
+      "clearE2eeSearchIndex": {
+        "title": "Effacer l’index de recherche local",
+        "description": "Supprime l’index de recherche des messages chiffrés que cette application conserve sur cet ordinateur, pour tous les espaces de travail. L’application le reconstruit ensuite à partir du serveur.",
+        "confirm": {
+          "title": "Effacer l’index de recherche local ?",
+          "message": "Cette action supprime l’index de recherche des messages chiffrés de cet ordinateur, pour tous les espaces de travail. Chaque espace de travail le reconstruit depuis le serveur. En attendant, la recherche trouve moins de messages.",
+          "confirm": "Effacer l’index",
+          "cancel": "Annuler"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Index de recherche local",
+        "empty": "Cet ordinateur ne dispose d’aucun index de recherche des messages chiffrés.",
+        "removedServer": "Espace de travail supprimé",
+        "countWhenOpen": "Le nombre de messages s’affiche quand l’espace de travail ouvre l’index",
+        "messages_one": "{{count}} message",
+        "messages_other": "{{count}} messages",
+        "messages_many": "{{count}} de messages",
+        "onDisk": "{{size, byteSize}} sur le disque",
+        "encrypted": "Chiffré sur le disque",
+        "memoryOnly": "En mémoire uniquement, non enregistré sur le disque",
+        "mixed": "En partie chiffré sur le disque, en partie en mémoire uniquement",
+        "limit": {
+          "no-encryption": "Ce système ne peut pas chiffrer de fichiers pour l'application. L'index de recherche reste donc en mémoire et est reconstruit à chaque démarrage. La recherche continue de fonctionner.",
+          "basic-text-backend": "Aucun trousseau du système n'est disponible. L'index de recherche reste donc en mémoire. Installez et déverrouillez gnome-keyring ou KWallet, puis redémarrez l'application pour le conserver sur le disque. La recherche continue de fonctionner.",
+          "keychain-timeout": "Le trousseau du système n'a pas répondu à temps. L'index de recherche reste donc en mémoire. Déverrouillez le trousseau et redémarrez l'application pour le conserver sur le disque. La recherche continue de fonctionner.",
+          "hard-coded-wrap": "Aucun trousseau du système n'est disponible. L'index de recherche reste donc en mémoire. Installez et déverrouillez gnome-keyring ou KWallet, puis redémarrez l'application pour le conserver sur le disque. La recherche continue de fonctionner.",
+          "native-module-unavailable": "L'index rapide n'a pas pu démarrer sur ce système. La recherche fonctionne, mais les enregistrements sont plus lents."
+        }
+      },
       "clearPermittedScreenCaptureServers": {
         "title": "Effacer les autorisations de capture d'écran",
         "description": "Effacez les autorisations de capture d'écran qui ont été sélectionnées pour ne plus demander lors des appels vidéo."
@@ -335,10 +368,65 @@
           "merged": "Fusionnée",
           "closed": "Fermée"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Rechercher les messages chiffrés",
+        "noServers": "Ajoutez un espace de travail pour configurer la recherche de ses messages chiffrés.",
+        "signIn": "Ouvrez cet espace de travail et connectez-vous pour configurer la recherche de ses messages chiffrés.",
+        "enabled": {
+          "title": "Indexer mes messages chiffrés sur cet ordinateur",
+          "description": "Expérimental. Conserve sur cet ordinateur un index chiffré de vos messages déchiffrés, pour rechercher ici dans les salons chiffrés. Le serveur ne reçoit jamais l’index ni ces paramètres. Désactivez cette option pour supprimer immédiatement l’index de cet espace de travail de cet ordinateur."
+        },
+        "rooms": {
+          "title": "Salons indexés",
+          "description": "Cet ordinateur n’indexe que les salons chiffrés de cette liste. Pour ajouter un salon, utilisez le champ ci-dessous ou le bouton Indexer ce salon dans la recherche du salon.",
+          "empty": "Cet ordinateur n’indexe aucun salon de cet espace de travail.",
+          "left": "Un salon que vous ne fréquentez plus",
+          "remove": "Retirer",
+          "removeAll": "Retirer tous les salons",
+          "add": "Indexer le salon",
+          "addPlaceholder": "Sélectionner un salon chiffré",
+          "openWorkspace": "Ouvrez cet espace de travail pour lister ses salons chiffrés.",
+          "status": {
+            "done": "Tous les messages sont indexés",
+            "since": "Indexé depuis le {{date}}. Les messages plus anciens sont encore en cours d’indexation.",
+            "waiting": "En attente d’indexation",
+            "unavailable": "Ouvrez cet espace de travail et déverrouillez ses messages chiffrés pour voir l’état d’indexation de chaque salon."
+          }
+        },
+        "pace": {
+          "title": "Indexation des anciens messages",
+          "description": "Jusqu’où remonter et à quelle vitesse cet ordinateur indexe les anciens messages des salons de la liste. Des valeurs plus rapides augmentent la charge sur le serveur.",
+          "backfillMonths": {
+            "title": "Profondeur de l’historique (mois)",
+            "description": "Jusqu’où l’application indexe les anciens messages chiffrés. 0 n’indexe que les nouveaux messages. Par défaut : 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Limite d’historique par salon (messages)",
+            "description": "L’application arrête d’indexer les anciens messages d’un salon après ce nombre de messages, ou à la profondeur de l’historique, selon la première échéance. 0 signifie aucune limite. Par défaut : 0. Les nouveaux messages sont toujours indexés."
+          },
+          "pageSize": {
+            "title": "Messages par requête d’historique",
+            "description": "Nombre d’anciens messages demandés à chaque requête, de 10 à 100. Par défaut : 100. Des pages plus grandes augmentent la charge sur le serveur pour chaque requête."
+          },
+          "pauseSeconds": {
+            "title": "Pause entre les requêtes d’historique (secondes)",
+            "description": "Durée d’attente de l’application entre deux requêtes lorsqu’elle indexe les anciens messages chiffrés. Par défaut : 12. Des valeurs plus basses augmentent la charge sur le serveur. La limite de débit du serveur s’applique toujours."
+          },
+          "backoffMinSeconds": {
+            "title": "Attente minimale avant nouvelle tentative (secondes)",
+            "description": "Après une limite de débit (429) ou une erreur serveur (5xx), l’application attend un délai aléatoire entre la moitié de cette valeur et la valeur complète avant de réessayer. Elle double l’attente après chaque nouvelle erreur, jusqu’au maximum. Par défaut : 10. Un délai Retry-After du serveur prime toujours."
+          },
+          "backoffMaxSeconds": {
+            "title": "Attente maximale avant nouvelle tentative (secondes)",
+            "description": "Attente la plus longue de l’application avant de réessayer après une limite de débit (429) ou une erreur serveur (5xx). Par défaut : 600. Un délai Retry-After du serveur prime toujours."
+          }
+        }
       }
     },
     "sections": {
-      "uiPreview": "Aperçu de l'interface web"
+      "uiPreview": "Aperçu de l'interface web",
+      "localSearch": "Recherche locale"
     }
   },
   "error": {

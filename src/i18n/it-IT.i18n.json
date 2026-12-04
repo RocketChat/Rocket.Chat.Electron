@@ -33,6 +33,36 @@
         "title": "Numero di non letti nella barra dei menu",
         "description": "Mostra il numero di menzioni non lette accanto all'icona della barra dei menu."
       },
+      "clearE2eeSearchIndex": {
+        "title": "Cancella l’indice di ricerca locale",
+        "description": "Elimina l’indice di ricerca dei messaggi cifrati che questa app conserva su questo computer, per tutti gli spazi di lavoro. L’app lo ricrea dal server.",
+        "confirm": {
+          "title": "Cancellare l’indice di ricerca locale?",
+          "message": "Questa azione elimina l’indice di ricerca dei messaggi cifrati da questo computer, per tutti gli spazi di lavoro. Ogni spazio di lavoro lo ricrea dal server. Fino ad allora, la ricerca trova meno messaggi.",
+          "confirm": "Cancella indice",
+          "cancel": "Annulla"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Indice di ricerca locale",
+        "empty": "Questo computer non ha un indice di ricerca dei messaggi cifrati.",
+        "removedServer": "Spazio di lavoro rimosso",
+        "countWhenOpen": "Il numero di messaggi appare quando lo spazio di lavoro apre l’indice",
+        "messages_one": "{{count}} messaggio",
+        "messages_other": "{{count}} messaggi",
+        "messages_many": "{{count}} di messaggi",
+        "onDisk": "{{size, byteSize}} su disco",
+        "encrypted": "Cifrato su disco",
+        "memoryOnly": "Solo in memoria, non salvato su disco",
+        "mixed": "In parte cifrato su disco, in parte solo in memoria",
+        "limit": {
+          "no-encryption": "Questo sistema non può cifrare i file per l'app, quindi l'indice di ricerca resta in memoria e viene ricostruito a ogni avvio. La ricerca continua a funzionare.",
+          "basic-text-backend": "Nessun portachiavi di sistema è disponibile, quindi l'indice di ricerca resta in memoria. Installa e sblocca gnome-keyring o KWallet, poi riavvia l'app per mantenerlo sul disco. La ricerca continua a funzionare.",
+          "keychain-timeout": "Il portachiavi di sistema non ha risposto in tempo, quindi l'indice di ricerca resta in memoria. Sblocca il portachiavi e riavvia l'app per mantenerlo sul disco. La ricerca continua a funzionare.",
+          "hard-coded-wrap": "Nessun portachiavi di sistema è disponibile, quindi l'indice di ricerca resta in memoria. Installa e sblocca gnome-keyring o KWallet, poi riavvia l'app per mantenerlo sul disco. La ricerca continua a funzionare.",
+          "native-module-unavailable": "L'indice veloce non è riuscito ad avviarsi su questo sistema. La ricerca funziona, ma i salvataggi sono più lenti."
+        }
+      },
       "uiPreview": {
         "title": "Carica una build dell'interfaccia web",
         "description": "Esegue una build del client web di Rocket.Chat al posto dell'interfaccia di un workspace, mantenendo la tua sessione. Aggiungi \"develop\" o il numero di una PR di Rocket.Chat (entrambi scaricati da ghcr.io), oppure l'URL di un bundle servito, poi applicalo a un workspace. Aggiornare una voce cerca una build più recente e ricarica i workspace che la usano.",
@@ -60,10 +90,65 @@
           "merged": "Unita",
           "closed": "Chiusa"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Cerca messaggi cifrati",
+        "noServers": "Aggiungi uno spazio di lavoro per configurare la ricerca dei suoi messaggi cifrati.",
+        "signIn": "Apri questo spazio di lavoro e accedi per configurare la ricerca dei suoi messaggi cifrati.",
+        "enabled": {
+          "title": "Indicizza i miei messaggi cifrati su questo computer",
+          "description": "Sperimentale. Conserva su questo computer un indice cifrato dei messaggi decifrati, così da poter cercare qui nelle stanze cifrate. Il server non riceve mai l’indice né queste impostazioni. Disattivalo per eliminare subito da questo computer l’indice di questo spazio di lavoro."
+        },
+        "rooms": {
+          "title": "Stanze indicizzate",
+          "description": "Questo computer indicizza solo le stanze cifrate in questo elenco. Per aggiungere una stanza, usa il campo qui sotto o il pulsante Indicizza questa stanza nella ricerca della stanza.",
+          "empty": "Questo computer non indicizza stanze di questo spazio di lavoro.",
+          "left": "Una stanza in cui non sei più",
+          "remove": "Rimuovi",
+          "removeAll": "Rimuovi tutte le stanze",
+          "add": "Indicizza stanza",
+          "addPlaceholder": "Seleziona una stanza cifrata",
+          "openWorkspace": "Apri questo spazio di lavoro per elencare le sue stanze cifrate.",
+          "status": {
+            "done": "Tutti i messaggi sono indicizzati",
+            "since": "Indicizzati dal {{date}}. I messaggi più vecchi sono ancora in fase di indicizzazione.",
+            "waiting": "In attesa di indicizzazione",
+            "unavailable": "Apri questo spazio di lavoro e sblocca i suoi messaggi cifrati per vedere lo stato di indicizzazione di ogni stanza."
+          }
+        },
+        "pace": {
+          "title": "Indicizzazione dei messaggi vecchi",
+          "description": "Fino a quando indietro e con quale rapidità questo computer indicizza i messaggi vecchi delle stanze dell’elenco. I valori più rapidi aumentano il carico sul server.",
+          "backfillMonths": {
+            "title": "Profondità della cronologia (mesi)",
+            "description": "Fino a quando indietro l’app indicizza i vecchi messaggi cifrati. 0 indicizza solo i nuovi messaggi. Predefinito: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Limite di cronologia per stanza (messaggi)",
+            "description": "L’app smette di indicizzare i vecchi messaggi di una stanza dopo questo numero di messaggi, o alla profondità della cronologia, a seconda di quale viene prima. 0 significa nessun limite. Predefinito: 0. I nuovi messaggi vengono sempre indicizzati."
+          },
+          "pageSize": {
+            "title": "Messaggi per richiesta di cronologia",
+            "description": "Quanti vecchi messaggi l’app chiede a ogni richiesta, da 10 a 100. Predefinito: 100. Pagine più grandi aumentano il carico sul server a ogni richiesta."
+          },
+          "pauseSeconds": {
+            "title": "Pausa tra le richieste di cronologia (secondi)",
+            "description": "Quanto attende l’app tra due richieste quando indicizza i vecchi messaggi cifrati. Predefinito: 12. Valori più bassi aumentano il carico sul server. Si applica comunque il limite di frequenza del server."
+          },
+          "backoffMinSeconds": {
+            "title": "Attesa minima prima di riprovare (secondi)",
+            "description": "Dopo un limite di frequenza (429) o un errore del server (5xx), l’app attende un tempo casuale tra la metà di questo valore e il valore pieno prima di riprovare. Raddoppia l’attesa dopo ogni nuovo errore, fino al massimo. Predefinito: 10. Un tempo Retry-After del server ha sempre la precedenza."
+          },
+          "backoffMaxSeconds": {
+            "title": "Attesa massima prima di riprovare (secondi)",
+            "description": "L’attesa più lunga dell’app prima di riprovare dopo errori di limite di frequenza (429) o del server (5xx). Predefinito: 600. Un tempo Retry-After del server ha sempre la precedenza."
+          }
+        }
       }
     },
     "sections": {
-      "uiPreview": "Anteprima dell'interfaccia web"
+      "uiPreview": "Anteprima dell'interfaccia web",
+      "localSearch": "Ricerca locale"
     }
   },
   "tabBar": {
@@ -191,6 +276,9 @@
       "cancel": "Annulla",
       "developerModeRequired": "Attiva Help > Developer Mode per caricare anteprime dell'interfaccia.",
       "failed": "Impossibile caricare l'anteprima dell'interfaccia."
+    },
+    "clearCache": {
+      "removeSearchData": "Disattiva anche la ricerca locale dei messaggi cifrati per questo spazio di lavoro ed elimina il suo indice"
     }
   },
   "loadingError": {

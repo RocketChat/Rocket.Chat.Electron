@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import type { DatabaseSync as DatabaseSyncType } from 'node:sqlite';
 
+import { E2EE_SEARCH_KEY_MISMATCH_ERROR_NAME } from '../keyStore';
 import { workerEnvOf } from '../workerEnv';
 import {
   createWorkerHandler,
@@ -263,6 +264,59 @@ describe('E2EE search worker handler', () => {
     expect(await request(h, 'open', [persistent])).toMatchObject({
       ok: true,
       value: { encryptedAtRest: false },
+    });
+    await request(h, 'close');
+  });
+
+  // A keychain that fails or times out gives a memory-only or a new key. That
+  // key must not get the open index that is sealed at rest.
+  it('opens an index sealed at rest again only with its own key', async () => {
+    const h = handler();
+    const key = randomBytes(32);
+    const openWith = (indexKey: WorkerOpenArgs['indexKey']) =>
+      request(h, 'open', [{ userId: 'u1', dir, indexKey }]);
+
+    expect(
+      await openWith({ persistent: true, key: Buffer.from(key), reset: false })
+    ).toMatchObject({ ok: true, value: { encryptedAtRest: true } });
+    await request(h, 'upsert', [
+      [
+        {
+          id: 'm1',
+          rid: 'r1',
+          uid: 'u1',
+          username: 'ana',
+          ts: 1000,
+          updatedAt: 1000,
+          kind: 'text',
+          body: 'sealed text',
+        },
+      ],
+    ]);
+
+    const mismatch = {
+      ok: false,
+      error: { name: E2EE_SEARCH_KEY_MISMATCH_ERROR_NAME },
+    };
+    expect(
+      await openWith({ persistent: true, key: randomBytes(32), reset: true })
+    ).toMatchObject(mismatch);
+    expect(
+      await openWith({ persistent: true, key: randomBytes(16), reset: false })
+    ).toMatchObject(mismatch);
+    expect(
+      await openWith({
+        persistent: false,
+        key: Buffer.from(key),
+        reason: 'keychain-timeout',
+      })
+    ).toMatchObject(mismatch);
+    expect(
+      await openWith({ persistent: true, key: Buffer.from(key), reset: false })
+    ).toMatchObject({ ok: true, value: { encryptedAtRest: true } });
+    expect(await request(h, 'search', [{ text: 'sealed' }])).toMatchObject({
+      ok: true,
+      value: [{ id: 'm1' }],
     });
     await request(h, 'close');
   });

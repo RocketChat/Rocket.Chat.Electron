@@ -52,10 +52,16 @@ describe('E2EE search server removal', () => {
   let serverB: string;
   let host: SearchHost;
 
+  // One key per folder, like the key file of a real index.
+  const keys = new Map<string, Buffer>();
+  const keyOf = (dir: string) => {
+    if (!keys.has(dir)) keys.set(dir, randomBytes(32));
+    return keys.get(dir) as Buffer;
+  };
   const openArgs = (dir: string, userId: string): WorkerOpenArgs => ({
     userId,
     dir,
-    indexKey: { persistent: true, key: randomBytes(32), reset: false },
+    indexKey: { persistent: true, key: keyOf(dir), reset: false },
   });
 
   const openWithDocs = async (serverDir: string, userId: string) => {
@@ -263,10 +269,16 @@ describe('E2EE search one user index per server', () => {
   let serverB: string;
   let host: SearchHost;
 
+  // One key per folder, like the key file of a real index.
+  const keys = new Map<string, Buffer>();
+  const keyOf = (dir: string) => {
+    if (!keys.has(dir)) keys.set(dir, randomBytes(32));
+    return keys.get(dir) as Buffer;
+  };
   const openArgs = (dir: string, userId: string): WorkerOpenArgs => ({
     userId,
     dir,
-    indexKey: { persistent: true, key: randomBytes(32), reset: false },
+    indexKey: { persistent: true, key: keyOf(dir), reset: false },
   });
 
   // Like openE2EESearchIndex: the key store makes the folder, then the

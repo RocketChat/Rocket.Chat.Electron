@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
@@ -5,8 +6,15 @@ import type { DatabaseSync } from 'node:sqlite';
 import { createSearchEngine } from './engine';
 import type { SearchEngine } from './engine';
 import { summarizeError } from './errorSummary';
-import { checkpointIndexFile, IndexFileRejectedError } from './fileStore';
+import {
+  checkPages,
+  checkpointIndexFile,
+  IndexFileRejectedError,
+  isRejectedFileError,
+} from './fileStore';
 import { INDEX_DB_FILE_NAME, removeIndexFiles } from './indexFiles';
+import { NATIVE_MODULE_ERROR_CODES } from './indexLimit';
+import { E2EESearchKeyMismatchError } from './keyStore';
 import type { IndexKey } from './keyStore';
 import {
   createSnapshotStore,
@@ -29,13 +37,6 @@ import type {
 } from './workerProtocol';
 
 type FileStoreError = WorkerOpenResult['fileStoreError'];
-
-// The codes of a native module that does not load (fileStore.ts loads it on
-// the first open). Every folder fails the same way then.
-const NATIVE_MODULE_ERROR_CODES = new Set([
-  'ERR_DLOPEN_FAILED',
-  'MODULE_NOT_FOUND',
-]);
 
 type OpenIndex = {
   db: DatabaseSync;
@@ -122,6 +123,19 @@ export const createWorkerHandler = (options: WorkerHandlerOptions) => {
     // reopen from the snapshot would drop the docs not saved yet.
     const current = indexes.get(indexId);
     if (current) {
+      // An index sealed at rest opens again only with its own key. A keychain
+      // that failed or timed out gives a memory-only or new key.
+      const own = indexKeys.get(indexId);
+      if (
+        current.encryptedAtRest &&
+        !(
+          indexKey.persistent &&
+          own?.length === indexKey.key.length &&
+          timingSafeEqual(own, indexKey.key)
+        )
+      ) {
+        throw new E2EESearchKeyMismatchError();
+      }
       return withStore(current.store, current.fileStoreError, {
         schemaVersion: current.engine.schemaVersion,
         encryptedAtRest: current.encryptedAtRest,
@@ -161,7 +175,25 @@ export const createWorkerHandler = (options: WorkerHandlerOptions) => {
         reset: key.reset,
         openEncryptedFile,
       });
-      if (db) return startFileIndex(indexId, { userId, db, store });
+      if (db) {
+        try {
+          return await startFileIndex(indexId, { userId, db, store });
+        } catch (error) {
+          if (!isRejectedFileError(error)) throw error;
+          // A damaged page past the first read. The index is a cache: it
+          // starts over, as for a file that the key cannot read.
+          lostIndexes.add(indexId);
+          const fresh = await openFileDb({
+            indexId,
+            dir,
+            key: key.key,
+            reset: true,
+            openEncryptedFile,
+          });
+          if (fresh)
+            return startFileIndex(indexId, { userId, db: fresh, store });
+        }
+      }
     }
     const db = new options.DatabaseSync(':memory:');
     try {
@@ -254,6 +286,13 @@ export const createWorkerHandler = (options: WorkerHandlerOptions) => {
   ): Promise<WorkerOpenResult> => {
     try {
       const engine = createSearchEngine(db, { userId });
+      // The open reads only the first pages. Read every page now, so a
+      // damaged page fails here and not on each search. Each page carries a
+      // MAC, so a changed byte anywhere fails this check.
+      // shortcut: reads the whole file at each open, about 360 ms for
+      // 120,000 messages and an estimated 2.2 s at the 256 MB cap; check only
+      // after an unclean shutdown if users report slow opens.
+      checkPages(db);
       if (engine.recreated) lostIndexes.add(indexId);
       // The snapshot of the memory store is a cache that this store does
       // not read. The crawler fills the file store again. Remove it only

@@ -19,6 +19,23 @@ export class IndexFileRejectedError extends Error {
 // A wrong key and a damaged file both read as "not a database".
 const REJECTED_CODES = new Set(['SQLITE_NOTADB', 'SQLITE_CORRUPT']);
 
+export const isRejectedFileError = (error: unknown): boolean => {
+  const { code } = (error ?? {}) as { code?: unknown };
+  return typeof code === 'string' && REJECTED_CODES.has(code);
+};
+
+// quick_check reports a damaged page as a row, not as an error.
+export const checkPages = (db: DatabaseSync): void => {
+  const { quick_check: result } = db.prepare('PRAGMA quick_check').get() as {
+    quick_check: string;
+  };
+  if (result !== 'ok') {
+    throw Object.assign(new Error(`index file damaged: ${result}`), {
+      code: 'SQLITE_CORRUPT',
+    });
+  }
+};
+
 // Opens (or creates) the encrypted index file. The returned connection has
 // the subset of the node:sqlite API that the engine uses (`exec`, `prepare`
 // with `get`, `all` and `run`, `close`).
@@ -36,9 +53,8 @@ export const openEncryptedIndexFile = (
       // The first read checks the key against the file.
       db.prepare('SELECT count(*) FROM sqlite_master').get();
     } catch (error) {
-      const { code } = error as { code?: string };
-      if (code && REJECTED_CODES.has(code)) {
-        throw new IndexFileRejectedError(code);
+      if (isRejectedFileError(error)) {
+        throw new IndexFileRejectedError((error as { code: string }).code);
       }
       throw error;
     }

@@ -136,6 +136,48 @@ describe('E2EE search worker handler, encrypted file store', () => {
     await call(second, 'close');
   });
 
+  // The open reads only the first pages, so a damaged page past them made
+  // each search fail, at each launch.
+  it.each(['messages', 'messages_rid_ts'])(
+    'starts over when a page of %s past the first read is damaged',
+    async (table) => {
+      const first = handler();
+      await call(first, 'open', [args]);
+      await call(first, 'upsert', [docs('a', 2000)]);
+      await call(first, 'save');
+      await call(first, 'close');
+
+      const file = path.join(dir, INDEX_DB_FILE_NAME);
+      const db = openEncryptedIndexFile(file, args.indexKey.key);
+      const { page } = db
+        .prepare('SELECT max(pageno) AS page FROM dbstat WHERE name = ?')
+        .get(table) as { page: number };
+      const { page_size: pageSize } = db.prepare('PRAGMA page_size').get() as {
+        page_size: number;
+      };
+      db.close();
+      expect(statSync(file).size).toBeGreaterThan(page * pageSize);
+      const bytes = readFileSync(file);
+      bytes[(page - 1) * pageSize + 100] ^= 0xff;
+      writeFileSync(file, bytes);
+
+      const second = handler();
+      expect(await call(second, 'open', [args])).toMatchObject({
+        store: 'file',
+        indexLost: true,
+      });
+      expect(await searchIds(second, `a${NEEDLE}`)).toEqual([]);
+      await call(second, 'upsert', [docs('b', 1)]);
+      await call(second, 'save');
+      await call(second, 'close');
+
+      const third = handler();
+      expect(await call(third, 'open', [args])).not.toHaveProperty('indexLost');
+      expect(await searchIds(third, `b${NEEDLE}`)).toEqual(['b0']);
+      await call(third, 'close');
+    }
+  );
+
   it('drops the old file on a key reset, and the old snapshot on open', async () => {
     const first = handler();
     await call(first, 'open', [args]);

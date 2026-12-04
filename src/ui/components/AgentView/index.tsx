@@ -226,6 +226,10 @@ export const AgentView = ({
   const isViewLoggedIn = servers.find(
     ({ url }) => url === workspaceUrl
   )?.userLoggedIn;
+  // A view created after the first check, as at startup, can be logged in as the token's user.
+  const viewWebContentsId = servers.find(
+    ({ url }) => url === workspaceUrl
+  )?.webContentsId;
   // What the user must install or do first; undefined until the first check ends.
   const [setupProblem, setSetupProblem] = useState<
     AgentSetupProblem | null | undefined
@@ -387,7 +391,13 @@ export const AgentView = ({
     return () => {
       isCurrent = false;
     };
-  }, [workspaceUrl, hasCredentials, isViewLoggedIn, reloadConversations]);
+  }, [
+    workspaceUrl,
+    hasCredentials,
+    isViewLoggedIn,
+    viewWebContentsId,
+    reloadConversations,
+  ]);
 
   const { refusal, checkAgain } = useWorkspaceRefusal(
     workspaceUrl,

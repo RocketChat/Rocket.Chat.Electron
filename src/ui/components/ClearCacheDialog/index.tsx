@@ -118,10 +118,18 @@ export const ClearCacheDialog = () => {
       )}
       {!clearingCache && (
         <ButtonGroup stretch vertical>
-          <Button type='button' primary onClick={handleKeepButtonClick}>
+          <Button
+            type='button'
+            variant='primary'
+            onClick={handleKeepButtonClick}
+          >
             {t('dialog.clearCache.keepLoginData')}
           </Button>
-          <Button type='button' danger onClick={handleDeleteButtonClick}>
+          <Button
+            type='button'
+            variant='danger'
+            onClick={handleDeleteButtonClick}
+          >
             {t('dialog.clearCache.deleteLoginData')}
           </Button>
           <Button type='button' onClick={handleClose}>

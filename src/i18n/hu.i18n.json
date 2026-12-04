@@ -519,6 +519,7 @@
     "showOnUnreadMessage": "Megjelenítés olvasatlan üzeneteknél",
     "showServerList": "Kiszolgálólista",
     "showTrayIcon": "Tálcaikon",
+    "enableContextMenu": "Helyi menü",
     "toggleDevTools": "&Fejlesztői eszközök ki- és bekapcsolása",
     "openConfigFolder": "&Beállítások mappa megnyitása",
     "openLogViewer": "&Naplómegjelenítő megnyitása",
@@ -864,5 +865,8 @@
     "exceptionExpires": "Lejár: {{date}}",
     "moreExceptions": "... és még {{count}}",
     "noExceptions": "Nincsenek beállított verziókivételek"
+  },
+  "notifications": {
+    "reply": "Válasz"
   }
 }

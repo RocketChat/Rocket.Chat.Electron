@@ -319,6 +319,7 @@
     "showOnUnreadMessage": "未読メッセージを表示",
     "showServerList": "サーバー一覧",
     "showTrayIcon": "トレイアイコン",
+    "enableContextMenu": "右クリックメニュー",
     "toggleDevTools": "開発ツールの切り替え (&D)",
     "undo": "元に戻す (&U)",
     "viewMenu": "表示 (&V)",
@@ -493,5 +494,8 @@
     "exceptionExpires": "有効期限: {{date}}",
     "moreExceptions": "... ほか {{count}} 件",
     "noExceptions": "バージョン例外は設定されていません"
+  },
+  "notifications": {
+    "reply": "返信"
   }
 }

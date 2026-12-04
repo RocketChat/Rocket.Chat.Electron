@@ -224,7 +224,7 @@ export const LogEntry = ({
         marginInlineStart='x8'
       >
         <IconButton
-          tiny
+          size='tiny'
           icon={hasCopied ? 'check' : 'copy'}
           title={
             hasCopied

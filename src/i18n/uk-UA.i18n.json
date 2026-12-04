@@ -319,6 +319,7 @@
     "showOnUnreadMessage": "Показувати з непрочитатих повідомленнях",
     "showServerList": "Список серверів",
     "showTrayIcon": "Значок в треї",
+    "enableContextMenu": "Контекстне меню",
     "toggleDevTools": "Відкрити &DevTools",
     "undo": "&Скасувати",
     "unhide": "Показати все",
@@ -511,5 +512,8 @@
     "exceptionExpires": "Закінчується: {{date}}",
     "moreExceptions": "... і ще {{count}}",
     "noExceptions": "Винятки для версій не налаштовано"
+  },
+  "notifications": {
+    "reply": "Відповісти"
   }
 }

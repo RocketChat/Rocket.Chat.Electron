@@ -197,7 +197,8 @@
   "menus": {
     "simulateDisconnected": "محاكاة قطع الاتصال",
     "resetWindowBounds": "إعادة تعيين أحجام النوافذ ومواضعها",
-    "restoreServerUi": "استعادة واجهة الخادم"
+    "restoreServerUi": "استعادة واجهة الخادم",
+    "enableContextMenu": "قائمة النقر بزر الماوس الأيمن"
   },
   "sidebar": {
     "item": {
@@ -244,5 +245,8 @@
     "copied": "تم النسخ",
     "showDetails": "إظهار التفاصيل",
     "hideDetails": "إخفاء التفاصيل"
+  },
+  "notifications": {
+    "reply": "رد"
   }
 }

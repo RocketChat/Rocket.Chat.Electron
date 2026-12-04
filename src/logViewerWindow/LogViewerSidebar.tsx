@@ -111,7 +111,7 @@ export const LogViewerSidebar = ({
         className={SEARCH_FIELD_CLASS}
       >
         <SearchInput
-          addon={<Icon name='magnifier' size='x20' />}
+          endAddon={<Icon name='magnifier' size='x20' />}
           aria-label={t('logViewer.placeholders.searchLogs')}
           placeholder={t('logViewer.placeholders.searchLogs')}
           value={searchFilter}
@@ -234,12 +234,13 @@ export const LogViewerSidebar = ({
                   >
                     {label}
                   </Box>
-                  <ToggleSwitch
-                    flexShrink={0}
-                    checked={checked}
-                    onChange={onToggle}
-                    aria-label={label}
-                  />
+                  <Box flexShrink={0}>
+                    <ToggleSwitch
+                      checked={checked}
+                      onChange={onToggle}
+                      aria-label={label}
+                    />
+                  </Box>
                 </Box>
               ))}
             </FilterSection>

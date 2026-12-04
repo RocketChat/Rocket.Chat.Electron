@@ -85,7 +85,7 @@ export const DownloadsSidebar = ({
         className={SEARCH_FIELD_CLASS}
       >
         <SearchInput
-          addon={<Icon name='magnifier' size='x20' />}
+          endAddon={<Icon name='magnifier' size='x20' />}
           aria-label={t('downloads.filters.search')}
           placeholder={t('downloads.filters.search')}
           value={searchFilter}

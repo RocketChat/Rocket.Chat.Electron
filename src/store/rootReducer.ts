@@ -32,6 +32,8 @@ import { e2eeSearchIndexStats } from '../ui/reducers/e2eeSearchIndexStats';
 import { e2eeSearchSettingsRevision } from '../ui/reducers/e2eeSearchSettingsRevision';
 import { hasHideOnTrayNotificationShown } from '../ui/reducers/hasHideOnTrayNotificationShown';
 import { isAddNewServersEnabled } from '../ui/reducers/isAddNewServersEnabled';
+import { isContextMenuEnabled } from '../ui/reducers/isContextMenuEnabled';
+import { isContextMenuEnabledOverride } from '../ui/reducers/isContextMenuEnabledOverride';
 import { isDebugLoggingEnabled } from '../ui/reducers/isDebugLoggingEnabled';
 import { isDetailedEventsLoggingEnabled } from '../ui/reducers/isDetailedEventsLoggingEnabled';
 import { isDeveloperModeEnabled } from '../ui/reducers/isDeveloperModeEnabled';
@@ -112,6 +114,8 @@ export const rootReducer = combineReducers({
   isTrayIconEnabled,
   isTrayIconUnreadCounterEnabled,
   isMenuBarUnreadCountEnabled,
+  isContextMenuEnabled,
+  isContextMenuEnabledOverride,
   isMinimizeOnCloseEnabled,
   isUpdatePanelOpen,
   isUpdatingAllowed,

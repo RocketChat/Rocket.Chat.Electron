@@ -30,13 +30,13 @@ expected_result: After Remove, the room's encrypted messages no longer show in t
 
 ## Steps
 
-| Step | Action                                                                                                                                                      | Test data                   | Expected result                                                                                           | Agent action                             |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| 1    | Keep the room from E2EESEARCH-QA-001 open with its Search messages panel. Note the message count in `App settings` > `Local search` > `Local search index`. | Indexed room                | The count is above 0.                                                                                     | Record the count.                        |
-| 2    | In `App settings` > `Local search` > `Indexed rooms`, find the row with the room name and click `Remove` at the right of that row.                          |                             | The row goes away. If no room is left, the list reads `This computer indexes no rooms of this workspace.` | Click the row's `Remove` button.         |
-| 3    | Look at `Local search index` again.                                                                                                                         |                             | The message count drops by the room's messages (to 0 if it was the only room).                            | Read the count.                          |
-| 4    | In the main window, clear the search field of the panel and type the same word as before.                                                                   | Word from E2EESEARCH-QA-001 | No encrypted result shows. The box below the field reads `This room is not indexed`.                      | Count the highlighted results.           |
-| 5    | Ask another member to post an encrypted message with a new uncommon word in that room. Search for the new word.                                             | New word                    | No result for the new word.                                                                               | Post from a second account, then search. |
+| Step | Action | Test data | Expected result | Agent action |
+| --- | --- | --- | --- | --- |
+| 1 | Keep the room from E2EESEARCH-QA-001 open with its Search messages panel. Note the message count in `App settings` > `Local search` > `Local search index`. | Indexed room | The count is above 0. | Record the count. |
+| 2 | In `App settings` > `Local search` > `Indexed rooms`, find the row with the room name and click `Remove` at the right of that row. |  | The row goes away. If no room is left, the list reads `This computer indexes no rooms of this workspace.` | Click the row's `Remove` button. |
+| 3 | Wait 5 seconds, then look at `Local search index` again. |  | The message count drops by the room's messages (to 0 if it was the only room). The section reads its numbers every 5 seconds. | Read the count. |
+| 4 | In the main window, clear the search field of the panel and type the same word as before. | Word from E2EESEARCH-QA-001 | No encrypted result shows. The box below the field reads `This room is not indexed`. | Count the highlighted results. |
+| 5 | Ask another member to post an encrypted message with a new uncommon word in that room. Search for the new word. | New word | No result for the new word. | Post from a second account, then search. |
 
 ## Evidence
 

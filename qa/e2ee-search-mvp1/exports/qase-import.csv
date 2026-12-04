@@ -31,7 +31,7 @@ Agent: Count the highlighted results.""
 After Remove, the room's encrypted messages no longer show in the search and the index message count drops by the room's count.","e2eesearch_qa_001_passed","- Screenshot of `Indexed rooms` and `Local search index` before and after Remove.
 - Screenshot of the empty search result.","major","high","actual","manual","classic","E2EESEARCH-QA-002,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2eesearch_qa_001_passed","1. ""Keep the room from E2EESEARCH-QA-001 open with its Search messages panel. Note the message count in `App settings` > `Local search` > `Local search index`.""
 2. ""In `App settings` > `Local search` > `Indexed rooms`, find the row with the room name and click `Remove` at the right of that row.""
-3. ""Look at `Local search index` again.""
+3. ""Wait 5 seconds, then look at `Local search index` again.""
 4. ""In the main window, clear the search field of the panel and type the same word as before.""
 5. ""Ask another member to post an encrypted message with a new uncommon word in that room. Search for the new word.""","1. ""Indexed room
 Agent: Record the count.""
@@ -42,7 +42,7 @@ Agent: Count the highlighted results.""
 5. ""New word
 Agent: Post from a second account, then search.""","1. ""The count is above 0.""
 2. ""The row goes away. If no room is left, the list reads `This computer indexes no rooms of this workspace.`""
-3. ""The message count drops by the room's messages (to 0 if it was the only room).""
+3. ""The message count drops by the room's messages (to 0 if it was the only room). The section reads its numbers every 5 seconds.""
 4. ""No encrypted result shows. The box below the field reads `This room is not indexed`.""
 5. ""No result for the new word."""
 "","1","E2EE local search","","Old messages fill in, and the index stays after a restart","Source flow: E2EESEARCH-QA-003
@@ -52,7 +52,7 @@ room_with_messages_older_than_one_day","- Screenshot of the old-message result b
 - Screenshot of `Local search index` after the restart.","major","high","actual","manual","classic","E2EESEARCH-QA-003,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2ee_unlocked,requires:room_with_messages_older_than_one_day","1. ""Pick an encrypted room that is not indexed yet and that has messages older than the visible part of the room. Scroll up only to read one uncommon word of an old message, then go back down to the newest message.""
 2. ""Open the Search messages panel of the room and click `Index this room`. Wait 1 minute. Do not scroll the room.""
 3. ""Search for the word from step 1. If no result shows yet, wait one more minute and search again.""
-4. ""Quit the app fully: Command+Q on macOS, or `File` > `Quit` on Windows and Linux. Start it again and open the same workspace and room. Unlock E2EE if the app asks.""
+4. ""Quit the app fully: Command+Q on macOS, or `File` > `Quit` on Windows and Linux. Start it again. Apply the web UI build again (README, Quick Start step 6), because the app does not keep it after a quit. Open the same workspace and room. Unlock E2EE if the app asks.""
 5. ""Open the Search messages panel and search for the same word.""","1. ""Old message, less than 12 months old
 Agent: Record the word and the message date.""
 2. ""Agent: Click the button and wait.""
@@ -65,23 +65,27 @@ Agent: Search and capture Settings.""","1. ""You know a word that only an old me
 3. ""The old message shows as a result, with the word highlighted.""
 4. ""The app starts normally.""
 5. ""The result shows again without a new `Index this room` click. `App settings` > `Local search` shows the room in `Indexed rooms` and `Encrypted on disk` in `Local search index`."""
-"","1","E2EE local search","","Turning the opt-in off, Clear Cache and Clear local search index delete the index","Source flow: E2EESEARCH-QA-004
+"","1","E2EE local search","","Turning the opt-in off, Force reload and Clear local search index delete the index","Source flow: E2EESEARCH-QA-004
 
 Each of the three delete paths leaves no indexed encrypted message on the computer, and search finds no encrypted message until the user opts in and adds a room again.","e2eesearch_qa_001_passed","- Screenshot of `Local search index` after steps 1, 4 and 6.
-- Screenshot of the Clear Cache dialog with the search box checked.","critical","high","actual","manual","classic","E2EESEARCH-QA-004,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2eesearch_qa_001_passed","1. ""Make sure one room is indexed (E2EESEARCH-QA-001). In `App settings` > `Local search`, click the switch `Index my encrypted messages on this computer` to turn it off.""
+- Screenshot of the `Keep your login session?` dialog with the search box
+  checked.","critical","high","actual","manual","classic","E2EESEARCH-QA-004,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:e2eesearch_qa_001_passed","1. ""Make sure one room is indexed (E2EESEARCH-QA-001). In `App settings` > `Local search`, click the switch `Index my encrypted messages on this computer` to turn it off.""
 2. ""In the room's Search messages panel, search for the word from E2EESEARCH-QA-001.""
-3. ""Turn the opt-in on again and click `Index this room` in the panel. Confirm that the word is found again.""
-4. ""Right-click the workspace icon in the left server list (or open its menu) and click `Clear Cache`. In the dialog `Keep your login session?`, check the box `Also turn off the local search of encrypted messages for this workspace, and delete its index`, then click `Keep login session`.""
-5. ""Repeat step 3. Then run `Clear Cache` again, leave the search box unchecked, and click `Keep login session`.""
+3. ""Turn the opt-in on again. If the panel shows `This room is not indexed`, click `Index this room`. Search for the word again.""
+4. ""Right-click the workspace tab (or the workspace icon in the left server list) and click `Force reload`. In the dialog `Keep your login session?`, check the box `Also turn off the local search of encrypted messages for this workspace, and delete its index`, then click `Delete login session`. Sign in again and unlock E2EE.""
+5. ""Turn the opt-in on and click `Index this room` in the panel. Confirm that the word is found. Then run `Force reload` again, leave the search box unchecked, and click `Keep login session`.""
 6. ""In `App settings` > `Local search`, click `Clear local search index`. In the dialog `Clear the local search index?`, click `Clear index`.""","1. ""Agent: Turn the opt-in off.""
 2. ""Known word
 Agent: Search.""
-3. ""Agent: Re-index the room.""
-4. ""Agent: Run Clear Cache with the search box checked.""
-5. ""Agent: Run Clear Cache without the box.""
-6. ""Agent: Clear the index and read the stats.""","1. ""The switch turns gray. `Local search index` no longer counts messages for this workspace.""
+3. ""Known word
+Agent: Turn the opt-in on and search.""
+4. ""Account password, E2EE password
+Agent: Run Force reload with the box checked and Delete login session.""
+5. ""Known word
+Agent: Run Force reload without the box and keep the session.""
+6. ""Agent: Clear the index and read the stats.""","1. ""The switch turns gray. `Local search index` no longer shows this workspace.""
 2. ""No encrypted result.""
-3. ""The result shows.""
-4. ""The workspace reloads. In `App settings` > `Local search`, the switch is off and the workspace has no indexed messages.""
-5. ""After the reload, the switch is still on and the room is still indexed.""
-6. ""`Local search index` reads `This computer has no search index of encrypted messages.` or a count of 0. The workspace builds the index again from the server for the rooms in the list."""
+3. ""The box shows `This room is indexed` and the result shows. The app keeps the room list when the opt-in is off, so the room can be indexed again with no click.""
+4. ""The workspace reloads at the sign-in page. After sign-in, in `App settings` > `Local search`, the switch is off, the room list is empty and `Local search index` does not show this workspace.""
+5. ""After the reload, the switch is still on, the room is still indexed and the word is found.""
+6. ""Every workspace that is not open leaves `Local search index`. The open workspace builds its index again at once for the rooms in its list, so its count can go back to the same number in a few seconds."""

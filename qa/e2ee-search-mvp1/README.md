@@ -29,23 +29,30 @@ so a QA engineer or a visual agent can run them without knowing the feature.
    `Developer Mode` so that it shows a check mark. A UI preview loads only in
    Developer Mode.
 4. Open the `App settings` window: press Command+, on macOS or Ctrl+, on
-   Windows and Linux. In the left list of that window, click
-   `Web UI preview`.
+   Windows and Linux. In the left list of that window, click `Appearance`.
+   Scroll down to `Load a web UI build`.
 5. In `Load a web UI build`, type `43785` in the field (placeholder
    `develop, 42364 or http://127.0.0.1:4173/`) and click `Add`. Wait until the
    text `Checking that the build exists…` goes away and the build shows in the
    list.
-6. In `Apply to`, select the workspace, then click `Apply`. Wait for
-   `Downloading and applying…` to end. The workspace reloads. A label
-   `UI preview: …` shows in the workspace tab bar.
+6. In `Apply to`, select the workspace, then click `Apply`. In the dialog
+   `Load a different web UI for "<workspace URL>"?`, click `Load UI`. Wait for
+   `Downloading and applying…` to end. The workspace reloads. Below the
+   workspace in that section, the text reads
+   `Active on this workspace: PR #43785 @ …`.
+
+   The app keeps the web UI build only until it quits. After each restart of
+   the app, do step 6 again. Without the build, the Search messages panel
+   shows `Encrypted content cannot be searched.`
+
 7. Unlock the encrypted messages of the workspace if the workspace asks for
    the E2EE password (a yellow banner at the top of the room list).
 8. Follow the smoke order below.
 9. For Qase import, run `node qa/scripts/export-qase-csv.mjs qa/e2ee-search-mvp1`
    and import the generated CSV with source type `Qase.io`.
 
-To go back to the normal UI after the test: `Settings` > `Web UI preview` >
-`Restore server UI`.
+To go back to the normal UI after the test: `App settings` > `Appearance` >
+`Load a web UI build` > `Restore server UI`, or quit and start the app.
 
 ## Smoke Order
 

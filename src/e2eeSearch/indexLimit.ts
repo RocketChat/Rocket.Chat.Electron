@@ -5,6 +5,13 @@ import type { WorkerOpenResult } from './workerProtocol';
 // memory (a `MemoryOnlyReason`), or the native search module did not load.
 export type IndexLimitReason = MemoryOnlyReason | 'native-module-unavailable';
 
+// The codes of a native module that does not load (fileStore.ts loads it on
+// the first open). Every folder fails the same way then.
+export const NATIVE_MODULE_ERROR_CODES: ReadonlySet<string> = new Set([
+  'ERR_DLOPEN_FAILED',
+  'MODULE_NOT_FOUND',
+]);
+
 export type IndexLimit = {
   store: WorkerOpenResult['store'];
   reason?: IndexLimitReason;
@@ -28,7 +35,13 @@ export const indexLimitOf = (
   if (limitOfOpenIndex && encryptedAtRest !== indexKey.persistent)
     return limitOfOpenIndex;
   if (!indexKey.persistent) return { store, reason: indexKey.reason };
-  if (fileStoreError) return { store, reason: 'native-module-unavailable' };
+  // Another file store error is specific to the folder and has no reason the
+  // Settings can show.
+  if (
+    fileStoreError?.code &&
+    NATIVE_MODULE_ERROR_CODES.has(fileStoreError.code)
+  )
+    return { store, reason: 'native-module-unavailable' };
   return { store };
 };
 

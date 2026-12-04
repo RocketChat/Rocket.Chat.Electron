@@ -54,6 +54,21 @@ describe('indexLimitOf', () => {
     ).toEqual({ store: 'snapshot', reason: 'native-module-unavailable' });
   });
 
+  // Settings names the native module only when it did not load. Another
+  // error is specific to the index folder.
+  it.each([
+    ['another code', { name: 'Error', code: 'SQLITE_CANTOPEN' }],
+    ['no code', { name: 'Error' }],
+  ])('has no reason for a file store error with %s', (_, fileStoreError) => {
+    expect(
+      indexLimitOf(persistent, {
+        store: 'snapshot',
+        encryptedAtRest: true,
+        fileStoreError,
+      })
+    ).toEqual({ store: 'snapshot' });
+  });
+
   it('keeps the key reason when both limits apply', () => {
     expect(
       indexLimitOf(memoryOnly('basic-text-backend'), {

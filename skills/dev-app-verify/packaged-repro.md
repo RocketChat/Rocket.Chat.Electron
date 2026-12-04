@@ -82,6 +82,8 @@ Run the commands from the repository root.
     `<target>` is a target id or a part of the target URL. The command
     stops when more than one page, webview or iframe URL contains it, and
     lists the targets.
+    Code that has quotes breaks in the shell. Write it to a file and give
+    `--file <path>` in place of `'<expr>'`.
 11. Reach an iframe inside a webview (a video provider, for example) with
     `node $CDP --port "$PORT" frame <target> <frame-url-part> '<expr>'`.
     Such an iframe can share the webview's process, and then it has no

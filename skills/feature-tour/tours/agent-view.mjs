@@ -84,9 +84,16 @@ export const options = {
   },
 };
 
+// A value as JavaScript source for the app to run. The escapes keep a "</script>" or a line separator in the value from ending the code.
+const js = (value) =>
+  JSON.stringify(value).replace(
+    /[<>/\u2028\u2029]/g,
+    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`
+  );
+
 const COMPOSER = `document.querySelector('[data-agent-panel] textarea')`;
 const conversationRow = (text) =>
-  `[...document.querySelectorAll('ul[aria-label="Conversations"] > li button')].find((b) => visible(b) && b.innerText.includes(${JSON.stringify(text)}))`;
+  `[...document.querySelectorAll('ul[aria-label="Conversations"] > li button')].find((b) => visible(b) && b.innerText.includes(${js(text)}))`;
 const SEPARATOR = `document.querySelector('[role=separator][aria-label="Resize the agent panel"]')`;
 const demoTitle = (t) => `Demo ${t.runId}: direct messages with @${t.opt.user}`;
 const firstPromptRow = (t) => conversationRow(t.opt.prompt.slice(0, 18));
@@ -95,7 +102,7 @@ const firstPromptRow = (t) => conversationRow(t.opt.prompt.slice(0, 18));
 const PANEL_WIDTH = 460;
 const setPanelWidth = (t) =>
   t.main(`
-const width = await wc.executeJavaScript(${JSON.stringify(`(() => { const p = document.querySelector('[data-agent-panel]'); const s = ${SEPARATOR}; if (!p || !s || !s.getClientRects().length) return null; s.focus(); return p.getBoundingClientRect().width; })()`)});
+const width = await wc.executeJavaScript(${js(`(() => { const p = document.querySelector('[data-agent-panel]'); const s = ${SEPARATOR}; if (!p || !s || !s.getClientRects().length) return null; s.focus(); return p.getBoundingClientRect().width; })()`)});
 if (width === null) return null;
 const presses = Math.round((width - ${PANEL_WIDTH}) / 16);
 for (let i = 0; i < Math.abs(presses); i++) {
@@ -111,10 +118,10 @@ const isStop = `(b) => visible(b) && b.getAttribute('aria-label') === 'Stop'`;
 const MODEL_BUTTON = `[...document.querySelectorAll('[data-agent-panel] button[aria-haspopup=dialog]')].find((b) => visible(b) && !b.disabled)`;
 const PICKER = `document.querySelector('[role=dialog][aria-label="Model"]')`;
 const railTab = (name) =>
-  `[...document.querySelectorAll('[role=dialog] [role=toolbar][aria-label="Agent"] button')].find((b) => visible(b) && !b.disabled && (b.title ?? '').startsWith(${JSON.stringify(name)}))`;
+  `[...document.querySelectorAll('[role=dialog] [role=toolbar][aria-label="Agent"] button')].find((b) => visible(b) && !b.disabled && (b.title ?? '').startsWith(${js(name)}))`;
 // The usage meters of the open agent tab. Each title starts with the agent's name.
 const meters = (name) =>
-  `[...document.querySelectorAll(${JSON.stringify(`[role=dialog] [title^="${name} · "]`)})].filter(visible)`;
+  `[...document.querySelectorAll(${js(`[role=dialog] [title^="${name} · "]`)})].filter(visible)`;
 const REMOVE_ROOM = `[...document.querySelectorAll('[data-agent-panel] button[aria-label^="Remove from context:"]')].find(visible)`;
 const ADD_ROOM = `[...document.querySelectorAll('[data-agent-panel] [aria-label^="Add to context:"]')].find(visible)`;
 const ROOM_STARTER = 'Summarize what was said here.';
@@ -149,7 +156,7 @@ const typeWithMentions = async (t, text) => {
     }
     t.type(`@${user}`);
     try {
-      const option = `[...document.querySelectorAll('[role=listbox][aria-busy=false] [role=option]')].find((o) => visible(o) && (o.querySelector('.rcx-option__description')?.textContent.trim() === ${JSON.stringify(`@${user}`)} || o.querySelector('.rcx-option__content')?.textContent.trim() === ${JSON.stringify(user)}))`;
+      const option = `[...document.querySelectorAll('[role=listbox][aria-busy=false] [role=option]')].find((o) => visible(o) && (o.querySelector('.rcx-option__description')?.textContent.trim() === ${js(`@${user}`)} || o.querySelector('.rcx-option__content')?.textContent.trim() === ${js(user)}))`;
       // A workspace can take several seconds to search one username.
       await t.fast(() => t.at('main', option, { timeout: 30000 }));
       await t.sleep(700);
@@ -177,7 +184,7 @@ export const prepare = async (t) => {
     'page',
     `const h = { 'X-User-Id': localStorage.getItem('Meteor.userId'), 'X-Auth-Token': localStorage.getItem('Meteor.loginToken') };
 const ims = await fetch('/api/v1/im.list?count=300', { headers: h }).then((r) => r.json());
-return (ims.ims ?? []).some((r) => (r.usernames ?? []).length === 2 && r.usernames.includes(${JSON.stringify(user)}));`
+return (ims.ims ?? []).some((r) => (r.usernames ?? []).length === 2 && r.usernames.includes(${js(user)}));`
   );
   if (!hasDirectMessage) {
     throw new Error(
@@ -187,7 +194,7 @@ return (ims.ims ?? []).some((r) => (r.usernames ?? []).length === 2 && r.usernam
   // Each conversation from before this take stays blurred, also in search results, which show
   // matched text. Only the conversations that this take makes are readable.
   const oldIds = t.main(
-    `const list = await electron.ipcMain._invokeHandlers.get('agent/list-conversations')({ sender: wc }, ${JSON.stringify(`https://${t.opt.server}/`)}); return list.map((c) => c.id);`
+    `const list = await electron.ipcMain._invokeHandlers.get('agent/list-conversations')({ sender: wc }, ${js(`https://${t.opt.server}/`)}); return list.map((c) => c.id);`
   );
   if (!oldIds.length) {
     throw new Error(
@@ -198,7 +205,7 @@ return (ims.ims ?? []).some((r) => (r.usernames ?? []).length === 2 && r.usernam
 byLabel('Show as side panel')?.click();
 await sleep(300);
 if (visible(document.querySelector('ul[aria-label="Conversations"]'))) byLabel('Conversations')?.click();
-window.__demoOld = new Set(${JSON.stringify(oldIds)});
+window.__demoOld = new Set(${js(oldIds)});
 // A row of the list holds no conversation id; the React key of its card does.
 const idOf = (li) => {
   let fiber = li[Object.keys(li).find((k) => k.startsWith('__reactFiber$'))];
@@ -285,11 +292,11 @@ export const scenes = {
       await t.sleep(1500);
     }
     await t.caption('Open a room in the workspace');
-    const roomLink = `[...document.querySelectorAll('a')].find((a) => visible(a) && a.textContent.trim() === ${JSON.stringify(`#${ROOM}`)})`;
+    const roomLink = `[...document.querySelectorAll('a')].find((a) => visible(a) && a.textContent.trim() === ${js(`#${ROOM}`)})`;
     t.click('page', roomLink, { scroll: true });
     t.run(
       'page',
-      `await waitFor(() => location.pathname === ${JSON.stringify(`/channel/${ROOM}`)} && document.body, 'the room', 15000);`
+      `await waitFor(() => location.pathname === ${js(`/channel/${ROOM}`)} && document.body, 'the room', 15000);`
     );
     await t.caption(
       'The open room shows in the composer and goes with each message'
@@ -300,12 +307,12 @@ export const scenes = {
     t.move('main', `${REMOVE_ROOM}.parentElement`, { fx: 0.35 });
     await t.sleep(2400);
     await t.caption('The starter prompts now ask about that room');
-    const starter = `[...document.querySelectorAll('[data-agent-panel] .rcx-chip')].find((c) => visible(c) && c.textContent.trim() === ${JSON.stringify(ROOM_STARTER)})`;
+    const starter = `[...document.querySelectorAll('[data-agent-panel] .rcx-chip')].find((c) => visible(c) && c.textContent.trim() === ${js(ROOM_STARTER)})`;
     t.move('main', starter);
     await t.sleep(1800);
     t.click('main', starter);
     t.ui(
-      `await waitFor(() => ${COMPOSER}?.value === ${JSON.stringify(ROOM_STARTER)} && document.body, 'the starter prompt in the composer', 5000);`
+      `await waitFor(() => ${COMPOSER}?.value === ${js(ROOM_STARTER)} && document.body, 'the starter prompt in the composer', 5000);`
     );
     await t.sleep(1000);
     await t.caption('No link to paste: the open room goes with the prompt');
@@ -320,14 +327,14 @@ export const scenes = {
     t.click('main', COMPOSER, { fx: 0.3 });
     t.type('#react-n');
     // Other rooms share the name, so the option must be this room exactly.
-    const option = `[...document.querySelectorAll('[role=listbox][aria-busy=false] [role=option]')].find((o) => visible(o) && [o.querySelector('.rcx-option__content')?.textContent.trim(), o.querySelector('.rcx-option__description')?.textContent.trim()].some((text) => text === ${JSON.stringify(ROOM)} || text === ${JSON.stringify(`#${ROOM}`)}))`;
+    const option = `[...document.querySelectorAll('[role=listbox][aria-busy=false] [role=option]')].find((o) => visible(o) && [o.querySelector('.rcx-option__content')?.textContent.trim(), o.querySelector('.rcx-option__description')?.textContent.trim()].some((text) => text === ${js(ROOM)} || text === ${js(`#${ROOM}`)}))`;
     // A workspace can take several seconds to search.
     await t.fast(() => t.at('main', option, { timeout: 30000 }));
     await t.sleep(1500);
     t.click('main', option);
     try {
       t.ui(
-        `await waitFor(() => ${COMPOSER}?.value.startsWith(${JSON.stringify(`#${ROOM} `)}) && document.body, 'the room in the composer', 5000);`
+        `await waitFor(() => ${COMPOSER}?.value.startsWith(${js(`#${ROOM} `)}) && document.body, 'the room in the composer', 5000);`
       );
       await t.caption('The room goes into the message');
       await t.sleep(2000);
@@ -349,7 +356,7 @@ export const scenes = {
       'page',
       `const h = { 'X-User-Id': localStorage.getItem('Meteor.userId'), 'X-Auth-Token': localStorage.getItem('Meteor.loginToken') };
 const out = [];
-for (const id of ${JSON.stringify(msgIds)}) {
+for (const id of ${js(msgIds)}) {
   const r = id ? await fetch('/api/v1/chat.getMessage?msgId=' + id, { headers: h }).then((res) => res.json()) : {};
   out.push(r.message?.tcount ?? 0);
 }
@@ -365,7 +372,7 @@ return out;`
       t.click('main', chip);
       t.run(
         'page',
-        `await waitFor(() => new URLSearchParams(location.search).get('msg') === ${JSON.stringify(msgIds[i])} && document.body, 'the linked message', 10000);`
+        `await waitFor(() => new URLSearchParams(location.search).get('msg') === ${js(msgIds[i])} && document.body, 'the linked message', 10000);`
       );
       await t.sleep(2600);
     };
@@ -375,7 +382,7 @@ return out;`
     for (const i of plain) await open(i);
     await t.caption('This message has replies: open its thread');
     await open(withThread);
-    const viewThread = `[...(document.getElementById(${JSON.stringify(msgIds[withThread])})?.querySelectorAll('button') ?? [])].find((b) => visible(b) && b.textContent.trim() === 'View thread')`;
+    const viewThread = `[...(document.getElementById(${js(msgIds[withThread])})?.querySelectorAll('button') ?? [])].find((b) => visible(b) && b.textContent.trim() === 'View thread')`;
     t.click('page', viewThread, { scroll: true });
     t.run(
       'page',
@@ -389,10 +396,10 @@ return out;`
     );
     t.move('main', `${REMOVE_ROOM}.parentElement`, { fx: 0.35 });
     await t.sleep(1800);
-    const starter = `[...document.querySelectorAll('[data-agent-panel] .rcx-chip')].find((c) => visible(c) && c.textContent.trim() === ${JSON.stringify(ROOM_STARTER)})`;
+    const starter = `[...document.querySelectorAll('[data-agent-panel] .rcx-chip')].find((c) => visible(c) && c.textContent.trim() === ${js(ROOM_STARTER)})`;
     t.click('main', starter);
     t.ui(
-      `await waitFor(() => ${COMPOSER}?.value === ${JSON.stringify(ROOM_STARTER)} && document.body, 'the starter prompt in the composer', 5000);`
+      `await waitFor(() => ${COMPOSER}?.value === ${js(ROOM_STARTER)} && document.body, 'the starter prompt in the composer', 5000);`
     );
     await t.sleep(800);
     t.click('main', t.label('Send'));
@@ -436,7 +443,7 @@ return out;`
       await t.caption('Pick the model and its effort');
       t.click(
         'main',
-        `[...document.querySelectorAll('[role=dialog] [role=option]')].find((o) => visible(o) && o.textContent.trim().startsWith(${JSON.stringify(t.opt.model)}))`
+        `[...document.querySelectorAll('[role=dialog] [role=option]')].find((o) => visible(o) && o.textContent.trim().startsWith(${js(t.opt.model)}))`
       );
       await t.sleep(1000);
     }
@@ -485,12 +492,12 @@ return out;`
     const { user } = t.opt;
     await t.caption("Hover a name to see the person's user card");
     // The first mention: the answer names the person first, above the table rows.
-    const name = `document.querySelector(${JSON.stringify(`[data-agent-user="${user}"]`)})`;
+    const name = `document.querySelector(${js(`[data-agent-user="${user}"]`)})`;
     if (!t.exists(name)) {
       t.step(`no @${user} in the answer: skip the user card`);
       return;
     }
-    const card = `[...document.querySelectorAll('[role=dialog]')].find((d) => visible(d) && d.getAttribute('aria-label') === ${JSON.stringify(`User card of @${user}`)} && d.textContent.includes('Direct message'))`;
+    const card = `[...document.querySelectorAll('[role=dialog]')].find((d) => visible(d) && d.getAttribute('aria-label') === ${js(`User card of @${user}`)} && d.textContent.includes('Direct message'))`;
     // The path to the name can cross other names, and the card of one of them can open and stay.
     for (let attempt = 1; ; attempt++) {
       t.move('main', name, { scroll: true });
@@ -615,7 +622,7 @@ return out;`
     await t.pickMenuItem('Pi');
     await t.caption('A pinned conversation stays at the top of the list');
     t.ui(
-      `await waitFor(() => [...document.querySelectorAll('ul[aria-label="Conversations"] > li')].find((li) => li.innerText.includes(${JSON.stringify(title)}) && li.querySelector('[title="Pinned"]')), 'the pin icon', 5000);`
+      `await waitFor(() => [...document.querySelectorAll('ul[aria-label="Conversations"] > li')].find((li) => li.innerText.includes(${js(title)}) && li.querySelector('[title="Pinned"]')), 'the pin icon', 5000);`
     );
     await t.sleep(2500);
     await t.caption('The same menu unpins it');
@@ -640,7 +647,7 @@ return out;`
     }
     await t.caption('The side panel follows the selected workspace tab');
     const tab = (host) =>
-      `[...document.querySelectorAll('button')].find((b) => visible(b) && (b.getAttribute('aria-label') ?? '').includes(${JSON.stringify(`://${host}`)}))`;
+      `[...document.querySelectorAll('button')].find((b) => visible(b) && (b.getAttribute('aria-label') ?? '').includes(${js(`://${host}`)}))`;
     t.click('main', tab(t.opt.other));
     await t.sleep(3200);
     t.click('main', tab(t.opt.server));

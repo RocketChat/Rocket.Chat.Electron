@@ -52,7 +52,7 @@ export const AgentCodeFolders = ({
               </Box>
               <IconButton
                 icon='trash'
-                small
+                size='small'
                 title={t(`${key}.remove`, { folder: name })}
                 aria-label={t(`${key}.remove`, { folder: name })}
                 onClick={() =>
@@ -83,8 +83,8 @@ export const AgentCodeFolders = ({
       <Box>
         <Button
           id={folders.length === 0 ? id : undefined}
-          small
-          secondary
+          variant='secondary'
+          size='small'
           icon='plus'
           onClick={async () => {
             const chosen = await invoke('agent/choose-folder');

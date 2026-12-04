@@ -18,7 +18,7 @@ export const WorkspaceIcon = ({ url }: { url: string }) => {
       flexShrink={0}
       width='x20'
       height='x20'
-      borderRadius={4}
+      borderRadius='medium'
       style={{ objectFit: 'contain' }}
     />
   ) : (

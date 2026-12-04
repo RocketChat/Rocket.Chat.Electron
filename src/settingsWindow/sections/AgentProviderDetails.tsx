@@ -113,8 +113,8 @@ export const AgentProviderDetails = ({
           title={t(`${key}.update.available`, { version: update.version })}
           actions={
             <Button
-              small
-              secondary
+              variant='secondary'
+              size='small'
               onClick={() => {
                 void navigator.clipboard.writeText(update.command);
                 setCopied(true);
@@ -132,7 +132,7 @@ export const AgentProviderDetails = ({
             backgroundColor='tint'
             paddingInline='x8'
             paddingBlock='x4'
-            borderRadius='x4'
+            borderRadius='medium'
             withTruncatedText
           >
             {update.command}

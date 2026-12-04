@@ -29,8 +29,8 @@ export const UserRow = ({ entry }: { entry: AgentEntry }) => (
       gap={8}
       paddingBlock={8}
       paddingInline={12}
-      borderRadius={8}
-      bg='tint'
+      borderRadius='large'
+      backgroundColor='tint'
       color='default'
       fontScale='p2'
       style={{

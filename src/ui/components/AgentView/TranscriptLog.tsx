@@ -139,8 +139,8 @@ export const TranscriptLog = ({
           }}
         >
           <Button
-            small
-            secondary
+            variant='secondary'
+            size='small'
             icon='arrow-down'
             aria-label={t('agent.jumpToLatest')}
             onClick={jumpToLatest}

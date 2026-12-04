@@ -25,7 +25,13 @@ export const WorkRow = ({
         </Box>
         <Icon name='chevron-down' size='x16' data-chevron />
       </summary>
-      <Box display='flex' flexDirection='column' gap={8} mbs={4} pis={22}>
+      <Box
+        display='flex'
+        flexDirection='column'
+        gap={8}
+        marginBlockStart={4}
+        paddingInlineStart={22}
+      >
         {children}
       </Box>
     </Details>

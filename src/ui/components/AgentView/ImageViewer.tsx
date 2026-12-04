@@ -254,22 +254,22 @@ export const ImageViewer = ({
   return createPortal(
     <ModalBackdrop
       data-backdrop
-      zIndex={9999}
+      style={{ zIndex: 9999 }}
       role='dialog'
       aria-modal='true'
       aria-label={alt || t('agent.image.preview')}
       onClick={handleBackdropClick}
       onKeyDown={handleDialogKeyDown}
     >
-      <Box data-backdrop display='flex' justifyContent='flex-end' p={16}>
+      <Box data-backdrop display='flex' justifyContent='flex-end' padding={16}>
         <Box
           display='flex'
           alignItems='center'
           gap={8}
           paddingInline={12}
           paddingBlock={4}
-          borderRadius={8}
-          bg='light'
+          borderRadius='large'
+          backgroundColor='light'
           elevation='2'
         >
           <Box width={176}>
@@ -284,14 +284,14 @@ export const ImageViewer = ({
             />
           </Box>
           <IconButton
-            small
+            size='small'
             icon='download'
             title={t('agent.image.save')}
             aria-label={t('agent.image.save')}
             onClick={save}
           />
           <IconButton
-            small
+            size='small'
             icon='arrow-collapse'
             title={t('agent.image.fit')}
             aria-label={t('agent.image.fit')}
@@ -300,7 +300,7 @@ export const ImageViewer = ({
           />
           <IconButton
             ref={closeButton}
-            small
+            size='small'
             icon='cross'
             title={t('agent.image.close')}
             aria-label={t('agent.image.close')}
@@ -319,7 +319,7 @@ export const ImageViewer = ({
       >
         {gallery && (
           <IconButton
-            secondary
+            variant='secondary'
             // shortcut: icons up to 0.52 draw chevron-left pointing right; swap back with icons 0.53.
             icon='chevron-right'
             title={t('agent.image.previous')}
@@ -333,8 +333,8 @@ export const ImageViewer = ({
           aria-label={t('agent.image.zoomable', { name: alt || caption })}
           tabIndex={0}
           overflow='auto'
-          borderRadius={8}
-          bg='light'
+          borderRadius='large'
+          backgroundColor='light'
           elevation='2'
           style={{
             width: width || undefined,
@@ -388,7 +388,7 @@ export const ImageViewer = ({
         </Box>
         {gallery && (
           <IconButton
-            secondary
+            variant='secondary'
             icon='chevron-left'
             title={t('agent.image.next')}
             aria-label={t('agent.image.next')}
@@ -396,7 +396,7 @@ export const ImageViewer = ({
           />
         )}
       </Box>
-      <Box data-backdrop display='flex' justifyContent='center' p={16}>
+      <Box data-backdrop display='flex' justifyContent='center' padding={16}>
         <Box
           display='flex'
           alignItems='center'
@@ -405,8 +405,8 @@ export const ImageViewer = ({
           paddingInlineStart={4}
           paddingInlineEnd={12}
           paddingBlock={4}
-          borderRadius={8}
-          bg='light'
+          borderRadius='large'
+          backgroundColor='light'
           color='hint'
           fontScale='c1'
         >

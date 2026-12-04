@@ -50,6 +50,11 @@ export const MentionAvatar = ({
   return url ? (
     <Avatar size='x28' url={url} alt='' />
   ) : (
-    <Box width='x28' height='x28' borderRadius={4} bg='tint' />
+    <Box
+      width='x28'
+      height='x28'
+      borderRadius='medium'
+      backgroundColor='tint'
+    />
   );
 };

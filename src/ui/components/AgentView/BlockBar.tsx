@@ -22,7 +22,7 @@ export const BlockBar = ({ label, copyText }: BlockBarProps) => {
       <span>{label}</span>
       {copyText !== undefined && (
         <IconButton
-          tiny
+          size='tiny'
           icon={hasCopied ? 'check' : 'copy'}
           title={t('agent.copy')}
           aria-label={t('agent.copy')}

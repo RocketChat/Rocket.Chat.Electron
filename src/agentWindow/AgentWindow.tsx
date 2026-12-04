@@ -69,8 +69,8 @@ export const AgentWindow = ({ paletteTheme }: AgentWindowProps) => {
             defaultWorkspaceUrl={defaultWorkspaceUrl}
             headerActions={
               <Button
-                small
-                secondary
+                variant='secondary'
+                size='small'
                 icon='arrow-return'
                 onClick={() =>
                   dispatch({ type: AGENT_VIEW_SHOW_IN_MAIN_WINDOW_REQUESTED })

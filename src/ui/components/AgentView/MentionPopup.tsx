@@ -186,11 +186,7 @@ export const MentionPopup = ({
   const titleId = `${listboxId}-title`;
 
   return (
-    <Tile
-      elevation='1'
-      padding={0}
-      style={{ maxHeight: 264, overflowY: 'auto' }}
-    >
+    <Tile elevation='1' flush style={{ maxHeight: 264, overflowY: 'auto' }}>
       <Box
         id={titleId}
         fontScale='c2'

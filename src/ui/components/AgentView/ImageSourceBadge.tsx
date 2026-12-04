@@ -30,7 +30,7 @@ export const ImageSourceBadge = ({ url, external, seen }: ImageSource) => {
       width='x24'
       height='x24'
       borderRadius='full'
-      bg='light'
+      backgroundColor='light'
       elevation='1'
       color={external ? 'status-font-on-warning' : 'hint'}
     >

@@ -107,8 +107,8 @@ export const AgentImage = ({
         role='status'
         aria-label={t('agent.image.loading')}
         display='inline-block'
-        borderRadius={4}
-        bg='tint'
+        borderRadius='medium'
+        backgroundColor='tint'
         style={{ width: 160, height: 90 }}
       />
     );
@@ -208,8 +208,8 @@ export const AgentImage = ({
         gap={6}
         paddingInline={8}
         paddingBlock={4}
-        borderRadius={4}
-        bg='tint'
+        borderRadius='medium'
+        backgroundColor='tint'
         color='hint'
         fontScale='c1'
       >
@@ -232,9 +232,9 @@ export const AgentImage = ({
       maxWidth='100%'
       paddingInline={12}
       paddingBlock={8}
-      borderWidth={1}
+      borderWidth='default'
       borderColor='extra-light'
-      borderRadius={4}
+      borderRadius='medium'
     >
       <Box is='code' fontScale='c1' style={{ wordBreak: 'break-all' }}>
         {resolution.url}
@@ -246,7 +246,7 @@ export const AgentImage = ({
       >
         {t(resolution.seen ? 'agent.image.seen' : 'agent.image.unseen')}
       </Box>
-      <Button small secondary icon='image' onClick={approve}>
+      <Button variant='secondary' size='small' icon='image' onClick={approve}>
         {t('agent.image.load')}
       </Button>
     </Box>

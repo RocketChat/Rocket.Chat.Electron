@@ -37,7 +37,13 @@ export const ToolGroupRow = ({ tools }: { tools: AgentEntry[] }) => {
         </Box>
         <Icon name='chevron-down' size='x16' data-chevron />
       </summary>
-      <Box display='flex' flexDirection='column' gap={4} mbs={4} pis={22}>
+      <Box
+        display='flex'
+        flexDirection='column'
+        gap={4}
+        marginBlockStart={4}
+        paddingInlineStart={22}
+      >
         {tools.map((entry, index) => (
           <ToolRow key={entry.ref ?? `tool-${index}`} entry={entry} />
         ))}

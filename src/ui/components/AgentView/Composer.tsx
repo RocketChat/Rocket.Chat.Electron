@@ -245,7 +245,7 @@ export const Composer = ({
       paddingBlockStart={12}
       // The workspace leaves this room under its composer, so the two line up side by side.
       paddingBlockEnd={20}
-      borderBlockStartWidth={1}
+      borderBlockStartWidth='default'
       borderColor='extra-light'
       onDragOver={handleDragOver}
       onDrop={handleDrop}
@@ -256,7 +256,7 @@ export const Composer = ({
           alignItems='flex-start'
           gap={8}
           paddingInlineStart={8}
-          borderInlineStartWidth={4}
+          borderInlineStartWidth='medium'
           borderColor='light'
           color='hint'
           fontScale='p2'
@@ -273,7 +273,7 @@ export const Composer = ({
             {quote}
           </Box>
           <IconButton
-            tiny
+            size='tiny'
             icon='cross'
             title={t('agent.removeQuote')}
             aria-label={t('agent.removeQuote')}
@@ -326,7 +326,7 @@ export const Composer = ({
           width='full'
           paddingInline={12}
           paddingBlock={16}
-          borderWidth={0}
+          borderWidth='none'
           color='default'
           fontScale='p2'
           value={text}
@@ -376,7 +376,7 @@ export const Composer = ({
           <Box display='flex' alignItems='center' gap={8} minWidth={0}>
             <ButtonGroup small>
               <IconButton
-                small
+                size='small'
                 icon='clip'
                 title={t('agent.attach')}
                 aria-label={t('agent.attach')}
@@ -419,8 +419,8 @@ export const Composer = ({
           <ButtonGroup small>
             {isWorking ? (
               <IconButton
-                small
-                danger
+                variant='danger'
+                size='small'
                 icon='stop'
                 title={t('agent.stop')}
                 aria-label={t('agent.stop')}
@@ -428,9 +428,8 @@ export const Composer = ({
               />
             ) : (
               <IconButton
-                small
-                secondary={canSend}
-                info={canSend}
+                size='small'
+                variant={canSend ? 'info' : undefined}
                 icon='send'
                 title={t('agent.send')}
                 aria-label={t('agent.send')}

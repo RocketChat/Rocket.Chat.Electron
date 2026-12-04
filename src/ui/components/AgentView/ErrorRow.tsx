@@ -16,10 +16,10 @@ export const ErrorRow = ({ entry }: { entry: AgentEntry }) => {
   const isNotice = errorKind === 'notice';
   return (
     <Box
-      p={8}
-      borderRadius={4}
-      bg='tint'
-      borderInlineStartWidth={4}
+      padding={8}
+      borderRadius='medium'
+      backgroundColor='tint'
+      borderInlineStartWidth='medium'
       borderInlineStartStyle='solid'
       borderInlineStartColor={isNotice ? 'stroke-medium' : 'stroke-error'}
       data-agent-error={errorKind}
@@ -33,7 +33,7 @@ export const ErrorRow = ({ entry }: { entry: AgentEntry }) => {
         <Box fontScale='p2' color='default' flexGrow={1}>
           {t(`agent.error.${errorKind}`)}
           {isNotice && (
-            <Box fontScale='p2' color='hint' mbs={4}>
+            <Box fontScale='p2' color='hint' marginBlockStart={4}>
               {entry.text}
             </Box>
           )}
@@ -42,7 +42,7 @@ export const ErrorRow = ({ entry }: { entry: AgentEntry }) => {
       {entry.text && !isNotice && (
         <Details>
           <summary>
-            <Box fontScale='c1' pis={22}>
+            <Box fontScale='c1' paddingInlineStart={22}>
               {t('agent.error.details')}
             </Box>
             <Icon name='chevron-down' size='x16' data-chevron />

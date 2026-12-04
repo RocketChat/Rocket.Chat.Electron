@@ -16,7 +16,7 @@ export const CopyButton = ({ text }: { text: string }) => {
 
   return (
     <IconButton
-      tiny
+      size='tiny'
       icon={hasCopied ? 'check' : 'copy'}
       title={t('agent.copy')}
       aria-label={t('agent.copy')}

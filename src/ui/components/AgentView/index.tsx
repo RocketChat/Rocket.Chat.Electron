@@ -1065,7 +1065,11 @@ export const AgentView = ({
           )}
           {/* In the side panel the list covers the conversation, which stays mounted under it. */}
           {isPanelList && (
-            <Box position='absolute' bg='light' style={{ inset: 0, zIndex: 1 }}>
+            <Box
+              position='absolute'
+              backgroundColor='light'
+              style={{ inset: 0, zIndex: 1 }}
+            >
               {conversationList}
             </Box>
           )}

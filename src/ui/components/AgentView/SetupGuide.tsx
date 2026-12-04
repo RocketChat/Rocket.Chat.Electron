@@ -114,7 +114,7 @@ export const SetupGuide = ({
             flexGrow={1}
             fontScale='p2'
             padding={8}
-            borderRadius={4}
+            borderRadius='medium'
             style={{
               fontFamily: 'monospace',
               backgroundColor: 'var(--rcx-color-surface-tint)',
@@ -124,7 +124,7 @@ export const SetupGuide = ({
             {command}
           </Box>
           <IconButton
-            small
+            size='small'
             icon={hasCopied ? 'check' : 'copy'}
             title={t('agent.copy')}
             aria-label={t('agent.copy')}
@@ -158,7 +158,7 @@ export const SetupGuide = ({
       <Box display='flex' gap={8} flexWrap='wrap'>
         {action && (
           <Button
-            primary
+            variant='primary'
             loading={isInstalling}
             disabled={isChecking}
             onClick={() => void action.onClick()}
@@ -167,7 +167,7 @@ export const SetupGuide = ({
           </Button>
         )}
         <Button
-          primary={!action}
+          variant={action ? undefined : 'primary'}
           loading={isChecking}
           disabled={isInstalling}
           onClick={onCheckAgain}

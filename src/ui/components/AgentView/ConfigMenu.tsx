@@ -379,7 +379,7 @@ export const ConfigMenu = ({
       {tab === item && (
         <Box
           position='absolute'
-          borderInlineStartWidth={3}
+          borderInlineStartWidth='medium'
           borderColor='highlight'
           borderRadius='full'
           aria-hidden='true'
@@ -387,7 +387,7 @@ export const ConfigMenu = ({
         />
       )}
       <IconButton
-        small
+        size='small'
         icon={icon}
         title={title}
         aria-label={title}
@@ -424,8 +424,8 @@ export const ConfigMenu = ({
     <>
       <Button
         ref={reference}
-        small
-        secondary
+        variant='secondary'
+        size='small'
         disabled={disabled}
         aria-haspopup='dialog'
         aria-expanded={isOpen}
@@ -443,386 +443,387 @@ export const ConfigMenu = ({
           <>
             <Backdrop onMouseDown={close} />
             <PanelLayer>
-              <Tile
-                ref={target}
-                elevation='2'
-                padding={0}
-                position='fixed'
-                display='flex'
-                flexDirection='column'
-                overflow='auto'
-              >
-                <Box flexShrink={1} paddingBlock={12}>
-                  <Box
-                    role='dialog'
-                    aria-label={t('agent.model.title')}
-                    display='flex'
-                    flexDirection='column'
-                    style={{
-                      width: 'min(560px, 94vw)',
-                      height: 'min(320px, 70vh)',
-                    }}
-                  >
-                    <Box display='flex' flexGrow={1} style={{ minHeight: 0 }}>
-                      <Box
-                        role='toolbar'
-                        aria-orientation='vertical'
-                        aria-label={t('agent.provider.title')}
-                        display='flex'
-                        flexDirection='column'
-                        gap={4}
-                        padding={6}
-                        borderInlineEndWidth={1}
-                        borderColor='extra-light'
-                        style={{ overflowY: 'auto' }}
-                      >
-                        {tabButton(
-                          'favorites',
-                          t('agent.model.favorites'),
-                          <Icon name='star-filled' size='x20' />
-                        )}
+              <Box ref={target} position='fixed'>
+                <Tile elevation='2' flush>
+                  <Box flexShrink={1} paddingBlock={12}>
+                    <Box
+                      role='dialog'
+                      aria-label={t('agent.model.title')}
+                      display='flex'
+                      flexDirection='column'
+                      style={{
+                        width: 'min(560px, 94vw)',
+                        height: 'min(320px, 70vh)',
+                      }}
+                    >
+                      <Box display='flex' flexGrow={1} style={{ minHeight: 0 }}>
                         <Box
-                          borderBlockEndWidth={1}
+                          role='toolbar'
+                          aria-orientation='vertical'
+                          aria-label={t('agent.provider.title')}
+                          display='flex'
+                          flexDirection='column'
+                          gap={4}
+                          padding={6}
+                          borderInlineEndWidth='default'
                           borderColor='extra-light'
-                          marginBlock={2}
-                        />
-                        {shownProviders.map((item) => {
-                          const { isDisabled, hint } = providerChoice(item);
-                          const name = AGENT_PROVIDER_NAMES[item];
-                          const low = lowLeft(item);
-                          const lowText =
-                            low !== null &&
-                            t('settings.options.agentProvider.usage.left', {
-                              left: low,
-                            });
-                          return tabButton(
-                            item,
-                            hint || lowText
-                              ? `${name}: ${hint || lowText}`
-                              : name,
-                            <AgentLogo provider={item} size={20} />,
-                            isDisabled,
-                            low !== null
-                          );
-                        })}
-                      </Box>
-                      <Box
-                        display='flex'
-                        flexDirection='column'
-                        flexGrow={1}
-                        minWidth={0}
-                        padding={8}
-                        style={{ minHeight: 0 }}
-                      >
-                        <TextInput
-                          ref={searchRef}
-                          small
-                          autoFocus
-                          value={search}
-                          placeholder={t('agent.model.search')}
-                          aria-label={t('agent.model.search')}
-                          aria-controls={listId}
-                          aria-activedescendant={
-                            rows[active]
-                              ? `${listId}-${rows[active].provider}-${rows[active].value}`
-                              : undefined
-                          }
-                          addon={<Icon name='magnifier' size='x16' />}
-                          onChange={(event) => {
-                            setSearch((event.target as HTMLInputElement).value);
-                            setActive(0);
-                          }}
-                          onKeyDown={handleSearchKeyDown}
-                        />
-                        <Box
-                          marginBlockStart={8}
-                          flexGrow={1}
-                          style={{ minHeight: 0, overflowY: 'auto' }}
+                          style={{ overflowY: 'auto' }}
                         >
+                          {tabButton(
+                            'favorites',
+                            t('agent.model.favorites'),
+                            <Icon name='star-filled' size='x20' />
+                          )}
                           <Box
-                            is='ul'
-                            id={listId}
-                            role='listbox'
-                            aria-label={tabTitle}
-                            padding={0}
-                            style={{ listStyle: 'none' }}
-                          >
-                            {rows.map((row, index) => {
-                              const isCurrent =
-                                row.provider === provider &&
-                                row.value === model?.currentValue;
-                              const starred = isFavorite(row);
-                              return (
-                                <Option
-                                  key={`${row.provider}-${row.value}`}
-                                  id={`${listId}-${row.provider}-${row.value}`}
-                                  role='option'
-                                  selected={isCurrent}
-                                  title={row.description ?? undefined}
-                                  focus={index === active}
-                                  onMouseEnter={() => setActive(index)}
-                                  onClick={() => pickModel(row)}
-                                  label={
-                                    <Box
-                                      is='span'
-                                      display='flex'
-                                      alignItems='center'
-                                      gap={8}
-                                    >
-                                      <AgentLogo provider={row.provider} />
-                                      <Box is='span' withTruncatedText>
-                                        {row.name}
-                                      </Box>
-                                      {isCurrent && (
-                                        <Icon name='check' size='x16' />
-                                      )}
-                                    </Box>
-                                  }
-                                >
-                                  <Box
-                                    display='flex'
-                                    alignItems='center'
-                                    gap={4}
-                                    flexShrink={0}
-                                  >
-                                    {/* Every row keeps the star's room, so hovering does not change its height. */}
-                                    <IconButton
-                                      tiny
-                                      style={{
-                                        visibility:
-                                          starred || index === active
-                                            ? 'visible'
-                                            : 'hidden',
-                                      }}
-                                      icon={starred ? 'star-filled' : 'star'}
-                                      title={t(
-                                        starred
-                                          ? 'agent.model.removeFavorite'
-                                          : 'agent.model.addFavorite',
-                                        { model: row.name }
-                                      )}
-                                      aria-label={t(
-                                        starred
-                                          ? 'agent.model.removeFavorite'
-                                          : 'agent.model.addFavorite',
-                                        { model: row.name }
-                                      )}
-                                      onClick={(event) => {
-                                        event.stopPropagation();
-                                        toggleFavorite(row);
-                                      }}
-                                    />
-                                    {index < MAX_SHORTCUTS && (
-                                      <Box
-                                        is='kbd'
-                                        fontScale='c1'
-                                        color='hint'
-                                        backgroundColor='tint'
-                                        borderRadius={4}
-                                        paddingInline={4}
-                                      >
-                                        {shortcutLabel(index)}
-                                      </Box>
-                                    )}
-                                  </Box>
-                                </Option>
-                              );
-                            })}
-                            {rows.length === 0 && (
-                              <Box
-                                is='li'
-                                fontScale='c1'
-                                color='hint'
-                                padding={8}
-                              >
-                                {emptyText}
-                              </Box>
-                            )}
-                          </Box>
+                            borderBlockEndWidth='default'
+                            borderColor='extra-light'
+                            marginBlock={2}
+                          />
+                          {shownProviders.map((item) => {
+                            const { isDisabled, hint } = providerChoice(item);
+                            const name = AGENT_PROVIDER_NAMES[item];
+                            const low = lowLeft(item);
+                            const lowText =
+                              low !== null &&
+                              t('settings.options.agentProvider.usage.left', {
+                                left: low,
+                              });
+                            return tabButton(
+                              item,
+                              hint || lowText
+                                ? `${name}: ${hint || lowText}`
+                                : name,
+                              <AgentLogo provider={item} size={20} />,
+                              isDisabled,
+                              low !== null
+                            );
+                          })}
                         </Box>
-                        {usage && (
-                          <Box
-                            display='flex'
-                            gap={12}
-                            flexShrink={0}
-                            marginBlockStart={8}
-                            paddingInline={8}
-                          >
-                            {usage.windows.map((window) => {
-                              const left = Math.round(100 - window.usedPercent);
-                              const label = windowLabel(window, t);
-                              const summary = [
-                                `${AGENT_PROVIDER_NAMES[usage.provider]} · ${label}`,
-                                t('settings.options.agentProvider.usage.left', {
-                                  left,
-                                }),
-                                window.resetsAt !== null &&
-                                  t(
-                                    'settings.options.agentProvider.usage.resets',
-                                    {
-                                      resets: `${resetsIn(
-                                        window.resetsAt,
-                                        Date.now(),
-                                        i18n.language
-                                      )} (${resetsOn(
-                                        window.resetsAt,
-                                        Date.now(),
-                                        i18n.language
-                                      )})`,
-                                    }
-                                  ),
-                              ]
-                                .filter(Boolean)
-                                .join(' · ');
-                              return (
-                                <Box
-                                  key={`${window.kind}-${window.model ?? ''}`}
-                                  title={summary}
-                                  display='flex'
-                                  flexDirection='column'
-                                  gap={2}
-                                  flexGrow={1}
-                                  flexBasis='0'
-                                  minWidth={0}
-                                >
-                                  <Box
-                                    display='flex'
-                                    justifyContent='space-between'
-                                    gap={4}
-                                    fontScale='c2'
-                                    color='hint'
-                                  >
-                                    {/* A limit of one model has no room for "Weekly · Fable"; the title says it in full. */}
-                                    <Box is='span' withTruncatedText>
-                                      {window.model ?? label}
-                                    </Box>
-                                    <Box is='span' flexShrink={0}>
-                                      {new Intl.NumberFormat(i18n.language, {
-                                        style: 'percent',
-                                      }).format(left / 100)}
-                                    </Box>
-                                  </Box>
-                                  <ProgressBar
-                                    percentage={left}
-                                    variant={
-                                      left <= LOW_LEFT ? 'danger' : 'info'
-                                    }
-                                    aria-label={summary}
-                                  />
-                                </Box>
-                              );
-                            })}
-                          </Box>
-                        )}
-                      </Box>
-                      {effort && (
                         <Box
                           display='flex'
                           flexDirection='column'
-                          flexShrink={0}
+                          flexGrow={1}
+                          minWidth={0}
                           padding={8}
-                          borderInlineStartWidth={1}
-                          borderColor='extra-light'
-                          style={{ width: 168, overflowY: 'auto' }}
+                          style={{ minHeight: 0 }}
                         >
+                          <TextInput
+                            ref={searchRef}
+                            small
+                            autoFocus
+                            value={search}
+                            placeholder={t('agent.model.search')}
+                            aria-label={t('agent.model.search')}
+                            aria-controls={listId}
+                            aria-activedescendant={
+                              rows[active]
+                                ? `${listId}-${rows[active].provider}-${rows[active].value}`
+                                : undefined
+                            }
+                            endAddon={<Icon name='magnifier' size='x16' />}
+                            onChange={(event) => {
+                              setSearch(
+                                (event.target as HTMLInputElement).value
+                              );
+                              setActive(0);
+                            }}
+                            onKeyDown={handleSearchKeyDown}
+                          />
+                          <Box
+                            marginBlockStart={8}
+                            flexGrow={1}
+                            style={{ minHeight: 0, overflowY: 'auto' }}
+                          >
+                            <Box
+                              is='ul'
+                              id={listId}
+                              role='listbox'
+                              aria-label={tabTitle}
+                              padding={0}
+                              style={{ listStyle: 'none' }}
+                            >
+                              {rows.map((row, index) => {
+                                const isCurrent =
+                                  row.provider === provider &&
+                                  row.value === model?.currentValue;
+                                const starred = isFavorite(row);
+                                return (
+                                  <Option
+                                    key={`${row.provider}-${row.value}`}
+                                    id={`${listId}-${row.provider}-${row.value}`}
+                                    role='option'
+                                    selected={isCurrent}
+                                    title={row.description ?? undefined}
+                                    focus={index === active}
+                                    onMouseEnter={() => setActive(index)}
+                                    onClick={() => pickModel(row)}
+                                    label={
+                                      <Box
+                                        is='span'
+                                        display='flex'
+                                        alignItems='center'
+                                        gap={8}
+                                      >
+                                        <AgentLogo provider={row.provider} />
+                                        <Box is='span' withTruncatedText>
+                                          {row.name}
+                                        </Box>
+                                        {isCurrent && (
+                                          <Icon name='check' size='x16' />
+                                        )}
+                                      </Box>
+                                    }
+                                  >
+                                    <Box
+                                      display='flex'
+                                      alignItems='center'
+                                      gap={4}
+                                      flexShrink={0}
+                                    >
+                                      {/* Every row keeps the star's room, so hovering does not change its height. */}
+                                      <IconButton
+                                        size='tiny'
+                                        style={{
+                                          visibility:
+                                            starred || index === active
+                                              ? 'visible'
+                                              : 'hidden',
+                                        }}
+                                        icon={starred ? 'star-filled' : 'star'}
+                                        title={t(
+                                          starred
+                                            ? 'agent.model.removeFavorite'
+                                            : 'agent.model.addFavorite',
+                                          { model: row.name }
+                                        )}
+                                        aria-label={t(
+                                          starred
+                                            ? 'agent.model.removeFavorite'
+                                            : 'agent.model.addFavorite',
+                                          { model: row.name }
+                                        )}
+                                        onClick={(event) => {
+                                          event.stopPropagation();
+                                          toggleFavorite(row);
+                                        }}
+                                      />
+                                      {index < MAX_SHORTCUTS && (
+                                        <Box
+                                          is='kbd'
+                                          fontScale='c1'
+                                          color='hint'
+                                          backgroundColor='tint'
+                                          borderRadius='medium'
+                                          paddingInline={4}
+                                        >
+                                          {shortcutLabel(index)}
+                                        </Box>
+                                      )}
+                                    </Box>
+                                  </Option>
+                                );
+                              })}
+                              {rows.length === 0 && (
+                                <Box
+                                  is='li'
+                                  fontScale='c1'
+                                  color='hint'
+                                  padding={8}
+                                >
+                                  {emptyText}
+                                </Box>
+                              )}
+                            </Box>
+                          </Box>
+                          {usage && (
+                            <Box
+                              display='flex'
+                              gap={12}
+                              flexShrink={0}
+                              marginBlockStart={8}
+                              paddingInline={8}
+                            >
+                              {usage.windows.map((window) => {
+                                const left = Math.round(
+                                  100 - window.usedPercent
+                                );
+                                const label = windowLabel(window, t);
+                                const summary = [
+                                  `${AGENT_PROVIDER_NAMES[usage.provider]} · ${label}`,
+                                  t(
+                                    'settings.options.agentProvider.usage.left',
+                                    {
+                                      left,
+                                    }
+                                  ),
+                                  window.resetsAt !== null &&
+                                    t(
+                                      'settings.options.agentProvider.usage.resets',
+                                      {
+                                        resets: `${resetsIn(
+                                          window.resetsAt,
+                                          Date.now(),
+                                          i18n.language
+                                        )} (${resetsOn(
+                                          window.resetsAt,
+                                          Date.now(),
+                                          i18n.language
+                                        )})`,
+                                      }
+                                    ),
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ');
+                                return (
+                                  <Box
+                                    key={`${window.kind}-${window.model ?? ''}`}
+                                    title={summary}
+                                    display='flex'
+                                    flexDirection='column'
+                                    gap={2}
+                                    flexGrow={1}
+                                    flexBasis='0'
+                                    minWidth={0}
+                                  >
+                                    <Box
+                                      display='flex'
+                                      justifyContent='space-between'
+                                      gap={4}
+                                      fontScale='c2'
+                                      color='hint'
+                                    >
+                                      {/* A limit of one model has no room for "Weekly · Fable"; the title says it in full. */}
+                                      <Box is='span' withTruncatedText>
+                                        {window.model ?? label}
+                                      </Box>
+                                      <Box is='span' flexShrink={0}>
+                                        {new Intl.NumberFormat(i18n.language, {
+                                          style: 'percent',
+                                        }).format(left / 100)}
+                                      </Box>
+                                    </Box>
+                                    <ProgressBar
+                                      percentage={left}
+                                      variant={
+                                        left <= LOW_LEFT ? 'danger' : 'info'
+                                      }
+                                      aria-label={summary}
+                                    />
+                                  </Box>
+                                );
+                              })}
+                            </Box>
+                          )}
+                        </Box>
+                        {effort && (
                           <Box
                             display='flex'
-                            justifyContent='space-between'
-                            gap={8}
-                            paddingInline={8}
-                            paddingBlock={6}
-                            fontScale='c2'
-                            color='hint'
+                            flexDirection='column'
+                            flexShrink={0}
+                            padding={8}
+                            borderInlineStartWidth='default'
+                            borderColor='extra-light'
+                            style={{ width: 168, overflowY: 'auto' }}
                           >
-                            <span>{effort.name}</span>
-                            {model && (
-                              <Box is='span' withTruncatedText>
-                                {currentName(model)}
-                              </Box>
-                            )}
+                            <Box
+                              display='flex'
+                              justifyContent='space-between'
+                              gap={8}
+                              paddingInline={8}
+                              paddingBlock={6}
+                              fontScale='c2'
+                              color='hint'
+                            >
+                              <span>{effort.name}</span>
+                              {model && (
+                                <Box is='span' withTruncatedText>
+                                  {currentName(model)}
+                                </Box>
+                              )}
+                            </Box>
+                            <Box
+                              is='ul'
+                              role='listbox'
+                              aria-label={effort.name}
+                              padding={0}
+                              style={{ listStyle: 'none' }}
+                            >
+                              {effort.options.map((item) => {
+                                const isCurrent =
+                                  item.value === effort.currentValue;
+                                const pick = () =>
+                                  !isCurrent &&
+                                  onChange(provider, effort.id, item.value);
+                                return (
+                                  <Option
+                                    key={item.value}
+                                    role='option'
+                                    selected={isCurrent}
+                                    tabIndex={0}
+                                    label={item.name}
+                                    onClick={pick}
+                                    onKeyDown={choiceKeys(pick)}
+                                  >
+                                    {isCurrent && (
+                                      <Icon name='check' size='x16' />
+                                    )}
+                                  </Option>
+                                );
+                              })}
+                            </Box>
                           </Box>
-                          <Box
-                            is='ul'
-                            role='listbox'
-                            aria-label={effort.name}
-                            padding={0}
-                            style={{ listStyle: 'none' }}
+                        )}
+                      </Box>
+                      <Box
+                        display='flex'
+                        alignItems='center'
+                        justifyContent='space-between'
+                        gap={8}
+                        flexShrink={0}
+                        padding={8}
+                        borderBlockStartWidth='default'
+                        borderColor='extra-light'
+                      >
+                        {speed && speed.options.length === 2 ? (
+                          <ButtonGroup
+                            role='radiogroup'
+                            aria-label={speed.name}
+                            title={speed.description ?? undefined}
                           >
-                            {effort.options.map((item) => {
+                            {speed.options.map((item, index) => {
                               const isCurrent =
-                                item.value === effort.currentValue;
-                              const pick = () =>
-                                !isCurrent &&
-                                onChange(provider, effort.id, item.value);
+                                item.value === speed.currentValue;
                               return (
-                                <Option
+                                <Button
                                   key={item.value}
-                                  role='option'
-                                  selected={isCurrent}
-                                  tabIndex={0}
-                                  label={item.name}
-                                  onClick={pick}
-                                  onKeyDown={choiceKeys(pick)}
+                                  size='small'
+                                  variant={isCurrent ? 'primary' : 'secondary'}
+                                  role='radio'
+                                  aria-checked={isCurrent}
+                                  onClick={() =>
+                                    !isCurrent &&
+                                    onChange(provider, speed.id, item.value)
+                                  }
                                 >
-                                  {isCurrent && (
-                                    <Icon name='check' size='x16' />
-                                  )}
-                                </Option>
+                                  {speedLabels[index]}
+                                </Button>
                               );
                             })}
-                          </Box>
-                        </Box>
-                      )}
-                    </Box>
-                    <Box
-                      display='flex'
-                      alignItems='center'
-                      justifyContent='space-between'
-                      gap={8}
-                      flexShrink={0}
-                      padding={8}
-                      borderBlockStartWidth={1}
-                      borderColor='extra-light'
-                    >
-                      {speed && speed.options.length === 2 ? (
-                        <ButtonGroup
-                          role='radiogroup'
-                          aria-label={speed.name}
-                          title={speed.description ?? undefined}
-                        >
-                          {speed.options.map((item, index) => {
-                            const isCurrent = item.value === speed.currentValue;
-                            return (
-                              <Button
-                                key={item.value}
-                                small
-                                primary={isCurrent}
-                                secondary={!isCurrent}
-                                role='radio'
-                                aria-checked={isCurrent}
-                                onClick={() =>
-                                  !isCurrent &&
-                                  onChange(provider, speed.id, item.value)
-                                }
-                              >
-                                {speedLabels[index]}
-                              </Button>
-                            );
-                          })}
-                        </ButtonGroup>
-                      ) : (
-                        <span />
-                      )}
-                      <RuntimeModeMenu
-                        provider={provider}
-                        mode={runtimeMode}
-                        disabled={disabled}
-                        onChange={onRuntimeModeChange}
-                      />
+                          </ButtonGroup>
+                        ) : (
+                          <span />
+                        )}
+                        <RuntimeModeMenu
+                          provider={provider}
+                          mode={runtimeMode}
+                          disabled={disabled}
+                          onChange={onRuntimeModeChange}
+                        />
+                      </Box>
                     </Box>
                   </Box>
-                </Box>
-              </Tile>
+                </Tile>
+              </Box>
             </PanelLayer>
           </>,
           document.body

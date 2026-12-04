@@ -96,11 +96,11 @@ export const ToolRow = ({ entry }: { entry: AgentEntry }) => {
       )}
       {isFailed && data.error && (
         <Box
-          mbs={4}
-          p={8}
-          borderRadius={4}
-          bg='tint'
-          borderInlineStartWidth={4}
+          marginBlockStart={4}
+          padding={8}
+          borderRadius='medium'
+          backgroundColor='tint'
+          borderInlineStartWidth='medium'
           borderInlineStartStyle='solid'
           borderInlineStartColor='stroke-error'
           color='danger'
@@ -109,7 +109,7 @@ export const ToolRow = ({ entry }: { entry: AgentEntry }) => {
           <Box
             is='pre'
             fontScale='c1'
-            mb={0}
+            marginBlock={0}
             style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
           >
             {data.error}

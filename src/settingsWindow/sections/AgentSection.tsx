@@ -178,8 +178,8 @@ export const AgentSection = () => {
             {settings.starterPrompts !== undefined && (
               <Box>
                 <Button
-                  small
-                  secondary
+                  variant='secondary'
+                  size='small'
                   icon='refresh'
                   onClick={() => change({ starterPrompts: undefined })}
                 >

@@ -75,8 +75,8 @@ export const CredentialsForm = ({
       </Box>
       <Box>
         <Button
-          secondary
-          small
+          variant='secondary'
+          size='small'
           icon='new-window'
           onClick={() =>
             void invoke(
@@ -114,7 +114,7 @@ export const CredentialsForm = ({
       <Box display='flex' justifyContent='flex-end'>
         <Button
           type='submit'
-          primary
+          variant='primary'
           loading={isSaving}
           disabled={isSaving || !userId.trim() || !token.trim()}
         >

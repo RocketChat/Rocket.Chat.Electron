@@ -28,8 +28,8 @@ export const PermissionRow = ({
       flexDirection='column'
       gap={8}
       padding={12}
-      borderRadius={8}
-      borderWidth={1}
+      borderRadius='large'
+      borderWidth='default'
       borderColor={isWaiting ? 'highlight' : 'light'}
       color='default'
     >
@@ -44,9 +44,8 @@ export const PermissionRow = ({
           {sortPermissionOptions(data.options ?? []).map((option) => (
             <Button
               key={option.optionId}
-              small
-              primary={option.kind === 'allow_once'}
-              secondary={option.kind !== 'allow_once'}
+              size='small'
+              variant={option.kind === 'allow_once' ? 'primary' : 'secondary'}
               disabled={isResponding}
               onClick={() => onRespond(requestId, option.optionId)}
             >

@@ -198,7 +198,7 @@ export const ConversationList = ({
       flexDirection='column'
       gap={8}
       padding={12}
-      borderInlineEndWidth={fill ? 0 : 1}
+      borderInlineEndWidth={fill ? 'none' : 'default'}
       borderColor='extra-light'
       style={
         fill
@@ -228,13 +228,13 @@ export const ConversationList = ({
           value={search}
           placeholder={t('agent.search.placeholder')}
           aria-label={t('agent.search.placeholder')}
-          addon={<Icon name='magnifier' size='x16' />}
+          endAddon={<Icon name='magnifier' size='x16' />}
           onChange={(event) =>
             setSearch((event.target as HTMLInputElement).value)
           }
         />
         <IconButton
-          small
+          size='small'
           icon='edit-rounded'
           title={t('agent.newConversation')}
           aria-label={t('agent.newConversation')}
@@ -385,20 +385,19 @@ export const ConversationList = ({
                     </Box>
                     {/* Where the user was when the conversation started, as conversations can share a title. */}
                     {conversation.place && (
-                      <Tag
-                        icon={
-                          <Icon
-                            name={viewIcon(conversation.place.link)}
-                            size='x12'
-                          />
-                        }
-                        title={conversation.place.label}
-                        flexShrink={1}
-                        minWidth={0}
-                        withTruncatedText
-                      >
-                        {conversation.place.label}
-                      </Tag>
+                      <Box display='flex' flexShrink={1} minWidth={0}>
+                        <Tag
+                          icon={
+                            <Icon
+                              name={viewIcon(conversation.place.link)}
+                              size='x12'
+                            />
+                          }
+                          title={conversation.place.label}
+                        >
+                          {conversation.place.label}
+                        </Tag>
+                      </Box>
                     )}
                     <Box
                       is='span'

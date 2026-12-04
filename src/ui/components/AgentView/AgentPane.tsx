@@ -95,7 +95,7 @@ export const AgentPane = () => {
         // In the full view a wide line, such as a row of starter prompts, must not push it past the window.
         flexShrink={isFull ? 1 : 0}
         flexGrow={isFull ? 1 : 0}
-        bg='light'
+        backgroundColor='light'
         style={{
           ...(isFull
             ? { minWidth: 0 }
@@ -124,7 +124,7 @@ export const AgentPane = () => {
           headerActions={
             <>
               <IconButton
-                small
+                size='small'
                 icon={isFull ? 'arrow-collapse' : 'arrow-expand'}
                 title={t(isFull ? 'agent.showAsPanel' : 'agent.expandPanel')}
                 aria-label={t(
@@ -135,7 +135,7 @@ export const AgentPane = () => {
                 }
               />
               <IconButton
-                small
+                size='small'
                 icon='new-window'
                 title={t('agent.openInWindow')}
                 aria-label={t('agent.openInWindow')}
@@ -147,7 +147,7 @@ export const AgentPane = () => {
                 }
               />
               <IconButton
-                small
+                size='small'
                 icon='cross'
                 title={t('agent.closePanel')}
                 aria-label={t('agent.closePanel')}

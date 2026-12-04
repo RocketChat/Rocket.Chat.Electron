@@ -79,8 +79,8 @@ export const RuntimeModeMenu = ({
     <>
       <Button
         ref={reference}
-        tiny
-        secondary
+        variant='secondary'
+        size='tiny'
         icon={modeIcon(mode)}
         disabled={disabled}
         aria-haspopup='listbox'

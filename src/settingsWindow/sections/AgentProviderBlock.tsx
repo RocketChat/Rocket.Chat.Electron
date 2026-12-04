@@ -166,7 +166,7 @@ export const AgentProviderBlock = ({
             {settings.enabled && (
               <>
                 <IconButton
-                  small
+                  size='small'
                   icon='refresh'
                   title={t(`${key}.checkAgain`)}
                   aria-label={t(`${key}.checkAgainAgent`, { agent })}
@@ -174,7 +174,7 @@ export const AgentProviderBlock = ({
                   onClick={onCheckAgain}
                 />
                 <IconButton
-                  small
+                  size='small'
                   icon='customize'
                   pressed={showOptions}
                   title={t(`${key}.options`)}

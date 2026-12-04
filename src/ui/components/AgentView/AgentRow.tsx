@@ -28,7 +28,7 @@ export const AgentRow = ({
       <Box display='flex' gap={4}>
         <CopyButton text={entry.text} />
         <IconButton
-          tiny
+          size='tiny'
           icon='reply'
           title={t('agent.reply')}
           aria-label={t('agent.reply')}

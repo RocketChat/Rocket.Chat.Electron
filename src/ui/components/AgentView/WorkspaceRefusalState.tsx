@@ -86,7 +86,10 @@ export const WorkspaceRefusalState = ({
               {t('agent.accountMismatch.replaceToken')}
             </StatesAction>
           )}
-          <StatesAction primary={refusal !== 'token'} onClick={onCheckAgain}>
+          <StatesAction
+            variant={refusal === 'token' ? undefined : 'primary'}
+            onClick={onCheckAgain}
+          >
             {t('agent.workspaceAccess.checkAgain')}
           </StatesAction>
         </StatesActions>

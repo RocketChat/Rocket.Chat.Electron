@@ -170,14 +170,14 @@ export const OpenViewChip = ({
         height={28}
         paddingInlineStart={8}
         paddingInlineEnd={4}
-        borderRadius={4}
+        borderRadius='medium'
         fontScale='p2'
         title={view.link}
       >
         {content}
         <IconButton
-          tiny
-          primary
+          variant='primary'
+          size='tiny'
           icon='cross'
           title={t('agent.view.remove')}
           aria-label={`${t('agent.view.remove')}: ${view.label}`}

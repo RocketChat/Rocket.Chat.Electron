@@ -60,11 +60,11 @@ export const AttachedImages = ({
               insetBlockStart={4}
               insetInlineEnd={4}
               borderRadius='full'
-              bg='light'
+              backgroundColor='light'
               elevation='1'
             >
               <IconButton
-                mini
+                size='mini'
                 icon='cross'
                 title={t('agent.attachment.remove')}
                 aria-label={t('agent.attachment.remove')}

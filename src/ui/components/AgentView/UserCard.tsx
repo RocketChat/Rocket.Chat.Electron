@@ -3,7 +3,7 @@ import {
   Box,
   Button,
   Icon,
-  Position,
+  PositionAnimated,
   Skeleton,
   StatusBullet,
   Tile,
@@ -168,7 +168,8 @@ const UserCard = ({
   const presence = card?.status ? t(`tray.presence.${card.status}`) : null;
 
   return (
-    <Position
+    <PositionAnimated
+      visible='visible'
       anchor={anchorRef as RefObject<Element>}
       placement='bottom-start'
       margin={4}
@@ -199,8 +200,8 @@ const UserCard = ({
                   flexShrink={0}
                   width='x36'
                   height='x36'
-                  borderRadius={4}
-                  bg='tint'
+                  borderRadius='medium'
+                  backgroundColor='tint'
                 />
               )}
               <Box
@@ -288,14 +289,14 @@ const UserCard = ({
                 </Box>
               )}
             {card?.directMessageUrl && (
-              <Button small icon='balloon' onClick={openDirectMessage}>
+              <Button size='small' icon='balloon' onClick={openDirectMessage}>
                 {t('agent.userCard.directMessage')}
               </Button>
             )}
           </Box>
         </Tile>
       </Box>
-    </Position>
+    </PositionAnimated>
   );
 };
 

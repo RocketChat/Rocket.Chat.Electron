@@ -54,7 +54,7 @@ export const AgentButton = ({ tiny = false }: AgentButtonProps) => {
       data-active={isAgentWorking || isAgentWaiting || hasAgentUnread}
     >
       <IconButton
-        {...(tiny ? { tiny: true } : { medium: true })}
+        size={tiny ? 'tiny' : 'medium'}
         icon={
           <AgentActivityGlyph
             size={tiny ? 'x16' : 'x24'}

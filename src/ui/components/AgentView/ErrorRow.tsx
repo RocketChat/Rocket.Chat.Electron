@@ -15,12 +15,13 @@ export const ErrorRow = ({ entry }: { entry: AgentEntry }) => {
   };
   const isNotice = errorKind === 'notice';
   return (
+    // The title is one cut line, so only the notice's short heading goes there; a failure's sentence goes in the body.
     <Callout
       type={isNotice ? 'info' : 'danger'}
-      title={t(`agent.error.${errorKind}`)}
+      title={isNotice ? t('agent.error.notice') : undefined}
       data-agent-error={errorKind}
     >
-      {isNotice && entry.text}
+      {isNotice ? entry.text : t(`agent.error.${errorKind}`)}
       {entry.text && !isNotice && (
         <Details>
           <summary>

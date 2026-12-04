@@ -93,7 +93,7 @@ const js = (value) =>
 
 const COMPOSER = `document.querySelector('[data-agent-panel] textarea')`;
 const conversationRow = (text) =>
-  `[...document.querySelectorAll('ul[aria-label="Conversations"] > li button')].find((b) => visible(b) && b.innerText.includes(${js(text)}))`;
+  `[...document.querySelectorAll('ul[aria-label="Conversations"] > li [role=button]')].find((b) => visible(b) && b.innerText.includes(${js(text)}))`;
 const SEPARATOR = `document.querySelector('[role=separator][aria-label="Resize the agent panel"]')`;
 const demoTitle = (t) => `Demo ${t.runId}: direct messages with @${t.opt.user}`;
 const firstPromptRow = (t) => conversationRow(t.opt.prompt.slice(0, 18));

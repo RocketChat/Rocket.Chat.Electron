@@ -18,6 +18,8 @@ const renderLog = (contentHeight: number) => {
       <TranscriptLog
         conversationId='conversation'
         entries={[]}
+        agent='claude'
+        user={null}
         isWorking={false}
         respondingRequests={new Set()}
         onRespondToPermission={jest.fn()}

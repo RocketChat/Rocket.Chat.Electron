@@ -245,8 +245,6 @@ export const Composer = ({
       paddingBlockStart={12}
       // The workspace leaves this room under its composer, so the two line up side by side.
       paddingBlockEnd={20}
-      borderBlockStartWidth='default'
-      borderColor='extra-light'
       onDragOver={handleDragOver}
       onDrop={handleDrop}
     >

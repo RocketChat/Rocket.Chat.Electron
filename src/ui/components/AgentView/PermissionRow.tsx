@@ -1,4 +1,4 @@
-import { Box, Button, Icon } from '@rocket.chat/fuselage';
+import { Box, Button, ButtonGroup, Icon } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
 import type { AgentEntry } from '../../../agent/common';
@@ -11,6 +11,7 @@ type PermissionRowProps = {
   onRespond: (requestId: string, optionId: string | null) => void;
 };
 
+/** The agent's question and its answers as buttons, like the actions of an app's message. */
 export const PermissionRow = ({
   entry,
   isResponding,
@@ -23,24 +24,21 @@ export const PermissionRow = ({
   const chosen = data.options?.find(({ kind }) => kind === data.status);
 
   return (
-    <Box
-      display='flex'
-      flexDirection='column'
-      gap={8}
-      padding={12}
-      borderRadius='large'
-      borderWidth='default'
-      borderColor={isWaiting ? 'highlight' : 'light'}
-      color='default'
-    >
-      <Box display='flex' alignItems='center' gap={6} fontScale='p2b'>
+    <Box display='flex' flexDirection='column' gap={8}>
+      <Box
+        display='flex'
+        alignItems='center'
+        gap={6}
+        fontScale='p2'
+        color='default'
+      >
         <Icon name='shield' size='x16' />
         <Box minWidth={0} style={{ overflowWrap: 'anywhere' }}>
           {entry.text}
         </Box>
       </Box>
       {isWaiting ? (
-        <Box display='flex' flexWrap='wrap' gap={8}>
+        <ButtonGroup wrap>
           {sortPermissionOptions(data.options ?? []).map((option) => (
             <Button
               key={option.optionId}
@@ -52,7 +50,7 @@ export const PermissionRow = ({
               {option.name}
             </Button>
           ))}
-        </Box>
+        </ButtonGroup>
       ) : (
         <Box fontScale='c1' color='hint'>
           {chosen

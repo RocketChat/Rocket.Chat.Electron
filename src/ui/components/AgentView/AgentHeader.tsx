@@ -1,4 +1,10 @@
-import { Box, IconButton } from '@rocket.chat/fuselage';
+import {
+  ContextualbarAction,
+  ContextualbarActions,
+  ContextualbarHeader,
+  ContextualbarIcon,
+  ContextualbarTitle,
+} from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,6 +17,7 @@ type AgentHeaderProps = {
   actions: ReactNode;
 };
 
+/** The header of a contextual bar, as the workspace's thread list and thread have. */
 export const AgentHeader = ({
   title,
   isPanelList,
@@ -21,41 +28,34 @@ export const AgentHeader = ({
 }: AgentHeaderProps) => {
   const { t } = useTranslation();
   return (
-    <Box
-      display='flex'
-      alignItems='center'
-      gap={8}
-      paddingInline={16}
-      paddingBlock={8}
-      borderBlockEndWidth='default'
-      borderColor='extra-light'
-      color='default'
-    >
+    <ContextualbarHeader>
       {/* In the side panel the list and a conversation take turns, as the thread list and a thread do. */}
-      {isPanelConversation && (
-        <IconButton
-          size='small'
-          icon='arrow-back'
+      {isPanelConversation ? (
+        <ContextualbarAction
+          name='arrow-back'
           title={t('agent.conversations')}
           aria-label={t('agent.conversations')}
           onClick={onOpenList}
         />
+      ) : (
+        <ContextualbarIcon name='stars' />
       )}
-      <Box fontScale='p2b' flexGrow={1} withTruncatedText>
+      <ContextualbarTitle>
         {isPanelList
           ? t('agent.conversations')
           : title || t('agent.newConversation')}
-      </Box>
-      {isPanelConversation && (
-        <IconButton
-          size='small'
-          icon='edit-rounded'
-          title={t('agent.newConversation')}
-          aria-label={t('agent.newConversation')}
-          onClick={onNew}
-        />
-      )}
-      {actions}
-    </Box>
+      </ContextualbarTitle>
+      <ContextualbarActions>
+        {isPanelConversation && (
+          <ContextualbarAction
+            name='edit-rounded'
+            title={t('agent.newConversation')}
+            aria-label={t('agent.newConversation')}
+            onClick={onNew}
+          />
+        )}
+        {actions}
+      </ContextualbarActions>
+    </ContextualbarHeader>
   );
 };

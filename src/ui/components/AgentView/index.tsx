@@ -65,6 +65,7 @@ import {
   formatTurnElapsed,
   turnStartedAt,
 } from './transcript';
+import { useAccountUser } from './useAccountUser';
 
 // The conversation list never takes more than half the view; its style caps that.
 const MIN_LIST_WIDTH = 200;
@@ -398,6 +399,12 @@ export const AgentView = ({
     viewWebContentsId,
     reloadConversations,
   ]);
+
+  // Who writes the prompts, for the name and the avatar on them.
+  const accountUser = useAccountUser(
+    workspaceUrl,
+    hasCredentials === true && !accountMismatch && !!isViewLoggedIn
+  );
 
   const { refusal, checkAgain } = useWorkspaceRefusal(
     workspaceUrl,
@@ -898,10 +905,12 @@ export const AgentView = ({
   );
 
   return (
+    // The text color a Contextualbar gives its header and content.
     <Box
       display='flex'
       flexDirection='row'
       flexGrow={1}
+      color='default'
       style={{ minHeight: 0, minWidth: 0 }}
     >
       {isListOpen && !isNarrow && (
@@ -952,6 +961,8 @@ export const AgentView = ({
                 <TranscriptLog
                   conversationId={selectedId}
                   entries={entries}
+                  agent={selected?.agent ?? shownProvider}
+                  user={accountUser}
                   isWorking={isWorking}
                   respondingRequests={respondingRequests}
                   onRespondToPermission={respondToPermission}
@@ -1077,7 +1088,7 @@ export const AgentView = ({
           {isPanelList && (
             <Box
               position='absolute'
-              backgroundColor='light'
+              backgroundColor='room'
               style={{ inset: 0, zIndex: 1 }}
             >
               {conversationList}

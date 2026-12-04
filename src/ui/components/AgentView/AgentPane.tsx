@@ -1,5 +1,5 @@
 import { Global } from '@emotion/react';
-import { Box, IconButton } from '@rocket.chat/fuselage';
+import { Box, ContextualbarAction } from '@rocket.chat/fuselage';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
@@ -95,7 +95,7 @@ export const AgentPane = () => {
         // In the full view a wide line, such as a row of starter prompts, must not push it past the window.
         flexShrink={isFull ? 1 : 0}
         flexGrow={isFull ? 1 : 0}
-        backgroundColor='light'
+        backgroundColor='room'
         style={{
           ...(isFull
             ? { minWidth: 0 }
@@ -123,9 +123,8 @@ export const AgentPane = () => {
           followsWorkspace={!isFull}
           headerActions={
             <>
-              <IconButton
-                size='small'
-                icon={isFull ? 'arrow-collapse' : 'arrow-expand'}
+              <ContextualbarAction
+                name={isFull ? 'arrow-collapse' : 'arrow-expand'}
                 title={t(isFull ? 'agent.showAsPanel' : 'agent.expandPanel')}
                 aria-label={t(
                   isFull ? 'agent.showAsPanel' : 'agent.expandPanel'
@@ -134,9 +133,8 @@ export const AgentPane = () => {
                   dispatch({ type: AGENT_PANEL_EXPANDED_SET, payload: !isFull })
                 }
               />
-              <IconButton
-                size='small'
-                icon='new-window'
+              <ContextualbarAction
+                name='new-window'
                 title={t('agent.openInWindow')}
                 aria-label={t('agent.openInWindow')}
                 onClick={() =>
@@ -146,9 +144,8 @@ export const AgentPane = () => {
                   })
                 }
               />
-              <IconButton
-                size='small'
-                icon='cross'
+              <ContextualbarAction
+                name='cross'
                 title={t('agent.closePanel')}
                 aria-label={t('agent.closePanel')}
                 onClick={() =>

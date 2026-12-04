@@ -1,4 +1,4 @@
-import { IconButton } from '@rocket.chat/fuselage';
+import { MessageToolbarItem } from '@rocket.chat/fuselage';
 import { clipboard } from 'electron';
 import { useTranslation } from 'react-i18next';
 
@@ -15,8 +15,7 @@ export const CopyButton = ({ text }: { text: string }) => {
   };
 
   return (
-    <IconButton
-      size='tiny'
+    <MessageToolbarItem
       icon={hasCopied ? 'check' : 'copy'}
       title={t('agent.copy')}
       aria-label={t('agent.copy')}

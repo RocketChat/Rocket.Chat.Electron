@@ -5,6 +5,7 @@ import {
   foldTurns,
   formatTurnElapsed,
   groupToolRuns,
+  layoutMessages,
   permissionRequestId,
   sortPermissionOptions,
   turnStartedAt,
@@ -321,5 +322,47 @@ describe('withViewRooms', () => {
 
     expect(named.data).toMatchObject({ room: 'From the result' });
     expect((other.data as { room?: string }).room).toBeUndefined();
+  });
+});
+
+describe('layoutMessages', () => {
+  const at = (kind: AgentEntry['kind'], createdAt: number): AgentEntry => ({
+    kind,
+    ref: null,
+    text: kind,
+    data: null,
+    createdAt,
+  });
+  const day1 = new Date(2026, 11, 3, 10).getTime();
+  const day2 = new Date(2026, 11, 4, 10).getTime();
+
+  it('groups a turn under one header per author and starts a new header on a new day', () => {
+    const layout = layoutMessages([
+      { entry: at('user', day1) },
+      { work: [{ entry: at('tool', day1 + 1) }], ms: 5 },
+      { entry: at('agent', day1 + 2) },
+      { entry: at('user', day1 + 3) },
+      { entry: at('agent', day2) },
+    ]);
+    expect(
+      layout.map(({ author, startsDay, sequential }) => [
+        author,
+        startsDay,
+        sequential,
+      ])
+    ).toEqual([
+      ['user', true, false],
+      ['agent', false, false],
+      ['agent', false, true],
+      ['user', false, false],
+      ['agent', true, false],
+    ]);
+  });
+
+  it('takes the time of a folded item from its first entry', () => {
+    expect(
+      layoutMessages([{ tools: [at('tool', day1), at('tool', day2)] }])[0]
+        .createdAt
+    ).toBe(day1);
   });
 });

@@ -1,14 +1,25 @@
-import { Box, Button } from '@rocket.chat/fuselage';
+import {
+  Box,
+  Bubble,
+  MessageDivider,
+  MessageToolbarItem,
+} from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { AgentEntry } from '../../../agent/common';
+import type { AgentEntry, AgentProvider } from '../../../agent/common';
+import { AGENT_PROVIDER_NAMES } from '../../../agent/common';
+import { CopyButton } from './CopyButton';
 import { ToolGroupRow } from './ToolGroupRow';
 import { TranscriptRow } from './TranscriptRow';
 import { WorkRow } from './WorkRow';
+import { AgentAvatar } from './layout/AgentAvatar';
+import { TranscriptMessage } from './layout/TranscriptMessage';
+import { UserAvatar } from './layout/UserAvatar';
 import type { TranscriptItem } from './transcript';
-import { foldTurns, withViewRooms } from './transcript';
+import { foldTurns, layoutMessages, withViewRooms } from './transcript';
+import type { AccountUser } from './useAccountUser';
 
 // Within this distance of the end the view still counts as following the stream.
 const FOLLOW_ZONE_PX = 48;
@@ -16,6 +27,10 @@ const FOLLOW_ZONE_PX = 48;
 type TranscriptLogProps = {
   conversationId: string | null;
   entries: AgentEntry[];
+  /** The agent of the conversation, which writes its answers. */
+  agent: AgentProvider;
+  /** The user of the workspace's token, who writes the prompts. */
+  user: AccountUser | null;
   /** The last turn still runs, so its work stays unfolded. */
   isWorking: boolean;
   respondingRequests: ReadonlySet<string>;
@@ -28,19 +43,21 @@ type TranscriptLogProps = {
 export const TranscriptLog = ({
   conversationId,
   entries,
+  agent,
+  user,
   isWorking,
   respondingRequests,
   onRespondToPermission,
   onReply,
   children,
 }: TranscriptLogProps) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const scroller = useRef<HTMLDivElement>(null);
   const isFollowing = useRef(true);
   // True while the reader is above the follow zone, so the jump control shows.
   const [isAway, setIsAway] = useState(false);
-  const items = useMemo(
-    () => foldTurns(withViewRooms(entries), isWorking),
+  const messages = useMemo(
+    () => layoutMessages(foldTurns(withViewRooms(entries), isWorking)),
     [entries, isWorking]
   );
 
@@ -79,8 +96,26 @@ export const TranscriptLog = ({
         conversationId={conversationId}
         respondingRequests={respondingRequests}
         onRespondToPermission={onRespondToPermission}
-        onReply={onReply}
       />
+    );
+  };
+
+  // A prompt and an answer can be copied; an answer can also be quoted in the next prompt.
+  const actionsFor = (item: TranscriptItem): ReactNode => {
+    if (!('entry' in item)) return undefined;
+    const { kind, text } = item.entry;
+    if (kind === 'user') return <CopyButton text={text} />;
+    if (kind !== 'agent') return undefined;
+    return (
+      <>
+        <CopyButton text={text} />
+        <MessageToolbarItem
+          icon='reply'
+          title={t('agent.reply')}
+          aria-label={t('agent.reply')}
+          onClick={() => onReply(text)}
+        />
+      </>
     );
   };
 
@@ -102,6 +137,8 @@ export const TranscriptLog = ({
     element.scrollTop = element.scrollHeight;
   };
 
+  const agentName = AGENT_PROVIDER_NAMES[agent];
+
   return (
     <Box
       display='flex'
@@ -118,14 +155,38 @@ export const TranscriptLog = ({
         flexGrow={1}
         style={{ overflowY: 'auto', minHeight: 0 }}
       >
-        <Box
-          display='flex'
-          flexDirection='column'
-          gap={12}
-          padding={16}
-          style={{ maxWidth: 820, marginInline: 'auto' }}
-        >
-          {items.map(renderItem)}
+        <Box display='flex' flexDirection='column' paddingBlock={8}>
+          {messages.map(
+            ({ item, author, createdAt, startsDay, sequential }, index) => (
+              <Box key={index} display='flex' flexDirection='column'>
+                {startsDay && (
+                  <MessageDivider>
+                    {new Date(createdAt).toLocaleDateString(i18n.language, {
+                      dateStyle: 'medium',
+                    })}
+                  </MessageDivider>
+                )}
+                <TranscriptMessage
+                  avatar={
+                    author === 'user' ? (
+                      <UserAvatar url={user?.avatar} />
+                    ) : (
+                      <AgentAvatar provider={agent} />
+                    )
+                  }
+                  name={
+                    author === 'user' ? user?.name ?? user?.username : agentName
+                  }
+                  role={author === 'agent' ? t('agent.title') : undefined}
+                  createdAt={createdAt}
+                  sequential={sequential}
+                  actions={actionsFor(item)}
+                >
+                  {renderItem(item, index)}
+                </TranscriptMessage>
+              </Box>
+            )
+          )}
           {children}
         </Box>
       </Box>
@@ -138,15 +199,9 @@ export const TranscriptLog = ({
             transform: 'translateX(-50%)',
           }}
         >
-          <Button
-            variant='secondary'
-            size='small'
-            icon='arrow-down'
-            aria-label={t('agent.jumpToLatest')}
-            onClick={jumpToLatest}
-          >
+          <Bubble icon='arrow-down' onClick={jumpToLatest}>
             {t('agent.jumpToLatest')}
-          </Button>
+          </Bubble>
         </Box>
       )}
     </Box>

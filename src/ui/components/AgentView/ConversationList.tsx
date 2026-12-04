@@ -1,7 +1,20 @@
 import {
   Box,
+  ContextualbarEmptyContent,
+  ContextualbarSection,
   Icon,
   IconButton,
+  Message,
+  MessageBody,
+  MessageContainer,
+  MessageContainerFixed,
+  MessageHeader,
+  MessageLeftContainer,
+  MessageName,
+  MessageNameContainer,
+  MessageStatusIndicator,
+  MessageStatusIndicatorItem,
+  MessageTimestamp,
   Option,
   SelectLegacy,
   Tag,
@@ -9,7 +22,7 @@ import {
 } from '@rocket.chat/fuselage';
 import type { OptionProps } from '@rocket.chat/fuselage';
 import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
-import type { MouseEvent } from 'react';
+import type { KeyboardEvent, MouseEvent } from 'react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
@@ -26,7 +39,8 @@ import { DEFAULT_AGENT_LIST_WIDTH } from '../../reducers/agentListWidth';
 import { AgentActivityGlyph } from './AgentActivityGlyph';
 import { viewIcon } from './OpenView';
 import { WorkspaceIcon } from './WorkspaceIcon';
-import { ACTIVITY_BLUE, ActivityDot, ConversationCard } from './styles';
+import { AgentAvatar } from './layout/AgentAvatar';
+import { ACTIVITY_BLUE, ActivityDot } from './styles';
 
 const UNITS: [string, number][] = [
   ['week', 7 * 86_400_000],
@@ -196,8 +210,6 @@ export const ConversationList = ({
     <Box
       display='flex'
       flexDirection='column'
-      gap={8}
-      padding={12}
       borderInlineEndWidth={fill ? 'none' : 'default'}
       borderColor='extra-light'
       style={
@@ -206,247 +218,250 @@ export const ConversationList = ({
           : { width, minWidth: 0, maxWidth: '50%', flexShrink: 0, minHeight: 0 }
       }
     >
-      {/* The Select grows to fill a flex column; its own row keeps its height. */}
-      {/* The legacy Select's chevron takes the text color around it. */}
-      {onSelectWorkspace && (
-        <Box display='flex' flexShrink={0} color='default'>
-          <SelectLegacy
-            // It keeps its own value; a new key follows a change from outside, such as a hand-off.
-            key={workspaceUrl}
-            aria-label={t('agent.workspace')}
-            options={workspaces.map(({ url, title }) => [url, title])}
-            value={workspaceUrl ?? undefined}
-            onChange={onSelectWorkspace}
-            renderItem={renderWorkspaceOption}
-            renderSelected={renderSelectedWorkspace}
-          />
-        </Box>
-      )}
-      <Box display='flex' alignItems='center' gap={4} flexShrink={0}>
-        <TextInput
-          small
-          value={search}
-          placeholder={t('agent.search.placeholder')}
-          aria-label={t('agent.search.placeholder')}
-          endAddon={<Icon name='magnifier' size='x16' />}
-          onChange={(event) =>
-            setSearch((event.target as HTMLInputElement).value)
-          }
-        />
-        <IconButton
-          size='small'
-          icon='edit-rounded'
-          title={t('agent.newConversation')}
-          aria-label={t('agent.newConversation')}
-          onClick={onNew}
-        />
-      </Box>
-      <Box
-        is='ul'
-        aria-label={t('agent.conversations')}
-        display='flex'
-        flexDirection='column'
-        gap={4}
-        margin={0}
-        padding={0}
-        style={{ listStyle: 'none', overflowY: 'auto', minHeight: 0 }}
-      >
-        {shown.length === 0 && (
-          <Box is='li' fontScale='c1' color='hint' paddingBlock={8}>
-            {t(term ? 'agent.search.none' : 'agent.noConversations')}
+      {/* The search and the filter over the list, as over the workspace's thread list. */}
+      <ContextualbarSection>
+        <Box
+          display='flex'
+          flexDirection='column'
+          gap={8}
+          flexGrow={1}
+          minWidth={0}
+        >
+          {/* The legacy Select's chevron takes the text color around it. */}
+          {onSelectWorkspace && (
+            <Box display='flex' color='default'>
+              <SelectLegacy
+                // It keeps its own value; a new key follows a change from outside, such as a hand-off.
+                key={workspaceUrl}
+                aria-label={t('agent.workspace')}
+                options={workspaces.map(({ url, title }) => [url, title])}
+                value={workspaceUrl ?? undefined}
+                onChange={onSelectWorkspace}
+                renderItem={renderWorkspaceOption}
+                renderSelected={renderSelectedWorkspace}
+              />
+            </Box>
+          )}
+          <Box display='flex' alignItems='center' gap={4}>
+            <TextInput
+              small
+              value={search}
+              placeholder={t('agent.search.placeholder')}
+              aria-label={t('agent.search.placeholder')}
+              endAddon={<Icon name='magnifier' size='x16' />}
+              onChange={(event) =>
+                setSearch((event.target as HTMLInputElement).value)
+              }
+            />
+            <IconButton
+              size='small'
+              icon='edit-rounded'
+              title={t('agent.newConversation')}
+              aria-label={t('agent.newConversation')}
+              onClick={onNew}
+            />
           </Box>
-        )}
-        {shown.map((conversation) => {
-          const isSelected = conversation.id === selectedId;
-          const status = statuses[conversation.id]?.status;
-          const isWorking = activity[conversation.id]?.state === 'working';
-          const isWaiting = activity[conversation.id]?.state === 'waiting';
-          const isUnread = activity[conversation.id]?.state === 'unread';
-          const isError = !isWorking && !isWaiting && status === 'error';
-          const statusText =
-            (isWaiting && t('agent.activity.waiting')) ||
-            (isWorking && t('agent.activity.working')) ||
-            (isError && t('agent.status.error')) ||
-            (isUnread && t('agent.activity.unread')) ||
-            null;
-          return (
-            <ConversationCard key={conversation.id} data-selected={isSelected}>
-              {conversation.id === renamingId ? (
-                // In a row the field takes the full width of the card, so the whole title stays readable.
-                <Box display='flex' paddingBlock={4} paddingInline={4}>
-                  <TextInput
-                    autoFocus
-                    defaultValue={conversation.title}
-                    maxLength={60}
-                    aria-label={t('agent.conversationMenu.rename')}
-                    onFocus={(event) =>
-                      (event.currentTarget as HTMLInputElement).select()
-                    }
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') {
-                        event.preventDefault();
-                        onRename(
-                          conversation.id,
-                          (event.currentTarget as HTMLInputElement).value
-                        );
+        </Box>
+      </ContextualbarSection>
+      {shown.length === 0 ? (
+        <ContextualbarEmptyContent
+          title={t(term ? 'agent.search.none' : 'agent.noConversations')}
+        />
+      ) : (
+        <Box
+          is='ul'
+          aria-label={t('agent.conversations')}
+          display='flex'
+          flexDirection='column'
+          flexGrow={1}
+          margin={0}
+          padding={0}
+          style={{ listStyle: 'none', overflowY: 'auto', minHeight: 0 }}
+        >
+          {shown.map((conversation) => {
+            const isSelected = conversation.id === selectedId;
+            const status = statuses[conversation.id]?.status;
+            const isWorking = activity[conversation.id]?.state === 'working';
+            const isWaiting = activity[conversation.id]?.state === 'waiting';
+            const isUnread = activity[conversation.id]?.state === 'unread';
+            const isError = !isWorking && !isWaiting && status === 'error';
+            const statusText =
+              (isWaiting && t('agent.activity.waiting')) ||
+              (isWorking && t('agent.activity.working')) ||
+              (isError && t('agent.status.error')) ||
+              (isUnread && t('agent.activity.unread')) ||
+              null;
+            const snippet = snippets.get(conversation.id);
+            return (
+              <li key={conversation.id}>
+                {conversation.id === renamingId ? (
+                  // In a row the field takes the full width, so the whole title stays readable.
+                  <Box display='flex' paddingBlock={8} paddingInline={16}>
+                    <TextInput
+                      autoFocus
+                      defaultValue={conversation.title}
+                      maxLength={60}
+                      aria-label={t('agent.conversationMenu.rename')}
+                      onFocus={(event) =>
+                        (event.currentTarget as HTMLInputElement).select()
                       }
-                      if (event.key === 'Escape') {
-                        event.stopPropagation();
-                        onCancelRename();
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') {
+                          event.preventDefault();
+                          onRename(
+                            conversation.id,
+                            (event.currentTarget as HTMLInputElement).value
+                          );
+                        }
+                        if (event.key === 'Escape') {
+                          event.stopPropagation();
+                          onCancelRename();
+                        }
+                      }}
+                      onBlur={onCancelRename}
+                    />
+                  </Box>
+                ) : (
+                  // A row of the workspace's thread list: the agent as the avatar, the title, then where it started.
+                  <Message
+                    clickable
+                    isSelected={isSelected}
+                    role='button'
+                    tabIndex={0}
+                    aria-current={isSelected ? 'true' : undefined}
+                    onClick={() => onSelect(conversation.id)}
+                    onKeyDown={(event: KeyboardEvent) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        onSelect(conversation.id);
                       }
                     }}
-                    onBlur={onCancelRename}
-                  />
-                </Box>
-              ) : (
-                <Box
-                  is='button'
-                  type='button'
-                  aria-current={isSelected ? 'true' : undefined}
-                  onClick={() => onSelect(conversation.id)}
-                  // The menu key and Shift+F10 open it from the keyboard too.
-                  onContextMenu={(event: MouseEvent) => {
-                    event.preventDefault();
-                    onMenu(conversation.id);
-                  }}
-                  display='flex'
-                  flexDirection='column'
-                  gap={2}
-                  width='full'
-                  paddingBlock={8}
-                  paddingInline={10}
-                  color='default'
-                  style={{
-                    border: 0,
-                    background: 'none',
-                    textAlign: 'start',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <Box display='flex' alignItems='center' gap={4} minWidth={0}>
-                    <Box
-                      fontScale='p2b'
-                      flexGrow={1}
-                      withTruncatedText
-                      title={conversation.title || undefined}
-                    >
-                      {conversation.title || t('agent.newConversation')}
-                    </Box>
-                    {conversation.pinnedAt !== null && (
-                      <Box
-                        is='span'
-                        display='flex'
-                        flexShrink={0}
-                        color='hint'
-                        title={t('agent.conversationMenu.pinned')}
-                      >
-                        <Icon name='pin' size='x16' />
-                      </Box>
-                    )}
-                  </Box>
-                  {snippets.has(conversation.id) && (
-                    <Box fontScale='c1' color='hint' withTruncatedText>
-                      {/* The words that match the search stand out. */}
-                      {(snippets.get(conversation.id) ?? '')
-                        .split(termPattern)
-                        .map((part, index) =>
-                          index % 2 ? (
-                            <Box
-                              is='mark'
-                              key={index}
-                              fontWeight={700}
-                              color='default'
-                              style={{ backgroundColor: 'transparent' }}
-                            >
-                              {part}
-                            </Box>
-                          ) : (
-                            part
-                          )
-                        )}
-                    </Box>
-                  )}
-                  <Box
-                    display='flex'
-                    alignItems='center'
-                    gap={8}
-                    minWidth={0}
-                    fontScale='c1'
-                    color='hint'
+                    // The menu key and Shift+F10 open it from the keyboard too.
+                    onContextMenu={(event: MouseEvent) => {
+                      event.preventDefault();
+                      onMenu(conversation.id);
+                    }}
                   >
-                    <Box
-                      is='span'
-                      flexShrink={0}
-                      title={new Date(conversation.updatedAt).toLocaleString(
-                        i18n.language
-                      )}
-                    >
-                      {shortTimeAgo(conversation.updatedAt, i18n.language)}
-                    </Box>
-                    {/* Where the user was when the conversation started, as conversations can share a title. */}
-                    {conversation.place && (
-                      <Box display='flex' flexShrink={1} minWidth={0}>
-                        <Tag
-                          icon={
-                            <Icon
-                              name={viewIcon(conversation.place.link)}
-                              size='x12'
-                            />
-                          }
-                          title={conversation.place.label}
+                    <MessageLeftContainer>
+                      {/* The shared tooltip shows each line of the title on its own row. */}
+                      <AgentAvatar
+                        provider={conversation.agent}
+                        title={[
+                          AGENT_PROVIDER_NAMES[conversation.agent],
+                          conversation.model,
+                        ]
+                          .filter(Boolean)
+                          .join('\n')}
+                      />
+                    </MessageLeftContainer>
+                    <MessageContainer>
+                      <MessageHeader>
+                        <MessageNameContainer>
+                          <MessageName title={conversation.title || undefined}>
+                            {conversation.title || t('agent.newConversation')}
+                          </MessageName>
+                        </MessageNameContainer>
+                        <MessageTimestamp
+                          title={new Date(
+                            conversation.updatedAt
+                          ).toLocaleString(i18n.language)}
                         >
-                          {conversation.place.label}
-                        </Tag>
-                      </Box>
-                    )}
-                    <Box
-                      is='span'
-                      display='flex'
-                      alignItems='center'
-                      gap={4}
-                      flexGrow={1}
-                      minWidth={0}
-                      color={
-                        (isError && 'danger') ||
-                        (isWaiting && 'status-font-on-warning') ||
-                        (isUnread && 'info') ||
-                        'hint'
-                      }
-                    >
-                      {isError && <Icon name='warning' size='x16' />}
-                      {statusText && (
-                        <Box is='span' withTruncatedText>
-                          {statusText}
+                          {shortTimeAgo(conversation.updatedAt, i18n.language)}
+                        </MessageTimestamp>
+                        {conversation.pinnedAt !== null && (
+                          <MessageStatusIndicator>
+                            <MessageStatusIndicatorItem
+                              name='pin'
+                              title={t('agent.conversationMenu.pinned')}
+                            />
+                          </MessageStatusIndicator>
+                        )}
+                      </MessageHeader>
+                      {snippet && (
+                        <MessageBody clamp={2}>
+                          {/* The words that match the search stand out. */}
+                          {snippet.split(termPattern).map((part, index) =>
+                            index % 2 ? (
+                              <Box
+                                is='mark'
+                                key={index}
+                                fontWeight={700}
+                                color='default'
+                                style={{ backgroundColor: 'transparent' }}
+                              >
+                                {part}
+                              </Box>
+                            ) : (
+                              part
+                            )
+                          )}
+                        </MessageBody>
+                      )}
+                      {(conversation.place || statusText) && (
+                        <Box
+                          display='flex'
+                          alignItems='center'
+                          gap={8}
+                          minWidth={0}
+                          marginBlockStart={4}
+                          fontScale='c1'
+                        >
+                          {/* Where the user was when the conversation started, as conversations can share a title. */}
+                          {conversation.place && (
+                            <Box display='flex' flexShrink={1} minWidth={0}>
+                              <Tag
+                                icon={
+                                  <Icon
+                                    name={viewIcon(conversation.place.link)}
+                                    size='x12'
+                                  />
+                                }
+                                title={conversation.place.label}
+                              >
+                                {conversation.place.label}
+                              </Tag>
+                            </Box>
+                          )}
+                          {statusText && (
+                            <Box
+                              is='span'
+                              display='flex'
+                              alignItems='center'
+                              gap={4}
+                              minWidth={0}
+                              color={
+                                (isError && 'danger') ||
+                                (isWaiting && 'status-font-on-warning') ||
+                                (isUnread && 'info') ||
+                                'hint'
+                              }
+                            >
+                              {isError && <Icon name='warning' size='x16' />}
+                              <Box is='span' withTruncatedText>
+                                {statusText}
+                              </Box>
+                            </Box>
+                          )}
                         </Box>
                       )}
-                    </Box>
-                    {/* The shared tooltip shows each line of the title on its own row. */}
-                    <Box
-                      is='span'
-                      display='flex'
-                      flexShrink={0}
-                      color='hint'
-                      title={[
-                        AGENT_PROVIDER_NAMES[conversation.agent],
-                        conversation.model,
-                      ]
-                        .filter(Boolean)
-                        .join('\n')}
-                    >
-                      <AgentActivityGlyph
-                        size='x16'
-                        working={isWorking}
-                        waiting={isWaiting}
-                        unread={isUnread}
-                      />
-                    </Box>
-                  </Box>
-                </Box>
-              )}
-            </ConversationCard>
-          );
-        })}
-      </Box>
+                    </MessageContainer>
+                    {(isWorking || isWaiting || isUnread) && (
+                      <MessageContainerFixed>
+                        <AgentActivityGlyph
+                          size='x16'
+                          working={isWorking}
+                          waiting={isWaiting}
+                          unread={isUnread}
+                        />
+                      </MessageContainerFixed>
+                    )}
+                  </Message>
+                )}
+              </li>
+            );
+          })}
+        </Box>
+      )}
     </Box>
   );
 };

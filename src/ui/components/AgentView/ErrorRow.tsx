@@ -1,4 +1,4 @@
-import { Box, Icon } from '@rocket.chat/fuselage';
+import { Box, Callout, Icon } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
 import type { AgentEntry, AgentErrorKind } from '../../../agent/common';
@@ -15,41 +15,21 @@ export const ErrorRow = ({ entry }: { entry: AgentEntry }) => {
   };
   const isNotice = errorKind === 'notice';
   return (
-    <Box
-      padding={8}
-      borderRadius='medium'
-      backgroundColor='tint'
-      borderInlineStartWidth='medium'
-      borderInlineStartStyle='solid'
-      borderInlineStartColor={isNotice ? 'stroke-medium' : 'stroke-error'}
+    <Callout
+      type={isNotice ? 'info' : 'danger'}
+      title={t(`agent.error.${errorKind}`)}
       data-agent-error={errorKind}
     >
-      <Box display='flex' alignItems='flex-start' gap={6}>
-        <Icon
-          name={isNotice ? 'info-circled' : 'error-circle'}
-          size='x16'
-          color={isNotice ? 'hint' : 'danger'}
-        />
-        <Box fontScale='p2' color='default' flexGrow={1}>
-          {t(`agent.error.${errorKind}`)}
-          {isNotice && (
-            <Box fontScale='p2' color='hint' marginBlockStart={4}>
-              {entry.text}
-            </Box>
-          )}
-        </Box>
-      </Box>
+      {isNotice && entry.text}
       {entry.text && !isNotice && (
         <Details>
           <summary>
-            <Box fontScale='c1' paddingInlineStart={22}>
-              {t('agent.error.details')}
-            </Box>
+            <Box fontScale='c1'>{t('agent.error.details')}</Box>
             <Icon name='chevron-down' size='x16' data-chevron />
           </summary>
           <pre>{entry.text}</pre>
         </Details>
       )}
-    </Box>
+    </Callout>
   );
 };

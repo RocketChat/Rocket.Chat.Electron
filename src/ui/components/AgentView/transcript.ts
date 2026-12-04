@@ -230,3 +230,38 @@ export const turnStartedAt = (entries: AgentEntry[]): number | undefined => {
   }
   return undefined;
 };
+
+export type TranscriptAuthor = 'user' | 'agent';
+
+export type TranscriptMessageLayout = {
+  item: TranscriptItem;
+  author: TranscriptAuthor;
+  createdAt: number;
+  /** The first item of a day, which gets a divider with the date. */
+  startsDay: boolean;
+  /** It follows an item of the same author on the same day, so it shows no avatar and no header. */
+  sequential: boolean;
+};
+
+const firstEntry = (item: TranscriptItem): AgentEntry | undefined => {
+  if ('entry' in item) return item.entry;
+  if ('tools' in item) return item.tools[0];
+  return item.work.length > 0 ? firstEntry(item.work[0]) : undefined;
+};
+
+/** Lays the transcript out as the messages of a room: an author for each item, grouped by author and by day. */
+export const layoutMessages = (
+  items: TranscriptItem[]
+): TranscriptMessageLayout[] => {
+  let previous: { author: TranscriptAuthor; day: string } | null = null;
+  return items.map((item) => {
+    const entry = firstEntry(item);
+    const author: TranscriptAuthor = entry?.kind === 'user' ? 'user' : 'agent';
+    const createdAt = entry?.createdAt ?? 0;
+    const day = new Date(createdAt).toDateString();
+    const startsDay = previous?.day !== day;
+    const sequential = !startsDay && previous?.author === author;
+    previous = { author, day };
+    return { item, author, createdAt, startsDay, sequential };
+  });
+};

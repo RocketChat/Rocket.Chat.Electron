@@ -759,6 +759,34 @@ export const setupAgent = () => {
     }).catch(() => ({ tokenUsername: null }));
   });
 
+  handle('agent/account-user', async (_, workspaceUrl) => {
+    requireEnabled();
+    if (!findServer(workspaceUrl)?.agentCredentials) return null;
+    // Only while the view is logged in as the token's user, as for every read with the token.
+    const credentials = await readCredentials(workspaceUrl).catch(() => null);
+    if (!credentials) return null;
+    const user = await fetchAccountUser(credentials).catch(() => null);
+    if (!user) return null;
+    const src = mentionAvatarUrl(workspaceUrl, {
+      kind: 'user',
+      id: credentials.userId,
+      username: user.username,
+    });
+    const avatar = src
+      ? await resolveAgentImage({
+          src,
+          workspaceUrl,
+          credentials,
+          isSeen: () => true,
+          approved: false,
+        }).catch(() => null)
+      : null;
+    return {
+      ...user,
+      avatar: avatar?.kind === 'loaded' ? avatar.dataUrl : null,
+    };
+  });
+
   handle('agent/workspace-access', async (_, workspaceUrl) => {
     requireEnabled();
     if (!findServer(workspaceUrl)?.agentCredentials) return null;

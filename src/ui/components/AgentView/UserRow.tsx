@@ -1,10 +1,8 @@
-import { Box, Chip } from '@rocket.chat/fuselage';
+import { Box, Chip, MessageBlock, MessageBody } from '@rocket.chat/fuselage';
 
 import type { AgentEntry, AgentPromptView } from '../../../agent/common';
 import { AttachedImages } from './AttachedImages';
-import { CopyButton } from './CopyButton';
 import { OpenViewChip } from './OpenView';
-import { RevealOnHover } from './styles';
 
 const strings = (data: unknown, key: 'links' | 'images'): string[] => {
   const list = (data as Record<string, unknown> | undefined)?.[key];
@@ -21,41 +19,37 @@ const viewOf = (data: unknown): AgentPromptView | undefined => {
     : undefined;
 };
 
-export const UserRow = ({ entry }: { entry: AgentEntry }) => (
-  <RevealOnHover>
-    <Box
-      display='flex'
-      flexDirection='column'
-      gap={8}
-      paddingBlock={8}
-      paddingInline={12}
-      borderRadius='large'
-      backgroundColor='tint'
-      color='default'
-      fontScale='p2'
-      style={{
-        maxWidth: '80%',
-        whiteSpace: 'pre-wrap',
-        overflowWrap: 'anywhere',
-      }}
-    >
-      {strings(entry.data, 'images').length > 0 && (
-        <AttachedImages images={strings(entry.data, 'images')} size={96} />
+/** The user's prompt as the body of a message, then its images and the room or links that went with it. */
+export const UserRow = ({ entry }: { entry: AgentEntry }) => {
+  const images = strings(entry.data, 'images');
+  const links = strings(entry.data, 'links');
+  const view = viewOf(entry.data);
+  return (
+    <>
+      {entry.text && (
+        <MessageBody
+          style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
+        >
+          {entry.text}
+        </MessageBody>
       )}
-      {entry.text}
-      {(viewOf(entry.data) || strings(entry.data, 'links').length > 0) && (
-        <Box display='flex' flexWrap='wrap' gap={4}>
-          {viewOf(entry.data) && (
-            <OpenViewChip view={viewOf(entry.data) as AgentPromptView} />
-          )}
-          {strings(entry.data, 'links').map((link) => (
-            <Chip key={link} title={link} renderDismissSymbol={() => null}>
-              {link}
-            </Chip>
-          ))}
-        </Box>
+      {images.length > 0 && (
+        <MessageBlock>
+          <AttachedImages images={images} size={96} />
+        </MessageBlock>
       )}
-    </Box>
-    <CopyButton text={entry.text} />
-  </RevealOnHover>
-);
+      {(view || links.length > 0) && (
+        <MessageBlock>
+          <Box display='flex' flexWrap='wrap' gap={4}>
+            {view && <OpenViewChip view={view} />}
+            {links.map((link) => (
+              <Chip key={link} title={link} renderDismissSymbol={() => null}>
+                {link}
+              </Chip>
+            ))}
+          </Box>
+        </MessageBlock>
+      )}
+    </>
+  );
+};

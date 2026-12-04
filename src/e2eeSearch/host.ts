@@ -68,10 +68,14 @@ export type SearchHost = {
 
 // The host keeps its own copy of the index key to open the index again
 // after a worker crash, and zeroes that copy when it drops the index. The
-// caller keeps and zeroes its own key.
+// caller keeps and zeroes its own key. The reopen must not reset the index
+// again: the new key is already in `key.bin`, and a reset would delete what
+// the index got since this open.
 const ownCopyOf = (args: WorkerOpenArgs): WorkerOpenArgs => ({
   ...args,
-  indexKey: { ...args.indexKey, key: Buffer.from(args.indexKey.key) },
+  indexKey: args.indexKey.persistent
+    ? { ...args.indexKey, key: Buffer.from(args.indexKey.key), reset: false }
+    : { ...args.indexKey, key: Buffer.from(args.indexKey.key) },
 });
 
 const zeroKeyOf = (args: WorkerOpenArgs | undefined): void => {

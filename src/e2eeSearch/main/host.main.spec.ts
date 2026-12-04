@@ -427,6 +427,38 @@ describe('E2EE search host', () => {
       };
     };
 
+  it('the reopen after a crash does not reset an index that a new key opened', async () => {
+    const resets: unknown[] = [];
+    const workers = createFakeWorkers();
+    const host = createSearchHost({
+      spawn: (): WorkerTransport => {
+        const transport = workers.spawn();
+        return {
+          ...transport,
+          postMessage: (request) => {
+            if (request.method === 'open') {
+              const { indexKey } = request.args[0] as WorkerOpenArgs;
+              resets.push(indexKey.persistent && indexKey.reset);
+            }
+            transport.postMessage(request);
+          },
+        };
+      },
+    });
+    await host.open(indexId, {
+      ...openArgs,
+      indexKey: { persistent: true, key: randomBytes(32), reset: true },
+    });
+    await host.call(indexId, 'upsert', docs(100));
+    await host.flush();
+
+    workers.spawned[0].crash();
+
+    expect(await searchIds(host, indexId)).toEqual(['m42']);
+    expect(resets).toEqual([true, false]);
+    await host.dispose();
+  });
+
   it.each(['close', 'discard'] as const)(
     'zeroes its own copy of the index key on %s, and leaves the caller key',
     async (drop) => {

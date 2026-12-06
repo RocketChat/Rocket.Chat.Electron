@@ -175,6 +175,10 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
   // shortcut: plain text on disk, no encryption; secure it together with the E2EE work.
   const db = new DatabaseSync(filePath, { enableForeignKeyConstraints: true });
   if (filePath !== ':memory:') db.exec('PRAGMA journal_mode = WAL');
+  // SQLite's own lower() and LIKE change the case of ASCII letters only.
+  db.function('unicode_lower', { deterministic: true }, (text) =>
+    typeof text === 'string' ? text.toLowerCase() : text
+  );
   db.exec(SCHEMA);
   // A database from an earlier build has no model column yet.
   const columns = db.prepare('PRAGMA table_info(conversations)').all() as {
@@ -257,22 +261,21 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
 
   /**
    * The conversations of one workspace user whose prompts or answers contain
-   * the term, each with a short part of the text around the first match.
-   * shortcut: SQLite LIKE ignores case for ASCII letters only; add a folded text column if users miss accented matches.
+   * the term in any case, each with a short part of the text around the first match.
    */
   const searchUserConversations = (
     workspaceUrl: string,
     userId: string,
     term: string
   ): { conversationId: string; snippet: string }[] => {
-    const pattern = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
+    const pattern = `%${term.toLowerCase().replace(/[\\%_]/g, '\\$&')}%`;
     const rows = db
       .prepare(
         `SELECT c.id AS id, e.text AS text FROM conversations c
          JOIN entries e ON e.id = (
            SELECT id FROM entries
            WHERE conversation_id = c.id AND kind IN ('user', 'agent')
-             AND text LIKE ? ESCAPE '\\'
+             AND unicode_lower(text) LIKE ? ESCAPE '\\'
            ORDER BY id LIMIT 1
          )
          WHERE c.workspace_url = ? AND c.user_id = ?

@@ -225,6 +225,30 @@ describe('openAgentStore', () => {
     store.close();
   });
 
+  it('ignores the case of letters in any script', () => {
+    const store = openAgentStore(':memory:', now);
+    const workspaceUrl = 'https://a.example.com/';
+    const { id } = store.createConversation({
+      workspaceUrl,
+      userId: 'u1',
+      title: 'Notes',
+      agent: 'claude',
+    });
+    store.putEntry({
+      conversationId: id,
+      kind: 'agent',
+      text: 'A REUNIÃO com ÉLODIE e ΣΩΚΡΆΤΗΣ',
+    });
+    for (const term of ['reunião', 'élodie', 'σωκράτης']) {
+      expect(
+        store
+          .searchUserConversations(workspaceUrl, 'u1', term)
+          .map(({ conversationId }) => conversationId)
+      ).toEqual([id]);
+    }
+    store.close();
+  });
+
   it('adds the model column to a database from an earlier build', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'agent-store-'));
     const file = path.join(dir, 'agent.db');

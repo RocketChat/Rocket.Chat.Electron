@@ -120,6 +120,8 @@ export type AgentProviderStatus = {
   authLabel: string | null;
   /** What the user must do, in English, for a state other than ready. */
   message: string | null;
+  /** For an agent that is turned off: true when its program is on this computer. */
+  installed?: boolean;
 };
 
 /**

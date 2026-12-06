@@ -1,6 +1,7 @@
 import type { ChildProcess } from 'node:child_process';
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   rmSync,
@@ -199,14 +200,34 @@ exit 0
     mockReadLoginShellPath.mockClear();
   });
 
-  it('runs nothing for a turned-off agent', async () => {
+  it('only looks for the program of a turned-off agent, and runs nothing', async () => {
+    const ran = path.join(dir, 'off-ran');
+    mockSearchPath = folder('off', { codex: `touch '${ran}'\nexit 0\n` });
     await expect(
       providerStatus('codex', settings({ enabled: false }), true)
-    ).resolves.toMatchObject({ provider: 'codex', state: 'disabled' });
+    ).resolves.toMatchObject({
+      provider: 'codex',
+      state: 'disabled',
+      installed: true,
+    });
     await expect(
       providerStatus('grok', settings({ enabled: false }), true)
-    ).resolves.toMatchObject({ provider: 'grok', state: 'disabled' });
-    expect(mockReadLoginShellPath).not.toHaveBeenCalled();
+    ).resolves.toMatchObject({
+      provider: 'grok',
+      state: 'disabled',
+      installed: false,
+    });
+    await expect(
+      providerStatus(
+        'grok',
+        settings({
+          enabled: false,
+          binaryPath: path.join(mockSearchPath, 'codex'),
+        }),
+        true
+      )
+    ).resolves.toMatchObject({ state: 'disabled', installed: true });
+    expect(existsSync(ran)).toBe(false);
   });
 
   it('reports an agent that is not on PATH or not at its path', async () => {

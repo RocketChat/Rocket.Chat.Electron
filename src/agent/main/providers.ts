@@ -271,14 +271,26 @@ const probe = async (
     authLabel: string | null = null
   ): Probe => ({ status: { provider, state, version, authLabel, message } });
 
+  const binaryPath = expandHome(settings.binaryPath);
   if (!settings.enabled) {
-    return result(
-      'disabled',
-      `${name} is turned off. Turn it on in the agent settings, then try again.`
-    );
+    // Only a look for the program, so the picker can offer an installed agent; nothing runs.
+    const installed = binaryPath
+      ? await access(binaryPath, constants.X_OK).then(
+          () => true,
+          () => false
+        )
+      : !!(await findBinary(provider, await readLoginShellPath()));
+    return {
+      status: {
+        ...result(
+          'disabled',
+          `${name} is turned off. Turn it on in the agent settings, then try again.`
+        ).status,
+        installed,
+      },
+    };
   }
   const PATH = await readLoginShellPath();
-  const binaryPath = expandHome(settings.binaryPath);
   const homePath = expandHome(settings.homePath);
 
   if (provider === 'claude') {

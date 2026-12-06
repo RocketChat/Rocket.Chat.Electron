@@ -106,6 +106,9 @@ export const ConfigMenu = ({
     ({ agentSettings }: RootState) =>
       agentSettings.favoriteModels ?? NO_FAVORITES
   );
+  const providerSettings = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.providers
+  );
   const dispatch = useDispatch<Dispatch<RootAction>>();
   const [isOpen, setIsOpen] = useState(false);
   const [tab, setTab] = useState<Tab>(provider);
@@ -143,8 +146,25 @@ export const ConfigMenu = ({
       },
     });
 
+  const statusOf = (item: AgentProvider) =>
+    providerStatuses.find((entry) => entry.provider === item);
+  // An installed agent that is turned off: its tab asks the user to turn it on.
+  const isOff = (item: Tab) =>
+    item !== 'favorites' && statusOf(item)?.state === 'disabled';
+
+  const turnOn = (item: AgentProvider) =>
+    dispatch({
+      type: AGENT_SETTINGS_CHANGED,
+      payload: {
+        providers: {
+          ...providerSettings,
+          [item]: { ...providerSettings[item], enabled: true },
+        },
+      },
+    });
+
   const providerChoice = (item: AgentProvider) => {
-    const status = providerStatuses.find((entry) => entry.provider === item);
+    const status = statusOf(item);
     const isNotReady = !!status && status.state !== 'ready';
     if (item === provider) {
       return {
@@ -173,17 +193,17 @@ export const ConfigMenu = ({
       ...entry,
       provider: item,
     }));
-  // An agent turned off in Settings stays out of the picker, unless the conversation uses it.
-  const shownProviders = AGENT_PROVIDERS.filter(
-    (item) =>
-      item === provider ||
-      providerStatuses.find((entry) => entry.provider === item)?.state !==
-        'disabled'
-  );
+  // An agent turned off in Settings shows only when it is installed, or when the conversation uses it.
+  const shownProviders = AGENT_PROVIDERS.filter((item) => {
+    const status = statusOf(item);
+    return (
+      item === provider || status?.state !== 'disabled' || !!status.installed
+    );
+  });
 
   const favoriteRows = (): Row[] =>
     favorites.flatMap(({ provider: item, model: value }) =>
-      shownProviders.includes(item)
+      shownProviders.includes(item) && !isOff(item)
         ? rowsOf(item).filter((row) => row.value === value)
         : []
     );
@@ -488,13 +508,16 @@ export const ConfigMenu = ({
                               t('settings.options.agentProvider.usage.left', {
                                 left: low,
                               });
+                            const offHint =
+                              isOff(item) &&
+                              t('agent.provider.off', { agent: name });
                             return tabButton(
                               item,
-                              hint || lowText
-                                ? `${name}: ${hint || lowText}`
+                              offHint || hint || lowText
+                                ? `${name}: ${offHint || hint || lowText}`
                                 : name,
                               <AgentLogo provider={item} size={20} />,
-                              isDisabled,
+                              isDisabled && !(isOff(item) && !isProviderLocked),
                               low !== null
                             );
                           })}
@@ -534,106 +557,138 @@ export const ConfigMenu = ({
                             flexGrow={1}
                             style={{ minHeight: 0, overflowY: 'auto' }}
                           >
-                            <Box
-                              is='ul'
-                              id={listId}
-                              role='listbox'
-                              aria-label={tabTitle}
-                              padding={0}
-                              style={{ listStyle: 'none' }}
-                            >
-                              {rows.map((row, index) => {
-                                const isCurrent =
-                                  row.provider === provider &&
-                                  row.value === model?.currentValue;
-                                const starred = isFavorite(row);
-                                return (
-                                  <Option
-                                    key={`${row.provider}-${row.value}`}
-                                    id={`${listId}-${row.provider}-${row.value}`}
-                                    role='option'
-                                    selected={isCurrent}
-                                    title={row.description ?? undefined}
-                                    focus={index === active}
-                                    onMouseEnter={() => setActive(index)}
-                                    onClick={() => pickModel(row)}
-                                    label={
+                            {tab !== 'favorites' && isOff(tab) ? (
+                              <Box
+                                display='flex'
+                                flexDirection='column'
+                                alignItems='flex-start'
+                                gap={8}
+                                padding={8}
+                              >
+                                <Box fontScale='p2'>
+                                  {t('agent.provider.turnOnQuestion', {
+                                    agent: tabTitle,
+                                  })}
+                                </Box>
+                                {tab === 'grok' && (
+                                  <Box fontScale='c1' color='danger'>
+                                    {t('agent.provider.grokWarning')}
+                                  </Box>
+                                )}
+                                <Button
+                                  variant='primary'
+                                  size='small'
+                                  onClick={() => turnOn(tab)}
+                                >
+                                  {t('agent.provider.turnOn', {
+                                    agent: tabTitle,
+                                  })}
+                                </Button>
+                              </Box>
+                            ) : (
+                              <Box
+                                is='ul'
+                                id={listId}
+                                role='listbox'
+                                aria-label={tabTitle}
+                                padding={0}
+                                style={{ listStyle: 'none' }}
+                              >
+                                {rows.map((row, index) => {
+                                  const isCurrent =
+                                    row.provider === provider &&
+                                    row.value === model?.currentValue;
+                                  const starred = isFavorite(row);
+                                  return (
+                                    <Option
+                                      key={`${row.provider}-${row.value}`}
+                                      id={`${listId}-${row.provider}-${row.value}`}
+                                      role='option'
+                                      selected={isCurrent}
+                                      title={row.description ?? undefined}
+                                      focus={index === active}
+                                      onMouseEnter={() => setActive(index)}
+                                      onClick={() => pickModel(row)}
+                                      label={
+                                        <Box
+                                          is='span'
+                                          display='flex'
+                                          alignItems='center'
+                                          gap={8}
+                                        >
+                                          <AgentLogo provider={row.provider} />
+                                          <Box is='span' withTruncatedText>
+                                            {row.name}
+                                          </Box>
+                                          {isCurrent && (
+                                            <Icon name='check' size='x16' />
+                                          )}
+                                        </Box>
+                                      }
+                                    >
                                       <Box
-                                        is='span'
                                         display='flex'
                                         alignItems='center'
-                                        gap={8}
+                                        gap={4}
+                                        flexShrink={0}
                                       >
-                                        <AgentLogo provider={row.provider} />
-                                        <Box is='span' withTruncatedText>
-                                          {row.name}
-                                        </Box>
-                                        {isCurrent && (
-                                          <Icon name='check' size='x16' />
+                                        {/* Every row keeps the star's room, so hovering does not change its height. */}
+                                        <IconButton
+                                          size='tiny'
+                                          style={{
+                                            visibility:
+                                              starred || index === active
+                                                ? 'visible'
+                                                : 'hidden',
+                                          }}
+                                          icon={
+                                            starred ? 'star-filled' : 'star'
+                                          }
+                                          title={t(
+                                            starred
+                                              ? 'agent.model.removeFavorite'
+                                              : 'agent.model.addFavorite',
+                                            { model: row.name }
+                                          )}
+                                          aria-label={t(
+                                            starred
+                                              ? 'agent.model.removeFavorite'
+                                              : 'agent.model.addFavorite',
+                                            { model: row.name }
+                                          )}
+                                          onClick={(event) => {
+                                            event.stopPropagation();
+                                            toggleFavorite(row);
+                                          }}
+                                        />
+                                        {index < MAX_SHORTCUTS && (
+                                          <Box
+                                            is='kbd'
+                                            fontScale='c1'
+                                            color='hint'
+                                            backgroundColor='tint'
+                                            borderRadius='medium'
+                                            paddingInline={4}
+                                          >
+                                            {shortcutLabel(index)}
+                                          </Box>
                                         )}
                                       </Box>
-                                    }
+                                    </Option>
+                                  );
+                                })}
+                                {rows.length === 0 && (
+                                  <Box
+                                    is='li'
+                                    fontScale='c1'
+                                    color='hint'
+                                    padding={8}
                                   >
-                                    <Box
-                                      display='flex'
-                                      alignItems='center'
-                                      gap={4}
-                                      flexShrink={0}
-                                    >
-                                      {/* Every row keeps the star's room, so hovering does not change its height. */}
-                                      <IconButton
-                                        size='tiny'
-                                        style={{
-                                          visibility:
-                                            starred || index === active
-                                              ? 'visible'
-                                              : 'hidden',
-                                        }}
-                                        icon={starred ? 'star-filled' : 'star'}
-                                        title={t(
-                                          starred
-                                            ? 'agent.model.removeFavorite'
-                                            : 'agent.model.addFavorite',
-                                          { model: row.name }
-                                        )}
-                                        aria-label={t(
-                                          starred
-                                            ? 'agent.model.removeFavorite'
-                                            : 'agent.model.addFavorite',
-                                          { model: row.name }
-                                        )}
-                                        onClick={(event) => {
-                                          event.stopPropagation();
-                                          toggleFavorite(row);
-                                        }}
-                                      />
-                                      {index < MAX_SHORTCUTS && (
-                                        <Box
-                                          is='kbd'
-                                          fontScale='c1'
-                                          color='hint'
-                                          backgroundColor='tint'
-                                          borderRadius='medium'
-                                          paddingInline={4}
-                                        >
-                                          {shortcutLabel(index)}
-                                        </Box>
-                                      )}
-                                    </Box>
-                                  </Option>
-                                );
-                              })}
-                              {rows.length === 0 && (
-                                <Box
-                                  is='li'
-                                  fontScale='c1'
-                                  color='hint'
-                                  padding={8}
-                                >
-                                  {emptyText}
-                                </Box>
-                              )}
-                            </Box>
+                                    {emptyText}
+                                  </Box>
+                                )}
+                              </Box>
+                            )}
                           </Box>
                           {usage && (
                             <Box

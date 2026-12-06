@@ -253,6 +253,62 @@ describe('ConfigMenu turned-off agents', () => {
     expect(modelNames()).toEqual([expect.stringContaining('Sonnet 5.5')]);
   });
 
+  it('offers an installed agent that is turned off, and turns it on only on request', () => {
+    const { store, tab } = openMenu({
+      providerStatuses: [
+        ready('claude'),
+        ready('codex'),
+        { ...off('grok'), installed: true },
+        off('opencode'),
+      ],
+    });
+
+    expect(
+      within(screen.getByRole('toolbar')).queryByRole('button', {
+        name: /^OpenCode/,
+      })
+    ).not.toBeInTheDocument();
+    expect(tab('Grok')).toHaveAccessibleName(
+      'Grok: agent.provider.off {"agent":"Grok"}'
+    );
+    fireEvent.click(tab('Grok'));
+    expect(store.getState().agentSettings.providers.grok.enabled).toBe(false);
+    expect(screen.getByText('agent.provider.grokWarning')).toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'agent.provider.turnOn {"agent":"Grok"}',
+      })
+    );
+    expect(store.getState().agentSettings.providers.grok.enabled).toBe(true);
+    expect(store.getState().agentSettings.providers.claude.enabled).toBe(true);
+  });
+
+  it('leaves the favorites of an installed, turned-off agent out of the search', () => {
+    const { modelNames } = openMenu(
+      {
+        providerStatuses: [
+          ready('claude'),
+          { ...off('codex'), installed: true },
+          ready('grok'),
+        ],
+      },
+      [
+        { provider: 'codex', model: 'gpt-6' },
+        { provider: 'claude', model: 'opus-4.6' },
+      ]
+    );
+
+    fireEvent.change(
+      screen.getByRole('textbox', { name: 'agent.model.search' }),
+      {
+        target: { value: 'p' },
+      }
+    );
+
+    expect(modelNames()).toEqual([expect.stringContaining('Opus 4.6')]);
+  });
+
   it('keeps the agent of the conversation, also when it is turned off', () => {
     const { tab } = openMenu({
       providerStatuses: [off('claude'), ready('codex'), ready('grok')],

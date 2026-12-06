@@ -347,9 +347,16 @@ export const AgentView = ({
     }
   });
 
-  // The user installs an agent or changes Settings > Agent in another window.
+  // Settings > Agent or the model picker turns an agent on or off.
+  const providerSettings = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.providers
+  );
   useEffect(() => {
     void checkProviders();
+  }, [checkProviders, providerSettings]);
+
+  // The user installs an agent or changes Settings > Agent in another window.
+  useEffect(() => {
     const recheck = () => void checkProviders();
     window.addEventListener('focus', recheck);
     return () => window.removeEventListener('focus', recheck);

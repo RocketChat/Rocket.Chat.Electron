@@ -1296,7 +1296,11 @@
     "provider": {
       "title": "Agent",
       "locked": "This conversation stays with {{agent}}",
-      "unavailable": "Not available"
+      "unavailable": "Not available",
+      "off": "Turned off",
+      "turnOnQuestion": "{{agent}} is installed but turned off. Do you want to use it?",
+      "grokWarning": "Grok can change files on this computer without asking first, also in Supervised mode.",
+      "turnOn": "Turn on {{agent}}"
     },
     "mention": {
       "people": "People",

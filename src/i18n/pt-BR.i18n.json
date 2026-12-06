@@ -927,7 +927,11 @@
     "provider": {
       "title": "Agente",
       "locked": "Esta conversa continua com {{agent}}",
-      "unavailable": "Indisponível"
+      "unavailable": "Indisponível",
+      "off": "Desativado",
+      "turnOnQuestion": "{{agent}} está instalado, mas desativado. Quer usá-lo?",
+      "grokWarning": "O Grok pode alterar arquivos neste computador sem perguntar antes, também no modo Supervisionado.",
+      "turnOn": "Ativar {{agent}}"
     },
     "mention": {
       "people": "Pessoas",

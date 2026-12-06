@@ -1306,7 +1306,11 @@
     "provider": {
       "title": "Agent",
       "locked": "Diese Unterhaltung bleibt bei {{agent}}",
-      "unavailable": "Nicht verfügbar"
+      "unavailable": "Nicht verfügbar",
+      "off": "Ausgeschaltet",
+      "turnOnQuestion": "{{agent}} ist installiert, aber ausgeschaltet. Möchten Sie es verwenden?",
+      "grokWarning": "Grok kann Dateien auf diesem Computer ändern, ohne vorher zu fragen, auch im Modus „Beaufsichtigt“.",
+      "turnOn": "{{agent}} einschalten"
     },
     "mention": {
       "people": "Personen",

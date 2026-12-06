@@ -79,3 +79,29 @@ describe('agent/save-credentials', () => {
     );
   });
 });
+
+describe('agent/view-label', () => {
+  type ViewLabel = (
+    event: unknown,
+    workspaceUrl: string,
+    link: string
+  ) => Promise<string | null>;
+
+  it('shows the plain link, with no error, when the workspace has no saved token', async () => {
+    setupAgent();
+    const viewLabel = jest
+      .mocked(handle)
+      .mock.calls.find(
+        ([channel]) => channel === 'agent/view-label'
+      )?.[1] as unknown as ViewLabel;
+    jest
+      .mocked(select)
+      .mockImplementation((selector) =>
+        selector({ servers: [{ url: 'https://example.org' }] } as never)
+      );
+
+    await expect(
+      viewLabel(null, 'https://example.org', 'https://example.org/direct/AB')
+    ).resolves.toBeNull();
+  });
+});

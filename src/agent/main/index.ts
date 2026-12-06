@@ -618,20 +618,22 @@ export const setupAgent = () => {
     if ('error' in parsed || !['direct', 'live'].includes(parsed.roomType)) {
       return null;
     }
-    return fetchRoomLabel({
-      credentials: await readCredentials(workspaceUrl),
-      roomId: parsed.room,
-    });
+    // The label only decorates the link, so a workspace with no usable token shows the plain link.
+    const credentials = await readCredentials(workspaceUrl).catch(() => null);
+    if (!credentials) return null;
+    return fetchRoomLabel({ credentials, roomId: parsed.room });
   });
 
   handle('agent/mention-avatar', async (_, workspaceUrl, mention) => {
     requireEnabled();
     const src = mentionAvatarUrl(workspaceUrl, mention);
     if (!src) return null;
+    const credentials = await readCredentials(workspaceUrl).catch(() => null);
+    if (!credentials) return null;
     const avatar = await resolveAgentImage({
       src,
       workspaceUrl,
-      credentials: await readCredentials(workspaceUrl),
+      credentials,
       isSeen: () => true,
       approved: false,
     });

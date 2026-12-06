@@ -84,8 +84,8 @@ export const DEFAULT_AGENT_SETTINGS: AgentSettings = {
   providers: {
     claude: providerDefaults(true),
     codex: providerDefaults(true),
-    grok: providerDefaults(false),
-    opencode: providerDefaults(false),
+    grok: providerDefaults(true),
+    opencode: providerDefaults(true),
   },
   defaultProvider: 'claude',
   // Workspace messages from other people reach the agent, so it asks before it acts.

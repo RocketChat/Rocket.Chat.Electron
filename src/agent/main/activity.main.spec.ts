@@ -1,5 +1,11 @@
 import type { AgentActivity, AgentStatus } from '../common';
-import { nextAgentActivity, turnNotice, withoutConversation } from './activity';
+import {
+  nextAgentActivity,
+  turnNotice,
+  unreadOnly,
+  withOwnMarks,
+  withoutConversation,
+} from './activity';
 
 const WORKSPACE = 'https://chat.example.com/';
 
@@ -116,5 +122,39 @@ describe('turnNotice', () => {
       'answered',
       null,
     ]);
+  });
+});
+
+describe('unreadOnly', () => {
+  it('keeps the unread marks and drops the turns that end with the app', () => {
+    expect(
+      unreadOnly({
+        a: { workspaceUrl: WORKSPACE, state: 'unread' },
+        b: { workspaceUrl: WORKSPACE, state: 'working' },
+        c: { workspaceUrl: WORKSPACE, state: 'waiting' },
+      })
+    ).toEqual({ a: { workspaceUrl: WORKSPACE, state: 'unread' } });
+  });
+});
+
+describe('withOwnMarks', () => {
+  const OTHER = 'https://other.example.com/';
+  const activity: AgentActivity = {
+    mine: { workspaceUrl: WORKSPACE, state: 'unread' },
+    theirs: { workspaceUrl: WORKSPACE, state: 'unread' },
+    elsewhere: { workspaceUrl: OTHER, state: 'unread' },
+  };
+
+  it("drops another user's marks in this workspace, and keeps other workspaces", () => {
+    expect(withOwnMarks(activity, WORKSPACE, new Set(['mine']))).toEqual({
+      mine: activity.mine,
+      elsewhere: activity.elsewhere,
+    });
+  });
+
+  it('gives the same object when it drops nothing, so nothing is published', () => {
+    expect(withOwnMarks(activity, OTHER, new Set(['elsewhere']))).toBe(
+      activity
+    );
   });
 });

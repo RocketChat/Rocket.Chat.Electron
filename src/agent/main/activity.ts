@@ -11,6 +11,26 @@ export const withoutConversation = (
   return rest;
 };
 
+/** Only the marks of `own` conversations in this workspace, as a user there could never clear another user's mark. */
+export const withOwnMarks = (
+  activity: AgentActivity,
+  workspaceUrl: string,
+  own: Set<string>
+): AgentActivity => {
+  const kept = Object.entries(activity).filter(
+    ([id, entry]) => entry.workspaceUrl !== workspaceUrl || own.has(id)
+  );
+  return kept.length === Object.keys(activity).length
+    ? activity
+    : Object.fromEntries(kept);
+};
+
+/** The marks that outlive the app: a turn that runs or waits ends with the app, an unread answer stays. */
+export const unreadOnly = (activity: AgentActivity): AgentActivity =>
+  Object.fromEntries(
+    Object.entries(activity).filter(([, entry]) => entry.state === 'unread')
+  );
+
 // "ready" after "starting" only means the agent process is up; the turn goes on.
 const endsTurn = (previous: AgentStatus | undefined, status: AgentStatus) =>
   previous === 'working' ||

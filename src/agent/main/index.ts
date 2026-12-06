@@ -37,7 +37,13 @@ import {
   viewLinkOf,
 } from '../common';
 import type { AgentTurnNotice } from './activity';
-import { nextAgentActivity, turnNotice, withoutConversation } from './activity';
+import {
+  nextAgentActivity,
+  turnNotice,
+  unreadOnly,
+  withOwnMarks,
+  withoutConversation,
+} from './activity';
 import {
   checkClaudeCode,
   installClaudeCode,
@@ -149,13 +155,19 @@ let manager: AgentManager | undefined;
 // The conversation each view shows, so an answer that ends there is not unread.
 const viewedConversations = new Map<WebContents, string | null>();
 const lastStatuses = new Map<string, AgentStatus>();
-// shortcut: kept in memory only, so unread marks clear when the app restarts.
 let activity: AgentActivity = {};
+const UNREAD_KEY = 'unreadConversations';
 
 const publishActivity = (next: AgentActivity) => {
   if (next === activity) return;
+  const wasUnread = unreadOnly(activity);
   activity = next;
   dispatch({ type: AGENT_ACTIVITY_CHANGED, payload: activity });
+  const unread = unreadOnly(activity);
+  // A working or waiting change leaves the unread marks as they were.
+  if (JSON.stringify(unread) !== JSON.stringify(wasUnread)) {
+    getStore().setSetting(UNREAD_KEY, unread);
+  }
 };
 
 const isShownInFocusedWindow = (conversationId: string) =>
@@ -220,10 +232,20 @@ const trackStatus = (conversationId: string, status: AgentStatus) => {
 };
 
 const getStore = () => {
-  store ??= openAgentStore(
+  if (store) return store;
+  const opened = openAgentStore(
     path.join(app.getPath('userData'), 'agent', 'conversations.db')
   );
-  return store;
+  store = opened;
+  // The unread marks of the last run, for the conversations that still exist.
+  const saved = opened.getSetting<AgentActivity>(UNREAD_KEY) ?? {};
+  publishActivity({
+    ...Object.fromEntries(
+      Object.entries(saved).filter(([id]) => opened.getConversation(id))
+    ),
+    ...activity,
+  });
+  return opened;
 };
 
 /**
@@ -299,6 +321,8 @@ const encrypt = (token: string): AgentCredentials['token'] =>
 
 export const setupAgent = () => {
   keepProviderDetailsIn(getStore);
+  // The tab bar shows the unread marks before the agent view opens.
+  if (isAgentEnabled()) getStore();
 
   handle('agent/attach-view', async (webContents) => {
     views.add(webContents);
@@ -316,7 +340,14 @@ export const setupAgent = () => {
     const credentials = await readCredentials(workspaceUrl).catch(() => null);
     if (!credentials) return [];
     getStore().claimConversations(workspaceUrl, credentials.userId);
-    return getStore().listUserConversations(workspaceUrl, credentials.userId);
+    const listed = getStore().listUserConversations(
+      workspaceUrl,
+      credentials.userId
+    );
+    publishActivity(
+      withOwnMarks(activity, workspaceUrl, new Set(listed.map(({ id }) => id)))
+    );
+    return listed;
   });
 
   handle('agent/search-conversations', async (_, workspaceUrl, term) => {

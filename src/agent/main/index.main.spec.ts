@@ -1,9 +1,10 @@
 import { handle } from '../../ipc/main';
-import { select } from '../../store';
+import { dispatch, select } from '../../store';
+import { AGENT_ACTIVITY_CHANGED } from '../common';
 import { setupAgent } from './index';
 
 jest.mock('electron', () => ({
-  app: { on: jest.fn() },
+  app: { on: jest.fn(), getPath: () => '/user-data' },
   safeStorage: {
     isEncryptionAvailable: () => true,
     getSelectedStorageBackend: () => 'gnome_libsecret',
@@ -30,7 +31,17 @@ jest.mock('./links', () => ({}));
 jest.mock('./manager', () => ({}));
 jest.mock('./mentions', () => ({}));
 jest.mock('./providers', () => ({ keepProviderDetailsIn: jest.fn() }));
-jest.mock('./store', () => ({}));
+const WORKSPACE = 'https://chat.example.com/';
+// Saved by the last run: c1 still exists, and gone was deleted.
+const mockStore = {
+  getSetting: jest.fn(() => ({
+    c1: { workspaceUrl: WORKSPACE, state: 'unread' },
+    gone: { workspaceUrl: WORKSPACE, state: 'unread' },
+  })),
+  setSetting: jest.fn(),
+  getConversation: (id: string) => (id === 'c1' ? { id } : undefined),
+};
+jest.mock('./store', () => ({ openAgentStore: () => mockStore }));
 jest.mock('./views', () => ({ isAgentEnabled: () => true }));
 
 type SaveCredentials = (
@@ -39,6 +50,21 @@ type SaveCredentials = (
   userId: string,
   token: string
 ) => Promise<{ ok: boolean; error?: string }>;
+
+describe('unread marks', () => {
+  it('come back after a restart, for the conversations that still exist', () => {
+    setupAgent();
+    const unread = { c1: { workspaceUrl: WORKSPACE, state: 'unread' } };
+    expect(dispatch).toHaveBeenCalledWith({
+      type: AGENT_ACTIVITY_CHANGED,
+      payload: unread,
+    });
+    expect(mockStore.setSetting).toHaveBeenCalledWith(
+      'unreadConversations',
+      unread
+    );
+  });
+});
 
 describe('agent/save-credentials', () => {
   let saveCredentials: SaveCredentials;

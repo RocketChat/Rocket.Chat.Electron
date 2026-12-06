@@ -29,8 +29,9 @@ type RoomMention = Extract<AgentMention, { kind: 'room' }>;
 
 const MAX_RESULTS = 10;
 
-// shortcut: a room joined or renamed in the last 5 minutes can be missing; refresh on change if that matters.
-const JOINED_ROOMS_TTL_MS = 5 * 60_000;
+// The keystrokes of one mention share the list, and the next mention loads it again, so a room
+// joined or renamed a moment ago shows.
+const JOINED_ROOMS_TTL_MS = 10_000;
 
 // Public and private rooms; DMs and omnichannel rooms are not offered.
 const isRoomType = (type: unknown): type is 'c' | 'p' =>

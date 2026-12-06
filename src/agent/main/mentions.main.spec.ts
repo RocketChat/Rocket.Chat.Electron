@@ -124,7 +124,7 @@ describe('searchMentions', () => {
     expect(spotlight?.url.searchParams.get('query')).toBe('#R');
   });
 
-  it('loads the joined rooms once in five minutes, and again after a failure', async () => {
+  it('loads the joined rooms once for the keystrokes of a mention, and again after a failure', async () => {
     const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
     let fails = true;
     const { fetchImpl, calls } = fetchFor({
@@ -150,7 +150,7 @@ describe('searchMentions', () => {
       await search();
       expect(loads()).toBe(2);
 
-      now.mockReturnValue(1_000_000 + 5 * 60_000);
+      now.mockReturnValue(1_000_000 + 10_000);
       await search();
       expect(loads()).toBe(3);
     } finally {

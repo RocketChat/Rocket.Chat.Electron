@@ -325,6 +325,20 @@ describe('fetchUserCard', () => {
     });
   });
 
+  it('reads a UTF-8 username, for workspaces that allow them', async () => {
+    const { fetchImpl, calls } = fetchFor({
+      'users.info': () =>
+        json({ user: { _id: 'u2', username: 'joão.müller' } }),
+    });
+    await expect(
+      fetchUserCard({ credentials, username: 'joão.müller', fetchImpl })
+    ).resolves.toMatchObject({
+      id: 'u2',
+      directMessageUrl: 'https://chat.example.com/direct/jo%C3%A3o.m%C3%BCller',
+    });
+    expect(calls[0].url.searchParams.get('username')).toBe('joão.müller');
+  });
+
   it('gives null for a name that is no user, and asks nothing for a name that is no username', async () => {
     const { fetchImpl, calls } = fetchFor({
       'users.info': () => json({ success: false }, 400),

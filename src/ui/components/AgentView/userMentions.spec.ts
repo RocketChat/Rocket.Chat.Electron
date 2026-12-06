@@ -22,6 +22,13 @@ describe('markUserMentions', () => {
     expect(html).toContain('>@rocket-cat</span>.</p>');
   });
 
+  it('marks usernames in any script, for workspaces that allow UTF-8 usernames', () => {
+    const { usernames } = mark(
+      '<p>Ask @joão.müller, @佐藤 and @Ελένη_2, not x@josé.com.</p>'
+    );
+    expect(usernames).toEqual(['joão.müller', '佐藤', 'Ελένη_2']);
+  });
+
   it('skips links, code, email addresses, paths and group mentions', () => {
     const { usernames } = mark(
       '<p><a href="x">@linked</a> <code>@code</code> a@b.com /x/@y @all @here</p><pre>@pre</pre>'

@@ -1,5 +1,6 @@
-// An `@` after a letter, a dot or a slash is part of an email address or a path.
-const MENTION = /(^|[^\w@./-])(@[\w.-]*\w)/g;
+// An `@` after a letter, a dot or a slash is part of an email address or a path. Letters of
+// any script, for workspaces that allow UTF-8 usernames.
+const MENTION = /(^|[^\p{L}\p{N}_@./-])(@[\p{L}\p{N}_.-]*[\p{L}\p{N}_])/gu;
 // The workspace's group mentions name no person.
 const GROUP_MENTIONS = new Set(['all', 'here']);
 const SKIPPED = 'a, code, pre, [data-agent-user]';

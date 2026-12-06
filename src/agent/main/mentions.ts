@@ -267,8 +267,8 @@ export const agentAccountMismatch = async ({
   return { tokenUsername: user?.username ?? null };
 };
 
-// shortcut: ASCII usernames only, the workspace default; widen it for workspaces that allow UTF-8 usernames.
-const USERNAME = /^[\w.-]{1,64}$/;
+// Letters of any script, for workspaces that allow UTF-8 usernames.
+const USERNAME = /^[\p{L}\p{N}_.-]{1,64}$/u;
 
 /**
  * The name the workspace shows for a room the user joined, such as the other person of a

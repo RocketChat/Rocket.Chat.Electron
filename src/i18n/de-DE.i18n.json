@@ -600,7 +600,7 @@
         },
         "usage": {
           "checking": "Nutzung wird geprüft…",
-          "unavailable": "Für diese Anmeldung ist keine Nutzung verfügbar.",
+          "unavailable": "Für diesen Agenten werden keine Nutzungslimits angezeigt. Du kannst ihn trotzdem verwenden.",
           "session": "Sitzung",
           "weekly": "Wöchentlich",
           "monthly": "Monatlich",

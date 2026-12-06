@@ -594,7 +594,7 @@
         },
         "usage": {
           "checking": "Checking usage…",
-          "unavailable": "Usage is not available for this login.",
+          "unavailable": "Usage limits are not shown for this agent. You can still use it.",
           "session": "Session",
           "weekly": "Weekly",
           "monthly": "Monthly",

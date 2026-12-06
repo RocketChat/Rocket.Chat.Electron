@@ -429,7 +429,7 @@
         },
         "usage": {
           "checking": "Verificando uso…",
-          "unavailable": "O uso não está disponível para este login.",
+          "unavailable": "Os limites de uso não são mostrados para este agente. Você ainda pode usá-lo.",
           "session": "Sessão",
           "weekly": "Semanal",
           "monthly": "Mensal",

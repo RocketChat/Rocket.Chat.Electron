@@ -401,9 +401,11 @@ export const openClaudeLogin = async () => {
  * The Claude Code permission rule for a tool on everything in a folder. `//` starts an absolute
  * path, and a Windows path matches in its POSIX form, such as /c/Users. An Edit rule also
  * covers Write and the shell commands that Claude Code recognizes, not a script that writes
- * files itself.
+ * files itself. The rules are gitignore patterns, so `*`, `[` and `\` in a folder name are
+ * escaped to match as written. Claude Code has no literal `?`: `\?` matches nothing, so a
+ * Read rule uses it and the agent asks first, and an Edit rule keeps `?`, which also refuses
+ * changes to folders whose name differs only there.
  */
-// shortcut: a folder name with *, ? or [ reads as a pattern; escape them when a user needs one.
 export const folderRule = (
   tool: 'Read' | 'Edit',
   folder: string,
@@ -418,5 +420,8 @@ export const folderRule = (
           )
           .replaceAll('\\', '/')
       : folder;
-  return `${tool}(/${posix.replace(/\/+$/, '')}/**)`;
+  const literal = posix
+    .replace(/\/+$/, '')
+    .replace(tool === 'Read' ? /[\\*?[]/g : /[\\*[]/g, '\\$&');
+  return `${tool}(/${literal}/**)`;
 };

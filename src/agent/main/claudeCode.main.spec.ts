@@ -229,6 +229,27 @@ describe('folderRule', () => {
     expect(folderRule('Read', folder, platform)).toBe(rule);
   });
 
+  it.each([
+    ['/home/ana/[draft] v2?', 'linux', 'Read(//home/ana/\\[draft] v2\\?/**)'],
+    ['/home/ana/a*b\\c', 'linux', 'Read(//home/ana/a\\*b\\\\c/**)'],
+    [
+      'C:\\Users\\ana\\Finance (2024) *',
+      'win32',
+      'Read(//c/Users/ana/Finance (2024) \\*/**)',
+    ],
+  ] as const)(
+    'matches %s as written, not as a pattern',
+    (folder, platform, rule) => {
+      expect(folderRule('Read', folder, platform)).toBe(rule);
+    }
+  );
+
+  it('keeps ? in a rule that refuses changes, which has no literal ?', () => {
+    expect(folderRule('Edit', '/home/ana/v2? [x]', 'linux')).toBe(
+      'Edit(//home/ana/v2? \\[x]/**)'
+    );
+  });
+
   it('names the same folder for a rule that refuses changes', () => {
     expect(folderRule('Edit', '/home/ana/app', 'linux')).toBe(
       'Edit(//home/ana/app/**)'

@@ -984,10 +984,6 @@
         "title": "O Claude Code não inicia",
         "description": "O Claude Code está instalado, mas termina com um erro. Execute este comando em um terminal para ver o problema. Corrija-o e selecione Verificar novamente."
       },
-      "node": {
-        "title": "Instale o Node.js",
-        "description": "O agente precisa do Node.js para iniciar o Claude Code, e ele não foi encontrado neste computador. Instale o Node.js e selecione Verificar novamente."
-      },
       "login": {
         "title": "Faça login no Claude Code",
         "description": "O Claude Code está instalado, mas não está conectado. Selecione Fazer login para abrir uma janela de terminal com este comando e siga os passos nela."

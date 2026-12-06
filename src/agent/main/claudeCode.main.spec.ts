@@ -154,13 +154,10 @@ unix('findTools', () => {
       problem: 'claude',
     });
     await expect(
-      findTools(tools('broken', { claude: 'exit 1\n', node: '' }))
+      findTools(tools('broken', { claude: 'exit 1\n' }))
     ).resolves.toEqual({ problem: 'claude-broken' });
-    await expect(
-      findTools(tools('no-node', { claude: claude(true) }))
-    ).resolves.toEqual({ problem: 'node', version: VERSION });
 
-    const loggedOut = tools('logged-out', { claude: claude(false), node: '' });
+    const loggedOut = tools('logged-out', { claude: claude(false) });
     await expect(findTools(loggedOut, { checkLogin: true })).resolves.toEqual({
       problem: 'login',
       version: VERSION,
@@ -171,20 +168,18 @@ unix('findTools', () => {
     });
   });
 
-  it('returns the tools when everything is ready', async () => {
-    const ready = tools('ready', { claude: claude(true), node: '' });
+  it('returns the tools when everything is ready, with no Node.js on PATH', async () => {
+    const ready = tools('ready', { claude: claude(true) });
     await expect(findTools(ready, { checkLogin: true })).resolves.toEqual({
       problem: null,
       PATH: ready,
       claude: path.join(ready, 'claude'),
-      node: path.join(ready, 'node'),
       version: VERSION,
     });
   });
 
   it('checks the given executable with the given environment instead of the one on PATH', async () => {
     const folder = tools('override', {
-      node: '',
       // Logged in only with the configuration folder that the settings name.
       custom: `[ "$1" = auth ] && [ "$CLAUDE_CONFIG_DIR" = /custom ] && echo '{"loggedIn": true}' && exit 0\n[ "$1" = auth ] && echo '{"loggedIn": false}' && exit 1; exit 0\n`,
     });

@@ -305,7 +305,6 @@ const probe = async (
         {
           'claude': 'not-installed',
           'claude-broken': 'error',
-          'node': 'error',
           'login': 'not-authenticated',
         } as const
       )[tools.problem];

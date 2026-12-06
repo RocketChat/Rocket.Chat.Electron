@@ -54,6 +54,8 @@ export type AgentCommand = {
   env?: NodeJS.ProcessEnv;
   /** Goes to the agent with each new or loaded session. */
   sessionMeta?: Record<string, unknown>;
+  /** Starts the agent in place of `command` and `args`, for an agent that runs inside the app. */
+  spawn?: (cwd: string) => ChildProcess;
   /** How the agent talks; absent means the Agent Client Protocol with no mode mapping. */
   connect?: (
     child: ChildProcess,
@@ -221,13 +223,15 @@ export const createAgentManager = ({
     if (access.cwd === workingDirectory) {
       mkdirSync(workingDirectory, { recursive: true });
     }
-    const child = spawn(command.command, command.args, {
-      cwd: access.cwd,
-      stdio: ['pipe', 'pipe', 'ignore'],
-      env: command.env ?? process.env,
-      shell: process.platform === 'win32',
-      windowsHide: true,
-    });
+    const child =
+      command.spawn?.(access.cwd) ??
+      spawn(command.command, command.args, {
+        cwd: access.cwd,
+        stdio: ['pipe', 'pipe', 'ignore'],
+        env: command.env ?? process.env,
+        shell: process.platform === 'win32',
+        windowsHide: true,
+      });
     let timer: NodeJS.Timeout | undefined;
     const failed = new Promise<never>((_, reject) => {
       child.once('error', reject);
@@ -396,13 +400,15 @@ export const createAgentManager = ({
       throw error;
     }
 
-    const child = spawn(command.command, command.args, {
-      cwd: access.cwd,
-      stdio: ['pipe', 'pipe', 'pipe'],
-      env: command.env ?? process.env,
-      shell: process.platform === 'win32',
-      windowsHide: true,
-    });
+    const child =
+      command.spawn?.(access.cwd) ??
+      spawn(command.command, command.args, {
+        cwd: access.cwd,
+        stdio: ['pipe', 'pipe', 'pipe'],
+        env: command.env ?? process.env,
+        shell: process.platform === 'win32',
+        windowsHide: true,
+      });
     let stderrTail = '';
     child.stderr?.on('data', (chunk: Buffer) => {
       stderrTail = (stderrTail + chunk.toString()).slice(-2000);

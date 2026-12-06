@@ -659,6 +659,12 @@ export default [
       copy({
         targets: [
           { src: 'node_modules/@rocket.chat/icons/dist/*', dest: 'app/icons' },
+          // As it is: the build would turn its dynamic import of an ES module into require.
+          {
+            src: 'src/agent/adapter-host.mjs',
+            dest: 'app',
+            rename: 'agent-adapter-host.mjs',
+          },
         ],
       }),
       syncPublicAssets(),

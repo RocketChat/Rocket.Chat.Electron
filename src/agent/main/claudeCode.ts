@@ -5,24 +5,33 @@ import { homedir, tmpdir, userInfo } from 'node:os';
 import path from 'node:path';
 import { promisify, stripVTControlCharacters } from 'node:util';
 
+import { app } from 'electron';
+
 import type { AgentSetupProblem } from '../common';
 import type { AgentCommand } from './manager';
+import { forkWithStdin } from './utilityChild';
 
-// shortcut: the adapter runs on the user's Node.js, because packaged builds turn off ELECTRON_RUN_AS_NODE (RunAsNode fuse); run it in a utility process to drop that need.
-// The adapter is an app dependency locked in yarn.lock. It ships out of app.asar, because Node.js cannot read app.asar.
+const unpacked = (file: string) =>
+  file.replace(
+    `${path.sep}app.asar${path.sep}`,
+    `${path.sep}app.asar.unpacked${path.sep}`
+  );
+
+// The adapter is an app dependency locked in yarn.lock. It and its host ship out of app.asar,
+// so that the processes they start read real files.
 const adapterEntry = () =>
-  path
-    .join(
+  unpacked(
+    path.join(
       path.dirname(
         require.resolve('@agentclientprotocol/claude-agent-acp/package.json')
       ),
       'dist',
       'index.js'
     )
-    .replace(
-      `${path.sep}app.asar${path.sep}`,
-      `${path.sep}app.asar.unpacked${path.sep}`
-    );
+  );
+
+const adapterHost = () =>
+  unpacked(path.join(app.getAppPath(), 'app', 'agent-adapter-host.mjs'));
 
 const run = promisify(execFile);
 // The official installer puts Claude Code here, also when the shell PATH does not have the folder yet.
@@ -123,7 +132,7 @@ export const mergePaths = (...values: (string | undefined)[]) =>
 let loginShellPath: Promise<string> | undefined;
 
 // An app opened from the Dock or a file manager gets a minimal PATH. The user's
-// login shell knows where Node.js and Claude Code are installed.
+// login shell knows where Claude Code is installed.
 export const readLoginShellPath = (): Promise<string> => {
   const inherited = mergePaths(process.env.PATH, INSTALL_DIR);
   if (process.platform === 'win32') return Promise.resolve(inherited);
@@ -161,8 +170,6 @@ export const PROBLEM_MESSAGES: Record<AgentSetupProblem, string> = {
     'Claude Code is not installed on this computer. Install Claude Code, run claude in a terminal and log in, then try again.',
   'claude-broken':
     'Claude Code is installed but does not start. Run claude in a terminal to see the problem, then try again.',
-  'node':
-    'Node.js is not installed on this computer. The agent needs Node.js to start Claude Code. Install Node.js, then try again.',
   'login':
     'Claude Code is not logged in on this computer. Run claude in a terminal and log in, then try again.',
 };
@@ -171,7 +178,6 @@ type ReadyTools = {
   problem: null;
   PATH: string;
   claude: string;
-  node: string;
   version: string;
   authLabel?: string;
 };
@@ -258,11 +264,6 @@ export const findTools = async (
   } catch {
     return { problem: 'claude-broken' };
   }
-  const node = await findExecutable(
-    isWindows ? 'node.exe' : 'node',
-    searchPath
-  );
-  if (!node) return { problem: 'node', version };
   if (checkLogin) {
     // The status command prints its JSON also when it exits with 1 for a missing login.
     const status = await run(claude, ['auth', 'status'], {
@@ -281,29 +282,25 @@ export const findTools = async (
       problem: null,
       PATH: searchPath,
       claude,
-      node,
       version,
       ...(authLabel && { authLabel }),
     };
   }
-  return { problem: null, PATH: searchPath, claude, node, version };
+  return { problem: null, PATH: searchPath, claude, version };
 };
 
 /** The first thing the user must install or do before the agent can start, or null. */
 export const checkClaudeCode = async () =>
   (await findTools(await readLoginShellPath(), { checkLogin: true })).problem;
 
-/** Runs the ACP adapter on these tools, with `env` added to the agent's environment. */
+/** Runs the ACP adapter on these tools in a utility process of the app, with `env` added to the agent's environment. */
 export const adapterCommand = (
   tools: ReadyTools,
-  env?: NodeJS.ProcessEnv
-): AgentCommand => ({
-  // Windows runs the command through a shell, and a full path with spaces would break it.
-  command: process.platform === 'win32' ? 'node' : tools.node,
-  args: [process.platform === 'win32' ? `"${adapterEntry()}"` : adapterEntry()],
-  env: {
+  extraEnv?: NodeJS.ProcessEnv
+): AgentCommand => {
+  const env = {
     ...process.env,
-    ...env,
+    ...extraEnv,
     PATH: tools.PATH,
     // The user's Claude Code runs instead of the copy in the adapter's optional dependency, which the app does not ship.
     CLAUDE_CODE_EXECUTABLE: tools.claude,
@@ -311,8 +308,19 @@ export const adapterCommand = (
     // the schemas load up front while all MCP tools fit in 10% of the context. The user's
     // claude.ai connectors can be larger than the whole context, and then go behind it.
     ENABLE_TOOL_SEARCH: 'auto',
-  },
-});
+  };
+  return {
+    command: process.execPath,
+    args: [adapterEntry()],
+    env,
+    spawn: (cwd) =>
+      forkWithStdin(adapterHost(), adapterEntry(), {
+        cwd,
+        env,
+        serviceName: 'Claude Code agent',
+      }),
+  };
+};
 
 const INSTALL_COMMAND =
   process.platform === 'win32'

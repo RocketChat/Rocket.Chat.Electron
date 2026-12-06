@@ -257,7 +257,6 @@ exit 0
       grok: grok('You are logged in with grok.com.'),
       opencode: opencode(LOGINS),
       claude,
-      node: '',
     });
 
     await expect(
@@ -395,7 +394,6 @@ exit 0
       codex: codex('/launch-home'),
       grok: grok('You are logged in with grok.com.'),
       claude,
-      node: '',
     });
     mockSearchPath = target;
 
@@ -447,8 +445,8 @@ exit 0
       'auto'
     );
     expect(claudeCommand).toMatchObject({
-      // The locked adapter from the app's dependencies runs on Node.js, not a download through npx.
-      command: path.join(target, 'node'),
+      // The locked adapter from the app's dependencies runs on the app's own runtime, not a download through npx.
+      command: process.execPath,
       args: [
         expect.stringMatching(
           /@agentclientprotocol[\\/]claude-agent-acp[\\/]dist[\\/]index\.js$/

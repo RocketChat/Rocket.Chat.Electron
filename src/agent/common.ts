@@ -295,7 +295,7 @@ export type AgentEntryPatch = {
 };
 
 /** What the user must install or do before the agent can start. */
-export type AgentSetupProblem = 'claude' | 'claude-broken' | 'node' | 'login';
+export type AgentSetupProblem = 'claude' | 'claude-broken' | 'login';
 
 /** What the main process tells the panel while an agent works. */
 export type AgentPanelEvent =

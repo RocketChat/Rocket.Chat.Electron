@@ -1363,10 +1363,6 @@
         "title": "Claude Code startet nicht",
         "description": "Claude Code ist installiert, beendet sich aber mit einem Fehler. Führe diesen Befehl in einem Terminal aus, um das Problem zu sehen. Behebe es und wähle dann „Erneut prüfen“."
       },
-      "node": {
-        "title": "Node.js installieren",
-        "description": "Der Agent braucht Node.js, um Claude Code zu starten, und es wurde auf diesem Computer nicht gefunden. Installiere Node.js und wähle dann „Erneut prüfen“."
-      },
       "login": {
         "title": "Bei Claude Code anmelden",
         "description": "Claude Code ist installiert, aber nicht angemeldet. Wähle „Anmelden“, um ein Terminalfenster mit diesem Befehl zu öffnen, und folge dort den Schritten."

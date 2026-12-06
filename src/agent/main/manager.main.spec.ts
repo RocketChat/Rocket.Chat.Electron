@@ -9,6 +9,7 @@ import { connectAcp } from './connection';
 import type { AgentEvent } from './manager';
 import { createAgentManager, sessionAccess } from './manager';
 import { openAgentStore } from './store';
+import { forkWithStdin } from './utilityChild';
 
 // Jest cannot load the ESM-only ACP SDK, so this stand-in speaks the same
 // newline-delimited JSON-RPC over the agent's real stdio.
@@ -875,6 +876,31 @@ describe('createAgentManager', () => {
       earlyExit.prompt(conversation.id, { text: 'Hello' })
     ).rejects.toThrow('The agent cannot start.');
     expect(statuses().pop()).toBe('error');
+
+    // An agent that runs in a utility process of the app starts through its own spawn.
+    const inApp = createAgentManager({
+      store,
+      workingDirectory: path.join(dir, 'workspace'),
+      getCredentials: async (workspaceUrl) => ({
+        workspaceUrl,
+        userId: 'U',
+        token: 'T',
+      }),
+      emit: (event) => events.push(event),
+      getCommand: async () => ({
+        command: path.join(dir, 'not-a-program'),
+        args: [],
+        spawn: (cwd) =>
+          forkWithStdin(
+            path.join(__dirname, '..', 'adapter-host.mjs'),
+            exitsEarly,
+            { cwd, serviceName: 'early exit' }
+          ),
+      }),
+    });
+    await expect(
+      inApp.prompt(conversation.id, { text: 'Hello' })
+    ).rejects.toThrow('The agent cannot start.');
 
     const noClaude = createAgentManager({
       store,

@@ -24,7 +24,6 @@ const STEPS: Record<
     command: 'claude --version',
     instructionsUrl: CLAUDE_CODE_DOCS,
   },
-  'node': { instructionsUrl: 'https://nodejs.org/en/download' },
   'login': { command: 'claude auth login', instructionsUrl: CLAUDE_CODE_DOCS },
 };
 

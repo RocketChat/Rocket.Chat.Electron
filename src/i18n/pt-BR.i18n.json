@@ -999,5 +999,28 @@
   },
   "notifications": {
     "reply": "Responder"
+  },
+  "todos": {
+    "title": "Tarefas",
+    "tabWithCount": "Tarefas ({{count}})",
+    "contextMenu": {
+      "add": "Adicionar às tarefas"
+    },
+    "open": "Abrir a mensagem",
+    "markDone": "Marcar como feita",
+    "reopen": "Reabrir",
+    "message": "Mensagem",
+    "task": "Tarefa",
+    "note": "Nota",
+    "editNote": "Editar nota",
+    "remove": "Remover",
+    "byAgent": "Adicionada pelo agente",
+    "askAgent": "Perguntar ao agente",
+    "addPlaceholder": "Adicionar uma tarefa",
+    "empty": "Tudo em dia",
+    "emptyHint": "Clique com o botão direito em uma mensagem e escolha Adicionar às tarefas, ou adicione uma tarefa acima.",
+    "done": "Feitas",
+    "openGroup": "Abertas",
+    "notePlaceholder": "O que fazer a respeito"
   }
 }

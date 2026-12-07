@@ -22,6 +22,7 @@ import type { Download } from '../downloads/common';
 import type { OutlookEventsResponse } from '../outlookCalendar/type';
 import type { MediaCaptureState, Server } from '../servers/common';
 import type { TelephonyDiagnostics } from '../telephony/diagnostics';
+import type { NewTodo, Todo, TodoChanges } from '../todos/common';
 import type {
   UiPreviewHistoryResult,
   UiPreviewResult,
@@ -198,6 +199,14 @@ type ChannelToArgsMap = {
   'agent/save-image': (dataUrl: string, name: string) => boolean;
   /** A link clicked in an answer: a workspace link opens in that workspace's view. */
   'agent/open-link': (href: string) => void;
+  /** The To-do list of one workspace, or of all workspaces. */
+  'todos/list': (workspaceUrl?: string) => Todo[];
+  'todos/add': (todo: Omit<NewTodo, 'createdBy'>) => Todo;
+  /** Null when the item no longer exists. */
+  'todos/update': (id: string, changes: TodoChanges) => Todo | null;
+  'todos/remove': (id: string) => void;
+  /** Shows the item's message in its workspace. */
+  'todos/open': (id: string) => void;
   'agent/image-context-menu': (
     dataUrl: string,
     name: string,

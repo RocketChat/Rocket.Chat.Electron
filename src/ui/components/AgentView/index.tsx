@@ -33,11 +33,13 @@ import type {
 import { handle, invoke } from '../../../ipc/renderer';
 import type { RootAction } from '../../../store/actions';
 import type { RootState } from '../../../store/rootReducer';
+import { TodoList } from '../../../todos/ui/TodoList';
 import { AGENT_LIST_RESIZED, SIDE_BAR_SERVER_SELECTED } from '../../actions';
 import { formatServerTitle } from '../utils/formatServerTitle';
 import { AgentHeader } from './AgentHeader';
 import { Composer } from './Composer';
 import { ConversationList } from './ConversationList';
+import type { ConversationListTab } from './ConversationList';
 import { CredentialsForm } from './CredentialsForm';
 import { mentionText } from './MentionPopup';
 import { useOpenView } from './OpenView';
@@ -154,6 +156,7 @@ export const AgentView = ({
   const { t } = useTranslation();
   const dispatch = useDispatch<Dispatch<RootAction>>();
   const [isListOpen, setIsListOpen] = useState(!isNarrow);
+  const [listTab, setListTab] = useState<ConversationListTab>('conversations');
   const listWidth = useSelector(
     ({ agentListWidth }: RootState) => agentListWidth
   );
@@ -908,6 +911,21 @@ export const AgentView = ({
       statuses={statuses}
       fill={isNarrow}
       width={shownListWidth}
+      tab={listTab}
+      onTabChange={setListTab}
+      todoList={
+        <TodoList
+          workspaceUrl={workspaceUrl}
+          onAskAgent={(todo) => {
+            applyHandOff({
+              workspaceUrl: todo.workspaceUrl,
+              links: todo.permalink ? [todo.permalink] : [],
+              quote: todo.permalink ? undefined : todo.note,
+            });
+            closeListIfNarrow();
+          }}
+        />
+      }
     />
   );
 
@@ -945,6 +963,7 @@ export const AgentView = ({
       >
         <AgentHeader
           title={selected?.title}
+          isTodoList={listTab === 'todos'}
           isPanelList={isPanelList}
           isPanelConversation={isPanelConversation}
           onOpenList={() => setIsListOpen(true)}

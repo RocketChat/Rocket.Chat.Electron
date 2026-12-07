@@ -17,12 +17,14 @@ import {
   MessageTimestamp,
   Option,
   SelectLegacy,
+  Tabs,
+  TabsItem,
   Tag,
   TextInput,
 } from '@rocket.chat/fuselage';
 import type { OptionProps } from '@rocket.chat/fuselage';
 import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
-import type { KeyboardEvent, MouseEvent } from 'react';
+import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
@@ -35,6 +37,7 @@ import type {
 import { AGENT_PROVIDER_NAMES } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
 import type { RootState } from '../../../store/rootReducer';
+import { useTodos } from '../../../todos/ui/useTodos';
 import { DEFAULT_AGENT_LIST_WIDTH } from '../../reducers/agentListWidth';
 import { shortTimeAgo } from '../../utils/shortTimeAgo';
 import { AgentActivityGlyph } from './AgentActivityGlyph';
@@ -63,7 +66,13 @@ type ConversationListProps = {
   fill?: boolean;
   /** The width of the side column, in pixels. */
   width?: number;
+  /** The To-do list, shown in its own tab beside the conversations. */
+  todoList?: ReactNode;
+  tab?: ConversationListTab;
+  onTabChange?: (tab: ConversationListTab) => void;
 };
+
+export type ConversationListTab = 'conversations' | 'todos';
 
 export const ConversationList = ({
   workspaces,
@@ -80,8 +89,15 @@ export const ConversationList = ({
   statuses,
   fill = false,
   width = DEFAULT_AGENT_LIST_WIDTH,
+  todoList,
+  tab = 'conversations',
+  onTabChange,
 }: ConversationListProps) => {
   const { t, i18n } = useTranslation();
+  const openTodos = useTodos(todoList ? workspaceUrl : null).filter(
+    ({ doneAt }) => !doneAt
+  ).length;
+  const isTodoTab = !!todoList && tab === 'todos';
   const activity = useSelector(({ agentActivity }: RootState) => agentActivity);
   const unreadWorkspaces = new Set(
     Object.values(activity).flatMap(({ workspaceUrl, state }) =>
@@ -191,7 +207,8 @@ export const ConversationList = ({
       }
     >
       {/* The search and the filter over the list, as over the workspace's thread list. */}
-      <ContextualbarSection>
+      {/* Its class lets it grow, which would split the free height with a short list. */}
+      <ContextualbarSection style={{ flexGrow: 0 }}>
         <Box
           display='flex'
           flexDirection='column'
@@ -214,32 +231,54 @@ export const ConversationList = ({
               />
             </Box>
           )}
-          <Box display='flex' alignItems='center' gap={4}>
-            <TextInput
-              small
-              value={search}
-              placeholder={t('agent.search.placeholder')}
-              aria-label={t('agent.search.placeholder')}
-              endAddon={<Icon name='magnifier' size='x16' />}
-              onChange={(event) =>
-                setSearch((event.target as HTMLInputElement).value)
-              }
-            />
-            <IconButton
-              size='small'
-              icon='edit-rounded'
-              title={t('agent.newConversation')}
-              aria-label={t('agent.newConversation')}
-              onClick={onNew}
-            />
-          </Box>
+          {todoList && (
+            <Tabs stretch>
+              <TabsItem
+                selected={!isTodoTab}
+                onClick={() => onTabChange?.('conversations')}
+              >
+                {t('agent.conversations')}
+              </TabsItem>
+              <TabsItem
+                selected={isTodoTab}
+                onClick={() => onTabChange?.('todos')}
+              >
+                {openTodos > 0
+                  ? t('todos.tabWithCount', { count: openTodos })
+                  : t('todos.title')}
+              </TabsItem>
+            </Tabs>
+          )}
+          {!isTodoTab && (
+            <Box display='flex' alignItems='center' gap={4}>
+              <TextInput
+                small
+                value={search}
+                placeholder={t('agent.search.placeholder')}
+                aria-label={t('agent.search.placeholder')}
+                endAddon={<Icon name='magnifier' size='x16' />}
+                onChange={(event) =>
+                  setSearch((event.target as HTMLInputElement).value)
+                }
+              />
+              <IconButton
+                size='small'
+                icon='edit-rounded'
+                title={t('agent.newConversation')}
+                aria-label={t('agent.newConversation')}
+                onClick={onNew}
+              />
+            </Box>
+          )}
         </Box>
       </ContextualbarSection>
-      {shown.length === 0 ? (
+      {isTodoTab && todoList}
+      {!isTodoTab && shown.length === 0 && (
         <ContextualbarEmptyContent
           title={t(term ? 'agent.search.none' : 'agent.noConversations')}
         />
-      ) : (
+      )}
+      {!isTodoTab && shown.length > 0 && (
         <Box
           is='ul'
           aria-label={t('agent.conversations')}

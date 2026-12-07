@@ -32,6 +32,10 @@ jest.mock('../../../agent/main/views', () => ({
   handOffToAgent: jest.fn(),
 }));
 
+jest.mock('../../../todos/main/contextMenu', () => ({
+  createTodoMenuTemplate: () => [],
+}));
+
 jest.mock('../../../store', () => ({
   dispatch: jest.fn(),
 }));

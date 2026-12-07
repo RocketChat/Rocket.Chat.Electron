@@ -1368,5 +1368,28 @@
   },
   "notifications": {
     "reply": "Reply"
+  },
+  "todos": {
+    "title": "To-do",
+    "tabWithCount": "To-do ({{count}})",
+    "contextMenu": {
+      "add": "Add to To-do"
+    },
+    "open": "Open the message",
+    "markDone": "Mark as done",
+    "reopen": "Open again",
+    "message": "Message",
+    "task": "Task",
+    "note": "Note",
+    "editNote": "Edit note",
+    "remove": "Remove",
+    "byAgent": "Added by the agent",
+    "askAgent": "Ask the agent",
+    "addPlaceholder": "Add a task",
+    "empty": "All caught up",
+    "emptyHint": "Right-click a message and choose Add to To-do, or add a task above.",
+    "done": "Done",
+    "openGroup": "Open",
+    "notePlaceholder": "What to do about it"
   }
 }

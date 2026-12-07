@@ -69,6 +69,7 @@ import {
   setupTelephonyGlobalShortcut,
   setupTelephonyProtocolHandlers,
 } from './telephony/main';
+import { setupTodos } from './todos/main';
 import { handleCertificatesManager } from './ui/components/CertificatesManager/main';
 import dock from './ui/main/dock';
 import menuBar from './ui/main/menuBar';
@@ -189,6 +190,7 @@ const start = async (): Promise<void> => {
   await setupUpdates();
   setupDownloads();
   setupAgent();
+  setupTodos();
   startAgentWindowHandler();
   handleCertificatesManager();
 

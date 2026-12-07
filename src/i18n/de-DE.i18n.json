@@ -1378,5 +1378,28 @@
   },
   "notifications": {
     "reply": "Antworten"
+  },
+  "todos": {
+    "title": "Aufgaben",
+    "tabWithCount": "Aufgaben ({{count}})",
+    "contextMenu": {
+      "add": "Zu Aufgaben hinzufügen"
+    },
+    "open": "Nachricht öffnen",
+    "markDone": "Als erledigt markieren",
+    "reopen": "Wieder öffnen",
+    "message": "Nachricht",
+    "task": "Aufgabe",
+    "note": "Notiz",
+    "editNote": "Notiz bearbeiten",
+    "remove": "Entfernen",
+    "byAgent": "Vom Agenten hinzugefügt",
+    "askAgent": "Agenten fragen",
+    "addPlaceholder": "Aufgabe hinzufügen",
+    "empty": "Alles erledigt",
+    "emptyHint": "Klicken Sie mit der rechten Maustaste auf eine Nachricht und wählen Sie Zu Aufgaben hinzufügen, oder fügen Sie oben eine Aufgabe hinzu.",
+    "done": "Erledigt",
+    "openGroup": "Offen",
+    "notePlaceholder": "Was zu tun ist"
   }
 }

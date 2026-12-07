@@ -15,6 +15,7 @@ import {
   SPELL_CHECKING_TOGGLED,
 } from '../../../spellChecking/actions';
 import { dispatch, select } from '../../../store';
+import { createTodoMenuTemplate } from '../../../todos/main/contextMenu';
 import { openExternal } from '../../../utils/browserLauncher';
 
 const t = i18next.t.bind(i18next);
@@ -195,7 +196,6 @@ const createAgentMenuTemplate = (
         });
       },
     },
-    { type: 'separator' },
   ];
 };
 
@@ -255,11 +255,18 @@ const createDefaultMenuTemplate = (
 export const createPopupMenuForServerView = (
   serverViewWebContents: WebContents,
   params: ContextMenuParams
-): Menu =>
-  Menu.buildFromTemplate([
+): Menu => {
+  const messageActions = [
+    ...createAgentMenuTemplate(serverViewWebContents, params),
+    ...createTodoMenuTemplate(serverViewWebContents, params),
+  ];
+  return Menu.buildFromTemplate([
     ...createSpellCheckingMenuTemplate(serverViewWebContents, params),
     ...createImageMenuTemplate(serverViewWebContents, params),
     ...createLinkMenuTemplate(serverViewWebContents, params),
-    ...createAgentMenuTemplate(serverViewWebContents, params),
+    ...(messageActions.length > 0
+      ? [...messageActions, { type: 'separator' as const }]
+      : []),
     ...createDefaultMenuTemplate(serverViewWebContents, params),
   ]);
+};

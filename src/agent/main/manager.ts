@@ -25,7 +25,7 @@ import { resolveCodeFolders } from './codeFolders';
 import type { AgentConnection, ConnectionHandlers } from './connection';
 import { connectAcp } from './connection';
 import { agentErrorKind, isShownNotice, noticeRow } from './errors';
-import type { Gate, GateServer } from './gate';
+import type { Gate, GateServer, LocalTools } from './gate';
 import {
   createCoreMcpUpstream,
   createGate,
@@ -166,6 +166,7 @@ export const createAgentManager = ({
   getCommand,
   getSettings = () => DEFAULT_AGENT_SETTINGS,
   getAccountUser = async () => null,
+  getLocalTools = () => undefined,
 }: {
   store: AgentStore;
   workingDirectory: string;
@@ -182,6 +183,8 @@ export const createAgentManager = ({
   getAccountUser?: (
     credentials: WorkspaceCredentials
   ) => Promise<AccountUser | null>;
+  /** Tools of the app that the agent can use besides the workspace, such as the To-do list. */
+  getLocalTools?: (workspaceUrl: string) => LocalTools | undefined;
 }) => {
   const running = new Map<string, Promise<Running>>();
   // Conversations with a turn in progress, from the user's message to the answer's end.
@@ -393,6 +396,7 @@ export const createAgentManager = ({
               approved: false,
             })
           ),
+        localTools: getLocalTools(conversation.workspaceUrl),
       });
       gate = await startGateServer(workspaceGate);
     } catch (error) {

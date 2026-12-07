@@ -18,6 +18,8 @@ import i18next from 'i18next';
 import { handle } from '../../ipc/main';
 import { loggers } from '../../logging/scopes';
 import { dispatch, listen, select } from '../../store';
+import { isTodosEnabled } from '../../todos/main';
+import { todoToolsFor } from '../../todos/main/agentTools';
 import type {
   AgentActivity,
   AgentCredentials,
@@ -276,6 +278,8 @@ const getManager = () => {
     getCommand: agentCommand,
     getSettings: agentSettings,
     getAccountUser: (credentials) => fetchAccountUser(credentials),
+    getLocalTools: (workspaceUrl) =>
+      isTodosEnabled() ? todoToolsFor(workspaceUrl) : undefined,
     emit: (event) => {
       if (event.type === 'status') {
         trackStatus(event.conversationId, event.status);

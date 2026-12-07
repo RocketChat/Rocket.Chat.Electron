@@ -116,6 +116,45 @@ describe('createGate', () => {
     ]);
   });
 
+  it('offers local tools and runs them without the workspace or the reading budget', async () => {
+    const { upstream, calls } = fakeCore();
+    const localCall = jest.fn(async () => ({
+      content: [{ type: 'text', text: 'x'.repeat(TURN_READ_BUDGET + 10) }],
+    }));
+    const gate = createGate({
+      upstream,
+      workspaceUrl: WORKSPACE,
+      localTools: {
+        tools: [{ name: 'list_todos', inputSchema: { type: 'object' } }],
+        call: localCall,
+      },
+    });
+
+    const listed = await gate.handle({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/list',
+    });
+    expect(
+      (listed?.result as { tools: { name: string }[] }).tools.map(
+        ({ name }) => name
+      )
+    ).toContain('list_todos');
+
+    const first = await gate.handle(call('list_todos', { status: 'open' }));
+    expect(localCall).toHaveBeenCalledWith('list_todos', { status: 'open' });
+    expect(calls).toEqual([]);
+    // Not cut, and the next workspace read still has the whole budget.
+    expect(
+      (first?.result as { content: { text: string }[] }).content
+    ).toHaveLength(1);
+    const read = await gate.handle(
+      call('get_chat_getMessage', { msgId: 'm1' })
+    );
+    expect(JSON.stringify(read?.result)).toContain(`characters left`);
+    expect(read?.error).toBeUndefined();
+  });
+
   it.each(['post_chat_sendMessage', 'delete_chat_delete', 'getx', undefined])(
     'refuses %s without contacting the workspace',
     async (name) => {

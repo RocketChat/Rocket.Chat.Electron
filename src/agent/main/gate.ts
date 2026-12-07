@@ -60,7 +60,13 @@ export type Upstream = (
 
 export type GateCall = { tool: string; allowed: boolean };
 
-/** Lets an agent read one workspace and never write to it. */
+/** Tools of the app itself that work on data on this device, such as the To-do list. */
+export type LocalTools = {
+  tools: McpTool[];
+  call: (name: string, args: Record<string, unknown>) => Promise<unknown>;
+};
+
+/** Lets an agent read one workspace and never write to it; local tools change only data on this device. */
 export type Gate = {
   handle: (message: JsonRpcRequest) => Promise<JsonRpcResponse | null>;
   /** Starts the reading budget of a new turn. */
@@ -513,6 +519,7 @@ export const createGate = ({
   readHistoryOverRest,
   onSeenPeople,
   readImage,
+  localTools,
 }: {
   upstream: Upstream;
   workspaceUrl: string;
@@ -525,7 +532,9 @@ export const createGate = ({
   onSeenPeople?: (people: SeenPerson[]) => void;
   /** Loads a file that was uploaded to the workspace, as an image the agent can look at. */
   readImage?: (url: string) => Promise<AgentImage[]>;
+  localTools?: LocalTools;
 }): Gate => {
+  const localNames = new Set(localTools?.tools.map(({ name }) => name));
   let nextId = 0;
   // The input schema of each upstream tool, from the last tools/list.
   let upstreamSchemas = new Map<string, Record<string, unknown>>();
@@ -1062,6 +1071,7 @@ export const createGate = ({
             ...HELPER_TOOLS.filter(
               ({ name }) => name !== 'read_image' || readImage
             ),
+            ...(localTools?.tools ?? []),
             ...tools.filter((tool) => isReadTool(tool.name)),
           ],
         },
@@ -1071,7 +1081,13 @@ export const createGate = ({
     if (message.method === 'tools/call') {
       const name = message.params?.name;
       const args = (message.params?.arguments ?? {}) as Record<string, unknown>;
-      const helper = typeof name === 'string' ? helpers[name] : undefined;
+      const helper =
+        typeof name === 'string'
+          ? helpers[name] ??
+            (localTools && localNames.has(name)
+              ? (args: Record<string, unknown>) => localTools.call(name, args)
+              : undefined)
+          : undefined;
       if (helper) {
         onCall?.({ tool: name as string, allowed: true });
         try {
@@ -1162,7 +1178,13 @@ export const createGate = ({
 
   return {
     handle: async (message) => {
-      if (message.method !== 'tools/call') return handle(message);
+      // Local tools read no workspace text, so they spend none of the reading budget.
+      if (
+        message.method !== 'tools/call' ||
+        localNames.has(message.params?.name as string)
+      ) {
+        return handle(message);
+      }
       if (budget().left <= 0) return spent(message.id, budget().spent);
       const answer = await handle(message);
       // Reads that run at the same time share what is left when each one ends.

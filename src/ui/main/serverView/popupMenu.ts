@@ -6,9 +6,10 @@ import type {
 import { clipboard, Menu } from 'electron';
 import i18next from 'i18next';
 
-import { linkForContextMenu, MESSAGE_ELEMENT } from '../../../agent/common';
+import { linkForContextMenu } from '../../../agent/common';
 import { handOffToAgent, isAgentEnabled } from '../../../agent/main/views';
 import { isProtocolAllowed } from '../../../navigation/main';
+import { findMessageIdAt } from '../../../servers/main/messageAt';
 import {
   SPELL_CHECKING_LANGUAGE_TOGGLED,
   SPELL_CHECKING_TOGGLED,
@@ -164,20 +165,6 @@ const createLinkMenuTemplate = (
         { type: 'separator' },
       ]
     : [];
-
-// Reads which message is under the cursor; the web client marks each one with data-id.
-const findMessageIdAt = (
-  webContents: WebContents,
-  x: number,
-  y: number
-): Promise<string | null> => {
-  const zoom = webContents.getZoomFactor() || 1;
-  return webContents
-    .executeJavaScript(
-      `document.elementFromPoint(${x / zoom}, ${y / zoom})?.closest(${JSON.stringify(MESSAGE_ELEMENT)})?.getAttribute('data-id') ?? null`
-    )
-    .catch(() => null);
-};
 
 const createAgentMenuTemplate = (
   serverViewWebContents: WebContents,

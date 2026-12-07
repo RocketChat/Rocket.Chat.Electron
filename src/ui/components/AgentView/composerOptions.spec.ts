@@ -1,4 +1,4 @@
-import { shortTimeAgo } from './ConversationList';
+import { shortTimeAgo } from '../../utils/shortTimeAgo';
 import { findMentionTrigger } from './MentionPopup';
 
 jest.mock('../../../ipc/renderer', () => ({ invoke: jest.fn() }));

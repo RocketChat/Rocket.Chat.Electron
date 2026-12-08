@@ -112,6 +112,7 @@
           "status": {
             "done": "Buot teavstat leat indekserejuvvon",
             "since": "Indekserejuvvon {{date}} rájes. Boaris teavstat indekserejuvvojit ain.",
+            "limited": "Indekserejuvvon {{date}} rájes. Boarráset dieđut leat historjjá ráji olggobealde.",
             "waiting": "Vuordit indekseremii",
             "unavailable": "Rahpa dán bargobáikki ja rahpa dan krypterejuvvon teavstat, vai oaidnat juohke rumi indekseremiid dili."
           }

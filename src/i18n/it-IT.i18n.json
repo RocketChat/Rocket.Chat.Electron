@@ -113,6 +113,7 @@
           "status": {
             "done": "Tutti i messaggi sono indicizzati",
             "since": "Indicizzati dal {{date}}. I messaggi più vecchi sono ancora in fase di indicizzazione.",
+            "limited": "Indicizzati dal {{date}}. I messaggi più vecchi superano il limite della cronologia.",
             "waiting": "In attesa di indicizzazione",
             "unavailable": "Apri questo spazio di lavoro e sblocca i suoi messaggi cifrati per vedere lo stato di indicizzazione di ogni stanza."
           }

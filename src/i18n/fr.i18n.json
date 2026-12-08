@@ -391,6 +391,7 @@
           "status": {
             "done": "Tous les messages sont indexés",
             "since": "Indexé depuis le {{date}}. Les messages plus anciens sont encore en cours d’indexation.",
+            "limited": "Indexé depuis le {{date}}. Les messages plus anciens dépassent la limite de l’historique.",
             "waiting": "En attente d’indexation",
             "unavailable": "Ouvrez cet espace de travail et déverrouillez ses messages chiffrés pour voir l’état d’indexation de chaque salon."
           }

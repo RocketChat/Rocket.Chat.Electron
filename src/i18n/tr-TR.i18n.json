@@ -250,6 +250,7 @@
           "status": {
             "done": "Tüm mesajlar dizinlendi",
             "since": "{{date}} tarihinden beri dizinlendi. Daha eski mesajlar hâlâ dizinleniyor.",
+            "limited": "{{date}} tarihinden beri dizinlendi. Daha eski mesajlar geçmiş sınırının dışında.",
             "waiting": "Dizinlenmeyi bekliyor",
             "unavailable": "Bu çalışma alanını açın ve her odanın dizinleme durumunu görmek için şifreli mesajlarının kilidini açın."
           }

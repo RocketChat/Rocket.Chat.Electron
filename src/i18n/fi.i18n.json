@@ -390,6 +390,7 @@
           "status": {
             "done": "Kaikki viestit on indeksoitu",
             "since": "Indeksoitu {{date}} lähtien. Vanhempia viestejä indeksoidaan yhä.",
+            "limited": "Indeksoitu {{date}} lähtien. Vanhemmat viestit ovat historiarajan ulkopuolella.",
             "waiting": "Odottaa indeksointia",
             "unavailable": "Avaa tämä työtila ja avaa sen salatut viestit nähdäksesi jokaisen huoneen indeksoinnin tilan."
           }

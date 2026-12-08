@@ -45,6 +45,13 @@ app stores the index on the device. No plaintext goes to the server.
 | `wipe(scope?)`                                  | Deletes the index. With a scope and no open index (E2EE locked), it deletes the index of the user that the server confirms.   |
 | `close()`                                       | Closes the index. The index stays on disk.                                                                                    |
 
+- `state.limitedSince` (optional, epoch ms): the web client sets it with
+  `backfillDone: true` when the backfill stopped at the history depth or the
+  message limit, not at the first message of the room. It is the time of the
+  oldest indexed message. Settings then shows that older messages are past
+  the history limit. The main process rejects a value that is not a finite
+  number or that is more than one day in the future.
+
 ### 1.4 Limits
 
 The desktop app checks these limits in `src/e2eeSearch/validate.ts`. The web
@@ -87,7 +94,7 @@ core).
 
 ### 1.6 Schema version and encryption at rest
 
-- `schemaVersion` is `2` (`src/e2eeSearch/schema.ts`).
+- `schemaVersion` is `4` (`src/e2eeSearch/schema.ts`).
 - An index is always encrypted on disk. The OS keychain protects its key.
 - The app never keeps an index that is not encrypted on disk. When the OS
   keychain cannot protect the key, `open` returns `unavailable`, and no index

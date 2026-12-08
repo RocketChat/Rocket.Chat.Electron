@@ -432,6 +432,7 @@
           "status": {
             "done": "Minden üzenet indexelve van",
             "since": "Indexelve {{date}} óta. A régebbi üzenetek indexelése még folyamatban van.",
+            "limited": "Indexelve {{date}} óta. A régebbi üzenetek túl vannak az előzmények korlátján.",
             "waiting": "Indexelésre vár",
             "unavailable": "Nyissa meg ezt a munkaterületet, és oldja fel a titkosított üzeneteit, hogy lássa az egyes szobák indexelési állapotát."
           }

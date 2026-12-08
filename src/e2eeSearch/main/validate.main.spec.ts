@@ -2,12 +2,37 @@ import { MAX_SEARCH_LIMIT } from '../engine';
 import { MAX_QUERY_TOKENS } from '../sanitize';
 import {
   E2EESearchInputError,
+  MAX_CLOCK_LEAD_MS,
   MAX_ID_LENGTH,
   MAX_QUERY_TEXT_LENGTH,
   MAX_USERNAME_LENGTH,
   validateQuery,
   validateRecentQuery,
+  validateRoomState,
 } from '../validate';
+
+describe('e2eeSearch room state validation', () => {
+  it('accepts the time of a backfill that stopped at the history limit', () => {
+    expect(
+      validateRoomState({ backfillDone: true, limitedSince: 1700000000000 })
+    ).toMatchObject({ backfillDone: true, limitedSince: 1700000000000 });
+    expect(validateRoomState({ backfillDone: true })).toEqual({
+      backfillDone: true,
+    });
+  });
+
+  it.each([
+    ['a string', '1700000000000'],
+    ['NaN', Number.NaN],
+    ['infinity', Number.POSITIVE_INFINITY],
+    ['null', null],
+    ['a time in the future', Date.now() + MAX_CLOCK_LEAD_MS + 60_000],
+  ])('rejects a limitedSince that is %s', (_name, limitedSince) => {
+    expect(() =>
+      validateRoomState({ backfillDone: true, limitedSince })
+    ).toThrow(E2EESearchInputError);
+  });
+});
 
 describe('e2eeSearch query validation', () => {
   it('clamps the search limit in the bridge to the engine cap', () => {

@@ -126,7 +126,11 @@ export const validateUserId = (value: unknown): string => {
 export const toRoomStatus = (
   state: E2EESearchRoomState | undefined
 ): E2EESearchRoomStatus => {
-  if (state?.backfillDone) return { done: true };
+  if (state?.backfillDone) {
+    return state.limitedSince === undefined
+      ? { done: true }
+      : { done: true, limitedSince: state.limitedSince };
+  }
   const since = Number.parseInt(state?.backfillCursor ?? '', 10);
   return Number.isFinite(since) ? { done: false, since } : { done: false };
 };

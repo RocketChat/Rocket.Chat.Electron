@@ -264,6 +264,7 @@
           "status": {
             "done": "Wszystkie wiadomości są zindeksowane",
             "since": "Zindeksowane od {{date}}. Starsze wiadomości są nadal indeksowane.",
+            "limited": "Zindeksowane od {{date}}. Starsze wiadomości są poza limitem historii.",
             "waiting": "Oczekuje na indeksowanie",
             "unavailable": "Otwórz tę przestrzeń roboczą i odblokuj jej zaszyfrowane wiadomości, aby zobaczyć stan indeksowania każdego pokoju."
           }

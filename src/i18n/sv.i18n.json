@@ -422,6 +422,7 @@
           "status": {
             "done": "Alla meddelanden är indexerade",
             "since": "Indexerade sedan {{date}}. Äldre meddelanden indexeras fortfarande.",
+            "limited": "Indexerade sedan {{date}}. Äldre meddelanden ligger utanför historikgränsen.",
             "waiting": "Väntar på indexering",
             "unavailable": "Öppna den här arbetsytan och lås upp dess krypterade meddelanden för att se indexeringsstatus för varje rum."
           }

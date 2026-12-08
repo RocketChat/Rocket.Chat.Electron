@@ -446,6 +446,7 @@
           "status": {
             "done": "Alle meldinger er indeksert",
             "since": "Indeksert siden {{date}}. Eldre meldinger blir fortsatt indeksert.",
+            "limited": "Indeksert siden {{date}}. Eldre meldinger er utenfor historikkgrensen.",
             "waiting": "Venter på indeksering",
             "unavailable": "Åpne dette arbeidsområdet og lås opp de krypterte meldingene for å se indekseringsstatus for hvert rom."
           }

@@ -520,6 +520,16 @@ describe('e2eeSearch engine', () => {
       lastUpdate: 2500,
       backfillDone: true,
     });
+    engine.setRoomState('r1', {
+      lastUpdate: 2500,
+      backfillDone: true,
+      limitedSince: 1500,
+    });
+    expect(engine.getRoomState('r1')).toEqual({
+      lastUpdate: 2500,
+      backfillDone: true,
+      limitedSince: 1500,
+    });
     const stats = engine.stats();
     expect(stats).toMatchObject({ docs: 3, rooms: 2 });
     expect(stats.bytes).toBeGreaterThan(0);

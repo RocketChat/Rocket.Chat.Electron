@@ -416,6 +416,7 @@
           "status": {
             "done": "Todos los mensajes están indexados",
             "since": "Indexados desde {{date}}. Los mensajes más antiguos todavía se están indexando.",
+            "limited": "Indexados desde {{date}}. Los mensajes más antiguos superan el límite del historial.",
             "waiting": "Esperando para indexar",
             "unavailable": "Abra este espacio de trabajo y desbloquee sus mensajes cifrados para ver el estado de indexación de cada sala."
           }

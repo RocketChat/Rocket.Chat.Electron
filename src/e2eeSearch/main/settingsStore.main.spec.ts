@@ -267,4 +267,10 @@ describe('toRoomStatus', () => {
     expect(toRoomStatus({ backfillDone: false })).toEqual({ done: false });
     expect(toRoomStatus(undefined)).toEqual({ done: false });
   });
+
+  it('passes the time of a backfill that stopped at the history limit', () => {
+    expect(
+      toRoomStatus({ backfillDone: true, limitedSince: 1700000000000 })
+    ).toEqual({ done: true, limitedSince: 1700000000000 });
+  });
 });

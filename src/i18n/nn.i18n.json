@@ -112,6 +112,7 @@
           "status": {
             "done": "Alle meldingane er indekserte",
             "since": "Indeksert sidan {{date}}. Eldre meldingar blir framleis indekserte.",
+            "limited": "Indeksert sidan {{date}}. Eldre meldingar er utanfor historikkgrensa.",
             "waiting": "Ventar på indeksering",
             "unavailable": "Opne dette arbeidsområdet og lås opp dei krypterte meldingane for å sjå indekseringsstatusen for kvart rom."
           }

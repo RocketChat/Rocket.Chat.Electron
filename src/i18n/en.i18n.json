@@ -573,6 +573,7 @@
           "status": {
             "done": "All messages are indexed",
             "since": "Indexed since {{date}}. Older messages are still being indexed.",
+            "limited": "Indexed since {{date}}. Older messages are past the history limit.",
             "waiting": "Waiting to index",
             "unavailable": "Open this workspace and unlock its encrypted messages to see the indexing status of each room."
           }

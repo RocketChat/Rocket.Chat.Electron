@@ -68,6 +68,7 @@ type RoomStateRow = {
   last_update: number | null;
   backfill_cursor: string | null;
   backfill_done: number;
+  limited_since: number | null;
 };
 
 const readMeta = (db: DatabaseSync, key: string): string | undefined => {
@@ -241,12 +242,13 @@ export const createSearchEngine = (
     checkBytes();
   };
   const upsertRoomState = db.prepare(
-    `INSERT INTO room_state (rid, last_update, backfill_cursor, backfill_done)
-     VALUES (?, ?, ?, ?)
+    `INSERT INTO room_state (rid, last_update, backfill_cursor, backfill_done, limited_since)
+     VALUES (?, ?, ?, ?, ?)
      ON CONFLICT (rid) DO UPDATE SET
        last_update = excluded.last_update,
        backfill_cursor = excluded.backfill_cursor,
-       backfill_done = excluded.backfill_done`
+       backfill_done = excluded.backfill_done,
+       limited_since = excluded.limited_since`
   );
   const searchByRelevance = db.prepare(SEARCH_BY_RELEVANCE_SQL);
   const searchByRecent = db.prepare(SEARCH_BY_RECENT_SQL);
@@ -431,7 +433,7 @@ export const createSearchEngine = (
     getRoomState(rid) {
       const row = db
         .prepare(
-          'SELECT last_update, backfill_cursor, backfill_done FROM room_state WHERE rid = ?'
+          'SELECT last_update, backfill_cursor, backfill_done, limited_since FROM room_state WHERE rid = ?'
         )
         .get(rid) as RoomStateRow | undefined;
       if (!row) return undefined;
@@ -441,6 +443,9 @@ export const createSearchEngine = (
           backfillCursor: row.backfill_cursor,
         }),
         backfillDone: row.backfill_done === 1,
+        ...(row.limited_since !== null && {
+          limitedSince: row.limited_since,
+        }),
       };
     },
 
@@ -450,7 +455,8 @@ export const createSearchEngine = (
           rid,
           state.lastUpdate ?? null,
           state.backfillCursor ?? null,
-          state.backfillDone ? 1 : 0
+          state.backfillDone ? 1 : 0,
+          state.limitedSince ?? null
         );
         checkRoomCaps();
       });

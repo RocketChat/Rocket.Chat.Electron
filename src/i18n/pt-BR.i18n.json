@@ -409,6 +409,7 @@
           "status": {
             "done": "Todas as mensagens estão indexadas",
             "since": "Indexadas desde {{date}}. As mensagens mais antigas ainda estão sendo indexadas.",
+            "limited": "Indexadas desde {{date}}. As mensagens mais antigas estão além do limite do histórico.",
             "waiting": "Aguardando indexação",
             "unavailable": "Abra este workspace e desbloqueie as mensagens criptografadas dele para ver o status de indexação de cada sala."
           }

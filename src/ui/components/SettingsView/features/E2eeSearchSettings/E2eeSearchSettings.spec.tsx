@@ -157,6 +157,33 @@ describe('E2eeSearchSettings', () => {
     ).not.toBeInTheDocument();
   });
 
+  // A backfill that stopped at the history depth or the message limit must
+  // not read as a complete index.
+  it('says when older messages of a room are past the history limit', async () => {
+    servers = [
+      server({
+        settings: {
+          ...DEFAULT_E2EE_SEARCH_SETTINGS,
+          enabled: true,
+          rooms: ['r1'],
+        },
+        roomStatus: { r1: { done: true, limitedSince: 1700000000000 } },
+      }),
+    ];
+    render(<E2eeSearchSettings />);
+
+    const expected = new Date(1700000000000).toLocaleString('en', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+    expect(
+      await screen.findByText(`${key}.rooms.status.limited ${expected}`)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(`${key}.rooms.status.done`)
+    ).not.toBeInTheDocument();
+  });
+
   // The user already opened the workspace and unlocked it, so the room list
   // must not ask for that again.
   it('shows no room status when the keyring refused the open', async () => {

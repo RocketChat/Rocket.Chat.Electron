@@ -41,17 +41,24 @@ export const RoomsField = ({
     .filter(({ rid }) => !chosen.includes(rid))
     .map(({ rid, name }) => [rid, name || rid]);
 
+  const dateOf = (ms: number) =>
+    new Date(ms).toLocaleString(i18n.language, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+
   const statusOf = (rid: string) => {
     const status = server.roomStatus?.[rid];
     if (!status) return undefined;
-    if (status.done) return t(`${KEY}.rooms.status.done`);
+    if (status.done) {
+      return status.limitedSince === undefined
+        ? t(`${KEY}.rooms.status.done`)
+        : t(`${KEY}.rooms.status.limited`, {
+            date: dateOf(status.limitedSince),
+          });
+    }
     if (status.since === undefined) return t(`${KEY}.rooms.status.waiting`);
-    return t(`${KEY}.rooms.status.since`, {
-      date: new Date(status.since).toLocaleString(i18n.language, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-      }),
-    });
+    return t(`${KEY}.rooms.status.since`, { date: dateOf(status.since) });
   };
 
   const labelOf = (rid: string) => {

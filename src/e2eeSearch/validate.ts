@@ -179,6 +179,18 @@ export const validateRecentQuery = (value: unknown): E2EESearchRecentQuery => {
   return { ...query, ...(cursor !== undefined && { cursor }) };
 };
 
+// The time comes from the server clock, so a small lead over this clock is
+// not an error.
+export const MAX_CLOCK_LEAD_MS = 24 * 60 * 60 * 1000;
+
+const pastTime = (value: unknown, name: string): number => {
+  const ms = time(value, name);
+  if (ms > Date.now() + MAX_CLOCK_LEAD_MS) {
+    return fail(`${name} is in the future`);
+  }
+  return ms;
+};
+
 export const validateRoomState = (value: unknown): E2EESearchRoomState => {
   if (!isRecord(value)) return fail('state must be an object');
   if (typeof value.backfillDone !== 'boolean') {
@@ -192,5 +204,8 @@ export const validateRoomState = (value: unknown): E2EESearchRoomState => {
       string(cursor, 'state.backfillCursor', MAX_CURSOR_LENGTH)
     ),
     backfillDone: value.backfillDone,
+    limitedSince: optional(value.limitedSince, (since) =>
+      pastTime(since, 'state.limitedSince')
+    ),
   };
 };

@@ -51,6 +51,12 @@ app stores the index on the device. No plaintext goes to the server.
   oldest indexed message. Settings then shows that older messages are past
   the history limit. The main process rejects a value that is not a finite
   number or that is more than one day in the future.
+- `state.limitedBy` (optional): the limit that stopped the backfill, either
+  `{ maxAgeMs }` (a finite number of 0 or more) or `{ maxMessages }` (an
+  integer of 1 or more). The web client sets it with `limitedSince`, and
+  reopens the room at the next start when the user raised that limit. The
+  main process rejects any other shape, and `limitedBy` without
+  `limitedSince`.
 
 ### 1.4 Limits
 
@@ -94,7 +100,7 @@ core).
 
 ### 1.6 Schema version and encryption at rest
 
-- `schemaVersion` is `4` (`src/e2eeSearch/schema.ts`).
+- `schemaVersion` is `5` (`src/e2eeSearch/schema.ts`).
 - An index is always encrypted on disk. The OS keychain protects its key.
 - The app never keeps an index that is not encrypted on disk. When the OS
   keychain cannot protect the key, `open` returns `unavailable`, and no index

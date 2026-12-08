@@ -1,5 +1,6 @@
 import { MAX_QUERY_TOKENS, queryWords } from './sanitize';
 import type {
+  E2EESearchHistoryLimit,
   E2EESearchDoc,
   E2EESearchQuery,
   E2EESearchRecentCursor,
@@ -191,10 +192,39 @@ const pastTime = (value: unknown, name: string): number => {
   return ms;
 };
 
+const historyLimit = (value: unknown): E2EESearchHistoryLimit => {
+  const name = 'state.limitedBy';
+  if (!isRecord(value) || Object.keys(value).length !== 1) {
+    return fail(`${name} must be an object with one key`);
+  }
+  if ('maxAgeMs' in value) {
+    const { maxAgeMs } = value;
+    if (
+      typeof maxAgeMs !== 'number' ||
+      !Number.isFinite(maxAgeMs) ||
+      maxAgeMs < 0
+    ) {
+      return fail(`${name}.maxAgeMs must be a finite number of 0 or more`);
+    }
+    return { maxAgeMs };
+  }
+  if ('maxMessages' in value) {
+    const { maxMessages } = value;
+    if (!Number.isSafeInteger(maxMessages) || (maxMessages as number) < 1) {
+      return fail(`${name}.maxMessages must be an integer of 1 or more`);
+    }
+    return { maxMessages: maxMessages as number };
+  }
+  return fail(`${name} has an unknown key`);
+};
+
 export const validateRoomState = (value: unknown): E2EESearchRoomState => {
   if (!isRecord(value)) return fail('state must be an object');
   if (typeof value.backfillDone !== 'boolean') {
     return fail('state.backfillDone must be a boolean');
+  }
+  if (value.limitedBy !== undefined && value.limitedSince === undefined) {
+    return fail('state.limitedBy needs state.limitedSince');
   }
   return {
     lastUpdate: optional(value.lastUpdate, (lastUpdate) =>
@@ -207,5 +237,6 @@ export const validateRoomState = (value: unknown): E2EESearchRoomState => {
     limitedSince: optional(value.limitedSince, (since) =>
       pastTime(since, 'state.limitedSince')
     ),
+    limitedBy: optional(value.limitedBy, historyLimit),
   };
 };

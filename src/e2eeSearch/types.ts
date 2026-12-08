@@ -67,7 +67,14 @@ export type E2EESearchRoomState = {
   // the message limit, not at the first message of the room: the time (epoch
   // ms) of the oldest indexed message.
   limitedSince?: number;
+  // The limit that stopped the backfill, set with `limitedSince`. The web
+  // client reopens the room when the user raises that limit.
+  limitedBy?: E2EESearchHistoryLimit;
 };
+
+export type E2EESearchHistoryLimit =
+  | { maxAgeMs: number }
+  | { maxMessages: number };
 
 export type E2EESearchStats = { docs: number; bytes: number; rooms: number };
 

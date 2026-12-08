@@ -530,6 +530,18 @@ describe('e2eeSearch engine', () => {
       backfillDone: true,
       limitedSince: 1500,
     });
+    for (const limitedBy of [{ maxAgeMs: 86400000 }, { maxMessages: 500 }]) {
+      engine.setRoomState('r1', {
+        backfillDone: true,
+        limitedSince: 1500,
+        limitedBy,
+      });
+      expect(engine.getRoomState('r1')).toEqual({
+        backfillDone: true,
+        limitedSince: 1500,
+        limitedBy,
+      });
+    }
     const stats = engine.stats();
     expect(stats).toMatchObject({ docs: 3, rooms: 2 });
     expect(stats.bytes).toBeGreaterThan(0);

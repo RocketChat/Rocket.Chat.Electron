@@ -21,6 +21,45 @@ describe('e2eeSearch room state validation', () => {
     });
   });
 
+  it.each([{ maxAgeMs: 0 }, { maxAgeMs: 31536000000 }, { maxMessages: 1 }])(
+    'accepts the history limit %j that stopped the backfill',
+    (limitedBy) => {
+      expect(
+        validateRoomState({
+          backfillDone: true,
+          limitedSince: 1700000000000,
+          limitedBy,
+        })
+      ).toMatchObject({ limitedBy });
+    }
+  );
+
+  it.each([
+    ['a wrong key', { maxDays: 30 }],
+    ['two keys', { maxAgeMs: 1000, maxMessages: 10 }],
+    ['no key', {}],
+    ['not an object', 1000],
+    ['a negative age', { maxAgeMs: -1 }],
+    ['an age that is not finite', { maxAgeMs: Number.POSITIVE_INFINITY }],
+    ['a count below 1', { maxMessages: 0 }],
+    ['a count that is not an integer', { maxMessages: 1.5 }],
+    ['a count that is a string', { maxMessages: '10' }],
+  ])('rejects a limitedBy with %s', (_name, limitedBy) => {
+    expect(() =>
+      validateRoomState({
+        backfillDone: true,
+        limitedSince: 1700000000000,
+        limitedBy,
+      })
+    ).toThrow(E2EESearchInputError);
+  });
+
+  it('rejects a limitedBy without limitedSince', () => {
+    expect(() =>
+      validateRoomState({ backfillDone: true, limitedBy: { maxMessages: 10 } })
+    ).toThrow(E2EESearchInputError);
+  });
+
   it.each([
     ['a string', '1700000000000'],
     ['NaN', Number.NaN],

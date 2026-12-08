@@ -1,4 +1,7 @@
 {
+  "Failed_to_copy": "复制失败",
+  "Spoiler_hidden_activate_to_reveal": "剧透已隐藏，点击即可显示。",
+  "Upload_failed": "上传失败",
   "contextMenu": {
     "cut": "剪切 (&T)",
     "copy": "复制 (&P)",
@@ -469,5 +472,28 @@
   },
   "notifications": {
     "reply": "回复"
-  }
+  },
+  "Avatar": "头像",
+  "Loading": "加载中",
+  "Local_Time": "本地时间",
+  "User_card": "用户卡片",
+  "User_card_actions": "用户卡片操作",
+  "Username": "用户名",
+  "Full_profile": "完整资料",
+  "Room_roles": "房间角色",
+  "Workspace_roles": "工作区角色",
+  "Collapse": "折叠",
+  "Copied": "已复制",
+  "Copy": "复制",
+  "Expand": "展开",
+  "Go_to_href": "前往：{{href}}",
+  "Highlighted_chosen_word": "高亮所选词",
+  "Mentions_all_room_members": "提及所有房间成员",
+  "Mentions_channel": "提及频道",
+  "Mentions_online_room_members": "提及在线房间成员",
+  "No_results_found": "无结果",
+  "Not_in_channel": "不在频道中",
+  "Results": "结果",
+  "Suggestion_from_recent_messages": "基于最近消息进行建议",
+  "Unavailable_in_encrypted_channels": "加密频道中不可用"
 }

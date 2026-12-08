@@ -1,4 +1,14 @@
 {
+  "Failed_to_copy": "複製失敗",
+  "Go_to_href": "前往：{{href}}",
+  "Highlighted_chosen_word": "已醒目標示的選取字詞",
+  "Mentions_all_room_members": "提及所有聊天室成員",
+  "Mentions_channel": "提及頻道",
+  "Mentions_online_room_members": "提及在線聊天室成員",
+  "Results": "結果",
+  "Spoiler_hidden_activate_to_reveal": "劇透已隱藏。啟用即可顯示。",
+  "Unavailable_in_encrypted_channels": "加密頻道中無法使用",
+  "Upload_failed": "上傳失敗",
   "contextMenu": {
     "cut": "剪下 (&T)",
     "copy": "複製 (&C)",
@@ -388,5 +398,21 @@
   },
   "notifications": {
     "reply": "回覆"
-  }
+  },
+  "Avatar": "大頭貼",
+  "Loading": "讀取中",
+  "Local_Time": "當地時間",
+  "Username": "使用者名稱",
+  "Full_profile": "完整個人資料",
+  "Room_roles": "聊天室角色",
+  "User_card": "使用者卡片",
+  "User_card_actions": "使用者卡片動作",
+  "Workspace_roles": "工作區角色",
+  "Collapse": "收合",
+  "Copied": "已複製",
+  "Copy": "複製",
+  "Expand": "擴張",
+  "No_results_found": "未有找到結果",
+  "Not_in_channel": "不在頻道中",
+  "Suggestion_from_recent_messages": "最近訊息的建議"
 }

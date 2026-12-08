@@ -1,0 +1,446 @@
+{
+  "ref": "9.1.0",
+  "sha": "e206626ed35f1f72b23fc00418ae5054187b3340",
+  "files": {
+    "apps/meteor/client/hooks/getActiveDescendantOptionProps.ts": {
+      "vendorPath": "meteor/hooks/getActiveDescendantOptionProps.ts",
+      "sha256": "3ccb453010c82420e811f62f353c46b5d1da5219fee037822a04fb797e216436"
+    },
+    "apps/meteor/client/views/room/composer/ComposerBoxPopup.tsx": {
+      "vendorPath": "meteor/views/room/composer/ComposerBoxPopup.tsx",
+      "sha256": "1e151458403798b02a280284f58ee4d0481042fc895da03ff639e2df1a6c77ef"
+    },
+    "css:katex/dist/katex.css": {
+      "vendorPath": "styles/katex-dist-katex-css.ts",
+      "sha256": "7f1e5e7820fd047e1572a74cf26a4f09e38500fd869012e281277c89b5c813fd"
+    },
+    "css:overlayscrollbars/styles/overlayscrollbars.css": {
+      "vendorPath": "styles/overlayscrollbars-styles-overlayscrollbars-css.ts",
+      "sha256": "ebd286a0a654b4d0e586cebe5d05a490d3547656511e2b327b68fd20fe50b9a9"
+    },
+    "packages/gazzodown/src/Markup.tsx": {
+      "vendorPath": "gazzodown/Markup.tsx",
+      "sha256": "207488daa2090cc1fb4af1d0edc60dbe21fcf69c2fcb09c9d1d8bf5439441b33"
+    },
+    "packages/gazzodown/src/MarkupInteractionContext.ts": {
+      "vendorPath": "gazzodown/MarkupInteractionContext.ts",
+      "sha256": "eded64aa9beed9c0f21ca48862c896a69ac2f8a1f859420afa678a6a471ab7ce"
+    },
+    "packages/gazzodown/src/PreviewMarkup.tsx": {
+      "vendorPath": "gazzodown/PreviewMarkup.tsx",
+      "sha256": "34788cc24c741fd3106a3ba5077c8143f4f091360797d0af4e3250af40498d4e"
+    },
+    "packages/gazzodown/src/blocks/HeadingBlock.tsx": {
+      "vendorPath": "gazzodown/blocks/HeadingBlock.tsx",
+      "sha256": "b5286d5c8d063ee5578c32fd07a8e1b33ac07edd132a0396f4749dcd72dd2805"
+    },
+    "packages/gazzodown/src/blocks/NestedListsBlock.tsx": {
+      "vendorPath": "gazzodown/blocks/NestedListsBlock.tsx",
+      "sha256": "efc23aea7ff2579d62602939a67e20e2552edc86c8167eb2e8f10b62a5a8ced4"
+    },
+    "packages/gazzodown/src/blocks/OrderedListBlock.tsx": {
+      "vendorPath": "gazzodown/blocks/OrderedListBlock.tsx",
+      "sha256": "822cb36233bfb091bb9ad154f364fb79457c16b38c7c65af1dd858be9abd4dd1"
+    },
+    "packages/gazzodown/src/blocks/ParagraphBlock.tsx": {
+      "vendorPath": "gazzodown/blocks/ParagraphBlock.tsx",
+      "sha256": "af231226fd7f522850608e1c5613f3b49de895256f2f48e92dcca393cbee9908"
+    },
+    "packages/gazzodown/src/blocks/QuoteBlock.tsx": {
+      "vendorPath": "gazzodown/blocks/QuoteBlock.tsx",
+      "sha256": "e4a4df12e1bd35185d22fe354c42c50f3783c1643955d4cc22459bc7f9394d7f"
+    },
+    "packages/gazzodown/src/blocks/SpoilerBlock.tsx": {
+      "vendorPath": "gazzodown/blocks/SpoilerBlock.tsx",
+      "sha256": "9ee5d930fc1b578a647014c06ec2121acb63dcb0410f14d29b0e58095ac7f527"
+    },
+    "packages/gazzodown/src/blocks/TableBlock.tsx": {
+      "vendorPath": "gazzodown/blocks/TableBlock.tsx",
+      "sha256": "5cb69638418ef84c073e763b3393766955572f3600c34943a9b16e35676b01d2"
+    },
+    "packages/gazzodown/src/blocks/TaskListBlock.tsx": {
+      "vendorPath": "gazzodown/blocks/TaskListBlock.tsx",
+      "sha256": "c5d6f4f6a858490219885e85e42bcca93bc2b240c4215f5c845e8920779919ff"
+    },
+    "packages/gazzodown/src/blocks/UnorderedListBlock.tsx": {
+      "vendorPath": "gazzodown/blocks/UnorderedListBlock.tsx",
+      "sha256": "1afdd2158fbc5108980d290b9a6ec071e0bcb8b0eac67436aed65d7e4b4b8413"
+    },
+    "packages/gazzodown/src/code/CodeBlock.tsx": {
+      "vendorPath": "gazzodown/code/CodeBlock.tsx",
+      "sha256": "94ba4686ab84997fb98774d800aeb0dfc1e55813dae119086694fb70cc5c6680"
+    },
+    "packages/gazzodown/src/code/CodeElement.tsx": {
+      "vendorPath": "gazzodown/code/CodeElement.tsx",
+      "sha256": "eef1cc3f053acd4cf9b3339c663b1fde62a3cba557db8ef5a947c13a0c3ebecc"
+    },
+    "packages/gazzodown/src/code/PreviewCodeBlock.tsx": {
+      "vendorPath": "gazzodown/code/PreviewCodeBlock.tsx",
+      "sha256": "34c9cedfe1a568a0c3a5fb9bb1f1961c6cc1015286bf22f9e88c7da07bff286b"
+    },
+    "packages/gazzodown/src/code/PreviewCodeElement.tsx": {
+      "vendorPath": "gazzodown/code/PreviewCodeElement.tsx",
+      "sha256": "7ecc8c0685527f7a53260381e97474efafe786bb498cc134d27209aa48bfbeba"
+    },
+    "packages/gazzodown/src/colors/ColorElement.tsx": {
+      "vendorPath": "gazzodown/colors/ColorElement.tsx",
+      "sha256": "e0af9db3aa11f0d6d5ae6b13f0eaccf07a0a8d7917ee94800324a7896f595d13"
+    },
+    "packages/gazzodown/src/colors/PreviewColorElement.tsx": {
+      "vendorPath": "gazzodown/colors/PreviewColorElement.tsx",
+      "sha256": "1326019ec39f715706a0184874cac6c42ac82bc9ee2286891eba9f01ff8b39c2"
+    },
+    "packages/gazzodown/src/elements/BoldSpan.tsx": {
+      "vendorPath": "gazzodown/elements/BoldSpan.tsx",
+      "sha256": "cab73a49e909c0d307a52f58d8869a16d8de18e18f07f4fd573c3fd31976411a"
+    },
+    "packages/gazzodown/src/elements/ImageElement.tsx": {
+      "vendorPath": "gazzodown/elements/ImageElement.tsx",
+      "sha256": "74ce3050b7fd7989bcdcdcc3bff89936d5c39433a03fbd7388ef401f566c774c"
+    },
+    "packages/gazzodown/src/elements/InlineElements.tsx": {
+      "vendorPath": "gazzodown/elements/InlineElements.tsx",
+      "sha256": "7a95b9f5049a99048458a81e096d5c85486d503ac5db0a2b581d148078dfa2c0"
+    },
+    "packages/gazzodown/src/elements/ItalicSpan.tsx": {
+      "vendorPath": "gazzodown/elements/ItalicSpan.tsx",
+      "sha256": "1ed4cb6360b480b7569a9bb1850b8d32fa6b296fe95964cfaedbf3d183f1cc61"
+    },
+    "packages/gazzodown/src/elements/LinkSpan.tsx": {
+      "vendorPath": "gazzodown/elements/LinkSpan.tsx",
+      "sha256": "a44f629815b78ee1f8d11de92e0b918800c7d216517986238643c15e8d41c433"
+    },
+    "packages/gazzodown/src/elements/PlainSpan.tsx": {
+      "vendorPath": "gazzodown/elements/PlainSpan.tsx",
+      "sha256": "3039b1a41586ece665f3f29ad3cbf8356cbd629fab59c252ba553838e971e543"
+    },
+    "packages/gazzodown/src/elements/PreviewInlineElements.tsx": {
+      "vendorPath": "gazzodown/elements/PreviewInlineElements.tsx",
+      "sha256": "3c94f5cd3fa0ff98d6495d8c979db6b90d85e2adf2d21656b54eef26d91c365f"
+    },
+    "packages/gazzodown/src/elements/SpoilerSpan.tsx": {
+      "vendorPath": "gazzodown/elements/SpoilerSpan.tsx",
+      "sha256": "df3c00747a70bad7520cb6389ffd56a23da126b988284b25ea570236a862a7f5"
+    },
+    "packages/gazzodown/src/elements/StrikeSpan.tsx": {
+      "vendorPath": "gazzodown/elements/StrikeSpan.tsx",
+      "sha256": "ab64dda6f7ab43a8c74d15038b5ccf60698190970775ed2ecab37ba8f4a6fd36"
+    },
+    "packages/gazzodown/src/elements/Timestamp/index.tsx": {
+      "vendorPath": "gazzodown/elements/Timestamp/index.tsx",
+      "sha256": "010867e4a2024c22fa5a92122ce0f81edb790855ab8db86b4381cf862cbd8edc"
+    },
+    "packages/gazzodown/src/elements/sanitizeUrl.ts": {
+      "vendorPath": "gazzodown/elements/sanitizeUrl.ts",
+      "sha256": "1189c915ad14914dc3c82789d4c56fdfdf76392e37f43ea844aadcf064f690f5"
+    },
+    "packages/gazzodown/src/emoji/BigEmojiBlock.tsx": {
+      "vendorPath": "gazzodown/emoji/BigEmojiBlock.tsx",
+      "sha256": "b47bcadf6e6c30e1ee56cfb8ee3c6bc78bd9ea40c3db5b5158b5a0991f3fe04c"
+    },
+    "packages/gazzodown/src/emoji/BigEmojiElement.tsx": {
+      "vendorPath": "gazzodown/emoji/BigEmojiElement.tsx",
+      "sha256": "54265ec2c4cbb809bec8a5ea2dbc954c420aebcf47cc742f48ed6ce1f6395856"
+    },
+    "packages/gazzodown/src/emoji/Emoji.tsx": {
+      "vendorPath": "gazzodown/emoji/Emoji.tsx",
+      "sha256": "88bff6201588531dfff071b8fd3a01c24215a47ac177f69d09420667ab31de3a"
+    },
+    "packages/gazzodown/src/emoji/EmojiElement.tsx": {
+      "vendorPath": "gazzodown/emoji/EmojiElement.tsx",
+      "sha256": "bd67be097e400bd23f6ea58c495c71fd3c63edeac35c68295615f9f56bdf7647"
+    },
+    "packages/gazzodown/src/emoji/EmojiRenderer.tsx": {
+      "vendorPath": "gazzodown/emoji/EmojiRenderer.tsx",
+      "sha256": "e0e1b2c9cf77d1c128cc65c128df3b9ab478d7bd4d70239583e1c7abf90a43c5"
+    },
+    "packages/gazzodown/src/emoji/PreviewBigEmojiBlock.tsx": {
+      "vendorPath": "gazzodown/emoji/PreviewBigEmojiBlock.tsx",
+      "sha256": "0c0239573250435407020971f1a89e90c9c2d9ebb63fe8ff7e1d56199a647d9b"
+    },
+    "packages/gazzodown/src/emoji/PreviewEmojiElement.tsx": {
+      "vendorPath": "gazzodown/emoji/PreviewEmojiElement.tsx",
+      "sha256": "6ea68a8926f95ef3393de43ff093649b210efaea48165fa43e8ca1336a28c398"
+    },
+    "packages/gazzodown/src/emoji/useEmojiDescriptors.ts": {
+      "vendorPath": "gazzodown/emoji/useEmojiDescriptors.ts",
+      "sha256": "e19794f056e486597f05fe85ebb8773b0be32153796190bcff2c0e0e1597b251"
+    },
+    "packages/gazzodown/src/index.ts": {
+      "vendorPath": "gazzodown/index.ts",
+      "sha256": "1a437184666241223f3ab68d25e3faf8d0435cdae217cb55eb0578dcb68b095b"
+    },
+    "packages/gazzodown/src/katex/KatexBlock.tsx": {
+      "vendorPath": "gazzodown/katex/KatexBlock.tsx",
+      "sha256": "42a23f32df78f096ac83a6d33584dd2eafb3a36ae39b3a1fd93c834393f47e55"
+    },
+    "packages/gazzodown/src/katex/KatexElement.tsx": {
+      "vendorPath": "gazzodown/katex/KatexElement.tsx",
+      "sha256": "445318914be6d178ded055068ecf6de97d62c1f4be83bb449d485979b0657e84"
+    },
+    "packages/gazzodown/src/katex/KatexErrorBoundary.tsx": {
+      "vendorPath": "gazzodown/katex/KatexErrorBoundary.tsx",
+      "sha256": "e9e798b364e933fbb69eee52159d7e578923e7fc44a0fac1ce2213e30000f11b"
+    },
+    "packages/gazzodown/src/katex/PreviewKatexBlock.tsx": {
+      "vendorPath": "gazzodown/katex/PreviewKatexBlock.tsx",
+      "sha256": "6c18eab5f95a40d4be11e561ba0b6baf3ad1210a86a69646cdf398ee4df03c4f"
+    },
+    "packages/gazzodown/src/katex/PreviewKatexElement.tsx": {
+      "vendorPath": "gazzodown/katex/PreviewKatexElement.tsx",
+      "sha256": "ee088546c079f84325b0c50ded218b771996020edcce3650f29f9899478637f7"
+    },
+    "packages/gazzodown/src/mentions/ChannelMentionElement.tsx": {
+      "vendorPath": "gazzodown/mentions/ChannelMentionElement.tsx",
+      "sha256": "891223d681f8737696f350958bc94c5026ff146350b24ba0a0474cbff66e8c24"
+    },
+    "packages/gazzodown/src/mentions/PreviewChannelMentionElement.tsx": {
+      "vendorPath": "gazzodown/mentions/PreviewChannelMentionElement.tsx",
+      "sha256": "70c6d453c6186f57f11f3e137cdc22d6f0e584effe2f67c9f58ae4ee9f5d4494"
+    },
+    "packages/gazzodown/src/mentions/PreviewUserMentionElement.tsx": {
+      "vendorPath": "gazzodown/mentions/PreviewUserMentionElement.tsx",
+      "sha256": "90c8565a15be8ec899cac86b3795777fac8c3d70b2d8218672d174310d711287"
+    },
+    "packages/gazzodown/src/mentions/UserMentionElement.tsx": {
+      "vendorPath": "gazzodown/mentions/UserMentionElement.tsx",
+      "sha256": "fd94a1d3d1c6f3352e1214a4968d9dd19ea49524e6168430c1e678cc02315dae"
+    },
+    "packages/ui-avatar/src/components/BaseAvatar.tsx": {
+      "vendorPath": "ui-avatar/components/BaseAvatar.tsx",
+      "sha256": "ebc02babda876a2f2a3509354ba3092da26b45085757d6cc33b9921296c3731d"
+    },
+    "packages/ui-avatar/src/components/UserAvatar.tsx": {
+      "vendorPath": "ui-avatar/components/UserAvatar.tsx",
+      "sha256": "95c879669fe9b8c59a8cd493f4774f8ed2f516398b294da989892de5563439cb"
+    },
+    "packages/ui-avatar/src/itemMediaSize.ts": {
+      "vendorPath": "ui-avatar/itemMediaSize.ts",
+      "sha256": "b73e558ae0b9d71bfdc3aa45222079e8e8cc5e6f232d7664d134bfee99637a4b"
+    },
+    "packages/ui-client/src/components/CustomScrollbars/BaseScrollbars.tsx": {
+      "vendorPath": "ui-client/components/CustomScrollbars/BaseScrollbars.tsx",
+      "sha256": "8e13925372bbcf28985968d4af7e7fb5896a26c6e73d560053347a521717a079"
+    },
+    "packages/ui-client/src/components/CustomScrollbars/CustomScrollbars.tsx": {
+      "vendorPath": "ui-client/components/CustomScrollbars/CustomScrollbars.tsx",
+      "sha256": "da77ba6e7fa524975594049188eba96d5d996c63144d6b5bf288ec562dfd41e5"
+    },
+    "packages/ui-client/src/components/CustomScrollbars/CustomVirtuaScrollbars.tsx": {
+      "vendorPath": "ui-client/components/CustomScrollbars/CustomVirtuaScrollbars.tsx",
+      "sha256": "a624fb8bd82319c3c4548d98622e1a149cb2f6492a81716908be3998c22d7b1e"
+    },
+    "packages/ui-client/src/components/CustomScrollbars/VirtualizedScrollbars.tsx": {
+      "vendorPath": "ui-client/components/CustomScrollbars/VirtualizedScrollbars.tsx",
+      "sha256": "2b8ddbef12671e2063708ddc1be79e2c0ccfcd25d7578df8a5d5542086c4dff8"
+    },
+    "packages/ui-client/src/components/CustomScrollbars/index.ts": {
+      "vendorPath": "ui-client/components/CustomScrollbars/index.ts",
+      "sha256": "98e9892d0baf76b65f5b15ebe15e223daf47bf1e406445249c3a856519abf625"
+    },
+    "packages/ui-client/src/components/FilePreviewIcon.tsx": {
+      "vendorPath": "ui-client/components/FilePreviewIcon.tsx",
+      "sha256": "06b3281b1389ec4b049ba65f8c2ffad1906b5151527a5af84591c2e6d1f118f8"
+    },
+    "packages/ui-client/src/components/HoverCard/HoverCard.tsx": {
+      "vendorPath": "ui-client/components/HoverCard/HoverCard.tsx",
+      "sha256": "d7caa2b0068ca4f7990c0bcde7b76f66d77159b493fe32e6b079f574f2211920"
+    },
+    "packages/ui-client/src/components/HoverCard/HoverCardActions.tsx": {
+      "vendorPath": "ui-client/components/HoverCard/HoverCardActions.tsx",
+      "sha256": "f9b0785a57f52eb917d1d9ff9f6d425fd087997c6f278b65c1dde02ca374cd18"
+    },
+    "packages/ui-client/src/components/HoverCard/HoverCardBand.tsx": {
+      "vendorPath": "ui-client/components/HoverCard/HoverCardBand.tsx",
+      "sha256": "f528788de6b30160b2a2daa18ec4326b653359bf6485186ef624e7de14b19fdf"
+    },
+    "packages/ui-client/src/components/HoverCard/HoverCardHeader.tsx": {
+      "vendorPath": "ui-client/components/HoverCard/HoverCardHeader.tsx",
+      "sha256": "4740329cb84faac3bdef051a8e2c6069274831d0c6a9d68a7f8506f6ef714f2f"
+    },
+    "packages/ui-client/src/components/HoverCard/HoverCardInfoItem.tsx": {
+      "vendorPath": "ui-client/components/HoverCard/HoverCardInfoItem.tsx",
+      "sha256": "4a09deb2583f06008e65a62c560327fdf856d7dfa1e293ff0c4f7eeed3f1373e"
+    },
+    "packages/ui-client/src/components/HoverCard/HoverCardInfoList.tsx": {
+      "vendorPath": "ui-client/components/HoverCard/HoverCardInfoList.tsx",
+      "sha256": "d55fe3e823a370ea0b4ffae26aa2459ebe167d7f606c0c21484131cc4caae680"
+    },
+    "packages/ui-client/src/components/HoverCard/HoverCardPopover.tsx": {
+      "vendorPath": "ui-client/components/HoverCard/HoverCardPopover.tsx",
+      "sha256": "f537d07cb8ae6a84658aa35c664494218c11fee18bd740c2d28ef6079b88d822"
+    },
+    "packages/ui-client/src/components/HoverCard/HoverCardSection.tsx": {
+      "vendorPath": "ui-client/components/HoverCard/HoverCardSection.tsx",
+      "sha256": "89cc8a612e2fd7f649e6f0662507487519034780574eba71331f6d3f74d83f82"
+    },
+    "packages/ui-client/src/components/HoverCard/index.ts": {
+      "vendorPath": "ui-client/components/HoverCard/index.ts",
+      "sha256": "355e4a840f1d756fc6255da10154d3661a2af08e44ecd68dffae820f136e42d5"
+    },
+    "packages/ui-client/src/components/HoverCard/useHoverCard.ts": {
+      "vendorPath": "ui-client/components/HoverCard/useHoverCard.ts",
+      "sha256": "9db25d5527319de7e4a53c80f7dd1ac36a21c2edd3b8f459784c543fb8d40714"
+    },
+    "packages/ui-client/src/components/HoverCard/useHoverCardDismissal.ts": {
+      "vendorPath": "ui-client/components/HoverCard/useHoverCardDismissal.ts",
+      "sha256": "b3dfc20aa228eabb8e257dfddcc7f53aa93c4bba8757101e18dde1018ebef6c1"
+    },
+    "packages/ui-client/src/components/MarkdownTextContext.tsx": {
+      "vendorPath": "ui-client/components/MarkdownTextContext.tsx",
+      "sha256": "1582a64a0db95494ac68b01b5a77d872d2ab92f038c14836d5822491f4ed0fdc"
+    },
+    "packages/ui-client/src/components/UserCard/UserCard.tsx": {
+      "vendorPath": "ui-client/components/UserCard/UserCard.tsx",
+      "sha256": "cd0c9257a32025d2300321889db120f046fc00ba6f23e422802c9e3bdf22e271"
+    },
+    "packages/ui-client/src/components/UserCard/UserCardAction.tsx": {
+      "vendorPath": "ui-client/components/UserCard/UserCardAction.tsx",
+      "sha256": "a29c1ec5d0fa65d79132968c6230ce9f8c79758748f821d766043c53cc2e2c8d"
+    },
+    "packages/ui-client/src/components/UserCard/UserCardHeader.tsx": {
+      "vendorPath": "ui-client/components/UserCard/UserCardHeader.tsx",
+      "sha256": "ae0c35473524f043bf6090ac07f70d6a06bdba5c844c4fe1c0ee793785633fec"
+    },
+    "packages/ui-client/src/components/UserCard/UserCardInfo.tsx": {
+      "vendorPath": "ui-client/components/UserCard/UserCardInfo.tsx",
+      "sha256": "9e4f13a7fad0aecd97890e4e60e6256e8aa9bc208203b964d9a6a023d5dc99e9"
+    },
+    "packages/ui-client/src/components/UserCard/UserCardRole.tsx": {
+      "vendorPath": "ui-client/components/UserCard/UserCardRole.tsx",
+      "sha256": "2ba49d2302d35002a5b67c890d6e6f533f2bb4422aff7f15e8d4a8aa7ec6d34a"
+    },
+    "packages/ui-client/src/components/UserCard/UserCardRoles.tsx": {
+      "vendorPath": "ui-client/components/UserCard/UserCardRoles.tsx",
+      "sha256": "73a226e8514fe143f596d91c1ee96de6a54da9286e59a85d4ec9f6c624f58e29"
+    },
+    "packages/ui-client/src/components/UserCard/UserCardSkeleton.tsx": {
+      "vendorPath": "ui-client/components/UserCard/UserCardSkeleton.tsx",
+      "sha256": "a1c80c64674bd9212d224c3968607e0d0bea81c5a8ea6cf4144d8ed592f1b1cc"
+    },
+    "packages/ui-client/src/components/UserCard/UserCardUsername.tsx": {
+      "vendorPath": "ui-client/components/UserCard/UserCardUsername.tsx",
+      "sha256": "cff245debf19bfc184d5706235e032bcbc04b33b14c09a53a53670c888080e9f"
+    },
+    "packages/ui-client/src/components/UserCard/index.ts": {
+      "vendorPath": "ui-client/components/UserCard/index.ts",
+      "sha256": "a79d4e39987b75bb8e2633db59b0da178228ce9dad10cea9b12e2c4851ee01c6"
+    },
+    "packages/ui-client/src/components/UserStatus/Away.tsx": {
+      "vendorPath": "ui-client/components/UserStatus/Away.tsx",
+      "sha256": "f352921d0960049b7ebd2138fe3d50e0de518d4b8d87b4578cc324cd54829c93"
+    },
+    "packages/ui-client/src/components/UserStatus/Busy.tsx": {
+      "vendorPath": "ui-client/components/UserStatus/Busy.tsx",
+      "sha256": "b773989ac7903a33967394f0f5322babdbc394724dbb5871a56523de3a9980ee"
+    },
+    "packages/ui-client/src/components/UserStatus/Loading.tsx": {
+      "vendorPath": "ui-client/components/UserStatus/Loading.tsx",
+      "sha256": "1e68687ebaf1e8d9ae205ad043c85fdfa41c2af79cfb7fdcdeb9b4bad9ae7daa"
+    },
+    "packages/ui-client/src/components/UserStatus/Offline.tsx": {
+      "vendorPath": "ui-client/components/UserStatus/Offline.tsx",
+      "sha256": "54d119f17fa045cb8a4a8ef3191dfa24962ae5fd0ba4a729d7568f25431dd0e3"
+    },
+    "packages/ui-client/src/components/UserStatus/Online.tsx": {
+      "vendorPath": "ui-client/components/UserStatus/Online.tsx",
+      "sha256": "19f9972eb06507f44369396ca81d94d7d3aee9a3a3123da7f95558b9da1a15e4"
+    },
+    "packages/ui-client/src/components/UserStatus/UserStatus.tsx": {
+      "vendorPath": "ui-client/components/UserStatus/UserStatus.tsx",
+      "sha256": "c2108ef033c29c8242603ec48d2f8a01e9d68db6ee2307c1433bfae7ef0078a3"
+    },
+    "packages/ui-client/src/components/UserStatus/index.ts": {
+      "vendorPath": "ui-client/components/UserStatus/index.ts",
+      "sha256": "90755a06054474d13bb86f942d054bcfd0fe2c641e1b9851e528209f03c32ec1"
+    },
+    "packages/ui-client/src/helpers/getBaseURI.ts": {
+      "vendorPath": "ui-client/helpers/getBaseURI.ts",
+      "sha256": "7e090775cc7361293eaf96c879d785465c2b8ee5f99816d74e11dc4a7f5e4f08"
+    },
+    "packages/ui-client/src/hooks/useEmbeddedLayout.ts": {
+      "vendorPath": "ui-client/hooks/useEmbeddedLayout.ts",
+      "sha256": "9bae363149226c22c9b0d0828572294175c5af82ec6639ed960f76650433ebce"
+    },
+    "packages/ui-composer/src/MessageComposer/MessageComposer.tsx": {
+      "vendorPath": "ui-composer/MessageComposer/MessageComposer.tsx",
+      "sha256": "dd514b0e77206d55e2ae43608ddf2c014323a832b44c7ab47df01978b7d2aaaa"
+    },
+    "packages/ui-composer/src/MessageComposer/MessageComposerAction.tsx": {
+      "vendorPath": "ui-composer/MessageComposer/MessageComposerAction.tsx",
+      "sha256": "e29b8fdb9af8d6cc0bf2ab4362faf74c33c9f2686b69ab109d9ee1183d063270"
+    },
+    "packages/ui-composer/src/MessageComposer/MessageComposerActionsDivider.tsx": {
+      "vendorPath": "ui-composer/MessageComposer/MessageComposerActionsDivider.tsx",
+      "sha256": "ceb65cd75eb22243a15cb50bc4ec0cf2491b5b385f746cc20bea892e18e58bf5"
+    },
+    "packages/ui-composer/src/MessageComposer/MessageComposerButton.tsx": {
+      "vendorPath": "ui-composer/MessageComposer/MessageComposerButton.tsx",
+      "sha256": "427a1f4dce05ff0de19252d80cca16148561c3ba08872f7c7d70a2ac0d5e36d2"
+    },
+    "packages/ui-composer/src/MessageComposer/MessageComposerFile/MessageComposerFile.tsx": {
+      "vendorPath": "ui-composer/MessageComposer/MessageComposerFile/MessageComposerFile.tsx",
+      "sha256": "803bfc3e2e0ce3f9454f0b8a793d0fc4c687b889c6e399c938cf68d9bad6f327"
+    },
+    "packages/ui-composer/src/MessageComposer/MessageComposerFile/MessageComposerFileError.tsx": {
+      "vendorPath": "ui-composer/MessageComposer/MessageComposerFile/MessageComposerFileError.tsx",
+      "sha256": "5ba24b451dcef858b776dd2850995e477623f027b01695476cc6fd74d311272f"
+    },
+    "packages/ui-composer/src/MessageComposer/MessageComposerFile/MessageComposerFileGroup.tsx": {
+      "vendorPath": "ui-composer/MessageComposer/MessageComposerFile/MessageComposerFileGroup.tsx",
+      "sha256": "be02a80a245ca20ce4bcff9e55a8a96af6873e267f950a4f3162d99c068196f2"
+    },
+    "packages/ui-composer/src/MessageComposer/MessageComposerFile/MessageComposerFileLoader.tsx": {
+      "vendorPath": "ui-composer/MessageComposer/MessageComposerFile/MessageComposerFileLoader.tsx",
+      "sha256": "b9d6c772e072c38787b311fe1410cd6485e88aab17b2cafb90a8fe309c7faa9a"
+    },
+    "packages/ui-composer/src/MessageComposer/MessageComposerFile/index.ts": {
+      "vendorPath": "ui-composer/MessageComposer/MessageComposerFile/index.ts",
+      "sha256": "73b0b9567a77ba7f34cbaf12e44ccf7e432305cc121ec03a34853b27d881c82d"
+    },
+    "packages/ui-composer/src/MessageComposer/MessageComposerHint.tsx": {
+      "vendorPath": "ui-composer/MessageComposer/MessageComposerHint.tsx",
+      "sha256": "e050cf7a6861f54eea74365e6dc6fe7dcce975cf4e2cdf3c2ec0718629fc289d"
+    },
+    "packages/ui-composer/src/MessageComposer/MessageComposerIcon.tsx": {
+      "vendorPath": "ui-composer/MessageComposer/MessageComposerIcon.tsx",
+      "sha256": "156266ac05d1c620c749b0531a9449af63cc83ba81d82f7bf6a748b41fc3af1a"
+    },
+    "packages/ui-composer/src/MessageComposer/MessageComposerInput.tsx": {
+      "vendorPath": "ui-composer/MessageComposer/MessageComposerInput.tsx",
+      "sha256": "8db26524181414ccd24d33dac5a47a70e01cc8d420e6b21dac45e0115d96ee09"
+    },
+    "packages/ui-composer/src/MessageComposer/MessageComposerInputExpandable.tsx": {
+      "vendorPath": "ui-composer/MessageComposer/MessageComposerInputExpandable.tsx",
+      "sha256": "d292fdce44c780b57b635506a46217c168aab63a8f366c5b125dbf65b3b08df7"
+    },
+    "packages/ui-composer/src/MessageComposer/MessageComposerSkeleton.tsx": {
+      "vendorPath": "ui-composer/MessageComposer/MessageComposerSkeleton.tsx",
+      "sha256": "1b4ddc98853d1d14ff9b50fd34e44695bdb5a1872fdf0f764bdfdf9e2279c888"
+    },
+    "packages/ui-composer/src/MessageComposer/MessageComposerToolbar.tsx": {
+      "vendorPath": "ui-composer/MessageComposer/MessageComposerToolbar.tsx",
+      "sha256": "7160cd440ecb852a2ec07fe51d158fa8896abe3be8038dc4feb4cbd86550d75e"
+    },
+    "packages/ui-composer/src/MessageComposer/MessageComposerToolbarActions.tsx": {
+      "vendorPath": "ui-composer/MessageComposer/MessageComposerToolbarActions.tsx",
+      "sha256": "4781dfb4ef6d21751f30fa4ba7817b6ff8907b5a5e116189651f5fbd33c86d87"
+    },
+    "packages/ui-composer/src/MessageComposer/MessageComposerToolbarSubmit.tsx": {
+      "vendorPath": "ui-composer/MessageComposer/MessageComposerToolbarSubmit.tsx",
+      "sha256": "1fa8093161749c37e9e8a3a78456c2fcc51525e294feaf20378c3b50e765956e"
+    },
+    "packages/ui-composer/src/MessageComposer/RichTextComposerInput.tsx": {
+      "vendorPath": "ui-composer/MessageComposer/RichTextComposerInput.tsx",
+      "sha256": "9eb992bcb4d05a35bb10fcc5ba64f107105742ea42e5ec3c1c8ac6e3babfe37b"
+    },
+    "packages/ui-composer/src/MessageComposer/RichTextComposerInputExpandable.tsx": {
+      "vendorPath": "ui-composer/MessageComposer/RichTextComposerInputExpandable.tsx",
+      "sha256": "8151779cfe93ce342f601f0d376d2a8c3473b1dd97a4b9f60872cb2f4ba6faf5"
+    },
+    "packages/ui-composer/src/MessageComposer/index.ts": {
+      "vendorPath": "ui-composer/MessageComposer/index.ts",
+      "sha256": "090c140c07799f2b5aaf124c7d4a85eeb43feb3bf7e67e398202e931f9f00b89"
+    }
+  }
+}

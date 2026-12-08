@@ -1,4 +1,14 @@
 {
+  "Failed_to_copy": "Не удалось скопировать",
+  "Go_to_href": "Перейти к: {{href}}",
+  "Highlighted_chosen_word": "Выделенное выбранное слово",
+  "Mentions_all_room_members": "Упоминает всех участников комнаты",
+  "Mentions_channel": "Упоминает канал",
+  "Mentions_online_room_members": "Упоминает участников комнаты в сети",
+  "Results": "Результаты",
+  "Spoiler_hidden_activate_to_reveal": "Спойлер скрыт. Активируйте, чтобы показать.",
+  "Unavailable_in_encrypted_channels": "Недоступно в зашифрованных каналах",
+  "Upload_failed": "Не удалось загрузить",
   "contextMenu": {
     "cut": "В&ырезать",
     "copy": "&Копировать",
@@ -596,5 +606,21 @@
   },
   "notifications": {
     "reply": "Ответить"
-  }
+  },
+  "Avatar": "Аватар",
+  "Loading": "Загрузка",
+  "Local_Time": "Местное время",
+  "Username": "Логин",
+  "Full_profile": "Полный профиль",
+  "Room_roles": "Роли в комнате",
+  "User_card": "Карточка пользователя",
+  "User_card_actions": "Действия карточки пользователя",
+  "Workspace_roles": "Роли в рабочем пространстве",
+  "Collapse": "Свернуть",
+  "Copied": "Скопировано",
+  "Copy": "Копировать",
+  "Expand": "Развернуть",
+  "No_results_found": "Ничего не найдено",
+  "Not_in_channel": "Не в чате",
+  "Suggestion_from_recent_messages": "Предложение из последних сообщений"
 }

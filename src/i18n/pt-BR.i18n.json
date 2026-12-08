@@ -1,4 +1,5 @@
 {
+  "Failed_to_copy": "Falha ao copiar",
   "contextMenu": {
     "sendToAgent": "Enviar para o agente",
     "cut": "Recor&tar",
@@ -1071,5 +1072,30 @@
     },
     "reviewListPrompt": "Revise minhas tarefas abertas da lista \"{{list}}\" neste workspace. Leia cada tarefa e a conversa dela. Marque como feitas as que eu já respondi. Depois liste o que falta, da mais antiga para a mais nova, e diga o que cada uma precisa de mim.",
     "cancel": "Cancelar"
-  }
+  },
+  "Avatar": "Avatar",
+  "Loading": "Carregando",
+  "Local_Time": "Hora local",
+  "User_card": "Cartão do usuário",
+  "User_card_actions": "Ações do cartão do usuário",
+  "Username": "Nome de usuário",
+  "Full_profile": "Perfil completo",
+  "Room_roles": "Funções na sala",
+  "Workspace_roles": "Funções no workspace",
+  "Collapse": "Retrair",
+  "Copied": "Copiado",
+  "Copy": "Copiar",
+  "Expand": "Expandir",
+  "Go_to_href": "Ir para: {{href}}",
+  "Highlighted_chosen_word": "Palavra escolhida em destaque",
+  "Mentions_all_room_members": "Menciona todos os membros da sala",
+  "Mentions_channel": "Canal de menções",
+  "Mentions_online_room_members": "Menciona os membros da sala on-line",
+  "No_results_found": "Nenhum resultado encontrado",
+  "Not_in_channel": "Não está no canal",
+  "Results": "Resultados",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler oculto. Ative para revelar.",
+  "Suggestion_from_recent_messages": "Sugestão das mensagens recentes",
+  "Unavailable_in_encrypted_channels": "Indisponível em canais criptografados",
+  "Upload_failed": "Falha no upload"
 }

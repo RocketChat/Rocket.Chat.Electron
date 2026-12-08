@@ -1,4 +1,5 @@
 {
+  "Failed_to_copy": "Kopieren fehlgeschlagen",
   "contextMenu": {
     "cut": "&Ausschneiden",
     "copy": "&Kopieren",
@@ -1450,5 +1451,30 @@
     },
     "reviewListPrompt": "Prüfe meine offenen Aufgaben der Liste \"{{list}}\" in diesem Workspace. Lies jede Aufgabe und die zugehörige Unterhaltung. Markiere die Aufgaben als erledigt, die ich schon beantwortet habe. Liste dann auf, was übrig ist, die älteste zuerst, und sag, was jede Aufgabe von mir braucht.",
     "cancel": "Abbrechen"
-  }
+  },
+  "Avatar": "Profilbild",
+  "Loading": "Wird geladen",
+  "Local_Time": "Lokalzeit",
+  "User_card": "Benutzerkarte",
+  "User_card_actions": "Aktionen der Benutzerkarte",
+  "Username": "Benutzername",
+  "Full_profile": "Vollständiges Profil",
+  "Room_roles": "Raumrollen",
+  "Workspace_roles": "Arbeitsbereichsrollen",
+  "Collapse": "Ausblenden",
+  "Copied": "Kopiert",
+  "Copy": "Kopieren",
+  "Expand": "Erweitern",
+  "Go_to_href": "Gehe zu: {{href}}",
+  "Highlighted_chosen_word": "Hervorgehobenes gewähltes Wort",
+  "Mentions_all_room_members": "Erwähnt alle Raummitglieder",
+  "Mentions_channel": "Erwähnt den Channel",
+  "Mentions_online_room_members": "Erwähnt Online-Raummitglieder",
+  "No_results_found": "Keine Ergebnisse gefunden",
+  "Not_in_channel": "Nicht im Channel",
+  "Results": "Ergebnisse",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler verborgen. Aktivieren, um ihn anzuzeigen.",
+  "Suggestion_from_recent_messages": "Vorschlag aus den letzten Nachrichten",
+  "Unavailable_in_encrypted_channels": "In verschlüsselten Channels nicht verfügbar",
+  "Upload_failed": "Upload fehlgeschlagen"
 }

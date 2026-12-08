@@ -1,4 +1,17 @@
 {
+  "Collapse": "Comprimi",
+  "Expand": "Espandi",
+  "Failed_to_copy": "Copia non riuscita",
+  "Go_to_href": "Vai a: {{href}}",
+  "Highlighted_chosen_word": "Parola scelta evidenziata",
+  "Mentions_all_room_members": "Menziona tutti i membri della stanza",
+  "Mentions_channel": "Menziona il canale",
+  "Mentions_online_room_members": "Menziona i membri online della stanza",
+  "Not_in_channel": "Non nel canale",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler nascosto. Attiva per mostrare.",
+  "Suggestion_from_recent_messages": "Suggerimento dai messaggi recenti",
+  "Unavailable_in_encrypted_channels": "Non disponibile nei canali cifrati",
+  "Upload_failed": "Caricamento non riuscito",
   "documentViewer": {
     "title": {
       "pdf": "Visualizzatore PDF",
@@ -207,5 +220,18 @@
   },
   "notifications": {
     "reply": "Rispondi"
-  }
+  },
+  "Avatar": "Avatar",
+  "Username": "Nome utente",
+  "Full_profile": "Profilo completo",
+  "Loading": "Caricamento",
+  "Local_Time": "Ora locale",
+  "Room_roles": "Ruoli della stanza",
+  "User_card": "Scheda utente",
+  "User_card_actions": "Azioni della scheda utente",
+  "Workspace_roles": "Ruoli dell'area di lavoro",
+  "Copied": "Copiato",
+  "Copy": "Copia",
+  "No_results_found": "Nessun risultato trovato",
+  "Results": "Risultati"
 }

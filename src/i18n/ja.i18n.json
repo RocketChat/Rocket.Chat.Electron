@@ -1,4 +1,14 @@
 {
+  "Failed_to_copy": "コピーに失敗しました",
+  "Go_to_href": "移動先: {{href}}",
+  "Highlighted_chosen_word": "ハイライト表示された選択単語",
+  "Mentions_all_room_members": "ルームの全メンバーへのメンション",
+  "Mentions_channel": "チャネルへのメンション",
+  "Mentions_online_room_members": "オンラインのルームメンバーへのメンション",
+  "Results": "結果",
+  "Spoiler_hidden_activate_to_reveal": "ネタバレは非表示です。有効にすると表示されます。",
+  "Unavailable_in_encrypted_channels": "暗号化されたチャネルでは利用できません",
+  "Upload_failed": "アップロードに失敗しました",
   "contextMenu": {
     "cut": "切り取り (&T)",
     "copy": "コピー (&C)",
@@ -411,5 +421,21 @@
   },
   "notifications": {
     "reply": "返信"
-  }
+  },
+  "Avatar": "アバター",
+  "Loading": "ロード中",
+  "Local_Time": "現地時間",
+  "Username": "ユーザー名",
+  "Full_profile": "完全なプロフィール",
+  "Room_roles": "ルームのロール",
+  "User_card": "ユーザーカード",
+  "User_card_actions": "ユーザーカードのアクション",
+  "Workspace_roles": "ワークスペースのロール",
+  "Collapse": "折りたたむ",
+  "Copied": "コピー済み",
+  "Copy": "コピー",
+  "Expand": "展開",
+  "No_results_found": "結果が見つかりません",
+  "Not_in_channel": "チャネルにない",
+  "Suggestion_from_recent_messages": "最近のメッセージからの提案"
 }

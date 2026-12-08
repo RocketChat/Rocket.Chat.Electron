@@ -1,4 +1,21 @@
 {
+  "Collapse": "Čoaggit",
+  "Copied": "Kopiejuvvon",
+  "Copy": "Kopiet",
+  "Expand": "Viiddit",
+  "Failed_to_copy": "Kopiejeapmi ii šaddan",
+  "Go_to_href": "Mana: {{href}}",
+  "Highlighted_chosen_word": "Čuvgejuvvon válljejuvvon sátni",
+  "Mentions_all_room_members": "Namuha buot rumma lahtuid",
+  "Mentions_channel": "Namuha kanála",
+  "Mentions_online_room_members": "Namuha rumma lahtuid geat leat neahttas",
+  "No_results_found": "Bohtosat eai gávdnan",
+  "Not_in_channel": "Ii kanálas",
+  "Results": "Bohtosat",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler gieđahallon. Aktiivvat čájehit.",
+  "Suggestion_from_recent_messages": "Evttohus maŋemus teavstain",
+  "Unavailable_in_encrypted_channels": "Ii leat geavahahtti kriptejuvvon kanálain",
+  "Upload_failed": "Lasiheapmi ii šaddan",
   "documentViewer": {
     "title": {
       "pdf": "PDF-čájáhus",
@@ -154,5 +171,14 @@
   },
   "notifications": {
     "reply": "Vástit"
-  }
+  },
+  "Avatar": "Avatar",
+  "Full_profile": "Olles profiila",
+  "Loading": "Viežžamin",
+  "Local_Time": "Báikkálaš áigi",
+  "Room_roles": "Lanja rollat",
+  "User_card": "Geavaheaddjikoarta",
+  "User_card_actions": "Geavaheaddjikoartta doaimmat",
+  "Username": "Geavaheaddjinamma",
+  "Workspace_roles": "Bargobáikki rollat"
 }

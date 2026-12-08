@@ -1,4 +1,14 @@
 {
+  "Failed_to_copy": "Échec de la copie",
+  "Go_to_href": "Aller à : {{href}}",
+  "Highlighted_chosen_word": "Mot choisi en surbrillance",
+  "Mentions_all_room_members": "Mentionne tous les membres du salon",
+  "Mentions_channel": "Mentionne le canal",
+  "Mentions_online_room_members": "Mentionne les membres du salon en ligne",
+  "Results": "Résultats",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler masqué. Activer pour l'afficher.",
+  "Unavailable_in_encrypted_channels": "Indisponible dans les canaux chiffrés",
+  "Upload_failed": "Échec du téléversement",
   "contextMenu": {
     "cut": "Cou&per",
     "copy": "&Copier",
@@ -591,5 +601,21 @@
   },
   "notifications": {
     "reply": "Répondre"
-  }
+  },
+  "Avatar": "Avatar",
+  "Loading": "Chargement",
+  "Local_Time": "Heure locale",
+  "Username": "Nom d'utilisateur",
+  "Full_profile": "Profil complet",
+  "Room_roles": "Rôles du salon",
+  "User_card": "Carte utilisateur",
+  "User_card_actions": "Actions de la carte utilisateur",
+  "Workspace_roles": "Rôles de l'espace de travail",
+  "Collapse": "Réduire",
+  "Copied": "Copié",
+  "Copy": "Copier",
+  "Expand": "Développer",
+  "No_results_found": "Aucun résultat trouvé",
+  "Not_in_channel": "Pas dans le canal",
+  "Suggestion_from_recent_messages": "Suggestion de messages récents"
 }

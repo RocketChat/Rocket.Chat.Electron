@@ -1,4 +1,5 @@
 {
+  "Failed_to_copy": "Failed to copy",
   "contextMenu": {
     "sendToAgent": "Send to agent",
     "cut": "Cu&t",
@@ -1440,5 +1441,30 @@
     },
     "reviewListPrompt": "Review my open To-do items of the list \"{{list}}\" in this workspace. Read each item and its conversation. Mark as done the ones I already answered. Then list what is left, the oldest first, and say what each one needs from me.",
     "cancel": "Cancel"
-  }
+  },
+  "Avatar": "Avatar",
+  "Full_profile": "Full profile",
+  "Loading": "Loading",
+  "Local_Time": "Local time",
+  "Room_roles": "Room roles",
+  "User_card": "User card",
+  "User_card_actions": "User card actions",
+  "Username": "Username",
+  "Workspace_roles": "Workspace roles",
+  "Collapse": "Collapse",
+  "Copied": "Copied",
+  "Copy": "Copy",
+  "Expand": "Expand",
+  "Go_to_href": "Go to: {{href}}",
+  "Highlighted_chosen_word": "Highlighted chosen word",
+  "Mentions_all_room_members": "Mentions all room members",
+  "Mentions_channel": "Mentions channel",
+  "Mentions_online_room_members": "Mentions online room members",
+  "No_results_found": "No results found",
+  "Not_in_channel": "Not in channel",
+  "Results": "Results",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler hidden. Activate to reveal.",
+  "Suggestion_from_recent_messages": "Suggestion from recent messages",
+  "Unavailable_in_encrypted_channels": "Unavailable in encrypted channels",
+  "Upload_failed": "Upload failed"
 }

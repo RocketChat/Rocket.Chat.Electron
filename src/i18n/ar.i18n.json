@@ -1,4 +1,14 @@
 {
+  "Failed_to_copy": "فشل النسخ",
+  "Go_to_href": "انتقل إلى: {{href}}",
+  "Highlighted_chosen_word": "الكلمة المختارة مميزة",
+  "Mentions_all_room_members": "يذكر جميع أعضاء الغرفة",
+  "Mentions_channel": "يذكر القناة",
+  "Mentions_online_room_members": "يذكر أعضاء الغرفة المتصلين",
+  "Results": "النتائج",
+  "Spoiler_hidden_activate_to_reveal": "محتوى مخفي. فعِّل لعرضه.",
+  "Unavailable_in_encrypted_channels": "غير متاح في القنوات المشفرة",
+  "Upload_failed": "فشل الرفع",
   "documentViewer": {
     "title": {
       "pdf": "عارض PDF",
@@ -158,5 +168,21 @@
   },
   "notifications": {
     "reply": "رد"
-  }
+  },
+  "Avatar": "الصورة الرمزية",
+  "Loading": "يتم التحميل الآن",
+  "Local_Time": "الوقت المحلي",
+  "Username": "اسم المستخدم",
+  "Full_profile": "الملف الشخصي الكامل",
+  "Room_roles": "أدوار الغرفة",
+  "User_card": "بطاقة المستخدم",
+  "User_card_actions": "إجراءات بطاقة المستخدم",
+  "Workspace_roles": "أدوار مساحة العمل",
+  "Collapse": "طي",
+  "Copied": "تم النسخ",
+  "Copy": "نسخ",
+  "Expand": "توسيع",
+  "No_results_found": "لم يتم العثور على نتائج",
+  "Not_in_channel": "ليس في القناة",
+  "Suggestion_from_recent_messages": "اقتراح من الرسائل الأخيرة"
 }

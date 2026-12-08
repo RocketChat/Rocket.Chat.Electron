@@ -1,4 +1,13 @@
 {
+  "Failed_to_copy": "Kopiointi epäonnistui",
+  "Go_to_href": "Siirry: {{href}}",
+  "Highlighted_chosen_word": "Valittu sana korostettuna",
+  "Mentions_all_room_members": "Mainitsee kaikki huoneen jäsenet",
+  "Mentions_channel": "Mainitsee kanavan",
+  "Mentions_online_room_members": "Mainitsee huoneen paikalla olevat jäsenet",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler piilotettu. Näytä aktivoimalla.",
+  "Unavailable_in_encrypted_channels": "Ei käytettävissä salatuissa kanavissa",
+  "Upload_failed": "Lataus epäonnistui",
   "contextMenu": {
     "cut": "&Leikkaa",
     "copy": "&Kopioi",
@@ -588,5 +597,22 @@
   },
   "notifications": {
     "reply": "Vastaa"
-  }
+  },
+  "Avatar": "Avatar",
+  "Loading": "Ladataan",
+  "Local_Time": "Paikallinen aika",
+  "Username": "Käyttäjätunnus",
+  "Full_profile": "Koko profiili",
+  "Room_roles": "Huoneen roolit",
+  "User_card": "Käyttäjäkortti",
+  "User_card_actions": "Käyttäjäkortin toiminnot",
+  "Workspace_roles": "Työtilan roolit",
+  "Collapse": "Kutista",
+  "Copied": "Kopioitu",
+  "Copy": "Kopioi",
+  "Expand": "Laajenna",
+  "No_results_found": "Tuloksia ei löydy",
+  "Not_in_channel": "Ei kanavalla",
+  "Results": "Tulokset",
+  "Suggestion_from_recent_messages": "Ehdotus viimeaikaisista viesteistä"
 }

@@ -1026,6 +1026,8 @@ export const AgentView = ({
                           <Chip
                             key={prompt}
                             renderDismissSymbol={() => null}
+                            // The chip's fixed height would let a wrapped prompt spill out.
+                            style={{ height: 'auto', paddingBlock: 4 }}
                             onClick={() => {
                               updateDraft({ text: prompt });
                               inputRef.current?.focus();

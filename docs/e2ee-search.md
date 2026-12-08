@@ -240,17 +240,58 @@ the app refuses `basic_text`, and local search is off on that computer.
 i3 and sway are examples. On such a desktop, Electron selects `basic_text`.
 
 1. Install gnome-keyring and libsecret.
-2. Start the secret service of gnome-keyring in your session.
+2. Start the secret service of gnome-keyring in your session:
+   - If no gnome-keyring daemon runs, start one with
+     `gnome-keyring-daemon --daemonize --components=secrets`. Set the
+     environment variables that it prints in your session.
+   - If PAM started the daemon with `--login`, complete its start with
+     `gnome-keyring-daemon --start --components=secrets`.
 3. Start the app with `--password-store=gnome-libsecret`.
+
+Source: the
+[gnome-keyring-daemon(1) manual page](https://manpages.ubuntu.com/manpages/noble/man1/gnome-keyring-daemon.1.html).
 
 ### 4.5 KDE with KWallet
 
-- On KDE, Electron selects KWallet.
+- On KDE, Electron selects the KWallet backend from the desktop session:
+  `kwallet` for a `kde4` session, `kwallet5` for `kde5` and `kwallet6` for
+  `kde6`.
 - Enable KWallet and unlock the wallet.
-- If the app does not select KWallet, start it with the `--password-store`
-  value that matches your KWallet: `kwallet5` or `kwallet6`.
+- If the app does not select KWallet, start it with the matching
+  `--password-store` value: `kwallet`, `kwallet5` or `kwallet6`.
 
-### 4.6 Confirm that it works
+Source: the
+[Electron safeStorage documentation](https://www.electronjs.org/docs/latest/api/safe-storage).
+
+### 4.6 Snap and Flatpak
+
+A snap and a Flatpak can reach the system keyring only with a permission.
+The packages that this repository builds ask for it.
+
+- Snap: the snap asks for the `password-manager-service` interface. The
+  Snap Store does not connect this interface automatically. After you install
+  the snap, connect it:
+
+  ```sh
+  sudo snap connect rocketchat-desktop:password-manager-service
+  ```
+
+  Then restart the app.
+  Sources: the
+  [snapd interface definition](https://github.com/canonical/snapd/blob/master/interfaces/builtin/password_manager_service.go)
+  (`deny-auto-connection: true`, Secret Service and KWallet D-Bus rules) and
+  the snap name, which electron-builder takes from `executableName` in
+  `electron-builder.json`.
+
+- Flatpak: the Flatpak asks for `--talk-name=org.freedesktop.secrets`.
+  Flatpak filters D-Bus access by default, and `org.freedesktop.secrets` is
+  the bus name of the Secret Service. Sources:
+  [Flatpak sandbox permissions](https://docs.flatpak.org/en/latest/sandbox-permissions.html)
+  and the
+  [Flathub linter](https://docs.flathub.org/docs/for-app-authors/linter)
+  (rule `finish-args-incorrect-secret-service-talk-name`).
+
+### 4.7 Confirm that it works
 
 1. Open the workspace, so that it opens the index.
 2. Open Settings > Local search.

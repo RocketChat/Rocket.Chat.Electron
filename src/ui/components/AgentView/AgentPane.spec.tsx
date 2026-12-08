@@ -45,6 +45,22 @@ describe('AgentPane resize', () => {
     });
   });
 
+  it('resizes with the arrow keys, one step at a time', () => {
+    const { innerWidth } = window;
+    window.innerWidth = 1000;
+    try {
+      renderPane();
+      fireEvent.keyDown(screen.getByRole('separator'), { key: 'ArrowLeft' });
+      // The saved width is 400px and one step is 16px.
+      expect(dispatch).toHaveBeenCalledWith({
+        type: AGENT_PANEL_RESIZED,
+        payload: 416,
+      });
+    } finally {
+      window.innerWidth = innerWidth;
+    }
+  });
+
   it('gives the separator the same maximum as the resize limit', () => {
     const { innerWidth } = window;
     window.innerWidth = 1000;

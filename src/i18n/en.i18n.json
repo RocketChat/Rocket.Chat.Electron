@@ -1305,8 +1305,7 @@
     },
     "mention": {
       "people": "People",
-      "rooms": "Rooms",
-      "none": "No results"
+      "rooms": "Rooms"
     },
     "linkChip": {
       "message": "Message in {{room}}",

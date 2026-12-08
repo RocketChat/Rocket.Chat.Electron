@@ -1,5 +1,5 @@
 import { Box } from '@rocket.chat/fuselage';
-import type { KeyboardEvent, PointerEvent } from 'react';
+import type { ComponentProps, KeyboardEvent, PointerEvent } from 'react';
 import { useState } from 'react';
 
 const KEYBOARD_STEP = 16;
@@ -18,6 +18,8 @@ type ResizeHandleProps = {
   /** The width to keep, once at the end of a drag and on each arrow key. */
   onResize: (width: number) => void;
   hidden?: boolean;
+  /** Paints the handle's look. The box keeps its 8px hit area and its focus. */
+  className?: ComponentProps<typeof Box>['className'];
 };
 
 /** The width to show: the one the pointer drags, else the saved one. */
@@ -37,6 +39,7 @@ export const ResizeHandle = ({
   onDrag,
   onResize,
   hidden = false,
+  className,
 }: ResizeHandleProps) => {
   const [isResizing, setIsResizing] = useState(false);
   const clamp = (value: number) =>
@@ -82,6 +85,7 @@ export const ResizeHandle = ({
   return (
     <>
       <Box
+        className={className}
         role='separator'
         aria-orientation='vertical'
         aria-label={label}

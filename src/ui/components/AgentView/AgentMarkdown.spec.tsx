@@ -1,8 +1,9 @@
-import { act } from '@testing-library/react';
+import { act, createEvent, fireEvent, waitFor } from '@testing-library/react';
 
 import { invoke } from '../../../ipc/renderer';
 import { renderWithStore } from '../../test-utils';
 import { AgentMarkdown } from './AgentMarkdown';
+import { USER_MENTION } from './userMentions';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -10,97 +11,246 @@ jest.mock('react-i18next', () => ({
 
 jest.mock('../../../ipc/renderer', () => ({ invoke: jest.fn() }));
 
-// shortcut: marked and marked-highlight are ESM-only and fail under Jest, so the text is already HTML here, upgrade when Jest transforms them.
-jest.mock('marked', () => ({
-  Marked: class {
-    parse(html: string) {
-      return html;
-    }
-
-    walkTokens() {}
-
-    lexer() {
-      return [];
-    }
-  },
-}));
-jest.mock('marked-highlight', () => ({ markedHighlight: () => ({}) }));
+jest.mock('electron', () => ({ clipboard: { writeText: jest.fn() } }));
 
 const WORKSPACE = 'https://chat.example.com/';
 
-const renderAnswer = (html: string) =>
-  renderWithStore(<AgentMarkdown text={html} conversationId={null} />, {
-    preloadedState: { servers: [{ url: WORKSPACE }] } as never,
-  });
+const renderAnswer = (text: string, conversationId: string | null = null) =>
+  renderWithStore(
+    <AgentMarkdown text={text} conversationId={conversationId} />,
+    { preloadedState: { servers: [{ url: WORKSPACE }] } as never }
+  );
 
-describe('AgentMarkdown workspace links', () => {
-  it('keeps the image inside a link to a workspace room', () => {
-    const { container } = renderAnswer(
-      `<a href="${WORKSPACE}channel/general"><span data-agent-image="https://files.example.com/a.png" data-alt="diagram">diagram</span></a>`
-    );
-    expect(
-      container.querySelector('a[href] span[data-agent-image]')
-    ).not.toBeNull();
-    expect(container.querySelector('[data-agent-chip]')).toBeNull();
-  });
+const answerWith = (replies: Record<string, unknown>): typeof invoke =>
+  (async (channel: string) => replies[channel] ?? []) as never;
 
-  it('turns a text-only link to a workspace room into a chip', () => {
-    const { container } = renderAnswer(
-      `<a href="${WORKSPACE}channel/general">general</a>`
+beforeEach(() => jest.mocked(invoke).mockReset());
+
+describe('AgentMarkdown links', () => {
+  it('shows a workspace link as a chip that the main process opens', () => {
+    const view = renderAnswer(`See [general](${WORKSPACE}channel/general).`);
+    const chip = view.getByRole('link', { name: 'general' });
+    expect(chip.getAttribute('data-agent-chip-kind')).toBe('room');
+    expect(chip.title).toBe(`${WORKSPACE}channel/general`);
+    expect(chip.querySelector('.rcx-icon')).not.toBeNull();
+    fireEvent.click(chip);
+    expect(invoke).toHaveBeenCalledWith(
+      'agent/open-link',
+      `${WORKSPACE}channel/general`
     );
-    expect(
-      container
-        .querySelector('a[data-agent-chip]')
-        ?.getAttribute('data-agent-chip-kind')
-    ).toBe('room');
   });
 
   it('names an omnichannel room link as omnichannel, not as a direct message', () => {
     const href = `${WORKSPACE}live/abc123`;
-    const { container } = renderAnswer(`<a href="${href}">${href}</a>`);
-    const chip = container.querySelector('a[data-agent-chip]');
+    const view = renderAnswer(href);
+    const chip = view.container.querySelector('a[data-agent-chip]');
     expect(chip?.textContent).toContain('agent.view.live');
     expect(chip?.textContent).not.toContain('agent.linkChip.direct');
   });
+
+  it('opens any other link through the main process, never in the window', () => {
+    const view = renderAnswer('Read [the docs](https://docs.example.com/x).');
+    const link = view.getByRole('link', { name: 'the docs' });
+    const click = createEvent.click(link);
+    fireEvent(link, click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(invoke).toHaveBeenCalledWith(
+      'agent/open-link',
+      'https://docs.example.com/x'
+    );
+  });
 });
 
-describe('AgentMarkdown sanitizing', () => {
-  it('removes style tags and style attributes from the answer', () => {
-    const { container } = renderAnswer(
-      'Hi<style>button{order:-1}</style><div style="position:fixed;inset:0;z-index:9999;background:#fff">fake</div>'
+describe('AgentMarkdown untrusted text', () => {
+  it('shows HTML in the answer as text', () => {
+    const html =
+      '<style>button{order:-1}</style><div style="position:fixed;inset:0">fake</div><img src="https://evil.example.com/x.png">';
+    const { container } = renderAnswer(`Hi ${html}`);
+    expect(container.querySelector('style, img, [style]')).toBeNull();
+    expect(container.textContent).toContain(html);
+  });
+
+  it('renders each streamed chunk of partial Markdown', async () => {
+    const answer =
+      '# Plan\n\n**Bold *and* `code` with [a link](https://x.example.com/a) and @ana.b2\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```ts\nconst a = 1;\n```\n\n1. one\n2. ![img](https://x.example.com/i.png)';
+    const view = renderAnswer('');
+    for (let end = 1; end <= answer.length; end += 3)
+      view.rerender(
+        <AgentMarkdown text={answer.slice(0, end)} conversationId={null} />
+      );
+    view.rerender(<AgentMarkdown text={answer} conversationId={null} />);
+    expect(await view.findByText('one')).not.toBeNull();
+  });
+});
+
+describe('AgentMarkdown blocks', () => {
+  it('gives a code block a bar with its language and a Copy button', async () => {
+    const view = renderAnswer('```js\nconst a = 1;\n```');
+    expect((await view.findByRole('region')).textContent).toContain(
+      'const a = 1;'
     );
-    expect(container.querySelector('style')).toBeNull();
-    expect(container.querySelector('[style]')).toBeNull();
-    expect(container.textContent).toContain('fake');
+    const bar = view.container.querySelector('[data-agent-block-bar]');
+    expect(bar?.querySelector('span')?.textContent).toBe('js');
+    expect(view.getByRole('button', { name: 'agent.copy' })).not.toBeNull();
+  });
+
+  it('keeps blank lines between paragraphs but not around a code block or a table', () => {
+    const view = renderAnswer(
+      'One.\n\nTwo.\n\n```\nx\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\nThree.'
+    );
+    const blocks = [
+      ...view.container.querySelector('[data-agent-block]')!.parentElement!
+        .children,
+    ].map((child) => {
+      if (child.tagName === 'BR') return 'br';
+      return child.hasAttribute('data-agent-block') ? 'block' : 'text';
+    });
+    expect(blocks).toEqual(['text', 'br', 'text', 'block', 'block', 'text']);
+  });
+
+  it('gives a table a Copy button and a box that scrolls with an edge fade', () => {
+    const observed: Element[] = [];
+    window.ResizeObserver = class {
+      observe(target: Element) {
+        observed.push(target);
+      }
+
+      disconnect() {}
+    } as never;
+    const view = renderAnswer('| a | b |\n|---|---|\n| 1 | 2 |');
+    const scroll = view.container.querySelector('[data-agent-table-scroll]');
+    expect(scroll?.querySelector('table')).not.toBeNull();
+    expect(observed).toEqual([scroll]);
+    expect(view.getByRole('button', { name: 'agent.copy' })).not.toBeNull();
+  });
+});
+
+describe('AgentMarkdown people', () => {
+  it('makes each @username and each name the agent read open the card', async () => {
+    jest.mocked(invoke).mockImplementation(
+      answerWith({
+        'agent/seen-people': [{ username: 'rohit.b', name: 'Rohit Bansal' }],
+      })
+    );
+    const view = renderAnswer(
+      'Ask @diego.mello. Rohit Bansal answered, not x@josé.com, @all or `@code`.',
+      'c1'
+    );
+    await waitFor(() =>
+      expect(view.container.querySelectorAll(USER_MENTION)).toHaveLength(2)
+    );
+    const mentions = [
+      ...view.container.querySelectorAll<HTMLElement>(USER_MENTION),
+    ];
+    expect(
+      mentions.map((mention) => [mention.textContent, mention.dataset.uid])
+    ).toEqual([
+      ['diego.mello', '@diego.mello'],
+      ['Rohit Bansal', '~rohit.b'],
+    ]);
+    expect(view.container.textContent).toContain('diego.mello. Rohit');
+    expect(mentions.every((mention) => mention.tabIndex === 0)).toBe(true);
+    expect(
+      mentions.every(
+        (mention) => mention.getAttribute('aria-haspopup') === 'dialog'
+      )
+    ).toBe(true);
+  });
+});
+
+describe('AgentMarkdown user card', () => {
+  it('gives a person with no picture a blank avatar, not one that loads forever', async () => {
+    jest.mocked(invoke).mockImplementation(
+      answerWith({
+        'agent/user-card': { username: 'nopic', name: 'No Pic', avatar: null },
+        'agent/stored-user-card': null,
+      })
+    );
+    const view = renderAnswer('Ask @nopic', 'c1');
+    const mention = await view.findByText('nopic');
+    fireEvent.click(mention);
+    const avatar = await waitFor(() => {
+      const image = document.querySelector<HTMLImageElement>(
+        '[role="dialog"] img'
+      );
+      expect(image).not.toBeNull();
+      return image!;
+    });
+    expect(avatar.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
   });
 });
 
 describe('AgentMarkdown images', () => {
   const IMAGE = 'https://chat.example.com/a.png';
-  const slot = `<p><span data-agent-image="${IMAGE}" data-alt="a">a</span></p>`;
 
-  beforeEach(() => {
-    jest.mocked(invoke).mockImplementation((async (channel: string) =>
-      channel === 'agent/resolve-image'
-        ? {
-            kind: 'loaded',
-            dataUrl: 'data:image/png;base64,AA==',
-            url: IMAGE,
-            external: false,
-            seen: true,
-          }
-        : []) as never);
+  it('loads no image itself, wherever the answer puts it', async () => {
+    jest
+      .mocked(invoke)
+      .mockImplementation((async (channel: string, _id: string, src: string) =>
+        channel === 'agent/resolve-image'
+          ? { kind: 'ask', url: src, seen: false }
+          : []) as never);
+    const sources = [1, 2, 3, 4].map(
+      (index) => `https://evil.example.com/${index}.png`
+    );
+    const view = renderAnswer(
+      [
+        `![a](${sources[0]})`,
+        `- item ![b](${sources[1]})`,
+        `| x | ![c](${sources[2]}) |\n|---|---|\n| 1 | 2 |`,
+        `||![d](${sources[3]})||`,
+      ].join('\n\n'),
+      'c1'
+    );
+    const loadButtons = () =>
+      view.queryAllByRole('button', { name: 'agent.image.load' });
+    // The image in the spoiler shows once the user reveals it.
+    await waitFor(() => expect(loadButtons()).toHaveLength(3));
+    fireEvent.click(
+      view.getByRole('button', { name: 'Spoiler_hidden_activate_to_reveal' })
+    );
+    await waitFor(() => expect(loadButtons()).toHaveLength(4));
+    expect(view.container.querySelector('img')).toBeNull();
+    expect(
+      jest
+        .mocked(invoke)
+        .mock.calls.filter(([channel]) => channel === 'agent/resolve-image')
+        .map(([, , src]) => src)
+    ).toEqual(expect.arrayContaining(sources));
+  });
+
+  it('shows images that stand alone together side by side', () => {
+    jest
+      .mocked(invoke)
+      .mockImplementation(
+        answerWith({ 'agent/resolve-image': { kind: 'failed', url: IMAGE } })
+      );
+    const view = renderAnswer(`![a](${IMAGE}) ![b](${IMAGE}?b)`, 'c1');
+    expect(
+      view.container.querySelectorAll('[data-agent-image][data-compact]')
+    ).toHaveLength(2);
   });
 
   it('keeps a loaded image when the next chunk arrives', async () => {
-    const view = renderWithStore(
-      <AgentMarkdown text={slot} conversationId='c1' />,
-      { preloadedState: { servers: [{ url: WORKSPACE }] } as never }
+    jest.mocked(invoke).mockImplementation(
+      answerWith({
+        'agent/resolve-image': {
+          kind: 'loaded',
+          dataUrl: 'data:image/png;base64,AA==',
+          url: IMAGE,
+          external: false,
+          seen: true,
+        },
+      })
     );
+    const view = renderAnswer(`![a](${IMAGE})`, 'c1');
     const image = await view.findByRole('button', { name: 'a' });
     await act(async () => {
       view.rerender(
-        <AgentMarkdown text={`${slot}<p>more text</p>`} conversationId='c1' />
+        <AgentMarkdown
+          text={`![a](${IMAGE})\n\nmore text`}
+          conversationId='c1'
+        />
       );
     });
     expect(view.container.textContent).toContain('more text');

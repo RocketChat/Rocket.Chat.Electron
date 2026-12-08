@@ -1315,8 +1315,7 @@
     },
     "mention": {
       "people": "Personen",
-      "rooms": "Räume",
-      "none": "Keine Ergebnisse"
+      "rooms": "Räume"
     },
     "linkChip": {
       "message": "Nachricht in {{room}}",

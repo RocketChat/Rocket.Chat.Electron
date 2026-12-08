@@ -1,14 +1,8 @@
-import { css } from '@rocket.chat/css-in-js';
-import {
-  Box,
-  ButtonGroup,
-  Chip,
-  IconButton,
-  Palette,
-} from '@rocket.chat/fuselage';
+import { Box, Chip, IconButton } from '@rocket.chat/fuselage';
 import type {
   ChangeEvent,
   ClipboardEvent,
+  CSSProperties,
   Dispatch,
   DragEvent,
   KeyboardEvent,
@@ -28,25 +22,36 @@ import type {
   AgentRuntimeMode,
 } from '../../../agent/common';
 import { MAX_PROMPT_IMAGES } from '../../../agent/common';
-import { AttachedImages } from './AttachedImages';
+import { invoke } from '../../../ipc/renderer';
+import {
+  MessageComposer,
+  MessageComposerAction,
+  MessageComposerFile,
+  MessageComposerFileGroup,
+  MessageComposerInput,
+  MessageComposerToolbar,
+  MessageComposerToolbarActions,
+  MessageComposerToolbarSubmit,
+} from '../../../vendor/rocketchat/ui-composer/MessageComposer';
 import { ConfigMenu } from './ConfigMenu';
+import { ImageViewer } from './ImageViewer';
 import type { MentionTrigger } from './MentionPopup';
 import { MentionPopup, mentionText, useMentionPopup } from './MentionPopup';
 import { OpenViewChip } from './OpenView';
 import { imageFiles, readAttachment } from './attachments';
 
-// The input of the workspace's own message composer, which grows with its text.
-const inputStyle = css`
-  resize: none;
-  field-sizing: content;
-  background-color: transparent;
-  word-break: normal;
-  overflow-wrap: anywhere;
+// Core grows its input with a script and clears the textarea background in a global reset; the web client has both, the desktop does not.
+const inputStyle: CSSProperties = {
+  fieldSizing: 'content',
+  backgroundColor: 'transparent',
+  whiteSpace: 'pre-wrap',
+  wordBreak: 'normal',
+  overflowWrap: 'anywhere',
+};
 
-  &::placeholder {
-    color: ${Palette.text['font-annotation']};
-  }
-`;
+// The image type of a data URL, which the attachment shows like core shows a file extension.
+const imageFormat = (src: string) =>
+  /^data:image\/([\w.+-]+)/.exec(src)?.[1] ?? '';
 
 type ComposerProps = {
   text: string;
@@ -126,6 +131,9 @@ export const Composer = ({
   const pendingCaret = useRef<number | null>(null);
   // The text ArrowUp put back, until the user changes it; ArrowDown then empties the composer.
   const recalled = useRef<string | null>(null);
+  const [viewing, setViewing] = useState<number | null>(null);
+  const caption = (index: number) =>
+    t('agent.attachment.caption', { index: index + 1 });
 
   // Like the workspace composer: the picked name replaces what was typed after `@` or `#`.
   const selectMention = (mention: AgentMention, trigger: MentionTrigger) => {
@@ -305,28 +313,11 @@ export const Composer = ({
           onHover={mentions.setActive}
         />
       )}
-      {/* The same box as the workspace's composer: the text, the images, then a toolbar. */}
-      <Box
-        rcx-input-box__wrapper
-        role='group'
-        display='flex'
-        flexDirection='column'
-        overflow='hidden'
-        padding={0}
-      >
-        <Box
-          is='textarea'
+      {/* The workspace's own composer: the text, the images, then a toolbar. */}
+      <MessageComposer>
+        <MessageComposerInput
           ref={inputRef}
-          className={inputStyle}
-          rows={1}
-          minHeight={52}
-          maxHeight={155}
-          width='full'
-          paddingInline={12}
-          paddingBlock={16}
-          borderWidth='none'
-          color='default'
-          fontScale='p2'
+          style={inputStyle}
           value={text}
           placeholder={t('agent.composerPlaceholder')}
           aria-label={t('agent.composerPlaceholder')}
@@ -350,31 +341,56 @@ export const Composer = ({
           onPaste={handlePaste}
         />
         {images.length > 0 && (
-          <Box paddingInline={12} paddingBlockEnd={8}>
-            <AttachedImages
-              images={images}
-              size={56}
-              onRemove={(index) =>
-                onImagesChange((current) =>
-                  current.filter((_, i) => i !== index)
-                )
-              }
-            />
-          </Box>
+          <MessageComposerFileGroup aria-label={t('agent.attach')}>
+            {images.map((src, index) => (
+              <MessageComposerFile
+                // The same image can be attached twice, so the place is the key.
+                // eslint-disable-next-line react/no-array-index-key
+                key={index}
+                fileTitle={caption(index)}
+                fileSubtitle={imageFormat(src)}
+                fileFormat={imageFormat(src)}
+                showPreview
+                previewUrl={src}
+                alt={caption(index)}
+                actionIcon={
+                  <IconButton
+                    size='mini'
+                    icon='cross'
+                    title={t('agent.attachment.remove')}
+                    aria-label={t('agent.attachment.remove')}
+                    onClick={(event) => {
+                      // The file opens in the viewer on a click that reaches it.
+                      event.stopPropagation();
+                      onImagesChange((current) =>
+                        current.filter((_, i) => i !== index)
+                      );
+                    }}
+                  />
+                }
+                onClick={() => setViewing(index)}
+                // Core's chip keeps its <img> inside an Avatar, so the menu takes the data URL; attachments are never SVG.
+                onContextMenu={(event) => {
+                  event.preventDefault();
+                  invoke(
+                    'agent/image-context-menu',
+                    src,
+                    caption(index),
+                    event.clientX,
+                    event.clientY,
+                    null
+                  ).catch((error) =>
+                    console.warn('The image menu could not open', error)
+                  );
+                }}
+              />
+            ))}
+          </MessageComposerFileGroup>
         )}
-        <Box
-          backgroundColor='surface-neutral'
-          padding={4}
-          display='flex'
-          alignItems='center'
-          justifyContent='space-between'
-          gap={8}
-          width='full'
-        >
+        <MessageComposerToolbar>
           <Box display='flex' alignItems='center' gap={8} minWidth={0}>
-            <ButtonGroup small>
-              <IconButton
-                size='small'
+            <MessageComposerToolbarActions>
+              <MessageComposerAction
                 icon='clip'
                 title={t('agent.attach')}
                 aria-label={t('agent.attach')}
@@ -392,7 +408,7 @@ export const Composer = ({
                 disabled={disabled}
                 onChange={onConfigChange}
               />
-            </ButtonGroup>
+            </MessageComposerToolbarActions>
             {(view || removedView) && (
               <Box minWidth={0} overflow='hidden'>
                 {view && <OpenViewChip view={view} onRemove={onRemoveView} />}
@@ -414,20 +430,18 @@ export const Composer = ({
               event.target.value = '';
             }}
           />
-          <ButtonGroup small>
+          <MessageComposerToolbarSubmit>
             {isWorking ? (
-              <IconButton
+              <MessageComposerAction
                 variant='danger'
-                size='small'
                 icon='stop'
                 title={t('agent.stop')}
                 aria-label={t('agent.stop')}
                 onClick={onStop}
               />
             ) : (
-              <IconButton
-                size='small'
-                variant={canSend ? 'info' : undefined}
+              <MessageComposerAction
+                variant={canSend ? 'primary' : undefined}
                 icon='send'
                 title={t('agent.send')}
                 aria-label={t('agent.send')}
@@ -435,9 +449,20 @@ export const Composer = ({
                 onClick={onSend}
               />
             )}
-          </ButtonGroup>
-        </Box>
-      </Box>
+          </MessageComposerToolbarSubmit>
+        </MessageComposerToolbar>
+      </MessageComposer>
+      {viewing !== null && (
+        <ImageViewer
+          images={images.map((src, index) => ({
+            src,
+            alt: caption(index),
+            caption: caption(index),
+          }))}
+          initialIndex={viewing}
+          onClose={() => setViewing(null)}
+        />
+      )}
     </Box>
   );
 };

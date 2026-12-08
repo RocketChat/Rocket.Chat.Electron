@@ -1,11 +1,13 @@
 import styled from '@emotion/styled';
 import { Icon } from '@rocket.chat/fuselage';
-import DOMPurify from 'dompurify';
-import { Marked } from 'marked';
-import { markedHighlight } from 'marked-highlight';
+import type * as MessageParser from '@rocket.chat/message-parser';
+import { parse } from '@rocket.chat/message-parser';
+import type { TFunction } from 'i18next';
 import {
+  Suspense,
   useCallback,
   useDeferredValue,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -17,98 +19,265 @@ import { useSelector } from 'react-redux';
 
 import { invoke } from '../../../ipc/renderer';
 import type { RootState } from '../../../store/rootReducer';
+import type { UserMention } from '../../../vendor/rocketchat/gazzodown';
+import {
+  Markup,
+  MarkupInteractionContext,
+} from '../../../vendor/rocketchat/gazzodown';
 import { AgentImage } from './AgentImage';
-import type { BlockBarProps } from './BlockBar';
 import { BlockBar } from './BlockBar';
 import { useSeenPeople, useUserCard } from './UserCard';
-import { CODE_COLORS, highlightCode } from './codeHighlight';
-import { markUserMentions } from './userMentions';
+import { CODE_COLORS } from './codeHighlight';
+import type { KnownPerson } from './userMentions';
+import { knownNameSplitter, USER_MENTION } from './userMentions';
 import type { WorkspaceLinkChip } from './workspaceLinks';
 import { chipsForAnswerLinks } from './workspaceLinks';
 
-const HTML_ESCAPES: Record<string, string> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-  "'": '&#39;',
+// The parser never writes these, so a real mention cannot take the place of a slot or a name.
+const SLOT_KEY = '\u0000slot:';
+const NAME_KEY = '\u0000name:';
+// The `data-uid` of a slot's empty mention.
+const SLOT_UID = 'agent-slot:';
+
+type Token = { type?: string; value?: unknown; fallback?: unknown };
+
+/** What the desktop draws in place of a token: an image it loads itself, or a chip for a workspace link. */
+type Slot =
+  | { kind: 'image'; src: string; alt: string; compact: boolean }
+  | { kind: 'chip'; href: string; chip: WorkspaceLinkChip };
+
+type Answer = {
+  tokens: MessageParser.Root;
+  slots: Slot[];
+  users: Map<string, UserMention>;
 };
 
-const escapeHtml = (value: string) =>
-  value.replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
+const isToken = (node: unknown): node is Token =>
+  typeof node === 'object' && node !== null && !Array.isArray(node);
 
-// The view never loads an image URL itself: each image becomes a slot that `AgentImage` fills.
-// Each code block gets the workspace's code style; a known language is colored too.
-const marked = new Marked(
-  markedHighlight({
-    emptyLangClass: 'hljs',
-    langPrefix: 'hljs language-',
-    highlight: (code, language) => highlightCode(code, language) ?? code,
-  }),
-  {
-    gfm: true,
-    breaks: true,
-    renderer: {
-      image: ({ href, text }) =>
-        `<span data-agent-image="${escapeHtml(href)}" data-alt="${escapeHtml(text)}">${escapeHtml(text || href)}</span>`,
-      // The message body numbers a list item from its value, as the workspace's messages do.
-      list(token) {
-        if (!token.ordered) return false;
-        const start = typeof token.start === 'number' ? token.start : 1;
-        const items = token.items
-          .map((item, index) =>
-            this.listitem(item).replace('<li>', `<li value="${start + index}">`)
-          )
-          .join('');
-        return `<ol>\n${items}</ol>\n`;
-      },
-    },
+/** The text a reader sees in a token, such as a link's label. */
+const textOf = (node: unknown): string => {
+  if (Array.isArray(node)) return node.map(textOf).join('');
+  if (!isToken(node)) return '';
+  return typeof node.value === 'string' ? node.value : textOf(node.value);
+};
+
+const linksOf = (node: unknown, found: Token[] = []): Token[] => {
+  if (Array.isArray(node)) for (const child of node) linksOf(child, found);
+  else if (isToken(node) && node.type === 'LINK') found.push(node);
+  else if (isToken(node) && node.type !== 'CODE' && node.type !== 'INLINE_CODE')
+    for (const child of Object.values(node)) linksOf(child, found);
+  return found;
+};
+
+const userMention = (key: string) => ({
+  type: 'MENTION_USER',
+  value: { type: 'PLAIN_TEXT', value: key },
+});
+
+// Images that stand alone together in one paragraph show side by side.
+const isGallery = (inlines: Token[]) =>
+  inlines.filter(({ type }) => type === 'IMAGE').length > 1 &&
+  inlines.every(
+    ({ type, value }) =>
+      type === 'IMAGE' || (type === 'PLAIN_TEXT' && !String(value).trim())
+  );
+
+const parseAnswer = (text: string): MessageParser.Root => {
+  try {
+    return parse(text);
+  } catch {
+    return text.split('\n').map((line) => ({
+      type: 'PARAGRAPH' as const,
+      value: [{ type: 'PLAIN_TEXT' as const, value: line }],
+    }));
   }
-);
-
-// The Markdown source of each table, in document order, for its Copy button.
-const tableSources = (text: string) => {
-  const sources: string[] = [];
-  marked.walkTokens(marked.lexer(text), (token) => {
-    if (token.type === 'table') sources.push(token.raw.trim());
-  });
-  return sources;
 };
 
-type BlockSlot = BlockBarProps & { slot: HTMLElement };
+/**
+ * The answer as core's message tokens. Core's renderer would load an image
+ * itself and has no chip for a link, so each image and each workspace link
+ * becomes an empty user mention: a slot that the desktop fills. The names of
+ * the people the agent read become user mentions.
+ */
+const prepareAnswer = (
+  text: string,
+  {
+    people,
+    workspaceUrls,
+    withImages,
+  }: { people: KnownPerson[]; workspaceUrls: string[]; withImages: boolean }
+): Answer => {
+  const parsed = parseAnswer(text);
+  const links = linksOf(parsed);
+  const chips = chipsForAnswerLinks(
+    links.map((link) => {
+      const { src, label } = link.value as MessageParser.Link['value'];
+      return { href: src.value, text: textOf(label) };
+    }),
+    workspaceUrls
+  );
+  const chipOf = new Map(links.map((link, index) => [link, chips[index]]));
+  const splitNames = knownNameSplitter(people);
+  const slots: Slot[] = [];
+  const users = new Map<string, UserMention>();
+  const toSlot = (slot: Slot) => {
+    const key = `${SLOT_KEY}${slots.length}`;
+    users.set(key, { _id: `${SLOT_UID}${slots.length}`, username: '' });
+    slots.push(slot);
+    return userMention(key);
+  };
+
+  const map = (node: unknown, compact = false): unknown => {
+    if (Array.isArray(node))
+      return node.flatMap((child) => {
+        // The parser keeps the end of a sentence in `@name.`: the stop goes back to the text.
+        if (isToken(child) && child.type === 'MENTION_USER') {
+          const name = String((child.value as { value: unknown }).value);
+          const stop = /[.,;:!?)]+$/.exec(name)?.[0];
+          if (stop && stop.length < name.length)
+            return [
+              {
+                ...child,
+                value: {
+                  type: 'PLAIN_TEXT',
+                  value: name.slice(0, -stop.length),
+                },
+              },
+              { type: 'PLAIN_TEXT', value: stop },
+            ];
+        }
+        if (!isToken(child) || child.type !== 'PLAIN_TEXT')
+          return [map(child, compact)];
+        return splitNames(String(child.value)).map((part) => {
+          if (typeof part === 'string')
+            return { type: 'PLAIN_TEXT', value: part };
+          const key = `${NAME_KEY}${users.size}`;
+          users.set(key, { _id: `~${part.username}`, username: part.text });
+          return userMention(key);
+        });
+      });
+    if (!isToken(node)) return node;
+    switch (node.type) {
+      case 'CODE':
+      case 'INLINE_CODE':
+        return node;
+      case 'IMAGE': {
+        const { src, label } = node.value as MessageParser.Image['value'];
+        const alt = textOf(label);
+        // The alt text is only a fallback for a view without a conversation.
+        if (!withImages) return { type: 'PLAIN_TEXT', value: alt || src.value };
+        return toSlot({ kind: 'image', src: src.value, alt, compact });
+      }
+      case 'LINK': {
+        const chip = chipOf.get(node);
+        if (!chip) return node;
+        const { src } = node.value as MessageParser.Link['value'];
+        return toSlot({ kind: 'chip', href: src.value, chip });
+      }
+      case 'PARAGRAPH':
+        return {
+          ...node,
+          value: map(node.value, isGallery(node.value as Token[])),
+        };
+      default:
+        return Object.fromEntries(
+          Object.entries(node).map(([name, value]) => [name, map(value)])
+        );
+    }
+  };
+
+  // A code block or a table has its own margins: the blank lines around it would double the gap.
+  const isFramed = (block: Token | undefined) =>
+    block?.type === 'CODE' || block?.type === 'TABLE';
+  const mapped = map(parsed) as Token[];
+  const blocks: Token[] = [];
+  let pendingBreaks: Token[] = [];
+  for (const block of mapped) {
+    if (block.type === 'LINE_BREAK') {
+      pendingBreaks.push(block);
+      continue;
+    }
+    if (!isFramed(block) && !isFramed(blocks[blocks.length - 1]))
+      blocks.push(...pendingBreaks);
+    pendingBreaks = [];
+    blocks.push(block);
+  }
+  if (!isFramed(blocks[blocks.length - 1])) blocks.push(...pendingBreaks);
+
+  return { tokens: blocks as MessageParser.Root, slots, users };
+};
+
+/** The language label and the text to copy of a code block or a table. */
+const blockBarOf = (block: Token, text: string) => {
+  if (block.type === 'CODE') {
+    const { language, value } = block as MessageParser.Code;
+    return {
+      label: language && language !== 'none' ? language : '',
+      copyText: value.map((line) => line.value.value).join('\n'),
+    };
+  }
+  if (block.type === 'TABLE')
+    return {
+      label: '',
+      copyText: Array.isArray(block.fallback)
+        ? text.slice(block.fallback[0], block.fallback[1])
+        : undefined,
+    };
+  return null;
+};
+
+// The card opens from `useUserCard`; a handler makes the name a button.
+const openCard = () => undefined;
 
 const Body = styled.div`
   overflow-wrap: anywhere;
   min-width: 0;
 
-  & > :first-child {
-    margin-top: 0;
+  /* Core's message styles for code, from its own stylesheet, which the desktop does not load. */
+  & .copyonly {
+    display: none;
   }
 
-  & > :last-child {
-    margin-bottom: 0;
+  /* Only core's code: the desktop parts inside the answer keep their own look. */
+  & code.code-colors {
+    font-family: Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
+      monospace;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    border-width: 1px;
+    border-style: solid;
+    border-radius: 4px;
+    direction: ltr;
+    unicode-bidi: embed;
   }
 
-  & p,
-  & pre,
-  & ul,
-  & ol {
-    margin: 0 0 8px;
+  & code.inline {
+    padding: 0.05rem 0.2rem;
   }
 
-  /* The message body's markers, with a hanging indent: an answer's items wrap far more than a chat message's. */
-  & :is(ul, ol) > li {
-    position: relative;
-    padding-inline-start: 32px;
+  & .code-colors {
+    color: var(--rcx-color-font-default);
+    border-color: var(--rcx-color-stroke-extra-light);
+    background-color: var(--rcx-color-surface-neutral);
   }
 
-  & :is(ul, ol) > li::before {
-    position: absolute;
-    inset-inline-start: 0;
-    width: 26px;
-    padding: 0;
-    text-align: end;
+  & pre {
+    display: block;
+    margin: 0;
   }
+
+  & pre > code.code-colors {
+    display: block;
+    padding: 8px;
+    border: none;
+    border-radius: 0;
+    overflow-x: auto;
+  }
+
+  ${CODE_COLORS}
 
   & a {
     color: var(--rcx-color-font-info);
@@ -128,44 +297,37 @@ const Body = styled.div`
     margin-inline-end: 2px;
   }
 
+  /* The empty mention that holds a slot: only what the desktop draws shows. */
+  &&& [data-uid^='${SLOT_UID}'],
+  &&& [data-uid^='${SLOT_UID}']:hover {
+    display: contents;
+    cursor: auto;
+    white-space: normal;
+    font-weight: 400;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  & [data-agent-image] {
+    display: block;
+    margin-block: 4px;
+  }
+
+  & [data-agent-image][data-compact] {
+    display: inline-block;
+    vertical-align: top;
+    margin-inline-end: 8px;
+  }
+
   /* A name written without @ keeps the text's look and opens the card like a link. */
-  & [data-agent-user]:not(.rcx-message__highlight) {
-    cursor: pointer;
+  &&& [data-uid^='~'] {
+    color: inherit;
+    font-weight: inherit;
+    white-space: normal;
   }
-
-  & [data-agent-user]:not(.rcx-message__highlight):hover {
-    text-decoration: underline;
-  }
-
-  & [data-agent-user]:not(.rcx-message__highlight):focus-visible {
-    border-radius: 2px;
-    outline: 2px solid var(--rcx-color-stroke-highlight);
-  }
-
-  & code {
-    font-family: monospace;
-    font-size: 90%;
-    padding: 1px 4px;
-    border-radius: 4px;
-    background-color: var(--rcx-color-surface-tint);
-  }
-
-  & pre {
-    overflow-x: auto;
-    padding: 8px;
-    border-radius: 4px;
-    background-color: var(--rcx-color-surface-tint);
-  }
-
-  & pre code {
-    padding: 0;
-    background: none;
-  }
-
-  ${CODE_COLORS}
 
   & [data-agent-block] {
-    margin: 0 0 8px;
+    margin-block: 4px 8px;
     border: 1px solid var(--rcx-color-stroke-extra-light);
     border-radius: 4px;
     overflow: hidden;
@@ -177,9 +339,9 @@ const Body = styled.div`
     border-bottom: 1px solid var(--rcx-color-stroke-extra-light);
   }
 
-  & [data-agent-block] > pre {
-    margin: 0;
-    border-radius: 0;
+  /* The bar has the Copy button, so core's own button on the code is not shown. */
+  & [data-agent-block] pre > span:first-child {
+    display: none;
   }
 
   /* A table has no bar row: its Copy button sits over the end of the header row. */
@@ -224,61 +386,54 @@ const Body = styled.div`
   }
 
   /* Each column keeps its words on one line up to 240 px, and the box scrolls sideways. A narrow table fills its box. */
-  & table {
+  & [data-agent-table-scroll] table {
     width: max-content;
     min-width: 100%;
-    border-collapse: collapse;
     overflow-wrap: normal;
   }
 
-  & th,
-  & td {
+  & [data-agent-table-scroll] :is(th, td) {
     max-width: 240px;
-    padding: 4px 8px;
-    border: 1px solid var(--rcx-color-stroke-light);
-    text-align: start;
     vertical-align: top;
-  }
-
-  & th {
-    background-color: var(--rcx-color-surface-tint);
   }
 
   /* The first column (often a date) leaves room for the others. */
   & [data-agent-table-scroll] tr > :first-child {
     max-width: min(240px, 40cqi);
-    border-inline-start: none;
-  }
-
-  & [data-agent-table-scroll] tr:first-child > * {
-    border-top: none;
   }
 
   /* Room for the Copy button when the table scrolls to its end. */
   & [data-agent-table-scroll] tr:first-child > :last-child {
     padding-inline-end: 32px;
   }
-
-  & [data-agent-table-scroll] tr > :last-child {
-    border-inline-end: none;
-  }
-
-  & [data-agent-table-scroll] tr:last-child > * {
-    border-bottom: none;
-  }
-
-  & [data-agent-gallery] {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  & [data-agent-gallery] > br {
-    display: none;
-  }
 `;
 
-/** Agent text is untrusted: it is sanitized, the main process opens its links, and its images load through the main process. */
+// The icon names the kind, so a room label drops its own # or @.
+const chipIcon = ({ kind, room, live }: WorkspaceLinkChip) => {
+  if (kind !== 'room') return kind;
+  if (live) return 'headset';
+  return room?.startsWith('#') ? 'hashtag' : 'at';
+};
+
+/** A link to a room, message or thread of an added workspace, shown like a room mention. */
+const linkChip = (t: TFunction, href: string, chip: WorkspaceLinkChip) => {
+  const { kind, room: name, label, live } = chip;
+  const room = live ? t('agent.view.live') : name;
+  let text: string;
+  if (kind === 'room' && (label ?? room))
+    text = (label ?? room ?? '').replace(/^[#@]/, '');
+  else if (label) text = label;
+  else if (!room) text = t(`agent.linkChip.direct.${kind}`);
+  else text = t(`agent.linkChip.${kind}`, { room });
+  return (
+    <a href={href} title={href} data-agent-chip='' data-agent-chip-kind={kind}>
+      <Icon name={chipIcon(chip)} size='x16' />
+      {text}
+    </a>
+  );
+};
+
+/** Agent text is untrusted: core's renderer escapes it, the main process opens its links, and its images load through the main process. */
 export const AgentMarkdown = ({
   text,
   conversationId,
@@ -290,140 +445,83 @@ export const AgentMarkdown = ({
   const body = useRef<HTMLDivElement | null>(null);
   // A streamed answer can skip the chunks that arrive while the last one still renders.
   const shownText = useDeferredValue(text);
-  // The image slots the HTML showed last, so an unchanged image keeps its node.
-  const shownSlots = useRef<HTMLElement[]>([]);
-  const [imageSlots, setImageSlots] = useState<HTMLElement[]>([]);
-  const [chipSlots, setChipSlots] = useState<
-    { slot: HTMLElement; chip: WorkspaceLinkChip }[]
+  // The node each slot renders into, so an unchanged image keeps its load, approval and viewer.
+  const slotNodes = useRef(new Map<string, HTMLElement>());
+  const [shownSlots, setShownSlots] = useState<
+    { slot: Slot; key: string; node: HTMLElement }[]
   >([]);
-  const [blockSlots, setBlockSlots] = useState<BlockSlot[]>([]);
   const [mentions, setMentions] = useState<HTMLElement[]>([]);
   const people = useSeenPeople(conversationId, text);
   const servers = useSelector(({ servers }: RootState) => servers);
   const workspaceUrls = useMemo(() => servers.map(({ url }) => url), [servers]);
 
-  const html = useMemo(
+  const answer = useMemo(
     () =>
-      DOMPurify.sanitize(marked.parse(shownText, { async: false }) as string, {
-        USE_PROFILES: { html: true },
-        FORBID_TAGS: [
-          'img',
-          'video',
-          'audio',
-          'source',
-          'picture',
-          // A form would navigate the window, which the link handler cannot stop.
-          'form',
-          'button',
-          'input',
-          'select',
-          'textarea',
-          // A style could restyle or cover the window, such as its permission buttons.
-          'style',
-        ],
-        FORBID_ATTR: ['style'],
+      prepareAnswer(shownText, {
+        people: conversationId ? people : [],
+        workspaceUrls,
+        withImages: Boolean(conversationId),
       }),
-    [shownText]
+    [shownText, conversationId, people, workspaceUrls]
   );
 
-  // The HTML is written here, not through React, so a re-render never replaces
-  // the image slots that the portals below render into.
+  const interaction = useMemo(
+    () => ({
+      resolveUserMention: (mention: string) =>
+        answer.users.get(mention) ??
+        (conversationId && !mention.startsWith('\u0000')
+          ? { _id: `@${mention}`, username: mention }
+          : undefined),
+      onUserMentionClick: ({ _id }: UserMention) =>
+        _id.startsWith(SLOT_UID) ? undefined : openCard,
+    }),
+    [answer, conversationId]
+  );
+
+  // Each slot's node goes into its empty mention; a node of its own, as the
+  // mention is core's and React may reuse it for another one.
   useLayoutEffect(() => {
     const element = body.current;
     if (!element) return undefined;
-    element.innerHTML = html;
-    const slots = [
-      ...element.querySelectorAll<HTMLElement>('span[data-agent-image]'),
-    ];
-    // The alt text is only a fallback for a view without a conversation.
-    if (conversationId) for (const slot of slots) slot.textContent = '';
-    // Images that stand alone together in one paragraph show side by side.
-    for (const parent of new Set(slots.map((slot) => slot.parentElement))) {
-      const onlyImages = [...(parent?.childNodes ?? [])].every(
-        (node) =>
-          (node instanceof HTMLElement &&
-            (node.matches('span[data-agent-image]') || node.matches('br'))) ||
-          (node.nodeType === Node.TEXT_NODE && !node.textContent?.trim())
+    const kept = new Map<string, HTMLElement>();
+    const slots = answer.slots.map((slot, index) => {
+      const key = `${index}\n${JSON.stringify(slot)}`;
+      const node = slotNodes.current.get(key) ?? document.createElement('span');
+      node.toggleAttribute('data-agent-image', slot.kind === 'image');
+      node.toggleAttribute(
+        'data-compact',
+        slot.kind === 'image' && slot.compact
       );
-      if (
-        parent &&
-        onlyImages &&
-        parent.querySelectorAll('span[data-agent-image]').length > 1
-      )
-        parent.setAttribute('data-agent-gallery', '');
-    }
-    // Each link into a workspace shows as a chip, like a room mention.
-    const anchors = [...element.querySelectorAll<HTMLElement>('a[href]')];
-    const anchorChips = chipsForAnswerLinks(
-      anchors.map((anchor) => ({
-        href: anchor.getAttribute('href') ?? '',
-        text: anchor.textContent ?? '',
-      })),
-      workspaceUrls
-    );
-    const chips = anchors.flatMap((anchor, index) => {
-      const chip = anchorChips[index];
-      // Clearing the text would detach the image slot inside the link.
-      if (!chip || anchor.querySelector('[data-agent-image]')) return [];
-      anchor.textContent = '';
-      anchor.title = anchor.getAttribute('href') ?? '';
-      anchor.setAttribute('data-agent-chip', '');
-      anchor.setAttribute('data-agent-chip-kind', chip.kind);
-      return [{ slot: anchor, chip }];
+      kept.set(key, node);
+      return { slot, key, node };
     });
-    setChipSlots(chips);
-    // Each `@username` opens the person's card, as a name does in the workspace.
-    setMentions(conversationId ? markUserMentions(element, people) : []);
-    // Each code block and table gets a bar with its language and a Copy button.
-    const wrap = (target: HTMLElement) => {
-      const block = document.createElement('div');
-      block.setAttribute('data-agent-block', '');
-      const bar = document.createElement('div');
-      bar.setAttribute('data-agent-block-bar', '');
-      target.replaceWith(block);
-      block.append(bar, target);
-      return bar;
-    };
-    const codeBlocks = [...element.querySelectorAll('pre')].map((pre) => {
-      const code = pre.querySelector('code');
-      return {
-        slot: wrap(pre),
-        label: /language-(\S+)/.exec(code?.className ?? '')?.[1] ?? '',
-        copyText: (code ?? pre).textContent ?? '',
-      };
-    });
-    const tables = [...element.querySelectorAll('table')];
-    const sources = tableSources(shownText);
-    const tableBlocks = tables.map((table, index) => {
-      const scroll = document.createElement('div');
-      scroll.setAttribute('data-agent-table-scroll', '');
-      table.replaceWith(scroll);
-      scroll.append(table);
-      return {
-        slot: wrap(scroll),
-        label: '',
-        // shortcut: a raw HTML table makes the counts differ, then no table gets a Copy; build Markdown from the cells if that happens.
-        copyText: sources.length === tables.length ? sources[index] : undefined,
-      };
-    });
-    setBlockSlots([...codeBlocks, ...tableBlocks]);
-    // An image the last chunk showed keeps its node, so its load, approval and viewer stay.
-    // This runs last, as the steps above must not touch the content the image draws.
-    const kept = slots.map((slot, index) => {
-      const shown = shownSlots.current[index];
-      if (
-        !shown ||
-        shown === slot ||
-        shown.dataset.agentImage !== slot.dataset.agentImage ||
-        shown.dataset.alt !== slot.dataset.alt
-      )
-        return slot;
-      slot.replaceWith(shown);
-      return shown;
-    });
-    shownSlots.current = kept;
-    setImageSlots(kept);
-    // Each table box marks the sides that hide more columns, for its edge fade.
+    for (const [key, node] of slotNodes.current)
+      if (!kept.has(key)) node.remove();
+    slotNodes.current = kept;
+    const attach = () =>
+      slots.forEach(({ node }, index) => {
+        const mention = element.querySelector(
+          `[data-uid="${SLOT_UID}${index}"]`
+        );
+        if (mention && node.parentNode !== mention) mention.append(node);
+      });
+    attach();
+    setShownSlots(slots);
+    setMentions([...element.querySelectorAll<HTMLElement>(USER_MENTION)]);
+    // A mention that core renders again, such as in a revealed spoiler, gets its node back.
+    const changes = new MutationObserver(attach);
+    changes.observe(element, { childList: true, subtree: true });
+    return () => changes.disconnect();
+  }, [answer]);
+
+  // Each table box marks the sides that hide more columns, for its edge fade.
+  useEffect(() => {
+    const element = body.current;
+    const scrolls = [
+      ...(element?.querySelectorAll<HTMLElement>('[data-agent-table-scroll]') ??
+        []),
+    ];
+    if (!element || scrolls.length === 0) return undefined;
     const markFade = (scroll: HTMLElement) => {
       const start = Math.abs(scroll.scrollLeft);
       scroll.toggleAttribute('data-fade-start', start > 1);
@@ -435,8 +533,7 @@ export const AgentMarkdown = ({
     const resizes = new ResizeObserver((entries) => {
       for (const { target } of entries) markFade(target as HTMLElement);
     });
-    for (const { slot } of tableBlocks)
-      resizes.observe(slot.nextElementSibling as HTMLElement);
+    for (const scroll of scrolls) resizes.observe(scroll);
     const onScroll = (event: Event) => {
       const target = event.target as HTMLElement;
       if (target.matches?.('[data-agent-table-scroll]')) markFade(target);
@@ -447,23 +544,7 @@ export const AgentMarkdown = ({
       resizes.disconnect();
       element.removeEventListener('scroll', onScroll, true);
     };
-  }, [html, shownText, conversationId, workspaceUrls, people]);
-
-  // The icon names the kind, so a room label drops its own # or @.
-  const chipLabel = ({ kind, room: name, label, live }: WorkspaceLinkChip) => {
-    const room = live ? t('agent.view.live') : name;
-    if (kind === 'room' && (label ?? room))
-      return (label ?? room ?? '').replace(/^[#@]/, '');
-    if (label) return label;
-    if (!room) return t(`agent.linkChip.direct.${kind}`);
-    return t(`agent.linkChip.${kind}`, { room });
-  };
-
-  const chipIcon = ({ kind, room, live }: WorkspaceLinkChip) => {
-    if (kind !== 'room') return kind;
-    if (live) return 'headset';
-    return room?.startsWith('#') ? 'hashtag' : 'at';
-  };
+  }, [answer]);
 
   const { attachBody: attachCard, userCard } = useUserCard(
     conversationId,
@@ -474,7 +555,7 @@ export const AgentMarkdown = ({
   const attachBody = useCallback(
     (element: HTMLDivElement) => {
       body.current = element;
-      // A native listener, because React does not pass clicks inside the image
+      // A native listener, because React does not pass clicks inside the slot
       // portals through this element.
       const openLink = (event: MouseEvent) => {
         const anchor = (event.target as HTMLElement).closest('a');
@@ -495,34 +576,53 @@ export const AgentMarkdown = ({
 
   return (
     <>
-      <Body ref={attachBody} data-agent-answer />
+      <Body ref={attachBody} data-agent-answer>
+        <MarkupInteractionContext.Provider value={interaction}>
+          {answer.tokens.map((block, index) => {
+            const markup = (
+              <Markup
+                tokens={[block] as MessageParser.Root}
+                source={shownText}
+              />
+            );
+            const bar = blockBarOf(block, shownText);
+            // A code block loads its highlighter once; until then the block shows nothing.
+            return (
+              <Suspense key={index} fallback={null}>
+                {bar ? (
+                  <div data-agent-block>
+                    <div data-agent-block-bar>
+                      <BlockBar {...bar} />
+                    </div>
+                    {block.type === 'TABLE' ? (
+                      <div data-agent-table-scroll>{markup}</div>
+                    ) : (
+                      markup
+                    )}
+                  </div>
+                ) : (
+                  markup
+                )}
+              </Suspense>
+            );
+          })}
+        </MarkupInteractionContext.Provider>
+      </Body>
       {userCard}
-      {conversationId &&
-        imageSlots.map((slot, index) =>
-          createPortal(
-            <AgentImage
-              conversationId={conversationId}
-              src={slot.dataset.agentImage ?? ''}
-              alt={slot.dataset.alt ?? ''}
-              compact={
-                slot.parentElement?.hasAttribute('data-agent-gallery') ?? false
-              }
-            />,
-            slot,
-            `${conversationId}:${index}:${slot.dataset.agentImage}`
-          )
-        )}
-      {blockSlots.map(({ slot, ...bar }, index) =>
-        createPortal(<BlockBar {...bar} />, slot, `block:${index}`)
-      )}
-      {chipSlots.map(({ slot, chip }, index) =>
+      {shownSlots.map(({ slot, key, node }) =>
         createPortal(
-          <>
-            <Icon name={chipIcon(chip)} size='x16' />
-            {chipLabel(chip)}
-          </>,
-          slot,
-          `chip:${index}`
+          slot.kind === 'chip'
+            ? linkChip(t, slot.href, slot.chip)
+            : conversationId && (
+                <AgentImage
+                  conversationId={conversationId}
+                  src={slot.src}
+                  alt={slot.alt}
+                  compact={slot.compact}
+                />
+              ),
+          node,
+          key
         )
       )}
     </>

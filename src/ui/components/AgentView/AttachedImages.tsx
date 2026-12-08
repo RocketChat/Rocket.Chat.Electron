@@ -1,4 +1,4 @@
-import { Box, IconButton } from '@rocket.chat/fuselage';
+import { Box } from '@rocket.chat/fuselage';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -7,15 +7,10 @@ import { ImageViewer, openImageMenu, THUMBNAIL_BORDER } from './ImageViewer';
 type AttachedImagesProps = {
   images: string[];
   size: number;
-  onRemove?: (index: number) => void;
 };
 
 /** The images the user attached, as thumbnails that open in the viewer. */
-export const AttachedImages = ({
-  images,
-  size,
-  onRemove,
-}: AttachedImagesProps) => {
+export const AttachedImages = ({ images, size }: AttachedImagesProps) => {
   const { t } = useTranslation();
   const [viewing, setViewing] = useState<number | null>(null);
   const caption = (index: number) =>
@@ -26,7 +21,7 @@ export const AttachedImages = ({
       {images.map((src, index) => (
         // The same image can be attached twice, so the place is the key.
         // eslint-disable-next-line react/no-array-index-key
-        <Box key={index} is='span' position='relative' display='block'>
+        <Box key={index} is='span' display='block'>
           <img
             src={src}
             alt={caption(index)}
@@ -53,25 +48,6 @@ export const AttachedImages = ({
               cursor: 'zoom-in',
             }}
           />
-          {onRemove && (
-            <Box
-              is='span'
-              position='absolute'
-              insetBlockStart={4}
-              insetInlineEnd={4}
-              borderRadius='full'
-              backgroundColor='light'
-              elevation='1'
-            >
-              <IconButton
-                size='mini'
-                icon='cross'
-                title={t('agent.attachment.remove')}
-                aria-label={t('agent.attachment.remove')}
-                onClick={() => onRemove(index)}
-              />
-            </Box>
-          )}
         </Box>
       ))}
       {viewing !== null && (

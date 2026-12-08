@@ -1,6 +1,7 @@
 import { createRef } from 'react';
 
 import type { AgentProvider } from '../../../agent/common';
+import { invoke } from '../../../ipc/renderer';
 import { fireEvent, renderWithStore, screen } from '../../test-utils';
 import { Composer } from './Composer';
 
@@ -26,10 +27,16 @@ jest.mock('../../../ipc/renderer', () => ({
   invoke: jest.fn(() => Promise.resolve([])),
 }));
 
+// The gallery needs a real layout; the spec checks only when it opens.
+jest.mock('./ImageViewer', () => ({
+  ImageViewer: () => <div data-testid='image-viewer' />,
+}));
+
 const renderComposer = (
   text: string,
   onTextChange = jest.fn(),
-  provider: AgentProvider = 'claude'
+  provider: AgentProvider = 'claude',
+  overrides: Record<string, unknown> = {}
 ) => {
   const props = {
     text,
@@ -61,11 +68,13 @@ const renderComposer = (
     onSend: jest.fn(),
     onStop: jest.fn(),
     inputRef: createRef<HTMLTextAreaElement>(),
+    ...overrides,
   };
   const view = renderWithStore(<Composer {...props} />);
   return {
     input: screen.getByRole('combobox'),
     onTextChange,
+    props,
     setText: (next: string) =>
       view.rerender(<Composer {...props} text={next} />),
   };
@@ -91,5 +100,75 @@ describe('Composer prompt recall', () => {
     expect(fireEvent.keyDown(input, { key: 'ArrowUp' })).toBe(true);
     expect(fireEvent.keyDown(input, { key: 'ArrowDown' })).toBe(true);
     expect(onTextChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('Composer sending', () => {
+  it('sends once on Enter', () => {
+    const { input, props } = renderComposer('Hello');
+    expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(false);
+    expect(props.onSend).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps Shift+Enter for a new line', () => {
+    const { input, props } = renderComposer('Hello');
+    expect(fireEvent.keyDown(input, { key: 'Enter', shiftKey: true })).toBe(
+      true
+    );
+    expect(props.onSend).not.toHaveBeenCalled();
+  });
+
+  it('shows the stop button while a turn runs', () => {
+    const { props } = renderComposer('Hello', jest.fn(), 'claude', {
+      isWorking: true,
+    });
+    expect(screen.queryByRole('button', { name: 'agent.send' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'agent.stop' }));
+    expect(props.onStop).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Composer attached images', () => {
+  it('removes an image without opening it', () => {
+    const onImagesChange = jest.fn();
+    renderComposer('', jest.fn(), 'claude', {
+      images: ['data:image/png;base64,AAAA'],
+      onImagesChange,
+    });
+    expect(screen.getByText('png')).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'agent.attachment.remove' })
+    );
+    const update = onImagesChange.mock.calls[0][0] as (
+      images: string[]
+    ) => string[];
+    expect(update(['data:image/png;base64,AAAA'])).toEqual([]);
+    expect(screen.queryByTestId('image-viewer')).toBeNull();
+  });
+
+  it('opens the save and copy menu of an image', () => {
+    renderComposer('', jest.fn(), 'claude', {
+      images: ['data:image/png;base64,AAAA'],
+    });
+    fireEvent.contextMenu(screen.getByText('agent.attachment.caption'), {
+      clientX: 10,
+      clientY: 20,
+    });
+    expect(invoke).toHaveBeenCalledWith(
+      'agent/image-context-menu',
+      'data:image/png;base64,AAAA',
+      'agent.attachment.caption',
+      10,
+      20,
+      null
+    );
+  });
+
+  it('opens an image in the viewer', () => {
+    renderComposer('', jest.fn(), 'claude', {
+      images: ['data:image/png;base64,AAAA'],
+    });
+    fireEvent.click(screen.getByText('agent.attachment.caption'));
+    expect(screen.getByTestId('image-viewer')).toBeInTheDocument();
   });
 });

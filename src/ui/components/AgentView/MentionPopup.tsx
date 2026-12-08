@@ -1,22 +1,22 @@
 import {
   Box,
-  Option,
-  OptionAvatar,
-  OptionColumn,
-  OptionContent,
-  OptionDescription,
-  OptionIcon,
-  OptionSkeleton,
+  Icon,
+  ItemContent,
+  ItemDescription,
+  ItemIcon,
+  ItemMedia,
+  ItemTitle,
   StatusBullet,
-  Tile,
 } from '@rocket.chat/fuselage';
 import type { Keys } from '@rocket.chat/icons';
-import type { KeyboardEvent } from 'react';
+import type { ComponentType, KeyboardEvent } from 'react';
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { AgentMention } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
+import ComposerBoxPopup from '../../../vendor/rocketchat/meteor/views/room/composer/ComposerBoxPopup';
+import type { ComposerBoxPopupProps } from '../../../vendor/rocketchat/meteor/views/room/composer/ComposerBoxPopup';
 import { MentionAvatar } from './MentionAvatar';
 
 export type MentionTrigger = {
@@ -124,6 +124,7 @@ export const useMentionPopup = ({
   if (results?.key === key) items = results.items;
   else if (narrowed.length > 0) items = narrowed;
   const active = items?.length ? Math.min(focused, items.length - 1) : -1;
+  const activeMention = items?.[active];
 
   /** Handles the popup's keys; true when the key was for the popup. */
   const handleKeyDown = (event: KeyboardEvent): boolean => {
@@ -157,7 +158,8 @@ export const useMentionPopup = ({
     active,
     setActive: setFocused,
     listboxId,
-    activeId: active >= 0 ? `${listboxId}-${active}` : undefined,
+    // The option id that ComposerBoxPopup gives each item.
+    activeId: activeMention ? `popup-item-${activeMention.id}` : undefined,
     handleKeyDown,
   };
 };
@@ -172,6 +174,13 @@ type MentionPopupProps = {
   onHover: (index: number) => void;
 };
 
+type MentionOption = { _id: string; mention: AgentMention };
+
+// The copy's default export is memo'd, which drops its item type, so the item type is given here.
+const MentionListBox = ComposerBoxPopup as unknown as ComponentType<
+  ComposerBoxPopupProps<MentionOption>
+>;
+
 /** The people or rooms that match what follows `@` or `#`. */
 export const MentionPopup = ({
   workspaceUrl,
@@ -183,73 +192,71 @@ export const MentionPopup = ({
   onHover,
 }: MentionPopupProps) => {
   const { t } = useTranslation();
-  const titleId = `${listboxId}-title`;
+  // ComposerBoxPopup compares the focused item by identity, so each option is built once per render.
+  const options = (items ?? []).map((mention) => ({
+    mention,
+    _id: mention.id,
+  }));
 
   return (
-    <Tile elevation='1' flush style={{ maxHeight: 264, overflowY: 'auto' }}>
-      <Box
-        id={titleId}
-        fontScale='c2'
-        color='hint'
-        paddingInline={16}
-        paddingBlockStart={8}
-        paddingBlockEnd={4}
-      >
-        {t(kind === 'user' ? 'agent.mention.people' : 'agent.mention.rooms')}
-      </Box>
-      <Box
-        is='ul'
-        role='listbox'
-        id={listboxId}
-        aria-labelledby={titleId}
-        aria-busy={items === null}
-        margin={0}
-        padding={0}
-        paddingBlockEnd={8}
-      >
-        {items === null && <OptionSkeleton />}
-        {items?.length === 0 && (
-          <Option role='option' disabled label={t('agent.mention.none')} />
+    // The text box keeps the focus, so typing goes on.
+    <Box onMouseDown={(event) => event.preventDefault()}>
+      <MentionListBox
+        title={t(
+          kind === 'user' ? 'agent.mention.people' : 'agent.mention.rooms'
         )}
-        {items?.map((item, index) => (
-          <Option
-            key={item.id}
-            id={`${listboxId}-${index}`}
-            ref={
-              index === active
-                ? (element: Element | null) =>
-                    element?.scrollIntoView({ block: 'nearest' })
-                : undefined
-            }
-            role='option'
-            focus={index === active}
-            selected={index === active}
-            // The text box keeps the focus, so typing goes on.
-            onMouseDown={(event) => event.preventDefault()}
-            onMouseMove={() => onHover(index)}
-            onClick={() => onSelect(item)}
-          >
-            <OptionAvatar>
-              <MentionAvatar workspaceUrl={workspaceUrl} mention={item} />
-            </OptionAvatar>
-            {item.kind === 'room' && <OptionIcon name={roomIconOf(item)} />}
-            {item.kind === 'user' && item.status && (
-              <OptionColumn>
+        listboxId={listboxId}
+        items={[
+          items
+            ? {
+                isSuccess: true,
+                isLoading: false,
+                fetchStatus: 'idle',
+                data: options,
+              }
+            : { isSuccess: false, isLoading: true, fetchStatus: 'fetching' },
+        ]}
+        focused={options[active]}
+        focusVisible
+        select={(option) => onSelect(option.mention)}
+        hover={(option) => onHover(options.indexOf(option))}
+        renderItem={({ item }) => (
+          <>
+            <ItemMedia>
+              <MentionAvatar
+                workspaceUrl={workspaceUrl}
+                mention={item.mention}
+              />
+            </ItemMedia>
+            {item.mention.kind === 'room' && (
+              <ItemIcon>
+                <Icon name={roomIconOf(item.mention)} size='x20' />
+              </ItemIcon>
+            )}
+            {item.mention.kind === 'user' && item.mention.status && (
+              <ItemIcon>
                 <StatusBullet
-                  status={item.status}
+                  status={item.mention.status}
                   role='img'
-                  aria-label={t(`tray.presence.${item.status}`)}
+                  aria-label={t(`tray.presence.${item.mention.status}`)}
                 />
-              </OptionColumn>
+              </ItemIcon>
             )}
-            <OptionContent>{labelOf(item)}</OptionContent>
-            {/* A room without a display name of its own needs no second line. */}
-            {mentionText(item).slice(1) !== labelOf(item) && (
-              <OptionDescription>{mentionText(item)}</OptionDescription>
-            )}
-          </Option>
-        ))}
-      </Box>
-    </Tile>
+            <ItemContent>
+              <ItemTitle>
+                {labelOf(item.mention)}
+                {/* A room without a display name of its own needs no second line. */}
+                {mentionText(item.mention).slice(1) !==
+                  labelOf(item.mention) && (
+                  <ItemDescription inline>
+                    {mentionText(item.mention)}
+                  </ItemDescription>
+                )}
+              </ItemTitle>
+            </ItemContent>
+          </>
+        )}
+      />
+    </Box>
   );
 };

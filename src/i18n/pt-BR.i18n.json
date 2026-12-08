@@ -936,8 +936,7 @@
     },
     "mention": {
       "people": "Pessoas",
-      "rooms": "Salas",
-      "none": "Nenhum resultado"
+      "rooms": "Salas"
     },
     "linkChip": {
       "message": "Mensagem em {{room}}",

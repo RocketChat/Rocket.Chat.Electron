@@ -1,5 +1,6 @@
 import { Global } from '@emotion/react';
-import { Box, ContextualbarAction } from '@rocket.chat/fuselage';
+import { css } from '@rocket.chat/css-in-js';
+import { Box, ContextualbarAction, Palette } from '@rocket.chat/fuselage';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
@@ -17,6 +18,23 @@ import {
 import { selectIsAgentFullView } from '../../reducers/isAgentPanelExpanded';
 import { scrollbarStyles } from '../../windowChrome/styles';
 import { ResizeHandle, useDragWidth } from './ResizeHandle';
+
+// Core's handle look: a 3px line on the panel's edge, lit with stroke-highlight on hover.
+// The ResizeHandle box keeps the 8px hit area and the keyboard focus.
+const handleLook = css`
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 4px;
+    width: 3px;
+  }
+  &:hover::before {
+    background-color: ${Palette.stroke['stroke-highlight']};
+  }
+`;
 
 const MIN_WIDTH = 360;
 // The workspace keeps this much room next to the panel.
@@ -87,6 +105,7 @@ export const AgentPane = () => {
         onDrag={setDragWidth}
         onResize={saveWidth}
         hidden={!isOpen || isFull}
+        className={handleLook}
       />
       <Box
         data-agent-panel

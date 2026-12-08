@@ -236,7 +236,12 @@ export const AgentImage = ({
       borderColor='extra-light'
       borderRadius='medium'
     >
-      <Box is='code' fontScale='c1' style={{ wordBreak: 'break-all' }}>
+      <Box
+        is='code'
+        fontScale='c1'
+        fontFamily='mono'
+        style={{ wordBreak: 'break-all' }}
+      >
         {resolution.url}
       </Box>
       <Box

@@ -1,21 +1,22 @@
-import {
-  Avatar,
-  Box,
-  Button,
-  Icon,
-  PositionAnimated,
-  Skeleton,
-  StatusBullet,
-  Tile,
-} from '@rocket.chat/fuselage';
+import { Box, PositionAnimated } from '@rocket.chat/fuselage';
 import type { RefObject } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { AgentUserCard } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
+import {
+  AvatarUrlContext,
+  NO_AVATAR,
+} from '../../../vendor/rocketchat/shims/ui-contexts';
+import {
+  UserCard as CoreUserCard,
+  UserCardAction,
+  UserCardSkeleton,
+} from '../../../vendor/rocketchat/ui-client/components/UserCard';
+import { UserStatus } from '../../../vendor/rocketchat/ui-client/components/UserStatus';
 import type { KnownPerson } from './userMentions';
-import { createBudget } from './userMentions';
+import { createBudget, mentionedUsername, USER_MENTION } from './userMentions';
 
 // A pointer that only passes over a name does not open its card.
 const OPEN_DELAY_MS = 400;
@@ -164,9 +165,6 @@ const UserCard = ({
     onClose();
   };
 
-  const name = card?.name ?? username;
-  const presence = card?.status ? t(`tray.presence.${card.status}`) : null;
-
   return (
     <PositionAnimated
       visible='visible'
@@ -176,10 +174,6 @@ const UserCard = ({
     >
       {/* No focus move on open: a card opened by hover must not take the focus from what the user is doing. */}
       <Box
-        role='dialog'
-        aria-label={t('agent.userCard.label', { username })}
-        // Position sets the style prop, so the size goes in Box props.
-        width={300}
         maxWidth='calc(100vw - 32px)'
         onPointerEnter={onPointerEnter}
         onPointerLeave={onPointerLeave}
@@ -190,111 +184,35 @@ const UserCard = ({
           anchor.focus();
         }}
       >
-        <Tile elevation='2'>
-          <Box display='flex' flexDirection='column' gap={16}>
-            <Box display='flex' alignItems='center' gap={12} minWidth={0}>
-              {card?.avatar ? (
-                <Avatar size='x36' url={card.avatar} alt='' />
-              ) : (
-                <Box
-                  flexShrink={0}
-                  width='x36'
-                  height='x36'
-                  borderRadius='medium'
-                  backgroundColor='tint'
-                />
-              )}
-              <Box
-                display='flex'
-                flexDirection='column'
-                minWidth={0}
-                flexGrow={1}
-              >
-                <Box
-                  display='flex'
-                  alignItems='center'
-                  gap={4}
-                  minWidth={0}
-                  fontScale='h4'
-                  color='titles-labels'
-                >
-                  {card?.status && (
-                    <StatusBullet
-                      status={card.status}
-                      role='img'
-                      aria-label={presence ?? ''}
-                    />
-                  )}
-                  <Box withTruncatedText title={name}>
-                    {card === undefined ? <Skeleton width={120} /> : name}
-                  </Box>
-                </Box>
-                {(presence || card?.statusText) && (
-                  <Box
-                    fontScale='p2'
-                    color='hint'
-                    withTruncatedText
-                    title={card?.statusText}
-                  >
-                    {[presence, card?.statusText].filter(Boolean).join(' - ')}
-                  </Box>
-                )}
-              </Box>
-            </Box>
-            {card === null && (
-              <Box color='hint'>{t('agent.userCard.notFound')}</Box>
-            )}
-            {card &&
-              ((card.name && card.name !== card.username) ||
-                card.utcOffset !== undefined) && (
-                <Box
-                  is='ul'
-                  display='flex'
-                  flexDirection='column'
-                  gap={8}
-                  margin={0}
-                  padding={0}
-                  style={{ listStyle: 'none' }}
-                >
-                  {card.name && card.name !== card.username && (
-                    <Box
-                      is='li'
-                      display='flex'
-                      alignItems='center'
-                      gap={8}
-                      minWidth={0}
-                    >
-                      <Box is='span' display='flex' color='hint'>
-                        <Icon name='at' size='x20' />
-                      </Box>
-                      <Box withTruncatedText>{card.username}</Box>
-                    </Box>
-                  )}
-                  {card.utcOffset !== undefined && (
-                    <Box
-                      is='li'
-                      display='flex'
-                      alignItems='center'
-                      gap={8}
-                      minWidth={0}
-                    >
-                      <Box is='span' display='flex' color='hint'>
-                        <Icon name='clock' size='x20' />
-                      </Box>
-                      <Box withTruncatedText>
-                        {localTime(card.utcOffset, i18n.language)}
-                      </Box>
-                    </Box>
-                  )}
-                </Box>
-              )}
-            {card?.directMessageUrl && (
-              <Button size='small' icon='balloon' onClick={openDirectMessage}>
-                {t('agent.userCard.directMessage')}
-              </Button>
-            )}
-          </Box>
-        </Tile>
+        {card === undefined ? (
+          <UserCardSkeleton />
+        ) : (
+          <AvatarUrlContext.Provider value={() => card?.avatar || NO_AVATAR}>
+            <CoreUserCard
+              user={{
+                username,
+                name: card?.name ?? username,
+                status: card?.status && <UserStatus status={card.status} />,
+                customStatus:
+                  card === null
+                    ? t('agent.userCard.notFound')
+                    : card.statusText,
+                localTime:
+                  card?.utcOffset !== undefined &&
+                  localTime(card.utcOffset, i18n.language),
+              }}
+              actions={
+                card?.directMessageUrl && (
+                  <UserCardAction
+                    icon='balloon'
+                    label={t('agent.userCard.directMessage')}
+                    onClick={openDirectMessage}
+                  />
+                )
+              }
+            />
+          </AvatarUrlContext.Provider>
+        )}
       </Box>
     </PositionAnimated>
   );
@@ -329,14 +247,13 @@ export const useUserCard = (
     (element: HTMLElement | null) => {
       if (!element || !conversationId) return undefined;
       const mentionOf = (target: EventTarget | null) =>
-        (target as HTMLElement | null)?.closest?.<HTMLElement>(
-          '[data-agent-user]'
-        ) ?? null;
+        (target as HTMLElement | null)?.closest?.<HTMLElement>(USER_MENTION) ??
+        null;
       const show = (anchor: HTMLElement) =>
         setOpen((current) =>
           current?.anchor === anchor
             ? current
-            : { anchor, username: anchor.dataset.agentUser ?? '' }
+            : { anchor, username: mentionedUsername(anchor) }
         );
       const onOver = (event: PointerEvent) => {
         const anchor = mentionOf(event.target);
@@ -385,13 +302,14 @@ export const useUserCard = (
       for (const { isIntersecting, target } of entries) {
         if (!isIntersecting) continue;
         observer.unobserve(target);
-        prefetchCard(
-          conversationId,
-          (target as HTMLElement).dataset.agentUser ?? ''
-        );
+        prefetchCard(conversationId, mentionedUsername(target as HTMLElement));
       }
     });
-    for (const mention of mentions) observer.observe(mention);
+    for (const mention of mentions) {
+      // A screen reader announces that the name opens a card.
+      mention.setAttribute('aria-haspopup', 'dialog');
+      observer.observe(mention);
+    }
     return () => observer.disconnect();
   }, [conversationId, mentions]);
 

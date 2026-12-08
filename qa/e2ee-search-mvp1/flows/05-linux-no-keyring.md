@@ -41,10 +41,17 @@ expected_result: While the keyring stays locked, no index opens and Settings sho
 | 3 | Open the Search messages panel: at the right end of the room header, click the magnifier icon. Type the word that flow 001 found. | Word from flow 001 | No encrypted message shows as a result. | Search and record the result count. |
 | 4 | Press Ctrl+,. In the left list of the `App settings` window, click `Local search`. Scroll down to `Local search index`. |  | Below the workspace URL, a warning reads `The system keyring did not answer in time, so local search is off for now. Unlock the keyring, or create it when the system asks, then reload the workspace.` | Capture the Settings window. |
 | 5 | In the main window menu bar, click `Help`, then `Open Log Viewer`. Find the newest line that has the text `keychain cannot protect`. |  | One warning line reads `keychain cannot protect the index key, no index opened` with the reason `keychain-timeout`. The line has no message text, key or user id. | Capture the log line. |
-| 6 | Unlock the keyring: answer the keyring prompt with the login password. If no prompt is open, open the `Passwords and Keys` app and unlock the `Login` keyring. | Login password | The keyring unlocks. | Unlock the keyring. |
-| 7 | Go back to the main window. Click `View` in the menu bar, then `Reload`, or press Ctrl+R. Unlock E2EE if the app asks. Do not quit the app. |  | The workspace reloads. | Reload the workspace. |
+| 6 | Answer the keyring prompt. If it asks to unlock, type the login password. If it asks to choose a password for a new keyring (`Choose password for new keyring`, two fields), type a new password in both fields and click `Continue`. If no prompt is open, open the `Passwords and Keys` app and unlock the `Login` keyring. | Login password, or a new keyring password | The keyring unlocks, or the new keyring exists and is unlocked. | Answer the keyring prompt. |
+| 7 | Go back to the main window. Right-click the workspace in the sidebar, or its tab, and click `Reload`. Unlock E2EE if the app asks. Do not quit the app. |  | The workspace reloads. | Reload the workspace from its context menu. |
 | 8 | Open the Search messages panel again and search for the same word. | Word from flow 001 | The encrypted message shows as a result, with the word highlighted. | Search and count the highlighted results. |
 | 9 | In `App settings` > `Local search`, look at `Local search index`. |  | The workspace row shows a message count above 0 and `Encrypted on disk`. No keyring warning shows. | Capture the Settings window. |
+
+## Notes
+
+- In the Linux test run of 2026-12-08, `View` > `Reload` and Ctrl+R did not
+  reload the workspace, and the cause is not known. Step 7 therefore uses the
+  context menu of the workspace. Check `View` > `Reload` as a separate item
+  until its cause is known.
 
 ## Evidence
 

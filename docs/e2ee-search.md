@@ -210,10 +210,19 @@ selects the keyring backend when the app starts:
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `gnome_libsecret`                 | The desktop is X-Cinnamon, Deepin, GNOME, Pantheon, XFCE, UKUI or unity, or the app starts with `--password-store=gnome-libsecret`. |
 | `kwallet`, `kwallet5`, `kwallet6` | The desktop is KDE, or the app starts with the matching `--password-store` value.                                                   |
-| `basic_text`                      | The desktop is not recognized, or the app starts with `--password-store=basic`.                                                     |
+| `basic_text`                      | No desktop variable names a known desktop, or the app starts with `--password-store=basic`.                                         |
 
 `basic_text` encrypts with a fixed password, so anyone can decrypt it. Thus
 the app refuses `basic_text`, and local search is off on that computer.
+
+To find the desktop, Electron reads `XDG_CURRENT_DESKTOP` first, then
+`DESKTOP_SESSION`, then older variables such as `GNOME_DESKTOP_SESSION_ID`
+and `KDE_FULL_SESSION`. Source: `GetDesktopEnvironment` in
+[Chromium `base/nix/xdg_util.cc`](https://github.com/chromium/chromium/blob/main/base/nix/xdg_util.cc).
+Thus an i3 session that was started from a GNOME login can still select
+`gnome_libsecret`. A test run saw this: with `XDG_CURRENT_DESKTOP=i3`, the
+GNOME login still set `GNOME_DESKTOP_SESSION_ID`, and the index opened.
+That this variable was the cause is inferred.
 
 ### 4.1 Ubuntu with GNOME
 
@@ -228,6 +237,10 @@ the app refuses `basic_text`, and local search is off on that computer.
 - Then reload the workspace.
 - If you cancel the prompt, local search stays off. Reload the workspace to
   try again.
+- The prompt stays open after the app stops waiting (10 seconds). You can
+  answer it later. Then reload the workspace: right-click the workspace in
+  the sidebar, or its tab, and click Reload. A restart of the app is not
+  necessary.
 
 ### 4.3 Automatic login
 
@@ -277,6 +290,10 @@ The packages that this repository builds ask for it.
   ```
 
   Then restart the app.
+
+  Without this connection, Settings > Local search shows a warning that
+  tells you to run this command.
+
   Sources: the
   [snapd interface definition](https://github.com/canonical/snapd/blob/master/interfaces/builtin/password_manager_service.go)
   (`deny-auto-connection: true`, Secret Service and KWallet D-Bus rules) and

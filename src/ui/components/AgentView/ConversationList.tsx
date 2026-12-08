@@ -17,8 +17,6 @@ import {
   MessageTimestamp,
   Option,
   SelectLegacy,
-  Tabs,
-  TabsItem,
   Tag,
   TextInput,
 } from '@rocket.chat/fuselage';
@@ -37,11 +35,10 @@ import type {
 import { AGENT_PROVIDER_NAMES } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
 import type { RootState } from '../../../store/rootReducer';
-import { stateOf } from '../../../todos/common';
-import { useTodos } from '../../../todos/ui/useTodos';
 import { DEFAULT_AGENT_LIST_WIDTH } from '../../reducers/agentListWidth';
 import { shortTimeAgo } from '../../utils/shortTimeAgo';
 import { AgentActivityGlyph } from './AgentActivityGlyph';
+import { ListTabs } from './ListTabs';
 import { viewIcon } from './OpenView';
 import { WorkspaceIcon } from './WorkspaceIcon';
 import { AgentAvatar } from './layout/AgentAvatar';
@@ -99,9 +96,6 @@ export const ConversationList = ({
 }: ConversationListProps) => {
   const setupStep = fill ? shownSetupStep : undefined;
   const { t, i18n } = useTranslation();
-  const openTodos = useTodos(!!todoList).filter(
-    (todo) => stateOf(todo) === 'now'
-  ).length;
   const isTodoTab = !!todoList && tab === 'todos';
   const activity = useSelector(({ agentActivity }: RootState) => agentActivity);
   const unreadWorkspaces = new Set(
@@ -213,70 +207,58 @@ export const ConversationList = ({
     >
       {/* The search and the filter over the list, as over the workspace's thread list. */}
       {/* Its class lets it grow, which would split the free height with a short list. */}
-      <ContextualbarSection style={{ flexGrow: 0 }}>
-        <Box
-          display='flex'
-          flexDirection='column'
-          gap={8}
-          flexGrow={1}
-          minWidth={0}
-        >
-          {/* The legacy Select's chevron takes the text color around it. */}
-          {onSelectWorkspace && (
-            <Box display='flex' color='default'>
-              <SelectLegacy
-                // It keeps its own value; a new key follows a change from outside, such as a hand-off.
-                key={workspaceUrl}
-                aria-label={t('agent.workspace')}
-                options={workspaces.map(({ url, title }) => [url, title])}
-                value={workspaceUrl ?? undefined}
-                onChange={onSelectWorkspace}
-                renderItem={renderWorkspaceOption}
-                renderSelected={renderSelectedWorkspace}
-              />
-            </Box>
-          )}
-          {todoList && (
-            <Tabs stretch>
-              <TabsItem
-                selected={!isTodoTab}
-                onClick={() => onTabChange?.('conversations')}
-              >
-                {t('agent.conversations')}
-              </TabsItem>
-              <TabsItem
-                selected={isTodoTab}
-                onClick={() => onTabChange?.('todos')}
-              >
-                {openTodos > 0
-                  ? t('todos.tabWithCount', { count: openTodos })
-                  : t('todos.title')}
-              </TabsItem>
-            </Tabs>
-          )}
-          {!isTodoTab && (
-            <Box display='flex' alignItems='center' gap={4}>
-              <TextInput
-                small
-                value={search}
-                placeholder={t('agent.search.placeholder')}
-                aria-label={t('agent.search.placeholder')}
-                endAddon={<Icon name='magnifier' size='x16' />}
-                onChange={(event) =>
-                  setSearch((event.target as HTMLInputElement).value)
-                }
-              />
-              <IconButton
-                size='small'
-                icon='edit-rounded'
-                title={t('agent.newConversation')}
-                aria-label={t('agent.newConversation')}
-                onClick={onNew}
-              />
-            </Box>
-          )}
-        </Box>
-      </ContextualbarSection>
+      {(onSelectWorkspace || (todoList && !fill) || !isTodoTab) && (
+        <ContextualbarSection style={{ flexGrow: 0 }}>
+          <Box
+            display='flex'
+            flexDirection='column'
+            gap={8}
+            flexGrow={1}
+            minWidth={0}
+          >
+            {/* The legacy Select's chevron takes the text color around it. */}
+            {onSelectWorkspace && (
+              <Box display='flex' color='default'>
+                <SelectLegacy
+                  // It keeps its own value; a new key follows a change from outside, such as a hand-off.
+                  key={workspaceUrl}
+                  aria-label={t('agent.workspace')}
+                  options={workspaces.map(({ url, title }) => [url, title])}
+                  value={workspaceUrl ?? undefined}
+                  onChange={onSelectWorkspace}
+                  renderItem={renderWorkspaceOption}
+                  renderSelected={renderSelectedWorkspace}
+                />
+              </Box>
+            )}
+            {/* In the side panel the tabs sit in the header instead. */}
+            {todoList && !fill && (
+              <ListTabs tab={tab} onTabChange={onTabChange} />
+            )}
+            {!isTodoTab && (
+              <Box display='flex' alignItems='center' gap={4}>
+                <TextInput
+                  small
+                  value={search}
+                  placeholder={t('agent.search.placeholder')}
+                  aria-label={t('agent.search.placeholder')}
+                  endAddon={<Icon name='magnifier' size='x16' />}
+                  onChange={(event) =>
+                    setSearch((event.target as HTMLInputElement).value)
+                  }
+                />
+                <IconButton
+                  size='small'
+                  icon='edit-rounded'
+                  title={t('agent.newConversation')}
+                  aria-label={t('agent.newConversation')}
+                  onClick={onNew}
+                />
+              </Box>
+            )}
+          </Box>
+        </ContextualbarSection>
+      )}
       {isTodoTab && todoList}
       {!isTodoTab && shown.length === 0 && setupStep}
       {!isTodoTab && shown.length === 0 && !setupStep && (

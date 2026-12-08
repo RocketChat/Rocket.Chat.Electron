@@ -41,6 +41,7 @@ import { Composer } from './Composer';
 import { ConversationList } from './ConversationList';
 import type { ConversationListTab } from './ConversationList';
 import { CredentialsForm } from './CredentialsForm';
+import { ListTabs } from './ListTabs';
 import { mentionText } from './MentionPopup';
 import { useOpenView } from './OpenView';
 import { ResizeHandle, useDragWidth } from './ResizeHandle';
@@ -983,7 +984,9 @@ export const AgentView = ({
       >
         <AgentHeader
           title={selected?.title}
-          isTodoList={listTab === 'todos'}
+          tabs={
+            <ListTabs tab={listTab} onTabChange={setListTab} divider={false} />
+          }
           isPanelList={isPanelList}
           isPanelConversation={isPanelConversation}
           onOpenList={() => setIsListOpen(true)}

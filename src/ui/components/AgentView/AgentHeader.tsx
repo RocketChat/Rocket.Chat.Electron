@@ -1,4 +1,5 @@
 import {
+  Box,
   ContextualbarAction,
   ContextualbarActions,
   ContextualbarHeader,
@@ -10,8 +11,8 @@ import { useTranslation } from 'react-i18next';
 
 type AgentHeaderProps = {
   title: string | undefined;
-  /** The panel's list shows the To-do tab, which then names the header. */
-  isTodoList?: boolean;
+  /** In the side panel's list, the tabs take the place of the title. */
+  tabs?: ReactNode;
   isPanelList: boolean;
   isPanelConversation: boolean;
   onOpenList: () => void;
@@ -22,7 +23,7 @@ type AgentHeaderProps = {
 /** The header of a contextual bar, as the workspace's thread list and thread have. */
 export const AgentHeader = ({
   title,
-  isTodoList = false,
+  tabs,
   isPanelList,
   isPanelConversation,
   onOpenList,
@@ -43,11 +44,17 @@ export const AgentHeader = ({
       ) : (
         <ContextualbarIcon name='stars' />
       )}
-      <ContextualbarTitle>
-        {isPanelList
-          ? t(isTodoList ? 'todos.title' : 'agent.conversations')
-          : title || t('agent.newConversation')}
-      </ContextualbarTitle>
+      {isPanelList && tabs ? (
+        <Box flexGrow={1} minWidth={0} alignSelf='flex-end'>
+          {tabs}
+        </Box>
+      ) : (
+        <ContextualbarTitle>
+          {isPanelList
+            ? t('agent.conversations')
+            : title || t('agent.newConversation')}
+        </ContextualbarTitle>
+      )}
       <ContextualbarActions>
         {isPanelConversation && (
           <ContextualbarAction

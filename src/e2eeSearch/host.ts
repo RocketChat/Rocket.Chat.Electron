@@ -73,9 +73,7 @@ export type SearchHost = {
 // the index got since this open.
 const ownCopyOf = (args: WorkerOpenArgs): WorkerOpenArgs => ({
   ...args,
-  indexKey: args.indexKey.persistent
-    ? { ...args.indexKey, key: Buffer.from(args.indexKey.key), reset: false }
-    : { ...args.indexKey, key: Buffer.from(args.indexKey.key) },
+  indexKey: { key: Buffer.from(args.indexKey.key), reset: false },
 });
 
 const zeroKeyOf = (args: WorkerOpenArgs | undefined): void => {

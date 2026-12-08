@@ -13,11 +13,18 @@ import path from 'node:path';
 import {
   createKeyStore,
   E2EE_SEARCH_KEY_MISMATCH_ERROR_NAME,
+  E2EE_SEARCH_KEYCHAIN_UNAVAILABLE_ERROR_NAME,
   INDEX_KEY_BYTES,
   KEY_FILE_NAME,
 } from '../keyStore';
+import type { E2EESearchUnavailableReason } from '../types';
 
 type Backend = ReturnType<Electron.SafeStorage['getSelectedStorageBackend']>;
+
+const unavailable = (reason?: E2EESearchUnavailableReason) => ({
+  name: E2EE_SEARCH_KEYCHAIN_UNAVAILABLE_ERROR_NAME,
+  ...(reason && { reason }),
+});
 
 // A reversible stand-in for the OS keychain. It marks the wrapped bytes, so a
 // test can see that the key file never holds the raw key.
@@ -76,7 +83,7 @@ describe('e2eeSearch key store', () => {
       platform: 'linux',
     }).load();
 
-    expect(first).toMatchObject({ persistent: true, reset: false });
+    expect(first).toMatchObject({ reset: false });
     expect(first.key).toHaveLength(INDEX_KEY_BYTES);
 
     const onDisk = await readFile(path.join(dir, KEY_FILE_NAME));
@@ -90,7 +97,7 @@ describe('e2eeSearch key store', () => {
       safeStorage,
       platform: 'linux',
     }).load();
-    expect(second).toMatchObject({ persistent: true, reset: false });
+    expect(second).toMatchObject({ reset: false });
     expect(second.key.equals(first.key)).toBe(true);
     expect(await readdir(dir)).toEqual([KEY_FILE_NAME]);
   });
@@ -117,25 +124,22 @@ describe('e2eeSearch key store', () => {
       platform: 'darwin',
     }).load();
 
-    expect(loaded.persistent).toBe(true);
+    expect(loaded.key).toHaveLength(INDEX_KEY_BYTES);
     expect(safeStorage.getSelectedStorageBackend).not.toHaveBeenCalled();
   });
 
   it.each(['basic_text', 'unknown'] as Backend[])(
-    'keeps the key in memory only with the %s backend',
+    'refuses the %s backend and writes nothing',
     async (backend) => {
       const safeStorage = fakeSafeStorage({ backend });
-      const loaded = await createKeyStore({
-        dir,
-        safeStorage,
-        platform: 'linux',
-      }).load();
+      await expect(
+        createKeyStore({
+          dir,
+          safeStorage,
+          platform: 'linux',
+        }).load()
+      ).rejects.toMatchObject(unavailable('basic-text-backend'));
 
-      expect(loaded).toMatchObject({
-        persistent: false,
-        reason: 'basic-text-backend',
-      });
-      expect(loaded.key).toHaveLength(INDEX_KEY_BYTES);
       expect(safeStorage.encryptStringAsync).not.toHaveBeenCalled();
       expect(await readdir(dir)).toEqual([]);
     }
@@ -144,21 +148,19 @@ describe('e2eeSearch key store', () => {
   // GNOME with no default keyring: the user cancels the "Choose password for
   // new keyring" prompt, and Chromium wraps with its hard-coded Linux key
   // (prefix v10) while the backend still reads gnome_libsecret.
-  it('keeps the key in memory only when Linux wraps with the hard-coded key', async () => {
+  it('refuses a Linux wrap with the hard-coded key and writes nothing', async () => {
     const safeStorage = fakeSafeStorage();
     safeStorage.encryptStringAsync.mockImplementation(async (plain: string) =>
       Buffer.concat([Buffer.from('v10'), Buffer.from(plain)])
     );
-    const loaded = await createKeyStore({
-      dir,
-      safeStorage,
-      platform: 'linux',
-    }).load();
+    await expect(
+      createKeyStore({
+        dir,
+        safeStorage,
+        platform: 'linux',
+      }).load()
+    ).rejects.toMatchObject(unavailable('hard-coded-wrap'));
 
-    expect(loaded).toMatchObject({
-      persistent: false,
-      reason: 'hard-coded-wrap',
-    });
     expect(await readdir(dir)).toEqual([]);
   });
 
@@ -184,7 +186,7 @@ describe('e2eeSearch key store', () => {
       platform: 'linux',
     }).load();
 
-    expect(loaded).toMatchObject({ persistent: true, reset: true });
+    expect(loaded).toMatchObject({ reset: true });
     expect(loaded.key.equals(oldKey)).toBe(false);
     const onDisk = await readFile(path.join(dir, KEY_FILE_NAME));
     expect(onDisk.subarray(0, 3).toString()).not.toBe('v10');
@@ -196,13 +198,14 @@ describe('e2eeSearch key store', () => {
       Buffer.concat([Buffer.from('v10'), Buffer.from(plain)])
     );
     await writeFile(path.join(dir, KEY_FILE_NAME), Buffer.from('v10old'));
-    const loaded = await createKeyStore({
-      dir,
-      safeStorage,
-      platform: 'linux',
-    }).load();
+    await expect(
+      createKeyStore({
+        dir,
+        safeStorage,
+        platform: 'linux',
+      }).load()
+    ).rejects.toMatchObject(unavailable('hard-coded-wrap'));
 
-    expect(loaded).toMatchObject({ persistent: false });
     expect(await readdir(dir)).toEqual([]);
   });
 
@@ -217,25 +220,23 @@ describe('e2eeSearch key store', () => {
       platform: 'darwin',
     }).load();
 
-    expect(loaded).toMatchObject({ persistent: true });
+    expect(loaded.key).toHaveLength(INDEX_KEY_BYTES);
     expect(await readdir(dir)).toEqual([KEY_FILE_NAME]);
   });
 
-  // A memory-only load leaves the index on disk, so it must not
+  // A refused load leaves the index on disk, so it must not
   // leave next to it a key file that anyone can unwrap.
-  it('removes a Linux hard-coded-key file when the key stays in memory only', async () => {
+  it('removes a Linux hard-coded-key file when the load is refused', async () => {
     const safeStorage = fakeSafeStorage({ backend: 'basic_text' });
     await writeFile(path.join(dir, KEY_FILE_NAME), Buffer.from('v10old'));
-    const loaded = await createKeyStore({
-      dir,
-      safeStorage,
-      platform: 'linux',
-    }).load();
+    await expect(
+      createKeyStore({
+        dir,
+        safeStorage,
+        platform: 'linux',
+      }).load()
+    ).rejects.toMatchObject(unavailable('basic-text-backend'));
 
-    expect(loaded).toMatchObject({
-      persistent: false,
-      reason: 'basic-text-backend',
-    });
     expect(await readdir(dir)).toEqual([]);
   });
 
@@ -248,20 +249,18 @@ describe('e2eeSearch key store', () => {
       return safeStorage;
     };
 
-    it('removes the index files with the key file when the key stays in memory only', async () => {
+    it('removes the index files with the key file when the load is refused', async () => {
       await writeFile(path.join(dir, KEY_FILE_NAME), Buffer.from('v10old'));
       await writeIndexFiles();
 
-      const loaded = await createKeyStore({
-        dir,
-        safeStorage: hardCodedStorage('basic_text'),
-        platform: 'linux',
-      }).load();
+      await expect(
+        createKeyStore({
+          dir,
+          safeStorage: hardCodedStorage('basic_text'),
+          platform: 'linux',
+        }).load()
+      ).rejects.toMatchObject(unavailable('basic-text-backend'));
 
-      expect(loaded).toMatchObject({
-        persistent: false,
-        reason: 'basic-text-backend',
-      });
       expect(await listDir()).toEqual([]);
     });
 
@@ -269,13 +268,14 @@ describe('e2eeSearch key store', () => {
       await writeFile(path.join(dir, KEY_FILE_NAME), Buffer.from('v10old'));
       await writeIndexFiles();
 
-      const loaded = await createKeyStore({
-        dir,
-        safeStorage: hardCodedStorage('gnome_libsecret'),
-        platform: 'linux',
-      }).load();
+      await expect(
+        createKeyStore({
+          dir,
+          safeStorage: hardCodedStorage('gnome_libsecret'),
+          platform: 'linux',
+        }).load()
+      ).rejects.toMatchObject(unavailable('hard-coded-wrap'));
 
-      expect(loaded).toMatchObject({ persistent: false });
       expect(await listDir()).toEqual([]);
     });
 
@@ -303,47 +303,64 @@ describe('e2eeSearch key store', () => {
         platform: 'linux',
       }).load();
 
-      expect(again).toMatchObject({ persistent: true, reset: false });
+      expect(again).toMatchObject({ reset: false });
       expect(again.key.equals(first.key)).toBe(true);
       expect(await listDir()).toEqual([KEY_FILE_NAME, ...INDEX_FILES].sort());
     });
   });
 
-  it('keeps a keychain-wrapped key file when the key stays in memory only', async () => {
-    const persistent = await createKeyStore({
+  // The user fixes the keychain: the next load opens the same key.
+  it('keeps a keychain-wrapped key file when a load is refused, and the next load opens it', async () => {
+    const created = await createKeyStore({
       dir,
       safeStorage: fakeSafeStorage(),
       platform: 'darwin',
     }).load();
     const keyFile = await readFile(path.join(dir, KEY_FILE_NAME));
 
-    const loaded = await createKeyStore({
+    await expect(
+      createKeyStore({
+        dir,
+        safeStorage: fakeSafeStorage({ available: false }),
+        platform: 'darwin',
+      }).load()
+    ).rejects.toMatchObject(unavailable('no-encryption'));
+    expect(await readFile(path.join(dir, KEY_FILE_NAME))).toEqual(keyFile);
+
+    const again = await createKeyStore({
       dir,
-      safeStorage: fakeSafeStorage({ available: false }),
+      safeStorage: fakeSafeStorage(),
       platform: 'darwin',
     }).load();
-
-    expect(loaded).toMatchObject({
-      persistent: false,
-      reason: 'no-encryption',
-    });
-    expect(loaded.key.equals(persistent.key)).toBe(false);
-    expect(await readFile(path.join(dir, KEY_FILE_NAME))).toEqual(keyFile);
+    expect(again).toMatchObject({ reset: false });
+    expect(again.key.equals(created.key)).toBe(true);
   });
 
-  it('keeps the key in memory only when encryption is not available', async () => {
+  it('refuses a system with no encryption and writes nothing', async () => {
     const safeStorage = fakeSafeStorage({ available: false });
-    const loaded = await createKeyStore({
-      dir,
-      safeStorage,
-      platform: 'win32',
-    }).load();
+    await expect(
+      createKeyStore({
+        dir,
+        safeStorage,
+        platform: 'win32',
+      }).load()
+    ).rejects.toMatchObject(unavailable('no-encryption'));
 
-    expect(loaded).toMatchObject({
-      persistent: false,
-      reason: 'no-encryption',
-    });
     expect(await readdir(dir)).toEqual([]);
+  });
+
+  it('makes a new key once the keychain works after a refused first load', async () => {
+    const safeStorage = fakeSafeStorage({ backend: 'basic_text' });
+    const store = createKeyStore({ dir, safeStorage, platform: 'linux' });
+    await expect(store.load()).rejects.toMatchObject(
+      unavailable('basic-text-backend')
+    );
+
+    safeStorage.getSelectedStorageBackend.mockReturnValue('gnome_libsecret');
+    const loaded = await store.load();
+    expect(loaded).toMatchObject({ reset: false });
+    expect(loaded.key).toHaveLength(INDEX_KEY_BYTES);
+    expect(await readdir(dir)).toEqual([KEY_FILE_NAME]);
   });
 
   it.each([
@@ -361,14 +378,14 @@ describe('e2eeSearch key store', () => {
       safeStorage,
       platform: 'linux',
     }).load();
-    expect(loaded).toMatchObject({ persistent: true, reset: true });
+    expect(loaded).toMatchObject({ reset: true });
 
     const again = await createKeyStore({
       dir,
       safeStorage,
       platform: 'linux',
     }).load();
-    expect(again).toMatchObject({ persistent: true, reset: false });
+    expect(again).toMatchObject({ reset: false });
     expect(again.key.equals(loaded.key)).toBe(true);
   });
 
@@ -396,7 +413,7 @@ describe('e2eeSearch key store', () => {
     ['the keychain asks for it', { shouldReEncrypt: true }, undefined],
     ['a wrap key seals an old key file', {}, Buffer.alloc(32, 7)],
   ])(
-    'keeps the key file and opens memory-only when a re-wrap, because %s, is hard-coded',
+    'keeps the key file and refuses the load when a re-wrap, because %s, is hard-coded',
     async (_, options, wrapKey) => {
       const created = await createKeyStore({
         dir,
@@ -409,17 +426,13 @@ describe('e2eeSearch key store', () => {
       hardCoded.encryptStringAsync.mockImplementation(async (plain: string) =>
         Buffer.concat([Buffer.from('v10'), Buffer.from(plain)])
       );
-      const loaded = await createKeyStore({
-        dir,
-        safeStorage: hardCoded,
-        platform: 'linux',
-      }).load(wrapKey ? { wrapKey } : undefined);
-
-      expect(loaded).toMatchObject({
-        persistent: false,
-        reason: 'hard-coded-wrap',
-      });
-      expect(loaded.key.equals(created.key)).toBe(false);
+      await expect(
+        createKeyStore({
+          dir,
+          safeStorage: hardCoded,
+          platform: 'linux',
+        }).load(wrapKey ? { wrapKey } : undefined)
+      ).rejects.toMatchObject(unavailable('hard-coded-wrap'));
       expect(
         (await readFile(path.join(dir, KEY_FILE_NAME))).equals(before)
       ).toBe(true);
@@ -429,7 +442,7 @@ describe('e2eeSearch key store', () => {
         safeStorage: fakeSafeStorage(options),
         platform: 'linux',
       }).load(wrapKey ? { wrapKey } : undefined);
-      expect(retried).toMatchObject({ persistent: true, reset: false });
+      expect(retried).toMatchObject({ reset: false });
       expect(retried.key.equals(created.key)).toBe(true);
     }
   );
@@ -452,8 +465,8 @@ describe('e2eeSearch key store', () => {
       const created = await load(wrapKey);
       const again = await load(wrapKey);
 
-      expect(created).toMatchObject({ persistent: true, reset: false });
-      expect(again).toMatchObject({ persistent: true, reset: false });
+      expect(created).toMatchObject({ reset: false });
+      expect(again).toMatchObject({ reset: false });
       expect(again.key.equals(created.key)).toBe(true);
     });
 
@@ -486,7 +499,7 @@ describe('e2eeSearch key store', () => {
       ).toBe(true);
 
       const right = await load(wrapKey);
-      expect(right).toMatchObject({ persistent: true, reset: false });
+      expect(right).toMatchObject({ reset: false });
     });
 
     // The key encryption key that HKDF derives from the wrap
@@ -549,7 +562,7 @@ describe('e2eeSearch key store', () => {
       const old = await load();
       const upgraded = await load(wrapKey);
 
-      expect(upgraded).toMatchObject({ persistent: true, reset: false });
+      expect(upgraded).toMatchObject({ reset: false });
       expect(upgraded.key.equals(old.key)).toBe(true);
       await expect(load()).rejects.toMatchObject({
         name: E2EE_SEARCH_KEY_MISMATCH_ERROR_NAME,
@@ -576,7 +589,7 @@ describe('e2eeSearch key store', () => {
       await writeFile(path.join(dir, KEY_FILE_NAME), Buffer.from('garbage'));
 
       const loaded = await load(wrapKey);
-      expect(loaded).toMatchObject({ persistent: true, reset: true });
+      expect(loaded).toMatchObject({ reset: true });
       expect((await load(wrapKey)).key.equals(loaded.key)).toBe(true);
     });
   });
@@ -610,46 +623,35 @@ describe('e2eeSearch key store', () => {
         keychainTimeoutMs: KEYCHAIN_TIMEOUT_MS,
       });
 
-    it('opens memory-only when the wrap does not return', async () => {
+    it('refuses the load when the wrap does not return', async () => {
       const safeStorage = fakeSafeStorage();
       safeStorage.encryptStringAsync.mockImplementation(() => never());
 
-      const loaded = await settlesWithin(storeWith(safeStorage).load());
-
-      expect(loaded).toMatchObject({
-        persistent: false,
-        reason: 'keychain-timeout',
-      });
-      expect(loaded.key).toHaveLength(INDEX_KEY_BYTES);
+      await expect(
+        settlesWithin(storeWith(safeStorage).load())
+      ).rejects.toMatchObject(unavailable('keychain-timeout'));
       expect(await readdir(dir)).toEqual([]);
     });
 
-    it('opens memory-only when the availability check does not return', async () => {
+    it('refuses the load when the availability check does not return', async () => {
       const safeStorage = fakeSafeStorage();
       safeStorage.isAsyncEncryptionAvailable.mockImplementation(() => never());
 
-      const loaded = await settlesWithin(storeWith(safeStorage).load());
-
-      expect(loaded).toMatchObject({
-        persistent: false,
-        reason: 'keychain-timeout',
-      });
+      await expect(
+        settlesWithin(storeWith(safeStorage).load())
+      ).rejects.toMatchObject(unavailable('keychain-timeout'));
       expect(await readdir(dir)).toEqual([]);
     });
 
     it('keeps the key file as it is when its unwrap does not return', async () => {
       const safeStorage = fakeSafeStorage();
-      const first = await storeWith(safeStorage).load();
+      await storeWith(safeStorage).load();
       const before = await readFile(path.join(dir, KEY_FILE_NAME));
       safeStorage.decryptStringAsync.mockImplementation(() => never());
 
-      const loaded = await settlesWithin(storeWith(safeStorage).load());
-
-      expect(loaded).toMatchObject({
-        persistent: false,
-        reason: 'keychain-timeout',
-      });
-      expect(loaded.key.equals(first.key)).toBe(false);
+      await expect(
+        settlesWithin(storeWith(safeStorage).load())
+      ).rejects.toMatchObject(unavailable('keychain-timeout'));
       expect(await readdir(dir)).toEqual([KEY_FILE_NAME]);
       expect(
         (await readFile(path.join(dir, KEY_FILE_NAME))).equals(before)
@@ -669,8 +671,9 @@ describe('e2eeSearch key store', () => {
           })
       );
 
-      const loaded = await settlesWithin(storeWith(safeStorage).load());
-      expect(loaded.persistent).toBe(false);
+      await expect(
+        settlesWithin(storeWith(safeStorage).load())
+      ).rejects.toMatchObject(unavailable('keychain-timeout'));
 
       answer();
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -692,8 +695,9 @@ describe('e2eeSearch key store', () => {
       await writeIndexFiles();
       const before = await listDir();
 
-      const loaded = await settlesWithin(storeWith(safeStorage).load());
-      expect(loaded.persistent).toBe(false);
+      await expect(
+        settlesWithin(storeWith(safeStorage).load())
+      ).rejects.toMatchObject(unavailable('keychain-timeout'));
 
       answer();
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -716,11 +720,9 @@ describe('e2eeSearch key store', () => {
       await writeIndexFiles();
       const before = await listDir();
 
-      const loaded = await settlesWithin(storeWith(safeStorage).load());
-      expect(loaded).toMatchObject({
-        persistent: false,
-        reason: 'keychain-timeout',
-      });
+      await expect(
+        settlesWithin(storeWith(safeStorage).load())
+      ).rejects.toMatchObject(unavailable('keychain-timeout'));
 
       answer(true);
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -743,10 +745,9 @@ describe('e2eeSearch key store', () => {
       );
       const wrapKey = Buffer.alloc(32, 7);
 
-      const loaded = await settlesWithin(
-        storeWith(safeStorage).load({ wrapKey })
-      );
-      expect(loaded.persistent).toBe(false);
+      await expect(
+        settlesWithin(storeWith(safeStorage).load({ wrapKey }))
+      ).rejects.toMatchObject(unavailable('keychain-timeout'));
       wrapKey.fill(0);
 
       answer();
@@ -771,7 +772,7 @@ describe('e2eeSearch key store', () => {
         keychainTimeoutMs: 1_000,
       }).load();
 
-      expect(loaded).toMatchObject({ persistent: true, reset: false });
+      expect(loaded).toMatchObject({ reset: false });
       expect(await readdir(dir)).toEqual([KEY_FILE_NAME]);
     });
 

@@ -48,7 +48,7 @@ describe('E2EE search host', () => {
     openArgs = {
       userId: 'user-1',
       dir,
-      indexKey: { persistent: true, key: randomBytes(32), reset: false },
+      indexKey: { key: randomBytes(32), reset: false },
     };
   });
 
@@ -63,7 +63,6 @@ describe('E2EE search host', () => {
 
     await expect(host.open(indexId, openArgs)).resolves.toEqual({
       schemaVersion: expect.any(Number),
-      encryptedAtRest: true,
       store: 'snapshot',
     });
     await host.call(indexId, 'upsert', docs(100));
@@ -73,34 +72,18 @@ describe('E2EE search host', () => {
     await host.dispose();
   });
 
-  it.each([
-    ['persistent', true],
-    ['memory-only', false],
-  ])(
-    'a second open of a %s index keeps the docs that are not saved yet',
-    async (_label, persistent) => {
-      const workers = createFakeWorkers();
-      const host = createSearchHost({ spawn: workers.spawn });
-      const args: WorkerOpenArgs = persistent
-        ? openArgs
-        : {
-            ...openArgs,
-            indexKey: {
-              persistent: false,
-              key: randomBytes(32),
-              reason: 'no-encryption',
-            },
-          };
-      await host.open(indexId, args);
-      await host.call(indexId, 'upsert', docs(100));
+  it('a second open of an index keeps the docs that are not saved yet', async () => {
+    const workers = createFakeWorkers();
+    const host = createSearchHost({ spawn: workers.spawn });
+    await host.open(indexId, openArgs);
+    await host.call(indexId, 'upsert', docs(100));
 
-      // A page reload or a second webview of the same server opens again.
-      await host.open(indexId, args);
+    // A page reload or a second webview of the same server opens again.
+    await host.open(indexId, openArgs);
 
-      expect(await searchIds(host, indexId)).toEqual(['m42']);
-      await host.dispose();
-    }
-  );
+    expect(await searchIds(host, indexId)).toEqual(['m42']);
+    await host.dispose();
+  });
 
   it('restarts the worker after a crash and the next call succeeds', async () => {
     const workers = createFakeWorkers();
@@ -438,7 +421,7 @@ describe('E2EE search host', () => {
           postMessage: (request) => {
             if (request.method === 'open') {
               const { indexKey } = request.args[0] as WorkerOpenArgs;
-              resets.push(indexKey.persistent && indexKey.reset);
+              resets.push(indexKey.reset);
             }
             transport.postMessage(request);
           },
@@ -447,7 +430,7 @@ describe('E2EE search host', () => {
     });
     await host.open(indexId, {
       ...openArgs,
-      indexKey: { persistent: true, key: randomBytes(32), reset: true },
+      indexKey: { key: randomBytes(32), reset: true },
     });
     await host.call(indexId, 'upsert', docs(100));
     await host.flush();

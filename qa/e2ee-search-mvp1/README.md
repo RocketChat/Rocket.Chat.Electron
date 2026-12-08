@@ -62,14 +62,18 @@ To go back to the normal UI after the test: `App settings` > `Appearance` >
 | 2     | `flows/02-remove-room-leaves-search.md`    | macOS       |
 | 3     | `flows/03-old-messages-and-restart.md`     | macOS       |
 | 4     | `flows/04-turn-off-and-clear.md`           | macOS       |
+| 5     | `flows/05-linux-no-keyring.md`             | Linux       |
 
 Run the same order on Windows and Linux when time permits.
 
 ## Known Limits Of MVP 1
 
 - The index holds only the rooms that the user adds, one room at a time.
-- Edge cases (very large rooms, many workspaces, low disk space, keyring
-  problems) are not in this pack.
+- The app never keeps an index that the system keyring does not protect.
+  Without a keyring, local search is off, and Settings shows why. Flow 05
+  covers a locked keyring on Linux.
+- Edge cases (very large rooms, many workspaces, low disk space) are not in
+  this pack.
 - Intel Macs and Windows ia32 get no special work.
 
 ## Flow Result Format

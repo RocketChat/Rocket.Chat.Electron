@@ -3,7 +3,7 @@ import { app } from 'electron';
 import { selectAppKeySource } from '../keySource';
 
 describe('selectAppKeySource', () => {
-  const MEMORY_ONLY = { ROCKETCHAT_E2EE_SEARCH_MEMORY_ONLY: 'true' };
+  const NO_KEYCHAIN = { ROCKETCHAT_E2EE_SEARCH_NO_KEYCHAIN: 'true' };
 
   // In a dev build, setupUpdates (src/updates/main.ts) replaces the
   // `app.isPackaged` getter with one that always returns true, so that
@@ -15,8 +15,8 @@ describe('selectAppKeySource', () => {
       get: () => true,
     });
     try {
-      expect(selectAppKeySource('development', MEMORY_ONLY)).toBe(
-        'memory-only'
+      expect(selectAppKeySource('development', NO_KEYCHAIN)).toBe(
+        'no-keychain'
       );
     } finally {
       if (own) Object.defineProperty(app, 'isPackaged', own);
@@ -25,6 +25,6 @@ describe('selectAppKeySource', () => {
   });
 
   it('ignores the dev switches outside a development build', () => {
-    expect(selectAppKeySource('production', MEMORY_ONLY)).toBe('os-keychain');
+    expect(selectAppKeySource('production', NO_KEYCHAIN)).toBe('os-keychain');
   });
 });

@@ -157,14 +157,14 @@
         "messages_other": "{{count}} 則訊息",
         "onDisk": "磁碟上 {{size, byteSize}}",
         "encrypted": "磁碟上已加密",
-        "memoryOnly": "僅保存在記憶體中，未儲存到磁碟",
-        "mixed": "部分已加密儲存在磁碟上，部分僅保存在記憶體中",
         "limit": {
-          "no-encryption": "此系統無法為應用程式加密檔案，因此搜尋索引會保留在記憶體中，並在每次啟動時重新建立。搜尋仍可使用。",
-          "basic-text-backend": "沒有可用的系統金鑰圈，因此搜尋索引會保留在記憶體中。請安裝並解鎖 gnome-keyring 或 KWallet，然後重新啟動應用程式，以便將索引保存在磁碟上。搜尋仍可使用。",
-          "keychain-timeout": "系統金鑰圈未在時限內回應，因此搜尋索引會保留在記憶體中。請解鎖金鑰圈並重新啟動應用程式，以便將索引保存在磁碟上。搜尋仍可使用。",
-          "hard-coded-wrap": "沒有可用的系統金鑰圈，因此搜尋索引會保留在記憶體中。請安裝並解鎖 gnome-keyring 或 KWallet，然後重新啟動應用程式，以便將索引保存在磁碟上。搜尋仍可使用。",
           "native-module-unavailable": "無法在此系統上啟動快速索引。搜尋可用，但儲存會較慢。"
+        },
+        "unavailable": {
+          "no-encryption": "此系統無法為應用程式加密檔案，因此這台電腦上的本機搜尋已關閉。應用程式不會保留未加密的搜尋索引。",
+          "basic-text-backend": "沒有可用的系統金鑰圈，因此這台電腦上的本機搜尋已關閉。請安裝 gnome-keyring 或 KWallet 並解鎖，然後重新啟動應用程式。如果應用程式無法辨識你的桌面環境，請使用 --password-store=gnome-libsecret 啟動應用程式。",
+          "keychain-timeout": "系統金鑰圈未在時限內回應，因此本機搜尋暫時關閉。請解鎖金鑰圈，或在系統要求時建立金鑰圈，然後重新載入工作區。",
+          "hard-coded-wrap": "沒有可用的系統金鑰圈，因此這台電腦上的本機搜尋已關閉。請安裝 gnome-keyring 或 KWallet 並解鎖，然後重新啟動應用程式。如果應用程式無法辨識你的桌面環境，請使用 --password-store=gnome-libsecret 啟動應用程式。"
         }
       },
       "transparentWindow": {

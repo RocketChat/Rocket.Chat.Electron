@@ -56,5 +56,5 @@ expected_result: After the opt-in and Index this room, a word from an encrypted 
 
 - The room is indexed before the opt-in or before `Index this room`.
 - The search shows no encrypted result after step 5.
-- `Local search index` shows `Memory only, not saved to disk` on macOS.
+- `Local search index` shows a warning that local search is off on this computer.
 - An error box `The search index of this device could not open.` shows in the panel.

@@ -74,31 +74,35 @@ export type E2EESearchServerIndexStats = {
   users: number;
   docs?: number;
   bytesOnDisk: number;
-  atRest: 'encrypted' | 'memory-only' | 'mixed';
   // From the open indexes of the server. `snapshot` when any of them runs on
   // the snapshot store. `limitedReason` says why an index is limited.
   store?: 'file' | 'snapshot';
-  limitedReason?: E2EESearchLimitReason;
+  limitedReason?: 'native-module-unavailable';
+  // The last open of a user of the server was refused for this reason.
+  unavailable?: E2EESearchUnavailableReason;
 };
 
-export type E2EESearchLimitReason =
+export type E2EESearchUnavailableReason =
   | 'no-encryption'
   | 'basic-text-backend'
   | 'keychain-timeout'
-  | 'hard-coded-wrap'
-  | 'native-module-unavailable';
+  // The keychain wrapped the key with Chromium's hard-coded password (Linux
+  // `v10`), for example after the user cancelled the keyring prompt.
+  | 'hard-coded-wrap';
 
 export type E2EESearchOpenResult = {
   schemaVersion: number;
-  encryptedAtRest: boolean;
   store?: 'file' | 'snapshot';
-  limitedReason?: E2EESearchLimitReason;
+  limitedReason?: 'native-module-unavailable';
   capabilities?: E2EESearchCapabilities;
   // True when the open had no wrap key, and the server holds an
   // E2EE key for the user or cannot tell. No index opened and nothing was
   // written. An open with the wrap key (after E2EE unlock) opens the sealed
   // index.
   locked?: true;
+  // No index opened, nothing was written and nothing is kept in memory,
+  // because the OS keychain cannot protect the index key.
+  unavailable?: E2EESearchUnavailableReason;
 };
 
 export type E2EESearchScope = {

@@ -1,3 +1,5 @@
+import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import {
@@ -5,6 +7,7 @@ import {
   SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED,
   SIDE_BAR_REMOVE_SERVER_CLICKED,
 } from '../../ui/actions';
+import { E2EE_SEARCH_KEYCHAIN_UNAVAILABLE_ERROR_NAME } from '../keyStore';
 import type { E2EESearchSettingsStore } from '../settingsStore';
 import type * as SetupModule from '../setup';
 
@@ -30,8 +33,8 @@ const mockLimiter = {
 const mockHost = {
   open: jest.fn(async () => ({
     schemaVersion: 1,
-    encryptedAtRest: false,
     store: 'snapshot',
+    fileStoreError: { name: 'Error', code: 'ERR_DLOPEN_FAILED' },
   })),
   close: jest.fn(async () => undefined),
   discard: jest.fn(async () => undefined),
@@ -40,8 +43,10 @@ const mockHost = {
 };
 const mockStatsCalls: {
   limitOf: (indexId: string) => unknown;
-  isEncryptedAtRest: (indexId: string) => unknown;
+  unavailable: ReadonlyMap<string, unknown>;
 }[] = [];
+// The reason that the next key load fails with, if any.
+const mockKeyLoad: { unavailable?: string } = {};
 const mockIpc: { endUserSession?: jest.Mock; isIndexOpen?: jest.Mock } = {};
 const mockSettings: { file?: string; store?: E2EESearchSettingsStore } = {};
 
@@ -98,11 +103,14 @@ jest.mock('../lifecycle', () => ({
 
 jest.mock('../ownerKey', () => ({
   ...jest.requireActual('../ownerKey'),
-  loadOwnedIndexKey: async () => ({
-    persistent: false,
-    reason: 'keychain-timeout',
-    key: Buffer.alloc(32),
-  }),
+  loadOwnedIndexKey: async () => {
+    if (mockKeyLoad.unavailable) {
+      const { E2EESearchKeychainUnavailableError } =
+        jest.requireActual('../keyStore');
+      throw new E2EESearchKeychainUnavailableError(mockKeyLoad.unavailable);
+    }
+    return { key: Buffer.alloc(32), reset: false };
+  },
 }));
 
 jest.mock('../ipc', () => {
@@ -155,6 +163,7 @@ describe('setupE2EESearch', () => {
     mockHandlers.clear();
     mockListeners.clear();
     mockStatsCalls.length = 0;
+    delete mockKeyLoad.unavailable;
     mockState.servers = [{ url: SERVER, webContentsId: WEBVIEW_ID }];
     mockSettings.file = JSON.stringify({
       version: 1,
@@ -233,7 +242,7 @@ describe('setupE2EESearch', () => {
     expect(mockLimiter.removeServer).toHaveBeenCalledWith(serverDir);
   });
 
-  it('shows no at-rest state or limit of an index after it closes', async () => {
+  it('shows no limit of an index after it closes', async () => {
     const requestStats = async () => {
       listener(SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED)({
         type: SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED,
@@ -244,13 +253,65 @@ describe('setupE2EESearch', () => {
     const { indexId } = await setup.openE2EESearchIndex(SERVER, 'u1');
 
     const open = await requestStats();
-    expect(open.isEncryptedAtRest(indexId)).toBe(false);
-    expect(open.limitOf(indexId)).toMatchObject({ reason: 'keychain-timeout' });
+    expect(open.limitOf(indexId)).toMatchObject({
+      reason: 'native-module-unavailable',
+    });
 
     await setup.getE2EESearchHost().close(indexId);
 
     const closed = await requestStats();
-    expect(closed.isEncryptedAtRest(indexId)).toBeUndefined();
     expect(closed.limitOf(indexId)).toBeUndefined();
+  });
+
+  // The user fixes the keyring and reloads the workspace: the next open
+  // asks the keychain again and opens the index.
+  it('opens no index when the keychain is unavailable, and opens one on the next try', async () => {
+    const requestStats = async () => {
+      listener(SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED)({
+        type: SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED,
+      });
+      await flush();
+      return mockStatsCalls[mockStatsCalls.length - 1];
+    };
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { loggers } = require('../../logging/scopes');
+    mockKeyLoad.unavailable = 'keychain-timeout';
+
+    const refused = await setup.openE2EESearchIndex(SERVER, 'u1');
+    expect(refused.result).toEqual({
+      schemaVersion: expect.any(Number),
+      unavailable: 'keychain-timeout',
+    });
+    expect(mockHost.open).not.toHaveBeenCalled();
+    expect(loggers.e2eeSearch.warn).toHaveBeenCalledWith(
+      'keychain cannot protect the index key, no index opened',
+      { reason: 'keychain-timeout' }
+    );
+    expect((await requestStats()).unavailable.get(refused.indexId)).toBe(
+      'keychain-timeout'
+    );
+
+    delete mockKeyLoad.unavailable;
+    const opened = await setup.openE2EESearchIndex(SERVER, 'u1');
+    expect(opened.result).not.toHaveProperty('unavailable');
+    expect(mockHost.open).toHaveBeenCalledTimes(1);
+    expect((await requestStats()).unavailable.has(opened.indexId)).toBe(false);
+  });
+
+  // QA uses the dev switch to see the refused state on macOS.
+  it('gives no key with the dev switch that simulates a missing keychain', async () => {
+    const { createKeyStore } = jest.requireActual('../keyStore');
+    const dir = await mkdtemp(path.join(tmpdir(), 'e2ee-no-keychain-'));
+    try {
+      await expect(
+        createKeyStore({ dir, safeStorage: setup.noKeychain }).load()
+      ).rejects.toMatchObject({
+        name: E2EE_SEARCH_KEYCHAIN_UNAVAILABLE_ERROR_NAME,
+        reason: 'no-encryption',
+      });
+      expect(await readdir(dir)).toEqual([]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

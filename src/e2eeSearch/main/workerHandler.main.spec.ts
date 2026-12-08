@@ -60,7 +60,7 @@ describe('E2EE search worker handler', () => {
     const args: WorkerOpenArgs = {
       userId: 'u1',
       dir,
-      indexKey: { persistent: true, key: randomBytes(32), reset: false },
+      indexKey: { key: randomBytes(32), reset: false },
     };
 
     const first = handler();
@@ -81,7 +81,7 @@ describe('E2EE search worker handler', () => {
     const args: WorkerOpenArgs = {
       userId: 'u1',
       dir,
-      indexKey: { persistent: true, key: randomBytes(32), reset: false },
+      indexKey: { key: randomBytes(32), reset: false },
     };
     const docs = (prefix: string) =>
       Array.from({ length: 200 }, (_, i) => ({
@@ -140,7 +140,7 @@ describe('E2EE search worker handler', () => {
     const openArgs = (key: Buffer): WorkerOpenArgs => ({
       userId: 'u1',
       dir,
-      indexKey: { persistent: true, key, reset: false },
+      indexKey: { key, reset: false },
     });
 
     it('zeroes the copy when the index closes', async () => {
@@ -238,47 +238,17 @@ describe('E2EE search worker handler', () => {
   // The file store is the default. A build where the native SQLite
   // module does not load (a missing or wrong-ABI binary) must still search,
   // with the snapshot store.
-  // An open that timed out on the keychain keeps its memory-only
-  // index, also when a later open of the same index gets a keychain key.
-  it('reports the at-rest state of the index that is already open', async () => {
-    const h = handler();
-    const memoryOnly: WorkerOpenArgs = {
-      userId: 'u1',
-      dir,
-      indexKey: {
-        persistent: false,
-        key: randomBytes(32),
-        reason: 'keychain-timeout',
-      },
-    };
-    const persistent: WorkerOpenArgs = {
-      userId: 'u1',
-      dir,
-      indexKey: { persistent: true, key: randomBytes(32), reset: false },
-    };
-
-    expect(await request(h, 'open', [memoryOnly])).toMatchObject({
-      ok: true,
-      value: { encryptedAtRest: false },
-    });
-    expect(await request(h, 'open', [persistent])).toMatchObject({
-      ok: true,
-      value: { encryptedAtRest: false },
-    });
-    await request(h, 'close');
-  });
-
-  // A keychain that fails or times out gives a memory-only or a new key. That
-  // key must not get the open index that is sealed at rest.
-  it('opens an index sealed at rest again only with its own key', async () => {
+  // A key file that the keychain could not unwrap gives a new key. That key
+  // must not get the open index.
+  it('opens an open index again only with its own key', async () => {
     const h = handler();
     const key = randomBytes(32);
     const openWith = (indexKey: WorkerOpenArgs['indexKey']) =>
       request(h, 'open', [{ userId: 'u1', dir, indexKey }]);
 
     expect(
-      await openWith({ persistent: true, key: Buffer.from(key), reset: false })
-    ).toMatchObject({ ok: true, value: { encryptedAtRest: true } });
+      await openWith({ key: Buffer.from(key), reset: false })
+    ).toMatchObject({ ok: true, value: { schemaVersion: expect.any(Number) } });
     await request(h, 'upsert', [
       [
         {
@@ -298,22 +268,15 @@ describe('E2EE search worker handler', () => {
       ok: false,
       error: { name: E2EE_SEARCH_KEY_MISMATCH_ERROR_NAME },
     };
+    expect(await openWith({ key: randomBytes(32), reset: true })).toMatchObject(
+      mismatch
+    );
     expect(
-      await openWith({ persistent: true, key: randomBytes(32), reset: true })
+      await openWith({ key: randomBytes(16), reset: false })
     ).toMatchObject(mismatch);
     expect(
-      await openWith({ persistent: true, key: randomBytes(16), reset: false })
-    ).toMatchObject(mismatch);
-    expect(
-      await openWith({
-        persistent: false,
-        key: Buffer.from(key),
-        reason: 'keychain-timeout',
-      })
-    ).toMatchObject(mismatch);
-    expect(
-      await openWith({ persistent: true, key: Buffer.from(key), reset: false })
-    ).toMatchObject({ ok: true, value: { encryptedAtRest: true } });
+      await openWith({ key: Buffer.from(key), reset: false })
+    ).toMatchObject({ ok: true, value: { schemaVersion: expect.any(Number) } });
     expect(await request(h, 'search', [{ text: 'sealed' }])).toMatchObject({
       ok: true,
       value: [{ id: 'm1' }],
@@ -372,7 +335,7 @@ describe('E2EE search worker handler', () => {
       const args: WorkerOpenArgs = {
         userId: 'u1',
         dir,
-        indexKey: { persistent: true, key: randomBytes(32), reset: false },
+        indexKey: { key: randomBytes(32), reset: false },
       };
 
       const before = handler();
@@ -389,7 +352,7 @@ describe('E2EE search worker handler', () => {
       });
       expect(await request(h, 'open', [args])).toMatchObject({
         ok: true,
-        value: { encryptedAtRest: true },
+        value: { store: 'snapshot' },
       });
       expect(fallbacks).toHaveLength(1);
       await request(h, 'upsert', [[doc('new', 'freshzebra words')]]);

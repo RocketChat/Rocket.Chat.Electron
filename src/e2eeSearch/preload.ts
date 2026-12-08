@@ -89,7 +89,7 @@ export const e2eeSearch: SearchIndexBackend = {
     try {
       const result = await call('open')(scope, eventToken);
       if (run === generation) {
-        ready = !result.locked;
+        ready = !result.locked && !result.unavailable;
         if (!ready) eventToken = undefined;
       }
       return result;

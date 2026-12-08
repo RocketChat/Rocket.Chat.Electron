@@ -52,14 +52,14 @@
         "messages_other": "{{count}} teavstta",
         "onDisk": "{{size, byteSize}} diskkas",
         "encrypted": "Krypterejuvvon diskkas",
-        "memoryOnly": "Dušše muittus, ii sihkkojuvvo diskii",
-        "mixed": "Oasis krypterejuvvon diskkas, oasis dušše muittus",
         "limit": {
-          "no-encryption": "Dát systema ii sáhte krypteret fiilaid appa várás, ja danne gávdnanindeksa orru dušše muittus ja ođasmahttojuvvo juohke álggus. Gávdnan doaibmá ain.",
-          "basic-text-backend": "Ii leat geavahahtto systema lyklačoakkáldat, ja danne gávdnanindeksa orru dušše muittus. Instalere ja rahpat gnome-keyring dahje KWallet, ja álggat appa ođas, vai indeksa orru diskkas. Gávdnan doaibmá ain.",
-          "keychain-timeout": "Systema lyklačoakkáldat ii vástidan áigodagas, ja danne gávdnanindeksa orru dušše muittus. Rahpat lyklačoakkáldaga ja álggat appa ođas, vai indeksa orru diskkas. Gávdnan doaibmá ain.",
-          "hard-coded-wrap": "Ii leat geavahahtto systema lyklačoakkáldat, ja danne gávdnanindeksa orru dušše muittus. Instalere ja rahpat gnome-keyring dahje KWallet, ja álggat appa ođas, vai indeksa orru diskkas. Gávdnan doaibmá ain.",
           "native-module-unavailable": "Johtilis gávdnanindeksa ii sáhttán álgit dán systemas. Gávdnan doaibmá, muhto indeksa ásaheapmi lea hitáneabbo."
+        },
+        "unavailable": {
+          "no-encryption": "Dát systema ii sáhte krypteret fiilaid appa várás, ja danne báikkálaš gávdnan lea jaddaduvvon dán dihtoris. Appa ii vurke gávdnanindeavssa kryptema haga.",
+          "basic-text-backend": "Ii leat geavahahtto systema lyklačoakkáldat, ja danne báikkálaš gávdnan lea jaddaduvvon dán dihtoris. Instalere gnome-keyring dahje KWallet, rahpa dan ja álggat appa ođas. Jos appa ii dovdá du čállinbeavddi, álggat dan dáinna: --password-store=gnome-libsecret.",
+          "keychain-timeout": "Systema lyklačoakkáldat ii vástidan áigodagas, ja danne báikkálaš gávdnan lea dál jaddaduvvon. Rahpa lyklačoakkáldaga, dahje ráhkat dan go systema dan bivdá, ja viečča de bargobáikki ođđasit.",
+          "hard-coded-wrap": "Ii leat geavahahtto systema lyklačoakkáldat, ja danne báikkálaš gávdnan lea jaddaduvvon dán dihtoris. Instalere gnome-keyring dahje KWallet, rahpa dan ja álggat appa ođas. Jos appa ii dovdá du čállinbeavddi, álggat dan dáinna: --password-store=gnome-libsecret."
         }
       },
       "uiPreview": {

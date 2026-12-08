@@ -89,3 +89,39 @@ Agent: Run Force reload without the box and keep the session.""
 4. ""The workspace reloads at the sign-in page. After sign-in, in `App settings` > `Local search`, the switch is off, the room list is empty and `Local search index` does not show this workspace.""
 5. ""After the reload, the switch is still on, the room is still indexed and the word is found.""
 6. ""Every workspace that is not open leaves `Local search index`. The open workspace builds its index again at once for the rooms in its list, so its count can go back to the same number in a few seconds."""
+"","1","E2EE local search","","Without a system keyring on Linux, local search is off and Settings explains why","Source flow: E2EESEARCH-QA-005
+
+While the keyring stays locked, no index opens and Settings shows the keyring warning. After the user unlocks the keyring and reloads the workspace, the index opens and search finds encrypted messages again.","e2eesearch_qa_001_passed
+linux_gnome_automatic_login","- Screenshot of the `Local search index` warning after step 4.
+- The log line of step 5.
+- Screenshot of the search result after step 8.
+- Screenshot of `Local search index` after step 9.","critical","high","actual","manual","classic","E2EESEARCH-QA-005,source:repo-qa,platform:linux,requires:e2eesearch_qa_001_passed,requires:linux_gnome_automatic_login","1. ""On the Linux computer where flow E2EESEARCH-QA-001 passed, open the GNOME `Settings` app from the app grid. Search for `Users` in its search field, open `Users` and turn on `Automatic Login`. Restart the computer. Do not unlock the keyring.""
+2. ""Start Rocket.Chat. Apply the web UI build again (README, Quick Start step 6). Open the workspace and the room that flow 001 indexed. Unlock E2EE if the app asks. If the system shows a prompt to unlock the keyring, leave it open and do not answer. Wait 15 seconds.""
+3. ""Open the Search messages panel: at the right end of the room header, click the magnifier icon. Type the word that flow 001 found.""
+4. ""Press Ctrl+,. In the left list of the `App settings` window, click `Local search`. Scroll down to `Local search index`.""
+5. ""In the main window menu bar, click `Help`, then `Open Log Viewer`. Find the newest line that has the text `keychain cannot protect`.""
+6. ""Unlock the keyring: answer the keyring prompt with the login password. If no prompt is open, open the `Passwords and Keys` app and unlock the `Login` keyring.""
+7. ""Go back to the main window. Click `View` in the menu bar, then `Reload`, or press Ctrl+R. Unlock E2EE if the app asks. Do not quit the app.""
+8. ""Open the Search messages panel again and search for the same word.""
+9. ""In `App settings` > `Local search`, look at `Local search index`.""","1. ""Ubuntu 24.04 with GNOME, automatic login on
+Agent: Restart and log in automatically.""
+2. ""Room from flow 001
+Agent: Start the app and wait 15 seconds.""
+3. ""Word from flow 001
+Agent: Search and record the result count.""
+4. ""Agent: Capture the Settings window.""
+5. ""Agent: Capture the log line.""
+6. ""Login password
+Agent: Unlock the keyring.""
+7. ""Agent: Reload the workspace.""
+8. ""Word from flow 001
+Agent: Search and count the highlighted results.""
+9. ""Agent: Capture the Settings window.""","1. ""The desktop opens with no password. The login keyring is still locked.""
+2. ""The workspace opens. The keyring prompt can stay on the screen.""
+3. ""No encrypted message shows as a result.""
+4. ""Below the workspace URL, a warning reads `The system keyring did not answer in time, so local search is off for now. Unlock the keyring, or create it when the system asks, then reload the workspace.`""
+5. ""One warning line reads `keychain cannot protect the index key, no index opened` with the reason `keychain-timeout`. The line has no message text, key or user id.""
+6. ""The keyring unlocks.""
+7. ""The workspace reloads.""
+8. ""The encrypted message shows as a result, with the word highlighted.""
+9. ""The workspace row shows a message count above 0 and `Encrypted on disk`. No keyring warning shows."""

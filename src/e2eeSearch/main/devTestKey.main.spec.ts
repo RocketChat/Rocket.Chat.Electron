@@ -40,17 +40,17 @@ describe('e2eeSearch dev test key', () => {
         'development',
         {
           ...flag,
-          ROCKETCHAT_E2EE_SEARCH_MEMORY_ONLY: 'true',
+          ROCKETCHAT_E2EE_SEARCH_NO_KEYCHAIN: 'true',
         },
         false
       )
-    ).toBe('memory-only');
+    ).toBe('no-keychain');
   });
 
   it('is never used by a packaged app, also when the build left NODE_ENV as development', () => {
     const flags = {
       ROCKETCHAT_E2EE_SEARCH_DEV_TEST_KEY: 'true',
-      ROCKETCHAT_E2EE_SEARCH_MEMORY_ONLY: 'true',
+      ROCKETCHAT_E2EE_SEARCH_NO_KEYCHAIN: 'true',
     };
     expect(selectKeySource('development', flags, true)).toBe('os-keychain');
     expect(
@@ -60,13 +60,11 @@ describe('e2eeSearch dev test key', () => {
         true
       )
     ).toBe('os-keychain');
-    expect(selectKeySource('development', flags, false)).toBe('memory-only');
+    expect(selectKeySource('development', flags, false)).toBe('no-keychain');
   });
 
-  it('gives a persistent key that survives a restart', async () => {
+  it('gives a key that survives a restart', async () => {
     const first = await load(dir);
-    expect(first.persistent).toBe(true);
-    if (!first.persistent) return;
     expect(first.reset).toBe(false);
 
     const wrapped = await readFile(path.join(dir, 'index', KEY_FILE_NAME));
@@ -77,7 +75,7 @@ describe('e2eeSearch dev test key', () => {
 
     // A new storage instance reads the same files, as after an app restart.
     const second = await load(dir);
-    expect(second).toEqual({ persistent: true, key: first.key, reset: false });
+    expect(second).toEqual({ key: first.key, reset: false });
   });
 
   it('uses a different random key in each dev profile', async () => {
@@ -98,8 +96,6 @@ describe('e2eeSearch dev test key', () => {
     const first = await load(dir);
     await rm(path.join(dir, DEV_TEST_KEY_FILE_NAME));
     const second = await load(dir);
-    expect(second.persistent).toBe(true);
-    if (!second.persistent) return;
     expect(second.reset).toBe(true);
     expect(second.key.equals(first.key)).toBe(false);
   });

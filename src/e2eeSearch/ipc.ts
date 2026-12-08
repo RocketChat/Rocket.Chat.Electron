@@ -5,6 +5,7 @@ import type {
   E2EESearchDoc,
   E2EESearchIndexEvent,
   E2EESearchOpenResult,
+  E2EESearchUnavailableReason,
 } from './types';
 import {
   E2EE_SEARCH_KEY_MISMATCH_ERROR_NAME,
@@ -190,13 +191,18 @@ const zeroPageWrapKey = (scope: unknown) => {
 };
 
 // The answer to an open with no wrap key for a user whose server
-// holds an E2EE key, or cannot tell. No index is open, so nothing is
-// encrypted at rest yet.
+// holds an E2EE key, or cannot tell. No index is open.
 export const E2EE_SEARCH_LOCKED_RESULT: E2EESearchOpenResult = Object.freeze({
   schemaVersion: SCHEMA_VERSION,
-  encryptedAtRest: false,
   locked: true,
 });
+
+// The answer to an open that the OS keychain cannot protect. No index is
+// open, and the next open asks the keychain again.
+export const e2eeSearchUnavailableResult = (
+  unavailable: E2EESearchUnavailableReason
+): E2EESearchOpenResult =>
+  Object.freeze({ schemaVersion: SCHEMA_VERSION, unavailable });
 
 export const E2EE_SEARCH_LOCKED_ERROR = 'E2EE search index is locked';
 
@@ -563,6 +569,14 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
           .catch((error: unknown) => {
             throw toPageError(deps, method, error);
           });
+        // No index opened, so the data calls fail as for no open index.
+        if (result.unavailable) {
+          if (isStale(sender.id, token) || lostBinding(sender.id, userId)) {
+            throw new Error(E2EE_SEARCH_GENERIC_ERROR);
+          }
+          closeSession(sender.id);
+          return result;
+        }
         // An opt-out that deleted the index while it opened must not leave
         // the index open, or its folder on disk.
         if (!(await deps.isEnabled(serverUrl, userId))) {

@@ -23,7 +23,7 @@ const TAG_BYTES = 16;
 // Pure, so that a production build can drop this module (setup.ts).
 const MAGIC = /* @__PURE__ */ Buffer.from('rcdk1');
 
-export type KeySource = 'os-keychain' | 'memory-only' | 'dev-test-key';
+export type KeySource = 'os-keychain' | 'no-keychain' | 'dev-test-key';
 
 // Only an unpackaged development build reads the flags. `nodeEnv` comes from
 // the build, and rollup sets it to 'development' when the build environment
@@ -34,7 +34,7 @@ export const selectKeySource = (
   isPackaged: boolean
 ): KeySource => {
   if (isPackaged || nodeEnv !== 'development') return 'os-keychain';
-  if (env.ROCKETCHAT_E2EE_SEARCH_MEMORY_ONLY === 'true') return 'memory-only';
+  if (env.ROCKETCHAT_E2EE_SEARCH_NO_KEYCHAIN === 'true') return 'no-keychain';
   if (env.ROCKETCHAT_E2EE_SEARCH_DEV_TEST_KEY === 'true') {
     return 'dev-test-key';
   }
@@ -57,8 +57,8 @@ const readOrCreateKey = async (file: string): Promise<Buffer> => {
 };
 
 // A safeStorage stand-in that wraps strings with AES-256-GCM under the key in
-// `file`. On Linux the key store treats the `unknown` backend as memory-only,
-// so this stand-in gives persistence on macOS and Windows only. A Linux dev
+// `file`. On Linux the key store refuses the `unknown` backend, so this
+// stand-in works on macOS and Windows only. A Linux dev
 // build can use the real secret service, which shows no dialog.
 export const createDevTestKeySafeStorage = (file: string): SafeStorageApi => {
   let key: Promise<Buffer> | undefined;

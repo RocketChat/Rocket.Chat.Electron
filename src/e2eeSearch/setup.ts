@@ -27,9 +27,13 @@ import { createSearchHost, disposeBeforeQuit } from './host';
 import type { SearchHost, WorkerTransport } from './host';
 import { indexLimitOf } from './indexLimit';
 import type { IndexLimit } from './indexLimit';
-import { createE2EESearchIpcHandler, E2EE_SEARCH_CHANNEL } from './ipc';
+import {
+  createE2EESearchIpcHandler,
+  E2EE_SEARCH_CHANNEL,
+  e2eeSearchUnavailableResult,
+} from './ipc';
 import { isActuallyPackaged, selectAppKeySource } from './keySource';
-import { createKeyStore } from './keyStore';
+import { createKeyStore, E2EESearchKeychainUnavailableError } from './keyStore';
 import {
   collectIndexStats,
   createUserIndexLimiter,
@@ -60,6 +64,7 @@ import type {
   E2EESearchRoomState,
   E2EESearchRoomStatus,
   E2EESearchServerSettings,
+  E2EESearchUnavailableReason,
 } from './types';
 import {
   fetchServerPublicKey,
@@ -96,13 +101,14 @@ const spawnUtilityWorker = (): WorkerTransport => {
 
 let host: SearchHost | undefined;
 
-// The at-rest state of each index that the worker opened, for Settings.
-const encryptedAtRest = new Map<string, boolean>();
+// For Settings: the limit of each index that the worker opened, and the
+// reason of each index whose last open the keychain refused. The reasons
+// only inform: each open asks the keychain again.
 const indexLimits = new Map<string, IndexLimit>();
+const unavailableIndexes = new Map<string, E2EESearchUnavailableReason>();
 
 // Settings shows no state of an index that is not open any more.
 const forgetIndexState = (indexId: string) => {
-  encryptedAtRest.delete(indexId);
   indexLimits.delete(indexId);
 };
 
@@ -135,12 +141,10 @@ export const getServerIndexDir = (serverUrl: string): string =>
 export const getIndexDir = (serverUrl: string, userId: string): string =>
   indexDirOf(getIndexRootDir(), serverUrl, userId);
 
-// A dev build with ROCKETCHAT_E2EE_SEARCH_MEMORY_ONLY=true never asks the
-// keychain: the key store sees no encryption, so the index stays in memory
-// and nothing is written to disk. An unattended dev harness needs this,
-// because the dev Electron binary has no keychain grant and macOS shows a
-// password dialog.
-const noKeychain: Parameters<typeof createKeyStore>[0]['safeStorage'] = {
+// A dev build with ROCKETCHAT_E2EE_SEARCH_NO_KEYCHAIN=true never asks the
+// keychain: the key store sees no encryption, so each open answers
+// `unavailable`. QA uses it to see that state on macOS.
+export const noKeychain: Parameters<typeof createKeyStore>[0]['safeStorage'] = {
   isAsyncEncryptionAvailable: async () => false,
   encryptStringAsync: () => Promise.reject(new Error('no keychain')),
   decryptStringAsync: () => Promise.reject(new Error('no keychain')),
@@ -163,7 +167,7 @@ const getSafeStorage = () => {
   // is a string or undefined, never `true`, so the switches stay off.
   if ((process.env.E2EE_SEARCH_DEV_KEY_SWITCHES as unknown) === true) {
     switch (selectAppKeySource(process.env.NODE_ENV, process.env)) {
-      case 'memory-only':
+      case 'no-keychain':
         return noKeychain;
       case 'dev-test-key':
         devTestKeyStorage ??= createDevTestKeySafeStorage(
@@ -217,27 +221,37 @@ export const openE2EESearchIndex = async (
     async () => {
       // An index of an old E2EE key is replaced.
       // The wrap key is used once and not kept in memory.
-      const indexKey = await loadOwnedIndexKey({
-        dir,
-        ownerKey,
-        host: getE2EESearchHost(),
-        loadKey: () =>
-          createKeyStore({ dir, safeStorage: getSafeStorage() }).load({
-            wrapKey,
-          }),
-        onOwnerKeyChanged: () => {
-          getE2EESearchHost().notifyIndexEvent(dir, { type: 'lost' });
-          loggers.e2eeSearch.info(
-            'index replaced',
-            summarizeError(new E2EESearchOwnerKeyChangedError())
-          );
-        },
-      }).finally(() => wrapKey?.fill(0));
-      if (!indexKey.persistent && indexKey.reason === 'keychain-timeout') {
+      let indexKey;
+      try {
+        indexKey = await loadOwnedIndexKey({
+          dir,
+          ownerKey,
+          host: getE2EESearchHost(),
+          loadKey: () =>
+            createKeyStore({ dir, safeStorage: getSafeStorage() }).load({
+              wrapKey,
+            }),
+          onOwnerKeyChanged: () => {
+            getE2EESearchHost().notifyIndexEvent(dir, { type: 'lost' });
+            loggers.e2eeSearch.info(
+              'index replaced',
+              summarizeError(new E2EESearchOwnerKeyChangedError())
+            );
+          },
+        });
+      } catch (error) {
+        if (!(error instanceof E2EESearchKeychainUnavailableError)) throw error;
+        const { reason } = error;
         loggers.e2eeSearch.warn(
-          'keychain did not answer in time, the index is memory-only'
+          'keychain cannot protect the index key, no index opened',
+          { reason }
         );
+        unavailableIndexes.set(dir, reason);
+        return { indexId: dir, result: e2eeSearchUnavailableResult(reason) };
+      } finally {
+        wrapKey?.fill(0);
       }
+      unavailableIndexes.delete(dir);
       // The worker and the host each keep their own copy of the index key,
       // so this one is zeroed when the open ends.
       const {
@@ -259,12 +273,7 @@ export const openE2EESearchIndex = async (
         );
       }
       loggers.e2eeSearch.info('index opened', { store });
-      encryptedAtRest.set(dir, result.encryptedAtRest);
-      const limit = indexLimitOf(
-        indexKey,
-        { store, fileStoreError, encryptedAtRest: result.encryptedAtRest },
-        indexLimits.get(dir)
-      );
+      const limit = indexLimitOf({ store, fileStoreError });
       indexLimits.set(dir, limit);
       return {
         indexId: dir,
@@ -312,8 +321,8 @@ const publishIndexStats = async (): Promise<void> => {
       host: getE2EESearchHost(),
       rootDir: getIndexRootDir(),
       serverUrls: select(({ servers }) => servers).map(({ url }) => url),
-      isEncryptedAtRest: (indexId) => encryptedAtRest.get(indexId),
       limitOf: (indexId) => indexLimits.get(indexId),
+      unavailable: unavailableIndexes,
     });
     if (request !== latestStatsRequest) return;
     dispatch({ type: E2EE_SEARCH_INDEX_STATS_UPDATED, payload: stats });

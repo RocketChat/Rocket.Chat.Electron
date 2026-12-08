@@ -334,14 +334,14 @@
         "messages_other": "{{count}} meddelanden",
         "onDisk": "{{size, byteSize}} på disk",
         "encrypted": "Krypterad på disk",
-        "memoryOnly": "Endast i minnet, inte sparad på disk",
-        "mixed": "Delvis krypterad på disk, delvis endast i minnet",
         "limit": {
-          "no-encryption": "Det här systemet kan inte kryptera filer åt appen, så sökindexet stannar i minnet och byggs om vid varje start. Sökningen fungerar ändå.",
-          "basic-text-backend": "Ingen systemnyckelring finns tillgänglig, så sökindexet stannar i minnet. Installera och lås upp gnome-keyring eller KWallet och starta om appen för att behålla det på disken. Sökningen fungerar ändå.",
-          "keychain-timeout": "Systemnyckelringen svarade inte i tid, så sökindexet stannar i minnet. Lås upp nyckelringen och starta om appen för att behålla det på disken. Sökningen fungerar ändå.",
-          "hard-coded-wrap": "Ingen systemnyckelring finns tillgänglig, så sökindexet stannar i minnet. Installera och lås upp gnome-keyring eller KWallet och starta om appen för att behålla det på disken. Sökningen fungerar ändå.",
           "native-module-unavailable": "Det snabba indexet kunde inte starta på det här systemet. Sökningen fungerar, men sparandet går långsammare."
+        },
+        "unavailable": {
+          "no-encryption": "Det här systemet kan inte kryptera filer åt appen, så lokal sökning är avstängd på den här datorn. Appen sparar inget sökindex utan kryptering.",
+          "basic-text-backend": "Ingen systemnyckelring finns tillgänglig, så lokal sökning är avstängd på den här datorn. Installera gnome-keyring eller KWallet, lås upp den och starta sedan om appen. Om appen inte känner igen ditt skrivbord startar du den med --password-store=gnome-libsecret.",
+          "keychain-timeout": "Systemnyckelringen svarade inte i tid, så lokal sökning är avstängd tills vidare. Lås upp nyckelringen, eller skapa den när systemet frågar, och läs sedan in arbetsytan igen.",
+          "hard-coded-wrap": "Ingen systemnyckelring finns tillgänglig, så lokal sökning är avstängd på den här datorn. Installera gnome-keyring eller KWallet, lås upp den och starta sedan om appen. Om appen inte känner igen ditt skrivbord startar du den med --password-store=gnome-libsecret."
         }
       },
       "clearPermittedScreenCaptureServers": {

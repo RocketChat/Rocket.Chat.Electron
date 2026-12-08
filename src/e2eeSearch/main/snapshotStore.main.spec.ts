@@ -27,7 +27,6 @@ const { DatabaseSync } = process.getBuiltinModule('node:sqlite');
 const NEEDLE = 'xylophonezebra';
 
 const persistentKey = (reset = false): IndexKey => ({
-  persistent: true,
   key: randomBytes(32),
   reset,
 });
@@ -185,20 +184,6 @@ describe('e2eeSearch snapshot store', () => {
       (await createSnapshotStore({ dir, indexKey }).load())!
     );
     expect(searchIds(restored)).toEqual(before);
-  });
-
-  it('writes nothing for a memory-only key', async () => {
-    const store = createSnapshotStore({
-      dir,
-      indexKey: {
-        persistent: false,
-        key: randomBytes(32),
-        reason: 'basic-text-backend',
-      },
-    });
-    await store.save(randomBytes(256));
-    expect(await readdir(dir)).toEqual([]);
-    expect(await store.load()).toBeUndefined();
   });
 
   it('discards the old snapshot after a key reset and starts empty', async () => {

@@ -465,14 +465,14 @@
         "messages_other": "{{count}} messages",
         "onDisk": "{{size, byteSize}} on disk",
         "encrypted": "Encrypted on disk",
-        "memoryOnly": "Memory only, not saved to disk",
-        "mixed": "Partly encrypted on disk, partly memory only",
         "limit": {
-          "no-encryption": "This system cannot encrypt files for the app, so the search index stays in memory and is rebuilt at each start. Search still works.",
-          "basic-text-backend": "No system keyring is available, so the search index stays in memory. Install and unlock gnome-keyring or KWallet, then restart the app, to keep it on disk. Search still works.",
-          "keychain-timeout": "The system keyring did not answer in time, so the search index stays in memory. Unlock the keyring and restart the app to keep it on disk. Search still works.",
-          "hard-coded-wrap": "No system keyring is available, so the search index stays in memory. Install and unlock gnome-keyring or KWallet, then restart the app, to keep it on disk. Search still works.",
           "native-module-unavailable": "The fast index could not start on this system. Search works, but saves are slower."
+        },
+        "unavailable": {
+          "no-encryption": "This system cannot encrypt files for the app, so local search is off on this computer. The app does not keep a search index without encryption.",
+          "basic-text-backend": "No system keyring is available, so local search is off on this computer. Install gnome-keyring or KWallet and unlock it, then restart the app. If the app does not recognize your desktop, start it with --password-store=gnome-libsecret.",
+          "keychain-timeout": "The system keyring did not answer in time, so local search is off for now. Unlock the keyring, or create it when the system asks, then reload the workspace.",
+          "hard-coded-wrap": "No system keyring is available, so local search is off on this computer. Install gnome-keyring or KWallet and unlock it, then restart the app. If the app does not recognize your desktop, start it with --password-store=gnome-libsecret."
         }
       },
       "clearPermittedScreenCaptureServers": {

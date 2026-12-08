@@ -227,14 +227,14 @@
         "messages_other": "{{count}} 条消息",
         "onDisk": "磁盘上 {{size, byteSize}}",
         "encrypted": "磁盘上已加密",
-        "memoryOnly": "仅保存在内存中，未保存到磁盘",
-        "mixed": "部分已加密保存在磁盘上，部分仅保存在内存中",
         "limit": {
-          "no-encryption": "此系统无法为应用加密文件，因此搜索索引保留在内存中，并在每次启动时重建。搜索仍可使用。",
-          "basic-text-backend": "没有可用的系统密钥环，因此搜索索引保留在内存中。请安装并解锁 gnome-keyring 或 KWallet，然后重启应用，以便将索引保存在磁盘上。搜索仍可使用。",
-          "keychain-timeout": "系统密钥环未在规定时间内响应，因此搜索索引保留在内存中。请解锁密钥环并重启应用，以便将索引保存在磁盘上。搜索仍可使用。",
-          "hard-coded-wrap": "没有可用的系统密钥环，因此搜索索引保留在内存中。请安装并解锁 gnome-keyring 或 KWallet，然后重启应用，以便将索引保存在磁盘上。搜索仍可使用。",
           "native-module-unavailable": "无法在此系统上启动快速索引。搜索可用，但保存会更慢。"
+        },
+        "unavailable": {
+          "no-encryption": "此系统无法为应用加密文件，因此此计算机上的本地搜索已关闭。应用不会保留未加密的搜索索引。",
+          "basic-text-backend": "没有可用的系统密钥环，因此此计算机上的本地搜索已关闭。请安装 gnome-keyring 或 KWallet 并解锁，然后重启应用。如果应用无法识别你的桌面环境，请使用 --password-store=gnome-libsecret 启动应用。",
+          "keychain-timeout": "系统密钥环未在规定时间内响应，因此本地搜索暂时关闭。请解锁密钥环，或在系统提示时创建密钥环，然后重新加载工作区。",
+          "hard-coded-wrap": "没有可用的系统密钥环，因此此计算机上的本地搜索已关闭。请安装 gnome-keyring 或 KWallet 并解锁，然后重启应用。如果应用无法识别你的桌面环境，请使用 --password-store=gnome-libsecret 启动应用。"
         }
       },
       "uiPreview": {

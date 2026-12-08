@@ -321,14 +321,14 @@
         "messages_many": "{{count}} de mensagens",
         "onDisk": "{{size, byteSize}} no disco",
         "encrypted": "Criptografado no disco",
-        "memoryOnly": "Só na memória, não salvo no disco",
-        "mixed": "Parte criptografada no disco, parte só na memória",
         "limit": {
-          "no-encryption": "Este sistema não consegue criptografar arquivos para o app, então o índice de busca fica na memória e é refeito a cada início. A busca continua funcionando.",
-          "basic-text-backend": "Nenhum chaveiro do sistema está disponível, então o índice de busca fica na memória. Instale e desbloqueie o gnome-keyring ou o KWallet e reinicie o app para mantê-lo no disco. A busca continua funcionando.",
-          "keychain-timeout": "O chaveiro do sistema não respondeu a tempo, então o índice de busca fica na memória. Desbloqueie o chaveiro e reinicie o app para mantê-lo no disco. A busca continua funcionando.",
-          "hard-coded-wrap": "Nenhum chaveiro do sistema está disponível, então o índice de busca fica na memória. Instale e desbloqueie o gnome-keyring ou o KWallet e reinicie o app para mantê-lo no disco. A busca continua funcionando.",
           "native-module-unavailable": "Não foi possível iniciar o índice rápido neste sistema. A busca funciona, mas os salvamentos são mais lentos."
+        },
+        "unavailable": {
+          "no-encryption": "Este sistema não consegue criptografar arquivos para o app, então a busca local está desligada neste computador. O app não mantém um índice de busca sem criptografia.",
+          "basic-text-backend": "Nenhum chaveiro do sistema está disponível, então a busca local está desligada neste computador. Instale o gnome-keyring ou o KWallet, desbloqueie-o e reinicie o app. Se o app não reconhecer o seu ambiente de trabalho, inicie-o com --password-store=gnome-libsecret.",
+          "keychain-timeout": "O chaveiro do sistema não respondeu a tempo, então a busca local está desligada por enquanto. Desbloqueie o chaveiro, ou crie-o quando o sistema pedir, e depois recarregue o workspace.",
+          "hard-coded-wrap": "Nenhum chaveiro do sistema está disponível, então a busca local está desligada neste computador. Instale o gnome-keyring ou o KWallet, desbloqueie-o e reinicie o app. Se o app não reconhecer o seu ambiente de trabalho, inicie-o com --password-store=gnome-libsecret."
         }
       },
       "clearPermittedScreenCaptureServers": {

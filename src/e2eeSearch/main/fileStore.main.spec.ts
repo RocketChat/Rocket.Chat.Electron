@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import {
   existsSync,
   mkdtempSync,
@@ -74,7 +74,7 @@ describe('E2EE search worker handler, encrypted file store', () => {
     args = {
       userId: 'u1',
       dir,
-      indexKey: { persistent: true, key: randomBytes(32), reset: false },
+      indexKey: { key: randomBytes(32), reset: false },
     };
   });
 
@@ -85,7 +85,7 @@ describe('E2EE search worker handler, encrypted file store', () => {
   it('keeps the index in an encrypted file across a reopen, with no plaintext in any file', async () => {
     const writer = handler();
     expect(await call(writer, 'open', [args])).toMatchObject({
-      encryptedAtRest: true,
+      store: 'file',
     });
     await call(writer, 'upsert', [docs('a')]);
     await call(writer, 'save');
@@ -123,7 +123,7 @@ describe('E2EE search worker handler, encrypted file store', () => {
 
     const other: WorkerOpenArgs = {
       ...args,
-      indexKey: { persistent: true, key: randomBytes(32), reset: false },
+      indexKey: { key: randomBytes(32), reset: false },
     };
     const second = handler();
     expect(await call(second, 'open', [other])).toMatchObject({
@@ -229,17 +229,6 @@ describe('E2EE search worker handler, encrypted file store', () => {
     );
   });
 
-  it('keeps the memory snapshot path for a memory-only key', async () => {
-    const h = handler();
-    await call(h, 'open', [
-      { ...args, indexKey: { ...args.indexKey, persistent: false } },
-    ]);
-    await call(h, 'upsert', [docs('a', 1)]);
-    await call(h, 'save');
-    await call(h, 'close');
-    expect(readdirSync(dir)).toEqual([]);
-  });
-
   describe('a file store that does not open', () => {
     let otherDir: string;
     beforeEach(() => {
@@ -317,73 +306,5 @@ describe('E2EE search worker handler, encrypted file store', () => {
         await closeIn(h, 'bad');
       }
     );
-  });
-
-  // A memory-only open (the dev switch, or no keychain for a
-  // while) leaves the encrypted index of a persistent key on disk.
-  describe('a memory-only open after a persistent index', () => {
-    const memoryOnly = () => ({
-      ...args,
-      indexKey: {
-        persistent: false as const,
-        key: randomBytes(32),
-        reason: 'no-encryption' as const,
-      },
-    });
-    const filesOf = () =>
-      Object.fromEntries(
-        readdirSync(dir).map((name) => [
-          name,
-          createHash('sha256')
-            .update(readFileSync(path.join(dir, name)))
-            .digest('hex'),
-        ])
-      );
-
-    it('keeps the snapshot of the snapshot store', async () => {
-      const snapshotHandler = () => createWorkerHandler({ DatabaseSync });
-      const first = snapshotHandler();
-      await call(first, 'open', [args]);
-      await call(first, 'upsert', [docs('a', 1)]);
-      await call(first, 'save');
-      await call(first, 'close');
-      const before = filesOf();
-      expect(Object.keys(before)).toEqual([SNAPSHOT_FILE_NAME]);
-
-      const memory = snapshotHandler();
-      await call(memory, 'open', [memoryOnly()]);
-      expect(await searchIds(memory, `a${NEEDLE}`)).toEqual([]);
-      await call(memory, 'upsert', [docs('m', 1)]);
-      await call(memory, 'save');
-      await call(memory, 'close');
-      expect(filesOf()).toEqual(before);
-
-      const again = snapshotHandler();
-      await call(again, 'open', [args]);
-      expect(await searchIds(again, `a${NEEDLE}`)).toEqual(['a0']);
-      await call(again, 'close');
-    });
-
-    it('keeps the database file of the file store', async () => {
-      const first = handler();
-      await call(first, 'open', [args]);
-      await call(first, 'upsert', [docs('a', 1)]);
-      await call(first, 'save');
-      await call(first, 'close');
-      const before = filesOf();
-      expect(Object.keys(before)).toContain(INDEX_DB_FILE_NAME);
-
-      const memory = handler();
-      await call(memory, 'open', [memoryOnly()]);
-      await call(memory, 'upsert', [docs('m', 1)]);
-      await call(memory, 'save');
-      await call(memory, 'close');
-      expect(filesOf()).toEqual(before);
-
-      const again = handler();
-      await call(again, 'open', [args]);
-      expect(await searchIds(again, `a${NEEDLE}`)).toEqual(['a0']);
-      await call(again, 'close');
-    });
   });
 });

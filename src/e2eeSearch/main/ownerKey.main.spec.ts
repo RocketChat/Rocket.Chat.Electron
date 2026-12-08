@@ -15,6 +15,7 @@ import type { SearchHost } from '../host';
 import {
   createKeyStore,
   E2EE_SEARCH_KEY_MISMATCH_ERROR_NAME,
+  E2EE_SEARCH_KEYCHAIN_UNAVAILABLE_ERROR_NAME,
   KEY_FILE_NAME,
 } from '../keyStore';
 import type { SafeStorageApi } from '../keyStore';
@@ -306,9 +307,14 @@ describe('E2EE search index and the owner E2EE key', () => {
     );
   });
 
-  it('writes no fingerprint for a memory-only index', async () => {
-    const indexId = await admit(openWith(newWrapKey, newOwnerKey, noKeychain));
-    expect(await hits(indexId)).toHaveLength(0);
+  it('writes no fingerprint and opens no index when the keychain is unavailable', async () => {
+    await expect(
+      admit(openWith(newWrapKey, newOwnerKey, noKeychain))
+    ).rejects.toMatchObject({
+      name: E2EE_SEARCH_KEYCHAIN_UNAVAILABLE_ERROR_NAME,
+      reason: 'no-encryption',
+    });
+    expect(host.indexIds()).toEqual([]);
     expect(existsSync(dir) ? readdirSync(dir) : []).toEqual([]);
   });
 });

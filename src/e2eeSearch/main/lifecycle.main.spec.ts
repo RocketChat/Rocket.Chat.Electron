@@ -28,7 +28,7 @@ import {
   userDirName,
 } from '../lifecycle';
 import { SNAPSHOT_FILE_NAME } from '../snapshotStore';
-import type { E2EESearchDoc } from '../types';
+import type { E2EESearchDoc, E2EESearchUnavailableReason } from '../types';
 import type { WorkerOpenArgs } from '../workerProtocol';
 import { createFakeWorkers } from './fakeWorkers';
 
@@ -61,7 +61,7 @@ describe('E2EE search server removal', () => {
   const openArgs = (dir: string, userId: string): WorkerOpenArgs => ({
     userId,
     dir,
-    indexKey: { persistent: true, key: keyOf(dir), reset: false },
+    indexKey: { key: keyOf(dir), reset: false },
   });
 
   const openWithDocs = async (serverDir: string, userId: string) => {
@@ -146,25 +146,24 @@ describe('E2EE search server removal', () => {
 });
 
 // Settings shows, for each server, how many messages its index holds, how
-// much disk it takes and whether it is encrypted on disk.
+// much disk it takes, and why the keychain refused its last open.
 describe('E2EE search index stats', () => {
   let root: string;
   let host: SearchHost;
-  const encryptedAtRest = new Map<string, boolean>();
+  const unavailable = new Map<string, E2EESearchUnavailableReason>();
   const urlA = 'https://a.example.com';
   const urlB = 'https://b.example.com';
 
-  const open = async (url: string, userId: string, persistent: boolean) => {
-    const dir = path.join(root, serverDirName(url), userId);
-    const key = randomBytes(32);
+  const indexIdOf = (url: string, userId: string) =>
+    path.join(root, serverDirName(url), userId);
+
+  const open = async (url: string, userId: string) => {
+    const dir = indexIdOf(url, userId);
     await host.open(dir, {
       userId,
       dir,
-      indexKey: persistent
-        ? { persistent: true, key, reset: false }
-        : { persistent: false, key, reason: 'basic-text-backend' },
+      indexKey: { key: randomBytes(32), reset: false },
     });
-    encryptedAtRest.set(dir, persistent);
     return dir;
   };
 
@@ -173,7 +172,7 @@ describe('E2EE search index stats', () => {
       host,
       rootDir: root,
       serverUrls,
-      isEncryptedAtRest: (indexId) => encryptedAtRest.get(indexId),
+      unavailable,
     });
 
   const sizeOf = (dir: string) =>
@@ -185,7 +184,7 @@ describe('E2EE search index stats', () => {
   beforeEach(() => {
     root = mkdtempSync(path.join(tmpdir(), 'e2ee-stats-'));
     host = createSearchHost({ spawn: createFakeWorkers().spawn });
-    encryptedAtRest.clear();
+    unavailable.clear();
   });
 
   afterEach(async () => {
@@ -193,10 +192,10 @@ describe('E2EE search index stats', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  it('reports docs, disk size and at-rest state for each server', async () => {
-    const userA = await open(urlA, 'user-1', true);
+  it('reports docs and disk size for each server', async () => {
+    const userA = await open(urlA, 'user-1');
     await host.call(userA, 'upsert', docs(20));
-    const userB = await open(urlB, 'user-1', false);
+    const userB = await open(urlB, 'user-1');
     await host.call(userB, 'upsert', docs(7));
     await host.flush();
 
@@ -206,23 +205,21 @@ describe('E2EE search index stats', () => {
         users: 1,
         docs: 20,
         bytesOnDisk: sizeOf(userA),
-        atRest: 'encrypted',
       },
       {
         serverUrl: urlB,
         users: 1,
         docs: 7,
-        bytesOnDisk: 0,
-        atRest: 'memory-only',
+        bytesOnDisk: sizeOf(userB),
       },
     ]);
     expect(sizeOf(userA)).toBeGreaterThan(0);
   });
 
-  it('adds the users of one server and reports a mixed at-rest state', async () => {
-    const user1 = await open(urlA, 'user-1', true);
+  it('adds the users of one server', async () => {
+    const user1 = await open(urlA, 'user-1');
     await host.call(user1, 'upsert', docs(3));
-    const user2 = await open(urlA, 'user-2', false);
+    const user2 = await open(urlA, 'user-2');
     await host.call(user2, 'upsert', docs(4));
     await host.flush();
 
@@ -231,8 +228,38 @@ describe('E2EE search index stats', () => {
       serverUrl: urlA,
       users: 2,
       docs: 7,
-      atRest: 'mixed',
     });
+  });
+
+  // A refused open leaves no folder. Only a server of the app shows it.
+  it('reports the reason of a refused open of a known server', async () => {
+    const userA = await open(urlA, 'user-1');
+    await host.call(userA, 'upsert', docs(2));
+    await host.flush();
+    unavailable.set(indexIdOf(urlA, 'user-2'), 'keychain-timeout');
+    unavailable.set(indexIdOf(urlB, 'user-1'), 'basic-text-backend');
+    unavailable.set(
+      indexIdOf('https://gone.example.com', 'u'),
+      'no-encryption'
+    );
+
+    expect(await collect([urlA, urlB])).toEqual([
+      {
+        serverUrl: urlA,
+        users: 1,
+        docs: 2,
+        bytesOnDisk: sizeOf(userA),
+        unavailable: 'keychain-timeout',
+      },
+      {
+        serverUrl: urlB,
+        users: 0,
+        docs: undefined,
+        bytesOnDisk: 0,
+        unavailable: 'basic-text-backend',
+      },
+    ]);
+    expect(existsSync(indexIdOf(urlB, 'user-1'))).toBe(false);
   });
 
   it('reports a folder of an earlier run with no open index and no known server', async () => {
@@ -246,7 +273,6 @@ describe('E2EE search index stats', () => {
         users: 1,
         docs: undefined,
         bytesOnDisk: 300,
-        atRest: 'encrypted',
       },
     ]);
   });
@@ -278,7 +304,7 @@ describe('E2EE search one user index per server', () => {
   const openArgs = (dir: string, userId: string): WorkerOpenArgs => ({
     userId,
     dir,
-    indexKey: { persistent: true, key: keyOf(dir), reset: false },
+    indexKey: { key: keyOf(dir), reset: false },
   });
 
   // Like openE2EESearchIndex: the key store makes the folder, then the
@@ -291,16 +317,10 @@ describe('E2EE search one user index per server', () => {
     return dir;
   };
 
-  const openInMemory = (serverDir: string, userId: string) => async () => {
+  // A snapshot index has no folder before its first save.
+  const openWithoutFolder = (serverDir: string, userId: string) => async () => {
     const dir = path.join(serverDir, userId);
-    await host.open(dir, {
-      ...openArgs(dir, userId),
-      indexKey: {
-        persistent: false,
-        key: randomBytes(32),
-        reason: 'no-encryption',
-      },
-    });
+    await host.open(dir, openArgs(dir, userId));
     return dir;
   };
 
@@ -359,10 +379,18 @@ describe('E2EE search one user index per server', () => {
     expect(existsSync(userA)).toBe(false);
   });
 
-  it('replaces a memory-only index of another user', async () => {
+  it('replaces an open index of another user that has no folder yet', async () => {
     const limiter = createUserIndexLimiter({ host });
-    await limiter.admit(serverA, 'user-a', openInMemory(serverA, 'user-a'));
-    await limiter.admit(serverA, 'user-b', openInMemory(serverA, 'user-b'));
+    await limiter.admit(
+      serverA,
+      'user-a',
+      openWithoutFolder(serverA, 'user-a')
+    );
+    await limiter.admit(
+      serverA,
+      'user-b',
+      openWithoutFolder(serverA, 'user-b')
+    );
     expect(host.indexIds()).toEqual([path.join(serverA, 'user-b')]);
   });
 
@@ -660,7 +688,7 @@ describe('E2EE search user folders', () => {
       await host.open(dir, {
         userId,
         dir,
-        indexKey: { persistent: true, key: randomBytes(32), reset: false },
+        indexKey: { key: randomBytes(32), reset: false },
       });
       return dir;
     };

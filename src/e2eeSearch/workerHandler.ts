@@ -42,17 +42,14 @@ type OpenIndex = {
   db: DatabaseSync;
   store: WorkerOpenResult['store'];
   fileStoreError: FileStoreError;
-  // From the key of the open that made the index. A later open with another
-  // key does not change where the index lives.
-  encryptedAtRest: boolean;
   engine: SearchEngine;
   save: () => Promise<void>;
 };
 
 type WorkerHandlerOptions = {
   DatabaseSync: typeof DatabaseSync;
-  // The page-encrypted file store (fileStore.ts). When set, a persistent
-  // key opens `index.db` with this function, and a save is a WAL checkpoint
+  // The page-encrypted file store (fileStore.ts). When set, an open opens
+  // `index.db` with this function, and a save is a WAL checkpoint
   // of the changed pages. Without it, the database lives in memory and a
   // save writes the whole encrypted snapshot.
   openEncryptedFile?: (file: string, key: Buffer) => DatabaseSync;
@@ -123,13 +120,11 @@ export const createWorkerHandler = (options: WorkerHandlerOptions) => {
     // reopen from the snapshot would drop the docs not saved yet.
     const current = indexes.get(indexId);
     if (current) {
-      // An index sealed at rest opens again only with its own key. A keychain
-      // that failed or timed out gives a memory-only or new key.
+      // An open index opens again only with its own key. A key file that
+      // the keychain could not unwrap gives a new key.
       const own = indexKeys.get(indexId);
       if (
-        current.encryptedAtRest &&
         !(
-          indexKey.persistent &&
           own?.length === indexKey.key.length &&
           timingSafeEqual(own, indexKey.key)
         )
@@ -138,7 +133,6 @@ export const createWorkerHandler = (options: WorkerHandlerOptions) => {
       }
       return withStore(current.store, current.fileStoreError, {
         schemaVersion: current.engine.schemaVersion,
-        encryptedAtRest: current.encryptedAtRest,
       });
     }
     // Structured clone turns the Buffer into a plain Uint8Array.
@@ -167,7 +161,7 @@ export const createWorkerHandler = (options: WorkerHandlerOptions) => {
       onRejected: () => lostIndexes.add(indexId),
     });
     const { openEncryptedFile } = options;
-    if (openEncryptedFile && key.persistent && !fileStoreErrorOf(dir)) {
+    if (openEncryptedFile && !fileStoreErrorOf(dir)) {
       const db = await openFileDb({
         indexId,
         dir,
@@ -214,13 +208,11 @@ export const createWorkerHandler = (options: WorkerHandlerOptions) => {
         db,
         store: 'snapshot',
         fileStoreError,
-        encryptedAtRest: key.persistent,
         engine,
         save: () => store.save(serializeDatabase(db)),
       });
       return withStore('snapshot', fileStoreError, {
         schemaVersion: engine.schemaVersion,
-        encryptedAtRest: key.persistent,
       });
     } catch (error) {
       db.close();
@@ -302,13 +294,11 @@ export const createWorkerHandler = (options: WorkerHandlerOptions) => {
         db,
         store: 'file',
         fileStoreError: undefined,
-        encryptedAtRest: true,
         engine,
         save: async () => checkpointIndexFile(db),
       });
       return withStore('file', undefined, {
         schemaVersion: engine.schemaVersion,
-        encryptedAtRest: true,
       });
     } catch (error) {
       db.close();

@@ -132,7 +132,7 @@ describe('E2EE search: no plaintext-derived data on disk', () => {
     const openArgs: WorkerOpenArgs = {
       userId: 'me',
       dir: indexDir,
-      indexKey: { persistent: true, key, reset: false },
+      indexKey: { key, reset: false },
     };
 
     let nextId = 0;
@@ -163,7 +163,7 @@ describe('E2EE search: no plaintext-derived data on disk', () => {
 
     const writer = createWorkerHandler({ DatabaseSync });
     expect(await call(writer, 'open', [openArgs])).toMatchObject({
-      encryptedAtRest: true,
+      store: 'snapshot',
     });
     await call(writer, 'upsert', [
       [

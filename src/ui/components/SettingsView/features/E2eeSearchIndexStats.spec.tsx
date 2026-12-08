@@ -42,16 +42,15 @@ describe('E2eeSearchIndexStats', () => {
     });
   });
 
-  it('shows docs, size and at-rest state for each server', () => {
+  it('shows docs, size and the encryption on disk for each server', () => {
     stats = [
       {
         serverUrl: 'https://a.example.com',
         users: 1,
         docs: 20,
         bytesOnDisk: 4096,
-        atRest: 'encrypted',
       },
-      { users: 1, bytesOnDisk: 300, atRest: 'memory-only' },
+      { users: 1, bytesOnDisk: 300 },
     ];
     render(<E2eeSearchIndexStats />);
 
@@ -63,7 +62,7 @@ describe('E2eeSearchIndexStats', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(`${key}.removedServer`)).toBeInTheDocument();
     expect(
-      screen.getByText(`${key}.onDisk {"size":300} · ${key}.memoryOnly`)
+      screen.getByText(`${key}.onDisk {"size":300} · ${key}.encrypted`)
     ).toBeInTheDocument();
   });
 
@@ -75,7 +74,6 @@ describe('E2eeSearchIndexStats', () => {
         serverUrl: 'https://a.example.com',
         users: 1,
         bytesOnDisk: 4096,
-        atRest: 'encrypted',
       },
     ];
     render(<E2eeSearchIndexStats />);
@@ -127,29 +125,45 @@ describe('E2eeSearchIndexStats', () => {
     expect(screen.getByText(`${key}.empty`)).toBeInTheDocument();
   });
 
+  it('tells the user what to do when the native module did not load', () => {
+    stats = [
+      {
+        serverUrl: 'https://a.example.com',
+        users: 1,
+        docs: 3,
+        bytesOnDisk: 10,
+        store: 'snapshot',
+        limitedReason: 'native-module-unavailable',
+      },
+    ];
+    render(<E2eeSearchIndexStats />);
+    expect(
+      screen.getByText(`${key}.limit.native-module-unavailable`)
+    ).toBeInTheDocument();
+  });
+
   it.each([
     'no-encryption',
     'basic-text-backend',
     'keychain-timeout',
     'hard-coded-wrap',
-    'native-module-unavailable',
   ] as const)(
-    'tells the user what to do when the index is limited by %s',
-    (limitedReason) => {
+    'warns that local search is off and how to fix it for %s',
+    (unavailable) => {
       stats = [
         {
           serverUrl: 'https://a.example.com',
-          users: 1,
-          docs: 3,
-          bytesOnDisk: 10,
-          atRest: 'memory-only',
-          limitedReason,
+          users: 0,
+          bytesOnDisk: 0,
+          unavailable,
         },
       ];
       render(<E2eeSearchIndexStats />);
       expect(
-        screen.getByText(`${key}.limit.${limitedReason}`)
+        screen.getByText(`${key}.unavailable.${unavailable}`)
       ).toBeInTheDocument();
+      // No index exists, so no line claims one on disk.
+      expect(screen.queryByText(new RegExp(`${key}.encrypted`))).toBeNull();
     }
   );
 
@@ -160,10 +174,10 @@ describe('E2eeSearchIndexStats', () => {
         users: 1,
         docs: 3,
         bytesOnDisk: 10,
-        atRest: 'encrypted',
       },
     ];
     render(<E2eeSearchIndexStats />);
     expect(screen.queryByText(new RegExp(`${key}.limit`))).toBeNull();
+    expect(screen.queryByText(new RegExp(`${key}.unavailable`))).toBeNull();
   });
 });

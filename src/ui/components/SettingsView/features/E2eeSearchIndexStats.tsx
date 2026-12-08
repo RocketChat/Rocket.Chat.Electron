@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 
 import type {
-  E2EESearchLimitReason,
   E2EESearchServerIndexStats,
+  E2EESearchUnavailableReason,
 } from '../../../../e2eeSearch/types';
 import { dispatch } from '../../../../store';
 import type { RootState } from '../../../../store/rootReducer';
@@ -15,22 +15,15 @@ type E2eeSearchIndexStatsProps = {
   className?: string;
 };
 
-const atRestKeys: Record<E2EESearchServerIndexStats['atRest'], string> = {
-  'encrypted': 'settings.options.e2eeSearchIndexStats.encrypted',
-  'memory-only': 'settings.options.e2eeSearchIndexStats.memoryOnly',
-  'mixed': 'settings.options.e2eeSearchIndexStats.mixed',
-};
-
-const limitKeys: Record<E2EESearchLimitReason, string> = {
-  'no-encryption': 'settings.options.e2eeSearchIndexStats.limit.no-encryption',
+const unavailableKeys: Record<E2EESearchUnavailableReason, string> = {
+  'no-encryption':
+    'settings.options.e2eeSearchIndexStats.unavailable.no-encryption',
   'basic-text-backend':
-    'settings.options.e2eeSearchIndexStats.limit.basic-text-backend',
+    'settings.options.e2eeSearchIndexStats.unavailable.basic-text-backend',
   'keychain-timeout':
-    'settings.options.e2eeSearchIndexStats.limit.keychain-timeout',
+    'settings.options.e2eeSearchIndexStats.unavailable.keychain-timeout',
   'hard-coded-wrap':
-    'settings.options.e2eeSearchIndexStats.limit.hard-coded-wrap',
-  'native-module-unavailable':
-    'settings.options.e2eeSearchIndexStats.limit.native-module-unavailable',
+    'settings.options.e2eeSearchIndexStats.unavailable.hard-coded-wrap',
 };
 
 // While the view is shown, the stats are asked for again at this rate, so the
@@ -87,20 +80,30 @@ export const E2eeSearchIndexStats = (props: E2eeSearchIndexStatsProps) => {
               {server.serverUrl ??
                 t('settings.options.e2eeSearchIndexStats.removedServer')}
             </Box>
-            <Box fontScale='c1' color='hint'>
-              {[
-                countOf(server),
-                t('settings.options.e2eeSearchIndexStats.onDisk', {
-                  size: server.bytesOnDisk,
-                }),
-                t(atRestKeys[server.atRest]),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </Box>
+            {/* A server whose open was refused can have no index. */}
+            {server.users > 0 && (
+              <Box fontScale='c1' color='hint'>
+                {[
+                  countOf(server),
+                  t('settings.options.e2eeSearchIndexStats.onDisk', {
+                    size: server.bytesOnDisk,
+                  }),
+                  t('settings.options.e2eeSearchIndexStats.encrypted'),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </Box>
+            )}
             {server.limitedReason && (
               <Box fontScale='c1' color='hint'>
-                {t(limitKeys[server.limitedReason])}
+                {t(
+                  'settings.options.e2eeSearchIndexStats.limit.native-module-unavailable'
+                )}
+              </Box>
+            )}
+            {server.unavailable && (
+              <Box fontScale='c1' color='status-font-on-warning'>
+                {t(unavailableKeys[server.unavailable])}
               </Box>
             )}
           </Box>

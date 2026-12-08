@@ -316,14 +316,14 @@
         "messages_many": "{{count}} de messages",
         "onDisk": "{{size, byteSize}} sur le disque",
         "encrypted": "Chiffré sur le disque",
-        "memoryOnly": "En mémoire uniquement, non enregistré sur le disque",
-        "mixed": "En partie chiffré sur le disque, en partie en mémoire uniquement",
         "limit": {
-          "no-encryption": "Ce système ne peut pas chiffrer de fichiers pour l'application. L'index de recherche reste donc en mémoire et est reconstruit à chaque démarrage. La recherche continue de fonctionner.",
-          "basic-text-backend": "Aucun trousseau du système n'est disponible. L'index de recherche reste donc en mémoire. Installez et déverrouillez gnome-keyring ou KWallet, puis redémarrez l'application pour le conserver sur le disque. La recherche continue de fonctionner.",
-          "keychain-timeout": "Le trousseau du système n'a pas répondu à temps. L'index de recherche reste donc en mémoire. Déverrouillez le trousseau et redémarrez l'application pour le conserver sur le disque. La recherche continue de fonctionner.",
-          "hard-coded-wrap": "Aucun trousseau du système n'est disponible. L'index de recherche reste donc en mémoire. Installez et déverrouillez gnome-keyring ou KWallet, puis redémarrez l'application pour le conserver sur le disque. La recherche continue de fonctionner.",
           "native-module-unavailable": "L'index rapide n'a pas pu démarrer sur ce système. La recherche fonctionne, mais les enregistrements sont plus lents."
+        },
+        "unavailable": {
+          "no-encryption": "Ce système ne peut pas chiffrer de fichiers pour l'application. La recherche locale est donc désactivée sur cet ordinateur. L'application ne conserve pas d'index de recherche sans chiffrement.",
+          "basic-text-backend": "Aucun trousseau du système n'est disponible. La recherche locale est donc désactivée sur cet ordinateur. Installez gnome-keyring ou KWallet, déverrouillez-le, puis redémarrez l'application. Si l'application ne reconnaît pas votre bureau, lancez-la avec --password-store=gnome-libsecret.",
+          "keychain-timeout": "Le trousseau du système n'a pas répondu à temps. La recherche locale est donc désactivée pour le moment. Déverrouillez le trousseau, ou créez-le quand le système le demande, puis rechargez l'espace de travail.",
+          "hard-coded-wrap": "Aucun trousseau du système n'est disponible. La recherche locale est donc désactivée sur cet ordinateur. Installez gnome-keyring ou KWallet, déverrouillez-le, puis redémarrez l'application. Si l'application ne reconnaît pas votre bureau, lancez-la avec --password-store=gnome-libsecret."
         }
       },
       "clearPermittedScreenCaptureServers": {

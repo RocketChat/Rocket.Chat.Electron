@@ -35,7 +35,7 @@ const fixture = () => {
     fetchOwnerKey: async () => null,
     openIndex: async (serverUrl, userId) => ({
       indexId: `${serverUrl}${userId}`,
-      result: { schemaVersion: 2, encryptedAtRest: true },
+      result: { schemaVersion: 2 },
     }),
     call,
     close,
@@ -143,7 +143,7 @@ it('rejects an old owner-key lookup before it can reopen and close a newer sessi
     .mockResolvedValue(null);
   const openIndex = jest.fn(async () => ({
     indexId: 'shared',
-    result: { schemaVersion: 2, encryptedAtRest: true },
+    result: { schemaVersion: 2 },
   }));
   const close = jest.fn(async () => undefined);
   const handle = createE2EESearchIpcHandler({
@@ -176,7 +176,7 @@ it('rejects an old owner-key lookup before it can reopen and close a newer sessi
 it('does not close a shared index when a superseded open returns after the current session', async () => {
   const opened = {
     indexId: 'shared',
-    result: { schemaVersion: 2, encryptedAtRest: true },
+    result: { schemaVersion: 2 },
   };
   let finish!: (value: typeof opened) => void;
   let started!: () => void;

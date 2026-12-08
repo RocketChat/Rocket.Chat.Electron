@@ -9,6 +9,7 @@ import path from 'node:path';
 
 import { INDEX_DB_FILE_NAME, removeIndexFiles } from './indexFiles';
 import { removeStaleTempFiles, SNAPSHOT_FILE_NAME } from './snapshotStore';
+import type { E2EESearchUnavailableReason } from './types';
 import {
   E2EE_SEARCH_KEY_MISMATCH_ERROR_NAME,
   WRAP_KEY_BYTES,
@@ -47,37 +48,31 @@ export type SafeStorageApi = Pick<
   | 'getSelectedStorageBackend'
 >;
 
-export type MemoryOnlyReason =
-  | 'no-encryption'
-  | 'basic-text-backend'
-  | 'keychain-timeout'
-  // The keychain wrapped the key with Chromium's hard-coded password (Linux
-  // `v10`), for example after the user cancelled the keyring prompt.
-  | 'hard-coded-wrap';
+export const E2EE_SEARCH_KEYCHAIN_UNAVAILABLE_ERROR_NAME =
+  'E2EESearchKeychainUnavailableError';
+
+// The OS keychain cannot protect the index key, so no index opens. Nothing
+// remembers it: the next load asks the keychain again.
+export class E2EESearchKeychainUnavailableError extends Error {
+  constructor(readonly reason: E2EESearchUnavailableReason) {
+    super(`E2EE search keychain is unavailable: ${reason}`);
+    this.name = E2EE_SEARCH_KEYCHAIN_UNAVAILABLE_ERROR_NAME;
+  }
+}
 
 // A keychain call can wait for the user with no limit, for
 // example while GNOME shows the prompt that creates a default keyring. After
-// this time the open goes on with a memory-only key, and a late answer of the
+// this time the load fails with `keychain-timeout`, and a late answer of the
 // keychain writes and removes nothing.
 export const KEYCHAIN_TIMEOUT_MS = 10_000;
 
-export type IndexKey =
-  | {
-      // The key is wrapped by the OS keychain in `key.bin`. The index can be
-      // saved to disk as an encrypted snapshot.
-      persistent: true;
-      key: Buffer;
-      // True when an old `key.bin` could not be unwrapped and a new key
-      // replaced it. Snapshots made with the old key cannot be read anymore.
-      reset: boolean;
-    }
-  | {
-      // No real keychain. The key exists only in memory, and the index must
-      // not be written to disk.
-      persistent: false;
-      key: Buffer;
-      reason: MemoryOnlyReason;
-    };
+// The key is wrapped by the OS keychain in `key.bin`.
+export type IndexKey = {
+  key: Buffer;
+  // True when an old `key.bin` could not be unwrapped and a new key
+  // replaced it. Snapshots made with the old key cannot be read anymore.
+  reset: boolean;
+};
 
 export type LoadOptions = {
   // 32 bytes from the web client. Never the raw E2EE private key.
@@ -99,7 +94,7 @@ type KeyStoreOptions = {
   keychainTimeoutMs?: number;
 };
 
-// Resolves to `onTimeout()` when `work` does not settle in time. `work` gets
+// Settles like `onTimeout()` when `work` does not settle in time. `work` gets
 // a function that tells it whether the time ran out, so it can skip its
 // writes.
 const withTimeLimit = async <T>(
@@ -115,7 +110,7 @@ const withTimeLimit = async <T>(
       new Promise<T>((resolve) => {
         timer = setTimeout(() => {
           timedOut = true;
-          resolve(onTimeout());
+          resolve(Promise.resolve().then(onTimeout));
         }, ms);
       }),
     ]);
@@ -197,12 +192,14 @@ export const createKeyStore = ({
 }: KeyStoreOptions): KeyStore => {
   const keyFile = path.join(dir, KEY_FILE_NAME);
 
-  const memoryOnlyReason = async (): Promise<MemoryOnlyReason | undefined> => {
+  const unavailableReason = async (): Promise<
+    E2EESearchUnavailableReason | undefined
+  > => {
     if (!(await safeStorage.isAsyncEncryptionAvailable())) {
       return 'no-encryption';
     }
     // On Linux without a secret service, Chromium encrypts with a hard-coded
-    // password. That is not encryption at rest, so the key must not persist.
+    // password. That is not encryption at rest, so no index opens.
     if (
       platform === 'linux' &&
       ['basic_text', 'unknown'].includes(
@@ -289,9 +286,9 @@ export const createKeyStore = ({
     wrapKey: Buffer | undefined,
     timedOut: () => boolean
   ): Promise<IndexKey> => {
-    const reason = await memoryOnlyReason();
+    const reason = await unavailableReason();
     if (reason) {
-      // The index files stay on disk for a later persistent load.
+      // The index files stay on disk for a later load with the keychain.
       // A key file that anyone can unwrap must not stay with
       // them. Only Linux has such a wrap.
       const wrapped =
@@ -299,11 +296,7 @@ export const createKeyStore = ({
       if (wrapped && isHardCodedWrap(wrapped) && !timedOut()) {
         await discardHardCodedWrap();
       }
-      return {
-        persistent: false,
-        key: randomBytes(INDEX_KEY_BYTES),
-        reason,
-      };
+      throw new E2EESearchKeychainUnavailableError(reason);
     }
 
     const wrapped = await readIfExists(keyFile);
@@ -312,32 +305,24 @@ export const createKeyStore = ({
       !isHardCodedWrap(wrapped) &&
       (await unwrap(wrapped, wrapKey, timedOut));
     if (existing === 'hard-coded-wrap') {
-      return {
-        persistent: false,
-        key: randomBytes(INDEX_KEY_BYTES),
-        reason: 'hard-coded-wrap',
-      };
+      throw new E2EESearchKeychainUnavailableError('hard-coded-wrap');
     }
     if (existing) {
-      return { persistent: true, key: existing, reset: false };
+      return { key: existing, reset: false };
     }
 
     const key = randomBytes(INDEX_KEY_BYTES);
     const written = await wrapAndWrite(key, wrapKey, timedOut);
     if (written !== 'written') {
+      key.fill(0);
       if (wrapped && isHardCodedWrap(wrapped) && !timedOut()) {
         await discardHardCodedWrap();
       }
-      return {
-        persistent: false,
-        key,
-        reason:
-          written === 'hard-coded-wrap'
-            ? 'hard-coded-wrap'
-            : 'basic-text-backend',
-      };
+      throw new E2EESearchKeychainUnavailableError(
+        written === 'hard-coded-wrap' ? 'hard-coded-wrap' : 'keychain-timeout'
+      );
     }
-    return { persistent: true, key, reset: wrapped !== undefined };
+    return { key, reset: wrapped !== undefined };
   };
 
   return {
@@ -345,15 +330,12 @@ export const createKeyStore = ({
       if (wrapKey && wrapKey.length !== WRAP_KEY_BYTES) {
         throw new Error('wrap key must be 32 bytes');
       }
-      // A new random key, never the one that the late keychain call holds.
       return withTimeLimit(
         keychainTimeoutMs,
         (timedOut) => loadWithKeychain(wrapKey, timedOut),
-        () => ({
-          persistent: false,
-          key: randomBytes(INDEX_KEY_BYTES),
-          reason: 'keychain-timeout',
-        })
+        () => {
+          throw new E2EESearchKeychainUnavailableError('keychain-timeout');
+        }
       );
     },
 

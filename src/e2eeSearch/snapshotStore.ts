@@ -128,7 +128,7 @@ export const createSnapshotStore = ({
 }: SnapshotStoreOptions): SnapshotStore => {
   const file = path.join(dir, SNAPSHOT_FILE_NAME);
   // A new key cannot read a snapshot made with the old key. Discard it once.
-  let discardOld = indexKey.persistent && indexKey.reset;
+  let discardOld = indexKey.reset;
 
   const remove = async () => {
     await rm(file, { force: true });
@@ -137,11 +137,6 @@ export const createSnapshotStore = ({
 
   return {
     async load() {
-      // A memory-only key cannot read the snapshot of a persistent key, and
-      // it never writes one. The snapshot stays for the next persistent open.
-      // The key store removes a key file that anyone can
-      // unwrap, so the file stays encrypted.
-      if (!indexKey.persistent) return undefined;
       await removeStaleTempFiles(dir);
       if (discardOld) {
         discardOld = false;
@@ -170,7 +165,6 @@ export const createSnapshotStore = ({
     },
 
     async save(plain) {
-      if (!indexKey.persistent) return;
       discardOld = false;
       await mkdir(dir, { recursive: true, mode: 0o700 });
       // Write a temporary file, then rename it. A crash leaves the last good

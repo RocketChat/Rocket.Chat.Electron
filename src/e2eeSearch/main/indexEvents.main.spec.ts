@@ -17,7 +17,7 @@ it('reports worker loss and resets saved crawler checkpoints before recovery', a
     await host.open(root, {
       userId: 'user',
       dir: root,
-      indexKey: { persistent: true, key: randomBytes(32), reset: false },
+      indexKey: { key: randomBytes(32), reset: false },
     });
     host.onIndexEvent(root, received);
     await host.call(root, 'setRoomState', 'room', { backfillDone: true });
@@ -53,7 +53,7 @@ it('clears an active index and its checkpoints without revoking recovery access'
     await host.open(root, {
       userId: 'user',
       dir: root,
-      indexKey: { persistent: true, key: randomBytes(32), reset: false },
+      indexKey: { key: randomBytes(32), reset: false },
     });
     const doc = {
       id: 'before-clear',
@@ -149,8 +149,8 @@ it.each(['close', 'switch'] as const)(
         result: (await host.open(indexId(userId), {
           userId,
           dir: indexId(userId),
-          indexKey: { persistent: true, key: randomBytes(32), reset: false },
-        })) as { schemaVersion: number; encryptedAtRest: boolean },
+          indexKey: { key: randomBytes(32), reset: false },
+        })) as { schemaVersion: number },
       }),
       call: host.call,
       close: (id) => {
@@ -210,7 +210,7 @@ it('isolates index listeners and removes them on unsubscribe', async () => {
       await host.open(dir, {
         userId: 'user',
         dir,
-        indexKey: { persistent: true, key: randomBytes(32), reset: false },
+        indexKey: { key: randomBytes(32), reset: false },
       });
     }
     const received = jest.fn();

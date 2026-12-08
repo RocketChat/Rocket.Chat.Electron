@@ -12,13 +12,19 @@ import {
   E2EE_SEARCH_GENERIC_ERROR,
   E2EE_SEARCH_LOCKED_ERROR,
   E2EE_SEARCH_LOCKED_RESULT,
+  e2eeSearchUnavailableResult,
   MAX_CALLS_IN_FLIGHT_PER_WEBVIEW,
 } from '../ipc';
 import type { E2EESearchSender } from '../ipc';
 import type { OwnerKeyFingerprint } from '../ownerKey';
 import { e2eeSearch } from '../preload';
+import { SCHEMA_VERSION } from '../schema';
 import { SETTINGS_BRIDGE_METHODS } from '../settingsBridge';
-import type { E2EESearchDoc, E2EESearchHit } from '../types';
+import type {
+  E2EESearchDoc,
+  E2EESearchHit,
+  E2EESearchUnavailableReason,
+} from '../types';
 import {
   E2EESearchInputError,
   MAX_BATCH_BODY_LENGTH,
@@ -106,6 +112,8 @@ describe('E2EE search IPC handler', () => {
   let openedWrapKeys: Array<Buffer | undefined>;
   // When set, openIndex fails with it, like a limiter that refuses the open.
   let openIndexError: Error | undefined;
+  // When set, openIndex answers like a keychain that cannot protect the key.
+  let openIndexUnavailable: E2EESearchUnavailableReason | undefined;
   // The owner key fingerprint that each openIndex call got.
   let ownerKeys: OwnerKeyFingerprint[];
   // What the server says about the E2EE public key of each user. A user
@@ -151,6 +159,7 @@ describe('E2EE search IPC handler', () => {
     wrapKeys = [];
     openedWrapKeys = [];
     openIndexError = undefined;
+    openIndexUnavailable = undefined;
     ownerKeys = [];
     serverOwnerKeys = new Map();
     ownerKeyChecks = [];
@@ -186,11 +195,16 @@ describe('E2EE search IPC handler', () => {
           createHash('sha256').update(serverUrl).digest('hex'),
           userId
         );
+        if (openIndexUnavailable) {
+          return {
+            indexId: dir,
+            result: e2eeSearchUnavailableResult(openIndexUnavailable),
+          };
+        }
         const result = await host.open(dir, {
           userId,
           dir,
           indexKey: {
-            persistent: true,
             key: Buffer.from(stableKey),
             reset: false,
           },
@@ -277,6 +291,34 @@ describe('E2EE search IPC handler', () => {
     await handle(webview, 'close');
     expect(handleEvent.isIndexOpen(indexId)).toBe(false);
     expect(statusChanges).toBe(3);
+  });
+
+  // The keychain cannot protect the index key: the open answers
+  // `unavailable`, and the page has no index until a later open works.
+  it('keeps no session after an unavailable open, and opens on the next try', async () => {
+    const webview = createSender(97);
+    servers.set(webview.id, SERVER_A);
+    const indexId = userIndexDir(SERVER_A, 'userA');
+    await handle(webview, 'open', { userId: 'userA' });
+    expect(handleEvent.isIndexOpen(indexId)).toBe(true);
+
+    openIndexUnavailable = 'keychain-timeout';
+    await expect(handle(webview, 'open', { userId: 'userA' })).resolves.toEqual(
+      { schemaVersion: SCHEMA_VERSION, unavailable: 'keychain-timeout' }
+    );
+    expect(handleEvent.isIndexOpen(indexId)).toBe(false);
+    const search = handle(webview, 'search', { text: NEEDLE });
+    await expect(search).rejects.toThrow('E2EE search index is not open');
+    await search.catch((error) => expect(isExpectedError(error)).toBe(true));
+    await expect(
+      handle(webview, 'upsert', [doc('m1', 'text')])
+    ).rejects.toThrow('E2EE search index is not open');
+
+    openIndexUnavailable = undefined;
+    await expect(
+      handle(webview, 'open', { userId: 'userA' })
+    ).resolves.not.toHaveProperty('unavailable');
+    expect(handleEvent.isIndexOpen(indexId)).toBe(true);
   });
 
   describe('the opt-in of the user', () => {

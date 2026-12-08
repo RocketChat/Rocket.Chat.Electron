@@ -115,9 +115,8 @@ export const loadOwnedIndexKey = async ({
   }
 
   const indexKey = await loadKey();
-  // A memory-only index writes nothing to disk.
-  if (indexKey.persistent && typeof ownerKey === 'string') {
-    if (stored !== ownerKey) await writeStoredFingerprint(dir, ownerKey);
+  if (typeof ownerKey === 'string' && stored !== ownerKey) {
+    await writeStoredFingerprint(dir, ownerKey);
   }
   return indexKey;
 };

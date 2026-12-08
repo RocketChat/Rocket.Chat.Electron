@@ -5,7 +5,11 @@ import path from 'node:path';
 import type { SearchHost } from './host';
 import { limitedReasonOf } from './indexLimit';
 import type { IndexLimit } from './indexLimit';
-import type { E2EESearchServerIndexStats, E2EESearchStats } from './types';
+import type {
+  E2EESearchServerIndexStats,
+  E2EESearchStats,
+  E2EESearchUnavailableReason,
+} from './types';
 
 // The folder name of a server under the index root.
 export const serverDirName = (serverUrl: string): string =>
@@ -36,7 +40,8 @@ const listDirs = async (dir: string): Promise<string[]> => {
 };
 
 // The folder of each server under the root. An open index can have no folder
-// (a memory-only index), so the server of each open index counts too.
+// yet (a snapshot index before its first save), so the server of each open
+// index counts too.
 export const serverDirsOf = async (
   indexIds: string[],
   rootDir: string
@@ -115,8 +120,8 @@ export const createUserIndexLimiter = ({
   };
 
   // Deletes every user index of the server except `keepUserDir`, and keeps
-  // the sealed ones when `keepSealed` is true. A memory-only index has no
-  // folder, so the open indexes are read too.
+  // the sealed ones when `keepSealed` is true. An open index can have no
+  // folder yet, so the open indexes are read too.
   const deleteOtherUsers = async (
     serverDir: string,
     { keepUserDir, keepSealed }: { keepUserDir?: string; keepSealed: boolean }
@@ -241,36 +246,28 @@ const sizeOfFiles = async (dir: string): Promise<number> => {
   return sizes.reduce((sum, size) => sum + size, 0);
 };
 
-const atRestOf = (
-  encrypted: boolean[]
-): E2EESearchServerIndexStats['atRest'] => {
-  if (encrypted.every(Boolean)) return 'encrypted';
-  if (!encrypted.some(Boolean)) return 'memory-only';
-  return 'mixed';
-};
-
 type CollectIndexStatsOptions = {
   host: SearchHost;
   rootDir: string;
   // The servers of the app, in sidebar order. A folder that matches none of
   // them is left by a server removed while the app was not running.
   serverUrls: string[];
-  // The at-rest state that the worker returned when it opened the index.
-  isEncryptedAtRest: (indexId: string) => boolean | undefined;
   // The store and the limit reason that the open of the index returned.
   limitOf?: (indexId: string) => IndexLimit | undefined;
+  // By index id: the reason of the last open that the keychain refused.
+  unavailable?: ReadonlyMap<string, E2EESearchUnavailableReason>;
 };
 
-// Settings: one entry for each server folder on disk or with an open index.
-// The message count comes only from open indexes, because a closed index is
-// an encrypted snapshot that only its keychain key can read. A memory-only
-// index writes nothing to disk, so it shows only while it is open.
+// Settings: one entry for each server folder on disk or with an open index,
+// and one for each known server whose last open was refused. The message
+// count comes only from open indexes, because a closed index is encrypted
+// with a key that only the keychain can unwrap.
 export const collectIndexStats = async ({
   host,
   rootDir,
   serverUrls,
-  isEncryptedAtRest,
   limitOf,
+  unavailable = new Map(),
 }: CollectIndexStatsOptions): Promise<E2EESearchServerIndexStats[]> => {
   const users = new Map<string, Set<string>>();
   const addUser = (serverDir: string, userId: string) => {
@@ -299,7 +296,16 @@ export const collectIndexStats = async ({
     return url === undefined ? serverUrls.length : serverUrls.indexOf(url);
   };
 
-  const servers = [...users.keys()].sort((a, b) => order(a) - order(b));
+  // A refused open leaves no folder, so only a known server shows it.
+  const unavailableByServer = new Map<string, E2EESearchUnavailableReason>();
+  for (const [indexId, reason] of unavailable) {
+    const [serverDir] = path.relative(rootDir, indexId).split(path.sep);
+    if (urlByDir.has(serverDir)) unavailableByServer.set(serverDir, reason);
+  }
+
+  const servers = [
+    ...new Set([...users.keys(), ...unavailableByServer.keys()]),
+  ].sort((a, b) => order(a) - order(b));
   return Promise.all(
     servers.map(async (serverDir) => {
       const userIds = [...(users.get(serverDir) ?? [])];
@@ -312,9 +318,6 @@ export const collectIndexStats = async ({
           return {
             docs: stats?.docs,
             bytes: await sizeOfFiles(indexId),
-            // An index that is not open is on disk, and only a keychain key
-            // writes to disk.
-            encrypted: isEncryptedAtRest(indexId) ?? true,
             limit: limitOf?.(indexId),
           };
         })
@@ -322,6 +325,7 @@ export const collectIndexStats = async ({
       const counted = perUser.filter((user) => user.docs !== undefined);
       const limits = perUser.flatMap(({ limit }) => (limit ? [limit] : []));
       const limitedReason = limitedReasonOf(limits);
+      const unavailableReason = unavailableByServer.get(serverDir);
       return {
         serverUrl: urlByDir.get(serverDir),
         users: userIds.length,
@@ -329,13 +333,13 @@ export const collectIndexStats = async ({
           ? counted.reduce((sum, user) => sum + (user.docs ?? 0), 0)
           : undefined,
         bytesOnDisk: perUser.reduce((sum, user) => sum + user.bytes, 0),
-        atRest: atRestOf(perUser.map((user) => user.encrypted)),
         ...(limits.length > 0 && {
           store: limits.some(({ store }) => store === 'snapshot')
             ? ('snapshot' as const)
             : ('file' as const),
         }),
         ...(limitedReason && { limitedReason }),
+        ...(unavailableReason && { unavailable: unavailableReason }),
       };
     })
   );

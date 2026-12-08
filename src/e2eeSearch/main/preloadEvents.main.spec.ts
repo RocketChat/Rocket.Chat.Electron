@@ -17,7 +17,7 @@ const receive = (ipcRenderer.on as jest.Mock).mock.calls.find(
 
 beforeEach(() => {
   invoke.mockReset();
-  invoke.mockResolvedValue({ schemaVersion: 2, encryptedAtRest: true });
+  invoke.mockResolvedValue({ schemaVersion: 2 });
 });
 
 afterEach(async () => {
@@ -70,7 +70,7 @@ it('retains loss received before open resolves for the new session listener', as
   const opened = e2eeSearch.open({ userId: 'first' });
   const token = invoke.mock.calls[invoke.mock.calls.length - 1][3];
   receive({}, token, { type: 'lost' });
-  finish({ schemaVersion: 2, encryptedAtRest: true });
+  finish({ schemaVersion: 2 });
   await opened;
   const listener = jest.fn();
   e2eeSearch.onIndexEvent(listener);
@@ -81,7 +81,6 @@ it('retains loss received before open resolves for the new session listener', as
 it('refuses listener registration while locked and ignores malformed events', async () => {
   invoke.mockResolvedValueOnce({
     schemaVersion: 2,
-    encryptedAtRest: false,
     locked: true,
   });
   await e2eeSearch.open({ userId: 'first' });

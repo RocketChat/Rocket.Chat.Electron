@@ -471,14 +471,14 @@
         "messages_other": "{{count}} Nachrichten",
         "onDisk": "{{size, byteSize}} auf dem Datenträger",
         "encrypted": "Auf dem Datenträger verschlüsselt",
-        "memoryOnly": "Nur im Speicher, nicht auf dem Datenträger gespeichert",
-        "mixed": "Teilweise auf dem Datenträger verschlüsselt, teilweise nur im Speicher",
         "limit": {
-          "no-encryption": "Dieses System kann keine Dateien für die App verschlüsseln. Der Suchindex bleibt daher im Speicher und wird bei jedem Start neu aufgebaut. Die Suche funktioniert weiterhin.",
-          "basic-text-backend": "Es ist kein Schlüsselbund des Systems verfügbar. Der Suchindex bleibt daher im Speicher. Installieren und entsperren Sie gnome-keyring oder KWallet und starten Sie die App neu, damit er auf dem Datenträger bleibt. Die Suche funktioniert weiterhin.",
-          "keychain-timeout": "Der Schlüsselbund des Systems hat nicht rechtzeitig geantwortet. Der Suchindex bleibt daher im Speicher. Entsperren Sie den Schlüsselbund und starten Sie die App neu, damit er auf dem Datenträger bleibt. Die Suche funktioniert weiterhin.",
-          "hard-coded-wrap": "Es ist kein Schlüsselbund des Systems verfügbar. Der Suchindex bleibt daher im Speicher. Installieren und entsperren Sie gnome-keyring oder KWallet und starten Sie die App neu, damit er auf dem Datenträger bleibt. Die Suche funktioniert weiterhin.",
           "native-module-unavailable": "Der schnelle Index konnte auf diesem System nicht starten. Die Suche funktioniert, aber das Speichern dauert länger."
+        },
+        "unavailable": {
+          "no-encryption": "Dieses System kann keine Dateien für die App verschlüsseln. Die lokale Suche ist daher auf diesem Computer aus. Die App speichert keinen Suchindex ohne Verschlüsselung.",
+          "basic-text-backend": "Es ist kein Schlüsselbund des Systems verfügbar. Die lokale Suche ist daher auf diesem Computer aus. Installieren Sie gnome-keyring oder KWallet, entsperren Sie den Schlüsselbund und starten Sie die App neu. Wenn die App Ihre Desktop-Umgebung nicht erkennt, starten Sie sie mit --password-store=gnome-libsecret.",
+          "keychain-timeout": "Der Schlüsselbund des Systems hat nicht rechtzeitig geantwortet. Die lokale Suche ist daher vorerst aus. Entsperren Sie den Schlüsselbund oder legen Sie ihn an, wenn das System danach fragt, und laden Sie dann den Arbeitsbereich neu.",
+          "hard-coded-wrap": "Es ist kein Schlüsselbund des Systems verfügbar. Die lokale Suche ist daher auf diesem Computer aus. Installieren Sie gnome-keyring oder KWallet, entsperren Sie den Schlüsselbund und starten Sie die App neu. Wenn die App Ihre Desktop-Umgebung nicht erkennt, starten Sie sie mit --password-store=gnome-libsecret."
         }
       },
       "clearPermittedScreenCaptureServers": {

@@ -34,7 +34,7 @@ app stores the index on the device. No plaintext goes to the server.
 
 | Method                                          | What it does                                                                                                                  |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `open({ userId, wrapKey? })`                    | Opens the index of one user. Returns `schemaVersion`, `encryptedAtRest`, and optionally `store`, `limitedReason` or `locked`. |
+| `open({ userId, wrapKey? })`                    | Opens the index of one user. Returns `schemaVersion` and, if they apply, `store`, `limitedReason`, `locked` or `unavailable`. |
 | `upsert(docs)`                                  | Adds or replaces documents. The same `id` replaces the old document.                                                          |
 | `remove(ids)`                                   | Removes documents.                                                                                                            |
 | `removeRoom(rid)`                               | Removes all documents and the state of one room.                                                                              |
@@ -78,15 +78,40 @@ core).
 - An `open` with no wrap key, for a user that has an E2EE key, returns
   `locked: true`. No index opens, and the app writes nothing. Each later call
   rejects until an `open` with the wrap key.
+- An `open` that the OS keychain cannot protect returns `unavailable` with the
+  reason (section 1.6). No index opens, the app writes nothing, and it keeps
+  no index in memory. Each later call rejects as for an index that is not
+  open. The next `open` asks the keychain again.
 - The index searches FTS5 operators in the text (`NEAR(`, `OR`, `*`, `"`)
   as plain words. They do not cause an error.
 
-### 1.6 Schema version and at-rest state
+### 1.6 Schema version and encryption at rest
 
 - `schemaVersion` is `2` (`src/e2eeSearch/schema.ts`).
-- `encryptedAtRest: false` means that the index stays in memory only. It is
-  lost when the app quits. `limitedReason` gives the cause, for example
-  `basic-text-backend` on Linux. The web client shows a note to the user.
+- An index is always encrypted on disk. The OS keychain protects its key.
+- The app never keeps an index that is not encrypted on disk. When the OS
+  keychain cannot protect the key, `open` returns `unavailable`, and no index
+  opens. The reasons are:
+
+  | Reason               | Cause                                                                                                       |
+  | -------------------- | ----------------------------------------------------------------------------------------------------------- |
+  | `no-encryption`      | The system cannot encrypt files for the app.                                                                |
+  | `basic-text-backend` | On Linux, no system keyring is available (section 4).                                                       |
+  | `hard-coded-wrap`    | On Linux, the keychain wrapped the key with a fixed password, for example after a cancelled keyring prompt. |
+  | `keychain-timeout`   | The keychain did not answer in 10 seconds, for example while it waits for the user.                         |
+
+- Nothing remembers `unavailable`. When the user fixes the keyring and
+  reloads the workspace, the next `open` asks the keychain again and opens the
+  index.
+- The app logs one warning with the reason for each refused `open`.
+- Settings > Local search shows the reason and the fix for the server.
+- `limitedReason: 'native-module-unavailable'` means that the native SQLite
+  module did not load. The index then uses the snapshot store, which is also
+  encrypted on disk.
+- A development build can simulate a missing keychain:
+  `ROCKETCHAT_E2EE_SEARCH_NO_KEYCHAIN=true yarn start`. Each `open` then
+  returns `unavailable: 'no-encryption'`. A production build does not contain
+  this switch.
 
 ### 1.7 Contract tests
 
@@ -94,7 +119,7 @@ core).
 - The core has a contract suite that does not depend on a backend
   (`apps/meteor/tests/mocks/client/searchIndexBackendContract.ts`). It
   takes the test runner as an argument, so Jest and Playwright can run it.
-- The memory-only fake backend runs the suite
+- The in-memory fake backend of the core runs the suite
   (`fakeSearchIndexBackend.spec.ts`, 20 cases). The browser backend must run
   the same suite when it ships.
 - The desktop index does not run the core suite, because the two repositories
@@ -173,3 +198,60 @@ core).
 - Each such folder counts toward the limit of 4 user indexes for its server.
   "Clear local search index" in Settings, or the removal of the server,
   deletes it.
+
+## 4. Linux: the system keyring
+
+This section is for administrators and users on Linux.
+
+The app keeps the key of the search index in the system keyring. Electron
+selects the keyring backend when the app starts:
+
+| Backend                           | When Electron selects it                                                                                                            |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `gnome_libsecret`                 | The desktop is X-Cinnamon, Deepin, GNOME, Pantheon, XFCE, UKUI or unity, or the app starts with `--password-store=gnome-libsecret`. |
+| `kwallet`, `kwallet5`, `kwallet6` | The desktop is KDE, or the app starts with the matching `--password-store` value.                                                   |
+| `basic_text`                      | The desktop is not recognized, or the app starts with `--password-store=basic`.                                                     |
+
+`basic_text` encrypts with a fixed password, so anyone can decrypt it. Thus
+the app refuses `basic_text`, and local search is off on that computer.
+
+### 4.1 Ubuntu with GNOME
+
+- The login keyring normally exists and unlocks when you log in.
+- Local search works with no more steps.
+
+### 4.2 No default keyring
+
+- When no default keyring exists, the system can show the prompt "Choose
+  password for new keyring".
+- Choose a password in the prompt.
+- Then reload the workspace.
+- If you cancel the prompt, local search stays off. Reload the workspace to
+  try again.
+
+### 4.3 Automatic login
+
+- With automatic login, the keyring stays locked until you unlock it.
+- Unlock the keyring when the system asks.
+- Then reload the workspace.
+
+### 4.4 A desktop that the app does not recognize
+
+i3 and sway are examples. On such a desktop, Electron selects `basic_text`.
+
+1. Install gnome-keyring and libsecret.
+2. Start the secret service of gnome-keyring in your session.
+3. Start the app with `--password-store=gnome-libsecret`.
+
+### 4.5 KDE with KWallet
+
+- On KDE, Electron selects KWallet.
+- Enable KWallet and unlock the wallet.
+- If the app does not select KWallet, start it with the `--password-store`
+  value that matches your KWallet: `kwallet5` or `kwallet6`.
+
+### 4.6 Confirm that it works
+
+1. Open the workspace, so that it opens the index.
+2. Open Settings > Local search.
+3. Make sure that the server shows "Encrypted on disk" and no warning.

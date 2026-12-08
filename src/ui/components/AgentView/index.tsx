@@ -918,6 +918,7 @@ export const AgentView = ({
       onNew={startNewConversation}
       statuses={statuses}
       fill={isNarrow}
+      setupStep={setupStep}
       width={shownListWidth}
       tab={listTab}
       onTabChange={setListTab}

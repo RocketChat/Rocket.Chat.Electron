@@ -71,6 +71,8 @@ type ConversationListProps = {
   todoList?: ReactNode;
   tab?: ConversationListTab;
   onTabChange?: (tab: ConversationListTab) => void;
+  /** What the user must do before the agent can list the conversations; in the side panel it takes the place of an empty list, as the list covers the conversation. */
+  setupStep?: ReactNode;
 };
 
 export type ConversationListTab = 'conversations' | 'todos';
@@ -93,7 +95,9 @@ export const ConversationList = ({
   todoList,
   tab = 'conversations',
   onTabChange,
+  setupStep: shownSetupStep,
 }: ConversationListProps) => {
+  const setupStep = fill ? shownSetupStep : undefined;
   const { t, i18n } = useTranslation();
   const openTodos = useTodos(!!todoList).filter(
     (todo) => stateOf(todo) === 'now'
@@ -274,7 +278,8 @@ export const ConversationList = ({
         </Box>
       </ContextualbarSection>
       {isTodoTab && todoList}
-      {!isTodoTab && shown.length === 0 && (
+      {!isTodoTab && shown.length === 0 && setupStep}
+      {!isTodoTab && shown.length === 0 && !setupStep && (
         <ContextualbarEmptyContent
           title={t(term ? 'agent.search.none' : 'agent.noConversations')}
         />

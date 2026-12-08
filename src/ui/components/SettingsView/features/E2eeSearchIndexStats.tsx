@@ -1,5 +1,5 @@
 import { Box, Field, FieldLabel, FieldRow } from '@rocket.chat/fuselage';
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 
@@ -26,6 +26,28 @@ const unavailableKeys: Record<E2EESearchUnavailableReason, string> = {
     'settings.options.e2eeSearchIndexStats.unavailable.hard-coded-wrap',
 };
 
+// A snap reaches the keyring only through its interface, so the usual advice
+// (install a keyring) does not help there.
+const unavailableKeyOf = (reason: E2EESearchUnavailableReason) =>
+  process.env.SNAP &&
+  (reason === 'basic-text-backend' || reason === 'hard-coded-wrap')
+    ? 'settings.options.e2eeSearchIndexStats.unavailable.snap'
+    : unavailableKeys[reason];
+
+// The commands stay on one line, so that the reader can copy them.
+const COMMANDS =
+  /(--password-store=gnome-libsecret|sudo snap connect rocketchat-desktop:password-manager-service)/;
+const withCommands = (text: string) =>
+  text.split(COMMANDS).map((part, index) =>
+    index % 2 ? (
+      <Box key={index} is='code' style={{ whiteSpace: 'nowrap' }}>
+        {part}
+      </Box>
+    ) : (
+      part
+    )
+  );
+
 // While the view is shown, the stats are asked for again at this rate, so the
 // count follows the indexing of the web client.
 export const E2EE_SEARCH_INDEX_STATS_REFRESH_MS = 5_000;
@@ -46,6 +68,30 @@ export const E2eeSearchIndexStats = (props: E2eeSearchIndexStatsProps) => {
     const timer = setInterval(request, E2EE_SEARCH_INDEX_STATS_REFRESH_MS);
     return () => clearInterval(timer);
   }, []);
+
+  // The warning sits below the fold, so the page scrolls to it when it opens
+  // with one, and again on each link from a workspace (such as the button of
+  // the search panel). A warning that comes later does not move the page.
+  const requestedSection = useSelector(
+    ({ settingsWindowRequestedSection }: RootState) =>
+      settingsWindowRequestedSection
+  );
+  const scrolledFor = useRef<
+    RootState['settingsWindowRequestedSection'] | undefined
+  >(undefined);
+  const scrollToWarning = useCallback(
+    (node: HTMLElement | null) => {
+      if (!node || scrolledFor.current === requestedSection) return;
+      scrolledFor.current = requestedSection;
+      node.scrollIntoView({ block: 'center' });
+    },
+    [requestedSection]
+  );
+  useEffect(() => {
+    if (stats && scrolledFor.current === undefined) {
+      scrolledFor.current = requestedSection;
+    }
+  }, [stats, requestedSection]);
 
   // A closed index is an encrypted snapshot, so its count is known only
   // after the workspace opens it. The index of a removed server never opens
@@ -102,8 +148,12 @@ export const E2eeSearchIndexStats = (props: E2eeSearchIndexStatsProps) => {
               </Box>
             )}
             {server.unavailable && (
-              <Box fontScale='c1' color='status-font-on-warning'>
-                {t(unavailableKeys[server.unavailable])}
+              <Box
+                ref={scrollToWarning}
+                fontScale='c1'
+                color='status-font-on-warning'
+              >
+                {withCommands(t(unavailableKeyOf(server.unavailable)))}
               </Box>
             )}
           </Box>

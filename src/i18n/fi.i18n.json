@@ -322,7 +322,8 @@
           "no-encryption": "Tämä järjestelmä ei voi salata tiedostoja sovellukselle, joten paikallinen haku on pois päältä tällä tietokoneella. Sovellus ei säilytä hakuindeksiä ilman salausta.",
           "basic-text-backend": "Järjestelmän avainnippua ei ole saatavilla, joten paikallinen haku on pois päältä tällä tietokoneella. Asenna gnome-keyring tai KWallet, avaa sen lukitus ja käynnistä sovellus uudelleen. Jos sovellus ei tunnista työpöytääsi, käynnistä se valitsimella --password-store=gnome-libsecret.",
           "keychain-timeout": "Järjestelmän avainnippu ei vastannut ajoissa, joten paikallinen haku on toistaiseksi pois päältä. Avaa avainnipun lukitus tai luo avainnippu, kun järjestelmä pyytää, ja lataa sitten työtila uudelleen.",
-          "hard-coded-wrap": "Järjestelmän avainnippua ei ole saatavilla, joten paikallinen haku on pois päältä tällä tietokoneella. Asenna gnome-keyring tai KWallet, avaa sen lukitus ja käynnistä sovellus uudelleen. Jos sovellus ei tunnista työpöytääsi, käynnistä se valitsimella --password-store=gnome-libsecret."
+          "hard-coded-wrap": "Järjestelmän avainnippua ei ole saatavilla, joten paikallinen haku on pois päältä tällä tietokoneella. Asenna gnome-keyring tai KWallet, avaa sen lukitus ja käynnistä sovellus uudelleen. Jos sovellus ei tunnista työpöytääsi, käynnistä se valitsimella --password-store=gnome-libsecret.",
+          "snap": "Snap-paketti ei pääse järjestelmän avainnippuun, joten paikallinen haku on pois päältä tällä tietokoneella. Suorita päätteessä sudo snap connect rocketchat-desktop:password-manager-service ja käynnistä sovellus uudelleen."
         }
       },
       "clearPermittedScreenCaptureServers": {

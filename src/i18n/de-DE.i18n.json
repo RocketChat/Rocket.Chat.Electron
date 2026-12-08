@@ -478,7 +478,8 @@
           "no-encryption": "Dieses System kann keine Dateien für die App verschlüsseln. Die lokale Suche ist daher auf diesem Computer aus. Die App speichert keinen Suchindex ohne Verschlüsselung.",
           "basic-text-backend": "Es ist kein Schlüsselbund des Systems verfügbar. Die lokale Suche ist daher auf diesem Computer aus. Installieren Sie gnome-keyring oder KWallet, entsperren Sie den Schlüsselbund und starten Sie die App neu. Wenn die App Ihre Desktop-Umgebung nicht erkennt, starten Sie sie mit --password-store=gnome-libsecret.",
           "keychain-timeout": "Der Schlüsselbund des Systems hat nicht rechtzeitig geantwortet. Die lokale Suche ist daher vorerst aus. Entsperren Sie den Schlüsselbund oder legen Sie ihn an, wenn das System danach fragt, und laden Sie dann den Arbeitsbereich neu.",
-          "hard-coded-wrap": "Es ist kein Schlüsselbund des Systems verfügbar. Die lokale Suche ist daher auf diesem Computer aus. Installieren Sie gnome-keyring oder KWallet, entsperren Sie den Schlüsselbund und starten Sie die App neu. Wenn die App Ihre Desktop-Umgebung nicht erkennt, starten Sie sie mit --password-store=gnome-libsecret."
+          "hard-coded-wrap": "Es ist kein Schlüsselbund des Systems verfügbar. Die lokale Suche ist daher auf diesem Computer aus. Installieren Sie gnome-keyring oder KWallet, entsperren Sie den Schlüsselbund und starten Sie die App neu. Wenn die App Ihre Desktop-Umgebung nicht erkennt, starten Sie sie mit --password-store=gnome-libsecret.",
+          "snap": "Das Snap-Paket hat keinen Zugriff auf den Schlüsselbund des Systems. Die lokale Suche ist daher auf diesem Computer aus. Führen Sie sudo snap connect rocketchat-desktop:password-manager-service in einem Terminal aus und starten Sie die App neu."
         }
       },
       "clearPermittedScreenCaptureServers": {

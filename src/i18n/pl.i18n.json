@@ -200,7 +200,8 @@
           "no-encryption": "Ten system nie może szyfrować plików dla aplikacji, więc wyszukiwanie lokalne jest wyłączone na tym komputerze. Aplikacja nie przechowuje indeksu wyszukiwania bez szyfrowania.",
           "basic-text-backend": "Brak dostępnego systemowego łańcucha kluczy, więc wyszukiwanie lokalne jest wyłączone na tym komputerze. Zainstaluj gnome-keyring lub KWallet, odblokuj go, a następnie uruchom aplikację ponownie. Jeśli aplikacja nie rozpoznaje Twojego pulpitu, uruchom ją z opcją --password-store=gnome-libsecret.",
           "keychain-timeout": "Systemowy łańcuch kluczy nie odpowiedział na czas, więc wyszukiwanie lokalne jest na razie wyłączone. Odblokuj łańcuch kluczy lub utwórz go, gdy system o to poprosi, a następnie wczytaj ponownie przestrzeń roboczą.",
-          "hard-coded-wrap": "Brak dostępnego systemowego łańcucha kluczy, więc wyszukiwanie lokalne jest wyłączone na tym komputerze. Zainstaluj gnome-keyring lub KWallet, odblokuj go, a następnie uruchom aplikację ponownie. Jeśli aplikacja nie rozpoznaje Twojego pulpitu, uruchom ją z opcją --password-store=gnome-libsecret."
+          "hard-coded-wrap": "Brak dostępnego systemowego łańcucha kluczy, więc wyszukiwanie lokalne jest wyłączone na tym komputerze. Zainstaluj gnome-keyring lub KWallet, odblokuj go, a następnie uruchom aplikację ponownie. Jeśli aplikacja nie rozpoznaje Twojego pulpitu, uruchom ją z opcją --password-store=gnome-libsecret.",
+          "snap": "Pakiet snap nie ma dostępu do systemowego łańcucha kluczy, więc wyszukiwanie lokalne jest wyłączone na tym komputerze. Uruchom sudo snap connect rocketchat-desktop:password-manager-service w terminalu, a następnie uruchom aplikację ponownie."
         }
       },
       "transparentWindow": {

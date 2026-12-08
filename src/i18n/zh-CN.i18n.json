@@ -234,7 +234,8 @@
           "no-encryption": "此系统无法为应用加密文件，因此此计算机上的本地搜索已关闭。应用不会保留未加密的搜索索引。",
           "basic-text-backend": "没有可用的系统密钥环，因此此计算机上的本地搜索已关闭。请安装 gnome-keyring 或 KWallet 并解锁，然后重启应用。如果应用无法识别你的桌面环境，请使用 --password-store=gnome-libsecret 启动应用。",
           "keychain-timeout": "系统密钥环未在规定时间内响应，因此本地搜索暂时关闭。请解锁密钥环，或在系统提示时创建密钥环，然后重新加载工作区。",
-          "hard-coded-wrap": "没有可用的系统密钥环，因此此计算机上的本地搜索已关闭。请安装 gnome-keyring 或 KWallet 并解锁，然后重启应用。如果应用无法识别你的桌面环境，请使用 --password-store=gnome-libsecret 启动应用。"
+          "hard-coded-wrap": "没有可用的系统密钥环，因此此计算机上的本地搜索已关闭。请安装 gnome-keyring 或 KWallet 并解锁，然后重启应用。如果应用无法识别你的桌面环境，请使用 --password-store=gnome-libsecret 启动应用。",
+          "snap": "snap 软件包无法访问系统密钥环，因此此计算机上的本地搜索已关闭。请在终端中运行 sudo snap connect rocketchat-desktop:password-manager-service，然后重启应用。"
         }
       },
       "uiPreview": {

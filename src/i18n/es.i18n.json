@@ -335,7 +335,8 @@
           "no-encryption": "Este sistema no puede cifrar archivos para la aplicación, así que la búsqueda local está desactivada en este equipo. La aplicación no guarda un índice de búsqueda sin cifrado.",
           "basic-text-backend": "No hay ningún llavero del sistema disponible, así que la búsqueda local está desactivada en este equipo. Instala gnome-keyring o KWallet, desbloquéalo y reinicia la aplicación. Si la aplicación no reconoce tu escritorio, iníciala con --password-store=gnome-libsecret.",
           "keychain-timeout": "El llavero del sistema no respondió a tiempo, así que la búsqueda local está desactivada por ahora. Desbloquea el llavero, o créalo cuando el sistema lo pida, y luego recarga el espacio de trabajo.",
-          "hard-coded-wrap": "No hay ningún llavero del sistema disponible, así que la búsqueda local está desactivada en este equipo. Instala gnome-keyring o KWallet, desbloquéalo y reinicia la aplicación. Si la aplicación no reconoce tu escritorio, iníciala con --password-store=gnome-libsecret."
+          "hard-coded-wrap": "No hay ningún llavero del sistema disponible, así que la búsqueda local está desactivada en este equipo. Instala gnome-keyring o KWallet, desbloquéalo y reinicia la aplicación. Si la aplicación no reconoce tu escritorio, iníciala con --password-store=gnome-libsecret.",
+          "snap": "El paquete snap no puede acceder al llavero del sistema, así que la búsqueda local está desactivada en este equipo. Ejecuta sudo snap connect rocketchat-desktop:password-manager-service en una terminal y reinicia la aplicación."
         }
       },
       "clearPermittedScreenCaptureServers": {

@@ -10,8 +10,10 @@ import {
 } from '@rocket.chat/fuselage';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSelector } from 'react-redux';
 
 import type { E2EESearchServerSettings } from '../../../../../e2eeSearch/types';
+import type { RootState } from '../../../../../store/rootReducer';
 import { KEY } from './constants';
 import type { Update } from './constants';
 
@@ -28,6 +30,13 @@ export const RoomsField = ({
   const [selected, setSelected] = useState('');
   const { rooms: chosen } = server.settings;
   const names = new Map(server.rooms?.map(({ rid, name }) => [rid, name]));
+  // A refused open has no room status to show, and the warning under Local
+  // search index says why.
+  const refused = useSelector(({ e2eeSearchIndexStats }: RootState) =>
+    e2eeSearchIndexStats?.some(
+      (stats) => stats.serverUrl === server.serverUrl && stats.unavailable
+    )
+  );
   const candidates: [string, string][] = (server.rooms ?? [])
     .filter(({ rid }) => !chosen.includes(rid))
     .map(({ rid, name }) => [rid, name || rid]);
@@ -61,7 +70,7 @@ export const RoomsField = ({
           </Box>
         </FieldRow>
       )}
-      {chosen.length > 0 && !server.roomStatus && (
+      {chosen.length > 0 && !server.roomStatus && !refused && (
         <FieldRow>
           <Box fontScale='c1' color='hint'>
             {t(`${KEY}.rooms.status.unavailable`)}

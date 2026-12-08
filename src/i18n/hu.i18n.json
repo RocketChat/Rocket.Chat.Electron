@@ -347,7 +347,8 @@
           "no-encryption": "Ez a rendszer nem tud fájlokat titkosítani az alkalmazásnak, ezért a helyi keresés ki van kapcsolva ezen a számítógépen. Az alkalmazás nem tárol keresési indexet titkosítás nélkül.",
           "basic-text-backend": "Nem érhető el rendszerkulcstartó, ezért a helyi keresés ki van kapcsolva ezen a számítógépen. Telepítse a gnome-keyring vagy a KWallet szolgáltatást, oldja fel, majd indítsa újra az alkalmazást. Ha az alkalmazás nem ismeri fel az asztali környezetet, indítsa a --password-store=gnome-libsecret kapcsolóval.",
           "keychain-timeout": "A rendszerkulcstartó nem válaszolt időben, ezért a helyi keresés egyelőre ki van kapcsolva. Oldja fel a kulcstartót, vagy hozza létre, amikor a rendszer kéri, majd töltse újra a munkaterületet.",
-          "hard-coded-wrap": "Nem érhető el rendszerkulcstartó, ezért a helyi keresés ki van kapcsolva ezen a számítógépen. Telepítse a gnome-keyring vagy a KWallet szolgáltatást, oldja fel, majd indítsa újra az alkalmazást. Ha az alkalmazás nem ismeri fel az asztali környezetet, indítsa a --password-store=gnome-libsecret kapcsolóval."
+          "hard-coded-wrap": "Nem érhető el rendszerkulcstartó, ezért a helyi keresés ki van kapcsolva ezen a számítógépen. Telepítse a gnome-keyring vagy a KWallet szolgáltatást, oldja fel, majd indítsa újra az alkalmazást. Ha az alkalmazás nem ismeri fel az asztali környezetet, indítsa a --password-store=gnome-libsecret kapcsolóval.",
+          "snap": "A snap csomag nem éri el a rendszerkulcstartót, ezért a helyi keresés ki van kapcsolva ezen a számítógépen. Futtassa a(z) sudo snap connect rocketchat-desktop:password-manager-service parancsot egy terminálban, majd indítsa újra az alkalmazást."
         }
       },
       "clearPermittedScreenCaptureServers": {

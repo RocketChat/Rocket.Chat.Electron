@@ -164,7 +164,8 @@
           "no-encryption": "此系統無法為應用程式加密檔案，因此這台電腦上的本機搜尋已關閉。應用程式不會保留未加密的搜尋索引。",
           "basic-text-backend": "沒有可用的系統金鑰圈，因此這台電腦上的本機搜尋已關閉。請安裝 gnome-keyring 或 KWallet 並解鎖，然後重新啟動應用程式。如果應用程式無法辨識你的桌面環境，請使用 --password-store=gnome-libsecret 啟動應用程式。",
           "keychain-timeout": "系統金鑰圈未在時限內回應，因此本機搜尋暫時關閉。請解鎖金鑰圈，或在系統要求時建立金鑰圈，然後重新載入工作區。",
-          "hard-coded-wrap": "沒有可用的系統金鑰圈，因此這台電腦上的本機搜尋已關閉。請安裝 gnome-keyring 或 KWallet 並解鎖，然後重新啟動應用程式。如果應用程式無法辨識你的桌面環境，請使用 --password-store=gnome-libsecret 啟動應用程式。"
+          "hard-coded-wrap": "沒有可用的系統金鑰圈，因此這台電腦上的本機搜尋已關閉。請安裝 gnome-keyring 或 KWallet 並解鎖，然後重新啟動應用程式。如果應用程式無法辨識你的桌面環境，請使用 --password-store=gnome-libsecret 啟動應用程式。",
+          "snap": "snap 套件無法存取系統金鑰圈，因此這台電腦上的本機搜尋已關閉。請在終端機中執行 sudo snap connect rocketchat-desktop:password-manager-service，然後重新啟動應用程式。"
         }
       },
       "transparentWindow": {

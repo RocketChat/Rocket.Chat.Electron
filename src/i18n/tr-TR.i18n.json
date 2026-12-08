@@ -186,7 +186,8 @@
           "no-encryption": "Bu sistem uygulama için dosyaları şifreleyemiyor, bu yüzden yerel arama bu bilgisayarda kapalı. Uygulama şifreleme olmadan bir arama dizini tutmaz.",
           "basic-text-backend": "Kullanılabilir bir sistem anahtar zinciri yok, bu yüzden yerel arama bu bilgisayarda kapalı. gnome-keyring veya KWallet'ı kurup kilidini açın, ardından uygulamayı yeniden başlatın. Uygulama masaüstünüzü tanımazsa onu --password-store=gnome-libsecret ile başlatın.",
           "keychain-timeout": "Sistem anahtar zinciri zamanında yanıt vermedi, bu yüzden yerel arama şimdilik kapalı. Anahtar zincirinin kilidini açın veya sistem istediğinde onu oluşturun, ardından çalışma alanını yeniden yükleyin.",
-          "hard-coded-wrap": "Kullanılabilir bir sistem anahtar zinciri yok, bu yüzden yerel arama bu bilgisayarda kapalı. gnome-keyring veya KWallet'ı kurup kilidini açın, ardından uygulamayı yeniden başlatın. Uygulama masaüstünüzü tanımazsa onu --password-store=gnome-libsecret ile başlatın."
+          "hard-coded-wrap": "Kullanılabilir bir sistem anahtar zinciri yok, bu yüzden yerel arama bu bilgisayarda kapalı. gnome-keyring veya KWallet'ı kurup kilidini açın, ardından uygulamayı yeniden başlatın. Uygulama masaüstünüzü tanımazsa onu --password-store=gnome-libsecret ile başlatın.",
+          "snap": "Snap paketi sistem anahtar zincirine erişemiyor, bu yüzden yerel arama bu bilgisayarda kapalı. Bir terminalde sudo snap connect rocketchat-desktop:password-manager-service komutunu çalıştırın, ardından uygulamayı yeniden başlatın."
         }
       },
       "transparentWindow": {

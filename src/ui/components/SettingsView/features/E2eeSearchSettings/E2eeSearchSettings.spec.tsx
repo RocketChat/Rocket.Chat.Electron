@@ -3,10 +3,14 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import { E2eeSearchSettings } from '.';
 import { DEFAULT_E2EE_SEARCH_SETTINGS } from '../../../../../e2eeSearch/settings';
-import type { E2EESearchServerSettings } from '../../../../../e2eeSearch/types';
+import type {
+  E2EESearchServerIndexStats,
+  E2EESearchServerSettings,
+} from '../../../../../e2eeSearch/types';
 
 const invokeMock = jest.fn();
 let servers: E2EESearchServerSettings[] = [];
+let indexStats: E2EESearchServerIndexStats[] | null = null;
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -18,7 +22,10 @@ jest.mock('react-i18next', () => ({
 
 jest.mock('react-redux', () => ({
   useSelector: (selector: (state: unknown) => unknown) =>
-    selector({ e2eeSearchSettingsRevision: 0 }),
+    selector({
+      e2eeSearchSettingsRevision: 0,
+      e2eeSearchIndexStats: indexStats,
+    }),
 }));
 
 jest.mock('../../../../../ipc/renderer', () => ({
@@ -46,6 +53,7 @@ const updates = () =>
 describe('E2eeSearchSettings', () => {
   beforeEach(() => {
     servers = [];
+    indexStats = null;
     invokeMock.mockReset();
     invokeMock.mockImplementation(async (channel: string) =>
       channel === 'e2ee-search-settings/get' ? servers : undefined
@@ -144,6 +152,35 @@ describe('E2eeSearchSettings', () => {
       screen.getByText(new RegExp(`^${key}.rooms.status.since `))
     ).toBeInTheDocument();
     expect(screen.getByText(`${key}.rooms.status.waiting`)).toBeInTheDocument();
+    expect(
+      screen.queryByText(`${key}.rooms.status.unavailable`)
+    ).not.toBeInTheDocument();
+  });
+
+  // The user already opened the workspace and unlocked it, so the room list
+  // must not ask for that again.
+  it('shows no room status when the keyring refused the open', async () => {
+    servers = [
+      server({
+        settings: {
+          ...DEFAULT_E2EE_SEARCH_SETTINGS,
+          enabled: true,
+          rooms: ['r1'],
+        },
+        rooms: [{ rid: 'r1', name: 'Room one' }],
+      }),
+    ];
+    indexStats = [
+      {
+        serverUrl,
+        users: 0,
+        bytesOnDisk: 0,
+        unavailable: 'keychain-timeout',
+      },
+    ];
+    render(<E2eeSearchSettings />);
+
+    expect(await screen.findByText('Room one')).toBeInTheDocument();
     expect(
       screen.queryByText(`${key}.rooms.status.unavailable`)
     ).not.toBeInTheDocument();

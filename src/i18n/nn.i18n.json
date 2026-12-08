@@ -59,7 +59,8 @@
           "no-encryption": "Dette systemet kan ikkje kryptere filer for appen, så lokalt søk er slått av på denne datamaskina. Appen held ikkje på ein søkjeindeks utan kryptering.",
           "basic-text-backend": "Ingen systemnøkkelring er tilgjengeleg, så lokalt søk er slått av på denne datamaskina. Installer gnome-keyring eller KWallet, lås han opp og start appen på nytt. Om appen ikkje kjenner att skrivebordet ditt, start han med --password-store=gnome-libsecret.",
           "keychain-timeout": "Systemnøkkelringen svara ikkje i tide, så lokalt søk er slått av inntil vidare. Lås opp nøkkelringen, eller opprett han når systemet ber om det, og last så arbeidsområdet inn på nytt.",
-          "hard-coded-wrap": "Ingen systemnøkkelring er tilgjengeleg, så lokalt søk er slått av på denne datamaskina. Installer gnome-keyring eller KWallet, lås han opp og start appen på nytt. Om appen ikkje kjenner att skrivebordet ditt, start han med --password-store=gnome-libsecret."
+          "hard-coded-wrap": "Ingen systemnøkkelring er tilgjengeleg, så lokalt søk er slått av på denne datamaskina. Installer gnome-keyring eller KWallet, lås han opp og start appen på nytt. Om appen ikkje kjenner att skrivebordet ditt, start han med --password-store=gnome-libsecret.",
+          "snap": "Snap-pakken når ikkje systemnøkkelringen, så lokalt søk er slått av på denne datamaskina. Køyr sudo snap connect rocketchat-desktop:password-manager-service i ein terminal og start appen på nytt."
         }
       },
       "uiPreview": {

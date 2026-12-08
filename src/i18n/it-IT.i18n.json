@@ -60,7 +60,8 @@
           "no-encryption": "Questo sistema non può cifrare i file per l'app, quindi la ricerca locale è disattivata su questo computer. L'app non conserva un indice di ricerca senza cifratura.",
           "basic-text-backend": "Nessun portachiavi di sistema è disponibile, quindi la ricerca locale è disattivata su questo computer. Installa gnome-keyring o KWallet, sbloccalo e poi riavvia l'app. Se l'app non riconosce il tuo desktop, avviala con --password-store=gnome-libsecret.",
           "keychain-timeout": "Il portachiavi di sistema non ha risposto in tempo, quindi la ricerca locale è disattivata per ora. Sblocca il portachiavi, o crealo quando il sistema lo chiede, poi ricarica lo spazio di lavoro.",
-          "hard-coded-wrap": "Nessun portachiavi di sistema è disponibile, quindi la ricerca locale è disattivata su questo computer. Installa gnome-keyring o KWallet, sbloccalo e poi riavvia l'app. Se l'app non riconosce il tuo desktop, avviala con --password-store=gnome-libsecret."
+          "hard-coded-wrap": "Nessun portachiavi di sistema è disponibile, quindi la ricerca locale è disattivata su questo computer. Installa gnome-keyring o KWallet, sbloccalo e poi riavvia l'app. Se l'app non riconosce il tuo desktop, avviala con --password-store=gnome-libsecret.",
+          "snap": "Il pacchetto snap non può accedere al portachiavi di sistema, quindi la ricerca locale è disattivata su questo computer. Esegui sudo snap connect rocketchat-desktop:password-manager-service in un terminale e poi riavvia l'app."
         }
       },
       "uiPreview": {

@@ -328,7 +328,8 @@
           "no-encryption": "Este sistema não consegue criptografar arquivos para o app, então a busca local está desligada neste computador. O app não mantém um índice de busca sem criptografia.",
           "basic-text-backend": "Nenhum chaveiro do sistema está disponível, então a busca local está desligada neste computador. Instale o gnome-keyring ou o KWallet, desbloqueie-o e reinicie o app. Se o app não reconhecer o seu ambiente de trabalho, inicie-o com --password-store=gnome-libsecret.",
           "keychain-timeout": "O chaveiro do sistema não respondeu a tempo, então a busca local está desligada por enquanto. Desbloqueie o chaveiro, ou crie-o quando o sistema pedir, e depois recarregue o workspace.",
-          "hard-coded-wrap": "Nenhum chaveiro do sistema está disponível, então a busca local está desligada neste computador. Instale o gnome-keyring ou o KWallet, desbloqueie-o e reinicie o app. Se o app não reconhecer o seu ambiente de trabalho, inicie-o com --password-store=gnome-libsecret."
+          "hard-coded-wrap": "Nenhum chaveiro do sistema está disponível, então a busca local está desligada neste computador. Instale o gnome-keyring ou o KWallet, desbloqueie-o e reinicie o app. Se o app não reconhecer o seu ambiente de trabalho, inicie-o com --password-store=gnome-libsecret.",
+          "snap": "O pacote snap não consegue acessar o chaveiro do sistema, então a busca local está desligada neste computador. Execute sudo snap connect rocketchat-desktop:password-manager-service em um terminal e reinicie o app."
         }
       },
       "clearPermittedScreenCaptureServers": {

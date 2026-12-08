@@ -52,6 +52,9 @@ const withCommands = (text: string) =>
 // count follows the indexing of the web client.
 export const E2EE_SEARCH_INDEX_STATS_REFRESH_MS = 5_000;
 
+// How long the page keeps the keyring warning in view while Settings loads.
+export const E2EE_SEARCH_WARNING_FOLLOW_MS = 1_500;
+
 // The local search index of encrypted messages, for each server: how many
 // messages it holds, how much disk it takes, and whether it is encrypted on
 // disk. The main process collects it when Settings asks.
@@ -79,14 +82,32 @@ export const E2eeSearchIndexStats = (props: E2eeSearchIndexStatsProps) => {
   const scrolledFor = useRef<
     RootState['settingsWindowRequestedSection'] | undefined
   >(undefined);
+  // The sections above the warning load after it and push it down, so the
+  // page follows the warning for a short time. `offsetTop` does not change
+  // when the user scrolls, so the page does not fight the user.
+  const stopFollowing = useRef<(() => void) | undefined>(undefined);
   const scrollToWarning = useCallback(
     (node: HTMLElement | null) => {
       if (!node || scrolledFor.current === requestedSection) return;
       scrolledFor.current = requestedSection;
-      node.scrollIntoView({ block: 'center' });
+      stopFollowing.current?.();
+      const until = Date.now() + E2EE_SEARCH_WARNING_FOLLOW_MS;
+      let top: number | undefined;
+      let frame = 0;
+      const follow = () => {
+        if (!node.isConnected) return;
+        if (node.offsetTop !== top) {
+          top = node.offsetTop;
+          node.scrollIntoView({ block: 'center' });
+        }
+        if (Date.now() < until) frame = requestAnimationFrame(follow);
+      };
+      follow();
+      stopFollowing.current = () => cancelAnimationFrame(frame);
     },
     [requestedSection]
   );
+  useEffect(() => () => stopFollowing.current?.(), []);
   useEffect(() => {
     if (stats && scrolledFor.current === undefined) {
       scrolledFor.current = requestedSection;

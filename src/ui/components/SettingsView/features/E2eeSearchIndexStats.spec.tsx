@@ -5,6 +5,7 @@ import type { E2EESearchServerIndexStats } from '../../../../e2eeSearch/types';
 import { SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED } from '../../../actions';
 import {
   E2EE_SEARCH_INDEX_STATS_REFRESH_MS,
+  E2EE_SEARCH_WARNING_FOLLOW_MS,
   E2eeSearchIndexStats,
 } from './E2eeSearchIndexStats';
 
@@ -235,6 +236,39 @@ describe('E2eeSearchIndexStats', () => {
       stats = [{ ...refused }];
       rerender(<E2eeSearchIndexStats />);
       expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+
+    // Measured in the app: the warning is in view at the first render, then
+    // the room list and the pace fields load above it and push it down.
+    it('follows the warning while the content above it loads', () => {
+      jest.useFakeTimers();
+      let top = 165;
+      const offsetTop = jest
+        .spyOn(HTMLElement.prototype, 'offsetTop', 'get')
+        .mockImplementation(() => top);
+      try {
+        stats = [refused];
+        render(<E2eeSearchIndexStats />);
+        expect(scrollIntoView).toHaveBeenCalledTimes(1);
+
+        top = 1337;
+        act(() => {
+          jest.advanceTimersByTime(100);
+        });
+        expect(scrollIntoView).toHaveBeenCalledTimes(2);
+
+        act(() => {
+          jest.advanceTimersByTime(E2EE_SEARCH_WARNING_FOLLOW_MS);
+        });
+        top = 2000;
+        act(() => {
+          jest.advanceTimersByTime(E2EE_SEARCH_WARNING_FOLLOW_MS);
+        });
+        expect(scrollIntoView).toHaveBeenCalledTimes(2);
+      } finally {
+        offsetTop.mockRestore();
+        jest.useRealTimers();
+      }
     });
 
     it('scrolls again on a new link from a workspace', () => {

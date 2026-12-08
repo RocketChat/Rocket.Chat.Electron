@@ -81,8 +81,8 @@ export type LoadOptions = {
 
 export type KeyStore = {
   load(options?: LoadOptions): Promise<IndexKey>;
-  // True when `key.bin` holds an index key sealed by a wrap key. Only the
-  // keychain is used, never a wrap key.
+  // True when `key.bin` holds an index key sealed by a wrap key, or when the
+  // keychain cannot tell. Only the keychain is used, never a wrap key.
   isSealed(): Promise<boolean>;
   remove(): Promise<void>;
 };
@@ -119,10 +119,21 @@ const withTimeLimit = async <T>(
   }
 };
 
-const writeAtomically = async (file: string, data: Buffer) => {
+// False when `timedOut()` turned true during the write: then `file` does not
+// change, and the temp file goes.
+const writeAtomically = async (
+  file: string,
+  data: Buffer,
+  timedOut: () => boolean
+): Promise<boolean> => {
   const temp = `${file}.${process.pid}.${Date.now()}.tmp`;
   await writeFile(temp, data, { mode: 0o600 });
+  if (timedOut()) {
+    await rm(temp, { force: true });
+    return false;
+  }
   await rename(temp, file);
+  return true;
 };
 
 // A view of the HKDF output, not a copy, so a fill(0) zeroes the derived
@@ -241,8 +252,9 @@ export const createKeyStore = ({
     if (isHardCodedWrap(wrapped)) return 'hard-coded-wrap';
     if (timedOut()) return 'timeout';
     await mkdir(dir, { recursive: true, mode: 0o700 });
-    await writeAtomically(keyFile, wrapped);
-    return 'written';
+    return (await writeAtomically(keyFile, wrapped, timedOut))
+      ? 'written'
+      : 'timeout';
   };
 
   // Undefined when the keychain cannot unwrap the file: the file is lost,
@@ -332,15 +344,21 @@ export const createKeyStore = ({
       }
       return withTimeLimit(
         keychainTimeoutMs,
-        (timedOut) => loadWithKeychain(wrapKey, timedOut),
+        async (timedOut) => {
+          const indexKey = await loadWithKeychain(wrapKey, timedOut);
+          // A late answer is thrown away, so no copy of its key stays.
+          if (timedOut()) indexKey.key.fill(0);
+          return indexKey;
+        },
         () => {
           throw new E2EESearchKeychainUnavailableError('keychain-timeout');
         }
       );
     },
 
-    // False when the keychain does not answer in time: a logout then deletes
-    // the index, as for a key file that is lost.
+    // True also when the keychain cannot tell (no keychain, a failed unwrap
+    // or no answer in time), so that a logout or another user's open never
+    // deletes an index that can be sealed.
     async isSealed() {
       const wrapped = await readIfExists(keyFile);
       if (!wrapped) return false;
@@ -351,10 +369,10 @@ export const createKeyStore = ({
             const { result } = await safeStorage.decryptStringAsync(wrapped);
             return result.startsWith(WRAPPED_PREFIX);
           } catch {
-            return false;
+            return true;
           }
         },
-        () => false
+        () => true
       );
     },
 

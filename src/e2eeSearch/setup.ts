@@ -112,6 +112,17 @@ const forgetIndexState = (indexId: string) => {
   indexLimits.delete(indexId);
 };
 
+// Settings drops the refused opens of an index, or of every index under a
+// folder, when a logout, an opt-out, a wipe or a clear ends them. The next
+// open asks the keychain again.
+const forgetUnavailable = (dir: string) => {
+  for (const indexId of unavailableIndexes.keys()) {
+    if (indexId === dir || indexId.startsWith(dir + path.sep)) {
+      unavailableIndexes.delete(indexId);
+    }
+  }
+};
+
 export const getE2EESearchHost = (): SearchHost => {
   if (!host) {
     const created = createSearchHost({
@@ -493,10 +504,12 @@ export const setupE2EESearch = (): void => {
     close: (indexId) => getE2EESearchHost().close(indexId),
     onIndexEvent: (indexId, listener) =>
       getE2EESearchHost().onIndexEvent(indexId, listener),
-    wipeIndex: (indexId) =>
-      getUserIndexLimiter()
+    wipeIndex: (indexId) => {
+      forgetUnavailable(indexId);
+      return getUserIndexLimiter()
         .deleteUserIndex(path.dirname(indexId), indexId)
-        .finally(publishIndexStats),
+        .finally(publishIndexStats);
+    },
     userIndexId: getIndexDir,
     isEnabled: async (serverUrl, userId) => {
       await settingsLoaded;
@@ -580,6 +593,7 @@ export const setupE2EESearch = (): void => {
           endUserSession: handleCall.endUserSession,
           deleteUserIndex: (url, userId) => {
             const indexId = getIndexDir(url, userId);
+            forgetUnavailable(indexId);
             return getUserIndexLimiter()
               .deleteUserIndex(path.dirname(indexId), indexId)
               .catch((error: unknown) =>
@@ -655,6 +669,7 @@ export const setupE2EESearch = (): void => {
     if (userLoggedIn === false) {
       handleCall.endUserSession(url);
       handleSettingsCall.endUserSession(url);
+      forgetUnavailable(getServerIndexDir(url));
     }
     if (wasLoggedIn !== true || userLoggedIn !== false) return;
     getUserIndexLimiter()
@@ -669,6 +684,7 @@ export const setupE2EESearch = (): void => {
   });
 
   listen(SETTINGS_CLEAR_E2EE_SEARCH_INDEX_CLICKED, () => {
+    forgetUnavailable(getIndexRootDir());
     // Through the limiter, one server at a time, so an open that waits or
     // runs cannot write the folder again after the clear.
     const limiter = getUserIndexLimiter();

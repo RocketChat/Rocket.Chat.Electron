@@ -17,6 +17,7 @@ import type { SearchHost } from '../host';
 import {
   createKeyStore,
   E2EE_SEARCH_KEY_MISMATCH_ERROR_NAME,
+  KEY_FILE_NAME,
 } from '../keyStore';
 import {
   collectIndexStats,
@@ -788,6 +789,55 @@ describe('E2EE search sealed index across a logout', () => {
       openWith('user-a', wrapKey)
     );
     expect(await hits(reopened)).toHaveLength(20);
+  });
+
+  // The keychain cannot tell whether the key file of user A is sealed, so
+  // the refused open of user B must not delete it.
+  it('keeps the index of another user when the keychain is down', async () => {
+    const limiter = createUserIndexLimiter({
+      host,
+      isSealed: (indexDir) => keyStoreOf(indexDir).isSealed(),
+    });
+    const userA = await limiter.admit(
+      serverDir,
+      'user-a',
+      openWith('user-a', wrapKey)
+    );
+    await host.call(userA, 'upsert', docs(5));
+    await host.close(userA);
+
+    const keychainDown = {
+      ...safeStorage,
+      isAsyncEncryptionAvailable: async () => false,
+      decryptStringAsync: () => Promise.reject(new Error('no keychain')),
+    };
+    const downIsSealed = createUserIndexLimiter({
+      host,
+      isSealed: (indexDir) =>
+        createKeyStore({
+          dir: indexDir,
+          safeStorage: keychainDown,
+          platform: 'darwin',
+        }).isSealed(),
+    });
+    await expect(
+      downIsSealed.admit(serverDir, 'user-b', async () => {
+        const dir = path.join(serverDir, 'user-b');
+        return createKeyStore({
+          dir,
+          safeStorage: keychainDown,
+          platform: 'darwin',
+        }).load();
+      })
+    ).rejects.toMatchObject({ reason: 'no-encryption' });
+
+    expect(existsSync(path.join(userA, KEY_FILE_NAME))).toBe(true);
+    const reopened = await limiter.admit(
+      serverDir,
+      'user-a',
+      openWith('user-a', wrapKey)
+    );
+    expect(await hits(reopened)).toHaveLength(5);
   });
 
   // An E2E key reset wipes the open index, and the

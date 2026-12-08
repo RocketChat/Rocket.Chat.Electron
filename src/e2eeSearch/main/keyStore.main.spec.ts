@@ -1,4 +1,5 @@
 import type * as NodeCrypto from 'node:crypto';
+import type * as NodeFsPromises from 'node:fs/promises';
 import {
   mkdtemp,
   readdir,
@@ -570,7 +571,9 @@ describe('e2eeSearch key store', () => {
     });
 
     // The user index limiter keeps a sealed index on a logout.
-    it('tells a sealed key file from a plain, missing or lost one', async () => {
+    // A key file that the keychain cannot unwrap can still be sealed, so it
+    // counts as sealed and survives a logout.
+    it('tells a sealed key file from a plain or missing one, and calls an unreadable one sealed', async () => {
       const store = createKeyStore({
         dir,
         safeStorage: fakeSafeStorage(),
@@ -582,7 +585,7 @@ describe('e2eeSearch key store', () => {
       await load(wrapKey);
       await expect(store.isSealed()).resolves.toBe(true);
       await writeFile(path.join(dir, KEY_FILE_NAME), Buffer.from('garbage'));
-      await expect(store.isSealed()).resolves.toBe(false);
+      await expect(store.isSealed()).resolves.toBe(true);
     });
 
     it('makes a new key when the keychain cannot unwrap the file', async () => {
@@ -776,15 +779,77 @@ describe('e2eeSearch key store', () => {
       expect(await readdir(dir)).toEqual([KEY_FILE_NAME]);
     });
 
-    // A logout then deletes the index, as for a key file that is lost.
-    it('does not call the index sealed when the unwrap does not return', async () => {
+    // A logout or another user's open then keeps the index.
+    it('calls the index sealed when the unwrap does not return', async () => {
       const safeStorage = fakeSafeStorage();
-      await storeWith(safeStorage).load({ wrapKey: Buffer.alloc(32, 7) });
+      await storeWith(safeStorage).load();
       safeStorage.decryptStringAsync.mockImplementation(() => never());
 
       await expect(
         settlesWithin(storeWith(safeStorage).isSealed())
-      ).resolves.toBe(false);
+      ).resolves.toBe(true);
+    });
+
+    it('writes no key file when the time runs out during the write', async () => {
+      const fsPromises =
+        jest.requireActual<typeof NodeFsPromises>('node:fs/promises');
+      const { writeFile: realWriteFile } = fsPromises;
+      const writeSpy = jest
+        .spyOn(fsPromises, 'writeFile')
+        .mockImplementation(
+          async (...args: Parameters<typeof realWriteFile>) => {
+            await new Promise((resolve) =>
+              setTimeout(resolve, KEYCHAIN_TIMEOUT_MS * 2)
+            );
+            return realWriteFile(...args);
+          }
+        );
+      try {
+        await expect(
+          settlesWithin(storeWith(fakeSafeStorage()).load())
+        ).rejects.toMatchObject(unavailable('keychain-timeout'));
+        await new Promise((resolve) =>
+          setTimeout(resolve, KEYCHAIN_TIMEOUT_MS * 4)
+        );
+      } finally {
+        writeSpy.mockRestore();
+      }
+      expect(await readdir(dir)).toEqual([]);
+    });
+
+    it('zeroes the key of an unwrap that answers after the time limit', async () => {
+      const safeStorage = fakeSafeStorage();
+      await storeWith(safeStorage).load();
+      const unwrapNow = safeStorage.decryptStringAsync.getMockImplementation();
+      let answer: () => void = () => undefined;
+      safeStorage.decryptStringAsync.mockImplementation(
+        (encrypted: Buffer) =>
+          new Promise((resolve, reject) => {
+            answer = () => unwrapNow?.(encrypted).then(resolve, reject);
+          })
+      );
+      const { from } = Buffer;
+      const keys: Buffer[] = [];
+      const fromSpy = jest.spyOn(Buffer, 'from').mockImplementation(((
+        ...args: unknown[]
+      ) => {
+        const made = (from as (...a: unknown[]) => Buffer)(...args);
+        if (args[1] === 'base64' && made.length === INDEX_KEY_BYTES) {
+          keys.push(made);
+        }
+        return made;
+      }) as typeof from);
+      try {
+        await expect(
+          settlesWithin(storeWith(safeStorage).load())
+        ).rejects.toMatchObject(unavailable('keychain-timeout'));
+        answer();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      } finally {
+        fromSpy.mockRestore();
+      }
+      expect(keys).toHaveLength(1);
+      expect(keys[0].every((byte) => byte === 0)).toBe(true);
     });
   });
 

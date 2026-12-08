@@ -4,8 +4,10 @@ import path from 'node:path';
 
 import {
   CLEAR_CACHE_DIALOG_DELETE_LOGIN_AND_SEARCH_DATA_CLICKED,
+  SETTINGS_CLEAR_E2EE_SEARCH_INDEX_CLICKED,
   SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED,
   SIDE_BAR_REMOVE_SERVER_CLICKED,
+  WEBVIEW_USER_LOGGED_IN,
 } from '../../ui/actions';
 import { E2EE_SEARCH_KEYCHAIN_UNAVAILABLE_ERROR_NAME } from '../keyStore';
 import type { E2EESearchSettingsStore } from '../settingsStore';
@@ -47,7 +49,11 @@ const mockStatsCalls: {
 }[] = [];
 // The reason that the next key load fails with, if any.
 const mockKeyLoad: { unavailable?: string } = {};
-const mockIpc: { endUserSession?: jest.Mock; isIndexOpen?: jest.Mock } = {};
+const mockIpc: {
+  endUserSession?: jest.Mock;
+  isIndexOpen?: jest.Mock;
+  deps?: { wipeIndex(indexId: string): Promise<void> };
+} = {};
 const mockSettings: { file?: string; store?: E2EESearchSettingsStore } = {};
 
 jest.mock('electron', () => ({
@@ -117,7 +123,8 @@ jest.mock('../ipc', () => {
   const actual = jest.requireActual('../ipc');
   return {
     ...actual,
-    createE2EESearchIpcHandler: (deps: unknown) => {
+    createE2EESearchIpcHandler: (deps: (typeof mockIpc)['deps']) => {
+      mockIpc.deps = deps;
       const handler = actual.createE2EESearchIpcHandler(deps);
       mockIpc.endUserSession = jest.fn(handler.endUserSession);
       mockIpc.isIndexOpen = jest.fn(handler.isIndexOpen);
@@ -296,6 +303,59 @@ describe('setupE2EESearch', () => {
     expect(opened.result).not.toHaveProperty('unavailable');
     expect(mockHost.open).toHaveBeenCalledTimes(1);
     expect((await requestStats()).unavailable.has(opened.indexId)).toBe(false);
+  });
+
+  // The next login asks the keychain again, so the warning of the old
+  // session must not stay.
+  it('forgets a refused open of the server when its user logs out', async () => {
+    const otherServer = 'https://other.example.com/';
+    mockKeyLoad.unavailable = 'basic-text-backend';
+    const refused = await setup.openE2EESearchIndex(SERVER, 'u1');
+    const other = await setup.openE2EESearchIndex(otherServer, 'u2');
+
+    listener(WEBVIEW_USER_LOGGED_IN)({
+      type: WEBVIEW_USER_LOGGED_IN,
+      payload: { url: SERVER, userLoggedIn: false },
+    });
+    listener(SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED)({
+      type: SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED,
+    });
+    await flush();
+
+    const { unavailable } = mockStatsCalls[mockStatsCalls.length - 1];
+    expect(unavailable.has(refused.indexId)).toBe(false);
+    expect(unavailable.get(other.indexId)).toBe('basic-text-backend');
+  });
+
+  // Each of these ends the index, so its warning must go too.
+  it.each([
+    [
+      'an opt-out',
+      async () => {
+        const update = mockHandlers.get('e2ee-search-settings/update')!;
+        await update(settingsWindow, SERVER, 'u1', { enabled: false });
+      },
+    ],
+    ['a wipe', () => mockIpc.deps!.wipeIndex(setup.getIndexDir(SERVER, 'u1'))],
+    [
+      'Clear local search index',
+      () =>
+        listener(SETTINGS_CLEAR_E2EE_SEARCH_INDEX_CLICKED)({
+          type: SETTINGS_CLEAR_E2EE_SEARCH_INDEX_CLICKED,
+        }),
+    ],
+  ])('forgets a refused open after %s', async (_label, end) => {
+    mockKeyLoad.unavailable = 'no-encryption';
+    const { indexId } = await setup.openE2EESearchIndex(SERVER, 'u1');
+
+    await end();
+    listener(SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED)({
+      type: SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED,
+    });
+    await flush();
+
+    const { unavailable } = mockStatsCalls[mockStatsCalls.length - 1];
+    expect(unavailable.has(indexId)).toBe(false);
   });
 
   // QA uses the dev switch to see the refused state on macOS.

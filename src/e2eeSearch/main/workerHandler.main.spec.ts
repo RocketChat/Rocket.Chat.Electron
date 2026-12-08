@@ -235,9 +235,6 @@ describe('E2EE search worker handler', () => {
     });
   });
 
-  // The file store is the default. A build where the native SQLite
-  // module does not load (a missing or wrong-ABI binary) must still search,
-  // with the snapshot store.
   // A key file that the keychain could not unwrap gives a new key. That key
   // must not get the open index.
   it('opens an open index again only with its own key', async () => {
@@ -284,6 +281,9 @@ describe('E2EE search worker handler', () => {
     await request(h, 'close');
   });
 
+  // The file store is the default. A build where the native SQLite
+  // module does not load (a missing or wrong-ABI binary) must still search,
+  // with the snapshot store.
   describe('file store fallback', () => {
     const doc = (id: string, body: string) => ({
       id,

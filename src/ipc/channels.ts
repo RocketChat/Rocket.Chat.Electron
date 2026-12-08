@@ -22,7 +22,7 @@ import type { Download } from '../downloads/common';
 import type { OutlookEventsResponse } from '../outlookCalendar/type';
 import type { MediaCaptureState, Server } from '../servers/common';
 import type { TelephonyDiagnostics } from '../telephony/diagnostics';
-import type { NewTodo, Todo, TodoChanges } from '../todos/common';
+import type { NamedList, NewTodo, Todo, TodoChanges } from '../todos/common';
 import type {
   UiPreviewHistoryResult,
   UiPreviewResult,
@@ -199,8 +199,14 @@ type ChannelToArgsMap = {
   'agent/save-image': (dataUrl: string, name: string) => boolean;
   /** A link clicked in an answer: a workspace link opens in that workspace's view. */
   'agent/open-link': (href: string) => void;
-  /** The To-do list of one workspace, or of all workspaces. */
-  'todos/list': (workspaceUrl?: string) => Todo[];
+  /** The To-do items of all workspaces. */
+  'todos/list': () => Todo[];
+  /** The lists the user made, by name. */
+  'todos/lists': () => NamedList[];
+  /** Makes a list, or renames the list with this ID. A name in use gives the list that has it. */
+  'todos/save-list': (id: string | null, name: string) => NamedList | null;
+  /** Removes the list; its items go back to the Inbox. */
+  'todos/remove-list': (id: string) => void;
   'todos/add': (todo: Omit<NewTodo, 'createdBy'>) => Todo;
   /** Null when the item no longer exists. */
   'todos/update': (id: string, changes: TodoChanges) => Todo | null;

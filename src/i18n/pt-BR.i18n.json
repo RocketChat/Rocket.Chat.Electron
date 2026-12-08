@@ -1019,8 +1019,57 @@
     "addPlaceholder": "Adicionar uma tarefa",
     "empty": "Tudo em dia",
     "emptyHint": "Clique com o botão direito em uma mensagem e escolha Adicionar às tarefas, ou adicione uma tarefa acima.",
-    "done": "Feitas",
-    "openGroup": "Abertas",
-    "notePlaceholder": "O que fazer a respeito"
+    "notePlaceholder": "O que fazer a respeito",
+    "review": "Revisar",
+    "reviewHint": "Perguntar ao agente quais tarefas você já respondeu",
+    "reviewPrompt": "Revise minhas tarefas abertas neste workspace. Leia cada tarefa e a conversa dela. Marque como feitas as que eu já respondi. Depois liste o que falta, da mais antiga para a mais nova, e diga o que cada uma precisa de mim.",
+    "views": {
+      "now": "Agora",
+      "later": "Depois",
+      "waiting": "Aguardando",
+      "done": "Feitas"
+    },
+    "viewWithCount": "{{view}} ({{count}})",
+    "emptyView": {
+      "later": "Nada para depois",
+      "waiting": "Nada aguardando",
+      "done": "Nada feito ainda"
+    },
+    "lists": {
+      "filter": "Lista",
+      "all": "Todas as listas",
+      "inbox": "Caixa de entrada",
+      "actions": "Ações da lista",
+      "new": "Nova lista",
+      "rename": "Renomear lista",
+      "delete": "Excluir lista",
+      "namePlaceholder": "Nome da lista",
+      "moveTo": "Mover para a lista",
+      "deleteQuestion": "Excluir a lista \"{{list}}\"?",
+      "deleteDetail": "As tarefas dela continuam e voltam para a Caixa de entrada."
+    },
+    "actions": "Mais ações",
+    "when": "Quando",
+    "moveToNow": "Mover para Agora",
+    "laterTomorrow": "Depois: amanhã",
+    "laterNextWeek": "Depois: semana que vem",
+    "laterPick": "Depois: escolher uma data",
+    "laterDate": "Data e hora",
+    "laterUntil": "Volta em {{date}}",
+    "waitingFor": "Aguardando…",
+    "waitingPlaceholder": "O que você está aguardando?",
+    "waitingReason": "Aguardando: {{reason}}",
+    "waitingNoReason": "Aguardando",
+    "nudge": {
+      "due": "Lembrete",
+      "reply": "Nova resposta",
+      "answered": "Você respondeu"
+    },
+    "notification": {
+      "due": "Tarefas: chegou a hora",
+      "dueMany": "{{count}} tarefas voltaram para Agora"
+    },
+    "reviewListPrompt": "Revise minhas tarefas abertas da lista \"{{list}}\" neste workspace. Leia cada tarefa e a conversa dela. Marque como feitas as que eu já respondi. Depois liste o que falta, da mais antiga para a mais nova, e diga o que cada uma precisa de mim.",
+    "cancel": "Cancelar"
   }
 }

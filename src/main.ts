@@ -165,6 +165,8 @@ const start = async (): Promise<void> => {
   startOutlookCalendarUrlHandler();
   attachGuestWebContentsEvents();
   setupUiPreviewIpc();
+  // The root window reads the To-do count as soon as it shows.
+  setupTodos();
   await showRootWindow();
 
   watchMachineTheme();
@@ -190,7 +192,6 @@ const start = async (): Promise<void> => {
   await setupUpdates();
   setupDownloads();
   setupAgent();
-  setupTodos();
   startAgentWindowHandler();
   handleCertificatesManager();
 

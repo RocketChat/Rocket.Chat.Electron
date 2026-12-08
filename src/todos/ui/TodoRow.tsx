@@ -13,54 +13,101 @@ import {
   ItemRow,
   ItemTitle,
   Tag,
-  TextInput,
 } from '@rocket.chat/fuselage';
-import type { KeyboardEvent } from 'react';
+import type { TagProps } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
 import { shortTimeAgo } from '../../ui/utils/shortTimeAgo';
-import type { Todo } from '../common';
+import type { NamedList, Todo, TodoChanges, TodoNudge } from '../common';
+import { stateOf } from '../common';
+import type { TodoField } from './TodoRowEditor';
+import { TodoRowEditor } from './TodoRowEditor';
+import { TodoRowMenu } from './TodoRowMenu';
 import { RowControl } from './layout/RowControl';
+
+const NUDGE_VARIANTS: Record<TodoNudge, TagProps['variant']> = {
+  due: 'warning',
+  reply: 'primary',
+  answered: 'secondary-info',
+};
 
 type TodoRowProps = {
   todo: Todo;
-  isEditing: boolean;
+  /** The lists the item can move to. */
+  lists: NamedList[];
+  /** The name of the item's list, shown as a tag; left out when the list is selected. */
+  listName?: string;
+  editing?: TodoField;
   onToggle: () => void;
   onOpen: () => void;
-  onEdit: () => void;
+  onEdit: (field: TodoField) => void;
   onSaveNote: (note: string) => void;
   onCancelEdit: () => void;
+  onUpdate: (changes: TodoChanges) => void;
   onRemove: () => void;
   onAskAgent?: () => void;
+  /** The workspace of an item from another workspace; the source line starts with it. */
+  workspaceName?: string;
 };
 
 /** One item: what to answer or do, where it comes from, and the actions on it. */
 export const TodoRow = ({
   todo,
-  isEditing,
+  lists,
+  listName,
+  editing,
   onToggle,
   onOpen,
   onEdit,
   onSaveNote,
   onCancelEdit,
+  onUpdate,
   onRemove,
   onAskAgent,
+  workspaceName,
 }: TodoRowProps) => {
   const { t, i18n } = useTranslation();
-  const isDone = !!todo.doneAt;
+  const state = stateOf(todo);
+  const isDone = state === 'done';
   const fromMessage = !!todo.permalink;
   // A message item shows the message, and its note below; a task shows its note.
+  const room = todo.roomName && `#${todo.roomName}`;
   const title =
-    (fromMessage ? todo.excerpt : todo.note) ??
+    (fromMessage ? todo.excerpt ?? room : todo.note) ||
     t(fromMessage ? 'todos.message' : 'todos.task');
   const note = fromMessage ? todo.note : undefined;
+  // An item with the room as its title does not name the room a second time.
   const source = [
-    todo.roomName && `#${todo.roomName}`,
+    workspaceName,
+    room !== title && room,
     todo.author && `@${todo.author}`,
   ]
     .filter(Boolean)
     .join(' · ');
   const time = todo.doneAt ?? todo.createdAt;
+  const hasTags = todo.createdBy === 'agent' || !!listName || !!todo.nudge;
+  // A click shows the message. A task has nothing to show: the click only says
+  // that the user saw its reminder.
+  const opens = fromMessage || todo.nudge === 'due';
+
+  const parkedLine = (() => {
+    if (state === 'later' && todo.laterUntil) {
+      const date = new Date(todo.laterUntil).toLocaleString(i18n.language, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      });
+      return { icon: 'clock', text: t('todos.laterUntil', { date }) } as const;
+    }
+    if (state === 'waiting') {
+      return {
+        icon: 'pause',
+        text: todo.waitingFor
+          ? t('todos.waitingReason', { reason: todo.waitingFor })
+          : t('todos.waitingNoReason'),
+      } as const;
+    }
+    return undefined;
+  })();
 
   const titleText = (
     <Box
@@ -87,8 +134,12 @@ export const TodoRow = ({
       <ItemContent>
         <ItemRow>
           <ItemTitle title={title}>
-            {fromMessage ? (
-              <ItemLink is='button' title={t('todos.open')} onClick={onOpen}>
+            {opens ? (
+              <ItemLink
+                is='button'
+                title={fromMessage ? t('todos.open') : undefined}
+                onClick={onOpen}
+              >
                 {titleText}
               </ItemLink>
             ) : (
@@ -99,7 +150,7 @@ export const TodoRow = ({
             {shortTimeAgo(time, i18n.language)}
           </ItemMeta>
         </ItemRow>
-        {(source || todo.createdBy === 'agent') && (
+        {(source || hasTags) && (
           <ItemRow>
             {source && (
               <ItemDescription title={source}>
@@ -111,26 +162,27 @@ export const TodoRow = ({
                 {t('todos.byAgent')}
               </Tag>
             )}
+            {listName && <Tag>{listName}</Tag>}
+            {todo.nudge && (
+              <Tag variant={NUDGE_VARIANTS[todo.nudge]}>
+                {t(`todos.nudge.${todo.nudge}`)}
+              </Tag>
+            )}
           </ItemRow>
         )}
-        {isEditing ? (
+        {parkedLine && (
+          <ItemDescription title={parkedLine.text}>
+            <Icon name={parkedLine.icon} size='x12' /> {parkedLine.text}
+          </ItemDescription>
+        )}
+        {editing ? (
           <RowControl>
-            <TextInput
-              small
-              autoFocus
-              defaultValue={todo.note ?? ''}
-              maxLength={2000}
-              aria-label={t('todos.note')}
-              placeholder={t('todos.notePlaceholder')}
-              onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
-                event.stopPropagation();
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  onSaveNote(event.currentTarget.value);
-                }
-                if (event.key === 'Escape') onCancelEdit();
-              }}
-              onBlur={(event) => onSaveNote(event.currentTarget.value)}
+            <TodoRowEditor
+              field={editing}
+              todo={todo}
+              onSaveNote={onSaveNote}
+              onCancel={onCancelEdit}
+              onUpdate={onUpdate}
             />
           </RowControl>
         ) : (
@@ -151,19 +203,12 @@ export const TodoRow = ({
             onClick={onAskAgent}
           />
         )}
-        <IconButton
-          size='small'
-          icon='edit'
-          title={t('todos.editNote')}
-          aria-label={t('todos.editNote')}
-          onClick={onEdit}
-        />
-        <IconButton
-          size='small'
-          icon='trash'
-          title={t('todos.remove')}
-          aria-label={t('todos.remove')}
-          onClick={onRemove}
+        <TodoRowMenu
+          todo={todo}
+          lists={lists}
+          onEdit={onEdit}
+          onUpdate={onUpdate}
+          onRemove={onRemove}
         />
       </ItemActions>
     </Item>

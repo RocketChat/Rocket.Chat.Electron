@@ -59,6 +59,7 @@ import {
   listenToSavedDrafts,
   loadDrafts,
   saveDrafts,
+  textWithPrompt,
 } from './drafts';
 import { starterPromptsToShow } from './starterPrompts';
 import {
@@ -87,14 +88,19 @@ const tokenUserIdOf = (servers: RootState['servers'], url: string | null) =>
   null;
 
 // A hand-off made before the token user is known waits in this shape.
-type PendingHandOff = { links: string[]; quote: string | null };
+type PendingHandOff = {
+  links: string[];
+  quote: string | null;
+  prompt?: string;
+};
 
 const withHandOff = (
   draft: Draft,
-  { links, quote }: PendingHandOff
+  { links, quote, prompt }: PendingHandOff
 ): Partial<Draft> => ({
   links: [...new Set([...draft.links, ...links])],
   quote,
+  text: textWithPrompt(draft.text, prompt),
 });
 
 const quoteAsMarkdown = (quote: string) =>
@@ -510,6 +516,7 @@ export const AgentView = ({
     const handedOff: PendingHandOff = {
       links: handOff.links,
       quote: handOff.quote ?? null,
+      prompt: handOff.prompt,
     };
     const key = isSameWorkspace
       ? shownDraftKey
@@ -532,6 +539,7 @@ export const AgentView = ({
             ]),
           ],
           quote: handedOff.quote,
+          prompt: handedOff.prompt ?? current[handOff.workspaceUrl]?.prompt,
         },
       }));
     }
@@ -921,6 +929,17 @@ export const AgentView = ({
               workspaceUrl: todo.workspaceUrl,
               links: todo.permalink ? [todo.permalink] : [],
               quote: todo.permalink ? undefined : todo.note,
+            });
+            closeListIfNarrow();
+          }}
+          onReview={(list) => {
+            if (!workspaceUrl) return;
+            applyHandOff({
+              workspaceUrl,
+              links: [],
+              prompt: list
+                ? t('todos.reviewListPrompt', { list: list.name })
+                : t('todos.reviewPrompt'),
             });
             closeListIfNarrow();
           }}

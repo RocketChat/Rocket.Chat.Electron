@@ -320,6 +320,8 @@ export type AgentHandOff = {
   workspaceUrl: string;
   links: string[];
   quote?: string;
+  /** A question to put in the composer; text the user already wrote there stays. */
+  prompt?: string;
   /** Opens this conversation, for example from a notification, and leaves the composer as it is. */
   conversationId?: string;
 };

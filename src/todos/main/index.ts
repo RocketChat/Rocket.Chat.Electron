@@ -1,13 +1,39 @@
 import path from 'node:path';
 
-import { app, webContents } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  Notification,
+  powerMonitor,
+  webContents,
+} from 'electron';
+import i18next from 'i18next';
 
 import { handle } from '../../ipc/main';
 import { openWorkspaceLink } from '../../servers/main/openWorkspaceLink';
 import { select } from '../../store';
-import type { NewTodo, Todo, TodoChanges } from '../common';
+import { getRootWindow } from '../../ui/main/rootWindow';
+import { getWebContentsByServerUrl } from '../../ui/main/serverView';
+import type { NamedList, NewTodo, Todo, TodoChanges } from '../common';
 import type { TodoStore } from './store';
 import { openTodoStore } from './store';
+import { readInView } from './view';
+import type { LastReply } from './watch';
+import { LAST_REPLY, verdictFor, watchedSince } from './watch';
+
+const CHECK_EVERY_MS = 60_000;
+// shortcut: asks the workspace about a few items each minute, so its request limit
+// stays free for the user. A long list waits some minutes for its turn; listen to
+// the web client when it reports thread replies.
+const THREADS_PER_CHECK = 3;
+// shortcut: an older reminder than these loses its click; no system event tells
+// when a reminder left the notification center.
+const REMINDERS_KEPT = 20;
+// Nobody waits for an answer while the user is away from the computer.
+const AWAY_AFTER_SECONDS = 300;
+// Nobody waits for the thread watch either, so a slow workspace gets time to answer.
+const WATCH_ANSWER_TIMEOUT_MS = 20_000;
 
 /** The To-do list ships with the agent, as a Developer Mode experiment, for now. */
 export const isTodosEnabled = () =>
@@ -54,12 +80,139 @@ export const todoService = {
     getStore().remove(id);
     notifyChanged();
   },
+  lists: (): NamedList[] => getStore().lists(),
+  saveList: (id: string | null, name: string): NamedList | undefined => {
+    const saved = getStore().saveList(id, name);
+    if (saved) notifyChanged();
+    return saved;
+  },
+  removeList: (id: string) => {
+    getStore().removeList(id);
+    notifyChanged();
+  },
+};
+
+/** The items of the workspaces the app still has; the list hides the others. */
+const ofKnownWorkspace = () => {
+  const urls = select(({ servers }) => servers.map(({ url }) => url));
+  return ({ workspaceUrl }: Todo) => urls.includes(workspaceUrl);
+};
+
+/** Shows the message of an item, if it has one. */
+const open = async (id: string) => {
+  const todo = getStore().get(id);
+  // The user saw why the item came back; a reply of their own still offers it as done.
+  if (todo?.nudge === 'due' || todo?.nudge === 'reply') {
+    getStore().nudge(id, null);
+    notifyChanged();
+  }
+  if (todo?.permalink) await openWorkspaceLink(todo.permalink);
+};
+
+// The system drops a notification that nothing holds, and its click with it.
+const reminders = new Set<Notification>();
+
+/** Tells the user that the time of these items came; a click shows the message, or the app. */
+const remind = (due: Todo[]) => {
+  if (!Notification.isSupported()) return;
+  const [first] = due;
+  const only = due.length === 1 ? first : undefined;
+  const reminder = new Notification({
+    title: only
+      ? i18next.t('todos.notification.due')
+      : i18next.t('todos.notification.dueMany', { count: due.length }),
+    body: only?.excerpt ?? only?.note ?? only?.roomName,
+  });
+  reminders.add(reminder);
+  if (reminders.size > REMINDERS_KEPT)
+    reminders.delete(reminders.values().next().value as Notification);
+  reminder.on('click', () => {
+    reminders.delete(reminder);
+    // A task has no message to show, and the item can be gone by now: the app still comes up.
+    Promise.all([
+      only && open(only.id),
+      getRootWindow().then((window) => window.show()),
+    ]).catch(() => undefined);
+  });
+  reminder.show();
+};
+
+// The waiting items and the other items each take their turns by themselves.
+const turns = { waiting: 0, other: 0 };
+const nextOf = (items: Todo[], count: number, group: keyof typeof turns) =>
+  Array.from(
+    { length: Math.min(count, items.length) },
+    () => items[turns[group]++ % items.length]
+  );
+
+/** Looks at the threads of the next few open items, and marks what changed for the user. */
+const watchThreads = async () => {
+  const watched = getStore()
+    .list({ open: true, limit: -1 })
+    .filter(({ messageId }) => messageId)
+    .filter(ofKnownWorkspace());
+  const waiting = watched.filter(({ waitingFor }) => waitingFor !== undefined);
+  const others = watched.filter(({ waitingFor }) => waitingFor === undefined);
+  // A reply moves only a waiting item, so those go first; one place stays for the others.
+  const first = nextOf(
+    waiting,
+    THREADS_PER_CHECK - (others.length > 0 ? 1 : 0),
+    'waiting'
+  );
+  const batch = [
+    ...first,
+    ...nextOf(others, THREADS_PER_CHECK - first.length, 'other'),
+  ];
+  const marked = await Promise.all(
+    batch.map(async (todo) => {
+      const view = getWebContentsByServerUrl(todo.workspaceUrl);
+      if (!view || view.isDestroyed()) return false;
+      const last = await readInView<LastReply>(
+        view,
+        todo.workspaceUrl,
+        LAST_REPLY,
+        [todo.messageId, watchedSince(todo)],
+        WATCH_ANSWER_TIMEOUT_MS
+      );
+      // The user can change the item while the workspace answers: the answer is then old.
+      const current = getStore().get(todo.id);
+      if (!current || current.parkedAt !== todo.parkedAt) return false;
+      const verdict = verdictFor(current, last);
+      return verdict !== undefined && !!getStore().nudge(todo.id, verdict);
+    })
+  );
+  if (marked.includes(true)) notifyChanged();
+};
+
+/** Brings back the items whose time came, and follows the threads of the open ones. */
+const check = () => {
+  if (!isTodosEnabled()) return;
+  const due = getStore().takeDue();
+  if (due.length > 0) notifyChanged();
+  const shown = due.filter(ofKnownWorkspace());
+  if (shown.length > 0) remind(shown);
+  if (powerMonitor.getSystemIdleState(AWAY_AFTER_SECONDS) === 'active')
+    watchThreads().catch(() => undefined);
+};
+
+/** The items stay, but what the list grouped is lost, so the user says yes first. */
+const askToRemoveList = async (parent: BrowserWindow, name: string) => {
+  const { response } = await dialog.showMessageBox(parent, {
+    type: 'question',
+    message: i18next.t('todos.lists.deleteQuestion', { list: name }),
+    detail: i18next.t('todos.lists.deleteDetail'),
+    buttons: [i18next.t('todos.lists.delete'), i18next.t('todos.cancel')],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+  });
+  return response === 0;
 };
 
 export const setupTodos = () => {
-  handle('todos/list', async (_, workspaceUrl) => {
+  handle('todos/list', async () => {
     requireEnabled();
-    return todoService.list({ workspaceUrl });
+    return todoService.list();
   });
   handle('todos/add', async (_, todo) => {
     requireEnabled();
@@ -75,8 +228,32 @@ export const setupTodos = () => {
   });
   handle('todos/open', async (_, id) => {
     requireEnabled();
-    const permalink = getStore().get(id)?.permalink;
-    if (permalink) await openWorkspaceLink(permalink);
+    await open(id);
   });
-  app.once('will-quit', () => store?.close());
+  handle('todos/lists', async () => {
+    requireEnabled();
+    return todoService.lists();
+  });
+  handle('todos/save-list', async (_, id, name) => {
+    requireEnabled();
+    return todoService.saveList(id, name) ?? null;
+  });
+  handle('todos/remove-list', async (sender, id) => {
+    requireEnabled();
+    const list = todoService.lists().find((item) => item.id === id);
+    if (!list) return;
+    const hasItems = getStore()
+      .list({ limit: -1 })
+      .some(({ listId }) => listId === id);
+    // The question shows on the window that asked: the agent window has no parent.
+    const parent =
+      BrowserWindow.fromWebContents(sender) ?? (await getRootWindow());
+    if (hasItems && !(await askToRemoveList(parent, list.name))) return;
+    todoService.removeList(id);
+  });
+  const timer = setInterval(check, CHECK_EVERY_MS);
+  app.once('will-quit', () => {
+    clearInterval(timer);
+    store?.close();
+  });
 };

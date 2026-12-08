@@ -1,4 +1,8 @@
-import type { ContextMenuParams, WebContents } from 'electron';
+import type {
+  ContextMenuParams,
+  MenuItemConstructorOptions,
+  WebContents,
+} from 'electron';
 
 import { findMessageIdAt } from '../../servers/main/messageAt';
 import { select } from '../../store';
@@ -12,7 +16,7 @@ jest.mock('../../servers/main/messageAt', () => ({
 }));
 jest.mock('./index', () => ({
   isTodosEnabled: jest.fn(),
-  todoService: { add: jest.fn() },
+  todoService: { add: jest.fn(), lists: jest.fn(() => []) },
 }));
 
 const WORKSPACE = 'https://chat.example.com/';
@@ -41,6 +45,7 @@ describe('createTodoMenuTemplate', () => {
       })
     );
     jest.mocked(todoService.add).mockClear();
+    jest.mocked(todoService.lists).mockReturnValue([]);
   });
 
   it('shows no item outside a workspace view or without Developer Mode', () => {
@@ -107,5 +112,50 @@ describe('createTodoMenuTemplate', () => {
         excerpt: undefined,
       })
     );
+  });
+
+  it('reads the message only in a page of the workspace, with a JSON-safe ID', async () => {
+    jest.mocked(findMessageIdAt).mockResolvedValue('m"1');
+    const contents = view(null);
+    await clickItem(contents);
+    const [script] = jest.mocked(contents.executeJavaScript).mock.calls[0];
+    expect(script).toContain('location.origin !== new URL(api).origin');
+    expect(script).toContain(`("${WORKSPACE}api/v1/", ["m\\"1"], `);
+  });
+
+  it('offers the Inbox and each list when the user has lists', async () => {
+    jest.mocked(findMessageIdAt).mockResolvedValue('m1');
+    jest.mocked(todoService.lists).mockReturnValue([
+      { id: 'l1', name: 'R&D' },
+      { id: 'l2', name: 'Release' },
+    ]);
+    const [item] = createTodoMenuTemplate(view(null), params());
+    expect(item.click).toBeUndefined();
+    const entries = item.submenu as MenuItemConstructorOptions[];
+    // A single "&" would mark a shortcut letter on Windows and Linux.
+    expect(entries.map(({ label }) => label)).toEqual([
+      'todos.lists.inbox',
+      'R&&D',
+      'Release',
+    ]);
+
+    await (entries[2].click as () => Promise<void>)();
+    expect(todoService.add).toHaveBeenLastCalledWith(
+      expect.objectContaining({ messageId: 'm1', listId: 'l2' })
+    );
+    await (entries[0].click as () => Promise<void>)();
+    // The Inbox is a choice: it takes an item out of the list it was in.
+    expect(jest.mocked(todoService.add).mock.calls[1][0].listId).toBeNull();
+  });
+
+  it('adds nothing off a message and off a room', async () => {
+    jest.mocked(findMessageIdAt).mockResolvedValue(null);
+    const home = {
+      ...view(null),
+      id: 7,
+      getURL: () => `${WORKSPACE}home`,
+    } as unknown as WebContents;
+    await clickItem(home);
+    expect(todoService.add).not.toHaveBeenCalled();
   });
 });

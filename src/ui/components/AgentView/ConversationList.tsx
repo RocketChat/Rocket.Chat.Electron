@@ -37,6 +37,7 @@ import type {
 import { AGENT_PROVIDER_NAMES } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
 import type { RootState } from '../../../store/rootReducer';
+import { stateOf } from '../../../todos/common';
 import { useTodos } from '../../../todos/ui/useTodos';
 import { DEFAULT_AGENT_LIST_WIDTH } from '../../reducers/agentListWidth';
 import { shortTimeAgo } from '../../utils/shortTimeAgo';
@@ -94,8 +95,8 @@ export const ConversationList = ({
   onTabChange,
 }: ConversationListProps) => {
   const { t, i18n } = useTranslation();
-  const openTodos = useTodos(todoList ? workspaceUrl : null).filter(
-    ({ doneAt }) => !doneAt
+  const openTodos = useTodos(!!todoList).filter(
+    (todo) => stateOf(todo) === 'now'
   ).length;
   const isTodoTab = !!todoList && tab === 'todos';
   const activity = useSelector(({ agentActivity }: RootState) => agentActivity);

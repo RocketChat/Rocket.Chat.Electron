@@ -36,6 +36,18 @@ export const draftKey = (
     : null;
 };
 
+/**
+ * Puts a prompt in a draft text. The prompt replaces an empty text, and follows text the
+ * user wrote on a new line. A text that already has the prompt stays as it is.
+ */
+export const textWithPrompt = (
+  text: string,
+  prompt: string | undefined
+): string => {
+  if (!prompt || text.includes(prompt)) return text;
+  return text.trim() === '' ? prompt : `${text.trimEnd()}\n${prompt}`;
+};
+
 const isEmpty = ({ text, links, quote, images }: Draft) =>
   text === '' && links.length === 0 && !quote && images.length === 0;
 

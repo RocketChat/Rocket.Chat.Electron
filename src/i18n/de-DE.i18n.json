@@ -1398,8 +1398,57 @@
     "addPlaceholder": "Aufgabe hinzufügen",
     "empty": "Alles erledigt",
     "emptyHint": "Klicken Sie mit der rechten Maustaste auf eine Nachricht und wählen Sie Zu Aufgaben hinzufügen, oder fügen Sie oben eine Aufgabe hinzu.",
-    "done": "Erledigt",
-    "openGroup": "Offen",
-    "notePlaceholder": "Was zu tun ist"
+    "notePlaceholder": "Was zu tun ist",
+    "review": "Prüfen",
+    "reviewHint": "Den Agenten fragen, welche Aufgaben Sie schon beantwortet haben",
+    "reviewPrompt": "Prüfe meine offenen Aufgaben in diesem Workspace. Lies jede Aufgabe und die zugehörige Unterhaltung. Markiere die Aufgaben als erledigt, die ich schon beantwortet habe. Liste dann auf, was übrig ist, die älteste zuerst, und sag, was jede Aufgabe von mir braucht.",
+    "views": {
+      "now": "Jetzt",
+      "later": "Später",
+      "waiting": "Wartet",
+      "done": "Erledigt"
+    },
+    "viewWithCount": "{{view}} ({{count}})",
+    "emptyView": {
+      "later": "Nichts für später",
+      "waiting": "Nichts wartet",
+      "done": "Noch nichts erledigt"
+    },
+    "lists": {
+      "filter": "Liste",
+      "all": "Alle Listen",
+      "inbox": "Eingang",
+      "actions": "Listenaktionen",
+      "new": "Neue Liste",
+      "rename": "Liste umbenennen",
+      "delete": "Liste löschen",
+      "namePlaceholder": "Name der Liste",
+      "moveTo": "In Liste verschieben",
+      "deleteQuestion": "Liste „{{list}}“ löschen?",
+      "deleteDetail": "Ihre Aufgaben bleiben und kommen zurück in den Eingang."
+    },
+    "actions": "Weitere Aktionen",
+    "when": "Wann",
+    "moveToNow": "Nach Jetzt verschieben",
+    "laterTomorrow": "Später: morgen",
+    "laterNextWeek": "Später: nächste Woche",
+    "laterPick": "Später: Datum wählen",
+    "laterDate": "Datum und Uhrzeit",
+    "laterUntil": "Kommt zurück: {{date}}",
+    "waitingFor": "Warten auf…",
+    "waitingPlaceholder": "Worauf warten Sie?",
+    "waitingReason": "Wartet auf: {{reason}}",
+    "waitingNoReason": "Wartet",
+    "nudge": {
+      "due": "Erinnerung",
+      "reply": "Neue Antwort",
+      "answered": "Sie haben geantwortet"
+    },
+    "notification": {
+      "due": "Aufgaben: Es ist so weit",
+      "dueMany": "{{count}} Aufgaben sind zurück in Jetzt"
+    },
+    "reviewListPrompt": "Prüfe meine offenen Aufgaben der Liste \"{{list}}\" in diesem Workspace. Lies jede Aufgabe und die zugehörige Unterhaltung. Markiere die Aufgaben als erledigt, die ich schon beantwortet habe. Liste dann auf, was übrig ist, die älteste zuerst, und sag, was jede Aufgabe von mir braucht.",
+    "cancel": "Abbrechen"
   }
 }

@@ -1,7 +1,7 @@
 import { Box } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 
-/** The scrolling column of the To-do list: the add field, then the groups. */
+/** The scrolling column of the To-do list: the header, then the rows. */
 export const TodoPane = ({ children }: { children: ReactNode }) => (
   <Box
     display='flex'

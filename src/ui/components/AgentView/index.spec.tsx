@@ -458,4 +458,41 @@ describe('AgentView hand-off', () => {
       quote: 'the quote',
     });
   });
+
+  const deliverHandOff = async (handOff: AgentHandOff) => {
+    const calls = jest
+      .mocked(handle)
+      .mock.calls.filter(([channel]) => channel === 'agent/hand-off');
+    const handler = calls[calls.length - 1][1] as unknown as (
+      handOff: AgentHandOff
+    ) => void;
+    await settle(() => handler(handOff));
+  };
+
+  it('puts the prompt of a hand-off in an empty composer', async () => {
+    await renderView();
+
+    await deliverHandOff({ workspaceUrl: A, links: [], prompt: 'Review it' });
+
+    expect(screen.getByLabelText('draft')).toHaveValue('Review it');
+  });
+
+  it('keeps the text in the composer and puts the prompt after it', async () => {
+    await renderView();
+    await type('my notes');
+
+    await deliverHandOff({ workspaceUrl: A, links: [], prompt: 'Review it' });
+
+    expect(screen.getByLabelText('draft')).toHaveValue('my notes\nReview it');
+  });
+
+  it('puts the prompt in the composer once when the same hand-off comes twice', async () => {
+    await renderView();
+    const handOff = { workspaceUrl: A, links: [], prompt: 'Review it' };
+
+    await deliverHandOff(handOff);
+    await deliverHandOff(handOff);
+
+    expect(screen.getByLabelText('draft')).toHaveValue('Review it');
+  });
 });

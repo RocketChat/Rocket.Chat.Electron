@@ -1388,8 +1388,57 @@
     "addPlaceholder": "Add a task",
     "empty": "All caught up",
     "emptyHint": "Right-click a message and choose Add to To-do, or add a task above.",
-    "done": "Done",
-    "openGroup": "Open",
-    "notePlaceholder": "What to do about it"
+    "notePlaceholder": "What to do about it",
+    "review": "Review",
+    "reviewHint": "Ask the agent which items you already answered",
+    "reviewPrompt": "Review my open To-do items in this workspace. Read each item and its conversation. Mark as done the ones I already answered. Then list what is left, the oldest first, and say what each one needs from me.",
+    "views": {
+      "now": "Now",
+      "later": "Later",
+      "waiting": "Waiting",
+      "done": "Done"
+    },
+    "viewWithCount": "{{view}} ({{count}})",
+    "emptyView": {
+      "later": "Nothing for later",
+      "waiting": "Nothing is waiting",
+      "done": "Nothing done yet"
+    },
+    "lists": {
+      "filter": "List",
+      "all": "All lists",
+      "inbox": "Inbox",
+      "actions": "List actions",
+      "new": "New list",
+      "rename": "Rename list",
+      "delete": "Delete list",
+      "namePlaceholder": "List name",
+      "moveTo": "Move to list",
+      "deleteQuestion": "Delete the list \"{{list}}\"?",
+      "deleteDetail": "Its items stay, and go back to the Inbox."
+    },
+    "actions": "More actions",
+    "when": "When",
+    "moveToNow": "Move to Now",
+    "laterTomorrow": "Later: tomorrow",
+    "laterNextWeek": "Later: next week",
+    "laterPick": "Later: pick a date",
+    "laterDate": "Date and time",
+    "laterUntil": "Comes back {{date}}",
+    "waitingFor": "Waiting for…",
+    "waitingPlaceholder": "What do you wait for?",
+    "waitingReason": "Waiting for: {{reason}}",
+    "waitingNoReason": "Waiting",
+    "nudge": {
+      "due": "Reminder",
+      "reply": "New reply",
+      "answered": "You replied"
+    },
+    "notification": {
+      "due": "To-do: it is time",
+      "dueMany": "{{count}} To-do items are back in Now"
+    },
+    "reviewListPrompt": "Review my open To-do items of the list \"{{list}}\" in this workspace. Read each item and its conversation. Mark as done the ones I already answered. Then list what is left, the oldest first, and say what each one needs from me.",
+    "cancel": "Cancel"
   }
 }

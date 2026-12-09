@@ -4,7 +4,7 @@ import {
   hkdfSync,
   randomBytes,
 } from 'node:crypto';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 
 import { INDEX_DB_FILE_NAME, removeIndexFiles } from './indexFiles';
@@ -14,6 +14,7 @@ import {
   E2EE_SEARCH_KEY_MISMATCH_ERROR_NAME,
   WRAP_KEY_BYTES,
 } from './validate';
+import { writeFileAtomic } from './writeFileAtomic';
 
 export { E2EE_SEARCH_KEY_MISMATCH_ERROR_NAME } from './validate';
 
@@ -117,23 +118,6 @@ const withTimeLimit = async <T>(
   } finally {
     clearTimeout(timer);
   }
-};
-
-// False when `timedOut()` turned true during the write: then `file` does not
-// change, and the temp file goes.
-const writeAtomically = async (
-  file: string,
-  data: Buffer,
-  timedOut: () => boolean
-): Promise<boolean> => {
-  const temp = `${file}.${process.pid}.${Date.now()}.tmp`;
-  await writeFile(temp, data, { mode: 0o600 });
-  if (timedOut()) {
-    await rm(temp, { force: true });
-    return false;
-  }
-  await rename(temp, file);
-  return true;
 };
 
 // A view of the HKDF output, not a copy, so a fill(0) zeroes the derived
@@ -252,7 +236,9 @@ export const createKeyStore = ({
     if (isHardCodedWrap(wrapped)) return 'hard-coded-wrap';
     if (timedOut()) return 'timeout';
     await mkdir(dir, { recursive: true, mode: 0o700 });
-    return (await writeAtomically(keyFile, wrapped, timedOut))
+    return (await writeFileAtomic(keyFile, wrapped, {
+      shouldCommit: () => !timedOut(),
+    }))
       ? 'written'
       : 'timeout';
   };

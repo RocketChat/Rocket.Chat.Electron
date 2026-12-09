@@ -4,10 +4,11 @@ import {
   randomBytes,
   timingSafeEqual,
 } from 'node:crypto';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import type { SafeStorageApi } from './keyStore';
+import { writeFileAtomic } from './writeFileAtomic';
 
 // The dev test key replaces the OS keychain in a dev build only. The dev
 // Electron binary has no keychain grant on macOS, and "Always Allow" would
@@ -50,9 +51,7 @@ const readOrCreateKey = async (file: string): Promise<Buffer> => {
   }
   const key = randomBytes(KEY_BYTES);
   await mkdir(path.dirname(file), { recursive: true });
-  const temp = `${file}.${process.pid}.${Date.now()}.tmp`;
-  await writeFile(temp, key, { mode: 0o600 });
-  await rename(temp, file);
+  await writeFileAtomic(file, key);
   return key;
 };
 

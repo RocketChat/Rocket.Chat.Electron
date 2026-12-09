@@ -1,4 +1,4 @@
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { app, ipcMain, safeStorage, session, utilityProcess } from 'electron';
@@ -74,6 +74,7 @@ import {
 } from './verifyUser';
 import { workerEnvOf } from './workerEnv';
 import type { WorkerOpenResult } from './workerProtocol';
+import { writeFileAtomic } from './writeFileAtomic';
 
 // A quit waits at most this long for the last snapshot.
 const QUIT_SAVE_TIMEOUT_MS = 5_000;
@@ -391,12 +392,8 @@ const settingsStore = createE2EESearchSettingsStore({
       if ((error as NodeJS.ErrnoException)?.code === 'ENOENT') return undefined;
       throw error;
     }),
-  // A temporary file and a rename, so a crash never leaves half a file.
   write: async (contents) => {
-    const file = getSettingsFile();
-    const temp = `${file}.tmp`;
-    await writeFile(temp, contents, { encoding: 'utf8', mode: 0o600 });
-    await rename(temp, file);
+    await writeFileAtomic(getSettingsFile(), contents);
   },
   onWriteError: (error) =>
     loggers.e2eeSearch.warn('settings save failed', summarizeError(error)),

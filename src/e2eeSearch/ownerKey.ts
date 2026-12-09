@@ -1,8 +1,9 @@
 import { createHash } from 'node:crypto';
-import { readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 
 import type { IndexKey } from './keyStore';
+import { writeFileAtomic } from './writeFileAtomic';
 
 // The index folder keeps the fingerprint of the E2EE
 // public key of the user that owned it when the index was made. The
@@ -66,10 +67,7 @@ const readStoredFingerprint = async (
 };
 
 const writeStoredFingerprint = async (dir: string, fingerprint: string) => {
-  const file = path.join(dir, OWNER_KEY_FILE_NAME);
-  const temp = `${file}.${process.pid}.${Date.now()}.tmp`;
-  await writeFile(temp, fingerprint, { mode: 0o600 });
-  await rename(temp, file);
+  await writeFileAtomic(path.join(dir, OWNER_KEY_FILE_NAME), fingerprint);
 };
 
 type LoadOwnedIndexKeyOptions = {

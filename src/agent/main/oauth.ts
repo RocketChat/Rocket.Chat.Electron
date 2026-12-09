@@ -102,7 +102,7 @@ export const discoverOAuth = async (
   }
   /* eslint-enable no-await-in-loop */
   throw new Error(
-    'This workspace does not offer OAuth for apps. The agent needs Rocket.Chat 8.10 or later, with MCP on.'
+    'This workspace does not offer OAuth for apps. The agent needs Rocket.Chat 9.0.0 or later, with MCP on.'
   );
 };
 

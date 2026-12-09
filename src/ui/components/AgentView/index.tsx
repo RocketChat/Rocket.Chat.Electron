@@ -397,6 +397,14 @@ export const AgentView = ({
     };
   }, [workspaceUrl, reloadConversations]);
 
+  // A revoke, here or in the settings window, asks for access at once, and a connect
+  // made in another window shows the conversations.
+  const agentUserId = agentUserIdOf(servers, workspaceUrl);
+  useEffect(() => {
+    setHasCredentials((has) => (has === null ? has : agentUserId !== null));
+    if (agentUserId === null) setError(null);
+  }, [agentUserId]);
+
   // A login or a logout in the workspace view changes whose conversations show.
   useEffect(() => {
     setAccountMismatch(null);

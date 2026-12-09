@@ -240,6 +240,21 @@ describe('AgentView workspace access', () => {
       screen.queryByText('agent.workspaceAccess.token.title')
     ).not.toBeInTheDocument();
   });
+
+  it('asks for access as soon as the access is revoked', async () => {
+    const store = await renderView();
+    expect(screen.getByLabelText('draft')).toBeInTheDocument();
+
+    await settle(() =>
+      store.dispatch({
+        type: AGENT_CREDENTIALS_SAVED,
+        payload: { url: A, agentCredentials: undefined },
+      })
+    );
+
+    expect(screen.queryByLabelText('draft')).not.toBeInTheDocument();
+    expect(screen.getByText('agent.credentials.connect')).toBeInTheDocument();
+  });
 });
 
 describe('AgentView workspace switch', () => {

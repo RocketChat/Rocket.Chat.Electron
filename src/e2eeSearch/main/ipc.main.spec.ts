@@ -595,6 +595,15 @@ describe('E2EE search IPC handler', () => {
     expect(notOpenLogs).toEqual(['search', 'stats']);
   });
 
+  it('starts a new open cycle after a wipe of the open index', async () => {
+    await expect(handle(webviewA, 'stats')).rejects.toThrow('not open');
+    await handle(webviewA, 'open', { userId: 'user1' });
+    await handle(webviewA, 'wipe');
+
+    await expect(handle(webviewA, 'stats')).rejects.toThrow('not open');
+    expect(notOpenLogs).toEqual(['stats', 'stats']);
+  });
+
   it('still logs another error through logError, not as a not-open call', async () => {
     openIndexError = new Error('disk full');
     await expect(handle(webviewA, 'open', { userId: 'user1' })).rejects.toThrow(

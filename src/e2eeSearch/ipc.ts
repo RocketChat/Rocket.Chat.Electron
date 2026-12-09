@@ -274,17 +274,30 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
     return bound !== undefined && bound !== userId;
   };
 
-  const closeSession = (senderId: number) => {
+  // True while a page has the index open. Only then can main read it.
+  const isIndexOpen = (indexId: string) =>
+    [...sessions.values()].some((session) => session.indexId === indexId);
+
+  // Ends the session of the webview, for any server or only for `serverUrl`,
+  // and starts a new open cycle. Returns the ended session. The caller
+  // decides what happens to its index.
+  const detachSession = (senderId: number, serverUrl?: string) => {
     notOpenLogged.delete(senderId);
     lockedSenders.delete(senderId);
     const session = sessions.get(senderId);
-    if (!session) return;
+    if (!session) return undefined;
+    if (serverUrl !== undefined && session.serverUrl !== serverUrl) {
+      return undefined;
+    }
     sessions.delete(senderId);
     session.unsubscribe?.();
     deps.onStatusChange?.();
-    if (
-      ![...sessions.values()].some(({ indexId }) => indexId === session.indexId)
-    ) {
+    return session;
+  };
+
+  const closeSession = (senderId: number) => {
+    const session = detachSession(senderId);
+    if (session && !isIndexOpen(session.indexId)) {
       void deps.close(session.indexId).catch(() => undefined);
     }
   };
@@ -400,18 +413,8 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
   ): Promise<undefined> => {
     watch(sender);
     if (documents.has(sender.id)) documents.set(sender.id, {});
-    notOpenLogged.delete(sender.id);
-    lockedSenders.delete(sender.id);
-    const session = sessions.get(sender.id);
-    if (!session || session.serverUrl !== serverUrl) return undefined;
-    sessions.delete(sender.id);
-    session.unsubscribe?.();
-    deps.onStatusChange?.();
-    if (
-      [...sessions.values()].some(({ indexId }) => indexId === session.indexId)
-    ) {
-      return undefined;
-    }
+    const session = detachSession(sender.id, serverUrl);
+    if (!session || isIndexOpen(session.indexId)) return undefined;
     await deps.close(session.indexId).catch((error: unknown) => {
       throw toPageError(deps, 'close', error);
     });
@@ -591,11 +594,7 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
           (error: unknown) => deps.logError(method, error)
         );
         if (isStale(sender.id, token) || lostBinding(sender.id, userId)) {
-          if (
-            ![...sessions.values()].some(
-              (session) => session.indexId === indexId
-            )
-          ) {
+          if (!isIndexOpen(indexId)) {
             await deps.close(indexId).catch(() => undefined);
           }
           throw new Error(E2EE_SEARCH_GENERIC_ERROR);
@@ -675,9 +674,7 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
       // The key file goes too, so after an E2E key reset the new wrap key
       // opens a new index. The user binding stays, and the page can open
       // the same user again.
-      sessions.delete(sender.id);
-      session.unsubscribe?.();
-      deps.onStatusChange?.();
+      detachSession(sender.id);
       await deps.wipeIndex(session.indexId).catch((error: unknown) => {
         throw toPageError(deps, method, error);
       });
@@ -755,10 +752,6 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
       zeroPageWrapKey(args[0]);
     }
   };
-
-  // True while a page has the index open. Only then can main read it.
-  const isIndexOpen = (indexId: string) =>
-    [...sessions.values()].some((session) => session.indexId === indexId);
 
   return Object.assign(handleEventAndZeroWrapKey, {
     endUserSession,

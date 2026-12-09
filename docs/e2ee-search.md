@@ -57,6 +57,10 @@ app stores the index on the device. No plaintext goes to the server.
   reopens the room at the next start when the user raised that limit. The
   main process rejects any other shape, and `limitedBy` without
   `limitedSince`.
+- `state.backfillCount` (optional): the count of messages that the backfill
+  indexed up to `backfillCursor`. The web client keeps it, so the message
+  limit of a room holds across restarts. The main process rejects a value that
+  is not an integer of 0 or more.
 
 ### 1.4 Limits
 
@@ -100,7 +104,10 @@ core).
 
 ### 1.6 Schema version and encryption at rest
 
-- `schemaVersion` is `5` (`src/e2eeSearch/schema.ts`).
+- `schemaVersion` is `6` (`src/e2eeSearch/schema.ts`).
+- An `open` of an index made with another schema version deletes the old
+  index and makes a new, empty one. The log entry `index opened` then has
+  `indexLost: true`, and each room indexes its history again.
 - An index is always encrypted on disk. The OS keychain protects its key.
 - The app never keeps an index that is not encrypted on disk. When the OS
   keychain cannot protect the key, `open` returns `unavailable`, and no index

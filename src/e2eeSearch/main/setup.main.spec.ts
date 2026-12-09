@@ -270,6 +270,29 @@ describe('setupE2EESearch', () => {
     expect(closed.limitOf(indexId)).toBeUndefined();
   });
 
+  // A schema change drops the old index. The log must say so, because each
+  // room then downloads its history again.
+  it('logs an open that dropped the old index', async () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { loggers } = require('../../logging/scopes');
+    mockHost.open.mockResolvedValueOnce({
+      schemaVersion: 1,
+      store: 'file',
+      indexLost: true,
+    } as never);
+
+    await setup.openE2EESearchIndex(SERVER, 'u1');
+    expect(loggers.e2eeSearch.info).toHaveBeenLastCalledWith('index opened', {
+      store: 'file',
+      indexLost: true,
+    });
+
+    await setup.openE2EESearchIndex(SERVER, 'u1');
+    expect(loggers.e2eeSearch.info).toHaveBeenLastCalledWith('index opened', {
+      store: 'snapshot',
+    });
+  });
+
   // The user fixes the keyring and reloads the workspace: the next open
   // asks the keychain again and opens the index.
   it('opens no index when the keychain is unavailable, and opens one on the next try', async () => {

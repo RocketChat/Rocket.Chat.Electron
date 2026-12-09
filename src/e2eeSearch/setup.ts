@@ -266,25 +266,26 @@ export const openE2EESearchIndex = async (
       unavailableIndexes.delete(dir);
       // The worker and the host each keep their own copy of the index key,
       // so this one is zeroed when the open ends.
-      const {
-        store,
-        fileStoreError,
-        indexLost: _indexLost,
-        ...result
-      } = (await getE2EESearchHost()
-        .open(dir, {
-          userId,
-          dir,
-          indexKey,
-        })
-        .finally(() => indexKey.key.fill(0))) as WorkerOpenResult;
+      const { store, fileStoreError, indexLost, ...result } =
+        (await getE2EESearchHost()
+          .open(dir, {
+            userId,
+            dir,
+            indexKey,
+          })
+          .finally(() => indexKey.key.fill(0))) as WorkerOpenResult;
       if (fileStoreError) {
         loggers.e2eeSearch.warn(
           'file store did not open, using the snapshot store',
           summarizeError(fileStoreError)
         );
       }
-      loggers.e2eeSearch.info('index opened', { store });
+      // `indexLost` marks an open that dropped the old index, for example at a
+      // schema change, so a log shows why every room is indexed again.
+      loggers.e2eeSearch.info('index opened', {
+        store,
+        ...(indexLost && { indexLost }),
+      });
       const limit = indexLimitOf({ store, fileStoreError });
       indexLimits.set(dir, limit);
       return {

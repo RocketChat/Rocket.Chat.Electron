@@ -191,6 +191,27 @@ export const TodoList = ({
       <TodoHeader>
         <TodoToolbar
           field={
+            <TextInput
+              small
+              value={draft}
+              placeholder={t('todos.addPlaceholder')}
+              aria-label={t('todos.addPlaceholder')}
+              startAddon={<Icon name='plus' size='x16' />}
+              onChange={(event) =>
+                setDraft((event.target as HTMLInputElement).value)
+              }
+              onKeyDown={(event: KeyboardEvent) => {
+                if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  addDraft();
+                }
+              }}
+            />
+          }
+        />
+        <TodoToolbar
+          field={
+            // The name of a list is typed where the list shows, beside the menu that asked for it.
             listEditor ? (
               <TextInput
                 key={listEditor}
@@ -214,77 +235,59 @@ export const TodoList = ({
                 onBlur={() => setListEditor(null)}
               />
             ) : (
-              <TextInput
+              <Select
                 small
-                value={draft}
-                placeholder={t('todos.addPlaceholder')}
-                aria-label={t('todos.addPlaceholder')}
-                startAddon={<Icon name='plus' size='x16' />}
-                onChange={(event) =>
-                  setDraft((event.target as HTMLInputElement).value)
-                }
-                onKeyDown={(event: KeyboardEvent) => {
-                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                    event.preventDefault();
-                    addDraft();
-                  }
-                }}
+                aria-label={t('todos.lists.filter')}
+                options={[
+                  ['all', t('todos.lists.all')],
+                  ['inbox', t('todos.lists.inbox')],
+                  ...lists.map(({ id, name }) => [id, name] as const),
+                ]}
+                value={shownFilter}
+                onChange={(value) => setFilter(String(value))}
               />
             )
           }
-          action={
-            onReview &&
-            hasOpenHere && (
-              <Button
+          actions={
+            <>
+              <Menu
                 size='small'
-                icon='stars'
-                title={t('todos.reviewHint')}
-                onClick={() => onReview(selectedList)}
+                title={t('todos.lists.actions')}
+                items={listActions}
+                onAction={(key) =>
+                  afterMenuCloses(listActions.find(({ id }) => id === key)?.run)
+                }
               >
-                {t('todos.review')}
-              </Button>
-            )
+                {(action) => (
+                  <MenuItem key={action.id}>{action.label}</MenuItem>
+                )}
+              </Menu>
+              {/* It reviews the list the filter shows, so it sits beside the filter. */}
+              {onReview && hasOpenHere && (
+                <Button
+                  size='small'
+                  icon='stars'
+                  title={t('todos.reviewHint')}
+                  onClick={() => onReview(selectedList)}
+                >
+                  {t('todos.review')}
+                </Button>
+              )}
+            </>
           }
         />
-        <TodoToolbar
-          field={
-            <Select
-              small
-              aria-label={t('todos.lists.filter')}
-              options={[
-                ['all', t('todos.lists.all')],
-                ['inbox', t('todos.lists.inbox')],
-                ...lists.map(({ id, name }) => [id, name] as const),
-              ]}
-              value={shownFilter}
-              onChange={(value) => setFilter(String(value))}
-            />
-          }
-          action={
-            <Menu
-              size='small'
-              title={t('todos.lists.actions')}
-              items={listActions}
-              onAction={(key) =>
-                afterMenuCloses(listActions.find(({ id }) => id === key)?.run)
-              }
-            >
-              {(action) => <MenuItem key={action.id}>{action.label}</MenuItem>}
-            </Menu>
-          }
-        />
-        <Tabs stretch>
-          {VIEWS.map((item) => (
-            <TabsItem
-              key={item}
-              selected={view === item}
-              onClick={() => setView(item)}
-            >
-              {viewLabel(item)}
-            </TabsItem>
-          ))}
-        </Tabs>
       </TodoHeader>
+      <Tabs>
+        {VIEWS.map((item) => (
+          <TabsItem
+            key={item}
+            selected={view === item}
+            onClick={() => setView(item)}
+          >
+            {viewLabel(item)}
+          </TabsItem>
+        ))}
+      </Tabs>
       {rows.length === 0 ? (
         <ContextualbarEmptyContent
           icon={EMPTY_ICONS[view]}

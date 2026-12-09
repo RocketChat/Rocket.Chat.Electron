@@ -120,7 +120,7 @@ export const TodoRow = ({
   );
 
   return (
-    <Item is='li' align='start' multiline hoverable>
+    <Item is='li' inset='lg' align='start' multiline hoverable>
       <ItemMedia>
         <RowControl>
           <CheckBox

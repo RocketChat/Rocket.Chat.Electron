@@ -1,14 +1,16 @@
 import { Box } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 
-/** The rows over the list: the add field, the list filter and the views. */
+/** The fields over the views: they keep the gutter of the search over the conversations. */
 export const TodoHeader = ({ children }: { children: ReactNode }) => (
   <Box
     display='flex'
     flexDirection='column'
+    flexShrink={0}
     gap={8}
     paddingInline={16}
-    paddingBlock={12}
+    paddingBlockStart={16}
+    paddingBlockEnd={8}
   >
     {children}
   </Box>

@@ -3,10 +3,14 @@ import { join } from 'node:path';
 
 import { app, type Session, type WebContents } from 'electron';
 
+import { DEEP_LINKS_SERVER_ADDED } from '../deepLinks/actions';
 import { writeFileAtomic } from '../e2eeSearch/writeFileAtomic';
 import { loggers } from '../logging/scopes';
 import { listen } from '../store';
-import { WEBVIEW_SERVER_VERSION_UPDATED } from '../ui/actions';
+import {
+  ADD_SERVER_VIEW_SERVER_ADDED,
+  WEBVIEW_SERVER_VERSION_UPDATED,
+} from '../ui/actions';
 import { getWebContentsByServerUrl } from '../ui/main/serverView';
 
 // Old web clients wrote decrypted E2EE last messages into their IndexedDB
@@ -231,6 +235,18 @@ export const purgeWebClientCacheOnce = async (
 };
 
 export const setupWebClientCachePurge = (): void => {
+  // A server added now has no cache of an old web client: the removal of a
+  // server clears its storage. So its first page does not need a purge, or
+  // the reload that comes with it.
+  const markAdded = ({ payload: url }: { payload: string }) => {
+    setServerState(readStateFile, writeStateFile, url, 'purged').catch(
+      (error: unknown) =>
+        loggers.servers.warn('Old IndexedDB cache state not saved', error)
+    );
+  };
+  listen(ADD_SERVER_VIEW_SERVER_ADDED, markAdded);
+  listen(DEEP_LINKS_SERVER_ADDED, markAdded);
+
   listen(WEBVIEW_SERVER_VERSION_UPDATED, async ({ payload: { url } }) => {
     const guestWebContents = getWebContentsByServerUrl(url);
     if (!guestWebContents || guestWebContents.isDestroyed()) {

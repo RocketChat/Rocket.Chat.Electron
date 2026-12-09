@@ -1,6 +1,16 @@
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+import { app } from 'electron';
+
+import { DEEP_LINKS_SERVER_ADDED } from '../../deepLinks/actions';
+import { listen } from '../../store';
+import { ADD_SERVER_VIEW_SERVER_ADDED } from '../../ui/actions';
 import {
   isCacheOnlyIndexedDb,
   purgeWebClientCacheOnce,
+  setupWebClientCachePurge,
   type PurgeState,
 } from '../webClientCachePurge';
 
@@ -240,4 +250,48 @@ describe('purgeWebClientCacheOnce', () => {
     expect(wc.session.clearStorageData).not.toHaveBeenCalled();
     expect(state).toEqual({ [server]: 'purged', [other]: 'purged' });
   });
+});
+
+describe('setupWebClientCachePurge', () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), 'cache-purge-'));
+    jest.mocked(app.getPath).mockReturnValue(dir);
+    jest.mocked(listen).mockClear();
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  const savedState = async (): Promise<PurgeState> => {
+    const file = path.join(dir, 'web-client-cache-purge.json');
+    for (let i = 0; i < 100; i++) {
+      try {
+        return JSON.parse(readFileSync(file, 'utf8'));
+      } catch {
+        // eslint-disable-next-line no-await-in-loop -- waits for the write
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+    }
+    throw new Error('no state file');
+  };
+
+  it.each([ADD_SERVER_VIEW_SERVER_ADDED, DEEP_LINKS_SERVER_ADDED])(
+    'marks a server added with %s as purged, so its first page does not reload',
+    async (type) => {
+      setupWebClientCachePurge();
+      const calls = jest.mocked(listen).mock.calls as unknown as [
+        unknown,
+        (action: { payload: string }) => void,
+      ][];
+      const listener = calls.find(([action]) => action === type)?.[1];
+      expect(listener).toBeDefined();
+
+      listener?.({ payload: server });
+
+      await expect(savedState()).resolves.toEqual({ [server]: 'purged' });
+    }
+  );
 });

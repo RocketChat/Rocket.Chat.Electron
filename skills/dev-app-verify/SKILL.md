@@ -73,6 +73,12 @@ Options and exit codes:
 - `--port <n>` sets the CDP port. The default is 9339 for the dev app
   commands and 9222 for `targets`, `eval` and `frame`.
 - `--timeout <ms>` sets the time limit of one command. The default is 30000.
+- `--pid <n>` makes a dev app command run only when the main process on the
+  port has that PID. Otherwise the command exits 1 and runs nothing. Use it
+  with every command to an app that you started on your own port. When
+  `--inspect=<port>` is taken, Electron keeps running without the inspector,
+  and the command reaches the other app on that port. On 2026-12-09 a `quit`
+  without this check closed the dev app of another session.
 - Put `--` before an expression that starts with `--`.
 - Exit code 0 is success. Exit code 1 is a failure: an exception, a timeout,
   no matching webview or target, or no inspector. Exit code 2 is a usage error.

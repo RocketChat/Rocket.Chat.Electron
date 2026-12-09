@@ -1,7 +1,7 @@
 // The same SQL must run in
 // node:sqlite (desktop) and SQLite WASM (browser). Bump SCHEMA_VERSION on
 // every change: the index is a cache, so an old version is dropped and rebuilt.
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 // The rowid of a message follows its ts: rowid = tsKey * 2^ROWID_TS_SHIFT +
 // n, where tsKey is the ts in whole ms and n counts the messages with that
@@ -54,6 +54,7 @@ CREATE TABLE room_state (
   rid TEXT PRIMARY KEY,
   last_update INTEGER,
   backfill_cursor TEXT,
+  backfill_count INTEGER,
   backfill_done INTEGER NOT NULL DEFAULT 0,
   limited_since INTEGER,
   limited_by_max_age_ms INTEGER,

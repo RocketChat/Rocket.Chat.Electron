@@ -62,6 +62,9 @@ type E2EESearchCapabilities = {
 export type E2EESearchRoomState = {
   lastUpdate?: number;
   backfillCursor?: string;
+  // The messages that the backfill indexed up to `backfillCursor`, so the
+  // per-room message limit holds across restarts.
+  backfillCount?: number;
   backfillDone: boolean;
   // Set with `backfillDone` when the backfill stopped at the history depth or
   // the message limit, not at the first message of the room: the time (epoch

@@ -233,6 +233,11 @@ export const validateRoomState = (value: unknown): E2EESearchRoomState => {
     backfillCursor: optional(value.backfillCursor, (cursor) =>
       string(cursor, 'state.backfillCursor', MAX_CURSOR_LENGTH)
     ),
+    backfillCount: optional(value.backfillCount, (count) =>
+      Number.isSafeInteger(count) && (count as number) >= 0
+        ? (count as number)
+        : fail('state.backfillCount must be an integer of 0 or more')
+    ),
     backfillDone: value.backfillDone,
     limitedSince: optional(value.limitedSince, (since) =>
       pastTime(since, 'state.limitedSince')

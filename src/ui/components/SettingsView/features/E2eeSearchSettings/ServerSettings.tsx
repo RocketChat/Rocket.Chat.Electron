@@ -22,8 +22,8 @@ export const ServerSettings = ({
   const toggleId = useId();
   const update = useCallback<Update>(
     (patch) => {
-      if (server.userId === undefined) return;
-      invoke(
+      if (server.userId === undefined) return Promise.resolve(undefined);
+      return invoke(
         'e2ee-search-settings/update',
         server.serverUrl,
         server.userId,

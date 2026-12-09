@@ -1,5 +1,11 @@
 import '@testing-library/jest-dom';
-import { fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 
 import { E2eeSearchSettings } from '.';
 import { DEFAULT_E2EE_SEARCH_SETTINGS } from '../../../../../e2eeSearch/settings';
@@ -119,6 +125,53 @@ describe('E2eeSearchSettings', () => {
     fireEvent.change(pageSize, { target: { value: '50' } });
     fireEvent.blur(pageSize);
     expect(updates()).toEqual([[serverUrl, 'u1', { pageSize: 50 }]]);
+  });
+
+  it('shows the saved value when the main process refuses a pace value', async () => {
+    const settings = {
+      ...DEFAULT_E2EE_SEARCH_SETTINGS,
+      enabled: true,
+      rooms: [],
+    };
+    servers = [server({ settings })];
+    invokeMock.mockImplementation(async (channel: string) =>
+      channel === 'e2ee-search-settings/get' ? servers : settings
+    );
+    render(<E2eeSearchSettings />);
+
+    const minimum = await screen.findByLabelText(
+      `${key}.pace.backoffMinSeconds.title`
+    );
+    // The first render settles before the change, or it resets the draft.
+    await act(async () => undefined);
+    fireEvent.change(minimum, { target: { value: '700' } });
+    fireEvent.blur(minimum);
+
+    expect(updates()).toEqual([[serverUrl, 'u1', { backoffMinSeconds: 700 }]]);
+    await waitFor(() =>
+      expect(minimum).toHaveValue(settings.backoffMinSeconds)
+    );
+  });
+
+  it('shows the saved value when the change does not reach the main process', async () => {
+    servers = [
+      server({
+        settings: { ...DEFAULT_E2EE_SEARCH_SETTINGS, enabled: true, rooms: [] },
+      }),
+    ];
+    invokeMock.mockImplementation(async (channel: string) => {
+      if (channel === 'e2ee-search-settings/get') return servers;
+      throw new Error('not allowed');
+    });
+    render(<E2eeSearchSettings />);
+
+    const pageSize = await screen.findByLabelText(`${key}.pace.pageSize.title`);
+    await act(async () => undefined);
+    fireEvent.change(pageSize, { target: { value: '50' } });
+    expect(pageSize).toHaveValue(50);
+    fireEvent.blur(pageSize);
+
+    await waitFor(() => expect(pageSize).toHaveValue(100));
   });
 
   it('shows the indexing status of each room, or how to see it', async () => {

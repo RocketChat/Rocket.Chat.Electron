@@ -40,7 +40,11 @@ export const PaceField = ({
       setDraft(String(value));
       return;
     }
-    if (number !== value) update({ [field]: number });
+    if (number === value) return;
+    // The main process can refuse the value, so the field shows what it saved.
+    void update({ [field]: number }).then((saved) =>
+      setDraft(String(saved?.[field] ?? value))
+    );
   };
 
   return (

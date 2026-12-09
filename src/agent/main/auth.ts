@@ -18,3 +18,44 @@ export const loginHeaders = ({
   'x-user-id': userId,
   'x-auth-token': token,
 });
+
+/**
+ * Calls a REST route of the workspace with the OAuth token: a GET, or a POST with a JSON
+ * body. An error carries the workspace's own message and `errorType`.
+ */
+export const restJson = async <T>(
+  {
+    workspaceUrl,
+    token,
+  }: Pick<WorkspaceAuth, 'token'> & { workspaceUrl: string },
+  route: string,
+  { query, body }: { query?: Record<string, string>; body?: unknown },
+  fetchImpl: typeof fetch = fetch
+): Promise<T> => {
+  const url = new URL(`api/v1/${route}`, workspaceUrl.replace(/\/?$/, '/'));
+  for (const [key, value] of Object.entries(query ?? {})) {
+    url.searchParams.set(key, value);
+  }
+  // A redirect could carry the token to another host, so none is followed.
+  const response = await fetchImpl(url, {
+    ...(body !== undefined && { method: 'POST' }),
+    headers: {
+      ...authHeaders({ token }),
+      ...(body !== undefined && { 'content-type': 'application/json' }),
+    },
+    ...(body !== undefined && { body: JSON.stringify(body) }),
+    redirect: 'error',
+  });
+  const json = (await response.json().catch(() => ({}))) as T & {
+    error?: string;
+    errorType?: string;
+  };
+  if (!response.ok) {
+    const error: Error & { errorType?: string } = new Error(
+      json.error ?? `${route} answered ${response.status}`
+    );
+    error.errorType = json.errorType;
+    throw error;
+  }
+  return json;
+};

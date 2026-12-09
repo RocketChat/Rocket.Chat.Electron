@@ -1,6 +1,6 @@
 import type { AgentMention, AgentPresence, AgentUserCard } from '../common';
 import type { WorkspaceAuth } from './auth';
-import { authHeaders } from './auth';
+import { restJson } from './auth';
 
 type Credentials = WorkspaceAuth & { workspaceUrl: string };
 
@@ -64,24 +64,12 @@ export const mentionAvatarUrl = (
   return url.href;
 };
 
-const getJson = async (
-  { workspaceUrl, ...auth }: Credentials,
+const getJson = (
+  credentials: Credentials,
   route: string,
-  params: Record<string, string>,
+  query: Record<string, string>,
   fetchImpl: typeof fetch
-) => {
-  const url = new URL(`api/v1/${route}`, workspaceUrl.replace(/\/?$/, '/'));
-  for (const [key, value] of Object.entries(params)) {
-    url.searchParams.set(key, value);
-  }
-  // A redirect could carry the token to another host, so none is followed.
-  const response = await fetchImpl(url, {
-    headers: authHeaders(auth),
-    redirect: 'error',
-  });
-  if (!response.ok) throw new Error(`${route} answered ${response.status}`);
-  return response.json();
-};
+) => restJson<unknown>(credentials, route, { query }, fetchImpl);
 
 const loadJoinedRooms = async (
   credentials: Credentials,

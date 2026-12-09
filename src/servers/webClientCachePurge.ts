@@ -1,8 +1,9 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { app, type Session, type WebContents } from 'electron';
 
+import { writeFileAtomic } from '../e2eeSearch/writeFileAtomic';
 import { loggers } from '../logging/scopes';
 import { listen } from '../store';
 import { WEBVIEW_SERVER_VERSION_UPDATED } from '../ui/actions';
@@ -55,8 +56,10 @@ const readStateFile: ReadState = async () => {
   }
 };
 
+// A crash during the write must not leave half a file, which reads as no
+// state and purges every server again.
 const writeStateFile: WriteState = async (state) => {
-  await writeFile(statePath(), JSON.stringify(state), 'utf8');
+  await writeFileAtomic(statePath(), JSON.stringify(state));
 };
 
 // Runs in an isolated world of the server page. It opens only databases
@@ -125,9 +128,18 @@ type GuestWebContents = Pick<
   'executeJavaScriptInIsolatedWorld' | 'reload'
 > & { session: Pick<Session, 'clearStorageData'> };
 
-// Purges of two servers share one state file. Each read-modify-write waits for
-// the one before it, so neither server drops the other's entry.
+// Purges of two servers share one state file. Each read and each
+// read-modify-write waits for the write before it, so no server reads a file
+// that another server is writing, or drops the other's entry.
 let stateWrites: Promise<void> = Promise.resolve();
+const readServerStates = (readState: ReadState): Promise<PurgeState> => {
+  const read = stateWrites.then(readState);
+  stateWrites = read.then(
+    () => undefined,
+    () => undefined
+  );
+  return read;
+};
 const setServerState = (
   readState: ReadState,
   writeState: WriteState,
@@ -161,7 +173,7 @@ const purge = async (
     return;
   }
 
-  const state = await readState();
+  const state = await readServerStates(readState);
   const next = nextPurgeState(state[serverUrl], result, serverUrl);
   if (next === 'blocked') {
     loggers.servers.warn(

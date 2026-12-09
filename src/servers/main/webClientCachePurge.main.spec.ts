@@ -197,4 +197,47 @@ describe('purgeWebClientCacheOnce', () => {
     expect(wc.session.clearStorageData).toHaveBeenCalledTimes(1);
     expect(wc.reload).toHaveBeenCalledTimes(1);
   });
+
+  // A file read during a write reads as empty, which would purge again.
+  it('does not read the state while another server writes it', async () => {
+    const other = 'https://other.example.com/';
+    let state: PurgeState = { [server]: 'purged' };
+    let writing = false;
+    let finishWrite: () => void = () => undefined;
+    let writeStarted: () => void = () => undefined;
+    const started = new Promise<void>((resolve) => {
+      writeStarted = resolve;
+    });
+    const readState = jest.fn(async () => (writing ? {} : { ...state }));
+    const writeState = jest.fn(async (next: PurgeState) => {
+      writing = true;
+      writeStarted();
+      await new Promise<void>((resolve) => {
+        finishWrite = resolve;
+      });
+      state = { ...next };
+      writing = false;
+    });
+
+    const otherPurge = purgeWebClientCacheOnce(
+      other,
+      guest([other]) as any,
+      readState,
+      writeState
+    );
+    await started;
+    const wc = guest([server]);
+    const serverPurge = purgeWebClientCacheOnce(
+      server,
+      wc as any,
+      readState,
+      writeState
+    );
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    finishWrite();
+    await Promise.all([otherPurge, serverPurge]);
+
+    expect(wc.session.clearStorageData).not.toHaveBeenCalled();
+    expect(state).toEqual({ [server]: 'purged', [other]: 'purged' });
+  });
 });

@@ -74,21 +74,51 @@ export const createE2EESearchSettingsStore = (deps: StoreDeps) => {
   // changes settings in a loop cannot queue writes without bound.
   let queued: Promise<void> | undefined;
   // A file that could not be read can hold the settings of other servers, so
-  // the app does not replace it until the next start.
+  // a write first reads it again and keeps what it holds. While that read
+  // fails, nothing is written.
   let readFailed = false;
+  // The servers removed while the file was not read. A later read must not
+  // bring them back.
+  const removedWhileUnread = new Set<string>();
   // Writes that have not ended, so the quit can wait for them.
   let pendingWrites = 0;
 
   const namesKey = (serverUrl: string, userId: string) =>
     JSON.stringify([serverUrl, userId]);
 
+  const notifyView = () => {
+    for (const listener of [...viewListeners]) listener();
+  };
+
+  // The changes of this session win over the file, user by user.
+  const mergeIntoFile = (
+    file: Record<string, ServerEntry>
+  ): Record<string, ServerEntry> => {
+    const merged = { ...file };
+    for (const serverUrl of removedWhileUnread) delete merged[serverUrl];
+    for (const [serverUrl, entry] of Object.entries(servers)) {
+      const stored = own(merged, serverUrl);
+      const currentUserId = entry.currentUserId ?? stored?.currentUserId;
+      merged[serverUrl] = {
+        ...(currentUserId !== undefined && { currentUserId }),
+        users: { ...stored?.users, ...entry.users },
+      };
+    }
+    return merged;
+  };
+
   const persist = (): Promise<void> => {
-    if (readFailed) return writes;
     if (!queued) {
       pendingWrites += 1;
       queued = writes
-        .then(() => {
+        .then(async () => {
           queued = undefined;
+          if (readFailed) {
+            servers = mergeIntoFile(parseFile(await deps.read()));
+            readFailed = false;
+            removedWhileUnread.clear();
+            notifyView();
+          }
           return deps.write(
             JSON.stringify({ version: 1, servers } as StoredFile)
           );
@@ -100,10 +130,6 @@ export const createE2EESearchSettingsStore = (deps: StoreDeps) => {
       writes = queued;
     }
     return queued;
-  };
-
-  const notifyView = () => {
-    for (const listener of [...viewListeners]) listener();
   };
 
   const get = (serverUrl: string, userId: string): E2EESearchSettings => {
@@ -186,7 +212,8 @@ export const createE2EESearchSettingsStore = (deps: StoreDeps) => {
           roomNames.delete(key);
         }
       }
-      if (!own(servers, serverUrl)) return;
+      if (readFailed) removedWhileUnread.add(serverUrl);
+      else if (!own(servers, serverUrl)) return;
       const { [serverUrl]: _removed, ...rest } = servers;
       servers = rest;
       void persist();

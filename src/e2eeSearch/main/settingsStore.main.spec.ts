@@ -188,14 +188,15 @@ describe('E2EE search settings store', () => {
     });
   });
 
-  it('never replaces a file that it could not read', async () => {
+  it('never replaces a file that it still cannot read, and reports it', async () => {
     const write = jest.fn(async () => undefined);
+    const onWriteError = jest.fn();
     const store = createE2EESearchSettingsStore({
       read: async () => {
         throw Object.assign(new Error('denied'), { code: 'EACCES' });
       },
       write,
-      onWriteError: jest.fn(),
+      onWriteError,
     });
 
     await expect(store.load()).rejects.toThrow('denied');
@@ -205,6 +206,59 @@ describe('E2EE search settings store', () => {
     await store.flush();
 
     expect(write).not.toHaveBeenCalled();
+    expect(onWriteError).toHaveBeenCalled();
+  });
+
+  // An opt-out in a session that started with a failed read must survive
+  // the next start.
+  it('reads the file again before a write and keeps the change of this session', async () => {
+    let readable = false;
+    let file = JSON.stringify({
+      version: 1,
+      servers: {
+        [serverA]: {
+          currentUserId: 'u1',
+          users: { u1: { enabled: true, rooms: ['r1'] } },
+        },
+        [serverB]: {
+          currentUserId: 'u2',
+          users: { u2: { enabled: true, rooms: ['r2'] } },
+        },
+        'https://c.example/': { users: { u3: { enabled: true } } },
+      },
+    });
+    const store = createE2EESearchSettingsStore({
+      read: async () => {
+        if (!readable)
+          throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+        return file;
+      },
+      write: async (contents) => {
+        file = contents;
+      },
+      onWriteError: jest.fn(),
+    });
+    const onView = jest.fn();
+    store.onViewChange(onView);
+
+    await expect(store.load()).rejects.toThrow('busy');
+    readable = true;
+    // The session read no file, so the user turns the opt-in on, then off.
+    store.update(serverA, 'u1', (current) => ({ ...current, enabled: true }));
+    store.update(serverA, 'u1', (current) => ({ ...current, enabled: false }));
+    store.removeServer('https://c.example/');
+    await store.flush();
+
+    const saved = JSON.parse(file);
+    expect(saved.servers[serverA].currentUserId).toBe('u1');
+    expect(saved.servers[serverA].users.u1.enabled).toBe(false);
+    expect(saved.servers[serverB].users.u2).toMatchObject({
+      enabled: true,
+      rooms: ['r2'],
+    });
+    expect(saved.servers['https://c.example/']).toBeUndefined();
+    expect(store.get(serverB, 'u2').enabled).toBe(true);
+    expect(onView).toHaveBeenCalled();
   });
 
   it('reads no inherited key as a server or a user', async () => {

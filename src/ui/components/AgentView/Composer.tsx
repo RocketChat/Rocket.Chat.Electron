@@ -388,7 +388,13 @@ export const Composer = ({
           </MessageComposerFileGroup>
         )}
         <MessageComposerToolbar>
-          <Box display='flex' alignItems='center' gap={8} minWidth={0}>
+          <Box
+            display='flex'
+            alignItems='center'
+            gap={8}
+            minWidth={0}
+            marginInlineEnd={8}
+          >
             <MessageComposerToolbarActions>
               <MessageComposerAction
                 icon='clip'

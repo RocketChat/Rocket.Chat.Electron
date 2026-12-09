@@ -27,7 +27,10 @@
       "checkUpdates": "Güncellemeleri kontrol et",
       "checkUpdatesOnStart": "Başlangıçta güncellemeleri kontrol et",
       "noUpdatesAvailable": "Kullanıclabilir güncelleme yok.",
-      "copyright": "Telif hakkı {{copyright}}"
+      "copyright": "Telif hakkı {{copyright}}",
+      "updateChannel": {
+        "pullRequest": "Pull request #{{pr}}"
+      }
     },
     "addServer": {
       "title": "Sunucu ekle",
@@ -168,6 +171,20 @@
         "light": "Açık",
         "dark": "Koyu"
       },
+      "pullRequestUpdates": {
+        "title": "Pull request'lerden güncellemeler",
+        "description": "Bu uygulamayı bir Desktop pull request'inin derlemesine güncelleyin ve elle kurulum yapmadan pull request'ler ile sürümler arasında geçiş yapın. Bir geçiş daha eski bir sürümü kurabilir ve daha eski bir sürüm daha yeni bir sürümün verilerini okuyamayabilir. Yalnızca pull request'leri test etmek için kullanın.",
+        "unavailable": "Kullanılamıyor: bu uygulama kendini güncelleyemiyor veya güncellemelerini bir yönetici yönetiyor.",
+        "placeholder": "Pull request numarası, örneğin 3700",
+        "add": "Ekle",
+        "reading": "Pull request okunuyor…",
+        "noBuild": "Bu platform için henüz derleme yok.",
+        "build": "Derleme {{- version}}",
+        "buildAt": "Derleme {{- version}}, derlenme: {{- date}}",
+        "switch": "Bu derlemeye geç",
+        "current": "Geçerli güncelleme kanalı",
+        "remove": "Listeden kaldır"
+      },
       "uiPreview": {
         "title": "Bir web arayüzü derlemesi yükle",
         "description": "Oturumunuzu koruyarak bir çalışma alanının kendi arayüzü yerine Rocket.Chat web istemcisinin bir derlemesini çalıştırır. \"develop\" değerini, bir Rocket.Chat PR numarasını (ikisi de ghcr.io üzerinden çekilir) veya sunulan bir paketin URL adresini ekleyin, ardından bir çalışma alanına uygulayın. Bir girişi yenilemek daha yeni bir derleme arar ve onu kullanan çalışma alanlarını yeniden yükler.",
@@ -198,6 +215,7 @@
       }
     },
     "sections": {
+      "experimental": "Deneysel",
       "uiPreview": "Web arayüzü önizlemesi"
     }
   },

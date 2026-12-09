@@ -28,7 +28,10 @@
       "checkUpdates": "檢查更新",
       "checkUpdatesOnStart": "啟動時檢查更新",
       "noUpdatesAvailable": "目前沒有可用的更新",
-      "copyright": "版權 {{copyright}}"
+      "copyright": "版權 {{copyright}}",
+      "updateChannel": {
+        "pullRequest": "提取要求 #{{pr}}"
+      }
     },
     "addServer": {
       "title": "新增伺服器",
@@ -147,6 +150,20 @@
         "light": "淺色",
         "dark": "深色"
       },
+      "pullRequestUpdates": {
+        "title": "從提取要求更新",
+        "description": "將此應用程式更新為某個 Desktop 提取要求的建置，並在提取要求與正式版本之間切換，無需手動安裝。切換可能會安裝較舊的版本，而較舊的版本可能無法讀取較新版本的資料。僅用於測試提取要求。",
+        "unavailable": "無法使用：此應用程式無法自行更新，或其更新由管理員管理。",
+        "placeholder": "提取要求編號，例如 3700",
+        "add": "新增",
+        "reading": "正在讀取提取要求…",
+        "noBuild": "此平台尚無建置。",
+        "build": "建置 {{- version}}",
+        "buildAt": "建置 {{- version}}，建置於 {{- date}}",
+        "switch": "切換到此建置",
+        "current": "目前的更新通道",
+        "remove": "從清單中移除"
+      },
       "uiPreview": {
         "title": "載入 Web 介面建置",
         "description": "在保留工作階段的情況下，以 Rocket.Chat Web 用戶端的某個建置取代工作區本身的介面。請新增「develop」或 Rocket.Chat PR 編號（皆從 ghcr.io 拉取），或已提供之套件的 URL，再將其套用到工作區。重新整理某個項目會檢查是否有較新的建置，並重新載入正在使用它的工作區。",
@@ -177,6 +194,7 @@
       }
     },
     "sections": {
+      "experimental": "實驗性功能",
       "uiPreview": "Web 介面預覽"
     }
   },

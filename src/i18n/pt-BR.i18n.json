@@ -35,7 +35,8 @@
         "label": "Canal de atualização",
         "latest": "Estável",
         "beta": "Beta",
-        "alpha": "Alpha (Experimental)"
+        "alpha": "Alpha (Experimental)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -328,6 +329,20 @@
         "light": "Claro",
         "dark": "Escuro"
       },
+      "pullRequestUpdates": {
+        "title": "Atualizações de pull requests",
+        "description": "Atualize este aplicativo para o build de um pull request do Desktop e alterne entre pull requests e versões publicadas sem instalar manualmente. Uma troca pode instalar uma versão mais antiga, e uma versão mais antiga pode não conseguir ler os dados de uma mais nova. Use apenas para testar pull requests.",
+        "unavailable": "Indisponível: este aplicativo não consegue se atualizar sozinho, ou um administrador gerencia as atualizações dele.",
+        "placeholder": "Número do pull request, por exemplo 3700",
+        "add": "Adicionar",
+        "reading": "Lendo o pull request…",
+        "noBuild": "Ainda não há build para esta plataforma.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, gerado em {{- date}}",
+        "switch": "Mudar para este build",
+        "current": "Canal de atualização atual",
+        "remove": "Remover da lista"
+      },
       "uiPreview": {
         "title": "Carregar um build da UI web",
         "description": "Roda um build do cliente web do Rocket.Chat no lugar da UI de um workspace, mantendo sua sessão. Adicione \"develop\" ou o número de um PR do Rocket.Chat (ambos baixados do ghcr.io), ou a URL de um bundle servido, e depois aplique-o a um workspace. Atualizar um item procura um build mais novo e recarrega os workspaces que o usam.",
@@ -358,6 +373,7 @@
       }
     },
     "sections": {
+      "experimental": "Experimental",
       "uiPreview": "Prévia de UI web"
     }
   },

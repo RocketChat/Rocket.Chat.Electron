@@ -35,7 +35,8 @@
         "label": "Frissítési csatorna",
         "latest": "Stabil",
         "beta": "Béta",
-        "alpha": "Alfa (kísérleti)"
+        "alpha": "Alfa (kísérleti)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -249,6 +250,7 @@
     "developer": "Fejlesztő",
     "sections": {
       "logging": "Naplózás",
+      "experimental": "Kísérleti",
       "uiPreview": "Webes felület előnézete"
     },
     "options": {
@@ -350,6 +352,20 @@
       "verboseOutlookLogging": {
         "title": "Részletes Outlook naptár naplózás",
         "description": "Részletes Exchange/NTLM hibakeresési naplók engedélyezése az Outlook naptár integrációs problémáinak elhárításához."
+      },
+      "pullRequestUpdates": {
+        "title": "Frissítések pull requestekből",
+        "description": "Frissítsd ezt az alkalmazást egy Desktop pull request buildjére, és válts pull requestek és kiadások között kézi telepítés nélkül. Egy váltás régebbi verziót is telepíthet, és egy régebbi verzió nem mindig tudja olvasni egy újabb verzió adatait. Csak pull requestek tesztelésére használd.",
+        "unavailable": "Nem érhető el: ez az alkalmazás nem tudja frissíteni önmagát, vagy egy rendszergazda kezeli a frissítéseit.",
+        "placeholder": "Pull request száma, például 3700",
+        "add": "Hozzáadás",
+        "reading": "A pull request beolvasása…",
+        "noBuild": "Ehhez a platformhoz még nincs build.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, készült: {{- date}}",
+        "switch": "Váltás erre a buildre",
+        "current": "Jelenlegi frissítési csatorna",
+        "remove": "Eltávolítás a listából"
       },
       "uiPreview": {
         "title": "Webes felület buildjének betöltése",

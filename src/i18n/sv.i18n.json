@@ -35,7 +35,8 @@
         "label": "Uppdatera Kanal",
         "latest": "Stabil",
         "beta": "Beta",
-        "alpha": "Alpha (experimentell)"
+        "alpha": "Alpha (experimentell)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -342,6 +343,20 @@
         "light": "Ljus",
         "dark": "Mörk"
       },
+      "pullRequestUpdates": {
+        "title": "Uppdateringar från pull requests",
+        "description": "Uppdatera appen till bygget från en pull request för Desktop, och växla mellan pull requests och releaser utan att installera för hand. Ett byte kan installera en äldre version, och en äldre version kanske inte kan läsa data från en nyare. Använd detta endast för att testa pull requests.",
+        "unavailable": "Inte tillgängligt: appen kan inte uppdatera sig själv, eller så hanterar en administratör dess uppdateringar.",
+        "placeholder": "Pull request-nummer, till exempel 3700",
+        "add": "Lägg till",
+        "reading": "Läser pull requesten…",
+        "noBuild": "Inget bygge för den här plattformen ännu.",
+        "build": "Bygge {{- version}}",
+        "buildAt": "Bygge {{- version}}, byggt {{- date}}",
+        "switch": "Byt till det här bygget",
+        "current": "Aktuell uppdateringskanal",
+        "remove": "Ta bort från listan"
+      },
       "uiPreview": {
         "title": "Läs in ett bygge av webbgränssnittet",
         "description": "Kör ett bygge av Rocket.Chats webbklient i stället för arbetsytans eget gränssnitt och behåller din session. Lägg till ”develop” eller ett PR-nummer från Rocket.Chat (båda hämtas från ghcr.io), eller URL:en till ett serverat paket, och tillämpa det sedan på en arbetsyta. Att uppdatera en post söker efter ett nyare bygge och läser in arbetsytorna som använder det på nytt.",
@@ -372,6 +387,7 @@
       }
     },
     "sections": {
+      "experimental": "Experimentellt",
       "uiPreview": "Förhandsvisning av webbgränssnitt"
     }
   },

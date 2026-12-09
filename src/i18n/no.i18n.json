@@ -35,7 +35,8 @@
         "label": "Oppdater kanal",
         "latest": "Stabil",
         "beta": "Beta",
-        "alpha": "Alfa (eksperimentell)"
+        "alpha": "Alfa (eksperimentell)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -256,6 +257,7 @@
     "developer": "Utvikler",
     "sections": {
       "logging": "Logging",
+      "experimental": "Eksperimentelt",
       "uiPreview": "Forhåndsvisning av nettgrensesnitt"
     },
     "options": {
@@ -364,6 +366,20 @@
       },
       "detailedEventsLogging": {
         "title": "Detaljert hendelseslogging"
+      },
+      "pullRequestUpdates": {
+        "title": "Oppdateringer fra pull requester",
+        "description": "Oppdater denne appen til builden fra en pull request for Desktop, og bytt mellom pull requester og utgivelser uten å installere for hånd. Et bytte kan installere en eldre versjon, og en eldre versjon klarer kanskje ikke å lese dataene til en nyere. Bruk dette bare til å teste pull requester.",
+        "unavailable": "Ikke tilgjengelig: denne appen kan ikke oppdatere seg selv, eller en administrator styrer oppdateringene dens.",
+        "placeholder": "Nummer på pull request, for eksempel 3700",
+        "add": "Legg til",
+        "reading": "Leser pull requesten…",
+        "noBuild": "Ingen build for denne plattformen ennå.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, bygget {{- date}}",
+        "switch": "Bytt til denne builden",
+        "current": "Gjeldende oppdateringskanal",
+        "remove": "Fjern fra listen"
       },
       "uiPreview": {
         "title": "Last inn en build av nettgrensesnittet",

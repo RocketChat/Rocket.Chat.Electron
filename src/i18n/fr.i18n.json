@@ -35,7 +35,8 @@
         "label": "Canal de mise à jour",
         "latest": "Stable",
         "beta": "Bêta",
-        "alpha": "Alpha (Expérimental)"
+        "alpha": "Alpha (Expérimental)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -308,6 +309,20 @@
         "light": "Clair",
         "dark": "Sombre"
       },
+      "pullRequestUpdates": {
+        "title": "Mises à jour depuis les pull requests",
+        "description": "Mettez à jour cette application vers le build d'une pull request de Desktop, et basculez entre pull requests et versions publiées sans installation manuelle. Un changement peut installer une version plus ancienne, et une version plus ancienne peut ne pas réussir à lire les données d'une version plus récente. À utiliser uniquement pour tester des pull requests.",
+        "unavailable": "Non disponible : cette application ne peut pas se mettre à jour elle-même, ou un administrateur gère ses mises à jour.",
+        "placeholder": "Numéro de pull request, par exemple 3700",
+        "add": "Ajouter",
+        "reading": "Lecture de la pull request…",
+        "noBuild": "Aucun build pour cette plateforme pour l'instant.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, généré le {{- date}}",
+        "switch": "Passer à ce build",
+        "current": "Canal de mise à jour actuel",
+        "remove": "Retirer de la liste"
+      },
       "uiPreview": {
         "title": "Charger un build de l'interface web",
         "description": "Exécute un build du client web Rocket.Chat à la place de l'interface propre à un espace de travail, en conservant votre session. Ajoutez « develop » ou un numéro de PR Rocket.Chat (tous deux récupérés depuis ghcr.io), ou l'URL d'un bundle servi, puis appliquez-le à un espace de travail. Actualiser une entrée recherche un build plus récent et recharge les espaces de travail qui l'utilisent.",
@@ -338,6 +353,7 @@
       }
     },
     "sections": {
+      "experimental": "Expérimental",
       "uiPreview": "Aperçu de l'interface web"
     }
   },

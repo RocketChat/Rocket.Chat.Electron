@@ -27,7 +27,10 @@
       "checkUpdates": "アップデートを確認",
       "checkUpdatesOnStart": "起動時に更新を確認",
       "noUpdatesAvailable": "利用可能な更新はありません。",
-      "copyright": "著作権 {{copyright}}"
+      "copyright": "著作権 {{copyright}}",
+      "updateChannel": {
+        "pullRequest": "プルリクエスト #{{pr}}"
+      }
     },
     "addServer": {
       "title": "サーバーを追加",
@@ -155,6 +158,20 @@
         "title": "メニューバーに未読数を表示",
         "description": "メニューバーアイコンの横に未読メンションの数を表示します。"
       },
+      "pullRequestUpdates": {
+        "title": "プルリクエストからのアップデート",
+        "description": "このアプリを Desktop のプルリクエストのビルドにアップデートし、手動でインストールすることなくプルリクエストとリリースを切り替えます。切り替えによって古いバージョンがインストールされることがあり、古いバージョンは新しいバージョンのデータを読み込めない場合があります。プルリクエストのテストにのみ使用してください。",
+        "unavailable": "利用できません: このアプリは自身をアップデートできないか、管理者がアップデートを管理しています。",
+        "placeholder": "プルリクエスト番号（例: 3700）",
+        "add": "追加",
+        "reading": "プルリクエストを読み込んでいます…",
+        "noBuild": "このプラットフォーム向けのビルドはまだありません。",
+        "build": "ビルド {{- version}}",
+        "buildAt": "ビルド {{- version}}（{{- date}} にビルド）",
+        "switch": "このビルドに切り替える",
+        "current": "現在の更新チャネル",
+        "remove": "一覧から削除"
+      },
       "uiPreview": {
         "title": "Web UI のビルドを読み込む",
         "description": "セッションを維持したまま、ワークスペース本来の UI の代わりに Rocket.Chat Web クライアントのビルドを実行します。「develop」または Rocket.Chat の PR 番号（いずれも ghcr.io から取得）、もしくは配信中のバンドルの URL を追加し、ワークスペースに適用してください。項目を更新すると新しいビルドを確認し、それを使用しているワークスペースを再読み込みします。",
@@ -185,6 +202,7 @@
       }
     },
     "sections": {
+      "experimental": "実験的機能",
       "uiPreview": "Web UI プレビュー"
     }
   },

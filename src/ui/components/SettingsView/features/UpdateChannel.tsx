@@ -7,7 +7,11 @@ import type { Dispatch } from 'redux';
 
 import type { RootAction } from '../../../../store/actions';
 import type { RootState } from '../../../../store/rootReducer';
-import { UPDATE_CHANNELS } from '../../../../updates/common';
+import {
+  parsePullRequestChannel,
+  pullRequestChannel,
+  UPDATE_CHANNELS,
+} from '../../../../updates/common';
 import { ABOUT_DIALOG_UPDATE_CHANNEL_CHANGED } from '../../../actions';
 import { SettingField } from './SettingField';
 
@@ -29,15 +33,38 @@ export const UpdateChannel = (props: UpdateChannelProps) => {
   const updateChannel = useSelector(
     ({ updateChannel }: RootState) => updateChannel
   );
+  const isPullRequestUpdatesEnabled = useSelector(
+    ({ isPullRequestUpdatesEnabled }: RootState) => isPullRequestUpdatesEnabled
+  );
+  const trackedPullRequests = useSelector(
+    ({ trackedPullRequests }: RootState) => trackedPullRequests
+  );
 
-  const options = useMemo<SelectOption[]>(
-    () =>
-      UPDATE_CHANNELS.map(
+  // The pull requests listed in Experimental, and always the one in use, so
+  // the select can show it after the toggle is turned off.
+  const options = useMemo<SelectOption[]>(() => {
+    const pullRequests = isPullRequestUpdatesEnabled
+      ? trackedPullRequests.map(({ number }) => number)
+      : [];
+    const current = parsePullRequestChannel(updateChannel);
+    if (current !== null && !pullRequests.includes(current)) {
+      pullRequests.push(current);
+    }
+
+    return [
+      ...UPDATE_CHANNELS.map(
         (channel) =>
           [channel, t(`dialog.about.updateChannel.${channel}`)] as SelectOption
       ).sort(([, a], [, b]) => a.localeCompare(b)),
-    [t]
-  );
+      ...pullRequests.map(
+        (pr) =>
+          [
+            pullRequestChannel(pr),
+            t('dialog.about.updateChannel.pullRequest', { pr }),
+          ] as SelectOption
+      ),
+    ];
+  }, [isPullRequestUpdatesEnabled, t, trackedPullRequests, updateChannel]);
 
   const handleChange = useCallback(
     (value: unknown) => {

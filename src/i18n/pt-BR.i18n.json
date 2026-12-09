@@ -359,10 +359,15 @@
         }
       },
       "agentGroups": {
+        "panel": "Painel",
         "conversations": "Novas conversas",
         "folders": "Pastas",
         "agents": "Agentes",
         "agentsDescription": "Os agentes que o painel pode usar. Cada agente roda neste computador com o próprio login."
+      },
+      "agentTodos": {
+        "title": "Lista de tarefas",
+        "description": "Mostra a aba Tarefas no painel do agente. Quando está desligada, o app mantém os itens. Ele oculta a lista, não envia lembretes e não dá aos agentes acesso à lista."
       },
       "agentDefaultProvider": {
         "title": "Agente padrão",

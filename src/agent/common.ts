@@ -70,6 +70,8 @@ export type AgentSettings = {
   defaultRuntimeMode: AgentRuntimeMode;
   /** The models the user starred in the model picker, by agent and model value. */
   favoriteModels?: { provider: AgentProvider; model: string }[];
+  /** Whether the panel has the To-do list; off keeps its items but hides them from the user and the agents. */
+  todosEnabled: boolean;
 };
 
 const providerDefaults = (enabled: boolean): AgentProviderSettings => ({
@@ -91,6 +93,7 @@ export const DEFAULT_AGENT_SETTINGS: AgentSettings = {
   defaultProvider: 'claude',
   // Workspace messages from other people reach the agent, so it asks before it acts.
   defaultRuntimeMode: 'approval-required',
+  todosEnabled: true,
 };
 
 /** One limit of the agent's plan, such as its 5-hour session or its week. */

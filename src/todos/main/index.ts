@@ -35,9 +35,12 @@ const AWAY_AFTER_SECONDS = 300;
 // Nobody waits for the thread watch either, so a slow workspace gets time to answer.
 const WATCH_ANSWER_TIMEOUT_MS = 20_000;
 
-/** The To-do list ships with the agent, as a Developer Mode experiment, for now. */
+/** The To-do list ships with the agent, as a Developer Mode experiment, for now; the user can turn it off. */
 export const isTodosEnabled = () =>
-  select(({ isDeveloperModeEnabled }) => isDeveloperModeEnabled);
+  select(
+    ({ isDeveloperModeEnabled, agentSettings }) =>
+      isDeveloperModeEnabled && agentSettings.todosEnabled
+  );
 
 let store: TodoStore | null = null;
 const getStore = () => {
@@ -57,8 +60,7 @@ const notifyChanged = () => {
 };
 
 const requireEnabled = () => {
-  if (!isTodosEnabled())
-    throw new Error('The To-do list needs Developer Mode.');
+  if (!isTodosEnabled()) throw new Error('The To-do list is off.');
 };
 
 /** The list for other parts of the app, such as the context menu and the agent tools. */

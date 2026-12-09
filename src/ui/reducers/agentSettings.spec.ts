@@ -21,6 +21,16 @@ describe('agentSettings', () => {
     ).toEqual({ ...DEFAULT_AGENT_SETTINGS, defaultRuntimeMode: 'full-access' });
   });
 
+  it('keeps the To-do list on for settings saved before it had a switch, and off once the user turned it off', () => {
+    const load = (saved: object) =>
+      agentSettings(undefined, {
+        type: APP_SETTINGS_LOADED,
+        payload: { agentSettings: saved },
+      } as any);
+    expect(load({ workingFolder: '/tmp' }).todosEnabled).toBe(true);
+    expect(load({ todosEnabled: false }).todosEnabled).toBe(false);
+  });
+
   it('saves the starter prompts, and forgets them on Restore defaults', () => {
     const edited = agentSettings(DEFAULT_AGENT_SETTINGS, {
       type: AGENT_SETTINGS_CHANGED,

@@ -1,7 +1,7 @@
 import { parseWorkspaceLink } from '../../servers/messageLinks';
 import type { NamedList, Todo, TodoChanges } from '../common';
 import { isInboxName, stateOf } from '../common';
-import { todoService } from './index';
+import { isTodosEnabled, todoService } from './index';
 
 // Tools that let an agent keep the user's To-do list of one workspace. They change
 // only this list on this device, never the workspace. The shapes are MCP tools.
@@ -286,6 +286,8 @@ export const todoToolsFor = (workspaceUrl: string) => {
     name: string,
     args: Record<string, unknown>
   ): Promise<ToolResult> => {
+    // A conversation that began with the tools keeps them, so each call asks again.
+    if (!isTodosEnabled()) return text('The To-do list is off.', true);
     switch (name) {
       case 'list_todos': {
         const status = args.status ?? 'open';

@@ -20,6 +20,7 @@ jest.mock('../../../ipc/renderer', () => ({
 
 jest.mock('../../../todos/ui/useTodos', () => ({
   useTodos: () => [],
+  useIsTodoListEnabled: () => true,
 }));
 
 const renderList = (fill: boolean) =>

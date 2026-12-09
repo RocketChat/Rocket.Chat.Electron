@@ -1,9 +1,15 @@
 import { ipcRenderer } from 'electron';
 import { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import { invoke } from '../../ipc/renderer';
+import type { RootState } from '../../store/rootReducer';
 import { useServers } from '../../ui/components/hooks/useServers';
 import type { NamedList, Todo } from '../common';
+
+/** Whether the user keeps the To-do list on, in the agent settings. */
+export const useIsTodoListEnabled = () =>
+  useSelector(({ agentSettings }: RootState) => agentSettings.todosEnabled);
 
 /** What a channel answers, read again each time the To-do list changes; empty while off. */
 const useTodoData = <T>(

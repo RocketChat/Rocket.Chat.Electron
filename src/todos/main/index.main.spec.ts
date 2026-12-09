@@ -23,10 +23,12 @@ jest.mock('../../ipc/main', () => ({ handle: jest.fn() }));
 jest.mock('../../servers/main/openWorkspaceLink', () => ({
   openWorkspaceLink: jest.fn(async () => undefined),
 }));
+let mockTodosEnabled = true;
 jest.mock('../../store', () => ({
   select: (selector: (state: unknown) => unknown) =>
     selector({
       isDeveloperModeEnabled: true,
+      agentSettings: { todosEnabled: mockTodosEnabled },
       servers: [{ url: 'https://chat.example.com/' }],
     }),
 }));
@@ -99,6 +101,7 @@ const start = async () => {
 const minute = () => jest.advanceTimersByTimeAsync(60_000);
 
 beforeEach(() => {
+  mockTodosEnabled = true;
   mockShowWindow.mockClear();
   jest.useFakeTimers();
   jest.setSystemTime(new Date('2026-12-08T10:00:00Z'));
@@ -253,6 +256,25 @@ describe('the check of each minute', () => {
     expect(todoService.get(gone.id)).toMatchObject({ nudge: 'due' });
     expect(Notification).not.toHaveBeenCalled();
     expect(readMessages()).toEqual([]);
+  });
+});
+
+describe('the To-do list turned off in the settings', () => {
+  it('answers no request, reminds of nothing and reads no thread, and keeps the items', async () => {
+    const { add, call, todoService, readInView, Notification } = await start();
+    const [later] = add('m1', 'm2');
+    todoService.update(later.id, { laterUntil: Date.now() + 30_000 });
+    mockTodosEnabled = false;
+
+    await expect(call('todos/list')).rejects.toThrow('The To-do list is off.');
+    await minute();
+    expect(Notification).not.toHaveBeenCalled();
+    expect(readInView).not.toHaveBeenCalled();
+
+    // The item waits for its reminder until the list is on again.
+    expect(todoService.get(later.id)?.laterUntil).toBeDefined();
+    mockTodosEnabled = true;
+    expect(await call('todos/list')).toHaveLength(2);
   });
 });
 

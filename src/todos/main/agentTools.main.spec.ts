@@ -3,8 +3,10 @@ import { openTodoStore } from './store';
 import type { TodoStore } from './store';
 
 let mockStore: TodoStore;
+let mockTodosEnabled = true;
 
 jest.mock('./index', () => ({
+  isTodosEnabled: () => mockTodosEnabled,
   todoService: {
     list: (filter: never) => mockStore.list(filter),
     get: (id: string) => mockStore.get(id),
@@ -24,6 +26,15 @@ const payload = (result: { content: { text: string }[] }) =>
 describe('todoToolsFor', () => {
   beforeEach(() => {
     mockStore = openTodoStore(':memory:');
+    mockTodosEnabled = true;
+  });
+
+  it('refuses each call once the user turned the To-do list off', async () => {
+    const { call } = todoToolsFor(WORKSPACE);
+    mockTodosEnabled = false;
+    const refused = await call('add_todo', { note: 'Answer the SSO question' });
+    expect(refused).toMatchObject({ isError: true });
+    expect(mockStore.list()).toHaveLength(0);
   });
 
   it('adds a message from its permalink, lists it and completes it', async () => {

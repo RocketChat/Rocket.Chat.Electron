@@ -6,7 +6,7 @@ import { useSelector } from 'react-redux';
 import { dispatch } from '../../../store';
 import type { RootState } from '../../../store/rootReducer';
 import { stateOf } from '../../../todos/common';
-import { useTodos } from '../../../todos/ui/useTodos';
+import { useIsTodoListEnabled, useTodos } from '../../../todos/ui/useTodos';
 import { SIDE_BAR_AGENT_BUTTON_CLICKED } from '../../actions';
 import { AgentActivityGlyph } from '../AgentView/AgentActivityGlyph';
 import { useServers } from '../hooks/useServers';
@@ -37,7 +37,8 @@ export const AgentButton = ({ tiny = false }: AgentButtonProps) => {
   const agentActivity = useSelector(
     ({ agentActivity }: RootState) => agentActivity
   );
-  const todos = useTodos(isDeveloperModeEnabled);
+  const isTodoListEnabled = useIsTodoListEnabled();
+  const todos = useTodos(isDeveloperModeEnabled && isTodoListEnabled);
 
   if (!isDeveloperModeEnabled) {
     return null;

@@ -9,6 +9,8 @@ import {
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useIsTodoListEnabled } from '../../../todos/ui/useTodos';
+
 type AgentHeaderProps = {
   title: string | undefined;
   /** In the side panel's list, the tabs take the place of the title. */
@@ -31,6 +33,8 @@ export const AgentHeader = ({
   actions,
 }: AgentHeaderProps) => {
   const { t } = useTranslation();
+  // With the To-do list off, the conversations are the only list, so it has no tabs.
+  const hasTabs = useIsTodoListEnabled() && !!tabs;
   return (
     <ContextualbarHeader>
       {/* In the side panel the list and a conversation take turns, as the thread list and a thread do. */}
@@ -44,7 +48,7 @@ export const AgentHeader = ({
       ) : (
         <ContextualbarIcon name='stars' />
       )}
-      {isPanelList && tabs ? (
+      {isPanelList && hasTabs ? (
         <Box flexGrow={1} minWidth={0} alignSelf='flex-end'>
           {tabs}
         </Box>

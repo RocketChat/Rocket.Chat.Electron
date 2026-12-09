@@ -35,6 +35,7 @@ import type {
 import { AGENT_PROVIDER_NAMES } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
 import type { RootState } from '../../../store/rootReducer';
+import { useIsTodoListEnabled } from '../../../todos/ui/useTodos';
 import { DEFAULT_AGENT_LIST_WIDTH } from '../../reducers/agentListWidth';
 import { shortTimeAgo } from '../../utils/shortTimeAgo';
 import { AgentActivityGlyph } from './AgentActivityGlyph';
@@ -89,11 +90,13 @@ export const ConversationList = ({
   statuses,
   fill = false,
   width = DEFAULT_AGENT_LIST_WIDTH,
-  todoList,
+  todoList: givenTodoList,
   tab = 'conversations',
   onTabChange,
   setupStep: shownSetupStep,
 }: ConversationListProps) => {
+  // With the To-do list off, the conversations are the only list.
+  const todoList = useIsTodoListEnabled() ? givenTodoList : undefined;
   const setupStep = fill ? shownSetupStep : undefined;
   const { t, i18n } = useTranslation();
   const isTodoTab = !!todoList && tab === 'todos';

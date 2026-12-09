@@ -34,6 +34,7 @@ import { defaultStarterPrompts } from '../../ui/components/AgentView/starterProm
 import { SettingField } from '../../ui/components/SettingsView/features/SettingField';
 import { SettingGroupDivider } from '../../ui/components/SettingsView/features/SettingGroupDivider';
 import { SettingGroupTitle } from '../../ui/components/SettingsView/features/SettingGroupTitle';
+import { ToggleField } from '../../ui/components/SettingsView/features/ToggleField';
 import { AgentCodeFolders } from './AgentCodeFolders';
 import { AgentProviderBlock } from './AgentProviderBlock';
 
@@ -96,6 +97,7 @@ export const AgentSection = () => {
   const folderId = useId();
   const codeFoldersId = useId();
   const promptsId = useId();
+  const todosId = useId();
   const { statuses, checking, checks, checkAgain } = useProviderStatuses(
     settings.providers
   );
@@ -114,6 +116,23 @@ export const AgentSection = () => {
 
   return (
     <Box is='form' onSubmit={(event) => event.preventDefault()}>
+      <SettingGroupTitle>
+        {t('settings.options.agentGroups.panel')}
+      </SettingGroupTitle>
+      <FieldGroup>
+        <ToggleField
+          id={todosId}
+          label={t('settings.options.agentTodos.title')}
+          description={t('settings.options.agentTodos.description')}
+          checked={settings.todosEnabled}
+          onChange={(event) =>
+            change({ todosEnabled: event.currentTarget.checked })
+          }
+        />
+      </FieldGroup>
+
+      <SettingGroupDivider />
+
       <SettingGroupTitle>
         {t('settings.options.agentGroups.conversations')}
       </SettingGroupTitle>

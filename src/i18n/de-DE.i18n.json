@@ -530,10 +530,15 @@
         }
       },
       "agentGroups": {
+        "panel": "Bereich",
         "conversations": "Neue Unterhaltungen",
         "folders": "Ordner",
         "agents": "Agenten",
         "agentsDescription": "Die Agenten, die der Bereich verwenden kann. Jeder Agent läuft auf diesem Computer mit seiner eigenen Anmeldung."
+      },
+      "agentTodos": {
+        "title": "Aufgabenliste",
+        "description": "Zeigt den Tab „Aufgaben“ im Agentenbereich. Wenn sie aus ist, behält die App die Einträge. Sie blendet die Liste aus, sendet keine Erinnerungen und gibt den Agenten keinen Zugriff auf die Liste."
       },
       "agentDefaultProvider": {
         "title": "Standard-Agent",

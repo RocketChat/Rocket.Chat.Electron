@@ -524,10 +524,15 @@
         }
       },
       "agentGroups": {
+        "panel": "Panel",
         "conversations": "New conversations",
         "folders": "Folders",
         "agents": "Agents",
         "agentsDescription": "The agents that the panel can use. Each agent runs on this computer with its own login."
+      },
+      "agentTodos": {
+        "title": "To-do list",
+        "description": "Show the To-do tab in the agent panel. When it is off, the app keeps the items. It hides the list, sends no reminders, and gives the agents no access to the list."
       },
       "agentDefaultProvider": {
         "title": "Default agent",

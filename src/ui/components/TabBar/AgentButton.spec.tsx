@@ -1,5 +1,6 @@
 import { act } from '@testing-library/react';
 
+import { DEFAULT_AGENT_SETTINGS } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
 import type { RootState } from '../../../store/rootReducer';
 import type { Todo } from '../../../todos/common';
@@ -94,6 +95,18 @@ describe('AgentButton', () => {
     expect(screen.getByRole('button')).not.toHaveAccessibleName(
       expect.stringContaining('todos.tabWithCount')
     );
+  });
+
+  it('reads no To-do items and shows no count when the To-do list is off', () => {
+    jest.mocked(invoke).mockResolvedValue([todo({ id: 't1' })]);
+    renderWithStore(<AgentButton />, {
+      preloadedState: buildState({
+        agentSettings: { ...DEFAULT_AGENT_SETTINGS, todosEnabled: false },
+      }),
+    });
+
+    expect(screen.getByRole('button')).toHaveAccessibleName('agent.title');
+    expect(invoke).not.toHaveBeenCalled();
   });
 
   it('renders nothing and reads no To-do items when Developer Mode is off', () => {

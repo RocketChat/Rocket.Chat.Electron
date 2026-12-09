@@ -1,6 +1,7 @@
 import {
   getFailureBackoffMs,
   getNextUpdateCheckDelayMs,
+  PULL_REQUEST_CHECK_INTERVAL_MS,
   UPDATE_CHECK_INTERVAL_MS,
 } from '../updateCheckSchedule';
 
@@ -23,6 +24,22 @@ describe('updates/updateCheckSchedule', () => {
         HOUR
       )
     ).toBe(UPDATE_CHECK_INTERVAL_MS - HOUR);
+  });
+
+  it('waits a shorter interval when given one, also after a failure', () => {
+    expect(
+      [0, 1, 4].map((consecutiveFailures) =>
+        getNextUpdateCheckDelayMs(
+          { lastAttemptAt: 0, consecutiveFailures },
+          0,
+          PULL_REQUEST_CHECK_INTERVAL_MS
+        )
+      )
+    ).toEqual([
+      PULL_REQUEST_CHECK_INTERVAL_MS,
+      PULL_REQUEST_CHECK_INTERVAL_MS,
+      PULL_REQUEST_CHECK_INTERVAL_MS,
+    ]);
   });
 
   it('backs off 1 h, 2 h, 4 h, then stays at 6 h after failures', () => {

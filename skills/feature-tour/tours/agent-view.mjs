@@ -8,6 +8,7 @@
 //
 // The `ask` scene must run before the scenes that read its answer.
 // The demo conversations stay in the dev profile. Delete them in the app when you are done.
+// The To-do list has its own tour (todos.mjs), so this tour turns it off for the take.
 //
 // The scenes type and wait one step after another, by design.
 /* eslint-disable no-await-in-loop */
@@ -21,7 +22,7 @@ export const guide = {
 <h2>Set up (about 5 minutes)</h2>
 <ol>
 <li>Install the test build. The installers for macOS, Windows and Linux are at the top of <b>github.com/RocketChat/Rocket.Chat.Electron/pull/3700</b>.</li>
-<li>Install an agent and log in to it. Claude Code is the easiest: the agent view can install it and start the login for you. Claude Code also needs Node.js.</li>
+<li>Install an agent and log in to it. Claude Code is the easiest: the agent view can install it and start the login for you. Codex, Grok and OpenCode are off by default. When one of them is installed, the model picker offers to turn it on.</li>
 <li>In the app menu, select <b>Help &gt; Developer Mode</b>.</li>
 <li>Select the <b>Agent</b> button (stars icon) in the top bar.</li>
 <li>If a setup screen shows, follow its steps.</li>
@@ -144,6 +145,31 @@ const waitForTurn = async (t) => {
   await t.sleep(1500);
 };
 
+// An option of the @ and # popup whose name or second line is one of these texts.
+const popupOption = (...texts) =>
+  `[...document.querySelectorAll('[role=listbox][aria-busy=false] [role=option]')].find((o) => visible(o) && [...o.querySelectorAll('*')].some((e) => !e.children.length && ${js(texts)}.includes(e.textContent.trim())))`;
+
+// The To-do list is off for the take, so it shows nowhere in this video.
+let todoListWasOn = false;
+const setTodoList = (t, on) =>
+  t.main(
+    `await electron.ipcMain._invokeHandlers.get('redux/action-dispatched')({ sender: wc }, { type: 'agent/settings-changed', payload: { todosEnabled: ${on} } }); await new Promise((r) => setTimeout(r, 600));`
+  );
+
+// The take runs with the default Claude Code setup: "Use my Claude Code setup" is off for new
+// users. With it on, a large set of the user's own MCP servers puts the workspace tools behind
+// tool search, and the first workspace call of a turn can fail.
+let claudeUserSetupWasOn = false;
+const readProviders = (t) =>
+  t.main(
+    `return JSON.parse(process.mainModule.require('fs').readFileSync(electron.app.getPath('userData') + '/config.json', 'utf8')).agentSettings?.providers ?? null;`
+  );
+const setClaudeUserSetup = (t, providers, on) =>
+  t.main(
+    `await electron.ipcMain._invokeHandlers.get('redux/action-dispatched')({ sender: wc }, { type: 'agent/settings-changed', payload: { providers: ${js({ ...providers, claude: { ...providers.claude, userSetup: on } })} } }); await new Promise((r) => setTimeout(r, 600));`
+  );
+let providersBefore = null;
+
 // Types the prompt and picks the --user mention from the suggestions.
 const typeWithMentions = async (t, text) => {
   const { user } = t.opt;
@@ -156,7 +182,7 @@ const typeWithMentions = async (t, text) => {
     }
     t.type(`@${user}`);
     try {
-      const option = `[...document.querySelectorAll('[role=listbox][aria-busy=false] [role=option]')].find((o) => visible(o) && (o.querySelector('.rcx-option__description')?.textContent.trim() === ${js(`@${user}`)} || o.querySelector('.rcx-option__content')?.textContent.trim() === ${js(user)}))`;
+      const option = popupOption(`@${user}`, user);
       // A workspace can take several seconds to search one username.
       await t.fast(() => t.at('main', option, { timeout: 30000 }));
       await t.sleep(700);
@@ -180,6 +206,13 @@ const clearComposer = (t) => {
 
 export const prepare = async (t) => {
   const { user } = t.opt;
+  todoListWasOn = t.main(
+    `try { await electron.ipcMain._invokeHandlers.get('todos/list')({ sender: wc }); return true; } catch { return false; }`
+  );
+  if (todoListWasOn) setTodoList(t, false);
+  providersBefore = readProviders(t);
+  claudeUserSetupWasOn = providersBefore?.claude?.userSetup === true;
+  if (claudeUserSetupWasOn) setClaudeUserSetup(t, providersBefore, false);
   const hasDirectMessage = t.run(
     'page',
     `const h = { 'X-User-Id': localStorage.getItem('Meteor.userId'), 'X-Auth-Token': localStorage.getItem('Meteor.loginToken') };
@@ -236,6 +269,8 @@ export const restore = async (t) => {
     `if (byLabel('Show as side panel')) { byLabel('Show as side panel').click(); await sleep(600); }`
   );
   setPanelWidth(t);
+  if (todoListWasOn) setTodoList(t, true);
+  if (claudeUserSetupWasOn) setClaudeUserSetup(t, providersBefore, true);
 };
 
 export const scenes = {
@@ -327,7 +362,7 @@ export const scenes = {
     t.click('main', COMPOSER, { fx: 0.3 });
     t.type('#react-n');
     // Other rooms share the name, so the option must be this room exactly.
-    const option = `[...document.querySelectorAll('[role=listbox][aria-busy=false] [role=option]')].find((o) => visible(o) && [o.querySelector('.rcx-option__content')?.textContent.trim(), o.querySelector('.rcx-option__description')?.textContent.trim()].some((text) => text === ${js(ROOM)} || text === ${js(`#${ROOM}`)}))`;
+    const option = popupOption(ROOM, `#${ROOM}`);
     // A workspace can take several seconds to search.
     await t.fast(() => t.at('main', option, { timeout: 30000 }));
     await t.sleep(1500);
@@ -381,9 +416,16 @@ return out;`
     );
     for (const i of plain) await open(i);
     await t.caption('This message has replies: open its thread');
+    // A linked reply opens its thread, which stays open: close it, so the room shows the message.
+    t.run(
+      'page',
+      `if (location.pathname.includes('/thread/')) { const path = ${js(`/channel/${ROOM}`)}; history.pushState({ path }, '', path); dispatchEvent(new PopStateEvent('popstate', { state: { path } })); await waitFor(() => !location.pathname.includes('/thread/') && document.body, 'the closed thread', 10000); }`
+    );
     await open(withThread);
-    const viewThread = `[...(document.getElementById(${js(msgIds[withThread])})?.querySelectorAll('button') ?? [])].find((b) => visible(b) && b.textContent.trim() === 'View thread')`;
-    t.click('page', viewThread, { scroll: true });
+    const viewThread = `[...document.querySelectorAll(${js(`[id="${msgIds[withThread]}"] button`)})].find((b) => visible(b) && b.textContent.trim() === 'View thread')`;
+    // The link of a message with replies can open its thread by itself.
+    if (!t.run('page', `return location.pathname.includes('/thread/');`))
+      t.click('page', viewThread, { scroll: true });
     t.run(
       'page',
       `await waitFor(() => location.pathname.includes('/thread/') && document.body, 'the thread', 10000);`
@@ -492,12 +534,15 @@ return out;`
     const { user } = t.opt;
     await t.caption("Hover a name to see the person's user card");
     // The first mention: the answer names the person first, above the table rows.
-    const name = `document.querySelector(${js(`[data-agent-user="${user}"]`)})`;
+    const name = `[...document.querySelectorAll('[data-agent-panel] [data-uid]')].find((e) => ${js([`@${user}`, user])}.includes(e.textContent.trim()))`;
     if (!t.exists(name)) {
       t.step(`no @${user} in the answer: skip the user card`);
       return;
     }
-    const card = `[...document.querySelectorAll('[role=dialog]')].find((d) => visible(d) && d.getAttribute('aria-label') === ${js(`User card of @${user}`)} && d.textContent.includes('Direct message'))`;
+    // The card is core's user card, with a Direct message action.
+    const dmButton = `[...document.querySelectorAll('button')].find((b) => visible(b) && (b.textContent.includes('Direct message') || [b.title, b.getAttribute('aria-label')].includes('Direct message')))`;
+    // The card opens in a layer outside the panel: the top of that layer must name the user.
+    const card = `(() => { const b = ${dmButton}; if (!b) return null; const panel = document.querySelector('[data-agent-panel]'); let c = b; while (c.parentElement && !c.parentElement.contains(panel)) c = c.parentElement; return c.textContent.includes(${js(user)}) ? c : null; })()`;
     // The path to the name can cross other names, and the card of one of them can open and stay.
     for (let attempt = 1; ; attempt++) {
       t.move('main', name, { scroll: true });
@@ -515,10 +560,7 @@ return out;`
     }
     await t.sleep(2500);
     await t.caption('The card opens a direct message in the workspace');
-    t.click(
-      'main',
-      `[...document.querySelectorAll('[role=dialog] button')].find((b) => visible(b) && b.textContent.includes('Direct message'))`
-    );
+    t.click('main', dmButton);
     await t.sleep(3200);
     if (!t.run('page', `return location.pathname.startsWith('/direct/');`)) {
       throw new Error('The workspace does not show the direct message.');
@@ -534,15 +576,30 @@ return out;`
     await t.sleep(400);
     t.hid('scroll', 500);
     await t.sleep(1200);
-    t.click('main', t.label('Jump to latest'));
+    // A record of the scroll state, to tell a missing button from a scroll that did not happen.
+    console.log(
+      '[jump]',
+      JSON.stringify(
+        t.ui(
+          `const all = [...document.querySelectorAll('[data-agent-panel] *')].filter((e) => e.scrollHeight > e.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(e).overflowY)); return { scrollers: all.map((e) => [e.getAttribute('role'), Math.round(e.scrollHeight - e.scrollTop - e.clientHeight)]), pill: [...document.querySelectorAll('[data-agent-panel] button')].some((b) => visible(b) && b.textContent.includes('Jump to latest')) };`
+        )
+      )
+    );
+    // The button has text and no label.
+    t.click(
+      'main',
+      `[...document.querySelectorAll('[data-agent-panel] button')].find((b) => visible(b) && b.textContent.trim().endsWith('Jump to latest'))`
+    );
     await t.sleep(1600);
   },
 
   async reply(t) {
     await t.caption('An answer has Copy and Reply');
-    const reply = `[...document.querySelectorAll('[data-agent-panel] button[aria-label="Reply"]')].at(-1)`;
-    t.move('main', reply, { dy: -60 });
+    // The Copy and Reply buttons show while the pointer is over the answer.
+    const answer = `[...document.querySelectorAll('[data-agent-panel] [data-agent-answer]')].at(-1)?.firstElementChild`;
+    t.move('main', answer, { scroll: true });
     await t.sleep(1000);
+    const reply = `[...document.querySelectorAll('[data-agent-panel] button[aria-label="Reply"]')].filter(visible).at(-1)`;
     t.move('main', reply);
     await t.sleep(600);
     t.click('main', reply);
@@ -723,13 +780,19 @@ await new Promise((r) => setTimeout(r, 1200));`);
     await t.caption(
       'Use my Claude Code setup loads your CLAUDE.md, skills and MCP servers'
     );
-    t.click('settings', t.label('Claude Code launch options'));
+    t.click('settings', t.label('Claude Code launch options'), {
+      scroll: true,
+    });
     const toggle = `[...document.querySelectorAll('label')].find((l) => visible(l) && l.textContent.trim() === 'Use my Claude Code setup')`;
     t.run(
       'settings',
       `await waitFor(() => ${toggle}, 'the user setup switch', 5000);`
     );
-    t.move('settings', toggle, { scroll: true });
+    // The options open with an animation: scroll after it, then point.
+    await t.sleep(800);
+    t.run('settings', `${toggle}.scrollIntoView({ block: 'center' });`);
+    await t.sleep(800);
+    t.move('settings', toggle);
     await t.sleep(3500);
     t.main(`settingsWindow()?.close();`);
     await t.sleep(800);

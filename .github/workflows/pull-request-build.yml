@@ -590,6 +590,11 @@ jobs:
         shell: pwsh
         run: |
           $dest = "s3://${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/"
+          # The build that the feed names now stays until the next build. An
+          # app that the feed offered it can still download it.
+          $feed = aws s3 cp "${dest}latest.yml" - --endpoint-url=https://s3.us-east-1.wasabisys.com 2>$null
+          $previous = $feed | Select-String -Pattern '^version: (.+)$' | ForEach-Object { $_.Matches[0].Groups[1].Value }
+          if (-not $previous) { $previous = $env:APP_VERSION }
           aws s3 cp dist/ $dest --recursive `
             --acl public-read `
             --endpoint-url=https://s3.us-east-1.wasabisys.com `
@@ -607,7 +612,8 @@ jobs:
             --endpoint-url=https://s3.us-east-1.wasabisys.com `
             --exclude "*" `
             --include "rocketchat-*" `
-            --exclude "rocketchat-$env:APP_VERSION-*"
+            --exclude "rocketchat-$env:APP_VERSION-*" `
+            --exclude "rocketchat-$previous-*"
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.WASABI_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.WASABI_SECRET_ACCESS_KEY }}
@@ -620,6 +626,9 @@ jobs:
         if: ${{ matrix.build-target == 'mac' }}
         run: |
           dest="s3://${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/"
+          # The build that the feed names now stays until the next build. An
+          # app that the feed offered it can still download it.
+          previous=$(aws s3 cp "${dest}latest-mac.yml" - --endpoint-url=https://s3.us-east-1.wasabisys.com 2>/dev/null | sed -n 's/^version: //p' || true)
           aws s3 cp dist/ "$dest" --recursive \
             --acl public-read \
             --endpoint-url=https://s3.us-east-1.wasabisys.com \
@@ -636,7 +645,8 @@ jobs:
             --endpoint-url=https://s3.us-east-1.wasabisys.com \
             --exclude "*" \
             --include "rocketchat-*" \
-            --exclude "rocketchat-${APP_VERSION}-*"
+            --exclude "rocketchat-${APP_VERSION}-*" \
+            --exclude "rocketchat-${previous:-$APP_VERSION}-*"
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.WASABI_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.WASABI_SECRET_ACCESS_KEY }}
@@ -648,6 +658,9 @@ jobs:
         if: ${{ matrix.build-target == 'linux' }}
         run: |
           dest="s3://${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/"
+          # The build that the feed names now stays until the next build. An
+          # app that the feed offered it can still download it.
+          previous=$(aws s3 cp "${dest}latest-linux.yml" - --endpoint-url=https://s3.us-east-1.wasabisys.com 2>/dev/null | sed -n 's/^version: //p' || true)
           aws s3 cp dist/ "$dest" --recursive \
             --acl public-read \
             --endpoint-url=https://s3.us-east-1.wasabisys.com \
@@ -666,7 +679,8 @@ jobs:
             --endpoint-url=https://s3.us-east-1.wasabisys.com \
             --exclude "*" \
             --include "rocketchat-*" \
-            --exclude "rocketchat-${APP_VERSION}-*"
+            --exclude "rocketchat-${APP_VERSION}-*" \
+            --exclude "rocketchat-${previous:-$APP_VERSION}-*"
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.WASABI_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.WASABI_SECRET_ACCESS_KEY }}

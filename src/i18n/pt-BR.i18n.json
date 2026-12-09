@@ -363,7 +363,9 @@
         "conversations": "Novas conversas",
         "folders": "Pastas",
         "agents": "Agentes",
-        "agentsDescription": "Os agentes que o painel pode usar. Cada agente roda neste computador com o próprio login."
+        "agentsDescription": "Os agentes que o painel pode usar. Cada agente roda neste computador com o próprio login.",
+        "access": "Acesso aos workspaces",
+        "accessDescription": "Os workspaces que o agente pode ler como o seu usuário. Revogue o acesso para apagar a autorização do agente deste computador. Você pode conectar o agente de novo pelo painel dele."
       },
       "agentTodos": {
         "title": "Lista de tarefas",
@@ -442,6 +444,10 @@
           "left": "{{left}}% restante",
           "resets": "Reinicia {{resets}}"
         }
+      },
+      "agentWorkspaceAccess": {
+        "revoke": "Revogar acesso",
+        "none": "O agente não está conectado a nenhum workspace."
       }
     },
     "sections": {

@@ -528,7 +528,9 @@
         "conversations": "New conversations",
         "folders": "Folders",
         "agents": "Agents",
-        "agentsDescription": "The agents that the panel can use. Each agent runs on this computer with its own login."
+        "agentsDescription": "The agents that the panel can use. Each agent runs on this computer with its own login.",
+        "access": "Workspace access",
+        "accessDescription": "The workspaces that the agent can read as your user. Revoke access to delete the agent's authorization from this computer. You can connect the agent again from its panel."
       },
       "agentTodos": {
         "title": "To-do list",
@@ -607,6 +609,10 @@
           "left": "{{left}}% left",
           "resets": "Resets {{resets}}"
         }
+      },
+      "agentWorkspaceAccess": {
+        "revoke": "Revoke access",
+        "none": "The agent is not connected to any workspace."
       }
     },
     "appearance": "Appearance",

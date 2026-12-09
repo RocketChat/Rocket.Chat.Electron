@@ -192,6 +192,8 @@ type ChannelToArgsMap = {
   'agent/connect-oauth': (
     workspaceUrl: string
   ) => { ok: true } | { ok: false; error: string };
+  /** Deletes the agent's authorization for the workspace from this computer. */
+  'agent/revoke-access': (workspaceUrl: string) => void;
   'agent/event': (event: AgentPanelEvent) => void;
   'agent/hand-off': (handOff: AgentHandOff) => void;
   'agent/attach-view': () => AgentHandOff | null;

@@ -37,6 +37,7 @@ import { SettingGroupTitle } from '../../ui/components/SettingsView/features/Set
 import { ToggleField } from '../../ui/components/SettingsView/features/ToggleField';
 import { AgentCodeFolders } from './AgentCodeFolders';
 import { AgentProviderBlock } from './AgentProviderBlock';
+import { AgentWorkspaceAccess } from './AgentWorkspaceAccess';
 
 /**
  * Whether the agents can start, checked again shortly after the user stops typing in their fields,
@@ -131,6 +132,14 @@ export const AgentSection = () => {
         />
       </FieldGroup>
 
+      <SettingGroupDivider />
+
+      <SettingGroupTitle
+        description={t('settings.options.agentGroups.accessDescription')}
+      >
+        {t('settings.options.agentGroups.access')}
+      </SettingGroupTitle>
+      <AgentWorkspaceAccess />
       <SettingGroupDivider />
 
       <SettingGroupTitle>

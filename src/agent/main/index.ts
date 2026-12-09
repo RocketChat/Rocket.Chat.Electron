@@ -178,6 +178,13 @@ const freshCredentials = (
           decrypt(oauth.refreshToken)
         );
         const renewed = oauthCredentials(credentials.userId, client, tokens);
+        // A revoke while the refresh ran wins: the renewed tokens are dropped.
+        if (
+          findServer(workspaceUrl)?.agentCredentials?.oauth?.refreshToken !==
+          oauth.refreshToken
+        ) {
+          throw new Error('Connect the agent to this workspace to use it.');
+        }
         saveCredentials(workspaceUrl, renewed);
         return renewed;
       } catch (error) {
@@ -1051,6 +1058,13 @@ export const setupAgent = () => {
         error: error instanceof Error ? error.message : String(error),
       };
     }
+  });
+
+  // The workspace offers no token revocation, so the tokens stop at this computer, the only place that has them.
+  handle('agent/revoke-access', async (_, workspaceUrl) => {
+    if (!findServer(workspaceUrl)) throw new Error('Unknown workspace.');
+    pendingOAuth.delete(workspaceUrl);
+    saveCredentials(workspaceUrl, undefined);
   });
 
   handle('agent/connect-oauth', async (_, workspaceUrl) => {

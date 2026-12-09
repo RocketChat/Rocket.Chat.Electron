@@ -534,7 +534,9 @@
         "conversations": "Neue Unterhaltungen",
         "folders": "Ordner",
         "agents": "Agenten",
-        "agentsDescription": "Die Agenten, die der Bereich verwenden kann. Jeder Agent läuft auf diesem Computer mit seiner eigenen Anmeldung."
+        "agentsDescription": "Die Agenten, die der Bereich verwenden kann. Jeder Agent läuft auf diesem Computer mit seiner eigenen Anmeldung.",
+        "access": "Zugriff auf Arbeitsbereiche",
+        "accessDescription": "Die Arbeitsbereiche, die der Agent als Ihr Benutzer lesen kann. Widerrufen Sie den Zugriff, um die Autorisierung des Agenten von diesem Computer zu löschen. Sie können den Agenten in seinem Panel erneut verbinden."
       },
       "agentTodos": {
         "title": "Aufgabenliste",
@@ -613,6 +615,10 @@
           "left": "{{left}} % übrig",
           "resets": "Zurückgesetzt {{resets}}"
         }
+      },
+      "agentWorkspaceAccess": {
+        "revoke": "Zugriff widerrufen",
+        "none": "Der Agent ist mit keinem Arbeitsbereich verbunden."
       }
     },
     "appearance": "Darstellung",

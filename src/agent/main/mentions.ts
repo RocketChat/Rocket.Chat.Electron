@@ -264,10 +264,10 @@ export const agentAccountMismatch = async ({
   credentials: Credentials;
   viewUserId: string | undefined;
   fetchImpl?: typeof fetch;
-}): Promise<{ tokenUsername: string | null } | null> => {
+}): Promise<{ agentUsername: string | null } | null> => {
   if (viewUserId === credentials.userId) return null;
   const user = await fetchAccountUser(credentials, fetchImpl);
-  return { tokenUsername: user?.username ?? null };
+  return { agentUsername: user?.username ?? null };
 };
 
 // Letters of any script, for workspaces that allow UTF-8 usernames.

@@ -179,7 +179,7 @@ type ChannelToArgsMap = {
   'agent/has-credentials': (workspaceUrl: string) => boolean;
   'agent/account-mismatch': (
     workspaceUrl: string
-  ) => { tokenUsername: string | null } | null;
+  ) => { agentUsername: string | null } | null;
   /** Why the workspace refuses the agent of the saved token; null when it lets it in. */
   'agent/workspace-access': (
     workspaceUrl: string

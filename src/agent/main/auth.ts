@@ -1,16 +1,11 @@
-/** How a request to the workspace proves the user. */
+/** How a request to the workspace proves the user: an OAuth access token of that user. */
 export type WorkspaceAuth = {
   userId: string;
   token: string;
-  /** The token is an OAuth access token, not a personal access token. */
-  bearer?: boolean;
 };
 
 export const authHeaders = ({
-  userId,
   token,
-  bearer,
-}: WorkspaceAuth): Record<string, string> =>
-  bearer
-    ? { authorization: `Bearer ${token}` }
-    : { 'x-user-id': userId, 'x-auth-token': token };
+}: Pick<WorkspaceAuth, 'token'>): Record<string, string> => ({
+  authorization: `Bearer ${token}`,
+});

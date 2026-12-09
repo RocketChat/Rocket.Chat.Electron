@@ -45,8 +45,8 @@ import {
 
 export type WorkspaceCredentials = WorkspaceAuth & {
   workspaceUrl: string;
-  /** The login token of the workspace view, for files, when `token` is an OAuth token. */
-  fileToken?: string;
+  /** The login token of the workspace view, for files, which refuse an OAuth token. */
+  fileToken: string;
 };
 
 export type AgentCommand = {

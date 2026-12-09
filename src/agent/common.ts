@@ -2,13 +2,13 @@ import type { Server } from '../servers/common';
 import { parseWorkspaceLink } from '../servers/messageLinks';
 
 /**
- * How the agent reads a workspace: a personal access token, or an OAuth access token when
- * `oauth` is present. Each secret is encrypted with the OS keychain, in base64.
+ * How the agent reads a workspace: an OAuth access token and what renews it. Each secret is
+ * encrypted with the OS keychain, in base64.
  */
 export type AgentCredentials = {
   userId: string;
   token: string;
-  oauth?: {
+  oauth: {
     refreshToken: string;
     /** When the access token stops working, in milliseconds since the epoch. */
     expiresAt: number;

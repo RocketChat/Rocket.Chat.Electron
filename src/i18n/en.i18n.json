@@ -1115,7 +1115,7 @@
       "title": "Log in as the agent's user",
       "description": "The agent is authorized as @{{username}}, and this workspace is logged in as another user, or as no one. The agent reads the workspace only as the user logged in here. Log in as @{{username}}, or connect the agent again as the user logged in here.",
       "descriptionUnknown": "This workspace is logged in as another user than the one the agent is authorized as, or as no one. The agent reads the workspace only as the user logged in here. Log in as that user, or connect the agent again.",
-      "replaceToken": "Connect again"
+      "connectAgain": "Connect again"
     },
     "workspaceAccess": {
       "access": {

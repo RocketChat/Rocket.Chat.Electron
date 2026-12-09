@@ -161,7 +161,7 @@ const freshCredentials = (
   credentials: AgentCredentials
 ): Promise<AgentCredentials> => {
   const { oauth } = credentials;
-  if (!oauth || oauth.expiresAt - 60_000 > Date.now()) {
+  if (oauth.expiresAt - 60_000 > Date.now()) {
     return Promise.resolve(credentials);
   }
   const pending =
@@ -195,8 +195,14 @@ const freshCredentials = (
   return pending;
 };
 
-const readSavedCredentials = async (workspaceUrl: string) => {
+// Credentials saved without OAuth, by a build that took a personal access token, count as none.
+const savedCredentials = (workspaceUrl: string) => {
   const saved = findServer(workspaceUrl)?.agentCredentials;
+  return saved?.oauth ? saved : undefined;
+};
+
+const readSavedCredentials = async (workspaceUrl: string) => {
+  const saved = savedCredentials(workspaceUrl);
   if (!saved) {
     throw new Error('Connect the agent to this workspace to use it.');
   }
@@ -205,7 +211,6 @@ const readSavedCredentials = async (workspaceUrl: string) => {
     workspaceUrl,
     userId: credentials.userId,
     token: decrypt(credentials.token),
-    bearer: Boolean(credentials.oauth),
   };
 };
 
@@ -220,15 +225,13 @@ const readCredentials = async (
   const credentials = await readSavedCredentials(workspaceUrl);
   if ((await readViewUserId(workspaceUrl)) !== credentials.userId) {
     throw new Error(
-      'The agent works only while this workspace is logged in as the user of its token.'
+      'The agent works only while this workspace is logged in as the user who authorized it.'
     );
   }
-  // Files take only a login token, so an OAuth session reads them with the view's own login.
-  if (!credentials.bearer) return credentials;
-  return {
-    ...credentials,
-    fileToken: await readViewCookie(workspaceUrl, 'rc_token'),
-  };
+  // Files take only a login token, so the agent reads them with the view's own login.
+  const fileToken = await readViewCookie(workspaceUrl, 'rc_token');
+  if (!fileToken) throw new Error('Log in to this workspace to use the agent.');
+  return { ...credentials, fileToken };
 };
 
 const agentSettings = () => select(({ agentSettings }) => agentSettings);
@@ -411,7 +414,7 @@ const requireSecureStorage = () => {
       safeStorage.getSelectedStorageBackend() === 'basic_text')
   ) {
     throw new Error(
-      'This computer has no secure storage for the token, so it cannot be saved. On Linux, unlock or install a keyring and try again.'
+      "This computer has no secure storage for the agent's authorization, so it cannot be saved. On Linux, unlock or install a keyring and try again."
     );
   }
 };
@@ -514,11 +517,7 @@ const connectWithOAuth = async (workspaceUrl: string) => {
   // The agent reads as the user logged in to the workspace, never as someone else.
   const me = new URL('api/v1/me', workspaceUrl.replace(/\/?$/, '/'));
   const response = await fetch(me, {
-    headers: authHeaders({
-      userId: '',
-      token: tokens.accessToken,
-      bearer: true,
-    }),
+    headers: authHeaders({ token: tokens.accessToken }),
     redirect: 'error',
   });
   const { _id: userId } = response.ok
@@ -992,22 +991,22 @@ export const setupAgent = () => {
   });
 
   handle('agent/has-credentials', async (_, workspaceUrl) =>
-    Boolean(findServer(workspaceUrl)?.agentCredentials)
+    Boolean(savedCredentials(workspaceUrl))
   );
 
   handle('agent/account-mismatch', async (_, workspaceUrl) => {
     requireEnabled();
-    if (!findServer(workspaceUrl)?.agentCredentials) return null;
+    if (!savedCredentials(workspaceUrl)) return null;
     const viewUserId = await readViewUserId(workspaceUrl);
     return agentAccountMismatch({
       credentials: await readSavedCredentials(workspaceUrl),
       viewUserId,
-    }).catch(() => ({ tokenUsername: null }));
+    }).catch(() => ({ agentUsername: null }));
   });
 
   handle('agent/account-user', async (_, workspaceUrl) => {
     requireEnabled();
-    if (!findServer(workspaceUrl)?.agentCredentials) return null;
+    if (!savedCredentials(workspaceUrl)) return null;
     // Only while the view is logged in as the token's user, as for every read with the token.
     const credentials = await readCredentials(workspaceUrl).catch(() => null);
     if (!credentials) return null;
@@ -1035,7 +1034,7 @@ export const setupAgent = () => {
 
   handle('agent/workspace-access', async (_, workspaceUrl) => {
     requireEnabled();
-    if (!findServer(workspaceUrl)?.agentCredentials) return null;
+    if (!savedCredentials(workspaceUrl)) return null;
     return checkMcpAccess(await readSavedCredentials(workspaceUrl));
   });
 

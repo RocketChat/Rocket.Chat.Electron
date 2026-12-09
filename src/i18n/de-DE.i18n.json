@@ -1121,7 +1121,7 @@
       "title": "Als Benutzer des Agenten anmelden",
       "description": "Der Agent ist als @{{username}} autorisiert, und dieser Arbeitsbereich ist als ein anderer Benutzer oder gar nicht angemeldet. Der Agent liest den Arbeitsbereich nur als der hier angemeldete Benutzer. Melden Sie sich als @{{username}} an, oder verbinden Sie den Agenten erneut als der hier angemeldete Benutzer.",
       "descriptionUnknown": "Dieser Arbeitsbereich ist als ein anderer Benutzer als der autorisierte Benutzer des Agenten oder gar nicht angemeldet. Der Agent liest den Arbeitsbereich nur als der hier angemeldete Benutzer. Melden Sie sich als dieser Benutzer an, oder verbinden Sie den Agenten erneut.",
-      "replaceToken": "Erneut verbinden"
+      "connectAgain": "Erneut verbinden"
     },
     "workspaceAccess": {
       "access": {

@@ -286,6 +286,7 @@ describe('createAgentManager', () => {
         workspaceUrl,
         userId: 'U',
         token: 'T',
+        fileToken: 'F',
       }),
       emit: (event) => events.push(event),
       // Main-process specs run in Electron, so the fake agent runs on the Node from PATH, like npx.
@@ -655,6 +656,7 @@ describe('createAgentManager', () => {
         workspaceUrl,
         userId: 'U',
         token: 'T',
+        fileToken: 'F',
       }),
       emit: (event) => events.push(event),
       getCommand: async () => ({
@@ -844,6 +846,7 @@ describe('createAgentManager', () => {
         workspaceUrl,
         userId: 'U',
         token: 'T',
+        fileToken: 'F',
       }),
       emit: (event) => events.push(event),
       getCommand: async () => ({
@@ -868,6 +871,7 @@ describe('createAgentManager', () => {
         workspaceUrl,
         userId: 'U',
         token: 'T',
+        fileToken: 'F',
       }),
       emit: (event) => events.push(event),
       getCommand: async () => ({ command: 'node', args: [exitsEarly] }),
@@ -885,6 +889,7 @@ describe('createAgentManager', () => {
         workspaceUrl,
         userId: 'U',
         token: 'T',
+        fileToken: 'F',
       }),
       emit: (event) => events.push(event),
       getCommand: async () => ({
@@ -951,7 +956,7 @@ describe('createAgentManager', () => {
       workingDirectory: path.join(dir, 'workspace'),
       getCredentials: async (workspaceUrl) => {
         if (!isSameUser) throw new Error('Another user is logged in');
-        return { workspaceUrl, userId: 'U', token: 'T' };
+        return { workspaceUrl, userId: 'U', token: 'T', fileToken: 'F' };
       },
       emit: (event) => events.push(event),
       getCommand: async () => ({ command: 'node', args: [script, log] }),
@@ -983,7 +988,11 @@ describe('createAgentManager', () => {
     const manager = createAgentManager({
       store,
       workingDirectory: path.join(dir, 'workspace'),
-      getCredentials: async (workspaceUrl) => ({ workspaceUrl, ...account }),
+      getCredentials: async (workspaceUrl) => ({
+        workspaceUrl,
+        fileToken: 'F',
+        ...account,
+      }),
       emit: (event) => events.push(event),
       getCommand: async () => ({ command: 'node', args: [script, log] }),
     });
@@ -997,7 +1006,7 @@ describe('createAgentManager', () => {
       .spyOn(globalThis, 'fetch')
       .mockImplementation(async (_url, init) => {
         sentTokens.push(
-          (init?.headers as Record<string, string>)['x-auth-token']
+          (init?.headers as Record<string, string>).authorization
         );
         return new Response(
           JSON.stringify({ jsonrpc: '2.0', id: 1, result: { content: [] } }),
@@ -1009,12 +1018,12 @@ describe('createAgentManager', () => {
       // The user replaces the token during the session.
       account = { userId: 'U', token: 'T2' };
       await manager.prompt(conversation.id, { text: 'gate-call' });
-      expect(sentTokens).toEqual(['T2']);
+      expect(sentTokens).toEqual(['Bearer T2']);
 
       // Another user logs in to the workspace and saves a valid token.
       account = { userId: 'B', token: 'TB' };
       await manager.prompt(conversation.id, { text: 'gate-call' });
-      expect(sentTokens).toEqual(['T2']);
+      expect(sentTokens).toEqual(['Bearer T2']);
       const answer = store
         .listEntries(conversation.id)
         .filter(({ kind }) => kind === 'agent')

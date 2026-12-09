@@ -738,7 +738,7 @@
       "title": "Entre como o usuário do agente",
       "description": "O agente está autorizado como @{{username}}, e este workspace está conectado como outro usuário, ou como ninguém. O agente lê o workspace apenas como o usuário conectado aqui. Entre como @{{username}}, ou conecte o agente de novo como o usuário conectado aqui.",
       "descriptionUnknown": "Este workspace está conectado como outro usuário que não o usuário autorizado do agente, ou como ninguém. O agente lê o workspace apenas como o usuário conectado aqui. Entre como esse usuário, ou conecte o agente de novo.",
-      "replaceToken": "Conectar de novo"
+      "connectAgain": "Conectar de novo"
     },
     "workspaceAccess": {
       "access": {

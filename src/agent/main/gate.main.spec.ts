@@ -869,8 +869,7 @@ describe('createCoreMcpUpstream', () => {
     ];
     expect(url).toBe(`${WORKSPACE}/api/v1/mcp`);
     expect(init.headers).toMatchObject({
-      'x-user-id': 'U',
-      'x-auth-token': 'T',
+      authorization: 'Bearer T',
     });
     expect(init.redirect).toBe('error');
   });
@@ -988,8 +987,7 @@ describe('createRestHistoryReader', () => {
       `${WORKSPACE}/api/v1/groups.history?roomId=RID&count=20`
     );
     expect(init.headers).toMatchObject({
-      'x-user-id': 'U',
-      'x-auth-token': 'T',
+      authorization: 'Bearer T',
     });
     expect(init.redirect).toBe('error');
 

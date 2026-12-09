@@ -252,13 +252,9 @@ describe('grantConsent', () => {
 });
 
 describe('authHeaders', () => {
-  it('sends an OAuth token as a bearer and a personal token as before', () => {
-    expect(authHeaders({ userId: 'u', token: 't', bearer: true })).toEqual({
+  it('sends the OAuth access token as a bearer', () => {
+    expect(authHeaders({ token: 't' })).toEqual({
       authorization: 'Bearer t',
-    });
-    expect(authHeaders({ userId: 'u', token: 't' })).toEqual({
-      'x-user-id': 'u',
-      'x-auth-token': 't',
     });
   });
 });

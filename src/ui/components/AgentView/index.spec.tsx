@@ -169,6 +169,13 @@ beforeEach(() => {
   }) as typeof invoke);
 });
 
+const OAUTH = {
+  refreshToken: 'r',
+  expiresAt: 0,
+  clientId: 'c',
+  clientSecret: 's',
+};
+
 const renderView = async (hasSavedCredentialsOfA = true) => {
   const { store } = renderWithStore(<AgentView defaultWorkspaceUrl={A} />, {
     preloadedState: {
@@ -177,10 +184,14 @@ const renderView = async (hasSavedCredentialsOfA = true) => {
           url: A,
           title: 'A',
           agentCredentials: hasSavedCredentialsOfA
-            ? { userId: 'u1', token: 'x' }
+            ? { userId: 'u1', token: 'x', oauth: OAUTH }
             : undefined,
         },
-        { url: B, title: 'B', agentCredentials: { userId: 'u1', token: 'x' } },
+        {
+          url: B,
+          title: 'B',
+          agentCredentials: { userId: 'u1', token: 'x', oauth: OAUTH },
+        },
       ],
     },
   });
@@ -223,7 +234,7 @@ describe('AgentView workspace access', () => {
     workspaceRefusals = ['token'];
     await renderView();
 
-    await click('agent.accountMismatch.replaceToken');
+    await click('agent.accountMismatch.connectAgain');
 
     expect(
       screen.queryByText('agent.workspaceAccess.token.title')
@@ -316,7 +327,10 @@ describe('AgentView drafts', () => {
       settle(() =>
         store.dispatch({
           type: AGENT_CREDENTIALS_SAVED,
-          payload: { url: A, agentCredentials: { userId, token: 'y' } },
+          payload: {
+            url: A,
+            agentCredentials: { userId, token: 'y', oauth: OAUTH },
+          },
         })
       );
 
@@ -448,7 +462,10 @@ describe('AgentView hand-off', () => {
     await settle(() =>
       store.dispatch({
         type: AGENT_CREDENTIALS_SAVED,
-        payload: { url: A, agentCredentials: { userId: 'u1', token: 'y' } },
+        payload: {
+          url: A,
+          agentCredentials: { userId: 'u1', token: 'y', oauth: OAUTH },
+        },
       })
     );
 

@@ -58,7 +58,7 @@ describe('searchMentions', () => {
       'https://chat.example.com/api/v1/spotlight?query=%40je'
     );
     expect(calls[0].init).toEqual({
-      headers: { 'x-user-id': 'U', 'x-auth-token': 'T' },
+      headers: { authorization: 'Bearer T' },
       redirect: 'error',
     });
   });
@@ -254,7 +254,7 @@ describe('fetchAccountUser', () => {
       name: 'Jean Brito',
     });
     expect(calls[0].init).toMatchObject({
-      headers: { 'x-user-id': 'U', 'x-auth-token': 'T' },
+      headers: { authorization: 'Bearer T' },
       redirect: 'error',
     });
   });
@@ -283,10 +283,10 @@ describe('agentAccountMismatch', () => {
 
     await expect(
       agentAccountMismatch({ credentials, viewUserId: 'V', fetchImpl })
-    ).resolves.toEqual({ tokenUsername: 'jean.brito' });
+    ).resolves.toEqual({ agentUsername: 'jean.brito' });
     await expect(
       agentAccountMismatch({ credentials, viewUserId: undefined, fetchImpl })
-    ).resolves.toEqual({ tokenUsername: 'jean.brito' });
+    ).resolves.toEqual({ agentUsername: 'jean.brito' });
     expect(calls[0].url.pathname).toBe('/api/v1/me');
     expect(calls[0].init.redirect).toBe('error');
   });
@@ -320,8 +320,7 @@ describe('fetchUserCard', () => {
     });
     expect(calls[0].url.searchParams.get('username')).toBe('diego.mello');
     expect(calls[0].init.headers).toEqual({
-      'x-user-id': 'U',
-      'x-auth-token': 'T',
+      authorization: 'Bearer T',
     });
   });
 

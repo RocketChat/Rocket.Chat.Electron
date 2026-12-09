@@ -84,9 +84,13 @@ type ConversationStatus = {
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
-const tokenUserIdOf = (servers: RootState['servers'], url: string | null) =>
-  servers.find((server) => server.url === url)?.agentCredentials?.userId ??
-  null;
+// Credentials saved without OAuth count as none, as in the main process.
+const agentUserIdOf = (servers: RootState['servers'], url: string | null) => {
+  const credentials = servers.find(
+    (server) => server.url === url
+  )?.agentCredentials;
+  return credentials?.oauth ? credentials.userId : null;
+};
 
 // A hand-off made before the token user is known waits in this shape.
 type PendingHandOff = {
@@ -227,7 +231,7 @@ export const AgentView = ({
   const [hasCredentials, setHasCredentials] = useState<boolean | null>(null);
   // Set when the workspace view is not logged in as the token's user: the agent then does not work.
   const [accountMismatch, setAccountMismatch] = useState<{
-    tokenUsername: string | null;
+    agentUsername: string | null;
   } | null>(null);
   // The room or thread open in the workspace goes with each message, unless the user removed its chip.
   const { view, removedView, removeView, restoreView } =
@@ -261,7 +265,7 @@ export const AgentView = ({
   >({});
   useEffect(() => {
     const ready = Object.keys(pendingHandOffs).flatMap((url) => {
-      const key = draftKey(null, url, tokenUserIdOf(servers, url));
+      const key = draftKey(null, url, agentUserIdOf(servers, url));
       return key ? [{ url, key }] : [];
     });
     if (ready.length === 0) return;
@@ -285,7 +289,7 @@ export const AgentView = ({
   const shownDraftKey = draftKey(
     selectedId,
     workspaceUrl,
-    tokenUserIdOf(servers, workspaceUrl)
+    agentUserIdOf(servers, workspaceUrl)
   );
   const { text, links, quote, images, mentions } =
     (shownDraftKey && drafts[shownDraftKey]) || EMPTY_DRAFT;
@@ -524,7 +528,7 @@ export const AgentView = ({
       : draftKey(
           null,
           handOff.workspaceUrl,
-          tokenUserIdOf(servers, handOff.workspaceUrl)
+          agentUserIdOf(servers, handOff.workspaceUrl)
         );
     if (key) {
       updateDraft((draft) => withHandOff(draft, handedOff), key);
@@ -832,7 +836,7 @@ export const AgentView = ({
       );
     }
     if (accountMismatch) {
-      const username = accountMismatch.tokenUsername;
+      const username = accountMismatch.agentUsername;
       return (
         <Box
           display='flex'
@@ -851,7 +855,7 @@ export const AgentView = ({
             </StatesSubtitle>
             <StatesActions>
               <StatesAction onClick={() => setHasCredentials(false)}>
-                {t('agent.accountMismatch.replaceToken')}
+                {t('agent.accountMismatch.connectAgain')}
               </StatesAction>
             </StatesActions>
           </States>
@@ -862,7 +866,7 @@ export const AgentView = ({
       return (
         <WorkspaceRefusalState
           refusal={refusal}
-          onReplaceToken={() => setHasCredentials(false)}
+          onConnectAgain={() => setHasCredentials(false)}
           onCheckAgain={checkAgain}
         />
       );

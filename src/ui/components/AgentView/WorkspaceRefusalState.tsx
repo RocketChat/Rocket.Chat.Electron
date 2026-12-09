@@ -58,11 +58,11 @@ export const useWorkspaceRefusal = (
 /** Says why the workspace refuses the agent, and what the user can do about it. */
 export const WorkspaceRefusalState = ({
   refusal,
-  onReplaceToken,
+  onConnectAgain,
   onCheckAgain,
 }: {
   refusal: AgentWorkspaceRefusal;
-  onReplaceToken: () => void;
+  onConnectAgain: () => void;
   onCheckAgain: () => void;
 }) => {
   const { t } = useTranslation();
@@ -82,8 +82,8 @@ export const WorkspaceRefusalState = ({
         </StatesSubtitle>
         <StatesActions>
           {refusal === 'token' && (
-            <StatesAction onClick={onReplaceToken}>
-              {t('agent.accountMismatch.replaceToken')}
+            <StatesAction onClick={onConnectAgain}>
+              {t('agent.accountMismatch.connectAgain')}
             </StatesAction>
           )}
           <StatesAction

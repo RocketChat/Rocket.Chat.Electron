@@ -29,7 +29,7 @@ import {
   validateRecentQuery,
 } from './validate';
 
-export const DEFAULT_SEARCH_LIMIT = 50;
+const DEFAULT_SEARCH_LIMIT = 50;
 export { MAX_SEARCH_LIMIT };
 // Total caps for one index. A benchmark of the engine
 // measured 500,000 docs at 144.5 MB, so a real user stays below both.
@@ -111,7 +111,7 @@ const HTML_ESCAPES: Record<string, string> = {
   "'": '&#39;',
 };
 
-export const toSnippetHtml = (raw: string): string =>
+const toSnippetHtml = (raw: string): string =>
   raw
     .replace(/[&<>"']/g, (char) => HTML_ESCAPES[char])
     .replaceAll(MARK_OPEN, '<mark>')

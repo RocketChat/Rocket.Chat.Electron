@@ -25,7 +25,7 @@ export const KEY_FILE_NAME = 'key.bin';
 // private key. With it, `key.bin` holds the index key encrypted by that key,
 // inside the keychain wrap. A page without the private key cannot open the
 // index, also when its server confirms the user.
-export const WRAPPED_PREFIX = 'kw1.';
+const WRAPPED_PREFIX = 'kw1.';
 const WRAP_LABEL = 'Rocket.Chat Desktop E2EE search index key wrap v1';
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
@@ -75,12 +75,12 @@ export type IndexKey = {
   reset: boolean;
 };
 
-export type LoadOptions = {
+type LoadOptions = {
   // 32 bytes from the web client. Never the raw E2EE private key.
   wrapKey?: Buffer;
 };
 
-export type KeyStore = {
+type KeyStore = {
   load(options?: LoadOptions): Promise<IndexKey>;
   // True when `key.bin` holds an index key sealed by a wrap key, or when the
   // keychain cannot tell. Only the keychain is used, never a wrap key.

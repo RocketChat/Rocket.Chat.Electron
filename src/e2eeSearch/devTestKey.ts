@@ -92,7 +92,7 @@ export const createDevTestKeySafeStorage = (file: string): SafeStorageApi => {
 
 // True when `encrypted` has the header of the dev test key wrap. The OS
 // keychain never writes this header.
-export const isDevTestKeyWrapped = (encrypted: Buffer): boolean => {
+const isDevTestKeyWrapped = (encrypted: Buffer): boolean => {
   const head = encrypted.subarray(0, MAGIC.length);
   return head.length === MAGIC.length && timingSafeEqual(head, MAGIC);
 };

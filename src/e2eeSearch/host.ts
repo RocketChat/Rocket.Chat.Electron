@@ -12,7 +12,7 @@ import type {
 export const SAVE_DELAY_MS = 30_000;
 // Under steady traffic (a backfill, a busy room) the debounce never ends, so
 // a save also runs at most this long after the first unsaved change.
-export const SAVE_MAX_WAIT_MS = 60_000;
+const SAVE_MAX_WAIT_MS = 60_000;
 
 export type WorkerTransport = {
   postMessage(request: WorkerRequest): void;

@@ -1,7 +1,7 @@
 import type { WorkerOpenResult } from './workerProtocol';
 
 // Why an index runs with less than the full file store.
-export type IndexLimitReason = 'native-module-unavailable';
+type IndexLimitReason = 'native-module-unavailable';
 
 // The codes of a native module that does not load (fileStore.ts loads it on
 // the first open). Every folder fails the same way then.

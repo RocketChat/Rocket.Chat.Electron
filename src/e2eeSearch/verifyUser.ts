@@ -14,7 +14,7 @@ export const readLoginTokenScript = (serverUrl: string): string => {
   return `window.location.origin === ${JSON.stringify(origin)} ? ((window.Meteor?._localStorage ?? window.localStorage)?.getItem('Meteor.loginToken') ?? null) : null`;
 };
 
-export const VERIFY_USER_TIMEOUT_MS = 10_000;
+const VERIFY_USER_TIMEOUT_MS = 10_000;
 
 type VerifyUserDeps = {
   readLoginToken(): Promise<unknown>;

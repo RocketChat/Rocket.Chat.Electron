@@ -13,7 +13,7 @@ type StoredFile = {
   servers: Record<string, ServerEntry>;
 };
 
-export type SettingsChange = {
+type SettingsChange = {
   serverUrl: string;
   userId: string;
   settings: E2EESearchSettings;

@@ -79,7 +79,7 @@ import { writeFileAtomic } from './writeFileAtomic';
 // A quit waits at most this long for the last snapshot.
 const QUIT_SAVE_TIMEOUT_MS = 5_000;
 
-export const WORKER_FILE_NAME = 'e2eeSearchWorker.js';
+const WORKER_FILE_NAME = 'e2eeSearchWorker.js';
 
 const spawnUtilityWorker = (): WorkerTransport => {
   const child = utilityProcess.fork(
@@ -144,7 +144,7 @@ export const getE2EESearchHost = (): SearchHost => {
 
 // The index folder: one folder for each server, with
 // one sub-folder for each user.
-export const getIndexRootDir = (): string =>
+const getIndexRootDir = (): string =>
   path.join(app.getPath('userData'), 'e2ee-search');
 
 export const getServerIndexDir = (serverUrl: string): string =>

@@ -157,7 +157,7 @@ ORDER BY f.score`;
 // newest messages of the filters. Without a match, the snippet is the start
 // of the body, about as long as the 12 tokens of snippet() and with no marks.
 // The subquery picks the rows first, so only those rows get a snippet.
-export const FILTER_ONLY_SNIPPET_LENGTH = 80;
+const FILTER_ONLY_SNIPPET_LENGTH = 80;
 
 export const SEARCH_FILTERS_ONLY_SQL = `
 SELECT m.id, m.rid, m.tmid, m.uid, m.username, m.ts,

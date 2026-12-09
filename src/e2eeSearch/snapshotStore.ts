@@ -17,8 +17,8 @@ import type { IndexKey } from './keyStore';
 // The magic and the version are also the GCM additional data, so a changed
 // header fails the tag check.
 export const SNAPSHOT_FILE_NAME = 'index.bin';
-export const SNAPSHOT_MAGIC = Buffer.from('RCES', 'ascii');
-export const SNAPSHOT_VERSION = 1;
+const SNAPSHOT_MAGIC = Buffer.from('RCES', 'ascii');
+const SNAPSHOT_VERSION = 1;
 
 const HEADER_BYTES = SNAPSHOT_MAGIC.length + 1;
 const IV_BYTES = 12;
@@ -35,7 +35,7 @@ export class SnapshotRejectedError extends Error {
 const header = () =>
   Buffer.concat([SNAPSHOT_MAGIC, Buffer.from([SNAPSHOT_VERSION])]);
 
-export const encryptSnapshot = (plain: Uint8Array, key: Buffer): Buffer => {
+const encryptSnapshot = (plain: Uint8Array, key: Buffer): Buffer => {
   const iv = randomBytes(IV_BYTES);
   const cipher = createCipheriv(CIPHER, key, iv);
   const head = header();

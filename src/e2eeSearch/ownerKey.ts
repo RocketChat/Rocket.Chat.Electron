@@ -10,7 +10,7 @@ import { writeFileAtomic } from './writeFileAtomic';
 // fingerprint is not secret, but it stays inside the hashed index folder.
 export const OWNER_KEY_FILE_NAME = 'owner-key.sha256';
 
-export const E2EE_SEARCH_OWNER_KEY_CHANGED_ERROR_NAME =
+const E2EE_SEARCH_OWNER_KEY_CHANGED_ERROR_NAME =
   'E2EESearchOwnerKeyChangedError';
 
 // Logged when an open replaces the index of a changed E2EE key. Its name is

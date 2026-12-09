@@ -14,7 +14,7 @@ export const MAX_ID_LENGTH = 128;
 export const MAX_USERNAME_LENGTH = 256;
 export const MAX_BODY_LENGTH = 64 * 1024;
 export const MAX_QUERY_TEXT_LENGTH = 1024;
-export const MAX_CURSOR_LENGTH = 1024;
+const MAX_CURSOR_LENGTH = 1024;
 // The most hits that one search returns. The engine applies it too, so a page
 // gets no more hits from a larger limit.
 export const MAX_SEARCH_LIMIT = 100;

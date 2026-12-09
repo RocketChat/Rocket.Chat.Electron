@@ -101,6 +101,25 @@ describe('E2EE search settings update', () => {
     ).toEqual(['r1', 'r2']);
   });
 
+  it('refuses a minimum retry delay above the maximum, and changes no other delay', () => {
+    const current = {
+      ...DEFAULT_E2EE_SEARCH_SETTINGS,
+      rooms: [],
+      backoffMinSeconds: 10,
+      backoffMaxSeconds: 300,
+    };
+    expect(applySettingsPatch(current, { backoffMinSeconds: 400 })).toBe(
+      current
+    );
+    expect(applySettingsPatch(current, { backoffMaxSeconds: 5 })).toBe(current);
+    expect(
+      applySettingsPatch(current, {
+        backoffMinSeconds: 400,
+        backoffMaxSeconds: 500,
+      })
+    ).toMatchObject({ backoffMinSeconds: 400, backoffMaxSeconds: 500 });
+  });
+
   it('accepts only the Settings window', () => {
     const contents = (type: string, url: string) => ({
       getType: () => type,

@@ -31,7 +31,7 @@ export const applySettingsPatch = (
     ...fields
   } = patch as Record<string, unknown>;
   const removed = new Set(stringsOf(removeRooms));
-  return normalizeSettings({
+  const next = normalizeSettings({
     ...current,
     ...fields,
     rooms: [
@@ -39,6 +39,20 @@ export const applySettingsPatch = (
       ...stringsOf(addRooms),
     ],
   });
+  // A minimum retry delay above the maximum would reset both delays. The
+  // change is refused instead, so the other delay never changes by itself.
+  const {
+    backoffMinSeconds = current.backoffMinSeconds,
+    backoffMaxSeconds = current.backoffMaxSeconds,
+  } = fields;
+  if (
+    typeof backoffMinSeconds === 'number' &&
+    typeof backoffMaxSeconds === 'number' &&
+    backoffMinSeconds > backoffMaxSeconds
+  ) {
+    return current;
+  }
+  return next;
 };
 
 type UpdateDeps = {

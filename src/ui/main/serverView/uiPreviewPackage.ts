@@ -159,10 +159,11 @@ const pullRequestTimeoutMs = 5000;
 
 // GitHub's API answers without a login, up to 60 requests an hour per address.
 export const readUiPreviewPullRequest = async (
-  pr: string
+  pr: string,
+  repository = 'RocketChat/Rocket.Chat'
 ): Promise<UiPreviewPullRequest | undefined> => {
   const response = await fetchOk(
-    `https://api.github.com/repos/RocketChat/Rocket.Chat/pulls/${pr}`,
+    `https://api.github.com/repos/${repository}/pulls/${pr}`,
     {
       headers: { Accept: 'application/vnd.github+json' },
       signal: AbortSignal.timeout(pullRequestTimeoutMs),

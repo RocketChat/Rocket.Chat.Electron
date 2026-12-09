@@ -78,7 +78,8 @@ func glide(to target: CGPoint, as type: CGEventType = .mouseMoved, button: CGMou
 }
 
 let keyCodes: [String: CGKeyCode] = [
-  "return": 36, "escape": 53, "down": 125, "up": 126, "delete": 51, "tab": 48,
+  "return": 36, "escape": 53, "down": 125, "up": 126, "right": 124, "left": 123,
+  "delete": 51, "tab": 48,
   "a": 0, "w": 13, "comma": 43,
 ]
 func key(_ code: CGKeyCode, _ flags: CGEventFlags = []) {

@@ -542,6 +542,14 @@
         "title": "Aufgabenliste",
         "description": "Zeigt den Tab „Aufgaben“ im Agentenbereich. Wenn sie aus ist, behält die App die Einträge. Sie blendet die Liste aus, sendet keine Erinnerungen und gibt den Agenten keinen Zugriff auf die Liste."
       },
+      "agentDraftTool": {
+        "title": "Agent darf Entwürfe speichern",
+        "description": "Der Agent kann selbst eine Nachricht in das Eingabefeld eines Raums oder Threads legen. Einen Entwurf von dir ersetzt er nie. Aus: Er schlägt nur Nachrichten vor. Experimentell."
+      },
+      "agentSendTool": {
+        "title": "Agent darf Nachrichten senden",
+        "description": "Der Agent kann selbst Nachrichten in deinem Namen senden. Nachrichten anderer Personen erreichen den Agenten, also kann eine davon ihn zum Senden bringen. Im Modus „Beaufsichtigt“ fragt der Agent vor jedem Senden. Experimentell."
+      },
       "agentDefaultProvider": {
         "title": "Standard-Agent",
         "description": "Der Agent einer neuen Unterhaltung. Du kannst im Modellmenü des Eingabefelds einen anderen wählen."
@@ -1384,6 +1392,27 @@
     "speed": {
       "standard": "Standard",
       "fast": "Schnell"
+    },
+    "proposal": {
+      "label": "Nachricht für {{room}}",
+      "inThread": "im Thread: {{thread}}",
+      "thread": "einen Thread",
+      "send": "Senden",
+      "edit": "Bearbeiten",
+      "done": "Fertig",
+      "saveDraft": "Als Entwurf speichern",
+      "sending": "Wird gesendet…",
+      "saving": "Entwurf wird gespeichert…",
+      "sent": "Gesendet",
+      "sentByAgent": "Vom Agenten gesendet",
+      "draft": "Als Entwurf gespeichert",
+      "draftByAgent": "Vom Agenten als Entwurf gespeichert",
+      "openMessage": "Nachricht öffnen",
+      "openRoom": "Raum öffnen",
+      "conflict": "Dort gibt es schon einen Entwurf von dir:",
+      "keepBoth": "Beide behalten",
+      "replace": "Ersetzen",
+      "cancel": "Abbrechen"
     }
   },
   "notifications": {

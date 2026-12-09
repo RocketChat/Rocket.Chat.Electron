@@ -1,0 +1,240 @@
+import {
+  Box,
+  Button,
+  ButtonGroup,
+  Icon,
+  MessageBody,
+  TextAreaInput,
+} from '@rocket.chat/fuselage';
+import { clipboard } from 'electron';
+import type { ComponentProps } from 'react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type {
+  AgentDraftMode,
+  AgentEntry,
+  AgentProposal,
+} from '../../../agent/common';
+import { invoke } from '../../../ipc/renderer';
+import { useCopiedFeedback } from '../../windowChrome/useCopiedFeedback';
+import { AgentMarkdown } from './AgentMarkdown';
+
+type IconName = ComponentProps<typeof Icon>['name'];
+
+const ROOM_ICONS: Record<string, IconName> = {
+  c: 'hash',
+  p: 'hashtag-lock',
+  d: 'at',
+  l: 'headset',
+};
+
+const proposalIdOf = (ref: string | null) =>
+  ref?.startsWith('proposal:') ? ref.slice('proposal:'.length) : null;
+
+/** A message the agent wrote for a room: only the user's click sends it or keeps it as a draft. */
+export const ProposalRow = ({
+  entry,
+  conversationId,
+}: {
+  entry: AgentEntry;
+  conversationId: string | null;
+}) => {
+  const { t } = useTranslation();
+  const proposal = entry.data as AgentProposal;
+  const proposalId = proposalIdOf(entry.ref);
+  const [text, setText] = useState(proposal.text);
+  const [isEditing, setIsEditing] = useState(false);
+  const [conflict, setConflict] = useState<string | null>(null);
+  const [hasCopied, acknowledgeCopy] = useCopiedFeedback(t('agent.copied'));
+  const isOpen =
+    (proposal.status === 'proposed' || proposal.status === 'failed') &&
+    proposalId !== null &&
+    conversationId !== null;
+  const isBusy = proposal.status === 'sending' || proposal.status === 'saving';
+
+  const send = () => {
+    if (!isOpen) return;
+    setIsEditing(false);
+    // The card shows the stored result, also when the app refuses the send.
+    invoke('agent/send-proposal', conversationId, proposalId, text).catch(
+      () => undefined
+    );
+  };
+
+  const keepDraft = async (mode: AgentDraftMode) => {
+    if (!isOpen) return;
+    setIsEditing(false);
+    setConflict(null);
+    const answer = await invoke(
+      'agent/draft-proposal',
+      conversationId,
+      proposalId,
+      text,
+      mode
+    ).catch(() => null);
+    if (answer) setConflict(answer.conflict);
+  };
+
+  const copy = () => {
+    clipboard.writeText(text);
+    acknowledgeCopy();
+  };
+
+  const openLink = () => {
+    if (proposal.link) void invoke('agent/open-link', proposal.link);
+  };
+
+  const statusText = {
+    proposed: null,
+    failed: null,
+    sending: t('agent.proposal.sending'),
+    saving: t('agent.proposal.saving'),
+    sent: proposal.byAgent
+      ? t('agent.proposal.sentByAgent')
+      : t('agent.proposal.sent'),
+    draft: proposal.byAgent
+      ? t('agent.proposal.draftByAgent')
+      : t('agent.proposal.draft'),
+  }[proposal.status];
+
+  return (
+    <Box
+      display='flex'
+      flexDirection='column'
+      gap={8}
+      paddingInline={12}
+      paddingBlock={8}
+      borderWidth='default'
+      borderColor='extra-light'
+      borderRadius='medium'
+      aria-label={t('agent.proposal.label', { room: proposal.room.name })}
+    >
+      <Box
+        display='flex'
+        alignItems='center'
+        gap={6}
+        fontScale='c1'
+        color='hint'
+        minWidth={0}
+      >
+        <Icon name={ROOM_ICONS[proposal.room.type] ?? 'hash'} size='x16' />
+        <Box fontScale='c2' color='default' withTruncatedText>
+          {proposal.room.name}
+        </Box>
+        {proposal.thread !== undefined && (
+          <Box withTruncatedText>
+            {t('agent.proposal.inThread', {
+              thread: proposal.thread || t('agent.proposal.thread'),
+            })}
+          </Box>
+        )}
+      </Box>
+
+      {isEditing ? (
+        <TextAreaInput
+          value={text}
+          rows={4}
+          autoFocus
+          aria-label={t('agent.proposal.edit')}
+          onChange={(event) => setText(event.currentTarget.value)}
+        />
+      ) : (
+        <MessageBody>
+          <AgentMarkdown text={text} conversationId={conversationId} />
+        </MessageBody>
+      )}
+
+      {proposal.status === 'failed' && proposal.error && (
+        <Box fontScale='c1' color='danger' role='alert'>
+          {proposal.error}
+        </Box>
+      )}
+
+      {conflict !== null && (
+        <Box display='flex' flexDirection='column' gap={6}>
+          <Box fontScale='c1' color='default'>
+            {t('agent.proposal.conflict')}
+          </Box>
+          <Box
+            fontScale='c1'
+            color='hint'
+            style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
+          >
+            {conflict}
+          </Box>
+          <ButtonGroup wrap>
+            <Button size='small' onClick={() => keepDraft('both')}>
+              {t('agent.proposal.keepBoth')}
+            </Button>
+            <Button
+              size='small'
+              variant='secondary-danger'
+              onClick={() => keepDraft('replace')}
+            >
+              {t('agent.proposal.replace')}
+            </Button>
+            <Button
+              size='small'
+              variant='secondary'
+              onClick={() => setConflict(null)}
+            >
+              {t('agent.proposal.cancel')}
+            </Button>
+          </ButtonGroup>
+        </Box>
+      )}
+
+      {isOpen && conflict === null ? (
+        <ButtonGroup wrap>
+          <Button
+            size='small'
+            variant='primary'
+            disabled={!text.trim()}
+            onClick={send}
+          >
+            {t('agent.proposal.send')}
+          </Button>
+          <Button
+            size='small'
+            variant='secondary'
+            onClick={() => setIsEditing((editing) => !editing)}
+          >
+            {isEditing ? t('agent.proposal.done') : t('agent.proposal.edit')}
+          </Button>
+          <Button
+            size='small'
+            variant='secondary'
+            disabled={!text.trim()}
+            onClick={() => keepDraft('ask')}
+          >
+            {t('agent.proposal.saveDraft')}
+          </Button>
+          <Button size='small' variant='secondary' onClick={copy}>
+            {hasCopied ? t('agent.copied') : t('agent.copy')}
+          </Button>
+        </ButtonGroup>
+      ) : (
+        statusText && (
+          <Box
+            display='flex'
+            alignItems='center'
+            gap={8}
+            fontScale='c1'
+            color='hint'
+            aria-busy={isBusy}
+          >
+            {statusText}
+            {proposal.link && !isBusy && (
+              <Button size='small' variant='secondary' onClick={openLink}>
+                {proposal.status === 'sent'
+                  ? t('agent.proposal.openMessage')
+                  : t('agent.proposal.openRoom')}
+              </Button>
+            )}
+          </Box>
+        )
+      )}
+    </Box>
+  );
+};

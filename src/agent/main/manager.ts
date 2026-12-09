@@ -18,6 +18,8 @@ import type {
   AgentPanelEvent,
   AgentPermissionOption,
   AgentSettings,
+  AgentDraftMode,
+  AgentProposal,
 } from '../common';
 import { DEFAULT_AGENT_SETTINGS, PROVIDER_RUNTIME_MODES } from '../common';
 import type { WorkspaceAuth } from './auth';
@@ -35,6 +37,8 @@ import {
 } from './gate';
 import { agentImagesOf, resolveAgentImage } from './images';
 import type { AccountUser } from './mentions';
+import type { DraftView } from './messages';
+import { createMessageTools, saveDraft, sendMessage } from './messages';
 import type { AgentStore } from './store';
 import type { PromptInput, SessionUpdate } from './transcript';
 import {
@@ -158,6 +162,20 @@ type Running = {
   permissions: Map<string, (optionId: string | null) => void>;
 };
 
+const withMessageTools = (
+  local: LocalTools | undefined,
+  messages: LocalTools
+): LocalTools => {
+  const messageNames = new Set(messages.tools.map(({ name }) => name));
+  return {
+    tools: [...(local?.tools ?? []), ...messages.tools],
+    call: (name, args) =>
+      messageNames.has(name) || !local
+        ? messages.call(name, args)
+        : local.call(name, args),
+  };
+};
+
 /** Runs one local agent per open conversation and records what it does. */
 export const createAgentManager = ({
   store,
@@ -168,6 +186,11 @@ export const createAgentManager = ({
   getSettings = () => DEFAULT_AGENT_SETTINGS,
   getAccountUser = async () => null,
   getLocalTools = () => undefined,
+  draftView = {
+    shows: () => false,
+    leaveRoom: async () => false,
+    open: async () => undefined,
+  },
 }: {
   store: AgentStore;
   workingDirectory: string;
@@ -186,6 +209,8 @@ export const createAgentManager = ({
   ) => Promise<AccountUser | null>;
   /** Tools of the app that the agent can use besides the workspace, such as the To-do list. */
   getLocalTools?: (workspaceUrl: string) => LocalTools | undefined;
+  /** The workspace view, which shows a draft only in a composer that opens after the save. */
+  draftView?: DraftView;
 }) => {
   const running = new Map<string, Promise<Running>>();
   // Conversations with a turn in progress, from the user's message to the answer's end.
@@ -287,6 +312,63 @@ export const createAgentManager = ({
   const record = (conversationId: string, patch: EntryPatch) => {
     store.putEntry({ conversationId, ...patch });
     emit({ type: 'entry', conversationId, patch });
+  };
+
+  const putProposal = (
+    conversationId: string,
+    proposalId: string,
+    proposal: AgentProposal
+  ) =>
+    record(conversationId, {
+      kind: 'proposal',
+      ref: `proposal:${proposalId}`,
+      text: proposal.text,
+      data: proposal,
+      mode: 'replace',
+    });
+
+  // Only the user acts on a proposal, once, with the account the conversation belongs to.
+  const actOnProposal = async (
+    conversationId: string,
+    proposalId: string,
+    text: string,
+    status: 'sending' | 'saving',
+    act: (
+      credentials: WorkspaceCredentials,
+      proposal: AgentProposal
+    ) => Promise<AgentProposal>
+  ) => {
+    const conversation = store.getConversation(conversationId);
+    const entry = store.getEntry(conversationId, `proposal:${proposalId}`);
+    if (!conversation || entry?.kind !== 'proposal') {
+      throw new Error('This message is not in the conversation.');
+    }
+    const proposal = entry.data as AgentProposal;
+    if (proposal.status !== 'proposed' && proposal.status !== 'failed') {
+      throw new Error('This message was already sent or kept as a draft.');
+    }
+    const value = text.trim();
+    if (!value) throw new Error('The message has no text.');
+    const edited: AgentProposal = {
+      ...proposal,
+      text: value,
+      error: undefined,
+    };
+    // Written before the first wait, so a second click finds the message taken.
+    putProposal(conversationId, proposalId, { ...edited, status });
+    try {
+      const credentials = await getCredentials(conversation.workspaceUrl);
+      if (credentials.userId !== conversation.userId) {
+        throw new Error('This conversation belongs to another user.');
+      }
+      putProposal(conversationId, proposalId, await act(credentials, edited));
+    } catch (error) {
+      putProposal(conversationId, proposalId, {
+        ...edited,
+        status: 'failed',
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   };
 
   // `isCurrent` tells whether this session is still the conversation's one: a closed
@@ -397,7 +479,19 @@ export const createAgentManager = ({
               approved: false,
             })
           ),
-        localTools: getLocalTools(conversation.workspaceUrl),
+        localTools: withMessageTools(
+          getLocalTools(conversation.workspaceUrl),
+          createMessageTools({
+            credentials: checkAccount,
+            settings: () => ({
+              draft: getSettings().draftToolEnabled,
+              send: getSettings().sendToolEnabled,
+            }),
+            view: draftView,
+            record: (proposalId, proposal) =>
+              putProposal(conversationId, proposalId, proposal),
+          })
+        ),
       });
       gate = await startGateServer(workspaceGate);
     } catch (error) {
@@ -474,9 +568,11 @@ export const createAgentManager = ({
         // the title, and the title of a shell command is the command text.
         const toolName = (params.toolCall as { name?: unknown } | undefined)
           ?.name;
+        // A send goes out as the user, so the agent asks first when its mode asks.
         const gateRead =
           typeof toolName === 'string' &&
-          toolName.startsWith(`mcp__${MCP_SERVER_NAME}__`)
+          toolName.startsWith(`mcp__${MCP_SERVER_NAME}__`) &&
+          toolName !== `mcp__${MCP_SERVER_NAME}__send_message`
             ? options.find((option) => option.kind === 'allow_once')
             : undefined;
         if (gateRead) {
@@ -887,6 +983,48 @@ export const createAgentManager = ({
     cancel: async (conversationId: string) => {
       const session = running.get(conversationId);
       if (session) await (await session).cancel();
+    },
+    /** Sends a proposed message, with the user's edits, once. */
+    sendProposal: (conversationId: string, proposalId: string, text: string) =>
+      actOnProposal(
+        conversationId,
+        proposalId,
+        text,
+        'sending',
+        async (credentials, proposal) => ({
+          ...proposal,
+          ...(await sendMessage(credentials, proposal)),
+          status: 'sent',
+        })
+      ),
+    /** Keeps a proposed message as the draft; a different draft of the user's comes back unless `mode` says what to do with it. */
+    draftProposal: async (
+      conversationId: string,
+      proposalId: string,
+      text: string,
+      mode: AgentDraftMode
+    ): Promise<{ conflict: string } | null> => {
+      let conflict: string | null = null;
+      await actOnProposal(
+        conversationId,
+        proposalId,
+        text,
+        'saving',
+        async (credentials, proposal) => {
+          const result = await saveDraft(credentials, {
+            ...proposal,
+            mode,
+            view: draftView,
+            openAfter: true,
+          });
+          if ('conflict' in result) {
+            conflict = result.conflict;
+            return { ...proposal, status: 'proposed' };
+          }
+          return { ...proposal, status: 'draft', link: result.link };
+        }
+      );
+      return conflict === null ? null : { conflict };
     },
     respondToPermission: async (
       conversationId: string,

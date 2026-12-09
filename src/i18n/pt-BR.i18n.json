@@ -371,6 +371,14 @@
         "title": "Lista de tarefas",
         "description": "Mostra a aba Tarefas no painel do agente. Quando está desligada, o app mantém os itens. Ele oculta a lista, não envia lembretes e não dá aos agentes acesso à lista."
       },
+      "agentDraftTool": {
+        "title": "Deixar o agente salvar rascunhos",
+        "description": "O agente pode colocar sozinho uma mensagem no campo de mensagem de uma sala ou thread. Ele nunca substitui um rascunho seu. Desligado, ele só propõe mensagens. Experimental."
+      },
+      "agentSendTool": {
+        "title": "Deixar o agente enviar mensagens",
+        "description": "O agente pode enviar mensagens sozinho em seu nome. Mensagens de outras pessoas chegam ao agente, então uma delas pode fazê-lo postar. No modo Supervisionado, o agente pergunta antes de cada envio. Experimental."
+      },
       "agentDefaultProvider": {
         "title": "Agente padrão",
         "description": "O agente de uma nova conversa. Você pode escolher outro no menu de modelos do campo de mensagem."
@@ -1005,6 +1013,27 @@
     "speed": {
       "standard": "Padrão",
       "fast": "Rápido"
+    },
+    "proposal": {
+      "label": "Mensagem para {{room}}",
+      "inThread": "na thread: {{thread}}",
+      "thread": "uma thread",
+      "send": "Enviar",
+      "edit": "Editar",
+      "done": "Concluir",
+      "saveDraft": "Salvar como rascunho",
+      "sending": "Enviando…",
+      "saving": "Salvando o rascunho…",
+      "sent": "Enviada",
+      "sentByAgent": "Enviada pelo agente",
+      "draft": "Salva como rascunho",
+      "draftByAgent": "Salva como rascunho pelo agente",
+      "openMessage": "Abrir mensagem",
+      "openRoom": "Abrir sala",
+      "conflict": "Você já tem um rascunho ali:",
+      "keepBoth": "Manter os dois",
+      "replace": "Substituir",
+      "cancel": "Cancelar"
     }
   },
   "notifications": {

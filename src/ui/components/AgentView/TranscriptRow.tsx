@@ -4,6 +4,7 @@ import type { AgentEntry } from '../../../agent/common';
 import { AgentRow } from './AgentRow';
 import { ErrorRow } from './ErrorRow';
 import { PermissionRow } from './PermissionRow';
+import { ProposalRow } from './ProposalRow';
 import { ThoughtRow } from './ThoughtRow';
 import { ToolRow } from './ToolRow';
 import { UserRow } from './UserRow';
@@ -33,6 +34,8 @@ const TranscriptRowBody = ({
       return <ToolRow entry={entry} />;
     case 'error':
       return <ErrorRow entry={entry} />;
+    case 'proposal':
+      return <ProposalRow entry={entry} conversationId={conversationId} />;
     case 'permission':
       return (
         <PermissionRow

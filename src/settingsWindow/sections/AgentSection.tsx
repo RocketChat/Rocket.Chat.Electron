@@ -99,6 +99,8 @@ export const AgentSection = () => {
   const codeFoldersId = useId();
   const promptsId = useId();
   const todosId = useId();
+  const draftToolId = useId();
+  const sendToolId = useId();
   const { statuses, checking, checks, checkAgain } = useProviderStatuses(
     settings.providers
   );
@@ -128,6 +130,24 @@ export const AgentSection = () => {
           checked={settings.todosEnabled}
           onChange={(event) =>
             change({ todosEnabled: event.currentTarget.checked })
+          }
+        />
+        <ToggleField
+          id={draftToolId}
+          label={t('settings.options.agentDraftTool.title')}
+          description={t('settings.options.agentDraftTool.description')}
+          checked={settings.draftToolEnabled}
+          onChange={(event) =>
+            change({ draftToolEnabled: event.currentTarget.checked })
+          }
+        />
+        <ToggleField
+          id={sendToolId}
+          label={t('settings.options.agentSendTool.title')}
+          description={t('settings.options.agentSendTool.description')}
+          checked={settings.sendToolEnabled}
+          onChange={(event) =>
+            change({ sendToolEnabled: event.currentTarget.checked })
           }
         />
       </FieldGroup>

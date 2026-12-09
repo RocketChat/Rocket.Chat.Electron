@@ -55,7 +55,7 @@ import {
 } from './claudeCode';
 import { checkMcpAccess } from './gate';
 import { imageFileFromDataUrl, resolveAgentImage } from './images';
-import { canOpenDirectMessageInView, openAgentLink } from './links';
+import { canOpenDirectMessageInView, draftView, openAgentLink } from './links';
 import type {
   AgentCommand,
   AgentManager,
@@ -390,6 +390,7 @@ const getManager = () => {
     getCommand: agentCommand,
     getSettings: agentSettings,
     getAccountUser: (credentials) => fetchAccountUser(credentials),
+    draftView,
     getLocalTools: (workspaceUrl) =>
       isTodosEnabled() ? todoToolsFor(workspaceUrl) : undefined,
     emit: (event) => {
@@ -970,6 +971,26 @@ export const setupAgent = () => {
   handle('agent/cancel', async (_, conversationId) => {
     await manager?.cancel(conversationId);
   });
+
+  handle('agent/send-proposal', async (_, conversationId, proposalId, text) => {
+    requireEnabled();
+    await manager?.sendProposal(conversationId, proposalId, text);
+  });
+
+  handle(
+    'agent/draft-proposal',
+    async (_, conversationId, proposalId, text, mode) => {
+      requireEnabled();
+      return (
+        (await manager?.draftProposal(
+          conversationId,
+          proposalId,
+          text,
+          mode
+        )) ?? null
+      );
+    }
+  );
 
   handle(
     'agent/respond-to-permission',

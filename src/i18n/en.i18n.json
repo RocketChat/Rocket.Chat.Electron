@@ -536,6 +536,14 @@
         "title": "To-do list",
         "description": "Show the To-do tab in the agent panel. When it is off, the app keeps the items. It hides the list, sends no reminders, and gives the agents no access to the list."
       },
+      "agentDraftTool": {
+        "title": "Let the agent save drafts",
+        "description": "The agent can put a message in the composer of a room or a thread by itself. It never replaces a draft you have. Off, it only proposes messages. Experimental."
+      },
+      "agentSendTool": {
+        "title": "Let the agent send messages",
+        "description": "The agent can send messages as you by itself. Messages from other people reach the agent, so one of them can make it post. In Supervised mode, the agent asks you before each send. Experimental."
+      },
       "agentDefaultProvider": {
         "title": "Default agent",
         "description": "The agent of a new conversation. You can choose another one in the model menu of the composer."
@@ -1374,6 +1382,27 @@
     "speed": {
       "standard": "Standard",
       "fast": "Fast"
+    },
+    "proposal": {
+      "label": "Message for {{room}}",
+      "inThread": "in thread: {{thread}}",
+      "thread": "a thread",
+      "send": "Send",
+      "edit": "Edit",
+      "done": "Done",
+      "saveDraft": "Save as draft",
+      "sending": "Sending…",
+      "saving": "Saving the draft…",
+      "sent": "Sent",
+      "sentByAgent": "Sent by the agent",
+      "draft": "Saved as the draft",
+      "draftByAgent": "Saved as the draft by the agent",
+      "openMessage": "Open message",
+      "openRoom": "Open room",
+      "conflict": "You already have a draft there:",
+      "keepBoth": "Keep both",
+      "replace": "Replace it",
+      "cancel": "Cancel"
     }
   },
   "notifications": {

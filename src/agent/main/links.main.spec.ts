@@ -3,7 +3,7 @@ import { shell } from 'electron';
 import { select } from '../../store';
 import { getWebContentsByServerUrl } from '../../ui/main/serverView';
 import { findWorkspaceOf } from '../common';
-import { canOpenDirectMessageInView, openAgentLink } from './links';
+import { canOpenDirectMessageInView, draftView, openAgentLink } from './links';
 
 jest.mock('electron', () => ({ shell: { openExternal: jest.fn() } }));
 jest.mock('../../store', () => ({ dispatch: jest.fn(), select: jest.fn() }));
@@ -223,5 +223,68 @@ describe('canOpenDirectMessageInView', () => {
     await expect(
       canOpenDirectMessageInView('https://chat.example.com', 'Va')
     ).resolves.toBe(false);
+  });
+});
+
+describe('draftView', () => {
+  const viewAt = (url: string) => ({
+    isDestroyed: () => false,
+    getURL: () => url,
+    // No composer text waits for its save.
+    executeJavaScript: jest.fn(async () => false),
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest
+      .mocked(select)
+      .mockImplementation((selector) =>
+        selector({ servers: WORKSPACES.map((url) => ({ url })) } as never)
+      );
+  });
+
+  const showAt = (url: string) => {
+    const view = viewAt(url);
+    jest.mocked(getWebContentsByServerUrl).mockReturnValue(view as never);
+    return view;
+  };
+
+  it('finds the room of a thread, and leaves it for the home page', async () => {
+    const view = showAt('https://chat.example.com/channel/general');
+    const links = ['https://chat.example.com/channel/general/thread/T1'];
+
+    expect(draftView.shows(links)).toBe(true);
+    await expect(
+      draftView.leaveRoom(links, 'messagebox_GENERAL-T1')
+    ).resolves.toBe(true);
+    expect(view.executeJavaScript).toHaveBeenCalledWith(
+      expect.stringContaining('{"path":"/home"}')
+    );
+  });
+
+  it('leaves another room alone, also one whose name starts the same', async () => {
+    const view = showAt('https://chat.example.com/channel/general-2');
+    const links = ['https://chat.example.com/channel/general'];
+
+    expect(draftView.shows(links)).toBe(false);
+    await expect(
+      draftView.leaveRoom(links, 'messagebox_GENERAL')
+    ).resolves.toBe(false);
+    expect(view.executeJavaScript).not.toHaveBeenCalled();
+  });
+
+  it('finds a direct message opened by user name, in a workspace under a path', async () => {
+    const view = showAt('https://example.org/chat/direct/bob');
+    const links = [
+      'https://example.org/chat/direct/RID',
+      'https://example.org/chat/direct/bob',
+    ];
+
+    await expect(draftView.leaveRoom(links, 'messagebox_RID')).resolves.toBe(
+      true
+    );
+    expect(view.executeJavaScript).toHaveBeenCalledWith(
+      expect.stringContaining('{"path":"/chat/home"}')
+    );
   });
 });

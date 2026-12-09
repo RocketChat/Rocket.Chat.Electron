@@ -126,7 +126,7 @@ describe('buildPrompt', () => {
     );
 
     expect(first[0]).toMatchObject({
-      text: expect.stringMatching(/cannot send, edit, delete or react/),
+      text: expect.stringMatching(/call propose_message with the room/),
     });
     expect(first[1]).toMatchObject({
       text: expect.stringContaining(
@@ -165,7 +165,7 @@ describe('buildPrompt', () => {
 
     expect(first).toMatchObject({
       text: expect.stringMatching(
-        /cannot send[^]*\n- \/code\/app \(github\.com\/acme\/app\): the desktop app\n- \/code\/notes\n/
+        /call propose_message[^]*\n- \/code\/app \(github\.com\/acme\/app\): the desktop app\n- \/code\/notes\n/
       ),
     });
     expect(resumed).toEqual([

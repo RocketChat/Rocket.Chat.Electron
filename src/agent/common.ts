@@ -82,6 +82,10 @@ export type AgentSettings = {
   favoriteModels?: { provider: AgentProvider; model: string }[];
   /** Whether the panel has the To-do list; off keeps its items but hides them from the user and the agents. */
   todosEnabled: boolean;
+  /** Whether the agent can save a room's or a thread's draft by itself; off, it only proposes. */
+  draftToolEnabled: boolean;
+  /** Whether the agent can send a message by itself; off, only the user's click sends. */
+  sendToolEnabled: boolean;
 };
 
 const providerDefaults = (enabled: boolean): AgentProviderSettings => ({
@@ -104,6 +108,9 @@ export const DEFAULT_AGENT_SETTINGS: AgentSettings = {
   // Workspace messages from other people reach the agent, so it asks before it acts.
   defaultRuntimeMode: 'approval-required',
   todosEnabled: true,
+  // Experiments: workspace messages from other people reach the agent, so it does not write by itself.
+  draftToolEnabled: false,
+  sendToolEnabled: false,
 };
 
 /** One limit of the agent's plan, such as its 5-hour session or its week. */
@@ -186,7 +193,30 @@ export type AgentEntryKind =
   | 'thought'
   | 'tool'
   | 'permission'
+  | 'proposal'
   | 'error';
+
+/** A message the agent wrote for a room or a thread; the user sends it or keeps it as a draft. */
+export type AgentProposal = {
+  status: 'proposed' | 'sending' | 'saving' | 'sent' | 'draft' | 'failed';
+  rid: string;
+  tmid?: string;
+  /** `name` is what the user reads; `slug` is the name in the room's links. */
+  room: { name: string; slug: string; type: string };
+  /** The start of the thread's first message. */
+  thread?: string;
+  text: string;
+  /** The ID the message gets when it is sent, so a second send cannot post it again. */
+  messageId: string;
+  /** The sent message, or the room of the saved draft. */
+  link?: string;
+  error?: string;
+  /** Set when the agent sent the message or saved the draft by itself. */
+  byAgent?: boolean;
+};
+
+/** How a draft treats the draft that the room already has. */
+export type AgentDraftMode = 'ask' | 'replace' | 'both';
 
 /** What went wrong with the agent, for a message that says what to do. */
 export type AgentErrorKind =

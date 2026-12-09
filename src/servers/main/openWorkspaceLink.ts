@@ -1,3 +1,4 @@
+import type { WebContents } from 'electron';
 import { shell } from 'electron';
 
 import { DEEP_LINKS_SERVER_FOCUSED } from '../../deepLinks/actions';
@@ -19,6 +20,20 @@ const isViewRoute = (link: URL, workspaceUrl: string) =>
       new URL(workspaceUrl).pathname.replace(/\/$/, '').length
     )
   );
+
+/**
+ * Shows a path of the workspace in its view, as the web client's own navigation does.
+ * The web client router reads the query (?msg=) only from the event state, so it sends
+ * the same { path } state.
+ * shortcut: needs a web client router that follows popstate (8.x and 9.x do);
+ * switch to the 'navigate-to-route' bridge when the web client handles it.
+ */
+export const showRoute = (webContents: WebContents, path: string) => {
+  const state = JSON.stringify({ path });
+  return webContents.executeJavaScript(
+    `history.pushState(${state}, '', ${state}.path); dispatchEvent(new PopStateEvent('popstate', { state: ${state} }));`
+  );
+};
 
 /**
  * Opens a link: a link into an added workspace shows that place in the workspace view
@@ -54,19 +69,10 @@ export const openWorkspaceLink = async (href: string) => {
   rootWindow.focus();
 
   // A route change in the web client keeps its state; a load would start it again.
-  // The web client router reads the query (?msg=) only from the event state, so send
-  // the same { path } state its own navigation sends.
-  // shortcut: needs a web client router that follows popstate (8.x and 9.x do);
-  // switch to the 'navigate-to-route' bridge when the web client handles it.
   // A view that has not loaded a page yet has an empty URL.
   const viewUrl = webContents.getURL();
   if (viewUrl && new URL(viewUrl).origin === link.origin) {
-    const state = JSON.stringify({
-      path: link.pathname + link.search + link.hash,
-    });
-    await webContents.executeJavaScript(
-      `history.pushState(${state}, '', ${state}.path); dispatchEvent(new PopStateEvent('popstate', { state: ${state} }));`
-    );
+    await showRoute(webContents, link.pathname + link.search + link.hash);
     return;
   }
   await webContents.loadURL(link.href);

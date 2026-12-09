@@ -6,6 +6,7 @@ import type {
   AgentEntry,
   AgentHandOff,
   AgentConfigOption,
+  AgentDraftMode,
   AgentImageResolution,
   AgentMention,
   AgentOAuthConsent,
@@ -171,6 +172,17 @@ type ChannelToArgsMap = {
     requestId: string,
     optionId: string | null
   ) => void;
+  'agent/send-proposal': (
+    conversationId: string,
+    proposalId: string,
+    text: string
+  ) => void;
+  'agent/draft-proposal': (
+    conversationId: string,
+    proposalId: string,
+    text: string,
+    mode: AgentDraftMode
+  ) => { conflict: string } | null;
   'agent/check-setup': () => AgentSetupProblem | null;
   'agent/install-claude-code': () => { ok: boolean; output: string };
   'agent/open-claude-login': () => void;

@@ -35,6 +35,7 @@ export type EntryKind =
   | 'thought'
   | 'tool'
   | 'permission'
+  | 'proposal'
   | 'error';
 
 export type Entry = {
@@ -199,6 +200,11 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
   db.exec(
     `UPDATE entries SET data = json_set(data, '$.status', 'cancelled')
      WHERE kind = 'permission' AND json_extract(data, '$.status') = 'waiting'`
+  );
+  // A send or a save that the app quit during can be done again: the same message ID posts once.
+  db.exec(
+    `UPDATE entries SET data = json_set(data, '$.status', 'failed', '$.error', 'The app closed before it finished. Try again.')
+     WHERE kind = 'proposal' AND json_extract(data, '$.status') IN ('sending', 'saving')`
   );
 
   const touch = db.prepare(
@@ -418,6 +424,13 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
         .all(conversationId) as EntryRow[]
     ).map(toEntry);
 
+  const getEntry = (conversationId: string, ref: string): Entry | null => {
+    const row = db
+      .prepare('SELECT * FROM entries WHERE conversation_id = ? AND ref = ?')
+      .get(conversationId, ref) as EntryRow | undefined;
+    return row ? toEntry(row) : null;
+  };
+
   const getSetting = <T>(key: string): T | null => {
     const row = db
       .prepare('SELECT value FROM settings WHERE key = ?')
@@ -471,6 +484,7 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     deleteConversation,
     putEntry,
     listEntries,
+    getEntry,
     addSeenUrls,
     hasSeenUrl,
     addSeenPeople,

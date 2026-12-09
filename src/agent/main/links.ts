@@ -1,6 +1,72 @@
+import {
+  openWorkspaceLink,
+  showRoute,
+} from '../../servers/main/openWorkspaceLink';
+import { findWorkspaceOf } from '../../servers/messageLinks';
+import { select } from '../../store';
 import { getWebContentsByServerUrl } from '../../ui/main/serverView';
+import type { DraftView } from './messages';
 
-export { openWorkspaceLink as openAgentLink } from '../../servers/main/openWorkspaceLink';
+export { openWorkspaceLink as openAgentLink };
+
+// The open composer saves the user's text when it closes; a slow save must not hold the draft back for long.
+const COMPOSER_SAVE_TIMEOUT_MS = 3000;
+const COMPOSER_SAVE_POLL_MS = 150;
+
+/** The workspace view and the room path it shows, when it shows the room of one of the links. */
+const viewShowing = (links: string[]) => {
+  const target = new URL(links[0]);
+  const workspaceUrl = findWorkspaceOf(
+    target,
+    select(({ servers }) => servers.map(({ url }) => url))
+  );
+  const view = workspaceUrl
+    ? getWebContentsByServerUrl(workspaceUrl)
+    : undefined;
+  if (!view || view.isDestroyed() || !view.getURL()) return null;
+  const current = new URL(view.getURL());
+  if (current.origin !== target.origin) return null;
+  // The room of a thread link; a thread shows over its room, with both composers.
+  const room = links
+    .map((link) => new URL(link).pathname.replace(/\/thread\/[^/]+$/, ''))
+    .find(
+      (path) =>
+        current.pathname === path || current.pathname.startsWith(`${path}/`)
+    );
+  return room ? { view, room } : null;
+};
+
+/** The workspace view, as a saved draft needs it: a composer shows a draft only when it opens. */
+export const draftView: DraftView = {
+  shows: (links) => links.length > 0 && viewShowing(links) !== null,
+  leaveRoom: async (links, storageKey) => {
+    const showing = links.length > 0 ? viewShowing(links) : null;
+    if (!showing) return false;
+    const { view, room } = showing;
+    const home = room.replace(
+      /\/(?:channel|group|direct|live)\/[^/]+$/,
+      '/home'
+    );
+    await showRoute(view, home);
+    // The web client drops its unsaved text once the workspace has saved it as the draft.
+    const deadline = Date.now() + COMPOSER_SAVE_TIMEOUT_MS;
+    const saved = async (): Promise<void> => {
+      const saving = await view
+        .executeJavaScript(
+          `localStorage.getItem(${JSON.stringify(storageKey)}) !== null`
+        )
+        .catch(() => false);
+      if (!saving || Date.now() > deadline) return;
+      await new Promise((resolve) =>
+        setTimeout(resolve, COMPOSER_SAVE_POLL_MS)
+      );
+      return saved();
+    };
+    await saved();
+    return true;
+  },
+  open: openWorkspaceLink,
+};
 
 // shortcut: a role or permission change shows on the cards after 5 minutes; listen to permission changes if that matters.
 const CREATE_D_TTL_MS = 5 * 60_000;

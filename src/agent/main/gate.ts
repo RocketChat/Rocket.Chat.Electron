@@ -68,7 +68,7 @@ export type LocalTools = {
   call: (name: string, args: Record<string, unknown>) => Promise<unknown>;
 };
 
-/** Lets an agent read one workspace and never write to it; local tools change only data on this device. */
+/** Lets an agent read one workspace and never write to it; only local tools act, each as the app allows. */
 export type Gate = {
   handle: (message: JsonRpcRequest) => Promise<JsonRpcResponse | null>;
   /** Starts the reading budget of a new turn. */
@@ -255,24 +255,32 @@ const ROOM_ROUTE: Record<string, string> = {
   l: 'live',
 };
 
-/** The permalink a reader opens for a message; a thread reply opens in its thread. */
-export const messageLink = (
+/** The link that opens a room, or one of its threads, in the workspace view. */
+export const roomLink = (
   workspaceUrl: string,
   room: RoomRef | undefined,
-  message: { _id: string; tmid?: string }
+  tmid?: string
 ): string | undefined => {
   const route = room?.t ? ROOM_ROUTE[room.t] : undefined;
   // Channel and group routes take the room name; direct and omnichannel routes take the room id.
   const reference =
     route === 'channel' || route === 'group' ? room?.name : room?._id;
   if (!route || !reference) return undefined;
-  const thread = message.tmid
-    ? `/thread/${encodeURIComponent(message.tmid)}`
-    : '';
+  const thread = tmid ? `/thread/${encodeURIComponent(tmid)}` : '';
   return new URL(
-    `${route}/${encodeURIComponent(reference)}${thread}?msg=${encodeURIComponent(message._id)}`,
+    `${route}/${encodeURIComponent(reference)}${thread}`,
     workspaceUrl.replace(/\/?$/, '/')
   ).href;
+};
+
+/** The permalink a reader opens for a message; a thread reply opens in its thread. */
+export const messageLink = (
+  workspaceUrl: string,
+  room: RoomRef | undefined,
+  message: { _id: string; tmid?: string }
+): string | undefined => {
+  const link = roomLink(workspaceUrl, room, message.tmid);
+  return link && `${link}?msg=${encodeURIComponent(message._id)}`;
 };
 
 const ABSOLUTE_URL = /https?:\/\/[^\s"'<>\\)\]]+/g;

@@ -272,6 +272,39 @@ describe('openAgentStore', () => {
     }
   });
 
+  it('fails the sends and saves that ran when the app stopped, so they can run again', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'agent-store-'));
+    const file = path.join(dir, 'agent.db');
+    try {
+      const store = openAgentStore(file, now);
+      const conversation = store.createConversation({
+        workspaceUrl: 'https://chat.example.com/',
+        title: 'Quit while sending',
+        agent: 'claude',
+      });
+      for (const status of ['sending', 'saving', 'sent']) {
+        store.putEntry({
+          conversationId: conversation.id,
+          kind: 'proposal',
+          ref: `proposal:${status}`,
+          text: 'Hello',
+          data: { status, text: 'Hello' },
+        });
+      }
+      store.close();
+
+      const reopened = openAgentStore(file, now);
+      expect(
+        reopened
+          .listEntries(conversation.id)
+          .map(({ data }) => (data as { status: string }).status)
+      ).toEqual(['failed', 'failed', 'sent']);
+      reopened.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('cancels the questions that still waited when the app stopped', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'agent-store-'));
     const file = path.join(dir, 'agent.db');

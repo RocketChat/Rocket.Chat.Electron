@@ -385,7 +385,7 @@ describe('createAgentManager', () => {
       // The agent loads the user's own setup, as in a terminal.
       expect(sent[2].params._meta).toBeUndefined();
       const prompt = JSON.stringify(sent[5].params.prompt);
-      expect(prompt).toContain('You cannot send, edit, delete or react');
+      expect(prompt).toContain('call propose_message with the room');
       expect(store.getConversation(conversation.id)?.acpSessionId).toBe(
         'new-session'
       );
@@ -557,9 +557,107 @@ describe('createAgentManager', () => {
       await manager.respondToPermission(conversation.id, requestId, 'deny');
       await expect(turn).resolves.toBe('end_turn');
       expect(answers()[1]).toEqual({ outcome: 'selected', optionId: 'deny' });
+
+      // A send goes out as the user, so it waits for the user like any action.
+      const send = manager.prompt(conversation.id, {
+        text: 'ask:mcp__rocketchat__send_message [rocketchat: send message]',
+      });
+      await until(() => statuses().filter((s) => s === 'waiting').length === 2);
+      const sendRequest = await waitingRequest();
+      await manager.respondToPermission(conversation.id, sendRequest, 'deny');
+      await expect(send).resolves.toBe('end_turn');
     } finally {
       await manager.closeAll();
     }
+  });
+
+  describe('proposed messages', () => {
+    const proposal = {
+      status: 'proposed' as const,
+      rid: 'GENERAL',
+      room: { name: 'general', slug: 'general', type: 'c' },
+      text: 'Hello',
+      messageId: 'M1',
+    };
+    const propose = (userId: string | null = 'U') => {
+      const { store, manager } = setup();
+      const conversation = store.createConversation({
+        workspaceUrl: WORKSPACE,
+        userId,
+        title: 'Proposals',
+        agent: 'claude',
+      });
+      store.putEntry({
+        conversationId: conversation.id,
+        kind: 'proposal',
+        ref: 'proposal:P1',
+        text: proposal.text,
+        data: proposal,
+      });
+      const shown = () =>
+        store.getEntry(conversation.id, 'proposal:P1')?.data as Record<
+          string,
+          unknown
+        >;
+      return { manager, conversationId: conversation.id, shown };
+    };
+    let posts: unknown[];
+
+    beforeEach(() => {
+      posts = [];
+      jest.spyOn(global, 'fetch').mockImplementation(async (input, init) => {
+        posts.push(JSON.parse(String(init?.body)));
+        expect(String(input)).toBe(
+          'https://chat.example.com/api/v1/chat.sendMessage'
+        );
+        return new Response(JSON.stringify({ success: true }));
+      });
+    });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it('sends the edited text once, with the proposal message ID', async () => {
+      const { manager, conversationId, shown } = propose();
+
+      await Promise.all([
+        manager.sendProposal(conversationId, 'P1', ' Hello, edited '),
+        manager
+          .sendProposal(conversationId, 'P1', 'Hello again')
+          .catch((error: Error) => error.message),
+      ]).then(([, second]) =>
+        expect(second).toBe('This message was already sent or kept as a draft.')
+      );
+
+      expect(posts).toEqual([
+        { message: { _id: 'M1', rid: 'GENERAL', msg: 'Hello, edited' } },
+      ]);
+      expect(shown()).toMatchObject({
+        status: 'sent',
+        text: 'Hello, edited',
+        link: 'https://chat.example.com/channel/general?msg=M1',
+      });
+    });
+
+    it('sends nothing for a conversation of another user', async () => {
+      const { manager, conversationId, shown } = propose('someone-else');
+
+      await manager.sendProposal(conversationId, 'P1', 'Hello');
+
+      expect(posts).toEqual([]);
+      expect(shown()).toMatchObject({
+        status: 'failed',
+        error: 'This conversation belongs to another user.',
+      });
+    });
+
+    it('refuses a proposal that is not in the conversation', async () => {
+      const { manager, conversationId } = propose();
+
+      await expect(
+        manager.sendProposal(conversationId, 'missing', 'Hello')
+      ).rejects.toThrow('not in the conversation');
+      expect(posts).toEqual([]);
+    });
   });
 
   it('ends the turn when the user stops it during a question', async () => {
@@ -631,7 +729,7 @@ describe('createAgentManager', () => {
       ).resolves.toBe('end_turn');
       const sent = requests().find(({ method }) => method === 'session/prompt');
       expect(JSON.stringify(sent?.params.prompt)).toContain(
-        'You cannot send, edit, delete or react'
+        'call propose_message with the room'
       );
     } finally {
       await manager.closeAll();

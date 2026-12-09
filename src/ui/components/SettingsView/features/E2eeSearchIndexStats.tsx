@@ -140,8 +140,8 @@ export const E2eeSearchIndexStats = (props: E2eeSearchIndexStatsProps) => {
           </Box>
         </FieldRow>
       )}
-      {stats?.map((server) => (
-        <FieldRow key={server.serverUrl ?? 'removed'}>
+      {stats?.map((server, index) => (
+        <FieldRow key={server.serverUrl ?? `removed-${index}`}>
           <Box display='flex' flexDirection='column' minWidth={0}>
             <Box fontScale='p2m' color='default' withTruncatedText>
               {server.serverUrl ??

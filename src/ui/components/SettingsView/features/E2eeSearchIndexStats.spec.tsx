@@ -76,6 +76,28 @@ describe('E2eeSearchIndexStats', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows a row for each removed server, with no duplicate key', () => {
+    const consoleError = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    stats = [
+      { users: 1, bytesOnDisk: 300 },
+      { users: 2, bytesOnDisk: 500 },
+    ];
+    try {
+      render(<E2eeSearchIndexStats />);
+
+      expect(screen.getAllByText(`${key}.removedServer`)).toHaveLength(2);
+      expect(
+        consoleError.mock.calls.some((call) =>
+          String(call[0]).includes('same key')
+        )
+      ).toBe(false);
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
   // A closed index is an encrypted snapshot, so the count is not known. The
   // line must not read as "no index".
   it('tells the user when the count of a closed index shows', () => {

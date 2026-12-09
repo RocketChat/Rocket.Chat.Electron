@@ -14,6 +14,7 @@ const listeners = new Map<string, Function>();
 const dispatch = jest.fn();
 const dispatchSingle = jest.fn();
 const getRootWindow = jest.fn();
+const getCurrentRootWindow = jest.fn();
 const getServerUrlByWebContentsId = jest.fn();
 const invoke = jest.fn();
 const drawAttention = jest.fn();
@@ -84,6 +85,7 @@ jest.mock('../../ipc/main', () => ({
 
 jest.mock('../../ui/main/rootWindow', () => ({
   getRootWindow: (...args: unknown[]) => getRootWindow(...args),
+  getCurrentRootWindow: (...args: unknown[]) => getCurrentRootWindow(...args),
 }));
 
 jest.mock('../../ui/main/serverView', () => ({
@@ -229,8 +231,6 @@ describe('notifications/main setupNotifications', () => {
     expect(stopAttention).toHaveBeenCalledWith('voice-1');
   });
 
-  const flushPromises = () => new Promise((resolve) => setImmediate(resolve));
-
   const incomingCall = (tag: string) => ({
     title: 'Call',
     tag,
@@ -245,7 +245,7 @@ describe('notifications/main setupNotifications', () => {
       show: jest.fn(),
       focus: jest.fn(),
     };
-    getRootWindow.mockResolvedValue(window);
+    getCurrentRootWindow.mockReturnValue(window);
     return window;
   };
 
@@ -254,7 +254,6 @@ describe('notifications/main setupNotifications', () => {
 
     await create(incomingCall('call-1'));
     await create(incomingCall('call-1'));
-    await flushPromises();
 
     expect(window.restore).toHaveBeenCalledTimes(1);
     expect(window.show).toHaveBeenCalledTimes(1);
@@ -265,7 +264,6 @@ describe('notifications/main setupNotifications', () => {
     const window = mockRootWindow({ minimized: false });
 
     await create(incomingCall('call-2'));
-    await flushPromises();
 
     expect(window.restore).not.toHaveBeenCalled();
     expect(window.show).toHaveBeenCalledTimes(1);
@@ -281,9 +279,8 @@ describe('notifications/main setupNotifications', () => {
       restoreWindow: true,
     });
     await create({ title: 'Message', tag: 'message-2', restoreWindow: true });
-    await flushPromises();
 
-    expect(getRootWindow).not.toHaveBeenCalled();
+    expect(getCurrentRootWindow).not.toHaveBeenCalled();
   });
 
   it('updates an existing tagged notification', async () => {

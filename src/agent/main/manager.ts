@@ -20,6 +20,7 @@ import type {
   AgentSettings,
 } from '../common';
 import { DEFAULT_AGENT_SETTINGS, PROVIDER_RUNTIME_MODES } from '../common';
+import type { WorkspaceAuth } from './auth';
 import type { CodeFolder } from './codeFolders';
 import { resolveCodeFolders } from './codeFolders';
 import type { AgentConnection, ConnectionHandlers } from './connection';
@@ -42,10 +43,10 @@ import {
   promptImages,
 } from './transcript';
 
-export type WorkspaceCredentials = {
+export type WorkspaceCredentials = WorkspaceAuth & {
   workspaceUrl: string;
-  userId: string;
-  token: string;
+  /** The login token of the workspace view, for files, when `token` is an OAuth token. */
+  fileToken?: string;
 };
 
 export type AgentCommand = {

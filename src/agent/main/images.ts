@@ -65,7 +65,11 @@ export const resolveAgentImage = async ({
 }: {
   src: string;
   workspaceUrl: string;
-  credentials: { userId: string; token: string } | null;
+  /**
+   * `fileToken` is the login token of the workspace view. Files take only a login token,
+   * so an OAuth access token cannot read them.
+   */
+  credentials: { userId: string; token: string; fileToken?: string } | null;
   isSeen: (url: string) => boolean;
   approved: boolean;
   fetchImpl?: typeof fetch;
@@ -103,9 +107,11 @@ export const resolveAgentImage = async ({
       credentials && isFile(target)
         ? {
             'x-user-id': credentials.userId,
-            'x-auth-token': credentials.token,
+            'x-auth-token': credentials.fileToken ?? credentials.token,
             // Avatars read the login from cookies when the workspace hides them from guests.
-            'cookie': `rc_uid=${credentials.userId}; rc_token=${credentials.token}`,
+            'cookie': `rc_uid=${credentials.userId}; rc_token=${
+              credentials.fileToken ?? credentials.token
+            }`,
           }
         : {};
     // eslint-disable-next-line no-await-in-loop -- each hop depends on the previous answer

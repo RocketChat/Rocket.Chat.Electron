@@ -1,6 +1,8 @@
 import type { AgentMention, AgentPresence, AgentUserCard } from '../common';
+import type { WorkspaceAuth } from './auth';
+import { authHeaders } from './auth';
 
-type Credentials = { workspaceUrl: string; userId: string; token: string };
+type Credentials = WorkspaceAuth & { workspaceUrl: string };
 
 type SpotlightUser = {
   _id: string;
@@ -63,7 +65,7 @@ export const mentionAvatarUrl = (
 };
 
 const getJson = async (
-  { workspaceUrl, userId, token }: Credentials,
+  { workspaceUrl, ...auth }: Credentials,
   route: string,
   params: Record<string, string>,
   fetchImpl: typeof fetch
@@ -74,7 +76,7 @@ const getJson = async (
   }
   // A redirect could carry the token to another host, so none is followed.
   const response = await fetchImpl(url, {
-    headers: { 'x-user-id': userId, 'x-auth-token': token },
+    headers: authHeaders(auth),
     redirect: 'error',
   });
   if (!response.ok) throw new Error(`${route} answered ${response.status}`);

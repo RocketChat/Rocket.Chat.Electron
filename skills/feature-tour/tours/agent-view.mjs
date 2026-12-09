@@ -26,7 +26,7 @@ export const guide = {
 <li>In the app menu, select <b>Help &gt; Developer Mode</b>.</li>
 <li>Select the <b>Agent</b> button (stars icon) in the top bar.</li>
 <li>If a setup screen shows, follow its steps.</li>
-<li>Select <b>Open personal access tokens</b>. Create a token in the workspace, then paste the token and your user ID in the agent view and select <b>Save</b>.</li>
+<li>Select <b>Authorize in the workspace</b>, then select <b>Authorize</b>.</li>
 </ol>`,
   sections: {
     intro: 'Ask about the workspace',

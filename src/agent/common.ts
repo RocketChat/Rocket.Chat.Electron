@@ -1,10 +1,20 @@
 import type { Server } from '../servers/common';
 import { parseWorkspaceLink } from '../servers/messageLinks';
 
-/** A personal access token; `token` is encrypted with the OS keychain, in base64. */
+/**
+ * How the agent reads a workspace: a personal access token, or an OAuth access token when
+ * `oauth` is present. Each secret is encrypted with the OS keychain, in base64.
+ */
 export type AgentCredentials = {
   userId: string;
   token: string;
+  oauth?: {
+    refreshToken: string;
+    /** When the access token stops working, in milliseconds since the epoch. */
+    expiresAt: number;
+    clientId: string;
+    clientSecret: string;
+  };
 };
 
 export const AGENT_CREDENTIALS_SAVED = 'agent/credentials-saved';
@@ -254,6 +264,14 @@ export type AgentUserCard = {
   avatar: string | null;
   /** Opens the direct message with the person in the workspace view; absent when the user cannot open one. */
   directMessageUrl?: string;
+};
+
+/** What the agent view shows to ask for OAuth consent, as the workspace's consent page does. */
+export type AgentOAuthConsent = {
+  appName: string;
+  user: Omit<AgentUserCard, 'status' | 'directMessageUrl'> & {
+    roles?: string[];
+  };
 };
 
 /** One message from the composer. */

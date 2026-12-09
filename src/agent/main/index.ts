@@ -26,6 +26,7 @@ import type {
   AgentProvider,
   AgentRuntimeMode,
   AgentStatus,
+  AgentOAuthConsent,
   AgentUserCard,
 } from '../common';
 import {
@@ -46,6 +47,7 @@ import {
   withOwnMarks,
   withoutConversation,
 } from './activity';
+import { authHeaders } from './auth';
 import {
   checkClaudeCode,
   installClaudeCode,
@@ -54,7 +56,11 @@ import {
 import { checkMcpAccess } from './gate';
 import { imageFileFromDataUrl, resolveAgentImage } from './images';
 import { canOpenDirectMessageInView, openAgentLink } from './links';
-import type { AgentCommand, AgentManager } from './manager';
+import type {
+  AgentCommand,
+  AgentManager,
+  WorkspaceCredentials,
+} from './manager';
 import { createAgentManager } from './manager';
 import {
   agentAccountMismatch,
@@ -64,6 +70,15 @@ import {
   mentionAvatarUrl,
   searchMentions,
 } from './mentions';
+import type { OAuthClient, OAuthEndpoints, OAuthTokens } from './oauth';
+import {
+  discoverOAuth,
+  exchangeAuthorizationCode,
+  grantConsent,
+  OAuthError,
+  refreshOAuthTokens,
+  registerOAuthClient,
+} from './oauth';
 import {
   keepProviderDetailsIn,
   providerCommand,
@@ -84,33 +99,113 @@ import {
 const findServer = (workspaceUrl: string) =>
   select(({ servers }) => servers.find(({ url }) => url === workspaceUrl));
 
-/** The user logged in to the workspace view; the web client keeps its ID in this cookie, so no script runs in the page. */
-const readViewUserId = async (
-  workspaceUrl: string
-): Promise<string | undefined> => {
+const findView = (workspaceUrl: string) => {
   const webContentsId = findServer(workspaceUrl)?.webContentsId;
   const view = webContentsId
     ? electronWebContents.fromId(webContentsId)
     : undefined;
-  if (!view || view.isDestroyed()) return undefined;
-  const [cookie] = await view.session.cookies.get({
-    url: workspaceUrl,
-    name: 'rc_uid',
-  });
+  return view && !view.isDestroyed() ? view : undefined;
+};
+
+/** A login cookie of the workspace view; the web client keeps them, so no script runs in the page. */
+const readViewCookie = async (
+  workspaceUrl: string,
+  name: 'rc_uid' | 'rc_token'
+): Promise<string | undefined> => {
+  const view = findView(workspaceUrl);
+  if (!view) return undefined;
+  const [cookie] = await view.session.cookies.get({ url: workspaceUrl, name });
   return cookie?.value || undefined;
 };
 
-const readSavedCredentials = (workspaceUrl: string) => {
-  const credentials = findServer(workspaceUrl)?.agentCredentials;
-  if (!credentials) {
-    throw new Error(
-      'Add a personal access token for this workspace to use the agent.'
-    );
+/** The user logged in to the workspace view. */
+const readViewUserId = (workspaceUrl: string) =>
+  readViewCookie(workspaceUrl, 'rc_uid');
+
+const decrypt = (value: string) =>
+  safeStorage.decryptString(Buffer.from(value, 'base64'));
+
+const encrypt = (token: string): AgentCredentials['token'] =>
+  safeStorage.encryptString(token).toString('base64');
+
+const oauthCredentials = (
+  userId: string,
+  client: OAuthClient,
+  tokens: OAuthTokens
+): AgentCredentials => ({
+  userId,
+  token: encrypt(tokens.accessToken),
+  oauth: {
+    refreshToken: encrypt(tokens.refreshToken),
+    expiresAt: tokens.expiresAt,
+    clientId: client.clientId,
+    clientSecret: encrypt(client.clientSecret),
+  },
+});
+
+const saveCredentials = (
+  workspaceUrl: string,
+  agentCredentials: AgentCredentials | undefined
+) =>
+  dispatch({
+    type: AGENT_CREDENTIALS_SAVED,
+    payload: { url: workspaceUrl, agentCredentials },
+  });
+
+// One refresh at a time per workspace: the workspace replaces the refresh token each time.
+const refreshing = new Map<string, Promise<AgentCredentials>>();
+
+/** The saved credentials, with an OAuth access token renewed when it runs out within a minute. */
+const freshCredentials = (
+  workspaceUrl: string,
+  credentials: AgentCredentials
+): Promise<AgentCredentials> => {
+  const { oauth } = credentials;
+  if (!oauth || oauth.expiresAt - 60_000 > Date.now()) {
+    return Promise.resolve(credentials);
   }
+  const pending =
+    refreshing.get(workspaceUrl) ??
+    (async () => {
+      const client = {
+        clientId: oauth.clientId,
+        clientSecret: decrypt(oauth.clientSecret),
+      };
+      try {
+        const tokens = await refreshOAuthTokens(
+          workspaceUrl,
+          client,
+          decrypt(oauth.refreshToken)
+        );
+        const renewed = oauthCredentials(credentials.userId, client, tokens);
+        saveCredentials(workspaceUrl, renewed);
+        return renewed;
+      } catch (error) {
+        // The workspace no longer accepts the refresh token, so the user connects again.
+        if (error instanceof OAuthError && error.code === 'invalid_grant') {
+          saveCredentials(workspaceUrl, undefined);
+          throw new Error('Connect the agent to this workspace again.');
+        }
+        throw error;
+      } finally {
+        refreshing.delete(workspaceUrl);
+      }
+    })();
+  refreshing.set(workspaceUrl, pending);
+  return pending;
+};
+
+const readSavedCredentials = async (workspaceUrl: string) => {
+  const saved = findServer(workspaceUrl)?.agentCredentials;
+  if (!saved) {
+    throw new Error('Connect the agent to this workspace to use it.');
+  }
+  const credentials = await freshCredentials(workspaceUrl, saved);
   return {
     workspaceUrl,
     userId: credentials.userId,
-    token: safeStorage.decryptString(Buffer.from(credentials.token, 'base64')),
+    token: decrypt(credentials.token),
+    bearer: Boolean(credentials.oauth),
   };
 };
 
@@ -119,14 +214,21 @@ const readSavedCredentials = (workspaceUrl: string) => {
  * as the token's user, so another person who logs in at this computer cannot
  * read the workspace with it.
  */
-const readCredentials = async (workspaceUrl: string) => {
-  const credentials = readSavedCredentials(workspaceUrl);
+const readCredentials = async (
+  workspaceUrl: string
+): Promise<WorkspaceCredentials> => {
+  const credentials = await readSavedCredentials(workspaceUrl);
   if ((await readViewUserId(workspaceUrl)) !== credentials.userId) {
     throw new Error(
       'The agent works only while this workspace is logged in as the user of its token.'
     );
   }
-  return credentials;
+  // Files take only a login token, so an OAuth session reads them with the view's own login.
+  if (!credentials.bearer) return credentials;
+  return {
+    ...credentials,
+    fileToken: await readViewCookie(workspaceUrl, 'rc_token'),
+  };
 };
 
 const agentSettings = () => select(({ agentSettings }) => agentSettings);
@@ -300,28 +402,135 @@ const requireProvider = (provider: unknown) => {
   }
 };
 
-const verifyToken = async (
-  workspaceUrl: string,
-  userId: string,
-  token: string
-) => {
-  // A redirect could carry the token to another host, so none is followed.
-  const me = new URL('api/v1/me', workspaceUrl.replace(/\/?$/, '/'));
-  const response = await fetch(me, {
-    headers: { 'x-user-id': userId, 'x-auth-token': token },
-    redirect: 'error',
-  });
-  if (!response.ok) {
+// The token can write to the workspace, so it is never saved in plain text.
+// On Linux, the basic_text backend encrypts with a fixed password.
+const requireSecureStorage = () => {
+  if (
+    !safeStorage.isEncryptionAvailable() ||
+    (process.platform === 'linux' &&
+      safeStorage.getSelectedStorageBackend() === 'basic_text')
+  ) {
     throw new Error(
-      'The workspace did not accept this user ID and token. Check both and try again.'
+      'This computer has no secure storage for the token, so it cannot be saved. On Linux, unlock or install a keyring and try again.'
     );
   }
-  const { username } = (await response.json()) as { username?: unknown };
-  return typeof username === 'string' ? username : userId;
 };
 
-const encrypt = (token: string): AgentCredentials['token'] =>
-  safeStorage.encryptString(token).toString('base64');
+/** The workspace view's own login, which the workspace's consent form also sends. */
+const readViewLogin = async (workspaceUrl: string) => {
+  const [userId, token] = await Promise.all([
+    readViewUserId(workspaceUrl),
+    readViewCookie(workspaceUrl, 'rc_token'),
+  ]);
+  if (!userId || !token) throw new Error('Log in to this workspace first.');
+  return { workspaceUrl, userId, token };
+};
+
+// The OAuth client of each workspace while the user reads the consent in the agent view.
+const pendingOAuth = new Map<
+  string,
+  { endpoints: OAuthEndpoints; client: OAuthClient }
+>();
+
+/** What the agent view shows to ask for consent, as the workspace's own consent page does. */
+const prepareOAuthConsent = async (
+  workspaceUrl: string
+): Promise<AgentOAuthConsent> => {
+  const server = findServer(workspaceUrl);
+  // The tokens go only to a workspace the user added.
+  if (!server) throw new Error('Unknown workspace.');
+  requireSecureStorage();
+  const login = await readViewLogin(workspaceUrl);
+  const endpoints = await discoverOAuth(workspaceUrl);
+  // shortcut: the client is kept only in memory and with the credentials, so connecting
+  // after a restart or a disconnect registers another OAuth app; keep it apart if admins see clutter.
+  const saved = server.agentCredentials?.oauth;
+  const client =
+    pendingOAuth.get(workspaceUrl)?.client ??
+    (saved
+      ? { clientId: saved.clientId, clientSecret: decrypt(saved.clientSecret) }
+      : await registerOAuthClient(endpoints));
+  pendingOAuth.set(workspaceUrl, { endpoints, client });
+  const me = new URL('api/v1/me', workspaceUrl.replace(/\/?$/, '/'));
+  const response = await fetch(me, {
+    headers: authHeaders(login),
+    redirect: 'error',
+  });
+  if (!response.ok) throw new Error('Log in to this workspace first.');
+  const user = (await response.json()) as Record<string, unknown>;
+  const username =
+    typeof user.username === 'string' ? user.username : login.userId;
+  const src = mentionAvatarUrl(workspaceUrl, {
+    kind: 'user',
+    id: login.userId,
+    username,
+  });
+  const avatar = src
+    ? await resolveAgentImage({
+        src,
+        workspaceUrl,
+        credentials: login,
+        isSeen: () => true,
+        approved: false,
+      }).catch(() => null)
+    : null;
+  return {
+    appName: 'Rocket.Chat Desktop agent',
+    user: {
+      username,
+      name: typeof user.name === 'string' ? user.name : undefined,
+      statusText:
+        typeof user.statusText === 'string' ? user.statusText : undefined,
+      utcOffset:
+        typeof user.utcOffset === 'number' ? user.utcOffset : undefined,
+      roles: Array.isArray(user.roles)
+        ? user.roles.filter((role): role is string => typeof role === 'string')
+        : undefined,
+      avatar: avatar?.kind === 'loaded' ? avatar.dataUrl : null,
+    },
+  };
+};
+
+/**
+ * Gives the consent the user gave in the agent view, with the login of the workspace
+ * view, and saves a token of that user.
+ */
+const connectWithOAuth = async (workspaceUrl: string) => {
+  const pending = pendingOAuth.get(workspaceUrl);
+  if (!findServer(workspaceUrl) || !pending) {
+    throw new Error('Open the authorization again.');
+  }
+  requireSecureStorage();
+  const { endpoints, client } = pending;
+  const login = await readViewLogin(workspaceUrl);
+  const { code, verifier } = await grantConsent(endpoints, client, login.token);
+  const tokens = await exchangeAuthorizationCode(
+    endpoints,
+    client,
+    code,
+    verifier
+  );
+  pendingOAuth.delete(workspaceUrl);
+  // The agent reads as the user logged in to the workspace, never as someone else.
+  const me = new URL('api/v1/me', workspaceUrl.replace(/\/?$/, '/'));
+  const response = await fetch(me, {
+    headers: authHeaders({
+      userId: '',
+      token: tokens.accessToken,
+      bearer: true,
+    }),
+    redirect: 'error',
+  });
+  const { _id: userId } = response.ok
+    ? ((await response.json()) as { _id?: unknown })
+    : {};
+  if (userId !== login.userId) {
+    throw new Error(
+      'The workspace authorized another user. Authorize as the user logged in here.'
+    );
+  }
+  saveCredentials(workspaceUrl, oauthCredentials(userId, client, tokens));
+};
 
 export const setupAgent = () => {
   keepProviderDetailsIn(getStore);
@@ -791,7 +1000,7 @@ export const setupAgent = () => {
     if (!findServer(workspaceUrl)?.agentCredentials) return null;
     const viewUserId = await readViewUserId(workspaceUrl);
     return agentAccountMismatch({
-      credentials: readSavedCredentials(workspaceUrl),
+      credentials: await readSavedCredentials(workspaceUrl),
       viewUserId,
     }).catch(() => ({ tokenUsername: null }));
   });
@@ -827,46 +1036,28 @@ export const setupAgent = () => {
   handle('agent/workspace-access', async (_, workspaceUrl) => {
     requireEnabled();
     if (!findServer(workspaceUrl)?.agentCredentials) return null;
-    return checkMcpAccess(readSavedCredentials(workspaceUrl));
+    return checkMcpAccess(await readSavedCredentials(workspaceUrl));
   });
 
-  handle('agent/save-credentials', async (_, workspaceUrl, userId, token) => {
+  handle('agent/oauth-consent', async (_, workspaceUrl) => {
     try {
-      // The token goes only to a workspace the user added.
-      if (!findServer(workspaceUrl)) throw new Error('Unknown workspace.');
       requireEnabled();
-      // The token can write to the workspace, so it is never saved in plain text.
-      // On Linux, the basic_text backend encrypts with a fixed password.
-      if (
-        !safeStorage.isEncryptionAvailable() ||
-        (process.platform === 'linux' &&
-          safeStorage.getSelectedStorageBackend() === 'basic_text')
-      ) {
-        throw new Error(
-          'This computer has no secure storage for the token, so it cannot be saved. On Linux, unlock or install a keyring and try again.'
-        );
-      }
-      const tokenUsername = await verifyToken(
-        workspaceUrl,
-        userId.trim(),
-        token.trim()
-      );
-      // The agent reads as the user logged in to the workspace, never as someone else.
-      if ((await readViewUserId(workspaceUrl)) !== userId.trim()) {
-        throw new Error(
-          `This token belongs to @${tokenUsername}. Log in to this workspace as @${tokenUsername}, or use a token of the user logged in here.`
-        );
-      }
-      dispatch({
-        type: AGENT_CREDENTIALS_SAVED,
-        payload: {
-          url: workspaceUrl,
-          agentCredentials: {
-            userId: userId.trim(),
-            token: encrypt(token.trim()),
-          },
-        },
-      });
+      return {
+        ok: true as const,
+        consent: await prepareOAuthConsent(workspaceUrl),
+      };
+    } catch (error) {
+      return {
+        ok: false as const,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  });
+
+  handle('agent/connect-oauth', async (_, workspaceUrl) => {
+    try {
+      requireEnabled();
+      await connectWithOAuth(workspaceUrl);
       return { ok: true as const };
     } catch (error) {
       return {

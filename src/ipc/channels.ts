@@ -8,6 +8,7 @@ import type {
   AgentConfigOption,
   AgentImageResolution,
   AgentMention,
+  AgentOAuthConsent,
   AgentUserCard,
   AgentPanelEvent,
   AgentPromptInput,
@@ -183,10 +184,13 @@ type ChannelToArgsMap = {
   'agent/workspace-access': (
     workspaceUrl: string
   ) => AgentWorkspaceRefusal | null;
-  'agent/save-credentials': (
-    workspaceUrl: string,
-    userId: string,
-    token: string
+  /** Registers the agent as an OAuth client and reads what the consent shows. */
+  'agent/oauth-consent': (
+    workspaceUrl: string
+  ) => { ok: true; consent: AgentOAuthConsent } | { ok: false; error: string };
+  /** Gives the consent the user gave in the agent view and saves the token. */
+  'agent/connect-oauth': (
+    workspaceUrl: string
   ) => { ok: true } | { ok: false; error: string };
   'agent/event': (event: AgentPanelEvent) => void;
   'agent/hand-off': (handOff: AgentHandOff) => void;

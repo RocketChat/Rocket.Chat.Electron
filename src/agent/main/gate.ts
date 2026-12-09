@@ -4,6 +4,8 @@ import type { AddressInfo } from 'node:net';
 
 import type { AgentWorkspaceRefusal, ParsedLink } from '../common';
 import { parseWorkspaceLink } from '../common';
+import type { WorkspaceAuth } from './auth';
+import { authHeaders } from './auth';
 import type { AgentImage } from './images';
 import { isWorkspaceFile } from './images';
 import { KNOWN_TOOL_SCHEMAS } from './toolSchemas';
@@ -1255,17 +1257,14 @@ const HISTORY_ROUTE_BY_ROOM_TYPE: Record<string, string> = {
   d: 'im.history',
 };
 
-/** Reads the latest messages of a room from the REST API with a personal access token. */
+/** Reads the latest messages of a room from the REST API with the user's token. */
 export const createRestHistoryReader =
   ({
     workspaceUrl,
-    userId,
-    token,
     fetchImpl = fetch,
-  }: {
+    ...auth
+  }: WorkspaceAuth & {
     workspaceUrl: string;
-    userId: string;
-    token: string;
     fetchImpl?: typeof fetch;
   }): RestHistoryReader =>
   async (roomType, roomId, count, window = {}) => {
@@ -1278,7 +1277,7 @@ export const createRestHistoryReader =
     if (window.oldest) url.searchParams.set('oldest', window.oldest);
     // A redirect could carry the token to another host, so none is followed.
     const response = await fetchImpl(url, {
-      headers: { 'x-user-id': userId, 'x-auth-token': token },
+      headers: authHeaders(auth),
       redirect: 'error',
     });
     if (!response.ok) return null;
@@ -1301,17 +1300,14 @@ export const mcpRefusal = (
   return null;
 };
 
-/** Sends JSON-RPC messages to a workspace's core MCP with a personal access token. */
+/** Sends JSON-RPC messages to a workspace's core MCP with the user's token. */
 export const createCoreMcpUpstream = ({
   workspaceUrl,
-  userId,
-  token,
   fetchImpl = fetch,
   onRejected,
-}: {
+  ...auth
+}: WorkspaceAuth & {
   workspaceUrl: string;
-  userId: string;
-  token: string;
   fetchImpl?: typeof fetch;
   /** The workspace refused the request, with the text it answered. */
   onRejected?: (refusal: AgentWorkspaceRefusal, detail: string) => void;
@@ -1324,8 +1320,7 @@ export const createCoreMcpUpstream = ({
       headers: {
         'content-type': 'application/json',
         'accept': 'application/json, text/event-stream',
-        'x-user-id': userId,
-        'x-auth-token': token,
+        ...authHeaders(auth),
       },
       body: JSON.stringify(message),
       // A redirect could carry the token to another host, so none is followed.

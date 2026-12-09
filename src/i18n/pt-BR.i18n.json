@@ -736,9 +736,9 @@
     "newConversation": "Nova conversa",
     "accountMismatch": {
       "title": "Entre como o usuário do agente",
-      "description": "O token do agente pertence a @{{username}}, e este workspace está conectado com outro usuário ou com nenhum. O agente lê o workspace somente como o usuário conectado aqui. Entre como @{{username}} ou troque o token por um do usuário conectado aqui.",
-      "descriptionUnknown": "Este workspace está conectado com um usuário diferente do usuário do token do agente, ou com nenhum. O agente lê o workspace somente como o usuário conectado aqui. Entre como o usuário do token ou troque o token.",
-      "replaceToken": "Trocar token"
+      "description": "O agente está autorizado como @{{username}}, e este workspace está conectado como outro usuário, ou como ninguém. O agente lê o workspace apenas como o usuário conectado aqui. Entre como @{{username}}, ou conecte o agente de novo como o usuário conectado aqui.",
+      "descriptionUnknown": "Este workspace está conectado como outro usuário que não o usuário autorizado do agente, ou como ninguém. O agente lê o workspace apenas como o usuário conectado aqui. Entre como esse usuário, ou conecte o agente de novo.",
+      "replaceToken": "Conectar de novo"
     },
     "workspaceAccess": {
       "access": {
@@ -750,8 +750,8 @@
         "description": "O agente lê o workspace pelo MCP. Um administrador do workspace pode ligá-lo em Administração > AI Center > MCP. O MCP precisa do Rocket.Chat 8.8.0 ou mais recente e da licença de IA."
       },
       "token": {
-        "title": "O workspace recusou o token",
-        "description": "O workspace não aceitou o token de acesso pessoal do agente. Ele pode ter expirado ou sido excluído. Substitua-o por um token novo."
+        "title": "O workspace recusou a autorização do agente",
+        "description": "O workspace não aceita mais a autorização do agente. Ela pode ter sido revogada ou expirado. Conecte o agente de novo."
       },
       "checkAgain": "Verificar de novo"
     },
@@ -815,7 +815,7 @@
     "error": {
       "login": "O Claude Code não está conectado neste computador. Entre no Claude novamente e envie sua mensagem de novo.",
       "model": "Sua conta do Claude não pode usar o modelo selecionado. Escolha outro modelo no menu de modelos e envie sua mensagem de novo.",
-      "token": "O workspace não aceitou o token de acesso pessoal do agente. Ele pode ter expirado ou sido excluído. Crie um novo token em Conta > Tokens de acesso pessoal.",
+      "token": "O workspace não aceita mais a autorização do agente. Ela pode ter sido revogada ou expirado. Conecte o agente de novo.",
       "access": "O administrador do workspace não deu acesso ao agente para você. Peça a permissão access-mcp e envie a mensagem de novo.",
       "mcpOff": "O MCP está desligado neste workspace, então o agente não consegue lê-lo. Peça a um administrador do workspace para ligar o MCP no AI Center e envie a mensagem de novo.",
       "network": "O agente não consegue acessar o Claude. Verifique sua conexão com a internet ou o proxy e envie sua mensagem de novo.",
@@ -871,16 +871,15 @@
     },
     "credentials": {
       "title": "Conecte o agente a este workspace",
-      "description": "O agente lê este workspace com um token de acesso pessoal do seu usuário.",
-      "steps": {
-        "open": "Selecione Abrir tokens de acesso pessoal. O workspace abre Conta > Tokens de acesso pessoal.",
-        "add": "Digite um nome para o token, por exemplo \"Agente do Desktop\", e selecione Adicionar.",
-        "paste": "Copie o token e o ID do usuário que o workspace mostra e cole-os abaixo."
-      },
-      "openTokens": "Abrir tokens de acesso pessoal",
-      "userId": "ID do usuário",
-      "token": "Token de acesso pessoal",
-      "save": "Salvar"
+      "description": "O agente lê este workspace como o seu usuário. Autorize-o no workspace.",
+      "connect": "Autorizar no workspace"
+    },
+    "consent": {
+      "title": "Autorizar o acesso à sua conta",
+      "loggedInAs": "Você está conectado como",
+      "warning": "<strong>{{appName}}</strong> terá acesso total e irrestrito à sua conta, incluindo a capacidade de realizar qualquer ação em seu nome. Somente prossiga se você confiar totalmente nesse aplicativo.",
+      "authorize": "Autorizar",
+      "cancel": "Cancelar"
     },
     "image": {
       "loading": "Carregando imagem",

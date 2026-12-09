@@ -1,3 +1,5 @@
+import { webContents } from 'electron';
+
 import { handle } from '../../ipc/main';
 import { dispatch, select } from '../../store';
 import { AGENT_ACTIVITY_CHANGED } from '../common';
@@ -44,11 +46,9 @@ const mockStore = {
 jest.mock('./store', () => ({ openAgentStore: () => mockStore }));
 jest.mock('./views', () => ({ isAgentEnabled: () => true }));
 
-type SaveCredentials = (
+type OAuthConsent = (
   webContents: unknown,
-  workspaceUrl: string,
-  userId: string,
-  token: string
+  workspaceUrl: string
 ) => Promise<{ ok: boolean; error?: string }>;
 
 describe('unread marks', () => {
@@ -66,42 +66,52 @@ describe('unread marks', () => {
   });
 });
 
-describe('agent/save-credentials', () => {
-  let saveCredentials: SaveCredentials;
+describe('agent/oauth-consent', () => {
+  let oauthConsent: OAuthConsent;
   let fetchSpy: jest.SpyInstance;
 
   beforeAll(() => {
     setupAgent();
-    saveCredentials = jest
+    oauthConsent = jest
       .mocked(handle)
       .mock.calls.find(
-        ([channel]) => channel === 'agent/save-credentials'
-      )?.[1] as unknown as SaveCredentials;
+        ([channel]) => channel === 'agent/oauth-consent'
+      )?.[1] as unknown as OAuthConsent;
   });
 
   beforeEach(() => {
-    jest
-      .mocked(select)
-      .mockImplementation((selector) =>
-        selector({ servers: [{ url: 'https://example.org/chat' }] } as never)
-      );
+    jest.mocked(select).mockImplementation((selector) =>
+      selector({
+        servers: [{ url: 'https://example.org/chat', webContentsId: 1 }],
+      } as never)
+    );
+    // The workspace view is logged in.
+    jest.mocked(webContents.fromId).mockReturnValue({
+      isDestroyed: () => false,
+      session: {
+        cookies: {
+          get: async ({ name }: { name: string }) => [
+            { value: name === 'rc_uid' ? 'U' : 'T' },
+          ],
+        },
+      },
+    } as never);
     fetchSpy = jest
       .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response(JSON.stringify({ username: 'bob' })));
+      .mockResolvedValue(new Response('', { status: 404 }));
   });
 
   afterEach(() => fetchSpy.mockRestore());
 
-  it('sends the token only to a workspace the user added, under its path', async () => {
+  it('asks only a workspace the user added, under its path', async () => {
     await expect(
-      saveCredentials(null, 'https://evil.example', 'U', 'T')
+      oauthConsent(null, 'https://evil.example')
     ).resolves.toMatchObject({ ok: false });
     expect(fetchSpy).not.toHaveBeenCalled();
 
-    await saveCredentials(null, 'https://example.org/chat', 'U', 'T');
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    await oauthConsent(null, 'https://example.org/chat');
     expect(String(fetchSpy.mock.calls[0][0])).toBe(
-      'https://example.org/chat/api/v1/me'
+      'https://example.org/chat/.well-known/oauth-authorization-server'
     );
   });
 });

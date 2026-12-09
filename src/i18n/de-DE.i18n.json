@@ -1119,9 +1119,9 @@
     "newConversation": "Neue Unterhaltung",
     "accountMismatch": {
       "title": "Als Benutzer des Agenten anmelden",
-      "description": "Das Token des Agenten gehört zu @{{username}}, und dieser Workspace ist mit einem anderen Benutzer oder gar nicht angemeldet. Der Agent liest den Workspace nur als der hier angemeldete Benutzer. Melden Sie sich als @{{username}} an oder ersetzen Sie das Token durch eines des hier angemeldeten Benutzers.",
-      "descriptionUnknown": "Dieser Workspace ist mit einem anderen Benutzer als dem Benutzer des Agenten-Tokens oder gar nicht angemeldet. Der Agent liest den Workspace nur als der hier angemeldete Benutzer. Melden Sie sich als Benutzer des Tokens an oder ersetzen Sie das Token.",
-      "replaceToken": "Token ersetzen"
+      "description": "Der Agent ist als @{{username}} autorisiert, und dieser Arbeitsbereich ist als ein anderer Benutzer oder gar nicht angemeldet. Der Agent liest den Arbeitsbereich nur als der hier angemeldete Benutzer. Melden Sie sich als @{{username}} an, oder verbinden Sie den Agenten erneut als der hier angemeldete Benutzer.",
+      "descriptionUnknown": "Dieser Arbeitsbereich ist als ein anderer Benutzer als der autorisierte Benutzer des Agenten oder gar nicht angemeldet. Der Agent liest den Arbeitsbereich nur als der hier angemeldete Benutzer. Melden Sie sich als dieser Benutzer an, oder verbinden Sie den Agenten erneut.",
+      "replaceToken": "Erneut verbinden"
     },
     "workspaceAccess": {
       "access": {
@@ -1133,8 +1133,8 @@
         "description": "Der Agent liest den Workspace über MCP. Ein Workspace-Administrator kann es unter Administration > AI Center > MCP einschalten. MCP benötigt Rocket.Chat 8.8.0 oder höher und die AI-Lizenz."
       },
       "token": {
-        "title": "Der Workspace hat das Token abgelehnt",
-        "description": "Der Workspace hat das persönliche Zugriffstoken des Agenten nicht akzeptiert. Es kann abgelaufen oder gelöscht sein. Ersetzen Sie es durch ein neues Token."
+        "title": "Der Arbeitsbereich hat die Autorisierung des Agenten abgelehnt",
+        "description": "Der Arbeitsbereich akzeptiert die Autorisierung des Agenten nicht mehr. Sie wurde möglicherweise widerrufen oder ist abgelaufen. Verbinden Sie den Agenten erneut."
       },
       "checkAgain": "Erneut prüfen"
     },
@@ -1198,7 +1198,7 @@
     "error": {
       "login": "Claude Code ist auf diesem Computer nicht angemeldet. Melde dich erneut bei Claude an und sende deine Nachricht dann noch einmal.",
       "model": "Dein Claude-Konto kann das ausgewählte Modell nicht verwenden. Wähle im Modellmenü ein anderes Modell und sende deine Nachricht dann noch einmal.",
-      "token": "Der Arbeitsbereich hat das persönliche Zugriffstoken des Agenten nicht akzeptiert. Es ist möglicherweise abgelaufen oder gelöscht. Erstelle unter Konto > Persönliche Zugriffstoken ein neues Token.",
+      "token": "Der Arbeitsbereich akzeptiert die Autorisierung des Agenten nicht mehr. Sie wurde möglicherweise widerrufen oder ist abgelaufen. Verbinden Sie den Agenten erneut.",
       "access": "Ihr Workspace-Administrator hat Ihnen keinen Agent-Zugriff gegeben. Bitten Sie ihn um die Berechtigung access-mcp und senden Sie Ihre Nachricht dann erneut.",
       "mcpOff": "MCP ist in diesem Workspace ausgeschaltet, daher kann der Agent ihn nicht lesen. Bitten Sie einen Workspace-Administrator, MCP im AI Center einzuschalten, und senden Sie Ihre Nachricht dann erneut.",
       "network": "Der Agent kann Claude nicht erreichen. Prüfe deine Internetverbindung oder deinen Proxy und sende deine Nachricht dann noch einmal.",
@@ -1250,16 +1250,15 @@
     },
     "credentials": {
       "title": "Agent mit diesem Arbeitsbereich verbinden",
-      "description": "Der Agent liest diesen Arbeitsbereich mit einem persönlichen Zugriffstoken deines Benutzers.",
-      "steps": {
-        "open": "Wähle Persönliche Zugriffstoken öffnen. Der Arbeitsbereich öffnet Konto > Persönliche Zugriffstoken.",
-        "add": "Gib einen Namen für das Token ein, zum Beispiel \"Desktop-Agent\", und wähle Hinzufügen.",
-        "paste": "Kopiere das Token und die Benutzer-ID, die der Arbeitsbereich anzeigt, und füge sie unten ein."
-      },
-      "openTokens": "Persönliche Zugriffstoken öffnen",
-      "userId": "Benutzer-ID",
-      "token": "Persönliches Zugriffstoken",
-      "save": "Speichern"
+      "description": "Der Agent liest diesen Arbeitsbereich als Ihr Benutzer. Autorisieren Sie ihn im Arbeitsbereich.",
+      "connect": "Im Arbeitsbereich autorisieren"
+    },
+    "consent": {
+      "title": "Autorisieren Sie den Zugriff auf Ihr Konto",
+      "loggedInAs": "Sie sind angemeldet als",
+      "warning": "<strong>{{appName}}</strong> erhält vollständigen, uneingeschränkten Zugriff auf Ihr Konto, einschließlich der Möglichkeit, beliebige Aktionen in Ihrem Namen auszuführen. Fahren Sie nur fort, wenn Sie dieser Anwendung vollständig vertrauen.",
+      "authorize": "Berechtigen",
+      "cancel": "Abbrechen"
     },
     "image": {
       "loading": "Bild wird geladen",

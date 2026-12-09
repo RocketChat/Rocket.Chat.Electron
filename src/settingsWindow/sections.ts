@@ -114,6 +114,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     icon: 'stars',
     labelKey: 'settings.sections.agent',
     settingKeys: [
+      'settings.options.agentTodos',
       'settings.options.agentDefaultProvider',
       'settings.options.agentDefaultRuntimeMode',
       'settings.options.agentWorkingFolder',

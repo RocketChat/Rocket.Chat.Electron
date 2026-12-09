@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 
 import { ConversationList } from './ConversationList';
 
@@ -18,14 +19,17 @@ jest.mock('../../../ipc/renderer', () => ({
   invoke: jest.fn(() => Promise.resolve([])),
 }));
 
+let mockIsTodoListEnabled = true;
 jest.mock('../../../todos/ui/useTodos', () => ({
   useTodos: () => [],
-  useIsTodoListEnabled: () => true,
+  useIsTodoListEnabled: () => mockIsTodoListEnabled,
 }));
 
-const renderList = (fill: boolean) =>
+const renderList = (fill: boolean, todoList?: ReactNode) =>
   render(
     <ConversationList
+      todoList={todoList}
+      tab={todoList ? 'todos' : undefined}
       workspaces={[]}
       workspaceUrl='https://chat.example.com/'
       conversations={[]}
@@ -57,5 +61,29 @@ describe('ConversationList setup step', () => {
     expect(
       screen.queryByText('log in as the token user')
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('ConversationList with the To-do list', () => {
+  afterEach(() => {
+    mockIsTodoListEnabled = true;
+  });
+
+  it('shows the To-do tab and the To-do list while the list is on', () => {
+    renderList(false, <p>the To-do items</p>);
+
+    expect(screen.getByText('todos.title')).toBeInTheDocument();
+    expect(screen.getByText('the To-do items')).toBeInTheDocument();
+  });
+
+  it('shows only the conversations while the user has the To-do list off', () => {
+    mockIsTodoListEnabled = false;
+    renderList(false, <p>the To-do items</p>);
+
+    expect(screen.queryByText('todos.title')).not.toBeInTheDocument();
+    expect(screen.queryByText('the To-do items')).not.toBeInTheDocument();
+    expect(
+      screen.getByPlaceholderText('agent.search.placeholder')
+    ).toBeInTheDocument();
   });
 });

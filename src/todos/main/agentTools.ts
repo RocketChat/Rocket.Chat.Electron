@@ -286,7 +286,7 @@ export const todoToolsFor = (workspaceUrl: string) => {
     name: string,
     args: Record<string, unknown>
   ): Promise<ToolResult> => {
-    // A conversation that began with the tools keeps them, so each call asks again.
+    // The list can go off while an agent is in the middle of an answer.
     if (!isTodosEnabled()) return text('The To-do list is off.', true);
     switch (name) {
       case 'list_todos': {

@@ -137,6 +137,7 @@ describe('updates/setupUpdates automatic checks', () => {
     actionListeners = new Map();
     autoUpdater = {
       checkForUpdates: jest.fn(async () => null),
+      setFeedURL: jest.fn(),
       addListener: (event: string, fn: Listener) =>
         updaterListeners.set(event, fn),
     };
@@ -186,6 +187,8 @@ describe('updates/setupUpdates automatic checks', () => {
   describe('in a pull request build', () => {
     beforeEach(() => {
       version = '4.20.0-pr.3700.12';
+      // setupUpdates saves the build's own channel; this store mock drops it.
+      state.updateChannel = 'pr-3700';
     });
 
     it('checks every 5 min', async () => {

@@ -33,6 +33,20 @@
         "title": "Lohkkekeahtes dieđáhusaid lohku fálloholggas",
         "description": "Čájet lohkkekeahtes namuhemiid logu fálloholgga govaža bálddas."
       },
+      "pullRequestUpdates": {
+        "title": "Ođasmahttimat pull requestain",
+        "description": "Ođasmahte dán prográmma Desktop pull requesta buildii, ja molsso pull requestaid ja almmuhusaid gaskka almmá giehtagiin sajáiduhttima. Molsun sáhttá sajáiduhttit boarráset veršuvnna, ja boarráset veršuvdna ii álo sáhte lohkat ođđasut veršuvnna dieđuid. Geavat dan dušše pull requestaid geahččaleapmái.",
+        "unavailable": "Ii leat olámuttus: dát prográmma ii sáhte ieš ođasmahttit iežas, dahje hálddašeaddji stivre dan ođasmahttimiid.",
+        "placeholder": "Pull request-nummir, ovdamearkka dihte 3700",
+        "add": "Lasit",
+        "reading": "Lohká pull requesta…",
+        "noBuild": "Ii vel leat builda dán plattformii.",
+        "build": "Builda {{- version}}",
+        "buildAt": "Builda {{- version}}, ráhkaduvvon {{- date}}",
+        "switch": "Molsso dán buildii",
+        "current": "Dálá ođasmahttinkanála",
+        "remove": "Sihko listtus"
+      },
       "uiPreview": {
         "title": "Viečča web-geavaheaddjilaktta builda",
         "description": "Vuodjá Rocket.Chat web-klienta builda bargobáikki iežas geavaheaddjilavtta sajis, ja doallá du sešuvnna. Lasit \"develop\" dahje Rocket.Chat PR-nummira (goappašagat viežžojuvvojit ghcr.io:s), dahje bálvaluvvon páhka URL-čujuhusa, ja de váldde dan atnui bargobáikkis. Go ođasmahtát merkoštusa, de dat ohcá ođđasut builda ja viežžá ođđasit bargobáikkiid mat dan geavahit.",
@@ -63,6 +77,7 @@
       }
     },
     "sections": {
+      "experimental": "Geahččalusat",
       "uiPreview": "Web-geavaheaddjilakta-ovdačájáhus"
     }
   },
@@ -127,6 +142,11 @@
     }
   },
   "dialog": {
+    "about": {
+      "updateChannel": {
+        "pullRequest": "Pull request #{{pr}}"
+      }
+    },
     "uiOverride": {
       "title": "Viečča geavaheaddjilaktta ovdačájáhusa",
       "message": "Viežžat eará web-geavaheaddjilaktta \"{{- host}}\" várás?",

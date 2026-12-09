@@ -3,6 +3,7 @@ import path from 'path';
 
 import { app, autoUpdater as nativeAutoUpdater, powerMonitor } from 'electron';
 import { autoUpdater } from 'electron-updater';
+import type { NsisUpdater, VerifyUpdateCodeSignature } from 'electron-updater';
 import { gt as semverGt, inc as semverInc } from 'semver';
 
 import { loggers } from '../logging/scopes';
@@ -42,6 +43,11 @@ import type {
   UpdateStore,
   UserLevelUpdateConfiguration,
 } from './common';
+import { getBuildChannel, parsePullRequestChannel } from './common';
+import {
+  getPullRequestFeedUrl,
+  setupPullRequestTracking,
+} from './pullRequestFeed';
 import {
   detectUpdateStore,
   fetchLatestStoreVersion,
@@ -565,6 +571,8 @@ let pendingUpdateCheck: Promise<void> | null = null;
  * second ladder (and its error-suppression flag) against the first.
  */
 const requestUpdateCheck = (): Promise<void> => {
+  // The Experimental toggle and Developer Mode can change between checks.
+  applyUpdateChannel(select(({ updateChannel }) => updateChannel));
   if (!pendingUpdateCheck) {
     pendingUpdateCheck = checkForUpdatesWithRetry().finally(() => {
       pendingUpdateCheck = null;
@@ -584,11 +592,16 @@ const automaticCheckHistory: UpdateCheckHistory = {
 };
 let automaticCheckTimer: ReturnType<typeof setTimeout> | null = null;
 
+/** The updater reads a pull request feed: a chosen pull request channel. */
+const isOnPullRequestFeed = (): boolean =>
+  parsePullRequestChannel(select(({ updateChannel }) => updateChannel)) !==
+  null;
+
 const nextAutomaticCheckDelayMs = (): number =>
   getNextUpdateCheckDelayMs(
     automaticCheckHistory,
     Date.now(),
-    isPullRequestBuild(app.getVersion())
+    isOnPullRequestFeed()
       ? PULL_REQUEST_UPDATE_CHECK_INTERVAL_MS
       : UPDATE_CHECK_INTERVAL_MS
   );
@@ -609,7 +622,7 @@ const canRunAutomaticUpdateCheck = (): boolean => {
   return select(
     ({ doCheckForUpdatesOnStartup, newUpdateVersion, updateDownloadStatus }) =>
       doCheckForUpdatesOnStartup &&
-      (newUpdateVersion === null || isPullRequestBuild(app.getVersion())) &&
+      (newUpdateVersion === null || isOnPullRequestFeed()) &&
       updateDownloadStatus === 'idle'
   );
 };
@@ -854,18 +867,90 @@ export const setupUpdateLabelFlow = (): void => {
   });
 };
 
+// Must equal `publish` in electron-builder.json, which writes the feed a
+// release build reads first.
+export const RELEASE_FEED = {
+  provider: 'github',
+  owner: 'RocketChat',
+  repo: 'Rocket.Chat.Electron',
+  vPrefixedTagName: false,
+} as const;
+
+let isPullRequestFeedSet = false;
+
+let defaultVerifyUpdateCodeSignature: VerifyUpdateCodeSignature | undefined;
+
+// A pull request build carries no extra trust from its signature: the same CI
+// job that holds the signing secrets writes the feed. The feed path is the
+// trust boundary, so a pull request channel skips the Windows publisher check.
+// macOS keeps its check: Squirrel.Mac requires the same Apple Team ID.
+const setWindowsPublisherCheck = (isEnabled: boolean): void => {
+  if (process.platform !== 'win32') {
+    return;
+  }
+
+  const updater = autoUpdater as NsisUpdater;
+  defaultVerifyUpdateCodeSignature ??= updater.verifyUpdateCodeSignature;
+  updater.verifyUpdateCodeSignature = isEnabled
+    ? defaultVerifyUpdateCodeSignature
+    : async () => null;
+};
+
+const isPullRequestUpdatesActive = (): boolean =>
+  select(
+    ({ isDeveloperModeEnabled, isPullRequestUpdatesEnabled }) =>
+      isDeveloperModeEnabled && isPullRequestUpdatesEnabled
+  );
+
 // electron-updater allows prereleases whenever the running version has a
 // prerelease id, so an alpha build on the stable channel matches no GitHub
 // release. Its `channel` setter also turns downgrades on, which would offer
-// that alpha build the previous stable. Set all three together: a channel
-// change only ever moves the app forward.
+// that alpha build the previous stable. Set all three together.
 const applyUpdateChannel = (channel: string): void => {
-  // A pull request build updates from its own feed, which has only `latest` files.
-  autoUpdater.channel = isPullRequestBuild(app.getVersion())
-    ? 'latest'
-    : channel;
+  const pr = parsePullRequestChannel(channel);
+
+  if (pr !== null) {
+    autoUpdater.setFeedURL({
+      provider: 'generic',
+      url: getPullRequestFeedUrl(pr),
+    });
+    isPullRequestFeedSet = true;
+  } else if (isPullRequestFeedSet || isPullRequestBuild(app.getVersion())) {
+    // A pull request build reads its own feed first.
+    autoUpdater.setFeedURL(RELEASE_FEED);
+    isPullRequestFeedSet = false;
+  }
+  setWindowsPublisherCheck(pr === null);
+
+  // A pull request feed has only `latest` files.
+  autoUpdater.channel = pr === null ? channel : 'latest';
   autoUpdater.allowPrerelease = channel === 'alpha' || channel === 'beta';
-  autoUpdater.allowDowngrade = false;
+  // With the Experimental toggle on, switching to another channel installs
+  // its newest build even when it is older. Once it runs, only newer builds
+  // install again.
+  autoUpdater.allowDowngrade =
+    isPullRequestUpdatesActive() &&
+    channel !== getBuildChannel(app.getVersion());
+};
+
+/**
+ * A pull request build installed by hand follows its own pull request, as if
+ * its channel had been chosen.
+ *
+ * shortcut: a switch away from a pull request that is not installed before
+ * the app restarts is lost, and the build follows its pull request again.
+ * Upgrade by saving the version that made the switch, if testers trip on it.
+ */
+const resolveUpdateChannel = ({
+  updateChannel,
+  isEachUpdatesSettingConfigurable,
+}: UpdateConfiguration): string => {
+  const buildChannel = getBuildChannel(app.getVersion());
+  return isEachUpdatesSettingConfigurable &&
+    parsePullRequestChannel(buildChannel) !== null &&
+    parsePullRequestChannel(updateChannel) === null
+    ? buildChannel
+    : updateChannel;
 };
 
 export const setupUpdates = async (): Promise<void> => {
@@ -896,6 +981,7 @@ export const setupUpdates = async (): Promise<void> => {
     debug: (message) => console.debug(message),
   };
 
+  const configuration = await loadConfiguration();
   const {
     isUpdatingAllowed,
     isEachUpdatesSettingConfigurable,
@@ -907,9 +993,9 @@ export const setupUpdates = async (): Promise<void> => {
     isHardwareAccelerationEnabled,
     isInternalVideoChatWindowEnabled,
     isVideoCallScreenCaptureFallbackEnabled,
-    updateChannel,
     updateStore,
-  } = await loadConfiguration();
+  } = configuration;
+  const updateChannel = resolveUpdateChannel(configuration);
 
   dispatch({
     type: UPDATES_READY,
@@ -947,6 +1033,7 @@ export const setupUpdates = async (): Promise<void> => {
   }
 
   applyUpdateChannel(updateChannel);
+  setupPullRequestTracking();
 
   listen(ABOUT_DIALOG_UPDATE_CHANNEL_CHANGED, async (action) => {
     const newChannel = action.payload;
@@ -956,6 +1043,11 @@ export const setupUpdates = async (): Promise<void> => {
       type: UPDATES_CHANNEL_CHANGED,
       payload: newChannel,
     });
+
+    // Check the new channel at once, then at its own interval.
+    automaticCheckHistory.lastAttemptAt = Date.now();
+    scheduleNextAutomaticUpdateCheck();
+    dispatch({ type: UPDATES_CHECK_FOR_UPDATES_REQUESTED });
   });
 
   // The user can start a download while an automatic check runs. The result of
@@ -997,7 +1089,10 @@ export const setupUpdates = async (): Promise<void> => {
     // and the user is running a newer dev/PR build than the published release
     const currentVersion = app.getVersion();
     try {
-      if (!semverGt(version as string, currentVersion)) {
+      if (
+        !autoUpdater.allowDowngrade &&
+        !semverGt(version as string, currentVersion)
+      ) {
         dispatch({ type: UPDATES_NEW_VERSION_NOT_AVAILABLE });
         return;
       }

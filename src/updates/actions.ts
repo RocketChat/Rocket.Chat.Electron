@@ -1,4 +1,4 @@
-import type { UpdateConfiguration } from './common';
+import type { TrackedPullRequest, UpdateConfiguration } from './common';
 
 export const UPDATE_SKIPPED = 'update/skipped';
 export const UPDATES_CHECK_FOR_UPDATES_REQUESTED =
@@ -42,6 +42,18 @@ export const UPDATES_SIMULATION_REQUESTED = 'updates/simulation-requested';
  */
 export const UPDATES_CHECK_FEEDBACK_DISMISSED =
   'updates/check-feedback-dismissed';
+/** The Experimental toggle that lets the app update from pull request builds. */
+export const UPDATES_PULL_REQUEST_UPDATES_TOGGLED =
+  'updates/pull-request-updates-toggled';
+/** A pull request number was added to the list in Settings. */
+export const UPDATES_PULL_REQUEST_TRACKED = 'updates/pull-request-tracked';
+/** A pull request was removed from the list in Settings. */
+export const UPDATES_PULL_REQUEST_UNTRACKED = 'updates/pull-request-untracked';
+/** Settings shows the list, so the main process reads each PR and its feed again. */
+export const UPDATES_PULL_REQUESTS_REFRESH_REQUESTED =
+  'updates/pull-requests-refresh-requested';
+/** The main process read a listed PR from GitHub and its feed. */
+export const UPDATES_PULL_REQUEST_READ = 'updates/pull-request-read';
 
 export type UpdatesActionTypeToPayloadMap = {
   [UPDATE_SKIPPED]: string | null;
@@ -61,4 +73,9 @@ export type UpdatesActionTypeToPayloadMap = {
   [UPDATES_PANEL_TOGGLED]: boolean;
   [UPDATES_SIMULATION_REQUESTED]: void;
   [UPDATES_CHECK_FEEDBACK_DISMISSED]: void;
+  [UPDATES_PULL_REQUEST_UPDATES_TOGGLED]: boolean;
+  [UPDATES_PULL_REQUEST_TRACKED]: number;
+  [UPDATES_PULL_REQUEST_UNTRACKED]: number;
+  [UPDATES_PULL_REQUESTS_REFRESH_REQUESTED]: void;
+  [UPDATES_PULL_REQUEST_READ]: TrackedPullRequest;
 };

@@ -76,6 +76,10 @@ const selectPersistableValuesB = createStructuredSelector({
     isVideoCallScreenCaptureFallbackEnabled,
   }: RootState) => isVideoCallScreenCaptureFallbackEnabled,
   updateChannel: ({ updateChannel }: RootState) => updateChannel,
+  isPullRequestUpdatesEnabled: ({ isPullRequestUpdatesEnabled }: RootState) =>
+    isPullRequestUpdatesEnabled,
+  trackedPullRequests: ({ trackedPullRequests }: RootState) =>
+    trackedPullRequests,
   userThemePreference: ({ userThemePreference }: RootState) =>
     userThemePreference,
   outlookCalendarSyncInterval: ({ outlookCalendarSyncInterval }: RootState) =>

@@ -47,7 +47,7 @@ import {
   withOwnMarks,
   withoutConversation,
 } from './activity';
-import { authHeaders } from './auth';
+import { authHeaders, loginHeaders } from './auth';
 import {
   checkClaudeCode,
   installClaudeCode,
@@ -463,7 +463,7 @@ const prepareOAuthConsent = async (
   pendingOAuth.set(workspaceUrl, { endpoints, client });
   const me = new URL('api/v1/me', workspaceUrl.replace(/\/?$/, '/'));
   const response = await fetch(me, {
-    headers: authHeaders(login),
+    headers: loginHeaders(login),
     redirect: 'error',
   });
   if (!response.ok) throw new Error('Log in to this workspace first.');

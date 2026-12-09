@@ -31,7 +31,9 @@ jest.mock('../../store', () => ({
 jest.mock('./claudeCode', () => ({}));
 jest.mock('./links', () => ({}));
 jest.mock('./manager', () => ({}));
-jest.mock('./mentions', () => ({}));
+jest.mock('./mentions', () => ({
+  mentionAvatarUrl: () => 'https://example.org/chat/avatar/bob',
+}));
 jest.mock('./providers', () => ({ keepProviderDetailsIn: jest.fn() }));
 const WORKSPACE = 'https://chat.example.com/';
 // Saved by the last run: c1 still exists, and gone was deleted.
@@ -113,6 +115,39 @@ describe('agent/oauth-consent', () => {
     expect(String(fetchSpy.mock.calls[0][0])).toBe(
       'https://example.org/chat/.well-known/oauth-authorization-server'
     );
+  });
+
+  it('reads the user for the consent with the login headers of the view', async () => {
+    const issuer = 'https://example.org/chat';
+    fetchSpy.mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/.well-known/oauth-authorization-server')) {
+        return Response.json({
+          issuer,
+          authorization_endpoint: `${issuer}/oauth/authorize`,
+          token_endpoint: `${issuer}/oauth/token`,
+          registration_endpoint: `${issuer}/oauth/register`,
+        });
+      }
+      if (url.endsWith('/oauth/register')) {
+        return Response.json(
+          { client_id: 'c', client_secret: 's' },
+          { status: 201 }
+        );
+      }
+      if (url.endsWith('/api/v1/me')) {
+        return Response.json({ _id: 'U', username: 'bob' });
+      }
+      return new Response('', { status: 404 });
+    });
+
+    await expect(
+      oauthConsent(null, 'https://example.org/chat')
+    ).resolves.toMatchObject({ ok: true });
+    const [, init] = fetchSpy.mock.calls.find(([input]) =>
+      String(input).endsWith('/api/v1/me')
+    ) as [unknown, RequestInit];
+    expect(init.headers).toEqual({ 'x-user-id': 'U', 'x-auth-token': 'T' });
   });
 });
 

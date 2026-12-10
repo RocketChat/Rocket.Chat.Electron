@@ -9,13 +9,15 @@
 // The `ask` scene must run before the scenes that read its answer.
 // The demo conversations stay in the dev profile. Delete them in the app when you are done.
 // The To-do list has its own tour (todos.mjs), so this tour turns it off for the take.
+// The `propose` scene asks for a reply in the direct message with --user and keeps it as a
+// draft, then clears that draft. With --send, it posts the reply in that direct message.
 //
 // The scenes type and wait one step after another, by design.
 /* eslint-disable no-await-in-loop */
 
 // The tester guide for internal testers:
 //   ... agent-view.mjs --server <host> --user <user> --guide \
-//     --scenes intro,starters,room,picker,history,usersetup
+//     --scenes intro,starters,room,picker,history,propose,access,usersetup
 import {
   restoreAgentSettings,
   applyAgentSettings,
@@ -23,7 +25,7 @@ import {
 
 export const guide = {
   title: 'Local agent in Rocket.Chat Desktop',
-  intro: `<p>Ask questions about your workspace from the desktop app. Your own coding agent (Claude Code, Codex, Grok or OpenCode) answers from the workspace messages. The agent can only read the workspace. It cannot send, edit or delete anything.</p>
+  intro: `<p>Ask questions about your workspace from the desktop app. Your own coding agent (Claude Code, Codex, Grok or OpenCode) answers from the workspace messages. The agent reads the workspace. It can write a message for you, and nothing reaches the workspace until you select <b>Send</b> or <b>Save as draft</b>.</p>
 <h2>Set up (about 5 minutes)</h2>
 <ol>
 <li>Install the test build. The installers for macOS, Windows and Linux are at the top of <b>github.com/RocketChat/Rocket.Chat.Electron/pull/3700</b>.</li>
@@ -39,10 +41,14 @@ export const guide = {
     room: 'Ask about the workspace',
     picker: 'Ask about the workspace',
     history: 'Find your conversations',
+    propose: 'Let the agent write a message',
+    access: 'Let the agent write a message',
     usersetup: 'Settings',
   },
   // The dev profile can differ from the defaults that a tester sees.
   notes: {
+    'Settings > Agent sets the message switches for new conversations':
+      'Both switches are off by default. They are experimental.',
     'Settings > Agent turns each agent on or off':
       'For a new install, the default access is Supervised: the agent asks before it runs a command.',
     'Use my Claude Code setup loads your CLAUDE.md, skills and MCP servers':
@@ -87,6 +93,19 @@ export const options = {
     type: 'string',
     default: '300',
     description: 'Seconds to wait for each answer.',
+  },
+  'reply-prompt': {
+    type: 'string',
+    default:
+      'Write a short message for this room: I will be 10 minutes late to the call today.',
+    description:
+      'The prompt of the "propose" scene, asked with the direct message with --user open.',
+  },
+  'send': {
+    type: 'boolean',
+    default: false,
+    description:
+      'In the "propose" scene, send the reply to the direct message with --user. Without it, the scene keeps the reply as a draft and then clears the draft.',
   },
 };
 
@@ -157,10 +176,80 @@ const popupOption = (...texts) =>
 // The take runs with the To-do list off, so it shows nowhere in this video, and with the
 // default Claude Code setup. With "Use my Claude Code setup" on, a large set of the user's own
 // MCP servers puts the workspace tools behind tool search, and the first workspace call of a
-// turn can fail.
+// turn can fail. New conversations start with the default access, Supervised, and the default
+// message switches, both off.
 const TAKE_SETTINGS = {
   todosEnabled: false,
+  defaultRuntimeMode: 'approval-required',
+  draftToolEnabled: false,
+  sendToolEnabled: false,
   providers: { claude: { userSetup: false } },
+};
+
+// The login of the workspace view, for the REST calls that check the workspace.
+const PAGE_AUTH = `const h = { 'X-User-Id': localStorage.getItem('Meteor.userId'), 'X-Auth-Token': localStorage.getItem('Meteor.loginToken') };`;
+// The direct message with --user. prepare() finds it.
+let directMessageId = null;
+const draftOfDirectMessage = (t) =>
+  t.run(
+    'page',
+    `${PAGE_AUTH}
+const r = await fetch('/api/v1/subscriptions.getOne?roomId=' + ${js(directMessageId)}, { headers: h }).then((res) => res.json());
+return r.subscription?.draft ?? '';`
+  );
+
+// The newest message card that the agent proposed, and a button on it.
+const CARD = `[...document.querySelectorAll('[data-agent-panel] [aria-label^="Message for "]')].at(-1)`;
+const cardButton = (text) =>
+  `[...((${CARD})?.querySelectorAll('button') ?? [])].find((b) => visible(b) && b.textContent.trim() === ${js(text)})`;
+const cardStatus = (text) =>
+  `(${CARD})?.textContent.includes(${js(text)}) && document.body`;
+// The text that the tour adds to the proposed message.
+const EDIT = ' See you soon!';
+// The workspace composer that holds the text.
+const pageComposerWith = (text) =>
+  `[...document.querySelectorAll('textarea')].find((e) => visible(e) && e.value.includes(${js(text)}))`;
+
+// The access menu is in the footer of the model picker. Its message switches are rows.
+const ACCESS_BUTTON = `[...document.querySelectorAll('[role=dialog][aria-label="Model"] button[aria-haspopup=listbox]')].find(visible)`;
+const messageSwitch = (label) =>
+  `[...document.querySelectorAll('[role=group][aria-label="Messages"] [role=switch]')].find((s) => visible(s) && s.textContent.trim().startsWith(${js(label)}))`;
+const SEND_SWITCH = messageSwitch('Send messages');
+// The icon on the model button that shows that the agent can send by itself.
+const SEND_INDICATOR = `(${MODEL_BUTTON})?.querySelector('[role=img][aria-label="Send messages"]')`;
+
+const openAccessMenu = async (t) => {
+  if (!t.exists(PICKER)) {
+    t.click('main', MODEL_BUTTON, { timeout: 30000 });
+    t.ui(`await waitFor(() => ${PICKER}, 'the model picker', 5000);`);
+    await t.sleep(800);
+  }
+  if (!t.exists(SEND_SWITCH)) {
+    t.click('main', ACCESS_BUTTON);
+    t.ui(`await waitFor(() => ${SEND_SWITCH}, 'the message switches', 5000);`);
+    await t.sleep(600);
+  }
+};
+// Escape closes the access menu first, then the picker.
+const closeMenus = async (t) => {
+  for (let i = 0; i < 3 && t.exists(PICKER); i++) {
+    t.key('escape');
+    await t.sleep(400);
+  }
+  t.ui(
+    `await waitFor(() => !${PICKER} && document.body, 'the picker to close', 5000);`
+  );
+};
+const setSendSwitch = async (t, on) => {
+  await openAccessMenu(t);
+  if (
+    t.ui(`return ${SEND_SWITCH}.getAttribute('aria-checked') === 'true';`) !==
+    on
+  )
+    t.click('main', SEND_SWITCH);
+  t.ui(
+    `await waitFor(() => ${SEND_SWITCH}?.getAttribute('aria-checked') === ${js(String(on))} && document.body, 'the Send messages switch', 5000);`
+  );
 };
 
 // Types the prompt and picks the --user mention from the suggestions.
@@ -200,15 +289,21 @@ const clearComposer = (t) => {
 export const prepare = async (t) => {
   const { user } = t.opt;
   applyAgentSettings(t, TAKE_SETTINGS);
-  const hasDirectMessage = t.run(
+  directMessageId = t.run(
     'page',
-    `const h = { 'X-User-Id': localStorage.getItem('Meteor.userId'), 'X-Auth-Token': localStorage.getItem('Meteor.loginToken') };
+    `${PAGE_AUTH}
 const ims = await fetch('/api/v1/im.list?count=300', { headers: h }).then((r) => r.json());
-return (ims.ims ?? []).some((r) => (r.usernames ?? []).length === 2 && r.usernames.includes(${js(user)}));`
+return (ims.ims ?? []).find((r) => (r.usernames ?? []).length === 2 && r.usernames.includes(${js(user)}))?._id ?? null;`
   );
-  if (!hasDirectMessage) {
+  if (!directMessageId) {
     throw new Error(
       `There is no direct message with @${user} in ${t.opt.server}.`
+    );
+  }
+  // The "propose" scene saves a draft there, and it must not meet the user's own draft.
+  if (t.scenes.includes('propose') && draftOfDirectMessage(t).trim()) {
+    throw new Error(
+      `The direct message with @${user} has a draft. Send it or clear it, then run the tour again.`
     );
   }
   // Each conversation from before this take stays blurred, also in search results, which show
@@ -375,7 +470,7 @@ export const scenes = {
     // The answer links messages. One with replies leads into its thread.
     const replies = t.run(
       'page',
-      `const h = { 'X-User-Id': localStorage.getItem('Meteor.userId'), 'X-Auth-Token': localStorage.getItem('Meteor.loginToken') };
+      `${PAGE_AUTH}
 const out = [];
 for (const id of ${js(msgIds)}) {
   const r = id ? await fetch('/api/v1/chat.getMessage?msgId=' + id, { headers: h }).then((res) => res.json()) : {};
@@ -764,6 +859,18 @@ await new Promise((r) => setTimeout(r, 1200));`);
     );
     await t.sleep(1800);
     await t.caption(
+      'Settings > Agent sets the message switches for new conversations'
+    );
+    const settingLabel = (text) =>
+      `[...document.querySelectorAll('label')].find((l) => visible(l) && l.textContent.trim() === ${js(text)})`;
+    for (const text of [
+      'Let the agent save drafts',
+      'Let the agent send messages',
+    ]) {
+      t.move('settings', settingLabel(text), { scroll: true });
+      await t.sleep(1800);
+    }
+    await t.caption(
       'Use my Claude Code setup loads your CLAUDE.md, skills and MCP servers'
     );
     t.click('settings', t.label('Claude Code launch options'), {
@@ -812,6 +919,153 @@ await new Promise((r) => setTimeout(r, 1200));`);
     }
     if (t.exists(`${CHIP_REMOVERS}[0]`))
       throw new Error('A quote or a link stays in the composer.');
+  },
+
+  async propose(t) {
+    if (
+      !t.run(
+        'page',
+        `return location.pathname.includes(${js(directMessageId)});`
+      )
+    ) {
+      const path = `/direct/${directMessageId}`;
+      t.run(
+        'page',
+        `history.pushState({ path: ${js(path)} }, '', ${js(path)}); dispatchEvent(new PopStateEvent('popstate', { state: { path: ${js(path)} } }));`
+      );
+      t.run(
+        'page',
+        `await waitFor(() => location.pathname.startsWith('/direct/') && document.body, 'the direct message', 15000);`
+      );
+      await t.sleep(1500);
+    }
+    await t.caption('Ask the agent to write a message for the open room');
+    t.click('main', t.label('New conversation'));
+    await t.sleep(1000);
+    if (!t.exists(REMOVE_ROOM) && t.exists(ADD_ROOM)) t.click('main', ADD_ROOM);
+    t.ui(
+      `await waitFor(() => ${REMOVE_ROOM}, 'the open room in the composer', 10000);`
+    );
+    t.click('main', COMPOSER, { fx: 0.3 });
+    t.type(t.opt['reply-prompt']);
+    await t.sleep(900);
+    t.key('return');
+    await waitForTurn(t);
+    if (!t.exists(CARD))
+      throw new Error('The agent did not propose a message.');
+    await t.caption('The agent proposes the message. Nothing is sent yet.');
+    t.move('main', CARD, { scroll: true, fy: 0.2 });
+    await t.sleep(2500);
+
+    await t.caption('Edit changes the text before it goes');
+    t.click('main', cardButton('Edit'));
+    const field = `(${CARD})?.querySelector('textarea')`;
+    t.ui(
+      `await waitFor(() => document.activeElement === ${field} && document.activeElement, 'the edit field', 5000);`
+    );
+    t.key('down', 'cmd');
+    t.type(EDIT);
+    await t.sleep(2500);
+    t.click('main', cardButton('Done'));
+    t.ui(
+      `await waitFor(() => !${field} && (${CARD})?.textContent.includes(${js(EDIT.trim())}) && document.body, 'the edited text on the card', 5000);`
+    );
+    // The guide shows the edit field above, so this wait stays short.
+    await t.sleep(1000);
+
+    if (t.opt.send) {
+      await t.caption('Send posts the message as you');
+      t.click('main', cardButton('Send'));
+      t.ui(
+        `await waitFor(() => ${cardStatus('Sent')}, 'Sent on the card', 15000);`
+      );
+      await t.sleep(1500);
+      await t.caption('Open message shows it in the workspace');
+      t.click('main', cardButton('Open message'));
+      t.run(
+        'page',
+        `await waitFor(() => new URLSearchParams(location.search).get('msg') && document.body, 'the sent message', 10000);`
+      );
+      await t.sleep(2500);
+      return;
+    }
+
+    await t.caption('Save as draft puts it in the composer of the room');
+    t.click('main', cardButton('Save as draft'));
+    t.ui(
+      `await waitFor(() => ${cardStatus('Saved as the draft')} || ${cardStatus('You already have a draft there')}, 'the draft on the card', 15000);`
+    );
+    if (t.ui(`return !!(${cardStatus('You already have a draft there')});`))
+      throw new Error(
+        `The direct message with @${t.opt.user} already has a draft.`
+      );
+    // The app opens the room again, and its composer shows the draft.
+    const composer = pageComposerWith(EDIT.trim());
+    t.run(
+      'page',
+      `await waitFor(() => ${composer}, 'the draft in the workspace composer', 15000);`
+    );
+    await t.caption('The draft waits in the room. You send it when you want.');
+    t.move('page', composer, { fx: 0.3 });
+    await t.sleep(3000);
+
+    // The draft goes away, so the next take starts from the same state.
+    t.click('page', composer, { fx: 0.9 });
+    t.key('a', 'cmd');
+    t.key('delete');
+    await t.sleep(600);
+    t.run(
+      'page',
+      `history.pushState({ path: '/home' }, '', '/home'); dispatchEvent(new PopStateEvent('popstate', { state: { path: '/home' } }));
+await waitFor(() => location.pathname.startsWith('/home') && document.body, 'the Home page', 10000);
+${PAGE_AUTH}
+await fetch('/api/v1/rooms.saveDraft', { method: 'POST', headers: { ...h, 'content-type': 'application/json' }, body: JSON.stringify({ rid: ${js(directMessageId)}, draft: '' }) });`
+    );
+    await t.sleep(1000);
+    if (draftOfDirectMessage(t).trim())
+      throw new Error(
+        `The draft stays in the direct message with @${t.opt.user}. Clear it in the workspace.`
+      );
+  },
+
+  async access(t) {
+    await t.caption('The access menu sets what the agent can do in rooms');
+    await openAccessMenu(t);
+    t.move('main', messageSwitch('Save drafts'));
+    await t.caption(
+      'Save drafts: the agent puts a message in a composer by itself'
+    );
+    await t.sleep(2500);
+    t.move('main', SEND_SWITCH);
+    await t.caption(
+      'Send messages: the agent sends as you, and asks before each send'
+    );
+    await t.sleep(2500);
+    if (
+      t.ui(`return ${SEND_SWITCH}.getAttribute('aria-disabled') === 'true';`)
+    ) {
+      t.step('this agent does not ask before a tool: skip the switch');
+      await closeMenus(t);
+      return;
+    }
+    try {
+      await setSendSwitch(t, true);
+      await t.sleep(800);
+      await closeMenus(t);
+      await t.caption('The model button shows that the agent can send');
+      t.ui(
+        `await waitFor(() => ${SEND_INDICATOR}, 'the send icon on the model button', 5000);`
+      );
+      t.move('main', SEND_INDICATOR);
+      await t.sleep(2500);
+    } finally {
+      // The switch is for this conversation only. The tour turns it off again.
+      await setSendSwitch(t, false);
+      await closeMenus(t);
+    }
+    t.ui(
+      `await waitFor(() => !${SEND_INDICATOR} && document.body, 'the send icon to go away', 5000);`
+    );
   },
 
   async outro(t) {

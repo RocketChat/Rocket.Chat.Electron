@@ -64,6 +64,7 @@ import type {
 import { createAgentManager } from './manager';
 import {
   agentAccountMismatch,
+  viewUserWhenLoaded,
   fetchAccountUser,
   fetchRoomLabel,
   fetchUserCard,
@@ -1025,10 +1026,15 @@ export const setupAgent = () => {
   handle('agent/account-mismatch', async (_, workspaceUrl) => {
     requireEnabled();
     if (!savedCredentials(workspaceUrl)) return null;
-    const viewUserId = await readViewUserId(workspaceUrl);
+    const isViewLoggedIn = () => !!findServer(workspaceUrl)?.userLoggedIn;
+    const viewUserId = await viewUserWhenLoaded(
+      () => readViewUserId(workspaceUrl),
+      isViewLoggedIn
+    );
     return agentAccountMismatch({
       credentials: await readSavedCredentials(workspaceUrl),
       viewUserId,
+      isViewLoggedIn: isViewLoggedIn(),
     }).catch(() => ({ agentUsername: null }));
   });
 

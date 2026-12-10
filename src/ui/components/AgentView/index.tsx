@@ -230,9 +230,10 @@ export const AgentView = ({
   const [error, setError] = useState<string | null>(null);
   const [hasCredentials, setHasCredentials] = useState<boolean | null>(null);
   // Set when the workspace view is not logged in as the token's user: the agent then does not work.
-  const [accountMismatch, setAccountMismatch] = useState<{
-    agentUsername: string | null;
-  } | null>(null);
+  // Undefined while the check runs.
+  const [accountMismatch, setAccountMismatch] = useState<
+    { agentUsername: string | null } | null | undefined
+  >(undefined);
   // The room or thread open in the workspace goes with each message, unless the user removed its chip.
   const { view, removedView, removeView, restoreView } =
     useOpenView(workspaceUrl);
@@ -407,7 +408,7 @@ export const AgentView = ({
 
   // A login or a logout in the workspace view changes whose conversations show.
   useEffect(() => {
-    setAccountMismatch(null);
+    setAccountMismatch(undefined);
     if (!workspaceUrl || !hasCredentials) return undefined;
     let isCurrent = true;
     invoke('agent/account-mismatch', workspaceUrl)
@@ -432,7 +433,7 @@ export const AgentView = ({
   // Who writes the prompts, for the name and the avatar on them.
   const accountUser = useAccountUser(
     workspaceUrl,
-    hasCredentials === true && !accountMismatch && !!isViewLoggedIn
+    hasCredentials === true && accountMismatch === null && !!isViewLoggedIn
   );
 
   const { refusal, checkAgain } = useWorkspaceRefusal(

@@ -1,5 +1,6 @@
 import {
   agentAccountMismatch,
+  viewUserWhenLoaded,
   fetchAccountUser,
   fetchUserCard,
   mentionAvatarUrl,
@@ -271,7 +272,26 @@ describe('agentAccountMismatch', () => {
     const { fetchImpl, calls } = fetchFor({});
 
     await expect(
-      agentAccountMismatch({ credentials, viewUserId: 'U', fetchImpl })
+      agentAccountMismatch({
+        credentials,
+        viewUserId: 'U',
+        isViewLoggedIn: true,
+        fetchImpl,
+      })
+    ).resolves.toBeNull();
+    expect(calls).toHaveLength(0);
+  });
+
+  it('finds no mismatch for a logged-in view that has not loaded its login in time', async () => {
+    const { fetchImpl, calls } = fetchFor({});
+
+    await expect(
+      agentAccountMismatch({
+        credentials,
+        viewUserId: undefined,
+        isViewLoggedIn: true,
+        fetchImpl,
+      })
     ).resolves.toBeNull();
     expect(calls).toHaveLength(0);
   });
@@ -282,13 +302,55 @@ describe('agentAccountMismatch', () => {
     });
 
     await expect(
-      agentAccountMismatch({ credentials, viewUserId: 'V', fetchImpl })
+      agentAccountMismatch({
+        credentials,
+        viewUserId: 'V',
+        isViewLoggedIn: true,
+        fetchImpl,
+      })
     ).resolves.toEqual({ agentUsername: 'jean.brito' });
     await expect(
-      agentAccountMismatch({ credentials, viewUserId: undefined, fetchImpl })
+      agentAccountMismatch({
+        credentials,
+        viewUserId: undefined,
+        isViewLoggedIn: false,
+        fetchImpl,
+      })
     ).resolves.toEqual({ agentUsername: 'jean.brito' });
     expect(calls[0].url.pathname).toBe('/api/v1/me');
     expect(calls[0].init.redirect).toBe('error');
+  });
+});
+
+describe('viewUserWhenLoaded', () => {
+  const step = { stepMs: 1 };
+
+  it('waits for the login of a view that the saved state calls logged in', async () => {
+    const read = jest
+      .fn()
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValue('U');
+
+    await expect(viewUserWhenLoaded(read, () => true, step)).resolves.toBe('U');
+    expect(read).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not wait for a view that is logged out', async () => {
+    const read = jest.fn().mockResolvedValue(undefined);
+
+    await expect(
+      viewUserWhenLoaded(read, () => false, step)
+    ).resolves.toBeUndefined();
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops waiting at the time limit', async () => {
+    const read = jest.fn().mockResolvedValue(undefined);
+
+    await expect(
+      viewUserWhenLoaded(read, () => true, { stepMs: 1, timeoutMs: 20 })
+    ).resolves.toBeUndefined();
   });
 });
 

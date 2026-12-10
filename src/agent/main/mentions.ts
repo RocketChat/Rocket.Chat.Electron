@@ -241,19 +241,43 @@ export const fetchAccountUser = async (
 };
 
 /**
+ * The user logged in to the view. At startup the saved state says logged in before the view
+ * has its login, so it waits for the login while that state holds, up to the time limit.
+ */
+export const viewUserWhenLoaded = async (
+  readViewUserId: () => Promise<string | undefined>,
+  isViewLoggedIn: () => boolean,
+  { timeoutMs = 10_000, stepMs = 250 } = {}
+): Promise<string | undefined> => {
+  const deadline = Date.now() + timeoutMs;
+  const attempt = async (): Promise<string | undefined> => {
+    const userId = await readViewUserId();
+    if (userId || !isViewLoggedIn() || Date.now() >= deadline) return userId;
+    await new Promise((resolve) => setTimeout(resolve, stepMs));
+    return attempt();
+  };
+  return attempt();
+};
+
+/**
  * The token's username, when the workspace view is not logged in as the
  * token's user, so the agent cannot work; null when they are the same user.
  */
 export const agentAccountMismatch = async ({
   credentials,
   viewUserId,
+  isViewLoggedIn,
   fetchImpl = fetch,
 }: {
   credentials: Credentials;
   viewUserId: string | undefined;
+  /** The saved login state, which a logout clears. */
+  isViewLoggedIn: boolean;
   fetchImpl?: typeof fetch;
 }): Promise<{ agentUsername: string | null } | null> => {
   if (viewUserId === credentials.userId) return null;
+  // A view still loading its login, as on a slow network, is not another user; a logout asks again.
+  if (!viewUserId && isViewLoggedIn) return null;
   const user = await fetchAccountUser(credentials, fetchImpl);
   return { agentUsername: user?.username ?? null };
 };

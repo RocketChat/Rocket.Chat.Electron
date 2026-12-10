@@ -257,6 +257,45 @@ describe('AgentView workspace access', () => {
   });
 });
 
+describe('AgentView account check', () => {
+  it('reads who writes the prompts only after the account check finds the same user', async () => {
+    const mismatch = deferred<null>();
+    const answer = jest.mocked(invoke).getMockImplementation()!;
+    jest
+      .mocked(invoke)
+      .mockImplementation(((channel: string, ...args: unknown[]) =>
+        channel === 'agent/account-mismatch'
+          ? mismatch.promise
+          : (answer as (...a: unknown[]) => unknown)(
+              channel,
+              ...args
+            )) as typeof invoke);
+    renderWithStore(<AgentView defaultWorkspaceUrl={A} />, {
+      preloadedState: {
+        servers: [
+          {
+            url: A,
+            title: 'A',
+            userLoggedIn: true,
+            agentCredentials: { userId: 'u1', token: 'x', oauth: OAUTH },
+          },
+        ],
+      },
+    });
+    await act(async () => undefined);
+    const accountUserCalls = () =>
+      jest
+        .mocked(invoke)
+        .mock.calls.filter(([channel]) => channel === 'agent/account-user');
+
+    expect(accountUserCalls()).toHaveLength(0);
+
+    await settle(() => mismatch.resolve(null));
+
+    expect(accountUserCalls()).toHaveLength(1);
+  });
+});
+
 describe('AgentView workspace switch', () => {
   it('hides the conversations of the last workspace while the next one loads', async () => {
     await renderView();

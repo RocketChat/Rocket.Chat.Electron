@@ -629,7 +629,9 @@ const readDetails = async (
         ? { version, command: await updateCommand(provider, tool.executable) }
         : null
     ),
-    readUsage(provider, forShell(tool.executable), tool.env).catch(() => null),
+    readUsage(provider, forShell(tool.executable), tool.env, {
+      userSetup: settings.userSetup,
+    }).catch(() => null),
   ]);
   return { provider, update, usage };
 };

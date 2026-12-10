@@ -56,6 +56,29 @@ describe('readUsage', () => {
   });
 });
 
+describe('readUsage for Claude Code', () => {
+  // The probe ends at once: only the command line that starts it matters here.
+  const argsOf = async (options?: { userSetup?: boolean }) => {
+    const child = fakeCodex();
+    const read = readUsage('claude', 'claude', {}, options).catch(
+      () => undefined
+    );
+    child.emit('exit', 1);
+    await read;
+    const { calls } = jest.mocked(spawn).mock;
+    return calls[calls.length - 1][1];
+  };
+
+  it('loads no user setup, so no user hook or MCP server starts, unless the user turned it on', async () => {
+    expect(await argsOf()).toEqual(
+      expect.arrayContaining(['--setting-sources=', '--strict-mcp-config'])
+    );
+    expect(await argsOf({ userSetup: true })).not.toContain(
+      '--setting-sources='
+    );
+  });
+});
+
 describe('claudeUsageWindows', () => {
   it('reads the session, the week and each model week', () => {
     expect(

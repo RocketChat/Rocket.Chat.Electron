@@ -137,7 +137,11 @@ export const claudeUsageWindows = (usage: {
 };
 
 /** Asks Claude Code for its limits over its control protocol, as the Agent SDK does. */
-const claudeUsage = async (executable: string, env: NodeJS.ProcessEnv) =>
+const claudeUsage = async (
+  executable: string,
+  env: NodeJS.ProcessEnv,
+  userSetup: boolean
+) =>
   claudeUsageWindows(
     (await askProcess(
       executable,
@@ -148,6 +152,8 @@ const claudeUsage = async (executable: string, env: NodeJS.ProcessEnv) =>
         '--output-format',
         'stream-json',
         '--verbose',
+        // Like the agent, it loads the user's hooks and MCP servers only when the user turns that on.
+        ...(userSetup ? [] : ['--setting-sources=', '--strict-mcp-config']),
       ],
       env,
       (send) =>
@@ -308,9 +314,10 @@ const grokUsage = async (env: NodeJS.ProcessEnv) => {
 export const readUsage = (
   provider: AgentProvider,
   executable: string,
-  env: NodeJS.ProcessEnv
+  env: NodeJS.ProcessEnv,
+  { userSetup = false }: { userSetup?: boolean } = {}
 ): Promise<AgentUsageWindow[] | null> => {
-  if (provider === 'claude') return claudeUsage(executable, env);
+  if (provider === 'claude') return claudeUsage(executable, env, userSetup);
   if (provider === 'codex') return codexUsage(executable, env);
   if (provider === 'grok') return grokUsage(env);
   // OpenCode reports no plan limits.

@@ -312,8 +312,9 @@ export const openTodoStore = (filePath: string, now = () => Date.now()) => {
     lists,
 
     /**
-     * Makes a list, or renames the list with this ID. A name that a list already
-     * has gives that list. An empty name and the name of the Inbox give nothing.
+     * Makes a list, or renames the list with this ID. A new list with a name that a
+     * list already has gives that list; a rename to it gives nothing. An empty name
+     * and the name of the Inbox give nothing.
      */
     saveList: (id: string | null, name: string): NamedList | undefined => {
       const clean = clip(name, MAX_LIST_NAME_LENGTH);
@@ -322,7 +323,7 @@ export const openTodoStore = (filePath: string, now = () => Date.now()) => {
       const taken = lists().find(
         (list) => list.name.toLowerCase() === clean.toLowerCase()
       );
-      if (taken && taken.id !== id) return taken;
+      if (taken && taken.id !== id) return id ? undefined : taken;
       if (id) {
         db.prepare('UPDATE lists SET name = ? WHERE id = ?').run(clean, id);
         return toList(listById.get(id));

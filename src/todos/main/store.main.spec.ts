@@ -259,7 +259,9 @@ describe('openTodoStore', () => {
       name: 'Release 4.21',
     });
     // A rename to the name of another list changes nothing.
-    expect(store.saveList(listId, 'E2EE search')).toEqual(search);
+    expect(store.saveList(listId, 'E2EE search')).toBeUndefined();
+    expect(store.lists().map(({ name }) => name)).toContain('Release 4.21');
+    expect(search).toBeDefined();
     expect(store.saveList('missing', 'Other')).toBeUndefined();
 
     const item = store.add({

@@ -5,6 +5,7 @@ import type { Download } from '../downloads/common';
 import type { Server } from '../servers/common';
 import type { TelephonyGlobalShortcutConfig } from '../telephony/actions';
 import type { UiPreviewHistoryEntry, WindowState } from '../ui/common';
+import type { TrackedPullRequest } from '../updates/common';
 
 type PersistableValues_0_0_0 = {
   currentServerUrl: string;
@@ -156,8 +157,13 @@ type PersistableValues_4_19_0 = PersistableValues_4_18_0 & {
   isContextMenuEnabled: boolean;
 };
 
+type PersistableValues_4_20_0 = PersistableValues_4_19_0 & {
+  isPullRequestUpdatesEnabled: boolean;
+  trackedPullRequests: TrackedPullRequest[];
+};
+
 export type PersistableValues = Omit<
-  PersistableValues_4_19_0,
+  PersistableValues_4_20_0,
   'isSideBarEnabled' | 'lastSelectedServerUrl'
 >;
 

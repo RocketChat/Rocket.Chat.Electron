@@ -50,6 +50,16 @@ jest.mock('../sections', () => ({
       settingKeys: [],
       Component: () => <div data-testid='section-appearance'>appearance</div>,
     },
+    {
+      id: 'experimental',
+      icon: 'flask',
+      labelKey: 'settings.sections.experimental',
+      settingKeys: [],
+      isDeveloperOnly: true,
+      Component: () => (
+        <div data-testid='section-experimental'>experimental</div>
+      ),
+    },
   ],
 }));
 
@@ -110,5 +120,24 @@ describe('SettingsWindow section selection', () => {
     expect(
       JSON.parse(window.localStorage.getItem(LOCAL_STORAGE_KEY) ?? '""')
     ).toBe('appearance');
+  });
+
+  it('lists a developer-only section only in Developer Mode', () => {
+    seedPersistedSection('experimental');
+
+    const { unmount } = renderWithStore(
+      <SettingsWindow paletteTheme='light' />
+    );
+    expect(
+      screen.queryByRole('tab', { name: 'settings.sections.experimental' })
+    ).not.toBeInTheDocument();
+    // The remembered section is gone, so the first listed one shows instead.
+    expect(screen.getByTestId('section-general')).toBeInTheDocument();
+    unmount();
+
+    renderWithStore(<SettingsWindow paletteTheme='light' />, {
+      preloadedState: { isDeveloperModeEnabled: true },
+    });
+    expect(screen.getByTestId('section-experimental')).toBeInTheDocument();
   });
 });

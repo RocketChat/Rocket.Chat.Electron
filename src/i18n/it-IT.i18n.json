@@ -33,6 +33,20 @@
         "title": "Numero di non letti nella barra dei menu",
         "description": "Mostra il numero di menzioni non lette accanto all'icona della barra dei menu."
       },
+      "pullRequestUpdates": {
+        "title": "Aggiornamenti dalle pull request",
+        "description": "Aggiorna questa app alla build di una pull request di Desktop e passa tra pull request e release senza installare a mano. Un cambio può installare una versione precedente, e una versione precedente può non riuscire a leggere i dati di una più recente. Usalo solo per testare le pull request.",
+        "unavailable": "Non disponibile: questa app non può aggiornarsi da sola, oppure un amministratore ne gestisce gli aggiornamenti.",
+        "placeholder": "Numero della pull request, ad esempio 3700",
+        "add": "Aggiungi",
+        "reading": "Lettura della pull request…",
+        "noBuild": "Ancora nessuna build per questa piattaforma.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, creata il {{- date}}",
+        "switch": "Passa a questa build",
+        "current": "Canale di aggiornamento attuale",
+        "remove": "Rimuovi dall'elenco"
+      },
       "uiPreview": {
         "title": "Carica una build dell'interfaccia web",
         "description": "Esegue una build del client web di Rocket.Chat al posto dell'interfaccia di un workspace, mantenendo la tua sessione. Aggiungi \"develop\" o il numero di una PR di Rocket.Chat (entrambi scaricati da ghcr.io), oppure l'URL di un bundle servito, poi applicalo a un workspace. Aggiornare una voce cerca una build più recente e ricarica i workspace che la usano.",
@@ -63,6 +77,7 @@
       }
     },
     "sections": {
+      "experimental": "Sperimentale",
       "uiPreview": "Anteprima dell'interfaccia web"
     }
   },
@@ -182,6 +197,11 @@
       "message": "Rocket.Chat deve essere riavviato per modificare la trasparenza della finestra. Riavviare ora? Annullando verrà ripristinata l'impostazione precedente.",
       "restartNow": "Riavvia ora",
       "cancel": "Annulla"
+    },
+    "about": {
+      "updateChannel": {
+        "pullRequest": "Pull request #{{pr}}"
+      }
     },
     "uiOverride": {
       "title": "Carica anteprima dell'interfaccia",

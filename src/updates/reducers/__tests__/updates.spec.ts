@@ -19,16 +19,22 @@ import {
   UPDATES_UPDATE_DOWNLOADED,
   UPDATE_SKIPPED,
   UPDATES_CHANNEL_CHANGED,
+  UPDATES_PULL_REQUEST_READ,
+  UPDATES_PULL_REQUEST_TRACKED,
+  UPDATES_PULL_REQUEST_UNTRACKED,
+  UPDATES_PULL_REQUEST_UPDATES_TOGGLED,
 } from '../../actions';
 import {
   doCheckForUpdatesOnStartup,
   isCheckingForUpdates,
   isEachUpdatesSettingConfigurable,
+  isPullRequestUpdatesEnabled,
   isUpdatePanelOpen,
   isUpdatingAllowed,
   isUpdatingEnabled,
   newUpdateVersion,
   skippedUpdateVersion,
+  trackedPullRequests,
   updateCheckStatus,
   updateDownloadProgress,
   updateDownloadStatus,
@@ -599,5 +605,86 @@ describe('updateCheckStatus reducer', () => {
 
   it('should keep showing the outcome while unrelated actions pass', () => {
     expect(updateCheckStatus('upToDate', unknown)).toBe('upToDate');
+  });
+});
+
+describe('isPullRequestUpdatesEnabled reducer', () => {
+  it('is off until turned on', () => {
+    expect(isPullRequestUpdatesEnabled(undefined, unknown)).toBe(false);
+    expect(
+      isPullRequestUpdatesEnabled(false, {
+        type: UPDATES_PULL_REQUEST_UPDATES_TOGGLED,
+        payload: true,
+      })
+    ).toBe(true);
+  });
+
+  it('keeps its state when the saved settings lack it', () => {
+    expect(
+      isPullRequestUpdatesEnabled(true, {
+        type: APP_SETTINGS_LOADED,
+        payload: {},
+      } as any)
+    ).toBe(true);
+  });
+});
+
+describe('trackedPullRequests reducer', () => {
+  const track = (state: any, payload: any) =>
+    trackedPullRequests(state, { type: UPDATES_PULL_REQUEST_TRACKED, payload });
+
+  it('adds a pull request first, once, and ignores what is not a number', () => {
+    const state = track(track([], 3700), 3710);
+    expect(track(state, 3700)).toEqual([{ number: 3700 }, { number: 3710 }]);
+    expect(track(state, 0)).toBe(state);
+    expect(track(state, '3700')).toBe(state);
+  });
+
+  it('keeps the 20 added last', () => {
+    const state = Array.from({ length: 21 }, (_, i) => i + 1).reduce(track, []);
+    expect(state).toHaveLength(20);
+    expect(state[0].number).toBe(21);
+    expect(state.some(({ number }) => number === 1)).toBe(false);
+  });
+
+  it('removes a pull request', () => {
+    expect(
+      trackedPullRequests([{ number: 3700 }, { number: 3710 }], {
+        type: UPDATES_PULL_REQUEST_UNTRACKED,
+        payload: 3700,
+      })
+    ).toEqual([{ number: 3710 }]);
+  });
+
+  it('keeps what a failed read could not get, and takes a missing build', () => {
+    const listed = {
+      number: 3700,
+      pullRequest: { title: 'Old title', state: 'open' as const },
+      build: { version: '4.19.0-pr.3700.1' },
+    };
+    expect(
+      trackedPullRequests([listed], {
+        type: UPDATES_PULL_REQUEST_READ,
+        payload: { number: 3700, pullRequest: undefined, build: null },
+      })
+    ).toEqual([{ ...listed, build: null }]);
+  });
+
+  it('stops reading when the first read of a pull request fails', () => {
+    expect(
+      trackedPullRequests([{ number: 3700 }], {
+        type: UPDATES_PULL_REQUEST_READ,
+        payload: { number: 3700 },
+      })
+    ).toEqual([{ number: 3700, build: null }]);
+  });
+
+  it('never revives a removed pull request on a late read', () => {
+    expect(
+      trackedPullRequests([], {
+        type: UPDATES_PULL_REQUEST_READ,
+        payload: { number: 3700, build: null },
+      })
+    ).toEqual([]);
   });
 });

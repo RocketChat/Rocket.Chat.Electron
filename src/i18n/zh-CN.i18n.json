@@ -28,7 +28,10 @@
       "checkUpdates": "检查更新",
       "checkUpdatesOnStart": "启动时检查更新",
       "noUpdatesAvailable": "目前沒有可用的更新",
-      "copyright": "版权 {{copyright}}"
+      "copyright": "版权 {{copyright}}",
+      "updateChannel": {
+        "pullRequest": "拉取请求 #{{pr}}"
+      }
     },
     "addServer": {
       "title": "新增服务器",
@@ -206,6 +209,20 @@
         "title": "菜单栏中的未读数",
         "description": "在菜单栏图标旁显示未读提及的数量。"
       },
+      "pullRequestUpdates": {
+        "title": "从拉取请求更新",
+        "description": "将此应用更新到某个 Desktop 拉取请求的构建，并在拉取请求和正式版本之间切换，无需手动安装。切换可能会安装较旧的版本，而较旧的版本可能无法读取较新版本的数据。仅用于测试拉取请求。",
+        "unavailable": "不可用：此应用无法自行更新，或其更新由管理员管理。",
+        "placeholder": "拉取请求编号，例如 3700",
+        "add": "添加",
+        "reading": "正在读取拉取请求…",
+        "noBuild": "此平台尚无构建。",
+        "build": "构建 {{- version}}",
+        "buildAt": "构建 {{- version}}，构建于 {{- date}}",
+        "switch": "切换到此构建",
+        "current": "当前更新通道",
+        "remove": "从列表中移除"
+      },
       "uiPreview": {
         "title": "加载 Web 界面构建",
         "description": "在保留会话的情况下，用 Rocket.Chat Web 客户端的某个构建替代工作区自身的界面。请添加“develop”或 Rocket.Chat PR 编号（均从 ghcr.io 拉取），或已托管包的 URL，然后将其应用到工作区。刷新某个条目会检查是否有更新的构建，并重新加载正在使用它的工作区。",
@@ -236,6 +253,7 @@
       }
     },
     "sections": {
+      "experimental": "实验性功能",
       "uiPreview": "Web 界面预览"
     }
   },

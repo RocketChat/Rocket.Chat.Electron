@@ -15,18 +15,23 @@ export const getFailureBackoffMs = (consecutiveFailures: number): number =>
     UPDATE_CHECK_MAX_FAILURE_BACKOFF_MS
   );
 
+/** A pull request channel checks often: a new build lands 10 to 20 minutes after a push. */
+export const PULL_REQUEST_CHECK_INTERVAL_MS = 5 * 60 * 1000;
+
 export const getNextUpdateCheckDelayMs = (
   { lastAttemptAt, consecutiveFailures }: UpdateCheckHistory,
-  now: number
+  now: number,
+  intervalMs = UPDATE_CHECK_INTERVAL_MS
 ): number => {
   if (lastAttemptAt === null) {
     return 0;
   }
 
+  // A failure never waits longer than a success would.
   const wait =
     consecutiveFailures > 0
-      ? getFailureBackoffMs(consecutiveFailures)
-      : UPDATE_CHECK_INTERVAL_MS;
+      ? Math.min(getFailureBackoffMs(consecutiveFailures), intervalMs)
+      : intervalMs;
 
   // Clamped to `wait`: when the system clock moves backwards, the next check
   // must not slip further than one full wait.

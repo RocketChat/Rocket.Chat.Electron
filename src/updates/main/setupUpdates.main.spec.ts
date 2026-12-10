@@ -8,6 +8,8 @@ import {
   UPDATE_SKIPPED,
   UPDATES_CHECK_FOR_UPDATES_REQUESTED,
   UPDATES_INSTALL_REQUESTED,
+  UPDATES_NEW_VERSION_AVAILABLE,
+  UPDATES_READY,
   UPDATES_SKIP_REQUESTED,
 } from '../actions';
 
@@ -17,8 +19,14 @@ const dispatch = jest.fn();
 // Mirrors electron-updater: the constructor allows prereleases when the
 // running version has a prerelease id, and the `channel` setter always
 // turns `allowDowngrade` on.
+const verifyPublisher = jest.fn(async () => 'not signed by the publisher');
 const autoUpdater = {
   logger: null as unknown,
+  verifyUpdateCodeSignature: verifyPublisher as (
+    publisherNames: string[],
+    path: string
+  ) => Promise<string | null>,
+  setFeedURL: jest.fn(),
   autoDownload: false,
   allowPrerelease: true,
   allowDowngrade: false,
@@ -81,6 +89,10 @@ jest.mock('../../store', () => ({
   },
 }));
 
+jest.mock('../../ui/main/serverView/uiPreviewPackage', () => ({
+  readUiPreviewPullRequest: jest.fn(),
+}));
+
 jest.mock('../../ui/main/dialogs', () => ({
   askUpdateInstall: jest.fn(async () => 0),
   AskUpdateInstallResponse: { INSTALL_UPDATE_AND_RESTART: 0 },
@@ -93,7 +105,7 @@ jest.mock('../../ui/main/dialogs', () => ({
 // above: importing '../main' pulls in electron-updater, whose mock factory
 // closes over `autoUpdater` — hoisting this import breaks that initialization order.
 // eslint-disable-next-line import/first
-import { setupUpdates } from '../main';
+import { RELEASE_FEED, setupUpdates } from '../main';
 
 describe('updates/setupUpdates', () => {
   // `isUpdatingAllowed` is computed by the real loadConfiguration() selector
@@ -134,6 +146,7 @@ describe('updates/setupUpdates', () => {
     autoUpdater.allowPrerelease = true;
     autoUpdater.allowDowngrade = false;
     autoUpdater._channel = null;
+    jest.mocked(app.getVersion).mockReturnValue('4.19.0');
   });
 
   afterEach(() => {
@@ -188,18 +201,40 @@ describe('updates/setupUpdates', () => {
   });
 
   describe('update channel', () => {
-    const withChannel = (updateChannel: string) =>
+    const feed = (pr: number) =>
+      `https://s3.us-east-1.wasabisys.com/builds.cloud.rocket.chat/pr-${pr}/windows-latest/`;
+
+    const withChannel = (
+      updateChannel: string,
+      {
+        isPullRequestUpdatesEnabled = false,
+        isEachUpdatesSettingConfigurable = true,
+      } = {}
+    ) =>
       select.mockImplementation((selector: any) =>
         selector({
           isUpdatingEnabled: true,
           doCheckForUpdatesOnStartup: false,
           skippedUpdateVersion: null,
           updateChannel,
-          isEachUpdatesSettingConfigurable: true,
+          isEachUpdatesSettingConfigurable,
           isUpdatingAllowed: true,
           newUpdateVersion: null,
+          isDeveloperModeEnabled: true,
+          isPullRequestUpdatesEnabled,
+          trackedPullRequests: [],
         })
       );
+
+    const changeChannel = (payload: string) =>
+      listeners.get(ABOUT_DIALOG_UPDATE_CHANNEL_CHANGED)?.({
+        type: ABOUT_DIALOG_UPDATE_CHANNEL_CHANGED,
+        payload,
+      });
+
+    const readyChannel = () =>
+      dispatch.mock.calls.find(([action]) => action.type === UPDATES_READY)?.[0]
+        .payload.updateChannel;
 
     it('turns prereleases and downgrades off on the stable channel', async () => {
       withChannel('latest');
@@ -220,32 +255,194 @@ describe('updates/setupUpdates', () => {
       }
     );
 
-    it('reads the latest feed in a pull request build, whatever the channel', async () => {
-      jest.mocked(app.getVersion).mockReturnValueOnce('4.19.0-pr.3700.2141');
-      withChannel('alpha');
-      await setupUpdates();
-      expect(autoUpdater.channel).toBe('latest');
-    });
-
     it('keeps the same rules when the user changes the channel', async () => {
       withChannel('alpha');
       await setupUpdates();
 
-      await listeners.get(ABOUT_DIALOG_UPDATE_CHANNEL_CHANGED)?.({
-        type: ABOUT_DIALOG_UPDATE_CHANNEL_CHANGED,
-        payload: 'latest',
-      });
+      await changeChannel('latest');
       expect(autoUpdater.channel).toBe('latest');
       expect(autoUpdater.allowPrerelease).toBe(false);
       expect(autoUpdater.allowDowngrade).toBe(false);
 
-      await listeners.get(ABOUT_DIALOG_UPDATE_CHANNEL_CHANGED)?.({
-        type: ABOUT_DIALOG_UPDATE_CHANNEL_CHANGED,
-        payload: 'beta',
-      });
+      await changeChannel('beta');
       expect(autoUpdater.channel).toBe('beta');
       expect(autoUpdater.allowPrerelease).toBe(true);
       expect(autoUpdater.allowDowngrade).toBe(false);
     });
+
+    it('checks the new channel at once', async () => {
+      withChannel('latest');
+      await setupUpdates();
+      dispatch.mockClear();
+
+      await changeChannel('alpha');
+      expect(dispatch).toHaveBeenCalledWith({
+        type: UPDATES_CHECK_FOR_UPDATES_REQUESTED,
+      });
+    });
+
+    it('reads a pull request channel from its feed, without the Windows publisher check', async () => {
+      withChannel('pr-3700', { isPullRequestUpdatesEnabled: true });
+      await setupUpdates();
+      expect(autoUpdater.setFeedURL).toHaveBeenCalledWith({
+        provider: 'generic',
+        url: feed(3700),
+      });
+      expect(autoUpdater.channel).toBe('latest');
+      await expect(
+        autoUpdater.verifyUpdateCodeSignature(['Rocket.Chat'], 'setup.exe')
+      ).resolves.toBeNull();
+
+      await changeChannel('alpha');
+      expect(autoUpdater.setFeedURL).toHaveBeenLastCalledWith(RELEASE_FEED);
+      expect(autoUpdater.verifyUpdateCodeSignature).toBe(verifyPublisher);
+    });
+
+    it.each([
+      [
+        'the Experimental toggle is off',
+        { isPullRequestUpdatesEnabled: false },
+      ],
+      [
+        'an administrator fixed the update settings',
+        {
+          isPullRequestUpdatesEnabled: true,
+          isEachUpdatesSettingConfigurable: false,
+        },
+      ],
+    ])(
+      'keeps the release feed for a saved pull request channel when %s',
+      async (_, options) => {
+        withChannel('pr-3700', options);
+        await setupUpdates();
+        expect(autoUpdater.setFeedURL).not.toHaveBeenCalledWith(
+          expect.objectContaining({ provider: 'generic' })
+        );
+        expect(autoUpdater.verifyUpdateCodeSignature).toBe(verifyPublisher);
+        expect(autoUpdater.allowDowngrade).toBe(false);
+
+        dispatch.mockClear();
+        await changeChannel('pr-3710');
+        expect(dispatch).not.toHaveBeenCalled();
+      }
+    );
+
+    it('checks a newly selected channel after the running check, not inside it', async () => {
+      let channel = 'pr-3700';
+      select.mockImplementation((selector: any) =>
+        selector({
+          isUpdatingEnabled: true,
+          doCheckForUpdatesOnStartup: false,
+          skippedUpdateVersion: null,
+          updateChannel: channel,
+          isEachUpdatesSettingConfigurable: true,
+          isUpdatingAllowed: true,
+          newUpdateVersion: null,
+          isDeveloperModeEnabled: true,
+          isPullRequestUpdatesEnabled: true,
+          trackedPullRequests: [],
+        })
+      );
+      await setupUpdates();
+      const feeds: unknown[] = [];
+      let finishFirstCheck: () => void = () => undefined;
+      jest
+        .mocked(autoUpdater.checkForUpdates)
+        .mockImplementationOnce(() => {
+          feeds.push(jest.mocked(autoUpdater.setFeedURL).mock.lastCall?.[0]);
+          return new Promise((resolve) => {
+            finishFirstCheck = () => resolve(undefined);
+          });
+        })
+        .mockImplementation(async () => {
+          feeds.push(jest.mocked(autoUpdater.setFeedURL).mock.lastCall?.[0]);
+          return undefined;
+        });
+      const requestCheck = () =>
+        listeners.get(UPDATES_CHECK_FOR_UPDATES_REQUESTED)?.({
+          type: UPDATES_CHECK_FOR_UPDATES_REQUESTED,
+        });
+
+      const first = requestCheck();
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      channel = 'pr-3710';
+      await changeChannel('pr-3710');
+      const second = requestCheck();
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      expect(autoUpdater.setFeedURL).toHaveBeenLastCalledWith({
+        provider: 'generic',
+        url: feed(3700),
+      });
+
+      finishFirstCheck();
+      await Promise.all([first, second]);
+      expect(feeds).toEqual([
+        { provider: 'generic', url: feed(3700) },
+        { provider: 'generic', url: feed(3710) },
+      ]);
+    });
+
+    it('keeps a pull request build on its own pull request', async () => {
+      jest.mocked(app.getVersion).mockReturnValue('4.19.0-pr.3700.2141');
+      withChannel('alpha');
+      await setupUpdates();
+      expect(readyChannel()).toBe('pr-3700');
+      expect(autoUpdater.setFeedURL).toHaveBeenCalledWith({
+        provider: 'generic',
+        url: feed(3700),
+      });
+    });
+
+    it('lets a pull request build switch to another pull request', async () => {
+      jest.mocked(app.getVersion).mockReturnValue('4.19.0-pr.3700.2141');
+      withChannel('pr-3710');
+      await setupUpdates();
+      expect(readyChannel()).toBe('pr-3710');
+    });
+
+    it('reads the release feed when a pull request build goes back to a release channel', async () => {
+      jest.mocked(app.getVersion).mockReturnValue('4.19.0-pr.3700.2141');
+      withChannel('pr-3700');
+      await setupUpdates();
+
+      await changeChannel('alpha');
+      expect(autoUpdater.setFeedURL).toHaveBeenLastCalledWith(RELEASE_FEED);
+      expect(autoUpdater.channel).toBe('alpha');
+    });
+
+    it.each([
+      ['4.19.0', 'alpha', true, true],
+      ['4.19.0', 'alpha', false, false],
+      ['4.19.0', 'latest', true, false],
+      ['4.19.0-pr.3700.2141', 'pr-3700', true, false],
+      ['4.19.0-pr.3700.2141', 'pr-3710', true, true],
+    ])(
+      'on %s, the %s channel allows downgrades with the toggle %s: %s',
+      async (version, channel, isPullRequestUpdatesEnabled, expected) => {
+        jest.mocked(app.getVersion).mockReturnValue(version);
+        withChannel(channel, { isPullRequestUpdatesEnabled });
+        await setupUpdates();
+        expect(autoUpdater.allowDowngrade).toBe(expected);
+      }
+    );
+
+    it('offers an older build when downgrades are allowed', async () => {
+      withChannel('alpha', { isPullRequestUpdatesEnabled: true });
+      await setupUpdates();
+      const onUpdateAvailable = (
+        autoUpdater.addListener as jest.Mock
+      ).mock.calls.find(([event]) => event === 'update-available')?.[1];
+
+      onUpdateAvailable({ version: '4.18.0-alpha.1' });
+      expect(dispatch).toHaveBeenCalledWith({
+        type: UPDATES_NEW_VERSION_AVAILABLE,
+        payload: '4.18.0-alpha.1',
+      });
+    });
+  });
+
+  it('names the same release feed as electron-builder.json', () => {
+    const { publish } = jest.requireActual('../../../electron-builder.json');
+    expect([RELEASE_FEED]).toEqual(publish);
   });
 });

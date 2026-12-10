@@ -35,7 +35,8 @@
         "label": "Canal de actualización",
         "latest": "Estable",
         "beta": "Beta",
-        "alpha": "Alfa (Experimental)"
+        "alpha": "Alfa (Experimental)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -333,6 +334,20 @@
         "light": "Claro",
         "dark": "Oscuro"
       },
+      "pullRequestUpdates": {
+        "title": "Actualizaciones desde pull requests",
+        "description": "Actualiza esta aplicación a la compilación de un pull request de Desktop y cambia entre pull requests y versiones publicadas sin instalar a mano. Un cambio puede instalar una versión anterior, y una versión anterior puede no poder leer los datos de una más reciente. Úsalo solo para probar pull requests.",
+        "unavailable": "No disponible: esta aplicación no puede actualizarse sola o un administrador gestiona sus actualizaciones.",
+        "placeholder": "Número de pull request, por ejemplo 3700",
+        "add": "Añadir",
+        "reading": "Leyendo el pull request…",
+        "noBuild": "Aún no hay compilación para esta plataforma.",
+        "build": "Compilación {{- version}}",
+        "buildAt": "Compilación {{- version}}, compilada el {{- date}}",
+        "switch": "Cambiar a esta compilación",
+        "current": "Canal de actualización actual",
+        "remove": "Quitar de la lista"
+      },
       "uiPreview": {
         "title": "Cargar una compilación de la UI web",
         "description": "Ejecuta una compilación del cliente web de Rocket.Chat en lugar de la UI propia de un espacio de trabajo, manteniendo tu sesión. Añade \"develop\" o un número de PR de Rocket.Chat (ambos descargados de ghcr.io), o la URL de un bundle servido, y luego aplícalo a un espacio de trabajo. Actualizar una entrada busca una compilación más reciente y recarga los espacios de trabajo que la usan.",
@@ -363,6 +378,7 @@
       }
     },
     "sections": {
+      "experimental": "Experimental",
       "uiPreview": "Vista previa de la UI web"
     }
   },

@@ -22,8 +22,14 @@ import {
   UPDATES_UPDATE_DOWNLOADED,
   UPDATE_SKIPPED,
   UPDATES_CHANNEL_CHANGED,
+  UPDATES_PULL_REQUEST_READ,
+  UPDATES_PULL_REQUEST_TRACKED,
+  UPDATES_PULL_REQUEST_UNTRACKED,
+  UPDATES_PULL_REQUEST_UPDATES_TOGGLED,
 } from './actions';
+import { isPullRequestNumber } from './common';
 import type {
+  TrackedPullRequest,
   UpdateCheckStatus,
   UpdateDownloadStatus,
   UpdateStore,
@@ -405,6 +411,92 @@ export const updateChannel: Reducer<string, UpdateChannelAction> = (
     case APP_SETTINGS_LOADED: {
       const { updateChannel = state } = action.payload;
       return updateChannel;
+    }
+
+    default:
+      return state;
+  }
+};
+
+type IsPullRequestUpdatesEnabledAction =
+  | ActionOf<typeof UPDATES_PULL_REQUEST_UPDATES_TOGGLED>
+  | ActionOf<typeof APP_SETTINGS_LOADED>;
+
+/**
+ * The Experimental toggle. With it on, Settings lists pull request channels
+ * and a channel switch may install an older build.
+ */
+export const isPullRequestUpdatesEnabled: Reducer<
+  boolean,
+  IsPullRequestUpdatesEnabledAction
+> = (state = false, action) => {
+  switch (action.type) {
+    case UPDATES_PULL_REQUEST_UPDATES_TOGGLED:
+      return action.payload;
+
+    case APP_SETTINGS_LOADED: {
+      const { isPullRequestUpdatesEnabled = state } = action.payload;
+      return isPullRequestUpdatesEnabled;
+    }
+
+    default:
+      return state;
+  }
+};
+
+type TrackedPullRequestsAction =
+  | ActionOf<typeof UPDATES_PULL_REQUEST_TRACKED>
+  | ActionOf<typeof UPDATES_PULL_REQUEST_UNTRACKED>
+  | ActionOf<typeof UPDATES_PULL_REQUEST_READ>
+  | ActionOf<typeof APP_SETTINGS_LOADED>;
+
+// Bounds the persisted list; adding past it drops the entry added longest ago.
+const maxTrackedPullRequests = 20;
+
+// A read that could not reach GitHub or the feed keeps what the entry showed.
+// A first read that failed shows "No build", so the row stops "Reading".
+const mergeRead = (
+  listed: TrackedPullRequest,
+  read: TrackedPullRequest
+): TrackedPullRequest => ({
+  number: listed.number,
+  pullRequest: read.pullRequest ?? listed.pullRequest,
+  build: read.build === undefined ? listed.build ?? null : read.build,
+});
+
+/** The pull requests listed in Settings, newest addition first. */
+export const trackedPullRequests: Reducer<
+  TrackedPullRequest[],
+  TrackedPullRequestsAction
+> = (state = [], action) => {
+  switch (action.type) {
+    case UPDATES_PULL_REQUEST_TRACKED: {
+      const pr = action.payload;
+      if (!isPullRequestNumber(pr)) {
+        return state;
+      }
+
+      const listed = state.find(({ number }) => number === pr);
+      return [
+        listed ?? { number: pr },
+        ...state.filter(({ number }) => number !== pr),
+      ].slice(0, maxTrackedPullRequests);
+    }
+
+    case UPDATES_PULL_REQUEST_UNTRACKED:
+      return state.filter(({ number }) => number !== action.payload);
+
+    // In place, and only for a listed entry, so a late read never revives one.
+    case UPDATES_PULL_REQUEST_READ:
+      return state.map((listed) =>
+        listed.number === action.payload.number
+          ? mergeRead(listed, action.payload)
+          : listed
+      );
+
+    case APP_SETTINGS_LOADED: {
+      const { trackedPullRequests = state } = action.payload;
+      return trackedPullRequests;
     }
 
     default:

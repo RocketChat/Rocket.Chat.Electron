@@ -3,7 +3,9 @@ import { useLocalStorage } from '@rocket.chat/fuselage-hooks';
 import type { ChangeEvent } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSelector } from 'react-redux';
 
+import type { RootState } from '../store/rootReducer';
 import TooltipProvider from '../ui/components/utils/TooltipProvider';
 import { WindowToolbar } from '../ui/windowChrome/WindowToolbar';
 import type { PaletteTheme } from '../ui/windowChrome/appearance';
@@ -68,9 +70,20 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
     []
   );
 
-  // Every section is listed: the parts that are developer-only live inside
-  // Advanced, which hides them itself.
-  const availableSections = SETTINGS_SECTIONS;
+  const isDeveloperModeEnabled = useSelector(
+    ({ isDeveloperModeEnabled }: RootState) => isDeveloperModeEnabled
+  );
+
+  // Experimental features get their own section, out of sight unless in
+  // Developer Mode. Other developer-only settings live inside Advanced, which
+  // hides them itself.
+  const availableSections = useMemo(
+    () =>
+      SETTINGS_SECTIONS.filter(
+        ({ isDeveloperOnly }) => !isDeveloperOnly || isDeveloperModeEnabled
+      ),
+    [isDeveloperModeEnabled]
+  );
 
   /**
    * A section survives the search if its own name matches, or if any setting it

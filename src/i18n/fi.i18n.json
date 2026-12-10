@@ -35,7 +35,8 @@
         "label": "Päivityskanava",
         "latest": "Vakaa",
         "beta": "Beta",
-        "alpha": "Alpha (Kokeellinen)"
+        "alpha": "Alpha (Kokeellinen)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -308,6 +309,20 @@
         "light": "Vaalea",
         "dark": "Tumma"
       },
+      "pullRequestUpdates": {
+        "title": "Päivitykset pull requesteista",
+        "description": "Päivitä tämä sovellus Desktopin pull requestin koontiversioon ja vaihda pull requestien ja julkaisujen välillä ilman käsin asentamista. Vaihto voi asentaa vanhemman version, eikä vanhempi versio välttämättä pysty lukemaan uudemman version tietoja. Käytä tätä vain pull requestien testaamiseen.",
+        "unavailable": "Ei käytettävissä: tämä sovellus ei voi päivittää itseään, tai järjestelmänvalvoja hallitsee sen päivityksiä.",
+        "placeholder": "Pull requestin numero, esimerkiksi 3700",
+        "add": "Lisää",
+        "reading": "Luetaan pull requestia…",
+        "noBuild": "Tälle alustalle ei ole vielä koontiversiota.",
+        "build": "Koontiversio {{- version}}",
+        "buildAt": "Koontiversio {{- version}}, koottu {{- date}}",
+        "switch": "Vaihda tähän koontiversioon",
+        "current": "Nykyinen päivityskanava",
+        "remove": "Poista luettelosta"
+      },
       "uiPreview": {
         "title": "Lataa verkkokäyttöliittymän koontiversio",
         "description": "Suorittaa Rocket.Chat-verkkoasiakkaan koontiversion työtilan oman käyttöliittymän sijaan istuntosi säilyttäen. Lisää \"develop\" tai Rocket.Chatin PR-numero (molemmat haetaan ghcr.io:sta) tai tarjoillun paketin URL-osoite ja ota se sitten käyttöön työtilassa. Kohteen päivittäminen etsii uudemman koontiversion ja lataa uudelleen työtilat, jotka käyttävät sitä.",
@@ -338,6 +353,7 @@
       }
     },
     "sections": {
+      "experimental": "Kokeellinen",
       "uiPreview": "Verkkokäyttöliittymän esikatselu"
     }
   },

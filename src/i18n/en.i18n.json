@@ -39,7 +39,8 @@
         "description": "Which release stream this app updates from.",
         "latest": "Stable",
         "beta": "Beta",
-        "alpha": "Alpha (Experimental)"
+        "alpha": "Alpha (Experimental)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -343,6 +344,7 @@
       "telephony": "Telephony",
       "videoCalls": "Video calls",
       "advanced": "Advanced",
+      "experimental": "Experimental",
       "uiPreview": "Web UI preview"
     },
     "options": {
@@ -491,6 +493,20 @@
       "e2ePdfPreviewSizeLimit": {
         "title": "PDF preview size limit in encrypted rooms (MB)",
         "description": "Encrypted files are loaded into memory for previews. Files larger than this limit will be downloaded directly."
+      },
+      "pullRequestUpdates": {
+        "title": "Updates from pull requests",
+        "description": "Update this app to the build of a Desktop pull request, and switch between pull requests and releases without installing by hand. A switch can install an older version, and an older version can fail to read the data of a newer one. Use it only to test pull requests.",
+        "unavailable": "Not available: this app cannot update itself, or an administrator manages its updates.",
+        "placeholder": "Pull request number, for example 3700",
+        "add": "Add",
+        "reading": "Reading the pull request…",
+        "noBuild": "No build for this platform yet.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, built {{- date}}",
+        "switch": "Switch to this build",
+        "current": "Current update channel",
+        "remove": "Remove from the list"
       },
       "uiPreview": {
         "title": "Load a web UI build",

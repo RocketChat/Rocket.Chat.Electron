@@ -33,7 +33,8 @@
         "label": "Kanał aktualizacji",
         "latest": "Stabilny",
         "beta": "Beta",
-        "alpha": "Alfa (Eksperymentalny)"
+        "alpha": "Alfa (Eksperymentalny)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -180,6 +181,20 @@
         "light": "Jasny",
         "dark": "Ciemny"
       },
+      "pullRequestUpdates": {
+        "title": "Aktualizacje z pull requestów",
+        "description": "Aktualizuje tę aplikację do kompilacji pull requesta aplikacji Desktop i pozwala przełączać się między pull requestami a wydaniami bez ręcznej instalacji. Przełączenie może zainstalować starszą wersję, a starsza wersja może nie odczytać danych nowszej. Używaj tego tylko do testowania pull requestów.",
+        "unavailable": "Niedostępne: ta aplikacja nie może sama się aktualizować lub jej aktualizacjami zarządza administrator.",
+        "placeholder": "Numer pull requesta, na przykład 3700",
+        "add": "Dodaj",
+        "reading": "Odczytywanie pull requesta…",
+        "noBuild": "Brak jeszcze kompilacji dla tej platformy.",
+        "build": "Kompilacja {{- version}}",
+        "buildAt": "Kompilacja {{- version}}, zbudowano {{- date}}",
+        "switch": "Przełącz na tę kompilację",
+        "current": "Bieżący kanał aktualizacji",
+        "remove": "Usuń z listy"
+      },
       "uiPreview": {
         "title": "Wczytaj kompilację interfejsu webowego",
         "description": "Uruchamia kompilację klienta webowego Rocket.Chat zamiast własnego interfejsu przestrzeni roboczej, zachowując Twoją sesję. Dodaj „develop” lub numer PR Rocket.Chat (oba pobierane z ghcr.io) albo adres URL udostępnianego pakietu, a następnie zastosuj go w przestrzeni roboczej. Odświeżenie pozycji sprawdza, czy jest nowsza kompilacja, i przeładowuje przestrzenie robocze, które jej używają.",
@@ -210,6 +225,7 @@
       }
     },
     "sections": {
+      "experimental": "Eksperymentalne",
       "uiPreview": "Podgląd interfejsu webowego"
     }
   },

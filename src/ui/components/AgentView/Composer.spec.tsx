@@ -2,7 +2,13 @@ import { createRef } from 'react';
 
 import type { AgentProvider } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
-import { fireEvent, renderWithStore, screen } from '../../test-utils';
+import {
+  createEvent,
+  fireEvent,
+  renderWithStore,
+  screen,
+  waitFor,
+} from '../../test-utils';
 import { Composer } from './Composer';
 
 jest.mock('react-i18next', () => ({
@@ -25,6 +31,11 @@ jest.mock('@rocket.chat/fuselage', () => ({
 
 jest.mock('../../../ipc/renderer', () => ({
   invoke: jest.fn(() => Promise.resolve([])),
+}));
+
+jest.mock('./attachments', () => ({
+  ...jest.requireActual('./attachments'),
+  readAttachment: async () => 'data:image/png;base64,BBBB',
 }));
 
 // The gallery needs a real layout; the spec checks only when it opens.
@@ -170,7 +181,39 @@ describe('Composer message tools', () => {
   });
 });
 
+// jsdom's DragEvent takes no plain dataTransfer object.
+const drop = (types: string[], files: File[]) => {
+  const input = screen.getByRole('combobox');
+  const event = createEvent.drop(input);
+  Object.defineProperty(event, 'dataTransfer', { value: { types, files } });
+  return fireEvent(input, event);
+};
+
 describe('Composer attached images', () => {
+  it('lets dropped text go into the input', () => {
+    renderComposer('');
+    expect(drop(['text/plain'], [])).toBe(true);
+  });
+
+  it('keeps the image limit when another attach finished first', async () => {
+    const onImagesChange = jest.fn();
+    renderComposer('', jest.fn(), 'claude', {
+      images: Array(8).fill('data:image/png;base64,AAAA'),
+      onImagesChange,
+    });
+    const files = [1, 2].map(
+      (n) => new File(['x'], `${n}.png`, { type: 'image/png' })
+    );
+    drop(['Files'], files);
+    await waitFor(() => expect(onImagesChange).toHaveBeenCalled());
+    const update = onImagesChange.mock.calls[0][0] as (
+      images: string[]
+    ) => string[];
+    expect(update(Array(9).fill('data:image/png;base64,AAAA'))).toHaveLength(
+      10
+    );
+  });
+
   it('removes an image without opening it', () => {
     const onImagesChange = jest.fn();
     renderComposer('', jest.fn(), 'claude', {

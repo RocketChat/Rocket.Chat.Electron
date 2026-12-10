@@ -183,7 +183,11 @@ export const Composer = ({
     const added = read.flatMap((result) =>
       result.status === 'fulfilled' ? [result.value] : []
     );
-    if (added.length) onImagesChange((current) => [...current, ...added]);
+    // Another attach can finish first: the limit holds on the list as it is then.
+    if (added.length)
+      onImagesChange((current) =>
+        [...current, ...added].slice(0, MAX_PROMPT_IMAGES)
+      );
   };
 
   const handlePaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
@@ -200,7 +204,8 @@ export const Composer = ({
   };
 
   const handleDrop = (event: DragEvent) => {
-    if (disabled) return;
+    // Dropped text goes into the input as the browser does it.
+    if (disabled || !event.dataTransfer.types.includes('Files')) return;
     event.preventDefault();
     const files = [...event.dataTransfer.files];
     if (imageFiles(files).length < files.length) {

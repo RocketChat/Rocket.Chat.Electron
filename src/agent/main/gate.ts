@@ -1390,8 +1390,18 @@ export const createCoreMcpUpstream = ({
     if (text.trimStart().startsWith('{'))
       return JSON.parse(text) as JsonRpcResponse;
     // An SSE stream can carry notifications before the reply: take the event with the request's id.
-    const reply = [...text.matchAll(/^data:\s?(.*)$/gm)]
-      .map(([, data]) => JSON.parse(data) as JsonRpcResponse)
+    // The data lines of one event join with a line break.
+    const reply = text
+      .split(/\r?\n\r?\n/)
+      .map((event) =>
+        event
+          .split(/\r?\n/)
+          .filter((line) => line.startsWith('data:'))
+          .map((line) => line.replace(/^data: ?/, ''))
+          .join('\n')
+      )
+      .filter(Boolean)
+      .map((data) => JSON.parse(data) as JsonRpcResponse)
       .find((event) => event.id === message.id);
     if (!reply) throw new Error('The workspace sent no reply to the request.');
     return reply;

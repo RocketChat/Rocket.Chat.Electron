@@ -1131,6 +1131,23 @@ describe('createCoreMcpUpstream', () => {
     ).resolves.toEqual({ jsonrpc: '2.0', id: 1, result });
   });
 
+  it('joins the data lines of one SSE event', async () => {
+    const fetchImpl = async () =>
+      new Response(
+        'event: message\ndata: {"jsonrpc":"2.0",\ndata: "id":3,"result":{}}\n\n'
+      );
+    const upstream = createCoreMcpUpstream({
+      workspaceUrl: WORKSPACE,
+      userId: 'U',
+      token: 'T',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    await expect(
+      upstream({ jsonrpc: '2.0', id: 3, method: 'ping' })
+    ).resolves.toEqual({ jsonrpc: '2.0', id: 3, result: {} });
+  });
+
   it('takes the reply, not a notification sent before it on the stream', async () => {
     const fetchImpl = async () =>
       new Response(

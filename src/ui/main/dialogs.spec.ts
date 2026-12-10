@@ -144,9 +144,14 @@ describe('ui/main/dialogs', () => {
     );
   });
 
-  it('warns about invalid server URLs by throwing', async () => {
-    expect(() => warnAboutInvalidServerUrl('x', 'y')).toThrow(
-      'not implemented'
+  it('warns about an invalid server URL with an error dialog', async () => {
+    showMessageBox.mockResolvedValue({ response: 0, checkboxChecked: false });
+    await expect(
+      warnAboutInvalidServerUrl('https://bad.example', 'offline')
+    ).resolves.toBeUndefined();
+    expect(showMessageBox).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ type: 'error', detail: 'offline' })
     );
   });
 

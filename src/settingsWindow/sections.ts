@@ -120,6 +120,8 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       'settings.options.agentWorkingFolder',
       'settings.options.agentCodeFolders',
       'settings.options.agentStarterPrompts',
+      'settings.options.agentDraftTool',
+      'settings.options.agentSendTool',
     ],
     isDeveloperOnly: true,
     Component: AgentSection,

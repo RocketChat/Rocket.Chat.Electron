@@ -1305,9 +1305,6 @@
       "unreadable": "Der Agent liest nur Bilder. Eine oder mehrere Dateien wurden nicht hinzugefügt.",
       "tooMany": "Eine Nachricht kann bis zu {{count}} Bilder enthalten."
     },
-    "config": {
-      "title": "Modell und Aufwand"
-    },
     "runtimeMode": {
       "title": "Zugriff",
       "approval-required": {

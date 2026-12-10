@@ -392,7 +392,6 @@ export type { ParsedLink } from '../servers/messageLinks';
 export {
   findWorkspaceOf,
   linkForContextMenu,
-  MESSAGE_ELEMENT,
   parseWorkspaceLink,
 } from '../servers/messageLinks';
 

@@ -1,4 +1,4 @@
-import { MESSAGE_ELEMENT } from '../../../agent/common';
+import { MESSAGE_ELEMENT } from '../../../servers/messageLinks';
 
 // The DOM shape of the web client 8.x: an image in a message carries the file ID.
 const message = () => {

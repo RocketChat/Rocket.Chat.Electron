@@ -46,6 +46,9 @@ Packaged app commands (--remote-debugging-port, default port 9222):
 Options:
   --port <n>      CDP port (default 9339 or 9222, see above).
   --timeout <ms>  Time limit for each command (default 30000).
+  --pid <n>       Dev app commands: run only when the main process on the
+                  port has this PID. Use it with an app you started, so a
+                  command never reaches another app that holds the port.
   --main-world    frame: use the page's own world (page globals).
   -h, --help      Show this help.
   --              Stop option parsing (for an expression that starts with --).
@@ -80,6 +83,7 @@ const print = (value) => {
 const parseArgs = (argv) => {
   const options = {
     port: null,
+    pid: null,
     timeout: 30000,
     help: false,
     mainWorld: false,
@@ -99,7 +103,7 @@ const parseArgs = (argv) => {
       options.mainWorld = true;
       continue;
     }
-    const match = /^--(port|timeout)(?:=(.*))?$/.exec(arg);
+    const match = /^--(port|timeout|pid)(?:=(.*))?$/.exec(arg);
     if (match) {
       const raw = match[2] ?? argv[++i];
       const value = Number(raw);
@@ -816,6 +820,9 @@ const run = async () => {
   need(args, ...commands[command]);
   const packaged = ['targets', 'eval', 'frame'].includes(command);
   options.port ??= packaged ? 9222 : 9339;
+  if (packaged && options.pid !== null) {
+    throw new CliError('--pid works only with the dev app commands.', 2);
+  }
 
   if (command === 'targets') {
     for (const target of await listTargets(options.port)) {
@@ -845,6 +852,16 @@ const run = async () => {
       )
     : await openSession(options.port, options.timeout);
   try {
+    // Electron keeps running when its --inspect port is taken, so the port
+    // can belong to another app.
+    if (options.pid !== null) {
+      const pid = await session.evaluate(wrapMain('return process.pid;'));
+      if (pid !== options.pid) {
+        throw new CliError(
+          `Port ${options.port} belongs to process ${pid}, not ${options.pid}. The command did not run.`
+        );
+      }
+    }
     switch (command) {
       case 'main':
         print(await session.evaluate(wrapMain(args[0])));

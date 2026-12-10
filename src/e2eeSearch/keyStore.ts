@@ -85,7 +85,6 @@ type KeyStore = {
   // True when `key.bin` holds an index key sealed by a wrap key, or when the
   // keychain cannot tell. Only the keychain is used, never a wrap key.
   isSealed(): Promise<boolean>;
-  remove(): Promise<void>;
 };
 
 type KeyStoreOptions = {
@@ -360,10 +359,6 @@ export const createKeyStore = ({
         },
         () => true
       );
-    },
-
-    async remove() {
-      await rm(keyFile, { force: true });
     },
   };
 };

@@ -852,17 +852,4 @@ describe('e2eeSearch key store', () => {
       expect(keys[0].every((byte) => byte === 0)).toBe(true);
     });
   });
-
-  it('removes the key file', async () => {
-    const store = createKeyStore({
-      dir,
-      safeStorage: fakeSafeStorage(),
-      platform: 'darwin',
-    });
-    await store.load();
-    await store.remove();
-    await store.remove();
-
-    expect(await readdir(dir)).toEqual([]);
-  });
 });

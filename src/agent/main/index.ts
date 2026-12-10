@@ -1153,7 +1153,7 @@ export const setupAgent = () => {
   // A quit that a window cancels fires before-quit again, so this waits for the quit to happen.
   app.once('will-quit', () => {
     isQuitting = true;
-    // The agents record their last entries before the store closes.
+    // The store closes once the agents are stopped; an entry that comes later is repaired at the next start.
     void Promise.resolve(manager?.closeAll()).finally(() => store?.close());
   });
 };

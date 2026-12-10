@@ -186,11 +186,14 @@ export const setupNavigation = async (): Promise<void> => {
 
       const servers = select(({ servers }) => servers);
 
-      for (const server of servers) {
-        const { host: serverHost, username, password } = new URL(server.url);
-        const requestHost = new URL(authenticationResponseDetails.url).host;
+      // Origin, not host: an http:// challenge on the same host must never
+      // receive the password of an https:// server.
+      const requestOrigin = new URL(authenticationResponseDetails.url).origin;
 
-        if (serverHost !== requestHost || !username) {
+      for (const server of servers) {
+        const { origin, username, password } = new URL(server.url);
+
+        if (origin !== requestOrigin || !username) {
           continue;
         }
 

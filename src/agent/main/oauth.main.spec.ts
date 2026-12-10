@@ -47,7 +47,8 @@ describe('discoverOAuth', () => {
       String(url) ===
       'https://chat.example.com/.well-known/oauth-authorization-server'
         ? json(metadata())
-        : new Response('', { status: 404 })
+        : // A workspace answers an unknown path with its web app page.
+          new Response('<!DOCTYPE html>', { status: 200 })
     );
     await discoverOAuth(
       `${WORKSPACE}/chat`,
@@ -70,6 +71,17 @@ describe('discoverOAuth', () => {
 
   it('tells the user what the workspace needs when it has no OAuth', async () => {
     const fetchImpl = jest.fn(async () => new Response('', { status: 404 }));
+    await expect(
+      discoverOAuth(WORKSPACE, fetchImpl as unknown as typeof fetch)
+    ).rejects.toThrow(/MCP on/);
+  });
+});
+
+describe('discoverOAuth without the document', () => {
+  it('reads the web app page that a workspace sends instead as no OAuth', async () => {
+    const fetchImpl = jest.fn(
+      async () => new Response('<!DOCTYPE html>', { status: 200 })
+    );
     await expect(
       discoverOAuth(WORKSPACE, fetchImpl as unknown as typeof fetch)
     ).rejects.toThrow(/MCP on/);

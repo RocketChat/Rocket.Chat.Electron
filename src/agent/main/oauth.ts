@@ -82,7 +82,12 @@ export const discoverOAuth = async (
   for (const url of new Set(candidates.map(({ href }) => href))) {
     const response = await fetchImpl(url, { redirect: 'error' });
     if (!response.ok) continue;
-    const metadata = (await response.json()) as Record<string, unknown>;
+    // A workspace without the document answers with its web app page, also with 200.
+    const metadata = (await response.json().catch(() => null)) as Record<
+      string,
+      unknown
+    > | null;
+    if (!metadata) continue;
     const endpoints = {
       authorizationEndpoint: metadata.authorization_endpoint,
       tokenEndpoint: metadata.token_endpoint,

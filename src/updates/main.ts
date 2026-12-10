@@ -564,6 +564,7 @@ const checkForUpdatesWithRetry = async (attempt = 0): Promise<void> => {
 };
 
 let pendingUpdateCheck: Promise<void> | null = null;
+let pendingCheckChannel: string | null = null;
 
 /**
  * Starts a retried update check, or joins the one already running — a manual
@@ -571,9 +572,17 @@ let pendingUpdateCheck: Promise<void> | null = null;
  * second ladder (and its error-suppression flag) against the first.
  */
 const requestUpdateCheck = (): Promise<void> => {
+  const channel = select(({ updateChannel }) => updateChannel);
+  // A running check keeps the feed it started with, so a check of another
+  // channel waits for it and does not join it.
+  if (pendingUpdateCheck && pendingCheckChannel !== channel) {
+    return pendingUpdateCheck.then(requestUpdateCheck, requestUpdateCheck);
+  }
+
   // The Experimental toggle and Developer Mode can change between checks.
-  applyUpdateChannel(select(({ updateChannel }) => updateChannel));
+  applyUpdateChannel(channel);
   if (!pendingUpdateCheck) {
+    pendingCheckChannel = channel;
     pendingUpdateCheck = checkForUpdatesWithRetry().finally(() => {
       pendingUpdateCheck = null;
     });
@@ -592,10 +601,9 @@ const automaticCheckHistory: UpdateCheckHistory = {
 };
 let automaticCheckTimer: ReturnType<typeof setTimeout> | null = null;
 
-/** The updater reads a pull request feed: a chosen pull request channel. */
-const isOnPullRequestFeed = (): boolean =>
-  parsePullRequestChannel(select(({ updateChannel }) => updateChannel)) !==
-  null;
+// The feed in use, not the saved channel: a pull request channel that is
+// turned off reads the release feed.
+const isOnPullRequestFeed = (): boolean => isPullRequestFeedSet;
 
 const nextAutomaticCheckDelayMs = (): number =>
   getNextUpdateCheckDelayMs(
@@ -896,10 +904,17 @@ const setWindowsPublisherCheck = (isEnabled: boolean): void => {
     : async () => null;
 };
 
-const isPullRequestUpdatesActive = (): boolean =>
+// An administrator who fixes the update settings turns pull request channels off.
+const canUsePullRequestChannels = (): boolean =>
   select(
-    ({ isDeveloperModeEnabled, isPullRequestUpdatesEnabled }) =>
-      isDeveloperModeEnabled && isPullRequestUpdatesEnabled
+    ({
+      isDeveloperModeEnabled,
+      isPullRequestUpdatesEnabled,
+      isEachUpdatesSettingConfigurable,
+    }) =>
+      isDeveloperModeEnabled &&
+      isPullRequestUpdatesEnabled &&
+      isEachUpdatesSettingConfigurable
   );
 
 // electron-updater allows prereleases whenever the running version has a
@@ -907,7 +922,12 @@ const isPullRequestUpdatesActive = (): boolean =>
 // release. Its `channel` setter also turns downgrades on, which would offer
 // that alpha build the previous stable. Set all three together.
 const applyUpdateChannel = (channel: string): void => {
-  const pr = parsePullRequestChannel(channel);
+  const requested = parsePullRequestChannel(channel);
+  // A pull request build installed by hand keeps its own feed.
+  const pr =
+    canUsePullRequestChannels() || channel === getBuildChannel(app.getVersion())
+      ? requested
+      : null;
 
   if (pr !== null) {
     autoUpdater.setFeedURL({
@@ -923,13 +943,13 @@ const applyUpdateChannel = (channel: string): void => {
   setWindowsPublisherCheck(pr === null);
 
   // A pull request feed has only `latest` files.
-  autoUpdater.channel = pr === null ? channel : 'latest';
+  autoUpdater.channel = requested === null ? channel : 'latest';
   autoUpdater.allowPrerelease = channel === 'alpha' || channel === 'beta';
   // With the Experimental toggle on, switching to another channel installs
   // its newest build even when it is older. Once it runs, only newer builds
   // install again.
   autoUpdater.allowDowngrade =
-    isPullRequestUpdatesActive() &&
+    canUsePullRequestChannels() &&
     channel !== getBuildChannel(app.getVersion());
 };
 
@@ -1037,12 +1057,23 @@ export const setupUpdates = async (): Promise<void> => {
 
   listen(ABOUT_DIALOG_UPDATE_CHANNEL_CHANGED, async (action) => {
     const newChannel = action.payload;
-    applyUpdateChannel(newChannel);
+    if (
+      parsePullRequestChannel(newChannel) !== null &&
+      !canUsePullRequestChannels()
+    ) {
+      return;
+    }
 
     dispatch({
       type: UPDATES_CHANNEL_CHANGED,
       payload: newChannel,
     });
+
+    // A running check keeps its feed; requestUpdateCheck applies the channel
+    // after it.
+    if (!pendingUpdateCheck) {
+      applyUpdateChannel(newChannel);
+    }
 
     // Check the new channel at once, then at its own interval.
     automaticCheckHistory.lastAttemptAt = Date.now();

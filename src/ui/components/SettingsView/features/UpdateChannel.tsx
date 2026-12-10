@@ -34,7 +34,11 @@ export const UpdateChannel = (props: UpdateChannelProps) => {
     ({ updateChannel }: RootState) => updateChannel
   );
   const isPullRequestUpdatesEnabled = useSelector(
-    ({ isPullRequestUpdatesEnabled }: RootState) => isPullRequestUpdatesEnabled
+    ({
+      isPullRequestUpdatesEnabled,
+      isEachUpdatesSettingConfigurable,
+    }: RootState) =>
+      isPullRequestUpdatesEnabled && isEachUpdatesSettingConfigurable
   );
   const trackedPullRequests = useSelector(
     ({ trackedPullRequests }: RootState) => trackedPullRequests

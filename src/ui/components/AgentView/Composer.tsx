@@ -137,6 +137,8 @@ export const Composer = ({
   const pendingCaret = useRef<number | null>(null);
   // The text ArrowUp put back, until the user changes it; ArrowDown then empties the composer.
   const recalled = useRef<string | null>(null);
+  const imageCount = useRef(images.length);
+  imageCount.current = images.length;
   const [viewing, setViewing] = useState<number | null>(null);
   // An image removed while it shows closes the viewer, so a later image does not reopen it.
   if (viewing !== null && viewing >= images.length) setViewing(null);
@@ -171,9 +173,6 @@ export const Composer = ({
 
   const attach = async (files: File[]) => {
     const room = MAX_PROMPT_IMAGES - images.length;
-    if (files.length > room) {
-      onError(t('agent.attachment.tooMany', { count: MAX_PROMPT_IMAGES }));
-    }
     const read = await Promise.allSettled(
       files.slice(0, Math.max(0, room)).map(readAttachment)
     );
@@ -183,7 +182,13 @@ export const Composer = ({
     const added = read.flatMap((result) =>
       result.status === 'fulfilled' ? [result.value] : []
     );
-    // Another attach can finish first: the limit holds on the list as it is then.
+    // Another attach can finish first, so the limit is checked on the list as it is now.
+    if (
+      files.length > room ||
+      added.length > MAX_PROMPT_IMAGES - imageCount.current
+    ) {
+      onError(t('agent.attachment.tooMany', { count: MAX_PROMPT_IMAGES }));
+    }
     if (added.length)
       onImagesChange((current) =>
         [...current, ...added].slice(0, MAX_PROMPT_IMAGES)

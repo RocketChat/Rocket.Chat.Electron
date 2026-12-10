@@ -197,15 +197,20 @@ describe('Composer attached images', () => {
 
   it('keeps the image limit when another attach finished first', async () => {
     const onImagesChange = jest.fn();
-    renderComposer('', jest.fn(), 'claude', {
+    const onError = jest.fn();
+    const { rerender } = renderComposer('', jest.fn(), 'claude', {
       images: Array(8).fill('data:image/png;base64,AAAA'),
       onImagesChange,
+      onError,
     });
     const files = [1, 2].map(
       (n) => new File(['x'], `${n}.png`, { type: 'image/png' })
     );
     drop(['Files'], files);
+    // A paste added one image while these two were read.
+    rerender({ images: Array(9).fill('data:image/png;base64,AAAA') });
     await waitFor(() => expect(onImagesChange).toHaveBeenCalled());
+    expect(onError).toHaveBeenCalledWith('agent.attachment.tooMany');
     const update = onImagesChange.mock.calls[0][0] as (
       images: string[]
     ) => string[];

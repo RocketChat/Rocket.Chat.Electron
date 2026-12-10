@@ -266,7 +266,46 @@ describe('openAgentStore', () => {
       expect(store.getConversation('old')?.model).toBeNull();
       store.setModel('old', 'Opus 5.5');
       expect(store.getConversation('old')?.model).toBe('Opus 5.5');
+      // A conversation from before the message tools gets none.
+      expect(store.getConversation('old')?.messageTools).toEqual({
+        draft: false,
+        send: false,
+      });
       store.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('keeps the message tools of each conversation after the store is reopened', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'agent-store-'));
+    const file = path.join(dir, 'agent.db');
+    try {
+      const store = openAgentStore(file, now);
+      const plain = store.createConversation({
+        workspaceUrl: 'https://chat.example.com/',
+        title: 'Plain',
+        agent: 'claude',
+      });
+      const sends = store.createConversation({
+        workspaceUrl: 'https://chat.example.com/',
+        title: 'Sends',
+        agent: 'claude',
+        messageTools: { draft: false, send: true },
+      });
+      store.setMessageTools(plain.id, { draft: true, send: false });
+      store.close();
+
+      const reopened = openAgentStore(file, now);
+      expect(reopened.getConversation(plain.id)?.messageTools).toEqual({
+        draft: true,
+        send: false,
+      });
+      expect(reopened.getConversation(sends.id)?.messageTools).toEqual({
+        draft: false,
+        send: true,
+      });
+      reopened.close();
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

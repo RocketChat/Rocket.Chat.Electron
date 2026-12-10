@@ -22,6 +22,14 @@ export const PermissionRow = ({
   const requestId = permissionRequestId(entry.ref);
   const isWaiting = data.status === 'waiting' && requestId !== null;
   const chosen = data.options?.find(({ kind }) => kind === data.status);
+  // A send as the user shows its message: agents title these questions vaguely.
+  const sendTitle = data.send?.text
+    ? t(data.send.room ? 'agent.permission.sendTo' : 'agent.permission.send', {
+        text: data.send.text,
+        room: data.send.room,
+      })
+    : t('agent.tool.label.sendMessage');
+  const title = data.send ? sendTitle : entry.text;
 
   return (
     <Box display='flex' flexDirection='column' gap={8}>
@@ -34,9 +42,22 @@ export const PermissionRow = ({
       >
         <Icon name='shield' size='x16' />
         <Box minWidth={0} style={{ overflowWrap: 'anywhere' }}>
-          {entry.text}
+          {title}
         </Box>
       </Box>
+      {data.send?.code && (
+        <Box
+          is='pre'
+          padding={8}
+          borderRadius='medium'
+          backgroundColor='tint'
+          fontScale='c1'
+          marginBlock={0}
+          style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
+        >
+          {data.send.code}
+        </Box>
+      )}
       {isWaiting ? (
         <ButtonGroup wrap>
           {sortPermissionOptions(data.options ?? []).map((option) => (

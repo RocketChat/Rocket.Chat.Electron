@@ -49,6 +49,13 @@ describe('toolLabel', () => {
       { url: 'https://chat.example.com/file-upload/F1/shot.png' },
       { key: 'readImage' },
     ],
+    ['mcp__rocketchat__send_message', { text: 'Hi' }, { key: 'sendMessage' }],
+    ['rocketchat: save_draft', { text: 'Hi' }, { key: 'saveDraft' }],
+    [
+      'mcp__rocketchat__propose_message',
+      { text: 'Hi' },
+      { key: 'proposeMessage' },
+    ],
     [
       'rocketchat: get_teams_list',
       {},

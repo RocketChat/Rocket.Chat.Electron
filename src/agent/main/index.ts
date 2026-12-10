@@ -23,6 +23,7 @@ import { todoToolsFor } from '../../todos/main/agentTools';
 import type {
   AgentActivity,
   AgentCredentials,
+  AgentMessageTools,
   AgentProvider,
   AgentRuntimeMode,
   AgentStatus,
@@ -71,6 +72,7 @@ import {
   mentionAvatarUrl,
   searchMentions,
 } from './mentions';
+import { roomNameOf } from './messages';
 import type { OAuthClient, OAuthEndpoints, OAuthTokens } from './oauth';
 import {
   discoverOAuth,
@@ -391,6 +393,11 @@ const getManager = () => {
     getCommand: agentCommand,
     getSettings: agentSettings,
     getAccountUser: (credentials) => fetchAccountUser(credentials),
+    getRoomName: async (workspaceUrl, roomId) =>
+      // A workspace that does not answer must not hold the question back.
+      roomNameOf(await readCredentials(workspaceUrl), roomId, (url, init) =>
+        fetch(url, { ...init, signal: AbortSignal.timeout(3000) })
+      ),
     draftView,
     getLocalTools: (workspaceUrl) =>
       isTodosEnabled() ? todoToolsFor(workspaceUrl) : undefined,
@@ -407,6 +414,12 @@ const getManager = () => {
 const requireEnabled = () => {
   if (!isAgentEnabled()) throw new Error('The agent needs Developer Mode.');
 };
+
+// Only a true value from the view turns a tool on.
+const messageToolsOf = (tools: unknown): AgentMessageTools => ({
+  draft: (tools as Partial<AgentMessageTools> | undefined)?.draft === true,
+  send: (tools as Partial<AgentMessageTools> | undefined)?.send === true,
+});
 
 const requireProvider = (provider: unknown) => {
   if (!AGENT_PROVIDERS.includes(provider as AgentProvider)) {
@@ -584,7 +597,7 @@ export const setupAgent = () => {
 
   handle(
     'agent/create-conversation',
-    async (_, workspaceUrl, title, provider, runtimeMode) => {
+    async (_, workspaceUrl, title, provider, runtimeMode, messageTools) => {
       requireEnabled();
       requireProvider(provider);
       if (!PROVIDER_RUNTIME_MODES[provider].includes(runtimeMode)) {
@@ -597,6 +610,7 @@ export const setupAgent = () => {
         title,
         agent: provider,
         runtimeMode,
+        messageTools: messageToolsOf(messageTools),
       });
     }
   );
@@ -605,6 +619,15 @@ export const setupAgent = () => {
     requireEnabled();
     await requireOwnConversation(conversationId);
     await getManager().setRuntimeMode(conversationId, runtimeMode);
+  });
+
+  handle('agent/set-message-tools', async (_, conversationId, messageTools) => {
+    requireEnabled();
+    await requireOwnConversation(conversationId);
+    await getManager().setMessageTools(
+      conversationId,
+      messageToolsOf(messageTools)
+    );
   });
 
   handle('agent/choose-folder', async (webContents) => {

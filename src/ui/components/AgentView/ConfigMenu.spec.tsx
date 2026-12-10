@@ -116,6 +116,7 @@ const openMenu = (
   const onProviderChange = jest.fn();
   const onChange = jest.fn();
   const onRuntimeModeChange = jest.fn();
+  const onMessageToolsChange = jest.fn();
   const { store } = renderWithStore(
     <ConfigMenu
       provider='claude'
@@ -126,6 +127,8 @@ const openMenu = (
       onChange={onChange}
       runtimeMode='approval-required'
       onRuntimeModeChange={onRuntimeModeChange}
+      messageTools={{ draft: false, send: false }}
+      onMessageToolsChange={onMessageToolsChange}
       disabled={false}
       {...props}
     />,
@@ -148,6 +151,7 @@ const openMenu = (
     onProviderChange,
     onChange,
     onRuntimeModeChange,
+    onMessageToolsChange,
     tab,
     models,
     modelNames,
@@ -453,6 +457,8 @@ describe('ConfigMenu footer', () => {
         onChange={jest.fn()}
         runtimeMode='approval-required'
         onRuntimeModeChange={jest.fn()}
+        messageTools={{ draft: false, send: false }}
+        onMessageToolsChange={jest.fn()}
         disabled={false}
       />
     );
@@ -490,5 +496,70 @@ describe('ConfigMenu footer', () => {
     fireEvent.click(screen.getByText('agent.runtimeMode.full-access.label'));
 
     expect(onRuntimeModeChange).toHaveBeenCalledWith('full-access');
+  });
+
+  it("changes the message tools of the conversation, not the app's settings", () => {
+    const { store, onMessageToolsChange } = openMenu();
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'agent.runtimeMode.approval-required.label',
+      })
+    );
+
+    fireEvent.click(
+      screen.getByRole('switch', {
+        name: /agent.runtimeMode.messages.send.label/,
+      })
+    );
+    fireEvent.keyDown(
+      screen.getByRole('switch', {
+        name: /agent.runtimeMode.messages.draft.label/,
+      }),
+      { key: 'Enter' }
+    );
+
+    expect(onMessageToolsChange.mock.calls).toEqual([
+      [{ draft: false, send: true }],
+      [{ draft: true, send: false }],
+    ]);
+    expect(store.getState().agentSettings.sendToolEnabled).toBe(false);
+    expect(store.getState().agentSettings.draftToolEnabled).toBe(false);
+  });
+
+  it('shows the message tools of the conversation', () => {
+    openMenu({ messageTools: { draft: true, send: true } });
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'agent.runtimeMode.approval-required.label',
+      })
+    );
+
+    expect(
+      screen.getByRole('switch', {
+        name: /agent.runtimeMode.messages.send.label/,
+      })
+    ).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('keeps the send switch off for an agent that never asks first', () => {
+    const { onMessageToolsChange } = openMenu({
+      provider: 'grok',
+      runtimeMode: 'auto',
+      messageTools: { draft: false, send: true },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'agent.runtimeMode.auto.label' })
+    );
+    const send = screen.getByRole('switch', {
+      name: /agent.runtimeMode.messages.send.label/,
+    });
+
+    fireEvent.click(send);
+
+    expect(send).toHaveAttribute('aria-checked', 'false');
+    expect(onMessageToolsChange).not.toHaveBeenCalled();
+    expect(
+      screen.getByText('agent.runtimeMode.messages.send.unavailable')
+    ).toBeInTheDocument();
   });
 });

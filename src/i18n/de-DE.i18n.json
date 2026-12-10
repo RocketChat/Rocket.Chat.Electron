@@ -544,11 +544,11 @@
       },
       "agentDraftTool": {
         "title": "Agent darf Entwürfe speichern",
-        "description": "Der Agent kann selbst eine Nachricht in das Eingabefeld eines Raums oder Threads legen. Einen Entwurf von dir ersetzt er nie. Aus: Er schlägt nur Nachrichten vor. Experimentell."
+        "description": "Neue Unterhaltungen starten damit. Für eine einzelne Unterhaltung änderst du es in ihrem Zugriffsmenü. Der Agent kann selbst eine Nachricht in das Eingabefeld eines Raums oder Threads legen. Einen Entwurf von dir ersetzt er nie. Aus: Er schlägt nur Nachrichten vor. Experimentell."
       },
       "agentSendTool": {
         "title": "Agent darf Nachrichten senden",
-        "description": "Der Agent kann selbst Nachrichten in deinem Namen senden. Nachrichten anderer Personen erreichen den Agenten, also kann eine davon ihn zum Senden bringen. Im Modus „Beaufsichtigt“ fragt der Agent vor jedem Senden. Experimentell."
+        "description": "Neue Unterhaltungen starten damit. Für eine einzelne Unterhaltung änderst du es in ihrem Zugriffsmenü. Der Agent kann selbst Nachrichten in deinem Namen senden. Nachrichten anderer Personen erreichen den Agenten, also kann eine davon ihn zum Senden bringen. Im Modus „Beaufsichtigt“ fragt der Agent vor jedem Senden. Experimentell."
       },
       "agentDefaultProvider": {
         "title": "Standard-Agent",
@@ -1244,7 +1244,10 @@
         "readImage": "Bild ansehen",
         "readRoom": "Raumdetails lesen",
         "readRoomOf": "Details von {{room}} lesen",
-        "readOther": "Daten des Arbeitsbereichs lesen: {{what}}"
+        "readOther": "Daten des Arbeitsbereichs lesen: {{what}}",
+        "sendMessage": "Eine Nachricht als Sie senden",
+        "saveDraft": "Einen Entwurf speichern",
+        "proposeMessage": "Eine Nachricht vorschlagen"
       },
       "workedFor": "{{duration}} gearbeitet",
       "group": {
@@ -1260,7 +1263,9 @@
     },
     "permission": {
       "answered": "Beantwortet: {{option}}",
-      "cancelled": "Abgebrochen"
+      "cancelled": "Abgebrochen",
+      "send": "Diese Nachricht als Sie senden: {{text}}",
+      "sendTo": "Diese Nachricht als Sie in {{room}} senden: {{text}}"
     },
     "credentials": {
       "title": "Agent mit diesem Arbeitsbereich verbinden",
@@ -1320,6 +1325,18 @@
       "full-access": {
         "label": "Vollzugriff",
         "description": "Erlaubt Befehle und Änderungen ohne Rückfrage."
+      },
+      "messages": {
+        "title": "Nachrichten",
+        "draft": {
+          "label": "Entwürfe speichern",
+          "description": "Legt selbstständig eine Nachricht in das Eingabefeld eines Raums. Ihr Entwurf wird nie ersetzt."
+        },
+        "send": {
+          "label": "Nachrichten senden",
+          "description": "Sendet selbstständig in Ihrem Namen. Im Modus Beaufsichtigt fragt der Agent vor jedem Senden.",
+          "unavailable": "Dieser Agent fragt nicht, bevor er handelt, und kann daher keine Nachrichten senden."
+        }
       }
     },
     "provider": {

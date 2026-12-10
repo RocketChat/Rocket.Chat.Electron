@@ -76,7 +76,14 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
         return send({ id: 'srv-2', method: 'mcpServer/elicitation/request',
           params: { threadId: 'thread-1', turnId: 'turn-1', serverName: 'rocketchat', mode: 'form',
             message: 'Allow the rocketchat MCP server to run tool "recent_messages"?', requestedSchema: { type: 'object', properties: {} },
-            _meta: { codex_approval_kind: 'mcp_tool_call', persist: ['session', 'always'] } } });
+            _meta: { codex_approval_kind: 'mcp_tool_call', persist: ['session', 'always'], tool_name: 'recent_messages' } } });
+      }
+      if (text.includes('unnamed')) {
+        afterReply = () => completeTurn('completed');
+        return send({ id: 'srv-4', method: 'mcpServer/elicitation/request',
+          params: { threadId: 'thread-1', turnId: 'turn-1', serverName: 'rocketchat', mode: 'form',
+            message: 'Allow the rocketchat MCP server to run tool "send_message"?', requestedSchema: { type: 'object', properties: {} },
+            _meta: { codex_approval_kind: 'mcp_tool_call' } } });
       }
       if (text.includes('unknown')) {
         afterReply = () => completeTurn('completed');
@@ -360,14 +367,22 @@ describe('connectCodex', () => {
     choose('allow_once');
     const sessionId = await startSession();
     await connection.prompt(sessionId, [{ type: 'text', text: 'workspace' }]);
-    expect(permission.mock.calls[0][0].toolCall.name).toMatch(
-      /^mcp__rocketchat__/
+    expect(permission.mock.calls[0][0].toolCall.name).toBe(
+      'mcp__rocketchat__recent_messages'
     );
     expect(replyTo('srv-2')?.result).toEqual({
       action: 'accept',
       content: {},
       _meta: null,
     });
+  });
+
+  it('gives no name to an approval that does not name its tool, so the user answers it', async () => {
+    // An older Codex sends no tool name, and the call can be a send as the user.
+    choose('allow_once');
+    const sessionId = await startSession();
+    await connection.prompt(sessionId, [{ type: 'text', text: 'unnamed' }]);
+    expect(permission.mock.calls[0][0].toolCall).not.toHaveProperty('name');
   });
 
   it('reports a workspace server that fails to start, also outside a prompt', async () => {

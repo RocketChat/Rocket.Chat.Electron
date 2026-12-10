@@ -4,6 +4,7 @@ import {
   createMessageTools,
   newMessageId,
   resolveDestination,
+  roomNameOf,
   saveDraft,
   sendMessage,
 } from './messages';
@@ -117,6 +118,25 @@ describe('resolveDestination', () => {
         fetchImpl
       )
     ).rejects.toThrow('not in this room');
+  });
+});
+
+describe('roomNameOf', () => {
+  it('names a room by its title, a room the user is not in by nothing', async () => {
+    const { fetchImpl } = workspace({
+      'subscriptions.getOne': (url) =>
+        json({
+          subscription:
+            url.searchParams.get('roomId') === 'GENERAL' ? general : null,
+        }),
+    });
+
+    await expect(roomNameOf(credentials, 'GENERAL', fetchImpl)).resolves.toBe(
+      'General'
+    );
+    await expect(roomNameOf(credentials, 'OTHER', fetchImpl)).resolves.toBe(
+      null
+    );
   });
 });
 

@@ -139,8 +139,19 @@ describe('opencodePermissions', () => {
     expect(effect(rules, 'shell')).toBe(shell);
     expect(effect(rules, 'edit')).toBe(edit);
     expect(effect(rules, 'read')).toBe(read);
-    // The workspace tools go through the gate, which refuses every write.
+    // The workspace tools go through the gate, which allows no write but a send.
     expect(effect(rules, 'rocketchat_get_dm_messages')).toBe('allow');
+  });
+
+  it.each([
+    ['approval-required', 'ask'],
+    ['auto-accept-edits', 'ask'],
+    ['auto', 'allow'],
+    ['full-access', 'allow'],
+  ] as const)('%s: a send as the user is %s', (mode, send) => {
+    const rules = opencodePermissions(mode);
+    expect(effect(rules, 'rocketchat_send_message')).toBe(send);
+    expect(effect(rules, 'rocketchat_save_draft')).toBe('allow');
   });
 
   it('asks before Auto leaves the working folder', () => {

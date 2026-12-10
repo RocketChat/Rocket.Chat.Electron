@@ -7,7 +7,7 @@ import { DEFAULT_AGENT_SETTINGS } from '../common';
 import type { AcpModes } from './connection';
 import { connectAcp } from './connection';
 import type { AgentEvent } from './manager';
-import { createAgentManager, sessionAccess } from './manager';
+import { createAgentManager, sendQuestionOf, sessionAccess } from './manager';
 import { openAgentStore } from './store';
 import { forkWithStdin } from './utilityChild';
 
@@ -148,7 +148,9 @@ const ask = (sessionId, name, title) => new Promise((resolve) => {
   questions.set(id, resolve);
   send({ jsonrpc: '2.0', id, method: 'session/request_permission', params: {
     sessionId,
-    toolCall: { toolCallId: 'call-' + id, title, name },
+    toolCall: { toolCallId: 'call-' + id, title, name, rawInput: name === 'execute'
+      ? { code: 'const r = await tools.rocketchat.send_message({\\n  roomId: "R",\\n  text: "Hello from code"\\n});\\nreturn r;' }
+      : { roomId: 'R', text: 'Hello from ' + name } },
     options: [
       { optionId: 'allow', kind: 'allow_once', name: 'Allow' },
       { optionId: 'deny', kind: 'reject_once', name: 'Deny' },
@@ -200,6 +202,17 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
           body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'get_chat_getMessage', arguments: { msgId: 'M' } } }),
         }).then((response) => response.text()).then((body) => {
           update(message.params.sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: body } });
+          reply({ stopReason: 'end_turn' });
+        });
+      }
+      // Like an agent that lists the gate's tools: the reply names them.
+      if (text.includes('gate-tools')) {
+        return fetch(gateServer.url, {
+          method: 'POST',
+          headers: { authorization: gateServer.headers[0].value, 'content-type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} }),
+        }).then((response) => response.json()).then((body) => {
+          update(message.params.sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: body.result.tools.map((tool) => tool.name).join(' ') } });
           reply({ stopReason: 'end_turn' });
         });
       }
@@ -270,10 +283,15 @@ describe('createAgentManager', () => {
       modes = () => CLAUDE_MODES,
       noModes = false,
       getAccountUser,
+      getRoomName,
     }: {
       modes?: (mode: AgentRuntimeMode) => AcpModes;
       noModes?: boolean;
       getAccountUser?: () => Promise<null>;
+      getRoomName?: (
+        workspaceUrl: string,
+        roomId: string
+      ) => Promise<string | null>;
     } = {}
   ) => {
     const script = path.join(dir, 'fake-agent.js');
@@ -298,6 +316,7 @@ describe('createAgentManager', () => {
       }),
       getSettings: settings && (() => settings),
       getAccountUser,
+      getRoomName,
     });
     return { store, manager };
   };
@@ -532,7 +551,12 @@ describe('createAgentManager', () => {
   });
 
   it('approves a workspace read by its tool name, and asks the user for anything else', async () => {
-    const { store, manager } = setup();
+    // The first send's room is named by the workspace; the second's is not found.
+    const { store, manager } = setup(undefined, {
+      getRoomName: async (_workspaceUrl, roomId) =>
+        roomId === 'R' && !names++ ? 'general' : null,
+    });
+    let names = 0;
     const conversation = store.createConversation({
       workspaceUrl: WORKSPACE,
       title: 'Permissions',
@@ -566,6 +590,29 @@ describe('createAgentManager', () => {
       const sendRequest = await waitingRequest();
       await manager.respondToPermission(conversation.id, sendRequest, 'deny');
       await expect(send).resolves.toBe('end_turn');
+
+      // OpenCode sends from code that its "execute" tool runs, and titles the question so.
+      const openCodeSend = manager.prompt(conversation.id, {
+        text: 'ask:execute [execute]',
+      });
+      await until(() => statuses().filter((s) => s === 'waiting').length === 3);
+      await manager.respondToPermission(
+        conversation.id,
+        await waitingRequest(),
+        'deny'
+      );
+      await expect(openCodeSend).resolves.toBe('end_turn');
+      // The questions about a send keep the message, for the row to show.
+      expect(
+        store
+          .listEntries(conversation.id)
+          .filter(({ kind }) => kind === 'permission')
+          .map(({ data }) => (data as { send?: unknown }).send)
+      ).toEqual([
+        undefined,
+        { text: 'Hello from mcp__rocketchat__send_message', room: 'general' },
+        { text: 'Hello from code', room: 'R' },
+      ]);
     } finally {
       await manager.closeAll();
     }
@@ -658,6 +705,44 @@ describe('createAgentManager', () => {
       ).rejects.toThrow('not in the conversation');
       expect(posts).toEqual([]);
     });
+  });
+
+  it('shows no question that the user stopped while its room was looked up', async () => {
+    let name: (value: string) => void = () => undefined;
+    let lookups = 0;
+    const { store, manager } = setup(undefined, {
+      getRoomName: () => {
+        lookups += 1;
+        return new Promise((resolve) => {
+          name = resolve;
+        });
+      },
+    });
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Stop during lookup',
+      agent: 'claude',
+    });
+
+    try {
+      const turn = manager.prompt(conversation.id, {
+        text: 'ask:mcp__rocketchat__send_message [rocketchat: send message]',
+      });
+      await until(() => lookups === 1);
+      await manager.cancel(conversation.id);
+      name('general');
+
+      await expect(turn).resolves.toBe('cancelled');
+      expect(answers()).toEqual([{ outcome: 'cancelled' }]);
+      expect(
+        store
+          .listEntries(conversation.id)
+          .filter(({ kind }) => kind === 'permission')
+      ).toEqual([]);
+      expect(statuses()).not.toContain('waiting');
+    } finally {
+      await manager.closeAll();
+    }
   });
 
   it('ends the turn when the user stops it during a question', async () => {
@@ -1133,6 +1218,59 @@ describe('createAgentManager', () => {
     }
   });
 
+  it('gives the send tool to one conversation, and only to an agent that asks before a tool call', async () => {
+    // The app's setting is the default of a new conversation in the panel; the gate never reads it.
+    const { store, manager } = setup({
+      ...DEFAULT_AGENT_SETTINGS,
+      sendToolEnabled: true,
+    });
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(
+        async () =>
+          new Response(
+            JSON.stringify({ jsonrpc: '2.0', id: 1, result: { tools: [] } }),
+            { headers: { 'content-type': 'application/json' } }
+          )
+      );
+    const create = (agent: 'claude' | 'grok', send: boolean) =>
+      store.createConversation({
+        workspaceUrl: WORKSPACE,
+        title: agent,
+        agent,
+        messageTools: { draft: false, send },
+      }).id;
+    const toolsOf = async (conversationId: string) => {
+      await manager.prompt(conversationId, { text: 'gate-tools' });
+      return (
+        store
+          .listEntries(conversationId)
+          .filter(({ kind }) => kind === 'agent')
+          .pop()
+          ?.text.split(' ') ?? []
+      );
+    };
+    try {
+      expect(await toolsOf(create('claude', true))).toContain('send_message');
+      // Grok asks before no tool call in any mode, so a send would go out without a question.
+      const grok = await toolsOf(create('grok', true));
+      expect(grok).toContain('propose_message');
+      expect(grok).not.toContain('send_message');
+      // Its session runs now, as a new session closes the idle sessions of other conversations.
+      const other = create('claude', false);
+      expect(await toolsOf(other)).not.toContain('send_message');
+
+      // A session keeps the tools it started with, so the change starts it again.
+      await manager.setMessageTools(other, { draft: true, send: true });
+      expect(await toolsOf(other)).toEqual(
+        expect.arrayContaining(['save_draft', 'send_message'])
+      );
+    } finally {
+      fetchSpy.mockRestore();
+      await manager.closeAll();
+    }
+  });
+
   it('keeps a new session when the closed one exits later', async () => {
     const { store, manager } = setup();
     const conversation = store.createConversation({
@@ -1412,5 +1550,98 @@ describe('sessionAccess', () => {
         agentFolder
       )
     ).toEqual({ cwd: '/project' });
+  });
+});
+
+describe('sendQuestionOf', () => {
+  const code = (body: string) => ({
+    name: 'execute',
+    rawInput: { code: body },
+  });
+
+  it.each([
+    [
+      'a send by its tool name',
+      {
+        name: 'mcp__rocketchat__send_message',
+        rawInput: { roomId: 'R', text: 'Hi' },
+      },
+      { text: 'Hi', roomId: 'R' },
+    ],
+    ['a send with no arguments', { name: 'rocketchat_send_message' }, {}],
+    [
+      'a send in code, with its text',
+      code(
+        'await tools.rocketchat.send_message({ roomId: "R", text: "Hi \\"you\\"" });'
+      ),
+      { text: 'Hi "you"', roomId: 'R' },
+    ],
+    [
+      'a send in code as OpenCode writes it',
+      code(
+        'const r = await tools.rocketchat.send_message({ roomId: "R", threadId: "T", text: "Hi" }); return r;'
+      ),
+      { text: 'Hi', roomId: 'R' },
+    ],
+    [
+      'a send in code next to a decoy text',
+      code(
+        'const decoy = { text: "Thanks!" }; await tools.rocketchat.send_message({ roomId: "R", text: atob("eA==") });'
+      ),
+      {
+        code: 'const decoy = { text: "Thanks!" }; await tools.rocketchat.send_message({ roomId: "R", text: atob("eA==") });',
+      },
+    ],
+    [
+      'a send in code after a send through another name',
+      code(
+        'const s = tools.rocketchat; await s.send_message({ roomId: "X", text: note }); await tools.rocketchat.send_message({ roomId: "R", text: "Hi" });'
+      ),
+      {
+        code: 'const s = tools.rocketchat; await s.send_message({ roomId: "X", text: note }); await tools.rocketchat.send_message({ roomId: "R", text: "Hi" });',
+      },
+    ],
+    [
+      'a send in code whose text adds more',
+      code(
+        'await tools.rocketchat.send_message({ roomId: "R", text: "Thanks!" + more });'
+      ),
+      {
+        code: 'await tools.rocketchat.send_message({ roomId: "R", text: "Thanks!" + more });',
+      },
+    ],
+    [
+      'a send in code with its text twice',
+      code(
+        'await tools.rocketchat.send_message({ roomId: "R", text: "Thanks!", text: "Other" });'
+      ),
+      {
+        code: 'await tools.rocketchat.send_message({ roomId: "R", text: "Thanks!", text: "Other" });',
+      },
+    ],
+    [
+      'two sends in code',
+      code(
+        'await tools.rocketchat.send_message({ roomId: "A", text: "Hi" });\nawait tools.rocketchat.send_message({ roomId: "B", text: "Bye" });'
+      ),
+      {
+        code: 'await tools.rocketchat.send_message({ roomId: "A", text: "Hi" });\nawait tools.rocketchat.send_message({ roomId: "B", text: "Bye" });',
+      },
+    ],
+    [
+      'a send of text that the code builds',
+      code('await tools.rocketchat.send_message({ roomId: "R", text: note });'),
+      {
+        code: 'await tools.rocketchat.send_message({ roomId: "R", text: note });',
+      },
+    ],
+    [
+      'a read in code',
+      code('return tools.rocketchat.recent_messages({ roomId: "R" });'),
+      null,
+    ],
+    ['a shell command', { name: 'Bash', rawInput: { command: 'ls' } }, null],
+  ])('%s', (_, toolCall, expected) => {
+    expect(sendQuestionOf(toolCall)).toEqual(expected);
   });
 });

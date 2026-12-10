@@ -4,6 +4,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 import type {
+  AgentMessageTools,
   AgentPromptView,
   AgentProvider,
   AgentRuntimeMode,
@@ -15,6 +16,7 @@ export type Conversation = {
   title: string;
   agent: AgentProvider;
   runtimeMode: AgentRuntimeMode;
+  messageTools: AgentMessageTools;
   /** The workspace user whose token the agent reads with; only that user sees the conversation. */
   userId: string | null;
   acpSessionId: string | null;
@@ -105,6 +107,8 @@ type ConversationRow = {
   title: string;
   agent: AgentProvider;
   runtime_mode: AgentRuntimeMode;
+  draft_tool: number;
+  send_tool: number;
   user_id: string | null;
   acp_session_id: string | null;
   model: string | null;
@@ -136,6 +140,7 @@ const toConversation = (row: ConversationRow): Conversation => ({
   title: row.title,
   agent: row.agent,
   runtimeMode: row.runtime_mode,
+  messageTools: { draft: row.draft_tool === 1, send: row.send_tool === 1 },
   userId: row.user_id,
   acpSessionId: row.acp_session_id,
   model: row.model,
@@ -196,6 +201,15 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     db.exec(
       "ALTER TABLE conversations ADD COLUMN runtime_mode TEXT NOT NULL DEFAULT 'approval-required'"
     );
+  // Conversations from before each one had its own message tools: they get none.
+  if (!columns.some(({ name }) => name === 'draft_tool'))
+    db.exec(
+      'ALTER TABLE conversations ADD COLUMN draft_tool INTEGER NOT NULL DEFAULT 0'
+    );
+  if (!columns.some(({ name }) => name === 'send_tool'))
+    db.exec(
+      'ALTER TABLE conversations ADD COLUMN send_tool INTEGER NOT NULL DEFAULT 0'
+    );
   // No agent runs before the store opens, so a question still waiting lost its turn.
   db.exec(
     `UPDATE entries SET data = json_set(data, '$.status', 'cancelled')
@@ -217,24 +231,38 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     title,
     agent,
     runtimeMode = 'approval-required',
+    messageTools = { draft: false, send: false },
   }: {
     workspaceUrl: string;
     userId?: string | null;
     title: string;
     agent: AgentProvider;
     runtimeMode?: AgentRuntimeMode;
+    messageTools?: AgentMessageTools;
   }): Conversation => {
     const id = randomUUID();
     const at = now();
     db.prepare(
-      'INSERT INTO conversations (id, workspace_url, user_id, title, agent, runtime_mode, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-    ).run(id, workspaceUrl, userId, title, agent, runtimeMode, at, at);
+      'INSERT INTO conversations (id, workspace_url, user_id, title, agent, runtime_mode, draft_tool, send_tool, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    ).run(
+      id,
+      workspaceUrl,
+      userId,
+      title,
+      agent,
+      runtimeMode,
+      Number(messageTools.draft),
+      Number(messageTools.send),
+      at,
+      at
+    );
     return {
       id,
       workspaceUrl,
       title,
       agent,
       runtimeMode,
+      messageTools,
       userId,
       acpSessionId: null,
       model: null,
@@ -324,6 +352,12 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
       runtimeMode,
       id
     );
+  };
+
+  const setMessageTools = (id: string, { draft, send }: AgentMessageTools) => {
+    db.prepare(
+      'UPDATE conversations SET draft_tool = ?, send_tool = ? WHERE id = ?'
+    ).run(Number(draft), Number(send), id);
   };
 
   const renameConversation = (id: string, title: string) => {
@@ -479,6 +513,7 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     setSessionId,
     setModel,
     setRuntimeMode,
+    setMessageTools,
     renameConversation,
     setPinned,
     deleteConversation,

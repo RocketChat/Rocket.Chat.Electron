@@ -12,6 +12,7 @@ import type {
 import type {
   AgentConfigOption,
   AgentErrorKind,
+  AgentMessageTools,
   AgentProvider,
   AgentRuntimeMode,
   AgentEntryPatch as EntryPatch,
@@ -21,7 +22,11 @@ import type {
   AgentDraftMode,
   AgentProposal,
 } from '../common';
-import { DEFAULT_AGENT_SETTINGS, PROVIDER_RUNTIME_MODES } from '../common';
+import {
+  ASKS_BEFORE_TOOLS,
+  DEFAULT_AGENT_SETTINGS,
+  PROVIDER_RUNTIME_MODES,
+} from '../common';
 import type { WorkspaceAuth } from './auth';
 import type { CodeFolder } from './codeFolders';
 import { resolveCodeFolders } from './codeFolders';
@@ -74,6 +79,60 @@ export type AgentEvent = Exclude<
 >;
 
 export const MCP_SERVER_NAME = 'rocketchat';
+
+/** The gate's send tool, as Claude Code and Codex name it and as OpenCode does. */
+const SEND_TOOL_NAMES = [
+  `mcp__${MCP_SERVER_NAME}__send_message`,
+  `${MCP_SERVER_NAME}_send_message`,
+];
+const SEND_IN_CODE = `tools.${MCP_SERVER_NAME}.send_message(`;
+
+const STRING = String.raw`"(?:[^"\\]|\\.)*"`;
+// The whole code is one send whose arguments are all string literals, as OpenCode writes it.
+const PLAIN_SEND = new RegExp(
+  String.raw`^\s*(?:(?:const|let|var)\s+\w+\s*=\s*)?(?:return\s+)?await\s+tools\.${MCP_SERVER_NAME}\.send_message\(\{\s*((?:\w+\s*:\s*${STRING})(?:\s*,\s*\w+\s*:\s*${STRING})*)?(?:\s*,)?\s*\}\);?\s*(?:return\s+\w+;?\s*)?$`
+);
+
+/** The string arguments of a plain send in code; `null` when the code does anything more. */
+const plainSendArgs = (code: string): Record<string, unknown> | null => {
+  const body = PLAIN_SEND.exec(code)?.[1];
+  if (body === undefined) return null;
+  const args: Record<string, unknown> = {};
+  for (const [, key, literal] of body.matchAll(
+    new RegExp(String.raw`(\w+)\s*:\s*(${STRING})`, 'g')
+  )) {
+    // A key given twice sends its last value, so the question cannot trust the first.
+    if (key in args) return null;
+    try {
+      args[key] = JSON.parse(literal);
+    } catch {
+      return null;
+    }
+  }
+  return args;
+};
+
+/**
+ * What a question about a send as the user shows: the message and its room, or else the
+ * code that sends it. `null` for any other question. Agents title these questions vaguely.
+ */
+export const sendQuestionOf = (
+  toolCall: { name?: unknown; rawInput?: unknown } | undefined
+): { text?: string; code?: string; roomId?: string } | null => {
+  const input = (toolCall?.rawInput ?? {}) as Record<string, unknown>;
+  const named = SEND_TOOL_NAMES.includes(String(toolCall?.name));
+  // OpenCode calls the workspace tools from code that its "execute" tool runs.
+  const { code } = input;
+  if (!named && (typeof code !== 'string' || !code.includes(SEND_IN_CODE))) {
+    return null;
+  }
+  const args = named ? input : plainSendArgs(code as string);
+  if (!args) return { code: code as string };
+  return {
+    ...(typeof args.text === 'string' && { text: args.text }),
+    ...(typeof args.roomId === 'string' && { roomId: args.roomId }),
+  };
+};
 
 /**
  * Where a new session runs. Codex and Grok load the user's own setup, as in a terminal;
@@ -185,6 +244,7 @@ export const createAgentManager = ({
   getCommand,
   getSettings = () => DEFAULT_AGENT_SETTINGS,
   getAccountUser = async () => null,
+  getRoomName = async () => null,
   getLocalTools = () => undefined,
   draftView = {
     shows: () => false,
@@ -207,6 +267,11 @@ export const createAgentManager = ({
   getAccountUser?: (
     credentials: WorkspaceCredentials
   ) => Promise<AccountUser | null>;
+  /** The name of a room as the user sees it; `null` when the user is not in it. */
+  getRoomName?: (
+    workspaceUrl: string,
+    roomId: string
+  ) => Promise<string | null>;
   /** Tools of the app that the agent can use besides the workspace, such as the To-do list. */
   getLocalTools?: (workspaceUrl: string) => LocalTools | undefined;
   /** The workspace view, which shows a draft only in a composer that opens after the save. */
@@ -483,10 +548,16 @@ export const createAgentManager = ({
           getLocalTools(conversation.workspaceUrl),
           createMessageTools({
             credentials: checkAccount,
-            settings: () => ({
-              draft: getSettings().draftToolEnabled,
-              send: getSettings().sendToolEnabled,
-            }),
+            // Read at each call, so a tool turned off stops at once.
+            settings: () => {
+              const tools = store.getConversation(conversationId)?.messageTools;
+              return {
+                draft: tools?.draft ?? false,
+                send:
+                  (tools?.send ?? false) &&
+                  ASKS_BEFORE_TOOLS.includes(conversation.agent),
+              };
+            },
             view: draftView,
             record: (proposalId, proposal) =>
               putProposal(conversationId, proposalId, proposal),
@@ -563,7 +634,7 @@ export const createAgentManager = ({
         const requestId = randomUUID();
         const title = params.toolCall?.title ?? 'The agent wants to act';
         const options = params.options as AgentPermissionOption[];
-        // The gate itself refuses every write, so reads through it need no extra approval.
+        // The gate allows no write but a send, so its other tools need no extra approval.
         // Only the tool name proves that a call goes through the gate: the agent writes
         // the title, and the title of a shell command is the command text.
         const toolName = (params.toolCall as { name?: unknown } | undefined)
@@ -572,7 +643,7 @@ export const createAgentManager = ({
         const gateRead =
           typeof toolName === 'string' &&
           toolName.startsWith(`mcp__${MCP_SERVER_NAME}__`) &&
-          toolName !== `mcp__${MCP_SERVER_NAME}__send_message`
+          !SEND_TOOL_NAMES.includes(toolName)
             ? options.find((option) => option.kind === 'allow_once')
             : undefined;
         if (gateRead) {
@@ -583,21 +654,42 @@ export const createAgentManager = ({
             },
           };
         }
+        // Listening starts before the room lookup, so a stop or a withdrawal during it counts.
+        let settled = false;
+        const answer = new Promise<string | null>((resolve) => {
+          const settle = (optionId: string | null) => {
+            settled = true;
+            resolve(optionId);
+          };
+          permissions.set(requestId, settle);
+          // The agent withdraws the question when its turn ends.
+          signal.addEventListener('abort', () => settle(null), { once: true });
+        });
+        const send = sendQuestionOf(params.toolCall);
+        // The room as the workspace names it, never as the agent does.
+        const room =
+          send?.roomId &&
+          ((await getRoomName(conversation.workspaceUrl, send.roomId).catch(
+            () => null
+          )) ??
+            send.roomId);
+        if (settled) {
+          permissions.delete(requestId);
+          return { outcome: { outcome: 'cancelled' as const } };
+        }
+        const { roomId: _roomId, ...shown } = send ?? {};
+        const question = send
+          ? { send: { ...shown, ...(room && { room }) } }
+          : {};
         record(conversationId, {
           kind: 'permission',
           ref: `permission:${requestId}`,
           text: title,
-          data: { status: 'waiting', options },
+          data: { status: 'waiting', options, ...question },
           mode: 'replace',
         });
         emit({ type: 'status', conversationId, status: 'waiting' });
-        const optionId = await new Promise<string | null>((resolve) => {
-          permissions.set(requestId, resolve);
-          // The agent withdraws the question when its turn ends.
-          signal.addEventListener('abort', () => resolve(null), {
-            once: true,
-          });
-        });
+        const optionId = await answer;
         permissions.delete(requestId);
         // The turn goes on once the user has answered every request; a withdrawn
         // question means the turn ends instead.
@@ -609,7 +701,7 @@ export const createAgentManager = ({
           kind: 'permission',
           ref: `permission:${requestId}`,
           text: title,
-          data: { status: chosen?.kind ?? 'cancelled', options },
+          data: { status: chosen?.kind ?? 'cancelled', options, ...question },
           mode: 'replace',
         });
         return optionId
@@ -907,6 +999,12 @@ export const createAgentManager = ({
     (await session?.catch(() => null))?.close();
   };
 
+  // The agent takes new access only when it starts: the next prompt starts it again.
+  const restart = async (conversationId: string) => {
+    if (turns.has(conversationId)) retiring.add(conversationId);
+    else await close(conversationId);
+  };
+
   const runTurn = async (conversationId: string, input: PromptInput) => {
     // The message shows at once, while the agent process may still be starting.
     const turnId = randomUUID();
@@ -976,9 +1074,18 @@ export const createAgentManager = ({
       if (!session || (await session.applyRuntimeMode(mode)) === 'applied') {
         return;
       }
-      // The agent takes this mode only when it starts: the next prompt starts it again.
-      if (turns.has(conversationId)) retiring.add(conversationId);
-      else await close(conversationId);
+      await restart(conversationId);
+    },
+    /** Gives this conversation's agent the message tools; other conversations keep theirs. */
+    setMessageTools: async (
+      conversationId: string,
+      tools: AgentMessageTools
+    ) => {
+      if (!store.getConversation(conversationId)) {
+        throw new Error('Conversation not found');
+      }
+      store.setMessageTools(conversationId, tools);
+      await restart(conversationId);
     },
     cancel: async (conversationId: string) => {
       const session = running.get(conversationId);

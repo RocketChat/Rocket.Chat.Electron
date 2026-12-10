@@ -45,6 +45,16 @@ const subscriptionOf = async (
     )
   ).subscription ?? null;
 
+/** The room's name as the user sees it; `null` when the user is not in the room. */
+export const roomNameOf = async (
+  credentials: WorkspaceCredentials,
+  roomId: string,
+  fetchImpl: typeof fetch = fetch
+) => {
+  const subscription = await subscriptionOf(credentials, roomId, fetchImpl);
+  return subscription ? subscription.fname || subscription.name : null;
+};
+
 type Message = { _id: string; rid: string; tmid?: string; msg?: string };
 
 const messageOf = async (

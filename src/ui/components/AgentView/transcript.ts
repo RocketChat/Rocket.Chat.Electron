@@ -176,6 +176,8 @@ export const foldTurns = (
 
 export type PermissionData = {
   status?: string;
+  /** A question about a message that goes out as the user. */
+  send?: { text?: string; code?: string; room?: string };
   options?: {
     optionId: string;
     kind: 'allow_once' | 'allow_always' | 'reject_once' | 'reject_always';

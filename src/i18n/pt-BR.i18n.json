@@ -373,11 +373,11 @@
       },
       "agentDraftTool": {
         "title": "Deixar o agente salvar rascunhos",
-        "description": "O agente pode colocar sozinho uma mensagem no campo de mensagem de uma sala ou thread. Ele nunca substitui um rascunho seu. Desligado, ele só propõe mensagens. Experimental."
+        "description": "Novas conversas começam com esta opção. Mude-a para uma conversa no menu de acesso dela. O agente pode colocar sozinho uma mensagem no campo de mensagem de uma sala ou thread. Ele nunca substitui um rascunho seu. Desligado, ele só propõe mensagens. Experimental."
       },
       "agentSendTool": {
         "title": "Deixar o agente enviar mensagens",
-        "description": "O agente pode enviar mensagens sozinho em seu nome. Mensagens de outras pessoas chegam ao agente, então uma delas pode fazê-lo postar. No modo Supervisionado, o agente pergunta antes de cada envio. Experimental."
+        "description": "Novas conversas começam com esta opção. Mude-a para uma conversa no menu de acesso dela. O agente pode enviar mensagens sozinho em seu nome. Mensagens de outras pessoas chegam ao agente, então uma delas pode fazê-lo postar. No modo Supervisionado, o agente pergunta antes de cada envio. Experimental."
       },
       "agentDefaultProvider": {
         "title": "Agente padrão",
@@ -861,7 +861,10 @@
         "readImage": "Ver uma imagem",
         "readRoom": "Ler detalhes da sala",
         "readRoomOf": "Ler detalhes de {{room}}",
-        "readOther": "Ler dados do workspace: {{what}}"
+        "readOther": "Ler dados do workspace: {{what}}",
+        "sendMessage": "Enviar uma mensagem como você",
+        "saveDraft": "Salvar um rascunho",
+        "proposeMessage": "Propor uma mensagem"
       },
       "workedFor": "Trabalhou por {{duration}}",
       "group": {
@@ -881,7 +884,9 @@
     },
     "permission": {
       "answered": "Resposta: {{option}}",
-      "cancelled": "Cancelado"
+      "cancelled": "Cancelado",
+      "send": "Enviar esta mensagem como você: {{text}}",
+      "sendTo": "Enviar esta mensagem como você em {{room}}: {{text}}"
     },
     "credentials": {
       "title": "Conecte o agente a este workspace",
@@ -941,6 +946,18 @@
       "full-access": {
         "label": "Acesso total",
         "description": "Permite comandos e edições sem perguntar."
+      },
+      "messages": {
+        "title": "Mensagens",
+        "draft": {
+          "label": "Salvar rascunhos",
+          "description": "Coloca uma mensagem no compositor de uma sala por conta própria. Nunca substitui o seu rascunho."
+        },
+        "send": {
+          "label": "Enviar mensagens",
+          "description": "Envia como você por conta própria. No modo Supervisionado, o agente pergunta antes de cada envio.",
+          "unavailable": "Este agente não pergunta antes de agir, então não pode enviar mensagens."
+        }
       }
     },
     "provider": {

@@ -16,8 +16,9 @@ import { useTranslation } from 'react-i18next';
 import type {
   AgentConfigOption,
   AgentMention,
-  AgentProvider,
+  AgentMessageTools,
   AgentPromptView,
+  AgentProvider,
   AgentProviderStatus,
   AgentRuntimeMode,
 } from '../../../agent/common';
@@ -77,6 +78,9 @@ type ComposerProps = {
   onProviderChange: (provider: AgentProvider) => void;
   runtimeMode: AgentRuntimeMode;
   onRuntimeModeChange: (mode: AgentRuntimeMode) => void;
+  /** The tools this conversation's agent can use by itself to save or send a message. */
+  messageTools: AgentMessageTools;
+  onMessageToolsChange: (tools: AgentMessageTools) => void;
   /** The model, effort and speed of each agent; undefined while the agent is asked. */
   configs: Record<AgentProvider, AgentConfigOption[] | undefined>;
   onConfigChange: (
@@ -114,6 +118,8 @@ export const Composer = ({
   onProviderChange,
   runtimeMode,
   onRuntimeModeChange,
+  messageTools,
+  onMessageToolsChange,
   configs,
   onConfigChange,
   onError,
@@ -411,6 +417,8 @@ export const Composer = ({
                 configs={configs}
                 runtimeMode={runtimeMode}
                 onRuntimeModeChange={onRuntimeModeChange}
+                messageTools={messageTools}
+                onMessageToolsChange={onMessageToolsChange}
                 disabled={disabled}
                 onChange={onConfigChange}
               />

@@ -19,6 +19,7 @@ import type { Dispatch } from 'redux';
 
 import type {
   AgentConfigOption,
+  AgentMessageTools,
   AgentProvider,
   AgentProviderDetails,
   AgentProviderStatus,
@@ -39,6 +40,7 @@ import {
 import type { RootAction } from '../../../store/actions';
 import type { RootState } from '../../../store/rootReducer';
 import { AgentLogo } from './AgentLogo';
+import { MessageToolsIndicator } from './MessageToolsIndicator';
 import { Backdrop, PanelLayer, RuntimeModeMenu } from './RuntimeModeMenu';
 
 // The default entry names the model it stands for in its description.
@@ -86,6 +88,9 @@ type ConfigMenuProps = {
   onChange: (provider: AgentProvider, configId: string, value: string) => void;
   runtimeMode: AgentRuntimeMode;
   onRuntimeModeChange: (mode: AgentRuntimeMode) => void;
+  /** The tools this conversation's agent can use by itself to save or send a message. */
+  messageTools: AgentMessageTools;
+  onMessageToolsChange: (tools: AgentMessageTools) => void;
   disabled: boolean;
 };
 
@@ -99,6 +104,8 @@ export const ConfigMenu = ({
   onChange,
   runtimeMode,
   onRuntimeModeChange,
+  messageTools,
+  onMessageToolsChange,
   disabled,
 }: ConfigMenuProps) => {
   const { t, i18n } = useTranslation();
@@ -455,6 +462,10 @@ export const ConfigMenu = ({
         <Box is='span' display='flex' alignItems='center' gap={6}>
           <AgentLogo provider={provider} />
           {label}
+          <MessageToolsIndicator
+            provider={provider}
+            messageTools={messageTools}
+          />
         </Box>
       </Button>
       {/* Outside the composer box, whose style changes when it holds a small input. */}
@@ -873,6 +884,8 @@ export const ConfigMenu = ({
                           mode={runtimeMode}
                           disabled={disabled}
                           onChange={onRuntimeModeChange}
+                          messageTools={messageTools}
+                          onMessageToolsChange={onMessageToolsChange}
                         />
                       </Box>
                     </Box>

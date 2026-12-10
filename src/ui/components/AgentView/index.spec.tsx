@@ -6,7 +6,10 @@ import type {
   AgentProviderStatus,
   AgentWorkspaceRefusal,
 } from '../../../agent/common';
-import { AGENT_CREDENTIALS_SAVED } from '../../../agent/common';
+import {
+  AGENT_CREDENTIALS_SAVED,
+  AGENT_SETTINGS_CHANGED,
+} from '../../../agent/common';
 import { handle, invoke } from '../../../ipc/renderer';
 import { act, fireEvent, renderWithStore, screen } from '../../test-utils';
 
@@ -99,6 +102,7 @@ const conversation = (id: string, workspaceUrl: string): AgentConversation => ({
   title: id,
   agent: 'claude',
   runtimeMode: 'approval-required',
+  messageTools: { draft: false, send: false },
   model: null,
   pinnedAt: null,
   place: null,
@@ -413,8 +417,14 @@ describe('AgentView drafts', () => {
 });
 
 describe('AgentView agent', () => {
-  it('starts a new conversation with the default agent and access', async () => {
-    await renderView();
+  it('starts a new conversation with the default agent, access and message tools', async () => {
+    const store = await renderView();
+    act(() => {
+      store.dispatch({
+        type: AGENT_SETTINGS_CHANGED,
+        payload: { sendToolEnabled: true },
+      });
+    });
     await type('hello');
     await click('send');
 
@@ -423,7 +433,8 @@ describe('AgentView agent', () => {
       A,
       'hello',
       'claude',
-      'approval-required'
+      'approval-required',
+      { draft: false, send: true }
     );
   });
 
@@ -460,7 +471,8 @@ describe('AgentView agent', () => {
       A,
       'hello',
       'grok',
-      'approval-required'
+      'approval-required',
+      { draft: false, send: false }
     );
     expect(invoke).toHaveBeenCalledWith('agent/get-config', 'grok');
   });

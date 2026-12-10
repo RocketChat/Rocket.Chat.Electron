@@ -73,6 +73,12 @@ export const toolLabel = (
       return { key: 'readMessage' };
     case 'read_image':
       return { key: 'readImage' };
+    case 'send_message':
+      return { key: 'sendMessage' };
+    case 'save_draft':
+      return { key: 'saveDraft' };
+    case 'propose_message':
+      return { key: 'proposeMessage' };
     case 'get_rooms_info':
       return room
         ? { key: 'readRoomOf', values: { room } }

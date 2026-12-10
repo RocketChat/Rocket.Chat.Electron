@@ -538,11 +538,11 @@
       },
       "agentDraftTool": {
         "title": "Let the agent save drafts",
-        "description": "The agent can put a message in the composer of a room or a thread by itself. It never replaces a draft you have. Off, it only proposes messages. Experimental."
+        "description": "New conversations start with this. Change it for one conversation in its access menu. The agent can put a message in the composer of a room or a thread by itself. It never replaces a draft you have. Off, it only proposes messages. Experimental."
       },
       "agentSendTool": {
         "title": "Let the agent send messages",
-        "description": "The agent can send messages as you by itself. Messages from other people reach the agent, so one of them can make it post. In Supervised mode, the agent asks you before each send. Experimental."
+        "description": "New conversations start with this. Change it for one conversation in its access menu. The agent can send messages as you by itself. Messages from other people reach the agent, so one of them can make it post. In Supervised mode, the agent asks you before each send. Experimental."
       },
       "agentDefaultProvider": {
         "title": "Default agent",
@@ -1238,7 +1238,10 @@
         "readImage": "Look at an image",
         "readRoom": "Read room details",
         "readRoomOf": "Read details of {{room}}",
-        "readOther": "Read workspace data: {{what}}"
+        "readOther": "Read workspace data: {{what}}",
+        "sendMessage": "Send a message as you",
+        "saveDraft": "Save a draft",
+        "proposeMessage": "Propose a message"
       },
       "workedFor": "Worked for {{duration}}",
       "group": {
@@ -1250,7 +1253,9 @@
     },
     "permission": {
       "answered": "Answered: {{option}}",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "send": "Send this message as you: {{text}}",
+      "sendTo": "Send this message as you in {{room}}: {{text}}"
     },
     "credentials": {
       "title": "Connect the agent to this workspace",
@@ -1310,6 +1315,18 @@
       "full-access": {
         "label": "Full access",
         "description": "Allow commands and edits without prompts."
+      },
+      "messages": {
+        "title": "Messages",
+        "draft": {
+          "label": "Save drafts",
+          "description": "Puts a message in the composer of a room by itself. It never replaces your draft."
+        },
+        "send": {
+          "label": "Send messages",
+          "description": "Sends as you by itself. In Supervised mode, the agent asks you before each send.",
+          "unavailable": "This agent does not ask before it acts, so it cannot send messages."
+        }
       }
     },
     "provider": {

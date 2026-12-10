@@ -9,6 +9,7 @@ import type {
   AgentDraftMode,
   AgentImageResolution,
   AgentMention,
+  AgentMessageTools,
   AgentOAuthConsent,
   AgentUserCard,
   AgentPanelEvent,
@@ -114,11 +115,16 @@ type ChannelToArgsMap = {
     workspaceUrl: string,
     title: string,
     provider: AgentProvider,
-    runtimeMode: AgentRuntimeMode
+    runtimeMode: AgentRuntimeMode,
+    messageTools: AgentMessageTools
   ) => AgentConversation;
   'agent/set-runtime-mode': (
     conversationId: string,
     runtimeMode: AgentRuntimeMode
+  ) => void;
+  'agent/set-message-tools': (
+    conversationId: string,
+    messageTools: AgentMessageTools
   ) => void;
   'agent/provider-status': (refresh?: boolean) => AgentProviderStatus[];
   'agent/provider-details': (provider: AgentProvider) => AgentProviderDetails;

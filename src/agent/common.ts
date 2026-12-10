@@ -52,6 +52,13 @@ export const PROVIDER_RUNTIME_MODES: Record<
   opencode: AGENT_RUNTIME_MODES,
 };
 
+/** The agents whose access modes make them ask before a tool call: only these may send as the user. */
+export const ASKS_BEFORE_TOOLS: readonly AgentProvider[] = [
+  'claude',
+  'codex',
+  'opencode',
+];
+
 export type AgentProviderSettings = {
   enabled: boolean;
   /** The agent's executable; empty means the one found on PATH. */
@@ -82,11 +89,14 @@ export type AgentSettings = {
   favoriteModels?: { provider: AgentProvider; model: string }[];
   /** Whether the panel has the To-do list; off keeps its items but hides them from the user and the agents. */
   todosEnabled: boolean;
-  /** Whether the agent can save a room's or a thread's draft by itself; off, it only proposes. */
+  /** The message tools of a new conversation: whether its agent can save a draft by itself. */
   draftToolEnabled: boolean;
-  /** Whether the agent can send a message by itself; off, only the user's click sends. */
+  /** The message tools of a new conversation: whether its agent can send by itself. */
   sendToolEnabled: boolean;
 };
+
+/** What the agent of one conversation can do by itself in a room; off, it only proposes messages. */
+export type AgentMessageTools = { draft: boolean; send: boolean };
 
 const providerDefaults = (enabled: boolean): AgentProviderSettings => ({
   enabled,
@@ -170,6 +180,7 @@ export type AgentConversation = {
   title: string;
   agent: AgentProvider;
   runtimeMode: AgentRuntimeMode;
+  messageTools: AgentMessageTools;
   /** The model of the last prompt, as the agent names it. */
   model: string | null;
   /** When the user pinned the conversation to the top of the list, or null. */

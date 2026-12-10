@@ -22,6 +22,7 @@ import type {
   AgentEntry,
   AgentErrorKind,
   AgentHandOff,
+  AgentMessageTools,
   AgentPanelEvent,
   AgentProvider,
   AgentProviderStatus,
@@ -115,12 +116,22 @@ const quoteAsMarkdown = (quote: string) =>
     .join('\n');
 
 /**
- * The agent and mode of a new conversation: the picked ones, else the defaults. An agent
- * that cannot start gives way to the first ready one.
+ * The agent, mode and message tools of a new conversation: the picked ones, else the
+ * defaults. An agent that cannot start gives way to the first ready one.
  */
 const draftOf = (
-  picked: { agent: AgentProvider | null; runtimeMode: AgentRuntimeMode | null },
-  defaults: Pick<AgentSettings, 'defaultProvider' | 'defaultRuntimeMode'>,
+  picked: {
+    agent: AgentProvider | null;
+    runtimeMode: AgentRuntimeMode | null;
+    messageTools: AgentMessageTools | null;
+  },
+  defaults: Pick<
+    AgentSettings,
+    | 'defaultProvider'
+    | 'defaultRuntimeMode'
+    | 'draftToolEnabled'
+    | 'sendToolEnabled'
+  >,
   statuses: AgentProviderStatus[]
 ) => {
   const isNotReady = (provider: AgentProvider) =>
@@ -137,6 +148,10 @@ const draftOf = (
   return {
     agent,
     runtimeMode: picked.runtimeMode ?? defaults.defaultRuntimeMode,
+    messageTools: picked.messageTools ?? {
+      draft: defaults.draftToolEnabled,
+      send: defaults.sendToolEnabled,
+    },
   };
 };
 
@@ -186,6 +201,12 @@ export const AgentView = ({
   );
   const defaultRuntimeMode = useSelector(
     ({ agentSettings }: RootState) => agentSettings.defaultRuntimeMode
+  );
+  const draftToolEnabled = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.draftToolEnabled
+  );
+  const sendToolEnabled = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.sendToolEnabled
   );
   const workspaces = useMemo(
     () =>
@@ -312,6 +333,8 @@ export const AgentView = ({
     null
   );
   const [pickedMode, setPickedMode] = useState<AgentRuntimeMode | null>(null);
+  const [pickedMessageTools, setPickedMessageTools] =
+    useState<AgentMessageTools | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   // A conversation created by this view starts empty; loading it could drop the first patches.
   const createdConversationId = useRef<string | null>(null);
@@ -611,8 +634,17 @@ export const AgentView = ({
   const selected = shownConversations.find(({ id }) => id === selectedId);
 
   const draft = draftOf(
-    { agent: pickedProvider, runtimeMode: pickedMode },
-    { defaultProvider, defaultRuntimeMode },
+    {
+      agent: pickedProvider,
+      runtimeMode: pickedMode,
+      messageTools: pickedMessageTools,
+    },
+    {
+      defaultProvider,
+      defaultRuntimeMode,
+      draftToolEnabled,
+      sendToolEnabled,
+    },
     providerStatuses
   );
   // A started conversation keeps its own agent and mode.
@@ -660,6 +692,7 @@ export const AgentView = ({
     const sentImages = images;
     const sentProvider = shownProvider;
     const sentMode = shownMode;
+    const sentMessageTools = shown.messageTools;
     // A mention the user deleted from the text is not sent.
     const sentMentions = mentions.filter((mention) =>
       prompt.includes(mentionText(mention))
@@ -673,7 +706,8 @@ export const AgentView = ({
           workspaceUrl,
           conversationTitle(body || quote || sentLinks[0] || ''),
           sentProvider,
-          sentMode
+          sentMode,
+          sentMessageTools
         );
         conversationId = conversation.id;
         // The prompt still goes out, but a view that left the workspace does not open it.
@@ -739,6 +773,25 @@ export const AgentView = ({
       )
     );
     invoke('agent/set-runtime-mode', conversationId, mode).catch((caught) => {
+      setError(errorMessage(caught));
+      void reloadConversations();
+    });
+  };
+
+  const changeMessageTools = (tools: AgentMessageTools) => {
+    if (!selectedId) {
+      setPickedMessageTools(tools);
+      return;
+    }
+    const conversationId = selectedId;
+    setConversations((current) =>
+      current.map((conversation) =>
+        conversation.id === conversationId
+          ? { ...conversation, messageTools: tools }
+          : conversation
+      )
+    );
+    invoke('agent/set-message-tools', conversationId, tools).catch((caught) => {
       setError(errorMessage(caught));
       void reloadConversations();
     });
@@ -1126,6 +1179,8 @@ export const AgentView = ({
                 onProviderChange={setPickedProvider}
                 runtimeMode={shownMode}
                 onRuntimeModeChange={changeRuntimeMode}
+                messageTools={shown.messageTools}
+                onMessageToolsChange={changeMessageTools}
                 configs={configs}
                 onConfigChange={changeConfig}
                 onError={setError}

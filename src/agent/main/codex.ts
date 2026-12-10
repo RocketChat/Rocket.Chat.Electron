@@ -460,9 +460,9 @@ export const connectCodex = (
         if (meta.codex_approval_kind !== 'mcp_tool_call') {
           return { action: 'decline', content: null, _meta: null };
         }
-        // Codex does not always name the tool; the server name decides the approval.
+        // Codex before 2026-10-29 sends no tool name; then the user answers, as the call can be a send.
         const tool =
-          typeof meta.tool_name === 'string' ? meta.tool_name : 'tool';
+          typeof meta.tool_name === 'string' ? meta.tool_name : undefined;
         const canPersist =
           Array.isArray(meta.persist) && meta.persist.includes('session');
         const decision = decisionOf(
@@ -471,7 +471,8 @@ export const connectCodex = (
             {
               toolCallId: `elicitation:${id}`,
               title: params.message,
-              name: `mcp__${params.serverName}__${tool}`,
+              ...(tool && { name: `mcp__${params.serverName}__${tool}` }),
+              rawInput: meta.tool_params,
             },
             canPersist
               ? PERMISSION_OPTIONS

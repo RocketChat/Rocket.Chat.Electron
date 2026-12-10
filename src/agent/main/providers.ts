@@ -147,8 +147,13 @@ export const opencodePermissions = (
   readFolders: string[] = []
 ): OpencodeRule[] => [
   ...OPENCODE_MODES[mode],
-  // The workspace tools go through the gate, which refuses every write.
+  // The workspace tools go through the gate, which allows no write but a send; a send asks
+  // in the modes that ask before an action.
   opencodeRule(`${MCP_SERVER_NAME}_*`, 'allow'),
+  opencodeRule(
+    `${MCP_SERVER_NAME}_send_message`,
+    OPENCODE_MODES[mode].find(({ action }) => action === '*')?.effect ?? 'ask'
+  ),
   ...readFolders.flatMap((folder) => {
     const inside = `${folder.replace(/\\/g, '/').replace(/\/$/, '')}/*`;
     return [

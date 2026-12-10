@@ -51,6 +51,21 @@ describe('parseWorkspaceLink', () => {
     ).toHaveProperty('error');
   });
 
+  it('refuses a link outside the path of a workspace under a sub-path', () => {
+    expect(
+      parseWorkspaceLink(
+        'https://host.example.com/channel/general?msg=M9',
+        'https://host.example.com/chat/'
+      )
+    ).toHaveProperty('error');
+    expect(
+      parseWorkspaceLink(
+        'https://host.example.com/chatroom/channel/general',
+        'https://host.example.com/chat'
+      )
+    ).toHaveProperty('error');
+  });
+
   it('reads an omnichannel room link as a live room', () => {
     expect(parseWorkspaceLink(`${WORKSPACE}/live/abc123`, WORKSPACE)).toEqual({
       roomType: 'live',

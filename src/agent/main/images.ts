@@ -28,6 +28,18 @@ const readAtMost = async (response: Response, limit: number) => {
 };
 
 /**
+ * A URL or path from workspace data, resolved on the workspace. The server writes most paths,
+ * such as `/file-upload/…`, from the site root without the sub-path the workspace is served
+ * under, and some with it.
+ */
+export const workspaceUrlOf = (path: string, workspaceUrl: string): URL => {
+  const base = new URL(workspaceUrl.replace(/\/?$/, '/'));
+  return /^\/[^/]/.test(path) && !path.startsWith(base.pathname)
+    ? new URL(path.slice(1), base)
+    : new URL(path, base);
+};
+
+/**
  * Whether a URL names a file the workspace stores. Only these paths may get the
  * access token: any other path of the workspace can be an API call.
  */
@@ -76,7 +88,7 @@ export const resolveAgentImage = async ({
 }): Promise<ImageResolution> => {
   let url: URL;
   try {
-    url = new URL(src, workspaceUrl);
+    url = workspaceUrlOf(src, workspaceUrl);
   } catch {
     return { kind: 'failed', url: src, reason: 'invalid-url' };
   }

@@ -40,9 +40,11 @@ export const parseWorkspaceLink = (
     return { error: `This link is not from ${workspace.origin}.` };
   }
   const basePath = workspace.pathname.replace(/\/$/, '');
-  const path = url.pathname.startsWith(basePath)
-    ? url.pathname.slice(basePath.length)
-    : url.pathname;
+  // A workspace under a path, such as /chat, owns only the links under that path.
+  if (url.pathname !== basePath && !url.pathname.startsWith(`${basePath}/`)) {
+    return { error: `This link is not from ${workspaceUrl}.` };
+  }
+  const path = url.pathname.slice(basePath.length);
   const match = ROOM_PATH.exec(path);
   if (!match) {
     return { error: 'This link does not point to a room, message or thread.' };

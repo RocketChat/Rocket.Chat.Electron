@@ -7,6 +7,7 @@ import {
   MAX_IMAGE_BYTES,
   MAX_TILE_EDGE,
   resolveAgentImage,
+  workspaceUrlOf,
 } from './images';
 
 const WORKSPACE = 'https://chat.example.com/';
@@ -208,6 +209,35 @@ describe('isWorkspaceFile', () => {
     expect(at('/chat/file-upload/..%2F..%2Fapi%2Fv1%2Fme')).toBe(false);
     expect(at('/chat/file-upload/%2e%2e/%2e%2e/api/v1/me')).toBe(false);
     expect(at('/chat/file-upload/..%5C..%5Capi')).toBe(false);
+  });
+});
+
+describe('workspaceUrlOf', () => {
+  it.each(['https://h/chat/', 'https://h/chat'])(
+    'resolves a path from the site root under the sub-path of %s',
+    (workspaceUrl) => {
+      const of = (path: string) => workspaceUrlOf(path, workspaceUrl).href;
+
+      expect(of('/file-upload/F1/a.png')).toBe(
+        'https://h/chat/file-upload/F1/a.png'
+      );
+      // Some paths already carry the sub-path.
+      expect(of('/chat/file-upload/F1/a.png')).toBe(
+        'https://h/chat/file-upload/F1/a.png'
+      );
+      expect(of('https://cdn.example.org/a.png')).toBe(
+        'https://cdn.example.org/a.png'
+      );
+      expect(of('//cdn.example.org/a.png')).toBe(
+        'https://cdn.example.org/a.png'
+      );
+    }
+  );
+
+  it('keeps a path of a workspace at the site root', () => {
+    expect(workspaceUrlOf('/file-upload/F1/a.png', WORKSPACE).href).toBe(
+      `${WORKSPACE}file-upload/F1/a.png`
+    );
   });
 });
 

@@ -67,19 +67,27 @@ jobs:
             **/node_modules
             .yarn/cache
           key: ${{ runner.os }}-${{ runner.arch }}-modules-${{ hashFiles('**/yarn.lock') }}
+          # A pull request that changes yarn.lock starts from the cache that
+          # dev saved (warm-dependency-cache.yml), not from an empty folder.
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-modules-
 
+      - name: Install package dependencies
+        run: yarn install
+
+      # The Electron zips and the electron-builder tools change only with
+      # these two files, so the key does not change with each yarn.lock edit.
       - name: Setup Electron download cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/electron
             ~/.cache/electron-builder
+            ~/Library/Caches/electron
+            ~/Library/Caches/electron-builder
             ~/AppData/Local/electron/Cache
             ~/AppData/Local/electron-builder/Cache
-          key: ${{ runner.os }}-${{ runner.arch }}-electron-${{ hashFiles('**/yarn.lock') }}
-
-      - name: Install package dependencies
-        run: yarn install
+          key: ${{ runner.os }}-${{ runner.arch }}-electron-builder-${{ hashFiles('node_modules/electron/package.json', 'electron-builder.json') }}
 
       # A build updates itself from this pull request's folder in the bucket.
       # Each build gets a higher version, so the app sees the next build as an

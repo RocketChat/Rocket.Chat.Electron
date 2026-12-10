@@ -453,9 +453,8 @@ const probe = async (
   }
 
   const launchArgs = tokenizeArgs(settings.launchArgs);
-  // Windows runs the command through a shell, which finds the bare name on PATH.
-  const command =
-    process.platform === 'win32' && !binaryPath ? provider : executable;
+  // The full path, also on Windows: its shell would run a same-named file in the working folder first.
+  const command = executable;
   return {
     ...result('ready', null, version, authLabel),
     tool: { executable, env },

@@ -206,7 +206,10 @@ describe('updates/setupUpdates', () => {
 
     const withChannel = (
       updateChannel: string,
-      { isPullRequestUpdatesEnabled = false } = {}
+      {
+        isPullRequestUpdatesEnabled = false,
+        isEachUpdatesSettingConfigurable = true,
+      } = {}
     ) =>
       select.mockImplementation((selector: any) =>
         selector({
@@ -214,7 +217,7 @@ describe('updates/setupUpdates', () => {
           doCheckForUpdatesOnStartup: false,
           skippedUpdateVersion: null,
           updateChannel,
-          isEachUpdatesSettingConfigurable: true,
+          isEachUpdatesSettingConfigurable,
           isUpdatingAllowed: true,
           newUpdateVersion: null,
           isDeveloperModeEnabled: true,
@@ -279,7 +282,7 @@ describe('updates/setupUpdates', () => {
     });
 
     it('reads a pull request channel from its feed, without the Windows publisher check', async () => {
-      withChannel('pr-3700');
+      withChannel('pr-3700', { isPullRequestUpdatesEnabled: true });
       await setupUpdates();
       expect(autoUpdater.setFeedURL).toHaveBeenCalledWith({
         provider: 'generic',
@@ -293,6 +296,90 @@ describe('updates/setupUpdates', () => {
       await changeChannel('alpha');
       expect(autoUpdater.setFeedURL).toHaveBeenLastCalledWith(RELEASE_FEED);
       expect(autoUpdater.verifyUpdateCodeSignature).toBe(verifyPublisher);
+    });
+
+    it.each([
+      [
+        'the Experimental toggle is off',
+        { isPullRequestUpdatesEnabled: false },
+      ],
+      [
+        'an administrator fixed the update settings',
+        {
+          isPullRequestUpdatesEnabled: true,
+          isEachUpdatesSettingConfigurable: false,
+        },
+      ],
+    ])(
+      'keeps the release feed for a saved pull request channel when %s',
+      async (_, options) => {
+        withChannel('pr-3700', options);
+        await setupUpdates();
+        expect(autoUpdater.setFeedURL).not.toHaveBeenCalledWith(
+          expect.objectContaining({ provider: 'generic' })
+        );
+        expect(autoUpdater.verifyUpdateCodeSignature).toBe(verifyPublisher);
+        expect(autoUpdater.allowDowngrade).toBe(false);
+
+        dispatch.mockClear();
+        await changeChannel('pr-3710');
+        expect(dispatch).not.toHaveBeenCalled();
+      }
+    );
+
+    it('checks a newly selected channel after the running check, not inside it', async () => {
+      let channel = 'pr-3700';
+      select.mockImplementation((selector: any) =>
+        selector({
+          isUpdatingEnabled: true,
+          doCheckForUpdatesOnStartup: false,
+          skippedUpdateVersion: null,
+          updateChannel: channel,
+          isEachUpdatesSettingConfigurable: true,
+          isUpdatingAllowed: true,
+          newUpdateVersion: null,
+          isDeveloperModeEnabled: true,
+          isPullRequestUpdatesEnabled: true,
+          trackedPullRequests: [],
+        })
+      );
+      await setupUpdates();
+      const feeds: unknown[] = [];
+      let finishFirstCheck: () => void = () => undefined;
+      jest
+        .mocked(autoUpdater.checkForUpdates)
+        .mockImplementationOnce(() => {
+          feeds.push(jest.mocked(autoUpdater.setFeedURL).mock.lastCall?.[0]);
+          return new Promise((resolve) => {
+            finishFirstCheck = () => resolve(undefined);
+          });
+        })
+        .mockImplementation(async () => {
+          feeds.push(jest.mocked(autoUpdater.setFeedURL).mock.lastCall?.[0]);
+          return undefined;
+        });
+      const requestCheck = () =>
+        listeners.get(UPDATES_CHECK_FOR_UPDATES_REQUESTED)?.({
+          type: UPDATES_CHECK_FOR_UPDATES_REQUESTED,
+        });
+
+      const first = requestCheck();
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      channel = 'pr-3710';
+      await changeChannel('pr-3710');
+      const second = requestCheck();
+      await new Promise((resolve) => setTimeout(resolve, 150));
+      expect(autoUpdater.setFeedURL).toHaveBeenLastCalledWith({
+        provider: 'generic',
+        url: feed(3700),
+      });
+
+      finishFirstCheck();
+      await Promise.all([first, second]);
+      expect(feeds).toEqual([
+        { provider: 'generic', url: feed(3700) },
+        { provider: 'generic', url: feed(3710) },
+      ]);
     });
 
     it('keeps a pull request build on its own pull request', async () => {

@@ -59,6 +59,23 @@ describe('AgentMarkdown links', () => {
       'https://docs.example.com/x'
     );
   });
+
+  it('opens a middle-clicked link through the main process, not in a new window', () => {
+    const view = renderAnswer('Read [the docs](https://docs.example.com/x).');
+    const link = view.getByRole('link', { name: 'the docs' });
+    const auxClick = createEvent(
+      'auxclick',
+      link,
+      { button: 1, bubbles: true, cancelable: true },
+      { EventType: 'MouseEvent' }
+    );
+    fireEvent(link, auxClick);
+    expect(auxClick.defaultPrevented).toBe(true);
+    expect(invoke).toHaveBeenCalledWith(
+      'agent/open-link',
+      'https://docs.example.com/x'
+    );
+  });
 });
 
 describe('AgentMarkdown untrusted text', () => {

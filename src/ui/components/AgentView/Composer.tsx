@@ -138,6 +138,8 @@ export const Composer = ({
   // The text ArrowUp put back, until the user changes it; ArrowDown then empties the composer.
   const recalled = useRef<string | null>(null);
   const [viewing, setViewing] = useState<number | null>(null);
+  // An image removed while it shows closes the viewer, so a later image does not reopen it.
+  if (viewing !== null && viewing >= images.length) setViewing(null);
   const caption = (index: number) =>
     t('agent.attachment.caption', { index: index + 1 });
 

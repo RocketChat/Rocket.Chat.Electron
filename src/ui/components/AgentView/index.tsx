@@ -105,9 +105,14 @@ const withHandOff = (
   { links, quote, prompt }: PendingHandOff
 ): Partial<Draft> => ({
   links: [...new Set([...draft.links, ...links])],
-  quote,
+  quote: quote ?? draft.quote,
   text: textWithPrompt(draft.text, prompt),
 });
+
+type HandOffTarget = { workspaceUrl: string; conversationId: string };
+
+const handedOffIdIn = (target: HandOffTarget | null, url: string | null) =>
+  target?.workspaceUrl === url ? target.conversationId : null;
 
 const quoteAsMarkdown = (quote: string) =>
   quote
@@ -240,9 +245,14 @@ export const AgentView = ({
   // example because its workspace was removed, the conversation closes.
   const [selectedWorkspaceUrl, setSelectedWorkspaceUrl] =
     useState(workspaceUrl);
+  // A hand-off that moves the panel to another workspace opens its conversation once the view gets there.
+  const [handOffTarget, setHandOffTarget] = useState<HandOffTarget | null>(
+    null
+  );
   if (selectedWorkspaceUrl !== workspaceUrl) {
     setSelectedWorkspaceUrl(workspaceUrl);
-    setSelectedId(null);
+    setSelectedId(handedOffIdIn(handOffTarget, workspaceUrl));
+    setHandOffTarget(null);
   }
   const [entries, setEntries] = useState<AgentEntry[]>([]);
   const [statuses, setStatuses] = useState<Record<string, ConversationStatus>>(
@@ -541,9 +551,16 @@ export const AgentView = ({
       });
     }
     if (handOff.conversationId) {
-      // Set after the workspace, which closes the conversation of another workspace.
-      setSelectedWorkspaceUrl(handOff.workspaceUrl);
-      setSelectedId(handOff.conversationId);
+      if (followsWorkspace && !isSameWorkspace) {
+        setHandOffTarget({
+          workspaceUrl: handOff.workspaceUrl,
+          conversationId: handOff.conversationId,
+        });
+      } else {
+        // Set after the workspace, which closes the conversation of another workspace.
+        setSelectedWorkspaceUrl(handOff.workspaceUrl);
+        setSelectedId(handOff.conversationId);
+      }
       setError(null);
       if (isNarrow) setIsListOpen(false);
       return;
@@ -575,7 +592,8 @@ export const AgentView = ({
               ...handOff.links,
             ]),
           ],
-          quote: handedOff.quote,
+          quote:
+            handedOff.quote ?? current[handOff.workspaceUrl]?.quote ?? null,
           prompt: handedOff.prompt ?? current[handOff.workspaceUrl]?.prompt,
         },
       }));

@@ -578,4 +578,44 @@ describe('AgentView hand-off', () => {
 
     expect(screen.getByLabelText('draft')).toHaveValue('Review it');
   });
+
+  it('keeps the quote in the draft when a hand-off has no quote', async () => {
+    await renderView();
+    await deliverHandOff({ workspaceUrl: A, links: [], quote: 'the quote' });
+
+    await deliverHandOff({ workspaceUrl: A, links: [], prompt: 'Review it' });
+
+    const saved = JSON.parse(localStorage.getItem('agent-drafts') ?? '{}');
+    expect(saved[`new:${A}:u1`]).toMatchObject({ quote: 'the quote' });
+  });
+
+  it('opens the conversation of a hand-off for another workspace while the panel follows the workspace', async () => {
+    const view = (workspaceUrl: string) => (
+      <AgentView defaultWorkspaceUrl={workspaceUrl} followsWorkspace />
+    );
+    const { rerender } = renderWithStore(view(A), {
+      preloadedState: {
+        servers: [
+          {
+            url: A,
+            title: 'A',
+            agentCredentials: { userId: 'u1', token: 'x', oauth: OAUTH },
+          },
+          {
+            url: B,
+            title: 'B',
+            agentCredentials: { userId: 'u1', token: 'x', oauth: OAUTH },
+          },
+        ],
+      },
+    });
+    await act(async () => undefined);
+
+    await deliverHandOff({ workspaceUrl: B, links: [], conversationId: 'b1' });
+    // The workspace tab opens through the main process, so the panel moves after the hand-off.
+    await settle(() => rerender(view(B)));
+    await settle(() => lists[B].resolve([conversation('b1', B)]));
+
+    expect(screen.getByText('transcript b1')).toBeInTheDocument();
+  });
 });

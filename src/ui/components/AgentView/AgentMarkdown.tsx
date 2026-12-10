@@ -558,16 +558,20 @@ export const AgentMarkdown = ({
       // A native listener, because React does not pass clicks inside the slot
       // portals through this element.
       const openLink = (event: MouseEvent) => {
+        // A middle click opens the link here too, not in a new window.
+        if (event.type === 'auxclick' && event.button !== 1) return;
         const anchor = (event.target as HTMLElement).closest('a');
         if (!anchor) return;
         event.preventDefault();
         void invoke('agent/open-link', anchor.getAttribute('href') ?? '');
       };
       element.addEventListener('click', openLink);
+      element.addEventListener('auxclick', openLink);
       const detachCard = attachCard(element);
       return () => {
         body.current = null;
         element.removeEventListener('click', openLink);
+        element.removeEventListener('auxclick', openLink);
         detachCard?.();
       };
     },

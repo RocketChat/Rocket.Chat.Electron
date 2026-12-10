@@ -1,4 +1,5 @@
 import { Box, IconButton, ModalBackdrop, Slider } from '@rocket.chat/fuselage';
+import { useStableCallback } from '@rocket.chat/fuselage-hooks';
 import type { KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
@@ -73,7 +74,9 @@ export const ImageViewer = ({
   const { t } = useTranslation();
   const gallery = images.length > 1;
   const [index, setIndex] = useState(initialIndex);
-  const { src, alt, caption, source } = images[index];
+  // The gallery can lose images while it is open.
+  const shown = Math.min(index, images.length - 1);
+  const { src, alt, caption, source } = images[shown];
   const [available, setAvailable] = useState(() => readAvailableSize(gallery));
   const [natural, setNatural] = useState({ width: 0, height: 0 });
   const [zoom, setZoom] = useState(1);
@@ -88,6 +91,8 @@ export const ImageViewer = ({
     top: number;
   } | null>(null);
   const dragged = useRef(false);
+  // A new onClose from each render of the opener does not move the focus.
+  const close = useStableCallback(onClose);
 
   useEffect(() => {
     const opener =
@@ -103,7 +108,7 @@ export const ImageViewer = ({
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.stopPropagation();
-      onClose();
+      close();
     };
     window.addEventListener('resize', handleResize);
     window.addEventListener('keydown', handleKeyDown, true);
@@ -112,7 +117,7 @@ export const ImageViewer = ({
       window.removeEventListener('keydown', handleKeyDown, true);
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
-  }, [onClose, gallery]);
+  }, [close, gallery]);
 
   const navigate = (direction: -1 | 1) => {
     setIndex(
@@ -357,7 +362,7 @@ export const ImageViewer = ({
           onLostPointerCapture={endDrag}
         >
           <img
-            key={index}
+            key={shown}
             src={src}
             alt={alt}
             draggable={false}
@@ -412,7 +417,7 @@ export const ImageViewer = ({
           {/* The source stays in view after the thumbnail is covered. */}
           {source && <ImageSourceBadge {...source} />}
           <Box withTruncatedText>
-            {gallery ? `${caption} (${index + 1}/${images.length})` : caption}
+            {gallery ? `${caption} (${shown + 1}/${images.length})` : caption}
           </Box>
         </Box>
       </Box>

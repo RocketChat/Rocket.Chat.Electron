@@ -213,4 +213,19 @@ describe('Composer attached images', () => {
     fireEvent.click(screen.getByText('agent.attachment.caption'));
     expect(screen.getByTestId('image-viewer')).toBeInTheDocument();
   });
+
+  it('closes the viewer when the image it shows is removed', () => {
+    const images = ['data:image/png;base64,AAAA', 'data:image/png;base64,BBBB'];
+    const { rerender } = renderComposer('', jest.fn(), 'claude', { images });
+    fireEvent.click(screen.getAllByText('agent.attachment.caption')[1]);
+    expect(screen.getByTestId('image-viewer')).toBeInTheDocument();
+
+    rerender({ images: images.slice(0, 1) });
+
+    expect(screen.queryByTestId('image-viewer')).toBeNull();
+
+    // A new image later does not reopen the closed viewer.
+    rerender({ images });
+    expect(screen.queryByTestId('image-viewer')).toBeNull();
+  });
 });

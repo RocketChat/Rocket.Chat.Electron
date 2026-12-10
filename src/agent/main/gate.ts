@@ -1387,11 +1387,14 @@ export const createCoreMcpUpstream = ({
     if (refusal)
       onRejected?.(refusal, `HTTP ${response.status} ${text}`.trim());
     if (response.status === 202 || !text) return null;
-    // The server answers with plain JSON or with one SSE `data:` event.
-    const json = text.trimStart().startsWith('{')
-      ? text
-      : /^data:\s?(.*)$/m.exec(text)?.[1] ?? '';
-    return JSON.parse(json) as JsonRpcResponse;
+    if (text.trimStart().startsWith('{'))
+      return JSON.parse(text) as JsonRpcResponse;
+    // An SSE stream can carry notifications before the reply: take the event with the request's id.
+    const reply = [...text.matchAll(/^data:\s?(.*)$/gm)]
+      .map(([, data]) => JSON.parse(data) as JsonRpcResponse)
+      .find((event) => event.id === message.id);
+    if (!reply) throw new Error('The workspace sent no reply to the request.');
+    return reply;
   };
 };
 

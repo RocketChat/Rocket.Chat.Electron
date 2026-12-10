@@ -1131,6 +1131,24 @@ describe('createCoreMcpUpstream', () => {
     ).resolves.toEqual({ jsonrpc: '2.0', id: 1, result });
   });
 
+  it('takes the reply, not a notification sent before it on the stream', async () => {
+    const fetchImpl = async () =>
+      new Response(
+        'event: message\ndata: {"jsonrpc":"2.0","method":"notifications/progress","params":{}}\n\n' +
+          'event: message\ndata: {"jsonrpc":"2.0","id":7,"result":{"ok":true}}\n\n'
+      );
+    const upstream = createCoreMcpUpstream({
+      workspaceUrl: WORKSPACE,
+      userId: 'U',
+      token: 'T',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    await expect(
+      upstream({ jsonrpc: '2.0', id: 7, method: 'tools/call' })
+    ).resolves.toEqual({ jsonrpc: '2.0', id: 7, result: { ok: true } });
+  });
+
   it('reports a token that the workspace refuses', async () => {
     // The reply of a real workspace to a revoked token.
     const body =

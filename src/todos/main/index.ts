@@ -214,7 +214,8 @@ const askToRemoveList = async (parent: BrowserWindow, name: string) => {
 export const setupTodos = () => {
   handle('todos/list', async () => {
     requireEnabled();
-    return todoService.list();
+    // The panel shows every item, also the old done ones.
+    return todoService.list({ limit: -1 });
   });
   handle('todos/add', async (_, todo) => {
     requireEnabled();

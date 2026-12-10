@@ -278,6 +278,14 @@ describe('the To-do list turned off in the settings', () => {
   });
 });
 
+describe('todos/list', () => {
+  it('gives the panel every item, not only the newest 500', async () => {
+    const { add, call } = await start();
+    add(...Array.from({ length: 501 }, (_, n) => `m${n}`));
+    expect(await call('todos/list')).toHaveLength(501);
+  });
+});
+
 describe('todos/remove-list', () => {
   it('asks before it removes a list that has items, and removes an empty list at once', async () => {
     const { add, todoService, call, showMessageBox } = await start();

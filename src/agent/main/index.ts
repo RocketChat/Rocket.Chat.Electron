@@ -17,7 +17,7 @@ import i18next from 'i18next';
 
 import { handle } from '../../ipc/main';
 import { loggers } from '../../logging/scopes';
-import { dispatch, listen, select } from '../../store';
+import { dispatch, listen, select, watch } from '../../store';
 import { isTodosEnabled } from '../../todos/main';
 import { todoToolsFor } from '../../todos/main/agentTools';
 import type {
@@ -268,6 +268,8 @@ const agentCommand = async (
 
 let store: AgentStore | undefined;
 let manager: AgentManager | undefined;
+// The store closes at quit, so agents that exit later report to no one.
+let isQuitting = false;
 
 // The conversation each view shows, so an answer that ends there is not unread.
 const viewedConversations = new Map<WebContents, string | null>();
@@ -402,6 +404,7 @@ const getManager = () => {
     getLocalTools: (workspaceUrl) =>
       isTodosEnabled() ? todoToolsFor(workspaceUrl) : undefined,
     emit: (event) => {
+      if (isQuitting) return;
       if (event.type === 'status') {
         trackStatus(event.conversationId, event.status);
       }
@@ -992,7 +995,9 @@ export const setupAgent = () => {
     return manager.getConfig(provider);
   });
 
+  // Stopping is always safe, so it works also while the view is logged out or another user's.
   handle('agent/cancel', async (_, conversationId) => {
+    requireEnabled();
     await manager?.cancel(conversationId);
   });
 
@@ -1019,6 +1024,8 @@ export const setupAgent = () => {
   handle(
     'agent/respond-to-permission',
     async (_, conversationId, requestId, optionId) => {
+      requireEnabled();
+      await requireOwnConversation(conversationId);
       await manager?.respondToPermission(conversationId, requestId, optionId);
     }
   );
@@ -1135,8 +1142,18 @@ export const setupAgent = () => {
     void manager?.closeIdle();
   });
 
-  app.on('before-quit', () => {
-    void manager?.closeAll();
-    store?.close();
+  // The agent is a Developer Mode feature, so turning that off stops every agent.
+  watch(
+    ({ isDeveloperModeEnabled }) => isDeveloperModeEnabled,
+    (isEnabled) => {
+      if (!isEnabled) void manager?.closeAll();
+    }
+  );
+
+  // A quit that a window cancels fires before-quit again, so this waits for the quit to happen.
+  app.once('will-quit', () => {
+    isQuitting = true;
+    // The agents record their last entries before the store closes.
+    void Promise.resolve(manager?.closeAll()).finally(() => store?.close());
   });
 };

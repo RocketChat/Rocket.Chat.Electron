@@ -17,13 +17,13 @@ jest.mock('node:child_process', () => ({ spawn: jest.fn() }));
 jest.mock('./manager', () => ({ stopProcess: jest.fn() }));
 
 // A stand-in for `codex app-server` that answers each request on its stdout.
-const fakeCodex = (exitCode: number | null = null) => {
+const fakeCodex = () => {
   const stdin = new PassThrough();
   const stdout = new PassThrough();
   const child = Object.assign(new EventEmitter(), {
     stdin,
     stdout,
-    exitCode,
+    exitCode: null,
     signalCode: null,
   });
   stdin.on('data', (chunk: Buffer) => {
@@ -53,13 +53,6 @@ describe('readUsage', () => {
     expect(stopProcess).toHaveBeenCalledTimes(1);
     expect(stopProcess).toHaveBeenCalledWith(child);
     expect(child.stdin.writableEnded).toBe(true);
-  });
-
-  it('does not stop an agent process that already exited, whose ID can be reused', async () => {
-    fakeCodex(0);
-
-    await readUsage('codex', 'codex', {});
-    expect(stopProcess).not.toHaveBeenCalled();
   });
 });
 

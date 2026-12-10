@@ -7,7 +7,12 @@ import { DEFAULT_AGENT_SETTINGS } from '../common';
 import type { AcpModes } from './connection';
 import { connectAcp } from './connection';
 import type { AgentEvent } from './manager';
-import { createAgentManager, sendQuestionOf, sessionAccess } from './manager';
+import {
+  createAgentManager,
+  sendQuestionOf,
+  sessionAccess,
+  stopProcess,
+} from './manager';
 import { openAgentStore } from './store';
 import { forkWithStdin } from './utilityChild';
 
@@ -187,6 +192,7 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
         ...(process.argv[3] === 'no-modes' ? {} : { modes: { currentModeId: 'auto', availableModes: ['default', 'acceptEdits', 'auto', 'bypassPermissions'].map((id) => ({ id, name: id })) } }),
       });
     case 'session/set_config_option':
+      if (process.argv[3] === 'crash-on-option') process.exit(1);
       config[message.params.configId] = message.params.value;
       if (message.params.configId === 'model') config.effort = efforts[config.model][0];
       return reply({ configOptions: configOptions() });
@@ -282,11 +288,13 @@ describe('createAgentManager', () => {
     {
       modes = () => CLAUDE_MODES,
       noModes = false,
+      crashOnOption = false,
       getAccountUser,
       getRoomName,
     }: {
       modes?: (mode: AgentRuntimeMode) => AcpModes;
       noModes?: boolean;
+      crashOnOption?: boolean;
       getAccountUser?: () => Promise<null>;
       getRoomName?: (
         workspaceUrl: string,
@@ -310,7 +318,12 @@ describe('createAgentManager', () => {
       // Main-process specs run in Electron, so the fake agent runs on the Node from PATH, like npx.
       getCommand: async (_provider, runtimeMode) => ({
         command: 'node',
-        args: [script, log, ...(noModes ? ['no-modes'] : [])],
+        args: [
+          script,
+          log,
+          ...(noModes ? ['no-modes'] : []),
+          ...(crashOnOption ? ['crash-on-option'] : []),
+        ],
         connect: (child, handlers) =>
           connectAcp(child, handlers, modes(runtimeMode)),
       }),
@@ -521,6 +534,26 @@ describe('createAgentManager', () => {
     });
 
     await expect(manager.loadConfig('claude')).resolves.toEqual([]);
+  });
+
+  it('reports an agent that dies while it applies the saved choices', async () => {
+    const { store, manager } = setup(undefined, { crashOnOption: true });
+    store.setSetting('agent.config.claude', { model: 'sonnet' });
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Crash',
+      agent: 'claude',
+    });
+
+    try {
+      await expect(
+        manager.prompt(conversation.id, { text: 'Hello' })
+      ).rejects.toThrow();
+      expect(statuses()).not.toContain('ready');
+      expect(statuses().pop()).toBe('error');
+    } finally {
+      await manager.closeAll();
+    }
   });
 
   it('keeps Fast mode on when the user picked it', async () => {
@@ -1643,5 +1676,18 @@ describe('sendQuestionOf', () => {
     ['a shell command', { name: 'Bash', rawInput: { command: 'ls' } }, null],
   ])('%s', (_, toolCall, expected) => {
     expect(sendQuestionOf(toolCall)).toEqual(expected);
+  });
+});
+
+describe('stopProcess', () => {
+  it('leaves an exited process alone, because its ID can belong to another process', () => {
+    const kill = jest.fn();
+    stopProcess({
+      exitCode: 0,
+      signalCode: null,
+      pid: 4321,
+      kill,
+    } as unknown as Parameters<typeof stopProcess>[0]);
+    expect(kill).not.toHaveBeenCalled();
   });
 });

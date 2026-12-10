@@ -63,11 +63,8 @@ const askProcess = (
       clearTimeout(timer);
       lines.close();
       child.stdin.end();
-      // On Windows the child is a shell, and the agent under it must stop too. An exited
-      // child's ID can already belong to another process.
-      if (child.exitCode === null && child.signalCode === null) {
-        stopProcess(child);
-      }
+      // On Windows the child is a shell, and the agent under it must stop too.
+      stopProcess(child);
       settle();
     };
     const timer = setTimeout(

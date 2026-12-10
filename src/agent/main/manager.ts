@@ -195,6 +195,8 @@ const configOptionsKey = (provider: AgentProvider) =>
 
 /** Stops an agent process; on Windows the child is a shell, so its whole tree stops. */
 export const stopProcess = (child: ChildProcess) => {
+  // An exited child's ID can already belong to another process.
+  if (child.exitCode !== null || child.signalCode !== null) return;
   if (process.platform === 'win32' && child.pid) {
     spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
       windowsHide: true,
@@ -813,7 +815,7 @@ export const createAgentManager = ({
           publishConfig(provider, shownConfig(configOptions));
         }
       };
-      await applyChoices();
+      await Promise.race([applyChoices(), spawnFailed]);
 
       // Each session hears the code folders once: a resumed one can have older ones.
       let foldersShown = false;
@@ -931,6 +933,13 @@ export const createAgentManager = ({
         },
       };
 
+      // The agent can die while it applies the choices, which swallow its errors.
+      if (child.exitCode !== null || child.signalCode !== null) {
+        throw new Error(
+          stderrTail.trim().replace(/\s+/g, ' ') ||
+            `The agent stopped before it started (exit code ${child.exitCode ?? child.signalCode}).`
+        );
+      }
       child.once('exit', (code) => {
         // Questions that wait for the user end with the process.
         for (const resolve of permissions.values()) resolve(null);

@@ -6,14 +6,22 @@ import { forwardToMain, forwardToRenderers, getInitialState } from '../ipc';
 const mainHandlers: Record<string, (...args: any[]) => any> = {};
 const rendererHandlers: Record<string, (...args: any[]) => any> = {};
 
-const invokeFromMainMock = jest.fn();
+const sendFromMainMock = jest.fn();
+// Records the target webContents with the channel and action it was sent.
+const send = jest.fn(function (
+  this: unknown,
+  channel: string,
+  _id: string,
+  action: unknown
+) {
+  sendFromMainMock(this, channel, action);
+});
 const invokeFromRendererMock = jest.fn();
 
 jest.mock('../../ipc/main', () => ({
   handle: jest.fn((channel: string, handler: (...args: any[]) => any) => {
     mainHandlers[channel] = handler;
   }),
-  invoke: (...args: any[]) => invokeFromMainMock(...args),
 }));
 
 jest.mock('../../ipc/renderer', () => ({
@@ -37,7 +45,7 @@ describe('store/ipc', () => {
     Object.keys(rendererHandlers).forEach(
       (channel) => delete rendererHandlers[channel]
     );
-    invokeFromMainMock.mockClear();
+    sendFromMainMock.mockClear();
     invokeFromRendererMock.mockClear();
     jest.clearAllMocks();
   });
@@ -53,6 +61,7 @@ describe('store/ipc', () => {
         destroyedListener = callback;
       }),
       isDestroyed: jest.fn(() => false),
+      send,
     } as unknown as WebContents;
 
     const state = await mainHandlers['redux/get-initial-state'](webContents);
@@ -64,11 +73,11 @@ describe('store/ipc', () => {
     );
 
     middleware({ type: 'BROADCAST' } as any);
-    expect(invokeFromMainMock).toHaveBeenCalledTimes(1);
+    expect(sendFromMainMock).toHaveBeenCalledTimes(1);
 
     destroyedListener?.();
     middleware({ type: 'BROADCAST' } as any);
-    expect(invokeFromMainMock).toHaveBeenCalledTimes(1);
+    expect(sendFromMainMock).toHaveBeenCalledTimes(1);
     expect(next).toHaveBeenCalledTimes(2);
   });
 
@@ -83,6 +92,7 @@ describe('store/ipc', () => {
         if (event === 'destroyed') destroyedListeners.push(callback);
       }),
       isDestroyed: jest.fn(() => false),
+      send,
     } as unknown as WebContents;
 
     const reloads = 15;
@@ -94,16 +104,16 @@ describe('store/ipc', () => {
     expect(destroyedListeners).toHaveLength(1);
 
     middleware({ type: 'BROADCAST' } as any);
-    expect(invokeFromMainMock).toHaveBeenCalledTimes(1);
+    expect(sendFromMainMock).toHaveBeenCalledTimes(1);
 
     destroyedListeners.forEach((listener) => listener());
     middleware({ type: 'BROADCAST' } as any);
-    expect(invokeFromMainMock).toHaveBeenCalledTimes(1);
+    expect(sendFromMainMock).toHaveBeenCalledTimes(1);
 
     await mainHandlers['redux/get-initial-state'](webContents);
     expect(destroyedListeners).toHaveLength(2);
     middleware({ type: 'BROADCAST' } as any);
-    expect(invokeFromMainMock).toHaveBeenCalledTimes(2);
+    expect(sendFromMainMock).toHaveBeenCalledTimes(2);
   });
 
   it('skips a destroyed renderer before its destroyed listener runs', async () => {
@@ -116,11 +126,13 @@ describe('store/ipc', () => {
       id: 13,
       addListener: jest.fn(),
       isDestroyed: jest.fn(() => destroyed),
+      send,
     } as unknown as WebContents;
     const alive = {
       id: 14,
       addListener: jest.fn(),
       isDestroyed: jest.fn(() => false),
+      send,
     } as unknown as WebContents;
 
     await mainHandlers['redux/get-initial-state'](closing);
@@ -134,8 +146,8 @@ describe('store/ipc', () => {
       ipcMeta: { scope: 'single', webContentsId: 13 },
     } as any);
 
-    expect(invokeFromMainMock).toHaveBeenCalledTimes(1);
-    expect(invokeFromMainMock).toHaveBeenCalledWith(
+    expect(sendFromMainMock).toHaveBeenCalledTimes(1);
+    expect(sendFromMainMock).toHaveBeenCalledWith(
       alive,
       'redux/action-dispatched',
       expect.objectContaining({ type: 'BROADCAST' })
@@ -177,7 +189,7 @@ describe('store/ipc', () => {
 
     middleware({ type: 42 } as any);
 
-    expect(invokeFromMainMock).not.toHaveBeenCalled();
+    expect(sendFromMainMock).not.toHaveBeenCalled();
     await Promise.resolve();
   });
 
@@ -194,7 +206,7 @@ describe('store/ipc', () => {
       type: 'LOCAL',
       meta: { scope: 'local' },
     });
-    expect(invokeFromMainMock).not.toHaveBeenCalled();
+    expect(sendFromMainMock).not.toHaveBeenCalled();
   });
 
   it('forwards single-scope actions only to matching renderers', async () => {
@@ -205,11 +217,13 @@ describe('store/ipc', () => {
       id: 200,
       addListener: jest.fn(),
       isDestroyed: jest.fn(() => false),
+      send,
     } as unknown as WebContents;
     const ignored = {
       id: 201,
       addListener: jest.fn(),
       isDestroyed: jest.fn(() => false),
+      send,
     } as unknown as WebContents;
 
     await mainHandlers['redux/get-initial-state'](matching);
@@ -220,8 +234,8 @@ describe('store/ipc', () => {
       ipcMeta: { scope: 'single', webContentsId: 200 },
     } as any);
 
-    expect(invokeFromMainMock).toHaveBeenCalledTimes(1);
-    expect(invokeFromMainMock).toHaveBeenCalledWith(
+    expect(sendFromMainMock).toHaveBeenCalledTimes(1);
+    expect(sendFromMainMock).toHaveBeenCalledWith(
       matching,
       'redux/action-dispatched',
       expect.objectContaining({
@@ -244,11 +258,13 @@ describe('store/ipc', () => {
       id: 300,
       addListener: jest.fn(),
       isDestroyed: jest.fn(() => false),
+      send,
     } as unknown as WebContents;
     const second = {
       id: 301,
       addListener: jest.fn(),
       isDestroyed: jest.fn(() => false),
+      send,
     } as unknown as WebContents;
 
     await mainHandlers['redux/get-initial-state'](first);
@@ -259,8 +275,8 @@ describe('store/ipc', () => {
       meta: { source: 'unit' },
     } as any);
 
-    expect(invokeFromMainMock).toHaveBeenCalledTimes(2);
-    expect(invokeFromMainMock).toHaveBeenNthCalledWith(
+    expect(sendFromMainMock).toHaveBeenCalledTimes(2);
+    expect(sendFromMainMock).toHaveBeenNthCalledWith(
       1,
       first,
       'redux/action-dispatched',
@@ -269,7 +285,7 @@ describe('store/ipc', () => {
         meta: { source: 'unit', scope: 'local' },
       })
     );
-    expect(invokeFromMainMock).toHaveBeenNthCalledWith(
+    expect(sendFromMainMock).toHaveBeenNthCalledWith(
       2,
       second,
       'redux/action-dispatched',
@@ -289,11 +305,13 @@ describe('store/ipc', () => {
       id: 200,
       addListener: jest.fn(),
       isDestroyed: jest.fn(() => false),
+      send,
     } as unknown as WebContents;
     const byView = {
       id: 901,
       addListener: jest.fn(),
       isDestroyed: jest.fn(() => false),
+      send,
     } as unknown as WebContents;
 
     await mainHandlers['redux/get-initial-state'](matching);
@@ -304,8 +322,8 @@ describe('store/ipc', () => {
       ipcMeta: { scope: 'single', webContentsId: 999, viewInstanceId: 901 },
     } as any);
 
-    expect(invokeFromMainMock).toHaveBeenCalledTimes(1);
-    expect(invokeFromMainMock).toHaveBeenCalledWith(
+    expect(sendFromMainMock).toHaveBeenCalledTimes(1);
+    expect(sendFromMainMock).toHaveBeenCalledWith(
       byView,
       'redux/action-dispatched',
       expect.objectContaining({

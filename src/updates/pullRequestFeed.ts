@@ -83,11 +83,21 @@ const valueOf = <T>(result: PromiseSettledResult<T>): T | undefined => {
 
 // A failed read leaves the entry as it was, so GitHub's rate limit of 60
 // requests an hour only makes titles stale.
+const latestReads = new Map<number, symbol>();
+
 const readTrackedPullRequest = async (pr: number): Promise<void> => {
+  const read = Symbol(pr);
+  latestReads.set(pr, read);
   const [pullRequest, build] = await Promise.allSettled([
     readUiPreviewPullRequest(String(pr), 'RocketChat/Rocket.Chat.Electron'),
     readPullRequestBuild(pr),
   ]);
+
+  // An older read must not replace what a newer one stored.
+  if (latestReads.get(pr) !== read) {
+    return;
+  }
+  latestReads.delete(pr);
 
   dispatch({
     type: UPDATES_PULL_REQUEST_READ,

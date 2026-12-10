@@ -1,9 +1,10 @@
 import path from 'path';
 
 import type { DownloadItem } from 'electron';
-import { app, webContents } from 'electron';
+import { app } from 'electron';
 import electronDl from 'electron-dl';
 
+import { handleWillDownloadEvent } from '../main';
 import { setupElectronDlWithTracking } from './setup';
 
 // Mock fs functions for directory validation
@@ -23,9 +24,7 @@ jest.mock('os', () => ({
 jest.mock('electron', () => ({
   app: {
     getPath: jest.fn(() => '/Users/test/Downloads'),
-  },
-  webContents: {
-    getAllWebContents: jest.fn(() => []),
+    on: jest.fn(),
   },
 }));
 
@@ -75,7 +74,6 @@ jest.mock('../../notifications/preload', () => ({
 describe('Download Folder Persistence', () => {
   let electronDlMock: jest.MockedFunction<typeof electronDl>;
   let appMock: jest.Mocked<typeof app>;
-  let webContentsMock: jest.Mocked<typeof webContents>;
 
   beforeEach(() => {
     // Clear all mocks
@@ -84,11 +82,9 @@ describe('Download Folder Persistence', () => {
     // Set up mocks
     electronDlMock = electronDl as jest.MockedFunction<typeof electronDl>;
     appMock = app as jest.Mocked<typeof app>;
-    webContentsMock = webContents as jest.Mocked<typeof webContents>;
 
     // Set up default mock behaviors
     appMock.getPath.mockReturnValue('/Users/test/Downloads');
-    webContentsMock.getAllWebContents.mockReturnValue([]);
     sharedMockStore.get.mockReturnValue('/Users/test/Downloads');
     sharedMockStore.set.mockReturnValue(undefined);
   });
@@ -436,14 +432,12 @@ describe('Download Folder Persistence', () => {
   });
 
   describe('Error Handling and Edge Cases', () => {
-    let onStartedCallback: (item: DownloadItem) => void;
     let onCompletedCallback: (file: { filename: string; path: string }) => void;
 
     beforeEach(() => {
       setupElectronDlWithTracking();
       const electronDlCall = electronDlMock.mock.calls[0];
       if (electronDlCall?.[0]) {
-        onStartedCallback = electronDlCall[0].onStarted!;
         onCompletedCallback = electronDlCall[0].onCompleted! as any;
       }
     });
@@ -458,24 +452,20 @@ describe('Download Folder Persistence', () => {
       }).not.toThrow();
     });
 
-    it('should handle missing webContents', () => {
-      expect(onStartedCallback).toBeDefined();
+    it('tracks each download with the page that started it', () => {
+      const onSessionCreated = (appMock.on as jest.Mock).mock.calls.find(
+        ([name]) => name === 'session-created'
+      )?.[1];
+      const session = { on: jest.fn() };
+      onSessionCreated(session);
+      const [[, onWillDownload]] = session.on.mock.calls;
 
-      webContentsMock.getAllWebContents.mockReturnValue([]);
-      const mockItem = createMockDownloadItem('test.pdf');
+      const event = { preventDefault: jest.fn() };
+      const item = createMockDownloadItem('test.pdf');
+      const source = { id: 42 };
+      onWillDownload(event, item, source);
 
-      expect(() => onStartedCallback(mockItem)).not.toThrow();
-    });
-
-    it('should handle webContents with missing isDestroyed method', () => {
-      expect(onStartedCallback).toBeDefined();
-
-      const mockWebContents = { id: 123 } as any;
-      webContentsMock.getAllWebContents.mockReturnValue([mockWebContents]);
-
-      const mockItem = createMockDownloadItem('test.pdf');
-
-      expect(() => onStartedCallback(mockItem)).not.toThrow();
+      expect(handleWillDownloadEvent).toHaveBeenCalledWith(event, item, source);
     });
 
     it('should handle path operations on malformed paths', () => {

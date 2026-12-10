@@ -1,8 +1,15 @@
 import { net } from 'electron';
 
+import { dispatch, listen, select } from '../../store';
+import { readUiPreviewPullRequest } from '../../ui/main/serverView/uiPreviewPackage';
+import {
+  UPDATES_PULL_REQUEST_READ,
+  UPDATES_PULL_REQUESTS_REFRESH_REQUESTED,
+} from '../actions';
 import {
   getPullRequestFeedUrl,
   readPullRequestBuild,
+  setupPullRequestTracking,
 } from '../pullRequestFeed';
 
 jest.mock('electron', () => ({
@@ -62,5 +69,39 @@ describe('updates/pullRequestFeed', () => {
   it('fails on any other error, so the entry keeps what it showed', async () => {
     respond(500);
     await expect(readPullRequestBuild(3700)).rejects.toThrow('500');
+  });
+
+  it('drops an older read that ends after a newer one', async () => {
+    const listeners = new Map<string, () => void>();
+    jest.mocked(listen).mockImplementation((type: any, handler: any) => {
+      listeners.set(type, handler);
+      return () => undefined;
+    });
+    jest.mocked(select).mockReturnValue([{ number: 3700 }]);
+    let finishOlderRead: (value: undefined) => void = () => undefined;
+    jest
+      .mocked(readUiPreviewPullRequest)
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          finishOlderRead = resolve;
+        })
+      )
+      .mockResolvedValue(undefined);
+    respond(200, 'version: 4.19.0-pr.3700.2202\n');
+    setupPullRequestTracking();
+    const refresh = listeners.get(UPDATES_PULL_REQUESTS_REFRESH_REQUESTED);
+
+    refresh?.();
+    refresh?.();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    finishOlderRead(undefined);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const reads = jest
+      .mocked(dispatch)
+      .mock.calls.filter(
+        ([action]) => action.type === UPDATES_PULL_REQUEST_READ
+      );
+    expect(reads).toHaveLength(1);
   });
 });

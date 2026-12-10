@@ -114,8 +114,12 @@ export const createUserIndexLimiter = ({
     return current;
   };
 
+  // A close that the caller did not wait for can still hold the files, so the
+  // delete waits for it. A failed close leaves nothing that holds them.
   const deleteIndex = async (indexDir: string, open: boolean) => {
-    if (open) await host.discard(indexDir);
+    await (open
+      ? host.discard(indexDir)
+      : host.close(indexDir).catch(() => undefined));
     await rm(indexDir, { recursive: true, force: true });
   };
 

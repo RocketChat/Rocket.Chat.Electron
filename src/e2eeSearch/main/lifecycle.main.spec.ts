@@ -112,6 +112,44 @@ describe('E2EE search server removal', () => {
     );
   });
 
+  it('waits for a close that the worker has not answered before it deletes the folder', async () => {
+    const fake = createFakeWorkers();
+    let held: (() => void)[] | undefined = [];
+    // The worker answers a close only when the test lets it.
+    host = createSearchHost({
+      spawn: () => {
+        const worker = fake.spawn();
+        return {
+          ...worker,
+          postMessage: (request) => {
+            if (request.method === 'close' && held) {
+              held.push(() => worker.postMessage(request));
+              return;
+            }
+            worker.postMessage(request);
+          },
+        };
+      },
+    });
+    const dir = await openWithDocs(serverA, 'leaving-user');
+    await host.flush();
+
+    // An opt-out ends the session without waiting for the close, then deletes.
+    void host.close(dir);
+    const deleting = createUserIndexLimiter({ host }).deleteUserIndex(
+      serverA,
+      dir
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(existsSync(dir)).toBe(true);
+
+    const answers = held;
+    held = undefined;
+    answers.forEach((answer) => answer());
+    await deleting;
+    expect(existsSync(dir)).toBe(false);
+  });
+
   it('deletes a saved index that closes before the clear executes', async () => {
     const dir = await openWithDocs(serverA, 'closing-user');
     await host.flush();

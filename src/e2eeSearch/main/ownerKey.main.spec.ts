@@ -215,6 +215,31 @@ describe('E2EE search index and the owner E2EE key', () => {
     expect(keyChanges).toBe(1);
   });
 
+  it('waits for a close that is still running before it deletes the index of the old key', async () => {
+    const indexId = await admit(openWith(oldWrapKey, oldOwnerKey));
+    await host.close(indexId);
+    let finishClose = () => undefined as void;
+    const closing = new Promise<void>((resolve) => {
+      finishClose = resolve;
+    });
+    // A reload: the old page's close still runs while the new page opens.
+    const loading = loadOwnedIndexKey({
+      dir,
+      ownerKey: newOwnerKey,
+      host: { indexIds: () => [], discard: host.discard, close: () => closing },
+      loadKey: () =>
+        createKeyStore({ dir, safeStorage: keychain, platform: 'darwin' }).load(
+          { wrapKey: Buffer.from(newWrapKey) }
+        ),
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(storedOwnerKey()).toBe(oldOwnerKey);
+
+    finishClose();
+    await loading;
+    expect(storedOwnerKey()).toBe(newOwnerKey);
+  });
+
   // A key reset removes the key from the server. The client opens the index
   // with its new key before it uploads the new public key.
   it('deletes and replaces the index when the server has no public key for the user', async () => {

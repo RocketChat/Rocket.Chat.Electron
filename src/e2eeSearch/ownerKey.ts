@@ -77,7 +77,11 @@ type LoadOwnedIndexKeyOptions = {
   ownerKey: OwnerKeyFingerprint;
   // Loads the index key from the key store of `dir`.
   loadKey(): Promise<IndexKey>;
-  host: { indexIds(): string[]; discard(indexId: string): Promise<void> };
+  host: {
+    indexIds(): string[];
+    discard(indexId: string): Promise<void>;
+    close(indexId: string): Promise<void>;
+  };
   onOwnerKeyChanged?(): void;
 };
 
@@ -106,8 +110,11 @@ export const loadOwnedIndexKey = async ({
   const stored = await readStoredFingerprint(dir);
   if (ownerKey !== undefined && stored !== undefined && stored !== ownerKey) {
     // Discard first, so no pending or running save writes the old index
-    // again after the delete.
-    if (host.indexIds().includes(dir)) await host.discard(dir);
+    // again after the delete. A closed index waits for a close that can still
+    // hold its files in the worker.
+    await (host.indexIds().includes(dir)
+      ? host.discard(dir)
+      : host.close(dir).catch(() => undefined));
     await rm(dir, { recursive: true, force: true });
     onOwnerKeyChanged?.();
   }

@@ -21,7 +21,7 @@ export const loginHeaders = ({
 
 /**
  * Calls a REST route of the workspace with the OAuth token: a GET, or a POST with a JSON
- * body. An error carries the workspace's own message and `errorType`.
+ * body. An error carries the workspace's own message, its `errorType` and the HTTP `status`.
  */
 export const restJson = async <T>(
   {
@@ -51,10 +51,11 @@ export const restJson = async <T>(
     errorType?: string;
   };
   if (!response.ok) {
-    const error: Error & { errorType?: string } = new Error(
+    const error: Error & { errorType?: string; status?: number } = new Error(
       json.error ?? `${route} answered ${response.status}`
     );
     error.errorType = json.errorType;
+    error.status = response.status;
     throw error;
   }
   return json;

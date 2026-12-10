@@ -402,7 +402,8 @@ describe('fetchUserCard', () => {
 
   it('gives null for a name that is no user, and asks nothing for a name that is no username', async () => {
     const { fetchImpl, calls } = fetchFor({
-      'users.info': () => json({ success: false }, 400),
+      'users.info': () =>
+        json({ success: false, error: 'User not found.' }, 400),
     });
     await expect(
       fetchUserCard({ credentials, username: 'nobody', fetchImpl })

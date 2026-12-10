@@ -337,8 +337,8 @@ export const fetchUserCard = async ({
     });
   } catch (error) {
     // The workspace answers 400 for a name that is no user; any other failure says nothing about the user.
-    if (error instanceof Error && /answered 40[04]$/.test(error.message))
-      return null;
+    const { status } = (error ?? {}) as { status?: unknown };
+    if (status === 400 || status === 404) return null;
     throw error;
   }
   if (typeof user?.username !== 'string' || typeof user._id !== 'string')

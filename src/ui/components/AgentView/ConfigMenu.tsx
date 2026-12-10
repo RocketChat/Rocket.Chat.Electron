@@ -252,6 +252,8 @@ export const ConfigMenu = ({
     // Capture, so the picker's shortcuts win over the composer and the app's own.
     const handleKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === 'Escape') {
+        // A menu open inside the panel, such as the access menu, closes first and alone.
+        if (target.current?.querySelector('[aria-expanded="true"]')) return;
         close();
         return;
       }

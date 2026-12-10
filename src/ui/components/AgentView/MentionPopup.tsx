@@ -79,6 +79,8 @@ export const useMentionPopup = ({
   const [focused, setFocused] = useState(0);
 
   const found = workspaceUrl ? findMentionTrigger(text, caret) : null;
+  // An Escape closes only the current mention, so a later `@` or `#` at the same place opens again.
+  if (!found && dismissedAt !== null) setDismissedAt(null);
   const trigger = found && found.start !== dismissedAt ? found : null;
   const key = trigger
     ? [workspaceUrl, trigger.kind, trigger.term].join('\n')

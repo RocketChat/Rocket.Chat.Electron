@@ -24,6 +24,15 @@ import type { AccountUser } from './useAccountUser';
 // Within this distance of the end the view still counts as following the stream.
 const FOLLOW_ZONE_PX = 48;
 
+// A key from the first ref keeps a row mounted when a turn folds or tool calls group around it.
+const keyOf = (item: TranscriptItem, index: number): string => {
+  if ('work' in item) {
+    return `work-${item.work.length > 0 ? keyOf(item.work[0], index) : index}`;
+  }
+  if ('tools' in item) return `group-${item.tools[0].ref ?? index}`;
+  return item.entry.ref ?? `row-${index}`;
+};
+
 type TranscriptLogProps = {
   conversationId: string | null;
   entries: AgentEntry[];
@@ -76,22 +85,17 @@ export const TranscriptLog = ({
   const renderItem = (item: TranscriptItem, index: number): ReactNode => {
     if ('work' in item) {
       return (
-        <WorkRow key={`work-${index}`} ms={item.ms}>
+        <WorkRow key={keyOf(item, index)} ms={item.ms}>
           {item.work.map(renderItem)}
         </WorkRow>
       );
     }
     if ('tools' in item) {
-      return (
-        <ToolGroupRow
-          key={`group-${item.tools[0].ref ?? index}`}
-          tools={item.tools}
-        />
-      );
+      return <ToolGroupRow key={keyOf(item, index)} tools={item.tools} />;
     }
     return (
       <TranscriptRow
-        key={item.entry.ref ?? `row-${index}`}
+        key={keyOf(item, index)}
         entry={item.entry}
         conversationId={conversationId}
         respondingRequests={respondingRequests}
@@ -158,7 +162,11 @@ export const TranscriptLog = ({
         <Box display='flex' flexDirection='column' paddingBlock={8}>
           {messages.map(
             ({ item, author, createdAt, startsDay, sequential }, index) => (
-              <Box key={index} display='flex' flexDirection='column'>
+              <Box
+                key={keyOf(item, index)}
+                display='flex'
+                flexDirection='column'
+              >
                 {startsDay && (
                   <MessageDivider>
                     {new Date(createdAt).toLocaleDateString(i18n.language, {

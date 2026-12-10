@@ -1,4 +1,8 @@
-import { findMentionTrigger } from './MentionPopup';
+import { act, renderHook } from '@testing-library/react';
+import type { KeyboardEvent } from 'react';
+
+import { invoke } from '../../../ipc/renderer';
+import { findMentionTrigger, useMentionPopup } from './MentionPopup';
 
 jest.mock('../../../ipc/renderer', () => ({ invoke: jest.fn() }));
 
@@ -19,5 +23,38 @@ describe('findMentionTrigger', () => {
     expect(at('mail jean@example.com')).toBeNull();
     expect(at('issue#12')).toBeNull();
     expect(at('@jean ')).toBeNull();
+  });
+});
+
+describe('useMentionPopup', () => {
+  it('opens again on a new @ at the place of a mention closed with Escape', () => {
+    jest.mocked(invoke).mockResolvedValue([] as never);
+    const { result, rerender } = renderHook(
+      ({ text }) =>
+        useMentionPopup({
+          workspaceUrl: 'https://open.example.com',
+          text,
+          caret: text.length,
+          onSelect: jest.fn(),
+        }),
+      { initialProps: { text: '@' } }
+    );
+    expect(result.current.trigger).not.toBeNull();
+
+    act(() => {
+      result.current.handleKeyDown({ key: 'Escape' } as KeyboardEvent);
+    });
+    expect(result.current.trigger).toBeNull();
+    rerender({ text: '@je' });
+    expect(result.current.trigger).toBeNull();
+
+    // The message is sent or cleared, and the next one starts with @.
+    rerender({ text: '' });
+    rerender({ text: '@' });
+    expect(result.current.trigger).toEqual({
+      kind: 'user',
+      term: '',
+      start: 0,
+    });
   });
 });

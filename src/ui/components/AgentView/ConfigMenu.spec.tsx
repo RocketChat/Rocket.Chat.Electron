@@ -446,6 +446,27 @@ describe('ConfigMenu footer', () => {
     }
   });
 
+  it('closes only the access menu on Escape while it is open', () => {
+    openMenu();
+    const access = screen.getByRole('button', {
+      name: 'agent.runtimeMode.approval-required.label',
+    });
+    fireEvent.click(access);
+    expect(
+      screen.getByRole('listbox', { name: 'agent.runtimeMode.title' })
+    ).toBeInTheDocument();
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(
+      screen.queryByRole('listbox', { name: 'agent.runtimeMode.title' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('toolbar')).toBeInTheDocument();
+    expect(access).toHaveFocus();
+
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
+  });
+
   it('reads the saved usage before the picker opens', () => {
     renderWithStore(
       <ConfigMenu

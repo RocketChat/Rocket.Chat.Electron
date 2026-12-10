@@ -284,7 +284,6 @@ const mentionLine = (
   return null;
 };
 
-/** Builds the ACP prompt blocks for one user turn. */
 // Each message says it again, so a conversation started before this line existed gets it too.
 const viewLine = (link: string, workspaceUrl: string) => {
   const parsed = parseWorkspaceLink(link, workspaceUrl);
@@ -292,6 +291,7 @@ const viewLine = (link: string, workspaceUrl: string) => {
   return `Open in the user's workspace view: ${link} (${parsed.threadId ? 'a thread' : 'a room'}). "This thread", "this room", "this conversation" and "here" mean it. Read it with open_url only when the message needs it.`;
 };
 
+/** Builds the ACP prompt blocks for one user turn. */
 export const buildPrompt = (
   { text, links = [], images = [], mentions = [], view }: PromptInput,
   {

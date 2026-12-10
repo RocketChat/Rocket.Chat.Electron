@@ -85,7 +85,7 @@ describe('createTodoMenuTemplate', () => {
   it('keeps the selection as the text, but no text of an encrypted message', async () => {
     jest.mocked(findMessageIdAt).mockResolvedValue('m1');
     await clickItem(
-      view({ text: 'whole', author: 'ana', encrypted: false }),
+      view({ text: 'the whole of the part', author: 'ana', encrypted: false }),
       ' the part '
     );
     expect(jest.mocked(todoService.add).mock.calls[0][0].excerpt).toBe(
@@ -99,6 +99,13 @@ describe('createTodoMenuTemplate', () => {
     expect(
       jest.mocked(todoService.add).mock.calls[1][0].excerpt
     ).toBeUndefined();
+
+    // A selection in another message, which can be an encrypted one, is not kept.
+    await clickItem(
+      view({ text: 'plain', author: 'ana', encrypted: false }),
+      'decrypted elsewhere'
+    );
+    expect(jest.mocked(todoService.add).mock.calls[2][0].excerpt).toBe('plain');
   });
 
   it('adds the open room when no message is under the cursor', async () => {

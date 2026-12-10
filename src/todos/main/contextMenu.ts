@@ -67,10 +67,13 @@ export const createTodoMenuTemplate = (
     const details = messageId
       ? await readMessageInView(serverViewWebContents, workspaceUrl, messageId)
       : null;
-    // Text is kept only from a message known not to be encrypted.
+    // Text is kept only from a message known not to be encrypted, and a selection
+    // only when it is in that message: it can lie in another, encrypted one.
+    const selection = selectionText.trim();
     const text =
       details && !details.encrypted
-        ? selectionText.trim() || details.text
+        ? (selection && details.text?.includes(selection) && selection) ||
+          details.text
         : undefined;
     const permalink = linkForContextMenu({
       pageUrl,

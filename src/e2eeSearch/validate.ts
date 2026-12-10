@@ -92,7 +92,15 @@ const doc = (value: unknown): E2EESearchDoc => {
     ts: time(value.ts, 'doc.ts'),
     updatedAt: time(value.updatedAt, 'doc.updatedAt'),
     kind: value.kind as E2EESearchDoc['kind'],
-    body: string(value.body, 'doc.body', MAX_BODY_LENGTH),
+    // The index stores the NFKC form, which can be longer, so the limit
+    // applies to it.
+    body: string(
+      typeof value.body === 'string'
+        ? value.body.normalize('NFKC')
+        : value.body,
+      'doc.body',
+      MAX_BODY_LENGTH
+    ),
   };
 };
 

@@ -290,7 +290,8 @@ export const createSearchEngine = (
             ts: doc.ts,
             updatedAt: doc.updatedAt,
             kind: doc.kind,
-            body: doc.body.replace(MARKERS, ''),
+            // The same form as the query, so full-width text matches.
+            body: doc.body.replace(MARKERS, '').normalize('NFKC'),
           });
         }
         checkCaps();

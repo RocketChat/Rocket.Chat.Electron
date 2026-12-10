@@ -81,6 +81,17 @@ core).
 | Calls in flight from one webview | 32                                            |
 | User indexes for one server      | 4                                             |
 
+- The index keeps the NFKC form of the text, and the query uses the same
+  form. So `ＯＫ` and `OK` find the same messages. The body limit applies to
+  the NFKC form, and snippets show it (`x²` shows as `x2`).
+- Search finds a word only at the start of a word. The index splits text into
+  words at spaces and punctuation (FTS5 `unicode61`). Vowel signs and other
+  marks stay in the word, so Hindi and other Indic text works. Emoji variation
+  selectors separate words, so `❤️` and `❤` match. Chinese,
+  Japanese and Thai text has no spaces, so a run of such text is one word. A
+  search for a word in the middle of it finds nothing (`开会` in
+  `我们明天开会`).
+
 ### 1.5 Errors
 
 - A call that breaks a limit or has a wrong type rejects with
@@ -104,7 +115,7 @@ core).
 
 ### 1.6 Schema version and encryption at rest
 
-- `schemaVersion` is `6` (`src/e2eeSearch/schema.ts`).
+- `schemaVersion` is `7` (`src/e2eeSearch/schema.ts`).
 - An `open` of an index made with another schema version deletes the old
   index and makes a new, empty one. The log entry `index opened` then has
   `indexLost: true`, and each room indexes its history again.

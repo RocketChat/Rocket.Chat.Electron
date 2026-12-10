@@ -145,6 +145,26 @@ describe('e2eeSearch engine', () => {
     expect(ids(engine, 'relatório')).toEqual(['c']);
   });
 
+  it('keeps the vowel signs of a word in Indic scripts', () => {
+    engine.upsert([
+      doc({ id: 'hi1', body: 'मैं कल दिल्ली में मीटिंग', ts: 4000 }),
+      doc({ id: 'hi2', body: 'दस लोग आए', ts: 4001 }),
+      doc({ id: 'hi3', body: 'दाल लाओ', ts: 4002 }),
+    ]);
+    expect(ids(engine, 'दिल्ली')).toEqual(['hi1']);
+  });
+
+  it('finds full-width text with the same text and with its ASCII form', () => {
+    engine.upsert([doc({ id: 'fw', body: 'ＯＫ meeting', ts: 4000 })]);
+    expect(ids(engine, 'ＯＫ')).toEqual(['fw']);
+    expect(ids(engine, 'ok')).toEqual(['fw']);
+  });
+
+  it('ignores the variation selector of an emoji', () => {
+    engine.upsert([doc({ id: 'em', body: 'heart \u2764', ts: 4000 })]);
+    expect(ids(engine, 'heart \u2764\uFE0F')).toEqual(['em']);
+  });
+
   it('filters by room', () => {
     expect(ids(engine, 'orcamento', { rid: 'r1' })).toEqual(['a']);
     expect(ids(engine, 'orcamento', { rid: 'r2' })).toEqual(['c']);
@@ -397,6 +417,8 @@ describe('e2eeSearch engine', () => {
 
   it('returns no results for a query with no words', () => {
     expect(toMatch('  ?! ')).toBe('');
+    // A mark or a variation selector alone is not a word.
+    expect(toMatch('\u0301 \uFE0F')).toBe('');
     expect(engine.search({ text: '' })).toEqual([]);
     expect(engine.search({ text: '  ?! ' })).toEqual([]);
   });

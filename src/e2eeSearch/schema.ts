@@ -1,7 +1,7 @@
 // The same SQL must run in
 // node:sqlite (desktop) and SQLite WASM (browser). Bump SCHEMA_VERSION on
 // every change: the index is a cache, so an old version is dropped and rebuilt.
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 // The rowid of a message follows its ts: rowid = tsKey * 2^ROWID_TS_SHIFT +
 // n, where tsKey is the ts in whole ms and n counts the messages with that
@@ -35,7 +35,7 @@ CREATE VIRTUAL TABLE messages_fts USING fts5(
   body,
   content = 'messages',
   content_rowid = 'rowid',
-  tokenize = 'unicode61 remove_diacritics 2'
+  tokenize = "unicode61 remove_diacritics 2 categories 'L* N* Co M*' separators '\uFE0E\uFE0F'"
 );
 INSERT INTO messages_fts (messages_fts, rank) VALUES ('secure-delete', 1);
 

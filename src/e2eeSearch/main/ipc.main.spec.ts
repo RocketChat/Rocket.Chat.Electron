@@ -625,6 +625,12 @@ describe('E2EE search IPC handler', () => {
     await expect(
       handle(webviewA, 'upsert', [doc('m1', 'x'.repeat(MAX_BODY_LENGTH + 1))])
     ).rejects.toBeInstanceOf(E2EESearchInputError);
+    // U+FDFA is one character that NFKC turns into 18.
+    await expect(
+      handle(webviewA, 'upsert', [
+        doc('m1', '\uFDFA'.repeat(Math.ceil(MAX_BODY_LENGTH / 18) + 1)),
+      ])
+    ).rejects.toBeInstanceOf(E2EESearchInputError);
     await expect(
       handle(webviewA, 'remove', Array(MAX_BATCH_SIZE + 1).fill('m1'))
     ).rejects.toBeInstanceOf(E2EESearchInputError);

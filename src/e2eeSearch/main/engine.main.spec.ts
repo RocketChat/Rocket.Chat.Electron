@@ -161,8 +161,12 @@ describe('e2eeSearch engine', () => {
   });
 
   it('ignores the variation selector of an emoji', () => {
-    engine.upsert([doc({ id: 'em', body: 'heart \u2764', ts: 4000 })]);
+    engine.upsert([
+      doc({ id: 'em', body: 'heart \u2764', ts: 4000 }),
+      doc({ id: 'em2', body: 'I \u2764\uFE0Flove it', ts: 4001 }),
+    ]);
     expect(ids(engine, 'heart \u2764\uFE0F')).toEqual(['em']);
+    expect(ids(engine, 'love')).toEqual(['em2']);
   });
 
   it('keeps private-use characters in a word, like the index', () => {

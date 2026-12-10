@@ -12,6 +12,11 @@
 // The scenes type and wait one step after another, by design.
 /* eslint-disable no-await-in-loop */
 
+import {
+  restoreAgentSettings,
+  applyAgentSettings,
+} from './lib/agentSettings.mjs';
+
 export const guide = {
   title: 'To-do list in Rocket.Chat Desktop',
   intro: `<p>Keep the messages that you must answer on a list until they are done. The list is a tab of the agent panel. Your agent can read the list, add items and check which ones you already answered.</p>
@@ -100,31 +105,16 @@ const call = (t, channel, ...args) =>
   t.main(
     `return electron.ipcMain._invokeHandlers.get(${js(channel)})({ sender: wc }, ...${js(args)});`
   );
-const isTodoListOn = (t) =>
-  t.main(
-    `try { await electron.ipcMain._invokeHandlers.get('todos/list')({ sender: wc }); return true; } catch { return false; }`
-  );
-const setTodoList = (t, on) =>
-  t.main(
-    `await electron.ipcMain._invokeHandlers.get('redux/action-dispatched')({ sender: wc }, { type: 'agent/settings-changed', payload: { todosEnabled: ${on} } }); await new Promise((r) => setTimeout(r, 600));`
-  );
-
 // The state from before the take. The tour removes only what it made, and puts back what an agent changed.
 let before = null;
-let turnedOn = false;
 
-// The take runs with the default Claude Code setup: "Use my Claude Code setup" is off for new
-// users. With it on, a large set of the user's own MCP servers puts the To-do and workspace
+// The take runs with the To-do list on and with the default Claude Code setup. With "Use my
+// Claude Code setup" on, a large set of the user's own MCP servers puts the To-do and workspace
 // tools behind tool search, and the first call of a turn can fail.
-let providersBefore = null;
-const readProviders = (t) =>
-  t.main(
-    `return JSON.parse(process.mainModule.require('fs').readFileSync(electron.app.getPath('userData') + '/config.json', 'utf8')).agentSettings?.providers ?? null;`
-  );
-const setClaudeUserSetup = (t, providers, on) =>
-  t.main(
-    `await electron.ipcMain._invokeHandlers.get('redux/action-dispatched')({ sender: wc }, { type: 'agent/settings-changed', payload: { providers: ${js({ ...providers, claude: { ...providers.claude, userSetup: on } })} } }); await new Promise((r) => setTimeout(r, 600));`
-  );
+const TAKE_SETTINGS = {
+  todosEnabled: true,
+  providers: { claude: { userSetup: false } },
+};
 
 const madeItems = (t) =>
   call(t, 'todos/list').filter(({ id }) => !before.items.has(id));
@@ -233,11 +223,7 @@ const addFromMessage = async (t, messageId, list) => {
 };
 
 export const prepare = async (t) => {
-  turnedOn = !isTodoListOn(t);
-  if (turnedOn) setTodoList(t, true);
-  providersBefore = readProviders(t);
-  if (providersBefore?.claude?.userSetup === true)
-    setClaudeUserSetup(t, providersBefore, false);
+  applyAgentSettings(t, TAKE_SETTINGS);
   before = {
     items: new Map(call(t, 'todos/list').map((item) => [item.id, item])),
     lists: new Set(call(t, 'todos/lists').map(({ id }) => id)),
@@ -320,9 +306,7 @@ export const restore = async (t) => {
     `if (byLabel('Show as side panel')) { byLabel('Show as side panel').click(); await sleep(600); } ${tab('Conversations')}?.click();`
   );
   setPanelWidth(t);
-  if (turnedOn) setTodoList(t, false);
-  if (providersBefore?.claude?.userSetup === true)
-    setClaudeUserSetup(t, providersBefore, true);
+  restoreAgentSettings(t);
 };
 
 // The items that the scenes make, by role.

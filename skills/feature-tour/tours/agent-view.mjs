@@ -16,6 +16,11 @@
 // The tester guide for internal testers:
 //   ... agent-view.mjs --server <host> --user <user> --guide \
 //     --scenes intro,starters,room,picker,history,usersetup
+import {
+  restoreAgentSettings,
+  applyAgentSettings,
+} from './lib/agentSettings.mjs';
+
 export const guide = {
   title: 'Local agent in Rocket.Chat Desktop',
   intro: `<p>Ask questions about your workspace from the desktop app. Your own coding agent (Claude Code, Codex, Grok or OpenCode) answers from the workspace messages. The agent can only read the workspace. It cannot send, edit or delete anything.</p>
@@ -149,26 +154,14 @@ const waitForTurn = async (t) => {
 const popupOption = (...texts) =>
   `[...document.querySelectorAll('[role=listbox][aria-busy=false] [role=option]')].find((o) => visible(o) && [...o.querySelectorAll('*')].some((e) => !e.children.length && ${js(texts)}.includes(e.textContent.trim())))`;
 
-// The To-do list is off for the take, so it shows nowhere in this video.
-let todoListWasOn = false;
-const setTodoList = (t, on) =>
-  t.main(
-    `await electron.ipcMain._invokeHandlers.get('redux/action-dispatched')({ sender: wc }, { type: 'agent/settings-changed', payload: { todosEnabled: ${on} } }); await new Promise((r) => setTimeout(r, 600));`
-  );
-
-// The take runs with the default Claude Code setup: "Use my Claude Code setup" is off for new
-// users. With it on, a large set of the user's own MCP servers puts the workspace tools behind
-// tool search, and the first workspace call of a turn can fail.
-let claudeUserSetupWasOn = false;
-const readProviders = (t) =>
-  t.main(
-    `return JSON.parse(process.mainModule.require('fs').readFileSync(electron.app.getPath('userData') + '/config.json', 'utf8')).agentSettings?.providers ?? null;`
-  );
-const setClaudeUserSetup = (t, providers, on) =>
-  t.main(
-    `await electron.ipcMain._invokeHandlers.get('redux/action-dispatched')({ sender: wc }, { type: 'agent/settings-changed', payload: { providers: ${js({ ...providers, claude: { ...providers.claude, userSetup: on } })} } }); await new Promise((r) => setTimeout(r, 600));`
-  );
-let providersBefore = null;
+// The take runs with the To-do list off, so it shows nowhere in this video, and with the
+// default Claude Code setup. With "Use my Claude Code setup" on, a large set of the user's own
+// MCP servers puts the workspace tools behind tool search, and the first workspace call of a
+// turn can fail.
+const TAKE_SETTINGS = {
+  todosEnabled: false,
+  providers: { claude: { userSetup: false } },
+};
 
 // Types the prompt and picks the --user mention from the suggestions.
 const typeWithMentions = async (t, text) => {
@@ -206,13 +199,7 @@ const clearComposer = (t) => {
 
 export const prepare = async (t) => {
   const { user } = t.opt;
-  todoListWasOn = t.main(
-    `try { await electron.ipcMain._invokeHandlers.get('todos/list')({ sender: wc }); return true; } catch { return false; }`
-  );
-  if (todoListWasOn) setTodoList(t, false);
-  providersBefore = readProviders(t);
-  claudeUserSetupWasOn = providersBefore?.claude?.userSetup === true;
-  if (claudeUserSetupWasOn) setClaudeUserSetup(t, providersBefore, false);
+  applyAgentSettings(t, TAKE_SETTINGS);
   const hasDirectMessage = t.run(
     'page',
     `const h = { 'X-User-Id': localStorage.getItem('Meteor.userId'), 'X-Auth-Token': localStorage.getItem('Meteor.loginToken') };
@@ -269,8 +256,7 @@ export const restore = async (t) => {
     `if (byLabel('Show as side panel')) { byLabel('Show as side panel').click(); await sleep(600); }`
   );
   setPanelWidth(t);
-  if (todoListWasOn) setTodoList(t, true);
-  if (claudeUserSetupWasOn) setClaudeUserSetup(t, providersBefore, true);
+  restoreAgentSettings(t);
 };
 
 export const scenes = {

@@ -582,6 +582,7 @@
     "showOnUnreadMessage": "Show on unread messages",
     "showServerList": "Server list",
     "showTrayIcon": "Tray icon",
+    "enableContextMenu": "Right-click menu",
     "toggleDevTools": "Toggle &DevTools",
     "workspaceSwitcher": "Workspace switcher",
     "workspaceTabs": "Tabs",
@@ -1009,5 +1010,8 @@
         "linux.xdg.callto": "Linux xdg-mime points click-to-conference (callto:) at Rocket.Chat"
       }
     }
+  },
+  "notifications": {
+    "reply": "Reply"
   }
 }

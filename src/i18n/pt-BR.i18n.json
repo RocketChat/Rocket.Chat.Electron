@@ -414,6 +414,7 @@
     "showOnUnreadMessage": "Exibir quando há mensagens não lidas",
     "showServerList": "Lista de servidores",
     "showTrayIcon": "Ícone da bandeja",
+    "enableContextMenu": "Menu do botão direito",
     "toggleDevTools": "Alternar &DevTools",
     "undo": "&Desfazer",
     "unhide": "Mostrar todos",
@@ -632,5 +633,8 @@
     "exceptionExpires": "Expira em: {{date}}",
     "moreExceptions": "... e mais {{count}}",
     "noExceptions": "Nenhuma exceção de versão configurada"
+  },
+  "notifications": {
+    "reply": "Responder"
   }
 }

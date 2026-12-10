@@ -448,6 +448,7 @@
     "showOnUnreadMessage": "Vis på uleste meldinger",
     "showServerList": "Serverliste",
     "showTrayIcon": "Systemstatusikon",
+    "enableContextMenu": "Høyreklikkmeny",
     "toggleDevTools": "Slå på Utviklerverktøy",
     "openConfigFolder": "Åpne konfigurasjonsmappe",
     "videoCallDevTools": "Åpne videosamtale og utviklerverktøy",
@@ -669,5 +670,8 @@
     "exceptionExpires": "Utløper: {{date}}",
     "moreExceptions": "... og {{count}} til",
     "noExceptions": "Ingen versjonsunntak er konfigurert"
+  },
+  "notifications": {
+    "reply": "Svar"
   }
 }

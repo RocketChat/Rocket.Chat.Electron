@@ -18,7 +18,6 @@ import type {
 } from 'electron';
 import { app, clipboard, webContents } from 'electron';
 
-import { setupPreloadReload } from '../../../app/main/dev';
 import { handle } from '../../../ipc/main';
 import { loggers } from '../../../logging/scopes';
 import { CERTIFICATES_CLEARED } from '../../../navigation/actions';
@@ -53,6 +52,7 @@ import {
   WEBVIEW_AUDIO_MUTED_CHANGED,
   WEBVIEW_MEDIA_CAPTURE_CHANGED,
 } from '../../actions';
+import { selectIsContextMenuEnabled } from '../../selectors';
 import { handleMediaPermissionRequest } from '../mediaPermissions';
 import { getRootWindow } from '../rootWindow';
 import {
@@ -317,6 +317,9 @@ const initializeServerWebContentsAfterReady = (
     params: ContextMenuParams
   ): Promise<void> => {
     event.preventDefault();
+    if (!select(selectIsContextMenuEnabled)) {
+      return;
+    }
     const menu = createPopupMenuForServerView(guestWebContents, params);
     menu.popup({ window: rootWindow });
   };
@@ -781,10 +784,6 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
     // webContents.send('console-warn', '%c%s', 'color: red; font-size: 32px;', t('selfxss.title'));
     // webContents.send('console-warn', '%c%s', 'font-size: 20px;', t('selfxss.description'));
     // webContents.send('console-warn', '%c%s', 'font-size: 20px;', t('selfxss.moreInfo'));
-
-    if (process.env.NODE_ENV === 'development') {
-      setupPreloadReload(webContents);
-    }
 
     webContents.setWindowOpenHandler(({ url, frameName, disposition }) => {
       if (

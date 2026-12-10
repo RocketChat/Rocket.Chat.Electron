@@ -177,7 +177,7 @@ export const TabBar = ({
         {isAddNewServersEnabled && (
           <TabBarButtonWrapper>
             <IconButton
-              medium
+              size='medium'
               icon='plus-small'
               title={t('tabBar.addWorkspace')}
               onClick={handleAddServerButtonClicked}

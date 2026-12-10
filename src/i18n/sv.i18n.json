@@ -428,6 +428,7 @@
     "showOnUnreadMessage": "Visa vid olästa meddelanden",
     "showServerList": "Serverlista",
     "showTrayIcon": "Ikon för brickan",
+    "enableContextMenu": "Snabbmeny",
     "toggleDevTools": "Toggle &DevTools",
     "openConfigFolder": "Öppna mappen &Konfiguration",
     "videoCallDevTools": "Öppna videosamtal &DevTools",
@@ -649,5 +650,8 @@
     "exceptionExpires": "Upphör: {{date}}",
     "moreExceptions": "... och {{count}} till",
     "noExceptions": "Inga versionsundantag har konfigurerats"
+  },
+  "notifications": {
+    "reply": "Svara"
   }
 }

@@ -261,6 +261,7 @@
     "showOnUnreadMessage": "Pokaż nieprzeczytane wiadomości",
     "showServerList": "Lista serwerów",
     "showTrayIcon": "Ikona zasobnika",
+    "enableContextMenu": "Menu kontekstowe",
     "toggleDevTools": "Przełącz &Narzędzia deweloperskie",
     "undo": "&Cofnij",
     "unhide": "Pokaż wszystko",
@@ -453,5 +454,8 @@
     "exceptionExpires": "Wygasa: {{date}}",
     "moreExceptions": "... i {{count}} więcej",
     "noExceptions": "Nie skonfigurowano wyjątków wersji"
+  },
+  "notifications": {
+    "reply": "Odpowiedz"
   }
 }

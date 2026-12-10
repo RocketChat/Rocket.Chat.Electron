@@ -56,8 +56,8 @@ irreversible step (merge, tag push, release publish) explicitly.
   previous release tag must have a translation, with every plural form, in
   each loaded locale. A missing plural form of an older key blocks too.
   Only the release owner can approve `--allow-missing-translations`.
-- Monitor CI in the background (`run_in_background` Bash or a subagent).
-  NEVER block the session with foreground polling.
+- Monitor CI in the background (`run_in_background` Bash or a subagent),
+  so the session stays free while CI runs.
 - Create tags with `yarn release:tag` (`scripts/release-tag.ts`).
   NEVER use a bare `git tag` push. The script is channel-aware. Before it
   tags, it checks that HEAD is an ancestor of the allowed ref for the tag's
@@ -295,8 +295,12 @@ reads a real TTY. See `docs/release-process.md` for the full guard table.
    `gh run view <run-id> --json status,conclusion,jobs`. The workflow has a
    `prepare` job and seven build jobs (`windows-nsis`, `windows-msi`,
    `windows-appx`, `macos-dmg`, `macos-mas`, `linux-appimage`, `linux-snap`).
-   The full matrix typically takes 40–90 min. The macOS jobs are usually last
-   (notarization).
+   The build work takes 14–18 min. `macos-mas` is the slowest job in every
+   run (signing and notarization). The wall time is 15–21 min when runners
+   are free. Runner queue time can add up to ~50 min, on any OS. Measured on
+   the ten tag runs from 4.18.0-alpha.5 to 4.19.0-alpha.2 (Oct 2026): wall
+   time 15–64 min, longest queue 52 min. A job in `queued` status waits for a
+   runner and is not stuck.
 2. On failure, run `gh run view <run-id> --log-failed`. Report the verbatim
    error and the job that broke. Known trap (`docs/build-and-packaging.md`,
    "Packaging"): Windows signing is two-phase Google Cloud KMS. MSI failures often
@@ -304,7 +308,8 @@ reads a real TTY. See `docs/release-process.md` for the full guard table.
 3. You can sometimes re-run a single failed job:
    `gh run rerun <run-id> --failed`. Ask the user first.
 4. Do not report progress on every poll. Report only completion, failure, or
-   a stall (>2h).
+   a stall. A stall is a job that runs more than 45 min, or a run with no
+   finished job after 2h.
 
 ## Phase 4b — Re-tag an unpublished release
 

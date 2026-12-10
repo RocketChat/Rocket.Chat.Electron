@@ -7,7 +7,7 @@ import { parseWorkspaceLink } from '../common';
 import type { WorkspaceAuth } from './auth';
 import { authHeaders } from './auth';
 import type { AgentImage } from './images';
-import { isWorkspaceFile } from './images';
+import { isWorkspaceFile, workspaceUrlOf } from './images';
 import { KNOWN_TOOL_SCHEMAS } from './toolSchemas';
 
 export type JsonRpcId = string | number | null;
@@ -97,15 +97,12 @@ const READ_METHODS = new Set([
 export const isReadTool = (name: unknown): name is string =>
   typeof name === 'string' && /^get_[A-Za-z0-9_]+$/.test(name);
 
-// These GET routes create the DM when they get a `username` and no DM exists yet.
-// The im.* routes are aliases of the dm.* routes, and a route with several argument
-// sets is split into one `_by_<keys>` tool per set.
-export const writesDespiteGet = (
-  name: string,
-  args: Record<string, unknown>
-): boolean =>
-  /^get_(?:dm|im)_(?:files|members|messages)(?:_|$)/.test(name) &&
-  'username' in args;
+// These GET routes take a `username`, or a `roomId` that can also be a user's id or
+// username, and create the DM when no DM with that user exists yet. The im.* routes are
+// aliases of the dm.* routes, and a route with several argument sets is split into one
+// `_by_<keys>` tool per set. `messages.others` finds the room by id only and creates nothing.
+const DM_ROOM_READ =
+  /^get_(?:dm|im)_(?:counters|files|members|messages(?!_others)|history)(?:_|$)/;
 
 const HELPER_TOOLS: McpTool[] = [
   {
@@ -201,7 +198,9 @@ export const compactMessage = (
       type?.startsWith('image/') && original ? original : shown
     )
     .filter((path): path is string => !!path && UPLOAD_PATH.test(path))
-    .map((path) => (workspaceUrl ? new URL(path, workspaceUrl).href : path));
+    .map((path) =>
+      workspaceUrl ? workspaceUrlOf(path, workspaceUrl).href : path
+    );
   return {
     id: message._id,
     ts: timestampOf(message.ts),
@@ -291,15 +290,15 @@ const WORKSPACE_PATH = /"(\/(?:file-upload|avatar|ufs)\/[^"\\]+)\\?"/g;
 /** Lists the distinct absolute URLs in a piece of workspace data. */
 export const collectUrls = (text: string, workspaceUrl: string): string[] => {
   const urls = new Set<string>();
-  const add = (candidate: string, base?: string) => {
+  const add = (candidate: string) => {
     try {
-      urls.add(new URL(candidate, base).href);
+      urls.add(workspaceUrlOf(candidate, workspaceUrl).href);
     } catch {
       // Not a URL.
     }
   };
   for (const [url] of text.matchAll(ABSOLUTE_URL)) add(url);
-  for (const [, path] of text.matchAll(WORKSPACE_PATH)) add(path, workspaceUrl);
+  for (const [, path] of text.matchAll(WORKSPACE_PATH)) add(path);
   return [...urls];
 };
 
@@ -692,9 +691,16 @@ export const createGate = ({
 
   // Calls a core read tool and returns its JSON payload, or throws its error text.
   const read = async (
-    tool: string,
+    listedTool: string,
     args: Record<string, unknown>
   ): Promise<any> => {
+    // The workspace lists a route with several argument sets as one `<tool>_by_<keys>` tool per set.
+    const keys = Object.keys(args);
+    const tool = upstreamSchemas.has(listedTool)
+      ? listedTool
+      : [keys, [...keys].sort()]
+          .map((set) => `${listedTool}_by_${set.join('_')}`)
+          .find((name) => upstreamSchemas.has(name)) ?? listedTool;
     onCall?.({ tool, allowed: true });
     const response = await upstream({
       jsonrpc: '2.0',
@@ -919,6 +925,33 @@ export const createGate = ({
     return rooms.get(rid);
   };
 
+  // Rooms that the workspace's own room read showed as DMs, never rooms named in other results.
+  const dmRooms = new Set<string>();
+  // Why a DM read is refused, because it could create a DM; undefined when it can run.
+  const dmReadRefusal = async (
+    name: string,
+    args: Record<string, unknown>
+  ): Promise<string | undefined> => {
+    if (!DM_ROOM_READ.test(name)) return undefined;
+    const needsDmRoomId = `Tool ${name} needs the roomId (rid) of an existing direct message: a username, or a roomId that is not a direct message, can create a direct message.`;
+    const { roomId } = args;
+    // The roomId check comes first, because `in` throws on arguments that are not an object.
+    if (typeof roomId !== 'string' || 'username' in args) return needsDmRoomId;
+    if (!dmRooms.has(roomId)) {
+      let room: RoomRef | undefined;
+      try {
+        room = (await read('get_rooms_info', { roomId }))?.room;
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error);
+        return `Tool ${name} did not run: the room ${roomId} could not be checked as a direct message (${reason}). Try again, or give the roomId (rid) of an existing direct message.`;
+      }
+      if (room?._id !== roomId || room.t !== 'd') return needsDmRoomId;
+      dmRooms.add(roomId);
+      rooms.set(roomId, room);
+    }
+    return undefined;
+  };
+
   // Core results name a message's room by id only; the permalink needs its type and name.
   const linkMessages = async (
     response: JsonRpcResponse | null
@@ -1003,7 +1036,7 @@ export const createGate = ({
     if (typeof url !== 'string') return toolError('`url` is required.');
     let target: URL;
     try {
-      target = new URL(url, workspaceUrl);
+      target = workspaceUrlOf(url, workspaceUrl);
     } catch {
       return toolError('The URL is not valid.');
     }
@@ -1082,7 +1115,18 @@ export const createGate = ({
               ({ name }) => name !== 'read_image' || readImage
             ),
             ...(localTools?.tools ?? []),
-            ...tools.filter((tool) => isReadTool(tool.name)),
+            // A DM read by username could create the DM, so the gate refuses it and does not list it.
+            // A split by room id can still name username as optional; the gate refuses that use.
+            ...tools.filter(
+              (tool) =>
+                isReadTool(tool.name) &&
+                !(
+                  DM_ROOM_READ.test(tool.name) &&
+                  (
+                    tool.inputSchema?.required as unknown[] | undefined
+                  )?.includes('username')
+                )
+            ),
           ],
         },
       };
@@ -1112,17 +1156,21 @@ export const createGate = ({
           };
         }
       }
-      if (!isReadTool(name) || writesDespiteGet(name, args)) {
+      const refuse = (reason: string): JsonRpcResponse => {
         onCall?.({ tool: String(name), allowed: false });
         return {
           jsonrpc: '2.0',
           id,
-          error: {
-            code: INVALID_PARAMS,
-            message: `Tool ${String(name)} is not available: the desktop agent can only read the workspace.`,
-          },
+          error: { code: INVALID_PARAMS, message: reason },
         };
+      };
+      if (!isReadTool(name)) {
+        return refuse(
+          `Tool ${String(name)} is not available: the desktop agent can only read the workspace.`
+        );
       }
+      const refusal = await dmReadRefusal(name, args);
+      if (refusal) return refuse(refusal);
       onCall?.({ tool: name, allowed: true });
       return linkMessages(
         withFailureText(
@@ -1342,7 +1390,7 @@ export const createCoreMcpUpstream = ({
     // The server answers with plain JSON or with one SSE `data:` event.
     const json = text.trimStart().startsWith('{')
       ? text
-      : text.split('data:').pop() ?? '';
+      : /^data:\s?(.*)$/m.exec(text)?.[1] ?? '';
     return JSON.parse(json) as JsonRpcResponse;
   };
 };
@@ -1388,6 +1436,10 @@ export const startGateServer = async (gate: Gate): Promise<GateServer> => {
       res.writeHead(400).end();
       return;
     }
+    if (typeof message !== 'object' || message === null) {
+      res.writeHead(400).end();
+      return;
+    }
     try {
       const reply = await gate.handle(message);
       if (!reply) {
@@ -1401,7 +1453,7 @@ export const startGateServer = async (gate: Gate): Promise<GateServer> => {
       res.writeHead(502, { 'content-type': 'application/json' }).end(
         JSON.stringify({
           jsonrpc: '2.0',
-          id: message.id ?? null,
+          id: message?.id ?? null,
           error: {
             code: -32603,
             message: error instanceof Error ? error.message : String(error),

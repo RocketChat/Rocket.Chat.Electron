@@ -420,16 +420,11 @@ export const KNOWN_TOOL_SCHEMAS: Record<string, KnownToolSchema> = {
   },
   get_dm_files: {
     about:
-      "List the files in a direct message\n\nReturns a page of the files uploaded to the direct message identified by `roomId` or by the other user's `username`, sorted by file name unless `sort` is sent. Thumbnails are left out.",
+      'List the files in a direct message\n\nReturns a page of the files uploaded to the direct message identified by `roomId`, sorted by file name unless `sort` is sent. Thumbnails are left out.',
     properties: {
       roomId: {
         type: ['string', 'null'],
-        description: 'The direct message room id. Send this or `username`.',
-      },
-      username: {
-        type: ['string', 'null'],
-        description:
-          'The username of the other user in the direct message. Send this or `roomId`. If the caller has no direct message with this user yet, the server creates it.',
+        description: 'The direct message room id.',
       },
       count: {
         type: ['integer', 'null'],
@@ -463,6 +458,7 @@ export const KNOWN_TOOL_SCHEMAS: Record<string, KnownToolSchema> = {
           '`true` leaves out the uploads that are not confirmed yet and still have an expiry date.',
       },
     },
+    required: ['roomId'],
   },
   get_dm_history: {
     about:
@@ -567,11 +563,11 @@ export const KNOWN_TOOL_SCHEMAS: Record<string, KnownToolSchema> = {
   },
   get_dm_members: {
     about:
-      "List the members of a direct message\n\nReturns a page of the active members of the direct message identified by `roomId` or by the other user's `username`, each with their subscription to it. The members are sorted by last update, newest first, then by username.",
+      'List the members of a direct message\n\nReturns a page of the active members of the direct message identified by `roomId`, each with their subscription to it. The members are sorted by last update, newest first, then by username.',
     properties: {
       roomId: {
         type: 'string',
-        description: 'The direct message room id. Send this or `username`.',
+        description: 'The direct message room id.',
       },
       status: {
         type: 'array',
@@ -602,20 +598,16 @@ export const KNOWN_TOOL_SCHEMAS: Record<string, KnownToolSchema> = {
         minimum: 0,
         description: 'How many items to skip before this page.',
       },
-      username: {
-        type: 'string',
-        description:
-          'The username of the other user in the direct message. Send this or `roomId`. If the caller has no direct message with this user yet, the server creates it.',
-      },
     },
+    required: ['roomId'],
   },
   get_dm_messages: {
     about:
-      "List the messages of a direct message\n\nReturns a page of the messages in the direct message identified by `roomId` or by the other user's `username`, newest first unless `sort` is sent. Use `mentionIds`, `starredIds` and `pinned` to keep only some messages.",
+      'List the messages of a direct message\n\nReturns a page of the messages in the direct message identified by `roomId`, newest first unless `sort` is sent. Use `mentionIds`, `starredIds` and `pinned` to keep only some messages.',
     properties: {
       roomId: {
         type: 'string',
-        description: 'The direct message room id. Send this or `username`.',
+        description: 'The direct message room id.',
       },
       mentionIds: {
         type: 'string',
@@ -647,12 +639,8 @@ export const KNOWN_TOOL_SCHEMAS: Record<string, KnownToolSchema> = {
         minimum: 0,
         description: 'How many items to skip before this page.',
       },
-      username: {
-        type: 'string',
-        description:
-          'The username of the other user in the direct message. Send this or `roomId`. If the caller has no direct message with this user yet, the server creates it.',
-      },
     },
+    required: ['roomId'],
   },
   get_dm_messages_others: {
     about:

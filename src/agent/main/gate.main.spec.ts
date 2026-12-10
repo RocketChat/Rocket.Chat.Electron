@@ -1,9 +1,15 @@
-import type { JsonRpcRequest, JsonRpcResponse, Upstream } from './gate';
+import type {
+  JsonRpcRequest,
+  JsonRpcResponse,
+  McpTool,
+  Upstream,
+} from './gate';
 import {
   MAX_RESULT_CHARS,
   checkMcpAccess,
   collectPeople,
   collectUrls,
+  compactMessage,
   createCoreMcpUpstream,
   createRestHistoryReader,
   createGate,
@@ -30,8 +36,11 @@ const message = (id: string, ts: string, extra: object = {}) => ({
   ...extra,
 });
 
-// A fake core MCP: answers a few read tools and records every call it receives.
-const fakeCore = (overrides: Record<string, (args: any) => unknown> = {}) => {
+// A fake core MCP: answers a few read tools, lists `listed` too, and records every call it receives.
+const fakeCore = (
+  overrides: Record<string, (args: any) => unknown> = {},
+  listed: McpTool[] = []
+) => {
   const calls: { name: string; args: any }[] = [];
   const tools: Record<string, (args: any) => unknown> = {
     get_rooms_info: (args) => ({
@@ -59,6 +68,7 @@ const fakeCore = (overrides: Record<string, (args: any) => unknown> = {}) => {
                 inputSchema: { type: 'object' },
               },
               { name: 'delete_chat_delete', inputSchema: { type: 'object' } },
+              ...listed,
             ],
           },
         };
@@ -178,8 +188,17 @@ describe('createGate', () => {
     }
   );
 
+  // The workspace's room read of a DM that already exists.
+  const dmRoom = (args: { roomId?: string }) => ({
+    room: { _id: args.roomId, t: args.roomId === 'RID' ? 'd' : 'c' },
+  });
+
+  // The refusal tells the agent to retry with the room id, not that DMs are out of reach.
+  const NEEDS_DM_ROOM_ID =
+    /needs the roomId \(rid\) of an existing direct message/;
+
   it('refuses a read that would create a DM from a username', async () => {
-    const { upstream, calls } = fakeCore();
+    const { upstream, calls } = fakeCore({ get_rooms_info: dmRoom });
     const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
 
     const refused = await gate.handle(
@@ -191,15 +210,103 @@ describe('createGate', () => {
     );
     await gate.handle(call('get_dm_messages', { roomId: 'RID' }));
 
-    expect(refused?.error?.message).toMatch(/can only read/);
-    expect(refusedAlias?.error?.message).toMatch(/can only read/);
+    expect(refused?.error?.message).toMatch(NEEDS_DM_ROOM_ID);
+    expect(refusedAlias?.error?.message).toMatch(NEEDS_DM_ROOM_ID);
     expect(calls).toEqual([
+      { name: 'get_rooms_info', args: { roomId: 'RID' } },
       { name: 'get_dm_messages', args: { roomId: 'RID' } },
     ]);
   });
 
-  it('refuses a split DM read tool that would create a DM from a username', async () => {
+  it('refuses a DM read whose roomId is not a DM room, since the route would take it as a user', async () => {
+    const { upstream, calls } = fakeCore({
+      get_rooms_info: (args) =>
+        args.roomId === 'RID'
+          ? dmRoom(args)
+          : { success: false, error: 'error-room-not-found' },
+      get_dm_history: () => ({ messages: [] }),
+    });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const byName = await gate.handle(
+      call('get_dm_history', { roomId: 'alice' })
+    );
+    const noRoom = await gate.handle(call('get_im_counters', {}));
+    const real = await gate.handle(call('get_dm_history', { roomId: 'RID' }));
+    // The room read is not repeated for a room already shown to be a DM.
+    await gate.handle(call('get_im_history', { roomId: 'RID' }));
+
+    expect(byName?.error?.message).toMatch(NEEDS_DM_ROOM_ID);
+    expect(noRoom?.error?.message).toMatch(NEEDS_DM_ROOM_ID);
+    expect(real?.error).toBeUndefined();
+    expect(calls.map(({ name }) => name)).toEqual([
+      'get_rooms_info',
+      'get_rooms_info',
+      'get_dm_history',
+      'get_im_history',
+    ]);
+    expect(calls[0].args).toEqual({ roomId: 'alice' });
+  });
+
+  it('refuses a DM read of a channel id', async () => {
     const { upstream, calls } = fakeCore();
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const refused = await gate.handle(
+      call('get_dm_messages', { roomId: 'RID' })
+    );
+
+    expect(refused?.error?.message).toMatch(NEEDS_DM_ROOM_ID);
+    expect(calls.map(({ name }) => name)).toEqual(['get_rooms_info']);
+  });
+
+  it('asks to try again when the room of a DM read could not be checked', async () => {
+    const { upstream, calls } = fakeCore({
+      get_rooms_info: () => {
+        throw new Error('the workspace is restarting');
+      },
+    });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const refused = await gate.handle(
+      call('get_dm_messages', { roomId: 'RID' })
+    );
+
+    expect(refused?.error?.message).toMatch(
+      /room RID could not be checked as a direct message .*Try again/
+    );
+    expect(refused?.error?.message).not.toMatch(/can only read/);
+    expect(calls.map(({ name }) => name)).toEqual(['get_rooms_info']);
+  });
+
+  it('reads the DM messages of others by room id without the room check', async () => {
+    // The workspace answers 403 to a room read of a DM the caller is not in.
+    const { upstream, calls } = fakeCore({
+      get_rooms_info: () => {
+        throw new Error('forbidden');
+      },
+      get_dm_messages_others: () => ({ messages: [] }),
+      get_im_messages_others: () => ({ messages: [] }),
+    });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const dm = await gate.handle(
+      call('get_dm_messages_others', { roomId: 'RID' })
+    );
+    const im = await gate.handle(
+      call('get_im_messages_others', { roomId: 'RID' })
+    );
+
+    expect(dm?.error).toBeUndefined();
+    expect(im?.error).toBeUndefined();
+    expect(calls.map(({ name }) => name)).toEqual([
+      'get_dm_messages_others',
+      'get_im_messages_others',
+    ]);
+  });
+
+  it('refuses a split DM read tool that would create a DM from a username', async () => {
+    const { upstream, calls } = fakeCore({ get_rooms_info: dmRoom });
     const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
 
     // The server splits a route with several argument sets into `_by_<keys>` tools.
@@ -210,12 +317,106 @@ describe('createGate', () => {
     ]) {
       // eslint-disable-next-line no-await-in-loop -- each call is checked alone
       const refused = await gate.handle(call(name, { username: 'bob' }));
-      expect(refused?.error?.message).toMatch(/can only read/);
+      expect(refused?.error?.message).toMatch(NEEDS_DM_ROOM_ID);
     }
     await gate.handle(call('get_dm_messages_by_roomId', { roomId: 'RID' }));
 
     expect(calls).toEqual([
+      { name: 'get_rooms_info', args: { roomId: 'RID' } },
       { name: 'get_dm_messages_by_roomId', args: { roomId: 'RID' } },
+    ]);
+  });
+
+  it('checks a DM read with the room read that the workspace splits by argument', async () => {
+    const { upstream, calls } = fakeCore(
+      {
+        get_rooms_info: () => {
+          throw new Error('unknown tool');
+        },
+        get_rooms_info_by_roomId: dmRoom,
+        get_dm_messages_by_roomId: () => ({ messages: [] }),
+      },
+      [
+        {
+          name: 'get_rooms_info_by_roomId',
+          inputSchema: { type: 'object', properties: { roomId: {} } },
+        },
+        {
+          name: 'get_rooms_info_by_roomName',
+          inputSchema: { type: 'object', properties: { roomName: {} } },
+        },
+      ]
+    );
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+    await gate.handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+
+    const read = await gate.handle(
+      call('get_dm_messages_by_roomId', { roomId: 'RID' })
+    );
+
+    expect(read?.error).toBeUndefined();
+    expect(calls).toEqual([
+      { name: 'get_rooms_info_by_roomId', args: { roomId: 'RID' } },
+      { name: 'get_dm_messages_by_roomId', args: { roomId: 'RID' } },
+    ]);
+  });
+
+  it('lists the split DM reads by room id only, and still checks their room', async () => {
+    const schema = (key: string) => ({
+      type: 'object',
+      properties: { [key]: { type: 'string' } },
+      required: [key],
+    });
+    const { upstream, calls } = fakeCore({}, [
+      { name: 'get_dm_messages_by_roomId', inputSchema: schema('roomId') },
+      // The files split by room id keeps the shared, optional username.
+      {
+        name: 'get_dm_files_by_roomId',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            roomId: { type: 'string' },
+            username: { type: 'string' },
+          },
+          required: ['roomId'],
+        },
+      },
+      { name: 'get_dm_messages_by_username', inputSchema: schema('username') },
+      { name: 'get_im_members_by_roomId', inputSchema: schema('roomId') },
+      { name: 'get_im_members_by_username', inputSchema: schema('username') },
+    ]);
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const listed = await gate.handle({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/list',
+    });
+    const refused = await gate.handle(
+      call('get_im_members_by_roomId', { roomId: 'RID' })
+    );
+    const notAnObject = await gate.handle({
+      ...call('get_dm_messages_by_roomId'),
+      params: { name: 'get_dm_messages_by_roomId', arguments: 'bob' },
+    });
+
+    expect(
+      (listed?.result as { tools: { name: string }[] }).tools.map(
+        ({ name }) => name
+      )
+    ).toEqual([
+      'open_url',
+      'recent_messages',
+      'get_chat_getMessage',
+      'get_dm_messages_by_roomId',
+      'get_dm_files_by_roomId',
+      'get_im_members_by_roomId',
+    ]);
+    // The fake workspace reads RID as a channel.
+    expect(refused?.error?.message).toMatch(NEEDS_DM_ROOM_ID);
+    expect(notAnObject?.error?.message).toMatch(NEEDS_DM_ROOM_ID);
+    expect(calls).toEqual([
+      { name: 'get_rooms_info', args: { roomId: 'RID' } },
     ]);
   });
 
@@ -699,6 +900,44 @@ describe('createGate', () => {
       });
     });
 
+    it('links and reads uploaded images of a workspace served under a sub-path', async () => {
+      const subPath = 'https://host.example.com/chat/';
+      const original =
+        'https://host.example.com/chat/file-upload/ORIGINAL/shot.png';
+      const { upstream } = fakeCore();
+      const readImage = jest.fn(async () => [
+        { data: 'AAA', mimeType: 'image/png' },
+      ]);
+      const gate = createGate({ upstream, workspaceUrl: subPath, readImage });
+
+      const { images } = compactMessage(
+        message('M1', '2026-11-20T10:00:00.000Z', {
+          attachments: [
+            {
+              title_link: '/file-upload/ORIGINAL/shot.png',
+              image_type: 'image/png',
+            },
+            { image_url: '/chat/file-upload/THUMB/other.png' },
+          ],
+        }),
+        undefined,
+        subPath
+      );
+      const read = await gate.handle(
+        call('read_image', { url: '/file-upload/ORIGINAL/shot.png' })
+      );
+
+      expect(images).toEqual([
+        original,
+        'https://host.example.com/chat/file-upload/THUMB/other.png',
+      ]);
+      expect(collectUrls('"/file-upload/ORIGINAL/shot.png"', subPath)).toEqual([
+        original,
+      ]);
+      expect(read?.result).not.toMatchObject({ isError: true });
+      expect(readImage).toHaveBeenCalledWith(original);
+    });
+
     it.each([
       'https://cdn.example.org/file-upload/x.png',
       `${WORKSPACE}/api/v1/me`,
@@ -872,6 +1111,24 @@ describe('createCoreMcpUpstream', () => {
       authorization: 'Bearer T',
     });
     expect(init.redirect).toBe('error');
+  });
+
+  it('reads the first SSE data line whole, with "data:" inside the message', async () => {
+    const result = { content: [{ type: 'text', text: 'metadata: data:x' }] };
+    const fetchImpl = async () =>
+      new Response(
+        `event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: 1, result })}\n\n`
+      );
+    const upstream = createCoreMcpUpstream({
+      workspaceUrl: WORKSPACE,
+      userId: 'U',
+      token: 'T',
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+
+    await expect(
+      upstream({ jsonrpc: '2.0', id: 1, method: 'ping' })
+    ).resolves.toEqual({ jsonrpc: '2.0', id: 1, result });
   });
 
   it('reports a token that the workspace refuses', async () => {
@@ -1388,6 +1645,15 @@ describe('read tools of a workspace that lists no arguments', () => {
     const names = Object.keys(KNOWN_TOOL_SCHEMAS);
 
     expect(names.length).toBeGreaterThan(40);
+    // A DM read from a username can create the DM, so the gate takes only a room id.
+    for (const name of ['get_dm_files', 'get_dm_members', 'get_dm_messages']) {
+      const { about = '', properties, required } = KNOWN_TOOL_SCHEMAS[name];
+      expect(properties).not.toHaveProperty('username');
+      expect(required).toEqual(['roomId']);
+      expect(`${about} ${JSON.stringify(properties)}`).not.toMatch(
+        /or `username`|user's `username`/
+      );
+    }
     expect(names.filter((name) => !isReadTool(name))).toEqual([]);
     for (const { properties, required = [] } of Object.values(
       KNOWN_TOOL_SCHEMAS
@@ -1429,6 +1695,30 @@ describe('startGateServer', () => {
       expect(ok.status).toBe(200);
       expect(await ok.json()).toMatchObject({ result: { ok: true } });
       expect(handle).toHaveBeenCalledTimes(1);
+    } finally {
+      await server.close();
+    }
+  });
+
+  it('answers 400 to a body that is not a JSON object', async () => {
+    const handle = jest.fn(async () => null);
+    const server = await startGateServer({
+      handle,
+      startTurn: jest.fn(),
+      noteContext: jest.fn(),
+    });
+
+    try {
+      for (const body of ['null', '7', '"x"']) {
+        // eslint-disable-next-line no-await-in-loop -- each body is checked alone
+        const response = await fetch(server.url, {
+          method: 'POST',
+          headers: { authorization: `Bearer ${server.token}` },
+          body,
+        });
+        expect(response.status).toBe(400);
+      }
+      expect(handle).not.toHaveBeenCalled();
     } finally {
       await server.close();
     }

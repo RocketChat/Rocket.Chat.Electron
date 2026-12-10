@@ -238,7 +238,11 @@ describe('serverView audio state and mute handling', () => {
       const handlers: Record<string, (...args: any[]) => void> = {};
       const guest = {
         addListener: jest.fn((event: string, handler: any) => {
-          handlers[event] = handler;
+          const previous = handlers[event];
+          handlers[event] = (...args) => {
+            previous?.(...args);
+            handler(...args);
+          };
         }),
         on: jest.fn(),
         removeAllListeners: jest.fn(),
@@ -249,7 +253,7 @@ describe('serverView audio state and mute handling', () => {
         isLoading: jest.fn(() => false),
         session: {
           on: jest.fn(),
-          removeAllListeners: jest.fn(),
+          removeListener: jest.fn(),
           clearStorageData: jest.fn(),
           flushStorageData: jest.fn(),
         },
@@ -280,6 +284,14 @@ describe('serverView audio state and mute handling', () => {
     });
     expect(outgoing.guest.session.clearStorageData).not.toHaveBeenCalled();
     expect(outgoing.guest.session.flushStorageData).not.toHaveBeenCalled();
+    // Only its own listener leaves the shared partition session.
+    const [[, markdownListener]] = (
+      outgoing.guest.session.on as jest.Mock
+    ).mock.calls.filter(([name]) => name === 'will-download');
+    expect(outgoing.guest.session.removeListener).toHaveBeenCalledWith(
+      'will-download',
+      markdownListener
+    );
 
     const toggleMuteCallback = mockListen.mock.calls.find(
       ([actionType]) => actionType === SIDE_BAR_SERVER_TOGGLE_MUTE

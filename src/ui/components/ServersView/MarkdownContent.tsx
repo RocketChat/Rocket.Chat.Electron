@@ -228,7 +228,7 @@ const MarkdownContent = ({
         height='100%'
         width='100%'
         color='danger'
-        p='x16'
+        padding='x16'
       >
         {error}
       </Box>

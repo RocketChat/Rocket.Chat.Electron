@@ -17,6 +17,12 @@
     "copyImage": "Kopioi kuva"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Uudelleenkäynnistys vaaditaan",
+      "message": "Rocket.Chat on käynnistettävä uudelleen ikkunan läpinäkyvyyden muuttamiseksi. Käynnistetäänkö uudelleen nyt? Peruuttaminen palauttaa aiemman asetuksen.",
+      "restartNow": "Käynnistä uudelleen nyt",
+      "cancel": "Peruuta"
+    },
     "about": {
       "title": "Tietoja: {{- appName}}",
       "version": "Versio: <1>{{-version}}</1>",
@@ -153,6 +159,7 @@
       "pdf": "PDF-katseluohjelma",
       "markdown": "Markdown-katseluohjelma"
     },
+    "windowTitle": "Asiakirja",
     "back": "Takaisin"
   },
   "downloads": {
@@ -386,6 +393,7 @@
     "showOnUnreadMessage": "Näytä lukemattomissa viesteissä",
     "showServerList": "Palvelinluettelo",
     "showTrayIcon": "Ilmaisinalueen kuvake",
+    "enableContextMenu": "Pikavalikko",
     "toggleDevTools": "Vaihda &DevTools",
     "undo": "K&umoa",
     "unhide": "Näytä kaikki",
@@ -407,7 +415,17 @@
   "loadingError": {
     "title": "Palvelimen lataus epäonnistui",
     "announcement": "Houston, meillä on ongelma",
-    "reload": "Lataa uudelleen"
+    "reload": "Lataa uudelleen",
+    "cause": {
+      "loadFailed": "Työtila ei latautunut ({{error}}).",
+      "unresponsive": "Työtilan sivu lakkasi vastaamasta.",
+      "stuck": "Työtilan sivun lataus ei valmistunut: {{reason}}.",
+      "rendererGone": "Työtilan sivu sulkeutui odottamatta ({{reason}})."
+    },
+    "copyDetails": "Kopioi virheen tiedot",
+    "copied": "Kopioitu",
+    "showDetails": "Näytä tiedot",
+    "hideDetails": "Piilota tiedot"
   },
   "videoCall": {
     "loading": {
@@ -555,7 +573,21 @@
     },
     "expiration": {
       "label": "Vanheneminen:",
-      "expiresOn": "Vanhenee {{date}}"
-    }
+      "expiresOn": "Vanhenee {{date}}",
+      "today": "Vanhenee tänään",
+      "inDays_one": "Vanhenee {{count}} päivän kuluttua",
+      "inDays_other": "Vanhenee {{count}} päivän kuluttua",
+      "expired": "Vanhentunut"
+    },
+    "supportedLabel": "Tuettu:",
+    "timestampLabel": "Aikaleima:",
+    "exceptionsLabel": "Poikkeukset:",
+    "exceptionVersionsLabel": "Poikkeusversiot:",
+    "exceptionExpires": "Vanhenee: {{date}}",
+    "moreExceptions": "... ja {{count}} muuta",
+    "noExceptions": "Versiopoikkeuksia ei ole määritetty"
+  },
+  "notifications": {
+    "reply": "Vastaa"
   }
 }

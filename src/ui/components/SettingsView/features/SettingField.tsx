@@ -15,7 +15,7 @@ type SettingFieldProps = {
   hint?: ReactNode;
   /** the control rendered below the description (and optional hint) */
   children: ReactNode;
-} & Pick<ComponentProps<typeof Field>, 'className' | 'marginBlock'>;
+} & Pick<ComponentProps<typeof Field>, 'className'>;
 
 /**
  * Shared layout for a settings row that stacks a label, then a description,
@@ -30,9 +30,8 @@ export const SettingField = ({
   hint,
   children,
   className,
-  marginBlock,
 }: SettingFieldProps) => (
-  <Field className={className} marginBlock={marginBlock}>
+  <Field className={className}>
     <Box display='flex' flexDirection='column' alignItems='stretch'>
       <FieldLabel htmlFor={htmlFor}>{label}</FieldLabel>
       <FieldDescription>{description}</FieldDescription>

@@ -14,9 +14,15 @@
     "saveImageAs": "Зберегти зображення як..."
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Потрібен перезапуск",
+      "message": "Щоб змінити прозорість вікна, потрібно перезапустити Rocket.Chat. Перезапустити зараз? У разі скасування буде відновлено попереднє налаштування.",
+      "restartNow": "Перезапустити зараз",
+      "cancel": "Скасувати"
+    },
     "about": {
       "title": "Про {{- appName}}",
-      "version": "Версія: <1> {{-version}} </ 1>",
+      "version": "Версія: <1>{{-version}}</1>",
       "checkUpdates": "Перевірити оновлення",
       "checkUpdatesOnStart": "Перевіряти оновлення при запуску",
       "noUpdatesAvailable": "Оновлень немає.",
@@ -93,6 +99,7 @@
       "pdf": "Перегляд PDF",
       "markdown": "Перегляд Markdown"
     },
+    "windowTitle": "Документ",
     "back": "Назад"
   },
   "downloads": {
@@ -224,6 +231,7 @@
     "showOnUnreadMessage": "Показувати з непрочитатих повідомленнях",
     "showServerList": "Список серверів",
     "showTrayIcon": "Значок в треї",
+    "enableContextMenu": "Контекстне меню",
     "toggleDevTools": "Відкрити &DevTools",
     "undo": "&Скасувати",
     "unhide": "Показати все",
@@ -245,7 +253,17 @@
   "loadingError": {
     "title": "Не вдалося завантажити сервер",
     "announcement": "Г'юстон, у нас проблеми",
-    "reload": "Перезавантажити"
+    "reload": "Перезавантажити",
+    "cause": {
+      "loadFailed": "Робочий простір не завантажився ({{error}}).",
+      "unresponsive": "Сторінка робочого простору перестала відповідати.",
+      "stuck": "Сторінка робочого простору не завантажилася повністю: {{reason}}.",
+      "rendererGone": "Сторінка робочого простору неочікувано закрилася ({{reason}})."
+    },
+    "copyDetails": "Копіювати відомості про помилку",
+    "copied": "Скопійовано",
+    "showDetails": "Показати подробиці",
+    "hideDetails": "Приховати подробиці"
   },
   "videoCall": {
     "loading": {
@@ -280,6 +298,8 @@
     "workspaces": "Робочі простори",
     "addWorkspace": "Додати робочий простір",
     "unreadMessage_one": "{{- count}} повідомлення",
+    "unreadMessage_few": "{{- count}} повідомлення",
+    "unreadMessage_many": "{{- count}} повідомлень",
     "unreadMessage_other": "{{- count}} повідомлення",
     "unreadMessages": "Непрочитані повідомлення",
     "meatballMenu": "Меню застосунку",
@@ -389,7 +409,23 @@
     },
     "expiration": {
       "label": "Термін дії:",
-      "expiresOn": "Закінчується {{date}}"
-    }
+      "expiresOn": "Закінчується {{date}}",
+      "today": "Закінчується сьогодні",
+      "inDays_one": "Закінчується через {{count}} день",
+      "inDays_few": "Закінчується через {{count}} дні",
+      "inDays_many": "Закінчується через {{count}} днів",
+      "inDays_other": "Закінчується через {{count}} дня",
+      "expired": "Закінчився"
+    },
+    "supportedLabel": "Підтримується:",
+    "timestampLabel": "Позначка часу:",
+    "exceptionsLabel": "Винятки:",
+    "exceptionVersionsLabel": "Версії-винятки:",
+    "exceptionExpires": "Закінчується: {{date}}",
+    "moreExceptions": "... і ще {{count}}",
+    "noExceptions": "Винятки для версій не налаштовано"
+  },
+  "notifications": {
+    "reply": "Відповісти"
   }
 }

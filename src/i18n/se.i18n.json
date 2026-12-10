@@ -4,6 +4,7 @@
       "pdf": "PDF-čájáhus",
       "markdown": "Markdown-čájáhus"
     },
+    "windowTitle": "Dokument",
     "back": "Ruovttoluotta"
   },
   "settings": {
@@ -88,13 +89,25 @@
     },
     "expiration": {
       "label": "Utgångsdatum:",
-      "expiresOn": "Upphör {{date}}"
-    }
+      "expiresOn": "Upphör {{date}}",
+      "today": "Upphör i dag",
+      "inDays_one": "Upphör om {{count}} dag",
+      "inDays_other": "Upphör om {{count}} dagar",
+      "expired": "Har upphört"
+    },
+    "supportedLabel": "Stöds:",
+    "timestampLabel": "Tidsstämpel:",
+    "exceptionsLabel": "Undantag:",
+    "exceptionVersionsLabel": "Undantagsversioner:",
+    "exceptionExpires": "Upphör: {{date}}",
+    "moreExceptions": "... och {{count}} till",
+    "noExceptions": "Inga versionsundantag har konfigurerats"
   },
   "menus": {
     "simulateDisconnected": "Simuler čađaheami",
     "resetWindowBounds": "Máhcat lásiid sturrodagaid ja sajiid",
-    "restoreServerUi": "Máhcat bálvvá geavaheaddjilaktta"
+    "restoreServerUi": "Máhcat bálvvá geavaheaddjilaktta",
+    "enableContextMenu": "Olgeš-coahkkalan fállu"
   },
   "sidebar": {
     "item": {
@@ -126,5 +139,20 @@
   },
   "tabBar": {
     "uiPreview": "Geavaheaddjilakta-ovdačájáhus: {{- label}}"
+  },
+  "loadingError": {
+    "cause": {
+      "loadFailed": "Bargoguovllu ii viežžan ({{error}}).",
+      "unresponsive": "Bargoguovllu siidu heittii vástideamis.",
+      "stuck": "Bargoguovllu siidu ii gearggus viežžamis: {{reason}}.",
+      "rendererGone": "Bargoguovllu siidu giddejuvvui vuordemeahttun ({{reason}})."
+    },
+    "copyDetails": "Máŋge meattáhusa dieđuid",
+    "copied": "Máŋgejuvvon",
+    "showDetails": "Čájet dieđuid",
+    "hideDetails": "Čiehkka dieđuid"
+  },
+  "notifications": {
+    "reply": "Vástit"
   }
 }

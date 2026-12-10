@@ -4,6 +4,7 @@
       "pdf": "Visualizzatore PDF",
       "markdown": "Visualizzatore Markdown"
     },
+    "windowTitle": "Documento",
     "back": "Indietro"
   },
   "settings": {
@@ -69,6 +70,7 @@
     "workspaces": "Aree di lavoro",
     "addWorkspace": "Aggiungi area di lavoro",
     "unreadMessage_one": "{{- count}} messaggio",
+    "unreadMessage_many": "{{- count}} di messaggi",
     "unreadMessage_other": "{{- count}} messaggi",
     "unreadMessages": "Messaggi non letti",
     "meatballMenu": "Menu dell'applicazione",
@@ -127,14 +129,27 @@
     },
     "expiration": {
       "label": "Scadenza:",
-      "expiresOn": "Scade il {{date}}"
-    }
+      "expiresOn": "Scade il {{date}}",
+      "today": "Scade oggi",
+      "inDays_one": "Scade tra {{count}} giorno",
+      "inDays_many": "Scade tra {{count}} di giorni",
+      "inDays_other": "Scade tra {{count}} giorni",
+      "expired": "Scaduto"
+    },
+    "supportedLabel": "Supportato:",
+    "timestampLabel": "Timestamp:",
+    "exceptionsLabel": "Eccezioni:",
+    "exceptionVersionsLabel": "Versioni in eccezione:",
+    "exceptionExpires": "Scade: {{date}}",
+    "moreExceptions": "... e altre {{count}}",
+    "noExceptions": "Nessuna eccezione di versione configurata"
   },
   "menus": {
     "simulateDisconnected": "Simula disconnessione",
     "findInPage": "&Trova…",
     "resetWindowBounds": "Ripristina dimensioni e posizioni delle finestre",
-    "restoreServerUi": "Ripristina l'interfaccia del server"
+    "restoreServerUi": "Ripristina l'interfaccia del server",
+    "enableContextMenu": "Menu contestuale"
   },
   "sidebar": {
     "item": {
@@ -162,6 +177,12 @@
     "close": "Chiudi"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Riavvio necessario",
+      "message": "Rocket.Chat deve essere riavviato per modificare la trasparenza della finestra. Riavviare ora? Annullando verrà ripristinata l'impostazione precedente.",
+      "restartNow": "Riavvia ora",
+      "cancel": "Annulla"
+    },
     "uiOverride": {
       "title": "Carica anteprima dell'interfaccia",
       "message": "Caricare un'interfaccia web diversa per \"{{- host}}\"?",
@@ -171,5 +192,20 @@
       "developerModeRequired": "Attiva Help > Developer Mode per caricare anteprime dell'interfaccia.",
       "failed": "Impossibile caricare l'anteprima dell'interfaccia."
     }
+  },
+  "loadingError": {
+    "cause": {
+      "loadFailed": "Lo spazio di lavoro non è stato caricato ({{error}}).",
+      "unresponsive": "La pagina dello spazio di lavoro ha smesso di rispondere.",
+      "stuck": "La pagina dello spazio di lavoro non ha finito di caricarsi: {{reason}}.",
+      "rendererGone": "La pagina dello spazio di lavoro si è chiusa in modo imprevisto ({{reason}})."
+    },
+    "copyDetails": "Copia i dettagli dell'errore",
+    "copied": "Copiato",
+    "showDetails": "Mostra dettagli",
+    "hideDetails": "Nascondi dettagli"
+  },
+  "notifications": {
+    "reply": "Rispondi"
   }
 }

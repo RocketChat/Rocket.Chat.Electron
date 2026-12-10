@@ -17,7 +17,6 @@ import type {
 } from 'electron';
 import { app, clipboard, webContents } from 'electron';
 
-import { setupPreloadReload } from '../../../app/main/dev';
 import { handle } from '../../../ipc/main';
 import { loggers } from '../../../logging/scopes';
 import { CERTIFICATES_CLEARED } from '../../../navigation/actions';
@@ -26,6 +25,7 @@ import { setupServerViewDisplayMedia } from '../../../screenSharing/serverViewSc
 import { SERVER_DOCUMENT_VIEWER_OPEN_URL } from '../../../servers/actions';
 import { attachBootWatchdog } from '../../../servers/bootWatchdog';
 import type { Server } from '../../../servers/common';
+import { reloadAfterStorageWipe } from '../../../servers/reloadAfterStorageWipe';
 import { dispatch, listen, select } from '../../../store';
 import { openExternal } from '../../../utils/browserLauncher';
 import {
@@ -51,6 +51,7 @@ import {
   WEBVIEW_AUDIO_MUTED_CHANGED,
   WEBVIEW_MEDIA_CAPTURE_CHANGED,
 } from '../../actions';
+import { selectIsContextMenuEnabled } from '../../selectors';
 import { handleMediaPermissionRequest } from '../mediaPermissions';
 import { getRootWindow } from '../rootWindow';
 import {
@@ -67,6 +68,7 @@ import {
 } from './hangRecovery';
 import { isMarkdownViewerDownloadUrl } from './isMarkdownViewerDownloadUrl';
 import { createPopupMenuForServerView } from './popupMenu';
+import { createServerFailureTracker } from './serverFailure';
 import type { ReconnectBackoff } from './stuckNavigation';
 import {
   isUnreachableError,
@@ -184,6 +186,16 @@ export const isFullscreenRequestAllowed = (
   isRequestFromKnownServer(requestingUrl, servers) ||
   (!isMainFrame && isRequestFromKnownServer(topLevelUrl, servers));
 
+// Set by the video call window: importing it here would create an import cycle.
+let isVideoCallGuest: (webContents: WebContents | undefined) => boolean = () =>
+  false;
+
+export const setVideoCallGuestMatcher = (
+  matcher: (webContents: WebContents | undefined) => boolean
+): void => {
+  isVideoCallGuest = matcher;
+};
+
 export const getWebContentsByServerUrl = (
   url: string
 ): WebContents | undefined => webContentsByServerUrl.get(url);
@@ -211,6 +223,15 @@ export const setupServerViewPermissionHandler = (
       }
       switch (permission) {
         case 'media': {
+          const { requestingUrl } = details;
+          const servers = select(({ servers }) => servers);
+          if (
+            !isRequestFromKnownServer(requestingUrl, servers) &&
+            !isVideoCallGuest(requestingWebContents)
+          ) {
+            callback(false);
+            return;
+          }
           const { mediaTypes = [] } = details as MediaAccessPermissionRequest;
           try {
             await handleMediaPermissionRequest(
@@ -295,6 +316,9 @@ const initializeServerWebContentsAfterReady = (
     params: ContextMenuParams
   ): Promise<void> => {
     event.preventDefault();
+    if (!select(selectIsContextMenuEnabled)) {
+      return;
+    }
     const menu = createPopupMenuForServerView(guestWebContents, params);
     menu.popup({ window: rootWindow });
   };
@@ -428,9 +452,14 @@ const initializeServerWebContentsAfterAttach = (
     });
   };
 
+  const failures = createServerFailureTracker();
+
   guestWebContents.addListener('destroyed', stopReconnecting);
+  // A committed navigation is not an error page (Electron emits
+  // did-fail-load for those), so the server answered.
   guestWebContents.addListener('did-navigate', () => {
     reconnectBackoff.serverFailures = 0;
+    failures.clear();
   });
 
   const handleDidStartLoading = (): void => {
@@ -466,7 +495,18 @@ const initializeServerWebContentsAfterAttach = (
 
     dispatch({
       type: WEBVIEW_DID_FAIL_LOAD,
-      payload: { url: serverUrl, isMainFrame },
+      payload: {
+        url: serverUrl,
+        isMainFrame,
+        ...(isMainFrame && {
+          failure: failures.create({
+            kind: 'load-failed',
+            errorCode,
+            errorDescription,
+            url: validatedURL,
+          }),
+        }),
+      },
     });
   };
 
@@ -483,12 +523,17 @@ const initializeServerWebContentsAfterAttach = (
     }
     dispatch({
       type: WEBVIEW_DID_FAIL_LOAD,
-      payload: { url: serverUrl, isMainFrame: true },
+      payload: {
+        url: serverUrl,
+        isMainFrame: true,
+        failure: failures.create({ kind: 'unresponsive' }),
+      },
     });
   };
 
   const handleResponsive = (): void => {
     markResponsive(guestWebContents);
+    failures.clear();
     loggers.servers.info(`Server view became responsive again: ${serverUrl}`);
     if (!isServerStillAdded()) {
       return;
@@ -511,7 +556,11 @@ const initializeServerWebContentsAfterAttach = (
       }
       dispatch({
         type: WEBVIEW_DID_FAIL_LOAD,
-        payload: { url: serverUrl, isMainFrame: true },
+        payload: {
+          url: serverUrl,
+          isMainFrame: true,
+          failure: failures.create({ kind: 'stuck', reason }),
+        },
       });
       if (isUnreachable) {
         reloadWhenReachable();
@@ -526,6 +575,7 @@ const initializeServerWebContentsAfterAttach = (
     onRecovered: () => {
       loggers.servers.info(`Server view loaded after all: ${serverUrl}`);
       stopReconnecting();
+      failures.clear();
       if (!isServerStillAdded()) {
         return;
       }
@@ -557,7 +607,15 @@ const initializeServerWebContentsAfterAttach = (
     }
     dispatch({
       type: WEBVIEW_DID_FAIL_LOAD,
-      payload: { url: serverUrl, isMainFrame: true },
+      payload: {
+        url: serverUrl,
+        isMainFrame: true,
+        failure: failures.create({
+          kind: 'renderer-gone',
+          reason: details.reason,
+          exitCode: details.exitCode,
+        }),
+      },
     });
   };
 
@@ -723,10 +781,6 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
     // webContents.send('console-warn', '%c%s', 'color: red; font-size: 32px;', t('selfxss.title'));
     // webContents.send('console-warn', '%c%s', 'font-size: 20px;', t('selfxss.description'));
     // webContents.send('console-warn', '%c%s', 'font-size: 20px;', t('selfxss.moreInfo'));
-
-    if (process.env.NODE_ENV === 'development') {
-      setupPreloadReload(webContents);
-    }
 
     webContents.setWindowOpenHandler(({ url, frameName, disposition }) => {
       if (
@@ -989,14 +1043,12 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
         'indexdb',
         'filesystem',
         'shadercache',
-        'websql',
         'serviceworkers',
         'cachestorage',
       ],
     });
 
-    // Reload ignoring cache
-    guestWebContents.reloadIgnoringCache();
+    reloadAfterStorageWipe(guestWebContents);
 
     dispatch({
       type: WEBVIEW_SERVER_RELOADED,

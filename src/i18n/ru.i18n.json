@@ -17,6 +17,12 @@
     "copyImage": "Скопировать изображение"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Требуется перезапуск",
+      "message": "Для изменения прозрачности окна необходимо перезапустить Rocket.Chat. Перезапустить сейчас? При отмене будет восстановлена предыдущая настройка.",
+      "restartNow": "Перезапустить сейчас",
+      "cancel": "Отмена"
+    },
     "about": {
       "title": "О {{- appName}}",
       "version": "Версия: <1>{{-version}}</1>",
@@ -147,6 +153,7 @@
       "pdf": "Просмотр PDF",
       "markdown": "Просмотр Markdown"
     },
+    "windowTitle": "Документ",
     "back": "Назад"
   },
   "downloads": {
@@ -390,6 +397,7 @@
     "showOnUnreadMessage": "Развернуть при поступлении новых сообщений",
     "showServerList": "Список серверов",
     "showTrayIcon": "Значок в трее",
+    "enableContextMenu": "Контекстное меню",
     "toggleDevTools": "Открыть &DevTools",
     "undo": "&Отменить",
     "unhide": "Показать все",
@@ -411,7 +419,17 @@
   "loadingError": {
     "title": "Не удалось загрузить сервер",
     "announcement": "Хьюстон, у нас проблемы",
-    "reload": "Перезагрузить"
+    "reload": "Перезагрузить",
+    "cause": {
+      "loadFailed": "Рабочее пространство не загрузилось ({{error}}).",
+      "unresponsive": "Страница рабочего пространства перестала отвечать.",
+      "stuck": "Страница рабочего пространства не загрузилась полностью: {{reason}}.",
+      "rendererGone": "Страница рабочего пространства неожиданно закрылась ({{reason}})."
+    },
+    "copyDetails": "Копировать сведения об ошибке",
+    "copied": "Скопировано",
+    "showDetails": "Показать подробности",
+    "hideDetails": "Скрыть подробности"
   },
   "videoCall": {
     "loading": {
@@ -450,6 +468,8 @@
     "workspaces": "Рабочие пространства",
     "addWorkspace": "Добавить рабочее пространство",
     "unreadMessage_one": "{{- count}} сообщение",
+    "unreadMessage_few": "{{- count}} сообщения",
+    "unreadMessage_many": "{{- count}} сообщений",
     "unreadMessage_other": "{{- count}} сообщения",
     "unreadMessages": "Непрочитанные сообщения",
     "meatballMenu": "Меню приложения",
@@ -559,7 +579,23 @@
     },
     "expiration": {
       "label": "Истечение срока:",
-      "expiresOn": "Истекает {{date}}"
-    }
+      "expiresOn": "Истекает {{date}}",
+      "today": "Истекает сегодня",
+      "inDays_one": "Истекает через {{count}} день",
+      "inDays_few": "Истекает через {{count}} дня",
+      "inDays_many": "Истекает через {{count}} дней",
+      "inDays_other": "Истекает через {{count}} дня",
+      "expired": "Истёк"
+    },
+    "supportedLabel": "Поддерживается:",
+    "timestampLabel": "Отметка времени:",
+    "exceptionsLabel": "Исключения:",
+    "exceptionVersionsLabel": "Версии-исключения:",
+    "exceptionExpires": "Истекает: {{date}}",
+    "moreExceptions": "... и ещё {{count}}",
+    "noExceptions": "Исключения для версий не настроены"
+  },
+  "notifications": {
+    "reply": "Ответить"
   }
 }

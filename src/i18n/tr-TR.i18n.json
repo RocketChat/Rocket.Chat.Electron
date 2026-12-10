@@ -15,6 +15,12 @@
     "saveImageAs": "Görseli farklı kaydet..."
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Yeniden başlatma gerekli",
+      "message": "Pencere saydamlığını değiştirmek için Rocket.Chat'in yeniden başlatılması gerekiyor. Şimdi yeniden başlatılsın mı? İptal ederseniz önceki ayarınız geri yüklenir.",
+      "restartNow": "Şimdi yeniden başlat",
+      "cancel": "İptal"
+    },
     "about": {
       "title": "Hakkında {{- appName}}",
       "version": "Versiyon: <1>{{-version}}</1>",
@@ -111,6 +117,7 @@
       "pdf": "PDF Görüntüleyici",
       "markdown": "Markdown Görüntüleyici"
     },
+    "windowTitle": "Belge",
     "back": "Geri"
   },
   "downloads": {
@@ -240,6 +247,7 @@
     "showOnUnreadMessage": "Okunmamış mesajlarda göster",
     "showServerList": "Sunucu listesi",
     "showTrayIcon": "Görev çubuğu ikonu",
+    "enableContextMenu": "Sağ tık menüsü",
     "toggleDevTools": "&DevTools aç",
     "undo": "&Geri al",
     "viewMenu": "&Görünüm",
@@ -260,7 +268,17 @@
   "loadingError": {
     "title": "Sunucu yüklenirken hata oluştu",
     "announcement": "Houston, bir sorunumuz var",
-    "reload": "Yeniden yükle"
+    "reload": "Yeniden yükle",
+    "cause": {
+      "loadFailed": "Çalışma alanı yüklenmedi ({{error}}).",
+      "unresponsive": "Çalışma alanı sayfası yanıt vermeyi durdurdu.",
+      "stuck": "Çalışma alanı sayfasının yüklenmesi tamamlanmadı: {{reason}}.",
+      "rendererGone": "Çalışma alanı sayfası beklenmedik şekilde kapandı ({{reason}})."
+    },
+    "copyDetails": "Hata ayrıntılarını kopyala",
+    "copied": "Kopyalandı",
+    "showDetails": "Ayrıntıları göster",
+    "hideDetails": "Ayrıntıları gizle"
   },
   "videoCall": {
     "loading": {
@@ -398,7 +416,21 @@
     },
     "expiration": {
       "label": "Son Kullanma:",
-      "expiresOn": "{{date}} tarihinde sona eriyor"
-    }
+      "expiresOn": "{{date}} tarihinde sona eriyor",
+      "today": "Bugün sona eriyor",
+      "inDays_one": "{{count}} gün içinde sona eriyor",
+      "inDays_other": "{{count}} gün içinde sona eriyor",
+      "expired": "Süresi doldu"
+    },
+    "supportedLabel": "Destekleniyor:",
+    "timestampLabel": "Zaman damgası:",
+    "exceptionsLabel": "İstisnalar:",
+    "exceptionVersionsLabel": "İstisna sürümleri:",
+    "exceptionExpires": "Sona erme: {{date}}",
+    "moreExceptions": "... ve {{count}} tane daha",
+    "noExceptions": "Yapılandırılmış sürüm istisnası yok"
+  },
+  "notifications": {
+    "reply": "Yanıtla"
   }
 }

@@ -59,12 +59,14 @@ jest.mock('../../ipc/main', () => ({
 const getServerUrlByWebContentsId = jest.fn();
 const getWebContentsByServerUrl = jest.fn();
 const setupServerViewPermissionHandler = jest.fn((..._a: any[]) => undefined);
+const setVideoCallGuestMatcher = jest.fn((..._a: any[]) => undefined);
 jest.mock('../../ui/main/serverView', () => ({
   getServerUrlByWebContentsId: (...a: any[]) =>
     getServerUrlByWebContentsId(...a),
   getWebContentsByServerUrl: (...a: any[]) => getWebContentsByServerUrl(...a),
   setupServerViewPermissionHandler: (...a: any[]) =>
     setupServerViewPermissionHandler(...a),
+  setVideoCallGuestMatcher: (...a: any[]) => setVideoCallGuestMatcher(...a),
 }));
 
 // --- the handler restore + routing surface under test ---
@@ -183,6 +185,7 @@ type FakeWC = {
   once: jest.Mock;
   setWindowOpenHandler: jest.Mock;
   removeAllListeners: jest.Mock;
+  send: jest.Mock;
   session: { setPermissionRequestHandler: jest.Mock };
   executeJavaScript: jest.Mock;
   listeners: Record<string, Array<(...a: any[]) => void>>;
@@ -210,6 +213,7 @@ const makeFakeWebContents = (): FakeWC => {
     once: jest.fn((event: string, fn: any) => register(event, fn)),
     setWindowOpenHandler: jest.fn(),
     removeAllListeners: jest.fn(),
+    send: jest.fn(),
     session: { setPermissionRequestHandler: jest.fn() },
     executeJavaScript: jest.fn(() => Promise.resolve()),
     listeners,
@@ -273,7 +277,8 @@ const screen = {
 };
 
 jest.mock('electron', () => ({
-  app: { getAppPath: jest.fn(() => '/app') },
+  app: { getAppPath: jest.fn(() => '/app'), on: jest.fn() },
+  autoUpdater: { on: jest.fn() },
   BrowserWindow: Object.assign(
     jest.fn().mockImplementation(() => new FakeBrowserWindow()),
     { fromWebContents: jest.fn(() => null) }
@@ -411,6 +416,22 @@ describe('videoCallWindow/ipc — PR #3359 hardening', () => {
       serverWc,
       fakeRootWindow
     );
+  });
+
+  it('media matcher: true only for a webview hosted by the open call window', async () => {
+    getServerUrlByWebContentsId.mockReturnValue('https://chat.example');
+    const { openWindow } = await loadModule();
+
+    await open(openWindow, makeCallerWc(42));
+
+    const { calls } = setVideoCallGuestMatcher.mock;
+    const matcher = calls[calls.length - 1][0] as (wc: unknown) => boolean;
+    expect(matcher({ hostWebContents: createdWindows[0].webContents })).toBe(
+      true
+    );
+    expect(matcher({ hostWebContents: { id: 99 } })).toBe(false);
+    expect(matcher({ hostWebContents: null })).toBe(false);
+    expect(matcher(undefined)).toBe(false);
   });
 
   it('open (fallback): unresolvable server -> partition persist:jitsi-session, isSharedSession false', async () => {
@@ -843,7 +864,7 @@ describe('videoCallWindow/ipc — PR #3359 hardening', () => {
       expect(getRootWindow).not.toHaveBeenCalled();
     });
 
-    // The page asks to close when the user leaves the call (DMV2-32).
+    // The page asks to close when the user leaves the call.
     it('brings the main window to the front after closing the call window', async () => {
       const { listener, fromWebContents } = await getCloseHandler();
       const win = { isDestroyed: jest.fn(() => false), close: jest.fn() };
@@ -866,6 +887,220 @@ describe('videoCallWindow/ipc — PR #3359 hardening', () => {
       expect(() =>
         listener({ sender: { hostWebContents: null } })
       ).not.toThrow();
+    });
+  });
+
+  describe('closing the window', () => {
+    const openCallWindow = async () => {
+      const { openWindow } = await loadModule();
+      await open(openWindow, makeCallerWc(42));
+      const win = createdWindows[0] as FakeBW & { close: jest.Mock };
+      const closeEvents: Array<{ preventDefault: jest.Mock }> = [];
+      const userCloses = () => {
+        const event = { preventDefault: jest.fn() };
+        closeEvents.push(event);
+        fire(win.listeners, 'close', event);
+        return event;
+      };
+      // A real close() emits 'close' again, which must now go through.
+      win.close.mockImplementation(() => {
+        userCloses();
+      });
+      return { win, userCloses, closeEvents };
+    };
+
+    const attachWebview = async (win: FakeBW) => {
+      const guest = {
+        hostWebContents: win.webContents,
+        isDestroyed: () => false,
+        send: jest.fn(),
+      };
+      const electron = (await import('electron')) as any;
+      (electron.webContents.getAllWebContents as jest.Mock).mockReturnValue([
+        guest,
+      ]);
+      return guest;
+    };
+
+    const answer = async (
+      sender: { send: jest.Mock },
+      keepOpen: unknown,
+      requestId = sender.send.mock.calls[sender.send.mock.calls.length - 1]?.[1]
+    ) => {
+      const electron = (await import('electron')) as any;
+      const [, listener] = electron.ipcMain.on.mock.calls.find(
+        ([channel]: [string]) =>
+          channel === 'video-call-window/close-request-answered'
+      );
+      listener({ sender }, requestId, keepOpen);
+      await flushPromises();
+    };
+
+    it('asks the page and closes when it does not keep the window open', async () => {
+      const { win, userCloses, closeEvents } = await openCallWindow();
+      const guest = await attachWebview(win);
+
+      expect(userCloses().preventDefault).toHaveBeenCalledTimes(1);
+      expect(guest.send).toHaveBeenCalledWith(
+        'video-call-window/close-requested-by-user',
+        expect.any(Number)
+      );
+      expect(win.close).not.toHaveBeenCalled();
+
+      await answer(guest, false);
+
+      expect(win.close).toHaveBeenCalledTimes(1);
+      expect(closeEvents[1].preventDefault).not.toHaveBeenCalled();
+    });
+
+    it('stays open when the page keeps it open', async () => {
+      const { win, userCloses } = await openCallWindow();
+      const guest = await attachWebview(win);
+
+      userCloses();
+      await answer(guest, true);
+
+      expect(win.close).not.toHaveBeenCalled();
+    });
+
+    it('asks again on a close more than 5 s after the page kept it open', async () => {
+      const { win, userCloses } = await openCallWindow();
+      const guest = await attachWebview(win);
+      const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+      try {
+        userCloses();
+        await answer(guest, true);
+        now.mockReturnValue(1_005_001);
+        expect(userCloses().preventDefault).toHaveBeenCalledTimes(1);
+        await answer(guest, false);
+      } finally {
+        now.mockRestore();
+      }
+
+      expect(guest.send).toHaveBeenCalledTimes(2);
+      expect(win.close).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes without asking on a second close within 5 s of the page keeping it open', async () => {
+      const { win, userCloses } = await openCallWindow();
+      const guest = await attachWebview(win);
+      const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+      try {
+        userCloses();
+        await answer(guest, true);
+        now.mockReturnValue(1_005_000);
+        userCloses();
+        await flushPromises();
+      } finally {
+        now.mockRestore();
+      }
+
+      expect(guest.send).toHaveBeenCalledTimes(1);
+      expect(win.close).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not ask when the Windows session ends', async () => {
+      const { win, userCloses } = await openCallWindow();
+      const guest = await attachWebview(win);
+
+      fire(win.listeners, 'session-end', {});
+
+      expect(userCloses().preventDefault).not.toHaveBeenCalled();
+      expect(guest.send).not.toHaveBeenCalled();
+    });
+
+    it('asks once while the page has not answered', async () => {
+      const { win, userCloses } = await openCallWindow();
+      const guest = await attachWebview(win);
+
+      userCloses();
+      expect(userCloses().preventDefault).toHaveBeenCalledTimes(1);
+
+      expect(guest.send).toHaveBeenCalledTimes(1);
+    });
+
+    it('only takes the answer of the page it asked', async () => {
+      const { win, userCloses } = await openCallWindow();
+      const guest = await attachWebview(win);
+
+      userCloses();
+      const requestId = guest.send.mock.calls[0][1];
+      await answer({ send: jest.fn() }, false, requestId);
+      expect(win.close).not.toHaveBeenCalled();
+
+      await answer(guest, false, requestId);
+      expect(win.close).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes when the window has no webview', async () => {
+      const { win, userCloses } = await openCallWindow();
+
+      userCloses();
+      await flushPromises();
+
+      expect(win.close).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes when the page cannot be asked', async () => {
+      const { win, userCloses } = await openCallWindow();
+      const guest = await attachWebview(win);
+      guest.send.mockImplementation(() => {
+        throw new Error('gone');
+      });
+
+      userCloses();
+      await flushPromises();
+
+      expect(win.close).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes when the page does not answer in time', async () => {
+      const { win, userCloses } = await openCallWindow();
+      const guest = await attachWebview(win);
+      jest.useFakeTimers();
+      try {
+        userCloses();
+        await jest.advanceTimersByTimeAsync(1000);
+      } finally {
+        jest.useRealTimers();
+      }
+      expect(win.close).toHaveBeenCalledTimes(1);
+
+      await answer(guest, true);
+      expect(win.close).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not ask when the page closes the window', async () => {
+      const { win, closeEvents } = await openCallWindow();
+      const guest = await attachWebview(win);
+      const electron = (await import('electron')) as any;
+      const [, listener] = electron.ipcMain.on.mock.calls.find(
+        ([channel]: [string]) => channel === 'video-call-window/close'
+      );
+      electron.BrowserWindow.fromWebContents.mockReturnValue(win);
+
+      listener({ sender: { hostWebContents: null } });
+
+      expect(win.close).toHaveBeenCalledTimes(1);
+      expect(closeEvents[0].preventDefault).not.toHaveBeenCalled();
+      expect(guest.send).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['app', 'before-quit'],
+      ['autoUpdater', 'before-quit-for-update'],
+    ])('does not ask after %s %s', async (emitter, eventName) => {
+      const { win, userCloses } = await openCallWindow();
+      const guest = await attachWebview(win);
+      const electron = (await import('electron')) as any;
+      const [, onQuit] = electron[emitter].on.mock.calls.find(
+        ([name]: [string]) => name === eventName
+      );
+
+      onQuit();
+
+      expect(userCloses().preventDefault).not.toHaveBeenCalled();
+      expect(guest.send).not.toHaveBeenCalled();
     });
   });
 
@@ -1399,6 +1634,119 @@ describe('videoCallWindow/ipc — PR #3359 hardening', () => {
 
       expect((createdWindows[0] as any).close).toHaveBeenCalled();
       expect(createdWindows).toHaveLength(2);
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // open-screen-picker: the relay of the picker response to the caller
+  // -------------------------------------------------------------------------
+  describe('open-screen-picker', () => {
+    const CHANNEL = 'video-call-window/screen-sharing-source-responded';
+
+    const makePickerCaller = () => {
+      const listeners: Record<string, Array<(...a: any[]) => void>> = {};
+      return {
+        isDestroyed: jest.fn(() => false),
+        send: jest.fn(),
+        once: jest.fn((event: string, fn: any) => {
+          (listeners[event] ??= []).push(fn);
+        }),
+        removeListener: jest.fn(),
+        listeners,
+      };
+    };
+
+    const setup = async () => {
+      getServerUrlByWebContentsId.mockReturnValue('https://chat.example');
+      const { openWindow } = await loadModule();
+      await open(openWindow, makeCallerWc(1));
+      const handler = handleRegistry.get(
+        'video-call-window/open-screen-picker'
+      );
+      if (!handler) throw new Error('open-screen-picker not registered');
+      const electron = (await import('electron')) as any;
+      const relayListeners = () =>
+        electron.ipcMain.on.mock.calls
+          .filter(([channel]: [string]) => channel === CHANNEL)
+          .map(([, fn]: [string, any]) => fn);
+      return { handler, ipcMain: electron.ipcMain, relayListeners };
+    };
+
+    it('relays the picker response to the caller and removes the relay', async () => {
+      const { handler, ipcMain, relayListeners } = await setup();
+      const caller = makePickerCaller();
+
+      await expect(handler(caller)).resolves.toEqual({ success: true });
+      const [relay] = relayListeners();
+      relay({}, 'screen:1');
+
+      expect(caller.send).toHaveBeenCalledWith(CHANNEL, 'screen:1');
+      expect(ipcMain.removeListener).toHaveBeenCalledWith(CHANNEL, relay);
+    });
+
+    it('removes the relay of an unanswered request when a new request starts', async () => {
+      const { handler, ipcMain, relayListeners } = await setup();
+      const first = makePickerCaller();
+      const second = makePickerCaller();
+
+      await handler(first);
+      await handler(second);
+
+      const [firstRelay, secondRelay] = relayListeners();
+      expect(ipcMain.removeListener).toHaveBeenCalledWith(CHANNEL, firstRelay);
+      expect(ipcMain.removeListener).not.toHaveBeenCalledWith(
+        CHANNEL,
+        secondRelay
+      );
+    });
+
+    it('removes the relay when the caller is destroyed before a response', async () => {
+      const { handler, ipcMain, relayListeners } = await setup();
+      const caller = makePickerCaller();
+
+      await handler(caller);
+      const [relay] = relayListeners();
+      caller.isDestroyed.mockReturnValue(true);
+      fire(caller.listeners, 'destroyed');
+
+      expect(ipcMain.removeListener).toHaveBeenCalledWith(CHANNEL, relay);
+    });
+
+    it('removes the relay when the caller renderer is gone before a response', async () => {
+      const { handler, ipcMain, relayListeners } = await setup();
+      const caller = makePickerCaller();
+
+      await handler(caller);
+      const [relay] = relayListeners();
+      fire(caller.listeners, 'render-process-gone');
+
+      expect(ipcMain.removeListener).toHaveBeenCalledWith(CHANNEL, relay);
+      expect(caller.removeListener).toHaveBeenCalledWith(
+        'render-process-gone',
+        expect.any(Function)
+      );
+    });
+
+    it('cancels the unanswered request of a different caller when a new request starts', async () => {
+      const { handler } = await setup();
+      const first = makePickerCaller();
+      const second = makePickerCaller();
+
+      await handler(first);
+      await handler(second);
+
+      expect(first.send).toHaveBeenCalledWith(CHANNEL, null);
+      expect(second.send).not.toHaveBeenCalled();
+    });
+
+    it('does not cancel the new request when the same caller asks again', async () => {
+      const { handler } = await setup();
+      const caller = makePickerCaller();
+
+      await handler(caller);
+      await handler(caller);
+
+      expect(caller.send).not.toHaveBeenCalled();
     });
   });
 

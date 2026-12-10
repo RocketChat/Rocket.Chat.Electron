@@ -81,6 +81,22 @@ jobs:
       - name: Install package dependencies
         run: yarn install
 
+      # A build updates itself from this pull request's folder in the bucket.
+      # Each build gets a higher version, so the app sees the next build as an
+      # update. Without `channel`, electron-builder names the feed after the
+      # version's `pr` id.
+      - name: Give the build its own version and update feed
+        shell: bash
+        run: |
+          base=$(node -p "require('./package.json').version")
+          case "$base" in *-*) sep=. ;; *) sep=- ;; esac
+          version="${base}${sep}pr.${{ github.event.pull_request.number }}.${{ github.run_number }}"
+          node -e "const fs = require('fs'); const p = JSON.parse(fs.readFileSync('package.json', 'utf8')); p.version = process.argv[1]; fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\\n');" "$version"
+          node -e "const fs = require('fs'); const c = JSON.parse(fs.readFileSync('electron-builder.json', 'utf8')); c.publish = [{ provider: 'generic', url: process.env.FEED_URL, channel: 'latest' }]; fs.writeFileSync('electron-builder.pr.json', JSON.stringify(c, null, 2));"
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+        env:
+          FEED_URL: https://s3.us-east-1.wasabisys.com/${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/
+
       - name: Build app/
         run: yarn build
         env:
@@ -540,7 +556,7 @@ jobs:
           }
 
           # PR artifacts: nsis only (msi is a release-only target)
-          yarn electron-builder --publish never --x64 --ia32 --arm64 --win nsis
+          yarn electron-builder --config electron-builder.pr.json --publish never --x64 --ia32 --arm64 --win nsis
         env:
           WIN_KMS_KEY_RESOURCE: ${{ secrets.WIN_KMS_KEY_RESOURCE }}
           WIN_CERT_FILE: ${{ runner.temp }}\codesigning\user.crt
@@ -550,8 +566,9 @@ jobs:
         if: ${{ matrix.build-target == 'mac' }}
         run: |
           sudo mdutil -a -i off
-          # PR artifacts: dmg only (pkg/zip/mas are release-only targets)
-          yarn electron-builder --publish never --mac dmg --universal
+          # PR artifacts: dmg, plus the zip that the updater installs (pkg/mas
+          # are release-only targets).
+          yarn electron-builder --config electron-builder.pr.json --publish never --mac dmg zip --universal
         env:
           CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
@@ -563,46 +580,115 @@ jobs:
 
       - name: Build Ubuntu Package
         if: ${{ matrix.build-target == 'linux' }}
-        run: yarn electron-builder --publish never --linux snap deb appimage
+        run: yarn electron-builder --config electron-builder.pr.json --publish never --linux snap deb appimage
 
       # Upload artifacts to Wasabi (Windows)
+      # pwsh does not stop on a failed native command, so each aws call checks
+      # its exit code: the feed must never name a file that failed to upload.
       - name: Upload Artifacts to Wasabi (Windows)
         if: ${{ matrix.build-target == 'windows' }}
+        shell: pwsh
         run: |
-          aws s3 cp dist/ s3://${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/ --recursive `
+          $dest = "s3://${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/"
+          # The build that the feed names now stays until the next build. An
+          # app that the feed offered it can still download it. Without a
+          # readable feed, the cleanup waits for the next build.
+          $feed = aws s3 cp "${dest}latest.yml" - --endpoint-url=https://s3.us-east-1.wasabisys.com 2>$null
+          $previous = $feed | Select-String -Pattern '^version: (.+)$' | ForEach-Object { $_.Matches[0].Groups[1].Value }
+          aws s3 cp dist/ $dest --recursive `
             --acl public-read `
             --endpoint-url=https://s3.us-east-1.wasabisys.com `
             --exclude "*" `
-            --include "rocketchat-*.exe"
+            --include "rocketchat-*.exe" `
+            --include "rocketchat-*.blockmap"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # The feed goes last, so it never names a file that is not uploaded yet.
+          aws s3 cp dist/latest.yml "${dest}latest.yml" `
+            --acl public-read `
+            --endpoint-url=https://s3.us-east-1.wasabisys.com
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Each build has new file names, so remove the files of older builds.
+          if ($previous) {
+            aws s3 rm $dest --recursive `
+              --endpoint-url=https://s3.us-east-1.wasabisys.com `
+              --exclude "*" `
+              --include "rocketchat-*" `
+              --exclude "rocketchat-$env:APP_VERSION-*" `
+              --exclude "rocketchat-$previous-*"
+          }
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.WASABI_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.WASABI_SECRET_ACCESS_KEY }}
 
       # Upload artifacts to Wasabi (macOS)
+      # With --checksum-algorithm SHA1, the multipart upload of the .dmg to
+      # Wasabi failed with "Checksum Type mismatch". Send a checksum only when
+      # the operation requires one.
       - name: Upload Artifacts to Wasabi (macOS)
         if: ${{ matrix.build-target == 'mac' }}
         run: |
-          aws s3 cp dist/ s3://${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/ --recursive \
+          dest="s3://${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/"
+          # The build that the feed names now stays until the next build. An
+          # app that the feed offered it can still download it. Without a
+          # readable feed, the cleanup waits for the next build.
+          previous=$(aws s3 cp "${dest}latest-mac.yml" - --endpoint-url=https://s3.us-east-1.wasabisys.com 2>/dev/null | sed -n 's/^version: //p' || true)
+          aws s3 cp dist/ "$dest" --recursive \
             --acl public-read \
             --endpoint-url=https://s3.us-east-1.wasabisys.com \
-            --checksum-algorithm SHA1 \
             --exclude "*" \
-            --include "rocketchat-*.dmg"
+            --include "rocketchat-*.dmg" \
+            --include "rocketchat-*.zip" \
+            --include "rocketchat-*.blockmap"
+          # The feed goes last, so it never names a file that is not uploaded yet.
+          aws s3 cp dist/latest-mac.yml "${dest}latest-mac.yml" \
+            --acl public-read \
+            --endpoint-url=https://s3.us-east-1.wasabisys.com
+          # Each build has new file names, so remove the files of older builds.
+          if [ -n "$previous" ]; then
+            aws s3 rm "$dest" --recursive \
+              --endpoint-url=https://s3.us-east-1.wasabisys.com \
+              --exclude "*" \
+              --include "rocketchat-*" \
+              --exclude "rocketchat-${APP_VERSION}-*" \
+              --exclude "rocketchat-${previous}-*"
+          fi
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.WASABI_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.WASABI_SECRET_ACCESS_KEY }}
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
 
       # Upload artifacts to Wasabi (Ubuntu)
       - name: Upload Artifacts to Wasabi (Ubuntu)
         if: ${{ matrix.build-target == 'linux' }}
         run: |
-          aws s3 cp dist/ s3://${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/ --recursive \
+          dest="s3://${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/"
+          # The build that the feed names now stays until the next build. An
+          # app that the feed offered it can still download it. Without a
+          # readable feed, the cleanup waits for the next build.
+          previous=$(aws s3 cp "${dest}latest-linux.yml" - --endpoint-url=https://s3.us-east-1.wasabisys.com 2>/dev/null | sed -n 's/^version: //p' || true)
+          aws s3 cp dist/ "$dest" --recursive \
             --acl public-read \
             --endpoint-url=https://s3.us-east-1.wasabisys.com \
             --exclude "*" \
             --include "rocketchat-*.snap" \
             --include "rocketchat-*.AppImage" \
-            --include "rocketchat-*.deb"
+            --include "rocketchat-*.deb" \
+            --include "rocketchat-*.blockmap"
+          # The feed goes last, so it never names a file that is not uploaded
+          # yet. Only an AppImage install reads it.
+          aws s3 cp dist/latest-linux.yml "${dest}latest-linux.yml" \
+            --acl public-read \
+            --endpoint-url=https://s3.us-east-1.wasabisys.com
+          # Each build has new file names, so remove the files of older builds.
+          if [ -n "$previous" ]; then
+            aws s3 rm "$dest" --recursive \
+              --endpoint-url=https://s3.us-east-1.wasabisys.com \
+              --exclude "*" \
+              --include "rocketchat-*" \
+              --exclude "rocketchat-${APP_VERSION}-*" \
+              --exclude "rocketchat-${previous}-*"
+          fi
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.WASABI_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.WASABI_SECRET_ACCESS_KEY }}

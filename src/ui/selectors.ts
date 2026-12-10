@@ -29,6 +29,12 @@ export const selectIsMenuBarUnreadCountEnabled = ({
   isMenuBarUnreadCountEnabled,
 }: RootState): boolean => isMenuBarUnreadCountEnabled;
 
+// An admin value from overridden-settings.json wins over the user's choice.
+export const selectIsContextMenuEnabled = ({
+  isContextMenuEnabled,
+  isContextMenuEnabledOverride,
+}: RootState): boolean => isContextMenuEnabledOverride ?? isContextMenuEnabled;
+
 export const selectGlobalBadgeText = createSelector(
   selectGlobalBadge,
   (badge) => {
@@ -57,6 +63,9 @@ export type ActiveServerPresence = {
   title?: string;
   presence?: UserPresence;
   statusText?: string;
+  statusExpiresAt?: string;
+  availableStatuses?: UserPresence[];
+  customStatuses?: Server['presenceCustomStatuses'];
   connection?: 'connected' | 'connecting' | 'disconnected';
   supported?: boolean;
   loggedIn?: boolean;
@@ -104,6 +113,9 @@ export const selectActiveServerPresence = createSelector(
       title: activeServer.title,
       presence: activeServer.presence,
       statusText: activeServer.presenceStatusText,
+      statusExpiresAt: activeServer.presenceStatusExpiresAt,
+      availableStatuses: activeServer.presenceAvailableStatuses,
+      customStatuses: activeServer.presenceCustomStatuses,
       connection: isPresenceDisconnectionSimulated
         ? 'disconnected'
         : activeServer.presenceConnection,

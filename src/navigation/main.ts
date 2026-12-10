@@ -5,6 +5,7 @@ import type { Certificate } from 'electron';
 import { app } from 'electron';
 import i18next from 'i18next';
 
+import { loggers } from '../logging/scopes';
 import { request, select, dispatch } from '../store';
 import {
   AskForCertificateTrustResponse,
@@ -20,6 +21,7 @@ import {
   CERTIFICATES_LOADED,
   EXTERNAL_PROTOCOL_PERMISSION_UPDATED,
 } from './actions';
+import { serializeCertificate } from './serializeCertificate';
 
 const t = i18next.t.bind(i18next);
 
@@ -38,8 +40,7 @@ const loadUserTrustedCertificates = async (): Promise<
   }
 };
 
-export const serializeCertificate = (certificate: Certificate): string =>
-  `${certificate.issuerName}\n${certificate.data.toString()}`;
+export { serializeCertificate };
 
 const queuedTrustRequests = new Map<
   Certificate['fingerprint'],
@@ -51,6 +52,17 @@ export const setupNavigation = async (): Promise<void> => {
     'certificate-error',
     async (event, _webContents, requestedUrl, error, certificate, callback) => {
       event.preventDefault();
+
+      // A revoked certificate is one its CA or the root programs declared
+      // compromised. Like Chrome, never let the user trust it: on a hostile
+      // network the trust dialog would be a one-click bypass of the revocation.
+      if (error === 'net::ERR_CERT_REVOKED') {
+        loggers.main.warn(
+          `Rejected revoked certificate for ${requestedUrl} (issuer: ${certificate.issuerName})`
+        );
+        callback(false);
+        return;
+      }
 
       const serialized = serializeCertificate(certificate);
       const { host } = new URL(requestedUrl);

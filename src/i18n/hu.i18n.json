@@ -17,6 +17,12 @@
     "copyImage": "Kép másolása"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Újraindítás szükséges",
+      "message": "A Rocket.Chat újraindítása szükséges az ablak átlátszóságának módosításához. Újraindítja most? Megszakítás esetén visszaáll a korábbi beállítás.",
+      "restartNow": "Újraindítás most",
+      "cancel": "Mégse"
+    },
     "about": {
       "title": "A {{- appName}} névjegye",
       "version": "Verzió: <1>{{-version}}</1>",
@@ -174,6 +180,7 @@
       "pdf": "PDF megjelenítő",
       "markdown": "Markdown megjelenítő"
     },
+    "windowTitle": "Dokumentum",
     "back": "Vissza"
   },
   "downloads": {
@@ -428,6 +435,7 @@
     "showOnUnreadMessage": "Megjelenítés olvasatlan üzeneteknél",
     "showServerList": "Kiszolgálólista",
     "showTrayIcon": "Tálcaikon",
+    "enableContextMenu": "Helyi menü",
     "toggleDevTools": "&Fejlesztői eszközök ki- és bekapcsolása",
     "openConfigFolder": "&Beállítások mappa megnyitása",
     "openLogViewer": "&Naplómegjelenítő megnyitása",
@@ -454,7 +462,17 @@
   "loadingError": {
     "title": "Kiszolgáló betöltése sikertelen",
     "announcement": "Houston, baj van!",
-    "reload": "Újratöltés"
+    "reload": "Újratöltés",
+    "cause": {
+      "loadFailed": "A munkaterület nem töltődött be ({{error}}).",
+      "unresponsive": "A munkaterület oldala nem válaszol.",
+      "stuck": "A munkaterület oldala nem töltődött be teljesen: {{reason}}.",
+      "rendererGone": "A munkaterület oldala váratlanul bezárult ({{reason}})."
+    },
+    "copyDetails": "Hiba részleteinek másolása",
+    "copied": "Másolva",
+    "showDetails": "Részletek megjelenítése",
+    "hideDetails": "Részletek elrejtése"
   },
   "videoCall": {
     "loading": {
@@ -750,7 +768,21 @@
     },
     "expiration": {
       "label": "Lejárat:",
-      "expiresOn": "Lejár ekkor: {{date}}"
-    }
+      "expiresOn": "Lejár ekkor: {{date}}",
+      "today": "Ma lejár",
+      "inDays_one": "{{count}} nap múlva lejár",
+      "inDays_other": "{{count}} nap múlva lejár",
+      "expired": "Lejárt"
+    },
+    "supportedLabel": "Támogatott:",
+    "timestampLabel": "Időbélyeg:",
+    "exceptionsLabel": "Kivételek:",
+    "exceptionVersionsLabel": "Kivételverziók:",
+    "exceptionExpires": "Lejár: {{date}}",
+    "moreExceptions": "... és még {{count}}",
+    "noExceptions": "Nincsenek beállított verziókivételek"
+  },
+  "notifications": {
+    "reply": "Válasz"
   }
 }

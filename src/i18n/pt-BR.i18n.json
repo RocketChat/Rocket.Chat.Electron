@@ -17,6 +17,12 @@
     "copyImage": "Copiar imagem"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "É necessário reiniciar",
+      "message": "O Rocket.Chat precisa ser reiniciado para alterar a transparência da janela. Reiniciar agora? Se você cancelar, a configuração anterior será restaurada.",
+      "restartNow": "Reiniciar agora",
+      "cancel": "Cancelar"
+    },
     "about": {
       "title": "Sobre {{- appName}}",
       "version": "Versão: <1>{{-version}}</1>",
@@ -165,6 +171,7 @@
       "pdf": "Visualizador de PDF",
       "markdown": "Visualizador de Markdown"
     },
+    "windowTitle": "Documento",
     "back": "Voltar"
   },
   "downloads": {
@@ -408,6 +415,7 @@
     "showOnUnreadMessage": "Exibir quando há mensagens não lidas",
     "showServerList": "Lista de servidores",
     "showTrayIcon": "Ícone da bandeja",
+    "enableContextMenu": "Menu do botão direito",
     "toggleDevTools": "Alternar &DevTools",
     "undo": "&Desfazer",
     "unhide": "Mostrar todos",
@@ -429,7 +437,17 @@
   "loadingError": {
     "title": "Servidor Falhou em Carregar",
     "announcement": "Houston, nós temos um problema",
-    "reload": "Recarregar"
+    "reload": "Recarregar",
+    "cause": {
+      "loadFailed": "O workspace não carregou ({{error}}).",
+      "unresponsive": "A página do workspace parou de responder.",
+      "stuck": "A página do workspace não terminou de carregar: {{reason}}.",
+      "rendererGone": "A página do workspace fechou inesperadamente ({{reason}})."
+    },
+    "copyDetails": "Copiar detalhes do erro",
+    "copied": "Copiado",
+    "showDetails": "Mostrar detalhes",
+    "hideDetails": "Ocultar detalhes"
   },
   "videoCall": {
     "loading": {
@@ -491,6 +509,7 @@
     "workspaces": "Espaços de trabalho",
     "addWorkspace": "Adicionar espaço de trabalho",
     "unreadMessage_one": "{{- count}} mensagem",
+    "unreadMessage_many": "{{- count}} de mensagens",
     "unreadMessage_other": "{{- count}} mensagens",
     "unreadMessages": "Mensagens não lidas",
     "meatballMenu": "Menu do aplicativo",
@@ -556,7 +575,8 @@
       "offline": "Offline",
       "disconnected": "Desconectado — tentando reconectar...",
       "signIn": "Entrar em {{- workspace}}",
-      "addWorkspace": "Adicionar espaço de trabalho"
+      "addWorkspace": "Adicionar espaço de trabalho",
+      "expiresAt": "Até {{- time}}"
     }
   },
   "taskbar": {
@@ -600,7 +620,22 @@
     },
     "expiration": {
       "label": "Expiração:",
-      "expiresOn": "Expira em {{date}}"
-    }
+      "expiresOn": "Expira em {{date}}",
+      "today": "Expira hoje",
+      "inDays_one": "Expira em {{count}} dia",
+      "inDays_many": "Expira em {{count}} de dias",
+      "inDays_other": "Expira em {{count}} dias",
+      "expired": "Expirado"
+    },
+    "supportedLabel": "Suportada:",
+    "timestampLabel": "Data e hora:",
+    "exceptionsLabel": "Exceções:",
+    "exceptionVersionsLabel": "Versões com exceção:",
+    "exceptionExpires": "Expira em: {{date}}",
+    "moreExceptions": "... e mais {{count}}",
+    "noExceptions": "Nenhuma exceção de versão configurada"
+  },
+  "notifications": {
+    "reply": "Responder"
   }
 }

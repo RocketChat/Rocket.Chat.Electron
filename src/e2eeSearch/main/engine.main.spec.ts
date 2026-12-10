@@ -165,6 +165,11 @@ describe('e2eeSearch engine', () => {
     expect(ids(engine, 'heart \u2764\uFE0F')).toEqual(['em']);
   });
 
+  it('keeps private-use characters in a word, like the index', () => {
+    engine.upsert([doc({ id: 'pu', body: 'mac\uF8FFbook', ts: 4000 })]);
+    expect(ids(engine, 'mac\uF8FFbook')).toEqual(['pu']);
+  });
+
   it('filters by room', () => {
     expect(ids(engine, 'orcamento', { rid: 'r1' })).toEqual(['a']);
     expect(ids(engine, 'orcamento', { rid: 'r2' })).toEqual(['c']);

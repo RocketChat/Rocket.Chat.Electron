@@ -563,8 +563,9 @@ jobs:
             exit 1
           }
 
-          # PR artifacts: nsis only (msi is a release-only target)
-          yarn electron-builder --config electron-builder.pr.json --publish never --x64 --ia32 --arm64 --win nsis
+          # PR artifacts: an x64 nsis installer only. Release builds add ia32,
+          # arm64 and msi.
+          yarn electron-builder --config electron-builder.pr.json --publish never --x64 --win nsis
         env:
           WIN_KMS_KEY_RESOURCE: ${{ secrets.WIN_KMS_KEY_RESOURCE }}
           WIN_CERT_FILE: ${{ runner.temp }}\codesigning\user.crt
@@ -574,9 +575,9 @@ jobs:
         if: ${{ matrix.build-target == 'mac' }}
         run: |
           sudo mdutil -a -i off
-          # PR artifacts: dmg, plus the zip that the updater installs (pkg/mas
-          # are release-only targets).
-          yarn electron-builder --config electron-builder.pr.json --publish never --mac dmg zip --universal
+          # PR artifacts: an Apple silicon dmg, plus the zip that the updater
+          # installs. Release builds are universal and add pkg and mas.
+          yarn electron-builder --config electron-builder.pr.json --publish never --mac dmg zip --arm64
         env:
           CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}

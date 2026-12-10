@@ -670,6 +670,15 @@ describe('trackedPullRequests reducer', () => {
     ).toEqual([{ ...listed, build: null }]);
   });
 
+  it('stops reading when the first read of a pull request fails', () => {
+    expect(
+      trackedPullRequests([{ number: 3700 }], {
+        type: UPDATES_PULL_REQUEST_READ,
+        payload: { number: 3700 },
+      })
+    ).toEqual([{ number: 3700, build: null }]);
+  });
+
   it('never revives a removed pull request on a late read', () => {
     expect(
       trackedPullRequests([], {

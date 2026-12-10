@@ -454,13 +454,14 @@ type TrackedPullRequestsAction =
 const maxTrackedPullRequests = 20;
 
 // A read that could not reach GitHub or the feed keeps what the entry showed.
+// A first read that failed shows "No build", so the row stops "Reading".
 const mergeRead = (
   listed: TrackedPullRequest,
   read: TrackedPullRequest
 ): TrackedPullRequest => ({
   number: listed.number,
   pullRequest: read.pullRequest ?? listed.pullRequest,
-  build: read.build === undefined ? listed.build : read.build,
+  build: read.build === undefined ? listed.build ?? null : read.build,
 });
 
 /** The pull requests listed in Settings, newest addition first. */

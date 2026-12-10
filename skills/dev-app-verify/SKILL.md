@@ -230,13 +230,15 @@ node $CDP webview open.rocket.chat '({ title: document.title, readyState: docume
   nothing.
 - Dev-mode quit can hang, for example while another inspector client stays
   connected. The command then exits 1 and tells you what is still open.
-- A hang with 0% CPU is often a deadlock in the dev-only chokidar watcher.
-  On 2026-10-26 the main thread stopped in Node teardown, in
-  `fse_instance_destroy` (`fsevents.node`) →
-  `napi_release_threadsafe_function` → `uv_mutex_lock`. It did not recover.
-  To find it, run `sample <pid> 2` and find `fse_instance_destroy` in the
-  main thread. The `yarn start` runner sends SIGKILL 2.5 s after its own
-  quit request, so a normal restart hides this hang.
+- A quit that hangs at 0% CPU in `fse_instance_destroy` (`fsevents.node`) →
+  `napi_release_threadsafe_function` → `uv_mutex_lock` comes from the
+  `chokidar` reload watchers that older branches start in
+  `src/app/main/dev.ts`. On 2026-12-09 the quit hung there in 3 of 3 runs,
+  and in 0 of 3 runs without the watchers. The `yarn start` runner restarts
+  the app after each rebuild, so the app does not need the watchers. To find
+  the hang, run `sample <pid> 2` and find `fse_instance_destroy` in the main
+  thread. The runner sends SIGKILL 2.5 s after its own quit request, so a
+  normal restart hides this hang.
 - Do NOT kill the app while it quits. Quit takes 0.5–16 s. A kill can tear the
   last record of the Local Storage leveldb log. After that, leveldb silently
   drops every later write, and each new login token is lost. The sign is

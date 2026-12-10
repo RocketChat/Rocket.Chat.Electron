@@ -1,7 +1,6 @@
 import fs from 'fs';
 import path from 'path';
 
-import type { WebContents } from 'electron';
 import { app } from 'electron';
 
 export const setUserDataDirectory = (): void => {
@@ -37,46 +36,4 @@ export const setDevelopmentAppName = (): void => {
   const name = `${app.name} (development)`;
   console.log(`Setting app name to ${name}`);
   app.setName(name);
-};
-
-export const setupRootWindowReload = async (
-  webContents: WebContents
-): Promise<void> => {
-  const chokidar = await import('chokidar');
-  chokidar
-    .watch(path.join(app.getAppPath(), 'app/rootWindow.js'), {
-      awaitWriteFinish: true,
-    })
-    .on('change', () => {
-      if (webContents.isDestroyed()) {
-        return;
-      }
-
-      console.log('Reloading root window...');
-      webContents.reload();
-    });
-};
-
-export const setupPreloadReload = async (
-  webContents: WebContents
-): Promise<void> => {
-  const chokidar = await import('chokidar');
-  chokidar
-    .watch(
-      [
-        path.join(app.getAppPath(), 'app/preload.js'),
-        path.join(app.getAppPath(), 'app/injected.js'),
-      ],
-      {
-        awaitWriteFinish: true,
-      }
-    )
-    .on('change', () => {
-      if (webContents.isDestroyed()) {
-        return;
-      }
-
-      console.log('Reloading webview...');
-      webContents.reload();
-    });
 };

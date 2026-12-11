@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
+import { pathToFileURL } from 'node:url';
 
 import { forkWithStdin } from './utilityChild';
 
@@ -21,9 +22,24 @@ lines.on('close', () => process.exit(7));
 `
 );
 
-describe('forkWithStdin', () => {
+// Locks process.stdin to an ended stream, as Electron does on Windows, then runs the host.
+const LOCKED_HOST = path.join(dir, 'locked-host.mjs');
+writeFileSync(
+  LOCKED_HOST,
+  `import { Readable } from 'node:stream';
+const stdin = new Readable({ read() {} });
+stdin.push(null);
+Object.defineProperty(process, 'stdin', { configurable: false, enumerable: true, get: () => stdin });
+await import(${JSON.stringify(pathToFileURL(HOST).href)});
+`
+);
+
+describe.each([
+  ['a replaceable stdin', HOST],
+  ['a locked stdin, as on Windows', LOCKED_HOST],
+])('forkWithStdin, with %s', (_name, host) => {
   it('runs an ES module that reads stdin and writes stdout, on the app runtime', async () => {
-    const child = forkWithStdin(HOST, echo, {
+    const child = forkWithStdin(host, echo, {
       cwd: dir,
       env: { ...process.env, ECHO_ENV: 'set' },
       serviceName: 'echo',
@@ -55,7 +71,7 @@ describe('forkWithStdin', () => {
   });
 
   it('stops on kill', async () => {
-    const child = forkWithStdin(HOST, echo, { serviceName: 'echo' });
+    const child = forkWithStdin(host, echo, { serviceName: 'echo' });
     await new Promise((resolve) => setTimeout(resolve, 300));
     const exited = new Promise((resolve) => child.once('exit', resolve));
     child.kill();

@@ -15,7 +15,7 @@
       "animatedImages": {
         "title": "Riproduci automaticamente le immagini animate",
         "description": "Riproduce le immagini animate GIF, APNG e WebP, inclusi gli avatar, in tutti gli spazi di lavoro. Se l’opzione è disattivata, le immagini rimangono visibili senza animazione. L’opzione non influisce sui video o sulle animazioni CSS.",
-        "hint": "Ricarica ogni spazio di lavoro per applicare la modifica alle immagini già caricate. Non serve riavviare l’app. Fai clic con il pulsante destro del mouse su un’immagine e scegli «Mostra animazione dell’immagine» per riprodurla in un’altra finestra. Le preferenze per le GIF dello spazio di lavoro restano valide."
+        "hint": "Ricarica ogni spazio di lavoro per applicare la modifica alle immagini già caricate. Non serve riavviare l’app. Fai clic con il pulsante destro del mouse su un’immagine caricata tramite HTTP(S) e scegli «Mostra animazione dell’immagine» per riprodurla in un’altra finestra. Per le immagini con altri tipi di URL, attiva la riproduzione e ricarica lo spazio di lavoro. Le preferenze per le GIF dello spazio di lavoro restano valide."
       },
       "resetWindowBounds": {
         "title": "Ripristina dimensioni e posizioni delle finestre",

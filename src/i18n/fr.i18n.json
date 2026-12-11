@@ -246,7 +246,7 @@
       "animatedImages": {
         "title": "Lire automatiquement les images animées",
         "description": "Lit les images GIF, APNG et WebP animées, y compris les avatars, dans tous les espaces de travail. Si cette option est désactivée, les images restent visibles sans animation. Cette option ne concerne pas les vidéos ni les animations CSS.",
-        "hint": "Rechargez chaque espace de travail pour appliquer le changement aux images déjà chargées. Il n’est pas nécessaire de redémarrer l’application. Faites un clic droit sur une image, puis choisissez « Voir l’animation de l’image » pour la lire dans une autre fenêtre. Les préférences relatives aux GIF de chaque espace de travail continuent de s’appliquer."
+        "hint": "Rechargez chaque espace de travail pour appliquer le changement aux images déjà chargées. Il n’est pas nécessaire de redémarrer l’application. Faites un clic droit sur une image chargée via HTTP(S), puis choisissez « Voir l’animation de l’image » pour la lire dans une autre fenêtre. Pour les images dont l’URL utilise un autre protocole, activez la lecture et rechargez l’espace de travail. Les préférences relatives aux GIF de chaque espace de travail continuent de s’appliquer."
       },
       "hardwareAcceleration": {
         "title": "Accélération matérielle",

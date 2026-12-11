@@ -137,7 +137,7 @@
       "animatedImages": {
         "title": "Animasyonlu görselleri otomatik oynat",
         "description": "Profil görselleri dahil GIF, APNG ve animasyonlu WebP görsellerini tüm çalışma alanlarında oynatır. Bu ayar kapalıyken görseller animasyonsuz olarak görünmeye devam eder. Ayar, videoları veya CSS animasyonlarını etkilemez.",
-        "hint": "Değişikliği önceden yüklenmiş görsellere uygulamak için her çalışma alanını yeniden yükleyin. Uygulamayı yeniden başlatmanız gerekmez. Animasyonu ayrı bir pencerede oynatmak için görsele sağ tıklayın ve “Görsel animasyonunu görüntüle” seçeneğini seçin. Çalışma alanının GIF tercihleri geçerliliğini korur."
+        "hint": "Değişikliği önceden yüklenmiş görsellere uygulamak için her çalışma alanını yeniden yükleyin. Uygulamayı yeniden başlatmanız gerekmez. Animasyonu ayrı bir pencerede oynatmak için HTTP(S) adresli bir görsele sağ tıklayın ve “Görsel animasyonunu görüntüle” seçeneğini seçin. Diğer URL’lere sahip görselleri oynatmak için oynatmayı açın ve çalışma alanını yeniden yükleyin. Çalışma alanının GIF tercihleri geçerliliğini korur."
       },
       "resetWindowBounds": {
         "title": "Pencere boyutlarını ve konumlarını sıfırla",

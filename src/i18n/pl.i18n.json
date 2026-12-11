@@ -149,7 +149,7 @@
       "animatedImages": {
         "title": "Automatycznie odtwarzaj animowane obrazy",
         "description": "Odtwarza animowane obrazy GIF, APNG i WebP, w tym awatary, we wszystkich przestrzeniach roboczych. Po wyłączeniu tej opcji obrazy pozostają widoczne bez animacji. Opcja nie wpływa na filmy ani animacje CSS.",
-        "hint": "Odśwież każdą przestrzeń roboczą, aby zastosować zmianę do już wczytanych obrazów. Nie musisz ponownie uruchamiać aplikacji. Kliknij obraz prawym przyciskiem myszy i wybierz „Wyświetl animację obrazu”, aby odtworzyć ją w osobnym oknie. Ustawienia odtwarzania GIF-ów w danej przestrzeni roboczej nadal obowiązują."
+        "hint": "Odśwież każdą przestrzeń roboczą, aby zastosować zmianę do już wczytanych obrazów. Nie musisz ponownie uruchamiać aplikacji. Kliknij prawym przyciskiem myszy obraz wczytany przez HTTP(S) i wybierz „Wyświetl animację obrazu”, aby odtworzyć animację w osobnym oknie. W przypadku obrazów z innym typem adresu URL włącz odtwarzanie i odśwież przestrzeń roboczą. Ustawienia odtwarzania GIF-ów w danej przestrzeni roboczej nadal obowiązują."
       },
       "resetWindowBounds": {
         "title": "Zresetuj rozmiary i położenie okien",

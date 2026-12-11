@@ -246,7 +246,7 @@
       "animatedImages": {
         "title": "Toista animoidut kuvat automaattisesti",
         "description": "Toistaa kaikissa työtiloissa GIF- ja APNG-kuvat sekä animoidut WebP-kuvat, myös profiilikuvat. Kun asetus on pois käytöstä, kuvat näkyvät ilman animaatiota. Asetus ei vaikuta videoihin eikä CSS-animaatioihin.",
-        "hint": "Lataa jokainen työtila uudelleen, jotta muutos koskee myös jo ladattuja kuvia. Sovellusta ei tarvitse käynnistää uudelleen. Voit toistaa animaation erillisessä ikkunassa napsauttamalla kuvaa hiiren kakkospainikkeella ja valitsemalla ”Näytä kuvan animaatio”. Työtilan GIF-asetukset ovat edelleen voimassa."
+        "hint": "Lataa jokainen työtila uudelleen, jotta muutos koskee myös jo ladattuja kuvia. Sovellusta ei tarvitse käynnistää uudelleen. Voit toistaa animaation erillisessä ikkunassa napsauttamalla HTTP(S)-kuvaa hiiren kakkospainikkeella ja valitsemalla ”Näytä kuvan animaatio”. Jos kuvan URL-osoite on muunlainen, ota toisto käyttöön ja lataa työtila uudelleen. Työtilan GIF-asetukset ovat edelleen voimassa."
       },
       "hardwareAcceleration": {
         "title": "Laitteistokiihdytys",

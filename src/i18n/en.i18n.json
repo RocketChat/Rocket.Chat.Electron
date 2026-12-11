@@ -366,7 +366,7 @@
       "animatedImages": {
         "title": "Automatically play animated images",
         "description": "Play GIF, APNG and animated WebP images, including avatars, in all workspaces. When off, images stay visible without animation. This does not control videos or CSS animations.",
-        "hint": "Reload each workspace to apply changes to images already loaded. No app restart is needed. Right-click an image and choose View image animation to play it in a separate window. Workspace GIF preferences still apply."
+        "hint": "Reload each workspace to apply changes to images already loaded. No app restart is needed. Right-click an HTTP(S) image and choose View image animation to play it in a separate window. For images with other URLs, turn playback on and reload the workspace. Workspace GIF preferences still apply."
       },
       "hardwareAcceleration": {
         "title": "Hardware acceleration",

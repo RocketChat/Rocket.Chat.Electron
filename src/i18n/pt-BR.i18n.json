@@ -253,7 +253,7 @@
       "animatedImages": {
         "title": "Reproduzir imagens animadas automaticamente",
         "description": "Reproduz imagens animadas GIF, APNG e WebP, incluindo avatares, em todos os espaços de trabalho. Quando a opção está desativada, as imagens continuam visíveis sem animação. Essa opção não afeta vídeos nem animações CSS.",
-        "hint": "Recarregue cada espaço de trabalho para aplicar a alteração às imagens já carregadas. Não é necessário reiniciar o aplicativo. Clique com o botão direito em uma imagem e selecione “Ver animação da imagem” para reproduzi-la em outra janela. As preferências de GIF do espaço de trabalho continuam valendo."
+        "hint": "Recarregue cada espaço de trabalho para aplicar a alteração às imagens já carregadas. Não é necessário reiniciar o aplicativo. Clique com o botão direito em uma imagem carregada via HTTP(S) e selecione “Ver animação da imagem” para reproduzi-la em outra janela. Para imagens com outros tipos de URL, ative a reprodução e recarregue o espaço de trabalho. As preferências de GIF do espaço de trabalho continuam valendo."
       },
       "hardwareAcceleration": {
         "title": "Aceleração de hardware",

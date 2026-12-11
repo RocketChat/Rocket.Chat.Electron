@@ -371,7 +371,7 @@
       "animatedImages": {
         "title": "Animierte Bilder automatisch abspielen",
         "description": "Spielt animierte GIF-, APNG- und WebP-Bilder, einschließlich Avataren, in allen Arbeitsbereichen ab. Ist die Einstellung deaktiviert, bleiben die Bilder ohne Animation sichtbar. Videos und CSS-Animationen sind davon unabhängig.",
-        "hint": "Laden Sie jeden Arbeitsbereich neu, damit die Änderung auch für bereits geladene Bilder gilt. Die App muss nicht neu gestartet werden. Klicken Sie mit der rechten Maustaste auf ein Bild und wählen Sie „Bildanimation ansehen“, um die Animation in einem separaten Fenster abzuspielen. Die GIF-Einstellungen des Arbeitsbereichs gelten weiterhin."
+        "hint": "Laden Sie jeden Arbeitsbereich neu, damit die Änderung auch für bereits geladene Bilder gilt. Die App muss nicht neu gestartet werden. Klicken Sie mit der rechten Maustaste auf ein über HTTP(S) geladenes Bild und wählen Sie „Bildanimation ansehen“, um die Animation in einem separaten Fenster abzuspielen. Aktivieren Sie bei Bildern mit anderen URLs die Wiedergabe und laden Sie den Arbeitsbereich neu. Die GIF-Einstellungen des Arbeitsbereichs gelten weiterhin."
       },
       "hardwareAcceleration": {
         "title": "Hardware-Beschleunigung",

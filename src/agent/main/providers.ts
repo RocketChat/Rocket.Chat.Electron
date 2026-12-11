@@ -407,7 +407,7 @@ const probe = async (
   ) {
     return result(
       'error',
-      `${name} ${version} is too old: the app needs OpenCode 2 or later. Run opencode upgrade in a terminal, then try again.`,
+      `${name} ${version} is too old: the app needs OpenCode 2 or later. Run opencode upgrade --major in a terminal, then try again.`,
       version
     );
   }

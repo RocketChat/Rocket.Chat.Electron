@@ -23,13 +23,15 @@ lines.on('close', () => process.exit(7));
 );
 
 // Locks process.stdin to an ended stream, as Electron does on Windows, then runs the host.
+// On Windows Electron has locked it already, and a second lock would throw.
 const LOCKED_HOST = path.join(dir, 'locked-host.mjs');
 writeFileSync(
   LOCKED_HOST,
   `import { Readable } from 'node:stream';
 const stdin = new Readable({ read() {} });
 stdin.push(null);
-Object.defineProperty(process, 'stdin', { configurable: false, enumerable: true, get: () => stdin });
+if (Object.getOwnPropertyDescriptor(process, 'stdin')?.configurable !== false)
+  Object.defineProperty(process, 'stdin', { configurable: false, enumerable: true, get: () => stdin });
 await import(${JSON.stringify(pathToFileURL(HOST).href)});
 `
 );

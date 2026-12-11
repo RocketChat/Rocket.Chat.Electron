@@ -471,8 +471,38 @@ const notifyViewChanged = () => {
 };
 
 export const setupE2EESearch = (): void => {
-  const settingsLoaded = settingsStore.load().catch((error: unknown) => {
-    loggers.e2eeSearch.warn('settings load failed', summarizeError(error));
+  const settingsLoaded = settingsStore.load().then(
+    () => true,
+    (error: unknown) => {
+      loggers.e2eeSearch.warn('settings load failed', summarizeError(error));
+      return false;
+    }
+  );
+
+  // A quit or a crash can stop the delete of an opt-out, so each start
+  // deletes the index of every user whose search is off. Unread settings
+  // say nothing about the users, so the sweep then waits for the next start.
+  void settingsLoaded.then((loaded) => {
+    if (!loaded) return;
+    const limiter = getUserIndexLimiter();
+    void Promise.all(
+      select(({ servers }) => servers).map(({ url }) => {
+        const enabledUserDirs = new Set(
+          settingsStore.enabledUsersOf(url).map(userDirName)
+        );
+        return limiter.deleteDisabledUserIndexes(
+          getServerIndexDir(url),
+          (userDir) => enabledUserDirs.has(userDir)
+        );
+      })
+    )
+      .catch((error: unknown) =>
+        loggers.e2eeSearch.warn(
+          'index delete failed at start',
+          summarizeError(error)
+        )
+      )
+      .finally(publishIndexStats);
   });
   const handleCall = createE2EESearchIpcHandler({
     resolveServerUrl: (event) => resolveServerUrl(event as IpcMainInvokeEvent),
@@ -703,22 +733,28 @@ export const setupE2EESearch = (): void => {
   });
 
   // will-quit runs after the windows close. When an index has unsaved changes,
-  // or a settings change is not on disk yet (an opt-out must survive the quit),
-  // hold the quit until both are written, then finish it with app.exit,
-  // because a second app.quit() would run every quit listener again.
+  // a settings change is not on disk yet (an opt-out must survive the quit),
+  // or an index delete is queued (an opt-out must leave no file), hold the
+  // quit until all are done, then finish it with app.exit, because a second
+  // app.quit() would run every quit listener again.
   app.on('will-quit', (event) => {
-    if (!host?.hasUnsavedChanges() && !settingsStore.hasPendingWrite()) {
+    if (
+      !host?.hasUnsavedChanges() &&
+      !settingsStore.hasPendingWrite() &&
+      !userIndexLimiter?.isBusy()
+    ) {
       void host?.dispose();
       return;
     }
     event.preventDefault();
-    const current = host;
-    host = undefined;
     const pending = {
-      dispose: () =>
-        Promise.all([current?.dispose(), settingsStore.flush()]).then(
-          () => undefined
-        ),
+      // The deletes use the host, so the host goes only after them.
+      dispose: async () => {
+        await userIndexLimiter?.idle();
+        const current = host;
+        host = undefined;
+        await Promise.all([current?.dispose(), settingsStore.flush()]);
+      },
     };
     void disposeBeforeQuit(pending, QUIT_SAVE_TIMEOUT_MS, () =>
       loggers.e2eeSearch.warn('quit did not wait for the last index save', {

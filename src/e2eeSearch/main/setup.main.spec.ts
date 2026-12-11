@@ -31,6 +31,9 @@ const mockLimiter = {
   deleteUserIndex: jest.fn(async () => undefined),
   deleteUserIndexes: jest.fn(async () => undefined),
   clearServer: jest.fn(async () => undefined),
+  deleteDisabledUserIndexes: jest.fn(async () => undefined),
+  isBusy: jest.fn(() => false),
+  idle: jest.fn(async () => undefined),
 };
 const mockHost = {
   open: jest.fn(async () => ({
@@ -42,6 +45,8 @@ const mockHost = {
   discard: jest.fn(async () => undefined),
   indexIds: jest.fn(() => []),
   call: jest.fn(async (..._args: unknown[]): Promise<unknown> => undefined),
+  hasUnsavedChanges: jest.fn(() => false),
+  dispose: jest.fn(async () => undefined),
 };
 const mockStatsCalls: {
   limitOf: (indexId: string) => unknown;
@@ -54,7 +59,11 @@ const mockIpc: {
   isIndexOpen?: jest.Mock;
   deps?: { wipeIndex(indexId: string): Promise<void> };
 } = {};
-const mockSettings: { file?: string; store?: E2EESearchSettingsStore } = {};
+const mockSettings: {
+  file?: string;
+  readFails?: boolean;
+  store?: E2EESearchSettingsStore;
+} = {};
 
 jest.mock('electron', () => ({
   app: {
@@ -95,7 +104,7 @@ jest.mock('../../navigation/main', () => ({ serializeCertificate: jest.fn() }));
 
 jest.mock('../host', () => ({
   createSearchHost: () => mockHost,
-  disposeBeforeQuit: jest.fn(),
+  disposeBeforeQuit: jest.fn(async () => undefined),
 }));
 
 jest.mock('../lifecycle', () => ({
@@ -141,7 +150,10 @@ jest.mock('../settingsStore', () => {
   return {
     createE2EESearchSettingsStore: () => {
       mockSettings.store = actual.createE2EESearchSettingsStore({
-        read: async () => mockSettings.file,
+        read: async () => {
+          if (mockSettings.readFails) throw new Error('EACCES');
+          return mockSettings.file;
+        },
         write: async () => undefined,
         onWriteError: () => undefined,
       });
@@ -171,6 +183,7 @@ describe('setupE2EESearch', () => {
     mockListeners.clear();
     mockStatsCalls.length = 0;
     delete mockKeyLoad.unavailable;
+    mockSettings.readFails = false;
     mockState.servers = [{ url: SERVER, webContentsId: WEBVIEW_ID }];
     mockSettings.file = JSON.stringify({
       version: 1,
@@ -207,6 +220,52 @@ describe('setupE2EESearch', () => {
     await expect(get(settingsWindow)).resolves.toEqual([
       expect.objectContaining({ serverUrl: SERVER, userId: 'u1' }),
     ]);
+  });
+
+  it('deletes at start the indexes of the users whose search is off', async () => {
+    await flush();
+
+    expect(mockLimiter.deleteDisabledUserIndexes).toHaveBeenCalledWith(
+      serverDir,
+      expect.any(Function)
+    );
+    const [[, isEnabled]] = mockLimiter.deleteDisabledUserIndexes.mock
+      .calls as unknown as [[string, (userDir: string) => boolean]];
+    const { userDirName } = jest.requireActual('../lifecycle');
+    expect(isEnabled(userDirName('u1'))).toBe(true);
+    expect(isEnabled(userDirName('u2'))).toBe(false);
+  });
+
+  it('deletes no index at start when the settings file cannot be read', async () => {
+    jest.clearAllMocks();
+    mockSettings.readFails = true;
+    jest.resetModules();
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    require('../setup').setupE2EESearch();
+    await flush();
+
+    expect(mockLimiter.deleteDisabledUserIndexes).not.toHaveBeenCalled();
+  });
+
+  it('holds the quit until a queued index delete ends', async () => {
+    await flush();
+    const { app } = jest.requireMock('electron');
+    const { disposeBeforeQuit } = jest.requireMock('../host');
+    const willQuit = (app.on as jest.Mock).mock.calls.find(
+      ([name]) => name === 'will-quit'
+    )![1];
+    mockLimiter.isBusy.mockReturnValueOnce(true);
+    const event = { preventDefault: jest.fn() };
+
+    willQuit(event);
+
+    expect(event.preventDefault).toHaveBeenCalled();
+    const [[pending]] = (disposeBeforeQuit as jest.Mock).mock.calls;
+    await pending.dispose();
+    // The deletes use the host, so the host goes only after them.
+    expect(mockLimiter.idle.mock.invocationCallOrder[0]).toBeLessThan(
+      mockHost.dispose.mock.invocationCallOrder[0]
+    );
   });
 
   it('removes the opt-in, the rooms and the index at a clear cache with the search data', async () => {

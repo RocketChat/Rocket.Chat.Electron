@@ -149,6 +149,11 @@ export const createE2EESearchSettingsStore = (deps: StoreDeps) => {
 
     get,
 
+    enabledUsersOf(serverUrl: string): string[] {
+      const users = own(servers, serverUrl)?.users ?? {};
+      return Object.keys(users).filter((userId) => own(users, userId)?.enabled);
+    },
+
     update(
       serverUrl: string,
       userId: string,

@@ -73,6 +73,24 @@ describe('E2EE search settings store', () => {
     expect(store.get(serverB, 'u1').enabled).toBe(false);
   });
 
+  it('lists only the users of a server whose search is on', async () => {
+    const { store } = fixture(
+      JSON.stringify({
+        version: 1,
+        servers: {
+          [serverA]: {
+            users: { u1: { enabled: true }, u2: { enabled: false } },
+          },
+        },
+      })
+    );
+    await store.load();
+    store.update(serverA, 'u3', (current) => ({ ...current, enabled: true }));
+
+    expect(store.enabledUsersOf(serverA)).toEqual(['u1', 'u3']);
+    expect(store.enabledUsersOf(serverB)).toEqual([]);
+  });
+
   it('saves a change and tells the listeners', async () => {
     const { store, file } = fixture();
     await store.load();

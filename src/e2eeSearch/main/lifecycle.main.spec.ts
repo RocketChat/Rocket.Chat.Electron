@@ -402,6 +402,42 @@ describe('E2EE search one user index per server', () => {
     expect(readdirSync(serverA)).toEqual(['user-a']);
   });
 
+  it('deletes at start the indexes of the users whose search is off, open ones too, and keeps the others', async () => {
+    const limiter = createUserIndexLimiter({ host });
+    const userA = await openOnDisk(serverA, 'user-a')();
+    await host.call(userA, 'upsert', docs(5));
+    await host.close(userA);
+    const userB = await openOnDisk(serverA, 'user-b')();
+    await host.call(userB, 'upsert', docs(5));
+    const userC = await openOnDisk(serverA, 'user-c')();
+    await host.close(userC);
+
+    await limiter.deleteDisabledUserIndexes(
+      serverA,
+      (userDir) => userDir === 'user-c'
+    );
+
+    expect(readdirSync(serverA)).toEqual(['user-c']);
+    expect(host.indexIds()).not.toContain(userB);
+    // The discarded index of user B writes no save after the delete.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(readdirSync(serverA)).toEqual(['user-c']);
+  });
+
+  it('is busy while a delete is queued, and idle once its files are gone', async () => {
+    const limiter = createUserIndexLimiter({ host });
+    const userA = await openOnDisk(serverA, 'user-a')();
+    await host.call(userA, 'upsert', docs(5));
+    expect(limiter.isBusy()).toBe(false);
+
+    void limiter.deleteUserIndex(serverA, userA);
+
+    expect(limiter.isBusy()).toBe(true);
+    await limiter.idle();
+    expect(limiter.isBusy()).toBe(false);
+    expect(existsSync(userA)).toBe(false);
+  });
+
   it('discards an open index of user A, so no save writes it again', async () => {
     const limiter = createUserIndexLimiter({ host });
     const userA = await limiter.admit(

@@ -29,6 +29,10 @@ export const indexDirOf = (
   userId: string
 ): string => path.join(rootDir, serverDirName(serverUrl), userDirName(userId));
 
+// Windows can still hold a file for a moment after the worker closed it, so an
+// rm retries a busy file instead of leaving the index on disk.
+const RM_OPTIONS = { recursive: true, force: true, maxRetries: 5 } as const;
+
 const listDirs = async (dir: string): Promise<string[]> => {
   try {
     const entries = await readdir(dir, { withFileTypes: true });
@@ -120,7 +124,7 @@ export const createUserIndexLimiter = ({
     await (open
       ? host.discard(indexDir)
       : host.close(indexDir).catch(() => undefined));
-    await rm(indexDir, { recursive: true, force: true });
+    await rm(indexDir, RM_OPTIONS);
   };
 
   // Deletes every user index of the server except `keepUserDir`, and keeps
@@ -198,12 +202,38 @@ export const createUserIndexLimiter = ({
       run(serverDir, () =>
         deleteIndex(indexDir, host.indexIds().includes(indexDir))
       ),
+    // At start: the user indexes whose search is off. A quit or a crash can
+    // stop the delete of an opt-out, so the next start ends it.
+    deleteDisabledUserIndexes: (
+      serverDir: string,
+      isEnabled: (userDir: string) => boolean
+    ): Promise<void> =>
+      run(serverDir, async () => {
+        const userDirs = (await listDirs(serverDir)).filter(
+          (userDir) => !isEnabled(userDir)
+        );
+        await Promise.all(
+          userDirs.map((userDir) => {
+            const indexDir = path.join(serverDir, userDir);
+            return deleteIndex(indexDir, host.indexIds().includes(indexDir));
+          })
+        );
+      }),
+    // A queued or running task, so the quit can wait for its delete.
+    isBusy: (): boolean => queues.size > 0,
+    idle: async (): Promise<void> => {
+      while (queues.size > 0) {
+        // A task can queue another one, so the wait runs until none is left.
+        // eslint-disable-next-line no-await-in-loop
+        await Promise.allSettled(queues.values());
+      }
+    },
     // The user removed the server from the app, or cleared its login and
     // search data.
     removeServer: (serverDir: string): Promise<void> =>
       run(serverDir, async () => {
         await deleteOtherUsers(serverDir, { keepSealed: false });
-        await rm(serverDir, { recursive: true, force: true });
+        await rm(serverDir, RM_OPTIONS);
       }),
     // Settings, "Clear local search index": every index of the server, the
     // sealed ones too. Open indexes are cleared in place so the web client can
@@ -219,9 +249,7 @@ export const createUserIndexLimiter = ({
         ]);
         await Promise.all(
           [...indexIds].map((indexId) =>
-            host.clear(indexId, () =>
-              rm(indexId, { recursive: true, force: true })
-            )
+            host.clear(indexId, () => rm(indexId, RM_OPTIONS))
           )
         );
         await rmdir(serverDir).catch(() => undefined);

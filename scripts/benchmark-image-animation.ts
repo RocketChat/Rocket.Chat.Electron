@@ -32,7 +32,7 @@ const server = http.createServer((request, response) => {
     url.pathname === '/avatar/user'
       ? 'animated.gif'
       : path.basename(url.pathname);
-  if (file in fixtureTypes) {
+  if (Object.prototype.hasOwnProperty.call(fixtureTypes, file)) {
     response.writeHead(200, {
       'Content-Type': fixtureTypes[file],
       'Cache-Control': 'no-store',

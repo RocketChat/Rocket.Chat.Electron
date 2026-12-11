@@ -14,7 +14,8 @@
     "copyLinkText": "Copiar texto del enlace",
     "openLink": "Abrir enlace",
     "saveImageAs": "Guardar imagen como...",
-    "copyImage": "Copiar imagen"
+    "copyImage": "Copiar imagen",
+    "viewImageAnimation": "Ver la animación de la imagen"
   },
   "dialog": {
     "transparencyRestart": {
@@ -253,6 +254,11 @@
       "downloadsPercentage": {
         "title": "Porcentaje de descarga",
         "description": "Mostrar el porcentaje de progreso de descarga en la barra de pestañas."
+      },
+      "animatedImages": {
+        "title": "Reproducir automáticamente las imágenes animadas",
+        "description": "Reproduce imágenes animadas GIF, APNG y WebP, incluidos los avatares, en todos los espacios de trabajo. Al desactivar esta opción, las imágenes siguen visibles sin animación. Esta opción no afecta a los videos ni a las animaciones CSS.",
+        "hint": "Vuelve a cargar cada espacio de trabajo para aplicar el cambio a las imágenes ya cargadas. No hace falta reiniciar la aplicación. Haz clic con el botón derecho en una imagen cargada mediante HTTP(S) y selecciona «Ver la animación de la imagen» para reproducirla en otra ventana. Si la imagen tiene otro tipo de URL, activa la reproducción y vuelve a cargar el espacio de trabajo. Las preferencias de GIF del espacio de trabajo siguen aplicándose."
       },
       "hardwareAcceleration": {
         "title": "Aceleración de hardware",

@@ -13,7 +13,8 @@
     "copyLinkText": "复制链接文字",
     "openLink": "打开链接",
     "saveImageAs": "保存图片...",
-    "copyImage": "复制图片"
+    "copyImage": "复制图片",
+    "viewImageAnimation": "查看图片动画"
   },
   "dialog": {
     "transparencyRestart": {
@@ -177,6 +178,11 @@
       "downloadsPercentage": {
         "title": "下载百分比",
         "description": "在选项卡栏中显示下载进度百分比。"
+      },
+      "animatedImages": {
+        "title": "自动播放动态图片",
+        "description": "在所有工作区中播放 GIF、APNG 和动态 WebP 图片，包括头像。关闭后，图片仍会显示，但不会播放动画。此设置不影响视频或 CSS 动画。",
+        "hint": "重新加载各工作区，以将更改应用到已加载的图片。无需重启应用。右键点击使用 HTTP(S) 地址的图片并选择“查看图片动画”，即可在单独的窗口中播放。对于使用其他地址的图片，请开启自动播放并重新加载工作区。工作区的 GIF 偏好设置仍然有效。"
       },
       "resetWindowBounds": {
         "title": "重置窗口大小和位置",

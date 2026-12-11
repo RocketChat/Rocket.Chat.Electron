@@ -13,7 +13,8 @@
     "copyLinkText": "複製連結文字",
     "openLink": "開啟連結",
     "saveImageAs": "儲存影像為...",
-    "copyImage": "複製影像"
+    "copyImage": "複製影像",
+    "viewImageAnimation": "檢視影像動畫"
   },
   "dialog": {
     "transparencyRestart": {
@@ -112,6 +113,11 @@
     "title": "設定",
     "general": "一般",
     "options": {
+      "animatedImages": {
+        "title": "自動播放動態影像",
+        "description": "在所有工作區播放 GIF、APNG 和動態 WebP 影像，包括頭像。關閉後，影像仍會顯示，但不會播放動畫。此設定不影響影片或 CSS 動畫。",
+        "hint": "重新載入各工作區，即可將變更套用至已載入的影像。無需重新啟動應用程式。在使用 HTTP(S) 網址的影像上按一下滑鼠右鍵並選取「檢視影像動畫」，即可在獨立視窗中播放。若影像使用其他網址，請開啟自動播放並重新載入工作區。工作區的 GIF 偏好設定仍然有效。"
+      },
       "resetWindowBounds": {
         "title": "重設視窗大小與位置",
         "description": "忘記應用程式及其視窗的擺放位置。每個視窗下次顯示時將以預設大小置中開啟。"

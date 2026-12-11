@@ -1,4 +1,7 @@
 {
+  "contextMenu": {
+    "viewImageAnimation": "Čájet gova animašuvnna"
+  },
   "documentViewer": {
     "title": {
       "pdf": "PDF-čájáhus",
@@ -9,6 +12,11 @@
   },
   "settings": {
     "options": {
+      "animatedImages": {
+        "title": "Čájet animašuvdnagovaid automáhtalaččat",
+        "description": "Čájet animerejuvvon GIF-, APNG- ja WebP-govaid, maiddái profiilagovaid, buot bargobáikkiin. Go dán heivehusa jáddadit, govat oidnojit ain lihkakeahttá. Heivehus ii váikkut videoide iige CSS-animašuvnnaide.",
+        "hint": "Ođasmahte juohke bargobáikki vai rievdadus gusto maiddái govaide mat juo leat viežžon. Áppa ii dárbbaš álggahit ođđasit. Coahkkal HTTP(S)-gova olgešboaluin ja vállje «Čájet gova animašuvnna» vai animašuvdna čájehuvvo sierra láses. Jos gova čujuhus ii leat HTTP(S)-čujuhus, bija automáhtalaš čájeheami ala ja ođasmahte bargobáikki. Bargobáikki GIF-heivehusat gustojit ain."
+      },
       "resetWindowBounds": {
         "title": "Máhcat lásiid sturrodagaid ja sajiid",
         "description": "Vajálduhttá gos áppa ja dan láset ledje. Juohke láse rahppo standárdsturrodagas, guovdu, boahtte háve go čájehuvvo."

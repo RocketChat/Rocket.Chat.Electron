@@ -14,7 +14,8 @@
     "copyLinkText": "Kopiera länktext",
     "openLink": "Öppna länken",
     "saveImageAs": "Spara bilden som...",
-    "copyImage": "Kopiera bilden"
+    "copyImage": "Kopiera bilden",
+    "viewImageAnimation": "Visa bildanimation"
   },
   "dialog": {
     "transparencyRestart": {
@@ -262,6 +263,11 @@
       "downloadsPercentage": {
         "title": "Nedladdningsprocent",
         "description": "Visa nedladdningsförloppsandelen i fliken."
+      },
+      "animatedImages": {
+        "title": "Spela upp animerade bilder automatiskt",
+        "description": "Spelar upp GIF- och APNG-bilder samt animerade WebP-bilder, inklusive profilbilder, på alla arbetsytor. När inställningen är avstängd visas bilderna utan animering. Inställningen påverkar inte videor eller CSS-animationer.",
+        "hint": "Ladda om varje arbetsyta för att tillämpa ändringen på bilder som redan har laddats. Du behöver inte starta om appen. Högerklicka på en HTTP(S)-bild och välj ”Visa bildanimation” för att spela upp animationen i ett separat fönster. För bilder med andra webbadresser, slå på uppspelningen och ladda om arbetsytan. Arbetsytans GIF-inställningar gäller fortfarande."
       },
       "hardwareAcceleration": {
         "title": "Hårdvaruacceleration",

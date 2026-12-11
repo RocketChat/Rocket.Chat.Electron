@@ -1,9 +1,40 @@
 import type { AgentNotice } from './errors';
-import { agentErrorKind, isShownNotice, noticeRow } from './errors';
+import {
+  agentErrorKind,
+  agentErrorText,
+  isShownNotice,
+  noticeRow,
+} from './errors';
 
 // What the ACP client rejects with: the adapter's code, message and `data.errorKind`.
 const acpError = (code: number, message: string, data?: object) =>
   Object.assign(new Error(message), { code, data });
+
+describe('agentErrorText', () => {
+  it('shows the cause that Grok 1.0.5 put behind "Internal error"', () => {
+    const outdated =
+      'API error (status 426 Upgrade Required): Your Grok CLI version (1.0.5) is outdated. Please update to version 1.0.13 or later via `grok update` or the installation documentation.';
+    expect(
+      agentErrorText(
+        acpError(-32603, 'Internal error', {
+          message: outdated,
+          http_status: 426,
+        })
+      )
+    ).toBe(outdated);
+  });
+
+  it('keeps the message when the error has no cause of its own', () => {
+    expect(
+      agentErrorText(
+        acpError(-32603, 'Internal error: Login expired', {
+          errorKind: 'authentication_failed',
+        })
+      )
+    ).toBe('Internal error: Login expired');
+    expect(agentErrorText('plain')).toBe('plain');
+  });
+});
 
 describe('agentErrorKind', () => {
   // Raw samples from real Claude Code 2.x turns and the ACP adapter 0.113.0.

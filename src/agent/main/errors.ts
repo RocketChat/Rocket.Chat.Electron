@@ -15,6 +15,14 @@ const KIND_BY_CLAUDE_ERROR: Record<string, AgentErrorKind> = {
 const NETWORK_TEXT =
   /\b(ECONNREFUSED|ECONNRESET|ENOTFOUND|ETIMEDOUT|EAI_AGAIN|ENETUNREACH)\b|fetch failed|connection (refused|error)|can't reach/i;
 
+/** The agent's own words for a failure: behind a JSON-RPC "Internal error", Grok puts the cause in `data.message`. */
+export const agentErrorText = (error: unknown): string => {
+  const detail = (error as { data?: { message?: unknown } } | null)?.data
+    ?.message;
+  if (typeof detail === 'string' && detail.trim()) return detail.trim();
+  return error instanceof Error ? error.message : String(error);
+};
+
 /** Which plain message an agent failure gets, from its ACP error code, its kind or its text. */
 export const agentErrorKind = (error: unknown): AgentErrorKind => {
   const { code, data, message } = (error ?? {}) as {
@@ -23,7 +31,7 @@ export const agentErrorKind = (error: unknown): AgentErrorKind => {
     message?: unknown;
   };
   if (code === AUTH_REQUIRED) return 'login';
-  const text = typeof message === 'string' ? message : String(error);
+  const text = `${typeof message === 'string' ? message : String(error)} ${agentErrorText(error)}`;
   const kind =
     typeof data?.errorKind === 'string'
       ? KIND_BY_CLAUDE_ERROR[data.errorKind]

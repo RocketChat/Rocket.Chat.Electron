@@ -32,7 +32,12 @@ import type { CodeFolder } from './codeFolders';
 import { resolveCodeFolders } from './codeFolders';
 import type { AgentConnection, ConnectionHandlers } from './connection';
 import { connectAcp } from './connection';
-import { agentErrorKind, isShownNotice, noticeRow } from './errors';
+import {
+  agentErrorKind,
+  agentErrorText,
+  isShownNotice,
+  noticeRow,
+} from './errors';
 import type { Gate, GateServer, LocalTools } from './gate';
 import {
   createCoreMcpUpstream,
@@ -482,7 +487,7 @@ export const createAgentManager = ({
       const kind = agentErrorKind(error);
       report(
         kind === 'other' && detail ? agentErrorKind(detail) : kind,
-        detail || (error instanceof Error ? error.message : String(error))
+        detail || agentErrorText(error)
       );
     };
 

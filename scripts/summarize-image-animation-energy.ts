@@ -95,7 +95,7 @@ const main = (): void => {
   const [cpuPath, powerPath, outputPath] = process.argv.slice(2);
   assert(
     cpuPath && powerPath && outputPath,
-    'Usage: node scripts/summarize-image-animation-energy.ts <cpu.json> <gpu.txt> <output.json>'
+    `Usage: yarn ts-node -O '{"module":"commonjs"}' scripts/summarize-image-animation-energy.ts <cpu.json> <gpu.txt> <output.json>`
   );
   const cpu = JSON.parse(fs.readFileSync(cpuPath, 'utf8')) as {
     environment: unknown;

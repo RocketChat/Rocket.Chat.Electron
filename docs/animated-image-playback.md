@@ -123,7 +123,8 @@ yarn electron scripts/benchmark-image-animation.ts --energy --output /tmp/image-
 After both commands finish, combine their timestamped data:
 
 ```sh
-node scripts/summarize-image-animation-energy.ts /tmp/image-animation-energy-cpu.json /tmp/image-animation-gpu.txt /tmp/image-animation-energy.json
+yarn ts-node -O '{"module":"commonjs"}' scripts/summarize-image-animation-energy.ts \
+  /tmp/image-animation-energy-cpu.json /tmp/image-animation-gpu.txt /tmp/image-animation-energy.json
 ```
 
 The summary includes duration-weighted estimated GPU power, hardware active

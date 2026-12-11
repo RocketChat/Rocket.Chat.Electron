@@ -14,7 +14,7 @@ export const ResetWindowBounds = (props: ResetWindowBoundsProps) => {
     <Field className={props.className}>
       <FieldRow>
         <Button
-          secondary
+          variant='secondary'
           onClick={async () => {
             await invoke('settings-window/reset-window-bounds');
           }}

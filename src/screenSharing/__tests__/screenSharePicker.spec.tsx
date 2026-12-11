@@ -43,7 +43,7 @@ jest.mock('@rocket.chat/fuselage', () => {
     ({ children, onClick, ...props }: any) =>
       React.createElement(tag, { onClick, ...props }, children);
   const Tabs = ({ children }: any) => <div>{children}</div>;
-  Tabs.Item = ({ children, onClick, selected }: any) => (
+  const TabsItem = ({ children, onClick, selected }: any) => (
     <button type='button' data-selected={selected} onClick={onClick}>
       {children}
     </button>
@@ -63,6 +63,7 @@ jest.mock('@rocket.chat/fuselage', () => {
     ),
     Label: passthrough('label'),
     Tabs,
+    TabsItem,
     Scrollable: passthrough('div'),
     PaletteStyleTag: () => null,
   };

@@ -1,4 +1,4 @@
-import { Scrollable, Tile } from '@rocket.chat/fuselage';
+import { Box, Scrollable, Tile } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 
 import { useDialog } from './hooks';
@@ -20,8 +20,10 @@ export const Dialog = ({
   return (
     <Wrapper ref={dialogRef}>
       <Scrollable>
-        <Tile elevation='2' padding='x32' display='flex' flexDirection='column'>
-          {children}
+        <Tile elevation='2' flush>
+          <Box padding='x32' display='flex' flexDirection='column'>
+            {children}
+          </Box>
         </Tile>
       </Scrollable>
     </Wrapper>

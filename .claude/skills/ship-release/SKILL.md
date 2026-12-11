@@ -1,6 +1,6 @@
 ---
 name: ship-release
-description: Ship a Rocket.Chat.Electron release end-to-end. Collect the merged fixes since the last tag, draft release notes, bump the version on a chore/release branch, and open the bump PR. After explicit user approval at each gate, merge and tag. Then monitor the build-release pipeline in the background and check that the published release has the full platform asset matrix. Handles alpha (on dev), stable promotion (dev→master), and patch releases (release/X.Y.x). Trigger when the user says "ship release X.Y.Z", "release 4.16.0", "cut a patch release", "promote alpha to stable", or "/ship-release".
+description: Ship a Rocket.Chat.Electron release end-to-end, from merged fixes to a published GitHub release with the full asset matrix. Handles alpha (on dev), stable promotion (dev→master), and patch releases (release/X.Y.x). Trigger when the user says "ship release X.Y.Z", "release 4.16.0", "cut a patch release", "promote alpha to stable", or "/ship-release".
 ---
 
 # Ship Release
@@ -48,11 +48,16 @@ irreversible step (merge, tag push, release publish) explicitly.
   release counts as buildable. No partial releases.
 - A release without the full asset matrix (below) is NOT done. Report
   exactly which assets are missing.
-- The rules above are the complete blocker list. Put untranslated
-  non-English strings and manual Windows or Linux spot checks in the report
-  as notes. They block only when the user names them as blockers.
-- Monitor CI in the background (`run_in_background` Bash or `watcher`).
-  NEVER block the session with foreground polling.
+- The rules above are the complete blocker list. Put older untranslated
+  strings (gaps that the previous release tag already had) and manual
+  Windows or Linux spot checks in the report as notes. They block only when
+  the user names them as blockers.
+- The translation guard is the exception. An English key added since the
+  previous release tag must have a translation, with every plural form, in
+  each loaded locale. A missing plural form of an older key blocks too.
+  Only the release owner can approve `--allow-missing-translations`.
+- Monitor CI in the background (`run_in_background` Bash or a subagent),
+  so the session stays free while CI runs.
 - Create tags with `yarn release:tag` (`scripts/release-tag.ts`).
   NEVER use a bare `git tag` push. The script is channel-aware. Before it
   tags, it checks that HEAD is an ancestor of the allowed ref for the tag's
@@ -83,6 +88,11 @@ irreversible step (merge, tag push, release publish) explicitly.
      Filter out chore/version-bump commits.
 5. If the relevant branch has nothing new since the last tag → STOP and
    tell the user that there is nothing to release.
+6. Run `yarn i18n:check-coverage --head origin/<branch>` (`dev`, or the
+   `release/X.Y.x` branch for a patch). It lists the English keys added since
+   the last tag that a loaded locale does not translate. `yarn release:tag`
+   refuses the tag while any are missing, so report them now. The fix is a PR
+   that adds the missing values before the bump PR merges.
 
 ## Phase 1 — Release notes draft
 
@@ -123,8 +133,13 @@ irreversible step (merge, tag push, release publish) explicitly.
 ### Stable (promotion)
 
 1. Use the same worktree setup as alpha, off fresh `origin/dev`.
-2. Bump `"version"` in `package.json` to the bare version. Drop the
-   pre-release suffix, for example `4.17.0-alpha.6` → `4.17.0`.
+2. Bump `"version"` in `package.json` to the bare version, and bump
+   `mac.bundleVersion` in `electron-builder.json` (see `docs/release-process.md`).
+   Drop the pre-release suffix, for example `4.17.0-alpha.6` → `4.17.0`.
+   Read `mac.bundleVersion` on `origin/dev`, `origin/master` and each
+   `origin/release/*` branch (`git show <ref>:electron-builder.json`). Set
+   the new value higher than all of them, because Apple rejects a
+   `CFBundleVersion` that does not increase.
 3. **GATE**, commit, push, and open a bump PR to **`dev`**. Wait for the
    checks. **GATE: STOP until the user says merge.** Squash-merge. Branch
    protection requires 1 approving review, so this typically needs
@@ -146,6 +161,8 @@ irreversible step (merge, tag push, release publish) explicitly.
    git -C "$RELEASE_WT" merge origin/master
    git -C "$RELEASE_WT" checkout --ours -- package.json   # keep TARGET from dev
    git -C "$RELEASE_WT" add package.json
+   # If electron-builder.json conflicts on mac.bundleVersion, set a value
+   # higher than both sides, then: git -C "$RELEASE_WT" add electron-builder.json
    git -C "$RELEASE_WT" commit --no-edit
    git -C "$RELEASE_WT" diff origin/dev
    ```
@@ -178,8 +195,14 @@ irreversible step (merge, tag push, release publish) explicitly.
    ```
    **GATE: show the cherry-picked commits and STOP for approval** before
    the push.
-3. Bump `"version"` in `package.json` to `X.Y.Z`, commit, and push a bump PR
-   that targets **`release/<X.Y.x>`**. Wait for the checks.
+3. Bump `"version"` in `package.json` to `X.Y.Z` and `mac.bundleVersion` in
+   `electron-builder.json`.
+   Read `mac.bundleVersion` on `origin/dev`, `origin/master` and each
+   `origin/release/*` branch (`git show <ref>:electron-builder.json`). Set
+   the new value higher than all of them, because Apple rejects a
+   `CFBundleVersion` that does not increase.
+   Commit, and push a bump PR that targets **`release/<X.Y.x>`**. Wait for
+   the checks.
    **GATE: STOP until the user says merge.** Squash-merge. Branch protection
    requires 1 approving review, so this typically needs `--admin`.
 
@@ -243,9 +266,14 @@ user's own checkout.
 
 1. It reads the version from `package.json`.
 2. It runs the channel-aware ancestor guard.
-3. It refuses when the tag already exists or is not greater than the latest
+3. It refuses when an English key added since the previous release tag has
+   no value in a locale that `src/i18n/resources.ts` loads
+   (`--allow-missing-translations` overrides it, only with the release
+   owner's agreement). The `prepare` job of `build-release.yml` runs the
+   same check.
+4. It refuses when the tag already exists or is not greater than the latest
    tag in its channel.
-4. It tags the current HEAD as the bare version and pushes the tag.
+5. It tags the current HEAD as the bare version and pushes the tag.
 
 It prompts `Proceed? (y/N)`. For a non-interactive run, pass the `--yes`
 flag (`yarn release:tag --yes`). Piping `y` is unreliable because the prompt
@@ -267,16 +295,21 @@ reads a real TTY. See `docs/release-process.md` for the full guard table.
    `gh run view <run-id> --json status,conclusion,jobs`. The workflow has a
    `prepare` job and seven build jobs (`windows-nsis`, `windows-msi`,
    `windows-appx`, `macos-dmg`, `macos-mas`, `linux-appimage`, `linux-snap`).
-   The full matrix typically takes 40–90 min. The macOS jobs are usually last
-   (notarization).
+   The build work takes 14–18 min. `macos-mas` is the slowest job in every
+   run (signing and notarization). The wall time is 15–21 min when runners
+   are free. Runner queue time can add up to ~50 min, on any OS. Measured on
+   the ten tag runs from 4.18.0-alpha.5 to 4.19.0-alpha.2 (Oct 2026): wall
+   time 15–64 min, longest queue 52 min. A job in `queued` status waits for a
+   runner and is not stuck.
 2. On failure, run `gh run view <run-id> --log-failed`. Report the verbatim
-   error and the job that broke. Known trap (`AGENTS.md`, "Patches And
-   Builds"): Windows signing is two-phase Google Cloud KMS. MSI failures often
+   error and the job that broke. Known trap (`docs/build-and-packaging.md`,
+   "Packaging"): Windows signing is two-phase Google Cloud KMS. MSI failures often
    trace to KMS CNG provider conflicts.
 3. You can sometimes re-run a single failed job:
    `gh run rerun <run-id> --failed`. Ask the user first.
 4. Do not report progress on every poll. Report only completion, failure, or
-   a stall (>2h).
+   a stall. A stall is a job that runs more than 45 min, or a run with no
+   finished job after 2h.
 
 ## Phase 4b — Re-tag an unpublished release
 
@@ -369,8 +402,11 @@ lands on `dev` first. NEVER back-merge `master` into `dev`.
      (the previous stable tag for a stable release). It moves tickets forward
      only and skips each ticket that is already at or past the target.
 
+   The script reads `JIRA_API_TOKEN` from the environment, and `JIRA_SERVER`
+   and `JIRA_LOGIN` from the environment or from the jira-cli configuration
+   (`~/.config/.jira/.config.yml`).
+
    ```sh
-   source ~/.claude/skills/jira/jira-env.sh
    .claude/skills/ship-release/jira-release-sync.py <version>          # dry run
    .claude/skills/ship-release/jira-release-sync.py <version> --apply
    ```

@@ -102,16 +102,19 @@ export const TelephonyDefaultHandlerPromptModal = () => {
         )}
         <ButtonGroup stretch>
           {showOpenSettingsButton && process.platform === 'win32' && (
-            <Button primary onClick={handleOpenSettings}>
+            <Button variant='primary' onClick={handleOpenSettings}>
               {t('telephony.defaultHandlerPrompt.openSettingsWindows')}
             </Button>
           )}
           {showOpenSettingsButton && process.platform === 'linux' && (
-            <Button primary onClick={handleOpenSettings}>
+            <Button variant='primary' onClick={handleOpenSettings}>
               {t('telephony.defaultHandlerPrompt.openSettingsLinux')}
             </Button>
           )}
-          <Button primary={!showOpenSettingsButton} onClick={handleClose}>
+          <Button
+            variant={showOpenSettingsButton ? undefined : 'primary'}
+            onClick={handleClose}
+          >
             {t('telephony.defaultHandlerPrompt.dismiss')}
           </Button>
         </ButtonGroup>

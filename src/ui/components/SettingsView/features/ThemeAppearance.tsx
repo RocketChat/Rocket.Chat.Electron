@@ -70,7 +70,7 @@ export const ThemeAppearance = (props: ThemeAppearanceProps) => {
       <Box
         display='flex'
         flexWrap='wrap'
-        mbs='x12'
+        marginBlockStart='x12'
         style={{ gap: `${THUMBNAIL_GAP}px` }}
       >
         {options.map(([value, label]) => (

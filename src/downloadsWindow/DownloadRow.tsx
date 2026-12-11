@@ -226,7 +226,7 @@ export const DownloadRow = ({
       >
         {state === 'progressing' && (
           <IconButton
-            small
+            size='small'
             icon='pause'
             title={t('downloads.item.pause')}
             aria-label={t('downloads.item.pause')}
@@ -235,7 +235,7 @@ export const DownloadRow = ({
         )}
         {state === 'paused' && (
           <IconButton
-            small
+            size='small'
             icon='play'
             title={t('downloads.item.resume')}
             aria-label={t('downloads.item.resume')}
@@ -245,7 +245,7 @@ export const DownloadRow = ({
         {/* Quick Look has no equivalent off macOS, so it is offered there only. */}
         {isDarwin && state === 'completed' && (
           <IconButton
-            small
+            size='small'
             icon='eye'
             title={t('downloads.item.preview')}
             aria-label={t('downloads.item.preview')}
@@ -254,7 +254,7 @@ export const DownloadRow = ({
         )}
         {state === 'completed' && (
           <IconButton
-            small
+            size='small'
             icon='folder'
             title={t('downloads.item.showInFolder')}
             aria-label={t('downloads.item.showInFolder')}
@@ -263,7 +263,7 @@ export const DownloadRow = ({
         )}
         {errored && (
           <IconButton
-            small
+            size='small'
             icon='refresh'
             title={t('downloads.item.retry')}
             aria-label={t('downloads.item.retry')}
@@ -272,7 +272,7 @@ export const DownloadRow = ({
         )}
         {!expired && (
           <IconButton
-            small
+            size='small'
             icon={hasCopiedLink ? 'check' : 'link'}
             title={
               hasCopiedLink
@@ -300,7 +300,7 @@ export const DownloadRow = ({
         */}
         {isActive && (
           <IconButton
-            small
+            size='small'
             icon='cross'
             title={t('downloads.item.cancel')}
             aria-label={t('downloads.item.cancel')}
@@ -309,7 +309,7 @@ export const DownloadRow = ({
         )}
         {!isActive && (
           <IconButton
-            small
+            size='small'
             icon='cross'
             title={t('downloads.item.remove')}
             aria-label={t('downloads.item.remove')}

@@ -80,6 +80,28 @@ describe('SelectClientCertificateDialog', () => {
     expect(screen.getByText('CA')).toBeInTheDocument();
   });
 
+  it('renders no text other than its labels and the certificate fields', () => {
+    const store = makeStore({
+      openDialog: 'select-client-certificate',
+      clientCertificates: [cert],
+    });
+    render(
+      <Provider store={store}>
+        <SelectClientCertificateDialog />
+      </Provider>
+    );
+    expect(screen.getByRole('dialog').textContent).toBe(
+      [
+        'dismiss',
+        'dialog.selectClientCertificate.announcement',
+        'Alice',
+        'CA',
+        'dialog.selectClientCertificate.validDates',
+        'dialog.selectClientCertificate.select',
+      ].join('')
+    );
+  });
+
   it('dispatches select and dismiss actions', () => {
     const store = makeStore({
       openDialog: 'select-client-certificate',

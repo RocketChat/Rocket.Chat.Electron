@@ -15,6 +15,12 @@
     "saveImageAs": "画像を保存..."
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "再起動が必要です",
+      "message": "ウィンドウの透明度を変更するには、Rocket.Chat を再起動する必要があります。今すぐ再起動しますか？キャンセルすると、以前の設定に戻ります。",
+      "restartNow": "今すぐ再起動",
+      "cancel": "キャンセル"
+    },
     "about": {
       "title": "{{- appName}} について",
       "version": "バージョン: <1>{{-version}}</1>",
@@ -110,6 +116,7 @@
       "pdf": "PDFビューアー",
       "markdown": "Markdownビューアー"
     },
+    "windowTitle": "ドキュメント",
     "back": "戻る"
   },
   "downloads": {
@@ -226,6 +233,7 @@
     "showOnUnreadMessage": "未読メッセージを表示",
     "showServerList": "サーバー一覧",
     "showTrayIcon": "トレイアイコン",
+    "enableContextMenu": "右クリックメニュー",
     "toggleDevTools": "開発ツールの切り替え (&D)",
     "undo": "元に戻す (&U)",
     "viewMenu": "表示 (&V)",
@@ -246,7 +254,17 @@
   "loadingError": {
     "title": "サーバーの読み込みに失敗しました",
     "announcement": "ヒューストン、我々は問題を抱えています",
-    "reload": "再読み込み"
+    "reload": "再読み込み",
+    "cause": {
+      "loadFailed": "ワークスペースを読み込めませんでした（{{error}}）。",
+      "unresponsive": "ワークスペースのページが応答しなくなりました。",
+      "stuck": "ワークスペースのページの読み込みが完了しませんでした: {{reason}}。",
+      "rendererGone": "ワークスペースのページが予期せず終了しました（{{reason}}）。"
+    },
+    "copyDetails": "エラーの詳細をコピー",
+    "copied": "コピーしました",
+    "showDetails": "詳細を表示",
+    "hideDetails": "詳細を非表示"
   },
   "videoCall": {
     "loading": {
@@ -378,7 +396,20 @@
     },
     "expiration": {
       "label": "有効期限:",
-      "expiresOn": "{{date}}に期限切れ"
-    }
+      "expiresOn": "{{date}}に期限切れ",
+      "today": "本日期限切れ",
+      "inDays_other": "あと {{count}} 日で期限切れ",
+      "expired": "期限切れ"
+    },
+    "supportedLabel": "サポート:",
+    "timestampLabel": "タイムスタンプ:",
+    "exceptionsLabel": "例外:",
+    "exceptionVersionsLabel": "例外バージョン:",
+    "exceptionExpires": "有効期限: {{date}}",
+    "moreExceptions": "... ほか {{count}} 件",
+    "noExceptions": "バージョン例外は設定されていません"
+  },
+  "notifications": {
+    "reply": "返信"
   }
 }

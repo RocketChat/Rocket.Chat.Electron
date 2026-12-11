@@ -21,6 +21,13 @@ jest.mock('electron', () => {
 
     constructor(options: any) {
       this.options = options;
+      Object.assign(this, {
+        title: options.title,
+        body: options.body,
+        silent: options.silent,
+        hasReply: options.hasReply,
+        actions: options.actions ?? [],
+      });
       // eslint-disable-next-line @typescript-eslint/no-use-before-define
       notificationInstances.push(this);
     }
@@ -40,6 +47,13 @@ jest.mock('electron', () => {
     nativeImage: { createFromDataURL: jest.fn() },
   };
 });
+
+const mockWriteFile = jest.fn();
+
+jest.mock('fs/promises', () => ({
+  mkdir: jest.fn(),
+  writeFile: (...args: unknown[]) => mockWriteFile(...args),
+}));
 
 jest.mock('../ipc/main', () => ({
   invoke: jest.fn(),
@@ -64,6 +78,10 @@ jest.mock('../logging/scopes', () => ({
   loggers: {
     notifications: { warn: (...args: any[]) => mockNotificationsWarn(...args) },
   },
+}));
+
+jest.mock('i18next', () => ({
+  t: (key: string) => (key === 'notifications.reply' ? 'Antworten' : key),
 }));
 
 const listeners = new Map<string, (action: any) => void | Promise<void>>();
@@ -125,6 +143,122 @@ describe('notifications/main win32 activation routing', () => {
     expect(Notification.handleActivation).toHaveBeenCalledWith(
       handleNotificationActivation
     );
+  });
+
+  it('gives a reply toast a translated reply button with the activation arguments Electron uses', async () => {
+    await createTestNotification('reply-xml');
+
+    const { toastXml } = notificationInstances[0].options;
+    expect(toastXml).toContain('content="Antworten" hint-inputId="reply"');
+    expect(toastXml).toContain('arguments="type=reply&amp;tag=reply-xml"');
+  });
+
+  it('keeps the newest text when an earlier toast update finishes last', async () => {
+    const { nativeImage } = jest.requireMock('electron');
+    nativeImage.createFromDataURL.mockReturnValue({
+      isEmpty: () => false,
+      toPNG: () => Buffer.from('png'),
+    });
+    let finishIconWrite!: () => void;
+    mockWriteFile.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishIconWrite = resolve;
+      })
+    );
+
+    await createTestNotification('reply-race');
+    const createRequested = listeners.get('notifications/create-requested')!;
+    const update = (payload: Record<string, unknown>) =>
+      createRequested({
+        type: 'notifications/create-requested',
+        payload: { tag: 'reply-race', ...payload },
+        meta: { id: 'req-2' },
+        ipcMeta: { type: 'single', webContentsId: 7 },
+      });
+
+    const earlier = update({
+      title: 'First',
+      icon: 'data:image/png;base64,AA==',
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    await update({ title: 'Second' });
+    finishIconWrite();
+    await earlier;
+
+    expect(notificationInstances[0].toastXml).toContain('<text>Second</text>');
+  });
+
+  it('does not show again a toast that was closed during an update', async () => {
+    const { nativeImage } = jest.requireMock('electron');
+    nativeImage.createFromDataURL.mockReturnValue({
+      isEmpty: () => false,
+      toPNG: () => Buffer.from('png'),
+    });
+    let finishIconWrite!: () => void;
+    mockWriteFile.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishIconWrite = resolve;
+      })
+    );
+
+    await createTestNotification('reply-closed');
+    const instance = notificationInstances[0];
+    instance.show.mockClear();
+    const update = listeners.get('notifications/create-requested')!({
+      type: 'notifications/create-requested',
+      payload: {
+        tag: 'reply-closed',
+        title: 'Later',
+        icon: 'data:image/png;base64,AA==',
+      },
+      meta: { id: 'req-2' },
+      ipcMeta: { type: 'single', webContentsId: 7 },
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    instance.listeners.close[0]();
+    finishIconWrite();
+    await update;
+
+    expect(instance.show).not.toHaveBeenCalled();
+  });
+
+  it('keeps the icon of a new toast when a closed toast with the same tag finishes its update', async () => {
+    const { nativeImage } = jest.requireMock('electron');
+    nativeImage.createFromDataURL.mockReturnValue({
+      isEmpty: () => false,
+      toPNG: () => Buffer.from('png'),
+    });
+    let finishIconWrite!: () => void;
+    mockWriteFile.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishIconWrite = resolve;
+      })
+    );
+    const createRequested = listeners.get('notifications/create-requested')!;
+    const send = (payload: Record<string, unknown>) =>
+      createRequested({
+        type: 'notifications/create-requested',
+        payload: { tag: 'reply-reused', canReply: true, ...payload },
+        meta: { id: 'req-2' },
+        ipcMeta: { type: 'single', webContentsId: 7 },
+      });
+
+    await send({ title: 'Old' });
+    const closed = notificationInstances[0];
+    const staleUpdate = send({
+      title: 'Old again',
+      icon: 'data:image/png;base64,AA==',
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    closed.listeners.close[0]();
+    await send({ title: 'New', icon: 'data:image/png;base64,AA==' });
+    finishIconWrite();
+    await staleUpdate;
+    await send({ title: 'New again' });
+
+    const current = notificationInstances[1];
+    expect(current.toastXml).toContain('<text>New again</text>');
+    expect(current.toastXml).toContain('<image ');
   });
 
   it('dispatches NOTIFICATIONS_NOTIFICATION_REPLIED for a reply activation', async () => {

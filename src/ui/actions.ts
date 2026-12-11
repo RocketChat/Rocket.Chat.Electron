@@ -4,6 +4,7 @@ import type {
   MediaCaptureSource,
   MediaCaptureState,
   Server,
+  ServerFailure,
 } from '../servers/common';
 import type {
   NavigationLayout,
@@ -36,6 +37,8 @@ export const MENU_BAR_TOGGLE_IS_SHOW_WINDOW_ON_UNREAD_CHANGED_ENABLED_CLICKED =
   'menu-bar/toggle-is-show-window-on-unread-changed-enabled-clicked';
 export const MENU_BAR_TOGGLE_IS_TRAY_ICON_ENABLED_CLICKED =
   'menu-bar/toggle-is-tray-icon-enabled-clicked';
+export const MENU_BAR_TOGGLE_IS_CONTEXT_MENU_ENABLED_CLICKED =
+  'menu-bar/toggle-is-context-menu-enabled-clicked';
 export const MENU_BAR_TOGGLE_IS_DEVELOPER_MODE_ENABLED_CLICKED =
   'menu-bar/toggle-is-developer-mode-enabled-clicked';
 export const MENU_BAR_TOGGLE_IS_VIDEO_CALL_DEVTOOLS_AUTO_OPEN_ENABLED_CLICKED =
@@ -223,6 +226,7 @@ export type UiActionTypeToPayloadMap = {
   [MENU_BAR_TOGGLE_IS_MENU_BAR_ENABLED_CLICKED]: boolean;
   [MENU_BAR_TOGGLE_IS_SHOW_WINDOW_ON_UNREAD_CHANGED_ENABLED_CLICKED]: boolean;
   [MENU_BAR_TOGGLE_IS_TRAY_ICON_ENABLED_CLICKED]: boolean;
+  [MENU_BAR_TOGGLE_IS_CONTEXT_MENU_ENABLED_CLICKED]: boolean;
   [MENU_BAR_TOGGLE_IS_DEVELOPER_MODE_ENABLED_CLICKED]: boolean;
   [MENU_BAR_TOGGLE_IS_VIDEO_CALL_DEVTOOLS_AUTO_OPEN_ENABLED_CLICKED]: boolean;
   [SET_PRESENCE_DISCONNECTION_SIMULATED]: boolean;
@@ -252,7 +256,11 @@ export type UiActionTypeToPayloadMap = {
   [TOUCH_BAR_SELECT_SERVER_TOUCHED]: string;
   [WEBVIEW_READY]: { url: Server['url']; webContentsId: number };
   [WEBVIEW_ATTACHED]: { url: Server['url']; webContentsId: number };
-  [WEBVIEW_DID_FAIL_LOAD]: { url: Server['url']; isMainFrame: boolean };
+  [WEBVIEW_DID_FAIL_LOAD]: {
+    url: Server['url'];
+    isMainFrame: boolean;
+    failure?: ServerFailure;
+  };
   [WEBVIEW_DID_NAVIGATE]: { url: Server['url']; pageUrl: Server['lastPath'] };
   [WEBVIEW_DID_START_LOADING]: { url: Server['url'] };
   [WEBVIEW_BECAME_RESPONSIVE]: { url: Server['url'] };

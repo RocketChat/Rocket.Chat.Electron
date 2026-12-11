@@ -4,6 +4,7 @@
       "pdf": "PDF-vising",
       "markdown": "Markdown-vising"
     },
+    "windowTitle": "Dokument",
     "back": "Tilbake"
   },
   "settings": {
@@ -88,13 +89,25 @@
     },
     "expiration": {
       "label": "Utløpsdato:",
-      "expiresOn": "Utløper {{date}}"
-    }
+      "expiresOn": "Utløper {{date}}",
+      "today": "Går ut i dag",
+      "inDays_one": "Går ut om {{count}} dag",
+      "inDays_other": "Går ut om {{count}} dagar",
+      "expired": "Gått ut"
+    },
+    "supportedLabel": "Støtta:",
+    "timestampLabel": "Tidsstempel:",
+    "exceptionsLabel": "Unntak:",
+    "exceptionVersionsLabel": "Unntaksversjonar:",
+    "exceptionExpires": "Går ut: {{date}}",
+    "moreExceptions": "... og {{count}} til",
+    "noExceptions": "Ingen versjonsunntak er konfigurerte"
   },
   "menus": {
     "simulateDisconnected": "Simuler fråkopling",
     "resetWindowBounds": "Nullstill vindaugsstorleikar og -posisjonar",
-    "restoreServerUi": "Gjenopprett grensesnittet til tenaren"
+    "restoreServerUi": "Gjenopprett grensesnittet til tenaren",
+    "enableContextMenu": "Høgreklikkmeny"
   },
   "sidebar": {
     "item": {
@@ -126,5 +139,20 @@
   },
   "tabBar": {
     "uiPreview": "Førehandsvising av grensesnitt: {{- label}}"
+  },
+  "loadingError": {
+    "cause": {
+      "loadFailed": "Arbeidsområdet vart ikkje lasta inn ({{error}}).",
+      "unresponsive": "Sida for arbeidsområdet slutta å svare.",
+      "stuck": "Sida for arbeidsområdet vart ikkje ferdig lasta inn: {{reason}}.",
+      "rendererGone": "Sida for arbeidsområdet vart lukka uventa ({{reason}})."
+    },
+    "copyDetails": "Kopier feildetaljar",
+    "copied": "Kopiert",
+    "showDetails": "Vis detaljar",
+    "hideDetails": "Skjul detaljar"
+  },
+  "notifications": {
+    "reply": "Svar"
   }
 }

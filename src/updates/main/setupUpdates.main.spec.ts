@@ -1,5 +1,7 @@
 import fs from 'fs';
 
+import { app } from 'electron';
+
 import { ABOUT_DIALOG_UPDATE_CHANNEL_CHANGED } from '../../ui/actions';
 // eslint-disable-next-line import/order
 import {
@@ -50,7 +52,12 @@ jest.mock('electron', () => ({
   app: {
     getAppPath: jest.fn(() => '/app'),
     getPath: jest.fn(() => '/userData'),
+    getVersion: jest.fn(() => '4.19.0'),
     isPackaged: true,
+    on: jest.fn(),
+  },
+  powerMonitor: {
+    on: jest.fn(),
   },
   BrowserWindow: {
     getAllWindows: jest.fn(() => []),
@@ -212,6 +219,13 @@ describe('updates/setupUpdates', () => {
         expect(autoUpdater.allowDowngrade).toBe(false);
       }
     );
+
+    it('reads the latest feed in a pull request build, whatever the channel', async () => {
+      jest.mocked(app.getVersion).mockReturnValueOnce('4.19.0-pr.3700.2141');
+      withChannel('alpha');
+      await setupUpdates();
+      expect(autoUpdater.channel).toBe('latest');
+    });
 
     it('keeps the same rules when the user changes the channel', async () => {
       withChannel('alpha');

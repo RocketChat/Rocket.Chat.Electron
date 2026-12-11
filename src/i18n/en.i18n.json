@@ -18,6 +18,12 @@
     "viewImageAnimation": "View image animation"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Restart required",
+      "message": "Rocket.Chat needs to restart to change window transparency. Restart now? Cancel will restore your previous setting.",
+      "restartNow": "Restart now",
+      "cancel": "Cancel"
+    },
     "about": {
       "title": "About {{- appName}}",
       "version": "Version: <1>{{-version}}</1>",
@@ -219,6 +225,7 @@
       "pdf": "PDF Viewer",
       "markdown": "Markdown Viewer"
     },
+    "windowTitle": "Document",
     "back": "Back",
     "download": "Download",
     "downloadError": "The document could not be saved",
@@ -462,7 +469,7 @@
       },
       "transparentWindow": {
         "title": "Transparent window effect",
-        "description": "Enable native vibrancy on app window."
+        "description": "Enable native vibrancy on app windows. On macOS, changing this setting requires restarting the app to update the main window."
       },
       "themeAppearance": {
         "title": "Theme",
@@ -581,6 +588,7 @@
     "showOnUnreadMessage": "Show on unread messages",
     "showServerList": "Server list",
     "showTrayIcon": "Tray icon",
+    "enableContextMenu": "Right-click menu",
     "toggleDevTools": "Toggle &DevTools",
     "workspaceSwitcher": "Workspace switcher",
     "workspaceTabs": "Tabs",
@@ -613,7 +621,17 @@
   "loadingError": {
     "title": "Server Failed to Load",
     "announcement": "Houston, we have a problem",
-    "reload": "Reload"
+    "reload": "Reload",
+    "cause": {
+      "loadFailed": "The workspace did not load ({{error}}).",
+      "unresponsive": "The workspace page stopped responding.",
+      "stuck": "The workspace page did not finish loading: {{reason}}.",
+      "rendererGone": "The workspace page closed unexpectedly ({{reason}})."
+    },
+    "copyDetails": "Copy error details",
+    "copied": "Copied",
+    "showDetails": "Show details",
+    "hideDetails": "Hide details"
   },
   "videoCall": {
     "loading": {
@@ -938,8 +956,19 @@
     },
     "expiration": {
       "label": "Expiration:",
-      "expiresOn": "Expires on {{date}}"
-    }
+      "expiresOn": "Expires on {{date}}",
+      "today": "Expires today",
+      "inDays_one": "Expires in {{count}} day",
+      "inDays_other": "Expires in {{count}} days",
+      "expired": "Expired"
+    },
+    "supportedLabel": "Supported:",
+    "timestampLabel": "Timestamp:",
+    "exceptionsLabel": "Exceptions:",
+    "exceptionVersionsLabel": "Exception Versions:",
+    "exceptionExpires": "Expires: {{date}}",
+    "moreExceptions": "... and {{count}} more",
+    "noExceptions": "No version exceptions configured"
   },
   "telephony": {
     "defaultHandlerPrompt": {
@@ -987,5 +1016,8 @@
         "linux.xdg.callto": "Linux xdg-mime points click-to-conference (callto:) at Rocket.Chat"
       }
     }
+  },
+  "notifications": {
+    "reply": "Reply"
   }
 }

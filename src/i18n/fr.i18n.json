@@ -17,6 +17,12 @@
     "copyImage": "Copier l'image"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Redémarrage nécessaire",
+      "message": "Rocket.Chat doit redémarrer pour modifier la transparence de la fenêtre. Redémarrer maintenant ? Si vous annulez, votre réglage précédent sera rétabli.",
+      "restartNow": "Redémarrer maintenant",
+      "cancel": "Annuler"
+    },
     "about": {
       "title": "À propos de {{- appName}}",
       "version": "Version : <1>{{-version}}</1>",
@@ -152,6 +158,7 @@
       "pdf": "Visionneuse PDF",
       "markdown": "Visionneuse Markdown"
     },
+    "windowTitle": "Document",
     "back": "Retour"
   },
   "downloads": {
@@ -386,6 +393,7 @@
     "showOnUnreadMessage": "Afficher la fenêtre quand il y a des messages non lus",
     "showServerList": "Liste des serveurs",
     "showTrayIcon": "Icône dans la barre des tâches",
+    "enableContextMenu": "Menu contextuel",
     "toggleDevTools": "Afficher &DevTools",
     "undo": "&Annuler",
     "unhide": "Afficher tout",
@@ -407,7 +415,17 @@
   "loadingError": {
     "title": "Echec du chargement du serveur",
     "announcement": "Houston, nous avons un problème",
-    "reload": "Recharger"
+    "reload": "Recharger",
+    "cause": {
+      "loadFailed": "L’espace de travail ne s’est pas chargé ({{error}}).",
+      "unresponsive": "La page de l’espace de travail ne répond plus.",
+      "stuck": "La page de l’espace de travail n’a pas fini de se charger : {{reason}}.",
+      "rendererGone": "La page de l’espace de travail s’est fermée de façon inattendue ({{reason}})."
+    },
+    "copyDetails": "Copier les détails de l’erreur",
+    "copied": "Copié",
+    "showDetails": "Afficher les détails",
+    "hideDetails": "Masquer les détails"
   },
   "videoCall": {
     "loading": {
@@ -446,6 +464,7 @@
     "workspaces": "Espaces de travail",
     "addWorkspace": "Ajouter un espace de travail",
     "unreadMessage_one": "{{- count}} message",
+    "unreadMessage_many": "{{- count}} de messages",
     "unreadMessage_other": "{{- count}} messages",
     "unreadMessages": "Messages non lus",
     "meatballMenu": "Menu de l'application",
@@ -555,7 +574,22 @@
     },
     "expiration": {
       "label": "Expiration :",
-      "expiresOn": "Expire le {{date}}"
-    }
+      "expiresOn": "Expire le {{date}}",
+      "today": "Expire aujourd'hui",
+      "inDays_one": "Expire dans {{count}} jour",
+      "inDays_many": "Expire dans {{count}} de jours",
+      "inDays_other": "Expire dans {{count}} jours",
+      "expired": "Expiré"
+    },
+    "supportedLabel": "Prise en charge :",
+    "timestampLabel": "Horodatage :",
+    "exceptionsLabel": "Exceptions :",
+    "exceptionVersionsLabel": "Versions en exception :",
+    "exceptionExpires": "Expire : {{date}}",
+    "moreExceptions": "... et {{count}} de plus",
+    "noExceptions": "Aucune exception de version configurée"
+  },
+  "notifications": {
+    "reply": "Répondre"
   }
 }

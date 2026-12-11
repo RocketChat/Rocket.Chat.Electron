@@ -1,4 +1,5 @@
 import path from 'path';
+import { fileURLToPath } from 'url';
 
 import type {
   ContextMenuParams,
@@ -22,10 +23,10 @@ import {
   APP_MACHINE_THEME_SET,
   APP_MAIN_WINDOW_TITLE_SET,
 } from '../../app/actions';
-import { setupRootWindowReload } from '../../app/main/dev';
 import { loggers } from '../../logging/scopes';
 import { select, watch, listen, dispatchLocal, dispatch } from '../../store';
 import type { RootState } from '../../store/rootReducer';
+import { openExternal } from '../../utils/browserLauncher';
 import {
   ROOT_WINDOW_STATE_CHANGED,
   WEBVIEW_FOCUS_REQUESTED,
@@ -38,6 +39,9 @@ import type { WindowState } from '../common';
 import { selectGlobalBadge, selectGlobalBadgeCount } from '../selectors';
 import { debounce } from './debounce';
 import { getTrayIconPath } from './icons';
+import { getRootWindowAppearanceOptions } from './windowAppearance';
+
+export { getRootWindowAppearanceOptions } from './windowAppearance';
 
 const webPreferences: WebPreferences = {
   nodeIntegration: true,
@@ -90,9 +94,30 @@ const platformTitleBarStyle =
     : 'default';
 
 const isMac = process.platform === 'darwin';
-// Linux client chrome is a plain rectangle under most WMs. Transparent + CSS
-// radius paints soft outer corners. Windows already gets DWM rounding — leave it.
-const usesLinuxClientChromeRounding = process.platform === 'linux';
+
+const isMacTransparencyEnabled = (): boolean => {
+  if (!isMac) {
+    return false;
+  }
+
+  return select(
+    ({ isTransparentWindowEnabled }) => isTransparentWindowEnabled === true
+  );
+};
+
+const getRootWindowIndexPath = (): string =>
+  path.join(app.getAppPath(), 'app/index.html');
+
+const isRootWindowAppUrl = (url: string): boolean => {
+  try {
+    return (
+      new URL(url).protocol === 'file:' &&
+      path.relative(fileURLToPath(url), getRootWindowIndexPath()) === ''
+    );
+  } catch {
+    return false;
+  }
+};
 
 export const createRootWindow = (): void => {
   _rootWindow = new BrowserWindow({
@@ -104,33 +129,23 @@ export const createRootWindow = (): void => {
     ...(isMac ? { trafficLightPosition: { x: 12, y: 13 } } : {}),
     show: false,
     webPreferences,
-    ...(isMac
-      ? {
-          transparent: true,
-          vibrancy: 'sidebar',
-          visualEffectState: 'active',
-        }
-      : {}),
-    ...(usesLinuxClientChromeRounding
-      ? {
-          transparent: true,
-          backgroundColor: '#00000000',
-          hasShadow: true,
-        }
-      : {}),
+    ...getRootWindowAppearanceOptions({
+      platform: process.platform,
+      isTransparentWindowEnabled: isMacTransparencyEnabled(),
+      shouldUseDarkColors: nativeTheme.shouldUseDarkColors,
+    }),
   });
 
-  // Block navigation to smb:// protocol
   _rootWindow.webContents.on('will-navigate', (event, url) => {
-    if (typeof url === 'string' && url.toLowerCase().startsWith('smb://')) {
+    if (!isRootWindowAppUrl(url)) {
       event.preventDefault();
     }
   });
-  _rootWindow.webContents.setWindowOpenHandler(({ url }: { url: string }) => {
-    if (url.toLowerCase().startsWith('smb://')) {
-      return { action: 'deny' };
+  _rootWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/i.test(url)) {
+      openExternal(url);
     }
-    return { action: 'allow' };
+    return { action: 'deny' };
   });
 
   _rootWindow.addListener('close', (event: any) => {
@@ -695,11 +710,7 @@ export const showRootWindow = async (): Promise<void> => {
     menu.popup({ window: browserWindow });
   });
 
-  browserWindow.loadFile(path.join(app.getAppPath(), 'app/index.html'));
-
-  if (process.env.NODE_ENV === 'development') {
-    setupRootWindowReload(browserWindow.webContents);
-  }
+  browserWindow.loadFile(getRootWindowIndexPath());
 
   return new Promise((resolve) => {
     browserWindow.once('ready-to-show', () => {
@@ -762,7 +773,7 @@ export const exportLocalStorage = async (): Promise<Record<string, string>> => {
       webPreferences,
     });
 
-    tempWindow.loadFile(path.join(app.getAppPath(), 'app/index.html'));
+    tempWindow.loadFile(getRootWindowIndexPath());
 
     await new Promise<void>((resolve) => {
       tempWindow.once('ready-to-show', () => {

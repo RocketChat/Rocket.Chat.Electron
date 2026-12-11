@@ -67,9 +67,10 @@ after sampling assert that the autoplay condition is actually animating and
 the disabled/static conditions are still. Each capture crops to the image
 rectangle and checks for the fixture's color variation, so a uniform blank
 image fails even when its decoded dimensions are intact. Frame captures
-are outside the CPU sampling interval. The checks also verify that existing
-animations require a reload and that re-enabling playback works after
-reloading.
+are outside the CPU sampling interval. The checks record the frame count for
+an already loaded image immediately after playback is disabled. They assert
+that the image is still after reloading and that animation resumes after
+re-enabling playback and reloading again.
 
 The JSON records raw samples, per-round means, Electron/Chromium versions,
 CPU model and GPU configuration. CPU values come from

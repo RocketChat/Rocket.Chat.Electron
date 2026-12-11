@@ -149,4 +149,49 @@ describe('userPresence/preload', () => {
     expect(newSetUserOnline).toHaveBeenCalledTimes(1);
     expect(newSetUserOnline).toHaveBeenCalledWith(true);
   });
+
+  it.each([
+    ['system/suspending', 'system/resuming'],
+    ['system/locking-screen', 'system/unlocking-screen'],
+  ])(
+    'reports the user online again after %s and %s, even when the idle state looks unchanged',
+    async (leaving, returning) => {
+      const { listen } = jest.requireMock('../../store') as {
+        listen: jest.Mock;
+      };
+      const { setUserPresenceDetection } = await import('../preload');
+      const setUserOnline = jest.fn();
+
+      invoke.mockResolvedValue('active');
+
+      setUserPresenceDetection({
+        isAutoAwayEnabled: true,
+        idleThreshold: 60000,
+        setUserOnline,
+      });
+
+      await Promise.resolve();
+      await Promise.resolve();
+      setUserOnline.mockClear();
+
+      const dispatchToPreload = (type: string) =>
+        listen.mock.calls
+          .filter(([matches]) => matches({ type }))
+          .forEach(([, handle]) => handle({ type }));
+
+      dispatchToPreload(leaving);
+      expect(setUserOnline).toHaveBeenLastCalledWith(false);
+
+      // The poller alone still reads `active`, as before leaving, and reports nothing.
+      await jest.advanceTimersByTimeAsync(2000);
+      expect(setUserOnline).toHaveBeenCalledTimes(1);
+
+      dispatchToPreload(returning);
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(setUserOnline).toHaveBeenCalledTimes(2);
+      expect(setUserOnline).toHaveBeenLastCalledWith(true);
+    }
+  );
 });

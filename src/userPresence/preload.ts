@@ -1,7 +1,12 @@
 import { invoke } from '../ipc/renderer';
 import { listen } from '../store';
 import type { RootAction } from '../store/actions';
-import { SYSTEM_SUSPENDING, SYSTEM_LOCKING_SCREEN } from './actions';
+import {
+  SYSTEM_SUSPENDING,
+  SYSTEM_LOCKING_SCREEN,
+  SYSTEM_RESUMING,
+  SYSTEM_UNLOCKING_SCREEN,
+} from './actions';
 import type { SystemIdleState } from './common';
 
 let detachCallbacks: () => void;
@@ -61,6 +66,16 @@ const attachCallbacks = ({
 
   pollSystemIdleState();
 
+  // Suspending or locking reports `away` outside the poller, so coming back
+  // can look like no change to it and leave an active user away.
+  const unsubscribeFromWakeEvents = listen(
+    (action): action is RootAction =>
+      [SYSTEM_RESUMING, SYSTEM_UNLOCKING_SCREEN].includes(action.type),
+    () => {
+      void reportSystemIdleState(true);
+    }
+  );
+
   // After a websocket reconnection the server writes `online` for the new
   // session. The poller only reports OS idle transitions, so a user who
   // stayed idle across the drop would remain `online` until the next
@@ -72,6 +87,7 @@ const attachCallbacks = ({
 
   return (): void => {
     unsubscribeFromPowerMonitorEvents();
+    unsubscribeFromWakeEvents();
     clearTimeout(pollingTimer);
     reassert = () => undefined;
   };

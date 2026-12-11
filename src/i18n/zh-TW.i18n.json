@@ -88,6 +88,9 @@
       "cancel": "取消",
       "developerModeRequired": "請啟用 幫助 > 開發者模式 以載入介面預覽。",
       "failed": "無法載入介面預覽。"
+    },
+    "clearCache": {
+      "removeSearchData": "同時關閉此工作區加密訊息的本機搜尋，並刪除其索引"
     }
   },
   "documentViewer": {
@@ -136,6 +139,35 @@
         "loading": "正在載入瀏覽器...",
         "current": "目前使用："
       },
+      "clearE2eeSearchIndex": {
+        "title": "清除本機搜尋索引",
+        "description": "刪除本應用程式在此電腦上保存的加密訊息搜尋索引，適用於所有工作區。應用程式會再次從伺服器建立該索引。",
+        "confirm": {
+          "title": "要清除本機搜尋索引嗎？",
+          "message": "這會刪除此電腦上所有工作區的加密訊息搜尋索引。每個工作區會從伺服器重新建立索引。在此之前，搜尋找到的訊息會變少。",
+          "confirm": "清除索引",
+          "cancel": "取消"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "本機搜尋索引",
+        "empty": "此電腦沒有加密訊息的搜尋索引。",
+        "removedServer": "已移除的工作區",
+        "countWhenOpen": "工作區開啟索引後顯示訊息數量",
+        "messages_other": "{{count}} 則訊息",
+        "onDisk": "磁碟上 {{size, byteSize}}",
+        "encrypted": "磁碟上已加密",
+        "limit": {
+          "native-module-unavailable": "無法在此系統上啟動快速索引。搜尋可用，但儲存會較慢。"
+        },
+        "unavailable": {
+          "no-encryption": "此系統無法為應用程式加密檔案，因此這台電腦上的本機搜尋已關閉。應用程式不會保留未加密的搜尋索引。",
+          "basic-text-backend": "沒有可用的系統金鑰圈，因此這台電腦上的本機搜尋已關閉。請安裝 gnome-keyring 或 KWallet 並解鎖，然後重新啟動應用程式。如果應用程式無法辨識你的桌面環境，請使用 --password-store=gnome-libsecret 啟動應用程式。",
+          "keychain-timeout": "系統金鑰圈未在時限內回應，因此本機搜尋暫時關閉。請解鎖金鑰圈，或在系統要求時建立金鑰圈，然後重新載入工作區。",
+          "hard-coded-wrap": "沒有可用的系統金鑰圈，因此這台電腦上的本機搜尋已關閉。請安裝 gnome-keyring 或 KWallet 並解鎖，然後重新啟動應用程式。如果應用程式無法辨識你的桌面環境，請使用 --password-store=gnome-libsecret 啟動應用程式。",
+          "snap": "snap 套件無法存取系統金鑰圈，因此這台電腦上的本機搜尋已關閉。請在終端機中執行 sudo snap connect rocketchat-desktop:password-manager-service，然後重新啟動應用程式。"
+        }
+      },
       "transparentWindow": {
         "title": "透明視窗效果",
         "description": "啟用視窗的原生模糊/透明效果。需要重新啟動才能套用。"
@@ -174,10 +206,66 @@
           "merged": "已合併",
           "closed": "已關閉"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "搜尋加密訊息",
+        "noServers": "新增工作區後，即可設定其加密訊息的搜尋。",
+        "signIn": "開啟此工作區並登入後，即可設定其加密訊息的搜尋。",
+        "enabled": {
+          "title": "在此電腦上為我的加密訊息建立索引",
+          "description": "實驗性功能。在此電腦上保存已解密訊息的加密索引，以便在此搜尋加密房間。伺服器不會收到索引或這些設定。關閉此功能可立即從此電腦刪除此工作區的索引。"
+        },
+        "rooms": {
+          "title": "已建立索引的房間",
+          "description": "此電腦僅為此清單中的加密房間建立索引。若要新增房間，請使用下方欄位，或在房間搜尋中點選「索引此房間」。",
+          "empty": "此電腦未為此工作區的任何房間建立索引。",
+          "left": "您已不在其中的房間",
+          "remove": "移除",
+          "removeAll": "移除所有房間",
+          "add": "索引房間",
+          "addPlaceholder": "選擇加密房間",
+          "openWorkspace": "開啟此工作區以列出其加密房間。",
+          "status": {
+            "done": "所有訊息已建立索引",
+            "since": "自 {{date}} 起已建立索引。較早的訊息仍在建立索引。",
+            "limited": "自 {{date}} 起已建立索引。更早的訊息超出了歷史記錄限制。",
+            "waiting": "等待建立索引",
+            "unavailable": "開啟此工作區並解鎖其加密訊息，即可查看每個房間的索引狀態。"
+          }
+        },
+        "pace": {
+          "title": "舊訊息的索引",
+          "description": "此電腦向前建立清單中房間舊訊息索引的時間範圍與速度。速度越快，伺服器負載越高。",
+          "backfillMonths": {
+            "title": "歷史記錄深度（月）",
+            "description": "應用程式向前建立舊加密訊息索引的時間範圍。0 表示僅索引新訊息。預設值：12。"
+          },
+          "maxMessagesPerRoom": {
+            "title": "每個房間的歷史記錄上限（訊息數）",
+            "description": "應用程式在索引房間舊訊息達到此訊息數，或達到歷史記錄深度（以先到者為準）後停止。0 表示不設上限。預設值：0。新訊息一律會被索引。"
+          },
+          "pageSize": {
+            "title": "每次歷史記錄請求的訊息數",
+            "description": "應用程式每次請求的舊訊息數，範圍為 10 到 100。預設值：100。每次請求的頁面越大，伺服器負載越高。"
+          },
+          "pauseSeconds": {
+            "title": "歷史記錄請求之間的暫停時間（秒）",
+            "description": "應用程式索引舊加密訊息時，兩次請求之間的等待時間。預設值：12。值越小，伺服器負載越高。伺服器的速率限制仍然適用。"
+          },
+          "backoffMinSeconds": {
+            "title": "最短重試等待時間（秒）",
+            "description": "遇到速率限制（429）或伺服器（5xx）錯誤後，應用程式會在此值的一半到完整值之間隨機等待一段時間再重試。每出現一個新錯誤，等待時間加倍，直到達到最大值。預設值：10。伺服器傳回的 Retry-After 時間一律優先。"
+          },
+          "backoffMaxSeconds": {
+            "title": "最長重試等待時間（秒）",
+            "description": "遇到速率限制（429）或伺服器（5xx）錯誤後，應用程式再次重試前的最長等待時間。預設值：600。伺服器傳回的 Retry-After 時間一律優先。"
+          }
+        }
       }
     },
     "sections": {
-      "uiPreview": "Web 介面預覽"
+      "uiPreview": "Web 介面預覽",
+      "localSearch": "本機搜尋"
     }
   },
   "error": {

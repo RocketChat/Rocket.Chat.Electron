@@ -6,6 +6,7 @@ import { AdvancedSection } from './sections/AdvancedSection';
 import { AppearanceSection } from './sections/AppearanceSection';
 import { CertificatesSection } from './sections/CertificatesSection';
 import { GeneralSection } from './sections/GeneralSection';
+import { LocalSearchSection } from './sections/LocalSearchSection';
 import { TelephonySection } from './sections/TelephonySection';
 import { VideoCallsSection } from './sections/VideoCallsSection';
 
@@ -15,6 +16,7 @@ export type SettingsSectionId =
   | 'certificates'
   | 'telephony'
   | 'videoCalls'
+  | 'localSearch'
   | 'advanced';
 
 /** Every section is handed the window's surfaces; most ignore them. */
@@ -104,6 +106,17 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       'settings.options.clearPermittedScreenCaptureServers',
     ],
     Component: VideoCallsSection,
+  },
+  {
+    id: 'localSearch',
+    icon: 'magnifier',
+    labelKey: 'settings.sections.localSearch',
+    settingKeys: [
+      'settings.options.e2eeSearchSettings',
+      'settings.options.e2eeSearchIndexStats',
+      'settings.options.clearE2eeSearchIndex',
+    ],
+    Component: LocalSearchSection,
   },
   {
     id: 'advanced',

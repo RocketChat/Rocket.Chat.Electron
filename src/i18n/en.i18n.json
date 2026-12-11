@@ -65,7 +65,8 @@
       "keepLoginData": "Keep login session",
       "deleteLoginData": "Delete login session",
       "clearingWait": "Please wait",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "removeSearchData": "Also turn off the local search of encrypted messages for this workspace, and delete its index"
     },
     "downloadRemoval": {
       "title": "Are you sure?",
@@ -343,7 +344,8 @@
       "telephony": "Telephony",
       "videoCalls": "Video calls",
       "advanced": "Advanced",
-      "uiPreview": "Web UI preview"
+      "uiPreview": "Web UI preview",
+      "localSearch": "Local search"
     },
     "options": {
       "report": {
@@ -444,6 +446,36 @@
         "reservedByApp": "{{accelerator}} is already used by Rocket.Chat. Pick a different combination.",
         "reservedByOS": "{{accelerator}} is reserved by your operating system. Pick a different combination."
       },
+      "clearE2eeSearchIndex": {
+        "title": "Clear local search index",
+        "description": "Delete the search index of encrypted messages that this app keeps on this computer, for all workspaces. The app builds it again from the server.",
+        "confirm": {
+          "title": "Clear the local search index?",
+          "message": "This deletes the search index of encrypted messages on this computer, for all workspaces. Each workspace builds it again from the server. Until then, search finds fewer messages.",
+          "confirm": "Clear index",
+          "cancel": "Cancel"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Local search index",
+        "empty": "This computer has no search index of encrypted messages.",
+        "removedServer": "Removed workspace",
+        "countWhenOpen": "Message count shows when the workspace opens the index",
+        "messages_one": "{{count}} message",
+        "messages_other": "{{count}} messages",
+        "onDisk": "{{size, byteSize}} on disk",
+        "encrypted": "Encrypted on disk",
+        "limit": {
+          "native-module-unavailable": "The fast index could not start on this system. Search works, but saves are slower."
+        },
+        "unavailable": {
+          "no-encryption": "This system cannot encrypt files for the app, so local search is off on this computer. The app does not keep a search index without encryption.",
+          "basic-text-backend": "No system keyring is available, so local search is off on this computer. Install gnome-keyring or KWallet and unlock it, then restart the app. If the app does not recognize your desktop, start it with --password-store=gnome-libsecret.",
+          "keychain-timeout": "The system keyring did not answer in time, so local search is off for now. Unlock the keyring, or create it when the system asks, then reload the workspace.",
+          "hard-coded-wrap": "No system keyring is available, so local search is off on this computer. Install gnome-keyring or KWallet and unlock it, then restart the app. If the app does not recognize your desktop, start it with --password-store=gnome-libsecret.",
+          "snap": "The snap cannot reach the system keyring, so local search is off on this computer. Run sudo snap connect rocketchat-desktop:password-manager-service in a terminal, then restart the app."
+        }
+      },
       "clearPermittedScreenCaptureServers": {
         "title": "Clear screen capture permissions",
         "description": "Clear permissions even if “do not ask again” was previously selected for calling."
@@ -518,6 +550,61 @@
           "draft": "Draft",
           "merged": "Merged",
           "closed": "Closed"
+        }
+      },
+      "e2eeSearchSettings": {
+        "title": "Search encrypted messages",
+        "noServers": "Add a workspace to set up the search of its encrypted messages.",
+        "signIn": "Open this workspace and sign in to set up the search of its encrypted messages.",
+        "enabled": {
+          "title": "Index my encrypted messages on this computer",
+          "description": "Experimental. Keep an encrypted index of your decrypted messages on this computer, so you can search encrypted rooms here. The server never receives the index or these settings. Turn it off to delete the index of this workspace from this computer at once."
+        },
+        "rooms": {
+          "title": "Indexed rooms",
+          "description": "This computer indexes only the encrypted rooms in this list. To add a room, use the field below or Index this room in the search of the room.",
+          "empty": "This computer indexes no rooms of this workspace.",
+          "left": "A room you are no longer in",
+          "remove": "Remove",
+          "removeAll": "Remove all rooms",
+          "add": "Index room",
+          "addPlaceholder": "Select an encrypted room",
+          "openWorkspace": "Open this workspace to list its encrypted rooms.",
+          "status": {
+            "done": "All messages are indexed",
+            "since": "Indexed since {{date}}. Older messages are still being indexed.",
+            "limited": "Indexed since {{date}}. Older messages are past the history limit.",
+            "waiting": "Waiting to index",
+            "unavailable": "Open this workspace and unlock its encrypted messages to see the indexing status of each room."
+          }
+        },
+        "pace": {
+          "title": "Indexing of old messages",
+          "description": "How far back and how fast this computer indexes the old messages of the rooms in the list. Faster values add load on the server.",
+          "backfillMonths": {
+            "title": "History depth (months)",
+            "description": "How far back the app indexes old encrypted messages. 0 indexes only new messages. Default: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "History limit per room (messages)",
+            "description": "The app stops indexing the old messages of a room after this many messages, or at the history depth, whichever comes first. 0 means no limit. Default: 0. New messages are always indexed."
+          },
+          "pageSize": {
+            "title": "Messages per history request",
+            "description": "How many old messages the app asks for in each request, from 10 to 100. Default: 100. Larger pages add load on the server for each request."
+          },
+          "pauseSeconds": {
+            "title": "Pause between history requests (seconds)",
+            "description": "How long the app waits between two requests when it indexes old encrypted messages. Default: 12. Lower values add load on the server. The server rate limit still applies."
+          },
+          "backoffMinSeconds": {
+            "title": "Minimum retry wait (seconds)",
+            "description": "After a rate limit (429) or server (5xx) error, the app waits a random time between half of this value and the full value before it tries again. It doubles the wait after each new error, up to the maximum. Default: 10. A Retry-After time from the server always wins."
+          },
+          "backoffMaxSeconds": {
+            "title": "Maximum retry wait (seconds)",
+            "description": "The longest wait of the app before it tries again after rate limit (429) or server (5xx) errors. Default: 600. A Retry-After time from the server always wins."
+          }
         }
       }
     },

@@ -151,6 +151,9 @@
       "cancel": "Peruuta",
       "developerModeRequired": "Ota Ohje > Developer Mode käyttöön ladataksesi käyttöliittymän esikatseluja.",
       "failed": "Käyttöliittymän esikatselua ei voitu ladata."
+    },
+    "clearCache": {
+      "removeSearchData": "Poista myös salattujen viestien paikallinen haku käytöstä tässä työtilassa ja poista sen indeksi"
     }
   },
   "documentViewer": {
@@ -293,6 +296,36 @@
         "loading": "Ladataan selaimia...",
         "current": "Käytössä nyt:"
       },
+      "clearE2eeSearchIndex": {
+        "title": "Tyhjennä paikallinen hakuindeksi",
+        "description": "Poistaa tämän sovelluksen tähän tietokoneeseen tallentaman salattujen viestien hakuindeksin kaikille työtiloille. Sovellus rakentaa indeksin uudelleen palvelimelta.",
+        "confirm": {
+          "title": "Tyhjennetäänkö paikallinen hakuindeksi?",
+          "message": "Tämä poistaa salattujen viestien hakuindeksin tästä tietokoneesta kaikista työtiloista. Jokainen työtila rakentaa sen uudelleen palvelimelta. Siihen asti haku löytää vähemmän viestejä.",
+          "confirm": "Tyhjennä indeksi",
+          "cancel": "Peruuta"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Paikallinen hakuindeksi",
+        "empty": "Tässä tietokoneessa ei ole salattujen viestien hakuindeksiä.",
+        "removedServer": "Poistettu työtila",
+        "countWhenOpen": "Viestien määrä näkyy, kun työtila avaa indeksin",
+        "messages_one": "{{count}} viesti",
+        "messages_other": "{{count}} viestiä",
+        "onDisk": "{{size, byteSize}} levyllä",
+        "encrypted": "Salattu levyllä",
+        "limit": {
+          "native-module-unavailable": "Nopeaa indeksiä ei voitu käynnistää tässä järjestelmässä. Haku toimii, mutta tallennus on hitaampaa."
+        },
+        "unavailable": {
+          "no-encryption": "Tämä järjestelmä ei voi salata tiedostoja sovellukselle, joten paikallinen haku on pois päältä tällä tietokoneella. Sovellus ei säilytä hakuindeksiä ilman salausta.",
+          "basic-text-backend": "Järjestelmän avainnippua ei ole saatavilla, joten paikallinen haku on pois päältä tällä tietokoneella. Asenna gnome-keyring tai KWallet, avaa sen lukitus ja käynnistä sovellus uudelleen. Jos sovellus ei tunnista työpöytääsi, käynnistä se valitsimella --password-store=gnome-libsecret.",
+          "keychain-timeout": "Järjestelmän avainnippu ei vastannut ajoissa, joten paikallinen haku on toistaiseksi pois päältä. Avaa avainnipun lukitus tai luo avainnippu, kun järjestelmä pyytää, ja lataa sitten työtila uudelleen.",
+          "hard-coded-wrap": "Järjestelmän avainnippua ei ole saatavilla, joten paikallinen haku on pois päältä tällä tietokoneella. Asenna gnome-keyring tai KWallet, avaa sen lukitus ja käynnistä sovellus uudelleen. Jos sovellus ei tunnista työpöytääsi, käynnistä se valitsimella --password-store=gnome-libsecret.",
+          "snap": "Snap-paketti ei pääse järjestelmän avainnippuun, joten paikallinen haku on pois päältä tällä tietokoneella. Suorita päätteessä sudo snap connect rocketchat-desktop:password-manager-service ja käynnistä sovellus uudelleen."
+        }
+      },
       "clearPermittedScreenCaptureServers": {
         "title": "Tyhjennä näyttökuvaoikeudet",
         "description": "Tyhjennä valitut näyttökuvaoikeudet, joilla estettiin kysyminen uudelleen videopuheluissa."
@@ -335,10 +368,66 @@
           "merged": "Yhdistetty",
           "closed": "Suljettu"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Hae salattuja viestejä",
+        "noServers": "Lisää työtila, jotta sen salattujen viestien haku voidaan ottaa käyttöön.",
+        "signIn": "Avaa tämä työtila ja kirjaudu sisään, jotta sen salattujen viestien haku voidaan ottaa käyttöön.",
+        "enabled": {
+          "title": "Indeksoi salatut viestini tähän tietokoneeseen",
+          "description": "Kokeellinen. Pitää tässä tietokoneessa salatun indeksin purettuja viestejä, jotta salattuja huoneita voi hakea täällä. Palvelin ei koskaan saa indeksiä eikä näitä asetuksia. Poista käytöstä, jos haluat poistaa tämän työtilan indeksin tältä tietokoneelta heti."
+        },
+        "rooms": {
+          "title": "Indeksoidut huoneet",
+          "description": "Tämä tietokone indeksoi vain tässä luettelossa olevat salatut huoneet. Lisää huone alla olevan kentän avulla tai huoneen haussa painikkeella Indeksoi tämä huone.",
+          "empty": "Tämä tietokone ei indeksoi tämän työtilan huoneita.",
+          "left": "Huone, johon et enää kuulu",
+          "remove": "Poista",
+          "removeAll": "Poista kaikki huoneet",
+          "add": "Indeksoi huone",
+          "addPlaceholder": "Valitse salattu huone",
+          "openWorkspace": "Avaa tämä työtila, jotta sen salatut huoneet näkyvät luettelossa.",
+          "status": {
+            "done": "Kaikki viestit on indeksoitu",
+            "since": "Indeksoitu {{date}} lähtien. Vanhempia viestejä indeksoidaan yhä.",
+            "limited": "Indeksoitu {{date}} lähtien. Vanhemmat viestit ovat historiarajan ulkopuolella.",
+            "waiting": "Odottaa indeksointia",
+            "unavailable": "Avaa tämä työtila ja avaa sen salatut viestit nähdäksesi jokaisen huoneen indeksoinnin tilan."
+          }
+        },
+        "pace": {
+          "title": "Vanhojen viestien indeksointi",
+          "description": "Kuinka pitkälle taaksepäin ja kuinka nopeasti tämä tietokone indeksoi luettelon huoneiden vanhoja viestejä. Nopeammat arvot kuormittavat palvelinta enemmän.",
+          "backfillMonths": {
+            "title": "Historian syvyys (kuukautta)",
+            "description": "Kuinka pitkälle taaksepäin sovellus indeksoi vanhat salatut viestit. 0 indeksoi vain uudet viestit. Oletus: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Historiaraja huonetta kohden (viestiä)",
+            "description": "Sovellus lopettaa huoneen vanhojen viestien indeksoinnin, kun niitä on tämän verran tai kun historian syvyys tulee vastaan, sen mukaan kumpi tulee ensin. 0 tarkoittaa ei rajaa. Oletus: 0. Uudet viestit indeksoidaan aina."
+          },
+          "pageSize": {
+            "title": "Viestejä historiapyyntöä kohden",
+            "description": "Kuinka monta vanhaa viestiä sovellus pyytää kerrallaan, 10–100. Oletus: 100. Suuremmat sivut kuormittavat palvelinta enemmän jokaisella pyynnöllä."
+          },
+          "pauseSeconds": {
+            "title": "Tauko historiapyyntöjen välillä (sekuntia)",
+            "description": "Kuinka kauan sovellus odottaa kahden pyynnön välillä, kun se indeksoi vanhoja salattuja viestejä. Oletus: 12. Pienemmät arvot kuormittavat palvelinta enemmän. Palvelimen pyyntörajoitus on edelleen voimassa."
+          },
+          "backoffMinSeconds": {
+            "title": "Lyhin odotusaika uudelle yritykselle (sekuntia)",
+            "description": "Pyyntörajoituksen (429) tai palvelinvirheen (5xx) jälkeen sovellus odottaa satunnaisen ajan tämän arvon puolikkaan ja koko arvon välillä ennen uutta yritystä. Odotusaika kaksinkertaistuu jokaisen uuden virheen jälkeen, enintään maksimiin asti. Oletus: 10. Palvelimen antama Retry-After-aika ohittaa aina tämän."
+          },
+          "backoffMaxSeconds": {
+            "title": "Pisin odotusaika uudelle yritykselle (sekuntia)",
+            "description": "Pisin odotusaika, jonka sovellus odottaa ennen uutta yritystä pyyntörajoituksen (429) tai palvelinvirheen (5xx) jälkeen. Oletus: 600. Palvelimen antama Retry-After-aika ohittaa aina tämän."
+          }
+        }
       }
     },
     "sections": {
-      "uiPreview": "Verkkokäyttöliittymän esikatselu"
+      "uiPreview": "Verkkokäyttöliittymän esikatselu",
+      "localSearch": "Paikallinen haku"
     }
   },
   "error": {

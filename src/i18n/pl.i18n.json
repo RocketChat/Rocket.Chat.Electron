@@ -121,6 +121,9 @@
       "cancel": "Anuluj",
       "developerModeRequired": "Włącz Pomoc > Tryb programisty, aby wczytywać podglądy interfejsu.",
       "failed": "Nie udało się wczytać podglądu interfejsu."
+    },
+    "clearCache": {
+      "removeSearchData": "Wyłącz też lokalne wyszukiwanie zaszyfrowanych wiadomości w tej przestrzeni roboczej i usuń jego indeks"
     }
   },
   "documentViewer": {
@@ -169,6 +172,38 @@
         "loading": "Ładowanie przeglądarek...",
         "current": "Aktualnie używana:"
       },
+      "clearE2eeSearchIndex": {
+        "title": "Wyczyść lokalny indeks wyszukiwania",
+        "description": "Usuwa indeks wyszukiwania zaszyfrowanych wiadomości, który ta aplikacja przechowuje na tym komputerze, dla wszystkich przestrzeni roboczych. Aplikacja odbuduje go z serwera.",
+        "confirm": {
+          "title": "Wyczyścić lokalny indeks wyszukiwania?",
+          "message": "Spowoduje to usunięcie indeksu wyszukiwania zaszyfrowanych wiadomości z tego komputera dla wszystkich przestrzeni roboczych. Każda przestrzeń robocza utworzy go ponownie z serwera. Do tego czasu wyszukiwanie znajdzie mniej wiadomości.",
+          "confirm": "Wyczyść indeks",
+          "cancel": "Anuluj"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Lokalny indeks wyszukiwania",
+        "empty": "Na tym komputerze nie ma indeksu wyszukiwania zaszyfrowanych wiadomości.",
+        "removedServer": "Usunięta przestrzeń robocza",
+        "countWhenOpen": "Liczba wiadomości pojawi się, gdy przestrzeń robocza otworzy indeks",
+        "messages_one": "{{count}} wiadomość",
+        "messages_few": "{{count}} wiadomości",
+        "messages_many": "{{count}} wiadomości",
+        "messages_other": "{{count}} wiadomości",
+        "onDisk": "{{size, byteSize}} na dysku",
+        "encrypted": "Zaszyfrowany na dysku",
+        "limit": {
+          "native-module-unavailable": "Nie udało się uruchomić szybkiego indeksu w tym systemie. Wyszukiwanie działa, ale zapisy trwają dłużej."
+        },
+        "unavailable": {
+          "no-encryption": "Ten system nie może szyfrować plików dla aplikacji, więc wyszukiwanie lokalne jest wyłączone na tym komputerze. Aplikacja nie przechowuje indeksu wyszukiwania bez szyfrowania.",
+          "basic-text-backend": "Brak dostępnego systemowego łańcucha kluczy, więc wyszukiwanie lokalne jest wyłączone na tym komputerze. Zainstaluj gnome-keyring lub KWallet, odblokuj go, a następnie uruchom aplikację ponownie. Jeśli aplikacja nie rozpoznaje Twojego pulpitu, uruchom ją z opcją --password-store=gnome-libsecret.",
+          "keychain-timeout": "Systemowy łańcuch kluczy nie odpowiedział na czas, więc wyszukiwanie lokalne jest na razie wyłączone. Odblokuj łańcuch kluczy lub utwórz go, gdy system o to poprosi, a następnie wczytaj ponownie przestrzeń roboczą.",
+          "hard-coded-wrap": "Brak dostępnego systemowego łańcucha kluczy, więc wyszukiwanie lokalne jest wyłączone na tym komputerze. Zainstaluj gnome-keyring lub KWallet, odblokuj go, a następnie uruchom aplikację ponownie. Jeśli aplikacja nie rozpoznaje Twojego pulpitu, uruchom ją z opcją --password-store=gnome-libsecret.",
+          "snap": "Pakiet snap nie ma dostępu do systemowego łańcucha kluczy, więc wyszukiwanie lokalne jest wyłączone na tym komputerze. Uruchom sudo snap connect rocketchat-desktop:password-manager-service w terminalu, a następnie uruchom aplikację ponownie."
+        }
+      },
       "transparentWindow": {
         "title": "Efekt przezroczystego okna",
         "description": "Włącz natywny efekt wibracji/przezroczystości dla okna. Wymaga ponownego uruchomienia, aby zastosować."
@@ -207,10 +242,66 @@
           "merged": "Scalony",
           "closed": "Zamknięty"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Przeszukaj zaszyfrowane wiadomości",
+        "noServers": "Dodaj przestrzeń roboczą, aby skonfigurować wyszukiwanie jej zaszyfrowanych wiadomości.",
+        "signIn": "Otwórz tę przestrzeń roboczą i zaloguj się, aby skonfigurować wyszukiwanie jej zaszyfrowanych wiadomości.",
+        "enabled": {
+          "title": "Indeksuj moje zaszyfrowane wiadomości na tym komputerze",
+          "description": "Funkcja eksperymentalna. Zachowuje na tym komputerze zaszyfrowany indeks odszyfrowanych wiadomości, dzięki czemu można tu przeszukiwać zaszyfrowane pokoje. Serwer nigdy nie otrzymuje indeksu ani tych ustawień. Wyłącz ją, aby od razu usunąć z tego komputera indeks tej przestrzeni roboczej."
+        },
+        "rooms": {
+          "title": "Indeksowane pokoje",
+          "description": "Ten komputer indeksuje tylko zaszyfrowane pokoje z tej listy. Aby dodać pokój, użyj poniższego pola lub przycisku Indeksuj ten pokój w wyszukiwaniu pokoju.",
+          "empty": "Ten komputer nie indeksuje żadnych pokoi tej przestrzeni roboczej.",
+          "left": "Pokój, w którym nie jesteś już członkiem",
+          "remove": "Usuń",
+          "removeAll": "Usuń wszystkie pokoje",
+          "add": "Indeksuj pokój",
+          "addPlaceholder": "Wybierz zaszyfrowany pokój",
+          "openWorkspace": "Otwórz tę przestrzeń roboczą, aby wyświetlić listę jej zaszyfrowanych pokoi.",
+          "status": {
+            "done": "Wszystkie wiadomości są zindeksowane",
+            "since": "Zindeksowane od {{date}}. Starsze wiadomości są nadal indeksowane.",
+            "limited": "Zindeksowane od {{date}}. Starsze wiadomości są poza limitem historii.",
+            "waiting": "Oczekuje na indeksowanie",
+            "unavailable": "Otwórz tę przestrzeń roboczą i odblokuj jej zaszyfrowane wiadomości, aby zobaczyć stan indeksowania każdego pokoju."
+          }
+        },
+        "pace": {
+          "title": "Indeksowanie starych wiadomości",
+          "description": "Jak daleko wstecz i jak szybko ten komputer indeksuje stare wiadomości pokoi z listy. Szybsze wartości zwiększają obciążenie serwera.",
+          "backfillMonths": {
+            "title": "Głębokość historii (miesiące)",
+            "description": "Jak daleko wstecz aplikacja indeksuje stare zaszyfrowane wiadomości. 0 indeksuje tylko nowe wiadomości. Domyślnie: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Limit historii na pokój (wiadomości)",
+            "description": "Aplikacja przestaje indeksować stare wiadomości pokoju po tej liczbie wiadomości albo na głębokości historii – zależnie od tego, co nastąpi wcześniej. 0 oznacza brak limitu. Domyślnie: 0. Nowe wiadomości są zawsze indeksowane."
+          },
+          "pageSize": {
+            "title": "Wiadomości na jedno żądanie historii",
+            "description": "Ile starych wiadomości aplikacja pobiera w każdym żądaniu, od 10 do 100. Domyślnie: 100. Większe strony zwiększają obciążenie serwera przy każdym żądaniu."
+          },
+          "pauseSeconds": {
+            "title": "Przerwa między żądaniami historii (sekundy)",
+            "description": "Jak długo aplikacja czeka między dwoma żądaniami podczas indeksowania starych zaszyfrowanych wiadomości. Domyślnie: 12. Niższe wartości zwiększają obciążenie serwera. Nadal obowiązuje limit żądań serwera."
+          },
+          "backoffMinSeconds": {
+            "title": "Minimalny czas oczekiwania przed ponowieniem (sekundy)",
+            "description": "Po przekroczeniu limitu żądań (429) lub błędzie serwera (5xx) aplikacja czeka losowy czas między połową tej wartości a jej pełnym czasem, zanim spróbuje ponownie. Po każdym nowym błędzie podwaja czas oczekiwania, aż do maksimum. Domyślnie: 10. Czas Retry-After z serwera ma zawsze pierwszeństwo."
+          },
+          "backoffMaxSeconds": {
+            "title": "Maksymalny czas oczekiwania przed ponowieniem (sekundy)",
+            "description": "Najdłuższy czas oczekiwania aplikacji przed ponowną próbą po błędach limitu żądań (429) lub serwera (5xx). Domyślnie: 600. Czas Retry-After z serwera ma zawsze pierwszeństwo."
+          }
+        }
       }
     },
     "sections": {
-      "uiPreview": "Podgląd interfejsu webowego"
+      "uiPreview": "Podgląd interfejsu webowego",
+      "localSearch": "Wyszukiwanie lokalne"
     }
   },
   "error": {

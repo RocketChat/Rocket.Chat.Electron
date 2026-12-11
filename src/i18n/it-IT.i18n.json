@@ -1,4 +1,7 @@
 {
+  "contextMenu": {
+    "viewImageAnimation": "Mostra animazione dell’immagine"
+  },
   "documentViewer": {
     "title": {
       "pdf": "Visualizzatore PDF",
@@ -9,6 +12,11 @@
   },
   "settings": {
     "options": {
+      "animatedImages": {
+        "title": "Riproduci automaticamente le immagini animate",
+        "description": "Riproduce le immagini animate GIF, APNG e WebP, inclusi gli avatar, in tutti gli spazi di lavoro. Se l’opzione è disattivata, le immagini rimangono visibili senza animazione. L’opzione non influisce sui video o sulle animazioni CSS.",
+        "hint": "Ricarica ogni spazio di lavoro per applicare la modifica alle immagini già caricate. Non serve riavviare l’app. Fai clic con il pulsante destro del mouse su un’immagine e scegli «Mostra animazione dell’immagine» per riprodurla in un’altra finestra. Le preferenze per le GIF dello spazio di lavoro restano valide."
+      },
       "resetWindowBounds": {
         "title": "Ripristina dimensioni e posizioni delle finestre",
         "description": "Dimentica dove erano posizionate l’app e le sue finestre. Ogni finestra si aprirà alla dimensione predefinita, centrata, la prossima volta che verrà mostrata."

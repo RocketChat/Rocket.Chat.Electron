@@ -14,7 +14,8 @@
     "copyLinkText": "Kopier lenketekst",
     "openLink": "Åpne lenken",
     "saveImageAs": "Lagre bildet som...",
-    "copyImage": "Kopier bildet"
+    "copyImage": "Kopier bildet",
+    "viewImageAnimation": "Vis bildeanimasjon"
   },
   "dialog": {
     "transparencyRestart": {
@@ -274,6 +275,11 @@
       "downloadsPercentage": {
         "title": "Nedlastingsprosentasje",
         "description": "Vis nedlastingsprogressprosenten i fanen."
+      },
+      "animatedImages": {
+        "title": "Spill av animerte bilder automatisk",
+        "description": "Spiller av GIF- og APNG-bilder og animerte WebP-bilder, inkludert profilbilder, i alle arbeidsområder. Når innstillingen er av, vises bildene uten animasjon. Innstillingen påvirker ikke videoer eller CSS-animasjoner.",
+        "hint": "Last inn hvert arbeidsområde på nytt for å bruke endringen på bilder som allerede er lastet inn. Du trenger ikke å starte appen på nytt. Høyreklikk på et bilde og velg «Vis bildeanimasjon» for å spille av animasjonen i et eget vindu. GIF-innstillingene for arbeidsområdet gjelder fortsatt."
       },
       "hardwareAcceleration": {
         "title": "Maskinvareakselerasjon",

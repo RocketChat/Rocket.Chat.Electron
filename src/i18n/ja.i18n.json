@@ -12,7 +12,8 @@
     "copyLinkAddress": "リンクURLをコピー",
     "copyLinkText": "リンクテキストをコピー",
     "openLink": "リンクを開く",
-    "saveImageAs": "画像を保存..."
+    "saveImageAs": "画像を保存...",
+    "viewImageAnimation": "画像のアニメーションを表示"
   },
   "dialog": {
     "transparencyRestart": {
@@ -131,6 +132,11 @@
   },
   "settings": {
     "options": {
+      "animatedImages": {
+        "title": "アニメーション画像を自動再生",
+        "description": "すべてのワークスペースで、アバターを含む GIF、APNG、アニメーション WebP 画像を再生します。オフにすると、画像は静止した状態で表示されます。動画や CSS アニメーションには影響しません。",
+        "hint": "読み込み済みの画像に変更を適用するには、各ワークスペースを再読み込みしてください。アプリの再起動は不要です。画像を右クリックして「画像のアニメーションを表示」を選ぶと、別のウィンドウで再生できます。ワークスペースの GIF 設定は引き続き適用されます。"
+      },
       "resetWindowBounds": {
         "title": "ウィンドウのサイズと位置をリセット",
         "description": "アプリとそのウィンドウの配置を忘れます。各ウィンドウは次回表示時に既定のサイズで中央に開きます。"

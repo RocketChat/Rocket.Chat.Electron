@@ -14,7 +14,8 @@
     "copyLinkText": "Copier le texte du lien",
     "openLink": "Ouvrir le lien",
     "saveImageAs": "Enregistrer l'image sous...",
-    "copyImage": "Copier l'image"
+    "copyImage": "Copier l'image",
+    "viewImageAnimation": "Voir l’animation de l’image"
   },
   "dialog": {
     "transparencyRestart": {
@@ -241,6 +242,11 @@
       "downloadsPercentage": {
         "title": "Pourcentage de téléchargement",
         "description": "Afficher le pourcentage de progression du téléchargement dans la barre d'onglets."
+      },
+      "animatedImages": {
+        "title": "Lire automatiquement les images animées",
+        "description": "Lit les images GIF, APNG et WebP animées, y compris les avatars, dans tous les espaces de travail. Si cette option est désactivée, les images restent visibles sans animation. Cette option ne concerne pas les vidéos ni les animations CSS.",
+        "hint": "Rechargez chaque espace de travail pour appliquer le changement aux images déjà chargées. Il n’est pas nécessaire de redémarrer l’application. Faites un clic droit sur une image, puis choisissez « Voir l’animation de l’image » pour la lire dans une autre fenêtre. Les préférences relatives aux GIF de chaque espace de travail continuent de s’appliquer."
       },
       "hardwareAcceleration": {
         "title": "Accélération matérielle",

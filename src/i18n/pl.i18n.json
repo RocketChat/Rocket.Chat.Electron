@@ -12,7 +12,8 @@
     "copyLinkAddress": "Kopiuj adres odnośnika",
     "copyLinkText": "Kopiuj tekst odnośnika",
     "openLink": "Otwórz odnośnik",
-    "saveImageAs": "Zapisz obraz jako..."
+    "saveImageAs": "Zapisz obraz jako...",
+    "viewImageAnimation": "Wyświetl animację obrazu"
   },
   "dialog": {
     "transparencyRestart": {
@@ -145,6 +146,11 @@
     "title": "Ustawienia",
     "general": "Ogólne",
     "options": {
+      "animatedImages": {
+        "title": "Automatycznie odtwarzaj animowane obrazy",
+        "description": "Odtwarza animowane obrazy GIF, APNG i WebP, w tym awatary, we wszystkich przestrzeniach roboczych. Po wyłączeniu tej opcji obrazy pozostają widoczne bez animacji. Opcja nie wpływa na filmy ani animacje CSS.",
+        "hint": "Odśwież każdą przestrzeń roboczą, aby zastosować zmianę do już wczytanych obrazów. Nie musisz ponownie uruchamiać aplikacji. Kliknij obraz prawym przyciskiem myszy i wybierz „Wyświetl animację obrazu”, aby odtworzyć ją w osobnym oknie. Ustawienia odtwarzania GIF-ów w danej przestrzeni roboczej nadal obowiązują."
+      },
       "resetWindowBounds": {
         "title": "Zresetuj rozmiary i położenie okien",
         "description": "Zapomina, gdzie znajdowały się aplikacja i jej okna. Każde okno otworzy się w domyślnym rozmiarze, wyśrodkowane, przy następnym wyświetleniu."

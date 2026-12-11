@@ -14,7 +14,8 @@
     "copyLinkText": "Hivatkozás szövegének másolása",
     "openLink": "Hivatkozás megnyitása",
     "saveImageAs": "Kép mentése másként…",
-    "copyImage": "Kép másolása"
+    "copyImage": "Kép másolása",
+    "viewImageAnimation": "Képanimáció megtekintése"
   },
   "dialog": {
     "transparencyRestart": {
@@ -267,6 +268,11 @@
       "downloadsPercentage": {
         "title": "Letöltés százaléka",
         "description": "A letöltés előrehaladási százalékának megjelenítése a lapok sávján."
+      },
+      "animatedImages": {
+        "title": "Animált képek automatikus lejátszása",
+        "description": "GIF- és APNG-képek, valamint animált WebP-képek lejátszása minden munkaterületen, beleértve a profilképeket is. Kikapcsolt állapotban a képek animáció nélkül jelennek meg. A beállítás nem vonatkozik a videókra és a CSS-animációkra.",
+        "hint": "Töltsd újra az egyes munkaterületeket, hogy a módosítás a már betöltött képekre is vonatkozzon. Nem kell újraindítanod az alkalmazást. Kattints jobb gombbal egy képre, és válaszd a „Képanimáció megtekintése” lehetőséget az animáció külön ablakban történő lejátszásához. A munkaterület GIF-beállításai továbbra is érvényesek."
       },
       "hardwareAcceleration": {
         "title": "Hardveres gyorsítás",

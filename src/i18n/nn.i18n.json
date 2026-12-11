@@ -1,4 +1,7 @@
 {
+  "contextMenu": {
+    "viewImageAnimation": "Vis biletanimasjon"
+  },
   "documentViewer": {
     "title": {
       "pdf": "PDF-vising",
@@ -9,6 +12,11 @@
   },
   "settings": {
     "options": {
+      "animatedImages": {
+        "title": "Spel av animerte bilete automatisk",
+        "description": "Spel av animerte GIF-, APNG- og WebP-bilete, inkludert profilbilete, i alle arbeidsområde. Når innstillinga er av, er bileta framleis synlege utan animasjon. Innstillinga påverkar ikkje videoar eller CSS-animasjonar.",
+        "hint": "Last inn kvart arbeidsområde på nytt for å bruke endringa på bilete som allereie er lasta inn. Du treng ikkje starte appen på nytt. Høgreklikk på eit bilete og vel «Vis biletanimasjon» for å spele animasjonen av i eit eige vindauge. GIF-innstillingane for arbeidsområdet gjeld framleis."
+      },
       "resetWindowBounds": {
         "title": "Nullstill vindaugsstorleikar og -posisjonar",
         "description": "Gløymer kvar appen og vindauga hennar var plasserte. Kvart vindauge opnar seg i standardstorleik, sentrert, neste gong det vert vist."

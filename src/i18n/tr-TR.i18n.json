@@ -12,7 +12,8 @@
     "copyLinkAddress": "Bağlantı adresini kopyala",
     "copyLinkText": "Bağlantı metnini kopyala",
     "openLink": "Bağlantıyı aç",
-    "saveImageAs": "Görseli farklı kaydet..."
+    "saveImageAs": "Görseli farklı kaydet...",
+    "viewImageAnimation": "Görsel animasyonunu görüntüle"
   },
   "dialog": {
     "transparencyRestart": {
@@ -133,6 +134,11 @@
     "title": "Ayarlar",
     "general": "Genel",
     "options": {
+      "animatedImages": {
+        "title": "Animasyonlu görselleri otomatik oynat",
+        "description": "Profil görselleri dahil GIF, APNG ve animasyonlu WebP görsellerini tüm çalışma alanlarında oynatır. Bu ayar kapalıyken görseller animasyonsuz olarak görünmeye devam eder. Ayar, videoları veya CSS animasyonlarını etkilemez.",
+        "hint": "Değişikliği önceden yüklenmiş görsellere uygulamak için her çalışma alanını yeniden yükleyin. Uygulamayı yeniden başlatmanız gerekmez. Animasyonu ayrı bir pencerede oynatmak için görsele sağ tıklayın ve “Görsel animasyonunu görüntüle” seçeneğini seçin. Çalışma alanının GIF tercihleri geçerliliğini korur."
+      },
       "resetWindowBounds": {
         "title": "Pencere boyutlarını ve konumlarını sıfırla",
         "description": "Uygulamanın ve pencerelerinin nereye yerleştirildiğini unutur. Her pencere bir sonraki gösterilişinde varsayılan boyutunda ve ortalanmış olarak açılır."

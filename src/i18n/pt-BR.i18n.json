@@ -790,7 +790,8 @@
     "noWorkspaces": "Adicione um workspace para usar o agente.",
     "empty": {
       "title": "O que você quer saber sobre {{workspace}}?",
-      "description": "Clique com o botão direito em uma mensagem e escolha Enviar para o agente, ou inicie uma nova conversa."
+      "description": "Clique com o botão direito em uma mensagem e escolha Enviar para o agente, ou inicie uma nova conversa.",
+      "continue": "Continuar daqui"
     },
     "roomStarterPrompts": {
       "summary": "Resuma o que foi dito aqui.",

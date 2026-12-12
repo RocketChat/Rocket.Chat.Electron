@@ -216,6 +216,64 @@ const type = (value: string) =>
     fireEvent.change(screen.getByLabelText('draft'), { target: { value } })
   );
 
+describe('AgentView conversations of the open room', () => {
+  const inRoom = (id: string, room: string, updatedAt: number) => ({
+    ...conversation(id, A),
+    place: { link: `${A}/${room}`, label: room },
+    updatedAt,
+  });
+
+  const renderInRoom = async (lastPath: string) => {
+    renderWithStore(<AgentView defaultWorkspaceUrl={A} />, {
+      preloadedState: {
+        servers: [
+          {
+            url: A,
+            title: 'A',
+            lastPath,
+            agentCredentials: { userId: 'u1', token: 'x', oauth: OAUTH },
+          },
+        ],
+      },
+    });
+    await settle(() =>
+      lists[A].resolve([
+        inRoom('oldest', 'channel/general', 1),
+        inRoom('older', 'channel/general', 2),
+        inRoom('newest', 'channel/general', 4),
+        inRoom('newer', 'channel/general', 3),
+        inRoom('thread', 'channel/general/thread/t1', 5),
+        conversation('nowhere', A),
+      ])
+    );
+  };
+  const offered = () =>
+    [
+      ...(screen
+        .queryByRole('group', { name: 'agent.empty.continue' })
+        ?.querySelectorAll('button') ?? []),
+    ].map(({ title }) => title);
+
+  it('offers the three latest of the room, and opens the one the user picks', async () => {
+    await renderInRoom(`${A}/channel/general`);
+    expect(offered()).toEqual(['newest', 'newer', 'older']);
+
+    await click('newer');
+    expect(screen.getByText('transcript newer')).toBeTruthy();
+    expect(offered()).toEqual([]);
+  });
+
+  it('tells a thread from its room', async () => {
+    await renderInRoom(`${A}/channel/general/thread/t1`);
+    expect(offered()).toEqual(['thread']);
+  });
+
+  it('offers nothing in a room without a conversation', async () => {
+    await renderInRoom(`${A}/channel/random`);
+    expect(offered()).toEqual([]);
+  });
+});
+
 describe('AgentView workspace access', () => {
   it('blocks the agent of a user without the access-mcp permission until a check passes', async () => {
     workspaceRefusals = ['access'];

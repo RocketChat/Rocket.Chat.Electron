@@ -45,6 +45,7 @@ import { CredentialsForm } from './CredentialsForm';
 import { ListTabs } from './ListTabs';
 import { mentionText } from './MentionPopup';
 import { useOpenView } from './OpenView';
+import { RelatedConversations } from './RelatedConversations';
 import { ResizeHandle, useDragWidth } from './ResizeHandle';
 import { supportedRuntimeMode } from './RuntimeModeMenu';
 import { SetupGuide } from './SetupGuide';
@@ -632,6 +633,12 @@ export const AgentView = ({
     if (isNarrow) setIsListOpen(false);
   };
 
+  const openConversation = (id: string) => {
+    setSelectedId(id);
+    setError(null);
+    closeListIfNarrow();
+  };
+
   const startNewConversation = () => {
     setSelectedId(null);
     setError(null);
@@ -981,11 +988,7 @@ export const AgentView = ({
       onSelectWorkspace={followsWorkspace ? undefined : selectWorkspace}
       conversations={shownConversations}
       selectedId={selectedId}
-      onSelect={(id) => {
-        setSelectedId(id);
-        setError(null);
-        closeListIfNarrow();
-      }}
+      onSelect={openConversation}
       onMenu={(id) =>
         invoke('agent/conversation-menu', id).catch((caught) =>
           setError(errorMessage(caught))
@@ -1121,6 +1124,11 @@ export const AgentView = ({
                     <StatesSubtitle>
                       {t('agent.empty.description')}
                     </StatesSubtitle>
+                    <RelatedConversations
+                      conversations={shownConversations}
+                      link={view?.link}
+                      onSelect={openConversation}
+                    />
                     {starterPrompts.length > 0 && (
                       <Box
                         display='flex'

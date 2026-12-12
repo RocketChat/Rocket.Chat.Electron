@@ -295,7 +295,9 @@ export const createAgentManager = ({
   getCommand: (
     provider: AgentProvider,
     runtimeMode: AgentRuntimeMode,
-    readFolders?: string[]
+    readFolders?: string[],
+    /** Nobody watches this session start, so it gets no tool that the user's setup allows. */
+    unattended?: boolean
   ) => Promise<AgentCommand>;
   getSettings?: () => AgentSettings;
   /** The user the credentials belong to, whom the agent addresses as "you". */
@@ -317,6 +319,8 @@ export const createAgentManager = ({
   const turns = new Set<string>();
   // Conversations whose session ends when its turn ends, because it started with old settings.
   const retiring = new Set<string>();
+  // Conversations whose running turn the app started by itself.
+  const unattended = new Set<string>();
 
   // The commands of each agent, from the last session that named them.
   const agentCommands = new Map<AgentProvider, AgentSkill[]>();
@@ -536,7 +540,8 @@ export const createAgentManager = ({
       command = await getCommand(
         provider,
         conversation.runtimeMode,
-        codeFolders.map(({ path: folder }) => folder)
+        codeFolders.map(({ path: folder }) => folder),
+        unattended.has(conversationId)
       );
       const credentials = await getCredentials(conversation.workspaceUrl);
       ({ userId } = credentials);
@@ -1125,7 +1130,11 @@ export const createAgentManager = ({
   };
 
   return {
-    prompt: async (conversationId: string, input: PromptInput) => {
+    prompt: async (
+      conversationId: string,
+      input: PromptInput,
+      options: { unattended?: boolean } = {}
+    ) => {
       // Refuse an image Claude cannot read before the turn shows.
       promptImages(input.images ?? []);
       // A second turn would take over the updates of the one in progress.
@@ -1133,10 +1142,16 @@ export const createAgentManager = ({
         throw new Error('The agent is still answering in this conversation.');
       }
       turns.add(conversationId);
+      if (options.unattended) {
+        unattended.add(conversationId);
+        // The user's next message starts a session with their own setup.
+        retiring.add(conversationId);
+      }
       try {
         return await runTurn(conversationId, input);
       } finally {
         turns.delete(conversationId);
+        unattended.delete(conversationId);
         if (retiring.delete(conversationId)) await close(conversationId);
       }
     },

@@ -74,6 +74,17 @@ export type AgentProviderSettings = {
 /** A folder of code on this computer that the agent can read, with what it holds in the user's words. */
 export type AgentCodeFolder = { path: string; about: string };
 
+/** A summary of what waits for the user, which the app asks an agent for each weekday. */
+export type AgentDailyBrief = {
+  enabled: boolean;
+  /** The local time to start, as HH:MM. */
+  time: string;
+  /** The workspace it reads; absent means the first one that the agent is connected to. */
+  workspaceUrl?: string;
+  /** When the user last changed these settings, so a time that already passed waits a day. */
+  since: number;
+};
+
 export type AgentSettings = {
   /** The folder where the agent runs; empty means the agent's own folder. */
   workingFolder: string;
@@ -83,6 +94,8 @@ export type AgentSettings = {
   aboutUser?: string;
   /** Whether the agent suggests the user's next message; it costs one more request for each answer. */
   suggestReplies?: boolean;
+  /** The morning brief; off when absent. */
+  dailyBrief?: AgentDailyBrief;
   /** The prompts a new conversation offers, one per entry; absent means the translated defaults. */
   starterPrompts?: string[];
   providers: Record<AgentProvider, AgentProviderSettings>;

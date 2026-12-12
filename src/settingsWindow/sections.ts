@@ -116,6 +116,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     settingKeys: [
       'settings.options.agentTodos',
       'settings.options.agentSuggestReplies',
+      'settings.options.agentDailyBrief',
       'settings.options.agentDefaultProvider',
       'settings.options.agentDefaultRuntimeMode',
       'settings.options.agentWorkingFolder',

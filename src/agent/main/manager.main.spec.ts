@@ -300,7 +300,9 @@ describe('createAgentManager', () => {
       crashOnOption = false,
       getAccountUser,
       getRoomName,
+      onCommand,
     }: {
+      onCommand?: (unattended?: boolean) => void;
       modes?: (mode: AgentRuntimeMode) => AcpModes;
       noModes?: boolean;
       crashOnOption?: boolean;
@@ -325,17 +327,20 @@ describe('createAgentManager', () => {
       }),
       emit: (event) => events.push(event),
       // Main-process specs run in Electron, so the fake agent runs on the Node from PATH, like npx.
-      getCommand: async (_provider, runtimeMode) => ({
-        command: 'node',
-        args: [
-          script,
-          log,
-          ...(noModes ? ['no-modes'] : []),
-          ...(crashOnOption ? ['crash-on-option'] : []),
-        ],
-        connect: (child, handlers) =>
-          connectAcp(child, handlers, modes(runtimeMode)),
-      }),
+      getCommand: async (_provider, runtimeMode, _folders, unattended) => {
+        onCommand?.(unattended);
+        return {
+          command: 'node',
+          args: [
+            script,
+            log,
+            ...(noModes ? ['no-modes'] : []),
+            ...(crashOnOption ? ['crash-on-option'] : []),
+          ],
+          connect: (child, handlers) =>
+            connectAcp(child, handlers, modes(runtimeMode)),
+        };
+      },
       getSettings: settings && (() => settings),
       getAccountUser,
       getRoomName,
@@ -471,6 +476,27 @@ describe('createAgentManager', () => {
       expect(first[0].text).toContain('call propose_message with the room');
       expect(command).toEqual([{ type: 'text', text: '/compact two' }]);
       expect(message[0].text).toContain(view.link);
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it('starts a new session for the message after a turn that the app started by itself', async () => {
+    const starts: (boolean | undefined)[] = [];
+    const { store, manager } = setup(undefined, {
+      onCommand: (unattended) => starts.push(unattended),
+    });
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Brief',
+      agent: 'claude',
+    });
+
+    try {
+      await manager.prompt(id, { text: 'one' }, { unattended: true });
+      await manager.prompt(id, { text: 'two' });
+      await manager.prompt(id, { text: 'three' });
+      expect(starts).toEqual([true, false]);
     } finally {
       await manager.closeAll();
     }

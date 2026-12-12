@@ -34,6 +34,7 @@ import { SettingGroupDivider } from '../../ui/components/SettingsView/features/S
 import { SettingGroupTitle } from '../../ui/components/SettingsView/features/SettingGroupTitle';
 import { ToggleField } from '../../ui/components/SettingsView/features/ToggleField';
 import { AgentCodeFolders } from './AgentCodeFolders';
+import { AgentDailyBriefField } from './AgentDailyBriefField';
 import { AgentProviderBlock } from './AgentProviderBlock';
 import { AgentWorkspaceAccess } from './AgentWorkspaceAccess';
 import { SettingText } from './SettingText';
@@ -142,6 +143,10 @@ export const AgentSection = () => {
           onChange={(event) =>
             change({ suggestReplies: event.currentTarget.checked })
           }
+        />
+        <AgentDailyBriefField
+          brief={settings.dailyBrief}
+          onChange={(dailyBrief) => change({ dailyBrief })}
         />
         <ToggleField
           id={draftToolId}

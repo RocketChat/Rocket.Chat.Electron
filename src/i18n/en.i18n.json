@@ -586,6 +586,12 @@
         "title": "Suggest replies",
         "description": "After an answer, show what you can ask next above the composer. Press Tab or click it to use it. Each suggestion uses one more request of your Claude account. Only Claude Code makes suggestions."
       },
+      "agentDailyBrief": {
+        "title": "Morning brief",
+        "description": "From Monday to Friday, start a conversation that lists what waits for you, and notify you when it is ready. When the app is closed at that time, it starts when you open the app. It only reads. It uses your agent plan each day, and Grok cannot make it.",
+        "time": "Brief time",
+        "workspace": "Brief workspace"
+      },
       "agentSkills": {
         "title": "Skills",
         "description": "Instructions that you run with / and their name in the message field. To add your own, make a folder with the name of the skill, and put a SKILL.md file with the instructions in it.",
@@ -1383,6 +1389,9 @@
       "dailyPriorities": "What waits for you today, and who asks",
       "incidentReview": "Timeline, cause and open items of the incident in this room",
       "weeklyUpdate": "Your work of the last seven days, as an update for your team"
+    },
+    "brief": {
+      "title": "Morning brief, {{date}}"
     },
     "linkChip": {
       "message": "Message in {{room}}",

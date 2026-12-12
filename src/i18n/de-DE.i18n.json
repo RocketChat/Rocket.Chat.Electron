@@ -592,6 +592,12 @@
         "title": "Antworten vorschlagen",
         "description": "Nach einer Antwort über dem Eingabefeld anzeigen, was Sie als Nächstes fragen können. Drücken Sie die Tabulatortaste oder klicken Sie darauf, um den Vorschlag zu verwenden. Jeder Vorschlag verbraucht eine weitere Anfrage Ihres Claude-Kontos. Nur Claude Code macht Vorschläge."
       },
+      "agentDailyBrief": {
+        "title": "Morgenüberblick",
+        "description": "Von Montag bis Freitag eine Unterhaltung starten, die auflistet, was auf dich wartet, und dich benachrichtigen, wenn sie fertig ist. Ist die App zu dieser Zeit geschlossen, startet sie beim Öffnen der App. Sie liest nur. Sie nutzt jeden Tag deinen Agenten-Tarif, und Grok kann sie nicht erstellen.",
+        "time": "Uhrzeit des Überblicks",
+        "workspace": "Arbeitsbereich des Überblicks"
+      },
       "agentSkills": {
         "title": "Skills",
         "description": "Anweisungen, die du im Nachrichtenfeld mit / und ihrem Namen ausführst. Für eigene Skills legst du einen Ordner mit dem Namen des Skills an und legst eine Datei SKILL.md mit den Anweisungen hinein.",
@@ -1393,6 +1399,9 @@
       "dailyPriorities": "Was heute auf dich wartet und wer fragt",
       "incidentReview": "Zeitverlauf, Ursache und offene Punkte des Vorfalls in diesem Raum",
       "weeklyUpdate": "Deine Arbeit der letzten sieben Tage, als Update für dein Team"
+    },
+    "brief": {
+      "title": "Morgenüberblick, {{date}}"
     },
     "linkChip": {
       "message": "Nachricht in {{room}}",

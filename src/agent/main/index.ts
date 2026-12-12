@@ -9,6 +9,7 @@ import {
   dialog,
   Menu,
   nativeImage,
+  net,
   Notification,
   safeStorage,
   shell,
@@ -51,6 +52,7 @@ import {
   withoutConversation,
 } from './activity';
 import { authHeaders, loginHeaders } from './auth';
+import { BRIEF_PROMPT, briefProvider, isBriefDue } from './brief';
 import {
   checkClaudeCode,
   installClaudeCode,
@@ -254,7 +256,8 @@ const agentSettings = () => select(({ agentSettings }) => agentSettings);
 const agentCommand = async (
   provider: AgentProvider,
   runtimeMode: AgentRuntimeMode,
-  readFolders?: string[]
+  readFolders?: string[],
+  unattended = false
 ): Promise<AgentCommand> => {
   const custom = process.env.ROCKETCHAT_DESKTOP_AGENT_COMMAND;
   if (custom) {
@@ -267,7 +270,13 @@ const agentCommand = async (
       `${AGENT_PROVIDER_NAMES[provider]} is turned off in Settings > Agent.`
     );
   }
-  return providerCommand(provider, settings, runtimeMode, readFolders);
+  // The user's own setup can let a tool run without a question, and nobody watches this one.
+  return providerCommand(
+    provider,
+    unattended ? { ...settings, userSetup: false } : settings,
+    runtimeMode,
+    readFolders
+  );
 };
 
 let store: AgentStore | undefined;
@@ -281,6 +290,8 @@ const lastStatuses = new Map<string, AgentStatus>();
 let activity: AgentActivity = {};
 const UNREAD_KEY = 'unreadConversations';
 const RECENT_SKILLS_KEY = 'recentSkills';
+const LAST_BRIEF_KEY = 'lastDailyBrief';
+const BRIEF_CHECK_MS = 60_000;
 
 const publishActivity = (next: AgentActivity) => {
   if (next === activity) return;
@@ -421,6 +432,51 @@ const getManager = () => {
 
 const skillsFolder = () =>
   path.join(app.getPath('userData'), 'agent', 'skills');
+
+let isStartingBrief = false;
+
+/** Starts the morning brief when it is due. It can only read; what it proposes waits for the user. */
+const startDueBrief = async () => {
+  const settings = agentSettings();
+  const { dailyBrief } = settings;
+  if (!dailyBrief?.enabled || !isAgentEnabled() || isStartingBrief) return;
+  const lastRun = getStore().getSetting<number>(LAST_BRIEF_KEY) ?? 0;
+  if (!isBriefDue(dailyBrief, lastRun, new Date()) || !net.isOnline()) return;
+  const agent = briefProvider(settings);
+  const workspaceUrl = select(({ servers }) =>
+    servers.filter(({ agentCredentials }) => agentCredentials?.oauth)
+  ).find(
+    ({ url }) => !dailyBrief.workspaceUrl || url === dailyBrief.workspaceUrl
+  )?.url;
+  if (!agent || !workspaceUrl) return;
+  isStartingBrief = true;
+  try {
+    // It fails while the workspace still loads or is logged out, and the next check tries again.
+    const { userId } = await readCredentials(workspaceUrl);
+    const skill = await skillOf(BRIEF_PROMPT, skillsFolder());
+    getStore().setSetting(LAST_BRIEF_KEY, Date.now());
+    const { id } = getStore().createConversation({
+      workspaceUrl,
+      userId,
+      title: i18next.t('agent.brief.title', {
+        date: new Intl.DateTimeFormat(i18next.language, {
+          day: 'numeric',
+          month: 'short',
+        }).format(new Date()),
+      }),
+      agent,
+    });
+    sendToViews('agent/event', { type: 'updated', conversationId: id });
+    // The conversation shows a failure of the agent itself.
+    getManager()
+      .prompt(id, { text: BRIEF_PROMPT, skill }, { unattended: true })
+      .catch(() => undefined);
+  } catch (error) {
+    loggers.ui.debug('The morning brief waits for the workspace:', error);
+  } finally {
+    isStartingBrief = false;
+  }
+};
 
 const requireEnabled = () => {
   if (!isAgentEnabled()) throw new Error('The agent needs Developer Mode.');
@@ -1218,9 +1274,12 @@ export const setupAgent = () => {
     }
   );
 
+  const briefTimer = setInterval(() => void startDueBrief(), BRIEF_CHECK_MS);
+
   // A quit that a window cancels fires before-quit again, so this waits for the quit to happen.
   app.once('will-quit', () => {
     isQuitting = true;
+    clearInterval(briefTimer);
     // The store closes once the agents are stopped; an entry that comes later is repaired at the next start.
     void Promise.resolve(manager?.closeAll()).finally(() => store?.close());
   });

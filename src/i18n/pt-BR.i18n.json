@@ -421,6 +421,12 @@
         "title": "Sugerir respostas",
         "description": "Depois de uma resposta, mostrar acima do campo de texto o que você pode perguntar em seguida. Pressione Tab ou clique para usar. Cada sugestão usa mais uma solicitação da sua conta Claude. Só o Claude Code faz sugestões."
       },
+      "agentDailyBrief": {
+        "title": "Resumo da manhã",
+        "description": "De segunda a sexta, iniciar uma conversa que lista o que espera por você e avisar quando estiver pronta. Se o aplicativo estiver fechado nesse horário, ela começa quando você o abrir. Ela só lê. Ela usa o seu plano do agente todos os dias, e o Grok não pode criá-la.",
+        "time": "Horário do resumo",
+        "workspace": "Workspace do resumo"
+      },
       "agentSkills": {
         "title": "Habilidades",
         "description": "Instruções que você executa com / e o nome delas no campo de mensagem. Para adicionar as suas, crie uma pasta com o nome da habilidade e coloque nela um arquivo SKILL.md com as instruções.",
@@ -1015,6 +1021,9 @@
       "dailyPriorities": "O que espera por você hoje e quem está pedindo",
       "incidentReview": "Linha do tempo, causa e pendências do incidente nesta sala",
       "weeklyUpdate": "O seu trabalho dos últimos sete dias, como um resumo para a equipe"
+    },
+    "brief": {
+      "title": "Resumo da manhã, {{date}}"
     },
     "linkChip": {
       "message": "Mensagem em {{room}}",

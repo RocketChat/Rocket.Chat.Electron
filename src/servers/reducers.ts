@@ -1,6 +1,7 @@
 /* eslint-disable complexity */
 import type { Reducer } from 'redux';
 
+import { AGENT_CREDENTIALS_SAVED } from '../agent/common';
 import { APP_SETTINGS_LOADED } from '../app/actions';
 import { DEEP_LINKS_SERVER_ADDED } from '../deepLinks/actions';
 import { OUTLOOK_CALENDAR_SAVE_CREDENTIALS } from '../outlookCalendar/actions';
@@ -54,6 +55,7 @@ type ServersActionTypes =
   | ActionOf<typeof ADD_SERVER_VIEW_SERVER_ADDED>
   | ActionOf<typeof DEEP_LINKS_SERVER_ADDED>
   | ActionOf<typeof SERVERS_LOADED>
+  | ActionOf<typeof AGENT_CREDENTIALS_SAVED>
   | ActionOf<typeof SIDE_BAR_REMOVE_SERVER_CLICKED>
   | ActionOf<typeof SIDE_BAR_SERVERS_SORTED>
   | ActionOf<typeof WEBVIEW_DID_NAVIGATE>
@@ -357,6 +359,11 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
     case WEBVIEW_ATTACHED: {
       const { url, webContentsId } = action.payload;
       return update(state, { url, webContentsId });
+    }
+
+    case AGENT_CREDENTIALS_SAVED: {
+      const { url, agentCredentials } = action.payload;
+      return update(state, { url, agentCredentials });
     }
 
     case OUTLOOK_CALENDAR_SAVE_CREDENTIALS: {

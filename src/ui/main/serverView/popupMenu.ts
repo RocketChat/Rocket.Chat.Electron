@@ -6,12 +6,16 @@ import type {
 import { clipboard, Menu } from 'electron';
 import i18next from 'i18next';
 
+import { linkForContextMenu } from '../../../agent/common';
+import { handOffToAgent, isAgentEnabled } from '../../../agent/main/views';
 import { isProtocolAllowed } from '../../../navigation/main';
+import { findMessageIdAt } from '../../../servers/main/messageAt';
 import {
   SPELL_CHECKING_LANGUAGE_TOGGLED,
   SPELL_CHECKING_TOGGLED,
 } from '../../../spellChecking/actions';
-import { dispatch } from '../../../store';
+import { dispatch, select } from '../../../store';
+import { createTodoMenuTemplate } from '../../../todos/main/contextMenu';
 import { openExternal } from '../../../utils/browserLauncher';
 
 const t = i18next.t.bind(i18next);
@@ -163,6 +167,51 @@ const createLinkMenuTemplate = (
       ]
     : [];
 
+const createAgentMenuTemplate = (
+  serverViewWebContents: WebContents,
+  { x, y, linkURL, selectionText }: ContextMenuParams
+): MenuItemConstructorOptions[] => {
+  if (!isAgentEnabled()) return [];
+  const workspaceUrl = select(({ servers }) =>
+    servers.find(
+      ({ webContentsId }) => webContentsId === serverViewWebContents.id
+    )
+  )?.url;
+  if (!workspaceUrl) return [];
+  // The prompt waits in the composer, so the user can change it before it goes out.
+  const send = (prompt?: string) => async () => {
+    const messageId = await findMessageIdAt(serverViewWebContents, x, y);
+    handOffToAgent({
+      workspaceUrl,
+      links: [
+        linkForContextMenu({
+          pageUrl: serverViewWebContents.getURL(),
+          messageId,
+          linkUrl: linkURL,
+        }),
+      ],
+      quote: selectionText.trim() || undefined,
+      prompt,
+    });
+  };
+  return [
+    {
+      label: t('contextMenu.sendToAgent'),
+      submenu: [
+        { label: t('contextMenu.agent.ask'), click: send() },
+        {
+          label: t('contextMenu.agent.summarize'),
+          click: send(t('contextMenu.agent.summarizePrompt')),
+        },
+        {
+          label: t('contextMenu.agent.reply'),
+          click: send(t('contextMenu.agent.replyPrompt')),
+        },
+      ],
+    },
+  ];
+};
+
 const createDefaultMenuTemplate = (
   _serverViewWebContents: WebContents,
   {
@@ -219,10 +268,18 @@ const createDefaultMenuTemplate = (
 export const createPopupMenuForServerView = (
   serverViewWebContents: WebContents,
   params: ContextMenuParams
-): Menu =>
-  Menu.buildFromTemplate([
+): Menu => {
+  const messageActions = [
+    ...createAgentMenuTemplate(serverViewWebContents, params),
+    ...createTodoMenuTemplate(serverViewWebContents, params),
+  ];
+  return Menu.buildFromTemplate([
     ...createSpellCheckingMenuTemplate(serverViewWebContents, params),
     ...createImageMenuTemplate(serverViewWebContents, params),
     ...createLinkMenuTemplate(serverViewWebContents, params),
+    ...(messageActions.length > 0
+      ? [...messageActions, { type: 'separator' as const }]
+      : []),
     ...createDefaultMenuTemplate(serverViewWebContents, params),
   ]);
+};

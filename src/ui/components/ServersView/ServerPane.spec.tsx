@@ -316,6 +316,35 @@ describe('ServerPane', () => {
     expect(input).toHaveFocus();
   });
 
+  it('gives the keyboard to the workspace when the window gets the focus, unless the user types in the app', () => {
+    render(
+      <Provider store={makeStore()}>
+        <ServerPane
+          lastPath={undefined}
+          serverUrl='https://open.rocket.chat'
+          isSelected
+          isFailed={false}
+          isSupported
+          title='Community'
+        />
+        <textarea aria-label='composer' />
+      </Provider>
+    );
+    mockWebviewFns.focus.mockClear();
+
+    act(() => {
+      screen.getByRole('textbox', { name: 'composer' }).focus();
+      window.dispatchEvent(new Event('focus'));
+    });
+    expect(mockWebviewFns.focus).not.toHaveBeenCalled();
+
+    act(() => {
+      screen.getByRole('textbox', { name: 'composer' }).blur();
+      window.dispatchEvent(new Event('focus'));
+    });
+    expect(mockWebviewFns.focus).toHaveBeenCalledTimes(1);
+  });
+
   it('does not open the find bar for an unselected pane', () => {
     render(
       <Provider store={makeStore()}>

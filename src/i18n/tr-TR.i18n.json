@@ -1,4 +1,18 @@
 {
+  "Collapse": "Daralt",
+  "Expand": "Genişlet",
+  "Failed_to_copy": "Kopyalama başarısız",
+  "Go_to_href": "Git: {{href}}",
+  "Highlighted_chosen_word": "Seçilen kelime vurgulandı",
+  "Mentions_all_room_members": "Odadaki tüm üyelerden bahseder",
+  "Mentions_channel": "Kanaldan bahseder",
+  "Mentions_online_room_members": "Çevrimiçi oda üyelerinden bahseder",
+  "Not_in_channel": "Kanalda değil",
+  "Results": "Sonuçlar",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler gizli. Göstermek için etkinleştirin.",
+  "Suggestion_from_recent_messages": "Son mesajlardan öneri",
+  "Unavailable_in_encrypted_channels": "Şifreli kanallarda kullanılamaz",
+  "Upload_failed": "Yükleme başarısız",
   "contextMenu": {
     "cut": "Kes",
     "copy": "Kopyala",
@@ -431,5 +445,17 @@
   },
   "notifications": {
     "reply": "Yanıtla"
-  }
+  },
+  "Avatar": "Avatar",
+  "Local_Time": "Yerel Zaman",
+  "Username": "Kullanıcı adı",
+  "Full_profile": "Tam profil",
+  "Loading": "Yükleniyor",
+  "Room_roles": "Oda rolleri",
+  "User_card": "Kullanıcı kartı",
+  "User_card_actions": "Kullanıcı kartı işlemleri",
+  "Workspace_roles": "Çalışma alanı rolleri",
+  "Copied": "Kopyalandı",
+  "Copy": "Kopyala",
+  "No_results_found": "Sonuç bulunamadı"
 }

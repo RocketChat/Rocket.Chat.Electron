@@ -1,9 +1,32 @@
 import type { AnyAction } from 'redux';
 
+import type {
+  AgentConversation,
+  AgentConversationMatch,
+  AgentEntry,
+  AgentHandOff,
+  AgentConfigOption,
+  AgentDraftMode,
+  AgentImageResolution,
+  AgentMention,
+  AgentMessageTools,
+  AgentOAuthConsent,
+  AgentUserCard,
+  AgentPanelEvent,
+  AgentPromptInput,
+  AgentProvider,
+  AgentProviderDetails,
+  AgentProviderStatus,
+  AgentRuntimeMode,
+  AgentSetupProblem,
+  AgentSkill,
+  AgentWorkspaceRefusal,
+} from '../agent/common';
 import type { Download } from '../downloads/common';
 import type { OutlookEventsResponse } from '../outlookCalendar/type';
 import type { MediaCaptureState, Server } from '../servers/common';
 import type { TelephonyDiagnostics } from '../telephony/diagnostics';
+import type { NamedList, NewTodo, Todo, TodoChanges } from '../todos/common';
 import type {
   UiPreviewHistoryResult,
   UiPreviewResult,
@@ -84,6 +107,162 @@ type ChannelToArgsMap = {
   'outlook-calendar/has-credentials': () => boolean;
   'outlook-calendar/clear-credentials': () => void;
   'outlook-calendar/set-user-token': (token: string, userId: string) => void;
+  'agent/list-conversations': (workspaceUrl?: string) => AgentConversation[];
+  'agent/search-conversations': (
+    workspaceUrl: string,
+    term: string
+  ) => AgentConversationMatch[];
+  'agent/create-conversation': (
+    workspaceUrl: string,
+    title: string,
+    provider: AgentProvider,
+    runtimeMode: AgentRuntimeMode,
+    messageTools: AgentMessageTools
+  ) => AgentConversation;
+  'agent/set-runtime-mode': (
+    conversationId: string,
+    runtimeMode: AgentRuntimeMode
+  ) => void;
+  'agent/set-message-tools': (
+    conversationId: string,
+    messageTools: AgentMessageTools
+  ) => void;
+  'agent/provider-status': (refresh?: boolean) => AgentProviderStatus[];
+  'agent/provider-details': (provider: AgentProvider) => AgentProviderDetails;
+  'agent/last-provider-details': (
+    provider: AgentProvider
+  ) => AgentProviderDetails | null;
+  'agent/conversation-menu': (conversationId: string) => void;
+  'agent/rename-conversation': (conversationId: string, title: string) => void;
+  /** The conversation a view shows to the user, or null while the view is hidden. */
+  'agent/view-conversation': (conversationId: string | null) => void;
+  'agent/get-entries': (conversationId: string) => AgentEntry[];
+  'agent/prompt': (
+    conversationId: string,
+    input: AgentPromptInput
+  ) => { ok: true } | { ok: false; error: string };
+  /** The skills that `/` offers in the composer, then the commands of the conversation's agent. */
+  'agent/list-skills': (conversationId: string | null) => AgentSkill[];
+  /** Shows the folder where the user keeps their own skills. */
+  'agent/open-skills-folder': () => void;
+  'agent/search-mentions': (
+    workspaceUrl: string,
+    kind: AgentMention['kind'],
+    term: string
+  ) => AgentMention[];
+  /** The name of the open direct message or omnichannel room; null when unknown. */
+  'agent/view-label': (workspaceUrl: string, link: string) => string | null;
+  'agent/mention-avatar': (
+    workspaceUrl: string,
+    mention: AgentMention
+  ) => string | null;
+  /**
+   * The token's user, who writes the prompts, with the avatar as a data URL.
+   * `realNames` is true when the workspace shows people by their full name.
+   * `hour12` is the clock that the user chose in the workspace, if any.
+   */
+  'agent/account-user': (workspaceUrl: string) => {
+    username: string;
+    name?: string;
+    avatar: string | null;
+    realNames: boolean;
+    hour12?: boolean;
+  } | null;
+  'agent/user-card': (
+    conversationId: string,
+    username: string
+  ) => AgentUserCard | null;
+  'agent/stored-user-card': (
+    conversationId: string,
+    username: string
+  ) => AgentUserCard | null;
+  'agent/seen-people': (
+    conversationId: string
+  ) => { username: string; name?: string }[];
+  'agent/get-config': (provider: AgentProvider) => AgentConfigOption[];
+  'agent/set-config': (
+    provider: AgentProvider,
+    configId: string,
+    value: string
+  ) => AgentConfigOption[];
+  'agent/cancel': (conversationId: string) => void;
+  'agent/respond-to-permission': (
+    conversationId: string,
+    requestId: string,
+    optionId: string | null
+  ) => void;
+  /** Puts a text on a proposal card for a room; nothing is sent. */
+  'agent/propose-text': (
+    conversationId: string,
+    roomId: string,
+    text: string
+  ) => void;
+  'agent/send-proposal': (
+    conversationId: string,
+    proposalId: string,
+    text: string
+  ) => void;
+  'agent/draft-proposal': (
+    conversationId: string,
+    proposalId: string,
+    text: string,
+    mode: AgentDraftMode
+  ) => { conflict: string } | null;
+  'agent/check-setup': () => AgentSetupProblem | null;
+  'agent/install-claude-code': () => { ok: boolean; output: string };
+  'agent/open-claude-login': () => void;
+  /** Asks the user for a folder; null when they cancel. */
+  'agent/choose-folder': () => string | null;
+  'agent/has-credentials': (workspaceUrl: string) => boolean;
+  'agent/account-mismatch': (
+    workspaceUrl: string
+  ) => { agentUsername: string | null } | null;
+  /** Why the workspace refuses the agent of the saved token; null when it lets it in. */
+  'agent/workspace-access': (
+    workspaceUrl: string
+  ) => AgentWorkspaceRefusal | null;
+  /** Registers the agent as an OAuth client and reads what the consent shows. */
+  'agent/oauth-consent': (
+    workspaceUrl: string
+  ) => { ok: true; consent: AgentOAuthConsent } | { ok: false; error: string };
+  /** Gives the consent the user gave in the agent view and saves the token. */
+  'agent/connect-oauth': (
+    workspaceUrl: string
+  ) => { ok: true } | { ok: false; error: string };
+  /** Deletes the agent's authorization for the workspace from this computer. */
+  'agent/revoke-access': (workspaceUrl: string) => void;
+  'agent/event': (event: AgentPanelEvent) => void;
+  'agent/hand-off': (handOff: AgentHandOff) => void;
+  'agent/attach-view': () => AgentHandOff | null;
+  'agent/resolve-image': (
+    conversationId: string,
+    src: string,
+    approved: boolean
+  ) => AgentImageResolution;
+  'agent/save-image': (dataUrl: string, name: string) => boolean;
+  /** A link clicked in an answer: a workspace link opens in that workspace's view. */
+  'agent/open-link': (href: string) => void;
+  /** The To-do items of all workspaces. */
+  'todos/list': () => Todo[];
+  /** The lists the user made, by name. */
+  'todos/lists': () => NamedList[];
+  /** Makes a list, or renames the list with this ID. A name in use gives the list that has it. */
+  'todos/save-list': (id: string | null, name: string) => NamedList | null;
+  /** Removes the list; its items go back to the Inbox. */
+  'todos/remove-list': (id: string) => void;
+  'todos/add': (todo: Omit<NewTodo, 'createdBy'>) => Todo;
+  /** Null when the item no longer exists. */
+  'todos/update': (id: string, changes: TodoChanges) => Todo | null;
+  'todos/remove': (id: string) => void;
+  /** Shows the item's message in its workspace. */
+  'todos/open': (id: string) => void;
+  'agent/image-context-menu': (
+    dataUrl: string,
+    name: string,
+    x: number,
+    y: number,
+    svgAsPng: string | null
+  ) => void;
   'browser/open-url': (url: string) => void;
   'document-viewer/open-window': (
     url: string,

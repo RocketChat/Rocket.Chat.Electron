@@ -1,5 +1,7 @@
 import { app, dialog } from 'electron';
 
+import { setupAgent } from './agent/main';
+import { startAgentWindowHandler } from './agentWindow/ipc';
 import {
   performElectronStartup,
   setupApp,
@@ -67,6 +69,7 @@ import {
   setupTelephonyGlobalShortcut,
   setupTelephonyProtocolHandlers,
 } from './telephony/main';
+import { setupTodos } from './todos/main';
 import { handleCertificatesManager } from './ui/components/CertificatesManager/main';
 import dock from './ui/main/dock';
 import menuBar from './ui/main/menuBar';
@@ -162,6 +165,8 @@ const start = async (): Promise<void> => {
   startOutlookCalendarUrlHandler();
   attachGuestWebContentsEvents();
   setupUiPreviewIpc();
+  // The root window reads the To-do count as soon as it shows.
+  setupTodos();
   await showRootWindow();
 
   watchMachineTheme();
@@ -186,6 +191,8 @@ const start = async (): Promise<void> => {
   setupPowerMonitor();
   await setupUpdates();
   setupDownloads();
+  setupAgent();
+  startAgentWindowHandler();
   handleCertificatesManager();
 
   dock.setUp();

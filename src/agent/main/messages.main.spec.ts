@@ -1,0 +1,487 @@
+import type { AgentProposal } from '../common';
+import type { DraftView } from './messages';
+import {
+  createMessageTools,
+  newMessageId,
+  resolveDestination,
+  roomNameOf,
+  saveDraft,
+  sendMessage,
+} from './messages';
+
+const credentials = {
+  workspaceUrl: 'https://chat.example.com',
+  userId: 'U',
+  token: 'T',
+  fileToken: 'F',
+};
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+
+type Route = (url: URL, body: unknown) => Response;
+
+/** A workspace with the given routes; it records each call and its JSON body. */
+const workspace = (routes: Record<string, Route>) => {
+  const calls: { route: string; url: URL; body: unknown; init: RequestInit }[] =
+    [];
+  const fetchImpl = (async (url: URL, init: RequestInit) => {
+    const route = url.pathname.replace('/api/v1/', '');
+    const body = init.body ? JSON.parse(String(init.body)) : undefined;
+    calls.push({ route, url, body, init });
+    return routes[route]?.(url, body) ?? json({ success: false }, 404);
+  }) as unknown as typeof fetch;
+  return { fetchImpl, calls };
+};
+
+const general = {
+  rid: 'GENERAL',
+  t: 'c',
+  name: 'general',
+  fname: 'General',
+};
+
+const view = (left = false, shown = left): DraftView & { log: string[] } => {
+  const log: string[] = [];
+  return {
+    log,
+    shows: jest.fn(() => shown),
+    leaveRoom: jest.fn(async (links: string[], key: string) => {
+      log.push(`leave ${links.join(' ')} ${key}`);
+      return left;
+    }),
+    open: jest.fn(async (link: string) => {
+      log.push(`open ${link}`);
+    }),
+  };
+};
+
+describe('newMessageId', () => {
+  it('makes IDs in the form of Rocket.Chat message IDs', () => {
+    expect(newMessageId()).toMatch(/^[2-9A-Za-z]{17}$/);
+    expect(newMessageId()).not.toBe(newMessageId());
+  });
+});
+
+describe('resolveDestination', () => {
+  it('names the room as the workspace names it', async () => {
+    const { fetchImpl, calls } = workspace({
+      'subscriptions.getOne': () => json({ subscription: general }),
+    });
+
+    await expect(
+      resolveDestination(credentials, { roomId: 'GENERAL' }, fetchImpl)
+    ).resolves.toEqual({
+      rid: 'GENERAL',
+      room: { name: 'General', slug: 'general', type: 'c' },
+    });
+    expect(calls[0].init.headers).toEqual({ authorization: 'Bearer T' });
+    expect(calls[0].init.redirect).toBe('error');
+  });
+
+  it('refuses a room the user is not a member of', async () => {
+    const { fetchImpl } = workspace({
+      'subscriptions.getOne': () => json({ subscription: null }),
+    });
+
+    await expect(
+      resolveDestination(credentials, { roomId: 'OTHER' }, fetchImpl)
+    ).rejects.toThrow('not a member');
+  });
+
+  it('takes the thread of a reply, and refuses a thread of another room', async () => {
+    const messages: Record<string, unknown> = {
+      reply: { _id: 'reply', rid: 'GENERAL', tmid: 'root', msg: 'ok' },
+      root: { _id: 'root', rid: 'GENERAL', msg: 'Can we ship   4.20?' },
+      elsewhere: { _id: 'elsewhere', rid: 'RANDOM', msg: 'hi' },
+    };
+    const { fetchImpl } = workspace({
+      'subscriptions.getOne': () => json({ subscription: general }),
+      'chat.getMessage': (url) =>
+        json({ message: messages[url.searchParams.get('msgId') ?? ''] }),
+    });
+
+    await expect(
+      resolveDestination(
+        credentials,
+        { roomId: 'GENERAL', threadId: 'reply' },
+        fetchImpl
+      )
+    ).resolves.toMatchObject({ tmid: 'root', thread: 'Can we ship 4.20?' });
+    await expect(
+      resolveDestination(
+        credentials,
+        { roomId: 'GENERAL', threadId: 'elsewhere' },
+        fetchImpl
+      )
+    ).rejects.toThrow('not in this room');
+  });
+});
+
+describe('roomNameOf', () => {
+  it('names a room by its title, a room the user is not in by nothing', async () => {
+    const { fetchImpl } = workspace({
+      'subscriptions.getOne': (url) =>
+        json({
+          subscription:
+            url.searchParams.get('roomId') === 'GENERAL' ? general : null,
+        }),
+    });
+
+    await expect(roomNameOf(credentials, 'GENERAL', fetchImpl)).resolves.toBe(
+      'General'
+    );
+    await expect(roomNameOf(credentials, 'OTHER', fetchImpl)).resolves.toBe(
+      null
+    );
+  });
+});
+
+describe('sendMessage', () => {
+  const destination = {
+    rid: 'GENERAL',
+    tmid: 'root',
+    room: { name: 'general', slug: 'general', type: 'c' },
+  };
+
+  it('posts with the proposal message ID and links the message', async () => {
+    const { fetchImpl, calls } = workspace({
+      'chat.sendMessage': () => json({ success: true }),
+    });
+
+    await expect(
+      sendMessage(
+        credentials,
+        { ...destination, messageId: 'M1', text: 'Hello' },
+        fetchImpl
+      )
+    ).resolves.toEqual({
+      link: 'https://chat.example.com/channel/general/thread/root?msg=M1',
+      text: 'Hello',
+    });
+    expect(calls[0].body).toEqual({
+      message: { _id: 'M1', rid: 'GENERAL', tmid: 'root', msg: 'Hello' },
+    });
+  });
+
+  it('treats a failed answer as sent when the message is there, with the text it has', async () => {
+    // The first send landed; the user edited the text before the retry, which core skips.
+    const { fetchImpl } = workspace({
+      'chat.sendMessage': () => json({ success: false, error: 'lost' }, 400),
+      'chat.getMessage': () =>
+        json({
+          message: { _id: 'M1', rid: 'GENERAL', tmid: 'root', msg: 'Hello' },
+        }),
+    });
+
+    await expect(
+      sendMessage(
+        credentials,
+        { ...destination, messageId: 'M1', text: 'Hello, edited' },
+        fetchImpl
+      )
+    ).resolves.toEqual({
+      link: 'https://chat.example.com/channel/general/thread/root?msg=M1',
+      text: 'Hello',
+    });
+  });
+
+  it('links a discussion by its name, not by its title', async () => {
+    const { fetchImpl } = workspace({
+      'chat.sendMessage': () => json({ success: true }),
+    });
+
+    await expect(
+      sendMessage(
+        credentials,
+        {
+          rid: 'DISC',
+          room: { name: 'Release plan', slug: 'xR4nd0m', type: 'p' },
+          messageId: 'M1',
+          text: 'Hello',
+        },
+        fetchImpl
+      )
+    ).resolves.toMatchObject({
+      link: 'https://chat.example.com/group/xR4nd0m?msg=M1',
+    });
+  });
+
+  it("gives the workspace's error when the message is not there", async () => {
+    const { fetchImpl } = workspace({
+      'chat.sendMessage': () =>
+        json({ success: false, error: 'Not allowed [error-not-allowed]' }, 400),
+    });
+
+    await expect(
+      sendMessage(
+        credentials,
+        { ...destination, messageId: 'M1', text: 'Hello' },
+        fetchImpl
+      )
+    ).rejects.toThrow('Not allowed');
+  });
+});
+
+describe('saveDraft', () => {
+  const destination = {
+    rid: 'GENERAL',
+    room: { name: 'general', slug: 'general', type: 'c' },
+  };
+  const withDraft = (draft?: string) =>
+    workspace({
+      'subscriptions.getOne': () =>
+        json({ subscription: { ...general, draft } }),
+      'rooms.saveDraft': () => json({ success: true }),
+    });
+
+  it('leaves the open room before it reads the draft, then opens the room', async () => {
+    const { fetchImpl, calls } = withDraft(undefined);
+    const draftView = view(true);
+
+    await expect(
+      saveDraft(
+        credentials,
+        {
+          ...destination,
+          text: 'Hello',
+          mode: 'ask',
+          view: draftView,
+          openAfter: false,
+        },
+        fetchImpl
+      )
+    ).resolves.toEqual({ link: 'https://chat.example.com/channel/general' });
+    expect(draftView.log).toEqual([
+      'leave https://chat.example.com/channel/general messagebox_GENERAL',
+      'open https://chat.example.com/channel/general',
+    ]);
+    expect(calls.map(({ route }) => route)).toEqual([
+      'subscriptions.getOne',
+      'rooms.saveDraft',
+    ]);
+    expect(calls[1].body).toEqual({ rid: 'GENERAL', draft: 'Hello' });
+  });
+
+  it('checks both links of a direct message, by its ID and by the user name', async () => {
+    const { fetchImpl } = withDraft(undefined);
+    const draftView = view(true);
+
+    await saveDraft(
+      credentials,
+      {
+        rid: 'RID',
+        room: { name: 'Bob', slug: 'bob', type: 'd' },
+        text: 'Hello',
+        mode: 'ask',
+        view: draftView,
+        openAfter: false,
+      },
+      fetchImpl
+    );
+
+    expect(draftView.log[0]).toBe(
+      'leave https://chat.example.com/direct/RID https://chat.example.com/direct/bob messagebox_RID'
+    );
+  });
+
+  it("returns the user's other draft and keeps it", async () => {
+    const { fetchImpl, calls } = withDraft('my own words');
+
+    await expect(
+      saveDraft(
+        credentials,
+        {
+          ...destination,
+          text: 'Hello',
+          mode: 'ask',
+          view: view(),
+          openAfter: true,
+        },
+        fetchImpl
+      )
+    ).resolves.toEqual({ conflict: 'my own words' });
+    expect(calls.some(({ route }) => route === 'rooms.saveDraft')).toBe(false);
+  });
+
+  it('keeps both drafts, or replaces the draft, as the user chose', async () => {
+    const both = withDraft('my own words');
+    await saveDraft(
+      credentials,
+      {
+        ...destination,
+        tmid: 'root',
+        text: 'Hello',
+        mode: 'both',
+        view: view(),
+        openAfter: true,
+      },
+      both.fetchImpl
+    );
+    const replace = withDraft('my own words');
+    await saveDraft(
+      credentials,
+      {
+        ...destination,
+        text: 'Hello',
+        mode: 'replace',
+        view: view(),
+        openAfter: true,
+      },
+      replace.fetchImpl
+    );
+
+    // A thread draft is not the room draft, so the thread had none.
+    expect(both.calls[1].body).toEqual({
+      rid: 'GENERAL',
+      draft: 'Hello',
+      tmid: 'root',
+    });
+    expect(replace.calls[1].body).toEqual({ rid: 'GENERAL', draft: 'Hello' });
+  });
+
+  it('puts the new text under the draft of the thread when it keeps both', async () => {
+    const { fetchImpl, calls } = workspace({
+      'subscriptions.getOne': () =>
+        json({ subscription: { ...general, threadDrafts: { root: 'mine' } } }),
+      'rooms.saveDraft': () => json({ success: true }),
+    });
+
+    await saveDraft(
+      credentials,
+      {
+        ...destination,
+        tmid: 'root',
+        text: 'Hello',
+        mode: 'both',
+        view: view(),
+        openAfter: false,
+      },
+      fetchImpl
+    );
+
+    expect(calls[1].body).toEqual({
+      rid: 'GENERAL',
+      draft: 'mine\n\nHello',
+      tmid: 'root',
+    });
+  });
+});
+
+describe('createMessageTools', () => {
+  const room = () =>
+    workspace({
+      'subscriptions.getOne': () => json({ subscription: general }),
+      'rooms.saveDraft': () => json({ success: true }),
+      'chat.sendMessage': () => json({ success: true }),
+    });
+  const tools = (
+    fetchImpl: typeof fetch,
+    settings = { draft: false, send: false },
+    draftView = view()
+  ) => {
+    const recorded: AgentProposal[] = [];
+    const local = createMessageTools({
+      credentials: async () => credentials,
+      settings: () => settings,
+      view: draftView,
+      record: (_, proposal) => recorded.push(proposal),
+      fetchImpl,
+    });
+    return { local, recorded, settings };
+  };
+
+  it('offers only the proposal while the experiments are off', () => {
+    const { local } = tools(room().fetchImpl);
+
+    expect(local.tools.map(({ name }) => name)).toEqual(['propose_message']);
+  });
+
+  it('shows a proposal and writes nothing to the workspace', async () => {
+    const { fetchImpl, calls } = room();
+    const { local, recorded } = tools(fetchImpl);
+
+    const result = await local.call('propose_message', {
+      roomId: 'GENERAL',
+      text: '  Hello  ',
+    });
+
+    expect(JSON.stringify(result)).toContain('Nothing is sent yet');
+    expect(recorded).toEqual([
+      expect.objectContaining({
+        status: 'proposed',
+        rid: 'GENERAL',
+        room: { name: 'General', slug: 'general', type: 'c' },
+        text: 'Hello',
+      }),
+    ]);
+    expect(calls.map(({ route }) => route)).toEqual(['subscriptions.getOne']);
+  });
+
+  it('refuses an empty message and a message with no room', async () => {
+    const { local } = tools(room().fetchImpl);
+
+    await expect(
+      local.call('propose_message', { roomId: 'GENERAL', text: ' ' })
+    ).rejects.toThrow('no text');
+    await expect(
+      local.call('propose_message', { text: 'Hello' })
+    ).rejects.toThrow('roomId');
+  });
+
+  it('refuses to send or save a draft when its switch is off at the call', async () => {
+    const { fetchImpl, calls } = room();
+    const { local, settings } = tools(fetchImpl, { draft: true, send: true });
+    settings.draft = false;
+    settings.send = false;
+
+    expect(
+      await local.call('send_message', { roomId: 'GENERAL', text: 'Hello' })
+    ).toMatchObject({ isError: true });
+    expect(
+      await local.call('save_draft', { roomId: 'GENERAL', text: 'Hello' })
+    ).toMatchObject({ isError: true });
+    expect(calls.map(({ route }) => route)).not.toContain('chat.sendMessage');
+    expect(calls.map(({ route }) => route)).not.toContain('rooms.saveDraft');
+  });
+
+  it('keeps its draft out of a room the user has open, and does not move the view', async () => {
+    const { fetchImpl, calls } = room();
+    const draftView = view(false, true);
+    const { local, recorded } = tools(
+      fetchImpl,
+      { draft: true, send: false },
+      draftView
+    );
+
+    expect(
+      await local.call('save_draft', { roomId: 'GENERAL', text: 'Later' })
+    ).toMatchObject({ isError: true });
+    expect(draftView.leaveRoom).not.toHaveBeenCalled();
+    expect(calls.map(({ route }) => route)).not.toContain('rooms.saveDraft');
+    expect(recorded).toEqual([]);
+  });
+
+  it('sends and saves drafts when they are on, and shows what it did', async () => {
+    const { fetchImpl, calls } = room();
+    const { local, recorded } = tools(fetchImpl, { draft: true, send: true });
+
+    expect(local.tools.map(({ name }) => name)).toEqual([
+      'propose_message',
+      'save_draft',
+      'send_message',
+    ]);
+    await local.call('save_draft', { roomId: 'GENERAL', text: 'Later' });
+    await local.call('send_message', { roomId: 'GENERAL', text: 'Now' });
+
+    expect(calls.map(({ route }) => route)).toContain('rooms.saveDraft');
+    expect(calls.map(({ route }) => route)).toContain('chat.sendMessage');
+    expect(recorded.map(({ status, byAgent }) => [status, byAgent])).toEqual([
+      ['draft', true],
+      ['sent', true],
+    ]);
+  });
+});

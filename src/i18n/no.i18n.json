@@ -1,4 +1,7 @@
 {
+  "Failed_to_copy": "Kopiering mislyktes",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler skjult. Aktiver for å vise.",
+  "Upload_failed": "Opplasting mislyktes",
   "contextMenu": {
     "cut": "Kutte ut",
     "copy": "Kopiere",
@@ -673,5 +676,28 @@
   },
   "notifications": {
     "reply": "Svar"
-  }
+  },
+  "Avatar": "Avatar",
+  "Loading": "Laster",
+  "Local_Time": "Lokal tid",
+  "User_card": "Brukerkort",
+  "User_card_actions": "Brukerkorthandlinger",
+  "Username": "Brukernavn",
+  "Full_profile": "Full profil",
+  "Room_roles": "Romroller",
+  "Workspace_roles": "Arbeidsområderoller",
+  "Collapse": "Kollaps",
+  "Copied": "Kopiert",
+  "Copy": "Kopier",
+  "Expand": "Utvid",
+  "Go_to_href": "Gå til: {{href}}",
+  "Highlighted_chosen_word": "Uthevet valgt ord",
+  "Mentions_all_room_members": "Omtaler alle medlemmer av rommet",
+  "Mentions_channel": "Omtaler kanalen",
+  "Mentions_online_room_members": "Omtaler alle påloggede medlemmer av rommet",
+  "No_results_found": "Ingen resultater funnet",
+  "Not_in_channel": "Ikke i kanalen",
+  "Results": "Resultater",
+  "Suggestion_from_recent_messages": "Forslag fra siste meldinger",
+  "Unavailable_in_encrypted_channels": "Ikke tilgjengelig i krypterte kanaler"
 }

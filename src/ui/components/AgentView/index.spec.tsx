@@ -1,0 +1,761 @@
+import type { Ref } from 'react';
+
+import { AgentView } from '.';
+import type {
+  AgentConversation,
+  AgentEntry,
+  AgentHandOff,
+  AgentProviderStatus,
+  AgentWorkspaceRefusal,
+} from '../../../agent/common';
+import {
+  AGENT_CREDENTIALS_SAVED,
+  AGENT_SETTINGS_CHANGED,
+} from '../../../agent/common';
+import { handle, invoke } from '../../../ipc/renderer';
+import { act, fireEvent, renderWithStore, screen } from '../../test-utils';
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string) => key,
+    i18n: { language: 'en', changeLanguage: jest.fn() },
+  }),
+  Trans: ({ children }: { children: React.ReactNode }) => children,
+  initReactI18next: { type: '3rdParty', init: () => {} },
+}));
+
+jest.mock('../../../ipc/renderer', () => ({
+  invoke: jest.fn(),
+  handle: jest.fn(),
+}));
+
+jest.mock('./ConversationList', () => ({
+  ConversationList: ({
+    workspaces,
+    onSelectWorkspace,
+    conversations,
+    onSelect,
+    onNew,
+  }: {
+    workspaces: { url: string }[];
+    onSelectWorkspace?: (url: string) => void;
+    conversations: { id: string }[];
+    onSelect: (id: string) => void;
+    onNew: () => void;
+  }) => (
+    <div>
+      {workspaces.map(({ url }) => (
+        <button key={url} onClick={() => onSelectWorkspace?.(url)}>
+          {`workspace ${url}`}
+        </button>
+      ))}
+      {conversations.map(({ id }) => (
+        <button key={id} onClick={() => onSelect(id)}>
+          {`row ${id}`}
+        </button>
+      ))}
+      <button onClick={onNew}>new</button>
+    </div>
+  ),
+}));
+
+jest.mock('./Composer', () => ({
+  Composer: ({
+    inputRef,
+    text,
+    onTextChange,
+    onSend,
+  }: {
+    inputRef: Ref<HTMLTextAreaElement>;
+    text: string;
+    onTextChange: (text: string) => void;
+    onSend: () => void;
+  }) => (
+    <>
+      <textarea
+        ref={inputRef}
+        aria-label='draft'
+        value={text}
+        onChange={(event) => onTextChange(event.target.value)}
+      />
+      <button onClick={onSend}>send</button>
+    </>
+  ),
+}));
+
+jest.mock('./TranscriptLog', () => ({
+  TranscriptLog: ({
+    conversationId,
+    entries,
+    onEditPrompt,
+    canEditPrompt,
+  }: {
+    conversationId: string;
+    entries: AgentEntry[];
+    onEditPrompt: (entry: AgentEntry) => void;
+    canEditPrompt: boolean;
+  }) => (
+    <>
+      <button
+        disabled={!canEditPrompt}
+        onClick={() => onEditPrompt(entries[entries.length - 1])}
+      >
+        edit
+      </button>
+      <div>{`transcript ${conversationId}`}</div>
+      <span aria-label='rows'>{entries.map(({ text }) => text).join(' ')}</span>
+    </>
+  ),
+}));
+
+const A = 'https://a.example.com';
+const B = 'https://b.example.com';
+
+const conversation = (id: string, workspaceUrl: string): AgentConversation => ({
+  id,
+  workspaceUrl,
+  title: id,
+  agent: 'claude',
+  runtimeMode: 'approval-required',
+  messageTools: { draft: false, send: false },
+  model: null,
+  pinnedAt: null,
+  place: null,
+  preview: null,
+  createdAt: 0,
+  updatedAt: 0,
+});
+
+const deferred = <T,>() => {
+  let resolve: (value: T) => void = () => undefined;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
+};
+
+let lists: Record<string, ReturnType<typeof deferred<AgentConversation[]>>>;
+let entryLists: Record<string, ReturnType<typeof deferred<AgentEntry[]>>>;
+let creation: ReturnType<typeof deferred<AgentConversation>>;
+let providerStatuses: AgentProviderStatus[];
+let hasCredentials: boolean;
+let workspaceRefusals: (AgentWorkspaceRefusal | null)[];
+
+const entry = (text: string): AgentEntry => ({
+  kind: 'user',
+  ref: text,
+  text,
+  data: null,
+  createdAt: 0,
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  localStorage.clear();
+  lists = { [A]: deferred(), [B]: deferred() };
+  entryLists = {};
+  creation = deferred();
+  providerStatuses = [];
+  hasCredentials = true;
+  workspaceRefusals = [];
+  jest.mocked(handle).mockReturnValue(() => undefined);
+  jest.mocked(invoke).mockImplementation(((
+    channel: string,
+    ...args: unknown[]
+  ) => {
+    switch (channel) {
+      case 'agent/list-conversations':
+        return lists[args[0] as string].promise;
+      case 'agent/create-conversation':
+        return creation.promise;
+      case 'agent/has-credentials':
+        return Promise.resolve(hasCredentials);
+      case 'agent/workspace-access':
+        return Promise.resolve(workspaceRefusals.shift() ?? null);
+      case 'agent/prompt':
+        return Promise.resolve({ ok: true });
+      case 'agent/provider-status':
+        return Promise.resolve(providerStatuses);
+      case 'agent/get-entries': {
+        const id = args[0] as string;
+        if (!entryLists[id]) entryLists[id] = deferred();
+        return entryLists[id].promise;
+      }
+      case 'agent/get-config':
+        return Promise.resolve([]);
+      default:
+        return Promise.resolve(null);
+    }
+  }) as typeof invoke);
+});
+
+const OAUTH = {
+  refreshToken: 'r',
+  expiresAt: 0,
+  clientId: 'c',
+  clientSecret: 's',
+};
+
+const renderView = async (hasSavedCredentialsOfA = true) => {
+  const { store } = renderWithStore(<AgentView defaultWorkspaceUrl={A} />, {
+    preloadedState: {
+      servers: [
+        {
+          url: A,
+          title: 'A',
+          agentCredentials: hasSavedCredentialsOfA
+            ? { userId: 'u1', token: 'x', oauth: OAUTH }
+            : undefined,
+        },
+        {
+          url: B,
+          title: 'B',
+          agentCredentials: { userId: 'u1', token: 'x', oauth: OAUTH },
+        },
+      ],
+    },
+  });
+  await act(async () => undefined);
+  return store;
+};
+
+const settle = (resolve: () => void) =>
+  act(async () => {
+    resolve();
+  });
+
+const click = (text: string) =>
+  settle(() => fireEvent.click(screen.getByText(text)));
+
+const type = (value: string) =>
+  settle(() =>
+    fireEvent.change(screen.getByLabelText('draft'), { target: { value } })
+  );
+
+describe('AgentView edit and send again', () => {
+  const sent = {
+    links: [`${A}/channel/general?msg=1`],
+    images: ['data:image/png;base64,AQID'],
+    mentions: [{ kind: 'user', id: 'a', username: 'ana.b' }],
+  };
+
+  it('puts the prompt back in the composer and sends it with all it carried', async () => {
+    await renderView();
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    await click('row a1');
+    await settle(() =>
+      entryLists.a1.resolve([{ ...entry('ask @ana.b'), data: sent }])
+    );
+
+    await click('edit');
+    const draft = screen.getByLabelText<HTMLTextAreaElement>('draft');
+    expect(draft.value).toBe('ask @ana.b');
+
+    await type('ask @ana.b again');
+    await click('send');
+    expect(invoke).toHaveBeenCalledWith('agent/prompt', 'a1', {
+      ...sent,
+      text: 'ask @ana.b again',
+      view: undefined,
+    });
+  });
+
+  it('does not replace a text the user already wrote', async () => {
+    await renderView();
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    await click('row a1');
+    await settle(() => entryLists.a1.resolve([entry('first')]));
+    const edit = screen.getByText<HTMLButtonElement>('edit');
+    expect(edit.disabled).toBe(false);
+    await type('mine');
+    expect(edit.disabled).toBe(true);
+  });
+});
+
+describe('AgentView conversations of the open room', () => {
+  const inRoom = (id: string, room: string, updatedAt: number) => ({
+    ...conversation(id, A),
+    place: { link: `${A}/${room}`, label: room },
+    updatedAt,
+  });
+
+  const renderInRoom = async (lastPath: string) => {
+    renderWithStore(<AgentView defaultWorkspaceUrl={A} />, {
+      preloadedState: {
+        servers: [
+          {
+            url: A,
+            title: 'A',
+            lastPath,
+            agentCredentials: { userId: 'u1', token: 'x', oauth: OAUTH },
+          },
+        ],
+      },
+    });
+    await settle(() =>
+      lists[A].resolve([
+        inRoom('oldest', 'channel/general', 1),
+        inRoom('older', 'channel/general', 2),
+        inRoom('newest', 'channel/general', 4),
+        inRoom('newer', 'channel/general', 3),
+        inRoom('thread', 'channel/general/thread/t1', 5),
+        conversation('nowhere', A),
+      ])
+    );
+  };
+  const offered = () =>
+    [
+      ...(screen
+        .queryByRole('group', { name: 'agent.empty.continue' })
+        ?.querySelectorAll('button') ?? []),
+    ].map(({ title }) => title);
+
+  it('offers the three latest of the room, and opens the one the user picks', async () => {
+    await renderInRoom(`${A}/channel/general`);
+    expect(offered()).toEqual(['newest', 'newer', 'older']);
+
+    await click('newer');
+    expect(screen.getByText('transcript newer')).toBeTruthy();
+    expect(offered()).toEqual([]);
+  });
+
+  it('tells a thread from its room', async () => {
+    await renderInRoom(`${A}/channel/general/thread/t1`);
+    expect(offered()).toEqual(['thread']);
+  });
+
+  it('offers nothing in a room without a conversation', async () => {
+    await renderInRoom(`${A}/channel/random`);
+    expect(offered()).toEqual([]);
+  });
+});
+
+describe('AgentView workspace access', () => {
+  it('blocks the agent of a user without the access-mcp permission until a check passes', async () => {
+    workspaceRefusals = ['access'];
+    await renderView();
+
+    expect(
+      screen.getByText('agent.workspaceAccess.access.title')
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('draft')).not.toBeInTheDocument();
+
+    await click('agent.workspaceAccess.checkAgain');
+
+    expect(
+      screen.queryByText('agent.workspaceAccess.access.title')
+    ).not.toBeInTheDocument();
+    expect(screen.getByLabelText('draft')).toBeInTheDocument();
+  });
+
+  it('offers a new token when the workspace refuses the saved one', async () => {
+    workspaceRefusals = ['token'];
+    await renderView();
+
+    await click('agent.accountMismatch.connectAgain');
+
+    expect(
+      screen.queryByText('agent.workspaceAccess.token.title')
+    ).not.toBeInTheDocument();
+  });
+
+  it('asks for access as soon as the access is revoked', async () => {
+    const store = await renderView();
+    expect(screen.getByLabelText('draft')).toBeInTheDocument();
+
+    await settle(() =>
+      store.dispatch({
+        type: AGENT_CREDENTIALS_SAVED,
+        payload: { url: A, agentCredentials: undefined },
+      })
+    );
+
+    expect(screen.queryByLabelText('draft')).not.toBeInTheDocument();
+    expect(screen.getByText('agent.credentials.connect')).toBeInTheDocument();
+  });
+});
+
+describe('AgentView account check', () => {
+  it('reads who writes the prompts only after the account check finds the same user', async () => {
+    const mismatch = deferred<null>();
+    const answer = jest.mocked(invoke).getMockImplementation()!;
+    jest
+      .mocked(invoke)
+      .mockImplementation(((channel: string, ...args: unknown[]) =>
+        channel === 'agent/account-mismatch'
+          ? mismatch.promise
+          : (answer as (...a: unknown[]) => unknown)(
+              channel,
+              ...args
+            )) as typeof invoke);
+    renderWithStore(<AgentView defaultWorkspaceUrl={A} />, {
+      preloadedState: {
+        servers: [
+          {
+            url: A,
+            title: 'A',
+            userLoggedIn: true,
+            agentCredentials: { userId: 'u1', token: 'x', oauth: OAUTH },
+          },
+        ],
+      },
+    });
+    await act(async () => undefined);
+    const accountUserCalls = () =>
+      jest
+        .mocked(invoke)
+        .mock.calls.filter(([channel]) => channel === 'agent/account-user');
+
+    expect(accountUserCalls()).toHaveLength(0);
+
+    await settle(() => mismatch.resolve(null));
+
+    expect(accountUserCalls()).toHaveLength(1);
+  });
+});
+
+describe('AgentView workspace switch', () => {
+  it('hides the conversations of the last workspace while the next one loads', async () => {
+    await renderView();
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    expect(screen.getByText('row a1')).toBeInTheDocument();
+
+    await click(`workspace ${B}`);
+
+    expect(screen.queryByText('row a1')).not.toBeInTheDocument();
+  });
+
+  it('drops a conversation list that arrives after the user left its workspace', async () => {
+    await renderView();
+    await click(`workspace ${B}`);
+    await settle(() => lists[B].resolve([conversation('b1', B)]));
+
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+
+    expect(screen.getByText('row b1')).toBeInTheDocument();
+  });
+
+  it('does not open a conversation created after the user left its workspace', async () => {
+    await renderView();
+    await type('hello');
+    await click('send');
+    await click(`workspace ${B}`);
+
+    await settle(() => creation.resolve(conversation('a-new', A)));
+
+    expect(screen.queryByText('transcript a-new')).not.toBeInTheDocument();
+    expect(invoke).toHaveBeenCalledWith('agent/prompt', 'a-new', {
+      text: 'hello',
+      links: [],
+      images: [],
+      mentions: [],
+    });
+  });
+});
+
+describe('AgentView send', () => {
+  it('empties the draft of a new conversation once it is sent', async () => {
+    await renderView();
+    await type('hello');
+    await click('send');
+    await settle(() => creation.resolve(conversation('a-new', A)));
+
+    await click('new');
+
+    expect(screen.getByLabelText('draft')).toHaveValue('');
+  });
+
+  it('starts one conversation when Enter is pressed twice before it exists', async () => {
+    await renderView();
+    await type('hello');
+    await click('send');
+    await click('send');
+    await settle(() => creation.resolve(conversation('a-new', A)));
+
+    const callsOf = (channel: string) =>
+      jest.mocked(invoke).mock.calls.filter(([name]) => name === channel);
+    expect(callsOf('agent/create-conversation')).toHaveLength(1);
+    expect(callsOf('agent/prompt')).toHaveLength(1);
+  });
+
+  it('keeps an edit made while the new conversation is created', async () => {
+    await renderView();
+    await type('hello');
+    await click('send');
+    await type('hello world');
+    await settle(() => creation.resolve(conversation('a-new', A)));
+
+    await click('new');
+
+    expect(screen.getByLabelText('draft')).toHaveValue('hello world');
+  });
+});
+
+describe('AgentView drafts', () => {
+  it('shows the draft of a new conversation only to the user who wrote it', async () => {
+    const store = await renderView();
+    await type('a secret');
+    const saveToken = (userId: string) =>
+      settle(() =>
+        store.dispatch({
+          type: AGENT_CREDENTIALS_SAVED,
+          payload: {
+            url: A,
+            agentCredentials: { userId, token: 'y', oauth: OAUTH },
+          },
+        })
+      );
+
+    await saveToken('u2');
+    expect(screen.getByLabelText('draft')).toHaveValue('');
+
+    await saveToken('u1');
+    expect(screen.getByLabelText('draft')).toHaveValue('a secret');
+  });
+
+  it('shows the draft that the other agent window saves', async () => {
+    await renderView();
+
+    await settle(() => {
+      localStorage.setItem(
+        'agent-drafts',
+        JSON.stringify({ [`new:${A}:u1`]: { text: 'from the other window' } })
+      );
+      window.dispatchEvent(
+        new StorageEvent('storage', { key: 'agent-drafts' })
+      );
+    });
+
+    expect(screen.getByLabelText('draft')).toHaveValue('from the other window');
+  });
+});
+
+describe('AgentView agent', () => {
+  it('starts a new conversation with the default agent, access and message tools', async () => {
+    const store = await renderView();
+    act(() => {
+      store.dispatch({
+        type: AGENT_SETTINGS_CHANGED,
+        payload: { sendToolEnabled: true },
+      });
+    });
+    await type('hello');
+    await click('send');
+
+    expect(invoke).toHaveBeenCalledWith(
+      'agent/create-conversation',
+      A,
+      'hello',
+      'claude',
+      'approval-required',
+      { draft: false, send: true }
+    );
+  });
+
+  it('starts with the first ready agent when the default one cannot start', async () => {
+    providerStatuses = [
+      {
+        provider: 'claude',
+        state: 'not-installed',
+        version: null,
+        authLabel: null,
+        message: 'Install it.',
+      },
+      {
+        provider: 'codex',
+        state: 'disabled',
+        version: null,
+        authLabel: null,
+        message: null,
+      },
+      {
+        provider: 'grok',
+        state: 'ready',
+        version: '1.0.0',
+        authLabel: null,
+        message: null,
+      },
+    ];
+    await renderView();
+    await type('hello');
+    await click('send');
+
+    expect(invoke).toHaveBeenCalledWith(
+      'agent/create-conversation',
+      A,
+      'hello',
+      'grok',
+      'approval-required',
+      { draft: false, send: false }
+    );
+    expect(invoke).toHaveBeenCalledWith('agent/get-config', 'grok');
+  });
+});
+
+describe('AgentView conversation switch', () => {
+  it('shows no rows of the last conversation while the next one loads', async () => {
+    await renderView();
+    await settle(() =>
+      lists[A].resolve([conversation('a1', A), conversation('a2', A)])
+    );
+    await click('row a1');
+    await settle(() => entryLists.a1.resolve([entry('from a1')]));
+    expect(screen.getByLabelText('rows').textContent).toBe('from a1');
+
+    await click('row a2');
+
+    expect(screen.getByLabelText('rows').textContent).toBe('');
+  });
+
+  it('drops the late answer of the last conversation', async () => {
+    await renderView();
+    await settle(() =>
+      lists[A].resolve([conversation('a1', A), conversation('a2', A)])
+    );
+    await click('row a1');
+    await click('row a2');
+    await settle(() => entryLists.a2.resolve([entry('from a2')]));
+    await settle(() => entryLists.a1.resolve([entry('late a1')]));
+
+    expect(screen.getByLabelText('rows').textContent).toBe('from a2');
+  });
+});
+
+describe('AgentView hand-off', () => {
+  it('adds a hand-off made before the credentials are saved once they are', async () => {
+    hasCredentials = false;
+    const store = await renderView(false);
+    const calls = jest
+      .mocked(handle)
+      .mock.calls.filter(([channel]) => channel === 'agent/hand-off');
+    const handOff = calls[calls.length - 1][1] as unknown as (
+      handOff: AgentHandOff
+    ) => void;
+
+    await settle(() =>
+      handOff({
+        workspaceUrl: A,
+        links: ['https://a.example.com/doc'],
+        quote: 'the quote',
+      })
+    );
+    await settle(() =>
+      store.dispatch({
+        type: AGENT_CREDENTIALS_SAVED,
+        payload: {
+          url: A,
+          agentCredentials: { userId: 'u1', token: 'y', oauth: OAUTH },
+        },
+      })
+    );
+
+    const saved = JSON.parse(localStorage.getItem('agent-drafts') ?? '{}');
+    expect(saved[`new:${A}:u1`]).toMatchObject({
+      links: ['https://a.example.com/doc'],
+      quote: 'the quote',
+    });
+  });
+
+  const deliverHandOff = async (handOff: AgentHandOff) => {
+    const calls = jest
+      .mocked(handle)
+      .mock.calls.filter(([channel]) => channel === 'agent/hand-off');
+    const handler = calls[calls.length - 1][1] as unknown as (
+      handOff: AgentHandOff
+    ) => void;
+    await settle(() => handler(handOff));
+  };
+
+  it('puts the prompt of a hand-off in an empty composer', async () => {
+    await renderView();
+
+    await deliverHandOff({ workspaceUrl: A, links: [], prompt: 'Review it' });
+
+    expect(screen.getByLabelText('draft')).toHaveValue('Review it');
+  });
+
+  it('gives the keyboard to the composer once the closed panel shows', async () => {
+    const view = (isVisible: boolean) => (
+      <div hidden={!isVisible}>
+        <AgentView defaultWorkspaceUrl={A} isVisible={isVisible} />
+      </div>
+    );
+    const { rerender } = renderWithStore(view(false), {
+      preloadedState: {
+        servers: [
+          {
+            url: A,
+            title: 'A',
+            agentCredentials: { userId: 'u1', token: 'x', oauth: OAUTH },
+          },
+        ],
+      },
+    });
+    await act(async () => undefined);
+    await deliverHandOff({ workspaceUrl: A, links: [], prompt: 'Review it' });
+    expect(document.activeElement).toBe(document.body);
+
+    rerender(view(true));
+
+    expect(screen.getByLabelText('draft')).toHaveFocus();
+  });
+
+  it('keeps the text in the composer and puts the prompt after it', async () => {
+    await renderView();
+    await type('my notes');
+
+    await deliverHandOff({ workspaceUrl: A, links: [], prompt: 'Review it' });
+
+    expect(screen.getByLabelText('draft')).toHaveValue('my notes\nReview it');
+  });
+
+  it('puts the prompt in the composer once when the same hand-off comes twice', async () => {
+    await renderView();
+    const handOff = { workspaceUrl: A, links: [], prompt: 'Review it' };
+
+    await deliverHandOff(handOff);
+    await deliverHandOff(handOff);
+
+    expect(screen.getByLabelText('draft')).toHaveValue('Review it');
+  });
+
+  it('keeps the quote in the draft when a hand-off has no quote', async () => {
+    await renderView();
+    await deliverHandOff({ workspaceUrl: A, links: [], quote: 'the quote' });
+
+    await deliverHandOff({ workspaceUrl: A, links: [], prompt: 'Review it' });
+
+    const saved = JSON.parse(localStorage.getItem('agent-drafts') ?? '{}');
+    expect(saved[`new:${A}:u1`]).toMatchObject({ quote: 'the quote' });
+  });
+
+  it('opens the conversation of a hand-off for another workspace while the panel follows the workspace', async () => {
+    const view = (workspaceUrl: string) => (
+      <AgentView defaultWorkspaceUrl={workspaceUrl} followsWorkspace />
+    );
+    const { rerender } = renderWithStore(view(A), {
+      preloadedState: {
+        servers: [
+          {
+            url: A,
+            title: 'A',
+            agentCredentials: { userId: 'u1', token: 'x', oauth: OAUTH },
+          },
+          {
+            url: B,
+            title: 'B',
+            agentCredentials: { userId: 'u1', token: 'x', oauth: OAUTH },
+          },
+        ],
+      },
+    });
+    await act(async () => undefined);
+
+    await deliverHandOff({ workspaceUrl: B, links: [], conversationId: 'b1' });
+    // The workspace tab opens through the main process, so the panel moves after the hand-off.
+    await settle(() => rerender(view(B)));
+    await settle(() => lists[B].resolve([conversation('b1', B)]));
+
+    expect(screen.getByText('transcript b1')).toBeInTheDocument();
+  });
+});

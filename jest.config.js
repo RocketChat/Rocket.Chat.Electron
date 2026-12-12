@@ -22,10 +22,10 @@ const findJsdomSpecs = (dir) =>
 
 const JSDOM_SPECS = findJsdomSpecs(path.join(__dirname, 'src'));
 
-// Fuselage 2's CommonJS bundle requires these ESM-only companions, and the
+// Fuselage 2's CommonJS bundle and the core UI copies require these ESM-only packages, and the
 // Jest module loader cannot require ESM, so ts-jest transpiles them too.
 const ESM_ONLY_NAMES =
-  '(css-in-js|css-supports|emitter|fuselage-tokens|icons|memo|stylis-logical-props-middleware)';
+  '(css-in-js|css-supports|emitter|fuselage-tokens|icons|memo|message-parser|styled|stylis-logical-props-middleware)';
 const ESM_ONLY_PACKAGES = `@rocket\\.chat/${ESM_ONLY_NAMES}`;
 // Jest matches transform keys against native paths, without separator conversion.
 const SEP = '[/\\\\]';

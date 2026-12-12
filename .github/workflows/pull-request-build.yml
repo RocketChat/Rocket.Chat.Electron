@@ -67,19 +67,27 @@ jobs:
             **/node_modules
             .yarn/cache
           key: ${{ runner.os }}-${{ runner.arch }}-modules-${{ hashFiles('**/yarn.lock') }}
+          # A pull request that changes yarn.lock starts from the cache that
+          # dev saved (warm-dependency-cache.yml), not from an empty folder.
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-modules-
 
+      - name: Install package dependencies
+        run: yarn install
+
+      # The Electron zips and the electron-builder tools change only with
+      # these two files, so the key does not change with each yarn.lock edit.
       - name: Setup Electron download cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/electron
             ~/.cache/electron-builder
+            ~/Library/Caches/electron
+            ~/Library/Caches/electron-builder
             ~/AppData/Local/electron/Cache
             ~/AppData/Local/electron-builder/Cache
-          key: ${{ runner.os }}-${{ runner.arch }}-electron-${{ hashFiles('**/yarn.lock') }}
-
-      - name: Install package dependencies
-        run: yarn install
+          key: ${{ runner.os }}-${{ runner.arch }}-electron-builder-${{ hashFiles('node_modules/electron/package.json', 'electron-builder.json') }}
 
       # A build updates itself from this pull request's folder in the bucket.
       # Each build gets a higher version, so the app sees the next build as an
@@ -555,8 +563,9 @@ jobs:
             exit 1
           }
 
-          # PR artifacts: nsis only (msi is a release-only target)
-          yarn electron-builder --config electron-builder.pr.json --publish never --x64 --ia32 --arm64 --win nsis
+          # PR artifacts: an x64 nsis installer only. Release builds add ia32,
+          # arm64 and msi.
+          yarn electron-builder --config electron-builder.pr.json --publish never --x64 --win nsis
         env:
           WIN_KMS_KEY_RESOURCE: ${{ secrets.WIN_KMS_KEY_RESOURCE }}
           WIN_CERT_FILE: ${{ runner.temp }}\codesigning\user.crt
@@ -566,9 +575,9 @@ jobs:
         if: ${{ matrix.build-target == 'mac' }}
         run: |
           sudo mdutil -a -i off
-          # PR artifacts: dmg, plus the zip that the updater installs (pkg/mas
-          # are release-only targets).
-          yarn electron-builder --config electron-builder.pr.json --publish never --mac dmg zip --universal
+          # PR artifacts: an Apple silicon dmg, plus the zip that the updater
+          # installs. Release builds are universal and add pkg and mas.
+          yarn electron-builder --config electron-builder.pr.json --publish never --mac dmg zip --arm64
         env:
           CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
@@ -734,3 +743,42 @@ jobs:
             ${{ steps.get-artifact-urls.outputs.build_info }}
 
             ${{ steps.get-artifact-urls.outputs.artifact_urls }}
+
+      - name: Update the installers in the PR description
+        if: steps.get-artifact-urls.outputs.artifact_urls != ''
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { syncInstallerSection } = require(
+              `${process.env.GITHUB_WORKSPACE}/scripts/installerLinks.lib.js`
+            );
+            await syncInstallerSection(github, context);
+
+  # Review comments push the installer comments into the folded middle of a long
+  # timeline, so each build also keeps the links in a section at the top of the
+  # description. Two builds that end together can race on the description; this job
+  # runs after all of them and writes the section again from every build comment.
+  installer-links:
+    needs: build
+    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: scripts/installerLinks.lib.js
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Write the installers in the PR description
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { syncInstallerSection } = require(
+              `${process.env.GITHUB_WORKSPACE}/scripts/installerLinks.lib.js`
+            );
+            await syncInstallerSection(github, context);

@@ -98,8 +98,10 @@ before you work in that area.
 - **Dependency patches**: put each patch in the system that already owns its
   package (`.yarn/patches/` or `patches/`). Never add an `@ewsjs/xhr` patch to
   `patches/`. [docs/build-and-packaging.md](docs/build-and-packaging.md)
-- **Windows builds** include all three architectures: `x64`, `ia32` and
-  `arm64`. [docs/build-and-packaging.md](docs/build-and-packaging.md)
+- **Windows release builds** include all three architectures: `x64`, `ia32`
+  and `arm64`. Pull request builds are `x64` only, and macOS pull request
+  builds are Apple silicon only.
+  [docs/build-and-packaging.md](docs/build-and-packaging.md)
 - **Specs**: the location of a spec decides which Jest project runs it, and a
   flat `src/<module>/*.spec.ts` file never runs. Make each spec pass on
   Windows, macOS and Linux. Do not change the Jest runner or transformer

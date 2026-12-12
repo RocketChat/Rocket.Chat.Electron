@@ -1,0 +1,374 @@
+import type { SelectOption } from '@rocket.chat/fuselage';
+import {
+  Box,
+  Button,
+  Divider,
+  FieldGroup,
+  IconButton,
+  Select,
+} from '@rocket.chat/fuselage';
+import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useDispatch, useSelector } from 'react-redux';
+import type { Dispatch } from 'redux';
+
+import type {
+  AgentProvider,
+  AgentProviderStatus,
+  AgentRuntimeMode,
+  AgentSettings,
+} from '../../agent/common';
+import {
+  AGENT_PROVIDERS,
+  AGENT_PROVIDER_NAMES,
+  AGENT_RUNTIME_MODES,
+  AGENT_SETTINGS_CHANGED,
+  MAX_ABOUT_USER_LENGTH,
+} from '../../agent/common';
+import { invoke } from '../../ipc/renderer';
+import type { RootAction } from '../../store/actions';
+import type { RootState } from '../../store/rootReducer';
+import { defaultStarterPrompts } from '../../ui/components/AgentView/starterPrompts';
+import { SettingField } from '../../ui/components/SettingsView/features/SettingField';
+import { SettingGroupDivider } from '../../ui/components/SettingsView/features/SettingGroupDivider';
+import { SettingGroupTitle } from '../../ui/components/SettingsView/features/SettingGroupTitle';
+import { ToggleField } from '../../ui/components/SettingsView/features/ToggleField';
+import { AgentCodeFolders } from './AgentCodeFolders';
+import { AgentDailyBriefField } from './AgentDailyBriefField';
+import { AgentProviderBlock } from './AgentProviderBlock';
+import { AgentWorkspaceAccess } from './AgentWorkspaceAccess';
+import { SettingText } from './SettingText';
+
+/**
+ * Whether the agents can start, checked again shortly after the user stops typing in their fields,
+ * and on request after the user installs or logs in to an agent outside the app. The last answer
+ * stays while a new check runs, so the agents do not flash back to "Checking…".
+ */
+const useProviderStatuses = (providers: AgentSettings['providers']) => {
+  const [statuses, setStatuses] = useState<AgentProviderStatus[] | null>(null);
+  const [checking, setChecking] = useState(true);
+  const [checks, setChecks] = useState(0);
+  const [round, setRound] = useState(0);
+  const checkedProviders = useDebouncedValue(providers, 500);
+  const isFirstCheck = useRef(true);
+
+  // The last answers come at once, so a window opened again does not wait for the full check.
+  useEffect(() => {
+    let isCurrent = true;
+    invoke('agent/provider-status', false)
+      .then((last) => isCurrent && setStatuses((current) => current ?? last))
+      .catch(() => undefined);
+    return () => {
+      isCurrent = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let isCurrent = true;
+    setChecking(true);
+    invoke('agent/provider-status', true)
+      .then((result) => isCurrent && setStatuses(result))
+      .catch(() => isCurrent && setStatuses([]))
+      .finally(() => {
+        if (!isCurrent) return;
+        setChecking(false);
+        // The usage is read when it first shows, so only a later check reads it again.
+        if (!isFirstCheck.current) setChecks((count) => count + 1);
+        isFirstCheck.current = false;
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [checkedProviders, round]);
+  return {
+    statuses,
+    checking,
+    checks,
+    checkAgain: () => setRound((current) => current + 1),
+  };
+};
+
+/** What a new conversation starts with, the agents it can run, and the folders they work with. */
+export const AgentSection = () => {
+  const settings = useSelector(({ agentSettings }: RootState) => agentSettings);
+  const dispatch = useDispatch<Dispatch<RootAction>>();
+  const { t } = useTranslation();
+  const providerId = useId();
+  const modeId = useId();
+  const folderId = useId();
+  const codeFoldersId = useId();
+  const aboutUserId = useId();
+  const promptsId = useId();
+  const skillsId = useId();
+  const todosId = useId();
+  const suggestRepliesId = useId();
+  const draftToolId = useId();
+  const sendToolId = useId();
+  const { statuses, checking, checks, checkAgain } = useProviderStatuses(
+    settings.providers
+  );
+
+  const change = (payload: Partial<AgentSettings>) =>
+    dispatch({ type: AGENT_SETTINGS_CHANGED, payload });
+
+  const providerOptions: SelectOption[] = AGENT_PROVIDERS.map((provider) => [
+    provider,
+    AGENT_PROVIDER_NAMES[provider],
+  ]);
+  const modeOptions: SelectOption[] = AGENT_RUNTIME_MODES.map((mode) => [
+    mode,
+    t(`agent.runtimeMode.${mode}.label`),
+  ]);
+
+  return (
+    <Box is='form' onSubmit={(event) => event.preventDefault()}>
+      <SettingGroupTitle
+        description={t('settings.options.agentGroups.agentsDescription')}
+        action={
+          <IconButton
+            size='small'
+            icon='refresh'
+            title={t('settings.options.agentProvider.checkAgain')}
+            aria-label={t('settings.options.agentProvider.checkAgain')}
+            disabled={checking}
+            onClick={checkAgain}
+          />
+        }
+      >
+        {t('settings.options.agentGroups.agents')}
+      </SettingGroupTitle>
+      <Box display='flex' flexDirection='column' gap={16}>
+        {AGENT_PROVIDERS.map((provider, index) => (
+          <Fragment key={provider}>
+            {index > 0 && <Divider />}
+            <AgentProviderBlock
+              provider={provider}
+              settings={settings.providers[provider]}
+              status={
+                statuses === null
+                  ? null
+                  : statuses.find((status) => status.provider === provider)
+              }
+              onChange={(providerChange) =>
+                change({
+                  providers: {
+                    ...settings.providers,
+                    [provider]: {
+                      ...settings.providers[provider],
+                      ...providerChange,
+                    },
+                  },
+                })
+              }
+              checking={checking}
+              checks={checks}
+            />
+          </Fragment>
+        ))}
+      </Box>
+
+      <SettingGroupDivider />
+
+      <SettingGroupTitle
+        description={t('settings.options.agentGroups.accessDescription')}
+      >
+        {t('settings.options.agentGroups.access')}
+      </SettingGroupTitle>
+      <AgentWorkspaceAccess />
+
+      <SettingGroupDivider />
+
+      <SettingGroupTitle
+        description={t('settings.options.agentGroups.conversationsDescription')}
+      >
+        {t('settings.options.agentGroups.conversations')}
+      </SettingGroupTitle>
+      <FieldGroup>
+        <SettingField
+          htmlFor={providerId}
+          label={t('settings.options.agentDefaultProvider.title')}
+          description={t('settings.options.agentDefaultProvider.description')}
+        >
+          <Select
+            id={providerId}
+            aria-label={t('settings.options.agentDefaultProvider.title')}
+            options={providerOptions}
+            value={settings.defaultProvider}
+            onChange={(value) =>
+              change({ defaultProvider: value as AgentProvider })
+            }
+          />
+        </SettingField>
+        <SettingField
+          htmlFor={modeId}
+          label={t('settings.options.agentDefaultRuntimeMode.title')}
+          description={t(
+            'settings.options.agentDefaultRuntimeMode.description'
+          )}
+          hint={t(
+            `agent.runtimeMode.${settings.defaultRuntimeMode}.description`
+          )}
+        >
+          <Select
+            id={modeId}
+            aria-label={t('settings.options.agentDefaultRuntimeMode.title')}
+            options={modeOptions}
+            value={settings.defaultRuntimeMode}
+            onChange={(value) =>
+              change({ defaultRuntimeMode: value as AgentRuntimeMode })
+            }
+          />
+        </SettingField>
+        <ToggleField
+          id={draftToolId}
+          label={t('settings.options.agentDraftTool.title')}
+          description={t('settings.options.agentDraftTool.description')}
+          checked={settings.draftToolEnabled}
+          onChange={(event) =>
+            change({ draftToolEnabled: event.currentTarget.checked })
+          }
+        />
+        <ToggleField
+          id={sendToolId}
+          label={t('settings.options.agentSendTool.title')}
+          description={t('settings.options.agentSendTool.description')}
+          checked={settings.sendToolEnabled}
+          onChange={(event) =>
+            change({ sendToolEnabled: event.currentTarget.checked })
+          }
+        />
+        <SettingField
+          htmlFor={aboutUserId}
+          label={t('settings.options.agentAboutUser.title')}
+          description={t('settings.options.agentAboutUser.description')}
+        >
+          <Box display='flex' width='full'>
+            <SettingText
+              id={aboutUserId}
+              rows={4}
+              maxLength={MAX_ABOUT_USER_LENGTH}
+              value={settings.aboutUser ?? ''}
+              placeholder={t('settings.options.agentAboutUser.placeholder')}
+              onChange={(value) => change({ aboutUser: value })}
+            />
+          </Box>
+        </SettingField>
+        <SettingField
+          htmlFor={promptsId}
+          label={t('settings.options.agentStarterPrompts.title')}
+          description={t('settings.options.agentStarterPrompts.description')}
+        >
+          <Box display='flex' flexDirection='column' gap={8} width='full'>
+            {/* In a row the text area grows to the full width, as the text inputs do. */}
+            <Box display='flex'>
+              <SettingText
+                id={promptsId}
+                rows={5}
+                value={(
+                  settings.starterPrompts ?? defaultStarterPrompts(t)
+                ).join('\n')}
+                onChange={(value) =>
+                  // Blank lines stay while the user types, so Enter can start a new prompt.
+                  change({
+                    starterPrompts: value.split('\n'),
+                  })
+                }
+              />
+            </Box>
+            {settings.starterPrompts !== undefined && (
+              <Box>
+                <Button
+                  variant='secondary'
+                  size='small'
+                  icon='refresh'
+                  onClick={() => change({ starterPrompts: undefined })}
+                >
+                  {t('settings.options.agentStarterPrompts.restore')}
+                </Button>
+              </Box>
+            )}
+          </Box>
+        </SettingField>
+        <SettingField
+          htmlFor={skillsId}
+          label={t('settings.options.agentSkills.title')}
+          description={t('settings.options.agentSkills.description')}
+        >
+          <Button
+            id={skillsId}
+            size='small'
+            icon='folder'
+            onClick={() => {
+              invoke('agent/open-skills-folder').catch(() => undefined);
+            }}
+          >
+            {t('settings.options.agentSkills.open')}
+          </Button>
+        </SettingField>
+      </FieldGroup>
+
+      <SettingGroupDivider />
+
+      <SettingGroupTitle>
+        {t('settings.options.agentGroups.panel')}
+      </SettingGroupTitle>
+      <FieldGroup>
+        <ToggleField
+          id={todosId}
+          label={t('settings.options.agentTodos.title')}
+          description={t('settings.options.agentTodos.description')}
+          checked={settings.todosEnabled}
+          onChange={(event) =>
+            change({ todosEnabled: event.currentTarget.checked })
+          }
+        />
+        <ToggleField
+          id={suggestRepliesId}
+          label={t('settings.options.agentSuggestReplies.title')}
+          description={t('settings.options.agentSuggestReplies.description')}
+          checked={settings.suggestReplies ?? false}
+          onChange={(event) =>
+            change({ suggestReplies: event.currentTarget.checked })
+          }
+        />
+        <AgentDailyBriefField
+          brief={settings.dailyBrief}
+          onChange={(dailyBrief) => change({ dailyBrief })}
+        />
+      </FieldGroup>
+
+      <SettingGroupDivider />
+
+      <SettingGroupTitle>
+        {t('settings.options.agentGroups.folders')}
+      </SettingGroupTitle>
+      <FieldGroup>
+        <SettingField
+          htmlFor={folderId}
+          label={t('settings.options.agentWorkingFolder.title')}
+          description={t('settings.options.agentWorkingFolder.description')}
+        >
+          <SettingText
+            id={folderId}
+            value={settings.workingFolder}
+            placeholder={t('settings.options.agentWorkingFolder.placeholder')}
+            spellCheck={false}
+            onChange={(value) => change({ workingFolder: value })}
+          />
+        </SettingField>
+        <SettingField
+          htmlFor={codeFoldersId}
+          label={t('settings.options.agentCodeFolders.title')}
+          description={t('settings.options.agentCodeFolders.description')}
+        >
+          <AgentCodeFolders
+            id={codeFoldersId}
+            folders={settings.codeFolders}
+            onChange={(codeFolders) => change({ codeFolders })}
+          />
+        </SettingField>
+      </FieldGroup>
+    </Box>
+  );
+};

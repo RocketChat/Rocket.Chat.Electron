@@ -1,0 +1,85 @@
+import type { AgentEntry } from '../../../agent/common';
+import { render, screen } from '../../test-utils';
+import { PermissionRow } from './PermissionRow';
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, values?: Record<string, string>) =>
+      values ? `${key} ${JSON.stringify(values)}` : key,
+    i18n: { language: 'en' },
+  }),
+  initReactI18next: { type: '3rdParty', init: () => {} },
+  Trans: () => null,
+}));
+
+const entryOf = (data: Record<string, unknown>): AgentEntry => ({
+  kind: 'permission',
+  ref: 'permission:R1',
+  text: 'execute',
+  data: {
+    status: 'waiting',
+    options: [{ optionId: 'once', kind: 'allow_once', name: 'Allow once' }],
+    ...data,
+  },
+  createdAt: 0,
+});
+
+describe('PermissionRow', () => {
+  it("shows the message of a send, not the agent's title", () => {
+    render(
+      <PermissionRow
+        entry={entryOf({ send: { text: 'Hello team' } })}
+        isResponding={false}
+        onRespond={jest.fn()}
+      />
+    );
+
+    expect(
+      screen.getByText('agent.permission.send {"text":"Hello team"}')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('execute')).not.toBeInTheDocument();
+  });
+
+  it('shows the code of a send whose message it cannot read', () => {
+    render(
+      <PermissionRow
+        entry={entryOf({ send: { code: 'await send(note);' } })}
+        isResponding={false}
+        onRespond={jest.fn()}
+      />
+    );
+
+    expect(
+      screen.getByText('agent.tool.label.sendMessage')
+    ).toBeInTheDocument();
+    expect(screen.getByText('await send(note);')).toBeInTheDocument();
+  });
+
+  it('names the room a send goes to', () => {
+    render(
+      <PermissionRow
+        entry={entryOf({ send: { text: 'Hello team', room: 'General' } })}
+        isResponding={false}
+        onRespond={jest.fn()}
+      />
+    );
+
+    expect(
+      screen.getByText(
+        'agent.permission.sendTo {"text":"Hello team","room":"General"}'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it("shows the agent's title for any other question", () => {
+    render(
+      <PermissionRow
+        entry={entryOf({})}
+        isResponding={false}
+        onRespond={jest.fn()}
+      />
+    );
+
+    expect(screen.getByText('execute')).toBeInTheDocument();
+  });
+});

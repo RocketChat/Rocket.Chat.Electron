@@ -1,5 +1,14 @@
 {
+  "Failed_to_copy": "Failed to copy",
   "contextMenu": {
+    "sendToAgent": "Send to agent",
+    "agent": {
+      "ask": "Ask about this",
+      "summarize": "Summarize",
+      "summarizePrompt": "Summarize this: what people need, what they decided, and what is still open.",
+      "reply": "Draft a reply",
+      "replyPrompt": "Propose a reply to this for me."
+    },
     "cut": "Cu&t",
     "copy": "&Copy",
     "paste": "&Paste",
@@ -343,7 +352,8 @@
       "telephony": "Telephony",
       "videoCalls": "Video calls",
       "advanced": "Advanced",
-      "uiPreview": "Web UI preview"
+      "uiPreview": "Web UI preview",
+      "agent": "Agent"
     },
     "options": {
       "report": {
@@ -519,6 +529,125 @@
           "merged": "Merged",
           "closed": "Closed"
         }
+      },
+      "agentGroups": {
+        "panel": "Panel",
+        "conversations": "New conversations",
+        "conversationsDescription": "What a new conversation starts with. You can change the agent and its access for each conversation in the composer.",
+        "folders": "Folders",
+        "agents": "Agents",
+        "agentsDescription": "The agents that the panel can use. Each agent runs on this computer with its own login.",
+        "access": "Workspace access",
+        "accessDescription": "The workspaces that the agent can read as your user. After you revoke access, you can connect again from the panel."
+      },
+      "agentTodos": {
+        "title": "To-do list",
+        "description": "Show the To-do tab in the agent panel. When it is off, the items stay, but you get no reminders and the agents cannot read them."
+      },
+      "agentDraftTool": {
+        "title": "Let the agent save drafts",
+        "description": "The agent can put a message in the composer of a room or a thread by itself. It never replaces your own draft. When this is off, it only proposes messages. Experimental."
+      },
+      "agentSendTool": {
+        "title": "Let the agent send messages",
+        "description": "The agent can send messages as you by itself. It also reads messages from other people, and one of them can make it post. In Supervised mode, it asks you before each send. Experimental."
+      },
+      "agentDefaultProvider": {
+        "title": "Default agent",
+        "description": "The agent that answers in a new conversation."
+      },
+      "agentDefaultRuntimeMode": {
+        "title": "Default access",
+        "description": "What the agent of a new conversation can do before it asks you."
+      },
+      "agentAboutUser": {
+        "title": "How I work",
+        "description": "What the agent should know about you, such as your role, how you write and what matters to you. It goes to the agent at the start of each new conversation.",
+        "placeholder": "I lead the support team. Write short messages, with no greeting."
+      },
+      "agentWorkingFolder": {
+        "title": "Working folder",
+        "description": "The folder where the agent runs. Leave it empty to use the agent's own folder.",
+        "placeholder": "/path/to/folder"
+      },
+      "agentCodeFolders": {
+        "title": "Code folders",
+        "description": "Folders of code that the agent can read to answer questions. Describe each one, so the agent checks the right folder. Claude Code and OpenCode refuse to change them with their file tools, but a script or a shell command still can. Other agents are only told not to change them.",
+        "about": "What {{folder}} holds",
+        "aboutPlaceholder": "What it holds, for example: the desktop app",
+        "remove": "Remove {{folder}}",
+        "add": "Add folder"
+      },
+      "agentStarterPrompts": {
+        "title": "Starter prompts",
+        "description": "The prompts that a new conversation offers. The defaults ask about the open room, or about the whole workspace when no room goes with the message. Write one prompt on each line. Leave the field empty to show no prompts.",
+        "restore": "Restore defaults"
+      },
+      "agentSuggestReplies": {
+        "title": "Suggest replies",
+        "description": "After an answer, show a next question above the composer. Press Tab or click to use it. Only Claude Code makes suggestions, and each one uses a request of your Claude account."
+      },
+      "agentDailyBrief": {
+        "title": "Morning brief",
+        "description": "From Monday to Friday, start a conversation about what waits for you, and notify you when it is ready. If the app is closed at that time, it starts when you open it. It only reads, and it uses your agent plan. Grok cannot make it.",
+        "time": "Brief time",
+        "workspace": "Brief workspace"
+      },
+      "agentSkills": {
+        "title": "Skills",
+        "description": "Instructions that you run with / and their name in the message field. To add your own, make a folder with the name of the skill, and put a SKILL.md file with the instructions in it.",
+        "open": "Open skills folder"
+      },
+      "agentProvider": {
+        "status": {
+          "checking": "Checking…",
+          "ready": "Ready",
+          "signedIn": "Signed in",
+          "notSignedIn": "Not signed in",
+          "notInstalled": "Not installed",
+          "unavailable": "Not available",
+          "disabled": "Off",
+          "version": "Version {{version}}"
+        },
+        "offHint": "Turn it on to offer {{agent}} in the agent panel.",
+        "checkAgain": "Check again",
+        "options": "Launch options",
+        "optionsAgent": "{{agent}} launch options",
+        "binaryPath": {
+          "title": "Binary path",
+          "description": "The {{agent}} executable. Leave it empty to use the one on your PATH."
+        },
+        "homePath": {
+          "title": "{{variable}} path",
+          "description": "The folder where {{agent}} keeps its configuration. Leave it empty to use {{folder}}."
+        },
+        "launchArgs": {
+          "title": "Launch arguments",
+          "description": "Extra arguments for {{command}} when a session starts.",
+          "placeholder": "e.g. {{example}}"
+        },
+        "userSetup": {
+          "title": "Use my {{agent}} setup",
+          "description": "Loads your CLAUDE.md, settings, hooks, skills, plugins and MCP servers, as {{agent}} does in a terminal. Your permission rules then decide which tools run without the questions of Supervised, also MCP tools that send or change things. Workspace messages from other people reach the agent, so allow only the tools you trust."
+        },
+        "update": {
+          "available": "Version {{version}} is available",
+          "copy": "Copy command",
+          "copied": "Copied"
+        },
+        "usage": {
+          "checking": "Checking usage…",
+          "unavailable": "Usage limits are not shown for this agent. You can still use it.",
+          "session": "Session",
+          "weekly": "Weekly",
+          "monthly": "Monthly",
+          "left": "{{left}}% left",
+          "resets": "Resets {{resets}}"
+        }
+      },
+      "agentWorkspaceAccess": {
+        "revoke": "Revoke access",
+        "none": "The agent is not connected to any workspace."
       }
     },
     "appearance": "Appearance",
@@ -1011,7 +1140,440 @@
       }
     }
   },
+  "agent": {
+    "title": "Agent",
+    "openInWindow": "Open in new window",
+    "closePanel": "Close the agent panel",
+    "expandPanel": "Expand",
+    "resizePanel": "Resize the agent panel",
+    "resizeList": "Resize the conversation list",
+    "showAsPanel": "Show as side panel",
+    "showInMainWindow": "Show in main window",
+    "workspace": "Workspace",
+    "conversations": "Conversations",
+    "newConversation": "New conversation",
+    "accountMismatch": {
+      "title": "Log in as the agent's user",
+      "description": "The agent is authorized as @{{username}}, and this workspace is logged in as another user, or as no one. The agent reads the workspace only as the user logged in here. Log in as @{{username}}, or connect the agent again as the user logged in here.",
+      "descriptionUnknown": "This workspace is logged in as another user than the one the agent is authorized as, or as no one. The agent reads the workspace only as the user logged in here. Log in as that user, or connect the agent again.",
+      "connectAgain": "Connect again"
+    },
+    "workspaceAccess": {
+      "access": {
+        "title": "No agent access",
+        "description": "The agent reads this workspace through MCP, and your user does not have the access-mcp permission. Ask a workspace administrator to give it to one of your roles in Administration > Permissions."
+      },
+      "mcpOff": {
+        "title": "MCP is off on this workspace",
+        "description": "The agent reads the workspace through MCP. A workspace administrator can turn it on in Administration > AI Center > MCP. MCP needs Rocket.Chat 8.8.0 or later and the AI license."
+      },
+      "token": {
+        "title": "The workspace refused the agent's authorization",
+        "description": "The workspace no longer accepts the agent's authorization. It can be revoked or expired. Connect the agent again."
+      },
+      "checkAgain": "Check again"
+    },
+    "deleteDialog": {
+      "menuItem": "Delete conversation…",
+      "message": "Delete “{{title}}”?",
+      "detail": "The conversation and its history are removed from this computer. You cannot undo this.",
+      "delete": "Delete",
+      "cancel": "Cancel"
+    },
+    "conversationMenu": {
+      "rename": "Rename",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "pinned": "Pinned",
+      "open": "Conversation options"
+    },
+    "noConversations": "No conversations in this workspace yet.",
+    "search": {
+      "placeholder": "Search",
+      "none": "No conversations match your search."
+    },
+    "noWorkspaces": "Add a workspace to use the agent.",
+    "empty": {
+      "title": "What do you want to know about {{workspace}}?",
+      "description": "Write a message below, or right-click a message in a room and choose Send to agent.",
+      "continue": "Continue from here"
+    },
+    "roomStarterPrompts": {
+      "summary": "Summarize what was said here.",
+      "open": "What is still open here, and who should answer it?",
+      "waiting": "What here still waits for my answer?",
+      "decisions": "What did people decide here?"
+    },
+    "starterPrompts": {
+      "today": "What happened in my rooms today?",
+      "mentions": "Which messages mention me and still wait for my answer?",
+      "missed": "Summarize the discussions I missed this week.",
+      "decisions": "What did people decide in my rooms this week?"
+    },
+    "composerPlaceholder": "Ask anything. Type / for skills, paste links or images.",
+    "suggestion": "Suggested reply. Press Tab to use it: {{text}}",
+    "send": "Send",
+    "stop": "Stop",
+    "view": {
+      "thread": "{{room}} · Thread",
+      "direct": "Direct message",
+      "live": "Omnichannel",
+      "remove": "Remove from context",
+      "add": "Add to context"
+    },
+    "removeLink": "Remove link",
+    "removeQuote": "Remove quote",
+    "copy": "Copy",
+    "copied": "Copied",
+    "reply": "Reply",
+    "share": {
+      "action": "Share to a room",
+      "search": "Search for a room",
+      "hint": "You can edit the message before you send it.",
+      "empty": "No room found",
+      "failed": "The message for {{room}} was not prepared. Make sure that you are a member of the room, then try again."
+    },
+    "editPrompt": "Edit and send again",
+    "jumpToLatest": "Jump to latest",
+    "thinking": "Thinking",
+    "sources": {
+      "title": "Sources ({{count}})",
+      "room_one": "{{room}} · {{count}} message",
+      "room_other": "{{room}} · {{count}} messages"
+    },
+    "status": {
+      "starting": "Starting the agent…",
+      "working": "The agent is working… · {{time}}",
+      "error": "The agent stopped because of an error."
+    },
+    "error": {
+      "login": "Claude Code is not logged in on this computer. Log in to Claude again, then send your message again.",
+      "model": "Your Claude account cannot use the selected model. Pick another model in the model menu, then send your message again.",
+      "token": "The workspace no longer accepts the agent's authorization. It can be revoked or expired. Connect the agent again.",
+      "access": "Your workspace administrator has not given you agent access. Ask them for the access-mcp permission, then send your message again.",
+      "mcpOff": "MCP is off on this workspace, so the agent cannot read it. Ask a workspace administrator to turn on MCP in AI Center, then send your message again.",
+      "network": "The agent cannot reach Claude. Check your internet connection or proxy, then send your message again.",
+      "rateLimit": "Your Claude account reached its usage limit. Wait until the limit resets, then send your message again.",
+      "tooLong": "This question needed more workspace text than the model can hold at once, also after the app shortened the session. Ask about fewer rooms or a shorter time. Your next message starts a new agent session, which does not remember the earlier answers of this conversation.",
+      "folder": "The agent's working folder is not on this computer. Change it in Settings > Agent, then send your message again.",
+      "workspace": "The agent cannot use the workspace tools, so it stopped before it answered without your workspace. Check the connection to the workspace, then send your message again.",
+      "notice": "Note from the agent tools:",
+      "other": "The agent stopped because of an error. Send your message again.",
+      "details": "Details"
+    },
+    "tool": {
+      "running": "Running",
+      "done": "Done",
+      "failed": "Failed",
+      "failedSteps_one": "{{count}} step failed",
+      "failedSteps_other": "{{count}} steps failed",
+      "error": "Error",
+      "label": {
+        "readMessages": "Read recent messages in a room",
+        "readMessagesIn": "Read recent messages in {{room}}",
+        "openLink": "Open a workspace link",
+        "open_room": "Open {{room}}",
+        "open_message": "Open a message in {{room}}",
+        "open_thread": "Open a thread in {{room}}",
+        "search": "Search messages",
+        "searchFor": "Search messages for \"{{query}}\"",
+        "lookUp": "Look up \"{{query}}\"",
+        "readThread": "Read a thread",
+        "readMessage": "Read a message",
+        "readImage": "Look at an image",
+        "readRoom": "Read room details",
+        "readRoomOf": "Read details of {{room}}",
+        "readOther": "Read workspace data: {{what}}",
+        "sendMessage": "Send a message as you",
+        "saveDraft": "Save a draft",
+        "proposeMessage": "Propose a message"
+      },
+      "workedFor": "Worked for {{duration}}",
+      "group": {
+        "readRooms_other": "Read {{count}} rooms",
+        "searches_other": "Run {{count}} searches",
+        "openLinks_other": "Open {{count}} links",
+        "tools_other": "Use {{count}} tools"
+      }
+    },
+    "permission": {
+      "answered": "Answered: {{option}}",
+      "cancelled": "Cancelled",
+      "send": "Send this message as you: {{text}}",
+      "sendTo": "Send this message as you in {{room}}: {{text}}"
+    },
+    "credentials": {
+      "title": "Connect the agent to this workspace",
+      "description": "The agent reads this workspace as your user. Authorize it in the workspace.",
+      "connect": "Authorize in the workspace"
+    },
+    "consent": {
+      "title": "Authorize access to your account",
+      "loggedInAs": "You are logged in as",
+      "warning": "<strong>{{appName}}</strong> will have full, unrestricted access to your account, including the ability to perform any action on your behalf. Only proceed if you trust this application completely.",
+      "authorize": "Authorize",
+      "cancel": "Cancel"
+    },
+    "image": {
+      "loading": "Loading image",
+      "load": "Load image",
+      "seen": "This URL was posted in the workspace.",
+      "unseen": "This URL is not in the workspace data. The agent wrote it.",
+      "unavailable": "Image unavailable",
+      "preview": "Open image",
+      "close": "Close",
+      "fit": "Fit to window",
+      "zoom": "Zoom",
+      "zoomable": "{{name}}, image you can zoom. Click or press Enter to zoom, pinch or press plus and minus to change the zoom, drag to move.",
+      "save": "Save image",
+      "previous": "Previous image",
+      "next": "Next image",
+      "workspace": "Workspace image",
+      "external": "External image",
+      "from": "From {{host}}",
+      "approved": "Loaded after you approved its URL."
+    },
+    "attach": "Attach images",
+    "attachment": {
+      "caption": "Attached image {{index}}",
+      "remove": "Remove image",
+      "unreadable": "The agent reads only images. One or more files were not added.",
+      "tooMany": "A message can have up to {{count}} images."
+    },
+    "runtimeMode": {
+      "title": "Access",
+      "approval-required": {
+        "label": "Supervised",
+        "description": "Ask before commands and file changes."
+      },
+      "auto-accept-edits": {
+        "label": "Auto-accept edits",
+        "description": "Auto-approve edits, ask before other actions."
+      },
+      "auto": {
+        "label": "Auto",
+        "description": "Supported agents approve routine actions; others still ask."
+      },
+      "full-access": {
+        "label": "Full access",
+        "description": "Allow commands and edits without prompts."
+      },
+      "messages": {
+        "title": "Messages",
+        "draft": {
+          "label": "Save drafts",
+          "description": "Puts a message in the composer of a room by itself. It never replaces your draft."
+        },
+        "send": {
+          "label": "Send messages",
+          "description": "Sends as you by itself. In Supervised mode, the agent asks you before each send.",
+          "unavailable": "This agent does not ask before it acts, so it cannot send messages."
+        }
+      }
+    },
+    "provider": {
+      "title": "Agent",
+      "locked": "This conversation stays with {{agent}}",
+      "unavailable": "Not available",
+      "off": "Turned off",
+      "turnOnQuestion": "{{agent}} is installed but turned off. Do you want to use it?",
+      "grokWarning": "Grok can change files on this computer without asking first, also in Supervised mode.",
+      "grokSandboxed": "Grok never asks before it acts. In Supervised mode it can read files but cannot change them, except in temporary folders. In the other modes it can change files on this computer.",
+      "turnOn": "Turn on {{agent}}"
+    },
+    "mention": {
+      "people": "People",
+      "rooms": "Rooms"
+    },
+    "skills": {
+      "title": "Skills",
+      "recent": "Recent",
+      "silent": "{{command}} ended, and the agent gave no text back.",
+      "dailyPriorities": "What waits for you today, and who asks",
+      "incidentReview": "Timeline, cause and open items of the incident in this room",
+      "weeklyUpdate": "Your work of the last seven days, as an update for your team"
+    },
+    "brief": {
+      "title": "Morning brief, {{date}}"
+    },
+    "linkChip": {
+      "message": "Message in {{room}}",
+      "thread": "Thread in {{room}}",
+      "direct": {
+        "room": "Direct message",
+        "message": "Message in a direct message",
+        "thread": "Thread in a direct message"
+      }
+    },
+    "userCard": {
+      "label": "User card of @{{username}}",
+      "notFound": "No user has this username in the workspace.",
+      "directMessage": "Direct message"
+    },
+    "activity": {
+      "working": "Working…",
+      "waiting": "Waiting for you",
+      "unread": "New answer"
+    },
+    "notification": {
+      "answered": "Answer ready",
+      "waiting": "The agent needs your permission",
+      "failed": "The agent could not finish"
+    },
+    "model": {
+      "title": "Model",
+      "search": "Search models…",
+      "none": "No model matches.",
+      "favorites": "Favorites",
+      "noFavorites": "No favorites yet. Star a model to add it.",
+      "addFavorite": "Add {{model}} to favorites",
+      "removeFavorite": "Remove {{model}} from favorites",
+      "loading": "Loading models…",
+      "unavailable": "{{agent}} did not report its models."
+    },
+    "setup": {
+      "checkAgain": "Check again",
+      "instructions": "Open install instructions",
+      "claude": {
+        "title": "Install Claude Code",
+        "description": "The agent runs on Claude Code on this computer, and it was not found. Select Install to run the official installer, or run this command in a terminal."
+      },
+      "claude-broken": {
+        "title": "Claude Code does not start",
+        "description": "Claude Code is installed, but it stops with an error. Run this command in a terminal to see the problem. Fix it, then select Check again."
+      },
+      "login": {
+        "title": "Log in to Claude Code",
+        "description": "Claude Code is installed, but it is not logged in. Select Log in to open a terminal window with this command, then follow the steps there."
+      },
+      "install": "Install",
+      "installFailed": "The installation did not complete. This is the end of its output:",
+      "logIn": "Log in"
+    },
+    "speed": {
+      "standard": "Standard",
+      "fast": "Fast"
+    },
+    "proposal": {
+      "label": "Message for {{room}}",
+      "inThread": "in thread: {{thread}}",
+      "thread": "a thread",
+      "send": "Send",
+      "edit": "Edit",
+      "done": "Done",
+      "saveDraft": "Save as draft",
+      "sending": "Sending…",
+      "saving": "Saving the draft…",
+      "sent": "Sent",
+      "sentByAgent": "Sent by the agent",
+      "draft": "Saved as the draft",
+      "draftByAgent": "Saved as the draft by the agent",
+      "openMessage": "Open message",
+      "openRoom": "Open room",
+      "conflict": "You already have a draft there:",
+      "keepBoth": "Keep both",
+      "replace": "Replace it",
+      "cancel": "Cancel"
+    }
+  },
   "notifications": {
     "reply": "Reply"
-  }
+  },
+  "todos": {
+    "title": "To-do",
+    "tabWithCount": "To-do ({{count}})",
+    "contextMenu": {
+      "add": "Add to To-do"
+    },
+    "open": "Open the message",
+    "markDone": "Mark as done",
+    "reopen": "Open again",
+    "message": "Message",
+    "task": "Task",
+    "note": "Note",
+    "editNote": "Edit note",
+    "remove": "Remove",
+    "byAgent": "Added by the agent",
+    "askAgent": "Ask the agent",
+    "addPlaceholder": "Add a task",
+    "empty": "All caught up",
+    "emptyHint": "Right-click a message and choose Add to To-do, or add a task above.",
+    "notePlaceholder": "What to do about it",
+    "review": "Review",
+    "reviewHint": "Ask the agent which items you already answered",
+    "reviewPrompt": "Review my open To-do items in this workspace. Read each item and its conversation. Mark as done the ones I already answered. Then list what is left, the oldest first, and say what each one needs from me.",
+    "views": {
+      "now": "Now",
+      "later": "Later",
+      "waiting": "Waiting",
+      "done": "Done"
+    },
+    "viewWithCount": "{{view}} ({{count}})",
+    "emptyView": {
+      "later": "Nothing for later",
+      "waiting": "Nothing is waiting",
+      "done": "Nothing done yet"
+    },
+    "lists": {
+      "filter": "List",
+      "all": "All lists",
+      "inbox": "Inbox",
+      "actions": "List actions",
+      "new": "New list",
+      "rename": "Rename list",
+      "delete": "Delete list",
+      "namePlaceholder": "List name",
+      "moveTo": "Move to list",
+      "deleteQuestion": "Delete the list \"{{list}}\"?",
+      "deleteDetail": "Its items stay, and go back to the Inbox."
+    },
+    "actions": "More actions",
+    "when": "When",
+    "moveToNow": "Move to Now",
+    "laterTomorrow": "Later: tomorrow",
+    "laterNextWeek": "Later: next week",
+    "laterPick": "Later: pick a date",
+    "laterDate": "Date and time",
+    "laterUntil": "Comes back {{date}}",
+    "waitingFor": "Waiting for…",
+    "waitingPlaceholder": "What do you wait for?",
+    "waitingReason": "Waiting for: {{reason}}",
+    "waitingNoReason": "Waiting",
+    "nudge": {
+      "due": "Reminder",
+      "reply": "New reply",
+      "answered": "You replied"
+    },
+    "notification": {
+      "due": "To-do: it is time",
+      "dueMany": "{{count}} To-do items are back in Now"
+    },
+    "reviewListPrompt": "Review my open To-do items of the list \"{{list}}\" in this workspace. Read each item and its conversation. Mark as done the ones I already answered. Then list what is left, the oldest first, and say what each one needs from me.",
+    "cancel": "Cancel"
+  },
+  "Avatar": "Avatar",
+  "Full_profile": "Full profile",
+  "Loading": "Loading",
+  "Local_Time": "Local time",
+  "Room_roles": "Room roles",
+  "User_card": "User card",
+  "User_card_actions": "User card actions",
+  "Username": "Username",
+  "Workspace_roles": "Workspace roles",
+  "Collapse": "Collapse",
+  "Copied": "Copied",
+  "Copy": "Copy",
+  "Expand": "Expand",
+  "Go_to_href": "Go to: {{href}}",
+  "Highlighted_chosen_word": "Highlighted chosen word",
+  "Mentions_all_room_members": "Mentions all room members",
+  "Mentions_channel": "Mentions channel",
+  "Mentions_online_room_members": "Mentions online room members",
+  "No_results_found": "No results found",
+  "Not_in_channel": "Not in channel",
+  "Results": "Results",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler hidden. Activate to reveal.",
+  "Suggestion_from_recent_messages": "Suggestion from recent messages",
+  "Unavailable_in_encrypted_channels": "Unavailable in encrypted channels",
+  "Upload_failed": "Upload failed"
 }

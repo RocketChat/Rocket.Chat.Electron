@@ -1,0 +1,1286 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+import type { WebContents } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  clipboard,
+  dialog,
+  Menu,
+  nativeImage,
+  net,
+  Notification,
+  safeStorage,
+  shell,
+  webContents as electronWebContents,
+} from 'electron';
+import i18next from 'i18next';
+
+import { handle } from '../../ipc/main';
+import { loggers } from '../../logging/scopes';
+import { dispatch, listen, select, watch } from '../../store';
+import { isTodosEnabled } from '../../todos/main';
+import { todoToolsFor } from '../../todos/main/agentTools';
+import type {
+  AgentActivity,
+  AgentCredentials,
+  AgentMessageTools,
+  AgentProvider,
+  AgentRuntimeMode,
+  AgentSkill,
+  AgentStatus,
+  AgentOAuthConsent,
+  AgentUserCard,
+} from '../common';
+import {
+  AGENT_ACTIVITY_CHANGED,
+  AGENT_CREDENTIALS_SAVED,
+  AGENT_PROVIDER_NAMES,
+  AGENT_PROVIDERS,
+  AGENT_SETTINGS_CHANGED,
+  PROVIDER_RUNTIME_MODES,
+  parseWorkspaceLink,
+  viewLinkOf,
+} from '../common';
+import type { AgentTurnNotice } from './activity';
+import {
+  nextAgentActivity,
+  turnNotice,
+  unreadOnly,
+  withOwnMarks,
+  withoutConversation,
+} from './activity';
+import { authHeaders, loginHeaders } from './auth';
+import { BRIEF_PROMPT, briefProvider, isBriefDue } from './brief';
+import {
+  checkClaudeCode,
+  installClaudeCode,
+  openClaudeLogin,
+} from './claudeCode';
+import { checkMcpAccess } from './gate';
+import { imageFileFromDataUrl, resolveAgentImage } from './images';
+import { canOpenDirectMessageInView, draftView, openAgentLink } from './links';
+import type {
+  AgentCommand,
+  AgentManager,
+  WorkspaceCredentials,
+} from './manager';
+import { createAgentManager } from './manager';
+import {
+  agentAccountMismatch,
+  viewUserWhenLoaded,
+  fetchAccountUser,
+  fetchUsesRealNames,
+  fetchRoomLabel,
+  fetchUserCard,
+  mentionAvatarUrl,
+  searchMentions,
+} from './mentions';
+import { roomNameOf } from './messages';
+import type { OAuthClient, OAuthEndpoints, OAuthTokens } from './oauth';
+import {
+  discoverOAuth,
+  exchangeAuthorizationCode,
+  grantConsent,
+  OAuthError,
+  refreshOAuthTokens,
+  registerOAuthClient,
+} from './oauth';
+import {
+  keepProviderDetailsIn,
+  providerCommand,
+  lastProviderDetails,
+  providerDetails,
+  providerStatuses,
+} from './providers';
+import { readSkills, recentFirst, skillOf, withRecent } from './skills';
+import type { AgentStore } from './store';
+import { openAgentStore } from './store';
+import {
+  handOffToAgent,
+  isAgentEnabled,
+  sendToViews,
+  takePendingHandOff,
+  views,
+} from './views';
+
+const findServer = (workspaceUrl: string) =>
+  select(({ servers }) => servers.find(({ url }) => url === workspaceUrl));
+
+const findView = (workspaceUrl: string) => {
+  const webContentsId = findServer(workspaceUrl)?.webContentsId;
+  const view = webContentsId
+    ? electronWebContents.fromId(webContentsId)
+    : undefined;
+  return view && !view.isDestroyed() ? view : undefined;
+};
+
+/** A login cookie of the workspace view; the web client keeps them, so no script runs in the page. */
+const readViewCookie = async (
+  workspaceUrl: string,
+  name: 'rc_uid' | 'rc_token'
+): Promise<string | undefined> => {
+  const view = findView(workspaceUrl);
+  if (!view) return undefined;
+  const [cookie] = await view.session.cookies.get({ url: workspaceUrl, name });
+  return cookie?.value || undefined;
+};
+
+/** The user logged in to the workspace view. */
+const readViewUserId = (workspaceUrl: string) =>
+  readViewCookie(workspaceUrl, 'rc_uid');
+
+const decrypt = (value: string) =>
+  safeStorage.decryptString(Buffer.from(value, 'base64'));
+
+const encrypt = (token: string): AgentCredentials['token'] =>
+  safeStorage.encryptString(token).toString('base64');
+
+const oauthCredentials = (
+  userId: string,
+  client: OAuthClient,
+  tokens: OAuthTokens
+): AgentCredentials => ({
+  userId,
+  token: encrypt(tokens.accessToken),
+  oauth: {
+    refreshToken: encrypt(tokens.refreshToken),
+    expiresAt: tokens.expiresAt,
+    clientId: client.clientId,
+    clientSecret: encrypt(client.clientSecret),
+  },
+});
+
+const saveCredentials = (
+  workspaceUrl: string,
+  agentCredentials: AgentCredentials | undefined
+) =>
+  dispatch({
+    type: AGENT_CREDENTIALS_SAVED,
+    payload: { url: workspaceUrl, agentCredentials },
+  });
+
+// One refresh at a time per workspace: the workspace replaces the refresh token each time.
+const refreshing = new Map<string, Promise<AgentCredentials>>();
+
+/** The saved credentials, with an OAuth access token renewed when it runs out within a minute. */
+const freshCredentials = (
+  workspaceUrl: string,
+  credentials: AgentCredentials
+): Promise<AgentCredentials> => {
+  const { oauth } = credentials;
+  if (oauth.expiresAt - 60_000 > Date.now()) {
+    return Promise.resolve(credentials);
+  }
+  const pending =
+    refreshing.get(workspaceUrl) ??
+    (async () => {
+      const client = {
+        clientId: oauth.clientId,
+        clientSecret: decrypt(oauth.clientSecret),
+      };
+      try {
+        const tokens = await refreshOAuthTokens(
+          workspaceUrl,
+          client,
+          decrypt(oauth.refreshToken)
+        );
+        const renewed = oauthCredentials(credentials.userId, client, tokens);
+        // A revoke while the refresh ran wins: the renewed tokens are dropped.
+        if (
+          findServer(workspaceUrl)?.agentCredentials?.oauth?.refreshToken !==
+          oauth.refreshToken
+        ) {
+          throw new Error('Connect the agent to this workspace to use it.');
+        }
+        saveCredentials(workspaceUrl, renewed);
+        return renewed;
+      } catch (error) {
+        // The workspace no longer accepts the refresh token, so the user connects again.
+        if (error instanceof OAuthError && error.code === 'invalid_grant') {
+          saveCredentials(workspaceUrl, undefined);
+          throw new Error('Connect the agent to this workspace again.');
+        }
+        throw error;
+      } finally {
+        refreshing.delete(workspaceUrl);
+      }
+    })();
+  refreshing.set(workspaceUrl, pending);
+  return pending;
+};
+
+// Credentials saved without OAuth, by a build that took a personal access token, count as none.
+const savedCredentials = (workspaceUrl: string) => {
+  const saved = findServer(workspaceUrl)?.agentCredentials;
+  return saved?.oauth ? saved : undefined;
+};
+
+const readSavedCredentials = async (workspaceUrl: string) => {
+  const saved = savedCredentials(workspaceUrl);
+  if (!saved) {
+    throw new Error('Connect the agent to this workspace to use it.');
+  }
+  const credentials = await freshCredentials(workspaceUrl, saved);
+  return {
+    workspaceUrl,
+    userId: credentials.userId,
+    token: decrypt(credentials.token),
+  };
+};
+
+/**
+ * The saved token of a workspace, only while the workspace view is logged in
+ * as the token's user, so another person who logs in at this computer cannot
+ * read the workspace with it.
+ */
+const readCredentials = async (
+  workspaceUrl: string
+): Promise<WorkspaceCredentials> => {
+  const credentials = await readSavedCredentials(workspaceUrl);
+  if ((await readViewUserId(workspaceUrl)) !== credentials.userId) {
+    throw new Error(
+      'The agent works only while this workspace is logged in as the user who authorized it.'
+    );
+  }
+  // Files take only a login token, so the agent reads them with the view's own login.
+  const fileToken = await readViewCookie(workspaceUrl, 'rc_token');
+  if (!fileToken) throw new Error('Log in to this workspace to use the agent.');
+  return { ...credentials, fileToken };
+};
+
+const agentSettings = () => select(({ agentSettings }) => agentSettings);
+
+// A developer can run another ACP agent with a JSON array, e.g. ["/path/to/agent", "--flag"].
+const agentCommand = async (
+  provider: AgentProvider,
+  runtimeMode: AgentRuntimeMode,
+  readFolders?: string[],
+  unattended = false
+): Promise<AgentCommand> => {
+  const custom = process.env.ROCKETCHAT_DESKTOP_AGENT_COMMAND;
+  if (custom) {
+    const [command, ...args] = JSON.parse(custom) as string[];
+    return { command, args };
+  }
+  const settings = agentSettings().providers[provider];
+  if (!settings.enabled) {
+    throw new Error(
+      `${AGENT_PROVIDER_NAMES[provider]} is turned off in Settings > Agent.`
+    );
+  }
+  // The user's own setup can let a tool run without a question, and nobody watches this one.
+  return providerCommand(
+    provider,
+    unattended ? { ...settings, userSetup: false } : settings,
+    runtimeMode,
+    readFolders
+  );
+};
+
+let store: AgentStore | undefined;
+let manager: AgentManager | undefined;
+// The store closes at quit, so agents that exit later report to no one.
+let isQuitting = false;
+
+// The conversation each view shows, so an answer that ends there is not unread.
+const viewedConversations = new Map<WebContents, string | null>();
+const lastStatuses = new Map<string, AgentStatus>();
+let activity: AgentActivity = {};
+const UNREAD_KEY = 'unreadConversations';
+const RECENT_SKILLS_KEY = 'recentSkills';
+const LAST_BRIEF_KEY = 'lastDailyBrief';
+const BRIEF_CHECK_MS = 60_000;
+
+const publishActivity = (next: AgentActivity) => {
+  if (next === activity) return;
+  const wasUnread = unreadOnly(activity);
+  activity = next;
+  dispatch({ type: AGENT_ACTIVITY_CHANGED, payload: activity });
+  const unread = unreadOnly(activity);
+  // A working or waiting change leaves the unread marks as they were.
+  if (JSON.stringify(unread) !== JSON.stringify(wasUnread)) {
+    getStore().setSetting(UNREAD_KEY, unread);
+  }
+};
+
+const isShownInFocusedWindow = (conversationId: string) =>
+  [...viewedConversations].some(
+    ([webContents, viewed]) =>
+      viewed === conversationId &&
+      !webContents.isDestroyed() &&
+      !!BrowserWindow.fromWebContents(webContents)?.isFocused()
+  );
+
+// One notification per conversation; a reference keeps its click alive until then.
+const notifications = new Map<string, Notification>();
+
+const dropNotification = (conversationId: string) => {
+  notifications.get(conversationId)?.close();
+  notifications.delete(conversationId);
+};
+
+/** Tells a user who looks elsewhere that a conversation has an answer, a question or a failure. */
+const notifyTurn = (
+  conversationId: string,
+  workspaceUrl: string,
+  notice: AgentTurnNotice
+) => {
+  if (!Notification.isSupported() || isShownInFocusedWindow(conversationId)) {
+    return;
+  }
+  dropNotification(conversationId);
+  const t = i18next.t.bind(i18next);
+  const notification = new Notification({
+    title: t(`agent.notification.${notice}`),
+    body:
+      store?.getConversation(conversationId)?.title ||
+      t('agent.newConversation'),
+  });
+  notification.on('click', () => {
+    if (notifications.get(conversationId) === notification) {
+      notifications.delete(conversationId);
+    }
+    handOffToAgent({ workspaceUrl, links: [], conversationId });
+  });
+  notifications.set(conversationId, notification);
+  notification.show();
+};
+
+const trackStatus = (conversationId: string, status: AgentStatus) => {
+  const previous = lastStatuses.get(conversationId);
+  lastStatuses.set(conversationId, status);
+  const workspaceUrl = store?.getConversation(conversationId)?.workspaceUrl;
+  if (!workspaceUrl) return;
+  const notice = turnNotice(previous, status);
+  if (notice) notifyTurn(conversationId, workspaceUrl, notice);
+  publishActivity(
+    nextAgentActivity(activity, {
+      conversationId,
+      workspaceUrl,
+      previous,
+      status,
+      isViewed: [...viewedConversations.values()].includes(conversationId),
+    })
+  );
+};
+
+const getStore = () => {
+  if (store) return store;
+  const opened = openAgentStore(
+    path.join(app.getPath('userData'), 'agent', 'conversations.db')
+  );
+  store = opened;
+  // The unread marks of the last run, for the conversations that still exist.
+  const saved = opened.getSetting<AgentActivity>(UNREAD_KEY) ?? {};
+  publishActivity({
+    ...Object.fromEntries(
+      Object.entries(saved).filter(([id]) => opened.getConversation(id))
+    ),
+    ...activity,
+  });
+  return opened;
+};
+
+/**
+ * A conversation with the credentials to read its workspace, when it belongs
+ * to the user logged in there now; null for another user's conversation.
+ */
+const readOwnConversation = async (conversationId: string) => {
+  const conversation = getStore().getConversation(conversationId);
+  if (!conversation) return null;
+  const credentials = await readCredentials(conversation.workspaceUrl);
+  return conversation.userId === credentials.userId
+    ? { conversation, credentials }
+    : null;
+};
+
+/** Throws unless the conversation belongs to the user logged in to its workspace now. */
+const requireOwnConversation = async (conversationId: string) => {
+  const own = await readOwnConversation(conversationId);
+  if (!own) throw new Error('This conversation belongs to another user.');
+  return own;
+};
+
+const getManager = () => {
+  manager ??= createAgentManager({
+    store: getStore(),
+    workingDirectory: path.join(app.getPath('userData'), 'agent', 'workspace'),
+    getCredentials: async (workspaceUrl) => readCredentials(workspaceUrl),
+    getCommand: agentCommand,
+    getSettings: agentSettings,
+    getAccountUser: (credentials) => fetchAccountUser(credentials),
+    getRoomName: async (workspaceUrl, roomId) =>
+      // A workspace that does not answer must not hold the question back.
+      roomNameOf(await readCredentials(workspaceUrl), roomId, (url, init) =>
+        fetch(url, { ...init, signal: AbortSignal.timeout(3000) })
+      ),
+    draftView,
+    getLocalTools: (workspaceUrl) =>
+      isTodosEnabled() ? todoToolsFor(workspaceUrl) : undefined,
+    emit: (event) => {
+      if (isQuitting) return;
+      if (event.type === 'status') {
+        trackStatus(event.conversationId, event.status);
+      }
+      sendToViews('agent/event', event);
+    },
+  });
+  return manager;
+};
+
+const skillsFolder = () =>
+  path.join(app.getPath('userData'), 'agent', 'skills');
+
+let isStartingBrief = false;
+
+/** Starts the morning brief when it is due. It can only read; what it proposes waits for the user. */
+const startDueBrief = async () => {
+  const settings = agentSettings();
+  const { dailyBrief } = settings;
+  if (!dailyBrief?.enabled || !isAgentEnabled() || isStartingBrief) return;
+  const lastRun = getStore().getSetting<number>(LAST_BRIEF_KEY) ?? 0;
+  if (!isBriefDue(dailyBrief, lastRun, new Date()) || !net.isOnline()) return;
+  const agent = briefProvider(settings);
+  const workspaceUrl = select(({ servers }) =>
+    servers.filter(({ agentCredentials }) => agentCredentials?.oauth)
+  ).find(
+    ({ url }) => !dailyBrief.workspaceUrl || url === dailyBrief.workspaceUrl
+  )?.url;
+  if (!agent || !workspaceUrl) return;
+  isStartingBrief = true;
+  try {
+    // It fails while the workspace still loads or is logged out, and the next check tries again.
+    const { userId } = await readCredentials(workspaceUrl);
+    const skill = await skillOf(BRIEF_PROMPT, skillsFolder());
+    getStore().setSetting(LAST_BRIEF_KEY, Date.now());
+    const { id } = getStore().createConversation({
+      workspaceUrl,
+      userId,
+      title: i18next.t('agent.brief.title', {
+        date: new Intl.DateTimeFormat(i18next.language, {
+          day: 'numeric',
+          month: 'short',
+        }).format(new Date()),
+      }),
+      agent,
+    });
+    sendToViews('agent/event', { type: 'updated', conversationId: id });
+    // The conversation shows a failure of the agent itself.
+    getManager()
+      .prompt(id, { text: BRIEF_PROMPT, skill }, { unattended: true })
+      .catch(() => undefined);
+  } catch (error) {
+    loggers.ui.debug('The morning brief waits for the workspace:', error);
+  } finally {
+    isStartingBrief = false;
+  }
+};
+
+const requireEnabled = () => {
+  if (!isAgentEnabled()) throw new Error('The agent needs Developer Mode.');
+};
+
+// Only a true value from the view turns a tool on.
+const messageToolsOf = (tools: unknown): AgentMessageTools => ({
+  draft: (tools as Partial<AgentMessageTools> | undefined)?.draft === true,
+  send: (tools as Partial<AgentMessageTools> | undefined)?.send === true,
+});
+
+const requireProvider = (provider: unknown) => {
+  if (!AGENT_PROVIDERS.includes(provider as AgentProvider)) {
+    throw new Error('Unknown agent.');
+  }
+};
+
+// The token can write to the workspace, so it is never saved in plain text.
+// On Linux, the basic_text backend encrypts with a fixed password.
+const requireSecureStorage = () => {
+  if (
+    !safeStorage.isEncryptionAvailable() ||
+    (process.platform === 'linux' &&
+      safeStorage.getSelectedStorageBackend() === 'basic_text')
+  ) {
+    throw new Error(
+      "This computer has no secure storage for the agent's authorization, so it cannot be saved. On Linux, unlock or install a keyring and try again."
+    );
+  }
+};
+
+/** The workspace view's own login, which the workspace's consent form also sends. */
+const readViewLogin = async (workspaceUrl: string) => {
+  const [userId, token] = await Promise.all([
+    readViewUserId(workspaceUrl),
+    readViewCookie(workspaceUrl, 'rc_token'),
+  ]);
+  if (!userId || !token) throw new Error('Log in to this workspace first.');
+  return { workspaceUrl, userId, token };
+};
+
+// The OAuth client of each workspace while the user reads the consent in the agent view.
+const pendingOAuth = new Map<
+  string,
+  { endpoints: OAuthEndpoints; client: OAuthClient }
+>();
+
+/** What the agent view shows to ask for consent, as the workspace's own consent page does. */
+const prepareOAuthConsent = async (
+  workspaceUrl: string
+): Promise<AgentOAuthConsent> => {
+  const server = findServer(workspaceUrl);
+  // The tokens go only to a workspace the user added.
+  if (!server) throw new Error('Unknown workspace.');
+  requireSecureStorage();
+  const login = await readViewLogin(workspaceUrl);
+  const endpoints = await discoverOAuth(workspaceUrl);
+  // shortcut: the client is kept only in memory and with the credentials, so connecting
+  // after a restart or a disconnect registers another OAuth app; keep it apart if admins see clutter.
+  const saved = server.agentCredentials?.oauth;
+  const client =
+    pendingOAuth.get(workspaceUrl)?.client ??
+    (saved
+      ? { clientId: saved.clientId, clientSecret: decrypt(saved.clientSecret) }
+      : await registerOAuthClient(endpoints));
+  pendingOAuth.set(workspaceUrl, { endpoints, client });
+  const me = new URL('api/v1/me', workspaceUrl.replace(/\/?$/, '/'));
+  const response = await fetch(me, {
+    headers: loginHeaders(login),
+    redirect: 'error',
+  });
+  if (!response.ok) throw new Error('Log in to this workspace first.');
+  const user = (await response.json()) as Record<string, unknown>;
+  const username =
+    typeof user.username === 'string' ? user.username : login.userId;
+  const src = mentionAvatarUrl(workspaceUrl, {
+    kind: 'user',
+    id: login.userId,
+    username,
+  });
+  const avatar = src
+    ? await resolveAgentImage({
+        src,
+        workspaceUrl,
+        credentials: login,
+        isSeen: () => true,
+        approved: false,
+      }).catch(() => null)
+    : null;
+  return {
+    appName: 'Rocket.Chat Desktop agent',
+    user: {
+      username,
+      name: typeof user.name === 'string' ? user.name : undefined,
+      statusText:
+        typeof user.statusText === 'string' ? user.statusText : undefined,
+      utcOffset:
+        typeof user.utcOffset === 'number' ? user.utcOffset : undefined,
+      roles: Array.isArray(user.roles)
+        ? user.roles.filter((role): role is string => typeof role === 'string')
+        : undefined,
+      avatar: avatar?.kind === 'loaded' ? avatar.dataUrl : null,
+    },
+  };
+};
+
+/**
+ * Gives the consent the user gave in the agent view, with the login of the workspace
+ * view, and saves a token of that user.
+ */
+const connectWithOAuth = async (workspaceUrl: string) => {
+  const pending = pendingOAuth.get(workspaceUrl);
+  if (!findServer(workspaceUrl) || !pending) {
+    throw new Error('Open the authorization again.');
+  }
+  requireSecureStorage();
+  const { endpoints, client } = pending;
+  const login = await readViewLogin(workspaceUrl);
+  const { code, verifier } = await grantConsent(endpoints, client, login.token);
+  const tokens = await exchangeAuthorizationCode(
+    endpoints,
+    client,
+    code,
+    verifier
+  );
+  pendingOAuth.delete(workspaceUrl);
+  // The agent reads as the user logged in to the workspace, never as someone else.
+  const me = new URL('api/v1/me', workspaceUrl.replace(/\/?$/, '/'));
+  const response = await fetch(me, {
+    headers: authHeaders({ token: tokens.accessToken }),
+    redirect: 'error',
+  });
+  const { _id: userId } = response.ok
+    ? ((await response.json()) as { _id?: unknown })
+    : {};
+  if (userId !== login.userId) {
+    throw new Error(
+      'The workspace authorized another user. Authorize as the user logged in here.'
+    );
+  }
+  saveCredentials(workspaceUrl, oauthCredentials(userId, client, tokens));
+};
+
+export const setupAgent = () => {
+  keepProviderDetailsIn(getStore);
+  // The tab bar shows the unread marks before the agent view opens.
+  if (isAgentEnabled()) getStore();
+
+  handle('agent/attach-view', async (webContents) => {
+    views.add(webContents);
+    webContents.once('destroyed', () => {
+      views.delete(webContents);
+      viewedConversations.delete(webContents);
+    });
+    return takePendingHandOff();
+  });
+
+  // Each workspace user sees only their own conversations.
+  handle('agent/list-conversations', async (_, workspaceUrl) => {
+    requireEnabled();
+    if (!workspaceUrl) return [];
+    const credentials = await readCredentials(workspaceUrl).catch(() => null);
+    if (!credentials) return [];
+    getStore().claimConversations(workspaceUrl, credentials.userId);
+    const listed = getStore().listUserConversations(
+      workspaceUrl,
+      credentials.userId
+    );
+    publishActivity(
+      withOwnMarks(activity, workspaceUrl, new Set(listed.map(({ id }) => id)))
+    );
+    return listed;
+  });
+
+  handle('agent/search-conversations', async (_, workspaceUrl, term) => {
+    requireEnabled();
+    const credentials = await readCredentials(workspaceUrl).catch(() => null);
+    if (!credentials || term.trim().length < 2) return [];
+    return getStore().searchUserConversations(
+      workspaceUrl,
+      credentials.userId,
+      term.trim()
+    );
+  });
+
+  handle(
+    'agent/create-conversation',
+    async (_, workspaceUrl, title, provider, runtimeMode, messageTools) => {
+      requireEnabled();
+      requireProvider(provider);
+      if (!PROVIDER_RUNTIME_MODES[provider].includes(runtimeMode)) {
+        throw new Error('This agent cannot run in this mode.');
+      }
+      const { userId } = await readCredentials(workspaceUrl);
+      return getStore().createConversation({
+        workspaceUrl,
+        userId,
+        title,
+        agent: provider,
+        runtimeMode,
+        messageTools: messageToolsOf(messageTools),
+      });
+    }
+  );
+
+  handle('agent/set-runtime-mode', async (_, conversationId, runtimeMode) => {
+    requireEnabled();
+    await requireOwnConversation(conversationId);
+    await getManager().setRuntimeMode(conversationId, runtimeMode);
+  });
+
+  handle('agent/set-message-tools', async (_, conversationId, messageTools) => {
+    requireEnabled();
+    await requireOwnConversation(conversationId);
+    await getManager().setMessageTools(
+      conversationId,
+      messageToolsOf(messageTools)
+    );
+  });
+
+  handle('agent/choose-folder', async (webContents) => {
+    const window = BrowserWindow.fromWebContents(webContents);
+    const options = { properties: ['openDirectory' as const] };
+    const { canceled, filePaths } = window
+      ? await dialog.showOpenDialog(window, options)
+      : await dialog.showOpenDialog(options);
+    return canceled ? null : filePaths[0] ?? null;
+  });
+
+  handle('agent/list-skills', async (_, conversationId) => {
+    requireEnabled();
+    const skills = await readSkills(skillsFolder(), (name, reason) =>
+      loggers.ui.warn(`The agent skill "${name}" is left out: ${reason}`)
+    );
+    const shown: AgentSkill[] = skills.map(({ name, description }) => ({
+      name,
+      description,
+    }));
+    const recent = getStore().getSetting<string[]>(RECENT_SKILLS_KEY) ?? [];
+    if (!conversationId) return recentFirst(shown, recent);
+    const {
+      conversation: { agent },
+    } = await requireOwnConversation(conversationId);
+    // A skill runs in place of a command with the same name.
+    const taken = new Set(shown.map(({ name }) => name.toLowerCase()));
+    return recentFirst(
+      [
+        ...shown,
+        ...(manager?.getCommands(agent) ?? [])
+          .filter(({ name }) => !taken.has(name.toLowerCase()))
+          .map((command) => ({ ...command, agent })),
+      ],
+      recent
+    );
+  });
+
+  handle('agent/open-skills-folder', async () => {
+    requireEnabled();
+    await mkdir(skillsFolder(), { recursive: true });
+    const error = await shell.openPath(skillsFolder());
+    if (error) throw new Error(error);
+  });
+
+  handle('agent/provider-status', async (_, refresh) => {
+    requireEnabled();
+    return providerStatuses(agentSettings().providers, refresh);
+  });
+
+  handle('agent/provider-details', async (_, provider) => {
+    requireEnabled();
+    requireProvider(provider);
+    return providerDetails(provider, agentSettings().providers[provider]);
+  });
+
+  handle('agent/last-provider-details', async (_, provider) => {
+    requireEnabled();
+    requireProvider(provider);
+    return lastProviderDetails(provider, agentSettings().providers[provider]);
+  });
+
+  // Delete sits behind a context menu and a confirmation, so one stray click deletes nothing.
+  const confirmDelete = async (
+    webContents: WebContents,
+    conversationId: string
+  ) => {
+    const { conversation } = await requireOwnConversation(conversationId);
+    const t = i18next.t.bind(i18next);
+    const window = BrowserWindow.fromWebContents(webContents);
+    const options = {
+      type: 'warning' as const,
+      message: t('agent.deleteDialog.message', {
+        title: conversation.title || t('agent.newConversation'),
+      }),
+      detail: t('agent.deleteDialog.detail'),
+      buttons: [t('agent.deleteDialog.delete'), t('agent.deleteDialog.cancel')],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true,
+    };
+    const { response } = window
+      ? await dialog.showMessageBox(window, options)
+      : await dialog.showMessageBox(options);
+    if (response !== 0) return;
+    await getManager().close(conversationId);
+    getStore().deleteConversation(conversationId);
+    lastStatuses.delete(conversationId);
+    dropNotification(conversationId);
+    publishActivity(withoutConversation(activity, conversationId));
+    sendToViews('agent/event', { type: 'deleted', conversationId });
+  };
+
+  const togglePin = async (conversationId: string) => {
+    const { conversation } = await requireOwnConversation(conversationId);
+    getStore().setPinned(conversationId, conversation.pinnedAt === null);
+    sendToViews('agent/event', { type: 'updated', conversationId });
+  };
+
+  handle('agent/conversation-menu', async (webContents, conversationId) => {
+    requireEnabled();
+    const { conversation } = await requireOwnConversation(conversationId);
+    const t = i18next.t.bind(i18next);
+    Menu.buildFromTemplate([
+      {
+        label: t('agent.conversationMenu.rename'),
+        // A native menu takes no text, so the view that opened it edits the title in place.
+        click: () =>
+          sendToViews('agent/event', { type: 'rename', conversationId }, [
+            webContents,
+          ]),
+      },
+      {
+        label: t(
+          conversation.pinnedAt === null
+            ? 'agent.conversationMenu.pin'
+            : 'agent.conversationMenu.unpin'
+        ),
+        click: () => {
+          togglePin(conversationId).catch((error) =>
+            loggers.ui.warn('The agent conversation could not be pinned', error)
+          );
+        },
+      },
+      { type: 'separator' },
+      {
+        label: i18next.t('agent.deleteDialog.menuItem'),
+        click: () => {
+          confirmDelete(webContents, conversationId).catch((error) =>
+            loggers.ui.warn(
+              'The agent conversation could not be deleted',
+              error
+            )
+          );
+        },
+      },
+    ]).popup({
+      window: BrowserWindow.fromWebContents(webContents) ?? undefined,
+    });
+  });
+
+  handle('agent/rename-conversation', async (_, conversationId, title) => {
+    requireEnabled();
+    await requireOwnConversation(conversationId);
+    const trimmed = title.trim().slice(0, 60);
+    if (!trimmed) return;
+    getStore().renameConversation(conversationId, trimmed);
+    sendToViews('agent/event', { type: 'updated', conversationId });
+  });
+
+  handle('agent/view-conversation', async (webContents, conversationId) => {
+    viewedConversations.set(webContents, conversationId);
+    if (conversationId && activity[conversationId]?.state === 'unread') {
+      publishActivity(withoutConversation(activity, conversationId));
+    }
+  });
+
+  handle('agent/get-entries', async (_, conversationId) => {
+    requireEnabled();
+    await requireOwnConversation(conversationId);
+    return getStore()
+      .listEntries(conversationId)
+      .map(({ kind, ref, text, data, createdAt }) => ({
+        kind,
+        ref,
+        text,
+        data,
+        createdAt,
+      }));
+  });
+
+  handle('agent/prompt', async (_, conversationId, input) => {
+    requireEnabled();
+    let workspaceUrl: string;
+    let agent: AgentProvider;
+    try {
+      ({
+        conversation: { workspaceUrl, agent },
+      } = await requireOwnConversation(conversationId));
+    } catch (error) {
+      return {
+        ok: false as const,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+    // The answer streams to the panel as events; the call only reports a failure to start.
+    // The panel sends the open view; only a room or thread of this workspace goes on.
+    const viewLink = viewLinkOf(input.view?.link, workspaceUrl);
+    const label = input.view?.label;
+    const view =
+      viewLink && typeof label === 'string' && label.trim()
+        ? { link: viewLink, label: label.trim().slice(0, 200) }
+        : undefined;
+    const skill = await skillOf(input.text, skillsFolder());
+    const typed = /^\/(\S+)/.exec(input.text)?.[1];
+    const command = getManager()
+      .getCommands(agent)
+      .find(({ name }) => name === typed);
+    const ran = skill ?? command;
+    if (ran) {
+      getStore().setSetting(
+        RECENT_SKILLS_KEY,
+        withRecent(
+          getStore().getSetting<string[]>(RECENT_SKILLS_KEY) ?? [],
+          ran.name
+        )
+      );
+    }
+    const done = getManager().prompt(conversationId, { ...input, view, skill });
+    try {
+      await Promise.race([
+        done,
+        new Promise((resolve) => setTimeout(resolve, 0)),
+      ]);
+      done.catch(() => undefined);
+      return { ok: true as const };
+    } catch (error) {
+      return {
+        ok: false as const,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  });
+
+  handle('agent/resolve-image', async (_, conversationId, src, approved) => {
+    requireEnabled();
+    const own = await readOwnConversation(conversationId).catch(() => null);
+    if (!own) {
+      return { kind: 'failed' as const, url: src, reason: 'not-found' };
+    }
+    const { conversation, credentials } = own;
+    return resolveAgentImage({
+      src,
+      workspaceUrl: conversation.workspaceUrl,
+      credentials,
+      approved,
+      isSeen: (url) => getStore().hasSeenUrl(conversationId, url),
+    });
+  });
+
+  // The view already holds the bytes, so saving needs no new request.
+  const saveImage = async (
+    webContents: WebContents,
+    dataUrl: string,
+    name: string
+  ) => {
+    const file = imageFileFromDataUrl(dataUrl, name);
+    if (!file) throw new Error('Not an image');
+    const options = {
+      defaultPath: path.join(app.getPath('downloads'), file.fileName),
+    };
+    const window = BrowserWindow.fromWebContents(webContents);
+    const { canceled, filePath } = window
+      ? await dialog.showSaveDialog(window, options)
+      : await dialog.showSaveDialog(options);
+    if (canceled || !filePath) return false;
+    await writeFile(filePath, file.bytes);
+    return true;
+  };
+
+  handle('agent/save-image', async (webContents, dataUrl, name) => {
+    requireEnabled();
+    return saveImage(webContents, dataUrl, name);
+  });
+
+  // The same image actions as the context menu of a workspace view.
+  handle(
+    'agent/image-context-menu',
+    async (webContents, dataUrl, name, x, y, svgAsPng) => {
+      requireEnabled();
+      const t = i18next.t.bind(i18next);
+      Menu.buildFromTemplate([
+        {
+          label: t('contextMenu.saveImageAs'),
+          click: () => {
+            saveImage(webContents, dataUrl, name).catch((error) =>
+              loggers.ui.warn('The agent image could not be saved', error)
+            );
+          },
+        },
+        {
+          label: t('contextMenu.copyImage'),
+          // Chromium copies an SVG as HTML only, so the view sends it drawn as a PNG.
+          click: () =>
+            svgAsPng?.startsWith('data:image/png;base64,')
+              ? clipboard.writeImage(nativeImage.createFromDataURL(svgAsPng))
+              : webContents.copyImageAt(x, y),
+        },
+      ]).popup({
+        window: BrowserWindow.fromWebContents(webContents) ?? undefined,
+      });
+    }
+  );
+
+  handle('agent/open-link', async (_, href) => {
+    requireEnabled();
+    await openAgentLink(href);
+  });
+
+  handle('agent/search-mentions', async (_, workspaceUrl, kind, term) => {
+    requireEnabled();
+    return searchMentions({
+      credentials: await readCredentials(workspaceUrl),
+      kind,
+      term,
+    });
+  });
+
+  handle('agent/view-label', async (_, workspaceUrl, link) => {
+    requireEnabled();
+    const parsed = parseWorkspaceLink(link, workspaceUrl);
+    // Only a direct message or an omnichannel room shows an ID in its link.
+    if ('error' in parsed || !['direct', 'live'].includes(parsed.roomType)) {
+      return null;
+    }
+    // The label only decorates the link, so a workspace with no usable token shows the plain link.
+    const credentials = await readCredentials(workspaceUrl).catch(() => null);
+    if (!credentials) return null;
+    return fetchRoomLabel({ credentials, roomId: parsed.room });
+  });
+
+  handle('agent/mention-avatar', async (_, workspaceUrl, mention) => {
+    requireEnabled();
+    const src = mentionAvatarUrl(workspaceUrl, mention);
+    if (!src) return null;
+    const credentials = await readCredentials(workspaceUrl).catch(() => null);
+    if (!credentials) return null;
+    const avatar = await resolveAgentImage({
+      src,
+      workspaceUrl,
+      credentials,
+      isSeen: () => true,
+      approved: false,
+    });
+    return avatar.kind === 'loaded' ? avatar.dataUrl : null;
+  });
+
+  handle('agent/user-card', async (_, conversationId, username) => {
+    requireEnabled();
+    const { conversation, credentials } =
+      await requireOwnConversation(conversationId);
+    const card = await fetchUserCard({ credentials, username });
+    if (!card) {
+      getStore().deleteUserCard(conversation.workspaceUrl, username);
+      return null;
+    }
+    const src = mentionAvatarUrl(conversation.workspaceUrl, {
+      kind: 'user',
+      id: '',
+      username: card.username,
+    });
+    const { id, directMessageUrl, ...shown } = card;
+    const [avatar, canOpenDirectMessage] = await Promise.all([
+      src
+        ? resolveAgentImage({
+            src,
+            workspaceUrl: conversation.workspaceUrl,
+            credentials,
+            isSeen: () => true,
+            approved: false,
+          })
+        : null,
+      // The direct message opens in the workspace view, so its user's permissions decide.
+      canOpenDirectMessageInView(conversation.workspaceUrl, id),
+    ]);
+    const fresh: AgentUserCard = {
+      ...shown,
+      avatar: avatar?.kind === 'loaded' ? avatar.dataUrl : null,
+      directMessageUrl:
+        canOpenDirectMessage ??
+        // A view that did not answer keeps the last known answer.
+        !!getStore().getUserCard<AgentUserCard>(
+          conversation.workspaceUrl,
+          username
+        )?.directMessageUrl
+          ? directMessageUrl
+          : undefined,
+    };
+    getStore().putUserCard(conversation.workspaceUrl, username, fresh);
+    return fresh;
+  });
+
+  handle('agent/seen-people', async (_, conversationId) => {
+    requireEnabled();
+    if (!(await readOwnConversation(conversationId).catch(() => null)))
+      return [];
+    return getStore().listSeenPeople(conversationId);
+  });
+
+  handle('agent/stored-user-card', async (_, conversationId, username) => {
+    requireEnabled();
+    const own = await readOwnConversation(conversationId).catch(() => null);
+    if (!own) return null;
+    const { conversation } = own;
+    return getStore().getUserCard<AgentUserCard>(
+      conversation.workspaceUrl,
+      username
+    );
+  });
+
+  handle('agent/get-config', async (_, provider) => {
+    requireEnabled();
+    requireProvider(provider);
+    return getManager().loadConfig(provider);
+  });
+
+  handle('agent/set-config', async (_, provider, configId, value) => {
+    requireEnabled();
+    requireProvider(provider);
+    const manager = getManager();
+    await manager.setConfig(provider, configId, value);
+    return manager.getConfig(provider);
+  });
+
+  // Stopping is always safe, so it works also while the view is logged out or another user's.
+  handle('agent/cancel', async (_, conversationId) => {
+    requireEnabled();
+    await manager?.cancel(conversationId);
+  });
+
+  handle('agent/propose-text', async (_, conversationId, roomId, text) => {
+    requireEnabled();
+    await requireOwnConversation(conversationId);
+    await getManager().proposeText(conversationId, roomId, text);
+  });
+
+  handle('agent/send-proposal', async (_, conversationId, proposalId, text) => {
+    requireEnabled();
+    await manager?.sendProposal(conversationId, proposalId, text);
+  });
+
+  handle(
+    'agent/draft-proposal',
+    async (_, conversationId, proposalId, text, mode) => {
+      requireEnabled();
+      return (
+        (await manager?.draftProposal(
+          conversationId,
+          proposalId,
+          text,
+          mode
+        )) ?? null
+      );
+    }
+  );
+
+  handle(
+    'agent/respond-to-permission',
+    async (_, conversationId, requestId, optionId) => {
+      requireEnabled();
+      await requireOwnConversation(conversationId);
+      await manager?.respondToPermission(conversationId, requestId, optionId);
+    }
+  );
+
+  // A developer's own agent command skips the check, because it may not use Claude Code.
+  // The guide helps to set up Claude Code; the picker tells what each other agent needs.
+  handle('agent/check-setup', async () =>
+    process.env.ROCKETCHAT_DESKTOP_AGENT_COMMAND ||
+    !agentSettings().providers.claude.enabled
+      ? null
+      : checkClaudeCode()
+  );
+
+  handle('agent/install-claude-code', async () => {
+    requireEnabled();
+    return installClaudeCode();
+  });
+
+  handle('agent/open-claude-login', async () => {
+    requireEnabled();
+    await openClaudeLogin();
+  });
+
+  handle('agent/has-credentials', async (_, workspaceUrl) =>
+    Boolean(savedCredentials(workspaceUrl))
+  );
+
+  handle('agent/account-mismatch', async (_, workspaceUrl) => {
+    requireEnabled();
+    if (!savedCredentials(workspaceUrl)) return null;
+    const isViewLoggedIn = () => !!findServer(workspaceUrl)?.userLoggedIn;
+    const viewUserId = await viewUserWhenLoaded(
+      () => readViewUserId(workspaceUrl),
+      isViewLoggedIn
+    );
+    return agentAccountMismatch({
+      credentials: await readSavedCredentials(workspaceUrl),
+      viewUserId,
+      isViewLoggedIn: isViewLoggedIn(),
+    }).catch(() => ({ agentUsername: null }));
+  });
+
+  handle('agent/account-user', async (_, workspaceUrl) => {
+    requireEnabled();
+    if (!savedCredentials(workspaceUrl)) return null;
+    // Only while the view is logged in as the token's user, as for every read with the token.
+    const credentials = await readCredentials(workspaceUrl).catch(() => null);
+    if (!credentials) return null;
+    const [user, realNames] = await Promise.all([
+      fetchAccountUser(credentials).catch(() => null),
+      fetchUsesRealNames(credentials),
+    ]);
+    if (!user) return null;
+    const src = mentionAvatarUrl(workspaceUrl, {
+      kind: 'user',
+      id: credentials.userId,
+      username: user.username,
+    });
+    const avatar = src
+      ? await resolveAgentImage({
+          src,
+          workspaceUrl,
+          credentials,
+          isSeen: () => true,
+          approved: false,
+        }).catch(() => null)
+      : null;
+    return {
+      ...user,
+      avatar: avatar?.kind === 'loaded' ? avatar.dataUrl : null,
+      realNames,
+    };
+  });
+
+  handle('agent/workspace-access', async (_, workspaceUrl) => {
+    requireEnabled();
+    if (!savedCredentials(workspaceUrl)) return null;
+    return checkMcpAccess(await readSavedCredentials(workspaceUrl));
+  });
+
+  handle('agent/oauth-consent', async (_, workspaceUrl) => {
+    try {
+      requireEnabled();
+      return {
+        ok: true as const,
+        consent: await prepareOAuthConsent(workspaceUrl),
+      };
+    } catch (error) {
+      return {
+        ok: false as const,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  });
+
+  // The workspace offers no token revocation, so the tokens stop at this computer, the only place that has them.
+  handle('agent/revoke-access', async (_, workspaceUrl) => {
+    if (!findServer(workspaceUrl)) throw new Error('Unknown workspace.');
+    pendingOAuth.delete(workspaceUrl);
+    saveCredentials(workspaceUrl, undefined);
+  });
+
+  handle('agent/connect-oauth', async (_, workspaceUrl) => {
+    try {
+      requireEnabled();
+      await connectWithOAuth(workspaceUrl);
+      return { ok: true as const };
+    } catch (error) {
+      return {
+        ok: false as const,
+        error: error instanceof Error ? error.message : String(error),
+      };
+    }
+  });
+
+  // A session keeps the access it started with, so each one restarts with the new settings.
+  listen(AGENT_SETTINGS_CHANGED, () => {
+    void manager?.closeIdle();
+  });
+
+  // The agent is a Developer Mode feature, so turning that off stops every agent.
+  watch(
+    ({ isDeveloperModeEnabled }) => isDeveloperModeEnabled,
+    (isEnabled) => {
+      if (!isEnabled) void manager?.closeAll();
+    }
+  );
+
+  const briefTimer = setInterval(() => void startDueBrief(), BRIEF_CHECK_MS);
+
+  // A quit that a window cancels fires before-quit again, so this waits for the quit to happen.
+  app.once('will-quit', () => {
+    isQuitting = true;
+    clearInterval(briefTimer);
+    // The store closes once the agents are stopped; an entry that comes later is repaired at the next start.
+    void Promise.resolve(manager?.closeAll()).finally(() => store?.close());
+  });
+};

@@ -5,3 +5,6 @@
 /scripts
 # Patch source files (copied to node_modules, not compiled directly)
 /patches-src
+# Copies of Rocket.Chat core UI, kept as core formats them (scripts/sync-core-ui.mjs)
+/src/vendor/rocketchat/*
+!/src/vendor/rocketchat/shims

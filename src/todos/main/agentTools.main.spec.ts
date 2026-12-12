@@ -1,0 +1,383 @@
+import { todoToolsFor } from './agentTools';
+import { openTodoStore } from './store';
+import type { TodoStore } from './store';
+
+let mockStore: TodoStore;
+let mockTodosEnabled = true;
+
+jest.mock('./index', () => ({
+  isTodosEnabled: () => mockTodosEnabled,
+  todoService: {
+    list: (filter: never) => mockStore.list(filter),
+    get: (id: string) => mockStore.get(id),
+    add: (todo: never) => mockStore.add(todo),
+    update: (id: string, changes: never) => mockStore.update(id, changes),
+    lists: () => mockStore.lists(),
+    saveList: (id: string | null, name: string) => mockStore.saveList(id, name),
+  },
+}));
+
+const WORKSPACE = 'https://chat.example.com/';
+const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString();
+
+const payload = (result: { content: { text: string }[] }) =>
+  JSON.parse(result.content[0].text);
+
+describe('todoToolsFor', () => {
+  beforeEach(() => {
+    mockStore = openTodoStore(':memory:');
+    mockTodosEnabled = true;
+  });
+
+  it('refuses each call once the user turned the To-do list off', async () => {
+    const { call } = todoToolsFor(WORKSPACE);
+    mockTodosEnabled = false;
+    const refused = await call('add_todo', { note: 'Answer the SSO question' });
+    expect(refused).toMatchObject({ isError: true });
+    expect(mockStore.list()).toHaveLength(0);
+  });
+
+  it('adds a message from its permalink, lists it and completes it', async () => {
+    const { call } = todoToolsFor(WORKSPACE);
+    const added = payload(
+      (await call('add_todo', {
+        permalink: `${WORKSPACE}channel/general?msg=m1`,
+        note: 'Answer the SSO question',
+      })) as never
+    );
+    expect(added).toMatchObject({
+      permalink: `${WORKSPACE}channel/general?msg=m1`,
+      note: 'Answer the SSO question',
+      addedBy: 'agent',
+    });
+    expect(mockStore.get(added.id)?.messageId).toBe('m1');
+
+    expect(payload((await call('list_todos', {})) as never).total).toBe(1);
+    await call('complete_todo', { id: added.id });
+    expect(payload((await call('list_todos', {})) as never)).toEqual({
+      total: 0,
+      items: [],
+      lists: [],
+    });
+    expect(
+      payload((await call('list_todos', { status: 'done' })) as never).total
+    ).toBe(1);
+  });
+
+  it('lists a short index by pages and search, and gives one item in full', async () => {
+    const { call } = todoToolsFor(WORKSPACE);
+    const long = 'x'.repeat(1000);
+    for (let i = 0; i < 25; i++) {
+      mockStore.add({
+        workspaceUrl: WORKSPACE,
+        roomName: i === 3 ? 'Équipe' : 'general',
+        note: i === 0 ? long : `task ${i}`,
+        createdBy: 'user',
+      });
+    }
+
+    const first = payload((await call('list_todos', {})) as never);
+    expect(first.total).toBe(25);
+    expect(first.items).toHaveLength(20);
+    expect(first.next).toContain('offset 20');
+    const page = payload(
+      (await call('list_todos', { offset: 20, limit: 100 })) as never
+    );
+    expect(page.items).toHaveLength(5);
+    expect(page.next).toBeUndefined();
+
+    // The index cuts a long note; get_todo gives the whole item.
+    const longEntry = [...first.items, ...page.items].find(
+      ({ note }: { note: string }) => note.startsWith('x')
+    );
+    expect(longEntry.note).toHaveLength(101);
+    expect(
+      payload((await call('get_todo', { id: longEntry.id })) as never).note
+    ).toBe(long);
+
+    // The index counts and searches every item, past the store's default page.
+    for (let i = 0; i < 500; i++) {
+      mockStore.add({
+        workspaceUrl: WORKSPACE,
+        note: `old ${i}`,
+        createdBy: 'user',
+      });
+    }
+    expect(payload((await call('list_todos', {})) as never).total).toBe(525);
+
+    // Search ignores case, also of non-ASCII letters, and needs every word.
+    expect(
+      payload((await call('list_todos', { query: 'éQUIPE task' })) as never)
+        .total
+    ).toBe(1);
+  });
+
+  it('names only the lists that hold an item of its own workspace', async () => {
+    const other = todoToolsFor('https://other.example.com/');
+    await other.call('add_todo', { note: 'their item', list: 'Acme renewal' });
+    mockStore.saveList(null, 'Empty list');
+    const { call } = todoToolsFor(WORKSPACE);
+    await call('add_todo', { note: 'my item', list: 'Release' });
+
+    expect(payload((await call('list_todos', {})) as never).lists).toEqual([
+      'Release',
+    ]);
+  });
+
+  it('filters by list and state, and shows the set-aside fields', async () => {
+    const { call } = todoToolsFor(WORKSPACE);
+    const later = tomorrow();
+    const inbox = payload(
+      (await call('add_todo', { note: 'inbox item' })) as never
+    );
+    await call('add_todo', { note: 'project item', list: 'Project A' });
+    const parked = payload(
+      (await call('add_todo', {
+        note: 'later item',
+        list: 'project a',
+      })) as never
+    );
+    await call('update_todo', { id: parked.id, later });
+    mockStore.nudge(parked.id, 'answered');
+    const waiting = payload(
+      (await call('add_todo', {
+        note: 'waiting item',
+        list: 'Project B',
+      })) as never
+    );
+    await call('update_todo', { id: waiting.id, waitingFor: 'the vendor' });
+
+    const everything = payload((await call('list_todos', {})) as never);
+    expect(everything.total).toBe(4);
+    expect(everything.lists).toEqual(['Project A', 'Project B']);
+
+    const projectA = payload(
+      (await call('list_todos', { list: 'PROJECT a' })) as never
+    );
+    expect(projectA.total).toBe(2);
+    expect(
+      payload((await call('list_todos', { list: 'Inbox' })) as never).items
+    ).toMatchObject([{ id: inbox.id, state: 'now' }]);
+    expect(
+      payload((await call('list_todos', { list: 'Nowhere' })) as never).total
+    ).toBe(0);
+
+    const laterOnly = payload(
+      (await call('list_todos', { state: 'later' })) as never
+    );
+    expect(laterOnly.items).toMatchObject([
+      {
+        id: parked.id,
+        state: 'later',
+        list: 'Project A',
+        laterUntil: later,
+        nudge: 'answered',
+      },
+    ]);
+    expect(
+      payload((await call('list_todos', { state: 'waiting' })) as never).items
+    ).toMatchObject([
+      { id: waiting.id, state: 'waiting', waitingFor: 'the vendor' },
+    ]);
+    expect(
+      payload((await call('list_todos', { state: 'now' })) as never).total
+    ).toBe(2);
+    expect(await call('list_todos', { state: 'soon' })).toMatchObject({
+      isError: true,
+    });
+
+    // An item in Inbox has no list key at all.
+    expect(laterOnly.items[0]).toHaveProperty('list');
+    expect(
+      payload((await call('list_todos', { list: 'Inbox' })) as never).items[0]
+    ).not.toHaveProperty('list');
+
+    expect(
+      payload((await call('get_todo', { id: parked.id })) as never)
+    ).toMatchObject({
+      state: 'later',
+      list: 'Project A',
+      laterUntil: later,
+      nudge: 'answered',
+    });
+
+    // The state narrows open items only, so a done item still shows.
+    await call('complete_todo', { id: inbox.id });
+    expect(
+      payload(
+        (await call('list_todos', { status: 'done', state: 'later' })) as never
+      ).total
+    ).toBe(1);
+  });
+
+  it('files an item in a new list, or in Inbox', async () => {
+    const { call } = todoToolsFor(WORKSPACE);
+    expect(
+      payload((await call('add_todo', { note: 'x', list: 'Design' })) as never)
+    ).toMatchObject({ list: 'Design', state: 'now' });
+    expect(mockStore.lists()).toEqual([
+      { id: expect.any(String), name: 'Design' },
+    ]);
+
+    // A name the list already has, in any case, is the same list.
+    await call('add_todo', { note: 'y', list: 'design' });
+    expect(mockStore.lists()).toHaveLength(1);
+
+    expect(
+      payload((await call('add_todo', { note: 'z', list: 'Inbox' })) as never)
+    ).not.toHaveProperty('list');
+    expect(
+      payload((await call('add_todo', { note: 'w' })) as never)
+    ).not.toHaveProperty('list');
+
+    // The Inbox is a choice: it takes an item that is already on the list out of its list.
+    expect(
+      payload((await call('add_todo', { note: 'x', list: 'Inbox' })) as never)
+    ).not.toHaveProperty('list');
+    // No list leaves the item where it is.
+    expect(
+      payload((await call('add_todo', { note: 'y' })) as never)
+    ).toMatchObject({ list: 'Design' });
+  });
+
+  it('changes one thing at a time with update_todo', async () => {
+    const { call } = todoToolsFor(WORKSPACE);
+    const item = payload((await call('add_todo', { note: 'first' })) as never);
+    const later = tomorrow();
+
+    expect(
+      payload(
+        (await call('update_todo', { id: item.id, note: 'second' })) as never
+      )
+    ).toMatchObject({ note: 'second' });
+    expect(
+      payload(
+        (await call('update_todo', { id: item.id, list: 'Design' })) as never
+      )
+    ).toMatchObject({ list: 'Design' });
+    expect(
+      payload(
+        (await call('update_todo', { id: item.id, list: 'Inbox' })) as never
+      )
+    ).not.toHaveProperty('list');
+
+    expect(
+      payload((await call('update_todo', { id: item.id, later })) as never)
+    ).toMatchObject({ state: 'later', laterUntil: later });
+    expect(
+      payload(
+        (await call('update_todo', { id: item.id, waitingFor: 'Ana' })) as never
+      )
+    ).toMatchObject({ state: 'waiting', waitingFor: 'Ana' });
+    // An empty waiting text still means Waiting.
+    expect(
+      payload(
+        (await call('update_todo', { id: item.id, waitingFor: '' })) as never
+      )
+    ).toMatchObject({ state: 'waiting', waitingFor: '' });
+
+    const back = payload(
+      (await call('update_todo', { id: item.id, now: true })) as never
+    );
+    expect(back.state).toBe('now');
+    expect(back).not.toHaveProperty('laterUntil');
+    expect(back).not.toHaveProperty('waitingFor');
+
+    expect(
+      payload(
+        (await call('update_todo', {
+          id: item.id,
+          note: 'third',
+          list: 'Design',
+          later,
+        })) as never
+      )
+    ).toMatchObject({ note: 'third', list: 'Design', state: 'later' });
+  });
+
+  it('refuses an update with no change, a bad or past date, or two states, and saves nothing', async () => {
+    const { call } = todoToolsFor(WORKSPACE);
+    const item = payload((await call('add_todo', { note: 'first' })) as never);
+    const past = new Date(Date.now() - 86_400_000).toISOString();
+    const future = tomorrow();
+
+    const results = await Promise.all(
+      [
+        { id: item.id },
+        { id: item.id, later: 'next tuesday' },
+        { id: item.id, later: past },
+        { id: item.id, later: future, waitingFor: 'Ana' },
+        { id: item.id, waitingFor: 'Ana', now: true },
+        { id: item.id, later: future, now: true },
+        { id: item.id, note: 'changed', list: 'Ghost', later: 'bad' },
+      ].map((args) => call('update_todo', args))
+    );
+    for (const result of results) {
+      expect(result).toMatchObject({ isError: true });
+    }
+
+    // Each check runs before the first write, so the failed calls changed nothing.
+    expect(mockStore.lists()).toEqual([]);
+    expect(mockStore.get(item.id)).toMatchObject({ note: 'first' });
+    expect(mockStore.get(item.id)?.laterUntil).toBeUndefined();
+    expect(mockStore.get(item.id)?.waitingFor).toBeUndefined();
+  });
+
+  it('refuses links of another site, empty items and items of another workspace', async () => {
+    const { call } = todoToolsFor(WORKSPACE);
+    expect(
+      await call('add_todo', { permalink: 'https://evil.example.org/x?msg=1' })
+    ).toMatchObject({ isError: true });
+    // The app opens only rooms, threads and messages, so another page would be a dead row.
+    expect(
+      await call('add_todo', { permalink: `${WORKSPACE}home` })
+    ).toMatchObject({ isError: true });
+    expect(await call('add_todo', {})).toMatchObject({ isError: true });
+
+    const other = mockStore.add({
+      workspaceUrl: 'https://other.example.com/',
+      note: 'theirs',
+      createdBy: 'user',
+    });
+    expect(await call('complete_todo', { id: other.id })).toMatchObject({
+      isError: true,
+    });
+    expect(mockStore.get(other.id)?.doneAt).toBeUndefined();
+    expect(
+      await call('update_todo', { id: other.id, note: 'changed' })
+    ).toMatchObject({ isError: true });
+    expect(await call('get_todo', { id: other.id })).toMatchObject({
+      isError: true,
+    });
+  });
+
+  it('refuses to set a done item aside, and leaves an open item in its state when it is opened again', async () => {
+    const { call } = todoToolsFor(WORKSPACE);
+    const item = payload((await call('add_todo', { note: 'first' })) as never);
+    const future = tomorrow();
+
+    await call('update_todo', { id: item.id, later: future });
+    await call('complete_todo', { id: item.id, done: false });
+    expect(mockStore.get(item.id)?.laterUntil).toBe(Date.parse(future));
+
+    await call('complete_todo', { id: item.id });
+    const results = await Promise.all(
+      [
+        { later: future },
+        { waitingFor: 'Ana' },
+        { now: true },
+        { later: future, list: 'Ghost' },
+      ].map((change) => call('update_todo', { id: item.id, ...change }))
+    );
+    for (const result of results) {
+      expect(result).toMatchObject({ isError: true });
+    }
+    expect(mockStore.lists()).toEqual([]);
+    expect(mockStore.get(item.id)?.laterUntil).toBeUndefined();
+    expect(mockStore.get(item.id)?.waitingFor).toBeUndefined();
+
+    // A note is not a state: a done item still takes it.
+    await call('update_todo', { id: item.id, note: 'kept' });
+    expect(mockStore.get(item.id)).toMatchObject({ note: 'kept' });
+  });
+});

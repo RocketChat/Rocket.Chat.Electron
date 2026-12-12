@@ -1,4 +1,5 @@
 {
+  "Failed_to_copy": "Kopiering misslyckades",
   "contextMenu": {
     "cut": "Cu&t",
     "copy": "&Kopiera",
@@ -653,5 +654,30 @@
   },
   "notifications": {
     "reply": "Svara"
-  }
+  },
+  "Avatar": "Avatar",
+  "Full_profile": "Fullständig profil",
+  "Loading": "Läser in",
+  "Local_Time": "Lokal tid",
+  "Room_roles": "rum roller",
+  "User_card": "Användarkort",
+  "User_card_actions": "Åtgärder för användarkort",
+  "Username": "Användarnamn",
+  "Workspace_roles": "Roller i arbetsytan",
+  "Collapse": "Komprimera",
+  "Copied": "Kopierad",
+  "Copy": "Kopiera",
+  "Expand": "Expandera",
+  "Go_to_href": "Gå till: {{href}}",
+  "Highlighted_chosen_word": "Markerat valt ord",
+  "Mentions_all_room_members": "Nämner alla medlemmar i rummet",
+  "Mentions_channel": "Kanal för omnämnanden",
+  "Mentions_online_room_members": "Omnämningar av medlemmar som är online i rum ",
+  "No_results_found": "Inga resultat funna",
+  "Not_in_channel": "Inte i kanalen",
+  "Results": "Resultat",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler gömd. Aktivera för att avslöja.",
+  "Suggestion_from_recent_messages": "Förslag från senaste meddelanden",
+  "Unavailable_in_encrypted_channels": "Otillgänglig i krypterade kanaler",
+  "Upload_failed": "Uppladdning misslyckades"
 }

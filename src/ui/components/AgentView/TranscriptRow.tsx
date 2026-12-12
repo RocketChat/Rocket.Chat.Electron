@@ -1,0 +1,58 @@
+import { memo } from 'react';
+
+import type { AgentEntry } from '../../../agent/common';
+import { AgentRow } from './AgentRow';
+import { ErrorRow } from './ErrorRow';
+import { PermissionRow } from './PermissionRow';
+import { ProposalRow } from './ProposalRow';
+import { SourcesRow } from './SourcesRow';
+import { ThoughtRow } from './ThoughtRow';
+import { ToolRow } from './ToolRow';
+import { UserRow } from './UserRow';
+import { permissionRequestId } from './transcript';
+
+type TranscriptRowProps = {
+  entry: AgentEntry;
+  conversationId: string | null;
+  respondingRequests: ReadonlySet<string>;
+  onRespondToPermission: (requestId: string, optionId: string | null) => void;
+};
+
+const TranscriptRowBody = ({
+  entry,
+  conversationId,
+  respondingRequests,
+  onRespondToPermission,
+}: TranscriptRowProps) => {
+  switch (entry.kind) {
+    case 'user':
+      return <UserRow entry={entry} />;
+    case 'agent':
+      return <AgentRow entry={entry} conversationId={conversationId} />;
+    case 'thought':
+      return <ThoughtRow entry={entry} />;
+    case 'tool':
+      return <ToolRow entry={entry} />;
+    case 'error':
+      return <ErrorRow entry={entry} />;
+    case 'proposal':
+      return <ProposalRow entry={entry} conversationId={conversationId} />;
+    case 'sources':
+      return <SourcesRow entry={entry} />;
+    case 'permission':
+      return (
+        <PermissionRow
+          entry={entry}
+          isResponding={respondingRequests.has(
+            permissionRequestId(entry.ref) ?? ''
+          )}
+          onRespond={onRespondToPermission}
+        />
+      );
+    default:
+      return null;
+  }
+};
+
+// The view re-renders each second for the turn timer; a row re-renders only when its props change.
+export const TranscriptRow = memo(TranscriptRowBody);

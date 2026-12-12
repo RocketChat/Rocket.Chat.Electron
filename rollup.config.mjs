@@ -437,6 +437,36 @@ export default [
   },
   {
     external: makeExternal(['@bugsnag/js']),
+    input: 'src/agentWindow/agent-window.tsx',
+    preserveEntrySignatures: 'strict',
+    plugins: [
+      json(),
+      replace({
+        'process.env.NODE_ENV': JSON.stringify(NODE_ENV),
+        'preventAssignment': true,
+      }),
+      babel({
+        babelHelpers: 'bundled',
+        extensions,
+      }),
+      nodeResolve({
+        browser: true,
+        extensions,
+      }),
+      commonjs(),
+      run(),
+    ],
+    output: [
+      {
+        dir: 'app',
+        format: 'cjs',
+        sourcemap: 'inline',
+        interop: 'auto',
+      },
+    ],
+  },
+  {
+    external: makeExternal(['@bugsnag/js']),
     input: 'src/documentViewerWindow/document-viewer-window.tsx',
     preserveEntrySignatures: 'strict',
     plugins: [
@@ -629,6 +659,12 @@ export default [
       copy({
         targets: [
           { src: 'node_modules/@rocket.chat/icons/dist/*', dest: 'app/icons' },
+          // As it is: the build would turn its dynamic import of an ES module into require.
+          {
+            src: 'src/agent/adapter-host.mjs',
+            dest: 'app',
+            rename: 'agent-adapter-host.mjs',
+          },
         ],
       }),
       syncPublicAssets(),

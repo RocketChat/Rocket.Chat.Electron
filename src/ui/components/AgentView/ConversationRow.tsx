@@ -1,0 +1,161 @@
+import {
+  Box,
+  IconButton,
+  SidebarItem,
+  SidebarItemAvatarWrapper,
+  SidebarItemCol,
+  SidebarItemContent,
+  SidebarItemIcon,
+  SidebarItemLink,
+  SidebarItemMenu,
+  SidebarItemRow,
+  SidebarItemTimestamp,
+  SidebarItemTitle,
+} from '@rocket.chat/fuselage';
+import type { MouseEvent, ReactNode } from 'react';
+import { useContext } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { AgentConversation, AgentStatus } from '../../../agent/common';
+import { AGENT_PROVIDER_NAMES } from '../../../agent/common';
+import { chatListTime } from '../../utils/chatListTime';
+import { AgentActivityGlyph } from './AgentActivityGlyph';
+import { viewIcon } from './OpenView';
+import { AgentAvatar } from './layout/AgentAvatar';
+import { Hour12Context } from './useAccountUser';
+
+type ConversationRowProps = {
+  conversation: AgentConversation;
+  status: AgentStatus | undefined;
+  activity: 'working' | 'waiting' | 'unread' | undefined;
+  isSelected: boolean;
+  /** The text around a search match, which takes the place of the last answer. */
+  match?: ReactNode;
+  onSelect: (id: string) => void;
+  onMenu: (id: string) => void;
+};
+
+/** A conversation as a row of the workspace's room list: the agent, the title and time, then the room and the last answer. */
+export const ConversationRow = ({
+  conversation: {
+    id,
+    title,
+    agent,
+    model,
+    place,
+    preview,
+    pinnedAt,
+    updatedAt,
+  },
+  status,
+  activity,
+  isSelected,
+  match,
+  onSelect,
+  onMenu,
+}: ConversationRowProps) => {
+  const { t, i18n } = useTranslation();
+  const hour12 = useContext(Hour12Context);
+  const isWorking = activity === 'working';
+  const isWaiting = activity === 'waiting';
+  const isUnread = activity === 'unread';
+  const isError = !isWorking && !isWaiting && status === 'error';
+  const name = title || t('agent.newConversation');
+  const statusText =
+    (isWaiting && t('agent.activity.waiting')) ||
+    (isWorking && t('agent.activity.working')) ||
+    (isError && t('agent.status.error')) ||
+    null;
+  const subtitle =
+    match ||
+    (statusText && (
+      <Box
+        is='span'
+        color={
+          (isError && 'danger') ||
+          (isWaiting && 'status-font-on-warning') ||
+          undefined
+        }
+      >
+        {statusText}
+      </Box>
+    )) ||
+    // Conversations can share a title, so the room comes before the answer.
+    [place?.label, preview].filter(Boolean).join(': ');
+  const spokenStatus = statusText ?? (isUnread && t('agent.activity.unread'));
+
+  return (
+    <SidebarItem
+      is='div'
+      selected={isSelected}
+      highlighted={isUnread || isWaiting}
+      // The menu key and Shift+F10 open it from the keyboard too.
+      onContextMenu={(event: MouseEvent) => {
+        event.preventDefault();
+        onMenu(id);
+      }}
+    >
+      <SidebarItemAvatarWrapper>
+        {/* The shared tooltip shows each line of the title on its own row. */}
+        <AgentAvatar
+          provider={agent}
+          title={[AGENT_PROVIDER_NAMES[agent], model]
+            .filter(Boolean)
+            .join('\n')}
+        />
+      </SidebarItemAvatarWrapper>
+      <SidebarItemCol>
+        <SidebarItemRow>
+          {place && (
+            <SidebarItemIcon icon={viewIcon(place.link)} label={place.label} />
+          )}
+          <SidebarItemTitle>
+            <SidebarItemLink
+              is='button'
+              type='button'
+              title={name}
+              aria-label={[name, spokenStatus].filter(Boolean).join(', ')}
+              aria-current={isSelected ? 'true' : undefined}
+              onClick={() => onSelect(id)}
+            >
+              {name}
+            </SidebarItemLink>
+          </SidebarItemTitle>
+          <SidebarItemTimestamp
+            title={new Date(updatedAt).toLocaleString(i18n.language, {
+              hour12,
+            })}
+          >
+            {chatListTime(updatedAt, i18n.language, hour12)}
+          </SidebarItemTimestamp>
+        </SidebarItemRow>
+        <SidebarItemRow>
+          <SidebarItemContent>{subtitle}</SidebarItemContent>
+          {pinnedAt !== null && (
+            <SidebarItemIcon
+              icon='pin'
+              label={t('agent.conversationMenu.pinned')}
+            />
+          )}
+          {(isWorking || isWaiting || isUnread) && (
+            <AgentActivityGlyph
+              size='x16'
+              working={isWorking}
+              waiting={isWaiting}
+              unread={isUnread}
+            />
+          )}
+          <SidebarItemMenu>
+            <IconButton
+              size='mini'
+              icon='kebab'
+              title={t('agent.conversationMenu.open')}
+              aria-label={`${t('agent.conversationMenu.open')}: ${name}`}
+              onClick={() => onMenu(id)}
+            />
+          </SidebarItemMenu>
+        </SidebarItemRow>
+      </SidebarItemCol>
+    </SidebarItem>
+  );
+};

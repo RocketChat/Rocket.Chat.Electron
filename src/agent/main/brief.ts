@@ -1,0 +1,41 @@
+import type { AgentDailyBrief, AgentProvider, AgentSettings } from '../common';
+import { AGENT_PROVIDERS, ASKS_BEFORE_TOOLS } from '../common';
+
+/** The skill that writes the brief; the user can replace it with their own of the same name. */
+export const BRIEF_PROMPT = '/daily-priorities';
+
+/**
+ * Whether today's brief should start now: on a weekday, once a day, at its time or later when
+ * the app was closed then. A time that had already passed when the user chose it waits a day.
+ */
+export const isBriefDue = (
+  { enabled, time, since }: AgentDailyBrief,
+  lastRun: number,
+  now: Date
+) => {
+  const [hours, minutes] = time.split(':').map(Number);
+  if (!enabled || !Number.isInteger(hours) || !Number.isInteger(minutes)) {
+    return false;
+  }
+  const isWeekend = now.getDay() === 0 || now.getDay() === 6;
+  const start = new Date(now).setHours(hours, minutes, 0, 0);
+  return (
+    !isWeekend &&
+    now.getTime() >= start &&
+    start > since &&
+    new Date(lastRun).toDateString() !== now.toDateString()
+  );
+};
+
+/**
+ * The agent of the brief: the user's default, or else another that is on. Nobody watches it
+ * start, so it must be one that asks before it acts.
+ */
+export const briefProvider = ({
+  defaultProvider,
+  providers,
+}: AgentSettings): AgentProvider | undefined =>
+  [defaultProvider, ...AGENT_PROVIDERS].find(
+    (provider) =>
+      ASKS_BEFORE_TOOLS.includes(provider) && providers[provider].enabled
+  );

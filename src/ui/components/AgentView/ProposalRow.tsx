@@ -4,7 +4,6 @@ import {
   ButtonGroup,
   Icon,
   MessageBody,
-  TextAreaInput,
 } from '@rocket.chat/fuselage';
 import { clipboard } from 'electron';
 import type { ComponentProps } from 'react';
@@ -19,6 +18,7 @@ import type {
 import { invoke } from '../../../ipc/renderer';
 import { useCopiedFeedback } from '../../windowChrome/useCopiedFeedback';
 import { AgentMarkdown } from './AgentMarkdown';
+import { CardTextArea } from './CardTextArea';
 
 type IconName = ComponentProps<typeof Icon>['name'];
 
@@ -134,18 +134,11 @@ export const ProposalRow = ({
       {isEditing ? (
         // In a row the text area takes the full width of the card, and it grows with the text.
         <Box display='flex'>
-          <TextAreaInput
+          <CardTextArea
             value={text}
+            maxHeight='50vh'
             autoFocus
             aria-label={t('agent.proposal.edit')}
-            style={{
-              fieldSizing: 'content',
-              minHeight: '5lh',
-              maxHeight: '50vh',
-              // Fuselage breaks a text area anywhere; a word wraps whole, as in the composer.
-              wordBreak: 'normal',
-              overflowWrap: 'anywhere',
-            }}
             onChange={(event) => setText(event.currentTarget.value)}
           />
         </Box>

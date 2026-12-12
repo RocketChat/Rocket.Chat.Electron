@@ -368,27 +368,28 @@
       "agentGroups": {
         "panel": "Painel",
         "conversations": "Novas conversas",
+        "conversationsDescription": "Como uma nova conversa começa. Você pode mudar o agente e o acesso dele em cada conversa, no campo de mensagem.",
         "folders": "Pastas",
         "agents": "Agentes",
         "agentsDescription": "Os agentes que o painel pode usar. Cada agente roda neste computador com o próprio login.",
         "access": "Acesso aos workspaces",
-        "accessDescription": "Os workspaces que o agente pode ler como o seu usuário. Revogue o acesso para apagar a autorização do agente deste computador. Você pode conectar o agente de novo pelo painel dele."
+        "accessDescription": "Os workspaces que o agente pode ler como o seu usuário. Depois de revogar o acesso, você pode conectar de novo pelo painel."
       },
       "agentTodos": {
         "title": "Lista de tarefas",
-        "description": "Mostra a aba Tarefas no painel do agente. Quando está desligada, o app mantém os itens. Ele oculta a lista, não envia lembretes e não dá aos agentes acesso à lista."
+        "description": "Mostra a aba Tarefas no painel do agente. Quando está desligada, os itens ficam guardados, mas você não recebe lembretes e os agentes não podem lê-los."
       },
       "agentDraftTool": {
         "title": "Deixar o agente salvar rascunhos",
-        "description": "Novas conversas começam com esta opção. Mude-a para uma conversa no menu de acesso dela. O agente pode colocar sozinho uma mensagem no campo de mensagem de uma sala ou thread. Ele nunca substitui um rascunho seu. Desligado, ele só propõe mensagens. Experimental."
+        "description": "O agente pode colocar sozinho uma mensagem no campo de mensagem de uma sala ou thread. Ele nunca substitui um rascunho seu. Desligado, ele só propõe mensagens. Experimental."
       },
       "agentSendTool": {
         "title": "Deixar o agente enviar mensagens",
-        "description": "Novas conversas começam com esta opção. Mude-a para uma conversa no menu de acesso dela. O agente pode enviar mensagens sozinho em seu nome. Mensagens de outras pessoas chegam ao agente, então uma delas pode fazê-lo postar. No modo Supervisionado, o agente pergunta antes de cada envio. Experimental."
+        "description": "O agente pode enviar mensagens sozinho em seu nome. Ele também lê mensagens de outras pessoas, e uma delas pode fazê-lo postar. No modo Supervisionado, ele pergunta antes de cada envio. Experimental."
       },
       "agentDefaultProvider": {
         "title": "Agente padrão",
-        "description": "O agente de uma nova conversa. Você pode escolher outro no menu de modelos do campo de mensagem."
+        "description": "O agente que responde em uma nova conversa."
       },
       "agentDefaultRuntimeMode": {
         "title": "Acesso padrão",
@@ -406,7 +407,7 @@
       },
       "agentCodeFolders": {
         "title": "Pastas de código",
-        "description": "Pastas de código que o agente lê para responder perguntas sobre os projetos delas. Descreva cada pasta, para o agente consultar a pasta certa. Em todos os modos de acesso, o Claude Code e o OpenCode se recusam a alterar essas pastas com as próprias ferramentas de arquivo, e o Claude Code também recusa os comandos de shell que reconhece. Um script ou outro comando de shell ainda pode alterá-las. Os outros agentes só recebem a instrução de não alterá-las.",
+        "description": "Pastas de código que o agente pode ler para responder perguntas. Descreva cada uma, para o agente consultar a pasta certa. O Claude Code e o OpenCode se recusam a alterá-las com as próprias ferramentas de arquivo, mas um script ou comando de shell ainda pode. Os outros agentes só recebem a instrução de não alterá-las.",
         "about": "O que {{folder}} contém",
         "aboutPlaceholder": "O que contém, por exemplo: o app desktop",
         "remove": "Remover {{folder}}",
@@ -419,11 +420,11 @@
       },
       "agentSuggestReplies": {
         "title": "Sugerir respostas",
-        "description": "Depois de uma resposta, mostrar acima do campo de texto o que você pode perguntar em seguida. Pressione Tab ou clique para usar. Cada sugestão usa mais uma solicitação da sua conta Claude. Só o Claude Code faz sugestões."
+        "description": "Depois de uma resposta, mostra uma próxima pergunta acima do campo de texto. Pressione Tab ou clique para usar. Só o Claude Code faz sugestões, e cada uma usa uma solicitação da sua conta Claude."
       },
       "agentDailyBrief": {
         "title": "Resumo da manhã",
-        "description": "De segunda a sexta, iniciar uma conversa que lista o que espera por você e avisar quando estiver pronta. Se o aplicativo estiver fechado nesse horário, ela começa quando você o abrir. Ela só lê. Ela usa o seu plano do agente todos os dias, e o Grok não pode criá-la.",
+        "description": "De segunda a sexta, inicia uma conversa sobre o que espera por você e avisa quando estiver pronta. Se o aplicativo estiver fechado nesse horário, ela começa quando você o abrir. Ela só lê e usa o seu plano do agente. O Grok não pode criá-la.",
         "time": "Horário do resumo",
         "workspace": "Workspace do resumo"
       },
@@ -445,7 +446,6 @@
         },
         "offHint": "Ligue para oferecer o {{agent}} no painel do agente.",
         "checkAgain": "Verificar novamente",
-        "checkAgainAgent": "Verificar {{agent}} novamente",
         "options": "Opções de inicialização",
         "optionsAgent": "Opções de inicialização do {{agent}}",
         "binaryPath": {

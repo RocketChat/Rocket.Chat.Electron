@@ -4,6 +4,7 @@ import {
   Button,
   Divider,
   FieldGroup,
+  IconButton,
   Select,
 } from '@rocket.chat/fuselage';
 import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
@@ -122,51 +123,50 @@ export const AgentSection = () => {
 
   return (
     <Box is='form' onSubmit={(event) => event.preventDefault()}>
-      <SettingGroupTitle>
-        {t('settings.options.agentGroups.panel')}
+      <SettingGroupTitle
+        description={t('settings.options.agentGroups.agentsDescription')}
+        action={
+          <IconButton
+            size='small'
+            icon='refresh'
+            title={t('settings.options.agentProvider.checkAgain')}
+            aria-label={t('settings.options.agentProvider.checkAgain')}
+            disabled={checking}
+            onClick={checkAgain}
+          />
+        }
+      >
+        {t('settings.options.agentGroups.agents')}
       </SettingGroupTitle>
-      <FieldGroup>
-        <ToggleField
-          id={todosId}
-          label={t('settings.options.agentTodos.title')}
-          description={t('settings.options.agentTodos.description')}
-          checked={settings.todosEnabled}
-          onChange={(event) =>
-            change({ todosEnabled: event.currentTarget.checked })
-          }
-        />
-        <ToggleField
-          id={suggestRepliesId}
-          label={t('settings.options.agentSuggestReplies.title')}
-          description={t('settings.options.agentSuggestReplies.description')}
-          checked={settings.suggestReplies ?? false}
-          onChange={(event) =>
-            change({ suggestReplies: event.currentTarget.checked })
-          }
-        />
-        <AgentDailyBriefField
-          brief={settings.dailyBrief}
-          onChange={(dailyBrief) => change({ dailyBrief })}
-        />
-        <ToggleField
-          id={draftToolId}
-          label={t('settings.options.agentDraftTool.title')}
-          description={t('settings.options.agentDraftTool.description')}
-          checked={settings.draftToolEnabled}
-          onChange={(event) =>
-            change({ draftToolEnabled: event.currentTarget.checked })
-          }
-        />
-        <ToggleField
-          id={sendToolId}
-          label={t('settings.options.agentSendTool.title')}
-          description={t('settings.options.agentSendTool.description')}
-          checked={settings.sendToolEnabled}
-          onChange={(event) =>
-            change({ sendToolEnabled: event.currentTarget.checked })
-          }
-        />
-      </FieldGroup>
+      <Box display='flex' flexDirection='column' gap={16}>
+        {AGENT_PROVIDERS.map((provider, index) => (
+          <Fragment key={provider}>
+            {index > 0 && <Divider />}
+            <AgentProviderBlock
+              provider={provider}
+              settings={settings.providers[provider]}
+              status={
+                statuses === null
+                  ? null
+                  : statuses.find((status) => status.provider === provider)
+              }
+              onChange={(providerChange) =>
+                change({
+                  providers: {
+                    ...settings.providers,
+                    [provider]: {
+                      ...settings.providers[provider],
+                      ...providerChange,
+                    },
+                  },
+                })
+              }
+              checking={checking}
+              checks={checks}
+            />
+          </Fragment>
+        ))}
+      </Box>
 
       <SettingGroupDivider />
 
@@ -176,9 +176,12 @@ export const AgentSection = () => {
         {t('settings.options.agentGroups.access')}
       </SettingGroupTitle>
       <AgentWorkspaceAccess />
+
       <SettingGroupDivider />
 
-      <SettingGroupTitle>
+      <SettingGroupTitle
+        description={t('settings.options.agentGroups.conversationsDescription')}
+      >
         {t('settings.options.agentGroups.conversations')}
       </SettingGroupTitle>
       <FieldGroup>
@@ -217,6 +220,24 @@ export const AgentSection = () => {
             }
           />
         </SettingField>
+        <ToggleField
+          id={draftToolId}
+          label={t('settings.options.agentDraftTool.title')}
+          description={t('settings.options.agentDraftTool.description')}
+          checked={settings.draftToolEnabled}
+          onChange={(event) =>
+            change({ draftToolEnabled: event.currentTarget.checked })
+          }
+        />
+        <ToggleField
+          id={sendToolId}
+          label={t('settings.options.agentSendTool.title')}
+          description={t('settings.options.agentSendTool.description')}
+          checked={settings.sendToolEnabled}
+          onChange={(event) =>
+            change({ sendToolEnabled: event.currentTarget.checked })
+          }
+        />
         <SettingField
           htmlFor={aboutUserId}
           label={t('settings.options.agentAboutUser.title')}
@@ -289,41 +310,33 @@ export const AgentSection = () => {
 
       <SettingGroupDivider />
 
-      <SettingGroupTitle
-        description={t('settings.options.agentGroups.agentsDescription')}
-      >
-        {t('settings.options.agentGroups.agents')}
+      <SettingGroupTitle>
+        {t('settings.options.agentGroups.panel')}
       </SettingGroupTitle>
-      <Box display='flex' flexDirection='column' gap={8}>
-        {AGENT_PROVIDERS.map((provider, index) => (
-          <Fragment key={provider}>
-            {index > 0 && <Divider />}
-            <AgentProviderBlock
-              provider={provider}
-              settings={settings.providers[provider]}
-              status={
-                statuses === null
-                  ? null
-                  : statuses.find((status) => status.provider === provider)
-              }
-              onChange={(providerChange) =>
-                change({
-                  providers: {
-                    ...settings.providers,
-                    [provider]: {
-                      ...settings.providers[provider],
-                      ...providerChange,
-                    },
-                  },
-                })
-              }
-              checking={checking}
-              checks={checks}
-              onCheckAgain={checkAgain}
-            />
-          </Fragment>
-        ))}
-      </Box>
+      <FieldGroup>
+        <ToggleField
+          id={todosId}
+          label={t('settings.options.agentTodos.title')}
+          description={t('settings.options.agentTodos.description')}
+          checked={settings.todosEnabled}
+          onChange={(event) =>
+            change({ todosEnabled: event.currentTarget.checked })
+          }
+        />
+        <ToggleField
+          id={suggestRepliesId}
+          label={t('settings.options.agentSuggestReplies.title')}
+          description={t('settings.options.agentSuggestReplies.description')}
+          checked={settings.suggestReplies ?? false}
+          onChange={(event) =>
+            change({ suggestReplies: event.currentTarget.checked })
+          }
+        />
+        <AgentDailyBriefField
+          brief={settings.dailyBrief}
+          onChange={(dailyBrief) => change({ dailyBrief })}
+        />
+      </FieldGroup>
 
       <SettingGroupDivider />
 

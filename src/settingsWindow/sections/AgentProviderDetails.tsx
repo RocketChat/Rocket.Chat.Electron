@@ -1,4 +1,4 @@
-import { Box, Button, Callout, ProgressBar } from '@rocket.chat/fuselage';
+import { Box, Icon, IconButton, ProgressBar } from '@rocket.chat/fuselage';
 import type { TFunction } from 'i18next';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -108,43 +108,41 @@ export const AgentProviderDetails = ({
   return (
     <Box display='flex' flexDirection='column' gap={12}>
       {update && (
-        <Callout
-          type='info'
-          title={t(`${key}.update.available`, { version: update.version })}
-          actions={
-            <Button
-              variant='secondary'
-              size='small'
-              onClick={() => {
-                void navigator.clipboard.writeText(update.command);
-                setCopied(true);
-              }}
-            >
-              {copied ? t(`${key}.update.copied`) : t(`${key}.update.copy`)}
-            </Button>
-          }
-        >
+        <Box display='flex' alignItems='center' flexWrap='wrap' gap={8}>
+          <Icon name='info-circled' size='x16' color='info' />
+          <Box fontScale='c1' color='default'>
+            {t(`${key}.update.available`, { version: update.version })}
+          </Box>
           <Box
             is='code'
             fontFamily='mono'
             fontScale='c1'
             color='default'
             backgroundColor='tint'
-            paddingInline='x8'
-            paddingBlock='x4'
+            paddingInline='x4'
             borderRadius='medium'
             withTruncatedText
           >
             {update.command}
           </Box>
-        </Callout>
+          <IconButton
+            size='mini'
+            icon={copied ? 'check' : 'copy'}
+            title={t(`${key}.update.${copied ? 'copied' : 'copy'}`)}
+            aria-label={t(`${key}.update.${copied ? 'copied' : 'copy'}`)}
+            onClick={() => {
+              void navigator.clipboard.writeText(update.command);
+              setCopied(true);
+            }}
+          />
+        </Box>
       )}
       {details === undefined && (
         <Box fontScale='c1' color='hint'>
           {t(`${key}.usage.checking`)}
         </Box>
       )}
-      {details !== undefined && !usage?.length && (
+      {details === null && (
         <Box fontScale='c1' color='hint'>
           {t(`${key}.usage.unavailable`)}
         </Box>

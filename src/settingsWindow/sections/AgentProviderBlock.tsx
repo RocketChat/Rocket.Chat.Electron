@@ -16,6 +16,7 @@ import type {
   AgentProviderStatus,
 } from '../../agent/common';
 import { AGENT_PROVIDER_NAMES } from '../../agent/common';
+import { AgentLogo } from '../../ui/components/AgentView/AgentLogo';
 import { SettingField } from '../../ui/components/SettingsView/features/SettingField';
 import { ToggleField } from '../../ui/components/SettingsView/features/ToggleField';
 import { AgentProviderDetails } from './AgentProviderDetails';
@@ -51,6 +52,10 @@ const PROVIDER_FIELDS: Record<
 
 type Status = AgentProviderStatus | null | undefined;
 
+/** The number in what a CLI prints as its version, such as 1.0.106 in "grok 1.0.106 (f5c6f2a) [stable]". */
+const shortVersion = (version: string) =>
+  /\d+\.\d+[\w.-]*/.exec(version)?.[0] ?? version;
+
 /** The state of an agent in a word or two, and the line that explains it. */
 export const statusView = (
   enabled: boolean,
@@ -78,11 +83,12 @@ export const statusView = (
   if (status.state === 'ready') {
     return {
       tag: t(`${key}.status.${status.authLabel ? 'signedIn' : 'ready'}`),
-      variant: 'primary',
+      // The usual state stays quiet, so one that needs the user stands out.
+      variant: 'secondary',
       detail: [
         status.authLabel,
         status.version &&
-          t(`${key}.status.version`, { version: status.version }),
+          t(`${key}.status.version`, { version: shortVersion(status.version) }),
       ]
         .filter(Boolean)
         .join(' · '),
@@ -114,7 +120,6 @@ type AgentProviderBlockProps = {
   /** Counts the finished checks, so the usage is read again after each one. */
   checks: number;
   onChange: (change: Partial<AgentProviderSettings>) => void;
-  onCheckAgain: () => void;
 };
 
 /** One agent: its switch, its state and plan usage, and its launch options on request. */
@@ -125,7 +130,6 @@ export const AgentProviderBlock = ({
   onChange,
   checking,
   checks,
-  onCheckAgain,
 }: AgentProviderBlockProps) => {
   const { t } = useTranslation();
   const id = useId();
@@ -142,7 +146,8 @@ export const AgentProviderBlock = ({
   return (
     <Box display='flex' flexDirection='column' gap={12}>
       <Box display='flex' flexDirection='column' gap={4}>
-        <Box display='flex' alignItems='center' gap={8}>
+        <Box display='flex' alignItems='center' gap={8} color='default'>
+          <AgentLogo provider={provider} size={20} />
           <Box
             is='h3'
             id={`${id}-name`}
@@ -163,14 +168,6 @@ export const AgentProviderBlock = ({
           >
             {settings.enabled && (
               <>
-                <IconButton
-                  size='small'
-                  icon='refresh'
-                  title={t(`${key}.checkAgain`)}
-                  aria-label={t(`${key}.checkAgainAgent`, { agent })}
-                  disabled={checking}
-                  onClick={onCheckAgain}
-                />
                 <IconButton
                   size='small'
                   icon='customize'

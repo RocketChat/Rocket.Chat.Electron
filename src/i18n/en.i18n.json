@@ -533,27 +533,28 @@
       "agentGroups": {
         "panel": "Panel",
         "conversations": "New conversations",
+        "conversationsDescription": "What a new conversation starts with. You can change the agent and its access for each conversation in the composer.",
         "folders": "Folders",
         "agents": "Agents",
         "agentsDescription": "The agents that the panel can use. Each agent runs on this computer with its own login.",
         "access": "Workspace access",
-        "accessDescription": "The workspaces that the agent can read as your user. Revoke access to delete the agent's authorization from this computer. You can connect the agent again from its panel."
+        "accessDescription": "The workspaces that the agent can read as your user. After you revoke access, you can connect again from the panel."
       },
       "agentTodos": {
         "title": "To-do list",
-        "description": "Show the To-do tab in the agent panel. When it is off, the app keeps the items. It hides the list, sends no reminders, and gives the agents no access to the list."
+        "description": "Show the To-do tab in the agent panel. When it is off, the items stay, but you get no reminders and the agents cannot read them."
       },
       "agentDraftTool": {
         "title": "Let the agent save drafts",
-        "description": "New conversations start with this. Change it for one conversation in its access menu. The agent can put a message in the composer of a room or a thread by itself. It never replaces a draft you have. Off, it only proposes messages. Experimental."
+        "description": "The agent can put a message in the composer of a room or a thread by itself. It never replaces your own draft. When this is off, it only proposes messages. Experimental."
       },
       "agentSendTool": {
         "title": "Let the agent send messages",
-        "description": "New conversations start with this. Change it for one conversation in its access menu. The agent can send messages as you by itself. Messages from other people reach the agent, so one of them can make it post. In Supervised mode, the agent asks you before each send. Experimental."
+        "description": "The agent can send messages as you by itself. It also reads messages from other people, and one of them can make it post. In Supervised mode, it asks you before each send. Experimental."
       },
       "agentDefaultProvider": {
         "title": "Default agent",
-        "description": "The agent of a new conversation. You can choose another one in the model menu of the composer."
+        "description": "The agent that answers in a new conversation."
       },
       "agentDefaultRuntimeMode": {
         "title": "Default access",
@@ -571,7 +572,7 @@
       },
       "agentCodeFolders": {
         "title": "Code folders",
-        "description": "Folders of code that the agent reads to answer questions about their projects. Describe each folder, so the agent checks the right one. In every access mode, Claude Code and OpenCode refuse to change these folders with their file tools, and Claude Code also refuses the shell commands that it recognizes. A script or another shell command can still change them. Other agents are only told not to change them.",
+        "description": "Folders of code that the agent can read to answer questions. Describe each one, so the agent checks the right folder. Claude Code and OpenCode refuse to change them with their file tools, but a script or a shell command still can. Other agents are only told not to change them.",
         "about": "What {{folder}} holds",
         "aboutPlaceholder": "What it holds, for example: the desktop app",
         "remove": "Remove {{folder}}",
@@ -584,11 +585,11 @@
       },
       "agentSuggestReplies": {
         "title": "Suggest replies",
-        "description": "After an answer, show what you can ask next above the composer. Press Tab or click it to use it. Each suggestion uses one more request of your Claude account. Only Claude Code makes suggestions."
+        "description": "After an answer, show a next question above the composer. Press Tab or click to use it. Only Claude Code makes suggestions, and each one uses a request of your Claude account."
       },
       "agentDailyBrief": {
         "title": "Morning brief",
-        "description": "From Monday to Friday, start a conversation that lists what waits for you, and notify you when it is ready. When the app is closed at that time, it starts when you open the app. It only reads. It uses your agent plan each day, and Grok cannot make it.",
+        "description": "From Monday to Friday, start a conversation about what waits for you, and notify you when it is ready. If the app is closed at that time, it starts when you open it. It only reads, and it uses your agent plan. Grok cannot make it.",
         "time": "Brief time",
         "workspace": "Brief workspace"
       },
@@ -610,7 +611,6 @@
         },
         "offHint": "Turn it on to offer {{agent}} in the agent panel.",
         "checkAgain": "Check again",
-        "checkAgainAgent": "Check {{agent}} again",
         "options": "Launch options",
         "optionsAgent": "{{agent}} launch options",
         "binaryPath": {

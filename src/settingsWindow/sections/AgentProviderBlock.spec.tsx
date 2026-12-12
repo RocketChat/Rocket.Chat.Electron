@@ -54,13 +54,16 @@ describe('statusView', () => {
     expect(
       statusView(
         true,
-        status({ authLabel: 'Claude Team Subscription', version: '2.1.333' }),
+        status({
+          authLabel: 'Claude Team Subscription',
+          version: '2.1.333 (Claude Code)',
+        }),
         t,
         'Claude Code'
       )
     ).toEqual({
       tag: `${key}.status.signedIn`,
-      variant: 'primary',
+      variant: 'secondary',
       detail: `Claude Team Subscription · ${key}.status.version {"version":"2.1.333"}`,
     });
     expect(statusView(true, status({}), t, 'Claude Code')).toMatchObject({
@@ -113,7 +116,6 @@ describe('AgentProviderBlock', () => {
         onChange={onChange}
         checking={false}
         checks={1}
-        onCheckAgain={jest.fn()}
       />
     );
 
@@ -132,7 +134,6 @@ describe('AgentProviderBlock', () => {
         onChange={jest.fn()}
         checking={false}
         checks={1}
-        onCheckAgain={jest.fn()}
       />
     );
     const options = screen.getByRole('button', {
@@ -161,7 +162,6 @@ describe('AgentProviderBlock', () => {
         onChange={onChange}
         checking={false}
         checks={1}
-        onCheckAgain={jest.fn()}
       />
     );
 

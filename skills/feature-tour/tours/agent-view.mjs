@@ -55,7 +55,7 @@ export const guide = {
       'The switch is off by default. With it on, your own permission rules decide which tools run without a question.',
   },
   outro: `<h2>Also try</h2>
-<ol><li>Right-click a message in the workspace and select <b>Send to agent</b>. The message goes to the composer as a link.</li>
+<ol><li>Right-click a message in the workspace and select <b>Send to agent</b>, then <b>Ask about this</b>. The message goes to the composer as a link.</li>
 <li>Type <b>#</b> in the composer to add a room, or <b>@</b> to mention a person.</li></ol>
 <h2>Feedback</h2>
 <p>Reply in the thread with what worked, what did not, and a screenshot. If an answer is wrong, send the question you asked. To turn the feature off, clear <b>Help &gt; Developer Mode</b>.</p>`,
@@ -898,7 +898,7 @@ await new Promise((r) => setTimeout(r, 1200));`);
       );
       return;
     }
-    await t.caption('Right-click a message: Send to agent');
+    await t.caption('Right-click a message: Send to agent > Ask about this');
     // A short text message, such as "teste" or "asdasd", not a call card.
     t.rclick(
       'page',
@@ -906,6 +906,7 @@ await new Promise((r) => setTimeout(r, 1200));`);
       { fx: 0.3, fy: 0.6 }
     );
     await t.pickMenuItem('Send to');
+    await t.pickMenuItem('Ask');
     await t.sleep(1500);
     await t.caption('The message arrives as a link in the composer');
     const link = `document.querySelector('[data-agent-panel] [title^="Remove link:"]')`;

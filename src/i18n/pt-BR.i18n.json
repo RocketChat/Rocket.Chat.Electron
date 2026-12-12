@@ -2,6 +2,13 @@
   "Failed_to_copy": "Falha ao copiar",
   "contextMenu": {
     "sendToAgent": "Enviar para o agente",
+    "agent": {
+      "ask": "Perguntar sobre isto",
+      "summarize": "Resumir",
+      "summarizePrompt": "Resuma isto: o que as pessoas precisam, o que decidiram e o que ainda está em aberto.",
+      "reply": "Escrever uma resposta",
+      "replyPrompt": "Proponha uma resposta minha para isto."
+    },
     "cut": "Recor&tar",
     "copy": "&Copiar",
     "paste": "Co&lar",

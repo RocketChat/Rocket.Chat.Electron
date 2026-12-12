@@ -178,23 +178,36 @@ const createAgentMenuTemplate = (
     )
   )?.url;
   if (!workspaceUrl) return [];
+  // The prompt waits in the composer, so the user can change it before it goes out.
+  const send = (prompt?: string) => async () => {
+    const messageId = await findMessageIdAt(serverViewWebContents, x, y);
+    handOffToAgent({
+      workspaceUrl,
+      links: [
+        linkForContextMenu({
+          pageUrl: serverViewWebContents.getURL(),
+          messageId,
+          linkUrl: linkURL,
+        }),
+      ],
+      quote: selectionText.trim() || undefined,
+      prompt,
+    });
+  };
   return [
     {
       label: t('contextMenu.sendToAgent'),
-      click: async () => {
-        const messageId = await findMessageIdAt(serverViewWebContents, x, y);
-        handOffToAgent({
-          workspaceUrl,
-          links: [
-            linkForContextMenu({
-              pageUrl: serverViewWebContents.getURL(),
-              messageId,
-              linkUrl: linkURL,
-            }),
-          ],
-          quote: selectionText.trim() || undefined,
-        });
-      },
+      submenu: [
+        { label: t('contextMenu.agent.ask'), click: send() },
+        {
+          label: t('contextMenu.agent.summarize'),
+          click: send(t('contextMenu.agent.summarizePrompt')),
+        },
+        {
+          label: t('contextMenu.agent.reply'),
+          click: send(t('contextMenu.agent.replyPrompt')),
+        },
+      ],
     },
   ];
 };

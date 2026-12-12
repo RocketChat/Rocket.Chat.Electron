@@ -1,5 +1,6 @@
 import { Menu, clipboard } from 'electron';
 
+import { handOffToAgent, isAgentEnabled } from '../../../agent/main/views';
 import { isProtocolAllowed } from '../../../navigation/main';
 import {
   SPELL_CHECKING_LANGUAGE_TOGGLED,
@@ -28,8 +29,12 @@ jest.mock('../../../navigation/main', () => ({
 
 // The agent's "Send to agent" item shows only in Developer Mode.
 jest.mock('../../../agent/main/views', () => ({
-  isAgentEnabled: () => false,
+  isAgentEnabled: jest.fn(() => false),
   handOffToAgent: jest.fn(),
+}));
+
+jest.mock('../../../servers/main/messageAt', () => ({
+  findMessageIdAt: jest.fn(async () => 'm1'),
 }));
 
 jest.mock('../../../todos/main/contextMenu', () => ({
@@ -38,6 +43,10 @@ jest.mock('../../../todos/main/contextMenu', () => ({
 
 jest.mock('../../../store', () => ({
   dispatch: jest.fn(),
+  select: (selector: (state: unknown) => unknown) =>
+    selector({
+      servers: [{ url: 'https://chat.example.com/', webContentsId: 7 }],
+    }),
 }));
 
 jest.mock('../../../utils/browserLauncher', () => ({
@@ -88,6 +97,39 @@ describe('createPopupMenuForServerView', () => {
 
   afterEach(() => {
     setProcessPlatform(originalPlatform);
+  });
+
+  it('hands the message to the agent with the prompt that the user picks', async () => {
+    jest.mocked(isAgentEnabled).mockReturnValueOnce(true);
+    const menu = createPopupMenuForServerView(
+      {
+        ...createWebContents(),
+        id: 7,
+        getURL: () => 'https://chat.example.com/channel/general',
+      } as never,
+      { x: 1, y: 2, selectionText: ' it broke ', editFlags: {} } as never
+    );
+    const items = asMenuTemplate(menu).find(
+      ({ label }) => label === 'contextMenu.sendToAgent'
+    )?.submenu;
+    expect(items?.map(({ label }) => label)).toEqual([
+      'contextMenu.agent.ask',
+      'contextMenu.agent.summarize',
+      'contextMenu.agent.reply',
+    ]);
+
+    await items?.[0].click?.();
+    await items?.[2].click?.();
+
+    const handedOff = {
+      workspaceUrl: 'https://chat.example.com/',
+      links: ['https://chat.example.com/channel/general?msg=m1'],
+      quote: 'it broke',
+    };
+    expect(jest.mocked(handOffToAgent).mock.calls).toEqual([
+      [{ ...handedOff, prompt: undefined }],
+      [{ ...handedOff, prompt: 'contextMenu.agent.replyPrompt' }],
+    ]);
   });
 
   it('builds editable menu with image/link entries and suggestion actions', async () => {

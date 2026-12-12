@@ -2,6 +2,13 @@
   "Failed_to_copy": "Failed to copy",
   "contextMenu": {
     "sendToAgent": "Send to agent",
+    "agent": {
+      "ask": "Ask about this",
+      "summarize": "Summarize",
+      "summarizePrompt": "Summarize this: what people need, what they decided, and what is still open.",
+      "reply": "Draft a reply",
+      "replyPrompt": "Propose a reply to this for me."
+    },
     "cut": "Cu&t",
     "copy": "&Copy",
     "paste": "&Paste",

@@ -16,7 +16,14 @@
     "openLink": "Link öffnen",
     "saveImageAs": "Bild speichern als...",
     "copyImage": "Kopiere das Bild",
-    "sendToAgent": "An Agent senden"
+    "sendToAgent": "An Agent senden",
+    "agent": {
+      "ask": "Dazu etwas fragen",
+      "summarize": "Zusammenfassen",
+      "summarizePrompt": "Fasse das zusammen: was gebraucht wird, was entschieden wurde und was noch offen ist.",
+      "reply": "Antwort entwerfen",
+      "replyPrompt": "Schlage mir eine Antwort darauf vor."
+    }
   },
   "dialog": {
     "transparencyRestart": {

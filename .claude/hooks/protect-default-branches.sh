@@ -19,6 +19,8 @@ is_command_prefix() {
   [[ "$1" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]
 }
 
+# Split with tr, not with ${COMMAND//...}: bash 3.2 (macOS) needs 18 s for that
+# on a 6 KB command, and a hook that times out lets the command run unchecked.
 # Keep only the segments that run git, so 'git commit' or 'git push' in an
 # argument, a heredoc or a PR body does not count as a git command.
 GIT_CMDS=""
@@ -31,7 +33,7 @@ while IFS= read -r SEGMENT; do
     [ "${WORD##*/}" = "git" ] && GIT_CMDS="$GIT_CMDS$SEGMENT"$'\n'
     break
   done
-done < <(printf '%s\n' "${COMMAND//[&|;]/$'\n'}")
+done < <(printf '%s\n' "$COMMAND" | tr '&|;' '\n\n\n')
 set +f
 
 if [ -z "$GIT_CMDS" ]; then
@@ -158,7 +160,7 @@ while IFS= read -r SEGMENT; do
       break
       ;;
   esac
-done < <(printf '%s\n' "${COMMAND//[&|;]/$'\n'}")
+done < <(printf '%s\n' "$COMMAND" | tr '&|;' '\n\n\n')
 set +f
 
 TARGET_DIR="${GIT_DIR_ARG:-${CD_DIR:-$BASE_DIR}}"

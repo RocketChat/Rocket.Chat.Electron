@@ -69,5 +69,20 @@ the git commit hash and the git push flow
 EOF"
 run_case "git after a prose command still checked" deny "$MAIN" "echo 'the git commit hash'; git commit -m x"
 
+# The hook has a 5 s limit in settings.json. A hook that times out does not deny.
+LONG=$(for _ in $(seq 1 400); do echo "const a = b && c || d; // é"; done)
+START=$SECONDS
+run_case "long heredoc, then git commit on dev" deny "$MAIN" "cat > a.ts <<'EOF'
+$LONG
+EOF
+git commit -m x"
+if [ $((SECONDS - START)) -lt 4 ]; then
+  PASS=$((PASS + 1))
+  echo "ok   - long command takes less than 4 s"
+else
+  FAIL=$((FAIL + 1))
+  echo "FAIL - long command took $((SECONDS - START)) s"
+fi
+
 echo "$PASS passed, $FAIL failed"
 [ "$FAIL" = "0" ]

@@ -26,6 +26,8 @@ export type Conversation = {
   pinnedAt: number | null;
   /** The room or thread open in the workspace view at the first prompt. */
   place: AgentPromptView | null;
+  /** The start of the last answer, as plain text on one line. */
+  preview: string | null;
   createdAt: number;
   updatedAt: number;
 };
@@ -115,6 +117,7 @@ type ConversationRow = {
   model: string | null;
   pinned_at: number | null;
   place: string | null;
+  preview: string | null;
   created_at: number;
   updated_at: number;
 };
@@ -133,7 +136,24 @@ type EntryRow = {
 const SELECT_CONVERSATIONS = `SELECT c.*, (
   SELECT json_extract(e.data, '$.view') FROM entries e
   WHERE e.conversation_id = c.id AND e.kind = 'user' ORDER BY e.id LIMIT 1
-) AS place FROM conversations c`;
+) AS place, (
+  SELECT substr(e.text, 1, 600) FROM entries e
+  WHERE e.conversation_id = c.id AND e.kind = 'agent' AND trim(e.text) <> '' ORDER BY e.id DESC LIMIT 1
+) AS preview FROM conversations c`;
+
+const PREVIEW_LENGTH = 160;
+
+/** The start of an answer as a list shows it: one line, without its Markdown marks. */
+export const previewOf = (text: string) =>
+  text
+    .replace(/^\s*```.*$/gm, '')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^\s*(?:#{1,6}|>|[-*+]|\d+\.)\s+/gm, '')
+    // An underscore inside a word is part of a name, such as a room's.
+    .replace(/[*`]+|~~|(?<!\w)_+|_+(?!\w)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, PREVIEW_LENGTH);
 
 const toConversation = (row: ConversationRow): Conversation => ({
   id: row.id,
@@ -147,6 +167,7 @@ const toConversation = (row: ConversationRow): Conversation => ({
   model: row.model,
   pinnedAt: row.pinned_at,
   place: row.place === null ? null : JSON.parse(row.place),
+  preview: row.preview === null ? null : previewOf(row.preview),
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
@@ -269,6 +290,7 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
       model: null,
       pinnedAt: null,
       place: null,
+      preview: null,
       createdAt: at,
       updatedAt: at,
     };

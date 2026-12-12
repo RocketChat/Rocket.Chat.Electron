@@ -1190,7 +1190,8 @@
       "rename": "Umbenennen",
       "pin": "Anheften",
       "unpin": "Lösen",
-      "pinned": "Angeheftet"
+      "pinned": "Angeheftet",
+      "open": "Unterhaltungsoptionen"
     },
     "noConversations": "Noch keine Unterhaltungen in diesem Arbeitsbereich.",
     "search": {

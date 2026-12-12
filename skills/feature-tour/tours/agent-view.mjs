@@ -826,8 +826,8 @@ return out;`
     );
     await t.sleep(1500);
     await t.caption('Each conversation shows the room where it started');
-    // The tour blurs the rows from before it; a tag of this run's conversation is clear.
-    const tag = `[...document.querySelectorAll('ul[aria-label="Conversations"] > li .rcx-tag')].find((tag) => visible(tag) && !tag.closest('li').style.filter)`;
+    // The tour blurs the rows from before it; a room icon of this run's conversation is clear.
+    const tag = `[...document.querySelectorAll('ul[aria-label="Conversations"] > li .rcx-sidebar-item__icon')].find((tag) => visible(tag) && !tag.closest('li').style.filter)`;
     t.move('main', tag);
     await t.sleep(2200);
     t.click('main', tag);

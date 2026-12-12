@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import { openAgentStore } from './store';
+import { openAgentStore, previewOf } from './store';
 
 describe('openAgentStore', () => {
   let clock = 1000;
@@ -131,6 +131,27 @@ describe('openAgentStore', () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it('previews the last answer of a conversation, not its steps', () => {
+    const store = openAgentStore(':memory:', now);
+    const { id } = store.createConversation({
+      workspaceUrl: 'https://a.example.com/',
+      userId: 'u1',
+      title: 'a',
+      agent: 'claude',
+    });
+    expect(store.getConversation(id)?.preview).toBeNull();
+    for (const [kind, text] of [
+      ['user', 'What is open?'],
+      ['agent', 'Let me look.'],
+      ['agent', '**Two** items are open.'],
+      ['agent', ' '],
+      ['tool', 'Read a room'],
+    ] as const)
+      store.putEntry({ conversationId: id, kind, text });
+    expect(store.getConversation(id)?.preview).toBe('Two items are open.');
+    store.close();
   });
 
   it('names each conversation after the room open at its first prompt', () => {
@@ -494,5 +515,15 @@ describe('user cards', () => {
     store.deleteUserCard('https://a.example.com/', 'bob');
     expect(store.getUserCard('https://a.example.com/', 'bob')).toBeNull();
     store.close();
+  });
+});
+
+describe('previewOf', () => {
+  it('shows an answer as plain text on one line', () => {
+    expect(
+      previewOf(
+        '## Due\n\n- **Ana** [asked](https://a.example.com/channel/x?msg=1) in `rc_releases`\n1. _Soon_\n```js\nrun()\n```'
+      )
+    ).toBe('Due Ana asked in rc_releases Soon run()');
   });
 });

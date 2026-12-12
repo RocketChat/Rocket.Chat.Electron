@@ -121,6 +121,7 @@ const conversation = (id: string, workspaceUrl: string): AgentConversation => ({
   model: null,
   pinnedAt: null,
   place: null,
+  preview: null,
   createdAt: 0,
   updatedAt: 0,
 });

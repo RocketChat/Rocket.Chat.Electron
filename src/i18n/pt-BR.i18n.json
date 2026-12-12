@@ -807,7 +807,8 @@
       "rename": "Renomear",
       "pin": "Fixar",
       "unpin": "Desafixar",
-      "pinned": "Fixada"
+      "pinned": "Fixada",
+      "open": "Opções da conversa"
     },
     "noConversations": "Ainda não há conversas neste workspace.",
     "search": {

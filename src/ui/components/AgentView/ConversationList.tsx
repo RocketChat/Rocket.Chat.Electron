@@ -4,25 +4,13 @@ import {
   ContextualbarSection,
   Icon,
   IconButton,
-  Message,
-  MessageBody,
-  MessageContainer,
-  MessageContainerFixed,
-  MessageHeader,
-  MessageLeftContainer,
-  MessageName,
-  MessageNameContainer,
-  MessageStatusIndicator,
-  MessageStatusIndicatorItem,
-  MessageTimestamp,
   Option,
   SelectLegacy,
-  Tag,
   TextInput,
 } from '@rocket.chat/fuselage';
 import type { OptionProps } from '@rocket.chat/fuselage';
 import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
-import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
@@ -32,17 +20,13 @@ import type {
   AgentConversationMatch,
   AgentStatus,
 } from '../../../agent/common';
-import { AGENT_PROVIDER_NAMES } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
 import type { RootState } from '../../../store/rootReducer';
 import { useIsTodoListEnabled } from '../../../todos/ui/useTodos';
 import { DEFAULT_AGENT_LIST_WIDTH } from '../../reducers/agentListWidth';
-import { shortTimeAgo } from '../../utils/shortTimeAgo';
-import { AgentActivityGlyph } from './AgentActivityGlyph';
+import { ConversationRow } from './ConversationRow';
 import { ListTabs } from './ListTabs';
-import { viewIcon } from './OpenView';
 import { WorkspaceIcon } from './WorkspaceIcon';
-import { AgentAvatar } from './layout/AgentAvatar';
 import { ACTIVITY_BLUE, ActivityDot } from './styles';
 
 type ConversationListProps = {
@@ -98,7 +82,7 @@ export const ConversationList = ({
   // With the To-do list off, the conversations are the only list.
   const todoList = useIsTodoListEnabled() ? givenTodoList : undefined;
   const setupStep = fill ? shownSetupStep : undefined;
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const isTodoTab = !!todoList && tab === 'todos';
   const activity = useSelector(({ agentActivity }: RootState) => agentActivity);
   const unreadWorkspaces = new Set(
@@ -147,6 +131,23 @@ export const ConversationList = ({
     `(${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`,
     'i'
   );
+  // The words that match the search stand out.
+  const highlight = (text: string) =>
+    text.split(termPattern).map((part, index) =>
+      index % 2 ? (
+        <Box
+          is='mark'
+          key={index}
+          fontWeight={700}
+          color='default'
+          style={{ backgroundColor: 'transparent' }}
+        >
+          {part}
+        </Box>
+      ) : (
+        part
+      )
+    );
 
   // The legacy Select is the one that renders custom options; the value of each is the workspace URL.
   const renderWorkspaceOption = (props: OptionProps) => (
@@ -284,18 +285,7 @@ export const ConversationList = ({
           style={{ listStyle: 'none', overflowY: 'auto', minHeight: 0 }}
         >
           {shown.map((conversation) => {
-            const isSelected = conversation.id === selectedId;
             const status = statuses[conversation.id]?.status;
-            const isWorking = activity[conversation.id]?.state === 'working';
-            const isWaiting = activity[conversation.id]?.state === 'waiting';
-            const isUnread = activity[conversation.id]?.state === 'unread';
-            const isError = !isWorking && !isWaiting && status === 'error';
-            const statusText =
-              (isWaiting && t('agent.activity.waiting')) ||
-              (isWorking && t('agent.activity.working')) ||
-              (isError && t('agent.status.error')) ||
-              (isUnread && t('agent.activity.unread')) ||
-              null;
             const snippet = snippets.get(conversation.id);
             return (
               <li key={conversation.id}>
@@ -327,140 +317,15 @@ export const ConversationList = ({
                     />
                   </Box>
                 ) : (
-                  // A row of the workspace's thread list: the agent as the avatar, the title, then where it started.
-                  <Message
-                    clickable
-                    isSelected={isSelected}
-                    role='button'
-                    tabIndex={0}
-                    aria-current={isSelected ? 'true' : undefined}
-                    onClick={() => onSelect(conversation.id)}
-                    onKeyDown={(event: KeyboardEvent) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        onSelect(conversation.id);
-                      }
-                    }}
-                    // The menu key and Shift+F10 open it from the keyboard too.
-                    onContextMenu={(event: MouseEvent) => {
-                      event.preventDefault();
-                      onMenu(conversation.id);
-                    }}
-                  >
-                    <MessageLeftContainer>
-                      {/* The shared tooltip shows each line of the title on its own row. */}
-                      <AgentAvatar
-                        provider={conversation.agent}
-                        title={[
-                          AGENT_PROVIDER_NAMES[conversation.agent],
-                          conversation.model,
-                        ]
-                          .filter(Boolean)
-                          .join('\n')}
-                      />
-                    </MessageLeftContainer>
-                    <MessageContainer>
-                      <MessageHeader>
-                        <MessageNameContainer>
-                          <MessageName title={conversation.title || undefined}>
-                            {conversation.title || t('agent.newConversation')}
-                          </MessageName>
-                        </MessageNameContainer>
-                        <MessageTimestamp
-                          title={new Date(
-                            conversation.updatedAt
-                          ).toLocaleString(i18n.language)}
-                        >
-                          {shortTimeAgo(conversation.updatedAt, i18n.language)}
-                        </MessageTimestamp>
-                        {conversation.pinnedAt !== null && (
-                          <MessageStatusIndicator>
-                            <MessageStatusIndicatorItem
-                              name='pin'
-                              title={t('agent.conversationMenu.pinned')}
-                            />
-                          </MessageStatusIndicator>
-                        )}
-                      </MessageHeader>
-                      {snippet && (
-                        <MessageBody clamp={2}>
-                          {/* The words that match the search stand out. */}
-                          {snippet.split(termPattern).map((part, index) =>
-                            index % 2 ? (
-                              <Box
-                                is='mark'
-                                key={index}
-                                fontWeight={700}
-                                color='default'
-                                style={{ backgroundColor: 'transparent' }}
-                              >
-                                {part}
-                              </Box>
-                            ) : (
-                              part
-                            )
-                          )}
-                        </MessageBody>
-                      )}
-                      {(conversation.place || statusText) && (
-                        <Box
-                          display='flex'
-                          alignItems='center'
-                          gap={8}
-                          minWidth={0}
-                          marginBlockStart={4}
-                          fontScale='c1'
-                        >
-                          {/* Where the user was when the conversation started, as conversations can share a title. */}
-                          {conversation.place && (
-                            <Box display='flex' flexShrink={1} minWidth={0}>
-                              <Tag
-                                icon={
-                                  <Icon
-                                    name={viewIcon(conversation.place.link)}
-                                    size='x12'
-                                  />
-                                }
-                                title={conversation.place.label}
-                              >
-                                {conversation.place.label}
-                              </Tag>
-                            </Box>
-                          )}
-                          {statusText && (
-                            <Box
-                              is='span'
-                              display='flex'
-                              alignItems='center'
-                              gap={4}
-                              minWidth={0}
-                              color={
-                                (isError && 'danger') ||
-                                (isWaiting && 'status-font-on-warning') ||
-                                (isUnread && 'info') ||
-                                'hint'
-                              }
-                            >
-                              {isError && <Icon name='warning' size='x16' />}
-                              <Box is='span' withTruncatedText>
-                                {statusText}
-                              </Box>
-                            </Box>
-                          )}
-                        </Box>
-                      )}
-                    </MessageContainer>
-                    {(isWorking || isWaiting || isUnread) && (
-                      <MessageContainerFixed>
-                        <AgentActivityGlyph
-                          size='x16'
-                          working={isWorking}
-                          waiting={isWaiting}
-                          unread={isUnread}
-                        />
-                      </MessageContainerFixed>
-                    )}
-                  </Message>
+                  <ConversationRow
+                    conversation={conversation}
+                    status={status}
+                    activity={activity[conversation.id]?.state}
+                    isSelected={conversation.id === selectedId}
+                    match={snippet && highlight(snippet)}
+                    onSelect={onSelect}
+                    onMenu={onMenu}
+                  />
                 )}
               </li>
             );

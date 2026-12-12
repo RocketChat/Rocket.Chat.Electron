@@ -1184,7 +1184,8 @@
       "rename": "Rename",
       "pin": "Pin",
       "unpin": "Unpin",
-      "pinned": "Pinned"
+      "pinned": "Pinned",
+      "open": "Conversation options"
     },
     "noConversations": "No conversations in this workspace yet.",
     "search": {

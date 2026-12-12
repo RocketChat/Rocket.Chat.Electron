@@ -207,6 +207,8 @@ export type AgentConversation = {
   pinnedAt: number | null;
   /** The room or thread open in the workspace view at the first prompt. */
   place: AgentPromptView | null;
+  /** The start of the last answer, as plain text on one line. */
+  preview: string | null;
   createdAt: number;
   updatedAt: number;
 };

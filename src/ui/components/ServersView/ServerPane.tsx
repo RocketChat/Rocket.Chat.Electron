@@ -68,8 +68,10 @@ export const ServerPane = ({
       if (!isSelected || isFailed || isFindBarOpen) {
         return;
       }
+      // The user types in the app itself, such as in the agent's composer.
+      if (document.activeElement?.matches('input, textarea')) return;
 
-      if (webview) webview.focus();
+      webview.focus();
     };
 
     window.addEventListener('focus', handleWindowFocus);

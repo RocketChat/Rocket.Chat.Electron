@@ -1,7 +1,8 @@
 #!/bin/bash
 # Tests for protect-default-branches.sh against real temporary git repos.
 # Usage: bash .claude/hooks/protect-default-branches.test.sh [path/to/hook]
-# Set HOOK_SHELL=/bin/bash to run the hook under the macOS system bash 3.2.
+# Runs the hook with /bin/bash, as its shebang does (bash 3.2 on macOS). Set
+# HOOK_SHELL to try another shell.
 
 HOOK="${1:-$(cd "$(dirname "$0")" && pwd)/protect-default-branches.sh}"
 TMP=$(mktemp -d)
@@ -26,7 +27,7 @@ run_case() {
   local PAYLOAD OUT GOT
   PAYLOAD=$(jq -n --arg cmd "$CMD" --arg cwd "$CWD" \
     '{tool_input: {command: $cmd}} + (if $cwd == "" then {} else {cwd: $cwd} end)')
-  OUT=$(cd "$MAIN" && echo "$PAYLOAD" | env CLAUDE_PROJECT_DIR="$MAIN" "$@" "${HOOK_SHELL:-bash}" "$HOOK")
+  OUT=$(cd "$MAIN" && echo "$PAYLOAD" | env CLAUDE_PROJECT_DIR="$MAIN" "$@" "${HOOK_SHELL:-/bin/bash}" "$HOOK")
   if echo "$OUT" | grep -q '"permissionDecision":"deny"'; then GOT=deny; else GOT=allow; fi
   if [ "$GOT" = "$EXPECT" ]; then
     PASS=$((PASS + 1))
@@ -68,6 +69,19 @@ run_case "'git commit' in a heredoc line on dev" allow "$MAIN" "cat > notes.md <
 the git commit hash and the git push flow
 EOF"
 run_case "git after a prose command still checked" deny "$MAIN" "echo 'the git commit hash'; git commit -m x"
+
+# settings.json gives this hook 5 s. A hook that times out lets the command run.
+LINES=$(for _ in $(seq 1 500); do echo 'const a = b || c; // some long line'; done)
+START=$SECONDS
+run_case "commit after an 18 KB argument on dev" deny "$MAIN" "echo '$LINES' > notes.md
+git commit -m x"
+if [ $((SECONDS - START)) -lt 3 ]; then
+  PASS=$((PASS + 1))
+  echo "ok   - a long command finishes inside the hook timeout"
+else
+  FAIL=$((FAIL + 1))
+  echo "FAIL - a long command took $((SECONDS - START)) s"
+fi
 
 echo "$PASS passed, $FAIL failed"
 [ "$FAIL" = "0" ]

@@ -120,6 +120,8 @@ before you work in that area.
   [docs/testing.md](docs/testing.md#web-client-events)
 - **Screen capture**: you cannot test it in a software-rendered VM.
   [docs/testing.md](docs/testing.md#screen-capture-needs-hardware-gl)
+- **App QA**: use dev mode (`yarn start`). Test a packaged build only when the
+  change touches packaging, the installer or the updater. It is much slower.
 - **Startup**: judge the tray only after `yarn start` prints
   `waiting for changes`. [docs/startup-debugging.md](docs/startup-debugging.md)
 

@@ -8,9 +8,12 @@ import { formatToolDuration } from './toolLabel';
 /** A finished turn's work as one closed row, "Worked for 12 s", that opens to show each step. */
 export const WorkRow = ({
   ms,
+  failed,
   children,
 }: {
   ms: number;
+  /** How many of the steps failed before the agent found its answer. */
+  failed: number;
   children: ReactNode;
 }) => {
   const { t, i18n } = useTranslation();
@@ -22,6 +25,7 @@ export const WorkRow = ({
           {t('agent.tool.workedFor', {
             duration: formatToolDuration(ms, i18n.language),
           })}
+          {failed > 0 && ` · ${t('agent.tool.failedSteps', { count: failed })}`}
         </Box>
         <Icon name='chevron-down' size='x16' data-chevron />
       </summary>

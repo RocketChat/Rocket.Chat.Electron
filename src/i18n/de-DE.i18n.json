@@ -1270,6 +1270,8 @@
       "running": "Läuft",
       "done": "Fertig",
       "failed": "Fehlgeschlagen",
+      "failedSteps_one": "{{count}} Schritt fehlgeschlagen",
+      "failedSteps_other": "{{count}} Schritte fehlgeschlagen",
       "error": "Fehler",
       "label": {
         "readMessages": "Neueste Nachrichten in einem Raum lesen",

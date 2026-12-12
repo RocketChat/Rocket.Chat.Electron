@@ -32,13 +32,14 @@ export const PermissionRow = ({
   const title = data.send ? sendTitle : entry.text;
 
   return (
-    <Box display='flex' flexDirection='column' gap={8}>
+    <Box display='flex' flexDirection='column' gap={isWaiting ? 8 : 4}>
       <Box
         display='flex'
         alignItems='center'
         gap={6}
-        fontScale='p2'
-        color='default'
+        // An answered question is a record, as quiet as the steps around it.
+        fontScale={isWaiting ? 'p2' : 'c1'}
+        color={isWaiting ? 'default' : 'hint'}
       >
         <Icon name='shield' size='x16' />
         <Box minWidth={0} style={{ overflowWrap: 'anywhere' }}>

@@ -121,7 +121,7 @@ export const TranscriptLog = ({
   const renderItem = (item: TranscriptItem, index: number): ReactNode => {
     if ('work' in item) {
       return (
-        <WorkRow key={keyOf(item, index)} ms={item.ms}>
+        <WorkRow key={keyOf(item, index)} ms={item.ms} failed={item.failed}>
           {item.work.map(renderItem)}
         </WorkRow>
       );

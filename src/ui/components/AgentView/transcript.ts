@@ -83,7 +83,7 @@ export const withViewRooms = (entries: AgentEntry[]): AgentEntry[] => {
 export type TranscriptItem =
   | { entry: AgentEntry }
   | { tools: AgentEntry[] }
-  | { work: TranscriptItem[]; ms: number };
+  | { work: TranscriptItem[]; ms: number; failed: number };
 
 const isDoneTool = ({ kind, data }: AgentEntry) =>
   kind === 'tool' && (data as ToolData | undefined)?.status === 'completed';
@@ -109,15 +109,35 @@ export const groupToolRuns = (entries: AgentEntry[]): TranscriptItem[] => {
   return items;
 };
 
-// What a finished turn folds away: everything but the prompt, the answer, permission rows
-// and tool calls that did not finish well.
+const isFailedTool = ({ kind, data }: AgentEntry) =>
+  kind === 'tool' && (data as ToolData | undefined)?.status === 'failed';
+
+// A step that the user allowed is part of the work. A refusal, and a message that went out as
+// the user, stay in view.
+const isAllowedStep = ({ kind, data }: AgentEntry) => {
+  const { status, send } = (data ?? {}) as PermissionData;
+  return (
+    kind === 'permission' &&
+    !send &&
+    (status === 'allow_once' || status === 'allow_always')
+  );
+};
+
+// What a finished turn folds away: everything but the prompt, the answer, the permission rows
+// that stay in view and the tool calls that did not end.
 const isFoldableWork = (entry: AgentEntry) =>
-  entry.kind === 'thought' || entry.kind === 'agent' || isDoneTool(entry);
+  entry.kind === 'thought' ||
+  entry.kind === 'agent' ||
+  isDoneTool(entry) ||
+  isAllowedStep(entry);
 
 const foldTurn = (turn: AgentEntry[], isDone: boolean): TranscriptItem[] => {
   const answerIndex = turn.map(({ kind }) => kind).lastIndexOf('agent');
   const work = turn.filter(
-    (entry, index) => index !== answerIndex && isFoldableWork(entry)
+    (entry, index) =>
+      index !== answerIndex &&
+      // The agent answered after this failure, so it found another way.
+      (isFoldableWork(entry) || (isFailedTool(entry) && index < answerIndex))
   );
   if (
     !isDone ||
@@ -135,6 +155,7 @@ const foldTurn = (turn: AgentEntry[], isDone: boolean): TranscriptItem[] => {
   const fold: TranscriptItem = {
     work: groupToolRuns(work),
     ms: end - turn[0].createdAt,
+    failed: work.filter(isFailedTool).length,
   };
   const atPrompt = rest[0]?.kind === 'user' ? 1 : 0;
   return [

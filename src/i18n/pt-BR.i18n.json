@@ -888,6 +888,9 @@
       "running": "Executando",
       "done": "Concluído",
       "failed": "Falhou",
+      "failedSteps_one": "{{count}} etapa falhou",
+      "failedSteps_many": "{{count}} etapas falharam",
+      "failedSteps_other": "{{count}} etapas falharam",
       "error": "Erro",
       "label": {
         "readMessages": "Ler mensagens recentes de uma sala",

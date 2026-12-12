@@ -257,12 +257,43 @@ describe('foldTurns', () => {
     ).toEqual([
       { entry: prompt },
       {
-        work: [{ entry: thought }, { entry: note }, { entry: search }],
+        work: [
+          { entry: thought },
+          { entry: note },
+          { entry: search },
+          { entry: failed },
+        ],
         ms: 3000,
+        failed: 1,
       },
-      { entry: failed },
       { entry: permission },
       { entry: answer },
+    ]);
+  });
+
+  it('folds a step that the user allowed, and keeps a refusal and a send as the user in view', () => {
+    const ask = (ref: string, data: unknown) =>
+      entry({ kind: 'permission', ref, data, createdAt: 1350 });
+    const allowed = ask('permission:2', { status: 'allow_once' });
+    const refused = ask('permission:3', { status: 'reject_once' });
+    const send = ask('permission:4', { status: 'allow_once', send: {} });
+    expect(
+      foldTurns([prompt, search, allowed, refused, send, answer], false)
+    ).toEqual([
+      { entry: prompt },
+      { work: [{ entry: search }, { entry: allowed }], ms: 3000, failed: 0 },
+      { entry: refused },
+      { entry: send },
+      { entry: answer },
+    ]);
+  });
+
+  it('keeps a failure in view when no answer follows it', () => {
+    expect(foldTurns([prompt, search, answer, failed], false)).toEqual([
+      { entry: prompt },
+      { work: [{ entry: search }], ms: 3000, failed: 0 },
+      { entry: answer },
+      { entry: failed },
     ]);
   });
 
@@ -270,7 +301,7 @@ describe('foldTurns', () => {
     const second = entry({ kind: 'user', ref: null, createdAt: 5000 });
     expect(foldTurns([prompt, search, answer, second, search], true)).toEqual([
       { entry: prompt },
-      { work: [{ entry: search }], ms: 3000 },
+      { work: [{ entry: search }], ms: 3000, failed: 0 },
       { entry: answer },
       { entry: second },
       { entry: search },
@@ -339,7 +370,7 @@ describe('layoutMessages', () => {
   it('groups a turn under one header per author and starts a new header on a new day', () => {
     const layout = layoutMessages([
       { entry: at('user', day1) },
-      { work: [{ entry: at('tool', day1 + 1) }], ms: 5 },
+      { work: [{ entry: at('tool', day1 + 1) }], ms: 5, failed: 0 },
       { entry: at('agent', day1 + 2) },
       { entry: at('user', day1 + 3) },
       { entry: at('agent', day2) },

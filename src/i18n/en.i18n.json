@@ -1264,6 +1264,8 @@
       "running": "Running",
       "done": "Done",
       "failed": "Failed",
+      "failedSteps_one": "{{count}} step failed",
+      "failedSteps_other": "{{count}} steps failed",
       "error": "Error",
       "label": {
         "readMessages": "Read recent messages in a room",

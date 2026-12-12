@@ -64,8 +64,7 @@ export const ToolRow = ({ entry }: { entry: AgentEntry }) => {
       ? formatToolDuration(data.endedAt - data.startedAt, i18n.language)
       : undefined;
   return (
-    // A failure opens with its error in view.
-    <Details open={isFailed && !!data.error}>
+    <Details>
       <summary>
         {toolStatusIcon(data.status, t)}
         <Box

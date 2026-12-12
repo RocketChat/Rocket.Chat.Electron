@@ -86,6 +86,7 @@ describe('agentErrorKind', () => {
       ),
     ],
     ['tooLong', acpError(-32603, 'Internal error: Prompt is too long', {})],
+    ['tooLong', acpError(-32603, 'maximum context length is 32768 tokens', {})],
     ['other', new Error('This agent cannot read images.')],
   ])('maps a %s sample', (kind, error) => {
     expect(agentErrorKind(error)).toBe(kind);

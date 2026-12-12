@@ -46,7 +46,12 @@ export const agentErrorKind = (error: unknown): AgentErrorKind => {
     typeof (data as { details?: unknown } | undefined)?.details === 'string'
       ? (data as { details: string }).details
       : '';
-  if (/prompt is too long/i.test(`${text} ${details}`)) return 'tooLong';
+  if (
+    /prompt is too long|context.length|context window/i.test(
+      `${text} ${details}`
+    )
+  )
+    return 'tooLong';
   return 'other';
 };
 

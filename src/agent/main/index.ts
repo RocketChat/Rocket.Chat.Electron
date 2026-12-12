@@ -478,6 +478,16 @@ const startDueBrief = async () => {
   }
 };
 
+/** Starts a turn, and rejects when it cannot start; the conversation shows what happens later. */
+const startTurn = async (
+  ...args: Parameters<AgentManager['prompt']>
+): Promise<void> => {
+  await Promise.race([
+    getManager().prompt(...args),
+    new Promise((resolve) => setTimeout(resolve, 0)),
+  ]);
+};
+
 const requireEnabled = () => {
   if (!isAgentEnabled()) throw new Error('The agent needs Developer Mode.');
 };
@@ -903,13 +913,8 @@ export const setupAgent = () => {
         )
       );
     }
-    const done = getManager().prompt(conversationId, { ...input, view, skill });
     try {
-      await Promise.race([
-        done,
-        new Promise((resolve) => setTimeout(resolve, 0)),
-      ]);
-      done.catch(() => undefined);
+      await startTurn(conversationId, { ...input, view, skill });
       return { ok: true as const };
     } catch (error) {
       return {

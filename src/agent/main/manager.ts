@@ -278,16 +278,16 @@ type Running = {
   permissions: Map<string, (optionId: string | null) => void>;
 };
 
-const withMessageTools = (
+const withTools = (
   local: LocalTools | undefined,
-  messages: LocalTools
+  added: LocalTools
 ): LocalTools => {
-  const messageNames = new Set(messages.tools.map(({ name }) => name));
+  const addedNames = new Set(added.tools.map(({ name }) => name));
   return {
-    tools: [...(local?.tools ?? []), ...messages.tools],
+    tools: [...(local?.tools ?? []), ...added.tools],
     call: (name, args) =>
-      messageNames.has(name) || !local
-        ? messages.call(name, args)
+      addedNames.has(name) || !local
+        ? added.call(name, args)
         : local.call(name, args),
   };
 };
@@ -609,7 +609,7 @@ export const createAgentManager = ({
               approved: false,
             })
           ),
-        localTools: withMessageTools(
+        localTools: withTools(
           getLocalTools(conversation.workspaceUrl),
           createMessageTools({
             credentials: checkAccount,

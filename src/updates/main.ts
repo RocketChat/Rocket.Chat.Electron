@@ -49,7 +49,11 @@ import {
   openStorePage,
 } from './storeUpdates';
 import type { UpdateCheckHistory } from './updateCheckSchedule';
-import { getNextUpdateCheckDelayMs } from './updateCheckSchedule';
+import {
+  getNextUpdateCheckDelayMs,
+  PULL_REQUEST_UPDATE_CHECK_INTERVAL_MS,
+  UPDATE_CHECK_INTERVAL_MS,
+} from './updateCheckSchedule';
 
 const readJsonObject = async (
   filePath: string
@@ -570,17 +574,32 @@ const requestUpdateCheck = (): Promise<void> => {
   return pendingUpdateCheck;
 };
 
+/** A build of a pull request, versioned `<version>-pr.<number>.<run>` by its CI. */
+export const isPullRequestBuild = (version: string): boolean =>
+  /[-.]pr\.\d+\.\d+$/.test(version);
+
 const automaticCheckHistory: UpdateCheckHistory = {
   lastAttemptAt: null,
   consecutiveFailures: 0,
 };
 let automaticCheckTimer: ReturnType<typeof setTimeout> | null = null;
 
+const nextAutomaticCheckDelayMs = (): number =>
+  getNextUpdateCheckDelayMs(
+    automaticCheckHistory,
+    Date.now(),
+    isPullRequestBuild(app.getVersion())
+      ? PULL_REQUEST_UPDATE_CHECK_INTERVAL_MS
+      : UPDATE_CHECK_INTERVAL_MS
+  );
+
 /**
  * Automatic checks follow the "check for updates on startup" setting, so an
  * admin who turned that off gets no background checks at all. They also stay
  * out of the way of a check or an update the user already sees: a result
- * would send the titlebar label back to its idle state.
+ * would send the titlebar label back to its idle state. A pull request build
+ * still looks for a newer build than the one it offers, because its feed keeps
+ * only the last two.
  */
 const canRunAutomaticUpdateCheck = (): boolean => {
   if (pendingUpdateCheck || isSimulatingUpdate) {
@@ -590,7 +609,7 @@ const canRunAutomaticUpdateCheck = (): boolean => {
   return select(
     ({ doCheckForUpdatesOnStartup, newUpdateVersion, updateDownloadStatus }) =>
       doCheckForUpdatesOnStartup &&
-      newUpdateVersion === null &&
+      (newUpdateVersion === null || isPullRequestBuild(app.getVersion())) &&
       updateDownloadStatus === 'idle'
   );
 };
@@ -602,7 +621,7 @@ const scheduleNextAutomaticUpdateCheck = (): void => {
 
   automaticCheckTimer = setTimeout(
     runAutomaticUpdateCheckIfDue,
-    getNextUpdateCheckDelayMs(automaticCheckHistory, Date.now())
+    nextAutomaticCheckDelayMs()
   );
 };
 
@@ -615,6 +634,9 @@ const runAutomaticUpdateCheck = async (): Promise<void> => {
   }
 
   isUserInitiatedCheck = false;
+  const isUpdateOffered = select(
+    ({ newUpdateVersion }) => newUpdateVersion !== null
+  );
 
   try {
     await requestUpdateCheck();
@@ -627,14 +649,17 @@ const runAutomaticUpdateCheck = async (): Promise<void> => {
       'Automatic update check failed:',
       error instanceof Error ? error.message : error
     );
-    dispatch({ type: UPDATES_NEW_VERSION_NOT_AVAILABLE });
+    // With an update on offer the check showed nothing, so nothing settles.
+    if (!isUpdateOffered) {
+      dispatch({ type: UPDATES_NEW_VERSION_NOT_AVAILABLE });
+    }
   }
 
   scheduleNextAutomaticUpdateCheck();
 };
 
 const runAutomaticUpdateCheckIfDue = (): void => {
-  if (getNextUpdateCheckDelayMs(automaticCheckHistory, Date.now()) > 0) {
+  if (nextAutomaticCheckDelayMs() > 0) {
     // A timer can fire early when the system clock moves backwards. Arm it
     // again, or the periodic checks stop.
     scheduleNextAutomaticUpdateCheck();
@@ -829,10 +854,6 @@ export const setupUpdateLabelFlow = (): void => {
   });
 };
 
-/** A build of a pull request, versioned `<version>-pr.<number>.<run>` by its CI. */
-export const isPullRequestBuild = (version: string): boolean =>
-  /[-.]pr\.\d+\.\d+$/.test(version);
-
 // electron-updater allows prereleases whenever the running version has a
 // prerelease id, so an alpha build on the stable channel matches no GitHub
 // release. Its `channel` setter also turns downgrades on, which would offer
@@ -937,11 +958,32 @@ export const setupUpdates = async (): Promise<void> => {
     });
   });
 
+  // The user can start a download while an automatic check runs. The result of
+  // that check would reset the download the user sees.
+  const isDownloadInTheWay = (): boolean =>
+    !isUserInitiatedCheck &&
+    select(
+      ({ updateDownloadStatus }) =>
+        updateDownloadStatus === 'downloading' ||
+        updateDownloadStatus === 'downloaded'
+    );
+
   autoUpdater.addListener('checking-for-update', () => {
+    // An automatic check beside an offered update stays silent.
+    if (
+      !isUserInitiatedCheck &&
+      select(({ newUpdateVersion }) => !!newUpdateVersion)
+    ) {
+      return;
+    }
     dispatch({ type: UPDATES_CHECKING_FOR_UPDATE });
   });
 
   autoUpdater.addListener('update-available', ({ version }) => {
+    if (isDownloadInTheWay()) {
+      return;
+    }
+
     const skippedUpdateVersion = select(
       ({ skippedUpdateVersion }) => skippedUpdateVersion
     );
@@ -970,6 +1012,10 @@ export const setupUpdates = async (): Promise<void> => {
   });
 
   autoUpdater.addListener('update-not-available', () => {
+    if (isDownloadInTheWay()) {
+      return;
+    }
+
     dispatch({ type: UPDATES_NEW_VERSION_NOT_AVAILABLE });
   });
 

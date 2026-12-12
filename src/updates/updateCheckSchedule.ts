@@ -1,4 +1,6 @@
 export const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
+/** CI publishes a pull request build after each push, so testers get it soon. */
+export const PULL_REQUEST_UPDATE_CHECK_INTERVAL_MS = 5 * 60 * 1000;
 export const UPDATE_CHECK_MIN_FAILURE_BACKOFF_MS = 60 * 60 * 1000;
 export const UPDATE_CHECK_MAX_FAILURE_BACKOFF_MS = 6 * 60 * 60 * 1000;
 
@@ -17,7 +19,8 @@ export const getFailureBackoffMs = (consecutiveFailures: number): number =>
 
 export const getNextUpdateCheckDelayMs = (
   { lastAttemptAt, consecutiveFailures }: UpdateCheckHistory,
-  now: number
+  now: number,
+  intervalMs = UPDATE_CHECK_INTERVAL_MS
 ): number => {
   if (lastAttemptAt === null) {
     return 0;
@@ -25,8 +28,8 @@ export const getNextUpdateCheckDelayMs = (
 
   const wait =
     consecutiveFailures > 0
-      ? getFailureBackoffMs(consecutiveFailures)
-      : UPDATE_CHECK_INTERVAL_MS;
+      ? Math.min(intervalMs, getFailureBackoffMs(consecutiveFailures))
+      : intervalMs;
 
   // Clamped to `wait`: when the system clock moves backwards, the next check
   // must not slip further than one full wait.

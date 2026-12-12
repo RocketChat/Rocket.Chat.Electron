@@ -242,6 +242,7 @@ export const connectCodex = (
   >();
   const sessions = new Map<string, Session>();
   const turns = new Map<string, Turn>();
+  const endedTurnIds = new Set<string>();
   const stopped = new AbortController();
   let models: Promise<CodexModel[]> | undefined;
 
@@ -278,6 +279,25 @@ export const connectCodex = (
     request('turn/interrupt', { threadId, turnId: turn.turnId }).catch(
       () => undefined
     );
+  };
+
+  const nameTurn = (threadId: string, turnId: string) => {
+    const turn = turns.get(threadId);
+    if (!turn || turn.turnId || endedTurnIds.has(turnId)) return;
+    turn.turnId = turnId;
+    if (turn.interruptRequested) interrupt(threadId, turn);
+  };
+
+  /** Ends the turn that Codex names; it can report the end of a turn twice, the second time during the next one. */
+  const endNamedTurn = (
+    threadId: string,
+    turnId: string,
+    end: Parameters<typeof endTurn>[1]
+  ) => {
+    const current = turns.get(threadId)?.turnId ?? turnId;
+    if (current !== turnId || endedTurnIds.has(turnId)) return;
+    endedTurnIds.add(turnId);
+    endTurn(threadId, end);
   };
 
   const shutDown = (error: Error) => {
@@ -507,18 +527,14 @@ export const connectCodex = (
 
   const onNotification = ({ method, params }: Message) => {
     switch (method) {
-      case 'turn/started': {
-        const turn = turns.get(params.threadId);
-        if (turn && !turn.turnId) {
-          turn.turnId = params.turn.id;
-          if (turn.interruptRequested) interrupt(params.threadId, turn);
-        }
+      case 'turn/started':
+        nameTurn(params.threadId, params.turn.id);
         return;
-      }
       case 'turn/completed': {
-        const { status, error } = params.turn;
-        endTurn(
+        const { id, status, error } = params.turn;
+        endNamedTurn(
           params.threadId,
+          id,
           status === 'failed'
             ? { error: new Error(error?.message ?? 'The turn failed.') }
             : {
@@ -529,7 +545,9 @@ export const connectCodex = (
       }
       case 'error':
         if (!params.willRetry) {
-          endTurn(params.threadId, { error: new Error(params.error.message) });
+          endNamedTurn(params.threadId, params.turnId, {
+            error: new Error(params.error.message),
+          });
         }
         return;
       case 'thread/tokenUsage/updated': {
@@ -563,7 +581,10 @@ export const connectCodex = (
         const tool = toolOf(item);
         if (!tool) return;
         const { output, ...fields } = tool;
-        const status = TOOL_STATUS[item.status] ?? 'in_progress';
+        // Some items, such as a web search, have no status of their own.
+        const status =
+          TOOL_STATUS[item.status] ??
+          (method === 'item/completed' ? 'completed' : 'in_progress');
         onUpdate(
           params.threadId,
           method === 'item/started'
@@ -673,9 +694,9 @@ export const connectCodex = (
       ).configOptions,
       modes: null,
     }),
-    applyRuntimeMode: async (_sessionId, nextMode) => {
+    applyRuntimeMode: async (sessionId, nextMode) => {
       mode = nextMode;
-      return 'applied';
+      return turns.has(sessionId) ? 'next-turn' : 'applied';
     },
     setConfigOption: async (sessionId, configId, value) => {
       const session = sessionOf(sessionId);
@@ -740,11 +761,7 @@ export const connectCodex = (
           summary: 'auto',
           ...MODE_PARAMS[mode],
         });
-        const active = turns.get(sessionId);
-        if (active && !active.turnId) {
-          active.turnId = turn.id;
-          if (active.interruptRequested) interrupt(sessionId, active);
-        }
+        nameTurn(sessionId, turn.id);
       } catch (error) {
         endTurn(sessionId, { error: error as Error });
       }

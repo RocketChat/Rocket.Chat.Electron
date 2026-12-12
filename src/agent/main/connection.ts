@@ -52,13 +52,14 @@ export type AgentConnection = {
   ) => Promise<SessionSetup>;
   /**
    * Makes the session ask as the mode says. `restart` means the agent takes the mode
-   * only when it starts, so the manager starts a new session with it.
+   * only when it starts, so the manager starts a new session with it. `next-turn` means
+   * the running turn keeps the mode it started with.
    */
   applyRuntimeMode: (
     sessionId: string,
     mode: AgentRuntimeMode,
     setup: SessionSetup
-  ) => Promise<'applied' | 'restart'>;
+  ) => Promise<'applied' | 'next-turn' | 'restart'>;
   setConfigOption: (
     sessionId: string,
     configId: string,

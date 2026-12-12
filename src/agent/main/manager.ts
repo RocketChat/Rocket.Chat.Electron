@@ -29,6 +29,7 @@ import type {
   AgentProposal,
 } from '../common';
 import {
+  AGENT_RUNTIME_MODES,
   ASKS_BEFORE_TOOLS,
   DEFAULT_AGENT_SETTINGS,
   MAX_ABOUT_USER_LENGTH,
@@ -271,6 +272,11 @@ export const stopProcess = (child: ChildProcess) => {
 };
 
 const DISCOVERY_TIMEOUT_MS = 60_000;
+// The first start of an agent can be slow, for example when it downloads its parts.
+const START_TIMEOUT_MS = 120_000;
+
+/** Why a start ended when the user stopped it, which is not a failure. */
+const START_STOPPED = new Error('The agent was stopped while it started.');
 
 // A session that holds more than this share of the model's context is compacted before a
 // turn, so the turn has room for its reading budget.
@@ -283,7 +289,9 @@ type Running = {
   prompt: (input: PromptInput, turnId: string) => Promise<string>;
   cancel: () => Promise<void>;
   applyChoices: () => Promise<void>;
-  applyRuntimeMode: (mode: AgentRuntimeMode) => Promise<'applied' | 'restart'>;
+  applyRuntimeMode: (
+    mode: AgentRuntimeMode
+  ) => ReturnType<AgentConnection['applyRuntimeMode']>;
   permissions: Map<string, (optionId: string | null) => void>;
 };
 
@@ -318,6 +326,7 @@ export const createAgentManager = ({
     leaveRoom: async () => false,
     open: async () => undefined,
   },
+  startTimeoutMs = START_TIMEOUT_MS,
 }: {
   store: AgentStore;
   workingDirectory: string;
@@ -347,8 +356,14 @@ export const createAgentManager = ({
   saveAboutUser?: (text: string) => void;
   /** The workspace view, which shows a draft only in a composer that opens after the save. */
   draftView?: DraftView;
+  /** How long an agent can take until its session is ready. */
+  startTimeoutMs?: number;
 }) => {
   const running = new Map<string, Promise<Running>>();
+  // The sessions that are not ready yet; an abort ends one at once, with its process.
+  const starting = new Map<Promise<Running>, AbortController>();
+  // Counts the user's choices, so a session that starts meanwhile finds that it missed one.
+  let choiceChanges = 0;
   // Conversations with a turn in progress, from the user's message to the answer's end.
   const turns = new Set<string>();
   // Conversations whose session ends when its turn ends, because it started with old settings.
@@ -537,7 +552,8 @@ export const createAgentManager = ({
   // or replaced session reports nothing more.
   const start = async (
     conversationId: string,
-    isCurrent: () => boolean
+    isCurrent: () => boolean,
+    abort: AbortController
   ): Promise<Running> => {
     const conversation = store.getConversation(conversationId);
     if (!conversation) throw new Error('Conversation not found');
@@ -564,7 +580,7 @@ export const createAgentManager = ({
     // Without the workspace tools, Claude would answer from its own knowledge, so the
     // turn stops and the next prompt starts a new session that checks the workspace again.
     let workspaceDown: Error | undefined;
-    let stopTurn: () => void = () => undefined;
+    let stopTurn: () => void = () => abort.abort(workspaceDown);
     const dropWorkspace = (errorKind: AgentErrorKind, detail: string) => {
       if (workspaceDown) return;
       workspaceDown = new Error(detail);
@@ -580,6 +596,8 @@ export const createAgentManager = ({
         detail || agentErrorText(error)
       );
     };
+    const { signal } = abort;
+    signal.addEventListener('abort', () => fail(signal.reason));
 
     let gate: GateServer;
     let workspaceGate: Gate;
@@ -677,8 +695,12 @@ export const createAgentManager = ({
       });
       gate = await startGateServer(workspaceGate);
     } catch (error) {
-      fail(error);
+      if (!signal.aborted) fail(error);
       throw error;
+    }
+    if (signal.aborted) {
+      void gate.close();
+      throw signal.reason;
     }
 
     const child =
@@ -840,6 +862,8 @@ export const createAgentManager = ({
     // A process that the app stops is not a failure, also when it exits with an error code.
     let closing = false;
     const close = () => {
+      // A second stop could reach another process that got the ID of this one.
+      if (closing) return;
       closing = true;
       for (const resolve of permissions.values()) resolve(null);
       agent.close();
@@ -847,6 +871,7 @@ export const createAgentManager = ({
       stopProcess(child);
       void gate.close();
     };
+    signal.addEventListener('abort', close);
 
     try {
       const init = await Promise.race([
@@ -941,7 +966,14 @@ export const createAgentManager = ({
           publishConfig(provider, shownConfig(configOptions));
         }
       };
-      await Promise.race([applyChoices(), spawnFailed]);
+      let appliedChanges: number;
+      do {
+        appliedChanges = choiceChanges;
+        // eslint-disable-next-line no-await-in-loop -- applies a choice that the user made meanwhile
+        await Promise.race([applyChoices(), spawnFailed]);
+      } while (appliedChanges !== choiceChanges);
+      // Applying the choices swallows the errors of a closed connection.
+      signal.throwIfAborted();
 
       // Each session hears the code folders once: a resumed one can have older ones.
       let foldersShown = false;
@@ -1010,9 +1042,9 @@ export const createAgentManager = ({
               startsWithCommand(input.text, agentCommands.get(provider) ?? []);
             const user = state.firstTurn ? await accountUser : undefined;
             let stopReason: string = 'cancelled';
-            const ask = (retry: boolean) => {
+            const ask = async (retry: boolean) => {
               workspaceGate.startTurn();
-              return agent.prompt(
+              stopReason = await agent.prompt(
                 activeSessionId,
                 buildPrompt(input, {
                   workspaceUrl: conversation.workspaceUrl,
@@ -1025,6 +1057,9 @@ export const createAgentManager = ({
                   command,
                 })
               );
+              state.firstTurn = false;
+              // A command goes out alone, so the folders wait for the next message.
+              foldersShown ||= !command;
             };
             // A session over half full is shortened first, so the turn has room to read.
             if (
@@ -1036,22 +1071,18 @@ export const createAgentManager = ({
             }
             if (!stopRequested) {
               try {
-                stopReason = await ask(false);
+                await ask(false);
               } catch (error) {
+                if (agentErrorKind(error) !== 'tooLong') throw error;
                 // The session keeps the results that did not fit: it is shortened, and the
                 // same message runs again in it.
-                if (
-                  agentErrorKind(error) !== 'tooLong' ||
+                const isShorter = !stopRequested && (await compact());
+                if (!stopRequested) {
                   // A text that the app added gets shorter by itself.
-                  !((await compact()) || input.added)
-                ) {
-                  throw error;
+                  if (!isShorter && !input.added) throw error;
+                  await ask(true);
                 }
-                stopReason = await ask(true);
               }
-              state.firstTurn = false;
-              // A command goes out alone, so the folders wait for the next message.
-              foldersShown ||= !command;
             }
             if (workspaceDown) throw workspaceDown;
             // Some commands end without a word, as /compact does in OpenCode.
@@ -1131,7 +1162,7 @@ export const createAgentManager = ({
       return state;
     } catch (error) {
       close();
-      fail(error, stderrTail.trim().split('\n').pop());
+      if (!signal.aborted) fail(error, stderrTail.trim().split('\n').pop());
       throw error;
     }
   };
@@ -1154,10 +1185,32 @@ export const createAgentManager = ({
     const existing = running.get(conversationId);
     if (existing) return existing;
     void closeIdleExcept(conversationId);
-    const session: Promise<Running> = start(
-      conversationId,
-      () => running.get(conversationId) === session
+    const abort = new AbortController();
+    const timer = setTimeout(
+      () =>
+        abort.abort(
+          new Error(
+            'The agent did not get ready in time, so the app stopped it. Send the message again to start it again.'
+          )
+        ),
+      startTimeoutMs
     );
+    const session: Promise<Running> = Promise.race([
+      start(
+        conversationId,
+        () => running.get(conversationId) === session,
+        abort
+      ),
+      new Promise<never>((_, reject) => {
+        abort.signal.addEventListener('abort', () =>
+          reject(abort.signal.reason)
+        );
+      }),
+    ]).finally(() => {
+      clearTimeout(timer);
+      starting.delete(session);
+    });
+    starting.set(session, abort);
     session.catch(() => {
       if (running.get(conversationId) === session) {
         running.delete(conversationId);
@@ -1167,7 +1220,23 @@ export const createAgentManager = ({
     return session;
   };
 
+  /** Ends a session that is not ready yet; false when there is none. */
+  const stopStart = (conversationId: string) => {
+    const session = running.get(conversationId);
+    const abort = session && starting.get(session);
+    if (!abort) return false;
+    // Removed first, so the stopped start reports nothing.
+    running.delete(conversationId);
+    abort.abort(START_STOPPED);
+    // The statuses of a turn that the user stops: after "starting", "ready" alone does not
+    // end the turn and "stopped" counts as a failure.
+    emit({ type: 'status', conversationId, status: 'working' });
+    emit({ type: 'status', conversationId, status: 'ready' });
+    return true;
+  };
+
   const close = async (conversationId: string) => {
+    if (stopStart(conversationId)) return;
     const session = running.get(conversationId);
     running.delete(conversationId);
     (await session?.catch(() => null))?.close();
@@ -1198,7 +1267,14 @@ export const createAgentManager = ({
           : undefined,
       mode: 'replace',
     });
-    return (await get(conversationId)).prompt(input, turnId);
+    let session: Running;
+    try {
+      session = await get(conversationId);
+    } catch (error) {
+      if (error === START_STOPPED) return 'cancelled';
+      throw error;
+    }
+    return session.prompt(input, turnId);
   };
 
   return {
@@ -1243,8 +1319,12 @@ export const createAgentManager = ({
         ...choices(provider),
         [configId]: value,
       });
+      choiceChanges += 1;
       const sessions = await Promise.all(
-        [...running.values()].map((session) => session.catch(() => null))
+        [...running.values()]
+          // A session that starts takes the choice before it is ready.
+          .filter((session) => !starting.has(session))
+          .map((session) => session.catch(() => null))
       );
       await Promise.all(
         sessions.map((session) =>
@@ -1258,12 +1338,16 @@ export const createAgentManager = ({
       if (!PROVIDER_RUNTIME_MODES[conversation.agent].includes(mode)) {
         throw new Error('This agent cannot run in this mode.');
       }
+      const isStricter =
+        AGENT_RUNTIME_MODES.indexOf(mode) <
+        AGENT_RUNTIME_MODES.indexOf(conversation.runtimeMode);
       store.setRuntimeMode(conversationId, mode);
       const session = await running.get(conversationId)?.catch(() => null);
-      if (!session || (await session.applyRuntimeMode(mode)) === 'applied') {
-        return;
-      }
-      await restart(conversationId);
+      const result = await session?.applyRuntimeMode(mode);
+      if (!session || result === 'applied') return;
+      if (result === 'restart') await restart(conversationId);
+      // The running turn would go on with more access than the user now allows.
+      if (isStricter && turns.has(conversationId)) await session.cancel();
     },
     /** Gives this conversation's agent the message tools; other conversations keep theirs. */
     setMessageTools: async (
@@ -1277,6 +1361,7 @@ export const createAgentManager = ({
       await restart(conversationId);
     },
     cancel: async (conversationId: string) => {
+      if (stopStart(conversationId)) return;
       const session = running.get(conversationId);
       if (session) await (await session).cancel();
     },
@@ -1392,13 +1477,7 @@ export const createAgentManager = ({
       return closeIdleExcept();
     },
     closeAll: async () => {
-      const sessions = [...running.values()];
-      running.clear();
-      await Promise.all(
-        sessions.map(async (session) =>
-          (await session.catch(() => null))?.close()
-        )
-      );
+      await Promise.all([...running.keys()].map((id) => close(id)));
     },
   };
 };

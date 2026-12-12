@@ -1,4 +1,10 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -180,6 +186,8 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
   }
   if (message.id === undefined) return;
   log({ method: message.method, params: message.params });
+  // Like an agent that stays alive and never answers.
+  if (process.argv[3] === 'hang:' + message.method) return;
   const reply = (result) => send({ jsonrpc: '2.0', id: message.id, result });
   switch (message.method) {
     case 'initialize':
@@ -202,6 +210,14 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
       if (process.argv[3] === 'crash-on-option') process.exit(1);
       config[message.params.configId] = message.params.value;
       if (message.params.configId === 'model') config.effort = efforts[config.model][0];
+      if (process.argv[3] === 'hold-option' && !fs.existsSync(process.argv[2] + '.go')) {
+        const timer = setInterval(() => {
+          if (!fs.existsSync(process.argv[2] + '.go')) return;
+          clearInterval(timer);
+          reply({ configOptions: configOptions() });
+        }, 10);
+        return;
+      }
       return reply({ configOptions: configOptions() });
     case 'session/set_mode':
       return reply({});
@@ -232,6 +248,13 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
       if (text.startsWith('/quiet')) return reply({ stopReason: 'end_turn' });
       // Like the Claude adapter: a compaction leaves a short summary in the session.
       if (text.includes('no-compact')) globalThis.cannotCompact = true;
+      if (text.includes('slow-compact')) globalThis.compactsUntilStop = true;
+      if (text === '/compact' && globalThis.compactsUntilStop) {
+        onCancel = () => globalThis.cannotCompact
+          ? send({ jsonrpc: '2.0', id: message.id, error: { code: -32603, message: 'Compaction stopped' } })
+          : reply({ stopReason: 'cancelled' });
+        return;
+      }
       if (text === '/compact' && globalThis.cannotCompact) {
         return send({ jsonrpc: '2.0', id: message.id, error: { code: -32603, message: 'Nothing to compact' } });
       }
@@ -307,13 +330,18 @@ describe('createAgentManager', () => {
       modes = () => CLAUDE_MODES,
       noModes = false,
       crashOnOption = false,
+      behavior,
+      startTimeoutMs,
       getAccountUser,
       getRoomName,
       saveAboutUser,
       onCommand,
     }: {
       saveAboutUser?: (text: string) => void;
-      onCommand?: (unattended?: boolean) => void;
+      onCommand?: (unattended?: boolean) => unknown;
+      /** How the fake agent differs from one that answers at once. */
+      behavior?: 'hold-option' | `hang:${string}`;
+      startTimeoutMs?: number;
       modes?: (mode: AgentRuntimeMode) => AcpModes;
       noModes?: boolean;
       crashOnOption?: boolean;
@@ -339,7 +367,7 @@ describe('createAgentManager', () => {
       emit: (event) => events.push(event),
       // Main-process specs run in Electron, so the fake agent runs on the Node from PATH, like npx.
       getCommand: async (_provider, runtimeMode, _folders, unattended) => {
-        onCommand?.(unattended);
+        await onCommand?.(unattended);
         return {
           command: 'node',
           args: [
@@ -347,6 +375,7 @@ describe('createAgentManager', () => {
             log,
             ...(noModes ? ['no-modes'] : []),
             ...(crashOnOption ? ['crash-on-option'] : []),
+            ...(behavior ? [behavior] : []),
           ],
           connect: (child, handlers) =>
             connectAcp(child, handlers, modes(runtimeMode)),
@@ -356,6 +385,7 @@ describe('createAgentManager', () => {
       getAccountUser,
       getRoomName,
       saveAboutUser,
+      startTimeoutMs,
     });
     return { store, manager };
   };
@@ -378,8 +408,34 @@ describe('createAgentManager', () => {
     expect(check()).toBe(true);
   };
 
+  // Reads the text, as the log exists for a moment before its first line.
+  const hasReceived = (method: string) =>
+    existsSync(log) &&
+    readFileSync(log, 'utf8').includes(`"method":"${method}"`);
+
+  const isAlive = (pid: number) => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const errorRows = () =>
+    events.filter(
+      (event) => event.type === 'entry' && event.patch.kind === 'error'
+    );
+
   const statuses = () =>
     events.flatMap((event) => (event.type === 'status' ? [event.status] : []));
+  // Without the last statuses of a process that the test before this one closed.
+  const statusesOf = (id: string) =>
+    events.flatMap((event) =>
+      event.type === 'status' && event.conversationId === id
+        ? [event.status]
+        : []
+    );
 
   // The id of the permission request that waits for the user.
   const waitingRequest = async () => {
@@ -1067,6 +1123,149 @@ describe('createAgentManager', () => {
       await manager.closeAll();
     }
   });
+
+  it('stops an agent that never gets ready, and reports it', async () => {
+    const { store, manager } = setup(undefined, {
+      behavior: 'hang:session/new',
+      startTimeoutMs: 2000,
+    });
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Hang',
+      agent: 'claude',
+    });
+
+    await expect(manager.prompt(id, { text: 'Hello' })).rejects.toThrow(
+      'did not get ready in time'
+    );
+    expect(statusesOf(id)).toEqual(['starting', 'error']);
+    expect(errorRows()).toHaveLength(1);
+    expect(manager.isAnswering(id)).toBe(false);
+    const [{ pid }] = requests();
+    await until(() => !isAlive(pid));
+  });
+
+  it.each([
+    ['Stop', 'initialize'],
+    ['Stop', 'session/new'],
+    ['a delete', 'session/new'],
+    ['the quit', 'session/new'],
+  ])(
+    'ends a start at once on %s while the agent does not answer %s',
+    async (action, method) => {
+      const { store, manager } = setup(undefined, {
+        behavior: `hang:${method}`,
+      });
+      const { id } = store.createConversation({
+        workspaceUrl: WORKSPACE,
+        title: 'Hang',
+        agent: 'claude',
+      });
+
+      const turn = manager.prompt(id, { text: 'Hello' });
+      await until(() => hasReceived(method));
+      if (action === 'Stop') await manager.cancel(id);
+      else if (action === 'a delete') await manager.close(id);
+      else await manager.closeAll();
+
+      await expect(turn).resolves.toBe('cancelled');
+      const [{ pid }] = requests();
+      await until(() => !isAlive(pid));
+      // The statuses of a stopped turn, which the panel does not show as a failure.
+      expect(statusesOf(id)).toEqual(['starting', 'working', 'ready']);
+      expect(errorRows()).toEqual([]);
+    }
+  );
+
+  it('starts no process for a start that the user stopped before it, and keeps the next session', async () => {
+    const commands: (() => void)[] = [];
+    const { store, manager } = setup(undefined, {
+      onCommand: () =>
+        new Promise<void>((resolve) => {
+          commands.push(resolve);
+        }),
+    });
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Early stop',
+      agent: 'claude',
+    });
+
+    try {
+      const stopped = manager.prompt(id, { text: 'One' });
+      await until(() => commands.length === 1);
+      await manager.cancel(id);
+      await expect(stopped).resolves.toBe('cancelled');
+
+      const next = manager.prompt(id, { text: 'Two' });
+      await until(() => commands.length === 2);
+      commands.forEach((resolve) => resolve());
+      await expect(next).resolves.toBe('end_turn');
+      expect(new Set(requests().map(({ pid }) => pid)).size).toBe(1);
+      expect(errorRows()).toEqual([]);
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it('takes a choice made while the session starts, without a wait for the start', async () => {
+    const { store, manager } = setup(undefined, { behavior: 'hold-option' });
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Choice',
+      agent: 'claude',
+    });
+
+    try {
+      const turn = manager.prompt(id, { text: 'Hello' });
+      // The session has read the choices, and waits for the agent to take them.
+      await until(() => hasReceived('session/set_config_option'));
+      await manager.setConfig('claude', 'model', 'sonnet');
+      expect(statusesOf(id)).toEqual(['starting']);
+
+      writeFileSync(`${log}.go`, '');
+      await expect(turn).resolves.toBe('end_turn');
+      expect(
+        requests()
+          .filter(({ method }) =>
+            ['session/set_config_option', 'session/prompt'].includes(method)
+          )
+          .map(({ params }) => params.configId ?? 'prompt')
+      ).toEqual(['fast', 'model', 'prompt']);
+    } finally {
+      writeFileSync(`${log}.go`, '');
+      await manager.closeAll();
+    }
+  });
+
+  it.each(['too-long slow-compact', 'too-long slow-compact no-compact'])(
+    'sends nothing more after a stop during the compaction (%s)',
+    async (text) => {
+      const { store, manager } = setup();
+      const { id } = store.createConversation({
+        workspaceUrl: WORKSPACE,
+        title: 'Stop',
+        agent: 'claude',
+      });
+
+      try {
+        const turn = manager.prompt(id, { text });
+        await until(
+          () =>
+            hasReceived('session/prompt') && promptTexts().includes('/compact')
+        );
+        await manager.cancel(id);
+
+        await expect(turn).resolves.toBe('cancelled');
+        expect(promptTexts()).toHaveLength(2);
+        expect(statusesOf(id).pop()).toBe('ready');
+        expect(errorRows()).toEqual([]);
+        expect(store.getConversation(id)?.acpSessionId).toBe('new-session');
+      } finally {
+        await manager.closeAll();
+      }
+    }
+  );
 
   it('reports a closed agent as stopped, also when it exits with an error code', async () => {
     const script = path.join(dir, 'fake-agent.js');
@@ -1768,6 +1967,42 @@ describe('createAgentManager', () => {
       await manager.closeAll();
     }
   });
+
+  it.each<[string, AgentRuntimeMode, AgentRuntimeMode, boolean, string]>([
+    ['stops', 'full-access', 'approval-required', true, 'cancelled'],
+    ['keeps', 'approval-required', 'full-access', true, 'end_turn'],
+    ['keeps', 'full-access', 'approval-required', false, 'end_turn'],
+  ])(
+    '%s the running turn on a change from %s to %s (mode only at launch: %s)',
+    async (_, from, to, atLaunch, stopReason) => {
+      const { store, manager } = setup(
+        undefined,
+        atLaunch
+          ? { noModes: true, modes: (mode) => ({ kind: 'launch', mode }) }
+          : {}
+      );
+      const { id } = store.createConversation({
+        workspaceUrl: WORKSPACE,
+        title: 'Access',
+        agent: atLaunch ? 'grok' : 'claude',
+      });
+      store.setRuntimeMode(id, from);
+
+      try {
+        const turn = manager.prompt(id, { text: 'ask:Bash [ls]' });
+        const requestId = await waitingRequest();
+        await manager.setRuntimeMode(id, to);
+        // A stopped turn has withdrawn its question already.
+        await manager.respondToPermission(id, requestId, 'allow');
+
+        await expect(turn).resolves.toBe(stopReason);
+        expect(errorRows()).toEqual([]);
+        expect(statuses()).not.toContain('error');
+      } finally {
+        await manager.closeAll();
+      }
+    }
+  );
 
   it('refuses a mode that the agent of the conversation does not have', async () => {
     const { store, manager } = setup();

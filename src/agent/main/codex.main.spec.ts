@@ -16,8 +16,10 @@ const readline = require('readline');
 const log = process.argv[2];
 const send = (message) => process.stdout.write(JSON.stringify(message) + '\\n');
 const notify = (method, params) => send({ method, params });
-const completeTurn = (status, error = null) =>
-  notify('turn/completed', { threadId: 'thread-1', turn: { id: 'turn-1', status, error } });
+const completeTurn = (status, error = null, id = 'turn-1') =>
+  notify('turn/completed', { threadId: 'thread-1', turn: { id, status, error } });
+const failTurn = () =>
+  notify('error', { threadId: 'thread-1', turnId: 'turn-1', willRetry: false, error: { message: 'Context window full' } });
 const MODELS = [
   { model: 'gpt-a', displayName: 'GPT A', description: 'A', hidden: false, isDefault: true,
     defaultReasoningEffort: 'low',
@@ -53,6 +55,17 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
     case 'turn/interrupt':
       reply({});
       return completeTurn('interrupted');
+    case 'thread/compact/start':
+      // The late ends of the turn before, with the ID of this one still unknown and then known.
+      completeTurn('failed', { message: 'Context window full' });
+      reply({});
+      notify('turn/started', { threadId: 'thread-1', turn: { id: 'turn-2', status: 'inProgress' } });
+      failTurn();
+      completeTurn('failed', { message: 'Context window full' });
+      return setTimeout(() => {
+        fs.appendFileSync(log, JSON.stringify({ method: 'compacted' }) + '\\n');
+        completeTurn('completed', null, 'turn-2');
+      }, 50);
     case 'turn/start': {
       reply({ turn: { id: 'turn-1', status: 'inProgress', error: null } });
       notify('turn/started', { threadId: 'thread-1', turn: { id: 'turn-1', status: 'inProgress' } });
@@ -64,6 +77,13 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
         notify('item/started', { threadId: 'thread-1', turnId: 'turn-1', item });
         notify('item/completed', { threadId: 'thread-1', turnId: 'turn-1', item: { ...item, status: 'completed', aggregatedOutput: 'a.txt' } });
         notify('thread/tokenUsage/updated', { threadId: 'thread-1' });
+        return completeTurn('completed');
+      }
+      if (text.includes('overflow')) return failTurn();
+      if (text.includes('search')) {
+        const search = { type: 'webSearch', id: 'search-1', query: 'rocket' };
+        notify('item/started', { threadId: 'thread-1', turnId: 'turn-1', item: search });
+        notify('item/completed', { threadId: 'thread-1', turnId: 'turn-1', item: search });
         return completeTurn('completed');
       }
       if (text.includes('approve')) {
@@ -421,6 +441,34 @@ describe('connectCodex', () => {
     await expect(
       connection.prompt(sessionId, [{ type: 'text', text: 'fail' }])
     ).rejects.toThrow('Quota exceeded');
+  });
+
+  it('keeps a compaction that runs when the failed turn before it ends again', async () => {
+    const sessionId = await startSession();
+    await expect(
+      connection.prompt(sessionId, [{ type: 'text', text: 'overflow' }])
+    ).rejects.toThrow('Context window full');
+    await expect(connection.compact(sessionId)).resolves.toBe(true);
+    expect(sent('compacted')).toHaveLength(1);
+  });
+
+  it('completes a tool call whose item has no status', async () => {
+    const sessionId = await startSession();
+    await connection.prompt(sessionId, [{ type: 'text', text: 'search' }]);
+    expect(updates).toMatchObject([
+      { sessionUpdate: 'tool_call', status: 'in_progress' },
+      { sessionUpdate: 'tool_call_update', status: 'completed' },
+    ]);
+  });
+
+  it('says that a running turn keeps the access it started with', async () => {
+    const sessionId = await startSession('full-access');
+    const turn = connection.prompt(sessionId, [{ type: 'text', text: 'wait' }]);
+    await expect(
+      connection.applyRuntimeMode(sessionId, 'approval-required', {})
+    ).resolves.toBe('next-turn');
+    await connection.cancel(sessionId);
+    await turn;
   });
 
   it('refuses a server request it does not support', async () => {

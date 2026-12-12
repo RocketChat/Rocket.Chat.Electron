@@ -73,7 +73,7 @@ import {
   formatTurnElapsed,
   turnStartedAt,
 } from './transcript';
-import { useAccountUser } from './useAccountUser';
+import { Hour12Context, useAccountUser } from './useAccountUser';
 
 // The conversation list never takes more than half the view; its style caps that.
 const MIN_LIST_WIDTH = 200;
@@ -1061,220 +1061,226 @@ export const AgentView = ({
   );
 
   return (
-    // The text color a Contextualbar gives its header and content.
-    <Box
-      display='flex'
-      flexDirection='row'
-      flexGrow={1}
-      color='default'
-      style={{ minHeight: 0, minWidth: 0 }}
-    >
-      {isListOpen && !isNarrow && (
-        <>
-          {conversationList}
-          <ResizeHandle
-            label={t('agent.resizeList')}
-            width={shownListWidth}
-            min={MIN_LIST_WIDTH}
-            max={MAX_LIST_WIDTH}
-            edge='end'
-            getBox={(handle) => handle.previousElementSibling}
-            onDrag={setListDragWidth}
-            onResize={(width) =>
-              dispatch({ type: AGENT_LIST_RESIZED, payload: width })
-            }
-          />
-        </>
-      )}
+    <Hour12Context.Provider value={accountUser?.hour12}>
+      {/* The text color a Contextualbar gives its header and content. */}
       <Box
         display='flex'
-        flexDirection='column'
+        flexDirection='row'
         flexGrow={1}
+        color='default'
         style={{ minHeight: 0, minWidth: 0 }}
       >
-        <AgentHeader
-          title={selected?.title}
-          tabs={
-            <ListTabs tab={listTab} onTabChange={setListTab} divider={false} />
-          }
-          isPanelList={isPanelList}
-          isPanelConversation={isPanelConversation}
-          onOpenList={() => setIsListOpen(true)}
-          onNew={startNewConversation}
-          actions={headerActions}
-        />
+        {isListOpen && !isNarrow && (
+          <>
+            {conversationList}
+            <ResizeHandle
+              label={t('agent.resizeList')}
+              width={shownListWidth}
+              min={MIN_LIST_WIDTH}
+              max={MAX_LIST_WIDTH}
+              edge='end'
+              getBox={(handle) => handle.previousElementSibling}
+              onDrag={setListDragWidth}
+              onResize={(width) =>
+                dispatch({ type: AGENT_LIST_RESIZED, payload: width })
+              }
+            />
+          </>
+        )}
         <Box
           display='flex'
           flexDirection='column'
           flexGrow={1}
-          position='relative'
-          style={{ minHeight: 0 }}
+          style={{ minHeight: 0, minWidth: 0 }}
         >
-          {setupStep ? (
-            <Box flexGrow={1} style={{ overflowY: 'auto', minHeight: 0 }}>
-              {setupStep}
-            </Box>
-          ) : (
-            <>
-              {selectedId ? (
-                <TranscriptLog
-                  conversationId={selectedId}
-                  workspaceUrl={workspaceUrl}
-                  entries={entries}
-                  agent={selected?.agent ?? shownProvider}
-                  user={accountUser}
-                  isWorking={isWorking}
-                  respondingRequests={respondingRequests}
-                  onRespondToPermission={respondToPermission}
-                  onReply={replyWithQuote}
-                  onError={setError}
-                  onEditPrompt={editPrompt}
-                  canEditPrompt={isDraftEmpty(shownDraft)}
-                />
-              ) : (
-                <Box
-                  display='flex'
-                  flexGrow={1}
-                  justifyContent='center'
-                  padding={24}
-                  // A short window scrolls the prompts and keeps the composer in view.
-                  style={{
-                    alignItems: 'safe center',
-                    overflowY: 'auto',
-                    minHeight: 0,
-                  }}
-                >
-                  <States>
-                    <StatesIcon name='stars' />
-                    <StatesTitle>
-                      {t('agent.empty.title', {
-                        workspace:
-                          workspaces.find(({ url }) => url === workspaceUrl)
-                            ?.title ?? '',
-                      })}
-                    </StatesTitle>
-                    <StatesSubtitle>
-                      {t('agent.empty.description')}
-                    </StatesSubtitle>
-                    <RelatedConversations
-                      conversations={shownConversations}
-                      link={view?.link}
-                      onSelect={openConversation}
-                    />
-                    {starterPrompts.length > 0 && (
-                      <Box
-                        display='flex'
-                        flexWrap='wrap'
-                        justifyContent='center'
-                        gap={8}
-                        marginBlockStart={16}
-                      >
-                        {starterPrompts.map((prompt) => (
-                          <Chip
-                            key={prompt}
-                            renderDismissSymbol={() => null}
-                            // The chip's fixed height would let a wrapped prompt spill out.
-                            style={{ height: 'auto', paddingBlock: 4 }}
-                            onClick={() => {
-                              updateDraft({ text: prompt });
-                              inputRef.current?.focus();
-                            }}
-                          >
-                            {/* A long prompt wraps instead of ending in an ellipsis. */}
-                            <Box is='span' style={{ whiteSpace: 'normal' }}>
-                              {prompt}
-                            </Box>
-                          </Chip>
-                        ))}
-                      </Box>
-                    )}
-                  </States>
-                </Box>
-              )}
-              {statusLine && (
-                <Box
-                  display='flex'
-                  alignItems='center'
-                  gap={8}
-                  paddingInline={16}
-                  paddingBlock={4}
-                  fontScale='c1'
-                  color={statusLine.isError ? 'danger' : 'hint'}
-                  role='status'
-                >
-                  {!statusLine.isError && <Throbber size='x8' inheritColor />}
-                  {statusLine.text}
-                </Box>
-              )}
-              <Composer
-                text={text}
-                onTextChange={(next) => updateDraft({ text: next })}
-                suggestion={suggestions.get(selectedId)}
-                lastPrompt={lastPrompt}
-                view={view}
-                onRemoveView={removeView}
-                removedView={removedView}
-                onRestoreView={restoreView}
-                links={links}
-                onRemoveLink={(link) =>
-                  updateDraft((draft) => ({
-                    links: draft.links.filter((item) => item !== link),
-                  }))
-                }
-                quote={quote}
-                onRemoveQuote={() => updateDraft({ quote: null })}
-                images={images}
-                onImagesChange={(change) =>
-                  updateDraft((draft) => ({
-                    images:
-                      typeof change === 'function'
-                        ? change(draft.images)
-                        : change,
-                  }))
-                }
-                provider={shownProvider}
-                providerStatuses={providerStatuses}
-                isProviderLocked={!!selectedId}
-                conversationId={selectedId}
-                onProviderChange={setPickedProvider}
-                runtimeMode={shownMode}
-                onRuntimeModeChange={changeRuntimeMode}
-                messageTools={shown.messageTools}
-                onMessageToolsChange={changeMessageTools}
-                configs={configs}
-                onConfigChange={changeConfig}
-                onError={setError}
-                onMention={(mention) =>
-                  updateDraft((draft) => ({
-                    mentions: draft.mentions.some(
-                      ({ kind, id }) =>
-                        kind === mention.kind && id === mention.id
-                    )
-                      ? draft.mentions
-                      : [...draft.mentions, mention],
-                  }))
-                }
-                workspaceUrl={workspaceUrl}
-                isWorking={isWorking}
-                disabled={hasCredentials !== true}
-                onSend={send}
-                onStop={stop}
-                inputRef={inputRef}
+          <AgentHeader
+            title={selected?.title}
+            tabs={
+              <ListTabs
+                tab={listTab}
+                onTabChange={setListTab}
+                divider={false}
               />
-            </>
-          )}
-          {/* In the side panel the list covers the conversation, which stays mounted under it. */}
-          {isPanelList && (
-            <Box
-              position='absolute'
-              backgroundColor='room'
-              style={{ inset: 0, zIndex: 1 }}
-            >
-              {conversationList}
-            </Box>
-          )}
+            }
+            isPanelList={isPanelList}
+            isPanelConversation={isPanelConversation}
+            onOpenList={() => setIsListOpen(true)}
+            onNew={startNewConversation}
+            actions={headerActions}
+          />
+          <Box
+            display='flex'
+            flexDirection='column'
+            flexGrow={1}
+            position='relative'
+            style={{ minHeight: 0 }}
+          >
+            {setupStep ? (
+              <Box flexGrow={1} style={{ overflowY: 'auto', minHeight: 0 }}>
+                {setupStep}
+              </Box>
+            ) : (
+              <>
+                {selectedId ? (
+                  <TranscriptLog
+                    conversationId={selectedId}
+                    workspaceUrl={workspaceUrl}
+                    entries={entries}
+                    agent={selected?.agent ?? shownProvider}
+                    user={accountUser}
+                    isWorking={isWorking}
+                    respondingRequests={respondingRequests}
+                    onRespondToPermission={respondToPermission}
+                    onReply={replyWithQuote}
+                    onError={setError}
+                    onEditPrompt={editPrompt}
+                    canEditPrompt={isDraftEmpty(shownDraft)}
+                  />
+                ) : (
+                  <Box
+                    display='flex'
+                    flexGrow={1}
+                    justifyContent='center'
+                    padding={24}
+                    // A short window scrolls the prompts and keeps the composer in view.
+                    style={{
+                      alignItems: 'safe center',
+                      overflowY: 'auto',
+                      minHeight: 0,
+                    }}
+                  >
+                    <States>
+                      <StatesIcon name='stars' />
+                      <StatesTitle>
+                        {t('agent.empty.title', {
+                          workspace:
+                            workspaces.find(({ url }) => url === workspaceUrl)
+                              ?.title ?? '',
+                        })}
+                      </StatesTitle>
+                      <StatesSubtitle>
+                        {t('agent.empty.description')}
+                      </StatesSubtitle>
+                      <RelatedConversations
+                        conversations={shownConversations}
+                        link={view?.link}
+                        onSelect={openConversation}
+                      />
+                      {starterPrompts.length > 0 && (
+                        <Box
+                          display='flex'
+                          flexWrap='wrap'
+                          justifyContent='center'
+                          gap={8}
+                          marginBlockStart={16}
+                        >
+                          {starterPrompts.map((prompt) => (
+                            <Chip
+                              key={prompt}
+                              renderDismissSymbol={() => null}
+                              // The chip's fixed height would let a wrapped prompt spill out.
+                              style={{ height: 'auto', paddingBlock: 4 }}
+                              onClick={() => {
+                                updateDraft({ text: prompt });
+                                inputRef.current?.focus();
+                              }}
+                            >
+                              {/* A long prompt wraps instead of ending in an ellipsis. */}
+                              <Box is='span' style={{ whiteSpace: 'normal' }}>
+                                {prompt}
+                              </Box>
+                            </Chip>
+                          ))}
+                        </Box>
+                      )}
+                    </States>
+                  </Box>
+                )}
+                {statusLine && (
+                  <Box
+                    display='flex'
+                    alignItems='center'
+                    gap={8}
+                    paddingInline={16}
+                    paddingBlock={4}
+                    fontScale='c1'
+                    color={statusLine.isError ? 'danger' : 'hint'}
+                    role='status'
+                  >
+                    {!statusLine.isError && <Throbber size='x8' inheritColor />}
+                    {statusLine.text}
+                  </Box>
+                )}
+                <Composer
+                  text={text}
+                  onTextChange={(next) => updateDraft({ text: next })}
+                  suggestion={suggestions.get(selectedId)}
+                  lastPrompt={lastPrompt}
+                  view={view}
+                  onRemoveView={removeView}
+                  removedView={removedView}
+                  onRestoreView={restoreView}
+                  links={links}
+                  onRemoveLink={(link) =>
+                    updateDraft((draft) => ({
+                      links: draft.links.filter((item) => item !== link),
+                    }))
+                  }
+                  quote={quote}
+                  onRemoveQuote={() => updateDraft({ quote: null })}
+                  images={images}
+                  onImagesChange={(change) =>
+                    updateDraft((draft) => ({
+                      images:
+                        typeof change === 'function'
+                          ? change(draft.images)
+                          : change,
+                    }))
+                  }
+                  provider={shownProvider}
+                  providerStatuses={providerStatuses}
+                  isProviderLocked={!!selectedId}
+                  conversationId={selectedId}
+                  onProviderChange={setPickedProvider}
+                  runtimeMode={shownMode}
+                  onRuntimeModeChange={changeRuntimeMode}
+                  messageTools={shown.messageTools}
+                  onMessageToolsChange={changeMessageTools}
+                  configs={configs}
+                  onConfigChange={changeConfig}
+                  onError={setError}
+                  onMention={(mention) =>
+                    updateDraft((draft) => ({
+                      mentions: draft.mentions.some(
+                        ({ kind, id }) =>
+                          kind === mention.kind && id === mention.id
+                      )
+                        ? draft.mentions
+                        : [...draft.mentions, mention],
+                    }))
+                  }
+                  workspaceUrl={workspaceUrl}
+                  isWorking={isWorking}
+                  disabled={hasCredentials !== true}
+                  onSend={send}
+                  onStop={stop}
+                  inputRef={inputRef}
+                />
+              </>
+            )}
+            {/* In the side panel the list covers the conversation, which stays mounted under it. */}
+            {isPanelList && (
+              <Box
+                position='absolute'
+                backgroundColor='room'
+                style={{ inset: 0, zIndex: 1 }}
+              >
+                {conversationList}
+              </Box>
+            )}
+          </Box>
         </Box>
       </Box>
-    </Box>
+    </Hour12Context.Provider>
   );
 };

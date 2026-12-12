@@ -13,7 +13,11 @@ import {
   MessageToolbarWrapper,
 } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
+import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
+
+import { clockTime } from '../../../utils/chatListTime';
+import { Hour12Context } from '../useAccountUser';
 
 type TranscriptMessageProps = {
   avatar: ReactNode;
@@ -38,6 +42,7 @@ export const TranscriptMessage = ({
   children,
 }: TranscriptMessageProps) => {
   const { i18n } = useTranslation();
+  const hour12 = useContext(Hour12Context);
   const time = new Date(createdAt);
   return (
     <Message sequential={sequential}>
@@ -55,11 +60,10 @@ export const TranscriptMessage = ({
                 <MessageRole>{role}</MessageRole>
               </MessageRoles>
             )}
-            <MessageTimestamp title={time.toLocaleString(i18n.language)}>
-              {time.toLocaleTimeString(i18n.language, {
-                hour: 'numeric',
-                minute: '2-digit',
-              })}
+            <MessageTimestamp
+              title={time.toLocaleString(i18n.language, { hour12 })}
+            >
+              {clockTime(createdAt, i18n.language, hour12)}
             </MessageTimestamp>
           </MessageHeader>
         )}

@@ -159,12 +159,14 @@ type ChannelToArgsMap = {
   /**
    * The token's user, who writes the prompts, with the avatar as a data URL.
    * `realNames` is true when the workspace shows people by their full name.
+   * `hour12` is the clock that the user chose in the workspace, if any.
    */
   'agent/account-user': (workspaceUrl: string) => {
     username: string;
     name?: string;
     avatar: string | null;
     realNames: boolean;
+    hour12?: boolean;
   } | null;
   'agent/user-card': (
     conversationId: string,

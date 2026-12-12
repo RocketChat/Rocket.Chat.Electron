@@ -261,6 +261,19 @@ describe('fetchAccountUser', () => {
     });
   });
 
+  it.each([
+    [1, true],
+    [2, false],
+    [0, undefined],
+  ])('reads clock mode %s as hour12 %s', async (clockMode, hour12) => {
+    const { fetchImpl } = fetchFor({
+      me: () =>
+        json({ username: 'jean', settings: { preferences: { clockMode } } }),
+    });
+    const user = await fetchAccountUser(credentials, fetchImpl);
+    expect(user?.hour12).toBe(hour12);
+  });
+
   it('gives no user when the workspace answers without a username', async () => {
     const { fetchImpl } = fetchFor({ me: () => json({ _id: 'U' }) });
 

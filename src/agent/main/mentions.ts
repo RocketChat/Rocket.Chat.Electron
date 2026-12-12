@@ -221,23 +221,35 @@ export const searchMentions = async ({
   ].slice(0, MAX_RESULTS);
 };
 
-export type AccountUser = { username: string; name?: string };
+export type AccountUser = {
+  username: string;
+  name?: string;
+  /** The clock that the user chose in the workspace; absent when they chose none. */
+  hour12?: boolean;
+};
 
 /** The user the token belongs to, so the agent knows who "I" is; null when the workspace does not say. */
 export const fetchAccountUser = async (
   credentials: Credentials,
   fetchImpl: typeof fetch = fetch
 ): Promise<AccountUser | null> => {
-  const { username, name } = (await getJson(
+  const { username, name, settings } = (await getJson(
     credentials,
     'me',
     {},
     fetchImpl
-  )) as { username?: unknown; name?: unknown };
+  )) as {
+    username?: unknown;
+    name?: unknown;
+    settings?: { preferences?: { clockMode?: unknown } };
+  };
   if (typeof username !== 'string' || !username) return null;
-  return typeof name === 'string' && name.trim()
-    ? { username, name: name.trim() }
-    : { username };
+  const clockMode = settings?.preferences?.clockMode;
+  return {
+    username,
+    ...(typeof name === 'string' && name.trim() && { name: name.trim() }),
+    ...((clockMode === 1 || clockMode === 2) && { hour12: clockMode === 1 }),
+  };
 };
 
 /** Whether the workspace shows people by their full name; false when it does not say. */

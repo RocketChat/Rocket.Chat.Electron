@@ -8,6 +8,7 @@ import type { AcpModes } from './connection';
 import { connectAcp } from './connection';
 import type { AgentEvent } from './manager';
 import {
+  askedToolCall,
   createAgentManager,
   sendQuestionOf,
   sessionAccess,
@@ -154,7 +155,11 @@ const ask = (sessionId, name, title) => new Promise((resolve) => {
   questions.set(id, resolve);
   send({ jsonrpc: '2.0', id, method: 'session/request_permission', params: {
     sessionId,
-    toolCall: { toolCallId: 'call-' + id, title, name, rawInput: name === 'execute'
+    toolCall: name.startsWith('use_tool:') ? {
+      toolCallId: 'call-' + id, title,
+      rawInput: { variant: 'UseTool', tool_name: name.slice(9), tool_input: { roomId: 'general', text: 'Hello from ' + name.slice(9) } },
+      _meta: { 'x.ai/tool': { name: 'use_tool' } },
+    } : { toolCallId: 'call-' + id, title, name, rawInput: name === 'execute'
       ? { code: 'const r = await tools.rocketchat_desktop.send_message({\\n  roomId: "R",\\n  text: "Hello from code"\\n});\\nreturn r;' }
       : { roomId: 'R', text: 'Hello from ' + name } },
     options: [
@@ -730,11 +735,28 @@ describe('createAgentManager', () => {
       await manager.respondToPermission(conversation.id, sendRequest, 'deny');
       await expect(send).resolves.toBe('end_turn');
 
+      // Grok runs each workspace tool through its own "use_tool", and the same rules hold.
+      await expect(
+        manager.prompt(conversation.id, {
+          text: 'ask:use_tool:rocketchat_desktop__propose_how_i_work [x]',
+        })
+      ).resolves.toBe('end_turn');
+      const grokSend = manager.prompt(conversation.id, {
+        text: 'ask:use_tool:rocketchat_desktop__send_message [x]',
+      });
+      await until(() => statuses().filter((s) => s === 'waiting').length === 3);
+      await manager.respondToPermission(
+        conversation.id,
+        await waitingRequest(),
+        'deny'
+      );
+      await expect(grokSend).resolves.toBe('end_turn');
+
       // OpenCode sends from code that its "execute" tool runs, and titles the question so.
       const openCodeSend = manager.prompt(conversation.id, {
         text: 'ask:execute [execute]',
       });
-      await until(() => statuses().filter((s) => s === 'waiting').length === 3);
+      await until(() => statuses().filter((s) => s === 'waiting').length === 4);
       await manager.respondToPermission(
         conversation.id,
         await waitingRequest(),
@@ -751,6 +773,10 @@ describe('createAgentManager', () => {
         undefined,
         {
           text: 'Hello from mcp__rocketchat_desktop__send_message',
+          room: 'general',
+        },
+        {
+          text: 'Hello from rocketchat_desktop__send_message',
           room: 'general',
         },
         { text: 'Hello from code', room: 'R' },
@@ -1843,6 +1869,19 @@ describe('sendQuestionOf', () => {
     [
       'a read in code',
       code('return tools.rocketchat_desktop.recent_messages({ roomId: "R" });'),
+      null,
+    ],
+    [
+      'a shell command of Grok that names a workspace tool',
+      askedToolCall({
+        name: undefined,
+        rawInput: {
+          variant: 'Bash',
+          command: 'ls',
+          tool_name: 'rocketchat_desktop__send_message',
+        },
+        _meta: { 'x.ai/tool': { name: 'run_terminal_cmd' } },
+      })!,
       null,
     ],
     ['a shell command', { name: 'Bash', rawInput: { command: 'ls' } }, null],

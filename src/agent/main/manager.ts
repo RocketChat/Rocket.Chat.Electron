@@ -129,12 +129,32 @@ const plainSendArgs = (code: string): Record<string, unknown> | null => {
   return args;
 };
 
+type AskedToolCall = { name?: unknown; rawInput?: unknown };
+
+/**
+ * The tool that a question is about, named as Claude Code names it. Grok runs the tools of every
+ * server through one tool of its own, which holds the name and the input of the real one. Grok
+ * itself writes the `_meta` that says so, not its model.
+ */
+export const askedToolCall = (
+  toolCall: (AskedToolCall & { _meta?: unknown }) | undefined
+): AskedToolCall | undefined => {
+  const { 'x.ai/tool': grokTool } = (toolCall?._meta ?? {}) as Record<
+    string,
+    { name?: unknown } | undefined
+  >;
+  if (grokTool?.name !== 'use_tool') return toolCall;
+  const { tool_name: name, tool_input: rawInput } = (toolCall?.rawInput ??
+    {}) as Record<string, unknown>;
+  return { name: `mcp__${name}`, rawInput };
+};
+
 /**
  * What a question about a send as the user shows: the message and its room, or else the
  * code that sends it. `null` for any other question. Agents title these questions vaguely.
  */
 export const sendQuestionOf = (
-  toolCall: { name?: unknown; rawInput?: unknown } | undefined
+  toolCall: AskedToolCall | undefined
 ): { text?: string; code?: string; roomId?: string } | null => {
   const input = (toolCall?.rawInput ?? {}) as Record<string, unknown>;
   const named = SEND_TOOL_NAMES.includes(String(toolCall?.name));
@@ -696,8 +716,8 @@ export const createAgentManager = ({
         // The gate allows no write but a send, so its other tools need no extra approval.
         // Only the tool name proves that a call goes through the gate: the agent writes
         // the title, and the title of a shell command is the command text.
-        const toolName = (params.toolCall as { name?: unknown } | undefined)
-          ?.name;
+        const toolCall = askedToolCall(params.toolCall);
+        const toolName = toolCall?.name;
         // A send goes out as the user, so the agent asks first when its mode asks.
         const gateRead =
           typeof toolName === 'string' &&
@@ -724,7 +744,7 @@ export const createAgentManager = ({
           // The agent withdraws the question when its turn ends.
           signal.addEventListener('abort', () => settle(null), { once: true });
         });
-        const send = sendQuestionOf(params.toolCall);
+        const send = sendQuestionOf(toolCall);
         // The room as the workspace names it, never as the agent does.
         const room =
           send?.roomId &&

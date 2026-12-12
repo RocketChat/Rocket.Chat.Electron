@@ -132,7 +132,19 @@ describe('UpdateLabel', () => {
     const change =
       versionOf(current).parentElement?.parentElement ?? document.body;
     expect(change.contains(versionOf(next))).toBe(true);
-    expect(change.scrollWidth).toBeLessThanOrEqual(change.clientWidth);
+    for (const element of [change, ...change.querySelectorAll('div')]) {
+      expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth);
+    }
+  });
+
+  it('shows the whole version when it has more than one pr part', () => {
+    renderWithStore(<UpdateLabel />, {
+      preloadedState: openState({ newUpdateVersion: '5.0.0-pr.1.pr.2.3' }),
+    });
+
+    expect(screen.getByTestId('dropdown')).toHaveTextContent(
+      '5.0.0-pr.1.pr.2.3'
+    );
   });
 
   it('starts the download from the panel install action', async () => {

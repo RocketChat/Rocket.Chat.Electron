@@ -194,7 +194,7 @@ const VersionColumn = styled.div`
 
 /** Lets the version of a pull request build break before its `pr` part. */
 const breakableVersion = (version: string | null): ReactNode => {
-  const [base, pullRequest] = version?.split(/(?=[-.]pr\.)/) ?? [];
+  const [base, pullRequest] = version?.split(/(?=[-.]pr\.\d+\.\d+$)/) ?? [];
   return pullRequest ? (
     <>
       {base}

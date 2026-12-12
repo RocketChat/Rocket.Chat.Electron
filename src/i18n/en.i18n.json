@@ -1217,6 +1217,11 @@
     "editPrompt": "Edit and send again",
     "jumpToLatest": "Jump to latest",
     "thinking": "Thinking",
+    "sources": {
+      "title": "Sources ({{count}})",
+      "room_one": "{{room}} · {{count}} message",
+      "room_other": "{{room}} · {{count}} messages"
+    },
     "status": {
       "starting": "Starting the agent…",
       "working": "The agent is working… · {{time}}",

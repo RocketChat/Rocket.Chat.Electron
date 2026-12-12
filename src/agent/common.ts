@@ -210,7 +210,17 @@ export type AgentEntryKind =
   | 'tool'
   | 'permission'
   | 'proposal'
+  | 'sources'
   | 'error';
+
+/** A room whose messages the agent read for an answer. */
+export type AgentSource = {
+  /** Opens the room, or the message when the agent read only one. */
+  link: string;
+  /** The name that the user reads; a direct message has none. */
+  name?: string;
+  messages: number;
+};
 
 /** A message the agent wrote for a room or a thread; the user sends it or keeps it as a draft. */
 export type AgentProposal = {

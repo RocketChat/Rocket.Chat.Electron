@@ -971,6 +971,16 @@ export const createAgentManager = ({
                 mode: 'replace',
               });
             }
+            const sources = workspaceGate.sources();
+            if (stopReason === 'end_turn' && sources.length > 0) {
+              record(conversationId, {
+                kind: 'sources',
+                ref: `sources:${turnId}`,
+                text: '',
+                data: { sources },
+                mode: 'replace',
+              });
+            }
             if (isCurrent()) {
               emit({ type: 'status', conversationId, status: 'ready' });
             }

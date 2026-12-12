@@ -840,6 +840,12 @@
     "editPrompt": "Editar e enviar de novo",
     "jumpToLatest": "Ir para o mais recente",
     "thinking": "Pensando",
+    "sources": {
+      "title": "Fontes ({{count}})",
+      "room_one": "{{room}} · {{count}} mensagem",
+      "room_many": "{{room}} · {{count}} mensagens",
+      "room_other": "{{room}} · {{count}} mensagens"
+    },
     "status": {
       "starting": "Iniciando o agente…",
       "working": "O agente está trabalhando… · {{time}}",

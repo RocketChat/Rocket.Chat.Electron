@@ -610,6 +610,43 @@ describe('createGate', () => {
     );
   });
 
+  it('names the rooms whose messages a turn read, the most read first', async () => {
+    const at = '2026-11-20T10:00:00.000Z';
+    const { upstream } = fakeCore({
+      get_chat_search: () => ({
+        messages: ['m1', 'm2', 'm1'].map((id) =>
+          message(id, at, { rid: 'TALK' })
+        ),
+        rooms: [{ _id: 'TALK', t: 'p', name: 'x7Yz', fname: 'Release talk' }],
+      }),
+      get_chat_getMessage: () => ({
+        message: message('m3', at, { rid: 'DM' }),
+      }),
+      get_rooms_info: () => ({ room: { _id: 'DM', t: 'd', name: 'ignored' } }),
+      get_channels_list_joined: () => ({
+        channels: [
+          {
+            _id: 'A',
+            t: 'c',
+            name: 'listed-only',
+            lastMessage: message('m4', at, { rid: 'A' }),
+          },
+        ],
+      }),
+    });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+    await gate.handle(call('get_chat_getMessage', { msgId: 'm3' }));
+    await gate.handle(call('get_chat_search', { searchText: 'x' }));
+    await gate.handle(call('get_channels_list_joined'));
+
+    expect(gate.sources()).toEqual([
+      { link: `${WORKSPACE}/group/x7Yz`, name: 'Release talk', messages: 2 },
+      { link: `${WORKSPACE}/direct/DM?msg=m3`, name: undefined, messages: 1 },
+    ]);
+    gate.startTurn();
+    expect(gate.sources()).toEqual([]);
+  });
+
   it('links messages of rooms in the same result without reading each room', async () => {
     const lastMessage = (rid: string) =>
       message(`last-${rid}`, '2026-11-20T10:00:00.000Z', { rid });
@@ -1745,6 +1782,7 @@ describe('startGateServer', () => {
     const server = await startGateServer({
       handle,
       startTurn: jest.fn(),
+      sources: jest.fn(),
       noteContext: jest.fn(),
     });
     const post = (headers: Record<string, string>, method = 'POST') =>
@@ -1777,6 +1815,7 @@ describe('startGateServer', () => {
     const server = await startGateServer({
       handle,
       startTurn: jest.fn(),
+      sources: jest.fn(),
       noteContext: jest.fn(),
     });
 

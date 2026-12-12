@@ -1223,6 +1223,11 @@
     "editPrompt": "Bearbeiten und erneut senden",
     "jumpToLatest": "Zum Neuesten springen",
     "thinking": "Denkt nach",
+    "sources": {
+      "title": "Quellen ({{count}})",
+      "room_one": "{{room}} · {{count}} Nachricht",
+      "room_other": "{{room}} · {{count}} Nachrichten"
+    },
     "status": {
       "starting": "Agent wird gestartet…",
       "working": "Der Agent arbeitet… · {{time}}",

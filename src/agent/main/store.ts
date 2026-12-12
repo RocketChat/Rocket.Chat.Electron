@@ -38,6 +38,7 @@ export type EntryKind =
   | 'tool'
   | 'permission'
   | 'proposal'
+  | 'sources'
   | 'error';
 
 export type Entry = {

@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import type { AgentWorkspaceRefusal, ParsedLink } from '../common';
+import type { AgentSource, AgentWorkspaceRefusal, ParsedLink } from '../common';
 import { parseWorkspaceLink } from '../common';
 import type { WorkspaceAuth } from './auth';
 import { authHeaders } from './auth';
@@ -73,6 +73,8 @@ export type Gate = {
   handle: (message: JsonRpcRequest) => Promise<JsonRpcResponse | null>;
   /** Starts the reading budget of a new turn. */
   startTurn: () => void;
+  /** The rooms whose messages the agent got in this turn, the most read first. */
+  sources: () => AgentSource[];
   /** The tokens that the session holds and the model's context size, as the agent reports them. */
   noteContext: (used: number, size: number) => void;
 };
@@ -245,7 +247,12 @@ export const collectPeople = (value: unknown): SeenPerson[] => {
   return [...people.values()];
 };
 
-export type RoomRef = { _id?: string; t?: string; name?: string };
+export type RoomRef = {
+  _id?: string;
+  t?: string;
+  name?: string;
+  fname?: string;
+};
 
 const ROOM_ROUTE: Record<string, string> = {
   c: 'channel',
@@ -1173,6 +1180,36 @@ export const createGate = ({
     if (urls.length > 0) onSeenUrls(urls);
   };
 
+  // The links of the messages that this turn read, by the link of their room.
+  const readMessages = new Map<string, Set<string>>();
+  const noteSources = (value: unknown) => {
+    if (!value || typeof value !== 'object') return;
+    const { link } = value as { link?: unknown };
+    if (typeof link === 'string' && link.includes('?msg=')) {
+      const room = link.replace(/(?:\/thread\/[^/?]+)?\?.*$/, '');
+      readMessages.set(room, (readMessages.get(room) ?? new Set()).add(link));
+    }
+    for (const [key, field] of Object.entries(value)) {
+      // A list of rooms shows the last message of each one, which is not a read of the room.
+      if (key !== 'lastMessage') noteSources(field);
+    }
+  };
+  const sources = (): AgentSource[] => {
+    const names = new Map(
+      [...rooms.values()].map((room) => [
+        roomLink(workspaceUrl, room),
+        room.t === 'd' ? undefined : room.fname || room.name,
+      ])
+    );
+    return [...readMessages]
+      .map(([room, links]) => ({
+        link: links.size === 1 ? [...links][0] : room,
+        name: names.get(room),
+        messages: links.size,
+      }))
+      .sort((a, b) => b.messages - a.messages);
+  };
+
   const handle = async (
     message: JsonRpcRequest
   ): Promise<JsonRpcResponse | null> => {
@@ -1356,15 +1393,18 @@ export const createGate = ({
           message.params?.arguments as Record<string, unknown> | undefined
         )
       );
-      // Only what reaches the agent: the URLs it can cite and the people it can name.
+      // Only what reaches the agent: the URLs it can cite, the people it can name, its sources.
       noteUrls(response?.result);
       for (const { text } of (
         response?.result as { content?: { text?: unknown }[] } | undefined
       )?.content ?? []) {
         try {
-          if (typeof text === 'string') notePeople(JSON.parse(text));
+          if (typeof text !== 'string') continue;
+          const data = JSON.parse(text);
+          notePeople(data);
+          noteSources(data);
         } catch {
-          // A text that is not JSON names no person.
+          // A text that is not JSON names no person and no message.
         }
       }
       const result = response?.result as
@@ -1394,7 +1434,9 @@ export const createGate = ({
     },
     startTurn: () => {
       turnRead = 0;
+      readMessages.clear();
     },
+    sources,
     noteContext: (used, size) => {
       contextRoom =
         Math.max(size * CONTEXT_READ_SHARE - used, 0) * CHARS_PER_TOKEN;

@@ -67,6 +67,7 @@ import {
   agentAccountMismatch,
   viewUserWhenLoaded,
   fetchAccountUser,
+  fetchUsesRealNames,
   fetchRoomLabel,
   fetchUserCard,
   mentionAvatarUrl,
@@ -1074,7 +1075,10 @@ export const setupAgent = () => {
     // Only while the view is logged in as the token's user, as for every read with the token.
     const credentials = await readCredentials(workspaceUrl).catch(() => null);
     if (!credentials) return null;
-    const user = await fetchAccountUser(credentials).catch(() => null);
+    const [user, realNames] = await Promise.all([
+      fetchAccountUser(credentials).catch(() => null),
+      fetchUsesRealNames(credentials),
+    ]);
     if (!user) return null;
     const src = mentionAvatarUrl(workspaceUrl, {
       kind: 'user',
@@ -1093,6 +1097,7 @@ export const setupAgent = () => {
     return {
       ...user,
       avatar: avatar?.kind === 'loaded' ? avatar.dataUrl : null,
+      realNames,
     };
   });
 

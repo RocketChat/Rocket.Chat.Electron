@@ -151,10 +151,16 @@ type ChannelToArgsMap = {
     workspaceUrl: string,
     mention: AgentMention
   ) => string | null;
-  /** The token's user, who writes the prompts, with the avatar as a data URL. */
-  'agent/account-user': (
-    workspaceUrl: string
-  ) => { username: string; name?: string; avatar: string | null } | null;
+  /**
+   * The token's user, who writes the prompts, with the avatar as a data URL.
+   * `realNames` is true when the workspace shows people by their full name.
+   */
+  'agent/account-user': (workspaceUrl: string) => {
+    username: string;
+    name?: string;
+    avatar: string | null;
+    realNames: boolean;
+  } | null;
   'agent/user-card': (
     conversationId: string,
     username: string

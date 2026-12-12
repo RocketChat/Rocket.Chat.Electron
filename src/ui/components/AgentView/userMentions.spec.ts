@@ -1,4 +1,8 @@
-import { createBudget, knownNameSplitter } from './userMentions';
+import {
+  createBudget,
+  knownNameSplitter,
+  splitAtMentions,
+} from './userMentions';
 
 describe('knownNameSplitter', () => {
   const split = knownNameSplitter([
@@ -35,5 +39,28 @@ describe('createBudget', () => {
     expect(take(60_000)).toBe(true);
     expect(take(60_005)).toBe(false);
     expect(take(60_010)).toBe(true);
+  });
+});
+
+describe('splitAtMentions', () => {
+  const mentions = new Map([
+    ['@ana', 1],
+    ['@ana.b', 2],
+    ['#general', 3],
+  ]);
+
+  it('finds each mention, the longest name first', () => {
+    expect(
+      splitAtMentions('Ask @ana.b or @ana. See #general', mentions)
+    ).toEqual(['Ask ', 2, ' or ', 1, '. See ', 3]);
+  });
+
+  it('leaves longer names and addresses as text', () => {
+    const text = '@anabel @ana-c x@ana #general-2';
+    expect(splitAtMentions(text, mentions)).toEqual([text]);
+  });
+
+  it('keeps a prompt without mentions whole', () => {
+    expect(splitAtMentions('Hi @ana', new Map())).toEqual(['Hi @ana']);
   });
 });

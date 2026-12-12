@@ -3,6 +3,7 @@ import {
   viewUserWhenLoaded,
   fetchAccountUser,
   fetchUserCard,
+  fetchUsesRealNames,
   mentionAvatarUrl,
   searchMentions,
 } from './mentions';
@@ -264,6 +265,29 @@ describe('fetchAccountUser', () => {
     const { fetchImpl } = fetchFor({ me: () => json({ _id: 'U' }) });
 
     await expect(fetchAccountUser(credentials, fetchImpl)).resolves.toBeNull();
+  });
+});
+
+describe('fetchUsesRealNames', () => {
+  const answer = (value: unknown) =>
+    fetchFor({
+      'settings.public': () =>
+        json({ settings: [{ _id: 'UI_Use_Real_Name', value }] }),
+    });
+
+  it.each([true, false])('reads the setting as %s', async (value) => {
+    const { fetchImpl, calls } = answer(value);
+    await expect(fetchUsesRealNames(credentials, fetchImpl)).resolves.toBe(
+      value
+    );
+    expect(calls[0].url.searchParams.get('_id')).toBe('UI_Use_Real_Name');
+  });
+
+  it('keeps the usernames when the workspace refuses the setting', async () => {
+    const { fetchImpl } = fetchFor({});
+    await expect(fetchUsesRealNames(credentials, fetchImpl)).resolves.toBe(
+      false
+    );
   });
 });
 

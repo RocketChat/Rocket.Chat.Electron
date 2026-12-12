@@ -1,8 +1,21 @@
-import { Box, Chip, MessageBlock, MessageBody } from '@rocket.chat/fuselage';
+import {
+  Box,
+  Chip,
+  MessageBlock,
+  MessageBody,
+  MessageHighlight,
+} from '@rocket.chat/fuselage';
+import { useContext } from 'react';
 
-import type { AgentEntry, AgentPromptView } from '../../../agent/common';
+import type {
+  AgentEntry,
+  AgentMention,
+  AgentPromptView,
+} from '../../../agent/common';
 import { AttachedImages } from './AttachedImages';
+import { mentionText } from './MentionPopup';
 import { OpenViewChip } from './OpenView';
+import { RealNamesContext, splitAtMentions } from './userMentions';
 
 const strings = (data: unknown, key: 'links' | 'images'): string[] => {
   const list = (data as Record<string, unknown> | undefined)?.[key];
@@ -19,6 +32,34 @@ const viewOf = (data: unknown): AgentPromptView | undefined => {
     : undefined;
 };
 
+const mentionsOf = (data: unknown): AgentMention[] => {
+  const list = (data as { mentions?: unknown } | undefined)?.mentions;
+  return Array.isArray(list) ? list : [];
+};
+
+/** The prompt's text, with each mention as the workspace shows it in a message. */
+const PromptText = ({ entry }: { entry: AgentEntry }) => {
+  const realNames = useContext(RealNamesContext);
+  const mentions = new Map(
+    mentionsOf(entry.data).map((mention) => [mentionText(mention), mention])
+  );
+  return splitAtMentions(entry.text, mentions).map((part, index) => {
+    if (typeof part === 'string') return part;
+    if (part.kind === 'room') {
+      return (
+        <MessageHighlight key={index} variant='link'>
+          {part.fname || part.name}
+        </MessageHighlight>
+      );
+    }
+    return (
+      <MessageHighlight key={index} variant='other'>
+        {(realNames && part.name) || part.username}
+      </MessageHighlight>
+    );
+  });
+};
+
 /** The user's prompt as the body of a message, then its images and the room or links that went with it. */
 export const UserRow = ({ entry }: { entry: AgentEntry }) => {
   const images = strings(entry.data, 'images');
@@ -30,7 +71,7 @@ export const UserRow = ({ entry }: { entry: AgentEntry }) => {
         <MessageBody
           style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
         >
-          {entry.text}
+          <PromptText entry={entry} />
         </MessageBody>
       )}
       {images.length > 0 && (

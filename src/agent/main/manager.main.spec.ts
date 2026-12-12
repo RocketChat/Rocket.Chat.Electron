@@ -1327,6 +1327,24 @@ describe('createAgentManager', () => {
     }
   });
 
+  it('keeps the mentions of a prompt, so its row can show them', async () => {
+    const { store, manager } = setup();
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Mentions',
+      agent: 'claude',
+    });
+    const mentions = [{ kind: 'user' as const, id: 'a', username: 'ana.b' }];
+    try {
+      await manager.prompt(id, { text: 'hi @ana.b', mentions });
+      expect(
+        store.listEntries(id).find(({ kind }) => kind === 'user')?.data
+      ).toEqual({ mentions });
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
   it('shows adapter notices as rows, and stops the turn when the workspace tools fail', async () => {
     const { store, manager } = setup();
     const conversation = store.createConversation({

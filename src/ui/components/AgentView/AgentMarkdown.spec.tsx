@@ -3,7 +3,7 @@ import { act, createEvent, fireEvent, waitFor } from '@testing-library/react';
 import { invoke } from '../../../ipc/renderer';
 import { renderWithStore } from '../../test-utils';
 import { AgentMarkdown } from './AgentMarkdown';
-import { USER_MENTION } from './userMentions';
+import { RealNamesContext, USER_MENTION } from './userMentions';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -172,6 +172,36 @@ describe('AgentMarkdown people', () => {
         (mention) => mention.getAttribute('aria-haspopup') === 'dialog'
       )
     ).toBe(true);
+  });
+});
+
+describe('AgentMarkdown full names', () => {
+  it('shows the full name of each person the agent read, when the workspace does', async () => {
+    jest.mocked(invoke).mockImplementation(
+      answerWith({
+        'agent/seen-people': [{ username: 'rohit.b', name: 'Rohit Bansal' }],
+      })
+    );
+    const { container } = renderWithStore(
+      <RealNamesContext.Provider value>
+        <AgentMarkdown
+          text='Ask @rohit.b, rohit.b or @diego.mello.'
+          conversationId='c-names'
+        />
+      </RealNamesContext.Provider>,
+      { preloadedState: { servers: [{ url: WORKSPACE }] } as never }
+    );
+    await waitFor(() =>
+      expect(
+        [...container.querySelectorAll<HTMLElement>(USER_MENTION)].map(
+          ({ textContent, dataset }) => [textContent, dataset.uid]
+        )
+      ).toEqual([
+        ['Rohit Bansal', '@rohit.b'],
+        ['Rohit Bansal', '~rohit.b'],
+        ['diego.mello', '@diego.mello'],
+      ])
+    );
   });
 });
 

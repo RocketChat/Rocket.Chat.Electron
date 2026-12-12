@@ -1,3 +1,8 @@
+import { createContext } from 'react';
+
+/** True when the workspace shows people by their full name, as its own messages then do. */
+export const RealNamesContext = createContext(false);
+
 /** A person the agent read in the workspace. */
 export type KnownPerson = { username: string; name?: string };
 
@@ -10,6 +15,9 @@ export const USER_MENTION = '[data-uid^="@"], [data-uid^="~"]';
 /** The username of a person that an answer names. */
 export const mentionedUsername = (mention: HTMLElement) =>
   mention.dataset.uid?.slice(1) ?? '';
+
+// The text ends here, so `@ana` does not match the start of `@ana.b`.
+const NAME_END = '(?![\\p{L}\\p{N}_-]|\\.[\\p{L}\\p{N}])';
 
 const escapeRegExp = (text: string) =>
   text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -35,7 +43,7 @@ const knownNames = (people: KnownPerson[]) => {
   return {
     usernameByText,
     pattern: new RegExp(
-      `(^|[^\\p{L}\\p{N}_@./-])(${texts.join('|')})(?![\\p{L}\\p{N}_-]|\\.[\\p{L}\\p{N}])`,
+      `(^|[^\\p{L}\\p{N}_@./-])(${texts.join('|')})${NAME_END}`,
       'gu'
     ),
   };
@@ -62,6 +70,26 @@ export const knownNameSplitter = (people: KnownPerson[]) => {
     parts.push(text.slice(end));
     return parts.filter((part) => part !== '');
   };
+};
+
+/** Splits a prompt at the mentions the user picked, so they show as in a message. */
+export const splitAtMentions = <T>(
+  text: string,
+  mentionByText: ReadonlyMap<string, T>
+): (string | T)[] => {
+  if (mentionByText.size === 0) return [text];
+  const texts = [...mentionByText.keys()]
+    .sort((a, b) => b.length - a.length)
+    .map(escapeRegExp);
+  // A split with one group puts each mention at an odd index.
+  return text
+    .split(
+      new RegExp(`(?<![\\p{L}\\p{N}_])(${texts.join('|')})${NAME_END}`, 'u')
+    )
+    .map((part, index) =>
+      index % 2 === 1 ? mentionByText.get(part) ?? part : part
+    )
+    .filter((part) => part !== '');
 };
 
 /** Allows at most `limit` actions in any `windowMs`; each allowed action counts. */

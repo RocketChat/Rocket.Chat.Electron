@@ -128,3 +128,46 @@ describe('TranscriptLog rows', () => {
     ).toHaveValue('Hello everyone');
   });
 });
+
+describe('TranscriptLog mentions in a prompt', () => {
+  const entry: AgentEntry = {
+    kind: 'user',
+    ref: 'user:1',
+    text: 'Ask @ana.b in #general-2',
+    data: {
+      mentions: [
+        { kind: 'user', id: 'a', username: 'ana.b', name: 'Ana Braga' },
+        {
+          kind: 'room',
+          id: 'r',
+          name: 'general-2',
+          fname: 'General',
+          type: 'c',
+        },
+      ],
+    },
+    createdAt: 0,
+  };
+
+  it.each([
+    [true, 'Ask Ana Braga in General'],
+    [false, 'Ask ana.b in General'],
+  ])(
+    'names people as the workspace does (full names: %s)',
+    (realNames, shown) => {
+      render(
+        <TranscriptLog
+          conversationId='conversation'
+          entries={[entry]}
+          agent='claude'
+          user={{ username: 'jean', avatar: null, realNames }}
+          isWorking={false}
+          respondingRequests={new Set()}
+          onRespondToPermission={jest.fn()}
+          onReply={jest.fn()}
+        />
+      );
+      expect(screen.getByRole('log').textContent).toContain(shown);
+    }
+  );
+});

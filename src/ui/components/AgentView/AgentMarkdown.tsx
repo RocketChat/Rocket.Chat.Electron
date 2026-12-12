@@ -6,6 +6,7 @@ import type { TFunction } from 'i18next';
 import {
   Suspense,
   useCallback,
+  useContext,
   useDeferredValue,
   useEffect,
   useLayoutEffect,
@@ -29,7 +30,11 @@ import { BlockBar } from './BlockBar';
 import { useSeenPeople, useUserCard } from './UserCard';
 import { CODE_COLORS } from './codeHighlight';
 import type { KnownPerson } from './userMentions';
-import { knownNameSplitter, USER_MENTION } from './userMentions';
+import {
+  knownNameSplitter,
+  RealNamesContext,
+  USER_MENTION,
+} from './userMentions';
 import type { WorkspaceLinkChip } from './workspaceLinks';
 import { chipsForAnswerLinks } from './workspaceLinks';
 
@@ -106,7 +111,14 @@ const prepareAnswer = (
     people,
     workspaceUrls,
     withImages,
-  }: { people: KnownPerson[]; workspaceUrls: string[]; withImages: boolean }
+    nameOf,
+  }: {
+    people: KnownPerson[];
+    workspaceUrls: string[];
+    withImages: boolean;
+    /** The name that shows for a username. */
+    nameOf: (username: string) => string;
+  }
 ): Answer => {
   const parsed = parseAnswer(text);
   const links = linksOf(parsed);
@@ -153,7 +165,11 @@ const prepareAnswer = (
           if (typeof part === 'string')
             return { type: 'PLAIN_TEXT', value: part };
           const key = `${NAME_KEY}${users.size}`;
-          users.set(key, { _id: `~${part.username}`, username: part.text });
+          users.set(key, {
+            _id: `~${part.username}`,
+            username:
+              part.text === part.username ? nameOf(part.username) : part.text,
+          });
           return userMention(key);
         });
       });
@@ -452,6 +468,13 @@ export const AgentMarkdown = ({
   >([]);
   const [mentions, setMentions] = useState<HTMLElement[]>([]);
   const people = useSeenPeople(conversationId, text);
+  const realNames = useContext(RealNamesContext);
+  const nameOf = useMemo(() => {
+    const names = new Map(
+      realNames ? people.map(({ username, name }) => [username, name]) : []
+    );
+    return (username: string) => names.get(username) || username;
+  }, [people, realNames]);
   const servers = useSelector(({ servers }: RootState) => servers);
   const workspaceUrls = useMemo(() => servers.map(({ url }) => url), [servers]);
 
@@ -461,8 +484,9 @@ export const AgentMarkdown = ({
         people: conversationId ? people : [],
         workspaceUrls,
         withImages: Boolean(conversationId),
+        nameOf,
       }),
-    [shownText, conversationId, people, workspaceUrls]
+    [shownText, conversationId, people, workspaceUrls, nameOf]
   );
 
   const interaction = useMemo(
@@ -470,12 +494,12 @@ export const AgentMarkdown = ({
       resolveUserMention: (mention: string) =>
         answer.users.get(mention) ??
         (conversationId && !mention.startsWith('\u0000')
-          ? { _id: `@${mention}`, username: mention }
+          ? { _id: `@${mention}`, username: nameOf(mention) }
           : undefined),
       onUserMentionClick: ({ _id }: UserMention) =>
         _id.startsWith(SLOT_UID) ? undefined : openCard,
     }),
-    [answer, conversationId]
+    [answer, conversationId, nameOf]
   );
 
   // Each slot's node goes into its empty mention; a node of its own, as the

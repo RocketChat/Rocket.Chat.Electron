@@ -240,6 +240,26 @@ export const fetchAccountUser = async (
     : { username };
 };
 
+/** Whether the workspace shows people by their full name; false when it does not say. */
+export const fetchUsesRealNames = async (
+  credentials: Credentials,
+  fetchImpl: typeof fetch = fetch
+): Promise<boolean> => {
+  try {
+    const { settings } = (await getJson(
+      credentials,
+      'settings.public',
+      { _id: 'UI_Use_Real_Name' },
+      fetchImpl
+    )) as { settings?: { _id?: unknown; value?: unknown }[] };
+    return !!settings?.some(
+      ({ _id, value }) => _id === 'UI_Use_Real_Name' && value === true
+    );
+  } catch {
+    return false;
+  }
+};
+
 /**
  * The user logged in to the view. At startup the saved state says logged in before the view
  * has its login, so it waits for the login while that state holds, up to the time limit.

@@ -20,6 +20,7 @@ import { UserAvatar } from './layout/UserAvatar';
 import type { TranscriptItem } from './transcript';
 import { foldTurns, layoutMessages, withViewRooms } from './transcript';
 import type { AccountUser } from './useAccountUser';
+import { RealNamesContext } from './userMentions';
 
 // Within this distance of the end the view still counts as following the stream.
 const FOLLOW_ZONE_PX = 48;
@@ -160,41 +161,45 @@ export const TranscriptLog = ({
         style={{ overflowY: 'auto', minHeight: 0 }}
       >
         <Box display='flex' flexDirection='column' paddingBlock={8}>
-          {messages.map(
-            ({ item, author, createdAt, startsDay, sequential }, index) => (
-              <Box
-                key={keyOf(item, index)}
-                display='flex'
-                flexDirection='column'
-              >
-                {startsDay && (
-                  <MessageDivider>
-                    {new Date(createdAt).toLocaleDateString(i18n.language, {
-                      dateStyle: 'medium',
-                    })}
-                  </MessageDivider>
-                )}
-                <TranscriptMessage
-                  avatar={
-                    author === 'user' ? (
-                      <UserAvatar url={user?.avatar} />
-                    ) : (
-                      <AgentAvatar provider={agent} />
-                    )
-                  }
-                  name={
-                    author === 'user' ? user?.name ?? user?.username : agentName
-                  }
-                  role={author === 'agent' ? t('agent.title') : undefined}
-                  createdAt={createdAt}
-                  sequential={sequential}
-                  actions={actionsFor(item)}
+          <RealNamesContext.Provider value={user?.realNames ?? false}>
+            {messages.map(
+              ({ item, author, createdAt, startsDay, sequential }, index) => (
+                <Box
+                  key={keyOf(item, index)}
+                  display='flex'
+                  flexDirection='column'
                 >
-                  {renderItem(item, index)}
-                </TranscriptMessage>
-              </Box>
-            )
-          )}
+                  {startsDay && (
+                    <MessageDivider>
+                      {new Date(createdAt).toLocaleDateString(i18n.language, {
+                        dateStyle: 'medium',
+                      })}
+                    </MessageDivider>
+                  )}
+                  <TranscriptMessage
+                    avatar={
+                      author === 'user' ? (
+                        <UserAvatar url={user?.avatar} />
+                      ) : (
+                        <AgentAvatar provider={agent} />
+                      )
+                    }
+                    name={
+                      author === 'user'
+                        ? user?.name ?? user?.username
+                        : agentName
+                    }
+                    role={author === 'agent' ? t('agent.title') : undefined}
+                    createdAt={createdAt}
+                    sequential={sequential}
+                    actions={actionsFor(item)}
+                  >
+                    {renderItem(item, index)}
+                  </TranscriptMessage>
+                </Box>
+              )
+            )}
+          </RealNamesContext.Provider>
           {children}
         </Box>
       </Box>

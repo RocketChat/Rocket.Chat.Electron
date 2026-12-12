@@ -1,6 +1,7 @@
 import {
   getFailureBackoffMs,
   getNextUpdateCheckDelayMs,
+  PULL_REQUEST_UPDATE_CHECK_INTERVAL_MS,
   UPDATE_CHECK_INTERVAL_MS,
 } from '../updateCheckSchedule';
 
@@ -61,6 +62,7 @@ describe('updates/setupUpdates automatic checks', () => {
   const originalWindowsStore = process.windowsStore;
 
   let state: Record<string, unknown>;
+  let version: string;
   let dispatch: jest.Mock;
   let updaterListeners: Map<string, Listener>;
   let powerMonitorListeners: Map<string, Listener>;
@@ -78,7 +80,7 @@ describe('updates/setupUpdates automatic checks', () => {
       app: {
         getAppPath: jest.fn(() => '/app'),
         getPath: jest.fn(() => '/userData'),
-        getVersion: jest.fn(() => '4.20.0'),
+        getVersion: jest.fn(() => version),
         isPackaged: true,
         on: (event: string, fn: Listener) => appListeners.set(event, fn),
       },
@@ -127,6 +129,7 @@ describe('updates/setupUpdates automatic checks', () => {
       newUpdateVersion: null,
       updateDownloadStatus: 'idle',
     };
+    version = '4.20.0';
     dispatch = jest.fn();
     updaterListeners = new Map();
     powerMonitorListeners = new Map();
@@ -178,6 +181,54 @@ describe('updates/setupUpdates automatic checks', () => {
     await jest.advanceTimersByTimeAsync(2 * UPDATE_CHECK_INTERVAL_MS);
 
     expect(autoUpdater.checkForUpdates).not.toHaveBeenCalled();
+  });
+
+  describe('in a pull request build', () => {
+    beforeEach(() => {
+      version = '4.20.0-pr.3700.12';
+    });
+
+    it('checks every 5 min', async () => {
+      await setup();
+      await flush();
+      expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(1);
+
+      await jest.advanceTimersByTimeAsync(
+        PULL_REQUEST_UPDATE_CHECK_INTERVAL_MS
+      );
+      expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(2);
+    });
+
+    it('looks for a newer build than the one it offers, but not while one downloads', async () => {
+      state.newUpdateVersion = '4.20.0-pr.3700.13';
+      await setup();
+      await flush();
+      expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(1);
+
+      state.updateDownloadStatus = 'downloading';
+      await jest.advanceTimersByTimeAsync(
+        3 * PULL_REQUEST_UPDATE_CHECK_INTERVAL_MS
+      );
+      expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the offered build when a check fails, and tries again in 5 min', async () => {
+      state.newUpdateVersion = '4.20.0-pr.3700.13';
+      autoUpdater.checkForUpdates.mockRejectedValue(new Error('offline'));
+      await setup();
+      // The failed check takes three attempts, 2 s and 5 s apart.
+      await jest.advanceTimersByTimeAsync(7_000);
+      expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(3);
+      expect(dispatch).toHaveBeenLastCalledWith({
+        type: 'updates/new-version-available',
+        payload: '4.20.0-pr.3700.13',
+      });
+
+      await jest.advanceTimersByTimeAsync(
+        PULL_REQUEST_UPDATE_CHECK_INTERVAL_MS
+      );
+      expect(autoUpdater.checkForUpdates.mock.calls.length).toBeGreaterThan(3);
+    });
   });
 
   it('retries a failed automatic check after 1 h, silently', async () => {

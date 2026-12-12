@@ -11965,14 +11965,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"katex@npm:~0.18.11":
-  version: 0.18.11
-  resolution: "katex@npm:0.18.11"
+"katex@npm:~0.19.1":
+  version: 0.19.1
+  resolution: "katex@npm:0.19.1"
   dependencies:
     commander: "npm:^15.0.0"
   bin:
     katex: cli.js
-  checksum: 10/3e1fc20a23d5c0aeef793105806709b53f7a5367fc0e237489e7f298e1613c7909cc2771a73887d21f822c221d2fb11af4c0292577d0f46d8d8c173e3accaec6
+  checksum: 10/ce966391f8689dd67d3c036af08abec3262f208f53de05bf4b4397d88070b1e03d5316cbc7c1c420c2fc60e9ba3c2e4251abf186bc940b5347d57bbc5599e9f8
   languageName: node
   linkType: hard
 
@@ -14995,7 +14995,7 @@ __metadata:
     jest-environment-jsdom: "npm:~29.7.0"
     jimp: "npm:~0.22.10"
     jsonwebtoken: "npm:~9.0.2"
-    katex: "npm:~0.18.11"
+    katex: "npm:~0.19.1"
     marked: "npm:~17.0.5"
     marked-highlight: "npm:~2.2.3"
     moment: "npm:~2.30.1"

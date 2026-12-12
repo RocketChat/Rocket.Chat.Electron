@@ -212,6 +212,47 @@ describe('updates/setupUpdates automatic checks', () => {
       expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(1);
     });
 
+    const dispatchedTypes = () =>
+      dispatch.mock.calls.map(([{ type }]: [{ type: string }]) => type);
+
+    it.each(['downloading', 'downloaded'])(
+      'keeps a build that is %s when the check that ran beside it ends',
+      async (status) => {
+        state.newUpdateVersion = '4.20.0-pr.3700.13';
+        autoUpdater.checkForUpdates.mockImplementation(async () => {
+          updaterListeners.get('checking-for-update')?.();
+          state.updateDownloadStatus = status;
+          updaterListeners.get('update-available')?.({
+            version: '4.20.0-pr.3700.14',
+          });
+          updaterListeners.get('update-not-available')?.();
+        });
+        await setup();
+        await flush();
+
+        expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(1);
+        expect(
+          dispatchedTypes().filter((type) => /checking|new-version/.test(type))
+        ).toEqual([]);
+      }
+    );
+
+    it('offers the newer build it finds while the offered one only waits', async () => {
+      state.newUpdateVersion = '4.20.0-pr.3700.13';
+      autoUpdater.checkForUpdates.mockImplementation(async () => {
+        updaterListeners.get('update-available')?.({
+          version: '4.20.0-pr.3700.14',
+        });
+      });
+      await setup();
+      await flush();
+
+      expect(dispatch).toHaveBeenCalledWith({
+        type: 'updates/new-version-available',
+        payload: '4.20.0-pr.3700.14',
+      });
+    });
+
     it('keeps the offered build when a check fails, and tries again in 5 min', async () => {
       state.newUpdateVersion = '4.20.0-pr.3700.13';
       autoUpdater.checkForUpdates.mockRejectedValue(new Error('offline'));
@@ -219,10 +260,10 @@ describe('updates/setupUpdates automatic checks', () => {
       // The failed check takes three attempts, 2 s and 5 s apart.
       await jest.advanceTimersByTimeAsync(7_000);
       expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(3);
-      expect(dispatch).toHaveBeenLastCalledWith({
-        type: 'updates/new-version-available',
-        payload: '4.20.0-pr.3700.13',
-      });
+      expect(dispatchedTypes()).not.toContain(
+        'updates/new-version-not-available'
+      );
+      expect(dispatchedTypes()).not.toContain('updates/new-version-available');
 
       await jest.advanceTimersByTimeAsync(
         PULL_REQUEST_UPDATE_CHECK_INTERVAL_MS

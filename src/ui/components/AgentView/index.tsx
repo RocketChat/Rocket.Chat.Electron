@@ -1135,9 +1135,14 @@ export const AgentView = ({
                 <Box
                   display='flex'
                   flexGrow={1}
-                  alignItems='center'
                   justifyContent='center'
                   padding={24}
+                  // A short window scrolls the prompts and keeps the composer in view.
+                  style={{
+                    alignItems: 'safe center',
+                    overflowY: 'auto',
+                    minHeight: 0,
+                  }}
                 >
                   <States>
                     <StatesIcon name='stars' />

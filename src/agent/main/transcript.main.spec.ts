@@ -229,6 +229,7 @@ describe('buildPrompt', () => {
       {
         text: '/triage for #bugs',
         skill: { name: 'triage', instructions: 'Sort the bugs.' },
+        added: { text: 'Text of the app', shortText: 'Short' },
       },
       { workspaceUrl: 'https://chat.example.com/', firstTurn: false }
     );
@@ -236,7 +237,7 @@ describe('buildPrompt', () => {
     expect(blocks).toEqual([
       {
         type: 'text',
-        text: 'The user runs the skill "triage". Follow its instructions for this message:\n<skill>\nSort the bugs.\n</skill>\n\nThe user wrote with it:\nfor #bugs',
+        text: 'The user runs the skill "triage". Follow its instructions for this message:\n<skill>\nSort the bugs.\n</skill>\n\nThe user wrote with it:\nfor #bugs\n\nText of the app',
       },
     ]);
   });

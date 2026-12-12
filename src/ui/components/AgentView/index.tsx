@@ -17,6 +17,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import type { Dispatch } from 'redux';
 
 import type {
+  AgentAboutUserRooms,
   AgentConfigOption,
   AgentConversation,
   AgentEntry,
@@ -258,6 +259,12 @@ export const AgentView = ({
     setHandOffTarget(null);
   }
   const [entries, setEntries] = useState<AgentEntry[]>([]);
+  // A message sent now would keep the agent busy when the app hands over what it read.
+  const isReadingMessages = entries.some(
+    ({ kind, data }) =>
+      kind === 'aboutUserRooms' &&
+      (data as AgentAboutUserRooms).status === 'reading'
+  );
   const [statuses, setStatuses] = useState<Record<string, ConversationStatus>>(
     {}
   );
@@ -1261,7 +1268,7 @@ export const AgentView = ({
                   }
                   workspaceUrl={workspaceUrl}
                   isWorking={isWorking}
-                  disabled={hasCredentials !== true}
+                  disabled={hasCredentials !== true || isReadingMessages}
                   onSend={send}
                   onStop={stop}
                   inputRef={inputRef}

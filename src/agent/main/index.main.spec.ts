@@ -2,7 +2,13 @@ import { app, webContents } from 'electron';
 
 import { handle } from '../../ipc/main';
 import { dispatch, select, watch } from '../../store';
-import { AGENT_ACTIVITY_CHANGED, AGENT_CREDENTIALS_SAVED } from '../common';
+import {
+  AGENT_ACTIVITY_CHANGED,
+  AGENT_CREDENTIALS_SAVED,
+  DEFAULT_AGENT_SETTINGS,
+} from '../common';
+import { readOwnMessages } from './aboutUserMessages';
+import { loadWrittenRooms } from './aboutUserRooms';
 import { setupAgent } from './index';
 import { searchMentions } from './mentions';
 import {
@@ -11,6 +17,7 @@ import {
   OAuthError,
   refreshOAuthTokens,
 } from './oauth';
+import { handOffToAgent } from './views';
 
 jest.mock('electron', () => ({
   app: { on: jest.fn(), once: jest.fn(), getPath: () => '/user-data' },
@@ -30,7 +37,9 @@ jest.mock('electron', () => ({
 }));
 jest.mock('i18next', () => ({ t: (key: string) => key }));
 jest.mock('../../ipc/main', () => ({ handle: jest.fn() }));
-jest.mock('../../logging/scopes', () => ({ loggers: {} }));
+jest.mock('../../logging/scopes', () => ({
+  loggers: { ui: { debug: jest.fn() } },
+}));
 jest.mock('../../store', () => ({
   dispatch: jest.fn(),
   listen: jest.fn(),
@@ -46,6 +55,9 @@ const mockManager = {
   cancel: jest.fn(),
   respondToPermission: jest.fn(),
   closeAll: jest.fn(),
+  putAboutUserRooms: jest.fn(),
+  putSources: jest.fn(),
+  isAnswering: jest.fn(() => false),
 };
 // The emit callback that the agent gives the manager.
 let mockEmit: (event: unknown) => void = () => undefined;
@@ -58,6 +70,7 @@ jest.mock('./manager', () => ({
 jest.mock('./mentions', () => ({
   mentionAvatarUrl: () => 'https://example.org/chat/avatar/bob',
   searchMentions: jest.fn(async () => []),
+  fetchAccountUser: jest.fn(async () => ({ username: 'jo+test' })),
 }));
 jest.mock('./oauth', () => ({
   ...jest.requireActual('./oauth'),
@@ -65,7 +78,16 @@ jest.mock('./oauth', () => ({
   grantConsent: jest.fn(),
   exchangeAuthorizationCode: jest.fn(),
 }));
-jest.mock('./providers', () => ({ keepProviderDetailsIn: jest.fn() }));
+const mockStatuses = jest.fn(async () => [
+  { provider: 'claude', state: 'ready' },
+  { provider: 'codex', state: 'ready' },
+]);
+jest.mock('./providers', () => ({
+  keepProviderDetailsIn: jest.fn(),
+  providerStatuses: () => mockStatuses(),
+}));
+jest.mock('./aboutUserRooms', () => ({ loadWrittenRooms: jest.fn() }));
+jest.mock('./aboutUserMessages', () => ({ readOwnMessages: jest.fn() }));
 const WORKSPACE = 'https://chat.example.com/';
 // Saved by the last run: c1 still exists, and gone was deleted.
 const mockStore = {
@@ -83,10 +105,19 @@ const mockStore = {
       ? { id, workspaceUrl: 'https://example.org/chat', userId: 'U' }
       : undefined
   ),
+  createConversation: jest.fn((_: unknown) => ({ id: 'new' })),
+  getEntry: jest.fn((): unknown => undefined),
+  listEntries: jest.fn((): unknown[] => [{}]),
+  listUserConversations: jest.fn((): unknown[] => []),
   close: jest.fn(),
 };
 jest.mock('./store', () => ({ openAgentStore: () => mockStore }));
-jest.mock('./views', () => ({ isAgentEnabled: () => true }));
+const mockIsEnabled = jest.fn(() => true);
+jest.mock('./views', () => ({
+  isAgentEnabled: () => mockIsEnabled(),
+  handOffToAgent: jest.fn(),
+  sendToViews: jest.fn(),
+}));
 
 type OAuthConsent = (
   webContents: unknown,
@@ -294,6 +325,331 @@ describe('agent credentials', () => {
         },
       },
     } as never);
+  });
+
+  describe('writing "How I work"', () => {
+    const write = () =>
+      handlerOf<() => Promise<void>>('agent/write-about-user')();
+    const start = (mentions: unknown[], isDeep = false) =>
+      handlerOf<
+        (
+          event: unknown,
+          id: string,
+          mentions: unknown[],
+          isDeep: boolean
+        ) => Promise<void>
+      >('agent/start-about-user')(null, 'c1', mentions, isDeep);
+    const shownStatuses = () =>
+      mockManager.putAboutUserRooms.mock.calls.map(
+        ([, data]: any[]) => data.status
+      );
+
+    beforeEach(() => {
+      jest.mocked(readOwnMessages).mockReset().mockResolvedValue(null);
+      mockManager.prompt.mockClear();
+      mockManager.putAboutUserRooms.mockClear();
+      mockManager.putSources.mockClear();
+      mockStore.createConversation.mockClear();
+      jest.mocked(handOffToAgent).mockClear();
+      jest.mocked(select).mockImplementation((selector) =>
+        selector({
+          servers: [
+            { url: 'https://other.example.org/' },
+            { url: WORKSPACE_URL, webContentsId: 1, agentCredentials },
+          ],
+          currentView: { url: 'https://other.example.org/' },
+          agentSettings: DEFAULT_AGENT_SETTINGS,
+        } as never)
+      );
+    });
+
+    it('opens a new conversation in a connected workspace and asks for the rooms first', async () => {
+      await write();
+
+      expect(mockStore.createConversation).toHaveBeenCalledWith(
+        expect.objectContaining({ workspaceUrl: WORKSPACE_URL, userId: 'U' })
+      );
+      expect(handOffToAgent).toHaveBeenCalledWith({
+        workspaceUrl: WORKSPACE_URL,
+        links: [],
+        conversationId: 'new',
+      });
+      expect(mockManager.putAboutUserRooms).toHaveBeenCalledWith('new', {
+        status: 'choosing',
+        workspaceUrl: WORKSPACE_URL,
+      });
+      expect(mockManager.prompt).not.toHaveBeenCalled();
+    });
+
+    it('takes an agent that is ready when the default one is not', async () => {
+      mockStatuses.mockResolvedValueOnce([
+        { provider: 'claude', state: 'missing' },
+        { provider: 'codex', state: 'ready' },
+      ]);
+
+      await write();
+
+      expect(mockStore.createConversation).toHaveBeenCalledWith(
+        expect.objectContaining({ agent: 'codex' })
+      );
+    });
+
+    it('opens the conversation that still waits for the rooms again', async () => {
+      mockStore.listUserConversations.mockReturnValueOnce([
+        { id: 'waiting', agent: 'claude', updatedAt: Date.now() },
+      ]);
+      mockStore.getEntry.mockReturnValueOnce({ data: { status: 'choosing' } });
+
+      await write();
+
+      expect(mockStore.createConversation).not.toHaveBeenCalled();
+      expect(mockManager.putAboutUserRooms).not.toHaveBeenCalled();
+      expect(handOffToAgent).toHaveBeenCalledWith(
+        expect.objectContaining({ conversationId: 'waiting' })
+      );
+    });
+
+    it('tells the card when the rooms did not load, and keeps the question', async () => {
+      mockStore.getEntry.mockReturnValue({ data: { status: 'choosing' } });
+      jest
+        .mocked(loadWrittenRooms)
+        .mockRejectedValueOnce(new Error('No answer'));
+
+      await expect(
+        handlerOf<(event: unknown, id: string) => Promise<void>>(
+          'agent/load-about-user-rooms'
+        )(null, 'c1')
+      ).rejects.toThrow('No answer');
+      expect(mockManager.putAboutUserRooms).not.toHaveBeenCalled();
+    });
+
+    it('keeps the question when the agent is still answering', async () => {
+      mockStore.getEntry.mockReturnValue({ data: { status: 'choosing' } });
+      mockManager.prompt.mockRejectedValueOnce(new Error('Still answering'));
+
+      await expect(start([])).rejects.toThrow('Still answering');
+      expect(shownStatuses()).toEqual(['reading', 'choosing']);
+    });
+
+    it('starts the skill once, with the rooms and people that the user chose', async () => {
+      const mentions = [
+        { kind: 'room', id: 'R', name: 'general', type: 'c' },
+        { kind: 'user', id: 'A', username: 'ana' },
+      ];
+      mockStore.getEntry.mockReturnValue({ data: { status: 'choosing' } });
+
+      await start(mentions);
+
+      expect(mockManager.prompt).toHaveBeenCalledWith('c1', {
+        text: '/how-i-work #general, @ana',
+        mentions,
+        skill: expect.objectContaining({ name: 'how-i-work' }),
+      });
+      mockStore.getEntry.mockReturnValue({ data: { status: 'started' } });
+      await expect(start(mentions)).rejects.toThrow('already started');
+      expect(mockManager.prompt).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads the messages first in a deep start, and stops early when the user asks', async () => {
+      mockStore.getEntry.mockReturnValue({ data: { status: 'choosing' } });
+      const sources = [{ rid: 'R', link: 'https://x/', messages: 9 }];
+      jest
+        .mocked(readOwnMessages)
+        .mockImplementationOnce(async ({ signal, onProgress }) => {
+          onProgress(9);
+          expect(mockManager.prompt).not.toHaveBeenCalled();
+          await handlerOf<(event: unknown, id: string) => Promise<void>>(
+            'agent/stop-about-user-reading'
+          )(null, 'c1');
+          expect(signal.aborted).toBe(true);
+          return { text: 'All messages', shortText: '', sources };
+        });
+
+      await start([], true);
+
+      expect(mockManager.prompt).toHaveBeenCalledWith(
+        'c1',
+        expect.objectContaining({
+          added: expect.objectContaining({ text: 'All messages' }),
+        })
+      );
+      expect(mockManager.putSources).toHaveBeenCalledWith('c1', sources);
+      expect(shownStatuses()).toEqual(['reading', 'reading', 'started']);
+    });
+
+    it('keeps the agent free for a deep reading', async () => {
+      mockStore.getEntry.mockReturnValue({ data: { status: 'choosing' } });
+      mockManager.isAnswering.mockReturnValueOnce(true);
+      await expect(start([], true)).rejects.toThrow('still answering');
+      expect(readOwnMessages).not.toHaveBeenCalled();
+
+      jest.mocked(readOwnMessages).mockImplementationOnce(async () => {
+        await expect(
+          handlerOf<(...args: unknown[]) => Promise<unknown>>('agent/prompt')(
+            null,
+            'c1',
+            { text: 'Hi' }
+          )
+        ).resolves.toMatchObject({ ok: false });
+        return { text: 'All', shortText: 'All', sources: [] };
+      });
+      await start([], true);
+      expect(mockManager.prompt).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['in the same conversation', undefined, 'c1'],
+      ['in a new one after the first', { data: { status: 'started' } }, 'new'],
+    ])(
+      'asks for the rooms when the user types the command, %s',
+      async (_, entry, id) => {
+        mockStore.getEntry.mockReturnValue(entry);
+
+        await expect(
+          handlerOf<(...args: unknown[]) => Promise<unknown>>('agent/prompt')(
+            null,
+            'c1',
+            { text: '/how-i-work ' }
+          )
+        ).resolves.toEqual({ ok: true });
+        expect(mockManager.putAboutUserRooms).toHaveBeenCalledWith(
+          id,
+          expect.objectContaining({ status: 'choosing' })
+        );
+        expect(mockManager.prompt).not.toHaveBeenCalled();
+      }
+    );
+
+    const type = (input: object) =>
+      handlerOf<(...args: unknown[]) => Promise<unknown>>('agent/prompt')(
+        null,
+        'c1',
+        { text: '/how-i-work', ...input }
+      );
+
+    it('leaves the question that still waits in the conversation', async () => {
+      mockStore.getEntry.mockReturnValue({ data: { status: 'choosing' } });
+
+      await expect(type({})).resolves.toEqual({ ok: true });
+      expect(mockStore.createConversation).not.toHaveBeenCalled();
+      expect(mockManager.putAboutUserRooms).not.toHaveBeenCalled();
+    });
+
+    it('asks in a new conversation when messages followed the question', async () => {
+      mockStore.getEntry.mockReturnValue({ data: { status: 'choosing' } });
+      mockStore.listEntries.mockReturnValueOnce([{}, {}] as never);
+
+      await type({});
+      expect(mockManager.putAboutUserRooms).toHaveBeenCalledWith(
+        'new',
+        expect.objectContaining({ status: 'choosing' })
+      );
+    });
+
+    it('asks again with the agent of the conversation, not the default one', async () => {
+      mockStore.getEntry.mockReturnValue({ data: { status: 'started' } });
+      mockStore.getConversation.mockReturnValueOnce({
+        ...mockStore.getConversation('c1'),
+        agent: 'codex',
+      } as never);
+
+      await type({});
+      expect(mockStore.createConversation).toHaveBeenCalledWith(
+        expect.objectContaining({ agent: 'codex' })
+      );
+    });
+
+    it.each([
+      { links: ['https://chat.example.com/channel/general'] },
+      { images: [{ mimeType: 'image/png', data: 'AA==' }] },
+    ])(
+      'gives the agent what the user attached to the command: %j',
+      async (attached) => {
+        mockStore.getEntry.mockReturnValue(undefined);
+
+        await type(attached);
+        expect(mockManager.prompt).toHaveBeenCalledWith(
+          'c1',
+          expect.objectContaining(attached)
+        );
+      }
+    );
+
+    it('searches with the name that the user has in the workspace', async () => {
+      mockStore.getEntry.mockReturnValue({ data: { status: 'choosing' } });
+      jest
+        .mocked(readOwnMessages)
+        .mockImplementationOnce(async ({ getCredentials }) => {
+          expect(await getCredentials()).toMatchObject({ username: 'jo+test' });
+          return null;
+        });
+
+      await start([]);
+      expect(readOwnMessages).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads no more and starts nothing after the user turns the agent off', async () => {
+      mockStore.getEntry.mockReturnValue({ data: { status: 'choosing' } });
+      jest
+        .mocked(readOwnMessages)
+        .mockImplementationOnce(async ({ getCredentials }) => {
+          mockIsEnabled.mockReturnValue(false);
+          await expect(getCredentials()).rejects.toThrow('Developer Mode');
+          return { text: 'All', shortText: 'All', sources: [] };
+        });
+
+      try {
+        await expect(start([], true)).rejects.toThrow('Developer Mode');
+      } finally {
+        mockIsEnabled.mockReturnValue(true);
+      }
+      expect(mockManager.prompt).not.toHaveBeenCalled();
+    });
+
+    it('lets the agent search when the last year is empty, and asks again after a stop', async () => {
+      mockStore.getEntry.mockReturnValue({ data: { status: 'choosing' } });
+      jest.mocked(readOwnMessages).mockResolvedValueOnce(null);
+      await start([], true);
+      expect(mockManager.prompt).toHaveBeenCalledTimes(1);
+      expect(mockManager.putSources).not.toHaveBeenCalled();
+
+      mockManager.prompt.mockClear();
+      mockManager.putAboutUserRooms.mockClear();
+      jest.mocked(readOwnMessages).mockImplementationOnce(async () => {
+        await handlerOf<(event: unknown, id: string) => Promise<void>>(
+          'agent/stop-about-user-reading'
+        )(null, 'c1');
+        return null;
+      });
+      await start([], true);
+      expect(mockManager.prompt).not.toHaveBeenCalled();
+      expect(shownStatuses()).toEqual(['reading', 'choosing']);
+    });
+
+    it('asks again when a deep reading fails', async () => {
+      mockStore.getEntry.mockReturnValue({ data: { status: 'choosing' } });
+      jest
+        .mocked(readOwnMessages)
+        .mockRejectedValueOnce(new Error('Logged out'));
+
+      await expect(start([], true)).rejects.toThrow('Logged out');
+      expect(shownStatuses()).toEqual(['reading', 'choosing']);
+      expect(mockManager.prompt).not.toHaveBeenCalled();
+    });
+
+    it('leaves the prompt in the composer when the agent has no access yet', async () => {
+      agentCredentials = undefined;
+
+      await write();
+
+      expect(mockStore.createConversation).not.toHaveBeenCalled();
+      expect(mockManager.prompt).not.toHaveBeenCalled();
+      expect(handOffToAgent).toHaveBeenCalledWith({
+        workspaceUrl: 'https://other.example.org/',
+        links: [],
+        prompt: '/how-i-work',
+      });
+    });
   });
 
   it('refuses a view logged in as another user', async () => {

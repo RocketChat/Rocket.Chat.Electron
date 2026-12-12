@@ -243,15 +243,32 @@ export const AgentSection = () => {
           label={t('settings.options.agentAboutUser.title')}
           description={t('settings.options.agentAboutUser.description')}
         >
-          <Box display='flex' width='full'>
-            <SettingText
-              id={aboutUserId}
-              rows={4}
-              maxLength={MAX_ABOUT_USER_LENGTH}
-              value={settings.aboutUser ?? ''}
-              placeholder={t('settings.options.agentAboutUser.placeholder')}
-              onChange={(value) => change({ aboutUser: value })}
-            />
+          <Box display='flex' flexDirection='column' gap={8} width='full'>
+            <Box display='flex'>
+              <SettingText
+                id={aboutUserId}
+                rows={4}
+                maxLength={MAX_ABOUT_USER_LENGTH}
+                value={settings.aboutUser ?? ''}
+                placeholder={t('settings.options.agentAboutUser.placeholder')}
+                onChange={(value) => change({ aboutUser: value })}
+              />
+            </Box>
+            <Box>
+              <Button
+                variant='secondary'
+                size='small'
+                icon='stars'
+                onClick={() => {
+                  invoke('agent/write-about-user').catch(() => undefined);
+                }}
+              >
+                {t('settings.options.agentAboutUser.write')}
+              </Button>
+            </Box>
+            <Box fontScale='c1' color='hint'>
+              {t('settings.options.agentAboutUser.writeHint')}
+            </Box>
           </Box>
         </SettingField>
         <SettingField

@@ -145,6 +145,23 @@ type ChannelToArgsMap = {
   'agent/list-skills': (conversationId: string | null) => AgentSkill[];
   /** Shows the folder where the user keeps their own skills. */
   'agent/open-skills-folder': () => void;
+  /** Opens a conversation that writes "How I work" from the user's own messages. */
+  'agent/write-about-user': () => void;
+  /** Adds the rooms where the user wrote most to the question which ones the agent reads. */
+  'agent/load-about-user-rooms': (conversationId: string) => void;
+  /** Answers that question, the app reads the messages, up to a year of them with `isDeep`, and the agent starts. */
+  'agent/start-about-user': (
+    conversationId: string,
+    mentions: AgentMention[],
+    isDeep: boolean
+  ) => void;
+  /** Ends that reading early; the agent starts with the messages read so far. */
+  'agent/stop-about-user-reading': (conversationId: string) => void;
+  'agent/save-about-user': (
+    conversationId: string,
+    id: string,
+    text: string
+  ) => void;
   'agent/search-mentions': (
     workspaceUrl: string,
     kind: AgentMention['kind'],

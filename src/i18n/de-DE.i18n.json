@@ -569,7 +569,9 @@
       "agentAboutUser": {
         "title": "Wie ich arbeite",
         "description": "Was der Agent über dich wissen soll, zum Beispiel deine Rolle, wie du schreibst und was dir wichtig ist. Der Agent bekommt es am Anfang jeder neuen Unterhaltung.",
-        "placeholder": "Ich leite das Support-Team. Schreib kurze Nachrichten, ohne Anrede."
+        "placeholder": "Ich leite das Support-Team. Schreib kurze Nachrichten, ohne Anrede.",
+        "write": "Mit dem Agenten schreiben",
+        "writeHint": "Du wählst die Räume aus. Der Agent liest dort deine Nachrichten und schlägt einen Text vor, den du bearbeitest und speicherst."
       },
       "agentWorkingFolder": {
         "title": "Arbeitsordner",
@@ -1292,7 +1294,8 @@
         "readOther": "Daten des Arbeitsbereichs lesen: {{what}}",
         "sendMessage": "Eine Nachricht als Sie senden",
         "saveDraft": "Einen Entwurf speichern",
-        "proposeMessage": "Eine Nachricht vorschlagen"
+        "proposeMessage": "Eine Nachricht vorschlagen",
+        "proposeAboutUser": "Einen Text für „Wie ich arbeite“ vorschlagen"
       },
       "workedFor": "{{duration}} gearbeitet",
       "group": {
@@ -1401,7 +1404,8 @@
       "silent": "{{command}} ist beendet, und der Agent hat keinen Text zurückgegeben.",
       "dailyPriorities": "Was heute auf dich wartet und wer fragt",
       "incidentReview": "Zeitverlauf, Ursache und offene Punkte des Vorfalls in diesem Raum",
-      "weeklyUpdate": "Deine Arbeit der letzten sieben Tage, als Update für dein Team"
+      "weeklyUpdate": "Deine Arbeit der letzten sieben Tage, als Update für dein Team",
+      "howIWork": "Aus deinen Nachrichten lernen, wie du arbeitest, und es aufschreiben"
     },
     "brief": {
       "title": "Morgenüberblick, {{date}}"
@@ -1484,6 +1488,39 @@
       "keepBoth": "Beide behalten",
       "replace": "Ersetzen",
       "cancel": "Abbrechen"
+    },
+    "aboutUser": {
+      "hint": "Bearbeite ihn, wie du möchtest. Nach dem Speichern beginnt jede neue Unterhaltung damit.",
+      "replaces": "Beim Speichern wird dein jetziger Text ersetzt.",
+      "saved": "Gespeichert. Jede neue Unterhaltung beginnt damit.",
+      "save": "Speichern",
+      "failed": "Der Text wurde nicht gespeichert. Versuche es noch einmal.",
+      "sources": "Wo der Agent deine Nachrichten gelesen hat",
+      "sourcesHint": "Fehlt ein Raum oder eine Person, oder soll etwas nicht zählen? Sag es dem Agenten unten.",
+      "rooms": {
+        "title": "Welche Nachrichten soll der Agent lesen?",
+        "description": "Hier hast du in den letzten 30 Tagen geschrieben. Der Agent sucht in deiner Auswahl nach deinen Nachrichten und liest nichts, bevor du startest.",
+        "loading": "Räume, in denen du zuletzt geschrieben hast, werden gesucht…",
+        "none": "Keine Räume gefunden. Nenne die Räume im Nachrichtenfeld, zum Beispiel /how-i-work #general.",
+        "messages_one": "{{count}} Nachricht",
+        "messages_other": "{{count}} Nachrichten",
+        "many": "{{count}}+ Nachrichten",
+        "add": "Raum oder Person hinzufügen",
+        "start_one": "{{count}} Unterhaltung lesen",
+        "start_other": "{{count}} Unterhaltungen lesen",
+        "noMatch": "Kein anderer Raum, in dem du geschrieben hast, passt dazu.",
+        "loadFailed": "Die Räume wurden nicht geladen. Versuche es noch einmal oder nenne sie im Nachrichtenfeld, zum Beispiel /how-i-work #general.",
+        "retry": "Noch einmal versuchen",
+        "startFailed": "Der Agent ist nicht gestartet. Wenn er noch antwortet, warte, bis er fertig ist. Versuche es dann noch einmal.",
+        "deep": "Gründlich lesen",
+        "deepHint": "Liest deine Nachrichten in diesen Räumen aus bis zu einem Jahr, statt der neuesten 100 je Raum. Das kann mehrere Minuten dauern und verbraucht mehr vom Tarif deines Agenten.",
+        "reading": "Deine Nachrichten werden gelesen",
+        "readSoFar_one": "Bisher {{count}} Nachricht gelesen",
+        "readSoFar_other": "Bisher {{count}} Nachrichten gelesen",
+        "readingHint": "Der Workspace begrenzt, wie schnell die App lesen kann. Sie kann deshalb bis zu eine Minute pausieren. Du kannst in der Zwischenzeit etwas anderes tun.",
+        "useThese": "Anhalten und diese verwenden",
+        "stop": "Anhalten"
+      }
     }
   },
   "notifications": {

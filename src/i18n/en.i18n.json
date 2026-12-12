@@ -563,7 +563,9 @@
       "agentAboutUser": {
         "title": "How I work",
         "description": "What the agent should know about you, such as your role, how you write and what matters to you. It goes to the agent at the start of each new conversation.",
-        "placeholder": "I lead the support team. Write short messages, with no greeting."
+        "placeholder": "I lead the support team. Write short messages, with no greeting.",
+        "write": "Write it with the agent",
+        "writeHint": "You choose the rooms. The agent reads your messages there and suggests a text, which you edit and save."
       },
       "agentWorkingFolder": {
         "title": "Working folder",
@@ -1286,7 +1288,8 @@
         "readOther": "Read workspace data: {{what}}",
         "sendMessage": "Send a message as you",
         "saveDraft": "Save a draft",
-        "proposeMessage": "Propose a message"
+        "proposeMessage": "Propose a message",
+        "proposeAboutUser": "Suggest a text for How I work"
       },
       "workedFor": "Worked for {{duration}}",
       "group": {
@@ -1391,7 +1394,8 @@
       "silent": "{{command}} ended, and the agent gave no text back.",
       "dailyPriorities": "What waits for you today, and who asks",
       "incidentReview": "Timeline, cause and open items of the incident in this room",
-      "weeklyUpdate": "Your work of the last seven days, as an update for your team"
+      "weeklyUpdate": "Your work of the last seven days, as an update for your team",
+      "howIWork": "Learn how you work from your messages, and write it down"
     },
     "brief": {
       "title": "Morning brief, {{date}}"
@@ -1474,6 +1478,39 @@
       "keepBoth": "Keep both",
       "replace": "Replace it",
       "cancel": "Cancel"
+    },
+    "aboutUser": {
+      "hint": "Edit it as you like. Each new conversation starts with it after you save.",
+      "replaces": "Saving replaces the text you have now.",
+      "saved": "Saved. Each new conversation starts with it.",
+      "save": "Save",
+      "failed": "The text was not saved. Try again.",
+      "sources": "Where it read your messages",
+      "sourcesHint": "Is a room or a person missing, or should one not count? Tell the agent below.",
+      "rooms": {
+        "title": "Which messages should the agent read?",
+        "description": "You wrote here in the last 30 days. The agent looks for your messages in what you choose, and reads nothing before you start.",
+        "loading": "Looking for the rooms where you wrote lately…",
+        "none": "No rooms found. Name the rooms in the message field instead, for example /how-i-work #general.",
+        "messages_one": "{{count}} message",
+        "messages_other": "{{count}} messages",
+        "many": "{{count}}+ messages",
+        "add": "Add a room or a person",
+        "start_one": "Read {{count}} conversation",
+        "start_other": "Read {{count}} conversations",
+        "noMatch": "No other room where you wrote matches.",
+        "loadFailed": "The rooms did not load. Try again, or name them in the message field, for example /how-i-work #general.",
+        "retry": "Try again",
+        "startFailed": "The agent did not start. If it is still answering, wait until it ends. Then try again.",
+        "deep": "Read deeply",
+        "deepHint": "Reads up to a year of your messages in these rooms, instead of the latest 100 in each. It can take several minutes and uses more of your agent's plan.",
+        "reading": "Reading your messages",
+        "readSoFar_one": "{{count}} message read so far",
+        "readSoFar_other": "{{count}} messages read so far",
+        "readingHint": "The workspace limits how fast the app can read, so it can pause for up to a minute. You can do other things in the meantime.",
+        "useThese": "Stop and use these",
+        "stop": "Stop"
+      }
     }
   },
   "notifications": {

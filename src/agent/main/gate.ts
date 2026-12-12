@@ -1195,16 +1195,19 @@ export const createGate = ({
     }
   };
   const sources = (): AgentSource[] => {
-    const names = new Map(
+    const byLink = new Map(
       [...rooms.values()].map((room) => [
         roomLink(workspaceUrl, room),
-        room.t === 'd' ? undefined : room.fname || room.name,
+        {
+          rid: room._id,
+          name: room.t === 'd' ? undefined : room.fname || room.name,
+        },
       ])
     );
     return [...readMessages]
       .map(([room, links]) => ({
         link: links.size === 1 ? [...links][0] : room,
-        name: names.get(room),
+        ...byLink.get(room),
         messages: links.size,
       }))
       .sort((a, b) => b.messages - a.messages);

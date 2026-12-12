@@ -365,7 +365,7 @@ describe('openAgentStore', () => {
     }
   });
 
-  it('cancels the questions that still waited when the app stopped', () => {
+  it('ends what still waited when the app stopped', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'agent-store-'));
     const file = path.join(dir, 'agent.db');
     try {
@@ -375,13 +375,14 @@ describe('openAgentStore', () => {
         title: 'Quit while asking',
         agent: 'claude',
       });
-      for (const [ref, status] of [
-        ['permission:waiting', 'waiting'],
-        ['permission:answered', 'allow_once'],
-      ]) {
+      for (const [ref, status, kind] of [
+        ['permission:waiting', 'waiting', 'permission'],
+        ['permission:answered', 'allow_once', 'permission'],
+        ['about-user-rooms', 'reading', 'aboutUserRooms'],
+      ] as const) {
         store.putEntry({
           conversationId: conversation.id,
-          kind: 'permission',
+          kind,
           ref,
           text: 'Run ls',
           data: { status, options: [] },
@@ -398,6 +399,7 @@ describe('openAgentStore', () => {
       ).toEqual([
         ['permission:waiting', 'cancelled'],
         ['permission:answered', 'allow_once'],
+        ['about-user-rooms', 'choosing'],
       ]);
       reopened.close();
     } finally {

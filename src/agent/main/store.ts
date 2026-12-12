@@ -40,6 +40,8 @@ export type EntryKind =
   | 'tool'
   | 'permission'
   | 'proposal'
+  | 'aboutUser'
+  | 'aboutUserRooms'
   | 'sources'
   | 'error';
 
@@ -241,6 +243,11 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
   db.exec(
     `UPDATE entries SET data = json_set(data, '$.status', 'failed', '$.error', 'The app closed before it finished. Try again.')
      WHERE kind = 'proposal' AND json_extract(data, '$.status') IN ('sending', 'saving')`
+  );
+  // A reading of the user's messages that the app quit during starts again from the choice.
+  db.exec(
+    `UPDATE entries SET data = json_set(data, '$.status', 'choosing')
+     WHERE kind = 'aboutUserRooms' AND json_extract(data, '$.status') = 'reading'`
   );
 
   const touch = db.prepare(

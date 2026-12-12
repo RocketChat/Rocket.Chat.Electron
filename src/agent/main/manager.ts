@@ -23,13 +23,22 @@ import type {
   AgentSettings,
   AgentSkill,
   AgentDraftMode,
+  AgentAboutUser,
+  AgentAboutUserRooms,
+  AgentSource,
   AgentProposal,
 } from '../common';
 import {
   ASKS_BEFORE_TOOLS,
   DEFAULT_AGENT_SETTINGS,
+  MAX_ABOUT_USER_LENGTH,
   PROVIDER_RUNTIME_MODES,
 } from '../common';
+import {
+  ABOUT_USER_ROOMS_REF,
+  createAboutUserTools,
+  usedSources,
+} from './aboutUser';
 import type { WorkspaceAuth } from './auth';
 import type { CodeFolder } from './codeFolders';
 import { resolveCodeFolders } from './codeFolders';
@@ -303,6 +312,7 @@ export const createAgentManager = ({
   getAccountUser = async () => null,
   getRoomName = async () => null,
   getLocalTools = () => undefined,
+  saveAboutUser = () => undefined,
   draftView = {
     shows: () => false,
     leaveRoom: async () => false,
@@ -333,6 +343,8 @@ export const createAgentManager = ({
   ) => Promise<string | null>;
   /** Tools of the app that the agent can use besides the workspace, such as the To-do list. */
   getLocalTools?: (workspaceUrl: string) => LocalTools | undefined;
+  /** Saves the text that the user accepted as "How I work". */
+  saveAboutUser?: (text: string) => void;
   /** The workspace view, which shows a draft only in a composer that opens after the save. */
   draftView?: DraftView;
 }) => {
@@ -455,6 +467,27 @@ export const createAgentManager = ({
       data: proposal,
       mode: 'replace',
     });
+
+  const putAboutUser = (
+    conversationId: string,
+    id: string,
+    about: AgentAboutUser
+  ) =>
+    record(conversationId, {
+      kind: 'aboutUser',
+      ref: `about-user:${id}`,
+      text: about.text,
+      data: about,
+      mode: 'replace',
+    });
+
+  /** The rooms that the finished turns of a conversation read, the last turn first. */
+  const earlierSources = (conversationId: string) =>
+    store
+      .listEntries(conversationId)
+      .filter(({ kind }) => kind === 'sources')
+      .reverse()
+      .flatMap(({ data }) => (data as { sources: AgentSource[] }).sources);
 
   // Only the user acts on a proposal, once, with the account the conversation belongs to.
   const actOnProposal = async (
@@ -610,7 +643,20 @@ export const createAgentManager = ({
             })
           ),
         localTools: withTools(
-          getLocalTools(conversation.workspaceUrl),
+          withTools(
+            getLocalTools(conversation.workspaceUrl),
+            createAboutUserTools((id, text, roomIds) =>
+              putAboutUser(conversationId, id, {
+                status: 'proposed',
+                text,
+                sources: usedSources(
+                  roomIds,
+                  workspaceGate.sources(),
+                  earlierSources(conversationId)
+                ),
+              })
+            )
+          ),
           createMessageTools({
             credentials: checkAccount,
             // Read at each call, so a tool turned off stops at once.
@@ -994,7 +1040,11 @@ export const createAgentManager = ({
               } catch (error) {
                 // The session keeps the results that did not fit: it is shortened, and the
                 // same message runs again in it.
-                if (agentErrorKind(error) !== 'tooLong' || !(await compact())) {
+                if (
+                  agentErrorKind(error) !== 'tooLong' ||
+                  // A text that the app added gets shorter by itself.
+                  !((await compact()) || input.added)
+                ) {
                   throw error;
                 }
                 stopReason = await ask(true);
@@ -1177,6 +1227,7 @@ export const createAgentManager = ({
         if (retiring.delete(conversationId)) await close(conversationId);
       }
     },
+    isAnswering: (conversationId: string) => turns.has(conversationId),
     /** The options for the picker, with the user's choices, before or during a session. */
     getConfig: currentConfig,
     /** The agent's own commands, once one of its sessions has named them. */
@@ -1246,6 +1297,39 @@ export const createAgentManager = ({
         ...destination,
         text,
         messageId: newMessageId(),
+      });
+    },
+    /** Shows the question which rooms the agent reads for "How I work", or its answer. */
+    putAboutUserRooms: (conversationId: string, data: AgentAboutUserRooms) =>
+      record(conversationId, {
+        kind: 'aboutUserRooms',
+        ref: ABOUT_USER_ROOMS_REF,
+        text: '',
+        data,
+        mode: 'replace',
+      }),
+    /** Shows the rooms that the app read for the agent, and counts them as read. */
+    putSources: (conversationId: string, sources: AgentSource[]) =>
+      record(conversationId, {
+        kind: 'sources',
+        ref: `sources:${randomUUID()}`,
+        text: '',
+        data: { sources },
+        mode: 'replace',
+      }),
+    /** Saves a proposed "How I work" text, with the user's edits. */
+    saveAboutUser: (conversationId: string, id: string, text: string) => {
+      const entry = store.getEntry(conversationId, `about-user:${id}`);
+      if (entry?.kind !== 'aboutUser') {
+        throw new Error('This text is not in the conversation.');
+      }
+      const value = text.trim().slice(0, MAX_ABOUT_USER_LENGTH);
+      if (!value) throw new Error('The text is empty.');
+      saveAboutUser(value);
+      putAboutUser(conversationId, id, {
+        ...(entry.data as AgentAboutUser),
+        status: 'saved',
+        text: value,
       });
     },
     /** Sends a proposed message, with the user's edits, once. */

@@ -398,7 +398,9 @@
       "agentAboutUser": {
         "title": "Como eu trabalho",
         "description": "O que o agente deve saber sobre você, como a sua função, como você escreve e o que é importante para você. O agente recebe isso no início de cada nova conversa.",
-        "placeholder": "Eu lidero a equipe de suporte. Escreva mensagens curtas, sem saudação."
+        "placeholder": "Eu lidero a equipe de suporte. Escreva mensagens curtas, sem saudação.",
+        "write": "Escrever com o agente",
+        "writeHint": "Você escolhe as salas. O agente lê as suas mensagens nelas e sugere um texto, que você edita e salva."
       },
       "agentWorkingFolder": {
         "title": "Pasta de trabalho",
@@ -911,7 +913,8 @@
         "readOther": "Ler dados do workspace: {{what}}",
         "sendMessage": "Enviar uma mensagem como você",
         "saveDraft": "Salvar um rascunho",
-        "proposeMessage": "Propor uma mensagem"
+        "proposeMessage": "Propor uma mensagem",
+        "proposeAboutUser": "Sugerir um texto para Como eu trabalho"
       },
       "workedFor": "Trabalhou por {{duration}}",
       "group": {
@@ -1024,7 +1027,8 @@
       "silent": "{{command}} terminou, e o agente não devolveu nenhum texto.",
       "dailyPriorities": "O que espera por você hoje e quem está pedindo",
       "incidentReview": "Linha do tempo, causa e pendências do incidente nesta sala",
-      "weeklyUpdate": "O seu trabalho dos últimos sete dias, como um resumo para a equipe"
+      "weeklyUpdate": "O seu trabalho dos últimos sete dias, como um resumo para a equipe",
+      "howIWork": "Aprender como você trabalha com as suas mensagens e escrever isso"
     },
     "brief": {
       "title": "Resumo da manhã, {{date}}"
@@ -1107,6 +1111,42 @@
       "keepBoth": "Manter os dois",
       "replace": "Substituir",
       "cancel": "Cancelar"
+    },
+    "aboutUser": {
+      "hint": "Edite como quiser. Depois de salvar, cada nova conversa começa com ele.",
+      "replaces": "Salvar substitui o texto que você tem agora.",
+      "saved": "Salvo. Cada nova conversa começa com ele.",
+      "save": "Salvar",
+      "failed": "O texto não foi salvo. Tente de novo.",
+      "sources": "Onde ele leu as suas mensagens",
+      "sourcesHint": "Falta alguma sala ou pessoa, ou alguma não deve contar? Diga ao agente abaixo.",
+      "rooms": {
+        "title": "Quais mensagens o agente deve ler?",
+        "description": "Você escreveu aqui nos últimos 30 dias. O agente procura as suas mensagens no que você escolher e não lê nada antes de você começar.",
+        "loading": "Procurando as salas onde você escreveu por último…",
+        "none": "Nenhuma sala encontrada. Diga as salas no campo de mensagem, por exemplo /how-i-work #general.",
+        "messages_one": "{{count}} mensagem",
+        "messages_many": "{{count}} mensagens",
+        "messages_other": "{{count}} mensagens",
+        "many": "{{count}}+ mensagens",
+        "add": "Adicionar uma sala ou pessoa",
+        "start_one": "Ler {{count}} conversa",
+        "start_many": "Ler {{count}} conversas",
+        "start_other": "Ler {{count}} conversas",
+        "noMatch": "Nenhuma outra sala em que você escreveu corresponde.",
+        "loadFailed": "As salas não carregaram. Tente de novo ou diga as salas no campo de mensagem, por exemplo /how-i-work #general.",
+        "retry": "Tentar de novo",
+        "startFailed": "O agente não começou. Se ele ainda estiver respondendo, espere terminar. Depois, tente de novo.",
+        "deep": "Ler a fundo",
+        "deepHint": "Lê até um ano das suas mensagens nessas salas, em vez das 100 mais recentes de cada uma. Pode levar vários minutos e usa mais do plano do seu agente.",
+        "reading": "Lendo as suas mensagens",
+        "readSoFar_one": "{{count}} mensagem lida até agora",
+        "readSoFar_many": "{{count}} mensagens lidas até agora",
+        "readSoFar_other": "{{count}} mensagens lidas até agora",
+        "readingHint": "O workspace limita a velocidade de leitura do app, então ele pode pausar por até um minuto. Você pode fazer outras coisas enquanto isso.",
+        "useThese": "Parar e usar estas",
+        "stop": "Parar"
+      }
     }
   },
   "notifications": {

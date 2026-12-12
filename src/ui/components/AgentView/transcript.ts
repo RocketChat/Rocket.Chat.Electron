@@ -1,4 +1,5 @@
 import type {
+  AgentAboutUserRooms,
   AgentEntry,
   AgentEntryPatch as EntryPatch,
 } from '../../../agent/common';
@@ -180,6 +181,11 @@ const withoutErrorEcho = (entries: AgentEntry[]) => {
   );
 };
 
+// The prompt after it names the rooms that the user chose.
+const isAnsweredRooms = ({ kind, data }: AgentEntry) =>
+  kind === 'aboutUserRooms' &&
+  (data as AgentAboutUserRooms).status === 'started';
+
 /** Folds each finished turn's work into one "Worked for" item above its answer; the running turn shows its tool runs. */
 export const foldTurns = (
   entries: AgentEntry[],
@@ -187,6 +193,7 @@ export const foldTurns = (
 ): TranscriptItem[] => {
   const turns: AgentEntry[][] = [];
   for (const entry of entries) {
+    if (isAnsweredRooms(entry)) continue;
     if (entry.kind === 'user' || turns.length === 0) turns.push([]);
     turns[turns.length - 1].push(entry);
   }

@@ -23,6 +23,7 @@ import { dispatch, listen, select, watch } from '../../store';
 import { isTodosEnabled } from '../../todos/main';
 import { todoToolsFor } from '../../todos/main/agentTools';
 import type {
+  AgentAboutUserRooms,
   AgentActivity,
   AgentCredentials,
   AgentMessageTools,
@@ -43,6 +44,9 @@ import {
   parseWorkspaceLink,
   viewLinkOf,
 } from '../common';
+import { ABOUT_USER_PROMPT, ABOUT_USER_ROOMS_REF } from './aboutUser';
+import { readOwnMessages } from './aboutUserMessages';
+import { loadWrittenRooms } from './aboutUserRooms';
 import type { AgentTurnNotice } from './activity';
 import {
   nextAgentActivity,
@@ -292,6 +296,7 @@ const UNREAD_KEY = 'unreadConversations';
 const RECENT_SKILLS_KEY = 'recentSkills';
 const LAST_BRIEF_KEY = 'lastDailyBrief';
 const BRIEF_CHECK_MS = 60_000;
+const ROOMS_LIST_MAX_AGE_MS = 3_600_000;
 
 const publishActivity = (next: AgentActivity) => {
   if (next === activity) return;
@@ -419,6 +424,8 @@ const getManager = () => {
     draftView,
     getLocalTools: (workspaceUrl) =>
       isTodosEnabled() ? todoToolsFor(workspaceUrl) : undefined,
+    saveAboutUser: (aboutUser) =>
+      dispatch({ type: AGENT_SETTINGS_CHANGED, payload: { aboutUser } }),
     emit: (event) => {
       if (isQuitting) return;
       if (event.type === 'status') {
@@ -476,6 +483,105 @@ const startDueBrief = async () => {
   } finally {
     isStartingBrief = false;
   }
+};
+
+const isWaitingForRooms = (conversationId: string) => {
+  const data = getStore().getEntry(conversationId, ABOUT_USER_ROOMS_REF)
+    ?.data as AgentAboutUserRooms | undefined;
+  return (
+    !!data &&
+    data.status !== 'started' &&
+    getStore().listEntries(conversationId).length === 1
+  );
+};
+
+/** The readings of the user's messages in progress; an abort ends one early. */
+const aboutUserReadings = new Map<string, AbortController>();
+
+// A workspace that does not answer must not keep the user waiting.
+const fetchInTime: typeof fetch = (url, init) =>
+  fetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
+
+/**
+ * Opens a conversation that asks which of the user's messages the agent reads, and then writes
+ * "How I work" with them; one that still waits for the answer opens again. When it cannot start
+ * yet, for example with no access to the workspace, the panel opens with the prompt in the
+ * composer and shows what is missing. It takes the `preferred` agent when that one is ready.
+ */
+const writeAboutUser = async (preferred?: AgentProvider) => {
+  const {
+    servers,
+    currentView,
+    agentSettings: settings,
+  } = select(({ servers, currentView, agentSettings }) => ({
+    servers,
+    currentView,
+    agentSettings,
+  }));
+  const shownUrl = typeof currentView === 'object' ? currentView.url : null;
+  const shown = servers.find(({ url }) => url === shownUrl);
+  const workspaceUrl = (
+    [shown, ...servers].find((server) => server?.agentCredentials?.oauth) ??
+    shown ??
+    servers[0]
+  )?.url;
+  if (!workspaceUrl) return;
+  try {
+    const [{ userId }, statuses] = await Promise.all([
+      readCredentials(workspaceUrl),
+      providerStatuses(settings.providers),
+    ]);
+    const agent = [
+      preferred ?? settings.defaultProvider,
+      settings.defaultProvider,
+      ...AGENT_PROVIDERS,
+    ].find((name) =>
+      statuses.some(
+        ({ provider, state }) => provider === name && state === 'ready'
+      )
+    );
+    if (!agent) throw new Error('No agent is ready.');
+    const waiting = getStore()
+      .listUserConversations(workspaceUrl, userId)
+      .find(
+        (conversation) =>
+          conversation.agent === agent && isWaitingForRooms(conversation.id)
+      );
+    const { id } =
+      waiting ??
+      getStore().createConversation({
+        workspaceUrl,
+        userId,
+        title: i18next.t('settings.options.agentAboutUser.title'),
+        agent,
+      });
+    // Rooms listed a while ago are looked up again.
+    if (!waiting || Date.now() - waiting.updatedAt > ROOMS_LIST_MAX_AGE_MS) {
+      getManager().putAboutUserRooms(id, { status: 'choosing', workspaceUrl });
+    }
+    sendToViews('agent/event', { type: 'updated', conversationId: id });
+    handOffToAgent({ workspaceUrl, links: [], conversationId: id });
+  } catch (error) {
+    loggers.ui.debug('"How I work" waits for the user:', error);
+    handOffToAgent({ workspaceUrl, links: [], prompt: ABOUT_USER_PROMPT });
+  }
+};
+
+/** The user's own name in the workspace, which their messages are searched with. */
+const usernameOf = async (
+  credentials: Parameters<typeof fetchAccountUser>[0]
+) =>
+  (await fetchAccountUser(credentials, fetchInTime).catch(() => null))
+    ?.username;
+
+const readAboutUserRooms = async (conversationId: string) => {
+  const { credentials } = await requireOwnConversation(conversationId);
+  const data = getStore().getEntry(conversationId, ABOUT_USER_ROOMS_REF)
+    ?.data as AgentAboutUserRooms | undefined;
+  if (data?.status !== 'choosing') {
+    throw new Error('The agent already started.');
+  }
+  return { credentials, data };
 };
 
 /** Starts a turn, and rejects when it cannot start; the conversation shows what happens later. */
@@ -881,6 +987,9 @@ export const setupAgent = () => {
     let workspaceUrl: string;
     let agent: AgentProvider;
     try {
+      if (aboutUserReadings.has(conversationId)) {
+        throw new Error('The app is still reading your messages.');
+      }
       ({
         conversation: { workspaceUrl, agent },
       } = await requireOwnConversation(conversationId));
@@ -914,6 +1023,24 @@ export const setupAgent = () => {
       );
     }
     try {
+      if (
+        input.text.trim() === ABOUT_USER_PROMPT &&
+        !input.links?.length &&
+        !input.images?.length &&
+        !getManager().isAnswering(conversationId)
+      ) {
+        // Typed alone, it asks for the rooms first, as the button in the settings does.
+        if (!getStore().getEntry(conversationId, ABOUT_USER_ROOMS_REF)) {
+          getManager().putAboutUserRooms(conversationId, {
+            status: 'choosing',
+            workspaceUrl,
+          });
+        } else if (!isWaitingForRooms(conversationId)) {
+          // The question keeps its place, which can be far up, so a new conversation asks it.
+          await writeAboutUser(agent);
+        }
+        return { ok: true as const };
+      }
       await startTurn(conversationId, { ...input, view, skill });
       return { ok: true as const };
     } catch (error) {
@@ -1124,6 +1251,105 @@ export const setupAgent = () => {
     requireEnabled();
     await requireOwnConversation(conversationId);
     await getManager().proposeText(conversationId, roomId, text);
+  });
+
+  handle('agent/write-about-user', async () => {
+    requireEnabled();
+    await writeAboutUser();
+  });
+
+  handle('agent/load-about-user-rooms', async (_, conversationId) => {
+    requireEnabled();
+    const { credentials, data } = await readAboutUserRooms(conversationId);
+    const username = await usernameOf(credentials);
+    const written = await loadWrittenRooms(
+      { ...credentials, username },
+      fetchInTime
+    );
+    // The user can have started while the list loaded.
+    await readAboutUserRooms(conversationId);
+    getManager().putAboutUserRooms(conversationId, {
+      ...data,
+      ...written,
+    });
+  });
+
+  handle(
+    'agent/start-about-user',
+    async (_, conversationId, mentions, isDeep) => {
+      requireEnabled();
+      const { data, credentials } = await readAboutUserRooms(conversationId);
+      // The reading can take minutes, so a start that the agent would refuse fails before it.
+      if (getManager().isAnswering(conversationId)) {
+        throw new Error('The agent is still answering in this conversation.');
+      }
+      const { workspaceUrl } = data;
+      const reading = new AbortController();
+      aboutUserReadings.set(conversationId, reading);
+      // Without the lists, which can be long; the card asks for them again when it needs them.
+      const showProgress = (messages: number) =>
+        getManager().putAboutUserRooms(conversationId, {
+          status: 'reading',
+          workspaceUrl,
+          messages,
+        });
+      showProgress(0);
+      try {
+        const username = await usernameOf(credentials);
+        const read = await readOwnMessages({
+          mentions,
+          isDeep,
+          getCredentials: async () => {
+            // The user can turn the agent off while the app reads.
+            requireEnabled();
+            const own = await requireOwnConversation(conversationId);
+            return { ...own.credentials, username };
+          },
+          onProgress: showProgress,
+          signal: reading.signal,
+          fetchImpl: fetchInTime,
+        });
+        if (!read && reading.signal.aborted) {
+          getManager().putAboutUserRooms(conversationId, data);
+          return;
+        }
+        const skill = await skillOf(ABOUT_USER_PROMPT, skillsFolder());
+        const names = mentions.map((mention) =>
+          mention.kind === 'user' ? `@${mention.username}` : `#${mention.name}`
+        );
+        requireEnabled();
+        // When the app found nothing, the agent looks by itself, also in older messages.
+        await startTurn(conversationId, {
+          text: `${ABOUT_USER_PROMPT} ${names.join(', ')}`,
+          mentions,
+          skill,
+          ...(read && { added: read }),
+        });
+        getManager().putAboutUserRooms(conversationId, {
+          status: 'started',
+          workspaceUrl,
+        });
+        if (read) getManager().putSources(conversationId, read.sources);
+      } catch (error) {
+        // The user can have deleted the conversation while the app read.
+        if (getStore().getConversation(conversationId)) {
+          getManager().putAboutUserRooms(conversationId, data);
+        }
+        throw error;
+      } finally {
+        aboutUserReadings.delete(conversationId);
+      }
+    }
+  );
+
+  handle('agent/stop-about-user-reading', async (_, conversationId) => {
+    aboutUserReadings.get(conversationId)?.abort();
+  });
+
+  handle('agent/save-about-user', async (_, conversationId, id, text) => {
+    requireEnabled();
+    await requireOwnConversation(conversationId);
+    getManager().saveAboutUser(conversationId, id, text);
   });
 
   handle('agent/send-proposal', async (_, conversationId, proposalId, text) => {

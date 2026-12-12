@@ -227,11 +227,14 @@ export type AgentEntryKind =
   | 'tool'
   | 'permission'
   | 'proposal'
+  | 'aboutUser'
+  | 'aboutUserRooms'
   | 'sources'
   | 'error';
 
 /** A room whose messages the agent read for an answer. */
 export type AgentSource = {
+  rid?: string;
   /** Opens the room, or the message when the agent read only one. */
   link: string;
   /** The name that the user reads; a direct message has none. */
@@ -256,6 +259,34 @@ export type AgentProposal = {
   error?: string;
   /** Set when the agent sent the message or saved the draft by itself. */
   byAgent?: boolean;
+};
+
+/** A room or a direct message where the user wrote; `messages` is null when it could not be counted. */
+export type AgentWrittenRoom = {
+  mention: AgentMention;
+  messages: number | null;
+  /** The count stopped at the limit of a search. */
+  hasMore?: boolean;
+};
+
+/** The question which rooms the agent reads for "How I work"; the agent starts after the answer. */
+export type AgentAboutUserRooms = {
+  status: 'choosing' | 'reading' | 'started';
+  workspaceUrl: string;
+  /** How many messages the app read so far, while it reads. */
+  messages?: number;
+  /** Where the user wrote most; absent until the app looked. */
+  rooms?: AgentWrittenRoom[];
+  /** The other rooms where the user ever wrote, which they can add. */
+  others?: AgentMention[];
+};
+
+/** A text the agent wrote for "How I work"; only the user saves it. */
+export type AgentAboutUser = {
+  status: 'proposed' | 'saved';
+  text: string;
+  /** The rooms behind the text: the agent names them, and the app keeps those that it read. */
+  sources: AgentSource[];
 };
 
 /** How a draft treats the draft that the room already has. */

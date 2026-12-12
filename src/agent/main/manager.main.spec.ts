@@ -231,6 +231,10 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
       }
       if (text.startsWith('/quiet')) return reply({ stopReason: 'end_turn' });
       // Like the Claude adapter: a compaction leaves a short summary in the session.
+      if (text.includes('no-compact')) globalThis.cannotCompact = true;
+      if (text === '/compact' && globalThis.cannotCompact) {
+        return send({ jsonrpc: '2.0', id: message.id, error: { code: -32603, message: 'Nothing to compact' } });
+      }
       if (text === '/compact') {
         update(message.params.sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Compacted' } });
         update(message.params.sessionId, { sessionUpdate: 'usage_update', used: 10000, size: 200000 });
@@ -305,8 +309,10 @@ describe('createAgentManager', () => {
       crashOnOption = false,
       getAccountUser,
       getRoomName,
+      saveAboutUser,
       onCommand,
     }: {
+      saveAboutUser?: (text: string) => void;
       onCommand?: (unattended?: boolean) => void;
       modes?: (mode: AgentRuntimeMode) => AcpModes;
       noModes?: boolean;
@@ -349,6 +355,7 @@ describe('createAgentManager', () => {
       getSettings: settings && (() => settings),
       getAccountUser,
       getRoomName,
+      saveAboutUser,
     });
     return { store, manager };
   };
@@ -786,6 +793,39 @@ describe('createAgentManager', () => {
     }
   });
 
+  it('saves a proposed "How I work" text only as the user left it', async () => {
+    const saveAboutUser = jest.fn();
+    const sources = [{ link: `${WORKSPACE}channel/support`, messages: 30 }];
+    const { store, manager } = setup(undefined, { saveAboutUser });
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'How I work',
+      agent: 'claude',
+    });
+    store.putEntry({
+      conversationId: id,
+      kind: 'aboutUser',
+      ref: 'about-user:A1',
+      text: 'I lead support.',
+      data: { status: 'proposed', text: 'I lead support.', sources },
+    });
+
+    expect(() => manager.saveAboutUser(id, 'missing', 'Mine')).toThrow(
+      'not in the conversation'
+    );
+    expect(() => manager.saveAboutUser(id, 'A1', '  ')).toThrow('empty');
+    expect(saveAboutUser).not.toHaveBeenCalled();
+
+    manager.saveAboutUser(id, 'A1', ' I lead the support team. ');
+
+    expect(saveAboutUser.mock.calls).toEqual([['I lead the support team.']]);
+    expect(store.getEntry(id, 'about-user:A1')?.data).toEqual({
+      status: 'saved',
+      text: 'I lead the support team.',
+      sources,
+    });
+  });
+
   describe('proposed messages', () => {
     const proposal = {
       status: 'proposed' as const,
@@ -1154,6 +1194,30 @@ describe('createAgentManager', () => {
           (event) => event.type === 'entry' && event.patch.kind === 'error'
         )
       ).toBe(false);
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it.each([
+    ['after a compaction', 'too-long'],
+    ['when the agent cannot compact', 'too-long no-compact'],
+  ])('gives a shorter text of the app to a small model %s', async (_, text) => {
+    const { store, manager } = setup();
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'How I work',
+      agent: 'claude',
+    });
+
+    try {
+      await expect(
+        manager.prompt(conversation.id, {
+          text: 'Learn from my messages',
+          added: { text, shortText: 'Only the latest' },
+        })
+      ).resolves.toBe('end_turn');
+      expect(promptTexts().pop()).toContain('Only the latest');
     } finally {
       await manager.closeAll();
     }

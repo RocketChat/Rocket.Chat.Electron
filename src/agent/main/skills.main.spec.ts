@@ -63,6 +63,7 @@ describe('readSkills', () => {
     const skills = await readSkills(path.join(folder, 'missing'));
     expect(skills.map(({ name }) => name)).toEqual([
       'daily-priorities',
+      'how-i-work',
       'incident-review',
       'weekly-update',
     ]);

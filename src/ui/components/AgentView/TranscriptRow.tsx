@@ -1,6 +1,8 @@
 import { memo } from 'react';
 
 import type { AgentEntry } from '../../../agent/common';
+import { AboutUserRoomsRow } from './AboutUserRoomsRow';
+import { AboutUserRow } from './AboutUserRow';
 import { AgentRow } from './AgentRow';
 import { ErrorRow } from './ErrorRow';
 import { PermissionRow } from './PermissionRow';
@@ -37,6 +39,12 @@ const TranscriptRowBody = ({
       return <ErrorRow entry={entry} />;
     case 'proposal':
       return <ProposalRow entry={entry} conversationId={conversationId} />;
+    case 'aboutUser':
+      return <AboutUserRow entry={entry} conversationId={conversationId} />;
+    case 'aboutUserRooms':
+      return (
+        <AboutUserRoomsRow entry={entry} conversationId={conversationId} />
+      );
     case 'sources':
       return <SourcesRow entry={entry} />;
     case 'permission':

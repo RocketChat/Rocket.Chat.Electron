@@ -640,8 +640,18 @@ describe('createGate', () => {
     await gate.handle(call('get_channels_list_joined'));
 
     expect(gate.sources()).toEqual([
-      { link: `${WORKSPACE}/group/x7Yz`, name: 'Release talk', messages: 2 },
-      { link: `${WORKSPACE}/direct/DM?msg=m3`, name: undefined, messages: 1 },
+      {
+        rid: 'TALK',
+        link: `${WORKSPACE}/group/x7Yz`,
+        name: 'Release talk',
+        messages: 2,
+      },
+      {
+        rid: 'DM',
+        link: `${WORKSPACE}/direct/DM?msg=m3`,
+        name: undefined,
+        messages: 1,
+      },
     ]);
     gate.startTurn();
     expect(gate.sources()).toEqual([]);

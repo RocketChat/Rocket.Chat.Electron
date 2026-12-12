@@ -247,6 +247,8 @@ export type PromptInput = {
   view?: AgentPromptView;
   /** The skill whose name starts the text; the main process sets it. */
   skill?: Pick<Skill, 'name' | 'instructions'>;
+  /** Text that the app adds for the agent, also shorter for a retry; the conversation does not show it. */
+  added?: { text: string; shortText: string };
 };
 
 // Claude refuses an image over 5 MB in base64; the composer scales larger ones down first.
@@ -311,7 +313,15 @@ const viewLine = (link: string, workspaceUrl: string) => {
 
 /** Builds the ACP prompt blocks for one user turn. */
 export const buildPrompt = (
-  { text, links = [], images = [], mentions = [], view, skill }: PromptInput,
+  {
+    text,
+    links = [],
+    images = [],
+    mentions = [],
+    view,
+    skill,
+    added,
+  }: PromptInput,
   {
     workspaceUrl,
     userId,
@@ -357,6 +367,7 @@ export const buildPrompt = (
           `Links:\n${links.map((link) => `- ${link}`).join('\n')}`,
         mentionLines.length > 0 && `Mentions:\n${mentionLines.join('\n')}`,
         view && viewLine(view.link, workspaceUrl),
+        retry ? added?.shortText : added?.text,
       ]
         .filter(Boolean)
         .join('\n\n'),

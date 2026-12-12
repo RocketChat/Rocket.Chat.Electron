@@ -3,7 +3,8 @@ import { chipForWorkspaceLink } from './workspaceLinks';
 /** The i18n key under `agent.tool.label` and its values, for a workspace tool call. */
 export type ToolLabel = { key: string; values?: Record<string, string> };
 
-const WORKSPACE_TOOL = /^(?:mcp__rocketchat__|rocketchat: )(\w+)$/;
+// As Claude Code, Codex and Grok title it. Older conversations hold the shorter server name.
+const WORKSPACE_TOOL = /^(?:mcp__)?rocketchat(?:_desktop)?(?:__|: )(\w+)$/;
 
 const parseInput = (input: string | undefined): Record<string, unknown> => {
   try {

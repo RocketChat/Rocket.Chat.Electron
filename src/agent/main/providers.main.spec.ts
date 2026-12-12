@@ -141,7 +141,7 @@ describe('opencodePermissions', () => {
     expect(effect(rules, 'edit')).toBe(edit);
     expect(effect(rules, 'read')).toBe(read);
     // The workspace tools go through the gate, which allows no write but a send.
-    expect(effect(rules, 'rocketchat_get_dm_messages')).toBe('allow');
+    expect(effect(rules, 'rocketchat_desktop_get_dm_messages')).toBe('allow');
   });
 
   it.each([
@@ -151,8 +151,8 @@ describe('opencodePermissions', () => {
     ['full-access', 'allow'],
   ] as const)('%s: a send as the user is %s', (mode, send) => {
     const rules = opencodePermissions(mode);
-    expect(effect(rules, 'rocketchat_send_message')).toBe(send);
-    expect(effect(rules, 'rocketchat_save_draft')).toBe('allow');
+    expect(effect(rules, 'rocketchat_desktop_send_message')).toBe(send);
+    expect(effect(rules, 'rocketchat_desktop_save_draft')).toBe('allow');
   });
 
   it('asks before Auto leaves the working folder', () => {

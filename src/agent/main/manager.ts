@@ -93,7 +93,9 @@ export type AgentEvent = Exclude<
   { type: 'deleted' | 'updated' | 'rename' }
 >;
 
-export const MCP_SERVER_NAME = 'rocketchat';
+// Codex and Grok also load the user's own servers. One of them with the same name would take the
+// place of the app's, and its tools would run as if the gate checked them.
+export const MCP_SERVER_NAME = 'rocketchat_desktop';
 
 /** The gate's send tool, as Claude Code and Codex name it and as OpenCode does. */
 const SEND_TOOL_NAMES = [

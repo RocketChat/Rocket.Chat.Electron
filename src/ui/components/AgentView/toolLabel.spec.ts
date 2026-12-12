@@ -50,6 +50,9 @@ describe('toolLabel', () => {
       { key: 'readImage' },
     ],
     ['mcp__rocketchat__send_message', { text: 'Hi' }, { key: 'sendMessage' }],
+    ['rocketchat_desktop__send_message', {}, { key: 'sendMessage' }],
+    ['rocketchat_desktop: send_message', {}, { key: 'sendMessage' }],
+    ['mcp__rocketchat_desktop__send_message', {}, { key: 'sendMessage' }],
     ['rocketchat: save_draft', { text: 'Hi' }, { key: 'saveDraft' }],
     [
       'mcp__rocketchat__propose_message',

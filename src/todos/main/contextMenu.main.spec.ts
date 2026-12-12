@@ -4,6 +4,7 @@ import type {
   WebContents,
 } from 'electron';
 
+import { loggers } from '../../logging/scopes';
 import { findMessageIdAt } from '../../servers/main/messageAt';
 import { select } from '../../store';
 import { createTodoMenuTemplate } from './contextMenu';
@@ -46,6 +47,7 @@ describe('createTodoMenuTemplate', () => {
     );
     jest.mocked(todoService.add).mockClear();
     jest.mocked(todoService.lists).mockReturnValue([]);
+    jest.mocked(findMessageIdAt).mockReset().mockResolvedValue(null);
   });
 
   it('shows no item outside a workspace view or without Developer Mode', () => {
@@ -164,5 +166,58 @@ describe('createTodoMenuTemplate', () => {
     } as unknown as WebContents;
     await clickItem(home);
     expect(todoService.add).not.toHaveBeenCalled();
+  });
+
+  it('leaves the item out when the To-do list cannot be read', () => {
+    const warn = jest.spyOn(loggers.ui, 'warn').mockImplementation(() => {});
+    jest.mocked(todoService.lists).mockImplementation(() => {
+      throw new Error('database is locked');
+    });
+    expect(createTodoMenuTemplate(view(null), params())).toEqual([]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it('adds the message and the room that were under the cursor when the menu opened', async () => {
+    jest.mocked(findMessageIdAt).mockResolvedValueOnce('m1');
+    jest.mocked(findMessageIdAt).mockResolvedValue('m2');
+    let url = `${WORKSPACE}channel/general`;
+    const contents = {
+      ...view({ text: 'first', author: 'ana', encrypted: false }),
+      getURL: () => url,
+    } as unknown as WebContents;
+    const [item] = createTodoMenuTemplate(contents, params());
+    expect(findMessageIdAt).toHaveBeenCalledTimes(1);
+    // The list scrolled, and the page moved to another room, while the menu was open.
+    url = `${WORKSPACE}channel/other`;
+    await (item.click as () => Promise<void>)();
+    expect(todoService.add).toHaveBeenCalledWith(
+      expect.objectContaining({
+        messageId: 'm1',
+        permalink: `${WORKSPACE}channel/general?msg=m1`,
+      })
+    );
+  });
+
+  it('raises no unhandled rejection when the lookup fails, and keeps the room link', async () => {
+    const unhandled = jest.fn();
+    process.on('unhandledRejection', unhandled);
+    try {
+      jest
+        .mocked(findMessageIdAt)
+        .mockRejectedValueOnce(new Error('view is gone'));
+      const [item] = createTodoMenuTemplate(view(null), params());
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(unhandled).not.toHaveBeenCalled();
+      await (item.click as () => Promise<void>)();
+      expect(todoService.add).toHaveBeenCalledWith(
+        expect.objectContaining({
+          messageId: undefined,
+          permalink: `${WORKSPACE}channel/general`,
+        })
+      );
+    } finally {
+      process.off('unhandledRejection', unhandled);
+    }
   });
 });

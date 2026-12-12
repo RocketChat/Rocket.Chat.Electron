@@ -178,14 +178,17 @@ const createAgentMenuTemplate = (
     )
   )?.url;
   if (!workspaceUrl) return [];
+  // Started with the menu, not on click: the list can scroll while the menu is open.
+  const pageUrl = serverViewWebContents.getURL();
+  const lookup = findMessageIdAt(serverViewWebContents, x, y).catch(() => null);
   // The prompt waits in the composer, so the user can change it before it goes out.
   const send = (prompt?: string) => async () => {
-    const messageId = await findMessageIdAt(serverViewWebContents, x, y);
+    const messageId = await lookup;
     handOffToAgent({
       workspaceUrl,
       links: [
         linkForContextMenu({
-          pageUrl: serverViewWebContents.getURL(),
+          pageUrl,
           messageId,
           linkUrl: linkURL,
         }),

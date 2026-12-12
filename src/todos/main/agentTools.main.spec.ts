@@ -323,6 +323,54 @@ describe('todoToolsFor', () => {
     expect(mockStore.get(item.id)?.waitingFor).toBeUndefined();
   });
 
+  it('keeps the only text of a task, and lets a message clear its note', async () => {
+    const { call } = todoToolsFor(WORKSPACE);
+    const task = payload(
+      (await call('add_todo', { note: 'Answer the SSO question' })) as never
+    );
+    expect(
+      await call('update_todo', { id: task.id, note: '  ' })
+    ).toMatchObject({ isError: true });
+    expect(mockStore.get(task.id)).toMatchObject({
+      note: 'Answer the SSO question',
+    });
+
+    const message = payload(
+      (await call('add_todo', {
+        permalink: `${WORKSPACE}channel/general?msg=m1`,
+        note: 'Reply',
+      })) as never
+    );
+    expect(
+      await call('update_todo', { id: message.id, note: '' })
+    ).not.toMatchObject({ isError: true });
+    expect(mockStore.get(message.id)?.note ?? '').toBe('');
+  });
+
+  it('refuses a later date with no time, and takes a time with no zone as the local time', async () => {
+    const { call } = todoToolsFor(WORKSPACE);
+    const item = payload((await call('add_todo', { note: 'first' })) as never);
+    const day = new Date(Date.now() + 2 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+
+    // A date alone parses as midnight UTC, the evening before in the Americas.
+    expect(
+      await call('update_todo', { id: item.id, later: day })
+    ).toMatchObject({ isError: true });
+    expect(mockStore.get(item.id)?.laterUntil).toBeUndefined();
+
+    const local = `${day}T09:00`;
+    expect(
+      payload(
+        (await call('update_todo', { id: item.id, later: local })) as never
+      )
+    ).toMatchObject({
+      state: 'later',
+      laterUntil: new Date(Date.parse(local)).toISOString(),
+    });
+  });
+
   it('refuses links of another site, empty items and items of another workspace', async () => {
     const { call } = todoToolsFor(WORKSPACE);
     expect(

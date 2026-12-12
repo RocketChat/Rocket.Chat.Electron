@@ -2,6 +2,7 @@ import { Menu, clipboard } from 'electron';
 
 import { handOffToAgent, isAgentEnabled } from '../../../agent/main/views';
 import { isProtocolAllowed } from '../../../navigation/main';
+import { findMessageIdAt } from '../../../servers/main/messageAt';
 import {
   SPELL_CHECKING_LANGUAGE_TOGGLED,
   SPELL_CHECKING_TOGGLED,
@@ -130,6 +131,42 @@ describe('createPopupMenuForServerView', () => {
       [{ ...handedOff, prompt: undefined }],
       [{ ...handedOff, prompt: 'contextMenu.agent.replyPrompt' }],
     ]);
+  });
+
+  it('hands over the message and the page that were under the cursor when the menu opened', async () => {
+    jest.mocked(isAgentEnabled).mockReturnValueOnce(true);
+    // The lookup at build time finds m1; a lookup on click would find m2.
+    jest.mocked(findMessageIdAt).mockResolvedValueOnce('m1');
+    jest.mocked(findMessageIdAt).mockResolvedValue('m2');
+    let url = 'https://chat.example.com/channel/general';
+    const menu = createPopupMenuForServerView(
+      {
+        ...createWebContents(),
+        id: 7,
+        getURL: () => url,
+      } as never,
+      { x: 1, y: 2, selectionText: '', editFlags: {} } as never
+    );
+    const items = asMenuTemplate(menu).find(
+      ({ label }) => label === 'contextMenu.sendToAgent'
+    )?.submenu;
+    expect(findMessageIdAt).toHaveBeenCalledTimes(1);
+
+    // The list scrolled, and the page moved to another room, while the menu was open.
+    url = 'https://chat.example.com/channel/other';
+    await items?.[0].click?.();
+
+    expect(jest.mocked(handOffToAgent).mock.calls).toEqual([
+      [
+        {
+          workspaceUrl: 'https://chat.example.com/',
+          links: ['https://chat.example.com/channel/general?msg=m1'],
+          quote: undefined,
+          prompt: undefined,
+        },
+      ],
+    ]);
+    jest.mocked(findMessageIdAt).mockResolvedValue('m1');
   });
 
   it('builds editable menu with image/link entries and suggestion actions', async () => {

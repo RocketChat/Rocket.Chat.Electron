@@ -39,8 +39,12 @@ jest.mock('../../ui/main/rootWindow', () => ({
 jest.mock('../../ui/main/serverView', () => ({
   getWebContentsByServerUrl: () => ({ isDestroyed: () => false }),
 }));
+let mockStoreFails = false;
 jest.mock('./store', () => ({
-  openTodoStore: () => jest.requireActual('./store').openTodoStore(':memory:'),
+  openTodoStore: () => {
+    if (mockStoreFails) throw new Error('database is locked');
+    return jest.requireActual('./store').openTodoStore(':memory:');
+  },
 }));
 jest.mock('./view', () => ({ readInView: jest.fn(async () => null) }));
 
@@ -113,6 +117,21 @@ afterEach(() => {
 });
 
 describe('the check of each minute', () => {
+  it('logs a failing check once, and does not throw into the timer', async () => {
+    mockStoreFails = true;
+    try {
+      await start();
+      const { loggers } = await import('../../logging/scopes');
+      const warn = jest.spyOn(loggers.ui, 'warn').mockImplementation(() => {});
+      await minute();
+      await minute();
+      expect(warn).toHaveBeenCalledTimes(1);
+      warn.mockRestore();
+    } finally {
+      mockStoreFails = false;
+    }
+  });
+
   it('reads the threads of a few items in turn', async () => {
     const { add, readMessages } = await start();
     add('m1', 'm2', 'm3', 'm4');

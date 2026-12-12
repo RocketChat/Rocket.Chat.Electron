@@ -126,7 +126,7 @@ const TOOLS = [
         later: {
           type: 'string',
           description:
-            'An ISO date and time in the future, such as 2026-12-10T09:00:00Z. The item is in Later until then.',
+            "An ISO date and time in the future, such as 2026-12-10T09:00:00Z. A time with no zone, such as 2026-12-10T09:00, is the user's local time. The item is in Later until then.",
         },
         waitingFor: {
           type: 'string',
@@ -216,8 +216,9 @@ export const todoToolsFor = (workspaceUrl: string) => {
   /** The changes an update_todo call asks for, or why they cannot be made. Nothing is saved before every check passes. */
   const changesOf = (
     args: Record<string, unknown>,
-    isDone: boolean
+    item: Todo
   ): { changes: TodoChanges } | { error: string } => {
+    const isDone = !!item.doneAt;
     const note = typeof args.note === 'string' ? args.note : undefined;
     const listName = optionalText(args.list)?.trim();
     const laterText = optionalText(args.later)?.trim();
@@ -226,9 +227,12 @@ export const todoToolsFor = (workspaceUrl: string) => {
       typeof args.waitingFor === 'string' ? args.waitingFor.trim() : undefined;
     const now = args.now === true;
 
+    // A date with no time parses as midnight UTC, the evening before in the Americas.
     if (
       laterAt !== undefined &&
-      (Number.isNaN(laterAt) || laterAt <= Date.now())
+      (Number.isNaN(laterAt) ||
+        laterAt <= Date.now() ||
+        !laterText?.includes(':'))
     ) {
       return {
         error:
@@ -244,6 +248,13 @@ export const todoToolsFor = (workspaceUrl: string) => {
       return {
         error:
           'The item is done. Open it again first, with complete_todo and `done: false`.',
+      };
+    }
+    // An item with no link is its note, so an empty note would leave a blank row.
+    if (note !== undefined && !item.permalink && !note.trim()) {
+      return {
+        error:
+          'The item has no message link, so its note is its only text and cannot be cleared. Write the new text as `note`, or, when the user says the task is finished, mark it done with complete_todo.',
       };
     }
     if (
@@ -408,7 +419,7 @@ export const todoToolsFor = (workspaceUrl: string) => {
       case 'update_todo': {
         const item = ownItem(args.id);
         if (!item) return text('No To-do item has this `id`.', true);
-        const planned = changesOf(args, !!item.doneAt);
+        const planned = changesOf(args, item);
         return 'error' in planned
           ? text(planned.error, true)
           : changeItem(item.id, planned.changes);

@@ -5,12 +5,14 @@ import type {
 } from 'electron';
 import i18next from 'i18next';
 
+import { loggers } from '../../logging/scopes';
 import { findMessageIdAt } from '../../servers/main/messageAt';
 import {
   linkForContextMenu,
   parseWorkspaceLink,
 } from '../../servers/messageLinks';
 import { select } from '../../store';
+import type { NamedList } from '../common';
 import { isTodosEnabled, todoService } from './index';
 import { readInView } from './view';
 
@@ -61,9 +63,19 @@ export const createTodoMenuTemplate = (
     )
   )?.url;
   if (!workspaceUrl) return [];
+  let lists: NamedList[];
+  try {
+    lists = todoService.lists();
+  } catch (error) {
+    // The other items of the menu stay when the To-do database cannot open.
+    loggers.ui.warn('The To-do item is left out of the menu:', error);
+    return [];
+  }
+  // Started with the menu, not on click: the list can scroll while the menu is open.
+  const pageUrl = serverViewWebContents.getURL();
+  const lookup = findMessageIdAt(serverViewWebContents, x, y).catch(() => null);
   const add = (listId?: string | null) => async () => {
-    const pageUrl = serverViewWebContents.getURL();
-    const messageId = await findMessageIdAt(serverViewWebContents, x, y);
+    const messageId = await lookup;
     const details = messageId
       ? await readMessageInView(serverViewWebContents, workspaceUrl, messageId)
       : null;
@@ -97,7 +109,6 @@ export const createTodoMenuTemplate = (
       listId,
     });
   };
-  const lists = todoService.lists();
   return [
     {
       label: i18next.t('todos.contextMenu.add'),

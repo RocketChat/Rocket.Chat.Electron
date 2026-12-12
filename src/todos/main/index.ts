@@ -11,6 +11,7 @@ import {
 import i18next from 'i18next';
 
 import { handle } from '../../ipc/main';
+import { loggers } from '../../logging/scopes';
 import { openWorkspaceLink } from '../../servers/main/openWorkspaceLink';
 import { select } from '../../store';
 import { getRootWindow } from '../../ui/main/rootWindow';
@@ -186,15 +187,24 @@ const watchThreads = async () => {
   if (marked.includes(true)) notifyChanged();
 };
 
+// Logs a failing check once, not each minute while its cause lasts.
+let checkFailing = false;
+
 /** Brings back the items whose time came, and follows the threads of the open ones. */
 const check = () => {
   if (!isTodosEnabled()) return;
-  const due = getStore().takeDue();
-  if (due.length > 0) notifyChanged();
-  const shown = due.filter(ofKnownWorkspace());
-  if (shown.length > 0) remind(shown);
-  if (powerMonitor.getSystemIdleState(AWAY_AFTER_SECONDS) === 'active')
-    watchThreads().catch(() => undefined);
+  try {
+    const due = getStore().takeDue();
+    if (due.length > 0) notifyChanged();
+    const shown = due.filter(ofKnownWorkspace());
+    if (shown.length > 0) remind(shown);
+    if (powerMonitor.getSystemIdleState(AWAY_AFTER_SECONDS) === 'active')
+      watchThreads().catch(() => undefined);
+    checkFailing = false;
+  } catch (error) {
+    if (!checkFailing) loggers.ui.warn('The To-do check failed:', error);
+    checkFailing = true;
+  }
 };
 
 /** The items stay, but what the list grouped is lost, so the user says yes first. */

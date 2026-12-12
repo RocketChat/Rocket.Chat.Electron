@@ -352,6 +352,13 @@ export const AgentView = ({
   const [pickedMessageTools, setPickedMessageTools] =
     useState<AgentMessageTools | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  // A hand-off can come before the composer shows; each render looks whether it does now.
+  const focusWhenShown = useRef(false);
+  useEffect(() => {
+    if (!focusWhenShown.current || !isVisible || !inputRef.current) return;
+    focusWhenShown.current = false;
+    inputRef.current.focus();
+  });
   // A conversation created by this view starts empty; loading it could drop the first patches.
   const createdConversationId = useRef<string | null>(null);
   // True while a send runs, so a second Enter cannot start a second conversation.
@@ -611,6 +618,7 @@ export const AgentView = ({
     }
     setError(null);
     inputRef.current?.focus();
+    focusWhenShown.current = !isVisible || !inputRef.current;
   });
 
   const notifyHandOff = useStableCallback(() => onHandOff?.());

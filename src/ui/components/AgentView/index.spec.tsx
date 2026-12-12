@@ -1,3 +1,5 @@
+import type { Ref } from 'react';
+
 import { AgentView } from '.';
 import type {
   AgentConversation,
@@ -59,16 +61,19 @@ jest.mock('./ConversationList', () => ({
 
 jest.mock('./Composer', () => ({
   Composer: ({
+    inputRef,
     text,
     onTextChange,
     onSend,
   }: {
+    inputRef: Ref<HTMLTextAreaElement>;
     text: string;
     onTextChange: (text: string) => void;
     onSend: () => void;
   }) => (
     <>
       <textarea
+        ref={inputRef}
         aria-label='draft'
         value={text}
         onChange={(event) => onTextChange(event.target.value)}
@@ -666,6 +671,32 @@ describe('AgentView hand-off', () => {
     await deliverHandOff({ workspaceUrl: A, links: [], prompt: 'Review it' });
 
     expect(screen.getByLabelText('draft')).toHaveValue('Review it');
+  });
+
+  it('gives the keyboard to the composer once the closed panel shows', async () => {
+    const view = (isVisible: boolean) => (
+      <div hidden={!isVisible}>
+        <AgentView defaultWorkspaceUrl={A} isVisible={isVisible} />
+      </div>
+    );
+    const { rerender } = renderWithStore(view(false), {
+      preloadedState: {
+        servers: [
+          {
+            url: A,
+            title: 'A',
+            agentCredentials: { userId: 'u1', token: 'x', oauth: OAUTH },
+          },
+        ],
+      },
+    });
+    await act(async () => undefined);
+    await deliverHandOff({ workspaceUrl: A, links: [], prompt: 'Review it' });
+    expect(document.activeElement).toBe(document.body);
+
+    rerender(view(true));
+
+    expect(screen.getByLabelText('draft')).toHaveFocus();
   });
 
   it('keeps the text in the composer and puts the prompt after it', async () => {

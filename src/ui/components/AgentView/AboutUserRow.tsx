@@ -9,6 +9,7 @@ import { invoke } from '../../../ipc/renderer';
 import type { RootState } from '../../../store/rootReducer';
 import { CardTextArea } from './CardTextArea';
 import { SourceChips } from './SourceChips';
+import { useUnsentEdit } from './useUnsentEdit';
 
 /** A text the agent wrote for "How I work", shown whole: only the user's click saves it. */
 export const AboutUserRow = ({
@@ -21,7 +22,11 @@ export const AboutUserRow = ({
   const { t } = useTranslation();
   const about = entry.data as AgentAboutUser;
   const id = entry.ref?.replace('about-user:', '');
-  const [text, setText] = useState(about.text);
+  const { text, setText, dropEdit } = useUnsentEdit(
+    conversationId,
+    entry.ref,
+    about.text
+  );
   const [hasFailed, setHasFailed] = useState(false);
   const saved = useSelector(
     ({ agentSettings }: RootState) => agentSettings.aboutUser?.trim() ?? ''
@@ -31,9 +36,9 @@ export const AboutUserRow = ({
   const save = () => {
     if (!id || !conversationId) return;
     setHasFailed(false);
-    invoke('agent/save-about-user', conversationId, id, text).catch(() =>
-      setHasFailed(true)
-    );
+    invoke('agent/save-about-user', conversationId, id, text)
+      .then(() => dropEdit(text))
+      .catch(() => setHasFailed(true));
   };
 
   const note = () => {

@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 
 import type { AgentEntry } from '../../../agent/common';
+import { CanEditPromptContext } from './EditPromptAction';
 import { TranscriptLog } from './TranscriptLog';
+import type * as TranscriptMessageModule from './layout/TranscriptMessage';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
@@ -11,6 +14,19 @@ jest.mock('../../../ipc/renderer', () => ({ invoke: jest.fn() }));
 
 // shortcut: AgentMarkdown is mocked because its ESM-only parser fails here, upgrade when Jest transforms it.
 jest.mock('./AgentMarkdown', () => ({ AgentMarkdown: () => null }));
+
+let mockMessageRenders = 0;
+jest.mock('./layout/TranscriptMessage', () => {
+  const { TranscriptMessage } = jest.requireActual<
+    typeof TranscriptMessageModule
+  >('./layout/TranscriptMessage');
+  return {
+    TranscriptMessage: (props: ComponentProps<typeof TranscriptMessage>) => {
+      mockMessageRenders += 1;
+      return <TranscriptMessage {...props} />;
+    },
+  };
+});
 
 const JUMP = 'agent.jumpToLatest';
 
@@ -30,7 +46,6 @@ const renderLog = (contentHeight: number) => {
         onRespondToPermission={jest.fn()}
         onReply={jest.fn()}
         onEditPrompt={jest.fn()}
-        canEditPrompt
       >
         <div style={{ height }} />
       </TranscriptLog>
@@ -133,7 +148,6 @@ describe('TranscriptLog rows', () => {
       onRespondToPermission={jest.fn()}
       onReply={jest.fn()}
       onEditPrompt={jest.fn()}
-      canEditPrompt
     />
   );
 
@@ -195,7 +209,6 @@ describe('TranscriptLog mentions in a prompt', () => {
           onRespondToPermission={jest.fn()}
           onReply={jest.fn()}
           onEditPrompt={jest.fn()}
-          canEditPrompt
         />
       );
       expect(screen.getByRole('log').textContent).toContain(shown);
@@ -217,20 +230,21 @@ describe('TranscriptLog edit of a prompt', () => {
     ['the composer holds a draft', false, false],
   ])('is off while %s', (_, isWorking, canEditPrompt) => {
     render(
-      <TranscriptLog
-        conversationId='conversation'
-        workspaceUrl='https://chat.example.com/'
-        onError={jest.fn()}
-        entries={[prompt('first', 0)]}
-        agent='claude'
-        user={null}
-        isWorking={isWorking}
-        respondingRequests={new Set()}
-        onRespondToPermission={jest.fn()}
-        onReply={jest.fn()}
-        onEditPrompt={jest.fn()}
-        canEditPrompt={canEditPrompt}
-      />
+      <CanEditPromptContext.Provider value={canEditPrompt}>
+        <TranscriptLog
+          conversationId='conversation'
+          workspaceUrl='https://chat.example.com/'
+          onError={jest.fn()}
+          entries={[prompt('first', 0)]}
+          agent='claude'
+          user={null}
+          isWorking={isWorking}
+          respondingRequests={new Set()}
+          onRespondToPermission={jest.fn()}
+          onReply={jest.fn()}
+          onEditPrompt={jest.fn()}
+        />
+      </CanEditPromptContext.Provider>
     );
     const edit = screen.getByRole<HTMLButtonElement>('button', {
       name: 'agent.editPrompt',
@@ -254,10 +268,40 @@ describe('TranscriptLog edit of a prompt', () => {
         onRespondToPermission={jest.fn()}
         onReply={jest.fn()}
         onEditPrompt={onEditPrompt}
-        canEditPrompt
       />
     );
     fireEvent.click(screen.getByRole('button', { name: 'agent.editPrompt' }));
     expect(onEditPrompt).toHaveBeenCalledWith(entries[1]);
+  });
+
+  it('turns off when a draft starts, and renders no message again', () => {
+    const props = {
+      conversationId: 'conversation',
+      workspaceUrl: 'https://chat.example.com/',
+      onError: jest.fn(),
+      entries: [prompt('first', 0), prompt('second', 1)],
+      agent: 'claude' as const,
+      user: null,
+      isWorking: false,
+      respondingRequests: new Set<string>(),
+      onRespondToPermission: jest.fn(),
+      onReply: jest.fn(),
+      onEditPrompt: jest.fn(),
+    };
+    const view = (canEditPrompt: boolean) => (
+      <CanEditPromptContext.Provider value={canEditPrompt}>
+        <TranscriptLog {...props} />
+      </CanEditPromptContext.Provider>
+    );
+    const { rerender } = render(view(true));
+    expect(mockMessageRenders).toBeGreaterThan(0);
+    mockMessageRenders = 0;
+
+    rerender(view(false));
+
+    expect(
+      screen.getByRole('button', { name: 'agent.editPrompt' })
+    ).toBeDisabled();
+    expect(mockMessageRenders).toBe(0);
   });
 });

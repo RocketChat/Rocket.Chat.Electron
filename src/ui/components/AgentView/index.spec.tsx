@@ -6,6 +6,7 @@ import type {
   AgentEntry,
   AgentHandOff,
   AgentProviderStatus,
+  AgentSetupProblem,
   AgentWorkspaceRefusal,
 } from '../../../agent/common';
 import {
@@ -13,7 +14,9 @@ import {
   AGENT_SETTINGS_CHANGED,
 } from '../../../agent/common';
 import { handle, invoke } from '../../../ipc/renderer';
+import { SIDE_BAR_REMOVE_SERVER_CLICKED } from '../../actions';
 import { act, fireEvent, renderWithStore, screen } from '../../test-utils';
+import type * as EditPromptAction from './EditPromptAction';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -83,30 +86,47 @@ jest.mock('./Composer', () => ({
   ),
 }));
 
-jest.mock('./TranscriptLog', () => ({
-  TranscriptLog: ({
-    conversationId,
-    entries,
-    onEditPrompt,
-    canEditPrompt,
-  }: {
-    conversationId: string;
-    entries: AgentEntry[];
-    onEditPrompt: (entry: AgentEntry) => void;
-    canEditPrompt: boolean;
-  }) => (
-    <>
-      <button
-        disabled={!canEditPrompt}
-        onClick={() => onEditPrompt(entries[entries.length - 1])}
-      >
-        edit
-      </button>
-      <div>{`transcript ${conversationId}`}</div>
-      <span aria-label='rows'>{entries.map(({ text }) => text).join(' ')}</span>
-    </>
-  ),
+jest.mock('./SetupGuide', () => ({
+  SetupGuide: () => <div>setup guide</div>,
 }));
+
+// Memoized as the real log, so the count shows whether the view gives it stable props.
+let mockLogRenders = 0;
+jest.mock('./TranscriptLog', () => {
+  const { memo, useContext } = jest.requireActual('react');
+  const { CanEditPromptContext } =
+    jest.requireActual<typeof EditPromptAction>('./EditPromptAction');
+  return {
+    TranscriptLog: memo(
+      ({
+        conversationId,
+        entries,
+        onEditPrompt,
+      }: {
+        conversationId: string;
+        entries: AgentEntry[];
+        onEditPrompt: (entry: AgentEntry) => void;
+      }) => {
+        const canEditPrompt = useContext(CanEditPromptContext);
+        mockLogRenders += 1;
+        return (
+          <>
+            <button
+              disabled={!canEditPrompt}
+              onClick={() => onEditPrompt(entries[entries.length - 1])}
+            >
+              edit
+            </button>
+            <div>{`transcript ${conversationId}`}</div>
+            <span aria-label='rows'>
+              {entries.map(({ text }) => text).join(' ')}
+            </span>
+          </>
+        );
+      }
+    ),
+  };
+});
 
 const A = 'https://a.example.com';
 const B = 'https://b.example.com';
@@ -139,6 +159,8 @@ let entryLists: Record<string, ReturnType<typeof deferred<AgentEntry[]>>>;
 let creation: ReturnType<typeof deferred<AgentConversation>>;
 let providerStatuses: AgentProviderStatus[];
 let hasCredentials: boolean;
+let setupProblem: AgentSetupProblem | null;
+let promptAnswer: () => Promise<{ ok: boolean; error?: string }>;
 let workspaceRefusals: (AgentWorkspaceRefusal | null)[];
 
 const entry = (text: string): AgentEntry => ({
@@ -157,6 +179,8 @@ beforeEach(() => {
   creation = deferred();
   providerStatuses = [];
   hasCredentials = true;
+  setupProblem = null;
+  promptAnswer = () => Promise.resolve({ ok: true });
   workspaceRefusals = [];
   jest.mocked(handle).mockReturnValue(() => undefined);
   jest.mocked(invoke).mockImplementation(((
@@ -173,7 +197,9 @@ beforeEach(() => {
       case 'agent/workspace-access':
         return Promise.resolve(workspaceRefusals.shift() ?? null);
       case 'agent/prompt':
-        return Promise.resolve({ ok: true });
+        return promptAnswer();
+      case 'agent/check-setup':
+        return Promise.resolve(setupProblem);
       case 'agent/provider-status':
         return Promise.resolve(providerStatuses);
       case 'agent/get-entries': {
@@ -491,6 +517,211 @@ describe('AgentView send', () => {
   });
 });
 
+describe('AgentView send that fails', () => {
+  const draft = () => screen.getByLabelText<HTMLTextAreaElement>('draft');
+  const prompts = () =>
+    jest
+      .mocked(invoke)
+      .mock.calls.filter(([channel]) => channel === 'agent/prompt');
+  const openA1 = async (rows: AgentEntry[] = []) => {
+    await renderView();
+    await settle(() =>
+      lists[A].resolve([conversation('a1', A), conversation('a2', A)])
+    );
+    await click('row a1');
+    await settle(() => entryLists.a1.resolve(rows));
+  };
+
+  it.each([
+    ['is refused', () => Promise.resolve({ ok: false, error: 'Too busy.' })],
+    ['throws', () => Promise.reject(new Error('Too busy.'))],
+  ])('gives back all that a prompt carried when it %s', async (_, answer) => {
+    await openA1([
+      {
+        ...entry('ask @ana.b'),
+        data: {
+          links: [`${A}/channel/general?msg=1`],
+          images: ['data:image/png;base64,AQID'],
+          mentions: [{ kind: 'user', id: 'a', username: 'ana.b' }],
+        },
+      },
+    ]);
+    await click('edit');
+    promptAnswer = answer;
+
+    await click('send');
+
+    expect(screen.getByRole('status')).toHaveTextContent('Too busy.');
+    expect(draft()).toHaveValue('ask @ana.b');
+    await click('send');
+    expect(prompts()).toHaveLength(2);
+    expect(prompts()[1]).toEqual(prompts()[0]);
+  });
+
+  it('keeps the composer empty when the transcript has the prompt', async () => {
+    await openA1([entry('hello')]);
+    await type('hello');
+    promptAnswer = () => {
+      entryLists.a1 = deferred();
+      entryLists.a1.resolve([
+        entry('hello'),
+        { ...entry('hello'), ref: 'user:2' },
+      ]);
+      return Promise.resolve({ ok: false, error: 'No access.' });
+    };
+
+    await click('send');
+
+    expect(screen.getByRole('status')).toHaveTextContent('No access.');
+    expect(draft()).toHaveValue('');
+  });
+
+  it('does not replace what the user typed meanwhile', async () => {
+    const answer = deferred<{ ok: boolean; error?: string }>();
+    promptAnswer = () => answer.promise;
+    await openA1();
+    await type('hello');
+    await click('send');
+    await type('next');
+
+    await settle(() => answer.resolve({ ok: false, error: 'Too busy.' }));
+
+    expect(draft()).toHaveValue('next');
+  });
+
+  it('shows no error in another conversation, and keeps the text in its own', async () => {
+    const answer = deferred<{ ok: boolean; error?: string }>();
+    promptAnswer = () => answer.promise;
+    await openA1();
+    await type('hello');
+    await click('send');
+    await click('row a2');
+
+    await settle(() => answer.resolve({ ok: false, error: 'Too busy.' }));
+
+    expect(screen.queryByText('Too busy.')).not.toBeInTheDocument();
+    expect(draft()).toHaveValue('');
+    await click('row a1');
+    expect(draft()).toHaveValue('hello');
+  });
+});
+
+describe('AgentView transcript', () => {
+  it('does not render the transcript again on a key press', async () => {
+    await renderView();
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    await click('row a1');
+    await settle(() => entryLists.a1.resolve([entry('hello')]));
+    await type('a');
+    mockLogRenders = 0;
+
+    await type('ab');
+
+    expect(screen.getByLabelText('draft')).toHaveValue('ab');
+    expect(mockLogRenders).toBe(0);
+  });
+});
+
+describe('AgentView in its own window while the main window moves', () => {
+  const renderWindow = async () => {
+    const server = (url: string) => ({
+      url,
+      title: url,
+      agentCredentials: { userId: 'u1', token: 'x', oauth: OAUTH },
+    });
+    const { rerender, store } = renderWithStore(
+      <AgentView defaultWorkspaceUrl={A} />,
+      { preloadedState: { servers: [server(A), server(B)] } }
+    );
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    await settle(() => lists[B].resolve([conversation('b1', B)]));
+    return {
+      store,
+      showInMainWindow: (url: string | null) =>
+        settle(() => rerender(<AgentView defaultWorkspaceUrl={url} />)),
+    };
+  };
+
+  it('follows the main window until the user starts to work', async () => {
+    const { showInMainWindow } = await renderWindow();
+    await showInMainWindow(B);
+    expect(screen.getByText('row b1')).toBeInTheDocument();
+  });
+
+  it('keeps an open conversation until its workspace is removed', async () => {
+    const { store, showInMainWindow } = await renderWindow();
+    await click('row a1');
+
+    await showInMainWindow(B);
+    expect(screen.getByText('transcript a1')).toBeInTheDocument();
+    await showInMainWindow(null);
+    expect(screen.getByText('transcript a1')).toBeInTheDocument();
+
+    await showInMainWindow(B);
+    await settle(() =>
+      store.dispatch({ type: SIDE_BAR_REMOVE_SERVER_CLICKED, payload: A })
+    );
+    expect(screen.queryByText('transcript a1')).not.toBeInTheDocument();
+    expect(screen.getByText('row b1')).toBeInTheDocument();
+  });
+
+  it('keeps the workspace of a draft until the user picks another one', async () => {
+    const { showInMainWindow } = await renderWindow();
+    await type('for a');
+
+    await showInMainWindow(B);
+    expect(screen.getByLabelText('draft')).toHaveValue('for a');
+
+    await click(`workspace ${B}`);
+    expect(screen.getByLabelText('draft')).toHaveValue('');
+  });
+});
+
+describe('AgentView Claude Code guide', () => {
+  const status = (
+    provider: AgentProviderStatus['provider'],
+    state: AgentProviderStatus['state']
+  ): AgentProviderStatus => ({
+    provider,
+    state,
+    version: null,
+    authLabel: null,
+    message: null,
+  });
+
+  beforeEach(() => {
+    setupProblem = 'claude';
+  });
+
+  it('leaves the view to another agent that is ready', async () => {
+    providerStatuses = [
+      status('claude', 'not-installed'),
+      status('codex', 'ready'),
+    ];
+    await renderView();
+    expect(screen.queryByText('setup guide')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('draft')).toBeInTheDocument();
+  });
+
+  it.each(['claude', 'codex'] as const)(
+    'shows while no agent is ready and the default is %s',
+    async (defaultProvider) => {
+      providerStatuses = [
+        status('claude', 'not-installed'),
+        status('codex', 'not-installed'),
+      ];
+      const store = await renderView();
+      await settle(() =>
+        store.dispatch({
+          type: AGENT_SETTINGS_CHANGED,
+          payload: { defaultProvider },
+        })
+      );
+      expect(screen.getByText('setup guide')).toBeInTheDocument();
+    }
+  );
+});
+
 describe('AgentView drafts', () => {
   it('shows the draft of a new conversation only to the user who wrote it', async () => {
     const store = await renderView();
@@ -757,5 +988,14 @@ describe('AgentView hand-off', () => {
     await settle(() => lists[B].resolve([conversation('b1', B)]));
 
     expect(screen.getByText('transcript b1')).toBeInTheDocument();
+
+    // The user goes back to the first workspace and opens the wide view there.
+    await settle(() => rerender(view(A)));
+    await settle(() => rerender(<AgentView defaultWorkspaceUrl={A} />));
+
+    const listed = jest
+      .mocked(invoke)
+      .mock.calls.filter(([channel]) => channel === 'agent/list-conversations');
+    expect(listed[listed.length - 1][1]).toBe(A);
   });
 });

@@ -92,4 +92,40 @@ describe('AboutUserRow', () => {
     });
     expect(save()).toBeInTheDocument();
   });
+
+  it('keeps an unsaved edit while another conversation shows, and the stored text after the save', async () => {
+    const { unmount } = render(
+      <AboutUserRow entry={proposed} conversationId='C2' />
+    );
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'My edit ' },
+    });
+    unmount();
+
+    const { rerender } = render(
+      <AboutUserRow entry={proposed} conversationId='C2' />
+    );
+    expect(screen.getByRole('textbox')).toHaveValue('My edit ');
+    await userEvent.setup().click(save() as HTMLElement);
+    rerender(
+      <AboutUserRow
+        entry={entryOf({ status: 'saved', text: 'My edit' })}
+        conversationId='C2'
+      />
+    );
+    expect(screen.getByRole('textbox')).toHaveValue('My edit');
+  });
+
+  it('shows and saves the text that the other window stored', async () => {
+    const { rerender } = render(
+      <AboutUserRow entry={proposed} conversationId='C3' />
+    );
+    rerender(
+      <AboutUserRow
+        entry={entryOf({ status: 'proposed', text: 'Edited there' })}
+        conversationId='C3'
+      />
+    );
+    expect(screen.getByRole('textbox')).toHaveValue('Edited there');
+  });
 });

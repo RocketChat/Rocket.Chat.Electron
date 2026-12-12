@@ -19,6 +19,7 @@ import { invoke } from '../../../ipc/renderer';
 import { useCopiedFeedback } from '../../windowChrome/useCopiedFeedback';
 import { AgentMarkdown } from './AgentMarkdown';
 import { CardTextArea } from './CardTextArea';
+import { useUnsentEdit } from './useUnsentEdit';
 
 type IconName = ComponentProps<typeof Icon>['name'];
 
@@ -43,7 +44,6 @@ export const ProposalRow = ({
   const { t } = useTranslation();
   const proposal = entry.data as AgentProposal;
   const proposalId = proposalIdOf(entry.ref);
-  const [text, setText] = useState(proposal.text);
   const [isEditing, setIsEditing] = useState(false);
   const [conflict, setConflict] = useState<string | null>(null);
   const [hasCopied, acknowledgeCopy] = useCopiedFeedback(t('agent.copied'));
@@ -52,28 +52,36 @@ export const ProposalRow = ({
     proposalId !== null &&
     conversationId !== null;
   const isBusy = proposal.status === 'sending' || proposal.status === 'saving';
+  const edit = useUnsentEdit(conversationId, entry.ref, proposal.text);
+  // A message that went out, also from the other agent window, shows as it went.
+  const text = isOpen ? edit.text : proposal.text;
 
   const send = () => {
     if (!isOpen) return;
     setIsEditing(false);
     // The card shows the stored result, also when the app refuses the send.
-    invoke('agent/send-proposal', conversationId, proposalId, text).catch(
-      () => undefined
-    );
+    invoke('agent/send-proposal', conversationId, proposalId, text)
+      .then(() => edit.dropEdit(text))
+      .catch(() => undefined);
   };
 
   const keepDraft = async (mode: AgentDraftMode) => {
     if (!isOpen) return;
     setIsEditing(false);
     setConflict(null);
-    const answer = await invoke(
-      'agent/draft-proposal',
-      conversationId,
-      proposalId,
-      text,
-      mode
-    ).catch(() => null);
-    if (answer) setConflict(answer.conflict);
+    try {
+      const answer = await invoke(
+        'agent/draft-proposal',
+        conversationId,
+        proposalId,
+        text,
+        mode
+      );
+      edit.dropEdit(text);
+      if (answer) setConflict(answer.conflict);
+    } catch {
+      // The card shows the stored result.
+    }
   };
 
   const copy = () => {
@@ -131,7 +139,7 @@ export const ProposalRow = ({
         )}
       </Box>
 
-      {isEditing ? (
+      {isOpen && isEditing ? (
         // In a row the text area takes the full width of the card, and it grows with the text.
         <Box display='flex'>
           <CardTextArea
@@ -139,7 +147,7 @@ export const ProposalRow = ({
             maxHeight='50vh'
             autoFocus
             aria-label={t('agent.proposal.edit')}
-            onChange={(event) => setText(event.currentTarget.value)}
+            onChange={(event) => edit.setText(event.currentTarget.value)}
           />
         </Box>
       ) : (

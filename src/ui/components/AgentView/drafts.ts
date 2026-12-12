@@ -86,9 +86,13 @@ export const loadDrafts = (): Drafts => {
   }
 };
 
+// Saved again, they could replace what the other window wrote in the meantime.
+const receivedDrafts = new WeakSet<Drafts>();
+
 // shortcut: images stay in memory only, because image data can be large; save them to disk when a draft must keep them.
 /** Saves the drafts that still hold something without their images. */
 export const saveDrafts = (drafts: Drafts): void => {
+  if (receivedDrafts.has(drafts)) return;
   const saved = Object.fromEntries(
     Object.entries(drafts).flatMap(([key, draft]) => {
       const kept = { ...draft, images: [] };
@@ -116,6 +120,7 @@ export const listenToSavedDrafts = (
           next[id] = { ...(saved[id] ?? EMPTY_DRAFT), images };
         }
       });
+      receivedDrafts.add(next);
       return next;
     });
   };

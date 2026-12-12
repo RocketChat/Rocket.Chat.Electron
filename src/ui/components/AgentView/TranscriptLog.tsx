@@ -7,6 +7,7 @@ import {
 import type { ReactNode } from 'react';
 import {
   Fragment,
+  memo,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -18,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import type { AgentEntry, AgentProvider } from '../../../agent/common';
 import { AGENT_PROVIDER_NAMES } from '../../../agent/common';
 import { CopyButton } from './CopyButton';
+import { EditPromptAction } from './EditPromptAction';
 import { ShareRow } from './ShareRow';
 import { ToolGroupRow } from './ToolGroupRow';
 import { TranscriptRow } from './TranscriptRow';
@@ -58,13 +60,11 @@ type TranscriptLogProps = {
   onError: (message: string) => void;
   /** Puts the last prompt back in the composer. */
   onEditPrompt: (entry: AgentEntry) => void;
-  /** False while the composer holds a draft, which an edit would replace. */
-  canEditPrompt: boolean;
   children?: ReactNode;
 };
 
 /** Follows a streaming answer until the reader scrolls up, and again once they return to the end. */
-export const TranscriptLog = ({
+const TranscriptLogBody = ({
   conversationId,
   workspaceUrl,
   entries,
@@ -76,7 +76,6 @@ export const TranscriptLog = ({
   onReply,
   onError,
   onEditPrompt,
-  canEditPrompt,
   children,
 }: TranscriptLogProps) => {
   const { t, i18n } = useTranslation();
@@ -167,11 +166,8 @@ export const TranscriptLog = ({
         <>
           <CopyButton text={text} />
           {item.entry === lastPrompt && (
-            <MessageToolbarItem
-              icon='edit'
-              title={t('agent.editPrompt')}
-              aria-label={t('agent.editPrompt')}
-              disabled={isWorking || !canEditPrompt}
+            <EditPromptAction
+              isWorking={isWorking}
               onClick={() => onEditPrompt(item.entry)}
             />
           )}
@@ -307,3 +303,6 @@ export const TranscriptLog = ({
     </Box>
   );
 };
+
+// The view renders on each key press and each second of a turn; a long log takes too long for that.
+export const TranscriptLog = memo(TranscriptLogBody);

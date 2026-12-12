@@ -114,4 +114,21 @@ describe('listenToSavedDrafts', () => {
     window.dispatchEvent(new StorageEvent('storage', { key: 'agent-drafts' }));
     expect(drafts.c1.text).toBe('new');
   });
+
+  it('does not save the drafts of another window over what it wrote since', () => {
+    let drafts: Drafts = {};
+    const stop = listenToSavedDrafts((change) => {
+      drafts = change(drafts);
+    });
+    saveDrafts({ c1: { ...EMPTY_DRAFT, text: 'a' } });
+    window.dispatchEvent(new StorageEvent('storage', { key: 'agent-drafts' }));
+    stop();
+    saveDrafts({ c1: { ...EMPTY_DRAFT, text: 'ab' } });
+
+    saveDrafts(drafts);
+    expect(loadDrafts().c1.text).toBe('ab');
+
+    saveDrafts(changeDraft(drafts, 'c2', { text: 'mine' }));
+    expect(loadDrafts().c2.text).toBe('mine');
+  });
 });

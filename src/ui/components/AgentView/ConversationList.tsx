@@ -301,6 +301,7 @@ export const ConversationList = ({
                         (event.currentTarget as HTMLInputElement).select()
                       }
                       onKeyDown={(event) => {
+                        if (event.nativeEvent.isComposing) return;
                         if (event.key === 'Enter') {
                           event.preventDefault();
                           onRename(

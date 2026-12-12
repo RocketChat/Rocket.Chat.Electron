@@ -43,6 +43,7 @@ import { Composer } from './Composer';
 import { ConversationList } from './ConversationList';
 import type { ConversationListTab } from './ConversationList';
 import { CredentialsForm } from './CredentialsForm';
+import { CanEditPromptContext } from './EditPromptAction';
 import { ListTabs } from './ListTabs';
 import { mentionText } from './MentionPopup';
 import { useOpenView } from './OpenView';
@@ -241,6 +242,10 @@ export const AgentView = ({
     ].find(
       (url) => !!url && workspaces.some((workspace) => workspace.url === url)
     ) ?? null;
+  // Work in this workspace must not move when the main window shows another one.
+  const stayOnWorkspace = useStableCallback(() => {
+    if (!followsWorkspace) setPickedWorkspaceUrl(workspaceUrl);
+  });
 
   const [conversations, setConversations] = useState<AgentConversation[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -258,6 +263,9 @@ export const AgentView = ({
     setSelectedId(handedOffIdIn(handOffTarget, workspaceUrl));
     setHandOffTarget(null);
   }
+  useEffect(() => {
+    if (selectedId) stayOnWorkspace();
+  }, [selectedId, followsWorkspace, stayOnWorkspace]);
   const [entries, setEntries] = useState<AgentEntry[]>([]);
   // A message sent now would keep the agent busy when the app hands over what it read.
   const isReadingMessages = entries.some(
@@ -343,6 +351,7 @@ export const AgentView = ({
     key = shownDraftKey
   ) => {
     if (key) setDrafts((current) => changeDraft(current, key, change));
+    if (key === shownDraftKey) stayOnWorkspace();
   };
   // Undefined while the agent is asked for its options the first time.
   const [configs, setConfigs] = useState<
@@ -567,7 +576,8 @@ export const AgentView = ({
 
   const applyHandOff = useStableCallback((handOff: AgentHandOff) => {
     const isSameWorkspace = handOff.workspaceUrl === workspaceUrl;
-    setPickedWorkspaceUrl(handOff.workspaceUrl);
+    // Beside a workspace the tabs decide, and a pick would come back in the wide view.
+    if (!followsWorkspace) setPickedWorkspaceUrl(handOff.workspaceUrl);
     // Beside a workspace, a hand-off for another one opens that workspace's tab.
     if (followsWorkspace && !isSameWorkspace) {
       dispatch({
@@ -677,10 +687,10 @@ export const AgentView = ({
     inputRef.current?.focus();
   });
 
-  const editPrompt = (entry: AgentEntry) => {
+  const editPrompt = useStableCallback((entry: AgentEntry) => {
     updateDraft(draftOfPrompt(entry));
     inputRef.current?.focus();
-  };
+  });
 
   // Until the list of a new workspace arrives, the rows of the last one stay hidden.
   const shownConversations = conversations.filter(
@@ -734,6 +744,36 @@ export const AgentView = ({
     }
   }, [shownProvider, readyProviders]);
 
+  // The user can open another conversation while a prompt goes out.
+  const showSendError = useStableCallback(
+    (sentDraftKey: string | null, caught: unknown) => {
+      if (sentDraftKey === shownDraftKey) setError(errorMessage(caught));
+    }
+  );
+
+  // The agent can fail to start after the transcript has the prompt, which the user can edit there.
+  const restoreDraft = async (
+    conversationId: string,
+    sentDraft: Draft,
+    prompt: string
+  ) => {
+    const recorded = await invoke('agent/get-entries', conversationId).catch(
+      () => []
+    );
+    const wentOut = recorded.some(
+      ({ kind, ref, text }) =>
+        kind === 'user' &&
+        text === prompt &&
+        !entries.some((entry) => entry.ref === ref)
+    );
+    if (wentOut) return;
+    setDrafts((current) =>
+      current[conversationId]
+        ? current
+        : changeDraft(current, conversationId, sentDraft)
+    );
+  };
+
   const sendPrompt = async () => {
     if (!workspaceUrl) return;
     const sentView = view;
@@ -753,8 +793,8 @@ export const AgentView = ({
       prompt.includes(mentionText(mention))
     );
     setError(null);
+    let conversationId = selectedId;
     try {
-      let conversationId = selectedId;
       if (!conversationId) {
         const conversation = await invoke(
           'agent/create-conversation',
@@ -786,9 +826,13 @@ export const AgentView = ({
         mentions: sentMentions,
         view: sentView,
       });
-      if (!result.ok) setError(result.error);
+      if (!result.ok) throw new Error(result.error);
     } catch (caught) {
-      setError(errorMessage(caught));
+      // Without a conversation, the draft is still where the user wrote it.
+      if (conversationId && sentDraft) {
+        await restoreDraft(conversationId, sentDraft, prompt);
+      }
+      showSendError(conversationId ?? sentDraftKey, caught);
     }
   };
 
@@ -931,9 +975,14 @@ export const AgentView = ({
     }
   })();
 
+  // The guide is for Claude Code, also when no agent is ready for a new conversation.
+  const needsClaudeCode =
+    shownProvider === 'claude' ||
+    (!selectedId && providerStatuses.length > 0 && !readyProviders);
+
   // The user installs the tools first, then connects the workspace.
   const setupStep = (() => {
-    if (setupProblem) {
+    if (setupProblem && needsClaudeCode) {
       return (
         <SetupGuide
           // A new problem starts with no message from the last one.
@@ -1129,20 +1178,23 @@ export const AgentView = ({
             ) : (
               <>
                 {selectedId ? (
-                  <TranscriptLog
-                    conversationId={selectedId}
-                    workspaceUrl={workspaceUrl}
-                    entries={entries}
-                    agent={selected?.agent ?? shownProvider}
-                    user={accountUser}
-                    isWorking={isWorking}
-                    respondingRequests={respondingRequests}
-                    onRespondToPermission={respondToPermission}
-                    onReply={replyWithQuote}
-                    onError={setError}
-                    onEditPrompt={editPrompt}
-                    canEditPrompt={isDraftEmpty(shownDraft)}
-                  />
+                  <CanEditPromptContext.Provider
+                    value={isDraftEmpty(shownDraft)}
+                  >
+                    <TranscriptLog
+                      conversationId={selectedId}
+                      workspaceUrl={workspaceUrl}
+                      entries={entries}
+                      agent={selected?.agent ?? shownProvider}
+                      user={accountUser}
+                      isWorking={isWorking}
+                      respondingRequests={respondingRequests}
+                      onRespondToPermission={respondToPermission}
+                      onReply={replyWithQuote}
+                      onError={setError}
+                      onEditPrompt={editPrompt}
+                    />
+                  </CanEditPromptContext.Provider>
                 ) : (
                   <Box
                     display='flex'

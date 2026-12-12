@@ -2,7 +2,7 @@ import { fireEvent } from '@testing-library/react';
 
 import type { AgentEntry, AgentProposal } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
-import { render, screen, userEvent } from '../../test-utils';
+import { act, render, screen, userEvent } from '../../test-utils';
 import { ProposalRow } from './ProposalRow';
 
 jest.mock('react-i18next', () => ({
@@ -145,5 +145,96 @@ describe('ProposalRow', () => {
     expect(
       screen.getByRole('button', { name: 'agent.proposal.send' })
     ).toBeEnabled();
+  });
+
+  const editTo = (text: string) => {
+    fireEvent.click(
+      screen.getByRole('button', { name: 'agent.proposal.edit' })
+    );
+    fireEvent.change(
+      screen.getByRole('textbox', { name: 'agent.proposal.edit' }),
+      { target: { value: text } }
+    );
+    fireEvent.click(
+      screen.getByRole('button', { name: 'agent.proposal.done' })
+    );
+  };
+  const clickSend = () =>
+    act(async () => {
+      fireEvent.click(
+        screen.getByRole('button', { name: 'agent.proposal.send' })
+      );
+    });
+  const sentTexts = () =>
+    jest
+      .mocked(invoke)
+      .mock.calls.filter(([channel]) => channel === 'agent/send-proposal')
+      .map((call) => call[3]);
+
+  it('shows and sends the text that the other window stored', async () => {
+    jest.mocked(invoke).mockResolvedValue(undefined as never);
+    const { rerender } = render(
+      <ProposalRow entry={entryOf()} conversationId='C2' />
+    );
+    rerender(
+      <ProposalRow
+        entry={entryOf({ status: 'failed', text: 'Edited there' })}
+        conversationId='C2'
+      />
+    );
+
+    expect(screen.getByText('Edited there')).toBeInTheDocument();
+    await clickSend();
+    expect(sentTexts()).toEqual(['Edited there']);
+  });
+
+  it('keeps an unsent edit while another conversation shows, also over a new stored text', async () => {
+    jest.mocked(invoke).mockResolvedValue(undefined as never);
+    const { unmount } = render(
+      <ProposalRow entry={entryOf()} conversationId='C3' />
+    );
+    editTo('My edit');
+    unmount();
+
+    const { rerender } = render(
+      <ProposalRow
+        entry={entryOf({ status: 'failed', text: 'Edited there' })}
+        conversationId='C3'
+      />
+    );
+    expect(screen.getByText('My edit')).toBeInTheDocument();
+    await clickSend();
+    expect(sentTexts()).toEqual(['My edit']);
+
+    // The edit went out, so the card shows the stored text again.
+    rerender(
+      <ProposalRow
+        entry={entryOf({ status: 'failed', text: 'Stored last' })}
+        conversationId='C3'
+      />
+    );
+    expect(screen.getByText('Stored last')).toBeInTheDocument();
+  });
+
+  it('keeps the edit when the app refuses the send', async () => {
+    jest.mocked(invoke).mockRejectedValue(new Error('refused'));
+    render(<ProposalRow entry={entryOf()} conversationId='C4' />);
+    editTo('My edit');
+    await clickSend();
+    expect(screen.getByText('My edit')).toBeInTheDocument();
+  });
+
+  it('shows a message sent from the other window as it was sent', () => {
+    const { rerender } = render(
+      <ProposalRow entry={entryOf()} conversationId='C5' />
+    );
+    editTo('My edit');
+    rerender(
+      <ProposalRow
+        entry={entryOf({ status: 'sent', text: 'Sent there' })}
+        conversationId='C5'
+      />
+    );
+    expect(screen.getByText('Sent there')).toBeInTheDocument();
   });
 });

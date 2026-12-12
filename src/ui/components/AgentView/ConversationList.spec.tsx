@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { createEvent, fireEvent, render, screen } from '@testing-library/react';
+import type { ComponentProps, ReactNode } from 'react';
 
 import type { AgentConversation } from '../../../agent/common';
 import { ConversationList } from './ConversationList';
@@ -30,7 +30,8 @@ jest.mock('../../../todos/ui/useTodos', () => ({
 const renderList = (
   fill: boolean,
   todoList?: ReactNode,
-  conversations: AgentConversation[] = []
+  conversations: AgentConversation[] = [],
+  rename: Partial<ComponentProps<typeof ConversationList>> = {}
 ) =>
   render(
     <ConversationList
@@ -49,6 +50,7 @@ const renderList = (
       statuses={{}}
       fill={fill}
       setupStep={<p>log in as the token user</p>}
+      {...rename}
     />
   );
 
@@ -126,5 +128,33 @@ describe('ConversationList order', () => {
     };
     renderList(false, undefined, conversations);
     expect(titles()).toEqual(['pinned', 'plain', 'waits']);
+  });
+});
+
+describe('ConversationList rename', () => {
+  it('leaves Enter and Escape to an input method that composes', () => {
+    const onRename = jest.fn();
+    const onCancelRename = jest.fn();
+    const conversation = {
+      id: 'c1',
+      title: 'old',
+      agent: 'claude',
+    } as unknown as AgentConversation;
+    renderList(false, undefined, [conversation], {
+      renamingId: 'c1',
+      onRename,
+      onCancelRename,
+    });
+    const field = screen.getByDisplayValue('old');
+    const press = (key: string, isComposing: boolean) =>
+      fireEvent(field, createEvent.keyDown(field, { key, isComposing }));
+
+    press('Enter', true);
+    press('Escape', true);
+    expect(onRename).not.toHaveBeenCalled();
+    expect(onCancelRename).not.toHaveBeenCalled();
+
+    press('Enter', false);
+    expect(onRename).toHaveBeenCalledWith('c1', 'old');
   });
 });

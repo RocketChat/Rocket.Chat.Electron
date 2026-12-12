@@ -707,6 +707,26 @@ describe('navigation/main.ts', () => {
       expect(callback).toHaveBeenCalledWith('login-user', 'login-pass');
     });
 
+    it('does not send https server credentials to an http challenge on the same host', async () => {
+      const event = { preventDefault: jest.fn() };
+      const callback = jest.fn();
+      setNavigationState({
+        servers: [{ url: 'https://login-user:login-pass@server.local' }],
+      });
+      await setup();
+      const loginListener = getListener('login');
+
+      await loginListener(
+        event as never,
+        {} as never,
+        { url: 'http://server.local/path' } as never,
+        {} as never,
+        callback
+      );
+
+      expect(callback).toHaveBeenCalledWith();
+    });
+
     it('falls back to unauthenticated login callback when host does not match', async () => {
       const event = { preventDefault: jest.fn() };
       const callback = jest.fn();

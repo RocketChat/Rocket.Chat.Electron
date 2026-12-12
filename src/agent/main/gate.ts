@@ -369,6 +369,99 @@ const IMAGE_READ_COST = 6_000;
 
 type ResultBlock = { type?: string; text?: unknown };
 
+type Subscription = Record<string, unknown>;
+
+// The fields of a subscription that say something about the room. The others are settings of
+// the user and the encrypted keys of the room.
+const SUBSCRIPTION_FIELDS = [
+  'rid',
+  't',
+  'name',
+  'fname',
+  'userMentions',
+  'groupMentions',
+  'unread',
+  'tunread',
+  'alert',
+  'hideUnreadStatus',
+  'draft',
+  'ls',
+  'lr',
+  '_updatedAt',
+  'f',
+  'roles',
+  'prid',
+  'teamId',
+  'encrypted',
+  'archived',
+  'status',
+];
+
+const isSomething = (value: unknown) =>
+  Array.isArray(value) ? value.length > 0 : Boolean(value);
+
+// How much a room asks for the user: a mention or a direct message, then other unread messages.
+const attentionOf = (room: Subscription) => {
+  if (room.userMentions || (room.t === 'd' && room.unread)) return 3;
+  if (room.unread || room.groupMentions || isSomething(room.tunread)) return 2;
+  return room.alert && !room.hideUnreadStatus ? 1 : 0;
+};
+
+/**
+ * The rooms of the user with the unread ones first. An account can be in more rooms than one
+ * result can show, and the workspace lists them in no useful order.
+ */
+const unreadRoomsFirst = (
+  tool: string,
+  response: JsonRpcResponse | null
+): JsonRpcResponse | null => {
+  const result = response?.result as
+    | { content?: ResultBlock[]; isError?: boolean }
+    | undefined;
+  const [first, ...rest] = result?.content ?? [];
+  if (
+    tool !== 'get_subscriptions_get' ||
+    result?.isError ||
+    typeof first?.text !== 'string'
+  ) {
+    return response;
+  }
+  let data: { update?: Subscription[] } | null;
+  try {
+    data = JSON.parse(first.text);
+  } catch {
+    return response;
+  }
+  if (!Array.isArray(data?.update)) return response;
+  const update = [...data.update]
+    .sort(
+      (a, b) =>
+        attentionOf(b) - attentionOf(a) ||
+        String(b._updatedAt ?? '').localeCompare(String(a._updatedAt ?? ''))
+    )
+    .map((room) =>
+      Object.fromEntries(
+        SUBSCRIPTION_FIELDS.filter((field) => isSomething(room[field])).map(
+          (field) => [field, room[field]]
+        )
+      )
+    );
+  const text = JSON.stringify({
+    note: 'Rooms with mentions and unread messages come first, then the rooms that changed last. `alert` without a count also means unread messages. A field that is not there is empty or zero.',
+    ...data,
+    update,
+  });
+  return {
+    ...response,
+    // Without the structured copy, which no longer matches the text.
+    result: {
+      ...result,
+      structuredContent: undefined,
+      content: [{ ...first, text }, ...rest],
+    },
+  } as JsonRpcResponse;
+};
+
 const blockSize = (block: ResultBlock) => {
   if (typeof block.text === 'string') return block.text.length;
   return block.type === 'image' ? IMAGE_READ_COST : 0;
@@ -1173,12 +1266,15 @@ export const createGate = ({
       if (refusal) return refuse(refusal);
       onCall?.({ tool: name, allowed: true });
       return linkMessages(
-        withFailureText(
+        unreadRoomsFirst(
           name,
-          await withoutRefusedArguments(
-            message,
+          withFailureText(
             name,
-            await upstream(withDeclaredArguments(message, name))
+            await withoutRefusedArguments(
+              message,
+              name,
+              await upstream(withDeclaredArguments(message, name))
+            )
           )
         )
       );

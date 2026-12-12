@@ -1418,6 +1418,43 @@ describe('turn read budget', () => {
     expect(report).not.toMatch(/count of|offset/);
   });
 
+  it('shows the unread rooms first, without settings and room keys', async () => {
+    const { upstream } = fakeCore({
+      get_subscriptions_get: () => ({
+        update: [
+          { rid: 'old', t: 'c', unread: 0, _updatedAt: '2026-12-01' },
+          { rid: 'new', t: 'c', unread: 0, _updatedAt: '2026-12-09' },
+          { rid: 'muted', t: 'c', alert: true, hideUnreadStatus: true },
+          { rid: 'channel', t: 'c', alert: true, E2EKey: 'a key' },
+          { rid: 'thread', t: 'p', tunread: ['T1'], oldRoomKeys: ['a key'] },
+          { rid: 'direct', t: 'd', alert: true, unread: 2 },
+        ],
+        remove: [],
+      }),
+    });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const answer = text(await gate.handle(call('get_subscriptions_get')));
+
+    // The reading budget is on the next line.
+    const { update } = JSON.parse(answer.split('\n')[0]);
+    expect(update.map(({ rid }: { rid: string }) => rid)).toEqual([
+      'direct',
+      'thread',
+      'channel',
+      'new',
+      'old',
+      'muted',
+    ]);
+    expect(update[0]).toEqual({
+      rid: 'direct',
+      t: 'd',
+      alert: true,
+      unread: 2,
+    });
+    expect(answer).not.toContain('a key');
+  });
+
   it('offers no offset for a tool that declares no arguments and does not page', async () => {
     // The workspace declares no arguments for subscriptions.get, and refuses an offset.
     const subscriptions = {

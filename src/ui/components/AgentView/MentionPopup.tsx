@@ -18,6 +18,7 @@ import { invoke } from '../../../ipc/renderer';
 import ComposerBoxPopup from '../../../vendor/rocketchat/meteor/views/room/composer/ComposerBoxPopup';
 import type { ComposerBoxPopupProps } from '../../../vendor/rocketchat/meteor/views/room/composer/ComposerBoxPopup';
 import { MentionAvatar } from './MentionAvatar';
+import { handlePopupKey } from './popupKeys';
 
 export type MentionTrigger = {
   kind: AgentMention['kind'];
@@ -137,21 +138,12 @@ export const useMentionPopup = ({
     }
     // Enter must not send a half-typed mention while its results load.
     if (!items) return event.key === 'Enter' || event.key === 'Tab';
-    if (active < 0) return false;
-    switch (event.key) {
-      case 'ArrowDown':
-        setFocused((active + 1) % items.length);
-        return true;
-      case 'ArrowUp':
-        setFocused((active - 1 + items.length) % items.length);
-        return true;
-      case 'Enter':
-      case 'Tab':
-        onSelect(items[active], trigger);
-        return true;
-      default:
-        return false;
-    }
+    return handlePopupKey(event, {
+      items,
+      active,
+      onActive: setFocused,
+      onSelect: (mention) => onSelect(mention, trigger),
+    });
   };
 
   return {

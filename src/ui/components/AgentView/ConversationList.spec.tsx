@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
+import type { AgentConversation } from '../../../agent/common';
 import { ConversationList } from './ConversationList';
 
 jest.mock('react-i18next', () => ({
@@ -10,9 +11,10 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 
+let mockActivity: Record<string, { workspaceUrl: string; state: string }> = {};
 jest.mock('react-redux', () => ({
   useSelector: (select: (state: unknown) => unknown) =>
-    select({ agentActivity: {} }),
+    select({ agentActivity: mockActivity }),
 }));
 
 jest.mock('../../../ipc/renderer', () => ({
@@ -25,14 +27,18 @@ jest.mock('../../../todos/ui/useTodos', () => ({
   useIsTodoListEnabled: () => mockIsTodoListEnabled,
 }));
 
-const renderList = (fill: boolean, todoList?: ReactNode) =>
+const renderList = (
+  fill: boolean,
+  todoList?: ReactNode,
+  conversations: AgentConversation[] = []
+) =>
   render(
     <ConversationList
       todoList={todoList}
       tab={todoList ? 'todos' : undefined}
       workspaces={[]}
       workspaceUrl='https://chat.example.com/'
-      conversations={[]}
+      conversations={conversations}
       selectedId={null}
       onSelect={jest.fn()}
       onMenu={jest.fn()}
@@ -85,5 +91,40 @@ describe('ConversationList with the To-do list', () => {
     expect(
       screen.getByPlaceholderText('agent.search.placeholder')
     ).toBeInTheDocument();
+  });
+});
+
+describe('ConversationList order', () => {
+  afterEach(() => {
+    mockActivity = {};
+  });
+
+  const titles = () =>
+    screen
+      .getAllByRole('listitem')
+      .map((item) => /pinned|waits|plain/.exec(item.textContent ?? '')?.[0]);
+  const conversations = ['pinned', 'plain', 'waits'].map((title, index) => ({
+    id: title,
+    title,
+    workspaceUrl: 'https://chat.example.com/',
+    agent: 'claude',
+    pinnedAt: index === 0 ? 1 : null,
+    updatedAt: 10 - index,
+  })) as unknown as AgentConversation[];
+
+  it('shows a conversation that waits for the user before the pinned ones', () => {
+    mockActivity = {
+      waits: { workspaceUrl: 'https://chat.example.com/', state: 'waiting' },
+    };
+    renderList(false, undefined, conversations);
+    expect(titles()).toEqual(['waits', 'pinned', 'plain']);
+  });
+
+  it('keeps the given order when none waits', () => {
+    mockActivity = {
+      waits: { workspaceUrl: 'https://chat.example.com/', state: 'working' },
+    };
+    renderList(false, undefined, conversations);
+    expect(titles()).toEqual(['pinned', 'plain', 'waits']);
   });
 });

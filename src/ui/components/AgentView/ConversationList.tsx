@@ -134,12 +134,15 @@ export const ConversationList = ({
         ])
       : []
   );
-  const shown = term
-    ? conversations.filter(
-        ({ id, title }) =>
-          title.toLowerCase().includes(term) || snippets.has(id)
-      )
-    : conversations;
+  // The ones that wait for the user come first, also before the pinned ones.
+  const needsUser = ({ id }: AgentConversation) =>
+    Number(activity[id]?.state === 'waiting');
+  const shown = conversations
+    .filter(
+      ({ id, title }) =>
+        !term || title.toLowerCase().includes(term) || snippets.has(id)
+    )
+    .sort((a, b) => needsUser(b) - needsUser(a));
   const termPattern = new RegExp(
     `(${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`,
     'i'

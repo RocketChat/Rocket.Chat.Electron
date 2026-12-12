@@ -245,6 +245,8 @@ export const TranscriptLog = ({
                   key={keyOf(item, index)}
                   display='flex'
                   flexDirection='column'
+                  // Each author's messages read as one group.
+                  paddingBlockStart={sequential || startsDay ? undefined : 8}
                 >
                   {startsDay && (
                     <MessageDivider>
@@ -260,7 +262,7 @@ export const TranscriptLog = ({
                       author === 'user' ? (
                         <UserAvatar url={user?.avatar} />
                       ) : (
-                        <AgentAvatar provider={agent} />
+                        <AgentAvatar provider={agent} size='x20' />
                       )
                     }
                     name={

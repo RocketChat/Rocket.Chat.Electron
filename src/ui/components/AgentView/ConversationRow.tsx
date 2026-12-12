@@ -99,6 +99,7 @@ export const ConversationRow = ({
         {/* The shared tooltip shows each line of the title on its own row. */}
         <AgentAvatar
           provider={agent}
+          size='x36'
           title={[AGENT_PROVIDER_NAMES[agent], model]
             .filter(Boolean)
             .join('\n')}

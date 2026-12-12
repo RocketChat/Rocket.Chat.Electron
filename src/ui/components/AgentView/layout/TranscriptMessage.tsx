@@ -3,7 +3,6 @@ import {
   Message,
   MessageContainer,
   MessageHeader,
-  MessageLeftContainer,
   MessageName,
   MessageNameContainer,
   MessageRole,
@@ -34,7 +33,10 @@ type TranscriptMessageProps = {
   children: ReactNode;
 };
 
-/** A transcript row laid out as a message of the workspace: avatar, name, time, then the content. */
+/**
+ * A transcript row laid out as a message of the workspace: name, time, then the content. The
+ * avatar is small and in the line of the name, so the content has the whole width of the panel.
+ */
 export const TranscriptMessage = ({
   avatar,
   name,
@@ -50,10 +52,10 @@ export const TranscriptMessage = ({
   const time = new Date(createdAt);
   return (
     <Message sequential={sequential}>
-      <MessageLeftContainer>{!sequential && avatar}</MessageLeftContainer>
       <MessageContainer>
         {!sequential && (
           <MessageHeader>
+            {avatar}
             {name && (
               <MessageNameContainer>
                 <MessageName>{name}</MessageName>
@@ -77,7 +79,14 @@ export const TranscriptMessage = ({
             </MessageTimestamp>
           </MessageHeader>
         )}
-        <Box display='flex' flexDirection='column' gap={4} minWidth={0}>
+        <Box
+          display='flex'
+          flexDirection='column'
+          gap={4}
+          minWidth={0}
+          // The avatar fills the line of the name, so a card below needs room of its own.
+          paddingBlockStart={sequential ? undefined : 6}
+        >
           {children}
         </Box>
       </MessageContainer>

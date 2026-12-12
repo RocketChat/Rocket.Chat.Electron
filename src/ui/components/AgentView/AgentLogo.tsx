@@ -40,9 +40,12 @@ const LOGOS: Record<
 export const AgentLogo = ({
   provider,
   size = 16,
+  color,
 }: {
   provider: AgentProvider;
   size?: number;
+  /** In place of the logo's own color, for a logo on a colored tile. */
+  color?: string;
 }) => {
   const { viewBox, fill, paths, evenOdd } = LOGOS[provider];
   return (
@@ -50,7 +53,7 @@ export const AgentLogo = ({
       width={size}
       height={size}
       viewBox={viewBox}
-      fill={fill}
+      fill={color ?? fill}
       aria-hidden='true'
       focusable='false'
       style={{ flexShrink: 0 }}

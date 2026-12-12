@@ -113,6 +113,28 @@ describe('UpdateLabel', () => {
     expect(screen.getByText('4.9.0')).toBeInTheDocument();
   });
 
+  it('keeps the long versions of pull request builds inside the panel', () => {
+    const current = '4.20.0-alpha.1.pr.3700.2140';
+    const next = '4.20.0-alpha.1.pr.3700.2141';
+    renderWithStore(<UpdateLabel />, {
+      preloadedState: openState({
+        appVersion: current,
+        newUpdateVersion: next,
+      }),
+    });
+
+    const versionOf = (version: string) =>
+      screen.getByText(
+        (_, element) =>
+          element?.textContent === version &&
+          element.querySelector('wbr')?.parentElement === element
+      );
+    const change =
+      versionOf(current).parentElement?.parentElement ?? document.body;
+    expect(change.contains(versionOf(next))).toBe(true);
+    expect(change.scrollWidth).toBeLessThanOrEqual(change.clientWidth);
+  });
+
   it('starts the download from the panel install action', async () => {
     const user = userEvent.setup();
     renderWithStore(<UpdateLabel />, { preloadedState: openState() });

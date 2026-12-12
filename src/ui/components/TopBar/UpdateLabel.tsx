@@ -7,6 +7,7 @@ import {
   Chevron,
   Dropdown,
 } from '@rocket.chat/fuselage';
+import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
@@ -182,6 +183,28 @@ const Percentage = styled.span`
   text-align: right;
   flex: 0 0 auto;
 `;
+
+/** One side of the version change; a long version wraps inside its half. */
+const VersionColumn = styled.div`
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+`;
+
+/** Lets the version of a pull request build break before its `pr` part. */
+const breakableVersion = (version: string | null): ReactNode => {
+  const [base, pullRequest] = version?.split(/(?=[-.]pr\.)/) ?? [];
+  return pullRequest ? (
+    <>
+      {base}
+      <wbr />
+      {pullRequest}
+    </>
+  ) : (
+    version
+  );
+};
 
 export const UpdateLabel = () => {
   const { t } = useTranslation();
@@ -419,29 +442,21 @@ export const UpdateLabel = () => {
                   marginBlockEnd='x12'
                   backgroundColor='tint'
                 >
-                  <Box
-                    display='flex'
-                    flexDirection='column'
-                    alignItems='center'
-                  >
+                  <VersionColumn>
                     <Box fontScale='c1' color='hint'>
                       {t('dialog.update.currentVersion')}
                     </Box>
-                    <Box fontScale='p2'>{currentVersion}</Box>
-                  </Box>
+                    <Box fontScale='p2'>{breakableVersion(currentVersion)}</Box>
+                  </VersionColumn>
                   <Chevron right size='x24' />
-                  <Box
-                    display='flex'
-                    flexDirection='column'
-                    alignItems='center'
-                  >
+                  <VersionColumn>
                     <Box fontScale='c1' color='hint'>
                       {t('dialog.update.newVersion')}
                     </Box>
                     <Box fontScale='p2' color='info'>
-                      {newUpdateVersion}
+                      {breakableVersion(newUpdateVersion)}
                     </Box>
-                  </Box>
+                  </VersionColumn>
                 </Box>
 
                 <ButtonGroup stretch>

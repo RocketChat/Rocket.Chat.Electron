@@ -189,6 +189,12 @@ type ChannelToArgsMap = {
     requestId: string,
     optionId: string | null
   ) => void;
+  /** Puts a text on a proposal card for a room; nothing is sent. */
+  'agent/propose-text': (
+    conversationId: string,
+    roomId: string,
+    text: string
+  ) => void;
   'agent/send-proposal': (
     conversationId: string,
     proposalId: string,

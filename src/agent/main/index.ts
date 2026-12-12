@@ -1039,6 +1039,12 @@ export const setupAgent = () => {
     await manager?.cancel(conversationId);
   });
 
+  handle('agent/propose-text', async (_, conversationId, roomId, text) => {
+    requireEnabled();
+    await requireOwnConversation(conversationId);
+    await getManager().proposeText(conversationId, roomId, text);
+  });
+
   handle('agent/send-proposal', async (_, conversationId, proposalId, text) => {
     requireEnabled();
     await manager?.sendProposal(conversationId, proposalId, text);

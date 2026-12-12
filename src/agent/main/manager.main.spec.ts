@@ -721,7 +721,12 @@ describe('createAgentManager', () => {
           string,
           unknown
         >;
-      return { manager, conversationId: conversation.id, shown };
+      const cards = () =>
+        store
+          .listEntries(conversation.id)
+          .filter(({ kind }) => kind === 'proposal')
+          .map(({ data }) => data);
+      return { manager, conversationId: conversation.id, shown, cards };
     };
     let posts: unknown[];
 
@@ -758,6 +763,40 @@ describe('createAgentManager', () => {
         text: 'Hello, edited',
         link: 'https://chat.example.com/channel/general?msg=M1',
       });
+    });
+
+    it('puts a text on a card for a room of the user, and sends nothing', async () => {
+      const { manager, conversationId, cards } = propose();
+      const calls: string[] = [];
+      jest.spyOn(global, 'fetch').mockImplementation(async (input) => {
+        const url = new URL(String(input));
+        calls.push(url.pathname);
+        const isMember = url.searchParams.get('roomId') === 'R1';
+        return new Response(
+          JSON.stringify({
+            success: true,
+            subscription: isMember
+              ? { rid: 'R1', t: 'p', name: 'x7Yz', fname: 'Release talk' }
+              : null,
+          })
+        );
+      });
+
+      await manager.proposeText(conversationId, 'R1', 'The *answer*');
+      await expect(
+        manager.proposeText(conversationId, 'R2', 'The answer')
+      ).rejects.toThrow('not a member');
+
+      expect(cards().slice(1)).toEqual([
+        {
+          status: 'proposed',
+          rid: 'R1',
+          room: { name: 'Release talk', slug: 'x7Yz', type: 'p' },
+          text: 'The *answer*',
+          messageId: expect.stringMatching(/^\w{17}$/),
+        },
+      ]);
+      expect(new Set(calls)).toEqual(new Set(['/api/v1/subscriptions.getOne']));
     });
 
     it('sends nothing for a conversation of another user', async () => {

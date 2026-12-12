@@ -1220,6 +1220,13 @@
     "copy": "Kopieren",
     "copied": "Kopiert",
     "reply": "Antworten",
+    "share": {
+      "action": "In einem Raum teilen",
+      "search": "Nach einem Raum suchen",
+      "hint": "Sie können die Nachricht vor dem Senden bearbeiten.",
+      "empty": "Kein Raum gefunden",
+      "failed": "Die Nachricht für {{room}} wurde nicht vorbereitet. Prüfen Sie, ob Sie Mitglied des Raums sind, und versuchen Sie es erneut."
+    },
     "editPrompt": "Bearbeiten und erneut senden",
     "jumpToLatest": "Zum Neuesten springen",
     "thinking": "Denkt nach",

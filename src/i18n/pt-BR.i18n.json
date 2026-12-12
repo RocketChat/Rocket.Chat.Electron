@@ -837,6 +837,13 @@
     "copy": "Copiar",
     "copied": "Copiado",
     "reply": "Responder",
+    "share": {
+      "action": "Compartilhar em uma sala",
+      "search": "Pesquisar uma sala",
+      "hint": "Você pode editar a mensagem antes de enviar.",
+      "empty": "Nenhuma sala encontrada",
+      "failed": "A mensagem para {{room}} não foi preparada. Verifique se você é membro da sala e tente de novo."
+    },
     "editPrompt": "Editar e enviar de novo",
     "jumpToLatest": "Ir para o mais recente",
     "thinking": "Pensando",

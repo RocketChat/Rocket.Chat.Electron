@@ -1103,6 +1103,7 @@ export const AgentView = ({
               {selectedId ? (
                 <TranscriptLog
                   conversationId={selectedId}
+                  workspaceUrl={workspaceUrl}
                   entries={entries}
                   agent={selected?.agent ?? shownProvider}
                   user={accountUser}
@@ -1110,6 +1111,7 @@ export const AgentView = ({
                   respondingRequests={respondingRequests}
                   onRespondToPermission={respondToPermission}
                   onReply={replyWithQuote}
+                  onError={setError}
                   onEditPrompt={editPrompt}
                   canEditPrompt={isDraftEmpty(shownDraft)}
                 />

@@ -1214,6 +1214,13 @@
     "copy": "Copy",
     "copied": "Copied",
     "reply": "Reply",
+    "share": {
+      "action": "Share to a room",
+      "search": "Search for a room",
+      "hint": "You can edit the message before you send it.",
+      "empty": "No room found",
+      "failed": "The message for {{room}} was not prepared. Make sure that you are a member of the room, then try again."
+    },
     "editPrompt": "Edit and send again",
     "jumpToLatest": "Jump to latest",
     "thinking": "Thinking",

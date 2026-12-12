@@ -20,6 +20,8 @@ const renderLog = (contentHeight: number) => {
     <div style={{ height: frame, display: 'flex', flexDirection: 'column' }}>
       <TranscriptLog
         conversationId='conversation'
+        workspaceUrl='https://chat.example.com/'
+        onError={jest.fn()}
         entries={[]}
         agent='claude'
         user={null}
@@ -121,6 +123,8 @@ describe('TranscriptLog rows', () => {
   const view = (isWorking: boolean) => (
     <TranscriptLog
       conversationId='conversation'
+      workspaceUrl='https://chat.example.com/'
+      onError={jest.fn()}
       entries={entries}
       agent='claude'
       user={null}
@@ -181,6 +185,8 @@ describe('TranscriptLog mentions in a prompt', () => {
       render(
         <TranscriptLog
           conversationId='conversation'
+          workspaceUrl='https://chat.example.com/'
+          onError={jest.fn()}
           entries={[entry]}
           agent='claude'
           user={{ username: 'jean', avatar: null, realNames }}
@@ -213,6 +219,8 @@ describe('TranscriptLog edit of a prompt', () => {
     render(
       <TranscriptLog
         conversationId='conversation'
+        workspaceUrl='https://chat.example.com/'
+        onError={jest.fn()}
         entries={[prompt('first', 0)]}
         agent='claude'
         user={null}
@@ -236,6 +244,8 @@ describe('TranscriptLog edit of a prompt', () => {
     render(
       <TranscriptLog
         conversationId='conversation'
+        workspaceUrl='https://chat.example.com/'
+        onError={jest.fn()}
         entries={entries}
         agent='claude'
         user={null}

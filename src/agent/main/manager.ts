@@ -51,7 +51,13 @@ import {
 import { agentImagesOf, resolveAgentImage } from './images';
 import type { AccountUser } from './mentions';
 import type { DraftView } from './messages';
-import { createMessageTools, saveDraft, sendMessage } from './messages';
+import {
+  createMessageTools,
+  newMessageId,
+  resolveDestination,
+  saveDraft,
+  sendMessage,
+} from './messages';
 import { AGENT_COMMAND_NAME } from './skills';
 import type { AgentStore } from './store';
 import type { PromptInput, SessionUpdate } from './transcript';
@@ -1172,6 +1178,25 @@ export const createAgentManager = ({
     cancel: async (conversationId: string) => {
       const session = running.get(conversationId);
       if (session) await (await session).cancel();
+    },
+    /** Puts a text of the conversation on a card for a room; the user still sends it. */
+    proposeText: async (
+      conversationId: string,
+      roomId: string,
+      text: string
+    ) => {
+      const conversation = store.getConversation(conversationId);
+      if (!conversation) throw new Error('Conversation not found');
+      const destination = await resolveDestination(
+        await getCredentials(conversation.workspaceUrl),
+        { roomId }
+      );
+      putProposal(conversationId, randomUUID(), {
+        status: 'proposed',
+        ...destination,
+        text,
+        messageId: newMessageId(),
+      });
     },
     /** Sends a proposed message, with the user's edits, once. */
     sendProposal: (conversationId: string, proposalId: string, text: string) =>

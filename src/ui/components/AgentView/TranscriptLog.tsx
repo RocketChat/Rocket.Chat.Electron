@@ -5,12 +5,20 @@ import {
   MessageToolbarItem,
 } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { AgentEntry, AgentProvider } from '../../../agent/common';
 import { AGENT_PROVIDER_NAMES } from '../../../agent/common';
 import { CopyButton } from './CopyButton';
+import { ShareRow } from './ShareRow';
 import { ToolGroupRow } from './ToolGroupRow';
 import { TranscriptRow } from './TranscriptRow';
 import { WorkRow } from './WorkRow';
@@ -36,6 +44,7 @@ const keyOf = (item: TranscriptItem, index: number): string => {
 
 type TranscriptLogProps = {
   conversationId: string | null;
+  workspaceUrl: string | null;
   entries: AgentEntry[];
   /** The agent of the conversation, which writes its answers. */
   agent: AgentProvider;
@@ -46,6 +55,7 @@ type TranscriptLogProps = {
   respondingRequests: ReadonlySet<string>;
   onRespondToPermission: (requestId: string, optionId: string | null) => void;
   onReply: (text: string) => void;
+  onError: (message: string) => void;
   /** Puts the last prompt back in the composer. */
   onEditPrompt: (entry: AgentEntry) => void;
   /** False while the composer holds a draft, which an edit would replace. */
@@ -56,6 +66,7 @@ type TranscriptLogProps = {
 /** Follows a streaming answer until the reader scrolls up, and again once they return to the end. */
 export const TranscriptLog = ({
   conversationId,
+  workspaceUrl,
   entries,
   agent,
   user,
@@ -63,6 +74,7 @@ export const TranscriptLog = ({
   respondingRequests,
   onRespondToPermission,
   onReply,
+  onError,
   onEditPrompt,
   canEditPrompt,
   children,
@@ -73,6 +85,8 @@ export const TranscriptLog = ({
   const shownHeight = useRef(0);
   // True while the reader is above the follow zone, so the jump control shows.
   const [isAway, setIsAway] = useState(false);
+  // The answer whose room the user picks now.
+  const [sharing, setSharing] = useState<AgentEntry['ref']>(null);
   const messages = useMemo(
     () => layoutMessages(foldTurns(withViewRooms(entries), isWorking)),
     [entries, isWorking]
@@ -81,6 +95,7 @@ export const TranscriptLog = ({
   useLayoutEffect(() => {
     isFollowing.current = true;
     setIsAway(false);
+    setSharing(null);
   }, [conversationId]);
 
   useLayoutEffect(() => {
@@ -114,14 +129,29 @@ export const TranscriptLog = ({
     if ('tools' in item) {
       return <ToolGroupRow key={keyOf(item, index)} tools={item.tools} />;
     }
+    const { ref, text } = item.entry;
     return (
-      <TranscriptRow
-        key={keyOf(item, index)}
-        entry={item.entry}
-        conversationId={conversationId}
-        respondingRequests={respondingRequests}
-        onRespondToPermission={onRespondToPermission}
-      />
+      <Fragment key={keyOf(item, index)}>
+        <TranscriptRow
+          entry={item.entry}
+          conversationId={conversationId}
+          respondingRequests={respondingRequests}
+          onRespondToPermission={onRespondToPermission}
+        />
+        {ref !== null && ref === sharing && conversationId && workspaceUrl && (
+          <ShareRow
+            conversationId={conversationId}
+            workspaceUrl={workspaceUrl}
+            text={text}
+            onError={onError}
+            onClose={(isShared) => {
+              setSharing(null);
+              // The card comes at the end of the conversation.
+              if (isShared) jumpToLatest();
+            }}
+          />
+        )}
+      </Fragment>
     );
   };
 
@@ -157,6 +187,14 @@ export const TranscriptLog = ({
           title={t('agent.reply')}
           aria-label={t('agent.reply')}
           onClick={() => onReply(text)}
+        />
+        <MessageToolbarItem
+          icon='arrow-forward'
+          title={t('agent.share.action')}
+          aria-label={t('agent.share.action')}
+          // A card that comes during a turn would split the answer that streams.
+          disabled={isWorking}
+          onClick={() => setSharing(item.entry.ref)}
         />
       </>
     );
@@ -242,7 +280,7 @@ export const TranscriptLog = ({
           {children}
         </Box>
       </Box>
-      {isAway && (
+      {isAway && sharing === null && (
         <Box
           position='absolute'
           style={{

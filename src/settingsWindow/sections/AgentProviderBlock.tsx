@@ -3,7 +3,6 @@ import {
   FieldGroup,
   IconButton,
   Tag,
-  TextInput,
   ToggleSwitch,
 } from '@rocket.chat/fuselage';
 import type { TFunction } from 'i18next';
@@ -20,6 +19,7 @@ import { AGENT_PROVIDER_NAMES } from '../../agent/common';
 import { SettingField } from '../../ui/components/SettingsView/features/SettingField';
 import { ToggleField } from '../../ui/components/SettingsView/features/ToggleField';
 import { AgentProviderDetails } from './AgentProviderDetails';
+import { SettingText } from './SettingText';
 
 const key = 'settings.options.agentProvider';
 
@@ -136,10 +136,8 @@ export const AgentProviderBlock = ({
   const shown = checking && status?.state === 'disabled' ? null : status;
   const view = statusView(settings.enabled, shown, t, agent);
 
-  const text =
-    (field: keyof AgentProviderSettings) =>
-    (event: ChangeEvent<HTMLInputElement>) =>
-      onChange({ [field]: event.currentTarget.value });
+  const text = (field: keyof AgentProviderSettings) => (value: string) =>
+    onChange({ [field]: value });
 
   return (
     <Box display='flex' flexDirection='column' gap={12}>
@@ -217,7 +215,7 @@ export const AgentProviderBlock = ({
             label={t(`${key}.binaryPath.title`)}
             description={t(`${key}.binaryPath.description`, { agent })}
           >
-            <TextInput
+            <SettingText
               id={`${id}-binary`}
               value={settings.binaryPath}
               placeholder={command}
@@ -234,7 +232,7 @@ export const AgentProviderBlock = ({
                 folder: home.folder,
               })}
             >
-              <TextInput
+              <SettingText
                 id={`${id}-home`}
                 value={settings.homePath}
                 placeholder={home.folder}
@@ -251,7 +249,7 @@ export const AgentProviderBlock = ({
                 command: launchArgs.command,
               })}
             >
-              <TextInput
+              <SettingText
                 id={`${id}-args`}
                 value={settings.launchArgs}
                 placeholder={

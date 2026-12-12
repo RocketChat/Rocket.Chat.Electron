@@ -1,9 +1,9 @@
-import { Box, Button, IconButton, TextInput } from '@rocket.chat/fuselage';
-import type { ChangeEvent } from 'react';
+import { Box, Button, IconButton } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
 import type { AgentCodeFolder } from '../../agent/common';
 import { invoke } from '../../ipc/renderer';
+import { SettingText } from './SettingText';
 
 const key = 'settings.options.agentCodeFolders';
 
@@ -61,17 +61,15 @@ export const AgentCodeFolders = ({
               />
             </Box>
             <Box display='flex'>
-              <TextInput
+              <SettingText
                 id={index === 0 ? id : undefined}
                 aria-label={t(`${key}.about`, { folder: name })}
                 value={folder.about}
                 placeholder={t(`${key}.aboutPlaceholder`)}
-                onChange={(event: ChangeEvent<HTMLInputElement>) =>
+                onChange={(about) =>
                   onChange(
                     folders.map((other, at) =>
-                      at === index
-                        ? { ...other, about: event.currentTarget.value }
-                        : other
+                      at === index ? { ...other, about } : other
                     )
                   )
                 }

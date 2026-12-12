@@ -5,11 +5,8 @@ import {
   Divider,
   FieldGroup,
   Select,
-  TextAreaInput,
-  TextInput,
 } from '@rocket.chat/fuselage';
 import { useDebouncedValue } from '@rocket.chat/fuselage-hooks';
-import type { ChangeEvent } from 'react';
 import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
@@ -38,6 +35,7 @@ import { ToggleField } from '../../ui/components/SettingsView/features/ToggleFie
 import { AgentCodeFolders } from './AgentCodeFolders';
 import { AgentProviderBlock } from './AgentProviderBlock';
 import { AgentWorkspaceAccess } from './AgentWorkspaceAccess';
+import { SettingText } from './SettingText';
 
 /**
  * Whether the agents can start, checked again shortly after the user stops typing in their fields,
@@ -209,16 +207,16 @@ export const AgentSection = () => {
           <Box display='flex' flexDirection='column' gap={8} width='full'>
             {/* In a row the text area grows to the full width, as the text inputs do. */}
             <Box display='flex'>
-              <TextAreaInput
+              <SettingText
                 id={promptsId}
                 rows={5}
                 value={(
                   settings.starterPrompts ?? defaultStarterPrompts(t)
                 ).join('\n')}
-                onChange={(event: ChangeEvent<HTMLTextAreaElement>) =>
+                onChange={(value) =>
                   // Blank lines stay while the user types, so Enter can start a new prompt.
                   change({
-                    starterPrompts: event.currentTarget.value.split('\n'),
+                    starterPrompts: value.split('\n'),
                   })
                 }
               />
@@ -288,14 +286,12 @@ export const AgentSection = () => {
           label={t('settings.options.agentWorkingFolder.title')}
           description={t('settings.options.agentWorkingFolder.description')}
         >
-          <TextInput
+          <SettingText
             id={folderId}
             value={settings.workingFolder}
             placeholder={t('settings.options.agentWorkingFolder.placeholder')}
             spellCheck={false}
-            onChange={(event: ChangeEvent<HTMLInputElement>) =>
-              change({ workingFolder: event.currentTarget.value })
-            }
+            onChange={(value) => change({ workingFolder: value })}
           />
         </SettingField>
         <SettingField

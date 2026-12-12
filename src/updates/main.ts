@@ -634,7 +634,9 @@ const runAutomaticUpdateCheck = async (): Promise<void> => {
   }
 
   isUserInitiatedCheck = false;
-  const offeredVersion = select(({ newUpdateVersion }) => newUpdateVersion);
+  const isUpdateOffered = select(
+    ({ newUpdateVersion }) => newUpdateVersion !== null
+  );
 
   try {
     await requestUpdateCheck();
@@ -647,12 +649,10 @@ const runAutomaticUpdateCheck = async (): Promise<void> => {
       'Automatic update check failed:',
       error instanceof Error ? error.message : error
     );
-    // An update found before the failure stays on offer.
-    dispatch(
-      offeredVersion
-        ? { type: UPDATES_NEW_VERSION_AVAILABLE, payload: offeredVersion }
-        : { type: UPDATES_NEW_VERSION_NOT_AVAILABLE }
-    );
+    // With an update on offer the check showed nothing, so nothing settles.
+    if (!isUpdateOffered) {
+      dispatch({ type: UPDATES_NEW_VERSION_NOT_AVAILABLE });
+    }
   }
 
   scheduleNextAutomaticUpdateCheck();
@@ -958,11 +958,32 @@ export const setupUpdates = async (): Promise<void> => {
     });
   });
 
+  // The user can start a download while an automatic check runs. The result of
+  // that check would reset the download the user sees.
+  const isDownloadInTheWay = (): boolean =>
+    !isUserInitiatedCheck &&
+    select(
+      ({ updateDownloadStatus }) =>
+        updateDownloadStatus === 'downloading' ||
+        updateDownloadStatus === 'downloaded'
+    );
+
   autoUpdater.addListener('checking-for-update', () => {
+    // An automatic check beside an offered update stays silent.
+    if (
+      !isUserInitiatedCheck &&
+      select(({ newUpdateVersion }) => !!newUpdateVersion)
+    ) {
+      return;
+    }
     dispatch({ type: UPDATES_CHECKING_FOR_UPDATE });
   });
 
   autoUpdater.addListener('update-available', ({ version }) => {
+    if (isDownloadInTheWay()) {
+      return;
+    }
+
     const skippedUpdateVersion = select(
       ({ skippedUpdateVersion }) => skippedUpdateVersion
     );
@@ -991,6 +1012,10 @@ export const setupUpdates = async (): Promise<void> => {
   });
 
   autoUpdater.addListener('update-not-available', () => {
+    if (isDownloadInTheWay()) {
+      return;
+    }
+
     dispatch({ type: UPDATES_NEW_VERSION_NOT_AVAILABLE });
   });
 

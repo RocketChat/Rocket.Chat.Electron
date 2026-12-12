@@ -23,6 +23,7 @@ import {
   AGENT_PROVIDER_NAMES,
   AGENT_RUNTIME_MODES,
   AGENT_SETTINGS_CHANGED,
+  MAX_ABOUT_USER_LENGTH,
 } from '../../agent/common';
 import { invoke } from '../../ipc/renderer';
 import type { RootAction } from '../../store/actions';
@@ -95,6 +96,7 @@ export const AgentSection = () => {
   const modeId = useId();
   const folderId = useId();
   const codeFoldersId = useId();
+  const aboutUserId = useId();
   const promptsId = useId();
   const todosId = useId();
   const draftToolId = useId();
@@ -198,6 +200,22 @@ export const AgentSection = () => {
               change({ defaultRuntimeMode: value as AgentRuntimeMode })
             }
           />
+        </SettingField>
+        <SettingField
+          htmlFor={aboutUserId}
+          label={t('settings.options.agentAboutUser.title')}
+          description={t('settings.options.agentAboutUser.description')}
+        >
+          <Box display='flex' width='full'>
+            <SettingText
+              id={aboutUserId}
+              rows={4}
+              maxLength={MAX_ABOUT_USER_LENGTH}
+              value={settings.aboutUser ?? ''}
+              placeholder={t('settings.options.agentAboutUser.placeholder')}
+              onChange={(value) => change({ aboutUser: value })}
+            />
+          </Box>
         </SettingField>
         <SettingField
           htmlFor={promptsId}

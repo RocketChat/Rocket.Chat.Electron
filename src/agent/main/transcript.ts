@@ -3,7 +3,11 @@ import type {
   AgentMention,
   AgentPromptView,
 } from '../common';
-import { MAX_PROMPT_IMAGES, parseWorkspaceLink } from '../common';
+import {
+  MAX_ABOUT_USER_LENGTH,
+  MAX_PROMPT_IMAGES,
+  parseWorkspaceLink,
+} from '../common';
 import type { CodeFolder } from './codeFolders';
 import { TURN_READ_BUDGET } from './gate';
 import type { AccountUser } from './mentions';
@@ -181,6 +185,14 @@ const userLine = (user: AccountUser | null | undefined) => {
   return `The user is @${user.username}${name}. Messages from @${user.username} are the user's own: call the user "you", never by their name or username.`;
 };
 
+const aboutUserLines = (aboutUser = '') => {
+  const text = aboutUser.trim().slice(0, MAX_ABOUT_USER_LENGTH);
+  return (
+    text &&
+    `The user wrote this about themselves and how they work. Follow it in your answers and in the messages you propose for them:\n<about_the_user>\n${text}\n</about_the_user>`
+  );
+};
+
 /** Where the user's code is, so the agent checks the project that a question is about. */
 export const codeFoldersInstructions = (folders: readonly CodeFolder[]) =>
   folders.length === 0
@@ -198,11 +210,13 @@ export const codeFoldersInstructions = (folders: readonly CodeFolder[]) =>
 export const agentInstructions = (
   workspaceUrl: string,
   user?: AccountUser | null,
-  codeFolders: readonly CodeFolder[] = []
+  codeFolders: readonly CodeFolder[] = [],
+  aboutUser?: string
 ) =>
   [
     `You are the user's assistant inside Rocket.Chat Desktop, working with the Rocket.Chat workspace ${workspaceUrl}.`,
     userLine(user),
+    aboutUserLines(aboutUser),
     'Read the workspace only through the "rocketchat" MCP tools. Use open_url for every Rocket.Chat link the user gives you, and recent_messages to read what is happening in a room.',
     `Each user message can read at most ${TURN_READ_BUDGET} characters of workspace text, which is about ${TURN_READ_BUDGET / 1000} messages, and each tool result ends with what is left. Plan the reads within it: first find the rooms or the messages that matter, then read only those, about 20 messages for each call, and only a few calls at the same time. A read that does not fit loads only the items that fit, and a note at its end says how to read the rest. Read the rest only when the answer needs it.`,
     'A message with attached images lists them in `images`. When the question is about such a message, look at its images with read_image.',
@@ -298,6 +312,7 @@ export const buildPrompt = (
     workspaceUrl,
     userId,
     user,
+    aboutUser,
     firstTurn,
     codeFolders = [],
     retry = false,
@@ -305,6 +320,8 @@ export const buildPrompt = (
     workspaceUrl: string;
     userId?: string;
     user?: AccountUser | null;
+    /** How the user works, in their own words; sent with the instructions. */
+    aboutUser?: string;
     firstTurn: boolean;
     /** Sent with the instructions, or alone when a resumed session may not know them. */
     codeFolders?: readonly CodeFolder[];
@@ -313,7 +330,7 @@ export const buildPrompt = (
   }
 ) => {
   const intro = firstTurn
-    ? agentInstructions(workspaceUrl, user, codeFolders)
+    ? agentInstructions(workspaceUrl, user, codeFolders, aboutUser)
     : codeFoldersInstructions(codeFolders);
   const mentionLines = mentions
     .map((mention) => mentionLine(mention, workspaceUrl, userId))

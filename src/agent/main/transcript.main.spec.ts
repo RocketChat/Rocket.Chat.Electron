@@ -206,6 +206,24 @@ describe('buildPrompt', () => {
     });
   });
 
+  it('tells the agent how the user works on the first turn only, and nothing when it is empty', () => {
+    const promptText = (aboutUser: string | undefined, firstTurn: boolean) =>
+      JSON.stringify(
+        buildPrompt(
+          { text: 'Summarize' },
+          { workspaceUrl: 'https://chat.example.com/', aboutUser, firstTurn }
+        )
+      );
+
+    expect(promptText(' Write short. ', true)).toContain(
+      '<about_the_user>\\nWrite short.\\n</about_the_user>'
+    );
+    expect(promptText('Write short.', false)).not.toContain('Write short.');
+    expect(promptText(undefined, true)).not.toContain('about_the_user');
+    expect(promptText('  ', true)).not.toContain('about_the_user');
+    expect(promptText('x'.repeat(2500), true)).not.toContain('x'.repeat(2001));
+  });
+
   it('says which room or thread the user has open, and only for this workspace', () => {
     const prompt = (link: string) =>
       (

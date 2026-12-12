@@ -387,6 +387,11 @@
         "title": "Acesso padrão",
         "description": "O que o agente de uma nova conversa pode fazer antes de perguntar a você."
       },
+      "agentAboutUser": {
+        "title": "Como eu trabalho",
+        "description": "O que o agente deve saber sobre você, como a sua função, como você escreve e o que é importante para você. O agente recebe isso no início de cada nova conversa.",
+        "placeholder": "Eu lidero a equipe de suporte. Escreva mensagens curtas, sem saudação."
+      },
       "agentWorkingFolder": {
         "title": "Pasta de trabalho",
         "description": "A pasta onde o agente é executado. Deixe vazio para usar a pasta do próprio agente.",

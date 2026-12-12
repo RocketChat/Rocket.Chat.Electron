@@ -888,6 +888,7 @@ export const createAgentManager = ({
                   workspaceUrl: conversation.workspaceUrl,
                   userId,
                   user,
+                  aboutUser: getSettings().aboutUser,
                   firstTurn: state.firstTurn,
                   codeFolders: foldersShown ? [] : codeFolders,
                   retry,

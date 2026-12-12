@@ -552,6 +552,11 @@
         "title": "Default access",
         "description": "What the agent of a new conversation can do before it asks you."
       },
+      "agentAboutUser": {
+        "title": "How I work",
+        "description": "What the agent should know about you, such as your role, how you write and what matters to you. It goes to the agent at the start of each new conversation.",
+        "placeholder": "I lead the support team. Write short messages, with no greeting."
+      },
       "agentWorkingFolder": {
         "title": "Working folder",
         "description": "The folder where the agent runs. Leave it empty to use the agent's own folder.",

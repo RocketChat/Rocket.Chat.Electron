@@ -558,6 +558,11 @@
         "title": "Standardzugriff",
         "description": "Was der Agent einer neuen Unterhaltung tun darf, bevor er dich fragt."
       },
+      "agentAboutUser": {
+        "title": "Wie ich arbeite",
+        "description": "Was der Agent über dich wissen soll, zum Beispiel deine Rolle, wie du schreibst und was dir wichtig ist. Der Agent bekommt es am Anfang jeder neuen Unterhaltung.",
+        "placeholder": "Ich leite das Support-Team. Schreib kurze Nachrichten, ohne Anrede."
+      },
       "agentWorkingFolder": {
         "title": "Arbeitsordner",
         "description": "Der Ordner, in dem der Agent läuft. Leer lassen, um den eigenen Ordner des Agenten zu verwenden.",

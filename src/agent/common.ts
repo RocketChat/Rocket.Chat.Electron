@@ -79,6 +79,8 @@ export type AgentSettings = {
   workingFolder: string;
   /** The folders of code that the agent checks for questions about their projects. */
   codeFolders: AgentCodeFolder[];
+  /** How the user works and writes, in their own words; each new conversation starts with it. */
+  aboutUser?: string;
   /** The prompts a new conversation offers, one per entry; absent means the translated defaults. */
   starterPrompts?: string[];
   providers: Record<AgentProvider, AgentProviderSettings>;
@@ -104,6 +106,9 @@ const providerDefaults = (enabled: boolean): AgentProviderSettings => ({
   homePath: '',
   launchArgs: '',
 });
+
+/** The most characters of `aboutUser` that an agent gets. */
+export const MAX_ABOUT_USER_LENGTH = 2000;
 
 export const DEFAULT_AGENT_SETTINGS: AgentSettings = {
   workingFolder: '',

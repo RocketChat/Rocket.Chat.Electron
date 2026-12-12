@@ -120,6 +120,9 @@
     "back": "Geri"
   },
   "downloads": {
+    "item": {
+      "retryFailed": "Özgün mesajı açıp dosyayı yeniden indirin."
+    },
     "empty": {
       "title": "Henüz indirme yok",
       "subtitle": "İndirdiğiniz dosyalar burada görünecek."

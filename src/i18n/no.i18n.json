@@ -219,6 +219,7 @@
       }
     },
     "item": {
+      "retryFailed": "Åpne den opprinnelige meldingen og last ned filen på nytt.",
       "cancel": "Kansellere",
       "copyLink": "Kopier lenken",
       "errored": "Nedlasting avbrutt",

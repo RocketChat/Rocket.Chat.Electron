@@ -274,6 +274,7 @@
       "remove": "Remove from list",
       "resume": "Resume",
       "retry": "Retry",
+      "retryFailed": "Open the original message and download the file again.",
       "showInFolder": "Show in folder",
       "openFile": "Open {{fileName}}",
       "preview": "Quick look"

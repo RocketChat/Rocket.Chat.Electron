@@ -1,10 +1,11 @@
 import type { DownloadItem, Event, WebContents } from 'electron';
-import { BrowserWindow, clipboard, shell, webContents } from 'electron';
+import { BrowserWindow, clipboard, shell } from 'electron';
 import { t } from 'i18next';
 
 import { handle } from '../ipc/main';
 import { createNotification } from '../notifications/preload';
 import { dispatch, listen, select } from '../store';
+import { getWebContentsByServerUrl } from '../ui/main/serverView';
 import {
   DOWNLOAD_CREATED,
   DOWNLOAD_REMOVED,
@@ -144,7 +145,9 @@ export const handleWillDownloadEvent = async (
   items.set(itemId, item);
 
   const server = select(({ servers }) =>
-    servers.find((server) => server.webContentsId === serverWebContents.id)
+    servers.find(
+      (server) => getWebContentsByServerUrl(server.url) === serverWebContents
+    )
   );
 
   const serverUrl = server?.url || 'unknown';
@@ -350,18 +353,14 @@ export const setupDownloads = (): void => {
   });
 
   handle('downloads/retry', async (_webContent, itemId) => {
-    const { download, webContentsId } = select(({ downloads, servers }) => {
-      const download = downloads[itemId];
-      const { webContentsId } =
-        servers.find((server) => server.url === download.serverUrl) ?? {};
-      return { download, webContentsId };
-    });
+    const download = select(({ downloads }) => downloads[itemId]);
+    if (download?.state !== 'cancelled' && download?.state !== 'interrupted') {
+      return;
+    }
 
-    const downloadStartTimestamp = new URL(download.url).searchParams.get(
-      'X-Amz-Date'
-    );
-    const expiresIn =
-      new URL(download.url).searchParams.get('X-Amz-Expires') ?? 120;
+    const { searchParams } = new URL(download.url);
+    const downloadStartTimestamp = searchParams.get('X-Amz-Date');
+    const expiresIn = searchParams.get('X-Amz-Expires') ?? 120;
     const parsedStartTime = {
       year: downloadStartTimestamp?.substring(0, 4),
       month: downloadStartTimestamp?.substring(4, 6),
@@ -398,19 +397,12 @@ export const setupDownloads = (): void => {
       return;
     }
 
-    dispatch({
-      type: DOWNLOAD_REMOVED,
-      payload: itemId,
-    });
-
-    if (webContentsId && webContents !== undefined) {
-      if (webContents.fromId !== undefined) {
-        const webContentsInstance = webContents.fromId(webContentsId);
-        if (webContentsInstance !== undefined) {
-          webContentsInstance.downloadURL(download.url);
-        }
-      }
+    const workspace = getWebContentsByServerUrl(download.serverUrl);
+    if (!workspace || workspace.isDestroyed()) {
+      return 'unavailable';
     }
+
+    return workspace.downloadURL(download.url);
   });
 
   handle('downloads/clear-all' as any, async () => {

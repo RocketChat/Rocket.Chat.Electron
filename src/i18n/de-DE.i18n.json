@@ -279,6 +279,7 @@
       "remove": "Aus Liste entfernen",
       "resume": "Fortsetzen",
       "retry": "Wiederholen",
+      "retryFailed": "Öffnen Sie die ursprüngliche Nachricht und laden Sie die Datei erneut herunter.",
       "showInFolder": "Im Ordner anzeigen",
       "openFile": "{{fileName}} öffnen",
       "preview": "Schnellansicht"

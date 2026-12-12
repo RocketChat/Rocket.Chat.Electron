@@ -212,6 +212,7 @@
       }
     },
     "item": {
+      "retryFailed": "Öppna det ursprungliga meddelandet och ladda ner filen igen.",
       "cancel": "Avbryt",
       "copyLink": "Kopiera länk",
       "errored": "Nedladdning avbruten",

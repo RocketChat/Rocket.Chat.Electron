@@ -142,6 +142,7 @@
       }
     },
     "item": {
+      "retryFailed": "请打开原始消息并重新下载文件。",
       "cancel": "取消",
       "copyLink": "复制链接",
       "errored": "下载已取消",

@@ -3,6 +3,7 @@ import { BrowserWindow, clipboard, shell } from 'electron';
 
 import { handle } from '../ipc/main';
 import { dispatch, listen, select } from '../store';
+import { getWebContentsByServerUrl } from '../ui/main/serverView';
 import {
   DOWNLOAD_CREATED,
   DOWNLOAD_REMOVED,
@@ -26,6 +27,10 @@ jest.mock('electron', () => ({
   BrowserWindow: {
     fromWebContents: jest.fn(),
   },
+}));
+
+jest.mock('../ui/main/serverView', () => ({
+  getWebContentsByServerUrl: jest.fn(),
 }));
 
 // Mock IPC handler
@@ -334,6 +339,98 @@ describe('downloads/main', () => {
       expect(mockHandle).toHaveBeenCalledWith(
         'downloads/remove',
         expect.any(Function)
+      );
+    });
+
+    describe('IPC handler: downloads/retry', () => {
+      const url = 'https://files.example.com/report.pdf';
+      const serverUrl = 'https://chat.example.com/';
+      const itemId = 1234;
+      const sender = { id: 999 } as WebContents;
+      const downloadURL = jest.fn();
+      const isDestroyed = jest.fn(() => false);
+      const workspace = {
+        isDestroyed,
+        downloadURL,
+      } as unknown as WebContents;
+      const retry = () => {
+        const entry = mockHandle.mock.calls.find(
+          ([channel]) => channel === 'downloads/retry'
+        );
+        if (!entry) throw new Error('Missing downloads/retry handler');
+        return entry[1](sender, itemId);
+      };
+
+      beforeEach(() => {
+        jest.mocked(getWebContentsByServerUrl).mockReturnValue(workspace);
+        mockSelect.mockReturnValue({
+          itemId,
+          url,
+          serverUrl,
+          state: 'cancelled',
+        });
+      });
+
+      it.each(['interrupted', 'cancelled'])(
+        'starts a new attempt in the original workspace and keeps the %s row',
+        async (state) => {
+          mockSelect.mockReturnValue({ itemId, url, serverUrl, state });
+          await retry();
+          expect(getWebContentsByServerUrl).toHaveBeenCalledWith(serverUrl);
+          expect(downloadURL).toHaveBeenCalledTimes(1);
+          expect(downloadURL).toHaveBeenCalledWith(url);
+          expect(mockDispatch).not.toHaveBeenCalled();
+        }
+      );
+
+      it.each(['unknown', serverUrl])(
+        'keeps the row and reports an unavailable workspace (%s)',
+        async (originalServerUrl) => {
+          mockSelect.mockReturnValue({
+            itemId,
+            url,
+            serverUrl: originalServerUrl,
+            state: 'cancelled',
+          });
+          jest.mocked(getWebContentsByServerUrl).mockReturnValue(undefined);
+          await expect(retry()).resolves.toBe('unavailable');
+          expect(downloadURL).not.toHaveBeenCalled();
+          expect(mockDispatch).not.toHaveBeenCalled();
+        }
+      );
+
+      it('refuses a destroyed workspace and keeps the row', async () => {
+        isDestroyed.mockReturnValueOnce(true);
+        await expect(retry()).resolves.toBe('unavailable');
+        expect(downloadURL).not.toHaveBeenCalled();
+        expect(mockDispatch).not.toHaveBeenCalled();
+      });
+
+      it('marks expired signed URLs without starting a request', async () => {
+        mockSelect.mockReturnValue({
+          itemId,
+          url: `${url}?X-Amz-Date=20200101T000000Z&X-Amz-Expires=60`,
+          serverUrl,
+          state: 'cancelled',
+        });
+        await retry();
+        expect(downloadURL).not.toHaveBeenCalled();
+        expect(mockDispatch).toHaveBeenCalledWith({
+          type: DOWNLOAD_UPDATED,
+          payload: expect.objectContaining({ itemId, state: 'expired' }),
+        });
+      });
+
+      it.each([undefined, 'completed', 'progressing', 'paused', 'expired'])(
+        'ignores missing and ineligible rows (%s)',
+        async (state) => {
+          mockSelect.mockReturnValue(
+            state && { itemId, url, serverUrl, state }
+          );
+          await retry();
+          expect(downloadURL).not.toHaveBeenCalled();
+          expect(mockDispatch).not.toHaveBeenCalled();
+        }
       );
     });
 

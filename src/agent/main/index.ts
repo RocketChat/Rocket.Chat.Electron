@@ -92,7 +92,7 @@ import {
   providerDetails,
   providerStatuses,
 } from './providers';
-import { readSkills, skillOf } from './skills';
+import { readSkills, recentFirst, skillOf, withRecent } from './skills';
 import type { AgentStore } from './store';
 import { openAgentStore } from './store';
 import {
@@ -280,6 +280,7 @@ const viewedConversations = new Map<WebContents, string | null>();
 const lastStatuses = new Map<string, AgentStatus>();
 let activity: AgentActivity = {};
 const UNREAD_KEY = 'unreadConversations';
+const RECENT_SKILLS_KEY = 'recentSkills';
 
 const publishActivity = (next: AgentActivity) => {
   if (next === activity) return;
@@ -658,18 +659,22 @@ export const setupAgent = () => {
       name,
       description,
     }));
-    if (!conversationId) return shown;
+    const recent = getStore().getSetting<string[]>(RECENT_SKILLS_KEY) ?? [];
+    if (!conversationId) return recentFirst(shown, recent);
     const {
       conversation: { agent },
     } = await requireOwnConversation(conversationId);
     // A skill runs in place of a command with the same name.
     const taken = new Set(shown.map(({ name }) => name.toLowerCase()));
-    return [
-      ...shown,
-      ...(manager?.getCommands(agent) ?? [])
-        .filter(({ name }) => !taken.has(name.toLowerCase()))
-        .map((command) => ({ ...command, agent })),
-    ];
+    return recentFirst(
+      [
+        ...shown,
+        ...(manager?.getCommands(agent) ?? [])
+          .filter(({ name }) => !taken.has(name.toLowerCase()))
+          .map((command) => ({ ...command, agent })),
+      ],
+      recent
+    );
   });
 
   handle('agent/open-skills-folder', async () => {
@@ -808,9 +813,10 @@ export const setupAgent = () => {
   handle('agent/prompt', async (_, conversationId, input) => {
     requireEnabled();
     let workspaceUrl: string;
+    let agent: AgentProvider;
     try {
       ({
-        conversation: { workspaceUrl },
+        conversation: { workspaceUrl, agent },
       } = await requireOwnConversation(conversationId));
     } catch (error) {
       return {
@@ -827,6 +833,20 @@ export const setupAgent = () => {
         ? { link: viewLink, label: label.trim().slice(0, 200) }
         : undefined;
     const skill = await skillOf(input.text, skillsFolder());
+    const typed = /^\/(\S+)/.exec(input.text)?.[1];
+    const command = getManager()
+      .getCommands(agent)
+      .find(({ name }) => name === typed);
+    const ran = skill ?? command;
+    if (ran) {
+      getStore().setSetting(
+        RECENT_SKILLS_KEY,
+        withRecent(
+          getStore().getSetting<string[]>(RECENT_SKILLS_KEY) ?? [],
+          ran.name
+        )
+      );
+    }
     const done = getManager().prompt(conversationId, { ...input, view, skill });
     try {
       await Promise.race([

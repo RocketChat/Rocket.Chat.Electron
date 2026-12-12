@@ -350,6 +350,8 @@ export type AgentSkill = {
   description: string;
   /** Set for a command of the agent itself, which no skill of the app runs. */
   agent?: AgentProvider;
+  /** Set for one of the last few that the user ran. */
+  recent?: boolean;
 };
 
 export type AgentPromptView = {

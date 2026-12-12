@@ -23,12 +23,14 @@ export const findSkillTerm = (text: string, caret: number) =>
 export const textWithSkillName = (text: string, name: string) =>
   text.replace(/^\/[\w:.-]*\s*/, `/${name} `);
 
-/** The skills whose name has the term; those that start with it come first. */
+/** The skills whose name has the term: the recent ones first, then those that start with it. */
 export const matchSkills = (skills: AgentSkill[], term: string) => {
   const rank = ({ name }: AgentSkill) => name.toLowerCase().indexOf(term);
+  const order = (skill: AgentSkill) =>
+    skill.recent ? -1 : Math.sign(rank(skill));
   return skills
     .filter((skill) => rank(skill) >= 0)
-    .sort((a, b) => Math.sign(rank(a)) - Math.sign(rank(b)));
+    .sort((a, b) => order(a) - order(b));
 };
 
 /** Offers the skills while the user types `/` and a name, and moves through them with the keyboard. */
@@ -155,9 +157,14 @@ export const SkillPopup = ({
           <ItemContent>
             <ItemTitle>
               /{skill.name}
-              {skill.agent && (
+              {(skill.recent || skill.agent) && (
                 <ItemDescription inline>
-                  {AGENT_PROVIDER_NAMES[skill.agent]}
+                  {[
+                    skill.recent && t('agent.skills.recent'),
+                    skill.agent && AGENT_PROVIDER_NAMES[skill.agent],
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                 </ItemDescription>
               )}
             </ItemTitle>

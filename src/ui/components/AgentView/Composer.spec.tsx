@@ -354,6 +354,24 @@ describe('Composer skills', () => {
     ]);
   });
 
+  it('puts the skills that the user ran last first', async () => {
+    jest
+      .mocked(invoke)
+      .mockImplementation(((channel: string) =>
+        Promise.resolve(
+          channel === 'agent/list-skills'
+            ? [{ ...skills[1], recent: true }, skills[0], skills[2]]
+            : []
+        )) as typeof invoke);
+
+    await typed('/we');
+
+    expect(options()).toEqual([
+      '/my-weeklyagent.skills.recent',
+      '/weekly-updateThe last seven days',
+    ]);
+  });
+
   it('stays closed for a / later in the text, after the name, and for an unknown name', async () => {
     for (const text of ['see /we', '/weekly-update for me', '/tmp/x', '/zzz']) {
       // eslint-disable-next-line no-await-in-loop -- one composer at a time

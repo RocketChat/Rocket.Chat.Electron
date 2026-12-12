@@ -1010,6 +1010,7 @@
     },
     "skills": {
       "title": "Habilidades",
+      "recent": "Recente",
       "silent": "{{command}} terminou, e o agente não devolveu nenhum texto.",
       "dailyPriorities": "O que espera por você hoje e quem está pedindo",
       "incidentReview": "Linha do tempo, causa e pendências do incidente nesta sala",

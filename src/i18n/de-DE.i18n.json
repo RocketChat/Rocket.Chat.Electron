@@ -1388,6 +1388,7 @@
     },
     "skills": {
       "title": "Skills",
+      "recent": "Zuletzt verwendet",
       "silent": "{{command}} ist beendet, und der Agent hat keinen Text zurückgegeben.",
       "dailyPriorities": "Was heute auf dich wartet und wer fragt",
       "incidentReview": "Zeitverlauf, Ursache und offene Punkte des Vorfalls in diesem Raum",

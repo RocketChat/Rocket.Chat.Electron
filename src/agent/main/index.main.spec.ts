@@ -42,6 +42,7 @@ jest.mock('./links', () => ({}));
 const mockManager = {
   prompt: jest.fn(async () => 'end_turn'),
   loadConfig: jest.fn(),
+  getCommands: jest.fn(() => [{ name: 'compact', description: '' }]),
   cancel: jest.fn(),
   respondToPermission: jest.fn(),
   closeAll: jest.fn(),
@@ -68,10 +69,14 @@ jest.mock('./providers', () => ({ keepProviderDetailsIn: jest.fn() }));
 const WORKSPACE = 'https://chat.example.com/';
 // Saved by the last run: c1 still exists, and gone was deleted.
 const mockStore = {
-  getSetting: jest.fn(() => ({
-    c1: { workspaceUrl: WORKSPACE, state: 'unread' },
-    gone: { workspaceUrl: WORKSPACE, state: 'unread' },
-  })),
+  getSetting: jest.fn((key: string) =>
+    key === 'unreadConversations'
+      ? {
+          c1: { workspaceUrl: WORKSPACE, state: 'unread' },
+          gone: { workspaceUrl: WORKSPACE, state: 'unread' },
+        }
+      : null
+  ),
   setSetting: jest.fn(),
   getConversation: jest.fn((id: string) =>
     id === 'c1'
@@ -569,6 +574,23 @@ describe('running agents', () => {
         }),
       }),
       expect.objectContaining({ text: 'Hello', skill: undefined }),
+    ]);
+  });
+
+  it('remembers the skill or the command that a message runs', async () => {
+    const prompt =
+      handlerOf<(_: unknown, id: string, input: unknown) => Promise<unknown>>(
+        'agent/prompt'
+      );
+    mockStore.setSetting.mockClear();
+
+    await prompt(null, 'c1', { text: '/weekly-update' });
+    await prompt(null, 'c1', { text: '/compact now' });
+    await prompt(null, 'c1', { text: '/tmp is full' });
+
+    expect(mockStore.setSetting.mock.calls).toEqual([
+      ['recentSkills', ['weekly-update']],
+      ['recentSkills', ['compact']],
     ]);
   });
 

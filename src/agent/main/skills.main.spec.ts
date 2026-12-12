@@ -3,7 +3,14 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { BUILT_IN_SKILLS } from './builtInSkills';
-import { parseSkillFile, readSkills, skillOf, textWithSkill } from './skills';
+import {
+  parseSkillFile,
+  readSkills,
+  recentFirst,
+  skillOf,
+  textWithSkill,
+  withRecent,
+} from './skills';
 
 jest.mock('i18next', () => ({ t: (key: string) => key }));
 
@@ -129,5 +136,29 @@ describe('textWithSkill', () => {
 
   it('adds nothing when the user wrote only the name', () => {
     expect(textWithSkill('/triage', skill)).not.toContain('The user wrote');
+  });
+});
+
+describe('recent skills', () => {
+  const skills = ['a', 'b', 'c'].map((name) => ({ name, description: '' }));
+
+  it('lists the last one first, once, and skips one that is gone', () => {
+    const listed = recentFirst(skills, withRecent(['b', 'gone', 'c'], 'c'));
+
+    expect(listed.map(({ name, recent }) => [name, recent])).toEqual([
+      ['c', true],
+      ['b', true],
+      ['a', undefined],
+    ]);
+  });
+
+  it('keeps only the last five', () => {
+    expect(withRecent(['1', '2', '3', '4', '5'], '6')).toEqual([
+      '6',
+      '1',
+      '2',
+      '3',
+      '4',
+    ]);
   });
 });

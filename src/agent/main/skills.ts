@@ -92,6 +92,26 @@ export const readSkills = async (
   ].sort((a, b) => a.name.localeCompare(b.name));
 };
 
+const MAX_RECENT = 5;
+
+/** The names that the user ran last, with this one first. */
+export const withRecent = (recent: string[], name: string) =>
+  [name, ...recent.filter((other) => other !== name)].slice(0, MAX_RECENT);
+
+/** The list with the names that the user ran last at its start, marked as recent. */
+export const recentFirst = (
+  skills: AgentSkill[],
+  recent: string[]
+): AgentSkill[] => {
+  const used = recent.flatMap((name) =>
+    skills.filter((skill) => skill.name === name)
+  );
+  return [
+    ...used.map((skill) => ({ ...skill, recent: true })),
+    ...skills.filter((skill) => !used.includes(skill)),
+  ];
+};
+
 /** The skill that a message runs; undefined when it starts with no skill name. */
 export const skillOf = async (
   text: string,

@@ -1378,6 +1378,7 @@
     },
     "skills": {
       "title": "Skills",
+      "recent": "Recent",
       "silent": "{{command}} ended, and the agent gave no text back.",
       "dailyPriorities": "What waits for you today, and who asks",
       "incidentReview": "Timeline, cause and open items of the incident in this room",

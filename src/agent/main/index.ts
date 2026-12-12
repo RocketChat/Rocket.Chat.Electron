@@ -27,6 +27,7 @@ import type {
   AgentMessageTools,
   AgentProvider,
   AgentRuntimeMode,
+  AgentSkill,
   AgentStatus,
   AgentOAuthConsent,
   AgentUserCard,
@@ -648,12 +649,27 @@ export const setupAgent = () => {
     return canceled ? null : filePaths[0] ?? null;
   });
 
-  handle('agent/list-skills', async () => {
+  handle('agent/list-skills', async (_, conversationId) => {
     requireEnabled();
     const skills = await readSkills(skillsFolder(), (name, reason) =>
       loggers.ui.warn(`The agent skill "${name}" is left out: ${reason}`)
     );
-    return skills.map(({ name, description }) => ({ name, description }));
+    const shown: AgentSkill[] = skills.map(({ name, description }) => ({
+      name,
+      description,
+    }));
+    if (!conversationId) return shown;
+    const {
+      conversation: { agent },
+    } = await requireOwnConversation(conversationId);
+    // A skill runs in place of a command with the same name.
+    const taken = new Set(shown.map(({ name }) => name.toLowerCase()));
+    return [
+      ...shown,
+      ...(manager?.getCommands(agent) ?? [])
+        .filter(({ name }) => !taken.has(name.toLowerCase()))
+        .map((command) => ({ ...command, agent })),
+    ];
   });
 
   handle('agent/open-skills-folder', async () => {

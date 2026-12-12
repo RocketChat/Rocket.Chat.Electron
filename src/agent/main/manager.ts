@@ -5,9 +5,11 @@ import { mkdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 import type {
+  AvailableCommand,
   SessionConfigOption,
   SessionModeState,
 } from '@agentclientprotocol/sdk';
+import i18next from 'i18next';
 
 import type {
   AgentConfigOption,
@@ -19,6 +21,7 @@ import type {
   AgentPanelEvent,
   AgentPermissionOption,
   AgentSettings,
+  AgentSkill,
   AgentDraftMode,
   AgentProposal,
 } from '../common';
@@ -49,6 +52,7 @@ import { agentImagesOf, resolveAgentImage } from './images';
 import type { AccountUser } from './mentions';
 import type { DraftView } from './messages';
 import { createMessageTools, saveDraft, sendMessage } from './messages';
+import { AGENT_COMMAND_NAME } from './skills';
 import type { AgentStore } from './store';
 import type { PromptInput, SessionUpdate } from './transcript';
 import {
@@ -179,6 +183,24 @@ const shownConfig = (
       : []
   );
 
+// Grok's switch that ends its permission questions; the access menu is the place for that choice.
+const HIDDEN_COMMANDS = new Set(['always-approve']);
+
+const shownCommands = (commands: AvailableCommand[]): AgentSkill[] =>
+  commands
+    .filter(
+      ({ name }) => AGENT_COMMAND_NAME.test(name) && !HIDDEN_COMMANDS.has(name)
+    )
+    .map(({ name, description }) => ({
+      name,
+      description: description.replace(/\s+/g, ' ').trim().slice(0, 200),
+    }));
+
+const startsWithCommand = (text: string, commands: AgentSkill[]) => {
+  const name = /^\/(\S+)/.exec(text)?.[1];
+  return commands.some((command) => command.name === name);
+};
+
 const isOffered = (option: AgentConfigOption | undefined, value: string) =>
   Boolean(option?.options.some((item) => item.value === value));
 
@@ -289,6 +311,9 @@ export const createAgentManager = ({
   const turns = new Set<string>();
   // Conversations whose session ends when its turn ends, because it started with old settings.
   const retiring = new Set<string>();
+
+  // The commands of each agent, from the last session that named them.
+  const agentCommands = new Map<AgentProvider, AgentSkill[]>();
 
   // The user's choices apply to every session; the last options an agent offered let the
   // picker show before a session starts.
@@ -615,6 +640,10 @@ export const createAgentManager = ({
           workspaceGate.noteContext(update.used, update.size);
           return;
         }
+        if (update.sessionUpdate === 'available_commands_update') {
+          agentCommands.set(provider, shownCommands(update.availableCommands));
+          return;
+        }
         if (update.sessionUpdate === 'config_option_update') {
           publishConfig(provider, shownConfig(update.configOptions));
           return;
@@ -856,9 +885,12 @@ export const createAgentManager = ({
           if (model) store.setModel(conversationId, model);
           if (workspaceDown) throw workspaceDown;
           const build = createTranscriptBuilder(turnId);
+          let hasAnswered = false;
           onUpdate = (update) => {
             const patch = build(update);
-            if (patch) record(conversationId, patch);
+            if (!patch) return;
+            hasAnswered = true;
+            record(conversationId, patch);
           };
           stopTurn = () => {
             onUpdate = () => undefined;
@@ -878,6 +910,12 @@ export const createAgentManager = ({
           };
           emit({ type: 'status', conversationId, status: 'working' });
           try {
+            // The first message carries the instructions, so a command waits for the next one.
+            const command =
+              !state.firstTurn &&
+              !input.skill &&
+              !input.links?.length &&
+              startsWithCommand(input.text, agentCommands.get(provider) ?? []);
             const user = state.firstTurn ? await accountUser : undefined;
             let stopReason: string = 'cancelled';
             const ask = (retry: boolean) => {
@@ -892,6 +930,7 @@ export const createAgentManager = ({
                   firstTurn: state.firstTurn,
                   codeFolders: foldersShown ? [] : codeFolders,
                   retry,
+                  command,
                 })
               );
             };
@@ -915,9 +954,23 @@ export const createAgentManager = ({
                 stopReason = await ask(true);
               }
               state.firstTurn = false;
-              foldersShown = true;
+              // A command goes out alone, so the folders wait for the next message.
+              foldersShown ||= !command;
             }
             if (workspaceDown) throw workspaceDown;
+            // Some commands end without a word, as /compact does in OpenCode.
+            if (command && stopReason === 'end_turn' && !hasAnswered) {
+              record(conversationId, {
+                kind: 'error',
+                ref: `notice:${randomUUID()}`,
+                text: i18next.t('agent.skills.silent', {
+                  command: input.text.split(/\s/)[0],
+                  interpolation: { escapeValue: false },
+                }),
+                data: { errorKind: 'notice' },
+                mode: 'replace',
+              });
+            }
             if (isCurrent()) {
               emit({ type: 'status', conversationId, status: 'ready' });
             }
@@ -1060,6 +1113,9 @@ export const createAgentManager = ({
     },
     /** The options for the picker, with the user's choices, before or during a session. */
     getConfig: currentConfig,
+    /** The agent's own commands, once one of its sessions has named them. */
+    getCommands: (provider: AgentProvider): AgentSkill[] =>
+      agentCommands.get(provider) ?? [],
     loadConfig,
     setConfig: async (
       provider: AgentProvider,

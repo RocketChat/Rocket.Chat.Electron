@@ -141,8 +141,8 @@ type ChannelToArgsMap = {
     conversationId: string,
     input: AgentPromptInput
   ) => { ok: true } | { ok: false; error: string };
-  /** The skills that `/` offers in the composer. */
-  'agent/list-skills': () => AgentSkill[];
+  /** The skills that `/` offers in the composer, then the commands of the conversation's agent. */
+  'agent/list-skills': (conversationId: string | null) => AgentSkill[];
   /** Shows the folder where the user keeps their own skills. */
   'agent/open-skills-folder': () => void;
   'agent/search-mentions': (

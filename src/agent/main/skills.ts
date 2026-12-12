@@ -16,6 +16,8 @@ const MAX_SKILL_BYTES = 40_000;
 const SKILL_NAME = /^[a-z0-9][\w-]{0,63}$/i;
 // The panel puts a quoted text before what the user wrote.
 const SKILL_COMMAND = /^((?:>.*\n)*\s*)\/([a-z0-9][\w-]*)(?=\s|$)/i;
+/** The command names that the composer can complete; a plugin's command has a colon. */
+export const AGENT_COMMAND_NAME = /^\w[\w:.-]*$/;
 const FRONT_MATTER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
 
 /** The description of a skill file and its text without the header. */

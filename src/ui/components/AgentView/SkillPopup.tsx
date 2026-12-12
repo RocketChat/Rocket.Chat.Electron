@@ -9,6 +9,7 @@ import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { AgentSkill } from '../../../agent/common';
+import { AGENT_PROVIDER_NAMES } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
 import ComposerBoxPopup from '../../../vendor/rocketchat/meteor/views/room/composer/ComposerBoxPopup';
 import type { ComposerBoxPopupProps } from '../../../vendor/rocketchat/meteor/views/room/composer/ComposerBoxPopup';
@@ -16,11 +17,11 @@ import { handlePopupKey } from './popupKeys';
 
 /** The skill name typed up to the caret; null unless the text starts with `/`. */
 export const findSkillTerm = (text: string, caret: number) =>
-  /^\/([\w-]*)$/.exec(text.slice(0, caret))?.[1].toLowerCase() ?? null;
+  /^\/([\w:.-]*)$/.exec(text.slice(0, caret))?.[1].toLowerCase() ?? null;
 
 /** The text with the picked skill in place of the name that starts it. */
 export const textWithSkillName = (text: string, name: string) =>
-  text.replace(/^\/[\w-]*\s*/, `/${name} `);
+  text.replace(/^\/[\w:.-]*\s*/, `/${name} `);
 
 /** The skills whose name has the term; those that start with it come first. */
 export const matchSkills = (skills: AgentSkill[], term: string) => {
@@ -35,11 +36,14 @@ export const useSkillPopup = ({
   text,
   caret,
   disabled,
+  conversationId,
   onSelect,
 }: {
   text: string;
   caret: number;
   disabled: boolean;
+  /** The open conversation, whose agent adds its own commands; null for a new one. */
+  conversationId: string | null;
   onSelect: (skill: AgentSkill) => void;
 }) => {
   const listboxId = useId();
@@ -56,13 +60,13 @@ export const useSkillPopup = ({
   useEffect(() => {
     if (!isTyping) return undefined;
     let isCurrent = true;
-    invoke('agent/list-skills')
+    invoke('agent/list-skills', conversationId)
       .then((result) => isCurrent && setSkills(result))
       .catch(() => undefined);
     return () => {
       isCurrent = false;
     };
-  }, [isTyping]);
+  }, [isTyping, conversationId]);
 
   // With no match the list is closed: the text can be a command of the agent itself.
   const items = isTyping && !isDismissed ? matchSkills(skills, term) : [];
@@ -149,7 +153,14 @@ export const SkillPopup = ({
         hover={(option) => onHover(options.indexOf(option))}
         renderItem={({ item: { skill } }) => (
           <ItemContent>
-            <ItemTitle>/{skill.name}</ItemTitle>
+            <ItemTitle>
+              /{skill.name}
+              {skill.agent && (
+                <ItemDescription inline>
+                  {AGENT_PROVIDER_NAMES[skill.agent]}
+                </ItemDescription>
+              )}
+            </ItemTitle>
             {skill.description && (
               <ItemDescription>{skill.description}</ItemDescription>
             )}

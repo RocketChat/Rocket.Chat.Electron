@@ -320,6 +320,7 @@ export const buildPrompt = (
     firstTurn,
     codeFolders = [],
     retry = false,
+    command = false,
   }: {
     workspaceUrl: string;
     userId?: string;
@@ -331,8 +332,12 @@ export const buildPrompt = (
     codeFolders?: readonly CodeFolder[];
     /** The message runs again after it outgrew the model's context. */
     retry?: boolean;
+    /** The text is a command of the agent, which would read anything after it as its arguments. */
+    command?: boolean;
   }
 ) => {
+  if (command)
+    return [...promptImages(images), { type: 'text' as const, text }];
   const intro = firstTurn
     ? agentInstructions(workspaceUrl, user, codeFolders, aboutUser)
     : codeFoldersInstructions(codeFolders);

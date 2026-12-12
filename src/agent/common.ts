@@ -336,6 +336,8 @@ export type AgentSkill = {
   /** What the user types after `/`. */
   name: string;
   description: string;
+  /** Set for a command of the agent itself, which no skill of the app runs. */
+  agent?: AgentProvider;
 };
 
 export type AgentPromptView = {

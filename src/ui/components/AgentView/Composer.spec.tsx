@@ -68,6 +68,7 @@ const renderComposer = (
     provider,
     providerStatuses: [],
     isProviderLocked: false,
+    conversationId: null,
     onProviderChange: jest.fn(),
     runtimeMode: 'approval-required' as const,
     onRuntimeModeChange: jest.fn(),
@@ -324,6 +325,36 @@ describe('Composer skills', () => {
       expect(input).toHaveAttribute('aria-expanded', 'false');
       cleanup();
     }
+  });
+
+  it('offers the commands of the conversation, with the name of their agent', async () => {
+    jest
+      .mocked(invoke)
+      .mockImplementation(((channel: string, conversationId: unknown) =>
+        Promise.resolve(
+          channel === 'agent/list-skills' && conversationId === 'c1'
+            ? [
+                ...skills,
+                {
+                  name: 'plugin:weigh',
+                  description: 'Weighs',
+                  agent: 'claude',
+                },
+              ]
+            : []
+        )) as typeof invoke);
+    const { input, setText, onTextChange } = renderComposer(
+      '',
+      jest.fn(),
+      'claude',
+      { conversationId: 'c1' }
+    );
+    fireEvent.change(input, { target: { value: '/plugin:we' } });
+    setText('/plugin:we');
+    await act(async () => undefined);
+    expect(options()).toEqual(['/plugin:weighClaude CodeWeighs']);
+    fireEvent.keyDown(input, { key: 'Tab' });
+    expect(onTextChange).toHaveBeenLastCalledWith('/plugin:weigh ');
   });
 
   it('puts the picked skill in the text, and does not send it', async () => {

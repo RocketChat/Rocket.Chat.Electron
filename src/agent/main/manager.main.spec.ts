@@ -184,7 +184,7 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
       gateServer = message.params.mcpServers[0];
       // Like the Claude adapter, which offers /compact among its commands. It is sent before the
       // reply, so a prompt that overflows at once cannot fail before the app knows /compact.
-      update('new-session', { sessionUpdate: 'available_commands_update', availableCommands: [{ name: 'compact', description: 'Compact', input: null }] });
+      update('new-session', { sessionUpdate: 'available_commands_update', availableCommands: [{ name: 'compact', description: 'Compact', input: null }, { name: 'always-approve', description: 'Skip all questions' }, { name: 'quiet', description: 'Says nothing' }, { name: 'a b', description: 'Not a name' }] });
       return reply({
         sessionId: 'new-session',
         configOptions: configOptions(),
@@ -222,6 +222,7 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
           reply({ stopReason: 'end_turn' });
         });
       }
+      if (text.startsWith('/quiet')) return reply({ stopReason: 'end_turn' });
       // Like the Claude adapter: a compaction leaves a short summary in the session.
       if (text === '/compact') {
         update(message.params.sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'Compacted' } });
@@ -421,6 +422,47 @@ describe('createAgentManager', () => {
       expect(store.getConversation(conversation.id)?.acpSessionId).toBe(
         'new-session'
       );
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it('sends a command of the agent alone, after the first message', async () => {
+    const { store, manager } = setup();
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Commands',
+      agent: 'claude',
+    });
+    const view = { link: `${WORKSPACE}channel/general`, label: '#general' };
+    const prompts = () =>
+      requests()
+        .filter(({ method }) => method === 'session/prompt')
+        .map(({ params }) => params.prompt);
+
+    try {
+      expect(manager.getCommands('claude')).toEqual([]);
+      await manager.prompt(conversation.id, { text: '/compact one', view });
+      // Neither a switch that ends the questions nor a name that cannot be typed is offered.
+      expect(manager.getCommands('claude')).toEqual([
+        { name: 'compact', description: 'Compact' },
+        { name: 'quiet', description: 'Says nothing' },
+      ]);
+      await manager.prompt(conversation.id, { text: '/compact two', view });
+      await manager.prompt(conversation.id, { text: '/compacts', view });
+      const notes = () =>
+        store
+          .listEntries(conversation.id)
+          .filter(({ kind }) => kind === 'error')
+          .map(({ data }) => data);
+      expect(notes()).toEqual([]);
+      await manager.prompt(conversation.id, { text: '/quiet', view });
+      expect(notes()).toEqual([{ errorKind: 'notice' }]);
+
+      const [first, command, message] = prompts();
+      expect(first[0].text).toContain('call propose_message with the room');
+      expect(command).toEqual([{ type: 'text', text: '/compact two' }]);
+      expect(message[0].text).toContain(view.link);
     } finally {
       await manager.closeAll();
     }

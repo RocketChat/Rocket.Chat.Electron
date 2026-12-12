@@ -77,6 +77,7 @@ type ComposerProps = {
   providerStatuses: AgentProviderStatus[];
   /** A started conversation stays with its agent. */
   isProviderLocked: boolean;
+  conversationId: string | null;
   onProviderChange: (provider: AgentProvider) => void;
   runtimeMode: AgentRuntimeMode;
   onRuntimeModeChange: (mode: AgentRuntimeMode) => void;
@@ -117,6 +118,7 @@ export const Composer = ({
   provider,
   providerStatuses,
   isProviderLocked,
+  conversationId,
   onProviderChange,
   runtimeMode,
   onRuntimeModeChange,
@@ -168,6 +170,7 @@ export const Composer = ({
     text,
     caret,
     disabled,
+    conversationId,
     onSelect: selectSkill,
   });
   // A text that starts with `/` has no mention at the caret, so at most one list is open.

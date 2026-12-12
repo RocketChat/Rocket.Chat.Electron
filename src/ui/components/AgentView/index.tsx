@@ -1211,6 +1211,7 @@ export const AgentView = ({
                 provider={shownProvider}
                 providerStatuses={providerStatuses}
                 isProviderLocked={!!selectedId}
+                conversationId={selectedId}
                 onProviderChange={setPickedProvider}
                 runtimeMode={shownMode}
                 onRuntimeModeChange={changeRuntimeMode}

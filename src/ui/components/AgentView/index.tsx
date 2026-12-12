@@ -261,6 +261,9 @@ export const AgentView = ({
   const [statuses, setStatuses] = useState<Record<string, ConversationStatus>>(
     {}
   );
+  const [suggestions, setSuggestions] = useState<
+    ReadonlyMap<string | null, string | null>
+  >(new Map());
   const [error, setError] = useState<string | null>(null);
   const [hasCredentials, setHasCredentials] = useState<boolean | null>(null);
   // Set when the workspace view is not logged in as the token's user: the agent then does not work.
@@ -524,6 +527,11 @@ export const AgentView = ({
     }
     if (event.type === 'entry' && event.conversationId === selectedId) {
       setEntries((current) => applyEntryPatch(current, event.patch));
+    }
+    if (event.type === 'suggestion') {
+      setSuggestions((current) =>
+        new Map(current).set(event.conversationId, event.text)
+      );
     }
     if (event.type === 'status') {
       setStatuses((current) => ({
@@ -1188,6 +1196,7 @@ export const AgentView = ({
               <Composer
                 text={text}
                 onTextChange={(next) => updateDraft({ text: next })}
+                suggestion={suggestions.get(selectedId)}
                 lastPrompt={lastPrompt}
                 view={view}
                 onRemoveView={removeView}

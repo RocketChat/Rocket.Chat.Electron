@@ -417,6 +417,10 @@
         "description": "As sugestões que uma nova conversa oferece. As sugestões padrão perguntam sobre a sala aberta, ou sobre todo o workspace quando nenhuma sala vai com a mensagem. Escreva uma sugestão por linha. Deixe o campo vazio para não mostrar sugestões.",
         "restore": "Restaurar padrões"
       },
+      "agentSuggestReplies": {
+        "title": "Sugerir respostas",
+        "description": "Depois de uma resposta, mostrar acima do campo de texto o que você pode perguntar em seguida. Pressione Tab ou clique para usar. Cada sugestão usa mais uma solicitação da sua conta Claude. Só o Claude Code faz sugestões."
+      },
       "agentSkills": {
         "title": "Habilidades",
         "description": "Instruções que você executa com / e o nome delas no campo de mensagem. Para adicionar as suas, crie uma pasta com o nome da habilidade e coloque nela um arquivo SKILL.md com as instruções.",
@@ -823,6 +827,7 @@
       "decisions": "O que as pessoas decidiram nas minhas salas nesta semana?"
     },
     "composerPlaceholder": "Pergunte algo. Digite / para habilidades, cole links ou imagens.",
+    "suggestion": "Resposta sugerida. Pressione Tab para usar: {{text}}",
     "send": "Enviar",
     "stop": "Parar",
     "view": {

@@ -18,7 +18,7 @@ import { forkWithStdin } from './utilityChild';
 
 // Jest cannot load the ESM-only ACP SDK, so this stand-in speaks the same
 // newline-delimited JSON-RPC over the agent's real stdio.
-jest.mock('@agentclientprotocol/sdk', () => {
+jest.mock('@agentclientprotocol/sdk/unstable', () => {
   const method = (name: string) => name;
   const ndJsonStream = (
     writable: WritableStream<Uint8Array>,
@@ -146,6 +146,7 @@ const log = (entry) => fs.appendFileSync(process.argv[2], JSON.stringify({ pid: 
 const questions = new Map();
 let onCancel = () => undefined;
 let gateServer;
+let suggests = false;
 const update = (sessionId, value) => send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId, update: value } });
 let nextQuestion = 1000;
 const ask = (sessionId, name, title) => new Promise((resolve) => {
@@ -177,6 +178,7 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
   const reply = (result) => send({ jsonrpc: '2.0', id: message.id, result });
   switch (message.method) {
     case 'initialize':
+      suggests = Boolean(message.params.clientCapabilities.session.promptSuggestions);
       return reply({ protocolVersion: 1, agentCapabilities: { loadSession: true } });
     case 'session/load':
       return send({ jsonrpc: '2.0', id: message.id, error: { code: -32002, message: 'Session not found' } });
@@ -253,6 +255,12 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
       }
       if (text.includes('send-notice')) {
         update(message.params.sessionId, { sessionUpdate: 'notice', severity: 'info', title: 'Task stopped by user' });
+      }
+      // Like the Claude adapter: the suggestion comes after the end of the turn, for a client that asked.
+      if (text.includes('suggest-next') && suggests) {
+        for (const value of [' Who is next? ', null]) {
+          setTimeout(() => update(message.params.sessionId, { sessionUpdate: 'prompt_suggestions_update', suggestions: value ? [{ prompt: [{ type: 'text', text: value }] }] : [] }), value ? 20 : 40);
+        }
       }
       const asked = /ask:(\\S+) \\[(.*?)\\]/.exec(text);
       if (asked) {
@@ -467,6 +475,36 @@ describe('createAgentManager', () => {
       await manager.closeAll();
     }
   });
+
+  it.each([true, false])(
+    'passes on what the agent suggests next only when the user wants it (%s)',
+    async (suggestReplies) => {
+      const { store, manager } = setup({
+        ...DEFAULT_AGENT_SETTINGS,
+        suggestReplies,
+      });
+      const { id } = store.createConversation({
+        workspaceUrl: WORKSPACE,
+        title: 'Suggestions',
+        agent: 'claude',
+      });
+      const suggestions = () =>
+        events.flatMap((event) =>
+          event.type === 'suggestion' ? [event.text] : []
+        );
+
+      try {
+        await manager.prompt(id, { text: 'suggest-next' });
+        if (suggestReplies) await until(() => suggestions().length === 2);
+        else await new Promise((resolve) => setTimeout(resolve, 100));
+        expect(suggestions()).toEqual(
+          suggestReplies ? ['Who is next?', null] : []
+        );
+      } finally {
+        await manager.closeAll();
+      }
+    }
+  );
 
   it('starts the session in the working folder', async () => {
     const { store, manager } = setup({

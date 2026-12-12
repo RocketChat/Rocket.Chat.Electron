@@ -14,13 +14,15 @@ import type {
   SessionNotification,
   SetSessionConfigOptionResponse,
   StopReason,
-} from '@agentclientprotocol/sdk';
+} from '@agentclientprotocol/sdk/unstable';
+// The stable entry refuses an update that is not in the stable protocol, such as a suggestion.
 import {
   client,
   methods,
   ndJsonStream,
   PROTOCOL_VERSION,
-} from '@agentclientprotocol/sdk';
+  // eslint-disable-next-line import/no-unresolved -- the resolver does not read "exports"
+} from '@agentclientprotocol/sdk/unstable';
 
 import type { AgentRuntimeMode } from '../common';
 
@@ -37,7 +39,10 @@ export type SessionSetup = {
 
 /** What the manager needs from an agent, in the shapes of the Agent Client Protocol. */
 export type AgentConnection = {
-  initialize: () => Promise<{ loadSession: boolean; images: boolean }>;
+  /** `suggestReplies` asks for the user's next message after each answer, from an agent that can. */
+  initialize: (options?: {
+    suggestReplies?: boolean;
+  }) => Promise<{ loadSession: boolean; images: boolean }>;
   newSession: (
     params: SessionParams
   ) => Promise<SessionSetup & { sessionId: string }>;
@@ -114,14 +119,17 @@ export const connectAcp = (
   );
   const { agent } = connection;
   return {
-    initialize: async () => {
+    initialize: async ({ suggestReplies = false } = {}) => {
       const init = await agent.request(methods.agent.initialize, {
         protocolVersion: PROTOCOL_VERSION,
         clientCapabilities: {
           fs: { readTextFile: false, writeTextFile: false },
           terminal: false,
           // Without it, the adapter writes its notices into the answer as markdown.
-          session: { notices: {} },
+          session: {
+            notices: {},
+            ...(suggestReplies && { promptSuggestions: {} }),
+          },
         },
         ...(meta.initialize && { _meta: meta.initialize }),
       });

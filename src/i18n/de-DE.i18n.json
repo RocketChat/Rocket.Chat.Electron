@@ -588,6 +588,10 @@
         "description": "Die Vorschläge, die eine neue Unterhaltung anbietet. Die Standardvorschläge fragen nach dem offenen Raum oder nach dem ganzen Workspace, wenn kein Raum zur Nachricht gehört. Schreiben Sie einen Vorschlag pro Zeile. Lassen Sie das Feld leer, um keine Vorschläge anzuzeigen.",
         "restore": "Standardwerte wiederherstellen"
       },
+      "agentSuggestReplies": {
+        "title": "Antworten vorschlagen",
+        "description": "Nach einer Antwort über dem Eingabefeld anzeigen, was Sie als Nächstes fragen können. Drücken Sie die Tabulatortaste oder klicken Sie darauf, um den Vorschlag zu verwenden. Jeder Vorschlag verbraucht eine weitere Anfrage Ihres Claude-Kontos. Nur Claude Code macht Vorschläge."
+      },
       "agentSkills": {
         "title": "Skills",
         "description": "Anweisungen, die du im Nachrichtenfeld mit / und ihrem Namen ausführst. Für eigene Skills legst du einen Ordner mit dem Namen des Skills an und legst eine Datei SKILL.md mit den Anweisungen hinein.",
@@ -1206,6 +1210,7 @@
       "decisions": "Was wurde diese Woche in meinen Räumen entschieden?"
     },
     "composerPlaceholder": "Frag etwas. Tippe / für Skills, füge Links oder Bilder ein.",
+    "suggestion": "Vorgeschlagene Antwort. Zum Verwenden Tabulatortaste drücken: {{text}}",
     "send": "Senden",
     "stop": "Stoppen",
     "view": {

@@ -54,6 +54,7 @@ const renderComposer = (
   const props = {
     text,
     onTextChange,
+    suggestion: null,
     lastPrompt: 'Summarize the room',
     links: [],
     onRemoveLink: jest.fn(),
@@ -281,6 +282,42 @@ describe('Composer attached images', () => {
   });
 });
 
+describe('Composer suggestion', () => {
+  const suggestion = 'Who has the next step?';
+  const chip = () => screen.queryByRole('button', { name: 'agent.suggestion' });
+
+  it('goes in the composer on Tab or a click, and is not sent', () => {
+    const { input, onTextChange, props } = renderComposer(
+      '',
+      jest.fn(),
+      'claude',
+      { suggestion }
+    );
+    fireEvent.keyDown(input, { key: 'Tab' });
+    fireEvent.click(chip() as HTMLElement);
+    expect(onTextChange.mock.calls).toEqual([[suggestion], [suggestion]]);
+    expect(props.onSend).not.toHaveBeenCalled();
+  });
+
+  it('leaves Tab alone with Shift, with a text, and while the agent works', () => {
+    const { input, setText, onTextChange } = renderComposer(
+      '',
+      jest.fn(),
+      'claude',
+      { suggestion }
+    );
+    expect(fireEvent.keyDown(input, { key: 'Tab', shiftKey: true })).toBe(true);
+    setText('A text');
+    expect(chip()).toBeNull();
+    expect(fireEvent.keyDown(input, { key: 'Tab' })).toBe(true);
+    cleanup();
+
+    renderComposer('', jest.fn(), 'claude', { suggestion, isWorking: true });
+    expect(chip()).toBeNull();
+    expect(onTextChange).not.toHaveBeenCalled();
+  });
+});
+
 describe('Composer skills', () => {
   const skills = [
     { name: 'daily-priorities', description: 'What waits' },
@@ -328,21 +365,22 @@ describe('Composer skills', () => {
   });
 
   it('offers the commands of the conversation, with the name of their agent', async () => {
-    jest
-      .mocked(invoke)
-      .mockImplementation(((channel: string, conversationId: unknown) =>
-        Promise.resolve(
-          channel === 'agent/list-skills' && conversationId === 'c1'
-            ? [
-                ...skills,
-                {
-                  name: 'plugin:weigh',
-                  description: 'Weighs',
-                  agent: 'claude',
-                },
-              ]
-            : []
-        )) as typeof invoke);
+    jest.mocked(invoke).mockImplementation(((
+      channel: string,
+      conversationId: unknown
+    ) =>
+      Promise.resolve(
+        channel === 'agent/list-skills' && conversationId === 'c1'
+          ? [
+              ...skills,
+              {
+                name: 'plugin:weigh',
+                description: 'Weighs',
+                agent: 'claude',
+              },
+            ]
+          : []
+      )) as typeof invoke);
     const { input, setText, onTextChange } = renderComposer(
       '',
       jest.fn(),

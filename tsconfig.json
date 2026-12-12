@@ -9,6 +9,12 @@
     "jsx": "react-jsx",
     "outDir": "./app",
     "moduleResolution": "node",
+    // This resolution does not read the "exports" of a package.
+    "paths": {
+      "@agentclientprotocol/sdk/unstable": [
+        "./node_modules/@agentclientprotocol/sdk/dist/v1/unstable/acp.d.ts"
+      ]
+    },
     "forceConsistentCasingInFileNames": true,
     "strict": true,
     "noImplicitReturns": true,

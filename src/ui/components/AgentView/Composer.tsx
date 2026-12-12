@@ -59,6 +59,8 @@ const imageFormat = (src: string) =>
 type ComposerProps = {
   text: string;
   onTextChange: (text: string) => void;
+  /** What the agent suggests as the next message, which Tab puts in an empty composer. */
+  suggestion: string | null | undefined;
   /** The last prompt of the open conversation, which ArrowUp puts back in an empty composer. */
   lastPrompt: string | null;
   links: string[];
@@ -104,6 +106,7 @@ type ComposerProps = {
 export const Composer = ({
   text,
   onTextChange,
+  suggestion,
   lastPrompt,
   links,
   onRemoveLink,
@@ -254,7 +257,22 @@ export const Composer = ({
     return false;
   };
 
+  const shownSuggestion =
+    !disabled && !isWorking && text === '' ? suggestion : null;
+  const acceptSuggestion = () => {
+    if (!shownSuggestion) return;
+    onTextChange(shownSuggestion);
+    pendingCaret.current = shownSuggestion.length;
+    inputRef.current?.focus();
+  };
+
   const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    // The next Tab leaves the composer again, because it holds a text then.
+    if (shownSuggestion && event.key === 'Tab' && !event.shiftKey) {
+      event.preventDefault();
+      acceptSuggestion();
+      return;
+    }
     if (!event.nativeEvent.isComposing && mentions.handleKeyDown(event)) {
       event.preventDefault();
       event.stopPropagation();
@@ -339,6 +357,22 @@ export const Composer = ({
               {link}
             </Chip>
           ))}
+        </Box>
+      )}
+      {shownSuggestion && (
+        <Box display='flex'>
+          <Chip
+            renderDismissSymbol={() => null}
+            title={t('agent.suggestion', { text: shownSuggestion })}
+            aria-label={t('agent.suggestion', { text: shownSuggestion })}
+            // A long suggestion wraps instead of ending in an ellipsis.
+            style={{ height: 'auto', paddingBlock: 4 }}
+            onClick={acceptSuggestion}
+          >
+            <Box is='span' style={{ whiteSpace: 'normal' }}>
+              {shownSuggestion}
+            </Box>
+          </Chip>
         </Box>
       )}
       {mentions.trigger && workspaceUrl && (

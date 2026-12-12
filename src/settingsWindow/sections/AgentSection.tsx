@@ -100,6 +100,7 @@ export const AgentSection = () => {
   const promptsId = useId();
   const skillsId = useId();
   const todosId = useId();
+  const suggestRepliesId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
   const { statuses, checking, checks, checkAgain } = useProviderStatuses(
@@ -131,6 +132,15 @@ export const AgentSection = () => {
           checked={settings.todosEnabled}
           onChange={(event) =>
             change({ todosEnabled: event.currentTarget.checked })
+          }
+        />
+        <ToggleField
+          id={suggestRepliesId}
+          label={t('settings.options.agentSuggestReplies.title')}
+          description={t('settings.options.agentSuggestReplies.description')}
+          checked={settings.suggestReplies ?? false}
+          onChange={(event) =>
+            change({ suggestReplies: event.currentTarget.checked })
           }
         />
         <ToggleField

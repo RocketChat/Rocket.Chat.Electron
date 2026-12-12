@@ -8,7 +8,7 @@ import type {
   AvailableCommand,
   SessionConfigOption,
   SessionModeState,
-} from '@agentclientprotocol/sdk';
+} from '@agentclientprotocol/sdk/unstable';
 import i18next from 'i18next';
 
 import type {
@@ -650,6 +650,16 @@ export const createAgentManager = ({
           agentCommands.set(provider, shownCommands(update.availableCommands));
           return;
         }
+        if (update.sessionUpdate === 'prompt_suggestions_update') {
+          if (!isCurrent()) return;
+          const [block] = update.suggestions[0]?.prompt ?? [];
+          emit({
+            type: 'suggestion',
+            conversationId,
+            text: (block?.type === 'text' && block.text.trim()) || null,
+          });
+          return;
+        }
         if (update.sessionUpdate === 'config_option_update') {
           publishConfig(provider, shownConfig(update.configOptions));
           return;
@@ -766,7 +776,10 @@ export const createAgentManager = ({
     };
 
     try {
-      const init = await Promise.race([agent.initialize(), spawnFailed]);
+      const init = await Promise.race([
+        agent.initialize({ suggestReplies: getSettings().suggestReplies }),
+        spawnFailed,
+      ]);
 
       const mcpServers = [
         {

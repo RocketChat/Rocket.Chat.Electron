@@ -81,6 +81,8 @@ export type AgentSettings = {
   codeFolders: AgentCodeFolder[];
   /** How the user works and writes, in their own words; each new conversation starts with it. */
   aboutUser?: string;
+  /** Whether the agent suggests the user's next message; it costs one more request for each answer. */
+  suggestReplies?: boolean;
   /** The prompts a new conversation offers, one per entry; absent means the translated defaults. */
   starterPrompts?: string[];
   providers: Record<AgentProvider, AgentProviderSettings>;
@@ -399,6 +401,8 @@ export type AgentPanelEvent =
       message?: string;
       errorKind?: AgentErrorKind;
     }
+  /** What the agent thinks the user asks next; null when it suggests nothing. */
+  | { type: 'suggestion'; conversationId: string; text: string | null }
   | { type: 'config'; provider: AgentProvider; options: AgentConfigOption[] };
 
 /** What "Send to agent" hands to the panel. */

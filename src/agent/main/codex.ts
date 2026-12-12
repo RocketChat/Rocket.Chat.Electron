@@ -11,7 +11,7 @@ import type {
   StopReason,
   ToolCallStatus,
   ToolKind,
-} from '@agentclientprotocol/sdk';
+} from '@agentclientprotocol/sdk/unstable';
 import { app } from 'electron';
 
 import type { AgentRuntimeMode } from '../common';

@@ -582,6 +582,10 @@
         "description": "The prompts that a new conversation offers. The defaults ask about the open room, or about the whole workspace when no room goes with the message. Write one prompt on each line. Leave the field empty to show no prompts.",
         "restore": "Restore defaults"
       },
+      "agentSuggestReplies": {
+        "title": "Suggest replies",
+        "description": "After an answer, show what you can ask next above the composer. Press Tab or click it to use it. Each suggestion uses one more request of your Claude account. Only Claude Code makes suggestions."
+      },
       "agentSkills": {
         "title": "Skills",
         "description": "Instructions that you run with / and their name in the message field. To add your own, make a folder with the name of the skill, and put a SKILL.md file with the instructions in it.",
@@ -1200,6 +1204,7 @@
       "decisions": "What did people decide in my rooms this week?"
     },
     "composerPlaceholder": "Ask anything. Type / for skills, paste links or images.",
+    "suggestion": "Suggested reply. Press Tab to use it: {{text}}",
     "send": "Send",
     "stop": "Stop",
     "view": {

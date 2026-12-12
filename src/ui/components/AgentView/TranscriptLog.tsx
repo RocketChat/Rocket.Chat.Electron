@@ -5,7 +5,7 @@ import {
   MessageToolbarItem,
 } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { AgentEntry, AgentProvider } from '../../../agent/common';
@@ -70,6 +70,7 @@ export const TranscriptLog = ({
   const { t, i18n } = useTranslation();
   const scroller = useRef<HTMLDivElement>(null);
   const isFollowing = useRef(true);
+  const shownHeight = useRef(0);
   // True while the reader is above the follow zone, so the jump control shows.
   const [isAway, setIsAway] = useState(false);
   const messages = useMemo(
@@ -88,6 +89,19 @@ export const TranscriptLog = ({
       element.scrollTop = element.scrollHeight;
     }
   }, [conversationId, entries]);
+
+  // A composer that grows takes room from the log, which must not hide the end of the answer.
+  useEffect(() => {
+    const element = scroller.current;
+    if (!element) return undefined;
+    shownHeight.current = element.clientHeight;
+    const observer = new ResizeObserver(() => {
+      shownHeight.current = element.clientHeight;
+      if (isFollowing.current) element.scrollTop = element.scrollHeight;
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
 
   const renderItem = (item: TranscriptItem, index: number): ReactNode => {
     if ('work' in item) {
@@ -150,7 +164,8 @@ export const TranscriptLog = ({
 
   const handleScroll = () => {
     const element = scroller.current;
-    if (!element) return;
+    // A new height also scrolls the log; the reader did not.
+    if (!element || element.clientHeight !== shownHeight.current) return;
     const distance =
       element.scrollHeight - element.scrollTop - element.clientHeight;
     isFollowing.current = distance <= FOLLOW_ZONE_PX;

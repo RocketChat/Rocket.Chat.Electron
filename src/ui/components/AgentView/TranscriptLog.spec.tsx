@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import type { AgentEntry } from '../../../agent/common';
 import { TranscriptLog } from './TranscriptLog';
@@ -16,8 +16,8 @@ const JUMP = 'agent.jumpToLatest';
 
 // A fixed-height frame makes the log scroll, and the child makes it tall.
 const renderLog = (contentHeight: number) => {
-  const view = (height: number) => (
-    <div style={{ height: 300, display: 'flex', flexDirection: 'column' }}>
+  const view = (height: number, frame = 300) => (
+    <div style={{ height: frame, display: 'flex', flexDirection: 'column' }}>
       <TranscriptLog
         conversationId='conversation'
         entries={[]}
@@ -38,6 +38,7 @@ const renderLog = (contentHeight: number) => {
   return {
     ...result,
     rerenderContent: (height: number) => result.rerender(view(height)),
+    resizeFrame: (frame: number) => result.rerender(view(contentHeight, frame)),
   };
 };
 
@@ -63,6 +64,24 @@ describe('TranscriptLog jump to latest', () => {
     fireEvent.click(jump);
     expect(log.scrollTop).toBe(bottom());
     expect(screen.queryByRole('button', { name: JUMP })).toBeNull();
+  });
+
+  it('keeps the end in view when the log gets smaller, unless the reader scrolled up', async () => {
+    const { resizeFrame } = renderLog(1000);
+    const log = screen.getByRole('log');
+
+    resizeFrame(200);
+    // The scroll event of a resize can come before the log knows its new height.
+    fireEvent.scroll(log);
+    await waitFor(() =>
+      expect(log.scrollTop).toBe(log.scrollHeight - log.clientHeight)
+    );
+
+    log.scrollTop = 0;
+    fireEvent.scroll(log);
+    resizeFrame(100);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(log.scrollTop).toBe(0);
   });
 
   it('hides the control when the reader scrolls back to the end', () => {

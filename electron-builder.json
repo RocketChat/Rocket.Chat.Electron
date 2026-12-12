@@ -2,7 +2,8 @@
   "files": [
     "app/**/*",
     "package.json",
-    "!node_modules/@anthropic-ai/claude-agent-sdk-*{,/**/*}"
+    "!node_modules/@anthropic-ai/claude-agent-sdk-*{,/**/*}",
+    "!node_modules/date-fns/**/{*.map,cdn*}"
   ],
   "asarUnpack": [
     "app/agent-adapter-host.mjs",

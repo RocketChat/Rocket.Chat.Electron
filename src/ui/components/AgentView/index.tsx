@@ -50,6 +50,7 @@ import { ResizeHandle, useDragWidth } from './ResizeHandle';
 import { supportedRuntimeMode } from './RuntimeModeMenu';
 import { SetupGuide } from './SetupGuide';
 import { TranscriptLog } from './TranscriptLog';
+import { draftOfPrompt } from './UserRow';
 import {
   WorkspaceRefusalState,
   useWorkspaceRefusal,
@@ -59,6 +60,7 @@ import {
   EMPTY_DRAFT,
   changeDraft,
   draftKey,
+  isDraftEmpty,
   listenToSavedDrafts,
   loadDrafts,
   saveDrafts,
@@ -324,8 +326,8 @@ export const AgentView = ({
     workspaceUrl,
     agentUserIdOf(servers, workspaceUrl)
   );
-  const { text, links, quote, images, mentions } =
-    (shownDraftKey && drafts[shownDraftKey]) || EMPTY_DRAFT;
+  const shownDraft = (shownDraftKey && drafts[shownDraftKey]) || EMPTY_DRAFT;
+  const { text, links, quote, images, mentions } = shownDraft;
   const updateDraft = (
     change: Partial<Draft> | ((draft: Draft) => Partial<Draft>),
     key = shownDraftKey
@@ -651,6 +653,11 @@ export const AgentView = ({
     updateDraft({ quote: text });
     inputRef.current?.focus();
   });
+
+  const editPrompt = (entry: AgentEntry) => {
+    updateDraft(draftOfPrompt(entry));
+    inputRef.current?.focus();
+  };
 
   // Until the list of a new workspace arrives, the rows of the last one stay hidden.
   const shownConversations = conversations.filter(
@@ -1103,6 +1110,8 @@ export const AgentView = ({
                   respondingRequests={respondingRequests}
                   onRespondToPermission={respondToPermission}
                   onReply={replyWithQuote}
+                  onEditPrompt={editPrompt}
+                  canEditPrompt={isDraftEmpty(shownDraft)}
                 />
               ) : (
                 <Box

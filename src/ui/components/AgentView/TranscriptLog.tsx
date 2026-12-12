@@ -46,6 +46,10 @@ type TranscriptLogProps = {
   respondingRequests: ReadonlySet<string>;
   onRespondToPermission: (requestId: string, optionId: string | null) => void;
   onReply: (text: string) => void;
+  /** Puts the last prompt back in the composer. */
+  onEditPrompt: (entry: AgentEntry) => void;
+  /** False while the composer holds a draft, which an edit would replace. */
+  canEditPrompt: boolean;
   children?: ReactNode;
 };
 
@@ -59,6 +63,8 @@ export const TranscriptLog = ({
   respondingRequests,
   onRespondToPermission,
   onReply,
+  onEditPrompt,
+  canEditPrompt,
   children,
 }: TranscriptLogProps) => {
   const { t, i18n } = useTranslation();
@@ -105,11 +111,29 @@ export const TranscriptLog = ({
     );
   };
 
-  // A prompt and an answer can be copied; an answer can also be quoted in the next prompt.
+  const lastPrompt = entries.filter(({ kind }) => kind === 'user').pop();
+
+  // A prompt and an answer can be copied; the last prompt can be sent again with changes,
+  // and an answer can be quoted in the next prompt.
   const actionsFor = (item: TranscriptItem): ReactNode => {
     if (!('entry' in item)) return undefined;
     const { kind, text } = item.entry;
-    if (kind === 'user') return <CopyButton text={text} />;
+    if (kind === 'user') {
+      return (
+        <>
+          <CopyButton text={text} />
+          {item.entry === lastPrompt && (
+            <MessageToolbarItem
+              icon='edit'
+              title={t('agent.editPrompt')}
+              aria-label={t('agent.editPrompt')}
+              disabled={isWorking || !canEditPrompt}
+              onClick={() => onEditPrompt(item.entry)}
+            />
+          )}
+        </>
+      );
+    }
     if (kind !== 'agent') return undefined;
     return (
       <>

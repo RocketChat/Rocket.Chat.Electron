@@ -820,6 +820,7 @@
     "copy": "Copiar",
     "copied": "Copiado",
     "reply": "Responder",
+    "editPrompt": "Editar e enviar de novo",
     "jumpToLatest": "Ir para o mais recente",
     "thinking": "Pensando",
     "status": {

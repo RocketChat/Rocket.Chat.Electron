@@ -27,6 +27,8 @@ const renderLog = (contentHeight: number) => {
         respondingRequests={new Set()}
         onRespondToPermission={jest.fn()}
         onReply={jest.fn()}
+        onEditPrompt={jest.fn()}
+        canEditPrompt
       >
         <div style={{ height }} />
       </TranscriptLog>
@@ -107,6 +109,8 @@ describe('TranscriptLog rows', () => {
       respondingRequests={new Set()}
       onRespondToPermission={jest.fn()}
       onReply={jest.fn()}
+      onEditPrompt={jest.fn()}
+      canEditPrompt
     />
   );
 
@@ -165,9 +169,66 @@ describe('TranscriptLog mentions in a prompt', () => {
           respondingRequests={new Set()}
           onRespondToPermission={jest.fn()}
           onReply={jest.fn()}
+          onEditPrompt={jest.fn()}
+          canEditPrompt
         />
       );
       expect(screen.getByRole('log').textContent).toContain(shown);
     }
   );
+});
+
+describe('TranscriptLog edit of a prompt', () => {
+  const prompt = (text: string, createdAt: number): AgentEntry => ({
+    kind: 'user',
+    ref: `user:${text}`,
+    text,
+    data: undefined,
+    createdAt,
+  });
+
+  it.each([
+    ['the agent works', true, true],
+    ['the composer holds a draft', false, false],
+  ])('is off while %s', (_, isWorking, canEditPrompt) => {
+    render(
+      <TranscriptLog
+        conversationId='conversation'
+        entries={[prompt('first', 0)]}
+        agent='claude'
+        user={null}
+        isWorking={isWorking}
+        respondingRequests={new Set()}
+        onRespondToPermission={jest.fn()}
+        onReply={jest.fn()}
+        onEditPrompt={jest.fn()}
+        canEditPrompt={canEditPrompt}
+      />
+    );
+    const edit = screen.getByRole<HTMLButtonElement>('button', {
+      name: 'agent.editPrompt',
+    });
+    expect(edit.disabled).toBe(true);
+  });
+
+  it('offers it on the last prompt only', () => {
+    const onEditPrompt = jest.fn();
+    const entries = [prompt('first', 0), prompt('second', 1)];
+    render(
+      <TranscriptLog
+        conversationId='conversation'
+        entries={entries}
+        agent='claude'
+        user={null}
+        isWorking={false}
+        respondingRequests={new Set()}
+        onRespondToPermission={jest.fn()}
+        onReply={jest.fn()}
+        onEditPrompt={onEditPrompt}
+        canEditPrompt
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'agent.editPrompt' }));
+    expect(onEditPrompt).toHaveBeenCalledWith(entries[1]);
+  });
 });

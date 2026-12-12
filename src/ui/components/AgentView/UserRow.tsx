@@ -15,6 +15,7 @@ import type {
 import { AttachedImages } from './AttachedImages';
 import { mentionText } from './MentionPopup';
 import { OpenViewChip } from './OpenView';
+import type { Draft } from './drafts';
 import { RealNamesContext, splitAtMentions } from './userMentions';
 
 const strings = (data: unknown, key: 'links' | 'images'): string[] => {
@@ -36,6 +37,16 @@ const mentionsOf = (data: unknown): AgentMention[] => {
   const list = (data as { mentions?: unknown } | undefined)?.mentions;
   return Array.isArray(list) ? list : [];
 };
+
+/** A sent prompt as a draft, so the user can change it and send it again. */
+export const draftOfPrompt = ({ text, data }: AgentEntry): Draft => ({
+  text,
+  links: strings(data, 'links'),
+  // The text already has the quote.
+  quote: null,
+  images: strings(data, 'images'),
+  mentions: mentionsOf(data),
+});
 
 /** The prompt's text, with each mention as the workspace shows it in a message. */
 const PromptText = ({ entry }: { entry: AgentEntry }) => {

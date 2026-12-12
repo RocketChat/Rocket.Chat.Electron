@@ -1197,6 +1197,7 @@
     "copy": "Copy",
     "copied": "Copied",
     "reply": "Reply",
+    "editPrompt": "Edit and send again",
     "jumpToLatest": "Jump to latest",
     "thinking": "Thinking",
     "status": {

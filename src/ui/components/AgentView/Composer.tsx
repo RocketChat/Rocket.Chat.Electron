@@ -219,7 +219,7 @@ export const Composer = ({
     void attach(imageFiles(files));
   };
 
-  // shortcut: a recalled prompt brings its mentions back as plain text, store them on the user entry when a resend must keep them.
+  // shortcut: a recalled prompt brings its mentions back as plain text, read them from the user entry, as Edit and send again does, when a recall must keep them.
   const handleRecall = (key: string) => {
     if (key === 'ArrowUp' && text === '' && lastPrompt) {
       recalled.current = lastPrompt;

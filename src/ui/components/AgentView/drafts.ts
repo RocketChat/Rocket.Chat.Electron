@@ -48,7 +48,8 @@ export const textWithPrompt = (
   return text.trim() === '' ? prompt : `${text.trimEnd()}\n${prompt}`;
 };
 
-const isEmpty = ({ text, links, quote, images }: Draft) =>
+/** True when the composer has nothing to send. */
+export const isDraftEmpty = ({ text, links, quote, images }: Draft) =>
   text === '' && links.length === 0 && !quote && images.length === 0;
 
 /** Changes one draft; a draft left empty is removed. */
@@ -63,7 +64,7 @@ export const changeDraft = (
     ...(typeof change === 'function' ? change(current) : change),
   };
   const { [key]: _removed, ...others } = drafts;
-  return isEmpty(next) ? others : { ...others, [key]: next };
+  return isDraftEmpty(next) ? others : { ...others, [key]: next };
 };
 
 // shortcut: the startup migration of the root window clears file:// localStorage, so drafts survive a window reload but not an app restart; move them to the main-process store when they must.
@@ -91,7 +92,7 @@ export const saveDrafts = (drafts: Drafts): void => {
   const saved = Object.fromEntries(
     Object.entries(drafts).flatMap(([key, draft]) => {
       const kept = { ...draft, images: [] };
-      return isEmpty(kept) ? [] : [[key, kept]];
+      return isDraftEmpty(kept) ? [] : [[key, kept]];
     })
   );
   try {

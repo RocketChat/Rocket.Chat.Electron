@@ -82,11 +82,21 @@ jest.mock('./TranscriptLog', () => ({
   TranscriptLog: ({
     conversationId,
     entries,
+    onEditPrompt,
+    canEditPrompt,
   }: {
     conversationId: string;
     entries: AgentEntry[];
+    onEditPrompt: (entry: AgentEntry) => void;
+    canEditPrompt: boolean;
   }) => (
     <>
+      <button
+        disabled={!canEditPrompt}
+        onClick={() => onEditPrompt(entries[entries.length - 1])}
+      >
+        edit
+      </button>
       <div>{`transcript ${conversationId}`}</div>
       <span aria-label='rows'>{entries.map(({ text }) => text).join(' ')}</span>
     </>
@@ -215,6 +225,46 @@ const type = (value: string) =>
   settle(() =>
     fireEvent.change(screen.getByLabelText('draft'), { target: { value } })
   );
+
+describe('AgentView edit and send again', () => {
+  const sent = {
+    links: [`${A}/channel/general?msg=1`],
+    images: ['data:image/png;base64,AQID'],
+    mentions: [{ kind: 'user', id: 'a', username: 'ana.b' }],
+  };
+
+  it('puts the prompt back in the composer and sends it with all it carried', async () => {
+    await renderView();
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    await click('row a1');
+    await settle(() =>
+      entryLists.a1.resolve([{ ...entry('ask @ana.b'), data: sent }])
+    );
+
+    await click('edit');
+    const draft = screen.getByLabelText<HTMLTextAreaElement>('draft');
+    expect(draft.value).toBe('ask @ana.b');
+
+    await type('ask @ana.b again');
+    await click('send');
+    expect(invoke).toHaveBeenCalledWith('agent/prompt', 'a1', {
+      ...sent,
+      text: 'ask @ana.b again',
+      view: undefined,
+    });
+  });
+
+  it('does not replace a text the user already wrote', async () => {
+    await renderView();
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    await click('row a1');
+    await settle(() => entryLists.a1.resolve([entry('first')]));
+    const edit = screen.getByText<HTMLButtonElement>('edit');
+    expect(edit.disabled).toBe(false);
+    await type('mine');
+    expect(edit.disabled).toBe(true);
+  });
+});
 
 describe('AgentView conversations of the open room', () => {
   const inRoom = (id: string, room: string, updatedAt: number) => ({

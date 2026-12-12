@@ -26,7 +26,7 @@ type FakeTransport = {
   maxSize?: number;
   format?: string;
   sync?: boolean;
-  writeFn?: (entry: { message: string }) => void;
+  writeFn?: (entry: { message: { data: unknown[] } }) => void;
 };
 
 type FakeLog = {
@@ -286,12 +286,14 @@ describe('logging/index', () => {
         loadModule();
         // writeFn captured the *bound original* before override; calling it
         // should not route back through the overridden console.
-        fakeLog.transports.console?.writeFn?.({ message: 'raw line' });
+        fakeLog.transports.console?.writeFn?.({
+          message: { data: ['[info] [main]', 'raw line'] },
+        });
       } finally {
         Object.assign(console, original);
       }
       // The original console.log was the spy at module-load time.
-      expect(spy).toHaveBeenCalledWith('raw line');
+      expect(spy).toHaveBeenCalledWith('[info] [main]', 'raw line');
     });
   });
 

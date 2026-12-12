@@ -299,13 +299,30 @@ const Body = styled.div`
     color: var(--rcx-color-font-info);
   }
 
-  /* A chip reads as a link in the sentence: no fill, and a long one wraps. */
-  & a[data-agent-chip] {
-    text-decoration: none;
+  /* Core resets these margins for the whole page; the desktop does not. */
+  & :is(h1, h2, h3, h4, p, blockquote) {
+    margin: 0;
   }
 
-  & a[data-agent-chip]:hover {
-    text-decoration: underline;
+  /* An agent writes long list items: a wrapped line starts under the text, not under the marker. */
+  & :is(ul, ol) {
+    --marker-width: 24px;
+  }
+
+  & ol {
+    --marker-width: 32px;
+  }
+
+  & :is(ul:not(.task-list), ol) > li {
+    padding-inline-start: var(--marker-width);
+  }
+
+  /* A marker wider than its column, such as 10., moves the text. */
+  & :is(ul:not(.task-list), ol) > li::before {
+    display: inline-block;
+    box-sizing: border-box;
+    min-width: var(--marker-width);
+    margin-inline-start: calc(-1 * var(--marker-width));
   }
 
   & a[data-agent-chip] .rcx-icon {
@@ -438,7 +455,8 @@ const linkChip = (t: TFunction, href: string, chip: WorkspaceLinkChip) => {
   let text: string;
   if (kind === 'room' && (label ?? room))
     text = (label ?? room ?? '').replace(/^[#@]/, '');
-  else if (label) text = label;
+  // Code marks do not render inside a link.
+  else if (label) text = label.replaceAll('`', '');
   else if (!room) text = t(`agent.linkChip.direct.${kind}`);
   else text = t(`agent.linkChip.${kind}`, { room });
   return (

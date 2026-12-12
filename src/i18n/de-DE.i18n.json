@@ -1201,7 +1201,7 @@
     "noWorkspaces": "Füge einen Arbeitsbereich hinzu, um den Agent zu nutzen.",
     "empty": {
       "title": "Was möchtest du über {{workspace}} wissen?",
-      "description": "Klicke mit der rechten Maustaste auf eine Nachricht und wähle „An Agent senden“, oder starte eine neue Unterhaltung.",
+      "description": "Schreibe unten eine Nachricht, oder klicke in einem Raum mit der rechten Maustaste auf eine Nachricht und wähle „An Agent senden“.",
       "continue": "Hier weitermachen"
     },
     "roomStarterPrompts": {

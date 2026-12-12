@@ -308,7 +308,7 @@ export const Composer = ({
       display='flex'
       flexDirection='column'
       gap={8}
-      paddingInline={12}
+      paddingInline={24}
       paddingBlockStart={12}
       // The workspace leaves this room under its composer, so the two line up side by side.
       paddingBlockEnd={20}

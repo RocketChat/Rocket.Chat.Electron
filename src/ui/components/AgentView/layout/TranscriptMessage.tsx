@@ -11,6 +11,7 @@ import {
   MessageTimestamp,
   MessageToolbar,
   MessageToolbarWrapper,
+  MessageUsername,
 } from '@rocket.chat/fuselage';
 import type { ReactNode } from 'react';
 import { useContext } from 'react';
@@ -22,6 +23,8 @@ import { Hour12Context } from '../useAccountUser';
 type TranscriptMessageProps = {
   avatar: ReactNode;
   name: string | undefined;
+  /** Shows after the name. */
+  username?: string;
   role?: string;
   createdAt: number;
   /** A follow-up of the same author shows no avatar and no header, as in a room. */
@@ -35,6 +38,7 @@ type TranscriptMessageProps = {
 export const TranscriptMessage = ({
   avatar,
   name,
+  username,
   role,
   createdAt,
   sequential,
@@ -53,6 +57,12 @@ export const TranscriptMessage = ({
             {name && (
               <MessageNameContainer>
                 <MessageName>{name}</MessageName>
+                {username && (
+                  <>
+                    {' '}
+                    <MessageUsername>@{username}</MessageUsername>
+                  </>
+                )}
               </MessageNameContainer>
             )}
             {role && (

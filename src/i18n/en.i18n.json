@@ -1195,7 +1195,7 @@
     "noWorkspaces": "Add a workspace to use the agent.",
     "empty": {
       "title": "What do you want to know about {{workspace}}?",
-      "description": "Right-click a message and choose Send to agent, or start a new conversation.",
+      "description": "Write a message below, or right-click a message in a room and choose Send to agent.",
       "continue": "Continue from here"
     },
     "roomStarterPrompts": {

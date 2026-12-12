@@ -248,9 +248,11 @@ export const TranscriptLog = ({
                 >
                   {startsDay && (
                     <MessageDivider>
-                      {new Date(createdAt).toLocaleDateString(i18n.language, {
-                        dateStyle: 'medium',
-                      })}
+                      <Bubble small secondary>
+                        {new Date(createdAt).toLocaleDateString(i18n.language, {
+                          dateStyle: 'medium',
+                        })}
+                      </Bubble>
                     </MessageDivider>
                   )}
                   <TranscriptMessage
@@ -265,6 +267,12 @@ export const TranscriptLog = ({
                       author === 'user'
                         ? user?.name ?? user?.username
                         : agentName
+                    }
+                    // As in a room: the username follows a full name.
+                    username={
+                      author === 'user' && user?.realNames && user.name
+                        ? user.username
+                        : undefined
                     }
                     role={author === 'agent' ? t('agent.title') : undefined}
                     createdAt={createdAt}

@@ -17,6 +17,12 @@ beforeEach(() => {
   jest.mocked(invoke).mockReturnValue(new Promise(() => undefined));
 });
 
+// Grok has a sandbox on macOS and Linux only.
+const GROK_WARNING =
+  process.platform === 'win32'
+    ? 'agent.provider.grokWarning'
+    : 'agent.provider.grokSandboxed';
+
 const USAGE: AgentProviderDetails = {
   provider: 'claude',
   update: null,
@@ -277,7 +283,7 @@ describe('ConfigMenu turned-off agents', () => {
     );
     fireEvent.click(tab('Grok'));
     expect(store.getState().agentSettings.providers.grok.enabled).toBe(false);
-    expect(screen.getByText('agent.provider.grokWarning')).toBeInTheDocument();
+    expect(screen.getByText(GROK_WARNING)).toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole('button', {

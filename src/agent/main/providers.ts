@@ -204,8 +204,16 @@ export const grokAuthLabel = (env: NodeJS.ProcessEnv, modelsOutput: string) => {
   return /you are logged in/i.test(modelsOutput) ? 'Grok account' : null;
 };
 
+// Grok 1.0.106 asks for nothing over this protocol, so in Supervised the system itself keeps it
+// from writing files. On Windows Grok has no sandbox, and the app warns about it there.
 const GROK_ARGS = {
-  'approval-required': ['--permission-mode', 'default', 'agent', 'stdio'],
+  'approval-required': [
+    ...(process.platform === 'win32' ? [] : ['--sandbox', 'read-only']),
+    '--permission-mode',
+    'default',
+    'agent',
+    'stdio',
+  ],
   'auto': ['--permission-mode', 'auto', 'agent', 'stdio'],
   'full-access': ['agent', '--always-approve', 'stdio'],
 };

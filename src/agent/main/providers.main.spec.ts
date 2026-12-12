@@ -91,21 +91,22 @@ describe('claudeExtraArgs', () => {
   });
 });
 
+// Grok has no sandbox on Windows.
+const GROK_SUPERVISED = [
+  ...(process.platform === 'win32' ? [] : ['--sandbox', 'read-only']),
+  '--permission-mode',
+  'default',
+  'agent',
+  'stdio',
+];
+
 describe('grokLaunch', () => {
   it.each([
-    [
-      'approval-required',
-      'approval-required',
-      ['--permission-mode', 'default', 'agent', 'stdio'],
-    ],
+    ['approval-required', 'approval-required', GROK_SUPERVISED],
     ['auto', 'auto', ['--permission-mode', 'auto', 'agent', 'stdio']],
     ['full-access', 'full-access', ['agent', '--always-approve', 'stdio']],
-    // Grok has no mode that only accepts edits, so it asks before it acts.
-    [
-      'auto-accept-edits',
-      'approval-required',
-      ['--permission-mode', 'default', 'agent', 'stdio'],
-    ],
+    // Grok has no mode that only accepts edits, so it changes no file.
+    ['auto-accept-edits', 'approval-required', GROK_SUPERVISED],
   ] as const)('starts %s as %s', (requested, mode, args) => {
     expect(grokLaunch(requested)).toEqual({ mode, args });
   });
@@ -432,7 +433,7 @@ exit 0
     );
     expect(grokCommand).toMatchObject({
       command: path.join(target, 'grok'),
-      args: ['--permission-mode', 'default', 'agent', 'stdio'],
+      args: GROK_SUPERVISED,
       env: { PATH: target },
     });
     grokCommand.connect?.(child, handlers);

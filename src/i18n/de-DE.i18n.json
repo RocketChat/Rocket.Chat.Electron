@@ -1379,6 +1379,7 @@
       "off": "Ausgeschaltet",
       "turnOnQuestion": "{{agent}} ist installiert, aber ausgeschaltet. Möchten Sie es verwenden?",
       "grokWarning": "Grok kann Dateien auf diesem Computer ändern, ohne vorher zu fragen, auch im Modus „Beaufsichtigt“.",
+      "grokSandboxed": "Grok fragt nie, bevor es handelt. Im Modus „Beaufsichtigt“ kann es Dateien lesen, aber nicht ändern, außer in temporären Ordnern. In den anderen Modi kann es Dateien auf diesem Computer ändern.",
       "turnOn": "{{agent}} einschalten"
     },
     "mention": {

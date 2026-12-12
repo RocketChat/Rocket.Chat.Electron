@@ -1369,6 +1369,7 @@
       "off": "Turned off",
       "turnOnQuestion": "{{agent}} is installed but turned off. Do you want to use it?",
       "grokWarning": "Grok can change files on this computer without asking first, also in Supervised mode.",
+      "grokSandboxed": "Grok never asks before it acts. In Supervised mode it can read files but cannot change them, except in temporary folders. In the other modes it can change files on this computer.",
       "turnOn": "Turn on {{agent}}"
     },
     "mention": {

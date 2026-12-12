@@ -585,7 +585,11 @@ export const ConfigMenu = ({
                                 </Box>
                                 {tab === 'grok' && (
                                   <Box fontScale='c1' color='danger'>
-                                    {t('agent.provider.grokWarning')}
+                                    {t(
+                                      process.platform === 'win32'
+                                        ? 'agent.provider.grokWarning'
+                                        : 'agent.provider.grokSandboxed'
+                                    )}
                                   </Box>
                                 )}
                                 <Button

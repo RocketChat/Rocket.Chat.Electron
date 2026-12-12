@@ -1001,6 +1001,7 @@
       "off": "Desativado",
       "turnOnQuestion": "{{agent}} está instalado, mas desativado. Quer usá-lo?",
       "grokWarning": "O Grok pode alterar arquivos neste computador sem perguntar antes, também no modo Supervisionado.",
+      "grokSandboxed": "O Grok nunca pergunta antes de agir. No modo Supervisionado, ele pode ler arquivos, mas não pode alterá-los, exceto em pastas temporárias. Nos outros modos, ele pode alterar arquivos neste computador.",
       "turnOn": "Ativar {{agent}}"
     },
     "mention": {

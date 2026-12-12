@@ -581,6 +581,11 @@
         "description": "Die Vorschläge, die eine neue Unterhaltung anbietet. Die Standardvorschläge fragen nach dem offenen Raum oder nach dem ganzen Workspace, wenn kein Raum zur Nachricht gehört. Schreiben Sie einen Vorschlag pro Zeile. Lassen Sie das Feld leer, um keine Vorschläge anzuzeigen.",
         "restore": "Standardwerte wiederherstellen"
       },
+      "agentSkills": {
+        "title": "Skills",
+        "description": "Anweisungen, die du im Nachrichtenfeld mit / und ihrem Namen ausführst. Für eigene Skills legst du einen Ordner mit dem Namen des Skills an und legst eine Datei SKILL.md mit den Anweisungen hinein.",
+        "open": "Skills-Ordner öffnen"
+      },
       "agentProvider": {
         "status": {
           "checking": "Wird geprüft…",
@@ -1193,7 +1198,7 @@
       "missed": "Fasse die Diskussionen zusammen, die ich diese Woche verpasst habe.",
       "decisions": "Was wurde diese Woche in meinen Räumen entschieden?"
     },
-    "composerPlaceholder": "Frag etwas zu diesem Arbeitsbereich. Füge Links oder Bilder ein.",
+    "composerPlaceholder": "Frag etwas. Tippe / für Skills, füge Links oder Bilder ein.",
     "send": "Senden",
     "stop": "Stoppen",
     "view": {
@@ -1355,6 +1360,12 @@
     "mention": {
       "people": "Personen",
       "rooms": "Räume"
+    },
+    "skills": {
+      "title": "Skills",
+      "dailyPriorities": "Was heute auf dich wartet und wer fragt",
+      "incidentReview": "Zeitverlauf, Ursache und offene Punkte des Vorfalls in diesem Raum",
+      "weeklyUpdate": "Deine Arbeit der letzten sieben Tage, als Update für dein Team"
     },
     "linkChip": {
       "message": "Nachricht in {{room}}",

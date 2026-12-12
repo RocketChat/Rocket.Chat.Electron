@@ -224,6 +224,23 @@ describe('buildPrompt', () => {
     expect(promptText('x'.repeat(2500), true)).not.toContain('x'.repeat(2001));
   });
 
+  it('puts the instructions of a skill before the text, so no agent takes it as its own command', () => {
+    const blocks = buildPrompt(
+      {
+        text: '/triage for #bugs',
+        skill: { name: 'triage', instructions: 'Sort the bugs.' },
+      },
+      { workspaceUrl: 'https://chat.example.com/', firstTurn: false }
+    );
+
+    expect(blocks).toEqual([
+      {
+        type: 'text',
+        text: 'The user runs the skill "triage". Follow its instructions for this message:\n<skill>\nSort the bugs.\n</skill>\n\nThe user wrote with it:\nfor #bugs',
+      },
+    ]);
+  });
+
   it('says which room or thread the user has open, and only for this workspace', () => {
     const prompt = (link: string) =>
       (

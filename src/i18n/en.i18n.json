@@ -575,6 +575,11 @@
         "description": "The prompts that a new conversation offers. The defaults ask about the open room, or about the whole workspace when no room goes with the message. Write one prompt on each line. Leave the field empty to show no prompts.",
         "restore": "Restore defaults"
       },
+      "agentSkills": {
+        "title": "Skills",
+        "description": "Instructions that you run with / and their name in the message field. To add your own, make a folder with the name of the skill, and put a SKILL.md file with the instructions in it.",
+        "open": "Open skills folder"
+      },
       "agentProvider": {
         "status": {
           "checking": "Checking…",
@@ -1187,7 +1192,7 @@
       "missed": "Summarize the discussions I missed this week.",
       "decisions": "What did people decide in my rooms this week?"
     },
-    "composerPlaceholder": "Ask about this workspace. Paste links or images.",
+    "composerPlaceholder": "Ask anything. Type / for skills, paste links or images.",
     "send": "Send",
     "stop": "Stop",
     "view": {
@@ -1345,6 +1350,12 @@
     "mention": {
       "people": "People",
       "rooms": "Rooms"
+    },
+    "skills": {
+      "title": "Skills",
+      "dailyPriorities": "What waits for you today, and who asks",
+      "incidentReview": "Timeline, cause and open items of the incident in this room",
+      "weeklyUpdate": "Your work of the last seven days, as an update for your team"
     },
     "linkChip": {
       "message": "Message in {{room}}",

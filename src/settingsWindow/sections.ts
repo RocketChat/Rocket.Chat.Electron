@@ -121,6 +121,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       'settings.options.agentCodeFolders',
       'settings.options.agentAboutUser',
       'settings.options.agentStarterPrompts',
+      'settings.options.agentSkills',
       'settings.options.agentDraftTool',
       'settings.options.agentSendTool',
     ],

@@ -98,6 +98,7 @@ export const AgentSection = () => {
   const codeFoldersId = useId();
   const aboutUserId = useId();
   const promptsId = useId();
+  const skillsId = useId();
   const todosId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
@@ -252,6 +253,22 @@ export const AgentSection = () => {
               </Box>
             )}
           </Box>
+        </SettingField>
+        <SettingField
+          htmlFor={skillsId}
+          label={t('settings.options.agentSkills.title')}
+          description={t('settings.options.agentSkills.description')}
+        >
+          <Button
+            id={skillsId}
+            size='small'
+            icon='folder'
+            onClick={() => {
+              invoke('agent/open-skills-folder').catch(() => undefined);
+            }}
+          >
+            {t('settings.options.agentSkills.open')}
+          </Button>
         </SettingField>
       </FieldGroup>
 

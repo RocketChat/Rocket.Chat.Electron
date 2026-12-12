@@ -21,6 +21,7 @@ import type {
   AgentProvider,
   AgentProviderStatus,
   AgentRuntimeMode,
+  AgentSkill,
 } from '../../../agent/common';
 import { MAX_PROMPT_IMAGES } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
@@ -39,6 +40,7 @@ import { ImageViewer } from './ImageViewer';
 import type { MentionTrigger } from './MentionPopup';
 import { MentionPopup, mentionText, useMentionPopup } from './MentionPopup';
 import { OpenViewChip } from './OpenView';
+import { SkillPopup, textWithSkillName, useSkillPopup } from './SkillPopup';
 import { imageFiles, readAttachment } from './attachments';
 
 // Core grows its input with a script and clears the textarea background in a global reset; the web client has both, the desktop does not.
@@ -158,6 +160,19 @@ export const Composer = ({
     caret,
     onSelect: selectMention,
   });
+  const selectSkill = ({ name }: AgentSkill) => {
+    onTextChange(textWithSkillName(text, name));
+    pendingCaret.current = name.length + 2;
+  };
+  const skills = useSkillPopup({
+    text,
+    caret,
+    disabled,
+    onSelect: selectSkill,
+  });
+  // A text that starts with `/` has no mention at the caret, so at most one list is open.
+  const openPopup =
+    (skills.isOpen && skills) || (mentions.trigger && mentions) || null;
 
   useLayoutEffect(() => {
     const position = pendingCaret.current;
@@ -250,6 +265,11 @@ export const Composer = ({
       event.preventDefault();
       return;
     }
+    if (!event.nativeEvent.isComposing && skills.handleKeyDown(event)) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
     // An IME uses Enter to commit its candidate, not to send.
     if (
       event.key !== 'Enter' ||
@@ -331,6 +351,15 @@ export const Composer = ({
           onHover={mentions.setActive}
         />
       )}
+      {skills.isOpen && (
+        <SkillPopup
+          items={skills.items}
+          active={skills.active}
+          listboxId={skills.listboxId}
+          onSelect={selectSkill}
+          onHover={skills.setActive}
+        />
+      )}
       {/* The workspace's own composer: the text, the images, then a toolbar. */}
       <MessageComposer>
         <MessageComposerInput
@@ -341,11 +370,9 @@ export const Composer = ({
           aria-label={t('agent.composerPlaceholder')}
           role='combobox'
           aria-autocomplete='list'
-          aria-expanded={Boolean(mentions.trigger)}
-          aria-controls={mentions.trigger ? mentions.listboxId : undefined}
-          aria-activedescendant={
-            mentions.trigger ? mentions.activeId : undefined
-          }
+          aria-expanded={Boolean(openPopup)}
+          aria-controls={openPopup?.listboxId}
+          aria-activedescendant={openPopup?.activeId}
           disabled={disabled}
           onChange={(event: ChangeEvent<HTMLTextAreaElement>) => {
             recalled.current = null;

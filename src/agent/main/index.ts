@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import type { WebContents } from 'electron';
@@ -11,6 +11,7 @@ import {
   nativeImage,
   Notification,
   safeStorage,
+  shell,
   webContents as electronWebContents,
 } from 'electron';
 import i18next from 'i18next';
@@ -90,6 +91,7 @@ import {
   providerDetails,
   providerStatuses,
 } from './providers';
+import { readSkills, skillOf } from './skills';
 import type { AgentStore } from './store';
 import { openAgentStore } from './store';
 import {
@@ -415,6 +417,9 @@ const getManager = () => {
   return manager;
 };
 
+const skillsFolder = () =>
+  path.join(app.getPath('userData'), 'agent', 'skills');
+
 const requireEnabled = () => {
   if (!isAgentEnabled()) throw new Error('The agent needs Developer Mode.');
 };
@@ -643,6 +648,21 @@ export const setupAgent = () => {
     return canceled ? null : filePaths[0] ?? null;
   });
 
+  handle('agent/list-skills', async () => {
+    requireEnabled();
+    const skills = await readSkills(skillsFolder(), (name, reason) =>
+      loggers.ui.warn(`The agent skill "${name}" is left out: ${reason}`)
+    );
+    return skills.map(({ name, description }) => ({ name, description }));
+  });
+
+  handle('agent/open-skills-folder', async () => {
+    requireEnabled();
+    await mkdir(skillsFolder(), { recursive: true });
+    const error = await shell.openPath(skillsFolder());
+    if (error) throw new Error(error);
+  });
+
   handle('agent/provider-status', async (_, refresh) => {
     requireEnabled();
     return providerStatuses(agentSettings().providers, refresh);
@@ -790,7 +810,8 @@ export const setupAgent = () => {
       viewLink && typeof label === 'string' && label.trim()
         ? { link: viewLink, label: label.trim().slice(0, 200) }
         : undefined;
-    const done = getManager().prompt(conversationId, { ...input, view });
+    const skill = await skillOf(input.text, skillsFolder());
+    const done = getManager().prompt(conversationId, { ...input, view, skill });
     try {
       await Promise.race([
         done,

@@ -410,6 +410,11 @@
         "description": "As sugestões que uma nova conversa oferece. As sugestões padrão perguntam sobre a sala aberta, ou sobre todo o workspace quando nenhuma sala vai com a mensagem. Escreva uma sugestão por linha. Deixe o campo vazio para não mostrar sugestões.",
         "restore": "Restaurar padrões"
       },
+      "agentSkills": {
+        "title": "Habilidades",
+        "description": "Instruções que você executa com / e o nome delas no campo de mensagem. Para adicionar as suas, crie uma pasta com o nome da habilidade e coloque nela um arquivo SKILL.md com as instruções.",
+        "open": "Abrir a pasta de habilidades"
+      },
       "agentProvider": {
         "status": {
           "checking": "Verificando…",
@@ -810,7 +815,7 @@
       "missed": "Resuma as discussões que perdi nesta semana.",
       "decisions": "O que as pessoas decidiram nas minhas salas nesta semana?"
     },
-    "composerPlaceholder": "Pergunte sobre este workspace. Cole links ou imagens.",
+    "composerPlaceholder": "Pergunte algo. Digite / para habilidades, cole links ou imagens.",
     "send": "Enviar",
     "stop": "Parar",
     "view": {
@@ -976,6 +981,12 @@
     "mention": {
       "people": "Pessoas",
       "rooms": "Salas"
+    },
+    "skills": {
+      "title": "Habilidades",
+      "dailyPriorities": "O que espera por você hoje e quem está pedindo",
+      "incidentReview": "Linha do tempo, causa e pendências do incidente nesta sala",
+      "weeklyUpdate": "O seu trabalho dos últimos sete dias, como um resumo para a equipe"
     },
     "linkChip": {
       "message": "Mensagem em {{room}}",

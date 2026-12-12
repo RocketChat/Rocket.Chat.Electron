@@ -11,6 +11,8 @@ import {
 import type { CodeFolder } from './codeFolders';
 import { TURN_READ_BUDGET } from './gate';
 import type { AccountUser } from './mentions';
+import type { Skill } from './skills';
+import { textWithSkill } from './skills';
 import type { EntryKind } from './store';
 
 type ToolCallFields = {
@@ -243,6 +245,8 @@ export type PromptInput = {
   images?: string[];
   mentions?: AgentMention[];
   view?: AgentPromptView;
+  /** The skill whose name starts the text; the main process sets it. */
+  skill?: Pick<Skill, 'name' | 'instructions'>;
 };
 
 // Claude refuses an image over 5 MB in base64; the composer scales larger ones down first.
@@ -307,7 +311,7 @@ const viewLine = (link: string, workspaceUrl: string) => {
 
 /** Builds the ACP prompt blocks for one user turn. */
 export const buildPrompt = (
-  { text, links = [], images = [], mentions = [], view }: PromptInput,
+  { text, links = [], images = [], mentions = [], view, skill }: PromptInput,
   {
     workspaceUrl,
     userId,
@@ -343,7 +347,7 @@ export const buildPrompt = (
       type: 'text' as const,
       text: [
         retry && RETRY_LINE,
-        text,
+        skill ? textWithSkill(text, skill) : text,
         links.length > 0 &&
           `Links:\n${links.map((link) => `- ${link}`).join('\n')}`,
         mentionLines.length > 0 && `Mentions:\n${mentionLines.join('\n')}`,

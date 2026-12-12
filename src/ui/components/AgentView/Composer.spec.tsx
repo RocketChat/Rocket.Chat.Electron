@@ -3,6 +3,8 @@ import { createRef } from 'react';
 import type { AgentProvider } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
 import {
+  act,
+  cleanup,
   createEvent,
   fireEvent,
   renderWithStore,
@@ -275,5 +277,77 @@ describe('Composer attached images', () => {
     // A new image later does not reopen the closed viewer.
     rerender({ images });
     expect(screen.queryByTestId('image-viewer')).toBeNull();
+  });
+});
+
+describe('Composer skills', () => {
+  const skills = [
+    { name: 'daily-priorities', description: 'What waits' },
+    { name: 'my-weekly', description: '' },
+    { name: 'weekly-update', description: 'The last seven days' },
+  ];
+
+  beforeEach(() => {
+    jest
+      .mocked(invoke)
+      .mockImplementation(((channel: string) =>
+        Promise.resolve(
+          channel === 'agent/list-skills' ? skills : []
+        )) as typeof invoke);
+  });
+
+  const typed = async (text: string) => {
+    const composer = renderComposer('');
+    // The change gives the caret, and the new prop gives the text.
+    fireEvent.change(composer.input, { target: { value: text } });
+    composer.setText(text);
+    // The list of skills arrives in a later task.
+    await act(async () => undefined);
+    return composer;
+  };
+  const options = () =>
+    screen.queryAllByRole('option').map((option) => option.textContent);
+
+  it('offers the skills on a / at the start, those that start with the name first', async () => {
+    await typed('/we');
+    expect(options()).toEqual([
+      '/weekly-updateThe last seven days',
+      '/my-weekly',
+    ]);
+  });
+
+  it('stays closed for a / later in the text, after the name, and for an unknown name', async () => {
+    for (const text of ['see /we', '/weekly-update for me', '/tmp/x', '/zzz']) {
+      // eslint-disable-next-line no-await-in-loop -- one composer at a time
+      const { input } = await typed(text);
+      expect(options()).toEqual([]);
+      expect(input).toHaveAttribute('aria-expanded', 'false');
+      cleanup();
+    }
+  });
+
+  it('puts the picked skill in the text, and does not send it', async () => {
+    const { input, onTextChange, props } = await typed('/we');
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onTextChange).toHaveBeenLastCalledWith('/my-weekly ');
+    expect(props.onSend).not.toHaveBeenCalled();
+  });
+
+  it('sends a complete name on Enter', async () => {
+    const { input, props } = await typed('/weekly-update');
+    expect(options()).toHaveLength(1);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(props.onSend).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes on Escape until the next name', async () => {
+    const { input, setText } = await typed('/we');
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(options()).toEqual([]);
+    setText('');
+    fireEvent.change(input, { target: { value: '/' } });
+    setText('/');
+    expect(options()).toHaveLength(3);
   });
 });

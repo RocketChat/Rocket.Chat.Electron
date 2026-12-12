@@ -331,6 +331,13 @@ export type AgentPromptInput = {
   view?: AgentPromptView;
 };
 
+/** A saved instruction that the user runs with `/` and its name. */
+export type AgentSkill = {
+  /** What the user types after `/`. */
+  name: string;
+  description: string;
+};
+
 export type AgentPromptView = {
   /** A link that `viewLinkOf` made. */
   link: string;

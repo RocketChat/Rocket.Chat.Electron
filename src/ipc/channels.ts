@@ -19,6 +19,7 @@ import type {
   AgentProviderStatus,
   AgentRuntimeMode,
   AgentSetupProblem,
+  AgentSkill,
   AgentWorkspaceRefusal,
 } from '../agent/common';
 import type { Download } from '../downloads/common';
@@ -140,6 +141,10 @@ type ChannelToArgsMap = {
     conversationId: string,
     input: AgentPromptInput
   ) => { ok: true } | { ok: false; error: string };
+  /** The skills that `/` offers in the composer. */
+  'agent/list-skills': () => AgentSkill[];
+  /** Shows the folder where the user keeps their own skills. */
+  'agent/open-skills-folder': () => void;
   'agent/search-mentions': (
     workspaceUrl: string,
     kind: AgentMention['kind'],

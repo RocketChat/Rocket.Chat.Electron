@@ -101,7 +101,7 @@ export const ToolRow = ({ entry }: { entry: AgentEntry }) => {
           backgroundColor='tint'
           borderInlineStartWidth='medium'
           borderInlineStartStyle='solid'
-          borderInlineStartColor='stroke-error'
+          borderInlineStartColor='error'
           color='danger'
         >
           <Box fontScale='c2'>{t('agent.tool.error')}</Box>

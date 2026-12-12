@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync } from 'node:sqlite';
 
+import { openDatabase } from '../../utils/openDatabase';
 import type {
   NamedList,
   NewTodo,
@@ -98,14 +97,7 @@ const clip = (text: unknown, length: number) =>
 
 export type TodoStore = ReturnType<typeof openTodoStore>;
 
-/** Keeps the To-do list on this device. */
-export const openTodoStore = (filePath: string, now = () => Date.now()) => {
-  // SQLite creates the file but not its folder, which does not exist on the first run.
-  if (filePath !== ':memory:')
-    mkdirSync(path.dirname(filePath), { recursive: true });
-  // shortcut: plain text on disk, as the agent conversations; encrypt both together.
-  const db = new DatabaseSync(filePath);
-  if (filePath !== ':memory:') db.exec('PRAGMA journal_mode = WAL');
+const createTodoStore = (db: DatabaseSync, now: () => number) => {
   db.exec(SCHEMA);
   const columns = db.prepare('PRAGMA table_info(todos)').all() as {
     name: string;
@@ -348,3 +340,8 @@ export const openTodoStore = (filePath: string, now = () => Date.now()) => {
     close: () => db.close(),
   };
 };
+
+/** Keeps the To-do list on this device. */
+export const openTodoStore = (filePath: string, now = () => Date.now()) =>
+  // shortcut: plain text on disk, as the agent conversations; encrypt both together.
+  openDatabase(filePath, (db) => createTodoStore(db, now));

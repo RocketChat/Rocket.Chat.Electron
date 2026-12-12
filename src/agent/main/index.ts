@@ -177,40 +177,45 @@ const freshCredentials = (
   if (oauth.expiresAt - 60_000 > Date.now()) {
     return Promise.resolve(credentials);
   }
+  const renew = async () => {
+    const client = {
+      clientId: oauth.clientId,
+      clientSecret: decrypt(oauth.clientSecret),
+    };
+    try {
+      const tokens = await refreshOAuthTokens(
+        workspaceUrl,
+        client,
+        decrypt(oauth.refreshToken)
+      );
+      const renewed = oauthCredentials(credentials.userId, client, tokens);
+      // A revoke while the refresh ran wins: the renewed tokens are dropped.
+      if (
+        findServer(workspaceUrl)?.agentCredentials?.oauth?.refreshToken !==
+        oauth.refreshToken
+      ) {
+        throw new Error('Connect the agent to this workspace to use it.');
+      }
+      saveCredentials(workspaceUrl, renewed);
+      return renewed;
+    } catch (error) {
+      // The workspace no longer accepts the refresh token, so the user connects again.
+      if (error instanceof OAuthError && error.code === 'invalid_grant') {
+        saveCredentials(workspaceUrl, undefined);
+        throw new Error('Connect the agent to this workspace again.');
+      }
+      if (['TypeError', 'TimeoutError'].includes((error as Error).name)) {
+        throw new Error(
+          "The agent can't reach the workspace to renew its access. Check your connection, then try again."
+        );
+      }
+      throw error;
+    }
+  };
+  // Removed after it settles, also when it fails at once, so a failure is not kept for the next call.
   const pending =
     refreshing.get(workspaceUrl) ??
-    (async () => {
-      const client = {
-        clientId: oauth.clientId,
-        clientSecret: decrypt(oauth.clientSecret),
-      };
-      try {
-        const tokens = await refreshOAuthTokens(
-          workspaceUrl,
-          client,
-          decrypt(oauth.refreshToken)
-        );
-        const renewed = oauthCredentials(credentials.userId, client, tokens);
-        // A revoke while the refresh ran wins: the renewed tokens are dropped.
-        if (
-          findServer(workspaceUrl)?.agentCredentials?.oauth?.refreshToken !==
-          oauth.refreshToken
-        ) {
-          throw new Error('Connect the agent to this workspace to use it.');
-        }
-        saveCredentials(workspaceUrl, renewed);
-        return renewed;
-      } catch (error) {
-        // The workspace no longer accepts the refresh token, so the user connects again.
-        if (error instanceof OAuthError && error.code === 'invalid_grant') {
-          saveCredentials(workspaceUrl, undefined);
-          throw new Error('Connect the agent to this workspace again.');
-        }
-        throw error;
-      } finally {
-        refreshing.delete(workspaceUrl);
-      }
-    })();
+    renew().finally(() => refreshing.delete(workspaceUrl));
   refreshing.set(workspaceUrl, pending);
   return pending;
 };
@@ -221,17 +226,45 @@ const savedCredentials = (workspaceUrl: string) => {
   return saved?.oauth ? saved : undefined;
 };
 
-const readSavedCredentials = async (workspaceUrl: string) => {
+const requireSavedCredentials = (workspaceUrl: string) => {
   const saved = savedCredentials(workspaceUrl);
   if (!saved) {
     throw new Error('Connect the agent to this workspace to use it.');
   }
+  return saved;
+};
+
+const readSavedCredentials = async (workspaceUrl: string) => {
+  const saved = requireSavedCredentials(workspaceUrl);
   const credentials = await freshCredentials(workspaceUrl, saved);
   return {
     workspaceUrl,
     userId: credentials.userId,
     token: decrypt(credentials.token),
   };
+};
+
+/** The login token of the workspace view; it throws unless the view is logged in as this user. */
+const requireViewLogin = async (workspaceUrl: string, userId: string) => {
+  if ((await readViewUserId(workspaceUrl)) !== userId) {
+    throw new Error(
+      'The agent works only while this workspace is logged in as the user who authorized it.'
+    );
+  }
+  const loginToken = await readViewCookie(workspaceUrl, 'rc_token');
+  if (!loginToken)
+    throw new Error('Log in to this workspace to use the agent.');
+  return loginToken;
+};
+
+/**
+ * The user who authorized the agent, only while the workspace view is logged in as that
+ * user. It asks this computer alone, so the conversations also show offline.
+ */
+const readAgentUserId = async (workspaceUrl: string) => {
+  const { userId } = requireSavedCredentials(workspaceUrl);
+  await requireViewLogin(workspaceUrl, userId);
+  return userId;
 };
 
 /**
@@ -243,14 +276,8 @@ const readCredentials = async (
   workspaceUrl: string
 ): Promise<WorkspaceCredentials> => {
   const credentials = await readSavedCredentials(workspaceUrl);
-  if ((await readViewUserId(workspaceUrl)) !== credentials.userId) {
-    throw new Error(
-      'The agent works only while this workspace is logged in as the user who authorized it.'
-    );
-  }
   // Files take only a login token, so the agent reads them with the view's own login.
-  const fileToken = await readViewCookie(workspaceUrl, 'rc_token');
-  if (!fileToken) throw new Error('Log in to this workspace to use the agent.');
+  const fileToken = await requireViewLogin(workspaceUrl, credentials.userId);
   return { ...credentials, fileToken };
 };
 
@@ -388,24 +415,27 @@ const getStore = () => {
   return opened;
 };
 
-/**
- * A conversation with the credentials to read its workspace, when it belongs
- * to the user logged in there now; null for another user's conversation.
- */
-const readOwnConversation = async (conversationId: string) => {
-  const conversation = getStore().getConversation(conversationId);
-  if (!conversation) return null;
-  const credentials = await readCredentials(conversation.workspaceUrl);
-  return conversation.userId === credentials.userId
-    ? { conversation, credentials }
-    : null;
-};
-
 /** Throws unless the conversation belongs to the user logged in to its workspace now. */
 const requireOwnConversation = async (conversationId: string) => {
-  const own = await readOwnConversation(conversationId);
-  if (!own) throw new Error('This conversation belongs to another user.');
-  return own;
+  const conversation = getStore().getConversation(conversationId);
+  if (
+    !conversation ||
+    conversation.userId !== (await readAgentUserId(conversation.workspaceUrl))
+  ) {
+    throw new Error('This conversation belongs to another user.');
+  }
+  return conversation;
+};
+
+/** The user's own conversation, with the credentials to read its workspace. */
+const requireOwnCredentials = async (conversationId: string) => {
+  const conversation = await requireOwnConversation(conversationId);
+  const credentials = await readCredentials(conversation.workspaceUrl);
+  // Another user can log in while the token renews.
+  if (conversation.userId !== credentials.userId) {
+    throw new Error('This conversation belongs to another user.');
+  }
+  return { conversation, credentials };
 };
 
 const getManager = () => {
@@ -416,11 +446,16 @@ const getManager = () => {
     getCommand: agentCommand,
     getSettings: agentSettings,
     getAccountUser: (credentials) => fetchAccountUser(credentials),
-    getRoomName: async (workspaceUrl, roomId) =>
-      // A workspace that does not answer must not hold the question back.
-      roomNameOf(await readCredentials(workspaceUrl), roomId, (url, init) =>
-        fetch(url, { ...init, signal: AbortSignal.timeout(3000) })
-      ),
+    // A workspace that does not answer must not hold the question back.
+    getRoomName: (workspaceUrl, roomId) =>
+      Promise.race([
+        readCredentials(workspaceUrl).then((credentials) =>
+          roomNameOf(credentials, roomId, (url, init) =>
+            fetch(url, { ...init, signal: AbortSignal.timeout(3000) })
+          )
+        ),
+        new Promise<null>((resolve) => setTimeout(resolve, 3000, null)),
+      ]),
     draftView,
     getLocalTools: (workspaceUrl) =>
       isTodosEnabled() ? todoToolsFor(workspaceUrl) : undefined,
@@ -575,7 +610,7 @@ const usernameOf = async (
     ?.username;
 
 const readAboutUserRooms = async (conversationId: string) => {
-  const { credentials } = await requireOwnConversation(conversationId);
+  const { credentials } = await requireOwnCredentials(conversationId);
   const data = getStore().getEntry(conversationId, ABOUT_USER_ROOMS_REF)
     ?.data as AgentAboutUserRooms | undefined;
   if (data?.status !== 'choosing') {
@@ -663,6 +698,7 @@ const prepareOAuthConsent = async (
   const response = await fetch(me, {
     headers: loginHeaders(login),
     redirect: 'error',
+    signal: AbortSignal.timeout(30_000),
   });
   if (!response.ok) throw new Error('Log in to this workspace first.');
   const user = (await response.json()) as Record<string, unknown>;
@@ -724,6 +760,7 @@ const connectWithOAuth = async (workspaceUrl: string) => {
   const response = await fetch(me, {
     headers: authHeaders({ token: tokens.accessToken }),
     redirect: 'error',
+    signal: AbortSignal.timeout(30_000),
   });
   const { _id: userId } = response.ok
     ? ((await response.json()) as { _id?: unknown })
@@ -739,7 +776,12 @@ const connectWithOAuth = async (workspaceUrl: string) => {
 export const setupAgent = () => {
   keepProviderDetailsIn(getStore);
   // The tab bar shows the unread marks before the agent view opens.
-  if (isAgentEnabled()) getStore();
+  try {
+    if (isAgentEnabled()) getStore();
+  } catch (error) {
+    // The app works without the agent, which tries to open its store again at each use.
+    loggers.ui.warn('The agent conversations could not be opened', error);
+  }
 
   handle('agent/attach-view', async (webContents) => {
     views.add(webContents);
@@ -754,13 +796,10 @@ export const setupAgent = () => {
   handle('agent/list-conversations', async (_, workspaceUrl) => {
     requireEnabled();
     if (!workspaceUrl) return [];
-    const credentials = await readCredentials(workspaceUrl).catch(() => null);
-    if (!credentials) return [];
-    getStore().claimConversations(workspaceUrl, credentials.userId);
-    const listed = getStore().listUserConversations(
-      workspaceUrl,
-      credentials.userId
-    );
+    const userId = await readAgentUserId(workspaceUrl).catch(() => null);
+    if (!userId) return [];
+    getStore().claimConversations(workspaceUrl, userId);
+    const listed = getStore().listUserConversations(workspaceUrl, userId);
     publishActivity(
       withOwnMarks(activity, workspaceUrl, new Set(listed.map(({ id }) => id)))
     );
@@ -769,11 +808,11 @@ export const setupAgent = () => {
 
   handle('agent/search-conversations', async (_, workspaceUrl, term) => {
     requireEnabled();
-    const credentials = await readCredentials(workspaceUrl).catch(() => null);
-    if (!credentials || term.trim().length < 2) return [];
+    const userId = await readAgentUserId(workspaceUrl).catch(() => null);
+    if (!userId || term.trim().length < 2) return [];
     return getStore().searchUserConversations(
       workspaceUrl,
-      credentials.userId,
+      userId,
       term.trim()
     );
   });
@@ -833,9 +872,7 @@ export const setupAgent = () => {
     }));
     const recent = getStore().getSetting<string[]>(RECENT_SKILLS_KEY) ?? [];
     if (!conversationId) return recentFirst(shown, recent);
-    const {
-      conversation: { agent },
-    } = await requireOwnConversation(conversationId);
+    const { agent } = await requireOwnConversation(conversationId);
     // A skill runs in place of a command with the same name.
     const taken = new Set(shown.map(({ name }) => name.toLowerCase()));
     return recentFirst(
@@ -878,7 +915,7 @@ export const setupAgent = () => {
     webContents: WebContents,
     conversationId: string
   ) => {
-    const { conversation } = await requireOwnConversation(conversationId);
+    const conversation = await requireOwnConversation(conversationId);
     const t = i18next.t.bind(i18next);
     const window = BrowserWindow.fromWebContents(webContents);
     const options = {
@@ -905,14 +942,14 @@ export const setupAgent = () => {
   };
 
   const togglePin = async (conversationId: string) => {
-    const { conversation } = await requireOwnConversation(conversationId);
+    const conversation = await requireOwnConversation(conversationId);
     getStore().setPinned(conversationId, conversation.pinnedAt === null);
     sendToViews('agent/event', { type: 'updated', conversationId });
   };
 
   handle('agent/conversation-menu', async (webContents, conversationId) => {
     requireEnabled();
-    const { conversation } = await requireOwnConversation(conversationId);
+    const conversation = await requireOwnConversation(conversationId);
     const t = i18next.t.bind(i18next);
     Menu.buildFromTemplate([
       {
@@ -992,7 +1029,7 @@ export const setupAgent = () => {
       }
       ({
         conversation: { workspaceUrl, agent },
-      } = await requireOwnConversation(conversationId));
+      } = await requireOwnCredentials(conversationId));
     } catch (error) {
       return {
         ok: false as const,
@@ -1053,7 +1090,7 @@ export const setupAgent = () => {
 
   handle('agent/resolve-image', async (_, conversationId, src, approved) => {
     requireEnabled();
-    const own = await readOwnConversation(conversationId).catch(() => null);
+    const own = await requireOwnCredentials(conversationId).catch(() => null);
     if (!own) {
       return { kind: 'failed' as const, url: src, reason: 'not-found' };
     }
@@ -1167,7 +1204,7 @@ export const setupAgent = () => {
   handle('agent/user-card', async (_, conversationId, username) => {
     requireEnabled();
     const { conversation, credentials } =
-      await requireOwnConversation(conversationId);
+      await requireOwnCredentials(conversationId);
     const card = await fetchUserCard({ credentials, username });
     if (!card) {
       getStore().deleteUserCard(conversation.workspaceUrl, username);
@@ -1211,16 +1248,17 @@ export const setupAgent = () => {
 
   handle('agent/seen-people', async (_, conversationId) => {
     requireEnabled();
-    if (!(await readOwnConversation(conversationId).catch(() => null)))
+    if (!(await requireOwnConversation(conversationId).catch(() => null)))
       return [];
     return getStore().listSeenPeople(conversationId);
   });
 
   handle('agent/stored-user-card', async (_, conversationId, username) => {
     requireEnabled();
-    const own = await readOwnConversation(conversationId).catch(() => null);
-    if (!own) return null;
-    const { conversation } = own;
+    const conversation = await requireOwnConversation(conversationId).catch(
+      () => null
+    );
+    if (!conversation) return null;
     return getStore().getUserCard<AgentUserCard>(
       conversation.workspaceUrl,
       username
@@ -1302,7 +1340,7 @@ export const setupAgent = () => {
           getCredentials: async () => {
             // The user can turn the agent off while the app reads.
             requireEnabled();
-            const own = await requireOwnConversation(conversationId);
+            const own = await requireOwnCredentials(conversationId);
             return { ...own.credentials, username };
           },
           onProgress: showProgress,
@@ -1406,12 +1444,14 @@ export const setupAgent = () => {
 
   handle('agent/account-mismatch', async (_, workspaceUrl) => {
     requireEnabled();
-    if (!savedCredentials(workspaceUrl)) return null;
+    const saved = savedCredentials(workspaceUrl);
+    if (!saved) return null;
     const isViewLoggedIn = () => !!findServer(workspaceUrl)?.userLoggedIn;
     const viewUserId = await viewUserWhenLoaded(
       () => readViewUserId(workspaceUrl),
       isViewLoggedIn
     );
+    if (viewUserId === saved.userId) return null;
     return agentAccountMismatch({
       credentials: await readSavedCredentials(workspaceUrl),
       viewUserId,
@@ -1505,7 +1545,11 @@ export const setupAgent = () => {
     }
   );
 
-  const briefTimer = setInterval(() => void startDueBrief(), BRIEF_CHECK_MS);
+  const briefTimer = setInterval(() => {
+    startDueBrief().catch((error) =>
+      loggers.ui.debug('The morning brief could not be checked:', error)
+    );
+  }, BRIEF_CHECK_MS);
 
   // A quit that a window cancels fires before-quit again, so this waits for the quit to happen.
   app.once('will-quit', () => {

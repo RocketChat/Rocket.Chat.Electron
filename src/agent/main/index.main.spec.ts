@@ -1,4 +1,4 @@
-import { app, webContents } from 'electron';
+import { app, safeStorage, webContents } from 'electron';
 
 import { handle } from '../../ipc/main';
 import { dispatch, select, watch } from '../../store';
@@ -38,7 +38,7 @@ jest.mock('electron', () => ({
 jest.mock('i18next', () => ({ t: (key: string) => key }));
 jest.mock('../../ipc/main', () => ({ handle: jest.fn() }));
 jest.mock('../../logging/scopes', () => ({
-  loggers: { ui: { debug: jest.fn() } },
+  loggers: { ui: { debug: jest.fn(), warn: jest.fn() } },
 }));
 jest.mock('../../store', () => ({
   dispatch: jest.fn(),
@@ -61,15 +61,21 @@ const mockManager = {
 };
 // The emit callback that the agent gives the manager.
 let mockEmit: (event: unknown) => void = () => undefined;
+let mockGetRoomName: (url: string, roomId: string) => Promise<string | null>;
 jest.mock('./manager', () => ({
-  createAgentManager: (options: { emit: (event: unknown) => void }) => {
+  createAgentManager: (options: {
+    emit: typeof mockEmit;
+    getRoomName: typeof mockGetRoomName;
+  }) => {
     mockEmit = options.emit;
+    mockGetRoomName = options.getRoomName;
     return mockManager;
   },
 }));
 jest.mock('./mentions', () => ({
   mentionAvatarUrl: () => 'https://example.org/chat/avatar/bob',
   searchMentions: jest.fn(async () => []),
+  viewUserWhenLoaded: (read: () => unknown) => read(),
   fetchAccountUser: jest.fn(async () => ({ username: 'jo+test' })),
 }));
 jest.mock('./oauth', () => ({
@@ -109,9 +115,11 @@ const mockStore = {
   getEntry: jest.fn((): unknown => undefined),
   listEntries: jest.fn((): unknown[] => [{}]),
   listUserConversations: jest.fn((): unknown[] => []),
+  claimConversations: jest.fn(),
   close: jest.fn(),
 };
-jest.mock('./store', () => ({ openAgentStore: () => mockStore }));
+const mockOpenStore = jest.fn(() => mockStore);
+jest.mock('./store', () => ({ openAgentStore: () => mockOpenStore() }));
 const mockIsEnabled = jest.fn(() => true);
 jest.mock('./views', () => ({
   isAgentEnabled: () => mockIsEnabled(),
@@ -123,6 +131,24 @@ type OAuthConsent = (
   webContents: unknown,
   workspaceUrl: string
 ) => Promise<{ ok: boolean; error?: string }>;
+
+// First, because a store that opened stays open.
+describe('a store that does not open', () => {
+  it('lets the app start, and fails only the calls that need it', async () => {
+    const locked = () => {
+      throw new Error('database is locked');
+    };
+    mockOpenStore.mockImplementationOnce(locked);
+    expect(() => setupAgent()).not.toThrow();
+
+    mockOpenStore.mockImplementationOnce(locked);
+    await expect(
+      handlerOf<(event: unknown, id: string) => Promise<unknown>>(
+        'agent/get-entries'
+      )(null, 'c1')
+    ).rejects.toThrow('database is locked');
+  });
+});
 
 describe('unread marks', () => {
   it('come back after a restart, for the conversations that still exist', () => {
@@ -698,6 +724,130 @@ describe('agent credentials', () => {
     ]);
   });
 
+  it('renews the token at the next call after the secure storage failed once', async () => {
+    agentCredentials = savedCredentials(0);
+    jest.mocked(refreshOAuthTokens).mockResolvedValue({
+      accessToken: 'new-access',
+      refreshToken: 'r2',
+      expiresAt: Date.now() + 3_600_000,
+    });
+    const decrypting = jest
+      .spyOn(safeStorage, 'decryptString')
+      .mockImplementationOnce(() => {
+        throw new Error('The keychain is locked');
+      });
+
+    try {
+      await expect(search(null, WORKSPACE_URL, 'user', 'bo')).rejects.toThrow(
+        'The keychain is locked'
+      );
+      await expect(search(null, WORKSPACE_URL, 'user', 'bo')).resolves.toEqual(
+        []
+      );
+    } finally {
+      decrypting.mockRestore();
+    }
+  });
+
+  describe('offline, with a token that ran out', () => {
+    const invoke = (channel: string, ...args: unknown[]) =>
+      handlerOf<(...args: unknown[]) => Promise<unknown>>(channel)(
+        null,
+        ...args
+      );
+
+    beforeEach(() => {
+      agentCredentials = savedCredentials(0);
+      jest
+        .mocked(refreshOAuthTokens)
+        .mockRejectedValue(new TypeError('fetch failed'));
+      mockStore.getEntry.mockReturnValue(undefined);
+      mockManager.prompt.mockClear();
+    });
+
+    it('shows the conversations of the user from this computer alone', async () => {
+      const decrypting = jest.spyOn(safeStorage, 'decryptString');
+      mockStore.listUserConversations.mockReturnValueOnce([{ id: 'c1' }]);
+
+      try {
+        await expect(
+          invoke('agent/list-conversations', WORKSPACE_URL)
+        ).resolves.toEqual([{ id: 'c1' }]);
+        await expect(invoke('agent/get-entries', 'c1')).resolves.toHaveLength(
+          1
+        );
+        await expect(
+          invoke('agent/account-mismatch', WORKSPACE_URL)
+        ).resolves.toBeNull();
+        expect(decrypting).not.toHaveBeenCalled();
+        expect(refreshOAuthTokens).not.toHaveBeenCalled();
+      } finally {
+        decrypting.mockRestore();
+      }
+    });
+
+    it.each([
+      ['another user is logged in', { rc_uid: 'OTHER', rc_token: 'T' }],
+      ['the login has no token', { rc_uid: 'U' }],
+      ['the view is logged out', {}],
+    ])('shows no conversation when %s', async (_, login) => {
+      jest.mocked(webContents.fromId).mockReturnValue({
+        isDestroyed: () => false,
+        session: {
+          cookies: {
+            get: async ({ name }: { name: 'rc_uid' | 'rc_token' }) => [
+              { value: (login as Record<string, string>)[name] },
+            ],
+          },
+        },
+      } as never);
+      mockStore.listUserConversations.mockClear();
+
+      await expect(
+        invoke('agent/list-conversations', WORKSPACE_URL)
+      ).resolves.toEqual([]);
+      await expect(invoke('agent/get-entries', 'c1')).rejects.toThrow();
+      expect(mockStore.listUserConversations).not.toHaveBeenCalled();
+    });
+
+    it('shows no conversation of another user who authorized the agent before', async () => {
+      agentCredentials = { ...savedCredentials(0), userId: 'U2' };
+      viewUserId = 'U2';
+
+      await expect(invoke('agent/get-entries', 'c1')).rejects.toThrow(
+        'belongs to another user'
+      );
+    });
+
+    it('starts no turn, and says that the workspace is out of reach', async () => {
+      await expect(
+        invoke('agent/prompt', 'c1', { text: 'Hi' })
+      ).resolves.toEqual({
+        ok: false,
+        error: expect.stringContaining("can't reach the workspace"),
+      });
+      expect(mockManager.prompt).not.toHaveBeenCalled();
+    });
+
+    it('asks a question without the room name when the workspace does not answer in time', async () => {
+      // The first use of the agent starts the manager.
+      await invoke('agent/get-config', 'claude');
+      const renewal = deferred<never>();
+      jest.mocked(refreshOAuthTokens).mockReturnValue(renewal.promise);
+      jest.useFakeTimers({ now: Date.now() });
+
+      try {
+        const answered = jest.fn();
+        mockGetRoomName(WORKSPACE_URL, 'R').then(answered, answered);
+        await jest.advanceTimersByTimeAsync(3000);
+        expect(answered).toHaveBeenCalledWith(null);
+      } finally {
+        jest.useRealTimers();
+        renewal.reject(new Error('Timed out'));
+      }
+    });
+  });
+
   it('shares one refresh between two callers', async () => {
     agentCredentials = savedCredentials(0);
     const tokens = deferred<{
@@ -808,6 +958,14 @@ describe('agent/connect-oauth', () => {
           agentCredentials: expect.objectContaining({ userId: 'U' }),
         },
       },
+    ]);
+    // A workspace that stops answering must not leave the user waiting without an end.
+    const reads = fetchSpy.mock.calls.filter(([input]) =>
+      String(input).endsWith('/api/v1/me')
+    );
+    expect(reads.map(([, init]) => init?.signal)).toEqual([
+      expect.any(AbortSignal),
+      expect.any(AbortSignal),
     ]);
   });
 

@@ -32,6 +32,9 @@ export class OAuthError extends Error {
   }
 }
 
+// A workspace that does not answer must not hold up the agent, or the user who connects it.
+const timeLimit = () => AbortSignal.timeout(30_000);
+
 const base = (workspaceUrl: string) => workspaceUrl.replace(/\/?$/, '/');
 
 const sameOrigin = (url: string, workspaceUrl: string) => {
@@ -80,7 +83,10 @@ export const discoverOAuth = async (
   // The second address is only a fallback, so the requests go one after the other.
   /* eslint-disable no-await-in-loop */
   for (const url of new Set(candidates.map(({ href }) => href))) {
-    const response = await fetchImpl(url, { redirect: 'error' });
+    const response = await fetchImpl(url, {
+      redirect: 'error',
+      signal: timeLimit(),
+    });
     if (!response.ok) continue;
     // A workspace without the document answers with its web app page, also with 200.
     const metadata = (await response.json().catch(() => null)) as Record<
@@ -127,6 +133,7 @@ export const registerOAuthClient = async (
       token_endpoint_auth_method: 'client_secret_post',
     }),
     redirect: 'error',
+    signal: timeLimit(),
   });
   if (!response.ok) throw await readError(response);
   const { client_id: clientId, client_secret: clientSecret } =
@@ -201,6 +208,7 @@ export const grantConsent = async (
       allow: 'yes',
     }).toString(),
     redirect: 'manual',
+    signal: timeLimit(),
   });
   const location = response.headers.get('location');
   if (response.status < 300 || response.status >= 400 || !location) {
@@ -224,6 +232,7 @@ const requestTokens = async (
       client_secret: clientSecret,
     }).toString(),
     redirect: 'error',
+    signal: timeLimit(),
   });
   if (!response.ok) throw await readError(response);
   const {

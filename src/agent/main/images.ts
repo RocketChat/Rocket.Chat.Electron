@@ -1,3 +1,5 @@
+import { BlockList, isIP, isIPv6 } from 'node:net';
+
 import type { NativeImage } from 'electron';
 import { nativeImage } from 'electron';
 
@@ -60,6 +62,40 @@ export const isWorkspaceFile = (
     // A proxy that decodes an encoded `/`, `\` or `.` could resolve the path to an API route.
     !/%(?:2f|5c|2e)/i.test(url.pathname)
   );
+};
+
+const PRIVATE_ADDRESSES = new BlockList();
+for (const [network, prefix] of [
+  ['0.0.0.0', 8],
+  ['10.0.0.0', 8],
+  ['100.64.0.0', 10],
+  ['127.0.0.0', 8],
+  ['169.254.0.0', 16],
+  ['172.16.0.0', 12],
+  ['192.168.0.0', 16],
+] as const) {
+  PRIVATE_ADDRESSES.addSubnet(network, prefix, 'ipv4');
+}
+for (const [network, prefix] of [
+  // The unspecified address and the loopback address.
+  ['::', 127],
+  ['fc00::', 7],
+  ['fe80::', 10],
+] as const) {
+  PRIVATE_ADDRESSES.addSubnet(network, prefix, 'ipv6');
+}
+
+/**
+ * Whether a URL names an address inside the user's own network or computer.
+ * shortcut: a public name that resolves to a private address is not detected; resolve the
+ * name before the request if that matters.
+ */
+const isPrivateAddress = ({ hostname }: URL) => {
+  const host = hostname.replace(/^\[|\]$/g, '');
+  // An IPv4 address written as IPv6 also matches the IPv4 networks.
+  return isIP(host)
+    ? PRIVATE_ADDRESSES.check(host, isIPv6(host) ? 'ipv6' : 'ipv4')
+    : /(?:^|\.)localhost\.?$/.test(host);
 };
 
 /**
@@ -130,7 +166,17 @@ export const resolveAgentImage = async ({
     response = await fetchImpl(target, { headers, redirect: 'manual' });
     const location = response.headers.get('location');
     if (response.status < 300 || response.status >= 400 || !location) break;
-    target = new URL(location, target);
+    const next = new URL(location, target);
+    // The user approved a public address, not one inside their network. The workspace itself
+    // and its file storage can be in a private network.
+    if (
+      target.origin !== workspaceOrigin &&
+      !isPrivateAddress(target) &&
+      isPrivateAddress(next)
+    ) {
+      return failed('private-address');
+    }
+    target = next;
     response = undefined;
   }
   if (!response) return failed('too-many-redirects');

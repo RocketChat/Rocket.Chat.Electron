@@ -1,4 +1,11 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -8,6 +15,64 @@ import { openAgentStore, previewOf } from './store';
 describe('openAgentStore', () => {
   let clock = 1000;
   const now = () => ++clock;
+
+  describe('with a file that does not open', () => {
+    let dir: string;
+    let file: string;
+
+    beforeEach(() => {
+      dir = mkdtempSync(path.join(tmpdir(), 'damaged-store-'));
+      file = path.join(dir, 'store.db');
+    });
+
+    afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+    it('keeps a damaged file under another name, with the files that belong to it, and starts a new one', () => {
+      writeFileSync(file, 'Not a database. '.repeat(500));
+      writeFileSync(`${file}-shm`, 'index');
+
+      const store = openAgentStore(file, now);
+      store.close();
+
+      const names = readdirSync(dir);
+      const kept = names.find((name) => /^store\.db\.damaged-\d+$/.test(name));
+      expect(readFileSync(path.join(dir, String(kept)), 'utf8')).toContain(
+        'Not a database.'
+      );
+      expect(names).toContain(`${kept}-shm`);
+      expect(names).toContain('store.db');
+      // The new file opens as any other.
+      openAgentStore(file, now).close();
+      expect(readdirSync(dir).sort()).toEqual(names.sort());
+    });
+
+    it('moves a database aside when its pages are damaged', () => {
+      openAgentStore(file, now).close();
+      const bytes = readFileSync(file);
+      writeFileSync(file, bytes.fill(0xff, 100, 4096));
+
+      openAgentStore(file, now).close();
+      expect(readdirSync(dir)).toContainEqual(
+        expect.stringMatching(/\.damaged-\d+$/)
+      );
+    });
+
+    it('leaves a file that is only locked, or that it cannot open, in its place', () => {
+      openAgentStore(file, now).close();
+      const other = new DatabaseSync(file);
+      other.exec('BEGIN EXCLUSIVE');
+      try {
+        expect(() => openAgentStore(file, now)).toThrow('locked');
+      } finally {
+        other.close();
+      }
+      mkdirSync(path.join(dir, 'folder.db'));
+      expect(() => openAgentStore(path.join(dir, 'folder.db'), now)).toThrow(
+        'unable to open'
+      );
+      expect(readdirSync(dir).join()).not.toContain('damaged');
+    });
+  });
 
   it('keeps conversations and their transcript after the store is reopened', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'agent-store-'));

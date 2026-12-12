@@ -1,4 +1,10 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -11,6 +17,37 @@ const OTHER = 'https://other.example.com/';
 describe('openTodoStore', () => {
   let clock = 1000;
   const now = () => ++clock;
+
+  describe('with a file that does not open', () => {
+    let dir: string;
+    let file: string;
+
+    beforeEach(() => {
+      dir = mkdtempSync(path.join(tmpdir(), 'damaged-store-'));
+      file = path.join(dir, 'store.db');
+    });
+
+    afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+    it('keeps a damaged file under another name, with the files that belong to it, and starts a new one', () => {
+      writeFileSync(file, 'Not a database. '.repeat(500));
+      writeFileSync(`${file}-shm`, 'index');
+
+      const store = openTodoStore(file, now);
+      store.close();
+
+      const names = readdirSync(dir);
+      const kept = names.find((name) => /^store\.db\.damaged-\d+$/.test(name));
+      expect(readFileSync(path.join(dir, String(kept)), 'utf8')).toContain(
+        'Not a database.'
+      );
+      expect(names).toContain(`${kept}-shm`);
+      expect(names).toContain('store.db');
+      // The new file opens as any other.
+      openTodoStore(file, now).close();
+      expect(readdirSync(dir).sort()).toEqual(names.sort());
+    });
+  });
 
   it('keeps items after the store is reopened, in a folder made on the first run', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'todo-store-'));

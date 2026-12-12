@@ -153,6 +153,8 @@ export type RawMessage = {
   msg?: string;
   u?: { username?: string; name?: string };
   tmid?: string;
+  /** A thread reply that was also sent to the room. */
+  tshow?: boolean;
   tcount?: number;
   t?: string;
   attachments?: {
@@ -317,7 +319,7 @@ const HISTORY_TOOL_BY_ROOM_TYPE: Record<string, string> = {
 
 const CONTEXT_BEFORE = 10;
 const CONTEXT_AFTER = 5;
-// History can include thread replies, which the context leaves out, so each read takes a wider page.
+// History comes newest first, so a wider page reaches closer to the message it comes after.
 const CONTEXT_PAGE = 50;
 
 /** Bounds a history read to messages older than `latest` or newer than `oldest` (ISO dates). */
@@ -718,6 +720,36 @@ export const createGate = ({
     };
   };
 
+  /** Tells the agent about the replies of an opened thread that did not load, when no other note does. */
+  const withRestOfThread = (
+    response: JsonRpcResponse | null,
+    paging: ToolPaging
+  ): JsonRpcResponse | null => {
+    const result = response?.result as
+      | { content: [{ text: string }]; isError?: boolean }
+      | undefined;
+    if (!response || !result || result.isError) return response;
+    const data = JSON.parse(result.content[0].text) as {
+      thread?: { parent: CompactMessage; replies: CompactMessage[] };
+    };
+    const total = data.thread?.parent.replies ?? 0;
+    const loaded = data.thread?.replies.length ?? 0;
+    if (total <= loaded) return response;
+    return {
+      ...response,
+      result: {
+        ...result,
+        content: [
+          ...result.content,
+          {
+            type: 'text',
+            text: `[Partly loaded: the thread has ${total} replies, and only the first ${loaded} are loaded. ${paging.rest(loaded, data)}]`,
+          },
+        ],
+      },
+    };
+  };
+
   // The workspace refuses a read that sends an argument its tool schema does not declare.
   const withDeclaredArguments = (
     message: JsonRpcRequest,
@@ -836,6 +868,8 @@ export const createGate = ({
       const { messages } = await read(historyTool, {
         roomId,
         count,
+        // A private room returns them unless the read says no, and they would use up the count.
+        showThreadMessages: 'false',
         ...window,
       });
       return messages;
@@ -851,6 +885,9 @@ export const createGate = ({
       return messages;
     }
   };
+
+  // Replies stay in their thread, except those that were also sent to the room.
+  const isInRoom = ({ tmid, tshow }: RawMessage) => !tmid || !!tshow;
 
   const byTime = (a: RawMessage, b: RawMessage) =>
     timestampOf(a.ts).localeCompare(timestampOf(b.ts));
@@ -877,6 +914,42 @@ export const createGate = ({
     };
   };
 
+  /**
+   * The messages that follow a moment. History comes newest first, so a full page can miss
+   * the first ones: the window then closes in until one page holds them all.
+   */
+  const readAfter = async (
+    room: { _id: string; t?: string },
+    ts: string
+  ): Promise<RawMessage[]> => {
+    const readWindow = (window: HistoryWindow) =>
+      readHistory(room.t, room._id, CONTEXT_PAGE, window);
+    const newest = await readWindow({ oldest: ts });
+    if (newest.length < CONTEXT_PAGE) return newest;
+    const start = Date.parse(ts);
+    let tooShort = 1000;
+    let tooLong = Math.max(Date.now() - start, 2 * tooShort);
+    let found: RawMessage[] = [];
+    // shortcut: eight reads find the window unless the room was silent and then had a burst; the
+    // agent then sees fewer messages, so read more if that matters.
+    for (let reads = 0; reads < 8; reads += 1) {
+      const length = Math.sqrt(tooShort * tooLong);
+      // eslint-disable-next-line no-await-in-loop -- each window depends on the one before
+      const page = await readWindow({
+        oldest: ts,
+        latest: new Date(start + length).toISOString(),
+      });
+      if (page.length >= CONTEXT_PAGE) {
+        tooLong = length;
+      } else {
+        found = page;
+        if (page.filter(isInRoom).length >= CONTEXT_AFTER) break;
+        tooShort = length;
+      }
+    }
+    return found;
+  };
+
   // The conversation around a top-level message, like a reader scrolled to it.
   const readAround = async (
     room: { _id: string; t?: string },
@@ -889,7 +962,7 @@ export const createGate = ({
     try {
       [before, after] = await Promise.all([
         readHistory(room.t, room._id, CONTEXT_PAGE, { latest: ts }),
-        readHistory(room.t, room._id, CONTEXT_PAGE, { oldest: ts }),
+        readAfter(room, ts),
       ]);
     } catch (error) {
       // The message still opens; the agent learns that its surroundings are unknown.
@@ -900,7 +973,7 @@ export const createGate = ({
       };
     }
     const main = (messages: RawMessage[]) =>
-      messages.filter((message) => !message.tmid).sort(byTime);
+      messages.filter(isInRoom).sort(byTime);
     return {
       before: main(before).slice(-CONTEXT_BEFORE).map(compactIn(room)),
       after: main(after).slice(0, CONTEXT_AFTER).map(compactIn(room)),
@@ -981,7 +1054,7 @@ export const createGate = ({
       messages = result?.updated ?? [];
     }
     const newestLast = messages
-      .filter((message) => !message.tmid)
+      .filter(isInRoom)
       .sort(byTime)
       .slice(-limit)
       .map(compactIn(room));
@@ -1385,17 +1458,23 @@ export const createGate = ({
       const { left, what, spent: why } = budget();
       if (left <= 0) return spent(message.id, why);
       // One cut, to the smaller limit, so that its note counts the whole read.
-      const response = capResult(
+      const paging = pagingOf(
+        message.params?.name,
+        message.params?.arguments as Record<string, unknown> | undefined
+      );
+      const capped = capResult(
         answer,
         Math.min(left, MAX_RESULT_CHARS),
         left < MAX_RESULT_CHARS
           ? `the ${left} characters that ${what}`
           : undefined,
-        pagingOf(
-          message.params?.name,
-          message.params?.arguments as Record<string, unknown> | undefined
-        )
+        paging
       );
+      // A cut result already tells how to read the other replies.
+      const response =
+        message.params?.name === 'open_url' && capped === answer
+          ? withRestOfThread(capped, paging)
+          : capped;
       // Only what reaches the agent: the URLs it can cite, the people it can name, its sources.
       noteUrls(response?.result);
       for (const { text } of (
@@ -1470,6 +1549,7 @@ export const createRestHistoryReader =
     const url = new URL(`api/v1/${route}`, workspaceUrl.replace(/\/?$/, '/'));
     url.searchParams.set('roomId', roomId);
     url.searchParams.set('count', String(count));
+    url.searchParams.set('showThreadMessages', 'false');
     if (window.latest) url.searchParams.set('latest', window.latest);
     if (window.oldest) url.searchParams.set('oldest', window.oldest);
     // A redirect could carry the token to another host, so none is followed.

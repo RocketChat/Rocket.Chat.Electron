@@ -263,6 +263,47 @@ describe('grantConsent', () => {
   });
 });
 
+describe('a workspace that does not answer', () => {
+  const endpoints = {
+    authorizationEndpoint: `${WORKSPACE}/oauth/authorize`,
+    tokenEndpoint: `${WORKSPACE}/oauth/token`,
+    registrationEndpoint: `${WORKSPACE}/oauth/register`,
+  };
+
+  it.each<[string, (fetchImpl: typeof fetch) => Promise<unknown>]>([
+    ['discovery', (fetchImpl) => discoverOAuth(WORKSPACE, fetchImpl)],
+    ['registration', (fetchImpl) => registerOAuthClient(endpoints, fetchImpl)],
+    ['consent', (fetchImpl) => grantConsent(endpoints, client, 't', fetchImpl)],
+    [
+      'tokens',
+      (fetchImpl) =>
+        exchangeAuthorizationCode(endpoints, client, 'c', 'v', fetchImpl),
+    ],
+  ])('ends the request for %s after 30 seconds', async (_, request) => {
+    const limit = new AbortController();
+    const timeout = jest
+      .spyOn(AbortSignal, 'timeout')
+      .mockReturnValue(limit.signal);
+    const fetchImpl = jest.fn(
+      (_: unknown, init?: RequestInit) =>
+        new Promise<Response>((_, reject) =>
+          init?.signal?.addEventListener('abort', () =>
+            reject(new Error('Timed out'))
+          )
+        )
+    );
+
+    try {
+      const answer = request(fetchImpl as unknown as typeof fetch);
+      expect(timeout).toHaveBeenCalledWith(30_000);
+      limit.abort();
+      await expect(answer).rejects.toThrow('Timed out');
+    } finally {
+      timeout.mockRestore();
+    }
+  });
+});
+
 describe('authHeaders', () => {
   it('sends the OAuth access token as a bearer', () => {
     expect(authHeaders({ token: 't' })).toEqual({

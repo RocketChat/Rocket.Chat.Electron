@@ -146,6 +146,73 @@ describe('resolveAgentImage', () => {
     expect(calls()[0].headers).toEqual({});
   });
 
+  describe('a redirect into a private network', () => {
+    const redirect = (location: string) =>
+      new Response(null, { status: 302, headers: { location } });
+
+    it.each([
+      'http://localhost:8080/a.png',
+      'http://printer.localhost/a.png',
+      'http://127.0.0.1/a.png',
+      'http://2130706433/a.png',
+      'http://10.1.2.3/a.png',
+      'http://172.31.0.1/a.png',
+      'http://192.168.1.1/a.png',
+      'http://169.254.169.254/latest/meta-data',
+      'http://[::1]/a.png',
+      'http://[fd12::1]/a.png',
+      'http://[fe80::1]/a.png',
+      'http://[::ffff:192.168.1.1]/a.png',
+    ])('is refused after an approved public address: %s', async (location) => {
+      const { fetchImpl, calls } = fetchFrom(redirect(location), png());
+
+      await expect(
+        resolve('https://images.example.net/a.png', fetchImpl, {
+          approved: true,
+        })
+      ).resolves.toMatchObject({ kind: 'failed', reason: 'private-address' });
+      expect(calls()).toHaveLength(1);
+    });
+
+    it.each([
+      ['a workspace file', '/file-upload/F1/a.png', 'http://10.0.0.5/a.png'],
+      [
+        'an approved private address',
+        'http://192.168.1.1/a.png',
+        'http://192.168.1.2/a.png',
+      ],
+      [
+        'an approved public address that stays public',
+        'https://images.example.net/a.png',
+        'http://172.32.0.1/a.png',
+      ],
+    ])('still loads %s', async (_, src, location) => {
+      const { fetchImpl } = fetchFrom(redirect(location), png());
+
+      await expect(
+        resolve(src, fetchImpl, { approved: true })
+      ).resolves.toMatchObject({ kind: 'loaded' });
+    });
+
+    it('still loads a file of a workspace in a private network', async () => {
+      const { fetchImpl } = fetchFrom(
+        redirect('http://192.168.1.11:9000/a.png'),
+        png()
+      );
+
+      await expect(
+        resolveAgentImage({
+          src: '/file-upload/F1/a.png',
+          workspaceUrl: 'http://192.168.1.10:3000/',
+          credentials,
+          approved: false,
+          isSeen: () => false,
+          fetchImpl,
+        })
+      ).resolves.toMatchObject({ kind: 'loaded' });
+    });
+  });
+
   it('stops reading a body without Content-Length at the size limit', async () => {
     const chunk = new Uint8Array(1024 * 1024);
     let sent = 0;

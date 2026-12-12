@@ -748,6 +748,36 @@ describe('createGate', () => {
     );
   });
 
+  it('opens an old message of a busy room with the messages right after it', async () => {
+    const start = Date.parse('2026-11-20T10:00:00.000Z');
+    const room = Array.from({ length: 20_000 }, (_, index) =>
+      message(
+        `a${index + 1}`,
+        new Date(start + (index + 1) * 60_000).toISOString()
+      )
+    );
+    const { upstream, calls } = fakeCore({
+      get_channels_history: ({ oldest, latest, count }) => ({
+        messages: oldest
+          ? room
+              .filter(({ ts }) => !latest || String(ts) < String(latest))
+              .slice(-Number(count))
+              .reverse()
+          : [],
+      }),
+    });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const response = await gate.handle(
+      call('open_url', { url: `${WORKSPACE}/channel/general?msg=M1` })
+    );
+
+    expect(
+      payload(response).around.after.map(({ id }: { id: string }) => id)
+    ).toEqual(['a1', 'a2', 'a3', 'a4', 'a5']);
+    expect(calls.length).toBeLessThan(13);
+  });
+
   it('opens a message permalink with the messages around it', async () => {
     const { upstream, calls } = fakeCore({
       get_channels_history: (args) =>
@@ -756,6 +786,10 @@ describe('createGate', () => {
               messages: [
                 message('b2', '2026-11-20T09:59:00.000Z'),
                 message('reply', '2026-11-20T09:59:30.000Z', { tmid: 'X' }),
+                message('shown', '2026-11-20T09:58:30.000Z', {
+                  tmid: 'X',
+                  tshow: true,
+                }),
                 message('b1', '2026-11-20T09:58:00.000Z'),
               ],
             }
@@ -774,8 +808,18 @@ describe('createGate', () => {
 
     const history = calls.filter((c) => c.name === 'get_channels_history');
     expect(history.map((c) => c.args)).toEqual([
-      { roomId: 'RID', count: 50, latest: '2026-11-20T10:00:00.000Z' },
-      { roomId: 'RID', count: 50, oldest: '2026-11-20T10:00:00.000Z' },
+      {
+        roomId: 'RID',
+        count: 50,
+        showThreadMessages: 'false',
+        latest: '2026-11-20T10:00:00.000Z',
+      },
+      {
+        roomId: 'RID',
+        count: 50,
+        showThreadMessages: 'false',
+        oldest: '2026-11-20T10:00:00.000Z',
+      },
     ]);
     const { room, message: target, around } = payload(response);
     expect(room).toEqual({ id: 'RID', name: 'general', type: 'c' });
@@ -787,7 +831,7 @@ describe('createGate', () => {
       link: `${WORKSPACE}/channel/general?msg=M1`,
     });
     const ids = (list: { id: string }[]) => list.map((m) => m.id);
-    expect(ids(around.before)).toEqual(['b1', 'b2']);
+    expect(ids(around.before)).toEqual(['b1', 'shown', 'b2']);
     expect(ids(around.after)).toEqual(['a1', 'a2']);
   });
 
@@ -1079,7 +1123,43 @@ describe('createGate', () => {
       'get_rooms_info',
       'get_dm_history',
     ]);
-    expect(calls[1].args).toEqual({ roomId: 'RID', count: 2 });
+    expect(calls[1].args).toEqual({
+      roomId: 'RID',
+      count: 2,
+      showThreadMessages: 'false',
+    });
+  });
+
+  it('reads as many room messages as asked from a private room with busy threads', async () => {
+    // Newest first, as groups.history answers: it returns thread replies unless the read says no.
+    const history = [
+      message('r2', '2026-11-20T10:05:00.000Z', { tmid: 'm1' }),
+      message('r1', '2026-11-20T10:04:00.000Z', { tmid: 'm1' }),
+      message('shown', '2026-11-20T10:03:00.000Z', { tmid: 'm1', tshow: true }),
+      message('m1', '2026-11-20T10:01:00.000Z'),
+    ];
+    const { upstream } = fakeCore({
+      get_rooms_info: () => ({ room: { _id: 'RID', t: 'p', name: 'team' } }),
+      get_groups_history: ({ count, showThreadMessages }) => ({
+        messages: history
+          .filter(
+            (item) =>
+              showThreadMessages !== 'false' ||
+              !('tmid' in item) ||
+              'tshow' in item
+          )
+          .slice(0, count),
+      }),
+    });
+    const gate = createGate({ upstream, workspaceUrl: WORKSPACE });
+
+    const response = await gate.handle(
+      call('recent_messages', { roomId: 'RID', count: 2 })
+    );
+
+    expect(payload(response).messages.map((m: { id: string }) => m.id)).toEqual(
+      ['m1', 'shown']
+    );
   });
 
   it('reads history over REST when the server has no history tool for the room', async () => {
@@ -1323,7 +1403,7 @@ describe('createRestHistoryReader', () => {
       RequestInit,
     ];
     expect(url.href).toBe(
-      `${WORKSPACE}/api/v1/groups.history?roomId=RID&count=20`
+      `${WORKSPACE}/api/v1/groups.history?roomId=RID&count=20&showThreadMessages=false`
     );
     expect(init.headers).toMatchObject({
       authorization: 'Bearer T',
@@ -1579,7 +1659,7 @@ describe('turn read budget', () => {
     const { upstream } = fakeCore({
       get_chat_getMessage: (args) => ({
         message: message(args.msgId, '2026-11-20T10:00:00.000Z', {
-          tcount: 100,
+          tcount: 250,
         }),
       }),
       get_chat_getThreadMessages: () => ({
@@ -1603,6 +1683,33 @@ describe('turn read budget', () => {
     expect(text(response)).toContain(
       `For the other replies, call get_chat_getThreadMessages with tmid T1 and an offset of ${loaded.length}.`
     );
+    // One note only, so the agent gets one offset.
+    expect(text(response).match(/Partly loaded/g)).toHaveLength(1);
+  });
+
+  it('says how to read the replies that an opened thread leaves out', async () => {
+    const openThread = (tcount: number) => {
+      const { upstream } = fakeCore({
+        get_chat_getMessage: (args) => ({
+          message: message(args.msgId, '2026-11-20T10:00:00.000Z', { tcount }),
+        }),
+        get_chat_getThreadMessages: ({ count }) => ({
+          messages: Array.from(
+            { length: Math.min(count, tcount) },
+            (_, index) =>
+              message(`r${index}`, '2026-11-20T10:01:00.000Z', { tmid: 'T1' })
+          ),
+        }),
+      });
+      return createGate({ upstream, workspaceUrl: WORKSPACE }).handle(
+        call('open_url', { url: `${WORKSPACE}/channel/general/thread/T1` })
+      );
+    };
+
+    expect(text(await openThread(250))).toContain(
+      '[Partly loaded: the thread has 250 replies, and only the first 100 are loaded. For the other replies, call get_chat_getThreadMessages with tmid T1 and an offset of 100.]'
+    );
+    expect(isPartial(await openThread(100))).toBe(false);
   });
 
   it('shares the budget between reads that run at the same time', async () => {

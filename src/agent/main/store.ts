@@ -1,8 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import type { DatabaseSync } from 'node:sqlite';
 
+import { openDatabase } from '../../utils/openDatabase';
 import type {
   AgentMessageTools,
   AgentPromptView,
@@ -197,14 +196,7 @@ export const snippetAround = (text: string, term: string) => {
   }`;
 };
 
-/** Keeps agent conversations on this device so the user can return to them. */
-export const openAgentStore = (filePath: string, now = () => Date.now()) => {
-  // SQLite creates the file but not its folder, which does not exist on the first run.
-  if (filePath !== ':memory:')
-    mkdirSync(path.dirname(filePath), { recursive: true });
-  // shortcut: plain text on disk, no encryption; secure it together with the E2EE work.
-  const db = new DatabaseSync(filePath, { enableForeignKeyConstraints: true });
-  if (filePath !== ':memory:') db.exec('PRAGMA journal_mode = WAL');
+const createAgentStore = (db: DatabaseSync, now: () => number) => {
   // SQLite's own lower() and LIKE change the case of ASCII letters only.
   db.function('unicode_lower', { deterministic: true }, (text) =>
     typeof text === 'string' ? text.toLowerCase() : text
@@ -562,3 +554,10 @@ export const openAgentStore = (filePath: string, now = () => Date.now()) => {
     close: () => db.close(),
   };
 };
+
+/** Keeps agent conversations on this device so the user can return to them. */
+export const openAgentStore = (filePath: string, now = () => Date.now()) =>
+  // shortcut: plain text on disk, no encryption; secure it together with the E2EE work.
+  openDatabase(filePath, (db) => createAgentStore(db, now), {
+    enableForeignKeyConstraints: true,
+  });

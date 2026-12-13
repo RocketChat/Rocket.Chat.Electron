@@ -17,6 +17,12 @@
     "copyImage": "Kopiere das Bild"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Neustart erforderlich",
+      "message": "Rocket.Chat muss neu gestartet werden, um die Fenstertransparenz zu ändern. Jetzt neu starten? Wenn Sie abbrechen, wird Ihre vorherige Einstellung wiederhergestellt.",
+      "restartNow": "Jetzt neu starten",
+      "cancel": "Abbrechen"
+    },
     "about": {
       "title": "Über {{- appName}}",
       "version": "Version: <1>{{-version}}</1>",
@@ -615,7 +621,17 @@
   "loadingError": {
     "title": "Server konnte nicht geladen werden",
     "announcement": "Houston, we have a problem",
-    "reload": "Neu laden"
+    "reload": "Neu laden",
+    "cause": {
+      "loadFailed": "Der Workspace wurde nicht geladen ({{error}}).",
+      "unresponsive": "Die Workspace-Seite reagiert nicht mehr.",
+      "stuck": "Die Workspace-Seite wurde nicht vollständig geladen: {{reason}}.",
+      "rendererGone": "Die Workspace-Seite wurde unerwartet geschlossen ({{reason}})."
+    },
+    "copyDetails": "Fehlerdetails kopieren",
+    "copied": "Kopiert",
+    "showDetails": "Details anzeigen",
+    "hideDetails": "Details ausblenden"
   },
   "videoCall": {
     "loading": {

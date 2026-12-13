@@ -17,6 +17,12 @@
     "copyImage": "Copiar imagem"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "É necessário reiniciar",
+      "message": "O Rocket.Chat precisa ser reiniciado para alterar a transparência da janela. Reiniciar agora? Se você cancelar, a configuração anterior será restaurada.",
+      "restartNow": "Reiniciar agora",
+      "cancel": "Cancelar"
+    },
     "about": {
       "title": "Sobre {{- appName}}",
       "version": "Versão: <1>{{-version}}</1>",
@@ -430,7 +436,17 @@
   "loadingError": {
     "title": "Servidor Falhou em Carregar",
     "announcement": "Houston, nós temos um problema",
-    "reload": "Recarregar"
+    "reload": "Recarregar",
+    "cause": {
+      "loadFailed": "O workspace não carregou ({{error}}).",
+      "unresponsive": "A página do workspace parou de responder.",
+      "stuck": "A página do workspace não terminou de carregar: {{reason}}.",
+      "rendererGone": "A página do workspace fechou inesperadamente ({{reason}})."
+    },
+    "copyDetails": "Copiar detalhes do erro",
+    "copied": "Copiado",
+    "showDetails": "Mostrar detalhes",
+    "hideDetails": "Ocultar detalhes"
   },
   "videoCall": {
     "loading": {
@@ -492,6 +508,7 @@
     "workspaces": "Espaços de trabalho",
     "addWorkspace": "Adicionar espaço de trabalho",
     "unreadMessage_one": "{{- count}} mensagem",
+    "unreadMessage_many": "{{- count}} de mensagens",
     "unreadMessage_other": "{{- count}} mensagens",
     "unreadMessages": "Mensagens não lidas",
     "meatballMenu": "Menu do aplicativo",

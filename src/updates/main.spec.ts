@@ -3,7 +3,7 @@ import type {
   UpdateConfiguration,
   UserLevelUpdateConfiguration,
 } from './common';
-import { mergeConfigurations } from './main';
+import { isPullRequestBuild, mergeConfigurations } from './main';
 import type * as MainModule from './main';
 
 describe('mergeConfigurations', () => {
@@ -263,5 +263,17 @@ describe('setupUpdateLabelFlow — windows check-for-updates path', () => {
     expect(dispatch).not.toHaveBeenCalledWith({
       type: 'updates/check-feedback-dismissed',
     });
+  });
+});
+
+describe('isPullRequestBuild', () => {
+  it.each([
+    ['4.19.0-pr.3700.812', true],
+    ['4.19.0-alpha.2.pr.3700.812', true],
+    ['4.19.0', false],
+    ['4.19.0-alpha.2', false],
+    ['4.19.0-pr.3700', false],
+  ])('%s is a pull request build: %s', (version, expected) => {
+    expect(isPullRequestBuild(version)).toBe(expected);
   });
 });

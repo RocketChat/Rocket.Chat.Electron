@@ -17,6 +17,12 @@
     "copyImage": "Kopiera bilden"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Omstart krävs",
+      "message": "Rocket.Chat måste startas om för att ändra fönstrets genomskinlighet. Starta om nu? Om du avbryter återställs din tidigare inställning.",
+      "restartNow": "Starta om nu",
+      "cancel": "Avbryt"
+    },
     "about": {
       "title": "Om {{- appName}}",
       "version": "Version: <1>{{-version}}</1>",
@@ -448,7 +454,17 @@
   "loadingError": {
     "title": "Servern kunde inte laddas",
     "announcement": "Houston, vi har ett problem",
-    "reload": "Ladda om"
+    "reload": "Ladda om",
+    "cause": {
+      "loadFailed": "Arbetsytan laddades inte ({{error}}).",
+      "unresponsive": "Arbetsytans sida slutade svara.",
+      "stuck": "Arbetsytans sida laddades inte klart: {{reason}}.",
+      "rendererGone": "Arbetsytans sida stängdes oväntat ({{reason}})."
+    },
+    "copyDetails": "Kopiera felinformation",
+    "copied": "Kopierad",
+    "showDetails": "Visa detaljer",
+    "hideDetails": "Dölj detaljer"
   },
   "videoCall": {
     "loading": {

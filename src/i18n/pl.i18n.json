@@ -15,6 +15,12 @@
     "saveImageAs": "Zapisz obraz jako..."
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Wymagane ponowne uruchomienie",
+      "message": "Aby zmienić przezroczystość okna, należy ponownie uruchomić Rocket.Chat. Uruchomić ponownie teraz? Anulowanie przywróci poprzednie ustawienie.",
+      "restartNow": "Uruchom ponownie teraz",
+      "cancel": "Anuluj"
+    },
     "about": {
       "title": "O {{- appName}}",
       "version": "Wersja: <1>{{-version}}</1>",
@@ -277,7 +283,17 @@
   "loadingError": {
     "title": "Błąd ładowania serwera",
     "announcement": "Hjuston, mamy problem",
-    "reload": "Przeładuj"
+    "reload": "Przeładuj",
+    "cause": {
+      "loadFailed": "Obszar roboczy nie został załadowany ({{error}}).",
+      "unresponsive": "Strona obszaru roboczego przestała odpowiadać.",
+      "stuck": "Strona obszaru roboczego nie załadowała się do końca: {{reason}}.",
+      "rendererGone": "Strona obszaru roboczego została nieoczekiwanie zamknięta ({{reason}})."
+    },
+    "copyDetails": "Kopiuj szczegóły błędu",
+    "copied": "Skopiowano",
+    "showDetails": "Pokaż szczegóły",
+    "hideDetails": "Ukryj szczegóły"
   },
   "videoCall": {
     "loading": {
@@ -312,6 +328,8 @@
     "workspaces": "Przestrzenie robocze",
     "addWorkspace": "Dodaj przestrzeń roboczą",
     "unreadMessage_one": "{{- count}} wiadomość",
+    "unreadMessage_few": "{{- count}} wiadomości",
+    "unreadMessage_many": "{{- count}} wiadomości",
     "unreadMessage_other": "{{- count}} wiadomości",
     "unreadMessages": "Nieprzeczytane wiadomości",
     "meatballMenu": "Menu aplikacji",

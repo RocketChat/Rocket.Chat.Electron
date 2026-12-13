@@ -1,4 +1,4 @@
-import { FieldHint, FieldRow, InputBox } from '@rocket.chat/fuselage';
+import { Box, FieldHint, FieldRow, InputBox } from '@rocket.chat/fuselage';
 import type { FocusEvent } from 'react';
 import { useCallback, type ChangeEvent, useId } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -60,7 +60,7 @@ export const NTLMCredentials = (props: NTLMCredentialsProps) => {
       className={props.className}
     >
       <FieldRow>
-        <FieldRow size='100%'>
+        <Box width='full'>
           <InputBox
             defaultValue={allowedNTLMCredentialsDomains as string}
             onBlur={handleDomainsChange}
@@ -68,7 +68,7 @@ export const NTLMCredentials = (props: NTLMCredentialsProps) => {
             disabled={!isNTLMCredentialsEnabled}
             placeholder='*example.com, *foobar.com, *baz'
           />
-        </FieldRow>
+        </Box>
       </FieldRow>
       <FieldHint>{t('settings.options.ntlmCredentials.domains')}</FieldHint>
     </ToggleField>

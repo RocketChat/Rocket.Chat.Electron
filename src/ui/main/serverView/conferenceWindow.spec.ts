@@ -22,10 +22,6 @@ jest.mock('electron', () => ({
   powerMonitor: { on: jest.fn(), off: jest.fn() },
 }));
 
-jest.mock('../../../app/main/dev', () => ({
-  setupPreloadReload: jest.fn(),
-}));
-
 jest.mock('../../../ipc/main', () => ({
   handle: jest.fn(),
 }));

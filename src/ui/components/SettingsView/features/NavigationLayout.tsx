@@ -78,7 +78,7 @@ export const NavigationLayout = (props: NavigationLayoutProps) => {
       <Box
         display='flex'
         flexWrap='wrap'
-        mbs='x12'
+        marginBlockStart='x12'
         style={{ gap: `${THUMBNAIL_GAP}px` }}
       >
         {options.map(([value, label]) => (

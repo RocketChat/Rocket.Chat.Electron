@@ -12,9 +12,9 @@ review threads.
 
 ## Core rule
 
-One harness `Monitor` running `scripts/watch.sh`. Not a haiku `watcher`
-agent, not a foreground `sleep` loop, not repeated `gh pr checks` calls by
-hand. A haiku watcher cannot hold a multi-minute poll. It returns early and
+One harness `Monitor` running `scripts/watch.sh`. Not a subagent, not a
+foreground `sleep` loop, not repeated `gh pr checks` calls by hand. A
+subagent cannot hold a multi-minute poll. It returns early and
 claims that it is still monitoring. Manual polling burns a full turn per
 check. The Monitor tool holds the wait
 and delivers each event as a notification.
@@ -68,7 +68,7 @@ Between events, do nothing. Do not call `TaskOutput` to peek.
 
 ### 4. On a failed check
 
-Dispatch the `ci-failure-triage` agent (read-only, haiku). Its prompt is
+Dispatch the `ci-failure-triage` agent (read-only). Its prompt is
 one line: `PR <number>, failed check "<name>", head commit <sha>`. It
 returns "known flaky, rerun" or "real failure" with a verbatim log excerpt.
 The monitor keeps running meanwhile; keep relaying its events. For known
@@ -85,11 +85,11 @@ the user instead.
 
 ## Common mistakes
 
-| Mistake                                                     | Fix                                                                                              |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Dispatching a `watcher` or haiku agent to "keep monitoring" | Use `Monitor`; agents return early on long waits.                                                |
-| Foreground `sleep 60; gh pr checks` loops                   | Blocked by the harness and wastes turns. Monitor only.                                           |
-| Two monitors on the same PR after a resume                  | Check `TaskList` before arming.                                                                  |
-| Replying to or resolving CodeRabbit threads from here       | That is `/coderabbit-triage`, which the user invokes.                                            |
-| Reporting green before the platform jobs registered         | The script waits for the required checks to exist; trust `DONE`, not an early all-pass snapshot. |
-| Committing or pushing "since we are watching anyway"        | Push only on explicit request; never commit.                                                     |
+| Mistake                                               | Fix                                                                                              |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Dispatching a subagent to "keep monitoring"           | Use `Monitor`; agents return early on long waits.                                                |
+| Foreground `sleep 60; gh pr checks` loops             | Blocked by the harness and wastes turns. Monitor only.                                           |
+| Two monitors on the same PR after a resume            | Check `TaskList` before arming.                                                                  |
+| Replying to or resolving CodeRabbit threads from here | That is `/coderabbit-triage`, which the user invokes.                                            |
+| Reporting green before the platform jobs registered   | The script waits for the required checks to exist; trust `DONE`, not an early all-pass snapshot. |
+| Committing or pushing "since we are watching anyway"  | Push only on explicit request; never commit.                                                     |

@@ -1,12 +1,15 @@
 import {
   UPDATES_CHECK_FEEDBACK_DISMISSED,
+  UPDATES_CHECK_FOR_UPDATES_REQUESTED,
   UPDATES_DOWNLOAD_REQUESTED,
+  UPDATES_ERROR_THROWN,
   UPDATES_INSTALL_REQUESTED,
   UPDATES_OPEN_STORE_PAGE_REQUESTED,
   UPDATES_PANEL_TOGGLED,
   UPDATES_SKIP_REQUESTED,
 } from '../../../updates/actions';
 import {
+  act,
   fireEvent,
   renderWithStore,
   screen,
@@ -394,7 +397,32 @@ describe('UpdateLabel', () => {
       }
     );
 
-    it('prefers the available-update pill over check feedback', () => {
+    it('shows a failed manual recheck until dismissal, then restores the offer', () => {
+      const { store } = renderWithStore(<UpdateLabel />, {
+        preloadedState: buildState(),
+      });
+
+      act(() => {
+        store.dispatch({ type: UPDATES_CHECK_FOR_UPDATES_REQUESTED });
+        store.dispatch({
+          type: UPDATES_ERROR_THROWN,
+          payload: new Error('Offline'),
+        });
+      });
+      expect(screen.getByRole('button')).toHaveTextContent(
+        'tabBar.update.checkFailed'
+      );
+
+      act(() => {
+        store.dispatch({ type: UPDATES_CHECK_FEEDBACK_DISMISSED });
+      });
+      expect(screen.getByRole('button')).toHaveTextContent(
+        'tabBar.update.available'
+      );
+      expect(store.getState().newUpdateVersion).toBe('4.9.0');
+    });
+
+    it('keeps the available-update pill while checking', () => {
       renderWithStore(<UpdateLabel />, {
         preloadedState: buildState({ updateCheckStatus: 'checking' }),
       });

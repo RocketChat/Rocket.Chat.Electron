@@ -261,7 +261,7 @@ export const UpdateLabel = () => {
     };
   }, [updateCheckStatus]);
 
-  if (!newUpdateVersion) {
+  if (!newUpdateVersion || updateCheckStatus === 'failed') {
     // In builds that cannot self-update the check listener is never
     // registered, so a requested check would sit at "checking" forever —
     // show nothing instead. Store builds have their own check listener

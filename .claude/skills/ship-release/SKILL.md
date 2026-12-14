@@ -56,8 +56,10 @@ irreversible step (merge, tag push, release publish) explicitly.
   previous release tag must have a translation, with every plural form, in
   each loaded locale. A missing plural form of an older key blocks too.
   Only the release owner can approve `--allow-missing-translations`.
-- Monitor CI in the background (`run_in_background` Bash or a subagent),
-  so the session stays free while CI runs.
+- Monitor CI in the background, so the session stays free while CI runs. Use
+  the `pr-watch` skill for a PR, because it reports a check that stalls. Give
+  every other wait a deadline. Never use `gh run watch` or
+  `gh pr checks --watch` without a limit: both wait forever on a hung job.
 - Create tags with `yarn release:tag` (`scripts/release-tag.ts`).
   NEVER use a bare `git tag` push. The script is channel-aware. Before it
   tags, it checks that HEAD is an ancestor of the allowed ref for the tag's
@@ -306,8 +308,11 @@ reads a real TTY. See `docs/release-process.md` for the full guard table.
 3. You can sometimes re-run a single failed job:
    `gh run rerun <run-id> --failed`. Ask the user first.
 4. Do not report progress on every poll. Report only completion, failure, or
-   a stall. A stall is a job that runs more than 45 min, or a run with no
-   finished job after 2h.
+   a stall. A stall is a job that is `in_progress` for more than twice its time
+   in the last release run. Measure from its `startedAt`, so that queue time
+   does not count. Read the step that runs, and report the stall at once. A
+   macOS notarize step can wait for Apple (see "Failure modes"). For another
+   step, ask the user to approve a cancel and a rerun of that job.
 
 ## Phase 4b — Re-tag an unpublished release
 
@@ -376,6 +381,19 @@ lands on `dev` first. NEVER back-merge `master` into `dev`.
    | Linux    | `.deb`, `.rpm`, `.snap`, `.AppImage`, `.tar.gz`, `latest-linux.yml`                                        |
 
    (4.15.1 reference: 27 assets total.)
+
+   Then check that clients can download each file. A file can have the right
+   name, size and digest and still not download in full. This happened to the
+   macOS zip of the 4.20.0 draft. The script reads about 3 GB, so run it in
+   the background:
+
+   ```sh
+   .claude/skills/ship-release/check-release-assets.py <version>
+   ```
+
+   Every file must pass before the publish gate. For a `FAILED` file, ask the
+   user to approve a rerun of the job that built it. The command is
+   `gh run rerun --job <job-id>`. Then run the script again.
 
 3. Apply the Phase 1 release notes: `gh release edit <version> --notes-file <file>`.
    Do this after the last build job rerun, because a rerun can empty the notes.

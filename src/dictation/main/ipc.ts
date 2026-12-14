@@ -4,15 +4,22 @@ import { app } from 'electron';
 import { t } from 'i18next';
 
 import { handle } from '../../ipc/main';
-import { dispatch, select } from '../../store';
-import { DICTATION_SUPPORTED } from '../actions';
+import { dispatch, listen, select } from '../../store';
+import {
+  DICTATION_SUPPORTED,
+  SETTINGS_SET_IS_DICTATION_ENABLED_CHANGED,
+} from '../actions';
 import type { DictationModelKey } from '../models';
 import {
   DICTATION_MODEL_KEYS,
   DICTATION_MODELS,
   getDictationModelUrl,
 } from '../models';
-import { isDictationSupported, transcribe } from './engine';
+import {
+  isDictationSupported,
+  stopDictationEngine,
+  transcribe,
+} from './engine';
 import type { ModelFile } from './modelStore';
 import { setupDictationModelStore } from './modelStore';
 
@@ -43,6 +50,9 @@ export const setupDictation = (): void => {
   if (isDictationSupported()) {
     dispatch({ type: DICTATION_SUPPORTED });
     void setupDictationModelStore(getModelFiles());
+    listen(SETTINGS_SET_IS_DICTATION_ENABLED_CHANGED, ({ payload }) => {
+      if (!payload) void stopDictationEngine();
+    });
   }
 
   handle('dictation/is-available', async () => ({

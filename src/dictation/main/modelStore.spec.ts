@@ -10,6 +10,7 @@ import { dispatch } from '../../store';
 import type { DictationModelState } from '../actions';
 import { DICTATION_MODEL_STATE_CHANGED } from '../actions';
 import type { DictationModelKey } from '../models';
+import { stopDictationEngine } from './engine';
 import type { ModelFile } from './modelStore';
 import { downloadModel, removeModel } from './modelStore';
 
@@ -19,7 +20,7 @@ jest.mock('../../store', () => ({
 }));
 
 jest.mock('./engine', () => ({
-  stopDictationEngine: jest.fn(),
+  stopDictationEngine: jest.fn(async () => undefined),
 }));
 
 const content = Buffer.from('a whisper model, but much smaller');
@@ -164,5 +165,20 @@ describe('two models', () => {
     expect(lastStateOf('whisper-tiny')).toEqual({ status: 'missing' });
     expect(existsSync(`${tiny.path}.part`)).toBe(false);
     expect(existsSync(base.path)).toBe(true);
+  });
+});
+
+describe('removeModel', () => {
+  it('stops the engine first and reports an error when the file cannot be deleted', async () => {
+    const model = fileFor('whisper-small');
+    // A directory with content is something rm without `recursive` refuses to delete.
+    await mkdir(model.path, { recursive: true });
+    await writeFile(path.join(model.path, 'inside'), 'x');
+
+    await removeModel('whisper-small', model);
+
+    expect(stopDictationEngine).toHaveBeenCalled();
+    expect(lastStateOf('whisper-small')).toMatchObject({ status: 'error' });
+    expect(existsSync(model.path)).toBe(true);
   });
 });

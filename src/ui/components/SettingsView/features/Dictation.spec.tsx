@@ -12,15 +12,8 @@ jest.mock('react-i18next', () => ({
 }));
 
 describe('Dictation', () => {
-  it('renders nothing where the platform cannot dictate', () => {
-    const { container } = renderWithStore(<Dictation />);
-
-    expect(container).toBeEmptyDOMElement();
-  });
-
   it('lists the four models and lets only a downloaded one be chosen', () => {
     const store = createStore(rootReducer, {
-      isDictationSupported: true,
       isDictationEnabled: true,
       dictationModel: 'whisper-large-v3-turbo',
       dictationModels: {

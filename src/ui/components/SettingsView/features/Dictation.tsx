@@ -18,9 +18,6 @@ export const Dictation = (props: DictationProps) => {
   const isDictationEnabled = useSelector(
     ({ isDictationEnabled }: RootState) => isDictationEnabled
   );
-  const isDictationSupported = useSelector(
-    ({ isDictationSupported }: RootState) => isDictationSupported
-  );
   const dispatch = useDispatch<Dispatch<RootAction>>();
   const { t } = useTranslation();
   const handleChange = useCallback(
@@ -35,10 +32,6 @@ export const Dictation = (props: DictationProps) => {
   );
 
   const isDictationEnabledId = useId();
-
-  if (!isDictationSupported) {
-    return null;
-  }
 
   return (
     <ToggleField

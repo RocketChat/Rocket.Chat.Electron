@@ -4,6 +4,8 @@ import { joinAtCursor } from './common/joinAtCursor';
 import { placePill } from './common/placePill';
 
 const SAMPLE_RATE = 16_000;
+// One second under the 10 minutes the main process accepts, so stopping late never overshoots it.
+const MAX_RECORDING_MS = (10 * 60 - 1) * 1000;
 
 type EditableTarget = HTMLTextAreaElement | HTMLInputElement | HTMLElement;
 
@@ -16,6 +18,7 @@ type Recording = {
   recorder: MediaRecorder;
   stream: MediaStream;
   chunks: Blob[];
+  limit: ReturnType<typeof setTimeout> | undefined;
 };
 
 const isEditable = (element: Element | null): element is EditableTarget =>
@@ -113,24 +116,36 @@ const insertTranscript = (recording: Recording, text: string): void => {
 
 let recording: Recording | undefined;
 let busy = false;
+// Last known answer, so the shortcut reaches the web client while dictation cannot act.
+let available = false;
+
+const refreshAvailability = async (): Promise<void> => {
+  try {
+    ({ available } = await invoke('dictation/is-available'));
+  } catch {
+    available = false;
+  }
+};
 
 const start = async (): Promise<void> => {
   const target = document.activeElement;
   if (!isEditable(target)) return;
   busy = true;
+  let stream: MediaStream | undefined;
   try {
-    const { available, labels } = await invoke('dictation/is-available');
-    if (!available) return;
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const reply = await invoke('dictation/is-available');
+    available = reply.available;
+    if (!reply.available) return;
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const recorder = new MediaRecorder(stream);
     const chunks: Blob[] = [];
     recorder.addEventListener('dataavailable', (event) =>
       chunks.push(event.data)
     );
     recorder.start();
-    recording = {
+    const current: Recording = {
       target,
-      labels,
+      labels: reply.labels,
       selection:
         target instanceof HTMLTextAreaElement ||
         target instanceof HTMLInputElement
@@ -143,9 +158,16 @@ const start = async (): Promise<void> => {
       recorder,
       stream,
       chunks,
+      limit: undefined,
     };
-    indicator({ phase: 'listening', labels, anchor: target });
+    indicator({ phase: 'listening', labels: reply.labels, anchor: target });
+    current.limit = setTimeout(() => {
+      if (recording === current) void stop();
+    }, MAX_RECORDING_MS);
+    recording = current;
   } catch (error) {
+    stream?.getTracks().forEach((track) => track.stop());
+    indicator(undefined);
     console.error('[Rocket.Chat Desktop] dictation could not start', error);
   } finally {
     busy = false;
@@ -156,6 +178,7 @@ const stop = async (): Promise<void> => {
   const current = recording;
   if (!current) return;
   recording = undefined;
+  clearTimeout(current.limit);
   busy = true;
   indicator({
     phase: 'transcribing',
@@ -163,11 +186,14 @@ const stop = async (): Promise<void> => {
     anchor: current.target,
   });
   try {
-    const stopped = new Promise((resolve) =>
-      current.recorder.addEventListener('stop', resolve, { once: true })
-    );
-    current.recorder.stop();
-    await stopped;
+    // A recorder whose microphone went away has already stopped by itself.
+    if (current.recorder.state !== 'inactive') {
+      const stopped = new Promise((resolve) =>
+        current.recorder.addEventListener('stop', resolve, { once: true })
+      );
+      current.recorder.stop();
+      await stopped;
+    }
     current.stream.getTracks().forEach((track) => track.stop());
     const pcm = await decodeToMono16k(new Blob(current.chunks));
     if (isSilent(pcm)) return;
@@ -182,10 +208,23 @@ const stop = async (): Promise<void> => {
 };
 
 export const listenToDictationShortcut = (): void => {
+  void refreshAvailability();
+  document.addEventListener(
+    'focusin',
+    (event) => {
+      if (event.target instanceof Element && isEditable(event.target)) {
+        void refreshAvailability();
+      }
+    },
+    { capture: true }
+  );
   window.addEventListener(
     'keydown',
     (event) => {
-      if (!isDictationShortcut(event)) return;
+      if (!event.isTrusted || !isDictationShortcut(event)) return;
+      if (!recording && !(available && isEditable(document.activeElement))) {
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
       if (event.repeat || busy) return;

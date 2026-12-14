@@ -167,11 +167,18 @@ export const removeModel = async (
     active.controller.abort();
     await active.done;
   }
-  // The engine can hold the model file open, and Windows refuses to delete an open file.
-  stopDictationEngine();
-  await rm(model.path, { force: true });
-  await rm(`${model.path}.part`, { force: true });
-  report(key, { status: 'missing' });
+  try {
+    // The engine can hold the model file open, and Windows refuses to delete an open file.
+    await stopDictationEngine();
+    await rm(model.path, { force: true });
+    await rm(`${model.path}.part`, { force: true });
+    report(key, { status: 'missing' });
+  } catch (error) {
+    report(key, {
+      status: 'error',
+      message: error instanceof Error ? error.message : String(error),
+    });
+  }
 };
 
 export const readModelState = (

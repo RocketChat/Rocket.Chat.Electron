@@ -21,16 +21,37 @@ type Pending = {
   reject: (error: Error) => void;
 };
 
-let worker: UtilityProcess | undefined;
-let nextId = 1;
-const pending = new Map<number, Pending>();
+type Worker = {
+  child: UtilityProcess;
+  pending: Map<number, Pending>;
+  exited: Promise<void>;
+};
 
-const startWorker = (): UtilityProcess => {
+/** Frees the model's memory after this long without a transcription. */
+const IDLE_MS = 5 * 60_000;
+
+let worker: Worker | undefined;
+let nextId = 1;
+let idleTimer: ReturnType<typeof setTimeout> | undefined;
+
+const startWorker = (): Worker => {
   const child = utilityProcess.fork(
     path.join(app.getAppPath(), 'app', 'dictation-worker.js'),
     [],
     { serviceName: 'Rocket.Chat Dictation', stdio: 'inherit' }
   );
+  const pending = new Map<number, Pending>();
+  const exited = new Promise<void>((resolve) => {
+    child.on('exit', (code) => {
+      logger.warn('dictation engine exited', { code });
+      if (worker?.child === child) worker = undefined;
+      for (const entry of pending.values()) {
+        entry.reject(new Error(`dictation engine exited with code ${code}`));
+      }
+      pending.clear();
+      resolve();
+    });
+  });
   child.on('message', (reply: WorkerReply) => {
     const entry = pending.get(reply.id);
     if (!entry) return;
@@ -38,15 +59,22 @@ const startWorker = (): UtilityProcess => {
     if ('error' in reply) entry.reject(new Error(reply.error));
     else entry.resolve(reply);
   });
-  child.on('exit', (code) => {
-    logger.warn('dictation engine exited', { code });
-    worker = undefined;
-    for (const entry of pending.values()) {
-      entry.reject(new Error(`dictation engine exited with code ${code}`));
-    }
-    pending.clear();
-  });
-  return child;
+  return { child, pending, exited };
+};
+
+/** Stops the engine and resolves once its process is gone, so its model file is no longer open. */
+export const stopDictationEngine = (): Promise<void> => {
+  clearTimeout(idleTimer);
+  const current = worker;
+  if (!current) return Promise.resolve();
+  worker = undefined;
+  current.child.kill();
+  return current.exited;
+};
+
+const restartIdleTimer = (): void => {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => void stopDictationEngine(), IDLE_MS);
 };
 
 export const transcribe = (
@@ -60,15 +88,13 @@ export const transcribe = (
     );
   }
   worker ??= startWorker();
+  const { child, pending } = worker;
   const id = nextId++;
-  const target = worker;
-  return new Promise((resolve, reject) => {
-    pending.set(id, { resolve, reject });
-    target.postMessage({ ...request, id } satisfies WorkerRequest);
-  });
-};
-
-export const stopDictationEngine = (): void => {
-  worker?.kill();
-  worker = undefined;
+  restartIdleTimer();
+  return new Promise<Extract<WorkerReply, { text: string }>>(
+    (resolve, reject) => {
+      pending.set(id, { resolve, reject });
+      child.postMessage({ ...request, id } satisfies WorkerRequest);
+    }
+  ).finally(restartIdleTimer);
 };

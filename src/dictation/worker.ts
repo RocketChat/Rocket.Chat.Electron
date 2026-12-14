@@ -17,24 +17,22 @@ const loadModel = async (path: string): Promise<TranscribeModel> => {
 const reply = (message: WorkerReply): void =>
   process.parentPort.postMessage(message);
 
-process.parentPort.on('message', async ({ data }: { data: WorkerRequest }) => {
+const handle = async (data: WorkerRequest): Promise<void> => {
   try {
-    const startedAt = performance.now();
     const instance = await loadModel(data.modelPath);
-    const loadedAt = performance.now();
-    const result = await instance.transcribe(data.pcm, {
-      ...(data.language && { language: data.language }),
-    });
-    reply({
-      id: data.id,
-      text: result.text.trim(),
-      loadMs: Math.round(loadedAt - startedAt),
-      transcribeMs: Math.round(performance.now() - loadedAt),
-    });
+    const result = await instance.transcribe(data.pcm);
+    reply({ id: data.id, text: result.text.trim() });
   } catch (error) {
     reply({
       id: data.id,
       error: error instanceof Error ? error.message : String(error),
     });
   }
+};
+
+// One request at a time, so a model swap never disposes a model another request is using.
+let queue = Promise.resolve();
+
+process.parentPort.on('message', ({ data }: { data: WorkerRequest }) => {
+  queue = queue.then(() => handle(data)).catch(() => undefined);
 });

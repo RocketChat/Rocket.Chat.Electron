@@ -79,7 +79,9 @@ export const Shell = () => {
         <WindowDragBar />
       )}
       <Box
-        bg={appliedTransparency ? 'transparent' : 'surface-neutral'}
+        backgroundColor={
+          appliedTransparency ? 'transparent' : 'surface-neutral'
+        }
         display='flex'
         flexWrap='nowrap'
         height='100%'

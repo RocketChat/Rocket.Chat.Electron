@@ -12,9 +12,9 @@ review threads.
 
 ## Core rule
 
-One harness `Monitor` running `scripts/watch.sh`. Not a haiku `watcher`
-agent, not a foreground `sleep` loop, not repeated `gh pr checks` calls by
-hand. A haiku watcher cannot hold a multi-minute poll. It returns early and
+One harness `Monitor` running `scripts/watch.sh`. Not a subagent, not a
+foreground `sleep` loop, not repeated `gh pr checks` calls by hand. A
+subagent cannot hold a multi-minute poll. It returns early and
 claims that it is still monitoring. Manual polling burns a full turn per
 check. The Monitor tool holds the wait
 and delivers each event as a notification.
@@ -59,6 +59,7 @@ current snapshot without waiting.
 | `CHECK <name>: pending`          | A check started. One sentence per notification, however many CHECK lines it carries.                        |
 | `CHECK <name>: pass`             | Passed. Same rule: one sentence per notification naming what passed and what is still pending.              |
 | `CHECK <name>: fail` / `cancel`  | Failed. Go to step 4 now, do not wait for the rest.                                                         |
+| `STALL <name>: ...`              | The check runs longer than normal. Go to step 5 now.                                                        |
 | `COMMENT <path>:<line> ...`      | CodeRabbit inline comment. Summarize in one sentence and name `/coderabbit-triage` as the way to act on it. |
 | `REVIEW ...`                     | CodeRabbit summary. Report the actionable count only.                                                       |
 | `DONE CI green`                  | Final table of every check and its state. Stop.                                                             |
@@ -68,7 +69,7 @@ Between events, do nothing. Do not call `TaskOutput` to peek.
 
 ### 4. On a failed check
 
-Dispatch the `ci-failure-triage` agent (read-only, haiku). Its prompt is
+Dispatch the `ci-failure-triage` agent (read-only). Its prompt is
 one line: `PR <number>, failed check "<name>", head commit <sha>`. It
 returns "known flaky, rerun" or "real failure" with a verbatim log excerpt.
 The monitor keeps running meanwhile; keep relaying its events. For known
@@ -77,7 +78,24 @@ existing monitor picks up the new pending state, so do not arm another. For
 a real failure, report the excerpt and let the monitor run to `DONE`; fixing
 the failure is a new task.
 
-### 5. Timeout
+### 5. On a stalled check
+
+Tell the user at once. Do not wait for the job limit: a job on a dead runner
+can pass its `timeout-minutes` and stay open. The link of the event holds the
+run ID and the job ID.
+
+1. Read the step that runs:
+   `gh api repos/{owner}/{repo}/actions/jobs/<job-id> --jq '.steps[] | select(.status == "in_progress") | .name'`.
+   A `pending` step has not started, so it is not the cause.
+2. Offer to cancel the run and rerun it. After the user agrees, stop the
+   monitor first. Otherwise it reports your own cancel as a failure, or exits
+   before it sees the rerun.
+3. Run `gh run cancel <run-id>`. If the run is still open after one minute, run
+   `gh api -X POST repos/{owner}/{repo}/actions/runs/<run-id>/force-cancel`.
+4. When the run is `completed`, run `gh run rerun <run-id> --failed`. When the
+   run is `in_progress` or `queued` again, arm one new monitor.
+
+### 6. Timeout
 
 If the monitor hits its 60 minute timeout with checks still pending, report
 which checks are pending and re-arm once. Do not re-arm a third time; ask
@@ -85,11 +103,11 @@ the user instead.
 
 ## Common mistakes
 
-| Mistake                                                     | Fix                                                                                              |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Dispatching a `watcher` or haiku agent to "keep monitoring" | Use `Monitor`; agents return early on long waits.                                                |
-| Foreground `sleep 60; gh pr checks` loops                   | Blocked by the harness and wastes turns. Monitor only.                                           |
-| Two monitors on the same PR after a resume                  | Check `TaskList` before arming.                                                                  |
-| Replying to or resolving CodeRabbit threads from here       | That is `/coderabbit-triage`, which the user invokes.                                            |
-| Reporting green before the platform jobs registered         | The script waits for the required checks to exist; trust `DONE`, not an early all-pass snapshot. |
-| Committing or pushing "since we are watching anyway"        | Push only on explicit request; never commit.                                                     |
+| Mistake                                               | Fix                                                                                              |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Dispatching a subagent to "keep monitoring"           | Use `Monitor`; agents return early on long waits.                                                |
+| Foreground `sleep 60; gh pr checks` loops             | Blocked by the harness and wastes turns. Monitor only.                                           |
+| Two monitors on the same PR after a resume            | Check `TaskList` before arming.                                                                  |
+| Replying to or resolving CodeRabbit threads from here | That is `/coderabbit-triage`, which the user invokes.                                            |
+| Reporting green before the platform jobs registered   | The script waits for the required checks to exist; trust `DONE`, not an early all-pass snapshot. |
+| Committing or pushing "since we are watching anyway"  | Push only on explicit request; never commit.                                                     |

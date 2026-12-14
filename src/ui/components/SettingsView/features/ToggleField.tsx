@@ -18,10 +18,7 @@ type ToggleFieldProps = {
   disabled?: boolean;
   /** escape hatch for extras (Callout, InputBox) rendered after the hint */
   children?: ReactNode;
-} & Pick<
-  ComponentProps<typeof Field>,
-  'className' | 'marginBlock' | 'marginBlockStart'
->;
+} & Pick<ComponentProps<typeof Field>, 'className'>;
 
 /**
  * Shared layout for a toggle-style settings row. Pairs a label with a
@@ -40,14 +37,8 @@ export const ToggleField = ({
   disabled,
   children,
   className,
-  marginBlock,
-  marginBlockStart,
 }: ToggleFieldProps) => (
-  <Field
-    className={className}
-    marginBlock={marginBlock}
-    marginBlockStart={marginBlockStart}
-  >
+  <Field className={className}>
     <FieldRow>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <ToggleSwitch

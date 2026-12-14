@@ -88,16 +88,47 @@ The script finds the `origin/release/*` branches at run time with
 
 ### Guards
 
-| Guard                                                  | Override                  |
-| ------------------------------------------------------ | ------------------------- |
-| Invalid semver in `package.json`                       | none                      |
-| HEAD not an ancestor of an allowed ref for its channel | `--allow-unverified-ref`  |
-| Tag already exists                                     | none — not even `--force` |
-| Version not greater than latest tag **in its channel** | `--force`                 |
+| Guard                                                              | Override                       |
+| ------------------------------------------------------------------ | ------------------------------ |
+| Invalid semver in `package.json`                                   | none                           |
+| HEAD not an ancestor of an allowed ref for its channel             | `--allow-unverified-ref`       |
+| English key added since the previous release tag is not translated | `--allow-missing-translations` |
+| Tag already exists                                                 | none — not even `--force`      |
+| Version not greater than latest tag **in its channel**             | `--force`                      |
 
 If a guard fires, treat it as a real finding. Report it and fix the cause.
-Use `--force` or `--allow-unverified-ref` only when the release owner agrees
-explicitly.
+Use `--force`, `--allow-unverified-ref` or `--allow-missing-translations`
+only when the release owner agrees explicitly.
+
+### Translation coverage
+
+The translation guard compares `src/i18n/en.i18n.json` at HEAD with the
+same file at the previous release tag (`git describe --tags HEAD^`). Each
+key that English added since that tag must exist in every locale that
+`src/i18n/resources.ts` loads. For a plural key, each locale needs the plural
+forms of its own language (for example `_few` and `_many` in Russian).
+Older missing keys do not block a release. A missing plural form does, also
+for an older key: when a loaded locale translates a plural key, it must have
+every form of its language. `scripts/localeFiles.spec.ts` checks that rule on
+every pull request. A key whose value is empty or `null` counts as missing.
+
+For a stable release on `master`, `HEAD^` is the previous `master` commit, so
+the base is the previous stable tag. The alpha tags of the cycle are on `dev`,
+and the check does not use them. So a stable release needs a translation of
+every key added in the cycle, also a key that an alpha shipped with
+`--allow-missing-translations`. Users of the stable channel did not get the
+alpha.
+
+The `prepare` job of `build-release.yml` runs the same check with
+`yarn i18n:check-coverage`, so a tag pushed by hand cannot skip it. When the
+job fails, add the listed keys, bump the version in `package.json`, and tag
+the new version. `yarn release:tag` refuses a tag that already exists, and
+the tag must equal the version in `package.json`. To release with the gap,
+set the repository variable `ALLOW_MISSING_TRANSLATIONS` to `true`, re-run
+the job, and delete the variable after the release. While the variable is
+set, the check only warns.
+
+Run `yarn i18n:check-coverage` before a release to see the result early.
 
 ### Flags
 
@@ -165,10 +196,11 @@ Cut alphas directly from `dev`. There is no dedicated branch.
    Also increment `mac.bundleVersion` in `electron-builder.json`. It is
    independent from `package.json`'s `version`. Apple requires each
    submission's `CFBundleVersion` to strictly increase over the last one.
-   The format is `YYMM` plus a single-digit build counter. The counter
-   resets to `0` at the start of each month. For example, the first build
-   shipped in August 2026 is `26080`, and the second same-month build is
-   `26081`. Check the current value and the date of its last bump
+   The format is `YYMM` plus a two-digit build counter. The counter
+   resets to `00` at the start of each month. For example, the first build
+   shipped in November 2026 is `261100`, and the second same-month build is
+   `261101`. The new value must be higher than the value on `dev`, on
+   `master` and on every `release/X.Y.x` branch. Check the current value and the date of its last bump
    (`git log -p --follow -- electron-builder.json`) before you increment it.
    NEVER guess an arbitrary increment.
 
@@ -207,7 +239,10 @@ Cut alphas directly from `dev`. There is no dedicated branch.
      `latest.yml` from `windows-nsis`, `latest-mac.yml` from `macos-dmg`, and
      `latest-linux.yml` from `linux-appimage`. The metadata lists the files
      that the job built, so a second uploader would replace it with a
-     partial list.
+     partial list. In the workflow, only those three jobs set
+     `upload_update_metadata: 'true'`. The action reads its `mode`,
+     `targets` and `upload_update_metadata` inputs from
+     `workspaces/desktop-release-action/action.yml`.
    - The draft is marked Pre-release for alpha, beta, and rc tags. That
      flag, and not the metadata file name, keeps the build away from stable
      clients.

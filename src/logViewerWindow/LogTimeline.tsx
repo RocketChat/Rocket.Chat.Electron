@@ -305,7 +305,7 @@ export const LogTimeline = ({
             </Box>
             <Box marginInlineStart='x4'>
               <IconButton
-                mini
+                size='mini'
                 icon='cross'
                 title={t('logViewer.timeline.clearRange')}
                 aria-label={t('logViewer.timeline.clearRange')}

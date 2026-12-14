@@ -179,6 +179,7 @@
       "pdf": "PDF-visare",
       "markdown": "Markdown-visare"
     },
+    "windowTitle": "Dokument",
     "back": "Tillbaka"
   },
   "downloads": {
@@ -427,6 +428,7 @@
     "showOnUnreadMessage": "Visa vid olästa meddelanden",
     "showServerList": "Serverlista",
     "showTrayIcon": "Ikon för brickan",
+    "enableContextMenu": "Snabbmeny",
     "toggleDevTools": "Toggle &DevTools",
     "openConfigFolder": "Öppna mappen &Konfiguration",
     "videoCallDevTools": "Öppna videosamtal &DevTools",
@@ -452,7 +454,17 @@
   "loadingError": {
     "title": "Servern kunde inte laddas",
     "announcement": "Houston, vi har ett problem",
-    "reload": "Ladda om"
+    "reload": "Ladda om",
+    "cause": {
+      "loadFailed": "Arbetsytan laddades inte ({{error}}).",
+      "unresponsive": "Arbetsytans sida slutade svara.",
+      "stuck": "Arbetsytans sida laddades inte klart: {{reason}}.",
+      "rendererGone": "Arbetsytans sida stängdes oväntat ({{reason}})."
+    },
+    "copyDetails": "Kopiera felinformation",
+    "copied": "Kopierad",
+    "showDetails": "Visa detaljer",
+    "hideDetails": "Dölj detaljer"
   },
   "videoCall": {
     "loading": {
@@ -625,7 +637,21 @@
     },
     "expiration": {
       "label": "Utgångsdatum:",
-      "expiresOn": "Upphör {{date}}"
-    }
+      "expiresOn": "Upphör {{date}}",
+      "today": "Upphör i dag",
+      "inDays_one": "Upphör om {{count}} dag",
+      "inDays_other": "Upphör om {{count}} dagar",
+      "expired": "Har upphört"
+    },
+    "supportedLabel": "Stöds:",
+    "timestampLabel": "Tidsstämpel:",
+    "exceptionsLabel": "Undantag:",
+    "exceptionVersionsLabel": "Undantagsversioner:",
+    "exceptionExpires": "Upphör: {{date}}",
+    "moreExceptions": "... och {{count}} till",
+    "noExceptions": "Inga versionsundantag har konfigurerats"
+  },
+  "notifications": {
+    "reply": "Svara"
   }
 }

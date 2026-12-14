@@ -52,14 +52,8 @@ const Trigger = styled.button<{ hasNotification: boolean }>`
     ${({ hasNotification }) =>
       hasNotification &&
       css`
-        background: var(
-          --rcx-badge-colors-ghost-background-color,
-          var(--rcx-color-stroke-dark, var(--rcx-color-neutral-700))
-        );
-        color: var(
-          --rcx-badge-colors-ghost-color,
-          var(--rcx-color-font-pure-white, #ffffff)
-        );
+        background: var(--rcx-color-stroke-dark);
+        color: var(--rcx-color-font-pure-white);
       `};
   }
 `;

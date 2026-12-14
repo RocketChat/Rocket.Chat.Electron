@@ -17,6 +17,12 @@
     "copyImage": "Kép másolása"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Újraindítás szükséges",
+      "message": "A Rocket.Chat újraindítása szükséges az ablak átlátszóságának módosításához. Újraindítja most? Megszakítás esetén visszaáll a korábbi beállítás.",
+      "restartNow": "Újraindítás most",
+      "cancel": "Mégse"
+    },
     "about": {
       "title": "A {{- appName}} névjegye",
       "version": "Verzió: <1>{{-version}}</1>",
@@ -28,25 +34,34 @@
       "updateChannel": {
         "label": "Frissítési csatorna",
         "latest": "Stabil",
-        "beta": "Beta",
-        "alpha": "Alpha (Kísérleti)"
+        "beta": "Béta",
+        "alpha": "Alfa (kísérleti)"
       }
     },
     "addServer": {
       "title": "Kiszolgáló hozzáadása",
-      "message": "Szeretné hozzáadni a(z) \"{{- host}}\" kiszolgálót a kiszolgálólistájához?",
+      "message": "Szeretné hozzáadni a(z) „{{- host}}” kiszolgálót a kiszolgálólistájához?",
       "add": "Hozzáadás",
       "cancel": "Mégse"
     },
     "addServerError": {
       "title": "Érvénytelen kiszolgáló",
-      "message": "A(z) \"{{- host}}\" kiszolgálót nem sikerült ellenőrizni, ezért nem lett hozzáadva."
+      "message": "A(z) „{{- host}}” kiszolgálót nem sikerült ellenőrizni, ezért nem lett hozzáadva."
     },
     "certificateError": {
       "title": "Tanúsítványhiba",
-      "message": "Megbízik a(z) \"{{- issuerName}}\" által kiadott tanúsítványban?",
+      "message": "Megbízik a(z) „{{- issuerName}}” kibocsátótól származó tanúsítványban? Csak akkor kattintson az „Igen” gombra, ha valóban megbízik ebben a tanúsítványban. Ha bizonytalan, akkor vegye fel a kapcsolatot az informatikai vagy biztonsági csapatával, mielőtt az „Igen” gombra kattint.",
       "yes": "Igen",
       "no": "Nem"
+    },
+    "clearCache": {
+      "announcement": "Kényszerített újratöltés",
+      "title": "Megtartja a bejelentkezési munkamenetét?",
+      "message": "A bejelentkezési munkamenetének törlésével ki lesz léptetve, és a hitelesítési adatai újbóli megadására fogják kérni.",
+      "keepLoginData": "Bejelentkezési munkamenet megtartása",
+      "deleteLoginData": "Bejelentkezési munkamenet törlése",
+      "clearingWait": "Kis türelmet",
+      "cancel": "Mégse"
     },
     "downloadRemoval": {
       "title": "Biztos benne?",
@@ -71,19 +86,12 @@
       "announcement": "Megosztandó képernyő kiválasztása"
     },
     "update": {
-      "title": "Frissítés érhető el",
       "announcement": "Új frissítés érhető el",
       "message": "Elérhető a Rocket.Chat asztali alkalmazás új verziója!",
-      "currentVersion": "Jelenlegi verzió:",
-      "newVersion": "Új verzió:",
+      "currentVersion": "Jelenlegi verzió",
+      "newVersion": "Új verzió",
       "install": "Frissítés telepítése",
-      "remindLater": "Emlékeztessen később",
       "skip": "A verzió kihagyása"
-    },
-    "updateDownloading": {
-      "title": "Frissítés letöltése",
-      "message": "Értesítést fog kapni, ha a frissítés készen áll a telepítésre",
-      "ok": "Rendben"
     },
     "updateInstallLater": {
       "title": "Telepítés később",
@@ -123,25 +131,25 @@
       "no": "Mégse"
     },
     "mediaPermission": {
-      "title": "Média Engedély Szükséges",
-      "message": "A {{- permissionType}} hozzáférés jelenleg le van tiltva a rendszerbeállításokban.",
-      "detail": "A videohívás funkciók engedélyezéséhez kérjük, engedélyezze a hozzáférést a rendszer adatvédelmi beállításaiban, majd indítsa újra az alkalmazást.",
-      "openSettings": "Beállítások Megnyitása",
+      "title": "Médiaengedély szükséges",
+      "message": "A(z) {{- permissionType}} hozzáférés jelenleg le van tiltva a rendszerbeállításokban.",
+      "detail": "A videohívási funkciók engedélyezéséhez engedélyezze a hozzáférést a rendszer adatvédelmi beállításaiban, majd indítsa újra az alkalmazást.",
+      "openSettings": "Beállítások megnyitása",
       "cancel": "Mégse",
       "microphone": "Mikrofon",
       "camera": "Kamera",
-      "both": "Mikrofon és Kamera"
+      "both": "Mikrofon és kamera"
     },
     "microphonePermissionDenied": {
-      "title": "A mikrofonhoz való hozzáférés szükséges",
-      "message": "A mikrofonhoz való hozzáférés szükséges a(z) {{- actionType}} elvégzéséhez. Kérjük, ellenőrizze a rendszerbeállításokat.",
-      "detail": "A mikrofonhozzáférést engedélyezheti a rendszer adatvédelmi beállításaiban.",
+      "title": "Mikrofon hozzáférés szükséges",
+      "message": "Mikrofon hozzáférés szükséges ehhez: {{- actionType}}. Ellenőrizze a rendszerbeállításokat.",
+      "detail": "A mikrofon hozzáférést a rendszer adatvédelmi beállításaiban engedélyezheti.",
       "openSettings": "Beállítások megnyitása",
       "cancel": "Mégse",
       "actionTypes": {
-        "initiateCall": "hívás indításához",
-        "answerCall": "hívás fogadásához",
-        "recordMessage": "üzenet rögzítéséhez"
+        "initiateCall": "hívások indítása",
+        "answerCall": "hívások megválaszolása",
+        "recordMessage": "üzenetek rögzítése"
       }
     },
     "outlookCalendar": {
@@ -155,7 +163,24 @@
     },
     "supportedVersion": {
       "title": "A munkaterület verziója nem támogatott"
+    },
+    "uiOverride": {
+      "title": "Felhasználói felület előnézetének betöltése",
+      "message": "Másik webes felületet tölt be ehhez: „{{- host}}”?",
+      "detail": "A felület innen töltődik be: {{- bundle}}, és a munkameneteddel fut ezen a szerveren. Csak akkor folytasd, ha megbízol ebben a buildben. A visszatéréshez használd a(z) Nézet > Szerver felületének visszaállítása menüpontot, vagy indítsd újra az alkalmazást.",
+      "load": "Felület betöltése",
+      "cancel": "Mégse",
+      "developerModeRequired": "Kapcsold be a(z) Súgó > Fejlesztői mód menüpontot a felületelőnézetek betöltéséhez.",
+      "failed": "A felület előnézetét nem sikerült betölteni."
     }
+  },
+  "documentViewer": {
+    "title": {
+      "pdf": "PDF megjelenítő",
+      "markdown": "Markdown megjelenítő"
+    },
+    "windowTitle": "Dokumentum",
+    "back": "Vissza"
   },
   "downloads": {
     "title": "Letöltések",
@@ -197,7 +222,15 @@
       "retry": "Újrapróbálás",
       "showInFolder": "Megjelenítés mappában"
     },
-    "showingResults": "Eredmények megjelenítése: {{first}} - {{last}} / {{count}}"
+    "showingResults": "Eredmények megjelenítése: {{first}} - {{last}} / {{count}}",
+    "empty": {
+      "title": "Még nincsenek letöltések",
+      "subtitle": "A letöltött fájlok itt fognak megjelenni."
+    },
+    "noResults": {
+      "title": "Nincs egyező letöltés",
+      "subtitle": "Próbálja módosítani a szűrőket vagy a keresési feltételt."
+    }
   },
   "certificatesManager": {
     "title": "Tanúsítványok kezelője",
@@ -213,6 +246,11 @@
     "title": "Beállítások",
     "general": "Általános",
     "certificates": "Tanúsítványok",
+    "developer": "Fejlesztő",
+    "sections": {
+      "logging": "Naplózás",
+      "uiPreview": "Webes felület előnézete"
+    },
     "options": {
       "report": {
         "title": "Hibák jelentése a fejlesztőknek",
@@ -226,19 +264,26 @@
         "onLinux": "Egyes Linux disztribúciók nem támogatják ezt a funkciót.",
         "descriptionDarwin": "Pattogtatja az alkalmazás ikonját a dokkban, hogy felhívja a felhasználó figyelmét."
       },
+      "downloadsPercentage": {
+        "title": "Letöltés százaléka",
+        "description": "A letöltés előrehaladási százalékának megjelenítése a lapok sávján."
+      },
       "hardwareAcceleration": {
         "title": "Hardveres gyorsítás",
         "description": "Engedélyezi a hardveres gyorsítás használatát, ha elérhető. Az alkalmazás újratöltődik a megváltoztatásakor."
       },
+      "resetWindowBounds": {
+        "title": "Ablakméretek és -pozíciók visszaállítása",
+        "description": "Elfelejti, hol helyezkedett el az alkalmazás és annak ablakai. Minden ablak a következő megjelenítéskor alapértelmezett méretben, középre igazítva nyílik meg."
+      },
       "videoCallScreenCaptureFallback": {
-        "title": "Videohívások képernyőfelvételi tartalék módja",
-        "description": "Letiltja a Windows Graphics Capture funkciót, hogy a megosztás működjön RDP-munkamenetekben. Az alkalmazás újraindul, amikor ezt a beállítást módosítja.",
-        "forcedDescription": "Jelenleg érvényben van, mert az alkalmazás RDP-munkamenetet észlelt. A kapcsoló a következő helyi indítások viselkedését határozza meg."
+        "title": "Tartalék képernyőrögzítés a videohívásokhoz",
+        "description": "A Windows Graphics Capture funkció letiltása, hogy a képernyőmegosztás működjön a távoli asztal munkameneteiben. Az alkalmazás újraindul, ha megváltoztatja ezt a beállítást.",
+        "forcedDescription": "Jelenleg érvényben van, mert az alkalmazás távoli asztali munkamenetet észlelt. A kapcsoló mostantól a jövőbeli indításokat vezérli, amikor helyileg fut."
       },
       "internalVideoChatWindow": {
-        "title": "Videocsevegés megnyitása alkalmazásablak használatával",
-        "description": "Ha engedélyezve van, a videocsevegés az alkalmazás ablakában nyílik meg az alapértelmezett böngésző helyett. Azonban a <strong>Google Meet</strong> és a <strong>Jitsi</strong> esetében a képernyőrögzítés nem támogatott az Electron alkalmazásokban, így ezek mindig a böngészőben fognak megnyílni, függetlenül ettől a beállítástól.",
-        "masDescription": "Ez a beállítás a Mac alkalmazásboltból történő telepítéskor le van tiltva. Biztonsági okokból a videocsevegést alapértelmezetten a böngésző használatával fogja megnyitni."
+        "title": "Videocsevegés megnyitása az alkalmazásablakban",
+        "description": "Ha engedélyezve van, akkor a videócsevegés az alkalmazás ablakában nyílik meg az alapértelmezett böngésző helyett. Azonban a <strong>Google Meet</strong> esetében a képernyő rögzítése nem támogatott az Electron alkalmazásokban, így az ettől a beállítástól függetlenül mindig a böngészőben nyílik meg."
       },
       "minimizeOnClose": {
         "title": "Kis méret bezáráskor",
@@ -247,23 +292,32 @@
       "menubar": {
         "title": "Menüsáv",
         "description": "Menüsáv megjelenítése az ablak tetején.",
-        "disabledHint": "A menüsáv nem tiltható le, ha az oldalsáv már le van tiltva. A beállítások elérhetetlenné válnának."
+        "disabledHint": "Nem lehet letiltani a menüsort, ha az oldalsáv le van tiltva. A beállítások elérhetetlenné válnának."
       },
       "sidebar": {
         "title": "Oldalsáv",
         "description": "Oldalsáv megjelenítése az ablak bal oldalán a kiszolgálók listájával, a letöltésekkel és a beállításokkal.",
-        "disabledHint": "Az oldalsáv nem tiltható le, ha a menüsáv már le van tiltva. A beállítások elérhetetlenné válnának."
+        "disabledHint": "Nem lehet letiltani az oldalsávot, ha a menüsor le van tiltva. A beállítások elérhetetlenné válnának."
       },
       "trayIcon": {
         "title": "Tálcaikon",
         "description": "Tálcaikon megjelenítése a rendszer tálcáján. Ha a tálcaikon aktív, akkor az alkalmazás a tálcára lesz elrejtve a bezáráskor. Egyébként kilép az alkalmazásból."
       },
+      "trayIconUnreadCounter": {
+        "title": "Olvasatlanok számlálója a tálcaikonon",
+        "titleDarwin": "Olvasatlanok jelzése a menüsáv ikonján",
+        "description": "Az ikonon az olvasatlan üzenetek jelvénye jelenik meg a jelenléti állapotod helyett."
+      },
+      "menuBarUnreadCount": {
+        "title": "Olvasatlanok száma a menüsávon",
+        "description": "Az olvasatlan említések száma megjelenik a menüsáv ikonja mellett."
+      },
       "availableBrowsers": {
         "title": "Alapértelmezett böngésző",
-        "description": "Válassza ki, melyik böngésző nyitja meg az alkalmazásból származó külső hivatkozásokat. A Rendszer alapértelmezett az operációs rendszer beállításait használja.",
-        "systemDefault": "Rendszer alapértelmezett",
-        "loading": "Böngészők betöltése...",
-        "current": "Jelenleg használatban:"
+        "description": "Annak kiválasztása, hogy melyik böngésző nyissa meg a külső hivatkozásokat az alkalmazásból. A rendszer alapértelmezettje az operációs rendszer beállításait használja.",
+        "systemDefault": "Rendszer alapértelmezettje",
+        "loading": "Böngészők betöltése…",
+        "current": "Jelenleg használt:"
       },
       "clearPermittedScreenCaptureServers": {
         "title": "Képernyőfelvételi engedélyek törlése",
@@ -275,23 +329,55 @@
       },
       "ntlmCredentials": {
         "title": "NTLM hitelesítési adatok",
-        "description": "NTLM hitelesítési adatok használatának engedélyezése szerverhez való csatlakozáskor.",
-        "domains": "Domének, amelyek használni fogják a hitelesítési adatokat. Vesszővel elválasztva. Használja a * jelet az összes domén egyeztetéséhez."
+        "description": "Egy kiszolgálóhoz való kapcsolódáskor használandó NTLM hitelesítési adatok engedélyezése.",
+        "domains": "A hitelesítési adatokat használó tartományok, vesszővel elválasztva. Használjon * karaktert az összes tartományra való illesztéshez."
       },
       "videoCallWindowPersistence": {
-        "title": "Videohívás ablak pozíciójának megjegyzése",
-        "description": "Videohívás ablakok pozíciójának és méretének mentése és visszaállítása a munkamenetek között"
+        "title": "A videohívás-ablak pozíciójának megjegyzése",
+        "description": "A videohívás-ablakok pozíciójának és méretének mentése és helyreállítása a munkamenetek között."
       },
       "transparentWindow": {
-        "title": "Áttetsző ablak effektus",
-        "description": "Natív vibráció/áttetszőség effektus engedélyezése az ablakhoz. Újraindítás szükséges az alkalmazáshoz."
+        "title": "Átlátszó ablak hatás",
+        "description": "Natív vibrálás vagy átlátszóság hatás engedélyezése az ablakhoz. Újraindítást igényel az alkalmazáshoz."
       },
       "themeAppearance": {
         "title": "Téma",
-        "description": "Válassza ki az alkalmazás színsémáját.",
+        "description": "Az alkalmazás színtémájának kiválasztása.",
         "auto": "Rendszer követése",
         "light": "Világos",
         "dark": "Sötét"
+      },
+      "verboseOutlookLogging": {
+        "title": "Részletes Outlook naptár naplózás",
+        "description": "Részletes Exchange/NTLM hibakeresési naplók engedélyezése az Outlook naptár integrációs problémáinak elhárításához."
+      },
+      "uiPreview": {
+        "title": "Webes felület buildjének betöltése",
+        "description": "A Rocket.Chat webes kliens egy buildjét futtatja a munkaterület saját felülete helyett, a munkamenet megtartásával. Add hozzá a „develop” szót vagy egy Rocket.Chat PR-számot (mindkettő a ghcr.io-ról töltődik le), illetve egy kiszolgált csomag URL-jét, majd alkalmazd egy munkaterületre. Egy elem frissítése újabb buildet keres, és újratölti az azt használó munkaterületeket.",
+        "placeholder": "develop, 42364 vagy http://127.0.0.1:4173/",
+        "add": "Hozzáadás",
+        "adding": "A build meglétének ellenőrzése…",
+        "applyTo": "Alkalmazás erre",
+        "apply": "Alkalmazás",
+        "refresh": "Újabb build keresése",
+        "refreshing": "Újabb build keresése…",
+        "current": "Ez már a legújabb build.",
+        "updated": "Frissítve a legújabb buildre.",
+        "remove": "Eltávolítás a listából",
+        "builtAt": "készült: {{- date}}",
+        "activeOn": "Aktív itt: {{- workspaces}}",
+        "restore": "Szerver felületének visszaállítása",
+        "active": "Aktív ezen a munkaterületen: {{- label}}",
+        "loading": "Letöltés és alkalmazás…",
+        "failed": "Nem sikerült betölteni: {{- message}}",
+        "cancelled": "Megszakítva.",
+        "inactive": "A szerver felülete van használatban.",
+        "pullRequestState": {
+          "open": "Nyitott",
+          "draft": "Piszkozat",
+          "merged": "Egyesítve",
+          "closed": "Lezárva"
+        }
       }
     }
   },
@@ -323,11 +409,12 @@
     "settings": "Beállítások",
     "editMenu": "S&zerkesztés",
     "fileMenu": "&Fájl",
+    "findInPage": "&Keresés…",
     "forward": "&Előre",
     "helpMenu": "&Súgó",
     "hide": "A {{- appName}} elrejtése",
     "hideOthers": "Egyebek elrejtése",
-    "learnMore": "További információk",
+    "learnMore": "Tudjon meg többet",
     "minimize": "Kis méret",
     "openDevTools": "&Fejlesztői eszközök megnyitása",
     "openDevToolsOnAllWindows": "&Fejlesztői eszközök megnyitása az összes ablakban",
@@ -335,8 +422,10 @@
     "quit": "&Kilépés a {{- appName}} programból",
     "redo": "&Ismétlés",
     "reload": "Új&ratöltés",
+    "reloadClearingCache": "Kényszerített újratöltés",
     "reportIssue": "Probléma jelentése",
     "resetAppData": "Alkalmazásadatok visszaállítása",
+    "resetWindowBounds": "Ablakméretek és -pozíciók visszaállítása",
     "resetZoom": "Nagyítás visszaállítása",
     "selectAll": "Öss&zes kijelölése",
     "services": "Szolgáltatások",
@@ -345,56 +434,141 @@
     "showOnUnreadMessage": "Megjelenítés olvasatlan üzeneteknél",
     "showServerList": "Kiszolgálólista",
     "showTrayIcon": "Tálcaikon",
+    "enableContextMenu": "Helyi menü",
     "toggleDevTools": "&Fejlesztői eszközök ki- és bekapcsolása",
+    "openConfigFolder": "&Beállítások mappa megnyitása",
+    "openLogViewer": "&Naplómegjelenítő megnyitása",
+    "videoCallDevTools": "Videohívás &fejlesztői eszközeinek megnyitása",
+    "videoCallTools": "Videohívási eszközök",
+    "videoCallDevToolsAutoOpen": "Fejlesztői eszközök automatikus megnyitása",
     "undo": "&Visszavonás",
     "unhide": "Összes megjelenítése",
     "viewMenu": "&Nézet",
     "windowMenu": "&Ablak",
     "zoomIn": "Nagyítás",
-    "zoomOut": "Kicsinyítés"
+    "zoomOut": "Kicsinyítés",
+    "simulateDisconnected": "Kapcsolat megszakadásának szimulálása",
+    "restoreServerUi": "Szerver felületének visszaállítása"
+  },
+  "findInPage": {
+    "placeholder": "Keresés az oldalon",
+    "matchCount": "{{current}} / {{total}}",
+    "noMatches": "Nincs találat",
+    "previous": "Előző találat",
+    "next": "Következő találat",
+    "close": "Bezárás"
   },
   "loadingError": {
     "title": "Kiszolgáló betöltése sikertelen",
     "announcement": "Houston, baj van!",
-    "reload": "Újratöltés"
+    "reload": "Újratöltés",
+    "cause": {
+      "loadFailed": "A munkaterület nem töltődött be ({{error}}).",
+      "unresponsive": "A munkaterület oldala nem válaszol.",
+      "stuck": "A munkaterület oldala nem töltődött be teljesen: {{reason}}.",
+      "rendererGone": "A munkaterület oldala váratlanul bezárult ({{reason}})."
+    },
+    "copyDetails": "Hiba részleteinek másolása",
+    "copied": "Másolva",
+    "showDetails": "Részletek megjelenítése",
+    "hideDetails": "Részletek elrejtése"
   },
   "videoCall": {
     "loading": {
-      "initial": "Videohívás betöltése...",
-      "reloading": "Videohívás újratöltése...",
-      "description": "Kérjük, várjon, amíg csatlakozunk a videohíváshoz"
+      "initial": "Videohívás betöltése…",
+      "reloading": "Videohívás újratöltése…",
+      "description": "Várjon, amíg kapcsolódunk a videohíváshoz"
     },
     "error": {
-      "title": "A videohívás betöltése sikertelen",
-      "announcement": "Houston, problémánk van",
-      "timeout": "Időtúllépés - a videohívás nem tudott betöltődni 15 másodperc alatt",
-      "crashed": "A webview összeomlott",
-      "maxRetriesReached": "A betöltés több próbálkozás után is sikertelen",
+      "title": "A videohívást nem sikerült betölteni",
+      "announcement": "Houston, baj van!",
+      "timeout": "Betöltési időtúllépés – a videohívást nem sikerült betölteni 15 másodpercen belül",
+      "crashed": "A webnézet összeomlott",
+      "maxRetriesReached": "Nem sikerült betölteni többszöri próbálkozás után sem",
       "reload": "Videohívás újratöltése"
     }
   },
   "unsupportedServer": {
-    "title": " {{instanceDomain}}a Rocket.Chat nem támogatott verzióját futtatja",
-    "announcement": "Az adminisztrátornak frissítenie kell ezt a munkaterületet egy támogatott verzióra, hogy visszaállítsa a hozzáférést az asztali és mobilalkalmazásokból.",
-    "moreInformation": "Tudjon meg többet"
+    "title": "A(z) {{instanceDomain}} a Rocket.Chat nem támogatott verzióját futtatja",
+    "announcement": "Egy rendszergazdának frissítenie kell a munkaterületet egy támogatott verzióra ahhoz, hogy újra engedélyezze a hozzáférést a mobil és asztali alkalmazásokból.",
+    "moreInformation": "További információk"
   },
   "selfxss": {
     "title": "Megállj!",
-    "description": "Ez a böngészőfunkció fejlesztők számára készült. Ha valaki azt mondja, hogy másoljon le és illesszen be valamit ide, azért hogy egy Rocket.Chat funkciót engedélyezzen vagy \"feltörje\" valaki más fiókját, akkor az átverés, és hozzáférést fog adni nekik az Ön Rocket.Chat fiókjához.",
+    "description": "Ez a böngészőfunkció fejlesztők számára készült. Ha valaki azt mondja, hogy másoljon le és illesszen be valamit ide, azért hogy egy Rocket.Chat funkciót engedélyezzen vagy „feltörje” valaki más fiókját, akkor az átverés, és hozzáférést fog adni nekik az Ön Rocket.Chat fiókjához.",
     "moreInfo": "További információkért nézze meg a https://go.rocket.chat/i/xss oldalt."
   },
   "sidebar": {
     "addNewServer": "Új kiszolgáló hozzáadása",
     "downloads": "Letöltések",
     "settings": "Beállítások",
+    "menuTitle": "Az alkalmazás személyre szabása és vezérlése",
     "item": {
-      "reload": "Kiszolgáló újratöltése",
-      "remove": "Kiszolgáló eltávolítása",
+      "reload": "Újratöltés",
+      "remove": "Eltávolítás",
       "openDevTools": "Fejlesztői eszközök megnyitása",
       "clearCache": "Gyorsítótár törlése",
       "clearStorageData": "Tárolóadatok törlése",
-      "copyCurrentUrl": "Jelenlegi URL másolása"
+      "copyCurrentUrl": "Jelenlegi URL másolása",
+      "updateUiPreview": "Felhasználói felület előnézetének frissítése",
+      "reloadClearingCache": "Kényszerített újratöltés",
+      "serverInfo": "Kiszolgálóinformációk",
+      "supportedVersionsInfo": "Támogatott verziók információi",
+      "muteWorkspace": "Munkaterület némítása"
+    },
+    "tooltips": {
+      "unreadMessage": "{{- count}} olvasatlan üzenet",
+      "unreadMessages": "{{- count}} olvasatlan üzenet",
+      "userNotLoggedIn": "Nincs bejelentkezve",
+      "addWorkspace": "Munkaterület hozzáadása ({{shortcut}}+N)",
+      "settingsMenu": "Az alkalmazás személyre szabása és vezérlése",
+      "audioPlaying": "Hang lejátszása",
+      "audioMuted": "Némítva",
+      "muteWorkspace": "Munkaterület némítása",
+      "unmuteWorkspace": "Munkaterület némításának feloldása",
+      "captureScreen": "Képernyő megosztása",
+      "captureCamera": "Kamera bekapcsolva",
+      "captureMicrophone": "Mikrofon bekapcsolva"
     }
+  },
+  "tabBar": {
+    "workspaces": "Munkaterületek",
+    "addWorkspace": "Munkaterület hozzáadása",
+    "unreadMessage_one": "{{- count}} üzenet",
+    "unreadMessage_other": "{{- count}} üzenet",
+    "unreadMessages": "Olvasatlan üzenetek",
+    "meatballMenu": "Alkalmazásmenü",
+    "update": {
+      "available": "Frissítés",
+      "updating": "Frissítés…",
+      "percent": "{{- percent}}%",
+      "restart": "Újraindítás a frissítéshez",
+      "tooltip": "Az asztali alkalmazás új verziója érhető el, kattintson a részletekért",
+      "checking": "Frissítések keresése…",
+      "upToDate": "Az alkalmazás naprakész",
+      "upToDateTooltip": "A(z) {{- version}} a legújabb verzió",
+      "checkFailed": "A frissítések keresése nem sikerült"
+    },
+    "windowControls": {
+      "minimize": "Kis méret",
+      "maximize": "Teljes méret",
+      "restore": "Visszaállítás",
+      "close": "Bezárás"
+    },
+    "downloads": {
+      "tooltip": "Fájlok letöltése, kattintson a részletekhez",
+      "title": "Letöltések",
+      "showAll": "Összes letöltés megjelenítése",
+      "pause": "Szünet",
+      "resume": "Folytatás",
+      "cancel": "Mégse",
+      "showInFolder": "Megjelenítés mappában",
+      "percent": "{{- percent}}%",
+      "canceled": "Megszakítva",
+      "failed": "Sikertelen",
+      "dismiss": "Bezárás"
+    },
+    "uiPreview": "Felület előnézete: {{- label}}"
   },
   "touchBar": {
     "formatting": "Formázás",
@@ -417,27 +591,161 @@
         "title": "A {{- appName}} továbbra is fut",
         "content": "A {{- appName }} úgy lett beállítva, hogy futva maradjon a rendszertálcán vagy az értesítési területen."
       }
+    },
+    "presence": {
+      "status": "Állapot",
+      "online": "Elérhető",
+      "away": "Távol",
+      "busy": "Elfoglalt",
+      "offline": "Nem elérhető",
+      "disconnected": "Kapcsolat megszakadt — újracsatlakozás...",
+      "signIn": "Bejelentkezés ide: {{- workspace}}",
+      "addWorkspace": "Munkaterület hozzáadása"
     }
   },
   "taskbar": {
     "unreadMessage": "Olvasatlan üzenetek",
     "unreadMention": "Olvasatlan említések",
-    "noUnreadMessage": "Nincs olvasatlan üzenet"
+    "noUnreadMessage": "Nincsenek olvasatlan üzenetek"
   },
   "screenSharing": {
-    "permissionDenied": "Képernyőfelvétel engedély megtagadva",
-    "permissionRequired": "Képernyőfelvétel engedély szükséges a képernyő megosztásához.",
-    "permissionInstructions": "Kérjük, engedélyezze a rendszerbeállításokban, majd próbálja újra.",
-    "title": "Képernyőmegosztás",
+    "permissionDenied": "A képernyő-rögzítési engedély megtagadva",
+    "permissionRequired": "Képernyő-rögzítési engedély szükséges a képernyő megosztásához.",
+    "permissionInstructions": "Engedélyezze a rendszerbeállításokban, és próbálja meg újra.",
+    "permissionAlreadyOnHint": "Már be van kapcsolva? Jelölje ki a Rocket.Chat elemet a listában, távolítsa el a mínusz (−) gombbal, majd lépjen ki a Rocket.Chatből és nyissa meg újra. Ezután ossza meg újra a képernyőjét, és engedélyezze a hozzáférést, amikor a macOS rákérdez.",
+    "title": "Képernyő megosztása",
     "entireScreen": "Teljes képernyő",
-    "applicationWindow": "Alkalmazás ablak",
-    "noScreensFound": "Nem található képernyő",
-    "noWindowsFound": "Nem található ablak",
+    "applicationWindow": "Alkalmazásablak",
+    "noScreensFound": "Nem találhatók képernyők",
+    "noWindowsFound": "Nem találhatók ablakok",
     "cancel": "Mégse",
     "share": "Megosztás"
   },
+  "logging": {
+    "context": {
+      "processTypes": {
+        "main": "Főfolyamat",
+        "renderer": "Megjelenítő folyamat",
+        "preload": "Előtöltő folyamat",
+        "rendererRoot": "Főablak",
+        "webview": "Kiszolgáló webnézete",
+        "videoCall": "Videohívás ablaka"
+      },
+      "components": {
+        "auth": "Hitelesítés",
+        "connection": "Kapcsolat",
+        "notification": "Értesítés",
+        "outlook": "Outlook naptár",
+        "videoCall": "Videohívás",
+        "download": "Letöltés",
+        "spellCheck": "Helyesírás-ellenőrzés",
+        "general": "Általános"
+      },
+      "serverInfo": {
+        "anonymous": "Névtelen kiszolgáló",
+        "local": "Helyi folyamat",
+        "unknown": "Ismeretlen kiszolgáló"
+      }
+    },
+    "status": {
+      "moduleNotAvailable": "A tároló modul nem érhető el a kiszolgáló környezetének leképezésénél",
+      "importFailed": "A tároló importálása nem sikerült"
+    },
+    "errors": {
+      "configurationFailed": "Nem sikerült beállítani az elektronnaplót",
+      "storeUnavailable": "A tároló modul nem érhető el a kiszolgáló környezetének leképezésénél",
+      "webContentsLoggingFailed": "Nem sikerült beállítani a webtartalmak naplózását",
+      "rendererLogFailed": "Nem sikerült naplózni a megjelenítőből",
+      "consoleOverrideFailed": "Nem sikerült felülbírálni a konzol metódusait"
+    },
+    "messages": {
+      "serverContext": "{{- serverNumber}}. kiszolgáló",
+      "logContext": "Naplózási környezet: {{- context}}"
+    }
+  },
+  "logViewer": {
+    "title": "Naplómegjelenítő",
+    "aria": {
+      "logIcon": "Naplómegjelenítő ikon",
+      "entriesCount": "{{count}} naplóbejegyzés megjelenítve"
+    },
+    "fileInfo": {
+      "custom": "Egyéni",
+      "entries": "{{count}} bejegyzés",
+      "entriesOfTotal": "{{count}} / {{total}} bejegyzés",
+      "noEntries": "Nincsenek bejegyzések"
+    },
+    "buttons": {
+      "openLogFile": "Naplófájl megnyitása",
+      "defaultLog": "Alapértelmezett napló",
+      "refresh": "Frissítés",
+      "autoRefresh": "Automatikus frissítés",
+      "stopAutoRefresh": "Automatikus frissítés leállítása",
+      "copy": "Másolás",
+      "save": "Mentés",
+      "clear": "Törlés",
+      "close": "Bezárás",
+      "clearFilters": "Szűrők törlése"
+    },
+    "controls": {
+      "showContext": "Környezet megjelenítése",
+      "autoScrollToTop": "Automatikus görgetés a tetejére"
+    },
+    "placeholders": {
+      "loadAmount": "Betöltés mennyisége",
+      "searchLogs": "Naplók keresése…",
+      "level": "Szint",
+      "context": "Környezet",
+      "exchangeDebug": "Exchange hibakeresési szűrő"
+    },
+    "filters": {
+      "entryLimit": {
+        "last100": "Utolsó 100 bejegyzés",
+        "last500": "Utolsó 500 bejegyzés",
+        "last1000": "Utolsó 1000 bejegyzés",
+        "last5000": "Utolsó 5000 bejegyzés",
+        "all": "Összes bejegyzés"
+      },
+      "level": {
+        "all": "Összes szint",
+        "debug": "Hibakeresés",
+        "info": "Információ",
+        "warn": "Figyelmeztetés",
+        "error": "Hiba",
+        "verbose": "Részletes"
+      },
+      "context": {
+        "all": "Összes környezet",
+        "main": "Főfolyamat",
+        "renderer": "Megjelenítő",
+        "webview": "Webnézet",
+        "videocall": "Videohívás",
+        "outlook": "Outlook naptár",
+        "auth": "Hitelesítés",
+        "updates": "Frissítések",
+        "notifications": "Értesítések",
+        "servers": "Kiszolgálók",
+        "ipc": "IPC-kommunikáció"
+      },
+      "exchangeDebug": {
+        "all": "Összes napló",
+        "success": "Csak sikeresek",
+        "failure": "Csak sikertelenek",
+        "ntlmFlow": "NTLM hitelesítés",
+        "exchangeComm": "Exchange kommunikáció",
+        "sslCerts": "SSL- vagy tanúsítványproblémák",
+        "networkErrors": "Hálózati problémák",
+        "successFactors": "Sikertényezők",
+        "outlookCalendar": "Outlook naptár"
+      }
+    },
+    "messages": {
+      "noLogsFound": "Nem találhatók naplók",
+      "adjustFilters": "Próbálja meg beállítani a szűrőket, vagy frissítse a naplókat"
+    }
+  },
   "serverInfo": {
-    "title": "Kiszolgáló információ",
+    "title": "Kiszolgálóinformációk",
     "urlLabel": "URL:",
     "versionLabel": "Verzió:",
     "unknown": "Ismeretlen",
@@ -445,11 +753,11 @@
     "supportedVersionsTitle": "Támogatott verziók",
     "statusLabel": "Állapot:",
     "status": {
-      "loading": "Betöltés...",
-      "error": "Betöltés sikertelen",
+      "loading": "Betöltés…",
+      "error": "Nem sikerült betölteni",
       "loaded": "Betöltve",
-      "idle": "Tétlen",
-      "from": "forrás: {{source}}"
+      "idle": "Üresjárat",
+      "from": "innen: {{source}}"
     },
     "supported": {
       "unknown": "Ismeretlen",
@@ -459,7 +767,21 @@
     },
     "expiration": {
       "label": "Lejárat:",
-      "expiresOn": "Lejár: {{date}}"
-    }
+      "expiresOn": "Lejár ekkor: {{date}}",
+      "today": "Ma lejár",
+      "inDays_one": "{{count}} nap múlva lejár",
+      "inDays_other": "{{count}} nap múlva lejár",
+      "expired": "Lejárt"
+    },
+    "supportedLabel": "Támogatott:",
+    "timestampLabel": "Időbélyeg:",
+    "exceptionsLabel": "Kivételek:",
+    "exceptionVersionsLabel": "Kivételverziók:",
+    "exceptionExpires": "Lejár: {{date}}",
+    "moreExceptions": "... és még {{count}}",
+    "noExceptions": "Nincsenek beállított verziókivételek"
+  },
+  "notifications": {
+    "reply": "Válasz"
   }
 }

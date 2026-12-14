@@ -1,30 +1,36 @@
+import type { FoundInPageEvent } from 'electron';
 import { ipcRenderer } from 'electron';
 import { useRef, useEffect, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import type { Dispatch } from 'redux';
 
-import { SERVER_DOCUMENT_VIEWER_OPEN_URL } from '../../../servers/actions';
+import { isConferencePageUrl } from '../../../servers/common';
+import type { ServerFailure } from '../../../servers/common';
+import { listen } from '../../../store';
 import type { RootAction } from '../../../store/actions';
 import {
   LOADING_ERROR_VIEW_RELOAD_SERVER_CLICKED,
+  MENU_BAR_FIND_IN_PAGE_CLICKED,
   WEBVIEW_ATTACHED,
   WEBVIEW_READY,
 } from '../../actions';
-import DocumentViewer from './DocumentViewer';
+import { getServerPanelId, getServerTabId } from '../utils/getServerDomId';
 import ErrorView from './ErrorView';
+import { FindInPageBar } from './FindInPageBar';
 import UnsupportedServer from './UnsupportedServer';
-import { DocumentViewerWrapper, StyledWebView, Wrapper } from './styles';
+import { StyledWebView, Wrapper } from './styles';
 
 type ServerPaneProps = {
   lastPath: string | undefined;
   serverUrl: string;
   isSelected: boolean;
   isFailed: boolean;
+  failure?: ServerFailure;
   isSupported: boolean | undefined;
   supportedVersionsFetchState?: 'idle' | 'loading' | 'success' | 'error';
   title: string | undefined;
-  documentViewerOpenUrl: string | undefined;
   userLoggedIn?: boolean;
+  isTabPanel?: boolean;
 };
 
 export const ServerPane = ({
@@ -32,17 +38,25 @@ export const ServerPane = ({
   serverUrl,
   isSelected,
   isFailed,
+  failure,
   isSupported,
   supportedVersionsFetchState,
-  documentViewerOpenUrl,
   userLoggedIn,
+  isTabPanel = false,
 }: ServerPaneProps) => {
   const dispatch = useDispatch<Dispatch<RootAction>>();
 
-  const [documentViewerActive, setDocumentViewerActive] = useState(false);
-
   const webviewRef =
     useRef<ReturnType<(typeof document)['createElement']>>(null);
+  const findInputRef = useRef<HTMLInputElement>(null);
+
+  const [isFindBarOpen, setIsFindBarOpen] = useState(false);
+  const [findQuery, setFindQuery] = useState('');
+  const [findResult, setFindResult] = useState({
+    activeMatchOrdinal: 0,
+    matches: 0,
+  });
+  const [focusRequest, setFocusRequest] = useState(0);
 
   useEffect(() => {
     const webview = webviewRef.current;
@@ -51,7 +65,7 @@ export const ServerPane = ({
     }
 
     const handleWindowFocus = (): void => {
-      if (!isSelected || isFailed) {
+      if (!isSelected || isFailed || isFindBarOpen) {
         return;
       }
 
@@ -63,7 +77,7 @@ export const ServerPane = ({
     return () => {
       window.removeEventListener('focus', handleWindowFocus);
     };
-  }, [isFailed, isSelected, serverUrl]);
+  }, [isFailed, isSelected, isFindBarOpen, serverUrl]);
 
   useEffect(() => {
     const webview = webviewRef.current;
@@ -145,22 +159,12 @@ export const ServerPane = ({
     const shouldLoad = isSelected || userLoggedIn !== false;
 
     if (!webview.src && shouldLoad) {
-      webview.src = lastPath || serverUrl;
+      webview.src =
+        lastPath && !isConferencePageUrl(lastPath, serverUrl)
+          ? lastPath
+          : serverUrl;
     }
   }, [lastPath, serverUrl, isSelected, userLoggedIn]);
-
-  useEffect(() => {
-    const webview = webviewRef.current;
-    if (!webview) {
-      return;
-    }
-
-    if (isSelected && documentViewerOpenUrl && documentViewerOpenUrl !== '') {
-      setDocumentViewerActive(true);
-    } else {
-      setDocumentViewerActive(false);
-    }
-  }, [documentViewerOpenUrl, isSelected]);
 
   const handleReload = (): void => {
     dispatch({
@@ -178,20 +182,18 @@ export const ServerPane = ({
     } else {
       webview?.blur();
     }
-    // setDocumentViewerActive(true);
   }, [isSelected]);
-
-  const closeDocumentViewer = () => {
-    dispatch({
-      type: SERVER_DOCUMENT_VIEWER_OPEN_URL,
-      payload: { server: serverUrl, documentUrl: '' },
-    });
-    setDocumentViewerActive(false);
-  };
 
   useEffect(() => {
     const handleOnline = () => {
       ipcRenderer.invoke('refresh-supported-versions', serverUrl);
+
+      if (isFailed) {
+        dispatch({
+          type: LOADING_ERROR_VIEW_RELOAD_SERVER_CLICKED,
+          payload: { url: serverUrl },
+        });
+      }
     };
 
     window.addEventListener('online', handleOnline);
@@ -199,29 +201,186 @@ export const ServerPane = ({
     return () => {
       window.removeEventListener('online', handleOnline);
     };
-  }, [serverUrl]);
+  }, [dispatch, isFailed, serverUrl]);
+
+  const closeFindBar = (restoreFocus = true): void => {
+    const webview = webviewRef.current;
+    try {
+      webview?.stopFindInPage('clearSelection');
+    } catch {
+      // webview may not be attached; nothing to clear
+    }
+    setIsFindBarOpen(false);
+    setFindQuery('');
+    setFindResult({ activeMatchOrdinal: 0, matches: 0 });
+    if (restoreFocus) {
+      webview?.focus();
+    }
+  };
+
+  useEffect(() => {
+    const unsubscribe = listen(MENU_BAR_FIND_IN_PAGE_CLICKED, () => {
+      if (!isSelected || isFailed) {
+        return;
+      }
+
+      setIsFindBarOpen(true);
+      setFocusRequest((n) => n + 1);
+    });
+
+    return unsubscribe;
+  }, [isSelected, isFailed]);
+
+  useEffect(() => {
+    if (!isFindBarOpen) {
+      return;
+    }
+
+    const input = findInputRef.current;
+    input?.focus();
+    input?.select();
+
+    const rafId = requestAnimationFrame(() => {
+      if (document.activeElement !== input) {
+        input?.focus();
+        input?.select();
+      }
+    });
+
+    return () => {
+      cancelAnimationFrame(rafId);
+    };
+  }, [isFindBarOpen, focusRequest]);
+
+  useEffect(() => {
+    if (!isSelected && isFindBarOpen) {
+      closeFindBar(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSelected]);
+
+  useEffect(
+    () => () => {
+      const webview = webviewRef.current;
+      try {
+        webview?.stopFindInPage('clearSelection');
+      } catch {
+        // webview may not be attached; nothing to clear
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (!isFindBarOpen) {
+      return;
+    }
+
+    const webview = webviewRef.current;
+    if (!webview) {
+      return;
+    }
+
+    try {
+      if (findQuery.length > 0) {
+        webview.findInPage(findQuery, { findNext: true });
+      } else {
+        webview.stopFindInPage('clearSelection');
+        setFindResult({ activeMatchOrdinal: 0, matches: 0 });
+      }
+    } catch {
+      // webview may not be attached yet
+    }
+  }, [findQuery, isFindBarOpen]);
+
+  useEffect(() => {
+    if (!isFindBarOpen) {
+      return;
+    }
+
+    const webview = webviewRef.current;
+    if (!webview) {
+      return;
+    }
+
+    const handleFoundInPage = (event: FoundInPageEvent): void => {
+      setFindResult({
+        activeMatchOrdinal: event.result.activeMatchOrdinal,
+        matches: event.result.matches,
+      });
+    };
+
+    webview.addEventListener('found-in-page', handleFoundInPage);
+
+    return () => {
+      webview.removeEventListener('found-in-page', handleFoundInPage);
+    };
+  }, [isFindBarOpen]);
+
+  const handleFindNext = (): void => {
+    const webview = webviewRef.current;
+    if (!webview || findQuery.length === 0) {
+      return;
+    }
+    try {
+      webview.findInPage(findQuery, { forward: true, findNext: false });
+    } catch {
+      // webview may not be attached yet
+    }
+  };
+
+  const handleFindPrevious = (): void => {
+    const webview = webviewRef.current;
+    if (!webview || findQuery.length === 0) {
+      return;
+    }
+    try {
+      webview.findInPage(findQuery, { forward: false, findNext: false });
+    } catch {
+      // webview may not be attached yet
+    }
+  };
 
   return (
-    <Wrapper isVisible={isSelected}>
+    <Wrapper
+      isVisible={isSelected}
+      {...(isTabPanel && {
+        'id': getServerPanelId(serverUrl),
+        'role': 'tabpanel',
+        'aria-labelledby': getServerTabId(serverUrl),
+        'hidden': !isSelected,
+      })}
+    >
       <StyledWebView
         ref={webviewRef}
         isFailed={isFailed}
         partition={`persist:${serverUrl}`}
         {...({ allowpopups: 'allowpopups' } as any)}
       />{' '}
-      <DocumentViewerWrapper isVisible={documentViewerActive}>
-        <DocumentViewer
-          url={documentViewerOpenUrl || ''}
-          partition={`persist:${serverUrl}`}
-          closeDocumentViewer={closeDocumentViewer}
-        />
-      </DocumentViewerWrapper>
       <UnsupportedServer
         isSupported={isSupported}
         fetchState={supportedVersionsFetchState}
         instanceDomain={new URL(serverUrl).hostname}
+        serverUrl={serverUrl}
       />
-      <ErrorView isFailed={isFailed} onReload={handleReload} />
+      <ErrorView
+        isFailed={isFailed}
+        serverUrl={serverUrl}
+        failure={failure}
+        onReload={handleReload}
+      />
+      {isFindBarOpen && !isFailed && (
+        <FindInPageBar
+          query={findQuery}
+          onQueryChange={setFindQuery}
+          activeMatchOrdinal={findResult.activeMatchOrdinal}
+          matches={findResult.matches}
+          onNext={handleFindNext}
+          onPrevious={handleFindPrevious}
+          onClose={() => closeFindBar()}
+          inputRef={findInputRef}
+        />
+      )}
     </Wrapper>
   );
 };

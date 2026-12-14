@@ -1,6 +1,18 @@
 {
+  "documentViewer": {
+    "title": {
+      "pdf": "Visualizzatore PDF",
+      "markdown": "Visualizzatore Markdown"
+    },
+    "windowTitle": "Documento",
+    "back": "Indietro"
+  },
   "settings": {
     "options": {
+      "resetWindowBounds": {
+        "title": "Ripristina dimensioni e posizioni delle finestre",
+        "description": "Dimentica dove erano posizionate l’app e le sue finestre. Ogni finestra si aprirà alla dimensione predefinita, centrata, la prossima volta che verrà mostrata."
+      },
       "transparentWindow": {
         "title": "Effetto finestra trasparente",
         "description": "Abilita l'effetto nativo di vibrazione/trasparenza per la finestra. Richiede il riavvio per applicare."
@@ -11,8 +23,88 @@
         "auto": "Segui sistema",
         "light": "Chiaro",
         "dark": "Scuro"
+      },
+      "trayIconUnreadCounter": {
+        "title": "Contatore dei non letti nell'icona della barra di sistema",
+        "titleDarwin": "Indicatore dei non letti nell'icona della barra dei menu",
+        "description": "Mostra il badge dei messaggi non letti sull'icona al posto del tuo stato di presenza."
+      },
+      "menuBarUnreadCount": {
+        "title": "Numero di non letti nella barra dei menu",
+        "description": "Mostra il numero di menzioni non lette accanto all'icona della barra dei menu."
+      },
+      "uiPreview": {
+        "title": "Carica una build dell'interfaccia web",
+        "description": "Esegue una build del client web di Rocket.Chat al posto dell'interfaccia di un workspace, mantenendo la tua sessione. Aggiungi \"develop\" o il numero di una PR di Rocket.Chat (entrambi scaricati da ghcr.io), oppure l'URL di un bundle servito, poi applicalo a un workspace. Aggiornare una voce cerca una build più recente e ricarica i workspace che la usano.",
+        "placeholder": "develop, 42364 o http://127.0.0.1:4173/",
+        "add": "Aggiungi",
+        "adding": "Verifica dell'esistenza della build…",
+        "applyTo": "Applica a",
+        "apply": "Applica",
+        "refresh": "Cerca una build più recente",
+        "refreshing": "Ricerca di una build più recente…",
+        "current": "È già la build più recente.",
+        "updated": "Aggiornata alla build più recente.",
+        "remove": "Rimuovi dall'elenco",
+        "builtAt": "creata il {{- date}}",
+        "activeOn": "Attiva su {{- workspaces}}",
+        "restore": "Ripristina l'interfaccia del server",
+        "active": "Attiva su questo workspace: {{- label}}",
+        "loading": "Download e applicazione in corso…",
+        "failed": "Impossibile caricare: {{- message}}",
+        "cancelled": "Annullato.",
+        "inactive": "In uso l'interfaccia del server.",
+        "pullRequestState": {
+          "open": "Aperta",
+          "draft": "Bozza",
+          "merged": "Unita",
+          "closed": "Chiusa"
+        }
       }
+    },
+    "sections": {
+      "uiPreview": "Anteprima dell'interfaccia web"
     }
+  },
+  "tabBar": {
+    "workspaces": "Aree di lavoro",
+    "addWorkspace": "Aggiungi area di lavoro",
+    "unreadMessage_one": "{{- count}} messaggio",
+    "unreadMessage_many": "{{- count}} di messaggi",
+    "unreadMessage_other": "{{- count}} messaggi",
+    "unreadMessages": "Messaggi non letti",
+    "meatballMenu": "Menu dell'applicazione",
+    "update": {
+      "available": "Aggiornamento",
+      "updating": "Aggiornamento…",
+      "percent": "{{- percent}}%",
+      "restart": "Riavvia per aggiornare",
+      "tooltip": "È disponibile una nuova versione dell'app desktop, fai clic per i dettagli",
+      "checking": "Ricerca aggiornamenti…",
+      "upToDate": "Sei aggiornato",
+      "upToDateTooltip": "{{- version}} è l'ultima versione",
+      "checkFailed": "Impossibile verificare gli aggiornamenti"
+    },
+    "windowControls": {
+      "minimize": "Riduci a icona",
+      "maximize": "Ingrandisci",
+      "restore": "Ripristina",
+      "close": "Chiudi"
+    },
+    "downloads": {
+      "tooltip": "Scaricamento file in corso, fai clic per i dettagli",
+      "title": "Download",
+      "showAll": "Mostra tutti i download",
+      "pause": "Pausa",
+      "resume": "Riprendi",
+      "cancel": "Annulla",
+      "showInFolder": "Mostra in cartella",
+      "percent": "{{- percent}}%",
+      "canceled": "Annullato",
+      "failed": "Non riuscito",
+      "dismiss": "Chiudi"
+    },
+    "uiPreview": "Anteprima dell'interfaccia: {{- label}}"
   },
   "serverInfo": {
     "title": "Informazioni sul Server",
@@ -37,7 +129,83 @@
     },
     "expiration": {
       "label": "Scadenza:",
-      "expiresOn": "Scade il {{date}}"
+      "expiresOn": "Scade il {{date}}",
+      "today": "Scade oggi",
+      "inDays_one": "Scade tra {{count}} giorno",
+      "inDays_many": "Scade tra {{count}} di giorni",
+      "inDays_other": "Scade tra {{count}} giorni",
+      "expired": "Scaduto"
+    },
+    "supportedLabel": "Supportato:",
+    "timestampLabel": "Timestamp:",
+    "exceptionsLabel": "Eccezioni:",
+    "exceptionVersionsLabel": "Versioni in eccezione:",
+    "exceptionExpires": "Scade: {{date}}",
+    "moreExceptions": "... e altre {{count}}",
+    "noExceptions": "Nessuna eccezione di versione configurata"
+  },
+  "menus": {
+    "simulateDisconnected": "Simula disconnessione",
+    "findInPage": "&Trova…",
+    "resetWindowBounds": "Ripristina dimensioni e posizioni delle finestre",
+    "restoreServerUi": "Ripristina l'interfaccia del server",
+    "enableContextMenu": "Menu contestuale"
+  },
+  "sidebar": {
+    "item": {
+      "updateUiPreview": "Aggiorna anteprima dell'interfaccia"
     }
+  },
+  "tray": {
+    "presence": {
+      "status": "Stato",
+      "online": "Online",
+      "away": "Assente",
+      "busy": "Occupato",
+      "offline": "Offline",
+      "disconnected": "Disconnesso — tentativo di riconnessione...",
+      "signIn": "Accedi a {{- workspace}}",
+      "addWorkspace": "Aggiungi area di lavoro"
+    }
+  },
+  "findInPage": {
+    "placeholder": "Trova nella pagina",
+    "matchCount": "{{current}} di {{total}}",
+    "noMatches": "Nessuna corrispondenza",
+    "previous": "Corrispondenza precedente",
+    "next": "Corrispondenza successiva",
+    "close": "Chiudi"
+  },
+  "dialog": {
+    "transparencyRestart": {
+      "title": "Riavvio necessario",
+      "message": "Rocket.Chat deve essere riavviato per modificare la trasparenza della finestra. Riavviare ora? Annullando verrà ripristinata l'impostazione precedente.",
+      "restartNow": "Riavvia ora",
+      "cancel": "Annulla"
+    },
+    "uiOverride": {
+      "title": "Carica anteprima dell'interfaccia",
+      "message": "Caricare un'interfaccia web diversa per \"{{- host}}\"?",
+      "detail": "L'interfaccia verrà caricata da {{- bundle}} e verrà eseguita con la tua sessione su questo server. Continua solo se ti fidi di questa build. Usa View > Ripristina l'interfaccia del server o riavvia l'app per tornare indietro.",
+      "load": "Carica interfaccia",
+      "cancel": "Annulla",
+      "developerModeRequired": "Attiva Help > Developer Mode per caricare anteprime dell'interfaccia.",
+      "failed": "Impossibile caricare l'anteprima dell'interfaccia."
+    }
+  },
+  "loadingError": {
+    "cause": {
+      "loadFailed": "Lo spazio di lavoro non è stato caricato ({{error}}).",
+      "unresponsive": "La pagina dello spazio di lavoro ha smesso di rispondere.",
+      "stuck": "La pagina dello spazio di lavoro non ha finito di caricarsi: {{reason}}.",
+      "rendererGone": "La pagina dello spazio di lavoro si è chiusa in modo imprevisto ({{reason}})."
+    },
+    "copyDetails": "Copia i dettagli dell'errore",
+    "copied": "Copiato",
+    "showDetails": "Mostra dettagli",
+    "hideDetails": "Nascondi dettagli"
+  },
+  "notifications": {
+    "reply": "Rispondi"
   }
 }

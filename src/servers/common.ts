@@ -1,6 +1,46 @@
 import type { OutlookCredentials } from '../outlookCalendar/type';
 import type { SupportedVersions } from './supportedVersions/types';
 
+export type UserPresence = 'online' | 'away' | 'busy' | 'offline';
+
+export type MediaCaptureState = {
+  camera: boolean;
+  microphone: boolean;
+  screen: boolean;
+};
+
+export type MediaCaptureSource = 'workspace' | 'videoCall';
+
+export type ServerFailureKind =
+  | 'load-failed'
+  | 'unresponsive'
+  | 'stuck'
+  | 'renderer-gone';
+
+/** Why the server view shows the failure view, kept for the user to read and copy. */
+export type ServerFailure = {
+  kind: ServerFailureKind;
+  /** ISO time of the failure. */
+  at: string;
+  /**
+   * ISO time of the first failure since the page last loaded, when it is
+   * earlier than `at`. The automatic reloads keep failing in the meantime.
+   */
+  since?: string;
+  /** Chromium net error code, for `load-failed`. */
+  errorCode?: number;
+  /** Chromium net error name, for `load-failed`. */
+  errorDescription?: string;
+  /** The URL that did not load, without its query string or fragment. */
+  url?: string;
+  /** Why navigation got stuck, or why the renderer is gone. */
+  reason?: string;
+  /** Exit code of the renderer, for `renderer-gone`. */
+  exitCode?: number;
+  /** Directory that holds the app's log files. */
+  logsPath?: string;
+};
+
 export type Server = {
   url: string;
   title?: string;
@@ -15,8 +55,10 @@ export type Server = {
   customTheme?: string;
   lastPath?: string;
   failed?: boolean;
+  failure?: ServerFailure;
   webContentsId?: number;
   userLoggedIn?: boolean;
+  userRoles?: string[];
   gitCommitHash?: string;
   allowedRedirects?: string[];
   outlookCredentials?: OutlookCredentials;
@@ -28,7 +70,43 @@ export type Server = {
   supportedVersionsFetchState?: 'idle' | 'loading' | 'success' | 'error';
   expirationMessageLastTimeShown?: Date;
   supportedVersionsValidatedAt?: Date;
-  documentViewerOpenUrl?: string;
+  /** Label of the web UI preview loaded in place of the server's UI, if any. */
+  uiPreview?: string;
+  /** Settings input of that preview, which keys its UI preview history entry. */
+  uiPreviewSource?: string;
+  presence?: UserPresence;
+  presenceStatusText?: string;
+  presenceConnection?: 'connected' | 'connecting' | 'disconnected';
+  presenceSupported?: boolean;
+  presenceStatusExpiresAt?: string;
+  presenceAvailableStatuses?: UserPresence[];
+  presenceCustomStatuses?: { id: string; name: string; status: UserPresence }[];
+  isAudible?: boolean;
+  isAudioMuted?: boolean;
+  mediaCapture?: Partial<Record<MediaCaptureSource, MediaCaptureState>>;
+};
+
+// Conference pages host a call and are built to run in their own window; a
+// server view restored onto one has no way back to the app.
+export const isConferencePageUrl = (
+  pageUrl: string,
+  serverUrl: Server['url']
+): boolean => {
+  try {
+    const page = new URL(pageUrl);
+    const server = new URL(serverUrl);
+    if (page.origin !== server.origin) {
+      return false;
+    }
+    const { pathname } = page;
+    const basePath = server.pathname.replace(/\/?$/, '/');
+    return (
+      pathname.startsWith(basePath) &&
+      /^conference(\/|$)/.test(pathname.slice(basePath.length))
+    );
+  } catch {
+    return false;
+  }
 };
 
 export const enum ServerUrlResolutionStatus {

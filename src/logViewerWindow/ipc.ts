@@ -1,21 +1,79 @@
 import fs, { createWriteStream } from 'fs';
 import path from 'path';
-import { promisify } from 'util';
 
 import archiver from 'archiver';
 import type { Event } from 'electron';
-import { app, BrowserWindow, screen, dialog } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  screen,
+  dialog,
+  shell,
+  nativeTheme,
+} from 'electron';
+import i18next from 'i18next';
 
 import { packageJsonInformation } from '../app/main/app';
 import { handle } from '../ipc/main';
+import { getHost } from '../logging/context';
+import { dispatch, select } from '../store';
+import type { RootState } from '../store/rootReducer';
+import { LOG_VIEWER_WINDOW_OPEN_STATE_CHANGED } from '../ui/actions';
 import { getRootWindow } from '../ui/main/rootWindow';
-import { WINDOW_SIZE_MULTIPLIER } from './constants';
+import { watchWindowControls } from '../ui/main/secondaryWindowControls';
+import { focusSecondaryWindow } from '../ui/main/secondaryWindowFocus';
+import {
+  getSavedWindowBounds,
+  onWindowBoundsReset,
+  watchWindowBounds,
+} from '../ui/main/secondaryWindowState';
+import {
+  isRecreatingSecondaryWindow,
+  watchSecondaryWindowTransparency,
+} from '../ui/main/secondaryWindowTransparency';
+import { getRootWindowAppearanceOptions } from '../ui/main/windowAppearance';
+import {
+  NOT_FULL_SCREENABLE,
+  getTitleBarOptions,
+} from '../ui/windowChrome/appearance';
+import {
+  WINDOW_DEFAULT_HEIGHT,
+  WINDOW_DEFAULT_WIDTH,
+  WINDOW_MIN_HEIGHT,
+  WINDOW_MIN_WIDTH,
+} from './constants';
 
-const readFile = promisify(fs.readFile);
-const writeFile = promisify(fs.writeFile);
+const t = i18next.t.bind(i18next);
+
+const isMac = process.platform === 'darwin';
+
+const { readFile, writeFile, mkdir, stat } = fs.promises;
+
+const pathExists = async (targetPath: string): Promise<boolean> => {
+  try {
+    await stat(targetPath);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return false;
+    }
+    throw error;
+  }
+};
 
 let logViewerWindow: BrowserWindow | null = null;
 const allowedLogPaths = new Set<string>();
+
+/**
+ * Set once quitting starts. The window's `closed` handler fires both when the
+ * reader closes it and when the app tears its windows down on quit; without this
+ * the quit path would record "closed" and defeat restoring it next launch.
+ */
+let isAppQuitting = false;
+
+const selectIsTransparencyEnabled = ({
+  isTransparentWindowEnabled,
+}: RootState): boolean => isTransparentWindowEnabled;
 
 const getLogFilePath = (): string => {
   const logsPath = app.getPath('logs');
@@ -43,9 +101,56 @@ const validateLogFilePath = (
   return { valid: true };
 };
 
-const LOG_ENTRY_REGEX = /^\[([^\]]+)\] \[([^\]]+)\]/;
+type AuthorizedLogPathResult =
+  | { ok: true; logPath: string }
+  | { ok: false; error: string };
 
-const getLastNEntries = (
+/**
+ * Resolves the default log path, or an absolute `.log`/`.txt` path that is
+ * either the default or was previously picked through the file dialog.
+ */
+const resolveAuthorizedLogPath = (
+  filePath?: string
+): AuthorizedLogPathResult => {
+  if (!filePath) {
+    return { ok: true, logPath: getLogFilePath() };
+  }
+
+  const validation = validateLogFilePath(filePath);
+  if (!validation.valid) {
+    return { ok: false, error: validation.error ?? 'Invalid log file path' };
+  }
+
+  const normalizedPath = path.normalize(filePath);
+  const defaultLogPath = path.normalize(getLogFilePath());
+  if (
+    normalizedPath !== defaultLogPath &&
+    !allowedLogPaths.has(normalizedPath)
+  ) {
+    return {
+      ok: false,
+      error:
+        'Log file not authorized. Please select it via the file dialog first.',
+    };
+  }
+
+  return { ok: true, logPath: normalizedPath };
+};
+
+const LOG_ENTRY_REGEX = /^\[([^\]]+)\]\s+\[([^\]]+)\]/;
+
+export const countLogEntries = (content: string): number => {
+  const lines = content.split(/\r?\n/);
+  let count = 0;
+  lines.forEach((line) => {
+    if (LOG_ENTRY_REGEX.test(line)) {
+      count += 1;
+    }
+  });
+  return count;
+};
+
+export const getLastNEntries = (
   content: string,
   limit: number
 ): { content: string; totalEntries: number } => {
@@ -53,7 +158,7 @@ const getLastNEntries = (
     return { content: '', totalEntries: 0 };
   }
 
-  const lines = content.split('\n');
+  const lines = content.split(/\r?\n/);
   const entryStartIndices: number[] = [];
 
   lines.forEach((line, index) => {
@@ -77,12 +182,34 @@ const getLastNEntries = (
   };
 };
 
-export const openLogViewerWindow = async (): Promise<void> => {
-  if (logViewerWindow && !logViewerWindow.isDestroyed()) {
-    logViewerWindow.focus();
-    return;
+const NEWLINE_BYTE = 0x0a;
+
+export const trimBufferToLastNewline = (
+  buf: Buffer
+): { consumed: Buffer; bytesConsumed: number } => {
+  const lastNewlineIndex = buf.lastIndexOf(NEWLINE_BYTE);
+
+  if (lastNewlineIndex === -1) {
+    return { consumed: Buffer.alloc(0), bytesConsumed: 0 };
   }
 
+  const bytesConsumed = lastNewlineIndex + 1;
+  return { consumed: buf.subarray(0, bytesConsumed), bytesConsumed };
+};
+
+/** Set while a window is being built; see `createLogViewerWindow`. */
+let pendingCreation: Promise<void> | null = null;
+
+/**
+ * Centred on the display nearest the main window, sized to the fixed default
+ * but never larger than the work area of the display it opens on.
+ */
+const getDefaultBounds = async (): Promise<{
+  width: number;
+  height: number;
+  x: number;
+  y: number;
+}> => {
   const mainWindow = await getRootWindow();
   const winBounds = await mainWindow.getNormalBounds();
 
@@ -96,11 +223,10 @@ export const openLogViewerWindow = async (): Promise<void> => {
     y: centeredWindowPosition.y,
   });
 
-  const width = Math.round(
-    actualScreen.workAreaSize.width * WINDOW_SIZE_MULTIPLIER
-  );
-  const height = Math.round(
-    actualScreen.workAreaSize.height * WINDOW_SIZE_MULTIPLIER
+  const width = Math.min(actualScreen.workAreaSize.width, WINDOW_DEFAULT_WIDTH);
+  const height = Math.min(
+    actualScreen.workAreaSize.height,
+    WINDOW_DEFAULT_HEIGHT
   );
   const x = Math.round(
     (actualScreen.workArea.width - width) / 2 + actualScreen.workArea.x
@@ -109,12 +235,36 @@ export const openLogViewerWindow = async (): Promise<void> => {
     (actualScreen.workArea.height - height) / 2 + actualScreen.workArea.y
   );
 
+  return { width, height, x, y };
+};
+
+const buildLogViewerWindow = async (focusOnShow: boolean): Promise<void> => {
+  const { width, height, x, y } = await getDefaultBounds();
+
+  // Where the reader last left this window, falling back to centred on the
+  // display nearest the main window.
+  const savedBounds = getSavedWindowBounds('logViewer');
+
+  // Native appearance and the renderer must agree on the first paint.
+  const isTransparencyEnabled = isMac && select(selectIsTransparencyEnabled);
+
   logViewerWindow = new BrowserWindow({
-    width,
-    height,
-    x,
-    y,
+    ...(savedBounds ?? { width, height, x, y }),
+    minWidth: WINDOW_MIN_WIDTH,
+    minHeight: WINDOW_MIN_HEIGHT,
     title: 'Log Viewer - Rocket.Chat',
+    // The toolbar doubles as the title bar wherever the platform allows it, so
+    // the window shows one header instead of a native title bar stacked on an
+    // in-app one.
+    ...getTitleBarOptions(),
+    ...NOT_FULL_SCREENABLE,
+    ...(isMac
+      ? getRootWindowAppearanceOptions({
+          platform: process.platform,
+          isTransparentWindowEnabled: isTransparencyEnabled,
+          shouldUseDarkColors: nativeTheme.shouldUseDarkColors,
+        })
+      : {}),
     webPreferences: {
       nodeIntegration: true,
       contextIsolation: false,
@@ -123,18 +273,34 @@ export const openLogViewerWindow = async (): Promise<void> => {
   });
 
   logViewerWindow.loadFile(
-    path.join(app.getAppPath(), 'app/log-viewer-window.html')
+    path.join(app.getAppPath(), 'app/log-viewer-window.html'),
+    { query: { transparent: String(isTransparencyEnabled) } }
   );
 
   logViewerWindow.once('ready-to-show', () => {
     logViewerWindow?.setTitle(
-      `Log Viewer - ${packageJsonInformation.productName}`
+      `${t('logViewer.title')} - ${packageJsonInformation.productName}`
     );
-    logViewerWindow?.show();
+    if (focusOnShow) {
+      logViewerWindow?.show();
+      return;
+    }
+    // Restored at launch: show it without stealing focus from the main window.
+    logViewerWindow?.showInactive();
   });
 
+  dispatch({ type: LOG_VIEWER_WINDOW_OPEN_STATE_CHANGED, payload: true });
+
+  const openedWindow = logViewerWindow;
   logViewerWindow.on('closed', () => {
     logViewerWindow = null;
+    allowedLogPaths.clear();
+    if (!isAppQuitting && !isRecreatingSecondaryWindow(openedWindow)) {
+      dispatch({
+        type: LOG_VIEWER_WINDOW_OPEN_STATE_CHANGED,
+        payload: false,
+      });
+    }
   });
 
   logViewerWindow.webContents.on(
@@ -146,12 +312,69 @@ export const openLogViewerWindow = async (): Promise<void> => {
     }
   );
 
+  watchWindowBounds('logViewer', logViewerWindow);
+  watchWindowControls(logViewerWindow);
+
   logViewerWindow.webContents.setWindowOpenHandler(() => {
     return { action: 'deny' };
   });
 };
 
+/**
+ * Opens the window, or focuses the one already open.
+ *
+ * Building one awaits the main window before the module variable is assigned,
+ * so two opens arriving in that gap would each build a window and the second
+ * would orphan the first — visible, untracked, and impossible to close from its
+ * own channel. Every caller comes through here, so only one is ever in flight.
+ */
+const createLogViewerWindow = async (focusOnShow: boolean): Promise<void> => {
+  if (pendingCreation) await pendingCreation;
+
+  if (logViewerWindow && !logViewerWindow.isDestroyed()) {
+    focusSecondaryWindow(logViewerWindow);
+    return;
+  }
+
+  pendingCreation = buildLogViewerWindow(focusOnShow).finally(() => {
+    pendingCreation = null;
+  });
+  await pendingCreation;
+};
+
+export const openLogViewerWindow = (): Promise<void> =>
+  createLogViewerWindow(true);
+
+/**
+ * Reopens the window at launch when it was open at shutdown, without taking
+ * focus from the main window.
+ */
+export const restoreLogViewerWindow = async (): Promise<void> => {
+  if (
+    !select(({ isLogViewerWindowOpen }: RootState) => isLogViewerWindowOpen)
+  ) {
+    return;
+  }
+  await createLogViewerWindow(false);
+};
+
 export const startLogViewerWindowHandler = (): void => {
+  app.on('before-quit', () => {
+    isAppQuitting = true;
+  });
+
+  watchSecondaryWindowTransparency({
+    getWindow: () => logViewerWindow,
+    reopen: () => createLogViewerWindow(false),
+    isQuitting: () => isAppQuitting,
+    waitForCreation: () => pendingCreation,
+  });
+
+  onWindowBoundsReset('logViewer', async () => {
+    if (!logViewerWindow || logViewerWindow.isDestroyed()) return;
+    logViewerWindow.setBounds(await getDefaultBounds());
+  });
+
   handle('log-viewer-window/open-window', openLogViewerWindow);
 
   handle('log-viewer-window/close-requested', async () => {
@@ -165,10 +388,13 @@ export const startLogViewerWindowHandler = (): void => {
       }
 
       const result = await dialog.showOpenDialog(logViewerWindow, {
-        title: 'Select Log File',
+        title: t('dialog.selectLogFile.title'),
         filters: [
-          { name: 'Log Files', extensions: ['log', 'txt'] },
-          { name: 'All Files', extensions: ['*'] },
+          {
+            name: t('dialog.selectLogFile.logFiles'),
+            extensions: ['log', 'txt'],
+          },
+          { name: t('dialog.selectLogFile.allFiles'), extensions: ['*'] },
         ],
         properties: ['openFile'],
       });
@@ -199,35 +425,18 @@ export const startLogViewerWindowHandler = (): void => {
     'log-viewer-window/read-logs',
     async (_, options?: { filePath?: string; limit?: number | 'all' }) => {
       try {
-        let logPath: string;
-        if (options?.filePath) {
-          const validation = validateLogFilePath(options.filePath);
-          if (!validation.valid) {
-            return { success: false, error: validation.error };
-          }
-          const normalizedPath = path.normalize(options.filePath);
-          const defaultLogPath = path.normalize(getLogFilePath());
-          if (
-            normalizedPath !== defaultLogPath &&
-            !allowedLogPaths.has(normalizedPath)
-          ) {
-            return {
-              success: false,
-              error:
-                'Log file not authorized. Please select it via the file dialog first.',
-            };
-          }
-          logPath = normalizedPath;
-        } else {
-          logPath = getLogFilePath();
+        const resolved = resolveAuthorizedLogPath(options?.filePath);
+        if (!resolved.ok) {
+          return { success: false, error: resolved.error };
         }
+        const { logPath } = resolved;
         const limit = options?.limit;
 
-        if (!fs.existsSync(logPath)) {
+        if (!(await pathExists(logPath))) {
           if (!options?.filePath) {
             const logDir = path.dirname(logPath);
-            if (!fs.existsSync(logDir)) {
-              fs.mkdirSync(logDir, { recursive: true });
+            if (!(await pathExists(logDir))) {
+              await mkdir(logDir, { recursive: true });
             }
             await writeFile(logPath, '');
           } else {
@@ -244,13 +453,14 @@ export const startLogViewerWindowHandler = (): void => {
 
         if (limit === 'all' || !limit) {
           logContent = fileContent;
+          totalEntries = countLogEntries(fileContent);
         } else {
           const result = getLastNEntries(fileContent, limit);
           logContent = result.content;
           totalEntries = result.totalEntries;
         }
 
-        const stats = fs.statSync(logPath);
+        const stats = await stat(logPath);
         const lastModifiedTime = stats.mtime.getTime();
 
         return {
@@ -260,6 +470,7 @@ export const startLogViewerWindowHandler = (): void => {
           fileName: path.basename(logPath),
           isDefaultLog: !options?.filePath,
           lastModifiedTime,
+          fileSize: stats.size,
           totalEntries,
         };
       } catch (error) {
@@ -273,34 +484,17 @@ export const startLogViewerWindowHandler = (): void => {
     'log-viewer-window/stat-log',
     async (_, options?: { filePath?: string }) => {
       try {
-        let logPath: string;
-        if (options?.filePath) {
-          const validation = validateLogFilePath(options.filePath);
-          if (!validation.valid) {
-            return { success: false, error: validation.error };
-          }
-          const normalizedPath = path.normalize(options.filePath);
-          const defaultLogPath = path.normalize(getLogFilePath());
-          if (
-            normalizedPath !== defaultLogPath &&
-            !allowedLogPaths.has(normalizedPath)
-          ) {
-            return {
-              success: false,
-              error:
-                'Log file not authorized. Please select it via the file dialog first.',
-            };
-          }
-          logPath = normalizedPath;
-        } else {
-          logPath = getLogFilePath();
+        const resolved = resolveAuthorizedLogPath(options?.filePath);
+        if (!resolved.ok) {
+          return { success: false, error: resolved.error };
         }
+        const { logPath } = resolved;
 
-        if (!fs.existsSync(logPath)) {
+        if (!(await pathExists(logPath))) {
           return { success: false, error: 'Log file does not exist' };
         }
 
-        const stats = fs.statSync(logPath);
+        const stats = await stat(logPath);
         return {
           success: true,
           lastModifiedTime: stats.mtime.getTime(),
@@ -312,6 +506,114 @@ export const startLogViewerWindowHandler = (): void => {
       }
     }
   );
+
+  handle(
+    'log-viewer-window/read-logs-tail',
+    async (_, options: { fromByte: number; filePath?: string }) => {
+      try {
+        const resolved = resolveAuthorizedLogPath(options.filePath);
+        if (!resolved.ok) {
+          return { success: false, error: resolved.error };
+        }
+        const { logPath } = resolved;
+
+        if (!(await pathExists(logPath))) {
+          return { success: false, error: 'Log file does not exist' };
+        }
+
+        const stats = await stat(logPath);
+        const rawFromByte = Number(options.fromByte);
+        const fromByte =
+          Number.isFinite(rawFromByte) && rawFromByte >= 0
+            ? Math.min(Math.floor(rawFromByte), stats.size)
+            : 0;
+
+        if (fromByte >= stats.size) {
+          return {
+            success: true,
+            logs: '',
+            newSize: fromByte,
+            lastModifiedTime: stats.mtime.getTime(),
+          };
+        }
+
+        const chunks: Buffer[] = [];
+        await new Promise<void>((resolve, reject) => {
+          const stream = fs.createReadStream(logPath, {
+            start: fromByte,
+            encoding: undefined,
+          });
+          stream.on('data', (chunk: Buffer) => chunks.push(chunk));
+          stream.on('end', () => resolve());
+          stream.on('error', (err) => reject(err));
+        });
+
+        const rawChunk = Buffer.concat(chunks);
+        const { consumed, bytesConsumed } = trimBufferToLastNewline(rawChunk);
+
+        if (bytesConsumed === 0) {
+          return {
+            success: true,
+            logs: '',
+            newSize: fromByte,
+            lastModifiedTime: stats.mtime.getTime(),
+          };
+        }
+
+        const newContent = consumed.toString('utf-8');
+
+        return {
+          success: true,
+          logs: newContent,
+          newSize: fromByte + bytesConsumed,
+          lastModifiedTime: stats.mtime.getTime(),
+        };
+      } catch (error) {
+        console.error('Failed to read log tail:', error);
+        return { success: false, error: (error as Error).message };
+      }
+    }
+  );
+
+  handle(
+    'log-viewer-window/reveal-log-file',
+    async (_, options?: { filePath?: string }) => {
+      try {
+        const resolved = resolveAuthorizedLogPath(options?.filePath);
+        if (!resolved.ok) {
+          return { success: false, error: resolved.error };
+        }
+        const { logPath } = resolved;
+
+        if (!(await pathExists(logPath))) {
+          return { success: false, error: 'Log file does not exist' };
+        }
+
+        shell.showItemInFolder(logPath);
+        return { success: true };
+      } catch (error) {
+        console.error('Failed to reveal log file:', error);
+        return { success: false, error: (error as Error).message };
+      }
+    }
+  );
+
+  handle('log-viewer-window/confirm-clear-logs', async () => {
+    if (!logViewerWindow || logViewerWindow.isDestroyed()) {
+      return false;
+    }
+
+    const { response } = await dialog.showMessageBox(logViewerWindow, {
+      type: 'warning',
+      buttons: [t('dialog.clearLogs.yes'), t('dialog.clearLogs.cancel')],
+      defaultId: 1,
+      title: t('dialog.clearLogs.title'),
+      message: t('dialog.clearLogs.message'),
+      detail: t('dialog.clearLogs.detail'),
+    });
+
+    return response === 0;
+  });
 
   handle('log-viewer-window/clear-logs', async () => {
     try {
@@ -333,16 +635,25 @@ export const startLogViewerWindowHandler = (): void => {
         }
 
         const result = await dialog.showSaveDialog(logViewerWindow, {
-          title: 'Save Log File',
+          title: t('dialog.saveLogFile.title'),
           defaultPath: options.defaultFileName,
           filters: [
-            { name: 'ZIP Files', extensions: ['zip'] },
-            { name: 'All Files', extensions: ['*'] },
+            { name: t('dialog.saveLogFile.zipFiles'), extensions: ['zip'] },
+            { name: t('dialog.saveLogFile.logFiles'), extensions: ['log'] },
+            { name: t('dialog.saveLogFile.allFiles'), extensions: ['*'] },
           ],
         });
 
         if (result.canceled || !result.filePath) {
           return { success: false, canceled: true };
+        }
+
+        if (result.filePath.toLowerCase().endsWith('.log')) {
+          await writeFile(result.filePath, options.content, 'utf-8');
+          return {
+            success: true,
+            filePath: result.filePath,
+          };
         }
 
         await new Promise<void>((resolve, reject) => {
@@ -385,4 +696,22 @@ export const startLogViewerWindowHandler = (): void => {
       }
     }
   );
+
+  handle('log-viewer-window/get-server-mapping', async () => {
+    try {
+      const servers = select((state: RootState) => state.servers);
+      if (!servers || !Array.isArray(servers)) {
+        return { success: true, mapping: {} };
+      }
+      const mapping: Record<string, string> = {};
+      servers.forEach((server: any) => {
+        if (!server.url) return;
+        const host = getHost(server.url);
+        mapping[host] = server.title || server.url;
+      });
+      return { success: true, mapping };
+    } catch {
+      return { success: true, mapping: {} };
+    }
+  });
 };

@@ -7,29 +7,32 @@ import type {
   Event,
   Input,
   MediaAccessPermissionRequest,
-  MenuItemConstructorOptions,
   OpenExternalPermissionRequest,
-  Session,
+  RenderProcessGoneDetails,
   UploadFile,
   UploadRawData,
   WebContents,
+  WebContentsAudioStateChangedEventParams,
   WebPreferences,
 } from 'electron';
-import { app, clipboard, Menu, webContents } from 'electron';
-import i18next from 'i18next';
+import { app, clipboard, webContents } from 'electron';
 
-import { setupPreloadReload } from '../../../app/main/dev';
 import { handle } from '../../../ipc/main';
+import { loggers } from '../../../logging/scopes';
 import { CERTIFICATES_CLEARED } from '../../../navigation/actions';
 import { isProtocolAllowed } from '../../../navigation/main';
+import { setupServerViewDisplayMedia } from '../../../screenSharing/serverViewScreenSharing';
+import { SERVER_DOCUMENT_VIEWER_OPEN_URL } from '../../../servers/actions';
+import { attachBootWatchdog } from '../../../servers/bootWatchdog';
 import type { Server } from '../../../servers/common';
+import { reloadAfterStorageWipe } from '../../../servers/reloadAfterStorageWipe';
 import { dispatch, listen, select } from '../../../store';
 import { openExternal } from '../../../utils/browserLauncher';
 import {
   LOADING_ERROR_VIEW_RELOAD_SERVER_CLICKED,
-  SIDE_BAR_CONTEXT_MENU_TRIGGERED,
   SIDE_BAR_REMOVE_SERVER_CLICKED,
   WEBVIEW_READY,
+  WEBVIEW_BECAME_RESPONSIVE,
   WEBVIEW_DID_FAIL_LOAD,
   WEBVIEW_DID_NAVIGATE,
   WEBVIEW_DID_START_LOADING,
@@ -42,17 +45,45 @@ import {
   SIDE_BAR_SERVER_OPEN_DEV_TOOLS,
   SIDE_BAR_SERVER_FORCE_RELOAD,
   SIDE_BAR_SERVER_REMOVE,
+  SIDE_BAR_SERVER_TOGGLE_MUTE,
   WEBVIEW_FORCE_RELOAD_WITH_CACHE_CLEAR,
+  WEBVIEW_AUDIO_STATE_CHANGED,
+  WEBVIEW_AUDIO_MUTED_CHANGED,
+  WEBVIEW_MEDIA_CAPTURE_CHANGED,
 } from '../../actions';
+import { selectIsContextMenuEnabled } from '../../selectors';
 import { handleMediaPermissionRequest } from '../mediaPermissions';
 import { getRootWindow } from '../rootWindow';
+import {
+  isConferenceCallPageUrl,
+  requestConferenceWindow,
+  takePendingConferenceUrl,
+} from './conferenceWindow';
+import {
+  consumeRecoveryKill,
+  markResponsive,
+  markUnresponsive,
+  startHeartbeat,
+  terminateIfUnresponsive,
+} from './hangRecovery';
+import { isMarkdownViewerDownloadUrl } from './isMarkdownViewerDownloadUrl';
 import { createPopupMenuForServerView } from './popupMenu';
-
-const t = i18next.t.bind(i18next);
+import { createServerFailureTracker } from './serverFailure';
+import type { ReconnectBackoff } from './stuckNavigation';
+import {
+  isUnreachableError,
+  waitUntilReachable,
+  watchStuckNavigation,
+} from './stuckNavigation';
 
 const webContentsByServerUrl = new Map<Server['url'], WebContents>();
 
 const VIDEO_CALL_PRELOAD_PATH = 'app/preload/preload.js';
+
+// Chrome keeps its tab audio icon for ~2s after audio goes quiet, so a brief
+// silent gap mid speech (observed ~500ms mid voice-message on the dev app)
+// doesn't blink the indicator off and back on.
+const AUDIBLE_HOLD_MS = 2000;
 
 /**
  * Determines if a webview is a video call webview based on partition and frame name.
@@ -103,6 +134,68 @@ const resolvePreloadPath = (isVideoCall: boolean): string | null => {
   return null;
 };
 
+/**
+ * Determines if a permission request's origin matches a configured server.
+ * Used to gate permissions (geolocation, notifications, fullscreen) that
+ * Electron would otherwise grant unconditionally, regardless of which
+ * origin — including a compromised or unexpected one — asked for them.
+ */
+export const isRequestFromKnownServer = (
+  requestingUrl: string | undefined,
+  servers: ReadonlyArray<Pick<Server, 'url'>>
+): boolean => {
+  if (!requestingUrl) {
+    return false;
+  }
+  try {
+    const requestingOrigin = new URL(requestingUrl).origin;
+    return servers.some((server) => {
+      if (!server.url) {
+        return false;
+      }
+      try {
+        return new URL(server.url).origin === requestingOrigin;
+      } catch {
+        return false;
+      }
+    });
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Fullscreen also accepts a subframe of a server page. Embedded players
+ * (YouTube, Vimeo) request fullscreen from their own cross-origin iframe, and
+ * Blink lets an iframe ask only when the embedding page delegated it with
+ * `allowfullscreen`. The embedding page is the trusted server, so its origin
+ * decides.
+ */
+export const isFullscreenRequestAllowed = (
+  {
+    requestingUrl,
+    isMainFrame,
+    topLevelUrl,
+  }: {
+    requestingUrl: string | undefined;
+    isMainFrame: boolean;
+    topLevelUrl: string | undefined;
+  },
+  servers: ReadonlyArray<Pick<Server, 'url'>>
+): boolean =>
+  isRequestFromKnownServer(requestingUrl, servers) ||
+  (!isMainFrame && isRequestFromKnownServer(topLevelUrl, servers));
+
+// Set by the video call window: importing it here would create an import cycle.
+let isVideoCallGuest: (webContents: WebContents | undefined) => boolean = () =>
+  false;
+
+export const setVideoCallGuestMatcher = (
+  matcher: (webContents: WebContents | undefined) => boolean
+): void => {
+  isVideoCallGuest = matcher;
+};
+
 export const getWebContentsByServerUrl = (
   url: string
 ): WebContents | undefined => webContentsByServerUrl.get(url);
@@ -119,6 +212,100 @@ export const getServerUrlByWebContentsId = (
   )?.[0];
 };
 
+export const setupServerViewPermissionHandler = (
+  guestWebContents: WebContents,
+  rootWindow: BrowserWindow
+): void => {
+  guestWebContents.session.setPermissionRequestHandler(
+    async (requestingWebContents, permission, callback, details) => {
+      if (process.env.NODE_ENV === 'development') {
+        console.log('Permission request', permission, details);
+      }
+      switch (permission) {
+        case 'media': {
+          const { requestingUrl } = details;
+          const servers = select(({ servers }) => servers);
+          if (
+            !isRequestFromKnownServer(requestingUrl, servers) &&
+            !isVideoCallGuest(requestingWebContents)
+          ) {
+            callback(false);
+            return;
+          }
+          const { mediaTypes = [] } = details as MediaAccessPermissionRequest;
+          try {
+            await handleMediaPermissionRequest(
+              mediaTypes as ReadonlyArray<'audio' | 'video'>,
+              rootWindow,
+              'recordMessage',
+              callback
+            );
+          } catch (error) {
+            console.error(
+              'Error handling media permission request in server view:',
+              error
+            );
+            callback(false);
+          }
+          return;
+        }
+
+        case 'midiSysex':
+        case 'pointerLock':
+          callback(true);
+          return;
+
+        case 'geolocation':
+        case 'notifications': {
+          const { requestingUrl } = details;
+          const servers = select(({ servers }) => servers);
+          callback(isRequestFromKnownServer(requestingUrl, servers));
+          return;
+        }
+
+        case 'fullscreen': {
+          const { requestingUrl, isMainFrame } = details;
+          const servers = select(({ servers }) => servers);
+          callback(
+            isFullscreenRequestAllowed(
+              {
+                requestingUrl,
+                isMainFrame,
+                topLevelUrl: requestingWebContents?.getURL(),
+              },
+              servers
+            )
+          );
+          return;
+        }
+
+        case 'openExternal': {
+          const { externalURL } = details as OpenExternalPermissionRequest;
+          if (!externalURL) {
+            callback(false);
+            return;
+          }
+
+          try {
+            const allowed = await isProtocolAllowed(externalURL);
+            callback(allowed);
+          } catch (error) {
+            console.error(
+              'Failed to validate external protocol request:',
+              error
+            );
+            callback(false);
+          }
+          return;
+        }
+
+        default:
+          callback(false);
+      }
+    }
+  );
+};
+
 const initializeServerWebContentsAfterReady = (
   _serverUrl: string,
   guestWebContents: WebContents,
@@ -129,6 +316,9 @@ const initializeServerWebContentsAfterReady = (
     params: ContextMenuParams
   ): Promise<void> => {
     event.preventDefault();
+    if (!select(selectIsContextMenuEnabled)) {
+      return;
+    }
     const menu = createPopupMenuForServerView(guestWebContents, params);
     menu.popup({ window: rootWindow });
   };
@@ -150,6 +340,7 @@ export const serverReloadView = async (
   if (!guestWebContents) {
     return;
   }
+  await terminateIfUnresponsive(guestWebContents);
   try {
     await guestWebContents.loadURL(url);
   } catch (error) {
@@ -167,13 +358,54 @@ const initializeServerWebContentsAfterAttach = (
   rootWindow: BrowserWindow
 ): void => {
   webContentsByServerUrl.set(serverUrl, guestWebContents);
+  attachBootWatchdog(serverUrl, guestWebContents);
+
+  let audibleHoldTimer: NodeJS.Timeout | undefined;
 
   const webviewSession = guestWebContents.session;
+
+  // Intercept markdown file downloads and open in document viewer
+  webviewSession.on('will-download', (_event, item) => {
+    const downloadUrl = item.getURL();
+    if (!isMarkdownViewerDownloadUrl(downloadUrl, item.getFilename())) return;
+    item.cancel();
+    dispatch({
+      type: SERVER_DOCUMENT_VIEWER_OPEN_URL,
+      payload: {
+        server: serverUrl,
+        documentUrl: downloadUrl,
+        documentFormat: 'markdown',
+      },
+    });
+  });
 
   guestWebContents.addListener('destroyed', () => {
     guestWebContents.removeAllListeners();
     webviewSession.removeAllListeners();
+
+    if (audibleHoldTimer) {
+      clearTimeout(audibleHoldTimer);
+      audibleHoldTimer = undefined;
+    }
+
+    // A replacement webview for the same server may already have attached and
+    // taken over the mapping. The outgoing webContents must not clear state
+    // that now belongs to its replacement.
+    if (webContentsByServerUrl.get(serverUrl) !== guestWebContents) {
+      return;
+    }
+
     webContentsByServerUrl.delete(serverUrl);
+
+    dispatch({
+      type: WEBVIEW_AUDIO_STATE_CHANGED,
+      payload: { url: serverUrl, isAudible: false },
+    });
+
+    dispatch({
+      type: WEBVIEW_MEDIA_CAPTURE_CHANGED,
+      payload: { url: serverUrl, source: 'workspace', state: null },
+    });
 
     const canPurge = select(
       ({ servers }) => !servers.some((server) => server.url === serverUrl)
@@ -187,7 +419,51 @@ const initializeServerWebContentsAfterAttach = (
     webviewSession.flushStorageData();
   });
 
+  // While the server is unreachable, keep probing it and reload the moment
+  // it answers, instead of waiting for the OS online event or the failure
+  // view's countdown. Any load that starts in the meantime takes over.
+  let stopWaitingForServer: (() => void) | undefined;
+  const reconnectBackoff: ReconnectBackoff = { serverFailures: 0 };
+
+  const stopReconnecting = (): void => {
+    stopWaitingForServer?.();
+    stopWaitingForServer = undefined;
+  };
+
+  const reloadServerView = async (): Promise<void> => {
+    await terminateIfUnresponsive(guestWebContents);
+    if (guestWebContents.isDestroyed()) {
+      return;
+    }
+    // A failure here is reported by did-fail-load; an abort means another
+    // load took over.
+    guestWebContents.loadURL(serverUrl).catch(() => undefined);
+  };
+
+  const reloadWhenReachable = (): void => {
+    stopReconnecting();
+    stopWaitingForServer = waitUntilReachable(guestWebContents, serverUrl, {
+      onReachable: () => {
+        stopWaitingForServer = undefined;
+        loggers.servers.info(`Server is reachable again: ${serverUrl}`);
+        reloadServerView();
+      },
+      backoff: reconnectBackoff,
+    });
+  };
+
+  const failures = createServerFailureTracker();
+
+  guestWebContents.addListener('destroyed', stopReconnecting);
+  // A committed navigation is not an error page (Electron emits
+  // did-fail-load for those), so the server answered.
+  guestWebContents.addListener('did-navigate', () => {
+    reconnectBackoff.serverFailures = 0;
+    failures.clear();
+  });
+
   const handleDidStartLoading = (): void => {
+    stopReconnecting();
     dispatch({ type: WEBVIEW_DID_START_LOADING, payload: { url: serverUrl } });
     rootWindow.webContents.send(WEBVIEW_DID_START_LOADING, serverUrl);
   };
@@ -195,8 +471,8 @@ const initializeServerWebContentsAfterAttach = (
   const handleDidFailLoad = (
     _event: Event,
     errorCode: number,
-    _errorDescription: string,
-    _validatedURL: string,
+    errorDescription: string,
+    validatedURL: string,
     isMainFrame: boolean,
     _frameProcessId: number,
     _frameRoutingId: number
@@ -208,19 +484,181 @@ const initializeServerWebContentsAfterAttach = (
       return;
     }
 
+    if (isMainFrame) {
+      loggers.servers.warn(
+        `Server view failed to load (${errorDescription}, ${errorCode}): ${validatedURL}`
+      );
+      if (isUnreachableError(errorDescription)) {
+        reloadWhenReachable();
+      }
+    }
+
     dispatch({
       type: WEBVIEW_DID_FAIL_LOAD,
-      payload: { url: serverUrl, isMainFrame },
+      payload: {
+        url: serverUrl,
+        isMainFrame,
+        ...(isMainFrame && {
+          failure: failures.create({
+            kind: 'load-failed',
+            errorCode,
+            errorDescription,
+            url: validatedURL,
+          }),
+        }),
+      },
     });
+  };
+
+  // A hung or crashed renderer leaves a frozen or blank pane with no way out;
+  // the failure view replaces it and its reload starts a fresh renderer.
+  const isServerStillAdded = (): boolean =>
+    select(({ servers }) => servers.some((server) => server.url === serverUrl));
+
+  const handleUnresponsive = (): void => {
+    markUnresponsive(guestWebContents);
+    loggers.servers.warn(`Server view became unresponsive: ${serverUrl}`);
+    if (!isServerStillAdded()) {
+      return;
+    }
+    dispatch({
+      type: WEBVIEW_DID_FAIL_LOAD,
+      payload: {
+        url: serverUrl,
+        isMainFrame: true,
+        failure: failures.create({ kind: 'unresponsive' }),
+      },
+    });
+  };
+
+  const handleResponsive = (): void => {
+    markResponsive(guestWebContents);
+    failures.clear();
+    loggers.servers.info(`Server view became responsive again: ${serverUrl}`);
+    if (!isServerStillAdded()) {
+      return;
+    }
+    dispatch({ type: WEBVIEW_BECAME_RESPONSIVE, payload: { url: serverUrl } });
+  };
+
+  const heartbeat = startHeartbeat(guestWebContents, {
+    onStall: handleUnresponsive,
+    onRecover: handleResponsive,
+  });
+
+  watchStuckNavigation(guestWebContents, serverUrl, {
+    onStuck: (reason, isUnreachable) => {
+      loggers.servers.warn(
+        `Server view is stuck loading (${reason}): ${serverUrl}`
+      );
+      if (!isServerStillAdded()) {
+        return;
+      }
+      dispatch({
+        type: WEBVIEW_DID_FAIL_LOAD,
+        payload: {
+          url: serverUrl,
+          isMainFrame: true,
+          failure: failures.create({ kind: 'stuck', reason }),
+        },
+      });
+      if (isUnreachable) {
+        reloadWhenReachable();
+      }
+    },
+    onHeld: () => {
+      loggers.servers.warn(
+        `Server view is held loading although the server answers, loading it again: ${serverUrl}`
+      );
+      reloadServerView();
+    },
+    onRecovered: () => {
+      loggers.servers.info(`Server view loaded after all: ${serverUrl}`);
+      stopReconnecting();
+      failures.clear();
+      if (!isServerStillAdded()) {
+        return;
+      }
+      // Clears the failure view, as for a renderer that recovers.
+      dispatch({
+        type: WEBVIEW_BECAME_RESPONSIVE,
+        payload: { url: serverUrl },
+      });
+    },
+  });
+
+  const handleRenderProcessGone = (
+    _event: Event,
+    details: RenderProcessGoneDetails
+  ): void => {
+    heartbeat.reset();
+    markResponsive(guestWebContents);
+    if (consumeRecoveryKill(guestWebContents)) {
+      return;
+    }
+    if (details.reason === 'clean-exit') {
+      return;
+    }
+    loggers.servers.error(
+      `Server view renderer is gone (${details.reason}, exit code ${details.exitCode}): ${serverUrl}`
+    );
+    if (guestWebContents.isDestroyed() || !isServerStillAdded()) {
+      return;
+    }
+    dispatch({
+      type: WEBVIEW_DID_FAIL_LOAD,
+      payload: {
+        url: serverUrl,
+        isMainFrame: true,
+        failure: failures.create({
+          kind: 'renderer-gone',
+          reason: details.reason,
+          exitCode: details.exitCode,
+        }),
+      },
+    });
+  };
+
+  // Whatever brings the server view onto a conference call page (a link to it
+  // posted in a room, the web client's router, a redirect), the call moves to
+  // the video call window and the server view returns to where it was.
+  const moveConferenceCallPageOut = (pageUrl: string): boolean => {
+    if (!isConferenceCallPageUrl(pageUrl, serverUrl)) {
+      return false;
+    }
+
+    requestConferenceWindow(serverUrl, guestWebContents, pageUrl);
+
+    setImmediate(() => {
+      if (guestWebContents.isDestroyed()) {
+        return;
+      }
+      const { navigationHistory } = guestWebContents;
+      if (navigationHistory.canGoBack()) {
+        navigationHistory.goBack();
+        return;
+      }
+      guestWebContents.loadURL(serverUrl);
+    });
+
+    return true;
+  };
+
+  const handleDidNavigate = (_event: Event, pageUrl: string): void => {
+    moveConferenceCallPageOut(pageUrl);
   };
 
   const handleDidNavigateInPage = (
     _event: Event,
     pageUrl: string,
-    _isMainFrame: boolean,
+    isMainFrame: boolean,
     _frameProcessId: number,
     _frameRoutingId: number
   ): void => {
+    if (isMainFrame && moveConferenceCallPageOut(pageUrl)) {
+      return;
+    }
+
     dispatch({
       type: WEBVIEW_DID_NAVIGATE,
       payload: {
@@ -229,6 +667,16 @@ const initializeServerWebContentsAfterAttach = (
       },
     });
   };
+
+  let isGuestInHtmlFullscreen = false;
+
+  guestWebContents.addListener('enter-html-full-screen', () => {
+    isGuestInHtmlFullscreen = true;
+  });
+
+  guestWebContents.addListener('leave-html-full-screen', () => {
+    isGuestInHtmlFullscreen = false;
+  });
 
   const handleBeforeInputEvent = (
     _event: Event,
@@ -244,6 +692,13 @@ const initializeServerWebContentsAfterAttach = (
       return;
     }
 
+    // On macOS, forwarding ESC to the root window while the guest is in
+    // HTML5 fullscreen (e.g. a video player) causes the native window to
+    // also exit fullscreen. This does not occur on Windows/Linux.
+    if (key === 'Escape' && isGuestInHtmlFullscreen) {
+      return;
+    }
+
     rootWindow.webContents.sendInputEvent({
       type,
       keyCode: key,
@@ -251,10 +706,46 @@ const initializeServerWebContentsAfterAttach = (
     });
   };
 
+  const handleAudioStateChanged = (
+    event: Event<WebContentsAudioStateChangedEventParams>
+  ): void => {
+    if (event.audible) {
+      if (audibleHoldTimer) {
+        clearTimeout(audibleHoldTimer);
+        audibleHoldTimer = undefined;
+      }
+      dispatch({
+        type: WEBVIEW_AUDIO_STATE_CHANGED,
+        payload: { url: serverUrl, isAudible: true },
+      });
+      return;
+    }
+
+    if (audibleHoldTimer) {
+      return;
+    }
+
+    audibleHoldTimer = setTimeout(() => {
+      audibleHoldTimer = undefined;
+      if (guestWebContents.isDestroyed()) {
+        return;
+      }
+      dispatch({
+        type: WEBVIEW_AUDIO_STATE_CHANGED,
+        payload: { url: serverUrl, isAudible: false },
+      });
+    }, AUDIBLE_HOLD_MS);
+  };
+
   guestWebContents.addListener('did-start-loading', handleDidStartLoading);
   guestWebContents.addListener('did-fail-load', handleDidFailLoad);
+  guestWebContents.addListener('unresponsive', handleUnresponsive);
+  guestWebContents.addListener('responsive', handleResponsive);
+  guestWebContents.addListener('render-process-gone', handleRenderProcessGone);
+  guestWebContents.addListener('did-navigate', handleDidNavigate);
   guestWebContents.addListener('did-navigate-in-page', handleDidNavigateInPage);
   guestWebContents.addListener('before-input-event', handleBeforeInputEvent);
+  guestWebContents.addListener('audio-state-changed', handleAudioStateChanged);
 };
 
 export const attachGuestWebContentsEvents = async (): Promise<void> => {
@@ -290,10 +781,6 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
     // webContents.send('console-warn', '%c%s', 'color: red; font-size: 32px;', t('selfxss.title'));
     // webContents.send('console-warn', '%c%s', 'font-size: 20px;', t('selfxss.description'));
     // webContents.send('console-warn', '%c%s', 'font-size: 20px;', t('selfxss.moreInfo'));
-
-    if (process.env.NODE_ENV === 'development') {
-      setupPreloadReload(webContents);
-    }
 
     webContents.setWindowOpenHandler(({ url, frameName, disposition }) => {
       if (
@@ -367,48 +854,6 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
     );
   };
 
-  const handlePermissionRequest: Parameters<
-    Session['setPermissionRequestHandler']
-  >[0] = async (_webContents, permission, callback, details) => {
-    console.log('Permission request', permission, details);
-    switch (permission) {
-      case 'media': {
-        const { mediaTypes = [] } = details as MediaAccessPermissionRequest;
-        await handleMediaPermissionRequest(
-          mediaTypes as ReadonlyArray<'audio' | 'video'>,
-          rootWindow,
-          'recordMessage',
-          callback
-        );
-        return;
-      }
-
-      case 'geolocation':
-      case 'notifications':
-      case 'midiSysex':
-      case 'pointerLock':
-      case 'fullscreen':
-        callback(true);
-        return;
-
-      case 'openExternal': {
-        if (!(details as OpenExternalPermissionRequest).externalURL) {
-          callback(false);
-          return;
-        }
-
-        const allowed = await isProtocolAllowed(
-          (details as OpenExternalPermissionRequest).externalURL as string
-        );
-        callback(allowed);
-        return;
-      }
-
-      default:
-        callback(false);
-    }
-  };
-
   listen(WEBVIEW_READY, (action) => {
     const guestWebContents = webContents.fromId(
       action.payload.webContentsId
@@ -419,17 +864,34 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
       rootWindow
     );
 
-    guestWebContents.session.setPermissionRequestHandler(
-      handlePermissionRequest
+    setupServerViewPermissionHandler(guestWebContents, rootWindow);
+
+    setupServerViewDisplayMedia(guestWebContents);
+
+    const isAudioMuted = select(
+      ({ servers }) =>
+        servers.find((server) => server.url === action.payload.url)
+          ?.isAudioMuted
     );
+    if (isAudioMuted) {
+      guestWebContents.setAudioMuted(true);
+    }
+
     // Download handling is now managed by electron-dl in main.ts
     // and integrated with our downloads system via setupDownloads()
 
     // prevents the webview from navigating because of twitter preview links
     guestWebContents.on('will-navigate', (e, redirectUrl) => {
+      const { protocol, hostname } = new URL(redirectUrl);
+
+      if (protocol !== 'http:' && protocol !== 'https:') {
+        e.preventDefault();
+        return;
+      }
+
       const preventNavigateHosts = ['t.co', 'twitter.com'];
 
-      if (preventNavigateHosts.includes(new URL(redirectUrl).hostname)) {
+      if (preventNavigateHosts.includes(hostname)) {
         e.preventDefault();
         isProtocolAllowed(redirectUrl).then((allowed) => {
           if (!allowed) {
@@ -453,11 +915,12 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
     );
   });
 
-  listen(LOADING_ERROR_VIEW_RELOAD_SERVER_CLICKED, (action) => {
+  listen(LOADING_ERROR_VIEW_RELOAD_SERVER_CLICKED, async (action) => {
     const guestWebContents = getWebContentsByServerUrl(action.payload.url);
     if (!guestWebContents) {
       return;
     }
+    await terminateIfUnresponsive(guestWebContents);
     guestWebContents.loadURL(action.payload.url).catch((error) => {
       console.error('Failed to load URL for guestWebContents:', error);
     });
@@ -469,7 +932,7 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
 
   listen(SIDE_BAR_SERVER_COPY_URL, async (action) => {
     const guestWebContents = getWebContentsByServerUrl(action.payload);
-    const currentUrl = await guestWebContents?.getURL();
+    const currentUrl = guestWebContents?.getURL();
     clipboard.writeText(currentUrl || '');
   });
 
@@ -496,70 +959,16 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
     });
   });
 
-  listen(SIDE_BAR_CONTEXT_MENU_TRIGGERED, (action) => {
-    const { payload: serverUrl } = action;
-
-    const menuTemplate: MenuItemConstructorOptions[] = [
-      {
-        label: t('sidebar.item.reload'),
-        click: () => {
-          const guestWebContents = getWebContentsByServerUrl(serverUrl);
-          if (!guestWebContents) {
-            return;
-          }
-          guestWebContents.loadURL(serverUrl).catch((error) => {
-            console.error('Failed to load URL for guestWebContents:', error);
-          });
-          if (serverUrl) {
-            dispatch({
-              type: WEBVIEW_SERVER_RELOADED,
-              payload: { url: serverUrl },
-            });
-          }
-        },
-      },
-      {
-        label: t('sidebar.item.remove'),
-        click: () => {
-          dispatch({
-            type: SIDE_BAR_REMOVE_SERVER_CLICKED,
-            payload: serverUrl,
-          });
-        },
-      },
-      { type: 'separator' },
-      {
-        label: t('sidebar.item.openDevTools'),
-        click: () => {
-          const guestWebContents = getWebContentsByServerUrl(serverUrl);
-          guestWebContents?.openDevTools();
-        },
-      },
-      {
-        label: t('sidebar.item.copyCurrentUrl'),
-        click: async () => {
-          const guestWebContents = getWebContentsByServerUrl(serverUrl);
-          const currentUrl = await guestWebContents?.getURL();
-          clipboard.writeText(currentUrl || '');
-        },
-      },
-      {
-        label: t('sidebar.item.reloadClearingCache'),
-        click: async () => {
-          const guestWebContents = getWebContentsByServerUrl(serverUrl);
-          if (!guestWebContents) {
-            return;
-          }
-          dispatch({
-            type: CLEAR_CACHE_TRIGGERED,
-            payload: guestWebContents.id,
-          });
-        },
-      },
-    ];
-    const menu = Menu.buildFromTemplate(menuTemplate);
-    menu.popup({
-      window: rootWindow,
+  listen(SIDE_BAR_SERVER_TOGGLE_MUTE, (action) => {
+    const guestWebContents = getWebContentsByServerUrl(action.payload);
+    if (!guestWebContents || guestWebContents.isDestroyed()) {
+      return;
+    }
+    const next = !guestWebContents.isAudioMuted();
+    guestWebContents.setAudioMuted(next);
+    dispatch({
+      type: WEBVIEW_AUDIO_MUTED_CHANGED,
+      payload: { url: action.payload, isAudioMuted: next },
     });
   });
 
@@ -584,6 +993,14 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
       Array.from(webContentsByServerUrl.entries()).find(
         ([, v]) => v === webContents
       )?.[0]
+  );
+
+  handle('server-view/take-pending-conference', async (webContents) =>
+    takePendingConferenceUrl(
+      Array.from(webContentsByServerUrl.entries()).find(
+        ([, v]) => v === webContents
+      )?.[0]
+    )
   );
 
   let injectableCode: string | undefined;
@@ -626,14 +1043,12 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
         'indexdb',
         'filesystem',
         'shadercache',
-        'websql',
         'serviceworkers',
         'cachestorage',
       ],
     });
 
-    // Reload ignoring cache
-    guestWebContents.reloadIgnoringCache();
+    reloadAfterStorageWipe(guestWebContents);
 
     dispatch({
       type: WEBVIEW_SERVER_RELOADED,

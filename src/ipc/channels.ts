@@ -2,7 +2,12 @@ import type { AnyAction } from 'redux';
 
 import type { Download } from '../downloads/common';
 import type { OutlookEventsResponse } from '../outlookCalendar/type';
-import type { Server } from '../servers/common';
+import type { MediaCaptureState, Server } from '../servers/common';
+import type { TelephonyDiagnostics } from '../telephony/diagnostics';
+import type {
+  UiPreviewHistoryResult,
+  UiPreviewResult,
+} from '../ui/main/serverView/uiPreview';
 import type { SystemIdleState } from '../userPresence/common';
 
 type ChannelToArgsMap = {
@@ -13,6 +18,8 @@ type ChannelToArgsMap = {
   'power-monitor/get-system-idle-state': (
     idleThreshold: number
   ) => SystemIdleState;
+  'downloads/open-file': (itemId: Download['itemId']) => void;
+  'downloads/preview-file': (itemId: Download['itemId']) => void;
   'downloads/show-in-folder': (itemId: Download['itemId']) => void;
   'downloads/copy-link': (itemId: Download['itemId']) => void;
   'downloads/pause': (itemId: Download['itemId']) => void;
@@ -22,23 +29,36 @@ type ChannelToArgsMap = {
   'downloads/remove': (itemId: Download['itemId']) => void;
   'certificatesManager/remove': (domain: string) => void;
   'server-view/get-url': () => Server['url'] | undefined;
+  'ui-preview/apply': (
+    serverUrl: Server['url'],
+    input: string
+  ) => UiPreviewResult;
+  'ui-preview/restore': (serverUrl: Server['url']) => void;
+  'ui-preview/add': (input: string) => UiPreviewHistoryResult;
+  'ui-preview/refresh': (input: string) => UiPreviewHistoryResult;
   'server-view/ready': () => void;
   'server-view/open-url-on-browser': (url: string) => void;
-  'video-call-window/open-window': (url: string) => void;
+  'server-view/take-pending-conference': () => string | null;
+  'video-call-window/open-window': (
+    url: string,
+    options?: {
+      providerName?: string;
+    }
+  ) => void;
   'video-call-window/open-url': (url: string) => void;
-  'video-call-window/web-contents-id': (webContentsId: number) => void;
+  'video-call-window/open-in-main-window': (path: string) => void;
   'video-call-window/open-screen-picker': () => { success: boolean };
   'video-call-window/screen-sharing-source-responded': (source: string) => void;
   'video-call-window/screen-recording-is-permission-granted': () => boolean;
   'video-call-window/close-requested': () => { success: boolean };
   'video-call-window/open-webview-dev-tools': () => boolean;
-  'video-call-window/test-ipc': () => { success: boolean; timestamp: number };
   'video-call-window/handshake': () => { success: boolean; timestamp: number };
   'video-call-window/renderer-ready': () => { success: boolean };
   'video-call-window/request-url': () => {
     success: boolean;
     url: string | null;
     autoOpenDevtools: boolean;
+    partition?: string;
   };
   'video-call-window/url-received': () => { success: boolean };
   'video-call-window/webview-created': () => { success: boolean };
@@ -52,6 +72,7 @@ type ChannelToArgsMap = {
   'video-call-window/prewarm-capturer-cache': () => {
     success: boolean;
   };
+  'video-call-window/media-capture-changed': (state: MediaCaptureState) => void;
   'jitsi-desktop-capturer-get-sources': (
     args: [options: Electron.SourcesOptions, jitsiDomain: string]
   ) => Electron.DesktopCapturerSource[];
@@ -63,11 +84,13 @@ type ChannelToArgsMap = {
   'outlook-calendar/has-credentials': () => boolean;
   'outlook-calendar/clear-credentials': () => void;
   'outlook-calendar/set-user-token': (token: string, userId: string) => void;
+  'browser/open-url': (url: string) => void;
   'document-viewer/open-window': (
     url: string,
     format: string,
     options: any
   ) => void;
+  'document-viewer/fetch-content': (url: string, serverUrl: string) => string;
   'log-viewer-window/open-window': () => void;
   'log-viewer-window/close-requested': () => void;
   'log-viewer-window/select-log-file': () => {
@@ -95,6 +118,21 @@ type ChannelToArgsMap = {
     size?: number;
     error?: string;
   };
+  'log-viewer-window/read-logs-tail': (options: {
+    fromByte: number;
+    filePath?: string;
+  }) => {
+    success: boolean;
+    logs?: string;
+    newSize?: number;
+    lastModifiedTime?: number;
+    error?: string;
+  };
+  'log-viewer-window/reveal-log-file': (options?: { filePath?: string }) => {
+    success: boolean;
+    error?: string;
+  };
+  'log-viewer-window/confirm-clear-logs': () => boolean;
   'log-viewer-window/clear-logs': () => { success: boolean; error?: string };
   'log-viewer-window/save-logs': (options: {
     content: string;
@@ -105,6 +143,38 @@ type ChannelToArgsMap = {
     canceled?: boolean;
     error?: string;
   };
+  'log-viewer-window/get-server-mapping': () => {
+    success: boolean;
+    mapping: Record<string, string>;
+  };
+  'settings-window/open-window': () => void;
+  'settings-window/close-requested': () => void;
+  'settings-window/confirm-remove-certificate': (domain: string) => boolean;
+  'settings-window/reset-window-bounds': () => void;
+  'downloads-window/open-window': () => void;
+  'downloads-window/close-requested': () => void;
+  'downloads-window/confirm-clear-all': () => boolean;
+  'document-viewer-window/close-requested': () => void;
+  'document-viewer-window/save-document': (request: {
+    url: string;
+    partition: string;
+    server: string;
+    format: string;
+  }) => { success: boolean; canceled?: boolean; error?: string };
+  'secondary-window/minimize': () => void;
+  'secondary-window/toggle-maximize': () => void;
+  'secondary-window/close': () => void;
+  'secondary-window/is-maximized': () => boolean;
+  'screen-picker/open': () => void;
+  'screen-picker/source-responded': (sourceId: string | null) => void;
+  'screen-picker/screen-recording-is-permission-granted': () => boolean;
+  'screen-picker/open-url': (url: string) => void;
+  'telephony/get-diagnostics': () => TelephonyDiagnostics;
+  'presence/change-requested': (
+    status: NonNullable<Server['presence']>,
+    statusText?: string,
+    customStatusId?: string
+  ) => void;
 };
 
 export type Channel = keyof ChannelToArgsMap;

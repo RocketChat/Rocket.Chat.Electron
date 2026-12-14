@@ -1,17 +1,24 @@
 {
   "files": ["app/**/*", "package.json"],
-  "extraResources": ["build/icon.ico", "servers.json"],
+  "extraResources": [
+    "build/icon.ico",
+    {
+      "from": "build/RocketChatDefaultAppAssociations.xml",
+      "to": "RocketChatDefaultAppAssociations.xml"
+    },
+    "servers.json"
+  ],
   "appId": "chat.rocket",
-  "protocols": {
-    "name": "Rocket.Chat",
-    "schemes": ["rocketchat"]
-  },
+  "protocols": [
+    { "name": "Rocket.Chat", "schemes": ["rocketchat"] },
+    { "name": "Rocket.Chat Telephony", "schemes": ["callto", "tel"] }
+  ],
   "afterPack": "./build/afterPack.js",
   "mac": {
     "category": "public.app-category.productivity",
     "target": ["dmg", "pkg", "zip", "mas"],
     "icon": "build/icon.icns",
-    "bundleVersion": "26013",
+    "bundleVersion": "261203",
     "helperBundleId": "chat.rocket.electron.helper",
     "type": "distribution",
     "artifactName": "rocketchat-${version}-${os}.${ext}",
@@ -79,7 +86,8 @@
     "signtoolOptions": {
       "sign": "./build/winSignKms.js",
       "signingHashAlgorithms": ["sha256"],
-      "timeStampServer": "http://timestamp.digicert.com"
+      "timeStampServer": "http://timestamp.digicert.com",
+      "publisherName": ["Rocket.Chat Technologies Corp."]
     }
   },
   "nsis": {
@@ -103,7 +111,9 @@
     "createStartMenuShortcut": true,
     "menuCategory": false
   },
+  "msiProjectCreated": "./build/msiProjectCreated.js",
   "msi": {
+    "perMachine": true,
     "warningsAsErrors": false,
     "additionalWixArgs": ["-sval"]
   },
@@ -125,7 +135,8 @@
         "Name": "Rocket.Chat",
         "Comment": "Official Rocket.Chat Desktop Client",
         "GenericName": "Rocket.Chat",
-        "Categories": "GNOME;GTK;Network;InstantMessaging"
+        "Categories": "GNOME;GTK;Network;InstantMessaging",
+        "MimeType": "x-scheme-handler/rocketchat;x-scheme-handler/callto;x-scheme-handler/tel;"
       }
     },
     "artifactName": "rocketchat-${version}-${os}-${arch}.${ext}"

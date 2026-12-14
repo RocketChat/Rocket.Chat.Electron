@@ -7,8 +7,12 @@ import { interpolation, fallbackLng } from '../i18n/common';
 import resources from '../i18n/resources';
 import { invokeWithRetry } from '../ipc/renderer';
 import type { IRetryOptions } from '../ipc/renderer';
-import { createScreenPicker, InternalPickerProvider } from './screenPicker';
+import {
+  createScreenPicker,
+  InternalPickerProvider,
+} from '../screenSharing/screenPicker';
 import type { ScreenSharePickerModuleType } from './screenSharePickerMount';
+import { validateVideoCallUrl } from './validateVideoCallUrl';
 
 const MAX_INIT_ATTEMPTS = 10;
 const MAX_RECOVERY_ATTEMPTS = 3;
@@ -593,27 +597,7 @@ const setupWebviewEventHandlers = (webview: HTMLElement): void => {
   webviewElement.addEventListener('crashed', handleCrashed);
 };
 
-const validateVideoCallUrl = (url: string): string => {
-  try {
-    const parsedUrl = new URL(url);
-
-    const allowedProtocols = ['http:', 'https:'];
-    if (!allowedProtocols.includes(parsedUrl.protocol)) {
-      throw new Error(
-        `Invalid URL protocol: ${parsedUrl.protocol}. Only http: and https: are allowed.`
-      );
-    }
-
-    return parsedUrl.href;
-  } catch (error) {
-    if (error instanceof TypeError) {
-      throw new Error(`Invalid URL format: ${url}`);
-    }
-    throw error;
-  }
-};
-
-const createWebview = (url: string): void => {
+const createWebview = (url: string, partition?: string | null): void => {
   const container = document.getElementById('webview-container');
   if (!container) {
     throw new Error('Webview container not found');
@@ -644,7 +628,10 @@ const createWebview = (url: string): void => {
     'nodeIntegration,nativeWindowOpen=true'
   );
   webview.setAttribute('allowpopups', 'true');
-  webview.setAttribute('partition', 'persist:jitsi-session');
+  // Partition is supplied by the main process (which owns the default).
+  if (partition) {
+    webview.setAttribute('partition', partition);
+  }
   webview.src = validatedUrl;
 
   webview.style.cssText = `
@@ -781,6 +768,7 @@ const start = async (): Promise<void> => {
 
     const params = new URLSearchParams(window.location.search);
     let url = params.get('url');
+    let partition = params.get('partition');
     const autoOpenDevtools = params.get('autoOpenDevtools') === 'true';
 
     state.shouldAutoOpenDevtools = autoOpenDevtools;
@@ -800,6 +788,9 @@ const start = async (): Promise<void> => {
           url = urlResult.url;
           if (urlResult.autoOpenDevtools !== undefined) {
             state.shouldAutoOpenDevtools = urlResult.autoOpenDevtools;
+          }
+          if (urlResult.partition) {
+            partition = urlResult.partition;
           }
         }
       } catch (error) {
@@ -822,7 +813,7 @@ const start = async (): Promise<void> => {
       return;
     }
 
-    createWebview(url);
+    createWebview(url, partition);
 
     await invokeWithRetry('video-call-window/url-received', {
       maxAttempts: 2,

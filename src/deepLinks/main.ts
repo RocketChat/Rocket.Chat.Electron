@@ -5,16 +5,36 @@ import {
   electronBuilderJsonInformation,
   packageJsonInformation,
 } from '../app/main/app';
+import { loggers } from '../logging/scopes';
 import { ServerUrlResolutionStatus } from '../servers/common';
 import { resolveServerUrl } from '../servers/main';
 import { select, dispatch } from '../store';
+import { openTelephonyDialpad } from '../telephony/dialpad';
+import { parseTelephonyLink } from '../telephony/links';
 import {
   askForServerAddition,
   warnAboutInvalidServerUrl,
 } from '../ui/main/dialogs';
 import { getRootWindow } from '../ui/main/rootWindow';
 import { getWebContentsByServerUrl } from '../ui/main/serverView';
+import {
+  isConferenceCallPageUrl,
+  requestConferenceWindow,
+} from '../ui/main/serverView/conferenceWindow';
+import type { UiPreviewSource } from '../ui/main/serverView/uiPreview';
+import {
+  isUiPreviewAllowed,
+  parseUiPreviewFlag,
+  requestUiPreviewWithDialog,
+} from '../ui/main/serverView/uiPreview';
 import { DEEP_LINKS_SERVER_FOCUSED, DEEP_LINKS_SERVER_ADDED } from './actions';
+
+export type { TelephonyLink } from '../telephony/common';
+export { openTelephonyDialpad as performTelephonyCall } from '../telephony/dialpad';
+export { parseTelephonyLink } from '../telephony/links';
+
+const pendingOpenUrls: string[] = [];
+let isOpenUrlProcessingReady = false;
 
 const isDefinedProtocol = (parsedUrl: URL): boolean =>
   parsedUrl.protocol === `${electronBuilderJsonInformation.protocol}:`;
@@ -46,7 +66,8 @@ const parseDeepLink = (
   }
 
   if (isGoUrlShortener(url)) {
-    const action = url.pathname;
+    // Custom protocol uses hostname (`auth`); HTTPS shortener uses pathname (`/auth`).
+    const action = url.pathname.replace(/^\/+/, '');
     const args = url.searchParams;
     return { action, args };
   }
@@ -54,12 +75,31 @@ const parseDeepLink = (
   return null;
 };
 
+export const getDeepLinkArgs = (argv: string[]): string[] =>
+  argv
+    .slice(app.isPackaged ? 1 : 2)
+    .filter((arg) => parseTelephonyLink(arg) || parseDeepLink(arg));
+
 export let processDeepLinksInArgs = async (): Promise<void> => undefined;
+
+const focusRootWindow = async (): Promise<void> => {
+  const browserWindow = await getRootWindow();
+
+  if (!browserWindow.isVisible()) {
+    browserWindow.showInactive();
+  }
+  browserWindow.focus();
+};
 
 type AuthenticationParams = {
   host: string;
   token: string;
   userId: string;
+};
+
+type SamlAuthenticationParams = {
+  host: string;
+  credentialToken: string;
 };
 
 type OpenRoomParams = {
@@ -108,12 +148,28 @@ const performOnServer = async (
   await action(serverUrl);
 };
 
-const getWebContents = (serverUrl: string): Promise<WebContents> =>
-  new Promise((resolve) => {
+function getWebContents(serverUrl: string): Promise<WebContents>;
+function getWebContents(
+  serverUrl: string,
+  timeoutMs: number
+): Promise<WebContents | null>;
+function getWebContents(
+  serverUrl: string,
+  timeoutMs?: number
+): Promise<WebContents | null> {
+  return new Promise((resolve) => {
+    const deadline =
+      timeoutMs !== undefined ? Date.now() + timeoutMs : undefined;
+
     const poll = (): void => {
       const webContents = getWebContentsByServerUrl(serverUrl);
       if (webContents) {
         resolve(webContents);
+        return;
+      }
+
+      if (deadline !== undefined && Date.now() >= deadline) {
+        resolve(null);
         return;
       }
 
@@ -122,6 +178,18 @@ const getWebContents = (serverUrl: string): Promise<WebContents> =>
 
     poll();
   });
+}
+
+// The URL can carry a `resumeToken` or a SAML `credentialToken`, so a failed
+// navigation logs only the origin and the error code.
+const navigateServerView = (webContents: WebContents, url: string): void => {
+  webContents.loadURL(url).catch((error: { code?: string }) => {
+    loggers.main.warn('Deep link navigation failed', {
+      origin: new URL(url).origin,
+      code: error?.code,
+    });
+  });
+};
 
 const performAuthentication = async ({
   host,
@@ -134,8 +202,23 @@ const performAuthentication = async ({
     url.searchParams.append('userId', userId);
 
     const webContents = await getWebContents(serverUrl);
-    webContents.loadURL(url.href);
+    navigateServerView(webContents, url.href);
   });
+
+const performSamlAuthentication = async ({
+  host,
+  credentialToken,
+}: SamlAuthenticationParams): Promise<void> => {
+  return performOnServer(host, async (serverUrl) => {
+    const url = new URL(
+      `saml/${encodeURIComponent(credentialToken)}`,
+      serverUrl
+    );
+
+    const webContents = await getWebContents(serverUrl);
+    navigateServerView(webContents, url.href);
+  });
+};
 
 // https://developer.rocket.chat/rocket.chat/deeplink#channel-group-dm
 const performOpenRoom = async ({
@@ -158,7 +241,7 @@ const performOpenRoom = async ({
     }
 
     const webContents = await getWebContents(serverUrl);
-    webContents.loadURL(url.href);
+    navigateServerView(webContents, url.href);
   });
 
 const performInvite = async ({ host, path }: InviteParams): Promise<void> =>
@@ -167,7 +250,7 @@ const performInvite = async ({ host, path }: InviteParams): Promise<void> =>
       return;
     }
     const webContents = await getWebContents(serverUrl);
-    webContents.loadURL(new URL(path, serverUrl).href);
+    navigateServerView(webContents, new URL(path, serverUrl).href);
   });
 
 const performConference = async ({ host, path }: InviteParams): Promise<void> =>
@@ -175,11 +258,71 @@ const performConference = async ({ host, path }: InviteParams): Promise<void> =>
     if (!/^conference\//.test(path)) {
       return;
     }
+    const { href } = new URL(path, serverUrl);
     const webContents = await getWebContents(serverUrl);
-    webContents.loadURL(new URL(path, serverUrl).href);
+
+    if (isConferenceCallPageUrl(href, serverUrl)) {
+      requestConferenceWindow(serverUrl, webContents, href);
+      return;
+    }
+
+    navigateServerView(webContents, href);
   });
 
+const performAuthDeepLink = async (args: URLSearchParams): Promise<void> => {
+  const host = args.get('host') ?? undefined;
+
+  if (args.get('type') === 'saml') {
+    const credentialToken = args.get('credentialToken') ?? undefined;
+    if (host && credentialToken) {
+      await performSamlAuthentication({ host, credentialToken });
+    }
+    return;
+  }
+
+  const token = args.get('token') ?? undefined;
+  const userId = args.get('userId') ?? undefined;
+  if (host && token && userId) {
+    await performAuthentication({ host, token, userId });
+  }
+};
+
+const performUiPreview = async ({
+  host,
+  ...source
+}: UiPreviewSource & { host?: string }): Promise<void> => {
+  if (!(await isUiPreviewAllowed())) {
+    return;
+  }
+
+  if (host) {
+    await performOnServer(host, async (serverUrl) => {
+      await requestUiPreviewWithDialog(serverUrl, source);
+    });
+    return;
+  }
+
+  const focusedServerUrl = select(({ currentView }) =>
+    typeof currentView === 'object' ? currentView.url : undefined
+  );
+  if (focusedServerUrl) {
+    await requestUiPreviewWithDialog(focusedServerUrl, source);
+  }
+};
+
 const processDeepLink = async (deepLink: string): Promise<void> => {
+  const telephonyLink = parseTelephonyLink(deepLink);
+  if (telephonyLink) {
+    const isTelephonyEnabled = select(
+      ({ isTelephonyEnabled }) => isTelephonyEnabled
+    );
+    if (!isTelephonyEnabled) {
+      return;
+    }
+    await openTelephonyDialpad(telephonyLink);
+    return;
+  }
+
   const parsedDeepLink = parseDeepLink(deepLink);
 
   if (!parsedDeepLink) {
@@ -190,12 +333,7 @@ const processDeepLink = async (deepLink: string): Promise<void> => {
 
   switch (action) {
     case 'auth': {
-      const host = args.get('host') ?? undefined;
-      const token = args.get('token') ?? undefined;
-      const userId = args.get('userId') ?? undefined;
-      if (host && token && userId) {
-        await performAuthentication({ host, token, userId });
-      }
+      await performAuthDeepLink(args);
       break;
     }
 
@@ -219,6 +357,17 @@ const processDeepLink = async (deepLink: string): Promise<void> => {
       break;
     }
 
+    case 'ui-preview': {
+      await performUiPreview({
+        host: args.get('host') ?? undefined,
+        bundle: args.get('bundle') ?? undefined,
+        develop: parseUiPreviewFlag(args.get('develop')),
+        pr: args.get('pr') ?? undefined,
+        sha: args.get('sha') ?? undefined,
+      });
+      break;
+    }
+
     case 'conference': {
       const host = args.get('host') ?? undefined;
       const path = args.get('path') ?? undefined;
@@ -231,30 +380,51 @@ const processDeepLink = async (deepLink: string): Promise<void> => {
 };
 
 export const setupDeepLinks = (): void => {
+  pendingOpenUrls.length = 0;
+  isOpenUrlProcessingReady = false;
+
   app.addListener('open-url', async (event, url): Promise<void> => {
     event.preventDefault();
 
-    const browserWindow = await getRootWindow();
-
-    if (!browserWindow.isVisible()) {
-      browserWindow.showInactive();
+    if (!isOpenUrlProcessingReady) {
+      pendingOpenUrls.push(url);
+      return;
     }
-    browserWindow.focus();
 
+    await focusRootWindow();
     await processDeepLink(url);
   });
+
+  const processQueuedOpenUrls = async (): Promise<void> => {
+    const urls = pendingOpenUrls.splice(0);
+
+    for (const url of urls) {
+      // eslint-disable-next-line no-await-in-loop
+      await focusRootWindow();
+      // eslint-disable-next-line no-await-in-loop
+      await processDeepLink(url);
+    }
+  };
 
   app.addListener('second-instance', async (event, argv): Promise<void> => {
     event.preventDefault();
 
     const browserWindow = await getRootWindow();
 
+    loggers.ui.info(
+      'Second instance launched; revealing the running root window',
+      JSON.stringify({
+        isVisible: browserWindow?.isVisible(),
+        isMinimized: browserWindow?.isMinimized(),
+      })
+    );
+
     if (browserWindow && !browserWindow.isVisible()) {
       browserWindow.showInactive();
     }
     if (browserWindow) browserWindow.focus();
 
-    const args = argv.slice(app.isPackaged ? 1 : 2);
+    const args = getDeepLinkArgs(argv);
 
     for (const arg of args) {
       // eslint-disable-next-line no-await-in-loop
@@ -263,7 +433,11 @@ export const setupDeepLinks = (): void => {
   });
 
   processDeepLinksInArgs = async (): Promise<void> => {
-    const args = process.argv.slice(app.isPackaged ? 1 : 2);
+    isOpenUrlProcessingReady = true;
+
+    await processQueuedOpenUrls();
+
+    const args = getDeepLinkArgs(process.argv);
 
     for (const arg of args) {
       // eslint-disable-next-line no-await-in-loop

@@ -17,6 +17,12 @@
     "copyImage": "Kopier bildet"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Omstart kreves",
+      "message": "Rocket.Chat må startes på nytt for å endre vinduets gjennomsiktighet. Starte på nytt nå? Hvis du avbryter, gjenopprettes den forrige innstillingen.",
+      "restartNow": "Start på nytt nå",
+      "cancel": "Avbryt"
+    },
     "about": {
       "title": "Om {{- appName}}",
       "version": "Versjon: <1>{{-version}}</1>",
@@ -80,19 +86,12 @@
       "announcement": "Velg en skjerm du vil dele"
     },
     "update": {
-      "title": "Oppdatering tilgjengelig",
       "announcement": "Ny oppdatering er tilgjengelig",
       "message": "En ny versjon av Rocket.Chat Desktop App er tilgjengelig!",
-      "currentVersion": "Gjeldende versjon:",
-      "newVersion": "Ny versjon:",
+      "currentVersion": "Gjeldende versjon",
+      "newVersion": "Ny versjon",
       "install": "Installer oppdatering",
-      "remindLater": "Påminn meg senere",
       "skip": "Hopp over denne versjonen"
-    },
-    "updateDownloading": {
-      "title": "Laster ned oppdatering",
-      "message": "Du vil bli varslet når oppdateringen er klar til å installeres",
-      "ok": "OK"
     },
     "updateInstallLater": {
       "title": "Installerer senere",
@@ -164,7 +163,31 @@
     },
     "supportedVersion": {
       "title": "Workspace-versjonen støttes ikke"
+    },
+    "clearLogs": {
+      "title": "Tøm logger",
+      "message": "Er du sikker på at du vil slette loggfilen?",
+      "detail": "Denne handlingen kan ikke angres. Alle gjeldende loggoppføringer vil bli slettet permanent.",
+      "yes": "Klar",
+      "cancel": "Kansellere"
+    },
+    "uiOverride": {
+      "title": "Last inn forhåndsvisning av grensesnitt",
+      "message": "Laste inn et annet nettgrensesnitt for «{{- host}}»?",
+      "detail": "Grensesnittet lastes inn fra {{- bundle}} og kjører med økten din på denne serveren. Fortsett bare hvis du stoler på denne builden. Bruk Visning > Gjenopprett serverens grensesnitt eller start appen på nytt for å gå tilbake.",
+      "load": "Last inn grensesnitt",
+      "cancel": "Avbryt",
+      "developerModeRequired": "Slå på Hjelp > Utviklermodus for å laste inn forhåndsvisninger av grensesnitt.",
+      "failed": "Forhåndsvisningen av grensesnittet kunne ikke lastes inn."
     }
+  },
+  "documentViewer": {
+    "title": {
+      "pdf": "PDF-visning",
+      "markdown": "Markdown-visning"
+    },
+    "windowTitle": "Dokument",
+    "back": "Tilbake"
   },
   "downloads": {
     "title": "Nedlastinger",
@@ -206,7 +229,15 @@
       "retry": "Prøv på nytt",
       "showInFolder": "Vis i mappe"
     },
-    "showingResults": "Viser resultater {{first}} - {{last}} av {{count}}"
+    "showingResults": "Viser resultater {{first}} - {{last}} av {{count}}",
+    "empty": {
+      "title": "Ingen nedlastinger ennå",
+      "subtitle": "Filer du laster ned vil vises her."
+    },
+    "noResults": {
+      "title": "Ingen samsvarende nedlastinger",
+      "subtitle": "Prøv å justere filtrene eller søket ditt."
+    }
   },
   "certificatesManager": {
     "title": "Sertifikatansvarlig",
@@ -222,6 +253,11 @@
     "title": "Innstillinger",
     "general": "General",
     "certificates": "Sertifikater",
+    "developer": "Utvikler",
+    "sections": {
+      "logging": "Logging",
+      "uiPreview": "Forhåndsvisning av nettgrensesnitt"
+    },
     "options": {
       "report": {
         "title": "Rapporter feil til utviklere",
@@ -235,9 +271,17 @@
         "onLinux": "Noen Linux-distroer har ikke støtte for denne funksjonen.",
         "descriptionDarwin": "Spretter appikonet i dokken for å tiltrekke brukerens oppmerksomhet."
       },
+      "downloadsPercentage": {
+        "title": "Nedlastingsprosentasje",
+        "description": "Vis nedlastingsprogressprosenten i fanen."
+      },
       "hardwareAcceleration": {
         "title": "Maskinvareakselerasjon",
         "description": "Muliggjør maskinvareakselerasjon når tilgjengelig. Applikasjonen vil lastes inn på nytt ved endring."
+      },
+      "resetWindowBounds": {
+        "title": "Tilbakestill vindusstørrelser og -posisjoner",
+        "description": "Glemmer hvor appen og vinduene dens var plassert. Hvert vindu åpnes i standardstørrelse, sentrert, neste gang det vises."
       },
       "videoCallScreenCaptureFallback": {
         "title": "Reserveopptak for videosamtaler",
@@ -246,8 +290,7 @@
       },
       "internalVideoChatWindow": {
         "title": "Åpne videochat ved hjelp av applikasjonsvinduet",
-        "description": "Når innstilt, vil Videochat åpnes ved hjelp av et programvindu, ellers vil standardnettleseren brukes. <strong>Google Meet</strong> og <strong>Jitsi</strong> skjermopptak støttes ikke i Electron-applikasjoner, så denne konfigurasjonen endrer ikke anropsadferd, som åpnes i nettleseren.",
-        "masDescription": "Dette alternativet er deaktivert når det er installert fra Mac App Store, av sikkerhetsgrunner vil det åpne Video Chat ved å bruke nettleseren som standard."
+        "description": "Når innstilt, vil Videochat åpnes ved hjelp av et programvindu, ellers vil standardnettleseren brukes. <strong>Google Meet</strong> skjermopptak støttes ikke i Electron-applikasjoner, så denne konfigurasjonen endrer ikke anropsadferd, som åpnes i nettleseren."
       },
       "minimizeOnClose": {
         "title": "Minimer på nært hold",
@@ -266,6 +309,15 @@
       "trayIcon": {
         "title": "Systemstatusikon",
         "description": "Vis ikonet på systemstatusfeltet. Hvis systemstatusikonet er aktivt, vil appen være skjult ved lukke. Ellers avsluttes programmet."
+      },
+      "trayIconUnreadCounter": {
+        "title": "Uleste-teller i systemstatusikonet",
+        "titleDarwin": "Uleste-indikator i menylinjeikonet",
+        "description": "Vis merket for uleste meldinger på ikonet i stedet for tilstedeværelsesstatusen din."
+      },
+      "menuBarUnreadCount": {
+        "title": "Antall uleste i menylinjen",
+        "description": "Vis antall uleste omtaler ved siden av ikonet i menylinjen."
       },
       "availableBrowsers": {
         "title": "Standard nettleser",
@@ -301,6 +353,45 @@
         "auto": "Følg system",
         "light": "Lys",
         "dark": "Mørk"
+      },
+      "outlookCalendarSyncInterval": {
+        "title": "Synkroniseringsintervall for Outlook-kalender",
+        "description": "Hvor ofte skal Outlook-kalenderhendelser synkroniseres, i minutter (1–60)."
+      },
+      "verboseOutlookLogging": {
+        "title": "Utførlig logging av Outlook-kalenderen",
+        "description": "Aktiver detaljerte feilsøkingslogger for Exchange/NTLM for feilsøking av problemer med integrering av Outlook-kalender."
+      },
+      "detailedEventsLogging": {
+        "title": "Detaljert hendelseslogging"
+      },
+      "uiPreview": {
+        "title": "Last inn en build av nettgrensesnittet",
+        "description": "Kjører en build av Rocket.Chat-nettklienten i stedet for arbeidsområdets eget grensesnitt, og beholder økten din. Legg til «develop» eller et PR-nummer fra Rocket.Chat (begge hentes fra ghcr.io), eller URL-en til en servert pakke, og ta den deretter i bruk i et arbeidsområde. Å oppdatere en oppføring ser etter en nyere build og laster inn arbeidsområdene som bruker den, på nytt.",
+        "placeholder": "develop, 42364 eller http://127.0.0.1:4173/",
+        "add": "Legg til",
+        "adding": "Sjekker at builden finnes…",
+        "applyTo": "Ta i bruk i",
+        "apply": "Ta i bruk",
+        "refresh": "Se etter en nyere build",
+        "refreshing": "Ser etter en nyere build…",
+        "current": "Allerede den nyeste builden.",
+        "updated": "Oppdatert til den nyeste builden.",
+        "remove": "Fjern fra listen",
+        "builtAt": "bygget {{- date}}",
+        "activeOn": "Aktiv i {{- workspaces}}",
+        "restore": "Gjenopprett serverens grensesnitt",
+        "active": "Aktiv i dette arbeidsområdet: {{- label}}",
+        "loading": "Laster ned og tar i bruk…",
+        "failed": "Kunne ikke laste inn: {{- message}}",
+        "cancelled": "Avbrutt.",
+        "inactive": "Bruker serverens grensesnitt.",
+        "pullRequestState": {
+          "open": "Åpen",
+          "draft": "Utkast",
+          "merged": "Flettet",
+          "closed": "Lukket"
+        }
       }
     }
   },
@@ -332,6 +423,7 @@
     "settings": "Innstillinger",
     "editMenu": "Redigere",
     "fileMenu": "Fil",
+    "findInPage": "&Finn…",
     "forward": "Framover",
     "helpMenu": "Hjelp",
     "hide": "Skjul {{- appName}}",
@@ -347,6 +439,7 @@
     "reloadClearingCache": "Tving omlasting",
     "reportIssue": "Rapporter problem",
     "resetAppData": "Tilbakestill appdata",
+    "resetWindowBounds": "Tilbakestill vindusstørrelser og -posisjoner",
     "resetZoom": "Tilbakestill zoom",
     "selectAll": "Velg alle",
     "services": "Tjenester",
@@ -355,6 +448,7 @@
     "showOnUnreadMessage": "Vis på uleste meldinger",
     "showServerList": "Serverliste",
     "showTrayIcon": "Systemstatusikon",
+    "enableContextMenu": "Høyreklikkmeny",
     "toggleDevTools": "Slå på Utviklerverktøy",
     "openConfigFolder": "Åpne konfigurasjonsmappe",
     "videoCallDevTools": "Åpne videosamtale og utviklerverktøy",
@@ -365,12 +459,32 @@
     "viewMenu": "Visning",
     "windowMenu": "Vindu",
     "zoomIn": "Zoom inn",
-    "zoomOut": "Zoom ut"
+    "zoomOut": "Zoom ut",
+    "simulateDisconnected": "Simuler frakobling",
+    "restoreServerUi": "Gjenopprett serverens grensesnitt"
+  },
+  "findInPage": {
+    "placeholder": "Finn på siden",
+    "matchCount": "{{current}} av {{total}}",
+    "noMatches": "Ingen treff",
+    "previous": "Forrige treff",
+    "next": "Neste treff",
+    "close": "Lukk"
   },
   "loadingError": {
     "title": "Serveren kunne ikke lastes inn",
     "announcement": "Houston, vi har et problem",
-    "reload": "Last inn på nytt"
+    "reload": "Last inn på nytt",
+    "cause": {
+      "loadFailed": "Arbeidsområdet ble ikke lastet inn ({{error}}).",
+      "unresponsive": "Siden for arbeidsområdet sluttet å svare.",
+      "stuck": "Siden for arbeidsområdet ble ikke ferdig lastet inn: {{reason}}.",
+      "rendererGone": "Siden for arbeidsområdet ble lukket uventet ({{reason}})."
+    },
+    "copyDetails": "Kopier feildetaljer",
+    "copied": "Kopiert",
+    "showDetails": "Vis detaljer",
+    "hideDetails": "Skjul detaljer"
   },
   "videoCall": {
     "loading": {
@@ -409,17 +523,65 @@
       "clearCache": "Tøm buffer",
       "clearStorageData": "Fjern lagringsdata",
       "copyCurrentUrl": "Kopier gjeldende URL",
+      "updateUiPreview": "Oppdater forhåndsvisning av grensesnitt",
       "reloadClearingCache": "Tving omlasting",
       "serverInfo": "Serverinfo",
-      "supportedVersionsInfo": "Informasjon om støttede versjoner"
+      "supportedVersionsInfo": "Informasjon om støttede versjoner",
+      "muteWorkspace": "Demp server"
     },
     "tooltips": {
       "unreadMessage": "{{- count}} ulest melding",
       "unreadMessages": "{{- count}} uleste meldinger",
       "userNotLoggedIn": "Ikke innlogget",
       "addWorkspace": "Legg til server ({{shortcut}}+N)",
-      "settingsMenu": "Tilpass og kontroller appen"
+      "settingsMenu": "Tilpass og kontroller appen",
+      "audioPlaying": "Spiller av lyd",
+      "audioMuted": "Dempet",
+      "muteWorkspace": "Demp server",
+      "unmuteWorkspace": "Opphev demping av server",
+      "captureScreen": "Deler skjermen",
+      "captureCamera": "Kamera på",
+      "captureMicrophone": "Mikrofon på"
     }
+  },
+  "tabBar": {
+    "workspaces": "Arbeidsområder",
+    "addWorkspace": "Legg til arbeidsområde",
+    "unreadMessage_one": "{{- count}} melding",
+    "unreadMessage_other": "{{- count}} meldinger",
+    "unreadMessages": "Uleste meldinger",
+    "meatballMenu": "Programmeny",
+    "update": {
+      "available": "Oppdatering",
+      "updating": "Oppdaterer…",
+      "percent": "{{- percent}}%",
+      "restart": "Start på nytt for å oppdatere",
+      "tooltip": "En ny versjon av skrivebordsappen er tilgjengelig, klikk for detaljer",
+      "checking": "Ser etter oppdateringer…",
+      "upToDate": "Du er oppdatert",
+      "upToDateTooltip": "{{- version}} er den nyeste versjonen",
+      "checkFailed": "Kunne ikke se etter oppdateringer"
+    },
+    "windowControls": {
+      "minimize": "Minimer",
+      "maximize": "Maksimer",
+      "restore": "Gjenopprett",
+      "close": "Lukk"
+    },
+    "downloads": {
+      "tooltip": "Laster ned filer, klikk for detaljer",
+      "title": "Nedlastinger",
+      "showAll": "Vis alle nedlastinger",
+      "pause": "Pause",
+      "resume": "Gjenoppta",
+      "cancel": "Kanseller",
+      "showInFolder": "Vis i mappe",
+      "percent": "{{- percent}}%",
+      "canceled": "Kansellert",
+      "failed": "Mislyktes",
+      "dismiss": "Lukk"
+    },
+    "uiPreview": "Forhåndsvisning av grensesnitt: {{- label}}"
   },
   "touchBar": {
     "formatting": "Formatering",
@@ -442,6 +604,16 @@
         "title": "{{- appName}} kjører fortsatt",
         "content": "{{- appName }} er satt til å fortsette å kjøre i systemstatusfeltet/meldingsområdet."
       }
+    },
+    "presence": {
+      "status": "Status",
+      "online": "Pålogget",
+      "away": "Borte",
+      "busy": "Opptatt",
+      "offline": "Frakoblet",
+      "disconnected": "Frakoblet — prøver å koble til på nytt...",
+      "signIn": "Logg på {{- workspace}}",
+      "addWorkspace": "Legg til arbeidsområde"
     }
   },
   "taskbar": {
@@ -453,6 +625,7 @@
     "permissionDenied": "Tillatelse til skjermopptak nektet",
     "permissionRequired": "Tillatelse til skjermopptak kreves for å dele skjermen din.",
     "permissionInstructions": "Vennligst aktiver det i systeminnstillingene dine og prøv på nytt.",
+    "permissionAlreadyOnHint": "Er det allerede slått på? Velg Rocket.Chat i listen, fjern det med minusknappen (−), og avslutt og åpne Rocket.Chat på nytt. Del deretter skjermen igjen og tillat tilgang når macOS spør.",
     "title": "Del skjermen din",
     "entireScreen": "Hele skjermen din",
     "applicationWindow": "Programvindu",
@@ -484,7 +657,21 @@
     },
     "expiration": {
       "label": "Utløpsdato:",
-      "expiresOn": "Utløper {{date}}"
-    }
+      "expiresOn": "Utløper {{date}}",
+      "today": "Utløper i dag",
+      "inDays_one": "Utløper om {{count}} dag",
+      "inDays_other": "Utløper om {{count}} dager",
+      "expired": "Utløpt"
+    },
+    "supportedLabel": "Støttet:",
+    "timestampLabel": "Tidsstempel:",
+    "exceptionsLabel": "Unntak:",
+    "exceptionVersionsLabel": "Unntaksversjoner:",
+    "exceptionExpires": "Utløper: {{date}}",
+    "moreExceptions": "... og {{count}} til",
+    "noExceptions": "Ingen versjonsunntak er konfigurert"
+  },
+  "notifications": {
+    "reply": "Svar"
   }
 }

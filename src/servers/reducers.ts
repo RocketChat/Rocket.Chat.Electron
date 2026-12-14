@@ -16,8 +16,14 @@ import {
   WEBVIEW_TITLE_CHANGED,
   WEBVIEW_UNREAD_CHANGED,
   WEBVIEW_USER_LOGGED_IN,
+  WEBVIEW_USER_ROLES_CHANGED,
+  WEBVIEW_USER_PRESENCE_CHANGED,
   WEBVIEW_FAVICON_CHANGED,
+  WEBVIEW_AUDIO_STATE_CHANGED,
+  WEBVIEW_AUDIO_MUTED_CHANGED,
+  WEBVIEW_MEDIA_CAPTURE_CHANGED,
   WEBVIEW_DID_START_LOADING,
+  WEBVIEW_BECAME_RESPONSIVE,
   WEBVIEW_DID_FAIL_LOAD,
   WEBVIEW_READY,
   WEBVIEW_ATTACHED,
@@ -32,7 +38,8 @@ import {
   SUPPORTED_VERSION_DIALOG_DISMISS,
   WEBVIEW_SIDEBAR_CUSTOM_THEME_CHANGED,
 } from '../ui/actions';
-import { SERVERS_LOADED, SERVER_DOCUMENT_VIEWER_OPEN_URL } from './actions';
+import { SERVERS_LOADED, SERVER_UI_PREVIEW_CHANGED } from './actions';
+import { isConferencePageUrl } from './common';
 import type { Server } from './common';
 
 const ensureUrlFormat = (serverUrl: string | null): string => {
@@ -56,14 +63,21 @@ type ServersActionTypes =
   | ActionOf<typeof WEBVIEW_TITLE_CHANGED>
   | ActionOf<typeof WEBVIEW_UNREAD_CHANGED>
   | ActionOf<typeof WEBVIEW_USER_LOGGED_IN>
+  | ActionOf<typeof WEBVIEW_USER_ROLES_CHANGED>
+  | ActionOf<typeof WEBVIEW_USER_PRESENCE_CHANGED>
   | ActionOf<typeof WEBVIEW_ALLOWED_REDIRECTS_CHANGED>
   | ActionOf<typeof WEBVIEW_FAVICON_CHANGED>
+  | ActionOf<typeof WEBVIEW_AUDIO_STATE_CHANGED>
+  | ActionOf<typeof WEBVIEW_AUDIO_MUTED_CHANGED>
+  | ActionOf<typeof WEBVIEW_MEDIA_CAPTURE_CHANGED>
   | ActionOf<typeof APP_SETTINGS_LOADED>
   | ActionOf<typeof WEBVIEW_DID_START_LOADING>
+  | ActionOf<typeof WEBVIEW_BECAME_RESPONSIVE>
   | ActionOf<typeof WEBVIEW_DID_FAIL_LOAD>
   | ActionOf<typeof WEBVIEW_READY>
   | ActionOf<typeof WEBVIEW_ATTACHED>
   | ActionOf<typeof OUTLOOK_CALENDAR_SAVE_CREDENTIALS>
+  | ActionOf<typeof SERVER_UI_PREVIEW_CHANGED>
   | ActionOf<typeof WEBVIEW_SERVER_SUPPORTED_VERSIONS_UPDATED>
   | ActionOf<typeof WEBVIEW_SERVER_SUPPORTED_VERSIONS_LOADING>
   | ActionOf<typeof WEBVIEW_SERVER_SUPPORTED_VERSIONS_ERROR>
@@ -71,9 +85,18 @@ type ServersActionTypes =
   | ActionOf<typeof WEBVIEW_SERVER_IS_SUPPORTED_VERSION>
   | ActionOf<typeof WEBVIEW_SERVER_VERSION_UPDATED>
   | ActionOf<typeof SUPPORTED_VERSION_DIALOG_DISMISS>
-  | ActionOf<typeof SERVER_DOCUMENT_VIEWER_OPEN_URL>
   | ActionOf<typeof WEBVIEW_PAGE_TITLE_CHANGED>
   | ActionOf<typeof SIDE_BAR_SERVER_REMOVE>;
+
+// Returns the original object (preserving identity) when the patch would not
+// change any field — a new array identity here re-renders every
+// server-subscribed component, so no-op actions must not mint one.
+const patchServer = (server: Server, patch: Server): Server => {
+  const changed = Object.entries(patch).some(
+    ([key, value]) => !Object.is(server[key as keyof Server], value)
+  );
+  return changed ? { ...server, ...patch } : server;
+};
 
 const upsert = (state: Server[], server: Server): Server[] => {
   const index = state.findIndex(({ url }) => url === server.url);
@@ -82,9 +105,10 @@ const upsert = (state: Server[], server: Server): Server[] => {
     return [...state, server];
   }
 
-  return state.map((_server, i) =>
-    i === index ? { ..._server, ...server } : _server
-  );
+  const patched = patchServer(state[index], server);
+  return patched === state[index]
+    ? state
+    : state.map((_server, i) => (i === index ? patched : _server));
 };
 
 const update = (state: Server[], server: Server): Server[] => {
@@ -94,9 +118,10 @@ const update = (state: Server[], server: Server): Server[] => {
     return state;
   }
 
-  return state.map((_server, i) =>
-    i === index ? { ..._server, ...server } : _server
-  );
+  const patched = patchServer(state[index], server);
+  return patched === state[index]
+    ? state
+    : state.map((_server, i) => (i === index ? patched : _server));
 };
 
 export const servers: Reducer<Server[], ServersActionTypes> = (
@@ -159,7 +184,7 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
 
     case WEBVIEW_SERVER_UNIQUE_ID_UPDATED: {
       const { url, uniqueID } = action.payload;
-      return upsert(state, { url, uniqueID });
+      return update(state, { url, uniqueID });
     }
 
     case WEBVIEW_SERVER_IS_SUPPORTED_VERSION: {
@@ -172,8 +197,17 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
     }
 
     case WEBVIEW_SERVER_VERSION_UPDATED: {
-      const { url, version } = action.payload;
-      return upsert(state, { url, version });
+      const { url, version, gitCommitHash } = action.payload;
+      // Only overwrite gitCommitHash when the payload provides one. The same
+      // action is dispatched from the renderer preload's setVersion without a
+      // hash; preserving the value avoids erasing the commit hash captured
+      // from /api/info, which the SupportedVersionDialog needs for sha-based
+      // exception matching.
+      const patch: Server =
+        gitCommitHash !== undefined
+          ? { url, version, gitCommitHash }
+          : { url, version };
+      return update(state, patch);
     }
 
     case WEBVIEW_UNREAD_CHANGED: {
@@ -184,6 +218,34 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
     case WEBVIEW_USER_LOGGED_IN: {
       const { url, userLoggedIn } = action.payload;
       return upsert(state, { url, userLoggedIn });
+    }
+
+    case WEBVIEW_USER_ROLES_CHANGED: {
+      const { url, userRoles } = action.payload;
+      return upsert(state, { url, userRoles });
+    }
+
+    case WEBVIEW_USER_PRESENCE_CHANGED: {
+      const {
+        url,
+        presence,
+        presenceStatusText,
+        presenceConnection,
+        presenceSupported,
+        presenceStatusExpiresAt,
+        presenceAvailableStatuses,
+        presenceCustomStatuses,
+      } = action.payload;
+      return upsert(state, {
+        url,
+        presence,
+        presenceStatusText,
+        presenceConnection,
+        presenceSupported,
+        presenceStatusExpiresAt,
+        presenceAvailableStatuses,
+        presenceCustomStatuses,
+      });
     }
 
     case WEBVIEW_ALLOWED_REDIRECTS_CHANGED: {
@@ -203,7 +265,7 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
 
     case WEBVIEW_GIT_COMMIT_HASH_CHANGED: {
       const { url, gitCommitHash } = action.payload;
-      return upsert(state, { url, gitCommitHash });
+      return update(state, { url, gitCommitHash });
     }
 
     case WEBVIEW_FAVICON_CHANGED: {
@@ -211,24 +273,51 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
       return upsert(state, { url, favicon });
     }
 
+    case WEBVIEW_AUDIO_STATE_CHANGED: {
+      const { url, isAudible } = action.payload;
+      return update(state, { url, isAudible });
+    }
+
+    case WEBVIEW_AUDIO_MUTED_CHANGED: {
+      const { url, isAudioMuted } = action.payload;
+      return update(state, { url, isAudioMuted });
+    }
+
+    case WEBVIEW_MEDIA_CAPTURE_CHANGED: {
+      const { url, source, state: captureState } = action.payload;
+      const index = state.findIndex((server) => server.url === url);
+      if (index === -1) {
+        return state;
+      }
+      const server = state[index];
+      const nextMediaCapture = { ...server.mediaCapture };
+      if (captureState === null) {
+        delete nextMediaCapture[source];
+      } else {
+        nextMediaCapture[source] = captureState;
+      }
+      return update(state, { url, mediaCapture: nextMediaCapture });
+    }
+
     case WEBVIEW_DID_NAVIGATE: {
       const { url, pageUrl } = action.payload;
-      if (pageUrl?.includes(url)) {
+      if (pageUrl?.includes(url) && !isConferencePageUrl(pageUrl, url)) {
         return upsert(state, { url, lastPath: pageUrl });
       }
 
       return state;
     }
 
-    case WEBVIEW_DID_START_LOADING: {
+    case WEBVIEW_DID_START_LOADING:
+    case WEBVIEW_BECAME_RESPONSIVE: {
       const { url } = action.payload;
-      return upsert(state, { url, failed: false });
+      return upsert(state, { url, failed: false, failure: undefined });
     }
 
     case WEBVIEW_DID_FAIL_LOAD: {
-      const { url, isMainFrame } = action.payload;
+      const { url, isMainFrame, failure } = action.payload;
       if (isMainFrame) {
-        return upsert(state, { url, failed: true });
+        return upsert(state, { url, failed: true, failure });
       }
 
       return state;
@@ -239,6 +328,10 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
       return servers.map((server: Server) => ({
         ...server,
         url: ensureUrlFormat(server.url),
+        isAudible: false,
+        isAudioMuted: false,
+        mediaCapture: undefined,
+        failure: undefined,
       }));
     }
 
@@ -247,7 +340,12 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
       return servers.map((server: Server) => ({
         ...server,
         url: ensureUrlFormat(server.url),
-        documentViewerOpenUrl: '',
+        isAudible: false,
+        isAudioMuted: false,
+        mediaCapture: undefined,
+        // Previews live in memory only, so none survive a restart.
+        uiPreview: undefined,
+        uiPreviewSource: undefined,
       }));
     }
 
@@ -266,9 +364,11 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
       return upsert(state, { url, outlookCredentials });
     }
 
-    case SERVER_DOCUMENT_VIEWER_OPEN_URL: {
-      const { server, documentUrl } = action.payload;
-      return upsert(state, { url: server, documentViewerOpenUrl: documentUrl });
+    case SERVER_UI_PREVIEW_CHANGED: {
+      const { url, uiPreview, uiPreviewSource } = action.payload;
+      return state.map((server) =>
+        server.url === url ? { ...server, uiPreview, uiPreviewSource } : server
+      );
     }
 
     default:

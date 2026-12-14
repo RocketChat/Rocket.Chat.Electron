@@ -2,7 +2,12 @@ import { powerMonitor } from 'electron';
 
 import { handle } from '../ipc/main';
 import { dispatch } from '../store';
-import { SYSTEM_SUSPENDING, SYSTEM_LOCKING_SCREEN } from './actions';
+import {
+  SYSTEM_SUSPENDING,
+  SYSTEM_LOCKING_SCREEN,
+  SYSTEM_RESUMING,
+  SYSTEM_UNLOCKING_SCREEN,
+} from './actions';
 
 export const setupPowerMonitor = (): void => {
   powerMonitor.addListener('suspend', () => {
@@ -11,6 +16,14 @@ export const setupPowerMonitor = (): void => {
 
   powerMonitor.addListener('lock-screen', () => {
     dispatch({ type: SYSTEM_LOCKING_SCREEN });
+  });
+
+  powerMonitor.addListener('resume', () => {
+    dispatch({ type: SYSTEM_RESUMING });
+  });
+
+  powerMonitor.addListener('unlock-screen', () => {
+    dispatch({ type: SYSTEM_UNLOCKING_SCREEN });
   });
 
   handle(

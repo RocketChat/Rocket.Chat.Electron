@@ -19,7 +19,6 @@ import {
   SETTINGS_CLEAR_PERMITTED_SCREEN_CAPTURE_PERMISSIONS,
   SETTINGS_NTLM_CREDENTIALS_CHANGED,
   SETTINGS_SET_HARDWARE_ACCELERATION_OPT_IN_CHANGED,
-  SETTINGS_SET_IS_TRANSPARENT_WINDOW_ENABLED_CHANGED,
   SETTINGS_SET_IS_VIDEO_CALL_SCREEN_CAPTURE_FALLBACK_ENABLED_CHANGED,
 } from '../../ui/actions';
 import { askForClearScreenCapturePermission } from '../../ui/main/dialogs';
@@ -40,23 +39,16 @@ export const packageJsonInformation = {
 
 export const electronBuilderJsonInformation = {
   appId: electronBuilderJson.appId,
-  protocol: electronBuilderJson.protocols.schemes[0],
+  protocol: (electronBuilderJson.protocols as Array<{ schemes: string[] }>)[0]
+    .schemes[0],
+  protocols: (
+    electronBuilderJson.protocols as Array<{ schemes: string[] }>
+  ).flatMap((p) => p.schemes),
 };
+
+export const TELEPHONY_SCHEMES = ['tel', 'callto'] as const;
 
 let isScreenCaptureFallbackForced = false;
-
-export const getPlatformName = (): string => {
-  switch (process.platform) {
-    case 'win32':
-      return 'Windows';
-    case 'linux':
-      return 'Linux';
-    case 'darwin':
-      return 'macOS';
-    default:
-      return 'Unknown';
-  }
-};
 
 export const relaunchApp = (...args: string[]): void => {
   // For AppImage, use spawn to relaunch because app.relaunch() doesn't work reliably
@@ -66,7 +58,6 @@ export const relaunchApp = (...args: string[]): void => {
       args,
     });
 
-    // Spawn the AppImage as a detached process
     spawn(process.env.APPIMAGE, args, {
       detached: true,
       stdio: 'ignore',
@@ -76,14 +67,34 @@ export const relaunchApp = (...args: string[]): void => {
     return;
   }
 
-  // For non-AppImage, use the standard relaunch method
   const command = process.argv.slice(1, app.isPackaged ? 1 : 2);
   app.relaunch({ args: [...command, ...args] });
   app.exit();
 };
 
+const appendMergedFeatureSwitch = (
+  switchName: 'disable-features' | 'enable-features',
+  features: readonly string[]
+): void => {
+  const existingFeatures = app.commandLine
+    .getSwitchValue(switchName)
+    .split(',')
+    .map((feature) => feature.trim())
+    .filter(Boolean);
+  const mergedFeatures = Array.from(
+    new Set([...features, ...existingFeatures])
+  );
+
+  app.commandLine.appendSwitch(switchName, mergedFeatures.join(','));
+};
+
 export const performElectronStartup = (): void => {
-  app.setAsDefaultProtocolClient(electronBuilderJsonInformation.protocol);
+  for (const scheme of electronBuilderJsonInformation.protocols) {
+    if ((TELEPHONY_SCHEMES as readonly string[]).includes(scheme)) {
+      continue;
+    }
+    app.setAsDefaultProtocolClient(scheme);
+  }
   app.setAppUserModelId(electronBuilderJsonInformation.appId);
 
   app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -93,7 +104,7 @@ export const performElectronStartup = (): void => {
     'MediaSessionService',
   ];
 
-  if (getPlatformName() === 'macOS' && process.mas) {
+  if (process.platform === 'darwin' && process.mas) {
     app.commandLine.appendSwitch('disable-accelerated-video-decode');
   }
 
@@ -154,19 +165,14 @@ export const performElectronStartup = (): void => {
     }
   }
 
-  // Apply all disabled features in a single call
-  app.commandLine.appendSwitch(
-    'disable-features',
-    disabledChromiumFeatures.join(',')
-  );
+  appendMergedFeatureSwitch('disable-features', disabledChromiumFeatures);
 
-  // Enable PipeWire screen capture for Linux (Wayland support)
   if (process.platform === 'linux') {
-    app.commandLine.appendSwitch('enable-features', 'WebRTCPipeWireCapturer');
+    appendMergedFeatureSwitch('enable-features', ['WebRTCPipeWireCapturer']);
 
-    // Detect display server and force X11 if not in Wayland session
-    // This must happen BEFORE Electron tries to auto-select platform
-    // to prevent segfaults when Wayland is attempted but unavailable
+    // Detect display server and force X11 if not in Wayland session.
+    // Must happen BEFORE Electron auto-selects a platform to prevent segfaults
+    // when Wayland is attempted but unavailable.
     // Note: ELECTRON_OZONE_PLATFORM_HINT was removed in Electron 38
     const hasOzonePlatformOverride = args.some((arg) =>
       arg.startsWith('--ozone-platform=')
@@ -176,16 +182,10 @@ export const performElectronStartup = (): void => {
       const sessionType = process.env.XDG_SESSION_TYPE;
       const waylandDisplay = process.env.WAYLAND_DISPLAY;
 
-      // Normalize values: trim whitespace and handle empty strings
       const normalizedSessionType = sessionType?.trim() || '';
       const normalizedWaylandDisplay = waylandDisplay?.trim() || '';
 
-      // Only use Wayland if we're actually in a Wayland session AND have a valid socket
-      // This covers all edge cases:
-      // - X11 sessions (sessionType === 'x11' or unset) → force X11
-      // - Invalid session types (tty, mir, etc.) → force X11
-      // - Wayland session but no display → force X11
-      // - Wayland session but socket doesn't exist → force X11
+      // Only use Wayland when session type is wayland AND the socket exists
       const checkWaylandSocket = (): boolean => {
         if (
           normalizedSessionType !== 'wayland' ||
@@ -214,8 +214,6 @@ export const performElectronStartup = (): void => {
             waylandDisplay: normalizedWaylandDisplay,
           })
         );
-        // Let Electron use Wayland (default auto behavior)
-        // Don't set ozone-platform, let Electron auto-detect
       } else {
         let reason: string;
         if (
@@ -254,10 +252,6 @@ export const initializeScreenCaptureFallbackState = (): void => {
   });
 };
 
-export const markMainWindowStable = (): void => {
-  // No-op: kept for API compatibility
-};
-
 export const setupGpuCrashHandler = (): void => {
   if (process.platform !== 'linux') {
     return;
@@ -268,7 +262,6 @@ export const setupGpuCrashHandler = (): void => {
     return;
   }
 
-  // Handle GPU process crashes (runtime failures)
   app.on('child-process-gone', (_event, details) => {
     if (details.type !== 'GPU') {
       return;
@@ -279,12 +272,11 @@ export const setupGpuCrashHandler = (): void => {
     relaunchApp('--disable-gpu', '--ozone-platform=x11', ...userArgs);
   });
 
-  // Proactive GPU detection: check GPU status once info is available
   app.once('gpu-info-update', () => {
     const gpuFeatures = app.getGPUFeatureStatus();
     const { gpu_compositing: gpuCompositing, webgl } = gpuFeatures;
 
-    // Check if key GPU features are disabled/unavailable (includes _software variants)
+    // Includes _software variants of disabled/unavailable
     const isGpuBroken = (status: string | undefined): boolean =>
       !status ||
       status.startsWith('disabled') ||
@@ -305,6 +297,17 @@ export const setupGpuCrashHandler = (): void => {
 };
 
 export const setupApp = (): void => {
+  // The About menu item shows the system panel on macOS; without this it would
+  // report Electron's own name and version in an unpackaged run, since those
+  // otherwise come from the bundle's Info.plist.
+  if (process.platform === 'darwin') {
+    app.setAboutPanelOptions({
+      applicationName: packageJson.productName,
+      applicationVersion: app.getVersion(),
+      copyright: packageJson.copyright,
+    });
+  }
+
   app.addListener('activate', async () => {
     try {
       const browserWindow = await getRootWindow();
@@ -322,29 +325,23 @@ export const setupApp = (): void => {
   });
 
   app.addListener('window-all-closed', () => {
-    // Don't quit immediately if this might be caused by video call window closure
-    // especially during first launch when main window might not be fully ready
+    // Delay quit so a video-call window close during first launch does not
+    // exit before the main window is established.
     setTimeout(() => {
       const allWindows = BrowserWindow.getAllWindows();
 
-      // Only quit if there are truly no windows left after a brief delay
-      // This prevents crashes when video call window closes before main window is established
       if (allWindows.length === 0) {
         console.log('No windows remaining after delay, quitting application');
         app.quit();
       } else {
         console.log(`${allWindows.length} window(s) still exist, not quitting`);
       }
-    }, 100); // Brief delay to let window state stabilize
+    }, 100);
   });
 
   app.whenReady().then(() => preloadBrowsersList());
 
   listen(SETTINGS_SET_HARDWARE_ACCELERATION_OPT_IN_CHANGED, () => {
-    relaunchApp();
-  });
-
-  listen(SETTINGS_SET_IS_TRANSPARENT_WINDOW_ENABLED_CHANGED, () => {
     relaunchApp();
   });
 

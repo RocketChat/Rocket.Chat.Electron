@@ -15,6 +15,12 @@
     "saveImageAs": "画像を保存..."
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "再起動が必要です",
+      "message": "ウィンドウの透明度を変更するには、Rocket.Chat を再起動する必要があります。今すぐ再起動しますか？キャンセルすると、以前の設定に戻ります。",
+      "restartNow": "今すぐ再起動",
+      "cancel": "キャンセル"
+    },
     "about": {
       "title": "{{- appName}} について",
       "version": "バージョン: <1>{{-version}}</1>",
@@ -50,19 +56,12 @@
       "announcement": "共有する画面を選択"
     },
     "update": {
-      "title": "利用可能な更新",
       "announcement": "新しい更新が利用可能です",
       "message": "Rocket.Chat デスクトップアプリの新しいバージョンが利用可能です!",
-      "currentVersion": "現在のバージョン:",
-      "newVersion": "新しいバージョン:",
+      "currentVersion": "現在のバージョン",
+      "newVersion": "新しいバージョン",
       "install": "更新プログラムをインストール",
-      "remindLater": "後で知らせる",
       "skip": "このバージョンをスキップ"
-    },
-    "updateDownloading": {
-      "title": "更新プログラムをダウンロード中",
-      "message": "更新プログラムのインストール準備が整うと通知されます",
-      "ok": "OK"
     },
     "updateInstallLater": {
       "title": "後でインストール",
@@ -101,6 +100,92 @@
         "answerCall": "通話に応答する",
         "recordMessage": "メッセージを録音する"
       }
+    },
+    "uiOverride": {
+      "title": "UI プレビューを読み込む",
+      "message": "「{{- host}}」に別の Web UI を読み込みますか？",
+      "detail": "UI は {{- bundle}} から読み込まれ、このサーバー上のあなたのセッションで実行されます。このビルドを信頼できる場合のみ続行してください。元に戻すには 表示 > サーバーの UI に戻す を使うか、アプリを再起動してください。",
+      "load": "UI を読み込む",
+      "cancel": "キャンセル",
+      "developerModeRequired": "UI プレビューを読み込むには ヘルプ > 開発者モード を有効にしてください。",
+      "failed": "UI プレビューを読み込めませんでした。"
+    }
+  },
+  "documentViewer": {
+    "title": {
+      "pdf": "PDFビューアー",
+      "markdown": "Markdownビューアー"
+    },
+    "windowTitle": "ドキュメント",
+    "back": "戻る"
+  },
+  "downloads": {
+    "empty": {
+      "title": "まだダウンロードはありません",
+      "subtitle": "ダウンロードしたファイルはここに表示されます。"
+    },
+    "noResults": {
+      "title": "一致するダウンロードはありません",
+      "subtitle": "フィルターや検索条件を変更してお試しください。"
+    }
+  },
+  "settings": {
+    "options": {
+      "resetWindowBounds": {
+        "title": "ウィンドウのサイズと位置をリセット",
+        "description": "アプリとそのウィンドウの配置を忘れます。各ウィンドウは次回表示時に既定のサイズで中央に開きます。"
+      },
+      "transparentWindow": {
+        "title": "透明ウィンドウ効果",
+        "description": "ウィンドウのネイティブなビブランシー/透明効果を有効にします。適用するには再起動が必要です。"
+      },
+      "themeAppearance": {
+        "title": "テーマ",
+        "description": "アプリケーションのカラーテーマを選択します。",
+        "auto": "システムに従う",
+        "light": "ライト",
+        "dark": "ダーク"
+      },
+      "trayIconUnreadCounter": {
+        "title": "トレイアイコンに未読数を表示",
+        "titleDarwin": "メニューバーアイコンに未読を表示",
+        "description": "アイコンにプレゼンスステータスの代わりに未読メッセージのバッジを表示します。"
+      },
+      "menuBarUnreadCount": {
+        "title": "メニューバーに未読数を表示",
+        "description": "メニューバーアイコンの横に未読メンションの数を表示します。"
+      },
+      "uiPreview": {
+        "title": "Web UI のビルドを読み込む",
+        "description": "セッションを維持したまま、ワークスペース本来の UI の代わりに Rocket.Chat Web クライアントのビルドを実行します。「develop」または Rocket.Chat の PR 番号（いずれも ghcr.io から取得）、もしくは配信中のバンドルの URL を追加し、ワークスペースに適用してください。項目を更新すると新しいビルドを確認し、それを使用しているワークスペースを再読み込みします。",
+        "placeholder": "develop、42364 または http://127.0.0.1:4173/",
+        "add": "追加",
+        "adding": "ビルドが存在するか確認しています…",
+        "applyTo": "適用先",
+        "apply": "適用",
+        "refresh": "新しいビルドを確認",
+        "refreshing": "新しいビルドを確認しています…",
+        "current": "すでに最新のビルドです。",
+        "updated": "最新のビルドに更新しました。",
+        "remove": "一覧から削除",
+        "builtAt": "{{- date}} にビルド",
+        "activeOn": "有効: {{- workspaces}}",
+        "restore": "サーバーの UI に戻す",
+        "active": "このワークスペースで有効: {{- label}}",
+        "loading": "ダウンロードして適用しています…",
+        "failed": "読み込めませんでした: {{- message}}",
+        "cancelled": "キャンセルしました。",
+        "inactive": "サーバーの UI を使用しています。",
+        "pullRequestState": {
+          "open": "オープン",
+          "draft": "ドラフト",
+          "merged": "マージ済み",
+          "closed": "クローズ"
+        }
+      }
+    },
+    "sections": {
+      "uiPreview": "Web UI プレビュー"
     }
   },
   "error": {
@@ -128,6 +213,7 @@
     "documentation": "ドキュメント",
     "editMenu": "編集 (&E)",
     "fileMenu": "ファイル (&F)",
+    "findInPage": "検索(&F)…",
     "forward": "進む(&F)",
     "helpMenu": "ヘルプ (&H)",
     "learnMore": "もっと詳しく知る",
@@ -139,6 +225,7 @@
     "reload": "再読み込み(&R)",
     "reportIssue": "問題を報告する",
     "resetAppData": "アプリデータをリセット",
+    "resetWindowBounds": "ウィンドウのサイズと位置をリセット",
     "resetZoom": "ズームをリセット",
     "selectAll": "全て選択 (&A)",
     "showFullScreen": "全画面",
@@ -146,17 +233,38 @@
     "showOnUnreadMessage": "未読メッセージを表示",
     "showServerList": "サーバー一覧",
     "showTrayIcon": "トレイアイコン",
+    "enableContextMenu": "右クリックメニュー",
     "toggleDevTools": "開発ツールの切り替え (&D)",
     "undo": "元に戻す (&U)",
     "viewMenu": "表示 (&V)",
     "windowMenu": "ウィンドウ (&W)",
     "zoomIn": "拡大",
-    "zoomOut": "縮小"
+    "zoomOut": "縮小",
+    "simulateDisconnected": "切断をシミュレート",
+    "restoreServerUi": "サーバーの UI に戻す"
+  },
+  "findInPage": {
+    "placeholder": "ページ内を検索",
+    "matchCount": "{{current}} / {{total}}",
+    "noMatches": "一致なし",
+    "previous": "前の一致",
+    "next": "次の一致",
+    "close": "閉じる"
   },
   "loadingError": {
     "title": "サーバーの読み込みに失敗しました",
     "announcement": "ヒューストン、我々は問題を抱えています",
-    "reload": "再読み込み"
+    "reload": "再読み込み",
+    "cause": {
+      "loadFailed": "ワークスペースを読み込めませんでした（{{error}}）。",
+      "unresponsive": "ワークスペースのページが応答しなくなりました。",
+      "stuck": "ワークスペースのページの読み込みが完了しませんでした: {{reason}}。",
+      "rendererGone": "ワークスペースのページが予期せず終了しました（{{reason}}）。"
+    },
+    "copyDetails": "エラーの詳細をコピー",
+    "copied": "コピーしました",
+    "showDetails": "詳細を表示",
+    "hideDetails": "詳細を非表示"
   },
   "videoCall": {
     "loading": {
@@ -178,8 +286,47 @@
     "item": {
       "reload": "サーバーを再読み込み",
       "remove": "サーバーを削除",
-      "openDevTools": "開発ツールを開く"
+      "openDevTools": "開発ツールを開く",
+      "updateUiPreview": "UI プレビューを更新"
     }
+  },
+  "tabBar": {
+    "workspaces": "ワークスペース",
+    "addWorkspace": "ワークスペースを追加",
+    "unreadMessage_other": "{{- count}}件のメッセージ",
+    "unreadMessages": "未読メッセージ",
+    "meatballMenu": "アプリケーションメニュー",
+    "update": {
+      "available": "アップデート",
+      "updating": "更新中…",
+      "percent": "{{- percent}}%",
+      "restart": "再起動して更新",
+      "tooltip": "デスクトップアプリの新しいバージョンが利用可能です。クリックして詳細を表示",
+      "checking": "アップデートを確認しています…",
+      "upToDate": "最新の状態です",
+      "upToDateTooltip": "{{- version}} は最新バージョンです",
+      "checkFailed": "アップデートを確認できませんでした"
+    },
+    "windowControls": {
+      "minimize": "最小化",
+      "maximize": "最大化",
+      "restore": "元に戻す",
+      "close": "閉じる"
+    },
+    "downloads": {
+      "tooltip": "ファイルをダウンロード中、詳細はクリック",
+      "title": "ダウンロード",
+      "showAll": "すべてのダウンロードを表示",
+      "pause": "一時停止",
+      "resume": "再開",
+      "cancel": "キャンセル",
+      "showInFolder": "フォルダに表示",
+      "percent": "{{- percent}}%",
+      "canceled": "キャンセル済み",
+      "failed": "失敗",
+      "dismiss": "閉じる"
+    },
+    "uiPreview": "UI プレビュー: {{- label}}"
   },
   "touchBar": {
     "formatting": "書式",
@@ -196,6 +343,16 @@
       "unreadMention": "{{- appName}}: 未読のメンション/ダイレクトメッセージがあります",
       "unreadMention_plural": "{{- appName}}: 未読のメンション/ダイレクトメッセージが {{- count}} 件あります",
       "unreadMessage": "{{- appName}}: 未読のメッセージがあります"
+    },
+    "presence": {
+      "status": "ステータス",
+      "online": "オンライン",
+      "away": "退席中",
+      "busy": "取り込み中",
+      "offline": "オフライン",
+      "disconnected": "切断されました — 再接続を試みています...",
+      "signIn": "{{- workspace}} にサインイン",
+      "addWorkspace": "ワークスペースを追加"
     }
   },
   "taskbar": {
@@ -207,6 +364,7 @@
     "permissionDenied": "画面収録権限が拒否されました",
     "permissionRequired": "画面を共有するには画面収録権限が必要です。",
     "permissionInstructions": "システム環境設定で有効にして、もう一度お試しください。",
+    "permissionAlreadyOnHint": "すでにオンになっていますか？ 一覧で Rocket.Chat を選択し、マイナス（−）ボタンで削除してから、Rocket.Chat を終了して再度開いてください。その後もう一度画面を共有し、macOS に求められたらアクセスを許可してください。",
     "title": "画面を共有する",
     "entireScreen": "画面全体",
     "applicationWindow": "アプリケーションウィンドウ",
@@ -214,21 +372,6 @@
     "noWindowsFound": "ウィンドウが見つかりません",
     "cancel": "キャンセル",
     "share": "共有"
-  },
-  "settings": {
-    "options": {
-      "transparentWindow": {
-        "title": "透明ウィンドウ効果",
-        "description": "ウィンドウのネイティブなビブランシー/透明効果を有効にします。適用するには再起動が必要です。"
-      },
-      "themeAppearance": {
-        "title": "テーマ",
-        "description": "アプリケーションのカラーテーマを選択します。",
-        "auto": "システムに従う",
-        "light": "ライト",
-        "dark": "ダーク"
-      }
-    }
   },
   "serverInfo": {
     "title": "サーバー情報",
@@ -253,7 +396,20 @@
     },
     "expiration": {
       "label": "有効期限:",
-      "expiresOn": "{{date}}に期限切れ"
-    }
+      "expiresOn": "{{date}}に期限切れ",
+      "today": "本日期限切れ",
+      "inDays_other": "あと {{count}} 日で期限切れ",
+      "expired": "期限切れ"
+    },
+    "supportedLabel": "サポート:",
+    "timestampLabel": "タイムスタンプ:",
+    "exceptionsLabel": "例外:",
+    "exceptionVersionsLabel": "例外バージョン:",
+    "exceptionExpires": "有効期限: {{date}}",
+    "moreExceptions": "... ほか {{count}} 件",
+    "noExceptions": "バージョン例外は設定されていません"
+  },
+  "notifications": {
+    "reply": "返信"
   }
 }

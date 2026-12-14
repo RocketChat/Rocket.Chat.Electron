@@ -1,7 +1,21 @@
 import path from 'path';
+import { fileURLToPath } from 'url';
 
-import type { Rectangle, NativeImage, WebPreferences } from 'electron';
-import { app, BrowserWindow, nativeImage, nativeTheme, screen } from 'electron';
+import type {
+  ContextMenuParams,
+  Rectangle,
+  NativeImage,
+  WebPreferences,
+} from 'electron';
+import {
+  app,
+  autoUpdater,
+  BrowserWindow,
+  Menu,
+  nativeImage,
+  nativeTheme,
+  screen,
+} from 'electron';
 import i18next from 'i18next';
 import { createStructuredSelector } from 'reselect';
 
@@ -9,15 +23,25 @@ import {
   APP_MACHINE_THEME_SET,
   APP_MAIN_WINDOW_TITLE_SET,
 } from '../../app/actions';
-import { setupRootWindowReload } from '../../app/main/dev';
-import { getPersistedValues } from '../../app/main/persistence';
+import { loggers } from '../../logging/scopes';
 import { select, watch, listen, dispatchLocal, dispatch } from '../../store';
 import type { RootState } from '../../store/rootReducer';
-import { ROOT_WINDOW_STATE_CHANGED, WEBVIEW_FOCUS_REQUESTED } from '../actions';
+import { openExternal } from '../../utils/browserLauncher';
+import {
+  ROOT_WINDOW_STATE_CHANGED,
+  WEBVIEW_FOCUS_REQUESTED,
+  WINDOW_BOUNDS_RESET,
+  WINDOW_CONTROLS_CLOSE_CLICKED,
+  WINDOW_CONTROLS_MAXIMIZE_CLICKED,
+  WINDOW_CONTROLS_MINIMIZE_CLICKED,
+} from '../actions';
 import type { WindowState } from '../common';
 import { selectGlobalBadge, selectGlobalBadgeCount } from '../selectors';
 import { debounce } from './debounce';
 import { getTrayIconPath } from './icons';
+import { getRootWindowAppearanceOptions } from './windowAppearance';
+
+export { getRootWindowAppearanceOptions } from './windowAppearance';
 
 const webPreferences: WebPreferences = {
   nodeIntegration: true,
@@ -60,54 +84,68 @@ export const getRootWindow = (): Promise<BrowserWindow> =>
     }, 300);
   });
 
+// Windows and Linux use client-side chrome (WindowControls in the shell).
+// macOS keeps a hidden title bar so traffic lights can sit in the tab strip.
 const platformTitleBarStyle =
-  process.platform === 'darwin' ? 'hidden' : 'default';
+  process.platform === 'darwin' ||
+  process.platform === 'win32' ||
+  process.platform === 'linux'
+    ? 'hidden'
+    : 'default';
 
 const isMac = process.platform === 'darwin';
-const getEnableVibrancy = (): boolean => {
+
+const isMacTransparencyEnabled = (): boolean => {
   if (!isMac) {
     return false;
   }
+
+  return select(
+    ({ isTransparentWindowEnabled }) => isTransparentWindowEnabled === true
+  );
+};
+
+const getRootWindowIndexPath = (): string =>
+  path.join(app.getAppPath(), 'app/index.html');
+
+const isRootWindowAppUrl = (url: string): boolean => {
   try {
-    const persistedValues: { isTransparentWindowEnabled?: boolean } =
-      getPersistedValues();
-    return persistedValues?.isTransparentWindowEnabled === true;
-  } catch (error) {
+    return (
+      new URL(url).protocol === 'file:' &&
+      path.relative(fileURLToPath(url), getRootWindowIndexPath()) === ''
+    );
+  } catch {
     return false;
   }
 };
 
 export const createRootWindow = (): void => {
-  const enableVibrancy = getEnableVibrancy();
   _rootWindow = new BrowserWindow({
     width: 1000,
     height: 600,
     minWidth: 400,
     minHeight: 400,
     titleBarStyle: platformTitleBarStyle,
-    backgroundColor: enableVibrancy ? '#00000000' : '#2f343d',
+    ...(isMac ? { trafficLightPosition: { x: 12, y: 13 } } : {}),
     show: false,
     webPreferences,
-    ...(enableVibrancy
-      ? {
-          transparent: true,
-          vibrancy: 'sidebar',
-          visualEffectState: 'active',
-        }
-      : {}),
+    ...getRootWindowAppearanceOptions({
+      platform: process.platform,
+      isTransparentWindowEnabled: isMacTransparencyEnabled(),
+      shouldUseDarkColors: nativeTheme.shouldUseDarkColors,
+    }),
   });
 
-  // Block navigation to smb:// protocol
   _rootWindow.webContents.on('will-navigate', (event, url) => {
-    if (typeof url === 'string' && url.toLowerCase().startsWith('smb://')) {
+    if (!isRootWindowAppUrl(url)) {
       event.preventDefault();
     }
   });
-  _rootWindow.webContents.setWindowOpenHandler(({ url }: { url: string }) => {
-    if (url.toLowerCase().startsWith('smb://')) {
-      return { action: 'deny' };
+  _rootWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/i.test(url)) {
+      openExternal(url);
     }
-    return { action: 'allow' };
+    return { action: 'deny' };
   });
 
   _rootWindow.addListener('close', (event: any) => {
@@ -120,6 +158,9 @@ export const createRootWindow = (): void => {
 export const normalizeNumber = (value: number | undefined): number =>
   value && isFinite(1 / value) ? value : 0;
 
+// A window counts as on-screen if it overlaps any display, rather than being fully contained
+// by one. This preserves the saved bounds for windows parked at a screen edge or spanning two
+// monitors, which were previously discarded and re-centered on the primary display (#2714).
 export const isInsideSomeScreen = ({
   x,
   y,
@@ -130,13 +171,16 @@ export const isInsideSomeScreen = ({
     .getAllDisplays()
     .some(
       ({ bounds }) =>
-        x >= bounds.x &&
-        y >= bounds.y &&
-        x + width <= bounds.x + bounds.width &&
-        y + height <= bounds.y + bounds.height
+        x < bounds.x + bounds.width &&
+        x + width > bounds.x &&
+        y < bounds.y + bounds.height &&
+        y + height > bounds.y
     );
 
-export const applyRootWindowState = (browserWindow: BrowserWindow): void => {
+export const applyRootWindowState = (
+  browserWindow: BrowserWindow,
+  { force = false, visible }: { force?: boolean; visible?: boolean } = {}
+): void => {
   const rootWindowState = select(selectRootWindowState);
   const isTrayIconEnabled = select(
     ({ isTrayIconEnabled }) => isTrayIconEnabled
@@ -144,21 +188,22 @@ export const applyRootWindowState = (browserWindow: BrowserWindow): void => {
 
   let { x = null, y = null } = rootWindowState.bounds;
   let { width, height } = rootWindowState.bounds;
+  let isRecentered = false;
   if (
     x === null ||
     y === null ||
     !isInsideSomeScreen({ x, y, width, height })
   ) {
+    isRecentered = true;
     const primaryDisplay = screen.getPrimaryDisplay();
-    const {
-      bounds: { width: primaryDisplayWidth, height: primaryDisplayHeight },
-    } = primaryDisplay;
-    x = Math.round((primaryDisplayWidth - width) / 2);
-    y = Math.round((primaryDisplayHeight - height) / 2);
-    width = normalizeNumber(primaryDisplay.workAreaSize.width * 0.9);
-    height = normalizeNumber(primaryDisplay.workAreaSize.height * 0.9);
+    const { workArea, workAreaSize } = primaryDisplay;
+    width = Math.round(workAreaSize.width * 0.9);
+    height = Math.round(workAreaSize.height * 0.9);
+    x = Math.round(workArea.x + (workArea.width - width) / 2);
+    y = Math.round(workArea.y + (workArea.height - height) / 2);
   }
-  if (browserWindow.isVisible()) {
+  if (browserWindow.isVisible() && !force) {
+    loggers.ui.info('Root window state not applied: window already visible');
     return;
   }
 
@@ -194,13 +239,33 @@ export const applyRootWindowState = (browserWindow: BrowserWindow): void => {
     browserWindow.setFullScreen(true);
   }
 
-  if (rootWindowState.visible || !isTrayIconEnabled) {
+  const shouldShow = (visible ?? rootWindowState.visible) || !isTrayIconEnabled;
+  if (shouldShow) {
     browserWindow.show();
   }
 
   if (rootWindowState.focused) {
     browserWindow.focus();
   }
+
+  loggers.ui.info(
+    'Root window state applied',
+    JSON.stringify({
+      force,
+      requestedVisible: visible,
+      savedVisible: rootWindowState.visible,
+      savedMinimized: rootWindowState.minimized,
+      savedMaximized: rootWindowState.maximized,
+      savedFullscreen: rootWindowState.fullscreen,
+      savedBounds: rootWindowState.bounds,
+      isTrayIconEnabled,
+      isRecentered,
+      bounds: { x, y, width, height },
+      shown: shouldShow,
+      isVisible: browserWindow.isVisible(),
+      isMinimized: browserWindow.isMinimized(),
+    })
+  );
 };
 
 const fetchRootWindowState = async (): Promise<
@@ -296,6 +361,54 @@ export const setupRootWindow = (): void => {
         rootWindow.show();
       }, 'Webview focus request');
     }),
+    listen(WINDOW_CONTROLS_MINIMIZE_CLICKED, async () => {
+      await safeWindowOperation((browserWindow) => {
+        browserWindow.minimize();
+      }, 'Window controls minimize');
+    }),
+    listen(WINDOW_CONTROLS_MAXIMIZE_CLICKED, async () => {
+      await safeWindowOperation((browserWindow) => {
+        if (browserWindow.isFullScreen()) {
+          browserWindow.setFullScreen(false);
+          return;
+        }
+        if (browserWindow.isMaximized()) {
+          browserWindow.unmaximize();
+          return;
+        }
+        browserWindow.maximize();
+      }, 'Window controls maximize');
+    }),
+    listen(WINDOW_CONTROLS_CLOSE_CLICKED, async () => {
+      await safeWindowOperation((browserWindow) => {
+        browserWindow.close();
+      }, 'Window controls close');
+    }),
+    listen(WINDOW_BOUNDS_RESET, async () => {
+      await safeWindowOperation((browserWindow) => {
+        if (browserWindow.isFullScreen()) {
+          browserWindow.setFullScreen(false);
+        }
+        if (browserWindow.isMaximized()) {
+          browserWindow.unmaximize();
+        }
+        applyRootWindowState(browserWindow, { force: true });
+      }, 'Window bounds reset');
+    }),
+    ...(process.platform === 'darwin'
+      ? [
+          watch(
+            ({ navigationLayout }) => navigationLayout,
+            async (navigationLayout) => {
+              await safeWindowOperation((browserWindow) => {
+                browserWindow.setWindowButtonPosition(
+                  navigationLayout === 'tabs' ? { x: 12, y: 13 } : null
+                );
+              }, 'Window button position update');
+            }
+          ),
+        ]
+      : []),
   ];
 
   const fetchAndDispatchWindowState = debounce(async (): Promise<void> => {
@@ -325,6 +438,25 @@ export const setupRootWindow = (): void => {
     rootWindow.addListener('move', fetchAndDispatchWindowState);
 
     fetchAndDispatchWindowState();
+
+    const dispatchWindowStateImmediately = async (): Promise<void> => {
+      try {
+        const state = await fetchRootWindowState();
+        dispatch({
+          type: ROOT_WINDOW_STATE_CHANGED,
+          payload: state,
+        });
+      } catch (error) {
+        if (process.env.NODE_ENV === 'development') {
+          console.warn('Failed to fetch window state:', error);
+        }
+      }
+    };
+
+    rootWindow.addListener('maximize', dispatchWindowStateImmediately);
+    rootWindow.addListener('unmaximize', dispatchWindowStateImmediately);
+    rootWindow.addListener('enter-full-screen', dispatchWindowStateImmediately);
+    rootWindow.addListener('leave-full-screen', dispatchWindowStateImmediately);
 
     rootWindow.addListener('focus', async () => {
       rootWindow.flashFrame(false);
@@ -489,20 +621,17 @@ export const setupRootWindow = (): void => {
             browserWindow.setOverlayIcon(overlayIcon, overlayDescription);
           }
         }, 'Window icon update');
-      }),
-      watch(
-        ({ isMenuBarEnabled }) => isMenuBarEnabled,
-        async (isMenuBarEnabled) => {
-          await safeWindowOperation((browserWindow) => {
-            browserWindow.autoHideMenuBar = !isMenuBarEnabled;
-            browserWindow.setMenuBarVisibility(isMenuBarEnabled);
-          }, 'Menu bar visibility update');
-        }
-      )
+      })
     );
   }
 
-  app.addListener('before-quit', () => {
+  let isTornDown = false;
+  const tearDown = (): void => {
+    if (isTornDown) {
+      return;
+    }
+    isTornDown = true;
+
     unsubscribers.forEach((unsubscriber) => {
       try {
         unsubscriber();
@@ -510,28 +639,94 @@ export const setupRootWindow = (): void => {
         console.warn('Unsubscriber error during quit:', error);
       }
     });
-  });
+  };
+
+  app.addListener('before-quit', tearDown);
+  // On macOS, quitAndInstall() closes every window before emitting
+  // before-quit, so the close guard has to be released here as well or the
+  // restart into a downloaded update never happens.
+  autoUpdater.addListener('before-quit-for-update', tearDown);
+};
+
+const createRootWindowContextMenu = ({
+  editFlags: {
+    canUndo = false,
+    canRedo = false,
+    canCut = false,
+    canCopy = false,
+    canPaste = false,
+    canSelectAll = false,
+  },
+}: ContextMenuParams): Menu => {
+  const t = i18next.t.bind(i18next);
+  return Menu.buildFromTemplate([
+    {
+      label: t('contextMenu.undo'),
+      role: 'undo',
+      accelerator: 'CommandOrControl+Z',
+      enabled: canUndo,
+    },
+    {
+      label: t('contextMenu.redo'),
+      role: 'redo',
+      accelerator:
+        process.platform === 'win32' ? 'Control+Y' : 'CommandOrControl+Shift+Z',
+      enabled: canRedo,
+    },
+    { type: 'separator' },
+    {
+      label: t('contextMenu.cut'),
+      role: 'cut',
+      accelerator: 'CommandOrControl+X',
+      enabled: canCut,
+    },
+    {
+      label: t('contextMenu.copy'),
+      role: 'copy',
+      accelerator: 'CommandOrControl+C',
+      enabled: canCopy,
+    },
+    {
+      label: t('contextMenu.paste'),
+      role: 'paste',
+      accelerator: 'CommandOrControl+V',
+      enabled: canPaste,
+    },
+    {
+      label: t('contextMenu.selectAll'),
+      role: 'selectAll',
+      accelerator: 'CommandOrControl+A',
+      enabled: canSelectAll,
+    },
+  ]);
 };
 
 export const showRootWindow = async (): Promise<void> => {
   const browserWindow = await getRootWindow();
 
-  browserWindow.loadFile(path.join(app.getAppPath(), 'app/index.html'));
+  browserWindow.webContents.on('context-menu', (event, params) => {
+    event.preventDefault();
+    const menu = createRootWindowContextMenu(params);
+    menu.popup({ window: browserWindow });
+  });
 
-  if (process.env.NODE_ENV === 'development') {
-    setupRootWindowReload(browserWindow.webContents);
-  }
+  browserWindow.loadFile(getRootWindowIndexPath());
 
   return new Promise((resolve) => {
     browserWindow.once('ready-to-show', () => {
-      applyRootWindowState(browserWindow);
-
       const isTrayIconEnabled = select(
         ({ isTrayIconEnabled }) => isTrayIconEnabled
       );
+      const isStartHidden =
+        app.commandLine.hasSwitch('start-hidden') && isTrayIconEnabled;
 
-      if (app.commandLine.hasSwitch('start-hidden') && isTrayIconEnabled) {
-        console.debug('Start application in background');
+      // A launch always opens the window; only --start-hidden keeps it in the
+      // tray. Restoring a hidden state left users with no window and a tray
+      // icon that Windows can bury in the notification-area overflow.
+      applyRootWindowState(browserWindow, { visible: !isStartHidden });
+
+      if (isStartHidden) {
+        loggers.ui.info('Root window hidden at startup by --start-hidden');
         browserWindow.hide();
       }
 
@@ -547,6 +742,20 @@ export const watchMachineTheme = (): void => {
   nativeTheme.on('updated', () => {
     dispatchMachineTheme();
   });
+
+  // Drive Electron's themeSource from the user's preference so the whole app —
+  // secondary windows (screen picker, log viewer) and any prefers-color-scheme
+  // styles, plus native menus/dialogs — follows the setting, not just the shell
+  // chrome palette. 'auto' defers to the OS ('system').
+  watch(
+    ({ userThemePreference }: RootState) => userThemePreference,
+    (userThemePreference) => {
+      nativeTheme.themeSource =
+        userThemePreference === 'light' || userThemePreference === 'dark'
+          ? userThemePreference
+          : 'system';
+    }
+  );
 };
 
 const dispatchMachineTheme = (): void => {
@@ -564,7 +773,7 @@ export const exportLocalStorage = async (): Promise<Record<string, string>> => {
       webPreferences,
     });
 
-    tempWindow.loadFile(path.join(app.getAppPath(), 'app/index.html'));
+    tempWindow.loadFile(getRootWindowIndexPath());
 
     await new Promise<void>((resolve) => {
       tempWindow.once('ready-to-show', () => {

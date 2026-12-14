@@ -16,6 +16,12 @@
     "copyImage": "複製影像"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "需要重新啟動",
+      "message": "變更視窗透明度需要重新啟動 Rocket.Chat。是否立即重新啟動？取消將還原先前的設定。",
+      "restartNow": "立即重新啟動",
+      "cancel": "取消"
+    },
     "about": {
       "title": "關於 {{- appName}}",
       "version": "版本: <1>{{-version}}</1>",
@@ -51,19 +57,12 @@
       "announcement": "選擇要分享的畫面"
     },
     "update": {
-      "title": "可用的更新",
       "announcement": "有新的更新程式",
       "message": "有新版本的 Rocket.Chat 桌面應用程式！",
-      "currentVersion": "目前版本:",
-      "newVersion": "最新版本:",
+      "currentVersion": "目前版本",
+      "newVersion": "最新版本",
       "install": "安裝更新",
-      "remindLater": "稍後再提醒我",
       "skip": "略過這個版本"
-    },
-    "updateDownloading": {
-      "title": "正在下載更新",
-      "message": "當準備好可以安裝更新程式的時候，您將會收到通知。",
-      "ok": "好"
     },
     "updateInstallLater": {
       "title": "稍後再安裝",
@@ -80,15 +79,55 @@
       "title": "忽略更新",
       "message": "我們將會在下次有新的更新版本的時候通知您\n如果您改變主意想安裝此次更新，您可以從「關於」的選單中檢視更新",
       "ok": "好"
+    },
+    "uiOverride": {
+      "title": "載入介面預覽",
+      "message": "要為「{{- host}}」載入其他 Web 介面嗎？",
+      "detail": "介面將從 {{- bundle}} 載入，並以你在此伺服器上的工作階段執行。僅在你信任此建置時繼續。使用 檢視 > 還原伺服器介面 或重新啟動應用程式即可還原。",
+      "load": "載入介面",
+      "cancel": "取消",
+      "developerModeRequired": "請啟用 幫助 > 開發者模式 以載入介面預覽。",
+      "failed": "無法載入介面預覽。"
+    }
+  },
+  "documentViewer": {
+    "title": {
+      "pdf": "PDF 檢視器",
+      "markdown": "Markdown 檢視器"
+    },
+    "windowTitle": "文件",
+    "back": "返回"
+  },
+  "downloads": {
+    "empty": {
+      "title": "尚無下載項目",
+      "subtitle": "您下載的檔案將會顯示在這裡。"
+    },
+    "noResults": {
+      "title": "無符合的下載項目",
+      "subtitle": "請嘗試調整篩選條件或搜尋關鍵字。"
     }
   },
   "settings": {
     "title": "設定",
     "general": "一般",
     "options": {
+      "resetWindowBounds": {
+        "title": "重設視窗大小與位置",
+        "description": "忘記應用程式及其視窗的擺放位置。每個視窗下次顯示時將以預設大小置中開啟。"
+      },
       "trayIcon": {
         "title": "系統匣圖示",
         "description": "顯示系統匣圖示。啟用系統匣圖示時，關閉視窗會將應用程式最小化到系統匣。否則，應用程式將會關閉。"
+      },
+      "trayIconUnreadCounter": {
+        "title": "系統匣圖示中的未讀計數",
+        "titleDarwin": "選單列圖示中的未讀指示",
+        "description": "在圖示上顯示未讀訊息徽章，而不是你的上線狀態。"
+      },
+      "menuBarUnreadCount": {
+        "title": "選單列中的未讀數",
+        "description": "在選單列圖示旁顯示未讀提及的數量。"
       },
       "availableBrowsers": {
         "title": "預設瀏覽器",
@@ -107,7 +146,38 @@
         "auto": "跟隨系統",
         "light": "淺色",
         "dark": "深色"
+      },
+      "uiPreview": {
+        "title": "載入 Web 介面建置",
+        "description": "在保留工作階段的情況下，以 Rocket.Chat Web 用戶端的某個建置取代工作區本身的介面。請新增「develop」或 Rocket.Chat PR 編號（皆從 ghcr.io 拉取），或已提供之套件的 URL，再將其套用到工作區。重新整理某個項目會檢查是否有較新的建置，並重新載入正在使用它的工作區。",
+        "placeholder": "develop、42364 或 http://127.0.0.1:4173/",
+        "add": "新增",
+        "adding": "正在檢查建置是否存在…",
+        "applyTo": "套用到",
+        "apply": "套用",
+        "refresh": "檢查較新的建置",
+        "refreshing": "正在檢查較新的建置…",
+        "current": "已經是最新的建置。",
+        "updated": "已更新到最新的建置。",
+        "remove": "從清單中移除",
+        "builtAt": "建置於 {{- date}}",
+        "activeOn": "已在 {{- workspaces}} 啟用",
+        "restore": "還原伺服器介面",
+        "active": "已在此工作區啟用：{{- label}}",
+        "loading": "正在下載並套用…",
+        "failed": "無法載入：{{- message}}",
+        "cancelled": "已取消。",
+        "inactive": "正在使用伺服器的介面。",
+        "pullRequestState": {
+          "open": "開放",
+          "draft": "草稿",
+          "merged": "已合併",
+          "closed": "已關閉"
+        }
       }
+    },
+    "sections": {
+      "uiPreview": "Web 介面預覽"
     }
   },
   "error": {
@@ -135,6 +205,7 @@
     "documentation": "文件",
     "editMenu": "編輯 (&E)",
     "fileMenu": "檔案 (&F)",
+    "findInPage": "尋找(&F)…",
     "forward": "下一步 (&F)",
     "helpMenu": "幫助 (&H)",
     "learnMore": "了解更多",
@@ -146,6 +217,7 @@
     "reload": "重新載入 (&R)",
     "reportIssue": "問題回報",
     "resetAppData": "回復程式設定",
+    "resetWindowBounds": "重設視窗大小與位置",
     "resetZoom": "重置縮放比率",
     "selectAll": "選擇全部 (&A)",
     "showFullScreen": "全螢幕",
@@ -153,25 +225,85 @@
     "showOnUnreadMessage": "顯示未讀取的訊息",
     "showServerList": "伺服器列表",
     "showTrayIcon": "系統匣圖示",
+    "enableContextMenu": "右鍵選單",
     "toggleDevTools": "切換開發工具 (&D)",
     "undo": "還原 (&U)",
     "viewMenu": "檢視 (&V)",
     "windowMenu": "視窗 (&W)",
     "zoomIn": "放大",
-    "zoomOut": "縮小"
+    "zoomOut": "縮小",
+    "simulateDisconnected": "模擬中斷連線",
+    "restoreServerUi": "還原伺服器介面"
+  },
+  "findInPage": {
+    "placeholder": "在頁面中尋找",
+    "matchCount": "{{current}} / {{total}}",
+    "noMatches": "無相符項目",
+    "previous": "上一個相符項目",
+    "next": "下一個相符項目",
+    "close": "關閉"
   },
   "loadingError": {
     "title": "伺服器載入失敗",
     "announcement": "休士頓，我們遇到問題了",
-    "reload": "重新載入"
+    "reload": "重新載入",
+    "cause": {
+      "loadFailed": "工作區未能載入（{{error}}）。",
+      "unresponsive": "工作區頁面停止回應。",
+      "stuck": "工作區頁面未完成載入：{{reason}}。",
+      "rendererGone": "工作區頁面意外關閉（{{reason}}）。"
+    },
+    "copyDetails": "複製錯誤詳細資料",
+    "copied": "已複製",
+    "showDetails": "顯示詳細資料",
+    "hideDetails": "隱藏詳細資料"
   },
   "sidebar": {
     "addNewServer": "新增伺服器",
     "item": {
       "reload": "重新載入伺服器",
       "remove": "移除伺服器",
-      "openDevTools": "開啟開發工具"
+      "openDevTools": "開啟開發工具",
+      "updateUiPreview": "更新介面預覽"
     }
+  },
+  "tabBar": {
+    "workspaces": "工作區",
+    "addWorkspace": "新增工作區",
+    "unreadMessage_other": "{{- count}} 則訊息",
+    "unreadMessages": "未讀訊息",
+    "meatballMenu": "應用程式選單",
+    "update": {
+      "available": "更新",
+      "updating": "更新中…",
+      "percent": "{{- percent}}%",
+      "restart": "重新啟動以更新",
+      "tooltip": "桌面應用程式有新版本可用，點擊查看詳細資訊",
+      "checking": "正在檢查更新…",
+      "upToDate": "已是最新版本",
+      "upToDateTooltip": "{{- version}} 已是最新版本",
+      "checkFailed": "無法檢查更新"
+    },
+    "windowControls": {
+      "minimize": "最小化",
+      "maximize": "最大化",
+      "restore": "還原",
+      "close": "關閉"
+    },
+    "downloads": {
+      "tooltip": "正在下載檔案，按一下以查看詳情",
+      "title": "下載",
+      "showAll": "顯示所有下載",
+      "pause": "暫停",
+      "resume": "繼續",
+      "cancel": "取消",
+      "showInFolder": "在資料夾中顯示",
+      "percent": "{{- percent}}%",
+      "canceled": "已取消",
+      "failed": "失敗",
+      "dismiss": "關閉"
+    },
+    "uiPreview": "介面預覽：{{- label}}"
   },
   "touchBar": {
     "formatting": "Formatting",
@@ -188,6 +320,16 @@
       "unreadMention": "{{- appName}}: 您有未讀的直接或提及到您的訊息",
       "unreadMention_plural": "{{- appName}}: 您有 {{- count}} 封未讀的直接或提及到您的訊息",
       "unreadMessage": "{{- appName}}: 您有未讀的訊息"
+    },
+    "presence": {
+      "status": "狀態",
+      "online": "線上",
+      "away": "離開",
+      "busy": "忙碌",
+      "offline": "離線",
+      "disconnected": "已中斷連線 — 正在嘗試重新連線...",
+      "signIn": "登入 {{- workspace}}",
+      "addWorkspace": "新增工作區"
     }
   },
   "taskbar": {
@@ -199,6 +341,7 @@
     "permissionDenied": "螢幕錄製權限被拒絕",
     "permissionRequired": "需要螢幕錄製權限才能共享您的螢幕。",
     "permissionInstructions": "請在系統偏好設定中啟用它，然後重試。",
+    "permissionAlreadyOnHint": "已經開啟？在該清單中選取 Rocket.Chat，用減號（−）按鈕將其移除，然後結束並重新開啟 Rocket.Chat。之後再次分享螢幕，並在 macOS 詢問時允許存取。",
     "title": "共享您的螢幕",
     "entireScreen": "您的整個螢幕",
     "applicationWindow": "應用程式視窗",
@@ -230,7 +373,20 @@
     },
     "expiration": {
       "label": "過期時間:",
-      "expiresOn": "將於 {{date}} 過期"
-    }
+      "expiresOn": "將於 {{date}} 過期",
+      "today": "今天到期",
+      "inDays_other": "{{count}} 天後到期",
+      "expired": "已過期"
+    },
+    "supportedLabel": "支援：",
+    "timestampLabel": "時間戳記：",
+    "exceptionsLabel": "例外：",
+    "exceptionVersionsLabel": "例外版本：",
+    "exceptionExpires": "到期：{{date}}",
+    "moreExceptions": "... 以及另外 {{count}} 個",
+    "noExceptions": "未設定版本例外"
+  },
+  "notifications": {
+    "reply": "回覆"
   }
 }

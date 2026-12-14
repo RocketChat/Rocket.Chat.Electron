@@ -17,6 +17,12 @@
     "copyImage": "Copiar imagem"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "É necessário reiniciar",
+      "message": "O Rocket.Chat precisa ser reiniciado para alterar a transparência da janela. Reiniciar agora? Se você cancelar, a configuração anterior será restaurada.",
+      "restartNow": "Reiniciar agora",
+      "cancel": "Cancelar"
+    },
     "about": {
       "title": "Sobre {{- appName}}",
       "version": "Versão: <1>{{-version}}</1>",
@@ -80,19 +86,12 @@
       "announcement": "Selecione uma tela para compartilhar"
     },
     "update": {
-      "title": "Atualização Disponível",
       "announcement": "Nova versão está disponível",
       "message": "Uma nova versão do aplicativo desktop Rocket.Chat está disponível!",
-      "currentVersion": "Versão Atual:",
-      "newVersion": "Nova Versão:",
+      "currentVersion": "Versão Atual",
+      "newVersion": "Nova Versão",
       "install": "Instalar Atualização",
-      "remindLater": "Lembrar Depois",
       "skip": "Pular Versão"
-    },
-    "updateDownloading": {
-      "title": "Baixando atualização",
-      "message": "Você será notificado quando a atualização estiver pronta para instalação",
-      "ok": "OK"
     },
     "updateInstallLater": {
       "title": "Instalando Depois",
@@ -155,7 +154,24 @@
     },
     "supportedVersion": {
       "title": "Versão de workspace não suportada"
+    },
+    "uiOverride": {
+      "title": "Carregar prévia de UI",
+      "message": "Carregar outra interface web para \"{{- host}}\"?",
+      "detail": "A interface será carregada de {{- bundle}} e rodará com sua sessão neste servidor. Continue apenas se confiar neste build. Use Exibir > Restaurar UI do servidor ou reinicie o app para voltar.",
+      "load": "Carregar UI",
+      "cancel": "Cancelar",
+      "developerModeRequired": "Ative Ajuda > Modo desenvolvedor para carregar prévias de UI.",
+      "failed": "Não foi possível carregar a prévia de UI."
     }
+  },
+  "documentViewer": {
+    "title": {
+      "pdf": "Visualizador de PDF",
+      "markdown": "Visualizador de Markdown"
+    },
+    "windowTitle": "Documento",
+    "back": "Voltar"
   },
   "downloads": {
     "title": "Downloads",
@@ -192,7 +208,15 @@
       "retry": "Tentar novamente",
       "showInFolder": "Mostrar na Pasta"
     },
-    "showingResults": "Mostrando resultados {{first}} - {{last}} de {{count}}"
+    "showingResults": "Mostrando resultados {{first}} - {{last}} de {{count}}",
+    "empty": {
+      "title": "Nenhum download ainda",
+      "subtitle": "Os arquivos que você baixar aparecerão aqui."
+    },
+    "noResults": {
+      "title": "Nenhum download encontrado",
+      "subtitle": "Tente ajustar seus filtros ou a busca."
+    }
   },
   "certificatesManager": {
     "title": "Gerenciador de certificados",
@@ -221,9 +245,17 @@
         "onLinux": "Algumas distribuições Linux não possuem suporte a esta funcionalidade.",
         "descriptionDarwin": "Faz o ícone da aplicação saltar na dock quando recebe notificação."
       },
+      "downloadsPercentage": {
+        "title": "Percentual de download",
+        "description": "Mostrar o percentual de progresso do download na barra de abas."
+      },
       "hardwareAcceleration": {
         "title": "Aceleração de hardware",
         "description": "Ativa aceleração de hardware quando disponível. O aplicativo será reiniciado ao ser alterado."
+      },
+      "resetWindowBounds": {
+        "title": "Redefinir tamanhos e posições das janelas",
+        "description": "Esquece onde o aplicativo e suas janelas foram posicionados. Cada janela abre no tamanho padrão, centralizada, na próxima vez em que for exibida."
       },
       "videoCallScreenCaptureFallback": {
         "title": "Fallback de captura para videochamadas",
@@ -232,8 +264,7 @@
       },
       "internalVideoChatWindow": {
         "title": "Abrir chat em video em uma janela da aplicação",
-        "description": "Se ativado, o Chat de Vídeo será aberto na janela do aplicativo em vez do navegador padrão. No entanto, para <strong>Google Meet</strong> e <strong>Jitsi</strong>, a gravação de tela não é suportada em aplicativos Electron, então eles sempre serão abertos no navegador independentemente desta configuração.",
-        "masDescription": "Esta opção esta desativada quando for instalado através da Mac App Store, por motivos de segurança o chat em video sera aberto usando o navegador por padrão."
+        "description": "Se ativado, o Chat de Vídeo será aberto na janela do aplicativo em vez do navegador padrão. No entanto, para <strong>Google Meet</strong>, a gravação de tela não é suportada em aplicativos Electron, então ele sempre será aberto no navegador independentemente desta configuração."
       },
       "minimizeOnClose": {
         "title": "Minimizar ao fechar",
@@ -252,6 +283,15 @@
       "trayIcon": {
         "title": "Ícone da bandeja",
         "description": "Mostra um ícone na bandeja do sistema para acessar rapidamente a aplicação. Se o ícone da bandeja estiver ativado, a aplicação será minimizada para a barra de tarefas ao ser fechada. Por outro lado se o ícone da bandeja estiver desativado, a aplicação será finalizada ao ser fechada."
+      },
+      "trayIconUnreadCounter": {
+        "title": "Contador de não lidas no ícone da bandeja",
+        "titleDarwin": "Indicador de não lidas no ícone da barra de menus",
+        "description": "Mostra o indicador de mensagens não lidas no ícone em vez do seu status de presença."
+      },
+      "menuBarUnreadCount": {
+        "title": "Contagem de não lidas na barra de menus",
+        "description": "Mostra o número de menções não lidas ao lado do ícone na barra de menus."
       },
       "availableBrowsers": {
         "title": "Navegador Padrão",
@@ -287,7 +327,38 @@
         "auto": "Seguir sistema",
         "light": "Claro",
         "dark": "Escuro"
+      },
+      "uiPreview": {
+        "title": "Carregar um build da UI web",
+        "description": "Roda um build do cliente web do Rocket.Chat no lugar da UI de um workspace, mantendo sua sessão. Adicione \"develop\" ou o número de um PR do Rocket.Chat (ambos baixados do ghcr.io), ou a URL de um bundle servido, e depois aplique-o a um workspace. Atualizar um item procura um build mais novo e recarrega os workspaces que o usam.",
+        "placeholder": "develop, 42364 ou http://127.0.0.1:4173/",
+        "add": "Adicionar",
+        "adding": "Verificando se o build existe…",
+        "applyTo": "Aplicar em",
+        "apply": "Aplicar",
+        "refresh": "Procurar um build mais novo",
+        "refreshing": "Procurando um build mais novo…",
+        "current": "Já é o build mais novo.",
+        "updated": "Atualizado para o build mais novo.",
+        "remove": "Remover da lista",
+        "builtAt": "gerado em {{- date}}",
+        "activeOn": "Ativo em {{- workspaces}}",
+        "restore": "Restaurar UI do servidor",
+        "active": "Ativo neste workspace: {{- label}}",
+        "loading": "Baixando e aplicando…",
+        "failed": "Não foi possível carregar: {{- message}}",
+        "cancelled": "Cancelado.",
+        "inactive": "Usando a UI do servidor.",
+        "pullRequestState": {
+          "open": "Aberto",
+          "draft": "Rascunho",
+          "merged": "Mesclado",
+          "closed": "Fechado"
+        }
       }
+    },
+    "sections": {
+      "uiPreview": "Prévia de UI web"
     }
   },
   "error": {
@@ -318,6 +389,7 @@
     "settings": "Configurações",
     "editMenu": "&Editar",
     "fileMenu": "&Arquivo",
+    "findInPage": "&Localizar…",
     "forward": "&Avançar",
     "helpMenu": "Aj&uda",
     "hide": "Ocultar {{- appName}}",
@@ -333,6 +405,7 @@
     "reloadClearingCache": "Forçar recarregamento",
     "reportIssue": "Reportar problema",
     "resetAppData": "Limpar dados do aplicativo",
+    "resetWindowBounds": "Redefinir tamanhos e posições das janelas",
     "resetZoom": "Redefinir zoom",
     "selectAll": "&Selecionar tudo",
     "services": "Serviços",
@@ -341,18 +414,39 @@
     "showOnUnreadMessage": "Exibir quando há mensagens não lidas",
     "showServerList": "Lista de servidores",
     "showTrayIcon": "Ícone da bandeja",
+    "enableContextMenu": "Menu do botão direito",
     "toggleDevTools": "Alternar &DevTools",
     "undo": "&Desfazer",
     "unhide": "Mostrar todos",
     "viewMenu": "&Exibir",
     "windowMenu": "&Janela",
     "zoomIn": "Aumentar zoom",
-    "zoomOut": "Diminuir zoom"
+    "zoomOut": "Diminuir zoom",
+    "simulateDisconnected": "Simular desconexão",
+    "restoreServerUi": "Restaurar UI do servidor"
+  },
+  "findInPage": {
+    "placeholder": "Localizar na página",
+    "matchCount": "{{current}} de {{total}}",
+    "noMatches": "Nenhuma correspondência",
+    "previous": "Correspondência anterior",
+    "next": "Próxima correspondência",
+    "close": "Fechar"
   },
   "loadingError": {
     "title": "Servidor Falhou em Carregar",
     "announcement": "Houston, nós temos um problema",
-    "reload": "Recarregar"
+    "reload": "Recarregar",
+    "cause": {
+      "loadFailed": "O workspace não carregou ({{error}}).",
+      "unresponsive": "A página do workspace parou de responder.",
+      "stuck": "A página do workspace não terminou de carregar: {{reason}}.",
+      "rendererGone": "A página do workspace fechou inesperadamente ({{reason}})."
+    },
+    "copyDetails": "Copiar detalhes do erro",
+    "copied": "Copiado",
+    "showDetails": "Mostrar detalhes",
+    "hideDetails": "Ocultar detalhes"
   },
   "videoCall": {
     "loading": {
@@ -391,15 +485,64 @@
       "clearCache": "Limpar cache",
       "clearStorageData": "Limpar dados de armazenamento",
       "copyCurrentUrl": "Copiar URL",
-      "reloadClearingCache": "Forçar recarregamento"
+      "updateUiPreview": "Atualizar prévia de UI",
+      "reloadClearingCache": "Forçar recarregamento",
+      "muteWorkspace": "Silenciar workspace"
     },
     "tooltips": {
       "unreadMessage": "{{- count}} mensagem não lida",
       "unreadMessages": "{{- count}} mensagens não lidas",
       "userNotLoggedIn": "Não conectado",
       "addWorkspace": "Adicionar workspace ({{shortcut}}+N)",
-      "settingsMenu": "Personalizar e controlar app"
+      "settingsMenu": "Personalizar e controlar app",
+      "audioPlaying": "Reproduzindo áudio",
+      "audioMuted": "Silenciado",
+      "muteWorkspace": "Silenciar workspace",
+      "unmuteWorkspace": "Reativar som do workspace",
+      "captureScreen": "Compartilhando tela",
+      "captureCamera": "Câmera ligada",
+      "captureMicrophone": "Microfone ligado"
     }
+  },
+  "tabBar": {
+    "workspaces": "Espaços de trabalho",
+    "addWorkspace": "Adicionar espaço de trabalho",
+    "unreadMessage_one": "{{- count}} mensagem",
+    "unreadMessage_many": "{{- count}} de mensagens",
+    "unreadMessage_other": "{{- count}} mensagens",
+    "unreadMessages": "Mensagens não lidas",
+    "meatballMenu": "Menu do aplicativo",
+    "update": {
+      "available": "Atualização",
+      "updating": "Atualizando…",
+      "percent": "{{- percent}}%",
+      "restart": "Reiniciar para atualizar",
+      "tooltip": "Uma nova versão do aplicativo desktop está disponível, clique para ver os detalhes",
+      "checking": "Verificando atualizações…",
+      "upToDate": "Você está atualizado",
+      "upToDateTooltip": "{{- version}} é a versão mais recente",
+      "checkFailed": "Não foi possível verificar atualizações"
+    },
+    "windowControls": {
+      "minimize": "Minimizar",
+      "maximize": "Maximizar",
+      "restore": "Restaurar",
+      "close": "Fechar"
+    },
+    "downloads": {
+      "tooltip": "Baixando arquivos, clique para ver detalhes",
+      "title": "Downloads",
+      "showAll": "Mostrar todos os downloads",
+      "pause": "Pausar",
+      "resume": "Retomar",
+      "cancel": "Cancelar",
+      "showInFolder": "Mostrar na pasta",
+      "percent": "{{- percent}}%",
+      "canceled": "Cancelado",
+      "failed": "Falhou",
+      "dismiss": "Fechar"
+    },
+    "uiPreview": "Prévia de UI: {{- label}}"
   },
   "touchBar": {
     "formatting": "Formatação",
@@ -422,6 +565,17 @@
         "title": "{{- appName}} ainda está rodando",
         "content": "{{- appName }} está configurado para permanecer em funcionamento na bandeja do sistema/área de notificação."
       }
+    },
+    "presence": {
+      "status": "Status",
+      "online": "Online",
+      "away": "Ausente",
+      "busy": "Ocupado",
+      "offline": "Offline",
+      "disconnected": "Desconectado — tentando reconectar...",
+      "signIn": "Entrar em {{- workspace}}",
+      "addWorkspace": "Adicionar espaço de trabalho",
+      "expiresAt": "Até {{- time}}"
     }
   },
   "taskbar": {
@@ -433,6 +587,7 @@
     "permissionDenied": "Permissão de Gravação de Tela Negada",
     "permissionRequired": "A permissão de gravação de tela é necessária para compartilhar sua tela.",
     "permissionInstructions": "Por favor, ative-a nas preferências do sistema e tente novamente.",
+    "permissionAlreadyOnHint": "Já está ativado? Selecione o Rocket.Chat nessa lista, remova-o com o botão de menos (−) e feche e abra o Rocket.Chat de novo. Depois compartilhe a tela novamente e permita o acesso quando o macOS pedir.",
     "title": "Compartilhar sua tela",
     "entireScreen": "Toda sua tela",
     "applicationWindow": "Janela de aplicativo",
@@ -464,7 +619,22 @@
     },
     "expiration": {
       "label": "Expiração:",
-      "expiresOn": "Expira em {{date}}"
-    }
+      "expiresOn": "Expira em {{date}}",
+      "today": "Expira hoje",
+      "inDays_one": "Expira em {{count}} dia",
+      "inDays_many": "Expira em {{count}} de dias",
+      "inDays_other": "Expira em {{count}} dias",
+      "expired": "Expirado"
+    },
+    "supportedLabel": "Suportada:",
+    "timestampLabel": "Data e hora:",
+    "exceptionsLabel": "Exceções:",
+    "exceptionVersionsLabel": "Versões com exceção:",
+    "exceptionExpires": "Expira em: {{date}}",
+    "moreExceptions": "... e mais {{count}}",
+    "noExceptions": "Nenhuma exceção de versão configurada"
+  },
+  "notifications": {
+    "reply": "Responder"
   }
 }

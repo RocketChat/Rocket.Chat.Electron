@@ -15,6 +15,12 @@
     "saveImageAs": "Görseli farklı kaydet..."
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Yeniden başlatma gerekli",
+      "message": "Pencere saydamlığını değiştirmek için Rocket.Chat'in yeniden başlatılması gerekiyor. Şimdi yeniden başlatılsın mı? İptal ederseniz önceki ayarınız geri yüklenir.",
+      "restartNow": "Şimdi yeniden başlat",
+      "cancel": "İptal"
+    },
     "about": {
       "title": "Hakkında {{- appName}}",
       "version": "Versiyon: <1>{{-version}}</1>",
@@ -50,19 +56,12 @@
       "announcement": "Paylaşılacak ekran seçin"
     },
     "update": {
-      "title": "Güncelleme kullanılabilir",
       "announcement": "Yeni bir sürüm kullanılabilir",
       "message": "Rocket.Chat için yeni bir masaüstü sürümü mevcut!",
-      "currentVersion": "Mevcut versiyon:",
-      "newVersion": "Yeni versiyon:",
+      "currentVersion": "Mevcut versiyon",
+      "newVersion": "Yeni versiyon",
       "install": "Güncellemeyi yükle",
-      "remindLater": "Daha sonra hatırlat",
       "skip": "Bu sürümü atla"
-    },
-    "updateDownloading": {
-      "title": "Güncelleme indiriliyor",
-      "message": "Güncelleme yüklenmeye hazır olduğunda size bildirilecek.",
-      "ok": "TAMAM"
     },
     "updateInstallLater": {
       "title": "Installing Later",
@@ -101,15 +100,55 @@
         "answerCall": "aramaları yanıtlamak",
         "recordMessage": "mesaj kaydetmek"
       }
+    },
+    "uiOverride": {
+      "title": "Arayüz önizlemesini yükle",
+      "message": "\"{{- host}}\" için farklı bir web arayüzü yüklensin mi?",
+      "detail": "Arayüz {{- bundle}} adresinden yüklenecek ve bu sunucudaki oturumunuzla çalışacak. Yalnızca bu derlemeye güveniyorsanız devam edin. Geri dönmek için Görünüm > Sunucu arayüzünü geri yükle seçeneğini kullanın veya uygulamayı yeniden başlatın.",
+      "load": "Arayüzü yükle",
+      "cancel": "İptal",
+      "developerModeRequired": "Arayüz önizlemelerini yüklemek için Yardım > Geliştirici Modu seçeneğini açın.",
+      "failed": "Arayüz önizlemesi yüklenemedi."
+    }
+  },
+  "documentViewer": {
+    "title": {
+      "pdf": "PDF Görüntüleyici",
+      "markdown": "Markdown Görüntüleyici"
+    },
+    "windowTitle": "Belge",
+    "back": "Geri"
+  },
+  "downloads": {
+    "empty": {
+      "title": "Henüz indirme yok",
+      "subtitle": "İndirdiğiniz dosyalar burada görünecek."
+    },
+    "noResults": {
+      "title": "Eşleşen indirme yok",
+      "subtitle": "Filtrelerinizi veya aramanızı ayarlamayı deneyin."
     }
   },
   "settings": {
     "title": "Ayarlar",
     "general": "Genel",
     "options": {
+      "resetWindowBounds": {
+        "title": "Pencere boyutlarını ve konumlarını sıfırla",
+        "description": "Uygulamanın ve pencerelerinin nereye yerleştirildiğini unutur. Her pencere bir sonraki gösterilişinde varsayılan boyutunda ve ortalanmış olarak açılır."
+      },
       "trayIcon": {
         "title": "Görev çubuğu ikonu",
         "description": "Sistem tepsisinde bir simge gösterir. Tepsi simgesi etkinleştirildiğinde, uygulama kapatıldığında tepsiye gizlenir. Aksi takdirde uygulama kapatılır."
+      },
+      "trayIconUnreadCounter": {
+        "title": "Görev çubuğu ikonunda okunmamış sayacı",
+        "titleDarwin": "Menü çubuğu ikonunda okunmamış göstergesi",
+        "description": "İkonda çevrimiçi durumunuz yerine okunmamış mesaj rozetini gösterir."
+      },
+      "menuBarUnreadCount": {
+        "title": "Menü çubuğunda okunmamış sayısı",
+        "description": "Okunmamış bahsetmelerin sayısını menü çubuğu ikonunun yanında gösterir."
       },
       "availableBrowsers": {
         "title": "Varsayılan Tarayıcı",
@@ -128,7 +167,38 @@
         "auto": "Sistemi takip et",
         "light": "Açık",
         "dark": "Koyu"
+      },
+      "uiPreview": {
+        "title": "Bir web arayüzü derlemesi yükle",
+        "description": "Oturumunuzu koruyarak bir çalışma alanının kendi arayüzü yerine Rocket.Chat web istemcisinin bir derlemesini çalıştırır. \"develop\" değerini, bir Rocket.Chat PR numarasını (ikisi de ghcr.io üzerinden çekilir) veya sunulan bir paketin URL adresini ekleyin, ardından bir çalışma alanına uygulayın. Bir girişi yenilemek daha yeni bir derleme arar ve onu kullanan çalışma alanlarını yeniden yükler.",
+        "placeholder": "develop, 42364 veya http://127.0.0.1:4173/",
+        "add": "Ekle",
+        "adding": "Derlemenin var olup olmadığı denetleniyor…",
+        "applyTo": "Şuna uygula",
+        "apply": "Uygula",
+        "refresh": "Daha yeni bir derleme ara",
+        "refreshing": "Daha yeni bir derleme aranıyor…",
+        "current": "Zaten en yeni derleme.",
+        "updated": "En yeni derlemeye güncellendi.",
+        "remove": "Listeden kaldır",
+        "builtAt": "derlenme: {{- date}}",
+        "activeOn": "Etkin: {{- workspaces}}",
+        "restore": "Sunucu arayüzünü geri yükle",
+        "active": "Bu çalışma alanında etkin: {{- label}}",
+        "loading": "İndiriliyor ve uygulanıyor…",
+        "failed": "Yüklenemedi: {{- message}}",
+        "cancelled": "İptal edildi.",
+        "inactive": "Sunucunun arayüzü kullanılıyor.",
+        "pullRequestState": {
+          "open": "Açık",
+          "draft": "Taslak",
+          "merged": "Birleştirildi",
+          "closed": "Kapalı"
+        }
       }
+    },
+    "sections": {
+      "uiPreview": "Web arayüzü önizlemesi"
     }
   },
   "error": {
@@ -156,6 +226,7 @@
     "documentation": "Dökümantasyon",
     "editMenu": "&Düzenle",
     "fileMenu": "&Dosya",
+    "findInPage": "&Bul…",
     "forward": "&İleri",
     "helpMenu": "&Yardım",
     "learnMore": "Daha fazlasını öğren",
@@ -167,6 +238,7 @@
     "reload": "&Yeniden yükle",
     "reportIssue": "Hata bildir",
     "resetAppData": "Uygulama verisini sıfırla",
+    "resetWindowBounds": "Pencere Boyutlarını ve Konumlarını Sıfırla",
     "resetZoom": "Görünümü sıfırla",
     "selectAll": "Tümünü seç",
     "showFullScreen": "Tam ekran",
@@ -174,17 +246,38 @@
     "showOnUnreadMessage": "Okunmamış mesajlarda göster",
     "showServerList": "Sunucu listesi",
     "showTrayIcon": "Görev çubuğu ikonu",
+    "enableContextMenu": "Sağ tık menüsü",
     "toggleDevTools": "&DevTools aç",
     "undo": "&Geri al",
     "viewMenu": "&Görünüm",
     "windowMenu": "&Pencereler",
     "zoomIn": "Yakınlaştır",
-    "zoomOut": "Uzaklaştır"
+    "zoomOut": "Uzaklaştır",
+    "simulateDisconnected": "Bağlantı Kesilmesini Simüle Et",
+    "restoreServerUi": "Sunucu arayüzünü geri yükle"
+  },
+  "findInPage": {
+    "placeholder": "Sayfada bul",
+    "matchCount": "{{current}} / {{total}}",
+    "noMatches": "Eşleşme yok",
+    "previous": "Önceki eşleşme",
+    "next": "Sonraki eşleşme",
+    "close": "Kapat"
   },
   "loadingError": {
     "title": "Sunucu yüklenirken hata oluştu",
     "announcement": "Houston, bir sorunumuz var",
-    "reload": "Yeniden yükle"
+    "reload": "Yeniden yükle",
+    "cause": {
+      "loadFailed": "Çalışma alanı yüklenmedi ({{error}}).",
+      "unresponsive": "Çalışma alanı sayfası yanıt vermeyi durdurdu.",
+      "stuck": "Çalışma alanı sayfasının yüklenmesi tamamlanmadı: {{reason}}.",
+      "rendererGone": "Çalışma alanı sayfası beklenmedik şekilde kapandı ({{reason}})."
+    },
+    "copyDetails": "Hata ayrıntılarını kopyala",
+    "copied": "Kopyalandı",
+    "showDetails": "Ayrıntıları göster",
+    "hideDetails": "Ayrıntıları gizle"
   },
   "videoCall": {
     "loading": {
@@ -211,8 +304,48 @@
     "item": {
       "reload": "Sunucuyu yeniden yükle",
       "remove": "Sunucuyu sil",
-      "openDevTools": "DevTools aç"
+      "openDevTools": "DevTools aç",
+      "updateUiPreview": "Arayüz önizlemesini güncelle"
     }
+  },
+  "tabBar": {
+    "workspaces": "Çalışma alanları",
+    "addWorkspace": "Çalışma alanı ekle",
+    "unreadMessage_one": "{{- count}} mesaj",
+    "unreadMessage_other": "{{- count}} mesaj",
+    "unreadMessages": "Okunmamış mesajlar",
+    "meatballMenu": "Uygulama menüsü",
+    "update": {
+      "available": "Güncelleme",
+      "updating": "Güncelleniyor…",
+      "percent": "{{- percent}}%",
+      "restart": "Güncellemek için yeniden başlat",
+      "tooltip": "Masaüstü uygulamasının yeni bir sürümü mevcut, ayrıntılar için tıklayın",
+      "checking": "Güncellemeler denetleniyor…",
+      "upToDate": "Uygulamanız güncel",
+      "upToDateTooltip": "{{- version}} en son sürümdür",
+      "checkFailed": "Güncellemeler denetlenemedi"
+    },
+    "windowControls": {
+      "minimize": "Simge durumuna küçült",
+      "maximize": "Ekranı kapla",
+      "restore": "Geri yükle",
+      "close": "Kapat"
+    },
+    "downloads": {
+      "tooltip": "Dosyalar indiriliyor, ayrıntılar için tıklayın",
+      "title": "İndirmeler",
+      "showAll": "Tüm indirmeleri göster",
+      "pause": "Duraklat",
+      "resume": "Devam Et",
+      "cancel": "İptal",
+      "showInFolder": "Klasörde göster",
+      "percent": "{{- percent}}%",
+      "canceled": "İptal",
+      "failed": "Başarısız",
+      "dismiss": "Kapat"
+    },
+    "uiPreview": "Arayüz önizlemesi: {{- label}}"
   },
   "touchBar": {
     "formatting": "Bçimlendiriliyor",
@@ -229,6 +362,16 @@
       "unreadMention": "{{- appName}}: okunmamış bahsetme/direkt mesajınız var",
       "unreadMention_plural": "{{- appName}}: {{- count}} okunmamış bahsetme/direkt mesajınız var",
       "unreadMessage": "{{- appName}}: okunmamış mesajınız var"
+    },
+    "presence": {
+      "status": "Durum",
+      "online": "Çevrimiçi",
+      "away": "Uzakta",
+      "busy": "Meşgul",
+      "offline": "Çevrimdışı",
+      "disconnected": "Bağlantı kesildi — yeniden bağlanmaya çalışılıyor...",
+      "signIn": "{{- workspace}} alanına giriş yap",
+      "addWorkspace": "Çalışma alanı ekle"
     }
   },
   "taskbar": {
@@ -240,6 +383,7 @@
     "permissionDenied": "Ekran Kaydetme İzni Reddedildi",
     "permissionRequired": "Ekranınızı paylaşmak için ekran kaydetme izni gereklidir.",
     "permissionInstructions": "Lütfen sistem tercihlerinizde etkinleştirin ve tekrar deneyin.",
+    "permissionAlreadyOnHint": "Zaten açık mı? Listede Rocket.Chat'i seçin, eksi (−) düğmesiyle kaldırın, ardından Rocket.Chat'ten çıkıp yeniden açın. Sonra ekranınızı tekrar paylaşın ve macOS sorduğunda erişime izin verin.",
     "title": "Ekranınızı paylaşın",
     "entireScreen": "Tüm ekranınız",
     "applicationWindow": "Uygulama penceresi",
@@ -271,7 +415,21 @@
     },
     "expiration": {
       "label": "Son Kullanma:",
-      "expiresOn": "{{date}} tarihinde sona eriyor"
-    }
+      "expiresOn": "{{date}} tarihinde sona eriyor",
+      "today": "Bugün sona eriyor",
+      "inDays_one": "{{count}} gün içinde sona eriyor",
+      "inDays_other": "{{count}} gün içinde sona eriyor",
+      "expired": "Süresi doldu"
+    },
+    "supportedLabel": "Destekleniyor:",
+    "timestampLabel": "Zaman damgası:",
+    "exceptionsLabel": "İstisnalar:",
+    "exceptionVersionsLabel": "İstisna sürümleri:",
+    "exceptionExpires": "Sona erme: {{date}}",
+    "moreExceptions": "... ve {{count}} tane daha",
+    "noExceptions": "Yapılandırılmış sürüm istisnası yok"
+  },
+  "notifications": {
+    "reply": "Yanıtla"
   }
 }

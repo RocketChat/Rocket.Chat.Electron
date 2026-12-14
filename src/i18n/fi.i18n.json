@@ -17,6 +17,12 @@
     "copyImage": "Kopioi kuva"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Uudelleenkäynnistys vaaditaan",
+      "message": "Rocket.Chat on käynnistettävä uudelleen ikkunan läpinäkyvyyden muuttamiseksi. Käynnistetäänkö uudelleen nyt? Peruuttaminen palauttaa aiemman asetuksen.",
+      "restartNow": "Käynnistä uudelleen nyt",
+      "cancel": "Peruuta"
+    },
     "about": {
       "title": "Tietoja: {{- appName}}",
       "version": "Versio: <1>{{-version}}</1>",
@@ -71,19 +77,12 @@
       "announcement": "Valitse jaettava näyttö"
     },
     "update": {
-      "title": "Päivitys saatavilla",
       "announcement": "Uusi päivitys on saatavilla",
       "message": "Rocket.Chat-tietokonesovelluksen uusi versio on saatavilla!",
-      "currentVersion": "Nykyinen versio:",
-      "newVersion": "Uusi versio:",
+      "currentVersion": "Nykyinen versio",
+      "newVersion": "Uusi versio",
       "install": "Asenna päivitys",
-      "remindLater": "Muistuta myöhemmin",
       "skip": "Ohita tämä versio"
-    },
-    "updateDownloading": {
-      "title": "Ladataan päivitystä",
-      "message": "Saat ilmoituksen, kun päivitys on valmis asennettavaksi",
-      "ok": "OK"
     },
     "updateInstallLater": {
       "title": "Asennetaan myöhemmin",
@@ -143,7 +142,24 @@
         "answerCall": "vastata puheluun",
         "recordMessage": "tallentaa viestin"
       }
+    },
+    "uiOverride": {
+      "title": "Lataa käyttöliittymän esikatselu",
+      "message": "Ladataanko palvelimelle \"{{- host}}\" toinen verkkokäyttöliittymä?",
+      "detail": "Käyttöliittymä ladataan osoitteesta {{- bundle}}, ja se toimii istunnollasi tällä palvelimella. Jatka vain, jos luotat tähän koontiversioon. Palaa takaisin valitsemalla Näytä > Palauta palvelimen käyttöliittymä tai käynnistämällä sovellus uudelleen.",
+      "load": "Lataa käyttöliittymä",
+      "cancel": "Peruuta",
+      "developerModeRequired": "Ota Ohje > Developer Mode käyttöön ladataksesi käyttöliittymän esikatseluja.",
+      "failed": "Käyttöliittymän esikatselua ei voitu ladata."
     }
+  },
+  "documentViewer": {
+    "title": {
+      "pdf": "PDF-katseluohjelma",
+      "markdown": "Markdown-katseluohjelma"
+    },
+    "windowTitle": "Asiakirja",
+    "back": "Takaisin"
   },
   "downloads": {
     "title": "Lataukset",
@@ -185,7 +201,15 @@
       "retry": "Yritä uudelleen",
       "showInFolder": "Näytä kansiossa"
     },
-    "showingResults": "Näytetään tulokset {{first}} - {{last}} / {{count}}"
+    "showingResults": "Näytetään tulokset {{first}} - {{last}} / {{count}}",
+    "empty": {
+      "title": "Ei latauksia vielä",
+      "subtitle": "Lataamasi tiedostot näkyvät täällä."
+    },
+    "noResults": {
+      "title": "Ei vastaavia latauksia",
+      "subtitle": "Kokeile muuttaa suodattimia tai hakua."
+    }
   },
   "certificatesManager": {
     "title": "Varmenteiden hallinta",
@@ -214,9 +238,17 @@
         "onLinux": "Jotkin Linux-jakelut eivät tue tätä ominaisuutta.",
         "descriptionDarwin": "Herättää käyttäjän huomion ponnauttamalla sovelluskuvaketta Dockissa."
       },
+      "downloadsPercentage": {
+        "title": "Latauksen prosenttiosuus",
+        "description": "Näytä latauksen etenemisprosentti välilehtien palkissa."
+      },
       "hardwareAcceleration": {
         "title": "Laitteistokiihdytys",
         "description": "Ottaa käyttöön laitteistokiihdytyksen, jos se on käytettävissä. Sovellus latautuu uudelleen muutoksen yhteydessä."
+      },
+      "resetWindowBounds": {
+        "title": "Palauta ikkunoiden koot ja sijainnit",
+        "description": "Unohtaa, mihin sovellus ja sen ikkunat oli sijoitettu. Jokainen ikkuna avautuu seuraavan kerran oletuskoossaan keskitettynä."
       },
       "videoCallScreenCaptureFallback": {
         "title": "Videopuhelujen varanäyttökaappaus",
@@ -225,8 +257,7 @@
       },
       "internalVideoChatWindow": {
         "title": "Avaa videokeskustelu sovellusikkunaan",
-        "description": "Jos käytössä, videokeskustelu avautuu sovelluksen ikkunaan oletusselaimen sijaan. Kuitenkin <strong>Google Meet</strong> ja <strong>Jitsi</strong> -palveluissa ruuduntallennus ei ole tuettu Electron-sovelluksissa, joten ne avautuvat aina selaimessa tästä asetuksesta riippumatta.",
-        "masDescription": "Asetus ei ole käytössä, kun asennus on tehty Macin App Storesta. Suojaussyistä videokeskustelu avautuu oletusarvoisesti selaimeen."
+        "description": "Jos käytössä, videokeskustelu avautuu sovelluksen ikkunaan oletusselaimen sijaan. Kuitenkin <strong>Google Meet</strong> -palvelussa ruuduntallennus ei ole tuettu Electron-sovelluksissa, joten se avautuu aina selaimessa tästä asetuksesta riippumatta."
       },
       "minimizeOnClose": {
         "title": "Pienennä suljettaessa",
@@ -245,6 +276,15 @@
       "trayIcon": {
         "title": "Ilmaisinalueen kuvake",
         "description": "Näytä ilmaisinalueen kuvake ilmaisinalueella. Jos ilmaisinalueen kuvake on käytössä, sovellus piilotetaan suljettaessa ilmaisinalueelle. Muutoin sovellus suljetaan."
+      },
+      "trayIconUnreadCounter": {
+        "title": "Lukemattomien laskuri ilmaisinalueen kuvakkeessa",
+        "titleDarwin": "Lukemattomien ilmaisin valikkopalkin kuvakkeessa",
+        "description": "Näytä lukemattomien viestien merkki kuvakkeessa läsnäolotilasi sijaan."
+      },
+      "menuBarUnreadCount": {
+        "title": "Lukemattomien määrä valikkopalkissa",
+        "description": "Näytä lukemattomien mainintojen määrä valikkopalkin kuvakkeen vieressä."
       },
       "availableBrowsers": {
         "title": "Oletusselain",
@@ -267,7 +307,38 @@
         "auto": "Seuraa järjestelmää",
         "light": "Vaalea",
         "dark": "Tumma"
+      },
+      "uiPreview": {
+        "title": "Lataa verkkokäyttöliittymän koontiversio",
+        "description": "Suorittaa Rocket.Chat-verkkoasiakkaan koontiversion työtilan oman käyttöliittymän sijaan istuntosi säilyttäen. Lisää \"develop\" tai Rocket.Chatin PR-numero (molemmat haetaan ghcr.io:sta) tai tarjoillun paketin URL-osoite ja ota se sitten käyttöön työtilassa. Kohteen päivittäminen etsii uudemman koontiversion ja lataa uudelleen työtilat, jotka käyttävät sitä.",
+        "placeholder": "develop, 42364 tai http://127.0.0.1:4173/",
+        "add": "Lisää",
+        "adding": "Tarkistetaan, että koontiversio on olemassa…",
+        "applyTo": "Ota käyttöön työtilassa",
+        "apply": "Ota käyttöön",
+        "refresh": "Etsi uudempi koontiversio",
+        "refreshing": "Etsitään uudempaa koontiversiota…",
+        "current": "Tämä on jo uusin koontiversio.",
+        "updated": "Päivitetty uusimpaan koontiversioon.",
+        "remove": "Poista luettelosta",
+        "builtAt": "koottu {{- date}}",
+        "activeOn": "Käytössä: {{- workspaces}}",
+        "restore": "Palauta palvelimen käyttöliittymä",
+        "active": "Käytössä tässä työtilassa: {{- label}}",
+        "loading": "Ladataan ja otetaan käyttöön…",
+        "failed": "Lataus epäonnistui: {{- message}}",
+        "cancelled": "Peruttu.",
+        "inactive": "Käytetään palvelimen käyttöliittymää.",
+        "pullRequestState": {
+          "open": "Avoin",
+          "draft": "Luonnos",
+          "merged": "Yhdistetty",
+          "closed": "Suljettu"
+        }
       }
+    },
+    "sections": {
+      "uiPreview": "Verkkokäyttöliittymän esikatselu"
     }
   },
   "error": {
@@ -297,6 +368,7 @@
     "settings": "Asetukset",
     "editMenu": "M&uokkaa",
     "fileMenu": "Tie&dosto",
+    "findInPage": "&Etsi…",
     "forward": "V&älitä",
     "helpMenu": "&Ohje",
     "hide": "Piilota {{- appName}}",
@@ -311,6 +383,7 @@
     "reload": "La&taa uudelleen",
     "reportIssue": "Ilmoita ongelmasta",
     "resetAppData": "Nollaa sovelluksen tiedot",
+    "resetWindowBounds": "Palauta ikkunoiden koot ja sijainnit",
     "resetZoom": "Nollaa zoomaus",
     "selectAll": "V&alitse kaikki",
     "services": "Palvelut",
@@ -319,18 +392,39 @@
     "showOnUnreadMessage": "Näytä lukemattomissa viesteissä",
     "showServerList": "Palvelinluettelo",
     "showTrayIcon": "Ilmaisinalueen kuvake",
+    "enableContextMenu": "Pikavalikko",
     "toggleDevTools": "Vaihda &DevTools",
     "undo": "K&umoa",
     "unhide": "Näytä kaikki",
     "viewMenu": "&Näytä",
     "windowMenu": "&Ikkuna",
     "zoomIn": "Lähennä",
-    "zoomOut": "Loitonna"
+    "zoomOut": "Loitonna",
+    "simulateDisconnected": "Simuloi yhteyden katkeamista",
+    "restoreServerUi": "Palauta palvelimen käyttöliittymä"
+  },
+  "findInPage": {
+    "placeholder": "Etsi sivulta",
+    "matchCount": "{{current}} / {{total}}",
+    "noMatches": "Ei osumia",
+    "previous": "Edellinen osuma",
+    "next": "Seuraava osuma",
+    "close": "Sulje"
   },
   "loadingError": {
     "title": "Palvelimen lataus epäonnistui",
     "announcement": "Houston, meillä on ongelma",
-    "reload": "Lataa uudelleen"
+    "reload": "Lataa uudelleen",
+    "cause": {
+      "loadFailed": "Työtila ei latautunut ({{error}}).",
+      "unresponsive": "Työtilan sivu lakkasi vastaamasta.",
+      "stuck": "Työtilan sivun lataus ei valmistunut: {{reason}}.",
+      "rendererGone": "Työtilan sivu sulkeutui odottamatta ({{reason}})."
+    },
+    "copyDetails": "Kopioi virheen tiedot",
+    "copied": "Kopioitu",
+    "showDetails": "Näytä tiedot",
+    "hideDetails": "Piilota tiedot"
   },
   "videoCall": {
     "loading": {
@@ -361,8 +455,48 @@
       "remove": "Poista palvelin",
       "openDevTools": "Avaa DevTools",
       "clearCache": "Tyhjennä välimuisti",
-      "clearStorageData": "Tyhjennä tallennustiedot"
+      "clearStorageData": "Tyhjennä tallennustiedot",
+      "updateUiPreview": "Päivitä käyttöliittymän esikatselu"
     }
+  },
+  "tabBar": {
+    "workspaces": "Työtilat",
+    "addWorkspace": "Lisää työtila",
+    "unreadMessage_one": "{{- count}} viesti",
+    "unreadMessage_other": "{{- count}} viestiä",
+    "unreadMessages": "Lukemattomat viestit",
+    "meatballMenu": "Sovellusvalikko",
+    "update": {
+      "available": "Päivitys",
+      "updating": "Päivitetään…",
+      "percent": "{{- percent}}%",
+      "restart": "Käynnistä uudelleen päivittääksesi",
+      "tooltip": "Uusi työpöytäsovelluksen versio on saatavilla, katso lisätiedot napsauttamalla",
+      "checking": "Tarkistetaan päivityksiä…",
+      "upToDate": "Sovellus on ajan tasalla",
+      "upToDateTooltip": "{{- version}} on uusin versio",
+      "checkFailed": "Päivitysten tarkistus epäonnistui"
+    },
+    "windowControls": {
+      "minimize": "Pienennä",
+      "maximize": "Suurenna",
+      "restore": "Palauta",
+      "close": "Sulje"
+    },
+    "downloads": {
+      "tooltip": "Tiedostoja ladataan, napsauta nähdäksesi tiedot",
+      "title": "Lataukset",
+      "showAll": "Näytä kaikki lataukset",
+      "pause": "Keskeytä",
+      "resume": "Jatka",
+      "cancel": "Peruuta",
+      "showInFolder": "Näytä kansiossa",
+      "percent": "{{- percent}}%",
+      "canceled": "Peruutettu",
+      "failed": "Epäonnistui",
+      "dismiss": "Sulje"
+    },
+    "uiPreview": "Käyttöliittymän esikatselu: {{- label}}"
   },
   "touchBar": {
     "formatting": "Muotoilu",
@@ -385,6 +519,16 @@
         "title": "{{- appName}} on edelleen käynnissä",
         "content": "{{- appName }} on määritetty pysymään käynnissä ilmaisinalueella."
       }
+    },
+    "presence": {
+      "status": "Tila",
+      "online": "Paikalla",
+      "away": "Poissa",
+      "busy": "Varattu",
+      "offline": "Poissa linjoilta",
+      "disconnected": "Yhteys katkesi — yritetään yhdistää uudelleen...",
+      "signIn": "Kirjaudu työtilaan {{- workspace}}",
+      "addWorkspace": "Lisää työtila"
     }
   },
   "taskbar": {
@@ -396,6 +540,7 @@
     "permissionDenied": "Näytön nauhoituslupa evätty",
     "permissionRequired": "Näytön nauhoituslupa vaaditaan näytön jakamiseen.",
     "permissionInstructions": "Ole hyvä ja ota se käyttöön järjestelmäasetuksissa ja yritä uudelleen.",
+    "permissionAlreadyOnHint": "Onko se jo päällä? Valitse Rocket.Chat luettelosta, poista se miinuspainikkeella (−) ja sulje ja avaa Rocket.Chat uudelleen. Jaa sitten näyttösi uudelleen ja salli käyttö, kun macOS kysyy.",
     "title": "Jaa näyttösi",
     "entireScreen": "Koko näyttösi",
     "applicationWindow": "Sovellusikkuna",
@@ -427,7 +572,21 @@
     },
     "expiration": {
       "label": "Vanheneminen:",
-      "expiresOn": "Vanhenee {{date}}"
-    }
+      "expiresOn": "Vanhenee {{date}}",
+      "today": "Vanhenee tänään",
+      "inDays_one": "Vanhenee {{count}} päivän kuluttua",
+      "inDays_other": "Vanhenee {{count}} päivän kuluttua",
+      "expired": "Vanhentunut"
+    },
+    "supportedLabel": "Tuettu:",
+    "timestampLabel": "Aikaleima:",
+    "exceptionsLabel": "Poikkeukset:",
+    "exceptionVersionsLabel": "Poikkeusversiot:",
+    "exceptionExpires": "Vanhenee: {{date}}",
+    "moreExceptions": "... ja {{count}} muuta",
+    "noExceptions": "Versiopoikkeuksia ei ole määritetty"
+  },
+  "notifications": {
+    "reply": "Vastaa"
   }
 }

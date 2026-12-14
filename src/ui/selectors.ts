@@ -1,6 +1,6 @@
 import { createSelector } from 'reselect';
 
-import type { Server } from '../servers/common';
+import type { Server, UserPresence } from '../servers/common';
 import type { RootState } from '../store/rootReducer';
 
 export type Selector<T> = (state: RootState) => T;
@@ -20,6 +20,20 @@ export const selectGlobalBadge = createSelector(
     );
   }
 );
+
+export const selectIsTrayIconUnreadCounterEnabled = ({
+  isTrayIconUnreadCounterEnabled,
+}: RootState): boolean => isTrayIconUnreadCounterEnabled;
+
+export const selectIsMenuBarUnreadCountEnabled = ({
+  isMenuBarUnreadCountEnabled,
+}: RootState): boolean => isMenuBarUnreadCountEnabled;
+
+// An admin value from overridden-settings.json wins over the user's choice.
+export const selectIsContextMenuEnabled = ({
+  isContextMenuEnabled,
+  isContextMenuEnabledOverride,
+}: RootState): boolean => isContextMenuEnabledOverride ?? isContextMenuEnabled;
 
 export const selectGlobalBadgeText = createSelector(
   selectGlobalBadge,
@@ -42,4 +56,74 @@ const isBadgeCount = (badge: Server['badge']): badge is number =>
 export const selectGlobalBadgeCount = createSelector(
   selectGlobalBadge,
   (badge): number => (isBadgeCount(badge) ? badge : 0)
+);
+
+export type ActiveServerPresence = {
+  url?: string;
+  title?: string;
+  presence?: UserPresence;
+  statusText?: string;
+  statusExpiresAt?: string;
+  availableStatuses?: UserPresence[];
+  customStatuses?: Server['presenceCustomStatuses'];
+  connection?: 'connected' | 'connecting' | 'disconnected';
+  supported?: boolean;
+  loggedIn?: boolean;
+  failed?: boolean;
+  hasServers: boolean;
+  isAddingServer: boolean;
+};
+
+const toHref = (url: string): string => {
+  try {
+    return new URL(url).href;
+  } catch {
+    return url;
+  }
+};
+
+export const selectActiveServerPresence = createSelector(
+  ({ servers }: RootState) => servers,
+  ({ currentView }: RootState) => currentView,
+  ({ isPresenceDisconnectionSimulated }: RootState) =>
+    isPresenceDisconnectionSimulated,
+  (
+    servers,
+    currentView,
+    isPresenceDisconnectionSimulated
+  ): ActiveServerPresence => {
+    const hasServers = servers.length > 0;
+    const isAddingServer = currentView === 'add-new-server';
+
+    if (typeof currentView !== 'object' || !currentView.url) {
+      return { hasServers, isAddingServer };
+    }
+
+    const currentViewHref = toHref(currentView.url);
+    const activeServer = servers.find(
+      (server) => toHref(server.url) === currentViewHref
+    );
+
+    if (!activeServer) {
+      return { hasServers, isAddingServer };
+    }
+
+    return {
+      url: activeServer.url,
+      title: activeServer.title,
+      presence: activeServer.presence,
+      statusText: activeServer.presenceStatusText,
+      statusExpiresAt: activeServer.presenceStatusExpiresAt,
+      availableStatuses: activeServer.presenceAvailableStatuses,
+      customStatuses: activeServer.presenceCustomStatuses,
+      connection: isPresenceDisconnectionSimulated
+        ? 'disconnected'
+        : activeServer.presenceConnection,
+      supported: activeServer.presenceSupported,
+      loggedIn: activeServer.userLoggedIn,
+      failed: activeServer.failed,
+      hasServers,
+      isAddingServer,
+    };
+  }
 );

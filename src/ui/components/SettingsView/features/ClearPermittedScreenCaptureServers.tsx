@@ -17,9 +17,8 @@ export const ClearPermittedScreenCaptureServers = (
     <Field className={props.className}>
       <FieldRow>
         <Button
-          danger
+          variant='secondary-danger'
           onClick={async () => {
-            console.log('Clearing permitted screen capture servers');
             dispatch({
               type: SETTINGS_CLEAR_PERMITTED_SCREEN_CAPTURE_PERMISSIONS,
             });

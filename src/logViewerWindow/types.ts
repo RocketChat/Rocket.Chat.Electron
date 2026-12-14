@@ -10,9 +10,16 @@ export interface ILogEntryType {
   id: string;
   timestamp: string;
   level: LogLevel;
+  /** Bracketed context tags in the order they were logged. */
+  contextTags: string[];
+  /** `contextTags` joined with spaces, for free-text search. */
   context: string;
   message: string;
   raw: string;
+  /** Lowercased `message` + `context` for filter matching without reallocating. */
+  searchText: string;
+  /** Lowercased `raw` for full-entry search without reallocating. */
+  rawLower: string;
 }
 
 export interface IReadLogsResponse {
@@ -22,7 +29,16 @@ export interface IReadLogsResponse {
   fileName?: string;
   isDefaultLog?: boolean;
   lastModifiedTime?: number;
+  fileSize?: number;
   totalEntries?: number;
+  error?: string;
+}
+
+export interface IReadLogsTailResponse {
+  success: boolean;
+  logs?: string;
+  newSize?: number;
+  lastModifiedTime?: number;
   error?: string;
 }
 
@@ -46,15 +62,9 @@ export interface IClearLogsResponse {
   error?: string;
 }
 
-export interface IStatLogResponse {
-  success: boolean;
-  lastModifiedTime?: number;
-  size?: number;
-  error?: string;
-}
-
 export type LogEntryType = ILogEntryType;
 export type ReadLogsResponse = IReadLogsResponse;
+export type ReadLogsTailResponse = IReadLogsTailResponse;
 export type SaveLogsResponse = ISaveLogsResponse;
 export type SelectFileResponse = ISelectFileResponse;
 export type ClearLogsResponse = IClearLogsResponse;

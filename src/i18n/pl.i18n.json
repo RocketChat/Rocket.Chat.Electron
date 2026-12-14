@@ -15,6 +15,12 @@
     "saveImageAs": "Zapisz obraz jako..."
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Wymagane ponowne uruchomienie",
+      "message": "Aby zmienić przezroczystość okna, należy ponownie uruchomić Rocket.Chat. Uruchomić ponownie teraz? Anulowanie przywróci poprzednie ustawienie.",
+      "restartNow": "Uruchom ponownie teraz",
+      "cancel": "Anuluj"
+    },
     "about": {
       "title": "O {{- appName}}",
       "version": "Wersja: <1>{{-version}}</1>",
@@ -57,19 +63,12 @@
       "announcement": "Wybierz ekran do udostępnienia"
     },
     "update": {
-      "title": "Dostępna aktualizacja",
       "announcement": "Nowa aktualizacja jest dostępna",
       "message": "Nowa wersja aplikacji Rocket.Chat Desktop jest dostępna!",
-      "currentVersion": "Bieżąca wersja:",
-      "newVersion": "Nowa wersja:",
+      "currentVersion": "Bieżąca wersja",
+      "newVersion": "Nowa wersja",
       "install": "Zainstaluj aktualizację",
-      "remindLater": "Przypomnij mi później",
       "skip": "Pomiń tę wersję"
-    },
-    "updateDownloading": {
-      "title": "Pobieranie aktualizacji",
-      "message": "Zostaniesz poinformowany gdy aktualizacja będzie gotowa do zainstalowania",
-      "ok": "OK"
     },
     "updateInstallLater": {
       "title": "Instalowanie później",
@@ -113,15 +112,55 @@
         "answerCall": "odbierania połączeń",
         "recordMessage": "nagrywania wiadomości"
       }
+    },
+    "uiOverride": {
+      "title": "Wczytaj podgląd interfejsu",
+      "message": "Wczytać inny interfejs webowy dla „{{- host}}”?",
+      "detail": "Interfejs zostanie wczytany z {{- bundle}} i będzie działał z Twoją sesją na tym serwerze. Kontynuuj tylko, jeśli ufasz tej kompilacji. Aby wrócić, użyj Widok > Przywróć interfejs serwera lub uruchom aplikację ponownie.",
+      "load": "Wczytaj interfejs",
+      "cancel": "Anuluj",
+      "developerModeRequired": "Włącz Pomoc > Tryb programisty, aby wczytywać podglądy interfejsu.",
+      "failed": "Nie udało się wczytać podglądu interfejsu."
+    }
+  },
+  "documentViewer": {
+    "title": {
+      "pdf": "Przeglądarka PDF",
+      "markdown": "Przeglądarka Markdown"
+    },
+    "windowTitle": "Dokument",
+    "back": "Wstecz"
+  },
+  "downloads": {
+    "empty": {
+      "title": "Brak pobrań",
+      "subtitle": "Pobrane pliki pojawią się tutaj."
+    },
+    "noResults": {
+      "title": "Brak pasujących pobrań",
+      "subtitle": "Spróbuj dostosować filtry lub wyszukiwanie."
     }
   },
   "settings": {
     "title": "Ustawienia",
     "general": "Ogólne",
     "options": {
+      "resetWindowBounds": {
+        "title": "Zresetuj rozmiary i położenie okien",
+        "description": "Zapomina, gdzie znajdowały się aplikacja i jej okna. Każde okno otworzy się w domyślnym rozmiarze, wyśrodkowane, przy następnym wyświetleniu."
+      },
       "trayIcon": {
         "title": "Ikona zasobnika",
         "description": "Wyświetla ikonę w zasobniku systemowym. Gdy ikona zasobnika jest aktywna, aplikacja będzie minimalizowana do zasobnika przy zamykaniu. W przeciwnym razie aplikacja zostanie zamknięta."
+      },
+      "trayIconUnreadCounter": {
+        "title": "Licznik nieprzeczytanych na ikonie zasobnika",
+        "titleDarwin": "Wskaźnik nieprzeczytanych na ikonie paska menu",
+        "description": "Pokazuj na ikonie plakietkę nieprzeczytanych wiadomości zamiast statusu obecności."
+      },
+      "menuBarUnreadCount": {
+        "title": "Liczba nieprzeczytanych na pasku menu",
+        "description": "Pokazuj liczbę nieprzeczytanych wzmianek obok ikony na pasku menu."
       },
       "availableBrowsers": {
         "title": "Domyślna przeglądarka",
@@ -140,7 +179,38 @@
         "auto": "Zgodnie z systemem",
         "light": "Jasny",
         "dark": "Ciemny"
+      },
+      "uiPreview": {
+        "title": "Wczytaj kompilację interfejsu webowego",
+        "description": "Uruchamia kompilację klienta webowego Rocket.Chat zamiast własnego interfejsu przestrzeni roboczej, zachowując Twoją sesję. Dodaj „develop” lub numer PR Rocket.Chat (oba pobierane z ghcr.io) albo adres URL udostępnianego pakietu, a następnie zastosuj go w przestrzeni roboczej. Odświeżenie pozycji sprawdza, czy jest nowsza kompilacja, i przeładowuje przestrzenie robocze, które jej używają.",
+        "placeholder": "develop, 42364 lub http://127.0.0.1:4173/",
+        "add": "Dodaj",
+        "adding": "Sprawdzanie, czy kompilacja istnieje…",
+        "applyTo": "Zastosuj w",
+        "apply": "Zastosuj",
+        "refresh": "Sprawdź, czy jest nowsza kompilacja",
+        "refreshing": "Sprawdzanie, czy jest nowsza kompilacja…",
+        "current": "To już najnowsza kompilacja.",
+        "updated": "Zaktualizowano do najnowszej kompilacji.",
+        "remove": "Usuń z listy",
+        "builtAt": "zbudowano {{- date}}",
+        "activeOn": "Aktywny w: {{- workspaces}}",
+        "restore": "Przywróć interfejs serwera",
+        "active": "Aktywny w tej przestrzeni roboczej: {{- label}}",
+        "loading": "Pobieranie i stosowanie…",
+        "failed": "Nie udało się wczytać: {{- message}}",
+        "cancelled": "Anulowano.",
+        "inactive": "Używany jest interfejs serwera.",
+        "pullRequestState": {
+          "open": "Otwarty",
+          "draft": "Szkic",
+          "merged": "Scalony",
+          "closed": "Zamknięty"
+        }
       }
+    },
+    "sections": {
+      "uiPreview": "Podgląd interfejsu webowego"
     }
   },
   "error": {
@@ -168,6 +238,7 @@
     "documentation": "Dokumentacja",
     "editMenu": "&Edycja",
     "fileMenu": "&Plik",
+    "findInPage": "&Znajdź…",
     "forward": "&Do przodu",
     "helpMenu": "Po&moc",
     "hide": "Ukryj {{- appName}}",
@@ -181,6 +252,7 @@
     "reload": "P&rzeładuj",
     "reportIssue": "Raportowanie błędu",
     "resetAppData": "Reset danych aplikacji",
+    "resetWindowBounds": "Zresetuj rozmiary i położenie okien",
     "resetZoom": "Reset zoomu",
     "selectAll": "&Zaznacz wszystko",
     "services": "Usługi",
@@ -189,18 +261,39 @@
     "showOnUnreadMessage": "Pokaż nieprzeczytane wiadomości",
     "showServerList": "Lista serwerów",
     "showTrayIcon": "Ikona zasobnika",
+    "enableContextMenu": "Menu kontekstowe",
     "toggleDevTools": "Przełącz &Narzędzia deweloperskie",
     "undo": "&Cofnij",
     "unhide": "Pokaż wszystko",
     "viewMenu": "&Widok",
     "windowMenu": "&Okno",
     "zoomIn": "Przybliż",
-    "zoomOut": "Oddal"
+    "zoomOut": "Oddal",
+    "simulateDisconnected": "Symuluj rozłączenie",
+    "restoreServerUi": "Przywróć interfejs serwera"
+  },
+  "findInPage": {
+    "placeholder": "Znajdź na stronie",
+    "matchCount": "{{current}} z {{total}}",
+    "noMatches": "Brak wyników",
+    "previous": "Poprzedni wynik",
+    "next": "Następny wynik",
+    "close": "Zamknij"
   },
   "loadingError": {
     "title": "Błąd ładowania serwera",
     "announcement": "Hjuston, mamy problem",
-    "reload": "Przeładuj"
+    "reload": "Przeładuj",
+    "cause": {
+      "loadFailed": "Obszar roboczy nie został załadowany ({{error}}).",
+      "unresponsive": "Strona obszaru roboczego przestała odpowiadać.",
+      "stuck": "Strona obszaru roboczego nie załadowała się do końca: {{reason}}.",
+      "rendererGone": "Strona obszaru roboczego została nieoczekiwanie zamknięta ({{reason}})."
+    },
+    "copyDetails": "Kopiuj szczegóły błędu",
+    "copied": "Skopiowano",
+    "showDetails": "Pokaż szczegóły",
+    "hideDetails": "Ukryj szczegóły"
   },
   "videoCall": {
     "loading": {
@@ -227,8 +320,50 @@
     "item": {
       "reload": "Przeładuj serwer",
       "remove": "Usuń serwer",
-      "openDevTools": "Otwórz Narzędzia deweloperskie"
+      "openDevTools": "Otwórz Narzędzia deweloperskie",
+      "updateUiPreview": "Aktualizuj podgląd interfejsu"
     }
+  },
+  "tabBar": {
+    "workspaces": "Przestrzenie robocze",
+    "addWorkspace": "Dodaj przestrzeń roboczą",
+    "unreadMessage_one": "{{- count}} wiadomość",
+    "unreadMessage_few": "{{- count}} wiadomości",
+    "unreadMessage_many": "{{- count}} wiadomości",
+    "unreadMessage_other": "{{- count}} wiadomości",
+    "unreadMessages": "Nieprzeczytane wiadomości",
+    "meatballMenu": "Menu aplikacji",
+    "update": {
+      "available": "Aktualizacja",
+      "updating": "Aktualizowanie…",
+      "percent": "{{- percent}}%",
+      "restart": "Uruchom ponownie, aby zaktualizować",
+      "tooltip": "Dostępna jest nowa wersja aplikacji desktopowej, kliknij, aby zobaczyć szczegóły",
+      "checking": "Sprawdzanie aktualizacji…",
+      "upToDate": "Masz najnowszą wersję",
+      "upToDateTooltip": "{{- version}} to najnowsza wersja",
+      "checkFailed": "Nie udało się sprawdzić aktualizacji"
+    },
+    "windowControls": {
+      "minimize": "Minimalizuj",
+      "maximize": "Maksymalizuj",
+      "restore": "Przywróć",
+      "close": "Zamknij"
+    },
+    "downloads": {
+      "tooltip": "Pobieranie plików, kliknij, aby zobaczyć szczegóły",
+      "title": "Pobieranie",
+      "showAll": "Pokaż wszystkie pobrania",
+      "pause": "Wstrzymaj",
+      "resume": "Wznów",
+      "cancel": "Anuluj",
+      "showInFolder": "Pokaż w folderze",
+      "percent": "{{- percent}}%",
+      "canceled": "Anulowano",
+      "failed": "Nie udało się",
+      "dismiss": "Zamknij"
+    },
+    "uiPreview": "Podgląd interfejsu: {{- label}}"
   },
   "touchBar": {
     "formatting": "Formatowanie",
@@ -251,6 +386,16 @@
         "title": "{{- appName}} wciąż działa",
         "content": "{{- appName }} jest ustawiony aby działał w zasobniku systemowym/obszarze powiadomień."
       }
+    },
+    "presence": {
+      "status": "Status",
+      "online": "Dostępny",
+      "away": "Zaraz wracam",
+      "busy": "Zajęty",
+      "offline": "Offline",
+      "disconnected": "Rozłączono — próba ponownego połączenia...",
+      "signIn": "Zaloguj się do {{- workspace}}",
+      "addWorkspace": "Dodaj obszar roboczy"
     }
   },
   "taskbar": {
@@ -262,6 +407,7 @@
     "permissionDenied": "Odmowa uprawnień do nagrywania ekranu",
     "permissionRequired": "Uprawnienie do nagrywania ekranu jest wymagane, aby udostępnić ekran.",
     "permissionInstructions": "Włącz je w preferencjach systemowych i spróbuj ponownie.",
+    "permissionAlreadyOnHint": "Już włączone? Zaznacz Rocket.Chat na tej liście, usuń go przyciskiem minus (−), a następnie zamknij i ponownie otwórz Rocket.Chat. Potem ponownie udostępnij ekran i zezwól na dostęp, gdy macOS o to poprosi.",
     "title": "Udostępnij swój ekran",
     "entireScreen": "Cały ekran",
     "applicationWindow": "Okno aplikacji",
@@ -293,7 +439,23 @@
     },
     "expiration": {
       "label": "Wygaśnięcie:",
-      "expiresOn": "Wygasa {{date}}"
-    }
+      "expiresOn": "Wygasa {{date}}",
+      "today": "Wygasa dzisiaj",
+      "inDays_one": "Wygasa za {{count}} dzień",
+      "inDays_few": "Wygasa za {{count}} dni",
+      "inDays_many": "Wygasa za {{count}} dni",
+      "inDays_other": "Wygasa za {{count}} dnia",
+      "expired": "Wygasło"
+    },
+    "supportedLabel": "Obsługiwana:",
+    "timestampLabel": "Znacznik czasu:",
+    "exceptionsLabel": "Wyjątki:",
+    "exceptionVersionsLabel": "Wersje objęte wyjątkiem:",
+    "exceptionExpires": "Wygasa: {{date}}",
+    "moreExceptions": "... i {{count}} więcej",
+    "noExceptions": "Nie skonfigurowano wyjątków wersji"
+  },
+  "notifications": {
+    "reply": "Odpowiedz"
   }
 }

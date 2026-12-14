@@ -1,22 +1,35 @@
 name: Build pull request artifacts
 
-permissions:
-  contents: read
-  pull-requests: write
+permissions: {}
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     branches:
       - master
       - dev
+      - 'release/**'
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref }}
+  # A `labeled` event for any other label (e.g. a bot's triage label) is
+  # skipped by the job's `if`, but in the shared group it would still cancel an
+  # artifact build that is already running. Give those events their own group.
+  group: ${{ github.workflow }}-${{ github.head_ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'build-artifacts' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
 jobs:
   build:
-    if: contains(github.event.pull_request.labels.*.name, 'build-artifacts')
+    permissions:
+      contents: read
+      pull-requests: write
+    # On a `labeled` event only react to the build-artifacts label itself;
+    # otherwise adding any other label to an already-labelled PR would
+    # rebuild every installer.
+    if: >-
+      (github.event.action == 'labeled' && github.event.label.name == 'build-artifacts') ||
+      (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'build-artifacts'))
+    # Installers only: lint and the Jest suite are gated by validate-pr.yml.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
@@ -36,36 +49,59 @@ jobs:
         run: git config --global core.autocrlf false
 
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - name: Setup Node 22.17.1
-        uses: actions/setup-node@v4
+      - name: Setup Node 24.11.1
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: '22.17.1'
+          node-version: '24.11.1'
 
       - name: Setup node_modules cache
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: '**/node_modules'
-          key: ${{ runner.os }}-modules-${{ hashFiles('**/yarn.lock') }}
+          # Same layout and key as validate-pr.yml so the two workflows share
+          # cache entries; .yarn/cache is project-local (enableGlobalCache: false).
+          path: |
+            **/node_modules
+            .yarn/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-modules-${{ hashFiles('**/yarn.lock') }}
+
+      - name: Setup Electron download cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/electron
+            ~/.cache/electron-builder
+            ~/AppData/Local/electron/Cache
+            ~/AppData/Local/electron-builder/Cache
+          key: ${{ runner.os }}-${{ runner.arch }}-electron-${{ hashFiles('**/yarn.lock') }}
 
       - name: Install package dependencies
         run: yarn install
 
-      - name: Lint
-        run: yarn lint
-
-      - name: Test
-        run: yarn test
+      # A build updates itself from this pull request's folder in the bucket.
+      # Each build gets a higher version, so the app sees the next build as an
+      # update. Without `channel`, electron-builder names the feed after the
+      # version's `pr` id.
+      - name: Give the build its own version and update feed
+        shell: bash
+        run: |
+          base=$(node -p "require('./package.json').version")
+          case "$base" in *-*) sep=. ;; *) sep=- ;; esac
+          version="${base}${sep}pr.${{ github.event.pull_request.number }}.${{ github.run_number }}"
+          node -e "const fs = require('fs'); const p = JSON.parse(fs.readFileSync('package.json', 'utf8')); p.version = process.argv[1]; fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\\n');" "$version"
+          node -e "const fs = require('fs'); const c = JSON.parse(fs.readFileSync('electron-builder.json', 'utf8')); c.publish = [{ provider: 'generic', url: process.env.FEED_URL, channel: 'latest' }]; fs.writeFileSync('electron-builder.pr.json', JSON.stringify(c, null, 2));"
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+        env:
+          FEED_URL: https://s3.us-east-1.wasabisys.com/${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/
 
       - name: Build app/
         run: yarn build
         env:
           NODE_ENV: production
           BUGSNAG_API_KEY: ${{ secrets.BUGSNAG_API_KEY }}
-          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
 
       - name: Setup Google Cloud authentication (Windows)
         if: ${{ matrix.os == 'windows-latest' }}
@@ -77,7 +113,7 @@ jobs:
 
       - name: Cache Google Cloud KMS CNG provider (Windows)
         if: ${{ matrix.os == 'windows-latest' }}
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         id: cache-kms-cng
         with:
           path: build/installers/google-cloud-kms-cng-provider.msi
@@ -255,13 +291,13 @@ jobs:
 
       - name: Setup gcloud (Windows)
         if: ${{ matrix.os == 'windows-latest' }}
-        uses: google-github-actions/setup-gcloud@v2
+        uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
         with:
           version: '>=536.0.0'
 
       - name: Authenticate to Google Cloud (Windows)
         if: ${{ matrix.os == 'windows-latest' }}
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
           credentials_json: ${{ secrets.GCP_SA_JSON }}
 
@@ -509,15 +545,18 @@ jobs:
 
           # Verify authentication is working
           Write-Host "Verifying gcloud authentication..." -ForegroundColor Yellow
+          # Never echo $tokenOutput: with 2>&1 it holds the access token on
+          # success, and Actions cannot mask a value minted at runtime.
           $tokenOutput = & $gcloudCmd auth print-access-token 2>&1
-          if ($LASTEXITCODE -eq 0) {
+          if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($tokenOutput)) {
             Write-Host "✅ Google Cloud authentication successful" -ForegroundColor Green
           } else {
-            Write-Host "❌ Google Cloud authentication failed: $tokenOutput" -ForegroundColor Red
+            Write-Host "❌ Google Cloud authentication failed (exit code $LASTEXITCODE)" -ForegroundColor Red
             exit 1
           }
 
-          yarn electron-builder --publish never --x64 --ia32 --arm64 --win nsis
+          # PR artifacts: nsis only (msi is a release-only target)
+          yarn electron-builder --config electron-builder.pr.json --publish never --x64 --ia32 --arm64 --win nsis
         env:
           WIN_KMS_KEY_RESOURCE: ${{ secrets.WIN_KMS_KEY_RESOURCE }}
           WIN_CERT_FILE: ${{ runner.temp }}\codesigning\user.crt
@@ -527,7 +566,9 @@ jobs:
         if: ${{ matrix.build-target == 'mac' }}
         run: |
           sudo mdutil -a -i off
-          yarn electron-builder --publish never --mac --universal
+          # PR artifacts: dmg, plus the zip that the updater installs (pkg/mas
+          # are release-only targets).
+          yarn electron-builder --config electron-builder.pr.json --publish never --mac dmg zip --universal
         env:
           CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
@@ -539,72 +580,115 @@ jobs:
 
       - name: Build Ubuntu Package
         if: ${{ matrix.build-target == 'linux' }}
-        run: yarn electron-builder --publish never --linux snap deb appimage
-
-      - name: Find Snap File
-        id: find_snap
-        if: ${{ matrix.build-target == 'linux' }}
-        run: |
-          SNAP_FILE=$(find dist/ -maxdepth 1 -name 'rocketchat-*.snap' -print -quit)
-          if [ -z "$SNAP_FILE" ]; then
-            echo "::error::Snap file not found in dist/"
-            exit 1
-          fi
-          echo "Found snap file: $SNAP_FILE"
-          echo "SNAP_FILE_PATH=$SNAP_FILE" >> $GITHUB_OUTPUT
-
-      - name: Publish to Snap Store (Edge)
-        if: ${{ matrix.build-target == 'linux' }}
-        uses: snapcore/action-publish@v1
-        env:
-          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
-        with:
-          snap: ${{ steps.find_snap.outputs.SNAP_FILE_PATH }}
-          release: edge
-
-      # Install AWS CLI
-      - name: Install AWS CLI
-        run: pip install awscli
+        run: yarn electron-builder --config electron-builder.pr.json --publish never --linux snap deb appimage
 
       # Upload artifacts to Wasabi (Windows)
+      # pwsh does not stop on a failed native command, so each aws call checks
+      # its exit code: the feed must never name a file that failed to upload.
       - name: Upload Artifacts to Wasabi (Windows)
         if: ${{ matrix.build-target == 'windows' }}
+        shell: pwsh
         run: |
-          aws s3 cp dist/ s3://${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/ --recursive `
+          $dest = "s3://${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/"
+          # The build that the feed names now stays until the next build. An
+          # app that the feed offered it can still download it. Without a
+          # readable feed, the cleanup waits for the next build.
+          $feed = aws s3 cp "${dest}latest.yml" - --endpoint-url=https://s3.us-east-1.wasabisys.com 2>$null
+          $previous = $feed | Select-String -Pattern '^version: (.+)$' | ForEach-Object { $_.Matches[0].Groups[1].Value }
+          aws s3 cp dist/ $dest --recursive `
             --acl public-read `
             --endpoint-url=https://s3.us-east-1.wasabisys.com `
             --exclude "*" `
-            --include "rocketchat-*.exe"
+            --include "rocketchat-*.exe" `
+            --include "rocketchat-*.blockmap"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # The feed goes last, so it never names a file that is not uploaded yet.
+          aws s3 cp dist/latest.yml "${dest}latest.yml" `
+            --acl public-read `
+            --endpoint-url=https://s3.us-east-1.wasabisys.com
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Each build has new file names, so remove the files of older builds.
+          if ($previous) {
+            aws s3 rm $dest --recursive `
+              --endpoint-url=https://s3.us-east-1.wasabisys.com `
+              --exclude "*" `
+              --include "rocketchat-*" `
+              --exclude "rocketchat-$env:APP_VERSION-*" `
+              --exclude "rocketchat-$previous-*"
+          }
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.WASABI_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.WASABI_SECRET_ACCESS_KEY }}
 
       # Upload artifacts to Wasabi (macOS)
+      # With --checksum-algorithm SHA1, the multipart upload of the .dmg to
+      # Wasabi failed with "Checksum Type mismatch". Send a checksum only when
+      # the operation requires one.
       - name: Upload Artifacts to Wasabi (macOS)
         if: ${{ matrix.build-target == 'mac' }}
         run: |
-          aws s3 cp dist/ s3://${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/ --recursive \
+          dest="s3://${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/"
+          # The build that the feed names now stays until the next build. An
+          # app that the feed offered it can still download it. Without a
+          # readable feed, the cleanup waits for the next build.
+          previous=$(aws s3 cp "${dest}latest-mac.yml" - --endpoint-url=https://s3.us-east-1.wasabisys.com 2>/dev/null | sed -n 's/^version: //p' || true)
+          aws s3 cp dist/ "$dest" --recursive \
             --acl public-read \
             --endpoint-url=https://s3.us-east-1.wasabisys.com \
-            --checksum-algorithm SHA1 \
             --exclude "*" \
             --include "rocketchat-*.dmg" \
-            --include "rocketchat-*.pkg"
+            --include "rocketchat-*.zip" \
+            --include "rocketchat-*.blockmap"
+          # The feed goes last, so it never names a file that is not uploaded yet.
+          aws s3 cp dist/latest-mac.yml "${dest}latest-mac.yml" \
+            --acl public-read \
+            --endpoint-url=https://s3.us-east-1.wasabisys.com
+          # Each build has new file names, so remove the files of older builds.
+          if [ -n "$previous" ]; then
+            aws s3 rm "$dest" --recursive \
+              --endpoint-url=https://s3.us-east-1.wasabisys.com \
+              --exclude "*" \
+              --include "rocketchat-*" \
+              --exclude "rocketchat-${APP_VERSION}-*" \
+              --exclude "rocketchat-${previous}-*"
+          fi
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.WASABI_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.WASABI_SECRET_ACCESS_KEY }}
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
 
       # Upload artifacts to Wasabi (Ubuntu)
       - name: Upload Artifacts to Wasabi (Ubuntu)
         if: ${{ matrix.build-target == 'linux' }}
         run: |
-          aws s3 cp dist/ s3://${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/ --recursive \
+          dest="s3://${{ secrets.WASABI_BUCKET_NAME }}/pr-${{ github.event.pull_request.number }}/${{ matrix.os }}/"
+          # The build that the feed names now stays until the next build. An
+          # app that the feed offered it can still download it. Without a
+          # readable feed, the cleanup waits for the next build.
+          previous=$(aws s3 cp "${dest}latest-linux.yml" - --endpoint-url=https://s3.us-east-1.wasabisys.com 2>/dev/null | sed -n 's/^version: //p' || true)
+          aws s3 cp dist/ "$dest" --recursive \
             --acl public-read \
             --endpoint-url=https://s3.us-east-1.wasabisys.com \
             --exclude "*" \
             --include "rocketchat-*.snap" \
             --include "rocketchat-*.AppImage" \
-            --include "rocketchat-*.deb"
+            --include "rocketchat-*.deb" \
+            --include "rocketchat-*.blockmap"
+          # The feed goes last, so it never names a file that is not uploaded
+          # yet. Only an AppImage install reads it.
+          aws s3 cp dist/latest-linux.yml "${dest}latest-linux.yml" \
+            --acl public-read \
+            --endpoint-url=https://s3.us-east-1.wasabisys.com
+          # Each build has new file names, so remove the files of older builds.
+          if [ -n "$previous" ]; then
+            aws s3 rm "$dest" --recursive \
+              --endpoint-url=https://s3.us-east-1.wasabisys.com \
+              --exclude "*" \
+              --include "rocketchat-*" \
+              --exclude "rocketchat-${APP_VERSION}-*" \
+              --exclude "rocketchat-${previous}-*"
+          fi
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.WASABI_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.WASABI_SECRET_ACCESS_KEY }}
@@ -612,14 +696,14 @@ jobs:
       # Get Artifact URLs using actions/github-script (only specified file extensions)
       - name: Get Artifact URLs
         id: get-artifact-urls
-        uses: actions/github-script@v6
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const fs = require('fs');
             const path = require('path');
             const distDir = path.join(process.cwd(), 'dist');
             const files = fs.readdirSync(distDir);
-            const patterns = [/rocketchat-.*\.dmg$/, /rocketchat-.*\.pkg$/, /rocketchat-.*\.exe$/, /rocketchat-.*\.snap$/, /rocketchat-.*\.deb$/, /rocketchat-.*\.appimage$/i];
+            const patterns = [/rocketchat-.*\.dmg$/, /rocketchat-.*\.pkg$/, /rocketchat-.*\.exe$/, /rocketchat-.*\.msi$/, /rocketchat-.*\.snap$/, /rocketchat-.*\.deb$/, /rocketchat-.*\.appimage$/i];
             let artifactUrls = '';
             for (const file of files) {
               if (patterns.some(pattern => pattern.test(file))) {
@@ -628,13 +712,25 @@ jobs:
               }
             }
             core.setOutput('artifact_urls', artifactUrls.trim());
+            const now = new Date();
+            const builtAtLocal = new Intl.DateTimeFormat('en-GB', {
+              timeZone: 'America/Sao_Paulo',
+              weekday: 'short', day: '2-digit', month: 'short', year: 'numeric',
+              hour: '2-digit', minute: '2-digit', hour12: false,
+            }).format(now) + ' (UTC-3)';
+            const builtAtUtc = now.toISOString().replace('T', ' ').slice(0, 16) + ' UTC';
+            const shortSha = context.payload.pull_request.head.sha.slice(0, 7);
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            core.setOutput('build_info', `_Built from \`${shortSha}\` on ${builtAtLocal} · ${builtAtUtc} · [workflow run](${runUrl})_`);
 
       - name: Post PR Comment with the Artifact links
         if: steps.get-artifact-urls.outputs.artifact_urls != ''
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@773744901bac0e8cbb5a0dc842800d45e9b2b405 # v2.9.4
         with:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           header: ${{ runner.os }}-installer
           message: |
             ### ${{ runner.os }} installer download
+            ${{ steps.get-artifact-urls.outputs.build_info }}
+
             ${{ steps.get-artifact-urls.outputs.artifact_urls }}

@@ -24,7 +24,7 @@ export const SelectClientCertificateDialog = () => {
   const isVisible = openDialog === 'select-client-certificate';
   const dispatch = useDispatch<Dispatch<RootAction>>();
 
-  const requestIdRef = useRef<unknown>();
+  const requestIdRef = useRef<unknown>(undefined);
 
   useEffect(
     () =>
@@ -68,7 +68,6 @@ export const SelectClientCertificateDialog = () => {
       </Box>
       <Margins inline='neg-x12'>
         <Scrollable>
-          yarn l
           <Box>
             <Margins all='x12'>
               {clientCertificates.map((certificate, i) => (
@@ -95,8 +94,7 @@ export const SelectClientCertificateDialog = () => {
                           </Box>
                         </Box>
                         <Button
-                          primary
-                          flexShrink={1}
+                          variant='primary'
                           onClick={handleSelect(certificate)}
                         >
                           {t('dialog.selectClientCertificate.select')}

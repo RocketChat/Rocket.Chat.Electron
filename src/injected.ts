@@ -1,4 +1,13 @@
-import type { NotificationAction } from 'electron';
+import type { NotificationActionOption } from './notifications/common';
+import { resolveNotificationAction } from './notifications/resolveNotificationAction';
+import { createPresenceRateLimiter } from './servers/preload/presenceDebounce';
+import type { PresenceStoreEntry } from './servers/preload/presenceSnapshot';
+import {
+  buildPresenceSnapshot,
+  mergePresenceStoreEntry,
+} from './servers/preload/presenceSnapshot';
+import { hasUsablePresenceApi } from './servers/preload/presenceSupport';
+import { createUserStatusSender } from './servers/preload/userStatusSender';
 
 console.log('[Rocket.Chat Desktop] Injected.ts');
 
@@ -28,6 +37,235 @@ const resolveWithExponentialBackoff = <T>(
 const tryRequire = <T = any>(path: string) =>
   resolveWithExponentialBackoff<T>(() => window.require(path));
 
+// Some webapp modules are reachable under more than one specifier depending on
+// the Rocket.Chat version, and there is no registry we can enumerate. Probing
+// each candidate with `tryRequire` in turn would multiply the exponential
+// backoff per candidate, so the whole candidate list is probed in a single
+// synchronous pass and it is that pass which gets retried with backoff.
+const tryRequireFirstOf = <T = any>(paths: string[]) =>
+  resolveWithExponentialBackoff<T>(async () => {
+    for (const path of paths) {
+      try {
+        const module = window.require(path);
+        if (module) {
+          return module as T;
+        }
+      } catch (error) {
+        // Wrong specifier for this server version; try the next candidate.
+      }
+    }
+    throw new Error(`None of the module paths resolved: ${paths.join(', ')}`);
+  });
+
+// The session permission handler denies `clipboard-sanitized-write`, so the
+// native writeText always fails. Route it through the main process before any
+// module lookup: copy must keep working when the boot below gives up.
+// navigator.clipboard is undefined outside secure contexts (plain HTTP).
+if (navigator.clipboard) {
+  navigator.clipboard.writeText = async (...args) =>
+    window.RocketChatDesktop.writeTextToClipboard(...args);
+}
+
+// The Notification class and the clipboard use only the desktop bridge, so
+// they apply on every server, also when the boot below finds no
+// `window.require` (the Vite client).
+console.log('[Rocket.Chat Desktop] Injected.ts replaced Notification');
+
+window.Notification = class RocketChatDesktopNotification
+  extends EventTarget
+  implements Notification
+{
+  static readonly permission: NotificationPermission = 'granted';
+
+  // This script runs before the page defines `process`. The Meteor shim set
+  // `process.platform` to "browser", so this value was 0 on all platforms.
+  static readonly maxActions: number = 0;
+
+  static requestPermission(): Promise<NotificationPermission> {
+    return Promise.resolve(RocketChatDesktopNotification.permission);
+  }
+
+  #destroy?: Promise<() => void>;
+
+  constructor(
+    title: string,
+    options: NotificationOptions & { canReply?: boolean } = {}
+  ) {
+    super();
+
+    this.#destroy = window.RocketChatDesktop.createNotification({
+      title,
+      ...options,
+      onEvent: this.handleEvent,
+    }).then((id) => () => {
+      window.RocketChatDesktop.destroyNotification(id);
+    });
+
+    Object.assign(this, { title, ...options });
+  }
+
+  actions: readonly NotificationActionOption[] = [];
+
+  badge = '';
+
+  body = '';
+
+  data: any = undefined;
+
+  dir: NotificationDirection = 'auto';
+
+  icon = '';
+
+  image = '';
+
+  lang = document.documentElement.lang;
+
+  #onclick: ((this: Notification, ev: Event) => any) | null = null;
+
+  get onclick() {
+    return this.#onclick;
+  }
+
+  set onclick(value) {
+    if (this.#onclick) {
+      this.removeEventListener('click', this.#onclick);
+    }
+
+    this.#onclick = value;
+
+    if (this.#onclick) {
+      this.addEventListener('click', this.#onclick);
+    }
+  }
+
+  #onclose: ((this: Notification, ev: Event) => any) | null = null;
+
+  get onclose() {
+    return this.#onclose;
+  }
+
+  set onclose(value) {
+    if (this.#onclose) {
+      this.removeEventListener('close', this.#onclose);
+    }
+
+    this.#onclose = value;
+
+    if (this.#onclose) {
+      this.addEventListener('close', this.#onclose);
+    }
+  }
+
+  #onerror: ((this: Notification, ev: Event) => any) | null = null;
+
+  get onerror() {
+    return this.#onerror;
+  }
+
+  set onerror(value) {
+    if (this.#onerror) {
+      this.removeEventListener('error', this.#onerror);
+    }
+
+    this.#onerror = value;
+
+    if (this.#onerror) {
+      this.addEventListener('error', this.#onerror);
+    }
+  }
+
+  #onshow: ((this: Notification, ev: Event) => any) | null = null;
+
+  get onshow() {
+    return this.#onshow;
+  }
+
+  set onshow(value) {
+    if (this.#onshow) {
+      this.removeEventListener('show', this.#onshow);
+    }
+
+    this.#onshow = value;
+
+    if (this.#onshow) {
+      this.addEventListener('show', this.#onshow);
+    }
+  }
+
+  #onaction: ((this: Notification, ev: Event) => any) | null = null;
+
+  get onaction() {
+    return this.#onaction;
+  }
+
+  set onaction(value) {
+    if (this.#onaction) {
+      this.removeEventListener('action', this.#onaction);
+    }
+
+    this.#onaction = value;
+
+    if (this.#onaction) {
+      this.addEventListener('action', this.#onaction);
+    }
+  }
+
+  requireInteraction = false;
+
+  silent = false;
+
+  tag = '';
+
+  timestamp: number = Date.now();
+
+  title = '';
+
+  vibrate: readonly number[] = [];
+
+  private handleEvent = ({
+    type,
+    detail,
+  }: {
+    type: string;
+    detail: unknown;
+  }): void => {
+    const mainWorldEvent = new CustomEvent(type, { detail });
+
+    const isReplyEvent = (
+      type: string,
+      detail: unknown
+    ): detail is { reply: string } =>
+      type === 'reply' &&
+      typeof detail === 'object' &&
+      detail !== null &&
+      'reply' in detail &&
+      typeof (detail as { reply: string }).reply === 'string';
+
+    if (isReplyEvent(type, detail)) {
+      (mainWorldEvent as any).response = detail.reply;
+    }
+
+    if (type === 'action') {
+      (mainWorldEvent as any).action = resolveNotificationAction(
+        this.actions,
+        detail
+      );
+    }
+    this.dispatchEvent(mainWorldEvent);
+  };
+
+  close(): void {
+    if (!this.#destroy) {
+      return;
+    }
+
+    this.#destroy?.then((destroy) => {
+      this.#destroy = undefined;
+      destroy();
+    });
+  }
+};
+
 let startRetryCount = 0;
 let totalRetryTime = 0;
 const MAX_RETRY_TIME = 30000; // Maximum 30 seconds total retry time
@@ -39,15 +277,13 @@ const start = async () => {
   if (typeof window.require !== 'function') {
     console.log('[Rocket.Chat Desktop] window.require is not defined');
 
+    // The Vite client never has window.require. Boot recovery belongs to the
+    // preload (webClientEvents.ts), which waits for the `startup` event, so
+    // these legacy integrations only stop here.
     if (totalRetryTime >= MAX_RETRY_TIME) {
-      console.error(
-        `[Rocket.Chat Desktop] Maximum retry time (${MAX_RETRY_TIME}ms) reached. window.require is still not available.`
+      console.warn(
+        `[Rocket.Chat Desktop] window.require is not available after ${MAX_RETRY_TIME}ms; legacy integrations are off.`
       );
-      console.log(
-        '[Rocket.Chat Desktop] Triggering force reload with cache clear to recover...'
-      );
-      // Trigger force reload with cache clear to recover
-      window.RocketChatDesktop.reloadServer();
       return;
     }
 
@@ -64,7 +300,14 @@ const start = async () => {
     console.log(
       `[Rocket.Chat Desktop] Inject start - retry ${startRetryCount} in ${actualDelay}ms (total time: ${totalRetryTime}ms)`
     );
-    setTimeout(start, actualDelay);
+    setTimeout(() => {
+      start().catch((error) => {
+        console.error(
+          '[Rocket.Chat Desktop] Injected.ts failed to start:',
+          error
+        );
+      });
+    }, actualDelay);
     return;
   }
 
@@ -72,12 +315,30 @@ const start = async () => {
   startRetryCount = 0;
   totalRetryTime = 0;
 
-  const { Info: serverInfo = {} } = await tryRequire(
-    '/app/utils/rocketchat.info'
-  );
+  // Rocket.Chat 8.10 moved the file from app/utils/ to the app root.
+  const serverInfoModulePaths = [
+    '/app/utils/rocketchat.info',
+    '/rocketchat.info',
+  ];
+
+  let serverInfo: any = {};
+  try {
+    ({ Info: serverInfo = {} } = await tryRequireFirstOf(
+      serverInfoModulePaths
+    ));
+  } catch (error) {
+    console.warn(
+      `[Rocket.Chat Desktop] Failed to require ${serverInfoModulePaths.join(
+        ' or '
+      )} after retries; legacy integrations are off.`
+    );
+    return;
+  }
 
   if (!serverInfo.version) {
-    console.log('[Rocket.Chat Desktop] serverInfo.version is not defined');
+    console.warn(
+      '[Rocket.Chat Desktop] The rocketchat.info module returned no server version; legacy integrations are off.'
+    );
     return;
   }
 
@@ -121,8 +382,8 @@ const start = async () => {
     : 'meteor/konecty:user-presence';
 
   const settingsModulePath = (() => {
-    // if (versionIsGreaterOrEqualsTo(serverInfo.version, '6.0.0'))
-    //   return '/app/settings/client';
+    if (versionIsGreaterOrEqualsTo(serverInfo.version, '7.11.0'))
+      return '/client/lib/settings/index.ts';
     if (versionIsGreaterOrEqualsTo(serverInfo.version, '5.0.0'))
       return '/app/settings/client/index.ts';
     return '/app/settings';
@@ -136,6 +397,23 @@ const start = async () => {
     return '/app/utils';
   })();
 
+  // The webapp's presence store (`apps/meteor/client/lib/presence.ts`) is the
+  // ONLY source of a user's presence: it is fed by the `stream-user-presence`
+  // DDP stream and is deliberately not published into the `Meteor.users`
+  // minimongo collection. The exact `window.require` specifier is not stable
+  // across Rocket.Chat versions and could not be confirmed at runtime, so a
+  // short candidate list is probed and the first hit wins. All misses are a
+  // supported outcome: presence is reported as unsupported and hidden.
+  // `/client/lib/presence.ts` is the specifier confirmed against a live
+  // Rocket.Chat 8.8 workspace — the extension is required there, and the
+  // extensionless form fails with "Cannot find module". The others are
+  // fallbacks for versions that resolve it differently.
+  const presenceModulePaths = [
+    '/client/lib/presence.ts',
+    '/client/lib/presence',
+    'client/lib/presence',
+  ];
+
   // Load core modules with individual error handling (non-blocking)
   let Meteor: any = null;
   let Session: any = null;
@@ -143,6 +421,28 @@ const start = async () => {
   let settings: any = null;
   let getUserPreference: any = null;
   let UserPresence: any = null;
+  let Presence: any = null;
+  // Distinguishes "still loading" (null) from "this workspace does not expose
+  // the presence module" (false), so the tray can degrade to hiding presence
+  // instead of showing a permanently blank state.
+  let presenceModuleResolved: boolean | null = null;
+
+  // Before 7.11 the client settings expose a Tracker-reactive `get`. From 7.11
+  // they are a store with `peek` and a change-only `observe`, and 8.x has no
+  // Tracker-reactive accessor at all.
+  const watchSetting = <T = any>(
+    key: string,
+    callback: (value: T | undefined) => void
+  ): void => {
+    if (typeof settings.get === 'function') {
+      Tracker.autorun(() => callback(settings.get(key)));
+      return;
+    }
+    callback(settings.peek(key));
+    settings.observe(key, (_key: string, value: T | undefined) =>
+      callback(value)
+    );
+  };
 
   // Load modules asynchronously without blocking
   const loadModule = async (
@@ -166,223 +466,83 @@ const start = async () => {
     }
   };
 
+  // Each module lookup gives up after its backoff. Once all of them settle, no
+  // module can arrive any more.
+  const moduleLoads: Promise<void>[] = [];
+
   // Start loading all modules in parallel (non-blocking)
-  loadModule('meteor/meteor', 'Meteor', (value) => {
-    Meteor = value.Meteor;
-  });
-  loadModule('meteor/session', 'Session', (value) => {
-    Session = value.Session;
-  });
-  loadModule('meteor/tracker', 'Tracker', (value) => {
-    Tracker = value.Tracker;
-  });
-  loadModule(settingsModulePath, 'Settings', (value) => {
-    settings = value.settings;
-  });
-  loadModule(utilsModulePath, 'Utils', (value) => {
-    getUserPreference = value.getUserPreference;
-  });
-  loadModule(userPresenceModulePath, 'UserPresence', (value) => {
-    UserPresence = value.UserPresence;
-  });
+  moduleLoads.push(
+    loadModule('meteor/meteor', 'Meteor', (value) => {
+      Meteor = value.Meteor;
+    }),
+    loadModule('meteor/session', 'Session', (value) => {
+      Session = value.Session;
+    }),
+    loadModule('meteor/tracker', 'Tracker', (value) => {
+      Tracker = value.Tracker;
+    }),
+    loadModule(settingsModulePath, 'Settings', (value) => {
+      settings = value.settings;
+    })
+  );
+  // Since Rocket.Chat 7.10.0 the web client registers the idle detector itself
+  // (apps/meteor/client/lib/userPresence.ts) and the meteor-user-presence
+  // package no longer exists, so these modules are only needed for the legacy
+  // presence block below.
+  const usesLegacyPresenceDetection = !versionIsGreaterOrEqualsTo(
+    serverInfo.version,
+    '7.10.0'
+  );
+  if (usesLegacyPresenceDetection) {
+    moduleLoads.push(
+      loadModule(utilsModulePath, 'Utils', (value) => {
+        getUserPreference = value.getUserPreference;
+      }),
+      loadModule(userPresenceModulePath, 'UserPresence', (value) => {
+        UserPresence = value.UserPresence;
+      })
+    );
+  }
 
-  // Initialize non-module dependent features immediately
-  navigator.clipboard.writeText = async (...args) =>
-    window.RocketChatDesktop.writeTextToClipboard(...args);
+  // Pre-7.8.0 servers publish the badge through the Meteor Session, and
+  // pre-6.4.0 servers have a sidebar background setting.
+  const usesSessionBadge = !versionIsGreaterOrEqualsTo(
+    serverInfo.version,
+    '7.8.0'
+  );
+  const usesSidebarBackground = !versionIsGreaterOrEqualsTo(
+    serverInfo.version,
+    '6.4.0'
+  );
 
-  console.log('[Rocket.Chat Desktop] Injected.ts replaced Notification');
-
-  window.Notification = class RocketChatDesktopNotification
-    extends EventTarget
-    implements Notification
-  {
-    static readonly permission: NotificationPermission = 'granted';
-
-    static readonly maxActions: number =
-      process.platform === 'darwin' ? Number.MAX_SAFE_INTEGER : 0;
-
-    static requestPermission(): Promise<NotificationPermission> {
-      return Promise.resolve(RocketChatDesktopNotification.permission);
-    }
-
-    #destroy?: Promise<() => void>;
-
-    constructor(
-      title: string,
-      options: NotificationOptions & { canReply?: boolean } = {}
-    ) {
-      super();
-
-      this.#destroy = window.RocketChatDesktop.createNotification({
-        title,
-        ...options,
-        onEvent: this.handleEvent,
-      }).then((id) => () => {
-        window.RocketChatDesktop.destroyNotification(id);
-      });
-
-      Object.assign(this, { title, ...options });
-    }
-
-    actions: readonly NotificationAction[] = [];
-
-    badge = '';
-
-    body = '';
-
-    data: any = undefined;
-
-    dir: NotificationDirection = 'auto';
-
-    icon = '';
-
-    image = '';
-
-    lang = document.documentElement.lang;
-
-    #onclick: ((this: Notification, ev: Event) => any) | null = null;
-
-    get onclick() {
-      return this.#onclick;
-    }
-
-    set onclick(value) {
-      if (this.#onclick) {
-        this.removeEventListener('click', this.#onclick);
-      }
-
-      this.#onclick = value;
-
-      if (this.#onclick) {
-        this.addEventListener('click', this.#onclick);
-      }
-    }
-
-    #onclose: ((this: Notification, ev: Event) => any) | null = null;
-
-    get onclose() {
-      return this.#onclose;
-    }
-
-    set onclose(value) {
-      if (this.#onclose) {
-        this.removeEventListener('close', this.#onclose);
-      }
-
-      this.#onclose = value;
-
-      if (this.#onclose) {
-        this.addEventListener('close', this.#onclose);
-      }
-    }
-
-    #onerror: ((this: Notification, ev: Event) => any) | null = null;
-
-    get onerror() {
-      return this.#onerror;
-    }
-
-    set onerror(value) {
-      if (this.#onerror) {
-        this.removeEventListener('error', this.#onerror);
-      }
-
-      this.#onerror = value;
-
-      if (this.#onerror) {
-        this.addEventListener('error', this.#onerror);
-      }
-    }
-
-    #onshow: ((this: Notification, ev: Event) => any) | null = null;
-
-    get onshow() {
-      return this.#onshow;
-    }
-
-    set onshow(value) {
-      if (this.#onshow) {
-        this.removeEventListener('show', this.#onshow);
-      }
-
-      this.#onshow = value;
-
-      if (this.#onshow) {
-        this.addEventListener('show', this.#onshow);
-      }
-    }
-
-    #onaction: ((this: Notification, ev: Event) => any) | null = null;
-
-    get onaction() {
-      return this.#onaction;
-    }
-
-    set onaction(value) {
-      if (this.#onaction) {
-        this.removeEventListener('action', this.#onaction);
-      }
-
-      this.#onaction = value;
-
-      if (this.#onaction) {
-        this.addEventListener('action', this.#onaction);
-      }
-    }
-
-    requireInteraction = false;
-
-    silent = false;
-
-    tag = '';
-
-    timestamp: number = Date.now();
-
-    title = '';
-
-    vibrate: readonly number[] = [];
-
-    private handleEvent = ({
-      type,
-      detail,
-    }: {
-      type: string;
-      detail: unknown;
-    }): void => {
-      const mainWorldEvent = new CustomEvent(type, { detail });
-
-      const isReplyEvent = (
-        type: string,
-        detail: unknown
-      ): detail is { reply: string } =>
-        type === 'reply' &&
-        typeof detail === 'object' &&
-        detail !== null &&
-        'reply' in detail &&
-        typeof (detail as { reply: string }).reply === 'string';
-
-      if (isReplyEvent(type, detail)) {
-        (mainWorldEvent as any).response = detail.reply;
-      }
-      this.dispatchEvent(mainWorldEvent);
-    };
-
-    close(): void {
-      if (!this.#destroy) {
+  const presenceModuleLoad = tryRequireFirstOf(presenceModulePaths)
+    .then((module) => {
+      if (!hasUsablePresenceApi(module)) {
+        console.warn(
+          '[Rocket.Chat Desktop] Presence module resolved without the expected store/listen API; presence will be reported as unsupported'
+        );
+        presenceModuleResolved = false;
         return;
       }
-
-      this.#destroy?.then((destroy) => {
-        this.#destroy = undefined;
-        destroy();
-      });
-    }
-  };
+      Presence = (module as { Presence: unknown }).Presence;
+      presenceModuleResolved = true;
+      console.log('[Rocket.Chat Desktop] Presence module loaded successfully');
+    })
+    .catch(() => {
+      console.warn(
+        `[Rocket.Chat Desktop] Failed to load the presence module (tried: ${presenceModulePaths.join(
+          ', '
+        )}); presence will be reported as unsupported`
+      );
+      presenceModuleResolved = false;
+    });
+  moduleLoads.push(presenceModuleLoad);
 
   // Track which features have been setup to avoid duplicates
   const setupFlags = {
     urlResolver: false,
     badgeUpdates: false,
+    unreadAlertPreference: false,
     faviconUpdates: false,
     jitsiIntegration: false,
     backgroundSettings: false,
@@ -392,17 +552,31 @@ const start = async () => {
     gitCommitHash: false,
     themeAppearance: false,
     userPresence: false,
+    userPresenceStatus: false,
+    userPresenceReassert: false,
   };
+
+  // Web clients that announce bridge contract version 1 push these values
+  // themselves. The checks run on each update, since the web client announces
+  // the contract once it renders, which can be after these setups run.
+  const webClientPushesBridgeValues = (): boolean =>
+    (window.RocketChatDesktop.getWebClientBridgeVersion?.() ?? 0) >= 1;
 
   // Setup reactive features that depend on modules (with polling)
   // eslint-disable-next-line complexity
   const setupReactiveFeatures = () => {
     if (Meteor?.absoluteUrl && !setupFlags.urlResolver) {
-      window.RocketChatDesktop.setUrlResolver(Meteor.absoluteUrl);
+      if (!webClientPushesBridgeValues()) {
+        window.RocketChatDesktop.setUrlResolver(Meteor.absoluteUrl);
+      }
       setupFlags.urlResolver = true;
     }
 
-    if (Tracker && Session && !setupFlags.badgeUpdates) {
+    // Pre-7.8.0 only: those servers still publish the badge through the Meteor
+    // Session reactive dict. On 7.8.0+ this key is gone (Session.get('unread')
+    // resolves to undefined) and the preload's unread events own the badge, so
+    // running this autorun there would clear the badge with setBadge(undefined).
+    if (usesSessionBadge && Tracker && Session && !setupFlags.badgeUpdates) {
       Tracker.autorun(() => {
         const unread = Session.get('unread');
         window.RocketChatDesktop.setBadge(unread);
@@ -410,9 +584,23 @@ const start = async () => {
       setupFlags.badgeUpdates = true;
     }
 
-    if (Tracker && settings && !setupFlags.faviconUpdates) {
+    // The unread events feed the badge in the preload (webClientEvents.ts).
+    // No event carries the user's `unreadAlert` preference, so it is pushed
+    // from here when Meteor is available.
+    if (Tracker && Meteor && !setupFlags.unreadAlertPreference) {
       Tracker.autorun(() => {
-        const { url, defaultUrl } = settings.get('Assets_favicon') || {};
+        if (webClientPushesBridgeValues()) return;
+        window.RocketChatDesktop.setUnreadAlertEnabled(
+          Meteor.user?.()?.settings?.preferences?.unreadAlert !== false
+        );
+      });
+      setupFlags.unreadAlertPreference = true;
+    }
+
+    if (Tracker && settings && !setupFlags.faviconUpdates) {
+      watchSetting('Assets_favicon', (value) => {
+        if (webClientPushesBridgeValues()) return;
+        const { url, defaultUrl } = value || {};
         window.RocketChatDesktop.setFavicon(url || defaultUrl);
       });
       setupFlags.faviconUpdates = true;
@@ -435,7 +623,6 @@ const start = async () => {
           );
           window.open = (url, name, features = '') => {
             if (
-              !process.mas &&
               window.RocketChatDesktop.getInternalVideoChatWindowEnabled() &&
               typeof url === 'string' &&
               jitsiDomain.length > 0 &&
@@ -453,7 +640,7 @@ const start = async () => {
     }
 
     if (
-      !versionIsGreaterOrEqualsTo(serverInfo.version, '6.4.0') &&
+      usesSidebarBackground &&
       Tracker &&
       settings &&
       !setupFlags.backgroundSettings
@@ -492,6 +679,7 @@ const start = async () => {
 
     if (Tracker && !setupFlags.outlookIntegration) {
       Tracker.autorun(() => {
+        if (webClientPushesBridgeValues()) return;
         const {
           userToken,
           userId,
@@ -518,8 +706,8 @@ const start = async () => {
     }
 
     if (Tracker && settings && !setupFlags.titleUpdates) {
-      Tracker.autorun(() => {
-        const siteName = settings.get('Site_Name');
+      watchSetting('Site_Name', (siteName) => {
+        if (webClientPushesBridgeValues()) return;
         window.RocketChatDesktop.setTitle(siteName);
       });
       setupFlags.titleUpdates = true;
@@ -528,21 +716,188 @@ const start = async () => {
     if (Tracker && Meteor && !setupFlags.userLoginDetection) {
       Tracker.autorun(() => {
         const userId = Meteor.userId();
+        if (webClientPushesBridgeValues()) return;
         window.RocketChatDesktop.setUserLoggedIn(userId !== null);
       });
       setupFlags.userLoginDetection = true;
     }
 
+    if (
+      Tracker &&
+      Meteor &&
+      presenceModuleResolved !== null &&
+      !setupFlags.userPresenceStatus
+    ) {
+      // Presence and the custom status message both come from the webapp's
+      // presence store, which is fed by the `stream-user-presence` DDP stream.
+      // `Presence.listen` is an Emitter subscription, NOT a Tracker reactive
+      // dependency, so it cannot live inside the autorun below — it is
+      // subscribed once per uid outside it. Only `Meteor.userId()` and
+      // `Meteor.status()` are genuinely reactive.
+      const presenceSupported = presenceModuleResolved === true;
+
+      let currentUid: string | null = null;
+      let latestStoreEntry: PresenceStoreEntry | null = null;
+      let latestConnectionStatus: string | undefined;
+
+      const pushPresence = (): void => {
+        window.RocketChatDesktop.setUserPresence(
+          buildPresenceSnapshot({
+            storeEntry: latestStoreEntry,
+            connectionStatus: latestConnectionStatus,
+            supported: presenceSupported,
+          })
+        );
+      };
+
+      const handlePresenceUpdate = (entry?: PresenceStoreEntry): void => {
+        latestStoreEntry = mergePresenceStoreEntry(latestStoreEntry, entry);
+        pushPresence();
+      };
+
+      // `listen` only fires on subsequent stream updates, so the current value
+      // is seeded from the store; `stop` on uid change keeps handlers from
+      // accumulating across account switches.
+      const subscribeToPresence = (uid: string | null): void => {
+        if (uid === currentUid) return;
+
+        if (currentUid && Presence) {
+          try {
+            Presence.stop(currentUid, handlePresenceUpdate);
+          } catch (error) {
+            console.warn(
+              '[Rocket.Chat Desktop] Failed to unsubscribe from presence updates',
+              error
+            );
+          }
+        }
+
+        currentUid = uid;
+        latestStoreEntry = null;
+
+        if (!uid || !Presence) return;
+
+        try {
+          Presence.listen(uid, handlePresenceUpdate);
+
+          // The store is populated lazily: it stays empty until something
+          // asks for a uid, so reading `store.get` here returns nothing on a
+          // fresh session and `listen` alone never backfills it. `get`
+          // resolves the current presence and registers the subscription that
+          // keeps it up to date, so it is what seeds the first value.
+          Promise.resolve(Presence.get(uid))
+            .then((entry: PresenceStoreEntry | undefined) => {
+              if (currentUid !== uid) return;
+              handlePresenceUpdate(entry ?? Presence.store?.get(uid));
+            })
+            .catch((error: unknown) => {
+              console.warn(
+                '[Rocket.Chat Desktop] Failed to read the initial presence',
+                error
+              );
+            });
+        } catch (error) {
+          console.warn(
+            '[Rocket.Chat Desktop] Failed to subscribe to presence updates',
+            error
+          );
+        }
+      };
+
+      let presenceStateReported = false;
+
+      window.RocketChatDesktop.onUserPresenceStateReported(() => {
+        presenceStateReported = true;
+        subscribeToPresence(null);
+      });
+
+      Tracker.autorun(() => {
+        if (presenceStateReported) return;
+
+        const uid: string | null = Meteor.userId();
+        const conn = Meteor.status();
+
+        latestConnectionStatus = conn?.status;
+
+        subscribeToPresence(uid);
+        pushPresence();
+      });
+
+      const SET_USER_STATUS_MIN_INTERVAL_MS = 1000;
+
+      const presenceRateLimiter = createPresenceRateLimiter({
+        minIntervalMs: SET_USER_STATUS_MIN_INTERVAL_MS,
+        onDeferred: () => {
+          console.warn(
+            '[Rocket.Chat Desktop] setUserStatus request deferred: rate limit (1/s) not yet elapsed, will send latest status once elapsed'
+          );
+        },
+        send: createUserStatusSender({
+          callMethod: Meteor.call?.bind(Meteor),
+          getServerUrl: () => Meteor.absoluteUrl(),
+          getCredentials: () => {
+            const userId = Meteor.userId?.();
+            const authToken =
+              Meteor._localStorage?.getItem('Meteor.loginToken');
+            return userId && authToken ? { userId, authToken } : null;
+          },
+        }),
+      });
+
+      // No local refresh needed after a change request: the server broadcasts
+      // the new presence (and statusText) back over `stream-user-presence`,
+      // which reaches `handlePresenceUpdate` on its own — including changes
+      // made on another device.
+      window.RocketChatDesktop.onPresenceChangeRequested(
+        (status, statusText) => {
+          presenceRateLimiter.request({ status, statusText });
+        }
+      );
+
+      setupFlags.userPresenceStatus = true;
+    }
+
     if (Tracker && Meteor && !setupFlags.gitCommitHash) {
       Tracker.autorun(() => {
         const { gitCommitHash } = Meteor;
-        if (!gitCommitHash) return;
+        if (!gitCommitHash || webClientPushesBridgeValues()) return;
         window.RocketChatDesktop.setGitCommitHash(gitCommitHash);
       });
       setupFlags.gitCommitHash = true;
     }
 
-    if (Tracker && Meteor && getUserPreference && !setupFlags.userPresence) {
+    // After a websocket reconnection the server writes `online` for the new
+    // session. The desktop poller only reports OS idle transitions, so a user
+    // who stayed idle across the drop would remain `online` until the next
+    // transition. Once the connection and login settle, ask the preload to
+    // report the current idle state unconditionally. Web clients >= 8.8.0 also
+    // re-assert on their own; the duplicate is idempotent.
+    if (Tracker && Meteor && !setupFlags.userPresenceReassert) {
+      let wasSettled = false;
+      Tracker.autorun(() => {
+        const settled =
+          Boolean(Meteor.status()?.connected) &&
+          Boolean(Meteor.userId()) &&
+          !Meteor.loggingIn?.();
+        if (settled && !wasSettled) {
+          window.RocketChatDesktop.reassertUserPresenceDetection();
+        }
+        wasSettled = settled;
+      });
+      setupFlags.userPresenceReassert = true;
+    }
+
+    // Only for servers < 7.10.0. Newer web clients register the idle detector
+    // themselves; the preload keeps a single registration, so registering again
+    // here would replace the web client's callback: it would never learn the
+    // user is idle and could not re-assert `away` after a websocket reconnection.
+    if (
+      usesLegacyPresenceDetection &&
+      Tracker &&
+      Meteor &&
+      getUserPreference &&
+      !setupFlags.userPresence
+    ) {
       Tracker.autorun(() => {
         const uid = Meteor.userId();
         if (!uid) return;
@@ -575,11 +930,45 @@ const start = async () => {
     }
   };
 
+  // Features that this server version never sets up. No step sets
+  // `themeAppearance`.
+  const skippedFeatures: Array<keyof typeof setupFlags> = ['themeAppearance'];
+  if (!usesSessionBadge) skippedFeatures.push('badgeUpdates');
+  if (!usesSidebarBackground) skippedFeatures.push('backgroundSettings');
+  if (!usesLegacyPresenceDetection) skippedFeatures.push('userPresence');
+
+  const isSetupDone = (): boolean =>
+    (Object.keys(setupFlags) as Array<keyof typeof setupFlags>).every(
+      (feature) => setupFlags[feature] || skippedFeatures.includes(feature)
+    );
+
   // Call setupReactiveFeatures immediately and then periodically check for new modules
   setupReactiveFeatures();
-  setInterval(setupReactiveFeatures, 1000); // Check every second for newly loaded modules
+  const setupTimer = setInterval(() => {
+    setupReactiveFeatures();
+    if (isSetupDone()) {
+      clearInterval(setupTimer);
+    }
+  }, 1000);
+
+  // The setup steps read only the modules above. After the last lookup
+  // settles, one more pass sets up all that this page can provide, so the
+  // check does not run for the life of the page.
+  Promise.all(moduleLoads)
+    .then(() => {
+      clearInterval(setupTimer);
+      setupReactiveFeatures();
+    })
+    .catch((error) => {
+      console.error(
+        '[Rocket.Chat Desktop] Injected.ts failed to set up the legacy integrations:',
+        error
+      );
+    });
 
   console.log('[Rocket.Chat Desktop] Injected');
 };
 
-start();
+start().catch((error) => {
+  console.error('[Rocket.Chat Desktop] Injected.ts failed to start:', error);
+});

@@ -1,9 +1,21 @@
-import { Box, Button, Modal } from '@rocket.chat/fuselage';
+import {
+  Box,
+  Button,
+  Modal,
+  ModalClose,
+  ModalContent,
+  ModalFooter,
+  ModalFooterControllers,
+  ModalHeader,
+  ModalHeaderText,
+  ModalIcon,
+  ModalTitle,
+} from '@rocket.chat/fuselage';
 import { ipcRenderer } from 'electron';
 import moment from 'moment';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import type { Dispatch } from 'redux';
 
 import { getLanguage } from '../../../i18n/main';
@@ -13,12 +25,9 @@ import {
 } from '../../../servers/supportedVersions/main';
 import type { MessageTranslated } from '../../../servers/supportedVersions/types';
 import type { RootAction } from '../../../store/actions';
+import type { RootState } from '../../../store/rootReducer';
 import * as urls from '../../../urls';
-import {
-  SUPPORTED_VERSION_DIALOG_DISMISS,
-  WEBVIEW_SERVER_IS_SUPPORTED_VERSION,
-} from '../../actions';
-import { currentView } from '../../reducers/currentView';
+import { SUPPORTED_VERSION_DIALOG_DISMISS } from '../../actions';
 import ModalBackdrop from '../Modal/ModalBackdrop';
 import { useServers } from '../hooks/useServers';
 import { Wrapper } from './styles';
@@ -26,6 +35,7 @@ import { Wrapper } from './styles';
 export const SupportedVersionDialog = () => {
   const [isVisible, setIsVisible] = useState(false);
   const dispatch = useDispatch<Dispatch<RootAction>>();
+  const currentView = useSelector(({ currentView }: RootState) => currentView);
 
   const servers = useServers();
   const server = servers.find((server) => server.selected === true);
@@ -44,6 +54,21 @@ export const SupportedVersionDialog = () => {
       },
     });
   };
+
+  const setExpirationMessageIfChanged = useCallback(
+    (translatedMessage: MessageTranslated) => {
+      setExpirationMessage((previous) =>
+        previous &&
+        previous.title === translatedMessage.title &&
+        previous.subtitle === translatedMessage.subtitle &&
+        previous.description === translatedMessage.description &&
+        previous.link === translatedMessage.link
+          ? previous
+          : translatedMessage
+      );
+    },
+    []
+  );
 
   const checkServerVersion = useCallback(async () => {
     if (
@@ -75,7 +100,8 @@ export const SupportedVersionDialog = () => {
       if (server.supportedVersions) {
         const supported = await isServerVersionSupported(
           server,
-          server.supportedVersions
+          server.supportedVersions,
+          server.gitCommitHash
         );
 
         if (supported.message && supported.expiration) {
@@ -90,7 +116,7 @@ export const SupportedVersionDialog = () => {
           ) as MessageTranslated;
 
           if (translatedMessage) {
-            setExpirationMessage(translatedMessage);
+            setExpirationMessageIfChanged(translatedMessage);
             setIsVisible(supported.supported);
           }
         }
@@ -100,16 +126,9 @@ export const SupportedVersionDialog = () => {
 
     const supported = await isServerVersionSupported(
       server,
-      server?.supportedVersions
+      server?.supportedVersions,
+      server?.gitCommitHash
     );
-
-    dispatch({
-      type: WEBVIEW_SERVER_IS_SUPPORTED_VERSION,
-      payload: {
-        url: server.url,
-        isSupportedVersion: supported.supported,
-      },
-    });
 
     if (!supported.message || !supported.expiration) return;
 
@@ -130,15 +149,14 @@ export const SupportedVersionDialog = () => {
     ) as MessageTranslated;
 
     if (translatedMessage) {
-      setExpirationMessage(translatedMessage);
+      setExpirationMessageIfChanged(translatedMessage);
       setIsVisible(supported.supported);
     }
-  }, [server, dispatch, setExpirationMessage, setIsVisible]);
+  }, [server, setExpirationMessageIfChanged, setIsVisible]);
 
   useEffect(() => {
     checkServerVersion();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [server?.supportedVersions, server?.lastPath, currentView]);
+  }, [checkServerVersion, currentView]);
 
   const handleMoreInfoButtonClick = (): void => {
     if (expirationMessage?.link && expirationMessage?.link !== '') {
@@ -157,27 +175,27 @@ export const SupportedVersionDialog = () => {
     <Wrapper isVisible={isVisible}>
       <ModalBackdrop>
         <Modal>
-          <Modal.Header>
-            <Modal.Icon name='warning' color='danger' />
-            <Modal.HeaderText>
-              <Modal.Title>{expirationMessage?.title}</Modal.Title>
-            </Modal.HeaderText>
-            <Modal.Close onClick={dismissTimeUpdate} />
-          </Modal.Header>
-          <Modal.Content>
+          <ModalHeader>
+            <ModalIcon name='warning' variant='danger' />
+            <ModalHeaderText>
+              <ModalTitle>{expirationMessage?.title}</ModalTitle>
+            </ModalHeaderText>
+            <ModalClose onClick={dismissTimeUpdate} />
+          </ModalHeader>
+          <ModalContent>
             <Box fontScale='p2b'>{expirationMessage?.subtitle}</Box>
 
-            <Box fontScale='p2' mbs={20}>
+            <Box fontScale='p2' marginBlockStart={20}>
               {expirationMessage?.description}
             </Box>
-          </Modal.Content>
-          <Modal.Footer>
-            <Modal.FooterControllers>
-              <Button secondary onClick={handleMoreInfoButtonClick}>
+          </ModalContent>
+          <ModalFooter>
+            <ModalFooterControllers>
+              <Button variant='secondary' onClick={handleMoreInfoButtonClick}>
                 {t('unsupportedServer.moreInformation')}
               </Button>
-            </Modal.FooterControllers>
-          </Modal.Footer>
+            </ModalFooterControllers>
+          </ModalFooter>
         </Modal>
       </ModalBackdrop>
     </Wrapper>

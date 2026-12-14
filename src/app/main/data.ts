@@ -3,11 +3,22 @@ import path from 'path';
 
 import { app } from 'electron';
 
+import { logger } from '../../logging';
 import { select, dispatch, watch } from '../../store';
+import { getSystemCertificateStatus } from '../../systemCertificates';
 import { normalizeNumber } from '../../ui/main/rootWindow';
+import {
+  MAS_INTERNAL_VIDEO_CHAT_WINDOW_DEFAULT_REVISION,
+  MENU_BAR_DEFAULT_REVISION,
+} from '../PersistableValues';
 import { APP_SETTINGS_LOADED } from '../actions';
 import { selectPersistableValues } from '../selectors';
-import { getPersistedValues, persistValues } from './persistence';
+import {
+  getPersistedMeta,
+  getPersistedValues,
+  persistValues,
+  setPersistedMeta,
+} from './persistence';
 
 const loadUserDataOverriddenSettings = async (): Promise<
   Record<string, string>
@@ -62,12 +73,23 @@ export const mergePersistableValues = async (
     })
   );
 
+  const {
+    outlookCalendarSyncInterval: _udSync,
+    isContextMenuEnabled: _udContextMenu,
+    ...userDataPersistableOverrides
+  } = userDataOverriddenSettings;
+  const {
+    outlookCalendarSyncInterval: _aaSync,
+    isContextMenuEnabled: _aaContextMenu,
+    ...appAsarPersistableOverrides
+  } = appAsarOverriddenSettings;
+
   let values = selectPersistableValues({
     ...initialValues,
     ...electronStoreValues,
     ...localStorageValues,
-    ...userDataOverriddenSettings,
-    ...appAsarOverriddenSettings,
+    ...userDataPersistableOverrides,
+    ...appAsarPersistableOverrides,
   });
 
   if (localStorage.autohideMenu) {
@@ -82,13 +104,6 @@ export const mergePersistableValues = async (
       ...values,
       isShowWindowOnUnreadChangedEnabled:
         localStorage.showWindowOnUnreadChanged === 'true',
-    };
-  }
-
-  if (localStorage['sidebar-closed']) {
-    values = {
-      ...values,
-      isSideBarEnabled: localStorage['sidebar-closed'] !== 'true',
     };
   }
 
@@ -153,17 +168,103 @@ export const mergePersistableValues = async (
     },
   };
 
-  if (!values.isMenuBarEnabled && !values.isSideBarEnabled) {
-    values = {
-      ...values,
-      isSideBarEnabled: true,
-    };
+  // One-shot policy: Windows used to force-hide the bar while storing
+  // isMenuBarEnabled=true; Linux defaulted to always-on. Both now auto-hide
+  // (Alt reveals) unless the user pins the bar. The revision is stored as
+  // config meta so later persistValues() snapshots cannot re-apply the force.
+  const appliedMenuBarRevision = getPersistedMeta('menuBarDefaultRevision', 0);
+  if (appliedMenuBarRevision < MENU_BAR_DEFAULT_REVISION) {
+    if (process.platform !== 'darwin') {
+      values = {
+        ...values,
+        isMenuBarEnabled: false,
+      };
+    }
+    setPersistedMeta('menuBarDefaultRevision', MENU_BAR_DEFAULT_REVISION);
   }
+
+  // One-shot policy: Mac App Store builds used to force the internal video
+  // call window off. Turn it on once; a later user choice or an
+  // overridden-settings.json value still wins.
+  if (process.mas) {
+    const appliedMasVideoCallRevision = getPersistedMeta(
+      'masInternalVideoChatWindowDefaultRevision',
+      0
+    );
+    if (
+      appliedMasVideoCallRevision <
+      MAS_INTERNAL_VIDEO_CHAT_WINDOW_DEFAULT_REVISION
+    ) {
+      const isOverridden =
+        'isInternalVideoChatWindowEnabled' in userDataPersistableOverrides ||
+        'isInternalVideoChatWindowEnabled' in appAsarPersistableOverrides;
+      if (!isOverridden) {
+        values = {
+          ...values,
+          isInternalVideoChatWindowEnabled: true,
+        };
+      }
+      setPersistedMeta(
+        'masInternalVideoChatWindowDefaultRevision',
+        MAS_INTERNAL_VIDEO_CHAT_WINDOW_DEFAULT_REVISION
+      );
+    }
+  }
+
+  const mergedOverrides: Record<string, unknown> = {
+    ...userDataOverriddenSettings,
+    ...appAsarOverriddenSettings,
+  };
+
+  const outlookCalendarSyncIntervalOverride =
+    mergedOverrides.outlookCalendarSyncInterval !== undefined
+      ? (() => {
+          const raw = Number(mergedOverrides.outlookCalendarSyncInterval);
+          return Number.isFinite(raw) && Number.isInteger(raw)
+            ? Math.max(1, Math.min(60, raw))
+            : 60;
+        })()
+      : null;
+
+  const isInsecureOutlookEnabled =
+    mergedOverrides.allowInsecureOutlookConnections === true ||
+    String(mergedOverrides.allowInsecureOutlookConnections).toLowerCase() ===
+      'true';
+
+  const isNotificationQuickReplyEnabled =
+    mergedOverrides.isNotificationQuickReplyEnabled === undefined
+      ? true
+      : mergedOverrides.isNotificationQuickReplyEnabled === true ||
+        String(
+          mergedOverrides.isNotificationQuickReplyEnabled
+        ).toLowerCase() === 'true';
+
+  // Admin lock: kept out of the persisted values so the user's own choice
+  // comes back when the admin removes the entry.
+  const isContextMenuEnabledOverride =
+    mergedOverrides.isContextMenuEnabled === undefined
+      ? null
+      : mergedOverrides.isContextMenuEnabled === true ||
+        String(mergedOverrides.isContextMenuEnabled).toLowerCase() === 'true';
 
   dispatch({
     type: APP_SETTINGS_LOADED,
-    payload: values,
+    payload: {
+      ...values,
+      allowInsecureOutlookConnections: isInsecureOutlookEnabled,
+      outlookCalendarSyncIntervalOverride,
+      isNotificationQuickReplyEnabled,
+      isContextMenuEnabledOverride,
+    },
   });
+
+  if (isInsecureOutlookEnabled && getSystemCertificateStatus().applied) {
+    logger.warn(
+      'Both allowInsecureOutlookConnections and system CA certificates are active. ' +
+        'System CAs should make the insecure bypass unnecessary. ' +
+        'Consider removing allowInsecureOutlookConnections from overridden-settings.json.'
+    );
+  }
 };
 
 export const watchAndPersistChanges = (): void => {

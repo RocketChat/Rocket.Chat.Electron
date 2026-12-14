@@ -17,6 +17,12 @@
     "copyImage": "Kopiera bilden"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Omstart krävs",
+      "message": "Rocket.Chat måste startas om för att ändra fönstrets genomskinlighet. Starta om nu? Om du avbryter återställs din tidigare inställning.",
+      "restartNow": "Starta om nu",
+      "cancel": "Avbryt"
+    },
     "about": {
       "title": "Om {{- appName}}",
       "version": "Version: <1>{{-version}}</1>",
@@ -80,19 +86,12 @@
       "announcement": "Välj en skärm att dela"
     },
     "update": {
-      "title": "Uppdatering finns tillgänglig",
       "announcement": "En ny uppdatering finns tillgänglig",
       "message": "En ny version av Rocket.Chat Desktop App är tillgänglig!",
-      "currentVersion": "Nuvarande version:",
-      "newVersion": "Ny version:",
+      "currentVersion": "Nuvarande version",
+      "newVersion": "Ny version",
       "install": "Installera uppdatering",
-      "remindLater": "Påminn mig senare",
       "skip": "Hoppa över denna version"
-    },
-    "updateDownloading": {
-      "title": "Nedladdning av uppdatering",
-      "message": "Du kommer att få ett meddelande när uppdateringen är klar att installeras",
-      "ok": "OK"
     },
     "updateInstallLater": {
       "title": "Installera senare",
@@ -164,7 +163,24 @@
     },
     "supportedVersion": {
       "title": "Versionen av arbetsytan stöds inte"
+    },
+    "uiOverride": {
+      "title": "Läs in förhandsvisning av gränssnitt",
+      "message": "Läsa in ett annat webbgränssnitt för ”{{- host}}”?",
+      "detail": "Gränssnittet läses in från {{- bundle}} och körs med din session på den här servern. Fortsätt bara om du litar på det här bygget. Använd Visa > Återställ serverns gränssnitt eller starta om appen för att gå tillbaka.",
+      "load": "Läs in gränssnitt",
+      "cancel": "Avbryt",
+      "developerModeRequired": "Aktivera Hjälp > Utvecklarläge för att läsa in förhandsvisningar av gränssnitt.",
+      "failed": "Förhandsvisningen av gränssnittet kunde inte läsas in."
     }
+  },
+  "documentViewer": {
+    "title": {
+      "pdf": "PDF-visare",
+      "markdown": "Markdown-visare"
+    },
+    "windowTitle": "Dokument",
+    "back": "Tillbaka"
   },
   "downloads": {
     "title": "Nedladdningar",
@@ -206,7 +222,15 @@
       "retry": "Försök igen",
       "showInFolder": "Visa i mapp"
     },
-    "showingResults": "Visar resultat {{first}} - {{last}} av {{count}}"
+    "showingResults": "Visar resultat {{first}} - {{last}} av {{count}}",
+    "empty": {
+      "title": "Inga nedladdningar ännu",
+      "subtitle": "Filer du laddar ner visas här."
+    },
+    "noResults": {
+      "title": "Inga matchande nedladdningar",
+      "subtitle": "Försök att justera dina filter eller sökning."
+    }
   },
   "certificatesManager": {
     "title": "Certifikatsansvarig",
@@ -235,9 +259,17 @@
         "onLinux": "Vissa Linux-distributioner har inte stöd för den här funktionen.",
         "descriptionDarwin": "Appikonen studsar i dockan för att dra till sig användarens uppmärksamhet."
       },
+      "downloadsPercentage": {
+        "title": "Nedladdningsprocent",
+        "description": "Visa nedladdningsförloppsandelen i fliken."
+      },
       "hardwareAcceleration": {
         "title": "Hårdvaruacceleration",
         "description": "Aktiverar användning av hårdvaruacceleration när sådan finns tillgänglig. Programmet laddas om vid ändring."
+      },
+      "resetWindowBounds": {
+        "title": "Återställ fönsterstorlekar och -positioner",
+        "description": "Glömmer var appen och dess fönster var placerade. Varje fönster öppnas i standardstorlek, centrerat, nästa gång det visas."
       },
       "videoCallScreenCaptureFallback": {
         "title": "Reservläge för videosamtal",
@@ -246,8 +278,7 @@
       },
       "internalVideoChatWindow": {
         "title": "Öppna videochatt i programfönstret",
-        "description": "Om den är aktiverad öppnas videochatten i programmets fönster i stället för i standardwebbläsaren. För <strong>Google Meet</strong> och <strong>Jitsi</strong> stöds dock inte skärminspelning i Electron-applikationer, så de kommer alltid att öppnas i webbläsaren oavsett denna inställning.",
-        "masDescription": "Detta alternativ är inaktiverat när det installeras från Mac App Store. Av säkerhetsskäl öppnas Video Chat alltid i webbläsaren som standard."
+        "description": "Om den är aktiverad öppnas videochatten i programmets fönster i stället för i standardwebbläsaren. För <strong>Google Meet</strong> stöds dock inte skärminspelning i Electron-applikationer, så det kommer alltid att öppnas i webbläsaren oavsett denna inställning."
       },
       "minimizeOnClose": {
         "title": "Minimera vid stängning",
@@ -266,6 +297,15 @@
       "trayIcon": {
         "title": "Ikon för brickan",
         "description": "Visa ikonen i systemfältet. Om ikonen är aktiv kommer appen att döljas i facket när den stängs. Annars avslutas programmet."
+      },
+      "trayIconUnreadCounter": {
+        "title": "Olästa-räknare i ikonen för brickan",
+        "titleDarwin": "Olästa-indikator i menyfältsikonen",
+        "description": "Visa märket för olästa meddelanden på ikonen i stället för din närvarostatus."
+      },
+      "menuBarUnreadCount": {
+        "title": "Antal olästa i menyfältet",
+        "description": "Visa antalet olästa omnämnanden bredvid ikonen i menyfältet."
       },
       "availableBrowsers": {
         "title": "Standardwebbläsare",
@@ -301,7 +341,38 @@
         "auto": "Följ system",
         "light": "Ljus",
         "dark": "Mörk"
+      },
+      "uiPreview": {
+        "title": "Läs in ett bygge av webbgränssnittet",
+        "description": "Kör ett bygge av Rocket.Chats webbklient i stället för arbetsytans eget gränssnitt och behåller din session. Lägg till ”develop” eller ett PR-nummer från Rocket.Chat (båda hämtas från ghcr.io), eller URL:en till ett serverat paket, och tillämpa det sedan på en arbetsyta. Att uppdatera en post söker efter ett nyare bygge och läser in arbetsytorna som använder det på nytt.",
+        "placeholder": "develop, 42364 eller http://127.0.0.1:4173/",
+        "add": "Lägg till",
+        "adding": "Kontrollerar att bygget finns…",
+        "applyTo": "Tillämpa på",
+        "apply": "Tillämpa",
+        "refresh": "Sök efter ett nyare bygge",
+        "refreshing": "Söker efter ett nyare bygge…",
+        "current": "Redan det senaste bygget.",
+        "updated": "Uppdaterat till det senaste bygget.",
+        "remove": "Ta bort från listan",
+        "builtAt": "byggt {{- date}}",
+        "activeOn": "Aktiv på {{- workspaces}}",
+        "restore": "Återställ serverns gränssnitt",
+        "active": "Aktiv på den här arbetsytan: {{- label}}",
+        "loading": "Laddar ned och tillämpar…",
+        "failed": "Kunde inte läsa in: {{- message}}",
+        "cancelled": "Avbrutet.",
+        "inactive": "Serverns gränssnitt används.",
+        "pullRequestState": {
+          "open": "Öppen",
+          "draft": "Utkast",
+          "merged": "Sammanfogad",
+          "closed": "Stängd"
+        }
       }
+    },
+    "sections": {
+      "uiPreview": "Förhandsvisning av webbgränssnitt"
     }
   },
   "error": {
@@ -332,6 +403,7 @@
     "settings": "Inställningar",
     "editMenu": "&Editera",
     "fileMenu": "&Fil",
+    "findInPage": "&Sök…",
     "forward": "&Framåt",
     "helpMenu": "&Hjälp",
     "hide": "Göm {{- appName}}",
@@ -347,6 +419,7 @@
     "reloadClearingCache": "Tvinga fram omladdning",
     "reportIssue": "Rapportera problem",
     "resetAppData": "Återställ appdata",
+    "resetWindowBounds": "Återställ fönsterstorlekar och -positioner",
     "resetZoom": "Återställ zoom",
     "selectAll": "Välj alla",
     "services": "Tjänster",
@@ -355,6 +428,7 @@
     "showOnUnreadMessage": "Visa vid olästa meddelanden",
     "showServerList": "Serverlista",
     "showTrayIcon": "Ikon för brickan",
+    "enableContextMenu": "Snabbmeny",
     "toggleDevTools": "Toggle &DevTools",
     "openConfigFolder": "Öppna mappen &Konfiguration",
     "videoCallDevTools": "Öppna videosamtal &DevTools",
@@ -365,12 +439,32 @@
     "viewMenu": "&Visa",
     "windowMenu": "&Fönster",
     "zoomIn": "Zooma in",
-    "zoomOut": "Zooma ut"
+    "zoomOut": "Zooma ut",
+    "simulateDisconnected": "Simulera frånkoppling",
+    "restoreServerUi": "Återställ serverns gränssnitt"
+  },
+  "findInPage": {
+    "placeholder": "Sök på sidan",
+    "matchCount": "{{current}} av {{total}}",
+    "noMatches": "Inga träffar",
+    "previous": "Föregående träff",
+    "next": "Nästa träff",
+    "close": "Stäng"
   },
   "loadingError": {
     "title": "Servern kunde inte laddas",
     "announcement": "Houston, vi har ett problem",
-    "reload": "Ladda om"
+    "reload": "Ladda om",
+    "cause": {
+      "loadFailed": "Arbetsytan laddades inte ({{error}}).",
+      "unresponsive": "Arbetsytans sida slutade svara.",
+      "stuck": "Arbetsytans sida laddades inte klart: {{reason}}.",
+      "rendererGone": "Arbetsytans sida stängdes oväntat ({{reason}})."
+    },
+    "copyDetails": "Kopiera felinformation",
+    "copied": "Kopierad",
+    "showDetails": "Visa detaljer",
+    "hideDetails": "Dölj detaljer"
   },
   "videoCall": {
     "loading": {
@@ -409,17 +503,65 @@
       "clearCache": "Rensa cacheminnet",
       "clearStorageData": "Rensa lagringsdata",
       "copyCurrentUrl": "Kopiera aktuell URL",
+      "updateUiPreview": "Uppdatera förhandsvisning av gränssnitt",
       "reloadClearingCache": "Tvinga fram omladdning",
       "serverInfo": "Serverinformation",
-      "supportedVersionsInfo": "Information om versioner som stöds"
+      "supportedVersionsInfo": "Information om versioner som stöds",
+      "muteWorkspace": "Stäng av ljud för arbetsytan"
     },
     "tooltips": {
       "unreadMessage": "{{- count}} olästa meddelanden",
       "unreadMessages": "{{- count}} olästa meddelanden",
       "userNotLoggedIn": "Inte inloggad",
       "addWorkspace": "Lägg till arbetsyta ({{shortcut}}+N)",
-      "settingsMenu": "Anpassa och kontrollera appen"
+      "settingsMenu": "Anpassa och kontrollera appen",
+      "audioPlaying": "Spelar upp ljud",
+      "audioMuted": "Ljudlös",
+      "muteWorkspace": "Stäng av ljud för arbetsytan",
+      "unmuteWorkspace": "Slå på ljud för arbetsytan",
+      "captureScreen": "Delar skärmen",
+      "captureCamera": "Kamera på",
+      "captureMicrophone": "Mikrofon på"
     }
+  },
+  "tabBar": {
+    "workspaces": "Arbetsytor",
+    "addWorkspace": "Lägg till arbetsyta",
+    "unreadMessage_one": "{{- count}} meddelande",
+    "unreadMessage_other": "{{- count}} meddelanden",
+    "unreadMessages": "Olästa meddelanden",
+    "meatballMenu": "Programmeny",
+    "update": {
+      "available": "Uppdatering",
+      "updating": "Uppdaterar…",
+      "percent": "{{- percent}}%",
+      "restart": "Starta om för att uppdatera",
+      "tooltip": "En ny version av skrivbordsappen är tillgänglig, klicka för mer information",
+      "checking": "Söker efter uppdateringar…",
+      "upToDate": "Du är uppdaterad",
+      "upToDateTooltip": "{{- version}} är den senaste versionen",
+      "checkFailed": "Det gick inte att söka efter uppdateringar"
+    },
+    "windowControls": {
+      "minimize": "Minimera",
+      "maximize": "Maximera",
+      "restore": "Återställ",
+      "close": "Stäng"
+    },
+    "downloads": {
+      "tooltip": "Laddar ned filer, klicka för detaljer",
+      "title": "Nedladdningar",
+      "showAll": "Visa alla nedladdningar",
+      "pause": "Pausa",
+      "resume": "Återuppta",
+      "cancel": "Avbryt",
+      "showInFolder": "Visa i mapp",
+      "percent": "{{- percent}}%",
+      "canceled": "Avbruten",
+      "failed": "Misslyckades",
+      "dismiss": "Stäng"
+    },
+    "uiPreview": "Förhandsvisning av gränssnitt: {{- label}}"
   },
   "touchBar": {
     "formatting": "Formatering",
@@ -442,6 +584,16 @@
         "title": "{{- appName}} är fortfarande igång",
         "content": "{{- appName }} är inställd på att fortsätta köras i systemfältet/notifikationsområdet."
       }
+    },
+    "presence": {
+      "status": "Status",
+      "online": "Online",
+      "away": "Borta",
+      "busy": "Upptagen",
+      "offline": "Offline",
+      "disconnected": "Frånkopplad — försöker återansluta...",
+      "signIn": "Logga in på {{- workspace}}",
+      "addWorkspace": "Lägg till arbetsyta"
     }
   },
   "taskbar": {
@@ -453,6 +605,7 @@
     "permissionDenied": "Tillstånd för skärminspelning har nekats",
     "permissionRequired": "Tillstånd för skärminspelning krävs för att dela din skärm.",
     "permissionInstructions": "Aktivera det i dina systeminställningar och försök igen.",
+    "permissionAlreadyOnHint": "Är det redan aktiverat? Markera Rocket.Chat i listan, ta bort det med minusknappen (−) och avsluta och öppna Rocket.Chat igen. Dela sedan skärmen igen och tillåt åtkomst när macOS frågar.",
     "title": "Dela din skärm",
     "entireScreen": "Hela skärmen",
     "applicationWindow": "Applikationsfönster",
@@ -484,7 +637,21 @@
     },
     "expiration": {
       "label": "Utgångsdatum:",
-      "expiresOn": "Upphör {{date}}"
-    }
+      "expiresOn": "Upphör {{date}}",
+      "today": "Upphör i dag",
+      "inDays_one": "Upphör om {{count}} dag",
+      "inDays_other": "Upphör om {{count}} dagar",
+      "expired": "Har upphört"
+    },
+    "supportedLabel": "Stöds:",
+    "timestampLabel": "Tidsstämpel:",
+    "exceptionsLabel": "Undantag:",
+    "exceptionVersionsLabel": "Undantagsversioner:",
+    "exceptionExpires": "Upphör: {{date}}",
+    "moreExceptions": "... och {{count}} till",
+    "noExceptions": "Inga versionsundantag har konfigurerats"
+  },
+  "notifications": {
+    "reply": "Svara"
   }
 }

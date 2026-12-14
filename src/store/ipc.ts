@@ -1,7 +1,7 @@
 import type { WebContents } from 'electron';
-import type { Middleware, MiddlewareAPI } from 'redux';
+import type { AnyAction, Middleware, MiddlewareAPI } from 'redux';
 
-import { handle as handleOnMain, invoke as invokeFromMain } from '../ipc/main';
+import { handle as handleOnMain } from '../ipc/main';
 import {
   handle as handleFromRenderer,
   invoke as invokeFromRenderer,
@@ -17,13 +17,30 @@ export const forwardToRenderers: Middleware = (api: MiddlewareAPI) => {
   const renderers = new Set<WebContents>();
 
   handleOnMain('redux/get-initial-state', async (webContents) => {
-    renderers.add(webContents);
-    webContents.addListener('destroyed', () => {
-      renderers.delete(webContents);
-    });
+    // A reload or navigation keeps the same webContents and asks again.
+    if (!renderers.has(webContents)) {
+      renderers.add(webContents);
+      webContents.addListener('destroyed', () => {
+        renderers.delete(webContents);
+      });
+    }
 
     return api.getState();
   });
+
+  // Another 'destroyed' listener can dispatch before ours removes the renderer.
+  const sendToRenderer = (
+    webContents: WebContents,
+    action: AnyAction
+  ): void => {
+    if (webContents.isDestroyed()) {
+      renderers.delete(webContents);
+      return;
+    }
+    // Fire and forget: waiting for a reply leaks a listener per action while
+    // a renderer is hung or crashed. The empty id fits the renderer's handler.
+    webContents.send('redux/action-dispatched', '', action);
+  };
 
   handleOnMain('redux/action-dispatched', async (webContents, action) => {
     api.dispatch({
@@ -39,7 +56,12 @@ export const forwardToRenderers: Middleware = (api: MiddlewareAPI) => {
   });
 
   return (next) => (action) => {
-    if (!isFSA(action) || isLocallyScoped(action)) {
+    if (!isFSA(action)) {
+      return next(action);
+    }
+
+    const locallyScoped = isLocallyScoped(action);
+    if (locallyScoped) {
       return next(action);
     }
     const rendererAction = {
@@ -51,19 +73,15 @@ export const forwardToRenderers: Middleware = (api: MiddlewareAPI) => {
     };
     if (isSingleScoped(action)) {
       const { webContentsId, viewInstanceId } = action.ipcMeta;
-      [...renderers]
-        .filter(
-          (w) =>
-            w.id === webContentsId ||
-            (viewInstanceId && w.id === viewInstanceId)
-        )
-        .forEach((w) =>
-          invokeFromMain(w, 'redux/action-dispatched', rendererAction)
-        );
+      const targets = [...renderers].filter(
+        (w) =>
+          w.id === webContentsId || (viewInstanceId && w.id === viewInstanceId)
+      );
+      targets.forEach((w) => sendToRenderer(w, rendererAction));
       return next(action);
     }
     renderers.forEach((webContents) => {
-      invokeFromMain(webContents, 'redux/action-dispatched', rendererAction);
+      sendToRenderer(webContents, rendererAction);
     });
 
     return next(action);

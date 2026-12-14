@@ -13,11 +13,15 @@ read these notes, so each line says what they get, not how the code does it.
 Use the version and the range that the user gives. Otherwise set `FROM` from
 the release type:
 
-| Release               | `FROM`                                                          |
-| --------------------- | --------------------------------------------------------------- |
-| Stable `X.Y.0`        | The previous minor, `X.(Y-1).0`. Not its last patch or an alpha |
-| Patch `X.Y.Z`         | The previous stable tag on the same line                        |
-| Alpha `X.Y.0-alpha.N` | The previous alpha. For `alpha.1`, the latest stable tag        |
+| Release        | `FROM`                                                                                                                |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Stable `X.Y.0` | The first release of the previous minor, `X.(Y-1).0`. Not its last patch or an alpha                                  |
+| Major `X.0.0`  | The first release of the last minor before it, for example `4.20.0` for `5.0.0`                                       |
+| Patch `X.Y.Z`  | The previous stable tag on the same line                                                                              |
+| Alpha or beta  | The previous prerelease of the same version. For the first one, the latest stable tag that is lower than this version |
+
+Compare versions, not dates: a stable tag can be newer than an old prerelease.
+If no row fits, ask the user for the range.
 
 `TO` is the release tag, or the branch tip (`origin/dev` or
 `origin/release/X.Y.x`) before the tag exists.
@@ -27,7 +31,7 @@ git fetch origin --tags
 git log --format=%s --no-merges <FROM>..<TO>
 ```
 
-## 2. Find what already shipped (stable `X.Y.0` and `alpha.1` only)
+## 2. Find what already shipped (stable `X.Y.0` or `X.0.0`, and the first prerelease)
 
 Read the published notes of each patch of the previous minor. The git history
 does not show this reliably, because a patch can carry its fixes inside the

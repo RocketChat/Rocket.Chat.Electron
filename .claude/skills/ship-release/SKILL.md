@@ -99,6 +99,8 @@ irreversible step (merge, tag push, release publish) explicitly.
 1. Write the notes with the `release-notes` skill
    (`.claude/skills/release-notes/SKILL.md`). It owns the range, the groups,
    the wording and the coverage check.
+   For a patch, also include the fixes from Phase 0 that are still only on
+   `dev`, because the range of the release branch does not show them yet.
 2. Show the draft to the user. Phase 5 applies the notes to the GitHub
    release.
 
@@ -378,6 +380,8 @@ lands on `dev` first. NEVER back-merge `master` into `dev`.
 3. Apply the Phase 1 release notes: `gh release edit <version> --notes-file <file>`.
    Do this after the last build job rerun, because a rerun can empty the notes.
    Read the notes of the draft again before the publish gate.
+   Before you apply them, run the coverage check of the `release-notes` skill
+   again with the final tag as `TO`, and correct the notes if it finds a gap.
 4. For alphas, mark the release as prerelease
    (`gh release edit <version> --prerelease`) **while it is still a draft**.
    Do this before the publish gate and never after, so that stable clients

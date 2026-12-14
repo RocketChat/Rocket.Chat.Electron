@@ -9,10 +9,13 @@
 #   CHECK <name>: <bucket>        a check appeared or changed state
 #   COMMENT <path>:<line> <text>  new CodeRabbit inline review comment
 #   REVIEW <text>                 new CodeRabbit review summary (actionable count)
+#   STALL <name>: <text>         a required check runs longer than the limit
 #   DONE CI green | DONE CI finished with failures   followed by the final list
 #
 # Required checks default to this repo's platform test matrix. Override with
-# PR_WATCH_REQUIRED="name one;name two".
+# PR_WATCH_REQUIRED="name one;name two". The stall limit is 15 minutes, about
+# twice the time of the slowest normal test shard (measured Dec 2026).
+# Override it with PR_WATCH_STALL_MINUTES.
 set -u
 
 pr="${1:-}"
@@ -42,6 +45,8 @@ since="${PR_WATCH_SINCE:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
 since_inline="$since"
 since_issue="$since"
 prev=""
+stall_minutes="${PR_WATCH_STALL_MINUTES:-15}"
+stalled=""
 
 strip() {
   # One JSON string in, one flat text line out: drop collapsed <details>
@@ -58,9 +63,21 @@ while true; do
   # gh pr checks exits non-zero while checks are pending or failing, so its
   # exit code cannot tell a failed fetch. Accept only a JSON array, and keep
   # the previous state otherwise.
-  checks="$(gh pr checks "$pr" -R "$repo" --json name,bucket 2>/dev/null)"
+  checks="$(gh pr checks "$pr" -R "$repo" --json name,bucket,state,startedAt,link 2>/dev/null)"
   if printf '%s' "$checks" | jq -e 'type == "array"' >/dev/null 2>&1; then
     cur="$(printf '%s' "$checks" | jq -r '.[] | "\(.name): \(.bucket)"' | sort)"
+    # IN_PROGRESS only: a queued job waits for a runner and is not stuck. The
+    # link holds the job id, so a rerun of the same check can report again.
+    while IFS= read -r line; do
+      [ -n "$line" ] || continue
+      case "$stalled" in *"|$line|"*) continue ;; esac
+      stalled="$stalled|$line|"
+      printf 'STALL %s\n' "$line"
+    done < <(printf '%s' "$checks" | jq -r --arg required ";$required;" --argjson limit "$stall_minutes" '
+      .[] | select(.state == "IN_PROGRESS")
+      | select(.name as $n | $required | contains(";" + $n + ";"))
+      | select((now - (.startedAt | fromdateiso8601)) > $limit * 60)
+      | "\(.name): runs for more than \($limit) min \(.link)"')
   else
     cur="$prev"
   fi

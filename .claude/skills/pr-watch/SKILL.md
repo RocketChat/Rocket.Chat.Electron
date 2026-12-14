@@ -59,6 +59,7 @@ current snapshot without waiting.
 | `CHECK <name>: pending`          | A check started. One sentence per notification, however many CHECK lines it carries.                        |
 | `CHECK <name>: pass`             | Passed. Same rule: one sentence per notification naming what passed and what is still pending.              |
 | `CHECK <name>: fail` / `cancel`  | Failed. Go to step 4 now, do not wait for the rest.                                                         |
+| `STALL <name>: ...`              | The check runs longer than normal. Go to step 5 now.                                                        |
 | `COMMENT <path>:<line> ...`      | CodeRabbit inline comment. Summarize in one sentence and name `/coderabbit-triage` as the way to act on it. |
 | `REVIEW ...`                     | CodeRabbit summary. Report the actionable count only.                                                       |
 | `DONE CI green`                  | Final table of every check and its state. Stop.                                                             |
@@ -77,7 +78,24 @@ existing monitor picks up the new pending state, so do not arm another. For
 a real failure, report the excerpt and let the monitor run to `DONE`; fixing
 the failure is a new task.
 
-### 5. Timeout
+### 5. On a stalled check
+
+Tell the user at once. Do not wait for the job limit: a job on a dead runner
+can pass its `timeout-minutes` and stay open. The link of the event holds the
+run ID and the job ID.
+
+1. Read the step that runs:
+   `gh api repos/{owner}/{repo}/actions/jobs/<job-id> --jq '.steps[] | select(.status == "in_progress") | .name'`.
+   A `pending` step has not started, so it is not the cause.
+2. Offer to cancel the run and rerun it. After the user agrees, stop the
+   monitor first. Otherwise it reports your own cancel as a failure, or exits
+   before it sees the rerun.
+3. Run `gh run cancel <run-id>`. If the run is still open after one minute, run
+   `gh api -X POST repos/{owner}/{repo}/actions/runs/<run-id>/force-cancel`.
+4. When the run is `completed`, run `gh run rerun <run-id> --failed`. When the
+   run is `in_progress` or `queued` again, arm one new monitor.
+
+### 6. Timeout
 
 If the monitor hits its 60 minute timeout with checks still pending, report
 which checks are pending and re-arm once. Do not re-arm a third time; ask

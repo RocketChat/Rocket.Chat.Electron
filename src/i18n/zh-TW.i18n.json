@@ -225,6 +225,7 @@
     "showOnUnreadMessage": "顯示未讀取的訊息",
     "showServerList": "伺服器列表",
     "showTrayIcon": "系統匣圖示",
+    "enableContextMenu": "右鍵選單",
     "toggleDevTools": "切換開發工具 (&D)",
     "undo": "還原 (&U)",
     "viewMenu": "檢視 (&V)",
@@ -245,7 +246,17 @@
   "loadingError": {
     "title": "伺服器載入失敗",
     "announcement": "休士頓，我們遇到問題了",
-    "reload": "重新載入"
+    "reload": "重新載入",
+    "cause": {
+      "loadFailed": "工作區未能載入（{{error}}）。",
+      "unresponsive": "工作區頁面停止回應。",
+      "stuck": "工作區頁面未完成載入：{{reason}}。",
+      "rendererGone": "工作區頁面意外關閉（{{reason}}）。"
+    },
+    "copyDetails": "複製錯誤詳細資料",
+    "copied": "已複製",
+    "showDetails": "顯示詳細資料",
+    "hideDetails": "隱藏詳細資料"
   },
   "sidebar": {
     "addNewServer": "新增伺服器",
@@ -374,5 +385,8 @@
     "exceptionExpires": "到期：{{date}}",
     "moreExceptions": "... 以及另外 {{count}} 個",
     "noExceptions": "未設定版本例外"
+  },
+  "notifications": {
+    "reply": "回覆"
   }
 }

@@ -106,7 +106,8 @@
   "menus": {
     "simulateDisconnected": "Simuler fråkopling",
     "resetWindowBounds": "Nullstill vindaugsstorleikar og -posisjonar",
-    "restoreServerUi": "Gjenopprett grensesnittet til tenaren"
+    "restoreServerUi": "Gjenopprett grensesnittet til tenaren",
+    "enableContextMenu": "Høgreklikkmeny"
   },
   "sidebar": {
     "item": {
@@ -138,5 +139,20 @@
   },
   "tabBar": {
     "uiPreview": "Førehandsvising av grensesnitt: {{- label}}"
+  },
+  "loadingError": {
+    "cause": {
+      "loadFailed": "Arbeidsområdet vart ikkje lasta inn ({{error}}).",
+      "unresponsive": "Sida for arbeidsområdet slutta å svare.",
+      "stuck": "Sida for arbeidsområdet vart ikkje ferdig lasta inn: {{reason}}.",
+      "rendererGone": "Sida for arbeidsområdet vart lukka uventa ({{reason}})."
+    },
+    "copyDetails": "Kopier feildetaljar",
+    "copied": "Kopiert",
+    "showDetails": "Vis detaljar",
+    "hideDetails": "Skjul detaljar"
+  },
+  "notifications": {
+    "reply": "Svar"
   }
 }

@@ -392,6 +392,7 @@
     "showOnUnreadMessage": "Näytä lukemattomissa viesteissä",
     "showServerList": "Palvelinluettelo",
     "showTrayIcon": "Ilmaisinalueen kuvake",
+    "enableContextMenu": "Pikavalikko",
     "toggleDevTools": "Vaihda &DevTools",
     "undo": "K&umoa",
     "unhide": "Näytä kaikki",
@@ -413,7 +414,17 @@
   "loadingError": {
     "title": "Palvelimen lataus epäonnistui",
     "announcement": "Houston, meillä on ongelma",
-    "reload": "Lataa uudelleen"
+    "reload": "Lataa uudelleen",
+    "cause": {
+      "loadFailed": "Työtila ei latautunut ({{error}}).",
+      "unresponsive": "Työtilan sivu lakkasi vastaamasta.",
+      "stuck": "Työtilan sivun lataus ei valmistunut: {{reason}}.",
+      "rendererGone": "Työtilan sivu sulkeutui odottamatta ({{reason}})."
+    },
+    "copyDetails": "Kopioi virheen tiedot",
+    "copied": "Kopioitu",
+    "showDetails": "Näytä tiedot",
+    "hideDetails": "Piilota tiedot"
   },
   "videoCall": {
     "loading": {
@@ -574,5 +585,8 @@
     "exceptionExpires": "Vanhenee: {{date}}",
     "moreExceptions": "... ja {{count}} muuta",
     "noExceptions": "Versiopoikkeuksia ei ole määritetty"
+  },
+  "notifications": {
+    "reply": "Vastaa"
   }
 }

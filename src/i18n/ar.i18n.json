@@ -110,7 +110,8 @@
   "menus": {
     "simulateDisconnected": "محاكاة قطع الاتصال",
     "resetWindowBounds": "إعادة تعيين أحجام النوافذ ومواضعها",
-    "restoreServerUi": "استعادة واجهة الخادم"
+    "restoreServerUi": "استعادة واجهة الخادم",
+    "enableContextMenu": "قائمة النقر بزر الماوس الأيمن"
   },
   "sidebar": {
     "item": {
@@ -142,5 +143,20 @@
   },
   "tabBar": {
     "uiPreview": "معاينة الواجهة: {{- label}}"
+  },
+  "loadingError": {
+    "cause": {
+      "loadFailed": "تعذّر تحميل مساحة العمل ({{error}}).",
+      "unresponsive": "توقفت صفحة مساحة العمل عن الاستجابة.",
+      "stuck": "لم يكتمل تحميل صفحة مساحة العمل: {{reason}}.",
+      "rendererGone": "أُغلقت صفحة مساحة العمل بشكل غير متوقع ({{reason}})."
+    },
+    "copyDetails": "نسخ تفاصيل الخطأ",
+    "copied": "تم النسخ",
+    "showDetails": "إظهار التفاصيل",
+    "hideDetails": "إخفاء التفاصيل"
+  },
+  "notifications": {
+    "reply": "رد"
   }
 }

@@ -106,7 +106,8 @@
   "menus": {
     "simulateDisconnected": "Simuler čađaheami",
     "resetWindowBounds": "Máhcat lásiid sturrodagaid ja sajiid",
-    "restoreServerUi": "Máhcat bálvvá geavaheaddjilaktta"
+    "restoreServerUi": "Máhcat bálvvá geavaheaddjilaktta",
+    "enableContextMenu": "Olgeš-coahkkalan fállu"
   },
   "sidebar": {
     "item": {
@@ -138,5 +139,20 @@
   },
   "tabBar": {
     "uiPreview": "Geavaheaddjilakta-ovdačájáhus: {{- label}}"
+  },
+  "loadingError": {
+    "cause": {
+      "loadFailed": "Bargoguovllu ii viežžan ({{error}}).",
+      "unresponsive": "Bargoguovllu siidu heittii vástideamis.",
+      "stuck": "Bargoguovllu siidu ii gearggus viežžamis: {{reason}}.",
+      "rendererGone": "Bargoguovllu siidu giddejuvvui vuordemeahttun ({{reason}})."
+    },
+    "copyDetails": "Máŋge meattáhusa dieđuid",
+    "copied": "Máŋgejuvvon",
+    "showDetails": "Čájet dieđuid",
+    "hideDetails": "Čiehkka dieđuid"
+  },
+  "notifications": {
+    "reply": "Vástit"
   }
 }

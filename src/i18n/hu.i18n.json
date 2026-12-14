@@ -434,6 +434,7 @@
     "showOnUnreadMessage": "Megjelenítés olvasatlan üzeneteknél",
     "showServerList": "Kiszolgálólista",
     "showTrayIcon": "Tálcaikon",
+    "enableContextMenu": "Helyi menü",
     "toggleDevTools": "&Fejlesztői eszközök ki- és bekapcsolása",
     "openConfigFolder": "&Beállítások mappa megnyitása",
     "openLogViewer": "&Naplómegjelenítő megnyitása",
@@ -460,7 +461,17 @@
   "loadingError": {
     "title": "Kiszolgáló betöltése sikertelen",
     "announcement": "Houston, baj van!",
-    "reload": "Újratöltés"
+    "reload": "Újratöltés",
+    "cause": {
+      "loadFailed": "A munkaterület nem töltődött be ({{error}}).",
+      "unresponsive": "A munkaterület oldala nem válaszol.",
+      "stuck": "A munkaterület oldala nem töltődött be teljesen: {{reason}}.",
+      "rendererGone": "A munkaterület oldala váratlanul bezárult ({{reason}})."
+    },
+    "copyDetails": "Hiba részleteinek másolása",
+    "copied": "Másolva",
+    "showDetails": "Részletek megjelenítése",
+    "hideDetails": "Részletek elrejtése"
   },
   "videoCall": {
     "loading": {
@@ -769,5 +780,8 @@
     "exceptionExpires": "Lejár: {{date}}",
     "moreExceptions": "... és még {{count}}",
     "noExceptions": "Nincsenek beállított verziókivételek"
+  },
+  "notifications": {
+    "reply": "Válasz"
   }
 }

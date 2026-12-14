@@ -414,6 +414,7 @@
     "showOnUnreadMessage": "Exibir quando há mensagens não lidas",
     "showServerList": "Lista de servidores",
     "showTrayIcon": "Ícone da bandeja",
+    "enableContextMenu": "Menu do botão direito",
     "toggleDevTools": "Alternar &DevTools",
     "undo": "&Desfazer",
     "unhide": "Mostrar todos",
@@ -435,7 +436,17 @@
   "loadingError": {
     "title": "Servidor Falhou em Carregar",
     "announcement": "Houston, nós temos um problema",
-    "reload": "Recarregar"
+    "reload": "Recarregar",
+    "cause": {
+      "loadFailed": "O workspace não carregou ({{error}}).",
+      "unresponsive": "A página do workspace parou de responder.",
+      "stuck": "A página do workspace não terminou de carregar: {{reason}}.",
+      "rendererGone": "A página do workspace fechou inesperadamente ({{reason}})."
+    },
+    "copyDetails": "Copiar detalhes do erro",
+    "copied": "Copiado",
+    "showDetails": "Mostrar detalhes",
+    "hideDetails": "Ocultar detalhes"
   },
   "videoCall": {
     "loading": {
@@ -622,5 +633,8 @@
     "exceptionExpires": "Expira em: {{date}}",
     "moreExceptions": "... e mais {{count}}",
     "noExceptions": "Nenhuma exceção de versão configurada"
+  },
+  "notifications": {
+    "reply": "Responder"
   }
 }

@@ -44,14 +44,14 @@ export const LogViewerToolbar = ({
       actions={
         <ButtonGroup small>
           <IconButton
-            small
+            size='small'
             icon='folder'
             title={t('logViewer.buttons.openLogFile')}
             aria-label={t('logViewer.buttons.openLogFile')}
             onClick={onOpenLogFile}
           />
           <IconButton
-            small
+            size='small'
             icon='file'
             title={t('logViewer.buttons.showInFolder')}
             aria-label={t('logViewer.buttons.showInFolder')}
@@ -59,7 +59,7 @@ export const LogViewerToolbar = ({
           />
           {!isDefaultLog && (
             <IconButton
-              small
+              size='small'
               icon='home'
               title={t('logViewer.buttons.defaultLog')}
               aria-label={t('logViewer.buttons.defaultLog')}
@@ -67,7 +67,7 @@ export const LogViewerToolbar = ({
             />
           )}
           <IconButton
-            small
+            size='small'
             icon='refresh'
             disabled={isLoading}
             title={t('logViewer.buttons.refresh')}
@@ -75,9 +75,9 @@ export const LogViewerToolbar = ({
             onClick={onRefresh}
           />
           <IconButton
-            small
+            size='small'
             icon={isStreaming ? 'pause' : 'play'}
-            primary={isStreaming}
+            variant={isStreaming ? 'primary' : undefined}
             disabled={!isDefaultLog}
             title={
               isStreaming
@@ -92,7 +92,7 @@ export const LogViewerToolbar = ({
             onClick={onToggleStreaming}
           />
           <IconButton
-            small
+            size='small'
             icon={hasCopied ? 'check' : 'copy'}
             title={
               hasCopied
@@ -110,7 +110,7 @@ export const LogViewerToolbar = ({
             }}
           />
           <IconButton
-            small
+            size='small'
             icon={hasSaved ? 'check' : 'download'}
             title={
               hasSaved

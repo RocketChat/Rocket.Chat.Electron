@@ -22,7 +22,7 @@ export const UiPreview = (props: UiPreviewProps) => {
       <Box fontScale='p2m' color='default'>
         {t('settings.options.uiPreview.title')}
       </Box>
-      <Box fontScale='p2' color='hint' mbe={16}>
+      <Box fontScale='p2' color='hint' marginBlockEnd={16}>
         {t('settings.options.uiPreview.description')}
       </Box>
       <UiPreviewHistory servers={servers} />

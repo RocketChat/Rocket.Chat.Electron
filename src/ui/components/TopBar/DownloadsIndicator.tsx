@@ -493,7 +493,7 @@ export const DownloadsIndicator = ({
                   <Box fontScale='h4'>{t('tabBar.downloads.title')}</Box>
                   <IconButton
                     icon='cross'
-                    small
+                    size='small'
                     title={t('tabBar.downloads.dismiss')}
                     aria-label={t('tabBar.downloads.dismiss')}
                     onClick={handleDismiss}
@@ -510,12 +510,16 @@ export const DownloadsIndicator = ({
                 </Box>
                 <Box
                   display='flex'
-                  justifyContent='center'
+                  flexDirection='column'
                   paddingBlockStart='x12'
                   paddingBlockEnd='x12'
                   paddingInline='x12'
                 >
-                  <Button secondary small width='100%' onClick={handleShowAll}>
+                  <Button
+                    variant='secondary'
+                    size='small'
+                    onClick={handleShowAll}
+                  >
                     {t('tabBar.downloads.showAll')}
                   </Button>
                 </Box>

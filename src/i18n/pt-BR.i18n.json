@@ -388,7 +388,7 @@
         "description": "O agente pode enviar mensagens sozinho em seu nome. Ele também lê mensagens de outras pessoas, e uma delas pode fazê-lo postar. No modo Supervisionado, ele pergunta antes de cada envio. Experimental."
       },
       "agentActionGroup": {
-        "title": "Deixar o agente agir no workspace: {{group}}"
+        "title": "Deixar o agente agir sem perguntar: {{group}}"
       },
       "agentDefaultProvider": {
         "title": "Agente padrão",
@@ -1025,7 +1025,7 @@
         }
       },
       "actions": {
-        "title": "Ações no workspace",
+        "title": "Agir sem perguntar",
         "personal": {
           "label": "Reagir e marcar",
           "description": "Reage, marca com estrela, segue, marca como lido, favorita, oculta salas e define seu status."

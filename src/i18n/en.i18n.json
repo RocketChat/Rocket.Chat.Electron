@@ -553,7 +553,7 @@
         "description": "The agent can send messages as you by itself. It also reads messages from other people, and one of them can make it post. In Supervised mode, it asks you before each send. Experimental."
       },
       "agentActionGroup": {
-        "title": "Let the agent act in the workspace: {{group}}"
+        "title": "Let the agent act without asking: {{group}}"
       },
       "agentDefaultProvider": {
         "title": "Default agent",
@@ -1391,7 +1391,7 @@
         }
       },
       "actions": {
-        "title": "Actions in the workspace",
+        "title": "Act without asking",
         "personal": {
           "label": "React and mark",
           "description": "Reacts, stars, follows, marks as read, favorites, hides rooms and sets your status."

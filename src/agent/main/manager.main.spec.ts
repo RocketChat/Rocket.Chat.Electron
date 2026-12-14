@@ -1024,10 +1024,7 @@ describe('createAgentManager', () => {
       title: 'Teams: add members',
       details: [],
     });
-    const ask = (
-      data: ReturnType<typeof action>,
-      actions: ('membership' | 'personal')[] = ['membership']
-    ) => {
+    const ask = (data: ReturnType<typeof action>) => {
       const { store, manager } = setup();
       stores.set(manager, store);
       const conversation = store.createConversation({
@@ -1035,7 +1032,8 @@ describe('createAgentManager', () => {
         userId: 'U',
         title: 'Actions',
         agent: 'grok',
-        messageTools: { draft: false, send: false, actions },
+        // A card exists because the group was off; approving it is the user's consent.
+        messageTools: { draft: false, send: false, actions: [] },
       });
       store.putEntry({
         conversationId: conversation.id,
@@ -1280,21 +1278,6 @@ describe('createAgentManager', () => {
       expect(
         store.listEntries(conversationId).filter(({ kind }) => kind === 'user')
       ).toHaveLength(1);
-    });
-
-    it('runs nothing when the user turned the group off after the card', async () => {
-      const { manager, conversationId, shown } = ask(
-        action('invite_to_room', { roomId: 'R1', usernames: ['ivan'] }),
-        ['personal']
-      );
-
-      await manager.approveAction(conversationId, 'A1');
-
-      expect(requests).toEqual([]);
-      expect(shown()).toMatchObject({
-        status: 'failed',
-        error: 'This kind of action is off in this conversation.',
-      });
     });
   });
 
@@ -2027,12 +2010,7 @@ describe('createAgentManager', () => {
       expect(await toolsOf(other)).toEqual(
         expect.arrayContaining(['save_draft', 'send_message'])
       );
-      expect(await toolsOf(other)).not.toContain('invite_to_room');
-      await manager.setMessageTools(other, {
-        draft: false,
-        send: false,
-        actions: ['membership'],
-      });
+      // The agent knows every action; a group that is off only asks first.
       expect(await toolsOf(other)).toContain('invite_to_room');
     } finally {
       fetchSpy.mockRestore();

@@ -137,7 +137,7 @@ const isMember = async (
   }
 };
 
-/** Adds the people to the room as the user; runs only after the user approved it. */
+/** Adds the people to the room as the user, when the user lets it run or approves its card. */
 export const inviteToRoom = async (
   credentials: WorkspaceCredentials,
   args: Record<string, unknown>,
@@ -191,22 +191,28 @@ export const createActionTools = ({
   fetchImpl = fetch,
 }: {
   credentials: () => Promise<WorkspaceCredentials>;
-  /** Read at each call, so a group turned off stops at once. */
+  /** The groups that run without asking, read at each call. */
   actions: () => AgentActionGroup[];
   propose: ProposeAction;
   fetchImpl?: typeof fetch;
 }): LocalTools => ({
-  tools: actions().includes('membership') ? [INVITE_TOOL] : [],
+  tools: [INVITE_TOOL],
   call: async (_name, args) => {
-    if (!actions().includes('membership')) {
-      return text('Adding people to rooms is off.', true);
-    }
     const { roomId } = args;
     const usernames = usernamesOf([args.usernames, args.username].flat());
     if (typeof roomId !== 'string' || !roomId || usernames.length === 0) {
       return text('Give the roomId and at least one username.', true);
     }
     try {
+      if (actions().includes('membership')) {
+        return text(
+          await inviteToRoom(
+            await credentials(),
+            { roomId, usernames },
+            fetchImpl
+          )
+        );
+      }
       await inviteTargetOf(await credentials(), roomId, fetchImpl);
     } catch (error) {
       return text(error instanceof Error ? error.message : String(error), true);

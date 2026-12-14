@@ -653,21 +653,15 @@ export const createGate = ({
   /** Loads a file that was uploaded to the workspace, as an image the agent can look at. */
   readImage?: (url: string) => Promise<AgentImage[]>;
   localTools?: LocalTools;
-  /** The groups of workspace actions the user allows, read at each list and call. */
+  /** The groups of workspace actions that run without asking, read at each call. */
   actions?: () => AgentActionGroup[];
-  /** Puts an allowed action on a card; the action runs only when the user approves it. */
+  /** Puts any other action on a card; it runs only when the user approves it. */
   proposeAction?: ProposeAction;
 }): Gate => {
   const localNames = new Set(localTools?.tools.map(({ name }) => name));
-  const isAllowedAction = (name: unknown): name is string => {
-    const group = actionGroupOf(name);
-    // No action runs without a card for the user, so no card means no action.
-    return (
-      group !== undefined &&
-      proposeAction !== undefined &&
-      actions().includes(group)
-    );
-  };
+  // An action that the user did not let run waits on a card, so no card means no action.
+  const groupOf = (name: unknown) =>
+    proposeAction ? actionGroupOf(name) : undefined;
   let nextId = 0;
   // The input schema of each upstream tool, from the last tools/list.
   let upstreamSchemas = new Map<string, Record<string, unknown>>();
@@ -1347,7 +1341,7 @@ export const createGate = ({
             // A split by room id can still name username as optional; the gate refuses that use.
             ...tools.filter(
               (tool) =>
-                isAllowedAction(tool.name) ||
+                groupOf(tool.name) !== undefined ||
                 (isReadTool(tool.name) &&
                   !(
                     DM_ROOM_READ.test(tool.name) &&
@@ -1393,8 +1387,10 @@ export const createGate = ({
           error: { code: INVALID_PARAMS, message: reason },
         };
       };
-      if (proposeAction && isAllowedAction(name)) {
-        onCall?.({ tool: name, allowed: true });
+      const group = groupOf(name);
+      if (proposeAction && group) {
+        onCall?.({ tool: String(name), allowed: true });
+        if (actions().includes(group)) return upstream(message);
         try {
           return {
             jsonrpc: '2.0',
@@ -1403,7 +1399,7 @@ export const createGate = ({
               content: [
                 {
                   type: 'text',
-                  text: await proposeAction({ tool: name, args }),
+                  text: await proposeAction({ tool: String(name), args }),
                 },
               ],
             },

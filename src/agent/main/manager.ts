@@ -812,8 +812,8 @@ export const createAgentManager = ({
         }
         return current;
       };
-      // Read at each call, so a group turned off stops at once. Every action waits for the
-      // user's approval on a card, so any agent can ask for one.
+      // Read at each call: a group the user turns on runs without asking, and any other
+      // action waits on a card.
       const actions = () =>
         store.getConversation(conversationId)?.messageTools.actions ?? [];
       const proposeAction = proposeActionIn(conversationId, checkAccount);
@@ -1642,9 +1642,6 @@ export const createAgentManager = ({
         error: undefined,
       });
       try {
-        if (!conversation.messageTools.actions.includes(action.group)) {
-          throw new Error('This kind of action is off in this conversation.');
-        }
         const credentials = await getCredentials(conversation.workspaceUrl);
         if (credentials.userId !== conversation.userId) {
           throw new Error('This conversation belongs to another user.');

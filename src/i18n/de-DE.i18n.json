@@ -559,7 +559,7 @@
         "description": "Der Agent kann selbst Nachrichten in Ihrem Namen senden. Er liest auch Nachrichten anderer Personen, und eine davon kann ihn zum Senden bringen. Im Modus „Beaufsichtigt“ fragt er Sie vor jedem Senden. Experimentell."
       },
       "agentActionGroup": {
-        "title": "Agent darf im Workspace handeln: {{group}}"
+        "title": "Agent darf ohne Nachfrage handeln: {{group}}"
       },
       "agentDefaultProvider": {
         "title": "Standard-Agent",
@@ -1401,7 +1401,7 @@
         }
       },
       "actions": {
-        "title": "Aktionen im Workspace",
+        "title": "Ohne Nachfrage handeln",
         "personal": {
           "label": "Reagieren und markieren",
           "description": "Reagiert, markiert mit Stern, folgt, markiert als gelesen, favorisiert, blendet Räume aus und setzt deinen Status."

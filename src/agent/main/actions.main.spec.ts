@@ -120,19 +120,21 @@ describe('createGate with actions', () => {
     params: { name, arguments: {} },
   });
 
-  it('lists and proposes only the actions of the groups the user turned on', async () => {
+  it('lists every grouped action, runs the groups the user turned on and asks for the rest', async () => {
     const { gate, calls, proposed } = setup(['personal']);
 
     const names = await listed(gate);
     expect(names).toContain('post_chat_react');
-    expect(names).not.toContain('post_teams_addMembers');
+    expect(names).toContain('post_teams_addMembers');
     expect(names).not.toContain('post_rooms_banUser');
 
-    await gate.handle(callOf('post_chat_react'));
-    const refused = await gate.handle(callOf('post_teams_addMembers'));
-    expect(refused?.error).toBeDefined();
-    expect(proposed).toEqual(['post_chat_react']);
-    expect(calls).toEqual([]);
+    const ran = await gate.handle(callOf('post_chat_react'));
+    await gate.handle(callOf('post_teams_addMembers'));
+    expect(
+      (ran?.result as { content: { text: string }[] }).content[0].text
+    ).toBe('{"success":true}');
+    expect(calls).toEqual(['post_chat_react']);
+    expect(proposed).toEqual(['post_teams_addMembers']);
   });
 
   it('offers no action when nothing can show the user a card', async () => {
@@ -164,13 +166,13 @@ describe('createGate with actions', () => {
     expect(proposed).toEqual([]);
   });
 
-  it('puts an allowed action on a card instead of running it', async () => {
+  it('puts an action of a group that is off on a card instead of running it', async () => {
     const { upstream, calls } = core();
     const proposeAction = jest.fn(async () => 'Shown on a card.');
     const gate = createGate({
       upstream,
       workspaceUrl: WORKSPACE,
-      actions: () => ['personal'],
+      actions: () => [],
       proposeAction,
     });
 
@@ -186,13 +188,13 @@ describe('createGate with actions', () => {
     expect(calls).toEqual([]);
   });
 
-  it('refuses an action at once when the user turns its group off', async () => {
+  it('asks again at once when the user turns the group off', async () => {
     const { gate, calls, proposed, turnOff } = setup(['personal']);
     turnOff();
 
-    expect((await gate.handle(callOf('post_chat_react')))?.error).toBeDefined();
+    await gate.handle(callOf('post_chat_react'));
     expect(calls).toEqual([]);
-    expect(proposed).toEqual([]);
+    expect(proposed).toEqual(['post_chat_react']);
   });
 });
 
@@ -258,24 +260,13 @@ describe('createActionTools', () => {
   const invites = (fetchImpl: jest.MockedFunction<typeof fetch>) =>
     fetchImpl.mock.calls.filter(([url]) => String(url).includes('.invite'));
 
-  it('offers the invite tool only when the user allows adding people', () => {
-    const propose = jest.fn();
-    expect(
-      createActionTools({ credentials, actions: () => [], propose }).tools
-    ).toEqual([]);
-    expect(
-      createActionTools({ credentials, actions: () => ['membership'], propose })
-        .tools
-    ).toHaveLength(1);
-  });
-
   it('puts the invite on a card and adds no one before the user approves it', async () => {
     const fetchImpl = fetchFor('p');
     const propose = jest.fn(async () => 'Shown on a card.');
 
     const result = (await createActionTools({
       credentials,
-      actions: () => ['membership'],
+      actions: () => [],
       propose,
       fetchImpl,
     }).call('invite_to_room', args)) as { content: { text: string }[] };
@@ -292,7 +283,7 @@ describe('createActionTools', () => {
     const propose = jest.fn(async () => 'Shown on a card.');
     await createActionTools({
       credentials,
-      actions: () => ['membership'],
+      actions: () => [],
       propose,
       fetchImpl: fetchFor('p'),
     }).call('invite_to_room', { roomId: 'RID', username: 'ivan' });
@@ -302,20 +293,38 @@ describe('createActionTools', () => {
     });
   });
 
-  it.each([
-    ['a direct message', 'd', ['membership']],
-    ['a room the user is not in', null, ['membership']],
-    ['any room when adding people is off', 'c', []],
-  ] as const)('proposes no invite to %s', async (_, type, actions) => {
+  it('adds the people at once when the user lets it run without asking', async () => {
+    const fetchImpl = fetchFor('p');
     const propose = jest.fn();
+
+    const result = (await createActionTools({
+      credentials,
+      actions: () => ['membership'],
+      propose,
+      fetchImpl,
+    }).call('invite_to_room', args)) as { content: { text: string }[] };
+
+    expect(propose).not.toHaveBeenCalled();
+    expect(invites(fetchImpl)).toHaveLength(1);
+    expect(result.content[0].text).toBe('Added @ivan, @jose to Product.');
+  });
+
+  it.each([
+    ['a direct message', 'd', []],
+    ['a room the user is not in', null, []],
+    ['a direct message when adding people runs at once', 'd', ['membership']],
+  ] as const)('invites no one to %s', async (_, type, actions) => {
+    const propose = jest.fn();
+    const fetchImpl = fetchFor(type);
     const result = (await createActionTools({
       credentials,
       actions: () => [...actions],
       propose,
-      fetchImpl: fetchFor(type),
+      fetchImpl,
     }).call('invite_to_room', args)) as { isError?: boolean };
     expect(result.isError).toBe(true);
     expect(propose).not.toHaveBeenCalled();
+    expect(invites(fetchImpl)).toEqual([]);
   });
 
   it.each([

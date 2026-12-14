@@ -1,0 +1,180 @@
+import { invoke } from '../ipc/renderer';
+import { isSilent } from './common/isSilent';
+import { joinAtCursor } from './common/joinAtCursor';
+
+const SAMPLE_RATE = 16_000;
+
+type EditableTarget = HTMLTextAreaElement | HTMLInputElement | HTMLElement;
+
+type Recording = {
+  target: EditableTarget;
+  selection: { start: number; end: number; value: string } | undefined;
+  recorder: MediaRecorder;
+  stream: MediaStream;
+  chunks: Blob[];
+};
+
+const isEditable = (element: Element | null): element is EditableTarget =>
+  element instanceof HTMLTextAreaElement ||
+  (element instanceof HTMLInputElement &&
+    ['text', 'search', ''].includes(element.type)) ||
+  (element instanceof HTMLElement && element.isContentEditable);
+
+const isDictationShortcut = (event: KeyboardEvent): boolean =>
+  event.code === 'KeyD' &&
+  event.shiftKey &&
+  !event.altKey &&
+  (process.platform === 'darwin'
+    ? event.metaKey && !event.ctrlKey
+    : event.ctrlKey && !event.metaKey);
+
+const decodeToMono16k = async (blob: Blob): Promise<Float32Array> => {
+  const context = new AudioContext({ sampleRate: SAMPLE_RATE });
+  try {
+    const audio = await context.decodeAudioData(await blob.arrayBuffer());
+    const mono = new Float32Array(audio.length);
+    for (let channel = 0; channel < audio.numberOfChannels; channel++) {
+      const samples = audio.getChannelData(channel);
+      for (let i = 0; i < samples.length; i++) {
+        mono[i] += samples[i] / audio.numberOfChannels;
+      }
+    }
+    return mono;
+  } finally {
+    void context.close();
+  }
+};
+
+const indicator = (() => {
+  let element: HTMLDivElement | undefined;
+  return (state: 'listening' | 'transcribing' | undefined): void => {
+    if (!state) {
+      element?.remove();
+      element = undefined;
+      return;
+    }
+    if (!element) {
+      element = document.createElement('div');
+      element.setAttribute('role', 'status');
+      element.setAttribute('aria-live', 'polite');
+      Object.assign(element.style, {
+        position: 'fixed',
+        bottom: '88px',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        zIndex: '2147483647',
+        padding: '6px 12px',
+        borderRadius: '16px',
+        font: '500 13px/18px system-ui, sans-serif',
+        color: '#fff',
+        pointerEvents: 'none',
+      });
+      document.body.append(element);
+    }
+    // shortcut: English-only status text, moves to i18n with the settings in phase 3.
+    element.textContent =
+      state === 'listening'
+        ? `● Listening… ${process.platform === 'darwin' ? '⇧⌘D' : 'Ctrl+Shift+D'} to stop`
+        : 'Transcribing…';
+    element.style.background = state === 'listening' ? '#d40c26' : '#2f343d';
+  };
+})();
+
+const insertTranscript = (recording: Recording, text: string): void => {
+  const { target, selection } = recording;
+  if (!target.isConnected || !text) return;
+  target.focus();
+  if (
+    selection &&
+    (target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLInputElement)
+  ) {
+    // Put the cursor back only when the user did not edit during the recording.
+    if (target.value === selection.value) {
+      target.setSelectionRange(selection.start, selection.end);
+    }
+    const before = target.value.slice(0, target.selectionStart ?? 0);
+    // execCommand keeps the insert on the native undo stack and fires the input events the web client listens to.
+    document.execCommand('insertText', false, joinAtCursor(before, text));
+    return;
+  }
+  document.execCommand('insertText', false, text);
+};
+
+let recording: Recording | undefined;
+let busy = false;
+
+const start = async (): Promise<void> => {
+  const target = document.activeElement;
+  if (!isEditable(target)) return;
+  busy = true;
+  try {
+    if (!(await invoke('dictation/is-available'))) return;
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const recorder = new MediaRecorder(stream);
+    const chunks: Blob[] = [];
+    recorder.addEventListener('dataavailable', (event) =>
+      chunks.push(event.data)
+    );
+    recorder.start();
+    recording = {
+      target,
+      selection:
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLInputElement
+          ? {
+              start: target.selectionStart ?? target.value.length,
+              end: target.selectionEnd ?? target.value.length,
+              value: target.value,
+            }
+          : undefined,
+      recorder,
+      stream,
+      chunks,
+    };
+    indicator('listening');
+  } catch (error) {
+    console.error('[Rocket.Chat Desktop] dictation could not start', error);
+  } finally {
+    busy = false;
+  }
+};
+
+const stop = async (): Promise<void> => {
+  const current = recording;
+  if (!current) return;
+  recording = undefined;
+  busy = true;
+  indicator('transcribing');
+  try {
+    const stopped = new Promise((resolve) =>
+      current.recorder.addEventListener('stop', resolve, { once: true })
+    );
+    current.recorder.stop();
+    await stopped;
+    current.stream.getTracks().forEach((track) => track.stop());
+    const pcm = await decodeToMono16k(new Blob(current.chunks));
+    if (isSilent(pcm)) return;
+    const text = await invoke('dictation/transcribe', pcm);
+    insertTranscript(current, text);
+  } catch (error) {
+    console.error('[Rocket.Chat Desktop] dictation failed', error);
+  } finally {
+    indicator(undefined);
+    busy = false;
+  }
+};
+
+export const listenToDictationShortcut = (): void => {
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (!isDictationShortcut(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.repeat || busy) return;
+      void (recording ? stop() : start());
+    },
+    { capture: true }
+  );
+};

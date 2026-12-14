@@ -90,7 +90,8 @@ run ID and the job ID.
 2. Offer to cancel the run and rerun it. After the user agrees, run
    `gh run cancel <run-id>`. If the run is still open after one minute, run
    `gh api -X POST repos/{owner}/{repo}/actions/runs/<run-id>/force-cancel`.
-3. When the run is `completed`, run `gh run rerun <run-id> --failed`. The same
+3. When the run is `completed`, run `gh run rerun <run-id> --failed`. If
+   the monitor already printed `DONE`, arm one new monitor. Otherwise the same
    monitor follows the rerun.
 
 ### 6. Timeout

@@ -70,6 +70,8 @@ def feed_errors(version, text, sha512):
     entries = re.findall(r"url: (\S+)\s+sha512: (\S+)", text)
     if not entries:
         yield "names no files"
+    if len(entries) != len(re.findall(r"^\s*- ", text, re.M)):
+        yield "has a file entry without a url or a sha512"
     for name, expected in entries:
         if name not in sha512:
             yield f"{name} is not a readable file of the release"
@@ -97,7 +99,7 @@ def main():
                 if f"sha256:{sha256}" != asset["digest"]:
                     raise RuntimeError("SHA-256 does not match the digest")
                 sha512[name] = sha512_value
-                if text:
+                if re.fullmatch(r"latest.*\.yml", name):
                     feeds[name] = text
                 print(f"OK      {name}", flush=True)
             except RuntimeError as e:

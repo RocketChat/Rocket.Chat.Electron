@@ -1,7 +1,12 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
 import {
   parseGpuPowerSamples,
   selectPhaseSamples,
   summarizeGpuSamples,
+  writeEnergySummary,
 } from './summarize-image-animation-energy';
 
 const sample = `*** Sampled system activity (Thu Oct 29 23:30:00 2026 +0530) (1003.98ms elapsed) ***
@@ -66,4 +71,25 @@ it('excludes intervals straddling phase boundaries and timestamp-rounding margin
 
 it('rejects an empty measurement instead of returning a misleading zero', () => {
   expect(() => summarizeGpuSamples([])).toThrow('No GPU samples');
+});
+
+it('protects both raw inputs, including a linked output file', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'image-energy-'));
+  try {
+    const cpu = path.join(dir, 'cpu.json');
+    const gpu = path.join(dir, 'gpu.txt');
+    const alias = path.join(dir, 'alias');
+    fs.writeFileSync(cpu, '{}');
+    fs.writeFileSync(gpu, sample);
+    fs.linkSync(gpu, alias);
+    for (const output of [cpu, gpu, alias]) {
+      expect(() => writeEnergySummary([cpu, gpu, output])).toThrow(
+        'Output must differ from both input files'
+      );
+    }
+    expect(fs.readFileSync(cpu, 'utf8')).toBe('{}');
+    expect(fs.readFileSync(gpu, 'utf8')).toBe(sample);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -12,7 +12,8 @@ import { app, BrowserWindow } from 'electron';
 // Run from the repository root:
 // yarn electron scripts/benchmark-image-animation.ts --output /tmp/image-animation.json
 const fixtureDirectory = path.resolve('scripts/fixtures/image-animation');
-const measureEnergy = process.argv.includes('--energy');
+const verifyOnly = process.argv.includes('--verify-only');
+const measureEnergy = !verifyOnly && process.argv.includes('--energy');
 const warmupMs = measureEnergy ? 45_000 : 3000;
 const sampleCount = 60;
 const sampleIntervalMs = measureEnergy ? 1000 : 250;
@@ -192,8 +193,7 @@ const main = async (): Promise<void> => {
   }> = [];
   for (
     let round = 0;
-    round <
-    (process.argv.includes('--verify-only') ? 0 : measureEnergy ? 2 : 3);
+    round < (verifyOnly ? 0 : measureEnergy ? 2 : 3);
     round++
   ) {
     const order = measureEnergy
@@ -239,38 +239,44 @@ const main = async (): Promise<void> => {
       const rendererPid = contents.getOSProcessId();
       let topOutput = '';
       let topExitCode: number | null = null;
-      const topFinished = measureEnergy
-        ? new Promise<void>((resolve) => {
-            const windowServerPid = execFileSync(
-              '/usr/bin/pgrep',
-              ['-x', 'WindowServer'],
-              { encoding: 'utf8' }
-            ).trim();
-            const top = spawn('/usr/bin/top', [
-              '-l',
-              String(sampleCount + 1),
-              '-s',
-              '1',
-              '-stats',
-              'pid,command,cpu',
-              '-pid',
-              windowServerPid,
-            ]);
-            top.stdout.on('data', (data: Buffer) => {
-              topOutput += data.toString();
-            });
-            top.once('error', () => {
+      const windowServerPid = measureEnergy
+        ? execFileSync('/usr/bin/pgrep', ['-x', 'WindowServer'], {
+            encoding: 'utf8',
+            timeout: 5000,
+          }).trim()
+        : undefined;
+      const topFinished =
+        windowServerPid !== undefined
+          ? new Promise<void>((resolve) => {
+              const top = spawn(
+                '/usr/bin/top',
+                [
+                  '-l',
+                  String(sampleCount + 1),
+                  '-s',
+                  '1',
+                  '-stats',
+                  'pid,command,cpu',
+                  '-pid',
+                  windowServerPid,
+                ],
+                { timeout: (sampleCount + 10) * 1000, killSignal: 'SIGKILL' }
+              );
+              top.stdout.on('data', (data: Buffer) => {
+                topOutput += data.toString();
+              });
+              top.once('error', () => {
+                topExitCode = -1;
+                resolve();
+              });
+              top.once('close', (code) => {
+                topExitCode = code;
+                resolve();
+              });
+            }).catch(() => {
               topExitCode = -1;
-              resolve();
-            });
-            top.once('close', (code) => {
-              topExitCode = code;
-              resolve();
-            });
-          }).catch(() => {
-            topExitCode = -1;
-          })
-        : Promise.resolve();
+            })
+          : Promise.resolve();
       const samplingStartedAt = new Date().toISOString();
       app.getAppMetrics();
       const samples: Sample[] = [];

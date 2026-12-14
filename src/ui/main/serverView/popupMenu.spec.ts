@@ -92,7 +92,7 @@ describe('createPopupMenuForServerView', () => {
       contents as any,
       {
         mediaType: 'image',
-        srcURL: 'https://chat.example/avatar/user',
+        srcURL: 'https://127.0.0.1/avatar/user',
         editFlags: {},
       } as any
     );
@@ -101,7 +101,7 @@ describe('createPopupMenuForServerView', () => {
       ?.click?.();
     expect(viewImageAnimation).toHaveBeenCalledWith(
       contents,
-      'https://chat.example/avatar/user'
+      'https://127.0.0.1/avatar/user'
     );
   });
 

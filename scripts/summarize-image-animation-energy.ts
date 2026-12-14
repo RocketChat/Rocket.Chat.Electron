@@ -91,12 +91,22 @@ type EnergyRun = {
   windowServerCpu: number[];
 };
 
-const main = (): void => {
-  const [cpuPath, powerPath, outputPath] = process.argv.slice(2);
+export const writeEnergySummary = (args: string[]): void => {
+  const [cpuPath, powerPath, outputPath] = args;
   assert(
     cpuPath && powerPath && outputPath,
     `Usage: yarn ts-node -O '{"module":"commonjs"}' scripts/summarize-image-animation-energy.ts <cpu.json> <gpu.txt> <output.json>`
   );
+  const output = fs.statSync(outputPath, { throwIfNoEntry: false });
+  if (output) {
+    for (const inputPath of [cpuPath, powerPath]) {
+      const input = fs.statSync(inputPath);
+      assert(
+        input.dev !== output.dev || input.ino !== output.ino,
+        'Output must differ from both input files'
+      );
+    }
+  }
   const cpu = JSON.parse(fs.readFileSync(cpuPath, 'utf8')) as {
     environment: unknown;
     workload: { mode: string };
@@ -160,5 +170,5 @@ const main = (): void => {
 };
 
 if (process.argv[1]?.endsWith('summarize-image-animation-energy.ts')) {
-  main();
+  writeEnergySummary(process.argv.slice(2));
 }

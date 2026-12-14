@@ -32,6 +32,7 @@ import type {
   AgentSetupProblem,
   AgentStatus,
 } from '../../../agent/common';
+import { AGENT_SETTINGS_CHANGED } from '../../../agent/common';
 import { handle, invoke } from '../../../ipc/renderer';
 import type { RootAction } from '../../../store/actions';
 import type { RootState } from '../../../store/rootReducer';
@@ -884,6 +885,13 @@ export const AgentView = ({
   };
 
   const changeMessageTools = (tools: AgentMessageTools) => {
+    // The workspace actions the user allows carry over to new conversations; each still asks.
+    if (tools.actions.join() !== shown.messageTools.actions.join()) {
+      dispatch({
+        type: AGENT_SETTINGS_CHANGED,
+        payload: { actionGroupsEnabled: tools.actions },
+      });
+    }
     if (!selectedId) {
       setPickedMessageTools(tools);
       return;

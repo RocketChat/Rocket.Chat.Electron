@@ -68,11 +68,15 @@ jest.mock('./Composer', () => ({
     text,
     onTextChange,
     onSend,
+    messageTools,
+    onMessageToolsChange,
   }: {
     inputRef: Ref<HTMLTextAreaElement>;
     text: string;
     onTextChange: (text: string) => void;
     onSend: () => void;
+    messageTools: { draft: boolean; send: boolean; actions: string[] };
+    onMessageToolsChange: (tools: unknown) => void;
   }) => (
     <>
       <textarea
@@ -82,6 +86,20 @@ jest.mock('./Composer', () => ({
         onChange={(event) => onTextChange(event.target.value)}
       />
       <button onClick={onSend}>send</button>
+      <button
+        onClick={() =>
+          onMessageToolsChange({ ...messageTools, actions: ['membership'] })
+        }
+      >
+        allow adding people
+      </button>
+      <button
+        onClick={() =>
+          onMessageToolsChange({ ...messageTools, draft: !messageTools.draft })
+        }
+      >
+        allow drafts
+      </button>
     </>
   ),
 }));
@@ -781,6 +799,18 @@ describe('AgentView agent', () => {
       'approval-required',
       { draft: false, send: true, actions: [] }
     );
+  });
+
+  it('keeps the workspace actions the user allows for new conversations, and not the message tools', async () => {
+    const store = await renderView();
+
+    await click('allow adding people');
+    await click('allow drafts');
+
+    expect(store.getState().agentSettings).toMatchObject({
+      actionGroupsEnabled: ['membership'],
+      draftToolEnabled: false,
+    });
   });
 
   it('starts with the first ready agent when the default one cannot start', async () => {

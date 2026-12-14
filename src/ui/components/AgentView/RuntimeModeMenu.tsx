@@ -114,107 +114,110 @@ export const RuntimeModeMenu = ({
           <Backdrop onMouseDown={close} />
           <PanelLayer>
             <Dropdown reference={reference} ref={target} placement='top-start'>
-              <Box
-                is='ul'
-                role='listbox'
-                aria-label={t('agent.runtimeMode.title')}
-                padding={0}
-                style={{ listStyle: 'none', width: 'min(320px, 90vw)' }}
-              >
-                {PROVIDER_RUNTIME_MODES[provider].map((item) => (
-                  <Option
-                    key={item}
-                    role='option'
-                    tabIndex={0}
-                    selected={item === mode}
-                    icon={modeIcon(item)}
-                    label={
-                      <>
-                        {t(`agent.runtimeMode.${item}.label`)}
-                        <OptionDescriptionBlock>
-                          {t(`agent.runtimeMode.${item}.description`)}
-                        </OptionDescriptionBlock>
-                      </>
-                    }
-                    onClick={() => pick(item)}
-                    onKeyDown={(event) => {
-                      if (event.key !== 'Enter' && event.key !== ' ') return;
-                      event.preventDefault();
-                      pick(item);
-                    }}
-                  >
-                    {item === mode && <Icon name='check' size='x16' />}
-                  </Option>
-                ))}
-              </Box>
-              <OptionDivider />
-              <Box
-                role='group'
-                aria-label={t('agent.runtimeMode.messages.title')}
-                style={{ width: 'min(320px, 90vw)' }}
-              >
-                <OptionTitle>
-                  {t('agent.runtimeMode.messages.title')}
-                </OptionTitle>
-                <MessageToolSwitch
-                  label={t('agent.runtimeMode.messages.draft.label')}
-                  description={t(
-                    'agent.runtimeMode.messages.draft.description'
-                  )}
-                  checked={messageTools.draft}
-                  onToggle={() =>
-                    onMessageToolsChange({
-                      ...messageTools,
-                      draft: !messageTools.draft,
-                    })
-                  }
-                />
-                <MessageToolSwitch
-                  label={t('agent.runtimeMode.messages.send.label')}
-                  description={t(
-                    canSend
-                      ? 'agent.runtimeMode.messages.send.description'
-                      : 'agent.runtimeMode.messages.send.unavailable'
-                  )}
-                  checked={canSend && messageTools.send}
-                  disabled={!canSend}
-                  onToggle={() =>
-                    onMessageToolsChange({
-                      ...messageTools,
-                      send: !messageTools.send,
-                    })
-                  }
-                />
-              </Box>
-              <OptionDivider />
-              <Box
-                role='group'
-                aria-label={t('agent.runtimeMode.actions.title')}
-                style={{ width: 'min(320px, 90vw)' }}
-              >
-                <OptionTitle>
-                  {t('agent.runtimeMode.actions.title')}
-                </OptionTitle>
-                {AGENT_ACTION_GROUPS.map((group) => (
+              {/* A menu taller than the window fits no placement, so it scrolls inside instead. */}
+              <Box style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+                <Box
+                  is='ul'
+                  role='listbox'
+                  aria-label={t('agent.runtimeMode.title')}
+                  padding={0}
+                  style={{ listStyle: 'none', width: 'min(320px, 90vw)' }}
+                >
+                  {PROVIDER_RUNTIME_MODES[provider].map((item) => (
+                    <Option
+                      key={item}
+                      role='option'
+                      tabIndex={0}
+                      selected={item === mode}
+                      icon={modeIcon(item)}
+                      label={
+                        <>
+                          {t(`agent.runtimeMode.${item}.label`)}
+                          <OptionDescriptionBlock>
+                            {t(`agent.runtimeMode.${item}.description`)}
+                          </OptionDescriptionBlock>
+                        </>
+                      }
+                      onClick={() => pick(item)}
+                      onKeyDown={(event) => {
+                        if (event.key !== 'Enter' && event.key !== ' ') return;
+                        event.preventDefault();
+                        pick(item);
+                      }}
+                    >
+                      {item === mode && <Icon name='check' size='x16' />}
+                    </Option>
+                  ))}
+                </Box>
+                <OptionDivider />
+                <Box
+                  role='group'
+                  aria-label={t('agent.runtimeMode.messages.title')}
+                  style={{ width: 'min(320px, 90vw)' }}
+                >
+                  <OptionTitle>
+                    {t('agent.runtimeMode.messages.title')}
+                  </OptionTitle>
                   <MessageToolSwitch
-                    key={group}
-                    label={t(`agent.runtimeMode.actions.${group}.label`)}
+                    label={t('agent.runtimeMode.messages.draft.label')}
                     description={t(
-                      `agent.runtimeMode.actions.${group}.description`
+                      'agent.runtimeMode.messages.draft.description'
                     )}
-                    checked={messageTools.actions.includes(group)}
+                    checked={messageTools.draft}
                     onToggle={() =>
                       onMessageToolsChange({
                         ...messageTools,
-                        actions: messageTools.actions.includes(group)
-                          ? messageTools.actions.filter(
-                              (item) => item !== group
-                            )
-                          : [...messageTools.actions, group],
+                        draft: !messageTools.draft,
                       })
                     }
                   />
-                ))}
+                  <MessageToolSwitch
+                    label={t('agent.runtimeMode.messages.send.label')}
+                    description={t(
+                      canSend
+                        ? 'agent.runtimeMode.messages.send.description'
+                        : 'agent.runtimeMode.messages.send.unavailable'
+                    )}
+                    checked={canSend && messageTools.send}
+                    disabled={!canSend}
+                    onToggle={() =>
+                      onMessageToolsChange({
+                        ...messageTools,
+                        send: !messageTools.send,
+                      })
+                    }
+                  />
+                </Box>
+                <OptionDivider />
+                <Box
+                  role='group'
+                  aria-label={t('agent.runtimeMode.actions.title')}
+                  style={{ width: 'min(320px, 90vw)' }}
+                >
+                  <OptionTitle>
+                    {t('agent.runtimeMode.actions.title')}
+                  </OptionTitle>
+                  {AGENT_ACTION_GROUPS.map((group) => (
+                    <MessageToolSwitch
+                      key={group}
+                      label={t(`agent.runtimeMode.actions.${group}.label`)}
+                      description={t(
+                        `agent.runtimeMode.actions.${group}.description`
+                      )}
+                      checked={messageTools.actions.includes(group)}
+                      onToggle={() =>
+                        onMessageToolsChange({
+                          ...messageTools,
+                          actions: messageTools.actions.includes(group)
+                            ? messageTools.actions.filter(
+                                (item) => item !== group
+                              )
+                            : [...messageTools.actions, group],
+                        })
+                      }
+                    />
+                  ))}
+                </Box>
               </Box>
             </Dropdown>
           </PanelLayer>

@@ -386,16 +386,16 @@ lands on `dev` first. NEVER back-merge `master` into `dev`.
 
    Then check that clients can download each file. A file can have the right
    name, size and digest and still not download in full. This happened to the
-   macOS zip of 4.20.0. The script reads about 3 GB, so run it in the
-   background:
+   macOS zip of the 4.20.0 draft. The script reads about 3 GB, so run it in
+   the background:
 
    ```sh
    .claude/skills/ship-release/check-release-assets.py <version>
    ```
 
    Every file must pass before the publish gate. For a `FAILED` file, ask the
-   user to approve a rerun of the job that built it (`gh run rerun --job
-<job-id>`). Then run the script again.
+   user to approve a rerun of the job that built it. The command is
+   `gh run rerun --job <job-id>`. Then run the script again.
 
 3. Apply the Phase 1 release notes: `gh release edit <version> --notes-file <file>`.
 4. For alphas, mark the release as prerelease

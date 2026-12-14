@@ -32,8 +32,13 @@ jest.mock('../../../navigation/main', () => ({
   isProtocolAllowed: jest.fn(),
 }));
 
+let mockAnimatedImagesEnabled = true;
+
 jest.mock('../../../store', () => ({
   dispatch: jest.fn(),
+  select: (
+    selector: (state: { isAnimatedImagesEnabled: boolean }) => boolean
+  ) => selector({ isAnimatedImagesEnabled: mockAnimatedImagesEnabled }),
 }));
 
 jest.mock('../../../utils/browserLauncher', () => ({
@@ -80,13 +85,30 @@ describe('createPopupMenuForServerView', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockAnimatedImagesEnabled = true;
   });
 
   afterEach(() => {
     setProcessPlatform(originalPlatform);
   });
 
-  it('opens a separate animation viewer from an image context menu', () => {
+  it.each([
+    [true, 'https://127.0.0.1/avatar/user'],
+    [false, 'blob:https://example.test/image'],
+  ] as const)('omits the viewer with autoplay=%s for %s', (enabled, srcURL) => {
+    mockAnimatedImagesEnabled = enabled;
+    const menu = createPopupMenuForServerView(
+      createWebContents() as never,
+      { mediaType: 'image', srcURL, editFlags: {} } as never
+    );
+    const labels = asMenuTemplate(menu).map(({ label }) => label);
+    expect(labels).not.toContain('contextMenu.viewImageAnimation');
+    expect(labels).toContain('contextMenu.copyImage');
+    expect(labels).toContain('contextMenu.saveImageAs');
+  });
+
+  it('opens a separate animation viewer when autoplay is off', () => {
+    mockAnimatedImagesEnabled = false;
     const contents = createWebContents();
     const menu = createPopupMenuForServerView(
       contents as any,

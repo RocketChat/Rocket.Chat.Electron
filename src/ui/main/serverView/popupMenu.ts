@@ -11,7 +11,7 @@ import {
   SPELL_CHECKING_LANGUAGE_TOGGLED,
   SPELL_CHECKING_TOGGLED,
 } from '../../../spellChecking/actions';
-import { dispatch } from '../../../store';
+import { dispatch, select } from '../../../store';
 import { openExternal } from '../../../utils/browserLauncher';
 import { canViewImageAnimation, viewImageAnimation } from './imageAnimation';
 
@@ -121,7 +121,8 @@ const createImageMenuTemplate = (
 ): MenuItemConstructorOptions[] =>
   mediaType === 'image'
     ? [
-        ...(canViewImageAnimation(srcURL)
+        ...(select(({ isAnimatedImagesEnabled }) => !isAnimatedImagesEnabled) &&
+        canViewImageAnimation(srcURL)
           ? [
               {
                 label: t('contextMenu.viewImageAnimation'),

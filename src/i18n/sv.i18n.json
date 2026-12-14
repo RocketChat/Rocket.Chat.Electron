@@ -232,6 +232,10 @@
       "subtitle": "Försök att justera dina filter eller sökning."
     }
   },
+  "dictation": {
+    "listening": "● Lyssnar… {{shortcut}} för att stoppa",
+    "transcribing": "Transkriberar…"
+  },
   "certificatesManager": {
     "title": "Certifikatsansvarig",
     "trustedCertificates": "Betrodda certifikat",
@@ -246,6 +250,7 @@
     "title": "Inställningar",
     "general": "Allmänt",
     "certificates": "Certifikat",
+    "dictation": "Diktering",
     "options": {
       "report": {
         "title": "Rapportera fel till utvecklare",
@@ -262,6 +267,27 @@
       "downloadsPercentage": {
         "title": "Nedladdningsprocent",
         "description": "Visa nedladdningsförloppsandelen i fliken."
+      },
+      "dictation": {
+        "title": "Diktering",
+        "description": "Tryck på {{shortcut}} i ett textfält för att diktera. Talet transkriberas på den här datorn och ljudet lämnar den aldrig.",
+        "models": "Talmodeller",
+        "inUse": "Används",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Bäst noggrannhet",
+          "balanced": "Balanserad",
+          "fast": "Snabb",
+          "fastest": "Snabbast, lägst noggrannhet"
+        },
+        "modelMissing": "Inte nedladdad",
+        "modelDownloading": "Laddar ned {{receivedBytes, byteSize}} av {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Nedladdad",
+        "modelError": "Nedladdningen misslyckades: {{message}}",
+        "selectedMissing": "Diktering behöver {{name}}. Ladda ned den eller välj en nedladdad modell.",
+        "download": "Ladda ned modell",
+        "cancel": "Avbryt",
+        "remove": "Ta bort modell"
       },
       "hardwareAcceleration": {
         "title": "Hårdvaruacceleration",

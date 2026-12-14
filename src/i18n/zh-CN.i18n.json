@@ -162,6 +162,10 @@
       "subtitle": "请尝试调整筛选条件或搜索词。"
     }
   },
+  "dictation": {
+    "listening": "● 正在聆听… 按 {{shortcut}} 停止",
+    "transcribing": "正在转写…"
+  },
   "settings": {
     "title": "设置",
     "options": {
@@ -177,6 +181,27 @@
       "downloadsPercentage": {
         "title": "下载百分比",
         "description": "在选项卡栏中显示下载进度百分比。"
+      },
+      "dictation": {
+        "title": "听写",
+        "description": "在文本框中按 {{shortcut}} 即可听写。语音在本机上转写，音频不会离开这台电脑。",
+        "models": "语音模型",
+        "inUse": "使用中",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "准确度最高",
+          "balanced": "均衡",
+          "fast": "快速",
+          "fastest": "最快，准确度最低"
+        },
+        "modelMissing": "未下载",
+        "modelDownloading": "正在下载 {{receivedBytes, byteSize}} / {{totalBytes, byteSize}}（{{ratio, percentage}}）",
+        "modelReady": "已下载",
+        "modelError": "下载失败：{{message}}",
+        "selectedMissing": "听写需要 {{name}}。请下载它，或选择一个已下载的模型。",
+        "download": "下载模型",
+        "cancel": "取消",
+        "remove": "移除模型"
       },
       "resetWindowBounds": {
         "title": "重置窗口大小和位置",
@@ -237,7 +262,8 @@
     },
     "sections": {
       "uiPreview": "Web 界面预览"
-    }
+    },
+    "dictation": "听写"
   },
   "error": {
     "authNeeded": "需要验证，请重新验证 <strong>{{- auth}}</strong>",

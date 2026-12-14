@@ -37,7 +37,10 @@ type ChannelToArgsMap = {
   'ui-preview/add': (input: string) => UiPreviewHistoryResult;
   'ui-preview/refresh': (input: string) => UiPreviewHistoryResult;
   'server-view/ready': () => void;
-  'dictation/is-available': () => boolean;
+  'dictation/is-available': () => {
+    available: boolean;
+    labels: { listening: string; transcribing: string };
+  };
   'dictation/transcribe': (pcm: Float32Array) => string;
   'server-view/open-url-on-browser': (url: string) => void;
   'server-view/take-pending-conference': () => string | null;

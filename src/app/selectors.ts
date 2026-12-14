@@ -115,6 +115,8 @@ const selectPersistableValuesB = createStructuredSelector({
   uiPreviewHistory: ({ uiPreviewHistory }: RootState) => uiPreviewHistory,
   isContextMenuEnabled: ({ isContextMenuEnabled }: RootState) =>
     isContextMenuEnabled,
+  isDictationEnabled: ({ isDictationEnabled }: RootState) => isDictationEnabled,
+  dictationModel: ({ dictationModel }: RootState) => dictationModel,
 });
 
 export const selectPersistableValues = createSelector(

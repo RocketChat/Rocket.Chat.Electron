@@ -218,6 +218,10 @@
       "subtitle": "Tente ajustar seus filtros ou a busca."
     }
   },
+  "dictation": {
+    "listening": "● Ouvindo… {{shortcut}} para parar",
+    "transcribing": "Transcrevendo…"
+  },
   "certificatesManager": {
     "title": "Gerenciador de certificados",
     "trustedCertificates": "Certificados confiáveis",
@@ -232,6 +236,7 @@
     "title": "Configurações",
     "general": "Geral",
     "certificates": "Certificados",
+    "dictation": "Ditado",
     "options": {
       "report": {
         "title": "Relatar erros aos desenvolvedores",
@@ -248,6 +253,27 @@
       "downloadsPercentage": {
         "title": "Percentual de download",
         "description": "Mostrar o percentual de progresso do download na barra de abas."
+      },
+      "dictation": {
+        "title": "Ditado",
+        "description": "Pressione {{shortcut}} em um campo de texto para ditar. A fala é transcrita neste computador, e o áudio nunca sai dele.",
+        "models": "Modelos de fala",
+        "inUse": "Em uso",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Melhor precisão",
+          "balanced": "Equilibrado",
+          "fast": "Rápido",
+          "fastest": "Mais rápido, menor precisão"
+        },
+        "modelMissing": "Não baixado",
+        "modelDownloading": "Baixando {{receivedBytes, byteSize}} de {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Baixado",
+        "modelError": "Falha no download: {{message}}",
+        "selectedMissing": "O ditado precisa do {{name}}. Baixe-o ou escolha um modelo já baixado.",
+        "download": "Baixar modelo",
+        "cancel": "Cancelar",
+        "remove": "Remover modelo"
       },
       "hardwareAcceleration": {
         "title": "Aceleração de hardware",

@@ -211,6 +211,10 @@
       "subtitle": "Essayez d'ajuster vos filtres ou votre recherche."
     }
   },
+  "dictation": {
+    "listening": "● Écoute… {{shortcut}} pour arrêter",
+    "transcribing": "Transcription…"
+  },
   "certificatesManager": {
     "title": "Gestionnaire de certificats",
     "trustedCertificates": "Certificats de confiance",
@@ -225,6 +229,7 @@
     "title": "Paramètres",
     "general": "Général",
     "certificates": "Certificats",
+    "dictation": "Dictée",
     "options": {
       "report": {
         "title": "Signaler les erreurs aux développeurs",
@@ -241,6 +246,27 @@
       "downloadsPercentage": {
         "title": "Pourcentage de téléchargement",
         "description": "Afficher le pourcentage de progression du téléchargement dans la barre d'onglets."
+      },
+      "dictation": {
+        "title": "Dictée",
+        "description": "Appuyez sur {{shortcut}} dans un champ de texte pour dicter. La parole est transcrite sur cet ordinateur et l’audio ne le quitte jamais.",
+        "models": "Modèles vocaux",
+        "inUse": "Utilisé",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Meilleure précision",
+          "balanced": "Équilibré",
+          "fast": "Rapide",
+          "fastest": "Le plus rapide, précision la plus faible"
+        },
+        "modelMissing": "Non téléchargé",
+        "modelDownloading": "Téléchargement : {{receivedBytes, byteSize}} sur {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Téléchargé",
+        "modelError": "Échec du téléchargement : {{message}}",
+        "selectedMissing": "La dictée a besoin de {{name}}. Téléchargez-le ou choisissez un modèle déjà téléchargé.",
+        "download": "Télécharger le modèle",
+        "cancel": "Annuler",
+        "remove": "Supprimer le modèle"
       },
       "hardwareAcceleration": {
         "title": "Accélération matérielle",

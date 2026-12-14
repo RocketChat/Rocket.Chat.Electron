@@ -232,6 +232,10 @@
       "subtitle": "Próbálja módosítani a szűrőket vagy a keresési feltételt."
     }
   },
+  "dictation": {
+    "listening": "● Hallgatás… leállítás: {{shortcut}}",
+    "transcribing": "Átírás…"
+  },
   "certificatesManager": {
     "title": "Tanúsítványok kezelője",
     "trustedCertificates": "Megbízható tanúsítványok",
@@ -246,6 +250,7 @@
     "title": "Beállítások",
     "general": "Általános",
     "certificates": "Tanúsítványok",
+    "dictation": "Diktálás",
     "developer": "Fejlesztő",
     "sections": {
       "logging": "Naplózás",
@@ -267,6 +272,27 @@
       "downloadsPercentage": {
         "title": "Letöltés százaléka",
         "description": "A letöltés előrehaladási százalékának megjelenítése a lapok sávján."
+      },
+      "dictation": {
+        "title": "Diktálás",
+        "description": "Diktáláshoz nyomja meg a(z) {{shortcut}} billentyűkombinációt egy szövegmezőben. A beszéd átírása ezen a számítógépen történik, a hang soha nem hagyja el.",
+        "models": "Beszédmodellek",
+        "inUse": "Használatban",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Legjobb pontosság",
+          "balanced": "Kiegyensúlyozott",
+          "fast": "Gyors",
+          "fastest": "Leggyorsabb, legkisebb pontosság"
+        },
+        "modelMissing": "Nincs letöltve",
+        "modelDownloading": "Letöltés: {{receivedBytes, byteSize}} / {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Letöltve",
+        "modelError": "A letöltés sikertelen: {{message}}",
+        "selectedMissing": "A diktáláshoz a(z) {{name}} modell kell. Töltse le, vagy válasszon egy letöltött modellt.",
+        "download": "Modell letöltése",
+        "cancel": "Mégse",
+        "remove": "Modell eltávolítása"
       },
       "hardwareAcceleration": {
         "title": "Hardveres gyorsítás",

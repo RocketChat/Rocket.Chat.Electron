@@ -1,13 +1,17 @@
 import { invoke } from '../ipc/renderer';
 import { isSilent } from './common/isSilent';
 import { joinAtCursor } from './common/joinAtCursor';
+import { placePill } from './common/placePill';
 
 const SAMPLE_RATE = 16_000;
 
 type EditableTarget = HTMLTextAreaElement | HTMLInputElement | HTMLElement;
 
+type Labels = { listening: string; transcribing: string };
+
 type Recording = {
   target: EditableTarget;
+  labels: Labels;
   selection: { start: number; end: number; value: string } | undefined;
   recorder: MediaRecorder;
   stream: MediaStream;
@@ -47,7 +51,11 @@ const decodeToMono16k = async (blob: Blob): Promise<Float32Array> => {
 
 const indicator = (() => {
   let element: HTMLDivElement | undefined;
-  return (state: 'listening' | 'transcribing' | undefined): void => {
+  return (
+    state:
+      | { phase: 'listening' | 'transcribing'; labels: Labels; anchor: Element }
+      | undefined
+  ): void => {
     if (!state) {
       element?.remove();
       element = undefined;
@@ -59,24 +67,26 @@ const indicator = (() => {
       element.setAttribute('aria-live', 'polite');
       Object.assign(element.style, {
         position: 'fixed',
-        bottom: '88px',
-        left: '50%',
-        transform: 'translateX(-50%)',
         zIndex: '2147483647',
         padding: '6px 12px',
         borderRadius: '16px',
         font: '500 13px/18px system-ui, sans-serif',
         color: '#fff',
+        whiteSpace: 'nowrap',
         pointerEvents: 'none',
       });
       document.body.append(element);
     }
-    // shortcut: English-only status text, moves to i18n with the settings in phase 3.
-    element.textContent =
-      state === 'listening'
-        ? `● Listening… ${process.platform === 'darwin' ? '⇧⌘D' : 'Ctrl+Shift+D'} to stop`
-        : 'Transcribing…';
-    element.style.background = state === 'listening' ? '#d40c26' : '#2f343d';
+    element.textContent = state.labels[state.phase];
+    const { top, left } = placePill(
+      state.anchor.getBoundingClientRect(),
+      { width: element.offsetWidth, height: element.offsetHeight },
+      { width: window.innerWidth, height: window.innerHeight }
+    );
+    element.style.top = `${top}px`;
+    element.style.left = `${left}px`;
+    element.style.background =
+      state.phase === 'listening' ? '#d40c26' : '#2f343d';
   };
 })();
 
@@ -109,7 +119,8 @@ const start = async (): Promise<void> => {
   if (!isEditable(target)) return;
   busy = true;
   try {
-    if (!(await invoke('dictation/is-available'))) return;
+    const { available, labels } = await invoke('dictation/is-available');
+    if (!available) return;
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const recorder = new MediaRecorder(stream);
     const chunks: Blob[] = [];
@@ -119,6 +130,7 @@ const start = async (): Promise<void> => {
     recorder.start();
     recording = {
       target,
+      labels,
       selection:
         target instanceof HTMLTextAreaElement ||
         target instanceof HTMLInputElement
@@ -132,7 +144,7 @@ const start = async (): Promise<void> => {
       stream,
       chunks,
     };
-    indicator('listening');
+    indicator({ phase: 'listening', labels, anchor: target });
   } catch (error) {
     console.error('[Rocket.Chat Desktop] dictation could not start', error);
   } finally {
@@ -145,7 +157,11 @@ const stop = async (): Promise<void> => {
   if (!current) return;
   recording = undefined;
   busy = true;
-  indicator('transcribing');
+  indicator({
+    phase: 'transcribing',
+    labels: current.labels,
+    anchor: current.target,
+  });
   try {
     const stopped = new Promise((resolve) =>
       current.recorder.addEventListener('stop', resolve, { once: true })

@@ -60,11 +60,33 @@
           "merged": "Unita",
           "closed": "Chiusa"
         }
+      },
+      "dictation": {
+        "title": "Dettatura",
+        "description": "Premi {{shortcut}} in un campo di testo per dettare. Il parlato viene trascritto su questo computer e l’audio non lo lascia mai.",
+        "models": "Modelli vocali",
+        "inUse": "In uso",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Massima precisione",
+          "balanced": "Bilanciato",
+          "fast": "Veloce",
+          "fastest": "Il più veloce, precisione minima"
+        },
+        "modelMissing": "Non scaricato",
+        "modelDownloading": "Download di {{receivedBytes, byteSize}} su {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Scaricato",
+        "modelError": "Download non riuscito: {{message}}",
+        "selectedMissing": "La dettatura richiede {{name}}. Scaricalo o scegli un modello già scaricato.",
+        "download": "Scarica modello",
+        "cancel": "Annulla",
+        "remove": "Rimuovi modello"
       }
     },
     "sections": {
       "uiPreview": "Anteprima dell'interfaccia web"
-    }
+    },
+    "dictation": "Dettatura"
   },
   "tabBar": {
     "workspaces": "Aree di lavoro",
@@ -207,5 +229,9 @@
   },
   "notifications": {
     "reply": "Rispondi"
+  },
+  "dictation": {
+    "listening": "● In ascolto… {{shortcut}} per interrompere",
+    "transcribing": "Trascrizione…"
   }
 }

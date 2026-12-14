@@ -211,6 +211,10 @@
       "subtitle": "Kokeile muuttaa suodattimia tai hakua."
     }
   },
+  "dictation": {
+    "listening": "● Kuunnellaan… lopeta painamalla {{shortcut}}",
+    "transcribing": "Litteroidaan…"
+  },
   "certificatesManager": {
     "title": "Varmenteiden hallinta",
     "trustedCertificates": "Luotetut varmenteet",
@@ -225,6 +229,7 @@
     "title": "Asetukset",
     "general": "Yleiset",
     "certificates": "Varmenteet",
+    "dictation": "Sanelu",
     "options": {
       "report": {
         "title": "Ilmoita virheistä kehittäjille",
@@ -241,6 +246,27 @@
       "downloadsPercentage": {
         "title": "Latauksen prosenttiosuus",
         "description": "Näytä latauksen etenemisprosentti välilehtien palkissa."
+      },
+      "dictation": {
+        "title": "Sanelu",
+        "description": "Sanele painamalla {{shortcut}} tekstikentässä. Puhe litteroidaan tällä tietokoneella, eikä ääni koskaan poistu siltä.",
+        "models": "Puhemallit",
+        "inUse": "Käytössä",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Paras tarkkuus",
+          "balanced": "Tasapainoinen",
+          "fast": "Nopea",
+          "fastest": "Nopein, heikoin tarkkuus"
+        },
+        "modelMissing": "Ei ladattu",
+        "modelDownloading": "Ladataan {{receivedBytes, byteSize}} / {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Ladattu",
+        "modelError": "Lataus epäonnistui: {{message}}",
+        "selectedMissing": "Sanelu tarvitsee mallin {{name}}. Lataa se tai valitse ladattu malli.",
+        "download": "Lataa malli",
+        "cancel": "Peruuta",
+        "remove": "Poista malli"
       },
       "hardwareAcceleration": {
         "title": "Laitteistokiihdytys",

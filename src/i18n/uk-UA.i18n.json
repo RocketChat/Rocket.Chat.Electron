@@ -111,6 +111,10 @@
       "subtitle": "Спробуйте змінити фільтри або пошуковий запит."
     }
   },
+  "dictation": {
+    "listening": "● Слухаю… {{shortcut}} — зупинити",
+    "transcribing": "Розпізнавання…"
+  },
   "settings": {
     "title": "Налаштування",
     "general": "Загальні",
@@ -177,11 +181,33 @@
           "merged": "Злитий",
           "closed": "Закритий"
         }
+      },
+      "dictation": {
+        "title": "Диктування",
+        "description": "Натисніть {{shortcut}} у текстовому полі, щоб диктувати. Мовлення розпізнається на цьому комп’ютері, і звук нікуди не передається.",
+        "models": "Мовні моделі",
+        "inUse": "Використовується",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Найкраща точність",
+          "balanced": "Збалансована",
+          "fast": "Швидка",
+          "fastest": "Найшвидша, найнижча точність"
+        },
+        "modelMissing": "Не завантажено",
+        "modelDownloading": "Завантаження {{receivedBytes, byteSize}} з {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Завантажено",
+        "modelError": "Помилка завантаження: {{message}}",
+        "selectedMissing": "Для диктування потрібна модель {{name}}. Завантажте її або виберіть завантажену модель.",
+        "download": "Завантажити модель",
+        "cancel": "Скасувати",
+        "remove": "Видалити модель"
       }
     },
     "sections": {
       "uiPreview": "Попередній перегляд вебінтерфейсу"
-    }
+    },
+    "dictation": "Диктування"
   },
   "error": {
     "authNeeded": "Необхідно ввійти, спробуйте <strong>{{- auth}}</strong>",

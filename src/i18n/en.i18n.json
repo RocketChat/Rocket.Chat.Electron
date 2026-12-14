@@ -302,6 +302,10 @@
       "unknown": "Earlier"
     }
   },
+  "dictation": {
+    "listening": "● Listening… {{shortcut}} to stop",
+    "transcribing": "Transcribing…"
+  },
   "certificatesManager": {
     "title": "Certificates manager",
     "trustedCertificates": "Trusted certificates",
@@ -331,6 +335,7 @@
     "title": "App settings",
     "general": "General",
     "certificates": "Certificates",
+    "dictation": "Dictation",
     "developer": "Developer",
     "voiceVideo": "Voice & Video",
     "sections": {
@@ -361,6 +366,27 @@
       "downloadsPercentage": {
         "title": "Download percentage",
         "description": "Show download progress percentage in the tab bar."
+      },
+      "dictation": {
+        "title": "Dictation",
+        "description": "Press {{shortcut}} in a text field to dictate. The speech is transcribed on this computer, and the audio never leaves it.",
+        "models": "Speech models",
+        "inUse": "In use",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Best accuracy",
+          "balanced": "Balanced",
+          "fast": "Fast",
+          "fastest": "Fastest, lowest accuracy"
+        },
+        "modelMissing": "Not downloaded",
+        "modelDownloading": "Downloading {{receivedBytes, byteSize}} of {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Downloaded",
+        "modelError": "Download failed: {{message}}",
+        "selectedMissing": "Dictation needs {{name}}. Download it, or choose a model that is downloaded.",
+        "download": "Download model",
+        "cancel": "Cancel",
+        "remove": "Remove model"
       },
       "hardwareAcceleration": {
         "title": "Hardware acceleration",

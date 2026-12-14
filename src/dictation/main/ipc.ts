@@ -1,41 +1,69 @@
-import { access } from 'fs/promises';
 import path from 'path';
 
 import { app } from 'electron';
+import { t } from 'i18next';
 
 import { handle } from '../../ipc/main';
+import { dispatch, select } from '../../store';
+import { DICTATION_SUPPORTED } from '../actions';
+import type { DictationModelKey } from '../models';
+import {
+  DICTATION_MODEL_KEYS,
+  DICTATION_MODELS,
+  getDictationModelUrl,
+} from '../models';
 import { isDictationSupported, transcribe } from './engine';
-
-/** Multilingual and correct on pt-BR in the phase 1 timing; 886 MB. */
-export const DEFAULT_MODEL = {
-  id: 'handy-computer/whisper-large-v3-turbo-gguf',
-  revision: '5eaf945c7978e564bae5b28a5b1639dd93c2bfb1',
-  filename: 'whisper-large-v3-turbo-Q8_0.gguf',
-  sha256: 'b2e30cc286bc9f3aba4db9099fc7403543497c05ce7100d0d83091ddfd25a183',
-} as const;
+import type { ModelFile } from './modelStore';
+import { setupDictationModelStore } from './modelStore';
 
 const SAMPLE_RATE = 16_000;
 const MAX_CLIP_SECONDS = 10 * 60;
 
-export const getModelPath = (): string =>
+const getModelPath = (key: DictationModelKey): string =>
   path.join(
     app.getPath('userData'),
     'speech',
     'models',
-    DEFAULT_MODEL.filename
+    DICTATION_MODELS[key].filename
   );
 
-const isModelInstalled = (): Promise<boolean> =>
-  access(getModelPath()).then(
-    () => true,
-    () => false
-  );
+const getModelFiles = (): Record<DictationModelKey, ModelFile> =>
+  Object.fromEntries(
+    DICTATION_MODEL_KEYS.map((key) => [
+      key,
+      {
+        url: getDictationModelUrl(key),
+        path: getModelPath(key),
+        sha256: DICTATION_MODELS[key].sha256,
+      },
+    ])
+  ) as Record<DictationModelKey, ModelFile>;
 
 export const setupDictation = (): void => {
-  handle(
-    'dictation/is-available',
-    async () => isDictationSupported() && isModelInstalled()
-  );
+  if (isDictationSupported()) {
+    dispatch({ type: DICTATION_SUPPORTED });
+    void setupDictationModelStore(getModelFiles());
+  }
+
+  handle('dictation/is-available', async () => ({
+    available: select(
+      ({
+        isDictationSupported,
+        isDictationEnabled,
+        dictationModel,
+        dictationModels,
+      }) =>
+        isDictationSupported &&
+        isDictationEnabled &&
+        dictationModels[dictationModel]?.status === 'ready'
+    ),
+    labels: {
+      listening: t('dictation.listening', {
+        shortcut: process.platform === 'darwin' ? '⇧⌘D' : 'Ctrl+Shift+D',
+      }),
+      transcribing: t('dictation.transcribing'),
+    },
+  }));
 
   handle('dictation/transcribe', async (_webContents, pcm) => {
     if (!(pcm instanceof Float32Array) || pcm.length === 0) {
@@ -44,7 +72,10 @@ export const setupDictation = (): void => {
     if (pcm.length > MAX_CLIP_SECONDS * SAMPLE_RATE) {
       throw new Error(`dictation audio is longer than ${MAX_CLIP_SECONDS} s`);
     }
-    const { text } = await transcribe({ modelPath: getModelPath(), pcm });
+    const { text } = await transcribe({
+      modelPath: getModelPath(select(({ dictationModel }) => dictationModel)),
+      pcm,
+    });
     return text;
   });
 };

@@ -2,7 +2,9 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 
 import { openDatabase } from '../../utils/openDatabase';
+import { AGENT_ACTION_GROUPS } from '../common';
 import type {
+  AgentActionGroup,
   AgentMessageTools,
   AgentPromptView,
   AgentProvider,
@@ -39,6 +41,7 @@ export type EntryKind =
   | 'tool'
   | 'permission'
   | 'proposal'
+  | 'action'
   | 'aboutUser'
   | 'aboutUserRooms'
   | 'sources'
@@ -113,6 +116,7 @@ type ConversationRow = {
   runtime_mode: AgentRuntimeMode;
   draft_tool: number;
   send_tool: number;
+  action_tools: string;
   user_id: string | null;
   acp_session_id: string | null;
   model: string | null;
@@ -156,13 +160,21 @@ export const previewOf = (text: string) =>
     .trim()
     .slice(0, PREVIEW_LENGTH);
 
+// Only known groups count, so a group that a later version removes is dropped.
+const actionsOf = (value: string): AgentActionGroup[] =>
+  AGENT_ACTION_GROUPS.filter((group) => value.split(',').includes(group));
+
 const toConversation = (row: ConversationRow): Conversation => ({
   id: row.id,
   workspaceUrl: row.workspace_url,
   title: row.title,
   agent: row.agent,
   runtimeMode: row.runtime_mode,
-  messageTools: { draft: row.draft_tool === 1, send: row.send_tool === 1 },
+  messageTools: {
+    draft: row.draft_tool === 1,
+    send: row.send_tool === 1,
+    actions: actionsOf(row.action_tools),
+  },
   userId: row.user_id,
   acpSessionId: row.acp_session_id,
   model: row.model,
@@ -226,6 +238,10 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     db.exec(
       'ALTER TABLE conversations ADD COLUMN send_tool INTEGER NOT NULL DEFAULT 0'
     );
+  if (!columns.some(({ name }) => name === 'action_tools'))
+    db.exec(
+      "ALTER TABLE conversations ADD COLUMN action_tools TEXT NOT NULL DEFAULT ''"
+    );
   // No agent runs before the store opens, so a question still waiting lost its turn.
   db.exec(
     `UPDATE entries SET data = json_set(data, '$.status', 'cancelled')
@@ -235,6 +251,11 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
   db.exec(
     `UPDATE entries SET data = json_set(data, '$.status', 'failed', '$.error', 'The app closed before it finished. Try again.')
      WHERE kind = 'proposal' AND json_extract(data, '$.status') IN ('sending', 'saving')`
+  );
+  // An action that the app quit during may or may not have run: the user checks and tries again.
+  db.exec(
+    `UPDATE entries SET data = json_set(data, '$.status', 'failed', '$.error', 'The app closed before the workspace answered. Check the room before you try again.')
+     WHERE kind = 'action' AND json_extract(data, '$.status') = 'running'`
   );
   // A reading of the user's messages that the app quit during starts again from the choice.
   db.exec(
@@ -252,7 +273,7 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     title,
     agent,
     runtimeMode = 'approval-required',
-    messageTools = { draft: false, send: false },
+    messageTools = { draft: false, send: false, actions: [] },
   }: {
     workspaceUrl: string;
     userId?: string | null;
@@ -264,7 +285,7 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     const id = randomUUID();
     const at = now();
     db.prepare(
-      'INSERT INTO conversations (id, workspace_url, user_id, title, agent, runtime_mode, draft_tool, send_tool, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO conversations (id, workspace_url, user_id, title, agent, runtime_mode, draft_tool, send_tool, action_tools, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     ).run(
       id,
       workspaceUrl,
@@ -274,6 +295,7 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
       runtimeMode,
       Number(messageTools.draft),
       Number(messageTools.send),
+      messageTools.actions.join(','),
       at,
       at
     );
@@ -376,10 +398,13 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     );
   };
 
-  const setMessageTools = (id: string, { draft, send }: AgentMessageTools) => {
+  const setMessageTools = (
+    id: string,
+    { draft, send, actions }: AgentMessageTools
+  ) => {
     db.prepare(
-      'UPDATE conversations SET draft_tool = ?, send_tool = ? WHERE id = ?'
-    ).run(Number(draft), Number(send), id);
+      'UPDATE conversations SET draft_tool = ?, send_tool = ?, action_tools = ? WHERE id = ?'
+    ).run(Number(draft), Number(send), actions.join(','), id);
   };
 
   const renameConversation = (id: string, title: string) => {

@@ -110,10 +110,29 @@ export type AgentSettings = {
   draftToolEnabled: boolean;
   /** The message tools of a new conversation: whether its agent can send by itself. */
   sendToolEnabled: boolean;
+  /** The groups of workspace actions that a new conversation allows. */
+  actionGroupsEnabled: AgentActionGroup[];
 };
 
+/**
+ * The kinds of workspace action that the user can let an agent do. The workspace lists its
+ * tools, and each one falls into a group by its name. Actions that delete, remove or restrict
+ * fall into no group, so no agent gets them.
+ */
+export const AGENT_ACTION_GROUPS = [
+  'personal',
+  'membership',
+  'rooms',
+  'other',
+] as const;
+export type AgentActionGroup = (typeof AGENT_ACTION_GROUPS)[number];
+
 /** What the agent of one conversation can do by itself in a room; off, it only proposes messages. */
-export type AgentMessageTools = { draft: boolean; send: boolean };
+export type AgentMessageTools = {
+  draft: boolean;
+  send: boolean;
+  actions: AgentActionGroup[];
+};
 
 const providerDefaults = (enabled: boolean): AgentProviderSettings => ({
   enabled,
@@ -141,6 +160,7 @@ export const DEFAULT_AGENT_SETTINGS: AgentSettings = {
   // Experiments: workspace messages from other people reach the agent, so it does not write by itself.
   draftToolEnabled: false,
   sendToolEnabled: false,
+  actionGroupsEnabled: [],
 };
 
 /** One limit of the agent's plan, such as its 5-hour session or its week. */
@@ -227,6 +247,7 @@ export type AgentEntryKind =
   | 'tool'
   | 'permission'
   | 'proposal'
+  | 'action'
   | 'aboutUser'
   | 'aboutUserRooms'
   | 'sources'
@@ -259,6 +280,25 @@ export type AgentProposal = {
   error?: string;
   /** Set when the agent sent the message or saved the draft by itself. */
   byAgent?: boolean;
+};
+
+/** A workspace action that the agent asked for; it runs only when the user approves it. */
+export type AgentActionProposal = {
+  status: 'proposed' | 'running' | 'done' | 'denied' | 'failed';
+  /** The tool that runs the action, with the arguments the agent gave. */
+  tool: string;
+  args: Record<string, unknown>;
+  group: AgentActionGroup;
+  /** What the action does, such as "Teams: add members". */
+  title: string;
+  /** The room the action is for, by the name the user sees. */
+  room?: string;
+  /** The other arguments, as the user reads them. */
+  details: { label: string; value: string }[];
+  result?: string;
+  error?: string;
+  /** Whether the agent learned how the user answered; else its next prompt says it. */
+  reported?: boolean;
 };
 
 /** A room or a direct message where the user wrote; `messages` is null when it could not be counted. */

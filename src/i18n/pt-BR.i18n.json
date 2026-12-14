@@ -387,6 +387,9 @@
         "title": "Deixar o agente enviar mensagens",
         "description": "O agente pode enviar mensagens sozinho em seu nome. Ele também lê mensagens de outras pessoas, e uma delas pode fazê-lo postar. No modo Supervisionado, ele pergunta antes de cada envio. Experimental."
       },
+      "agentActionGroup": {
+        "title": "Deixar o agente agir no workspace: {{group}}"
+      },
       "agentDefaultProvider": {
         "title": "Agente padrão",
         "description": "O agente que responde em uma nova conversa."
@@ -938,6 +941,20 @@
       "send": "Enviar esta mensagem como você: {{text}}",
       "sendTo": "Enviar esta mensagem como você em {{room}}: {{text}}"
     },
+    "action": {
+      "room": "Sala",
+      "approve": "Aprovar",
+      "retry": "Tentar de novo",
+      "deny": "Recusar",
+      "running": "Executando…",
+      "denied": "Recusado. Nada mudou.",
+      "failed": "Falhou: {{error}}",
+      "followUp_one": "Respondi ao cartão de ação.",
+      "followUp_other": "Respondi a {{count}} cartões de ação.",
+      "titles": {
+        "invite_to_room": "Adicionar pessoas à sala"
+      }
+    },
     "credentials": {
       "title": "Conecte o agente a este workspace",
       "description": "O agente lê este workspace como o seu usuário. Autorize-o no workspace.",
@@ -1004,6 +1021,25 @@
           "label": "Enviar mensagens",
           "description": "Envia como você por conta própria. No modo Supervisionado, o agente pergunta antes de cada envio.",
           "unavailable": "Este agente não pergunta antes de agir, então não pode enviar mensagens."
+        }
+      },
+      "actions": {
+        "title": "Ações no workspace",
+        "personal": {
+          "label": "Reagir e marcar",
+          "description": "Reage, marca com estrela, segue, marca como lido, favorita, oculta salas e define seu status."
+        },
+        "membership": {
+          "label": "Entrar e adicionar pessoas",
+          "description": "Entra em salas, abre mensagens diretas, adiciona pessoas a canais, grupos e times e responde convites."
+        },
+        "rooms": {
+          "label": "Salas e times",
+          "description": "Cria canais, discussões e times, fixa mensagens e altera configurações de salas e times."
+        },
+        "other": {
+          "label": "Outras ações",
+          "description": "Outras ações que o workspace oferece e que não apagam, removem nem restringem nada."
         }
       }
     },

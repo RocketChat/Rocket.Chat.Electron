@@ -35,6 +35,7 @@ import type {
   AgentUserCard,
 } from '../common';
 import {
+  AGENT_ACTION_GROUPS,
   AGENT_ACTIVITY_CHANGED,
   AGENT_CREDENTIALS_SAVED,
   AGENT_PROVIDER_NAMES,
@@ -637,6 +638,9 @@ const requireEnabled = () => {
 const messageToolsOf = (tools: unknown): AgentMessageTools => ({
   draft: (tools as Partial<AgentMessageTools> | undefined)?.draft === true,
   send: (tools as Partial<AgentMessageTools> | undefined)?.send === true,
+  actions: AGENT_ACTION_GROUPS.filter((group) =>
+    (tools as Partial<AgentMessageTools> | undefined)?.actions?.includes(group)
+  ),
 });
 
 const requireProvider = (provider: unknown) => {
@@ -1388,6 +1392,16 @@ export const setupAgent = () => {
     requireEnabled();
     await requireOwnConversation(conversationId);
     getManager().saveAboutUser(conversationId, id, text);
+  });
+
+  handle('agent/approve-action', async (_, conversationId, actionId) => {
+    requireEnabled();
+    await manager?.approveAction(conversationId, actionId);
+  });
+
+  handle('agent/deny-action', async (_, conversationId, actionId) => {
+    requireEnabled();
+    await manager?.denyAction(conversationId, actionId);
   });
 
   handle('agent/send-proposal', async (_, conversationId, proposalId, text) => {

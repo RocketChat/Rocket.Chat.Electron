@@ -558,6 +558,9 @@
         "title": "Agent darf Nachrichten senden",
         "description": "Der Agent kann selbst Nachrichten in Ihrem Namen senden. Er liest auch Nachrichten anderer Personen, und eine davon kann ihn zum Senden bringen. Im Modus „Beaufsichtigt“ fragt er Sie vor jedem Senden. Experimentell."
       },
+      "agentActionGroup": {
+        "title": "Agent darf im Workspace handeln: {{group}}"
+      },
       "agentDefaultProvider": {
         "title": "Standard-Agent",
         "description": "Der Agent, der in einer neuen Unterhaltung antwortet."
@@ -1315,6 +1318,20 @@
       "send": "Diese Nachricht als Sie senden: {{text}}",
       "sendTo": "Diese Nachricht als Sie in {{room}} senden: {{text}}"
     },
+    "action": {
+      "room": "Raum",
+      "approve": "Genehmigen",
+      "retry": "Erneut versuchen",
+      "deny": "Ablehnen",
+      "running": "Wird ausgeführt…",
+      "denied": "Abgelehnt. Nichts wurde geändert.",
+      "failed": "Fehlgeschlagen: {{error}}",
+      "followUp_one": "Ich habe die Aktionskarte beantwortet.",
+      "followUp_other": "Ich habe {{count}} Aktionskarten beantwortet.",
+      "titles": {
+        "invite_to_room": "Personen zum Raum hinzufügen"
+      }
+    },
     "credentials": {
       "title": "Agent mit diesem Arbeitsbereich verbinden",
       "description": "Der Agent liest diesen Arbeitsbereich als Ihr Benutzer. Autorisieren Sie ihn im Arbeitsbereich.",
@@ -1381,6 +1398,25 @@
           "label": "Nachrichten senden",
           "description": "Sendet selbstständig in Ihrem Namen. Im Modus Beaufsichtigt fragt der Agent vor jedem Senden.",
           "unavailable": "Dieser Agent fragt nicht, bevor er handelt, und kann daher keine Nachrichten senden."
+        }
+      },
+      "actions": {
+        "title": "Aktionen im Workspace",
+        "personal": {
+          "label": "Reagieren und markieren",
+          "description": "Reagiert, markiert mit Stern, folgt, markiert als gelesen, favorisiert, blendet Räume aus und setzt deinen Status."
+        },
+        "membership": {
+          "label": "Beitreten und Personen hinzufügen",
+          "description": "Tritt Räumen bei, öffnet Direktnachrichten, fügt Personen zu Kanälen, Gruppen und Teams hinzu und beantwortet Einladungen."
+        },
+        "rooms": {
+          "label": "Räume und Teams",
+          "description": "Erstellt Kanäle, Diskussionen und Teams, heftet Nachrichten an und ändert Raum- und Teameinstellungen."
+        },
+        "other": {
+          "label": "Weitere Aktionen",
+          "description": "Weitere Aktionen, die der Workspace anbietet und die nichts löschen, entfernen oder einschränken."
         }
       }
     },

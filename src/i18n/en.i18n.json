@@ -552,6 +552,9 @@
         "title": "Let the agent send messages",
         "description": "The agent can send messages as you by itself. It also reads messages from other people, and one of them can make it post. In Supervised mode, it asks you before each send. Experimental."
       },
+      "agentActionGroup": {
+        "title": "Let the agent act in the workspace: {{group}}"
+      },
       "agentDefaultProvider": {
         "title": "Default agent",
         "description": "The agent that answers in a new conversation."
@@ -1305,6 +1308,20 @@
       "send": "Send this message as you: {{text}}",
       "sendTo": "Send this message as you in {{room}}: {{text}}"
     },
+    "action": {
+      "room": "Room",
+      "approve": "Approve",
+      "retry": "Try again",
+      "deny": "Deny",
+      "running": "Running…",
+      "denied": "Denied. Nothing changed.",
+      "failed": "Failed: {{error}}",
+      "followUp_one": "I answered the action card.",
+      "followUp_other": "I answered {{count}} action cards.",
+      "titles": {
+        "invite_to_room": "Add people to the room"
+      }
+    },
     "credentials": {
       "title": "Connect the agent to this workspace",
       "description": "The agent reads this workspace as your user. Authorize it in the workspace.",
@@ -1371,6 +1388,25 @@
           "label": "Send messages",
           "description": "Sends as you by itself. In Supervised mode, the agent asks you before each send.",
           "unavailable": "This agent does not ask before it acts, so it cannot send messages."
+        }
+      },
+      "actions": {
+        "title": "Actions in the workspace",
+        "personal": {
+          "label": "React and mark",
+          "description": "Reacts, stars, follows, marks as read, favorites, hides rooms and sets your status."
+        },
+        "membership": {
+          "label": "Join and add people",
+          "description": "Joins rooms, opens direct messages, adds people to channels, groups and teams, and answers invites."
+        },
+        "rooms": {
+          "label": "Rooms and teams",
+          "description": "Creates channels, discussions and teams, pins messages and changes room and team settings."
+        },
+        "other": {
+          "label": "Other actions",
+          "description": "Other actions that the workspace offers and that do not delete, remove or restrict anything."
         }
       }
     },

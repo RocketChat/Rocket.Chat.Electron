@@ -246,6 +246,11 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
         });
       }
       if (text.startsWith('/quiet')) return reply({ stopReason: 'end_turn' });
+      // The reply is the prompt text, so a test sees what the app added to it.
+      if (text.includes('echo-prompt')) {
+        update(message.params.sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text } });
+        return reply({ stopReason: 'end_turn' });
+      }
       // Like the Claude adapter: a compaction leaves a short summary in the session.
       if (text.includes('no-compact')) globalThis.cannotCompact = true;
       if (text.includes('slow-compact')) globalThis.compactsUntilStop = true;
@@ -1010,6 +1015,289 @@ describe('createAgentManager', () => {
     });
   });
 
+  describe('workspace actions', () => {
+    const action = (tool: string, args: Record<string, unknown>) => ({
+      status: 'proposed' as const,
+      tool,
+      args,
+      group: 'membership' as const,
+      title: 'Teams: add members',
+      details: [],
+    });
+    const ask = (
+      data: ReturnType<typeof action>,
+      actions: ('membership' | 'personal')[] = ['membership']
+    ) => {
+      const { store, manager } = setup();
+      stores.set(manager, store);
+      const conversation = store.createConversation({
+        workspaceUrl: WORKSPACE,
+        userId: 'U',
+        title: 'Actions',
+        agent: 'grok',
+        messageTools: { draft: false, send: false, actions },
+      });
+      store.putEntry({
+        conversationId: conversation.id,
+        kind: 'action',
+        ref: 'action:A1',
+        text: data.title,
+        data,
+      });
+      const shown = () =>
+        store.getEntry(conversation.id, 'action:A1')?.data as Record<
+          string,
+          unknown
+        >;
+      return { manager, store, conversationId: conversation.id, shown };
+    };
+    const stores = new WeakMap<object, ReturnType<typeof setup>['store']>();
+    const entriesOf = (
+      manager: ReturnType<typeof setup>['manager'],
+      conversationId: string
+    ) => stores.get(manager)!.listEntries(conversationId);
+    const waitFor = async (done: () => boolean) => {
+      for (let i = 0; i < 200 && !done(); i++) {
+        // eslint-disable-next-line no-await-in-loop
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+    };
+    let requests: { path: string; body: unknown }[];
+
+    beforeEach(() => {
+      requests = [];
+      jest.spyOn(global, 'fetch').mockImplementation(async (input, init) => {
+        const url = new URL(String(input));
+        requests.push({
+          path: url.pathname,
+          body: init?.body ? JSON.parse(String(init.body)) : undefined,
+        });
+        if (url.pathname.endsWith('/mcp')) {
+          return new Response(
+            JSON.stringify({
+              jsonrpc: '2.0',
+              id: 1,
+              result: { content: [{ type: 'text', text: '{"success":true}' }] },
+            }),
+            { headers: { 'content-type': 'application/json' } }
+          );
+        }
+        // Whoever was invited is a member from then on.
+        const invited = requests.some(({ path }) => path.endsWith('.invite'));
+        return new Response(
+          JSON.stringify({
+            success: true,
+            subscription: { t: 'p', name: 'desktop-agents' },
+            members: invited
+              ? [{ username: url.searchParams.get('filter') }]
+              : [],
+          })
+        );
+      });
+    });
+
+    afterEach(() => jest.restoreAllMocks());
+
+    it('runs a workspace action once, only after the user approves it', async () => {
+      const { manager, conversationId, shown } = ask(
+        action('post_teams_addMembers_by_teamId_members', { teamId: 'T1' })
+      );
+
+      const [, second] = await Promise.all([
+        manager.approveAction(conversationId, 'A1'),
+        manager
+          .approveAction(conversationId, 'A1')
+          .catch((error: Error) => error.message),
+      ]);
+
+      expect(second).toBe('This action already ran or was denied.');
+      expect(requests).toEqual([
+        {
+          path: '/api/v1/mcp',
+          body: expect.objectContaining({
+            method: 'tools/call',
+            params: {
+              name: 'post_teams_addMembers_by_teamId_members',
+              arguments: { teamId: 'T1' },
+            },
+          }),
+        },
+      ]);
+      expect(shown()).toMatchObject({ status: 'done', result: 'Done.' });
+    });
+
+    it('adds people to a group with the app invite after approval', async () => {
+      const { manager, conversationId, shown } = ask(
+        action('invite_to_room', { roomId: 'R1', usernames: ['ivan'] })
+      );
+
+      await manager.approveAction(conversationId, 'A1');
+
+      expect(requests.map(({ path }) => path)).toEqual([
+        '/api/v1/subscriptions.getOne',
+        '/api/v1/groups.members',
+        '/api/v1/groups.invite',
+        '/api/v1/groups.members',
+      ]);
+      expect(shown()).toMatchObject({
+        status: 'done',
+        result: 'Added @ivan to desktop-agents.',
+      });
+    });
+
+    it('runs nothing when the user denies the action', async () => {
+      const { manager, conversationId, shown } = ask(
+        action('invite_to_room', { roomId: 'R1', usernames: ['ivan'] })
+      );
+
+      await manager.denyAction(conversationId, 'A1');
+
+      expect(requests).toEqual([]);
+      expect(shown()).toMatchObject({ status: 'denied' });
+      await expect(manager.approveAction(conversationId, 'A1')).rejects.toThrow(
+        'already ran or was denied'
+      );
+    });
+
+    it('tells the agent the answer in a new turn after the click', async () => {
+      const { manager, conversationId, shown } = ask(
+        action('invite_to_room', { roomId: 'R1', usernames: ['ivan'] })
+      );
+
+      await manager.denyAction(conversationId, 'A1');
+      await waitFor(() => !manager.isAnswering(conversationId));
+
+      expect(shown()).toMatchObject({ status: 'denied', reported: true });
+      expect(
+        entriesOf(manager, conversationId)
+          .filter(({ kind }) => kind === 'user')
+          .map(({ text }) => text)
+      ).toEqual(['The user denied "Teams: add members". Nothing changed.']);
+    });
+
+    it('gives a late answer to the agent with the next message', async () => {
+      const { manager, conversationId, store } = ask(
+        action('invite_to_room', { roomId: 'R1', usernames: ['ivan'] })
+      );
+      store.putEntry({
+        conversationId,
+        kind: 'action',
+        ref: 'action:A1',
+        text: 'Teams: add members',
+        data: { ...action('x', {}), status: 'denied', reported: false },
+      });
+
+      await manager.prompt(conversationId, { text: 'echo-prompt' });
+      await manager.prompt(conversationId, { text: 'echo-prompt again' });
+
+      const answers = entriesOf(manager, conversationId)
+        .filter(({ kind }) => kind === 'agent')
+        .map(({ text }) => text);
+      expect(answers[0]).toContain(
+        'The user denied "Teams: add members". Nothing changed.'
+      );
+      expect(answers[1]).not.toContain('The user denied');
+    });
+
+    it('tells the agent about a click made during its turn when the turn ends', async () => {
+      const { manager, conversationId, shown, store } = ask(
+        action('invite_to_room', { roomId: 'R1', usernames: ['ivan'] })
+      );
+      const turn = manager.prompt(conversationId, { text: 'ask:Bash [x]' });
+      const question = () =>
+        store
+          .listEntries(conversationId)
+          .find(({ kind }) => kind === 'permission');
+      await waitFor(() => !!question());
+
+      await manager.denyAction(conversationId, 'A1');
+      expect(shown()).toMatchObject({ status: 'denied', reported: false });
+      await manager.respondToPermission(
+        conversationId,
+        question()!.ref!.replace(/^permission:/, ''),
+        'deny'
+      );
+      await turn;
+      await waitFor(() => !manager.isAnswering(conversationId));
+
+      expect(shown()).toMatchObject({ reported: true });
+      expect(
+        store
+          .listEntries(conversationId)
+          .filter(({ kind }) => kind === 'user')
+          .map(({ text }) => text)
+      ).toEqual([
+        'ask:Bash [x]',
+        'The user denied "Teams: add members". Nothing changed.',
+      ]);
+    });
+
+    it('keeps the result of a retry made during the turn that carried the failure', async () => {
+      const { manager, conversationId, shown, store } = ask({
+        ...action('invite_to_room', { roomId: 'R1', usernames: ['ivan'] }),
+        status: 'failed',
+        error: 'Not allowed',
+        reported: false,
+      } as never);
+      const turn = manager.prompt(conversationId, { text: 'ask:Bash [x]' });
+      const question = () =>
+        store
+          .listEntries(conversationId)
+          .find(({ kind }) => kind === 'permission');
+      await waitFor(() => !!question());
+
+      await manager.approveAction(conversationId, 'A1');
+      await manager.respondToPermission(
+        conversationId,
+        question()!.ref!.replace(/^permission:/, ''),
+        'deny'
+      );
+      await turn;
+      await waitFor(() => !manager.isAnswering(conversationId));
+
+      expect(shown()).toMatchObject({ status: 'done', reported: true });
+      await expect(manager.approveAction(conversationId, 'A1')).rejects.toThrow(
+        'already ran or was denied'
+      );
+      expect(
+        requests.filter(({ path }) => path.endsWith('.invite'))
+      ).toHaveLength(1);
+    });
+
+    it('keeps an answer for later when the turn that carried it failed', async () => {
+      const { manager, conversationId, shown, store } = ask({
+        ...action('invite_to_room', {}),
+        status: 'denied',
+        reported: false,
+      } as never);
+
+      await expect(
+        manager.prompt(conversationId, { text: 'fail-turn' })
+      ).rejects.toThrow();
+      await waitFor(() => !manager.isAnswering(conversationId));
+
+      expect(shown()).toMatchObject({ reported: false });
+      expect(
+        store.listEntries(conversationId).filter(({ kind }) => kind === 'user')
+      ).toHaveLength(1);
+    });
+
+    it('runs nothing when the user turned the group off after the card', async () => {
+      const { manager, conversationId, shown } = ask(
+        action('invite_to_room', { roomId: 'R1', usernames: ['ivan'] }),
+        ['personal']
+      );
+
+      await manager.approveAction(conversationId, 'A1');
+
+      expect(requests).toEqual([]);
+      expect(shown()).toMatchObject({
+        status: 'failed',
+        error: 'This kind of action is off in this conversation.',
+      });
+    });
+  });
+
   it('shows no question that the user stopped while its room was looked up', async () => {
     let name: (value: string) => void = () => undefined;
     let lookups = 0;
@@ -1708,7 +1996,7 @@ describe('createAgentManager', () => {
         workspaceUrl: WORKSPACE,
         title: agent,
         agent,
-        messageTools: { draft: false, send },
+        messageTools: { draft: false, send, actions: [] },
       }).id;
     const toolsOf = async (conversationId: string) => {
       await manager.prompt(conversationId, { text: 'gate-tools' });
@@ -1731,10 +2019,21 @@ describe('createAgentManager', () => {
       expect(await toolsOf(other)).not.toContain('send_message');
 
       // A session keeps the tools it started with, so the change starts it again.
-      await manager.setMessageTools(other, { draft: true, send: true });
+      await manager.setMessageTools(other, {
+        draft: true,
+        send: true,
+        actions: [],
+      });
       expect(await toolsOf(other)).toEqual(
         expect.arrayContaining(['save_draft', 'send_message'])
       );
+      expect(await toolsOf(other)).not.toContain('invite_to_room');
+      await manager.setMessageTools(other, {
+        draft: false,
+        send: false,
+        actions: ['membership'],
+      });
+      expect(await toolsOf(other)).toContain('invite_to_room');
     } finally {
       fetchSpy.mockRestore();
       await manager.closeAll();

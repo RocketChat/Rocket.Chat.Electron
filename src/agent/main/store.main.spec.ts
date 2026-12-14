@@ -356,6 +356,7 @@ describe('openAgentStore', () => {
       expect(store.getConversation('old')?.messageTools).toEqual({
         draft: false,
         send: false,
+        actions: [],
       });
       store.close();
     } finally {
@@ -377,19 +378,25 @@ describe('openAgentStore', () => {
         workspaceUrl: 'https://chat.example.com/',
         title: 'Sends',
         agent: 'claude',
-        messageTools: { draft: false, send: true },
+        messageTools: { draft: false, send: true, actions: [] },
       });
-      store.setMessageTools(plain.id, { draft: true, send: false });
+      store.setMessageTools(plain.id, {
+        draft: true,
+        send: false,
+        actions: [],
+      });
       store.close();
 
       const reopened = openAgentStore(file, now);
       expect(reopened.getConversation(plain.id)?.messageTools).toEqual({
         draft: true,
         send: false,
+        actions: [],
       });
       expect(reopened.getConversation(sends.id)?.messageTools).toEqual({
         draft: false,
         send: true,
+        actions: [],
       });
       reopened.close();
     } finally {

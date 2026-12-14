@@ -26,6 +26,7 @@ import type {
   AgentAboutUser,
   AgentAboutUserRooms,
   AgentSource,
+  AgentActionProposal,
   AgentProposal,
 } from '../common';
 import {
@@ -40,6 +41,14 @@ import {
   createAboutUserTools,
   usedSources,
 } from './aboutUser';
+import type { ProposeAction } from './actions';
+import {
+  INVITE_TOOL,
+  actionGroupOf,
+  actionTitleOf,
+  createActionTools,
+  inviteToRoom,
+} from './actions';
 import type { WorkspaceAuth } from './auth';
 import type { CodeFolder } from './codeFolders';
 import { resolveCodeFolders } from './codeFolders';
@@ -65,6 +74,7 @@ import {
   createMessageTools,
   newMessageId,
   resolveDestination,
+  roomNameOf,
   saveDraft,
   sendMessage,
 } from './messages';
@@ -483,6 +493,169 @@ export const createAgentManager = ({
       mode: 'replace',
     });
 
+  const putAction = (
+    conversationId: string,
+    actionId: string,
+    action: AgentActionProposal
+  ) =>
+    record(conversationId, {
+      kind: 'action',
+      ref: `action:${actionId}`,
+      text: action.title,
+      data: action,
+      mode: 'replace',
+    });
+
+  const outcomeOf = ({ status, title, result, error }: AgentActionProposal) => {
+    if (status === 'done')
+      return `The user approved "${title}". ${result ?? ''}`;
+    if (status === 'denied') {
+      return `The user denied "${title}". Nothing changed.`;
+    }
+    return `The user approved "${title}", but it failed: ${error ?? 'no reason given'}`;
+  };
+
+  /** The answers the agent has not been told yet, with their action IDs. */
+  const pendingOutcomes = (conversationId: string) =>
+    store.listEntries(conversationId).flatMap(({ kind, ref, data }) => {
+      const action = data as AgentActionProposal | undefined;
+      return kind === 'action' &&
+        action?.reported === false &&
+        ['done', 'denied', 'failed'].includes(action.status)
+        ? [{ actionId: (ref ?? '').replace(/^action:/, ''), action }]
+        : [];
+    });
+
+  const markReported = (
+    conversationId: string,
+    pending: ReturnType<typeof pendingOutcomes>,
+    reported: boolean
+  ) =>
+    pending.forEach(({ actionId, action }) => {
+      const current = store.getEntry(conversationId, `action:${actionId}`)
+        ?.data as AgentActionProposal | undefined;
+      // A retry since then gave a new answer, which the agent has not heard yet.
+      if (
+        !current ||
+        current.status !== action.status ||
+        current.result !== action.result ||
+        current.error !== action.error
+      ) {
+        return;
+      }
+      putAction(conversationId, actionId, { ...current, reported });
+    });
+
+  /** Tells the agent the user's answers in a new turn, unless it is still answering. */
+  const followUp = (conversationId: string) => {
+    const pending = pendingOutcomes(conversationId);
+    if (pending.length === 0 || turns.has(conversationId)) return;
+    markReported(conversationId, pending, true);
+    const outcomes = pending.map(({ action }) => outcomeOf(action)).join('\n');
+    // The user reads a line in their language; the agent reads the answers.
+    prompt(conversationId, {
+      text:
+        i18next.t('agent.action.followUp', { count: pending.length }) ||
+        outcomes,
+      added: { text: outcomes, shortText: outcomes },
+    }).catch(() => markReported(conversationId, pending, false));
+  };
+
+  /** Shows the user's answer on the card; the agent hears it now, or when its turn ends. */
+  const finishAction = (
+    conversationId: string,
+    actionId: string,
+    action: AgentActionProposal
+  ) => {
+    putAction(conversationId, actionId, { ...action, reported: false });
+    followUp(conversationId);
+  };
+
+  // An action names its room by one of these; the card shows the room's name instead.
+  const ROOM_KEYS = ['roomId', 'rid', 'roomName'];
+  const MAX_DETAIL = 300;
+  const detailOf = (value: unknown) => {
+    const plain = typeof value !== 'object' || value === null;
+    const text = Array.isArray(value)
+      ? value.map(String).join(', ')
+      : String(plain ? value : JSON.stringify(value));
+    return text.length > MAX_DETAIL ? `${text.slice(0, MAX_DETAIL)}…` : text;
+  };
+
+  /** Puts the action on a card; nothing reaches the workspace until the user approves it. */
+  const proposeActionIn =
+    (
+      conversationId: string,
+      credentials: () => Promise<WorkspaceCredentials>
+    ): ProposeAction =>
+    async ({ tool, args }) => {
+      const group =
+        tool === INVITE_TOOL.name ? 'membership' : actionGroupOf(tool);
+      if (!group) throw new Error(`Tool ${tool} is not available.`);
+      const roomId = [args.roomId, args.rid].find(
+        (value): value is string => typeof value === 'string' && value !== ''
+      );
+      const named =
+        typeof args.roomName === 'string' ? args.roomName : undefined;
+      const room = roomId
+        ? (await roomNameOf(await credentials(), roomId).catch(() => null)) ??
+          roomId
+        : named;
+      putAction(conversationId, randomUUID(), {
+        status: 'proposed',
+        tool,
+        args,
+        group,
+        title: actionTitleOf(tool),
+        ...(room && { room }),
+        details: Object.entries(args)
+          .filter(
+            ([key, value]) =>
+              !ROOM_KEYS.includes(key) && value !== undefined && value !== ''
+          )
+          .map(([label, value]) => ({ label, value: detailOf(value) })),
+        reported: false,
+      });
+      return 'Shown to the user on a card, and nothing changed yet. When the user approves or denies it, a new message tells you the result. Do not ask for the same action again.';
+    };
+
+  // Only the user approves or denies an action, once, with the account the conversation belongs to.
+  const actionOf = (conversationId: string, actionId: string) => {
+    const conversation = store.getConversation(conversationId);
+    const entry = store.getEntry(conversationId, `action:${actionId}`);
+    if (!conversation || entry?.kind !== 'action') {
+      throw new Error('This action is not in the conversation.');
+    }
+    const action = entry.data as AgentActionProposal;
+    if (action.status !== 'proposed' && action.status !== 'failed') {
+      throw new Error('This action already ran or was denied.');
+    }
+    return { conversation, action };
+  };
+
+  const runWorkspaceAction = async (
+    credentials: WorkspaceCredentials,
+    { tool, args }: AgentActionProposal
+  ) => {
+    if (tool === INVITE_TOOL.name) return inviteToRoom(credentials, args);
+    const response = await createCoreMcpUpstream(credentials)({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name: tool, arguments: args },
+    });
+    if (response?.error) throw new Error(response.error.message);
+    const result = response?.result as
+      | { content?: { text?: unknown }[]; isError?: boolean }
+      | undefined;
+    if (!result || result.isError) {
+      throw new Error(
+        String(result?.content?.[0]?.text ?? 'The workspace did not answer.')
+      );
+    }
+    return 'Done.';
+  };
+
   const putAboutUser = (
     conversationId: string,
     id: string,
@@ -639,6 +812,11 @@ export const createAgentManager = ({
         }
         return current;
       };
+      // Read at each call, so a group turned off stops at once. Every action waits for the
+      // user's approval on a card, so any agent can ask for one.
+      const actions = () =>
+        store.getConversation(conversationId)?.messageTools.actions ?? [];
+      const proposeAction = proposeActionIn(conversationId, checkAccount);
       workspaceGate = createGate({
         upstream: async (request) =>
           createCoreMcpUpstream({
@@ -660,9 +838,18 @@ export const createAgentManager = ({
               approved: false,
             })
           ),
+        actions,
+        proposeAction,
         localTools: withTools(
           withTools(
-            getLocalTools(conversation.workspaceUrl),
+            withTools(
+              getLocalTools(conversation.workspaceUrl),
+              createActionTools({
+                credentials: checkAccount,
+                actions,
+                propose: proposeAction,
+              })
+            ),
             createAboutUserTools((id, text, roomIds) =>
               putAboutUser(conversationId, id, {
                 status: 'proposed',
@@ -1274,35 +1461,62 @@ export const createAgentManager = ({
       if (error === START_STOPPED) return 'cancelled';
       throw error;
     }
-    return session.prompt(input, turnId);
+    // Answers the agent has not heard yet go with this prompt, once it reached the agent.
+    const pending = pendingOutcomes(conversationId);
+    const outcomes = pending.map(({ action }) => outcomeOf(action)).join('\n');
+    const note =
+      outcomes && `Your workspace actions since your last answer:\n${outcomes}`;
+    const result = await session.prompt(
+      note
+        ? {
+            ...input,
+            added: {
+              text: [input.added?.text, note].filter(Boolean).join('\n\n'),
+              shortText: [input.added?.shortText, note]
+                .filter(Boolean)
+                .join('\n\n'),
+            },
+          }
+        : input,
+      turnId
+    );
+    if (result !== 'refusal') markReported(conversationId, pending, true);
+    return result;
+  };
+
+  const prompt = async (
+    conversationId: string,
+    input: PromptInput,
+    options: { unattended?: boolean } = {}
+  ) => {
+    // Refuse an image Claude cannot read before the turn shows.
+    promptImages(input.images ?? []);
+    // A second turn would take over the updates of the one in progress.
+    if (turns.has(conversationId)) {
+      throw new Error('The agent is still answering in this conversation.');
+    }
+    turns.add(conversationId);
+    if (options.unattended) {
+      unattended.add(conversationId);
+      // The user's next message starts a session with their own setup.
+      retiring.add(conversationId);
+    }
+    let succeeded = false;
+    try {
+      const result = await runTurn(conversationId, input);
+      succeeded = true;
+      return result;
+    } finally {
+      turns.delete(conversationId);
+      unattended.delete(conversationId);
+      if (retiring.delete(conversationId)) await close(conversationId);
+      // A click during this turn waited for its end; after a failure it waits for the user.
+      if (succeeded && !options.unattended) followUp(conversationId);
+    }
   };
 
   return {
-    prompt: async (
-      conversationId: string,
-      input: PromptInput,
-      options: { unattended?: boolean } = {}
-    ) => {
-      // Refuse an image Claude cannot read before the turn shows.
-      promptImages(input.images ?? []);
-      // A second turn would take over the updates of the one in progress.
-      if (turns.has(conversationId)) {
-        throw new Error('The agent is still answering in this conversation.');
-      }
-      turns.add(conversationId);
-      if (options.unattended) {
-        unattended.add(conversationId);
-        // The user's next message starts a session with their own setup.
-        retiring.add(conversationId);
-      }
-      try {
-        return await runTurn(conversationId, input);
-      } finally {
-        turns.delete(conversationId);
-        unattended.delete(conversationId);
-        if (retiring.delete(conversationId)) await close(conversationId);
-      }
-    },
+    prompt,
     isAnswering: (conversationId: string) => turns.has(conversationId),
     /** The options for the picker, with the user's choices, before or during a session. */
     getConfig: currentConfig,
@@ -1418,6 +1632,45 @@ export const createAgentManager = ({
       });
     },
     /** Sends a proposed message, with the user's edits, once. */
+    /** Runs an action that the agent asked for, after the user approved it on its card. */
+    approveAction: async (conversationId: string, actionId: string) => {
+      const { conversation, action } = actionOf(conversationId, actionId);
+      // Written before the first wait, so a second click finds the action taken.
+      putAction(conversationId, actionId, {
+        ...action,
+        status: 'running',
+        error: undefined,
+      });
+      try {
+        if (!conversation.messageTools.actions.includes(action.group)) {
+          throw new Error('This kind of action is off in this conversation.');
+        }
+        const credentials = await getCredentials(conversation.workspaceUrl);
+        if (credentials.userId !== conversation.userId) {
+          throw new Error('This conversation belongs to another user.');
+        }
+        finishAction(conversationId, actionId, {
+          ...action,
+          status: 'done',
+          error: undefined,
+          result: await runWorkspaceAction(credentials, action),
+        });
+      } catch (error) {
+        finishAction(conversationId, actionId, {
+          ...action,
+          status: 'failed',
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    },
+    denyAction: async (conversationId: string, actionId: string) => {
+      const { action } = actionOf(conversationId, actionId);
+      finishAction(conversationId, actionId, {
+        ...action,
+        status: 'denied',
+        error: undefined,
+      });
+    },
     sendProposal: (conversationId: string, proposalId: string, text: string) =>
       actOnProposal(
         conversationId,

@@ -141,6 +141,7 @@ const draftOf = (
     | 'defaultRuntimeMode'
     | 'draftToolEnabled'
     | 'sendToolEnabled'
+    | 'actionGroupsEnabled'
   >,
   statuses: AgentProviderStatus[]
 ) => {
@@ -161,6 +162,7 @@ const draftOf = (
     messageTools: picked.messageTools ?? {
       draft: defaults.draftToolEnabled,
       send: defaults.sendToolEnabled,
+      actions: defaults.actionGroupsEnabled ?? [],
     },
   };
 };
@@ -214,6 +216,9 @@ export const AgentView = ({
   );
   const draftToolEnabled = useSelector(
     ({ agentSettings }: RootState) => agentSettings.draftToolEnabled
+  );
+  const actionGroupsEnabled = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.actionGroupsEnabled
   );
   const sendToolEnabled = useSelector(
     ({ agentSettings }: RootState) => agentSettings.sendToolEnabled
@@ -709,6 +714,7 @@ export const AgentView = ({
       defaultRuntimeMode,
       draftToolEnabled,
       sendToolEnabled,
+      actionGroupsEnabled,
     },
     providerStatuses
   );

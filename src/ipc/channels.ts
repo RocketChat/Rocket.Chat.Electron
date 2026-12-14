@@ -214,6 +214,9 @@ type ChannelToArgsMap = {
     roomId: string,
     text: string
   ) => void;
+  /** Runs a workspace action that the agent asked for; the card shows the result. */
+  'agent/approve-action': (conversationId: string, actionId: string) => void;
+  'agent/deny-action': (conversationId: string, actionId: string) => void;
   'agent/send-proposal': (
     conversationId: string,
     proposalId: string,

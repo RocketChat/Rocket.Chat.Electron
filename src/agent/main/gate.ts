@@ -2,8 +2,15 @@ import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import type { AgentSource, AgentWorkspaceRefusal, ParsedLink } from '../common';
+import type {
+  AgentActionGroup,
+  AgentSource,
+  AgentWorkspaceRefusal,
+  ParsedLink,
+} from '../common';
 import { parseWorkspaceLink } from '../common';
+import type { ProposeAction } from './actions';
+import { actionGroupOf } from './actions';
 import type { WorkspaceAuth } from './auth';
 import { authHeaders } from './auth';
 import type { AgentImage } from './images';
@@ -631,6 +638,8 @@ export const createGate = ({
   onSeenPeople,
   readImage,
   localTools,
+  actions = () => [],
+  proposeAction,
 }: {
   upstream: Upstream;
   workspaceUrl: string;
@@ -644,8 +653,21 @@ export const createGate = ({
   /** Loads a file that was uploaded to the workspace, as an image the agent can look at. */
   readImage?: (url: string) => Promise<AgentImage[]>;
   localTools?: LocalTools;
+  /** The groups of workspace actions the user allows, read at each list and call. */
+  actions?: () => AgentActionGroup[];
+  /** Puts an allowed action on a card; the action runs only when the user approves it. */
+  proposeAction?: ProposeAction;
 }): Gate => {
   const localNames = new Set(localTools?.tools.map(({ name }) => name));
+  const isAllowedAction = (name: unknown): name is string => {
+    const group = actionGroupOf(name);
+    // No action runs without a card for the user, so no card means no action.
+    return (
+      group !== undefined &&
+      proposeAction !== undefined &&
+      actions().includes(group)
+    );
+  };
   let nextId = 0;
   // The input schema of each upstream tool, from the last tools/list.
   let upstreamSchemas = new Map<string, Record<string, unknown>>();
@@ -1325,13 +1347,14 @@ export const createGate = ({
             // A split by room id can still name username as optional; the gate refuses that use.
             ...tools.filter(
               (tool) =>
-                isReadTool(tool.name) &&
-                !(
-                  DM_ROOM_READ.test(tool.name) &&
-                  (
-                    tool.inputSchema?.required as unknown[] | undefined
-                  )?.includes('username')
-                )
+                isAllowedAction(tool.name) ||
+                (isReadTool(tool.name) &&
+                  !(
+                    DM_ROOM_READ.test(tool.name) &&
+                    (
+                      tool.inputSchema?.required as unknown[] | undefined
+                    )?.includes('username')
+                  ))
             ),
           ],
         },
@@ -1370,6 +1393,31 @@ export const createGate = ({
           error: { code: INVALID_PARAMS, message: reason },
         };
       };
+      if (proposeAction && isAllowedAction(name)) {
+        onCall?.({ tool: name, allowed: true });
+        try {
+          return {
+            jsonrpc: '2.0',
+            id,
+            result: {
+              content: [
+                {
+                  type: 'text',
+                  text: await proposeAction({ tool: name, args }),
+                },
+              ],
+            },
+          };
+        } catch (error) {
+          return {
+            jsonrpc: '2.0',
+            id,
+            result: toolError(
+              error instanceof Error ? error.message : String(error)
+            ),
+          };
+        }
+      }
       if (!isReadTool(name)) {
         return refuse(
           `Tool ${String(name)} is not available: the desktop agent can only read the workspace.`

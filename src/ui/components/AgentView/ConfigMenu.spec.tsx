@@ -133,7 +133,7 @@ const openMenu = (
       onChange={onChange}
       runtimeMode='approval-required'
       onRuntimeModeChange={onRuntimeModeChange}
-      messageTools={{ draft: false, send: false }}
+      messageTools={{ draft: false, send: false, actions: [] }}
       onMessageToolsChange={onMessageToolsChange}
       disabled={false}
       {...props}
@@ -484,7 +484,7 @@ describe('ConfigMenu footer', () => {
         onChange={jest.fn()}
         runtimeMode='approval-required'
         onRuntimeModeChange={jest.fn()}
-        messageTools={{ draft: false, send: false }}
+        messageTools={{ draft: false, send: false, actions: [] }}
         onMessageToolsChange={jest.fn()}
         disabled={false}
       />
@@ -546,15 +546,15 @@ describe('ConfigMenu footer', () => {
     );
 
     expect(onMessageToolsChange.mock.calls).toEqual([
-      [{ draft: false, send: true }],
-      [{ draft: true, send: false }],
+      [{ draft: false, send: true, actions: [] }],
+      [{ draft: true, send: false, actions: [] }],
     ]);
     expect(store.getState().agentSettings.sendToolEnabled).toBe(false);
     expect(store.getState().agentSettings.draftToolEnabled).toBe(false);
   });
 
   it('shows the message tools of the conversation', () => {
-    openMenu({ messageTools: { draft: true, send: true } });
+    openMenu({ messageTools: { draft: true, send: true, actions: [] } });
     fireEvent.click(
       screen.getByRole('button', {
         name: 'agent.runtimeMode.approval-required.label',
@@ -572,7 +572,7 @@ describe('ConfigMenu footer', () => {
     const { onMessageToolsChange } = openMenu({
       provider: 'grok',
       runtimeMode: 'auto',
-      messageTools: { draft: false, send: true },
+      messageTools: { draft: false, send: true, actions: [] },
     });
     fireEvent.click(
       screen.getByRole('button', { name: 'agent.runtimeMode.auto.label' })

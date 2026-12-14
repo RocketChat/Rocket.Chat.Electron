@@ -137,7 +137,7 @@ const conversation = (id: string, workspaceUrl: string): AgentConversation => ({
   title: id,
   agent: 'claude',
   runtimeMode: 'approval-required',
-  messageTools: { draft: false, send: false },
+  messageTools: { draft: false, send: false, actions: [] },
   model: null,
   pinnedAt: null,
   place: null,
@@ -779,7 +779,7 @@ describe('AgentView agent', () => {
       'hello',
       'claude',
       'approval-required',
-      { draft: false, send: true }
+      { draft: false, send: true, actions: [] }
     );
   });
 
@@ -817,7 +817,7 @@ describe('AgentView agent', () => {
       'hello',
       'grok',
       'approval-required',
-      { draft: false, send: false }
+      { draft: false, send: false, actions: [] }
     );
     expect(invoke).toHaveBeenCalledWith('agent/get-config', 'grok');
   });

@@ -18,6 +18,7 @@ import type {
   AgentRuntimeMode,
 } from '../../../agent/common';
 import {
+  AGENT_ACTION_GROUPS,
   ASKS_BEFORE_TOOLS,
   PROVIDER_RUNTIME_MODES,
 } from '../../../agent/common';
@@ -184,6 +185,36 @@ export const RuntimeModeMenu = ({
                     })
                   }
                 />
+              </Box>
+              <OptionDivider />
+              <Box
+                role='group'
+                aria-label={t('agent.runtimeMode.actions.title')}
+                style={{ width: 'min(320px, 90vw)' }}
+              >
+                <OptionTitle>
+                  {t('agent.runtimeMode.actions.title')}
+                </OptionTitle>
+                {AGENT_ACTION_GROUPS.map((group) => (
+                  <MessageToolSwitch
+                    key={group}
+                    label={t(`agent.runtimeMode.actions.${group}.label`)}
+                    description={t(
+                      `agent.runtimeMode.actions.${group}.description`
+                    )}
+                    checked={messageTools.actions.includes(group)}
+                    onToggle={() =>
+                      onMessageToolsChange({
+                        ...messageTools,
+                        actions: messageTools.actions.includes(group)
+                          ? messageTools.actions.filter(
+                              (item) => item !== group
+                            )
+                          : [...messageTools.actions, group],
+                      })
+                    }
+                  />
+                ))}
               </Box>
             </Dropdown>
           </PanelLayer>

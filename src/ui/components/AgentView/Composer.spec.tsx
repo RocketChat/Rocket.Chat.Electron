@@ -73,7 +73,7 @@ const renderComposer = (
     onProviderChange: jest.fn(),
     runtimeMode: 'approval-required' as const,
     onRuntimeModeChange: jest.fn(),
-    messageTools: { draft: false, send: false },
+    messageTools: { draft: false, send: false, actions: [] },
     onMessageToolsChange: jest.fn(),
     configs: { claude: [], codex: [], grok: [], opencode: [] },
     onConfigChange: jest.fn(),
@@ -150,7 +150,7 @@ describe('Composer sending', () => {
 describe('Composer message tools', () => {
   it('shows the highest message tool on the model button', () => {
     const { rerender } = renderComposer('', jest.fn(), 'claude', {
-      messageTools: { draft: true, send: true },
+      messageTools: { draft: true, send: true, actions: [] },
     });
     const sendIcon = screen.getByRole('img', {
       name: 'agent.runtimeMode.messages.send.label',
@@ -165,7 +165,7 @@ describe('Composer message tools', () => {
       })
     ).toBeNull();
 
-    rerender({ messageTools: { draft: true, send: false } });
+    rerender({ messageTools: { draft: true, send: false, actions: [] } });
     expect(
       screen.getByRole('img', {
         name: 'agent.runtimeMode.messages.draft.label',
@@ -175,7 +175,7 @@ describe('Composer message tools', () => {
 
   it('shows no send tool for an agent that never asks first', () => {
     renderComposer('', jest.fn(), 'grok', {
-      messageTools: { draft: false, send: true },
+      messageTools: { draft: false, send: true, actions: [] },
     });
     expect(
       screen.queryByRole('img', {

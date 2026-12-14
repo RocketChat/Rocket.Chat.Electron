@@ -20,6 +20,7 @@ import type {
   AgentSettings,
 } from '../../agent/common';
 import {
+  AGENT_ACTION_GROUPS,
   AGENT_PROVIDERS,
   AGENT_PROVIDER_NAMES,
   AGENT_RUNTIME_MODES,
@@ -105,6 +106,7 @@ export const AgentSection = () => {
   const suggestRepliesId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
+  const actionGroupsId = useId();
   const { statuses, checking, checks, checkAgain } = useProviderStatuses(
     settings.providers
   );
@@ -238,6 +240,27 @@ export const AgentSection = () => {
             change({ sendToolEnabled: event.currentTarget.checked })
           }
         />
+        {AGENT_ACTION_GROUPS.map((group) => {
+          const groups = settings.actionGroupsEnabled ?? [];
+          return (
+            <ToggleField
+              key={group}
+              id={`${actionGroupsId}-${group}`}
+              label={t('settings.options.agentActionGroup.title', {
+                group: t(`agent.runtimeMode.actions.${group}.label`),
+              })}
+              description={t(`agent.runtimeMode.actions.${group}.description`)}
+              checked={groups.includes(group)}
+              onChange={(event) =>
+                change({
+                  actionGroupsEnabled: event.currentTarget.checked
+                    ? [...groups.filter((item) => item !== group), group]
+                    : groups.filter((item) => item !== group),
+                })
+              }
+            />
+          );
+        })}
         <SettingField
           htmlFor={aboutUserId}
           label={t('settings.options.agentAboutUser.title')}

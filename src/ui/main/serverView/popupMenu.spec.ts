@@ -94,7 +94,7 @@ describe('createPopupMenuForServerView', () => {
 
   it.each([
     [true, 'https://127.0.0.1/avatar/user'],
-    [false, 'blob:https://example.test/image'],
+    [false, 'blob:https://127.0.0.1/image'],
   ] as const)('omits the viewer with autoplay=%s for %s', (enabled, srcURL) => {
     mockAnimatedImagesEnabled = enabled;
     const menu = createPopupMenuForServerView(

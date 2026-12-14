@@ -17,7 +17,7 @@ const source = () => ({
   setImageAnimationPolicy: jest.fn(),
   once: jest.fn(),
   session: {},
-  getURL: () => 'https://chat.example/channel/general',
+  getURL: () => 'https://127.0.0.1/channel/general',
 });
 
 beforeEach(() => jest.clearAllMocks());
@@ -48,7 +48,7 @@ it.each([
   'file:///etc/passwd',
   'javascript:alert(1)',
   'data:text/html,test',
-  'blob:https://chat.example/id',
+  'blob:https://127.0.0.1/id',
   'invalid',
 ])('rejects unsafe or unsupported viewer URL %s', (url) => {
   expect(canViewImageAnimation(url)).toBe(false);
@@ -65,7 +65,7 @@ it('plays an image in the workspace session with scripts and navigation disabled
   (BrowserWindow as unknown as jest.Mock).mockImplementation(() => viewer);
   viewImageAnimation(
     contents as unknown as WebContents,
-    'https://chat.example/avatar/user'
+    'https://127.0.0.1/avatar/user'
   );
   expect(BrowserWindow).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -79,12 +79,9 @@ it('plays an image in the workspace session with scripts and navigation disabled
       }),
     })
   );
-  expect(viewer.loadURL).toHaveBeenCalledWith(
-    'https://chat.example/avatar/user',
-    {
-      httpReferrer: contents.getURL(),
-    }
-  );
+  expect(viewer.loadURL).toHaveBeenCalledWith('https://127.0.0.1/avatar/user', {
+    httpReferrer: contents.getURL(),
+  });
   expect(viewer.webContents.setWindowOpenHandler.mock.calls[0][0]()).toEqual({
     action: 'deny',
   });
@@ -94,7 +91,7 @@ it('plays an image in the workspace session with scripts and navigation disabled
   expect(event.preventDefault).toHaveBeenCalledTimes(1);
   handlers['will-redirect'](event, 'file:///etc/passwd');
   expect(event.preventDefault).toHaveBeenCalledTimes(2);
-  handlers['will-redirect'](event, 'https://chat.example/redirected-image');
+  handlers['will-redirect'](event, 'https://127.0.0.1/redirected-image');
   expect(event.preventDefault).toHaveBeenCalledTimes(2);
 });
 
@@ -103,7 +100,7 @@ it('does not open a viewer after the source workspace is destroyed', () => {
   contents.isDestroyed.mockReturnValue(true);
   viewImageAnimation(
     contents as unknown as WebContents,
-    'https://chat.example/image.gif'
+    'https://127.0.0.1/image.gif'
   );
   expect(BrowserWindow).not.toHaveBeenCalled();
 });
@@ -118,7 +115,7 @@ it('closes the viewer if loading the image fails', async () => {
   (BrowserWindow as unknown as jest.Mock).mockImplementation(() => viewer);
   viewImageAnimation(
     source() as unknown as WebContents,
-    'https://chat.example/image.gif'
+    'https://127.0.0.1/image.gif'
   );
   await Promise.resolve();
   expect(viewer.close).toHaveBeenCalledTimes(1);

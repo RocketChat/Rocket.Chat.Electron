@@ -142,7 +142,7 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
 
     case SIDE_BAR_SERVERS_SORTED: {
       const urls = action.payload;
-      return state.sort(
+      return [...state].sort(
         ({ url: a }, { url: b }) => urls.indexOf(a) - urls.indexOf(b)
       );
     }

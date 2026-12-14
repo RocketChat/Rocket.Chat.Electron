@@ -1,4 +1,5 @@
 import {
+  Box,
   Button,
   ButtonGroup,
   Callout,
@@ -157,52 +158,58 @@ export const AddServerView = () => {
   return (
     <Wrapper>
       {isOnLine ? (
-        <Tile
+        <Box
           is='form'
           width='x368'
           maxWidth='100%'
-          padding='x24'
           method='/'
           onSubmit={handleFormSubmit}
         >
-          <Margins block='x16'>
-            <RocketChatLogo />
-          </Margins>
-          <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor={inputId}>{t('landing.inputUrl')}</FieldLabel>
-              <FieldRow>
-                <TextInput
-                  ref={inputRef as React.Ref<HTMLInputElement>}
-                  id={inputId}
-                  placeholder={defaultServerUrl.href}
-                  error={errorMessage ?? undefined}
-                  value={input}
-                  dir='auto'
-                  onChange={handleInputChange}
-                />
-              </FieldRow>
-              <FieldError>{errorMessage}</FieldError>
-            </Field>
+          <Tile flush>
+            <Box padding='x24'>
+              <Margins block='x16'>
+                <RocketChatLogo />
+              </Margins>
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor={inputId}>
+                    {t('landing.inputUrl')}
+                  </FieldLabel>
+                  <FieldRow>
+                    <TextInput
+                      ref={inputRef as React.Ref<HTMLInputElement>}
+                      id={inputId}
+                      placeholder={defaultServerUrl.href}
+                      error={errorMessage ?? undefined}
+                      value={input}
+                      dir='auto'
+                      onChange={handleInputChange}
+                    />
+                  </FieldRow>
+                  <FieldError>{errorMessage}</FieldError>
+                </Field>
 
-            <ButtonGroup align='center'>
-              <Button
-                type='submit'
-                primary
-                disabled={validationState !== 'idle'}
-              >
-                {(validationState === 'idle' && t('landing.connect')) ||
-                  (validationState === 'validating' &&
-                    t('landing.validating')) ||
-                  (validationState === 'invalid' && t('landing.invalidUrl'))}
-              </Button>
-            </ButtonGroup>
-          </FieldGroup>
-        </Tile>
+                <ButtonGroup align='center'>
+                  <Button
+                    type='submit'
+                    variant='primary'
+                    disabled={validationState !== 'idle'}
+                  >
+                    {(validationState === 'idle' && t('landing.connect')) ||
+                      (validationState === 'validating' &&
+                        t('landing.validating')) ||
+                      (validationState === 'invalid' &&
+                        t('landing.invalidUrl'))}
+                  </Button>
+                </ButtonGroup>
+              </FieldGroup>
+            </Box>
+          </Tile>
+        </Box>
       ) : (
-        <Callout type='warning' width='x368' maxWidth='100%'>
-          {t('error.offline')}
-        </Callout>
+        <Box width='x368' maxWidth='100%'>
+          <Callout type='warning'>{t('error.offline')}</Callout>
+        </Box>
       )}
     </Wrapper>
   );

@@ -204,5 +204,8 @@
     "copied": "Copiato",
     "showDetails": "Mostra dettagli",
     "hideDetails": "Nascondi dettagli"
+  },
+  "notifications": {
+    "reply": "Rispondi"
   }
 }

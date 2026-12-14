@@ -61,7 +61,7 @@ export const ServerItem = ({
         justifyContent='center'
         width='x36'
         height='x36'
-        borderRadius='x4'
+        borderRadius='medium'
         overflow='hidden'
         flexShrink={0}
       >
@@ -76,7 +76,7 @@ export const ServerItem = ({
             height='x36'
             color='white'
             fontScale='p2b'
-            borderRadius='x4'
+            borderRadius='medium'
             style={{ backgroundColor: 'var(--rcx-color-neutral-400, #9ea2a8)' }}
           >
             {initials}

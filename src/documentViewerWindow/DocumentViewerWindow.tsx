@@ -119,7 +119,7 @@ export const DocumentViewerWindow = ({
             <>
               {isMarkdown && (
                 <IconButton
-                  small
+                  size='small'
                   icon={isRaw ? 'eye' : 'code'}
                   title={
                     isRaw
@@ -136,7 +136,7 @@ export const DocumentViewerWindow = ({
                 />
               )}
               <IconButton
-                small
+                size='small'
                 icon='download'
                 title={t('documentViewer.download')}
                 aria-label={t('documentViewer.download')}
@@ -176,7 +176,7 @@ export const DocumentViewerWindow = ({
               type='danger'
               actions={
                 <IconButton
-                  small
+                  size='small'
                   icon='cross'
                   title={t('documentViewer.dismissError')}
                   aria-label={t('documentViewer.dismissError')}

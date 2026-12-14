@@ -151,5 +151,8 @@
     "copied": "Kopiert",
     "showDetails": "Vis detaljar",
     "hideDetails": "Skjul detaljar"
+  },
+  "notifications": {
+    "reply": "Svar"
   }
 }

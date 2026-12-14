@@ -23,7 +23,6 @@ import {
   APP_MACHINE_THEME_SET,
   APP_MAIN_WINDOW_TITLE_SET,
 } from '../../app/actions';
-import { setupRootWindowReload } from '../../app/main/dev';
 import { loggers } from '../../logging/scopes';
 import { select, watch, listen, dispatchLocal, dispatch } from '../../store';
 import type { RootState } from '../../store/rootReducer';
@@ -712,10 +711,6 @@ export const showRootWindow = async (): Promise<void> => {
   });
 
   browserWindow.loadFile(getRootWindowIndexPath());
-
-  if (process.env.NODE_ENV === 'development') {
-    setupRootWindowReload(browserWindow.webContents);
-  }
 
   return new Promise((resolve) => {
     browserWindow.once('ready-to-show', () => {

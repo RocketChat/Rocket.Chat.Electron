@@ -27,7 +27,6 @@ jest.mock('../../store', () => ({
   dispatch: jest.fn(),
 }));
 
-jest.mock('../../app/main/dev', () => ({ setupRootWindowReload: jest.fn() }));
 jest.mock('./icons', () => ({ getTrayIconPath: jest.fn() }));
 jest.mock('../../utils/browserLauncher', () => ({
   openExternal: jest.fn(),

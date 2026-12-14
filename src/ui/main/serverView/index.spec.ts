@@ -29,10 +29,6 @@ jest.mock('electron', () => ({
   webContents: { fromId: jest.fn() },
 }));
 
-jest.mock('../../../app/main/dev', () => ({
-  setupPreloadReload: jest.fn(),
-}));
-
 jest.mock('../../../ipc/main', () => ({
   handle: jest.fn(),
 }));

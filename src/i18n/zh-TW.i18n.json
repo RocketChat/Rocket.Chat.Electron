@@ -385,5 +385,8 @@
     "exceptionExpires": "到期：{{date}}",
     "moreExceptions": "... 以及另外 {{count}} 個",
     "noExceptions": "未設定版本例外"
+  },
+  "notifications": {
+    "reply": "回覆"
   }
 }

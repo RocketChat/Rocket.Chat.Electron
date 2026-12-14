@@ -161,7 +161,7 @@ export const CheckForUpdates = (props: CheckForUpdatesProps) => {
     >
       <Box display='flex' alignItems='center' paddingBlockStart='x8'>
         <Button
-          primary
+          variant='primary'
           type='button'
           disabled={isCheckingForUpdates}
           onClick={handleCheckClick}

@@ -56,8 +56,10 @@ irreversible step (merge, tag push, release publish) explicitly.
   previous release tag must have a translation, with every plural form, in
   each loaded locale. A missing plural form of an older key blocks too.
   Only the release owner can approve `--allow-missing-translations`.
-- Monitor CI in the background (`run_in_background` Bash or a subagent).
-  NEVER block the session with foreground polling.
+- Monitor CI in the background, so the session stays free while CI runs. Use
+  the `pr-watch` skill for a PR, because it reports a check that stalls. Give
+  every other wait a deadline. Never use `gh run watch` or
+  `gh pr checks --watch` without a limit: both wait forever on a hung job.
 - Create tags with `yarn release:tag` (`scripts/release-tag.ts`).
   NEVER use a bare `git tag` push. The script is channel-aware. Before it
   tags, it checks that HEAD is an ancestor of the allowed ref for the tag's
@@ -96,14 +98,12 @@ irreversible step (merge, tag push, release publish) explicitly.
 
 ## Phase 1 — Release notes draft
 
-1. Map each shipped commit to its PR (`(#NNNN)` suffix) and pull the titles:
-   `gh pr view NNNN --json title,labels`.
-2. Draft the notes in these groups: 🐛 Fixes / ✨ Improvements / 🔧 Internal.
-   Use straightforward language. Say what changed and why. Invent no metrics.
-3. **Apply the customer-facing framing rule**: describe a partial-scope fix
-   as "hardening" or "did not cover path X". Never write "was broken" or
-   "regression".
-4. Show the draft to the user. Phase 5 applies the notes to the GitHub
+1. Write the notes with the `release-notes` skill
+   (`.claude/skills/release-notes/SKILL.md`). It owns the range, the groups,
+   the wording and the coverage check.
+   For a patch, also include the fixes from Phase 0 that are still only on
+   `dev`, because the range of the release branch does not show them yet.
+2. Show the draft to the user. Phase 5 applies the notes to the GitHub
    release.
 
 ## Phase 2 — Bump branch & PR
@@ -295,8 +295,12 @@ reads a real TTY. See `docs/release-process.md` for the full guard table.
    `gh run view <run-id> --json status,conclusion,jobs`. The workflow has a
    `prepare` job and seven build jobs (`windows-nsis`, `windows-msi`,
    `windows-appx`, `macos-dmg`, `macos-mas`, `linux-appimage`, `linux-snap`).
-   The full matrix typically takes 40–90 min. The macOS jobs are usually last
-   (notarization).
+   The build work takes 14–18 min. `macos-mas` is the slowest job in every
+   run (signing and notarization). The wall time is 15–21 min when runners
+   are free. Runner queue time can add up to ~50 min, on any OS. Measured on
+   the ten tag runs from 4.18.0-alpha.5 to 4.19.0-alpha.2 (Oct 2026): wall
+   time 15–64 min, longest queue 52 min. A job in `queued` status waits for a
+   runner and is not stuck.
 2. On failure, run `gh run view <run-id> --log-failed`. Report the verbatim
    error and the job that broke. Known trap (`docs/build-and-packaging.md`,
    "Packaging"): Windows signing is two-phase Google Cloud KMS. MSI failures often
@@ -304,7 +308,11 @@ reads a real TTY. See `docs/release-process.md` for the full guard table.
 3. You can sometimes re-run a single failed job:
    `gh run rerun <run-id> --failed`. Ask the user first.
 4. Do not report progress on every poll. Report only completion, failure, or
-   a stall (>2h).
+   a stall. A stall is a job that is `in_progress` for more than twice its time
+   in the last release run. Measure from its `startedAt`, so that queue time
+   does not count. Read the step that runs, and report the stall at once. A
+   macOS notarize step can wait for Apple (see "Failure modes"). For another
+   step, ask the user to approve a cancel and a rerun of that job.
 
 ## Phase 4b — Re-tag an unpublished release
 
@@ -374,7 +382,24 @@ lands on `dev` first. NEVER back-merge `master` into `dev`.
 
    (4.15.1 reference: 27 assets total.)
 
+   Then check that clients can download each file. A file can have the right
+   name, size and digest and still not download in full. This happened to the
+   macOS zip of the 4.20.0 draft. The script reads about 3 GB, so run it in
+   the background:
+
+   ```sh
+   .claude/skills/ship-release/check-release-assets.py <version>
+   ```
+
+   Every file must pass before the publish gate. For a `FAILED` file, ask the
+   user to approve a rerun of the job that built it. The command is
+   `gh run rerun --job <job-id>`. Then run the script again.
+
 3. Apply the Phase 1 release notes: `gh release edit <version> --notes-file <file>`.
+   Do this after the last build job rerun, because a rerun can empty the notes.
+   Read the notes of the draft again before the publish gate.
+   Before you apply them, run the coverage check of the `release-notes` skill
+   again with the final tag as `TO`, and correct the notes if it finds a gap.
 4. For alphas, mark the release as prerelease
    (`gh release edit <version> --prerelease`) **while it is still a draft**.
    Do this before the publish gate and never after, so that stable clients

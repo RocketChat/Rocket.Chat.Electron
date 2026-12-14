@@ -184,7 +184,7 @@ const ErrorView = ({
 
               {!isReloading && (
                 <ButtonGroup align='center'>
-                  <Button primary onClick={handleReloadButtonClick}>
+                  <Button variant='primary' onClick={handleReloadButtonClick}>
                     <StableLabel
                       label={`${t('loadingError.reload')} (${counter})`}
                       alternatives={[
@@ -193,7 +193,7 @@ const ErrorView = ({
                     />
                   </Button>
                   {details && (
-                    <Button secondary onClick={handleCopyButtonClick}>
+                    <Button variant='secondary' onClick={handleCopyButtonClick}>
                       <StableLabel
                         label={
                           isCopied
@@ -209,7 +209,7 @@ const ErrorView = ({
                   )}
                   {details && (
                     <Button
-                      secondary
+                      variant='secondary'
                       aria-expanded={isDetailsVisible}
                       onClick={handleDetailsButtonClick}
                     >
@@ -233,14 +233,14 @@ const ErrorView = ({
                 <Margins block='x16'>
                   <Box
                     is='pre'
-                    bg='light'
+                    backgroundColor='light'
                     color='default'
                     fontFamily='mono'
                     fontScale='c1'
-                    p={16}
-                    borderRadius={4}
+                    padding={16}
+                    borderRadius='medium'
                     maxWidth='x640'
-                    mi='auto'
+                    marginInline='auto'
                     overflow='auto'
                     textAlign='left'
                     style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}

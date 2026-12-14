@@ -155,5 +155,8 @@
     "copied": "تم النسخ",
     "showDetails": "إظهار التفاصيل",
     "hideDetails": "إخفاء التفاصيل"
+  },
+  "notifications": {
+    "reply": "رد"
   }
 }

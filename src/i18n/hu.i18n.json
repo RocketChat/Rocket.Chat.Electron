@@ -780,5 +780,8 @@
     "exceptionExpires": "Lejár: {{date}}",
     "moreExceptions": "... és még {{count}}",
     "noExceptions": "Nincsenek beállított verziókivételek"
+  },
+  "notifications": {
+    "reply": "Válasz"
   }
 }

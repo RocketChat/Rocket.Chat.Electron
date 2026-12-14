@@ -136,7 +136,7 @@ export const UiPreviewHistoryItem = ({
       display='flex'
       alignItems='center'
       justifyContent='space-between'
-      mbe={12}
+      marginBlockEnd={12}
       aria-label={entry.label}
       role='group'
     >
@@ -146,7 +146,7 @@ export const UiPreviewHistoryItem = ({
             {entry.label}
           </Box>
           {pullRequest && (
-            <Box flexShrink={0} mis={8}>
+            <Box flexShrink={0} marginInlineStart={8}>
               <Tag variant={pullRequestTagVariants[pullRequest.state]}>
                 {t(
                   `settings.options.uiPreview.pullRequestState.${pullRequest.state}`
@@ -155,7 +155,12 @@ export const UiPreviewHistoryItem = ({
             </Box>
           )}
           {details && (
-            <Box fontScale='c1' color='hint' flexShrink={0} mis={8}>
+            <Box
+              fontScale='c1'
+              color='hint'
+              flexShrink={0}
+              marginInlineStart={8}
+            >
               {details}
             </Box>
           )}
@@ -181,9 +186,15 @@ export const UiPreviewHistoryItem = ({
           </Box>
         )}
       </Box>
-      <Box display='flex' alignItems='center' flexShrink={0} mis={8}>
+      <Box
+        display='flex'
+        alignItems='center'
+        flexShrink={0}
+        gap='x4'
+        marginInlineStart={8}
+      >
         <Button
-          small
+          size='small'
           loading={busy === 'apply'}
           disabled={busy !== null}
           onClick={handleApply}
@@ -191,8 +202,7 @@ export const UiPreviewHistoryItem = ({
           {t('settings.options.uiPreview.apply')}
         </Button>
         <IconButton
-          small
-          mis={4}
+          size='small'
           icon='refresh'
           title={t('settings.options.uiPreview.refresh')}
           aria-label={t('settings.options.uiPreview.refresh')}
@@ -200,8 +210,7 @@ export const UiPreviewHistoryItem = ({
           onClick={handleRefresh}
         />
         <IconButton
-          small
-          mis={4}
+          size='small'
           icon='trash'
           title={t('settings.options.uiPreview.remove')}
           aria-label={t('settings.options.uiPreview.remove')}

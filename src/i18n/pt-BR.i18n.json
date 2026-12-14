@@ -950,6 +950,7 @@
       "denied": "Recusado. Nada mudou.",
       "failed": "Falhou: {{error}}",
       "followUp_one": "Respondi ao cartão de ação.",
+      "followUp_many": "Respondi a {{count}} de cartões de ação.",
       "followUp_other": "Respondi a {{count}} cartões de ação.",
       "titles": {
         "invite_to_room": "Adicionar pessoas à sala"

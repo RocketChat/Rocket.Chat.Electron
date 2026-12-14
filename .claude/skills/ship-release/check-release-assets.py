@@ -5,7 +5,7 @@ GitHub can list a file as "uploaded", with the right size and digest, while
 its download stops partway. The list of names cannot show that.
 
 For each file: the SHA-256 of the full download must match the digest that
-GitHub reports. For each update feed (latest*.yml): the version must be the
+GitHub reports. For each update feed (every .yml file): the version must be the
 release version, and each file that it names must exist with the same sha512.
 
 Works on a draft. Downloads about 3 GB, one file at a time, and keeps none.
@@ -99,7 +99,7 @@ def main():
                 if f"sha256:{sha256}" != asset["digest"]:
                     raise RuntimeError("SHA-256 does not match the digest")
                 sha512[name] = sha512_value
-                if re.fullmatch(r"latest.*\.yml", name):
+                if name.endswith(".yml"):
                     feeds[name] = text
                 print(f"OK      {name}", flush=True)
             except RuntimeError as e:

@@ -87,12 +87,13 @@ run ID and the job ID.
 1. Read the step that runs:
    `gh api repos/{owner}/{repo}/actions/jobs/<job-id> --jq '.steps[] | select(.status == "in_progress") | .name'`.
    A `pending` step has not started, so it is not the cause.
-2. Offer to cancel the run and rerun it. After the user agrees, run
-   `gh run cancel <run-id>`. If the run is still open after one minute, run
+2. Offer to cancel the run and rerun it. After the user agrees, stop the
+   monitor first. Otherwise it reports your own cancel as a failure, or exits
+   before it sees the rerun.
+3. Run `gh run cancel <run-id>`. If the run is still open after one minute, run
    `gh api -X POST repos/{owner}/{repo}/actions/runs/<run-id>/force-cancel`.
-3. When the run is `completed`, run `gh run rerun <run-id> --failed`. If
-   the monitor already printed `DONE`, arm one new monitor. Otherwise the same
-   monitor follows the rerun.
+4. When the run is `completed`, run `gh run rerun <run-id> --failed`. When the
+   run is `in_progress` or `queued` again, arm one new monitor.
 
 ### 6. Timeout
 

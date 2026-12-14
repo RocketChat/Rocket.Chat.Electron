@@ -1027,6 +1027,7 @@ describe('createAgentManager', () => {
     const ask = (data: ReturnType<typeof action>) => {
       const { store, manager } = setup();
       stores.set(manager, store);
+      managers.push(manager);
       const conversation = store.createConversation({
         workspaceUrl: WORKSPACE,
         userId: 'U',
@@ -1050,6 +1051,8 @@ describe('createAgentManager', () => {
       return { manager, store, conversationId: conversation.id, shown };
     };
     const stores = new WeakMap<object, ReturnType<typeof setup>['store']>();
+    // A follow-up turn starts an agent process, which Windows lets hold the test folder.
+    let managers: ReturnType<typeof setup>['manager'][] = [];
     const entriesOf = (
       manager: ReturnType<typeof setup>['manager'],
       conversationId: string
@@ -1094,7 +1097,11 @@ describe('createAgentManager', () => {
       });
     });
 
-    afterEach(() => jest.restoreAllMocks());
+    afterEach(async () => {
+      await Promise.all(managers.map((manager) => manager.closeAll()));
+      managers = [];
+      jest.restoreAllMocks();
+    });
 
     it('runs a workspace action once, only after the user approves it', async () => {
       const { manager, conversationId, shown } = ask(

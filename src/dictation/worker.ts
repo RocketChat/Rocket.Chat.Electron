@@ -1,3 +1,5 @@
+import { join } from 'path';
+
 import type { TranscribeModel } from 'transcribe-cpp';
 
 import type { WorkerReply, WorkerRequest } from './protocol';
@@ -9,7 +11,18 @@ const loadModel = async (path: string): Promise<TranscribeModel> => {
   if (model?.path === path) return model.instance;
   model?.instance.dispose();
   model = undefined;
-  const { TranscribeModel: Model } = await import('transcribe-cpp');
+  const { TranscribeModel: Model, artifactDir } = await import(
+    'transcribe-cpp'
+  );
+  // koffi opens the library with the system loader, which cannot read inside app.asar.
+  const dir = artifactDir();
+  const unpacked = dir.replace(/\.asar([\\/])/, '.asar.unpacked$1');
+  if (unpacked !== dir) {
+    process.env.TRANSCRIBE_LIBRARY = join(
+      unpacked,
+      process.platform === 'win32' ? 'transcribe.dll' : 'libtranscribe.dylib'
+    );
+  }
   model = { path, instance: await Model.load(path) };
   return model.instance;
 };

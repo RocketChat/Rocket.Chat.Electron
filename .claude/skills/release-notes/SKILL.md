@@ -42,7 +42,9 @@ gh release view <patch> --json body -q .body
 ```
 
 A user-facing pull request from those notes goes in "Also included", not in the
-groups above it.
+groups above it. First check that `TO` contains it: its number must be in the
+output of `git log --format=%B <FROM>..<TO>`. A patch can be newer than an old
+prerelease.
 
 ## 3. Read each pull request
 
@@ -120,12 +122,16 @@ git log --format=%s --no-merges <FROM>..<TO> | grep -oE '\(#[0-9]+\)$' | grep -o
 grep -oE '#[0-9]+' "$notes" | sort -u > "$notes.used"
 echo "Not in the notes:"; comm -23 "$notes.range" "$notes.used"
 echo "Not in the range:"; comm -13 "$notes.range" "$notes.used"
+echo "No number:"; git log --format='%h %s' --no-merges <FROM>..<TO> | grep -vE '\(#[0-9]+\)$'
 ```
 
 - **Not in the notes**: only version bumps, a second copy of a change that is
   already listed, and agent or repository setup can stay out. Add the others.
 - **Not in the range**: fix the number, or find the bump commit that
-  carries the change.
+  carries the change. In the draft of a patch, a fix that is still only on
+  `dev` is correct here until the cherry-pick.
+- **No number**: read each commit. Add it if a pull request in the notes does
+  not cover it.
 
 ## 6. Hand over
 

@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-var-requires */
 import { app, autoUpdater, screen } from 'electron';
 
+import { ROOT_WINDOW_STATE_CHANGED } from '../actions';
+
 jest.mock('electron', () => ({
   app: {
     quit: jest.fn(),
@@ -546,10 +548,13 @@ describe('applyRootWindowState', () => {
   let mockWindow: any;
   let infoSpy: jest.SpyInstance;
 
-  const applyWith = (isTrayIconEnabled: boolean) => {
+  const applyWith = (
+    isTrayIconEnabled: boolean,
+    rootWindowState = savedState
+  ) => {
     (require('../../store').select as jest.Mock).mockImplementation(
       (selector: (state: unknown) => unknown) =>
-        selector({ rootWindowState: savedState, isTrayIconEnabled })
+        selector({ rootWindowState, isTrayIconEnabled })
     );
     applyRootWindowState(mockWindow);
     const [, details] = infoSpy.mock.calls.find(
@@ -592,6 +597,13 @@ describe('applyRootWindowState', () => {
       shown: false,
       isVisible: false,
     });
+  });
+
+  it('restores a saved minimized mode outside a hidden launch', () => {
+    applyWith(true, { ...savedState, minimized: true });
+
+    expect(mockWindow.minimize).toHaveBeenCalledTimes(1);
+    expect(mockWindow.show).not.toHaveBeenCalled();
   });
 
   it('logs that the window is shown when the tray icon is disabled', () => {
@@ -742,6 +754,48 @@ describe('showRootWindow', () => {
     expect(mockWindow.setFullScreen).toHaveBeenCalledWith(true);
     expect(mockWindow.minimize).not.toHaveBeenCalled();
   });
+
+  it.each([true, false])(
+    'publishes the correct window state during hidden startup (%s)',
+    async (hiddenStartup) => {
+      jest.useFakeTimers();
+      try {
+        const { select, dispatchLocal } = require('../../store');
+        const saved = select.getMockImplementation()((state: unknown) => state);
+        saved.isRootWindowInHiddenStartup = hiddenStartup;
+        saved.rootWindowState.maximized = true;
+        saved.rootWindowState.fullscreen = true;
+        saved.rootWindowState.normal = false;
+        select.mockImplementation((selector: (state: unknown) => unknown) =>
+          selector(saved)
+        );
+        const bounds = { x: 120, y: 130, width: 1024, height: 720 };
+        mockWindow.isFocused = jest.fn(() => false);
+        mockWindow.isMaximized = jest.fn(() => false);
+        mockWindow.isFullScreen = jest.fn(() => false);
+        mockWindow.isNormal = jest.fn(() => true);
+        mockWindow.getNormalBounds = jest.fn(() => bounds);
+
+        rootWindowModule.setupRootWindow();
+        await jest.advanceTimersByTimeAsync(1000);
+
+        expect(dispatchLocal).toHaveBeenCalledWith({
+          type: ROOT_WINDOW_STATE_CHANGED,
+          payload: {
+            focused: false,
+            visible: false,
+            maximized: hiddenStartup,
+            minimized: false,
+            fullscreen: hiddenStartup,
+            normal: !hiddenStartup,
+            bounds,
+          },
+        });
+      } finally {
+        jest.useRealTimers();
+      }
+    }
+  );
 
   it('opens normally with --start-hidden when the tray is disabled', async () => {
     (app.commandLine.hasSwitch as jest.Mock).mockReturnValue(true);

@@ -50,6 +50,10 @@ export const TELEPHONY_SCHEMES = ['tel', 'callto'] as const;
 
 let isScreenCaptureFallbackForced = false;
 
+// Set on the relaunch that the GPU fallback starts, so that the relaunched
+// process never starts the fallback again (GH #3176).
+const GPU_FALLBACK_RELAUNCH_ENV = 'ROCKETCHAT_GPU_FALLBACK_RELAUNCHED';
+
 export const relaunchApp = (...args: string[]): void => {
   // For AppImage, use spawn to relaunch because app.relaunch() doesn't work reliably
   if (process.env.APPIMAGE) {
@@ -257,11 +261,28 @@ export const setupGpuCrashHandler = (): void => {
     return;
   }
 
+  const wasRelaunchedByGpuFallback =
+    process.env[GPU_FALLBACK_RELAUNCH_ENV] === '1';
+  delete process.env[GPU_FALLBACK_RELAUNCH_ENV];
+
   // Startup also appends this switch when settings disable acceleration.
   // Appended Chromium switches are not reflected in process.argv.
   if (app.commandLine.hasSwitch('disable-gpu')) {
     return;
   }
+
+  const relaunchWithoutGpu = (): void => {
+    if (wasRelaunchedByGpuFallback) {
+      console.warn(
+        'GPU fallback already relaunched the app once, continuing without another relaunch'
+      );
+      return;
+    }
+
+    process.env[GPU_FALLBACK_RELAUNCH_ENV] = '1';
+    const userArgs = process.argv.slice(app.isPackaged ? 1 : 2);
+    relaunchApp('--disable-gpu', '--ozone-platform=x11', ...userArgs);
+  };
 
   app.on('child-process-gone', (_event, details) => {
     if (details.type !== 'GPU') {
@@ -269,8 +290,7 @@ export const setupGpuCrashHandler = (): void => {
     }
 
     console.log('GPU process crashed, disabling GPU and relaunching with X11');
-    const userArgs = process.argv.slice(app.isPackaged ? 1 : 2);
-    relaunchApp('--disable-gpu', '--ozone-platform=x11', ...userArgs);
+    relaunchWithoutGpu();
   });
 
   app.once('gpu-info-update', () => {
@@ -288,8 +308,7 @@ export const setupGpuCrashHandler = (): void => {
         'GPU features unavailable, disabling GPU and relaunching with X11',
         JSON.stringify(gpuFeatures)
       );
-      const userArgs = process.argv.slice(app.isPackaged ? 1 : 2);
-      relaunchApp('--disable-gpu', '--ozone-platform=x11', ...userArgs);
+      relaunchWithoutGpu();
       return;
     }
 

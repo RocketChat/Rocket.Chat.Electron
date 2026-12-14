@@ -96,14 +96,10 @@ irreversible step (merge, tag push, release publish) explicitly.
 
 ## Phase 1 — Release notes draft
 
-1. Map each shipped commit to its PR (`(#NNNN)` suffix) and pull the titles:
-   `gh pr view NNNN --json title,labels`.
-2. Draft the notes in these groups: 🐛 Fixes / ✨ Improvements / 🔧 Internal.
-   Use straightforward language. Say what changed and why. Invent no metrics.
-3. **Apply the customer-facing framing rule**: describe a partial-scope fix
-   as "hardening" or "did not cover path X". Never write "was broken" or
-   "regression".
-4. Show the draft to the user. Phase 5 applies the notes to the GitHub
+1. Write the notes with the `release-notes` skill
+   (`.claude/skills/release-notes/SKILL.md`). It owns the range, the groups,
+   the wording and the coverage check.
+2. Show the draft to the user. Phase 5 applies the notes to the GitHub
    release.
 
 ## Phase 2 — Bump branch & PR
@@ -380,6 +376,8 @@ lands on `dev` first. NEVER back-merge `master` into `dev`.
    (4.15.1 reference: 27 assets total.)
 
 3. Apply the Phase 1 release notes: `gh release edit <version> --notes-file <file>`.
+   Do this after the last build job rerun, because a rerun can empty the notes.
+   Read the notes of the draft again before the publish gate.
 4. For alphas, mark the release as prerelease
    (`gh release edit <version> --prerelease`) **while it is still a draft**.
    Do this before the publish gate and never after, so that stable clients

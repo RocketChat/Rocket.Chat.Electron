@@ -23,6 +23,7 @@ import { SETTINGS_BRIDGE_METHODS } from '../settingsBridge';
 import type {
   E2EESearchDoc,
   E2EESearchHit,
+  E2EESearchRecentPage,
   E2EESearchUnavailableReason,
 } from '../types';
 import {
@@ -426,6 +427,33 @@ describe('E2EE search IPC handler', () => {
       expect(await handle(webview, 'getRoomState', 'r2')).toMatchObject({
         backfillCursor: 'c1',
       });
+    });
+
+    it('finds no message of a removed room when its removal at open fails', async () => {
+      const webview = createSender(84);
+      servers.set(webview.id, SERVER_A);
+      rooms = ['r1', 'r2'];
+      await handle(webview, 'open', { userId: 'userA' });
+      await handle(webview, 'upsert', [
+        roomDoc('kept', 'r1'),
+        roomDoc('removed', 'r2'),
+      ]);
+      await handle(webview, 'close');
+
+      rooms = ['r1'];
+      // The first call after the open is the room list.
+      callGate = Promise.reject(new Error('disk full'));
+      callGate.catch(() => undefined);
+      gatedIndexIds.add(userIndexDir(SERVER_A, 'userA'));
+      await handle(webview, 'open', { userId: 'userA' });
+      gatedIndexIds.clear();
+
+      expect(await searchIds(webview)).toEqual(['kept']);
+      const page = (await handle(webview, 'searchRecentPage', {
+        text: NEEDLE,
+        limit: 10,
+      })) as E2EESearchRecentPage;
+      expect(page.hits.map((hit) => hit.id)).toEqual(['kept']);
     });
 
     it('opens the index when the removal of unchosen rooms fails', async () => {
@@ -1061,9 +1089,11 @@ describe('E2EE search IPC handler', () => {
           indexId: `${serverUrl} ${userId}`,
           result: {} as any,
         }),
-        call: async (indexId) => {
+        call: async (indexId, method) => {
           await callGates.get(indexId.split(' ')[1]);
-          return { indexId };
+          return method === 'search'
+            ? [{ id: indexId, rid: 'r1' }]
+            : { indexId };
         },
         close: async (indexId) => {
           closed.push(indexId);
@@ -1100,11 +1130,11 @@ describe('E2EE search IPC handler', () => {
     });
 
     it.each([
-      ['search', { text: NEEDLE }],
-      ['stats', undefined],
+      ['search', { text: NEEDLE }, [{ id: `${SERVER_A} userB`, rid: 'r1' }]],
+      ['stats', undefined, { indexId: `${SERVER_A} userB` }],
     ])(
       'drops a %s result of user A that answers after a switch to user B',
-      async (method, arg) => {
+      async (method, arg, expected) => {
         const webview = createSender(102);
         servers.set(webview.id, SERVER_A);
         await handle(webview, 'open', { userId: 'userA' });
@@ -1116,9 +1146,7 @@ describe('E2EE search IPC handler', () => {
         releaseA();
 
         await expect(callingA).rejects.toThrow(E2EE_SEARCH_GENERIC_ERROR);
-        await expect(handle(webview, method, arg)).resolves.toEqual({
-          indexId: `${SERVER_A} userB`,
-        });
+        await expect(handle(webview, method, arg)).resolves.toEqual(expected);
       }
     );
 

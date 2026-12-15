@@ -3,8 +3,10 @@ import type { OwnerKeyFingerprint } from './ownerKey';
 import { SCHEMA_VERSION } from './schema';
 import type {
   E2EESearchDoc,
+  E2EESearchHit,
   E2EESearchIndexEvent,
   E2EESearchOpenResult,
+  E2EESearchRecentPage,
   E2EESearchUnavailableReason,
 } from './types';
 import {
@@ -711,7 +713,18 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
     if (sessions.get(sender.id) !== session) {
       throw new Error(E2EE_SEARCH_GENERIC_ERROR);
     }
-    return value;
+    // A room removed in Settings keeps its rows until a removal succeeds, or
+    // an open can pass the removal, so no answer shows a room that is not
+    // chosen.
+    if (method !== 'search' && method !== 'searchRecentPage') return value;
+    const chosen = await chosenRoomsOf(sender.id, serverUrl);
+    if (sessions.get(sender.id) !== session) {
+      throw new Error(E2EE_SEARCH_GENERIC_ERROR);
+    }
+    const isChosen = ({ rid }: E2EESearchHit) => chosen.has(rid);
+    if (method === 'search') return (value as E2EESearchHit[]).filter(isChosen);
+    const page = value as E2EESearchRecentPage;
+    return { ...page, hits: page.hits.filter(isChosen) };
   };
 
   const handleEvent = async (

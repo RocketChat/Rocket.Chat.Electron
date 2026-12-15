@@ -112,3 +112,21 @@ describe('transcribe', () => {
     await expect(next).resolves.toEqual({ id: nextId, text: 'again' });
   });
 });
+
+describe('idle stop', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('keeps the engine while a long transcription still runs', async () => {
+    jest.useFakeTimers();
+    const pending = transcribe(request);
+    jest.advanceTimersByTime(6 * 60_000);
+    expect(children[0].kill).not.toHaveBeenCalled();
+
+    const [{ id }] = children[0].postMessage.mock.calls[0];
+    children[0].emit('message', { id, text: 'long' });
+    await expect(pending).resolves.toEqual({ id, text: 'long' });
+    await Promise.resolve();
+    jest.advanceTimersByTime(5 * 60_000);
+    expect(children[0].kill).toHaveBeenCalled();
+  });
+});

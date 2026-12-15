@@ -74,7 +74,10 @@ export const stopDictationEngine = (): Promise<void> => {
 
 const restartIdleTimer = (): void => {
   clearTimeout(idleTimer);
-  idleTimer = setTimeout(() => void stopDictationEngine(), IDLE_MS);
+  idleTimer = setTimeout(() => {
+    // A long clip can take more than IDLE_MS; the last request restarts the timer when it ends.
+    if (!worker?.pending.size) void stopDictationEngine();
+  }, IDLE_MS);
 };
 
 export const transcribe = (

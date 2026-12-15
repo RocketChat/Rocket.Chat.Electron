@@ -13,6 +13,7 @@ import type {
   E2EESearchServerIndexStats,
   E2EESearchServerSettings,
 } from '../../../../../e2eeSearch/types';
+import { RoomsField } from './RoomsField';
 
 const invokeMock = jest.fn();
 let servers: E2EESearchServerSettings[] = [];
@@ -123,6 +124,32 @@ describe('E2eeSearchSettings', () => {
 
     expect(await screen.findByText('r1')).toBeInTheDocument();
     expect(screen.queryByText(`${key}.rooms.left`)).not.toBeInTheDocument();
+  });
+
+  it('cannot add a picked room that the list no longer offers', async () => {
+    const offered = server({
+      settings: { ...DEFAULT_E2EE_SEARCH_SETTINGS, enabled: true, rooms: [] },
+      rooms: [{ rid: 'r1', name: 'Room one' }],
+    });
+    const update = jest.fn(async () => undefined);
+    const view = render(<RoomsField server={offered} update={update} />);
+    fireEvent.click(screen.getByLabelText(`${key}.rooms.add`));
+    fireEvent.click(await screen.findByRole('option', { name: 'Room one' }));
+    const add = screen.getByRole('button', { name: `${key}.rooms.add` });
+    expect(add).toBeEnabled();
+
+    // A page added the room, so the list does not offer it any more.
+    view.rerender(
+      <RoomsField
+        server={{
+          ...offered,
+          settings: { ...offered.settings, rooms: ['r1'] },
+        }}
+        update={update}
+      />
+    );
+
+    expect(add).toBeDisabled();
   });
 
   it('saves a pace value in range and drops one out of range', async () => {

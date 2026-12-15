@@ -140,7 +140,9 @@ export const RoomsField = ({
             </Box>
             <Button
               variant='primary'
-              disabled={!selected}
+              // The picked room can leave the list, for example when a page
+              // added it.
+              disabled={!candidates.some(([rid]) => rid === selected)}
               onClick={() => {
                 update({ addRooms: [selected] });
                 setSelected('');

@@ -83,18 +83,17 @@ do not broaden it further.
 
 ### 5. i18n parity
 
-If `git diff --name-only dev...HEAD` lists `src/i18n/en.i18n.json`:
+If `git diff --name-only dev...HEAD` lists a file in `src/i18n/`:
 
 ```bash
-git diff dev...HEAD -- src/i18n/en.i18n.json
+yarn i18n:check-coverage
 ```
 
-Extract the added/changed keys, then check every other `src/i18n/*.i18n.json`
-file for those keys (dot-notation nested lookup, same approach as the
-`i18n-audit` skill). List any locale missing a newly added key. If any
-locale is missing a key, run the `i18n-translate` skill to fill the gap
-before opening the PR. If `en.i18n.json` did not change, mark this check
-"n/a".
+It reads the committed files, so commit first. It lists each key added since
+the last release tag that a locale does not translate, and each plural form
+that a language needs and its file lacks (pt-BR needs `_many`). If it fails,
+run the `i18n-translate` skill to fill the gap before you open the PR. If no
+i18n file changed, mark this check "n/a".
 
 ### 6. Packaging
 
@@ -144,6 +143,19 @@ generic doc example like `/Users/user/...` — use judgment to tell the
 two apart); also flag any literal hostname or personal email if
 trivially visible in the same diff. Report pass/fail and the matching
 lines as evidence.
+
+### 10. Fresh review
+
+Skip this check for a diff with no behavior change, and mark it "n/a".
+Otherwise, give the diff to a reviewer agent that did not write it. Ask it to
+break the change. Make it try unusual input (long versions, repeated
+separators, empty values) and keyboard-only use. Make it look for missing
+translations and plural forms, and for behavior that differs on Windows or
+Linux.
+
+A finding counts only when a failing test or a reproduction proves it. Fix the
+proved ones, keep their tests, and run checks 3 to 5 again. Report the proved
+findings and the rejected ones.
 
 ## Output: PR body draft
 

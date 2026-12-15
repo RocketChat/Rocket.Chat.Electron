@@ -8,25 +8,23 @@ if [ -z "$FILE_PATH" ]; then
   exit 0
 fi
 
-# Hooks fire for any path a subagent edits, including other repos — only act
-# on paths inside this project.
-ROOT="${CLAUDE_PROJECT_DIR:-$(pwd)}"
-case "$FILE_PATH" in
-  "$ROOT"/*) ;;
-  *) exit 0 ;;
-esac
+[[ "$FILE_PATH" == */src/i18n/*.i18n.json ]] || exit 0
 
-[[ "$FILE_PATH" == *"/src/i18n/"* || "$FILE_PATH" == src/i18n/* ]] || exit 0
-[[ "$FILE_PATH" == *.i18n.json ]] || exit 0
+# Act on any checkout of this repo, linked worktrees included, and on no other
+# repo that a subagent edits.
+I18N_DIR=$(dirname "$FILE_PATH")
+FILE_REPO=$(git -C "$I18N_DIR" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+PROJECT_REPO=$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+if [ -z "$FILE_REPO" ] || [ "$FILE_REPO" != "$PROJECT_REPO" ]; then
+  exit 0
+fi
 
-I18N_DIR="${CLAUDE_PROJECT_DIR:-.}/src/i18n"
 EN_FILE="$I18N_DIR/en.i18n.json"
 
 [ -f "$EN_FILE" ] || exit 0
 
-BASENAME=$(basename "$FILE_PATH")
-
-node -e '
+# shellcheck disable=SC2016 # the node script uses template literals
+REPORT=$(node -e '
 const fs = require("fs");
 const path = require("path");
 
@@ -101,8 +99,22 @@ if (editedBasename === "en.i18n.json") {
   if (!flat) process.exit(0);
   const localeKeys = Object.keys(flat);
   const enSet = new Set(enKeys);
-  const stale = localeKeys.filter((k) => !enSet.has(k));
   const missing = enKeys.filter((k) => !(k in flat));
+
+  // English has only one and other. A language can need more forms, and a
+  // missing form shows the English text (pt-BR needs many).
+  const locale = editedBasename.replace(".i18n.json", "");
+  const { pluralCategories } = new Intl.PluralRules(locale).resolvedOptions();
+  const bases = new Set(
+    localeKeys
+      .map((k) => /^(.+)_(zero|one|two|few|many|other)$/.exec(k))
+      .filter((m) => m && `${m[1]}_other` in enFlat)
+      .map((m) => m[1])
+  );
+  const pluralForms = new Set(
+    [...bases].flatMap((b) => pluralCategories.map((c) => `${b}_${c}`))
+  );
+  const stale = localeKeys.filter((k) => !enSet.has(k) && !pluralForms.has(k));
 
   console.log(`i18n parity for ${editedBasename} vs en.i18n.json:`);
   console.log(`  missing vs en: ${missing.length}`);
@@ -113,7 +125,19 @@ if (editedBasename === "en.i18n.json") {
       console.log(`    - ${k}`);
     }
   }
+
+  const gaps = [...pluralForms].filter((k) => !(k in flat));
+  console.log(`  missing plural forms: ${gaps.length}`);
+  for (const k of gaps.slice(0, 10)) {
+    console.log(`    - ${k}`);
+  }
 }
-' "$I18N_DIR" "$EN_FILE" "$FILE_PATH" 2>/dev/null || true
+' "$I18N_DIR" "$EN_FILE" "$FILE_PATH" 2>/dev/null)
+
+# The model does not see plain stdout from a PostToolUse hook that exits 0.
+if [ -n "$REPORT" ]; then
+  jq -n --arg report "$REPORT" \
+    '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $report}}'
+fi
 
 exit 0

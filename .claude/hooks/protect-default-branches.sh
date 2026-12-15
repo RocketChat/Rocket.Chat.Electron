@@ -19,6 +19,12 @@ is_command_prefix() {
   [[ "$1" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]]
 }
 
+# One line per command segment. This uses tr because a ${COMMAND//...} replace in
+# the bash 3.2 of macOS needs more than 5 s for a 5 KB command. The hook then
+# times out, and the command runs unchecked.
+# shellcheck disable=SC2020 # three separators, each to a newline
+SEGMENTS=$(printf '%s\n' "$COMMAND" | tr '&|;' '\n\n\n')
+
 # Keep only the segments that run git, so 'git commit' or 'git push' in an
 # argument, a heredoc or a PR body does not count as a git command.
 GIT_CMDS=""
@@ -31,7 +37,7 @@ while IFS= read -r SEGMENT; do
     [ "${WORD##*/}" = "git" ] && GIT_CMDS="$GIT_CMDS$SEGMENT"$'\n'
     break
   done
-done < <(printf '%s\n' "${COMMAND//[&|;]/$'\n'}")
+done < <(printf '%s\n' "$SEGMENTS")
 set +f
 
 if [ -z "$GIT_CMDS" ]; then
@@ -158,7 +164,7 @@ while IFS= read -r SEGMENT; do
       break
       ;;
   esac
-done < <(printf '%s\n' "${COMMAND//[&|;]/$'\n'}")
+done < <(printf '%s\n' "$SEGMENTS")
 set +f
 
 TARGET_DIR="${GIT_DIR_ARG:-${CD_DIR:-$BASE_DIR}}"

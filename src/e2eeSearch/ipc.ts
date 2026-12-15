@@ -373,9 +373,10 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
     }
     // An open or a wipe that the server confirmed changed the binding while
     // this check ran. The answer can be older than that login, so the wipe
-    // must not take the document back.
+    // must not take the document back. A document that went away while the
+    // check ran has no token any more, and gets no wipe either.
     if (
-      isStale(sender.id, token) ||
+      documents.get(sender.id) !== token ||
       bindingVersions.get(sender.id) !== bindingAtStart
     ) {
       throw new Error(E2EE_SEARCH_GENERIC_ERROR);

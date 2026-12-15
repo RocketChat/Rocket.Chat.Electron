@@ -1129,6 +1129,20 @@ describe('E2EE search IPC handler', () => {
       });
     });
 
+    it('refuses a wipe whose webview went away while the server confirmed the user', async () => {
+      const webview = createSender(103);
+      servers.set(webview.id, SERVER_A);
+      const releaseB = gate(verifyGates, 'userB');
+      const wipingB = handle(webview, 'wipe', { userId: 'userB' });
+      await tick();
+      webview.destroy();
+
+      releaseB();
+
+      await expect(wipingB).rejects.toThrow(E2EE_SEARCH_GENERIC_ERROR);
+      expect(wiped).toEqual([]);
+    });
+
     it.each([
       ['search', { text: NEEDLE }, [{ id: `${SERVER_A} userB`, rid: 'r1' }]],
       ['stats', undefined, { indexId: `${SERVER_A} userB` }],

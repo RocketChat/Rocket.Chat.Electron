@@ -12,7 +12,7 @@ qase:
   qase_id: null
 requires: [e2eesearch_qa_001_passed]
 test_links: []
-expected_result: Each of the three delete paths leaves no indexed encrypted message on the computer, and search finds no encrypted message until the user opts in and adds a room again.
+expected_result: Turning the opt-in off and Force reload with the search box checked each leave no indexed encrypted message of the workspace, and search finds no encrypted message until the user opts in and adds a room again. Clear local search index removes the index of every workspace that is not open, and the open workspace builds its index again at once for the rooms in its list.
 ---
 
 # Turning The Opt-In Off, Force Reload And Clear Local Search Index
@@ -34,7 +34,7 @@ expected_result: Each of the three delete paths leaves no indexed encrypted mess
 
 | Step | Action | Test data | Expected result | Agent action |
 | --- | --- | --- | --- | --- |
-| 1 | Make sure one room is indexed (E2EESEARCH-QA-001). In `App settings` > `Local search`, click the switch `Index my encrypted messages on this computer` to turn it off. |  | The switch turns gray. `Local search index` no longer shows this workspace. | Turn the opt-in off. |
+| 1 | Make sure that the room from E2EESEARCH-QA-001 is indexed. If flows 002 or 003 removed it from the room list, open the room, open the Search messages panel and click `Index this room`, then search for its word. In `App settings` > `Local search`, click the switch `Index my encrypted messages on this computer` to turn it off. |  | The switch turns gray. `Local search index` no longer shows this workspace. | Turn the opt-in off. |
 | 2 | In the room's Search messages panel, search for the word from E2EESEARCH-QA-001. | Known word | No encrypted result. | Search. |
 | 3 | Turn the opt-in on again. If the panel shows `This room is not indexed`, click `Index this room`. Search for the word again. | Known word | The box shows `This room is indexed` and the result shows. The app keeps the room list when the opt-in is off, so the room can be indexed again with no click. | Turn the opt-in on and search. |
 | 4 | Right-click the workspace tab (or the workspace icon in the left server list) and click `Force reload`. In the dialog `Keep your login session?`, check the box `Also turn off the local search of encrypted messages for this workspace, and delete its index`, then click `Delete login session`. Sign in again and unlock E2EE. | Account password, E2EE password | The workspace reloads at the sign-in page. After sign-in, in `App settings` > `Local search`, the switch is off, the room list is empty and `Local search index` does not show this workspace. | Run Force reload with the box checked and Delete login session. |

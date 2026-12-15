@@ -138,11 +138,15 @@ describe('E2EE search IPC handler', () => {
     method: unknown,
     ...args: unknown[]
   ) => handleEvent({ sender }, method, ...args);
-  const webviewA = createSender(11);
-  const webviewB = createSender(22);
+  // New webviews for each test, so no handler of an earlier test listens to
+  // them.
+  let webviewA: ReturnType<typeof createSender>;
+  let webviewB: ReturnType<typeof createSender>;
   const rootWindow = createSender(1);
 
   beforeEach(() => {
+    webviewA = createSender(11);
+    webviewB = createSender(22);
     root = mkdtempSync(path.join(tmpdir(), 'e2ee-ipc-'));
     methods = [];
     host = createSearchHost({ spawn: spawn(methods) });

@@ -90,7 +90,9 @@ describe('E2EE search index sealing', () => {
   // What the server says about the user's E2EE public key.
   let ownerKey: OwnerKeyFingerprint;
   let handle: ReturnType<typeof createE2EESearchIpcHandler>;
-  const webview = createSender(11);
+  // A new webview for each test, so `reload` ends only the session of the
+  // test.
+  let webview: ReturnType<typeof createSender>;
 
   const keyStore = () => createKeyStore({ dir, safeStorage });
   const wrapKeyOf = (byte: number) => new Uint8Array(32).fill(byte);
@@ -110,6 +112,7 @@ describe('E2EE search index sealing', () => {
     ).map((hit) => hit.id);
 
   beforeEach(() => {
+    webview = createSender(11);
     root = mkdtempSync(path.join(tmpdir(), 'e2ee-seal-'));
     dir = path.join(root, USER);
     host = createSearchHost({ spawn });

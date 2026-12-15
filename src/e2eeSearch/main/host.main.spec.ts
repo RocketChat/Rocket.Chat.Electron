@@ -526,19 +526,23 @@ describe('E2EE search host', () => {
     const late = host.call(indexId, 'upsert', [
       { ...docs(1)[0], id: 'late', ts: 6000, body: 'the late needle' },
     ]);
-    await Promise.allSettled([closing, late]);
+    await expect(closing).resolves.toBeUndefined();
+    await expect(late).resolves.toBeUndefined();
 
-    await host.open(indexId, openArgs);
+    // Another worker reads the snapshot on disk, not the index in memory.
+    const reader = createSearchHost({ spawn: createFakeWorkers().spawn });
+    await reader.open(indexId, openArgs);
     expect(
       (
-        (await host.call(indexId, 'search', {
+        (await reader.call(indexId, 'search', {
           text: 'late',
         })) as E2EESearchHit[]
       ).map((hit) => hit.id)
     ).toEqual(['late']);
-    expect(((await host.call(indexId, 'stats')) as { docs: number }).docs).toBe(
-      101
-    );
+    expect(
+      ((await reader.call(indexId, 'stats')) as { docs: number }).docs
+    ).toBe(101);
+    await reader.dispose();
     await host.dispose();
   });
 

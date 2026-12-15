@@ -143,3 +143,25 @@ it('matches a shortcut written in another order or spelling', async () => {
   });
   expect(isDictationShortcut(press)).toBe(true);
 });
+
+it('does not take Control for Command on macOS', async () => {
+  jest.mocked(invoke).mockResolvedValue({
+    available: false,
+    shortcut: 'CommandOrControl+Shift+Space',
+    labels,
+  });
+  await start();
+  const press = (modifier: 'metaKey' | 'ctrlKey') =>
+    isDictationShortcut(
+      new KeyboardEvent('keydown', {
+        key: ' ',
+        code: 'Space',
+        shiftKey: true,
+        [modifier]: true,
+      })
+    );
+  const own = process.platform === 'darwin' ? 'metaKey' : 'ctrlKey';
+  const other = own === 'metaKey' ? 'ctrlKey' : 'metaKey';
+  expect(press(own)).toBe(true);
+  expect(press(other)).toBe(false);
+});

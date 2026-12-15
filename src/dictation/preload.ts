@@ -48,8 +48,14 @@ let shortcut = DEFAULT_DICTATION_SHORTCUT;
 
 export const isDictationShortcut = (event: KeyboardEvent): boolean => {
   const pressed = eventToAccelerator(event);
+  if (!pressed) return false;
+  // Name the key held, so Ctrl on macOS and the Windows key never pass for the CommandOrControl shortcut.
+  const held = pressed.replace(
+    /^CommandOrControl\+/,
+    event.metaKey ? 'Command+' : 'Control+'
+  );
   // A shortcut from overridden-settings.json can use another spelling or order.
-  return !!pressed && isSameAccelerator(pressed, shortcut);
+  return isSameAccelerator(held, shortcut);
 };
 
 const decodeToMono16k = async (blob: Blob): Promise<Float32Array> => {

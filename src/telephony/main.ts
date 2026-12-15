@@ -267,10 +267,17 @@ export const setupTelephonyGlobalShortcut = (): void => {
       registerTelephonyGlobalShortcut(config);
     }
   );
-  // The dictation shortcut can free or take the telephony key, so check it again on each change.
+  // Dictation can take or free the telephony key; register again only then, so a failure is not reported twice.
   const unsubscribeFromDictation = watch(
-    ({ isDictationSupported, isDictationEnabled, dictationShortcut }) =>
-      `${isDictationSupported && isDictationEnabled}|${dictationShortcut}`,
+    (state) => {
+      const { accelerator } = selectTelephonyGlobalShortcutConfig(state);
+      return (
+        !!accelerator &&
+        state.isDictationSupported &&
+        state.isDictationEnabled &&
+        isSameAccelerator(accelerator, state.dictationShortcut)
+      );
+    },
     (_curr, prev) => {
       if (prev === undefined) return;
       registerTelephonyGlobalShortcut(

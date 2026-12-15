@@ -655,7 +655,10 @@ export default [
   {
     external: makeExternal(),
     input: { 'dictation-worker': 'src/dictation/worker.ts' },
-    plugins: [babel({ babelHelpers: 'bundled', extensions }), nodeResolve({ extensions })],
+    plugins: [
+      babel({ babelHelpers: 'bundled', extensions }),
+      nodeResolve({ extensions }),
+    ],
     output: {
       dir: 'app',
       format: 'cjs',

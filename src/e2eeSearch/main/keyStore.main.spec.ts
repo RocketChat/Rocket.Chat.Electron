@@ -678,6 +678,8 @@ describe('e2eeSearch key store', () => {
         settlesWithin(storeWith(safeStorage).load())
       ).rejects.toMatchObject(unavailable('keychain-timeout'));
 
+      // The wrap was asked for, so `answer` delivers a real late reply.
+      expect(safeStorage.encryptStringAsync).toHaveBeenCalledTimes(1);
       answer();
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(await readdir(dir)).toEqual([]);
@@ -702,6 +704,8 @@ describe('e2eeSearch key store', () => {
         settlesWithin(storeWith(safeStorage).load())
       ).rejects.toMatchObject(unavailable('keychain-timeout'));
 
+      // The wrap was asked for, so `answer` delivers a real late reply.
+      expect(safeStorage.encryptStringAsync).toHaveBeenCalledTimes(1);
       answer();
       await new Promise((resolve) => setTimeout(resolve, 50));
       expect(await listDir()).toEqual(before);

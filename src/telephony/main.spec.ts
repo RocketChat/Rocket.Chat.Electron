@@ -421,7 +421,10 @@ describe('telephony global shortcut main process pipeline', () => {
     watchMock.mockImplementation((_selector, callback) => {
       watcher ??= callback as NonNullable<typeof watcher>;
       callback(
-        { enabled: true, accelerator: 'CommandOrControl+Shift+D' },
+        {
+          config: { enabled: true, accelerator: 'CommandOrControl+Shift+D' },
+          conflict: false,
+        },
         undefined
       );
       return unsubscribe;
@@ -439,8 +442,11 @@ describe('telephony global shortcut main process pipeline', () => {
     );
 
     watcher?.(
-      { enabled: true, accelerator: 'CommandOrControl+Shift+E' },
-      { enabled: true, accelerator: 'CommandOrControl+Shift+D' }
+      {
+        config: { enabled: true, accelerator: 'CommandOrControl+Shift+E' },
+        conflict: false,
+      },
+      undefined
     );
 
     expect(globalShortcutMock.unregister).toHaveBeenCalledWith(
@@ -459,51 +465,34 @@ describe('telephony global shortcut main process pipeline', () => {
     );
   });
 
-  it('registers again when dictation frees or takes the telephony key', () => {
-    const watchers: Parameters<typeof watchMock>[1][] = [];
-    const selectors: Parameters<typeof watchMock>[0][] = [];
-    watchMock.mockImplementation((selector, callback) => {
-      selectors.push(selector);
-      watchers.push(callback as Parameters<typeof watchMock>[1]);
+  it('registers once when the config or the dictation conflict changes', () => {
+    let selector: Parameters<typeof watchMock>[0] | undefined;
+    watchMock.mockImplementation((watched) => {
+      selector = watched;
       return () => undefined;
     });
-    selectMock.mockImplementation((selector: any) =>
-      selector({
-        telephonyGlobalShortcutConfig: {
-          enabled: true,
-          accelerator: 'CommandOrControl+Shift+Space',
-        },
-        isTelephonyEnabled: true,
-        isDictationEnabled: false,
-        dictationShortcut: 'CommandOrControl+Shift+Space',
-      })
-    );
-
     setupTelephonyGlobalShortcut();
-    watchers[1]?.(false, true);
+    expect(watchMock).toHaveBeenCalledTimes(1);
 
-    expect(globalShortcutMock.register).toHaveBeenCalledWith(
-      'CommandOrControl+Shift+Space',
-      expect.any(Function)
-    );
-    selectMock.mockReset();
-
-    // A dictation change that does not touch the telephony key changes nothing to watch.
+    const config = {
+      enabled: true,
+      accelerator: 'CommandOrControl+Shift+Space',
+    };
     const state = (dictationShortcut: string) =>
       ({
-        telephonyGlobalShortcutConfig: {
-          enabled: true,
-          accelerator: 'CommandOrControl+Shift+T',
-        },
+        telephonyGlobalShortcutConfig: config,
         isTelephonyEnabled: true,
         isDictationSupported: true,
         isDictationEnabled: true,
         dictationShortcut,
       }) as any;
-    expect(selectors[1](state('Alt+D'))).toBe(
-      selectors[1](state('CommandOrControl+Shift+Space'))
-    );
-    expect(selectors[1](state('CommandOrControl+Shift+T'))).toBe(true);
+
+    const free = selector!(state('Alt+D'));
+    // A dictation change that does not touch the telephony key changes nothing to watch.
+    expect(selector!(state('Alt+E'))).toBe(free);
+    const taken = selector!(state('CommandOrControl+Shift+Space'));
+    expect(taken).not.toBe(free);
+    expect(taken).toMatchObject({ config, conflict: true });
   });
 
   it('unregisters the current accelerator when Electron emits will-quit', () => {
@@ -516,7 +505,10 @@ describe('telephony global shortcut main process pipeline', () => {
     }) as typeof appMock.addListener);
     watchMock.mockImplementation((_selector, callback) => {
       callback(
-        { enabled: true, accelerator: 'CommandOrControl+Shift+D' },
+        {
+          config: { enabled: true, accelerator: 'CommandOrControl+Shift+D' },
+          conflict: false,
+        },
         undefined
       );
       return jest.fn();

@@ -256,39 +256,35 @@ export const registerTelephonyGlobalShortcut = (
   }
 };
 
+type ShortcutWatch = {
+  config: TelephonyGlobalShortcutConfig;
+  conflict: boolean;
+};
+
 export const setupTelephonyGlobalShortcut = (): void => {
   if (unsubscribeFromShortcutConfig) {
     return;
   }
 
-  const unsubscribeFromConfig = watch(
-    selectTelephonyGlobalShortcutConfig,
-    (config) => {
+  // One watch for the config and the dictation conflict, so one change registers once and notifies once.
+  let last: ShortcutWatch | undefined;
+  unsubscribeFromShortcutConfig = watch(
+    (state): ShortcutWatch => {
+      const config = selectTelephonyGlobalShortcutConfig(state);
+      const conflict =
+        !!config.accelerator &&
+        state.isDictationSupported &&
+        state.isDictationEnabled &&
+        isSameAccelerator(config.accelerator, state.dictationShortcut);
+      if (last?.config !== config || last.conflict !== conflict) {
+        last = { config, conflict };
+      }
+      return last;
+    },
+    ({ config }) => {
       registerTelephonyGlobalShortcut(config);
     }
   );
-  // Dictation can take or free the telephony key; register again only then, so a failure is not reported twice.
-  const unsubscribeFromDictation = watch(
-    (state) => {
-      const { accelerator } = selectTelephonyGlobalShortcutConfig(state);
-      return (
-        !!accelerator &&
-        state.isDictationSupported &&
-        state.isDictationEnabled &&
-        isSameAccelerator(accelerator, state.dictationShortcut)
-      );
-    },
-    (_curr, prev) => {
-      if (prev === undefined) return;
-      registerTelephonyGlobalShortcut(
-        select(selectTelephonyGlobalShortcutConfig)
-      );
-    }
-  );
-  unsubscribeFromShortcutConfig = () => {
-    unsubscribeFromConfig();
-    unsubscribeFromDictation();
-  };
 
   app.addListener('will-quit', teardownTelephonyGlobalShortcut);
 };

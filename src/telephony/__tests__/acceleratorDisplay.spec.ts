@@ -79,4 +79,20 @@ describe('eventToAccelerator', () => {
       )
     ).toBe('Alt+Space');
   });
+
+  it('keeps the layout letter for Alt outside macOS', () => {
+    expect(
+      eventToAccelerator(
+        {
+          key: 'z',
+          code: 'KeyY',
+          altKey: true,
+          shiftKey: false,
+          ctrlKey: false,
+          metaKey: false,
+        },
+        'win32'
+      )
+    ).toBe('Alt+Z');
+  });
 });

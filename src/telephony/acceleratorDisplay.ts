@@ -71,6 +71,7 @@ type AcceleratorKeyEvent = Pick<
 >;
 
 // On macOS, Option turns a letter, digit or Space into another character (Option+D types ∂).
+// Other platforms keep the character of the layout (Alt+Z on a German keyboard has code KeyY).
 const physicalKey = (code: string): string | null => {
   if (code === 'Space') return 'Space';
   return /^(Key[A-Z]|Digit\d)$/.test(code) ? code.slice(-1) : null;
@@ -91,7 +92,7 @@ export const eventToAccelerator = (
     return null;
   }
   const key =
-    (event.altKey && physicalKey(event.code)) ||
+    (platform === 'darwin' && event.altKey && physicalKey(event.code)) ||
     keyToAcceleratorPart(event.key);
   if (!key) {
     return null;

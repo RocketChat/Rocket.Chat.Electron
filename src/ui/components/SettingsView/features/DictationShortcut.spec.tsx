@@ -38,7 +38,8 @@ describe('DictationShortcut', () => {
   it('records a pressed combination and saves it', async () => {
     const { dispatch, input, save } = setup();
     fireEvent.keyDown(input, {
-      key: 'Î',
+      // Option+Shift+D types Î on macOS; other platforms keep the letter.
+      key: process.platform === 'darwin' ? 'Î' : 'D',
       code: 'KeyD',
       altKey: true,
       shiftKey: true,

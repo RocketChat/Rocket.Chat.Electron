@@ -82,6 +82,7 @@ describe('dictation/is-shortcut-taken', () => {
   const withTelephony = (enabled: boolean) =>
     jest.mocked(select).mockImplementation((selector) =>
       selector({
+        isTelephonyEnabled: true,
         telephonyGlobalShortcutConfig: {
           enabled,
           accelerator: 'CommandOrControl+Shift+Space',
@@ -122,4 +123,19 @@ it('reports the default key of a menu role as taken', async () => {
   await expect(
     handlerOf('dictation/is-shortcut-taken')({}, 'Command+H')
   ).resolves.toBe(true);
+});
+
+it('frees the telephony key when the telephony feature is off', async () => {
+  jest.mocked(select).mockImplementation((selector) =>
+    selector({
+      isTelephonyEnabled: false,
+      telephonyGlobalShortcutConfig: {
+        enabled: true,
+        accelerator: 'CommandOrControl+Shift+Space',
+      },
+    } as any)
+  );
+  await expect(
+    handlerOf('dictation/is-shortcut-taken')({}, 'CommandOrControl+Shift+Space')
+  ).resolves.toBe(false);
 });

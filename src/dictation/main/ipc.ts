@@ -114,8 +114,12 @@ export const setupDictation = (): void => {
   // The menu takes its accelerators before the page sees the key, so dictation would never start.
   // The telephony global shortcut takes the key from the whole system, the same way.
   handle('dictation/is-shortcut-taken', async (_webContents, accelerator) => {
+    // With telephony off, main registers no global shortcut, so the key is free.
     const telephony = select(
-      ({ telephonyGlobalShortcutConfig }) => telephonyGlobalShortcutConfig
+      ({ isTelephonyEnabled, telephonyGlobalShortcutConfig }) => ({
+        ...telephonyGlobalShortcutConfig,
+        enabled: isTelephonyEnabled && telephonyGlobalShortcutConfig.enabled,
+      })
     );
     return [
       ...menuAccelerators(Menu.getApplicationMenu()?.items ?? []),

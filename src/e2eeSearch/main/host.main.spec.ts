@@ -201,6 +201,48 @@ describe('E2EE search host', () => {
     await host.dispose();
   });
 
+  it('rejects a clear whose save fails and keeps the wipe unsaved', async () => {
+    const workers = createFakeWorkers();
+    const listeners: Array<(response: WorkerResponse) => void> = [];
+    const spawn = (): WorkerTransport => {
+      const transport = workers.spawn();
+      transport.onMessage((response) =>
+        listeners.forEach((listener) => listener(response))
+      );
+      return {
+        ...transport,
+        onMessage: (listener) => listeners.push(listener),
+        postMessage: (request) => {
+          if (request.method !== 'save') {
+            transport.postMessage(request);
+            return;
+          }
+          queueMicrotask(() =>
+            listeners.forEach((listener) =>
+              listener({
+                id: request.id,
+                ok: false,
+                error: { name: 'Error', message: 'disk full' },
+              })
+            )
+          );
+        },
+      };
+    };
+    const host = createSearchHost({ spawn, onSaveError: jest.fn() });
+    await host.open(indexId, openArgs);
+    await host.call(indexId, 'upsert', docs(10));
+    const events: string[] = [];
+    host.onIndexEvent(indexId, (event) => events.push(event.type));
+
+    await expect(host.clear(indexId)).rejects.toThrow('not saved');
+
+    expect(events).toContain('lost');
+    expect(host.hasUnsavedChanges()).toBe(true);
+    await host.discard(indexId);
+    await host.dispose();
+  });
+
   it('saves at most 60 s after the first change while changes keep coming', async () => {
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
     const workers = createFakeWorkers();

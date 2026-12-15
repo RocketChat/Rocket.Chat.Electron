@@ -391,8 +391,11 @@ export const createSearchHost = ({
           return;
         }
         await call(indexId, 'wipe');
-        await save(indexId);
+        const saved = await save(indexId);
         notifyIndexEvent(indexId, { type: 'lost' });
+        // The old snapshot is still on disk. The index stays unsaved, so the
+        // next save or the quit save writes the wipe.
+        if (!saved) throw new Error('E2EE search index clear was not saved');
       }),
 
     onIndexEvent(indexId, listener) {

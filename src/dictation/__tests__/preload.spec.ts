@@ -118,6 +118,16 @@ it('copies the transcript when the user moved to another room', async () => {
   expect(pill()).toEqual(['copied']);
 });
 
+it('copies the transcript when the room changes on a workspace served from a subpath', async () => {
+  transcribeWith(async () => 'for room A');
+  history.pushState(null, '', '/chat/channel/a');
+  await start();
+  history.pushState(null, '', '/chat/channel/b');
+  await stop();
+  expect(field.value).toBe('');
+  expect(invoke).toHaveBeenCalledWith('dictation/copy', 'for room A');
+});
+
 it('asks for microphone access when the system blocks it', async () => {
   transcribeWith(async () => 'unused');
   jest

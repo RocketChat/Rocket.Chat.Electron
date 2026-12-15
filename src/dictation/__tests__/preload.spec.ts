@@ -165,3 +165,12 @@ it('does not take Control for Command on macOS', async () => {
   expect(press(own)).toBe(true);
   expect(press(other)).toBe(false);
 });
+
+it('inserts the transcript when a panel of the same room opened', async () => {
+  transcribeWith(async () => 'same room');
+  history.pushState(null, '', '/channel/general');
+  await start();
+  history.pushState(null, '', '/channel/general/members-list');
+  await stop();
+  expect(field.value).toBe('same room');
+});

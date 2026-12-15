@@ -28,7 +28,7 @@ const OUTCOME_MS = 4000;
 type Recording = {
   target: EditableTarget;
   // The room the user dictated for, from the page URL.
-  path: string;
+  room: string;
   labels: Labels;
   selection: { start: number; end: number; value: string } | undefined;
   recorder: MediaRecorder;
@@ -36,6 +36,10 @@ type Recording = {
   chunks: Blob[];
   limit: ReturnType<typeof setTimeout> | undefined;
 };
+
+// The room part of the URL (/channel/general); a panel such as /channel/general/members-list keeps the room.
+const roomOf = (pathname: string): string =>
+  pathname.split('/').slice(0, 3).join('/');
 
 const isEditable = (element: Element | null): element is EditableTarget =>
   element instanceof HTMLTextAreaElement ||
@@ -126,9 +130,9 @@ const indicator = (() => {
 
 /** Puts the text where the user dictated; false when that field or room is gone. */
 const insertTranscript = (recording: Recording, text: string): boolean => {
-  const { target, selection, path } = recording;
+  const { target, selection, room } = recording;
   // After a room change the words could reach the wrong people, even in a reused composer.
-  if (!target.isConnected || location.pathname !== path) return false;
+  if (!target.isConnected || roomOf(location.pathname) !== room) return false;
   target.focus();
   if (
     selection &&
@@ -180,7 +184,7 @@ export const start = async (): Promise<void> => {
     recorder.start();
     const current: Recording = {
       target,
-      path: location.pathname,
+      room: roomOf(location.pathname),
       labels: reply.labels,
       selection:
         target instanceof HTMLTextAreaElement ||

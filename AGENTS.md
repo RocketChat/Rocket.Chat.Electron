@@ -100,6 +100,13 @@ before you work in that area.
   `patches/`. [docs/build-and-packaging.md](docs/build-and-packaging.md)
 - **Windows builds** include all three architectures: `x64`, `ia32` and
   `arm64`. [docs/build-and-packaging.md](docs/build-and-packaging.md)
+- **CI caches**: a pull request restores only its own caches and the
+  caches of `dev`. Keep the cache path list and key the same in
+  `validate-pr.yml`, `pull-request-build.yml` and
+  `warm-dependency-cache.yml`. A different path list makes a new cache
+  version, and pull requests then miss the `dev` cache. Electron keeps its
+  macOS downloads in `~/Library/Caches`, not `~/.cache`.
+  [docs/postmortem-pr-build-speed.md](docs/postmortem-pr-build-speed.md)
 - **Specs**: the location of a spec decides which Jest project runs it, and a
   flat `src/<module>/*.spec.ts` file never runs. Make each spec pass on
   Windows, macOS and Linux. Do not change the Jest runner or transformer

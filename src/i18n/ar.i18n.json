@@ -48,6 +48,7 @@
         "empty": "لا يوجد على هذا الكمبيوتر فهرس بحث للرسائل المشفّرة.",
         "removedServer": "مساحة عمل محذوفة",
         "countWhenOpen": "يظهر عدد الرسائل عندما تفتح مساحة العمل الفهرس",
+        "messages_zero": "{{count}} رسالة",
         "messages_one": "{{count}} رسالة",
         "messages_two": "{{count}} رسالتان",
         "messages_few": "{{count}} رسائل",

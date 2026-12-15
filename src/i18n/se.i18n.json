@@ -49,6 +49,7 @@
         "removedServer": "Suddojuvvon bargobáikki",
         "countWhenOpen": "Teavsttaid lohku oidno go bargobáiki rahpá indeavssa",
         "messages_one": "{{count}} teavsta",
+        "messages_two": "{{count}} teavstta",
         "messages_other": "{{count}} teavstta",
         "onDisk": "{{size, byteSize}} diskkas",
         "encrypted": "Krypterejuvvon diskkas",
@@ -178,6 +179,7 @@
       "expiresOn": "Upphör {{date}}",
       "today": "Upphör i dag",
       "inDays_one": "Upphör om {{count}} dag",
+      "inDays_two": "Upphör om {{count}} dagar",
       "inDays_other": "Upphör om {{count}} dagar",
       "expired": "Har upphört"
     },

@@ -1,6 +1,7 @@
 import type { IRocketChatDesktop } from '@rocket.chat/desktop-api';
 
 import { e2eeSearch } from '../../e2eeSearch/preload';
+import { isE2EESearchSupported } from '../../e2eeSearch/support';
 import type { SearchIndexBackend } from '../../e2eeSearch/types';
 import type { CustomNotificationOptions } from '../../notifications/common';
 import {
@@ -133,7 +134,7 @@ type ExtendedIRocketChatDesktop = IRocketChatDesktop & {
   setUnreadAlertEnabled: (enabled: boolean) => void;
   setWebClientBridgeVersion: (version: number) => void;
   getWebClientBridgeVersion: () => number;
-  e2eeSearch: SearchIndexBackend;
+  e2eeSearch?: SearchIndexBackend;
 };
 
 declare global {
@@ -198,5 +199,5 @@ export const RocketChatDesktop: Window['RocketChatDesktop'] = {
   getE2ePdfPreviewSizeLimit,
   onTelephonyCallRequested,
   onNavigateToRoute,
-  e2eeSearch,
+  e2eeSearch: isE2EESearchSupported() ? e2eeSearch : undefined,
 };

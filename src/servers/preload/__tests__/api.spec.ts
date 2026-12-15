@@ -66,6 +66,32 @@ jest.mock('../userRoles', () => ({
   clearUserRoles: jest.fn(),
 }));
 
+const isE2EESearchSupported = jest.fn(() => true);
+jest.mock('../../../e2eeSearch/support', () => ({
+  isE2EESearchSupported: () => isE2EESearchSupported(),
+}));
+
+describe('servers/preload api local search', () => {
+  afterEach(() => {
+    isE2EESearchSupported.mockReturnValue(true);
+  });
+
+  it('offers local search on a build that supports it', async () => {
+    jest.resetModules();
+    const { RocketChatDesktop } = await import('../api');
+
+    expect(RocketChatDesktop.e2eeSearch).toBeDefined();
+  });
+
+  it('offers no local search on a build that does not support it', async () => {
+    isE2EESearchSupported.mockReturnValue(false);
+    jest.resetModules();
+    const { RocketChatDesktop } = await import('../api');
+
+    expect(RocketChatDesktop.e2eeSearch).toBeUndefined();
+  });
+});
+
 describe('servers/preload api bridge', () => {
   let RocketChatDesktop: {
     onReady: (callback: (info: unknown) => void) => void;

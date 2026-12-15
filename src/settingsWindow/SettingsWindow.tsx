@@ -12,6 +12,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 
+import { isE2EESearchSupported } from '../e2eeSearch/support';
 import type { RootState } from '../store/rootReducer';
 import TooltipProvider from '../ui/components/utils/TooltipProvider';
 import { WindowToolbar } from '../ui/windowChrome/WindowToolbar';
@@ -93,8 +94,15 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
   );
 
   // Every section is listed: the parts that are developer-only live inside
-  // Advanced, which hides them itself.
-  const availableSections = SETTINGS_SECTIONS;
+  // Advanced, which hides them itself. A build without local search has no
+  // Local search section.
+  const availableSections = useMemo(
+    () =>
+      SETTINGS_SECTIONS.filter(
+        ({ id }) => id !== 'localSearch' || isE2EESearchSupported()
+      ),
+    []
+  );
 
   const isDeveloperModeEnabled = useSelector(
     ({ isDeveloperModeEnabled }: RootState) => isDeveloperModeEnabled

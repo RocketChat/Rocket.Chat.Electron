@@ -156,8 +156,14 @@ describe('servers/cache handleUserLoggedOutDataClearing', () => {
   });
 
   it('does not clear on the initial logged-out state at startup or attach', async () => {
-    await dispatchUserLoggedIn(false);
+    const { guest } = createMockWebContents();
+    mockGetWebContentsByServerUrl.mockReturnValue(guest);
+
+    // The first event of a workspace that no test sent before.
+    await dispatchUserLoggedIn(false, 'https://first.example.com/');
+
     expect(mockGetWebContentsByServerUrl).not.toHaveBeenCalled();
+    expect(guest.session.clearStorageData).not.toHaveBeenCalled();
   });
 
   it('does not clear on a logged-out to logged-in transition', async () => {

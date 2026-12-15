@@ -35,6 +35,13 @@ export const selectIsContextMenuEnabled = ({
   isContextMenuEnabledOverride,
 }: RootState): boolean => isContextMenuEnabledOverride ?? isContextMenuEnabled;
 
+// An admin value from overridden-settings.json wins over the user's choice.
+export const selectIsDeveloperModeEnabled = ({
+  isDeveloperModeEnabled,
+  isDeveloperModeEnabledOverride,
+}: RootState): boolean =>
+  isDeveloperModeEnabledOverride ?? isDeveloperModeEnabled;
+
 export const selectGlobalBadgeText = createSelector(
   selectGlobalBadge,
   (badge) => {

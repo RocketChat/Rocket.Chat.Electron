@@ -14,6 +14,7 @@ import { useSelector } from 'react-redux';
 
 import type { RootState } from '../store/rootReducer';
 import TooltipProvider from '../ui/components/utils/TooltipProvider';
+import { selectIsDeveloperModeEnabled } from '../ui/selectors';
 import { WindowToolbar } from '../ui/windowChrome/WindowToolbar';
 import type { PaletteTheme } from '../ui/windowChrome/appearance';
 import { getCardStyle, resolveSurfaces } from '../ui/windowChrome/appearance';
@@ -84,9 +85,7 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
   // Advanced, which hides them itself.
   const availableSections = SETTINGS_SECTIONS;
 
-  const isDeveloperModeEnabled = useSelector(
-    ({ isDeveloperModeEnabled }: RootState) => isDeveloperModeEnabled
-  );
+  const isDeveloperModeEnabled = useSelector(selectIsDeveloperModeEnabled);
   const canUpdate = useSelector(
     ({ isUpdatingAllowed, isUpdatingEnabled }: RootState) =>
       isUpdatingAllowed && isUpdatingEnabled

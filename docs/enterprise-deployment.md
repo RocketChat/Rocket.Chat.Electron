@@ -7,10 +7,10 @@ Directory, SCCM/MECM, Intune, Group Policy).
 
 Two Windows installers are published for each release:
 
-| Installer | File | Scope | Use case |
-|-----------|------|-------|----------|
-| **MSI** | `rocketchat-<version>-win-<arch>.msi` | Per-machine by default | SCCM/MECM, Intune, GPO, any SYSTEM-context deployment |
-| **NSIS** | `rocketchat-<version>-win-<arch>.exe` | Per-user by default | Interactive install by end users |
+| Installer | File                                  | Scope                  | Use case                                              |
+| --------- | ------------------------------------- | ---------------------- | ----------------------------------------------------- |
+| **MSI**   | `rocketchat-<version>-win-<arch>.msi` | Per-machine by default | SCCM/MECM, Intune, GPO, any SYSTEM-context deployment |
+| **NSIS**  | `rocketchat-<version>-win-<arch>.exe` | Per-user by default    | Interactive install by end users                      |
 
 **Use the MSI for enterprise deployment.** The NSIS installer is not designed
 for SYSTEM-context execution (e.g., SCCM running as `NT AUTHORITY\SYSTEM`) —
@@ -76,6 +76,45 @@ msiexec /i "rocketchat-<version>-win-x64.msi" DISABLE_AUTO_UPDATES=1 /qn /norest
 
 Detection method: MSI product code, or file presence at
 `%ProgramFiles%\Rocket.Chat\Rocket.Chat.exe`.
+
+## Lock Developer Mode
+
+Developer Mode opens features for testers and developers. These features
+include the web UI preview, which loads web UI builds from pull requests, and
+the choice of update channel. To keep users out of these features, add
+`isDeveloperModeEnabled` to `overridden-settings.json`:
+
+```json
+{
+  "isDeveloperModeEnabled": false
+}
+```
+
+The app reads `overridden-settings.json` from two folders:
+
+| Platform | User data folder                             | App folder                              |
+| -------- | -------------------------------------------- | --------------------------------------- |
+| Windows  | `%APPDATA%\Rocket.Chat\`                     | `%ProgramFiles%\Rocket.Chat\resources\` |
+| macOS    | `~/Library/Application Support/Rocket.Chat/` | `Rocket.Chat.app/Contents/Resources/`   |
+| Linux    | `~/.config/Rocket.Chat/`                     | `/opt/Rocket.Chat/resources/`           |
+
+When both files set the key, the value in the app folder wins.
+
+`isDeveloperModeEnabled` is a lock:
+
+- The app applies the value at every start.
+- The **Help > Developer Mode** menu item shows the value and is disabled.
+- No user action changes Developer Mode during the session.
+- The app does not save the value over the choice of the user. When you remove
+  the key, the earlier choice of the user comes back at the next start.
+
+The value can be `true`, `false`, `"true"` or `"false"`. The values `true` and
+`"true"` lock Developer Mode on. Any other value locks Developer Mode off.
+
+Most other settings in
+[`overridden-settings.json`](./silent-installation.md#settings-override-overridden-settingsjson)
+are not locks. The app applies them at start, and the user can change them
+until the next start. `isContextMenuEnabled` is also a lock.
 
 ## Troubleshooting
 

@@ -52,12 +52,28 @@ describe('dictation/transcribe', () => {
       selector({
         isDictationEnabled: true,
         dictationModel: 'whisper-base',
+        dictationModels: { 'whisper-base': { status: 'ready' } },
       } as any)
     );
     await expect(handlerOf('dictation/transcribe')({}, pcm)).resolves.toBe(
       'hello'
     );
   });
+});
+
+it('refuses a clip while its model is being removed', async () => {
+  jest.mocked(transcribe).mockClear();
+  jest.mocked(select).mockImplementation((selector) =>
+    selector({
+      isDictationEnabled: true,
+      dictationModel: 'whisper-base',
+      dictationModels: { 'whisper-base': { status: 'missing' } },
+    } as any)
+  );
+  await expect(
+    handlerOf('dictation/transcribe')({}, new Float32Array(16_000).fill(0.5))
+  ).rejects.toThrow('not ready');
+  expect(transcribe).not.toHaveBeenCalled();
 });
 
 describe('dictation/is-shortcut-taken', () => {

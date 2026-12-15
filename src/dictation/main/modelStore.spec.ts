@@ -182,3 +182,13 @@ describe('removeModel', () => {
     expect(existsSync(model.path)).toBe(true);
   });
 });
+
+it('reports the model missing before it stops the engine', async () => {
+  const model = fileFor('whisper-base');
+  let stateAtStop: unknown;
+  jest.mocked(stopDictationEngine).mockImplementationOnce(async () => {
+    stateAtStop = lastStateOf('whisper-base');
+  });
+  await removeModel('whisper-base', model);
+  expect(stateAtStop).toEqual({ status: 'missing' });
+});

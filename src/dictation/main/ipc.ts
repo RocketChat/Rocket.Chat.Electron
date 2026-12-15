@@ -112,9 +112,15 @@ export const setupDictation = (): void => {
     if (pcm.length > MAX_CLIP_SECONDS * SAMPLE_RATE) {
       throw new Error(`dictation audio is longer than ${MAX_CLIP_SECONDS} s`);
     }
-    // A recording that started before the user turned dictation off must not start the engine again.
-    if (!select(({ isDictationEnabled }) => isDictationEnabled)) {
-      throw new Error('dictation is turned off');
+    // A recording that started before the user turned dictation off or removed the model must not start the engine again.
+    if (
+      !select(
+        ({ isDictationEnabled, dictationModel, dictationModels }) =>
+          isDictationEnabled &&
+          dictationModels[dictationModel]?.status === 'ready'
+      )
+    ) {
+      throw new Error('dictation is turned off or its model is not ready');
     }
     const { text } = await transcribe({
       modelPath: getModelPath(select(({ dictationModel }) => dictationModel)),

@@ -59,3 +59,35 @@ describe('dictation/transcribe', () => {
     );
   });
 });
+
+describe('dictation/is-shortcut-taken', () => {
+  const withTelephony = (enabled: boolean) =>
+    jest.mocked(select).mockImplementation((selector) =>
+      selector({
+        telephonyGlobalShortcutConfig: {
+          enabled,
+          accelerator: 'CommandOrControl+Shift+Space',
+        },
+      } as any)
+    );
+
+  it('reports the telephony global shortcut as taken while it is on', async () => {
+    withTelephony(true);
+    await expect(
+      handlerOf('dictation/is-shortcut-taken')(
+        {},
+        'CommandOrControl+Shift+Space'
+      )
+    ).resolves.toBe(true);
+  });
+
+  it('frees the key when the telephony global shortcut is off', async () => {
+    withTelephony(false);
+    await expect(
+      handlerOf('dictation/is-shortcut-taken')(
+        {},
+        'CommandOrControl+Shift+Space'
+      )
+    ).resolves.toBe(false);
+  });
+});

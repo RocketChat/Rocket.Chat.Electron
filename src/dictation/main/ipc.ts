@@ -92,11 +92,18 @@ export const setupDictation = (): void => {
   });
 
   // The menu takes its accelerators before the page sees the key, so dictation would never start.
-  handle('dictation/is-shortcut-taken', async (_webContents, accelerator) =>
-    menuAccelerators(Menu.getApplicationMenu()?.items ?? []).some((taken) =>
-      isSameAccelerator(taken, accelerator)
-    )
-  );
+  // The telephony global shortcut takes the key from the whole system, the same way.
+  handle('dictation/is-shortcut-taken', async (_webContents, accelerator) => {
+    const telephony = select(
+      ({ telephonyGlobalShortcutConfig }) => telephonyGlobalShortcutConfig
+    );
+    return [
+      ...menuAccelerators(Menu.getApplicationMenu()?.items ?? []),
+      ...(telephony.enabled && telephony.accelerator
+        ? [telephony.accelerator]
+        : []),
+    ].some((taken) => isSameAccelerator(taken, accelerator));
+  });
 
   handle('dictation/transcribe', async (_webContents, pcm) => {
     if (!(pcm instanceof Float32Array) || pcm.length === 0) {

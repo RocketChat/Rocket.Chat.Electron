@@ -350,13 +350,15 @@ export const createSearchHost = ({
     close: (indexId) =>
       inOrder(indexId, async () => {
         // A call that was in flight can change the index while the save
-        // runs, so save again until nothing is left to save. A save that
-        // fails does not repeat: the changes of the closed index are lost.
+        // runs, so save again until nothing is left to save.
         let saved: boolean;
         do {
           // eslint-disable-next-line no-await-in-loop -- saves the changes that came in during the last save
           saved = await save(indexId);
         } while (saved && dirty.has(indexId));
+        // The index stays open with its changes, so the next close, the next
+        // save or the quit save writes them.
+        if (!saved) throw new Error('E2EE search index close was not saved');
         markClean(indexId);
         const args = openArgs.get(indexId);
         openArgs.delete(indexId);

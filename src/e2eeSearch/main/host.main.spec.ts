@@ -192,11 +192,17 @@ describe('E2EE search host', () => {
     expect(saves).toBe(3);
     expect(host.hasUnsavedChanges()).toBe(false);
 
-    // A close whose save keeps failing ends, and leaves nothing to save.
-    failingSaves = Infinity;
+    // A close whose save fails rejects and keeps the index open with its
+    // changes, so the next close saves them.
+    failingSaves = 1;
     await host.call(indexId, 'upsert', docs(1));
-    await host.close(indexId);
+    await expect(host.close(indexId)).rejects.toThrow();
     expect(saves).toBe(4);
+    expect(host.indexIds()).toEqual([indexId]);
+    expect(host.hasUnsavedChanges()).toBe(true);
+    await host.close(indexId);
+    expect(saves).toBe(5);
+    expect(host.indexIds()).toEqual([]);
     expect(host.hasUnsavedChanges()).toBe(false);
     await host.dispose();
   });

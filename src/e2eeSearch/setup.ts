@@ -134,7 +134,7 @@ export const getE2EESearchHost = (): SearchHost => {
     host = {
       ...created,
       close: (indexId) =>
-        created.close(indexId).finally(() => forgetIndexState(indexId)),
+        created.close(indexId).then(() => forgetIndexState(indexId)),
       discard: (indexId) =>
         created.discard(indexId).finally(() => forgetIndexState(indexId)),
     };

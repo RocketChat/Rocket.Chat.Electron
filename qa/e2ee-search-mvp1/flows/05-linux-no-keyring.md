@@ -2,7 +2,7 @@
 id: E2EESEARCH-QA-005
 title: Without a system keyring on Linux, local search is off and Settings explains why
 platforms: [linux]
-priority: regression
+priority: smoke
 qase:
   suite: E2EE local search
   priority: high
@@ -36,7 +36,7 @@ expected_result: While the keyring stays locked, no index opens and Settings sho
 
 | Step | Action | Test data | Expected result | Agent action |
 | --- | --- | --- | --- | --- |
-| 1 | On the Linux computer where flow E2EESEARCH-QA-001 passed, open the GNOME `Settings` app from the app grid. Search for `Users` in its search field, open `Users` and turn on `Automatic Login`. Restart the computer. Do not unlock the keyring. | Ubuntu 24.04 with GNOME, automatic login on | The desktop opens with no password. The login keyring is still locked. | Restart and log in automatically. |
+| 1 | On the Linux computer where flow E2EESEARCH-QA-001 passed, open `App settings` > `Local search` in Rocket.Chat. Make sure that the room list has the room from flow 001. If flows 002 or 003 removed it, add it again with the room picker and click `Add`. Quit Rocket.Chat. Open the GNOME `Settings` app from the app grid. Search for `Users` in its search field and open `Users`. Write down whether `Automatic Login` is on, then turn it on. Restart the computer. Do not unlock the keyring. | Room from flow 001. Ubuntu 24.04 with GNOME, automatic login on | The room list has the room from flow 001. The desktop opens with no password. The login keyring is still locked. | Check the room list, then restart and log in automatically. |
 | 2 | Start Rocket.Chat. Apply the web UI build again (README, Quick Start step 6). Open the workspace and the room that flow 001 indexed. Unlock E2EE if the app asks. If the system shows a prompt to unlock the keyring, leave it open and do not answer. Wait 15 seconds. | Room from flow 001 | The workspace opens. The keyring prompt can stay on the screen. | Start the app and wait 15 seconds. |
 | 3 | Open the Search messages panel: at the right end of the room header, click the magnifier icon. Type the word that flow 001 found. | Word from flow 001 | No encrypted message shows as a result. | Search and record the result count. |
 | 4 | Press Ctrl+,. In the left list of the `App settings` window, click `Local search`. Scroll down to `Local search index`. |  | Below the workspace URL, a warning reads `The system keyring did not answer in time, so local search is off for now. Unlock the keyring, or create it when the system asks, then reload the workspace.` | Capture the Settings window. |
@@ -45,6 +45,7 @@ expected_result: While the keyring stays locked, no index opens and Settings sho
 | 7 | Go back to the main window. Right-click the workspace in the sidebar, or its tab, and click `Reload`. Unlock E2EE if the app asks. Do not quit the app. |  | The workspace reloads. | Reload the workspace from its context menu. |
 | 8 | Open the Search messages panel again and search for the same word. | Word from flow 001 | The encrypted message shows as a result, with the word highlighted. | Search and count the highlighted results. |
 | 9 | In `App settings` > `Local search`, look at `Local search index`. |  | The workspace row shows a message count above 0 and `Encrypted on disk`. No keyring warning shows. | Capture the Settings window. |
+| 10 | In the GNOME `Settings` app, open `Users` and set `Automatic Login` back to the state that you wrote down in step 1. | State from step 1 | `Automatic Login` has its state from before the flow. | Restore Automatic Login. |
 
 ## Notes
 

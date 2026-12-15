@@ -95,10 +95,23 @@ The script finds the `origin/release/*` branches at run time with
 | English key added since the previous release tag is not translated | `--allow-missing-translations` |
 | Tag already exists                                                 | none — not even `--force`      |
 | Version not greater than latest tag **in its channel**             | `--force`                      |
+| `mac.bundleVersion` not above the largest shipped value            | `--force`                      |
 
 If a guard fires, treat it as a real finding. Report it and fix the cause.
 Use `--force`, `--allow-unverified-ref` or `--allow-missing-translations`
 only when the release owner agrees explicitly.
+
+### Bundle version
+
+The script reads `mac.bundleVersion` from `electron-builder.json` at HEAD.
+It reads the same key at the latest tag of each channel and takes the largest
+value. The HEAD value must be higher than that value. The check reads the
+committed file, so commit the bump before you run the script. A channel whose
+latest tag has no `mac.bundleVersion` is skipped.
+
+The error message names the HEAD value, the largest value and its tag. To fix
+it, raise `mac.bundleVersion` in a pull request to `dev`, merge it, and then
+tag. The format rule is in [build-and-packaging.md](build-and-packaging.md).
 
 ### Translation coverage
 
@@ -200,7 +213,8 @@ Cut alphas directly from `dev`. There is no dedicated branch.
    resets to `00` at the start of each month. For example, the first build
    shipped in November 2026 is `261100`, and the second same-month build is
    `261101`. The new value must be higher than the value on `dev`, on
-   `master` and on every `release/X.Y.x` branch. Check the current value and the date of its last bump
+   `master` and on every `release/X.Y.x` branch. `yarn release:tag` enforces
+   the shipped part of this rule. Check the current value and the date of its last bump
    (`git log -p --follow -- electron-builder.json`) before you increment it.
    NEVER guess an arbitrary increment.
 

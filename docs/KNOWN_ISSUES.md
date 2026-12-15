@@ -218,3 +218,21 @@
   summary before it is green.
 - Affected files: .github/workflows (packaging steps on all three platforms).
 - Reference: PR #3444 CI runs 31633895840 and 31642227209.
+
+## Layne Security Scan fails when CI skips the PR build
+
+- Status: Confirmed (December 2026). PRs #3699, #3709, #3710 and #3721 merged with this
+  failure. On #3719 the scan ran and passed after a push with the `build-artifacts` label.
+- Symptom: the `Layne Security Scan` check fails within a minute, with no findings. The
+  summary is: `The required CI workflow "Build pull request artifacts" ended with "skipped",
+so Layne did not scan this PR. Fix and re-run CI to start the scan.`
+- Root cause: Layne scans the artifacts of the "Build pull request artifacts" workflow
+  (`.github/workflows/pull-request-build.yml`). Its `build` job runs only when the PR has the
+  `build-artifacts` label. Without the label, the run ends as `skipped`, and Layne has
+  nothing to scan. This is not a security finding.
+- Workaround: a PR that does not need installers needs no workaround. Merge when the other
+  checks pass. For a real scan, add the `build-artifacts` label before a push. When you add
+  the label after the PR opens, the build starts, but Layne keeps its first result until the
+  next push.
+- Affected files: .github/workflows/pull-request-build.yml.
+- Reference: PR #3719 (Layne failed on `opened`, then passed after a labeled push), PR #3721.

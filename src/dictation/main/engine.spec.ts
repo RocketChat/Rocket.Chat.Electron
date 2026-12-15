@@ -130,3 +130,15 @@ describe('idle stop', () => {
     expect(children[0].kill).toHaveBeenCalled();
   });
 });
+
+describe('stopDictationEngine with a model file', () => {
+  it('keeps an engine that never loaded that model', async () => {
+    void transcribe(request).catch(() => undefined);
+    await stopDictationEngine('/other.gguf');
+    expect(children[0].kill).not.toHaveBeenCalled();
+    const stopping = stopDictationEngine('/model.gguf');
+    children[0].emit('exit', 0);
+    await stopping;
+    expect(children[0].kill).toHaveBeenCalled();
+  });
+});

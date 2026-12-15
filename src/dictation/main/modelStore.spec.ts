@@ -177,7 +177,7 @@ describe('removeModel', () => {
 
     await removeModel('whisper-small', model);
 
-    expect(stopDictationEngine).toHaveBeenCalled();
+    expect(stopDictationEngine).toHaveBeenCalledWith(model.path);
     expect(lastStateOf('whisper-small')).toMatchObject({ status: 'error' });
     expect(existsSync(model.path)).toBe(true);
   });

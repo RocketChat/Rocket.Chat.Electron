@@ -25,6 +25,8 @@ type Worker = {
   child: UtilityProcess;
   pending: Map<number, Pending>;
   exited: Promise<void>;
+  // Every model file this process was asked to load; it can still hold any of them open.
+  modelPaths: Set<string>;
 };
 
 /** Frees the model's memory after this long without a transcription. */
@@ -59,14 +61,16 @@ const startWorker = (): Worker => {
     if ('error' in reply) entry.reject(new Error(reply.error));
     else entry.resolve(reply);
   });
-  return { child, pending, exited };
+  return { child, pending, exited, modelPaths: new Set() };
 };
 
-/** Stops the engine and resolves once its process is gone, so its model file is no longer open. */
-export const stopDictationEngine = (): Promise<void> => {
-  clearTimeout(idleTimer);
+/** Stops the engine and resolves once its process is gone, so its model file is no longer open. Given a model file, stops only an engine that could hold it. */
+export const stopDictationEngine = (modelPath?: string): Promise<void> => {
   const current = worker;
-  if (!current) return Promise.resolve();
+  if (!current || (modelPath && !current.modelPaths.has(modelPath))) {
+    return Promise.resolve();
+  }
+  clearTimeout(idleTimer);
   worker = undefined;
   current.child.kill();
   return current.exited;
@@ -91,7 +95,8 @@ export const transcribe = (
     );
   }
   worker ??= startWorker();
-  const { child, pending } = worker;
+  const { child, pending, modelPaths } = worker;
+  modelPaths.add(request.modelPath);
   const id = nextId++;
   restartIdleTimer();
   return new Promise<Extract<WorkerReply, { text: string }>>(

@@ -169,7 +169,7 @@ export const removeModel = async (
   }
   try {
     // The engine can hold the model file open, and Windows refuses to delete an open file.
-    await stopDictationEngine();
+    await stopDictationEngine(model.path);
     await rm(model.path, { force: true });
     await rm(`${model.path}.part`, { force: true });
     report(key, { status: 'missing' });

@@ -146,9 +146,10 @@ export const downloadModel = (
   const active = activeDownloads.get(key);
   if (active) return active.done;
   const controller = new AbortController();
-  const done = runDownload(key, model, controller).finally(() =>
-    activeDownloads.delete(key)
-  );
+  // A removal still running would delete the new partial file.
+  const done = (removals.get(key) ?? Promise.resolve())
+    .then(() => runDownload(key, model, controller))
+    .finally(() => activeDownloads.delete(key));
   activeDownloads.set(key, { controller, done });
   return done;
 };
@@ -157,8 +158,21 @@ export const cancelModelDownload = (key: DictationModelKey): void => {
   activeDownloads.get(key)?.controller.abort();
 };
 
+const removals = new Map<DictationModelKey, Promise<void>>();
+
 /** Deletes the model and any partial download of it, stopping that download first. */
-export const removeModel = async (
+export const removeModel = (
+  key: DictationModelKey,
+  model: ModelFile
+): Promise<void> => {
+  const removal = runRemoval(key, model).finally(() => {
+    if (removals.get(key) === removal) removals.delete(key);
+  });
+  removals.set(key, removal);
+  return removal;
+};
+
+const runRemoval = async (
   key: DictationModelKey,
   model: ModelFile
 ): Promise<void> => {

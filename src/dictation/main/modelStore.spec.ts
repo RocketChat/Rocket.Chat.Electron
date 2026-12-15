@@ -192,3 +192,31 @@ it('reports the model missing before it stops the engine', async () => {
   await removeModel('whisper-base', model);
   expect(stateAtStop).toEqual({ status: 'missing' });
 });
+
+it('starts a download only after a removal of the same model ends', async () => {
+  const model = fileFor('whisper-tiny');
+  let engineStopped: () => void = () => undefined;
+  jest.mocked(stopDictationEngine).mockImplementationOnce(
+    () =>
+      new Promise<void>((resolve) => {
+        engineStopped = resolve;
+      })
+  );
+  jest.spyOn(net, 'fetch').mockResolvedValue(
+    new Response(content, {
+      status: 200,
+      headers: { 'content-length': String(content.length) },
+    })
+  );
+
+  const removal = removeModel('whisper-tiny', model);
+  const download = downloadModel('whisper-tiny', model);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(net.fetch).not.toHaveBeenCalled();
+
+  engineStopped();
+  await removal;
+  await download;
+  expect(await readFile(model.path)).toEqual(content);
+  expect(lastStateOf('whisper-tiny')).toMatchObject({ status: 'ready' });
+});

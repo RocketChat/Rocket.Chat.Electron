@@ -108,6 +108,23 @@ describe('E2eeSearchSettings', () => {
     expect(updates()).toEqual([[serverUrl, 'u1', { removeRooms: ['r1'] }]]);
   });
 
+  it('shows the id of a listed room with no name, not that the user left it', async () => {
+    servers = [
+      server({
+        settings: {
+          ...DEFAULT_E2EE_SEARCH_SETTINGS,
+          enabled: true,
+          rooms: ['r1'],
+        },
+        rooms: [{ rid: 'r1', name: '' }],
+      }),
+    ];
+    render(<E2eeSearchSettings />);
+
+    expect(await screen.findByText('r1')).toBeInTheDocument();
+    expect(screen.queryByText(`${key}.rooms.left`)).not.toBeInTheDocument();
+  });
+
   it('saves a pace value in range and drops one out of range', async () => {
     servers = [
       server({

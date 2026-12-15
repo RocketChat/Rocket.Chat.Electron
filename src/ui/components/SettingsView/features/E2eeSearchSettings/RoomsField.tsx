@@ -61,9 +61,12 @@ export const RoomsField = ({
     return t(`${KEY}.rooms.status.since`, { date: dateOf(status.since) });
   };
 
+  // A room of the list with no name shows its id. Only a room that is not
+  // in the list any more is a room that the user left.
   const labelOf = (rid: string) => {
     if (!server.rooms) return rid;
-    return names.get(rid) || t(`${KEY}.rooms.left`);
+    if (!names.has(rid)) return t(`${KEY}.rooms.left`);
+    return names.get(rid) || rid;
   };
 
   return (

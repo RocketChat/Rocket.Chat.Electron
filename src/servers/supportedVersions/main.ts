@@ -171,7 +171,11 @@ const fetchJson = async <T>(serverUrl: string, url: string): Promise<T> => {
     redirect: headers.has('Authorization') ? 'error' : 'follow',
   });
   if (!response.ok) {
-    throw new Error(`${response.status} ${response.statusText}`);
+    // describeRequestError reads the status, because the message must not carry the URL.
+    throw Object.assign(
+      new Error(`${response.status} ${response.statusText}`),
+      { response: { status: response.status } }
+    );
   }
   return (await response.json()) as T;
 };
@@ -813,7 +817,7 @@ const withNextReleaseAllowed = async (
   );
   if (!isNextRelease) return verdict;
   console.warn(
-    `Server ${server.url} version ${server.version} is the next release after ` +
+    `Server ${redactServerUrl(server.url)} version ${server.version} is the next release after ` +
       `the ${source} supported-versions data, which does not list it yet. ` +
       `Not blocking it until the data lists it.`
   );
@@ -916,7 +920,7 @@ const validateFallbackAndDispatch = async (
       ))
     ) {
       console.warn(
-        `Server ${server.url} version ${server.version} is newer than the ` +
+        `Server ${redactServerUrl(server.url)} version ${server.version} is newer than the ` +
           `${candidates.map(({ source }) => source).join(' and ')} ` +
           `supported-versions data, and no fresh data is reachable. ` +
           `Not blocking it until fresh data is available.`

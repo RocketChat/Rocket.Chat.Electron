@@ -620,19 +620,10 @@ describe('supportedVersions/main.ts', () => {
         supportedVersions: undefined,
       });
       selectMock.mockReturnValue(mockServer);
-      // Axios keeps the request config (with the full URL) on the error.
-      const requestError = Object.assign(
-        new Error('Request failed with status code 401'),
-        {
-          code: 'ERR_BAD_REQUEST',
-          config: { url: `${credentialedUrl}/api/v1/settings.public` },
-          response: { status: 401 },
-        }
-      );
-      axiosMock.get = jest
+      mockHttp.get = jest
         .fn()
         .mockResolvedValueOnce({ data: mockServerInfo })
-        .mockRejectedValueOnce(requestError);
+        .mockResolvedValueOnce({ status: 401 });
 
       const consoleWarnSpy = jest.spyOn(console, 'warn').mockImplementation();
       await updateSupportedVersionsData(mockServer.url);
@@ -806,7 +797,7 @@ describe('supportedVersions/main.ts', () => {
       });
       const mockServerInfo = createMockServerInfo({ version: '7.13' });
       selectMock.mockReturnValue(mockServer);
-      axiosMock.get = jest
+      mockHttp.get = jest
         .fn()
         .mockResolvedValueOnce({ data: mockServerInfo })
         .mockResolvedValueOnce({

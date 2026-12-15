@@ -43,7 +43,7 @@ const canonicalPart = (part: string, platform: NodeJS.Platform): string => {
   if (lower === 'cmdorctrl' || lower === 'commandorcontrol') {
     return 'commandorcontrol';
   }
-  if (lower === 'cmd' || lower === 'command') {
+  if (['cmd', 'command', 'meta', 'super'].includes(lower)) {
     return platform === 'darwin' ? 'commandorcontrol' : 'meta';
   }
   if (lower === 'ctrl' || lower === 'control') {

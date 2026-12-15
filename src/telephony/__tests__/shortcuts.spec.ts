@@ -56,3 +56,10 @@ describe('isSameAccelerator', () => {
     ).toBe(false);
   });
 });
+
+it('treats Meta and Super as the Command key', () => {
+  expect(isSameAccelerator('Super+Shift+D', 'Command+Shift+D', 'win32')).toBe(
+    true
+  );
+  expect(isSameAccelerator('Meta+Shift+D', 'Cmd+Shift+D', 'darwin')).toBe(true);
+});

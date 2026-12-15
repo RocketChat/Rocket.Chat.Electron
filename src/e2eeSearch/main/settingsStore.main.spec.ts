@@ -328,6 +328,32 @@ describe('E2EE search settings store at quit', () => {
     await store.flush();
     expect(store.hasPendingWrite()).toBe(false);
   });
+
+  it('keeps a failed write pending, and the flush of the quit writes it again', async () => {
+    let file: string | undefined;
+    const write = jest
+      .fn(async (contents: string) => {
+        file = contents;
+      })
+      .mockRejectedValueOnce(new Error('disk full'));
+    const store = createE2EESearchSettingsStore({
+      read: async () => file,
+      write,
+      onWriteError: jest.fn(),
+    });
+    await store.load();
+    store.update(serverA, 'u1', (current) => ({ ...current, enabled: true }));
+    await store.flush();
+    store.update(serverA, 'u1', (current) => ({ ...current, enabled: false }));
+    write.mockRejectedValueOnce(new Error('disk full'));
+    await store.flush();
+    expect(store.hasPendingWrite()).toBe(true);
+
+    await store.flush();
+
+    expect(store.hasPendingWrite()).toBe(false);
+    expect(JSON.parse(file!).servers[serverA].users.u1.enabled).toBe(false);
+  });
 });
 
 describe('toRoomStatus', () => {

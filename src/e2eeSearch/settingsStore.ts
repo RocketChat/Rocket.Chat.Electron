@@ -82,6 +82,9 @@ export const createE2EESearchSettingsStore = (deps: StoreDeps) => {
   const removedWhileUnread = new Set<string>();
   // Writes that have not ended, so the quit can wait for them.
   let pendingWrites = 0;
+  // The last write failed, so the file can hold older settings, such as
+  // search still on after an opt-out. The flush of the quit writes again.
+  let writeFailed = false;
 
   const namesKey = (serverUrl: string, userId: string) =>
     JSON.stringify([serverUrl, userId]);
@@ -119,11 +122,15 @@ export const createE2EESearchSettingsStore = (deps: StoreDeps) => {
             removedWhileUnread.clear();
             notifyView();
           }
-          return deps.write(
+          await deps.write(
             JSON.stringify({ version: 1, servers } as StoredFile)
           );
+          writeFailed = false;
         })
-        .catch((error: unknown) => deps.onWriteError(error))
+        .catch((error: unknown) => {
+          writeFailed = true;
+          deps.onWriteError(error);
+        })
         .finally(() => {
           pendingWrites -= 1;
         });
@@ -238,11 +245,12 @@ export const createE2EESearchSettingsStore = (deps: StoreDeps) => {
     },
 
     flush(): Promise<void> {
+      if (writeFailed && !queued) return persist();
       return writes;
     },
 
     hasPendingWrite(): boolean {
-      return pendingWrites > 0;
+      return pendingWrites > 0 || writeFailed;
     },
   };
 };

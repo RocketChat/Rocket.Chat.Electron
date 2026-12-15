@@ -16,10 +16,12 @@ const serialize = ({ issuerName, data }: Certificate) =>
 
 const verify = (
   trusted: Record<string, string>,
-  request: { hostname: string; certificate: Certificate; errorCode: number }
+  request: { hostname: string; certificate: Certificate; errorCode: number },
+  host = Object.keys(trusted)[0]
 ) => {
   const results: number[] = [];
   createTrustedCertificateVerifyProc({
+    host,
     trustedCertificates: () => trusted,
     serializeCertificate: serialize,
   })(request, (result) => results.push(result));
@@ -93,6 +95,20 @@ describe('createTrustedCertificateVerifyProc', () => {
     ).toEqual([0]);
   });
 
+  it('accepts only the certificate of the port of the request', () => {
+    const twoPorts = {
+      'chat.example.com:8443': serialize(certificate('B')),
+      'chat.example.com:9443': serialize(certA),
+    };
+    const request = {
+      hostname: 'chat.example.com',
+      certificate: certA,
+      errorCode: ERR_CERT_AUTHORITY_INVALID,
+    };
+    expect(verify(twoPorts, request, 'chat.example.com:8443')).toEqual([-3]);
+    expect(verify(twoPorts, request, 'chat.example.com:9443')).toEqual([0]);
+  });
+
   it('reads an IPv6 host with and without brackets', () => {
     const request = {
       certificate: certA,
@@ -107,6 +123,7 @@ describe('createTrustedCertificateVerifyProc', () => {
     const store: Record<string, string> = {};
     const results: number[] = [];
     const proc = createTrustedCertificateVerifyProc({
+      host: 'chat.example.com',
       trustedCertificates: () => store,
       serializeCertificate: serialize,
     });

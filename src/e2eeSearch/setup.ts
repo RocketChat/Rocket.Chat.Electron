@@ -347,22 +347,26 @@ const publishIndexStats = async (): Promise<void> => {
 const trustedCertificatesOf = () =>
   select(({ trustedCertificates }) => trustedCertificates);
 
-// An in-memory session for the user check of a server with a certificate
-// that the user trusted (trustedCertificate.ts). Only these requests use it.
-let trustedCertificateSession: Session | undefined;
-const getTrustedCertificateSession = (): Session => {
-  if (!trustedCertificateSession) {
-    trustedCertificateSession = session.fromPartition(
-      'e2ee-search-trusted-certificate'
+// An in-memory session for the user check of each host and port with a
+// certificate that the user trusted (trustedCertificate.ts). Only these
+// requests use it.
+const trustedCertificateSessions = new Map<string, Session>();
+const getTrustedCertificateSession = (host: string): Session => {
+  let trustedSession = trustedCertificateSessions.get(host);
+  if (!trustedSession) {
+    trustedSession = session.fromPartition(
+      `e2ee-search-trusted-certificate:${host}`
     );
-    trustedCertificateSession.setCertificateVerifyProc(
+    trustedSession.setCertificateVerifyProc(
       createTrustedCertificateVerifyProc({
+        host,
         trustedCertificates: trustedCertificatesOf,
         serializeCertificate,
       })
     );
+    trustedCertificateSessions.set(host, trustedSession);
   }
-  return trustedCertificateSession;
+  return trustedSession;
 };
 
 // The login session of the sender webview, for the requests that ask the
@@ -377,7 +381,7 @@ const serverRequestsOf = (event: IpcMainInvokeEvent, serverUrl: string) => {
     fetch: createUserCheckFetch({
       webviewFetch: (url, init) => sender.session.fetch(url, init),
       trustedFetch: (url, init) =>
-        getTrustedCertificateSession().fetch(url, init),
+        getTrustedCertificateSession(new URL(url).host).fetch(url, init),
       hasTrustedCertificate: (host) =>
         typeof trustedCertificatesOf()[host] === 'string',
     }),

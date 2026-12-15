@@ -7,6 +7,9 @@ import type { Certificate } from 'electron';
 // certificate error of it. So the check asks such a server again through a
 // session of its own, which accepts only the certificate that the user
 // trusted for the host. The webview session stays as it is.
+// The verify proc gets no port, so each trusted host and port has its own
+// session and verify proc. Otherwise one port could present the trusted
+// certificate of another port of the same name.
 
 // Chromium net error codes (net/base/net_error_list.h).
 const NET_OK = 0;
@@ -39,9 +42,12 @@ const hostnameOf = (host: string): string | undefined => {
 
 export const createTrustedCertificateVerifyProc =
   ({
+    host,
     trustedCertificates,
     serializeCertificate,
   }: {
+    // The `host` of the server URL: the name and the port.
+    host: string;
     trustedCertificates(): TrustedCertificates;
     serializeCertificate(certificate: Certificate): string;
   }) =>
@@ -56,10 +62,9 @@ export const createTrustedCertificateVerifyProc =
     }
     const hostname = withoutBrackets(request.hostname.toLowerCase());
     const serialized = serializeCertificate(request.certificate);
-    const trusted = Object.entries(trustedCertificates()).some(
-      ([host, certificate]) =>
-        certificate === serialized && hostnameOf(host) === hostname
-    );
+    const trusted =
+      trustedCertificates()[host] === serialized &&
+      hostnameOf(host) === hostname;
     callback(trusted ? ACCEPT : USE_CHROMIUM_RESULT);
   };
 

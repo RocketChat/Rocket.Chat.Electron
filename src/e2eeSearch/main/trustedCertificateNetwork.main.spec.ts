@@ -94,20 +94,25 @@ const userCheckOf = (trusted: Record<string, string>) => {
   const webviewSession = session.fromPartition(
     `e2ee-search-webview-${Math.random()}`
   );
-  const trustedSession = session.fromPartition(
-    `e2ee-search-trusted-${Math.random()}`
-  );
-  trustedSession.setCertificateVerifyProc(
-    createTrustedCertificateVerifyProc({
-      trustedCertificates: () => trusted,
-      serializeCertificate,
-    })
-  );
+  const trustedSessionOf = (host: string) => {
+    const trustedSession = session.fromPartition(
+      `e2ee-search-trusted-${Math.random()}`
+    );
+    trustedSession.setCertificateVerifyProc(
+      createTrustedCertificateVerifyProc({
+        host,
+        trustedCertificates: () => trusted,
+        serializeCertificate,
+      })
+    );
+    return trustedSession;
+  };
   return {
     readLoginToken: async () => 'tokenB',
     fetch: createUserCheckFetch({
       webviewFetch: (url, init) => webviewSession.fetch(url, init),
-      trustedFetch: (url, init) => trustedSession.fetch(url, init),
+      trustedFetch: (url, init) =>
+        trustedSessionOf(new URL(url).host).fetch(url, init),
       hasTrustedCertificate: (host) => typeof trusted[host] === 'string',
     }),
     plainFetch: (url: string, init: RequestInit) =>

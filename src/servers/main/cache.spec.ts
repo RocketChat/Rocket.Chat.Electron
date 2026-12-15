@@ -38,7 +38,7 @@ jest.mock('../../ui/main/serverView', () => ({
   getWebContentsByServerUrl: jest.fn(),
 }));
 
-const workspace = 'https://open.rocket.chat/';
+const workspace = 'https://chat.example.com/';
 const consentKey = (url = workspace, userId = 'u1') =>
   `E2EESearch_OptIn_v2_${JSON.stringify([url, userId])}`;
 const syncTimeKey = (url = workspace, userId = 'u1') =>
@@ -57,7 +57,7 @@ const otherStorages = [
 // Execute the production page script against storage with observable mutations.
 const createMockWebContents = (
   initial: Record<string, string> = {},
-  pageOrigin = 'https://open.rocket.chat'
+  pageOrigin = 'https://chat.example.com'
 ) => {
   const localStorage = { ...initial };
   const order: string[] = [];
@@ -302,16 +302,16 @@ describe('servers/cache handleUserLoggedOutDataClearing', () => {
       [workspace, 'u1', 'extra'],
       { workspace, userId: 'u1' },
       null,
-      ['https://OPEN.ROCKET.CHAT:443/', 'u1'],
-      ['https://open.rocket.chat', 'u1'],
-      ['https://user:secret@open.rocket.chat/', 'u1'],
+      ['https://CHAT.EXAMPLE.COM:443/', 'u1'],
+      ['https://chat.example.com', 'u1'],
+      ['https://user:secret@chat.example.com/', 'u1'],
       [`${workspace}?workspace=other`, 'u1'],
       [`${workspace}#other`, 'u1'],
       ['file:///workspace/', 'u1'],
       ['/workspace/', 'u1'],
       ['https://other.example/', 'u1'],
       [`${workspace}other/`, 'u1'],
-      ['http://open.rocket.chat/', 'u1'],
+      ['http://chat.example.com/', 'u1'],
     ];
     const entries: Record<string, string> = {
       [syncTimeKey()]: '1234',
@@ -392,7 +392,7 @@ describe('servers/cache handleUserLoggedOutDataClearing', () => {
     '',
     '/workspace/',
     'file:///workspace/',
-    'https://user:secret@open.rocket.chat/',
+    'https://user:secret@chat.example.com/',
     `${workspace}?workspace=other`,
     `${workspace}#other`,
   ])('retains no metadata for an ambiguous workspace %j', async (url) => {

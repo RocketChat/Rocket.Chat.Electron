@@ -1,4 +1,7 @@
-import { formatAcceleratorForDisplay } from '../acceleratorDisplay';
+import {
+  eventToAccelerator,
+  formatAcceleratorForDisplay,
+} from '../acceleratorDisplay';
 
 describe('formatAcceleratorForDisplay', () => {
   it('returns empty string for missing accelerators', () => {
@@ -40,5 +43,24 @@ describe('formatAcceleratorForDisplay', () => {
     expect(formatAcceleratorForDisplay('meta+q', { platform: 'win32' })).toBe(
       'Meta+Q'
     );
+  });
+});
+
+describe('eventToAccelerator', () => {
+  const press = { key: 'd', code: 'KeyD', shiftKey: true, altKey: false };
+
+  it('records Control on macOS as its own key', () => {
+    expect(
+      eventToAccelerator({ ...press, ctrlKey: true, metaKey: false }, 'darwin')
+    ).toBe('Control+Shift+D');
+    expect(
+      eventToAccelerator({ ...press, ctrlKey: false, metaKey: true }, 'darwin')
+    ).toBe('CommandOrControl+Shift+D');
+  });
+
+  it('records Ctrl as CommandOrControl on other platforms', () => {
+    expect(
+      eventToAccelerator({ ...press, ctrlKey: true, metaKey: false }, 'win32')
+    ).toBe('CommandOrControl+Shift+D');
   });
 });

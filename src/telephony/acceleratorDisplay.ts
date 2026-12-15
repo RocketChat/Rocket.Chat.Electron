@@ -76,7 +76,8 @@ const physicalKey = (code: string): string | null =>
 
 /** The accelerator a key press makes, or null while only modifiers are held. */
 export const eventToAccelerator = (
-  event: AcceleratorKeyEvent
+  event: AcceleratorKeyEvent,
+  platform: NodeJS.Platform = process.platform
 ): string | null => {
   // A bare Tab moves the focus, so a keyboard user can leave a shortcut field.
   if (
@@ -96,7 +97,10 @@ export const eventToAccelerator = (
 
   const parts = [];
 
-  if (event.ctrlKey || event.metaKey) {
+  // On macOS Control is a key of its own, not the Command of other platforms.
+  if (platform === 'darwin' && event.ctrlKey && !event.metaKey) {
+    parts.push('Control');
+  } else if (event.ctrlKey || event.metaKey) {
     parts.push('CommandOrControl');
   }
 

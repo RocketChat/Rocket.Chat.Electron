@@ -17,7 +17,7 @@ import { isReservedTelephonyShortcutAccelerator } from '../../../../telephony/sh
 
 // Without Ctrl, Cmd or Alt the shortcut would start dictation while the user types.
 const hasCommandModifier = (accelerator: string): boolean =>
-  /(^|\+)(CommandOrControl|Alt)\+/.test(accelerator);
+  /(^|\+)(CommandOrControl|Control|Alt)\+/.test(accelerator);
 
 /** Records the key combination that starts and stops dictation. */
 export const DictationShortcut = () => {

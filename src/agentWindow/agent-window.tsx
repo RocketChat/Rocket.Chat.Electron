@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 
+import { listenToDictationShortcut } from '../dictation/preload';
 import { setupI18n } from '../i18n/renderer';
 import '../logging/preload';
 import { createRendererReduxStore } from '../store';
@@ -46,6 +47,7 @@ const start = async (): Promise<void> => {
 
   await whenReady();
   await setupI18n();
+  listenToDictationShortcut();
 
   const container = document.getElementById('root');
 

@@ -15,6 +15,7 @@ import { flushPersistedValues } from './app/main/persistence';
 import { setupTransparencyRestart } from './app/main/transparencyRestart';
 import { startBrowserHandler } from './browser/ipc';
 import { setupDeepLinks, processDeepLinksInArgs } from './deepLinks/main';
+import { setupDictation } from './dictation/main/ipc';
 import { startDocumentViewerHandler } from './documentViewer/ipc';
 import { startDocumentViewerWindowHandler } from './documentViewerWindow/ipc';
 import { setupDownloads } from './downloads/main';
@@ -185,6 +186,7 @@ const start = async (): Promise<void> => {
   setupTelephonyDefaultHandlerPrompt();
   setupTelephonyIpc();
   await setupNavigation();
+  setupDictation();
   setupPowerMonitor();
   await setupUpdates();
   setupDownloads();

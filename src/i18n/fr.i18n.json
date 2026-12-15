@@ -211,6 +211,13 @@
       "subtitle": "Essayez d'ajuster vos filtres ou votre recherche."
     }
   },
+  "dictation": {
+    "listening": "● Écoute… {{shortcut}} pour arrêter",
+    "transcribing": "Transcription…",
+    "failed": "La dictée a échoué. Réessayez.",
+    "copied": "Votre dictée est dans le presse-papiers. Collez-la où vous voulez.",
+    "micBlocked": "Autorisez Rocket.Chat à utiliser le microphone dans les réglages du système."
+  },
   "certificatesManager": {
     "title": "Gestionnaire de certificats",
     "trustedCertificates": "Certificats de confiance",
@@ -225,6 +232,7 @@
     "title": "Paramètres",
     "general": "Général",
     "certificates": "Certificats",
+    "dictation": "Dictée",
     "options": {
       "report": {
         "title": "Signaler les erreurs aux développeurs",
@@ -241,6 +249,29 @@
       "downloadsPercentage": {
         "title": "Pourcentage de téléchargement",
         "description": "Afficher le pourcentage de progression du téléchargement dans la barre d'onglets."
+      },
+      "dictation": {
+        "title": "Dictée",
+        "description": "Appuyez sur {{shortcut}} dans un champ de texte pour dicter. La parole est transcrite sur cet ordinateur et l’audio ne le quitte jamais.",
+        "shortcut": "Raccourci",
+        "shortcutNeedsModifier": "Utilisez Ctrl, Cmd ou Alt dans le raccourci, pour que la saisie ne lance pas la dictée.",
+        "models": "Modèles vocaux",
+        "inUse": "Utilisé",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Meilleure précision",
+          "balanced": "Équilibré",
+          "fast": "Rapide",
+          "fastest": "Le plus rapide, précision la plus faible"
+        },
+        "modelMissing": "Non téléchargé",
+        "modelDownloading": "Téléchargement : {{receivedBytes, byteSize}} sur {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Téléchargé",
+        "modelError": "Échec du téléchargement : {{message}}",
+        "selectedMissing": "La dictée a besoin de {{name}}. Téléchargez-le ou choisissez un modèle déjà téléchargé.",
+        "download": "Télécharger le modèle",
+        "cancel": "Annuler",
+        "remove": "Supprimer le modèle"
       },
       "hardwareAcceleration": {
         "title": "Accélération matérielle",

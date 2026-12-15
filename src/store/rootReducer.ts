@@ -6,6 +6,13 @@ import { appVersion } from '../app/reducers/appVersion';
 import { machineTheme } from '../app/reducers/machineTheme';
 import { mainWindowTitle } from '../app/reducers/mainWindowTitle';
 import { screenCaptureFallbackForced } from '../app/reducers/screenCaptureFallbackForced';
+import {
+  dictationModel,
+  dictationModels,
+  dictationShortcut,
+  isDictationEnabled,
+  isDictationSupported,
+} from '../dictation/reducers';
 import { downloads } from '../downloads/reducers/downloads';
 import { allowedJitsiServers } from '../jitsi/reducers';
 import {
@@ -95,6 +102,9 @@ export const rootReducer = combineReducers({
   clientCertificates,
   currentView,
   dialogs,
+  dictationModel,
+  dictationModels,
+  dictationShortcut,
   doCheckForUpdatesOnStartup,
   downloads,
   externalProtocols,
@@ -162,6 +172,8 @@ export const rootReducer = combineReducers({
   telephonyGlobalShortcutRegistrationStatus,
   isTelephonyEnabled,
   isNotificationQuickReplyEnabled,
+  isDictationEnabled,
+  isDictationSupported,
 });
 
 export type RootState = ReturnType<typeof rootReducer>;

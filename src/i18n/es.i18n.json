@@ -262,6 +262,8 @@
       "dictation": {
         "title": "Dictado",
         "description": "Pulse {{shortcut}} en un campo de texto para dictar. La voz se transcribe en este equipo y el audio nunca sale de él.",
+        "shortcut": "Atajo",
+        "shortcutNeedsModifier": "Use Ctrl, Cmd o Alt en el atajo, para que escribir no inicie el dictado.",
         "models": "Modelos de voz",
         "inUse": "En uso",
         "size": "{{size, byteSize}}",

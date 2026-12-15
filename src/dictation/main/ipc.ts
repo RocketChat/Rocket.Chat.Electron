@@ -1,10 +1,13 @@
 import path from 'path';
 
-import { app } from 'electron';
+import type { MenuItem } from 'electron';
+import { app, Menu } from 'electron';
 import { t } from 'i18next';
 
 import { handle } from '../../ipc/main';
 import { dispatch, listen, select } from '../../store';
+import { formatAcceleratorForDisplay } from '../../telephony/acceleratorDisplay';
+import { isSameAccelerator } from '../../telephony/shortcuts';
 import {
   DICTATION_SUPPORTED,
   SETTINGS_SET_IS_DICTATION_ENABLED_CHANGED,
@@ -46,6 +49,12 @@ const getModelFiles = (): Record<DictationModelKey, ModelFile> =>
     ])
   ) as Record<DictationModelKey, ModelFile>;
 
+const menuAccelerators = (items: MenuItem[]): string[] =>
+  items.flatMap((item) => [
+    ...(item.accelerator ? [String(item.accelerator)] : []),
+    ...(item.submenu ? menuAccelerators(item.submenu.items) : []),
+  ]);
+
 export const setupDictation = (): void => {
   if (isDictationSupported()) {
     dispatch({ type: DICTATION_SUPPORTED });
@@ -55,25 +64,36 @@ export const setupDictation = (): void => {
     });
   }
 
-  handle('dictation/is-available', async () => ({
-    available: select(
-      ({
-        isDictationSupported,
-        isDictationEnabled,
-        dictationModel,
-        dictationModels,
-      }) =>
-        isDictationSupported &&
-        isDictationEnabled &&
-        dictationModels[dictationModel]?.status === 'ready'
-    ),
-    labels: {
-      listening: t('dictation.listening', {
-        shortcut: process.platform === 'darwin' ? '⇧⌘D' : 'Ctrl+Shift+D',
-      }),
-      transcribing: t('dictation.transcribing'),
-    },
-  }));
+  handle('dictation/is-available', async () => {
+    const shortcut = select(({ dictationShortcut }) => dictationShortcut);
+    return {
+      available: select(
+        ({
+          isDictationSupported,
+          isDictationEnabled,
+          dictationModel,
+          dictationModels,
+        }) =>
+          isDictationSupported &&
+          isDictationEnabled &&
+          dictationModels[dictationModel]?.status === 'ready'
+      ),
+      shortcut,
+      labels: {
+        listening: t('dictation.listening', {
+          shortcut: formatAcceleratorForDisplay(shortcut),
+        }),
+        transcribing: t('dictation.transcribing'),
+      },
+    };
+  });
+
+  // The menu takes its accelerators before the page sees the key, so dictation would never start.
+  handle('dictation/is-shortcut-taken', async (_webContents, accelerator) =>
+    menuAccelerators(Menu.getApplicationMenu()?.items ?? []).some((taken) =>
+      isSameAccelerator(taken, accelerator)
+    )
+  );
 
   handle('dictation/transcribe', async (_webContents, pcm) => {
     if (!(pcm instanceof Float32Array) || pcm.length === 0) {

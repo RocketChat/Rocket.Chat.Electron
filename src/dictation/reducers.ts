@@ -2,11 +2,14 @@ import type { Reducer } from 'redux';
 
 import { APP_SETTINGS_LOADED } from '../app/actions';
 import type { ActionOf } from '../store/actions';
+import { normalizeTelephonyShortcutAccelerator } from '../telephony/shortcuts';
 import type { DictationModelState } from './actions';
 import {
+  DEFAULT_DICTATION_SHORTCUT,
   DICTATION_MODEL_STATE_CHANGED,
   DICTATION_SUPPORTED,
   SETTINGS_SET_DICTATION_MODEL_CHANGED,
+  SETTINGS_SET_DICTATION_SHORTCUT_CHANGED,
   SETTINGS_SET_IS_DICTATION_ENABLED_CHANGED,
 } from './actions';
 import type { DictationModelKey } from './models';
@@ -40,6 +43,26 @@ export const dictationModel: Reducer<
         : state;
     case SETTINGS_SET_DICTATION_MODEL_CHANGED:
       return isDictationModelKey(action.payload) ? action.payload : state;
+    default:
+      return state;
+  }
+};
+
+/** The key combination that starts and stops dictation; it can never be empty. */
+export const dictationShortcut: Reducer<
+  string,
+  | ActionOf<typeof SETTINGS_SET_DICTATION_SHORTCUT_CHANGED>
+  | ActionOf<typeof APP_SETTINGS_LOADED>
+> = (state = DEFAULT_DICTATION_SHORTCUT, action) => {
+  switch (action.type) {
+    case APP_SETTINGS_LOADED:
+      return (
+        normalizeTelephonyShortcutAccelerator(
+          action.payload.dictationShortcut
+        ) ?? state
+      );
+    case SETTINGS_SET_DICTATION_SHORTCUT_CHANGED:
+      return normalizeTelephonyShortcutAccelerator(action.payload) ?? state;
     default:
       return state;
   }

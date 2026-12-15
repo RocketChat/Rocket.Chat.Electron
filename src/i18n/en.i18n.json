@@ -370,6 +370,8 @@
       "dictation": {
         "title": "Dictation",
         "description": "Press {{shortcut}} in a text field to dictate. The speech is transcribed on this computer, and the audio never leaves it.",
+        "shortcut": "Shortcut",
+        "shortcutNeedsModifier": "Use Ctrl, Cmd or Alt in the shortcut, so typing does not start dictation.",
         "models": "Speech models",
         "inUse": "In use",
         "size": "{{size, byteSize}}",

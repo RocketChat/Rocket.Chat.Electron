@@ -39,9 +39,11 @@ type ChannelToArgsMap = {
   'server-view/ready': () => void;
   'dictation/is-available': () => {
     available: boolean;
+    shortcut: string;
     labels: { listening: string; transcribing: string };
   };
   'dictation/transcribe': (pcm: Float32Array) => string;
+  'dictation/is-shortcut-taken': (accelerator: string) => boolean;
   'server-view/open-url-on-browser': (url: string) => void;
   'server-view/take-pending-conference': () => string | null;
   'video-call-window/open-window': (

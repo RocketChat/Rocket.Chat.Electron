@@ -250,6 +250,8 @@
       "dictation": {
         "title": "Sanelu",
         "description": "Sanele painamalla {{shortcut}} tekstikentässä. Puhe litteroidaan tällä tietokoneella, eikä ääni koskaan poistu siltä.",
+        "shortcut": "Pikanäppäin",
+        "shortcutNeedsModifier": "Käytä pikanäppäimessä Ctrl-, Cmd- tai Alt-näppäintä, jotta kirjoittaminen ei käynnistä sanelua.",
         "models": "Puhemallit",
         "inUse": "Käytössä",
         "size": "{{size, byteSize}}",

@@ -190,6 +190,8 @@
       "dictation": {
         "title": "音声入力",
         "description": "テキストフィールドで {{shortcut}} を押すと音声入力できます。音声はこのコンピューター上で文字起こしされ、外部に送信されることはありません。",
+        "shortcut": "ショートカット",
+        "shortcutNeedsModifier": "入力中に音声入力が始まらないよう、ショートカットには Ctrl、Cmd または Alt を含めてください。",
         "models": "音声モデル",
         "inUse": "使用中",
         "size": "{{size, byteSize}}",

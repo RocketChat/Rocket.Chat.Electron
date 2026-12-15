@@ -276,6 +276,8 @@
       "dictation": {
         "title": "Diktálás",
         "description": "Diktáláshoz nyomja meg a(z) {{shortcut}} billentyűkombinációt egy szövegmezőben. A beszéd átírása ezen a számítógépen történik, a hang soha nem hagyja el.",
+        "shortcut": "Billentyűparancs",
+        "shortcutNeedsModifier": "Használja a Ctrl, Cmd vagy Alt billentyűt a parancsban, hogy a gépelés ne indítsa el a diktálást.",
         "models": "Beszédmodellek",
         "inUse": "Használatban",
         "size": "{{size, byteSize}}",

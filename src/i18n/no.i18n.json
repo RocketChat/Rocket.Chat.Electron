@@ -283,6 +283,8 @@
       "dictation": {
         "title": "Diktering",
         "description": "Trykk {{shortcut}} i et tekstfelt for å diktere. Talen transkriberes på denne datamaskinen, og lyden forlater den aldri.",
+        "shortcut": "Hurtigtast",
+        "shortcutNeedsModifier": "Bruk Ctrl, Cmd eller Alt i hurtigtasten, slik at skriving ikke starter diktering.",
         "models": "Talemodeller",
         "inUse": "I bruk",
         "size": "{{size, byteSize}}",

@@ -250,6 +250,8 @@
       "dictation": {
         "title": "Dictée",
         "description": "Appuyez sur {{shortcut}} dans un champ de texte pour dicter. La parole est transcrite sur cet ordinateur et l’audio ne le quitte jamais.",
+        "shortcut": "Raccourci",
+        "shortcutNeedsModifier": "Utilisez Ctrl, Cmd ou Alt dans le raccourci, pour que la saisie ne lance pas la dictée.",
         "models": "Modèles vocaux",
         "inUse": "Utilisé",
         "size": "{{size, byteSize}}",

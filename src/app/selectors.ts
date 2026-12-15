@@ -117,6 +117,7 @@ const selectPersistableValuesB = createStructuredSelector({
     isContextMenuEnabled,
   isDictationEnabled: ({ isDictationEnabled }: RootState) => isDictationEnabled,
   dictationModel: ({ dictationModel }: RootState) => dictationModel,
+  dictationShortcut: ({ dictationShortcut }: RootState) => dictationShortcut,
 });
 
 export const selectPersistableValues = createSelector(

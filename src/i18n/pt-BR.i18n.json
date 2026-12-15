@@ -257,6 +257,8 @@
       "dictation": {
         "title": "Ditado",
         "description": "Pressione {{shortcut}} em um campo de texto para ditar. A fala é transcrita neste computador, e o áudio nunca sai dele.",
+        "shortcut": "Atalho",
+        "shortcutNeedsModifier": "Use Ctrl, Cmd ou Alt no atalho, para que digitar não inicie o ditado.",
         "models": "Modelos de fala",
         "inUse": "Em uso",
         "size": "{{size, byteSize}}",

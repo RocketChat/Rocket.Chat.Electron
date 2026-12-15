@@ -203,6 +203,8 @@
       "dictation": {
         "title": "Dikte",
         "description": "Dikte etmek için bir metin alanında {{shortcut}} tuşlarına basın. Konuşma bu bilgisayarda yazıya dökülür ve ses bilgisayardan asla çıkmaz.",
+        "shortcut": "Kısayol",
+        "shortcutNeedsModifier": "Yazarken dikte başlamasın diye kısayolda Ctrl, Cmd veya Alt kullanın.",
         "models": "Konuşma modelleri",
         "inUse": "Kullanımda",
         "size": "{{size, byteSize}}",

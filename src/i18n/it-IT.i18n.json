@@ -64,6 +64,8 @@
       "dictation": {
         "title": "Dettatura",
         "description": "Premi {{shortcut}} in un campo di testo per dettare. Il parlato viene trascritto su questo computer e l’audio non lo lascia mai.",
+        "shortcut": "Scorciatoia",
+        "shortcutNeedsModifier": "Usa Ctrl, Cmd o Alt nella scorciatoia, così la digitazione non avvia la dettatura.",
         "models": "Modelli vocali",
         "inUse": "In uso",
         "size": "{{size, byteSize}}",

@@ -185,6 +185,8 @@
       "dictation": {
         "title": "听写",
         "description": "在文本框中按 {{shortcut}} 即可听写。语音在本机上转写，音频不会离开这台电脑。",
+        "shortcut": "快捷键",
+        "shortcutNeedsModifier": "请在快捷键中使用 Ctrl、Cmd 或 Alt，以免打字时启动听写。",
         "models": "语音模型",
         "inUse": "使用中",
         "size": "{{size, byteSize}}",

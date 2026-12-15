@@ -1,13 +1,16 @@
 import { APP_SETTINGS_LOADED } from '../../app/actions';
 import {
+  DEFAULT_DICTATION_SHORTCUT,
   DICTATION_MODEL_STATE_CHANGED,
   DICTATION_SUPPORTED,
   SETTINGS_SET_DICTATION_MODEL_CHANGED,
+  SETTINGS_SET_DICTATION_SHORTCUT_CHANGED,
   SETTINGS_SET_IS_DICTATION_ENABLED_CHANGED,
 } from '../actions';
 import {
   dictationModel,
   dictationModels,
+  dictationShortcut,
   isDictationEnabled,
   isDictationSupported,
 } from '../reducers';
@@ -70,6 +73,25 @@ describe('dictationModel', () => {
         payload: 'whisper-small',
       })
     ).toBe('whisper-small');
+  });
+});
+
+describe('dictationShortcut', () => {
+  it('starts with the default and never becomes empty', () => {
+    const initial = dictationShortcut(undefined, { type: 'UNKNOWN' } as any);
+    expect(initial).toBe(DEFAULT_DICTATION_SHORTCUT);
+    expect(
+      dictationShortcut(initial, {
+        type: SETTINGS_SET_DICTATION_SHORTCUT_CHANGED,
+        payload: '  ',
+      })
+    ).toBe(DEFAULT_DICTATION_SHORTCUT);
+    expect(
+      dictationShortcut(initial, {
+        type: APP_SETTINGS_LOADED,
+        payload: { dictationShortcut: 'Alt+D' },
+      })
+    ).toBe('Alt+D');
   });
 });
 

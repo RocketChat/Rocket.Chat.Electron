@@ -271,6 +271,8 @@
       "dictation": {
         "title": "Diktering",
         "description": "Tryck på {{shortcut}} i ett textfält för att diktera. Talet transkriberas på den här datorn och ljudet lämnar den aldrig.",
+        "shortcut": "Kortkommando",
+        "shortcutNeedsModifier": "Använd Ctrl, Cmd eller Alt i kortkommandot, så att skrivande inte startar diktering.",
         "models": "Talmodeller",
         "inUse": "Används",
         "size": "{{size, byteSize}}",

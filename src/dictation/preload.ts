@@ -1,4 +1,6 @@
 import { invoke } from '../ipc/renderer';
+import { eventToAccelerator } from '../telephony/acceleratorDisplay';
+import { DEFAULT_DICTATION_SHORTCUT } from './actions';
 import { isSilent } from './common/isSilent';
 import { joinAtCursor } from './common/joinAtCursor';
 import { placePill } from './common/placePill';
@@ -27,13 +29,11 @@ const isEditable = (element: Element | null): element is EditableTarget =>
     ['text', 'search', ''].includes(element.type)) ||
   (element instanceof HTMLElement && element.isContentEditable);
 
+// Last known shortcut from the main process; the default until the first answer.
+let shortcut = DEFAULT_DICTATION_SHORTCUT;
+
 const isDictationShortcut = (event: KeyboardEvent): boolean =>
-  event.code === 'KeyD' &&
-  event.shiftKey &&
-  !event.altKey &&
-  (process.platform === 'darwin'
-    ? event.metaKey && !event.ctrlKey
-    : event.ctrlKey && !event.metaKey);
+  eventToAccelerator(event)?.toLowerCase() === shortcut.toLowerCase();
 
 const decodeToMono16k = async (blob: Blob): Promise<Float32Array> => {
   const context = new AudioContext({ sampleRate: SAMPLE_RATE });
@@ -121,7 +121,7 @@ let available = false;
 
 const refreshAvailability = async (): Promise<void> => {
   try {
-    ({ available } = await invoke('dictation/is-available'));
+    ({ available, shortcut } = await invoke('dictation/is-available'));
   } catch {
     available = false;
   }
@@ -134,7 +134,7 @@ const start = async (): Promise<void> => {
   let stream: MediaStream | undefined;
   try {
     const reply = await invoke('dictation/is-available');
-    available = reply.available;
+    ({ available, shortcut } = reply);
     if (!reply.available) return;
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const recorder = new MediaRecorder(stream);

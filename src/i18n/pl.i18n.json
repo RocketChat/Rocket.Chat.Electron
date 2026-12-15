@@ -215,6 +215,8 @@
       "dictation": {
         "title": "Dyktowanie",
         "description": "Naciśnij {{shortcut}} w polu tekstowym, aby dyktować. Mowa jest transkrybowana na tym komputerze, a dźwięk nigdy go nie opuszcza.",
+        "shortcut": "Skrót",
+        "shortcutNeedsModifier": "Użyj Ctrl, Cmd lub Alt w skrócie, aby pisanie nie uruchamiało dyktowania.",
         "models": "Modele mowy",
         "inUse": "W użyciu",
         "size": "{{size, byteSize}}",

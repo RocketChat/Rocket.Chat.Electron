@@ -9,6 +9,7 @@ import { screenCaptureFallbackForced } from '../app/reducers/screenCaptureFallba
 import {
   dictationModel,
   dictationModels,
+  dictationShortcut,
   isDictationEnabled,
   isDictationSupported,
 } from '../dictation/reducers';
@@ -103,6 +104,7 @@ export const rootReducer = combineReducers({
   dialogs,
   dictationModel,
   dictationModels,
+  dictationShortcut,
   doCheckForUpdatesOnStartup,
   downloads,
   externalProtocols,

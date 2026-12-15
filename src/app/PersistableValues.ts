@@ -160,6 +160,7 @@ type PersistableValues_4_19_0 = PersistableValues_4_18_0 & {
 type PersistableValues_4_20_0 = PersistableValues_4_19_0 & {
   isDictationEnabled: boolean;
   dictationModel: DictationModelKey;
+  dictationShortcut: string;
 };
 
 export type PersistableValues = Omit<

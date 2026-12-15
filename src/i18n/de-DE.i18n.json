@@ -375,6 +375,8 @@
       "dictation": {
         "title": "Diktat",
         "description": "Drücken Sie {{shortcut}} in einem Textfeld, um zu diktieren. Die Sprache wird auf diesem Computer transkribiert, und die Audiodaten verlassen ihn nie.",
+        "shortcut": "Tastenkürzel",
+        "shortcutNeedsModifier": "Verwenden Sie Strg, Cmd oder Alt im Tastenkürzel, damit Tippen kein Diktat startet.",
         "models": "Sprachmodelle",
         "inUse": "In Verwendung",
         "size": "{{size, byteSize}}",

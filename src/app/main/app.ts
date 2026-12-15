@@ -72,6 +72,22 @@ export const relaunchApp = (...args: string[]): void => {
   app.exit();
 };
 
+const appendMergedFeatureSwitch = (
+  switchName: 'disable-features' | 'enable-features',
+  features: readonly string[]
+): void => {
+  const existingFeatures = app.commandLine
+    .getSwitchValue(switchName)
+    .split(',')
+    .map((feature) => feature.trim())
+    .filter(Boolean);
+  const mergedFeatures = Array.from(
+    new Set([...features, ...existingFeatures])
+  );
+
+  app.commandLine.appendSwitch(switchName, mergedFeatures.join(','));
+};
+
 export const performElectronStartup = (): void => {
   for (const scheme of electronBuilderJsonInformation.protocols) {
     if ((TELEPHONY_SCHEMES as readonly string[]).includes(scheme)) {
@@ -149,13 +165,10 @@ export const performElectronStartup = (): void => {
     }
   }
 
-  app.commandLine.appendSwitch(
-    'disable-features',
-    disabledChromiumFeatures.join(',')
-  );
+  appendMergedFeatureSwitch('disable-features', disabledChromiumFeatures);
 
   if (process.platform === 'linux') {
-    app.commandLine.appendSwitch('enable-features', 'WebRTCPipeWireCapturer');
+    appendMergedFeatureSwitch('enable-features', ['WebRTCPipeWireCapturer']);
 
     // Detect display server and force X11 if not in Wayland session.
     // Must happen BEFORE Electron auto-selects a platform to prevent segfaults
@@ -244,8 +257,9 @@ export const setupGpuCrashHandler = (): void => {
     return;
   }
 
-  const args = process.argv.slice(app.isPackaged ? 1 : 2);
-  if (args.includes('--disable-gpu')) {
+  // Startup also appends this switch when settings disable acceleration.
+  // Appended Chromium switches are not reflected in process.argv.
+  if (app.commandLine.hasSwitch('disable-gpu')) {
     return;
   }
 

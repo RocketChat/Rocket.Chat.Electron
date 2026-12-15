@@ -50,7 +50,8 @@
     },
     "addServerError": {
       "title": "Ungültiger Host",
-      "message": "Der Host \"{{- host}}\" konnte nicht validiert werden, er wurde also nicht hinzugefügt."
+      "message": "Der Host \"{{- host}}\" konnte nicht validiert werden, er wurde also nicht hinzugefügt.",
+      "unreachableMessage": "Der Host \"{{- host}}\" konnte nicht validiert werden. Der Arbeitsbereich ist weiterhin in Ihrer Liste."
     },
     "certificateError": {
       "title": "Zertifikatsfehler",
@@ -200,7 +201,7 @@
     },
     "clearDownloads": {
       "title": "Alle Downloads entfernen",
-      "message": "Alle Downloads aus dieser Liste entfernen? Die heruntergeladenen Dateien bleiben auf dem Datenträger.",
+      "message": "Download-Verlauf leeren? Aktive und pausierte Downloads bleiben in der Liste. Die heruntergeladenen Dateien bleiben auf dem Datenträger.",
       "yes": "Alle entfernen",
       "cancel": "Abbrechen"
     },

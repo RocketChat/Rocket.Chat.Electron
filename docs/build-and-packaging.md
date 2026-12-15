@@ -42,8 +42,12 @@ Never add an `@ewsjs/xhr` patch to `patches/`. That causes CI conflicts.
 
 ## Packaging
 
-- Windows builds must include all three architectures: `x64`, `ia32` and
-  `arm64`.
+- Windows release builds must include all three architectures: `x64`,
+  `ia32` and `arm64`.
+- Pull request builds (the `build-artifacts` label) are smaller, so that
+  testers get them sooner. Windows builds only an `x64` NSIS installer.
+  macOS builds only an Apple silicon (`arm64`) dmg and zip. A build that
+  needs another architecture must come from a release build.
 - Code signing uses Google Cloud KMS in two phases. This prevents MSI build
   failures from KMS CNG provider conflicts.
 

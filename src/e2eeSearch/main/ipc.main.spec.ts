@@ -1064,6 +1064,8 @@ describe('E2EE search IPC handler', () => {
     let verifyGates: Map<string, Promise<void>>;
     let callGates: Map<string, Promise<void>>;
     let closed: string[];
+    // The number of the next closes whose save fails.
+    let failingCloses: number;
     let wiped: string[];
     const gate = (gates: Map<string, Promise<void>>, userId: string) => {
       let release = () => undefined as void;
@@ -1081,6 +1083,7 @@ describe('E2EE search IPC handler', () => {
       verifyGates = new Map();
       callGates = new Map();
       closed = [];
+      failingCloses = 0;
       wiped = [];
       handleEvent = createE2EESearchIpcHandler({
         resolveServerUrl: ({ sender }) => servers.get(sender.id),
@@ -1100,6 +1103,10 @@ describe('E2EE search IPC handler', () => {
             : { indexId };
         },
         close: async (indexId) => {
+          if (failingCloses > 0) {
+            failingCloses -= 1;
+            throw new Error('save failed');
+          }
           closed.push(indexId);
         },
         isEnabled: () => true,
@@ -1131,6 +1138,19 @@ describe('E2EE search IPC handler', () => {
       await expect(handle(webview, 'stats')).resolves.toEqual({
         indexId: `${SERVER_A} userC`,
       });
+    });
+
+    it('closes again at the next page close when the last one could not save', async () => {
+      const webview = createSender(104);
+      servers.set(webview.id, SERVER_A);
+      await handle(webview, 'open', { userId: 'userA' });
+      failingCloses = 1;
+
+      await expect(handle(webview, 'close')).rejects.toThrow();
+      expect(closed).toEqual([]);
+      await expect(handle(webview, 'close')).resolves.toBeUndefined();
+
+      expect(closed).toEqual([`${SERVER_A} userA`]);
     });
 
     it('refuses a wipe whose webview went away while the server confirmed the user', async () => {

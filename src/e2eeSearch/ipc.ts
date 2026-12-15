@@ -223,6 +223,9 @@ const VOID_METHODS = new Set<BridgeMethod>([
 // another server: each server and user has its own index id (folder).
 export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
   const sessions = new Map<number, Session>();
+  // The index of a page close that could not save it. The index stays open,
+  // so the next close of the page tries again.
+  const failedCloses = new Map<number, Session>();
   // The webviews whose last open returned `locked`. Their calls
   // fail with the locked error until an open with the wrap key.
   const lockedSenders = new Set<number>();
@@ -321,6 +324,7 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
       if (pendingOpens.has(sender.id)) destroyed.add(sender.id);
       boundUserIds.delete(sender.id);
       bindingVersions.delete(sender.id);
+      failedCloses.delete(sender.id);
       closeSession(sender.id);
     });
   };
@@ -416,9 +420,14 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
   ): Promise<undefined> => {
     watch(sender);
     if (documents.has(sender.id)) documents.set(sender.id, {});
-    const session = detachSession(sender.id, serverUrl);
+    const failed = failedCloses.get(sender.id);
+    failedCloses.delete(sender.id);
+    const session =
+      detachSession(sender.id, serverUrl) ??
+      (failed?.serverUrl === serverUrl ? failed : undefined);
     if (!session || isIndexOpen(session.indexId)) return undefined;
     await deps.close(session.indexId).catch((error: unknown) => {
+      failedCloses.set(sender.id, session);
       throw toPageError(deps, 'close', error);
     });
     return undefined;

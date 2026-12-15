@@ -260,12 +260,27 @@ export const setupTelephonyGlobalShortcut = (): void => {
     return;
   }
 
-  unsubscribeFromShortcutConfig = watch(
+  const unsubscribeFromConfig = watch(
     selectTelephonyGlobalShortcutConfig,
     (config) => {
       registerTelephonyGlobalShortcut(config);
     }
   );
+  // The dictation shortcut can free or take the telephony key, so check it again on each change.
+  const unsubscribeFromDictation = watch(
+    ({ isDictationEnabled, dictationShortcut }) =>
+      `${isDictationEnabled}|${dictationShortcut}`,
+    (_curr, prev) => {
+      if (prev === undefined) return;
+      registerTelephonyGlobalShortcut(
+        select(selectTelephonyGlobalShortcutConfig)
+      );
+    }
+  );
+  unsubscribeFromShortcutConfig = () => {
+    unsubscribeFromConfig();
+    unsubscribeFromDictation();
+  };
 
   app.addListener('will-quit', teardownTelephonyGlobalShortcut);
 };

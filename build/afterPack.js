@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 const { flipFuses, FuseVersion, FuseV1Options } = require('@electron/fuses');
+const { Arch } = require('electron-builder');
 
 async function setupLinuxWrapper(context) {
   const { appOutDir } = context;
@@ -26,6 +27,29 @@ async function setupLinuxWrapper(context) {
   console.log('  Installed wrapper script as rocketchat-desktop');
 
   console.log('Linux wrapper setup complete');
+}
+
+// Dictation runs only on macOS (every slice stays identical for the universal merge)
+// and Windows x64. The other packages would carry an engine they never load.
+function removeUnusedDictationEngine(context) {
+  const { electronPlatformName, appOutDir } = context;
+  const arch = Arch[context.arch];
+  if (electronPlatformName === 'darwin' || electronPlatformName === 'mas')
+    return;
+  if (electronPlatformName === 'win32' && arch === 'x64') return;
+
+  const unpacked = path.join(
+    appOutDir,
+    'resources',
+    'app.asar.unpacked',
+    'node_modules'
+  );
+  for (const dir of ['@transcribe-cpp', '@koromix']) {
+    fs.rmSync(path.join(unpacked, dir), { recursive: true, force: true });
+  }
+  console.log(
+    `Removed the dictation engine from the ${electronPlatformName} ${arch} package`
+  );
 }
 
 exports.default = async function afterPack(context) {
@@ -70,6 +94,8 @@ exports.default = async function afterPack(context) {
   });
 
   console.log('Electron fuses applied successfully');
+
+  removeUnusedDictationEngine(context);
 
   if (context.electronPlatformName === 'linux') {
     await setupLinuxWrapper(context);

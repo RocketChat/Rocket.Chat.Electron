@@ -118,6 +118,13 @@
       "subtitle": "請嘗試調整篩選條件或搜尋關鍵字。"
     }
   },
+  "dictation": {
+    "listening": "● 正在聆聽… 按 {{shortcut}} 停止",
+    "transcribing": "正在轉寫…",
+    "failed": "聽寫失敗。請再試一次。",
+    "copied": "聽寫內容已複製到剪貼簿。請貼到需要的位置。",
+    "micBlocked": "請在系統設定中允許 Rocket.Chat 使用麥克風。"
+  },
   "settings": {
     "title": "設定",
     "general": "一般",
@@ -184,11 +191,35 @@
           "merged": "已合併",
           "closed": "已關閉"
         }
+      },
+      "dictation": {
+        "title": "聽寫",
+        "description": "在文字欄位中按 {{shortcut}} 即可聽寫。語音在本機上轉寫，音訊不會離開這台電腦。",
+        "shortcut": "快捷鍵",
+        "shortcutNeedsModifier": "請在快捷鍵中使用 Ctrl、Cmd 或 Alt，以免打字時啟動聽寫。",
+        "models": "語音模型",
+        "inUse": "使用中",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "準確度最高",
+          "balanced": "均衡",
+          "fast": "快速",
+          "fastest": "最快，準確度最低"
+        },
+        "modelMissing": "未下載",
+        "modelDownloading": "正在下載 {{receivedBytes, byteSize}} / {{totalBytes, byteSize}}（{{ratio, percentage}}）",
+        "modelReady": "已下載",
+        "modelError": "下載失敗：{{message}}",
+        "selectedMissing": "聽寫需要 {{name}}。請下載它，或選擇一個已下載的模型。",
+        "download": "下載模型",
+        "cancel": "取消",
+        "remove": "移除模型"
       }
     },
     "sections": {
       "uiPreview": "Web 介面預覽"
-    }
+    },
+    "dictation": "聽寫"
   },
   "error": {
     "authNeeded": "需要驗證，請嘗試 <strong>{{- auth}}</strong>",

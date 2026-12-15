@@ -10,7 +10,9 @@
     "node_modules/@agentclientprotocol/**/*",
     "node_modules/@anthropic-ai/claude-agent-sdk/**/*",
     "node_modules/diff/**/*",
-    "node_modules/zod/**/*"
+    "node_modules/zod/**/*",
+    "node_modules/@transcribe-cpp/**",
+    "node_modules/@koromix/**"
   ],
   "extraResources": [
     "build/icon.ico",
@@ -30,11 +32,12 @@
     "category": "public.app-category.productivity",
     "target": ["dmg", "pkg", "zip", "mas"],
     "icon": "build/icon.icns",
-    "bundleVersion": "261014",
+    "bundleVersion": "261203",
     "helperBundleId": "chat.rocket.electron.helper",
     "type": "distribution",
     "artifactName": "rocketchat-${version}-${os}.${ext}",
     "mergeASARs": false,
+    "x64ArchFiles": "Contents/Resources/app.asar.unpacked/node_modules/{@transcribe-cpp,@koromix}/**",
     "extendInfo": {
       "NSMicrophoneUsageDescription": "I need access to your microphone to record the audio you want to send.",
       "NSCameraUsageDescription": "I need access to your camera to record the video you want to send.",

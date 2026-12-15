@@ -139,6 +139,13 @@
       "subtitle": "フィルターや検索条件を変更してお試しください。"
     }
   },
+  "dictation": {
+    "listening": "● 聞き取り中… {{shortcut}} で停止",
+    "transcribing": "文字起こし中…",
+    "failed": "音声入力に失敗しました。もう一度お試しください。",
+    "copied": "音声入力の内容はクリップボードにあります。必要な場所に貼り付けてください。",
+    "micBlocked": "システム設定で Rocket.Chat にマイクの使用を許可してください。"
+  },
   "settings": {
     "options": {
       "resetWindowBounds": {
@@ -192,11 +199,35 @@
           "merged": "マージ済み",
           "closed": "クローズ"
         }
+      },
+      "dictation": {
+        "title": "音声入力",
+        "description": "テキストフィールドで {{shortcut}} を押すと音声入力できます。音声はこのコンピューター上で文字起こしされ、外部に送信されることはありません。",
+        "shortcut": "ショートカット",
+        "shortcutNeedsModifier": "入力中に音声入力が始まらないよう、ショートカットには Ctrl、Cmd または Alt を含めてください。",
+        "models": "音声モデル",
+        "inUse": "使用中",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "最高精度",
+          "balanced": "バランス",
+          "fast": "高速",
+          "fastest": "最速、精度は最低"
+        },
+        "modelMissing": "未ダウンロード",
+        "modelDownloading": "ダウンロード中: {{receivedBytes, byteSize}} / {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "ダウンロード済み",
+        "modelError": "ダウンロードに失敗しました: {{message}}",
+        "selectedMissing": "音声入力には {{name}} が必要です。ダウンロードするか、ダウンロード済みのモデルを選択してください。",
+        "download": "モデルをダウンロード",
+        "cancel": "キャンセル",
+        "remove": "モデルを削除"
       }
     },
     "sections": {
       "uiPreview": "Web UI プレビュー"
-    }
+    },
+    "dictation": "音声入力"
   },
   "error": {
     "authNeeded": "認証が必要です。<strong>{{- auth}}</strong> を試してみてください。",

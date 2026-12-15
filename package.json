@@ -6,7 +6,7 @@
   "productName": "Rocket.Chat",
   "name": "rocketchat",
   "description": "Official OSX, Windows, and Linux Desktop Clients for Rocket.Chat",
-  "version": "4.19.0",
+  "version": "4.20.0",
   "author": "Rocket.Chat Support <support@rocket.chat>",
   "copyright": "© 2016-2026, Rocket.Chat",
   "homepage": "https://rocket.chat",
@@ -108,6 +108,7 @@
     "reselect": "~5.0.1",
     "rimraf": "~5.0.7",
     "semver": "~7.5.4",
+    "transcribe-cpp": "0.6.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -147,7 +148,7 @@
     "chokidar": "~3.5.3",
     "conventional-changelog-cli": "~4.1.0",
     "convert-svg-to-png": "~0.6.4",
-    "electron": "43.8.1",
+    "electron": "43.9.2",
     "electron-builder": "26.0.3",
     "electron-devtools-installer": "^3.2.0",
     "electron-notarize": "^1.2.2",

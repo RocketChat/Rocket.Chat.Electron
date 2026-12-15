@@ -17,6 +17,7 @@ import { flushPersistedValues } from './app/main/persistence';
 import { setupTransparencyRestart } from './app/main/transparencyRestart';
 import { startBrowserHandler } from './browser/ipc';
 import { setupDeepLinks, processDeepLinksInArgs } from './deepLinks/main';
+import { setupDictation } from './dictation/main/ipc';
 import { startDocumentViewerHandler } from './documentViewer/ipc';
 import { startDocumentViewerWindowHandler } from './documentViewerWindow/ipc';
 import { setupDownloads } from './downloads/main';
@@ -38,6 +39,7 @@ import {
   cleanupOldLogs,
   setupDebugLoggingWatch,
 } from './logging';
+import { setupIgnoreBeforeUnload } from './navigation/ignoreBeforeUnload';
 import { setupNavigation } from './navigation/main';
 import attentionDrawing from './notifications/attentionDrawing';
 import { setupNotifications } from './notifications/main';
@@ -125,6 +127,7 @@ const start = async (): Promise<void> => {
   );
 
   setupWebContentsLogging();
+  setupIgnoreBeforeUnload();
 
   performElectronStartup();
   setupDeepLinks();
@@ -188,6 +191,7 @@ const start = async (): Promise<void> => {
   setupTelephonyDefaultHandlerPrompt();
   setupTelephonyIpc();
   await setupNavigation();
+  setupDictation();
   setupPowerMonitor();
   await setupUpdates();
   setupDownloads();

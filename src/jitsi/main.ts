@@ -25,7 +25,7 @@ export const isJitsiServerAllowed = async (
     dispatch({
       type: JITSI_SERVER_CAPTURE_SCREEN_PERMISSION_UPDATED,
       payload: {
-        jitsiServer: url.hostname,
+        jitsiServer: url.host,
         allowed,
       },
     });

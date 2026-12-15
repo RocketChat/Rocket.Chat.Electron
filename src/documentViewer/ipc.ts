@@ -108,6 +108,10 @@ export const startDocumentViewerHandler = (): void => {
       }
 
       event.preventDefault();
+      // A PDF link to file:, data: or about: must never reach the OS opener.
+      if (!['http:', 'https:'].includes(new URL(url).protocol)) {
+        return;
+      }
       setTimeout(() => {
         openExternal(url);
       }, 10);

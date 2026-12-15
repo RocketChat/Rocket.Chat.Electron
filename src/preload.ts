@@ -1,5 +1,6 @@
 import { contextBridge, webFrame } from 'electron';
 
+import { listenToDictationShortcut } from './dictation/preload';
 import { invoke } from './ipc/renderer';
 import type { JitsiMeetElectronAPI } from './jitsi/preload';
 import { JitsiMeetElectron } from './jitsi/preload';
@@ -55,25 +56,28 @@ const start = async (): Promise<void> => {
   startInProgress = true;
   console.log('[Rocket.Chat Desktop] Preload.ts start fired');
   const serverUrl = await invoke('server-view/get-url');
-
-  if (retryCount > 5) {
-    startInProgress = false;
-    return;
-  }
-
   if (!serverUrl) {
+    if (retryCount > 5) {
+      console.error(
+        '[Rocket.Chat Desktop] Failed to retrieve serverUrl after multiple retries'
+      );
+      startInProgress = false;
+      return;
+    }
     console.log('[Rocket.Chat Desktop] serverUrl is not defined');
     console.log('[Rocket.Chat Desktop] Preload start - retrying in 1 seconds');
     startInProgress = false;
-    setTimeout(start, 1000);
     retryCount += 1;
+    setTimeout(start, 1000);
     return;
   }
 
   window.removeEventListener('load', start);
+  window.removeEventListener('DOMContentLoaded', start);
 
   setServerUrl(serverUrl);
   listenToMediaCaptureReports();
+  listenToDictationShortcut();
 
   await whenReady();
 

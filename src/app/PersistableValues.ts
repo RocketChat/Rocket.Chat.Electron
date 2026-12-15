@@ -2,6 +2,7 @@ import type { Certificate } from 'electron';
 
 import type { AgentSettings } from '../agent/common';
 import { DEFAULT_E2E_PDF_PREVIEW_SIZE_LIMIT_MB } from '../constants';
+import type { DictationModelKey } from '../dictation/models';
 import type { Download } from '../downloads/common';
 import type { Server } from '../servers/common';
 import type { TelephonyGlobalShortcutConfig } from '../telephony/actions';
@@ -163,8 +164,14 @@ type PersistableValues_4_19_0 = PersistableValues_4_18_0 & {
   agentSettings?: AgentSettings;
 };
 
+type PersistableValues_4_20_0 = PersistableValues_4_19_0 & {
+  isDictationEnabled: boolean;
+  dictationModel: DictationModelKey;
+  dictationShortcut: string;
+};
+
 export type PersistableValues = Omit<
-  PersistableValues_4_19_0,
+  PersistableValues_4_20_0,
   'isSideBarEnabled' | 'lastSelectedServerUrl'
 >;
 

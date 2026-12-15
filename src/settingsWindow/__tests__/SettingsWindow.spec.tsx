@@ -7,6 +7,7 @@ import {
   userEvent,
   waitFor,
 } from '../../ui/test-utils';
+import { SETTINGS_TABPANEL_ID } from '../SettingsSidebar';
 import { SettingsWindow } from '../SettingsWindow';
 
 jest.mock('react-i18next', () => ({
@@ -49,6 +50,13 @@ jest.mock('../sections', () => ({
       labelKey: 'settings.appearance',
       settingKeys: [],
       Component: () => <div data-testid='section-appearance'>appearance</div>,
+    },
+    {
+      id: 'dictation',
+      icon: 'mic',
+      labelKey: 'settings.dictation',
+      settingKeys: [],
+      Component: () => <div data-testid='section-dictation'>dictation</div>,
     },
   ],
 }));
@@ -110,5 +118,44 @@ describe('SettingsWindow section selection', () => {
     expect(
       JSON.parse(window.localStorage.getItem(LOCAL_STORAGE_KEY) ?? '""')
     ).toBe('appearance');
+  });
+
+  it('shows an empty state when search matches no sections and hides the previous section', async () => {
+    seedPersistedSection('appearance');
+
+    renderWithStore(<SettingsWindow paletteTheme='light' />);
+    expect(screen.getByTestId('section-appearance')).toBeInTheDocument();
+
+    const searchInput = screen.getByRole('searchbox');
+    fireEvent.change(searchInput, { target: { value: 'non-existent-query' } });
+
+    await waitFor(() => {
+      expect(
+        screen.queryByTestId('section-appearance')
+      ).not.toBeInTheDocument();
+      expect(screen.queryByTestId('section-general')).not.toBeInTheDocument();
+    });
+
+    const panel = document.getElementById(SETTINGS_TABPANEL_ID);
+    expect(panel).toHaveAttribute('aria-label', 'settings.noResults');
+    expect(panel).toHaveTextContent('settings.noResults');
+  });
+
+  it('hides the dictation section where the platform cannot dictate', () => {
+    renderWithStore(<SettingsWindow paletteTheme='light' />);
+
+    expect(
+      screen.queryByRole('tab', { name: 'settings.dictation' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('lists the dictation section once the main process reports support', () => {
+    renderWithStore(<SettingsWindow paletteTheme='light' />, {
+      preloadedState: { isDictationSupported: true },
+    });
+
+    expect(
+      screen.getByRole('tab', { name: 'settings.dictation' })
+    ).toBeInTheDocument();
   });
 });

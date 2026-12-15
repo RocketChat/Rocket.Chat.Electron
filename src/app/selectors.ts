@@ -118,6 +118,9 @@ const selectPersistableValuesB = createStructuredSelector({
   agentPanelWidth: ({ agentPanelWidth }: RootState) => agentPanelWidth,
   agentListWidth: ({ agentListWidth }: RootState) => agentListWidth,
   agentSettings: ({ agentSettings }: RootState) => agentSettings,
+  isDictationEnabled: ({ isDictationEnabled }: RootState) => isDictationEnabled,
+  dictationModel: ({ dictationModel }: RootState) => dictationModel,
+  dictationShortcut: ({ dictationShortcut }: RootState) => dictationShortcut,
 });
 
 export const selectPersistableValues = createSelector(

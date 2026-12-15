@@ -150,6 +150,13 @@
       "subtitle": "Spróbuj dostosować filtry lub wyszukiwanie."
     }
   },
+  "dictation": {
+    "listening": "● Słucham… {{shortcut}}, aby zakończyć",
+    "transcribing": "Transkrybowanie…",
+    "failed": "Dyktowanie nie powiodło się. Spróbuj ponownie.",
+    "copied": "Podyktowany tekst jest w schowku. Wklej go tam, gdzie chcesz.",
+    "micBlocked": "Zezwól aplikacji Rocket.Chat na używanie mikrofonu w ustawieniach systemu."
+  },
   "settings": {
     "title": "Ustawienia",
     "general": "Ogólne",
@@ -216,11 +223,35 @@
           "merged": "Scalony",
           "closed": "Zamknięty"
         }
+      },
+      "dictation": {
+        "title": "Dyktowanie",
+        "description": "Naciśnij {{shortcut}} w polu tekstowym, aby dyktować. Mowa jest transkrybowana na tym komputerze, a dźwięk nigdy go nie opuszcza.",
+        "shortcut": "Skrót",
+        "shortcutNeedsModifier": "Użyj Ctrl, Cmd lub Alt w skrócie, aby pisanie nie uruchamiało dyktowania.",
+        "models": "Modele mowy",
+        "inUse": "W użyciu",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Najwyższa dokładność",
+          "balanced": "Zrównoważony",
+          "fast": "Szybki",
+          "fastest": "Najszybszy, najniższa dokładność"
+        },
+        "modelMissing": "Nie pobrano",
+        "modelDownloading": "Pobieranie {{receivedBytes, byteSize}} z {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Pobrano",
+        "modelError": "Pobieranie nie powiodło się: {{message}}",
+        "selectedMissing": "Dyktowanie wymaga modelu {{name}}. Pobierz go lub wybierz pobrany model.",
+        "download": "Pobierz model",
+        "cancel": "Anuluj",
+        "remove": "Usuń model"
       }
     },
     "sections": {
       "uiPreview": "Podgląd interfejsu webowego"
-    }
+    },
+    "dictation": "Dyktowanie"
   },
   "error": {
     "authNeeded": "Wymagane uwierzytelnienie, spróbuj <strong>{{- auth}}</strong>",

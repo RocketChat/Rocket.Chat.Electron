@@ -143,6 +143,13 @@
       "subtitle": "Filtrelerinizi veya aramanızı ayarlamayı deneyin."
     }
   },
+  "dictation": {
+    "listening": "● Dinleniyor… durdurmak için {{shortcut}}",
+    "transcribing": "Yazıya dökülüyor…",
+    "failed": "Dikte başarısız oldu. Yeniden deneyin.",
+    "copied": "Dikteniz panoda. İstediğiniz yere yapıştırın.",
+    "micBlocked": "Sistem ayarlarında Rocket.Chat'in mikrofonu kullanmasına izin verin."
+  },
   "settings": {
     "title": "Ayarlar",
     "general": "Genel",
@@ -209,11 +216,35 @@
           "merged": "Birleştirildi",
           "closed": "Kapalı"
         }
+      },
+      "dictation": {
+        "title": "Dikte",
+        "description": "Dikte etmek için bir metin alanında {{shortcut}} tuşlarına basın. Konuşma bu bilgisayarda yazıya dökülür ve ses bilgisayardan asla çıkmaz.",
+        "shortcut": "Kısayol",
+        "shortcutNeedsModifier": "Yazarken dikte başlamasın diye kısayolda Ctrl, Cmd veya Alt kullanın.",
+        "models": "Konuşma modelleri",
+        "inUse": "Kullanımda",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "En iyi doğruluk",
+          "balanced": "Dengeli",
+          "fast": "Hızlı",
+          "fastest": "En hızlı, en düşük doğruluk"
+        },
+        "modelMissing": "İndirilmedi",
+        "modelDownloading": "İndiriliyor: {{receivedBytes, byteSize}} / {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "İndirildi",
+        "modelError": "İndirme başarısız: {{message}}",
+        "selectedMissing": "Dikte için {{name}} gerekiyor. Onu indirin veya indirilmiş bir model seçin.",
+        "download": "Modeli indir",
+        "cancel": "İptal",
+        "remove": "Modeli kaldır"
       }
     },
     "sections": {
       "uiPreview": "Web arayüzü önizlemesi"
-    }
+    },
+    "dictation": "Dikte"
   },
   "error": {
     "authNeeded": "Yetkilendirme gerekli, deneyin <strong>{{- auth}}</strong>",

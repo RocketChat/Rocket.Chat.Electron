@@ -6,6 +6,7 @@ import { AdvancedSection } from './sections/AdvancedSection';
 import { AgentSection } from './sections/AgentSection';
 import { AppearanceSection } from './sections/AppearanceSection';
 import { CertificatesSection } from './sections/CertificatesSection';
+import { DictationSection } from './sections/DictationSection';
 import { GeneralSection } from './sections/GeneralSection';
 import { TelephonySection } from './sections/TelephonySection';
 import { VideoCallsSection } from './sections/VideoCallsSection';
@@ -17,6 +18,7 @@ export type SettingsSectionId =
   | 'telephony'
   | 'videoCalls'
   | 'agent'
+  | 'dictation'
   | 'advanced';
 
 /** Every section is handed the window's surfaces; most ignore them. */
@@ -129,6 +131,13 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     ],
     isDeveloperOnly: true,
     Component: AgentSection,
+  },
+  {
+    id: 'dictation',
+    icon: 'mic',
+    labelKey: 'settings.dictation',
+    settingKeys: ['settings.options.dictation'],
+    Component: DictationSection,
   },
   {
     id: 'advanced',

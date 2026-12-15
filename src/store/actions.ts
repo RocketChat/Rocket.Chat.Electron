@@ -1,6 +1,7 @@
 import type { AgentActionTypeToPayloadMap } from '../agent/common';
 import type { AppActionTypeToPayloadMap } from '../app/actions';
 import type { DeepLinksActionTypeToPayloadMap } from '../deepLinks/actions';
+import type { DictationActionTypeToPayloadMap } from '../dictation/actions';
 import type { DownloadsActionTypeToPayloadMap } from '../downloads/actions';
 import type { I18nActionTypeToPayloadMap } from '../i18n/actions';
 import type { JitsiServerActionTypeToPayloadMap } from '../jitsi/actions';
@@ -17,6 +18,7 @@ import type { UserPresenceActionTypeToPayloadMap } from '../userPresence/actions
 
 type ActionTypeToPayloadMap = AppActionTypeToPayloadMap &
   DeepLinksActionTypeToPayloadMap &
+  DictationActionTypeToPayloadMap &
   DownloadsActionTypeToPayloadMap &
   I18nActionTypeToPayloadMap &
   JitsiServerActionTypeToPayloadMap &

@@ -60,6 +60,20 @@ type ChannelToArgsMap = {
   'ui-preview/add': (input: string) => UiPreviewHistoryResult;
   'ui-preview/refresh': (input: string) => UiPreviewHistoryResult;
   'server-view/ready': () => void;
+  'dictation/is-available': () => {
+    available: boolean;
+    shortcut: string;
+    labels: {
+      listening: string;
+      transcribing: string;
+      failed: string;
+      micBlocked: string;
+      copied: string;
+    };
+  };
+  'dictation/transcribe': (pcm: Float32Array) => string;
+  'dictation/is-shortcut-taken': (accelerator: string) => boolean;
+  'dictation/copy': (text: string) => void;
   'server-view/open-url-on-browser': (url: string) => void;
   'server-view/take-pending-conference': () => string | null;
   'video-call-window/open-window': (

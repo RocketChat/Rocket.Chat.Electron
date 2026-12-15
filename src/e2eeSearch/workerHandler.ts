@@ -17,6 +17,7 @@ import { NATIVE_MODULE_ERROR_CODES } from './indexLimit';
 import { E2EESearchKeyMismatchError } from './keyStore';
 import type { IndexKey } from './keyStore';
 import {
+  SNAPSHOT_FILE_NAME,
   createSnapshotStore,
   removeStaleTempFiles,
   deserializeDatabase,
@@ -78,6 +79,12 @@ export const zeroRequestKey = (request: WorkerRequest): void => {
 // the specs both run it. With the file store, only page-encrypted pages
 // reach the disk. With the snapshot store, the database lives in memory and
 // only the encrypted snapshot reaches the disk.
+const exists = (file: string): Promise<boolean> =>
+  stat(file).then(
+    () => true,
+    () => false
+  );
+
 export const createWorkerHandler = (options: WorkerHandlerOptions) => {
   const indexes = new Map<string, OpenIndex>();
   const lostIndexes = new Set<string>();
@@ -162,13 +169,21 @@ export const createWorkerHandler = (options: WorkerHandlerOptions) => {
     });
     const { openEncryptedFile } = options;
     if (openEncryptedFile && !fileStoreErrorOf(dir)) {
+      // A file open removes the snapshot. So a snapshot next to the file comes
+      // from a snapshot store session after the file, and the file can miss
+      // its changes, such as a removed message. The file starts over, and the
+      // crawler fills it again.
+      const staleFile =
+        (await exists(path.join(dir, SNAPSHOT_FILE_NAME))) &&
+        (await exists(path.join(dir, INDEX_DB_FILE_NAME)));
       const db = await openFileDb({
         indexId,
         dir,
         key: key.key,
-        reset: key.reset,
+        reset: key.reset || staleFile,
         openEncryptedFile,
       });
+      if (db && staleFile) lostIndexes.add(indexId);
       if (db) {
         try {
           return await startFileIndex(indexId, { userId, db, store });

@@ -102,6 +102,38 @@ describe('E2EE search worker handler, encrypted file store', () => {
     await call(reader, 'close');
   });
 
+  // The snapshot store runs while the native module does not load. Its
+  // changes must not go away when the file store opens again.
+  it('starts the file over when a snapshot session ran after it', async () => {
+    const writer = handler();
+    await call(writer, 'open', [args]);
+    await call(writer, 'upsert', [docs('a', 2)]);
+    await call(writer, 'close');
+
+    const fallback = createWorkerHandler({
+      DatabaseSync,
+      openEncryptedFile: () => {
+        throw Object.assign(new Error('dlopen failed'), {
+          code: 'ERR_DLOPEN_FAILED',
+        });
+      },
+    });
+    expect(await call(fallback, 'open', [args])).toMatchObject({
+      store: 'snapshot',
+    });
+    await call(fallback, 'upsert', [docs('a', 2)]);
+    await call(fallback, 'remove', [['a0']]);
+    await call(fallback, 'save');
+    await call(fallback, 'close');
+
+    const reader = handler();
+    expect(await call(reader, 'open', [args])).toMatchObject({
+      store: 'file',
+    });
+    expect(await searchIds(reader, `a${NEEDLE}`)).not.toContain('a0');
+    await call(reader, 'close');
+  });
+
   // Control: the same writes with no key leave the needle on disk, so the
   // clean scan above is about the encryption.
   it('control: an unkeyed SQLite file of the same docs shows the needle', () => {

@@ -43,6 +43,15 @@ const listDirs = async (dir: string): Promise<string[]> => {
   }
 };
 
+// Waits for every operation before it rejects with the first failure, so a
+// failed delete cannot release the server queue while a sibling still runs.
+const settleAll = async (tasks: Promise<unknown>[]): Promise<void> => {
+  const failed = (await Promise.allSettled(tasks)).find(
+    (result): result is PromiseRejectedResult => result.status === 'rejected'
+  );
+  if (failed) throw failed.reason;
+};
+
 // The folder of each server under the root. An open index can have no folder
 // yet (a snapshot index before its first save), so the server of each open
 // index counts too.
@@ -146,7 +155,7 @@ export const createUserIndexLimiter = ({
     ].filter((userDir) => userDir !== keepUserDir);
 
     const kept: string[] = [];
-    await Promise.all(
+    await settleAll(
       userDirs.map(async (userDir) => {
         const indexDir = path.join(serverDir, userDir);
         const open = openUserDirs.has(userDir);
@@ -212,7 +221,7 @@ export const createUserIndexLimiter = ({
         const userDirs = (await listDirs(serverDir)).filter(
           (userDir) => !isEnabled(userDir)
         );
-        await Promise.all(
+        await settleAll(
           userDirs.map((userDir) => {
             const indexDir = path.join(serverDir, userDir);
             return deleteIndex(indexDir, host.indexIds().includes(indexDir));
@@ -247,7 +256,7 @@ export const createUserIndexLimiter = ({
             path.join(serverDir, userDir)
           ),
         ]);
-        await Promise.all(
+        await settleAll(
           [...indexIds].map((indexId) =>
             host.clear(indexId, () => rm(indexId, RM_OPTIONS))
           )

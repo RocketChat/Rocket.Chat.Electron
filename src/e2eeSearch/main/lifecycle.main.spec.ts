@@ -438,6 +438,35 @@ describe('E2EE search one user index per server', () => {
     expect(existsSync(userA)).toBe(false);
   });
 
+  it('stays busy after one delete of a logout fails until the other deletes end', async () => {
+    let finishSlow = () => undefined as void;
+    const stub = {
+      indexIds: () => [path.join(serverA, 'fails'), path.join(serverA, 'slow')],
+      discard: (indexId: string) =>
+        indexId.endsWith('fails')
+          ? Promise.reject(new Error('discard failed'))
+          : new Promise<void>((resolve) => {
+              finishSlow = resolve;
+            }),
+      close: async () => undefined,
+      clear: async () => undefined,
+    };
+    const limiter = createUserIndexLimiter({
+      host: stub as unknown as SearchHost,
+    });
+
+    const logout = limiter.deleteUserIndexes(serverA).then(
+      () => 'resolved',
+      () => 'rejected'
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(limiter.isBusy()).toBe(true);
+    finishSlow();
+    await expect(logout).resolves.toBe('rejected');
+    expect(limiter.isBusy()).toBe(false);
+  });
+
   it('discards an open index of user A, so no save writes it again', async () => {
     const limiter = createUserIndexLimiter({ host });
     const userA = await limiter.admit(

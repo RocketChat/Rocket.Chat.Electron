@@ -614,6 +614,38 @@ export const setupE2EESearch = (): void => {
     return settingsViewOf(handleCall.isIndexOpen);
   });
 
+  // Opt-outs whose index delete failed. Each stats request of Settings tries
+  // the delete again while the search of the user stays off.
+  const failedOptOuts = new Map<string, { url: string; userId: string }>();
+  const deleteOptedOutIndex = (url: string, userId: string) => {
+    const indexId = getIndexDir(url, userId);
+    forgetUnavailable(indexId);
+    return getUserIndexLimiter()
+      .deleteUserIndex(path.dirname(indexId), indexId)
+      .then(
+        () => {
+          failedOptOuts.delete(indexId);
+        },
+        (error: unknown) => {
+          failedOptOuts.set(indexId, { url, userId });
+          loggers.e2eeSearch.warn(
+            'index delete failed after an opt-out',
+            summarizeError(error)
+          );
+        }
+      )
+      .finally(publishIndexStats);
+  };
+  const retryFailedOptOuts = () => {
+    for (const [indexId, { url, userId }] of failedOptOuts) {
+      if (settingsStore.get(url, userId).enabled) {
+        failedOptOuts.delete(indexId);
+      } else {
+        void deleteOptedOutIndex(url, userId);
+      }
+    }
+  };
+
   handle(
     'e2ee-search-settings/update',
     async (webContents, serverUrl, userId, patch) => {
@@ -623,19 +655,7 @@ export const setupE2EESearch = (): void => {
         {
           store: settingsStore,
           endUserSession: handleCall.endUserSession,
-          deleteUserIndex: (url, userId) => {
-            const indexId = getIndexDir(url, userId);
-            forgetUnavailable(indexId);
-            return getUserIndexLimiter()
-              .deleteUserIndex(path.dirname(indexId), indexId)
-              .catch((error: unknown) =>
-                loggers.e2eeSearch.warn(
-                  'index delete failed after an opt-out',
-                  summarizeError(error)
-                )
-              )
-              .finally(publishIndexStats);
-          },
+          deleteUserIndex: deleteOptedOutIndex,
         },
         serverUrl,
         userId,
@@ -733,6 +753,7 @@ export const setupE2EESearch = (): void => {
   });
 
   listen(SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED, () => {
+    retryFailedOptOuts();
     void publishIndexStats();
   });
 

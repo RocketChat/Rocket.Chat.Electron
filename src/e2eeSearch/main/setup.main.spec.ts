@@ -297,6 +297,31 @@ describe('setupE2EESearch', () => {
     expect(mockHost.call).toHaveBeenCalledWith(indexId, 'removeRoom', 'r1');
   });
 
+  it('deletes the index of an opt-out again at the next stats request after a failed delete', async () => {
+    const update = mockHandlers.get('e2ee-search-settings/update')!;
+    const indexId = setup.getIndexDir(SERVER, 'u1');
+    mockLimiter.deleteUserIndex.mockRejectedValueOnce(new Error('EBUSY'));
+    await update(settingsWindow, SERVER, 'u1', { enabled: false });
+    expect(mockLimiter.deleteUserIndex).toHaveBeenCalledTimes(1);
+
+    listener(SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED)({
+      type: SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED,
+    });
+    await flush();
+    expect(mockLimiter.deleteUserIndex).toHaveBeenCalledTimes(2);
+    expect(mockLimiter.deleteUserIndex).toHaveBeenLastCalledWith(
+      serverDir,
+      indexId
+    );
+
+    // The delete worked, so the next request tries nothing.
+    listener(SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED)({
+      type: SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED,
+    });
+    await flush();
+    expect(mockLimiter.deleteUserIndex).toHaveBeenCalledTimes(2);
+  });
+
   it('removes the settings and the index of a removed server', async () => {
     listener(SIDE_BAR_REMOVE_SERVER_CLICKED)({
       type: SIDE_BAR_REMOVE_SERVER_CLICKED,

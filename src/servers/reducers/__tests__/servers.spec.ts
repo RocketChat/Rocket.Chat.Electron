@@ -107,6 +107,23 @@ describe('servers reducer', () => {
         'https://c/',
       ]);
     });
+    it('does not mutate the input state array and returns a new reference', () => {
+      const state: Server[] = [
+        { url: 'https://server1.com' },
+        { url: 'https://server2.com' },
+      ];
+
+      const result = servers(state, {
+        type: SIDE_BAR_SERVERS_SORTED,
+        payload: ['https://server2.com', 'https://server1.com'],
+      });
+
+      expect(result).not.toBe(state);
+      expect(state.map((s) => s.url)).toEqual([
+        'https://server1.com',
+        'https://server2.com',
+      ]);
+    });
   });
 
   describe('WEBVIEW_TITLE_CHANGED', () => {

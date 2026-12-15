@@ -79,6 +79,16 @@ describe('fingerprintPublicKey', () => {
     ).toBeUndefined();
     expect(fingerprintPublicKey('{"kty":"RSA","n":"abc"}')).toBeUndefined();
   });
+
+  it('gives no fingerprint for an RSA key with an empty member', () => {
+    expect(fingerprintPublicKey('{"kty":"RSA","n":"","e":""}')).toBeUndefined();
+    expect(
+      fingerprintPublicKey('{"kty":"RSA","n":"","e":"AQAB"}')
+    ).toBeUndefined();
+    expect(
+      fingerprintPublicKey('{"kty":"RSA","n":"abc","e":""}')
+    ).toBeUndefined();
+  });
 });
 
 // The index stores the fingerprint of the user's E2EE

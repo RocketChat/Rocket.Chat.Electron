@@ -48,6 +48,8 @@ export const fingerprintPublicKey = (publicKey: string): string | undefined => {
   if (kty !== 'RSA' || typeof n !== 'string' || typeof e !== 'string') {
     return undefined;
   }
+  // An empty member is no usable key, so it must not replace the index.
+  if (n === '' || e === '') return undefined;
   return createHash('sha256')
     .update(JSON.stringify({ e, kty, n }))
     .digest('hex');

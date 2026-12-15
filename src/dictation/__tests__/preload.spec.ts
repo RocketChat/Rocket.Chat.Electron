@@ -1,5 +1,5 @@
 import { invoke } from '../../ipc/renderer';
-import { start, stop } from '../preload';
+import { isDictationShortcut, start, stop } from '../preload';
 
 jest.mock('../../ipc/renderer', () => ({ invoke: jest.fn() }));
 
@@ -125,4 +125,21 @@ it('asks for microphone access when the system blocks it', async () => {
     .mockRejectedValueOnce(new DOMException('denied', 'NotAllowedError'));
   await start();
   expect(pill()).toEqual(['micBlocked']);
+});
+
+it('matches a shortcut written in another order or spelling', async () => {
+  jest.mocked(invoke).mockResolvedValue({
+    available: false,
+    shortcut: 'Shift+CmdOrCtrl+D',
+    labels,
+  });
+  await start();
+  const press = new KeyboardEvent('keydown', {
+    key: 'D',
+    code: 'KeyD',
+    shiftKey: true,
+    metaKey: process.platform === 'darwin',
+    ctrlKey: process.platform !== 'darwin',
+  });
+  expect(isDictationShortcut(press)).toBe(true);
 });

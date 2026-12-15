@@ -1,5 +1,6 @@
 import { invoke } from '../ipc/renderer';
 import { eventToAccelerator } from '../telephony/acceleratorDisplay';
+import { isSameAccelerator } from '../telephony/shortcuts';
 import { DEFAULT_DICTATION_SHORTCUT } from './actions';
 import { isSilent } from './common/isSilent';
 import { joinAtCursor } from './common/joinAtCursor';
@@ -45,8 +46,11 @@ const isEditable = (element: Element | null): element is EditableTarget =>
 // Last known shortcut from the main process; the default until the first answer.
 let shortcut = DEFAULT_DICTATION_SHORTCUT;
 
-const isDictationShortcut = (event: KeyboardEvent): boolean =>
-  eventToAccelerator(event)?.toLowerCase() === shortcut.toLowerCase();
+export const isDictationShortcut = (event: KeyboardEvent): boolean => {
+  const pressed = eventToAccelerator(event);
+  // A shortcut from overridden-settings.json can use another spelling or order.
+  return !!pressed && isSameAccelerator(pressed, shortcut);
+};
 
 const decodeToMono16k = async (blob: Blob): Promise<Float32Array> => {
   const context = new AudioContext({ sampleRate: SAMPLE_RATE });

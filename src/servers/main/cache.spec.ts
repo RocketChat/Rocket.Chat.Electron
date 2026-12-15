@@ -222,6 +222,35 @@ describe('servers/cache handleUserLoggedOutDataClearing', () => {
     expect(localStorage).toEqual({});
   });
 
+  it('writes no catch-up times back when a removal of the search data started before the logout clear', async () => {
+    const { guest, localStorage } = createMockWebContents({
+      [syncTimeKey()]: '1234',
+    });
+    const clearStorageData = guest.session.clearStorageData as jest.Mock;
+    const clearNow = clearStorageData.getMockImplementation()!;
+    const releases: (() => void)[] = [];
+    clearStorageData.mockImplementation(async (options) => {
+      await new Promise<void>((resolve) => {
+        releases.push(resolve);
+      });
+      return clearNow(options);
+    });
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    const removing = clearWebviewStorageDeletingLoginData(guest);
+    await tick();
+    const loggingOut = clearWebviewStorageDeletingLoginData(guest, workspace);
+    await tick();
+    expect(releases).toHaveLength(2);
+    // The removal wipes first, then the logout clear ends.
+    releases[0]();
+    await removing;
+    releases[1]();
+    await loggingOut;
+
+    expect(localStorage).toEqual({});
+  });
+
   it('reads and writes the catch-up times in an isolated world, out of reach of page code', async () => {
     const { guest } = createMockWebContents({
       [syncTimeKey()]: '1234',

@@ -34,9 +34,12 @@ export const clearWebviewStorageKeepingLoginData = async (
   reloadAfterStorageWipe(guestWebContents);
 };
 
-// A clear that also removes the search data of a session counts here, so a
-// clear that keeps the catch-up times and still runs does not write them back.
-const searchDataRemovals = new WeakMap<object, number>();
+// The clears that also remove the search data of a session, so a clear that
+// keeps the catch-up times does not write them back while or after one runs.
+const searchDataRemovals = new WeakMap<
+  object,
+  { started: number; running: number }
+>();
 
 // Logging out must end every login in the partition, including an SSO page or
 // an embedded app on another origin, so the whole session storage goes. The
@@ -47,10 +50,34 @@ export const clearWebviewStorageDeletingLoginData = async (
 ) => {
   if (!guestWebContents) return;
   const { session } = guestWebContents;
-  const removalsAtStart = searchDataRemovals.get(session) ?? 0;
-  if (keepSearchMetadataForWorkspace === undefined) {
-    searchDataRemovals.set(session, removalsAtStart + 1);
+  const removals = searchDataRemovals.get(session) ?? {
+    started: 0,
+    running: 0,
+  };
+  searchDataRemovals.set(session, removals);
+  const removing = keepSearchMetadataForWorkspace === undefined;
+  if (removing) {
+    removals.started += 1;
+    removals.running += 1;
   }
+  const removalsAtStart = removals.started;
+  const removalRanAtStart = removals.running > (removing ? 1 : 0);
+  try {
+    await clearDeletingLoginData(
+      guestWebContents,
+      keepSearchMetadataForWorkspace,
+      () => !removalRanAtStart && removals.started === removalsAtStart
+    );
+  } finally {
+    if (removing) removals.running -= 1;
+  }
+};
+
+const clearDeletingLoginData = async (
+  guestWebContents: WebContents,
+  keepSearchMetadataForWorkspace: string | undefined,
+  mayRestore: () => boolean
+) => {
   await guestWebContents.session.clearCache();
   const workspace =
     keepSearchMetadataForWorkspace === undefined
@@ -65,11 +92,7 @@ export const clearWebviewStorageDeletingLoginData = async (
     }
   }
   await guestWebContents.session.clearStorageData();
-  if (
-    workspace &&
-    kept.length > 0 &&
-    (searchDataRemovals.get(session) ?? 0) === removalsAtStart
-  ) {
+  if (workspace && kept.length > 0 && mayRestore()) {
     try {
       await runInWorkspacePage(
         guestWebContents,

@@ -190,9 +190,11 @@ const purge = async (
       origin,
       storages: ['indexdb'],
     });
-    purgedWebviews.add(guestWebContents);
     try {
       await setServerState(readState, writeState, serverUrl, 'purged');
+    } catch (error) {
+      purgedWebviews.add(guestWebContents);
+      throw error;
     } finally {
       // A page that keeps running without its database crashes later.
       guestWebContents.reload();

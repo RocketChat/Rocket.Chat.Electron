@@ -140,6 +140,23 @@ describe('purgeWebClientCacheOnce', () => {
     expect(store.get()).toEqual({ [server]: 'purged' });
   });
 
+  it('inspects a reused webview again after a purge whose state was saved', async () => {
+    const store = memoryState();
+    const wc = guest([server]);
+    await run(store, wc);
+    // A workspace reload keeps the webview, and it can load an old client.
+    wc.executeJavaScriptInIsolatedWorld.mockResolvedValueOnce({
+      origin: new URL(server).origin,
+      names: [server],
+      decrypted: true,
+    });
+    await run(store, wc);
+    expect(store.get()).toEqual({ [server]: 'waiting' });
+    await run(store, wc);
+    expect(wc.session.clearStorageData).toHaveBeenCalledTimes(2);
+    expect(store.get()).toEqual({ [server]: 'purged' });
+  });
+
   it('ignores a malformed page result', async () => {
     const store = memoryState();
     const wc = {

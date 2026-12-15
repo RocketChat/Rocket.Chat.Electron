@@ -142,7 +142,7 @@ describe('SettingsWindow section selection', () => {
   });
 });
 
-describe('SettingsWindow search of hidden settings (CORE-2782)', () => {
+describe('SettingsWindow search of hidden settings', () => {
   beforeEach(() => {
     window.localStorage.clear();
     invokeMock.mockResolvedValue(false as never);

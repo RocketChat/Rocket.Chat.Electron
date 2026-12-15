@@ -44,7 +44,7 @@ describe('SETTINGS_SECTIONS', () => {
   });
 });
 
-describe('settings search availability (CORE-2782)', () => {
+describe('settings search availability', () => {
   const context = (
     overrides: Partial<SettingAvailabilityContext> = {}
   ): SettingAvailabilityContext => ({

@@ -62,7 +62,7 @@ export const collectSettingSearchTexts = (
 
 /**
  * The keys of a section that search may match: the ones the section renders
- * in this context. A hidden setting must not be a search result (CORE-2782).
+ * in this context. A hidden setting must not be a search result.
  */
 export const getSearchableSettingKeys = (
   section: Pick<

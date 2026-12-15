@@ -63,4 +63,20 @@ describe('eventToAccelerator', () => {
       eventToAccelerator({ ...press, ctrlKey: true, metaKey: false }, 'win32')
     ).toBe('CommandOrControl+Shift+D');
   });
+
+  it('records Option+Space as Space, not the character it types', () => {
+    expect(
+      eventToAccelerator(
+        {
+          key: '\u00a0',
+          code: 'Space',
+          altKey: true,
+          shiftKey: false,
+          ctrlKey: false,
+          metaKey: false,
+        },
+        'darwin'
+      )
+    ).toBe('Alt+Space');
+  });
 });

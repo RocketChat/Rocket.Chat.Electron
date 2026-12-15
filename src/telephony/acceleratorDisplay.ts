@@ -70,9 +70,11 @@ type AcceleratorKeyEvent = Pick<
   'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'
 >;
 
-// On macOS, Option turns a letter or digit into another character (Option+D types ∂).
-const physicalKey = (code: string): string | null =>
-  /^(Key[A-Z]|Digit\d)$/.test(code) ? code.slice(-1) : null;
+// On macOS, Option turns a letter, digit or Space into another character (Option+D types ∂).
+const physicalKey = (code: string): string | null => {
+  if (code === 'Space') return 'Space';
+  return /^(Key[A-Z]|Digit\d)$/.test(code) ? code.slice(-1) : null;
+};
 
 /** The accelerator a key press makes, or null while only modifiers are held. */
 export const eventToAccelerator = (

@@ -34,6 +34,10 @@ export const clearWebviewStorageKeepingLoginData = async (
   reloadAfterStorageWipe(guestWebContents);
 };
 
+// A clear that also removes the search data of a session counts here, so a
+// clear that keeps the catch-up times and still runs does not write them back.
+const searchDataRemovals = new WeakMap<object, number>();
+
 // Logging out must end every login in the partition, including an SSO page or
 // an embedded app on another origin, so the whole session storage goes. The
 // workspace catch-up times survive when the page can hand them over.
@@ -42,6 +46,11 @@ export const clearWebviewStorageDeletingLoginData = async (
   keepSearchMetadataForWorkspace?: string
 ) => {
   if (!guestWebContents) return;
+  const { session } = guestWebContents;
+  const removalsAtStart = searchDataRemovals.get(session) ?? 0;
+  if (keepSearchMetadataForWorkspace === undefined) {
+    searchDataRemovals.set(session, removalsAtStart + 1);
+  }
   await guestWebContents.session.clearCache();
   const workspace =
     keepSearchMetadataForWorkspace === undefined
@@ -56,7 +65,11 @@ export const clearWebviewStorageDeletingLoginData = async (
     }
   }
   await guestWebContents.session.clearStorageData();
-  if (workspace && kept.length > 0) {
+  if (
+    workspace &&
+    kept.length > 0 &&
+    (searchDataRemovals.get(session) ?? 0) === removalsAtStart
+  ) {
     try {
       await runInWorkspacePage(
         guestWebContents,

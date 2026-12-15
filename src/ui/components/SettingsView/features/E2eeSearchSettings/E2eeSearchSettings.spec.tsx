@@ -174,6 +174,33 @@ describe('E2eeSearchSettings', () => {
     await waitFor(() => expect(pageSize).toHaveValue(100));
   });
 
+  it('keeps an edit that the user made while a save runs', async () => {
+    const settings = {
+      ...DEFAULT_E2EE_SEARCH_SETTINGS,
+      enabled: true,
+      rooms: [],
+    };
+    servers = [server({ settings })];
+    let answerSave: (saved: unknown) => void = () => undefined;
+    invokeMock.mockImplementation((channel: string) =>
+      channel === 'e2ee-search-settings/get'
+        ? Promise.resolve(servers)
+        : new Promise((resolve) => {
+            answerSave = resolve;
+          })
+    );
+    render(<E2eeSearchSettings />);
+
+    const pageSize = await screen.findByLabelText(`${key}.pace.pageSize.title`);
+    await act(async () => undefined);
+    fireEvent.change(pageSize, { target: { value: '50' } });
+    fireEvent.blur(pageSize);
+    fireEvent.change(pageSize, { target: { value: '60' } });
+    await act(async () => answerSave({ ...settings, pageSize: 50 }));
+
+    expect(pageSize).toHaveValue(60);
+  });
+
   it('shows the indexing status of each room, or how to see it', async () => {
     const settings = {
       ...DEFAULT_E2EE_SEARCH_SETTINGS,

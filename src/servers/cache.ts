@@ -234,7 +234,8 @@ export const handleClearCacheDialog = () => {
     );
   });
 
-  // The search index of the server goes in src/e2eeSearch/setup.ts.
+  // The user also asked to remove the local search data, so no catch-up time
+  // of the workspace stays.
   listen(
     CLEAR_CACHE_DIALOG_DELETE_LOGIN_AND_SEARCH_DATA_CLICKED,
     async (action) => {

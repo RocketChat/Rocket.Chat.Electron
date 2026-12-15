@@ -18,6 +18,7 @@ import { RoomsField } from './RoomsField';
 const invokeMock = jest.fn();
 let servers: E2EESearchServerSettings[] = [];
 let indexStats: E2EESearchServerIndexStats[] | null = null;
+let workspaces: { url: string }[] = [];
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -32,6 +33,7 @@ jest.mock('react-redux', () => ({
     selector({
       e2eeSearchSettingsRevision: 0,
       e2eeSearchIndexStats: indexStats,
+      servers: workspaces,
     }),
 }));
 
@@ -61,6 +63,7 @@ describe('E2eeSearchSettings', () => {
   beforeEach(() => {
     servers = [];
     indexStats = null;
+    workspaces = [];
     invokeMock.mockReset();
     invokeMock.mockImplementation(async (channel: string) =>
       channel === 'e2ee-search-settings/get' ? servers : undefined
@@ -150,6 +153,21 @@ describe('E2eeSearchSettings', () => {
     );
 
     expect(add).toBeDisabled();
+  });
+
+  it('drops the row of a workspace that the user removed', async () => {
+    servers = [server()];
+    workspaces = [{ url: serverUrl }];
+    const view = render(<E2eeSearchSettings />);
+    expect(await screen.findByText('Workspace A')).toBeInTheDocument();
+
+    servers = [];
+    workspaces = [];
+    view.rerender(<E2eeSearchSettings />);
+
+    await waitFor(() =>
+      expect(screen.queryByText('Workspace A')).not.toBeInTheDocument()
+    );
   });
 
   it('saves a pace value in range and drops one out of range', async () => {

@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -7,6 +7,7 @@ import { app } from 'electron';
 import { DEEP_LINKS_SERVER_ADDED } from '../../deepLinks/actions';
 import { listen } from '../../store';
 import { ADD_SERVER_VIEW_SERVER_ADDED } from '../../ui/actions';
+import { getWebContentsByServerUrl } from '../../ui/main/serverView';
 import {
   isCacheOnlyIndexedDb,
   purgeWebClientCacheOnce,
@@ -311,4 +312,54 @@ describe('setupWebClientCachePurge', () => {
       await expect(savedState()).resolves.toEqual({ [server]: 'purged' });
     }
   );
+
+  const addedListener = () => {
+    setupWebClientCachePurge();
+    const calls = jest.mocked(listen).mock.calls as unknown as [
+      unknown,
+      (action: { payload: string }) => void,
+    ][];
+    return calls.find(
+      ([action]) => action === ADD_SERVER_VIEW_SERVER_ADDED
+    )?.[1] as (action: { payload: string }) => void;
+  };
+
+  // The writes run in order, so a later add shows that the first one ended.
+  const savedStateAfter = async (
+    listener: (action: { payload: string }) => void
+  ): Promise<PurgeState> => {
+    const later = 'https://later.example.com/';
+    listener({ payload: later });
+    for (let i = 0; i < 100; i++) {
+      // eslint-disable-next-line no-await-in-loop -- waits for the write
+      const state = await savedState();
+      if (state[later]) return state;
+      // eslint-disable-next-line no-await-in-loop -- waits for the write
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    throw new Error('no later write');
+  };
+
+  it('keeps a pending purge when the add form adds a server again', async () => {
+    writeFileSync(
+      path.join(dir, 'web-client-cache-purge.json'),
+      JSON.stringify({ [server]: 'waiting' })
+    );
+    const listener = addedListener();
+
+    listener({ payload: server });
+
+    expect((await savedStateAfter(listener))[server]).toBe('waiting');
+  });
+
+  it('does not mark a server that already has a webview as purged', async () => {
+    jest
+      .mocked(getWebContentsByServerUrl)
+      .mockReturnValueOnce({} as ReturnType<typeof getWebContentsByServerUrl>);
+    const listener = addedListener();
+
+    listener({ payload: server });
+
+    expect((await savedStateAfter(listener))[server]).toBeUndefined();
+  });
 });

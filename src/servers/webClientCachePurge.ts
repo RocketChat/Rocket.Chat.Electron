@@ -148,10 +148,12 @@ const setServerState = (
   readState: ReadState,
   writeState: WriteState,
   serverUrl: string,
-  value: PurgeState[string]
+  value: PurgeState[string],
+  { keepExisting = false }: { keepExisting?: boolean } = {}
 ): Promise<void> => {
   const write = stateWrites.then(async () => {
     const state = await readState();
+    if (keepExisting && state[serverUrl] !== undefined) return;
     await writeState({ ...state, [serverUrl]: value });
   });
   stateWrites = write.catch(() => undefined);
@@ -239,11 +241,15 @@ export const purgeWebClientCacheOnce = async (
 export const setupWebClientCachePurge = (): void => {
   // A server added now has no cache of an old web client: the removal of a
   // server clears its storage. So its first page does not need a purge, or
-  // the reload that comes with it.
+  // the reload that comes with it. The add form also accepts a server that is
+  // already in the app, so a server with a webview or a saved entry keeps its
+  // pending purge.
   const markAdded = ({ payload: url }: { payload: string }) => {
-    setServerState(readStateFile, writeStateFile, url, 'purged').catch(
-      (error: unknown) =>
-        loggers.servers.warn('Old IndexedDB cache state not saved', error)
+    if (getWebContentsByServerUrl(url)) return;
+    setServerState(readStateFile, writeStateFile, url, 'purged', {
+      keepExisting: true,
+    }).catch((error: unknown) =>
+      loggers.servers.warn('Old IndexedDB cache state not saved', error)
     );
   };
   listen(ADD_SERVER_VIEW_SERVER_ADDED, markAdded);

@@ -37,3 +37,32 @@ export const normalizeTelephonyShortcutAccelerator = (
 export const isReservedTelephonyShortcutAccelerator = (
   accelerator: string
 ): boolean => RESERVED_ACCELERATORS.has(normalizeAccelerator(accelerator));
+
+const canonicalPart = (part: string, platform: NodeJS.Platform): string => {
+  const lower = part.trim().toLowerCase();
+  if (lower === 'cmdorctrl' || lower === 'commandorcontrol') {
+    return 'commandorcontrol';
+  }
+  if (lower === 'cmd' || lower === 'command') {
+    return platform === 'darwin' ? 'commandorcontrol' : 'meta';
+  }
+  if (lower === 'ctrl' || lower === 'control') {
+    return platform === 'darwin' ? 'control' : 'commandorcontrol';
+  }
+  return lower === 'option' ? 'alt' : lower;
+};
+
+/** Whether two accelerators press the same keys on this platform, whatever their spelling. */
+export const isSameAccelerator = (
+  a: string,
+  b: string,
+  platform: NodeJS.Platform = process.platform
+): boolean => {
+  const canonical = (accelerator: string) =>
+    accelerator
+      .split('+')
+      .map((part) => canonicalPart(part, platform))
+      .sort()
+      .join('+');
+  return canonical(a) === canonical(b);
+};

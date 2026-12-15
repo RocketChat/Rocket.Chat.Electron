@@ -48,3 +48,67 @@ export const formatAcceleratorForDisplay = (
 
   return parts.join('+');
 };
+
+const keyToAcceleratorPart = (key: string): string | null => {
+  if (['Control', 'Meta', 'Shift', 'Alt'].includes(key)) {
+    return null;
+  }
+
+  if (key === ' ') {
+    return 'Space';
+  }
+
+  if (/^[a-z]$/i.test(key)) {
+    return key.toUpperCase();
+  }
+
+  return key.length === 1 ? key.toUpperCase() : key;
+};
+
+type AcceleratorKeyEvent = Pick<
+  KeyboardEvent,
+  'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'
+>;
+
+// On macOS, Option turns a letter or digit into another character (Option+D types ∂).
+const physicalKey = (code: string): string | null =>
+  /^(Key[A-Z]|Digit\d)$/.test(code) ? code.slice(-1) : null;
+
+/** The accelerator a key press makes, or null while only modifiers are held. */
+export const eventToAccelerator = (
+  event: AcceleratorKeyEvent
+): string | null => {
+  // A bare Tab moves the focus, so a keyboard user can leave a shortcut field.
+  if (
+    event.key === 'Tab' &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey
+  ) {
+    return null;
+  }
+  const key =
+    (event.altKey && physicalKey(event.code)) ||
+    keyToAcceleratorPart(event.key);
+  if (!key) {
+    return null;
+  }
+
+  const parts = [];
+
+  if (event.ctrlKey || event.metaKey) {
+    parts.push('CommandOrControl');
+  }
+
+  if (event.altKey) {
+    parts.push('Alt');
+  }
+
+  if (event.shiftKey) {
+    parts.push('Shift');
+  }
+
+  parts.push(key);
+
+  return parts.join('+');
+};

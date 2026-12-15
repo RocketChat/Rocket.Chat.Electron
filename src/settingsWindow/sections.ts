@@ -112,6 +112,13 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     Component: VideoCallsSection,
   },
   {
+    id: 'dictation',
+    icon: 'mic',
+    labelKey: 'settings.dictation',
+    settingKeys: ['settings.options.dictation'],
+    Component: DictationSection,
+  },
+  {
     id: 'agent',
     icon: 'stars',
     labelKey: 'settings.sections.agent',
@@ -131,13 +138,6 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     ],
     isDeveloperOnly: true,
     Component: AgentSection,
-  },
-  {
-    id: 'dictation',
-    icon: 'mic',
-    labelKey: 'settings.dictation',
-    settingKeys: ['settings.options.dictation'],
-    Component: DictationSection,
   },
   {
     id: 'advanced',

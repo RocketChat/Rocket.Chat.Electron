@@ -20,6 +20,7 @@ import { normalizePhoneNumber } from './phoneNumber';
 import {
   MAX_CLIPBOARD_PHONE_LENGTH,
   isReservedTelephonyShortcutAccelerator,
+  isSameAccelerator,
   normalizeTelephonyShortcutAccelerator,
 } from './shortcuts';
 
@@ -205,6 +206,20 @@ export const registerTelephonyGlobalShortcut = (
   try {
     if (isReservedTelephonyShortcutAccelerator(accelerator)) {
       const error = `Telephony shortcut ${accelerator} is reserved by the app or operating system`;
+      dispatchRegistrationStatus(false, accelerator, error);
+      notifyRegistrationFailure(accelerator, error);
+      return;
+    }
+
+    // A global shortcut takes the key from the whole system, so dictation would never see it.
+    if (
+      select(
+        ({ isDictationEnabled, dictationShortcut }) =>
+          isDictationEnabled &&
+          isSameAccelerator(accelerator, dictationShortcut)
+      )
+    ) {
+      const error = `Telephony shortcut ${accelerator} is the dictation shortcut`;
       dispatchRegistrationStatus(false, accelerator, error);
       notifyRegistrationFailure(accelerator, error);
       return;

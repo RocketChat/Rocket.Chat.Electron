@@ -348,6 +348,31 @@ describe('telephony global shortcut main process pipeline', () => {
     });
   });
 
+  it('refuses the dictation shortcut while dictation is on', () => {
+    selectMock.mockImplementationOnce((selector: any) =>
+      selector({
+        isDictationEnabled: true,
+        dictationShortcut: 'CommandOrControl+Shift+Space',
+      })
+    );
+
+    registerTelephonyGlobalShortcut({
+      enabled: true,
+      accelerator: 'CommandOrControl+Shift+Space',
+    });
+
+    expect(globalShortcutMock.register).not.toHaveBeenCalled();
+    expect(dispatchMock).toHaveBeenLastCalledWith({
+      type: TELEPHONY_GLOBAL_SHORTCUT_REGISTRATION_CHANGED,
+      payload: {
+        registered: false,
+        accelerator: 'CommandOrControl+Shift+Space',
+        error:
+          'Telephony shortcut CommandOrControl+Shift+Space is the dictation shortcut',
+      },
+    });
+  });
+
   it('reports accelerators already registered by Electron before registering', () => {
     globalShortcutMock.isRegistered.mockReturnValue(true);
 

@@ -110,7 +110,10 @@
   },
   "dictation": {
     "listening": "● 正在聆聽… 按 {{shortcut}} 停止",
-    "transcribing": "正在轉寫…"
+    "transcribing": "正在轉寫…",
+    "failed": "聽寫失敗。請再試一次。",
+    "copied": "聽寫內容已複製到剪貼簿。請貼到需要的位置。",
+    "micBlocked": "請在系統設定中允許 Rocket.Chat 使用麥克風。"
   },
   "settings": {
     "title": "設定",

@@ -1,7 +1,7 @@
 import path from 'path';
 
 import type { MenuItem } from 'electron';
-import { app, Menu } from 'electron';
+import { app, clipboard, Menu } from 'electron';
 import { t } from 'i18next';
 
 import { handle } from '../../ipc/main';
@@ -84,6 +84,9 @@ export const setupDictation = (): void => {
           shortcut: formatAcceleratorForDisplay(shortcut),
         }),
         transcribing: t('dictation.transcribing'),
+        failed: t('dictation.failed'),
+        micBlocked: t('dictation.micBlocked'),
+        copied: t('dictation.copied'),
       },
     };
   });
@@ -102,10 +105,19 @@ export const setupDictation = (): void => {
     if (pcm.length > MAX_CLIP_SECONDS * SAMPLE_RATE) {
       throw new Error(`dictation audio is longer than ${MAX_CLIP_SECONDS} s`);
     }
+    // A recording that started before the user turned dictation off must not start the engine again.
+    if (!select(({ isDictationEnabled }) => isDictationEnabled)) {
+      throw new Error('dictation is turned off');
+    }
     const { text } = await transcribe({
       modelPath: getModelPath(select(({ dictationModel }) => dictationModel)),
       pcm,
     });
     return text;
+  });
+
+  // The text field went away during the recording: keep the words for the user to paste.
+  handle('dictation/copy', async (_webContents, text) => {
+    if (typeof text === 'string') clipboard.writeText(text);
   });
 };

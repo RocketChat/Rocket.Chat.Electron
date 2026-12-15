@@ -213,7 +213,10 @@
   },
   "dictation": {
     "listening": "● Kuunnellaan… lopeta painamalla {{shortcut}}",
-    "transcribing": "Litteroidaan…"
+    "transcribing": "Litteroidaan…",
+    "failed": "Sanelu epäonnistui. Yritä uudelleen.",
+    "copied": "Sanelusi on leikepöydällä. Liitä se haluamaasi kohtaan.",
+    "micBlocked": "Salli Rocket.Chatin käyttää mikrofonia järjestelmäasetuksissa."
   },
   "certificatesManager": {
     "title": "Varmenteiden hallinta",

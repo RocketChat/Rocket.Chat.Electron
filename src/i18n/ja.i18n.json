@@ -131,7 +131,10 @@
   },
   "dictation": {
     "listening": "● 聞き取り中… {{shortcut}} で停止",
-    "transcribing": "文字起こし中…"
+    "transcribing": "文字起こし中…",
+    "failed": "音声入力に失敗しました。もう一度お試しください。",
+    "copied": "音声入力の内容はクリップボードにあります。必要な場所に貼り付けてください。",
+    "micBlocked": "システム設定で Rocket.Chat にマイクの使用を許可してください。"
   },
   "settings": {
     "options": {

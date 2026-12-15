@@ -234,6 +234,9 @@
   },
   "dictation": {
     "listening": "● In ascolto… {{shortcut}} per interrompere",
-    "transcribing": "Trascrizione…"
+    "transcribing": "Trascrizione…",
+    "failed": "Dettatura non riuscita. Riprova.",
+    "copied": "La dettatura è negli appunti. Incollala dove vuoi.",
+    "micBlocked": "Consenti a Rocket.Chat di usare il microfono nelle impostazioni di sistema."
   }
 }

@@ -143,7 +143,10 @@
   },
   "dictation": {
     "listening": "● Słucham… {{shortcut}}, aby zakończyć",
-    "transcribing": "Transkrybowanie…"
+    "transcribing": "Transkrybowanie…",
+    "failed": "Dyktowanie nie powiodło się. Spróbuj ponownie.",
+    "copied": "Podyktowany tekst jest w schowku. Wklej go tam, gdzie chcesz.",
+    "micBlocked": "Zezwól aplikacji Rocket.Chat na używanie mikrofonu w ustawieniach systemu."
   },
   "settings": {
     "title": "Ustawienia",

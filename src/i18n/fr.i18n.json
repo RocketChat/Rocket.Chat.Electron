@@ -213,7 +213,10 @@
   },
   "dictation": {
     "listening": "● Écoute… {{shortcut}} pour arrêter",
-    "transcribing": "Transcription…"
+    "transcribing": "Transcription…",
+    "failed": "La dictée a échoué. Réessayez.",
+    "copied": "Votre dictée est dans le presse-papiers. Collez-la où vous voulez.",
+    "micBlocked": "Autorisez Rocket.Chat à utiliser le microphone dans les réglages du système."
   },
   "certificatesManager": {
     "title": "Gestionnaire de certificats",

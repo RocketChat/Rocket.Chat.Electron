@@ -11,10 +11,23 @@ const MAX_RECORDING_MS = (10 * 60 - 1) * 1000;
 
 type EditableTarget = HTMLTextAreaElement | HTMLInputElement | HTMLElement;
 
-type Labels = { listening: string; transcribing: string };
+type Labels = {
+  listening: string;
+  transcribing: string;
+  failed: string;
+  micBlocked: string;
+  copied: string;
+};
+
+type Phase = keyof Labels;
+
+// How long a pill that reports an outcome stays on screen.
+const OUTCOME_MS = 4000;
 
 type Recording = {
   target: EditableTarget;
+  // The room the user dictated for, from the page URL.
+  path: string;
   labels: Labels;
   selection: { start: number; end: number; value: string } | undefined;
   recorder: MediaRecorder;
@@ -54,17 +67,17 @@ const decodeToMono16k = async (blob: Blob): Promise<Float32Array> => {
 
 const indicator = (() => {
   let element: HTMLDivElement | undefined;
-  return (
-    state:
-      | { phase: 'listening' | 'transcribing'; labels: Labels; anchor: Element }
-      | undefined
+  let hideTimer: ReturnType<typeof setTimeout> | undefined;
+  const show = (
+    state: { phase: Phase; labels: Labels; anchor: Element } | undefined
   ): void => {
+    clearTimeout(hideTimer);
     if (!state) {
       element?.remove();
       element = undefined;
       return;
     }
-    if (!element) {
+    if (!element?.isConnected) {
       element = document.createElement('div');
       element.setAttribute('role', 'status');
       element.setAttribute('aria-live', 'polite');
@@ -89,13 +102,23 @@ const indicator = (() => {
     element.style.top = `${top}px`;
     element.style.left = `${left}px`;
     element.style.background =
-      state.phase === 'listening' ? '#d40c26' : '#2f343d';
+      state.phase === 'listening' ||
+      state.phase === 'failed' ||
+      state.phase === 'micBlocked'
+        ? '#d40c26'
+        : '#2f343d';
+    if (state.phase !== 'listening' && state.phase !== 'transcribing') {
+      hideTimer = setTimeout(() => show(undefined), OUTCOME_MS);
+    }
   };
+  return show;
 })();
 
-const insertTranscript = (recording: Recording, text: string): void => {
-  const { target, selection } = recording;
-  if (!target.isConnected || !text) return;
+/** Puts the text where the user dictated; false when that field or room is gone. */
+const insertTranscript = (recording: Recording, text: string): boolean => {
+  const { target, selection, path } = recording;
+  // After a room change the words could reach the wrong people, even in a reused composer.
+  if (!target.isConnected || location.pathname !== path) return false;
   target.focus();
   if (
     selection &&
@@ -109,9 +132,10 @@ const insertTranscript = (recording: Recording, text: string): void => {
     const before = target.value.slice(0, target.selectionStart ?? 0);
     // execCommand keeps the insert on the native undo stack and fires the input events the web client listens to.
     document.execCommand('insertText', false, joinAtCursor(before, text));
-    return;
+    return true;
   }
   document.execCommand('insertText', false, text);
+  return true;
 };
 
 let recording: Recording | undefined;
@@ -127,14 +151,15 @@ const refreshAvailability = async (): Promise<void> => {
   }
 };
 
-const start = async (): Promise<void> => {
+export const start = async (): Promise<void> => {
   const target = document.activeElement;
   if (!isEditable(target)) return;
   busy = true;
   let stream: MediaStream | undefined;
+  let labels: Labels | undefined;
   try {
     const reply = await invoke('dictation/is-available');
-    ({ available, shortcut } = reply);
+    ({ available, shortcut, labels } = reply);
     if (!reply.available) return;
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const recorder = new MediaRecorder(stream);
@@ -145,6 +170,7 @@ const start = async (): Promise<void> => {
     recorder.start();
     const current: Recording = {
       target,
+      path: location.pathname,
       labels: reply.labels,
       selection:
         target instanceof HTMLTextAreaElement ||
@@ -167,14 +193,22 @@ const start = async (): Promise<void> => {
     recording = current;
   } catch (error) {
     stream?.getTracks().forEach((track) => track.stop());
-    indicator(undefined);
+    // A blocked microphone fails the same way on every try, so say what to change.
+    const phase =
+      error instanceof DOMException && error.name === 'NotAllowedError'
+        ? 'micBlocked'
+        : 'failed';
+    indicator(labels && { phase, labels, anchor: target });
     console.error('[Rocket.Chat Desktop] dictation could not start', error);
   } finally {
     busy = false;
   }
 };
 
-const stop = async (): Promise<void> => {
+const anchorOf = ({ target }: Recording): Element =>
+  target.isConnected ? target : document.body;
+
+export const stop = async (): Promise<void> => {
   const current = recording;
   if (!current) return;
   recording = undefined;
@@ -196,13 +230,29 @@ const stop = async (): Promise<void> => {
     }
     current.stream.getTracks().forEach((track) => track.stop());
     const pcm = await decodeToMono16k(new Blob(current.chunks));
-    if (isSilent(pcm)) return;
+    if (isSilent(pcm)) {
+      indicator(undefined);
+      return;
+    }
     const text = await invoke('dictation/transcribe', pcm);
-    insertTranscript(current, text);
+    if (!text || insertTranscript(current, text)) {
+      indicator(undefined);
+      return;
+    }
+    await invoke('dictation/copy', text);
+    indicator({
+      phase: 'copied',
+      labels: current.labels,
+      anchor: anchorOf(current),
+    });
   } catch (error) {
+    indicator({
+      phase: 'failed',
+      labels: current.labels,
+      anchor: anchorOf(current),
+    });
     console.error('[Rocket.Chat Desktop] dictation failed', error);
   } finally {
-    indicator(undefined);
     busy = false;
   }
 };

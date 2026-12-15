@@ -1,0 +1,128 @@
+import { invoke } from '../../ipc/renderer';
+import { start, stop } from '../preload';
+
+jest.mock('../../ipc/renderer', () => ({ invoke: jest.fn() }));
+
+const labels = {
+  listening: 'listening',
+  transcribing: 'transcribing',
+  failed: 'failed',
+  micBlocked: 'micBlocked',
+  copied: 'copied',
+};
+
+class FakeRecorder extends EventTarget {
+  state: 'inactive' | 'recording' = 'inactive';
+
+  start() {
+    this.state = 'recording';
+  }
+
+  stop() {
+    this.state = 'inactive';
+    const data = new Event('dataavailable');
+    Object.assign(data, { data: new Blob(['audio']) });
+    this.dispatchEvent(data);
+    this.dispatchEvent(new Event('stop'));
+  }
+}
+
+class FakeAudioContext {
+  async decodeAudioData() {
+    return {
+      length: 4,
+      numberOfChannels: 1,
+      getChannelData: () => Float32Array.from([0.5, -0.5, 0.5, -0.5]),
+    };
+  }
+
+  async close() {
+    return undefined;
+  }
+}
+
+const transcribeWith = (result: () => Promise<string>) =>
+  jest.mocked(invoke).mockImplementation((async (channel: string) => {
+    if (channel === 'dictation/is-available') {
+      return { available: true, shortcut: 'Alt+D', labels };
+    }
+    if (channel === 'dictation/transcribe') return result();
+    return undefined;
+  }) as typeof invoke);
+
+const pill = () =>
+  [...document.querySelectorAll<HTMLElement>('div[role=status]')].map(
+    (element) => element.textContent
+  );
+
+let field: HTMLTextAreaElement;
+
+beforeAll(() => {
+  Object.assign(window, {
+    MediaRecorder: FakeRecorder,
+    AudioContext: FakeAudioContext,
+  });
+  Object.defineProperty(navigator, 'mediaDevices', {
+    configurable: true,
+    value: {
+      getUserMedia: jest.fn(async () => ({
+        getTracks: () => [{ stop: jest.fn() }],
+      })),
+    },
+  });
+});
+
+beforeEach(() => {
+  jest.mocked(invoke).mockReset();
+  document.body.innerHTML = '';
+  field = document.createElement('textarea');
+  document.body.append(field);
+  field.focus();
+});
+
+it('inserts the transcript into the field the user dictated in', async () => {
+  transcribeWith(async () => 'hello there');
+  await start();
+  expect(pill()).toEqual(['listening']);
+  await stop();
+  expect(field.value).toBe('hello there');
+  expect(pill()).toEqual([]);
+});
+
+it('tells the user when the transcription fails', async () => {
+  transcribeWith(async () => {
+    throw new Error('engine exited');
+  });
+  await start();
+  await stop();
+  expect(pill()).toEqual(['failed']);
+});
+
+it('copies the transcript when the field left the page and nothing can take it', async () => {
+  transcribeWith(async () => 'keep me');
+  await start();
+  field.remove();
+  await stop();
+  expect(invoke).toHaveBeenCalledWith('dictation/copy', 'keep me');
+  expect(pill()).toEqual(['copied']);
+});
+
+it('copies the transcript when the user moved to another room', async () => {
+  transcribeWith(async () => 'for room A');
+  history.pushState(null, '', '/channel/a');
+  await start();
+  history.pushState(null, '', '/channel/b');
+  await stop();
+  expect(field.value).toBe('');
+  expect(invoke).toHaveBeenCalledWith('dictation/copy', 'for room A');
+  expect(pill()).toEqual(['copied']);
+});
+
+it('asks for microphone access when the system blocks it', async () => {
+  transcribeWith(async () => 'unused');
+  jest
+    .mocked(navigator.mediaDevices.getUserMedia)
+    .mockRejectedValueOnce(new DOMException('denied', 'NotAllowedError'));
+  await start();
+  expect(pill()).toEqual(['micBlocked']);
+});

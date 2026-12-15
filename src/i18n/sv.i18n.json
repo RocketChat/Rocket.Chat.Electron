@@ -234,7 +234,10 @@
   },
   "dictation": {
     "listening": "● Lyssnar… {{shortcut}} för att stoppa",
-    "transcribing": "Transkriberar…"
+    "transcribing": "Transkriberar…",
+    "failed": "Dikteringen misslyckades. Försök igen.",
+    "copied": "Din diktering finns i urklipp. Klistra in den där du vill.",
+    "micBlocked": "Tillåt Rocket.Chat att använda mikrofonen i systeminställningarna."
   },
   "certificatesManager": {
     "title": "Certifikatsansvarig",

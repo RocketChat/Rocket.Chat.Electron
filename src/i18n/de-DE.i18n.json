@@ -309,7 +309,10 @@
   },
   "dictation": {
     "listening": "● Hört zu… {{shortcut}} zum Beenden",
-    "transcribing": "Wird transkribiert…"
+    "transcribing": "Wird transkribiert…",
+    "failed": "Diktat fehlgeschlagen. Versuchen Sie es erneut.",
+    "copied": "Ihr Diktat ist in der Zwischenablage. Fügen Sie es dort ein, wo Sie es brauchen.",
+    "micBlocked": "Erlauben Sie Rocket.Chat in den Systemeinstellungen, das Mikrofon zu verwenden."
   },
   "certificatesManager": {
     "title": "Zertifikatsmanager",

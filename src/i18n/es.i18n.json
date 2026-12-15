@@ -225,7 +225,10 @@
   },
   "dictation": {
     "listening": "● Escuchando… {{shortcut}} para detener",
-    "transcribing": "Transcribiendo…"
+    "transcribing": "Transcribiendo…",
+    "failed": "El dictado falló. Inténtelo de nuevo.",
+    "copied": "Su dictado está en el portapapeles. Péguelo donde lo necesite.",
+    "micBlocked": "Permita que Rocket.Chat use el micrófono en la configuración del sistema."
   },
   "certificatesManager": {
     "title": "Gestor de certificados",

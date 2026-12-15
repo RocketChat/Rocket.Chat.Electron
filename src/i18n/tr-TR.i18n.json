@@ -131,7 +131,10 @@
   },
   "dictation": {
     "listening": "● Dinleniyor… durdurmak için {{shortcut}}",
-    "transcribing": "Yazıya dökülüyor…"
+    "transcribing": "Yazıya dökülüyor…",
+    "failed": "Dikte başarısız oldu. Yeniden deneyin.",
+    "copied": "Dikteniz panoda. İstediğiniz yere yapıştırın.",
+    "micBlocked": "Sistem ayarlarında Rocket.Chat'in mikrofonu kullanmasına izin verin."
   },
   "settings": {
     "title": "Ayarlar",

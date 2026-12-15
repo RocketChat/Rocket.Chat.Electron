@@ -304,7 +304,10 @@
   },
   "dictation": {
     "listening": "● Listening… {{shortcut}} to stop",
-    "transcribing": "Transcribing…"
+    "transcribing": "Transcribing…",
+    "failed": "Dictation failed. Try again.",
+    "copied": "Your dictation is on the clipboard. Paste it where you want it.",
+    "micBlocked": "Allow Rocket.Chat to use the microphone in your system settings."
   },
   "certificatesManager": {
     "title": "Certificates manager",

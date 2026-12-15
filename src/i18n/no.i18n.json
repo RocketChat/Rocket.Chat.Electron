@@ -241,7 +241,10 @@
   },
   "dictation": {
     "listening": "● Lytter… {{shortcut}} for å stoppe",
-    "transcribing": "Transkriberer…"
+    "transcribing": "Transkriberer…",
+    "failed": "Dikteringen mislyktes. Prøv igjen.",
+    "copied": "Dikteringen ligger på utklippstavlen. Lim den inn der du vil.",
+    "micBlocked": "Gi Rocket.Chat tilgang til mikrofonen i systeminnstillingene."
   },
   "certificatesManager": {
     "title": "Sertifikatansvarlig",

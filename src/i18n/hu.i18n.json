@@ -234,7 +234,10 @@
   },
   "dictation": {
     "listening": "● Hallgatás… leállítás: {{shortcut}}",
-    "transcribing": "Átírás…"
+    "transcribing": "Átírás…",
+    "failed": "A diktálás nem sikerült. Próbálja újra.",
+    "copied": "A diktálás a vágólapon van. Illessze be, ahová szeretné.",
+    "micBlocked": "Engedélyezze a Rocket.Chat számára a mikrofon használatát a rendszerbeállításokban."
   },
   "certificatesManager": {
     "title": "Tanúsítványok kezelője",

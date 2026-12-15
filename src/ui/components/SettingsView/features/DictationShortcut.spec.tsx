@@ -101,8 +101,9 @@ describe('DictationShortcut', () => {
 
   it('lets Tab move the focus instead of recording it', () => {
     const { input } = setup();
+    const before = (input as HTMLInputElement).value;
     const notPrevented = fireEvent.keyDown(input, { key: 'Tab' });
     expect(notPrevented).toBe(true);
-    expect(input).toHaveValue('Cmd+Shift+Space');
+    expect(input).toHaveValue(before);
   });
 });

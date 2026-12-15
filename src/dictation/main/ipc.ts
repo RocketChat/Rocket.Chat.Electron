@@ -49,9 +49,29 @@ const getModelFiles = (): Record<DictationModelKey, ModelFile> =>
     ])
   ) as Record<DictationModelKey, ModelFile>;
 
+// Electron gives these roles a key when the menu item sets none.
+const ROLE_ACCELERATORS: Record<string, string> = {
+  undo: 'CommandOrControl+Z',
+  redo:
+    process.platform === 'darwin'
+      ? 'Shift+CommandOrControl+Z'
+      : 'CommandOrControl+Y',
+  cut: 'CommandOrControl+X',
+  copy: 'CommandOrControl+C',
+  paste: 'CommandOrControl+V',
+  selectall: 'CommandOrControl+A',
+  hide: 'Command+H',
+  hideothers: 'Command+Alt+H',
+  minimize: 'CommandOrControl+M',
+  close: 'CommandOrControl+W',
+};
+
 const menuAccelerators = (items: MenuItem[]): string[] =>
   items.flatMap((item) => [
     ...(item.accelerator ? [String(item.accelerator)] : []),
+    ...(!item.accelerator && item.role
+      ? [ROLE_ACCELERATORS[item.role.toLowerCase()]].filter(Boolean)
+      : []),
     ...(item.submenu ? menuAccelerators(item.submenu.items) : []),
   ]);
 

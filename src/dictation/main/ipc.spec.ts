@@ -1,3 +1,5 @@
+import { Menu } from 'electron';
+
 import { handle } from '../../ipc/main';
 import { select } from '../../store';
 import { transcribe } from './engine';
@@ -6,7 +8,7 @@ import { setupDictation } from './ipc';
 jest.mock('electron', () => ({
   app: { getPath: () => '/user-data' },
   clipboard: { writeText: jest.fn() },
-  Menu: { getApplicationMenu: () => null },
+  Menu: { getApplicationMenu: jest.fn(() => null) },
 }));
 jest.mock('i18next', () => ({ t: (key: string) => key }));
 jest.mock('../../ipc/main', () => ({ handle: jest.fn() }));
@@ -106,4 +108,18 @@ describe('dictation/is-shortcut-taken', () => {
       )
     ).resolves.toBe(false);
   });
+});
+
+it('reports the default key of a menu role as taken', async () => {
+  jest.mocked(select).mockImplementation((selector) =>
+    selector({
+      telephonyGlobalShortcutConfig: { enabled: false, accelerator: null },
+    } as any)
+  );
+  jest.mocked(Menu.getApplicationMenu).mockReturnValueOnce({
+    items: [{ role: 'hide' }],
+  } as any);
+  await expect(
+    handlerOf('dictation/is-shortcut-taken')({}, 'Command+H')
+  ).resolves.toBe(true);
 });

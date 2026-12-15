@@ -12,6 +12,7 @@ import {
   E2EE_SEARCH_KEY_MISMATCH_ERROR_NAME,
   KEY_FILE_NAME,
 } from '../keyStore';
+import { loadOwnedIndexKey } from '../ownerKey';
 import type { OwnerKeyFingerprint } from '../ownerKey';
 import type { E2EESearchDoc, E2EESearchHit } from '../types';
 import { createWorkerHandler } from '../workerHandler';
@@ -82,6 +83,9 @@ const createSender = (id: number) => {
   return sender;
 };
 
+// A fingerprint in the stored form: 64 hex digits.
+const OWNER_KEY = 'a'.repeat(64);
+
 describe('E2EE search index sealing', () => {
   let root: string;
   let dir: string;
@@ -117,15 +121,18 @@ describe('E2EE search index sealing', () => {
     dir = path.join(root, USER);
     host = createSearchHost({ spawn });
     closes = [];
-    ownerKey = 'fp-user1';
+    ownerKey = OWNER_KEY;
     handle = createE2EESearchIpcHandler({
       resolveServerUrl: () => SERVER,
       verifyUserId: async () => true,
       fetchOwnerKey: async () => ownerKey,
-      openIndex: async (_serverUrl, userId, wrapKey) => {
-        const indexKey = await keyStore()
-          .load({ wrapKey })
-          .finally(() => wrapKey?.fill(0));
+      openIndex: async (_serverUrl, userId, wrapKey, fingerprint) => {
+        const indexKey = await loadOwnedIndexKey({
+          dir,
+          ownerKey: fingerprint,
+          host,
+          loadKey: () => keyStore().load({ wrapKey }),
+        }).finally(() => wrapKey?.fill(0));
         const result = await host.open(dir, { userId, dir, indexKey });
         return { indexId: dir, result: result as any };
       },
@@ -177,7 +184,7 @@ describe('E2EE search index sealing', () => {
     await reload();
     await expect(keyStore().isSealed()).resolves.toBe(false);
     const plainKeyFile = readFileSync(keyFile());
-    ownerKey = 'fp-user1';
+    ownerKey = OWNER_KEY;
 
     // E2EE locked: the old key file stays as it is, and the index stays shut.
     await expect(
@@ -216,19 +223,13 @@ describe('E2EE search index sealing', () => {
     ).resolves.toEqual(E2EE_SEARCH_LOCKED_RESULT);
     expect(readFileSync(keyFile())).toEqual(sealedKeyFile);
 
-    // Also when the server says that the user has no E2EE key: the sealed
-    // key file opens only with its wrap key.
+    // The server confirms that the user has no E2EE key any more (a key
+    // reset). The old index cannot open again, so a new index replaces it.
     ownerKey = null;
     await expect(
       handle({ sender: webview }, 'open', { userId: USER })
-    ).rejects.toMatchObject({ name: E2EE_SEARCH_KEY_MISMATCH_ERROR_NAME });
-    expect(readFileSync(keyFile())).toEqual(sealedKeyFile);
-    ownerKey = 'fp-user1';
-
-    await handle({ sender: webview }, 'open', {
-      userId: USER,
-      wrapKey: wrapKeyOf(1),
-    });
-    await expect(search()).resolves.toEqual(['m1']);
+    ).resolves.not.toEqual(E2EE_SEARCH_LOCKED_RESULT);
+    expect(readFileSync(keyFile())).not.toEqual(sealedKeyFile);
+    await expect(search()).resolves.toEqual([]);
   });
 });

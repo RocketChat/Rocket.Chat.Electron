@@ -106,6 +106,35 @@ describe('purgeWebClientCacheOnce', () => {
     expect(store.get()).toEqual({ [server]: 'purged' });
   });
 
+  it('does not clear when the page cannot read a cache database', async () => {
+    const store = memoryState();
+    // The real inspection runs against an IndexedDB whose open fails.
+    const indexedDB = {
+      databases: async () => [{ name: server }],
+      open: () => {
+        const request: { error: Error; onerror?: () => void } = {
+          error: new Error('open failed'),
+        };
+        setTimeout(() => request.onerror?.());
+        return request;
+      },
+    };
+    const wc = {
+      ...guest([server]),
+      executeJavaScriptInIsolatedWorld: jest.fn(
+        async (_worldId: number, [{ code }]: { code: string }[]) =>
+          // eslint-disable-next-line no-new-func
+          new Function('indexedDB', 'location', `return ${code}`)(indexedDB, {
+            origin: 'https://chat.example.com',
+          })
+      ),
+    };
+
+    await expect(run(store, wc as any)).rejects.toThrow('open failed');
+    expect(wc.session.clearStorageData).not.toHaveBeenCalled();
+    expect(store.get()).toEqual({});
+  });
+
   it('clears one time only', async () => {
     const store = memoryState();
     const wc = guest([server]);

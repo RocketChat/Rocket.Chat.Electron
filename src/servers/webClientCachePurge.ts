@@ -70,20 +70,21 @@ const writeStateFile: WriteState = async (state) => {
 // that already exist, and it returns the page origin, the database names and
 // whether a cached room or subscription still holds a decrypted E2EE last
 // message (an old web client writes those again, so a purge would not last).
+// A database that it cannot read fails the inspection, so no purge runs.
 // No message text leaves the page.
 const INSPECT_SCRIPT = `(async () => {
   const names = (await indexedDB.databases()).map((db) => db.name);
   const isDecrypted = (record) =>
     !!record && typeof record === 'object' && !!record.lastMessage &&
     record.lastMessage.t === 'e2e' && record.lastMessage.e2e === 'done';
-  const readAll = (name) => new Promise((resolve) => {
+  const readAll = (name) => new Promise((resolve, reject) => {
     const request = indexedDB.open(name);
-    request.onerror = () => resolve([]);
+    request.onerror = () => reject(request.error);
     request.onsuccess = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains('keyvaluepairs')) { db.close(); resolve([]); return; }
       const all = db.transaction('keyvaluepairs', 'readonly').objectStore('keyvaluepairs').getAll();
-      all.onerror = () => { db.close(); resolve([]); };
+      all.onerror = () => { db.close(); reject(all.error); };
       all.onsuccess = () => { db.close(); resolve(all.result); };
     };
   });

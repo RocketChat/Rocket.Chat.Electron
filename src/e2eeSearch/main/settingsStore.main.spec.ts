@@ -310,6 +310,16 @@ describe('E2EE search settings store', () => {
     });
   });
 
+  it('keeps the saved settings of a user whose id is __proto__', async () => {
+    const { store } = fixture(
+      '{"version":1,"servers":{"https://a.example/":{"users":{"__proto__":{"enabled":true},"u1":{"enabled":true}}}}}'
+    );
+    await store.load();
+
+    expect(store.get(serverA, '__proto__').enabled).toBe(true);
+    expect(store.get(serverA, 'u1').enabled).toBe(true);
+  });
+
   it('reads no inherited key as a server or a user', async () => {
     const { store, file } = fixture();
     await store.load();

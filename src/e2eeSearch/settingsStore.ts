@@ -47,7 +47,8 @@ const parseFile = (raw: string | undefined): Record<string, ServerEntry> => {
   for (const [serverUrl, entry] of Object.entries(servers)) {
     if (typeof entry !== 'object' || entry === null) continue;
     const { currentUserId, users } = entry as Record<string, unknown>;
-    const parsedUsers: Record<string, E2EESearchSettings> = {};
+    // No prototype, so a user id like "__proto__" stays an own entry.
+    const parsedUsers: Record<string, E2EESearchSettings> = Object.create(null);
     if (typeof users === 'object' && users !== null) {
       for (const [userId, settings] of Object.entries(users)) {
         parsedUsers[userId] = normalizeSettings(settings);

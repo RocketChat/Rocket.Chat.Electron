@@ -351,6 +351,7 @@ describe('telephony global shortcut main process pipeline', () => {
   it('refuses the dictation shortcut while dictation is on', () => {
     selectMock.mockImplementationOnce((selector: any) =>
       selector({
+        isDictationSupported: true,
         isDictationEnabled: true,
         dictationShortcut: 'CommandOrControl+Shift+Space',
       })
@@ -371,6 +372,26 @@ describe('telephony global shortcut main process pipeline', () => {
           'Telephony shortcut CommandOrControl+Shift+Space is the dictation shortcut',
       },
     });
+  });
+
+  it('keeps the telephony shortcut where dictation cannot run', () => {
+    selectMock.mockImplementationOnce((selector: any) =>
+      selector({
+        isDictationSupported: false,
+        isDictationEnabled: true,
+        dictationShortcut: 'CommandOrControl+Shift+Space',
+      })
+    );
+
+    registerTelephonyGlobalShortcut({
+      enabled: true,
+      accelerator: 'CommandOrControl+Shift+Space',
+    });
+
+    expect(globalShortcutMock.register).toHaveBeenCalledWith(
+      'CommandOrControl+Shift+Space',
+      expect.any(Function)
+    );
   });
 
   it('reports accelerators already registered by Electron before registering', () => {

@@ -214,7 +214,8 @@ export const registerTelephonyGlobalShortcut = (
     // A global shortcut takes the key from the whole system, so dictation would never see it.
     if (
       select(
-        ({ isDictationEnabled, dictationShortcut }) =>
+        ({ isDictationSupported, isDictationEnabled, dictationShortcut }) =>
+          isDictationSupported &&
           isDictationEnabled &&
           isSameAccelerator(accelerator, dictationShortcut)
       )
@@ -268,8 +269,8 @@ export const setupTelephonyGlobalShortcut = (): void => {
   );
   // The dictation shortcut can free or take the telephony key, so check it again on each change.
   const unsubscribeFromDictation = watch(
-    ({ isDictationEnabled, dictationShortcut }) =>
-      `${isDictationEnabled}|${dictationShortcut}`,
+    ({ isDictationSupported, isDictationEnabled, dictationShortcut }) =>
+      `${isDictationSupported && isDictationEnabled}|${dictationShortcut}`,
     (_curr, prev) => {
       if (prev === undefined) return;
       registerTelephonyGlobalShortcut(

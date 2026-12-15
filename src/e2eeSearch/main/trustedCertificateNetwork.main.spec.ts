@@ -67,25 +67,34 @@ const certificateOfPageLoad = async (url: string): Promise<Certificate> => {
     show: false,
     webPreferences: { partition: `e2ee-search-page-${Math.random()}` },
   });
+  let found: (certificate: Certificate) => void = () => undefined;
+  const listener = (
+    event: Electron.Event,
+    _webContents: Electron.WebContents,
+    _url: string,
+    _error: string,
+    certificate: Certificate,
+    callback: (isTrusted: boolean) => void
+  ) => {
+    event.preventDefault();
+    callback(false);
+    found(certificate);
+  };
+  app.on('certificate-error', listener);
   try {
-    return await new Promise<Certificate>((resolve) => {
-      const listener = (
-        event: Electron.Event,
-        _webContents: Electron.WebContents,
-        _url: string,
-        _error: string,
-        certificate: Certificate,
-        callback: (isTrusted: boolean) => void
-      ) => {
-        event.preventDefault();
-        callback(false);
-        app.removeListener('certificate-error', listener);
-        resolve(certificate);
-      };
-      app.on('certificate-error', listener);
-      window.loadURL(url).catch(() => undefined);
+    return await new Promise<Certificate>((resolve, reject) => {
+      found = resolve;
+      // A load that ends with no certificate error fails the setup, so it
+      // does not wait until the hook times out.
+      window
+        .loadURL(url)
+        .then(
+          () => reject(new Error('the page loaded with no certificate error')),
+          reject
+        );
     });
   } finally {
+    app.removeListener('certificate-error', listener);
     window.destroy();
   }
 };

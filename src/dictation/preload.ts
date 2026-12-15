@@ -37,9 +37,9 @@ type Recording = {
   limit: ReturnType<typeof setTimeout> | undefined;
 };
 
-// The room part of the URL (/channel/general); a panel such as /channel/general/members-list keeps the room.
+// The room part of the URL (/channel/general), also when the workspace is served from a subpath; a panel such as /channel/general/members-list keeps the room.
 const roomOf = (pathname: string): string =>
-  pathname.split('/').slice(0, 3).join('/');
+  /\/(?:channel|group|direct|live)\/[^/]+/.exec(pathname)?.[0] ?? pathname;
 
 const isEditable = (element: Element | null): element is EditableTarget =>
   element instanceof HTMLTextAreaElement ||

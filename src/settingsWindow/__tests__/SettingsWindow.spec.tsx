@@ -179,6 +179,23 @@ describe('SettingsWindow Local search section', () => {
     expect(screen.getByTestId('section-localSearch')).toBeInTheDocument();
   });
 
+  it('keeps the section that the user chose after a link when the window opens again', async () => {
+    seedPersistedSection('general');
+    const user = userEvent.setup();
+    const first = renderWithStore(<SettingsWindow paletteTheme='light' />, {
+      preloadedState: { settingsWindowRequestedSection: { id: 'localSearch' } },
+    });
+    expect(screen.getByTestId('section-localSearch')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'settings.appearance' }));
+    first.unmount();
+    renderWithStore(<SettingsWindow paletteTheme='light' />, {
+      store: first.store,
+    });
+
+    expect(screen.getByTestId('section-appearance')).toBeInTheDocument();
+  });
+
   it('hides Local search on a build that does not support it', () => {
     isE2EESearchSupportedMock.mockReturnValue(false);
     seedPersistedSection('localSearch');

@@ -10,10 +10,13 @@ import { useLocalStorage } from '@rocket.chat/fuselage-hooks';
 import type { ChangeEvent } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+import type { Dispatch } from 'redux';
 
 import { isE2EESearchSupported } from '../e2eeSearch/support';
+import type { RootAction } from '../store/actions';
 import type { RootState } from '../store/rootReducer';
+import { SETTINGS_WINDOW_SECTION_SELECTED } from '../ui/actions';
 import TooltipProvider from '../ui/components/utils/TooltipProvider';
 import { WindowToolbar } from '../ui/windowChrome/WindowToolbar';
 import type { PaletteTheme } from '../ui/windowChrome/appearance';
@@ -85,6 +88,18 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
     setSearchFilter('');
     setCurrentSection(requestedSection.id);
   }, [requestedSection, setCurrentSection]);
+
+  // The choice of the user ends the request, so a new window (such as after
+  // a transparency change) keeps that choice.
+  const dispatch = useDispatch<Dispatch<RootAction>>();
+  const selectSection = useCallback(
+    (sectionId: string) => {
+      setCurrentSection(sectionId);
+      if (requestedSection)
+        dispatch({ type: SETTINGS_WINDOW_SECTION_SELECTED });
+    },
+    [dispatch, requestedSection, setCurrentSection]
+  );
 
   const handleSearchFilterChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
@@ -232,7 +247,7 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
             surfaces={surfaces}
             sections={visibleSections}
             currentSection={currentSection}
-            onSelectSection={setCurrentSection}
+            onSelectSection={selectSection}
             searchFilter={searchFilter}
             onSearchFilterChange={handleSearchFilterChange}
           />

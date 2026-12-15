@@ -279,6 +279,37 @@ describe('E2EE search settings store', () => {
     expect(onView).toHaveBeenCalled();
   });
 
+  it('tells the pages of a user whose settings a later read brings back', async () => {
+    let readable = false;
+    const file = JSON.stringify({
+      version: 1,
+      servers: { [serverA]: { users: { u1: { enabled: true } } } },
+    });
+    const store = createE2EESearchSettingsStore({
+      read: async () => {
+        if (!readable) throw new Error('busy');
+        return file;
+      },
+      write: async () => undefined,
+      onWriteError: jest.fn(),
+    });
+    const onChange = jest.fn();
+    store.onChange(onChange);
+
+    await expect(store.load()).rejects.toThrow('busy');
+    expect(store.get(serverA, 'u1').enabled).toBe(false);
+    readable = true;
+    store.setCurrentUser(serverA, 'u1');
+    await store.flush();
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith({
+      serverUrl: serverA,
+      userId: 'u1',
+      settings: expect.objectContaining({ enabled: true }),
+    });
+  });
+
   it('reads no inherited key as a server or a user', async () => {
     const { store, file } = fixture();
     await store.load();

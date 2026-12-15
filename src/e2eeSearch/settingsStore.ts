@@ -61,6 +61,15 @@ const parseFile = (raw: string | undefined): Record<string, ServerEntry> => {
   return result;
 };
 
+const settingsIn = (
+  servers: Record<string, ServerEntry>,
+  serverUrl: string,
+  userId: string
+): E2EESearchSettings => {
+  const users = own(servers, serverUrl)?.users;
+  return (users && own(users, userId)) ?? normalizeSettings(undefined);
+};
+
 // The local search settings of every server and user on this device. Only the
 // main process holds them. The room names stay in memory, never on disk.
 export const createE2EESearchSettingsStore = (deps: StoreDeps) => {
@@ -117,9 +126,23 @@ export const createE2EESearchSettingsStore = (deps: StoreDeps) => {
         .then(async () => {
           queued = undefined;
           if (readFailed) {
+            const unread = servers;
             servers = mergeIntoFile(parseFile(await deps.read()));
             readFailed = false;
             removedWhileUnread.clear();
+            // The pages of a user whose settings the file brings back get
+            // them, like after a change.
+            for (const [serverUrl, { users }] of Object.entries(servers)) {
+              for (const [userId, settings] of Object.entries(users)) {
+                const previous = settingsIn(unread, serverUrl, userId);
+                if (JSON.stringify(previous) === JSON.stringify(settings)) {
+                  continue;
+                }
+                for (const listener of [...listeners]) {
+                  listener({ serverUrl, userId, settings });
+                }
+              }
+            }
             notifyView();
           }
           await deps.write(
@@ -139,10 +162,8 @@ export const createE2EESearchSettingsStore = (deps: StoreDeps) => {
     return queued;
   };
 
-  const get = (serverUrl: string, userId: string): E2EESearchSettings => {
-    const users = own(servers, serverUrl)?.users;
-    return (users && own(users, userId)) ?? normalizeSettings(undefined);
-  };
+  const get = (serverUrl: string, userId: string): E2EESearchSettings =>
+    settingsIn(servers, serverUrl, userId);
 
   return {
     async load(): Promise<void> {

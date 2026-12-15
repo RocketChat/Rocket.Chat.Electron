@@ -59,7 +59,7 @@ const fakeItem = (filename: string) =>
     setSaveDialogOptions: jest.fn(),
   }) as unknown as DownloadItem;
 
-describe('download source workspace (CORE-2779)', () => {
+describe('download source workspace', () => {
   const rootWindow = fakeWebContents(1);
   const workspaceA = fakeWebContents(2);
   const workspaceB = fakeWebContents(3);

@@ -112,6 +112,7 @@ describe('DownloadsWindow clear-all confirm', () => {
 describe('DownloadsWindow retry', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    invokeMock.mockResolvedValue(undefined as never);
   });
 
   it.each(['unavailable workspace', 'start failure'])(
@@ -135,8 +136,12 @@ describe('DownloadsWindow retry', () => {
       });
       await user.click(button);
 
-      expect(invokeMock).toHaveBeenCalledTimes(1);
-      expect(invokeMock).toHaveBeenCalledWith('downloads/retry', 1);
+      // Windows also renders the window controls, which ask for the maximized state.
+      expect(
+        invokeMock.mock.calls.filter(
+          ([channel]) => channel === 'downloads/retry'
+        )
+      ).toEqual([['downloads/retry', 1]]);
       expect(await screen.findByRole('alert')).toHaveTextContent(
         'downloads.item.retryFailed'
       );

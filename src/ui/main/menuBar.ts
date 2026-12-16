@@ -9,6 +9,7 @@ import { relaunchApp } from '../../app/main/app';
 import { DOWNLOADS_SIMULATION_REQUESTED } from '../../downloads/actions';
 import { loggers } from '../../logging/scopes';
 import { CERTIFICATES_CLEARED } from '../../navigation/actions';
+import { withoutUrlSecretsInText } from '../../servers/withoutUrlSecrets';
 import { dispatch, select, Service } from '../../store';
 import type { RootState } from '../../store/rootReducer';
 import {
@@ -430,7 +431,7 @@ export const createViewMenu = createSelector(
             guestWebContents.loadURL(currentView.url).catch((error) => {
               console.error(
                 'Failed to reload unresponsive server view:',
-                error
+                withoutUrlSecretsInText(String(error))
               );
             });
           } else {

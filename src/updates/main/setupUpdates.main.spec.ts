@@ -211,6 +211,7 @@ describe('updates/setupUpdates', () => {
         isPullRequestUpdatesEnabled = false,
         isEachUpdatesSettingConfigurable = true,
         pullRequestBuildLeft = null as string | null,
+        isDeveloperModeEnabledOverride = null as boolean | null,
       } = {}
     ) =>
       select.mockImplementation((selector: any) =>
@@ -223,6 +224,7 @@ describe('updates/setupUpdates', () => {
           isUpdatingAllowed: true,
           newUpdateVersion: null,
           isDeveloperModeEnabled: true,
+          isDeveloperModeEnabledOverride,
           isPullRequestUpdatesEnabled,
           trackedPullRequests: [],
           pullRequestBuildLeft,
@@ -311,6 +313,13 @@ describe('updates/setupUpdates', () => {
         {
           isPullRequestUpdatesEnabled: true,
           isEachUpdatesSettingConfigurable: false,
+        },
+      ],
+      [
+        'an administrator locked Developer Mode off',
+        {
+          isPullRequestUpdatesEnabled: true,
+          isDeveloperModeEnabledOverride: false,
         },
       ],
     ])(

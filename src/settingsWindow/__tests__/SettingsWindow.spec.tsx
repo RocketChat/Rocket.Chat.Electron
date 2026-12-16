@@ -169,6 +169,21 @@ describe('SettingsWindow section selection', () => {
     });
     expect(screen.getByTestId('section-experimental')).toBeInTheDocument();
   });
+
+  it('hides the developer-only section when an administrator locks Developer Mode off', () => {
+    seedPersistedSection('experimental');
+
+    renderWithStore(<SettingsWindow paletteTheme='light' />, {
+      preloadedState: {
+        isDeveloperModeEnabled: true,
+        isDeveloperModeEnabledOverride: false,
+      },
+    });
+    expect(
+      screen.queryByRole('tab', { name: 'settings.sections.experimental' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('section-general')).toBeInTheDocument();
+  });
 });
 
 describe('SettingsWindow search of hidden settings', () => {

@@ -19,6 +19,7 @@ import {
   warnAboutInstallUpdateLater,
   warnAboutUpdateSkipped,
 } from '../ui/main/dialogs';
+import { selectIsDeveloperModeEnabled } from '../ui/selectors';
 import {
   UPDATE_SKIPPED,
   UPDATES_CHECK_FEEDBACK_DISMISSED,
@@ -905,17 +906,14 @@ const setWindowsPublisherCheck = (isEnabled: boolean): void => {
     : async () => null;
 };
 
-// An administrator who fixes the update settings turns pull request channels off.
+// An administrator who fixes the update settings, or locks Developer Mode off,
+// turns pull request channels off.
 const canUsePullRequestChannels = (): boolean =>
   select(
-    ({
-      isDeveloperModeEnabled,
-      isPullRequestUpdatesEnabled,
-      isEachUpdatesSettingConfigurable,
-    }) =>
-      isDeveloperModeEnabled &&
-      isPullRequestUpdatesEnabled &&
-      isEachUpdatesSettingConfigurable
+    (state) =>
+      selectIsDeveloperModeEnabled(state) &&
+      state.isPullRequestUpdatesEnabled &&
+      state.isEachUpdatesSettingConfigurable
   );
 
 // electron-updater allows prereleases whenever the running version has a

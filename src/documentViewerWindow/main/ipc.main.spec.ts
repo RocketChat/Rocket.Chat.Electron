@@ -108,14 +108,19 @@ const makeFakeWebContents = (): FakeWC => {
 };
 
 // Deferred `loadFile` so tests can control exactly when the page "finishes".
-let loadFileDeferred: { promise: Promise<void>; resolve: () => void } | null =
-  null;
+let loadFileDeferred: {
+  promise: Promise<void>;
+  resolve: () => void;
+  reject: (error: Error) => void;
+} | null = null;
 const makeDeferred = () => {
   let resolve!: () => void;
-  const promise = new Promise<void>((r) => {
-    resolve = r;
+  let reject!: (error: Error) => void;
+  const promise = new Promise<void>((res, rej) => {
+    resolve = res;
+    reject = rej;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
 };
 
 class FakeBrowserWindow {
@@ -322,5 +327,41 @@ describe('documentViewerWindow/ipc — reused-window send race', () => {
     fire(win.webContents.listeners, 'did-finish-load');
 
     expect(win.webContents.send).not.toHaveBeenCalled();
+  });
+
+  it('shows the window when ready-to-show fires while loadFile is still pending', async () => {
+    const { openDocumentViewerWindow } = await import('../ipc');
+
+    loadFileDeferred = makeDeferred();
+    const openPromise = openDocumentViewerWindow(baseRequest);
+    await flushPromises();
+    const win = createdWindows[0] as unknown as {
+      listeners: Record<string, Array<(...a: any[]) => void>>;
+      show: jest.Mock;
+    };
+
+    // The first paint can land before the page's load promise settles.
+    fire(win.listeners, 'ready-to-show');
+    expect(win.show).toHaveBeenCalled();
+
+    loadFileDeferred.resolve();
+    await openPromise;
+  });
+
+  it('keeps the close and navigation guards when loadFile rejects', async () => {
+    const { openDocumentViewerWindow } = await import('../ipc');
+
+    loadFileDeferred = makeDeferred();
+    const openPromise = openDocumentViewerWindow(baseRequest);
+    await flushPromises();
+    const win = createdWindows[0];
+
+    loadFileDeferred.reject(new Error('load failed'));
+    await expect(openPromise).rejects.toThrow('load failed');
+
+    expect(win.listeners.closed?.length).toBeGreaterThan(0);
+    expect(win.webContents.listeners['will-navigate']?.length).toBeGreaterThan(
+      0
+    );
   });
 });

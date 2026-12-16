@@ -143,7 +143,7 @@ export const createRootWindow = (): void => {
       shouldUseDarkColors: nativeTheme.shouldUseDarkColors,
     }),
     // Avoid recurring WindowServer GPU work for the opaque main window on macOS 27.
-    // https://github.com/RocketChat/Rocket.Chat.Electron/issues/3689
+    // See #3689.
     ...(isMac &&
     !isTransparentWindowEnabled &&
     process.getSystemVersion().startsWith('27.')

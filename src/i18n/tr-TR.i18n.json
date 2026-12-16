@@ -367,7 +367,12 @@
       "failed": "Başarısız",
       "dismiss": "Kapat"
     },
-    "uiPreview": "Arayüz önizlemesi: {{- label}}"
+    "uiPreview": "Arayüz önizlemesi: {{- label}}",
+    "zoom": {
+      "label": "Yakınlaştırma: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Sıfırla"
+    }
   },
   "touchBar": {
     "formatting": "Bçimlendiriliyor",

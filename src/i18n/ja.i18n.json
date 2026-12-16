@@ -348,7 +348,12 @@
       "failed": "失敗",
       "dismiss": "閉じる"
     },
-    "uiPreview": "UI プレビュー: {{- label}}"
+    "uiPreview": "UI プレビュー: {{- label}}",
+    "zoom": {
+      "label": "ズーム: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "リセット"
+    }
   },
   "touchBar": {
     "formatting": "書式",

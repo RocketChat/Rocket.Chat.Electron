@@ -599,7 +599,12 @@
       "failed": "Mislyktes",
       "dismiss": "Lukk"
     },
-    "uiPreview": "Forhåndsvisning av grensesnitt: {{- label}}"
+    "uiPreview": "Forhåndsvisning av grensesnitt: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Tilbakestill"
+    }
   },
   "touchBar": {
     "formatting": "Formatering",

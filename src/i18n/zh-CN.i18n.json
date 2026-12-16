@@ -404,7 +404,12 @@
       "failed": "失败",
       "dismiss": "关闭"
     },
-    "uiPreview": "界面预览：{{- label}}"
+    "uiPreview": "界面预览：{{- label}}",
+    "zoom": {
+      "label": "缩放：{{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "重置"
+    }
   },
   "touchBar": {
     "formatting": "格式化",

@@ -354,7 +354,12 @@
       "failed": "Не вдалося",
       "dismiss": "Закрити"
     },
-    "uiPreview": "Попередній перегляд інтерфейсу: {{- label}}"
+    "uiPreview": "Попередній перегляд інтерфейсу: {{- label}}",
+    "zoom": {
+      "label": "Масштаб: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Скинути"
+    }
   },
   "touchBar": {
     "formatting": "Форматування",

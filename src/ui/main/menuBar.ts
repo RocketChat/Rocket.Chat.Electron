@@ -45,8 +45,11 @@ import {
   SIDE_BAR_SERVER_TOGGLE_MUTE,
   SIDE_BAR_SETTINGS_BUTTON_CLICKED,
   WEBVIEW_SERVER_RELOADED,
+  WEBVIEW_ZOOM_LEVEL_CHANGED,
   WINDOW_BOUNDS_RESET,
+  ZOOM_POPOVER_BUTTON_CLICKED,
 } from '../actions';
+import type { ZoomChange } from '../common';
 import { formatServerTitle } from '../components/utils/formatServerTitle';
 import {
   selectIsContextMenuEnabled,
@@ -362,6 +365,38 @@ const getCurrentViewWebcontents = async () => {
   return getWebContentsByServerUrl(url);
 };
 
+const MIN_ZOOM_LEVEL = -9;
+const MAX_ZOOM_LEVEL = 9;
+
+// The View menu, its shortcuts and the titlebar zoom popover all change the
+// zoom of the active workspace here, one level per step.
+export const changeZoomLevel = async (change: ZoomChange): Promise<void> => {
+  const currentView = await getCurrentView();
+  if (typeof currentView !== 'object') {
+    return;
+  }
+  const guestWebContents = getWebContentsByServerUrl(currentView.url);
+  if (!guestWebContents) {
+    return;
+  }
+
+  const zoomLevel =
+    change === 'reset'
+      ? 0
+      : Math.min(
+          MAX_ZOOM_LEVEL,
+          Math.max(
+            MIN_ZOOM_LEVEL,
+            guestWebContents.getZoomLevel() + (change === 'in' ? 1 : -1)
+          )
+        );
+  guestWebContents.setZoomLevel(zoomLevel);
+  dispatch({
+    type: WEBVIEW_ZOOM_LEVEL_CHANGED,
+    payload: { url: currentView.url, zoomLevel },
+  });
+};
+
 export const createViewMenu = createSelector(
   selectViewDeps,
   ({
@@ -628,10 +663,7 @@ export const createViewMenu = createSelector(
         id: 'resetZoom',
         label: t('menus.resetZoom'),
         accelerator: 'CommandOrControl+0',
-        click: async () => {
-          const guestWebContents = await getCurrentViewWebcontents();
-          guestWebContents?.setZoomLevel(0);
-        },
+        click: () => changeZoomLevel('reset'),
       },
       {
         id: 'resetWindowBounds',
@@ -644,35 +676,13 @@ export const createViewMenu = createSelector(
         id: 'zoomIn',
         label: t('menus.zoomIn'),
         accelerator: 'CommandOrControl+=',
-        click: async () => {
-          const guestWebContents = await getCurrentViewWebcontents();
-          if (!guestWebContents) {
-            return;
-          }
-          const zoomLevel = guestWebContents?.getZoomLevel();
-          if (zoomLevel >= 9) {
-            return;
-          }
-
-          guestWebContents.setZoomLevel(zoomLevel + 1);
-        },
+        click: () => changeZoomLevel('in'),
       },
       {
         id: 'zoomOut',
         label: t('menus.zoomOut'),
         accelerator: 'CommandOrControl+-',
-        click: async () => {
-          const guestWebContents = await getCurrentViewWebcontents();
-          if (!guestWebContents) {
-            return;
-          }
-          const zoomLevel = guestWebContents.getZoomLevel();
-          if (zoomLevel <= -9) {
-            return;
-          }
-
-          guestWebContents.setZoomLevel(zoomLevel - 1);
-        },
+        click: () => changeZoomLevel('out'),
       },
     ],
   })
@@ -1454,6 +1464,10 @@ class MenuBarService extends Service {
         y: Math.round(action.payload.y),
       });
     });
+
+    this.listen(ZOOM_POPOVER_BUTTON_CLICKED, (action) =>
+      changeZoomLevel(action.payload)
+    );
 
     this.listen(SERVER_SWITCHER_MENU_TRIGGERED, async (action) => {
       const menu = Menu.buildFromTemplate(

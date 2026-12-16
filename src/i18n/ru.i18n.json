@@ -520,7 +520,12 @@
       "failed": "Не удалось",
       "dismiss": "Закрыть"
     },
-    "uiPreview": "Предпросмотр интерфейса: {{- label}}"
+    "uiPreview": "Предпросмотр интерфейса: {{- label}}",
+    "zoom": {
+      "label": "Масштаб: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Сбросить"
+    }
   },
   "touchBar": {
     "formatting": "Форматирование",

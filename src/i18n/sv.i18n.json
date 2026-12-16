@@ -579,7 +579,12 @@
       "failed": "Misslyckades",
       "dismiss": "Stäng"
     },
-    "uiPreview": "Förhandsvisning av gränssnitt: {{- label}}"
+    "uiPreview": "Förhandsvisning av gränssnitt: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Återställ"
+    }
   },
   "touchBar": {
     "formatting": "Formatering",

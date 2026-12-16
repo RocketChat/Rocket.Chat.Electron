@@ -72,6 +72,7 @@ import { selectedBrowser } from '../ui/reducers/selectedBrowser';
 import { uiPreviewHistory } from '../ui/reducers/uiPreviewHistory';
 import { userThemePreference } from '../ui/reducers/userThemePreference';
 import { videoCallWindowState } from '../ui/reducers/videoCallWindowState';
+import { zoomLevels } from '../ui/reducers/zoomLevels';
 import {
   doCheckForUpdatesOnStartup,
   isCheckingForUpdates,
@@ -174,6 +175,7 @@ const combinedReducer = combineReducers({
   telephonyGlobalShortcutRegistrationStatus,
   isTelephonyEnabled,
   isNotificationQuickReplyEnabled,
+  zoomLevels,
 });
 
 export type RootState = ReturnType<typeof combinedReducer>;

@@ -39,6 +39,7 @@ import {
   WEBVIEW_DID_NAVIGATE,
   WEBVIEW_DID_START_LOADING,
   WEBVIEW_ATTACHED,
+  WEBVIEW_ZOOM_LEVEL_CHANGED,
   WEBVIEW_SERVER_RELOADED,
   CLEAR_CACHE_TRIGGERED,
   WEBVIEW_PAGE_TITLE_CHANGED,
@@ -463,6 +464,14 @@ const initializeServerWebContentsAfterAttach = (
   const failures = createServerFailureTracker();
 
   guestWebContents.addListener('destroyed', stopReconnecting);
+  // Electron keeps the zoom level per host, so each load can bring a
+  // different one.
+  guestWebContents.addListener('dom-ready', () => {
+    dispatch({
+      type: WEBVIEW_ZOOM_LEVEL_CHANGED,
+      payload: { url: serverUrl, zoomLevel: guestWebContents.getZoomLevel() },
+    });
+  });
   // A committed navigation is not an error page (Electron emits
   // did-fail-load for those), so the server answered.
   guestWebContents.addListener('did-navigate', () => {

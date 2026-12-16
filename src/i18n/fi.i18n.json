@@ -514,7 +514,12 @@
       "failed": "Epäonnistui",
       "dismiss": "Sulje"
     },
-    "uiPreview": "Käyttöliittymän esikatselu: {{- label}}"
+    "uiPreview": "Käyttöliittymän esikatselu: {{- label}}",
+    "zoom": {
+      "label": "Zoomaus: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Nollaa"
+    }
   },
   "touchBar": {
     "formatting": "Muotoilu",

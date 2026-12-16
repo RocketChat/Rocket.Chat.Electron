@@ -325,7 +325,12 @@
       "failed": "失敗",
       "dismiss": "關閉"
     },
-    "uiPreview": "介面預覽：{{- label}}"
+    "uiPreview": "介面預覽：{{- label}}",
+    "zoom": {
+      "label": "縮放：{{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "重設"
+    }
   },
   "touchBar": {
     "formatting": "Formatting",

@@ -383,7 +383,12 @@
       "failed": "Nie udało się",
       "dismiss": "Zamknij"
     },
-    "uiPreview": "Podgląd interfejsu: {{- label}}"
+    "uiPreview": "Podgląd interfejsu: {{- label}}",
+    "zoom": {
+      "label": "Powiększenie: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Resetuj"
+    }
   },
   "touchBar": {
     "formatting": "Formatowanie",

@@ -162,7 +162,12 @@
     }
   },
   "tabBar": {
-    "uiPreview": "معاينة الواجهة: {{- label}}"
+    "uiPreview": "معاينة الواجهة: {{- label}}",
+    "zoom": {
+      "label": "التكبير: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "إعادة تعيين"
+    }
   },
   "loadingError": {
     "cause": {

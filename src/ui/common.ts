@@ -4,6 +4,8 @@ export type IconRepresentation = Omit<AddRepresentationOptions, 'scaleFactor'>;
 
 export type NavigationLayout = 'tabs' | 'sidebar' | 'hidden';
 
+export type ZoomChange = 'in' | 'out' | 'reset';
+
 export type UiPreviewHistoryEntry = {
   // What the Settings field takes to load this build again: `develop`, a PR number or a bundle URL.
   input: string;

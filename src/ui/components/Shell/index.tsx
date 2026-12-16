@@ -21,6 +21,7 @@ import { TopBar } from '../TopBar';
 import { DownloadsIndicator } from '../TopBar/DownloadsIndicator';
 import { ServerSwitcher } from '../TopBar/ServerSwitcher';
 import { UpdateLabel } from '../TopBar/UpdateLabel';
+import { ZoomIndicator } from '../TopBar/ZoomIndicator';
 import { useShellTheme } from '../hooks/useShellTheme';
 import TooltipProvider from '../utils/TooltipProvider';
 import {
@@ -116,6 +117,7 @@ export const Shell = () => {
                   <MeatballMenuButton />
                   <UpdateLabel />
                   <DownloadsIndicator />
+                  <ZoomIndicator />
                 </>
               }
               trailingSlot={<WindowControls />}
@@ -128,6 +130,7 @@ export const Shell = () => {
             trailingSlot={
               <>
                 <UpdateLabel />
+                <ZoomIndicator />
                 <DownloadsIndicator />
                 <MeatballMenuButton />
               </>
@@ -142,6 +145,7 @@ export const Shell = () => {
             trailingSlot={
               <>
                 <UpdateLabel />
+                <ZoomIndicator compact />
                 <DownloadsIndicator compact />
               </>
             }
@@ -155,6 +159,7 @@ export const Shell = () => {
                   {navigationLayout === 'hidden' && <MeatballMenuButton tiny />}
                   <UpdateLabel />
                   <DownloadsIndicator compact />
+                  <ZoomIndicator compact />
                 </>
               }
               centerSlot={

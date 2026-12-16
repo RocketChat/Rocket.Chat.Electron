@@ -586,7 +586,12 @@
       "failed": "Sikertelen",
       "dismiss": "Bezárás"
     },
-    "uiPreview": "Felület előnézete: {{- label}}"
+    "uiPreview": "Felület előnézete: {{- label}}",
+    "zoom": {
+      "label": "Nagyítás: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Visszaállítás"
+    }
   },
   "touchBar": {
     "formatting": "Formázás",

@@ -5,6 +5,7 @@ import type { Surfaces } from '../ui/windowChrome/appearance';
 import { AdvancedSection } from './sections/AdvancedSection';
 import { AppearanceSection } from './sections/AppearanceSection';
 import { CertificatesSection } from './sections/CertificatesSection';
+import { ExperimentalSection } from './sections/ExperimentalSection';
 import { GeneralSection } from './sections/GeneralSection';
 import { TelephonySection } from './sections/TelephonySection';
 import { VideoCallsSection } from './sections/VideoCallsSection';
@@ -15,7 +16,8 @@ export type SettingsSectionId =
   | 'certificates'
   | 'telephony'
   | 'videoCalls'
-  | 'advanced';
+  | 'advanced'
+  | 'experimental';
 
 /** What decides whether a section renders a setting. */
 export type SettingAvailabilityContext = {
@@ -69,6 +71,8 @@ export type SettingsSectionDefinition = {
    * see.
    */
   settingAvailability?: Partial<Record<string, SettingAvailability>>;
+  /** Listed only in Developer Mode, so its settings stay out of search too. */
+  isDeveloperOnly?: boolean;
   Component: ComponentType<SettingsSectionProps>;
 };
 
@@ -181,5 +185,13 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       'settings.options.debugLogging': developerModeOnly,
     },
     Component: AdvancedSection,
+  },
+  {
+    id: 'experimental',
+    icon: 'flask',
+    labelKey: 'settings.sections.experimental',
+    settingKeys: ['settings.options.pullRequestUpdates'],
+    isDeveloperOnly: true,
+    Component: ExperimentalSection,
   },
 ];

@@ -7,8 +7,14 @@ import type { Dispatch } from 'redux';
 
 import type { RootAction } from '../../../../store/actions';
 import type { RootState } from '../../../../store/rootReducer';
-import { UPDATE_CHANNELS } from '../../../../updates/common';
+import {
+  getBuildChannel,
+  parsePullRequestChannel,
+  pullRequestChannel,
+  UPDATE_CHANNELS,
+} from '../../../../updates/common';
 import { ABOUT_DIALOG_UPDATE_CHANNEL_CHANGED } from '../../../actions';
+import { selectCanUsePullRequestChannels } from '../../../selectors';
 import { SettingField } from './SettingField';
 
 type UpdateChannelProps = {
@@ -29,15 +35,46 @@ export const UpdateChannel = (props: UpdateChannelProps) => {
   const updateChannel = useSelector(
     ({ updateChannel }: RootState) => updateChannel
   );
+  const canUsePullRequestChannels = useSelector(
+    selectCanUsePullRequestChannels
+  );
+  const appVersion = useSelector(({ appVersion }: RootState) => appVersion);
+  // A pull request channel the updater cannot use reads the stable release
+  // feed, so show that. A pull request build keeps its own feed.
+  const shownChannel =
+    parsePullRequestChannel(updateChannel) !== null &&
+    !canUsePullRequestChannels &&
+    updateChannel !== getBuildChannel(appVersion ?? '')
+      ? 'latest'
+      : updateChannel;
+  const trackedPullRequests = useSelector(
+    ({ trackedPullRequests }: RootState) => trackedPullRequests
+  );
 
-  const options = useMemo<SelectOption[]>(
-    () =>
-      UPDATE_CHANNELS.map(
+  // The pull requests listed in Experimental, and always the one in use.
+  const options = useMemo<SelectOption[]>(() => {
+    const pullRequests = canUsePullRequestChannels
+      ? trackedPullRequests.map(({ number }) => number)
+      : [];
+    const current = parsePullRequestChannel(shownChannel);
+    if (current !== null && !pullRequests.includes(current)) {
+      pullRequests.push(current);
+    }
+
+    return [
+      ...UPDATE_CHANNELS.map(
         (channel) =>
           [channel, t(`dialog.about.updateChannel.${channel}`)] as SelectOption
       ).sort(([, a], [, b]) => a.localeCompare(b)),
-    [t]
-  );
+      ...pullRequests.map(
+        (pr) =>
+          [
+            pullRequestChannel(pr),
+            t('dialog.about.updateChannel.pullRequest', { pr }),
+          ] as SelectOption
+      ),
+    ];
+  }, [canUsePullRequestChannels, t, trackedPullRequests, shownChannel]);
 
   const handleChange = useCallback(
     (value: unknown) => {
@@ -61,7 +98,7 @@ export const UpdateChannel = (props: UpdateChannelProps) => {
       <Select
         id={fieldId}
         options={options}
-        value={updateChannel}
+        value={shownChannel}
         onChange={handleChange}
       />
     </SettingField>

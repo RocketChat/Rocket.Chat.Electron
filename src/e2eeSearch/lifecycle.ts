@@ -207,10 +207,12 @@ export const createUserIndexLimiter = ({
     // A bridge wipe: E2E key reset, admin or user turned the
     // local search off. The key file goes with the snapshot, so the wrap key
     // of a new E2E key opens a new index, and no file of the old index stays.
+    // An empty server folder goes too, because its name tells the server.
     deleteUserIndex: (serverDir: string, indexDir: string): Promise<void> =>
-      run(serverDir, () =>
-        deleteIndex(indexDir, host.indexIds().includes(indexDir))
-      ),
+      run(serverDir, async () => {
+        await deleteIndex(indexDir, host.indexIds().includes(indexDir));
+        await rmdir(serverDir).catch(() => undefined);
+      }),
     // At start: the user indexes whose search is off. A quit or a crash can
     // stop the delete of an opt-out, so the next start ends it.
     deleteDisabledUserIndexes: (
@@ -227,6 +229,7 @@ export const createUserIndexLimiter = ({
             return deleteIndex(indexDir, host.indexIds().includes(indexDir));
           })
         );
+        await rmdir(serverDir).catch(() => undefined);
       }),
     // A queued or running task, so the quit can wait for its delete.
     isBusy: (): boolean => queues.size > 0,

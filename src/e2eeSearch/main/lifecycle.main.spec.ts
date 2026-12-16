@@ -424,6 +424,23 @@ describe('E2EE search one user index per server', () => {
     expect(readdirSync(serverA)).toEqual(['user-c']);
   });
 
+  it('removes the empty server folder after an opt-out, and keeps a folder with another user', async () => {
+    const limiter = createUserIndexLimiter({ host });
+    const userA = await openOnDisk(serverA, 'user-a')();
+    await host.call(userA, 'upsert', docs(5));
+    const userB = await openOnDisk(serverB, 'user-b')();
+    await openOnDisk(serverB, 'user-c')();
+
+    await limiter.deleteUserIndex(serverA, userA);
+    await limiter.deleteUserIndex(serverB, userB);
+
+    expect(existsSync(serverA)).toBe(false);
+    expect(readdirSync(serverB)).toEqual(['user-c']);
+
+    await limiter.deleteDisabledUserIndexes(serverB, () => false);
+    expect(existsSync(serverB)).toBe(false);
+  });
+
   it('is busy while a delete is queued, and idle once its files are gone', async () => {
     const limiter = createUserIndexLimiter({ host });
     const userA = await openOnDisk(serverA, 'user-a')();

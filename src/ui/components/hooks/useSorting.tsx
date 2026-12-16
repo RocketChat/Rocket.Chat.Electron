@@ -10,6 +10,10 @@ import {
   SIDE_BAR_SERVER_SELECTED,
 } from '../../actions';
 
+// Chromium attaches internal drag types (e.g. "chromium/x-drag-id") even when
+// no payload is set, so identify tab drags explicitly instead of assuming types is empty.
+const SERVER_DRAG_DATA_TYPE = 'application/x-rocketchat-server';
+
 export const useSorting = <S extends Server>(
   servers: S[]
 ): {
@@ -26,6 +30,7 @@ export const useSorting = <S extends Server>(
   const handleDragStart = (url: string) => (event: DragEvent) => {
     event.dataTransfer.dropEffect = 'move';
     event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData(SERVER_DRAG_DATA_TYPE, url);
     setDraggedServerUrl(url);
   };
 
@@ -33,19 +38,23 @@ export const useSorting = <S extends Server>(
     setDraggedServerUrl(null);
     setServersSorting(null);
   };
-
   const handleDragEnter = (targetServerUrl: string) => (event: DragEvent) => {
-    if (event.dataTransfer.types.length > 0) {
+    if (
+      draggedServerUrl === null ||
+      !event.dataTransfer.types.includes(SERVER_DRAG_DATA_TYPE)
+    ) {
       event.preventDefault();
       return;
     }
 
     setServersSorting((serversSorting) => {
-      if (serversSorting === null || draggedServerUrl == null) {
-        return servers.map(({ url }) => url);
+      const currentOrder = serversSorting ?? servers.map(({ url }) => url);
+
+      if (targetServerUrl === draggedServerUrl) {
+        return currentOrder;
       }
 
-      return serversSorting.map((url) => {
+      return currentOrder.map((url) => {
         if (url === targetServerUrl) {
           return draggedServerUrl;
         }
@@ -64,11 +73,14 @@ export const useSorting = <S extends Server>(
   const handleDrop = (url: string) => (event: DragEvent) => {
     event.preventDefault();
 
-    if (event.dataTransfer.types.length === 0) {
+    if (event.dataTransfer.types.includes(SERVER_DRAG_DATA_TYPE)) {
       if (serversSorting) {
         dispatch({ type: SIDE_BAR_SERVERS_SORTED, payload: serversSorting });
       }
-      dispatch({ type: SIDE_BAR_SERVER_SELECTED, payload: url });
+      dispatch({
+        type: SIDE_BAR_SERVER_SELECTED,
+        payload: draggedServerUrl ?? url,
+      });
     }
   };
 

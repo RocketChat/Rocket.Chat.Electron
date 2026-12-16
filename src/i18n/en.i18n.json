@@ -50,7 +50,8 @@
     },
     "addServerError": {
       "title": "Invalid Host",
-      "message": "The host \"{{- host}}\" could not be validated, so was not added."
+      "message": "The host \"{{- host}}\" could not be validated, so was not added.",
+      "unreachableMessage": "The host \"{{- host}}\" could not be validated. The workspace is still in your list."
     },
     "certificateError": {
       "title": "Certificate error",
@@ -199,7 +200,7 @@
     },
     "clearDownloads": {
       "title": "Clear all downloads",
-      "message": "Remove every download from this list? Downloaded files stay on disk.",
+      "message": "Clear download history? Active and paused downloads stay in the list. Downloaded files stay on disk.",
       "yes": "Clear all",
       "cancel": "Cancel"
     },

@@ -39,7 +39,7 @@ import {
   WEBVIEW_SIDEBAR_CUSTOM_THEME_CHANGED,
 } from '../ui/actions';
 import { SERVERS_LOADED, SERVER_UI_PREVIEW_CHANGED } from './actions';
-import { isConferencePageUrl } from './common';
+import { getServerLoadUrl, isConferencePageUrl } from './common';
 import type { Server } from './common';
 
 const ensureUrlFormat = (serverUrl: string | null): string => {
@@ -142,7 +142,7 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
 
     case SIDE_BAR_SERVERS_SORTED: {
       const urls = action.payload;
-      return state.sort(
+      return [...state].sort(
         ({ url: a }, { url: b }) => urls.indexOf(a) - urls.indexOf(b)
       );
     }
@@ -301,7 +301,10 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
 
     case WEBVIEW_DID_NAVIGATE: {
       const { url, pageUrl } = action.payload;
-      if (pageUrl?.includes(url) && !isConferencePageUrl(pageUrl, url)) {
+      if (
+        pageUrl?.includes(getServerLoadUrl(url)) &&
+        !isConferencePageUrl(pageUrl, url)
+      ) {
         return upsert(state, { url, lastPath: pageUrl });
       }
 

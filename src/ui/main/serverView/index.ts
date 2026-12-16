@@ -4,6 +4,7 @@ import path from 'path';
 import type {
   BrowserWindow,
   ContextMenuParams,
+  DownloadItem,
   Event,
   Input,
   MediaAccessPermissionRequest,
@@ -17,7 +18,7 @@ import type {
 } from 'electron';
 import { app, clipboard, webContents } from 'electron';
 
-import { handle } from '../../../ipc/main';
+import { handle, setTrustedSenderCheck } from '../../../ipc/main';
 import { loggers } from '../../../logging/scopes';
 import { CERTIFICATES_CLEARED } from '../../../navigation/actions';
 import { isProtocolAllowed } from '../../../navigation/main';
@@ -25,6 +26,7 @@ import { setupServerViewDisplayMedia } from '../../../screenSharing/serverViewSc
 import { SERVER_DOCUMENT_VIEWER_OPEN_URL } from '../../../servers/actions';
 import { attachBootWatchdog } from '../../../servers/bootWatchdog';
 import type { Server } from '../../../servers/common';
+import { getServerLoadUrl, redactServerUrl } from '../../../servers/common';
 import { reloadAfterStorageWipe } from '../../../servers/reloadAfterStorageWipe';
 import { dispatch, listen, select } from '../../../store';
 import { openExternal } from '../../../utils/browserLauncher';
@@ -342,7 +344,7 @@ export const serverReloadView = async (
   }
   await terminateIfUnresponsive(guestWebContents);
   try {
-    await guestWebContents.loadURL(url);
+    await guestWebContents.loadURL(getServerLoadUrl(url));
   } catch (error) {
     console.error('Failed to load URL for guestWebContents:', error);
   }
@@ -365,7 +367,7 @@ const initializeServerWebContentsAfterAttach = (
   const webviewSession = guestWebContents.session;
 
   // Intercept markdown file downloads and open in document viewer
-  webviewSession.on('will-download', (_event, item) => {
+  const handleMarkdownDownload = (_event: Event, item: DownloadItem) => {
     const downloadUrl = item.getURL();
     if (!isMarkdownViewerDownloadUrl(downloadUrl, item.getFilename())) return;
     item.cancel();
@@ -377,11 +379,13 @@ const initializeServerWebContentsAfterAttach = (
         documentFormat: 'markdown',
       },
     });
-  });
+  };
+  webviewSession.on('will-download', handleMarkdownDownload);
 
   guestWebContents.addListener('destroyed', () => {
     guestWebContents.removeAllListeners();
-    webviewSession.removeAllListeners();
+    // The persist: session outlives this webview and keeps the download listeners.
+    webviewSession.off('will-download', handleMarkdownDownload);
 
     if (audibleHoldTimer) {
       clearTimeout(audibleHoldTimer);
@@ -437,7 +441,9 @@ const initializeServerWebContentsAfterAttach = (
     }
     // A failure here is reported by did-fail-load; an abort means another
     // load took over.
-    guestWebContents.loadURL(serverUrl).catch(() => undefined);
+    guestWebContents
+      .loadURL(getServerLoadUrl(serverUrl))
+      .catch(() => undefined);
   };
 
   const reloadWhenReachable = (): void => {
@@ -445,7 +451,9 @@ const initializeServerWebContentsAfterAttach = (
     stopWaitingForServer = waitUntilReachable(guestWebContents, serverUrl, {
       onReachable: () => {
         stopWaitingForServer = undefined;
-        loggers.servers.info(`Server is reachable again: ${serverUrl}`);
+        loggers.servers.info(
+          `Server is reachable again: ${redactServerUrl(serverUrl)}`
+        );
         reloadServerView();
       },
       backoff: reconnectBackoff,
@@ -517,7 +525,9 @@ const initializeServerWebContentsAfterAttach = (
 
   const handleUnresponsive = (): void => {
     markUnresponsive(guestWebContents);
-    loggers.servers.warn(`Server view became unresponsive: ${serverUrl}`);
+    loggers.servers.warn(
+      `Server view became unresponsive: ${redactServerUrl(serverUrl)}`
+    );
     if (!isServerStillAdded()) {
       return;
     }
@@ -534,7 +544,9 @@ const initializeServerWebContentsAfterAttach = (
   const handleResponsive = (): void => {
     markResponsive(guestWebContents);
     failures.clear();
-    loggers.servers.info(`Server view became responsive again: ${serverUrl}`);
+    loggers.servers.info(
+      `Server view became responsive again: ${redactServerUrl(serverUrl)}`
+    );
     if (!isServerStillAdded()) {
       return;
     }
@@ -549,7 +561,7 @@ const initializeServerWebContentsAfterAttach = (
   watchStuckNavigation(guestWebContents, serverUrl, {
     onStuck: (reason, isUnreachable) => {
       loggers.servers.warn(
-        `Server view is stuck loading (${reason}): ${serverUrl}`
+        `Server view is stuck loading (${reason}): ${redactServerUrl(serverUrl)}`
       );
       if (!isServerStillAdded()) {
         return;
@@ -568,12 +580,16 @@ const initializeServerWebContentsAfterAttach = (
     },
     onHeld: () => {
       loggers.servers.warn(
-        `Server view is held loading although the server answers, loading it again: ${serverUrl}`
+        `Server view is held loading although the server answers, loading it again: ${redactServerUrl(
+          serverUrl
+        )}`
       );
       reloadServerView();
     },
     onRecovered: () => {
-      loggers.servers.info(`Server view loaded after all: ${serverUrl}`);
+      loggers.servers.info(
+        `Server view loaded after all: ${redactServerUrl(serverUrl)}`
+      );
       stopReconnecting();
       failures.clear();
       if (!isServerStillAdded()) {
@@ -600,7 +616,7 @@ const initializeServerWebContentsAfterAttach = (
       return;
     }
     loggers.servers.error(
-      `Server view renderer is gone (${details.reason}, exit code ${details.exitCode}): ${serverUrl}`
+      `Server view renderer is gone (${details.reason}, exit code ${details.exitCode}): ${redactServerUrl(serverUrl)}`
     );
     if (guestWebContents.isDestroyed() || !isServerStillAdded()) {
       return;
@@ -638,7 +654,7 @@ const initializeServerWebContentsAfterAttach = (
         navigationHistory.goBack();
         return;
       }
-      guestWebContents.loadURL(serverUrl);
+      guestWebContents.loadURL(getServerLoadUrl(serverUrl));
     });
 
     return true;
@@ -921,9 +937,11 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
       return;
     }
     await terminateIfUnresponsive(guestWebContents);
-    guestWebContents.loadURL(action.payload.url).catch((error) => {
-      console.error('Failed to load URL for guestWebContents:', error);
-    });
+    guestWebContents
+      .loadURL(getServerLoadUrl(action.payload.url))
+      .catch((error) => {
+        console.error('Failed to load URL for guestWebContents:', error);
+      });
   });
 
   listen(SIDE_BAR_SERVER_RELOAD, (action) => {
@@ -976,6 +994,20 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
     for (const serverViewWebContents of webContentsByServerUrl.values()) {
       serverViewWebContents.reloadIgnoringCache();
     }
+  });
+
+  setTrustedSenderCheck((event) => {
+    const serverUrl = getServerUrlByWebContentsId(event.sender.id);
+    if (
+      !serverUrl ||
+      isRequestFromKnownServer(event.senderFrame?.url, [{ url: serverUrl }])
+    ) {
+      return true;
+    }
+    loggers.servers.warn(
+      `Ignored a desktop API call from ${event.senderFrame?.origin} in ${serverUrl}`
+    );
+    return false;
   });
 
   rootWindow.webContents.addListener(

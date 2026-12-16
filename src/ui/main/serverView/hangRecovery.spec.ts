@@ -32,7 +32,10 @@ jest.mock('electron', () => ({
   powerMonitor: { on: jest.fn(), off: jest.fn() },
 }));
 
-jest.mock('../../../ipc/main', () => ({ handle: jest.fn() }));
+jest.mock('../../../ipc/main', () => ({
+  handle: jest.fn(),
+  setTrustedSenderCheck: jest.fn(),
+}));
 jest.mock('../../../navigation/main', () => ({ isProtocolAllowed: jest.fn() }));
 jest.mock('../../../screenSharing/serverViewScreenSharing', () => ({
   setupServerViewDisplayMedia: jest.fn(),
@@ -95,7 +98,7 @@ const createGuestWebContents = () => {
     session: {
       fetch: jest.fn(() => Promise.resolve({ status: 200 })),
       on: jest.fn(),
-      removeAllListeners: jest.fn(),
+      off: jest.fn(),
       flushStorageData: jest.fn(),
       clearStorageData: jest.fn(),
     },

@@ -1,9 +1,18 @@
-import { Box, Icon, Scrollable } from '@rocket.chat/fuselage';
+import {
+  Box,
+  Icon,
+  Scrollable,
+  States,
+  StatesIcon,
+  StatesTitle,
+} from '@rocket.chat/fuselage';
 import { useLocalStorage } from '@rocket.chat/fuselage-hooks';
 import type { ChangeEvent } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSelector } from 'react-redux';
 
+import type { RootState } from '../store/rootReducer';
 import TooltipProvider from '../ui/components/utils/TooltipProvider';
 import { WindowToolbar } from '../ui/windowChrome/WindowToolbar';
 import type { PaletteTheme } from '../ui/windowChrome/appearance';
@@ -18,7 +27,10 @@ import {
 import type { SettingsSectionItem } from './SettingsSidebar';
 import { TRANSPARENCY_CHANNEL } from './constants';
 import { fuzzyMatch, matchesSearchText } from './fuzzy';
-import { collectSettingSearchTexts } from './searchIndex';
+import {
+  collectSettingSearchTexts,
+  getSearchableSettingKeys,
+} from './searchIndex';
 import { SETTINGS_SECTIONS } from './sections';
 
 const DEFAULT_SECTION = 'general';
@@ -72,6 +84,39 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
   // Advanced, which hides them itself.
   const availableSections = SETTINGS_SECTIONS;
 
+  const isDeveloperModeEnabled = useSelector(
+    ({ isDeveloperModeEnabled }: RootState) => isDeveloperModeEnabled
+  );
+  const canUpdate = useSelector(
+    ({ isUpdatingAllowed, isUpdatingEnabled }: RootState) =>
+      isUpdatingAllowed && isUpdatingEnabled
+  );
+  const isStoreUpdate = useSelector(
+    ({ updateStore }: RootState) => updateStore !== null
+  );
+  const serverCount = useSelector(({ servers }: RootState) => servers.length);
+  const isOutlookCalendarSyncIntervalOverridden = useSelector(
+    ({ outlookCalendarSyncIntervalOverride }: RootState) =>
+      outlookCalendarSyncIntervalOverride !== null
+  );
+  const availabilityContext = useMemo(
+    () => ({
+      isDeveloperModeEnabled,
+      canUpdate,
+      isStoreUpdate,
+      platform: process.platform,
+      serverCount,
+      isOutlookCalendarSyncIntervalOverridden,
+    }),
+    [
+      isDeveloperModeEnabled,
+      canUpdate,
+      isStoreUpdate,
+      serverCount,
+      isOutlookCalendarSyncIntervalOverridden,
+    ]
+  );
+
   /**
    * A section survives the search if its own name matches, or if any setting it
    * holds does — the matching settings are then named in the row, so it is clear
@@ -84,7 +129,7 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
       .map((section) => {
         const label = t(section.labelKey);
         const matches = query
-          ? section.settingKeys
+          ? getSearchableSettingKeys(section, availabilityContext)
               .map((key) => collectSettingSearchTexts(t, key))
               .filter((setting) =>
                 setting.texts.some((text) => matchesSearchText(query, text))
@@ -102,7 +147,7 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
       })
       .filter(({ isVisible }) => isVisible)
       .map(({ isVisible: _isVisible, ...section }) => section);
-  }, [availableSections, searchFilter, t]);
+  }, [availabilityContext, availableSections, searchFilter, t]);
 
   // The section is remembered across opens and can be filtered away by a search,
   // so keep the selection on something that is actually listed — but only for
@@ -125,9 +170,11 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
 
   const ActiveSection = useMemo(
     () =>
-      availableSections.find((section) => section.id === currentSection)
-        ?.Component,
-    [availableSections, currentSection]
+      visibleSections.length > 0
+        ? availableSections.find((section) => section.id === currentSection)
+            ?.Component
+        : null,
+    [availableSections, currentSection, visibleSections.length]
   );
 
   return (
@@ -173,17 +220,38 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
           <Box
             id={SETTINGS_TABPANEL_ID}
             role='tabpanel'
-            aria-labelledby={settingsSectionTabId(currentSection)}
+            aria-labelledby={
+              visibleSections.length > 0
+                ? settingsSectionTabId(currentSection)
+                : undefined
+            }
+            aria-label={
+              visibleSections.length === 0 ? t('settings.noResults') : undefined
+            }
             flexGrow={1}
             display='flex'
             flexDirection='column'
             style={{ minWidth: 0, minHeight: 0, ...cardStyle }}
           >
-            <Scrollable vertical>
-              <Box padding='x24' style={{ maxWidth: '640px' }}>
-                {ActiveSection && <ActiveSection surfaces={surfaces} />}
+            {visibleSections.length === 0 ? (
+              <Box
+                display='flex'
+                justifyContent='center'
+                alignItems='center'
+                flexGrow={1}
+              >
+                <States>
+                  <StatesIcon name='magnifier' />
+                  <StatesTitle>{t('settings.noResults')}</StatesTitle>
+                </States>
               </Box>
-            </Scrollable>
+            ) : (
+              <Scrollable vertical>
+                <Box padding='x24' style={{ maxWidth: '640px' }}>
+                  {ActiveSection && <ActiveSection surfaces={surfaces} />}
+                </Box>
+              </Scrollable>
+            )}
           </Box>
         </Box>
       </Box>

@@ -5,6 +5,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import type { Dispatch } from 'redux';
 
 import {
+  getServerLoadUrl,
   isConferencePageUrl,
   SERVER_VIEW_BOOTED_CHANNEL,
 } from '../../../servers/common';
@@ -195,7 +196,7 @@ export const ServerPane = ({
       webview.src =
         lastPath && !isConferencePageUrl(lastPath, serverUrl)
           ? lastPath
-          : serverUrl;
+          : getServerLoadUrl(serverUrl);
     }
   }, [lastPath, serverUrl, isSelected, userLoggedIn]);
 

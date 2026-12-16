@@ -183,6 +183,11 @@
       "restartNow": "Riavvia ora",
       "cancel": "Annulla"
     },
+    "addServerError": {
+      "title": "Host non valido",
+      "message": "Non è stato possibile convalidare l'host \"{{- host}}\", quindi non è stato aggiunto.",
+      "unreachableMessage": "Non è stato possibile convalidare l'host \"{{- host}}\". Il workspace è ancora nel tuo elenco."
+    },
     "uiOverride": {
       "title": "Carica anteprima dell'interfaccia",
       "message": "Caricare un'interfaccia web diversa per \"{{- host}}\"?",

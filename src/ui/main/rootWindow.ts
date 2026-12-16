@@ -70,18 +70,25 @@ const selectRootWindowState = ({ rootWindowState }: RootState): WindowState =>
 let _rootWindow: BrowserWindow;
 let tempWindow: BrowserWindow;
 
+// Same checks as getRootWindow, without its 300 ms wait.
+export const getCurrentRootWindow = (): BrowserWindow => {
+  if (!_rootWindow) {
+    throw new Error('Root window not initialized');
+  }
+  if (_rootWindow.isDestroyed()) {
+    throw new Error('Root window has been destroyed');
+  }
+  return _rootWindow;
+};
+
 export const getRootWindow = (): Promise<BrowserWindow> =>
   new Promise((resolve, reject) => {
     setTimeout(() => {
-      if (!_rootWindow) {
-        reject(new Error('Root window not initialized'));
-        return;
+      try {
+        resolve(getCurrentRootWindow());
+      } catch (error) {
+        reject(error);
       }
-      if (_rootWindow.isDestroyed()) {
-        reject(new Error('Root window has been destroyed'));
-        return;
-      }
-      resolve(_rootWindow);
     }, 300);
   });
 

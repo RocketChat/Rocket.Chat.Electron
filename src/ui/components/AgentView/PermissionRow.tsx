@@ -68,8 +68,12 @@ export const PermissionRow = ({
               variant={option.kind === 'allow_once' ? 'primary' : 'secondary'}
               disabled={isResponding}
               onClick={() => onRespond(requestId, option.optionId)}
+              // Agents name this answer in a long sentence: the tooltip keeps its scope.
+              title={option.kind === 'allow_always' ? option.name : undefined}
             >
-              {option.name}
+              {option.kind === 'allow_always'
+                ? t('agent.permission.alwaysAllow')
+                : option.name}
             </Button>
           ))}
         </ButtonGroup>

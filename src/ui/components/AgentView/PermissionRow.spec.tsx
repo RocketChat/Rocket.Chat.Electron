@@ -25,6 +25,23 @@ const entryOf = (data: Record<string, unknown>): AgentEntry => ({
 });
 
 describe('PermissionRow', () => {
+  it('shows a short label for the always answer and keeps its full name as a tooltip', () => {
+    const name = "Yes, and don't ask again for Search commands";
+    render(
+      <PermissionRow
+        entry={entryOf({
+          options: [{ optionId: 'always', kind: 'allow_always', name }],
+        })}
+        isResponding={false}
+        onRespond={jest.fn()}
+      />
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'agent.permission.alwaysAllow' })
+    ).toHaveAttribute('title', name);
+  });
+
   it("shows the message of a send, not the agent's title", () => {
     render(
       <PermissionRow

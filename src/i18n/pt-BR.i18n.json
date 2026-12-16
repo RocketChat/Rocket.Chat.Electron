@@ -967,6 +967,7 @@
       }
     },
     "permission": {
+      "alwaysAllow": "Permitir, não perguntar de novo",
       "answered": "Resposta: {{option}}",
       "cancelled": "Cancelado",
       "send": "Enviar esta mensagem como você: {{text}}",

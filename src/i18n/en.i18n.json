@@ -1334,6 +1334,7 @@
       }
     },
     "permission": {
+      "alwaysAllow": "Allow, don't ask again",
       "answered": "Answered: {{option}}",
       "cancelled": "Cancelled",
       "send": "Send this message as you: {{text}}",

@@ -1344,6 +1344,7 @@
       }
     },
     "permission": {
+      "alwaysAllow": "Erlauben, nicht mehr fragen",
       "answered": "Beantwortet: {{option}}",
       "cancelled": "Abgebrochen",
       "send": "Diese Nachricht als Sie senden: {{text}}",

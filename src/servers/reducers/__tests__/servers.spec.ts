@@ -540,6 +540,79 @@ describe('servers reducer', () => {
       expect(newState).toBe(state);
     });
 
+    it.each([
+      'https://evil.example/?https://chat.example.com/',
+      'https://chat.example.com.evil.net/?https://chat.example.com/',
+      'not a url',
+    ])(
+      'should not set lastPath for a page on another origin (%s)',
+      (pageUrl) => {
+        const state = [{ url: 'https://chat.example.com/', title: 'Chat' }];
+        const newState = servers(state, {
+          type: WEBVIEW_DID_NAVIGATE,
+          payload: { url: 'https://chat.example.com/', pageUrl },
+        } as any);
+
+        expect(newState).toBe(state);
+      }
+    );
+
+    it('should set lastPath for a page on the server origin', () => {
+      const state = [{ url: 'https://chat.example.com/', title: 'Chat' }];
+      const newState = servers(state, {
+        type: WEBVIEW_DID_NAVIGATE,
+        payload: {
+          url: 'https://chat.example.com/',
+          pageUrl: 'https://chat.example.com/channel/general',
+        },
+      } as any);
+
+      expect(newState[0].lastPath).toBe(
+        'https://chat.example.com/channel/general'
+      );
+    });
+
+    it('should not store a page outside the path of a subpath server', () => {
+      const state = [{ url: 'https://host.example.com/chat/', title: 'Chat' }];
+      const newState = servers(state, {
+        type: WEBVIEW_DID_NAVIGATE,
+        payload: {
+          url: 'https://host.example.com/chat/',
+          pageUrl: 'https://host.example.com/other-app/',
+        },
+      } as any);
+
+      expect(newState).toBe(state);
+    });
+
+    it('should not store a sibling path of a subpath server saved without a slash', () => {
+      const state = [{ url: 'https://host.example.com/chat', title: 'Chat' }];
+      const newState = servers(state, {
+        type: WEBVIEW_DID_NAVIGATE,
+        payload: {
+          url: 'https://host.example.com/chat',
+          pageUrl: 'https://host.example.com/chat-other/channel/general',
+        },
+      } as any);
+
+      expect(newState).toBe(state);
+    });
+
+    it('should store a page under a subpath server saved without a slash', () => {
+      const state = [{ url: 'https://host.example.com/chat', title: 'Chat' }];
+      const newState = servers(state, {
+        type: WEBVIEW_DID_NAVIGATE,
+        payload: {
+          url: 'https://host.example.com/chat',
+          pageUrl: 'https://host.example.com/chat/channel/general',
+        },
+      } as any);
+
+      expect(newState[0].lastPath).toBe(
+        'https://host.example.com/chat/channel/general'
+      );
+    });
+
     it('should not store a conference page as lastPath', () => {
       const state = [{ ...existing, lastPath: `${url}home` }];
       const newState = servers(state, {

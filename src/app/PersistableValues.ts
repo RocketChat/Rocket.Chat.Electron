@@ -160,6 +160,7 @@ type PersistableValues_4_19_0 = PersistableValues_4_18_0 & {
 type PersistableValues_4_20_0 = PersistableValues_4_19_0 & {
   isPullRequestUpdatesEnabled: boolean;
   trackedPullRequests: TrackedPullRequest[];
+  pullRequestBuildLeft: string | null;
 };
 
 export type PersistableValues = Omit<

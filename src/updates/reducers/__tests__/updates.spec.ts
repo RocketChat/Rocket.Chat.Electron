@@ -19,6 +19,7 @@ import {
   UPDATES_UPDATE_DOWNLOADED,
   UPDATE_SKIPPED,
   UPDATES_CHANNEL_CHANGED,
+  UPDATES_PULL_REQUEST_BUILD_LEFT,
   UPDATES_PULL_REQUEST_READ,
   UPDATES_PULL_REQUEST_TRACKED,
   UPDATES_PULL_REQUEST_UNTRACKED,
@@ -33,6 +34,7 @@ import {
   isUpdatingAllowed,
   isUpdatingEnabled,
   newUpdateVersion,
+  pullRequestBuildLeft,
   skippedUpdateVersion,
   trackedPullRequests,
   updateCheckStatus,
@@ -626,6 +628,24 @@ describe('isPullRequestUpdatesEnabled reducer', () => {
         payload: {},
       } as any)
     ).toBe(true);
+  });
+});
+
+describe('pullRequestBuildLeft reducer', () => {
+  it('saves the build the user left and restores it from saved settings', () => {
+    expect(pullRequestBuildLeft(undefined, unknown)).toBeNull();
+    expect(
+      pullRequestBuildLeft(null, {
+        type: UPDATES_PULL_REQUEST_BUILD_LEFT,
+        payload: '4.19.0-pr.3700.2141',
+      })
+    ).toBe('4.19.0-pr.3700.2141');
+    expect(
+      pullRequestBuildLeft(null, {
+        type: APP_SETTINGS_LOADED,
+        payload: { pullRequestBuildLeft: '4.19.0-pr.3700.2141' },
+      } as any)
+    ).toBe('4.19.0-pr.3700.2141');
   });
 });
 

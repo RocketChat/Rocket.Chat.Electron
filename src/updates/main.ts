@@ -36,6 +36,7 @@ import {
   UPDATES_SKIP_REQUESTED,
   UPDATES_UPDATE_DOWNLOADED,
   UPDATES_CHANNEL_CHANGED,
+  UPDATES_PULL_REQUEST_BUILD_LEFT,
 } from './actions';
 import type {
   AppLevelUpdateConfiguration,
@@ -955,11 +956,8 @@ const applyUpdateChannel = (channel: string): void => {
 
 /**
  * A pull request build installed by hand follows its own pull request, as if
- * its channel had been chosen.
- *
- * shortcut: a switch away from a pull request that is not installed before
- * the app restarts is lost, and the build follows its pull request again.
- * Upgrade by saving the version that made the switch, if testers trip on it.
+ * its channel had been chosen. A release channel chosen on this same build
+ * stays chosen across a restart.
  */
 const resolveUpdateChannel = ({
   updateChannel,
@@ -968,7 +966,9 @@ const resolveUpdateChannel = ({
   const buildChannel = getBuildChannel(app.getVersion());
   return isEachUpdatesSettingConfigurable &&
     parsePullRequestChannel(buildChannel) !== null &&
-    parsePullRequestChannel(updateChannel) === null
+    parsePullRequestChannel(updateChannel) === null &&
+    select(({ pullRequestBuildLeft }) => pullRequestBuildLeft) !==
+      app.getVersion()
     ? buildChannel
     : updateChannel;
 };
@@ -1068,6 +1068,15 @@ export const setupUpdates = async (): Promise<void> => {
       type: UPDATES_CHANNEL_CHANGED,
       payload: newChannel,
     });
+    if (
+      parsePullRequestChannel(newChannel) === null &&
+      isPullRequestBuild(app.getVersion())
+    ) {
+      dispatch({
+        type: UPDATES_PULL_REQUEST_BUILD_LEFT,
+        payload: app.getVersion(),
+      });
+    }
 
     // A running check keeps its feed; requestUpdateCheck applies the channel
     // after it.

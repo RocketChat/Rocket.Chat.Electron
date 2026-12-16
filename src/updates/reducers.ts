@@ -22,6 +22,7 @@ import {
   UPDATES_UPDATE_DOWNLOADED,
   UPDATE_SKIPPED,
   UPDATES_CHANNEL_CHANGED,
+  UPDATES_PULL_REQUEST_BUILD_LEFT,
   UPDATES_PULL_REQUEST_READ,
   UPDATES_PULL_REQUEST_TRACKED,
   UPDATES_PULL_REQUEST_UNTRACKED,
@@ -411,6 +412,32 @@ export const updateChannel: Reducer<string, UpdateChannelAction> = (
     case APP_SETTINGS_LOADED: {
       const { updateChannel = state } = action.payload;
       return updateChannel;
+    }
+
+    default:
+      return state;
+  }
+};
+
+type PullRequestBuildLeftAction =
+  | ActionOf<typeof UPDATES_PULL_REQUEST_BUILD_LEFT>
+  | ActionOf<typeof APP_SETTINGS_LOADED>;
+
+/**
+ * The version of the pull request build on which the user last chose a
+ * release channel, so a restart before the install keeps that choice.
+ */
+export const pullRequestBuildLeft: Reducer<
+  string | null,
+  PullRequestBuildLeftAction
+> = (state = null, action) => {
+  switch (action.type) {
+    case UPDATES_PULL_REQUEST_BUILD_LEFT:
+      return action.payload;
+
+    case APP_SETTINGS_LOADED: {
+      const { pullRequestBuildLeft = state } = action.payload;
+      return pullRequestBuildLeft;
     }
 
     default:

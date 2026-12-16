@@ -9,6 +9,7 @@ import {
   UPDATES_CHECK_FOR_UPDATES_REQUESTED,
   UPDATES_INSTALL_REQUESTED,
   UPDATES_NEW_VERSION_AVAILABLE,
+  UPDATES_PULL_REQUEST_BUILD_LEFT,
   UPDATES_READY,
   UPDATES_SKIP_REQUESTED,
 } from '../actions';
@@ -209,6 +210,7 @@ describe('updates/setupUpdates', () => {
       {
         isPullRequestUpdatesEnabled = false,
         isEachUpdatesSettingConfigurable = true,
+        pullRequestBuildLeft = null as string | null,
       } = {}
     ) =>
       select.mockImplementation((selector: any) =>
@@ -223,6 +225,7 @@ describe('updates/setupUpdates', () => {
           isDeveloperModeEnabled: true,
           isPullRequestUpdatesEnabled,
           trackedPullRequests: [],
+          pullRequestBuildLeft,
         })
       );
 
@@ -408,6 +411,25 @@ describe('updates/setupUpdates', () => {
       await changeChannel('alpha');
       expect(autoUpdater.setFeedURL).toHaveBeenLastCalledWith(RELEASE_FEED);
       expect(autoUpdater.channel).toBe('alpha');
+      expect(dispatch).toHaveBeenCalledWith({
+        type: UPDATES_PULL_REQUEST_BUILD_LEFT,
+        payload: '4.19.0-pr.3700.2141',
+      });
+    });
+
+    it('keeps a release channel chosen on this pull request build across a restart', async () => {
+      jest.mocked(app.getVersion).mockReturnValue('4.19.0-pr.3700.2141');
+      withChannel('alpha', { pullRequestBuildLeft: '4.19.0-pr.3700.2141' });
+      await setupUpdates();
+      expect(readyChannel()).toBe('alpha');
+      expect(autoUpdater.setFeedURL).toHaveBeenLastCalledWith(RELEASE_FEED);
+    });
+
+    it('follows its own pull request again after a newer build is installed by hand', async () => {
+      jest.mocked(app.getVersion).mockReturnValue('4.19.0-pr.3700.2142');
+      withChannel('alpha', { pullRequestBuildLeft: '4.19.0-pr.3700.2141' });
+      await setupUpdates();
+      expect(readyChannel()).toBe('pr-3700');
     });
 
     it.each([

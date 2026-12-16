@@ -80,6 +80,8 @@ const selectPersistableValuesB = createStructuredSelector({
     isPullRequestUpdatesEnabled,
   trackedPullRequests: ({ trackedPullRequests }: RootState) =>
     trackedPullRequests,
+  pullRequestBuildLeft: ({ pullRequestBuildLeft }: RootState) =>
+    pullRequestBuildLeft,
   userThemePreference: ({ userThemePreference }: RootState) =>
     userThemePreference,
   outlookCalendarSyncInterval: ({ outlookCalendarSyncInterval }: RootState) =>

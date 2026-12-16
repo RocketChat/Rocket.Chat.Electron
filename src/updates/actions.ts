@@ -54,6 +54,9 @@ export const UPDATES_PULL_REQUESTS_REFRESH_REQUESTED =
   'updates/pull-requests-refresh-requested';
 /** The main process read a listed PR from GitHub and its feed. */
 export const UPDATES_PULL_REQUEST_READ = 'updates/pull-request-read';
+/** The user chose a release channel on this pull request build. */
+export const UPDATES_PULL_REQUEST_BUILD_LEFT =
+  'updates/pull-request-build-left';
 
 export type UpdatesActionTypeToPayloadMap = {
   [UPDATE_SKIPPED]: string | null;
@@ -78,4 +81,5 @@ export type UpdatesActionTypeToPayloadMap = {
   [UPDATES_PULL_REQUEST_UNTRACKED]: number;
   [UPDATES_PULL_REQUESTS_REFRESH_REQUESTED]: void;
   [UPDATES_PULL_REQUEST_READ]: TrackedPullRequest;
+  [UPDATES_PULL_REQUEST_BUILD_LEFT]: string;
 };

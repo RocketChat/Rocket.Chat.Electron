@@ -1,26 +1,57 @@
+import { EventEmitter } from 'events';
+
 import type { WebContents } from 'electron';
-import { BrowserWindow } from 'electron';
+import { BrowserWindow, session } from 'electron';
 
 import { watch } from '../../../store';
 import {
   canViewImageAnimation,
+  closeImageAnimationViewers,
   setupImageAnimationPolicy,
   viewImageAnimation,
 } from './imageAnimation';
 
 jest.mock('../../../store', () => ({ watch: jest.fn() }));
 jest.mock('i18next', () => ({ t: (key: string) => key }));
-jest.mock('electron', () => ({ BrowserWindow: jest.fn() }));
+jest.mock('electron', () => ({
+  BrowserWindow: jest.fn(),
+  session: { fromPartition: jest.fn() },
+}));
 
-const source = () => ({
-  isDestroyed: jest.fn(() => false),
-  setImageAnimationPolicy: jest.fn(),
-  once: jest.fn(),
-  session: {},
-  getURL: () => 'https://127.0.0.1/channel/general',
+const source = () =>
+  Object.assign(new EventEmitter(), {
+    isDestroyed: jest.fn(() => false),
+    setImageAnimationPolicy: jest.fn(),
+    session: { fetch: jest.fn() },
+    getURL: () => 'https://workspace.example/channel/general',
+  });
+
+const isolatedSession = { protocol: { handle: jest.fn() } };
+const asWebContents = (contents: ReturnType<typeof source>) =>
+  contents as unknown as WebContents;
+
+const mockViewer = () => {
+  const viewer = Object.assign(new EventEmitter(), {
+    webContents: { setWindowOpenHandler: jest.fn(), on: jest.fn() },
+    loadURL: jest.fn(async (_url: string) => undefined),
+    show: jest.fn(),
+    isDestroyed: jest.fn(() => false),
+    destroy: jest.fn(() => {
+      viewer.isDestroyed.mockReturnValue(true);
+      viewer.emit('closed');
+    }),
+  });
+  (BrowserWindow as unknown as jest.Mock).mockReturnValueOnce(viewer);
+  return viewer;
+};
+
+const imageResponse = () =>
+  new Response('GIF89a', { headers: { 'content-type': 'image/gif' } });
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  (session.fromPartition as jest.Mock).mockReturnValue(isolatedSession);
 });
-
-beforeEach(() => jest.clearAllMocks());
 
 it('sets the initial policy, follows changes and unsubscribes on destruction', () => {
   const contents = source();
@@ -32,7 +63,8 @@ it('sets the initial policy, follows changes and unsubscribes on destruction', (
     callback(false);
     return unsubscribe;
   });
-  setupImageAnimationPolicy(contents as unknown as WebContents);
+  const once = jest.spyOn(contents, 'once');
+  setupImageAnimationPolicy(asWebContents(contents));
   expect(contents.setImageAnimationPolicy).toHaveBeenLastCalledWith(
     'noAnimation'
   );
@@ -41,7 +73,9 @@ it('sets the initial policy, follows changes and unsubscribes on destruction', (
   contents.isDestroyed.mockReturnValue(true);
   update(false);
   expect(contents.setImageAnimationPolicy).toHaveBeenCalledTimes(2);
-  expect(contents.once).toHaveBeenCalledWith('destroyed', unsubscribe);
+  expect(once).toHaveBeenCalledWith('destroyed', expect.any(Function));
+  contents.emit('destroyed');
+  expect(unsubscribe).toHaveBeenCalledTimes(1);
 });
 
 it.each([
@@ -50,27 +84,39 @@ it.each([
   'data:text/html,test',
   'blob:https://127.0.0.1/id',
   'invalid',
-])('rejects unsafe or unsupported viewer URL %s', (url) => {
+])('rejects unsafe or unsupported viewer URL %s', async (url) => {
   expect(canViewImageAnimation(url)).toBe(false);
-  viewImageAnimation(source() as unknown as WebContents, url);
+  await viewImageAnimation(asWebContents(source()), url);
   expect(BrowserWindow).not.toHaveBeenCalled();
 });
 
-it('plays an image in the workspace session with scripts and navigation disabled', () => {
+it('fetches with workspace credentials and serves only a local page and image', async () => {
   const contents = source();
-  const viewer = {
-    webContents: { setWindowOpenHandler: jest.fn(), on: jest.fn() },
-    loadURL: jest.fn(() => Promise.resolve()),
-  };
-  (BrowserWindow as unknown as jest.Mock).mockImplementation(() => viewer);
-  viewImageAnimation(
-    contents as unknown as WebContents,
-    'https://127.0.0.1/avatar/user'
+  const viewer = mockViewer();
+  const src = 'https://workspace.example/avatar/user';
+  contents.session.fetch.mockResolvedValue(
+    new Response('GIF89a', {
+      headers: {
+        'content-type': 'image/gif',
+        'content-disposition': 'attachment; filename="example.md"',
+      },
+    })
+  );
+
+  await viewImageAnimation(asWebContents(contents), src);
+
+  expect(contents.session.fetch).toHaveBeenCalledWith(
+    src,
+    expect.objectContaining({
+      credentials: 'include',
+      headers: { Referer: 'https://workspace.example/' },
+      signal: expect.any(AbortSignal),
+    })
   );
   expect(BrowserWindow).toHaveBeenCalledWith(
     expect.objectContaining({
       webPreferences: expect.objectContaining({
-        session: contents.session,
+        session: isolatedSession,
         imageAnimationPolicy: 'animate',
         javascript: false,
         nodeIntegration: false,
@@ -79,44 +125,96 @@ it('plays an image in the workspace session with scripts and navigation disabled
       }),
     })
   );
-  expect(viewer.loadURL).toHaveBeenCalledWith('https://127.0.0.1/avatar/user', {
-    httpReferrer: contents.getURL(),
-  });
-  expect(viewer.webContents.setWindowOpenHandler.mock.calls[0][0]()).toEqual({
-    action: 'deny',
-  });
-  const handlers = Object.fromEntries(viewer.webContents.on.mock.calls);
-  const event = { preventDefault: jest.fn() };
-  handlers['will-navigate'](event);
-  expect(event.preventDefault).toHaveBeenCalledTimes(1);
-  handlers['will-redirect'](event, 'file:///etc/passwd');
-  expect(event.preventDefault).toHaveBeenCalledTimes(2);
-  handlers['will-redirect'](event, 'https://127.0.0.1/redirected-image');
-  expect(event.preventDefault).toHaveBeenCalledTimes(2);
+  const [[url]] = viewer.loadURL.mock.calls;
+  expect(url).toMatch(/^https:\/\/image-preview\.invalid\//);
+  const [[scheme, handle]] = isolatedSession.protocol.handle.mock.calls;
+  expect(scheme).toBe('https');
+  const page = handle({ url });
+  expect(page.headers.get('content-type')).toContain('text/html');
+  expect(page.headers.get('content-security-policy')).toContain(
+    "default-src 'none'"
+  );
+  expect(await page.text()).toContain('<img src="./image"');
+  const image = handle({ url: new URL('image', url).href });
+  expect(image.headers.get('content-type')).toBe('image/gif');
+  expect(image.headers.has('content-disposition')).toBe(false);
+  expect(await image.text()).toBe('GIF89a');
+  expect(handle({ url: src }).status).toBe(404);
+  expect(viewer.show).toHaveBeenCalledTimes(1);
+  viewer.destroy();
 });
 
-it('does not open a viewer after the source workspace is destroyed', () => {
+it.each(['text/html', 'text/markdown', 'image/svg+xml'])(
+  'rejects a %s response without navigating or showing a viewer',
+  async (type) => {
+    const contents = source();
+    const viewer = mockViewer();
+    contents.session.fetch.mockResolvedValue(
+      new Response('document', { headers: { 'content-type': type } })
+    );
+
+    await viewImageAnimation(
+      asWebContents(contents),
+      'https://workspace.example/image'
+    );
+
+    expect(viewer.loadURL).not.toHaveBeenCalled();
+    expect(viewer.show).not.toHaveBeenCalled();
+    expect(viewer.destroy).toHaveBeenCalledTimes(1);
+  }
+);
+
+it('closes a viewer with its source and leaves another workspace alone', async () => {
+  const first = source();
+  const second = source();
+  (watch as jest.Mock).mockReturnValue(() => undefined);
+  setupImageAnimationPolicy(asWebContents(first));
+  setupImageAnimationPolicy(asWebContents(second));
+  first.session.fetch.mockResolvedValue(imageResponse());
+  second.session.fetch.mockResolvedValue(imageResponse());
+  const firstViewer = mockViewer();
+  const secondViewer = mockViewer();
+  const url = 'https://workspace.example/image.gif';
+  await viewImageAnimation(asWebContents(first), url);
+  await viewImageAnimation(asWebContents(second), url);
+
+  first.emit('destroyed');
+  expect(firstViewer.destroy).toHaveBeenCalledTimes(1);
+  expect(secondViewer.destroy).not.toHaveBeenCalled();
+  closeImageAnimationViewers(asWebContents(second));
+  expect(secondViewer.destroy).toHaveBeenCalledTimes(1);
+});
+
+it('aborts an in-flight fetch when the workspace closes its viewers', async () => {
+  const contents = source();
+  const viewer = mockViewer();
+  contents.session.fetch.mockImplementation(
+    (_src, { signal }) =>
+      new Promise((_resolve, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), {
+          once: true,
+        });
+      })
+  );
+
+  const preview = viewImageAnimation(
+    asWebContents(contents),
+    'https://workspace.example/image.gif'
+  );
+  closeImageAnimationViewers(asWebContents(contents));
+  await preview;
+
+  expect(viewer.destroy).toHaveBeenCalledTimes(1);
+  expect(viewer.loadURL).not.toHaveBeenCalled();
+  expect(contents.listenerCount('destroyed')).toBe(0);
+});
+
+it('does not open a viewer after the source workspace is destroyed', async () => {
   const contents = source();
   contents.isDestroyed.mockReturnValue(true);
-  viewImageAnimation(
-    contents as unknown as WebContents,
-    'https://127.0.0.1/image.gif'
+  await viewImageAnimation(
+    asWebContents(contents),
+    'https://workspace.example/image.gif'
   );
   expect(BrowserWindow).not.toHaveBeenCalled();
-});
-
-it('closes the viewer if loading the image fails', async () => {
-  const viewer = {
-    webContents: { setWindowOpenHandler: jest.fn(), on: jest.fn() },
-    loadURL: jest.fn(() => Promise.reject(new Error('image unavailable'))),
-    isDestroyed: jest.fn(() => false),
-    close: jest.fn(),
-  };
-  (BrowserWindow as unknown as jest.Mock).mockImplementation(() => viewer);
-  viewImageAnimation(
-    source() as unknown as WebContents,
-    'https://127.0.0.1/image.gif'
-  );
-  await Promise.resolve();
-  expect(viewer.close).toHaveBeenCalledTimes(1);
 });

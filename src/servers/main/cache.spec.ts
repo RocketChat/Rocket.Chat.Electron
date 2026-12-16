@@ -6,6 +6,7 @@ import { listen } from '../../store';
 import type { RootAction } from '../../store/actions';
 import { WEBVIEW_USER_LOGGED_IN } from '../../ui/actions';
 import { getWebContentsByServerUrl } from '../../ui/main/serverView';
+import { closeImageAnimationViewers } from '../../ui/main/serverView/imageAnimation';
 import { handleUserLoggedOutDataClearing } from '../cache';
 
 jest.mock('electron', () => ({
@@ -20,6 +21,10 @@ jest.mock('../../store', () => ({
 
 jest.mock('../../ui/main/serverView', () => ({
   getWebContentsByServerUrl: jest.fn(),
+}));
+
+jest.mock('../../ui/main/serverView/imageAnimation', () => ({
+  closeImageAnimationViewers: jest.fn(),
 }));
 
 describe('servers/cache handleUserLoggedOutDataClearing', () => {
@@ -66,6 +71,13 @@ describe('servers/cache handleUserLoggedOutDataClearing', () => {
     await dispatchUserLoggedIn(false);
 
     expect(mockGetWebContentsByServerUrl).toHaveBeenCalledWith(url);
+    expect(closeImageAnimationViewers).toHaveBeenCalledWith(mockWebContents);
+    expect(
+      (closeImageAnimationViewers as jest.Mock).mock.invocationCallOrder[0]
+    ).toBeLessThan(
+      (mockWebContents.session.clearCache as jest.Mock).mock
+        .invocationCallOrder[0]
+    );
     expect(mockWebContents.session.clearCache).toHaveBeenCalled();
     expect(mockWebContents.session.clearStorageData).toHaveBeenCalledWith();
     expect(mockWebContents.reloadIgnoringCache).toHaveBeenCalled();

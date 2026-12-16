@@ -7,6 +7,7 @@ import type { WebContents } from 'electron';
 import { listen } from '../store';
 import { WEBVIEW_SERVER_VERSION_UPDATED } from '../ui/actions';
 import { redactServerUrl } from './common';
+import { withoutUrlSecrets } from './withoutUrlSecrets';
 
 const BOOT_DEADLINE_MS = 90_000;
 const CONSOLE_BUFFER_LIMIT = 150;
@@ -275,7 +276,7 @@ export const attachBootWatchdog = (
       record(state, 'did-fail-load', {
         errorCode,
         errorDescription,
-        validatedURL,
+        validatedURL: withoutUrlSecrets(validatedURL),
         isMainFrame,
       });
       if (isMainFrame) {

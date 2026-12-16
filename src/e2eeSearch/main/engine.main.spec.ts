@@ -966,6 +966,15 @@ describe('e2eeSearch chosen rooms', () => {
     });
   });
 
+  it('keeps a chosen-room match with a negative timestamp in the relevance fallback', () => {
+    engine.upsert([
+      doc({ id: 'negative', body: 'needle in a longer message body', ts: -1 }),
+    ]);
+    const hits = engine.search({ text: 'needle' }, ['r1']);
+    expect(hits.map(({ id }) => id)).toContain('negative');
+    expect(hits.every(({ rid }) => rid === 'r1')).toBe(true);
+  });
+
   it.each([
     ['a word', 'needle'],
     ['filters only', ''],

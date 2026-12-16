@@ -387,8 +387,8 @@ export const createSearchEngine = (
             rid: null,
             uid: null,
             username: null,
-            from: 0,
-            to: Number.MAX_SAFE_INTEGER,
+            from: -Number.MAX_VALUE,
+            to: Number.MAX_VALUE,
             rids: rooms,
             limit,
           }) as MessageRow[];

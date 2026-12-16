@@ -236,7 +236,7 @@ const performSamlAuthentication = async ({
   });
 };
 
-// https://developer.rocket.chat/rocket.chat/deeplink#channel-group-dm
+// https://docs.rocket.chat/docs/deep-linking#room-links
 const performOpenRoom = async ({
   host,
   path,

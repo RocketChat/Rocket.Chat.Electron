@@ -17,6 +17,12 @@
     "copyImage": "Kopier bildet"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Omstart kreves",
+      "message": "Rocket.Chat må startes på nytt for å endre vinduets gjennomsiktighet. Starte på nytt nå? Hvis du avbryter, gjenopprettes den forrige innstillingen.",
+      "restartNow": "Start på nytt nå",
+      "cancel": "Avbryt"
+    },
     "about": {
       "title": "Om {{- appName}}",
       "version": "Versjon: <1>{{-version}}</1>",
@@ -29,7 +35,8 @@
         "label": "Oppdater kanal",
         "latest": "Stabil",
         "beta": "Beta",
-        "alpha": "Alfa (eksperimentell)"
+        "alpha": "Alfa (eksperimentell)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -40,7 +47,8 @@
     },
     "addServerError": {
       "title": "Ugyldig vert",
-      "message": "Verten \"{{- host}}\" kunne ikke valideres, så den ble ikke lagt til."
+      "message": "Verten \"{{- host}}\" kunne ikke valideres, så den ble ikke lagt til.",
+      "unreachableMessage": "Verten \"{{- host}}\" kunne ikke valideres. Arbeidsområdet er fortsatt i listen din."
     },
     "certificateError": {
       "title": "Sertifikatfeil",
@@ -180,6 +188,7 @@
       "pdf": "PDF-visning",
       "markdown": "Markdown-visning"
     },
+    "windowTitle": "Dokument",
     "back": "Tilbake"
   },
   "downloads": {
@@ -212,6 +221,7 @@
       }
     },
     "item": {
+      "retryFailed": "Åpne den opprinnelige meldingen og last ned filen på nytt.",
       "cancel": "Kansellere",
       "copyLink": "Kopier lenken",
       "errored": "Nedlasting avbrutt",
@@ -249,6 +259,7 @@
     "developer": "Utvikler",
     "sections": {
       "logging": "Logging",
+      "experimental": "Eksperimentelt",
       "uiPreview": "Forhåndsvisning av nettgrensesnitt"
     },
     "options": {
@@ -358,6 +369,20 @@
       "detailedEventsLogging": {
         "title": "Detaljert hendelseslogging"
       },
+      "pullRequestUpdates": {
+        "title": "Oppdateringer fra pull requester",
+        "description": "Oppdater denne appen til builden fra en pull request for Desktop, og bytt mellom pull requester og utgivelser uten å installere for hånd. Et bytte kan installere en eldre versjon, og en eldre versjon klarer kanskje ikke å lese dataene til en nyere. Bruk dette bare til å teste pull requester.",
+        "unavailable": "Ikke tilgjengelig: denne appen kan ikke oppdatere seg selv, eller en administrator styrer oppdateringene dens.",
+        "placeholder": "Nummer på pull request, for eksempel 3700",
+        "add": "Legg til",
+        "reading": "Leser pull requesten…",
+        "noBuild": "Ingen build for denne plattformen ennå.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, bygget {{- date}}",
+        "switch": "Bytt til denne builden",
+        "current": "Gjeldende oppdateringskanal",
+        "remove": "Fjern fra listen"
+      },
       "uiPreview": {
         "title": "Last inn en build av nettgrensesnittet",
         "description": "Kjører en build av Rocket.Chat-nettklienten i stedet for arbeidsområdets eget grensesnitt, og beholder økten din. Legg til «develop» eller et PR-nummer fra Rocket.Chat (begge hentes fra ghcr.io), eller URL-en til en servert pakke, og ta den deretter i bruk i et arbeidsområde. Å oppdatere en oppføring ser etter en nyere build og laster inn arbeidsområdene som bruker den, på nytt.",
@@ -441,6 +466,7 @@
     "showOnUnreadMessage": "Vis på uleste meldinger",
     "showServerList": "Serverliste",
     "showTrayIcon": "Systemstatusikon",
+    "enableContextMenu": "Høyreklikkmeny",
     "toggleDevTools": "Slå på Utviklerverktøy",
     "openConfigFolder": "Åpne konfigurasjonsmappe",
     "videoCallDevTools": "Åpne videosamtale og utviklerverktøy",
@@ -466,7 +492,17 @@
   "loadingError": {
     "title": "Serveren kunne ikke lastes inn",
     "announcement": "Houston, vi har et problem",
-    "reload": "Last inn på nytt"
+    "reload": "Last inn på nytt",
+    "cause": {
+      "loadFailed": "Arbeidsområdet ble ikke lastet inn ({{error}}).",
+      "unresponsive": "Siden for arbeidsområdet sluttet å svare.",
+      "stuck": "Siden for arbeidsområdet ble ikke ferdig lastet inn: {{reason}}.",
+      "rendererGone": "Siden for arbeidsområdet ble lukket uventet ({{reason}})."
+    },
+    "copyDetails": "Kopier feildetaljer",
+    "copied": "Kopiert",
+    "showDetails": "Vis detaljer",
+    "hideDetails": "Skjul detaljer"
   },
   "videoCall": {
     "loading": {
@@ -563,7 +599,12 @@
       "failed": "Mislyktes",
       "dismiss": "Lukk"
     },
-    "uiPreview": "Forhåndsvisning av grensesnitt: {{- label}}"
+    "uiPreview": "Forhåndsvisning av grensesnitt: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Tilbakestill"
+    }
   },
   "touchBar": {
     "formatting": "Formatering",
@@ -639,7 +680,21 @@
     },
     "expiration": {
       "label": "Utløpsdato:",
-      "expiresOn": "Utløper {{date}}"
-    }
+      "expiresOn": "Utløper {{date}}",
+      "today": "Utløper i dag",
+      "inDays_one": "Utløper om {{count}} dag",
+      "inDays_other": "Utløper om {{count}} dager",
+      "expired": "Utløpt"
+    },
+    "supportedLabel": "Støttet:",
+    "timestampLabel": "Tidsstempel:",
+    "exceptionsLabel": "Unntak:",
+    "exceptionVersionsLabel": "Unntaksversjoner:",
+    "exceptionExpires": "Utløper: {{date}}",
+    "moreExceptions": "... og {{count}} til",
+    "noExceptions": "Ingen versjonsunntak er konfigurert"
+  },
+  "notifications": {
+    "reply": "Svar"
   }
 }

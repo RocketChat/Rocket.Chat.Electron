@@ -19,14 +19,14 @@ const SESSION_START = Date.now();
 
 const MAX_RECENT_DOWNLOADS = 5;
 
-const Backdrop = styled.div`
+export const Backdrop = styled.div`
   position: fixed;
   inset: 0;
   z-index: 10;
   -webkit-app-region: no-drag;
 `;
 
-const PanelLayer = styled.div`
+export const PanelLayer = styled.div`
   /* Out of the flex flow: as an in-flow sibling inside the tab bar Strip
      (gap: 3px) it would add a gap on mount and shift the button left. */
   position: fixed;
@@ -493,7 +493,7 @@ export const DownloadsIndicator = ({
                   <Box fontScale='h4'>{t('tabBar.downloads.title')}</Box>
                   <IconButton
                     icon='cross'
-                    small
+                    size='small'
                     title={t('tabBar.downloads.dismiss')}
                     aria-label={t('tabBar.downloads.dismiss')}
                     onClick={handleDismiss}
@@ -510,12 +510,16 @@ export const DownloadsIndicator = ({
                 </Box>
                 <Box
                   display='flex'
-                  justifyContent='center'
+                  flexDirection='column'
                   paddingBlockStart='x12'
                   paddingBlockEnd='x12'
                   paddingInline='x12'
                 >
-                  <Button secondary small width='100%' onClick={handleShowAll}>
+                  <Button
+                    variant='secondary'
+                    size='small'
+                    onClick={handleShowAll}
+                  >
                     {t('tabBar.downloads.showAll')}
                   </Button>
                 </Box>

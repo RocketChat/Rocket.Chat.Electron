@@ -1,10 +1,12 @@
 import type { BrowserWindow } from 'electron';
 import { dialog, shell } from 'electron';
+import i18next from 'i18next';
 
 import {
   AskForCertificateTrustResponse,
   AskUpdateInstallResponse,
   askForAppDataReset,
+  askForTransparencyRestart,
   askForServerAddition,
   askUpdateInstall,
   askForCertificateTrust,
@@ -13,6 +15,7 @@ import {
   askForClearScreenCapturePermission,
   askForMediaPermissionSettings,
   warnAboutInvalidServerUrl,
+  warnAboutUnreachableServer,
   warnAboutUpdateSkipped,
   warnAboutInstallUpdateLater,
   showMicrophonePermissionDeniedMessage,
@@ -29,7 +32,7 @@ jest.mock('electron', () => ({
 }));
 
 jest.mock('i18next', () => ({
-  t: (key: string) => key,
+  t: jest.fn((key: string) => key),
 }));
 
 jest.mock('./rootWindow', () => ({
@@ -53,6 +56,25 @@ describe('ui/main/dialogs', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     getRootWindowMock.mockResolvedValue(getMockWindow());
+  });
+
+  it('confirms a transparency restart and treats Cancel as the safe default', async () => {
+    showMessageBox.mockResolvedValue({ response: 0 } as never);
+    await expect(askForTransparencyRestart()).resolves.toBe(true);
+    expect(showMessageBox).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        buttons: [
+          'dialog.transparencyRestart.restartNow',
+          'dialog.transparencyRestart.cancel',
+        ],
+        defaultId: 1,
+        cancelId: 1,
+      })
+    );
+
+    showMessageBox.mockResolvedValue({ response: 1 } as never);
+    await expect(askForTransparencyRestart()).resolves.toBe(false);
   });
 
   it('asks for app data reset and maps the response', async () => {
@@ -124,10 +146,69 @@ describe('ui/main/dialogs', () => {
     );
   });
 
-  it('warns about invalid server URLs by throwing', async () => {
-    expect(() => warnAboutInvalidServerUrl('x', 'y')).toThrow(
-      'not implemented'
+  it('shows an Invalid Host error dialog for an invalid server URL', async () => {
+    const parent = getMockWindow();
+    showMessageBox.mockResolvedValue({ response: 0 } as never);
+
+    await expect(
+      warnAboutInvalidServerUrl('https://bad.example', 'timeout', parent)
+    ).resolves.toBeUndefined();
+    expect(parent.show).toHaveBeenCalled();
+    expect(showMessageBox).toHaveBeenCalledWith(parent, {
+      type: 'error',
+      title: 'dialog.addServerError.title',
+      message: 'dialog.addServerError.message',
+      detail: 'timeout',
+    });
+    expect(i18next.t).toHaveBeenCalledWith('dialog.addServerError.message', {
+      host: 'https://bad.example',
+    });
+  });
+
+  it('does not say "not added" for a workspace that is already added', async () => {
+    const parent = getMockWindow();
+    showMessageBox.mockResolvedValue({ response: 0 } as never);
+
+    await warnAboutUnreachableServer('https://chat.example', 'timeout', parent);
+
+    expect(showMessageBox).toHaveBeenCalledWith(parent, {
+      type: 'error',
+      title: 'dialog.addServerError.title',
+      message: 'dialog.addServerError.unreachableMessage',
+      detail: 'timeout',
+    });
+    expect(i18next.t).toHaveBeenCalledWith(
+      'dialog.addServerError.unreachableMessage',
+      { host: 'https://chat.example' }
     );
+    expect(i18next.t).not.toHaveBeenCalledWith(
+      'dialog.addServerError.message',
+      expect.anything()
+    );
+  });
+
+  it('shows the Invalid Host dialog on the root window when no parent is given', async () => {
+    const root = getMockWindow();
+    getRootWindowMock.mockResolvedValue(root);
+    showMessageBox.mockResolvedValue({ response: 0 } as never);
+
+    await warnAboutInvalidServerUrl('https://bad.example', '');
+
+    expect(showMessageBox).toHaveBeenCalledWith(
+      root,
+      expect.objectContaining({ type: 'error', detail: undefined })
+    );
+  });
+
+  it('does not reject when the root window is gone', async () => {
+    getRootWindowMock.mockRejectedValue(
+      new Error('Root window has been destroyed')
+    );
+
+    await expect(
+      warnAboutInvalidServerUrl('https://bad.example', '')
+    ).resolves.toBeUndefined();
+    expect(showMessageBox).not.toHaveBeenCalled();
   });
 
   it('asks for certificate trust and maps yes/no', async () => {

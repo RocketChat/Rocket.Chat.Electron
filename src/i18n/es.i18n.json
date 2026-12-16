@@ -17,6 +17,12 @@
     "copyImage": "Copiar imagen"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Es necesario reiniciar",
+      "message": "Rocket.Chat necesita reiniciarse para cambiar la transparencia de la ventana. ¿Reiniciar ahora? Si cancelas, se restaurará la configuración anterior.",
+      "restartNow": "Reiniciar ahora",
+      "cancel": "Cancelar"
+    },
     "about": {
       "title": "Acerca de {{- appName}}",
       "version": "Versión: <1>{{-version}}</1>",
@@ -29,7 +35,8 @@
         "label": "Canal de actualización",
         "latest": "Estable",
         "beta": "Beta",
-        "alpha": "Alfa (Experimental)"
+        "alpha": "Alfa (Experimental)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -40,7 +47,8 @@
     },
     "addServerError": {
       "title": "Host no válido",
-      "message": "El host \"{{- host}}\" no pudo ser validado y no fue agregado."
+      "message": "El host \"{{- host}}\" no pudo ser validado y no fue agregado.",
+      "unreachableMessage": "El host \"{{- host}}\" no pudo ser validado. El espacio de trabajo sigue en su lista."
     },
     "certificateError": {
       "title": "Error de certificado",
@@ -164,6 +172,7 @@
       "pdf": "Visor de PDF",
       "markdown": "Visor de Markdown"
     },
+    "windowTitle": "Documento",
     "back": "Volver"
   },
   "downloads": {
@@ -196,6 +205,7 @@
       }
     },
     "item": {
+      "retryFailed": "Abre el mensaje original y vuelve a descargar el archivo.",
       "cancel": "Cancelar",
       "copyLink": "Copiar enlace",
       "errored": "Descarga cancelada",
@@ -326,6 +336,20 @@
         "light": "Claro",
         "dark": "Oscuro"
       },
+      "pullRequestUpdates": {
+        "title": "Actualizaciones desde pull requests",
+        "description": "Actualiza esta aplicación a la compilación de un pull request de Desktop y cambia entre pull requests y versiones publicadas sin instalar a mano. Un cambio puede instalar una versión anterior, y una versión anterior puede no poder leer los datos de una más reciente. Úsalo solo para probar pull requests.",
+        "unavailable": "No disponible: esta aplicación no puede actualizarse sola o un administrador gestiona sus actualizaciones.",
+        "placeholder": "Número de pull request, por ejemplo 3700",
+        "add": "Añadir",
+        "reading": "Leyendo el pull request…",
+        "noBuild": "Aún no hay compilación para esta plataforma.",
+        "build": "Compilación {{- version}}",
+        "buildAt": "Compilación {{- version}}, compilada el {{- date}}",
+        "switch": "Cambiar a esta compilación",
+        "current": "Canal de actualización actual",
+        "remove": "Quitar de la lista"
+      },
       "uiPreview": {
         "title": "Cargar una compilación de la UI web",
         "description": "Ejecuta una compilación del cliente web de Rocket.Chat en lugar de la UI propia de un espacio de trabajo, manteniendo tu sesión. Añade \"develop\" o un número de PR de Rocket.Chat (ambos descargados de ghcr.io), o la URL de un bundle servido, y luego aplícalo a un espacio de trabajo. Actualizar una entrada busca una compilación más reciente y recarga los espacios de trabajo que la usan.",
@@ -356,6 +380,7 @@
       }
     },
     "sections": {
+      "experimental": "Experimental",
       "uiPreview": "Vista previa de la UI web"
     }
   },
@@ -411,6 +436,7 @@
     "showOnUnreadMessage": "Mostrar en mensajes no leídos",
     "showServerList": "Lista de servidores",
     "showTrayIcon": "Icono en la bandeja",
+    "enableContextMenu": "Menú contextual",
     "toggleDevTools": "Alternar &Herramientas de desarrollo",
     "undo": "&Deshacer",
     "unhide": "Mostrar todos",
@@ -432,7 +458,17 @@
   "loadingError": {
     "title": "Fallo al cargar el servidor",
     "announcement": "Houston, tenemos un problema",
-    "reload": "Recargar"
+    "reload": "Recargar",
+    "cause": {
+      "loadFailed": "El espacio de trabajo no se cargó ({{error}}).",
+      "unresponsive": "La página del espacio de trabajo dejó de responder.",
+      "stuck": "La página del espacio de trabajo no terminó de cargarse: {{reason}}.",
+      "rendererGone": "La página del espacio de trabajo se cerró inesperadamente ({{reason}})."
+    },
+    "copyDetails": "Copiar detalles del error",
+    "copied": "Copiado",
+    "showDetails": "Mostrar detalles",
+    "hideDetails": "Ocultar detalles"
   },
   "videoCall": {
     "loading": {
@@ -477,6 +513,7 @@
     "workspaces": "Espacios de trabajo",
     "addWorkspace": "Añadir espacio de trabajo",
     "unreadMessage_one": "{{- count}} mensaje",
+    "unreadMessage_many": "{{- count}} de mensajes",
     "unreadMessage_other": "{{- count}} mensajes",
     "unreadMessages": "Mensajes no leídos",
     "meatballMenu": "Menú de la aplicación",
@@ -510,7 +547,12 @@
       "failed": "Fallida",
       "dismiss": "Cerrar"
     },
-    "uiPreview": "Vista previa de la UI: {{- label}}"
+    "uiPreview": "Vista previa de la UI: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Restablecer"
+    }
   },
   "touchBar": {
     "formatting": "Formato",
@@ -586,7 +628,22 @@
     },
     "expiration": {
       "label": "Expiración:",
-      "expiresOn": "Expira el {{date}}"
-    }
+      "expiresOn": "Expira el {{date}}",
+      "today": "Expira hoy",
+      "inDays_one": "Expira en {{count}} día",
+      "inDays_many": "Expira en {{count}} de días",
+      "inDays_other": "Expira en {{count}} días",
+      "expired": "Expirado"
+    },
+    "supportedLabel": "Compatible:",
+    "timestampLabel": "Marca de tiempo:",
+    "exceptionsLabel": "Excepciones:",
+    "exceptionVersionsLabel": "Versiones con excepción:",
+    "exceptionExpires": "Expira: {{date}}",
+    "moreExceptions": "... y {{count}} más",
+    "noExceptions": "No hay excepciones de versión configuradas"
+  },
+  "notifications": {
+    "reply": "Responder"
   }
 }

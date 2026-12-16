@@ -128,12 +128,19 @@ const startDownloadsSimulation = (): void => {
   startSimulatedDownload(archiveDownload, archiveDownload.totalBytes / 56);
 };
 
+let lastItemId = 0;
+
+const nextItemId = (): number => {
+  lastItemId = Math.max(Date.now(), lastItemId + 1);
+  return lastItemId;
+};
+
 export const handleWillDownloadEvent = async (
   _event: Event,
   item: DownloadItem,
   serverWebContents: WebContents
 ): Promise<void> => {
-  const itemId = Date.now();
+  const itemId = nextItemId();
   items.set(itemId, item);
 
   const server = select(({ servers }) =>
@@ -235,6 +242,7 @@ const interruptOrphanedDownloads = (): void => {
       payload: {
         itemId: download.itemId,
         state: 'interrupted',
+        status: DownloadStatus.CANCELLED,
         endTime: Date.now(),
       },
     });
@@ -345,15 +353,17 @@ export const setupDownloads = (): void => {
     const { download, webContentsId } = select(({ downloads, servers }) => {
       const download = downloads[itemId];
       const { webContentsId } =
-        servers.find((server) => server.url === download.serverUrl) ?? {};
+        servers.find((server) => server.url === download?.serverUrl) ?? {};
       return { download, webContentsId };
     });
 
-    const downloadStartTimestamp = new URL(download.url).searchParams.get(
-      'X-Amz-Date'
-    );
-    const expiresIn =
-      new URL(download.url).searchParams.get('X-Amz-Expires') ?? 120;
+    if (download?.state !== 'cancelled' && download?.state !== 'interrupted') {
+      return;
+    }
+
+    const { searchParams } = new URL(download.url);
+    const downloadStartTimestamp = searchParams.get('X-Amz-Date');
+    const expiresIn = searchParams.get('X-Amz-Expires') ?? 120;
     const parsedStartTime = {
       year: downloadStartTimestamp?.substring(0, 4),
       month: downloadStartTimestamp?.substring(4, 6),
@@ -390,19 +400,20 @@ export const setupDownloads = (): void => {
       return;
     }
 
+    const sourceWebContents =
+      webContentsId === undefined
+        ? undefined
+        : webContents.fromId(webContentsId);
+    if (!sourceWebContents || sourceWebContents.isDestroyed?.()) {
+      return 'unavailable';
+    }
+
     dispatch({
       type: DOWNLOAD_REMOVED,
       payload: itemId,
     });
 
-    if (webContentsId && webContents !== undefined) {
-      if (webContents.fromId !== undefined) {
-        const webContentsInstance = webContents.fromId(webContentsId);
-        if (webContentsInstance !== undefined) {
-          webContentsInstance.downloadURL(download.url);
-        }
-      }
-    }
+    return sourceWebContents.downloadURL(download.url);
   });
 
   handle('downloads/clear-all' as any, async () => {

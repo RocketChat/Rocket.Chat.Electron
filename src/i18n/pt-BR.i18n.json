@@ -17,6 +17,12 @@
     "copyImage": "Copiar imagem"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "É necessário reiniciar",
+      "message": "O Rocket.Chat precisa ser reiniciado para alterar a transparência da janela. Reiniciar agora? Se você cancelar, a configuração anterior será restaurada.",
+      "restartNow": "Reiniciar agora",
+      "cancel": "Cancelar"
+    },
     "about": {
       "title": "Sobre {{- appName}}",
       "version": "Versão: <1>{{-version}}</1>",
@@ -29,7 +35,8 @@
         "label": "Canal de atualização",
         "latest": "Estável",
         "beta": "Beta",
-        "alpha": "Alpha (Experimental)"
+        "alpha": "Alpha (Experimental)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -40,7 +47,8 @@
     },
     "addServerError": {
       "title": "Host inválido",
-      "message": "O host \"{{- host}}\" não pôde ser validado, portanto não foi adicionado."
+      "message": "O host \"{{- host}}\" não pôde ser validado, portanto não foi adicionado.",
+      "unreachableMessage": "O host \"{{- host}}\" não pôde ser validado. O workspace continua na sua lista."
     },
     "certificateError": {
       "title": "Erro de Certificado",
@@ -164,6 +172,7 @@
       "pdf": "Visualizador de PDF",
       "markdown": "Visualizador de Markdown"
     },
+    "windowTitle": "Documento",
     "back": "Voltar"
   },
   "downloads": {
@@ -191,6 +200,7 @@
       }
     },
     "item": {
+      "retryFailed": "Abra a mensagem original e baixe o arquivo novamente.",
       "cancel": "Cancelar",
       "copyLink": "Copiar link",
       "errored": "Download cancelado",
@@ -321,6 +331,20 @@
         "light": "Claro",
         "dark": "Escuro"
       },
+      "pullRequestUpdates": {
+        "title": "Atualizações de pull requests",
+        "description": "Atualize este aplicativo para o build de um pull request do Desktop e alterne entre pull requests e versões publicadas sem instalar manualmente. Uma troca pode instalar uma versão mais antiga, e uma versão mais antiga pode não conseguir ler os dados de uma mais nova. Use apenas para testar pull requests.",
+        "unavailable": "Indisponível: este aplicativo não consegue se atualizar sozinho, ou um administrador gerencia as atualizações dele.",
+        "placeholder": "Número do pull request, por exemplo 3700",
+        "add": "Adicionar",
+        "reading": "Lendo o pull request…",
+        "noBuild": "Ainda não há build para esta plataforma.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, gerado em {{- date}}",
+        "switch": "Mudar para este build",
+        "current": "Canal de atualização atual",
+        "remove": "Remover da lista"
+      },
       "uiPreview": {
         "title": "Carregar um build da UI web",
         "description": "Roda um build do cliente web do Rocket.Chat no lugar da UI de um workspace, mantendo sua sessão. Adicione \"develop\" ou o número de um PR do Rocket.Chat (ambos baixados do ghcr.io), ou a URL de um bundle servido, e depois aplique-o a um workspace. Atualizar um item procura um build mais novo e recarrega os workspaces que o usam.",
@@ -351,6 +375,7 @@
       }
     },
     "sections": {
+      "experimental": "Experimental",
       "uiPreview": "Prévia de UI web"
     }
   },
@@ -407,6 +432,7 @@
     "showOnUnreadMessage": "Exibir quando há mensagens não lidas",
     "showServerList": "Lista de servidores",
     "showTrayIcon": "Ícone da bandeja",
+    "enableContextMenu": "Menu do botão direito",
     "toggleDevTools": "Alternar &DevTools",
     "undo": "&Desfazer",
     "unhide": "Mostrar todos",
@@ -428,7 +454,17 @@
   "loadingError": {
     "title": "Servidor Falhou em Carregar",
     "announcement": "Houston, nós temos um problema",
-    "reload": "Recarregar"
+    "reload": "Recarregar",
+    "cause": {
+      "loadFailed": "O workspace não carregou ({{error}}).",
+      "unresponsive": "A página do workspace parou de responder.",
+      "stuck": "A página do workspace não terminou de carregar: {{reason}}.",
+      "rendererGone": "A página do workspace fechou inesperadamente ({{reason}})."
+    },
+    "copyDetails": "Copiar detalhes do erro",
+    "copied": "Copiado",
+    "showDetails": "Mostrar detalhes",
+    "hideDetails": "Ocultar detalhes"
   },
   "videoCall": {
     "loading": {
@@ -490,6 +526,7 @@
     "workspaces": "Espaços de trabalho",
     "addWorkspace": "Adicionar espaço de trabalho",
     "unreadMessage_one": "{{- count}} mensagem",
+    "unreadMessage_many": "{{- count}} de mensagens",
     "unreadMessage_other": "{{- count}} mensagens",
     "unreadMessages": "Mensagens não lidas",
     "meatballMenu": "Menu do aplicativo",
@@ -523,7 +560,12 @@
       "failed": "Falhou",
       "dismiss": "Fechar"
     },
-    "uiPreview": "Prévia de UI: {{- label}}"
+    "uiPreview": "Prévia de UI: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Redefinir"
+    }
   },
   "touchBar": {
     "formatting": "Formatação",
@@ -600,7 +642,22 @@
     },
     "expiration": {
       "label": "Expiração:",
-      "expiresOn": "Expira em {{date}}"
-    }
+      "expiresOn": "Expira em {{date}}",
+      "today": "Expira hoje",
+      "inDays_one": "Expira em {{count}} dia",
+      "inDays_many": "Expira em {{count}} de dias",
+      "inDays_other": "Expira em {{count}} dias",
+      "expired": "Expirado"
+    },
+    "supportedLabel": "Suportada:",
+    "timestampLabel": "Data e hora:",
+    "exceptionsLabel": "Exceções:",
+    "exceptionVersionsLabel": "Versões com exceção:",
+    "exceptionExpires": "Expira em: {{date}}",
+    "moreExceptions": "... e mais {{count}}",
+    "noExceptions": "Nenhuma exceção de versão configurada"
+  },
+  "notifications": {
+    "reply": "Responder"
   }
 }

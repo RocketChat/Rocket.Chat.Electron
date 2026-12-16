@@ -17,6 +17,12 @@
     "copyImage": "Kopioi kuva"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Uudelleenkäynnistys vaaditaan",
+      "message": "Rocket.Chat on käynnistettävä uudelleen ikkunan läpinäkyvyyden muuttamiseksi. Käynnistetäänkö uudelleen nyt? Peruuttaminen palauttaa aiemman asetuksen.",
+      "restartNow": "Käynnistä uudelleen nyt",
+      "cancel": "Peruuta"
+    },
     "about": {
       "title": "Tietoja: {{- appName}}",
       "version": "Versio: <1>{{-version}}</1>",
@@ -29,7 +35,8 @@
         "label": "Päivityskanava",
         "latest": "Vakaa",
         "beta": "Beta",
-        "alpha": "Alpha (Kokeellinen)"
+        "alpha": "Alpha (Kokeellinen)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -40,7 +47,8 @@
     },
     "addServerError": {
       "title": "Virheellinen isäntä",
-      "message": "Isäntää {{- host}} ei voitu vahvistaa, joten sitä ei lisätty."
+      "message": "Isäntää {{- host}} ei voitu vahvistaa, joten sitä ei lisätty.",
+      "unreachableMessage": "Isäntää {{- host}} ei voitu vahvistaa. Työtila on edelleen luettelossasi."
     },
     "certificateError": {
       "title": "Varmennevirhe",
@@ -152,6 +160,7 @@
       "pdf": "PDF-katseluohjelma",
       "markdown": "Markdown-katseluohjelma"
     },
+    "windowTitle": "Asiakirja",
     "back": "Takaisin"
   },
   "downloads": {
@@ -184,6 +193,7 @@
       }
     },
     "item": {
+      "retryFailed": "Avaa alkuperäinen viesti ja lataa tiedosto uudelleen.",
       "cancel": "Peruuta",
       "copyLink": "Kopioi linkki",
       "errored": "Lataus peruutettu",
@@ -301,6 +311,20 @@
         "light": "Vaalea",
         "dark": "Tumma"
       },
+      "pullRequestUpdates": {
+        "title": "Päivitykset pull requesteista",
+        "description": "Päivitä tämä sovellus Desktopin pull requestin koontiversioon ja vaihda pull requestien ja julkaisujen välillä ilman käsin asentamista. Vaihto voi asentaa vanhemman version, eikä vanhempi versio välttämättä pysty lukemaan uudemman version tietoja. Käytä tätä vain pull requestien testaamiseen.",
+        "unavailable": "Ei käytettävissä: tämä sovellus ei voi päivittää itseään, tai järjestelmänvalvoja hallitsee sen päivityksiä.",
+        "placeholder": "Pull requestin numero, esimerkiksi 3700",
+        "add": "Lisää",
+        "reading": "Luetaan pull requestia…",
+        "noBuild": "Tälle alustalle ei ole vielä koontiversiota.",
+        "build": "Koontiversio {{- version}}",
+        "buildAt": "Koontiversio {{- version}}, koottu {{- date}}",
+        "switch": "Vaihda tähän koontiversioon",
+        "current": "Nykyinen päivityskanava",
+        "remove": "Poista luettelosta"
+      },
       "uiPreview": {
         "title": "Lataa verkkokäyttöliittymän koontiversio",
         "description": "Suorittaa Rocket.Chat-verkkoasiakkaan koontiversion työtilan oman käyttöliittymän sijaan istuntosi säilyttäen. Lisää \"develop\" tai Rocket.Chatin PR-numero (molemmat haetaan ghcr.io:sta) tai tarjoillun paketin URL-osoite ja ota se sitten käyttöön työtilassa. Kohteen päivittäminen etsii uudemman koontiversion ja lataa uudelleen työtilat, jotka käyttävät sitä.",
@@ -331,6 +355,7 @@
       }
     },
     "sections": {
+      "experimental": "Kokeellinen",
       "uiPreview": "Verkkokäyttöliittymän esikatselu"
     }
   },
@@ -385,6 +410,7 @@
     "showOnUnreadMessage": "Näytä lukemattomissa viesteissä",
     "showServerList": "Palvelinluettelo",
     "showTrayIcon": "Ilmaisinalueen kuvake",
+    "enableContextMenu": "Pikavalikko",
     "toggleDevTools": "Vaihda &DevTools",
     "undo": "K&umoa",
     "unhide": "Näytä kaikki",
@@ -406,7 +432,17 @@
   "loadingError": {
     "title": "Palvelimen lataus epäonnistui",
     "announcement": "Houston, meillä on ongelma",
-    "reload": "Lataa uudelleen"
+    "reload": "Lataa uudelleen",
+    "cause": {
+      "loadFailed": "Työtila ei latautunut ({{error}}).",
+      "unresponsive": "Työtilan sivu lakkasi vastaamasta.",
+      "stuck": "Työtilan sivun lataus ei valmistunut: {{reason}}.",
+      "rendererGone": "Työtilan sivu sulkeutui odottamatta ({{reason}})."
+    },
+    "copyDetails": "Kopioi virheen tiedot",
+    "copied": "Kopioitu",
+    "showDetails": "Näytä tiedot",
+    "hideDetails": "Piilota tiedot"
   },
   "videoCall": {
     "loading": {
@@ -478,7 +514,12 @@
       "failed": "Epäonnistui",
       "dismiss": "Sulje"
     },
-    "uiPreview": "Käyttöliittymän esikatselu: {{- label}}"
+    "uiPreview": "Käyttöliittymän esikatselu: {{- label}}",
+    "zoom": {
+      "label": "Zoomaus: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Nollaa"
+    }
   },
   "touchBar": {
     "formatting": "Muotoilu",
@@ -554,7 +595,21 @@
     },
     "expiration": {
       "label": "Vanheneminen:",
-      "expiresOn": "Vanhenee {{date}}"
-    }
+      "expiresOn": "Vanhenee {{date}}",
+      "today": "Vanhenee tänään",
+      "inDays_one": "Vanhenee {{count}} päivän kuluttua",
+      "inDays_other": "Vanhenee {{count}} päivän kuluttua",
+      "expired": "Vanhentunut"
+    },
+    "supportedLabel": "Tuettu:",
+    "timestampLabel": "Aikaleima:",
+    "exceptionsLabel": "Poikkeukset:",
+    "exceptionVersionsLabel": "Poikkeusversiot:",
+    "exceptionExpires": "Vanhenee: {{date}}",
+    "moreExceptions": "... ja {{count}} muuta",
+    "noExceptions": "Versiopoikkeuksia ei ole määritetty"
+  },
+  "notifications": {
+    "reply": "Vastaa"
   }
 }

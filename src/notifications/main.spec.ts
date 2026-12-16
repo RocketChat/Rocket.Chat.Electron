@@ -21,6 +21,13 @@ jest.mock('electron', () => {
 
     constructor(options: any) {
       this.options = options;
+      Object.assign(this, {
+        title: options.title,
+        body: options.body,
+        silent: options.silent,
+        hasReply: options.hasReply,
+        actions: options.actions ?? [],
+      });
       // eslint-disable-next-line @typescript-eslint/no-use-before-define
       notificationInstances.push(this);
     }
@@ -33,6 +40,8 @@ jest.mock('electron', () => {
     show = jest.fn();
 
     close = jest.fn();
+
+    removeAllListeners = jest.fn();
   }
 
   return {
@@ -40,6 +49,13 @@ jest.mock('electron', () => {
     nativeImage: { createFromDataURL: jest.fn() },
   };
 });
+
+const mockWriteFile = jest.fn();
+
+jest.mock('fs/promises', () => ({
+  mkdir: jest.fn(),
+  writeFile: (...args: unknown[]) => mockWriteFile(...args),
+}));
 
 jest.mock('../ipc/main', () => ({
   invoke: jest.fn(),
@@ -64,6 +80,10 @@ jest.mock('../logging/scopes', () => ({
   loggers: {
     notifications: { warn: (...args: any[]) => mockNotificationsWarn(...args) },
   },
+}));
+
+jest.mock('i18next', () => ({
+  t: (key: string) => (key === 'notifications.reply' ? 'Antworten' : key),
 }));
 
 const listeners = new Map<string, (action: any) => void | Promise<void>>();
@@ -125,6 +145,147 @@ describe('notifications/main win32 activation routing', () => {
     expect(Notification.handleActivation).toHaveBeenCalledWith(
       handleNotificationActivation
     );
+  });
+
+  it('gives a reply toast a translated reply button with the activation arguments Electron uses', async () => {
+    await createTestNotification('reply-xml');
+
+    const { toastXml } = notificationInstances[0].options;
+    expect(toastXml).toContain('content="Antworten" hint-inputId="reply"');
+    expect(toastXml).toContain('arguments="type=reply&amp;tag=reply-xml"');
+  });
+
+  it('keeps the newest text when an earlier toast update finishes last', async () => {
+    const { nativeImage } = jest.requireMock('electron');
+    nativeImage.createFromDataURL.mockReturnValue({
+      isEmpty: () => false,
+      toPNG: () => Buffer.from('png'),
+    });
+    let finishIconWrite!: () => void;
+    mockWriteFile.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishIconWrite = resolve;
+      })
+    );
+
+    await createTestNotification('reply-race');
+    const createRequested = listeners.get('notifications/create-requested')!;
+    const update = (payload: Record<string, unknown>) =>
+      createRequested({
+        type: 'notifications/create-requested',
+        payload: { tag: 'reply-race', ...payload },
+        meta: { id: 'req-2' },
+        ipcMeta: { type: 'single', webContentsId: 7 },
+      });
+
+    const earlier = update({
+      title: 'First',
+      icon: 'data:image/png;base64,AA==',
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    await update({ title: 'Second' });
+    finishIconWrite();
+    await earlier;
+
+    expect(notificationInstances[0].toastXml).toContain('<text>Second</text>');
+  });
+
+  it('writes a toast icon owner-only', async () => {
+    const { nativeImage } = jest.requireMock('electron');
+    nativeImage.createFromDataURL.mockReturnValue({
+      isEmpty: () => false,
+      toPNG: () => Buffer.from('png'),
+    });
+    await createTestNotification('icon-mode');
+    await listeners.get('notifications/create-requested')!({
+      type: 'notifications/create-requested',
+      payload: {
+        tag: 'icon-mode',
+        title: 'Icon',
+        icon: 'data:image/png;base64,AA==',
+      },
+      meta: { id: 'req-icon' },
+      ipcMeta: { type: 'single', webContentsId: 7 },
+    });
+
+    expect(mockWriteFile).toHaveBeenCalledWith(
+      expect.stringMatching(/\.png$/),
+      expect.any(Buffer),
+      { mode: 0o600 }
+    );
+  });
+
+  it('does not show again a toast that was closed during an update', async () => {
+    const { nativeImage } = jest.requireMock('electron');
+    nativeImage.createFromDataURL.mockReturnValue({
+      isEmpty: () => false,
+      toPNG: () => Buffer.from('png'),
+    });
+    let finishIconWrite!: () => void;
+    mockWriteFile.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishIconWrite = resolve;
+      })
+    );
+
+    await createTestNotification('reply-closed');
+    const instance = notificationInstances[0];
+    instance.show.mockClear();
+    const update = listeners.get('notifications/create-requested')!({
+      type: 'notifications/create-requested',
+      payload: {
+        tag: 'reply-closed',
+        title: 'Later',
+        icon: 'data:image/png;base64,AA==',
+      },
+      meta: { id: 'req-2' },
+      ipcMeta: { type: 'single', webContentsId: 7 },
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    instance.listeners.close[0]();
+    finishIconWrite();
+    await update;
+
+    expect(instance.show).not.toHaveBeenCalled();
+  });
+
+  it('keeps the icon of a new toast when a closed toast with the same tag finishes its update', async () => {
+    const { nativeImage } = jest.requireMock('electron');
+    nativeImage.createFromDataURL.mockReturnValue({
+      isEmpty: () => false,
+      toPNG: () => Buffer.from('png'),
+    });
+    let finishIconWrite!: () => void;
+    mockWriteFile.mockReturnValueOnce(
+      new Promise<void>((resolve) => {
+        finishIconWrite = resolve;
+      })
+    );
+    const createRequested = listeners.get('notifications/create-requested')!;
+    const send = (payload: Record<string, unknown>) =>
+      createRequested({
+        type: 'notifications/create-requested',
+        payload: { tag: 'reply-reused', canReply: true, ...payload },
+        meta: { id: 'req-2' },
+        ipcMeta: { type: 'single', webContentsId: 7 },
+      });
+
+    await send({ title: 'Old' });
+    const closed = notificationInstances[0];
+    const staleUpdate = send({
+      title: 'Old again',
+      icon: 'data:image/png;base64,AA==',
+    });
+    await new Promise((resolve) => setImmediate(resolve));
+    closed.listeners.close[0]();
+    await send({ title: 'New', icon: 'data:image/png;base64,AA==' });
+    finishIconWrite();
+    await staleUpdate;
+    await send({ title: 'New again' });
+
+    const current = notificationInstances[1];
+    expect(current.toastXml).toContain('<text>New again</text>');
+    expect(current.toastXml).toContain('<image ');
   });
 
   it('dispatches NOTIFICATIONS_NOTIFICATION_REPLIED for a reply activation', async () => {
@@ -386,5 +547,103 @@ describe('notifications/main win32 activation routing', () => {
     expect(instance.listeners.action).toBeDefined();
 
     Notification.handleActivation = originalHandleActivation;
+  });
+
+  it('forgets the oldest open notifications past the cap, and a reply to a forgotten card still reaches its view', async () => {
+    const { stopAttention } = jest.requireMock('./attentionDrawing').default;
+    const createRequested = listeners.get('notifications/create-requested')!;
+    const create = (id: string, notificationType = 'text') =>
+      createRequested({
+        type: 'notifications/create-requested',
+        payload: { title: 'Hello', tag: id, canReply: true, notificationType },
+        meta: { id: `req-${id}` },
+        ipcMeta: { type: 'single', webContentsId: 9 },
+      });
+
+    await create('cap-0', 'voice');
+    for (let i = 1; i < 120; i++) {
+      // eslint-disable-next-line no-await-in-loop
+      await create(`cap-${i}`);
+    }
+
+    // Only the newest 50 instances are still held.
+    const held = notificationInstances.filter(
+      (instance) => !instance.removeAllListeners.mock.calls.length
+    );
+    expect(held).toHaveLength(50);
+    expect(held[0].options.id).toBe('cap-70');
+
+    // The card of a forgotten notification stays in Action Center.
+    const forgotten = notificationInstances[0];
+    expect(forgotten.close).not.toHaveBeenCalled();
+    expect(stopAttention).toHaveBeenCalledWith('cap-0');
+
+    mockDispatch.mockClear();
+    mockDispatchSingle.mockClear();
+    handleNotificationActivation({
+      type: 'reply',
+      arguments: 'type=reply&tag=cap-0',
+      reply: 'late reply',
+    } as any);
+    expect(mockDispatchSingle).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: NOTIFICATIONS_NOTIFICATION_REPLIED,
+        payload: { id: 'cap-0', reply: 'late reply' },
+        ipcMeta: { type: 'single', webContentsId: 9 },
+      })
+    );
+
+    // The forgotten entry is gone, so the same tag builds a new notification.
+    await create('cap-0');
+    expect(notificationInstances).toHaveLength(121);
+  });
+});
+
+describe('notifications/main open notification cap on macOS and Linux', () => {
+  beforeAll(() => {
+    Object.defineProperty(process, 'platform', {
+      value: 'darwin',
+      writable: true,
+      configurable: true,
+    });
+  });
+
+  afterAll(() => {
+    Object.defineProperty(process, 'platform', {
+      value: originalPlatform,
+      writable: true,
+      configurable: true,
+    });
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    listeners.clear();
+    notificationInstances = [];
+    setupNotifications();
+  });
+
+  it('closes and releases the oldest open notifications past the cap', async () => {
+    const createRequested = listeners.get('notifications/create-requested')!;
+    for (let i = 0; i < 60; i++) {
+      // eslint-disable-next-line no-await-in-loop
+      await createRequested({
+        type: 'notifications/create-requested',
+        payload: { title: 'Hello', tag: `mac-cap-${i}` },
+        meta: { id: `req-mac-cap-${i}` },
+        ipcMeta: { type: 'single', webContentsId: 3 },
+      });
+    }
+
+    const forgotten = notificationInstances.slice(0, 10);
+    const held = notificationInstances.slice(10);
+    for (const instance of forgotten) {
+      expect(instance.removeAllListeners).toHaveBeenCalled();
+      expect(instance.close).toHaveBeenCalled();
+    }
+    for (const instance of held) {
+      expect(instance.removeAllListeners).not.toHaveBeenCalled();
+      expect(instance.close).not.toHaveBeenCalled();
+    }
   });
 });

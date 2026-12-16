@@ -1,5 +1,5 @@
 import { Box, PaletteStyleTag } from '@rocket.chat/fuselage';
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useSelector } from 'react-redux';
 
 import type { RootState } from '../../../store/rootReducer';
@@ -21,6 +21,7 @@ import { TopBar } from '../TopBar';
 import { DownloadsIndicator } from '../TopBar/DownloadsIndicator';
 import { ServerSwitcher } from '../TopBar/ServerSwitcher';
 import { UpdateLabel } from '../TopBar/UpdateLabel';
+import { ZoomIndicator } from '../TopBar/ZoomIndicator';
 import { useShellTheme } from '../hooks/useShellTheme';
 import TooltipProvider from '../utils/TooltipProvider';
 import {
@@ -36,6 +37,12 @@ export const Shell = () => {
   const isTransparentWindowEnabled = useSelector(
     ({ isTransparentWindowEnabled }: RootState) => isTransparentWindowEnabled
   );
+  // Match the immutable native root window until the confirmed restart.
+  const startupTransparency = useRef(isTransparentWindowEnabled);
+  const appliedTransparency =
+    process.platform === 'darwin'
+      ? startupTransparency.current
+      : isTransparentWindowEnabled;
   const navigationLayout = useSelector(
     ({ navigationLayout }: RootState) => navigationLayout
   );
@@ -68,12 +75,14 @@ export const Shell = () => {
         selector=':root'
         // tagId='sidebar-palette'
       />
-      <GlobalStyles isTransparentWindowEnabled={isTransparentWindowEnabled} />
+      <GlobalStyles isTransparentWindowEnabled={appliedTransparency} />
       {navigationLayout !== 'tabs' && process.platform === 'darwin' && (
         <WindowDragBar />
       )}
       <Box
-        bg={isTransparentWindowEnabled ? 'transparent' : 'surface-neutral'}
+        backgroundColor={
+          appliedTransparency ? 'transparent' : 'surface-neutral'
+        }
         display='flex'
         flexWrap='nowrap'
         height='100%'
@@ -102,11 +111,13 @@ export const Shell = () => {
         {navigationLayout === 'tabs' &&
           (process.platform === 'win32' || process.platform === 'linux') && (
             <TabBar
+              isTransparentWindowEnabled={appliedTransparency}
               leadingSlot={
                 <>
                   <MeatballMenuButton />
                   <UpdateLabel />
                   <DownloadsIndicator />
+                  <ZoomIndicator />
                 </>
               }
               trailingSlot={<WindowControls />}
@@ -115,9 +126,11 @@ export const Shell = () => {
         {/* macOS tabs: system traffic lights; meatball/downloads/update trail. */}
         {navigationLayout === 'tabs' && process.platform === 'darwin' && (
           <TabBar
+            isTransparentWindowEnabled={appliedTransparency}
             trailingSlot={
               <>
                 <UpdateLabel />
+                <ZoomIndicator />
                 <DownloadsIndicator />
                 <MeatballMenuButton />
               </>
@@ -132,6 +145,7 @@ export const Shell = () => {
             trailingSlot={
               <>
                 <UpdateLabel />
+                <ZoomIndicator compact />
                 <DownloadsIndicator compact />
               </>
             }
@@ -145,6 +159,7 @@ export const Shell = () => {
                   {navigationLayout === 'hidden' && <MeatballMenuButton tiny />}
                   <UpdateLabel />
                   <DownloadsIndicator compact />
+                  <ZoomIndicator compact />
                 </>
               }
               centerSlot={
@@ -157,6 +172,7 @@ export const Shell = () => {
         <Box display='flex' flexDirection='row' flexGrow={1}>
           {navigationLayout === 'sidebar' && (
             <TabBar
+              isTransparentWindowEnabled={appliedTransparency}
               orientation='vertical'
               trailingSlot={
                 <MeatballMenuButton

@@ -49,7 +49,8 @@ export const UiPreviewRow = ({ server }: UiPreviewRowProps) => {
       display='flex'
       alignItems='center'
       justifyContent='space-between'
-      mbe={12}
+      gap='x8'
+      marginBlockEnd={12}
       aria-label={server.title ?? server.url}
       role='group'
     >
@@ -64,16 +65,16 @@ export const UiPreviewRow = ({ server }: UiPreviewRowProps) => {
           {status.text}
         </Box>
       </Box>
-      <Button
-        small
-        mis={8}
-        flexShrink={0}
-        loading={isRestoring}
-        disabled={isRestoring || !activeLabel}
-        onClick={handleRestore}
-      >
-        {t('settings.options.uiPreview.restore')}
-      </Button>
+      <Box flexShrink={0}>
+        <Button
+          size='small'
+          loading={isRestoring}
+          disabled={isRestoring || !activeLabel}
+          onClick={handleRestore}
+        >
+          {t('settings.options.uiPreview.restore')}
+        </Button>
+      </Box>
     </Box>
   );
 };

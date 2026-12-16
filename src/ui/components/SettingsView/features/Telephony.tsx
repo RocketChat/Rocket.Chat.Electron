@@ -1,3 +1,4 @@
+import { Box } from '@rocket.chat/fuselage';
 import type { ChangeEvent } from 'react';
 import { useCallback, useId } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -43,7 +44,11 @@ export const Telephony = (props: TelephonyProps) => {
       checked={isTelephonyEnabled}
       onChange={handleChange}
     >
-      {isTelephonyEnabled && <TelephonyDiagnostics />}
+      {isTelephonyEnabled && (
+        <Box marginBlock='x16'>
+          <TelephonyDiagnostics />
+        </Box>
+      )}
     </ToggleField>
   );
 };

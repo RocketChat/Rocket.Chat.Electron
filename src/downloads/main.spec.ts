@@ -95,6 +95,30 @@ describe('downloads/main', () => {
         preventDefault: jest.fn(),
       }) as unknown as Event;
 
+    it('gives two downloads started in the same millisecond different ids', async () => {
+      const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+      mockSelect.mockReturnValue(undefined);
+
+      await handleWillDownloadEvent(
+        createMockEvent(),
+        createMockDownloadItem(),
+        createMockWebContents(1)
+      );
+      await handleWillDownloadEvent(
+        createMockEvent(),
+        createMockDownloadItem(),
+        createMockWebContents(1)
+      );
+
+      const ids = mockDispatch.mock.calls
+        .map(([action]) => action as any)
+        .filter((action) => action.type === DOWNLOAD_CREATED)
+        .map((action) => action.payload.itemId);
+      nowSpy.mockRestore();
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(ids.length).toBeGreaterThanOrEqual(2);
+    });
+
     it('should create a download entry in Redux store when server is found', async () => {
       const mockItem = createMockDownloadItem();
       const mockWebContents = createMockWebContents(123);
@@ -473,6 +497,116 @@ describe('downloads/main', () => {
       });
     });
 
+    describe('IPC handler: downloads/retry', () => {
+      const serverUrl = 'https://server.local/';
+      const download = {
+        itemId: 1,
+        url: 'https://server.local/file-upload/file.pdf',
+        serverUrl,
+        fileName: 'file.pdf',
+        state: 'cancelled',
+      };
+      const electronWebContents = jest.requireMock('electron').webContents;
+      const retry = (itemId: unknown) =>
+        (
+          mockHandle.mock.calls.find(
+            ([channel]) => (channel as string) === 'downloads/retry'
+          )?.[1] as any
+        )({} as any, itemId);
+      const setState = (
+        webContentsId?: number,
+        overrides: Partial<typeof download> = {}
+      ) =>
+        mockSelect.mockImplementation((selector: any) =>
+          selector({
+            downloads: { 1: { ...download, ...overrides } },
+            servers: [{ url: serverUrl, webContentsId }],
+          })
+        );
+
+      afterEach(() => {
+        delete electronWebContents.fromId;
+        mockSelect.mockReset();
+      });
+
+      it.each(['cancelled', 'interrupted'])(
+        'restarts a %s download in the server webContents',
+        async (state) => {
+          const downloadURL = jest.fn();
+          electronWebContents.fromId = jest.fn(() => ({
+            downloadURL,
+            isDestroyed: () => false,
+          }));
+          setState(7, { state });
+
+          await expect(retry(1)).resolves.toBeUndefined();
+
+          expect(electronWebContents.fromId).toHaveBeenCalledWith(7);
+          expect(mockDispatch).toHaveBeenCalledWith({
+            type: DOWNLOAD_REMOVED,
+            payload: 1,
+          });
+          expect(downloadURL).toHaveBeenCalledWith(download.url);
+        }
+      );
+
+      it.each(['progressing', 'paused', 'completed', 'expired'])(
+        'ignores a %s download',
+        async (state) => {
+          const downloadURL = jest.fn();
+          electronWebContents.fromId = jest.fn(() => ({
+            downloadURL,
+            isDestroyed: () => false,
+          }));
+          setState(7, { state });
+
+          await expect(retry(1)).resolves.toBeUndefined();
+
+          expect(mockDispatch).not.toHaveBeenCalled();
+          expect(downloadURL).not.toHaveBeenCalled();
+        }
+      );
+
+      it('keeps the entry and returns unavailable when the server has no webContents', async () => {
+        electronWebContents.fromId = jest.fn(() => undefined);
+        setState(undefined);
+
+        await expect(retry(1)).resolves.toBe('unavailable');
+
+        expect(mockDispatch).not.toHaveBeenCalled();
+      });
+
+      it('keeps the entry and returns unavailable when the webContents is gone', async () => {
+        electronWebContents.fromId = jest.fn(() => undefined);
+        setState(7);
+
+        await expect(retry(1)).resolves.toBe('unavailable');
+
+        expect(mockDispatch).not.toHaveBeenCalled();
+      });
+
+      it('keeps the entry and returns unavailable when the webContents is destroyed', async () => {
+        const downloadURL = jest.fn();
+        electronWebContents.fromId = jest.fn(() => ({
+          downloadURL,
+          isDestroyed: () => true,
+        }));
+        setState(7);
+
+        await expect(retry(1)).resolves.toBe('unavailable');
+
+        expect(mockDispatch).not.toHaveBeenCalled();
+        expect(downloadURL).not.toHaveBeenCalled();
+      });
+
+      it('ignores an unknown item', async () => {
+        setState(7);
+
+        await expect(retry(2)).resolves.toBeUndefined();
+        expect(mockDispatch).not.toHaveBeenCalled();
+      });
+    });
+
     describe('IPC handler: downloads/clear-all', () => {
       it('should dispatch DOWNLOADS_CLEARED action', async () => {
         const clearAllHandler = mockHandle.mock.calls.find(
@@ -670,6 +804,7 @@ describe('downloads/main', () => {
           payload: expect.objectContaining({
             itemId: 'paused-item',
             state: 'interrupted',
+            status: DownloadStatus.CANCELLED,
             endTime: expect.any(Number),
           }),
         });

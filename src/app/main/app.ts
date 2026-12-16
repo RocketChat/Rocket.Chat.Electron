@@ -50,26 +50,73 @@ export const TELEPHONY_SCHEMES = ['tel', 'callto'] as const;
 
 let isScreenCaptureFallbackForced = false;
 
-export const relaunchApp = (...args: string[]): void => {
-  // For AppImage, use spawn to relaunch because app.relaunch() doesn't work reliably
-  if (process.env.APPIMAGE) {
-    console.log('Relaunching AppImage:', {
-      appImage: process.env.APPIMAGE,
-      args,
-    });
+const EXIT_WAIT_TICKS = 100;
+const EXIT_WAIT_TICK_SECONDS = 0.1;
+// Waits for the process id in $0 to exit, then runs "$@", so that the new
+// instance gets the single-instance lock.
+const RELAUNCH_AFTER_EXIT_SCRIPT = `i=0; while [ "$i" -lt ${EXIT_WAIT_TICKS} ] && kill -0 "$0" 2>/dev/null; do sleep ${EXIT_WAIT_TICK_SECONDS}; i=$((i+1)); done; exec "$@"`;
 
-    spawn(process.env.APPIMAGE, args, {
-      detached: true,
-      stdio: 'ignore',
-    }).unref();
+let saveSettingsBeforeRelaunch: (() => void) | undefined;
+
+/**
+ * Registers the save that a relaunch runs first, because `app.exit()` skips
+ * `before-quit` and would drop a setting change that is not on disk yet. Only
+ * the settings persistence registers it, after it loads the saved values, so
+ * a relaunch at startup cannot replace them with defaults.
+ */
+export const setSaveSettingsBeforeRelaunch = (save: () => void): void => {
+  saveSettingsBeforeRelaunch = save;
+};
+
+export const relaunchApp = (...args: string[]): void => {
+  saveSettingsBeforeRelaunch?.();
+
+  const command = process.argv.slice(1, app.isPackaged ? 1 : 2);
+
+  // Electron starts its relaunch helper with PR_SET_NO_NEW_PRIVS, and the new
+  // process inherits it. The setuid chrome-sandbox then cannot start the
+  // zygote, and the new process aborts at startup. A detached shell does not
+  // set that bit. An AppImage must start again from its image file.
+  // https://github.com/electron/electron/blob/v43.9.2/shell/browser/relauncher.cc#L113-L117
+  if (process.platform === 'linux') {
+    const executable = process.env.APPIMAGE || process.execPath;
+    const executableArgs = process.env.APPIMAGE ? args : [...command, ...args];
+    console.log('Relaunching:', { executable, args: executableArgs });
+
+    spawn(
+      '/bin/sh',
+      [
+        '-c',
+        RELAUNCH_AFTER_EXIT_SCRIPT,
+        String(process.pid),
+        executable,
+        ...executableArgs,
+      ],
+      { detached: true, stdio: 'ignore' }
+    ).unref();
 
     app.exit();
     return;
   }
 
-  const command = process.argv.slice(1, app.isPackaged ? 1 : 2);
   app.relaunch({ args: [...command, ...args] });
   app.exit();
+};
+
+const appendMergedFeatureSwitch = (
+  switchName: 'disable-features' | 'enable-features',
+  features: readonly string[]
+): void => {
+  const existingFeatures = app.commandLine
+    .getSwitchValue(switchName)
+    .split(',')
+    .map((feature) => feature.trim())
+    .filter(Boolean);
+  const mergedFeatures = Array.from(
+    new Set([...features, ...existingFeatures])
+  );
+
+  app.commandLine.appendSwitch(switchName, mergedFeatures.join(','));
 };
 
 export const performElectronStartup = (): void => {
@@ -149,13 +196,10 @@ export const performElectronStartup = (): void => {
     }
   }
 
-  app.commandLine.appendSwitch(
-    'disable-features',
-    disabledChromiumFeatures.join(',')
-  );
+  appendMergedFeatureSwitch('disable-features', disabledChromiumFeatures);
 
   if (process.platform === 'linux') {
-    app.commandLine.appendSwitch('enable-features', 'WebRTCPipeWireCapturer');
+    appendMergedFeatureSwitch('enable-features', ['WebRTCPipeWireCapturer']);
 
     // Detect display server and force X11 if not in Wayland session.
     // Must happen BEFORE Electron auto-selects a platform to prevent segfaults
@@ -239,13 +283,22 @@ export const initializeScreenCaptureFallbackState = (): void => {
   });
 };
 
+const relaunchWithoutGpu = (): void => {
+  // Forcing X11 with no X server makes the new process exit at once. Without
+  // DISPLAY, keep the current platform: Wayland renders with the GPU off.
+  const platformArgs = process.env.DISPLAY ? ['--ozone-platform=x11'] : [];
+  const userArgs = process.argv.slice(app.isPackaged ? 1 : 2);
+  relaunchApp('--disable-gpu', ...platformArgs, ...userArgs);
+};
+
 export const setupGpuCrashHandler = (): void => {
   if (process.platform !== 'linux') {
     return;
   }
 
-  const args = process.argv.slice(app.isPackaged ? 1 : 2);
-  if (args.includes('--disable-gpu')) {
+  // Startup also appends this switch when settings disable acceleration.
+  // Appended Chromium switches are not reflected in process.argv.
+  if (app.commandLine.hasSwitch('disable-gpu')) {
     return;
   }
 
@@ -254,9 +307,8 @@ export const setupGpuCrashHandler = (): void => {
       return;
     }
 
-    console.log('GPU process crashed, disabling GPU and relaunching with X11');
-    const userArgs = process.argv.slice(app.isPackaged ? 1 : 2);
-    relaunchApp('--disable-gpu', '--ozone-platform=x11', ...userArgs);
+    console.log('GPU process crashed, disabling GPU and relaunching');
+    relaunchWithoutGpu();
   });
 
   app.once('gpu-info-update', () => {
@@ -271,11 +323,10 @@ export const setupGpuCrashHandler = (): void => {
 
     if (isGpuBroken(gpuCompositing) || isGpuBroken(webgl)) {
       console.log(
-        'GPU features unavailable, disabling GPU and relaunching with X11',
+        'GPU features unavailable, disabling GPU and relaunching',
         JSON.stringify(gpuFeatures)
       );
-      const userArgs = process.argv.slice(app.isPackaged ? 1 : 2);
-      relaunchApp('--disable-gpu', '--ozone-platform=x11', ...userArgs);
+      relaunchWithoutGpu();
       return;
     }
 

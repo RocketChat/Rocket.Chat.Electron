@@ -1,3 +1,5 @@
+import { EventEmitter } from 'events';
+
 import type { WebContents } from 'electron';
 
 import { listen } from '../../store';
@@ -33,7 +35,7 @@ describe('servers/cache handleUserLoggedOutDataClearing', () => {
   const url = 'https://open.rocket.chat/';
 
   const createMockWebContents = (): WebContents =>
-    ({
+    Object.assign(new EventEmitter(), {
       session: {
         clearCache: jest.fn().mockResolvedValue(undefined),
         clearStorageData: jest.fn().mockResolvedValue(undefined),

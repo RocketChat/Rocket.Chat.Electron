@@ -1,9 +1,15 @@
 {
+  "downloads": {
+    "item": {
+      "retryFailed": "Apri il messaggio originale e scarica di nuovo il file."
+    }
+  },
   "documentViewer": {
     "title": {
       "pdf": "Visualizzatore PDF",
       "markdown": "Visualizzatore Markdown"
     },
+    "windowTitle": "Documento",
     "back": "Indietro"
   },
   "settings": {
@@ -31,6 +37,20 @@
       "menuBarUnreadCount": {
         "title": "Numero di non letti nella barra dei menu",
         "description": "Mostra il numero di menzioni non lette accanto all'icona della barra dei menu."
+      },
+      "pullRequestUpdates": {
+        "title": "Aggiornamenti dalle pull request",
+        "description": "Aggiorna questa app alla build di una pull request di Desktop e passa tra pull request e release senza installare a mano. Un cambio può installare una versione precedente, e una versione precedente può non riuscire a leggere i dati di una più recente. Usalo solo per testare le pull request.",
+        "unavailable": "Non disponibile: questa app non può aggiornarsi da sola, oppure un amministratore ne gestisce gli aggiornamenti.",
+        "placeholder": "Numero della pull request, ad esempio 3700",
+        "add": "Aggiungi",
+        "reading": "Lettura della pull request…",
+        "noBuild": "Ancora nessuna build per questa piattaforma.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, creata il {{- date}}",
+        "switch": "Passa a questa build",
+        "current": "Canale di aggiornamento attuale",
+        "remove": "Rimuovi dall'elenco"
       },
       "uiPreview": {
         "title": "Carica una build dell'interfaccia web",
@@ -62,6 +82,7 @@
       }
     },
     "sections": {
+      "experimental": "Sperimentale",
       "uiPreview": "Anteprima dell'interfaccia web"
     }
   },
@@ -69,6 +90,7 @@
     "workspaces": "Aree di lavoro",
     "addWorkspace": "Aggiungi area di lavoro",
     "unreadMessage_one": "{{- count}} messaggio",
+    "unreadMessage_many": "{{- count}} di messaggi",
     "unreadMessage_other": "{{- count}} messaggi",
     "unreadMessages": "Messaggi non letti",
     "meatballMenu": "Menu dell'applicazione",
@@ -102,7 +124,12 @@
       "failed": "Non riuscito",
       "dismiss": "Chiudi"
     },
-    "uiPreview": "Anteprima dell'interfaccia: {{- label}}"
+    "uiPreview": "Anteprima dell'interfaccia: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Reimposta"
+    }
   },
   "serverInfo": {
     "title": "Informazioni sul Server",
@@ -127,14 +154,27 @@
     },
     "expiration": {
       "label": "Scadenza:",
-      "expiresOn": "Scade il {{date}}"
-    }
+      "expiresOn": "Scade il {{date}}",
+      "today": "Scade oggi",
+      "inDays_one": "Scade tra {{count}} giorno",
+      "inDays_many": "Scade tra {{count}} di giorni",
+      "inDays_other": "Scade tra {{count}} giorni",
+      "expired": "Scaduto"
+    },
+    "supportedLabel": "Supportato:",
+    "timestampLabel": "Timestamp:",
+    "exceptionsLabel": "Eccezioni:",
+    "exceptionVersionsLabel": "Versioni in eccezione:",
+    "exceptionExpires": "Scade: {{date}}",
+    "moreExceptions": "... e altre {{count}}",
+    "noExceptions": "Nessuna eccezione di versione configurata"
   },
   "menus": {
     "simulateDisconnected": "Simula disconnessione",
     "findInPage": "&Trova…",
     "resetWindowBounds": "Ripristina dimensioni e posizioni delle finestre",
-    "restoreServerUi": "Ripristina l'interfaccia del server"
+    "restoreServerUi": "Ripristina l'interfaccia del server",
+    "enableContextMenu": "Menu contestuale"
   },
   "sidebar": {
     "item": {
@@ -162,6 +202,22 @@
     "close": "Chiudi"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Riavvio necessario",
+      "message": "Rocket.Chat deve essere riavviato per modificare la trasparenza della finestra. Riavviare ora? Annullando verrà ripristinata l'impostazione precedente.",
+      "restartNow": "Riavvia ora",
+      "cancel": "Annulla"
+    },
+    "addServerError": {
+      "title": "Host non valido",
+      "message": "Non è stato possibile convalidare l'host \"{{- host}}\", quindi non è stato aggiunto.",
+      "unreachableMessage": "Non è stato possibile convalidare l'host \"{{- host}}\". Il workspace è ancora nel tuo elenco."
+    },
+    "about": {
+      "updateChannel": {
+        "pullRequest": "Pull request #{{pr}}"
+      }
+    },
     "uiOverride": {
       "title": "Carica anteprima dell'interfaccia",
       "message": "Caricare un'interfaccia web diversa per \"{{- host}}\"?",
@@ -171,5 +227,20 @@
       "developerModeRequired": "Attiva Help > Developer Mode per caricare anteprime dell'interfaccia.",
       "failed": "Impossibile caricare l'anteprima dell'interfaccia."
     }
+  },
+  "loadingError": {
+    "cause": {
+      "loadFailed": "Lo spazio di lavoro non è stato caricato ({{error}}).",
+      "unresponsive": "La pagina dello spazio di lavoro ha smesso di rispondere.",
+      "stuck": "La pagina dello spazio di lavoro non ha finito di caricarsi: {{reason}}.",
+      "rendererGone": "La pagina dello spazio di lavoro si è chiusa in modo imprevisto ({{reason}})."
+    },
+    "copyDetails": "Copia i dettagli dell'errore",
+    "copied": "Copiato",
+    "showDetails": "Mostra dettagli",
+    "hideDetails": "Nascondi dettagli"
+  },
+  "notifications": {
+    "reply": "Rispondi"
   }
 }

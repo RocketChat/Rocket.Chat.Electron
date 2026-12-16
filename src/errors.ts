@@ -1,10 +1,14 @@
 import Bugsnag from '@bugsnag/js';
 import { app } from 'electron';
 
+import { redactHomePaths, redactSensitiveData } from './logging/privacy';
 import { select, listen } from './store';
 import { SETTINGS_SET_REPORT_OPT_IN_CHANGED } from './ui/actions';
 
 type AppType = 'main' | 'rootWindow';
+
+const redactForReport = (text: string): string =>
+  redactHomePaths(redactSensitiveData(text));
 
 const DEFAULT_CRITICAL_PATTERNS = [
   'FATAL',
@@ -63,10 +67,6 @@ const setupGlobalErrorHandlers = (): void => {
   process.on('uncaughtException', (error: Error) => {
     console.error('Uncaught Exception:', error);
 
-    if (Bugsnag.isStarted()) {
-      Bugsnag.notify(error);
-    }
-
     if (isCriticalError(error)) {
       console.error('Critical error detected, app cannot continue');
       app.quit();
@@ -80,10 +80,6 @@ const setupGlobalErrorHandlers = (): void => {
         : new Error(`Unhandled Promise Rejection: ${String(reason)}`);
 
     console.error('Unhandled Promise Rejection:', error);
-
-    if (Bugsnag.isStarted()) {
-      Bugsnag.notify(error);
-    }
 
     if (isCriticalError(error)) {
       console.error('Critical promise rejection, app cannot continue');
@@ -100,8 +96,32 @@ const initBugsnag = (apiKey: string, appVersion: string, appType: AppType) =>
     appVersion,
     appType,
     releaseStage: process.env.NODE_ENV,
-    redactedKeys: [/\/Users\/[^\/]+/],
     autoTrackSessions: false,
+    onError: (event) => {
+      if (!select(({ isReportEnabled }) => isReportEnabled)) {
+        return false;
+      }
+      for (const error of event.errors) {
+        error.errorMessage = redactForReport(error.errorMessage);
+        for (const frame of error.stacktrace) {
+          frame.file = redactForReport(frame.file);
+        }
+      }
+      for (const breadcrumb of event.breadcrumbs) {
+        breadcrumb.message = redactForReport(breadcrumb.message);
+        for (const [key, value] of Object.entries(breadcrumb.metadata ?? {})) {
+          if (typeof value === 'string') {
+            breadcrumb.metadata[key] = redactForReport(value);
+          }
+        }
+      }
+      if (event.context) {
+        event.context = redactForReport(event.context);
+      }
+      return true;
+    },
+    // The app's uncaughtException handler decides whether to quit.
+    onUncaughtException: () => undefined,
   });
 
 const listenToBugsnagEnabledToggle = async (appType: AppType) => {
@@ -128,7 +148,7 @@ const listenToBugsnagEnabledToggle = async (appType: AppType) => {
   listen(SETTINGS_SET_REPORT_OPT_IN_CHANGED, async (action) => {
     const isReportEnabled = action.payload;
 
-    if (isReportEnabled) {
+    if (isReportEnabled && !process.mas) {
       bugsnagInstance =
         bugsnagInstance || initBugsnag(apiKey, effectiveVersion, appType);
       bugsnagInstance.startSession();

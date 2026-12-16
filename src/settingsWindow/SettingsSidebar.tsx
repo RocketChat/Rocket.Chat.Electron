@@ -124,7 +124,7 @@ export const SettingsSidebar = ({
         className={SEARCH_FIELD_CLASS}
       >
         <SearchInput
-          addon={<Icon name='magnifier' size='x20' />}
+          endAddon={<Icon name='magnifier' size='x20' />}
           aria-label={t('settings.search')}
           placeholder={t('settings.search')}
           value={searchFilter}

@@ -4,6 +4,7 @@
       "pdf": "عارض PDF",
       "markdown": "عارض Markdown"
     },
+    "windowTitle": "مستند",
     "back": "رجوع"
   },
   "settings": {
@@ -31,6 +32,20 @@
       "menuBarUnreadCount": {
         "title": "عدد غير المقروءة في شريط القوائم",
         "description": "عرض عدد الإشارات غير المقروءة بجوار أيقونة شريط القوائم."
+      },
+      "pullRequestUpdates": {
+        "title": "التحديثات من طلبات الدمج",
+        "description": "حدّث هذا التطبيق إلى إصدار من طلب دمج (PR) لتطبيق Desktop، وبدّل بين طلبات الدمج والإصدارات الرسمية دون تثبيت يدوي. قد يثبّت التبديل إصدارًا أقدم، وقد يعجز الإصدار الأقدم عن قراءة بيانات إصدار أحدث. استخدمه فقط لاختبار طلبات الدمج.",
+        "unavailable": "غير متاح: لا يستطيع هذا التطبيق تحديث نفسه، أو يدير أحد المسؤولين تحديثاته.",
+        "placeholder": "رقم طلب الدمج، مثلًا 3700",
+        "add": "إضافة",
+        "reading": "جارٍ قراءة طلب الدمج…",
+        "noBuild": "لا يوجد إصدار لهذه المنصة بعد.",
+        "build": "الإصدار {{- version}}",
+        "buildAt": "الإصدار {{- version}}، بُني في {{- date}}",
+        "switch": "التبديل إلى هذا الإصدار",
+        "current": "قناة التحديث الحالية",
+        "remove": "إزالة من القائمة"
       },
       "uiPreview": {
         "title": "تحميل إصدار من واجهة الويب",
@@ -62,6 +77,7 @@
       }
     },
     "sections": {
+      "experimental": "تجريبي",
       "uiPreview": "معاينة واجهة الويب"
     }
   },
@@ -88,13 +104,29 @@
     },
     "expiration": {
       "label": "تاريخ الانتهاء:",
-      "expiresOn": "ينتهي في {{date}}"
-    }
+      "expiresOn": "ينتهي في {{date}}",
+      "today": "ينتهي اليوم",
+      "inDays_zero": "ينتهي اليوم",
+      "inDays_one": "ينتهي خلال يوم واحد",
+      "inDays_two": "ينتهي خلال يومين",
+      "inDays_few": "ينتهي خلال {{count}} أيام",
+      "inDays_many": "ينتهي خلال {{count}} يومًا",
+      "inDays_other": "ينتهي خلال {{count}} يوم",
+      "expired": "منتهي الصلاحية"
+    },
+    "supportedLabel": "مدعوم:",
+    "timestampLabel": "الطابع الزمني:",
+    "exceptionsLabel": "الاستثناءات:",
+    "exceptionVersionsLabel": "إصدارات الاستثناء:",
+    "exceptionExpires": "ينتهي: {{date}}",
+    "moreExceptions": "... و{{count}} أخرى",
+    "noExceptions": "لم يتم تكوين أي استثناءات للإصدارات"
   },
   "menus": {
     "simulateDisconnected": "محاكاة قطع الاتصال",
     "resetWindowBounds": "إعادة تعيين أحجام النوافذ ومواضعها",
-    "restoreServerUi": "استعادة واجهة الخادم"
+    "restoreServerUi": "استعادة واجهة الخادم",
+    "enableContextMenu": "قائمة النقر بزر الماوس الأيمن"
   },
   "sidebar": {
     "item": {
@@ -114,6 +146,11 @@
     }
   },
   "dialog": {
+    "about": {
+      "updateChannel": {
+        "pullRequest": "طلب دمج #{{pr}}"
+      }
+    },
     "uiOverride": {
       "title": "تحميل معاينة الواجهة",
       "message": "هل تريد تحميل واجهة ويب مختلفة لـ \"{{- host}}\"؟",
@@ -125,6 +162,26 @@
     }
   },
   "tabBar": {
-    "uiPreview": "معاينة الواجهة: {{- label}}"
+    "uiPreview": "معاينة الواجهة: {{- label}}",
+    "zoom": {
+      "label": "التكبير: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "إعادة تعيين"
+    }
+  },
+  "loadingError": {
+    "cause": {
+      "loadFailed": "تعذّر تحميل مساحة العمل ({{error}}).",
+      "unresponsive": "توقفت صفحة مساحة العمل عن الاستجابة.",
+      "stuck": "لم يكتمل تحميل صفحة مساحة العمل: {{reason}}.",
+      "rendererGone": "أُغلقت صفحة مساحة العمل بشكل غير متوقع ({{reason}})."
+    },
+    "copyDetails": "نسخ تفاصيل الخطأ",
+    "copied": "تم النسخ",
+    "showDetails": "إظهار التفاصيل",
+    "hideDetails": "إخفاء التفاصيل"
+  },
+  "notifications": {
+    "reply": "رد"
   }
 }

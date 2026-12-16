@@ -17,6 +17,12 @@
     "copyImage": "Copy image"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Restart required",
+      "message": "Rocket.Chat needs to restart to change window transparency. Restart now? Cancel will restore your previous setting.",
+      "restartNow": "Restart now",
+      "cancel": "Cancel"
+    },
     "about": {
       "title": "About {{- appName}}",
       "version": "Version: <1>{{-version}}</1>",
@@ -33,7 +39,8 @@
         "description": "Which release stream this app updates from.",
         "latest": "Stable",
         "beta": "Beta",
-        "alpha": "Alpha (Experimental)"
+        "alpha": "Alpha (Experimental)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -44,7 +51,8 @@
     },
     "addServerError": {
       "title": "Invalid Host",
-      "message": "The host \"{{- host}}\" could not be validated, so was not added."
+      "message": "The host \"{{- host}}\" could not be validated, so was not added.",
+      "unreachableMessage": "The host \"{{- host}}\" could not be validated. The workspace is still in your list."
     },
     "certificateError": {
       "title": "Certificate error",
@@ -193,7 +201,7 @@
     },
     "clearDownloads": {
       "title": "Clear all downloads",
-      "message": "Remove every download from this list? Downloaded files stay on disk.",
+      "message": "Clear download history? Active and paused downloads stay in the list. Downloaded files stay on disk.",
       "yes": "Clear all",
       "cancel": "Cancel"
     },
@@ -218,6 +226,7 @@
       "pdf": "PDF Viewer",
       "markdown": "Markdown Viewer"
     },
+    "windowTitle": "Document",
     "back": "Back",
     "download": "Download",
     "downloadError": "The document could not be saved",
@@ -267,6 +276,7 @@
       "remove": "Remove from list",
       "resume": "Resume",
       "retry": "Retry",
+      "retryFailed": "Open the original message and download the file again.",
       "showInFolder": "Show in folder",
       "openFile": "Open {{fileName}}",
       "preview": "Quick look"
@@ -336,6 +346,7 @@
       "telephony": "Telephony",
       "videoCalls": "Video calls",
       "advanced": "Advanced",
+      "experimental": "Experimental",
       "uiPreview": "Web UI preview"
     },
     "options": {
@@ -456,7 +467,7 @@
       },
       "transparentWindow": {
         "title": "Transparent window effect",
-        "description": "Enable native vibrancy on app window."
+        "description": "Enable native vibrancy on app windows. On macOS, changing this setting requires restarting the app to update the main window."
       },
       "themeAppearance": {
         "title": "Theme",
@@ -484,6 +495,20 @@
       "e2ePdfPreviewSizeLimit": {
         "title": "PDF preview size limit in encrypted rooms (MB)",
         "description": "Encrypted files are loaded into memory for previews. Files larger than this limit will be downloaded directly."
+      },
+      "pullRequestUpdates": {
+        "title": "Updates from pull requests",
+        "description": "Update this app to the build of a Desktop pull request, and switch between pull requests and releases without installing by hand. A switch can install an older version, and an older version can fail to read the data of a newer one. Use it only to test pull requests.",
+        "unavailable": "Not available: this app cannot update itself, or an administrator manages its updates.",
+        "placeholder": "Pull request number, for example 3700",
+        "add": "Add",
+        "reading": "Reading the pull request…",
+        "noBuild": "No build for this platform yet.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, built {{- date}}",
+        "switch": "Switch to this build",
+        "current": "Current update channel",
+        "remove": "Remove from the list"
       },
       "uiPreview": {
         "title": "Load a web UI build",
@@ -575,6 +600,7 @@
     "showOnUnreadMessage": "Show on unread messages",
     "showServerList": "Server list",
     "showTrayIcon": "Tray icon",
+    "enableContextMenu": "Right-click menu",
     "toggleDevTools": "Toggle &DevTools",
     "workspaceSwitcher": "Workspace switcher",
     "workspaceTabs": "Tabs",
@@ -607,7 +633,17 @@
   "loadingError": {
     "title": "Server Failed to Load",
     "announcement": "Houston, we have a problem",
-    "reload": "Reload"
+    "reload": "Reload",
+    "cause": {
+      "loadFailed": "The workspace did not load ({{error}}).",
+      "unresponsive": "The workspace page stopped responding.",
+      "stuck": "The workspace page did not finish loading: {{reason}}.",
+      "rendererGone": "The workspace page closed unexpectedly ({{reason}})."
+    },
+    "copyDetails": "Copy error details",
+    "copied": "Copied",
+    "showDetails": "Show details",
+    "hideDetails": "Hide details"
   },
   "videoCall": {
     "loading": {
@@ -706,7 +742,12 @@
       "failed": "Failed",
       "dismiss": "Dismiss"
     },
-    "uiPreview": "UI preview: {{- label}}"
+    "uiPreview": "UI preview: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Reset"
+    }
   },
   "touchBar": {
     "formatting": "Formatting",
@@ -932,8 +973,19 @@
     },
     "expiration": {
       "label": "Expiration:",
-      "expiresOn": "Expires on {{date}}"
-    }
+      "expiresOn": "Expires on {{date}}",
+      "today": "Expires today",
+      "inDays_one": "Expires in {{count}} day",
+      "inDays_other": "Expires in {{count}} days",
+      "expired": "Expired"
+    },
+    "supportedLabel": "Supported:",
+    "timestampLabel": "Timestamp:",
+    "exceptionsLabel": "Exceptions:",
+    "exceptionVersionsLabel": "Exception Versions:",
+    "exceptionExpires": "Expires: {{date}}",
+    "moreExceptions": "... and {{count}} more",
+    "noExceptions": "No version exceptions configured"
   },
   "telephony": {
     "defaultHandlerPrompt": {
@@ -981,5 +1033,8 @@
         "linux.xdg.callto": "Linux xdg-mime points click-to-conference (callto:) at Rocket.Chat"
       }
     }
+  },
+  "notifications": {
+    "reply": "Reply"
   }
 }

@@ -39,7 +39,7 @@ import {
   WEBVIEW_SIDEBAR_CUSTOM_THEME_CHANGED,
 } from '../ui/actions';
 import { SERVERS_LOADED, SERVER_UI_PREVIEW_CHANGED } from './actions';
-import { isConferencePageUrl } from './common';
+import { getServerLoadUrl, isConferencePageUrl } from './common';
 import type { Server } from './common';
 
 const ensureUrlFormat = (serverUrl: string | null): string => {
@@ -98,6 +98,8 @@ const patchServer = (server: Server, patch: Server): Server => {
   return changed ? { ...server, ...patch } : server;
 };
 
+// Only the add and deep-link actions may create a server. Any other action
+// uses update, so a late event from a removed server cannot add it back.
 const upsert = (state: Server[], server: Server): Server[] => {
   const index = state.findIndex(({ url }) => url === server.url);
 
@@ -124,6 +126,27 @@ const update = (state: Server[], server: Server): Server[] => {
     : state.map((_server, i) => (i === index ? patched : _server));
 };
 
+// A server URL saved without a trailing slash (`/chat`) must not match a
+// sibling path such as `/chat-other`.
+const isUnderPath = (pageUrl: string, baseUrl: string): boolean => {
+  if (!pageUrl.startsWith(baseUrl)) return false;
+  const rest = pageUrl.slice(baseUrl.length);
+  return baseUrl.endsWith('/') || rest === '' || /^[/?#]/.test(rest);
+};
+
+// A page belongs to the server when it has the server's origin and is under
+// the server's path. An invalid URL belongs to no server.
+const isServerPage = (pageUrl: string, serverUrl: Server['url']): boolean => {
+  try {
+    return (
+      new URL(pageUrl).origin === new URL(serverUrl).origin &&
+      isUnderPath(pageUrl, getServerLoadUrl(serverUrl))
+    );
+  } catch {
+    return false;
+  }
+};
+
 export const servers: Reducer<Server[], ServersActionTypes> = (
   state = [],
   action
@@ -142,24 +165,24 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
 
     case SIDE_BAR_SERVERS_SORTED: {
       const urls = action.payload;
-      return state.sort(
+      return [...state].sort(
         ({ url: a }, { url: b }) => urls.indexOf(a) - urls.indexOf(b)
       );
     }
 
     case WEBVIEW_TITLE_CHANGED: {
       const { url, title = url } = action.payload;
-      return upsert(state, { url, title });
+      return update(state, { url, title });
     }
 
     case WEBVIEW_PAGE_TITLE_CHANGED: {
       const { url, pageTitle } = action.payload;
-      return upsert(state, { url, pageTitle });
+      return update(state, { url, pageTitle });
     }
 
     case WEBVIEW_SERVER_SUPPORTED_VERSIONS_UPDATED: {
       const { url, supportedVersions, source } = action.payload;
-      return upsert(state, {
+      return update(state, {
         url,
         supportedVersions,
         supportedVersionsSource: source,
@@ -169,17 +192,17 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
 
     case WEBVIEW_SERVER_SUPPORTED_VERSIONS_LOADING: {
       const { url } = action.payload;
-      return upsert(state, { url, supportedVersionsFetchState: 'loading' });
+      return update(state, { url, supportedVersionsFetchState: 'loading' });
     }
 
     case WEBVIEW_SERVER_SUPPORTED_VERSIONS_ERROR: {
       const { url } = action.payload;
-      return upsert(state, { url, supportedVersionsFetchState: 'error' });
+      return update(state, { url, supportedVersionsFetchState: 'error' });
     }
 
     case SUPPORTED_VERSION_DIALOG_DISMISS: {
       const { url } = action.payload;
-      return upsert(state, { url, expirationMessageLastTimeShown: new Date() });
+      return update(state, { url, expirationMessageLastTimeShown: new Date() });
     }
 
     case WEBVIEW_SERVER_UNIQUE_ID_UPDATED: {
@@ -189,7 +212,7 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
 
     case WEBVIEW_SERVER_IS_SUPPORTED_VERSION: {
       const { url, isSupportedVersion } = action.payload;
-      return upsert(state, {
+      return update(state, {
         url,
         isSupportedVersion,
         supportedVersionsValidatedAt: new Date(),
@@ -212,17 +235,17 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
 
     case WEBVIEW_UNREAD_CHANGED: {
       const { url, badge } = action.payload;
-      return upsert(state, { url, badge });
+      return update(state, { url, badge });
     }
 
     case WEBVIEW_USER_LOGGED_IN: {
       const { url, userLoggedIn } = action.payload;
-      return upsert(state, { url, userLoggedIn });
+      return update(state, { url, userLoggedIn });
     }
 
     case WEBVIEW_USER_ROLES_CHANGED: {
       const { url, userRoles } = action.payload;
-      return upsert(state, { url, userRoles });
+      return update(state, { url, userRoles });
     }
 
     case WEBVIEW_USER_PRESENCE_CHANGED: {
@@ -236,7 +259,7 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
         presenceAvailableStatuses,
         presenceCustomStatuses,
       } = action.payload;
-      return upsert(state, {
+      return update(state, {
         url,
         presence,
         presenceStatusText,
@@ -250,17 +273,17 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
 
     case WEBVIEW_ALLOWED_REDIRECTS_CHANGED: {
       const { url, allowedRedirects } = action.payload;
-      return upsert(state, { url, allowedRedirects });
+      return update(state, { url, allowedRedirects });
     }
 
     case WEBVIEW_SIDEBAR_STYLE_CHANGED: {
       const { url, style } = action.payload;
-      return upsert(state, { url, style });
+      return update(state, { url, style });
     }
 
     case WEBVIEW_SIDEBAR_CUSTOM_THEME_CHANGED: {
       const { url, customTheme } = action.payload;
-      return upsert(state, { url, customTheme });
+      return update(state, { url, customTheme });
     }
 
     case WEBVIEW_GIT_COMMIT_HASH_CHANGED: {
@@ -270,7 +293,7 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
 
     case WEBVIEW_FAVICON_CHANGED: {
       const { url, favicon } = action.payload;
-      return upsert(state, { url, favicon });
+      return update(state, { url, favicon });
     }
 
     case WEBVIEW_AUDIO_STATE_CHANGED: {
@@ -301,8 +324,12 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
 
     case WEBVIEW_DID_NAVIGATE: {
       const { url, pageUrl } = action.payload;
-      if (pageUrl?.includes(url) && !isConferencePageUrl(pageUrl, url)) {
-        return upsert(state, { url, lastPath: pageUrl });
+      if (
+        pageUrl &&
+        isServerPage(pageUrl, url) &&
+        !isConferencePageUrl(pageUrl, url)
+      ) {
+        return update(state, { url, lastPath: pageUrl });
       }
 
       return state;
@@ -311,13 +338,13 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
     case WEBVIEW_DID_START_LOADING:
     case WEBVIEW_BECAME_RESPONSIVE: {
       const { url } = action.payload;
-      return upsert(state, { url, failed: false });
+      return update(state, { url, failed: false, failure: undefined });
     }
 
     case WEBVIEW_DID_FAIL_LOAD: {
-      const { url, isMainFrame } = action.payload;
+      const { url, isMainFrame, failure } = action.payload;
       if (isMainFrame) {
-        return upsert(state, { url, failed: true });
+        return update(state, { url, failed: true, failure });
       }
 
       return state;
@@ -331,6 +358,7 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
         isAudible: false,
         isAudioMuted: false,
         mediaCapture: undefined,
+        failure: undefined,
       }));
     }
 
@@ -360,7 +388,7 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
 
     case OUTLOOK_CALENDAR_SAVE_CREDENTIALS: {
       const { url, outlookCredentials } = action.payload;
-      return upsert(state, { url, outlookCredentials });
+      return update(state, { url, outlookCredentials });
     }
 
     case SERVER_UI_PREVIEW_CHANGED: {

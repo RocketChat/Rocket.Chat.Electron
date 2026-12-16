@@ -45,6 +45,7 @@ jest.mock('@rocket.chat/fuselage', () => ({
   FieldDescription: ({ children, ...props }: any) => (
     <div {...props}>{children}</div>
   ),
+  FieldError: ({ children, ...props }: any) => <div {...props}>{children}</div>,
   FieldHint: ({ children, ...props }: any) => <div {...props}>{children}</div>,
   FieldLabel: ({ children, ...props }: any) => (
     <label {...props}>{children}</label>

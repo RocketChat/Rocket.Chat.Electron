@@ -1,19 +1,25 @@
 import fs from 'fs';
 import path from 'path';
 
-import { app } from 'electron';
+import { app, autoUpdater as nativeAutoUpdater, powerMonitor } from 'electron';
 import { autoUpdater } from 'electron-updater';
+import type { NsisUpdater, VerifyUpdateCodeSignature } from 'electron-updater';
 import { gt as semverGt, inc as semverInc } from 'semver';
 
+import { loggers } from '../logging/scopes';
 import { listen, dispatch, select } from '../store';
 import type { RootState } from '../store/rootReducer';
-import { ABOUT_DIALOG_UPDATE_CHANNEL_CHANGED } from '../ui/actions';
+import {
+  ABOUT_DIALOG_TOGGLE_UPDATE_ON_START,
+  ABOUT_DIALOG_UPDATE_CHANNEL_CHANGED,
+} from '../ui/actions';
 import {
   askUpdateInstall,
   AskUpdateInstallResponse,
   warnAboutInstallUpdateLater,
   warnAboutUpdateSkipped,
 } from '../ui/main/dialogs';
+import { selectCanUsePullRequestChannels } from '../ui/selectors';
 import {
   UPDATE_SKIPPED,
   UPDATES_CHECK_FEEDBACK_DISMISSED,
@@ -31,6 +37,7 @@ import {
   UPDATES_SKIP_REQUESTED,
   UPDATES_UPDATE_DOWNLOADED,
   UPDATES_CHANNEL_CHANGED,
+  UPDATES_PULL_REQUEST_BUILD_LEFT,
 } from './actions';
 import type {
   AppLevelUpdateConfiguration,
@@ -38,12 +45,23 @@ import type {
   UpdateStore,
   UserLevelUpdateConfiguration,
 } from './common';
+import { getBuildChannel, parsePullRequestChannel } from './common';
+import {
+  getPullRequestFeedUrl,
+  setupPullRequestTracking,
+} from './pullRequestFeed';
 import {
   detectUpdateStore,
   fetchLatestStoreVersion,
   isStoreVersionNewer,
   openStorePage,
 } from './storeUpdates';
+import type { UpdateCheckHistory } from './updateCheckSchedule';
+import {
+  getNextUpdateCheckDelayMs,
+  PULL_REQUEST_UPDATE_CHECK_INTERVAL_MS,
+  UPDATE_CHECK_INTERVAL_MS,
+} from './updateCheckSchedule';
 
 const readJsonObject = async (
   filePath: string
@@ -226,30 +244,233 @@ const normalizeUpdateError = (
     ? { message: error.message, stack: error.stack, name: error.name }
     : { message: String(error), stack: undefined, name: 'Error' };
 
+/**
+ * Time between the committed install (`before-quit-for-update`) and a forced
+ * exit. A `before-quit` or `close` handler that hangs would otherwise keep the
+ * app open, and the installer waits for the app to exit.
+ */
+export const UPDATE_INSTALL_EXIT_WATCHDOG_MS = 20_000;
+
+let isInstallingUpdate = false;
+// Advances on every start and every failure, so a deferred install callback
+// from an attempt that already failed does nothing.
+let installAttempt = 0;
+// True from the installer start until the commit one tick later. Only in this
+// window is an updater `error` an install failure on Windows and Linux.
+let isAwaitingInstallerStart = false;
+let restoreWindowAllClosedListeners: (() => void) | null = null;
+let removeSquirrelInstallContinuation: (() => void) | null = null;
+let installExitWatchdog: ReturnType<typeof setTimeout> | null = null;
+
+const armInstallExitWatchdog = (): void => {
+  loggers.updates.info(
+    `Update install committed, app exits in ${
+      UPDATE_INSTALL_EXIT_WATCHDOG_MS / 1000
+    } s at the latest`
+  );
+  installExitWatchdog = setTimeout(() => {
+    installExitWatchdog = null;
+    loggers.updates.warn(
+      'Update install exit watchdog fired: the app did not quit, exiting'
+    );
+    app.exit(0);
+  }, UPDATE_INSTALL_EXIT_WATCHDOG_MS);
+};
+
+/**
+ * electron-updater's Windows and Linux updaters set `quitAndInstallCalled`
+ * before they start the installer, and an installer that fails to start later
+ * leaves it set. Each later install call is then ignored without an error.
+ * The macOS updater has no such flag.
+ */
+const makeUpdaterInstallRetryable = (): void => {
+  const updater = autoUpdater as unknown as { quitAndInstallCalled?: unknown };
+  if (typeof updater.quitAndInstallCalled === 'boolean') {
+    updater.quitAndInstallCalled = false;
+  }
+};
+
+/** Squirrel reports a failed install on macOS through the native updater. */
+const handleSquirrelInstallError = (error: Error): void => {
+  failUpdateInstall(error);
+};
+
+/**
+ * Undoes an install that did not happen: the window-all-closed listeners come
+ * back, so that closing every window still reaches the app's own handler, and
+ * a new install request can start.
+ */
+const failUpdateInstall = (error: unknown): void => {
+  loggers.updates.warn(
+    'Update install failed:',
+    error instanceof Error ? error.message : error
+  );
+  installAttempt += 1;
+  isAwaitingInstallerStart = false;
+  nativeAutoUpdater.removeListener(
+    'before-quit-for-update',
+    armInstallExitWatchdog
+  );
+  nativeAutoUpdater.removeListener('error', handleSquirrelInstallError);
+  removeSquirrelInstallContinuation?.();
+  // On macOS Squirrel can still fail after `before-quit-for-update`.
+  if (installExitWatchdog) {
+    clearTimeout(installExitWatchdog);
+    installExitWatchdog = null;
+  }
+  restoreWindowAllClosedListeners?.();
+  makeUpdaterInstallRetryable();
+  isInstallingUpdate = false;
+
+  dispatch({
+    type: UPDATES_ERROR_THROWN,
+    payload: normalizeUpdateError(error),
+  });
+};
+
+/**
+ * An updater `error` during an install. On Windows and Linux it is an install
+ * failure only while the installer starts. After the commit it comes from
+ * something else, such as an update check that was still pending, and must
+ * not undo the committed install.
+ */
+const isUpdaterErrorAnInstallFailure = (): boolean => isAwaitingInstallerStart;
+
+/**
+ * electron-updater's quitAndInstall on Windows and Linux emits
+ * `before-quit-for-update` and quits on the next tick, also when the installer
+ * did not start. Listeners of that event (the root window teardown) then run
+ * for an install that never happens. This does the same steps, but commits
+ * only when no start failure arrived. A start failure reaches the `error`
+ * listener before the next tick.
+ */
+const startInstallerThenQuit = (
+  install: (isSilent: boolean, isForceRunAfter: boolean) => boolean,
+  attempt: number
+): void => {
+  isAwaitingInstallerStart = true;
+  const started = install.call(autoUpdater, true, true);
+  if (attempt !== installAttempt) {
+    return;
+  }
+  if (!started) {
+    failUpdateInstall(new Error('The update installer did not start'));
+    return;
+  }
+  loggers.updates.info('Update install: installer start requested');
+
+  setImmediate(() => {
+    if (attempt !== installAttempt) {
+      loggers.updates.info('Update install: installer failed, no quit');
+      return;
+    }
+    isAwaitingInstallerStart = false;
+    armInstallExitWatchdog();
+    nativeAutoUpdater.emit('before-quit-for-update');
+    app.quit();
+  });
+};
+
+/**
+ * electron-updater's Windows and Linux updaters open a missing installer with
+ * `shell.openPath`, report no error, and quit. Returns the error for a missing
+ * installer, or null when the file exists or no download is known (macOS).
+ * The raw path comes from the download helper: the Linux updater's
+ * `installerPath` is escaped for a shell command.
+ */
+const findMissingInstallerError = (): Error | null => {
+  const helper: unknown = Reflect.get(autoUpdater, 'downloadedUpdateHelper');
+  const file: unknown =
+    helper && typeof helper === 'object' ? Reflect.get(helper, 'file') : null;
+  if (typeof file !== 'string' || fs.existsSync(file)) {
+    return null;
+  }
+  return new Error(`The downloaded update is missing: ${file}`);
+};
+
 /** Quits and relaunches into the freshly downloaded update. */
 const installDownloadedUpdate = (): void => {
+  if (isInstallingUpdate) {
+    loggers.updates.info('Update install already in progress, request ignored');
+    return;
+  }
+
+  isInstallingUpdate = true;
+  const attempt = ++installAttempt;
+  loggers.updates.info('Update install started');
+
   // The try/catch must live inside the setImmediate callback: a throw from a
   // later tick escapes a catch wrapping only the scheduling call, which is how
   // macOS install failures went unreported for years (see #955).
   setImmediate(() => {
+    if (attempt !== installAttempt) {
+      loggers.updates.info('Update install cancelled before it started');
+      return;
+    }
+
+    const missingInstallerError = findMissingInstallerError();
+    if (missingInstallerError) {
+      failUpdateInstall(missingInstallerError);
+      return;
+    }
+
     // Detached so the pending quit isn't cancelled by the app's own
     // window-all-closed handler. If the install fails we never quit, so the
     // listeners have to go back or closing every window would no longer
-    // reach that handler for the rest of the session.
+    // reach that handler for the rest of the session. A failure can arrive
+    // late, as an `error` event, so the restore is kept until then.
     const windowAllClosedListeners = app.listeners('window-all-closed');
     app.removeAllListeners('window-all-closed');
-
-    try {
-      autoUpdater.quitAndInstall(true, true);
-    } catch (error) {
+    restoreWindowAllClosedListeners = () => {
+      restoreWindowAllClosedListeners = null;
       for (const listener of windowAllClosedListeners) {
         app.addListener('window-all-closed', listener as () => void);
       }
+    };
+    loggers.updates.info(
+      `Update install: detached ${windowAllClosedListeners.length} window-all-closed listener(s)`
+    );
 
-      dispatch({
-        type: UPDATES_ERROR_THROWN,
-        payload: normalizeUpdateError(error),
-      });
+    try {
+      // Windows and Linux updaters have a public install(); macOS has not.
+      const install: unknown = Reflect.get(autoUpdater, 'install');
+      if (typeof install === 'function') {
+        startInstallerThenQuit(
+          install as (isSilent: boolean, isForceRunAfter: boolean) => boolean,
+          attempt
+        );
+        return;
+      }
+
+      // Squirrel emits `before-quit-for-update` after it staged the bundle,
+      // and can still fail after that.
+      nativeAutoUpdater.once('before-quit-for-update', armInstallExitWatchdog);
+      nativeAutoUpdater.on('error', handleSquirrelInstallError);
+      // When Squirrel has not staged the bundle yet, MacUpdater adds an
+      // `update-downloaded` listener that installs later. After a failure
+      // that listener would quit the app on the next staged download,
+      // without an install request.
+      const updateDownloadedListeners =
+        nativeAutoUpdater.listeners('update-downloaded');
+      removeSquirrelInstallContinuation = () => {
+        removeSquirrelInstallContinuation = null;
+        for (const listener of nativeAutoUpdater.listeners(
+          'update-downloaded'
+        )) {
+          if (!updateDownloadedListeners.includes(listener)) {
+            nativeAutoUpdater.removeListener(
+              'update-downloaded',
+              listener as () => void
+            );
+          }
+        }
+      };
+      autoUpdater.quitAndInstall(true, true);
+      loggers.updates.info('Update install: quitAndInstall returned');
+    } catch (error) {
+      if (attempt === installAttempt) {
+        failUpdateInstall(error);
+      }
     }
   });
 };
@@ -267,16 +488,66 @@ const installDownloadedUpdate = (): void => {
  */
 const UPDATE_CHECK_RETRY_DELAYS_MS = [2_000, 5_000];
 
+/**
+ * electron-updater requests through Electron's `net` module, whose requests
+ * never emit the `socket` event that builder-util-runtime uses to attach its
+ * request timeout. A check can therefore hang with no end, and the ladder,
+ * its error suppression and every later "Check for updates" would wait on it.
+ */
+export const UPDATE_CHECK_STALL_TIMEOUT_MS = 45_000;
+
+class UpdateCheckStalledError extends Error {
+  override name = 'UpdateCheckStalledError';
+}
+
 let isUpdateCheckInFlight = false;
+
+/**
+ * Counts electron-updater checks that have not settled, including ones the
+ * stall timeout abandoned. An abandoned check can still fail later, and that
+ * failure must stay out of the UI like any other check failure.
+ */
+let unsettledUpdaterChecks = 0;
+
+const checkForUpdatesWithStallTimeout = async (): Promise<void> => {
+  unsettledUpdaterChecks += 1;
+  const check = Promise.resolve(autoUpdater.checkForUpdates()).finally(() => {
+    unsettledUpdaterChecks -= 1;
+  });
+
+  let stallTimer: ReturnType<typeof setTimeout> | undefined;
+  const stall = new Promise<never>((_, reject) => {
+    stallTimer = setTimeout(() => {
+      reject(
+        new UpdateCheckStalledError(
+          `Update check did not finish in ${
+            UPDATE_CHECK_STALL_TIMEOUT_MS / 1000
+          } s`
+        )
+      );
+    }, UPDATE_CHECK_STALL_TIMEOUT_MS);
+  });
+
+  try {
+    await Promise.race([check, stall]);
+  } finally {
+    clearTimeout(stallTimer);
+  }
+};
 
 const checkForUpdatesWithRetry = async (attempt = 0): Promise<void> => {
   isUpdateCheckInFlight = true;
 
   try {
-    await autoUpdater.checkForUpdates();
+    await checkForUpdatesWithStallTimeout();
     isUpdateCheckInFlight = false;
   } catch (error) {
-    if (attempt >= UPDATE_CHECK_RETRY_DELAYS_MS.length) {
+    // electron-updater shares one pending check between callers, so a retry
+    // after a stall would only wait on the same hung request again.
+    if (
+      attempt >= UPDATE_CHECK_RETRY_DELAYS_MS.length ||
+      error instanceof UpdateCheckStalledError
+    ) {
       isUpdateCheckInFlight = false;
       throw error;
     }
@@ -295,6 +566,7 @@ const checkForUpdatesWithRetry = async (attempt = 0): Promise<void> => {
 };
 
 let pendingUpdateCheck: Promise<void> | null = null;
+let pendingCheckChannel: string | null = null;
 
 /**
  * Starts a retried update check, or joins the one already running — a manual
@@ -302,13 +574,128 @@ let pendingUpdateCheck: Promise<void> | null = null;
  * second ladder (and its error-suppression flag) against the first.
  */
 const requestUpdateCheck = (): Promise<void> => {
+  const channel = select(({ updateChannel }) => updateChannel);
+  // A running check keeps the feed it started with, so a check of another
+  // channel waits for it and does not join it.
+  if (pendingUpdateCheck && pendingCheckChannel !== channel) {
+    return pendingUpdateCheck.then(requestUpdateCheck, requestUpdateCheck);
+  }
+
+  // The Experimental toggle and Developer Mode can change between checks.
+  const wasOnPullRequestFeed = isOnPullRequestFeed();
+  applyUpdateChannel(channel);
+  // The automatic check interval follows the feed, so a feed that changes
+  // here, after a queued check, needs the timer armed again.
+  if (automaticCheckTimer && isOnPullRequestFeed() !== wasOnPullRequestFeed) {
+    scheduleNextAutomaticUpdateCheck();
+  }
   if (!pendingUpdateCheck) {
+    pendingCheckChannel = channel;
     pendingUpdateCheck = checkForUpdatesWithRetry().finally(() => {
       pendingUpdateCheck = null;
     });
   }
 
   return pendingUpdateCheck;
+};
+
+/** A build of a pull request, versioned `<version>-pr.<number>.<run>` by its CI. */
+export const isPullRequestBuild = (version: string): boolean =>
+  /[-.]pr\.\d+\.\d+$/.test(version);
+
+const automaticCheckHistory: UpdateCheckHistory = {
+  lastAttemptAt: null,
+  consecutiveFailures: 0,
+};
+let automaticCheckTimer: ReturnType<typeof setTimeout> | null = null;
+
+// The feed in use, not the saved channel: a pull request channel that is
+// turned off reads the release feed.
+const isOnPullRequestFeed = (): boolean => isPullRequestFeedSet;
+
+const nextAutomaticCheckDelayMs = (): number =>
+  getNextUpdateCheckDelayMs(
+    automaticCheckHistory,
+    Date.now(),
+    isOnPullRequestFeed()
+      ? PULL_REQUEST_UPDATE_CHECK_INTERVAL_MS
+      : UPDATE_CHECK_INTERVAL_MS
+  );
+
+/**
+ * Automatic checks follow the "check for updates on startup" setting, so an
+ * admin who turned that off gets no background checks at all. They also stay
+ * out of the way of a check or an update the user already sees: a result
+ * would send the titlebar label back to its idle state. A pull request build
+ * still looks for a newer build than the one it offers, because its feed keeps
+ * only the last two.
+ */
+const canRunAutomaticUpdateCheck = (): boolean => {
+  if (pendingUpdateCheck || isSimulatingUpdate) {
+    return false;
+  }
+
+  return select(
+    ({ doCheckForUpdatesOnStartup, newUpdateVersion, updateDownloadStatus }) =>
+      doCheckForUpdatesOnStartup &&
+      (newUpdateVersion === null || isOnPullRequestFeed()) &&
+      updateDownloadStatus === 'idle'
+  );
+};
+
+const scheduleNextAutomaticUpdateCheck = (): void => {
+  if (automaticCheckTimer) {
+    clearTimeout(automaticCheckTimer);
+  }
+
+  automaticCheckTimer = setTimeout(
+    runAutomaticUpdateCheckIfDue,
+    nextAutomaticCheckDelayMs()
+  );
+};
+
+const runAutomaticUpdateCheck = async (): Promise<void> => {
+  automaticCheckHistory.lastAttemptAt = Date.now();
+
+  if (!canRunAutomaticUpdateCheck()) {
+    scheduleNextAutomaticUpdateCheck();
+    return;
+  }
+
+  isUserInitiatedCheck = false;
+  const isUpdateOffered = select(
+    ({ newUpdateVersion }) => newUpdateVersion !== null
+  );
+
+  try {
+    await requestUpdateCheck();
+    automaticCheckHistory.consecutiveFailures = 0;
+  } catch (error) {
+    automaticCheckHistory.consecutiveFailures += 1;
+    // An automatic check failing is nothing a user can act on — keep the UI
+    // quiet, settle the "checking" state, and leave a note in the log.
+    console.warn(
+      'Automatic update check failed:',
+      error instanceof Error ? error.message : error
+    );
+    // With an update on offer the check showed nothing, so nothing settles.
+    if (!isUpdateOffered) {
+      dispatch({ type: UPDATES_NEW_VERSION_NOT_AVAILABLE });
+    }
+  }
+
+  scheduleNextAutomaticUpdateCheck();
+};
+
+const runAutomaticUpdateCheckIfDue = (): void => {
+  if (nextAutomaticCheckDelayMs() > 0) {
+    // A timer can fire early when the system clock moves backwards. Arm it
+    // again, or the periodic checks stop.
+    scheduleNextAutomaticUpdateCheck();
+    return;
+  }
+
+  void runAutomaticUpdateCheck();
 };
 
 const dispatchUpdateError = (error: unknown): void => {
@@ -496,15 +883,91 @@ export const setupUpdateLabelFlow = (): void => {
   });
 };
 
+// Must equal `publish` in electron-builder.json, which writes the feed a
+// release build reads first.
+export const RELEASE_FEED = {
+  provider: 'github',
+  owner: 'RocketChat',
+  repo: 'Rocket.Chat.Electron',
+  vPrefixedTagName: false,
+} as const;
+
+let isPullRequestFeedSet = false;
+
+let defaultVerifyUpdateCodeSignature: VerifyUpdateCodeSignature | undefined;
+
+// A pull request build carries no extra trust from its signature: the same CI
+// job that holds the signing secrets writes the feed. The feed path is the
+// trust boundary, so a pull request channel skips the Windows publisher check.
+// macOS keeps its check: Squirrel.Mac requires the same Apple Team ID.
+const setWindowsPublisherCheck = (isEnabled: boolean): void => {
+  if (process.platform !== 'win32') {
+    return;
+  }
+
+  const updater = autoUpdater as NsisUpdater;
+  defaultVerifyUpdateCodeSignature ??= updater.verifyUpdateCodeSignature;
+  updater.verifyUpdateCodeSignature = isEnabled
+    ? defaultVerifyUpdateCodeSignature
+    : async () => null;
+};
+
+const canUsePullRequestChannels = (): boolean =>
+  select(selectCanUsePullRequestChannels);
+
 // electron-updater allows prereleases whenever the running version has a
 // prerelease id, so an alpha build on the stable channel matches no GitHub
 // release. Its `channel` setter also turns downgrades on, which would offer
-// that alpha build the previous stable. Set all three together: a channel
-// change only ever moves the app forward.
+// that alpha build the previous stable. Set all three together.
 const applyUpdateChannel = (channel: string): void => {
-  autoUpdater.channel = channel;
+  const requested = parsePullRequestChannel(channel);
+  // A pull request build installed by hand keeps its own feed.
+  const pr =
+    canUsePullRequestChannels() || channel === getBuildChannel(app.getVersion())
+      ? requested
+      : null;
+
+  if (pr !== null) {
+    autoUpdater.setFeedURL({
+      provider: 'generic',
+      url: getPullRequestFeedUrl(pr),
+    });
+    isPullRequestFeedSet = true;
+  } else if (isPullRequestFeedSet || isPullRequestBuild(app.getVersion())) {
+    // A pull request build reads its own feed first.
+    autoUpdater.setFeedURL(RELEASE_FEED);
+    isPullRequestFeedSet = false;
+  }
+  setWindowsPublisherCheck(pr === null);
+
+  // A pull request feed has only `latest` files.
+  autoUpdater.channel = requested === null ? channel : 'latest';
   autoUpdater.allowPrerelease = channel === 'alpha' || channel === 'beta';
-  autoUpdater.allowDowngrade = false;
+  // With the Experimental toggle on, switching to another channel installs
+  // its newest build even when it is older. Once it runs, only newer builds
+  // install again.
+  autoUpdater.allowDowngrade =
+    canUsePullRequestChannels() &&
+    channel !== getBuildChannel(app.getVersion());
+};
+
+/**
+ * A pull request build installed by hand follows its own pull request, as if
+ * its channel had been chosen. A release channel chosen on this same build
+ * stays chosen across a restart.
+ */
+const resolveUpdateChannel = ({
+  updateChannel,
+  isEachUpdatesSettingConfigurable,
+}: UpdateConfiguration): string => {
+  const buildChannel = getBuildChannel(app.getVersion());
+  return isEachUpdatesSettingConfigurable &&
+    parsePullRequestChannel(buildChannel) !== null &&
+    parsePullRequestChannel(updateChannel) === null &&
+    select(({ pullRequestBuildLeft }) => pullRequestBuildLeft) !==
+      app.getVersion()
+    ? buildChannel
+    : updateChannel;
 };
 
 export const setupUpdates = async (): Promise<void> => {
@@ -535,6 +998,7 @@ export const setupUpdates = async (): Promise<void> => {
     debug: (message) => console.debug(message),
   };
 
+  const configuration = await loadConfiguration();
   const {
     isUpdatingAllowed,
     isEachUpdatesSettingConfigurable,
@@ -546,9 +1010,9 @@ export const setupUpdates = async (): Promise<void> => {
     isHardwareAccelerationEnabled,
     isInternalVideoChatWindowEnabled,
     isVideoCallScreenCaptureFallbackEnabled,
-    updateChannel,
     updateStore,
-  } = await loadConfiguration();
+  } = configuration;
+  const updateChannel = resolveUpdateChannel(configuration);
 
   dispatch({
     type: UPDATES_READY,
@@ -586,22 +1050,69 @@ export const setupUpdates = async (): Promise<void> => {
   }
 
   applyUpdateChannel(updateChannel);
+  setupPullRequestTracking();
 
   listen(ABOUT_DIALOG_UPDATE_CHANNEL_CHANGED, async (action) => {
     const newChannel = action.payload;
-    applyUpdateChannel(newChannel);
+    if (
+      parsePullRequestChannel(newChannel) !== null &&
+      !canUsePullRequestChannels()
+    ) {
+      return;
+    }
 
     dispatch({
       type: UPDATES_CHANNEL_CHANGED,
       payload: newChannel,
     });
+    if (
+      parsePullRequestChannel(newChannel) === null &&
+      isPullRequestBuild(app.getVersion())
+    ) {
+      dispatch({
+        type: UPDATES_PULL_REQUEST_BUILD_LEFT,
+        payload: app.getVersion(),
+      });
+    }
+
+    // A running check keeps its feed; requestUpdateCheck applies the channel
+    // after it.
+    if (!pendingUpdateCheck) {
+      applyUpdateChannel(newChannel);
+    }
+
+    // Check the new channel at once, then at its own interval.
+    automaticCheckHistory.lastAttemptAt = Date.now();
+    scheduleNextAutomaticUpdateCheck();
+    dispatch({ type: UPDATES_CHECK_FOR_UPDATES_REQUESTED });
   });
 
+  // The user can start a download while an automatic check runs. The result of
+  // that check would reset the download the user sees.
+  const isDownloadInTheWay = (): boolean =>
+    !isUserInitiatedCheck &&
+    select(
+      ({ updateDownloadStatus }) =>
+        updateDownloadStatus === 'downloading' ||
+        updateDownloadStatus === 'downloaded'
+    );
+
   autoUpdater.addListener('checking-for-update', () => {
+    // An automatic check beside an offered update stays silent.
+    if (
+      !isUserInitiatedCheck &&
+      select(({ newUpdateVersion }) => !!newUpdateVersion)
+    ) {
+      return;
+    }
     dispatch({ type: UPDATES_CHECKING_FOR_UPDATE });
   });
 
   autoUpdater.addListener('update-available', ({ version }) => {
+    if (isDownloadInTheWay()) {
+      return;
+    }
+
     const skippedUpdateVersion = select(
       ({ skippedUpdateVersion }) => skippedUpdateVersion
     );
@@ -615,7 +1126,10 @@ export const setupUpdates = async (): Promise<void> => {
     // and the user is running a newer dev/PR build than the published release
     const currentVersion = app.getVersion();
     try {
-      if (!semverGt(version as string, currentVersion)) {
+      if (
+        !autoUpdater.allowDowngrade &&
+        !semverGt(version as string, currentVersion)
+      ) {
         dispatch({ type: UPDATES_NEW_VERSION_NOT_AVAILABLE });
         return;
       }
@@ -630,6 +1144,10 @@ export const setupUpdates = async (): Promise<void> => {
   });
 
   autoUpdater.addListener('update-not-available', () => {
+    if (isDownloadInTheWay()) {
+      return;
+    }
+
     dispatch({ type: UPDATES_NEW_VERSION_NOT_AVAILABLE });
   });
 
@@ -665,9 +1183,22 @@ export const setupUpdates = async (): Promise<void> => {
   });
 
   autoUpdater.addListener('error', (error) => {
+    if (isInstallingUpdate) {
+      if (isUpdaterErrorAnInstallFailure()) {
+        failUpdateInstall(error);
+      } else {
+        // macOS install failures arrive through handleSquirrelInstallError.
+        loggers.updates.info(
+          'Updater error during an install, not an install failure:',
+          error instanceof Error ? error.message : error
+        );
+      }
+      return;
+    }
+
     // A check ladder owns error reporting for its final outcome; this listener
     // only covers failures outside a check (e.g. downloads).
-    if (isUpdateCheckInFlight) {
+    if (isUpdateCheckInFlight || unsettledUpdaterChecks > 0) {
       return;
     }
 
@@ -681,20 +1212,22 @@ export const setupUpdates = async (): Promise<void> => {
     });
   });
 
-  if (doCheckForUpdatesOnStartup) {
-    // Deliberately not awaited: the rest of the app setup must not wait on
-    // GitHub, especially while failed attempts back off and retry.
-    isUserInitiatedCheck = false;
-    requestUpdateCheck().catch((error) => {
-      // An automatic check failing is nothing a user can act on — keep the UI
-      // quiet, settle the "checking" state, and leave a note in the log.
-      console.warn(
-        'Automatic update check failed:',
-        error instanceof Error ? error.message : error
-      );
-      dispatch({ type: UPDATES_NEW_VERSION_NOT_AVAILABLE });
-    });
-  }
+  // Deliberately not awaited: the rest of the app setup must not wait on
+  // GitHub, especially while failed attempts back off and retry.
+  void runAutomaticUpdateCheck();
+
+  // A sleeping machine pauses the timer, so resume and focus also run a
+  // check when one is due.
+  powerMonitor.on('resume', runAutomaticUpdateCheckIfDue);
+  app.on('browser-window-focus', runAutomaticUpdateCheckIfDue);
+
+  // A check skipped while the setting was off still counts as an attempt, so
+  // turning the setting on starts a check instead of waiting up to 24 h.
+  listen(ABOUT_DIALOG_TOGGLE_UPDATE_ON_START, (action) => {
+    if (action.payload) {
+      void runAutomaticUpdateCheck();
+    }
+  });
 
   listen(UPDATES_CHECK_FOR_UPDATES_REQUESTED, async () => {
     try {

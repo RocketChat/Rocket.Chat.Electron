@@ -59,11 +59,12 @@ export const NavRow = ({
       tabIndex={isSelected ? 0 : -1}
       display='flex'
       alignItems='center'
+      gap='x8'
       paddingBlock='x6'
       paddingInline='x8'
       marginInline='neg-x4'
       marginBlockEnd='x2'
-      borderRadius='x4'
+      borderRadius='medium'
       className={FILTER_ROW_CLASS}
       title={label}
       style={{
@@ -73,9 +74,7 @@ export const NavRow = ({
       onClick={onSelect}
       onKeyDown={handleKeyDown}
     >
-      {icon && (
-        <Icon name={icon} size='x16' color='default' marginInlineEnd='x8' />
-      )}
+      {icon && <Icon name={icon} size='x16' color='default' />}
       <Box flexGrow={1} style={{ minWidth: 0 }}>
         <Box
           fontScale={isSelected ? 'p2b' : 'p2'}

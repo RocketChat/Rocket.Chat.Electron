@@ -17,6 +17,12 @@
     "copyImage": "Kép másolása"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Újraindítás szükséges",
+      "message": "A Rocket.Chat újraindítása szükséges az ablak átlátszóságának módosításához. Újraindítja most? Megszakítás esetén visszaáll a korábbi beállítás.",
+      "restartNow": "Újraindítás most",
+      "cancel": "Mégse"
+    },
     "about": {
       "title": "A {{- appName}} névjegye",
       "version": "Verzió: <1>{{-version}}</1>",
@@ -29,7 +35,8 @@
         "label": "Frissítési csatorna",
         "latest": "Stabil",
         "beta": "Béta",
-        "alpha": "Alfa (kísérleti)"
+        "alpha": "Alfa (kísérleti)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -40,7 +47,8 @@
     },
     "addServerError": {
       "title": "Érvénytelen kiszolgáló",
-      "message": "A(z) „{{- host}}” kiszolgálót nem sikerült ellenőrizni, ezért nem lett hozzáadva."
+      "message": "A(z) „{{- host}}” kiszolgálót nem sikerült ellenőrizni, ezért nem lett hozzáadva.",
+      "unreachableMessage": "A(z) „{{- host}}” kiszolgálót nem sikerült ellenőrizni. A munkaterület továbbra is szerepel a listában."
     },
     "certificateError": {
       "title": "Tanúsítványhiba",
@@ -173,6 +181,7 @@
       "pdf": "PDF megjelenítő",
       "markdown": "Markdown megjelenítő"
     },
+    "windowTitle": "Dokumentum",
     "back": "Vissza"
   },
   "downloads": {
@@ -205,6 +214,7 @@
       }
     },
     "item": {
+      "retryFailed": "Nyissa meg az eredeti üzenetet, és töltse le újra a fájlt.",
       "cancel": "Mégse",
       "copyLink": "Hivatkozás másolása",
       "errored": "Letöltés megszakítva",
@@ -242,6 +252,7 @@
     "developer": "Fejlesztő",
     "sections": {
       "logging": "Naplózás",
+      "experimental": "Kísérleti",
       "uiPreview": "Webes felület előnézete"
     },
     "options": {
@@ -344,6 +355,20 @@
         "title": "Részletes Outlook naptár naplózás",
         "description": "Részletes Exchange/NTLM hibakeresési naplók engedélyezése az Outlook naptár integrációs problémáinak elhárításához."
       },
+      "pullRequestUpdates": {
+        "title": "Frissítések pull requestekből",
+        "description": "Frissítsd ezt az alkalmazást egy Desktop pull request buildjére, és válts pull requestek és kiadások között kézi telepítés nélkül. Egy váltás régebbi verziót is telepíthet, és egy régebbi verzió nem mindig tudja olvasni egy újabb verzió adatait. Csak pull requestek tesztelésére használd.",
+        "unavailable": "Nem érhető el: ez az alkalmazás nem tudja frissíteni önmagát, vagy egy rendszergazda kezeli a frissítéseit.",
+        "placeholder": "Pull request száma, például 3700",
+        "add": "Hozzáadás",
+        "reading": "A pull request beolvasása…",
+        "noBuild": "Ehhez a platformhoz még nincs build.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, készült: {{- date}}",
+        "switch": "Váltás erre a buildre",
+        "current": "Jelenlegi frissítési csatorna",
+        "remove": "Eltávolítás a listából"
+      },
       "uiPreview": {
         "title": "Webes felület buildjének betöltése",
         "description": "A Rocket.Chat webes kliens egy buildjét futtatja a munkaterület saját felülete helyett, a munkamenet megtartásával. Add hozzá a „develop” szót vagy egy Rocket.Chat PR-számot (mindkettő a ghcr.io-ról töltődik le), illetve egy kiszolgált csomag URL-jét, majd alkalmazd egy munkaterületre. Egy elem frissítése újabb buildet keres, és újratölti az azt használó munkaterületeket.",
@@ -427,6 +452,7 @@
     "showOnUnreadMessage": "Megjelenítés olvasatlan üzeneteknél",
     "showServerList": "Kiszolgálólista",
     "showTrayIcon": "Tálcaikon",
+    "enableContextMenu": "Helyi menü",
     "toggleDevTools": "&Fejlesztői eszközök ki- és bekapcsolása",
     "openConfigFolder": "&Beállítások mappa megnyitása",
     "openLogViewer": "&Naplómegjelenítő megnyitása",
@@ -453,7 +479,17 @@
   "loadingError": {
     "title": "Kiszolgáló betöltése sikertelen",
     "announcement": "Houston, baj van!",
-    "reload": "Újratöltés"
+    "reload": "Újratöltés",
+    "cause": {
+      "loadFailed": "A munkaterület nem töltődött be ({{error}}).",
+      "unresponsive": "A munkaterület oldala nem válaszol.",
+      "stuck": "A munkaterület oldala nem töltődött be teljesen: {{reason}}.",
+      "rendererGone": "A munkaterület oldala váratlanul bezárult ({{reason}})."
+    },
+    "copyDetails": "Hiba részleteinek másolása",
+    "copied": "Másolva",
+    "showDetails": "Részletek megjelenítése",
+    "hideDetails": "Részletek elrejtése"
   },
   "videoCall": {
     "loading": {
@@ -550,7 +586,12 @@
       "failed": "Sikertelen",
       "dismiss": "Bezárás"
     },
-    "uiPreview": "Felület előnézete: {{- label}}"
+    "uiPreview": "Felület előnézete: {{- label}}",
+    "zoom": {
+      "label": "Nagyítás: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Visszaállítás"
+    }
   },
   "touchBar": {
     "formatting": "Formázás",
@@ -749,7 +790,21 @@
     },
     "expiration": {
       "label": "Lejárat:",
-      "expiresOn": "Lejár ekkor: {{date}}"
-    }
+      "expiresOn": "Lejár ekkor: {{date}}",
+      "today": "Ma lejár",
+      "inDays_one": "{{count}} nap múlva lejár",
+      "inDays_other": "{{count}} nap múlva lejár",
+      "expired": "Lejárt"
+    },
+    "supportedLabel": "Támogatott:",
+    "timestampLabel": "Időbélyeg:",
+    "exceptionsLabel": "Kivételek:",
+    "exceptionVersionsLabel": "Kivételverziók:",
+    "exceptionExpires": "Lejár: {{date}}",
+    "moreExceptions": "... és még {{count}}",
+    "noExceptions": "Nincsenek beállított verziókivételek"
+  },
+  "notifications": {
+    "reply": "Válasz"
   }
 }

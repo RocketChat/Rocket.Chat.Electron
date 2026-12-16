@@ -24,15 +24,22 @@ import {
   telephonyGlobalShortcutRegistrationStatus,
   telephonyPreferredServer,
 } from '../telephony/reducers';
+import {
+  MENU_BAR_TOGGLE_IS_DEVELOPER_MODE_ENABLED_CLICKED,
+  SETTINGS_SET_IS_DEVELOPER_MODE_ENABLED_CHANGED,
+} from '../ui/actions';
 import { availableBrowsers } from '../ui/reducers/availableBrowsers';
 import { currentView } from '../ui/reducers/currentView';
 import { dialogs } from '../ui/reducers/dialogs';
 import { e2ePdfPreviewSizeLimit } from '../ui/reducers/e2ePdfPreviewSizeLimit';
 import { hasHideOnTrayNotificationShown } from '../ui/reducers/hasHideOnTrayNotificationShown';
 import { isAddNewServersEnabled } from '../ui/reducers/isAddNewServersEnabled';
+import { isContextMenuEnabled } from '../ui/reducers/isContextMenuEnabled';
+import { isContextMenuEnabledOverride } from '../ui/reducers/isContextMenuEnabledOverride';
 import { isDebugLoggingEnabled } from '../ui/reducers/isDebugLoggingEnabled';
 import { isDetailedEventsLoggingEnabled } from '../ui/reducers/isDetailedEventsLoggingEnabled';
 import { isDeveloperModeEnabled } from '../ui/reducers/isDeveloperModeEnabled';
+import { isDeveloperModeEnabledOverride } from '../ui/reducers/isDeveloperModeEnabledOverride';
 import { isDownloadsPercentageEnabled } from '../ui/reducers/isDownloadsPercentageEnabled';
 import { isDownloadsWindowOpen } from '../ui/reducers/isDownloadsWindowOpen';
 import { isFlashFrameEnabled } from '../ui/reducers/isFlashFrameEnabled';
@@ -65,15 +72,19 @@ import { selectedBrowser } from '../ui/reducers/selectedBrowser';
 import { uiPreviewHistory } from '../ui/reducers/uiPreviewHistory';
 import { userThemePreference } from '../ui/reducers/userThemePreference';
 import { videoCallWindowState } from '../ui/reducers/videoCallWindowState';
+import { zoomLevels } from '../ui/reducers/zoomLevels';
 import {
   doCheckForUpdatesOnStartup,
   isCheckingForUpdates,
   isEachUpdatesSettingConfigurable,
+  isPullRequestUpdatesEnabled,
   isUpdatePanelOpen,
   isUpdatingAllowed,
   isUpdatingEnabled,
   newUpdateVersion,
   skippedUpdateVersion,
+  trackedPullRequests,
+  pullRequestBuildLeft,
   updateCheckStatus,
   updateDownloadProgress,
   updateDownloadStatus,
@@ -82,7 +93,7 @@ import {
   updateStore,
 } from '../updates/reducers';
 
-export const rootReducer = combineReducers({
+const combinedReducer = combineReducers({
   allowedJitsiServers,
   allowInsecureOutlookConnections,
   outlookCalendarSyncInterval,
@@ -106,6 +117,8 @@ export const rootReducer = combineReducers({
   isTrayIconEnabled,
   isTrayIconUnreadCounterEnabled,
   isMenuBarUnreadCountEnabled,
+  isContextMenuEnabled,
+  isContextMenuEnabledOverride,
   isMinimizeOnCloseEnabled,
   isUpdatePanelOpen,
   isUpdatingAllowed,
@@ -140,11 +153,15 @@ export const rootReducer = combineReducers({
   videoCallWindowState,
   isVideoCallWindowPersistenceEnabled,
   isDeveloperModeEnabled,
+  isDeveloperModeEnabledOverride,
   isDebugLoggingEnabled,
   e2ePdfPreviewSizeLimit,
   isDetailedEventsLoggingEnabled,
   isVerboseOutlookLoggingEnabled,
   updateChannel,
+  isPullRequestUpdatesEnabled,
+  trackedPullRequests,
+  pullRequestBuildLeft,
   updateStore,
   screenCaptureFallbackForced,
   isVideoCallDevtoolsAutoOpenEnabled,
@@ -158,6 +175,15 @@ export const rootReducer = combineReducers({
   telephonyGlobalShortcutRegistrationStatus,
   isTelephonyEnabled,
   isNotificationQuickReplyEnabled,
+  zoomLevels,
 });
 
-export type RootState = ReturnType<typeof rootReducer>;
+export type RootState = ReturnType<typeof combinedReducer>;
+
+// While an admin locks Developer Mode, no user toggle changes the saved choice.
+export const rootReducer: typeof combinedReducer = (state, action) =>
+  typeof state?.isDeveloperModeEnabledOverride === 'boolean' &&
+  (action.type === MENU_BAR_TOGGLE_IS_DEVELOPER_MODE_ENABLED_CLICKED ||
+    action.type === SETTINGS_SET_IS_DEVELOPER_MODE_ENABLED_CHANGED)
+    ? (state as RootState)
+    : combinedReducer(state, action);

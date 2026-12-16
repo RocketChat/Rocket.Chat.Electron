@@ -76,6 +76,12 @@ const selectPersistableValuesB = createStructuredSelector({
     isVideoCallScreenCaptureFallbackEnabled,
   }: RootState) => isVideoCallScreenCaptureFallbackEnabled,
   updateChannel: ({ updateChannel }: RootState) => updateChannel,
+  isPullRequestUpdatesEnabled: ({ isPullRequestUpdatesEnabled }: RootState) =>
+    isPullRequestUpdatesEnabled,
+  trackedPullRequests: ({ trackedPullRequests }: RootState) =>
+    trackedPullRequests,
+  pullRequestBuildLeft: ({ pullRequestBuildLeft }: RootState) =>
+    pullRequestBuildLeft,
   userThemePreference: ({ userThemePreference }: RootState) =>
     userThemePreference,
   outlookCalendarSyncInterval: ({ outlookCalendarSyncInterval }: RootState) =>
@@ -113,6 +119,8 @@ const selectPersistableValuesB = createStructuredSelector({
   isMenuBarUnreadCountEnabled: ({ isMenuBarUnreadCountEnabled }: RootState) =>
     isMenuBarUnreadCountEnabled,
   uiPreviewHistory: ({ uiPreviewHistory }: RootState) => uiPreviewHistory,
+  isContextMenuEnabled: ({ isContextMenuEnabled }: RootState) =>
+    isContextMenuEnabled,
 });
 
 export const selectPersistableValues = createSelector(

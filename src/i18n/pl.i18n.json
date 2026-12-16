@@ -15,6 +15,12 @@
     "saveImageAs": "Zapisz obraz jako..."
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Wymagane ponowne uruchomienie",
+      "message": "Aby zmienić przezroczystość okna, należy ponownie uruchomić Rocket.Chat. Uruchomić ponownie teraz? Anulowanie przywróci poprzednie ustawienie.",
+      "restartNow": "Uruchom ponownie teraz",
+      "cancel": "Anuluj"
+    },
     "about": {
       "title": "O {{- appName}}",
       "version": "Wersja: <1>{{-version}}</1>",
@@ -27,7 +33,8 @@
         "label": "Kanał aktualizacji",
         "latest": "Stabilny",
         "beta": "Beta",
-        "alpha": "Alfa (Eksperymentalny)"
+        "alpha": "Alfa (Eksperymentalny)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -38,7 +45,8 @@
     },
     "addServerError": {
       "title": "Niepoprawny host",
-      "message": "Serwer \"{{- host}}\" nie mógł być zweryfikowany, więc nie został dodany."
+      "message": "Serwer \"{{- host}}\" nie mógł być zweryfikowany, więc nie został dodany.",
+      "unreachableMessage": "Serwer \"{{- host}}\" nie mógł być zweryfikowany. Przestrzeń robocza nadal jest na liście."
     },
     "certificateError": {
       "title": "Błąd certyfikatu",
@@ -122,9 +130,13 @@
       "pdf": "Przeglądarka PDF",
       "markdown": "Przeglądarka Markdown"
     },
+    "windowTitle": "Dokument",
     "back": "Wstecz"
   },
   "downloads": {
+    "item": {
+      "retryFailed": "Otwórz oryginalną wiadomość i pobierz plik ponownie."
+    },
     "empty": {
       "title": "Brak pobrań",
       "subtitle": "Pobrane pliki pojawią się tutaj."
@@ -173,6 +185,20 @@
         "light": "Jasny",
         "dark": "Ciemny"
       },
+      "pullRequestUpdates": {
+        "title": "Aktualizacje z pull requestów",
+        "description": "Aktualizuje tę aplikację do kompilacji pull requesta aplikacji Desktop i pozwala przełączać się między pull requestami a wydaniami bez ręcznej instalacji. Przełączenie może zainstalować starszą wersję, a starsza wersja może nie odczytać danych nowszej. Używaj tego tylko do testowania pull requestów.",
+        "unavailable": "Niedostępne: ta aplikacja nie może sama się aktualizować lub jej aktualizacjami zarządza administrator.",
+        "placeholder": "Numer pull requesta, na przykład 3700",
+        "add": "Dodaj",
+        "reading": "Odczytywanie pull requesta…",
+        "noBuild": "Brak jeszcze kompilacji dla tej platformy.",
+        "build": "Kompilacja {{- version}}",
+        "buildAt": "Kompilacja {{- version}}, zbudowano {{- date}}",
+        "switch": "Przełącz na tę kompilację",
+        "current": "Bieżący kanał aktualizacji",
+        "remove": "Usuń z listy"
+      },
       "uiPreview": {
         "title": "Wczytaj kompilację interfejsu webowego",
         "description": "Uruchamia kompilację klienta webowego Rocket.Chat zamiast własnego interfejsu przestrzeni roboczej, zachowując Twoją sesję. Dodaj „develop” lub numer PR Rocket.Chat (oba pobierane z ghcr.io) albo adres URL udostępnianego pakietu, a następnie zastosuj go w przestrzeni roboczej. Odświeżenie pozycji sprawdza, czy jest nowsza kompilacja, i przeładowuje przestrzenie robocze, które jej używają.",
@@ -203,6 +229,7 @@
       }
     },
     "sections": {
+      "experimental": "Eksperymentalne",
       "uiPreview": "Podgląd interfejsu webowego"
     }
   },
@@ -254,6 +281,7 @@
     "showOnUnreadMessage": "Pokaż nieprzeczytane wiadomości",
     "showServerList": "Lista serwerów",
     "showTrayIcon": "Ikona zasobnika",
+    "enableContextMenu": "Menu kontekstowe",
     "toggleDevTools": "Przełącz &Narzędzia deweloperskie",
     "undo": "&Cofnij",
     "unhide": "Pokaż wszystko",
@@ -275,7 +303,17 @@
   "loadingError": {
     "title": "Błąd ładowania serwera",
     "announcement": "Hjuston, mamy problem",
-    "reload": "Przeładuj"
+    "reload": "Przeładuj",
+    "cause": {
+      "loadFailed": "Obszar roboczy nie został załadowany ({{error}}).",
+      "unresponsive": "Strona obszaru roboczego przestała odpowiadać.",
+      "stuck": "Strona obszaru roboczego nie załadowała się do końca: {{reason}}.",
+      "rendererGone": "Strona obszaru roboczego została nieoczekiwanie zamknięta ({{reason}})."
+    },
+    "copyDetails": "Kopiuj szczegóły błędu",
+    "copied": "Skopiowano",
+    "showDetails": "Pokaż szczegóły",
+    "hideDetails": "Ukryj szczegóły"
   },
   "videoCall": {
     "loading": {
@@ -310,6 +348,8 @@
     "workspaces": "Przestrzenie robocze",
     "addWorkspace": "Dodaj przestrzeń roboczą",
     "unreadMessage_one": "{{- count}} wiadomość",
+    "unreadMessage_few": "{{- count}} wiadomości",
+    "unreadMessage_many": "{{- count}} wiadomości",
     "unreadMessage_other": "{{- count}} wiadomości",
     "unreadMessages": "Nieprzeczytane wiadomości",
     "meatballMenu": "Menu aplikacji",
@@ -343,7 +383,12 @@
       "failed": "Nie udało się",
       "dismiss": "Zamknij"
     },
-    "uiPreview": "Podgląd interfejsu: {{- label}}"
+    "uiPreview": "Podgląd interfejsu: {{- label}}",
+    "zoom": {
+      "label": "Powiększenie: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Resetuj"
+    }
   },
   "touchBar": {
     "formatting": "Formatowanie",
@@ -419,7 +464,23 @@
     },
     "expiration": {
       "label": "Wygaśnięcie:",
-      "expiresOn": "Wygasa {{date}}"
-    }
+      "expiresOn": "Wygasa {{date}}",
+      "today": "Wygasa dzisiaj",
+      "inDays_one": "Wygasa za {{count}} dzień",
+      "inDays_few": "Wygasa za {{count}} dni",
+      "inDays_many": "Wygasa za {{count}} dni",
+      "inDays_other": "Wygasa za {{count}} dnia",
+      "expired": "Wygasło"
+    },
+    "supportedLabel": "Obsługiwana:",
+    "timestampLabel": "Znacznik czasu:",
+    "exceptionsLabel": "Wyjątki:",
+    "exceptionVersionsLabel": "Wersje objęte wyjątkiem:",
+    "exceptionExpires": "Wygasa: {{date}}",
+    "moreExceptions": "... i {{count}} więcej",
+    "noExceptions": "Nie skonfigurowano wyjątków wersji"
+  },
+  "notifications": {
+    "reply": "Odpowiedz"
   }
 }

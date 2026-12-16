@@ -1,11 +1,11 @@
 import fs from 'fs';
 import path from 'path';
 
-import type { Certificate } from 'electron';
 import { app } from 'electron';
 import i18next from 'i18next';
 
 import { loggers } from '../logging/scopes';
+import { decodeUrlUserInfo } from '../servers/common';
 import { request, select, dispatch } from '../store';
 import {
   AskForCertificateTrustResponse,
@@ -21,6 +21,7 @@ import {
   CERTIFICATES_LOADED,
   EXTERNAL_PROTOCOL_PERMISSION_UPDATED,
 } from './actions';
+import { serializeCertificate } from './serializeCertificate';
 
 const t = i18next.t.bind(i18next);
 
@@ -39,11 +40,10 @@ const loadUserTrustedCertificates = async (): Promise<
   }
 };
 
-export const serializeCertificate = (certificate: Certificate): string =>
-  `${certificate.issuerName}\n${certificate.data.toString()}`;
+export { serializeCertificate };
 
 const queuedTrustRequests = new Map<
-  Certificate['fingerprint'],
+  string,
   Array<(isTrusted: boolean) => void>
 >();
 
@@ -92,12 +92,13 @@ export const setupNavigation = async (): Promise<void> => {
         return;
       }
 
-      if (queuedTrustRequests.has(certificate.fingerprint)) {
-        queuedTrustRequests.get(certificate.fingerprint)?.push(callback);
+      const queueKey = `${host}|${certificate.fingerprint}`;
+      if (queuedTrustRequests.has(queueKey)) {
+        queuedTrustRequests.get(queueKey)?.push(callback);
         return;
       }
 
-      queuedTrustRequests.set(certificate.fingerprint, [callback]);
+      queuedTrustRequests.set(queueKey, [callback]);
 
       let detail = `URL: ${requestedUrl}\nError: ${error}`;
       if (trustedCertificates[host]) {
@@ -112,11 +113,11 @@ export const setupNavigation = async (): Promise<void> => {
       const isTrustedByUser = response;
 
       queuedTrustRequests
-        .get(certificate.fingerprint)
+        .get(queueKey)
         ?.forEach((cb) =>
           cb(isTrustedByUser === AskForCertificateTrustResponse.YES)
         );
-      queuedTrustRequests.delete(certificate.fingerprint);
+      queuedTrustRequests.delete(queueKey);
 
       trustedCertificates = select(
         ({ trustedCertificates }) => trustedCertificates
@@ -179,22 +180,31 @@ export const setupNavigation = async (): Promise<void> => {
       event,
       _webContents,
       authenticationResponseDetails,
-      _authInfo,
+      authInfo,
       callback
     ) => {
       event.preventDefault();
 
+      // A proxy never receives the credentials of a server, even on the same origin.
+      if (authInfo.isProxy) {
+        callback();
+        return;
+      }
+
       const servers = select(({ servers }) => servers);
 
-      for (const server of servers) {
-        const { host: serverHost, username, password } = new URL(server.url);
-        const requestHost = new URL(authenticationResponseDetails.url).host;
+      // Origin, not host: an http:// challenge on the same host must never
+      // receive the password of an https:// server.
+      const requestOrigin = new URL(authenticationResponseDetails.url).origin;
 
-        if (serverHost !== requestHost || !username) {
+      for (const server of servers) {
+        const { origin, username, password } = new URL(server.url);
+
+        if (origin !== requestOrigin || !username) {
           continue;
         }
 
-        callback(username, password);
+        callback(decodeUrlUserInfo(username), decodeUrlUserInfo(password));
         return;
       }
 

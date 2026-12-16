@@ -17,6 +17,12 @@
     "copyImage": "Kopiera bilden"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Omstart krävs",
+      "message": "Rocket.Chat måste startas om för att ändra fönstrets genomskinlighet. Starta om nu? Om du avbryter återställs din tidigare inställning.",
+      "restartNow": "Starta om nu",
+      "cancel": "Avbryt"
+    },
     "about": {
       "title": "Om {{- appName}}",
       "version": "Version: <1>{{-version}}</1>",
@@ -29,7 +35,8 @@
         "label": "Uppdatera Kanal",
         "latest": "Stabil",
         "beta": "Beta",
-        "alpha": "Alpha (experimentell)"
+        "alpha": "Alpha (experimentell)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -40,7 +47,8 @@
     },
     "addServerError": {
       "title": "Ogiltigt servernamn",
-      "message": "Servern \"{{- host}}\" kunde inte valideras och lades därför inte till."
+      "message": "Servern \"{{- host}}\" kunde inte valideras och lades därför inte till.",
+      "unreachableMessage": "Servern \"{{- host}}\" kunde inte valideras. Arbetsytan finns kvar i din lista."
     },
     "certificateError": {
       "title": "Certifikatsfel",
@@ -173,6 +181,7 @@
       "pdf": "PDF-visare",
       "markdown": "Markdown-visare"
     },
+    "windowTitle": "Dokument",
     "back": "Tillbaka"
   },
   "downloads": {
@@ -205,6 +214,7 @@
       }
     },
     "item": {
+      "retryFailed": "Öppna det ursprungliga meddelandet och ladda ner filen igen.",
       "cancel": "Avbryt",
       "copyLink": "Kopiera länk",
       "errored": "Nedladdning avbruten",
@@ -335,6 +345,20 @@
         "light": "Ljus",
         "dark": "Mörk"
       },
+      "pullRequestUpdates": {
+        "title": "Uppdateringar från pull requests",
+        "description": "Uppdatera appen till bygget från en pull request för Desktop, och växla mellan pull requests och releaser utan att installera för hand. Ett byte kan installera en äldre version, och en äldre version kanske inte kan läsa data från en nyare. Använd detta endast för att testa pull requests.",
+        "unavailable": "Inte tillgängligt: appen kan inte uppdatera sig själv, eller så hanterar en administratör dess uppdateringar.",
+        "placeholder": "Pull request-nummer, till exempel 3700",
+        "add": "Lägg till",
+        "reading": "Läser pull requesten…",
+        "noBuild": "Inget bygge för den här plattformen ännu.",
+        "build": "Bygge {{- version}}",
+        "buildAt": "Bygge {{- version}}, byggt {{- date}}",
+        "switch": "Byt till det här bygget",
+        "current": "Aktuell uppdateringskanal",
+        "remove": "Ta bort från listan"
+      },
       "uiPreview": {
         "title": "Läs in ett bygge av webbgränssnittet",
         "description": "Kör ett bygge av Rocket.Chats webbklient i stället för arbetsytans eget gränssnitt och behåller din session. Lägg till ”develop” eller ett PR-nummer från Rocket.Chat (båda hämtas från ghcr.io), eller URL:en till ett serverat paket, och tillämpa det sedan på en arbetsyta. Att uppdatera en post söker efter ett nyare bygge och läser in arbetsytorna som använder det på nytt.",
@@ -365,6 +389,7 @@
       }
     },
     "sections": {
+      "experimental": "Experimentellt",
       "uiPreview": "Förhandsvisning av webbgränssnitt"
     }
   },
@@ -421,6 +446,7 @@
     "showOnUnreadMessage": "Visa vid olästa meddelanden",
     "showServerList": "Serverlista",
     "showTrayIcon": "Ikon för brickan",
+    "enableContextMenu": "Snabbmeny",
     "toggleDevTools": "Toggle &DevTools",
     "openConfigFolder": "Öppna mappen &Konfiguration",
     "videoCallDevTools": "Öppna videosamtal &DevTools",
@@ -446,7 +472,17 @@
   "loadingError": {
     "title": "Servern kunde inte laddas",
     "announcement": "Houston, vi har ett problem",
-    "reload": "Ladda om"
+    "reload": "Ladda om",
+    "cause": {
+      "loadFailed": "Arbetsytan laddades inte ({{error}}).",
+      "unresponsive": "Arbetsytans sida slutade svara.",
+      "stuck": "Arbetsytans sida laddades inte klart: {{reason}}.",
+      "rendererGone": "Arbetsytans sida stängdes oväntat ({{reason}})."
+    },
+    "copyDetails": "Kopiera felinformation",
+    "copied": "Kopierad",
+    "showDetails": "Visa detaljer",
+    "hideDetails": "Dölj detaljer"
   },
   "videoCall": {
     "loading": {
@@ -543,7 +579,12 @@
       "failed": "Misslyckades",
       "dismiss": "Stäng"
     },
-    "uiPreview": "Förhandsvisning av gränssnitt: {{- label}}"
+    "uiPreview": "Förhandsvisning av gränssnitt: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Återställ"
+    }
   },
   "touchBar": {
     "formatting": "Formatering",
@@ -619,7 +660,21 @@
     },
     "expiration": {
       "label": "Utgångsdatum:",
-      "expiresOn": "Upphör {{date}}"
-    }
+      "expiresOn": "Upphör {{date}}",
+      "today": "Upphör i dag",
+      "inDays_one": "Upphör om {{count}} dag",
+      "inDays_other": "Upphör om {{count}} dagar",
+      "expired": "Har upphört"
+    },
+    "supportedLabel": "Stöds:",
+    "timestampLabel": "Tidsstämpel:",
+    "exceptionsLabel": "Undantag:",
+    "exceptionVersionsLabel": "Undantagsversioner:",
+    "exceptionExpires": "Upphör: {{date}}",
+    "moreExceptions": "... och {{count}} till",
+    "noExceptions": "Inga versionsundantag har konfigurerats"
+  },
+  "notifications": {
+    "reply": "Svara"
   }
 }

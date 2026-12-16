@@ -15,13 +15,22 @@
     "saveImageAs": "Görseli farklı kaydet..."
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Yeniden başlatma gerekli",
+      "message": "Pencere saydamlığını değiştirmek için Rocket.Chat'in yeniden başlatılması gerekiyor. Şimdi yeniden başlatılsın mı? İptal ederseniz önceki ayarınız geri yüklenir.",
+      "restartNow": "Şimdi yeniden başlat",
+      "cancel": "İptal"
+    },
     "about": {
       "title": "Hakkında {{- appName}}",
       "version": "Versiyon: <1>{{-version}}</1>",
       "checkUpdates": "Güncellemeleri kontrol et",
       "checkUpdatesOnStart": "Başlangıçta güncellemeleri kontrol et",
       "noUpdatesAvailable": "Kullanıclabilir güncelleme yok.",
-      "copyright": "Telif hakkı {{copyright}}"
+      "copyright": "Telif hakkı {{copyright}}",
+      "updateChannel": {
+        "pullRequest": "Pull request #{{pr}}"
+      }
     },
     "addServer": {
       "title": "Sunucu ekle",
@@ -31,7 +40,8 @@
     },
     "addServerError": {
       "title": "Geçersiz host adresi",
-      "message": "The host \"{{- host}}\" doğrulanamadı yani eklenmedi."
+      "message": "The host \"{{- host}}\" doğrulanamadı yani eklenmedi.",
+      "unreachableMessage": "\"{{- host}}\" sunucusu doğrulanamadı. Çalışma alanı listenizde kalmaya devam ediyor."
     },
     "certificateError": {
       "title": "Sertifika hatası",
@@ -110,9 +120,13 @@
       "pdf": "PDF Görüntüleyici",
       "markdown": "Markdown Görüntüleyici"
     },
+    "windowTitle": "Belge",
     "back": "Geri"
   },
   "downloads": {
+    "item": {
+      "retryFailed": "Özgün mesajı açıp dosyayı yeniden indirin."
+    },
     "empty": {
       "title": "Henüz indirme yok",
       "subtitle": "İndirdiğiniz dosyalar burada görünecek."
@@ -161,6 +175,20 @@
         "light": "Açık",
         "dark": "Koyu"
       },
+      "pullRequestUpdates": {
+        "title": "Pull request'lerden güncellemeler",
+        "description": "Bu uygulamayı bir Desktop pull request'inin derlemesine güncelleyin ve elle kurulum yapmadan pull request'ler ile sürümler arasında geçiş yapın. Bir geçiş daha eski bir sürümü kurabilir ve daha eski bir sürüm daha yeni bir sürümün verilerini okuyamayabilir. Yalnızca pull request'leri test etmek için kullanın.",
+        "unavailable": "Kullanılamıyor: bu uygulama kendini güncelleyemiyor veya güncellemelerini bir yönetici yönetiyor.",
+        "placeholder": "Pull request numarası, örneğin 3700",
+        "add": "Ekle",
+        "reading": "Pull request okunuyor…",
+        "noBuild": "Bu platform için henüz derleme yok.",
+        "build": "Derleme {{- version}}",
+        "buildAt": "Derleme {{- version}}, derlenme: {{- date}}",
+        "switch": "Bu derlemeye geç",
+        "current": "Geçerli güncelleme kanalı",
+        "remove": "Listeden kaldır"
+      },
       "uiPreview": {
         "title": "Bir web arayüzü derlemesi yükle",
         "description": "Oturumunuzu koruyarak bir çalışma alanının kendi arayüzü yerine Rocket.Chat web istemcisinin bir derlemesini çalıştırır. \"develop\" değerini, bir Rocket.Chat PR numarasını (ikisi de ghcr.io üzerinden çekilir) veya sunulan bir paketin URL adresini ekleyin, ardından bir çalışma alanına uygulayın. Bir girişi yenilemek daha yeni bir derleme arar ve onu kullanan çalışma alanlarını yeniden yükler.",
@@ -191,6 +219,7 @@
       }
     },
     "sections": {
+      "experimental": "Deneysel",
       "uiPreview": "Web arayüzü önizlemesi"
     }
   },
@@ -239,6 +268,7 @@
     "showOnUnreadMessage": "Okunmamış mesajlarda göster",
     "showServerList": "Sunucu listesi",
     "showTrayIcon": "Görev çubuğu ikonu",
+    "enableContextMenu": "Sağ tık menüsü",
     "toggleDevTools": "&DevTools aç",
     "undo": "&Geri al",
     "viewMenu": "&Görünüm",
@@ -259,7 +289,17 @@
   "loadingError": {
     "title": "Sunucu yüklenirken hata oluştu",
     "announcement": "Houston, bir sorunumuz var",
-    "reload": "Yeniden yükle"
+    "reload": "Yeniden yükle",
+    "cause": {
+      "loadFailed": "Çalışma alanı yüklenmedi ({{error}}).",
+      "unresponsive": "Çalışma alanı sayfası yanıt vermeyi durdurdu.",
+      "stuck": "Çalışma alanı sayfasının yüklenmesi tamamlanmadı: {{reason}}.",
+      "rendererGone": "Çalışma alanı sayfası beklenmedik şekilde kapandı ({{reason}})."
+    },
+    "copyDetails": "Hata ayrıntılarını kopyala",
+    "copied": "Kopyalandı",
+    "showDetails": "Ayrıntıları göster",
+    "hideDetails": "Ayrıntıları gizle"
   },
   "videoCall": {
     "loading": {
@@ -327,7 +367,12 @@
       "failed": "Başarısız",
       "dismiss": "Kapat"
     },
-    "uiPreview": "Arayüz önizlemesi: {{- label}}"
+    "uiPreview": "Arayüz önizlemesi: {{- label}}",
+    "zoom": {
+      "label": "Yakınlaştırma: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Sıfırla"
+    }
   },
   "touchBar": {
     "formatting": "Bçimlendiriliyor",
@@ -397,7 +442,21 @@
     },
     "expiration": {
       "label": "Son Kullanma:",
-      "expiresOn": "{{date}} tarihinde sona eriyor"
-    }
+      "expiresOn": "{{date}} tarihinde sona eriyor",
+      "today": "Bugün sona eriyor",
+      "inDays_one": "{{count}} gün içinde sona eriyor",
+      "inDays_other": "{{count}} gün içinde sona eriyor",
+      "expired": "Süresi doldu"
+    },
+    "supportedLabel": "Destekleniyor:",
+    "timestampLabel": "Zaman damgası:",
+    "exceptionsLabel": "İstisnalar:",
+    "exceptionVersionsLabel": "İstisna sürümleri:",
+    "exceptionExpires": "Sona erme: {{date}}",
+    "moreExceptions": "... ve {{count}} tane daha",
+    "noExceptions": "Yapılandırılmış sürüm istisnası yok"
+  },
+  "notifications": {
+    "reply": "Yanıtla"
   }
 }

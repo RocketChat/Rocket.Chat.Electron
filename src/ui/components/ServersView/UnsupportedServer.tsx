@@ -70,7 +70,7 @@ const UnsupportedServer = ({
               {t('unsupportedServer.announcement')}
             </StatesSubtitle>
             <StatesActions>
-              <Button secondary onClick={handleMoreInfoButtonClick}>
+              <Button variant='secondary' onClick={handleMoreInfoButtonClick}>
                 {t('unsupportedServer.moreInformation')}
               </Button>
               <Button onClick={handleCheckAgainButtonClick}>

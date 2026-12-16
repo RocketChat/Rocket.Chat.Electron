@@ -36,11 +36,20 @@ describe('userPresence/main setupPowerMonitor', () => {
   it('registers power monitor listeners and idle-state handler', async () => {
     expect(powerListeners.has('suspend')).toBe(true);
     expect(powerListeners.has('lock-screen')).toBe(true);
+    expect(powerListeners.has('resume')).toBe(true);
+    expect(powerListeners.has('unlock-screen')).toBe(true);
     expect(handlers.has('power-monitor/get-system-idle-state')).toBe(true);
 
     powerListeners.get('suspend')?.();
     powerListeners.get('lock-screen')?.();
-    expect(dispatch).toHaveBeenCalledTimes(2);
+    powerListeners.get('resume')?.();
+    powerListeners.get('unlock-screen')?.();
+    expect(dispatch.mock.calls.map(([action]) => action.type)).toEqual([
+      'system/suspending',
+      'system/locking-screen',
+      'system/resuming',
+      'system/unlocking-screen',
+    ]);
 
     const state = await handlers.get('power-monitor/get-system-idle-state')?.(
       {},

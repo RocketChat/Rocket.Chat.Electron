@@ -2,7 +2,7 @@ import type { MenuItemConstructorOptions } from 'electron';
 
 import { DOWNLOADS_SIMULATION_REQUESTED } from '../../downloads/actions';
 import type { Server } from '../../servers/common';
-import { dispatch } from '../../store';
+import { dispatch, select } from '../../store';
 import type { RootState } from '../../store/rootReducer';
 import {
   UPDATES_CHECK_FOR_UPDATES_REQUESTED,
@@ -11,8 +11,11 @@ import {
 import {
   MENU_BAR_SET_NAVIGATION_LAYOUT_CLICKED,
   SET_PRESENCE_DISCONNECTION_SIMULATED,
+  WEBVIEW_ZOOM_LEVEL_CHANGED,
+  ZOOM_POPOVER_BUTTON_CLICKED,
 } from '../actions';
-import {
+import menuBarService, {
+  changeZoomLevel,
   getServerContextMenuTemplate,
   selectAppMenuPopupTemplate,
   selectMenuBarTemplate,
@@ -20,6 +23,7 @@ import {
   selectServerSwitcherMenuTemplate,
 } from './menuBar';
 import { getRootWindow } from './rootWindow';
+import { getWebContentsByServerUrl } from './serverView';
 import { clearUiOverride } from './serverView/uiOverride';
 import { updateUiPreviewWithDialog } from './serverView/uiPreview';
 
@@ -141,6 +145,7 @@ const createState = (overrides: Partial<RootState> = {}): RootState =>
     isDownloadsWindowOpen: false,
     isSettingsWindowOpen: false,
     isDeveloperModeEnabled: true,
+    isDeveloperModeEnabledOverride: null,
     isVideoCallDevtoolsAutoOpenEnabled: false,
     isPresenceDisconnectionSimulated: false,
     navigationLayout: 'tabs',
@@ -185,6 +190,10 @@ jest.mock('../../store', () => ({
   ),
   Service: class Service {
     protected initialize(): void {}
+
+    protected watch = jest.fn();
+
+    protected listen = jest.fn();
 
     setUp(): void {
       this.initialize();
@@ -403,6 +412,160 @@ describe('ui/main/menuBar', () => {
       const unread = submenu.find((item) => item.id === 'showOnUnreadMessage');
       if (unread) expect(unread.checked).toBe(true);
       expect(ids.length).toBeGreaterThan(3);
+    });
+  });
+
+  describe('zoom', () => {
+    const url = 'https://chat.example.com/';
+    let zoomLevel: number;
+    const guestWebContents = {
+      getZoomLevel: jest.fn(() => zoomLevel),
+      setZoomLevel: jest.fn((level: number) => {
+        zoomLevel = level;
+      }),
+    };
+
+    const clickViewMenuItem = async (id: string): Promise<void> => {
+      const viewMenu = findMenu(
+        selectMenuBarTemplate(createState()) as MenuItemConstructorOptions[],
+        'viewMenu'
+      );
+      const item = (viewMenu.submenu as MenuItemConstructorOptions[]).find(
+        (entry) => entry.id === id
+      );
+      await (item?.click as any)();
+    };
+
+    beforeEach(() => {
+      zoomLevel = 0;
+      (select as jest.Mock).mockImplementation((selector) =>
+        selector(createState({ currentView: { url } }))
+      );
+      (getWebContentsByServerUrl as jest.Mock).mockReturnValue(
+        guestWebContents
+      );
+    });
+
+    afterEach(() => {
+      (select as jest.Mock).mockImplementation((selector) =>
+        selector(createState())
+      );
+    });
+
+    it('zooms the active workspace one level per menu click and reports the level', async () => {
+      await clickViewMenuItem('zoomIn');
+      await clickViewMenuItem('zoomIn');
+
+      expect(guestWebContents.setZoomLevel).toHaveBeenLastCalledWith(2);
+      expect(dispatch).toHaveBeenLastCalledWith({
+        type: WEBVIEW_ZOOM_LEVEL_CHANGED,
+        payload: { url, zoomLevel: 2 },
+      });
+
+      await clickViewMenuItem('zoomOut');
+      expect(dispatch).toHaveBeenLastCalledWith({
+        type: WEBVIEW_ZOOM_LEVEL_CHANGED,
+        payload: { url, zoomLevel: 1 },
+      });
+
+      await clickViewMenuItem('resetZoom');
+      expect(guestWebContents.setZoomLevel).toHaveBeenLastCalledWith(0);
+      expect(dispatch).toHaveBeenLastCalledWith({
+        type: WEBVIEW_ZOOM_LEVEL_CHANGED,
+        payload: { url, zoomLevel: 0 },
+      });
+    });
+
+    it('keeps the zoom level between -9 and 9', async () => {
+      zoomLevel = 9;
+      await changeZoomLevel('in');
+      expect(zoomLevel).toBe(9);
+
+      zoomLevel = -9;
+      await changeZoomLevel('out');
+      expect(zoomLevel).toBe(-9);
+    });
+
+    it('does nothing without an active workspace', async () => {
+      (select as jest.Mock).mockImplementation((selector) =>
+        selector(createState({ currentView: 'add-new-server' }))
+      );
+
+      await changeZoomLevel('in');
+
+      expect(guestWebContents.setZoomLevel).not.toHaveBeenCalled();
+      expect(dispatch).not.toHaveBeenCalled();
+    });
+
+    it('applies the zoom popover buttons through the same path as the menu', async () => {
+      menuBarService.setUp();
+      const listen = (menuBarService as any).listen as jest.Mock;
+      const handler = listen.mock.calls.find(
+        ([type]) => type === ZOOM_POPOVER_BUTTON_CLICKED
+      )?.[1];
+
+      await handler({ type: ZOOM_POPOVER_BUTTON_CLICKED, payload: 'in' });
+
+      expect(guestWebContents.setZoomLevel).toHaveBeenLastCalledWith(1);
+      expect(dispatch).toHaveBeenLastCalledWith({
+        type: WEBVIEW_ZOOM_LEVEL_CHANGED,
+        payload: { url, zoomLevel: 1 },
+      });
+    });
+  });
+
+  describe('Help menu', () => {
+    const findDeveloperModeItem = (state: RootState) => {
+      const helpMenu = findMenu(
+        selectMenuBarTemplate(state) as MenuItemConstructorOptions[],
+        'helpMenu'
+      );
+      const item = (helpMenu.submenu as MenuItemConstructorOptions[]).find(
+        ({ id }) => id === 'developerMode'
+      );
+      if (!item) {
+        throw new Error('Developer Mode item not found');
+      }
+      return item;
+    };
+
+    it('lets the user toggle Developer Mode when no admin value is set', () => {
+      const item = findDeveloperModeItem(
+        createState({ isDeveloperModeEnabled: true })
+      );
+
+      expect(item.checked).toBe(true);
+      expect(item.enabled).toBe(true);
+    });
+
+    it('shows the admin value and disables the item while Developer Mode is locked off', () => {
+      const state = createState({
+        isDeveloperModeEnabled: true,
+        isDeveloperModeEnabledOverride: false,
+      });
+      const item = findDeveloperModeItem(state);
+      const helpIds = (
+        findMenu(
+          selectMenuBarTemplate(state) as MenuItemConstructorOptions[],
+          'helpMenu'
+        ).submenu as MenuItemConstructorOptions[]
+      ).map(({ id }) => id);
+
+      expect(item.checked).toBe(false);
+      expect(item.enabled).toBe(false);
+      expect(helpIds).not.toContain('simulateDisconnected');
+    });
+
+    it('shows the admin value and disables the item while Developer Mode is locked on', () => {
+      const item = findDeveloperModeItem(
+        createState({
+          isDeveloperModeEnabled: false,
+          isDeveloperModeEnabledOverride: true,
+        })
+      );
+
+      expect(item.checked).toBe(true);
+      expect(item.enabled).toBe(false);
     });
   });
 

@@ -16,13 +16,22 @@
     "copyImage": "複製影像"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "需要重新啟動",
+      "message": "變更視窗透明度需要重新啟動 Rocket.Chat。是否立即重新啟動？取消將還原先前的設定。",
+      "restartNow": "立即重新啟動",
+      "cancel": "取消"
+    },
     "about": {
       "title": "關於 {{- appName}}",
       "version": "版本: <1>{{-version}}</1>",
       "checkUpdates": "檢查更新",
       "checkUpdatesOnStart": "啟動時檢查更新",
       "noUpdatesAvailable": "目前沒有可用的更新",
-      "copyright": "版權 {{copyright}}"
+      "copyright": "版權 {{copyright}}",
+      "updateChannel": {
+        "pullRequest": "提取要求 #{{pr}}"
+      }
     },
     "addServer": {
       "title": "新增伺服器",
@@ -32,7 +41,8 @@
     },
     "addServerError": {
       "title": "無效的網址",
-      "message": "網址 \"{{- host}}\" 無法驗證，因此沒有新增。"
+      "message": "網址 \"{{- host}}\" 無法驗證，因此沒有新增。",
+      "unreachableMessage": "網址 \"{{- host}}\" 無法驗證。該工作區仍在您的清單中。"
     },
     "certificateError": {
       "title": "憑證錯誤",
@@ -89,9 +99,13 @@
       "pdf": "PDF 檢視器",
       "markdown": "Markdown 檢視器"
     },
+    "windowTitle": "文件",
     "back": "返回"
   },
   "downloads": {
+    "item": {
+      "retryFailed": "請開啟原始訊息並重新下載檔案。"
+    },
     "empty": {
       "title": "尚無下載項目",
       "subtitle": "您下載的檔案將會顯示在這裡。"
@@ -140,6 +154,20 @@
         "light": "淺色",
         "dark": "深色"
       },
+      "pullRequestUpdates": {
+        "title": "從提取要求更新",
+        "description": "將此應用程式更新為某個 Desktop 提取要求的建置，並在提取要求與正式版本之間切換，無需手動安裝。切換可能會安裝較舊的版本，而較舊的版本可能無法讀取較新版本的資料。僅用於測試提取要求。",
+        "unavailable": "無法使用：此應用程式無法自行更新，或其更新由管理員管理。",
+        "placeholder": "提取要求編號，例如 3700",
+        "add": "新增",
+        "reading": "正在讀取提取要求…",
+        "noBuild": "此平台尚無建置。",
+        "build": "建置 {{- version}}",
+        "buildAt": "建置 {{- version}}，建置於 {{- date}}",
+        "switch": "切換到此建置",
+        "current": "目前的更新通道",
+        "remove": "從清單中移除"
+      },
       "uiPreview": {
         "title": "載入 Web 介面建置",
         "description": "在保留工作階段的情況下，以 Rocket.Chat Web 用戶端的某個建置取代工作區本身的介面。請新增「develop」或 Rocket.Chat PR 編號（皆從 ghcr.io 拉取），或已提供之套件的 URL，再將其套用到工作區。重新整理某個項目會檢查是否有較新的建置，並重新載入正在使用它的工作區。",
@@ -170,6 +198,7 @@
       }
     },
     "sections": {
+      "experimental": "實驗性功能",
       "uiPreview": "Web 介面預覽"
     }
   },
@@ -218,6 +247,7 @@
     "showOnUnreadMessage": "顯示未讀取的訊息",
     "showServerList": "伺服器列表",
     "showTrayIcon": "系統匣圖示",
+    "enableContextMenu": "右鍵選單",
     "toggleDevTools": "切換開發工具 (&D)",
     "undo": "還原 (&U)",
     "viewMenu": "檢視 (&V)",
@@ -238,7 +268,17 @@
   "loadingError": {
     "title": "伺服器載入失敗",
     "announcement": "休士頓，我們遇到問題了",
-    "reload": "重新載入"
+    "reload": "重新載入",
+    "cause": {
+      "loadFailed": "工作區未能載入（{{error}}）。",
+      "unresponsive": "工作區頁面停止回應。",
+      "stuck": "工作區頁面未完成載入：{{reason}}。",
+      "rendererGone": "工作區頁面意外關閉（{{reason}}）。"
+    },
+    "copyDetails": "複製錯誤詳細資料",
+    "copied": "已複製",
+    "showDetails": "顯示詳細資料",
+    "hideDetails": "隱藏詳細資料"
   },
   "sidebar": {
     "addNewServer": "新增伺服器",
@@ -285,7 +325,12 @@
       "failed": "失敗",
       "dismiss": "關閉"
     },
-    "uiPreview": "介面預覽：{{- label}}"
+    "uiPreview": "介面預覽：{{- label}}",
+    "zoom": {
+      "label": "縮放：{{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "重設"
+    }
   },
   "touchBar": {
     "formatting": "Formatting",
@@ -355,7 +400,20 @@
     },
     "expiration": {
       "label": "過期時間:",
-      "expiresOn": "將於 {{date}} 過期"
-    }
+      "expiresOn": "將於 {{date}} 過期",
+      "today": "今天到期",
+      "inDays_other": "{{count}} 天後到期",
+      "expired": "已過期"
+    },
+    "supportedLabel": "支援：",
+    "timestampLabel": "時間戳記：",
+    "exceptionsLabel": "例外：",
+    "exceptionVersionsLabel": "例外版本：",
+    "exceptionExpires": "到期：{{date}}",
+    "moreExceptions": "... 以及另外 {{count}} 個",
+    "noExceptions": "未設定版本例外"
+  },
+  "notifications": {
+    "reply": "回覆"
   }
 }

@@ -1,5 +1,7 @@
-import type { Event, WebContents } from 'electron';
+import type { BrowserWindow, Event, WebContents } from 'electron';
 
+import { setTrustedSenderCheck } from '../../../ipc/main';
+import { loggers } from '../../../logging/scopes';
 import { isProtocolAllowed } from '../../../navigation/main';
 import { dispatch, listen, select } from '../../../store';
 import { openExternal } from '../../../utils/browserLauncher';
@@ -9,8 +11,17 @@ import {
   WEBVIEW_AUDIO_MUTED_CHANGED,
   WEBVIEW_AUDIO_STATE_CHANGED,
   WEBVIEW_READY,
+  WEBVIEW_ZOOM_LEVEL_CHANGED,
 } from '../../actions';
-import { attachGuestWebContentsEvents } from './index';
+import { selectIsContextMenuEnabled } from '../../selectors';
+import { handleMediaPermissionRequest } from '../mediaPermissions';
+import {
+  attachGuestWebContentsEvents,
+  serverReloadView,
+  setVideoCallGuestMatcher,
+  setupServerViewPermissionHandler,
+} from './index';
+import { watchStuckNavigation } from './stuckNavigation';
 
 jest.mock('electron', () => ({
   app: {
@@ -23,12 +34,9 @@ jest.mock('electron', () => ({
   webContents: { fromId: jest.fn() },
 }));
 
-jest.mock('../../../app/main/dev', () => ({
-  setupPreloadReload: jest.fn(),
-}));
-
 jest.mock('../../../ipc/main', () => ({
   handle: jest.fn(),
+  setTrustedSenderCheck: jest.fn(),
 }));
 
 jest.mock('../../../navigation/main', () => ({
@@ -64,6 +72,14 @@ jest.mock('../rootWindow', () => ({
 jest.mock('./popupMenu', () => ({
   createPopupMenuForServerView: jest.fn(),
 }));
+
+jest.mock('./stuckNavigation', () => {
+  const actual = jest.requireActual('./stuckNavigation');
+  return {
+    ...actual,
+    watchStuckNavigation: jest.fn(actual.watchStuckNavigation),
+  };
+});
 
 jest.mock('./hangRecovery', () => ({
   ...jest.requireActual('./hangRecovery'),
@@ -229,6 +245,37 @@ describe('serverView audio state and mute handling', () => {
     });
   });
 
+  it('reports the zoom level of the guest on each load', () => {
+    const domReadyHandlers: (() => void)[] = [];
+    const guestWebContents = {
+      addListener: jest.fn((event: string, handler: any) => {
+        if (event === 'dom-ready') {
+          domReadyHandlers.push(handler);
+        }
+      }),
+      on: jest.fn(),
+      setWindowOpenHandler: jest.fn(),
+      isDestroyed: jest.fn(() => false),
+      isLoading: jest.fn(() => false),
+      getZoomLevel: jest.fn(() => 2),
+      session: { on: jest.fn() },
+    } as unknown as WebContents;
+
+    (
+      jest.requireMock('electron').webContents.fromId as jest.Mock
+    ).mockReturnValue(guestWebContents);
+
+    getWebviewAttachedCallback()({
+      payload: { webContentsId: 1, url: 'https://open.rocket.chat' },
+    });
+    domReadyHandlers.forEach((handler) => handler());
+
+    expect(mockDispatch).toHaveBeenCalledWith({
+      type: WEBVIEW_ZOOM_LEVEL_CHANGED,
+      payload: { url: 'https://open.rocket.chat', zoomLevel: 2 },
+    });
+  });
+
   it('ignores a destroyed webview that has already been replaced for the same server', () => {
     const serverUrl = 'https://open.rocket.chat';
 
@@ -247,7 +294,7 @@ describe('serverView audio state and mute handling', () => {
         isLoading: jest.fn(() => false),
         session: {
           on: jest.fn(),
-          removeAllListeners: jest.fn(),
+          off: jest.fn(),
           clearStorageData: jest.fn(),
           flushStorageData: jest.fn(),
         },
@@ -286,6 +333,53 @@ describe('serverView audio state and mute handling', () => {
 
     expect(replacement.guest.setAudioMuted).toHaveBeenCalledWith(true);
     expect(outgoing.guest.setAudioMuted).not.toHaveBeenCalled();
+  });
+
+  it('keeps other download listeners on the shared session when a webview is destroyed', () => {
+    const serverUrl = 'https://open.rocket.chat';
+    const { EventEmitter } = jest.requireActual('events');
+    const sharedSession = Object.assign(new EventEmitter(), {
+      clearStorageData: jest.fn(),
+      flushStorageData: jest.fn(),
+    });
+    const downloadTracker = jest.fn();
+    sharedSession.on('will-download', downloadTracker);
+
+    const createGuest = () => {
+      const handlers: Record<string, Array<(...args: any[]) => void>> = {};
+      const guest = {
+        addListener: jest.fn((event: string, handler: any) => {
+          (handlers[event] ??= []).push(handler);
+        }),
+        on: jest.fn(),
+        removeAllListeners: jest.fn(),
+        setWindowOpenHandler: jest.fn(),
+        setAudioMuted: jest.fn(),
+        isAudioMuted: jest.fn(() => false),
+        isDestroyed: jest.fn(() => false),
+        isLoading: jest.fn(() => false),
+        session: sharedSession,
+      } as unknown as WebContents;
+      return { guest, handlers };
+    };
+
+    const mockFromId = jest.requireMock('electron').webContents
+      .fromId as jest.Mock;
+    const webviewAttachedCallback = getWebviewAttachedCallback();
+
+    const outgoing = createGuest();
+    mockFromId.mockReturnValue(outgoing.guest);
+    webviewAttachedCallback({ payload: { webContentsId: 1, url: serverUrl } });
+
+    const replacement = createGuest();
+    mockFromId.mockReturnValue(replacement.guest);
+    webviewAttachedCallback({ payload: { webContentsId: 2, url: serverUrl } });
+
+    outgoing.handlers.destroyed?.forEach((handler) => handler());
+
+    const listeners = sharedSession.listeners('will-download');
+    expect(listeners).toHaveLength(2);
+    expect(listeners).toContain(downloadTracker);
   });
 
   describe('audible hold-off (debounce quiet gaps)', () => {
@@ -433,5 +527,402 @@ describe('serverView audio state and mute handling', () => {
       type: WEBVIEW_AUDIO_MUTED_CHANGED,
       payload: { url: 'https://open.rocket.chat', isAudioMuted: true },
     });
+  });
+});
+
+describe('serverView media permission', () => {
+  const mockSelect = select as unknown as jest.Mock;
+  const mockHandleMedia = handleMediaPermissionRequest as jest.MockedFunction<
+    typeof handleMediaPermissionRequest
+  >;
+  const rootWindow = {} as BrowserWindow;
+  const servers = [{ url: 'https://chat.example.com' }];
+  const videoCallHost = { id: 1 } as unknown as WebContents;
+  const otherHost = { id: 2 } as unknown as WebContents;
+
+  type PermissionHandler = (
+    requestingWebContents: unknown,
+    permission: string,
+    callback: (allowed: boolean) => void,
+    details: Record<string, unknown>
+  ) => Promise<void>;
+  let permissionHandler: PermissionHandler;
+
+  const requestMedia = (
+    requestingWebContents: unknown,
+    requestingUrl: string,
+    callback: (allowed: boolean) => void
+  ): Promise<void> =>
+    permissionHandler(requestingWebContents, 'media', callback, {
+      requestingUrl,
+      isMainFrame: true,
+      mediaTypes: ['video', 'audio'],
+    });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockSelect.mockReturnValue(servers);
+    const guestWebContents = {
+      session: {
+        setPermissionRequestHandler: jest.fn((handler: PermissionHandler) => {
+          permissionHandler = handler;
+        }),
+      },
+    } as unknown as WebContents;
+    setupServerViewPermissionHandler(guestWebContents, rootWindow);
+  });
+
+  it('denies media for a page that is not a workspace or a call', async () => {
+    const callback = jest.fn();
+
+    await requestMedia(
+      { hostWebContents: otherHost },
+      'https://meet.jit.si/room',
+      callback
+    );
+
+    expect(callback).toHaveBeenCalledWith(false);
+    expect(mockHandleMedia).not.toHaveBeenCalled();
+  });
+
+  it('sends media from the server origin to the OS check', async () => {
+    const callback = jest.fn();
+
+    await requestMedia(
+      { hostWebContents: null },
+      'https://chat.example.com/channel/general',
+      callback
+    );
+
+    expect(mockHandleMedia).toHaveBeenCalledWith(
+      ['video', 'audio'],
+      rootWindow,
+      'recordMessage',
+      callback
+    );
+  });
+
+  it('sends media from a webview hosted by the video call window to the OS check', async () => {
+    const callback = jest.fn();
+    setVideoCallGuestMatcher(
+      (webContents) => webContents?.hostWebContents === videoCallHost
+    );
+
+    try {
+      await requestMedia(
+        { hostWebContents: videoCallHost },
+        'https://meet.jit.si/room',
+        callback
+      );
+    } finally {
+      setVideoCallGuestMatcher(() => false);
+    }
+
+    expect(mockHandleMedia).toHaveBeenCalledWith(
+      ['video', 'audio'],
+      rootWindow,
+      'recordMessage',
+      callback
+    );
+  });
+});
+
+describe('serverView context menu', () => {
+  const mockListen = listen as unknown as jest.Mock;
+  const mockSelect = select as unknown as jest.Mock;
+  const { createPopupMenuForServerView } = jest.requireMock('./popupMenu');
+
+  const setup = async (isContextMenuEnabled: boolean) => {
+    jest.clearAllMocks();
+    mockSelect.mockImplementation((selector) =>
+      selector === selectIsContextMenuEnabled ? isContextMenuEnabled : undefined
+    );
+    const popup = jest.fn();
+    createPopupMenuForServerView.mockReturnValue({ popup });
+
+    await attachGuestWebContentsEvents();
+    const webviewReady = mockListen.mock.calls.find(
+      ([actionType]) => actionType === WEBVIEW_READY
+    )?.[1] as (action: unknown) => void;
+
+    let contextMenuHandler: (
+      event: Event,
+      params: unknown
+    ) => Promise<void> = async () => undefined;
+    const guestWebContents = {
+      addListener: jest.fn((event: string, handler: any) => {
+        if (event === 'context-menu') {
+          contextMenuHandler = handler;
+        }
+      }),
+      on: jest.fn(),
+      setWindowOpenHandler: jest.fn(),
+      session: { setPermissionRequestHandler: jest.fn() },
+    } as unknown as WebContents;
+    (
+      jest.requireMock('electron').webContents.fromId as jest.Mock
+    ).mockReturnValue(guestWebContents);
+    webviewReady({
+      payload: { webContentsId: 1, url: 'https://open.rocket.chat' },
+    });
+
+    const event = { preventDefault: jest.fn() } as unknown as Event;
+    await contextMenuHandler(event, {});
+    return { event, popup };
+  };
+
+  it('opens the menu when the setting is on', async () => {
+    const { event, popup } = await setup(true);
+
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(popup).toHaveBeenCalled();
+  });
+
+  it('opens no menu when the setting is off', async () => {
+    const { event, popup } = await setup(false);
+
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(createPopupMenuForServerView).not.toHaveBeenCalled();
+    expect(popup).not.toHaveBeenCalled();
+  });
+});
+
+describe('serverView desktop API sender check', () => {
+  const serverUrl = 'https://open.rocket.chat/';
+  let isTrusted: (event: unknown) => boolean;
+  let guest: WebContents;
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    await attachGuestWebContentsEvents();
+    isTrusted = (setTrustedSenderCheck as jest.Mock).mock.calls[0][0];
+
+    guest = {
+      id: 1,
+      addListener: jest.fn(),
+      on: jest.fn(),
+      removeAllListeners: jest.fn(),
+      setWindowOpenHandler: jest.fn(),
+      setAudioMuted: jest.fn(),
+      isAudioMuted: jest.fn(() => false),
+      isDestroyed: jest.fn(() => false),
+      isLoading: jest.fn(() => false),
+      session: { on: jest.fn(), off: jest.fn() },
+    } as unknown as WebContents;
+    (
+      jest.requireMock('electron').webContents.fromId as jest.Mock
+    ).mockImplementation((id: number) => (id === 1 ? guest : undefined));
+
+    const webviewAttached = (listen as unknown as jest.Mock).mock.calls.find(
+      ([actionType]) => actionType === WEBVIEW_ATTACHED
+    )?.[1] as (action: unknown) => void;
+    webviewAttached({ payload: { webContentsId: 1, url: serverUrl } });
+  });
+
+  it('accepts calls from the workspace origin', () => {
+    expect(
+      isTrusted({
+        sender: guest,
+        senderFrame: { url: 'https://open.rocket.chat/home' },
+      })
+    ).toBe(true);
+  });
+
+  it('refuses calls from another origin in the workspace webview', () => {
+    expect(
+      isTrusted({
+        sender: guest,
+        senderFrame: {
+          url: 'https://sso.example.com/login',
+          origin: 'https://sso.example.com',
+        },
+      })
+    ).toBe(false);
+  });
+
+  it('refuses calls when the sender frame is gone', () => {
+    expect(isTrusted({ sender: guest, senderFrame: null })).toBe(false);
+  });
+
+  it('accepts calls from webContents that are not workspace webviews', () => {
+    expect(
+      isTrusted({
+        sender: { id: 2 },
+        senderFrame: { url: 'file:///app/index.html' },
+      })
+    ).toBe(true);
+  });
+});
+
+describe('serverView stuck-navigation log lines', () => {
+  const mockListen = listen as unknown as jest.Mock;
+  const mockWatchStuckNavigation = watchStuckNavigation as jest.Mock;
+  const credentialedUrl = 'https://alice:s3cr3t@open.rocket.chat/';
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    (
+      isProtocolAllowed as jest.MockedFunction<typeof isProtocolAllowed>
+    ).mockResolvedValue(true);
+
+    await attachGuestWebContentsEvents();
+
+    const guestWebContents = {
+      addListener: jest.fn(),
+      on: jest.fn(),
+      setWindowOpenHandler: jest.fn(),
+      setAudioMuted: jest.fn(),
+      isDestroyed: jest.fn(() => true),
+      isLoading: jest.fn(() => false),
+      session: { on: jest.fn() },
+    } as unknown as WebContents;
+
+    (
+      jest.requireMock('electron').webContents.fromId as jest.Mock
+    ).mockReturnValue(guestWebContents);
+
+    const attachedCall = mockListen.mock.calls.find(
+      ([actionType]) => actionType === WEBVIEW_ATTACHED
+    );
+    (attachedCall?.[1] as (action: unknown) => void)({
+      payload: { webContentsId: 1, url: credentialedUrl },
+    });
+  });
+
+  const getWatchCallbacks = () => {
+    const call = mockWatchStuckNavigation.mock.calls.find(
+      ([, url]) => url === credentialedUrl
+    );
+    return call?.[2] as {
+      onStuck: (reason: string, isUnreachable: boolean) => void;
+      onHeld: () => void;
+    };
+  };
+
+  it.each([
+    [
+      'onStuck',
+      (callbacks: ReturnType<typeof getWatchCallbacks>) =>
+        callbacks.onStuck('timeout', false),
+    ],
+    [
+      'onHeld',
+      (callbacks: ReturnType<typeof getWatchCallbacks>) => callbacks.onHeld(),
+    ],
+  ])('does not write the URL password to the log on %s', (_name, fire) => {
+    const warn = jest.spyOn(loggers.servers, 'warn').mockImplementation();
+
+    fire(getWatchCallbacks());
+
+    expect(warn).toHaveBeenCalled();
+    for (const [message] of warn.mock.calls) {
+      expect(String(message)).not.toContain('s3cr3t');
+      expect(String(message)).toContain('open.rocket.chat');
+    }
+    warn.mockRestore();
+  });
+});
+
+describe('serverView failed-load log lines', () => {
+  const mockListen = listen as unknown as jest.Mock;
+  const credentialedUrl = 'https://alice:s3cr3t@open.rocket.chat/';
+  const failedUrl =
+    'https://alice:s3cr3t@open.rocket.chat/home?resumeToken=SECRET123#frag';
+  let guestAddListener: jest.Mock;
+  let guestWebContents: WebContents;
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    (
+      isProtocolAllowed as jest.MockedFunction<typeof isProtocolAllowed>
+    ).mockResolvedValue(true);
+
+    await attachGuestWebContentsEvents();
+
+    guestAddListener = jest.fn();
+    guestWebContents = {
+      addListener: guestAddListener,
+      on: jest.fn(),
+      setWindowOpenHandler: jest.fn(),
+      setAudioMuted: jest.fn(),
+      isDestroyed: jest.fn(() => false),
+      isLoading: jest.fn(() => false),
+      session: { on: jest.fn() },
+      loadURL: jest.fn(() =>
+        Promise.reject(
+          new Error(
+            "ERR_ABORTED (-3) loading 'https://open.rocket.chat/home?resumeToken=SECRET123#frag'"
+          )
+        )
+      ),
+    } as unknown as WebContents;
+
+    (
+      jest.requireMock('electron').webContents.fromId as jest.Mock
+    ).mockReturnValue(guestWebContents);
+
+    const attachedCall = mockListen.mock.calls.find(
+      ([actionType]) => actionType === WEBVIEW_ATTACHED
+    );
+    (attachedCall?.[1] as (action: unknown) => void)({
+      payload: { webContentsId: 1, url: credentialedUrl },
+    });
+  });
+
+  const getDidFailLoad = () =>
+    guestAddListener.mock.calls.find(
+      ([event]) => event === 'did-fail-load'
+    )?.[1] as (
+      event: unknown,
+      errorCode: number,
+      errorDescription: string,
+      validatedURL: string,
+      isMainFrame: boolean,
+      frameProcessId: number,
+      frameRoutingId: number
+    ) => void;
+
+  it('logs a failed main-frame load with the origin and path only', () => {
+    const warn = jest.spyOn(loggers.servers, 'warn').mockImplementation();
+
+    getDidFailLoad()({}, -2, 'ERR_FAILED', failedUrl, true, 0, 0);
+
+    expect(warn).toHaveBeenCalledWith(
+      'Server view failed to load (ERR_FAILED, -2): https://open.rocket.chat/home'
+    );
+    warn.mockRestore();
+  });
+
+  it('does not throw on an unparsable failed-load URL', () => {
+    const warn = jest.spyOn(loggers.servers, 'warn').mockImplementation();
+
+    expect(() =>
+      getDidFailLoad()(
+        {},
+        -2,
+        'ERR_FAILED',
+        'not a url?resumeToken=SECRET123',
+        true,
+        0,
+        0
+      )
+    ).not.toThrow();
+    expect(warn).toHaveBeenCalledWith(
+      'Server view failed to load (ERR_FAILED, -2): not a url'
+    );
+    warn.mockRestore();
+  });
+
+  it('logs a rejected reload without the query string and fragment', async () => {
+    const error = jest.spyOn(console, 'error').mockImplementation();
+
+    await serverReloadView(credentialedUrl);
+
+    expect(error).toHaveBeenCalled();
+    for (const args of error.mock.calls) {
+      expect(String(args.join(' '))).not.toContain('SECRET123');
+      expect(String(args.join(' '))).toContain('https://open.rocket.chat/home');
+    }
+    error.mockRestore();
   });
 });

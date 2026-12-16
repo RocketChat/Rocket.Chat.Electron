@@ -108,3 +108,48 @@ describe('DownloadsWindow clear-all confirm', () => {
     );
   });
 });
+
+describe('DownloadsWindow retry', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    invokeMock.mockResolvedValue(undefined as never);
+  });
+
+  it.each(['unavailable workspace', 'start failure'])(
+    'keeps the row and gives recovery guidance after %s',
+    async (failure) => {
+      const user = userEvent.setup();
+      renderWithStore(<DownloadsWindow paletteTheme='light' />, {
+        preloadedState: {
+          downloads: { 1: { ...mockDownload, state: 'cancelled' } },
+        },
+      });
+
+      if (failure === 'start failure') {
+        invokeMock.mockRejectedValueOnce(new Error('download could not start'));
+      } else {
+        invokeMock.mockResolvedValueOnce('unavailable');
+      }
+
+      const button = screen.getByRole('button', {
+        name: 'downloads.item.retry',
+      });
+      await user.click(button);
+
+      // Windows also renders the window controls, which ask for the maximized state.
+      expect(
+        invokeMock.mock.calls.filter(
+          ([channel]) => channel === 'downloads/retry'
+        )
+      ).toEqual([['downloads/retry', 1]]);
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'downloads.item.retryFailed'
+      );
+      expect(screen.getByText(mockDownload.fileName)).toBeInTheDocument();
+
+      invokeMock.mockResolvedValueOnce(undefined);
+      await user.click(button);
+      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    }
+  );
+});

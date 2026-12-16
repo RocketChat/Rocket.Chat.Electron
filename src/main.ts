@@ -13,6 +13,7 @@ import {
 import { setUserDataDirectory } from './app/main/dev';
 import { flushPersistedValues } from './app/main/persistence';
 import { exportStateToCli } from './app/main/stateCli';
+import { setupTransparencyRestart } from './app/main/transparencyRestart';
 import { startBrowserHandler } from './browser/ipc';
 import { setupDeepLinks, processDeepLinksInArgs } from './deepLinks/main';
 import { startDocumentViewerHandler } from './documentViewer/ipc';
@@ -36,6 +37,7 @@ import {
   cleanupOldLogs,
   setupDebugLoggingWatch,
 } from './logging';
+import { setupIgnoreBeforeUnload } from './navigation/ignoreBeforeUnload';
 import { setupNavigation } from './navigation/main';
 import attentionDrawing from './notifications/attentionDrawing';
 import { setupNotifications } from './notifications/main';
@@ -122,6 +124,7 @@ const start = async (): Promise<void> => {
   );
 
   setupWebContentsLogging();
+  setupIgnoreBeforeUnload();
 
   performElectronStartup();
   setupDeepLinks();
@@ -154,8 +157,13 @@ const start = async (): Promise<void> => {
   await i18n.wait();
 
   setupApp();
+  setupTransparencyRestart();
 
   setupMainErrorHandling();
+
+  // The root window invokes 'refresh-supported-versions' and its server views
+  // dispatch WEBVIEW_READY, so the handler and listeners must exist first.
+  checkSupportedVersionServers();
 
   createRootWindow();
   startOutlookCalendarUrlHandler();
@@ -211,7 +219,6 @@ const start = async (): Promise<void> => {
   handleUserLoggedOutDataClearing();
   startDocumentViewerHandler();
   startBrowserHandler();
-  checkSupportedVersionServers();
 
   await restoreLogViewerWindow();
   await restoreDownloadsWindow();

@@ -1,12 +1,20 @@
+import { createHash } from 'crypto';
+import { mkdir, writeFile } from 'fs/promises';
+import { tmpdir } from 'os';
+import path from 'path';
+
 import type { NativeImage } from 'electron';
 import { Notification, nativeImage } from 'electron';
+import i18next from 'i18next';
 
+import { ownerOnlyDirMode, ownerOnlyFileMode } from '../app/main/ownerOnlyFile';
 import { invoke } from '../ipc/main';
 import { loggers } from '../logging/scopes';
 import { dispatch, dispatchSingle, listen, select } from '../store';
 import type { ActionIPCMeta } from '../store/actions';
 import { hasMeta } from '../store/fsa';
-import { getRootWindow } from '../ui/main/rootWindow';
+import { getCurrentRootWindow, getRootWindow } from '../ui/main/rootWindow';
+import { focusSecondaryWindow } from '../ui/main/secondaryWindowFocus';
 import { getServerUrlByWebContentsId } from '../ui/main/serverView';
 import {
   NOTIFICATIONS_CREATE_REQUESTED,
@@ -20,6 +28,7 @@ import {
 } from './actions';
 import attentionDrawing from './attentionDrawing';
 import type { ExtendedNotificationOptions } from './common';
+import { buildWindowsReplyToastXml } from './main/windowsReplyToastXml';
 import { parseActivationArguments } from './parseActivationArguments';
 
 type NotificationRoutingMeta = {
@@ -28,6 +37,10 @@ type NotificationRoutingMeta = {
 };
 
 const MAX_ROUTING_ENTRIES = 200;
+
+// Some servers never close their notifications, so the app forgets the oldest
+// open ones to bound memory. The app updates and dismisses only recent ones.
+const MAX_OPEN_NOTIFICATIONS = 50;
 
 const shouldUseActivationRouting = (): boolean =>
   process.platform === 'win32' &&
@@ -59,6 +72,8 @@ const resolveIcon = async (
 };
 
 const notifications = new Map();
+// Icon file of each Windows reply toast, kept so an update can rebuild its XML.
+const windowsReplyToastIcons = new Map<string, string | undefined>();
 // Windows only: instances whose banner already closed but whose Action Center
 // card may still be showing, so an explicit dismissal can still remove it.
 const closedNotifications = new Map<string, Electron.Notification>();
@@ -66,7 +81,7 @@ const notificationTypes = new Map<string, 'voice' | 'text'>();
 const notificationCategories = new Map<string, 'DOWNLOADS' | 'SERVER'>();
 const notificationRoutingMeta = new Map<string, NotificationRoutingMeta>();
 // Electron can fire a Windows toast's `reply` event twice for one submission;
-// gate on this until the next `show` resets it (SUP-1097 forward-port, #3467).
+// gate on this until the next `show` resets it (#3467).
 const repliedNotifications = new Set<string>();
 
 const setNotificationRoutingMeta = (
@@ -81,6 +96,88 @@ const setNotificationRoutingMeta = (
       notificationRoutingMeta.delete(oldestId);
     }
   }
+};
+
+// The Windows card stays in Action Center, and a reply to it still arrives
+// through activation routing, so only other platforms remove the notification.
+const forgetOldestNotification = (): void => {
+  const [id, notification] = notifications.entries().next().value ?? [];
+  if (id === undefined) {
+    return;
+  }
+
+  notification.removeAllListeners();
+  if (!shouldUseActivationRouting()) {
+    notification.close();
+    notificationRoutingMeta.delete(id);
+  }
+
+  notifications.delete(id);
+  windowsReplyToastIcons.delete(id);
+  repliedNotifications.delete(id);
+  notificationCategories.delete(id);
+  if (notificationTypes.get(id) === 'voice') {
+    attentionDrawing.stopAttention(id);
+  }
+  notificationTypes.delete(id);
+};
+
+// A custom toast XML needs the icon as a file. The name is the hash of the
+// image, so one avatar is written once.
+const saveToastIcon = async (
+  icon: NativeImage | undefined
+): Promise<string | undefined> => {
+  if (!icon || icon.isEmpty()) {
+    return undefined;
+  }
+
+  try {
+    const png = icon.toPNG();
+    const dir = path.join(tmpdir(), 'rocketchat-toast-icons');
+    const file = path.join(
+      dir,
+      `${createHash('sha1').update(png).digest('hex')}.png`
+    );
+    await mkdir(dir, { recursive: true, mode: ownerOnlyDirMode });
+    await writeFile(file, png, { mode: ownerOnlyFileMode });
+    return file;
+  } catch (error) {
+    loggers.notifications.warn('could not save the toast icon', error);
+    return undefined;
+  }
+};
+
+// The content is read after the icon is saved, so that an earlier update that
+// finishes late cannot show older text than a later update.
+const getWindowsReplyToastXml = async (
+  id: string,
+  getContent: () => {
+    title: string;
+    body: string;
+    silent?: boolean;
+    actions?: string[];
+  },
+  icon?: NativeImage,
+  isCurrent: () => boolean = () => true
+): Promise<string> => {
+  let iconPath = windowsReplyToastIcons.get(id);
+  if (icon || !windowsReplyToastIcons.has(id)) {
+    iconPath = await saveToastIcon(icon);
+    // A toast closed during the write must not replace the icon of a newer
+    // toast with the same tag.
+    if (isCurrent()) {
+      windowsReplyToastIcons.set(id, iconPath);
+    }
+  }
+
+  return buildWindowsReplyToastXml({
+    id,
+    ...getContent(),
+    iconPath,
+    // A missing translation must not cost the notification its button.
+    replyLabel:
+      i18next.t('notifications.reply', { defaultValue: 'Reply' }) || 'Reply',
+  });
 };
 
 const createNotification = async (
@@ -102,19 +199,35 @@ const createNotification = async (
     (state) => state.isNotificationQuickReplyEnabled
   );
 
+  const resolvedIcon = await resolveIcon(icon);
+  const hasReply = canReply && isQuickReplyEnabled;
+
   const notification = new Notification({
     id,
     title,
     subtitle,
     body: body ?? '',
-    icon: await resolveIcon(icon),
+    icon: resolvedIcon,
     silent: silent ?? undefined,
-    hasReply: canReply && isQuickReplyEnabled,
+    hasReply,
     actions: actions?.map((action) => ({
       type: 'button',
       text: action.title,
     })),
     ...(requireInteraction !== undefined && { requireInteraction }),
+    ...(process.platform === 'win32' &&
+      hasReply && {
+        toastXml: await getWindowsReplyToastXml(
+          id,
+          () => ({
+            title,
+            body: body ?? '',
+            silent: silent ?? undefined,
+            actions: actions?.map((action) => action.title),
+          }),
+          resolvedIcon
+        ),
+      }),
   });
 
   notification.addListener('show', () => {
@@ -141,6 +254,7 @@ const createNotification = async (
 
     const notification = notifications.get(id);
     notifications.delete(id);
+    windowsReplyToastIcons.delete(id);
 
     // On Windows a toast that times out raises `close` while its Action Center
     // card stays visible and still accepts quick replies. Keep the instance
@@ -210,6 +324,9 @@ const createNotification = async (
   }
 
   notifications.set(id, notification);
+  if (notifications.size > MAX_OPEN_NOTIFICATIONS) {
+    forgetOldestNotification();
+  }
   if (category) {
     notificationCategories.set(id, category);
   }
@@ -238,6 +355,10 @@ const updateNotification = async (
     return id;
   }
 
+  // An updated notification, such as a ringing call, becomes the newest.
+  notifications.delete(id);
+  notifications.set(id, notification);
+
   if (title !== undefined) {
     notification.title = title;
   }
@@ -250,15 +371,38 @@ const updateNotification = async (
     notification.silent = silent;
   }
 
-  if (icon !== undefined) {
-    const resolvedIcon = await resolveIcon(icon);
-    if (resolvedIcon) {
-      notification.icon = resolvedIcon;
-    }
+  const resolvedIcon = icon !== undefined ? await resolveIcon(icon) : undefined;
+  if (resolvedIcon) {
+    notification.icon = resolvedIcon;
   }
 
   if (requireInteraction !== undefined) {
     notification.requireInteraction = requireInteraction;
+  }
+
+  if (process.platform === 'win32' && notification.hasReply) {
+    const isCurrent = () => notifications.get(id) === notification;
+    const toastXml = await getWindowsReplyToastXml(
+      id,
+      () => ({
+        title: notification.title,
+        body: notification.body,
+        silent: notification.silent,
+        actions: notification.actions.map(
+          ({ text }: Electron.NotificationAction) => text
+        ),
+      }),
+      resolvedIcon,
+      isCurrent
+    );
+
+    // The user can close the toast while its icon is saved. Showing it then
+    // would bring back a toast that the user dismissed.
+    if (!isCurrent()) {
+      return id;
+    }
+
+    notification.toastXml = toastXml;
   }
 
   let changedToVoice = false;
@@ -282,12 +426,29 @@ const updateNotification = async (
   return id;
 };
 
+const restoreRootWindow = (): void => {
+  try {
+    focusSecondaryWindow(getCurrentRootWindow());
+  } catch (error) {
+    loggers.notifications.warn(
+      'Could not restore window for notification',
+      error
+    );
+  }
+};
+
 const handleCreateEvent = async (
   { tag, ...options }: ExtendedNotificationOptions,
   ipcMeta?: ActionIPCMeta
 ): Promise<string> => {
   if (tag && notifications.has(tag)) {
     return updateNotification(tag, options);
+  }
+
+  // Only incoming calls may raise the window, and only when first shown, so
+  // updates of the same call do not steal focus again.
+  if (options.restoreWindow && options.notificationType === 'voice') {
+    restoreRootWindow();
   }
 
   const id = tag || Math.random().toString(36).slice(2);

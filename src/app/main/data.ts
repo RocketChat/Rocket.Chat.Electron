@@ -13,7 +13,9 @@ import {
 } from '../PersistableValues';
 import { APP_SETTINGS_LOADED } from '../actions';
 import { selectPersistableValues } from '../selectors';
+import { setSaveSettingsBeforeRelaunch } from './app';
 import {
+  flushPersistedValues,
   getPersistedMeta,
   getPersistedValues,
   persistValues,
@@ -77,10 +79,14 @@ export const mergePersistableValues = async (
 
   const {
     outlookCalendarSyncInterval: _udSync,
+    isContextMenuEnabled: _udContextMenu,
+    isDeveloperModeEnabled: _udDeveloperMode,
     ...userDataPersistableOverrides
   } = userDataOverriddenSettings;
   const {
     outlookCalendarSyncInterval: _aaSync,
+    isContextMenuEnabled: _aaContextMenu,
+    isDeveloperModeEnabled: _aaDeveloperMode,
     ...appAsarPersistableOverrides
   } = appAsarOverriddenSettings;
 
@@ -244,6 +250,20 @@ export const mergePersistableValues = async (
           mergedOverrides.isNotificationQuickReplyEnabled
         ).toLowerCase() === 'true';
 
+  // Admin lock: kept out of the persisted values so the user's own choice
+  // comes back when the admin removes the entry.
+  const isContextMenuEnabledOverride =
+    mergedOverrides.isContextMenuEnabled === undefined
+      ? null
+      : mergedOverrides.isContextMenuEnabled === true ||
+        String(mergedOverrides.isContextMenuEnabled).toLowerCase() === 'true';
+
+  const isDeveloperModeEnabledOverride =
+    mergedOverrides.isDeveloperModeEnabled === undefined
+      ? null
+      : mergedOverrides.isDeveloperModeEnabled === true ||
+        String(mergedOverrides.isDeveloperModeEnabled).toLowerCase() === 'true';
+
   dispatch({
     type: APP_SETTINGS_LOADED,
     payload: {
@@ -251,6 +271,8 @@ export const mergePersistableValues = async (
       allowInsecureOutlookConnections: isInsecureOutlookEnabled,
       outlookCalendarSyncIntervalOverride,
       isNotificationQuickReplyEnabled,
+      isContextMenuEnabledOverride,
+      isDeveloperModeEnabledOverride,
     },
   });
 
@@ -266,5 +288,10 @@ export const mergePersistableValues = async (
 export const watchAndPersistChanges = (): void => {
   watch(selectPersistableValues, (values) => {
     persistValues(values);
+  });
+
+  setSaveSettingsBeforeRelaunch(() => {
+    persistValues(select(selectPersistableValues));
+    flushPersistedValues();
   });
 };

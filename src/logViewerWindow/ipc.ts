@@ -3,13 +3,21 @@ import path from 'path';
 
 import archiver from 'archiver';
 import type { Event } from 'electron';
-import { app, BrowserWindow, screen, dialog, shell } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  screen,
+  dialog,
+  shell,
+  nativeTheme,
+} from 'electron';
 import i18next from 'i18next';
 
 import { packageJsonInformation } from '../app/main/app';
+import { ownerOnlyDirMode, ownerOnlyFileMode } from '../app/main/ownerOnlyFile';
 import { handle } from '../ipc/main';
 import { getHost } from '../logging/context';
-import { dispatch, select, watch } from '../store';
+import { dispatch, select } from '../store';
 import type { RootState } from '../store/rootReducer';
 import { LOG_VIEWER_WINDOW_OPEN_STATE_CHANGED } from '../ui/actions';
 import { getRootWindow } from '../ui/main/rootWindow';
@@ -21,11 +29,15 @@ import {
   watchWindowBounds,
 } from '../ui/main/secondaryWindowState';
 import {
+  isRecreatingSecondaryWindow,
+  watchSecondaryWindowTransparency,
+} from '../ui/main/secondaryWindowTransparency';
+import { getRootWindowAppearanceOptions } from '../ui/main/windowAppearance';
+import {
   NOT_FULL_SCREENABLE,
   getTitleBarOptions,
 } from '../ui/windowChrome/appearance';
 import {
-  TRANSPARENCY_CHANNEL,
   WINDOW_DEFAULT_HEIGHT,
   WINDOW_DEFAULT_WIDTH,
   WINDOW_MIN_HEIGHT,
@@ -234,7 +246,7 @@ const buildLogViewerWindow = async (focusOnShow: boolean): Promise<void> => {
   // display nearest the main window.
   const savedBounds = getSavedWindowBounds('logViewer');
 
-  // Seeds the first paint only; the renderer then follows the setting live.
+  // Native appearance and the renderer must agree on the first paint.
   const isTransparencyEnabled = isMac && select(selectIsTransparencyEnabled);
 
   logViewerWindow = new BrowserWindow({
@@ -247,16 +259,12 @@ const buildLogViewerWindow = async (focusOnShow: boolean): Promise<void> => {
     // in-app one.
     ...getTitleBarOptions(),
     ...NOT_FULL_SCREENABLE,
-    // `transparent` cannot be toggled after creation, so — like the root window —
-    // the window is always transparent with a vibrancy material on macOS and the
-    // setting only decides whether the renderer paints an opaque surface over it.
-    // That is what lets the setting apply without reopening the window.
     ...(isMac
-      ? {
-          transparent: true,
-          vibrancy: 'sidebar' as const,
-          visualEffectState: 'active' as const,
-        }
+      ? getRootWindowAppearanceOptions({
+          platform: process.platform,
+          isTransparentWindowEnabled: isTransparencyEnabled,
+          shouldUseDarkColors: nativeTheme.shouldUseDarkColors,
+        })
       : {}),
     webPreferences: {
       nodeIntegration: true,
@@ -272,7 +280,7 @@ const buildLogViewerWindow = async (focusOnShow: boolean): Promise<void> => {
 
   logViewerWindow.once('ready-to-show', () => {
     logViewerWindow?.setTitle(
-      `Log Viewer - ${packageJsonInformation.productName}`
+      `${t('logViewer.title')} - ${packageJsonInformation.productName}`
     );
     if (focusOnShow) {
       logViewerWindow?.show();
@@ -284,10 +292,11 @@ const buildLogViewerWindow = async (focusOnShow: boolean): Promise<void> => {
 
   dispatch({ type: LOG_VIEWER_WINDOW_OPEN_STATE_CHANGED, payload: true });
 
+  const openedWindow = logViewerWindow;
   logViewerWindow.on('closed', () => {
     logViewerWindow = null;
     allowedLogPaths.clear();
-    if (!isAppQuitting) {
+    if (!isAppQuitting && !isRecreatingSecondaryWindow(openedWindow)) {
       dispatch({
         type: LOG_VIEWER_WINDOW_OPEN_STATE_CHANGED,
         payload: false,
@@ -355,11 +364,11 @@ export const startLogViewerWindowHandler = (): void => {
     isAppQuitting = true;
   });
 
-  // Transparency is a renderer concern here, so a change only needs pushing to
-  // the open window — no reopen, no restart.
-  watch(selectIsTransparencyEnabled, (isEnabled) => {
-    if (!logViewerWindow || logViewerWindow.isDestroyed()) return;
-    logViewerWindow.webContents.send(TRANSPARENCY_CHANNEL, isEnabled);
+  watchSecondaryWindowTransparency({
+    getWindow: () => logViewerWindow,
+    reopen: () => createLogViewerWindow(false),
+    isQuitting: () => isAppQuitting,
+    waitForCreation: () => pendingCreation,
   });
 
   onWindowBoundsReset('logViewer', async () => {
@@ -428,9 +437,9 @@ export const startLogViewerWindowHandler = (): void => {
           if (!options?.filePath) {
             const logDir = path.dirname(logPath);
             if (!(await pathExists(logDir))) {
-              await mkdir(logDir, { recursive: true });
+              await mkdir(logDir, { recursive: true, mode: ownerOnlyDirMode });
             }
-            await writeFile(logPath, '');
+            await writeFile(logPath, '', { mode: ownerOnlyFileMode });
           } else {
             return {
               success: false,
@@ -610,7 +619,7 @@ export const startLogViewerWindowHandler = (): void => {
   handle('log-viewer-window/clear-logs', async () => {
     try {
       const logPath = getLogFilePath();
-      await writeFile(logPath, '');
+      await writeFile(logPath, '', { mode: ownerOnlyFileMode });
       return { success: true };
     } catch (error) {
       console.error('Failed to clear log file:', error);

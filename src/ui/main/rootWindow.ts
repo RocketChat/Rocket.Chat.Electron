@@ -1,4 +1,5 @@
 import path from 'path';
+import { fileURLToPath } from 'url';
 
 import type {
   ContextMenuParams,
@@ -22,10 +23,10 @@ import {
   APP_MACHINE_THEME_SET,
   APP_MAIN_WINDOW_TITLE_SET,
 } from '../../app/actions';
-import { setupRootWindowReload } from '../../app/main/dev';
 import { loggers } from '../../logging/scopes';
 import { select, watch, listen, dispatchLocal, dispatch } from '../../store';
 import type { RootState } from '../../store/rootReducer';
+import { openExternal } from '../../utils/browserLauncher';
 import {
   ROOT_WINDOW_STATE_CHANGED,
   WEBVIEW_FOCUS_REQUESTED,
@@ -38,6 +39,10 @@ import type { WindowState } from '../common';
 import { selectGlobalBadge, selectGlobalBadgeCount } from '../selectors';
 import { debounce } from './debounce';
 import { getTrayIconPath } from './icons';
+import { whenReadyToShow } from './whenReadyToShow';
+import { getRootWindowAppearanceOptions } from './windowAppearance';
+
+export { getRootWindowAppearanceOptions } from './windowAppearance';
 
 const webPreferences: WebPreferences = {
   nodeIntegration: true,
@@ -65,18 +70,25 @@ const selectRootWindowState = ({ rootWindowState }: RootState): WindowState =>
 let _rootWindow: BrowserWindow;
 let tempWindow: BrowserWindow;
 
+// Same checks as getRootWindow, without its 300 ms wait.
+export const getCurrentRootWindow = (): BrowserWindow => {
+  if (!_rootWindow) {
+    throw new Error('Root window not initialized');
+  }
+  if (_rootWindow.isDestroyed()) {
+    throw new Error('Root window has been destroyed');
+  }
+  return _rootWindow;
+};
+
 export const getRootWindow = (): Promise<BrowserWindow> =>
   new Promise((resolve, reject) => {
     setTimeout(() => {
-      if (!_rootWindow) {
-        reject(new Error('Root window not initialized'));
-        return;
+      try {
+        resolve(getCurrentRootWindow());
+      } catch (error) {
+        reject(error);
       }
-      if (_rootWindow.isDestroyed()) {
-        reject(new Error('Root window has been destroyed'));
-        return;
-      }
-      resolve(_rootWindow);
     }, 300);
   });
 
@@ -90,9 +102,30 @@ const platformTitleBarStyle =
     : 'default';
 
 const isMac = process.platform === 'darwin';
-// Linux client chrome is a plain rectangle under most WMs. Transparent + CSS
-// radius paints soft outer corners. Windows already gets DWM rounding — leave it.
-const usesLinuxClientChromeRounding = process.platform === 'linux';
+
+const isMacTransparencyEnabled = (): boolean => {
+  if (!isMac) {
+    return false;
+  }
+
+  return select(
+    ({ isTransparentWindowEnabled }) => isTransparentWindowEnabled === true
+  );
+};
+
+const getRootWindowIndexPath = (): string =>
+  path.join(app.getAppPath(), 'app/index.html');
+
+const isRootWindowAppUrl = (url: string): boolean => {
+  try {
+    return (
+      new URL(url).protocol === 'file:' &&
+      path.relative(fileURLToPath(url), getRootWindowIndexPath()) === ''
+    );
+  } catch {
+    return false;
+  }
+};
 
 export const createRootWindow = (): void => {
   _rootWindow = new BrowserWindow({
@@ -104,33 +137,23 @@ export const createRootWindow = (): void => {
     ...(isMac ? { trafficLightPosition: { x: 12, y: 13 } } : {}),
     show: false,
     webPreferences,
-    ...(isMac
-      ? {
-          transparent: true,
-          vibrancy: 'sidebar',
-          visualEffectState: 'active',
-        }
-      : {}),
-    ...(usesLinuxClientChromeRounding
-      ? {
-          transparent: true,
-          backgroundColor: '#00000000',
-          hasShadow: true,
-        }
-      : {}),
+    ...getRootWindowAppearanceOptions({
+      platform: process.platform,
+      isTransparentWindowEnabled: isMacTransparencyEnabled(),
+      shouldUseDarkColors: nativeTheme.shouldUseDarkColors,
+    }),
   });
 
-  // Block navigation to smb:// protocol
   _rootWindow.webContents.on('will-navigate', (event, url) => {
-    if (typeof url === 'string' && url.toLowerCase().startsWith('smb://')) {
+    if (!isRootWindowAppUrl(url)) {
       event.preventDefault();
     }
   });
-  _rootWindow.webContents.setWindowOpenHandler(({ url }: { url: string }) => {
-    if (url.toLowerCase().startsWith('smb://')) {
-      return { action: 'deny' };
+  _rootWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/i.test(url)) {
+      openExternal(url);
     }
-    return { action: 'allow' };
+    return { action: 'deny' };
   });
 
   _rootWindow.addListener('close', (event: any) => {
@@ -695,35 +718,27 @@ export const showRootWindow = async (): Promise<void> => {
     menu.popup({ window: browserWindow });
   });
 
-  browserWindow.loadFile(path.join(app.getAppPath(), 'app/index.html'));
+  browserWindow.loadFile(getRootWindowIndexPath());
 
-  if (process.env.NODE_ENV === 'development') {
-    setupRootWindowReload(browserWindow.webContents);
+  await whenReadyToShow(browserWindow);
+
+  const isTrayIconEnabled = select(
+    ({ isTrayIconEnabled }) => isTrayIconEnabled
+  );
+  const isStartHidden =
+    app.commandLine.hasSwitch('start-hidden') && isTrayIconEnabled;
+
+  // A launch always opens the window; only --start-hidden keeps it in the
+  // tray. Restoring a hidden state left users with no window and a tray
+  // icon that Windows can bury in the notification-area overflow.
+  applyRootWindowState(browserWindow, { visible: !isStartHidden });
+
+  if (isStartHidden) {
+    loggers.ui.info('Root window hidden at startup by --start-hidden');
+    browserWindow.hide();
   }
 
-  return new Promise((resolve) => {
-    browserWindow.once('ready-to-show', () => {
-      const isTrayIconEnabled = select(
-        ({ isTrayIconEnabled }) => isTrayIconEnabled
-      );
-      const isStartHidden =
-        app.commandLine.hasSwitch('start-hidden') && isTrayIconEnabled;
-
-      // A launch always opens the window; only --start-hidden keeps it in the
-      // tray. Restoring a hidden state left users with no window and a tray
-      // icon that Windows can bury in the notification-area overflow.
-      applyRootWindowState(browserWindow, { visible: !isStartHidden });
-
-      if (isStartHidden) {
-        loggers.ui.info('Root window hidden at startup by --start-hidden');
-        browserWindow.hide();
-      }
-
-      setupRootWindow();
-
-      resolve();
-    });
-  });
+  setupRootWindow();
 };
 
 export const watchMachineTheme = (): void => {
@@ -762,13 +777,9 @@ export const exportLocalStorage = async (): Promise<Record<string, string>> => {
       webPreferences,
     });
 
-    tempWindow.loadFile(path.join(app.getAppPath(), 'app/index.html'));
+    tempWindow.loadFile(getRootWindowIndexPath());
 
-    await new Promise<void>((resolve) => {
-      tempWindow.once('ready-to-show', () => {
-        resolve();
-      });
-    });
+    await whenReadyToShow(tempWindow);
 
     return tempWindow.webContents.executeJavaScript(`(() => {
       const data = ({...localStorage})

@@ -4,6 +4,7 @@
       "pdf": "PDF-čájáhus",
       "markdown": "Markdown-čájáhus"
     },
+    "windowTitle": "Dokument",
     "back": "Ruovttoluotta"
   },
   "settings": {
@@ -31,6 +32,20 @@
       "menuBarUnreadCount": {
         "title": "Lohkkekeahtes dieđáhusaid lohku fálloholggas",
         "description": "Čájet lohkkekeahtes namuhemiid logu fálloholgga govaža bálddas."
+      },
+      "pullRequestUpdates": {
+        "title": "Ođasmahttimat pull requestain",
+        "description": "Ođasmahte dán prográmma Desktop pull requesta buildii, ja molsso pull requestaid ja almmuhusaid gaskka almmá giehtagiin sajáiduhttima. Molsun sáhttá sajáiduhttit boarráset veršuvnna, ja boarráset veršuvdna ii álo sáhte lohkat ođđasut veršuvnna dieđuid. Geavat dan dušše pull requestaid geahččaleapmái.",
+        "unavailable": "Ii leat olámuttus: dát prográmma ii sáhte ieš ođasmahttit iežas, dahje hálddašeaddji stivre dan ođasmahttimiid.",
+        "placeholder": "Pull request-nummir, ovdamearkka dihte 3700",
+        "add": "Lasit",
+        "reading": "Lohká pull requesta…",
+        "noBuild": "Ii vel leat builda dán plattformii.",
+        "build": "Builda {{- version}}",
+        "buildAt": "Builda {{- version}}, ráhkaduvvon {{- date}}",
+        "switch": "Molsso dán buildii",
+        "current": "Dálá ođasmahttinkanála",
+        "remove": "Sihko listtus"
       },
       "uiPreview": {
         "title": "Viečča web-geavaheaddjilaktta builda",
@@ -62,6 +77,7 @@
       }
     },
     "sections": {
+      "experimental": "Geahččalusat",
       "uiPreview": "Web-geavaheaddjilakta-ovdačájáhus"
     }
   },
@@ -88,13 +104,25 @@
     },
     "expiration": {
       "label": "Utgångsdatum:",
-      "expiresOn": "Upphör {{date}}"
-    }
+      "expiresOn": "Upphör {{date}}",
+      "today": "Upphör i dag",
+      "inDays_one": "Upphör om {{count}} dag",
+      "inDays_other": "Upphör om {{count}} dagar",
+      "expired": "Har upphört"
+    },
+    "supportedLabel": "Stöds:",
+    "timestampLabel": "Tidsstämpel:",
+    "exceptionsLabel": "Undantag:",
+    "exceptionVersionsLabel": "Undantagsversioner:",
+    "exceptionExpires": "Upphör: {{date}}",
+    "moreExceptions": "... och {{count}} till",
+    "noExceptions": "Inga versionsundantag har konfigurerats"
   },
   "menus": {
     "simulateDisconnected": "Simuler čađaheami",
     "resetWindowBounds": "Máhcat lásiid sturrodagaid ja sajiid",
-    "restoreServerUi": "Máhcat bálvvá geavaheaddjilaktta"
+    "restoreServerUi": "Máhcat bálvvá geavaheaddjilaktta",
+    "enableContextMenu": "Olgeš-coahkkalan fállu"
   },
   "sidebar": {
     "item": {
@@ -114,6 +142,11 @@
     }
   },
   "dialog": {
+    "about": {
+      "updateChannel": {
+        "pullRequest": "Pull request #{{pr}}"
+      }
+    },
     "uiOverride": {
       "title": "Viečča geavaheaddjilaktta ovdačájáhusa",
       "message": "Viežžat eará web-geavaheaddjilaktta \"{{- host}}\" várás?",
@@ -125,6 +158,26 @@
     }
   },
   "tabBar": {
-    "uiPreview": "Geavaheaddjilakta-ovdačájáhus: {{- label}}"
+    "uiPreview": "Geavaheaddjilakta-ovdačájáhus: {{- label}}",
+    "zoom": {
+      "label": "Sturrodat: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Máhcat"
+    }
+  },
+  "loadingError": {
+    "cause": {
+      "loadFailed": "Bargoguovllu ii viežžan ({{error}}).",
+      "unresponsive": "Bargoguovllu siidu heittii vástideamis.",
+      "stuck": "Bargoguovllu siidu ii gearggus viežžamis: {{reason}}.",
+      "rendererGone": "Bargoguovllu siidu giddejuvvui vuordemeahttun ({{reason}})."
+    },
+    "copyDetails": "Máŋge meattáhusa dieđuid",
+    "copied": "Máŋgejuvvon",
+    "showDetails": "Čájet dieđuid",
+    "hideDetails": "Čiehkka dieđuid"
+  },
+  "notifications": {
+    "reply": "Vástit"
   }
 }

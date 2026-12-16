@@ -1,6 +1,6 @@
 ---
 name: pr-check
-description: Pre-PR gate for Rocket.Chat.Electron — runs detect_changes, lint, targeted tests, i18n parity, packaging/QA checks and drafts the PR body
+description: Pre-PR gate for Rocket.Chat.Electron — checks scope and callers, runs lint, targeted tests, i18n parity and packaging/QA checks, and drafts the PR body
 disable-model-invocation: true
 ---
 
@@ -31,18 +31,16 @@ below; `--stat` abbreviates long paths and is only for the summary.
 Fail this check (and stop) if the current branch is `dev` or `master` —
 per AGENTS.md, never commit or open a PR directly from either.
 
-### 2. GitNexus impact scan
+### 2. Scope check
 
-Call the GitNexus MCP tool:
+Read the `--name-only` list from step 1. Check that each file belongs to the
+change. Report each file that does not, and ask the user before you
+continue.
 
-```
-detect_changes({ scope: "compare", base_ref: "dev" })
-```
-
-List every affected symbol and execution flow it reports. If it returns
-HIGH or CRITICAL risk on any symbol, surface that explicitly and warn
-the user before continuing — per `CLAUDE.md`/`AGENTS.md` GitNexus rules,
-do not silently proceed past a HIGH/CRITICAL warning.
+For each exported symbol that the diff changes under `src/`, search its
+references (`rg -n -w '<symbol>' src/`). Report the callers outside the
+changed files. When a changed symbol has such callers, ask the user before you
+continue.
 
 ### 3. Lint
 
@@ -131,8 +129,9 @@ state the reminder was given.
 
 If the diff introduces or changes a convention an agent would need
 going forward (new IPC pattern, new test layout rule, new platform
-constraint), confirm `AGENTS.md` and/or `CLAUDE.md` were updated to
-match. If not applicable, mark "n/a".
+constraint), check that the diff also updates `AGENTS.md`, its matching
+`docs/` topic, or the nested `AGENTS.md` of the affected directory. If not
+applicable, mark "n/a".
 
 ### 9. No machine-specific paths
 
@@ -148,21 +147,12 @@ lines as evidence.
 
 ## Output: PR body draft
 
-Read `.github/PULL_REQUEST_TEMPLATE.md` and fill its actual sections —
-do not invent a different structure. As of this writing the template
-asks for:
-
-- A `Closes #ISSUE_NUMBER` line (fill the real issue number if one
-  exists, otherwise remove the line per the template's own instruction).
-- A free-form "tell us more about your PR" section — use this for a
-  short summary of what changed and why, plus a "How verified" list
-  citing each check from the checklist above with its real result
-  (e.g. `yarn lint`: pass; `yarn test --runTestsByPath ...`: pass/fail
-  counts; GitNexus `detect_changes`: summary).
-- Screenshots if the diff touches UI (per the template's own prompt).
-
-Re-read the template file at skill-run time in case it changed — do not
-rely on the structure described above if the live file differs.
+Read `.github/PULL_REQUEST_TEMPLATE.md` and fill its sections. Do not
+invent a different structure. In its free-form section, write a short summary
+of what changed and why. Follow it with a "How verified" list that cites each
+check from the checklist above with its real result. Examples: `yarn lint`:
+pass, `yarn test --runTestsByPath ...`: pass/fail counts. Add screenshots when
+the diff touches UI.
 
 Every claim in the drafted body must cite an actual command and its
 actual result from this run — no estimated coverage, no speculated

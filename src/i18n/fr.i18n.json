@@ -17,6 +17,12 @@
     "copyImage": "Copier l'image"
   },
   "dialog": {
+    "transparencyRestart": {
+      "title": "Redémarrage nécessaire",
+      "message": "Rocket.Chat doit redémarrer pour modifier la transparence de la fenêtre. Redémarrer maintenant ? Si vous annulez, votre réglage précédent sera rétabli.",
+      "restartNow": "Redémarrer maintenant",
+      "cancel": "Annuler"
+    },
     "about": {
       "title": "À propos de {{- appName}}",
       "version": "Version : <1>{{-version}}</1>",
@@ -29,7 +35,8 @@
         "label": "Canal de mise à jour",
         "latest": "Stable",
         "beta": "Bêta",
-        "alpha": "Alpha (Expérimental)"
+        "alpha": "Alpha (Expérimental)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -40,7 +47,8 @@
     },
     "addServerError": {
       "title": "Hôte invalide",
-      "message": "L'hôte \"{{- host}}\" n'a pas pu être validé, donc n'a pas été ajouté."
+      "message": "L'hôte \"{{- host}}\" n'a pas pu être validé, donc n'a pas été ajouté.",
+      "unreachableMessage": "L'hôte \"{{- host}}\" n'a pas pu être validé. L'espace de travail est toujours dans votre liste."
     },
     "certificateError": {
       "title": "Erreur de certificat",
@@ -152,6 +160,7 @@
       "pdf": "Visionneuse PDF",
       "markdown": "Visionneuse Markdown"
     },
+    "windowTitle": "Document",
     "back": "Retour"
   },
   "downloads": {
@@ -184,6 +193,7 @@
       }
     },
     "item": {
+      "retryFailed": "Ouvrez le message d’origine et téléchargez à nouveau le fichier.",
       "cancel": "Annuler",
       "copyLink": "Copier le lien",
       "errored": "Téléchargement annulé",
@@ -301,6 +311,20 @@
         "light": "Clair",
         "dark": "Sombre"
       },
+      "pullRequestUpdates": {
+        "title": "Mises à jour depuis les pull requests",
+        "description": "Mettez à jour cette application vers le build d'une pull request de Desktop, et basculez entre pull requests et versions publiées sans installation manuelle. Un changement peut installer une version plus ancienne, et une version plus ancienne peut ne pas réussir à lire les données d'une version plus récente. À utiliser uniquement pour tester des pull requests.",
+        "unavailable": "Non disponible : cette application ne peut pas se mettre à jour elle-même, ou un administrateur gère ses mises à jour.",
+        "placeholder": "Numéro de pull request, par exemple 3700",
+        "add": "Ajouter",
+        "reading": "Lecture de la pull request…",
+        "noBuild": "Aucun build pour cette plateforme pour l'instant.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, généré le {{- date}}",
+        "switch": "Passer à ce build",
+        "current": "Canal de mise à jour actuel",
+        "remove": "Retirer de la liste"
+      },
       "uiPreview": {
         "title": "Charger un build de l'interface web",
         "description": "Exécute un build du client web Rocket.Chat à la place de l'interface propre à un espace de travail, en conservant votre session. Ajoutez « develop » ou un numéro de PR Rocket.Chat (tous deux récupérés depuis ghcr.io), ou l'URL d'un bundle servi, puis appliquez-le à un espace de travail. Actualiser une entrée recherche un build plus récent et recharge les espaces de travail qui l'utilisent.",
@@ -331,6 +355,7 @@
       }
     },
     "sections": {
+      "experimental": "Expérimental",
       "uiPreview": "Aperçu de l'interface web"
     }
   },
@@ -386,6 +411,7 @@
     "showOnUnreadMessage": "Afficher la fenêtre quand il y a des messages non lus",
     "showServerList": "Liste des serveurs",
     "showTrayIcon": "Icône dans la barre des tâches",
+    "enableContextMenu": "Menu contextuel",
     "toggleDevTools": "Afficher &DevTools",
     "undo": "&Annuler",
     "unhide": "Afficher tout",
@@ -407,7 +433,17 @@
   "loadingError": {
     "title": "Echec du chargement du serveur",
     "announcement": "Houston, nous avons un problème",
-    "reload": "Recharger"
+    "reload": "Recharger",
+    "cause": {
+      "loadFailed": "L’espace de travail ne s’est pas chargé ({{error}}).",
+      "unresponsive": "La page de l’espace de travail ne répond plus.",
+      "stuck": "La page de l’espace de travail n’a pas fini de se charger : {{reason}}.",
+      "rendererGone": "La page de l’espace de travail s’est fermée de façon inattendue ({{reason}})."
+    },
+    "copyDetails": "Copier les détails de l’erreur",
+    "copied": "Copié",
+    "showDetails": "Afficher les détails",
+    "hideDetails": "Masquer les détails"
   },
   "videoCall": {
     "loading": {
@@ -446,6 +482,7 @@
     "workspaces": "Espaces de travail",
     "addWorkspace": "Ajouter un espace de travail",
     "unreadMessage_one": "{{- count}} message",
+    "unreadMessage_many": "{{- count}} de messages",
     "unreadMessage_other": "{{- count}} messages",
     "unreadMessages": "Messages non lus",
     "meatballMenu": "Menu de l'application",
@@ -479,7 +516,12 @@
       "failed": "Échoué",
       "dismiss": "Fermer"
     },
-    "uiPreview": "Aperçu de l'interface : {{- label}}"
+    "uiPreview": "Aperçu de l'interface : {{- label}}",
+    "zoom": {
+      "label": "Zoom : {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Réinitialiser"
+    }
   },
   "touchBar": {
     "formatting": "Mise en page",
@@ -555,7 +597,22 @@
     },
     "expiration": {
       "label": "Expiration :",
-      "expiresOn": "Expire le {{date}}"
-    }
+      "expiresOn": "Expire le {{date}}",
+      "today": "Expire aujourd'hui",
+      "inDays_one": "Expire dans {{count}} jour",
+      "inDays_many": "Expire dans {{count}} de jours",
+      "inDays_other": "Expire dans {{count}} jours",
+      "expired": "Expiré"
+    },
+    "supportedLabel": "Prise en charge :",
+    "timestampLabel": "Horodatage :",
+    "exceptionsLabel": "Exceptions :",
+    "exceptionVersionsLabel": "Versions en exception :",
+    "exceptionExpires": "Expire : {{date}}",
+    "moreExceptions": "... et {{count}} de plus",
+    "noExceptions": "Aucune exception de version configurée"
+  },
+  "notifications": {
+    "reply": "Répondre"
   }
 }

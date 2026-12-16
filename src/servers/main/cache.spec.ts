@@ -188,6 +188,7 @@ describe('servers/cache handleClearCacheDialog delete login data', () => {
         method: 'POST',
         headers: { 'X-Auth-Token': 'secret-token', 'X-User-Id': 'user-id' },
         credentials: 'omit',
+        redirect: 'error',
       })
     );
     expect(calls).toEqual(['fetch', 'clearCache', 'clearStorageData']);

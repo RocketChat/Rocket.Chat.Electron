@@ -104,6 +104,8 @@ const logOutFromServer = async (
           ...getBasicAuthHeader(serverUrl),
         },
         credentials: 'omit',
+        // The token headers must never follow a redirect to another origin.
+        redirect: 'error',
         cache: 'no-store',
         signal: controller.signal,
       }

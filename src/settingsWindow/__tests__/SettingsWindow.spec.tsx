@@ -1,5 +1,6 @@
 import { fireEvent } from '@testing-library/react';
 
+import { isE2EESearchSupported } from '../../e2eeSearch/support';
 import { invoke } from '../../ipc/renderer';
 import {
   renderWithStore,
@@ -58,8 +59,23 @@ jest.mock('../sections', () => ({
       },
       Component: () => <div data-testid='section-appearance'>appearance</div>,
     },
+    {
+      id: 'localSearch',
+      icon: 'magnifier',
+      labelKey: 'settings.sections.localSearch',
+      settingKeys: [],
+      Component: () => <div data-testid='section-localSearch'>localSearch</div>,
+    },
   ],
 }));
+
+jest.mock('../../e2eeSearch/support', () => ({
+  isE2EESearchSupported: jest.fn(() => true),
+}));
+
+const isE2EESearchSupportedMock = isE2EESearchSupported as jest.MockedFunction<
+  typeof isE2EESearchSupported
+>;
 
 const LOCAL_STORAGE_KEY = 'fuselage-localStorage-settings-window/section';
 
@@ -139,6 +155,58 @@ describe('SettingsWindow section selection', () => {
     const panel = document.getElementById(SETTINGS_TABPANEL_ID);
     expect(panel).toHaveAttribute('aria-label', 'settings.noResults');
     expect(panel).toHaveTextContent('settings.noResults');
+  });
+});
+
+describe('SettingsWindow Local search section', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    invokeMock.mockResolvedValue(false as never);
+  });
+
+  afterEach(() => {
+    isE2EESearchSupportedMock.mockReturnValue(true);
+  });
+
+  it('lists Local search on a build that supports it', () => {
+    seedPersistedSection('localSearch');
+
+    renderWithStore(<SettingsWindow paletteTheme='light' />);
+
+    expect(
+      screen.getByRole('tab', { name: 'settings.sections.localSearch' })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('section-localSearch')).toBeInTheDocument();
+  });
+
+  it('keeps the section that the user chose after a link when the window opens again', async () => {
+    seedPersistedSection('general');
+    const user = userEvent.setup();
+    const first = renderWithStore(<SettingsWindow paletteTheme='light' />, {
+      preloadedState: { settingsWindowRequestedSection: { id: 'localSearch' } },
+    });
+    expect(screen.getByTestId('section-localSearch')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'settings.appearance' }));
+    first.unmount();
+    renderWithStore(<SettingsWindow paletteTheme='light' />, {
+      store: first.store,
+    });
+
+    expect(screen.getByTestId('section-appearance')).toBeInTheDocument();
+  });
+
+  it('hides Local search on a build that does not support it', () => {
+    isE2EESearchSupportedMock.mockReturnValue(false);
+    seedPersistedSection('localSearch');
+
+    renderWithStore(<SettingsWindow paletteTheme='light' />);
+
+    expect(
+      screen.queryByRole('tab', { name: 'settings.sections.localSearch' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('section-localSearch')).not.toBeInTheDocument();
+    expect(screen.getByTestId('section-general')).toBeInTheDocument();
   });
 });
 

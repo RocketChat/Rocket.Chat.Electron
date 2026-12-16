@@ -1,5 +1,18 @@
 # Known Issues
 
+## E2EE local search finds no word inside Chinese, Japanese or Thai text
+
+- Status: Confirmed (schema 7, FTS5 `unicode61` tokenizer, 2026-12-10).
+- Symptom: A search for a word in the middle of a Chinese, Japanese or Thai
+  message finds nothing. A search for the first characters of the message
+  finds it.
+- Root cause: `unicode61` splits words only at separators. These scripts have
+  no spaces, so a run of their characters is one token, and the query matches
+  only the start of a token.
+- Fix needs: another tokenizer (for example FTS5 `trigram`) with a schema
+  change in the desktop app and the same SQL in the core web client.
+- Affected files: src/e2eeSearch/schema.ts, src/e2eeSearch/sanitize.ts.
+
 ## Electron 42 macOS `desktopCapturer.getSources()` — 3s cap, empty results under repeated calls
 
 - Status: Confirmed (Electron 42.5.0, macOS, hardware measurement 2026-07-14).

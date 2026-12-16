@@ -10,9 +10,13 @@ import { useLocalStorage } from '@rocket.chat/fuselage-hooks';
 import type { ChangeEvent } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
+import type { Dispatch } from 'redux';
 
+import { isE2EESearchSupported } from '../e2eeSearch/support';
+import type { RootAction } from '../store/actions';
 import type { RootState } from '../store/rootReducer';
+import { SETTINGS_WINDOW_SECTION_SELECTED } from '../ui/actions';
 import TooltipProvider from '../ui/components/utils/TooltipProvider';
 import { selectIsDeveloperModeEnabled } from '../ui/selectors';
 import { WindowToolbar } from '../ui/windowChrome/WindowToolbar';
@@ -74,6 +78,30 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
     [setPersistedSection]
   );
 
+  // A link from a workspace, such as the local search of encrypted messages,
+  // opens the window on its section.
+  const requestedSection = useSelector(
+    ({ settingsWindowRequestedSection }: RootState) =>
+      settingsWindowRequestedSection
+  );
+  useEffect(() => {
+    if (!requestedSection) return;
+    setSearchFilter('');
+    setCurrentSection(requestedSection.id);
+  }, [requestedSection, setCurrentSection]);
+
+  // The choice of the user ends the request, so a new window (such as after
+  // a transparency change) keeps that choice.
+  const dispatch = useDispatch<Dispatch<RootAction>>();
+  const selectSection = useCallback(
+    (sectionId: string) => {
+      setCurrentSection(sectionId);
+      if (requestedSection)
+        dispatch({ type: SETTINGS_WINDOW_SECTION_SELECTED });
+    },
+    [dispatch, requestedSection, setCurrentSection]
+  );
+
   const handleSearchFilterChange = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {
       setSearchFilter(event.target.value);
@@ -82,8 +110,15 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
   );
 
   // Every section is listed: the parts that are developer-only live inside
-  // Advanced, which hides them itself.
-  const availableSections = SETTINGS_SECTIONS;
+  // Advanced, which hides them itself. A build without local search has no
+  // Local search section.
+  const availableSections = useMemo(
+    () =>
+      SETTINGS_SECTIONS.filter(
+        ({ id }) => id !== 'localSearch' || isE2EESearchSupported()
+      ),
+    []
+  );
 
   const isDeveloperModeEnabled = useSelector(selectIsDeveloperModeEnabled);
   const canUpdate = useSelector(
@@ -211,7 +246,7 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
             surfaces={surfaces}
             sections={visibleSections}
             currentSection={currentSection}
-            onSelectSection={setCurrentSection}
+            onSelectSection={selectSection}
             searchFilter={searchFilter}
             onSearchFilterChange={handleSearchFilterChange}
           />

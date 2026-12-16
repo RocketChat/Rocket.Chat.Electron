@@ -582,7 +582,13 @@ const requestUpdateCheck = (): Promise<void> => {
   }
 
   // The Experimental toggle and Developer Mode can change between checks.
+  const wasOnPullRequestFeed = isOnPullRequestFeed();
   applyUpdateChannel(channel);
+  // The automatic check interval follows the feed, so a feed that changes
+  // here, after a queued check, needs the timer armed again.
+  if (automaticCheckTimer && isOnPullRequestFeed() !== wasOnPullRequestFeed) {
+    scheduleNextAutomaticUpdateCheck();
+  }
   if (!pendingUpdateCheck) {
     pendingCheckChannel = channel;
     pendingUpdateCheck = checkForUpdatesWithRetry().finally(() => {

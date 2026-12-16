@@ -14,6 +14,7 @@ import {
 } from '../../actions';
 import { selectIsContextMenuEnabled } from '../../selectors';
 import { handleMediaPermissionRequest } from '../mediaPermissions';
+import * as conversationWindow from './conversationWindow';
 import {
   attachGuestWebContentsEvents,
   setVideoCallGuestMatcher,
@@ -116,7 +117,10 @@ describe('serverView attachGuestWebContentsEvents will-navigate guard', () => {
         }
       }),
       setWindowOpenHandler: jest.fn(),
-      session: { setPermissionRequestHandler: jest.fn() },
+      session: {
+        setPermissionRequestHandler: jest.fn(),
+        setPermissionCheckHandler: jest.fn(),
+      },
     } as unknown as WebContents;
 
     (
@@ -446,7 +450,10 @@ describe('serverView audio state and mute handling', () => {
       on: jest.fn(),
       setWindowOpenHandler: jest.fn(),
       setAudioMuted: jest.fn(),
-      session: { setPermissionRequestHandler: jest.fn() },
+      session: {
+        setPermissionRequestHandler: jest.fn(),
+        setPermissionCheckHandler: jest.fn(),
+      },
     } as unknown as WebContents;
 
     (
@@ -531,12 +538,27 @@ describe('serverView media permission', () => {
     mockSelect.mockReturnValue(servers);
     const guestWebContents = {
       session: {
+        setPermissionCheckHandler: jest.fn(),
         setPermissionRequestHandler: jest.fn((handler: PermissionHandler) => {
           permissionHandler = handler;
         }),
       },
     } as unknown as WebContents;
     setupServerViewPermissionHandler(guestWebContents, rootWindow);
+  });
+
+  it('denies microphone and camera requests from a detached workspace room', async () => {
+    const isConversationWindow = jest
+      .spyOn(conversationWindow, 'isConversationWindow')
+      .mockReturnValueOnce(true);
+    const callback = jest.fn();
+    try {
+      await requestMedia({}, servers[0].url, callback);
+      expect(callback).toHaveBeenCalledWith(false);
+      expect(mockHandleMedia).not.toHaveBeenCalled();
+    } finally {
+      isConversationWindow.mockRestore();
+    }
   });
 
   it('denies media for a page that is not a workspace or a call', async () => {
@@ -624,7 +646,10 @@ describe('serverView context menu', () => {
       }),
       on: jest.fn(),
       setWindowOpenHandler: jest.fn(),
-      session: { setPermissionRequestHandler: jest.fn() },
+      session: {
+        setPermissionRequestHandler: jest.fn(),
+        setPermissionCheckHandler: jest.fn(),
+      },
     } as unknown as WebContents;
     (
       jest.requireMock('electron').webContents.fromId as jest.Mock

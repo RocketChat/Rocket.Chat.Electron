@@ -13,7 +13,6 @@ import type {
   UploadFile,
   UploadRawData,
   WebContents,
-  WebContentsAudioStateChangedEventParams,
   WebPreferences,
 } from 'electron';
 import { app, clipboard, webContents } from 'electron';
@@ -66,6 +65,7 @@ import {
   closeConversationWindows,
   isConversationWindow,
   setWorkspaceAudioMuted,
+  trackWorkspaceAudio,
 } from './conversationWindow';
 import {
   consumeRecoveryKill,
@@ -87,11 +87,6 @@ import {
 const webContentsByServerUrl = new Map<Server['url'], WebContents>();
 
 const VIDEO_CALL_PRELOAD_PATH = 'app/preload/preload.js';
-
-// Chrome keeps its tab audio icon for ~2s after audio goes quiet, so a brief
-// silent gap mid speech (observed ~500ms mid voice-message on the dev app)
-// doesn't blink the indicator off and back on.
-const AUDIBLE_HOLD_MS = 2000;
 
 /**
  * Determines if a webview is a video call webview based on partition and frame name.
@@ -224,6 +219,10 @@ export const setupServerViewPermissionHandler = (
   guestWebContents: WebContents,
   rootWindow: BrowserWindow
 ): void => {
+  guestWebContents.session.setPermissionCheckHandler(
+    (contents, permission) =>
+      permission !== 'media' || !contents || !isConversationWindow(contents)
+  );
   guestWebContents.session.setPermissionRequestHandler(
     async (requestingWebContents, permission, callback, details) => {
       if (process.env.NODE_ENV === 'development') {
@@ -231,6 +230,13 @@ export const setupServerViewPermissionHandler = (
       }
       switch (permission) {
         case 'media': {
+          if (
+            requestingWebContents &&
+            isConversationWindow(requestingWebContents)
+          ) {
+            callback(false);
+            return;
+          }
           const { requestingUrl } = details;
           const servers = select(({ servers }) => servers);
           if (
@@ -381,7 +387,17 @@ const initializeServerWebContentsAfterAttach = (
   webContentsByServerUrl.set(serverUrl, guestWebContents);
   attachBootWatchdog(serverUrl, guestWebContents);
 
-  let audibleHoldTimer: NodeJS.Timeout | undefined;
+  const stopTrackingAudio = trackWorkspaceAudio(
+    guestWebContents,
+    (isAudible) => {
+      if (webContentsByServerUrl.get(serverUrl) === guestWebContents) {
+        dispatch({
+          type: WEBVIEW_AUDIO_STATE_CHANGED,
+          payload: { url: serverUrl, isAudible },
+        });
+      }
+    }
+  );
 
   const webviewSession = guestWebContents.session;
 
@@ -406,10 +422,7 @@ const initializeServerWebContentsAfterAttach = (
     // The persist: session outlives this webview and keeps the download listeners.
     webviewSession.off('will-download', handleMarkdownDownload);
 
-    if (audibleHoldTimer) {
-      clearTimeout(audibleHoldTimer);
-      audibleHoldTimer = undefined;
-    }
+    stopTrackingAudio();
 
     // A replacement webview for the same server may already have attached and
     // taken over the mapping. The outgoing webContents must not clear state
@@ -741,37 +754,6 @@ const initializeServerWebContentsAfterAttach = (
     });
   };
 
-  const handleAudioStateChanged = (
-    event: Event<WebContentsAudioStateChangedEventParams>
-  ): void => {
-    if (event.audible) {
-      if (audibleHoldTimer) {
-        clearTimeout(audibleHoldTimer);
-        audibleHoldTimer = undefined;
-      }
-      dispatch({
-        type: WEBVIEW_AUDIO_STATE_CHANGED,
-        payload: { url: serverUrl, isAudible: true },
-      });
-      return;
-    }
-
-    if (audibleHoldTimer) {
-      return;
-    }
-
-    audibleHoldTimer = setTimeout(() => {
-      audibleHoldTimer = undefined;
-      if (guestWebContents.isDestroyed()) {
-        return;
-      }
-      dispatch({
-        type: WEBVIEW_AUDIO_STATE_CHANGED,
-        payload: { url: serverUrl, isAudible: false },
-      });
-    }, AUDIBLE_HOLD_MS);
-  };
-
   guestWebContents.addListener('did-start-loading', handleDidStartLoading);
   guestWebContents.addListener('did-fail-load', handleDidFailLoad);
   guestWebContents.addListener('unresponsive', handleUnresponsive);
@@ -780,7 +762,6 @@ const initializeServerWebContentsAfterAttach = (
   guestWebContents.addListener('did-navigate', handleDidNavigate);
   guestWebContents.addListener('did-navigate-in-page', handleDidNavigateInPage);
   guestWebContents.addListener('before-input-event', handleBeforeInputEvent);
-  guestWebContents.addListener('audio-state-changed', handleAudioStateChanged);
 };
 
 export const attachGuestWebContentsEvents = async (): Promise<void> => {
@@ -1018,6 +999,7 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
 
   listen(CERTIFICATES_CLEARED, () => {
     for (const serverViewWebContents of webContentsByServerUrl.values()) {
+      closeConversationWindows(serverViewWebContents);
       serverViewWebContents.reloadIgnoringCache();
     }
   });

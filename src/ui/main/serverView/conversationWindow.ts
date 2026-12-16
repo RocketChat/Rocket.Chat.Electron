@@ -1,13 +1,72 @@
-import type { WebContents } from 'electron';
+import type {
+  Event,
+  WebContents,
+  WebContentsAudioStateChangedEventParams,
+} from 'electron';
 import { BrowserWindow } from 'electron';
 
 import { loggers } from '../../../logging/scopes';
 import { isProtocolAllowed } from '../../../navigation/main';
 import { openExternal } from '../../../utils/browserLauncher';
-import { isConferenceCallPageUrl } from './conferenceWindow';
+import {
+  isConferenceCallPageUrl,
+  requestConferenceWindow,
+} from './conferenceWindow';
 
 const windowsBySource = new WeakMap<WebContents, Map<BrowserWindow, string>>();
 const conversationContents = new WeakSet<WebContents>();
+
+const workspaceAudio = new WeakMap<
+  WebContents,
+  (contents: WebContents) => () => void
+>();
+
+// Keep short gaps in playback from blinking the workspace speaker indicator.
+const AUDIBLE_HOLD_MS = 2000;
+
+export const trackWorkspaceAudio = (
+  source: WebContents,
+  publish: (audible: boolean) => void
+): (() => void) => {
+  const audible = new Set<WebContents>();
+  let timer: NodeJS.Timeout | undefined;
+  const track = (contents: WebContents) => {
+    const stop = () => {
+      if (
+        audible.delete(contents) &&
+        audible.size === 0 &&
+        workspaceAudio.has(source)
+      ) {
+        publish(false);
+      }
+    };
+    contents.addListener(
+      'audio-state-changed',
+      (event: Event<WebContentsAudioStateChangedEventParams>) => {
+        if (event.audible) {
+          clearTimeout(timer);
+          timer = undefined;
+          audible.add(contents);
+          publish(true);
+        } else if (audible.delete(contents) && audible.size === 0) {
+          timer = setTimeout(() => {
+            timer = undefined;
+            publish(false);
+          }, AUDIBLE_HOLD_MS);
+        }
+      }
+    );
+    contents.addListener('render-process-gone', stop);
+    return stop;
+  };
+
+  workspaceAudio.set(source, track);
+  track(source);
+  return () => {
+    clearTimeout(timer);
+    workspaceAudio.delete(source);
+  };
+};
 
 const workspacePage = (workspace: URL, candidate: string): URL | undefined => {
   const page = URL.parse(candidate);
@@ -123,7 +182,11 @@ export const openConversationWindow = (
   webContents.setAudioMuted(source.isAudioMuted());
   windows.set(window, roomPath(target));
   conversationContents.add(webContents);
-  window.once('closed', () => windows.delete(window));
+  const stopTrackingAudio = workspaceAudio.get(source)?.(webContents);
+  window.once('closed', () => {
+    windows.delete(window);
+    stopTrackingAudio?.();
+  });
   window.once('ready-to-show', () => window.show());
 
   const workspace = new URL(serverUrl);
@@ -137,38 +200,35 @@ export const openConversationWindow = (
       .catch(() => loggers.servers.warn('Unable to open conversation link'));
   };
 
-  const restrictNavigation = (contents: WebContents): void => {
-    contents.on('will-navigate', (event) => {
-      if (!workspacePage(workspace, event.url)) {
-        event.preventDefault();
-        openLink(event.url);
-      }
-    });
-    contents.on('will-redirect', (event) => {
-      if (event.isMainFrame && !workspacePage(workspace, event.url)) {
-        event.preventDefault();
-      }
-    });
+  const openConference = (url: string): boolean => {
+    if (
+      !workspacePage(workspace, url) ||
+      !isConferenceCallPageUrl(url, serverUrl)
+    ) {
+      return false;
+    }
+    requestConferenceWindow(serverUrl, source, url);
+    return true;
   };
 
-  restrictNavigation(webContents);
-  webContents.setWindowOpenHandler(({ url }) => {
-    // The web client keeps a reference to its conference window until the call ends.
-    if (
-      workspacePage(workspace, url) &&
-      isConferenceCallPageUrl(url, serverUrl)
-    ) {
-      return { action: 'allow' };
+  webContents.on('will-navigate', (event) => {
+    if (openConference(event.url)) {
+      event.preventDefault();
+    } else if (!workspacePage(workspace, event.url)) {
+      event.preventDefault();
+      openLink(event.url);
     }
-    openLink(url);
-    return { action: 'deny' };
   });
-  webContents.on('did-create-window', (child) => {
-    restrictNavigation(child.webContents);
-    child.webContents.setWindowOpenHandler(({ url }) => {
+  webContents.on('will-redirect', (event) => {
+    if (event.isMainFrame && !workspacePage(workspace, event.url)) {
+      event.preventDefault();
+    }
+  });
+  webContents.setWindowOpenHandler(({ url }) => {
+    if (!openConference(url)) {
       openLink(url);
-      return { action: 'deny' };
-    });
+    }
+    return { action: 'deny' };
   });
 
   void window.loadURL(target.href).catch(() => {

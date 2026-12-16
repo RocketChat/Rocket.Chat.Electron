@@ -11,6 +11,7 @@ import {
   isConversationWindow,
   openConversationWindow,
   setWorkspaceAudioMuted,
+  trackWorkspaceAudio,
 } from './conversationWindow';
 
 jest.mock('electron', () => ({ BrowserWindow: jest.fn() }));
@@ -28,6 +29,7 @@ const roomUrl = `${serverUrl}group/ops`;
 const createSource = () =>
   Object.assign(new EventEmitter(), {
     session: {},
+    send: jest.fn(),
     isAudioMuted: jest.fn().mockReturnValue(false),
     setAudioMuted: jest.fn(),
     isDestroyed: jest.fn().mockReturnValue(false),
@@ -155,6 +157,29 @@ describe('openConversationWindow', () => {
     expect(other.webContents.setAudioMuted.mock.calls).toEqual([[false]]);
   });
 
+  it('keeps the workspace audible while a detached room plays and clears it on close', () => {
+    jest.useFakeTimers();
+    const workspace = createSource();
+    const source = workspace as unknown as WebContents;
+    const room = createWindow();
+    const publish = jest.fn();
+    const cleanup = trackWorkspaceAudio(source, publish);
+    try {
+      openConversationWindow(serverUrl, source, roomUrl);
+      workspace.emit('audio-state-changed', { audible: true });
+      room.webContents.emit('audio-state-changed', { audible: true });
+      workspace.emit('audio-state-changed', { audible: false });
+      jest.advanceTimersByTime(2000);
+      expect(publish).not.toHaveBeenCalledWith(false);
+
+      room.emit('closed');
+      expect(publish).toHaveBeenLastCalledWith(false);
+    } finally {
+      cleanup();
+      jest.useRealTimers();
+    }
+  });
+
   it('reopens a closed conversation and destroys remaining windows with the source', () => {
     const source = createSource();
     const original = createWindow();
@@ -197,13 +222,11 @@ describe('openConversationWindow', () => {
     expect(openExternal).toHaveBeenCalledWith(external);
 
     const conference = `${serverUrl}conference/call-id`;
-    expect(handler({ url: conference })).toEqual({ action: 'allow' });
-
-    const child = createWindow();
-    window.webContents.emit('did-create-window', child);
-    outside.preventDefault.mockClear();
-    child.webContents.emit('will-redirect', outside);
-    expect(outside.preventDefault).toHaveBeenCalledTimes(1);
+    expect(handler({ url: conference })).toEqual({ action: 'deny' });
+    expect(source.send).toHaveBeenCalledWith(
+      'server-view/conference-requested'
+    );
+    expect(openExternal).toHaveBeenCalledTimes(1);
   });
 
   it('does not open a room after the source leaves its workspace', () => {

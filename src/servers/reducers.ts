@@ -159,7 +159,7 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
 
     case WEBVIEW_SERVER_SUPPORTED_VERSIONS_UPDATED: {
       const { url, supportedVersions, source } = action.payload;
-      return upsert(state, {
+      return update(state, {
         url,
         supportedVersions,
         supportedVersionsSource: source,
@@ -169,17 +169,17 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
 
     case WEBVIEW_SERVER_SUPPORTED_VERSIONS_LOADING: {
       const { url } = action.payload;
-      return upsert(state, { url, supportedVersionsFetchState: 'loading' });
+      return update(state, { url, supportedVersionsFetchState: 'loading' });
     }
 
     case WEBVIEW_SERVER_SUPPORTED_VERSIONS_ERROR: {
       const { url } = action.payload;
-      return upsert(state, { url, supportedVersionsFetchState: 'error' });
+      return update(state, { url, supportedVersionsFetchState: 'error' });
     }
 
     case SUPPORTED_VERSION_DIALOG_DISMISS: {
       const { url } = action.payload;
-      return upsert(state, { url, expirationMessageLastTimeShown: new Date() });
+      return update(state, { url, expirationMessageLastTimeShown: new Date() });
     }
 
     case WEBVIEW_SERVER_UNIQUE_ID_UPDATED: {
@@ -189,7 +189,7 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
 
     case WEBVIEW_SERVER_IS_SUPPORTED_VERSION: {
       const { url, isSupportedVersion } = action.payload;
-      return upsert(state, {
+      return update(state, {
         url,
         isSupportedVersion,
         supportedVersionsValidatedAt: new Date(),

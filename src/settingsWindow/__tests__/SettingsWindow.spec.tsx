@@ -58,6 +58,16 @@ jest.mock('../sections', () => ({
       },
       Component: () => <div data-testid='section-appearance'>appearance</div>,
     },
+    {
+      id: 'experimental',
+      icon: 'flask',
+      labelKey: 'settings.sections.experimental',
+      settingKeys: [],
+      isDeveloperOnly: true,
+      Component: () => (
+        <div data-testid='section-experimental'>experimental</div>
+      ),
+    },
   ],
 }));
 
@@ -139,6 +149,40 @@ describe('SettingsWindow section selection', () => {
     const panel = document.getElementById(SETTINGS_TABPANEL_ID);
     expect(panel).toHaveAttribute('aria-label', 'settings.noResults');
     expect(panel).toHaveTextContent('settings.noResults');
+  });
+
+  it('lists a developer-only section only in Developer Mode', () => {
+    seedPersistedSection('experimental');
+
+    const { unmount } = renderWithStore(
+      <SettingsWindow paletteTheme='light' />
+    );
+    expect(
+      screen.queryByRole('tab', { name: 'settings.sections.experimental' })
+    ).not.toBeInTheDocument();
+    // The remembered section is gone, so the first listed one shows instead.
+    expect(screen.getByTestId('section-general')).toBeInTheDocument();
+    unmount();
+
+    renderWithStore(<SettingsWindow paletteTheme='light' />, {
+      preloadedState: { isDeveloperModeEnabled: true },
+    });
+    expect(screen.getByTestId('section-experimental')).toBeInTheDocument();
+  });
+
+  it('hides the developer-only section when an administrator locks Developer Mode off', () => {
+    seedPersistedSection('experimental');
+
+    renderWithStore(<SettingsWindow paletteTheme='light' />, {
+      preloadedState: {
+        isDeveloperModeEnabled: true,
+        isDeveloperModeEnabledOverride: false,
+      },
+    });
+    expect(
+      screen.queryByRole('tab', { name: 'settings.sections.experimental' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('section-general')).toBeInTheDocument();
   });
 });
 

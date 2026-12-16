@@ -33,6 +33,20 @@
         "title": "Tal på ulesne i menylinja",
         "description": "Vis talet på ulesne omtalar ved sida av ikonet i menylinja."
       },
+      "pullRequestUpdates": {
+        "title": "Oppdateringar frå pull requestar",
+        "description": "Oppdater denne appen til builden frå ein pull request for Desktop, og byt mellom pull requestar og utgåver utan å installere for hand. Eit byte kan installere ein eldre versjon, og ein eldre versjon klarer kanskje ikkje å lese dataa til ein nyare. Bruk dette berre til å teste pull requestar.",
+        "unavailable": "Ikkje tilgjengeleg: denne appen kan ikkje oppdatere seg sjølv, eller ein administrator styrer oppdateringane hennar.",
+        "placeholder": "Nummer på pull request, til dømes 3700",
+        "add": "Legg til",
+        "reading": "Les pull requesten…",
+        "noBuild": "Ingen build for denne plattforma enno.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, bygd {{- date}}",
+        "switch": "Byt til denne builden",
+        "current": "Gjeldande oppdateringskanal",
+        "remove": "Fjern frå lista"
+      },
       "uiPreview": {
         "title": "Last inn ein build av nettgrensesnittet",
         "description": "Køyrer ein build av Rocket.Chat-nettklienten i staden for det eigne grensesnittet til arbeidsområdet, og held på økta di. Legg til «develop» eller eit PR-nummer frå Rocket.Chat (begge henta frå ghcr.io), eller URL-en til ein servert pakke, og ta han deretter i bruk i eit arbeidsområde. Å oppdatere ei oppføring ser etter ein nyare build og lastar inn att arbeidsområda som brukar han.",
@@ -63,6 +77,7 @@
       }
     },
     "sections": {
+      "experimental": "Eksperimentelt",
       "uiPreview": "Førehandsvising av nettgrensesnitt"
     }
   },
@@ -127,6 +142,11 @@
     }
   },
   "dialog": {
+    "about": {
+      "updateChannel": {
+        "pullRequest": "Pull request #{{pr}}"
+      }
+    },
     "uiOverride": {
       "title": "Last inn førehandsvising av grensesnitt",
       "message": "Laste inn eit anna nettgrensesnitt for «{{- host}}»?",

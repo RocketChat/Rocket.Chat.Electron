@@ -81,11 +81,19 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
     []
   );
 
-  // Every section is listed: the parts that are developer-only live inside
-  // Advanced, which hides them itself.
-  const availableSections = SETTINGS_SECTIONS;
-
   const isDeveloperModeEnabled = useSelector(selectIsDeveloperModeEnabled);
+
+  // Experimental features get their own section, out of sight unless in
+  // Developer Mode. Other developer-only settings live inside Advanced, which
+  // hides them itself.
+  const availableSections = useMemo(
+    () =>
+      SETTINGS_SECTIONS.filter(
+        ({ isDeveloperOnly }) => !isDeveloperOnly || isDeveloperModeEnabled
+      ),
+    [isDeveloperModeEnabled]
+  );
+
   const canUpdate = useSelector(
     ({ isUpdatingAllowed, isUpdatingEnabled }: RootState) =>
       isUpdatingAllowed && isUpdatingEnabled

@@ -42,6 +42,13 @@ export const selectIsDeveloperModeEnabled = ({
 }: RootState): boolean =>
   isDeveloperModeEnabledOverride ?? isDeveloperModeEnabled;
 
+// An administrator who fixes the update settings, or locks Developer Mode off,
+// turns pull request channels off.
+export const selectCanUsePullRequestChannels = (state: RootState): boolean =>
+  selectIsDeveloperModeEnabled(state) &&
+  state.isPullRequestUpdatesEnabled &&
+  state.isEachUpdatesSettingConfigurable;
+
 export const selectGlobalBadgeText = createSelector(
   selectGlobalBadge,
   (badge) => {

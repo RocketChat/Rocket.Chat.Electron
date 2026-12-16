@@ -14,6 +14,7 @@ import {
   E2EE_SEARCH_LOCKED_RESULT,
   e2eeSearchUnavailableResult,
   MAX_CALLS_IN_FLIGHT_PER_WEBVIEW,
+  REFUSED_LOG_INTERVAL_MS,
 } from '../ipc';
 import type { E2EESearchSender } from '../ipc';
 import type { OwnerKeyFingerprint } from '../ownerKey';
@@ -102,6 +103,8 @@ describe('E2EE search IPC handler', () => {
   let logged: unknown[][];
   // The methods of the calls that the handler logged as not open.
   let notOpenLogs: string[];
+  // The method and the error of each refused call that the handler logged.
+  let refusedLogs: unknown[][];
   // The user that the server says owns each webview's login token. A
   // webview with no entry is logged in as the user that it claims.
   let sessionUsers: Map<number, string>;
@@ -159,6 +162,7 @@ describe('E2EE search IPC handler', () => {
     gatedIndexIds = new Set();
     logged = [];
     notOpenLogs = [];
+    refusedLogs = [];
     sessionUsers = new Map();
     verified = [];
     wrapKeys = [];
@@ -239,6 +243,9 @@ describe('E2EE search IPC handler', () => {
       },
       logNotOpen: (method) => {
         notOpenLogs.push(method);
+      },
+      logRefused: (...args) => {
+        refusedLogs.push(args);
       },
       logOwnerKeyError: (error) => {
         ownerKeyErrors.push(error);
@@ -677,6 +684,36 @@ describe('E2EE search IPC handler', () => {
     webviewA.navigate();
     await expect(handle(webviewA, 'stats')).rejects.toThrow('not open');
     expect(notOpenLogs).toEqual(['search', 'stats']);
+  });
+
+  it('logs refused calls once per webview and interval, with no stack for Electron', async () => {
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    try {
+      const refusals = await Promise.all(
+        [
+          handle(webviewA, 'nope'),
+          handle(webviewA, 'open', { userId: '' }),
+          handle(webviewB, 'nope'),
+        ].map((call) => call.catch((error: unknown) => error))
+      );
+      expect(refusals.every(isExpectedError)).toBe(true);
+      expect(refusedLogs).toEqual([
+        ['unknown', refusals[0]],
+        ['unknown', refusals[2]],
+      ]);
+
+      now.mockReturnValue(1_000_000 + REFUSED_LOG_INTERVAL_MS);
+      const later = await handle(webviewA, 'open', { userId: '' }).catch(
+        (error: unknown) => error
+      );
+      expect(refusedLogs).toEqual([
+        ['unknown', refusals[0]],
+        ['unknown', refusals[2]],
+        ['open', later],
+      ]);
+    } finally {
+      now.mockRestore();
+    }
   });
 
   it('starts a new open cycle after a wipe of the open index', async () => {

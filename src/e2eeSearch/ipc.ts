@@ -1,4 +1,4 @@
-import { markExpectedError } from '../logging/expectedErrors';
+import { isExpectedError, markExpectedError } from '../logging/expectedErrors';
 import type { OwnerKeyFingerprint } from './ownerKey';
 import { SCHEMA_VERSION } from './schema';
 import type {
@@ -128,6 +128,9 @@ type IpcDeps = {
   // Gets the error of an owner key fetch that failed while the open goes on.
   // It writes to the main-process log, never to the page.
   logOwnerKeyError(error: unknown): void;
+  // A refused call, at most once per webview and REFUSED_LOG_INTERVAL_MS.
+  // `method` is 'unknown' when the page sent no bridge method.
+  logRefused?(method: string, error: unknown): void;
 };
 
 type Session = {
@@ -171,6 +174,34 @@ export const E2EE_SEARCH_GENERIC_ERROR = 'E2EE search call failed';
 // servers share one worker, so a page that sends calls without a limit
 // would make the search of every other server wait behind them.
 export const MAX_CALLS_IN_FLIGHT_PER_WEBVIEW = 32;
+
+// A page can send refused calls without a limit, so the log gets one line
+// per webview in this time.
+export const REFUSED_LOG_INTERVAL_MS = 60_000;
+
+// Electron logs each rejected call at error level with its stack. A
+// refused call is not an app failure, and a failure was logged where it
+// happened, so the rejection is marked expected and gets a short line.
+export const createRefusedCallLog = (
+  isMethod: (value: unknown) => boolean,
+  log?: (method: string, error: unknown) => void
+) => {
+  const loggedAt = new Map<number, number>();
+  return {
+    refuse(senderId: number, method: unknown, error: unknown) {
+      if (!(error instanceof Error) || isExpectedError(error)) return;
+      markExpectedError(error);
+      const now = Date.now();
+      const last = loggedAt.get(senderId);
+      if (last !== undefined && now - last < REFUSED_LOG_INTERVAL_MS) return;
+      loggedAt.set(senderId, now);
+      log?.(isMethod(method) ? String(method) : 'unknown', error);
+    },
+    forget: (senderId: number) => {
+      loggedAt.delete(senderId);
+    },
+  };
+};
 
 // Other errors (worker, SQLite, file system, keychain) can carry the index
 // folder, which names the userData path and the server hash.
@@ -223,6 +254,7 @@ const VOID_METHODS = new Set<BridgeMethod>([
 // another server: each server and user has its own index id (folder).
 export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
   const sessions = new Map<number, Session>();
+  const refusedCalls = createRefusedCallLog(isBridgeMethod, deps.logRefused);
   // The index of a page close that could not save it. The index stays open,
   // so the next close of the page tries again.
   const failedCloses = new Map<number, Session>();
@@ -325,6 +357,7 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
       boundUserIds.delete(sender.id);
       bindingVersions.delete(sender.id);
       failedCloses.delete(sender.id);
+      refusedCalls.forget(sender.id);
       closeSession(sender.id);
     });
   };
@@ -778,6 +811,9 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
   ): Promise<unknown> => {
     try {
       return await handleEvent(event, method, ...args);
+    } catch (error) {
+      refusedCalls.refuse(event.sender.id, method, error);
+      throw error;
     } finally {
       zeroPageWrapKey(args[0]);
     }

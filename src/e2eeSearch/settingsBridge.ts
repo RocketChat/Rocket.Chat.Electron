@@ -1,5 +1,5 @@
 import type { E2EESearchEvent, E2EESearchSender } from './ipc';
-import { E2EE_SEARCH_GENERIC_ERROR } from './ipc';
+import { createRefusedCallLog, E2EE_SEARCH_GENERIC_ERROR } from './ipc';
 import {
   validateRoomInfos,
   validateSettingsRid,
@@ -37,6 +37,8 @@ type SettingsBridgeDeps = {
   store: E2EESearchSettingsStore;
   openSettings(): void;
   logError(method: SettingsBridgeMethod, error: unknown): void;
+  // A refused call, at most once per webview and REFUSED_LOG_INTERVAL_MS.
+  logRefused?(method: string, error: unknown): void;
 };
 
 type Binding = {
@@ -59,6 +61,11 @@ export const createE2EESearchSettingsBridge = (deps: SettingsBridgeDeps) => {
   // also a page whose first check is still in flight.
   const senderServers = new Map<number, string>();
   const callsInFlight = new Map<number, number>();
+  const refusedCalls = createRefusedCallLog(
+    (method) =>
+      (SETTINGS_BRIDGE_METHODS as readonly unknown[]).includes(method),
+    deps.logRefused
+  );
 
   const watch = (sender: E2EESearchSender) => {
     if (watched.has(sender.id)) return;
@@ -72,6 +79,7 @@ export const createE2EESearchSettingsBridge = (deps: SettingsBridgeDeps) => {
       documents.delete(sender.id);
       bindings.delete(sender.id);
       senderServers.delete(sender.id);
+      refusedCalls.forget(sender.id);
     });
   };
 
@@ -158,7 +166,7 @@ export const createE2EESearchSettingsBridge = (deps: SettingsBridgeDeps) => {
     }
   };
 
-  const handleEvent = async (
+  const handleCheckedEvent = async (
     event: E2EESearchEvent,
     method: unknown,
     ...args: unknown[]
@@ -187,6 +195,19 @@ export const createE2EESearchSettingsBridge = (deps: SettingsBridgeDeps) => {
       const left = (callsInFlight.get(senderId) ?? 1) - 1;
       if (left > 0) callsInFlight.set(senderId, left);
       else callsInFlight.delete(senderId);
+    }
+  };
+
+  const handleEvent = async (
+    event: E2EESearchEvent,
+    method: unknown,
+    ...args: unknown[]
+  ): Promise<unknown> => {
+    try {
+      return await handleCheckedEvent(event, method, ...args);
+    } catch (error) {
+      refusedCalls.refuse(event.sender.id, method, error);
+      throw error;
     }
   };
 

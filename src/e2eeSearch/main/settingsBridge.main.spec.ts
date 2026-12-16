@@ -1,5 +1,6 @@
 import { ipcRenderer } from 'electron';
 
+import { isExpectedError } from '../../logging/expectedErrors';
 import { e2eeSearch } from '../preload';
 import {
   createE2EESearchSettingsBridge,
@@ -39,14 +40,16 @@ const fixture = ({ owner = 'u1' }: { owner?: string } = {}) => {
       userId === owner
   );
   const openSettings = jest.fn();
+  const logRefused = jest.fn();
   const handle = createE2EESearchSettingsBridge({
     resolveServerUrl: ({ sender: current }) => serverOf(current.id),
     verifyUserId,
     store,
     openSettings,
     logError: jest.fn(),
+    logRefused,
   });
-  return { store, handle, verifyUserId, openSettings };
+  return { store, handle, verifyUserId, openSettings, logRefused };
 };
 
 describe('E2EE search settings bridge', () => {
@@ -71,6 +74,21 @@ describe('E2EE search settings bridge', () => {
     await expect(handle({ sender: page }, 'indexRoom', 'r1')).rejects.toThrow(
       'call getSettings first'
     );
+  });
+
+  it('logs refused calls once per webview, with no stack for Electron', async () => {
+    const { handle, logRefused } = fixture();
+    const page = sender(1);
+
+    const refusals = await Promise.all(
+      [
+        handle({ sender: page }, 'nope'),
+        handle({ sender: page }, 'indexRoom', 'r1'),
+      ].map((call) => call.catch((error: unknown) => error))
+    );
+
+    expect(refusals.every(isExpectedError)).toBe(true);
+    expect(logRefused.mock.calls).toEqual([['unknown', refusals[0]]]);
   });
 
   it('asks the server only once for the same user of a document', async () => {

@@ -558,6 +558,11 @@ export const setupE2EESearch = (): void => {
       ),
     logNotOpen: (method) =>
       loggers.e2eeSearch.warn(`bridge call ${method} before the index is open`),
+    logRefused: (method, error) =>
+      loggers.e2eeSearch.warn(
+        `bridge call ${method} refused`,
+        summarizeError(error)
+      ),
     logOwnerKeyError: (error) =>
       loggers.e2eeSearch.warn('owner key fetch failed', summarizeError(error)),
     onStatusChange: notifyViewChanged,
@@ -583,6 +588,11 @@ export const setupE2EESearch = (): void => {
     logError: (method, error) =>
       loggers.e2eeSearch.error(
         `bridge call ${method} failed`,
+        summarizeError(error)
+      ),
+    logRefused: (method, error) =>
+      loggers.e2eeSearch.warn(
+        `bridge call ${method} refused`,
         summarizeError(error)
       ),
   });

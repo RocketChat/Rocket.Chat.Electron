@@ -1,4 +1,9 @@
 {
+  "downloads": {
+    "item": {
+      "retryFailed": "Apri il messaggio originale e scarica di nuovo il file."
+    }
+  },
   "documentViewer": {
     "title": {
       "pdf": "Visualizzatore PDF",

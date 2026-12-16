@@ -1,11 +1,60 @@
-import type { BrowserWindow } from 'electron';
-import { dialog, shell } from 'electron';
+import type { Event, SelectWebauthnAccountDetails } from 'electron';
+import { BrowserWindow, dialog, shell, webContents } from 'electron';
 import i18next from 'i18next';
 
 import { loggers } from '../../logging/scopes';
 import { getRootWindow } from './rootWindow';
 
 const t = i18next.t.bind(i18next);
+
+export const selectWebAuthnAccount = async (
+  _event: Event,
+  { accounts, frame, relyingPartyId }: SelectWebauthnAccountDetails,
+  callback: (credentialId?: string) => void
+): Promise<void> => {
+  let credentialId: string | undefined;
+  try {
+    if (!frame || frame.detached || accounts.length === 0) return;
+    const contents = webContents.fromFrame(frame);
+    if (!contents || contents.isDestroyed()) return;
+    const window = BrowserWindow.fromWebContents(
+      contents.hostWebContents ?? contents
+    );
+    if (!window || window.isDestroyed()) return;
+
+    const { response } = await dialog.showMessageBox(window, {
+      type: 'question',
+      message: t('dialog.passkeyAccount.message', { host: relyingPartyId }),
+      buttons: [
+        ...accounts.map(({ displayName, name }, index) => {
+          const accountLabel = displayName?.trim();
+          const username = name?.trim();
+          if (accountLabel && username && accountLabel !== username) {
+            return `${accountLabel} (${username})`;
+          }
+          return (
+            username ||
+            accountLabel ||
+            t('dialog.passkeyAccount.unnamed', { number: index + 1 })
+          );
+        }),
+        t('dialog.passkeyAccount.cancel'),
+      ],
+      defaultId: accounts.length,
+      cancelId: accounts.length,
+      noLink: true,
+    });
+    if (!frame.detached) credentialId = accounts[response]?.credentialId;
+  } catch {
+    // Dismiss the request if its frame or window went away during selection.
+  } finally {
+    if (credentialId === undefined) {
+      callback();
+    } else {
+      callback(credentialId);
+    }
+  }
+};
 
 export const askForTransparencyRestart = async (): Promise<boolean> => {
   const { response } = await dialog.showMessageBox(await getRootWindow(), {

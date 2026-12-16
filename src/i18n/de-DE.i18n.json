@@ -17,6 +17,11 @@
     "copyImage": "Kopiere das Bild"
   },
   "dialog": {
+    "passkeyAccount": {
+      "message": "Wählen Sie einen Passkey für {{host}}",
+      "unnamed": "Passkey {{number}}",
+      "cancel": "Abbrechen"
+    },
     "transparencyRestart": {
       "title": "Neustart erforderlich",
       "message": "Rocket.Chat muss neu gestartet werden, um die Fenstertransparenz zu ändern. Jetzt neu starten? Wenn Sie abbrechen, wird Ihre vorherige Einstellung wiederhergestellt.",

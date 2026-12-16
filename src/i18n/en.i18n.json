@@ -17,6 +17,11 @@
     "copyImage": "Copy image"
   },
   "dialog": {
+    "passkeyAccount": {
+      "message": "Choose a passkey for {{host}}",
+      "unnamed": "Passkey {{number}}",
+      "cancel": "Cancel"
+    },
     "transparencyRestart": {
       "title": "Restart required",
       "message": "Rocket.Chat needs to restart to change window transparency. Restart now? Cancel will restore your previous setting.",

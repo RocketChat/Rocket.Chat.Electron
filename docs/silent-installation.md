@@ -586,9 +586,14 @@ These arguments are passed to the Rocket.Chat application itself (not the instal
 | -------------------------- | -------------------------------------------------------------------- |
 | `--start-hidden`           | Start the application minimized to tray                              |
 | `--disable-gpu`            | Disable GPU hardware acceleration                                    |
-| `--reset-app-data`         | Clear all application data and restart                               |
+| `--reset-app-data`         | Clear the Desktop profile and restart                                |
 | `--ozone-platform=x11`     | Force X11 display server (Linux)                                     |
 | `--ozone-platform=wayland` | Force Wayland display server (Linux)                                 |
+
+On the Mac App Store build, resetting the Desktop profile leaves Touch ID
+passkey records in the macOS Keychain. Manage those credentials separately.
+To revoke a passkey for sign-in, remove its registration with your workspace
+or identity provider.
 
 #### Examples
 

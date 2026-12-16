@@ -1,7 +1,9 @@
 import * as fs from 'fs';
 
+import type { Session } from 'electron';
 import { app } from 'electron';
 
+import { selectWebAuthnAccount } from '../../ui/main/dialogs';
 import { performElectronStartup } from './app';
 
 jest.mock('fs');
@@ -9,6 +11,7 @@ jest.mock('fs');
 jest.mock('electron', () => ({
   app: {
     configureWebAuthn: jest.fn(),
+    on: jest.fn(),
     setAsDefaultProtocolClient: jest.fn(),
     setAppUserModelId: jest.fn(),
     commandLine: {
@@ -21,6 +24,10 @@ jest.mock('electron', () => ({
     getPath: jest.fn(() => '/test/path'),
     isPackaged: false,
   },
+}));
+
+jest.mock('../../ui/main/dialogs', () => ({
+  selectWebAuthnAccount: jest.fn(),
 }));
 
 jest.mock('../../store/readSetting', () => ({
@@ -82,26 +89,62 @@ describe('performElectronStartup - Platform Detection', () => {
   });
 
   it.each([
-    ['darwin', true, 1],
-    ['darwin', false, 0],
-    ['win32', true, 0],
-    ['linux', true, 0],
+    ['darwin', true, true, true],
+    ['darwin', true, false, false],
+    ['darwin', false, true, false],
+    ['win32', true, false, false],
+    ['linux', true, false, false],
   ] as const)(
-    'configures Keychain WebAuthn on %s with isPackaged=%s',
-    (platform, packaged, calls) => {
+    'configures Touch ID on %s with isPackaged=%s and mas=%s',
+    (platform, packaged, mas, enabled) => {
       Object.defineProperty(process, 'platform', { value: platform });
+      const originalMas = Object.getOwnPropertyDescriptor(process, 'mas');
       const originalPackaged = app.isPackaged;
       try {
+        Object.defineProperty(process, 'mas', {
+          configurable: true,
+          value: mas,
+        });
         Object.defineProperty(app, 'isPackaged', { value: packaged });
         performElectronStartup();
-        expect(app.configureWebAuthn).toHaveBeenCalledTimes(calls);
-        if (calls) {
-          expect(app.configureWebAuthn).toHaveBeenCalledWith({
-            touchID: { keychainAccessGroup: 'S6UPZG7ZR3.chat.rocket.webauthn' },
-          });
+
+        if (!enabled) {
+          expect(app.configureWebAuthn).not.toHaveBeenCalled();
+          expect(app.on).not.toHaveBeenCalledWith(
+            'session-created',
+            expect.anything()
+          );
+          return;
+        }
+
+        expect(app.configureWebAuthn).toHaveBeenCalledWith({
+          touchID: { keychainAccessGroup: 'S6UPZG7ZR3.chat.rocket.webauthn' },
+        });
+        expect(app.on).toHaveBeenCalledWith(
+          'session-created',
+          expect.any(Function)
+        );
+        const [, onSessionCreated] = (app.on as jest.Mock).mock.calls.find(
+          ([event]) => event === 'session-created'
+        )!;
+        const browserSession = { on: jest.fn() };
+        const workspaceSession = { on: jest.fn() };
+        onSessionCreated(browserSession as unknown as Session);
+        onSessionCreated(workspaceSession as unknown as Session);
+        for (const createdSession of [browserSession, workspaceSession]) {
+          expect(createdSession.on).toHaveBeenCalledTimes(1);
+          expect(createdSession.on).toHaveBeenCalledWith(
+            'select-webauthn-account',
+            selectWebAuthnAccount
+          );
         }
       } finally {
         Object.defineProperty(app, 'isPackaged', { value: originalPackaged });
+        if (originalMas) {
+          Object.defineProperty(process, 'mas', originalMas);
+        } else {
+          Reflect.deleteProperty(process, 'mas');
+        }
       }
     }
   );

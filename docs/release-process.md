@@ -110,8 +110,16 @@ committed file, so commit the bump before you run the script. A channel whose
 latest tag has no `mac.bundleVersion` is skipped.
 
 The error message names the HEAD value, the largest value and its tag. To fix
-it, raise `mac.bundleVersion` in a pull request to `dev`, merge it, and then
-tag. The format rule is in [build-and-packaging.md](build-and-packaging.md).
+it, raise `mac.bundleVersion` in a pull request to the branch that you tag,
+merge it, and then tag again. The branch depends on the channel:
+
+- Pre-release (alpha, beta, rc): `dev`.
+- Stable: `dev`. The release PR carries the bump to `master`, and you tag
+  `master`.
+- Patch: `release/X.Y.x`. A bump that reaches only `dev` leaves the release
+  branch at its old value.
+
+The format rule is in [build-and-packaging.md](build-and-packaging.md).
 
 ### Translation coverage
 

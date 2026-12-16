@@ -334,6 +334,29 @@ describe('notifications/main win32 activation routing', () => {
       );
       expect(mockNotificationsWarn).not.toHaveBeenCalled();
     });
+
+    it('broadcasts the tag, not the short id, after its routing entry is evicted', async () => {
+      const longTag = longTagFor('evicted');
+      await createTestNotification(longTag);
+      const nativeId = notificationInstances[0].options.id;
+      await Array.from({ length: 201 }, (_, i) => `other-${i}`).reduce(
+        (previous, tag) => previous.then(() => createTestNotification(tag)),
+        Promise.resolve<unknown>(undefined)
+      );
+
+      handleNotificationActivation({
+        type: 'reply',
+        arguments: `type=reply&tag=${nativeId}`,
+        reply: 'late reply',
+      } as any);
+
+      expect(mockDispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: NOTIFICATIONS_NOTIFICATION_REPLIED,
+          payload: { id: longTag, reply: 'late reply' },
+        })
+      );
+    });
   });
 
   it('logs a notification that Electron rejects and still answers the request', async () => {

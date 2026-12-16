@@ -46,10 +46,23 @@ const MAX_OPEN_NOTIFICATIONS = 50;
 // keeps the tag itself as the key of its own state.
 const MAX_WINDOWS_TAG_LENGTH = 64;
 
-const getNativeNotificationId = (id: string): string =>
-  process.platform === 'win32' && id.length > MAX_WINDOWS_TAG_LENGTH
-    ? createHash('sha1').update(id).digest('hex')
-    : id;
+// Maps a hashed id back to its tag. It is separate from the routing data, so a
+// card whose routing entry was evicted still reaches the handler of its tag.
+const longTagsByNativeId = new Map<string, string>();
+const MAX_LONG_TAGS = 1000;
+
+const getNativeNotificationId = (id: string): string => {
+  if (process.platform !== 'win32' || id.length <= MAX_WINDOWS_TAG_LENGTH) {
+    return id;
+  }
+  const nativeId = createHash('sha1').update(id).digest('hex');
+  longTagsByNativeId.delete(nativeId);
+  longTagsByNativeId.set(nativeId, id);
+  if (longTagsByNativeId.size > MAX_LONG_TAGS) {
+    longTagsByNativeId.delete(longTagsByNativeId.keys().next().value!);
+  }
+  return nativeId;
+};
 
 const shouldUseActivationRouting = (): boolean =>
   process.platform === 'win32' &&
@@ -484,10 +497,7 @@ export const handleNotificationActivation = (
     return;
   }
 
-  const tag =
-    [...notificationRoutingMeta.keys()].find(
-      (id) => getNativeNotificationId(id) === nativeId
-    ) ?? nativeId;
+  const tag = longTagsByNativeId.get(nativeId) ?? nativeId;
 
   // An Action Center card outlives its banner and the app-side `close()`, so a
   // reply can arrive after the routing metadata was evicted (LRU overflow, or

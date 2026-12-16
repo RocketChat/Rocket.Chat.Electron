@@ -6,6 +6,7 @@ import { appVersion } from '../app/reducers/appVersion';
 import { machineTheme } from '../app/reducers/machineTheme';
 import { mainWindowTitle } from '../app/reducers/mainWindowTitle';
 import { screenCaptureFallbackForced } from '../app/reducers/screenCaptureFallbackForced';
+import { DEEP_LINKS_SERVER_ADDED } from '../deepLinks/actions';
 import { downloads } from '../downloads/reducers/downloads';
 import { allowedJitsiServers } from '../jitsi/reducers';
 import {
@@ -25,6 +26,7 @@ import {
   telephonyPreferredServer,
 } from '../telephony/reducers';
 import {
+  ADD_SERVER_VIEW_SERVER_ADDED,
   MENU_BAR_TOGGLE_IS_DEVELOPER_MODE_ENABLED_CLICKED,
   SETTINGS_SET_IS_DEVELOPER_MODE_ENABLED_CHANGED,
 } from '../ui/actions';
@@ -33,7 +35,7 @@ import { currentView } from '../ui/reducers/currentView';
 import { dialogs } from '../ui/reducers/dialogs';
 import { e2ePdfPreviewSizeLimit } from '../ui/reducers/e2ePdfPreviewSizeLimit';
 import { hasHideOnTrayNotificationShown } from '../ui/reducers/hasHideOnTrayNotificationShown';
-import { isAddNewServersEnabled } from '../ui/reducers/isAddNewServersEnabled';
+import { isAddNewServersEnabledOverride } from '../ui/reducers/isAddNewServersEnabledOverride';
 import { isContextMenuEnabled } from '../ui/reducers/isContextMenuEnabled';
 import { isContextMenuEnabledOverride } from '../ui/reducers/isContextMenuEnabledOverride';
 import { isDebugLoggingEnabled } from '../ui/reducers/isDebugLoggingEnabled';
@@ -146,7 +148,7 @@ const combinedReducer = combineReducers({
   isDownloadsPercentageEnabled,
   isHardwareAccelerationEnabled,
   isInternalVideoChatWindowEnabled,
-  isAddNewServersEnabled,
+  isAddNewServersEnabledOverride,
   hasHideOnTrayNotificationShown,
   allowedNTLMCredentialsDomains,
   isNTLMCredentialsEnabled,
@@ -181,9 +183,14 @@ const combinedReducer = combineReducers({
 export type RootState = ReturnType<typeof combinedReducer>;
 
 // While an admin locks Developer Mode, no user toggle changes the saved choice.
+// While an admin turns off adding workspaces, no action adds one. The gate is
+// here, before every slice, so no UI path or deep link can add a server.
 export const rootReducer: typeof combinedReducer = (state, action) =>
-  typeof state?.isDeveloperModeEnabledOverride === 'boolean' &&
-  (action.type === MENU_BAR_TOGGLE_IS_DEVELOPER_MODE_ENABLED_CLICKED ||
-    action.type === SETTINGS_SET_IS_DEVELOPER_MODE_ENABLED_CHANGED)
+  (typeof state?.isDeveloperModeEnabledOverride === 'boolean' &&
+    (action.type === MENU_BAR_TOGGLE_IS_DEVELOPER_MODE_ENABLED_CLICKED ||
+      action.type === SETTINGS_SET_IS_DEVELOPER_MODE_ENABLED_CHANGED)) ||
+  (state?.isAddNewServersEnabledOverride === false &&
+    (action.type === ADD_SERVER_VIEW_SERVER_ADDED ||
+      action.type === DEEP_LINKS_SERVER_ADDED))
     ? (state as RootState)
     : combinedReducer(state, action);

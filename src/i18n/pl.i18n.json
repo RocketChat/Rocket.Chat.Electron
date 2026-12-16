@@ -238,7 +238,8 @@
     "connectTimeout": "Przekroczony czas oczekiwania podczas próby połączenia",
     "differentCertificate": "Certyfikat jest inny od poprzedniego.\n\n {{- detail}}",
     "noValidServerFound": "Nie znaleziono prawidłowego serwera pod podanym URL",
-    "offline": "Sprawdź połączenie z Internetem!"
+    "offline": "Sprawdź połączenie z Internetem!",
+    "addServerDisabled": "Administrator wyłączył możliwość dodawania obszarów roboczych."
   },
   "landing": {
     "invalidUrl": "Nieprawidłowy url",

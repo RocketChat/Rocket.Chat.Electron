@@ -364,7 +364,8 @@
     "connectTimeout": "Aikakatkaisu yritettäessä yhdistää",
     "differentCertificate": "Varmenne ei ole sama kuin edellinen.\n\n {{- detail}}",
     "noValidServerFound": "URL-osoitteesta ei löydy kelvollista palvelinta",
-    "offline": "Tarkista Internet-yhteys!"
+    "offline": "Tarkista Internet-yhteys!",
+    "addServerDisabled": "Ylläpitäjäsi on poistanut työtilojen lisäämisen käytöstä."
   },
   "landing": {
     "invalidUrl": "Virheellinen URL-osoite",

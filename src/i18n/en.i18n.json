@@ -548,7 +548,8 @@
     "connectTimeout": "Timeout trying to connect",
     "differentCertificate": "Certificate is different from previous one.\n\n {{- detail}}",
     "noValidServerFound": "No valid server found at the URL",
-    "offline": "Check your Internet connection!"
+    "offline": "Check your Internet connection!",
+    "addServerDisabled": "Your administrator turned off adding workspaces."
   },
   "landing": {
     "invalidUrl": "Invalid url",

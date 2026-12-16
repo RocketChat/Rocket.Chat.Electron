@@ -40,6 +40,7 @@ jest.mock('./persistence', () => ({
 }));
 
 jest.mock('fs', () => ({
+  existsSync: jest.fn().mockReturnValue(false),
   promises: {
     readFile: jest.fn().mockRejectedValue(new Error('File not found')),
     unlink: jest.fn().mockResolvedValue(undefined),
@@ -50,6 +51,9 @@ jest.mock('electron', () => ({
   app: {
     getPath: jest.fn().mockReturnValue('/user/data'),
     getVersion: jest.fn().mockReturnValue('0.0.0'),
+    getAppPath: jest
+      .fn()
+      .mockReturnValue('/app/Rocket.Chat.app/Contents/Resources/app.asar'),
   },
 }));
 
@@ -418,6 +422,58 @@ describe('mergePersistableValues', () => {
       });
     });
 
+    it.each([
+      [false, false],
+      ['false', false],
+      ['FALSE', false],
+      [true, true],
+      ['true', true],
+      // Like the other admin flags, any value that is not true turns it off.
+      ['no', false],
+    ])(
+      'sets the add-servers admin value to %p as %p',
+      async (adminValue, expected) => {
+        (fs.promises.readFile as jest.Mock).mockResolvedValueOnce(
+          JSON.stringify({ isAddNewServersEnabled: adminValue })
+        );
+
+        await mergePersistableValues({});
+
+        const { payload } = mockDispatch.mock.calls.find(
+          ([action]) => action.type === APP_SETTINGS_LOADED
+        )[0];
+        expect(payload.isAddNewServersEnabledOverride).toBe(expected);
+        // The admin value is not saved as the user's setting.
+        expect(payload.isAddNewServersEnabled).toBeUndefined();
+      }
+    );
+
+    it('does not block adding servers when no admin value is set', async () => {
+      await mergePersistableValues({});
+
+      expect(mockDispatch).toHaveBeenCalledWith({
+        type: APP_SETTINGS_LOADED,
+        payload: expect.objectContaining({
+          isAddNewServersEnabledOverride: null,
+        }),
+      });
+    });
+
+    it('ignores a persisted isAddNewServersEnabled=false when no admin value is set', async () => {
+      // An older build saved the admin value into the user's settings.
+      (getPersistedValues as jest.Mock).mockReturnValue({
+        isAddNewServersEnabled: false,
+      });
+
+      await mergePersistableValues({});
+
+      const { payload } = mockDispatch.mock.calls.find(
+        ([action]) => action.type === APP_SETTINGS_LOADED
+      )[0];
+      expect(payload.isAddNewServersEnabledOverride).toBeNull();
+      expect(payload.isAddNewServersEnabled).toBeUndefined();
+    });
+
     it('defaults isNotificationQuickReplyEnabled to true when not overridden', async () => {
       await mergePersistableValues({});
 
@@ -427,6 +483,68 @@ describe('mergePersistableValues', () => {
           isNotificationQuickReplyEnabled: true,
         }),
       });
+    });
+  });
+
+  describe('machine-wide overridden-settings.json on macOS', () => {
+    const originalPlatform = process.platform;
+    const machineFile =
+      '/Library/Preferences/Rocket.Chat/overridden-settings.json';
+    const userFile = '/user/data/overridden-settings.json';
+
+    const setPlatform = (value: string): void => {
+      Object.defineProperty(process, 'platform', {
+        value,
+        writable: true,
+        configurable: true,
+      });
+    };
+
+    beforeEach(() => {
+      (fs.existsSync as jest.Mock).mockImplementation(
+        (filePath: string) => filePath === machineFile
+      );
+      (fs.promises.readFile as jest.Mock).mockImplementation(
+        async (filePath: string) => {
+          if (filePath === machineFile) {
+            return JSON.stringify({ isAddNewServersEnabled: false });
+          }
+          if (filePath === userFile) {
+            return JSON.stringify({ isAddNewServersEnabled: true });
+          }
+          throw new Error('File not found');
+        }
+      );
+    });
+
+    afterEach(() => {
+      setPlatform(originalPlatform);
+      (fs.existsSync as jest.Mock).mockReturnValue(false);
+      (fs.promises.readFile as jest.Mock)
+        .mockReset()
+        .mockRejectedValue(new Error('File not found'));
+    });
+
+    it('lets the machine-wide file win over the user file', async () => {
+      setPlatform('darwin');
+
+      await mergePersistableValues({});
+
+      const { payload } = mockDispatch.mock.calls.find(
+        ([action]) => action.type === APP_SETTINGS_LOADED
+      )[0];
+      expect(payload.isAddNewServersEnabledOverride).toBe(false);
+    });
+
+    it('does not read the machine-wide file outside macOS', async () => {
+      setPlatform('win32');
+
+      await mergePersistableValues({});
+
+      const { payload } = mockDispatch.mock.calls.find(
+        ([action]) => action.type === APP_SETTINGS_LOADED
+      )[0];
+      expect(payload.isAddNewServersEnabledOverride).toBe(true);
     });
   });
 });

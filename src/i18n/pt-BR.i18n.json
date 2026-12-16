@@ -384,7 +384,8 @@
     "connectTimeout": "Tempo esgotado ao conectar",
     "differentCertificate": "Certificado é diferente do antigo.\n\n {{- detail}}",
     "noValidServerFound": "Nenhum servidor válido encontrado neste endereço",
-    "offline": "Verifique sua conexão com a Internet!"
+    "offline": "Verifique sua conexão com a Internet!",
+    "addServerDisabled": "Seu administrador desativou a adição de espaços de trabalho."
   },
   "landing": {
     "invalidUrl": "Endereço inválido",

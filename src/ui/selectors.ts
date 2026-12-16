@@ -35,6 +35,12 @@ export const selectIsContextMenuEnabled = ({
   isContextMenuEnabledOverride,
 }: RootState): boolean => isContextMenuEnabledOverride ?? isContextMenuEnabled;
 
+// An admin value from overridden-settings.json turns adding servers off. Only
+// the admin can set it, so a missing value allows adding.
+export const selectIsAddNewServersEnabled = ({
+  isAddNewServersEnabledOverride,
+}: RootState): boolean => isAddNewServersEnabledOverride !== false;
+
 // An admin value from overridden-settings.json wins over the user's choice.
 export const selectIsDeveloperModeEnabled = ({
   isDeveloperModeEnabled,

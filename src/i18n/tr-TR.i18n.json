@@ -228,7 +228,8 @@
     "connectTimeout": "Bağlanmaya çalışırken zaman aşımı oluştu",
     "differentCertificate": "Sertifika bir önceki sürümden farklı.\n\n {{- detail}}",
     "noValidServerFound": "Bağlantınızda geçerli bir sunucu bulunamadı",
-    "offline": "İnternet bağlantınızı kontrol edin!"
+    "offline": "İnternet bağlantınızı kontrol edin!",
+    "addServerDisabled": "Yöneticiniz çalışma alanı eklemeyi kapattı."
   },
   "landing": {
     "invalidUrl": "Geçersiz bağlantı",

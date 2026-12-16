@@ -398,7 +398,8 @@
     "connectTimeout": "Timeout vid anslutningsförsök",
     "differentCertificate": "Certifikatet skiljer sig från det tidigare.\n\n {{- detail}}",
     "noValidServerFound": "Ingen giltig server hittades på URL:en",
-    "offline": "Kontrollera din Internetanslutning!"
+    "offline": "Kontrollera din Internetanslutning!",
+    "addServerDisabled": "Din administratör har stängt av möjligheten att lägga till arbetsytor."
   },
   "landing": {
     "invalidUrl": "Ogiltig webbadress",

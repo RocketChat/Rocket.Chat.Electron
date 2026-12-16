@@ -140,7 +140,7 @@ const createState = (overrides: Partial<RootState> = {}): RootState =>
     currentView: 'add-new-server',
     isTrayIconEnabled: true,
     isMenuBarEnabled: true,
-    isAddNewServersEnabled: true,
+    isAddNewServersEnabledOverride: null,
     isShowWindowOnUnreadChangedEnabled: false,
     isDownloadsWindowOpen: false,
     isSettingsWindowOpen: false,
@@ -169,7 +169,7 @@ jest.mock('../../store', () => ({
       currentView: 'add-new-server',
       isTrayIconEnabled: true,
       isMenuBarEnabled: true,
-      isAddNewServersEnabled: true,
+      isAddNewServersEnabledOverride: null,
       isShowWindowOnUnreadChangedEnabled: false,
       isDownloadsWindowOpen: false,
       isSettingsWindowOpen: false,
@@ -577,7 +577,7 @@ describe('ui/main/menuBar', () => {
           createServer('https://b.rocket.chat/', 'Server B'),
         ],
         currentView: { url: 'https://a.rocket.chat/' },
-        isAddNewServersEnabled: true,
+        isAddNewServersEnabledOverride: null,
       });
 
       const template = selectServerSwitcherMenuTemplate(state);
@@ -927,7 +927,7 @@ describe('ui/main/menuBar', () => {
           createServer('https://two.example', 'Two', { failed: true }),
         ],
         currentView: { url: 'https://one.example' },
-        isAddNewServersEnabled: true,
+        isAddNewServersEnabledOverride: null,
         isDeveloperModeEnabled: true,
         isVideoCallDevtoolsAutoOpenEnabled: true,
         rootWindowState: {
@@ -965,7 +965,7 @@ describe('ui/main/menuBar', () => {
           createServer('https://two.example', 'Two'),
         ],
         currentView: { url: 'https://one.example' },
-        isAddNewServersEnabled: true,
+        isAddNewServersEnabledOverride: null,
         isDeveloperModeEnabled: true,
       });
 
@@ -1000,7 +1000,7 @@ describe('ui/main/menuBar', () => {
     it('builds selectAppMenuPopupTemplate and runs its click handlers', async () => {
       const state = createState({
         servers: [createServer('https://one.example', 'One')],
-        isAddNewServersEnabled: true,
+        isAddNewServersEnabledOverride: null,
       });
       const template = selectAppMenuPopupTemplate(state);
       expect(template.find((item) => item.id === 'settings')).toBeDefined();
@@ -1039,7 +1039,7 @@ describe('ui/main/menuBar', () => {
       // platform-gated item already cached under the runner's real platform.
       mockBrowserWindow.isVisible.mockReturnValue(false);
       const state = createState({
-        isAddNewServersEnabled: true,
+        isAddNewServersEnabledOverride: null,
       });
       const template = selectMenuBarTemplate(
         state

@@ -215,7 +215,8 @@
     "connectTimeout": "再接続がタイムアウトしました",
     "differentCertificate": "証明書は以前の証明書とは異なります。\n\n {{- detail}}",
     "noValidServerFound": "そのURLで有効なサーバーは見つかりません",
-    "offline": "インターネット接続を確認してください!"
+    "offline": "インターネット接続を確認してください!",
+    "addServerDisabled": "管理者によりワークスペースの追加が無効になっています。"
   },
   "landing": {
     "invalidUrl": "無効なURL",

@@ -264,7 +264,8 @@
     "connectTimeout": "连接超时",
     "differentCertificate": "证书与之前的不同。\n\n {{- detail}}",
     "noValidServerFound": "在这个网址找不到有效的服务器",
-    "offline": "请检查您的网络连接！"
+    "offline": "请检查您的网络连接！",
+    "addServerDisabled": "管理员已关闭添加工作区的功能。"
   },
   "landing": {
     "invalidUrl": "无效的网址",

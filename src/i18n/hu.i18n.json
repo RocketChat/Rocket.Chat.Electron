@@ -404,7 +404,8 @@
     "connectTimeout": "A kapcsolódási kísérlet túllépte az időkorlátot",
     "differentCertificate": "A tanúsítvány eltér az előzőtől.\n\n {{- detail}}",
     "noValidServerFound": "Nem található érvényes kiszolgáló az URL-en",
-    "offline": "Ellenőrizze az internetkapcsolatát!"
+    "offline": "Ellenőrizze az internetkapcsolatát!",
+    "addServerDisabled": "A rendszergazda letiltotta a munkaterületek hozzáadását."
   },
   "landing": {
     "invalidUrl": "Érvénytelen URL",

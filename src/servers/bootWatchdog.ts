@@ -4,6 +4,7 @@ import path from 'path';
 import { app } from 'electron';
 import type { WebContents } from 'electron';
 
+import { ownerOnlyFileMode } from '../app/main/ownerOnlyFile';
 import { listen } from '../store';
 import { WEBVIEW_SERVER_VERSION_UPDATED } from '../ui/actions';
 import { redactServerUrl } from './common';
@@ -166,7 +167,8 @@ const writeReport = async (
   try {
     await fs.promises.appendFile(
       reportFilePath(),
-      `${JSON.stringify(report)}\n`
+      `${JSON.stringify(report)}\n`,
+      { mode: ownerOnlyFileMode }
     );
     console.warn(
       `[bootWatchdog] ${reason} for ${redactServerUrl(serverUrl)} — report appended to ${reportFilePath()}`

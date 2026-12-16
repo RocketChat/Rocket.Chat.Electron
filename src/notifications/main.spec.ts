@@ -190,6 +190,31 @@ describe('notifications/main win32 activation routing', () => {
     expect(notificationInstances[0].toastXml).toContain('<text>Second</text>');
   });
 
+  it('writes a toast icon owner-only', async () => {
+    const { nativeImage } = jest.requireMock('electron');
+    nativeImage.createFromDataURL.mockReturnValue({
+      isEmpty: () => false,
+      toPNG: () => Buffer.from('png'),
+    });
+    await createTestNotification('icon-mode');
+    await listeners.get('notifications/create-requested')!({
+      type: 'notifications/create-requested',
+      payload: {
+        tag: 'icon-mode',
+        title: 'Icon',
+        icon: 'data:image/png;base64,AA==',
+      },
+      meta: { id: 'req-icon' },
+      ipcMeta: { type: 'single', webContentsId: 7 },
+    });
+
+    expect(mockWriteFile).toHaveBeenCalledWith(
+      expect.stringMatching(/\.png$/),
+      expect.any(Buffer),
+      { mode: 0o600 }
+    );
+  });
+
   it('does not show again a toast that was closed during an update', async () => {
     const { nativeImage } = jest.requireMock('electron');
     nativeImage.createFromDataURL.mockReturnValue({

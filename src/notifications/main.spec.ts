@@ -40,6 +40,8 @@ jest.mock('electron', () => {
     show = jest.fn();
 
     close = jest.fn();
+
+    removeAllListeners = jest.fn();
   }
 
   return {
@@ -520,5 +522,103 @@ describe('notifications/main win32 activation routing', () => {
     expect(instance.listeners.action).toBeDefined();
 
     Notification.handleActivation = originalHandleActivation;
+  });
+
+  it('forgets the oldest open notifications past the cap, and a reply to a forgotten card still reaches its view', async () => {
+    const { stopAttention } = jest.requireMock('./attentionDrawing').default;
+    const createRequested = listeners.get('notifications/create-requested')!;
+    const create = (id: string, notificationType = 'text') =>
+      createRequested({
+        type: 'notifications/create-requested',
+        payload: { title: 'Hello', tag: id, canReply: true, notificationType },
+        meta: { id: `req-${id}` },
+        ipcMeta: { type: 'single', webContentsId: 9 },
+      });
+
+    await create('cap-0', 'voice');
+    for (let i = 1; i < 120; i++) {
+      // eslint-disable-next-line no-await-in-loop
+      await create(`cap-${i}`);
+    }
+
+    // Only the newest 50 instances are still held.
+    const held = notificationInstances.filter(
+      (instance) => !instance.removeAllListeners.mock.calls.length
+    );
+    expect(held).toHaveLength(50);
+    expect(held[0].options.id).toBe('cap-70');
+
+    // The card of a forgotten notification stays in Action Center.
+    const forgotten = notificationInstances[0];
+    expect(forgotten.close).not.toHaveBeenCalled();
+    expect(stopAttention).toHaveBeenCalledWith('cap-0');
+
+    mockDispatch.mockClear();
+    mockDispatchSingle.mockClear();
+    handleNotificationActivation({
+      type: 'reply',
+      arguments: 'type=reply&tag=cap-0',
+      reply: 'late reply',
+    } as any);
+    expect(mockDispatchSingle).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: NOTIFICATIONS_NOTIFICATION_REPLIED,
+        payload: { id: 'cap-0', reply: 'late reply' },
+        ipcMeta: { type: 'single', webContentsId: 9 },
+      })
+    );
+
+    // The forgotten entry is gone, so the same tag builds a new notification.
+    await create('cap-0');
+    expect(notificationInstances).toHaveLength(121);
+  });
+});
+
+describe('notifications/main open notification cap on macOS and Linux', () => {
+  beforeAll(() => {
+    Object.defineProperty(process, 'platform', {
+      value: 'darwin',
+      writable: true,
+      configurable: true,
+    });
+  });
+
+  afterAll(() => {
+    Object.defineProperty(process, 'platform', {
+      value: originalPlatform,
+      writable: true,
+      configurable: true,
+    });
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    listeners.clear();
+    notificationInstances = [];
+    setupNotifications();
+  });
+
+  it('closes and releases the oldest open notifications past the cap', async () => {
+    const createRequested = listeners.get('notifications/create-requested')!;
+    for (let i = 0; i < 60; i++) {
+      // eslint-disable-next-line no-await-in-loop
+      await createRequested({
+        type: 'notifications/create-requested',
+        payload: { title: 'Hello', tag: `mac-cap-${i}` },
+        meta: { id: `req-mac-cap-${i}` },
+        ipcMeta: { type: 'single', webContentsId: 3 },
+      });
+    }
+
+    const forgotten = notificationInstances.slice(0, 10);
+    const held = notificationInstances.slice(10);
+    for (const instance of forgotten) {
+      expect(instance.removeAllListeners).toHaveBeenCalled();
+      expect(instance.close).toHaveBeenCalled();
+    }
+    for (const instance of held) {
+      expect(instance.removeAllListeners).not.toHaveBeenCalled();
+      expect(instance.close).not.toHaveBeenCalled();
+    }
   });
 });

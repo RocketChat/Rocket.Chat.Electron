@@ -37,6 +37,10 @@ type NotificationRoutingMeta = {
 
 const MAX_ROUTING_ENTRIES = 200;
 
+// Some servers never close their notifications, so the app forgets the oldest
+// open ones to bound memory. The app updates and dismisses only recent ones.
+const MAX_OPEN_NOTIFICATIONS = 50;
+
 const shouldUseActivationRouting = (): boolean =>
   process.platform === 'win32' &&
   typeof Notification.handleActivation === 'function';
@@ -91,6 +95,30 @@ const setNotificationRoutingMeta = (
       notificationRoutingMeta.delete(oldestId);
     }
   }
+};
+
+// The Windows card stays in Action Center, and a reply to it still arrives
+// through activation routing, so only other platforms remove the notification.
+const forgetOldestNotification = (): void => {
+  const [id, notification] = notifications.entries().next().value ?? [];
+  if (id === undefined) {
+    return;
+  }
+
+  notification.removeAllListeners();
+  if (!shouldUseActivationRouting()) {
+    notification.close();
+    notificationRoutingMeta.delete(id);
+  }
+
+  notifications.delete(id);
+  windowsReplyToastIcons.delete(id);
+  repliedNotifications.delete(id);
+  notificationCategories.delete(id);
+  if (notificationTypes.get(id) === 'voice') {
+    attentionDrawing.stopAttention(id);
+  }
+  notificationTypes.delete(id);
 };
 
 // A custom toast XML needs the icon as a file. The name is the hash of the
@@ -295,6 +323,9 @@ const createNotification = async (
   }
 
   notifications.set(id, notification);
+  if (notifications.size > MAX_OPEN_NOTIFICATIONS) {
+    forgetOldestNotification();
+  }
   if (category) {
     notificationCategories.set(id, category);
   }
@@ -322,6 +353,10 @@ const updateNotification = async (
   if (!notification) {
     return id;
   }
+
+  // An updated notification, such as a ringing call, becomes the newest.
+  notifications.delete(id);
+  notifications.set(id, notification);
 
   if (title !== undefined) {
     notification.title = title;

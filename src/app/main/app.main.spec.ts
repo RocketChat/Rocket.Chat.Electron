@@ -8,6 +8,7 @@ jest.mock('fs');
 
 jest.mock('electron', () => ({
   app: {
+    configureWebAuthn: jest.fn(),
     setAsDefaultProtocolClient: jest.fn(),
     setAppUserModelId: jest.fn(),
     commandLine: {
@@ -79,6 +80,31 @@ describe('performElectronStartup - Platform Detection', () => {
     process.argv = originalArgv;
     console.log = originalConsoleLog;
   });
+
+  it.each([
+    ['darwin', true, 1],
+    ['darwin', false, 0],
+    ['win32', true, 0],
+    ['linux', true, 0],
+  ] as const)(
+    'configures Keychain WebAuthn on %s with isPackaged=%s',
+    (platform, packaged, calls) => {
+      Object.defineProperty(process, 'platform', { value: platform });
+      const originalPackaged = app.isPackaged;
+      try {
+        Object.defineProperty(app, 'isPackaged', { value: packaged });
+        performElectronStartup();
+        expect(app.configureWebAuthn).toHaveBeenCalledTimes(calls);
+        if (calls) {
+          expect(app.configureWebAuthn).toHaveBeenCalledWith({
+            touchID: { keychainAccessGroup: 'S6UPZG7ZR3.chat.rocket.webauthn' },
+          });
+        }
+      } finally {
+        Object.defineProperty(app, 'isPackaged', { value: originalPackaged });
+      }
+    }
+  );
 
   describe('Manual Override Detection', () => {
     it('should respect --ozone-platform=x11 flag', () => {

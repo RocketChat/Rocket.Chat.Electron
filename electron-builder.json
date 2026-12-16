@@ -32,7 +32,7 @@
     "gatekeeperAssess": false,
     "provisioningProfile": "Desktop.provisionprofile",
     "entitlements": "build/entitlements.mac.plist",
-    "entitlementsInherit": "build/entitlements.mac.plist"
+    "entitlementsInherit": "build/entitlements.mac.inherit.plist"
   },
   "dmg": {
     "background": "build/background.png",

@@ -123,6 +123,12 @@ export const performElectronStartup = (): void => {
     return;
   }
 
+  if (process.platform === 'darwin' && app.isPackaged) {
+    app.configureWebAuthn({
+      touchID: { keychainAccessGroup: 'S6UPZG7ZR3.chat.rocket.webauthn' },
+    });
+  }
+
   const isHardwareAccelerationEnabled = readSetting(
     'isHardwareAccelerationEnabled'
   );

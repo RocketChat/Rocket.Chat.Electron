@@ -178,7 +178,7 @@
     "outlookCalendar": {
       "title": "Outlook-Kalender",
       "encryptionUnavailableTitle": "Verschlüsselung nicht verfügbar",
-      "encryptionUnavailable": "Dein Betriebssystem unterstützt keine Verschlüsselung.\nDeine Anmeldedaten werden im Klartext gespeichert.",
+      "encryptionUnavailable": "Dein Betriebssystem unterstützt keine Verschlüsselung.\nDeine Anmeldedaten werden nur gespeichert, bis du die App beendest.",
       "field_required": "Dieses Feld ist erforderlich",
       "remember_credentials": "Anmeldedaten merken",
       "cancel": "Abbrechen",

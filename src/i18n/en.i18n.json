@@ -178,7 +178,7 @@
     "outlookCalendar": {
       "title": "Outlook Calendar",
       "encryptionUnavailableTitle": "Encryption unavailable",
-      "encryptionUnavailable": "Your operational system don't support encryption.\nYour credentials will be stored in plain text.",
+      "encryptionUnavailable": "Your operational system don't support encryption.\nYour credentials will be kept only until you quit the app.",
       "field_required": "This field is required",
       "remember_credentials": "Remember my credentials",
       "cancel": " Cancel",

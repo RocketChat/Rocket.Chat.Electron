@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 
 import type {
+  E2EESearchIndexUnavailableReason,
   E2EESearchServerIndexStats,
-  E2EESearchUnavailableReason,
 } from '../../../../e2eeSearch/types';
 import { dispatch } from '../../../../store';
 import type { RootState } from '../../../../store/rootReducer';
@@ -15,7 +15,7 @@ type E2eeSearchIndexStatsProps = {
   className?: string;
 };
 
-const unavailableKeys: Record<E2EESearchUnavailableReason, string> = {
+const unavailableKeys: Record<E2EESearchIndexUnavailableReason, string> = {
   'no-encryption':
     'settings.options.e2eeSearchIndexStats.unavailable.no-encryption',
   'basic-text-backend':
@@ -24,11 +24,12 @@ const unavailableKeys: Record<E2EESearchUnavailableReason, string> = {
     'settings.options.e2eeSearchIndexStats.unavailable.keychain-timeout',
   'hard-coded-wrap':
     'settings.options.e2eeSearchIndexStats.unavailable.hard-coded-wrap',
+  'user-limit': 'settings.options.e2eeSearchIndexStats.unavailable.user-limit',
 };
 
 // A snap reaches the keyring only through its interface, so the usual advice
 // (install a keyring) does not help there.
-const unavailableKeyOf = (reason: E2EESearchUnavailableReason) =>
+const unavailableKeyOf = (reason: E2EESearchIndexUnavailableReason) =>
   process.env.SNAP &&
   (reason === 'basic-text-backend' || reason === 'hard-coded-wrap')
     ? 'settings.options.e2eeSearchIndexStats.unavailable.snap'

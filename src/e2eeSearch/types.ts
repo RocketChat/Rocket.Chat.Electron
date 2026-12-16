@@ -93,8 +93,14 @@ export type E2EESearchServerIndexStats = {
   store?: 'file' | 'snapshot';
   limitedReason?: 'native-module-unavailable';
   // The last open of a user of the server was refused for this reason.
-  unavailable?: E2EESearchUnavailableReason;
+  unavailable?: E2EESearchIndexUnavailableReason;
 };
+
+// Settings also shows an open that the limit of user indexes per server
+// refused. The page gets that refusal as an error, not as a reason.
+export type E2EESearchIndexUnavailableReason =
+  | E2EESearchUnavailableReason
+  | 'user-limit';
 
 export type E2EESearchUnavailableReason =
   | 'no-encryption'

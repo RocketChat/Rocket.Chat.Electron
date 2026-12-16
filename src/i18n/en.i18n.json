@@ -474,7 +474,8 @@
           "basic-text-backend": "No system keyring is available, so local search is off on this computer. Install gnome-keyring or KWallet and unlock it, then restart the app. If the app does not recognize your desktop, start it with --password-store=gnome-libsecret.",
           "keychain-timeout": "The system keyring did not answer in time, so local search is off for now. Unlock the keyring, or create it when the system asks, then reload the workspace.",
           "hard-coded-wrap": "No system keyring is available, so local search is off on this computer. Install gnome-keyring or KWallet and unlock it, then restart the app. If the app does not recognize your desktop, start it with --password-store=gnome-libsecret.",
-          "snap": "The snap cannot reach the system keyring, so local search is off on this computer. Run sudo snap connect rocketchat-desktop:password-manager-service in a terminal, then restart the app."
+          "snap": "The snap cannot reach the system keyring, so local search is off on this computer. Run sudo snap connect rocketchat-desktop:password-manager-service in a terminal, then restart the app.",
+          "user-limit": "This workspace already has the search index of 4 users on this computer, so the index of another user does not open. Use Clear local search index to make room."
         }
       },
       "clearPermittedScreenCaptureServers": {

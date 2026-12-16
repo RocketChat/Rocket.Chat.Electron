@@ -185,7 +185,8 @@
           "basic-text-backend": "システムのキーリングが利用できないため、このコンピューターではローカル検索がオフになっています。gnome-keyring または KWallet をインストールしてロックを解除し、アプリを再起動してください。アプリがデスクトップ環境を認識しない場合は、--password-store=gnome-libsecret を付けて起動してください。",
           "keychain-timeout": "システムのキーリングが時間内に応答しなかったため、ローカル検索は現在オフになっています。キーリングのロックを解除するか、システムに求められたらキーリングを作成し、ワークスペースを再読み込みしてください。",
           "hard-coded-wrap": "システムのキーリングが利用できないため、このコンピューターではローカル検索がオフになっています。gnome-keyring または KWallet をインストールしてロックを解除し、アプリを再起動してください。アプリがデスクトップ環境を認識しない場合は、--password-store=gnome-libsecret を付けて起動してください。",
-          "snap": "snap パッケージがシステムのキーリングにアクセスできないため、このコンピューターではローカル検索がオフになっています。ターミナルで sudo snap connect rocketchat-desktop:password-manager-service を実行してから、アプリを再起動してください。"
+          "snap": "snap パッケージがシステムのキーリングにアクセスできないため、このコンピューターではローカル検索がオフになっています。ターミナルで sudo snap connect rocketchat-desktop:password-manager-service を実行してから、アプリを再起動してください。",
+          "user-limit": "This workspace already has the search index of 4 users on this computer, so the index of another user does not open. Use Clear local search index to make room."
         }
       },
       "uiPreview": {

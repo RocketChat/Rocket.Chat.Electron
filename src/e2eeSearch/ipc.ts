@@ -211,6 +211,10 @@ const toPageError = (
   error: unknown
 ): Error => {
   if (error instanceof Error && PAGE_ERROR_NAMES.has(error.name)) return error;
+  // The code that threw an expected error logged it.
+  if (isExpectedError(error)) {
+    return markExpectedError(new Error(E2EE_SEARCH_GENERIC_ERROR));
+  }
   deps.logError(method, error);
   return new Error(E2EE_SEARCH_GENERIC_ERROR);
 };

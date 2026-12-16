@@ -3,7 +3,10 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { isExpectedError } from '../../logging/expectedErrors';
+import {
+  isExpectedError,
+  markExpectedError,
+} from '../../logging/expectedErrors';
 import { createSearchHost } from '../host';
 import type { SearchHost, WorkerTransport } from '../host';
 import {
@@ -733,6 +736,16 @@ describe('E2EE search IPC handler', () => {
     expect(logged).toEqual([['open', openIndexError]]);
     expect(isExpectedError(openIndexError)).toBe(false);
     expect(notOpenLogs).toEqual([]);
+  });
+
+  it('logs no error for an expected refusal of the open, such as the user index limit', async () => {
+    openIndexError = markExpectedError(new Error('no room'));
+    const refused = await handle(webviewA, 'open', {
+      userId: 'user1',
+    }).catch((error: unknown) => error);
+    expect(refused).toHaveProperty('message', E2EE_SEARCH_GENERIC_ERROR);
+    expect(isExpectedError(refused)).toBe(true);
+    expect(logged).toEqual([]);
   });
 
   it('rejects an oversize batch, an oversize body and a bad user id', async () => {

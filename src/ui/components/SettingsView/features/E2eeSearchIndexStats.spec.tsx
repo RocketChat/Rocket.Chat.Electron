@@ -179,6 +179,7 @@ describe('E2eeSearchIndexStats', () => {
     'basic-text-backend',
     'keychain-timeout',
     'hard-coded-wrap',
+    'user-limit',
   ] as const)(
     'warns that local search is off and how to fix it for %s',
     (unavailable) => {

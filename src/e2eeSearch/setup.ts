@@ -5,6 +5,7 @@ import { app, ipcMain, safeStorage, session, utilityProcess } from 'electron';
 import type { IpcMainInvokeEvent, Session } from 'electron';
 
 import { handle } from '../ipc/main';
+import { markExpectedError } from '../logging/expectedErrors';
 import { loggers } from '../logging/scopes';
 import { serializeCertificate } from '../navigation/main';
 import { dispatch, listen, select } from '../store';
@@ -37,6 +38,7 @@ import { createKeyStore, E2EESearchKeychainUnavailableError } from './keyStore';
 import {
   collectIndexStats,
   createUserIndexLimiter,
+  E2EESearchUserIndexLimitError,
   indexDirOf,
   serverDirName,
   serverDirsOf,
@@ -64,7 +66,7 @@ import type {
   E2EESearchRoomState,
   E2EESearchRoomStatus,
   E2EESearchServerSettings,
-  E2EESearchUnavailableReason,
+  E2EESearchIndexUnavailableReason,
 } from './types';
 import {
   fetchServerPublicKey,
@@ -106,7 +108,7 @@ let host: SearchHost | undefined;
 // reason of each index whose last open the keychain refused. The reasons
 // only inform: each open asks the keychain again.
 const indexLimits = new Map<string, IndexLimit>();
-const unavailableIndexes = new Map<string, E2EESearchUnavailableReason>();
+const unavailableIndexes = new Map<string, E2EESearchIndexUnavailableReason>();
 
 // Settings shows no state of an index that is not open any more.
 const forgetIndexState = (indexId: string) => {
@@ -227,10 +229,8 @@ export const openE2EESearchIndex = async (
   ownerKey?: OwnerKeyFingerprint
 ): Promise<{ indexId: string; result: E2EESearchOpenResult }> => {
   const dir = getIndexDir(serverUrl, userId);
-  return getUserIndexLimiter().admit(
-    getServerIndexDir(serverUrl),
-    userDirName(userId),
-    async () => {
+  return getUserIndexLimiter()
+    .admit(getServerIndexDir(serverUrl), userDirName(userId), async () => {
       // An index of an old E2EE key is replaced.
       // The wrap key is used once and not kept in memory.
       let indexKey;
@@ -296,8 +296,16 @@ export const openE2EESearchIndex = async (
           ...(limit.reason && { limitedReason: limit.reason }),
         },
       };
-    }
-  );
+    })
+    .catch((error: unknown) => {
+      // The limit is a state that Settings explains, not an app failure.
+      if (error instanceof E2EESearchUserIndexLimitError) {
+        loggers.e2eeSearch.warn('no room for another user index');
+        unavailableIndexes.set(dir, 'user-limit');
+        throw markExpectedError(error);
+      }
+      throw error;
+    });
 };
 
 // The server of a sender: only the main frame of a known server webview has

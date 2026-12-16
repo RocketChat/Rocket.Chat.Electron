@@ -412,6 +412,37 @@ describe('setupE2EESearch', () => {
     expect((await requestStats()).unavailable.has(opened.indexId)).toBe(false);
   });
 
+  // A fifth user of a server is a state that Settings explains, so the log
+  // gets no error.
+  it('shows the user index limit in Settings and logs it at warn level', async () => {
+    const { E2EESearchUserIndexLimitError } =
+      jest.requireActual('../lifecycle');
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { loggers } = require('../../logging/scopes');
+    // The module of this test run, which setup also uses.
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { isExpectedError } = require('../../logging/expectedErrors');
+    mockLimiter.admit.mockRejectedValueOnce(
+      new E2EESearchUserIndexLimitError()
+    );
+
+    const refused = await setup
+      .openE2EESearchIndex(SERVER, 'u5')
+      .catch((error: unknown) => error);
+    listener(SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED)({
+      type: SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED,
+    });
+    await flush();
+
+    expect(isExpectedError(refused)).toBe(true);
+    expect(loggers.e2eeSearch.warn).toHaveBeenCalledWith(
+      'no room for another user index'
+    );
+    expect(loggers.e2eeSearch.error).not.toHaveBeenCalled();
+    const { unavailable } = mockStatsCalls[mockStatsCalls.length - 1];
+    expect(unavailable.get(setup.getIndexDir(SERVER, 'u5'))).toBe('user-limit');
+  });
+
   // The next login asks the keychain again, so the warning of the old
   // session must not stay.
   it('forgets a refused open of the server when its user logs out', async () => {

@@ -8,7 +8,7 @@ import type { IndexLimit } from './indexLimit';
 import type {
   E2EESearchServerIndexStats,
   E2EESearchStats,
-  E2EESearchUnavailableReason,
+  E2EESearchIndexUnavailableReason,
 } from './types';
 
 // The folder name of a server under the index root.
@@ -299,7 +299,7 @@ type CollectIndexStatsOptions = {
   // The store and the limit reason that the open of the index returned.
   limitOf?: (indexId: string) => IndexLimit | undefined;
   // By index id: the reason of the last open that the keychain refused.
-  unavailable?: ReadonlyMap<string, E2EESearchUnavailableReason>;
+  unavailable?: ReadonlyMap<string, E2EESearchIndexUnavailableReason>;
 };
 
 // Settings: one entry for each server folder on disk or with an open index,
@@ -341,7 +341,10 @@ export const collectIndexStats = async ({
   };
 
   // A refused open leaves no folder, so only a known server shows it.
-  const unavailableByServer = new Map<string, E2EESearchUnavailableReason>();
+  const unavailableByServer = new Map<
+    string,
+    E2EESearchIndexUnavailableReason
+  >();
   for (const [indexId, reason] of unavailable) {
     const [serverDir] = path.relative(rootDir, indexId).split(path.sep);
     if (urlByDir.has(serverDir)) unavailableByServer.set(serverDir, reason);

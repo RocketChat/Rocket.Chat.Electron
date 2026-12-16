@@ -124,6 +124,19 @@ const update = (state: Server[], server: Server): Server[] => {
     : state.map((_server, i) => (i === index ? patched : _server));
 };
 
+// A page belongs to the server when it has the server's origin and is under
+// the server's path. An invalid URL belongs to no server.
+const isServerPage = (pageUrl: string, serverUrl: Server['url']): boolean => {
+  try {
+    return (
+      new URL(pageUrl).origin === new URL(serverUrl).origin &&
+      pageUrl.startsWith(getServerLoadUrl(serverUrl))
+    );
+  } catch {
+    return false;
+  }
+};
+
 export const servers: Reducer<Server[], ServersActionTypes> = (
   state = [],
   action
@@ -302,7 +315,8 @@ export const servers: Reducer<Server[], ServersActionTypes> = (
     case WEBVIEW_DID_NAVIGATE: {
       const { url, pageUrl } = action.payload;
       if (
-        pageUrl?.includes(getServerLoadUrl(url)) &&
+        pageUrl &&
+        isServerPage(pageUrl, url) &&
         !isConferencePageUrl(pageUrl, url)
       ) {
         return upsert(state, { url, lastPath: pageUrl });

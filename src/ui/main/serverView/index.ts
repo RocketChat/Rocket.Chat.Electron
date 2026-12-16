@@ -219,10 +219,6 @@ export const setupServerViewPermissionHandler = (
   guestWebContents: WebContents,
   rootWindow: BrowserWindow
 ): void => {
-  guestWebContents.session.setPermissionCheckHandler(
-    (contents, permission) =>
-      permission !== 'media' || !contents || !isConversationWindow(contents)
-  );
   guestWebContents.session.setPermissionRequestHandler(
     async (requestingWebContents, permission, callback, details) => {
       if (process.env.NODE_ENV === 'development') {
@@ -230,13 +226,6 @@ export const setupServerViewPermissionHandler = (
       }
       switch (permission) {
         case 'media': {
-          if (
-            requestingWebContents &&
-            isConversationWindow(requestingWebContents)
-          ) {
-            callback(false);
-            return;
-          }
           const { requestingUrl } = details;
           const servers = select(({ servers }) => servers);
           if (

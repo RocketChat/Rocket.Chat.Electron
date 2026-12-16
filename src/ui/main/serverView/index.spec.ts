@@ -547,15 +547,22 @@ describe('serverView media permission', () => {
     setupServerViewPermissionHandler(guestWebContents, rootWindow);
   });
 
-  it('denies microphone and camera requests from a detached workspace room', async () => {
+  it('checks OS permissions for detached room recordings', async () => {
     const isConversationWindow = jest
       .spyOn(conversationWindow, 'isConversationWindow')
       .mockReturnValueOnce(true);
     const callback = jest.fn();
     try {
       await requestMedia({}, servers[0].url, callback);
+      expect(mockHandleMedia).toHaveBeenCalledWith(
+        ['video', 'audio'],
+        rootWindow,
+        'recordMessage',
+        callback
+      );
+      await requestMedia({}, 'https://unknown.example/room', callback);
       expect(callback).toHaveBeenCalledWith(false);
-      expect(mockHandleMedia).not.toHaveBeenCalled();
+      expect(mockHandleMedia).toHaveBeenCalledTimes(1);
     } finally {
       isConversationWindow.mockRestore();
     }

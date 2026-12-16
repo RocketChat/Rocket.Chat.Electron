@@ -145,6 +145,22 @@ jest.mock('../ipc', () => {
   };
 });
 
+const mockSettingsBridge: { resendSettings?: jest.Mock } = {};
+
+jest.mock('../settingsBridge', () => {
+  const actual = jest.requireActual('../settingsBridge');
+  return {
+    ...actual,
+    createE2EESearchSettingsBridge: (deps: unknown) => {
+      const handler = actual.createE2EESearchSettingsBridge(deps);
+      mockSettingsBridge.resendSettings = jest.fn(handler.resendSettings);
+      return Object.assign(handler, {
+        resendSettings: mockSettingsBridge.resendSettings,
+      });
+    },
+  };
+});
+
 jest.mock('../settingsStore', () => {
   const actual = jest.requireActual('../settingsStore');
   return {
@@ -494,6 +510,17 @@ describe('setupE2EESearch', () => {
 
     const { unavailable } = mockStatsCalls[mockStatsCalls.length - 1];
     expect(unavailable.has(indexId)).toBe(false);
+  });
+
+  // A page whose open the user index limit refused tries again when its
+  // settings come again.
+  it('sends the settings to the pages again after Clear local search index', async () => {
+    listener(SETTINGS_CLEAR_E2EE_SEARCH_INDEX_CLICKED)({
+      type: SETTINGS_CLEAR_E2EE_SEARCH_INDEX_CLICKED,
+    });
+    await flush();
+
+    expect(mockSettingsBridge.resendSettings).toHaveBeenCalledTimes(1);
   });
 
   // QA uses the dev switch to see the refused state on macOS.

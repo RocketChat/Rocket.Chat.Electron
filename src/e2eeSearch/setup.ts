@@ -767,7 +767,10 @@ export const setupE2EESearch = (): void => {
       .catch((error) =>
         loggers.e2eeSearch.warn('index clear failed', summarizeError(error))
       )
-      .finally(publishIndexStats);
+      .finally(() => {
+        handleSettingsCall.resendSettings();
+        return publishIndexStats();
+      });
   });
 
   listen(SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED, () => {

@@ -230,5 +230,21 @@ export const createE2EESearchSettingsBridge = (deps: SettingsBridgeDeps) => {
     }
   });
 
-  return Object.assign(handleEvent, { endUserSession, dispose: unsubscribe });
+  // The web client tries a failed open again when its settings change. After
+  // Clear local search index, an open that the user index limit refused can
+  // succeed, so each page gets its settings again.
+  const resendSettings = () => {
+    for (const { serverUrl, userId, sender } of bindings.values()) {
+      sender.send?.(
+        E2EE_SEARCH_SETTINGS_EVENT_CHANNEL,
+        deps.store.get(serverUrl, userId)
+      );
+    }
+  };
+
+  return Object.assign(handleEvent, {
+    endUserSession,
+    resendSettings,
+    dispose: unsubscribe,
+  });
 };

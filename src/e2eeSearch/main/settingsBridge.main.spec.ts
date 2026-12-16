@@ -91,6 +91,24 @@ describe('E2EE search settings bridge', () => {
     expect(logRefused.mock.calls).toEqual([['unknown', refusals[0]]]);
   });
 
+  it('sends the settings again to each confirmed page', async () => {
+    const { handle } = fixture();
+    const confirmed = sender(1);
+    const refused = sender(2);
+    await handle({ sender: confirmed }, 'getSettings', 'u1');
+    await handle({ sender: refused }, 'getSettings', 'u2').catch(
+      () => undefined
+    );
+
+    handle.resendSettings();
+
+    expect(confirmed.send).toHaveBeenCalledWith(
+      E2EE_SEARCH_SETTINGS_EVENT_CHANNEL,
+      expect.objectContaining({ enabled: false, rooms: [] })
+    );
+    expect(refused.send).not.toHaveBeenCalled();
+  });
+
   it('asks the server only once for the same user of a document', async () => {
     const { handle, verifyUserId } = fixture();
     const page = sender(1);

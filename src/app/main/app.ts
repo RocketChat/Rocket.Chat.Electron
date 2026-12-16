@@ -56,7 +56,21 @@ const EXIT_WAIT_TICK_SECONDS = 0.1;
 // instance gets the single-instance lock.
 const RELAUNCH_AFTER_EXIT_SCRIPT = `i=0; while [ "$i" -lt ${EXIT_WAIT_TICKS} ] && kill -0 "$0" 2>/dev/null; do sleep ${EXIT_WAIT_TICK_SECONDS}; i=$((i+1)); done; exec "$@"`;
 
+let saveSettingsBeforeRelaunch: (() => void) | undefined;
+
+/**
+ * Registers the save that a relaunch runs first, because `app.exit()` skips
+ * `before-quit` and would drop a setting change that is not on disk yet. Only
+ * the settings persistence registers it, after it loads the saved values, so
+ * a relaunch at startup cannot replace them with defaults.
+ */
+export const setSaveSettingsBeforeRelaunch = (save: () => void): void => {
+  saveSettingsBeforeRelaunch = save;
+};
+
 export const relaunchApp = (...args: string[]): void => {
+  saveSettingsBeforeRelaunch?.();
+
   const command = process.argv.slice(1, app.isPackaged ? 1 : 2);
 
   // Electron starts its relaunch helper with PR_SET_NO_NEW_PRIVS, and the new

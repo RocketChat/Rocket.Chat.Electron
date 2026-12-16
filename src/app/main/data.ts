@@ -13,7 +13,9 @@ import {
 } from '../PersistableValues';
 import { APP_SETTINGS_LOADED } from '../actions';
 import { selectPersistableValues } from '../selectors';
+import { setSaveSettingsBeforeRelaunch } from './app';
 import {
+  flushPersistedValues,
   getPersistedMeta,
   getPersistedValues,
   persistValues,
@@ -279,5 +281,10 @@ export const mergePersistableValues = async (
 export const watchAndPersistChanges = (): void => {
   watch(selectPersistableValues, (values) => {
     persistValues(values);
+  });
+
+  setSaveSettingsBeforeRelaunch(() => {
+    persistValues(select(selectPersistableValues));
+    flushPersistedValues();
   });
 };

@@ -10,12 +10,17 @@ import {
 
 let mockUserDataPath = '';
 let mockAppPath = '';
+let mockMachinePath: string | null = null;
 
 jest.mock('electron', () => ({
   app: {
     getPath: () => mockUserDataPath,
     getAppPath: () => mockAppPath,
   },
+}));
+
+jest.mock('./machineSettingsPath', () => ({
+  getMachineOverriddenSettingsPath: () => mockMachinePath,
 }));
 
 describe('overriddenSettings', () => {
@@ -25,6 +30,7 @@ describe('overriddenSettings', () => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'overridden-settings-'));
     mockUserDataPath = path.join(root, 'userData');
     mockAppPath = path.join(root, 'resources', 'app.asar');
+    mockMachinePath = null;
     fs.mkdirSync(mockUserDataPath, { recursive: true });
     fs.mkdirSync(mockAppPath, { recursive: true });
   });
@@ -73,5 +79,22 @@ describe('overriddenSettings', () => {
     write(getAppOverriddenSettingsPath(), '[false]');
 
     expect(readOverriddenSettingsSync()).toEqual({});
+  });
+
+  it('reads the machine-wide file instead of the app file when it exists', () => {
+    mockMachinePath = path.join(root, 'machine-overridden-settings.json');
+    write(
+      mockMachinePath,
+      JSON.stringify({ isHardwareAccelerationEnabled: false })
+    );
+    write(
+      path.join(root, 'resources', 'overridden-settings.json'),
+      JSON.stringify({ isHardwareAccelerationEnabled: true })
+    );
+
+    expect(getAppOverriddenSettingsPath()).toBe(mockMachinePath);
+    expect(readOverriddenSettingsSync()).toEqual({
+      isHardwareAccelerationEnabled: false,
+    });
   });
 });

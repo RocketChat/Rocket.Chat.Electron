@@ -124,7 +124,7 @@ jest.mock('electron', () => ({
   net: { fetch: jest.fn() },
   session: { fromPartition: jest.fn() },
   safeStorage: {
-    isEncryptionAvailable: jest.fn(() => false),
+    isEncryptionAvailable: jest.fn(() => true),
     encryptString: (s: string) => encryptString(s),
     decryptString: (b: Buffer) => decryptString(b),
   },
@@ -482,7 +482,10 @@ describe('outlookCalendar/ipc', () => {
     // answer carries the new credentials, and saveCredentials stores them.
     // set-user-token first, so get-events takes the normal sync path. The
     // webContents token path returns before it saves.
-    const saveCredentialsThroughSync = async () => {
+    const saveCredentialsThroughSync = async ({
+      login = 'user@example.com',
+      password = 'secret',
+    } = {}) => {
       servers[0].outlookCredentials = {
         userId: 'u1',
         serverUrl: EXCHANGE_URL,
@@ -498,8 +501,8 @@ describe('outlookCalendar/ipc', () => {
         outlookCredentials: {
           userId: 'u1',
           serverUrl: EXCHANGE_URL,
-          login: 'user@example.com',
-          password: 'secret',
+          login,
+          password,
         },
         saveCredentials: true,
       });
@@ -523,7 +526,6 @@ describe('outlookCalendar/ipc', () => {
       if (originalPlatform) {
         Object.defineProperty(process, 'platform', originalPlatform);
       }
-      safeStorage.isEncryptionAvailable.mockReturnValue(false);
       servers[0].outlookCredentials = storedCredentials;
       request.mockReset();
       encryptString.mockImplementation((s: string) => Buffer.from(`enc:${s}`));
@@ -691,6 +693,91 @@ describe('outlookCalendar/ipc', () => {
 
       expect(hasCredentials).toBe(true);
       expect(savedCredentials()).toBeUndefined();
+    });
+
+    it('linux: secrets kept in memory reach the sync unchanged', async () => {
+      setPlatform('linux');
+      encryptString.mockImplementation(wrapWith('v10'));
+      // Both values are valid base64, so a second decrypt would change them.
+      await saveCredentialsThroughSync({ login: 'jdoe', password: 'Abcd1234' });
+      getOutlookEvents.mockClear();
+
+      await handlers.get('outlook-calendar/get-events')?.(
+        { id: 7 },
+        new Date()
+      );
+
+      expect(getOutlookEvents.mock.calls[0][0]).toEqual(
+        expect.objectContaining({ login: 'jdoe', password: 'Abcd1234' })
+      );
+    });
+
+    it('linux: the credentials prompt gets no stored secrets', async () => {
+      setPlatform('linux');
+      servers[0].outlookCredentials = {
+        userId: 'u1',
+        serverUrl: EXCHANGE_URL,
+        login: base64Of('v10', 'user@example.com'),
+        password: base64Of('v10', 'secret'),
+      };
+      request.mockResolvedValue({ dismissDialog: true });
+
+      await handlers.get('outlook-calendar/get-events')?.(
+        { id: 7 },
+        new Date()
+      );
+
+      expect(
+        request.mock.calls[0][0].payload.server.outlookCredentials
+      ).toEqual({
+        userId: 'u1',
+        serverUrl: EXCHANGE_URL,
+        login: '',
+        password: '',
+      });
+    });
+
+    it('no encryption: the secrets stay in memory and the store gets none', async () => {
+      safeStorage.isEncryptionAvailable.mockReturnValue(false);
+      await saveCredentialsThroughSync();
+
+      expect(savedCredentials()).toEqual({
+        userId: 'u1',
+        serverUrl: EXCHANGE_URL,
+        login: '',
+        password: '',
+      });
+
+      request.mockClear();
+      getOutlookEvents.mockClear();
+      await handlers.get('outlook-calendar/get-events')?.(
+        { id: 7 },
+        new Date()
+      );
+
+      expect(request).not.toHaveBeenCalled();
+      expect(getOutlookEvents.mock.calls[0][0]).toEqual(
+        expect.objectContaining({
+          login: 'user@example.com',
+          password: 'secret',
+        })
+      );
+    });
+
+    it('no encryption: stored plain text secrets are removed', async () => {
+      safeStorage.isEncryptionAvailable.mockReturnValue(false);
+
+      const hasCredentials = await handlers.get(
+        'outlook-calendar/has-credentials'
+      )?.({ id: 7 });
+
+      expect(hasCredentials).toBe(false);
+      expect(savedCredentials()).toEqual({
+        userId: 'u1',
+        serverUrl: EXCHANGE_URL,
+        login: '',
+        password: '',
+      });
     });
   });
 });

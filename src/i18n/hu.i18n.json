@@ -157,7 +157,7 @@
     "outlookCalendar": {
       "title": "Outlook naptár",
       "encryptionUnavailableTitle": "A titkosítás nem érhető el",
-      "encryptionUnavailable": "Az operációs rendszer nem támogatja a titkosítást.\nA hitelesítési adatok egyszerű szöveges formában lesznek tárolva.",
+      "encryptionUnavailable": "Az operációs rendszer nem támogatja a titkosítást.\nA hitelesítési adatok csak az alkalmazás bezárásáig lesznek megőrizve.",
       "field_required": "Ez a mező kötelező",
       "remember_credentials": "Saját hitelesítési adatok megjegyzése",
       "cancel": " Mégse",

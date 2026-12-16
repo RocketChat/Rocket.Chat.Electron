@@ -157,7 +157,7 @@
     "outlookCalendar": {
       "title": "Outlook-kalender",
       "encryptionUnavailableTitle": "Kryptering utilgjengelig",
-      "encryptionUnavailable": "Operativsystemet ditt støtter ikke kryptering.\nPåloggingsinformasjonen din vil bli lagret i ren tekst.",
+      "encryptionUnavailable": "Operativsystemet ditt støtter ikke kryptering.\nPåloggingsinformasjonen din blir bare lagret til du avslutter appen.",
       "field_required": "Dette feltet er obligatorisk",
       "remember_credentials": "Husk påloggingsinformasjonen min",
       "cancel": " Kansellere",

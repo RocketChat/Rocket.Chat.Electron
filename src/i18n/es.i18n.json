@@ -148,7 +148,7 @@
     "outlookCalendar": {
       "title": "Calendario de Outlook",
       "encryptionUnavailableTitle": "Encriptación no disponible",
-      "encryptionUnavailable": "Tu sistema operativo no admite encriptación.\nTus credenciales se guardarán en texto plano.",
+      "encryptionUnavailable": "Tu sistema operativo no admite encriptación.\nTus credenciales se guardarán solo hasta que cierres la aplicación.",
       "field_required": "Este campo es obligatorio",
       "remember_credentials": "Recordar mis credenciales",
       "cancel": "Cancelar",

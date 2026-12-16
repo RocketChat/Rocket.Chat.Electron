@@ -521,6 +521,34 @@ describe('servers reducer', () => {
       expect(newState).toBe(state);
     });
 
+    it('should not store a sibling path of a subpath server saved without a slash', () => {
+      const state = [{ url: 'https://host.example.com/chat', title: 'Chat' }];
+      const newState = servers(state, {
+        type: WEBVIEW_DID_NAVIGATE,
+        payload: {
+          url: 'https://host.example.com/chat',
+          pageUrl: 'https://host.example.com/chat-other/channel/general',
+        },
+      } as any);
+
+      expect(newState).toBe(state);
+    });
+
+    it('should store a page under a subpath server saved without a slash', () => {
+      const state = [{ url: 'https://host.example.com/chat', title: 'Chat' }];
+      const newState = servers(state, {
+        type: WEBVIEW_DID_NAVIGATE,
+        payload: {
+          url: 'https://host.example.com/chat',
+          pageUrl: 'https://host.example.com/chat/channel/general',
+        },
+      } as any);
+
+      expect(newState[0].lastPath).toBe(
+        'https://host.example.com/chat/channel/general'
+      );
+    });
+
     it('should not store a conference page as lastPath', () => {
       const state = [{ ...existing, lastPath: `${url}home` }];
       const newState = servers(state, {

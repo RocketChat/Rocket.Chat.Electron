@@ -18,6 +18,9 @@ export type OverrideOnlySettings = {
   isContextMenuEnabledOverride?: boolean | null;
   isDeveloperModeEnabledOverride?: boolean | null;
   isAddNewServersEnabledOverride?: boolean | null;
+  isPerformanceSettingsSectionEnabled?: boolean;
+  /** Every key that an `overridden-settings.json` file sets. */
+  overriddenSettingKeys?: string[];
 };
 
 export type AppActionTypeToPayloadMap = {

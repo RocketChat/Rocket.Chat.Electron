@@ -531,6 +531,9 @@ The app reads `overridden-settings.json` from the per-user folder (`%APPDATA%\Ro
 | `isUpdatingEnabled`                | boolean | `true`  | Allow user to update the app           |
 | `isAddNewServersEnabled`           | boolean | `true`  | `false` stops users from adding workspaces |
 | `isContextMenuEnabled`             | boolean | `true`  | Show the right-click menu inside workspaces. When set, it locks the **View > Right-click menu** item. |
+| `isHardwareAccelerationEnabled`    | boolean | `true`  | Use the GPU to draw the app. `false` turns hardware acceleration off from the first launch, the same as `--disable-gpu`. |
+| `isTransparentWindowEnabled`       | boolean | `false` | macOS only. Show the vibrancy material behind the app window. It uses more GPU power, also when the app is idle. |
+| `isPerformanceSettingsSectionEnabled` | boolean | `true` | Show the **Performance** section in the settings window. `false` hides the section and its settings from the sidebar and the search. The settings keep their values, and this file can still set them. |
 
 `isContextMenuEnabled` is a lock. The other settings in this table set a value
 when the app starts, and the user can change it until the next start. When
@@ -546,6 +549,8 @@ and the Cut, Copy and Paste items of that menu. The keyboard shortcuts for
 those actions still work. Right-click handlers of the web client still run.
 
 `isAddNewServersEnabled` is a lock. The app applies it at every start. When the value is `false`, users cannot add a workspace from the **+** button, the menus, the add-server view or a deep link. Workspaces that are already in the sidebar keep working, and the app does not remove them. The app does not save the value. Removing the key allows adding again at the next start. The value can be `true`, `false`, `"true"` or `"false"`. Any other value turns adding off.
+
+The settings in the **Performance** section of the settings window (`isHardwareAccelerationEnabled` and `isTransparentWindowEnabled`) show as read-only when this file sets them, with the text "Your administrator controls this setting."
 
 #### Example: Enterprise Lockdown Configuration
 

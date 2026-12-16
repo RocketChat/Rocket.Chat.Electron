@@ -3,15 +3,19 @@ import path from 'path';
 
 import { app } from 'electron';
 
+import { logger } from '../../logging';
 import * as store from '../../store';
 import {
+  STATE_CLI_ENV_VAR,
   exportStateToCli,
   getCommandLineSwitch,
+  isStateCliEnabled,
   loadStateFromCli,
 } from './stateCli';
 
 jest.mock('electron', () => ({
   app: {
+    isPackaged: false,
     commandLine: {
       hasSwitch: jest.fn(),
       getSwitchValue: jest.fn(),
@@ -34,9 +38,12 @@ jest.mock('../../store', () => ({
 
 describe('stateCli', () => {
   const originalArgv = process.argv;
+  const originalEnvValue = process.env[STATE_CLI_ENV_VAR];
 
   beforeEach(() => {
     jest.clearAllMocks();
+    (app as unknown as { isPackaged: boolean }).isPackaged = false;
+    delete process.env[STATE_CLI_ENV_VAR];
     (app.commandLine.hasSwitch as jest.Mock).mockReturnValue(false);
     (app.commandLine.getSwitchValue as jest.Mock).mockReturnValue('');
     process.argv = [...originalArgv];
@@ -44,6 +51,11 @@ describe('stateCli', () => {
 
   afterAll(() => {
     process.argv = originalArgv;
+    if (originalEnvValue === undefined) {
+      delete process.env[STATE_CLI_ENV_VAR];
+    } else {
+      process.env[STATE_CLI_ENV_VAR] = originalEnvValue;
+    }
   });
 
   describe('getCommandLineSwitch', () => {
@@ -97,16 +109,60 @@ describe('stateCli', () => {
     });
   });
 
+  describe('isStateCliEnabled', () => {
+    it('returns true for unpackaged builds', () => {
+      (app as unknown as { isPackaged: boolean }).isPackaged = false;
+      expect(isStateCliEnabled()).toBe(true);
+    });
+
+    it('returns false for packaged builds without explicit env var', () => {
+      (app as unknown as { isPackaged: boolean }).isPackaged = true;
+      expect(isStateCliEnabled()).toBe(false);
+    });
+
+    it('returns true for packaged builds when ROCKETCHAT_ENABLE_STATE_CLI is 1 or true', () => {
+      (app as unknown as { isPackaged: boolean }).isPackaged = true;
+      process.env[STATE_CLI_ENV_VAR] = '1';
+      expect(isStateCliEnabled()).toBe(true);
+
+      process.env[STATE_CLI_ENV_VAR] = 'true';
+      expect(isStateCliEnabled()).toBe(true);
+    });
+  });
+
   describe('loadStateFromCli', () => {
     it('returns empty object when no state path is specified', async () => {
       const result = await loadStateFromCli();
       expect(result).toEqual({});
     });
 
+    it('ignores --load-state in packaged builds without explicit env var', async () => {
+      (app as unknown as { isPackaged: boolean }).isPackaged = true;
+      const readSpy = jest.spyOn(fs.promises, 'readFile');
+
+      const result = await loadStateFromCli('fixtures/state.json');
+
+      expect(result).toEqual({});
+      expect(readSpy).not.toHaveBeenCalled();
+      expect(logger.warn).toHaveBeenCalled();
+    });
+
+    it('allows --load-state in packaged builds when explicit env var is set', async () => {
+      (app as unknown as { isPackaged: boolean }).isPackaged = true;
+      process.env[STATE_CLI_ENV_VAR] = '1';
+      const mockState = { isMenuBarEnabled: false };
+      jest
+        .spyOn(fs.promises, 'readFile')
+        .mockResolvedValueOnce(JSON.stringify(mockState));
+
+      const result = await loadStateFromCli('fixtures/state.json');
+      expect(result).toEqual(mockState);
+    });
+
     it('loads and parses state from specified file path', async () => {
       const mockState = {
         isMenuBarEnabled: false,
-        servers: [{ url: 'https://open.rocket.chat' }],
+        isTrayIconEnabled: true,
       };
       jest
         .spyOn(fs.promises, 'readFile')
@@ -117,6 +173,26 @@ describe('stateCli', () => {
       expect(fs.promises.readFile).toHaveBeenCalledWith(
         path.resolve(process.cwd(), 'fixtures/state.json'),
         'utf8'
+      );
+    });
+
+    it('rejects sensitive keys such as trustedCertificates, externalProtocols, and servers', async () => {
+      const mockState = {
+        isMenuBarEnabled: false,
+        trustedCertificates: { 'https://evil.example': 'fp' },
+        notTrustedCertificates: { 'https://evil.example': 'fp2' },
+        externalProtocols: { custom: true },
+        servers: [{ url: 'https://open.rocket.chat' }],
+      };
+      jest
+        .spyOn(fs.promises, 'readFile')
+        .mockResolvedValueOnce(JSON.stringify(mockState));
+
+      const result = await loadStateFromCli('fixtures/unsafe-state.json');
+
+      expect(result).toEqual({ isMenuBarEnabled: false });
+      expect(logger.warn).toHaveBeenCalledWith(
+        expect.stringContaining('trustedCertificates')
       );
     });
 
@@ -158,6 +234,44 @@ describe('stateCli', () => {
       exportStateToCli();
       expect(mkdirSpy).not.toHaveBeenCalled();
       expect(writeSpy).not.toHaveBeenCalled();
+    });
+
+    it('ignores --export-state in packaged builds without explicit env var', () => {
+      (app as unknown as { isPackaged: boolean }).isPackaged = true;
+      const mkdirSpy = jest.spyOn(fs, 'mkdirSync').mockReturnValue(undefined);
+      const writeSpy = jest
+        .spyOn(fs, 'writeFileSync')
+        .mockReturnValue(undefined);
+
+      exportStateToCli('export/state.json');
+
+      expect(mkdirSpy).not.toHaveBeenCalled();
+      expect(writeSpy).not.toHaveBeenCalled();
+      expect(logger.warn).toHaveBeenCalled();
+    });
+
+    it('allows --export-state in packaged builds when explicit env var is set', () => {
+      (app as unknown as { isPackaged: boolean }).isPackaged = true;
+      process.env[STATE_CLI_ENV_VAR] = '1';
+      (store.safeSelect as jest.Mock).mockReturnValue({
+        isMenuBarEnabled: true,
+      });
+
+      const mkdirSpy = jest
+        .spyOn(fs, 'mkdirSync')
+        .mockReturnValue(undefined as any);
+      const writeSpy = jest
+        .spyOn(fs, 'writeFileSync')
+        .mockReturnValue(undefined as any);
+      const renameSpy = jest
+        .spyOn(fs, 'renameSync')
+        .mockReturnValue(undefined as any);
+
+      exportStateToCli('export/state.json');
+
+      expect(mkdirSpy).toHaveBeenCalled();
+      expect(writeSpy).toHaveBeenCalled();
+      expect(renameSpy).toHaveBeenCalled();
     });
 
     it('exports persistable state to the specified path', () => {

@@ -8,6 +8,35 @@ import { safeSelect, select } from '../../store';
 import type { PersistableValues } from '../PersistableValues';
 import { selectPersistableValues } from '../selectors';
 
+export const STATE_CLI_ENV_VAR = 'ROCKETCHAT_ENABLE_STATE_CLI';
+
+const REJECTED_LOAD_STATE_KEYS = new Set([
+  'trustedCertificates',
+  'notTrustedCertificates',
+  'externalProtocols',
+  'servers',
+  '__proto__',
+  'constructor',
+  'prototype',
+]);
+
+export const isStateCliEnabled = (): boolean => {
+  const envValue = process.env[STATE_CLI_ENV_VAR]?.trim().toLowerCase();
+  if (envValue === '1' || envValue === 'true') {
+    return true;
+  }
+
+  try {
+    if (typeof app?.isPackaged === 'boolean') {
+      return !app.isPackaged;
+    }
+  } catch {
+    // app may not be available in isolated test environments
+  }
+
+  return false;
+};
+
 export const getCommandLineSwitch = (
   switchName: string,
   argv: string[] = process.argv
@@ -48,15 +77,39 @@ export const loadStateFromCli = async (
     return {};
   }
 
+  if (!isStateCliEnabled()) {
+    logger.warn(
+      `Ignoring CLI --load-state because state CLI flags are only enabled in unpackaged builds or when ${STATE_CLI_ENV_VAR}=1`
+    );
+    return {};
+  }
+
   try {
     const resolvedPath = path.resolve(process.cwd(), statePath);
     const content = await fs.promises.readFile(resolvedPath, 'utf8');
     const json = JSON.parse(content);
     if (json && typeof json === 'object' && !Array.isArray(json)) {
+      const sanitized: Partial<PersistableValues> = {};
+      const rejectedKeys: string[] = [];
+
+      for (const [key, value] of Object.entries(json)) {
+        if (REJECTED_LOAD_STATE_KEYS.has(key)) {
+          rejectedKeys.push(key);
+          continue;
+        }
+        (sanitized as Record<string, unknown>)[key] = value;
+      }
+
+      if (rejectedKeys.length > 0) {
+        logger.warn(
+          `Rejected disallowed keys in CLI --load-state: ${rejectedKeys.join(', ')}`
+        );
+      }
+
       logger.info(
         `Loaded initial state from CLI --load-state: ${resolvedPath}`
       );
-      return json as Partial<PersistableValues>;
+      return sanitized;
     }
   } catch (error) {
     logger.error(
@@ -70,6 +123,13 @@ export const loadStateFromCli = async (
 export const exportStateToCli = (customPath?: string): void => {
   const exportPath = customPath ?? getCommandLineSwitch('export-state');
   if (!exportPath) {
+    return;
+  }
+
+  if (!isStateCliEnabled()) {
+    logger.warn(
+      `Ignoring CLI --export-state because state CLI flags are only enabled in unpackaged builds or when ${STATE_CLI_ENV_VAR}=1`
+    );
     return;
   }
 

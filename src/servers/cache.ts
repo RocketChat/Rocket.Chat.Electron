@@ -151,6 +151,17 @@ const previousUserLoggedInByUrl = new Map<
 >();
 
 export const handleUserLoggedOutDataClearing = (): void => {
+  // "Delete login session" deletes the login data itself. The logout that the
+  // page reports next is its result, and a second wipe and reload would hit
+  // the login page while it connects to the server.
+  listen(CLEAR_CACHE_DIALOG_DELETE_LOGIN_DATA_CLICKED, (action) => {
+    for (const url of previousUserLoggedInByUrl.keys()) {
+      if (getWebContentsByServerUrl(url)?.id === action.payload) {
+        previousUserLoggedInByUrl.set(url, false);
+      }
+    }
+  });
+
   listen(WEBVIEW_USER_LOGGED_IN, async (action) => {
     const { url, userLoggedIn } = action.payload;
     const wasLoggedIn = previousUserLoggedInByUrl.get(url);

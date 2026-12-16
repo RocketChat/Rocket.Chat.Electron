@@ -238,6 +238,70 @@ describe('servers reducer', () => {
     });
   });
 
+  describe('supported-version actions after the server was removed', () => {
+    const removedUrl = 'https://removed.rocket.chat/';
+    const cases: [
+      string,
+      (serverUrl: string) => Record<string, unknown>,
+      (server: Server) => unknown,
+    ][] = [
+      [
+        WEBVIEW_SERVER_SUPPORTED_VERSIONS_UPDATED,
+        (serverUrl) => ({
+          url: serverUrl,
+          supportedVersions: { foo: 'bar' },
+          source: 'cloud',
+        }),
+        (server) => server.supportedVersionsFetchState,
+      ],
+      [
+        WEBVIEW_SERVER_SUPPORTED_VERSIONS_LOADING,
+        (serverUrl) => ({ url: serverUrl }),
+        (server) => server.supportedVersionsFetchState,
+      ],
+      [
+        WEBVIEW_SERVER_SUPPORTED_VERSIONS_ERROR,
+        (serverUrl) => ({ url: serverUrl }),
+        (server) => server.supportedVersionsFetchState,
+      ],
+      [
+        SUPPORTED_VERSION_DIALOG_DISMISS,
+        (serverUrl) => ({ url: serverUrl }),
+        (server) => server.expirationMessageLastTimeShown,
+      ],
+      [
+        WEBVIEW_SERVER_IS_SUPPORTED_VERSION,
+        (serverUrl) => ({ url: serverUrl, isSupportedVersion: true }),
+        (server) => server.isSupportedVersion,
+      ],
+    ];
+
+    it.each(cases)(
+      '%s returns the same state when the server is not in it',
+      (type, payload) => {
+        const state = [existing];
+        expect(
+          servers(state, { type, payload: payload(removedUrl) } as any)
+        ).toBe(state);
+      }
+    );
+
+    it.each(cases)(
+      '%s still updates a server that is in the state',
+      (type, payload, read) => {
+        const newState = servers([existing], {
+          type,
+          payload: payload(url),
+        } as any);
+
+        expect(newState).toHaveLength(1);
+        expect(newState[0].url).toBe(url);
+        expect(newState[0].title).toBe(existing.title);
+        expect(read(newState[0])).toBeDefined();
+      }
+    );
+  });
+
   describe('WEBVIEW_SERVER_VERSION_UPDATED', () => {
     it('should set version and gitCommitHash when hash provided', () => {
       const newState = servers([existing], {

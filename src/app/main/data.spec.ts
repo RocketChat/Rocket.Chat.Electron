@@ -1,4 +1,5 @@
 import fs from 'fs';
+import path from 'path';
 
 import * as store from '../../store';
 import {
@@ -490,7 +491,7 @@ describe('mergePersistableValues', () => {
     const originalPlatform = process.platform;
     const machineFile =
       '/Library/Preferences/Rocket.Chat/overridden-settings.json';
-    const userFile = '/user/data/overridden-settings.json';
+    const userFile = path.join('/user/data', 'overridden-settings.json');
 
     const setPlatform = (value: string): void => {
       Object.defineProperty(process, 'platform', {

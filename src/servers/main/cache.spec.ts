@@ -215,6 +215,23 @@ describe('servers/cache handleClearCacheDialog delete login data', () => {
     );
   });
 
+  it('does not send basic-auth credentials to a plain http workspace', async () => {
+    const guest = createMockWebContents();
+    (webContents.fromId as jest.Mock).mockReturnValue(guest);
+    (getServerUrlByWebContentsId as jest.Mock).mockReturnValue(
+      'http://user:pass@host.example/'
+    );
+
+    await clickDeleteLoginData();
+
+    expect(guest.session.fetch).toHaveBeenCalledWith(
+      'http://host.example/api/v1/logout',
+      expect.objectContaining({
+        headers: { 'X-Auth-Token': 'secret-token', 'X-User-Id': 'user-id' },
+      })
+    );
+  });
+
   it('logs a logout that the server rejects and still deletes the local login data', async () => {
     const guest = createMockWebContents({
       fetch: jest.fn().mockResolvedValue({ ok: false, status: 500 }),

@@ -64,8 +64,9 @@ const getLogoutUrl = (serverUrl: string): string => {
 // The logout URL has the origin of the workspace, so it can carry the
 // workspace's own basic-auth credentials.
 const getBasicAuthHeader = (serverUrl: string): Record<string, string> => {
-  const { username, password } = new URL(serverUrl);
-  if (!username && !password) return {};
+  const { protocol, username, password } = new URL(serverUrl);
+  // Never send a reusable password in clear text.
+  if (protocol !== 'https:' || (!username && !password)) return {};
   const userInfo = `${decodeUrlUserInfo(username)}:${decodeUrlUserInfo(password)}`;
   return {
     Authorization: `Basic ${Buffer.from(userInfo).toString('base64')}`,

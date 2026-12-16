@@ -1,12 +1,21 @@
+import { spawn } from 'child_process';
 import type { EventEmitter } from 'events';
 import * as fs from 'fs';
 
 import { app } from 'electron';
 
 import { readSetting } from '../../store/readSetting';
-import { performElectronStartup, setupGpuCrashHandler } from './app';
+import {
+  performElectronStartup,
+  relaunchApp,
+  setupGpuCrashHandler,
+} from './app';
 
 jest.mock('fs');
+
+jest.mock('child_process', () => ({
+  spawn: jest.fn(() => ({ unref: jest.fn() })),
+}));
 
 jest.mock('electron', () => {
   const { EventEmitter } = jest.requireActual('events');
@@ -49,6 +58,7 @@ beforeEach(() => {
     XDG_SESSION_TYPE: 'wayland',
     WAYLAND_DISPLAY: 'wayland-0',
     XDG_RUNTIME_DIR: '/run/user/1000',
+    DISPLAY: ':0',
   };
   delete process.env.APPIMAGE;
   process.argv = ['electron', 'script.js', '--start-hidden'];
@@ -79,6 +89,25 @@ afterEach(() => {
   process.env = originalEnv;
   process.argv = originalArgv;
 });
+
+// app.relaunch() starts the new process with PR_SET_NO_NEW_PRIVS, which breaks
+// the setuid chrome-sandbox. Linux must relaunch through a detached shell.
+const expectLinuxRelaunch = (executable: string, args: string[]): void => {
+  expect(app.relaunch).not.toHaveBeenCalled();
+  expect(spawn).toHaveBeenCalledTimes(1);
+  expect(spawn).toHaveBeenCalledWith(
+    '/bin/sh',
+    [
+      '-c',
+      expect.stringContaining('exec "$@"'),
+      String(process.pid),
+      executable,
+      ...args,
+    ],
+    { detached: true, stdio: 'ignore' }
+  );
+  expect(app.exit).toHaveBeenCalledTimes(1);
+};
 
 it.each(['setting', 'launch argument', 'appended switch'])(
   'does not relaunch or force X11 when acceleration is disabled via %s',
@@ -137,15 +166,12 @@ it.each([
 
     events.emit('gpu-info-update');
 
-    expect(app.relaunch).toHaveBeenCalledWith({
-      args: [
-        'script.js',
-        '--disable-gpu',
-        '--ozone-platform=x11',
-        '--start-hidden',
-      ],
-    });
-    expect(app.exit).toHaveBeenCalledTimes(1);
+    expectLinuxRelaunch(process.execPath, [
+      'script.js',
+      '--disable-gpu',
+      '--ozone-platform=x11',
+      '--start-hidden',
+    ]);
   }
 );
 
@@ -155,15 +181,12 @@ it('still recovers a GPU process crash when acceleration is enabled', () => {
 
   events.emit('child-process-gone', {}, { type: 'GPU', reason: 'crashed' });
 
-  expect(app.relaunch).toHaveBeenCalledWith({
-    args: [
-      'script.js',
-      '--disable-gpu',
-      '--ozone-platform=x11',
-      '--start-hidden',
-    ],
-  });
-  expect(app.exit).toHaveBeenCalledTimes(1);
+  expectLinuxRelaunch(process.execPath, [
+    'script.js',
+    '--disable-gpu',
+    '--ozone-platform=x11',
+    '--start-hidden',
+  ]);
 });
 
 it.each(['darwin', 'win32'])(
@@ -180,3 +203,97 @@ it.each(['darwin', 'win32'])(
     expect(app.exit).not.toHaveBeenCalled();
   }
 );
+
+it.each(['gpu-info-update', 'child-process-gone'])(
+  'keeps the current platform when no X server is available (%s)',
+  (event) => {
+    delete process.env.DISPLAY;
+    performElectronStartup();
+    setupGpuCrashHandler();
+    (app.getGPUFeatureStatus as jest.Mock).mockReturnValue({
+      gpu_compositing: 'disabled_software',
+      webgl: 'unavailable_software',
+    });
+
+    events.emit(event, {}, { type: 'GPU', reason: 'crashed' });
+
+    expectLinuxRelaunch(process.execPath, [
+      'script.js',
+      '--disable-gpu',
+      '--start-hidden',
+    ]);
+  }
+);
+
+it('does not relaunch again after a Wayland recovery relaunch', () => {
+  delete process.env.DISPLAY;
+  process.argv.push('--disable-gpu');
+  performElectronStartup();
+  setupGpuCrashHandler();
+  (app.getGPUFeatureStatus as jest.Mock).mockReturnValue({
+    gpu_compositing: 'disabled_software',
+    webgl: 'unavailable_software',
+  });
+
+  events.emit('gpu-info-update');
+  events.emit('child-process-gone', {}, { type: 'GPU', reason: 'crashed' });
+
+  expect(spawn).not.toHaveBeenCalled();
+  expect(app.exit).not.toHaveBeenCalled();
+  expect(app.commandLine.appendSwitch).not.toHaveBeenCalledWith(
+    'ozone-platform',
+    'x11'
+  );
+});
+
+it('does not relaunch again after a GPU recovery relaunch', () => {
+  process.argv.push('--disable-gpu', '--ozone-platform=x11');
+  performElectronStartup();
+  setupGpuCrashHandler();
+  (app.getGPUFeatureStatus as jest.Mock).mockReturnValue({
+    gpu_compositing: 'disabled_software',
+    webgl: 'unavailable_software',
+  });
+
+  events.emit('gpu-info-update');
+  events.emit('child-process-gone', {}, { type: 'GPU', reason: 'crashed' });
+
+  expect(spawn).not.toHaveBeenCalled();
+  expect(app.relaunch).not.toHaveBeenCalled();
+  expect(app.exit).not.toHaveBeenCalled();
+});
+
+describe('relaunchApp', () => {
+  it('relaunches a packaged Linux build without app.relaunch', () => {
+    jest.replaceProperty(app, 'isPackaged', true);
+    process.argv = [
+      '/opt/Rocket.Chat/rocketchat-desktop.bin',
+      '--start-hidden',
+    ];
+
+    relaunchApp('--disable-gpu');
+
+    expectLinuxRelaunch(process.execPath, ['--disable-gpu']);
+  });
+
+  it('relaunches an AppImage from its image file', () => {
+    jest.replaceProperty(app, 'isPackaged', true);
+    process.env.APPIMAGE = '/home/user/Rocket.Chat.AppImage';
+
+    relaunchApp('--disable-gpu');
+
+    expectLinuxRelaunch('/home/user/Rocket.Chat.AppImage', ['--disable-gpu']);
+  });
+
+  it.each(['darwin', 'win32'])('keeps app.relaunch on %s', (platform) => {
+    Object.defineProperty(process, 'platform', { value: platform });
+
+    relaunchApp('--disable-gpu');
+
+    expect(spawn).not.toHaveBeenCalled();
+    expect(app.relaunch).toHaveBeenCalledWith({
+      args: ['script.js', '--disable-gpu'],
+    });
+    expect(app.exit).toHaveBeenCalledTimes(1);
+  });
+});

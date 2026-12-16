@@ -371,6 +371,40 @@ describe('mergePersistableValues', () => {
       }
     );
 
+    it.each([
+      [false, false],
+      ['false', false],
+      [true, true],
+      ['TRUE', true],
+    ])(
+      'locks Developer Mode to the admin value %p',
+      async (adminValue, expected) => {
+        (fs.promises.readFile as jest.Mock).mockResolvedValueOnce(
+          JSON.stringify({ isDeveloperModeEnabled: adminValue })
+        );
+
+        await mergePersistableValues({});
+
+        const { payload } = mockDispatch.mock.calls.find(
+          ([action]) => action.type === APP_SETTINGS_LOADED
+        )[0];
+        expect(payload.isDeveloperModeEnabledOverride).toBe(expected);
+        // The admin value stays out of the persisted user choice.
+        expect(payload.isDeveloperModeEnabled).toBeUndefined();
+      }
+    );
+
+    it('does not lock Developer Mode when no admin value is set', async () => {
+      await mergePersistableValues({});
+
+      expect(mockDispatch).toHaveBeenCalledWith({
+        type: APP_SETTINGS_LOADED,
+        payload: expect.objectContaining({
+          isDeveloperModeEnabledOverride: null,
+        }),
+      });
+    });
+
     it('does not lock the context menu when no admin value is set', async () => {
       await mergePersistableValues({});
 

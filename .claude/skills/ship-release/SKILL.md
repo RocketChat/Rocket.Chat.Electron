@@ -271,8 +271,10 @@ user's own checkout.
    (`--allow-missing-translations` overrides it, only with the release
    owner's agreement). The `prepare` job of `build-release.yml` runs the
    same check.
-4. It refuses when the tag already exists or is not greater than the latest
-   tag in its channel.
+4. It refuses when the tag already exists, when it is not greater than the
+   latest tag in its channel, or when `mac.bundleVersion` at HEAD is not above
+   the largest value at the latest tag of each channel (`--force` overrides
+   the last two).
 5. It tags the current HEAD as the bare version and pushes the tag.
 
 It prompts `Proceed? (y/N)`. For a non-interactive run, pass the `--yes`

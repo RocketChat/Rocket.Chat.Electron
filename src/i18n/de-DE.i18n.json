@@ -40,7 +40,8 @@
         "description": "Aus welchem Release-Kanal diese App aktualisiert wird.",
         "latest": "Stabil",
         "beta": "Beta",
-        "alpha": "Alpha (Experimentell)"
+        "alpha": "Alpha (Experimentell)",
+        "pullRequest": "Pull-Request #{{pr}}"
       }
     },
     "addServer": {
@@ -51,7 +52,8 @@
     },
     "addServerError": {
       "title": "Ungültiger Host",
-      "message": "Der Host \"{{- host}}\" konnte nicht validiert werden, er wurde also nicht hinzugefügt."
+      "message": "Der Host \"{{- host}}\" konnte nicht validiert werden, er wurde also nicht hinzugefügt.",
+      "unreachableMessage": "Der Host \"{{- host}}\" konnte nicht validiert werden. Der Arbeitsbereich ist weiterhin in Ihrer Liste."
     },
     "certificateError": {
       "title": "Zertifikatsfehler",
@@ -200,7 +202,7 @@
     },
     "clearDownloads": {
       "title": "Alle Downloads entfernen",
-      "message": "Alle Downloads aus dieser Liste entfernen? Die heruntergeladenen Dateien bleiben auf dem Datenträger.",
+      "message": "Download-Verlauf leeren? Aktive und pausierte Downloads bleiben in der Liste. Die heruntergeladenen Dateien bleiben auf dem Datenträger.",
       "yes": "Alle entfernen",
       "cancel": "Abbrechen"
     },
@@ -280,6 +282,7 @@
       "remove": "Aus Liste entfernen",
       "resume": "Fortsetzen",
       "retry": "Wiederholen",
+      "retryFailed": "Öffnen Sie die ursprüngliche Nachricht und laden Sie die Datei erneut herunter.",
       "showInFolder": "Im Ordner anzeigen",
       "openFile": "{{fileName}} öffnen",
       "preview": "Schnellansicht"
@@ -349,6 +352,7 @@
       "telephony": "Telefonie",
       "videoCalls": "Videoanrufe",
       "advanced": "Erweitert",
+      "experimental": "Experimentell",
       "uiPreview": "Web-UI-Vorschau"
     },
     "options": {
@@ -503,6 +507,20 @@
       "e2ePdfPreviewSizeLimit": {
         "title": "Größenlimit für PDF-Vorschauen in verschlüsselten Räumen (MB)",
         "description": "Verschlüsselte Dateien werden für Vorschauen in den Arbeitsspeicher geladen. Dateien, die größer als dieses Limit sind, werden direkt heruntergeladen."
+      },
+      "pullRequestUpdates": {
+        "title": "Updates aus Pull-Requests",
+        "description": "Aktualisiere diese App auf den Build eines Desktop-Pull-Requests und wechsle zwischen Pull-Requests und Releases, ohne manuell zu installieren. Ein Wechsel kann eine ältere Version installieren, und eine ältere Version kann die Daten einer neueren möglicherweise nicht lesen. Verwende dies nur zum Testen von Pull-Requests.",
+        "unavailable": "Nicht verfügbar: Diese App kann sich nicht selbst aktualisieren, oder ein Administrator verwaltet ihre Updates.",
+        "placeholder": "Pull-Request-Nummer, zum Beispiel 3700",
+        "add": "Hinzufügen",
+        "reading": "Pull-Request wird gelesen…",
+        "noBuild": "Noch kein Build für diese Plattform.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, erstellt am {{- date}}",
+        "switch": "Zu diesem Build wechseln",
+        "current": "Aktueller Update-Kanal",
+        "remove": "Aus der Liste entfernen"
       },
       "uiPreview": {
         "title": "Einen Web-UI-Build laden",

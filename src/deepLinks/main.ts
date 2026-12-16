@@ -6,7 +6,7 @@ import {
   packageJsonInformation,
 } from '../app/main/app';
 import { loggers } from '../logging/scopes';
-import { ServerUrlResolutionStatus } from '../servers/common';
+import { getServerLoadUrl, ServerUrlResolutionStatus } from '../servers/common';
 import { resolveServerUrl } from '../servers/main';
 import { select, dispatch } from '../store';
 import { openTelephonyDialpad } from '../telephony/dialpad';
@@ -14,6 +14,7 @@ import { parseTelephonyLink } from '../telephony/links';
 import {
   askForServerAddition,
   warnAboutInvalidServerUrl,
+  warnAboutUnreachableServer,
 } from '../ui/main/dialogs';
 import { getRootWindow } from '../ui/main/rootWindow';
 import { getWebContentsByServerUrl } from '../ui/main/serverView';
@@ -120,14 +121,17 @@ const performOnServer = async (
 ): Promise<void> => {
   const [serverUrl, status, error] = await resolveServerUrl(url);
 
-  if (status !== ServerUrlResolutionStatus.OK) {
-    await warnAboutInvalidServerUrl(serverUrl, error?.message ?? '');
-    return;
-  }
-
   const isServerAdded = select(({ servers }) =>
     servers.some((server) => server.url === serverUrl)
   );
+
+  if (status !== ServerUrlResolutionStatus.OK) {
+    const warn = isServerAdded
+      ? warnAboutUnreachableServer
+      : warnAboutInvalidServerUrl;
+    await warn(serverUrl, error?.message ?? '');
+    return;
+  }
 
   if (isServerAdded) {
     dispatch({ type: DEEP_LINKS_SERVER_FOCUSED, payload: serverUrl });
@@ -147,6 +151,11 @@ const performOnServer = async (
   });
   await action(serverUrl);
 };
+
+// A workspace URL can hold user:pass credentials for the HTTP login handler,
+// but its pages must load without them (see getServerLoadUrl).
+const getServerPageUrl = (path: string, serverUrl: string): URL =>
+  new URL(path, getServerLoadUrl(serverUrl));
 
 function getWebContents(serverUrl: string): Promise<WebContents>;
 function getWebContents(
@@ -180,18 +189,29 @@ function getWebContents(
   });
 }
 
+// The URL can carry a `resumeToken` or a SAML `credentialToken`, so a failed
+// navigation logs only the origin and the error code.
+const navigateServerView = (webContents: WebContents, url: string): void => {
+  webContents.loadURL(url).catch((error: { code?: string }) => {
+    loggers.main.warn('Deep link navigation failed', {
+      origin: new URL(url).origin,
+      code: error?.code,
+    });
+  });
+};
+
 const performAuthentication = async ({
   host,
   token,
   userId,
 }: AuthenticationParams): Promise<void> =>
   performOnServer(host, async (serverUrl) => {
-    const url = new URL('home', serverUrl);
+    const url = getServerPageUrl('home', serverUrl);
     url.searchParams.append('resumeToken', token);
     url.searchParams.append('userId', userId);
 
     const webContents = await getWebContents(serverUrl);
-    webContents.loadURL(url.href);
+    navigateServerView(webContents, url.href);
   });
 
 const performSamlAuthentication = async ({
@@ -199,13 +219,13 @@ const performSamlAuthentication = async ({
   credentialToken,
 }: SamlAuthenticationParams): Promise<void> => {
   return performOnServer(host, async (serverUrl) => {
-    const url = new URL(
+    const url = getServerPageUrl(
       `saml/${encodeURIComponent(credentialToken)}`,
       serverUrl
     );
 
     const webContents = await getWebContents(serverUrl);
-    webContents.loadURL(url.href);
+    navigateServerView(webContents, url.href);
   });
 };
 
@@ -223,14 +243,14 @@ const performOpenRoom = async ({
     if (!/^\/?(direct|group|channel|livechat)\/[0-9a-zA-Z-_.]+/.test(path)) {
       return;
     }
-    const url = new URL(path, serverUrl);
+    const url = getServerPageUrl(path, serverUrl);
     if (token && userId) {
       url.searchParams.append('resumeToken', token);
       url.searchParams.append('userId', userId);
     }
 
     const webContents = await getWebContents(serverUrl);
-    webContents.loadURL(url.href);
+    navigateServerView(webContents, url.href);
   });
 
 const performInvite = async ({ host, path }: InviteParams): Promise<void> =>
@@ -239,7 +259,7 @@ const performInvite = async ({ host, path }: InviteParams): Promise<void> =>
       return;
     }
     const webContents = await getWebContents(serverUrl);
-    webContents.loadURL(new URL(path, serverUrl).href);
+    navigateServerView(webContents, getServerPageUrl(path, serverUrl).href);
   });
 
 const performConference = async ({ host, path }: InviteParams): Promise<void> =>
@@ -247,7 +267,7 @@ const performConference = async ({ host, path }: InviteParams): Promise<void> =>
     if (!/^conference\//.test(path)) {
       return;
     }
-    const { href } = new URL(path, serverUrl);
+    const { href } = getServerPageUrl(path, serverUrl);
     const webContents = await getWebContents(serverUrl);
 
     if (isConferenceCallPageUrl(href, serverUrl)) {
@@ -255,7 +275,7 @@ const performConference = async ({ host, path }: InviteParams): Promise<void> =>
       return;
     }
 
-    webContents.loadURL(href);
+    navigateServerView(webContents, href);
   });
 
 const performAuthDeepLink = async (args: URLSearchParams): Promise<void> => {

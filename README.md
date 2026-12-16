@@ -5,7 +5,7 @@
 ![Dependencies](https://img.shields.io/librariesio/github/RocketChat/Rocket.Chat.Electron)
 [![License](https://img.shields.io/github/license/RocketChat/Rocket.Chat.Electron.svg)](LICENSE)
 
-The official desktop app for [Rocket.Chat](https://www.rocket.chat) on Windows, macOS, and Linux, built with [Electron](https://www.electronjs.org/).
+The official desktop app for [Rocket.Chat](https://rocketchat.com) on Windows, macOS, and Linux, built with [Electron](https://www.electronjs.org/).
 
 The desktop app gives you everything in the Rocket.Chat web client, plus:
 

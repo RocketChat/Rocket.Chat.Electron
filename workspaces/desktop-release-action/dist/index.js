@@ -51492,7 +51492,7 @@ const signBuiltPackages = (distPath) => sign_packages_awaiter(void 0, void 0, vo
       const config = {
         path: '${file.replace(/\\/g, '\\\\')}',
         name: 'Rocket.Chat',
-        site: 'https://rocket.chat'
+        site: 'https://rocketchat.com'
       };
       
       sign(config).then(() => {

@@ -107,7 +107,8 @@ The script reads `mac.bundleVersion` from `electron-builder.json` at HEAD.
 It reads the same key at the latest tag of each channel and takes the largest
 value. The HEAD value must be higher than that value. The check reads the
 committed file, so commit the bump before you run the script. A channel whose
-latest tag has no `mac.bundleVersion` is skipped.
+latest tag has no `mac.bundleVersion` is skipped. The script does not read
+older tags, so check an older shipped value by hand before you pick a number.
 
 The error message names the HEAD value, the largest value and its tag. To fix
 it, raise `mac.bundleVersion` in a pull request to the branch that you tag,
@@ -222,8 +223,9 @@ Cut alphas directly from `dev`. There is no dedicated branch.
    resets to `00` at the start of each month. For example, the first build
    shipped in November 2026 is `261100`, and the second same-month build is
    `261101`. The new value must be higher than the value on `dev`, on
-   `master` and on every `release/X.Y.x` branch. `yarn release:tag` enforces
-   the shipped part of this rule. Check the current value and the date of its last bump
+   `master` and on every `release/X.Y.x` branch. `yarn release:tag` checks
+   only the latest tag of each channel, so it does not enforce this rule for
+   earlier tags. Check the current value and the date of its last bump
    (`git log -p --follow -- electron-builder.json`) before you increment it.
    NEVER guess an arbitrary increment.
 

@@ -10,6 +10,7 @@ import { ResetWindowBounds } from '../../ui/components/SettingsView/features/Res
 import { SettingGroupDivider } from '../../ui/components/SettingsView/features/SettingGroupDivider';
 import { UpdateChannel } from '../../ui/components/SettingsView/features/UpdateChannel';
 import { VerboseOutlookLogging } from '../../ui/components/SettingsView/features/VerboseOutlookLogging';
+import { selectIsDeveloperModeEnabled } from '../../ui/selectors';
 
 /**
  * The settings a reader reaches for when something is wrong: which version they
@@ -18,9 +19,7 @@ import { VerboseOutlookLogging } from '../../ui/components/SettingsView/features
  * its own Developer section.
  */
 export const AdvancedSection = () => {
-  const isDeveloperModeEnabled = useSelector(
-    ({ isDeveloperModeEnabled }: RootState) => isDeveloperModeEnabled
-  );
+  const isDeveloperModeEnabled = useSelector(selectIsDeveloperModeEnabled);
   const isUpdatingAllowed = useSelector(
     ({ isUpdatingAllowed }: RootState) => isUpdatingAllowed
   );

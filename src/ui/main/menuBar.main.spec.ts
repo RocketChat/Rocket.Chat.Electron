@@ -141,6 +141,7 @@ const createState = (overrides: Partial<RootState> = {}): RootState =>
     isDownloadsWindowOpen: false,
     isSettingsWindowOpen: false,
     isDeveloperModeEnabled: true,
+    isDeveloperModeEnabledOverride: null,
     isVideoCallDevtoolsAutoOpenEnabled: false,
     isPresenceDisconnectionSimulated: false,
     navigationLayout: 'tabs',
@@ -403,6 +404,61 @@ describe('ui/main/menuBar', () => {
       const unread = submenu.find((item) => item.id === 'showOnUnreadMessage');
       if (unread) expect(unread.checked).toBe(true);
       expect(ids.length).toBeGreaterThan(3);
+    });
+  });
+
+  describe('Help menu', () => {
+    const findDeveloperModeItem = (state: RootState) => {
+      const helpMenu = findMenu(
+        selectMenuBarTemplate(state) as MenuItemConstructorOptions[],
+        'helpMenu'
+      );
+      const item = (helpMenu.submenu as MenuItemConstructorOptions[]).find(
+        ({ id }) => id === 'developerMode'
+      );
+      if (!item) {
+        throw new Error('Developer Mode item not found');
+      }
+      return item;
+    };
+
+    it('lets the user toggle Developer Mode when no admin value is set', () => {
+      const item = findDeveloperModeItem(
+        createState({ isDeveloperModeEnabled: true })
+      );
+
+      expect(item.checked).toBe(true);
+      expect(item.enabled).toBe(true);
+    });
+
+    it('shows the admin value and disables the item while Developer Mode is locked off', () => {
+      const state = createState({
+        isDeveloperModeEnabled: true,
+        isDeveloperModeEnabledOverride: false,
+      });
+      const item = findDeveloperModeItem(state);
+      const helpIds = (
+        findMenu(
+          selectMenuBarTemplate(state) as MenuItemConstructorOptions[],
+          'helpMenu'
+        ).submenu as MenuItemConstructorOptions[]
+      ).map(({ id }) => id);
+
+      expect(item.checked).toBe(false);
+      expect(item.enabled).toBe(false);
+      expect(helpIds).not.toContain('simulateDisconnected');
+    });
+
+    it('shows the admin value and disables the item while Developer Mode is locked on', () => {
+      const item = findDeveloperModeItem(
+        createState({
+          isDeveloperModeEnabled: false,
+          isDeveloperModeEnabledOverride: true,
+        })
+      );
+
+      expect(item.checked).toBe(true);
+      expect(item.enabled).toBe(false);
     });
   });
 

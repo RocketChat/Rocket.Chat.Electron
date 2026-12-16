@@ -76,11 +76,13 @@ export const mergePersistableValues = async (
   const {
     outlookCalendarSyncInterval: _udSync,
     isContextMenuEnabled: _udContextMenu,
+    isDeveloperModeEnabled: _udDeveloperMode,
     ...userDataPersistableOverrides
   } = userDataOverriddenSettings;
   const {
     outlookCalendarSyncInterval: _aaSync,
     isContextMenuEnabled: _aaContextMenu,
+    isDeveloperModeEnabled: _aaDeveloperMode,
     ...appAsarPersistableOverrides
   } = appAsarOverriddenSettings;
 
@@ -247,6 +249,12 @@ export const mergePersistableValues = async (
       : mergedOverrides.isContextMenuEnabled === true ||
         String(mergedOverrides.isContextMenuEnabled).toLowerCase() === 'true';
 
+  const isDeveloperModeEnabledOverride =
+    mergedOverrides.isDeveloperModeEnabled === undefined
+      ? null
+      : mergedOverrides.isDeveloperModeEnabled === true ||
+        String(mergedOverrides.isDeveloperModeEnabled).toLowerCase() === 'true';
+
   dispatch({
     type: APP_SETTINGS_LOADED,
     payload: {
@@ -255,6 +263,7 @@ export const mergePersistableValues = async (
       outlookCalendarSyncIntervalOverride,
       isNotificationQuickReplyEnabled,
       isContextMenuEnabledOverride,
+      isDeveloperModeEnabledOverride,
     },
   });
 

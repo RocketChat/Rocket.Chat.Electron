@@ -48,7 +48,10 @@ import {
   WINDOW_BOUNDS_RESET,
 } from '../actions';
 import { formatServerTitle } from '../components/utils/formatServerTitle';
-import { selectIsContextMenuEnabled } from '../selectors';
+import {
+  selectIsContextMenuEnabled,
+  selectIsDeveloperModeEnabled,
+} from '../selectors';
 import { askForAppDataReset } from './dialogs';
 import { getRootWindow } from './rootWindow';
 import { getWebContentsByServerUrl } from './serverView';
@@ -687,8 +690,7 @@ const selectWindowDeps = createStructuredSelector({
   }: RootState) => isShowWindowOnUnreadChangedEnabled,
   isAddNewServersEnabled: ({ isAddNewServersEnabled }: RootState) =>
     isAddNewServersEnabled,
-  isDeveloperModeEnabled: ({ isDeveloperModeEnabled }: RootState) =>
-    isDeveloperModeEnabled,
+  isDeveloperModeEnabled: selectIsDeveloperModeEnabled,
   isUpdatingAllowed: ({ isUpdatingAllowed }: RootState) => isUpdatingAllowed,
   isUpdatingEnabled: ({ isUpdatingEnabled }: RootState) => isUpdatingEnabled,
   updateStore: ({ updateStore }: RootState) => updateStore,
@@ -844,8 +846,9 @@ export const createWindowMenu = createSelector(
 );
 
 const selectHelpDeps = createStructuredSelector({
-  isDeveloperModeEnabled: ({ isDeveloperModeEnabled }: RootState) =>
-    isDeveloperModeEnabled,
+  isDeveloperModeEnabled: selectIsDeveloperModeEnabled,
+  isDeveloperModeLocked: ({ isDeveloperModeEnabledOverride }: RootState) =>
+    isDeveloperModeEnabledOverride !== null,
   isVideoCallDevtoolsAutoOpenEnabled: ({
     isVideoCallDevtoolsAutoOpenEnabled,
   }: RootState) => isVideoCallDevtoolsAutoOpenEnabled,
@@ -858,6 +861,7 @@ export const createHelpMenu = createSelector(
   selectHelpDeps,
   ({
     isDeveloperModeEnabled,
+    isDeveloperModeLocked,
     isVideoCallDevtoolsAutoOpenEnabled,
     isPresenceDisconnectionSimulated,
   }): MenuItemConstructorOptions => ({
@@ -945,6 +949,7 @@ export const createHelpMenu = createSelector(
         type: 'checkbox',
         label: t('menus.developerMode'),
         checked: isDeveloperModeEnabled,
+        enabled: !isDeveloperModeLocked,
         click: async ({ checked }) => {
           const browserWindow = await getRootWindow();
 
@@ -1103,7 +1108,7 @@ export const selectAppMenuPopupTemplate = createSelector(
     createViewMenu,
     createWindowMenu,
     createHelpMenu,
-    ({ isDeveloperModeEnabled }: RootState) => isDeveloperModeEnabled,
+    selectIsDeveloperModeEnabled,
     ({ isUpdatingAllowed }: RootState) => isUpdatingAllowed,
     ({ isUpdatingEnabled }: RootState) => isUpdatingEnabled,
     ({ updateStore }: RootState) => updateStore,

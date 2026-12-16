@@ -113,7 +113,8 @@ The error message names the HEAD value, the largest value and its tag. To fix
 it, raise `mac.bundleVersion` in a pull request to the branch that you tag,
 merge it, and then tag again. The branch depends on the channel:
 
-- Pre-release (alpha, beta, rc): `dev`.
+- Pre-release (alpha, beta, rc): the branch that carries the tag, `dev` or
+  `release/X.Y.x`.
 - Stable: `dev`. The release PR carries the bump to `master`, and you tag
   `master`.
 - Patch: `release/X.Y.x`. A bump that reaches only `dev` leaves the release

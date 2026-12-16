@@ -1028,7 +1028,8 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
     takePendingConferenceUrl(
       Array.from(webContentsByServerUrl.entries()).find(
         ([, v]) => v === webContents
-      )?.[0]
+      )?.[0],
+      webContents
     )
   );
 

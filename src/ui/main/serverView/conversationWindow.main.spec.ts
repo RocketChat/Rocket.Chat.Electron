@@ -5,6 +5,7 @@ import { BrowserWindow } from 'electron';
 
 import { isProtocolAllowed } from '../../../navigation/main';
 import { openExternal } from '../../../utils/browserLauncher';
+import { takePendingConferenceUrl } from './conferenceWindow';
 import {
   closeConversationWindows,
   getConversationUrl,
@@ -14,7 +15,10 @@ import {
   trackWorkspaceAudio,
 } from './conversationWindow';
 
-jest.mock('electron', () => ({ BrowserWindow: jest.fn() }));
+jest.mock('electron', () => ({
+  app: { getAppPath: () => '/desktop' },
+  BrowserWindow: jest.fn(),
+}));
 jest.mock('../../../logging/scopes', () => ({
   loggers: { servers: { warn: jest.fn() } },
 }));
@@ -40,6 +44,8 @@ const createWindow = () => {
   const contents = Object.assign(new EventEmitter(), {
     getURL: jest.fn().mockReturnValue(''),
     setAudioMuted: jest.fn(),
+    ipc: new EventEmitter(),
+    mainFrame: {},
     setWindowOpenHandler: jest.fn(),
   });
   const window = Object.assign(new EventEmitter(), {
@@ -110,6 +116,7 @@ describe('openConversationWindow', () => {
       expect.objectContaining({
         webPreferences: {
           session: source.session,
+          preload: expect.stringContaining('conversationPreload.js'),
           nodeIntegration: false,
           contextIsolation: true,
           sandbox: true,
@@ -227,6 +234,30 @@ describe('openConversationWindow', () => {
       'server-view/conference-requested'
     );
     expect(openExternal).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps concurrent calls separate and private to the original workspace', () => {
+    const source = createSource() as unknown as WebContents;
+    const successor = createSource() as unknown as WebContents;
+    const first = createWindow();
+    const second = createWindow();
+    openConversationWindow(serverUrl, source, roomUrl);
+    openConversationWindow(serverUrl, source, `${serverUrl}direct/alex`);
+    const a = `${serverUrl}conference/one`;
+    const b = `${serverUrl}conference/two`;
+    const { webContents } = first;
+    webContents.ipc.emit('conversation/open-call', { senderFrame: {} }, b);
+    webContents.ipc.emit(
+      'conversation/open-call',
+      { senderFrame: webContents.mainFrame },
+      a
+    );
+    expect(source.send).toHaveBeenCalledTimes(1);
+    second.webContents.setWindowOpenHandler.mock.calls[0][0]({ url: b });
+    expect(takePendingConferenceUrl(serverUrl, successor)).toBeNull();
+    expect(takePendingConferenceUrl(serverUrl, source)).toBe(a);
+    expect(takePendingConferenceUrl(serverUrl, source)).toBe(b);
+    expect(takePendingConferenceUrl(serverUrl, source)).toBeNull();
   });
 
   it('does not open a room after the source leaves its workspace', () => {

@@ -565,7 +565,7 @@ export default [
   },
   {
     external: makeExternal(['@bugsnag/js']),
-    input: 'src/preload.ts',
+    input: ['src/preload.ts', 'src/conversationPreload.ts'],
     plugins: [
       json(),
       replace({

@@ -1,16 +1,18 @@
+import path from 'path';
+
 import type {
   Event,
   WebContents,
   WebContentsAudioStateChangedEventParams,
 } from 'electron';
-import { BrowserWindow } from 'electron';
+import { app, BrowserWindow } from 'electron';
 
 import { loggers } from '../../../logging/scopes';
 import { isProtocolAllowed } from '../../../navigation/main';
 import { openExternal } from '../../../utils/browserLauncher';
 import {
   isConferenceCallPageUrl,
-  requestConferenceWindow,
+  requestRoomConference,
 } from './conferenceWindow';
 
 const windowsBySource = new WeakMap<WebContents, Map<BrowserWindow, string>>();
@@ -173,6 +175,7 @@ export const openConversationWindow = (
     autoHideMenuBar: true,
     webPreferences: {
       session: source.session,
+      preload: path.join(app.getAppPath(), 'app/conversationPreload.js'),
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
@@ -207,9 +210,23 @@ export const openConversationWindow = (
     ) {
       return false;
     }
-    requestConferenceWindow(serverUrl, source, url);
+    requestRoomConference(serverUrl, source, url);
     return true;
   };
+
+  webContents.ipc.on('conversation/open-call', (event, url: unknown) => {
+    if (
+      event.senderFrame !== webContents.mainFrame ||
+      typeof url !== 'string' ||
+      source.isDestroyed() ||
+      !workspacePage(workspace, source.getURL())
+    ) {
+      return;
+    }
+    if (!openConference(url)) {
+      openLink(url);
+    }
+  });
 
   webContents.on('will-navigate', (event) => {
     if (openConference(event.url)) {

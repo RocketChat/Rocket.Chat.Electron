@@ -39,11 +39,50 @@ export const requestConferenceWindow = (
   }
 };
 
+// Live room requests belong only to the webview that opened the room.
+const roomCalls = new WeakMap<
+  WebContents,
+  { serverUrl: string; urls: string[] }
+>();
+
+export const requestRoomConference = (
+  serverUrl: string,
+  source: WebContents,
+  url: string
+): void => {
+  if (source.isDestroyed()) {
+    return;
+  }
+  const pending = roomCalls.get(source);
+  if (pending?.serverUrl === serverUrl) {
+    pending.urls.push(url);
+    return;
+  }
+  roomCalls.set(source, { serverUrl, urls: [url] });
+  source.send('server-view/conference-requested');
+};
+
 export const takePendingConferenceUrl = (
-  serverUrl: Server['url'] | undefined
+  serverUrl: Server['url'] | undefined,
+  source?: WebContents
 ): string | null => {
   if (!serverUrl) {
     return null;
+  }
+  if (source) {
+    const pending = roomCalls.get(source);
+    if (pending && pending.serverUrl === serverUrl && pending.urls.length) {
+      const url = pending.urls.shift() ?? null;
+      if (pending.urls.length) {
+        source.send('server-view/conference-requested');
+      } else {
+        roomCalls.delete(source);
+        if (pendingConferenceUrls.has(serverUrl)) {
+          source.send('server-view/conference-requested');
+        }
+      }
+      return url;
+    }
   }
   const conferenceUrl = pendingConferenceUrls.get(serverUrl) ?? null;
   pendingConferenceUrls.delete(serverUrl);

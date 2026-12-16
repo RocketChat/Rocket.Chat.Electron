@@ -52,6 +52,7 @@ import {
   WEBVIEW_AUDIO_STATE_CHANGED,
   WEBVIEW_AUDIO_MUTED_CHANGED,
   WEBVIEW_MEDIA_CAPTURE_CHANGED,
+  WEBVIEW_USER_LOGGED_IN,
 } from '../../actions';
 import { selectIsContextMenuEnabled } from '../../selectors';
 import { handleMediaPermissionRequest } from '../mediaPermissions';
@@ -61,6 +62,10 @@ import {
   requestConferenceWindow,
   takePendingConferenceUrl,
 } from './conferenceWindow';
+import {
+  closeConversationWindows,
+  isConversationWindow,
+} from './conversationWindow';
 import {
   consumeRecoveryKill,
   markResponsive,
@@ -259,6 +264,15 @@ export const setupServerViewPermissionHandler = (
 
         case 'geolocation':
         case 'notifications': {
+          // The workspace handles notifications for its detached conversations.
+          if (
+            permission === 'notifications' &&
+            requestingWebContents &&
+            isConversationWindow(requestingWebContents)
+          ) {
+            callback(false);
+            return;
+          }
           const { requestingUrl } = details;
           const servers = select(({ servers }) => servers);
           callback(isRequestFromKnownServer(requestingUrl, servers));
@@ -309,7 +323,7 @@ export const setupServerViewPermissionHandler = (
 };
 
 const initializeServerWebContentsAfterReady = (
-  _serverUrl: string,
+  serverUrl: string,
   guestWebContents: WebContents,
   rootWindow: BrowserWindow
 ): void => {
@@ -321,7 +335,11 @@ const initializeServerWebContentsAfterReady = (
     if (!select(selectIsContextMenuEnabled)) {
       return;
     }
-    const menu = createPopupMenuForServerView(guestWebContents, params);
+    const menu = createPopupMenuForServerView(
+      guestWebContents,
+      params,
+      serverUrl
+    );
     menu.popup({ window: rootWindow });
   };
   guestWebContents.addListener('context-menu', handleContextMenu);
@@ -329,7 +347,7 @@ const initializeServerWebContentsAfterReady = (
   guestWebContents.on('page-title-updated', (_event, pageTitle) => {
     dispatch({
       type: WEBVIEW_PAGE_TITLE_CHANGED,
-      payload: { url: _serverUrl, pageTitle },
+      payload: { url: serverUrl, pageTitle },
     });
   });
 };
@@ -988,6 +1006,13 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
       type: WEBVIEW_AUDIO_MUTED_CHANGED,
       payload: { url: action.payload, isAudioMuted: next },
     });
+  });
+
+  listen(WEBVIEW_USER_LOGGED_IN, ({ payload: { url, userLoggedIn } }) => {
+    const source = getWebContentsByServerUrl(url);
+    if (userLoggedIn === false && source) {
+      closeConversationWindows(source);
+    }
   });
 
   listen(CERTIFICATES_CLEARED, () => {

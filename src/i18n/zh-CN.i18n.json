@@ -237,7 +237,7 @@
           "keychain-timeout": "系统密钥环未在规定时间内响应，因此本地搜索暂时关闭。请解锁密钥环，或在系统提示时创建密钥环，然后重新加载工作区。",
           "hard-coded-wrap": "没有可用的系统密钥环，因此此计算机上的本地搜索已关闭。请安装 gnome-keyring 或 KWallet 并解锁，然后重启应用。如果应用无法识别你的桌面环境，请使用 --password-store=gnome-libsecret 启动应用。",
           "snap": "snap 软件包无法访问系统密钥环，因此此计算机上的本地搜索已关闭。请在终端中运行 sudo snap connect rocketchat-desktop:password-manager-service，然后重启应用。",
-          "user-limit": "This workspace already has the search index of 4 users on this computer, so the index of another user does not open. Use Clear local search index to make room."
+          "user-limit": "此工作区在这台电脑上已有 4 位用户的搜索索引，因此无法打开其他用户的索引。请使用“清除本地搜索索引”来腾出空间。"
         }
       },
       "uiPreview": {

@@ -326,7 +326,7 @@
           "keychain-timeout": "Le trousseau du système n'a pas répondu à temps. La recherche locale est donc désactivée pour le moment. Déverrouillez le trousseau, ou créez-le quand le système le demande, puis rechargez l'espace de travail.",
           "hard-coded-wrap": "Aucun trousseau du système n'est disponible. La recherche locale est donc désactivée sur cet ordinateur. Installez gnome-keyring ou KWallet, déverrouillez-le, puis redémarrez l'application. Si l'application ne reconnaît pas votre bureau, lancez-la avec --password-store=gnome-libsecret.",
           "snap": "Le paquet snap n'a pas accès au trousseau du système. La recherche locale est donc désactivée sur cet ordinateur. Exécutez sudo snap connect rocketchat-desktop:password-manager-service dans un terminal, puis redémarrez l'application.",
-          "user-limit": "This workspace already has the search index of 4 users on this computer, so the index of another user does not open. Use Clear local search index to make room."
+          "user-limit": "Cet espace de travail possède déjà l’index de recherche de 4 utilisateurs sur cet ordinateur, donc l’index d’un autre utilisateur ne s’ouvre pas. Utilisez « Effacer l’index de recherche local » pour libérer de la place."
         }
       },
       "clearPermittedScreenCaptureServers": {

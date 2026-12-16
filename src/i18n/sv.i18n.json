@@ -344,7 +344,7 @@
           "keychain-timeout": "Systemnyckelringen svarade inte i tid, så lokal sökning är avstängd tills vidare. Lås upp nyckelringen, eller skapa den när systemet frågar, och läs sedan in arbetsytan igen.",
           "hard-coded-wrap": "Ingen systemnyckelring finns tillgänglig, så lokal sökning är avstängd på den här datorn. Installera gnome-keyring eller KWallet, lås upp den och starta sedan om appen. Om appen inte känner igen ditt skrivbord startar du den med --password-store=gnome-libsecret.",
           "snap": "Snap-paketet når inte systemnyckelringen, så lokal sökning är avstängd på den här datorn. Kör sudo snap connect rocketchat-desktop:password-manager-service i en terminal och starta sedan om appen.",
-          "user-limit": "This workspace already has the search index of 4 users on this computer, so the index of another user does not open. Use Clear local search index to make room."
+          "user-limit": "Den här arbetsytan har redan sökindexet för 4 användare på den här datorn, så indexet för en annan användare öppnas inte. Använd ”Töm lokalt sökindex” för att frigöra plats."
         }
       },
       "clearPermittedScreenCaptureServers": {

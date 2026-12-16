@@ -62,7 +62,7 @@
           "keychain-timeout": "Systema lyklačoakkáldat ii vástidan áigodagas, ja danne báikkálaš gávdnan lea dál jaddaduvvon. Rahpa lyklačoakkáldaga, dahje ráhkat dan go systema dan bivdá, ja viečča de bargobáikki ođđasit.",
           "hard-coded-wrap": "Ii leat geavahahtto systema lyklačoakkáldat, ja danne báikkálaš gávdnan lea jaddaduvvon dán dihtoris. Instalere gnome-keyring dahje KWallet, rahpa dan ja álggat appa ođas. Jos appa ii dovdá du čállinbeavddi, álggat dan dáinna: --password-store=gnome-libsecret.",
           "snap": "Snap-páhkka ii olat systema lyklačoakkáldahkii, ja danne báikkálaš gávdnan lea jaddaduvvon dán dihtoris. Vuoje sudo snap connect rocketchat-desktop:password-manager-service terminálas ja álggat appa ođas.",
-          "user-limit": "This workspace already has the search index of 4 users on this computer, so the index of another user does not open. Use Clear local search index to make room."
+          "user-limit": "Dán bargobáikkis lea juo 4 geahpedeaddji gávdnanindeksa dán dihtorii, danne eará geahpedeaddji indeksa ii rahppa. Geavat «Suddat báikkálaš gávdnanindeksa» go galgat addit sadjái."
         }
       },
       "uiPreview": {

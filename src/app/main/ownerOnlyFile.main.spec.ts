@@ -45,7 +45,7 @@ describe('tightenExistingFile', () => {
     expect(logger.warn).not.toHaveBeenCalled();
   });
 
-  it('logs and ignores a chmod failure', () => {
+  posixIt('logs and ignores a chmod failure', () => {
     const error = Object.assign(new Error('denied'), { code: 'EPERM' });
     jest.spyOn(fs, 'chmodSync').mockImplementation(() => {
       throw error;

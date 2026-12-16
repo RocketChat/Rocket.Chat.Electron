@@ -66,6 +66,10 @@ function checkIfCredentialsAreNotEmpty(
 // key is the Rocket.Chat server URL. The map is empty again after a restart.
 const sessionSecrets = new Map<string, OutlookCredentials>();
 
+// Set once safeStorage is seen to use the Linux fixed password, so the next
+// credentials prompt warns that the secrets last only for this session.
+let usesLinuxFixedPassword = false;
+
 // The store keeps the identity fields only, so no secret reaches the disk.
 const keepSecretsInMemory = (
   serverUrl: string,
@@ -110,6 +114,7 @@ function encryptedCredentials(
       outlookWarn(
         'Encryption uses the Linux fixed password, keeping credentials in memory for this session'
       );
+      usesLinuxFixedPassword = true;
       return keepSecretsInMemory(serverUrl, credentials);
     }
 
@@ -210,6 +215,9 @@ function readCredentials(server: Server): OutlookCredentials | undefined {
       login: '',
       password: '',
     };
+    // With encryption available, an untrusted secret is a v10 wrap from an
+    // earlier save, so the keyring most likely still fails.
+    if (safeStorage.isEncryptionAvailable()) usesLinuxFixedPassword = true;
     sessionSecrets.delete(server.url);
     dispatch({
       type: OUTLOOK_CALENDAR_SAVE_CREDENTIALS,
@@ -1257,7 +1265,8 @@ export const startOutlookCalendarUrlHandler = (): void => {
                 },
               },
               userId: outlookCredentials.userId,
-              isEncryptionAvailable: safeStorage.isEncryptionAvailable(),
+              isEncryptionAvailable:
+                safeStorage.isEncryptionAvailable() && !usesLinuxFixedPassword,
             },
           },
           OUTLOOK_CALENDAR_SET_CREDENTIALS,

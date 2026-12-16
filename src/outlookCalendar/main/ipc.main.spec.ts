@@ -737,6 +737,64 @@ describe('outlookCalendar/ipc', () => {
       });
     });
 
+    it('linux: after a v10 save the next prompt warns that secrets last only for the session', async () => {
+      setPlatform('linux');
+      encryptString.mockImplementation(wrapWith('v10'));
+      await saveCredentialsThroughSync();
+      expect(request.mock.calls[0][0].payload.isEncryptionAvailable).toBe(true);
+
+      await handlers.get('outlook-calendar/clear-credentials')?.({ id: 7 });
+      servers[0].outlookCredentials = savedCredentials();
+      request.mockClear();
+      request.mockResolvedValue({ dismissDialog: true });
+      await handlers.get('outlook-calendar/get-events')?.(
+        { id: 7 },
+        new Date()
+      );
+
+      expect(request.mock.calls[0][0].payload.isEncryptionAvailable).toBe(
+        false
+      );
+    });
+
+    it('linux: a stored v10 value makes the prompt warn that secrets last only for the session', async () => {
+      setPlatform('linux');
+      servers[0].outlookCredentials = {
+        userId: 'u1',
+        serverUrl: EXCHANGE_URL,
+        login: base64Of('v10', 'user@example.com'),
+        password: base64Of('v10', 'secret'),
+      };
+      request.mockResolvedValue({ dismissDialog: true });
+
+      await handlers.get('outlook-calendar/get-events')?.(
+        { id: 7 },
+        new Date()
+      );
+
+      expect(request.mock.calls[0][0].payload.isEncryptionAvailable).toBe(
+        false
+      );
+    });
+
+    it('linux: a v11 keyring keeps the prompt without the warning', async () => {
+      setPlatform('linux');
+      servers[0].outlookCredentials = {
+        userId: 'u1',
+        serverUrl: EXCHANGE_URL,
+        login: '',
+        password: '',
+      };
+      request.mockResolvedValue({ dismissDialog: true });
+
+      await handlers.get('outlook-calendar/get-events')?.(
+        { id: 7 },
+        new Date()
+      );
+
+      expect(request.mock.calls[0][0].payload.isEncryptionAvailable).toBe(true);
+    });
+
     it('no encryption: the secrets stay in memory and the store gets none', async () => {
       safeStorage.isEncryptionAvailable.mockReturnValue(false);
       await saveCredentialsThroughSync();

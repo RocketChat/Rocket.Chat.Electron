@@ -108,8 +108,9 @@ When both files set the key, the value in the app folder wins.
 - The app does not save the value over the choice of the user. When you remove
   the key, the earlier choice of the user comes back at the next start.
 
-The value can be `true`, `false`, `"true"` or `"false"`. The values `true` and
-`"true"` lock Developer Mode on. Any other value locks Developer Mode off.
+The value can be `true`, `false`, `"true"` or `"false"`. The string `"true"` is
+matched case-insensitively, so `"TRUE"` also locks Developer Mode on. The value
+`true` locks Developer Mode on. Any other value locks Developer Mode off.
 
 Most other settings in
 [`overridden-settings.json`](./silent-installation.md#settings-override-overridden-settingsjson)

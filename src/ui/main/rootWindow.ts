@@ -127,6 +127,7 @@ const isRootWindowAppUrl = (url: string): boolean => {
 };
 
 export const createRootWindow = (): void => {
+  const isTransparentWindowEnabled = isMacTransparencyEnabled();
   _rootWindow = new BrowserWindow({
     width: 1000,
     height: 600,
@@ -138,9 +139,16 @@ export const createRootWindow = (): void => {
     webPreferences,
     ...getRootWindowAppearanceOptions({
       platform: process.platform,
-      isTransparentWindowEnabled: isMacTransparencyEnabled(),
+      isTransparentWindowEnabled,
       shouldUseDarkColors: nativeTheme.shouldUseDarkColors,
     }),
+    // Avoid recurring WindowServer GPU work for the opaque main window on macOS 27.
+    // https://github.com/RocketChat/Rocket.Chat.Electron/issues/3689
+    ...(isMac &&
+    !isTransparentWindowEnabled &&
+    process.getSystemVersion().startsWith('27.')
+      ? { hasShadow: false }
+      : {}),
   });
 
   _rootWindow.webContents.on('will-navigate', (event, url) => {

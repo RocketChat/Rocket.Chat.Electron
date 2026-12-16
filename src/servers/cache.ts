@@ -10,7 +10,7 @@ import {
   getServerUrlByWebContentsId,
   getWebContentsByServerUrl,
 } from '../ui/main/serverView';
-import { getServerLoadUrl } from './common';
+import { decodeUrlUserInfo, getServerLoadUrl } from './common';
 import type { Server } from './common';
 import { reloadAfterStorageWipe } from './reloadAfterStorageWipe';
 
@@ -54,6 +54,24 @@ const READ_LOGIN_CREDENTIALS = `(() => {
   return null;
 })()`;
 
+// A workspace URL saved without a trailing slash still keeps its subpath.
+const getLogoutUrl = (serverUrl: string): string => {
+  const base = new URL(getServerLoadUrl(serverUrl));
+  if (!base.pathname.endsWith('/')) base.pathname += '/';
+  return new URL('api/v1/logout', base).toString();
+};
+
+// The logout URL has the origin of the workspace, so it can carry the
+// workspace's own basic-auth credentials.
+const getBasicAuthHeader = (serverUrl: string): Record<string, string> => {
+  const { username, password } = new URL(serverUrl);
+  if (!username && !password) return {};
+  const userInfo = `${decodeUrlUserInfo(username)}:${decodeUrlUserInfo(password)}`;
+  return {
+    Authorization: `Basic ${Buffer.from(userInfo).toString('base64')}`,
+  };
+};
+
 // Ends the session on the server too, so that the deleted token stops working.
 // Best effort: the server can be offline and the page can hang, and neither
 // may keep the local login data from being deleted.
@@ -75,19 +93,23 @@ const logOutFromServer = async (
         aborted,
       ]);
     if (!credentials) return;
-    await guestWebContents.session.fetch(
-      new URL('api/v1/logout', getServerLoadUrl(serverUrl)).toString(),
+    const response = await guestWebContents.session.fetch(
+      getLogoutUrl(serverUrl),
       {
         method: 'POST',
         headers: {
           'X-Auth-Token': credentials.token,
           'X-User-Id': credentials.userId,
+          ...getBasicAuthHeader(serverUrl),
         },
         credentials: 'omit',
         cache: 'no-store',
         signal: controller.signal,
       }
     );
+    if (!response.ok) {
+      console.warn('[clearCache] server logout failed: HTTP', response.status);
+    }
   } catch (error) {
     console.warn(
       '[clearCache] server logout failed:',

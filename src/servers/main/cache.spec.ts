@@ -194,6 +194,42 @@ describe('servers/cache handleClearCacheDialog delete login data', () => {
     expect(guest.reloadIgnoringCache).toHaveBeenCalled();
   });
 
+  it('keeps the subpath and the basic-auth credentials of the workspace', async () => {
+    const guest = createMockWebContents();
+    (webContents.fromId as jest.Mock).mockReturnValue(guest);
+    (getServerUrlByWebContentsId as jest.Mock).mockReturnValue(
+      'https://us%40er:p%3Ass@host.example/chat'
+    );
+
+    await clickDeleteLoginData();
+
+    expect(guest.session.fetch).toHaveBeenCalledWith(
+      'https://host.example/chat/api/v1/logout',
+      expect.objectContaining({
+        headers: {
+          'X-Auth-Token': 'secret-token',
+          'X-User-Id': 'user-id',
+          'Authorization': `Basic ${Buffer.from('us@er:p:ss').toString('base64')}`,
+        },
+      })
+    );
+  });
+
+  it('logs a logout that the server rejects and still deletes the local login data', async () => {
+    const guest = createMockWebContents({
+      fetch: jest.fn().mockResolvedValue({ ok: false, status: 500 }),
+    });
+    useWebContents(guest);
+
+    await clickDeleteLoginData();
+
+    expect(console.warn).toHaveBeenCalledWith(
+      '[clearCache] server logout failed: HTTP',
+      500
+    );
+    expect(calls).toEqual(['fetch', 'clearCache', 'clearStorageData']);
+  });
+
   it('deletes the local login data when the server logout fails', async () => {
     const guest = createMockWebContents({
       fetch: jest

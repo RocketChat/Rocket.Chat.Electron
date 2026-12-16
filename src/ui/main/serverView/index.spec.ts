@@ -11,6 +11,7 @@ import {
   WEBVIEW_AUDIO_MUTED_CHANGED,
   WEBVIEW_AUDIO_STATE_CHANGED,
   WEBVIEW_READY,
+  WEBVIEW_ZOOM_LEVEL_CHANGED,
 } from '../../actions';
 import { selectIsContextMenuEnabled } from '../../selectors';
 import { handleMediaPermissionRequest } from '../mediaPermissions';
@@ -240,6 +241,37 @@ describe('serverView audio state and mute handling', () => {
     expect(mockDispatch).toHaveBeenCalledWith({
       type: WEBVIEW_AUDIO_STATE_CHANGED,
       payload: { url: 'https://open.rocket.chat', isAudible: true },
+    });
+  });
+
+  it('reports the zoom level of the guest on each load', () => {
+    const domReadyHandlers: (() => void)[] = [];
+    const guestWebContents = {
+      addListener: jest.fn((event: string, handler: any) => {
+        if (event === 'dom-ready') {
+          domReadyHandlers.push(handler);
+        }
+      }),
+      on: jest.fn(),
+      setWindowOpenHandler: jest.fn(),
+      isDestroyed: jest.fn(() => false),
+      isLoading: jest.fn(() => false),
+      getZoomLevel: jest.fn(() => 2),
+      session: { on: jest.fn() },
+    } as unknown as WebContents;
+
+    (
+      jest.requireMock('electron').webContents.fromId as jest.Mock
+    ).mockReturnValue(guestWebContents);
+
+    getWebviewAttachedCallback()({
+      payload: { webContentsId: 1, url: 'https://open.rocket.chat' },
+    });
+    domReadyHandlers.forEach((handler) => handler());
+
+    expect(mockDispatch).toHaveBeenCalledWith({
+      type: WEBVIEW_ZOOM_LEVEL_CHANGED,
+      payload: { url: 'https://open.rocket.chat', zoomLevel: 2 },
     });
   });
 

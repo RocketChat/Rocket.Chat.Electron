@@ -141,3 +141,10 @@ export const selectActiveServerPresence = createSelector(
     };
   }
 );
+
+// Undefined until the active workspace reports its zoom level.
+export const selectCurrentZoomLevel = ({
+  currentView,
+  zoomLevels,
+}: RootState): number | undefined =>
+  typeof currentView === 'object' ? zoomLevels[currentView.url] : undefined;

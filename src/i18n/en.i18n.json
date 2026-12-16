@@ -742,7 +742,12 @@
       "failed": "Failed",
       "dismiss": "Dismiss"
     },
-    "uiPreview": "UI preview: {{- label}}"
+    "uiPreview": "UI preview: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Reset"
+    }
   },
   "touchBar": {
     "formatting": "Formatting",

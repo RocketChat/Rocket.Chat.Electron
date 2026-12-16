@@ -748,7 +748,12 @@
       "failed": "Fehlgeschlagen",
       "dismiss": "Schließen"
     },
-    "uiPreview": "UI-Vorschau: {{- label}}"
+    "uiPreview": "UI-Vorschau: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Zurücksetzen"
+    }
   },
   "touchBar": {
     "formatting": "Formatierung",

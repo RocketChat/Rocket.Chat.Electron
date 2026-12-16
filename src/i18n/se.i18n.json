@@ -158,7 +158,12 @@
     }
   },
   "tabBar": {
-    "uiPreview": "Geavaheaddjilakta-ovdačájáhus: {{- label}}"
+    "uiPreview": "Geavaheaddjilakta-ovdačájáhus: {{- label}}",
+    "zoom": {
+      "label": "Sturrodat: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Máhcat"
+    }
   },
   "loadingError": {
     "cause": {

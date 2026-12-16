@@ -124,7 +124,12 @@
       "failed": "Non riuscito",
       "dismiss": "Chiudi"
     },
-    "uiPreview": "Anteprima dell'interfaccia: {{- label}}"
+    "uiPreview": "Anteprima dell'interfaccia: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Reimposta"
+    }
   },
   "serverInfo": {
     "title": "Informazioni sul Server",

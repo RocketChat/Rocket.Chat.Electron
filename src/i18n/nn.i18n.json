@@ -158,7 +158,12 @@
     }
   },
   "tabBar": {
-    "uiPreview": "Førehandsvising av grensesnitt: {{- label}}"
+    "uiPreview": "Førehandsvising av grensesnitt: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Nullstill"
+    }
   },
   "loadingError": {
     "cause": {

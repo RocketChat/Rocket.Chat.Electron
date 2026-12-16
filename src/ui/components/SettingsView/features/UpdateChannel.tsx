@@ -8,11 +8,13 @@ import type { Dispatch } from 'redux';
 import type { RootAction } from '../../../../store/actions';
 import type { RootState } from '../../../../store/rootReducer';
 import {
+  getBuildChannel,
   parsePullRequestChannel,
   pullRequestChannel,
   UPDATE_CHANNELS,
 } from '../../../../updates/common';
 import { ABOUT_DIALOG_UPDATE_CHANNEL_CHANGED } from '../../../actions';
+import { selectCanUsePullRequestChannels } from '../../../selectors';
 import { SettingField } from './SettingField';
 
 type UpdateChannelProps = {
@@ -33,24 +35,28 @@ export const UpdateChannel = (props: UpdateChannelProps) => {
   const updateChannel = useSelector(
     ({ updateChannel }: RootState) => updateChannel
   );
-  const isPullRequestUpdatesEnabled = useSelector(
-    ({
-      isPullRequestUpdatesEnabled,
-      isEachUpdatesSettingConfigurable,
-    }: RootState) =>
-      isPullRequestUpdatesEnabled && isEachUpdatesSettingConfigurable
+  const canUsePullRequestChannels = useSelector(
+    selectCanUsePullRequestChannels
   );
+  const appVersion = useSelector(({ appVersion }: RootState) => appVersion);
+  // A pull request channel the updater cannot use reads the stable release
+  // feed, so show that. A pull request build keeps its own feed.
+  const shownChannel =
+    parsePullRequestChannel(updateChannel) !== null &&
+    !canUsePullRequestChannels &&
+    updateChannel !== getBuildChannel(appVersion ?? '')
+      ? 'latest'
+      : updateChannel;
   const trackedPullRequests = useSelector(
     ({ trackedPullRequests }: RootState) => trackedPullRequests
   );
 
-  // The pull requests listed in Experimental, and always the one in use, so
-  // the select can show it after the toggle is turned off.
+  // The pull requests listed in Experimental, and always the one in use.
   const options = useMemo<SelectOption[]>(() => {
-    const pullRequests = isPullRequestUpdatesEnabled
+    const pullRequests = canUsePullRequestChannels
       ? trackedPullRequests.map(({ number }) => number)
       : [];
-    const current = parsePullRequestChannel(updateChannel);
+    const current = parsePullRequestChannel(shownChannel);
     if (current !== null && !pullRequests.includes(current)) {
       pullRequests.push(current);
     }
@@ -68,7 +74,7 @@ export const UpdateChannel = (props: UpdateChannelProps) => {
           ] as SelectOption
       ),
     ];
-  }, [isPullRequestUpdatesEnabled, t, trackedPullRequests, updateChannel]);
+  }, [canUsePullRequestChannels, t, trackedPullRequests, shownChannel]);
 
   const handleChange = useCallback(
     (value: unknown) => {
@@ -92,7 +98,7 @@ export const UpdateChannel = (props: UpdateChannelProps) => {
       <Select
         id={fieldId}
         options={options}
-        value={updateChannel}
+        value={shownChannel}
         onChange={handleChange}
       />
     </SettingField>

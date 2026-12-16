@@ -29,6 +29,8 @@ jest.mock('electron-store', () => {
 
 jest.mock('../../store');
 
+jest.mock('./app', () => ({ setSaveSettingsBeforeRelaunch: jest.fn() }));
+
 jest.mock('./persistence', () => ({
   getPersistedValues: jest.fn().mockReturnValue({}),
   persistValues: jest.fn(),

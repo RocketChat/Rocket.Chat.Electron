@@ -14,6 +14,7 @@ import {
 import i18next from 'i18next';
 
 import { packageJsonInformation } from '../app/main/app';
+import { ownerOnlyDirMode, ownerOnlyFileMode } from '../app/main/ownerOnlyFile';
 import { handle } from '../ipc/main';
 import { getHost } from '../logging/context';
 import { dispatch, select } from '../store';
@@ -436,9 +437,9 @@ export const startLogViewerWindowHandler = (): void => {
           if (!options?.filePath) {
             const logDir = path.dirname(logPath);
             if (!(await pathExists(logDir))) {
-              await mkdir(logDir, { recursive: true });
+              await mkdir(logDir, { recursive: true, mode: ownerOnlyDirMode });
             }
-            await writeFile(logPath, '');
+            await writeFile(logPath, '', { mode: ownerOnlyFileMode });
           } else {
             return {
               success: false,
@@ -618,7 +619,7 @@ export const startLogViewerWindowHandler = (): void => {
   handle('log-viewer-window/clear-logs', async () => {
     try {
       const logPath = getLogFilePath();
-      await writeFile(logPath, '');
+      await writeFile(logPath, '', { mode: ownerOnlyFileMode });
       return { success: true };
     } catch (error) {
       console.error('Failed to clear log file:', error);

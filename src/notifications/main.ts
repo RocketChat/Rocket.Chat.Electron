@@ -7,6 +7,7 @@ import type { NativeImage } from 'electron';
 import { Notification, nativeImage } from 'electron';
 import i18next from 'i18next';
 
+import { ownerOnlyDirMode, ownerOnlyFileMode } from '../app/main/ownerOnlyFile';
 import { invoke } from '../ipc/main';
 import { loggers } from '../logging/scopes';
 import { dispatch, dispatchSingle, listen, select } from '../store';
@@ -137,8 +138,8 @@ const saveToastIcon = async (
       dir,
       `${createHash('sha1').update(png).digest('hex')}.png`
     );
-    await mkdir(dir, { recursive: true });
-    await writeFile(file, png);
+    await mkdir(dir, { recursive: true, mode: ownerOnlyDirMode });
+    await writeFile(file, png, { mode: ownerOnlyFileMode });
     return file;
   } catch (error) {
     loggers.notifications.warn('could not save the toast icon', error);

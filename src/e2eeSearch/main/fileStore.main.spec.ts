@@ -102,6 +102,24 @@ describe('E2EE search worker handler, encrypted file store', () => {
     await call(reader, 'close');
   });
 
+  (process.platform === 'win32' ? it.skip : it)(
+    'creates the index file, its WAL and its SHM for the user only',
+    async () => {
+      const writer = handler();
+      await call(writer, 'open', [args]);
+      await call(writer, 'upsert', [docs('a')]);
+      const names = [
+        INDEX_DB_FILE_NAME,
+        `${INDEX_DB_FILE_NAME}-wal`,
+        `${INDEX_DB_FILE_NAME}-shm`,
+      ];
+      expect(
+        names.map((name) => statSync(path.join(dir, name)).mode & 0o777)
+      ).toEqual([0o600, 0o600, 0o600]);
+      await call(writer, 'close');
+    }
+  );
+
   // The snapshot store runs while the native module does not load. Its
   // changes must not go away when the file store opens again.
   it('starts the file over when a snapshot session ran after it', async () => {

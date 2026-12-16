@@ -1,3 +1,4 @@
+import { closeSync, openSync } from 'node:fs';
 import type { DatabaseSync } from 'node:sqlite';
 
 import Database from 'better-sqlite3-multiple-ciphers';
@@ -45,6 +46,9 @@ export const openEncryptedIndexFile = (
 ): DatabaseSync => {
   if (key.length !== 32)
     throw new Error('E2EE search index key must be 32 bytes');
+  // SQLite creates a new file with mode 0644 and gives its WAL and SHM files
+  // the mode of the database file, so the file exists first with mode 0600.
+  closeSync(openSync(file, 'a', 0o600));
   const db = new Database(file);
   try {
     db.pragma(`cipher='${CIPHER}'`);

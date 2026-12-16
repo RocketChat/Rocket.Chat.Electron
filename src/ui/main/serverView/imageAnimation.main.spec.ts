@@ -3,14 +3,16 @@ import { EventEmitter } from 'events';
 import type { WebContents } from 'electron';
 import { BrowserWindow, session } from 'electron';
 
+import { clearWebviewStorageDeletingLoginData } from '../../../servers/cache';
 import { watch } from '../../../store';
 import {
   canViewImageAnimation,
-  closeImageAnimationViewers,
+  suspendImageAnimationViewers,
   setupImageAnimationPolicy,
   viewImageAnimation,
 } from './imageAnimation';
 
+jest.mock('./index', () => ({}));
 jest.mock('../../../store', () => ({ watch: jest.fn() }));
 jest.mock('i18next', () => ({ t: (key: string) => key }));
 jest.mock('electron', () => ({
@@ -22,7 +24,12 @@ const source = () =>
   Object.assign(new EventEmitter(), {
     isDestroyed: jest.fn(() => false),
     setImageAnimationPolicy: jest.fn(),
-    session: { fetch: jest.fn() },
+    session: {
+      fetch: jest.fn(),
+      clearCache: jest.fn(),
+      clearStorageData: jest.fn(),
+    },
+    reloadIgnoringCache: jest.fn(),
     getURL: () => 'https://workspace.example/channel/general',
   });
 
@@ -43,6 +50,14 @@ const mockViewer = () => {
   });
   (BrowserWindow as unknown as jest.Mock).mockReturnValueOnce(viewer);
   return viewer;
+};
+
+const deferred = <T>() => {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => {
+    resolve = done;
+  });
+  return { promise, resolve };
 };
 
 const imageResponse = () =>
@@ -83,6 +98,7 @@ it.each([
   'javascript:alert(1)',
   'data:text/html,test',
   'blob:https://127.0.0.1/id',
+  'http://user:password@workspace.example/image.gif',
   'invalid',
 ])('rejects unsafe or unsupported viewer URL %s', async (url) => {
   expect(canViewImageAnimation(url)).toBe(false);
@@ -109,7 +125,7 @@ it('fetches with workspace credentials and serves only a local page and image', 
     src,
     expect.objectContaining({
       credentials: 'include',
-      headers: { Referer: 'https://workspace.example/' },
+      redirect: 'error',
       signal: expect.any(AbortSignal),
     })
   );
@@ -181,7 +197,7 @@ it('closes a viewer with its source and leaves another workspace alone', async (
   first.emit('destroyed');
   expect(firstViewer.destroy).toHaveBeenCalledTimes(1);
   expect(secondViewer.destroy).not.toHaveBeenCalled();
-  closeImageAnimationViewers(asWebContents(second));
+  second.emit('destroyed');
   expect(secondViewer.destroy).toHaveBeenCalledTimes(1);
 });
 
@@ -201,7 +217,7 @@ it('aborts an in-flight fetch when the workspace closes its viewers', async () =
     asWebContents(contents),
     'https://workspace.example/image.gif'
   );
-  closeImageAnimationViewers(asWebContents(contents));
+  suspendImageAnimationViewers(asWebContents(contents).session)();
   await preview;
 
   expect(viewer.destroy).toHaveBeenCalledTimes(1);
@@ -217,4 +233,63 @@ it('does not open a viewer after the source workspace is destroyed', async () =>
     'https://workspace.example/image.gif'
   );
   expect(BrowserWindow).not.toHaveBeenCalled();
+});
+
+it.each([
+  'http://workspace.example/image.gif',
+  'https://cdn.example/image.gif',
+])('previews %s without workspace credentials or a referrer', async (url) => {
+  const contents = source();
+  contents.session.fetch.mockResolvedValue(imageResponse());
+  const viewer = mockViewer();
+  await viewImageAnimation(asWebContents(contents), url);
+  const [[, options]] = contents.session.fetch.mock.calls;
+  expect(new Headers(options.headers).has('referer')).toBe(false);
+  expect(options.credentials).toBe('omit');
+  expect(viewer.show).toHaveBeenCalledTimes(1);
+  viewer.destroy();
+});
+
+it('blocks previews until all wipes of the same session finish', async () => {
+  const contents = source();
+  const replacement = source();
+  replacement.session = contents.session;
+  const url = 'https://workspace.example/image.gif';
+  const { fetch, clearStorageData } = contents.session;
+  fetch.mockResolvedValue(imageResponse());
+  const pending = deferred<void>();
+  clearStorageData.mockReturnValueOnce(pending.promise);
+  const wipe = clearWebviewStorageDeletingLoginData(asWebContents(contents));
+  await viewImageAnimation(asWebContents(contents), url);
+  await clearWebviewStorageDeletingLoginData(asWebContents(contents));
+  await viewImageAnimation(asWebContents(replacement), url);
+  expect(fetch).not.toHaveBeenCalled();
+  expect(BrowserWindow).not.toHaveBeenCalled();
+  pending.resolve();
+  await wipe;
+  const viewer = mockViewer();
+  await viewImageAnimation(asWebContents(replacement), url);
+  expect(viewer.show).toHaveBeenCalledTimes(1);
+  viewer.destroy();
+});
+
+it('discards a late preview response from a revoked session after cleanup', async () => {
+  const contents = source();
+  const replacement = source();
+  replacement.session = contents.session;
+  const response = deferred<Response>();
+  contents.session.fetch.mockReturnValue(response.promise);
+  const viewer = mockViewer();
+  // The response can settle before Electron emits closed.
+  viewer.destroy.mockImplementationOnce(() => undefined);
+  const preview = viewImageAnimation(
+    asWebContents(contents),
+    'https://workspace.example/image.gif'
+  );
+  await clearWebviewStorageDeletingLoginData(asWebContents(replacement));
+  response.resolve(imageResponse());
+  await preview;
+  expect(viewer.loadURL).not.toHaveBeenCalled();
+  expect(viewer.show).not.toHaveBeenCalled();
+  expect(viewer.destroy).toHaveBeenCalledTimes(1);
 });

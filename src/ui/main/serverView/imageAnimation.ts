@@ -15,15 +15,19 @@ export const setupImageAnimationPolicy = (contents: WebContents): void => {
       }
     }
   );
+  const { session: workspaceSession } = contents;
   contents.once('destroyed', () => {
-    closeImageAnimationViewers(contents);
+    previews.get(workspaceSession)?.viewers.forEach((source, viewer) => {
+      if (source === contents) viewer.destroy();
+    });
     unwatch();
   });
 };
 
 export const canViewImageAnimation = (src: string): boolean => {
   try {
-    return ['https:', 'http:'].includes(new URL(src).protocol);
+    const { protocol, username, password } = new URL(src);
+    return !username && !password && ['https:', 'http:'].includes(protocol);
   } catch {
     return false;
   }
@@ -46,7 +50,21 @@ const rasterTypes = new Set([
 ]);
 
 const previewImages = new Map<string, Response>();
-const viewersBySource = new WeakMap<WebContents, Set<BrowserWindow>>();
+const previews = new WeakMap<
+  Session,
+  {
+    viewers: Map<BrowserWindow, WebContents>;
+    wipes: number;
+  }
+>();
+const getPreviews = (workspaceSession: Session) => {
+  let state = previews.get(workspaceSession);
+  if (!state) {
+    state = { viewers: new Map(), wipes: 0 };
+    previews.set(workspaceSession, state);
+  }
+  return state;
+};
 let previewSession: Session | undefined;
 
 const getPreviewSession = (): Session => {
@@ -80,8 +98,16 @@ const getPreviewSession = (): Session => {
   return isolatedSession;
 };
 
-export const closeImageAnimationViewers = (source: WebContents): void => {
-  viewersBySource.get(source)?.forEach((viewer) => viewer.destroy());
+export const suspendImageAnimationViewers = (
+  workspaceSession: Session
+): (() => void) => {
+  const state = getPreviews(workspaceSession);
+  state.wipes += 1;
+  state.viewers.forEach((_, viewer) => viewer.destroy());
+  state.viewers.clear();
+  return () => {
+    state.wipes -= 1;
+  };
 };
 
 export const viewImageAnimation = async (
@@ -91,6 +117,9 @@ export const viewImageAnimation = async (
   if (source.isDestroyed() || !canViewImageAnimation(src)) {
     return;
   }
+
+  const state = getPreviews(source.session);
+  if (state.wipes) return;
 
   const documentUrl = `${previewOrigin}/${randomUUID()}/`;
   const viewer = new BrowserWindow({
@@ -109,14 +138,12 @@ export const viewImageAnimation = async (
     },
   });
 
-  const viewers = viewersBySource.get(source) ?? new Set<BrowserWindow>();
-  viewersBySource.set(source, viewers);
-  viewers.add(viewer);
+  state.viewers.set(viewer, source);
   const controller = new AbortController();
   viewer.once('closed', () => {
     controller.abort();
     previewImages.delete(documentUrl);
-    viewers.delete(viewer);
+    state.viewers.delete(viewer);
   });
 
   viewer.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -125,12 +152,11 @@ export const viewImageAnimation = async (
   try {
     const workspace = new URL(source.getURL());
     const image = new URL(src);
-    const sendReferrer =
-      canViewImageAnimation(workspace.href) &&
-      !(workspace.protocol === 'https:' && image.protocol === 'http:');
+    const authenticated =
+      image.protocol === 'https:' && image.origin === workspace.origin;
     const response = await source.session.fetch(src, {
-      credentials: 'include',
-      headers: sendReferrer ? { Referer: `${workspace.origin}/` } : {},
+      credentials: authenticated ? 'include' : 'omit',
+      redirect: authenticated ? 'error' : 'follow',
       signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30_000)]),
     });
     const type = response.headers
@@ -138,7 +164,7 @@ export const viewImageAnimation = async (
       ?.split(';')[0]
       .trim()
       .toLowerCase();
-    if (viewer.isDestroyed()) return;
+    if (!state.viewers.has(viewer) || viewer.isDestroyed()) return;
     if (!response.ok || !response.body || !type || !rasterTypes.has(type)) {
       viewer.destroy();
       return;
@@ -153,7 +179,7 @@ export const viewImageAnimation = async (
       })
     );
     await viewer.loadURL(documentUrl);
-    if (!viewer.isDestroyed()) viewer.show();
+    if (state.viewers.has(viewer) && !viewer.isDestroyed()) viewer.show();
   } catch {
     if (!viewer.isDestroyed()) viewer.destroy();
   }

@@ -21,11 +21,12 @@ preference changes for subsequently loaded images. It does not automatically
 reload a workspace or rewrite images in the web client's DOM.
 
 Only when playback is off, right-click an HTTP(S) image and choose
-**View image animation** to play it in a separate window. Desktop fetches
-the raster image using the workspace's session and displays it in an isolated
-viewer. Signing out or removing the workspace closes its viewers. Closing a
-viewer leaves the workspace's animation preference unchanged. For data/blob
-images, enable playback and reload the workspace instead.
+**View image animation** to play it in a separate window. Desktop sends
+workspace credentials only for HTTPS images on the workspace origin and
+blocks redirects for those requests. Other images must be publicly accessible.
+Preview requests omit the workspace referrer. Signing out or removing the
+workspace closes its viewers. Closing a viewer leaves the workspace's
+animation preference unchanged. For data/blob images, enable playback and reload the workspace instead.
 
 ## Existing preferences
 

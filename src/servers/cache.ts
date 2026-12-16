@@ -7,7 +7,7 @@ import {
   WEBVIEW_USER_LOGGED_IN,
 } from '../ui/actions';
 import { getWebContentsByServerUrl } from '../ui/main/serverView';
-import { closeImageAnimationViewers } from '../ui/main/serverView/imageAnimation';
+import { suspendImageAnimationViewers } from '../ui/main/serverView/imageAnimation';
 import type { Server } from './common';
 import { reloadAfterStorageWipe } from './reloadAfterStorageWipe';
 
@@ -33,10 +33,14 @@ export const clearWebviewStorageDeletingLoginData = async (
   guestWebContents: WebContents
 ) => {
   if (!guestWebContents) return;
-  closeImageAnimationViewers(guestWebContents);
-  await guestWebContents.session.clearCache();
-  await guestWebContents.session.clearStorageData();
-  reloadAfterStorageWipe(guestWebContents);
+  const resume = suspendImageAnimationViewers(guestWebContents.session);
+  try {
+    await guestWebContents.session.clearCache();
+    await guestWebContents.session.clearStorageData();
+    reloadAfterStorageWipe(guestWebContents);
+  } finally {
+    resume();
+  }
 };
 
 export const handleClearCacheDialog = () => {

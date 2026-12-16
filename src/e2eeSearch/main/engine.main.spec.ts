@@ -837,6 +837,25 @@ describe('e2eeSearch recent pagination', () => {
     expect(ids(engine, 'needle')).toEqual(['ok']);
   });
 
+  it.each([
+    ['a word', 'needle', {}],
+    ['filters only', '', { uid: 'u1' }],
+  ])(
+    'pages %s search with no from through a negative timestamp',
+    (_name, text, filters) => {
+      engine.upsert([
+        doc({ id: 'negative', body: 'needle', ts: -1 }),
+        doc({ id: 'newer', body: 'needle', ts: 100 }),
+      ]);
+      const pages = collectPages({ text, ...filters, limit: 1 });
+      expect(pages.length).toBeGreaterThanOrEqual(2);
+      expect(pages.flatMap(({ hits }) => hits.map(({ id }) => id))).toEqual([
+        'newer',
+        'negative',
+      ]);
+    }
+  );
+
   it('orders exact timestamps outside the rowid timestamp range', () => {
     const documents = [
       doc({ id: 'far-z', body: 'needle', ts: 2 ** 50 }),

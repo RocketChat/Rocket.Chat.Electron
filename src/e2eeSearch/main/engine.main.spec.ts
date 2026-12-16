@@ -813,6 +813,21 @@ describe('e2eeSearch recent pagination', () => {
     expect(details).not.toContain('TEMP B-TREE');
   });
 
+  it.each([
+    ['relevance with a filter', { text: 'needle', uid: 'u1' }],
+    [
+      'recent with a filter',
+      { text: 'needle', uid: 'u1', order: 'recent' as const },
+    ],
+    ['filters only', { text: '', uid: 'u1' }],
+  ])(
+    'keeps a negative timestamp in a %s search with no from',
+    (_name, query) => {
+      engine.upsert([doc({ id: 'negative', body: 'needle', ts: -1 })]);
+      expect(engine.search(query).map(({ id }) => id)).toContain('negative');
+    }
+  );
+
   it('refuses a timestamp past the safe integer range before the index holds it', () => {
     expect(() =>
       validateDocs([doc({ id: 'huge', body: 'needle', ts: 2 ** 53 + 2 })])

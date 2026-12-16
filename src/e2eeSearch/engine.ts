@@ -346,8 +346,8 @@ export const createSearchEngine = (
           rid: query.rid ?? null,
           uid: query.uid ?? null,
           username: query.username ?? null,
-          from: query.from ?? 0,
-          to: query.to ?? Number.MAX_SAFE_INTEGER,
+          from: query.from ?? -Number.MAX_VALUE,
+          to: query.to ?? Number.MAX_VALUE,
           rids: rooms,
           limit,
         }) as MessageRow[];
@@ -357,8 +357,8 @@ export const createSearchEngine = (
           rid: query.rid ?? null,
           uid: query.uid ?? null,
           username: query.username ?? null,
-          from: query.from ?? 0,
-          to: query.to ?? Number.MAX_SAFE_INTEGER,
+          from: query.from ?? -Number.MAX_VALUE,
+          to: query.to ?? Number.MAX_VALUE,
           rids: rooms,
           limit,
         };

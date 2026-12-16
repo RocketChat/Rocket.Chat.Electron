@@ -527,7 +527,7 @@ describe('mergePersistableValues', () => {
       }
     );
 
-    it.each([true, 'true', 'yes', 0])(
+    it.each([true, 'true', 'yes', 0, ['false'], { toString: 'false' }, null])(
       'keeps the Performance section for the value %p',
       async (value) => {
         (fs.promises.readFile as jest.Mock).mockResolvedValueOnce(

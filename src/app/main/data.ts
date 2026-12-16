@@ -54,6 +54,12 @@ const loadAppAsarOverriddenSettings = async (): Promise<
   }
 };
 
+// Only `false` or the string "false" counts, so a value of any other type
+// keeps the default.
+const isExplicitlyFalse = (value: unknown): boolean =>
+  value === false ||
+  (typeof value === 'string' && value.toLowerCase() === 'false');
+
 export const mergePersistableValues = async (
   localStorage: Record<string, string>
 ): Promise<void> => {
@@ -263,11 +269,8 @@ export const mergePersistableValues = async (
       : mergedOverrides.isAddNewServersEnabled === true ||
         String(mergedOverrides.isAddNewServersEnabled).toLowerCase() === 'true';
   // Shown unless the administrator explicitly turns it off.
-  const isPerformanceSettingsSectionEnabled = !(
-    mergedOverrides.isPerformanceSettingsSectionEnabled === false ||
-    String(
-      mergedOverrides.isPerformanceSettingsSectionEnabled
-    ).toLowerCase() === 'false'
+  const isPerformanceSettingsSectionEnabled = !isExplicitlyFalse(
+    mergedOverrides.isPerformanceSettingsSectionEnabled
   );
 
   dispatch({

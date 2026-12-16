@@ -112,7 +112,11 @@ describe('updates/pullRequestFeed', () => {
       listeners.set(type, handler);
       return () => undefined;
     });
-    jest.mocked(select).mockReturnValue([{ number: 3720 }]);
+    jest
+      .mocked(select)
+      .mockReturnValue([
+        { number: 3720, pullRequest: { title: 'Saved', state: 'open' } },
+      ]);
     jest
       .mocked(readUiPreviewPullRequest)
       .mockReset()
@@ -147,5 +151,33 @@ describe('updates/pullRequestFeed', () => {
     await settle();
     expect(readUiPreviewPullRequest).toHaveBeenCalledTimes(3);
     now.mockRestore();
+  });
+
+  it('asks GitHub on a Settings refresh for an entry that has no title, even after a recent read', async () => {
+    const listeners = new Map<string, (action?: unknown) => void>();
+    jest.mocked(listen).mockImplementation((type: any, handler: any) => {
+      listeners.set(type, handler);
+      return () => undefined;
+    });
+    jest
+      .mocked(readUiPreviewPullRequest)
+      .mockReset()
+      .mockResolvedValue({ title: 'Saved', state: 'open' } as any);
+    respond(200, 'version: 4.20.0-pr.3730.1\n');
+    setupPullRequestTracking();
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    // A read that succeeds, then the entry is removed and added again.
+    listeners.get(UPDATES_PULL_REQUEST_TRACKED)?.({
+      type: UPDATES_PULL_REQUEST_TRACKED,
+      payload: 3730,
+    });
+    await settle();
+    // The entry added again has no title, because its first read failed.
+    jest.mocked(select).mockReturnValue([{ number: 3730 }]);
+    listeners.get(UPDATES_PULL_REQUESTS_REFRESH_REQUESTED)?.();
+    await settle();
+
+    expect(readUiPreviewPullRequest).toHaveBeenCalledTimes(2);
   });
 });

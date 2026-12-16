@@ -95,12 +95,12 @@ const isGitHubReadRecent = (pr: number): boolean =>
 
 const readTrackedPullRequest = async (
   pr: number,
-  { isRefresh = false } = {}
+  { canSkipGitHub = false } = {}
 ): Promise<void> => {
   const read = Symbol(pr);
   latestReads.set(pr, read);
   const [pullRequest, build] = await Promise.allSettled([
-    isRefresh && isGitHubReadRecent(pr)
+    canSkipGitHub && isGitHubReadRecent(pr)
       ? undefined
       : readUiPreviewPullRequest(String(pr), 'RocketChat/Rocket.Chat.Electron'),
     readPullRequestBuild(pr),
@@ -134,10 +134,13 @@ export const setupPullRequestTracking = (): void => {
   });
 
   listen(UPDATES_PULL_REQUESTS_REFRESH_REQUESTED, () => {
-    for (const { number } of select(
+    for (const { number, pullRequest } of select(
       ({ trackedPullRequests }) => trackedPullRequests
     )) {
-      void readTrackedPullRequest(number, { isRefresh: true });
+      // An entry with no title yet always asks GitHub.
+      void readTrackedPullRequest(number, {
+        canSkipGitHub: pullRequest !== undefined,
+      });
     }
   });
 };

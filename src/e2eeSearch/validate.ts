@@ -68,6 +68,15 @@ const time = (value: unknown, name: string): number => {
   return value;
 };
 
+// Keeps a time in the range that the index reads back as a JavaScript number.
+const timestamp = (value: unknown, name: string): number => {
+  const ms = time(value, name);
+  if (Math.abs(ms) > Number.MAX_SAFE_INTEGER) {
+    return fail(`${name} must be within the safe integer range`);
+  }
+  return ms;
+};
+
 const batch = (value: unknown, name: string): unknown[] => {
   if (!Array.isArray(value)) return fail(`${name} must be an array`);
   if (value.length > MAX_BATCH_SIZE) {
@@ -89,8 +98,8 @@ const doc = (value: unknown): E2EESearchDoc => {
     tmid: optional(value.tmid, (tmid) => id(tmid, 'doc.tmid')),
     uid: id(value.uid, 'doc.uid'),
     username: string(value.username, 'doc.username', MAX_USERNAME_LENGTH),
-    ts: time(value.ts, 'doc.ts'),
-    updatedAt: time(value.updatedAt, 'doc.updatedAt'),
+    ts: timestamp(value.ts, 'doc.ts'),
+    updatedAt: timestamp(value.updatedAt, 'doc.updatedAt'),
     kind: value.kind as E2EESearchDoc['kind'],
     // The index stores the NFKC form, which can be longer, so the limit
     // applies to it.
@@ -165,8 +174,8 @@ export const validateQuery = (value: unknown): E2EESearchQuery => {
     username: optional(value.username, (username) =>
       string(username, 'query.username', MAX_USERNAME_LENGTH)
     ),
-    from: optional(value.from, (from) => time(from, 'query.from')),
-    to: optional(value.to, (to) => time(to, 'query.to')),
+    from: optional(value.from, (from) => timestamp(from, 'query.from')),
+    to: optional(value.to, (to) => timestamp(to, 'query.to')),
     order,
     limit: optional(value.limit, (limit) =>
       Math.min(time(limit, 'query.limit'), MAX_SEARCH_LIMIT)
@@ -193,7 +202,7 @@ export const validateRecentQuery = (value: unknown): E2EESearchRecentQuery => {
 export const MAX_CLOCK_LEAD_MS = 24 * 60 * 60 * 1000;
 
 const pastTime = (value: unknown, name: string): number => {
-  const ms = time(value, name);
+  const ms = timestamp(value, name);
   if (ms > Date.now() + MAX_CLOCK_LEAD_MS) {
     return fail(`${name} is in the future`);
   }
@@ -236,7 +245,7 @@ export const validateRoomState = (value: unknown): E2EESearchRoomState => {
   }
   return {
     lastUpdate: optional(value.lastUpdate, (lastUpdate) =>
-      time(lastUpdate, 'state.lastUpdate')
+      timestamp(lastUpdate, 'state.lastUpdate')
     ),
     backfillCursor: optional(value.backfillCursor, (cursor) =>
       string(cursor, 'state.backfillCursor', MAX_CURSOR_LENGTH)

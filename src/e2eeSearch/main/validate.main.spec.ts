@@ -99,6 +99,25 @@ describe('e2eeSearch query validation', () => {
     );
   });
 
+  it('keeps a search time bound at the safe integer limit and refuses one past it', () => {
+    expect(
+      validateQuery({
+        text: 'x',
+        from: -Number.MAX_SAFE_INTEGER,
+        to: Number.MAX_SAFE_INTEGER,
+      })
+    ).toMatchObject({
+      from: -Number.MAX_SAFE_INTEGER,
+      to: Number.MAX_SAFE_INTEGER,
+    });
+    expect(() =>
+      validateQuery({ text: 'x', from: Number.MAX_SAFE_INTEGER + 1 })
+    ).toThrow('query.from must be within the safe integer range');
+    expect(() =>
+      validateQuery({ text: 'x', to: -(Number.MAX_SAFE_INTEGER + 2) })
+    ).toThrow('query.to must be within the safe integer range');
+  });
+
   it('still rejects a limit that is not a finite number', () => {
     expect(() => validateQuery({ text: 'x', limit: Infinity })).toThrow(
       'query.limit must be a finite number'

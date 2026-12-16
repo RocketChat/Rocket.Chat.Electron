@@ -19,6 +19,7 @@ import {
   E2EESearchInputError,
   E2EESearchQuotaError,
   MAX_ID_LENGTH,
+  validateDocs,
 } from '../validate';
 
 // Loaded at runtime: the Jest resolver does not know the prefix-only
@@ -810,6 +811,15 @@ describe('e2eeSearch recent pagination', () => {
     const details = plan.map(({ detail }) => detail).join('\n');
     expect(details).toContain('VIRTUAL TABLE');
     expect(details).not.toContain('TEMP B-TREE');
+  });
+
+  it('refuses a timestamp past the safe integer range before the index holds it', () => {
+    expect(() =>
+      validateDocs([doc({ id: 'huge', body: 'needle', ts: 2 ** 53 + 2 })])
+    ).toThrow(E2EESearchInputError);
+    engine.upsert([doc({ id: 'ok', body: 'needle', ts: 5 })]);
+    expect(() => engine.search({ text: 'needle' })).not.toThrow();
+    expect(ids(engine, 'needle')).toEqual(['ok']);
   });
 
   it('orders exact timestamps outside the rowid timestamp range', () => {

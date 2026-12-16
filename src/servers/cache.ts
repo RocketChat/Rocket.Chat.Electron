@@ -6,7 +6,11 @@ import {
   CLEAR_CACHE_DIALOG_KEEP_LOGIN_DATA_CLICKED,
   WEBVIEW_USER_LOGGED_IN,
 } from '../ui/actions';
-import { getWebContentsByServerUrl } from '../ui/main/serverView';
+import {
+  getServerUrlByWebContentsId,
+  getWebContentsByServerUrl,
+} from '../ui/main/serverView';
+import { getServerLoadUrl } from './common';
 import type { Server } from './common';
 import { reloadAfterStorageWipe } from './reloadAfterStorageWipe';
 
@@ -37,6 +41,63 @@ export const clearWebviewStorageDeletingLoginData = async (
   reloadAfterStorageWipe(guestWebContents);
 };
 
+const SERVER_LOGOUT_TIMEOUT_MS = 3000;
+
+// The web client keeps its credentials under these keys on 8.x and 9.x, in
+// sessionStorage when the server forgets the session on window close.
+const READ_LOGIN_CREDENTIALS = `(() => {
+  for (const storage of [localStorage, sessionStorage]) {
+    const token = storage.getItem('Meteor.loginToken');
+    const userId = storage.getItem('Meteor.userId');
+    if (token && userId) return { token, userId };
+  }
+  return null;
+})()`;
+
+// Ends the session on the server too, so that the deleted token stops working.
+// Best effort: the server can be offline and the page can hang, and neither
+// may keep the local login data from being deleted.
+const logOutFromServer = async (
+  guestWebContents: WebContents,
+  serverUrl: string
+): Promise<void> => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SERVER_LOGOUT_TIMEOUT_MS);
+  const aborted = new Promise<null>((resolve) =>
+    controller.signal.addEventListener('abort', () => resolve(null), {
+      once: true,
+    })
+  );
+  try {
+    const credentials: { token: string; userId: string } | null =
+      await Promise.race([
+        guestWebContents.executeJavaScript(READ_LOGIN_CREDENTIALS),
+        aborted,
+      ]);
+    if (!credentials) return;
+    await guestWebContents.session.fetch(
+      new URL('api/v1/logout', getServerLoadUrl(serverUrl)).toString(),
+      {
+        method: 'POST',
+        headers: {
+          'X-Auth-Token': credentials.token,
+          'X-User-Id': credentials.userId,
+        },
+        credentials: 'omit',
+        cache: 'no-store',
+        signal: controller.signal,
+      }
+    );
+  } catch (error) {
+    console.warn(
+      '[clearCache] server logout failed:',
+      error instanceof Error ? error.message : error
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
 export const handleClearCacheDialog = () => {
   listen(CLEAR_CACHE_DIALOG_KEEP_LOGIN_DATA_CLICKED, async (action) => {
     const guestWebContents = webContents.fromId(action.payload);
@@ -50,6 +111,10 @@ export const handleClearCacheDialog = () => {
     const guestWebContents = webContents.fromId(action.payload);
     if (!guestWebContents) {
       return;
+    }
+    const serverUrl = getServerUrlByWebContentsId(action.payload);
+    if (serverUrl) {
+      await logOutFromServer(guestWebContents, serverUrl);
     }
     await clearWebviewStorageDeletingLoginData(guestWebContents);
   });

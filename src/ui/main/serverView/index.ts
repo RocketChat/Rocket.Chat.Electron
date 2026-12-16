@@ -65,6 +65,7 @@ import {
 import {
   closeConversationWindows,
   isConversationWindow,
+  setWorkspaceAudioMuted,
 } from './conversationWindow';
 import {
   consumeRecoveryKill,
@@ -908,7 +909,7 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
           ?.isAudioMuted
     );
     if (isAudioMuted) {
-      guestWebContents.setAudioMuted(true);
+      setWorkspaceAudioMuted(guestWebContents, true);
     }
 
     // Download handling is now managed by electron-dl in main.ts
@@ -1001,7 +1002,7 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
       return;
     }
     const next = !guestWebContents.isAudioMuted();
-    guestWebContents.setAudioMuted(next);
+    setWorkspaceAudioMuted(guestWebContents, next);
     dispatch({
       type: WEBVIEW_AUDIO_MUTED_CHANGED,
       payload: { url: action.payload, isAudioMuted: next },

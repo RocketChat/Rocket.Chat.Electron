@@ -10,6 +10,7 @@ import {
   getConversationUrl,
   isConversationWindow,
   openConversationWindow,
+  setWorkspaceAudioMuted,
 } from './conversationWindow';
 
 jest.mock('electron', () => ({ BrowserWindow: jest.fn() }));
@@ -27,6 +28,8 @@ const roomUrl = `${serverUrl}group/ops`;
 const createSource = () =>
   Object.assign(new EventEmitter(), {
     session: {},
+    isAudioMuted: jest.fn().mockReturnValue(false),
+    setAudioMuted: jest.fn(),
     isDestroyed: jest.fn().mockReturnValue(false),
     getURL: jest.fn().mockReturnValue(roomUrl),
   });
@@ -34,6 +37,7 @@ const createSource = () =>
 const createWindow = () => {
   const contents = Object.assign(new EventEmitter(), {
     getURL: jest.fn().mockReturnValue(''),
+    setAudioMuted: jest.fn(),
     setWindowOpenHandler: jest.fn(),
   });
   const window = Object.assign(new EventEmitter(), {
@@ -85,7 +89,9 @@ describe('openConversationWindow', () => {
   });
 
   it('uses the source session, reuses the room window, and keeps another room independent', () => {
-    const source = createSource() as unknown as WebContents;
+    const workspace = createSource();
+    workspace.isAudioMuted.mockReturnValue(true);
+    const source = workspace as unknown as WebContents;
     const first = createWindow();
     const second = createWindow();
 
@@ -108,12 +114,45 @@ describe('openConversationWindow', () => {
         },
       })
     );
+    expect(first.webContents.setAudioMuted).toHaveBeenCalledWith(true);
     expect(first.loadURL).toHaveBeenCalledWith(roomUrl);
     expect(first.restore).toHaveBeenCalledTimes(1);
     expect(first.focus).toHaveBeenCalledTimes(1);
     expect(second.loadURL).toHaveBeenCalledWith(`${serverUrl}direct/alex`);
     expect(isConversationWindow(first.webContents as never)).toBe(true);
     expect(isConversationWindow(source)).toBe(false);
+  });
+
+  it('propagates mute and unmute only to windows of the selected workspace', () => {
+    const workspace = createSource();
+    const source = workspace as unknown as WebContents;
+    const first = createWindow();
+    const second = createWindow();
+    const other = createWindow();
+
+    openConversationWindow(serverUrl, source, roomUrl);
+    openConversationWindow(serverUrl, source, `${serverUrl}direct/alex`);
+    openConversationWindow(
+      serverUrl,
+      createSource() as unknown as WebContents,
+      roomUrl
+    );
+
+    setWorkspaceAudioMuted(source, true);
+    setWorkspaceAudioMuted(source, false);
+
+    expect(workspace.setAudioMuted.mock.calls).toEqual([[true], [false]]);
+    expect(first.webContents.setAudioMuted.mock.calls).toEqual([
+      [false],
+      [true],
+      [false],
+    ]);
+    expect(second.webContents.setAudioMuted.mock.calls).toEqual([
+      [false],
+      [true],
+      [false],
+    ]);
+    expect(other.webContents.setAudioMuted.mock.calls).toEqual([[false]]);
   });
 
   it('reopens a closed conversation and destroys remaining windows with the source', () => {

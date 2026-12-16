@@ -52,6 +52,16 @@ const roomPath = (url: URL): string => url.pathname.replace(/\/$/, '');
 export const isConversationWindow = (contents: WebContents): boolean =>
   conversationContents.has(contents);
 
+export const setWorkspaceAudioMuted = (
+  source: WebContents,
+  muted: boolean
+): void => {
+  source.setAudioMuted(muted);
+  for (const window of windowsBySource.get(source)?.keys() ?? []) {
+    window.webContents.setAudioMuted(muted);
+  }
+};
+
 export const closeConversationWindows = (source: WebContents): void => {
   for (const window of windowsBySource.get(source)?.keys() ?? []) {
     window.destroy();
@@ -110,6 +120,7 @@ export const openConversationWindow = (
     },
   });
   const { webContents } = window;
+  webContents.setAudioMuted(source.isAudioMuted());
   windows.set(window, roomPath(target));
   conversationContents.add(webContents);
   window.once('closed', () => windows.delete(window));

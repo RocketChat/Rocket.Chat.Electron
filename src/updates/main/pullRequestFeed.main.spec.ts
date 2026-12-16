@@ -4,6 +4,7 @@ import { dispatch, listen, select } from '../../store';
 import { readUiPreviewPullRequest } from '../../ui/main/serverView/uiPreviewPackage';
 import {
   UPDATES_PULL_REQUEST_READ,
+  UPDATES_PULL_REQUEST_TRACKED,
   UPDATES_PULL_REQUESTS_REFRESH_REQUESTED,
 } from '../actions';
 import {
@@ -103,5 +104,48 @@ describe('updates/pullRequestFeed', () => {
         ([action]) => action.type === UPDATES_PULL_REQUEST_READ
       );
     expect(reads).toHaveLength(1);
+  });
+
+  it('asks GitHub again on a Settings refresh only after 30 min, and reads the feed each time', async () => {
+    const listeners = new Map<string, (action?: unknown) => void>();
+    jest.mocked(listen).mockImplementation((type: any, handler: any) => {
+      listeners.set(type, handler);
+      return () => undefined;
+    });
+    jest.mocked(select).mockReturnValue([{ number: 3720 }]);
+    jest
+      .mocked(readUiPreviewPullRequest)
+      .mockReset()
+      .mockResolvedValue({
+        title: 'Update from pull request builds',
+        state: 'open',
+      } as any);
+    jest.mocked(net.fetch).mockReset();
+    respond(200, 'version: 4.20.0-pr.3720.1\n');
+    const now = jest.spyOn(Date, 'now').mockReturnValue(0);
+    setupPullRequestTracking();
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+    const refresh = async (at: number) => {
+      now.mockReturnValue(at);
+      listeners.get(UPDATES_PULL_REQUESTS_REFRESH_REQUESTED)?.();
+      await settle();
+    };
+
+    await refresh(0);
+    await refresh(29 * 60 * 1000);
+    expect(readUiPreviewPullRequest).toHaveBeenCalledTimes(1);
+    expect(net.fetch).toHaveBeenCalledTimes(2);
+
+    await refresh(31 * 60 * 1000);
+    expect(readUiPreviewPullRequest).toHaveBeenCalledTimes(2);
+
+    // Adding a pull request to the list always asks GitHub.
+    listeners.get(UPDATES_PULL_REQUEST_TRACKED)?.({
+      type: UPDATES_PULL_REQUEST_TRACKED,
+      payload: 3720,
+    });
+    await settle();
+    expect(readUiPreviewPullRequest).toHaveBeenCalledTimes(3);
+    now.mockRestore();
   });
 });

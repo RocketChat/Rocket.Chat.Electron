@@ -85,11 +85,24 @@ const valueOf = <T>(result: PromiseSettledResult<T>): T | undefined => {
 // requests an hour only makes titles stale.
 const latestReads = new Map<number, symbol>();
 
-const readTrackedPullRequest = async (pr: number): Promise<void> => {
+// Settings reads the list each time it opens. GitHub is asked again only after
+// this long, so 20 tracked pull requests stay under its limit of 60 an hour.
+const gitHubReadIntervalMs = 30 * 60 * 1000;
+const gitHubReadAt = new Map<number, number>();
+
+const isGitHubReadRecent = (pr: number): boolean =>
+  Date.now() - (gitHubReadAt.get(pr) ?? -Infinity) < gitHubReadIntervalMs;
+
+const readTrackedPullRequest = async (
+  pr: number,
+  { isRefresh = false } = {}
+): Promise<void> => {
   const read = Symbol(pr);
   latestReads.set(pr, read);
   const [pullRequest, build] = await Promise.allSettled([
-    readUiPreviewPullRequest(String(pr), 'RocketChat/Rocket.Chat.Electron'),
+    isRefresh && isGitHubReadRecent(pr)
+      ? undefined
+      : readUiPreviewPullRequest(String(pr), 'RocketChat/Rocket.Chat.Electron'),
     readPullRequestBuild(pr),
   ]);
 
@@ -98,6 +111,9 @@ const readTrackedPullRequest = async (pr: number): Promise<void> => {
     return;
   }
   latestReads.delete(pr);
+  if (pullRequest.status === 'fulfilled' && pullRequest.value) {
+    gitHubReadAt.set(pr, Date.now());
+  }
 
   dispatch({
     type: UPDATES_PULL_REQUEST_READ,
@@ -121,7 +137,7 @@ export const setupPullRequestTracking = (): void => {
     for (const { number } of select(
       ({ trackedPullRequests }) => trackedPullRequests
     )) {
-      void readTrackedPullRequest(number);
+      void readTrackedPullRequest(number, { isRefresh: true });
     }
   });
 };

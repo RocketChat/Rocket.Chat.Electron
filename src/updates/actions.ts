@@ -49,7 +49,7 @@ export const UPDATES_PULL_REQUEST_UPDATES_TOGGLED =
 export const UPDATES_PULL_REQUEST_TRACKED = 'updates/pull-request-tracked';
 /** A pull request was removed from the list in Settings. */
 export const UPDATES_PULL_REQUEST_UNTRACKED = 'updates/pull-request-untracked';
-/** Settings shows the list, so the main process reads each PR and its feed again. */
+/** Settings shows the list, so the main process reads each feed again, and GitHub after 30 min. */
 export const UPDATES_PULL_REQUESTS_REFRESH_REQUESTED =
   'updates/pull-requests-refresh-requested';
 /** The main process read a listed PR from GitHub and its feed. */

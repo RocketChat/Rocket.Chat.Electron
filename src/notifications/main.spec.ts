@@ -10,6 +10,7 @@ import { handleNotificationActivation, setupNotifications } from './main';
 const originalPlatform = process.platform;
 
 let notificationInstances: any[] = [];
+let mockConstructorError: Error | undefined;
 
 jest.mock('electron', () => {
   class MockNotification {
@@ -20,6 +21,15 @@ jest.mock('electron', () => {
     listeners: Record<string, ((...args: any[]) => void)[]> = {};
 
     constructor(options: any) {
+      if (mockConstructorError) {
+        throw mockConstructorError;
+      }
+      // Electron throws the same error on Windows.
+      if (process.platform === 'win32' && options.id?.length > 64) {
+        throw new Error(
+          'Notification id exceeds Windows limit of 64 UTF-16 characters'
+        );
+      }
       this.options = options;
       Object.assign(this, {
         title: options.title,
@@ -75,10 +85,14 @@ jest.mock('./attentionDrawing', () => ({
 }));
 
 const mockNotificationsWarn = jest.fn();
+const mockNotificationsError = jest.fn();
 
 jest.mock('../logging/scopes', () => ({
   loggers: {
-    notifications: { warn: (...args: any[]) => mockNotificationsWarn(...args) },
+    notifications: {
+      warn: (...args: any[]) => mockNotificationsWarn(...args),
+      error: (...args: any[]) => mockNotificationsError(...args),
+    },
   },
 }));
 
@@ -123,6 +137,7 @@ describe('notifications/main win32 activation routing', () => {
     jest.clearAllMocks();
     listeners.clear();
     notificationInstances = [];
+    mockConstructorError = undefined;
     mockSelect.mockReturnValue(true);
     setupNotifications();
   });
@@ -261,6 +276,85 @@ describe('notifications/main win32 activation routing', () => {
     const current = notificationInstances[1];
     expect(current.toastXml).toContain('<text>New again</text>');
     expect(current.toastXml).toContain('<image ');
+  });
+
+  describe('a tag longer than the Windows limit of 64 characters', () => {
+    // The module keeps its state between tests, so each test uses its own tag.
+    const longTagFor = (name: string) => `${name}-${'x'.repeat(100)}`;
+
+    it('gives Windows a short id and keeps the tag for the app', async () => {
+      const longTag = longTagFor('short-id');
+      await createTestNotification(longTag);
+
+      const nativeId = notificationInstances[0].options.id;
+      expect(nativeId.length).toBeLessThanOrEqual(64);
+      expect(notificationInstances[0].options.toastXml).toContain(
+        `arguments="type=reply&amp;tag=${nativeId}"`
+      );
+      expect(mockDispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'notifications/create-responded',
+          payload: longTag,
+        })
+      );
+    });
+
+    it('gives the same tag the same short id, so an update and a replace still work', async () => {
+      const longTag = longTagFor('same-id');
+      await createTestNotification(longTag);
+      await createTestNotification(longTag);
+      expect(notificationInstances).toHaveLength(1);
+
+      notificationInstances[0].listeners.close[0]();
+      await createTestNotification(longTag);
+
+      expect(notificationInstances).toHaveLength(2);
+      expect(notificationInstances[1].options.id).toBe(
+        notificationInstances[0].options.id
+      );
+    });
+
+    it('routes a reply that carries the short id to the view of the notification', async () => {
+      const longTag = longTagFor('reply');
+      await createTestNotification(longTag);
+      const nativeId = notificationInstances[0].options.id;
+
+      handleNotificationActivation({
+        type: 'reply',
+        arguments: `type=reply&tag=${nativeId}`,
+        reply: 'hello there',
+      } as any);
+
+      expect(mockDispatchSingle).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: NOTIFICATIONS_NOTIFICATION_REPLIED,
+          payload: { id: longTag, reply: 'hello there' },
+          ipcMeta: { type: 'single', webContentsId: 7 },
+        })
+      );
+      expect(mockNotificationsWarn).not.toHaveBeenCalled();
+    });
+  });
+
+  it('logs a notification that Electron rejects and still answers the request', async () => {
+    const error = new Error('rejected');
+    mockConstructorError = error;
+
+    await expect(createTestNotification('rejected-tag')).resolves.toBe(
+      undefined
+    );
+
+    expect(mockNotificationsError).toHaveBeenCalledWith(
+      'could not create notification',
+      'rejected-tag',
+      error
+    );
+    expect(mockDispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'notifications/create-responded',
+        payload: 'rejected-tag',
+      })
+    );
   });
 
   it('dispatches NOTIFICATIONS_NOTIFICATION_REPLIED for a reply activation', async () => {

@@ -156,7 +156,7 @@ We welcome contributions. Before you open a pull request:
 
 ## Get help
 
-- **Documentation:** [Rocket.Chat docs](https://docs.rocket.chat) and [developer guides](https://developer.rocket.chat/docs/desktop-app)
+- **Documentation:** [Rocket.Chat docs](https://docs.rocket.chat) and [developer guides](https://docs.rocket.chat/docs/desktop-app)
 - **Community:** Ask in [#support](https://open.rocket.chat/channel/support) on our community server or on the [forums](https://forums.rocket.chat)
 - **Customers:** Contact the [support desk](https://desk.rocket.chat)
 - **Main project:** [RocketChat/Rocket.Chat](https://github.com/RocketChat/Rocket.Chat)

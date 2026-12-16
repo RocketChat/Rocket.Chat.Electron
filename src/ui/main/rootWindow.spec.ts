@@ -701,7 +701,7 @@ describe('showRootWindow', () => {
     await launch();
 
     expect(mockWindow.show).not.toHaveBeenCalled();
-    expect(mockWindow.hide).toHaveBeenCalled();
+    expect(mockWindow.isVisible()).toBe(false);
     expect(mockWindow.webContents.once).toHaveBeenCalledWith(
       'did-finish-load',
       expect.any(Function)
@@ -713,6 +713,27 @@ describe('showRootWindow', () => {
     expect(
       mockWindow.webContents.once.mock.invocationCallOrder[0]
     ).toBeLessThan(mockWindow.loadFile.mock.invocationCallOrder[0]);
+  });
+
+  it('keeps the window visible if revealed before hidden startup finishes', async () => {
+    (app.commandLine.hasSwitch as jest.Mock).mockReturnValue(true);
+    const startup = rootWindowModule.showRootWindow();
+    await Promise.resolve();
+
+    expect(mockWindow.loadFile).toHaveBeenCalledTimes(1);
+    // A second instance can reveal the window before the shell finishes loading.
+    mockWindow.isVisible.mockReturnValue(true);
+    mockWindow.hide.mockImplementation(() => {
+      mockWindow.isVisible.mockReturnValue(false);
+    });
+    emitReadyToShow();
+    await startup;
+
+    expect(mockWindow.isVisible()).toBe(true);
+    expect(mockWindow.addListener).toHaveBeenCalledWith(
+      'close',
+      expect.any(Function)
+    );
   });
 
   it('restores saved maximization only when a hidden launch is first shown', async () => {

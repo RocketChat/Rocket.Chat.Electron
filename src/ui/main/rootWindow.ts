@@ -750,9 +750,8 @@ export const showRootWindow = async (): Promise<void> => {
       // icon that Windows can bury in the notification-area overflow.
       applyRootWindowState(browserWindow, { visible: !isStartHidden });
 
-      if (isStartHidden) {
+      if (isStartHidden && !browserWindow.isVisible()) {
         loggers.ui.info('Root window hidden at startup by --start-hidden');
-        browserWindow.hide();
       }
 
       setupRootWindow();

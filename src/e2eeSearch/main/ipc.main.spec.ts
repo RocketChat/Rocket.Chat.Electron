@@ -460,6 +460,58 @@ describe('E2EE search IPC handler', () => {
       expect(page.hits.map((hit) => hit.id)).toEqual(['kept']);
     });
 
+    it('fills the limit from the chosen rooms past newer matches of a removed room', async () => {
+      const webview = createSender(85);
+      servers.set(webview.id, SERVER_A);
+      rooms = ['r1', 'r2'];
+      await handle(webview, 'open', { userId: 'userA' });
+      const kept = Array.from({ length: 12 }, (_, index) => ({
+        ...roomDoc(`kept-${index}`, 'r1'),
+        ts: 100 + index,
+      }));
+      await handle(webview, 'upsert', [
+        ...kept,
+        ...Array.from({ length: 15 }, (_, index) => ({
+          ...roomDoc(`removed-${index}`, 'r2'),
+          ts: 500 + index,
+        })),
+      ]);
+      await handle(webview, 'close');
+
+      rooms = ['r1'];
+      // The first call after the open is the room list.
+      callGate = Promise.reject(new Error('disk full'));
+      callGate.catch(() => undefined);
+      gatedIndexIds.add(userIndexDir(SERVER_A, 'userA'));
+      await handle(webview, 'open', { userId: 'userA' });
+      gatedIndexIds.clear();
+
+      const searches = (await Promise.all(
+        (['relevance', 'recent'] as const).map((order) =>
+          handle(webview, 'search', { text: NEEDLE, order, limit: 10 })
+        )
+      )) as E2EESearchHit[][];
+      for (const hits of searches) {
+        expect(hits).toHaveLength(10);
+        expect(hits.every(({ rid }) => rid === 'r1')).toBe(true);
+      }
+
+      const visited: string[] = [];
+      let cursor: E2EESearchRecentPage['nextCursor'];
+      do {
+        // eslint-disable-next-line no-await-in-loop -- each page needs the cursor of the last one
+        const page = (await handle(webview, 'searchRecentPage', {
+          text: NEEDLE,
+          limit: 5,
+          cursor,
+        })) as E2EESearchRecentPage;
+        expect(page.hits).toHaveLength(Math.min(5, 12 - visited.length));
+        visited.push(...page.hits.map(({ id }) => id));
+        cursor = page.nextCursor;
+      } while (cursor);
+      expect(visited).toEqual(kept.map(({ id }) => id).reverse());
+    });
+
     it('opens the index when the removal of unchosen rooms fails', async () => {
       const webview = createSender(83);
       servers.set(webview.id, SERVER_A);

@@ -700,6 +700,14 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
       ];
       if ((callArgs[0] as E2EESearchDoc[]).length === 0) return undefined;
     }
+    // A room removed in Settings keeps its rows until a removal succeeds, so
+    // the query gets the chosen rooms and fills its limit from them only.
+    if (method === 'search' || method === 'searchRecentPage') {
+      callArgs = [
+        ...callArgs,
+        [...(await chosenRoomsOf(sender.id, serverUrl))],
+      ];
+    }
     // The progress of a removed room would skip the docs that upsert
     // dropped, if the user adds the room again.
     if (
@@ -723,9 +731,8 @@ export const createE2EESearchIpcHandler = (deps: IpcDeps) => {
     if (sessions.get(sender.id) !== session) {
       throw new Error(E2EE_SEARCH_GENERIC_ERROR);
     }
-    // A room removed in Settings keeps its rows until a removal succeeds, or
-    // an open can pass the removal, so no answer shows a room that is not
-    // chosen.
+    // Settings can remove a room while the query runs, so no answer shows a
+    // room that is not chosen now.
     if (method !== 'search' && method !== 'searchRecentPage') return value;
     const chosen = await chosenRoomsOf(sender.id, serverUrl);
     if (sessions.get(sender.id) !== session) {

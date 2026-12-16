@@ -84,7 +84,8 @@ it('announces exact capabilities and forwards changed and lost only to the ownin
   expect(call).toHaveBeenCalledWith(
     'https://server-1.example/user',
     'searchRecentPage',
-    expect.objectContaining({ cursor: { ts: 1, id: 'last' }, rid: 'room' })
+    expect.objectContaining({ cursor: { ts: 1, id: 'last' }, rid: 'room' }),
+    ['room']
   );
   await expect(
     invoke(first, 'searchRecentPage', {

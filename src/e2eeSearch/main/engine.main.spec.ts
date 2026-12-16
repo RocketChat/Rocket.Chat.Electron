@@ -804,6 +804,7 @@ describe('e2eeSearch recent pagination', () => {
         cursorId: 'a',
         cursorTs: 1000,
         cursorTsKey: 1000,
+        rids: '["r1"]',
         limit: 51,
       }) as { detail: string }[];
     const details = plan.map(({ detail }) => detail).join('\n');
@@ -913,6 +914,78 @@ describe('e2eeSearch recent pagination', () => {
 // A server page fills the index through the bridge. Each upsert
 // call is size-checked, but the index needs a total cap too, or one page
 // fills the memory of the worker and the snapshot on disk.
+// Main passes the rooms chosen in Settings. Rows of a removed room stay in
+// the index until its removal succeeds.
+describe('e2eeSearch chosen rooms', () => {
+  let db: DatabaseSyncType;
+  let engine: SearchEngine;
+  const chosenIds = Array.from({ length: 12 }, (_, index) => `kept-${index}`);
+
+  beforeEach(() => {
+    db = new DatabaseSync(':memory:');
+    engine = createSearchEngine(db, { userId: 'me' });
+    engine.upsert([
+      // Older and longer, so the matches of the removed room rank first.
+      ...chosenIds.map((id, index) =>
+        doc({ id, body: 'needle in a longer message body', ts: 100 + index })
+      ),
+      ...Array.from({ length: 15 }, (_, index) =>
+        doc({
+          id: `gone-${index}`,
+          rid: 'gone',
+          body: 'needle',
+          ts: 500 + index,
+        })
+      ),
+    ]);
+  });
+
+  afterEach(() => db.close());
+
+  it.each([
+    ['relevance', { text: 'needle' }],
+    ['recent', { text: 'needle', order: 'recent' as const }],
+    ['relevance with a filter', { text: 'needle', uid: 'u1' }],
+    ['filters only', { text: '', uid: 'u1' }],
+  ])('fills the limit from the chosen rooms in a %s search', (_name, query) => {
+    const hits = engine.search({ ...query, limit: 10 }, ['r1']);
+    expect(hits).toHaveLength(10);
+    expect(hits.every(({ rid }) => rid === 'r1')).toBe(true);
+  });
+
+  it('keeps the fast relevance order when every match is in a chosen room', () => {
+    expect(engine.search({ text: 'needle', limit: 5 }, ['r1', 'gone'])).toEqual(
+      engine.search({ text: 'needle', limit: 5 })
+    );
+  });
+
+  it('returns nothing for no chosen room', () => {
+    expect(engine.search({ text: 'needle' }, [])).toEqual([]);
+    expect(engine.searchRecentPage({ text: 'needle' }, [])).toEqual({
+      hits: [],
+    });
+  });
+
+  it.each([
+    ['a word', 'needle'],
+    ['filters only', ''],
+  ])('pages %s through the chosen rooms only', (_name, text) => {
+    const visited: string[] = [];
+    let cursor: E2EESearchRecentCursor | undefined;
+    for (let page = 0; page < 10; page++) {
+      const result = engine.searchRecentPage(
+        { text, uid: 'u1', limit: 5, cursor },
+        ['r1']
+      );
+      expect(result.hits).toHaveLength(Math.min(5, 12 - visited.length));
+      visited.push(...result.hits.map(({ id }) => id));
+      cursor = result.nextCursor;
+      if (!cursor) break;
+    }
+    expect(visited).toEqual([...chosenIds].reverse());
+  });
+});
+
 describe('e2eeSearch engine caps', () => {
   let db: DatabaseSyncType | undefined;
 

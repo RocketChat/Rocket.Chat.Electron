@@ -41,13 +41,17 @@ export const MAX_INDEX_ROOMS = 50_000;
 export type SearchEngine = {
   readonly schemaVersion: number;
   readonly recreated: boolean;
-  searchRecentPage(query: E2EESearchRecentQuery): E2EESearchRecentPage;
+  // `rids` limits the hits to these rooms, before the limit.
+  searchRecentPage(
+    query: E2EESearchRecentQuery,
+    rids?: readonly string[]
+  ): E2EESearchRecentPage;
   upsert(docs: E2EESearchDoc[]): void;
   remove(ids: string[]): void;
   removeRoom(rid: string): void;
   // The rooms that have rows in the index, sorted.
   listRooms(): string[];
-  search(query: E2EESearchQuery): E2EESearchHit[];
+  search(query: E2EESearchQuery, rids?: readonly string[]): E2EESearchHit[];
   getRoomState(rid: string): E2EESearchRoomState | undefined;
   setRoomState(rid: string, state: E2EESearchRoomState): void;
   stats(): E2EESearchStats;
@@ -320,9 +324,10 @@ export const createSearchEngine = (
       return rows.map(({ rid }) => rid);
     },
 
-    search(query) {
+    search(query, rids) {
       const match = toMatch(query.text);
       const limit = clampLimit(query.limit);
+      const rooms = rids === undefined ? null : JSON.stringify(rids);
       const unfiltered =
         query.rid === undefined &&
         query.uid === undefined &&
@@ -343,6 +348,7 @@ export const createSearchEngine = (
           username: query.username ?? null,
           from: query.from ?? 0,
           to: query.to ?? Number.MAX_SAFE_INTEGER,
+          rids: rooms,
           limit,
         }) as MessageRow[];
       } else if (query.order === 'recent' || !unfiltered) {
@@ -353,6 +359,7 @@ export const createSearchEngine = (
           username: query.username ?? null,
           from: query.from ?? 0,
           to: query.to ?? Number.MAX_SAFE_INTEGER,
+          rids: rooms,
           limit,
         };
         rows = (
@@ -370,6 +377,22 @@ export const createSearchEngine = (
           match,
           limit,
         }) as MessageRow[];
+        // This ranking has no room filter. A row of another room means that
+        // the limit can hide matches of the chosen rooms, so the filtered
+        // ranking runs instead.
+        const chosen = rids === undefined ? undefined : new Set(rids);
+        if (chosen && rows.some(({ rid }) => !chosen.has(rid))) {
+          rows = searchByRelevance.all({
+            match,
+            rid: null,
+            uid: null,
+            username: null,
+            from: 0,
+            to: Number.MAX_SAFE_INTEGER,
+            rids: rooms,
+            limit,
+          }) as MessageRow[];
+        }
       }
 
       return rows.map(({ id, rid, tmid, uid, username, ts, snippet }) => ({
@@ -383,7 +406,7 @@ export const createSearchEngine = (
       }));
     },
 
-    searchRecentPage(input) {
+    searchRecentPage(input, rids) {
       const query = validateRecentQuery(input);
       const match = toMatch(query.text);
       const filtersOnly =
@@ -404,6 +427,7 @@ export const createSearchEngine = (
         to: query.to ?? Number.MAX_SAFE_INTEGER,
         cursorTs: query.cursor?.ts ?? null,
         cursorId: query.cursor?.id ?? null,
+        rids: rids === undefined ? null : JSON.stringify(rids),
         limit: limit + 1,
       };
       const toKey = tsKey(params.to);

@@ -347,10 +347,14 @@ export const createWorkerHandler = (options: WorkerHandlerOptions) => {
       case 'listRooms':
         return get(indexId).engine.listRooms();
       case 'search':
-        return get(indexId).engine.search(args[0] as E2EESearchQuery);
+        return get(indexId).engine.search(
+          args[0] as E2EESearchQuery,
+          args[1] as string[] | undefined
+        );
       case 'searchRecentPage':
         return get(indexId).engine.searchRecentPage(
-          args[0] as E2EESearchRecentQuery
+          args[0] as E2EESearchRecentQuery,
+          args[1] as string[] | undefined
         );
       case 'getRoomState':
         return get(indexId).engine.getRoomState(args[0] as string);

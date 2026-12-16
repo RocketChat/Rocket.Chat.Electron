@@ -69,6 +69,11 @@ DROP TABLE IF EXISTS room_state;
 DROP TABLE IF EXISTS meta;
 `;
 
+// The rooms that main lets a search return, as a JSON array. A room that is
+// not in it can still have rows, so the filter runs before the LIMIT.
+const CHOSEN_ROOMS = `
+  AND (:rids IS NULL OR m.rid IN (SELECT value FROM json_each(:rids)))`;
+
 const SEARCH_SELECT = `
 SELECT m.id, m.rid, m.tmid, m.uid, m.username, m.ts,
        snippet(messages_fts, 0, char(57344), char(57345), '…', 12) AS snippet
@@ -78,7 +83,7 @@ WHERE messages_fts MATCH :match
   AND (:rid IS NULL OR m.rid = :rid)
   AND (:uid IS NULL OR m.uid = :uid)
   AND (:username IS NULL OR m.username = :username COLLATE NOCASE)
-  AND m.ts BETWEEN :from AND :to
+  AND m.ts BETWEEN :from AND :to${CHOSEN_ROOMS}
 `;
 
 export const SEARCH_BY_RELEVANCE_SQL = `${SEARCH_SELECT}
@@ -112,7 +117,7 @@ WHERE messages_fts MATCH :match
   AND (:rid IS NULL OR m.rid = :rid)
   AND (:uid IS NULL OR m.uid = :uid)
   AND (:username IS NULL OR m.username = :username COLLATE NOCASE)
-  AND m.ts BETWEEN :from AND :to
+  AND m.ts BETWEEN :from AND :to${CHOSEN_ROOMS}
 ORDER BY messages_fts.rowid DESC
 LIMIT :limit`;
 
@@ -131,7 +136,7 @@ WHERE messages_fts MATCH :match
   AND (:rid IS NULL OR m.rid = :rid)
   AND (:uid IS NULL OR m.uid = :uid)
   AND (:username IS NULL OR m.username = :username COLLATE NOCASE)
-  AND m.ts BETWEEN :from AND :to
+  AND m.ts BETWEEN :from AND :to${CHOSEN_ROOMS}
 ORDER BY messages_fts.rowid DESC
 LIMIT :limit`;
 
@@ -173,6 +178,7 @@ WHERE m.rowid IN (
     AND (:uid IS NULL OR uid = :uid)
     AND (:username IS NULL OR username = :username COLLATE NOCASE)
     AND ts BETWEEN :from AND :to
+    AND (:rids IS NULL OR rid IN (SELECT value FROM json_each(:rids)))
   ORDER BY ts DESC
   LIMIT :limit
 )
@@ -188,7 +194,7 @@ FROM messages m
 WHERE (:rid IS NULL OR m.rid = :rid)
   AND (:uid IS NULL OR m.uid = :uid)
   AND (:username IS NULL OR m.username = :username COLLATE NOCASE)
-  AND m.ts BETWEEN :from AND :to
+  AND m.ts BETWEEN :from AND :to${CHOSEN_ROOMS}
 ${RECENT_PAGE_CONTINUATION}
 ORDER BY m.ts DESC, m.id COLLATE BINARY DESC
 LIMIT :limit`;

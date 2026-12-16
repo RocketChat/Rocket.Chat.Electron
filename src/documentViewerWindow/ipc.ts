@@ -163,16 +163,8 @@ const buildDocumentViewerWindow = async (
     show: false,
   });
 
-  await documentViewerWindow.loadFile(
-    path.join(app.getAppPath(), 'app/document-viewer-window.html'),
-    {
-      query: {
-        transparent: String(isTransparencyEnabled),
-        ...toQuery(request),
-      },
-    }
-  );
-
+  // Listeners come before the load: ready-to-show can fire while loadFile is
+  // still pending, and a listener attached after the await would miss it.
   documentViewerWindow.once('ready-to-show', () => {
     documentViewerWindow?.setTitle(
       `${i18next.t('documentViewer.windowTitle')} - ${packageJsonInformation.productName}`
@@ -203,6 +195,16 @@ const buildDocumentViewerWindow = async (
   documentViewerWindow.webContents.setWindowOpenHandler(() => ({
     action: 'deny',
   }));
+
+  await documentViewerWindow.loadFile(
+    path.join(app.getAppPath(), 'app/document-viewer-window.html'),
+    {
+      query: {
+        transparent: String(isTransparencyEnabled),
+        ...toQuery(request),
+      },
+    }
+  );
 };
 
 /**

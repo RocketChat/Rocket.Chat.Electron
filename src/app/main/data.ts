@@ -99,14 +99,17 @@ export const mergePersistableValues = async (
     ...appAsarPersistableOverrides,
   });
 
-  if (localStorage.autohideMenu) {
+  if (localStorage.autohideMenu && !('isMenuBarEnabled' in cliStateOverrides)) {
     values = {
       ...values,
       isMenuBarEnabled: localStorage.autohideMenu !== 'true',
     };
   }
 
-  if (localStorage.showWindowOnUnreadChanged) {
+  if (
+    localStorage.showWindowOnUnreadChanged &&
+    !('isShowWindowOnUnreadChangedEnabled' in cliStateOverrides)
+  ) {
     values = {
       ...values,
       isShowWindowOnUnreadChangedEnabled:
@@ -114,7 +117,7 @@ export const mergePersistableValues = async (
     };
   }
 
-  if (localStorage.hideTray) {
+  if (localStorage.hideTray && !('isTrayIconEnabled' in cliStateOverrides)) {
     values = {
       ...values,
       isTrayIconEnabled: localStorage.hideTray !== 'true',
@@ -244,7 +247,7 @@ export const mergePersistableValues = async (
 
   const isNotificationQuickReplyEnabled =
     mergedOverrides.isNotificationQuickReplyEnabled === undefined
-      ? true
+      ? values.isNotificationQuickReplyEnabled ?? true
       : mergedOverrides.isNotificationQuickReplyEnabled === true ||
         String(
           mergedOverrides.isNotificationQuickReplyEnabled

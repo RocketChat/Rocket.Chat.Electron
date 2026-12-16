@@ -176,13 +176,16 @@ describe('stateCli', () => {
       );
     });
 
-    it('rejects sensitive keys such as trustedCertificates, externalProtocols, and servers', async () => {
+    it('rejects sensitive keys such as trustedCertificates, externalProtocols, servers, Jitsi, and NTLM grants', async () => {
       const mockState = {
         isMenuBarEnabled: false,
         trustedCertificates: { 'https://evil.example': 'fp' },
         notTrustedCertificates: { 'https://evil.example': 'fp2' },
         externalProtocols: { custom: true },
         servers: [{ url: 'https://open.rocket.chat' }],
+        allowedJitsiServers: { 'https://meet.example': true },
+        allowedNTLMCredentialsDomains: 'evil.example',
+        isNTLMCredentialsEnabled: true,
       };
       jest
         .spyOn(fs.promises, 'readFile')
@@ -260,6 +263,7 @@ describe('stateCli', () => {
       const mkdirSpy = jest
         .spyOn(fs, 'mkdirSync')
         .mockReturnValue(undefined as any);
+      const rmSpy = jest.spyOn(fs, 'rmSync').mockReturnValue(undefined);
       const writeSpy = jest
         .spyOn(fs, 'writeFileSync')
         .mockReturnValue(undefined as any);
@@ -270,17 +274,19 @@ describe('stateCli', () => {
       exportStateToCli('export/state.json');
 
       expect(mkdirSpy).toHaveBeenCalled();
+      expect(rmSpy).toHaveBeenCalled();
       expect(writeSpy).toHaveBeenCalled();
       expect(renameSpy).toHaveBeenCalled();
     });
 
-    it('exports persistable state to the specified path', () => {
+    it('exports persistable state to the specified path with owner-only permissions', () => {
       const mockState = { isMenuBarEnabled: true };
       (store.safeSelect as jest.Mock).mockReturnValue(mockState);
 
       const mkdirSpy = jest
         .spyOn(fs, 'mkdirSync')
         .mockReturnValue(undefined as any);
+      const rmSpy = jest.spyOn(fs, 'rmSync').mockReturnValue(undefined);
       const writeSpy = jest
         .spyOn(fs, 'writeFileSync')
         .mockReturnValue(undefined as any);
@@ -295,23 +301,33 @@ describe('stateCli', () => {
       expect(mkdirSpy).toHaveBeenCalledWith(path.dirname(expectedPath), {
         recursive: true,
       });
+      expect(rmSpy).toHaveBeenCalledWith(expectedTmpPath, { force: true });
       expect(writeSpy).toHaveBeenCalledWith(
         expectedTmpPath,
         JSON.stringify(mockState, null, 2),
-        'utf8'
+        {
+          encoding: 'utf8',
+          flag: 'wx',
+          mode: 0o600,
+        }
       );
       expect(renameSpy).toHaveBeenCalledWith(expectedTmpPath, expectedPath);
     });
 
-    it('handles write errors gracefully without throwing', () => {
+    it('cleans up temporary file and handles write errors gracefully without throwing', () => {
       (store.safeSelect as jest.Mock).mockReturnValue({
         isMenuBarEnabled: true,
       });
-      jest.spyOn(fs, 'mkdirSync').mockImplementationOnce(() => {
+      jest.spyOn(fs, 'mkdirSync').mockReturnValue(undefined as any);
+      const rmSpy = jest.spyOn(fs, 'rmSync').mockReturnValue(undefined);
+      jest.spyOn(fs, 'writeFileSync').mockImplementationOnce(() => {
         throw new Error('EACCES');
       });
 
       expect(() => exportStateToCli('restricted/state.json')).not.toThrow();
+      const expectedTmpPath = `${path.resolve(process.cwd(), 'restricted/state.json')}.tmp`;
+      expect(rmSpy).toHaveBeenCalledWith(expectedTmpPath, { force: true });
+      expect(rmSpy).toHaveBeenCalledTimes(2);
     });
   });
 });

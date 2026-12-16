@@ -472,5 +472,43 @@ describe('mergePersistableValues', () => {
         }),
       });
     });
+
+    it('preserves CLI isNotificationQuickReplyEnabled when no file override exists', async () => {
+      (loadStateFromCli as jest.Mock).mockResolvedValueOnce({
+        isNotificationQuickReplyEnabled: false,
+      });
+
+      await mergePersistableValues({});
+
+      expect(mockDispatch).toHaveBeenCalledWith({
+        type: APP_SETTINGS_LOADED,
+        payload: expect.objectContaining({
+          isNotificationQuickReplyEnabled: false,
+        }),
+      });
+    });
+
+    it('skips legacy localStorage conversions when CLI supplies the setting', async () => {
+      (loadStateFromCli as jest.Mock).mockResolvedValueOnce({
+        isMenuBarEnabled: true,
+        isShowWindowOnUnreadChangedEnabled: false,
+        isTrayIconEnabled: true,
+      });
+
+      await mergePersistableValues({
+        autohideMenu: 'true',
+        showWindowOnUnreadChanged: 'true',
+        hideTray: 'true',
+      });
+
+      expect(mockDispatch).toHaveBeenCalledWith({
+        type: APP_SETTINGS_LOADED,
+        payload: expect.objectContaining({
+          isMenuBarEnabled: true,
+          isShowWindowOnUnreadChangedEnabled: false,
+          isTrayIconEnabled: true,
+        }),
+      });
+    });
   });
 });

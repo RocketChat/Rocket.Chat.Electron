@@ -15,6 +15,9 @@ const REJECTED_LOAD_STATE_KEYS = new Set([
   'notTrustedCertificates',
   'externalProtocols',
   'servers',
+  'allowedJitsiServers',
+  'allowedNTLMCredentialsDomains',
+  'isNTLMCredentialsEnabled',
   '__proto__',
   'constructor',
   'prototype',
@@ -141,8 +144,18 @@ export const exportStateToCli = (customPath?: string): void => {
       : select(selectPersistableValues);
     if (state) {
       const temporaryPath = `${resolvedPath}.tmp`;
-      fs.writeFileSync(temporaryPath, JSON.stringify(state, null, 2), 'utf8');
-      fs.renameSync(temporaryPath, resolvedPath);
+      fs.rmSync(temporaryPath, { force: true });
+      try {
+        fs.writeFileSync(temporaryPath, JSON.stringify(state, null, 2), {
+          encoding: 'utf8',
+          flag: 'wx',
+          mode: 0o600,
+        });
+        fs.renameSync(temporaryPath, resolvedPath);
+      } catch (writeError) {
+        fs.rmSync(temporaryPath, { force: true });
+        throw writeError;
+      }
       logger.info(
         `Exported persisted state to CLI --export-state: ${resolvedPath}`
       );

@@ -17,6 +17,7 @@ export type OverrideOnlySettings = {
   isNotificationQuickReplyEnabled?: boolean;
   isContextMenuEnabledOverride?: boolean | null;
   isDeveloperModeEnabledOverride?: boolean | null;
+  isAddNewServersEnabledOverride?: boolean | null;
 };
 
 export type AppActionTypeToPayloadMap = {

@@ -14,6 +14,7 @@ import { parseTelephonyLink } from '../telephony/links';
 import {
   askForServerAddition,
   warnAboutInvalidServerUrl,
+  warnAboutServerAdditionDisabled,
   warnAboutUnreachableServer,
 } from '../ui/main/dialogs';
 import { getRootWindow } from '../ui/main/rootWindow';
@@ -28,6 +29,7 @@ import {
   parseUiPreviewFlag,
   requestUiPreviewWithDialog,
 } from '../ui/main/serverView/uiPreview';
+import { selectIsAddNewServersEnabled } from '../ui/selectors';
 import { DEEP_LINKS_SERVER_FOCUSED, DEEP_LINKS_SERVER_ADDED } from './actions';
 
 export type { TelephonyLink } from '../telephony/common';
@@ -136,6 +138,11 @@ const performOnServer = async (
   if (isServerAdded) {
     dispatch({ type: DEEP_LINKS_SERVER_FOCUSED, payload: serverUrl });
     await action(serverUrl);
+    return;
+  }
+
+  if (select(selectIsAddNewServersEnabled) === false) {
+    await warnAboutServerAdditionDisabled();
     return;
   }
 

@@ -53,6 +53,7 @@ import {
 import type { ZoomChange } from '../common';
 import { formatServerTitle } from '../components/utils/formatServerTitle';
 import {
+  selectIsAddNewServersEnabled,
   selectIsContextMenuEnabled,
   selectIsDeveloperModeEnabled,
 } from '../selectors';
@@ -140,8 +141,7 @@ const nextNavigationLayoutAccelerator = (
 };
 
 const selectAddServersDeps = createStructuredSelector({
-  isAddNewServersEnabled: ({ isAddNewServersEnabled }: RootState) =>
-    isAddNewServersEnabled,
+  isAddNewServersEnabled: selectIsAddNewServersEnabled,
 });
 
 /**
@@ -699,8 +699,7 @@ const selectWindowDeps = createStructuredSelector({
   isShowWindowOnUnreadChangedEnabled: ({
     isShowWindowOnUnreadChangedEnabled,
   }: RootState) => isShowWindowOnUnreadChangedEnabled,
-  isAddNewServersEnabled: ({ isAddNewServersEnabled }: RootState) =>
-    isAddNewServersEnabled,
+  isAddNewServersEnabled: selectIsAddNewServersEnabled,
   isDeveloperModeEnabled: selectIsDeveloperModeEnabled,
   isUpdatingAllowed: ({ isUpdatingAllowed }: RootState) => isUpdatingAllowed,
   isUpdatingEnabled: ({ isUpdatingEnabled }: RootState) => isUpdatingEnabled,
@@ -1483,9 +1482,7 @@ class MenuBarService extends Service {
 
     this.listen(SERVER_CONTEXT_MENU_TRIGGERED, async (action) => {
       const servers = select(({ servers }) => servers);
-      const isAddNewServersEnabled = select(
-        ({ isAddNewServersEnabled }) => isAddNewServersEnabled
-      );
+      const isAddNewServersEnabled = select(selectIsAddNewServersEnabled);
       const menu = Menu.buildFromTemplate(
         getServerContextMenuTemplate(
           action.payload.url,

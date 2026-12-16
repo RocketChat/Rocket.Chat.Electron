@@ -165,7 +165,7 @@ type PersistableValues_4_20_0 = PersistableValues_4_19_0 & {
 
 export type PersistableValues = Omit<
   PersistableValues_4_20_0,
-  'isSideBarEnabled' | 'lastSelectedServerUrl'
+  'isSideBarEnabled' | 'lastSelectedServerUrl' | 'isAddNewServersEnabled'
 >;
 
 /** Current menu-bar default policy for Windows/Linux (auto-hide, Alt reveals). */

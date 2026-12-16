@@ -389,7 +389,8 @@
     "connectTimeout": "Tiempo de conexión agotado",
     "differentCertificate": "El certificado es diferente al anterior.\n\n {{- detail}}",
     "noValidServerFound": "No se encontró ningún servidor válido en la URL",
-    "offline": "¡Verifica tu conexión a Internet!"
+    "offline": "¡Verifica tu conexión a Internet!",
+    "addServerDisabled": "Tu administrador desactivó la adición de espacios de trabajo."
   },
   "landing": {
     "invalidUrl": "URL no válida",

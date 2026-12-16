@@ -418,7 +418,8 @@
     "connectTimeout": "Tidsavbrudd prøver å koble til",
     "differentCertificate": "Sertifikatet er forskjellig fra det forrige.\n\n {{- detail}}",
     "noValidServerFound": "Ingen gyldig server funnet på URL-en",
-    "offline": "Sjekk Internett-tilkoblingen din!"
+    "offline": "Sjekk Internett-tilkoblingen din!",
+    "addServerDisabled": "Administratoren din har slått av muligheten til å legge til arbeidsområder."
   },
   "landing": {
     "invalidUrl": "Ugyldig URL",

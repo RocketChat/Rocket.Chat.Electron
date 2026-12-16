@@ -207,7 +207,8 @@
     "connectTimeout": "連線逾時",
     "differentCertificate": "憑證與之前的不同。\n\n {{- detail}}",
     "noValidServerFound": "在這個網址找不到有效的伺服器",
-    "offline": "請檢查您的網際網路連線！"
+    "offline": "請檢查您的網際網路連線！",
+    "addServerDisabled": "管理員已關閉新增工作區的功能。"
   },
   "landing": {
     "invalidUrl": "無效的網址",

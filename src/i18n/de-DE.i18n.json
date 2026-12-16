@@ -554,7 +554,8 @@
     "connectTimeout": "Zeitüberschreitung beim Verbindungsaufbau",
     "differentCertificate": "Zertifikat unterscheidet sich vom Vorigen.\n\n {{- detail}}",
     "noValidServerFound": "Kein gültiger Server unter dieser URL gefunden",
-    "offline": "Überprüfen Sie Ihre Internetverbindung!"
+    "offline": "Überprüfen Sie Ihre Internetverbindung!",
+    "addServerDisabled": "Ihr Administrator hat das Hinzufügen von Arbeitsbereichen deaktiviert."
   },
   "landing": {
     "invalidUrl": "Ungültige url",

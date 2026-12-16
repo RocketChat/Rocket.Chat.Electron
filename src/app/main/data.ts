@@ -14,6 +14,7 @@ import {
 import { APP_SETTINGS_LOADED } from '../actions';
 import { selectPersistableValues } from '../selectors';
 import { setSaveSettingsBeforeRelaunch } from './app';
+import { getMachineOverriddenSettingsPath } from './machineSettingsPath';
 import {
   flushPersistedValues,
   getPersistedMeta,
@@ -43,11 +44,14 @@ const loadAppAsarOverriddenSettings = async (): Promise<
   Record<string, string>
 > => {
   try {
-    const filePath = path.join(
+    let filePath = path.join(
       app.getAppPath(),
       app.getAppPath().endsWith('app.asar') ? '..' : '.',
       'overridden-settings.json'
     );
+
+    filePath = getMachineOverriddenSettingsPath() ?? filePath;
+
     const content = await fs.promises.readFile(filePath, 'utf8');
     const json = JSON.parse(content);
 
@@ -257,6 +261,15 @@ export const mergePersistableValues = async (
       : mergedOverrides.isDeveloperModeEnabled === true ||
         String(mergedOverrides.isDeveloperModeEnabled).toLowerCase() === 'true';
 
+  // Admin lock: not saved with the persisted values, so removing the entry
+  // restores adding servers at the next start. Like the other admin flags, a
+  // value other than true turns adding servers off.
+  const isAddNewServersEnabledOverride =
+    mergedOverrides.isAddNewServersEnabled === undefined
+      ? null
+      : mergedOverrides.isAddNewServersEnabled === true ||
+        String(mergedOverrides.isAddNewServersEnabled).toLowerCase() === 'true';
+
   dispatch({
     type: APP_SETTINGS_LOADED,
     payload: {
@@ -266,6 +279,7 @@ export const mergePersistableValues = async (
       isNotificationQuickReplyEnabled,
       isContextMenuEnabledOverride,
       isDeveloperModeEnabledOverride,
+      isAddNewServersEnabledOverride,
     },
   });
 

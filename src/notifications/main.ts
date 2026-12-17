@@ -42,6 +42,29 @@ const MAX_ROUTING_ENTRIES = 200;
 // open ones to bound memory. The app updates and dismisses only recent ones.
 const MAX_OPEN_NOTIFICATIONS = 50;
 
+// Windows rejects a toast tag longer than 64 UTF-16 code units, and a web
+// client tag can be longer. Windows gets a stable hash of such a tag. The app
+// keeps the tag itself as the key of its own state.
+const MAX_WINDOWS_TAG_LENGTH = 64;
+
+// Maps a hashed id back to its tag. It is separate from the routing data, so a
+// card whose routing entry was evicted still reaches the handler of its tag.
+const longTagsByNativeId = new Map<string, string>();
+const MAX_LONG_TAGS = 1000;
+
+const getNativeNotificationId = (id: string): string => {
+  if (process.platform !== 'win32' || id.length <= MAX_WINDOWS_TAG_LENGTH) {
+    return id;
+  }
+  const nativeId = createHash('sha1').update(id).digest('hex');
+  longTagsByNativeId.delete(nativeId);
+  longTagsByNativeId.set(nativeId, id);
+  if (longTagsByNativeId.size > MAX_LONG_TAGS) {
+    longTagsByNativeId.delete(longTagsByNativeId.keys().next().value!);
+  }
+  return nativeId;
+};
+
 const shouldUseActivationRouting = (): boolean =>
   process.platform === 'win32' &&
   typeof Notification.handleActivation === 'function';
@@ -171,7 +194,7 @@ const getWindowsReplyToastXml = async (
   }
 
   return buildWindowsReplyToastXml({
-    id,
+    id: getNativeNotificationId(id),
     ...getContent(),
     iconPath,
     // A missing translation must not cost the notification its button.
@@ -203,7 +226,7 @@ const createNotification = async (
   const hasReply = canReply && isQuickReplyEnabled;
 
   const notification = new Notification({
-    id,
+    id: getNativeNotificationId(id),
     title,
     subtitle,
     body: body ?? '',
@@ -453,21 +476,29 @@ const handleCreateEvent = async (
 
   const id = tag || Math.random().toString(36).slice(2);
   notificationTypes.set(id, options.notificationType || 'text');
-  return createNotification(id, options, ipcMeta);
+  try {
+    return await createNotification(id, options, ipcMeta);
+  } catch (error) {
+    loggers.notifications.error('could not create notification', id, error);
+    notificationTypes.delete(id);
+    return id;
+  }
 };
 
 export const handleNotificationActivation = (
   details: Electron.ActivationArguments
 ): void => {
-  const { tag, type } = parseActivationArguments(details.arguments);
+  const { tag: nativeId, type } = parseActivationArguments(details.arguments);
 
-  if (!tag) {
+  if (!nativeId) {
     loggers.notifications.warn(
       'could not parse notification id from activation arguments',
       details.arguments
     );
     return;
   }
+
+  const tag = longTagsByNativeId.get(nativeId) ?? nativeId;
 
   // An Action Center card outlives its banner and the app-side `close()`, so a
   // reply can arrive after the routing metadata was evicted (LRU overflow, or

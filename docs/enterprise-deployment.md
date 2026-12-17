@@ -92,13 +92,14 @@ the choice of update channel. To keep users out of these features, add
 
 The app reads `overridden-settings.json` from two folders:
 
-| Platform | User data folder                             | App folder                              |
-| -------- | -------------------------------------------- | --------------------------------------- |
-| Windows  | `%APPDATA%\Rocket.Chat\`                     | `%ProgramFiles%\Rocket.Chat\resources\` |
-| macOS    | `~/Library/Application Support/Rocket.Chat/` | `Rocket.Chat.app/Contents/Resources/`   |
-| Linux    | `~/.config/Rocket.Chat/`                     | `/opt/Rocket.Chat/resources/`           |
+| Platform                   | User data folder                             | App folder                                                                                |
+| -------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Windows, all users install | `%APPDATA%\Rocket.Chat\`                     | `%ProgramFiles%\Rocket.Chat\resources\`                                                   |
+| Windows, per-user install  | `%APPDATA%\Rocket.Chat\`                     | `%LOCALAPPDATA%\Programs\Rocket.Chat\resources\`                                          |
+| macOS                      | `~/Library/Application Support/Rocket.Chat/` | `/Library/Preferences/Rocket.Chat/`, which replaces `Rocket.Chat.app/Contents/Resources/` |
+| Linux                      | `~/.config/Rocket.Chat/`                     | `/opt/Rocket.Chat/resources/`                                                             |
 
-When both files set the key, the value in the app folder wins.
+When both files set the key, the value in the app folder wins. On macOS, a file in `/Library/Preferences/Rocket.Chat/` replaces the copy in the app bundle, because each update replaces the bundle.
 
 `isDeveloperModeEnabled` is a lock:
 

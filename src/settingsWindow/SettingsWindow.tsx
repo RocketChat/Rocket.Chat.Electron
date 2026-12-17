@@ -82,16 +82,23 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
   );
 
   const isDeveloperModeEnabled = useSelector(selectIsDeveloperModeEnabled);
+  const isPerformanceSectionEnabled = useSelector(
+    ({ isPerformanceSettingsSectionEnabled }: RootState) =>
+      isPerformanceSettingsSectionEnabled
+  );
 
   // Experimental features get their own section, out of sight unless in
   // Developer Mode. Other developer-only settings live inside Advanced, which
-  // hides them itself.
+  // hides them itself. An administrator can hide the Performance section, and
+  // then neither the sidebar nor the search lists it.
   const availableSections = useMemo(
     () =>
       SETTINGS_SECTIONS.filter(
-        ({ isDeveloperOnly }) => !isDeveloperOnly || isDeveloperModeEnabled
+        (section) =>
+          (!section.isDeveloperOnly || isDeveloperModeEnabled) &&
+          (section.id !== 'performance' || isPerformanceSectionEnabled)
       ),
-    [isDeveloperModeEnabled]
+    [isDeveloperModeEnabled, isPerformanceSectionEnabled]
   );
 
   const canUpdate = useSelector(

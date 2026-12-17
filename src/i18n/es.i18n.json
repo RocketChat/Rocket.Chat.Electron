@@ -148,7 +148,7 @@
     "outlookCalendar": {
       "title": "Calendario de Outlook",
       "encryptionUnavailableTitle": "Encriptación no disponible",
-      "encryptionUnavailable": "Tu sistema operativo no admite encriptación.\nTus credenciales se guardarán en texto plano.",
+      "encryptionUnavailable": "Tu sistema operativo no admite encriptación.\nTus credenciales se guardarán solo hasta que cierres la aplicación.",
       "field_required": "Este campo es obligatorio",
       "remember_credentials": "Recordar mis credenciales",
       "cancel": "Cancelar",
@@ -259,7 +259,8 @@
       },
       "hardwareAcceleration": {
         "title": "Aceleración de hardware",
-        "description": "Habilita el uso de la aceleración de hardware cuando esté disponible. La aplicación se reiniciará al realizar cambios."
+        "description": "Usa el procesador gráfico (GPU) para dibujar la aplicación. El desplazamiento y las animaciones son más fluidos y la CPU trabaja menos. Desactive esta opción si aparecen errores visuales, ventanas en blanco o cierres inesperados.",
+        "hint": "Rocket.Chat se reinicia al cambiar este ajuste."
       },
       "resetWindowBounds": {
         "title": "Restablecer tamaños y posiciones de las ventanas",
@@ -327,7 +328,8 @@
       },
       "transparentWindow": {
         "title": "Efecto de ventana transparente",
-        "description": "Habilitar efecto nativo de vibración/transparencia para la ventana. Requiere reinicio para aplicar."
+        "description": "Muestra el material de vibrancia de macOS, de modo que el escritorio se ve a través de la ventana. Este efecto usa más potencia de GPU, incluso cuando la aplicación está inactiva.",
+        "hint": "Rocket.Chat pide reiniciarse al cambiar este ajuste."
       },
       "themeAppearance": {
         "title": "Tema",
@@ -381,15 +383,19 @@
     },
     "sections": {
       "experimental": "Experimental",
-      "uiPreview": "Vista previa de la UI web"
-    }
+      "uiPreview": "Vista previa de la UI web",
+      "performance": "Rendimiento"
+    },
+    "performanceDescription": "Estos ajustes cambian cómo Rocket.Chat dibuja sus ventanas y cuánta CPU, GPU y batería utiliza.",
+    "overriddenByAdministrator": "El administrador controla este ajuste."
   },
   "error": {
     "authNeeded": "Se necesita autenticación, prueba con <strong>{{- auth}}</strong>",
     "connectTimeout": "Tiempo de conexión agotado",
     "differentCertificate": "El certificado es diferente al anterior.\n\n {{- detail}}",
     "noValidServerFound": "No se encontró ningún servidor válido en la URL",
-    "offline": "¡Verifica tu conexión a Internet!"
+    "offline": "¡Verifica tu conexión a Internet!",
+    "addServerDisabled": "Tu administrador desactivó la adición de espacios de trabajo."
   },
   "landing": {
     "invalidUrl": "URL no válida",

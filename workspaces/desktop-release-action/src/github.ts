@@ -110,12 +110,20 @@ export const getSnapshotRelease = async (commitSha: string) => {
 };
 
 export const getTaggedRelease = async (version: SemVer, commitSha: string) => {
-  const body = await getChangelog();
   const isPrerelease = version.prerelease.length > 0;
 
   const release = await findRelease(
     (release: Release) => release.tag_name === version.version
   );
+
+  // A job that finishes after a human published the release must not turn it
+  // back into a draft or change its notes.
+  if (release && !release.draft) {
+    core.warning(
+      `release ${version.version} is already published; keeping its state and notes, and uploading only missing assets`
+    );
+    return release;
+  }
 
   if (release) {
     return (
@@ -126,7 +134,8 @@ export const getTaggedRelease = async (version: SemVer, commitSha: string) => {
           release_id: release.id,
           draft: true,
           prerelease: isPrerelease,
-          body,
+          // Keep notes that the prepare job or a human already wrote.
+          ...(release.body ? {} : { body: await getChangelog() }),
           tag_name: version.version,
           target_commitish: commitSha,
         }
@@ -140,7 +149,7 @@ export const getTaggedRelease = async (version: SemVer, commitSha: string) => {
       draft: true,
       prerelease: isPrerelease,
       name: version.version,
-      body,
+      body: await getChangelog(),
       tag_name: version.version,
       target_commitish: commitSha,
     })
@@ -212,13 +221,19 @@ export const forceCleanOldAssets = async (
 };
 
 export const overrideAsset = async (
-  release: Pick<Release, 'upload_url'>,
+  release: Pick<Release, 'upload_url' | 'draft'>,
   assets: Pick<ReleaseAsset, 'id' | 'name'>[],
   name: string,
   size: number,
   data: Buffer
 ) => {
   const asset = assets.find((asset) => asset.name === name);
+
+  // Users already download the assets of a published release.
+  if (asset && !release.draft) {
+    core.info(`keeping existing asset ${name} of the published release`);
+    return false;
+  }
 
   if (asset) {
     core.info(`deleting existing asset ${name}`);
@@ -243,4 +258,5 @@ export const overrideAsset = async (
     label: name,
     data,
   });
+  return true;
 };

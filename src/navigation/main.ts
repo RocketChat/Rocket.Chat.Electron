@@ -180,10 +180,16 @@ export const setupNavigation = async (): Promise<void> => {
       event,
       _webContents,
       authenticationResponseDetails,
-      _authInfo,
+      authInfo,
       callback
     ) => {
       event.preventDefault();
+
+      // A proxy never receives the credentials of a server, even on the same origin.
+      if (authInfo.isProxy) {
+        callback();
+        return;
+      }
 
       const servers = select(({ servers }) => servers);
 

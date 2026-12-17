@@ -5,8 +5,8 @@ import { servers } from '../../reducers';
 const url = 'https://open.rocket.chat/';
 
 describe('servers reducer — WEBVIEW_USER_PRESENCE_CHANGED', () => {
-  it('upserts presence fields into a new server by url', () => {
-    const newState = servers([], {
+  it('updates presence fields of an existing server by url', () => {
+    const newState = servers([{ url }], {
       type: WEBVIEW_USER_PRESENCE_CHANGED,
       payload: {
         url,

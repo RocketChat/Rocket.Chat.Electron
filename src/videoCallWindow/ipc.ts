@@ -38,6 +38,7 @@ import {
   setupServerViewDisplayMedia,
 } from '../screenSharing/serverViewScreenSharing';
 import type { MediaCaptureState } from '../servers/common';
+import { withoutUrlSecrets } from '../servers/withoutUrlSecrets';
 import { select, dispatch, dispatchLocal } from '../store';
 import {
   VIDEO_CALL_WINDOW_STATE_CHANGED,
@@ -1122,7 +1123,7 @@ const openVideoCallWindow = async (
         console.error('Video call window failed to load:', {
           errorCode,
           errorDescription,
-          validatedURL,
+          validatedURL: withoutUrlSecrets(validatedURL),
           isMainFrame,
         });
 

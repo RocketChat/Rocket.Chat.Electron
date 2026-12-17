@@ -49,8 +49,6 @@ const selectPersistableValuesA = createStructuredSelector({
 });
 
 const selectPersistableValuesB = createStructuredSelector({
-  isAddNewServersEnabled: ({ isAddNewServersEnabled }: RootState) =>
-    isAddNewServersEnabled,
   isDeveloperModeEnabled: ({ isDeveloperModeEnabled }: RootState) =>
     isDeveloperModeEnabled,
   hasHideOnTrayNotificationShown: ({

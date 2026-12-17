@@ -158,7 +158,7 @@
     "outlookCalendar": {
       "title": "Outlook-kalender",
       "encryptionUnavailableTitle": "Kryptering är inte tillgänglig",
-      "encryptionUnavailable": "Ditt operativsystem stöder inte kryptering.\nDina inloggningsuppgifter lagras i klartext.",
+      "encryptionUnavailable": "Ditt operativsystem stöder inte kryptering.\nDina inloggningsuppgifter sparas bara tills du avslutar appen.",
       "field_required": "Detta fält är obligatoriskt",
       "remember_credentials": "Kom ihåg mina inloggningsuppgifter",
       "cancel": " Avbryt",
@@ -274,7 +274,8 @@
       },
       "hardwareAcceleration": {
         "title": "Hårdvaruacceleration",
-        "description": "Aktiverar användning av hårdvaruacceleration när sådan finns tillgänglig. Programmet laddas om vid ändring."
+        "description": "Använder grafikprocessorn (GPU) för att rita appen. Rullning och animationer blir jämnare och processorn får mindre att göra. Stäng av den om du ser grafikfel, tomma fönster eller krascher.",
+        "hint": "Rocket.Chat startas om när du ändrar den här inställningen."
       },
       "resetWindowBounds": {
         "title": "Återställ fönsterstorlekar och -positioner",
@@ -342,7 +343,8 @@
       },
       "transparentWindow": {
         "title": "Transparent fönstereffekt",
-        "description": "Aktivera inbyggd vibrans/transparenseffekt för fönstret. Kräver omstart för att tillämpas."
+        "description": "Visar vibrancy-materialet i macOS så att skrivbordet syns genom appfönstret. Effekten använder mer GPU-kraft, även när appen är inaktiv.",
+        "hint": "Rocket.Chat ber om en omstart när du ändrar den här inställningen."
       },
       "themeAppearance": {
         "title": "Tema",
@@ -396,15 +398,19 @@
     },
     "sections": {
       "experimental": "Experimentellt",
-      "uiPreview": "Förhandsvisning av webbgränssnitt"
-    }
+      "uiPreview": "Förhandsvisning av webbgränssnitt",
+      "performance": "Prestanda"
+    },
+    "performanceDescription": "De här inställningarna ändrar hur Rocket.Chat ritar sina fönster och hur mycket processor-, GPU- och batterikraft appen använder.",
+    "overriddenByAdministrator": "Den här inställningen styrs av din administratör."
   },
   "error": {
     "authNeeded": "Autentisering krävs, försök <strong>{{- auth}}</strong>",
     "connectTimeout": "Timeout vid anslutningsförsök",
     "differentCertificate": "Certifikatet skiljer sig från det tidigare.\n\n {{- detail}}",
     "noValidServerFound": "Ingen giltig server hittades på URL:en",
-    "offline": "Kontrollera din Internetanslutning!"
+    "offline": "Kontrollera din Internetanslutning!",
+    "addServerDisabled": "Din administratör har stängt av möjligheten att lägga till arbetsytor."
   },
   "landing": {
     "invalidUrl": "Ogiltig webbadress",
@@ -585,7 +591,12 @@
       "failed": "Misslyckades",
       "dismiss": "Stäng"
     },
-    "uiPreview": "Förhandsvisning av gränssnitt: {{- label}}"
+    "uiPreview": "Förhandsvisning av gränssnitt: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Återställ"
+    }
   },
   "touchBar": {
     "formatting": "Formatering",

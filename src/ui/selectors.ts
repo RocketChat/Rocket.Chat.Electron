@@ -35,6 +35,12 @@ export const selectIsContextMenuEnabled = ({
   isContextMenuEnabledOverride,
 }: RootState): boolean => isContextMenuEnabledOverride ?? isContextMenuEnabled;
 
+// An admin value from overridden-settings.json turns adding servers off. Only
+// the admin can set it, so a missing value allows adding.
+export const selectIsAddNewServersEnabled = ({
+  isAddNewServersEnabledOverride,
+}: RootState): boolean => isAddNewServersEnabledOverride !== false;
+
 // An admin value from overridden-settings.json wins over the user's choice.
 export const selectIsDeveloperModeEnabled = ({
   isDeveloperModeEnabled,
@@ -141,3 +147,10 @@ export const selectActiveServerPresence = createSelector(
     };
   }
 );
+
+// Undefined until the active workspace reports its zoom level.
+export const selectCurrentZoomLevel = ({
+  currentView,
+  zoomLevels,
+}: RootState): number | undefined =>
+  typeof currentView === 'object' ? zoomLevels[currentView.url] : undefined;

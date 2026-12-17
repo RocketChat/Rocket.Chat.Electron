@@ -179,7 +179,7 @@
     "outlookCalendar": {
       "title": "Outlook Calendar",
       "encryptionUnavailableTitle": "Encryption unavailable",
-      "encryptionUnavailable": "Your operational system don't support encryption.\nYour credentials will be stored in plain text.",
+      "encryptionUnavailable": "Your operational system don't support encryption.\nYour credentials will be kept only until you quit the app.",
       "field_required": "This field is required",
       "remember_credentials": "Remember my credentials",
       "cancel": " Cancel",
@@ -346,6 +346,7 @@
       "logging": "Logging",
       "telephony": "Telephony",
       "videoCalls": "Video calls",
+      "performance": "Performance",
       "advanced": "Advanced",
       "experimental": "Experimental",
       "uiPreview": "Web UI preview"
@@ -374,8 +375,8 @@
       },
       "hardwareAcceleration": {
         "title": "Hardware acceleration",
-        "description": "Improves visual rendering and performance. Disable if you experience visual glitches or instability.",
-        "hint": "Reloads app on change."
+        "description": "Uses the graphics processor (GPU) to draw the app. Scrolling and animations are smoother, and the CPU does less work. Turn it off if you see visual glitches, blank windows or crashes.",
+        "hint": "Rocket.Chat restarts when you change this setting."
       },
       "resetWindowBounds": {
         "title": "Reset window sizes and positions",
@@ -473,7 +474,8 @@
       },
       "transparentWindow": {
         "title": "Transparent window effect",
-        "description": "Enable native vibrancy on app windows. On macOS, changing this setting requires restarting the app to update the main window."
+        "description": "Shows the macOS vibrancy material, so the desktop shows through the app window. This effect uses more GPU power, also when the app is idle.",
+        "hint": "Rocket.Chat asks to restart when you change this setting."
       },
       "themeAppearance": {
         "title": "Theme",
@@ -547,14 +549,17 @@
     },
     "appearance": "Appearance",
     "search": "Search settings",
-    "noResults": "No matching settings"
+    "noResults": "No matching settings",
+    "performanceDescription": "These settings change how Rocket.Chat draws its windows, and how much CPU, GPU and battery power it uses.",
+    "overriddenByAdministrator": "Your administrator controls this setting."
   },
   "error": {
     "authNeeded": "Auth needed, try <strong>{{- auth}}</strong>",
     "connectTimeout": "Timeout trying to connect",
     "differentCertificate": "Certificate is different from previous one.\n\n {{- detail}}",
     "noValidServerFound": "No valid server found at the URL",
-    "offline": "Check your Internet connection!"
+    "offline": "Check your Internet connection!",
+    "addServerDisabled": "Your administrator turned off adding workspaces."
   },
   "landing": {
     "invalidUrl": "Invalid url",
@@ -748,7 +753,12 @@
       "failed": "Failed",
       "dismiss": "Dismiss"
     },
-    "uiPreview": "UI preview: {{- label}}"
+    "uiPreview": "UI preview: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Reset"
+    }
   },
   "touchBar": {
     "formatting": "Formatting",

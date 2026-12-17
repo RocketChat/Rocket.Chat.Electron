@@ -9,6 +9,7 @@ import type {
 import type {
   NavigationLayout,
   RootWindowIcon,
+  ZoomChange,
   UiPreviewHistoryEntry,
   WindowState,
 } from './common';
@@ -89,6 +90,8 @@ export const WEBVIEW_GIT_COMMIT_HASH_CHANGED =
 export const WEBVIEW_GIT_COMMIT_HASH_CHECK = 'webview/git-commit-hash-check';
 export const WEBVIEW_TITLE_CHANGED = 'webview/title-changed';
 export const WEBVIEW_PAGE_TITLE_CHANGED = 'webview/page-title-changed';
+export const WEBVIEW_ZOOM_LEVEL_CHANGED = 'webview/zoom-level-changed';
+export const ZOOM_POPOVER_BUTTON_CLICKED = 'zoom-popover/button-clicked';
 export const WEBVIEW_UNREAD_CHANGED = 'webview/unread-changed';
 export const WEBVIEW_USER_LOGGED_IN = 'webview/user-loggedin';
 export const WEBVIEW_USER_ROLES_CHANGED = 'webview/user-roles-changed';
@@ -293,6 +296,8 @@ export type UiActionTypeToPayloadMap = {
     url: Server['url'];
     pageTitle: Server['pageTitle'];
   };
+  [WEBVIEW_ZOOM_LEVEL_CHANGED]: { url: Server['url']; zoomLevel: number };
+  [ZOOM_POPOVER_BUTTON_CLICKED]: ZoomChange;
   [WEBVIEW_UNREAD_CHANGED]: { url: Server['url']; badge: Server['badge'] };
   [WEBVIEW_USER_LOGGED_IN]: {
     url: Server['url'];

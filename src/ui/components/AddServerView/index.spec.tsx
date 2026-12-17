@@ -189,4 +189,18 @@ describe('AddServerView', () => {
       expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     });
   });
+
+  describe('when adding servers is off', () => {
+    const disabledState = {
+      ...visibleState,
+      isAddNewServersEnabledOverride: false,
+    } as any;
+
+    it('shows the policy message instead of the form', () => {
+      renderWithStore(<AddServerView />, { preloadedState: disabledState });
+
+      expect(screen.getByText('error.addServerDisabled')).toBeInTheDocument();
+      expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    });
+  });
 });

@@ -130,6 +130,10 @@ const listOf = (people: Person[]) =>
  * It only looks the room up: opening a new direct message is a membership action that
  * the user approves on its own card.
  */
+/** The person as the agent gave them: no spaces around, no leading @. */
+export const personOf = (value: unknown) =>
+  typeof value === 'string' ? value.trim().replace(/^@/, '') : '';
+
 export const directMessageRoomOf = async (
   credentials: WorkspaceCredentials,
   person: string,
@@ -137,45 +141,59 @@ export const directMessageRoomOf = async (
   exact: boolean,
   fetchImpl: typeof fetch = fetch
 ) => {
-  // A direct message's room ID is the two user IDs, sorted and joined; with oneself, one ID.
-  const roomOf = ({ _id }: Person) =>
-    [...new Set([credentials.userId, _id])].sort().join('');
-  // The workspace lists the people the user has direct messages with first.
-  const { items = [] } = await rest<{ items?: Person[] }>(
+  // The username first: the search returns at most 10 people, and can leave it out.
+  const byUsername = await rest<{ user?: Person }>(
     credentials,
-    'users.autocomplete',
-    { query: { selector: JSON.stringify({ term: person }) } },
+    'users.info',
+    { query: { username: person } },
     fetchImpl
+  ).then(
+    ({ user }) => user,
+    (error: { status?: number }) => {
+      if (error.status === 400 || error.status === 404) return undefined;
+      throw error;
+    }
   );
-  const same = (value?: string) =>
-    value?.toLowerCase() === person.toLowerCase();
-  const byUsername = items.find(({ username }) => same(username));
   if (exact && !byUsername) {
     throw new Error(
       `No user has the username "${person}". Give the exact username, or propose the message with propose_message.`
     );
   }
-  const candidates = byUsername ? [byUsername] : items;
+  // The workspace lists the people the user has direct messages with first.
+  const candidates = byUsername
+    ? [byUsername]
+    : (
+        await rest<{ items?: Person[] }>(
+          credentials,
+          'users.autocomplete',
+          { query: { selector: JSON.stringify({ term: person }) } },
+          fetchImpl
+        )
+      ).items ?? [];
   if (!candidates.length) {
     throw new Error(
       `No one in this workspace matches "${person}". Ask the user who they mean.`
     );
   }
-  // A failed check fails the call: counting it as "no direct messages" could leave a wrong person alone.
-  const known = (
-    await Promise.all(
-      candidates.map(async (item) =>
-        (await subscriptionOf(credentials, roomOf(item), fetchImpl))
-          ? item
-          : null
-      )
-    )
-  ).filter((item): item is Person => !!item);
+  // A direct message with one person carries their username as its name. Its room ID
+  // is random on new workspaces, so it cannot come from the two user IDs.
+  const { update = [] } = await rest<{ update?: Subscription[] }>(
+    credentials,
+    'subscriptions.get',
+    {},
+    fetchImpl
+  );
+  const rooms = new Map(
+    update.filter(({ t }) => t === 'd').map(({ name, rid }) => [name, rid])
+  );
+  const known = candidates.filter(({ username }) => rooms.has(username));
   if (!known.length) {
     throw new Error(
       `The user has no direct messages with anyone who matches "${person}": ${listOf(candidates)}. Ask the user to open one first.`
     );
   }
+  const same = (value?: string) =>
+    value?.toLowerCase() === person.toLowerCase();
   const byName = known.filter(({ name }) => same(name));
   const pool = byName.length ? byName : known;
   if (pool.length > 1) {
@@ -183,7 +201,7 @@ export const directMessageRoomOf = async (
       `More than one person matches "${person}": ${listOf(pool)}. Ask the user which one they mean.`
     );
   }
-  return roomOf(pool[0]);
+  return rooms.get(pool[0].username) as string;
 };
 
 const linkOf = (
@@ -397,10 +415,7 @@ export const createMessageTools = ({
     }
     const roomId =
       typeof args.roomId === 'string' && args.roomId ? args.roomId : undefined;
-    const person =
-      typeof args.person === 'string'
-        ? args.person.trim().replace(/^@/, '')
-        : '';
+    const person = personOf(args.person);
     if (!roomId === !person) {
       throw new Error(
         roomId

@@ -440,19 +440,29 @@ describe('createMessageTools', () => {
   });
 
   describe('to a person', () => {
-    // The user U has direct messages with Douglas G. and Douglas F., not with Douglas N.
+    // The user has direct messages with Douglas G. and Douglas F., not with Douglas N.
+    // Their room IDs are random, as new workspaces make them.
     const people = [
       { _id: 'G', username: 'douglas.gubert', name: 'Douglas Gubert' },
       { _id: 'F', username: 'douglas.fabris', name: 'Douglas Fabris' },
       { _id: 'N', username: 'douglas.new', name: 'Douglas New' },
     ];
-    const dms: Record<string, string> = {
-      GU: 'douglas.gubert',
-      FU: 'douglas.fabris',
-    };
-    const directory = () =>
+    const dms = [
+      { rid: 'rG', t: 'd', name: 'douglas.gubert', fname: 'Douglas Gubert' },
+      { rid: 'rF', t: 'd', name: 'douglas.fabris', fname: 'Douglas Fabris' },
+      { rid: 'rGroup', t: 'd', name: 'douglas.new, x', fname: 'Group' },
+    ];
+    const directory = (routes: Record<string, Route> = {}) =>
       workspace({
         'chat.sendMessage': () => json({ success: true }),
+        'users.info': (url) => {
+          const user = people.find(
+            ({ username }) => username === url.searchParams.get('username')
+          );
+          return user
+            ? json({ user })
+            : json({ success: false, error: 'User not found' }, 400);
+        },
         'users.autocomplete': (url) => {
           const { term } = JSON.parse(url.searchParams.get('selector') ?? '{}');
           return json({
@@ -461,17 +471,17 @@ describe('createMessageTools', () => {
             ),
           });
         },
-        'subscriptions.getOne': (url) => {
-          const rid = url.searchParams.get('roomId') ?? '';
-          return json({
-            subscription: dms[rid]
-              ? { rid, t: 'd', name: dms[rid], fname: dms[rid] }
-              : null,
-          });
-        },
+        'subscriptions.get': () => json({ update: dms }),
+        'subscriptions.getOne': (url) =>
+          json({
+            subscription:
+              dms.find(({ rid }) => rid === url.searchParams.get('roomId')) ??
+              null,
+          }),
+        ...routes,
       });
-    const propose = (person: string) => {
-      const { fetchImpl, calls } = directory();
+    const propose = (person: string, routes?: Record<string, Route>) => {
+      const { fetchImpl, calls } = directory(routes);
       const { local, recorded } = tools(fetchImpl);
       return {
         calls,
@@ -481,23 +491,23 @@ describe('createMessageTools', () => {
     };
 
     it.each([
-      ['@douglas.fabris', 'FU'],
-      ['douglas gubert', 'GU'],
-    ])(
-      'writes in the direct message with them, found by username or by a full name: %s',
-      async (person, rid) => {
-        const { done, recorded, calls } = propose(person);
-        await done;
-        expect(recorded[0].rid).toBe(rid);
-        // Finding the person writes nothing: a new direct message needs its own approval.
-        expect(calls.every(({ init }) => init.method === undefined)).toBe(true);
-      }
-    );
-
-    it('takes the only match the user has direct messages with', async () => {
-      const { done, recorded } = propose('gubert');
+      ['@douglas.fabris', 'rF'],
+      ['douglas gubert', 'rG'],
+      ['gubert', 'rG'],
+    ])('writes in the direct message with %s', async (person, rid) => {
+      const { done, recorded, calls } = propose(person);
       await done;
-      expect(recorded[0].rid).toBe('GU');
+      expect(recorded[0].rid).toBe(rid);
+      // Finding the person writes nothing: a new direct message needs its own approval.
+      expect(calls.every(({ init }) => init.method === undefined)).toBe(true);
+    });
+
+    it('finds a username that the search leaves out', async () => {
+      const { done, recorded } = propose('douglas.fabris', {
+        'users.autocomplete': () => json({ items: [] }),
+      });
+      await done;
+      expect(recorded[0].rid).toBe('rF');
     });
 
     it('lists the people when the name is not clear, and picks none', async () => {
@@ -508,21 +518,11 @@ describe('createMessageTools', () => {
       expect(recorded).toEqual([]);
     });
 
-    it('fails, and picks no one, when a check of a direct message fails', async () => {
-      const { fetchImpl } = workspace({
-        'users.autocomplete': () => json({ items: people.slice(0, 2) }),
-        'subscriptions.getOne': (url) =>
-          url.searchParams.get('roomId') === 'GU'
-            ? json({ success: false }, 500)
-            : json({
-                subscription: { rid: 'FU', t: 'd', name: 'douglas.fabris' },
-              }),
+    it('fails, and picks no one, when the direct messages cannot be read', async () => {
+      const { done, recorded } = propose('Douglas', {
+        'subscriptions.get': () => json({ success: false }, 500),
       });
-      const { local, recorded } = tools(fetchImpl);
-
-      await expect(
-        local.call('propose_message', { person: 'Douglas', text: 'Hi' })
-      ).rejects.toThrow();
+      await expect(done).rejects.toThrow();
       expect(recorded).toEqual([]);
     });
 
@@ -537,7 +537,7 @@ describe('createMessageTools', () => {
         person: 'douglas.gubert',
         text: 'Hi',
       });
-      expect(recorded.map(({ rid }) => rid)).toEqual(['GU']);
+      expect(recorded.map(({ rid }) => rid)).toEqual(['rG']);
     });
 
     it('refuses a person with no direct messages yet, and a name nobody has', async () => {
@@ -552,7 +552,6 @@ describe('createMessageTools', () => {
       );
     });
   });
-
   it('refuses to send or save a draft when its switch is off at the call', async () => {
     const { fetchImpl, calls } = room();
     const { local, settings } = tools(fetchImpl, { draft: true, send: true });

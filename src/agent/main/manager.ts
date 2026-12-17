@@ -73,6 +73,7 @@ import type { DraftView } from './messages';
 import {
   createMessageTools,
   newMessageId,
+  personOf,
   resolveDestination,
   roomNameOf,
   saveDraft,
@@ -193,9 +194,7 @@ export const sendQuestionOf = (
   return {
     ...(typeof args.text === 'string' && { text: args.text }),
     ...(typeof args.roomId === 'string' && { roomId: args.roomId }),
-    ...(typeof args.person === 'string' && {
-      person: args.person.trim().replace(/^@/, ''),
-    }),
+    ...(typeof args.person === 'string' && { person: personOf(args.person) }),
   };
 };
 

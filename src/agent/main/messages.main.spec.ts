@@ -502,6 +502,16 @@ describe('createMessageTools', () => {
       expect(calls.every(({ init }) => init.method === undefined)).toBe(true);
     });
 
+    it('takes the person from `username` too, as agents often write it', async () => {
+      const { fetchImpl } = directory();
+      const { local, recorded } = tools(fetchImpl);
+      await local.call('propose_message', {
+        username: 'douglas.gubert',
+        text: 'Hi',
+      });
+      expect(recorded[0].rid).toBe('rG');
+    });
+
     it('finds a username that the search leaves out', async () => {
       const { done, recorded } = propose('douglas.fabris', {
         'users.autocomplete': () => json({ items: [] }),

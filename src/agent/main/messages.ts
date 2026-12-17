@@ -123,9 +123,14 @@ const listOf = (people: Person[]) =>
     .map(({ username, name }) => `@${username}${name ? ` (${name})` : ''}`)
     .join(', ');
 
-/** The person as the agent gave them: no spaces around, no leading @. */
-export const personOf = (value: unknown) =>
-  typeof value === 'string' ? value.trim().replace(/^@/, '') : '';
+/**
+ * The person as the agent gave them: no spaces around, no leading @. Agents often write
+ * `username` for the field, so it counts as `person`.
+ */
+export const personOf = ({ person, username }: Record<string, unknown>) => {
+  const value = person ?? username;
+  return typeof value === 'string' ? value.trim().replace(/^@/, '') : '';
+};
 
 /**
  * The room ID of the user's direct messages with the person the user means, found by
@@ -417,7 +422,7 @@ export const createMessageTools = ({
     }
     const roomId =
       typeof args.roomId === 'string' && args.roomId ? args.roomId : undefined;
-    const person = personOf(args.person);
+    const person = personOf(args);
     if (!roomId === !person) {
       throw new Error(
         roomId

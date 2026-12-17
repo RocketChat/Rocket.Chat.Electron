@@ -194,7 +194,7 @@ export const sendQuestionOf = (
   return {
     ...(typeof args.text === 'string' && { text: args.text }),
     ...(typeof args.roomId === 'string' && { roomId: args.roomId }),
-    ...(typeof args.person === 'string' && { person: personOf(args.person) }),
+    ...(personOf(args) && { person: personOf(args) }),
   };
 };
 

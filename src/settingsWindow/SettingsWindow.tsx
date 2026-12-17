@@ -160,6 +160,9 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
           id: section.id,
           label,
           icon: section.icon,
+          ...(section.isExperimental && {
+            tag: t('settings.sections.experimental'),
+          }),
           matches,
           isVisible: !query || fuzzyMatch(query, label) || matches.length > 0,
         };

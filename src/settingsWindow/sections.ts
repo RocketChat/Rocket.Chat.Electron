@@ -79,6 +79,8 @@ export type SettingsSectionDefinition = {
   settingAvailability?: Partial<Record<string, SettingAvailability>>;
   /** Listed only in Developer Mode, so its settings stay out of search too. */
   isDeveloperOnly?: boolean;
+  /** Carries an "Experimental" tag in the section list. */
+  isExperimental?: boolean;
   Component: ComponentType<SettingsSectionProps>;
 };
 
@@ -172,6 +174,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     icon: 'mic',
     labelKey: 'settings.dictation',
     settingKeys: ['settings.options.dictation'],
+    isExperimental: true,
     Component: DictationSection,
   },
   {
@@ -193,6 +196,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       'settings.options.agentCodeFolders',
     ],
     isDeveloperOnly: true,
+    isExperimental: true,
     Component: AgentSection,
   },
   {

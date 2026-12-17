@@ -38,6 +38,7 @@ import { dialogs } from '../ui/reducers/dialogs';
 import { e2ePdfPreviewSizeLimit } from '../ui/reducers/e2ePdfPreviewSizeLimit';
 import { hasHideOnTrayNotificationShown } from '../ui/reducers/hasHideOnTrayNotificationShown';
 import { isAddNewServersEnabledOverride } from '../ui/reducers/isAddNewServersEnabledOverride';
+import { isAnimatedImagesEnabled } from '../ui/reducers/isAnimatedImagesEnabled';
 import { isContextMenuEnabled } from '../ui/reducers/isContextMenuEnabled';
 import { isContextMenuEnabledOverride } from '../ui/reducers/isContextMenuEnabledOverride';
 import { isDebugLoggingEnabled } from '../ui/reducers/isDebugLoggingEnabled';
@@ -150,6 +151,7 @@ const combinedReducer = combineReducers({
   isReportEnabled,
   isFlashFrameEnabled,
   isDownloadsPercentageEnabled,
+  isAnimatedImagesEnabled,
   isHardwareAccelerationEnabled,
   isInternalVideoChatWindowEnabled,
   isAddNewServersEnabledOverride,

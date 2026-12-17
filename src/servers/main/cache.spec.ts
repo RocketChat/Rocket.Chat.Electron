@@ -13,6 +13,7 @@ import {
   getServerUrlByWebContentsId,
   getWebContentsByServerUrl,
 } from '../../ui/main/serverView';
+import { suspendImageAnimationViewers } from '../../ui/main/serverView/imageAnimation';
 import {
   handleClearCacheDialog,
   handleUserLoggedOutDataClearing,
@@ -31,6 +32,10 @@ jest.mock('../../store', () => ({
 jest.mock('../../ui/main/serverView', () => ({
   getWebContentsByServerUrl: jest.fn(),
   getServerUrlByWebContentsId: jest.fn(),
+}));
+
+jest.mock('../../ui/main/serverView/imageAnimation', () => ({
+  suspendImageAnimationViewers: jest.fn(() => () => undefined),
 }));
 
 describe('servers/cache handleUserLoggedOutDataClearing', () => {
@@ -77,6 +82,15 @@ describe('servers/cache handleUserLoggedOutDataClearing', () => {
     await dispatchUserLoggedIn(false);
 
     expect(mockGetWebContentsByServerUrl).toHaveBeenCalledWith(url);
+    expect(suspendImageAnimationViewers).toHaveBeenCalledWith(
+      mockWebContents.session
+    );
+    expect(
+      (suspendImageAnimationViewers as jest.Mock).mock.invocationCallOrder[0]
+    ).toBeLessThan(
+      (mockWebContents.session.clearCache as jest.Mock).mock
+        .invocationCallOrder[0]
+    );
     expect(mockWebContents.session.clearCache).toHaveBeenCalled();
     expect(mockWebContents.session.clearStorageData).toHaveBeenCalledWith();
     expect(mockWebContents.reloadIgnoringCache).toHaveBeenCalled();

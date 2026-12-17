@@ -10,6 +10,7 @@ import {
   getServerUrlByWebContentsId,
   getWebContentsByServerUrl,
 } from '../ui/main/serverView';
+import { suspendImageAnimationViewers } from '../ui/main/serverView/imageAnimation';
 import { decodeUrlUserInfo, getServerLoadUrl } from './common';
 import type { Server } from './common';
 import { reloadAfterStorageWipe } from './reloadAfterStorageWipe';
@@ -36,9 +37,14 @@ export const clearWebviewStorageDeletingLoginData = async (
   guestWebContents: WebContents
 ) => {
   if (!guestWebContents) return;
-  await guestWebContents.session.clearCache();
-  await guestWebContents.session.clearStorageData();
-  reloadAfterStorageWipe(guestWebContents);
+  const resume = suspendImageAnimationViewers(guestWebContents.session);
+  try {
+    await guestWebContents.session.clearCache();
+    await guestWebContents.session.clearStorageData();
+    reloadAfterStorageWipe(guestWebContents);
+  } finally {
+    resume();
+  }
 };
 
 const SERVER_LOGOUT_TIMEOUT_MS = 3000;

@@ -224,7 +224,7 @@ describe('SettingsWindow tabpanel', () => {
   });
 
   it('tags an experimental section in the list', async () => {
-    renderWithStore(<SettingsWindow />);
+    renderWithStore(<SettingsWindow paletteTheme='light' />);
 
     const tab = await screen.findByRole('tab', { name: /settings.advanced/ });
     expect(

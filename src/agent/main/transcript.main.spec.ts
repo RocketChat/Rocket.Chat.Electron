@@ -328,8 +328,8 @@ describe('buildPrompt', () => {
       {
         text: 'Calls with @zoe, and mine with @me',
         mentions: [
-          { kind: 'user', id: 'b2', username: 'zoe' },
-          { kind: 'user', id: 'a1', username: 'me' },
+          { kind: 'user', id: 'b2', username: 'zoe', roomId: 'rZoe' },
+          { kind: 'user', id: 'a1', username: 'me', roomId: 'rMe' },
         ],
       },
       {
@@ -345,7 +345,7 @@ describe('buildPrompt', () => {
         'Calls with @zoe, and mine with @me',
         '',
         'Mentions:',
-        '- @zoe: the user zoe, user ID b2, your direct messages with them: https://chat.example.com/direct/a1b2',
+        '- @zoe: the user zoe, user ID b2, your direct messages with them: https://chat.example.com/direct/rZoe',
         '- @me: the user me, user ID a1',
       ].join('\n'),
     });

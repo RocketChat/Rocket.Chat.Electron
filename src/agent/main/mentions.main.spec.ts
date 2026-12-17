@@ -87,6 +87,23 @@ describe('searchMentions', () => {
       ],
     });
 
+  it('gives a person the room ID of the direct messages with them', async () => {
+    const { fetchImpl } = fetchFor({
+      'spotlight': () =>
+        json({ users: [{ _id: 'u9', username: 'jean', name: 'Jean' }] }),
+      'subscriptions.get': subscriptions,
+    });
+
+    await expect(
+      searchMentions({
+        credentials: credentialsOf('dm'),
+        kind: 'user',
+        term: 'je',
+        fetchImpl,
+      })
+    ).resolves.toMatchObject([{ username: 'jean', roomId: 'd1' }]);
+  });
+
   it('lists joined rooms by last visit, then other public rooms, without DMs or repeats', async () => {
     const { fetchImpl, calls } = fetchFor({
       'subscriptions.get': subscriptions,

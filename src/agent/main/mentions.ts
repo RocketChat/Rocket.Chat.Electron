@@ -71,10 +71,16 @@ const getJson = (
   fetchImpl: typeof fetch
 ) => restJson<unknown>(credentials, route, { query }, fetchImpl);
 
+type JoinedRooms = {
+  rooms: RoomMention[];
+  /** The room ID of the direct messages with each person, by their username. */
+  directMessages: Map<string, string>;
+};
+
 const loadJoinedRooms = async (
   credentials: Credentials,
   fetchImpl: typeof fetch
-): Promise<RoomMention[]> => {
+): Promise<JoinedRooms> => {
   const [{ update = [] }, { teams = [] }] = await Promise.all([
     getJson(credentials, 'subscriptions.get', {}, fetchImpl) as Promise<{
       update?: Subscription[];
@@ -94,22 +100,30 @@ const loadJoinedRooms = async (
   const teamRooms = new Set(teams.map(({ roomId }) => roomId));
   const lastSeen = (subscription: Subscription) =>
     Date.parse(subscription.ls ?? '') || 0;
-  return update
-    .filter(({ name, t }) => name && isRoomType(t))
-    .sort((a, b) => lastSeen(b) - lastSeen(a))
-    .map(({ rid, t, name, fname }) => ({
-      kind: 'room' as const,
-      id: rid,
-      name: name as string,
-      fname,
-      type: t as 'c' | 'p',
-      team: teamRooms.has(rid),
-    }));
+  return {
+    rooms: update
+      .filter(({ name, t }) => name && isRoomType(t))
+      .sort((a, b) => lastSeen(b) - lastSeen(a))
+      .map(({ rid, t, name, fname }) => ({
+        kind: 'room' as const,
+        id: rid,
+        name: name as string,
+        fname,
+        type: t as 'c' | 'p',
+        team: teamRooms.has(rid),
+      })),
+    // A direct message with one person carries their username as its name; its ID can be random.
+    directMessages: new Map(
+      update.flatMap(({ t, name, rid }) =>
+        t === 'd' && name && !name.includes(',') ? [[name, rid] as const] : []
+      )
+    ),
+  };
 };
 
 const joinedRooms = new Map<
   string,
-  { loadedAt: number; rooms: Promise<RoomMention[]> }
+  { loadedAt: number; rooms: Promise<JoinedRooms> }
 >();
 
 /** The rooms the user joined, the most recently opened first, as the workspace's composer lists them. */
@@ -147,13 +161,19 @@ export const searchMentions = async ({
   fetchImpl?: typeof fetch;
 }): Promise<AgentMention[]> => {
   if (kind === 'user') {
-    // The prefix limits spotlight to users; without it a large workspace took 12.6 s, with it 2.5 s.
-    const { users = [] } = (await getJson(
-      credentials,
-      'spotlight',
-      { query: `@${term}` },
-      fetchImpl
-    )) as { users?: SpotlightUser[] };
+    const [{ users = [] }, joined] = await Promise.all([
+      // The prefix limits spotlight to users; without it a large workspace took 12.6 s, with it 2.5 s.
+      getJson(
+        credentials,
+        'spotlight',
+        { query: `@${term}` },
+        fetchImpl
+      ) as Promise<{
+        users?: SpotlightUser[];
+      }>,
+      // The direct messages are extra; the people still show without them.
+      joinedRoomsOf(credentials, fetchImpl).catch(() => null),
+    ]);
     return users
       .flatMap(({ _id, username, name, status }) =>
         username
@@ -164,6 +184,7 @@ export const searchMentions = async ({
                 username,
                 name,
                 status: isPresence(status) ? status : undefined,
+                roomId: joined?.directMessages.get(username),
               },
             ]
           : []
@@ -171,7 +192,7 @@ export const searchMentions = async ({
       .slice(0, MAX_RESULTS);
   }
 
-  const [joined, others, exact] = await Promise.all([
+  const [{ rooms: joined }, others, exact] = await Promise.all([
     joinedRoomsOf(credentials, fetchImpl),
     // Rooms the user has not joined are extra; the joined ones still show without them.
     (

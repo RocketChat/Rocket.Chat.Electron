@@ -28,9 +28,9 @@ const searchDate = (date: Date) =>
     .map((part) => String(part).padStart(2, '0'))
     .join('-');
 
-/** The ID of a direct message is the IDs of its two users. */
-export const roomIdOf = (mention: AgentMention, userId: string) =>
-  mention.kind === 'room' ? mention.id : [userId, mention.id].sort().join('');
+/** The room to read for a mention; a person without direct messages has none. */
+export const roomIdOf = (mention: AgentMention) =>
+  mention.kind === 'room' ? mention.id : mention.roomId;
 
 /**
  * Whose messages to search for. The workspace reads a username as a pattern, where signs such as
@@ -78,17 +78,24 @@ export const searchOwnMessages = async (
 
 const mentionOf = (
   { rid, t, name, fname }: Subscription,
-  userId: string
+  userId: string,
+  username?: string
 ): AgentMention | null => {
   if (!name) return null;
   if (t === 'c' || t === 'p') {
     return { kind: 'room', id: rid, name, fname, type: t };
   }
-  // A group direct message has an ID of its own.
+  // A direct message with several people is named after all of them. One with oneself is
+  // named after the user; without the user's name, only an ID made of the two users' IDs
+  // shows that it is not one. New workspaces give direct messages random IDs.
+  // The other person's ID is in an old room ID only; the room ID keeps the mention apart.
   const id = rid.replace(userId, '');
-  return t === 'd' && id !== rid && id !== userId
-    ? { kind: 'user', id, username: name, name: fname }
-    : null;
+  const isOwn =
+    rid === userId ||
+    id === userId ||
+    (username ? name === username : !rid.includes(userId));
+  if (t !== 'd' || name.includes(',') || isOwn) return null;
+  return { kind: 'user', id, username: name, name: fname, roomId: rid };
 };
 
 /**
@@ -115,7 +122,7 @@ export const loadWrittenRooms = async (
     .filter((room) => writtenAt(room) > 0)
     .sort((a, b) => writtenAt(b) - writtenAt(a))
     .flatMap((room) => {
-      const mention = mentionOf(room, credentials.userId);
+      const mention = mentionOf(room, credentials.userId, credentials.username);
       return mention
         ? [{ mention, isRecent: writtenAt(room) >= since.getTime() }]
         : [];
@@ -131,7 +138,8 @@ export const loadWrittenRooms = async (
         const messages = await searchOwnMessages(
           credentials,
           {
-            roomId: roomIdOf(mention, credentials.userId),
+            // mentionOf gives each mention a room.
+            roomId: roomIdOf(mention) as string,
             since,
           },
           0,

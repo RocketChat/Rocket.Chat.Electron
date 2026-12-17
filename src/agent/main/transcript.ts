@@ -287,10 +287,10 @@ const mentionLine = (
     isText(mention.id)
   ) {
     const name = isText(mention.name) ? ` (${mention.name})` : '';
-    // A direct message's room ID is the two user IDs, sorted and joined, so the agent opens it without a search.
+    // The agent opens the direct messages without a search; the user's own stay out.
     const direct =
-      isText(userId) && userId !== mention.id
-        ? `, your direct messages with them: ${linkTo(`direct/${encodeURIComponent([userId, mention.id].sort().join(''))}`)}`
+      isText(mention.roomId) && mention.id !== userId
+        ? `, your direct messages with them: ${linkTo(`direct/${encodeURIComponent(mention.roomId)}`)}`
         : '';
     return `- @${mention.username}: the user ${mention.username}${name}, user ID ${mention.id}${direct}`;
   }

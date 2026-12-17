@@ -4,10 +4,19 @@ const NOW = new Date(2026, 11, 12, 10);
 const lately = new Date(2026, 11, 10).toISOString();
 
 describe('loadWrittenRooms', () => {
-  const load = async (update: unknown[], counts: Record<string, number>) => {
+  const load = async (
+    update: unknown[],
+    counts: Record<string, number>,
+    username?: string
+  ) => {
     const searches: URLSearchParams[] = [];
     const { rooms, others } = await loadWrittenRooms(
-      { workspaceUrl: 'https://chat.example.com/', userId: 'ME', token: 'T' },
+      {
+        workspaceUrl: 'https://chat.example.com/',
+        userId: 'ME',
+        token: 'T',
+        username,
+      },
       (async (input: URL) => {
         const { pathname, searchParams } = input;
         const answer = (body: unknown, ok = true) =>
@@ -42,7 +51,13 @@ describe('loadWrittenRooms', () => {
 
     expect(rooms).toEqual([
       {
-        mention: { kind: 'user', id: 'ANA', username: 'ana', name: 'Ana' },
+        mention: {
+          kind: 'user',
+          id: 'ANA',
+          username: 'ana',
+          name: 'Ana',
+          roomId: 'ANAME',
+        },
         messages: 40,
       },
       {
@@ -117,5 +132,29 @@ describe('loadWrittenRooms', () => {
       { kind: 'room', id: 'OLD', name: 'old', type: 'c' },
     ]);
     expect(searches.map((query) => query.get('roomId'))).toEqual(['SECRET']);
+  });
+
+  it("reads a direct message with a random ID, and never the user's own", async () => {
+    const dms = [
+      { rid: 'rAna', t: 'd', name: 'ana', fname: 'Ana', lr: lately },
+      { rid: 'rOwn', t: 'd', name: 'me', lr: lately },
+    ];
+
+    const known = await load(dms, { rAna: 3, rOwn: 9 }, 'me');
+    expect(known.rooms).toEqual([
+      {
+        mention: {
+          kind: 'user',
+          id: 'rAna',
+          username: 'ana',
+          name: 'Ana',
+          roomId: 'rAna',
+        },
+        messages: 3,
+      },
+    ]);
+    // Without the user's name, a random ID can be the user's own direct message.
+    const unknown = await load(dms, { rAna: 3, rOwn: 9 });
+    expect(unknown.searches).toEqual([]);
   });
 });

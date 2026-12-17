@@ -7,7 +7,12 @@ const general: AgentMention = {
   name: 'general',
   type: 'c',
 };
-const ana: AgentMention = { kind: 'user', id: 'ANA', username: 'ana' };
+const ana: AgentMention = {
+  kind: 'user',
+  id: 'ANA',
+  username: 'ana',
+  roomId: 'ANAME',
+};
 const message = (msg: string, author = 'ME') => ({
   msg,
   ts: '2026-12-01T10:00:00Z',

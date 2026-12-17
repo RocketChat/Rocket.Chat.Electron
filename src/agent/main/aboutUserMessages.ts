@@ -84,15 +84,23 @@ export const readOwnMessages = async ({
   const since = new Date(now);
   since.setDate(since.getDate() - DAYS);
 
-  const rooms = mentions.map((mention) => ({
-    mention,
-    roomId: roomIdOf(mention, userId),
-    lines: [] as string[],
-    offset: 0,
-    failures: 0,
-    hasGivenUp: false,
-    isDone: false,
-  }));
+  // A person with no direct messages has no room to read.
+  const rooms = mentions.flatMap((mention) => {
+    const roomId = roomIdOf(mention);
+    return roomId
+      ? [
+          {
+            mention,
+            roomId,
+            lines: [] as string[],
+            offset: 0,
+            failures: 0,
+            hasGivenUp: false,
+            isDone: false,
+          },
+        ]
+      : [];
+  });
   // Each room gets an equal part of the text first, so that long messages in one leave no other out.
   const share = Math.max(MAX_CHARS / rooms.length, MAX_LINE_CHARS);
   let chars = 0;

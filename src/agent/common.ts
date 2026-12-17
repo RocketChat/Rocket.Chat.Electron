@@ -385,6 +385,8 @@ export type AgentMention =
       username: string;
       name?: string;
       status?: AgentPresence;
+      /** The room ID of the user's direct messages with them, when the user has them. */
+      roomId?: string;
     }
   | {
       kind: 'room';

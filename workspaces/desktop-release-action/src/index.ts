@@ -173,11 +173,6 @@ const releaseTagged = async (version: SemVer, commitSha: string) => {
   await pack();
 
   const release = await getTaggedRelease(version, commitSha);
-
-  if (!release.draft) {
-    throw new Error(`not updating a published release`);
-  }
-
   const assets = await getReleaseAssets(release.id);
 
   for (const path of await getFilesToUpload()) {
@@ -186,8 +181,8 @@ const releaseTagged = async (version: SemVer, commitSha: string) => {
     const { size } = await promises.stat(path);
     const data = await promises.readFile(path);
 
-    await overrideAsset(release, assets, name, size, data);
-    if (extension === '.snap') {
+    const uploaded = await overrideAsset(release, assets, name, size, data);
+    if (uploaded && extension === '.snap') {
       await uploadSnap(
         path,
         (!version.prerelease && 'stable') ||

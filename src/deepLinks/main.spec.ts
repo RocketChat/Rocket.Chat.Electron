@@ -14,6 +14,7 @@ import {
   warnAboutInvalidServerUrl,
   warnAboutUnreachableServer,
   askForServerAddition,
+  warnAboutServerAdditionDisabled,
 } from '../ui/main/dialogs';
 import { getRootWindow } from '../ui/main/rootWindow';
 import { getWebContentsByServerUrl } from '../ui/main/serverView';
@@ -1091,6 +1092,70 @@ describe('deepLinks/main.ts', () => {
         'https://chat.example.com'
       );
       expect(mockWebContents.loadURL).not.toHaveBeenCalled();
+    });
+
+    it('does not add an unknown server when adding servers is off', async () => {
+      setupDeepLinks();
+
+      resolveServerUrlMock.mockResolvedValue([
+        'https://chat.example.com',
+        ServerUrlResolutionStatus.OK,
+        undefined,
+      ] as any);
+      selectMock.mockImplementation((selector: any) =>
+        selector({ servers: [], isAddNewServersEnabledOverride: false })
+      );
+
+      const savedArgv = process.argv;
+      process.argv = [
+        'electron',
+        '.',
+        'rocketchat://room?host=https://chat.example.com&path=channel/general',
+      ];
+
+      await processDeepLinksInArgs();
+
+      process.argv = savedArgv;
+
+      expect(askForServerAdditionMock).not.toHaveBeenCalled();
+      expect(dispatchMock).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: DEEP_LINKS_SERVER_ADDED })
+      );
+      expect(warnAboutServerAdditionDisabled).toHaveBeenCalled();
+      expect(mockWebContents.loadURL).not.toHaveBeenCalled();
+    });
+
+    it('still asks to add an unknown server when adding servers is on', async () => {
+      setupDeepLinks();
+
+      resolveServerUrlMock.mockResolvedValue([
+        'https://chat.example.com',
+        ServerUrlResolutionStatus.OK,
+        undefined,
+      ] as any);
+      askForServerAdditionMock.mockResolvedValue(true);
+      selectMock.mockImplementation((selector: any) =>
+        selector({ servers: [], isAddNewServersEnabledOverride: null })
+      );
+
+      const savedArgv = process.argv;
+      process.argv = [
+        'electron',
+        '.',
+        'rocketchat://room?host=https://chat.example.com&path=channel/general',
+      ];
+
+      await processDeepLinksInArgs();
+
+      process.argv = savedArgv;
+
+      expect(askForServerAdditionMock).toHaveBeenCalledWith(
+        'https://chat.example.com'
+      );
+      expect(dispatchMock).toHaveBeenCalledWith({
+        type: DEEP_LINKS_SERVER_ADDED,
+        payload: 'https://chat.example.com',
+      });
     });
 
     it('does nothing for unsupported deep link URL', async () => {

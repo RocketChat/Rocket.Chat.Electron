@@ -625,12 +625,21 @@ describe('showRootWindow', () => {
 
   let mockWindow: any;
   let emitReadyToShow: () => void;
+  let emitDidFinishLoad: () => void;
   let infoSpy: jest.SpyInstance;
 
   const launch = async () => {
     const shown = rootWindowModule.showRootWindow();
     await Promise.resolve();
-    emitReadyToShow();
+    if (
+      mockWindow.once.mock.calls.some(
+        ([event]: [string]) => event === 'ready-to-show'
+      )
+    ) {
+      emitReadyToShow();
+    } else {
+      emitDidFinishLoad();
+    }
     await shown;
   };
 
@@ -658,7 +667,7 @@ describe('showRootWindow', () => {
       webContents: {
         on: jest.fn(),
         once: jest.fn((event: string, listener: () => void) => {
-          if (event === 'did-finish-load') emitReadyToShow = listener;
+          if (event === 'did-finish-load') emitDidFinishLoad = listener;
         }),
       },
       loadFile: jest.fn(),
@@ -726,7 +735,7 @@ describe('showRootWindow', () => {
     mockWindow.hide.mockImplementation(() => {
       mockWindow.isVisible.mockReturnValue(false);
     });
-    emitReadyToShow();
+    emitDidFinishLoad();
     await startup;
 
     expect(mockWindow.isVisible()).toBe(true);
@@ -835,7 +844,7 @@ describe('showRootWindow', () => {
       'ready-to-show',
       expect.any(Function)
     );
-    expect(mockWindow.webContents.once).not.toHaveBeenCalledWith(
+    expect(mockWindow.webContents.once).toHaveBeenCalledWith(
       'did-finish-load',
       expect.any(Function)
     );

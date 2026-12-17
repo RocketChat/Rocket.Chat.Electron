@@ -40,6 +40,7 @@ import type { WindowState } from '../common';
 import { selectGlobalBadge, selectGlobalBadgeCount } from '../selectors';
 import { debounce } from './debounce';
 import { getTrayIconPath } from './icons';
+import { whenReadyToShow } from './whenReadyToShow';
 import { getRootWindowAppearanceOptions } from './windowAppearance';
 
 export { getRootWindowAppearanceOptions } from './windowAppearance';
@@ -743,31 +744,23 @@ export const showRootWindow = async (): Promise<void> => {
   });
 
   const isStartHidden = shouldStartHidden();
-  return new Promise((resolve) => {
-    const finishStartup = (): void => {
-      // A launch always opens the window; only --start-hidden keeps it in the
-      // tray. Restoring a hidden state left users with no window and a tray
-      // icon that Windows can bury in the notification-area overflow.
-      applyRootWindowState(browserWindow, { visible: !isStartHidden });
+  const startupReady = isStartHidden
+    ? new Promise<void>((resolve) => {
+        // A non-painting hidden launch never emits ready-to-show.
+        browserWindow.webContents.once('did-finish-load', resolve);
+      })
+    : whenReadyToShow(browserWindow);
+  browserWindow.loadFile(getRootWindowIndexPath());
+  await startupReady;
 
-      if (isStartHidden && !browserWindow.isVisible()) {
-        loggers.ui.info('Root window hidden at startup by --start-hidden');
-      }
+  // Restore a visible window unless the user explicitly starts in the tray.
+  applyRootWindowState(browserWindow, { visible: !isStartHidden });
 
-      setupRootWindow();
+  if (isStartHidden && !browserWindow.isVisible()) {
+    loggers.ui.info('Root window hidden at startup by --start-hidden');
+  }
 
-      resolve();
-    };
-
-    // A non-painting hidden launch never emits ready-to-show. Finish startup
-    // on load so notification and call handlers can initialize without a show.
-    if (isStartHidden) {
-      browserWindow.webContents.once('did-finish-load', finishStartup);
-    } else {
-      browserWindow.once('ready-to-show', finishStartup);
-    }
-    browserWindow.loadFile(getRootWindowIndexPath());
-  });
+  setupRootWindow();
 };
 
 export const watchMachineTheme = (): void => {
@@ -808,11 +801,7 @@ export const exportLocalStorage = async (): Promise<Record<string, string>> => {
 
     tempWindow.loadFile(getRootWindowIndexPath());
 
-    await new Promise<void>((resolve) => {
-      tempWindow.once('ready-to-show', () => {
-        resolve();
-      });
-    });
+    await whenReadyToShow(tempWindow);
 
     return tempWindow.webContents.executeJavaScript(`(() => {
       const data = ({...localStorage})

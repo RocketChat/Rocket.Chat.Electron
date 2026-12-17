@@ -161,6 +161,29 @@ export const warnAboutUnreachableServer = (
     parentWindow
   );
 
+// A deep link names a workspace that is not in the list, and the administrator
+// turned off adding workspaces.
+export const warnAboutServerAdditionDisabled = async (
+  parentWindow?: BrowserWindow
+): Promise<void> => {
+  parentWindow?.show();
+
+  // Same guard as showServerUrlError: deep links run without a rejection
+  // handler, and the root window can go away first when the app quits.
+  try {
+    await dialog.showMessageBox(parentWindow ?? (await getRootWindow()), {
+      type: 'info',
+      title: t('dialog.addServer.title'),
+      message: t('error.addServerDisabled'),
+    });
+  } catch (error) {
+    loggers.servers.warn(
+      'Could not show the add server disabled dialog:',
+      error
+    );
+  }
+};
+
 export const enum AskUpdateInstallResponse {
   INSTALL_LATER = 0,
   INSTALL_NOW = 1,

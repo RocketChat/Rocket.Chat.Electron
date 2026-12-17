@@ -11,6 +11,7 @@ import {
   UI_PREVIEW_HISTORY_ENTRY_UPDATED,
 } from '../../actions';
 import type { UiPreviewHistoryEntry } from '../../common';
+import { selectIsDeveloperModeEnabled } from '../../selectors';
 import {
   askForUiOverride,
   warnAboutUiOverrideRequiresDeveloperMode,
@@ -149,8 +150,7 @@ const failure = (error: unknown) => ({
   message: error instanceof Error ? error.message : String(error),
 });
 
-const isDeveloperModeEnabled = () =>
-  select(({ isDeveloperModeEnabled }) => isDeveloperModeEnabled);
+const isDeveloperModeEnabled = () => select(selectIsDeveloperModeEnabled);
 
 export const isUiPreviewAllowed = async (): Promise<boolean> => {
   if (isDeveloperModeEnabled()) {

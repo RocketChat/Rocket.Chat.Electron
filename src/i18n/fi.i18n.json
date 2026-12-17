@@ -35,7 +35,8 @@
         "label": "Päivityskanava",
         "latest": "Vakaa",
         "beta": "Beta",
-        "alpha": "Alpha (Kokeellinen)"
+        "alpha": "Alpha (Kokeellinen)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -192,6 +193,7 @@
       }
     },
     "item": {
+      "retryFailed": "Avaa alkuperäinen viesti ja lataa tiedosto uudelleen.",
       "cancel": "Peruuta",
       "copyLink": "Kopioi linkki",
       "errored": "Lataus peruutettu",
@@ -245,7 +247,8 @@
       },
       "hardwareAcceleration": {
         "title": "Laitteistokiihdytys",
-        "description": "Ottaa käyttöön laitteistokiihdytyksen, jos se on käytettävissä. Sovellus latautuu uudelleen muutoksen yhteydessä."
+        "description": "Käyttää näytönohjainta (GPU) sovelluksen piirtämiseen. Vieritys ja animaatiot ovat sujuvampia, ja suorittimen kuormitus pienenee. Poista asetus käytöstä, jos näet grafiikkavirheitä, tyhjiä ikkunoita tai kaatumisia.",
+        "hint": "Rocket.Chat käynnistyy uudelleen, kun muutat tätä asetusta."
       },
       "resetWindowBounds": {
         "title": "Palauta ikkunoiden koot ja sijainnit",
@@ -300,7 +303,8 @@
       },
       "transparentWindow": {
         "title": "Läpinäkyvä ikkuna-efekti",
-        "description": "Ota käyttöön natiivi värinäkyvyys/läpinäkyvyys-efekti ikkunalle. Vaatii uudelleenkäynnistyksen toimiakseen."
+        "description": "Näyttää macOS:n läpikuultavan materiaalin, jolloin työpöytä näkyy sovellusikkunan läpi. Tehoste käyttää enemmän näytönohjaimen tehoa myös silloin, kun sovellus on käyttämättä.",
+        "hint": "Rocket.Chat pyytää käynnistämään uudelleen, kun muutat tätä asetusta."
       },
       "themeAppearance": {
         "title": "Teema",
@@ -308,6 +312,20 @@
         "auto": "Seuraa järjestelmää",
         "light": "Vaalea",
         "dark": "Tumma"
+      },
+      "pullRequestUpdates": {
+        "title": "Päivitykset pull requesteista",
+        "description": "Päivitä tämä sovellus Desktopin pull requestin koontiversioon ja vaihda pull requestien ja julkaisujen välillä ilman käsin asentamista. Vaihto voi asentaa vanhemman version, eikä vanhempi versio välttämättä pysty lukemaan uudemman version tietoja. Käytä tätä vain pull requestien testaamiseen.",
+        "unavailable": "Ei käytettävissä: tämä sovellus ei voi päivittää itseään, tai järjestelmänvalvoja hallitsee sen päivityksiä.",
+        "placeholder": "Pull requestin numero, esimerkiksi 3700",
+        "add": "Lisää",
+        "reading": "Luetaan pull requestia…",
+        "noBuild": "Tälle alustalle ei ole vielä koontiversiota.",
+        "build": "Koontiversio {{- version}}",
+        "buildAt": "Koontiversio {{- version}}, koottu {{- date}}",
+        "switch": "Vaihda tähän koontiversioon",
+        "current": "Nykyinen päivityskanava",
+        "remove": "Poista luettelosta"
       },
       "uiPreview": {
         "title": "Lataa verkkokäyttöliittymän koontiversio",
@@ -339,15 +357,20 @@
       }
     },
     "sections": {
-      "uiPreview": "Verkkokäyttöliittymän esikatselu"
-    }
+      "experimental": "Kokeellinen",
+      "uiPreview": "Verkkokäyttöliittymän esikatselu",
+      "performance": "Suorituskyky"
+    },
+    "performanceDescription": "Nämä asetukset vaikuttavat siihen, miten Rocket.Chat piirtää ikkunansa ja kuinka paljon suoritinta, näytönohjainta ja akkua se käyttää.",
+    "overriddenByAdministrator": "Järjestelmänvalvoja hallitsee tätä asetusta."
   },
   "error": {
     "authNeeded": "Todennus tarvitaan, kokeile: <strong>{{- auth}}</strong>",
     "connectTimeout": "Aikakatkaisu yritettäessä yhdistää",
     "differentCertificate": "Varmenne ei ole sama kuin edellinen.\n\n {{- detail}}",
     "noValidServerFound": "URL-osoitteesta ei löydy kelvollista palvelinta",
-    "offline": "Tarkista Internet-yhteys!"
+    "offline": "Tarkista Internet-yhteys!",
+    "addServerDisabled": "Ylläpitäjäsi on poistanut työtilojen lisäämisen käytöstä."
   },
   "landing": {
     "invalidUrl": "Virheellinen URL-osoite",
@@ -497,7 +520,12 @@
       "failed": "Epäonnistui",
       "dismiss": "Sulje"
     },
-    "uiPreview": "Käyttöliittymän esikatselu: {{- label}}"
+    "uiPreview": "Käyttöliittymän esikatselu: {{- label}}",
+    "zoom": {
+      "label": "Zoomaus: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Nollaa"
+    }
   },
   "touchBar": {
     "formatting": "Muotoilu",

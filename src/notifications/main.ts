@@ -7,6 +7,7 @@ import type { NativeImage } from 'electron';
 import { Notification, nativeImage } from 'electron';
 import i18next from 'i18next';
 
+import { ownerOnlyDirMode, ownerOnlyFileMode } from '../app/main/ownerOnlyFile';
 import { invoke } from '../ipc/main';
 import { loggers } from '../logging/scopes';
 import { dispatch, dispatchSingle, listen, select } from '../store';
@@ -36,6 +37,33 @@ type NotificationRoutingMeta = {
 };
 
 const MAX_ROUTING_ENTRIES = 200;
+
+// Some servers never close their notifications, so the app forgets the oldest
+// open ones to bound memory. The app updates and dismisses only recent ones.
+const MAX_OPEN_NOTIFICATIONS = 50;
+
+// Windows rejects a toast tag longer than 64 UTF-16 code units, and a web
+// client tag can be longer. Windows gets a stable hash of such a tag. The app
+// keeps the tag itself as the key of its own state.
+const MAX_WINDOWS_TAG_LENGTH = 64;
+
+// Maps a hashed id back to its tag. It is separate from the routing data, so a
+// card whose routing entry was evicted still reaches the handler of its tag.
+const longTagsByNativeId = new Map<string, string>();
+const MAX_LONG_TAGS = 1000;
+
+const getNativeNotificationId = (id: string): string => {
+  if (process.platform !== 'win32' || id.length <= MAX_WINDOWS_TAG_LENGTH) {
+    return id;
+  }
+  const nativeId = createHash('sha1').update(id).digest('hex');
+  longTagsByNativeId.delete(nativeId);
+  longTagsByNativeId.set(nativeId, id);
+  if (longTagsByNativeId.size > MAX_LONG_TAGS) {
+    longTagsByNativeId.delete(longTagsByNativeId.keys().next().value!);
+  }
+  return nativeId;
+};
 
 const shouldUseActivationRouting = (): boolean =>
   process.platform === 'win32' &&
@@ -93,6 +121,30 @@ const setNotificationRoutingMeta = (
   }
 };
 
+// The Windows card stays in Action Center, and a reply to it still arrives
+// through activation routing, so only other platforms remove the notification.
+const forgetOldestNotification = (): void => {
+  const [id, notification] = notifications.entries().next().value ?? [];
+  if (id === undefined) {
+    return;
+  }
+
+  notification.removeAllListeners();
+  if (!shouldUseActivationRouting()) {
+    notification.close();
+    notificationRoutingMeta.delete(id);
+  }
+
+  notifications.delete(id);
+  windowsReplyToastIcons.delete(id);
+  repliedNotifications.delete(id);
+  notificationCategories.delete(id);
+  if (notificationTypes.get(id) === 'voice') {
+    attentionDrawing.stopAttention(id);
+  }
+  notificationTypes.delete(id);
+};
+
 // A custom toast XML needs the icon as a file. The name is the hash of the
 // image, so one avatar is written once.
 const saveToastIcon = async (
@@ -109,8 +161,8 @@ const saveToastIcon = async (
       dir,
       `${createHash('sha1').update(png).digest('hex')}.png`
     );
-    await mkdir(dir, { recursive: true });
-    await writeFile(file, png);
+    await mkdir(dir, { recursive: true, mode: ownerOnlyDirMode });
+    await writeFile(file, png, { mode: ownerOnlyFileMode });
     return file;
   } catch (error) {
     loggers.notifications.warn('could not save the toast icon', error);
@@ -142,7 +194,7 @@ const getWindowsReplyToastXml = async (
   }
 
   return buildWindowsReplyToastXml({
-    id,
+    id: getNativeNotificationId(id),
     ...getContent(),
     iconPath,
     // A missing translation must not cost the notification its button.
@@ -174,7 +226,7 @@ const createNotification = async (
   const hasReply = canReply && isQuickReplyEnabled;
 
   const notification = new Notification({
-    id,
+    id: getNativeNotificationId(id),
     title,
     subtitle,
     body: body ?? '',
@@ -295,6 +347,9 @@ const createNotification = async (
   }
 
   notifications.set(id, notification);
+  if (notifications.size > MAX_OPEN_NOTIFICATIONS) {
+    forgetOldestNotification();
+  }
   if (category) {
     notificationCategories.set(id, category);
   }
@@ -322,6 +377,10 @@ const updateNotification = async (
   if (!notification) {
     return id;
   }
+
+  // An updated notification, such as a ringing call, becomes the newest.
+  notifications.delete(id);
+  notifications.set(id, notification);
 
   if (title !== undefined) {
     notification.title = title;
@@ -417,21 +476,29 @@ const handleCreateEvent = async (
 
   const id = tag || Math.random().toString(36).slice(2);
   notificationTypes.set(id, options.notificationType || 'text');
-  return createNotification(id, options, ipcMeta);
+  try {
+    return await createNotification(id, options, ipcMeta);
+  } catch (error) {
+    loggers.notifications.error('could not create notification', id, error);
+    notificationTypes.delete(id);
+    return id;
+  }
 };
 
 export const handleNotificationActivation = (
   details: Electron.ActivationArguments
 ): void => {
-  const { tag, type } = parseActivationArguments(details.arguments);
+  const { tag: nativeId, type } = parseActivationArguments(details.arguments);
 
-  if (!tag) {
+  if (!nativeId) {
     loggers.notifications.warn(
       'could not parse notification id from activation arguments',
       details.arguments
     );
     return;
   }
+
+  const tag = longTagsByNativeId.get(nativeId) ?? nativeId;
 
   // An Action Center card outlives its banner and the app-side `close()`, so a
   // reply can arrive after the routing metadata was evicted (LRU overflow, or

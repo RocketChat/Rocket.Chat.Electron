@@ -16,8 +16,8 @@ Spec names and locations decide which Jest project runs a spec (`testMatch` in
   `src/<module>/<subdir>/*.spec.ts(x)`, or they are named
   `src/<module>/renderer.spec.ts(x)`. Jest does not discover any other flat
   `src/<module>/*.spec.ts` file.
-- Specs under `scripts/` run in their own Jest project, with
-  `testEnvironment: 'node'`.
+- Specs under `scripts/` and `workspaces/desktop-release-action/src/` run in
+  their own Jest project, with `testEnvironment: 'node'`.
 - A spec with the `@jest-environment jsdom` docblock runs in its own Jest
   project, in plain Node. `jest.config.js` finds these specs by the docblock.
   Do not put such a spec under `src/<module>/main/`. The main-process project

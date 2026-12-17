@@ -5,7 +5,7 @@
 ![Dependencies](https://img.shields.io/librariesio/github/RocketChat/Rocket.Chat.Electron)
 [![License](https://img.shields.io/github/license/RocketChat/Rocket.Chat.Electron.svg)](LICENSE)
 
-The official desktop app for [Rocket.Chat](https://www.rocket.chat) on Windows, macOS, and Linux, built with [Electron](https://www.electronjs.org/).
+The official desktop app for [Rocket.Chat](https://rocketchat.com) on Windows, macOS, and Linux, built with [Electron](https://www.electronjs.org/).
 
 The desktop app gives you everything in the Rocket.Chat web client, plus:
 
@@ -60,7 +60,7 @@ For every installer option, see [Silent installation for desktop app](https://do
 Admins can control how the app behaves on every device with two JSON files:
 
 - **`servers.json`:** Presets the workspaces that appear in the sidebar the first time a user opens the app. When you bundle it with the installer, users skip the **Connect to server** screen and go straight to the login screen.
-- **`overridden-settings.json`:** Enforces settings such as disabling auto-update, hiding the tray icon, or turning off quick reply in notifications. Set `"isContextMenuEnabled": false` to turn off the native right-click menu in workspaces. Users cannot change that setting in the **View** menu. Combine `"isAddNewServersEnabled": false` with `servers.json` to stop users from adding workspaces. The app reads `servers.json` only when the sidebar has no workspaces, and it does not remove workspaces that users already have.
+- **`overridden-settings.json`:** Enforces settings such as disabling auto-update, hiding the tray icon, or turning off quick reply in notifications. Set `"isContextMenuEnabled": false` to turn off the native right-click menu in workspaces. Users cannot change that setting in the **View** menu. Set `"isAddNewServersEnabled": false` to stop users from adding workspaces, from the **+** button, the menus, the add-server view and deep links. Workspaces that are already in the sidebar keep working. The app reads `servers.json` only when the sidebar has no workspaces, and it does not remove workspaces that users already have.
 
 For file locations on each operating system and the full list of settings, see [Preset workspaces](https://docs.rocket.chat/docs/desktop-mobile-apps#preset-workspaces-in-rocketchat-desktop) and [Override settings](https://docs.rocket.chat/docs/desktop-mobile-apps#override-settings-in-rocketchat-desktop).
 
@@ -156,7 +156,7 @@ We welcome contributions. Before you open a pull request:
 
 ## Get help
 
-- **Documentation:** [Rocket.Chat docs](https://docs.rocket.chat) and [developer guides](https://developer.rocket.chat/docs/desktop-app)
+- **Documentation:** [Rocket.Chat docs](https://docs.rocket.chat) and [developer guides](https://docs.rocket.chat/docs/desktop-app)
 - **Community:** Ask in [#support](https://open.rocket.chat/channel/support) on our community server or on the [forums](https://forums.rocket.chat)
 - **Customers:** Contact the [support desk](https://desk.rocket.chat)
 - **Main project:** [RocketChat/Rocket.Chat](https://github.com/RocketChat/Rocket.Chat)

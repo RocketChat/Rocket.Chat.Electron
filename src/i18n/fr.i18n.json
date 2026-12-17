@@ -45,7 +45,8 @@
         "label": "Canal de mise à jour",
         "latest": "Stable",
         "beta": "Bêta",
-        "alpha": "Alpha (Expérimental)"
+        "alpha": "Alpha (Expérimental)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -56,7 +57,8 @@
     },
     "addServerError": {
       "title": "Hôte invalide",
-      "message": "L'hôte \"{{- host}}\" n'a pas pu être validé, donc n'a pas été ajouté."
+      "message": "L'hôte \"{{- host}}\" n'a pas pu être validé, donc n'a pas été ajouté.",
+      "unreachableMessage": "L'hôte \"{{- host}}\" n'a pas pu être validé. L'espace de travail est toujours dans votre liste."
     },
     "certificateError": {
       "title": "Erreur de certificat",
@@ -201,6 +203,7 @@
       }
     },
     "item": {
+      "retryFailed": "Ouvrez le message d’origine et téléchargez à nouveau le fichier.",
       "cancel": "Annuler",
       "copyLink": "Copier le lien",
       "errored": "Téléchargement annulé",
@@ -285,7 +288,8 @@
       },
       "hardwareAcceleration": {
         "title": "Accélération matérielle",
-        "description": "Active l'utilisation de l'accélération matérielle lorsqu'elle est disponible. L'application se rechargera en cas de changement."
+        "description": "Utilise le processeur graphique (GPU) pour afficher l'application. Le défilement et les animations sont plus fluides et le processeur est moins sollicité. Désactivez cette option en cas de défauts d'affichage, de fenêtres vides ou de plantages.",
+        "hint": "Rocket.Chat redémarre lorsque vous modifiez ce paramètre."
       },
       "resetWindowBounds": {
         "title": "Réinitialiser la taille et la position des fenêtres",
@@ -340,7 +344,8 @@
       },
       "transparentWindow": {
         "title": "Effet de fenêtre transparente",
-        "description": "Activer l'effet natif de vibrance/transparence pour la fenêtre. Nécessite un redémarrage pour s'appliquer."
+        "description": "Affiche le matériau de vibrance de macOS, qui laisse voir le bureau à travers la fenêtre de l'application. Cet effet consomme davantage de puissance GPU, même lorsque l'application est inactive.",
+        "hint": "Rocket.Chat demande à redémarrer lorsque vous modifiez ce paramètre."
       },
       "themeAppearance": {
         "title": "Thème",
@@ -348,6 +353,20 @@
         "auto": "Suivre le système",
         "light": "Clair",
         "dark": "Sombre"
+      },
+      "pullRequestUpdates": {
+        "title": "Mises à jour depuis les pull requests",
+        "description": "Mettez à jour cette application vers le build d'une pull request de Desktop, et basculez entre pull requests et versions publiées sans installation manuelle. Un changement peut installer une version plus ancienne, et une version plus ancienne peut ne pas réussir à lire les données d'une version plus récente. À utiliser uniquement pour tester des pull requests.",
+        "unavailable": "Non disponible : cette application ne peut pas se mettre à jour elle-même, ou un administrateur gère ses mises à jour.",
+        "placeholder": "Numéro de pull request, par exemple 3700",
+        "add": "Ajouter",
+        "reading": "Lecture de la pull request…",
+        "noBuild": "Aucun build pour cette plateforme pour l'instant.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, généré le {{- date}}",
+        "switch": "Passer à ce build",
+        "current": "Canal de mise à jour actuel",
+        "remove": "Retirer de la liste"
       },
       "uiPreview": {
         "title": "Charger un build de l'interface web",
@@ -379,15 +398,20 @@
       }
     },
     "sections": {
-      "uiPreview": "Aperçu de l'interface web"
-    }
+      "experimental": "Expérimental",
+      "uiPreview": "Aperçu de l'interface web",
+      "performance": "Performances"
+    },
+    "performanceDescription": "Ces paramètres modifient la façon dont Rocket.Chat affiche ses fenêtres, ainsi que la quantité de processeur, de GPU et de batterie qu'il utilise.",
+    "overriddenByAdministrator": "Ce paramètre est géré par votre administrateur."
   },
   "error": {
     "authNeeded": "Authentification requise, essayez <strong>{{- auth}}</strong>",
     "connectTimeout": "Délai d'attente lors de la connexion",
     "differentCertificate": "Le certificat est different du dernier utilisé.\n\n {{- detail}}",
     "noValidServerFound": "Aucun serveur valide trouvé à cette adresse",
-    "offline": "Vérifiez votre connexion Internet !"
+    "offline": "Vérifiez votre connexion Internet !",
+    "addServerDisabled": "Votre administrateur a désactivé l’ajout d’espaces de travail."
   },
   "landing": {
     "invalidUrl": "URL invalide",
@@ -539,7 +563,12 @@
       "failed": "Échoué",
       "dismiss": "Fermer"
     },
-    "uiPreview": "Aperçu de l'interface : {{- label}}"
+    "uiPreview": "Aperçu de l'interface : {{- label}}",
+    "zoom": {
+      "label": "Zoom : {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Réinitialiser"
+    }
   },
   "touchBar": {
     "formatting": "Mise en page",

@@ -9,6 +9,7 @@ import { relaunchApp } from '../../app/main/app';
 import { DOWNLOADS_SIMULATION_REQUESTED } from '../../downloads/actions';
 import { loggers } from '../../logging/scopes';
 import { CERTIFICATES_CLEARED } from '../../navigation/actions';
+import { withoutUrlSecretsInText } from '../../servers/withoutUrlSecrets';
 import { dispatch, select, Service } from '../../store';
 import type { RootState } from '../../store/rootReducer';
 import {
@@ -46,10 +47,17 @@ import {
   SIDE_BAR_SETTINGS_BUTTON_CLICKED,
   SIDE_BAR_AGENT_BUTTON_CLICKED,
   WEBVIEW_SERVER_RELOADED,
+  WEBVIEW_ZOOM_LEVEL_CHANGED,
   WINDOW_BOUNDS_RESET,
+  ZOOM_POPOVER_BUTTON_CLICKED,
 } from '../actions';
+import type { ZoomChange } from '../common';
 import { formatServerTitle } from '../components/utils/formatServerTitle';
-import { selectIsContextMenuEnabled } from '../selectors';
+import {
+  selectIsAddNewServersEnabled,
+  selectIsContextMenuEnabled,
+  selectIsDeveloperModeEnabled,
+} from '../selectors';
 import { askForAppDataReset } from './dialogs';
 import { getRootWindow } from './rootWindow';
 import { getWebContentsByServerUrl } from './serverView';
@@ -134,8 +142,7 @@ const nextNavigationLayoutAccelerator = (
 };
 
 const selectAddServersDeps = createStructuredSelector({
-  isAddNewServersEnabled: ({ isAddNewServersEnabled }: RootState) =>
-    isAddNewServersEnabled,
+  isAddNewServersEnabled: selectIsAddNewServersEnabled,
 });
 
 /**
@@ -360,6 +367,38 @@ const getCurrentViewWebcontents = async () => {
   return getWebContentsByServerUrl(url);
 };
 
+const MIN_ZOOM_LEVEL = -9;
+const MAX_ZOOM_LEVEL = 9;
+
+// The View menu, its shortcuts and the titlebar zoom popover all change the
+// zoom of the active workspace here, one level per step.
+export const changeZoomLevel = async (change: ZoomChange): Promise<void> => {
+  const currentView = await getCurrentView();
+  if (typeof currentView !== 'object') {
+    return;
+  }
+  const guestWebContents = getWebContentsByServerUrl(currentView.url);
+  if (!guestWebContents) {
+    return;
+  }
+
+  const zoomLevel =
+    change === 'reset'
+      ? 0
+      : Math.min(
+          MAX_ZOOM_LEVEL,
+          Math.max(
+            MIN_ZOOM_LEVEL,
+            guestWebContents.getZoomLevel() + (change === 'in' ? 1 : -1)
+          )
+        );
+  guestWebContents.setZoomLevel(zoomLevel);
+  dispatch({
+    type: WEBVIEW_ZOOM_LEVEL_CHANGED,
+    payload: { url: currentView.url, zoomLevel },
+  });
+};
+
 export const createViewMenu = createSelector(
   selectViewDeps,
   ({
@@ -393,7 +432,7 @@ export const createViewMenu = createSelector(
             guestWebContents.loadURL(currentView.url).catch((error) => {
               console.error(
                 'Failed to reload unresponsive server view:',
-                error
+                withoutUrlSecretsInText(String(error))
               );
             });
           } else {
@@ -626,10 +665,7 @@ export const createViewMenu = createSelector(
         id: 'resetZoom',
         label: t('menus.resetZoom'),
         accelerator: 'CommandOrControl+0',
-        click: async () => {
-          const guestWebContents = await getCurrentViewWebcontents();
-          guestWebContents?.setZoomLevel(0);
-        },
+        click: () => changeZoomLevel('reset'),
       },
       {
         id: 'resetWindowBounds',
@@ -642,35 +678,13 @@ export const createViewMenu = createSelector(
         id: 'zoomIn',
         label: t('menus.zoomIn'),
         accelerator: 'CommandOrControl+=',
-        click: async () => {
-          const guestWebContents = await getCurrentViewWebcontents();
-          if (!guestWebContents) {
-            return;
-          }
-          const zoomLevel = guestWebContents?.getZoomLevel();
-          if (zoomLevel >= 9) {
-            return;
-          }
-
-          guestWebContents.setZoomLevel(zoomLevel + 1);
-        },
+        click: () => changeZoomLevel('in'),
       },
       {
         id: 'zoomOut',
         label: t('menus.zoomOut'),
         accelerator: 'CommandOrControl+-',
-        click: async () => {
-          const guestWebContents = await getCurrentViewWebcontents();
-          if (!guestWebContents) {
-            return;
-          }
-          const zoomLevel = guestWebContents.getZoomLevel();
-          if (zoomLevel <= -9) {
-            return;
-          }
-
-          guestWebContents.setZoomLevel(zoomLevel - 1);
-        },
+        click: () => changeZoomLevel('out'),
       },
     ],
   })
@@ -686,10 +700,8 @@ const selectWindowDeps = createStructuredSelector({
   isShowWindowOnUnreadChangedEnabled: ({
     isShowWindowOnUnreadChangedEnabled,
   }: RootState) => isShowWindowOnUnreadChangedEnabled,
-  isAddNewServersEnabled: ({ isAddNewServersEnabled }: RootState) =>
-    isAddNewServersEnabled,
-  isDeveloperModeEnabled: ({ isDeveloperModeEnabled }: RootState) =>
-    isDeveloperModeEnabled,
+  isAddNewServersEnabled: selectIsAddNewServersEnabled,
+  isDeveloperModeEnabled: selectIsDeveloperModeEnabled,
   isAgentPanelOpen: ({ isAgentPanelOpen }: RootState) => isAgentPanelOpen,
   isUpdatingAllowed: ({ isUpdatingAllowed }: RootState) => isUpdatingAllowed,
   isUpdatingEnabled: ({ isUpdatingEnabled }: RootState) => isUpdatingEnabled,
@@ -846,8 +858,9 @@ export const createWindowMenu = createSelector(
 );
 
 const selectHelpDeps = createStructuredSelector({
-  isDeveloperModeEnabled: ({ isDeveloperModeEnabled }: RootState) =>
-    isDeveloperModeEnabled,
+  isDeveloperModeEnabled: selectIsDeveloperModeEnabled,
+  isDeveloperModeLocked: ({ isDeveloperModeEnabledOverride }: RootState) =>
+    isDeveloperModeEnabledOverride !== null,
   isVideoCallDevtoolsAutoOpenEnabled: ({
     isVideoCallDevtoolsAutoOpenEnabled,
   }: RootState) => isVideoCallDevtoolsAutoOpenEnabled,
@@ -860,6 +873,7 @@ export const createHelpMenu = createSelector(
   selectHelpDeps,
   ({
     isDeveloperModeEnabled,
+    isDeveloperModeLocked,
     isVideoCallDevtoolsAutoOpenEnabled,
     isPresenceDisconnectionSimulated,
   }): MenuItemConstructorOptions => ({
@@ -947,6 +961,7 @@ export const createHelpMenu = createSelector(
         type: 'checkbox',
         label: t('menus.developerMode'),
         checked: isDeveloperModeEnabled,
+        enabled: !isDeveloperModeLocked,
         click: async ({ checked }) => {
           const browserWindow = await getRootWindow();
 
@@ -1105,7 +1120,7 @@ export const selectAppMenuPopupTemplate = createSelector(
     createViewMenu,
     createWindowMenu,
     createHelpMenu,
-    ({ isDeveloperModeEnabled }: RootState) => isDeveloperModeEnabled,
+    selectIsDeveloperModeEnabled,
     ({ isUpdatingAllowed }: RootState) => isUpdatingAllowed,
     ({ isUpdatingEnabled }: RootState) => isUpdatingEnabled,
     ({ updateStore }: RootState) => updateStore,
@@ -1464,6 +1479,10 @@ class MenuBarService extends Service {
       });
     });
 
+    this.listen(ZOOM_POPOVER_BUTTON_CLICKED, (action) =>
+      changeZoomLevel(action.payload)
+    );
+
     this.listen(SERVER_SWITCHER_MENU_TRIGGERED, async (action) => {
       const menu = Menu.buildFromTemplate(
         select(selectServerSwitcherMenuTemplate)
@@ -1477,9 +1496,7 @@ class MenuBarService extends Service {
 
     this.listen(SERVER_CONTEXT_MENU_TRIGGERED, async (action) => {
       const servers = select(({ servers }) => servers);
-      const isAddNewServersEnabled = select(
-        ({ isAddNewServersEnabled }) => isAddNewServersEnabled
-      );
+      const isAddNewServersEnabled = select(selectIsAddNewServersEnabled);
       const menu = Menu.buildFromTemplate(
         getServerContextMenuTemplate(
           action.payload.url,

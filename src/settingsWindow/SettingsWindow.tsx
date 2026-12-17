@@ -14,6 +14,7 @@ import { useSelector } from 'react-redux';
 
 import type { RootState } from '../store/rootReducer';
 import TooltipProvider from '../ui/components/utils/TooltipProvider';
+import { selectIsDeveloperModeEnabled } from '../ui/selectors';
 import { WindowToolbar } from '../ui/windowChrome/WindowToolbar';
 import type { PaletteTheme } from '../ui/windowChrome/appearance';
 import { getCardStyle, resolveSurfaces } from '../ui/windowChrome/appearance';
@@ -27,7 +28,10 @@ import {
 import type { SettingsSectionItem } from './SettingsSidebar';
 import { TRANSPARENCY_CHANNEL } from './constants';
 import { fuzzyMatch, matchesSearchText } from './fuzzy';
-import { collectSettingSearchTexts } from './searchIndex';
+import {
+  collectSettingSearchTexts,
+  getSearchableSettingKeys,
+} from './searchIndex';
 import { SETTINGS_SECTIONS } from './sections';
 
 const DEFAULT_SECTION = 'general';
@@ -77,21 +81,59 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
     []
   );
 
-  const isDeveloperModeEnabled = useSelector(
-    ({ isDeveloperModeEnabled }: RootState) => isDeveloperModeEnabled
-  );
+  const isDeveloperModeEnabled = useSelector(selectIsDeveloperModeEnabled);
   const isDictationSupported = useSelector(
     ({ isDictationSupported }: RootState) => isDictationSupported
   );
-  // Dictation is listed only where the platform can run it.
+  const isPerformanceSectionEnabled = useSelector(
+    ({ isPerformanceSettingsSectionEnabled }: RootState) =>
+      isPerformanceSettingsSectionEnabled
+  );
+
+  // Experimental features get their own section, out of sight unless in
+  // Developer Mode. Other developer-only settings live inside Advanced, which
+  // hides them itself. An administrator can hide the Performance section, and
+  // then neither the sidebar nor the search lists it. Dictation is listed only
+  // where the platform can run it.
   const availableSections = useMemo(
     () =>
       SETTINGS_SECTIONS.filter(
-        ({ id, isDeveloperOnly }) =>
-          (!isDeveloperOnly || isDeveloperModeEnabled) &&
-          (id !== 'dictation' || isDictationSupported)
+        (section) =>
+          (!section.isDeveloperOnly || isDeveloperModeEnabled) &&
+          (section.id !== 'performance' || isPerformanceSectionEnabled) &&
+          (section.id !== 'dictation' || isDictationSupported)
       ),
-    [isDeveloperModeEnabled, isDictationSupported]
+    [isDeveloperModeEnabled, isPerformanceSectionEnabled, isDictationSupported]
+  );
+
+  const canUpdate = useSelector(
+    ({ isUpdatingAllowed, isUpdatingEnabled }: RootState) =>
+      isUpdatingAllowed && isUpdatingEnabled
+  );
+  const isStoreUpdate = useSelector(
+    ({ updateStore }: RootState) => updateStore !== null
+  );
+  const serverCount = useSelector(({ servers }: RootState) => servers.length);
+  const isOutlookCalendarSyncIntervalOverridden = useSelector(
+    ({ outlookCalendarSyncIntervalOverride }: RootState) =>
+      outlookCalendarSyncIntervalOverride !== null
+  );
+  const availabilityContext = useMemo(
+    () => ({
+      isDeveloperModeEnabled,
+      canUpdate,
+      isStoreUpdate,
+      platform: process.platform,
+      serverCount,
+      isOutlookCalendarSyncIntervalOverridden,
+    }),
+    [
+      isDeveloperModeEnabled,
+      canUpdate,
+      isStoreUpdate,
+      serverCount,
+      isOutlookCalendarSyncIntervalOverridden,
+    ]
   );
 
   /**
@@ -106,7 +148,7 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
       .map((section) => {
         const label = t(section.labelKey);
         const matches = query
-          ? section.settingKeys
+          ? getSearchableSettingKeys(section, availabilityContext)
               .map((key) => collectSettingSearchTexts(t, key))
               .filter((setting) =>
                 setting.texts.some((text) => matchesSearchText(query, text))
@@ -124,7 +166,7 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
       })
       .filter(({ isVisible }) => isVisible)
       .map(({ isVisible: _isVisible, ...section }) => section);
-  }, [availableSections, searchFilter, t]);
+  }, [availabilityContext, availableSections, searchFilter, t]);
 
   // The section is remembered across opens and can be filtered away by a search,
   // so keep the selection on something that is actually listed — but only for

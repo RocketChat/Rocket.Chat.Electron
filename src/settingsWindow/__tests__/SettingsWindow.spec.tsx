@@ -48,7 +48,14 @@ jest.mock('../sections', () => ({
       id: 'appearance',
       icon: 'palette',
       labelKey: 'settings.appearance',
-      settingKeys: [],
+      settingKeys: ['settings.options.zzhidden'],
+      settingAvailability: {
+        'settings.options.zzhidden': ({
+          isDeveloperModeEnabled,
+        }: {
+          isDeveloperModeEnabled: boolean;
+        }) => isDeveloperModeEnabled,
+      },
       Component: () => <div data-testid='section-appearance'>appearance</div>,
     },
     {
@@ -57,6 +64,23 @@ jest.mock('../sections', () => ({
       labelKey: 'settings.dictation',
       settingKeys: [],
       Component: () => <div data-testid='section-dictation'>dictation</div>,
+    },
+    {
+      id: 'experimental',
+      icon: 'flask',
+      labelKey: 'settings.sections.experimental',
+      settingKeys: [],
+      isDeveloperOnly: true,
+      Component: () => (
+        <div data-testid='section-experimental'>experimental</div>
+      ),
+    },
+    {
+      id: 'performance',
+      icon: 'lightning',
+      labelKey: 'settings.sections.performance',
+      settingKeys: ['settings.options.hardwareAcceleration'],
+      Component: () => <div data-testid='section-performance'>performance</div>,
     },
   ],
 }));
@@ -157,5 +181,133 @@ describe('SettingsWindow section selection', () => {
     expect(
       screen.getByRole('tab', { name: 'settings.dictation' })
     ).toBeInTheDocument();
+  });
+
+  it('lists a developer-only section only in Developer Mode', () => {
+    seedPersistedSection('experimental');
+
+    const { unmount } = renderWithStore(
+      <SettingsWindow paletteTheme='light' />
+    );
+    expect(
+      screen.queryByRole('tab', { name: 'settings.sections.experimental' })
+    ).not.toBeInTheDocument();
+    // The remembered section is gone, so the first listed one shows instead.
+    expect(screen.getByTestId('section-general')).toBeInTheDocument();
+    unmount();
+
+    renderWithStore(<SettingsWindow paletteTheme='light' />, {
+      preloadedState: { isDeveloperModeEnabled: true },
+    });
+    expect(screen.getByTestId('section-experimental')).toBeInTheDocument();
+  });
+
+  it('hides the developer-only section when an administrator locks Developer Mode off', () => {
+    seedPersistedSection('experimental');
+
+    renderWithStore(<SettingsWindow paletteTheme='light' />, {
+      preloadedState: {
+        isDeveloperModeEnabled: true,
+        isDeveloperModeEnabledOverride: false,
+      },
+    });
+    expect(
+      screen.queryByRole('tab', { name: 'settings.sections.experimental' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('section-general')).toBeInTheDocument();
+  });
+});
+
+describe('SettingsWindow search of hidden settings', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    invokeMock.mockResolvedValue(false as never);
+  });
+
+  const searchFor = (value: string): void => {
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value } });
+  };
+
+  it('gives no result for a developer-only setting while Developer Mode is off', () => {
+    renderWithStore(<SettingsWindow paletteTheme='light' />, {
+      preloadedState: { isDeveloperModeEnabled: false },
+    });
+
+    searchFor('zzhidden');
+
+    expect(
+      screen.queryByRole('tab', { name: /settings\.appearance/ })
+    ).not.toBeInTheDocument();
+  });
+
+  it('finds a developer-only setting while Developer Mode is on', () => {
+    renderWithStore(<SettingsWindow paletteTheme='light' />, {
+      preloadedState: { isDeveloperModeEnabled: true },
+    });
+
+    searchFor('zzhidden');
+
+    expect(
+      screen.getByRole('tab', { name: /settings\.appearance/ })
+    ).toBeInTheDocument();
+  });
+});
+
+describe('SettingsWindow Performance section', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    invokeMock.mockResolvedValue(false as never);
+  });
+
+  const renderWithPerformanceSection = (enabled: boolean) =>
+    renderWithStore(<SettingsWindow paletteTheme='light' />, {
+      preloadedState: { isPerformanceSettingsSectionEnabled: enabled },
+    });
+
+  it('lists the section by default', () => {
+    renderWithStore(<SettingsWindow paletteTheme='light' />);
+
+    expect(
+      screen.getByRole('tab', { name: 'settings.sections.performance' })
+    ).toBeInTheDocument();
+  });
+
+  it('does not list the section when the administrator hides it', () => {
+    renderWithPerformanceSection(false);
+
+    expect(
+      screen.queryByRole('tab', { name: 'settings.sections.performance' })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('tab', { name: 'settings.general' })
+    ).toBeInTheDocument();
+  });
+
+  it('shows another section when the hidden section was the last one open', async () => {
+    seedPersistedSection('performance');
+
+    renderWithPerformanceSection(false);
+
+    await waitFor(() =>
+      expect(screen.getByTestId('section-general')).toBeInTheDocument()
+    );
+    expect(screen.queryByTestId('section-performance')).not.toBeInTheDocument();
+  });
+
+  it('does not find the hidden section by search', async () => {
+    renderWithPerformanceSection(false);
+
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'performance' },
+    });
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('tab', { name: 'settings.general' })
+      ).not.toBeInTheDocument()
+    );
+    expect(
+      screen.queryByRole('tab', { name: 'settings.sections.performance' })
+    ).not.toBeInTheDocument();
   });
 });

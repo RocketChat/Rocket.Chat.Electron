@@ -24,6 +24,7 @@ import { TopBar } from '../TopBar';
 import { DownloadsIndicator } from '../TopBar/DownloadsIndicator';
 import { ServerSwitcher } from '../TopBar/ServerSwitcher';
 import { UpdateLabel } from '../TopBar/UpdateLabel';
+import { ZoomIndicator } from '../TopBar/ZoomIndicator';
 import { useShellTheme } from '../hooks/useShellTheme';
 import TooltipProvider from '../utils/TooltipProvider';
 import {
@@ -121,6 +122,7 @@ export const Shell = () => {
                   <AgentButton />
                   <UpdateLabel />
                   <DownloadsIndicator />
+                  <ZoomIndicator />
                 </>
               }
               trailingSlot={<WindowControls />}
@@ -133,6 +135,7 @@ export const Shell = () => {
             trailingSlot={
               <>
                 <UpdateLabel />
+                <ZoomIndicator />
                 <DownloadsIndicator />
                 <AgentButton />
                 <MeatballMenuButton />
@@ -148,6 +151,7 @@ export const Shell = () => {
             trailingSlot={
               <>
                 <UpdateLabel />
+                <ZoomIndicator compact />
                 <DownloadsIndicator compact />
                 <AgentButton tiny />
               </>
@@ -163,6 +167,7 @@ export const Shell = () => {
                   <AgentButton tiny />
                   <UpdateLabel />
                   <DownloadsIndicator compact />
+                  <ZoomIndicator compact />
                 </>
               }
               centerSlot={

@@ -44,7 +44,8 @@
         "label": "Canal de atualização",
         "latest": "Estável",
         "beta": "Beta",
-        "alpha": "Alpha (Experimental)"
+        "alpha": "Alpha (Experimental)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -55,7 +56,8 @@
     },
     "addServerError": {
       "title": "Host inválido",
-      "message": "O host \"{{- host}}\" não pôde ser validado, portanto não foi adicionado."
+      "message": "O host \"{{- host}}\" não pôde ser validado, portanto não foi adicionado.",
+      "unreachableMessage": "O host \"{{- host}}\" não pôde ser validado. O workspace continua na sua lista."
     },
     "certificateError": {
       "title": "Erro de Certificado",
@@ -207,6 +209,7 @@
       }
     },
     "item": {
+      "retryFailed": "Abra a mensagem original e baixe o arquivo novamente.",
       "cancel": "Cancelar",
       "copyLink": "Copiar link",
       "errored": "Download cancelado",
@@ -291,7 +294,8 @@
       },
       "hardwareAcceleration": {
         "title": "Aceleração de hardware",
-        "description": "Ativa aceleração de hardware quando disponível. O aplicativo será reiniciado ao ser alterado."
+        "description": "Usa o processador gráfico (GPU) para desenhar o aplicativo. A rolagem e as animações ficam mais suaves, e a CPU trabalha menos. Desative se você notar falhas visuais, janelas em branco ou travamentos.",
+        "hint": "O Rocket.Chat reinicia quando você altera esta configuração."
       },
       "resetWindowBounds": {
         "title": "Redefinir tamanhos e posições das janelas",
@@ -359,7 +363,8 @@
       },
       "transparentWindow": {
         "title": "Efeito de janela transparente",
-        "description": "Ativar efeito nativo de vibração/transparência para a janela. Requer reinicialização para aplicar."
+        "description": "Mostra o material de vibrância do macOS, para que a área de trabalho apareça através da janela do aplicativo. Este efeito usa mais energia da GPU, mesmo quando o aplicativo está ocioso.",
+        "hint": "O Rocket.Chat pede para reiniciar quando você altera esta configuração."
       },
       "themeAppearance": {
         "title": "Tema",
@@ -367,6 +372,20 @@
         "auto": "Seguir sistema",
         "light": "Claro",
         "dark": "Escuro"
+      },
+      "pullRequestUpdates": {
+        "title": "Atualizações de pull requests",
+        "description": "Atualize este aplicativo para o build de um pull request do Desktop e alterne entre pull requests e versões publicadas sem instalar manualmente. Uma troca pode instalar uma versão mais antiga, e uma versão mais antiga pode não conseguir ler os dados de uma mais nova. Use apenas para testar pull requests.",
+        "unavailable": "Indisponível: este aplicativo não consegue se atualizar sozinho, ou um administrador gerencia as atualizações dele.",
+        "placeholder": "Número do pull request, por exemplo 3700",
+        "add": "Adicionar",
+        "reading": "Lendo o pull request…",
+        "noBuild": "Ainda não há build para esta plataforma.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, gerado em {{- date}}",
+        "switch": "Mudar para este build",
+        "current": "Canal de atualização atual",
+        "remove": "Remover da lista"
       },
       "uiPreview": {
         "title": "Carregar um build da UI web",
@@ -522,16 +541,21 @@
       }
     },
     "sections": {
+      "experimental": "Experimental",
       "uiPreview": "Prévia de UI web",
+      "performance": "Desempenho",
       "agent": "Agente"
-    }
+    },
+    "performanceDescription": "Estas configurações mudam como o Rocket.Chat desenha suas janelas e quanto de CPU, GPU e bateria ele usa.",
+    "overriddenByAdministrator": "Esta configuração é controlada pelo seu administrador."
   },
   "error": {
     "authNeeded": "Autenticação necessária, tente <strong>{{- auth}}</strong>",
     "connectTimeout": "Tempo esgotado ao conectar",
     "differentCertificate": "Certificado é diferente do antigo.\n\n {{- detail}}",
     "noValidServerFound": "Nenhum servidor válido encontrado neste endereço",
-    "offline": "Verifique sua conexão com a Internet!"
+    "offline": "Verifique sua conexão com a Internet!",
+    "addServerDisabled": "Seu administrador desativou a adição de espaços de trabalho."
   },
   "landing": {
     "invalidUrl": "Endereço inválido",
@@ -707,7 +731,12 @@
       "failed": "Falhou",
       "dismiss": "Fechar"
     },
-    "uiPreview": "Prévia de UI: {{- label}}"
+    "uiPreview": "Prévia de UI: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Redefinir"
+    }
   },
   "touchBar": {
     "formatting": "Formatação",

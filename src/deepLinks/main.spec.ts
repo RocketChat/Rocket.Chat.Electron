@@ -12,7 +12,9 @@ import {
 } from '../ui/actions';
 import {
   warnAboutInvalidServerUrl,
+  warnAboutUnreachableServer,
   askForServerAddition,
+  warnAboutServerAdditionDisabled,
 } from '../ui/main/dialogs';
 import { getRootWindow } from '../ui/main/rootWindow';
 import { getWebContentsByServerUrl } from '../ui/main/serverView';
@@ -1092,6 +1094,70 @@ describe('deepLinks/main.ts', () => {
       expect(mockWebContents.loadURL).not.toHaveBeenCalled();
     });
 
+    it('does not add an unknown server when adding servers is off', async () => {
+      setupDeepLinks();
+
+      resolveServerUrlMock.mockResolvedValue([
+        'https://chat.example.com',
+        ServerUrlResolutionStatus.OK,
+        undefined,
+      ] as any);
+      selectMock.mockImplementation((selector: any) =>
+        selector({ servers: [], isAddNewServersEnabledOverride: false })
+      );
+
+      const savedArgv = process.argv;
+      process.argv = [
+        'electron',
+        '.',
+        'rocketchat://room?host=https://chat.example.com&path=channel/general',
+      ];
+
+      await processDeepLinksInArgs();
+
+      process.argv = savedArgv;
+
+      expect(askForServerAdditionMock).not.toHaveBeenCalled();
+      expect(dispatchMock).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: DEEP_LINKS_SERVER_ADDED })
+      );
+      expect(warnAboutServerAdditionDisabled).toHaveBeenCalled();
+      expect(mockWebContents.loadURL).not.toHaveBeenCalled();
+    });
+
+    it('still asks to add an unknown server when adding servers is on', async () => {
+      setupDeepLinks();
+
+      resolveServerUrlMock.mockResolvedValue([
+        'https://chat.example.com',
+        ServerUrlResolutionStatus.OK,
+        undefined,
+      ] as any);
+      askForServerAdditionMock.mockResolvedValue(true);
+      selectMock.mockImplementation((selector: any) =>
+        selector({ servers: [], isAddNewServersEnabledOverride: null })
+      );
+
+      const savedArgv = process.argv;
+      process.argv = [
+        'electron',
+        '.',
+        'rocketchat://room?host=https://chat.example.com&path=channel/general',
+      ];
+
+      await processDeepLinksInArgs();
+
+      process.argv = savedArgv;
+
+      expect(askForServerAdditionMock).toHaveBeenCalledWith(
+        'https://chat.example.com'
+      );
+      expect(dispatchMock).toHaveBeenCalledWith({
+        type: DEEP_LINKS_SERVER_ADDED,
+        payload: 'https://chat.example.com',
+      });
+    });
+
     it('does nothing for unsupported deep link URL', async () => {
       setupDeepLinks();
 
@@ -1345,6 +1411,9 @@ describe('deepLinks/main.ts', () => {
 
     it('warns when deep link server URL cannot be resolved', async () => {
       setupDeepLinks();
+      selectMock.mockImplementation((selector: any) =>
+        selector({ servers: [] })
+      );
 
       const warnAboutInvalidServerUrlMock =
         warnAboutInvalidServerUrl as jest.MockedFunction<
@@ -1372,6 +1441,38 @@ describe('deepLinks/main.ts', () => {
         'https://chat.example.com',
         'invalid server'
       );
+      expect(mockWebContents.loadURL).not.toHaveBeenCalled();
+    });
+
+    it('does not say "not added" when an added workspace cannot be resolved', async () => {
+      setupDeepLinks();
+      selectMock.mockImplementation((selector: any) =>
+        selector({
+          servers: [{ url: 'https://chat.example.com/', title: 'Chat' }],
+        })
+      );
+      resolveServerUrlMock.mockResolvedValue([
+        'https://chat.example.com/',
+        ServerUrlResolutionStatus.TIMEOUT,
+        new Error('timeout'),
+      ] as any);
+
+      const savedArgv = process.argv;
+      process.argv = [
+        'electron',
+        '.',
+        'rocketchat://room?host=chat.example.com&path=channel/general',
+      ];
+
+      await processDeepLinksInArgs();
+
+      process.argv = savedArgv;
+
+      expect(warnAboutUnreachableServer).toHaveBeenCalledWith(
+        'https://chat.example.com/',
+        'timeout'
+      );
+      expect(warnAboutInvalidServerUrl).not.toHaveBeenCalled();
       expect(mockWebContents.loadURL).not.toHaveBeenCalled();
     });
 
@@ -1462,6 +1563,103 @@ describe('deepLinks/main.ts', () => {
 
         expect(mockWebContents.loadURL).toHaveBeenCalledWith(
           'https://chat.example.com/saml/saml-go-A'
+        );
+      });
+    });
+
+    describe('workspace URL with user:pass credentials', () => {
+      const credentialedUrl = 'https://alice:s3cret@chat.example.com/';
+
+      const runDeepLink = async (deepLink: string): Promise<void> => {
+        const savedArgv = process.argv;
+        process.argv = ['electron', '.', deepLink];
+
+        await processDeepLinksInArgs();
+
+        process.argv = savedArgv;
+      };
+
+      beforeEach(() => {
+        resolveServerUrlMock.mockResolvedValue([
+          credentialedUrl,
+          ServerUrlResolutionStatus.OK,
+          undefined,
+        ] as any);
+        selectMock.mockReturnValue([{ url: credentialedUrl, title: 'Chat' }]);
+      });
+
+      it('loads the resumeToken page without the credentials', async () => {
+        setupDeepLinks();
+
+        await runDeepLink(
+          'rocketchat://auth?host=chat.example.com&token=abc&userId=123'
+        );
+
+        expect(mockWebContents.loadURL).toHaveBeenCalledWith(
+          'https://chat.example.com/home?resumeToken=abc&userId=123'
+        );
+      });
+
+      it('loads the SAML page without the credentials', async () => {
+        setupDeepLinks();
+
+        await runDeepLink(
+          'rocketchat://auth?type=saml&host=chat.example.com&credentialToken=saml-A'
+        );
+
+        expect(mockWebContents.loadURL).toHaveBeenCalledWith(
+          'https://chat.example.com/saml/saml-A'
+        );
+      });
+
+      it('loads the room page without the credentials', async () => {
+        setupDeepLinks();
+
+        await runDeepLink(
+          'rocketchat://room?host=chat.example.com&path=channel/general'
+        );
+
+        expect(mockWebContents.loadURL).toHaveBeenCalledWith(
+          'https://chat.example.com/channel/general'
+        );
+      });
+
+      it('loads the invite page without the credentials', async () => {
+        setupDeepLinks();
+
+        await runDeepLink(
+          'rocketchat://invite?host=chat.example.com&path=invite/example'
+        );
+
+        expect(mockWebContents.loadURL).toHaveBeenCalledWith(
+          'https://chat.example.com/invite/example'
+        );
+      });
+
+      it('sends the conference page without the credentials', async () => {
+        setupDeepLinks();
+
+        await runDeepLink(
+          'rocketchat://conference?host=chat.example.com&path=conference/room-1'
+        );
+
+        expect(mockWebContents.loadURL).not.toHaveBeenCalled();
+        expect(requestConferenceWindowMock).toHaveBeenCalledWith(
+          credentialedUrl,
+          mockWebContents,
+          'https://chat.example.com/conference/room-1'
+        );
+      });
+
+      it('loads the callUrl conference redirect without the credentials', async () => {
+        setupDeepLinks();
+
+        await runDeepLink(
+          'rocketchat://conference?host=chat.example.com&path=conference/room-1%3FcallUrl%3Dx'
+        );
+
+        expect(mockWebContents.loadURL).toHaveBeenCalledWith(
+          'https://chat.example.com/conference/room-1?callUrl=x'
         );
       });
     });

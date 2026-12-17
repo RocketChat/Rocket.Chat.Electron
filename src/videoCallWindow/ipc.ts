@@ -26,6 +26,7 @@ import {
   prewarmDesktopCapturerCacheIfPermitted,
 } from '../screenSharing/desktopCapturerCache';
 import { requestViaPickerWindow } from '../screenSharing/popoutPickerRequest';
+import { isScreenCaptureSettingsUrl } from '../screenSharing/screenCaptureSettingsUrls';
 import type {
   DisplayMediaCallback,
   ScreenPickerProvider,
@@ -37,6 +38,7 @@ import {
   setupServerViewDisplayMedia,
 } from '../screenSharing/serverViewScreenSharing';
 import type { MediaCaptureState } from '../servers/common';
+import { withoutUrlSecrets } from '../servers/withoutUrlSecrets';
 import { select, dispatch, dispatchLocal } from '../store';
 import {
   VIDEO_CALL_WINDOW_STATE_CHANGED,
@@ -706,6 +708,13 @@ const setupWebviewHandlers = (webContents: WebContents) => {
     }
   };
 
+  webContents.removeAllListeners('will-attach-webview');
+  webContents.on('will-attach-webview', (_event, webPreferences) => {
+    webPreferences.nodeIntegration = false;
+    webPreferences.nodeIntegrationInSubFrames = false;
+    webPreferences.contextIsolation = true;
+    webPreferences.sandbox = false;
+  });
   webContents.removeAllListeners('did-attach-webview');
   webContents.on('did-attach-webview', handleDidAttachWebview);
 
@@ -1114,7 +1123,7 @@ const openVideoCallWindow = async (
         console.error('Video call window failed to load:', {
           errorCode,
           errorDescription,
-          validatedURL,
+          validatedURL: withoutUrlSecrets(validatedURL),
           isMainFrame,
         });
 
@@ -1493,6 +1502,9 @@ export const startVideoCallWindowHandler = (): void => {
   );
 
   handle('video-call-window/open-url', async (_webContents, url) => {
+    if (!isScreenCaptureSettingsUrl(url) && !(await isProtocolAllowed(url))) {
+      return;
+    }
     await openExternal(url);
   });
 

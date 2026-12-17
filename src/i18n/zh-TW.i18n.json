@@ -38,7 +38,10 @@
       "checkUpdates": "檢查更新",
       "checkUpdatesOnStart": "啟動時檢查更新",
       "noUpdatesAvailable": "目前沒有可用的更新",
-      "copyright": "版權 {{copyright}}"
+      "copyright": "版權 {{copyright}}",
+      "updateChannel": {
+        "pullRequest": "提取要求 #{{pr}}"
+      }
     },
     "addServer": {
       "title": "新增伺服器",
@@ -48,7 +51,8 @@
     },
     "addServerError": {
       "title": "無效的網址",
-      "message": "網址 \"{{- host}}\" 無法驗證，因此沒有新增。"
+      "message": "網址 \"{{- host}}\" 無法驗證，因此沒有新增。",
+      "unreachableMessage": "網址 \"{{- host}}\" 無法驗證。該工作區仍在您的清單中。"
     },
     "certificateError": {
       "title": "憑證錯誤",
@@ -109,6 +113,9 @@
     "back": "返回"
   },
   "downloads": {
+    "item": {
+      "retryFailed": "請開啟原始訊息並重新下載檔案。"
+    },
     "empty": {
       "title": "尚無下載項目",
       "subtitle": "您下載的檔案將會顯示在這裡。"
@@ -155,7 +162,8 @@
       },
       "transparentWindow": {
         "title": "透明視窗效果",
-        "description": "啟用視窗的原生模糊/透明效果。需要重新啟動才能套用。"
+        "description": "顯示 macOS 的活力（vibrancy）材質，讓桌面透過應用程式視窗顯示。即使應用程式閒置，此效果也會消耗更多 GPU 電量。",
+        "hint": "變更此設定後，Rocket.Chat 會詢問是否重新啟動。"
       },
       "themeAppearance": {
         "title": "主題",
@@ -163,6 +171,20 @@
         "auto": "跟隨系統",
         "light": "淺色",
         "dark": "深色"
+      },
+      "pullRequestUpdates": {
+        "title": "從提取要求更新",
+        "description": "將此應用程式更新為某個 Desktop 提取要求的建置，並在提取要求與正式版本之間切換，無需手動安裝。切換可能會安裝較舊的版本，而較舊的版本可能無法讀取較新版本的資料。僅用於測試提取要求。",
+        "unavailable": "無法使用：此應用程式無法自行更新，或其更新由管理員管理。",
+        "placeholder": "提取要求編號，例如 3700",
+        "add": "新增",
+        "reading": "正在讀取提取要求…",
+        "noBuild": "此平台尚無建置。",
+        "build": "建置 {{- version}}",
+        "buildAt": "建置 {{- version}}，建置於 {{- date}}",
+        "switch": "切換到此建置",
+        "current": "目前的更新通道",
+        "remove": "從清單中移除"
       },
       "uiPreview": {
         "title": "載入 Web 介面建置",
@@ -192,6 +214,11 @@
           "closed": "已關閉"
         }
       },
+      "hardwareAcceleration": {
+        "title": "硬體加速",
+        "description": "使用圖形處理器 (GPU) 繪製應用程式。捲動與動畫更流暢，CPU 負擔更小。如果出現顯示異常、空白視窗或當機，請關閉此選項。",
+        "hint": "變更此設定後 Rocket.Chat 會重新啟動。"
+      },
       "dictation": {
         "title": "聽寫",
         "description": "在文字欄位中按 {{shortcut}} 即可聽寫。語音在本機上轉寫，音訊不會離開這台電腦。",
@@ -217,8 +244,12 @@
       }
     },
     "sections": {
-      "uiPreview": "Web 介面預覽"
+      "experimental": "實驗性功能",
+      "uiPreview": "Web 介面預覽",
+      "performance": "效能"
     },
+    "performanceDescription": "這些設定會改變 Rocket.Chat 繪製視窗的方式，以及它使用的 CPU、GPU 與電池電量。",
+    "overriddenByAdministrator": "此設定由您的管理員控制。",
     "dictation": "聽寫"
   },
   "error": {
@@ -226,7 +257,8 @@
     "connectTimeout": "連線逾時",
     "differentCertificate": "憑證與之前的不同。\n\n {{- detail}}",
     "noValidServerFound": "在這個網址找不到有效的伺服器",
-    "offline": "請檢查您的網際網路連線！"
+    "offline": "請檢查您的網際網路連線！",
+    "addServerDisabled": "管理員已關閉新增工作區的功能。"
   },
   "landing": {
     "invalidUrl": "無效的網址",
@@ -344,7 +376,12 @@
       "failed": "失敗",
       "dismiss": "關閉"
     },
-    "uiPreview": "介面預覽：{{- label}}"
+    "uiPreview": "介面預覽：{{- label}}",
+    "zoom": {
+      "label": "縮放：{{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "重設"
+    }
   },
   "touchBar": {
     "formatting": "Formatting",

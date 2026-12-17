@@ -12,6 +12,8 @@ import {
   WEBVIEW_TITLE_CHANGED,
   WEBVIEW_UNREAD_CHANGED,
   WEBVIEW_USER_LOGGED_IN,
+  WEBVIEW_USER_ROLES_CHANGED,
+  WEBVIEW_USER_PRESENCE_CHANGED,
   WEBVIEW_FAVICON_CHANGED,
   WEBVIEW_AUDIO_STATE_CHANGED,
   WEBVIEW_AUDIO_MUTED_CHANGED,
@@ -107,10 +109,27 @@ describe('servers reducer', () => {
         'https://c/',
       ]);
     });
+    it('does not mutate the input state array and returns a new reference', () => {
+      const state: Server[] = [
+        { url: 'https://server1.com' },
+        { url: 'https://server2.com' },
+      ];
+
+      const result = servers(state, {
+        type: SIDE_BAR_SERVERS_SORTED,
+        payload: ['https://server2.com', 'https://server1.com'],
+      });
+
+      expect(result).not.toBe(state);
+      expect(state.map((s) => s.url)).toEqual([
+        'https://server1.com',
+        'https://server2.com',
+      ]);
+    });
   });
 
   describe('WEBVIEW_TITLE_CHANGED', () => {
-    it('should upsert the title', () => {
+    it('should update the title', () => {
       const newState = servers([existing], {
         type: WEBVIEW_TITLE_CHANGED,
         payload: { url, title: 'New Title' },
@@ -120,7 +139,7 @@ describe('servers reducer', () => {
     });
 
     it('should fall back to url when title is missing', () => {
-      const newState = servers([], {
+      const newState = servers([existing], {
         type: WEBVIEW_TITLE_CHANGED,
         payload: { url },
       } as any);
@@ -130,7 +149,7 @@ describe('servers reducer', () => {
   });
 
   describe('WEBVIEW_PAGE_TITLE_CHANGED', () => {
-    it('should upsert the pageTitle', () => {
+    it('should update the pageTitle', () => {
       const newState = servers([existing], {
         type: WEBVIEW_PAGE_TITLE_CHANGED,
         payload: { url, pageTitle: 'Page' },
@@ -219,6 +238,221 @@ describe('servers reducer', () => {
       expect(newState[0].isSupportedVersion).toBe(true);
       expect(newState[0].supportedVersionsValidatedAt).toBeInstanceOf(Date);
     });
+  });
+
+  describe('supported-version actions after the server was removed', () => {
+    const removedUrl = 'https://removed.rocket.chat/';
+    const cases: [
+      string,
+      (serverUrl: string) => Record<string, unknown>,
+      (server: Server) => unknown,
+    ][] = [
+      [
+        WEBVIEW_SERVER_SUPPORTED_VERSIONS_UPDATED,
+        (serverUrl) => ({
+          url: serverUrl,
+          supportedVersions: { foo: 'bar' },
+          source: 'cloud',
+        }),
+        (server) => server.supportedVersionsFetchState,
+      ],
+      [
+        WEBVIEW_SERVER_SUPPORTED_VERSIONS_LOADING,
+        (serverUrl) => ({ url: serverUrl }),
+        (server) => server.supportedVersionsFetchState,
+      ],
+      [
+        WEBVIEW_SERVER_SUPPORTED_VERSIONS_ERROR,
+        (serverUrl) => ({ url: serverUrl }),
+        (server) => server.supportedVersionsFetchState,
+      ],
+      [
+        SUPPORTED_VERSION_DIALOG_DISMISS,
+        (serverUrl) => ({ url: serverUrl }),
+        (server) => server.expirationMessageLastTimeShown,
+      ],
+      [
+        WEBVIEW_SERVER_IS_SUPPORTED_VERSION,
+        (serverUrl) => ({ url: serverUrl, isSupportedVersion: true }),
+        (server) => server.isSupportedVersion,
+      ],
+    ];
+
+    it.each(cases)(
+      '%s returns the same state when the server is not in it',
+      (type, payload) => {
+        const state = [existing];
+        expect(
+          servers(state, { type, payload: payload(removedUrl) } as any)
+        ).toBe(state);
+      }
+    );
+
+    it.each(cases)(
+      '%s still updates a server that is in the state',
+      (type, payload, read) => {
+        const newState = servers([existing], {
+          type,
+          payload: payload(url),
+        } as any);
+
+        expect(newState).toHaveLength(1);
+        expect(newState[0].url).toBe(url);
+        expect(newState[0].title).toBe(existing.title);
+        expect(read(newState[0])).toBeDefined();
+      }
+    );
+  });
+
+  describe('webview actions after the server was removed', () => {
+    const removedUrl = 'https://removed.rocket.chat/';
+    const cases: [
+      string,
+      (serverUrl: string) => Record<string, unknown>,
+      (server: Server) => unknown,
+      unknown,
+    ][] = [
+      [
+        WEBVIEW_TITLE_CHANGED,
+        (serverUrl) => ({ url: serverUrl, title: 'Title' }),
+        (server) => server.title,
+        'Title',
+      ],
+      [
+        WEBVIEW_PAGE_TITLE_CHANGED,
+        (serverUrl) => ({ url: serverUrl, pageTitle: 'Page' }),
+        (server) => server.pageTitle,
+        'Page',
+      ],
+      [
+        WEBVIEW_UNREAD_CHANGED,
+        (serverUrl) => ({ url: serverUrl, badge: 2 }),
+        (server) => server.badge,
+        2,
+      ],
+      [
+        WEBVIEW_USER_LOGGED_IN,
+        (serverUrl) => ({ url: serverUrl, userLoggedIn: true }),
+        (server) => server.userLoggedIn,
+        true,
+      ],
+      [
+        WEBVIEW_USER_ROLES_CHANGED,
+        (serverUrl) => ({ url: serverUrl, userRoles: ['admin'] }),
+        (server) => server.userRoles,
+        ['admin'],
+      ],
+      [
+        WEBVIEW_USER_PRESENCE_CHANGED,
+        (serverUrl) => ({ url: serverUrl, presence: 'online' }),
+        (server) => server.presence,
+        'online',
+      ],
+      [
+        WEBVIEW_ALLOWED_REDIRECTS_CHANGED,
+        (serverUrl) => ({
+          url: serverUrl,
+          allowedRedirects: ['https://sso.example/'],
+        }),
+        (server) => server.allowedRedirects,
+        ['https://sso.example/'],
+      ],
+      [
+        WEBVIEW_SIDEBAR_STYLE_CHANGED,
+        (serverUrl) => ({
+          url: serverUrl,
+          style: { background: '#fff', color: '#000', border: '#ccc' },
+        }),
+        (server) => server.style,
+        { background: '#fff', color: '#000', border: '#ccc' },
+      ],
+      [
+        WEBVIEW_SIDEBAR_CUSTOM_THEME_CHANGED,
+        (serverUrl) => ({ url: serverUrl, customTheme: 'theme' }),
+        (server) => server.customTheme,
+        'theme',
+      ],
+      [
+        WEBVIEW_FAVICON_CHANGED,
+        (serverUrl) => ({ url: serverUrl, favicon: 'favicon.png' }),
+        (server) => server.favicon,
+        'favicon.png',
+      ],
+      [
+        WEBVIEW_DID_NAVIGATE,
+        (serverUrl) => ({
+          url: serverUrl,
+          pageUrl: `${serverUrl}channel/general`,
+        }),
+        (server) => server.lastPath,
+        `${url}channel/general`,
+      ],
+      [
+        WEBVIEW_DID_START_LOADING,
+        (serverUrl) => ({ url: serverUrl }),
+        (server) => server.failed,
+        false,
+      ],
+      [
+        WEBVIEW_BECAME_RESPONSIVE,
+        (serverUrl) => ({ url: serverUrl }),
+        (server) => server.failed,
+        false,
+      ],
+      [
+        WEBVIEW_DID_FAIL_LOAD,
+        (serverUrl) => ({
+          url: serverUrl,
+          isMainFrame: true,
+          failure: { kind: 'unresponsive' },
+        }),
+        (server) => server.failed,
+        true,
+      ],
+      [
+        OUTLOOK_CALENDAR_SAVE_CREDENTIALS,
+        (serverUrl) => ({
+          url: serverUrl,
+          outlookCredentials: {
+            userId: 'user',
+            serverUrl: 'https://outlook.example/',
+            login: 'login',
+            password: 'password',
+          },
+        }),
+        (server) => server.outlookCredentials,
+        {
+          userId: 'user',
+          serverUrl: 'https://outlook.example/',
+          login: 'login',
+          password: 'password',
+        },
+      ],
+    ];
+
+    it.each(cases)(
+      '%s returns the same state when the server is not in it',
+      (type, payload) => {
+        const state = [existing];
+        expect(
+          servers(state, { type, payload: payload(removedUrl) } as any)
+        ).toBe(state);
+      }
+    );
+
+    it.each(cases)(
+      '%s still updates a server that is in the state',
+      (type, payload, read, expected) => {
+        const newState = servers([existing], {
+          type,
+          payload: payload(url),
+        } as any);
+
+        expect(newState).toHaveLength(1);
+        expect(newState[0].url).toBe(url);
+        expect(read(newState[0])).toEqual(expected);
+      }
+    );
   });
 
   describe('WEBVIEW_SERVER_VERSION_UPDATED', () => {
@@ -457,6 +691,79 @@ describe('servers reducer', () => {
       } as any);
 
       expect(newState).toBe(state);
+    });
+
+    it.each([
+      'https://evil.example/?https://chat.example.com/',
+      'https://chat.example.com.evil.net/?https://chat.example.com/',
+      'not a url',
+    ])(
+      'should not set lastPath for a page on another origin (%s)',
+      (pageUrl) => {
+        const state = [{ url: 'https://chat.example.com/', title: 'Chat' }];
+        const newState = servers(state, {
+          type: WEBVIEW_DID_NAVIGATE,
+          payload: { url: 'https://chat.example.com/', pageUrl },
+        } as any);
+
+        expect(newState).toBe(state);
+      }
+    );
+
+    it('should set lastPath for a page on the server origin', () => {
+      const state = [{ url: 'https://chat.example.com/', title: 'Chat' }];
+      const newState = servers(state, {
+        type: WEBVIEW_DID_NAVIGATE,
+        payload: {
+          url: 'https://chat.example.com/',
+          pageUrl: 'https://chat.example.com/channel/general',
+        },
+      } as any);
+
+      expect(newState[0].lastPath).toBe(
+        'https://chat.example.com/channel/general'
+      );
+    });
+
+    it('should not store a page outside the path of a subpath server', () => {
+      const state = [{ url: 'https://host.example.com/chat/', title: 'Chat' }];
+      const newState = servers(state, {
+        type: WEBVIEW_DID_NAVIGATE,
+        payload: {
+          url: 'https://host.example.com/chat/',
+          pageUrl: 'https://host.example.com/other-app/',
+        },
+      } as any);
+
+      expect(newState).toBe(state);
+    });
+
+    it('should not store a sibling path of a subpath server saved without a slash', () => {
+      const state = [{ url: 'https://host.example.com/chat', title: 'Chat' }];
+      const newState = servers(state, {
+        type: WEBVIEW_DID_NAVIGATE,
+        payload: {
+          url: 'https://host.example.com/chat',
+          pageUrl: 'https://host.example.com/chat-other/channel/general',
+        },
+      } as any);
+
+      expect(newState).toBe(state);
+    });
+
+    it('should store a page under a subpath server saved without a slash', () => {
+      const state = [{ url: 'https://host.example.com/chat', title: 'Chat' }];
+      const newState = servers(state, {
+        type: WEBVIEW_DID_NAVIGATE,
+        payload: {
+          url: 'https://host.example.com/chat',
+          pageUrl: 'https://host.example.com/chat/channel/general',
+        },
+      } as any);
+
+      expect(newState[0].lastPath).toBe(
+        'https://host.example.com/chat/channel/general'
+      );
     });
 
     it('should not store a conference page as lastPath', () => {

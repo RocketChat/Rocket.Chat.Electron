@@ -6,7 +6,7 @@ import {
   packageJsonInformation,
 } from '../app/main/app';
 import { loggers } from '../logging/scopes';
-import { ServerUrlResolutionStatus } from '../servers/common';
+import { getServerLoadUrl, ServerUrlResolutionStatus } from '../servers/common';
 import { resolveServerUrl } from '../servers/main';
 import { select, dispatch } from '../store';
 import { openTelephonyDialpad } from '../telephony/dialpad';
@@ -14,6 +14,8 @@ import { parseTelephonyLink } from '../telephony/links';
 import {
   askForServerAddition,
   warnAboutInvalidServerUrl,
+  warnAboutServerAdditionDisabled,
+  warnAboutUnreachableServer,
 } from '../ui/main/dialogs';
 import { getRootWindow } from '../ui/main/rootWindow';
 import { getWebContentsByServerUrl } from '../ui/main/serverView';
@@ -27,6 +29,7 @@ import {
   parseUiPreviewFlag,
   requestUiPreviewWithDialog,
 } from '../ui/main/serverView/uiPreview';
+import { selectIsAddNewServersEnabled } from '../ui/selectors';
 import { DEEP_LINKS_SERVER_FOCUSED, DEEP_LINKS_SERVER_ADDED } from './actions';
 
 export type { TelephonyLink } from '../telephony/common';
@@ -120,18 +123,26 @@ const performOnServer = async (
 ): Promise<void> => {
   const [serverUrl, status, error] = await resolveServerUrl(url);
 
-  if (status !== ServerUrlResolutionStatus.OK) {
-    await warnAboutInvalidServerUrl(serverUrl, error?.message ?? '');
-    return;
-  }
-
   const isServerAdded = select(({ servers }) =>
     servers.some((server) => server.url === serverUrl)
   );
 
+  if (status !== ServerUrlResolutionStatus.OK) {
+    const warn = isServerAdded
+      ? warnAboutUnreachableServer
+      : warnAboutInvalidServerUrl;
+    await warn(serverUrl, error?.message ?? '');
+    return;
+  }
+
   if (isServerAdded) {
     dispatch({ type: DEEP_LINKS_SERVER_FOCUSED, payload: serverUrl });
     await action(serverUrl);
+    return;
+  }
+
+  if (select(selectIsAddNewServersEnabled) === false) {
+    await warnAboutServerAdditionDisabled();
     return;
   }
 
@@ -147,6 +158,11 @@ const performOnServer = async (
   });
   await action(serverUrl);
 };
+
+// A workspace URL can hold user:pass credentials for the HTTP login handler,
+// but its pages must load without them (see getServerLoadUrl).
+const getServerPageUrl = (path: string, serverUrl: string): URL =>
+  new URL(path, getServerLoadUrl(serverUrl));
 
 function getWebContents(serverUrl: string): Promise<WebContents>;
 function getWebContents(
@@ -197,7 +213,7 @@ const performAuthentication = async ({
   userId,
 }: AuthenticationParams): Promise<void> =>
   performOnServer(host, async (serverUrl) => {
-    const url = new URL('home', serverUrl);
+    const url = getServerPageUrl('home', serverUrl);
     url.searchParams.append('resumeToken', token);
     url.searchParams.append('userId', userId);
 
@@ -210,7 +226,7 @@ const performSamlAuthentication = async ({
   credentialToken,
 }: SamlAuthenticationParams): Promise<void> => {
   return performOnServer(host, async (serverUrl) => {
-    const url = new URL(
+    const url = getServerPageUrl(
       `saml/${encodeURIComponent(credentialToken)}`,
       serverUrl
     );
@@ -220,7 +236,7 @@ const performSamlAuthentication = async ({
   });
 };
 
-// https://developer.rocket.chat/rocket.chat/deeplink#channel-group-dm
+// https://docs.rocket.chat/docs/deep-linking#room-links
 const performOpenRoom = async ({
   host,
   path,
@@ -234,7 +250,7 @@ const performOpenRoom = async ({
     if (!/^\/?(direct|group|channel|livechat)\/[0-9a-zA-Z-_.]+/.test(path)) {
       return;
     }
-    const url = new URL(path, serverUrl);
+    const url = getServerPageUrl(path, serverUrl);
     if (token && userId) {
       url.searchParams.append('resumeToken', token);
       url.searchParams.append('userId', userId);
@@ -250,7 +266,7 @@ const performInvite = async ({ host, path }: InviteParams): Promise<void> =>
       return;
     }
     const webContents = await getWebContents(serverUrl);
-    navigateServerView(webContents, new URL(path, serverUrl).href);
+    navigateServerView(webContents, getServerPageUrl(path, serverUrl).href);
   });
 
 const performConference = async ({ host, path }: InviteParams): Promise<void> =>
@@ -258,7 +274,7 @@ const performConference = async ({ host, path }: InviteParams): Promise<void> =>
     if (!/^conference\//.test(path)) {
       return;
     }
-    const { href } = new URL(path, serverUrl);
+    const { href } = getServerPageUrl(path, serverUrl);
     const webContents = await getWebContents(serverUrl);
 
     if (isConferenceCallPageUrl(href, serverUrl)) {

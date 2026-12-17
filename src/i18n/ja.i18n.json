@@ -37,7 +37,10 @@
       "checkUpdates": "アップデートを確認",
       "checkUpdatesOnStart": "起動時に更新を確認",
       "noUpdatesAvailable": "利用可能な更新はありません。",
-      "copyright": "著作権 {{copyright}}"
+      "copyright": "著作権 {{copyright}}",
+      "updateChannel": {
+        "pullRequest": "プルリクエスト #{{pr}}"
+      }
     },
     "addServer": {
       "title": "サーバーを追加",
@@ -47,7 +50,8 @@
     },
     "addServerError": {
       "title": "無効なホスト",
-      "message": "ホスト \"{{- host}}\" を検証できなかったため、追加されませんでした。"
+      "message": "ホスト \"{{- host}}\" を検証できなかったため、追加されませんでした。",
+      "unreachableMessage": "ホスト \"{{- host}}\" を検証できませんでした。ワークスペースは一覧に残っています。"
     },
     "certificateError": {
       "title": "証明書のエラー",
@@ -130,6 +134,9 @@
     "back": "戻る"
   },
   "downloads": {
+    "item": {
+      "retryFailed": "元のメッセージを開き、ファイルをもう一度ダウンロードしてください。"
+    },
     "empty": {
       "title": "まだダウンロードはありません",
       "subtitle": "ダウンロードしたファイルはここに表示されます。"
@@ -154,7 +161,8 @@
       },
       "transparentWindow": {
         "title": "透明ウィンドウ効果",
-        "description": "ウィンドウのネイティブなビブランシー/透明効果を有効にします。適用するには再起動が必要です。"
+        "description": "macOS のバイブランシー素材を表示し、アプリのウィンドウ越しにデスクトップが透けて見えるようにします。この効果は、アプリがアイドル状態のときも GPU の電力を多く使います。",
+        "hint": "この設定を変更すると、Rocket.Chat が再起動を確認します。"
       },
       "themeAppearance": {
         "title": "テーマ",
@@ -171,6 +179,20 @@
       "menuBarUnreadCount": {
         "title": "メニューバーに未読数を表示",
         "description": "メニューバーアイコンの横に未読メンションの数を表示します。"
+      },
+      "pullRequestUpdates": {
+        "title": "プルリクエストからのアップデート",
+        "description": "このアプリを Desktop のプルリクエストのビルドにアップデートし、手動でインストールすることなくプルリクエストとリリースを切り替えます。切り替えによって古いバージョンがインストールされることがあり、古いバージョンは新しいバージョンのデータを読み込めない場合があります。プルリクエストのテストにのみ使用してください。",
+        "unavailable": "利用できません: このアプリは自身をアップデートできないか、管理者がアップデートを管理しています。",
+        "placeholder": "プルリクエスト番号（例: 3700）",
+        "add": "追加",
+        "reading": "プルリクエストを読み込んでいます…",
+        "noBuild": "このプラットフォーム向けのビルドはまだありません。",
+        "build": "ビルド {{- version}}",
+        "buildAt": "ビルド {{- version}}（{{- date}} にビルド）",
+        "switch": "このビルドに切り替える",
+        "current": "現在の更新チャネル",
+        "remove": "一覧から削除"
       },
       "uiPreview": {
         "title": "Web UI のビルドを読み込む",
@@ -200,6 +222,11 @@
           "closed": "クローズ"
         }
       },
+      "hardwareAcceleration": {
+        "title": "ハードウェアアクセラレーション",
+        "description": "グラフィックプロセッサー (GPU) を使ってアプリを描画します。スクロールやアニメーションが滑らかになり、CPU の負荷が下がります。表示の乱れ、空白のウィンドウ、クラッシュが発生する場合はオフにしてください。",
+        "hint": "この設定を変更すると Rocket.Chat が再起動します。"
+      },
       "dictation": {
         "title": "音声入力",
         "description": "テキストフィールドで {{shortcut}} を押すと音声入力できます。音声はこのコンピューター上で文字起こしされ、外部に送信されることはありません。",
@@ -225,8 +252,12 @@
       }
     },
     "sections": {
-      "uiPreview": "Web UI プレビュー"
+      "experimental": "実験的機能",
+      "uiPreview": "Web UI プレビュー",
+      "performance": "パフォーマンス"
     },
+    "performanceDescription": "これらの設定は、Rocket.Chat のウィンドウの描画方法と、CPU、GPU、バッテリーの使用量を変更します。",
+    "overriddenByAdministrator": "この設定は管理者によって管理されています。",
     "dictation": "音声入力"
   },
   "error": {
@@ -234,7 +265,8 @@
     "connectTimeout": "再接続がタイムアウトしました",
     "differentCertificate": "証明書は以前の証明書とは異なります。\n\n {{- detail}}",
     "noValidServerFound": "そのURLで有効なサーバーは見つかりません",
-    "offline": "インターネット接続を確認してください!"
+    "offline": "インターネット接続を確認してください!",
+    "addServerDisabled": "管理者によりワークスペースの追加が無効になっています。"
   },
   "landing": {
     "invalidUrl": "無効なURL",
@@ -367,7 +399,12 @@
       "failed": "失敗",
       "dismiss": "閉じる"
     },
-    "uiPreview": "UI プレビュー: {{- label}}"
+    "uiPreview": "UI プレビュー: {{- label}}",
+    "zoom": {
+      "label": "ズーム: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "リセット"
+    }
   },
   "touchBar": {
     "formatting": "書式",

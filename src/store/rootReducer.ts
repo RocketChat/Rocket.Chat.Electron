@@ -3,9 +3,12 @@ import { combineReducers } from 'redux';
 import { allowedNTLMCredentialsDomains } from '../app/reducers/allowedNTLMCredentialsDomains';
 import { appPath } from '../app/reducers/appPath';
 import { appVersion } from '../app/reducers/appVersion';
+import { isPerformanceSettingsSectionEnabled } from '../app/reducers/isPerformanceSettingsSectionEnabled';
 import { machineTheme } from '../app/reducers/machineTheme';
 import { mainWindowTitle } from '../app/reducers/mainWindowTitle';
+import { overriddenSettingKeys } from '../app/reducers/overriddenSettingKeys';
 import { screenCaptureFallbackForced } from '../app/reducers/screenCaptureFallbackForced';
+import { DEEP_LINKS_SERVER_ADDED } from '../deepLinks/actions';
 import {
   dictationModel,
   dictationModels,
@@ -31,6 +34,11 @@ import {
   telephonyGlobalShortcutRegistrationStatus,
   telephonyPreferredServer,
 } from '../telephony/reducers';
+import {
+  ADD_SERVER_VIEW_SERVER_ADDED,
+  MENU_BAR_TOGGLE_IS_DEVELOPER_MODE_ENABLED_CLICKED,
+  SETTINGS_SET_IS_DEVELOPER_MODE_ENABLED_CHANGED,
+} from '../ui/actions';
 import { agentActivity } from '../ui/reducers/agentActivity';
 import { agentListWidth } from '../ui/reducers/agentListWidth';
 import { agentPanelWidth } from '../ui/reducers/agentPanelWidth';
@@ -40,7 +48,7 @@ import { currentView } from '../ui/reducers/currentView';
 import { dialogs } from '../ui/reducers/dialogs';
 import { e2ePdfPreviewSizeLimit } from '../ui/reducers/e2ePdfPreviewSizeLimit';
 import { hasHideOnTrayNotificationShown } from '../ui/reducers/hasHideOnTrayNotificationShown';
-import { isAddNewServersEnabled } from '../ui/reducers/isAddNewServersEnabled';
+import { isAddNewServersEnabledOverride } from '../ui/reducers/isAddNewServersEnabledOverride';
 import { isAgentPanelExpanded } from '../ui/reducers/isAgentPanelExpanded';
 import { isAgentPanelOpen } from '../ui/reducers/isAgentPanelOpen';
 import { isContextMenuEnabled } from '../ui/reducers/isContextMenuEnabled';
@@ -48,6 +56,7 @@ import { isContextMenuEnabledOverride } from '../ui/reducers/isContextMenuEnable
 import { isDebugLoggingEnabled } from '../ui/reducers/isDebugLoggingEnabled';
 import { isDetailedEventsLoggingEnabled } from '../ui/reducers/isDetailedEventsLoggingEnabled';
 import { isDeveloperModeEnabled } from '../ui/reducers/isDeveloperModeEnabled';
+import { isDeveloperModeEnabledOverride } from '../ui/reducers/isDeveloperModeEnabledOverride';
 import { isDownloadsPercentageEnabled } from '../ui/reducers/isDownloadsPercentageEnabled';
 import { isDownloadsWindowOpen } from '../ui/reducers/isDownloadsWindowOpen';
 import { isFlashFrameEnabled } from '../ui/reducers/isFlashFrameEnabled';
@@ -80,15 +89,19 @@ import { selectedBrowser } from '../ui/reducers/selectedBrowser';
 import { uiPreviewHistory } from '../ui/reducers/uiPreviewHistory';
 import { userThemePreference } from '../ui/reducers/userThemePreference';
 import { videoCallWindowState } from '../ui/reducers/videoCallWindowState';
+import { zoomLevels } from '../ui/reducers/zoomLevels';
 import {
   doCheckForUpdatesOnStartup,
   isCheckingForUpdates,
   isEachUpdatesSettingConfigurable,
+  isPullRequestUpdatesEnabled,
   isUpdatePanelOpen,
   isUpdatingAllowed,
   isUpdatingEnabled,
   newUpdateVersion,
   skippedUpdateVersion,
+  trackedPullRequests,
+  pullRequestBuildLeft,
   updateCheckStatus,
   updateDownloadProgress,
   updateDownloadStatus,
@@ -97,7 +110,7 @@ import {
   updateStore,
 } from '../updates/reducers';
 
-export const rootReducer = combineReducers({
+const combinedReducer = combineReducers({
   agentActivity,
   allowedJitsiServers,
   allowInsecureOutlookConnections,
@@ -134,6 +147,8 @@ export const rootReducer = combineReducers({
   mainWindowTitle,
   machineTheme,
   newUpdateVersion,
+  overriddenSettingKeys,
+  isPerformanceSettingsSectionEnabled,
   openDialog,
   rootWindowIcon,
   rootWindowState,
@@ -154,7 +169,7 @@ export const rootReducer = combineReducers({
   isDownloadsPercentageEnabled,
   isHardwareAccelerationEnabled,
   isInternalVideoChatWindowEnabled,
-  isAddNewServersEnabled,
+  isAddNewServersEnabledOverride,
   hasHideOnTrayNotificationShown,
   allowedNTLMCredentialsDomains,
   isNTLMCredentialsEnabled,
@@ -166,11 +181,15 @@ export const rootReducer = combineReducers({
   isAgentPanelExpanded,
   isAgentPanelOpen,
   isDeveloperModeEnabled,
+  isDeveloperModeEnabledOverride,
   isDebugLoggingEnabled,
   e2ePdfPreviewSizeLimit,
   isDetailedEventsLoggingEnabled,
   isVerboseOutlookLoggingEnabled,
   updateChannel,
+  isPullRequestUpdatesEnabled,
+  trackedPullRequests,
+  pullRequestBuildLeft,
   updateStore,
   screenCaptureFallbackForced,
   isVideoCallDevtoolsAutoOpenEnabled,
@@ -186,6 +205,20 @@ export const rootReducer = combineReducers({
   isNotificationQuickReplyEnabled,
   isDictationEnabled,
   isDictationSupported,
+  zoomLevels,
 });
 
-export type RootState = ReturnType<typeof rootReducer>;
+export type RootState = ReturnType<typeof combinedReducer>;
+
+// While an admin locks Developer Mode, no user toggle changes the saved choice.
+// While an admin turns off adding workspaces, no action adds one. The gate is
+// here, before every slice, so no UI path or deep link can add a server.
+export const rootReducer: typeof combinedReducer = (state, action) =>
+  (typeof state?.isDeveloperModeEnabledOverride === 'boolean' &&
+    (action.type === MENU_BAR_TOGGLE_IS_DEVELOPER_MODE_ENABLED_CLICKED ||
+      action.type === SETTINGS_SET_IS_DEVELOPER_MODE_ENABLED_CHANGED)) ||
+  (state?.isAddNewServersEnabledOverride === false &&
+    (action.type === ADD_SERVER_VIEW_SERVER_ADDED ||
+      action.type === DEEP_LINKS_SERVER_ADDED))
+    ? (state as RootState)
+    : combinedReducer(state, action);

@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 
@@ -18,6 +19,9 @@ const REJECTED_LOAD_STATE_KEYS = new Set([
   'allowedJitsiServers',
   'allowedNTLMCredentialsDomains',
   'isNTLMCredentialsEnabled',
+  'updateChannel',
+  'isDeveloperModeEnabled',
+  'downloads',
   '__proto__',
   'constructor',
   'prototype',
@@ -138,22 +142,33 @@ export const exportStateToCli = (customPath?: string): void => {
 
   try {
     const resolvedPath = path.resolve(process.cwd(), exportPath);
+    if (
+      path.basename(resolvedPath).toLowerCase() === 'overridden-settings.json'
+    ) {
+      logger.error(
+        `Refusing to export CLI state over startup policy file: ${resolvedPath}`
+      );
+      return;
+    }
     fs.mkdirSync(path.dirname(resolvedPath), { recursive: true });
     const state = safeSelect
       ? safeSelect(selectPersistableValues)
       : select(selectPersistableValues);
     if (state) {
-      const temporaryPath = `${resolvedPath}.tmp`;
-      fs.rmSync(temporaryPath, { force: true });
+      const temporaryPath = `${resolvedPath}.${crypto.randomUUID()}.tmp`;
+      let tempFileCreated = false;
       try {
         fs.writeFileSync(temporaryPath, JSON.stringify(state, null, 2), {
           encoding: 'utf8',
           flag: 'wx',
           mode: 0o600,
         });
+        tempFileCreated = true;
         fs.renameSync(temporaryPath, resolvedPath);
       } catch (writeError) {
-        fs.rmSync(temporaryPath, { force: true });
+        if (tempFileCreated) {
+          fs.rmSync(temporaryPath, { force: true });
+        }
         throw writeError;
       }
       logger.info(

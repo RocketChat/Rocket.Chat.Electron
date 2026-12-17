@@ -510,6 +510,21 @@ describe('createMessageTools', () => {
       expect(recorded[0].rid).toBe('rF');
     });
 
+    it('searches by name when the username has no direct message', async () => {
+      const john = { _id: 'J', username: 'john', name: 'John' };
+      const smith = { _id: 'S', username: 'jsmith', name: 'John Smith' };
+      const { done, recorded } = propose('john', {
+        'users.info': () => json({ user: john }),
+        'users.autocomplete': () => json({ items: [smith, john] }),
+        'subscriptions.get': () =>
+          json({ update: [{ rid: 'rS', t: 'd', name: 'jsmith' }] }),
+        'subscriptions.getOne': () =>
+          json({ subscription: { rid: 'rS', t: 'd', name: 'jsmith' } }),
+      });
+      await done;
+      expect(recorded[0].rid).toBe('rS');
+    });
+
     it('lists the people when the name is not clear, and picks none', async () => {
       const { done, recorded } = propose('Douglas');
       await expect(done).rejects.toThrow(

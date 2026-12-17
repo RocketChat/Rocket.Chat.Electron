@@ -123,6 +123,10 @@ const listOf = (people: Person[]) =>
     .map(({ username, name }) => `@${username}${name ? ` (${name})` : ''}`)
     .join(', ');
 
+/** The person as the agent gave them: no spaces around, no leading @. */
+export const personOf = (value: unknown) =>
+  typeof value === 'string' ? value.trim().replace(/^@/, '') : '';
+
 /**
  * The room ID of the user's direct messages with the person the user means, found by
  * their username or by their name as the user wrote it. It picks a person only when the
@@ -130,10 +134,6 @@ const listOf = (people: Person[]) =>
  * It only looks the room up: opening a new direct message is a membership action that
  * the user approves on its own card.
  */
-/** The person as the agent gave them: no spaces around, no leading @. */
-export const personOf = (value: unknown) =>
-  typeof value === 'string' ? value.trim().replace(/^@/, '') : '';
-
 export const directMessageRoomOf = async (
   credentials: WorkspaceCredentials,
   person: string,
@@ -159,22 +159,6 @@ export const directMessageRoomOf = async (
       `No user has the username "${person}". Give the exact username, or propose the message with propose_message.`
     );
   }
-  // The workspace lists the people the user has direct messages with first.
-  const candidates = byUsername
-    ? [byUsername]
-    : (
-        await rest<{ items?: Person[] }>(
-          credentials,
-          'users.autocomplete',
-          { query: { selector: JSON.stringify({ term: person }) } },
-          fetchImpl
-        )
-      ).items ?? [];
-  if (!candidates.length) {
-    throw new Error(
-      `No one in this workspace matches "${person}". Ask the user who they mean.`
-    );
-  }
   // A direct message with one person carries their username as its name. Its room ID
   // is random on new workspaces, so it cannot come from the two user IDs.
   const { update = [] } = await rest<{ update?: Subscription[] }>(
@@ -186,6 +170,24 @@ export const directMessageRoomOf = async (
   const rooms = new Map(
     update.filter(({ t }) => t === 'd').map(({ name, rid }) => [name, rid])
   );
+  // A username with no direct message may still be a name: "john" can mean @jsmith.
+  // The workspace lists the people the user has direct messages with first.
+  const candidates =
+    byUsername && (exact || rooms.has(byUsername.username))
+      ? [byUsername]
+      : (
+          await rest<{ items?: Person[] }>(
+            credentials,
+            'users.autocomplete',
+            { query: { selector: JSON.stringify({ term: person }) } },
+            fetchImpl
+          )
+        ).items ?? [];
+  if (!candidates.length) {
+    throw new Error(
+      `No one in this workspace matches "${person}". Ask the user who they mean.`
+    );
+  }
   const known = candidates.filter(({ username }) => rooms.has(username));
   if (!known.length) {
     throw new Error(

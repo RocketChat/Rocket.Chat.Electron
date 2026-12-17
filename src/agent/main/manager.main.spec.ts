@@ -163,7 +163,7 @@ const ask = (sessionId, name, title) => new Promise((resolve) => {
     sessionId,
     toolCall: name.startsWith('use_tool:') ? {
       toolCallId: 'call-' + id, title,
-      rawInput: { variant: 'UseTool', tool_name: name.slice(9), tool_input: { roomId: 'general', text: 'Hello from ' + name.slice(9) } },
+      rawInput: { variant: 'UseTool', tool_name: name.slice(9), tool_input: { person: ' @skelly', text: 'Hello from ' + name.slice(9) } },
       _meta: { 'x.ai/tool': { name: 'use_tool' } },
     } : { toolCallId: 'call-' + id, title, name, rawInput: name === 'execute'
       ? { code: 'const r = await tools.rocketchat_desktop.send_message({\\n  roomId: "R",\\n  text: "Hello from code"\\n});\\nreturn r;' }
@@ -845,7 +845,7 @@ describe('createAgentManager', () => {
         },
         {
           text: 'Hello from rocketchat_desktop__send_message',
-          room: 'general',
+          room: '@skelly',
         },
         { text: 'Hello from code', room: 'R' },
       ]);
@@ -2375,6 +2375,14 @@ describe('sendQuestionOf', () => {
         rawInput: { roomId: 'R', text: 'Hi' },
       },
       { text: 'Hi', roomId: 'R' },
+    ],
+    [
+      'a send to a person',
+      {
+        name: 'mcp__rocketchat_desktop__send_message',
+        rawInput: { person: 'skelly', text: 'Hi' },
+      },
+      { text: 'Hi', person: 'skelly' },
     ],
     [
       'a send with no arguments',

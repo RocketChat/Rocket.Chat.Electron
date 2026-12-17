@@ -430,6 +430,127 @@ describe('createMessageTools', () => {
     await expect(
       local.call('propose_message', { text: 'Hello' })
     ).rejects.toThrow('roomId');
+    await expect(
+      local.call('propose_message', {
+        roomId: 'GENERAL',
+        person: 'skelly',
+        text: 'Hello',
+      })
+    ).rejects.toThrow('not both');
+  });
+
+  describe('to a person', () => {
+    // The user U has direct messages with Douglas G. and Douglas F., not with Douglas N.
+    const people = [
+      { _id: 'G', username: 'douglas.gubert', name: 'Douglas Gubert' },
+      { _id: 'F', username: 'douglas.fabris', name: 'Douglas Fabris' },
+      { _id: 'N', username: 'douglas.new', name: 'Douglas New' },
+    ];
+    const dms: Record<string, string> = {
+      GU: 'douglas.gubert',
+      FU: 'douglas.fabris',
+    };
+    const directory = () =>
+      workspace({
+        'chat.sendMessage': () => json({ success: true }),
+        'users.autocomplete': (url) => {
+          const { term } = JSON.parse(url.searchParams.get('selector') ?? '{}');
+          return json({
+            items: people.filter(({ username, name }) =>
+              `${username} ${name}`.toLowerCase().includes(term.toLowerCase())
+            ),
+          });
+        },
+        'subscriptions.getOne': (url) => {
+          const rid = url.searchParams.get('roomId') ?? '';
+          return json({
+            subscription: dms[rid]
+              ? { rid, t: 'd', name: dms[rid], fname: dms[rid] }
+              : null,
+          });
+        },
+      });
+    const propose = (person: string) => {
+      const { fetchImpl, calls } = directory();
+      const { local, recorded } = tools(fetchImpl);
+      return {
+        calls,
+        recorded,
+        done: local.call('propose_message', { person, text: 'Hi' }),
+      };
+    };
+
+    it.each([
+      ['@douglas.fabris', 'FU'],
+      ['douglas gubert', 'GU'],
+    ])(
+      'writes in the direct message with them, found by username or by a full name: %s',
+      async (person, rid) => {
+        const { done, recorded, calls } = propose(person);
+        await done;
+        expect(recorded[0].rid).toBe(rid);
+        // Finding the person writes nothing: a new direct message needs its own approval.
+        expect(calls.every(({ init }) => init.method === undefined)).toBe(true);
+      }
+    );
+
+    it('takes the only match the user has direct messages with', async () => {
+      const { done, recorded } = propose('gubert');
+      await done;
+      expect(recorded[0].rid).toBe('GU');
+    });
+
+    it('lists the people when the name is not clear, and picks none', async () => {
+      const { done, recorded } = propose('Douglas');
+      await expect(done).rejects.toThrow(
+        'More than one person matches "Douglas": @douglas.gubert (Douglas Gubert), @douglas.fabris (Douglas Fabris). Ask the user'
+      );
+      expect(recorded).toEqual([]);
+    });
+
+    it('fails, and picks no one, when a check of a direct message fails', async () => {
+      const { fetchImpl } = workspace({
+        'users.autocomplete': () => json({ items: people.slice(0, 2) }),
+        'subscriptions.getOne': (url) =>
+          url.searchParams.get('roomId') === 'GU'
+            ? json({ success: false }, 500)
+            : json({
+                subscription: { rid: 'FU', t: 'd', name: 'douglas.fabris' },
+              }),
+      });
+      const { local, recorded } = tools(fetchImpl);
+
+      await expect(
+        local.call('propose_message', { person: 'Douglas', text: 'Hi' })
+      ).rejects.toThrow();
+      expect(recorded).toEqual([]);
+    });
+
+    it('sends and saves drafts only to an exact username', async () => {
+      const { fetchImpl } = directory();
+      const { local, recorded } = tools(fetchImpl, { draft: true, send: true });
+
+      await expect(
+        local.call('send_message', { person: 'gubert', text: 'Hi' })
+      ).rejects.toThrow('No user has the username "gubert"');
+      await local.call('send_message', {
+        person: 'douglas.gubert',
+        text: 'Hi',
+      });
+      expect(recorded.map(({ rid }) => rid)).toEqual(['GU']);
+    });
+
+    it('refuses a person with no direct messages yet, and a name nobody has', async () => {
+      await expect(propose('Douglas New').done).rejects.toThrow(
+        'no direct messages with anyone who matches'
+      );
+      await expect(propose('douglas.new').done).rejects.toThrow(
+        'no direct messages with anyone who matches "douglas.new": @douglas.new'
+      );
+      await expect(propose('Skelly').done).rejects.toThrow(
+        'No one in this workspace matches "Skelly"'
+      );
+    });
   });
 
   it('refuses to send or save a draft when its switch is off at the call', async () => {

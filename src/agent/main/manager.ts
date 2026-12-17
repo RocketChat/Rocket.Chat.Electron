@@ -175,7 +175,12 @@ export const askedToolCall = (
  */
 export const sendQuestionOf = (
   toolCall: AskedToolCall | undefined
-): { text?: string; code?: string; roomId?: string } | null => {
+): {
+  text?: string;
+  code?: string;
+  roomId?: string;
+  person?: string;
+} | null => {
   const input = (toolCall?.rawInput ?? {}) as Record<string, unknown>;
   const named = SEND_TOOL_NAMES.includes(String(toolCall?.name));
   // OpenCode calls the workspace tools from code that its "execute" tool runs.
@@ -188,6 +193,9 @@ export const sendQuestionOf = (
   return {
     ...(typeof args.text === 'string' && { text: args.text }),
     ...(typeof args.roomId === 'string' && { roomId: args.roomId }),
+    ...(typeof args.person === 'string' && {
+      person: args.person.trim().replace(/^@/, ''),
+    }),
   };
 };
 
@@ -1000,18 +1008,18 @@ export const createAgentManager = ({
           signal.addEventListener('abort', () => settle(null), { once: true });
         });
         const send = sendQuestionOf(toolCall);
-        // The room as the workspace names it, never as the agent does.
-        const room =
-          send?.roomId &&
-          ((await getRoomName(conversation.workspaceUrl, send.roomId).catch(
-            () => null
-          )) ??
-            send.roomId);
+        // The room as the workspace names it, never as the agent does. A send to a person
+        // takes only an exact username, so that username names the person.
+        const room = send?.roomId
+          ? (await getRoomName(conversation.workspaceUrl, send.roomId).catch(
+              () => null
+            )) ?? send.roomId
+          : send?.person && `@${send.person}`;
         if (settled) {
           permissions.delete(requestId);
           return { outcome: { outcome: 'cancelled' as const } };
         }
-        const { roomId: _roomId, ...shown } = send ?? {};
+        const { roomId: _roomId, person: _person, ...shown } = send ?? {};
         const question = send
           ? { send: { ...shown, ...(room && { room }) } }
           : {};

@@ -1638,7 +1638,6 @@ export const createAgentManager = ({
         text: value,
       });
     },
-    /** Sends a proposed message, with the user's edits, once. */
     /** Runs an action that the agent asked for, after the user approved it on its card. */
     approveAction: async (conversationId: string, actionId: string) => {
       const { conversation, action } = actionOf(conversationId, actionId);
@@ -1675,6 +1674,7 @@ export const createAgentManager = ({
         error: undefined,
       });
     },
+    /** Sends a proposed message, with the user's edits, once. */
     sendProposal: (conversationId: string, proposalId: string, text: string) =>
       actOnProposal(
         conversationId,

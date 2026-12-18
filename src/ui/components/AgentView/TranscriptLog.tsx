@@ -16,7 +16,11 @@ import {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { AgentEntry, AgentProvider } from '../../../agent/common';
+import type {
+  AgentEntry,
+  AgentNote,
+  AgentProvider,
+} from '../../../agent/common';
 import { AGENT_PROVIDER_NAMES } from '../../../agent/common';
 import { CopyButton } from './CopyButton';
 import { EditPromptAction } from './EditPromptAction';
@@ -158,6 +162,15 @@ const TranscriptLogBody = ({
 
   // A prompt and an answer can be copied; the last prompt can be sent again with changes,
   // and an answer can be quoted in the next prompt.
+  const noteText = (note: AgentNote) =>
+    note.type === 'modelChanged'
+      ? t('agent.note.modelChanged', {
+          from: note.from,
+          to: note.to,
+          interpolation: { escapeValue: false },
+        })
+      : t('agent.note.stopped');
+
   const actionsFor = (item: TranscriptItem): ReactNode => {
     if (!('entry' in item)) return undefined;
     const { kind, text } = item.entry;
@@ -253,32 +266,40 @@ const TranscriptLogBody = ({
                       </Bubble>
                     </MessageDivider>
                   )}
-                  <TranscriptMessage
-                    avatar={
-                      author === 'user' ? (
-                        <UserAvatar url={user?.avatar} />
-                      ) : (
-                        <AgentAvatar provider={agent} size='x20' />
-                      )
-                    }
-                    name={
-                      author === 'user'
-                        ? user?.name ?? user?.username
-                        : agentName
-                    }
-                    // As in a room: the username follows a full name.
-                    username={
-                      author === 'user' && user?.realNames && user.name
-                        ? user.username
-                        : undefined
-                    }
-                    role={author === 'agent' ? t('agent.title') : undefined}
-                    createdAt={createdAt}
-                    sequential={sequential}
-                    actions={actionsFor(item)}
-                  >
-                    {renderItem(item, index)}
-                  </TranscriptMessage>
+                  {author === 'note' && 'entry' in item ? (
+                    <MessageDivider>
+                      <Bubble small secondary>
+                        {noteText(item.entry.data as AgentNote)}
+                      </Bubble>
+                    </MessageDivider>
+                  ) : (
+                    <TranscriptMessage
+                      avatar={
+                        author === 'user' ? (
+                          <UserAvatar url={user?.avatar} />
+                        ) : (
+                          <AgentAvatar provider={agent} size='x20' />
+                        )
+                      }
+                      name={
+                        author === 'user'
+                          ? user?.name ?? user?.username
+                          : agentName
+                      }
+                      // As in a room: the username follows a full name.
+                      username={
+                        author === 'user' && user?.realNames && user.name
+                          ? user.username
+                          : undefined
+                      }
+                      role={author === 'agent' ? t('agent.title') : undefined}
+                      createdAt={createdAt}
+                      sequential={sequential}
+                      actions={actionsFor(item)}
+                    >
+                      {renderItem(item, index)}
+                    </TranscriptMessage>
+                  )}
                 </Box>
               )
             )}

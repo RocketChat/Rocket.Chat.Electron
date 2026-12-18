@@ -673,6 +673,36 @@ describe('createAgentManager', () => {
     }
   });
 
+  it('notes a model change between two turns, and no change on the first turn', async () => {
+    const { store, manager } = setup();
+    store.setSetting('agent.config.claude', { model: 'sonnet' });
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Model change',
+      agent: 'claude',
+    });
+    const notes = () =>
+      store
+        .listEntries(conversation.id)
+        .filter(({ kind }) => kind === 'note')
+        .map(({ data }) => data);
+
+    try {
+      await manager.prompt(conversation.id, { text: 'Hello' });
+      await manager.prompt(conversation.id, { text: 'Same model' });
+      expect(notes()).toEqual([]);
+
+      await manager.setConfig('claude', 'model', 'opus');
+      await manager.prompt(conversation.id, { text: 'New model' });
+
+      expect(notes()).toEqual([
+        { type: 'modelChanged', from: 'SONNET', to: 'OPUS' },
+      ]);
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
   it("reads an agent's options before its first conversation, once, with no prompt", async () => {
     const { store, manager } = setup();
 
@@ -1418,6 +1448,12 @@ describe('createAgentManager', () => {
 
       await expect(turn).resolves.toBe('cancelled');
       expect(statuses().pop()).toBe('ready');
+      const notes = () =>
+        store
+          .listEntries(conversation.id)
+          .filter(({ kind }) => kind === 'note')
+          .map(({ data }) => data);
+      expect(notes()).toEqual([{ type: 'stopped' }]);
       const methods = () => requests().map(({ method }) => method);
       expect(methods()).not.toContain('session/prompt');
 
@@ -1429,6 +1465,8 @@ describe('createAgentManager', () => {
       expect(JSON.stringify(sent?.params.prompt)).toContain(
         'call propose_message with the room'
       );
+      // A turn that ends by itself gets no note.
+      expect(notes()).toEqual([{ type: 'stopped' }]);
     } finally {
       await manager.closeAll();
     }

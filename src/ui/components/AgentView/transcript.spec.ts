@@ -176,6 +176,20 @@ describe('groupToolRuns', () => {
 });
 
 describe('foldTurns', () => {
+  it('keeps a note on a new model with the prompt, above the folded work', () => {
+    const user = entry({ kind: 'user', ref: null, createdAt: 1 });
+    const note = entry({ kind: 'note', ref: 'note:model:1', createdAt: 2 });
+    const thought = entry({ kind: 'thought', ref: 'thought', createdAt: 3 });
+    const answer = entry({ ref: 'answer', text: 'Hello', createdAt: 4 });
+
+    expect(foldTurns([user, note, thought, answer], false)).toEqual([
+      { entry: user },
+      { entry: note },
+      { work: [{ entry: thought }], ms: 3, failed: 0 },
+      { entry: answer },
+    ]);
+  });
+
   it('drops the answer that only repeats the raw text of the error row', () => {
     const user = entry({ kind: 'user', ref: null, createdAt: 1 });
     const echo = entry({
@@ -387,6 +401,21 @@ describe('layoutMessages', () => {
       ['agent', false, true],
       ['user', false, false],
       ['agent', true, false],
+    ]);
+  });
+
+  it('shows a note on its own, and starts a new header after it', () => {
+    const layout = layoutMessages([
+      { entry: at('agent', day1) },
+      { entry: at('note', day1 + 1) },
+      { entry: at('agent', day1 + 2) },
+    ]);
+    expect(
+      layout.map(({ author, sequential }) => [author, sequential])
+    ).toEqual([
+      ['agent', false],
+      ['note', false],
+      ['agent', false],
     ]);
   });
 

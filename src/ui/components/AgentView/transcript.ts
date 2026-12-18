@@ -158,7 +158,9 @@ const foldTurn = (turn: AgentEntry[], isDone: boolean): TranscriptItem[] => {
     ms: end - turn[0].createdAt,
     failed: work.filter(isFailedTool).length,
   };
-  const atPrompt = rest[0]?.kind === 'user' ? 1 : 0;
+  // Notes about the turn, such as a new model, stay with the prompt, above the work.
+  let atPrompt = rest[0]?.kind === 'user' ? 1 : 0;
+  while (atPrompt > 0 && rest[atPrompt]?.kind === 'note') atPrompt += 1;
   return [
     ...rest.slice(0, atPrompt).map((entry) => ({ entry })),
     fold,
@@ -261,7 +263,8 @@ export const turnStartedAt = (entries: AgentEntry[]): number | undefined => {
   return undefined;
 };
 
-export type TranscriptAuthor = 'user' | 'agent';
+/** A note has no author: it shows as a line across the conversation. */
+export type TranscriptAuthor = 'user' | 'agent' | 'note';
 
 export type TranscriptMessageLayout = {
   item: TranscriptItem;
@@ -286,7 +289,8 @@ export const layoutMessages = (
   let previous: { author: TranscriptAuthor; day: string } | null = null;
   return items.map((item) => {
     const entry = firstEntry(item);
-    const author: TranscriptAuthor = entry?.kind === 'user' ? 'user' : 'agent';
+    const author: TranscriptAuthor =
+      entry?.kind === 'user' || entry?.kind === 'note' ? entry.kind : 'agent';
     const createdAt = entry?.createdAt ?? 0;
     const day = new Date(createdAt).toDateString();
     const startsDay = previous?.day !== day;

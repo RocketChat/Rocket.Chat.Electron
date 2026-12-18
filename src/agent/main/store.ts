@@ -45,6 +45,7 @@ export type EntryKind =
   | 'aboutUser'
   | 'aboutUserRooms'
   | 'sources'
+  | 'note'
   | 'error';
 
 export type Entry = {

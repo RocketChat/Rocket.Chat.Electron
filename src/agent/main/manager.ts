@@ -27,6 +27,7 @@ import type {
   AgentAboutUserRooms,
   AgentSource,
   AgentActionProposal,
+  AgentNote,
   AgentProposal,
 } from '../common';
 import {
@@ -387,6 +388,8 @@ export const createAgentManager = ({
   const retiring = new Set<string>();
   // Conversations whose running turn the app started by itself.
   const unattended = new Set<string>();
+  // Conversations whose running turn the user stopped.
+  const userStops = new Set<string>();
 
   // The commands of each agent, from the last session that named them.
   const agentCommands = new Map<AgentProvider, AgentSkill[]>();
@@ -486,6 +489,15 @@ export const createAgentManager = ({
     store.putEntry({ conversationId, ...patch });
     emit({ type: 'entry', conversationId, patch });
   };
+
+  const putNote = (conversationId: string, ref: string, note: AgentNote) =>
+    record(conversationId, {
+      kind: 'note',
+      ref,
+      text: '',
+      data: note,
+      mode: 'replace',
+    });
 
   const putProposal = (
     conversationId: string,
@@ -1211,6 +1223,14 @@ export const createAgentManager = ({
           }
           // After the saved choices apply, so the first prompt records its model too.
           const model = modelName(currentConfig(provider));
+          const lastModel = store.getConversation(conversationId)?.model;
+          if (model && lastModel && model !== lastModel) {
+            putNote(conversationId, `note:model:${turnId}`, {
+              type: 'modelChanged',
+              from: lastModel,
+              to: model,
+            });
+          }
           if (model) store.setModel(conversationId, model);
           if (workspaceDown) throw workspaceDown;
           const build = createTranscriptBuilder(turnId);
@@ -1525,6 +1545,11 @@ export const createAgentManager = ({
       succeeded = true;
       return result;
     } finally {
+      if (userStops.delete(conversationId)) {
+        putNote(conversationId, `note:stopped:${randomUUID()}`, {
+          type: 'stopped',
+        });
+      }
       turns.delete(conversationId);
       unattended.delete(conversationId);
       if (retiring.delete(conversationId)) await close(conversationId);
@@ -1593,6 +1618,8 @@ export const createAgentManager = ({
       await restart(conversationId);
     },
     cancel: async (conversationId: string) => {
+      // The conversation shows that the user stopped the answer, once the turn ends.
+      if (turns.has(conversationId)) userStops.add(conversationId);
       if (stopStart(conversationId)) return;
       const session = running.get(conversationId);
       if (session) await (await session).cancel();

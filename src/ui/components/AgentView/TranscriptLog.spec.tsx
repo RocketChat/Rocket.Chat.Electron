@@ -170,6 +170,46 @@ describe('TranscriptLog rows', () => {
   });
 });
 
+describe('TranscriptLog notes', () => {
+  it('shows a note as a line of its own, with no message around it', () => {
+    mockMessageRenders = 0;
+    render(
+      <TranscriptLog
+        conversationId='conversation'
+        workspaceUrl='https://chat.example.com/'
+        onError={jest.fn()}
+        entries={[
+          {
+            kind: 'note',
+            ref: 'note:model:1',
+            text: '',
+            data: { type: 'modelChanged', from: 'Sonnet', to: 'Opus' },
+            createdAt: 0,
+          },
+          {
+            kind: 'note',
+            ref: 'note:stopped:1',
+            text: '',
+            data: { type: 'stopped' },
+            createdAt: 1,
+          },
+        ]}
+        agent='claude'
+        user={null}
+        isWorking={false}
+        respondingRequests={new Set()}
+        onRespondToPermission={jest.fn()}
+        onReply={jest.fn()}
+        onEditPrompt={jest.fn()}
+      />
+    );
+
+    expect(screen.getByText('agent.note.modelChanged')).toBeInTheDocument();
+    expect(screen.getByText('agent.note.stopped')).toBeInTheDocument();
+    expect(mockMessageRenders).toBe(0);
+  });
+});
+
 describe('TranscriptLog mentions in a prompt', () => {
   const entry: AgentEntry = {
     kind: 'user',

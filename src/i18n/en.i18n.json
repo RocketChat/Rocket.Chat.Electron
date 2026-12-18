@@ -1554,6 +1554,10 @@
       "standard": "Standard",
       "fast": "Fast"
     },
+    "note": {
+      "modelChanged": "Model changed from {{from}} to {{to}}",
+      "stopped": "You stopped the answer"
+    },
     "proposal": {
       "label": "Message for {{room}}",
       "inThread": "in thread: {{thread}}",

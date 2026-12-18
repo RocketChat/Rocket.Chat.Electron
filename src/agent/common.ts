@@ -251,7 +251,13 @@ export type AgentEntryKind =
   | 'aboutUser'
   | 'aboutUserRooms'
   | 'sources'
+  | 'note'
   | 'error';
+
+/** A line of the conversation that only the user reads: what changed between the turns. */
+export type AgentNote =
+  | { type: 'modelChanged'; from: string; to: string }
+  | { type: 'stopped' };
 
 /** A room whose messages the agent read for an answer. */
 export type AgentSource = {

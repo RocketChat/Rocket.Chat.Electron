@@ -707,22 +707,25 @@ describe('agent credentials', () => {
     expect(credentialsSaves()).toEqual([]);
   });
 
-  it('clears the saved credentials when the workspace refuses the refresh token', async () => {
-    agentCredentials = savedCredentials(0);
-    jest
-      .mocked(refreshOAuthTokens)
-      .mockRejectedValue(new OAuthError('invalid_grant', 'expired'));
+  it.each(['invalid_grant', 'invalid_client'])(
+    'clears the saved credentials when the workspace refuses the refresh with %s',
+    async (code) => {
+      agentCredentials = savedCredentials(0);
+      jest
+        .mocked(refreshOAuthTokens)
+        .mockRejectedValue(new OAuthError(code, 'refused'));
 
-    await expect(search(null, WORKSPACE_URL, 'user', 'bo')).rejects.toThrow(
-      'Connect the agent to this workspace again.'
-    );
-    expect(credentialsSaves()).toEqual([
-      {
-        type: AGENT_CREDENTIALS_SAVED,
-        payload: { url: WORKSPACE_URL, agentCredentials: undefined },
-      },
-    ]);
-  });
+      await expect(search(null, WORKSPACE_URL, 'user', 'bo')).rejects.toThrow(
+        'Connect the agent to this workspace again.'
+      );
+      expect(credentialsSaves()).toEqual([
+        {
+          type: AGENT_CREDENTIALS_SAVED,
+          payload: { url: WORKSPACE_URL, agentCredentials: undefined },
+        },
+      ]);
+    }
+  );
 
   it('keeps the credentials of a new connect when the old refresh token is refused', async () => {
     agentCredentials = savedCredentials(0);

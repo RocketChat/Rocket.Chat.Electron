@@ -201,8 +201,11 @@ const freshCredentials = (
       saveCredentials(workspaceUrl, renewed);
       return renewed;
     } catch (error) {
-      // The workspace no longer accepts the refresh token, so the user connects again.
-      if (error instanceof OAuthError && error.code === 'invalid_grant') {
+      // The workspace no longer accepts the refresh token or the OAuth app, so the user connects again.
+      if (
+        error instanceof OAuthError &&
+        (error.code === 'invalid_grant' || error.code === 'invalid_client')
+      ) {
         if (isStillSaved()) saveCredentials(workspaceUrl, undefined);
         throw new Error('Connect the agent to this workspace again.');
       }

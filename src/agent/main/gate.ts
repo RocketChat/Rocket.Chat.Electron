@@ -1578,6 +1578,9 @@ const HISTORY_ROUTE_BY_ROOM_TYPE: Record<string, string> = {
 };
 
 /** Reads the latest messages of a room from the REST API with the user's token. */
+// A workspace that does not answer must not hold the agent's turn.
+const WORKSPACE_TIMEOUT_MS = 30_000;
+
 export const createRestHistoryReader =
   ({
     workspaceUrl,
@@ -1600,6 +1603,7 @@ export const createRestHistoryReader =
     const response = await fetchImpl(url, {
       headers: authHeaders(auth),
       redirect: 'error',
+      signal: AbortSignal.timeout(WORKSPACE_TIMEOUT_MS),
     });
     if (!response.ok) return null;
     const { messages } = (await response.json()) as { messages?: RawMessage[] };
@@ -1646,6 +1650,7 @@ export const createCoreMcpUpstream = ({
       body: JSON.stringify(message),
       // A redirect could carry the token to another host, so none is followed.
       redirect: 'error',
+      signal: AbortSignal.timeout(WORKSPACE_TIMEOUT_MS),
     });
     const text = await response.text();
     const refusal = mcpRefusal(response.status, text);

@@ -1238,6 +1238,8 @@ describe('createCoreMcpUpstream', () => {
       authorization: 'Bearer T',
     });
     expect(init.redirect).toBe('error');
+    // A workspace that does not answer must not hold the agent's turn.
+    expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
   it('reads the first SSE data line whole, with "data:" inside the message', async () => {
@@ -1409,6 +1411,7 @@ describe('createRestHistoryReader', () => {
       authorization: 'Bearer T',
     });
     expect(init.redirect).toBe('error');
+    expect(init.signal).toBeInstanceOf(AbortSignal);
 
     await read('c', 'RID', 10, { latest: '2026-11-20T10:00:00.000Z' });
     const [windowed] = fetchImpl.mock.calls[1] as unknown as [URL];

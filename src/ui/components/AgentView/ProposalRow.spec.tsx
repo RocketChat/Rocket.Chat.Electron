@@ -1,8 +1,7 @@
 import { fireEvent } from '@testing-library/react';
-
-import type { AgentEntry, AgentProposal } from '../../../agent/common';
 import { clipboard } from 'electron';
 
+import type { AgentEntry, AgentProposal } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
 import { act, render, screen, userEvent } from '../../test-utils';
 import { ProposalRow } from './ProposalRow';

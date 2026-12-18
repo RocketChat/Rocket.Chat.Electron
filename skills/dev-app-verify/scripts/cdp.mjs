@@ -7,7 +7,9 @@
 // The poll loops wait for app state one step at a time, by design.
 /* eslint-disable no-await-in-loop */
 
+import { existsSync, realpathSync } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
 // setTimeout runs a longer delay at once. The socket request adds 5000 ms.
@@ -148,7 +150,7 @@ const toFunctionBody = (code) => {
 // A JS literal of a value, for code that this script sends to the app.
 // JSON.stringify leaves <, >, / and U+2028/U+2029 unescaped. Escape them too,
 // so that no value can end the code around it.
-const jsLiteral = (value) =>
+export const jsLiteral = (value) =>
   JSON.stringify(value ?? null).replace(
     /[<>/\u2028\u2029]/g,
     (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`
@@ -1003,19 +1005,28 @@ const run = async () => {
   }
 };
 
-run()
-  .catch((error) => {
-    const message = error instanceof CliError ? error.message : error.stack;
-    process.stderr.write(`cdp: ${redact(message)}\n`);
-    process.exitCode = error.exitCode ?? 1;
-  })
-  .finally(() => {
-    // A close handshake with a stuck inspector can keep Node alive. Once the
-    // output is flushed, exit with the recorded code after a grace period.
-    // The app is not touched.
-    process.stdout.write('', () =>
-      process.stderr.write('', () =>
-        setTimeout(() => process.exit(), 1000).unref()
-      )
-    );
-  });
+// A spec imports this file for jsLiteral. Run the CLI only as the entry point.
+const entry = process.argv[1];
+const isEntryPoint =
+  entry !== undefined &&
+  existsSync(entry) &&
+  realpathSync(entry) === realpathSync(fileURLToPath(import.meta.url));
+
+if (isEntryPoint) {
+  run()
+    .catch((error) => {
+      const message = error instanceof CliError ? error.message : error.stack;
+      process.stderr.write(`cdp: ${redact(message)}\n`);
+      process.exitCode = error.exitCode ?? 1;
+    })
+    .finally(() => {
+      // A close handshake with a stuck inspector can keep Node alive. Once the
+      // output is flushed, exit with the recorded code after a grace period.
+      // The app is not touched.
+      process.stdout.write('', () =>
+        process.stderr.write('', () =>
+          setTimeout(() => process.exit(), 1000).unref()
+        )
+      );
+    });
+}

@@ -121,8 +121,6 @@ const openMenu = (
 ) => {
   const onProviderChange = jest.fn();
   const onChange = jest.fn();
-  const onRuntimeModeChange = jest.fn();
-  const onMessageToolsChange = jest.fn();
   const { store } = renderWithStore(
     <ConfigMenu
       provider='claude'
@@ -131,10 +129,6 @@ const openMenu = (
       onProviderChange={onProviderChange}
       configs={CONFIGS}
       onChange={onChange}
-      runtimeMode='approval-required'
-      onRuntimeModeChange={onRuntimeModeChange}
-      messageTools={{ draft: false, send: false, actions: [] }}
-      onMessageToolsChange={onMessageToolsChange}
       disabled={false}
       {...props}
     />,
@@ -156,8 +150,6 @@ const openMenu = (
     store,
     onProviderChange,
     onChange,
-    onRuntimeModeChange,
-    onMessageToolsChange,
     tab,
     models,
     modelNames,
@@ -369,23 +361,6 @@ describe('ConfigMenu footer', () => {
     expect(onChange).toHaveBeenCalledWith('claude', 'fast', 'on');
   });
 
-  it("offers only the access modes of the conversation's agent", () => {
-    openMenu({ provider: 'grok' });
-
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'agent.runtimeMode.approval-required.label',
-      })
-    );
-    const modes = within(
-      screen.getByRole('listbox', { name: 'agent.runtimeMode.title' })
-    ).getAllByRole('option');
-    ['approval-required', 'auto', 'full-access'].forEach((mode, index) =>
-      expect(modes[index]).toHaveTextContent(`agent.runtimeMode.${mode}.label`)
-    );
-    expect(modes).toHaveLength(3);
-  });
-
   it("shows how much of the agent's plan is left", async () => {
     answerUsage();
     openMenu();
@@ -452,27 +427,6 @@ describe('ConfigMenu footer', () => {
     }
   });
 
-  it('closes only the access menu on Escape while it is open', () => {
-    openMenu();
-    const access = screen.getByRole('button', {
-      name: 'agent.runtimeMode.approval-required.label',
-    });
-    fireEvent.click(access);
-    expect(
-      screen.getByRole('listbox', { name: 'agent.runtimeMode.title' })
-    ).toBeInTheDocument();
-
-    fireEvent.keyDown(document.body, { key: 'Escape' });
-    expect(
-      screen.queryByRole('listbox', { name: 'agent.runtimeMode.title' })
-    ).not.toBeInTheDocument();
-    expect(screen.getByRole('toolbar')).toBeInTheDocument();
-    expect(access).toHaveFocus();
-
-    fireEvent.keyDown(document.body, { key: 'Escape' });
-    expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
-  });
-
   it('reads the saved usage before the picker opens', () => {
     renderWithStore(
       <ConfigMenu
@@ -482,10 +436,6 @@ describe('ConfigMenu footer', () => {
         onProviderChange={jest.fn()}
         configs={CONFIGS}
         onChange={jest.fn()}
-        runtimeMode='approval-required'
-        onRuntimeModeChange={jest.fn()}
-        messageTools={{ draft: false, send: false, actions: [] }}
-        onMessageToolsChange={jest.fn()}
         disabled={false}
       />
     );
@@ -500,93 +450,11 @@ describe('ConfigMenu footer', () => {
     ).toEqual(['claude', 'codex', 'grok', 'opencode']);
   });
 
-  it('names the model and its effort on the button', () => {
+  it('shows only the agent logo on the button, and names the model and its effort', () => {
     openMenu();
 
-    expect(
-      screen.getByRole('button', { name: 'Opus 5.5 Medium' })
-    ).toBeInTheDocument();
-  });
-
-  it('changes the access mode the user picks', () => {
-    const { onRuntimeModeChange } = openMenu();
-
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'agent.runtimeMode.approval-required.label',
-      })
-    );
-    const modes = within(
-      screen.getByRole('listbox', { name: 'agent.runtimeMode.title' })
-    ).getAllByRole('option');
-    expect(modes).toHaveLength(4);
-    fireEvent.click(screen.getByText('agent.runtimeMode.full-access.label'));
-
-    expect(onRuntimeModeChange).toHaveBeenCalledWith('full-access');
-  });
-
-  it("changes the message tools of the conversation, not the app's settings", () => {
-    const { store, onMessageToolsChange } = openMenu();
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'agent.runtimeMode.approval-required.label',
-      })
-    );
-
-    fireEvent.click(
-      screen.getByRole('switch', {
-        name: /agent.runtimeMode.messages.send.label/,
-      })
-    );
-    fireEvent.keyDown(
-      screen.getByRole('switch', {
-        name: /agent.runtimeMode.messages.draft.label/,
-      }),
-      { key: 'Enter' }
-    );
-
-    expect(onMessageToolsChange.mock.calls).toEqual([
-      [{ draft: false, send: true, actions: [] }],
-      [{ draft: true, send: false, actions: [] }],
-    ]);
-    expect(store.getState().agentSettings.sendToolEnabled).toBe(false);
-    expect(store.getState().agentSettings.draftToolEnabled).toBe(false);
-  });
-
-  it('shows the message tools of the conversation', () => {
-    openMenu({ messageTools: { draft: true, send: true, actions: [] } });
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'agent.runtimeMode.approval-required.label',
-      })
-    );
-
-    expect(
-      screen.getByRole('switch', {
-        name: /agent.runtimeMode.messages.send.label/,
-      })
-    ).toHaveAttribute('aria-checked', 'true');
-  });
-
-  it('keeps the send switch off for an agent that never asks first', () => {
-    const { onMessageToolsChange } = openMenu({
-      provider: 'grok',
-      runtimeMode: 'auto',
-      messageTools: { draft: false, send: true, actions: [] },
-    });
-    fireEvent.click(
-      screen.getByRole('button', { name: 'agent.runtimeMode.auto.label' })
-    );
-    const send = screen.getByRole('switch', {
-      name: /agent.runtimeMode.messages.send.label/,
-    });
-
-    fireEvent.click(send);
-
-    expect(send).toHaveAttribute('aria-checked', 'false');
-    expect(onMessageToolsChange).not.toHaveBeenCalled();
-    expect(
-      screen.getByText('agent.runtimeMode.messages.send.unavailable')
-    ).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'Opus 5.5 Medium' });
+    expect(button.textContent).toBe('');
+    expect(button).toHaveAttribute('title', 'Claude Code · Opus 5.5 Medium');
   });
 });

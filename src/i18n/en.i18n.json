@@ -1468,6 +1468,11 @@
           "label": "Other actions",
           "description": "Other actions that the workspace offers and that do not delete, remove or restrict anything."
         }
+      },
+      "workspace": {
+        "title": "Workspace",
+        "none": "Asks before every message and action.",
+        "back": "Back to the modes"
       }
     },
     "provider": {

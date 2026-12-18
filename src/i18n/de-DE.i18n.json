@@ -1478,6 +1478,11 @@
           "label": "Weitere Aktionen",
           "description": "Weitere Aktionen, die der Workspace anbietet und die nichts löschen, entfernen oder einschränken."
         }
+      },
+      "workspace": {
+        "title": "Arbeitsbereich",
+        "none": "Fragt vor jeder Nachricht und Aktion.",
+        "back": "Zurück zu den Modi"
       }
     },
     "provider": {

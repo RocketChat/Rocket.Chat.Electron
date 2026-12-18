@@ -148,40 +148,33 @@ describe('Composer sending', () => {
 });
 
 describe('Composer message tools', () => {
-  it('shows the highest message tool on the model button', () => {
+  it('names the highest message tool on the access button', () => {
     const { rerender } = renderComposer('', jest.fn(), 'claude', {
       messageTools: { draft: true, send: true, actions: [] },
     });
-    const sendIcon = screen.getByRole('img', {
-      name: 'agent.runtimeMode.messages.send.label',
-    });
-    expect(sendIcon.closest('button')).toHaveAttribute(
-      'aria-haspopup',
-      'dialog'
-    );
     expect(
-      screen.queryByRole('img', {
-        name: 'agent.runtimeMode.messages.draft.label',
+      screen.getByRole('button', {
+        name: 'agent.runtimeMode.approval-required.label, agent.runtimeMode.messages.send.label',
       })
-    ).toBeNull();
+    ).toHaveAttribute('aria-haspopup', 'listbox');
 
     rerender({ messageTools: { draft: true, send: false, actions: [] } });
     expect(
-      screen.getByRole('img', {
-        name: 'agent.runtimeMode.messages.draft.label',
+      screen.getByRole('button', {
+        name: 'agent.runtimeMode.approval-required.label, agent.runtimeMode.messages.draft.label',
       })
     ).toBeInTheDocument();
   });
 
-  it('shows no send tool for an agent that never asks first', () => {
+  it('names no send tool for an agent that never asks first', () => {
     renderComposer('', jest.fn(), 'grok', {
       messageTools: { draft: false, send: true, actions: [] },
     });
     expect(
-      screen.queryByRole('img', {
-        name: 'agent.runtimeMode.messages.send.label',
+      screen.getByRole('button', {
+        name: 'agent.runtimeMode.approval-required.label',
       })
-    ).toBeNull();
+    ).toBeInTheDocument();
   });
 });
 

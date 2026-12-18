@@ -40,6 +40,7 @@ import { ImageViewer } from './ImageViewer';
 import type { MentionTrigger } from './MentionPopup';
 import { MentionPopup, mentionText, useMentionPopup } from './MentionPopup';
 import { OpenViewChip } from './OpenView';
+import { RuntimeModeMenu } from './RuntimeModeMenu';
 import { SkillPopup, textWithSkillName, useSkillPopup } from './SkillPopup';
 import { imageFiles, readAttachment } from './attachments';
 
@@ -485,16 +486,20 @@ export const Composer = ({
                 disabled={disabled}
                 onClick={() => fileInput.current?.click()}
               />
+              <RuntimeModeMenu
+                provider={provider}
+                mode={runtimeMode}
+                disabled={disabled}
+                onChange={onRuntimeModeChange}
+                messageTools={messageTools}
+                onMessageToolsChange={onMessageToolsChange}
+              />
               <ConfigMenu
                 provider={provider}
                 providerStatuses={providerStatuses}
                 isProviderLocked={isProviderLocked}
                 onProviderChange={onProviderChange}
                 configs={configs}
-                runtimeMode={runtimeMode}
-                onRuntimeModeChange={onRuntimeModeChange}
-                messageTools={messageTools}
-                onMessageToolsChange={onMessageToolsChange}
                 disabled={disabled}
                 onChange={onConfigChange}
               />

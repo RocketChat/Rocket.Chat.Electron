@@ -19,11 +19,9 @@ import type { Dispatch } from 'redux';
 
 import type {
   AgentConfigOption,
-  AgentMessageTools,
   AgentProvider,
   AgentProviderDetails,
   AgentProviderStatus,
-  AgentRuntimeMode,
   AgentSettings,
 } from '../../../agent/common';
 import {
@@ -39,9 +37,9 @@ import {
 } from '../../../settingsWindow/sections/AgentProviderDetails';
 import type { RootAction } from '../../../store/actions';
 import type { RootState } from '../../../store/rootReducer';
+import { MessageComposerAction } from '../../../vendor/rocketchat/ui-composer/MessageComposer';
 import { AgentLogo } from './AgentLogo';
-import { MessageToolsIndicator } from './MessageToolsIndicator';
-import { Backdrop, PanelLayer, RuntimeModeMenu } from './RuntimeModeMenu';
+import { Backdrop, PanelLayer } from './RuntimeModeMenu';
 
 // The default entry names the model it stands for in its description.
 const currentName = (option: AgentConfigOption) => {
@@ -86,15 +84,10 @@ type ConfigMenuProps = {
   /** The model, effort and speed of each agent; undefined while the agent is asked. */
   configs: Record<AgentProvider, AgentConfigOption[] | undefined>;
   onChange: (provider: AgentProvider, configId: string, value: string) => void;
-  runtimeMode: AgentRuntimeMode;
-  onRuntimeModeChange: (mode: AgentRuntimeMode) => void;
-  /** The tools this conversation's agent can use by itself to save or send a message. */
-  messageTools: AgentMessageTools;
-  onMessageToolsChange: (tools: AgentMessageTools) => void;
   disabled: boolean;
 };
 
-/** The agent, its model, effort and speed, and its access, in one panel above the composer. */
+/** The agent, its model, effort and speed, in one panel above the composer. */
 export const ConfigMenu = ({
   provider,
   providerStatuses,
@@ -102,10 +95,6 @@ export const ConfigMenu = ({
   onProviderChange,
   configs,
   onChange,
-  runtimeMode,
-  onRuntimeModeChange,
-  messageTools,
-  onMessageToolsChange,
   disabled,
 }: ConfigMenuProps) => {
   const { t, i18n } = useTranslation();
@@ -451,25 +440,16 @@ export const ConfigMenu = ({
 
   return (
     <>
-      <Button
+      <MessageComposerAction
         ref={reference}
-        variant='secondary'
-        size='small'
+        icon={<AgentLogo provider={provider} />}
         disabled={disabled}
         aria-haspopup='dialog'
         aria-expanded={isOpen}
-        title={`${AGENT_PROVIDER_NAMES[provider]} · ${t('agent.model.title')}`}
+        aria-label={label}
+        title={`${AGENT_PROVIDER_NAMES[provider]} · ${label}`}
         onClick={() => (isOpen ? close() : open())}
-      >
-        <Box is='span' display='flex' alignItems='center' gap={6}>
-          <AgentLogo provider={provider} />
-          {label}
-          <MessageToolsIndicator
-            provider={provider}
-            messageTools={messageTools}
-          />
-        </Box>
-      </Button>
+      />
       {/* Outside the composer box, whose style changes when it holds a small input. */}
       {isOpen &&
         createPortal(
@@ -846,17 +826,16 @@ export const ConfigMenu = ({
                           </Box>
                         )}
                       </Box>
-                      <Box
-                        display='flex'
-                        alignItems='center'
-                        justifyContent='space-between'
-                        gap={8}
-                        flexShrink={0}
-                        padding={8}
-                        borderBlockStartWidth='default'
-                        borderColor='extra-light'
-                      >
-                        {speed && speed.options.length === 2 ? (
+                      {speed && speed.options.length === 2 && (
+                        <Box
+                          display='flex'
+                          alignItems='center'
+                          gap={8}
+                          flexShrink={0}
+                          padding={8}
+                          borderBlockStartWidth='default'
+                          borderColor='extra-light'
+                        >
                           <ButtonGroup
                             role='radiogroup'
                             aria-label={speed.name}
@@ -882,18 +861,8 @@ export const ConfigMenu = ({
                               );
                             })}
                           </ButtonGroup>
-                        ) : (
-                          <span />
-                        )}
-                        <RuntimeModeMenu
-                          provider={provider}
-                          mode={runtimeMode}
-                          disabled={disabled}
-                          onChange={onRuntimeModeChange}
-                          messageTools={messageTools}
-                          onMessageToolsChange={onMessageToolsChange}
-                        />
-                      </Box>
+                        </Box>
+                      )}
                     </Box>
                   </Box>
                 </Tile>

@@ -724,6 +724,25 @@ describe('agent credentials', () => {
     ]);
   });
 
+  it('keeps the credentials of a new connect when the old refresh token is refused', async () => {
+    agentCredentials = savedCredentials(0);
+    const refused = deferred<never>();
+    jest.mocked(refreshOAuthTokens).mockReturnValue(refused.promise);
+
+    const searching = search(null, WORKSPACE_URL, 'user', 'bo');
+    const reconnected = savedCredentials(Date.now() + 3_600_000);
+    agentCredentials = {
+      ...reconnected,
+      oauth: { ...reconnected.oauth, refreshToken: encrypted('r-new') },
+    };
+    refused.reject(new OAuthError('invalid_grant', 'expired'));
+
+    await expect(searching).rejects.toThrow(
+      'Connect the agent to this workspace again.'
+    );
+    expect(credentialsSaves()).toEqual([]);
+  });
+
   it('renews the token at the next call after the secure storage failed once', async () => {
     agentCredentials = savedCredentials(0);
     jest.mocked(refreshOAuthTokens).mockResolvedValue({

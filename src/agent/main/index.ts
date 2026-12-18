@@ -178,6 +178,10 @@ const freshCredentials = (
   if (oauth.expiresAt - 60_000 > Date.now()) {
     return Promise.resolve(credentials);
   }
+  // A revoke or a new connect while the refresh ran replaces these credentials.
+  const isStillSaved = () =>
+    findServer(workspaceUrl)?.agentCredentials?.oauth?.refreshToken ===
+    oauth.refreshToken;
   const renew = async () => {
     const client = {
       clientId: oauth.clientId,
@@ -191,10 +195,7 @@ const freshCredentials = (
       );
       const renewed = oauthCredentials(credentials.userId, client, tokens);
       // A revoke while the refresh ran wins: the renewed tokens are dropped.
-      if (
-        findServer(workspaceUrl)?.agentCredentials?.oauth?.refreshToken !==
-        oauth.refreshToken
-      ) {
+      if (!isStillSaved()) {
         throw new Error('Connect the agent to this workspace to use it.');
       }
       saveCredentials(workspaceUrl, renewed);
@@ -202,7 +203,7 @@ const freshCredentials = (
     } catch (error) {
       // The workspace no longer accepts the refresh token, so the user connects again.
       if (error instanceof OAuthError && error.code === 'invalid_grant') {
-        saveCredentials(workspaceUrl, undefined);
+        if (isStillSaved()) saveCredentials(workspaceUrl, undefined);
         throw new Error('Connect the agent to this workspace again.');
       }
       if (['TypeError', 'TimeoutError'].includes((error as Error).name)) {

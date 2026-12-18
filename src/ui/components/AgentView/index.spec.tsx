@@ -226,6 +226,7 @@ beforeEach(() => {
         return entryLists[id].promise;
       }
       case 'agent/get-config':
+      case 'todos/list':
         return Promise.resolve([]);
       default:
         return Promise.resolve(null);
@@ -977,6 +978,30 @@ describe('AgentView hand-off', () => {
     await deliverHandOff(handOff);
     await deliverHandOff(handOff);
 
+    expect(screen.getByLabelText('draft')).toHaveValue('Review it');
+  });
+
+  it('closes the list of the side panel, which covers the composer', async () => {
+    renderWithStore(<AgentView defaultWorkspaceUrl={A} isNarrow />, {
+      preloadedState: {
+        servers: [
+          {
+            url: A,
+            title: 'A',
+            agentCredentials: { userId: 'u1', token: 'x', oauth: OAUTH },
+          },
+        ],
+      },
+    });
+    await act(async () => undefined);
+    await settle(() =>
+      fireEvent.click(screen.getByLabelText('agent.conversations'))
+    );
+    expect(screen.getByText('new')).toBeInTheDocument();
+
+    await deliverHandOff({ workspaceUrl: A, links: [], prompt: 'Review it' });
+
+    expect(screen.queryByText('new')).not.toBeInTheDocument();
     expect(screen.getByLabelText('draft')).toHaveValue('Review it');
   });
 

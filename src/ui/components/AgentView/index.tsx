@@ -582,6 +582,8 @@ export const AgentView = ({
 
   const applyHandOff = useStableCallback((handOff: AgentHandOff) => {
     const isSameWorkspace = handOff.workspaceUrl === workspaceUrl;
+    // In the side panel the list covers the composer, so a hand-off closes it.
+    if (isNarrow) setIsListOpen(false);
     // Beside a workspace the tabs decide, and a pick would come back in the wide view.
     if (!followsWorkspace) setPickedWorkspaceUrl(handOff.workspaceUrl);
     // Beside a workspace, a hand-off for another one opens that workspace's tab.
@@ -603,7 +605,6 @@ export const AgentView = ({
         setSelectedId(handOff.conversationId);
       }
       setError(null);
-      if (isNarrow) setIsListOpen(false);
       return;
     }
     // Keep the open conversation when the hand-off is about the same workspace.
@@ -1112,7 +1113,6 @@ export const AgentView = ({
               links: todo.permalink ? [todo.permalink] : [],
               quote: todo.permalink ? undefined : todo.note,
             });
-            closeListIfNarrow();
           }}
           onReview={(list) => {
             if (!workspaceUrl) return;
@@ -1123,7 +1123,6 @@ export const AgentView = ({
                 ? t('todos.reviewListPrompt', { list: list.name })
                 : t('todos.reviewPrompt'),
             });
-            closeListIfNarrow();
           }}
         />
       }

@@ -70,6 +70,24 @@ app.whenReady().then(keepInBackground);
 // old frame with no error.
 app.on('web-contents-created', (_event, contents) => {
   contents.setBackgroundThrottling(false);
+  // Electron builds a window.open() window from its own BrowserWindow, not
+  // from the proxy, so each 'allow' answer gets show: false. The first call
+  // keeps the default answer, 'allow', for contents with no handler.
+  const setHandler = contents.setWindowOpenHandler.bind(contents);
+  contents.setWindowOpenHandler = (handler) =>
+    setHandler((details) => {
+      const answer = handler(details);
+      return answer?.action === 'allow'
+        ? {
+            ...answer,
+            overrideBrowserWindowOptions: {
+              ...answer.overrideBrowserWindowOptions,
+              show: false,
+            },
+          }
+        : answer;
+    });
+  contents.setWindowOpenHandler(() => ({ action: 'allow' }));
 });
 
 console.log(

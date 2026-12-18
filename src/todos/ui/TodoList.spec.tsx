@@ -119,7 +119,12 @@ describe('TodoList', () => {
     fireEvent.click(screen.getByText('Can you review the PR?'));
     expect(invoke).toHaveBeenCalledWith('todos/open', 't1');
 
-    fireEvent.click(screen.getAllByRole('checkbox')[0]);
+    const checkbox = screen.getAllByRole('checkbox')[0];
+    // The tooltip sits on the visible box, not on the hidden input.
+    const tooltip = checkbox.closest('[title]');
+    expect(tooltip === checkbox).toBe(false);
+    expect(tooltip?.getAttribute('title')).toBe('todos.markDone');
+    fireEvent.click(checkbox);
     expect(invoke).toHaveBeenCalledWith('todos/update', 't1', { done: true });
 
     fireEvent.click(screen.getAllByLabelText('todos.askAgent')[1]);

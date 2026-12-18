@@ -122,11 +122,11 @@ export const TodoRow = ({
   return (
     <Item is='li' inset='lg' align='start' multiline hoverable>
       <ItemMedia>
-        <RowControl>
+        {/* The CheckBox gives its title to a hidden input, so the pointer never shows it. */}
+        <RowControl title={t(isDone ? 'todos.reopen' : 'todos.markDone')}>
           <CheckBox
             checked={isDone}
             aria-label={t(isDone ? 'todos.reopen' : 'todos.markDone')}
-            title={t(isDone ? 'todos.reopen' : 'todos.markDone')}
             onChange={onToggle}
           />
         </RowControl>

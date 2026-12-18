@@ -1,6 +1,6 @@
 ---
 name: dev-app-verify
-description: Drive and screenshot the running Rocket.Chat Desktop dev app (yarn start) through the main-process inspector on port 9339. Use the scripts/cdp.mjs CLI. It evaluates in the main process or in a server webview, adds a server, logs in and reloads a webview. It also triggers menu items (Simulate Download/Update), captures screenshots and quits cleanly. Use whenever a UI change needs runtime or visual verification that component tests cannot see (paint, clipping, colors, animation, layout). Also reproduces a field report on a real workspace with the packaged app over CDP (scratch profile, REST-token login, iframes inside webviews).
+description: Drive and screenshot the Rocket.Chat Desktop dev app through its main-process inspector, by default as a background instance on port 9340 that never takes focus. Use the scripts/cdp.mjs CLI. It evaluates in the main process or in a server webview, adds a server, logs in and reloads a webview. It also triggers menu items (Simulate Download/Update), captures screenshots and quits cleanly. Use whenever a UI change needs runtime or visual verification that component tests cannot see (paint, clipping, colors, animation, layout). Also reproduces a field report on a real workspace with the packaged app over CDP (scratch profile, REST-token login, iframes inside webviews).
 ---
 
 Follow `skills/dev-app-verify/SKILL.md` (repo root). It is the canonical

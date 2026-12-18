@@ -132,9 +132,14 @@ dependencies. It needs Node 22 or later (global `fetch` and `WebSocket`).
 Run it from the repository root:
 
 ```sh
-CDP=skills/dev-app-verify/scripts/cdp.mjs
-node $CDP --help
+CDP() { node skills/dev-app-verify/scripts/cdp.mjs --port 9340 "$@"; }
+CDP --help
 ```
+
+The examples below use this `CDP` function, so they drive the background
+instance on port 9340. Port 9339 is the user's own `yarn start` app. Pass
+`--port 9339` only in the foreground lane, after the user agrees: `quit` or a
+menu click there changes the app that the user works in.
 
 | Command                                    | What it does                                                                          |
 | ------------------------------------------ | ------------------------------------------------------------------------------------- |
@@ -176,13 +181,13 @@ Options and exit codes:
   select it with its menu item. The menu item id is the server URL:
 
   ```sh
-  node $CDP main 'electron.Menu.getApplicationMenu().getMenuItemById("https://open.rocket.chat/").click(); return "clicked"'
+  CDP main 'electron.Menu.getApplicationMenu().getMenuItemById("https://open.rocket.chat/").click(); return "clicked"'
   ```
 
 - To list the webview URLs:
 
   ```sh
-  node $CDP main 'electron.webContents.getAllWebContents().filter((wc) => wc.getType() === "webview").map((wc) => wc.getURL())'
+  CDP main 'electron.webContents.getAllWebContents().filter((wc) => wc.getType() === "webview").map((wc) => wc.getURL())'
   ```
 
 ### Root window
@@ -211,7 +216,7 @@ before you click. A missing or disabled item does nothing, and the call still
 returns `clicked`:
 
 ```sh
-node $CDP main '
+CDP main '
 const menu = electron.Menu.getApplicationMenu();
 if (!menu?.getMenuItemById("developerMode")?.checked) throw new Error("developerMode gate is off");
 const item = menu.getMenuItemById("simulateDownload");
@@ -225,7 +230,7 @@ Read renderer truth from the root window (computed styles before pixels for
 diagnosis):
 
 ```sh
-node $CDP main '
+CDP main '
 const w = electron.BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.webContents.getURL().includes("/app/index.html"));
 return w.webContents.executeJavaScript(`(() => {
   const b = document.querySelector("button[data-downloads-status]");
@@ -237,8 +242,8 @@ Screenshot a window or a webview, then read the PNG. To get a region, crop
 the PNG:
 
 ```sh
-node $CDP capture app/index.html /tmp/ui_check.png       # root window
-node $CDP capture webview:localhost:3300 /tmp/page.png   # one server page
+CDP capture app/index.html /tmp/ui_check.png       # root window
+CDP capture webview:localhost:3300 /tmp/page.png   # one server page
 ```
 
 Before you trust a screenshot of a change, make the change visible in the
@@ -247,7 +252,7 @@ DOM first (read it with `webview` or `main`), then capture.
 Read a server page:
 
 ```sh
-node $CDP webview open.rocket.chat '({ title: document.title, readyState: document.readyState })'
+CDP webview open.rocket.chat '({ title: document.title, readyState: document.readyState })'
 ```
 
 ### `add-server`

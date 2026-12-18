@@ -3,6 +3,7 @@
 // development profile. Runbook: skills/dev-app-verify/SKILL.md, "Background
 // instance". Load it with `electron -r <this file> . --user-data-dir=<dir>`.
 const Module = require('node:module');
+const path = require('node:path');
 
 const electron = require('electron');
 
@@ -16,6 +17,12 @@ app.setPath = (name, value) => {
     setPath(name, value);
   }
 };
+// The logs of the user's app are in ~/Library/Logs/<app name>. Keep this
+// instance's logs in its profile. electron-log builds its own default path.
+const logsDir = path.join(app.getPath('userData'), 'logs');
+app.setAppLogsPath(logsDir);
+require('electron-log').transports.file.resolvePathFn = (variables) =>
+  path.join(logsDir, variables.fileName);
 
 // A window created with `show: true` appears from native code, so the
 // constructor gets `show: false`. The electron exports are read-only getters,

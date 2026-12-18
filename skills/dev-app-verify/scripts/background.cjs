@@ -28,7 +28,15 @@ const HiddenBrowserWindow = class BrowserWindow extends electron.BrowserWindow {
 };
 
 const doNothing = () => undefined;
-for (const name of ['show', 'showInactive', 'focus', 'moveTop']) {
+// maximize() and setFullScreen() also put a hidden window on screen.
+for (const name of [
+  'show',
+  'showInactive',
+  'focus',
+  'moveTop',
+  'maximize',
+  'setFullScreen',
+]) {
   electron.BrowserWindow.prototype[name] = doNothing;
 }
 app.focus = doNothing;

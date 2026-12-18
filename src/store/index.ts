@@ -11,10 +11,29 @@ let reduxStore: Store<RootState>;
 
 let lastAction: RootAction;
 
+// A listener can dispatch while the store notifies listeners. Restore the
+// outer action afterwards, so the listeners after it still see their action.
 const catchLastAction: Middleware = () => (next) => (action: unknown) => {
+  const outerAction = lastAction;
   lastAction = action as RootAction;
-  return next(action);
+  try {
+    return next(action);
+  } finally {
+    lastAction = outerAction;
+  }
 };
+
+// Redux stops notifying the next subscribers when one throws. Keep one faulty
+// subscriber from turning off the features that the others set up.
+const isolated =
+  (subscriber: () => void): (() => void) =>
+  () => {
+    try {
+      subscriber();
+    } catch (error) {
+      console.error('[store] A store subscriber failed:', error);
+    }
+  };
 
 export const createMainReduxStore = (): void => {
   const middlewares = applyMiddleware(catchLastAction, forwardToRenderers);
@@ -84,18 +103,20 @@ export const watch = <T>(
 
   let prev = initial;
 
-  return reduxStore.subscribe(() => {
-    const curr: T = select(selector);
+  return reduxStore.subscribe(
+    isolated(() => {
+      const curr: T = select(selector);
 
-    if (Object.is(prev, curr)) {
-      return;
-    }
+      if (Object.is(prev, curr)) {
+        return;
+      }
 
-    const previous = prev;
-    prev = curr;
+      const previous = prev;
+      prev = curr;
 
-    watcher(curr, previous);
-  });
+      watcher(curr, previous);
+    })
+  );
 };
 
 export const listen: {
@@ -118,13 +139,15 @@ export const listen: {
       : (action: RootAction): action is Action =>
           action.type === typeOrPredicate;
 
-  return reduxStore.subscribe(() => {
-    if (!effectivePredicate(lastAction)) {
-      return;
-    }
+  return reduxStore.subscribe(
+    isolated(() => {
+      if (!effectivePredicate(lastAction)) {
+        return;
+      }
 
-    listener(lastAction);
-  });
+      listener(lastAction);
+    })
+  );
 };
 
 export abstract class Service {

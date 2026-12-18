@@ -22,8 +22,16 @@ app.setPath = (name, value) => {
 // instance's logs in its profile. electron-log builds its own default path.
 const logsDir = path.join(app.getPath('userData'), 'logs');
 app.setAppLogsPath(logsDir);
-require('electron-log').transports.file.resolvePathFn = (variables) =>
-  path.join(logsDir, variables.fileName);
+// Load the app's own electron-log: a second copy from another checkout would
+// register its IPC handler again, and the app would fail at load.
+try {
+  Module.createRequire(path.join(app.getAppPath(), 'package.json'))(
+    'electron-log'
+  ).transports.file.resolvePathFn = (variables) =>
+    path.join(logsDir, variables.fileName);
+} catch {
+  // The app does not use electron-log.
+}
 
 // A window created with `show: true` appears from native code, so the
 // constructor gets `show: false`. The electron exports are read-only getters,

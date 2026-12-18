@@ -49,6 +49,7 @@ describe('rootWindow close event handler', () => {
     jest.clearAllMocks();
     mockWindow = {
       addListener: jest.fn(),
+      removeListener: jest.fn(),
       removeAllListeners: jest.fn(),
       close: jest.fn(),
       hide: jest.fn(),
@@ -238,13 +239,12 @@ describe('rootWindow close event handler', () => {
   });
 
   describe('fullscreen handling', () => {
-    it('should exit fullscreen before processing close event', async () => {
+    it('should trigger setFullScreen(false) before awaiting leave-full-screen on close', async () => {
       Object.defineProperty(process, 'platform', {
         value: 'linux',
         configurable: true,
       });
 
-      // Setup: window in fullscreen, tray icon disabled
       mockWindow.isFullScreen.mockReturnValue(true);
       selectMock.mockImplementation((selector: any) => {
         const mockState = { isTrayIconEnabled: false };
@@ -263,22 +263,182 @@ describe('rootWindow close event handler', () => {
       );
       const closeHandler = closeListenerCall[1];
 
-      // Mock the promise for leaving fullscreen
+      const listeners = new Map<string, Set<() => void>>();
+      mockWindow.once.mockImplementation(
+        (event: string, callback: () => void) => {
+          if (!listeners.has(event)) {
+            listeners.set(event, new Set());
+          }
+          listeners.get(event)!.add(callback);
+        }
+      );
+      mockWindow.removeListener.mockImplementation(
+        (event: string, callback: () => void) => {
+          listeners.get(event)?.delete(callback);
+        }
+      );
+      mockWindow.setFullScreen.mockImplementation((flag: boolean) => {
+        if (!flag) {
+          setTimeout(() => {
+            mockWindow.isFullScreen.mockReturnValue(false);
+            const cbs = [...(listeners.get('leave-full-screen') ?? [])];
+            listeners.get('leave-full-screen')?.clear();
+            cbs.forEach((cb) => cb());
+          }, 0);
+        }
+      });
+
+      const closePromise = closeHandler(mockEvent);
+      await Promise.race([
+        closePromise,
+        new Promise((_, reject) =>
+          setTimeout(
+            () =>
+              reject(
+                new Error(
+                  'Close handler deadlocked waiting for leave-full-screen'
+                )
+              ),
+            200
+          )
+        ),
+      ]);
+
+      expect(mockWindow.setFullScreen).toHaveBeenCalledWith(false);
+      expect(mockEvent.preventDefault).toHaveBeenCalled();
+      expect(app.quit).toHaveBeenCalledTimes(1);
+    });
+
+    it('should ignore duplicate close events while already exiting fullscreen', async () => {
+      Object.defineProperty(process, 'platform', {
+        value: 'darwin',
+        configurable: true,
+      });
+
+      mockWindow.isFullScreen.mockReturnValue(true);
+      selectMock.mockImplementation((selector: any) => {
+        const mockState = { isTrayIconEnabled: true };
+        return selector(mockState);
+      });
+
+      const { setupRootWindow } = require('./rootWindow');
+      require('./rootWindow').getRootWindow = jest
+        .fn()
+        .mockResolvedValue(mockWindow);
+      setupRootWindow();
+      await Promise.resolve();
+
+      const closeListenerCall = mockWindow.addListener.mock.calls.find(
+        (call: any) => call[0] === 'close'
+      );
+      const closeHandler = closeListenerCall[1];
+
+      const leaveCallbacks: Array<() => void> = [];
       mockWindow.once.mockImplementation(
         (event: string, callback: () => void) => {
           if (event === 'leave-full-screen') {
-            // Simulate async fullscreen exit
-            setTimeout(callback, 0);
+            leaveCallbacks.push(callback);
           }
         }
       );
 
-      await closeHandler(mockEvent);
+      const firstClose = closeHandler(mockEvent);
+      const secondClose = closeHandler(mockEvent);
 
-      // Should attempt to exit fullscreen first
+      expect(mockWindow.setFullScreen).toHaveBeenCalledTimes(1);
       expect(mockWindow.setFullScreen).toHaveBeenCalledWith(false);
-      expect(mockEvent.preventDefault).toHaveBeenCalled();
-      expect(app.quit).toHaveBeenCalled();
+      expect(leaveCallbacks).toHaveLength(1);
+
+      mockWindow.isFullScreen.mockReturnValue(false);
+      leaveCallbacks[0]();
+
+      await Promise.all([firstClose, secondClose]);
+
+      expect(mockWindow.hide).toHaveBeenCalledTimes(1);
+    });
+
+    it('should still complete close and clean up listeners if leave-full-screen never fires', async () => {
+      jest.useFakeTimers();
+      try {
+        Object.defineProperty(process, 'platform', {
+          value: 'linux',
+          configurable: true,
+        });
+
+        mockWindow.isFullScreen.mockReturnValue(true);
+        selectMock.mockImplementation((selector: any) => {
+          const mockState = { isTrayIconEnabled: false };
+          return selector(mockState);
+        });
+
+        const { setupRootWindow } = require('./rootWindow');
+        require('./rootWindow').getRootWindow = jest
+          .fn()
+          .mockResolvedValue(mockWindow);
+        setupRootWindow();
+        await Promise.resolve();
+
+        const closeListenerCall = mockWindow.addListener.mock.calls.find(
+          (call: any) => call[0] === 'close'
+        );
+        const closeHandler = closeListenerCall[1];
+
+        const closePromise = closeHandler(mockEvent);
+        jest.advanceTimersByTime(2000);
+        await closePromise;
+
+        expect(mockWindow.setFullScreen).toHaveBeenCalledWith(false);
+        expect(mockWindow.removeListener).toHaveBeenCalledWith(
+          'leave-full-screen',
+          expect.any(Function)
+        );
+        expect(app.quit).toHaveBeenCalledTimes(1);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('should settle without hiding or quitting if window is destroyed while leaving fullscreen', async () => {
+      Object.defineProperty(process, 'platform', {
+        value: 'linux',
+        configurable: true,
+      });
+
+      mockWindow.isFullScreen.mockReturnValue(true);
+      selectMock.mockImplementation((selector: any) => {
+        const mockState = { isTrayIconEnabled: false };
+        return selector(mockState);
+      });
+
+      const { setupRootWindow } = require('./rootWindow');
+      require('./rootWindow').getRootWindow = jest
+        .fn()
+        .mockResolvedValue(mockWindow);
+      setupRootWindow();
+      await Promise.resolve();
+
+      const closeListenerCall = mockWindow.addListener.mock.calls.find(
+        (call: any) => call[0] === 'close'
+      );
+      const closeHandler = closeListenerCall[1];
+
+      const closedCallbacks: Array<() => void> = [];
+      mockWindow.once.mockImplementation(
+        (event: string, callback: () => void) => {
+          if (event === 'closed') {
+            closedCallbacks.push(callback);
+          }
+        }
+      );
+
+      const closePromise = closeHandler(mockEvent);
+      mockWindow.isDestroyed.mockReturnValue(true);
+      closedCallbacks.forEach((cb) => cb());
+
+      await closePromise;
+
+      expect(mockWindow.hide).not.toHaveBeenCalled();
+      expect(app.quit).not.toHaveBeenCalled();
     });
   });
 

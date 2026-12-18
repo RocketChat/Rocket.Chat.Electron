@@ -470,17 +470,44 @@ export const setupRootWindow = (): void => {
       rootWindow.flashFrame(false);
     });
 
+    let isClosingFromFullscreen = false;
+
     rootWindow.addListener('close', async (event) => {
       try {
-        if (rootWindow.isDestroyed()) {
+        if (rootWindow.isDestroyed() || isClosingFromFullscreen) {
           return;
         }
 
         if (rootWindow.isFullScreen()) {
-          await new Promise<void>((resolve) =>
-            rootWindow.once('leave-full-screen', () => resolve())
-          );
-          rootWindow.setFullScreen(false);
+          isClosingFromFullscreen = true;
+          try {
+            // Exit fullscreen before hiding or quitting so the OS completes the
+            // transition without deadlocking if leave-full-screen never fires.
+            await new Promise<void>((resolve) => {
+              let settled = false;
+              const finish = (): void => {
+                if (settled) {
+                  return;
+                }
+                settled = true;
+                clearTimeout(timeoutId);
+                rootWindow.removeListener('leave-full-screen', finish);
+                rootWindow.removeListener('closed', finish);
+                resolve();
+              };
+
+              const timeoutId = setTimeout(finish, 2000);
+              rootWindow.once('leave-full-screen', finish);
+              rootWindow.once('closed', finish);
+              rootWindow.setFullScreen(false);
+            });
+          } finally {
+            isClosingFromFullscreen = false;
+          }
+
+          if (rootWindow.isDestroyed()) {
+            return;
+          }
         }
 
         if (process.platform !== 'linux' && !rootWindow.isDestroyed()) {

@@ -1,0 +1,69 @@
+// Preload for a dev app that runs while the user keeps working: its windows
+// never appear, it never becomes the active app, and it stays off the real
+// development profile. Runbook: skills/dev-app-verify/SKILL.md, "Background
+// instance". Load it with `electron -r <this file> . --user-data-dir=<dir>`.
+const Module = require('node:module');
+
+const electron = require('electron');
+
+const { app } = electron;
+
+// setUserDataDirectory() moves a development build to the real dev profile
+// and takes its single-instance lock. Keep the --user-data-dir profile.
+const setPath = app.setPath.bind(app);
+app.setPath = (name, value) => {
+  if (name !== 'userData') {
+    setPath(name, value);
+  }
+};
+
+// A window created with `show: true` appears from native code, so the
+// constructor gets `show: false`. The electron exports are read-only getters,
+// so the app receives a proxy of the module. The class keeps the name
+// BrowserWindow: getAllWindows() and fromWebContents() check the name.
+const HiddenBrowserWindow = class BrowserWindow extends electron.BrowserWindow {
+  constructor(options = {}) {
+    super({ ...options, show: false });
+  }
+};
+
+const doNothing = () => undefined;
+for (const name of ['show', 'showInactive', 'focus', 'moveTop']) {
+  electron.BrowserWindow.prototype[name] = doNothing;
+}
+app.focus = doNothing;
+if (app.dock) {
+  app.dock.show = () => Promise.resolve();
+  app.dock.bounce = () => -1;
+}
+
+const patched = new Proxy(electron, {
+  get: (target, key) =>
+    key === 'BrowserWindow' ? HiddenBrowserWindow : Reflect.get(target, key),
+});
+const load = Module._load;
+Module._load = function loadElectron(request, ...rest) {
+  const loaded = load.call(this, request, ...rest);
+  return request === 'electron' ? patched : loaded;
+};
+
+// 'prohibited' means no Dock icon, no menu bar, and no activation, even if
+// some code calls activate. Set it before and after the app finishes launching.
+const keepInBackground = () => {
+  if (process.platform === 'darwin') {
+    app.setActivationPolicy('prohibited');
+  }
+};
+keepInBackground();
+app.on('will-finish-launching', keepInBackground);
+app.whenReady().then(keepInBackground);
+
+// A hidden or covered window stops painting, and a capture then returns an
+// old frame with no error.
+app.on('web-contents-created', (_event, contents) => {
+  contents.setBackgroundThrottling(false);
+});
+
+console.log(
+  `[background] userData=${app.getPath('userData')} pid=${process.pid}`
+);

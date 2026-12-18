@@ -7,6 +7,7 @@
 // The poll loops wait for app state one step at a time, by design.
 /* eslint-disable no-await-in-loop */
 
+import path from 'node:path';
 import vm from 'node:vm';
 
 // setTimeout runs a longer delay at once. The socket request adds 5000 ms.
@@ -28,6 +29,12 @@ Dev app commands (main-process inspector, default port 9339):
   reload-webview <url-part>     Reload that webview from the root window
                                 (<webview>.reload()), and check that the root
                                 window did not reload.
+  capture <target> <file.png>   Save a PNG of a window or a webview without
+                                showing or focusing it. <target> is part of a
+                                window URL (root: app/index.html) or
+                                webview:<url-part>. Turns throttling off for the
+                                capture and fails when no new frame paints,
+                                because a covered window gives an old frame.
   quit                          Call app.quit(), then wait until the port closes
                                 and the main process exits. Kills nothing.
 
@@ -414,6 +421,59 @@ async function webviewInMain(lib, { part, source }) {
     return { ok: false, error: found.error, urls: found.urls };
   }
   return lib.pageEval(found.guest, source);
+}
+
+async function captureInMain(lib, { part, file, timeoutMs }) {
+  const { BrowserWindow } = require('electron');
+  let contents;
+  if (part.startsWith('webview:')) {
+    const found = lib.findGuest(part.slice('webview:'.length));
+    if (!found.guest) {
+      return { ok: false, error: found.error, urls: found.urls };
+    }
+    contents = found.guest;
+  } else {
+    const windows = BrowserWindow.getAllWindows().filter(
+      (w) => !w.isDestroyed() && w.webContents.getURL().includes(part)
+    );
+    if (windows.length !== 1) {
+      return {
+        ok: false,
+        error: `${windows.length} window URLs contain "${part}". Window URLs: ${BrowserWindow.getAllWindows()
+          .map((w) => w.webContents.getURL())
+          .join(', ')}`,
+      };
+    }
+    contents = windows[0].webContents;
+  }
+  const throttled = contents.getBackgroundThrottling();
+  contents.setBackgroundThrottling(false);
+  try {
+    // Two animation frames prove that the page paints again.
+    const painted = await Promise.race([
+      contents.executeJavaScript(
+        'new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true))))'
+      ),
+      lib.sleep(Math.min(timeoutMs, 5000)).then(() => false),
+    ]);
+    if (!painted) {
+      return {
+        ok: false,
+        error: 'No new frame painted. The capture would be an old frame.',
+      };
+    }
+    const image = await contents.capturePage();
+    if (image.isEmpty()) {
+      return { ok: false, error: 'The capture is empty.' };
+    }
+    require('fs').writeFileSync(file, image.toPNG());
+    return {
+      ok: true,
+      value: { file, size: image.getSize(), url: contents.getURL() },
+    };
+  } finally {
+    contents.setBackgroundThrottling(throttled);
+  }
 }
 
 async function addServerInMain(
@@ -805,6 +865,7 @@ const run = async () => {
     'add-server': [1, 'add-server <url>'],
     'login': [1, 'login <url-part>'],
     'reload-webview': [1, 'reload-webview <url-part>'],
+    'capture': [2, 'capture <target> <file.png>'],
     'quit': [0, 'quit'],
     'targets': [0, 'targets'],
     'eval': [2, "eval <target> '<expr>'"],
@@ -902,6 +963,22 @@ const run = async () => {
               session,
               reloadInMain,
               { part: args[0], timeoutMs: options.timeout },
+              limitMs
+            )
+          )
+        );
+        break;
+      case 'capture':
+        print(
+          unwrap(
+            await runInMain(
+              session,
+              captureInMain,
+              {
+                part: args[0],
+                file: path.resolve(args[1]),
+                timeoutMs: options.timeout,
+              },
               limitMs
             )
           )

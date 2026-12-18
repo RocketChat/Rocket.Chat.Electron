@@ -1,6 +1,6 @@
 ---
 name: dev-app-verify
-description: Drive and screenshot the running Rocket.Chat Desktop dev app (yarn start) through the main-process inspector on port 9339. Use the scripts/cdp.mjs CLI. It evaluates in the main process or in a server webview, adds a server, logs in and reloads a webview. It also triggers menu items (Simulate Download/Update), captures screenshots and quits cleanly. Use whenever a UI change needs runtime or visual verification that component tests cannot see (paint, clipping, colors, animation, layout). Also reproduces a field report on a real workspace with the packaged app over CDP (scratch profile, REST-token login, iframes inside webviews).
+description: Drive and screenshot the Rocket.Chat Desktop dev app through its main-process inspector. By default it runs a background instance whose windows never appear or take focus, so the user keeps working. It pairs with a local Docker test server (scripts/background.sh, test-server/compose.yml). Use the scripts/cdp.mjs CLI. It evaluates in the main process or in a server webview, adds a server, logs in and reloads a webview. It also triggers menu items (Simulate Download/Update), captures screenshots and quits cleanly. Use whenever a UI change needs runtime or visual verification that component tests cannot see (paint, clipping, colors, animation, layout). Also reproduces a field report on a real workspace with the packaged app over CDP (scratch profile, REST-token login, iframes inside webviews).
 ---
 
 # Verify UI in the running dev app
@@ -21,6 +21,61 @@ paths) are macOS-specific by design. It has no Windows variants.
 - You need computed styles, bounding boxes, or DOM structure from the live
   renderer.
 
+## Choose the lane: the user keeps the machine
+
+The user works on this machine while you check. Pick the first lane that can
+show the change:
+
+1. **Background instance** (default). Everything the app draws itself: the
+   root window, the workspace, the agent panel, settings, modals and menus
+   made of Fuselage. Real clicks and keys work through
+   `webContents.sendInputEvent`, also in a hidden window.
+2. **mOSdat VMs**: the look and behavior on Windows and Linux.
+3. **Foreground**: what only macOS draws (native menus, the tray menu,
+   notifications, native dialogs, the Dock badge, focus behavior, global
+   shortcuts, drag and drop). Collect these checks, ask the user for a free
+   machine, and run them together only after the user says go.
+
+### Background instance
+
+`scripts/background.sh` starts the built app (`app/`) with
+`scripts/background.cjs` preloaded:
+
+- Its windows never appear, and the app never becomes the active app. It has
+  no Dock icon. `show`, `focus` and `moveTop` do nothing.
+- It uses its own profile, so it runs next to the user's `yarn start` and
+  writes nothing to the real development profile.
+- Throttling is off, so each capture shows the current frame.
+
+```sh
+yarn build                                   # after each source change
+skills/dev-app-verify/scripts/background.sh 9340 /tmp/rc-verify-profile &
+CDP() { node skills/dev-app-verify/scripts/cdp.mjs --port 9340 "$@"; }
+CDP add-server http://localhost:3300
+DEV_APP_USER=verify-admin DEV_APP_PASSWORD=verify-admin-pass CDP login localhost:3300
+CDP capture app/index.html /tmp/root.png
+CDP quit                                     # before the next launch
+```
+
+Do not start a second `yarn start` for checks. It always uses inspector port 9339,
+and its restarts take focus. Use `yarn build` and `background.sh`.
+
+### Local test server
+
+Put test data on the local server, not on a shared workspace. Use
+open.rocket.chat only when a check needs a real workspace.
+
+```sh
+open -g -j -a Docker   # Docker Desktop can still show its window: hide it
+docker compose -f skills/dev-app-verify/test-server/compose.yml up -d
+curl -sf localhost:3300/api/info   # ready when this prints JSON
+```
+
+It serves Rocket.Chat 8.9.2 on http://localhost:3300 with the admin
+`verify-admin` / `verify-admin-pass`. Set `RC_IMAGE` for another version. A
+proxy adds the client IP, because 8.x refuses a socket login without it and
+the web client then stays on its loading screen.
+
 ## Packaged build on a real workspace
 
 To reproduce a field report against a real workspace, use the packaged app
@@ -37,8 +92,10 @@ the `targets`, `eval` and `frame` commands of `scripts/cdp.mjs`.
    builder's "finished" report can arrive before its final saves reach the
    watcher.
 2. **Occluded windows lie.** macOS stops painting occluded windows, and
-   `capturePage` returns the last painted frame. Screenshots freeze while the
-   DOM moves. Always call `win.show(); win.focus()` before a capture.
+   `capturePage` returns the last painted frame with no error. Screenshots
+   freeze while the DOM moves. Use the `capture` command: it turns throttling
+   off and fails when no new frame paints. Never call `show()`, `focus()` or
+   `moveTop()` to get a frame: they bring the app in front of the user's work.
 3. **Singleton wedges.** If the inspector port refuses connections while an
    Electron process exists, two instances raced the SingletonLock. To
    recover, run `pkill -9 -f "<worktree-name>"`, wait, then start a single
@@ -126,12 +183,6 @@ it.
 
 ### Recipes
 
-Un-occlude the root window, so that paint and `capturePage` are live:
-
-```sh
-node $CDP main 'const w = electron.BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.webContents.getURL().includes("/app/index.html")); w.show(); w.focus(); return "ok"'
-```
-
 Trigger a real flow through a menu item id. Assert the gate and the item
 before you click. A missing or disabled item does nothing, and the call still
 returns `clicked`:
@@ -159,17 +210,16 @@ return w.webContents.executeJavaScript(`(() => {
 })()`);'
 ```
 
-Screenshot a region. Write the PNG to a readable path, then read it:
+Screenshot a window or a webview, then read the PNG. To get a region, crop
+the PNG:
 
 ```sh
-node $CDP main '
-const w = electron.BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.webContents.getURL().includes("/app/index.html"));
-w.show(); w.focus();
-const [width] = w.getContentSize();
-const img = await w.webContents.capturePage({ x: Math.max(0, width - 420), y: 0, width: 420, height: 34 });
-require("fs").writeFileSync("/tmp/ui_check.png", img.toPNG());
-return "ok";'
+node $CDP capture app/index.html /tmp/ui_check.png       # root window
+node $CDP capture webview:localhost:3300 /tmp/page.png   # one server page
 ```
+
+Before you trust a screenshot of a change, make the change visible in the
+DOM first (read it with `webview` or `main`), then capture.
 
 Read a server page:
 

@@ -53,7 +53,12 @@ yarn build                                   # after each source change
 skills/dev-app-verify/scripts/background.sh 9340 /tmp/rc-verify-profile &
 CDP() { node skills/dev-app-verify/scripts/cdp.mjs --port 9340 "$@"; }
 # Wait until the root window loads its page. A quit before that can hang.
-until CDP --timeout 3000 main 'return electron.BrowserWindow.getAllWindows().some((w) => w.webContents.getURL().includes("/app/index.html"))' 2>/dev/null | grep -q true; do sleep 1; done
+# Stop after 60 s: background.sh exits at once when the port is in use.
+for i in $(seq 60); do
+  CDP --timeout 3000 main 'return electron.BrowserWindow.getAllWindows().some((w) => w.webContents.getURL().includes("/app/index.html"))' 2>/dev/null | grep -q true && break
+  sleep 1
+done
+[ "$i" -lt 60 ] || echo "The background instance did not start. Read its output."
 CDP add-server http://localhost:3300
 DEV_APP_USER=verify-admin DEV_APP_PASSWORD=verify-admin-pass CDP login localhost:3300
 CDP capture app/index.html /tmp/root.png

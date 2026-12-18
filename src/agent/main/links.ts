@@ -89,7 +89,7 @@ const VIEW_ANSWER_TIMEOUT_MS = 3000;
  */
 export const canOpenDirectMessageInView = async (
   workspaceUrl: string,
-  userId: string
+  username: string
 ): Promise<boolean | undefined> => {
   const webContents = getWebContentsByServerUrl(workspaceUrl);
   if (!webContents || webContents.isDestroyed()) return false;
@@ -101,25 +101,26 @@ export const canOpenDirectMessageInView = async (
     // With the answer for this view user known, only the direct message is looked up.
     let timeout: ReturnType<typeof setTimeout> | undefined;
     const pageAnswer = webContents.executeJavaScript(
-      `(async (api, userId, knownFor) => {
+      `(async (api, username, knownFor) => {
         const me = localStorage.getItem('Meteor.userId');
         const token = localStorage.getItem('Meteor.loginToken');
         if (!me || !token) return null;
         const get = (route) => fetch(api + route, { headers: { 'x-user-id': me, 'x-auth-token': token } })
           .then((response) => (response.ok ? response.json() : {}), () => ({}));
         const skip = me === knownFor;
-        const [{ subscription }, { roles = [] }, { update = [] }] = await Promise.all([
-          get('subscriptions.getOne?roomId=' + encodeURIComponent([me, userId].sort().join(''))),
+        // A direct message carries the person's username as its name: its room ID is random on new workspaces.
+        const [{ update: subscriptions = [] }, { roles = [] }, { update = [] }] = await Promise.all([
+          get('subscriptions.get'),
           skip ? {} : get('me'),
           skip ? {} : get('permissions.listAll'),
         ]);
         const createD = update.find((permission) => permission._id === 'create-d');
         return {
           me,
-          hasDirectMessage: !!subscription,
+          hasDirectMessage: subscriptions.some((s) => s.t === 'd' && s.name === username),
           mayCreate: skip ? null : !!createD?.roles?.some((role) => roles.includes(role)),
         };
-      })(${JSON.stringify(api)}, ${JSON.stringify(userId)}, ${JSON.stringify(known?.viewUserId ?? null)})`
+      })(${JSON.stringify(api)}, ${JSON.stringify(username)}, ${JSON.stringify(known?.viewUserId ?? null)})`
     );
     const answer = (await Promise.race([
       pageAnswer,

@@ -1232,7 +1232,7 @@ export const setupAgent = () => {
           })
         : null,
       // The direct message opens in the workspace view, so its user's permissions decide.
-      canOpenDirectMessageInView(conversation.workspaceUrl, id),
+      canOpenDirectMessageInView(conversation.workspaceUrl, card.username),
     ]);
     const fresh: AgentUserCard = {
       ...shown,

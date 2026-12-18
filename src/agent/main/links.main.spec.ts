@@ -144,12 +144,18 @@ describe('canOpenDirectMessageInView', () => {
 
   it('allows a direct message the view user has, asking with the view login', async () => {
     const requests = answers('https://a.example.com', {
-      'subscriptions.getOne?roomId=VaVb': { subscription: { rid: 'VaVb' } },
+      // New workspaces give a direct message a random room ID.
+      'subscriptions.get': {
+        update: [
+          { t: 'c', name: 'alice', rid: 'R1' },
+          { t: 'd', name: 'alice', rid: 'xK3random' },
+        ],
+      },
       'me': { roles: ['user'] },
       'permissions.listAll': { update: [] },
     });
     await expect(
-      canOpenDirectMessageInView('https://a.example.com', 'Va')
+      canOpenDirectMessageInView('https://a.example.com', 'alice')
     ).resolves.toBe(true);
     expect(requests[0].headers).toEqual({
       'x-user-id': 'Vb',
@@ -187,7 +193,7 @@ describe('canOpenDirectMessageInView', () => {
     await expect(
       canOpenDirectMessageInView('https://d.example.com', 'Vc')
     ).resolves.toBe(true);
-    expect(routesOf(again)).toEqual(['subscriptions.getOne']);
+    expect(routesOf(again)).toEqual(['subscriptions.get']);
     const otherUser = answers(
       'https://d.example.com',
       { 'me': { roles: ['user'] }, 'permissions.listAll': permissions },
@@ -197,7 +203,7 @@ describe('canOpenDirectMessageInView', () => {
       canOpenDirectMessageInView('https://d.example.com', 'Va')
     ).resolves.toBe(false);
     expect(routesOf(otherUser)).toEqual([
-      'subscriptions.getOne',
+      'subscriptions.get',
       'me',
       'permissions.listAll',
     ]);

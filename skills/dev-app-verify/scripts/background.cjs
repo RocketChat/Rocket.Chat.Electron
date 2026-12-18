@@ -2,6 +2,7 @@
 // never appear, it never becomes the active app, and it stays off the real
 // development profile. Runbook: skills/dev-app-verify/SKILL.md, "Background
 // instance". Load it with `electron -r <this file> . --user-data-dir=<dir>`.
+const EventEmitter = require('node:events');
 const Module = require('node:module');
 const path = require('node:path');
 
@@ -52,9 +53,28 @@ if (app.dock) {
   app.dock.bounce = () => -1;
 }
 
+// A tray icon would appear in the user's menu bar. The app gets a stand-in
+// that accepts each call: the app reads no return value from its tray.
+const HiddenTray = class Tray extends EventEmitter {
+  constructor() {
+    super();
+    return new Proxy(this, {
+      get: (target, key) =>
+        key in target ? Reflect.get(target, key) : () => undefined,
+    });
+  }
+};
+
+// A notification banner would appear on the user's screen. The app still gets
+// the 'show' event. Check notifications in the foreground lane.
+electron.Notification.prototype.show = function showNothing() {
+  setImmediate(() => this.emit('show'));
+};
+
+const replaced = { BrowserWindow: HiddenBrowserWindow, Tray: HiddenTray };
 const patched = new Proxy(electron, {
   get: (target, key) =>
-    key === 'BrowserWindow' ? HiddenBrowserWindow : Reflect.get(target, key),
+    key in replaced ? replaced[key] : Reflect.get(target, key),
 });
 const load = Module._load;
 Module._load = function loadElectron(request, ...rest) {

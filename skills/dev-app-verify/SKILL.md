@@ -44,6 +44,9 @@ show the change:
 - Its windows never appear, and the app never becomes the active app. It has
   no Dock icon. `show`, `focus`, `moveTop`, `maximize` and `setFullScreen` do
   nothing, and each `window.open()` window stays hidden.
+- It shows no tray icon and no notification banner. The app still gets the
+  `show` event of each notification. Check the tray and notifications in the
+  foreground lane.
 - It uses its own profile, so it runs next to the user's `yarn start` and
   writes nothing to the real development profile.
 - Throttling is off, so each capture shows the current frame.

@@ -323,6 +323,30 @@ describe('buildPrompt', () => {
     });
   });
 
+  it('gives no user ID for a direct message with a random room ID', () => {
+    const [block] = buildPrompt(
+      {
+        text: 'Ask @ana',
+        mentions: [{ kind: 'user', id: 'xR9', username: 'ana', roomId: 'xR9' }],
+      },
+      {
+        workspaceUrl: 'https://chat.example.com/',
+        userId: 'a1',
+        firstTurn: false,
+      }
+    );
+
+    expect(block).toEqual({
+      type: 'text',
+      text: [
+        'Ask @ana',
+        '',
+        'Mentions:',
+        '- @ana: the user ana, your direct messages with them: https://chat.example.com/direct/xR9',
+      ].join('\n'),
+    });
+  });
+
   it('links a mentioned user to the direct messages with the user', () => {
     const [block] = buildPrompt(
       {

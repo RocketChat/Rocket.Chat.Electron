@@ -292,7 +292,10 @@ const mentionLine = (
       isText(mention.roomId) && mention.id !== userId
         ? `, your direct messages with them: ${linkTo(`direct/${encodeURIComponent(mention.roomId)}`)}`
         : '';
-    return `- @${mention.username}: the user ${mention.username}${name}, user ID ${mention.id}${direct}`;
+    // A direct message with a random room ID gives no user ID: the mention then carries the room ID.
+    const userIdText =
+      mention.id === mention.roomId ? '' : `, user ID ${mention.id}`;
+    return `- @${mention.username}: the user ${mention.username}${name}${userIdText}${direct}`;
   }
   if (mention.kind === 'room' && isText(mention.name) && isText(mention.id)) {
     const link = linkTo(

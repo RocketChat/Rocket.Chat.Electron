@@ -20,6 +20,7 @@ import {
   sessionAccess,
   stopProcess,
 } from './manager';
+import * as messages from './messages';
 import { openAgentStore } from './store';
 import { forkWithStdin } from './utilityChild';
 
@@ -936,6 +937,37 @@ describe('createAgentManager', () => {
     });
 
     afterEach(() => jest.restoreAllMocks());
+
+    it('keeps a kept draft again, and refuses to send it', async () => {
+      const { manager, conversationId, shown } = propose();
+      const saveDraft = jest
+        .spyOn(messages, 'saveDraft')
+        .mockResolvedValueOnce({
+          link: 'https://chat.example.com/channel/general',
+        })
+        .mockResolvedValueOnce({ conflict: 'my own words' })
+        .mockResolvedValueOnce({
+          link: 'https://chat.example.com/channel/general',
+        });
+
+      await manager.draftProposal(conversationId, 'P1', 'Hello', 'ask');
+      expect(shown()).toMatchObject({ status: 'draft' });
+
+      await expect(
+        manager.draftProposal(conversationId, 'P1', 'Hello', 'ask')
+      ).resolves.toEqual({ conflict: 'my own words' });
+      // A conflict leaves the card a draft until the user answers.
+      expect(shown()).toMatchObject({ status: 'draft' });
+
+      await manager.draftProposal(conversationId, 'P1', 'Hello', 'replace');
+      expect(shown()).toMatchObject({ status: 'draft' });
+      expect(saveDraft).toHaveBeenCalledTimes(3);
+
+      await expect(
+        manager.sendProposal(conversationId, 'P1', 'Hello')
+      ).rejects.toThrow('This message was already sent or kept as a draft.');
+      expect(posts).toEqual([]);
+    });
 
     it('sends the edited text once, with the proposal message ID', async () => {
       const { manager, conversationId, shown } = propose();

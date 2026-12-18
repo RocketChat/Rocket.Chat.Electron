@@ -692,7 +692,8 @@ export const createAgentManager = ({
     status: 'sending' | 'saving',
     act: (
       credentials: WorkspaceCredentials,
-      proposal: AgentProposal
+      proposal: AgentProposal,
+      previous: AgentProposal['status']
     ) => Promise<AgentProposal>
   ) => {
     const conversation = store.getConversation(conversationId);
@@ -701,7 +702,13 @@ export const createAgentManager = ({
       throw new Error('This message is not in the conversation.');
     }
     const proposal = entry.data as AgentProposal;
-    if (proposal.status !== 'proposed' && proposal.status !== 'failed') {
+    // A kept draft can be kept again, for example after the user deleted it from the composer.
+    const isDraftAgain = status === 'saving' && proposal.status === 'draft';
+    if (
+      proposal.status !== 'proposed' &&
+      proposal.status !== 'failed' &&
+      !isDraftAgain
+    ) {
       throw new Error('This message was already sent or kept as a draft.');
     }
     const value = text.trim();
@@ -718,7 +725,11 @@ export const createAgentManager = ({
       if (credentials.userId !== conversation.userId) {
         throw new Error('This conversation belongs to another user.');
       }
-      putProposal(conversationId, proposalId, await act(credentials, edited));
+      putProposal(
+        conversationId,
+        proposalId,
+        await act(credentials, edited, proposal.status)
+      );
     } catch (error) {
       putProposal(conversationId, proposalId, {
         ...edited,
@@ -1700,7 +1711,7 @@ export const createAgentManager = ({
         proposalId,
         text,
         'saving',
-        async (credentials, proposal) => {
+        async (credentials, proposal, previous) => {
           const result = await saveDraft(credentials, {
             ...proposal,
             mode,
@@ -1709,7 +1720,11 @@ export const createAgentManager = ({
           });
           if ('conflict' in result) {
             conflict = result.conflict;
-            return { ...proposal, status: 'proposed' };
+            // The card goes back to what it was until the user answers.
+            return {
+              ...proposal,
+              status: previous === 'draft' ? 'draft' : 'proposed',
+            };
           }
           return { ...proposal, status: 'draft', link: result.link };
         }

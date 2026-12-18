@@ -1,6 +1,8 @@
 import { fireEvent } from '@testing-library/react';
 
 import type { AgentEntry, AgentProposal } from '../../../agent/common';
+import { clipboard } from 'electron';
+
 import { invoke } from '../../../ipc/renderer';
 import { act, render, screen, userEvent } from '../../test-utils';
 import { ProposalRow } from './ProposalRow';
@@ -131,6 +133,49 @@ describe('ProposalRow', () => {
       'agent/open-link',
       'https://chat.example.com/channel/general?msg=M1'
     );
+  });
+
+  it('keeps a kept draft again, and copies it', async () => {
+    const user = userEvent.setup();
+    jest.mocked(invoke).mockResolvedValue(null);
+    render(
+      <ProposalRow
+        entry={entryOf({
+          status: 'draft',
+          link: 'https://chat.example.com/channel/general',
+        })}
+        conversationId='C1'
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'agent.proposal.send' })
+    ).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'agent.proposal.saveDraftAgain' })
+    );
+    expect(invoke).toHaveBeenCalledWith(
+      'agent/draft-proposal',
+      'C1',
+      'P1',
+      'Hello team',
+      'ask'
+    );
+    await user.click(screen.getByRole('button', { name: 'agent.copy' }));
+    expect(clipboard.writeText).toHaveBeenCalledWith('Hello team');
+  });
+
+  it('copies a sent message, and does not keep it as a draft', async () => {
+    const user = userEvent.setup();
+    render(
+      <ProposalRow entry={entryOf({ status: 'sent' })} conversationId='C1' />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'agent.proposal.saveDraftAgain' })
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'agent.copy' }));
+    expect(clipboard.writeText).toHaveBeenCalledWith('Hello team');
   });
 
   it('shows why a send failed and offers it again', () => {

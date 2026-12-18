@@ -52,6 +52,11 @@ export const ProposalRow = ({
     proposalId !== null &&
     conversationId !== null;
   const isBusy = proposal.status === 'sending' || proposal.status === 'saving';
+  // A kept draft stays on the card, so the user can keep it again with no new agent turn.
+  const canDraftAgain =
+    proposal.status === 'draft' &&
+    proposalId !== null &&
+    conversationId !== null;
   const edit = useUnsentEdit(conversationId, entry.ref, proposal.text);
   // A message that went out, also from the other agent window, shows as it went.
   const text = isOpen ? edit.text : proposal.text;
@@ -66,7 +71,7 @@ export const ProposalRow = ({
   };
 
   const keepDraft = async (mode: AgentDraftMode) => {
-    if (!isOpen) return;
+    if (!isOpen && !canDraftAgain) return;
     setIsEditing(false);
     setConflict(null);
     try {
@@ -241,6 +246,20 @@ export const ProposalRow = ({
                 {proposal.status === 'sent'
                   ? t('agent.proposal.openMessage')
                   : t('agent.proposal.openRoom')}
+              </Button>
+            )}
+            {canDraftAgain && conflict === null && (
+              <Button
+                size='small'
+                variant='secondary'
+                onClick={() => keepDraft('ask')}
+              >
+                {t('agent.proposal.saveDraftAgain')}
+              </Button>
+            )}
+            {(proposal.status === 'draft' || proposal.status === 'sent') && (
+              <Button size='small' variant='secondary' onClick={copy}>
+                {hasCopied ? t('agent.copied') : t('agent.copy')}
               </Button>
             )}
           </Box>

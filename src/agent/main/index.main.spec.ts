@@ -740,9 +740,32 @@ describe('agent credentials', () => {
     };
     refused.reject(new OAuthError('invalid_grant', 'expired'));
 
-    await expect(searching).rejects.toThrow(
-      'Connect the agent to this workspace again.'
-    );
+    await expect(searching).resolves.toEqual([]);
+    expect(credentialsSaves()).toEqual([]);
+  });
+
+  it('uses the credentials of a new connect that lands during the refresh', async () => {
+    agentCredentials = savedCredentials(0);
+    const tokens = deferred<{
+      accessToken: string;
+      refreshToken: string;
+      expiresAt: number;
+    }>();
+    jest.mocked(refreshOAuthTokens).mockReturnValue(tokens.promise);
+
+    const searching = search(null, WORKSPACE_URL, 'user', 'bo');
+    const reconnected = savedCredentials(Date.now() + 3_600_000);
+    agentCredentials = {
+      ...reconnected,
+      oauth: { ...reconnected.oauth, refreshToken: encrypted('r-new') },
+    };
+    tokens.resolve({
+      accessToken: 'old-renewed',
+      refreshToken: 'r2',
+      expiresAt: Date.now() + 3_600_000,
+    });
+
+    await expect(searching).resolves.toEqual([]);
     expect(credentialsSaves()).toEqual([]);
   });
 

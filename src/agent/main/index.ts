@@ -194,10 +194,8 @@ const freshCredentials = (
         decrypt(oauth.refreshToken)
       );
       const renewed = oauthCredentials(credentials.userId, client, tokens);
-      // A revoke while the refresh ran wins: the renewed tokens are dropped.
-      if (!isStillSaved()) {
-        throw new Error('Connect the agent to this workspace to use it.');
-      }
+      // A revoke or a new connect while the refresh ran wins: the renewed tokens are dropped.
+      if (!isStillSaved()) return requireSavedCredentials(workspaceUrl);
       saveCredentials(workspaceUrl, renewed);
       return renewed;
     } catch (error) {
@@ -206,7 +204,8 @@ const freshCredentials = (
         error instanceof OAuthError &&
         (error.code === 'invalid_grant' || error.code === 'invalid_client')
       ) {
-        if (isStillSaved()) saveCredentials(workspaceUrl, undefined);
+        if (!isStillSaved()) return requireSavedCredentials(workspaceUrl);
+        saveCredentials(workspaceUrl, undefined);
         throw new Error('Connect the agent to this workspace again.');
       }
       if (['TypeError', 'TimeoutError'].includes((error as Error).name)) {

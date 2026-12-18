@@ -10,6 +10,29 @@ const electron = require('electron');
 
 const { app } = electron;
 
+// A native dialog of a hidden app blocks the main process where nobody sees
+// it, also the alert of an error at load, so the dialogs are patched first.
+// Each dialog prints its text and gets its cancel answer. Check dialogs in
+// the foreground lane.
+const answerOf = (args) => {
+  const options =
+    args.find((arg) => arg && typeof arg === 'object' && 'message' in arg) ??
+    {};
+  console.log(
+    `[background] dialog answered: ${options.title ?? ''} ${options.message ?? ''} ${options.detail ?? ''}`
+  );
+  // Electron's own default: the first "Cancel" or "No" button, else 0.
+  const cancelIndex = (options.buttons ?? []).findIndex((label) =>
+    /^(cancel|no)$/i.test(String(label).replace(/&/g, ''))
+  );
+  const response = options.cancelId ?? Math.max(0, cancelIndex);
+  return { response, checkboxChecked: false };
+};
+electron.dialog.showMessageBox = async (...args) => answerOf(args);
+electron.dialog.showMessageBoxSync = (...args) => answerOf(args).response;
+electron.dialog.showErrorBox = (title, content) =>
+  console.log(`[background] error box: ${title} ${content}`);
+
 // setUserDataDirectory() moves a development build to the real dev profile
 // and takes its single-instance lock. Keep the --user-data-dir profile.
 const setPath = app.setPath.bind(app);

@@ -47,6 +47,11 @@ show the change:
 - It shows no tray icon and no notification banner. The app still gets the
   `show` event of each notification. Check the tray and notifications in the
   foreground lane.
+- Native dialogs do not open. Each one prints `[background] dialog answered:`
+  with its text to the output, and gets its cancel answer. An error at load
+  prints `[background] error box:`. Check dialogs in the foreground lane.
+- It can start the `app/` of another checkout: run its Electron with
+  `-r <this checkout>/skills/dev-app-verify/scripts/background.cjs`.
 - It uses its own profile, so it runs next to the user's `yarn start` and
   writes nothing to the real development profile.
 - Throttling is off, so each capture shows the current frame.

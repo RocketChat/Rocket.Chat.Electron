@@ -608,13 +608,14 @@ export const AgentView = ({
       return;
     }
     // Keep the open conversation when the hand-off is about the same workspace.
-    if (!isSameWorkspace) setSelectedId(null);
+    const keepsConversation = isSameWorkspace && !handOff.fresh;
+    if (!keepsConversation) setSelectedId(null);
     const handedOff: PendingHandOff = {
       links: handOff.links,
       quote: handOff.quote ?? null,
       prompt: handOff.prompt,
     };
-    const key = isSameWorkspace
+    const key = keepsConversation
       ? shownDraftKey
       : draftKey(
           null,
@@ -1112,6 +1113,7 @@ export const AgentView = ({
               workspaceUrl: todo.workspaceUrl,
               links: todo.permalink ? [todo.permalink] : [],
               quote: todo.permalink ? undefined : todo.note,
+              fresh: true,
             });
           }}
           onReview={(list) => {
@@ -1122,6 +1124,7 @@ export const AgentView = ({
               prompt: list
                 ? t('todos.reviewListPrompt', { list: list.name })
                 : t('todos.reviewPrompt'),
+              fresh: true,
             });
           }}
         />

@@ -1005,6 +1005,24 @@ describe('AgentView hand-off', () => {
     expect(screen.getByLabelText('draft')).toHaveValue('Review it');
   });
 
+  it('puts a fresh hand-off in a new conversation, not in the open one', async () => {
+    await renderView();
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    await click('row a1');
+    await type('notes of a1');
+
+    await deliverHandOff({
+      workspaceUrl: A,
+      links: [],
+      prompt: 'Do the task',
+      fresh: true,
+    });
+
+    expect(screen.getByLabelText('draft')).toHaveValue('Do the task');
+    const saved = JSON.parse(localStorage.getItem('agent-drafts') ?? '{}');
+    expect(saved[`new:${A}:u1`]).toMatchObject({ text: 'Do the task' });
+  });
+
   it('keeps the quote in the draft when a hand-off has no quote', async () => {
     await renderView();
     await deliverHandOff({ workspaceUrl: A, links: [], quote: 'the quote' });

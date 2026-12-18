@@ -504,6 +504,8 @@ export type AgentHandOff = {
   prompt?: string;
   /** Opens this conversation, for example from a notification, and leaves the composer as it is. */
   conversationId?: string;
+  /** Starts a new conversation, also when one of the same workspace is open: a To-do item is a task of its own. */
+  fresh?: boolean;
 };
 
 export type { ParsedLink } from '../servers/messageLinks';

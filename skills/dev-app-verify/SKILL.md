@@ -50,15 +50,21 @@ show the change:
 
 ```sh
 yarn build                                   # after each source change
-skills/dev-app-verify/scripts/background.sh 9340 /tmp/rc-verify-profile &
+launch=$RANDOM$RANDOM
+RC_VERIFY_LAUNCH=$launch skills/dev-app-verify/scripts/background.sh 9340 /tmp/rc-verify-profile &
+bg=$!
 CDP() { node skills/dev-app-verify/scripts/cdp.mjs --port 9340 "$@"; }
-# Wait until the root window loads its page. A quit before that can hang.
-# Stop after 60 s: background.sh exits at once when the port is in use.
+# Wait for the app menu of this launch: the root window and the menu exist
+# then. A hidden temporary window loads app/index.html earlier, and a quit
+# before the menu can hang. The launch token refuses an old instance that
+# still holds the port: the checks would run on its old build.
+ready=
 for i in $(seq 60); do
-  CDP --timeout 3000 main 'return electron.BrowserWindow.getAllWindows().some((w) => w.webContents.getURL().includes("/app/index.html"))' 2>/dev/null | grep -q true && break
+  kill -0 "$bg" 2>/dev/null || break
+  CDP --timeout 3000 main "return process.env.RC_VERIFY_LAUNCH === '$launch' && !!electron.Menu.getApplicationMenu()?.getMenuItemById('addNewServer')" 2>/dev/null | grep -q true && { ready=1; break; }
   sleep 1
 done
-[ "$i" -lt 60 ] || echo "The background instance did not start. Read its output."
+[ -n "$ready" ] || echo "The background instance did not start. Read the output of background.sh."
 CDP add-server http://localhost:3300
 DEV_APP_USER=verify-admin DEV_APP_PASSWORD=verify-admin-pass CDP login localhost:3300
 CDP capture app/index.html /tmp/root.png

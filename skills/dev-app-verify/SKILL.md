@@ -114,9 +114,15 @@ the `targets`, `eval` and `frame` commands of `scripts/cdp.mjs`.
    off and fails when no new frame paints. Never call `show()`, `focus()` or
    `moveTop()` to get a frame: they bring the app in front of the user's work.
 3. **Singleton wedges.** If the inspector port refuses connections while an
-   Electron process exists, two instances raced the SingletonLock. To
-   recover, run `pkill -9 -f "<worktree-name>"`, wait, then start a single
-   fresh `yarn start` (cold boot ≈ 30s).
+   Electron process exists, two instances raced the SingletonLock.
+   - Background instance: run `CDP quit`. If the port still does not answer,
+     stop only the process that listens on it
+     (`kill $(lsof -tiTCP:9340 -sTCP:LISTEN)`), then start `background.sh`
+     again. Never kill other processes of the worktree: the user's
+     `yarn start`, `tsc` and Jest run there too.
+   - The user's `yarn start` (foreground lane only, after the user agrees):
+     run `pkill -9 -f "<worktree-name>"`, wait, then start a single fresh
+     `yarn start` (cold boot ≈ 30s).
 
 ## The script: `scripts/cdp.mjs`
 

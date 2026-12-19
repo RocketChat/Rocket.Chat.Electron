@@ -895,14 +895,19 @@ export const createAgentManager = ({
     let userId: string;
     let accountUser: Promise<AccountUser | null> = Promise.resolve(null);
     const access = sessionAccess(getSettings(), workingDirectory);
+    // A run that nobody watches gets the least access, whatever the conversation allows.
+    const isUnattended = unattended.has(conversationId);
+    const runtimeMode = isUnattended
+      ? 'approval-required'
+      : conversation.runtimeMode;
     let codeFolders: CodeFolder[] = [];
     try {
       codeFolders = await resolveCodeFolders(getSettings().codeFolders);
       command = await getCommand(
         provider,
-        conversation.runtimeMode,
+        runtimeMode,
         codeFolders.map(({ path: folder }) => folder),
-        unattended.has(conversationId)
+        isUnattended
       );
       const credentials = await getCredentials(conversation.workspaceUrl);
       ({ userId } = credentials);
@@ -930,7 +935,9 @@ export const createAgentManager = ({
       // Read at each call: a group the user turns on runs without asking, and any other
       // action waits on a card.
       const actions = () =>
-        store.getConversation(conversationId)?.messageTools.actions ?? [];
+        isUnattended
+          ? []
+          : store.getConversation(conversationId)?.messageTools.actions ?? [];
       const proposeAction = proposeActionIn(conversationId, checkAccount);
       workspaceGate = createGate({
         upstream: async (request) =>
@@ -982,8 +989,9 @@ export const createAgentManager = ({
               credentials: checkAccount,
               // Read at each call, so a tool turned off stops at once.
               settings: () => {
-                const tools =
-                  store.getConversation(conversationId)?.messageTools;
+                const tools = isUnattended
+                  ? undefined
+                  : store.getConversation(conversationId)?.messageTools;
                 return {
                   draft: tools?.draft ?? false,
                   send:
@@ -1221,7 +1229,7 @@ export const createAgentManager = ({
           headers: [{ name: 'Authorization', value: `Bearer ${gate.token}` }],
         },
         // Nobody can answer a question of a run that nobody watches, and such a run only reads.
-        ...(unattended.has(conversationId) ? [] : getUserMcpServers()),
+        ...(isUnattended ? [] : getUserMcpServers()),
       ];
 
       // Replayed history is already in the store; updates are ignored while loading.
@@ -1261,7 +1269,7 @@ export const createAgentManager = ({
       // The conversation's mode wins over the mode of the user's own agent settings.
       const applyRuntimeMode = (mode: AgentRuntimeMode) =>
         agent.applyRuntimeMode(activeSessionId, mode, { configOptions, modes });
-      await applyRuntimeMode(conversation.runtimeMode);
+      await applyRuntimeMode(runtimeMode);
       // Saved choices win over the agent's own values, also after a model change resets
       // the effort. They go in the agent's order, so the model comes before its effort.
       const setOption = (configId: string, value: string) =>
@@ -1690,6 +1698,8 @@ export const createAgentManager = ({
     }
     let succeeded = false;
     try {
+      // A live session has the user's access, so the run starts its own.
+      if (options.unattended) await close(conversationId);
       const result = await runTurn(conversationId, input);
       succeeded = true;
       return result;
@@ -1749,6 +1759,8 @@ export const createAgentManager = ({
         AGENT_RUNTIME_MODES.indexOf(mode) <
         AGENT_RUNTIME_MODES.indexOf(conversation.runtimeMode);
       store.setRuntimeMode(conversationId, mode);
+      // A run that nobody watches keeps the least access; the user's next message gets the mode.
+      if (unattended.has(conversationId)) return;
       const session = await running.get(conversationId)?.catch(() => null);
       const result = await session?.applyRuntimeMode(mode);
       if (!session || result === 'applied') return;

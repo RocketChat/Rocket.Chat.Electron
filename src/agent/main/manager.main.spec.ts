@@ -242,6 +242,17 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
           reply({ stopReason: 'end_turn' });
         });
       }
+      // Like an agent that adds a person to a room: the gate's answer becomes the reply.
+      if (text.includes('gate-invite')) {
+        return fetch(gateServer.url, {
+          method: 'POST',
+          headers: { authorization: gateServer.headers[0].value, 'content-type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'invite_to_room', arguments: { roomId: 'R', usernames: ['bob'] } } }),
+        }).then((response) => response.text()).then((body) => {
+          update(message.params.sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: body } });
+          reply({ stopReason: 'end_turn' });
+        });
+      }
       // Like an agent that lists the gate's tools: the reply names them.
       if (text.includes('gate-tools')) {
         return fetch(gateServer.url, {
@@ -691,6 +702,91 @@ describe('createAgentManager', () => {
       expect(statuses()).toContain('waiting');
       expect(answers()).toEqual([{ outcome: 'selected', optionId: 'allow' }]);
     } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it("runs a turn that nobody watches with the least access, also when the user's Full-access session is live", async () => {
+    const own: McpServer = {
+      type: 'http',
+      name: 'docs',
+      url: 'http://127.0.0.1:1/mcp',
+      headers: [{ name: 'Authorization', value: 'Bearer D' }],
+    };
+    const starts: (boolean | undefined)[] = [];
+    const { store, manager } = setup(undefined, {
+      getUserMcpServers: () => [own],
+      onCommand: (unattended) => starts.push(unattended),
+    });
+    const fetched: string[] = [];
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (url) => {
+        fetched.push(String(url));
+        return new Response(
+          JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            result: { tools: [] },
+            success: true,
+            subscription: { t: 'c', name: 'general' },
+            members: [],
+          }),
+          { headers: { 'content-type': 'application/json' } }
+        );
+      });
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Watched',
+      agent: 'claude',
+      messageTools: { draft: true, send: true, actions: ['membership'] },
+    });
+    store.setRuntimeMode(id, 'full-access');
+    const lastAnswer = () =>
+      store
+        .listEntries(id)
+        .filter(({ kind }) => kind === 'agent')
+        .pop()?.text ?? '';
+    const sessions = () =>
+      requests().filter(({ method }) => method === 'session/new');
+    const modeIds = () =>
+      requests()
+        .filter(({ method }) => method === 'session/set_mode')
+        .map(({ params }) => params.modeId);
+    const invites = () => fetched.filter((url) => url.includes('.invite'));
+
+    try {
+      await manager.prompt(id, { text: 'gate-tools' });
+      expect(lastAnswer()).toContain('send_message');
+
+      // The wake comes while the user's session is live.
+      await manager.prompt(id, { text: 'gate-tools' }, { unattended: true });
+      expect(lastAnswer()).not.toContain('send_message');
+      expect(lastAnswer()).not.toContain('save_draft');
+      await manager.prompt(id, { text: 'gate-invite' }, { unattended: true });
+      expect(invites()).toEqual([]);
+      expect(
+        store.listEntries(id).filter(({ kind }) => kind === 'action')
+      ).toHaveLength(1);
+
+      expect(starts).toEqual([false, true, true]);
+      expect(modeIds()).toEqual(['bypassPermissions', 'default', 'default']);
+      expect(
+        sessions().map(({ params }) =>
+          params.mcpServers.map(({ name }: { name: string }) => name)
+        )
+      ).toEqual([
+        ['rocketchat_desktop', 'docs'],
+        ['rocketchat_desktop'],
+        ['rocketchat_desktop'],
+      ]);
+
+      // The user's next message gets the conversation's own access again.
+      await manager.prompt(id, { text: 'gate-invite' });
+      expect(invites()).toHaveLength(1);
+      expect(modeIds().pop()).toBe('bypassPermissions');
+    } finally {
+      fetchSpy.mockRestore();
       await manager.closeAll();
     }
   });

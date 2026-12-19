@@ -823,7 +823,7 @@
       },
       "agentPlanList": {
         "title": "Plan list",
-        "description": "When the agent writes a plan for a task, its steps show above the message box, each marked not started, in progress or done. An agent that writes no plan shows no list."
+        "description": "When the agent writes a plan for a task, its steps show above the message box, each marked not started, in progress or done. An agent that writes no plan shows no list. For Claude Code, this switch also turns on its task tools, so it makes more tool calls and uses more tokens."
       }
     },
     "appearance": "Appearance",

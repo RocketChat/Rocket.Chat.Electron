@@ -434,6 +434,11 @@ matching message`.
   The arrow in the header collapses the card to one line, which shows the
   step in progress. When all steps are done, the card collapses to one line
   "All done 3/3" by itself. The arrow opens it again.
+- **What changes for the agent**: with the switch on, the app starts Claude
+  Code with `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`. Claude Code turns its task
+  tools off for models newer than the 4.x family, and this variable turns
+  them on. The agent then makes more tool calls and uses more tokens. The
+  switch text in Settings says so. Codex writes its plan without a change.
 - **How to try it**: ask Claude Code for a task of three steps, for example
   "Make a plan of 3 steps and do them one by one". The card shows the three
   steps and marks each one done as the agent completes it. Turn the switch
@@ -453,6 +458,9 @@ matching message`.
     restart, a conversation shows no plan until the agent updates it.
   - An agent that writes no plan shows no card. Claude Code writes one for a
     task of several steps, not for a short question.
+  - The variable is not a documented setting of Claude Code. A Claude Code
+    or SDK update can remove it. Then Claude Code writes no plan, no Plan
+    card shows, and the app shows no error.
 
 ## Quiet hours and Pause all
 

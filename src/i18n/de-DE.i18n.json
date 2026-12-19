@@ -831,7 +831,7 @@
       },
       "agentPlanList": {
         "title": "Planliste",
-        "description": "Wenn der Agent einen Plan für eine Aufgabe schreibt, stehen seine Schritte über dem Nachrichtenfeld, jeweils als nicht begonnen, in Arbeit oder erledigt markiert. Ein Agent, der keinen Plan schreibt, zeigt keine Liste."
+        "description": "Wenn der Agent einen Plan für eine Aufgabe schreibt, stehen seine Schritte über dem Nachrichtenfeld, jeweils als nicht begonnen, in Arbeit oder erledigt markiert. Ein Agent, der keinen Plan schreibt, zeigt keine Liste. Bei Claude Code schaltet dieser Schalter auch seine Aufgabenwerkzeuge ein, daher ruft er mehr Werkzeuge auf und verbraucht mehr Tokens."
       }
     },
     "appearance": "Darstellung",

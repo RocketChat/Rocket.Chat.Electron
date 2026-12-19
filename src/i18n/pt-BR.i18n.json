@@ -657,7 +657,7 @@
       },
       "agentPlanList": {
         "title": "Lista do plano",
-        "description": "Quando o agente escreve um plano para uma tarefa, os passos aparecem acima da caixa de mensagem, cada um marcado como não iniciado, em andamento ou concluído. Um agente que não escreve plano não mostra a lista."
+        "description": "Quando o agente escreve um plano para uma tarefa, os passos aparecem acima da caixa de mensagem, cada um marcado como não iniciado, em andamento ou concluído. Um agente que não escreve plano não mostra a lista. No Claude Code, esta opção também ativa as ferramentas de tarefas, então ele faz mais chamadas de ferramentas e usa mais tokens."
       }
     },
     "sections": {

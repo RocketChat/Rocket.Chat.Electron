@@ -235,6 +235,42 @@ describe('AgentScheduledTasks', () => {
     expect(button('schedule')).toBeTruthy();
   });
 
+  it('says that no task exists yet, and hides the line when one does', () => {
+    const empty = 'settings.options.agentScheduledTasks.empty';
+    const { rerender } = render(
+      <AgentScheduledTasks tasks={[]} onChange={jest.fn()} />
+    );
+    expect(screen.getByText(empty)).toBeInTheDocument();
+
+    rerender(<AgentScheduledTasks tasks={[task({})]} onChange={jest.fn()} />);
+    expect(screen.queryByText(empty)).toBeNull();
+  });
+
+  it('keeps the open form in its own labelled box', () => {
+    render(<AgentScheduledTasks tasks={[task({})]} onChange={jest.fn()} />);
+    fireEvent.click(button('schedule'));
+
+    const form = screen.getByRole('group', {
+      name: 'settings.options.agentScheduledTasks.schedule',
+    });
+    expect(form).toContainElement(prompt());
+    expect(form).toContainElement(button('add'));
+    expect(form).not.toContainElement(button('runNow'));
+  });
+
+  it('says why Add task is off while the prompt is empty', () => {
+    const needPrompt = 'settings.options.agentScheduledTasks.needPrompt';
+    render(<AgentScheduledTasks tasks={[]} onChange={jest.fn()} />);
+    fireEvent.click(button('schedule'));
+
+    expect(button('add')).toBeDisabled();
+    expect(button('add')).toHaveAccessibleDescription(needPrompt);
+
+    fireEvent.change(prompt()!, { target: { value: '/brief' } });
+    expect(button('add')).toBeEnabled();
+    expect(screen.queryByText(needPrompt)).toBeNull();
+  });
+
   it('adds a check-in when its box is ticked, and a plain task when not', () => {
     const onChange = jest.fn();
     render(<AgentScheduledTasks tasks={[]} onChange={onChange} />);

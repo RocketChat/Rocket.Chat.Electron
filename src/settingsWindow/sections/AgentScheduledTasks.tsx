@@ -7,7 +7,7 @@ import {
   TextInput,
 } from '@rocket.chat/fuselage';
 import type { ChangeEvent } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type {
@@ -78,6 +78,7 @@ export const AgentScheduledTasks = ({
   const [shownId, setShownId] = useState<string | null>(null);
   // The form stays closed so that the list reads first.
   const [isFormOpen, setFormOpen] = useState(false);
+  const addHintId = useId();
   // A run that starts or ends while the settings are open shows without a reload.
   useEffect(() => {
     const load = () =>
@@ -109,6 +110,10 @@ export const AgentScheduledTasks = ({
       tasks.map((task) => (task.id === id ? { ...task, ...changes } : task))
     );
   const canAdd = !!prompt.trim() && !!time && days.length > 0;
+  const addHint =
+    (!prompt.trim() && t(`${key}.needPrompt`)) ||
+    (days.length === 0 && t(`${key}.needDay`)) ||
+    undefined;
 
   return (
     <Box
@@ -118,6 +123,11 @@ export const AgentScheduledTasks = ({
       width='full'
       marginBlockStart={8}
     >
+      {tasks.length === 0 && (
+        <Box fontScale='c1' color='hint'>
+          {t(`${key}.empty`)}
+        </Box>
+      )}
       {tasks.map((task) => {
         const name = taskName(task.prompt);
         const hasMore = name !== task.prompt.trim();
@@ -269,7 +279,17 @@ export const AgentScheduledTasks = ({
         </Box>
       )}
       {isFormOpen && (
-        <Box display='flex' flexDirection='column' gap={8}>
+        <Box
+          role='group'
+          aria-label={t(`${key}.schedule`)}
+          display='flex'
+          flexDirection='column'
+          gap={8}
+          padding={12}
+          borderRadius='medium'
+          borderWidth='default'
+          borderColor='light'
+        >
           <Box display='flex'>
             <TextInput
               autoFocus
@@ -345,6 +365,7 @@ export const AgentScheduledTasks = ({
               size='small'
               variant='primary'
               disabled={!canAdd}
+              aria-describedby={addHint ? addHintId : undefined}
               onClick={() => {
                 onChange([
                   ...tasks,
@@ -379,6 +400,11 @@ export const AgentScheduledTasks = ({
               {t(`${key}.cancel`)}
             </Button>
           </Box>
+          {addHint && (
+            <Box id={addHintId} fontScale='c1' color='hint'>
+              {addHint}
+            </Box>
+          )}
         </Box>
       )}
     </Box>

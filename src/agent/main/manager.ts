@@ -222,6 +222,16 @@ export const sessionAccess = (
 // workflows that start many agents stay off: this assistant only reads the workspace.
 const SHOWN_CONFIG_CATEGORIES = new Set(['model', 'thought_level', 'speed']);
 
+// The stop line names the prompt sent in place of the answer by its start, on one line.
+const SENT_NOW_LENGTH = 60;
+const promptStart = (text?: string) => {
+  const line = text?.replace(/\s+/g, ' ').trim();
+  if (!line) return undefined;
+  return line.length > SENT_NOW_LENGTH
+    ? `${line.slice(0, SENT_NOW_LENGTH - 1).trimEnd()}…`
+    : line;
+};
+
 const shownConfig = (
   options: SessionConfigOption[] | null | undefined
 ): AgentConfigOption[] =>
@@ -456,8 +466,8 @@ export const createAgentManager = ({
   const retiring = new Set<string>();
   // Conversations whose running turn the app started by itself.
   const unattended = new Set<string>();
-  // Conversations whose running turn the user stopped.
-  const userStops = new Set<string>();
+  // Conversations whose running turn the user stopped, with the start of the prompt sent in its place.
+  const userStops = new Map<string, string | undefined>();
   // Set when the app quits: the turns that it cuts stay on disk as open.
   let isQuitting = false;
 
@@ -1760,9 +1770,12 @@ export const createAgentManager = ({
       succeeded = true;
       return result;
     } finally {
-      if (userStops.delete(conversationId)) {
+      if (userStops.has(conversationId)) {
+        const sentNow = userStops.get(conversationId);
+        userStops.delete(conversationId);
         putNote(conversationId, `note:stopped:${randomUUID()}`, {
           type: 'stopped',
+          ...(sentNow && { sentNow }),
         });
       }
       turns.delete(conversationId);
@@ -1835,9 +1848,11 @@ export const createAgentManager = ({
       store.setMessageTools(conversationId, tools);
       await restart(conversationId);
     },
-    cancel: async (conversationId: string) => {
+    cancel: async (conversationId: string, sentNow?: string) => {
       // The conversation shows that the user stopped the answer, once the turn ends.
-      if (turns.has(conversationId)) userStops.add(conversationId);
+      if (turns.has(conversationId)) {
+        userStops.set(conversationId, promptStart(sentNow));
+      }
       if (stopStart(conversationId)) return;
       const session = running.get(conversationId);
       if (session) await (await session).cancel();

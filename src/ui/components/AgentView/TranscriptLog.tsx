@@ -1,3 +1,4 @@
+import { css } from '@rocket.chat/css-in-js';
 import {
   Box,
   Bubble,
@@ -39,6 +40,19 @@ import type { TranscriptItem } from './transcript';
 import { foldTurns, layoutMessages, withViewRooms } from './transcript';
 import type { AccountUser } from './useAccountUser';
 import { RealNamesContext } from './userMentions';
+
+// A long note, such as one that names a prompt, shortens to the panel width instead of overflowing it.
+const noteDivider = css`
+  .rcx-message-divider__wrapper,
+  .rcx-bubble__item {
+    min-width: 0;
+  }
+  .rcx-bubble__item > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+`;
 
 // Within this distance of the end the view still counts as following the stream.
 const FOLLOW_ZONE_PX = 48;
@@ -180,7 +194,14 @@ const TranscriptLogBody = ({
         interpolation: { escapeValue: false },
       });
     }
-    if (note.type === 'stopped') return t('agent.note.stopped');
+    if (note.type === 'stopped') {
+      return note.sentNow
+        ? t('agent.note.stoppedToSend', {
+            prompt: note.sentNow,
+            interpolation: { escapeValue: false },
+          })
+        : t('agent.note.stopped');
+    }
     // A note from before the app recorded the cause says only that the app closed.
     if (!note.cause || !note.at) return t('agent.note.interrupted');
     return t(
@@ -226,11 +247,13 @@ const TranscriptLogBody = ({
         </Callout>
       </Box>
     ) : (
-      <MessageDivider>
-        <Bubble small secondary>
-          {noteText(entry.data as AgentNote)}
-        </Bubble>
-      </MessageDivider>
+      <Box className={noteDivider}>
+        <MessageDivider>
+          <Bubble small secondary title={noteText(entry.data as AgentNote)}>
+            {noteText(entry.data as AgentNote)}
+          </Bubble>
+        </MessageDivider>
+      </Box>
     );
 
   const actionsFor = (item: TranscriptItem): ReactNode => {

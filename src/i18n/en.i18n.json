@@ -1690,6 +1690,7 @@
     "note": {
       "modelChanged": "Model changed from {{from}} to {{to}}",
       "stopped": "You stopped the answer",
+      "stoppedToSend": "You stopped the answer to send: {{prompt}}",
       "interrupted": "The app closed before this answer ended.",
       "continue": "Continue",
       "dismiss": "Dismiss",

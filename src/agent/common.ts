@@ -418,7 +418,8 @@ export type AgentEntryKind =
 /** A line of the conversation that only the user reads: what changed between the turns. */
 export type AgentNote =
   | { type: 'modelChanged'; from: string; to: string }
-  | { type: 'stopped' }
+  /** `sentNow` is the start of the queued prompt that the user sent in place of the answer. */
+  | { type: 'stopped'; sentNow?: string }
   | ({ type: 'interrupted' } & Partial<AgentCut>);
 
 /** A room whose messages the agent read for an answer. */

@@ -194,6 +194,13 @@ describe('TranscriptLog notes', () => {
             data: { type: 'stopped' },
             createdAt: 1,
           },
+          {
+            kind: 'note',
+            ref: 'note:stopped:2',
+            text: '',
+            data: { type: 'stopped', sentNow: 'second' },
+            createdAt: 2,
+          },
         ]}
         agent='claude'
         user={null}
@@ -207,6 +214,7 @@ describe('TranscriptLog notes', () => {
 
     expect(screen.getByText('agent.note.modelChanged')).toBeInTheDocument();
     expect(screen.getByText('agent.note.stopped')).toBeInTheDocument();
+    expect(screen.getByText('agent.note.stoppedToSend')).toBeInTheDocument();
     expect(mockMessageRenders).toBe(0);
   });
 

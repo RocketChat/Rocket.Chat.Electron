@@ -1700,6 +1700,7 @@
     "note": {
       "modelChanged": "Modell von {{from}} zu {{to}} gewechselt",
       "stopped": "Sie haben die Antwort gestoppt",
+      "stoppedToSend": "Sie haben die Antwort gestoppt, um zu senden: {{prompt}}",
       "interrupted": "Die App wurde geschlossen, bevor diese Antwort fertig war.",
       "continue": "Fortsetzen",
       "dismiss": "Verwerfen",

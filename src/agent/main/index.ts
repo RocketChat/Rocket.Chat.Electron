@@ -1523,9 +1523,12 @@ export const setupAgent = () => {
   });
 
   // Stopping is always safe, so it works also while the view is logged out or another user's.
-  handle('agent/cancel', async (_, conversationId) => {
+  handle('agent/cancel', async (_, conversationId, sentNow) => {
     requireEnabled();
-    await manager?.cancel(conversationId);
+    await manager?.cancel(
+      conversationId,
+      typeof sentNow === 'string' ? sentNow : undefined
+    );
   });
 
   handle('agent/propose-text', async (_, conversationId, roomId, text) => {

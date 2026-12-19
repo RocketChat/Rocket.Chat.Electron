@@ -72,6 +72,9 @@ commit, the checks that prove it, and the known limits.
     keep it from going out.
   - Send now stops the answer and then starts the prompt. It does not add the
     prompt to the running answer. The stopped answer shows "You stopped the
+    answer to send:" and the start of that prompt (at most 60 characters,
+    on one line). A narrow panel cuts the line with an ellipsis, and its
+    tooltip shows all of it. A plain Stop still shows "You stopped the
     answer".
   - The composer edits one queued prompt at a time. A switch to another
     conversation ends the edit, and the prompt stays queued as it was.

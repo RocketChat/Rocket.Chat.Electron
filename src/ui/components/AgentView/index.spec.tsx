@@ -672,6 +672,7 @@ describe('AgentView send while the agent works', () => {
     await click('stop');
     await working(store, false);
     expect(callsOf('agent/cancel')).toHaveLength(1);
+    expect(callsOf('agent/cancel')[0][2]).toBeUndefined();
     expect(callsOf('agent/prompt')).toHaveLength(0);
     expect(queuedTexts()).toEqual(['first', 'second']);
 
@@ -708,7 +709,9 @@ describe('AgentView send while the agent works', () => {
     await click('send');
 
     await click('send now second');
-    expect(callsOf('agent/cancel')).toHaveLength(1);
+    expect(callsOf('agent/cancel')).toEqual([
+      [expect.anything(), expect.anything(), 'second'],
+    ]);
     expect(callsOf('agent/prompt')).toHaveLength(0);
     await working(store, false);
     expect(callsOf('agent/prompt').map(([, , input]) => input)).toEqual([

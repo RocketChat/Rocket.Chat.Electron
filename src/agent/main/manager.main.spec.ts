@@ -2119,6 +2119,46 @@ describe('createAgentManager', () => {
     }
   });
 
+  it('names the prompt that the user sent in place of a stopped answer', async () => {
+    let accountUserLoaded: (user: null) => void = () => undefined;
+    const { store, manager } = setup(undefined, {
+      getAccountUser: () =>
+        new Promise((resolve) => {
+          accountUserLoaded = resolve;
+        }),
+    });
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Send now',
+      agent: 'claude',
+    });
+
+    try {
+      const turn = manager.prompt(conversation.id, { text: 'Hello' });
+      await until(() => statuses().includes('working'));
+      await manager.cancel(
+        conversation.id,
+        `  Check the\n  release ${'notes '.repeat(20)}`
+      );
+      accountUserLoaded(null);
+      await expect(turn).resolves.toBe('cancelled');
+
+      const notes = store
+        .listEntries(conversation.id)
+        .filter(({ kind }) => kind === 'note')
+        .map(({ data }) => data);
+      expect(notes).toEqual([
+        {
+          type: 'stopped',
+          sentNow:
+            'Check the release notes notes notes notes notes notes notes…',
+        },
+      ]);
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
   it('stops an agent that never gets ready, and reports it', async () => {
     const { store, manager } = setup(undefined, {
       behavior: 'hang:session/new',

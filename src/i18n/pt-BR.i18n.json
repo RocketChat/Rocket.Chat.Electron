@@ -1326,6 +1326,7 @@
     "note": {
       "modelChanged": "Modelo alterado de {{from}} para {{to}}",
       "stopped": "Você interrompeu a resposta",
+      "stoppedToSend": "Você interrompeu a resposta para enviar: {{prompt}}",
       "interrupted": "O app fechou antes do fim desta resposta.",
       "continue": "Continuar",
       "dismiss": "Dispensar",

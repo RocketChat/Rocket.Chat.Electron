@@ -231,7 +231,7 @@ type ChannelToArgsMap = {
     configId: string,
     value: string
   ) => AgentConfigOption[];
-  'agent/cancel': (conversationId: string) => void;
+  'agent/cancel': (conversationId: string, sentNow?: string) => void;
   'agent/respond-to-permission': (
     conversationId: string,
     requestId: string,

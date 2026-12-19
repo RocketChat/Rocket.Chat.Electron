@@ -126,7 +126,8 @@ export const useQueuedPrompts = (
       }
       const conversationId = selectedId;
       setStartsNext((current) => ({ ...current, [conversationId]: id }));
-      invoke('agent/cancel', conversationId).catch((caught: unknown) =>
+      const sentNow = shown.find((item) => item.id === id)?.input.text;
+      invoke('agent/cancel', conversationId, sentNow).catch((caught: unknown) =>
         onError(
           conversationId,
           caught instanceof Error ? caught.message : String(caught)

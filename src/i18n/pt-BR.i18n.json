@@ -597,6 +597,24 @@
         "from": "De",
         "until": "Até"
       },
+      "agentMcpServers": {
+        "title": "Mais servidores MCP",
+        "description": "Novas conversas também recebem os servidores MCP que você adicionar aqui, junto com o workspace. O agente pergunta antes de cada chamada a uma ferramenta deles, como para qualquer ferramenta que não é do workspace, a menos que o modo de acesso da conversa permita agir. Execuções que ninguém inicia (tarefas agendadas, o resumo da manhã, observações) não os recebem. Um token é criptografado com o chaveiro do sistema e fica no app.",
+        "name": "Nome do servidor",
+        "namePlaceholder": "Nome, por exemplo docs",
+        "url": "URL do servidor",
+        "token": "Token",
+        "tokenPlaceholder": "Token (opcional), enviado como cabeçalho Bearer",
+        "add": "Adicionar",
+        "withToken": "{{url}} · com token",
+        "enabled": "Usar {{name}} em novas conversas",
+        "delete": "Excluir {{name}}",
+        "problem": {
+          "name": "Use apenas letras, números, - e _, e um nome que não comece com rocketchat_desktop.",
+          "taken": "Já existe um servidor com este nome na lista.",
+          "url": "Digite uma URL http:// ou https://."
+        }
+      },
       "agentWatches": {
         "title": "Vigias",
         "description": "O agente pode propor vigiar uma sala por uma palavra ou uma menção, e um clique no cartão adiciona a vigia. Uma nova mensagem que corresponde acorda o agente naquela conversa, e você recebe uma notificação. Esse agente só lê; o que ele propõe espera por você.",

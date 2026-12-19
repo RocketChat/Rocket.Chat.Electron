@@ -163,6 +163,14 @@ type ChannelToArgsMap = {
   'agent/open-skills-folder': () => void;
   /** Runs a scheduled task now in a new conversation; false when no workspace is connected. */
   'agent/run-scheduled-task': (taskId: string) => boolean;
+  /** Adds one of the user's MCP servers; the token stays in the main process, encrypted. Gives why it cannot. */
+  'agent/add-mcp-server': (server: {
+    name: string;
+    url: string;
+    token: string;
+  }) => 'name' | 'taken' | 'url' | undefined;
+  /** Deletes one of the user's MCP servers and its token. */
+  'agent/delete-mcp-server': (id: string) => void;
   /** Opens a conversation that writes "How I work" from the user's own messages. */
   'agent/write-about-user': () => void;
   /** Adds the rooms where the user wrote most to the question which ones the agent reads. */

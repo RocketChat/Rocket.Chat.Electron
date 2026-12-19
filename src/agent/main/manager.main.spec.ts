@@ -8,6 +8,8 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import type { McpServer } from '@agentclientprotocol/sdk/unstable';
+
 import type { AgentRuntimeMode, AgentSettings, AgentWatch } from '../common';
 import { DEFAULT_AGENT_SETTINGS } from '../common';
 import type { AcpModes } from './connection';
@@ -368,8 +370,10 @@ describe('createAgentManager', () => {
       saveAboutUser,
       addWatch,
       onCommand,
+      getUserMcpServers,
       store = openAgentStore(':memory:'),
     }: {
+      getUserMcpServers?: () => McpServer[];
       /** The store of an earlier run of the app. */
       store?: AgentStore;
       saveAboutUser?: (text: string) => void;
@@ -421,6 +425,7 @@ describe('createAgentManager', () => {
       getRoomName,
       saveAboutUser,
       addWatch,
+      getUserMcpServers,
       startTimeoutMs,
     });
     return { store, manager };
@@ -643,6 +648,48 @@ describe('createAgentManager', () => {
       await manager.prompt(id, { text: 'two' });
       await manager.prompt(id, { text: 'three' });
       expect(starts).toEqual([true, false]);
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it("gives the user's MCP servers to a session that the user starts, and asks before their tools", async () => {
+    const own: McpServer = {
+      type: 'http',
+      name: 'docs',
+      url: 'http://127.0.0.1:1/mcp',
+      headers: [{ name: 'Authorization', value: 'Bearer D' }],
+    };
+    const { store, manager } = setup(undefined, {
+      getUserMcpServers: () => [own],
+    });
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Own servers',
+      agent: 'claude',
+    });
+    const sessionServers = () =>
+      requests()
+        .filter(({ method }) => method === 'session/new')
+        .map(({ params }) =>
+          params.mcpServers.map(({ name }: { name: string }) => name)
+        );
+
+    try {
+      // A run that nobody watches gets only the workspace.
+      await manager.prompt(id, { text: 'one' }, { unattended: true });
+      const turn = manager.prompt(id, {
+        text: 'ask:mcp__docs__search [docs: search]',
+      });
+      await manager.respondToPermission(id, await waitingRequest(), 'allow');
+      await expect(turn).resolves.toBe('end_turn');
+
+      expect(sessionServers()).toEqual([
+        ['rocketchat_desktop'],
+        ['rocketchat_desktop', 'docs'],
+      ]);
+      expect(statuses()).toContain('waiting');
+      expect(answers()).toEqual([{ outcome: 'selected', optionId: 'allow' }]);
     } finally {
       await manager.closeAll();
     }

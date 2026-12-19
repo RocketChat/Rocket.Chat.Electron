@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -44,6 +45,7 @@ import {
   AGENT_PROVIDERS,
   AGENT_SETTINGS_CHANGED,
   MAX_CONVERSATION_INSTRUCTIONS_LENGTH,
+  mcpServerProblem,
   PROVIDER_RUNTIME_MODES,
   parseWorkspaceLink,
   viewLinkOf,
@@ -84,6 +86,7 @@ import type {
   WorkspaceCredentials,
 } from './manager';
 import { createAgentManager, showInterruptedTurns } from './manager';
+import { userMcpServers } from './mcpServers';
 import {
   agentAccountMismatch,
   viewUserWhenLoaded,
@@ -342,6 +345,8 @@ const LAST_BRIEF_KEY = 'lastDailyBrief';
 const LAST_TASKS_KEY = 'lastScheduledTasks';
 const LAST_WATCH_CHECKS_KEY = 'lastWatchChecks';
 const BRIEF_CHECK_MS = 60_000;
+// The encrypted tokens of the user's MCP servers, by server id; they stay in the main process.
+const MCP_TOKENS_KEY = 'mcpServerTokens';
 
 const HOLD_LOG = {
   paused:
@@ -510,6 +515,20 @@ const getManager = () => {
     draftView,
     getLocalTools: (workspaceUrl) =>
       isTodosEnabled() ? todoToolsFor(workspaceUrl) : undefined,
+    getUserMcpServers: () =>
+      userMcpServers(agentSettings(), (id) => {
+        const saved =
+          getStore().getSetting<Record<string, string>>(MCP_TOKENS_KEY)?.[id];
+        try {
+          return saved ? decrypt(saved) : undefined;
+        } catch (error) {
+          loggers.ui.warn(
+            'The token of an MCP server could not be read:',
+            error
+          );
+          return undefined;
+        }
+      }),
     saveAboutUser: (aboutUser) =>
       dispatch({ type: AGENT_SETTINGS_CHANGED, payload: { aboutUser } }),
     addWatch: (watch) =>
@@ -1499,6 +1518,52 @@ export const setupAgent = () => {
     const task = settings.scheduledTaskList?.find(({ id }) => id === taskId);
     if (settings.scheduledTasks === false || !task) return false;
     return startUnattended(task.prompt, taskTitle(task));
+  });
+
+  handle('agent/add-mcp-server', async (_, { name, url, token }) => {
+    requireEnabled();
+    const list = agentSettings().mcpServerList ?? [];
+    const problem = mcpServerProblem(list, name.trim(), url.trim());
+    if (problem) return problem;
+    const id = randomUUID();
+    if (token.trim()) {
+      requireSecureStorage();
+      getStore().setSetting(MCP_TOKENS_KEY, {
+        ...getStore().getSetting<Record<string, string>>(MCP_TOKENS_KEY),
+        [id]: encrypt(token.trim()),
+      });
+    }
+    dispatch({
+      type: AGENT_SETTINGS_CHANGED,
+      payload: {
+        mcpServerList: [
+          ...list,
+          {
+            id,
+            name: name.trim(),
+            url: url.trim(),
+            enabled: true,
+            ...(token.trim() && { hasToken: true }),
+          },
+        ],
+      },
+    });
+    return undefined;
+  });
+
+  handle('agent/delete-mcp-server', async (_, id) => {
+    requireEnabled();
+    const { [id]: _removed, ...tokens } =
+      getStore().getSetting<Record<string, string>>(MCP_TOKENS_KEY) ?? {};
+    getStore().setSetting(MCP_TOKENS_KEY, tokens);
+    dispatch({
+      type: AGENT_SETTINGS_CHANGED,
+      payload: {
+        mcpServerList: (agentSettings().mcpServerList ?? []).filter(
+          (server) => server.id !== id
+        ),
+      },
+    });
   });
 
   handle('agent/write-about-user', async () => {

@@ -771,6 +771,24 @@
         "from": "Von",
         "until": "Bis"
       },
+      "agentMcpServers": {
+        "title": "Weitere MCP-Server",
+        "description": "Neue Unterhaltungen erhalten neben dem Workspace auch die MCP-Server, die Sie hier hinzufügen. Der Agent fragt vor jedem Aufruf eines ihrer Werkzeuge, wie bei jedem Werkzeug, das nicht zum Workspace gehört, außer der Zugriffsmodus der Unterhaltung erlaubt ihm zu handeln. Läufe, die niemand startet (geplante Aufgaben, die Morgenübersicht, Beobachtungen), erhalten sie nicht. Ein Token wird mit dem Schlüsselbund des Systems verschlüsselt und bleibt in der App.",
+        "name": "Servername",
+        "namePlaceholder": "Name, zum Beispiel docs",
+        "url": "Server-URL",
+        "token": "Token",
+        "tokenPlaceholder": "Token (optional), als Bearer-Header gesendet",
+        "add": "Hinzufügen",
+        "withToken": "{{url}} · mit Token",
+        "enabled": "{{name}} in neuen Unterhaltungen verwenden",
+        "delete": "{{name}} löschen",
+        "problem": {
+          "name": "Verwenden Sie nur Buchstaben, Ziffern, - und _ und einen Namen, der nicht mit rocketchat_desktop beginnt.",
+          "taken": "Ein Server mit diesem Namen ist bereits in der Liste.",
+          "url": "Geben Sie eine http://- oder https://-URL ein."
+        }
+      },
       "agentWatches": {
         "title": "Beobachtungen",
         "description": "Der Agent kann vorschlagen, einen Raum auf ein Wort oder eine Erwähnung zu beobachten, und ein Klick auf seine Karte fügt die Beobachtung hinzu. Eine neue passende Nachricht weckt den Agenten in dieser Unterhaltung, und du bekommst eine Benachrichtigung. Dieser Agent liest nur; was er vorschlägt, wartet auf dich.",

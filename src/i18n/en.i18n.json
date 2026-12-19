@@ -763,6 +763,24 @@
         "from": "From",
         "until": "Until"
       },
+      "agentMcpServers": {
+        "title": "More MCP servers",
+        "description": "New conversations also get the MCP servers you add here, next to the workspace. The agent asks before each call to one of their tools, as for any tool that is not the workspace's, unless the conversation's access mode lets it act. Runs that nobody starts (scheduled tasks, the morning brief, watches) do not get them. A token is encrypted with the system keychain and stays in the app.",
+        "name": "Server name",
+        "namePlaceholder": "Name, for example docs",
+        "url": "Server URL",
+        "token": "Token",
+        "tokenPlaceholder": "Token (optional), sent as a Bearer header",
+        "add": "Add",
+        "withToken": "{{url}} · with a token",
+        "enabled": "Use {{name}} in new conversations",
+        "delete": "Delete {{name}}",
+        "problem": {
+          "name": "Use letters, digits, - and _ only, and a name that does not start with rocketchat_desktop.",
+          "taken": "A server with this name is already in the list.",
+          "url": "Type an http:// or https:// URL."
+        }
+      },
       "agentWatches": {
         "title": "Watches",
         "description": "The agent can propose to watch a room for a word or a mention, and a click on its card adds the watch. A new message that matches wakes the agent in that conversation, and you get a notification. That agent only reads; what it proposes waits for you.",

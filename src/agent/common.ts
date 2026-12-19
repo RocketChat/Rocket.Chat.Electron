@@ -125,6 +125,46 @@ export type AgentQuietHours = {
   end: string;
 };
 
+/** An MCP server of the user's own that each new conversation gets next to the workspace. */
+export type AgentMcpServer = {
+  id: string;
+  /** Letters, digits, `_` and `-`; the agent names its tools after it. */
+  name: string;
+  /** The server's HTTP URL. */
+  url: string;
+  enabled: boolean;
+  /** A token is saved for it in the main process; the token itself never leaves there. */
+  hasToken?: boolean;
+};
+
+// The app's own workspace server; its tools skip the permission question by this name.
+const RESERVED_MCP_SERVER_NAME = 'rocketchat_desktop';
+
+/** Why a new MCP server cannot be added, or undefined when it can. */
+export const mcpServerProblem = (
+  servers: AgentMcpServer[],
+  name: string,
+  url: string
+): 'name' | 'taken' | 'url' | undefined => {
+  // A name like the app's own would let its tools skip the permission question.
+  if (
+    !/^[A-Za-z0-9_-]{1,32}$/.test(name) ||
+    name.toLowerCase().replace(/-/g, '_').startsWith(RESERVED_MCP_SERVER_NAME)
+  )
+    return 'name';
+  if (
+    servers.some((server) => server.name.toLowerCase() === name.toLowerCase())
+  )
+    return 'taken';
+  try {
+    const { protocol } = new URL(url);
+    if (protocol !== 'http:' && protocol !== 'https:') return 'url';
+  } catch {
+    return 'url';
+  }
+  return undefined;
+};
+
 export type AgentSettings = {
   /** The folder where the agent runs; empty means the agent's own folder. */
   workingFolder: string;
@@ -184,6 +224,10 @@ export type AgentSettings = {
   pauseUnattended?: boolean;
   /** Hours when no scheduled task, morning brief or watch starts; off when absent. */
   quietHours?: AgentQuietHours;
+  /** Experiment: new conversations get the user's own MCP servers of `mcpServerList`; on when absent. */
+  extraMcpServers?: boolean;
+  /** The servers of `extraMcpServers`. */
+  mcpServerList?: AgentMcpServer[];
 };
 
 /**

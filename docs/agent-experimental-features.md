@@ -344,3 +344,38 @@ matching message`.
     midnight inside them does not run that day, as when the app is closed.
   - With the switch off, the saved settings stay and come back when the
     switch is on again.
+
+## More MCP servers
+
+- **Switch**: "More MCP servers" (`extraMcpServers` in `AgentSettings`). The
+  list is `mcpServerList` (`id`, `name`, `url`, `enabled`, `hasToken`). The
+  tokens are in the agent store under `mcpServerTokens`, encrypted with
+  `safeStorage`, by server id.
+- **What the user sees**: under the switch, the servers that the user added,
+  each with its URL, a switch and Delete, and a form with a name, an HTTP URL
+  and an optional token. A new conversation that the user starts gets each
+  enabled server next to the workspace server, for every agent. The agent asks
+  before each call to one of their tools, as for any tool that is not the
+  workspace's, unless the conversation's access mode lets it act.
+- **How to try it**: start a local HTTP MCP server, add it with its URL, and
+  start a new conversation. Ask the agent to use one of its tools: a
+  permission card shows, and after Allow the call shows in the transcript.
+- **Commits**: `feat(agent): add the user's own MCP servers to new conversations`.
+- **Checks**: `src/agent/main/mcpServers.main.spec.ts` (an enabled server
+  with its bearer header, a server that is off, the switch off, a token that
+  cannot be read, a reserved name, the name and URL checks),
+  `src/agent/main/manager.main.spec.ts` (a run that nobody watches gets only
+  the workspace server, a session that the user starts gets both, and a call
+  to their tool waits for the user), `src/agent/main/index.main.spec.ts` (the
+  token is encrypted in the store and is not in the settings, a reserved name
+  is refused).
+- **Known limits**:
+  - Only HTTP servers. A server that needs OAuth or a local command (stdio)
+    cannot be added.
+  - A scheduled task, the morning brief and a watch do not get the servers.
+    A conversation that such a run started gets them at the next message of
+    the user, which starts a new session.
+  - A conversation that is open gets a change of the list only when its
+    session starts again.
+  - With the switch off, the list and the tokens stay saved and come back
+    when the switch is on again.

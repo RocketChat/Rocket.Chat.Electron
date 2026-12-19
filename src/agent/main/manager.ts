@@ -6,6 +6,7 @@ import path from 'node:path';
 
 import type {
   AvailableCommand,
+  McpServer,
   SessionConfigOption,
   SessionModeState,
 } from '@agentclientprotocol/sdk/unstable';
@@ -371,6 +372,7 @@ export const createAgentManager = ({
   getAccountUser = async () => null,
   getRoomName = async () => null,
   getLocalTools = () => undefined,
+  getUserMcpServers = () => [],
   saveAboutUser = () => undefined,
   addWatch,
   draftView = {
@@ -404,6 +406,8 @@ export const createAgentManager = ({
   ) => Promise<string | null>;
   /** Tools of the app that the agent can use besides the workspace, such as the To-do list. */
   getLocalTools?: (workspaceUrl: string) => LocalTools | undefined;
+  /** The user's own MCP servers; their tool calls ask like any tool that is not the workspace's. */
+  getUserMcpServers?: () => McpServer[];
   /** Saves the text that the user accepted as "How I work". */
   saveAboutUser?: (text: string) => void;
   /** Keeps a watch that the user approved on its card. */
@@ -1216,6 +1220,8 @@ export const createAgentManager = ({
           url: gate.url,
           headers: [{ name: 'Authorization', value: `Bearer ${gate.token}` }],
         },
+        // Nobody can answer a question of a run that nobody watches, and such a run only reads.
+        ...(unattended.has(conversationId) ? [] : getUserMcpServers()),
       ];
 
       // Replayed history is already in the store; updates are ignored while loading.

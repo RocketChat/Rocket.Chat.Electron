@@ -37,6 +37,7 @@ import { SettingGroupTitle } from '../../ui/components/SettingsView/features/Set
 import { ToggleField } from '../../ui/components/SettingsView/features/ToggleField';
 import { AgentCodeFolders } from './AgentCodeFolders';
 import { AgentDailyBriefField } from './AgentDailyBriefField';
+import { AgentMcpServers } from './AgentMcpServers';
 import { AgentProviderBlock } from './AgentProviderBlock';
 import { AgentScheduledTasks } from './AgentScheduledTasks';
 import { AgentUnattendedLimits } from './AgentUnattendedLimits';
@@ -118,6 +119,7 @@ export const AgentSection = () => {
   const keepAwakeId = useId();
   const conversationInstructionsId = useId();
   const unattendedLimitsId = useId();
+  const mcpServersId = useId();
   const notifyOnlyWhenNeededId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
@@ -564,6 +566,22 @@ export const AgentSection = () => {
               pauseUnattended={settings.pauseUnattended}
               quietHours={settings.quietHours}
               onChange={change}
+            />
+          )}
+        </ToggleField>
+        <ToggleField
+          id={mcpServersId}
+          label={t('settings.options.agentMcpServers.title')}
+          description={t('settings.options.agentMcpServers.description')}
+          checked={settings.extraMcpServers ?? true}
+          onChange={(event) =>
+            change({ extraMcpServers: event.currentTarget.checked })
+          }
+        >
+          {(settings.extraMcpServers ?? true) && (
+            <AgentMcpServers
+              servers={settings.mcpServerList ?? []}
+              onChange={(mcpServerList) => change({ mcpServerList })}
             />
           )}
         </ToggleField>

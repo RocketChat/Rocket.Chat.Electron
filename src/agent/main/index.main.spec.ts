@@ -5,6 +5,7 @@ import { dispatch, select, watch } from '../../store';
 import {
   AGENT_ACTIVITY_CHANGED,
   AGENT_CREDENTIALS_SAVED,
+  AGENT_SETTINGS_CHANGED,
   DEFAULT_AGENT_SETTINGS,
 } from '../common';
 import { readOwnMessages } from './aboutUserMessages';
@@ -1036,6 +1037,72 @@ describe('agent credentials', () => {
       await jest.advanceTimersByTimeAsync(120_000);
 
       expect(started()).toHaveLength(1);
+    });
+  });
+
+  describe("the user's MCP servers", () => {
+    type AddServer = (
+      event: unknown,
+      server: { name: string; url: string; token: string }
+    ) => Promise<string | undefined>;
+
+    beforeEach(() => {
+      mockStore.setSetting.mockClear();
+      jest.mocked(select).mockImplementation((selector) =>
+        selector({
+          servers: [],
+          agentSettings: DEFAULT_AGENT_SETTINGS,
+        } as never)
+      );
+    });
+
+    it('keeps the token encrypted in the main process, never in the settings', async () => {
+      await expect(
+        handlerOf<AddServer>('agent/add-mcp-server')(null, {
+          name: ' docs ',
+          url: 'https://docs.example.com/mcp',
+          token: 'secret-token',
+        })
+      ).resolves.toBeUndefined();
+
+      const [[key, tokens]] = mockStore.setSetting.mock.calls as [
+        string,
+        Record<string, string>,
+      ][];
+      const [id] = Object.keys(tokens);
+      expect([key, tokens]).toEqual([
+        'mcpServerTokens',
+        { [id]: encrypted('secret-token') },
+      ]);
+      const dispatched = jest.mocked(dispatch).mock.lastCall?.[0];
+      expect(dispatched).toEqual({
+        type: AGENT_SETTINGS_CHANGED,
+        payload: {
+          mcpServerList: [
+            {
+              id,
+              name: 'docs',
+              url: 'https://docs.example.com/mcp',
+              enabled: true,
+              hasToken: true,
+            },
+          ],
+        },
+      });
+      expect(JSON.stringify(dispatched)).not.toContain('secret-token');
+      expect(JSON.stringify(dispatched)).not.toContain(tokens[id]);
+    });
+
+    it('adds no server whose name the workspace server uses', async () => {
+      await expect(
+        handlerOf<AddServer>('agent/add-mcp-server')(null, {
+          name: 'rocketchat_desktop',
+          url: 'https://docs.example.com/mcp',
+          token: '',
+        })
+      ).resolves.toBe('name');
+      expect(dispatch).not.toHaveBeenCalled();
+      expect(mockStore.setSetting).not.toHaveBeenCalled();
     });
   });
 

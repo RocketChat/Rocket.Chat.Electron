@@ -1091,6 +1091,14 @@ export const createAgentManager = ({
         if (update.sessionUpdate === 'usage_update') {
           context = { used: update.used, size: update.size };
           workspaceGate.noteContext(update.used, update.size);
+          if (isCurrent()) {
+            emit({
+              type: 'context',
+              conversationId,
+              used: update.used,
+              size: update.size,
+            });
+          }
           return;
         }
         if (update.sessionUpdate === 'available_commands_update') {

@@ -5,6 +5,7 @@ import type {
   AgentConversation,
   AgentEntry,
   AgentHandOff,
+  AgentPanelEvent,
   AgentProviderStatus,
   AgentSetupProblem,
   AgentWorkspaceRefusal,
@@ -1412,5 +1413,74 @@ describe('AgentView start notice for cut answers', () => {
   it('shows no notice while the resume switch is off', async () => {
     await renderWithCuts(false);
     expect(screen.queryByText('agent.cutNotice.title')).not.toBeInTheDocument();
+  });
+});
+
+describe('AgentView context meter', () => {
+  const sendEvent = async (event: AgentPanelEvent) => {
+    const calls = jest
+      .mocked(handle)
+      .mock.calls.filter(([channel]) => channel === 'agent/event');
+    const handler = calls[calls.length - 1][1] as unknown as (
+      event: AgentPanelEvent
+    ) => void;
+    await settle(() => handler(event));
+  };
+
+  const openConversation = async () => {
+    const store = await renderView();
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    await click('row a1');
+    await settle(() => entryLists.a1.resolve([]));
+    return store;
+  };
+
+  it('shows the share of the context from the last usage report', async () => {
+    await openConversation();
+    await sendEvent({
+      type: 'context',
+      conversationId: 'a1',
+      used: 10_000,
+      size: 200_000,
+    });
+    await sendEvent({
+      type: 'context',
+      conversationId: 'a1',
+      used: 50_000,
+      size: 200_000,
+    });
+
+    const meter = screen.getByLabelText('agent.contextMeter');
+    expect(meter.textContent).toBe('25%');
+  });
+
+  it('shows no meter before the agent reports its usage', async () => {
+    await openConversation();
+    await sendEvent({
+      type: 'context',
+      conversationId: 'other',
+      used: 50_000,
+      size: 200_000,
+    });
+
+    expect(screen.queryByLabelText('agent.contextMeter')).toBeNull();
+  });
+
+  it('shows no meter when the switch is off', async () => {
+    const store = await openConversation();
+    await act(async () => {
+      store.dispatch({
+        type: AGENT_SETTINGS_CHANGED,
+        payload: { contextMeter: false },
+      });
+    });
+    await sendEvent({
+      type: 'context',
+      conversationId: 'a1',
+      used: 50_000,
+      size: 200_000,
+    });
+
+    expect(screen.queryByLabelText('agent.contextMeter')).toBeNull();
   });
 });

@@ -48,6 +48,7 @@ import { AGENT_LIST_RESIZED, SIDE_BAR_SERVER_SELECTED } from '../../actions';
 import { formatServerTitle } from '../utils/formatServerTitle';
 import { AgentHeader } from './AgentHeader';
 import { Composer } from './Composer';
+import { ContextMeter } from './ContextMeter';
 import { ConversationInstructions } from './ConversationInstructions';
 import { ConversationList } from './ConversationList';
 import type { ConversationListTab } from './ConversationList';
@@ -239,6 +240,9 @@ export const AgentView = ({
   const canResumeTurns = useSelector(
     ({ agentSettings }: RootState) => agentSettings.resumeTurns !== false
   );
+  const isContextMeterOn = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.contextMeter !== false
+  );
   const hasConversationInstructions = useSelector(
     ({ agentSettings }: RootState) =>
       agentSettings.conversationInstructions !== false
@@ -308,6 +312,9 @@ export const AgentView = ({
   );
   const [suggestions, setSuggestions] = useState<
     ReadonlyMap<string | null, string | null>
+  >(new Map());
+  const [contexts, setContexts] = useState<
+    ReadonlyMap<string, { used: number; size: number }>
   >(new Map());
   const [error, setError] = useState<string | null>(null);
   const [hasCredentials, setHasCredentials] = useState<boolean | null>(null);
@@ -594,6 +601,12 @@ export const AgentView = ({
         new Map(current).set(event.conversationId, event.text)
       );
     }
+    if (event.type === 'context') {
+      const { conversationId, used, size } = event;
+      setContexts((current) =>
+        new Map(current).set(conversationId, { used, size })
+      );
+    }
     if (event.type === 'status') {
       setStatuses((current) => ({
         ...current,
@@ -745,6 +758,7 @@ export const AgentView = ({
     (conversation) => conversation.workspaceUrl === workspaceUrl
   );
   const selected = shownConversations.find(({ id }) => id === selectedId);
+  const selectedContext = selectedId ? contexts.get(selectedId) : undefined;
 
   const draft = draftOf(
     {
@@ -1329,6 +1343,9 @@ export const AgentView = ({
             onNew={startNewConversation}
             actions={
               <>
+                {isContextMeterOn && !isPanelList && selectedContext && (
+                  <ContextMeter {...selectedContext} />
+                )}
                 {!isPanelList && selected?.scheduledTaskId && (
                   <Box
                     is='span'

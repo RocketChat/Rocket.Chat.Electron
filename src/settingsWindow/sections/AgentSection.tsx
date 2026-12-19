@@ -118,6 +118,7 @@ export const AgentSection = () => {
   const watchesId = useId();
   const keepAwakeId = useId();
   const conversationInstructionsId = useId();
+  const contextMeterId = useId();
   const unattendedLimitsId = useId();
   const mcpServersId = useId();
   const suggestedTodosId = useId();
@@ -551,6 +552,15 @@ export const AgentSection = () => {
           checked={settings.conversationInstructions ?? true}
           onChange={(event) =>
             change({ conversationInstructions: event.currentTarget.checked })
+          }
+        />
+        <ToggleField
+          id={contextMeterId}
+          label={t('settings.options.agentContextMeter.title')}
+          description={t('settings.options.agentContextMeter.description')}
+          checked={settings.contextMeter ?? true}
+          onChange={(event) =>
+            change({ contextMeter: event.currentTarget.checked })
           }
         />
         <ToggleField

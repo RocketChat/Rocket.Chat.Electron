@@ -816,6 +816,10 @@
       "agentConversationInstructions": {
         "title": "Instructions per conversation",
         "description": "The menu of each conversation has Instructions: text that the agent follows in each answer of that conversation only. When this is off, the agent does not get the saved text, and the menu item and its mark do not show."
+      },
+      "agentContextMeter": {
+        "title": "Context meter",
+        "description": "The header of a conversation shows how much of the model's context the conversation holds, after the agent reports it. An agent that does not report it shows no meter."
       }
     },
     "appearance": "Appearance",
@@ -1796,7 +1800,8 @@
       "openLabel": "Open {{title}}",
       "resumeAll": "Resume all",
       "hint": "Resume all asks each agent to finish its answer. Dismiss keeps the answers as they are."
-    }
+    },
+    "contextMeter": "Context: {{percent}} used ({{used}} of {{size}} tokens)"
   },
   "notifications": {
     "reply": "Reply"

@@ -390,6 +390,28 @@ matching message`.
   - With the switch off, the saved text stays in the store and comes back
     when the switch is on again.
 
+## Context meter
+
+- **Switch**: "Context meter" (`contextMeter` in `AgentSettings`).
+- **What the user sees**: after the agent reports its usage, the header of
+  the open conversation shows a small bar and the percent of the model's
+  context that the session holds. Its tooltip gives the tokens, for example
+  "Context: 7% used (70,611 of 1,000,000 tokens)". Each usage report of the
+  agent updates it, also the report after a compaction. The side panel's
+  conversation list shows no meter.
+- **How to try it**: send a prompt in a conversation with Claude Code or
+  Codex. When the answer ends, the header shows the meter. Turn the switch
+  off: the meter goes away.
+- **Commits**: `feat(agent): show how much of the context a conversation holds`.
+- **Checks**: `src/agent/main/manager.main.spec.ts` (a usage report of the
+  agent reaches the panel as a `context` event) and
+  `src/ui/components/AgentView/index.spec.tsx` (the percent of the last
+  report, no meter before a report, no meter with the switch off).
+- **Known limits**:
+  - The meter shows only after a usage report since the app started. After
+    a restart, a conversation shows no meter until its next turn.
+  - An agent that sends no usage report shows no meter.
+
 ## Quiet hours and Pause all
 
 - **Switch**: "Quiet hours and Pause all" (`unattendedLimits` in

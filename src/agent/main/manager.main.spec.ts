@@ -821,6 +821,29 @@ describe('createAgentManager', () => {
     }
   );
 
+  it('passes on what the session holds of the context after each usage report', async () => {
+    const { store, manager } = setup();
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Context',
+      agent: 'claude',
+    });
+    const contexts = () =>
+      events.flatMap((event) =>
+        event.type === 'context'
+          ? [{ id: event.conversationId, used: event.used, size: event.size }]
+          : []
+      );
+
+    try {
+      await manager.prompt(id, { text: 'fill-context' });
+      await until(() => contexts().length > 0);
+      expect(contexts()).toEqual([{ id, used: 150000, size: 200000 }]);
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
   it.each([undefined, false])(
     'shows a turn that a quit cut at the next start, and continues it in the same conversation, unless the switch is off (%s)',
     async (resumeTurns) => {

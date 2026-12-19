@@ -239,6 +239,8 @@ export type AgentSettings = {
   keepAwake?: boolean;
   /** Experiment: each conversation can keep instructions that every turn of it follows; on when absent. */
   conversationInstructions?: boolean;
+  /** Experiment: the conversation header shows how much of the model's context the session holds; on when absent. */
+  contextMeter?: boolean;
   /** Experiment: Pause all and quiet hours hold the runs that nobody starts; on when absent. */
   unattendedLimits?: boolean;
   /** No scheduled task, morning brief or watch starts while this is on. */
@@ -664,6 +666,8 @@ export type AgentPanelEvent =
     }
   /** What the agent thinks the user asks next; null when it suggests nothing. */
   | { type: 'suggestion'; conversationId: string; text: string | null }
+  /** The tokens the session holds and the model's context size, from the agent's last usage report. */
+  | { type: 'context'; conversationId: string; used: number; size: number }
   | { type: 'config'; provider: AgentProvider; options: AgentConfigOption[] };
 
 /** What "Send to agent" hands to the panel. */

@@ -650,6 +650,10 @@
       "agentConversationInstructions": {
         "title": "Instruções por conversa",
         "description": "O menu de cada conversa tem Instruções: um texto que o agente segue em cada resposta somente daquela conversa. Desligado, o agente não recebe o texto salvo, e o item do menu e sua marca não aparecem."
+      },
+      "agentContextMeter": {
+        "title": "Medidor de contexto",
+        "description": "O cabeçalho de uma conversa mostra quanto do contexto do modelo a conversa ocupa, depois que o agente informa. Um agente que não informa não mostra o medidor."
       }
     },
     "sections": {
@@ -1436,7 +1440,8 @@
       "openLabel": "Abrir {{title}}",
       "resumeAll": "Retomar todas",
       "hint": "Retomar todas pede a cada agente que termine a resposta. Dispensar as deixa como estão."
-    }
+    },
+    "contextMeter": "Contexto: {{percent}} usado ({{used}} de {{size}} tokens)"
   },
   "notifications": {
     "reply": "Responder"

@@ -824,6 +824,10 @@
       "agentConversationInstructions": {
         "title": "Anweisungen pro Unterhaltung",
         "description": "Das Menü jeder Unterhaltung hat Anweisungen: Text, den der Agent in jeder Antwort nur dieser Unterhaltung befolgt. Ist dies aus, erhält der Agent den gespeicherten Text nicht, und der Menüeintrag und seine Markierung werden nicht angezeigt."
+      },
+      "agentContextMeter": {
+        "title": "Kontextanzeige",
+        "description": "Die Kopfzeile einer Unterhaltung zeigt, wie viel vom Kontext des Modells die Unterhaltung belegt, sobald der Agent es meldet. Ein Agent, der es nicht meldet, zeigt keine Anzeige."
       }
     },
     "appearance": "Darstellung",
@@ -1806,7 +1810,8 @@
       "openLabel": "{{title}} öffnen",
       "resumeAll": "Alle fortsetzen",
       "hint": "Alle fortsetzen bittet jeden Agenten, seine Antwort fertigzustellen. Verwerfen lässt sie, wie sie sind."
-    }
+    },
+    "contextMeter": "Kontext: {{percent}} belegt ({{used}} von {{size}} Token)"
   },
   "notifications": {
     "reply": "Antworten"

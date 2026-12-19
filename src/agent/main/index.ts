@@ -59,6 +59,7 @@ import {
 } from './activity';
 import { authHeaders, loginHeaders } from './auth';
 import { BRIEF_PROMPT, briefProvider, isBriefDue } from './brief';
+import { builtInSkillsFor } from './builtInSkills';
 import {
   checkClaudeCode,
   installClaudeCode,
@@ -875,8 +876,11 @@ export const setupAgent = () => {
 
   handle('agent/list-skills', async (_, conversationId) => {
     requireEnabled();
-    const skills = await readSkills(skillsFolder(), (name, reason) =>
-      loggers.ui.warn(`The agent skill "${name}" is left out: ${reason}`)
+    const skills = await readSkills(
+      skillsFolder(),
+      (name, reason) =>
+        loggers.ui.warn(`The agent skill "${name}" is left out: ${reason}`),
+      builtInSkillsFor(agentSettings())
     );
     const shown: AgentSkill[] = skills.map(({ name, description }) => ({
       name,
@@ -1056,7 +1060,11 @@ export const setupAgent = () => {
       viewLink && typeof label === 'string' && label.trim()
         ? { link: viewLink, label: label.trim().slice(0, 200) }
         : undefined;
-    const skill = await skillOf(input.text, skillsFolder());
+    const skill = await skillOf(
+      input.text,
+      skillsFolder(),
+      builtInSkillsFor(agentSettings())
+    );
     const typed = /^\/(\S+)/.exec(input.text)?.[1];
     const command = getManager()
       .getCommands(agent)

@@ -69,7 +69,8 @@ const readSkill = async (
  */
 export const readSkills = async (
   folder: string,
-  onSkipped: (name: string, reason: string) => void = () => undefined
+  onSkipped: (name: string, reason: string) => void = () => undefined,
+  builtIns: readonly (typeof BUILT_IN_SKILLS)[number][] = BUILT_IN_SKILLS
 ): Promise<Skill[]> => {
   // Without the folder, the user has no skills of their own.
   const names = await readdir(folder).catch((): string[] => []);
@@ -83,12 +84,12 @@ export const readSkills = async (
   const taken = new Set(own.map(({ name }) => name.toLowerCase()));
   return [
     ...own,
-    ...BUILT_IN_SKILLS.filter(({ name }) => !taken.has(name)).map(
-      ({ descriptionKey, ...skill }) => ({
+    ...builtIns
+      .filter(({ name }) => !taken.has(name))
+      .map(({ descriptionKey, ...skill }) => ({
         ...skill,
         description: i18next.t(descriptionKey),
-      })
-    ),
+      })),
   ].sort((a, b) => a.name.localeCompare(b.name));
 };
 
@@ -115,11 +116,12 @@ export const recentFirst = (
 /** The skill that a message runs; undefined when it starts with no skill name. */
 export const skillOf = async (
   text: string,
-  folder: string
+  folder: string,
+  builtIns: readonly (typeof BUILT_IN_SKILLS)[number][] = BUILT_IN_SKILLS
 ): Promise<Skill | undefined> => {
   const name = SKILL_COMMAND.exec(text)?.[2].toLowerCase();
   if (!name) return undefined;
-  return (await readSkills(folder)).find(
+  return (await readSkills(folder, undefined, builtIns)).find(
     (skill) => skill.name.toLowerCase() === name
   );
 };

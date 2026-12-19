@@ -120,6 +120,8 @@ export type AgentSettings = {
   notificationChoice?: boolean;
   /** With `notificationChoice`: no notification for a plain answer, only for a permission request or a failure. */
   notifyOnlyWhenNeeded?: boolean;
+  /** Experiment: the /follow-ups skill and its tool, which list the mentions the user did not answer; on when absent. */
+  followUps?: boolean;
 };
 
 /**

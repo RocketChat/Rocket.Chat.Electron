@@ -83,3 +83,32 @@ commit, the checks that prove it, and the known limits.
 - **Known limits**:
   - The choice applies to all conversations.
   - It has no sound setting and no "Never" option.
+
+## Follow-ups
+
+- **Switch**: "Follow-ups" (`followUps` in `AgentSettings`).
+- **What the user sees**: the Skills menu of the composer has
+  `/follow-ups`. It lists the messages of the last 7 days that mention the
+  user and that the user did not answer yet: who asks, what they need, the
+  room and a link to the message. The agent then writes a reply for each of
+  the first three, on message cards. Nothing goes out until the user clicks
+  Send on a card.
+- **How to try it**: type `/` in the composer, pick `follow-ups` and send.
+- **Commits**: `feat(agent): list the mentions that wait for an answer`.
+- **Checks**: `src/agent/main/followUps.main.spec.ts` checks the filter: a
+  later answer of the user in the room, in the same thread or in a thread
+  that the mention started removes a mention; an answer before it, an answer
+  in another thread, and messages of other people do not. Mentions older
+  than 7 days, the user's own messages and system messages are left out. It
+  also checks that the skill and the `get_follow_ups` tool are there with
+  the switch on or absent, and gone with it off.
+  `src/agent/main/skills.main.spec.ts` lists the new skill.
+- **Known limits**:
+  - Only direct mentions (`@username`) count. `@here`, `@all` and messages
+    in a direct message room without a mention do not.
+  - An answer counts only when the user wrote a message. A reaction does not.
+  - The app reads the mentions of the 40 rooms that changed last in the 7
+    days, and the user's own messages in at most 8 rooms with mentions. The
+    agent says how many rooms with mentions it did not check.
+  - A session that started with the switch off has no tool until a new
+    conversation starts.

@@ -61,6 +61,7 @@ import {
   isShownNotice,
   noticeRow,
 } from './errors';
+import { createFollowUpTools } from './followUps';
 import type { Gate, GateServer, LocalTools } from './gate';
 import {
   createCoreMcpUpstream,
@@ -873,40 +874,48 @@ export const createAgentManager = ({
         localTools: withTools(
           withTools(
             withTools(
-              getLocalTools(conversation.workspaceUrl),
-              createActionTools({
-                credentials: checkAccount,
-                actions,
-                propose: proposeAction,
-              })
+              withTools(
+                getLocalTools(conversation.workspaceUrl),
+                createActionTools({
+                  credentials: checkAccount,
+                  actions,
+                  propose: proposeAction,
+                })
+              ),
+              createAboutUserTools((id, text, roomIds) =>
+                putAboutUser(conversationId, id, {
+                  status: 'proposed',
+                  text,
+                  sources: usedSources(
+                    roomIds,
+                    workspaceGate.sources(),
+                    earlierSources(conversationId)
+                  ),
+                })
+              )
             ),
-            createAboutUserTools((id, text, roomIds) =>
-              putAboutUser(conversationId, id, {
-                status: 'proposed',
-                text,
-                sources: usedSources(
-                  roomIds,
-                  workspaceGate.sources(),
-                  earlierSources(conversationId)
-                ),
-              })
-            )
+            createMessageTools({
+              credentials: checkAccount,
+              // Read at each call, so a tool turned off stops at once.
+              settings: () => {
+                const tools =
+                  store.getConversation(conversationId)?.messageTools;
+                return {
+                  draft: tools?.draft ?? false,
+                  send:
+                    (tools?.send ?? false) &&
+                    ASKS_BEFORE_TOOLS.includes(conversation.agent),
+                };
+              },
+              view: draftView,
+              record: (proposalId, proposal) =>
+                putProposal(conversationId, proposalId, proposal),
+            })
           ),
-          createMessageTools({
+          createFollowUpTools({
             credentials: checkAccount,
-            // Read at each call, so a tool turned off stops at once.
-            settings: () => {
-              const tools = store.getConversation(conversationId)?.messageTools;
-              return {
-                draft: tools?.draft ?? false,
-                send:
-                  (tools?.send ?? false) &&
-                  ASKS_BEFORE_TOOLS.includes(conversation.agent),
-              };
-            },
-            view: draftView,
-            record: (proposalId, proposal) =>
-              putProposal(conversationId, proposalId, proposal),
+            isEnabled: () => getSettings().followUps !== false,
+            onSeenUrls: (urls) => store.addSeenUrls(conversationId, urls),
           })
         ),
       });

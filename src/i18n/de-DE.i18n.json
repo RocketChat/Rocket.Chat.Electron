@@ -729,6 +729,10 @@
       "agentNotifyOnlyWhenNeeded": {
         "title": "Nur wenn er mich braucht",
         "description": "Keine Benachrichtigung, wenn eine Antwort fertig ist. Sie erhalten weiterhin eine, wenn der Agent auf Ihre Berechtigung wartet oder nicht fertig wird."
+      },
+      "agentFollowUps": {
+        "title": "Offene Antworten",
+        "description": "Fügt den Skill /follow-ups hinzu: Der Agent listet die Erwähnungen der letzten 7 Tage auf, die Sie nicht beantwortet haben, mit Links, und schreibt Antworten auf Karten, die Sie senden können."
       }
     },
     "appearance": "Darstellung",
@@ -1523,7 +1527,8 @@
       "dailyPriorities": "Was heute auf dich wartet und wer fragt",
       "incidentReview": "Zeitverlauf, Ursache und offene Punkte des Vorfalls in diesem Raum",
       "weeklyUpdate": "Deine Arbeit der letzten sieben Tage, als Update für dein Team",
-      "howIWork": "Aus deinen Nachrichten lernen, wie du arbeitest, und es aufschreiben"
+      "howIWork": "Aus deinen Nachrichten lernen, wie du arbeitest, und es aufschreiben",
+      "followUps": "Erwähnungen der letzten 7 Tage, die du nicht beantwortet hast, mit Antworten zum Senden"
     },
     "brief": {
       "title": "Morgenüberblick, {{date}}"

@@ -1,3 +1,5 @@
+import type { AgentSettings } from '../common';
+
 /** The skills that come with the app. */
 export const BUILT_IN_SKILLS = [
   {
@@ -53,6 +55,17 @@ Use at most five lines for each part, and link each one to a message that shows 
 After the update, say in one line which rooms you read, so the user can name what is missing. Do not send it and do not propose a message until the user names a room.`,
   },
   {
+    name: 'follow-ups',
+    descriptionKey: 'agent.skills.followUps',
+    instructions: `List the messages of the last seven days that mention the user and that the user did not answer yet.
+
+Call get_follow_ups once. It already left out the mentions that the user answered, in the same thread or later in the room. When you do not have that tool, say that follow-ups are off in Settings and stop.
+
+Answer with one line for each follow-up, the newest first: who asks, what they need in a few words, the room, and the link to the message. Leave out automatic messages from bots and integrations, and messages that need no answer, such as thanks or a reply to everybody. When nothing waits, say so in one line. When the tool says that it did not check some rooms, say how many.
+
+Then write a short reply for each of the first three follow-ups that need one, and show each with propose_message, in its room and with its threadId when it has one. Write in the user's voice and do not promise what the messages do not show. Do not send anything.`,
+  },
+  {
     name: 'how-i-work',
     descriptionKey: 'agent.skills.howIWork',
     instructions: `Write the user's "How I work" text with them. Each new conversation with an agent starts with this text, so it must help in all of them.
@@ -78,3 +91,11 @@ The user sees the list of the rooms you read next to the text, so do not repeat 
 The user can name rooms or people to read too, or to leave out. Find a named person's direct message among the subscriptions, read it in the same way, and take out what came from a room they leave out. After each answer, show the full text again with the change in it.`,
   },
 ];
+
+/** The skills of the app that the user's switches leave on. */
+export const builtInSkillsFor = (
+  settings: Pick<AgentSettings, 'followUps'> | undefined
+) =>
+  BUILT_IN_SKILLS.filter(
+    ({ name }) => settings?.followUps !== false || name !== 'follow-ups'
+  );

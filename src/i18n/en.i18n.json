@@ -721,6 +721,10 @@
       "agentNotifyOnlyWhenNeeded": {
         "title": "Only when it needs me",
         "description": "No notification when an answer is ready. You still get one when the agent waits for your permission or cannot finish."
+      },
+      "agentFollowUps": {
+        "title": "Follow-ups",
+        "description": "Adds the /follow-ups skill: the agent lists the mentions of the last 7 days that you did not answer, with links, and writes replies on cards for you to send."
       }
     },
     "appearance": "Appearance",
@@ -1513,7 +1517,8 @@
       "dailyPriorities": "What waits for you today, and who asks",
       "incidentReview": "Timeline, cause and open items of the incident in this room",
       "weeklyUpdate": "Your work of the last seven days, as an update for your team",
-      "howIWork": "Learn how you work from your messages, and write it down"
+      "howIWork": "Learn how you work from your messages, and write it down",
+      "followUps": "Mentions of the last 7 days that you did not answer, with replies to send"
     },
     "brief": {
       "title": "Morning brief, {{date}}"

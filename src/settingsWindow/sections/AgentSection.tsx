@@ -107,6 +107,7 @@ export const AgentSection = () => {
   const queueWhileWorkingId = useId();
   const undoSendId = useId();
   const notificationChoiceId = useId();
+  const followUpsId = useId();
   const notifyOnlyWhenNeededId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
@@ -462,6 +463,15 @@ export const AgentSection = () => {
             }
           />
         )}
+        <ToggleField
+          id={followUpsId}
+          label={t('settings.options.agentFollowUps.title')}
+          description={t('settings.options.agentFollowUps.description')}
+          checked={settings.followUps ?? true}
+          onChange={(event) =>
+            change({ followUps: event.currentTarget.checked })
+          }
+        />
       </FieldGroup>
     </Box>
   );

@@ -555,6 +555,10 @@
       "agentNotifyOnlyWhenNeeded": {
         "title": "Só quando precisar de mim",
         "description": "Sem notificação quando uma resposta fica pronta. Você ainda recebe uma quando o agente espera sua permissão ou não consegue terminar."
+      },
+      "agentFollowUps": {
+        "title": "Pendências",
+        "description": "Adiciona a skill /follow-ups: o agente lista as menções dos últimos 7 dias que você não respondeu, com links, e escreve respostas em cartões para você enviar."
       }
     },
     "sections": {
@@ -1148,7 +1152,8 @@
       "dailyPriorities": "O que espera por você hoje e quem está pedindo",
       "incidentReview": "Linha do tempo, causa e pendências do incidente nesta sala",
       "weeklyUpdate": "O seu trabalho dos últimos sete dias, como um resumo para a equipe",
-      "howIWork": "Aprender como você trabalha com as suas mensagens e escrever isso"
+      "howIWork": "Aprender como você trabalha com as suas mensagens e escrever isso",
+      "followUps": "Menções dos últimos 7 dias que você não respondeu, com respostas para enviar"
     },
     "brief": {
       "title": "Resumo da manhã, {{date}}"

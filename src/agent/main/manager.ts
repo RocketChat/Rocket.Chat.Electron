@@ -36,6 +36,7 @@ import {
   DEFAULT_AGENT_SETTINGS,
   MAX_ABOUT_USER_LENGTH,
   PROVIDER_RUNTIME_MODES,
+  TYPED_ANSWER,
 } from '../common';
 import {
   ABOUT_USER_ROOMS_REF,
@@ -1087,9 +1088,10 @@ export const createAgentManager = ({
           return { outcome: { outcome: 'cancelled' as const } };
         }
         const { roomId: _roomId, person: _person, ...shown } = send ?? {};
+        // A form question names its tool call, so the view can show the question only once.
         const question = send
           ? { send: { ...shown, ...(room && { room }) } }
-          : {};
+          : { toolCallId: params.toolCall?.toolCallId };
         record(conversationId, {
           kind: 'permission',
           ref: `permission:${requestId}`,
@@ -1105,7 +1107,14 @@ export const createAgentManager = ({
         if (permissions.size === 0 && optionId !== null) {
           emit({ type: 'status', conversationId, status: 'working' });
         }
-        const chosen = options.find((option) => option.optionId === optionId);
+        // A typed answer counts only on a question that offers one.
+        const typed = optionId?.startsWith(`${TYPED_ANSWER}:`)
+          ? optionId.slice(TYPED_ANSWER.length + 1)
+          : undefined;
+        const chosen = options.find(
+          (option) =>
+            option.optionId === (typed === undefined ? optionId : TYPED_ANSWER)
+        );
         record(conversationId, {
           kind: 'permission',
           ref: `permission:${requestId}`,
@@ -1114,12 +1123,13 @@ export const createAgentManager = ({
             status: chosen?.kind ?? 'cancelled',
             // A question has several options of one kind; the id names the answer.
             ...(chosen && { chosen: chosen.optionId }),
+            ...(chosen && typed !== undefined && { answer: typed }),
             options,
             ...question,
           },
           mode: 'replace',
         });
-        return optionId
+        return optionId && chosen
           ? { outcome: { outcome: 'selected' as const, optionId } }
           : { outcome: { outcome: 'cancelled' as const } };
       },

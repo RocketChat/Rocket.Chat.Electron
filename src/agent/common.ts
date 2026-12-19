@@ -382,6 +382,9 @@ export type AgentEntry = {
   createdAt: number;
 };
 
+/** The option of an agent's question that takes a typed answer; the answer's id is `typed:<text>`. */
+export const TYPED_ANSWER = 'typed';
+
 export type AgentPermissionOption = {
   optionId: string;
   kind: 'allow_once' | 'allow_always' | 'reject_once' | 'reject_always';

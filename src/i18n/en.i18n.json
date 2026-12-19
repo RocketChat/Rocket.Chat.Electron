@@ -1658,6 +1658,11 @@
       "label": "Queued",
       "remove": "Remove from the queue",
       "add": "Send when the agent is done"
+    },
+    "question": {
+      "dismiss": "Dismiss",
+      "typed": "Or type your answer",
+      "answer": "Answer"
     }
   },
   "notifications": {

@@ -1668,6 +1668,11 @@
       "label": "In Warteschlange",
       "remove": "Aus der Warteschlange entfernen",
       "add": "Senden, wenn der Agent fertig ist"
+    },
+    "question": {
+      "dismiss": "Verwerfen",
+      "typed": "Oder eigene Antwort eingeben",
+      "answer": "Antworten"
     }
   },
   "notifications": {

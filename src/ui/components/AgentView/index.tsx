@@ -49,6 +49,7 @@ import { CanEditPromptContext } from './EditPromptAction';
 import { ListTabs } from './ListTabs';
 import { mentionText } from './MentionPopup';
 import { useOpenView } from './OpenView';
+import { QuestionCard } from './QuestionCard';
 import { RelatedConversations } from './RelatedConversations';
 import { ResizeHandle, useDragWidth } from './ResizeHandle';
 import { supportedRuntimeMode } from './RuntimeModeMenu';
@@ -75,7 +76,10 @@ import {
   applyEntryPatch,
   conversationTitle,
   formatTurnElapsed,
+  permissionRequestId,
   turnStartedAt,
+  waitingQuestionOf,
+  withoutDockedQuestion,
 } from './transcript';
 import { Hour12Context, useAccountUser } from './useAccountUser';
 import { useQueuedPrompts } from './useQueuedPrompts';
@@ -976,6 +980,13 @@ export const AgentView = ({
     }
   );
 
+  // The question that waits docks above the composer, so the transcript does not repeat it.
+  const waitingQuestion = useMemo(() => waitingQuestionOf(entries), [entries]);
+  const transcriptEntries = useMemo(
+    () => withoutDockedQuestion(entries, waitingQuestion),
+    [entries, waitingQuestion]
+  );
+
   const status = selectedId ? statuses[selectedId] : undefined;
   // The shared activity knows a turn that started before this view opened.
   const activity = selectedId ? agentActivity[selectedId]?.state : undefined;
@@ -1236,7 +1247,7 @@ export const AgentView = ({
                     <TranscriptLog
                       conversationId={selectedId}
                       workspaceUrl={workspaceUrl}
-                      entries={entries}
+                      entries={transcriptEntries}
                       agent={selected?.agent ?? shownProvider}
                       user={accountUser}
                       isWorking={isWorking}
@@ -1322,6 +1333,16 @@ export const AgentView = ({
                     {!statusLine.isError && <Throbber size='x8' inheritColor />}
                     {statusLine.text}
                   </Box>
+                )}
+                {waitingQuestion && (
+                  <QuestionCard
+                    key={waitingQuestion.ref}
+                    entry={waitingQuestion}
+                    isResponding={respondingRequests.has(
+                      permissionRequestId(waitingQuestion.ref) ?? ''
+                    )}
+                    onRespond={respondToPermission}
+                  />
                 )}
                 <Composer
                   text={text}

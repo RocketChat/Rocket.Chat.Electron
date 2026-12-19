@@ -5,6 +5,12 @@ import { askFormQuestions } from './questions';
 const titled = (...labels: string[]) =>
   labels.map((label) => ({ const: label, title: label }));
 
+const described = {
+  const: 'general',
+  title: 'general',
+  description: 'Everyone',
+};
+
 // The form that the Claude adapter makes from AskUserQuestion with two questions.
 const twoQuestions = {
   mode: 'form' as const,
@@ -62,7 +68,70 @@ describe('askFormQuestions', () => {
     expect(asked[0].options).toEqual([
       { optionId: 'choice:0', name: 'general', kind: 'allow_once' },
       { optionId: 'choice:1', name: 'random', kind: 'allow_once' },
+      { optionId: 'typed', name: 'Other', kind: 'allow_once' },
       { optionId: 'skip', name: 'Skip', kind: 'reject_once' },
+    ]);
+  });
+
+  it("carries an option's description to its card", async () => {
+    const { ask, asked } = answering('choice:0', 'skip');
+    const withDescription = {
+      ...twoQuestions,
+      requestedSchema: {
+        ...twoQuestions.requestedSchema,
+        properties: {
+          ...twoQuestions.requestedSchema.properties,
+          question_0: {
+            type: 'string' as const,
+            oneOf: [described, ...titled('random')],
+          },
+        },
+      },
+    };
+
+    await askFormQuestions(withDescription, ask, signal);
+
+    expect(asked[0].options[0]).toEqual({
+      optionId: 'choice:0',
+      name: 'general',
+      kind: 'allow_once',
+      _meta: { description: 'Everyone' },
+    });
+    expect(asked[0].options[1]).not.toHaveProperty('_meta');
+  });
+
+  it('returns a typed answer in the Other field of its question', async () => {
+    await expect(
+      askFormQuestions(
+        twoQuestions,
+        answering('typed:  the lobby ', 'skip').ask,
+        signal
+      )
+    ).resolves.toEqual({
+      action: 'accept',
+      content: { question_0_custom: 'the lobby' },
+    });
+  });
+
+  it('offers no typed answer to a question without an Other field', async () => {
+    const { ask, asked } = answering('typed:the lobby');
+    const noOther = {
+      ...twoQuestions,
+      requestedSchema: {
+        type: 'object' as const,
+        properties: {
+          question_0: twoQuestions.requestedSchema.properties.question_0,
+        },
+      },
+    };
+
+    await expect(askFormQuestions(noOther, ask, signal)).resolves.toEqual({
+      action: 'decline',
+    });
+    expect(asked[0].options.map(({ optionId }) => optionId)).toEqual([
+      'choice:0',
+      'choice:1',
+      'skip',
     ]);
   });
 

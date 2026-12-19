@@ -1296,6 +1296,11 @@
       "label": "Na fila",
       "remove": "Remover da fila",
       "add": "Enviar quando o agente terminar"
+    },
+    "question": {
+      "dismiss": "Dispensar",
+      "typed": "Ou digite sua resposta",
+      "answer": "Responder"
     }
   },
   "notifications": {

@@ -210,11 +210,47 @@ export type PermissionData = {
   chosen?: string;
   /** A question about a message that goes out as the user. */
   send?: { text?: string; code?: string; room?: string };
+  /** The tool call that asks a form question. */
+  toolCallId?: string;
+  /** The text the user typed as the answer to a question. */
+  answer?: string;
   options?: {
     optionId: string;
     kind: 'allow_once' | 'allow_always' | 'reject_once' | 'reject_always';
     name: string;
+    _meta?: { description?: string } | null;
   }[];
+};
+
+/** A question offers several answers of one kind, in the agent's order, and none is the default. */
+export const isQuestion = (data: PermissionData): boolean =>
+  (data.options ?? []).filter(({ kind }) => kind === 'allow_once').length > 1;
+
+/** The question that waits for the user's answer; it docks above the composer. */
+export const waitingQuestionOf = (
+  entries: AgentEntry[]
+): AgentEntry | undefined =>
+  entries.find(
+    ({ kind, data }) =>
+      kind === 'permission' &&
+      (data as PermissionData | undefined)?.status === 'waiting' &&
+      isQuestion(data as PermissionData)
+  );
+
+/** The transcript without the docked question and the progress line of its tool call, which repeats it. */
+export const withoutDockedQuestion = (
+  entries: AgentEntry[],
+  question: AgentEntry | undefined
+): AgentEntry[] => {
+  if (!question) return entries;
+  // A form question's tool call ID is the asking tool call's ID and the question's index.
+  const toolCallId = (question.data as PermissionData).toolCallId?.replace(
+    /:\d+$/,
+    ''
+  );
+  return entries.filter(
+    (entry) => entry !== question && entry.ref !== `tool:${toolCallId}`
+  );
 };
 
 const PERMISSION_REF_PREFIX = 'permission:';

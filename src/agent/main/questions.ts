@@ -5,9 +5,12 @@ import type {
   RequestPermissionResponse,
 } from '@agentclientprotocol/sdk/unstable';
 
-type Choice = { value: string; label: string };
+import { TYPED_ANSWER } from '../common';
+
+type Choice = { value: string; label: string; description?: string };
 
 const SKIP = 'skip';
+const TYPED_PREFIX = `${TYPED_ANSWER}:`;
 
 const choicesOf = (property: unknown): Choice[] => {
   const {
@@ -24,14 +27,15 @@ const choicesOf = (property: unknown): Choice[] => {
   // A multi-select lists its options in `items`; one click picks one of them.
   if (items) return choicesOf(items);
   const titled = (oneOf ?? anyOf) as
-    | { const?: unknown; title?: unknown }[]
+    | { const?: unknown; title?: unknown; description?: unknown }[]
     | undefined;
   if (Array.isArray(titled)) {
     return titled
       .filter(({ const: value }) => typeof value === 'string')
-      .map(({ const: value, title }) => ({
+      .map(({ const: value, title, description }) => ({
         value: value as string,
         label: typeof title === 'string' && title ? title : (value as string),
+        ...(typeof description === 'string' && description && { description }),
       }));
   }
   return Array.isArray(values)
@@ -43,8 +47,9 @@ const choicesOf = (property: unknown): Choice[] => {
 
 /**
  * Asks the questions of an agent's form, each on a card with one button per option, through
- * the permission cards of the transcript. A field without options stays empty: the user
- * types free text in the composer after the turn. Skip leaves a question unanswered.
+ * the permission cards of the transcript. A question whose form has a `<key>_custom` text
+ * field also takes a typed answer. Other fields without options stay empty. Skip leaves a
+ * question unanswered.
  */
 export const askFormQuestions = async (
   request: CreateElicitationRequest,
@@ -83,6 +88,11 @@ export const askFormQuestions = async (
   }
   const content: Record<string, string | string[]> = {};
   for (const [index, { key, property, choices }] of questions.entries()) {
+    // Claude Code pairs each question with this field, its "Other" box.
+    const typedKey = `${key}_custom`;
+    const takesTyped =
+      (properties[typedKey] as { type?: unknown } | undefined)?.type ===
+      'string';
     const title =
       questions.length === 1
         ? request.message
@@ -97,11 +107,21 @@ export const askFormQuestions = async (
           title,
         },
         options: [
-          ...choices.map(({ label }, choice) => ({
+          ...choices.map(({ label, description }, choice) => ({
             optionId: `choice:${choice}`,
             name: label,
             kind: 'allow_once' as const,
+            ...(description && { _meta: { description } }),
           })),
+          ...(takesTyped
+            ? [
+                {
+                  optionId: TYPED_ANSWER,
+                  name: 'Other',
+                  kind: 'allow_once' as const,
+                },
+              ]
+            : []),
           ...(required?.includes(key)
             ? []
             : [{ optionId: SKIP, name: 'Skip', kind: 'reject_once' as const }]),
@@ -110,8 +130,14 @@ export const askFormQuestions = async (
       signal
     );
     if (outcome.outcome === 'cancelled') return { action: 'cancel' };
+    const typed = outcome.optionId.startsWith(TYPED_PREFIX)
+      ? outcome.optionId.slice(TYPED_PREFIX.length).trim()
+      : '';
     const choice = choices[Number(outcome.optionId.replace('choice:', ''))];
-    if (outcome.optionId !== SKIP && choice) {
+    // A typed answer stands alone: Claude Code reads it as the answer when no option is picked.
+    if (takesTyped && typed) {
+      content[typedKey] = typed;
+    } else if (outcome.optionId !== SKIP && choice) {
       const isMultiSelect = (property as { type?: string }).type === 'array';
       content[key] = isMultiSelect ? [choice.value] : choice.value;
     }

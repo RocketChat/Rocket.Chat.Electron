@@ -314,7 +314,7 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
         }
         const id = ++nextQuestion;
         questions.set(id, (answer) => {
-          say('You chose ' + (answer.content?.question_0 ?? 'nothing'));
+          say('You chose ' + (answer.content?.question_0 ?? answer.content?.question_0_custom ?? 'nothing'));
           reply({ stopReason: 'end_turn' });
         });
         return send({ jsonrpc: '2.0', id, method: 'elicitation/create', params: {
@@ -770,8 +770,10 @@ describe('createAgentManager', () => {
               { optionId: 'choice:0', name: 'Alpha', kind: 'allow_once' },
               { optionId: 'choice:1', name: 'Beta', kind: 'allow_once' },
               { optionId: 'choice:2', name: 'Gamma', kind: 'allow_once' },
+              { optionId: 'typed', name: 'Other', kind: 'allow_once' },
               { optionId: 'skip', name: 'Skip', kind: 'reject_once' },
             ],
+            toolCallId: 'toolu_1:0',
           },
         });
         await manager.respondToPermission(id, requestId, 'choice:1');
@@ -785,6 +787,38 @@ describe('createAgentManager', () => {
       }
     }
   );
+
+  it('sends a typed answer to a question into the same turn', async () => {
+    const { store, manager } = setup();
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Questions',
+      agent: 'claude',
+    });
+
+    try {
+      const turn = manager.prompt(id, { text: 'pick-one' });
+      const requestId = await waitingRequest();
+      await manager.respondToPermission(id, requestId, 'typed:Delta');
+      await expect(turn).resolves.toBe('end_turn');
+      expect(
+        store
+          .listEntries(id)
+          .filter(({ kind }) => kind === 'agent')
+          .map(({ text }) => text)
+          .join('')
+      ).toBe('You chose Delta');
+      expect(
+        store.listEntries(id).find(({ kind }) => kind === 'permission')?.data
+      ).toMatchObject({
+        status: 'allow_once',
+        chosen: 'typed',
+        answer: 'Delta',
+      });
+    } finally {
+      await manager.closeAll();
+    }
+  });
 
   it('starts the session in the working folder', async () => {
     const { store, manager } = setup({

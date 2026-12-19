@@ -3,7 +3,11 @@ import { useTranslation } from 'react-i18next';
 
 import type { AgentEntry } from '../../../agent/common';
 import type { PermissionData } from './transcript';
-import { permissionRequestId, sortPermissionOptions } from './transcript';
+import {
+  isQuestion as isQuestionData,
+  permissionRequestId,
+  sortPermissionOptions,
+} from './transcript';
 
 type PermissionRowProps = {
   entry: AgentEntry;
@@ -24,9 +28,7 @@ export const PermissionRow = ({
   const chosen =
     data.options?.find(({ optionId }) => optionId === data.chosen) ??
     data.options?.find(({ kind }) => kind === data.status);
-  // A question offers several answers of one kind, in the agent's order, and none is the default.
-  const isQuestion =
-    (data.options ?? []).filter(({ kind }) => kind === 'allow_once').length > 1;
+  const isQuestion = isQuestionData(data);
   // A send as the user shows its message: agents title these questions vaguely.
   const sendTitle = data.send?.text
     ? t(data.send.room ? 'agent.permission.sendTo' : 'agent.permission.send', {
@@ -92,7 +94,9 @@ export const PermissionRow = ({
       ) : (
         <Box fontScale='c1' color='hint'>
           {chosen
-            ? t('agent.permission.answered', { option: chosen.name })
+            ? t('agent.permission.answered', {
+                option: data.answer ?? chosen.name,
+              })
             : t('agent.permission.cancelled')}
         </Box>
       )}

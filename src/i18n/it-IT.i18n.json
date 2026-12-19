@@ -1,4 +1,9 @@
 {
+  "downloads": {
+    "item": {
+      "retryFailed": "Apri il messaggio originale e scarica di nuovo il file."
+    }
+  },
   "documentViewer": {
     "title": {
       "pdf": "Visualizzatore PDF",
@@ -15,7 +20,8 @@
       },
       "transparentWindow": {
         "title": "Effetto finestra trasparente",
-        "description": "Abilita l'effetto nativo di vibrazione/trasparenza per la finestra. Richiede il riavvio per applicare."
+        "description": "Mostra il materiale vibrancy di macOS, così il desktop è visibile attraverso la finestra dell'app. Questo effetto usa più potenza della GPU, anche quando l'app è inattiva.",
+        "hint": "Rocket.Chat chiede di riavviarsi quando modifichi questa impostazione."
       },
       "themeAppearance": {
         "title": "Tema",
@@ -32,6 +38,20 @@
       "menuBarUnreadCount": {
         "title": "Numero di non letti nella barra dei menu",
         "description": "Mostra il numero di menzioni non lette accanto all'icona della barra dei menu."
+      },
+      "pullRequestUpdates": {
+        "title": "Aggiornamenti dalle pull request",
+        "description": "Aggiorna questa app alla build di una pull request di Desktop e passa tra pull request e release senza installare a mano. Un cambio può installare una versione precedente, e una versione precedente può non riuscire a leggere i dati di una più recente. Usalo solo per testare le pull request.",
+        "unavailable": "Non disponibile: questa app non può aggiornarsi da sola, oppure un amministratore ne gestisce gli aggiornamenti.",
+        "placeholder": "Numero della pull request, ad esempio 3700",
+        "add": "Aggiungi",
+        "reading": "Lettura della pull request…",
+        "noBuild": "Ancora nessuna build per questa piattaforma.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, creata il {{- date}}",
+        "switch": "Passa a questa build",
+        "current": "Canale di aggiornamento attuale",
+        "remove": "Rimuovi dall'elenco"
       },
       "uiPreview": {
         "title": "Carica una build dell'interfaccia web",
@@ -60,11 +80,20 @@
           "merged": "Unita",
           "closed": "Chiusa"
         }
+      },
+      "hardwareAcceleration": {
+        "title": "Accelerazione hardware",
+        "description": "Usa il processore grafico (GPU) per disegnare l'app. Lo scorrimento e le animazioni sono più fluidi e la CPU lavora meno. Disattivala se noti errori grafici, finestre vuote o arresti anomali.",
+        "hint": "Rocket.Chat si riavvia quando modifichi questa impostazione."
       }
     },
     "sections": {
-      "uiPreview": "Anteprima dell'interfaccia web"
-    }
+      "experimental": "Sperimentale",
+      "uiPreview": "Anteprima dell'interfaccia web",
+      "performance": "Prestazioni"
+    },
+    "performanceDescription": "Queste impostazioni modificano il modo in cui Rocket.Chat disegna le sue finestre e quanta CPU, GPU e batteria utilizza.",
+    "overriddenByAdministrator": "Questa impostazione è gestita dall'amministratore."
   },
   "tabBar": {
     "workspaces": "Aree di lavoro",
@@ -104,7 +133,12 @@
       "failed": "Non riuscito",
       "dismiss": "Chiudi"
     },
-    "uiPreview": "Anteprima dell'interfaccia: {{- label}}"
+    "uiPreview": "Anteprima dell'interfaccia: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Reimposta"
+    }
   },
   "serverInfo": {
     "title": "Informazioni sul Server",
@@ -187,6 +221,11 @@
       "title": "Host non valido",
       "message": "Non è stato possibile convalidare l'host \"{{- host}}\", quindi non è stato aggiunto.",
       "unreachableMessage": "Non è stato possibile convalidare l'host \"{{- host}}\". Il workspace è ancora nel tuo elenco."
+    },
+    "about": {
+      "updateChannel": {
+        "pullRequest": "Pull request #{{pr}}"
+      }
     },
     "uiOverride": {
       "title": "Carica anteprima dell'interfaccia",

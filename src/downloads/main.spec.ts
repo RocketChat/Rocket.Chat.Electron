@@ -504,6 +504,7 @@ describe('downloads/main', () => {
         url: 'https://server.local/file-upload/file.pdf',
         serverUrl,
         fileName: 'file.pdf',
+        state: 'cancelled',
       };
       const electronWebContents = jest.requireMock('electron').webContents;
       const retry = (itemId: unknown) =>
@@ -512,49 +513,90 @@ describe('downloads/main', () => {
             ([channel]) => (channel as string) === 'downloads/retry'
           )?.[1] as any
         )({} as any, itemId);
-      const setState = (webContentsId?: number) =>
+      const setState = (
+        webContentsId?: number,
+        overrides: Partial<typeof download> = {}
+      ) =>
         mockSelect.mockImplementation((selector: any) =>
           selector({
-            downloads: { 1: download },
+            downloads: { 1: { ...download, ...overrides } },
             servers: [{ url: serverUrl, webContentsId }],
           })
         );
 
       afterEach(() => {
         delete electronWebContents.fromId;
+        mockSelect.mockReset();
       });
 
-      it('restarts the download in the server webContents', async () => {
-        const downloadURL = jest.fn();
-        electronWebContents.fromId = jest.fn(() => ({ downloadURL }));
-        setState(7);
+      it.each(['cancelled', 'interrupted'])(
+        'restarts a %s download in the server webContents',
+        async (state) => {
+          const downloadURL = jest.fn();
+          electronWebContents.fromId = jest.fn(() => ({
+            downloadURL,
+            isDestroyed: () => false,
+          }));
+          setState(7, { state });
 
-        await retry(1);
+          await expect(retry(1)).resolves.toBeUndefined();
 
-        expect(electronWebContents.fromId).toHaveBeenCalledWith(7);
-        expect(mockDispatch).toHaveBeenCalledWith({
-          type: DOWNLOAD_REMOVED,
-          payload: 1,
-        });
-        expect(downloadURL).toHaveBeenCalledWith(download.url);
-      });
+          expect(electronWebContents.fromId).toHaveBeenCalledWith(7);
+          expect(mockDispatch).toHaveBeenCalledWith({
+            type: DOWNLOAD_REMOVED,
+            payload: 1,
+          });
+          expect(downloadURL).toHaveBeenCalledWith(download.url);
+        }
+      );
 
-      it('keeps the entry when the server has no webContents', async () => {
+      it.each(['progressing', 'paused', 'completed', 'expired'])(
+        'ignores a %s download',
+        async (state) => {
+          const downloadURL = jest.fn();
+          electronWebContents.fromId = jest.fn(() => ({
+            downloadURL,
+            isDestroyed: () => false,
+          }));
+          setState(7, { state });
+
+          await expect(retry(1)).resolves.toBeUndefined();
+
+          expect(mockDispatch).not.toHaveBeenCalled();
+          expect(downloadURL).not.toHaveBeenCalled();
+        }
+      );
+
+      it('keeps the entry and returns unavailable when the server has no webContents', async () => {
         electronWebContents.fromId = jest.fn(() => undefined);
         setState(undefined);
 
-        await retry(1);
+        await expect(retry(1)).resolves.toBe('unavailable');
 
         expect(mockDispatch).not.toHaveBeenCalled();
       });
 
-      it('keeps the entry when the webContents is gone', async () => {
+      it('keeps the entry and returns unavailable when the webContents is gone', async () => {
         electronWebContents.fromId = jest.fn(() => undefined);
         setState(7);
 
-        await retry(1);
+        await expect(retry(1)).resolves.toBe('unavailable');
 
         expect(mockDispatch).not.toHaveBeenCalled();
+      });
+
+      it('keeps the entry and returns unavailable when the webContents is destroyed', async () => {
+        const downloadURL = jest.fn();
+        electronWebContents.fromId = jest.fn(() => ({
+          downloadURL,
+          isDestroyed: () => true,
+        }));
+        setState(7);
+
+        await expect(retry(1)).resolves.toBe('unavailable');
+
+        expect(mockDispatch).not.toHaveBeenCalled();
+        expect(downloadURL).not.toHaveBeenCalled();
       });
 
       it('ignores an unknown item', async () => {

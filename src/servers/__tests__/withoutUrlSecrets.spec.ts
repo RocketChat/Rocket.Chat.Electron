@@ -1,4 +1,7 @@
-import { withoutUrlSecrets } from '../withoutUrlSecrets';
+import {
+  withoutUrlSecrets,
+  withoutUrlSecretsInText,
+} from '../withoutUrlSecrets';
 
 describe('withoutUrlSecrets', () => {
   it('removes the query string, the fragment and the credentials', () => {
@@ -27,5 +30,27 @@ describe('withoutUrlSecrets', () => {
     expect(withoutUrlSecrets('//user:secret@[bad/path?x=1')).toBe(
       '//[bad/path'
     );
+  });
+});
+
+describe('withoutUrlSecretsInText', () => {
+  it('cuts each URL in a loadURL error message to its origin and path', () => {
+    expect(
+      withoutUrlSecretsInText(
+        "ERR_ABORTED (-3) loading 'https://user:secret@chat.example.com/home?resumeToken=SECRET123#frag'"
+      )
+    ).toBe("ERR_ABORTED (-3) loading 'https://chat.example.com/home'");
+  });
+
+  it('keeps text that has no URL', () => {
+    expect(withoutUrlSecretsInText('ERR_ABORTED (-3)')).toBe(
+      'ERR_ABORTED (-3)'
+    );
+  });
+
+  it('does not throw on an unparsable URL in the text', () => {
+    expect(
+      withoutUrlSecretsInText("loading 'https://[bad?token=SECRET123'")
+    ).toBe("loading 'https://[bad'");
   });
 });

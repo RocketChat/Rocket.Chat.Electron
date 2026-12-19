@@ -796,6 +796,48 @@ describe('navigation/main.ts', () => {
       expect(callback).toHaveBeenCalledWith();
     });
 
+    it('does not send server credentials to a server on a different port', async () => {
+      const event = { preventDefault: jest.fn() };
+      const callback = jest.fn();
+      setNavigationState({
+        servers: [{ url: 'https://login-user:login-pass@server.local' }],
+      });
+      await setup();
+      const loginListener = getListener('login');
+
+      await loginListener(
+        event as never,
+        {} as never,
+        { url: 'https://server.local:8443/path' } as never,
+        {} as never,
+        callback
+      );
+
+      expect(callback).toHaveBeenCalledWith();
+    });
+
+    it('does not send server credentials to a proxy challenge on the same origin', async () => {
+      const event = { preventDefault: jest.fn() };
+      const callback = jest.fn();
+      setNavigationState({
+        servers: [{ url: 'https://login-user:login-pass@server.local' }],
+      });
+      await setup();
+      const loginListener = getListener('login');
+
+      await loginListener(
+        event as never,
+        {} as never,
+        { url: 'https://server.local/path' } as never,
+        { isProxy: true } as never,
+        callback
+      );
+
+      expect(event.preventDefault).toHaveBeenCalled();
+      expect(callback).toHaveBeenCalledTimes(1);
+      expect(callback).toHaveBeenCalledWith();
+    });
+
     it('falls back to unauthenticated login callback when host does not match', async () => {
       const event = { preventDefault: jest.fn() };
       const callback = jest.fn();

@@ -60,3 +60,26 @@ commit, the checks that prove it, and the known limits.
     other agent window shows Send during the 5 seconds.
   - A send that the agent makes by itself (the "Let the agent send messages"
     switch) has no Undo.
+
+## Choose agent notifications
+
+- **Switch**: "Choose agent notifications" (`notificationChoice` in
+  `AgentSettings`). It shows the choice "Only when it needs me"
+  (`notifyOnlyWhenNeeded`, off by default).
+- **What the user sees**: the app already tells the user, with a desktop
+  notification, when a turn has its answer ("Answer ready"), waits for a
+  permission or cannot finish, while the user does not look at that
+  conversation in a focused window. A click opens the agent panel on that
+  conversation. With "Only when it needs me" on, "Answer ready" does not
+  come. The permission and failure notifications still come.
+- **How to try it**: in Settings > Agent > Experimental features, turn on
+  "Only when it needs me". Send a short prompt and move to another app
+  before the answer ends: no notification comes. Ask for a tool that needs
+  your permission: "The agent needs your permission" comes.
+- **Commits**: `feat(agent): let the user mute the answer-ready notification`.
+- **Checks**: `src/agent/main/activity.main.spec.ts` (`wantsTurnNotice`):
+  all three notices with no choice, no "answered" notice with "Only when it
+  needs me", and all three again when the switch is off.
+- **Known limits**:
+  - The choice applies to all conversations.
+  - It has no sound setting and no "Never" option.

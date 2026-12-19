@@ -1,4 +1,4 @@
-import type { AgentActivity, AgentStatus } from '../common';
+import type { AgentActivity, AgentSettings, AgentStatus } from '../common';
 
 const RUNNING = new Set<AgentStatus>(['starting', 'working']);
 
@@ -48,6 +48,18 @@ export const turnNotice = (
   if (RUNNING.has(status) || !endsTurn(previous, status)) return null;
   return status === 'ready' ? 'answered' : 'failed';
 };
+
+/** Whether the user wants a notice: "Only when it needs me" keeps a plain answer quiet. */
+export const wantsTurnNotice = (
+  notice: AgentTurnNotice,
+  {
+    notificationChoice,
+    notifyOnlyWhenNeeded,
+  }: Pick<AgentSettings, 'notificationChoice' | 'notifyOnlyWhenNeeded'>
+) =>
+  notice !== 'answered' ||
+  notificationChoice === false ||
+  !notifyOnlyWhenNeeded;
 
 /**
  * Follows a status change of one conversation: a running turn marks it working, a

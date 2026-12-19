@@ -53,6 +53,7 @@ import {
   nextAgentActivity,
   turnNotice,
   unreadOnly,
+  wantsTurnNotice,
   withOwnMarks,
   withoutConversation,
 } from './activity';
@@ -363,7 +364,11 @@ const notifyTurn = (
   workspaceUrl: string,
   notice: AgentTurnNotice
 ) => {
-  if (!Notification.isSupported() || isShownInFocusedWindow(conversationId)) {
+  if (
+    !Notification.isSupported() ||
+    !wantsTurnNotice(notice, agentSettings()) ||
+    isShownInFocusedWindow(conversationId)
+  ) {
     return;
   }
   dropNotification(conversationId);

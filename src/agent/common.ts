@@ -116,6 +116,10 @@ export type AgentSettings = {
   queueWhileWorking?: boolean;
   /** Experiment: Send on a proposal card waits 5 s behind an Undo control; on when absent. */
   undoSend?: boolean;
+  /** Experiment: the "Only when it needs me" choice for turn notifications; on when absent. */
+  notificationChoice?: boolean;
+  /** With `notificationChoice`: no notification for a plain answer, only for a permission request or a failure. */
+  notifyOnlyWhenNeeded?: boolean;
 };
 
 /**

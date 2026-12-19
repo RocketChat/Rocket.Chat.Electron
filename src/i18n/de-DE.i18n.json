@@ -721,6 +721,14 @@
       "agentUndoSend": {
         "title": "Senden rückgängig machen",
         "description": "Nachdem Sie bei einer Nachricht des Agenten auf Senden klicken, können Sie es 5 Sekunden lang rückgängig machen. Danach wird die Nachricht gesendet."
+      },
+      "agentNotificationChoice": {
+        "title": "Agent-Benachrichtigungen auswählen",
+        "description": "Fügt die Auswahl unten hinzu. Ohne sie meldet die App jede Antwort, jede Berechtigungsanfrage und jeden Fehler, während Sie woanders hinsehen."
+      },
+      "agentNotifyOnlyWhenNeeded": {
+        "title": "Nur wenn er mich braucht",
+        "description": "Keine Benachrichtigung, wenn eine Antwort fertig ist. Sie erhalten weiterhin eine, wenn der Agent auf Ihre Berechtigung wartet oder nicht fertig wird."
       }
     },
     "appearance": "Darstellung",

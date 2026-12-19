@@ -713,6 +713,14 @@
       "agentUndoSend": {
         "title": "Undo send",
         "description": "After you click Send on a message that the agent wrote, you have 5 seconds to undo it. Then the message goes out."
+      },
+      "agentNotificationChoice": {
+        "title": "Choose agent notifications",
+        "description": "Adds the choice below. Without it, the app tells you about each answer, permission request and failure while you look elsewhere."
+      },
+      "agentNotifyOnlyWhenNeeded": {
+        "title": "Only when it needs me",
+        "description": "No notification when an answer is ready. You still get one when the agent waits for your permission or cannot finish."
       }
     },
     "appearance": "Appearance",

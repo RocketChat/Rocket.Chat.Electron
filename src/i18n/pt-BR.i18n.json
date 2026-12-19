@@ -547,6 +547,14 @@
       "agentUndoSend": {
         "title": "Desfazer envio",
         "description": "Depois que você clica em Enviar em uma mensagem que o agente escreveu, você tem 5 segundos para desfazer. Depois a mensagem é enviada."
+      },
+      "agentNotificationChoice": {
+        "title": "Escolher as notificações do agente",
+        "description": "Adiciona a opção abaixo. Sem ela, o app avisa sobre cada resposta, pedido de permissão e falha enquanto você olha outra coisa."
+      },
+      "agentNotifyOnlyWhenNeeded": {
+        "title": "Só quando precisar de mim",
+        "description": "Sem notificação quando uma resposta fica pronta. Você ainda recebe uma quando o agente espera sua permissão ou não consegue terminar."
       }
     },
     "sections": {

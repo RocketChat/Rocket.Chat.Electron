@@ -106,6 +106,8 @@ export const AgentSection = () => {
   const suggestRepliesId = useId();
   const queueWhileWorkingId = useId();
   const undoSendId = useId();
+  const notificationChoiceId = useId();
+  const notifyOnlyWhenNeededId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
   const actionGroupsId = useId();
@@ -436,6 +438,30 @@ export const AgentSection = () => {
             change({ undoSend: event.currentTarget.checked })
           }
         />
+        <ToggleField
+          id={notificationChoiceId}
+          label={t('settings.options.agentNotificationChoice.title')}
+          description={t(
+            'settings.options.agentNotificationChoice.description'
+          )}
+          checked={settings.notificationChoice ?? true}
+          onChange={(event) =>
+            change({ notificationChoice: event.currentTarget.checked })
+          }
+        />
+        {(settings.notificationChoice ?? true) && (
+          <ToggleField
+            id={notifyOnlyWhenNeededId}
+            label={t('settings.options.agentNotifyOnlyWhenNeeded.title')}
+            description={t(
+              'settings.options.agentNotifyOnlyWhenNeeded.description'
+            )}
+            checked={settings.notifyOnlyWhenNeeded ?? false}
+            onChange={(event) =>
+              change({ notifyOnlyWhenNeeded: event.currentTarget.checked })
+            }
+          />
+        )}
       </FieldGroup>
     </Box>
   );

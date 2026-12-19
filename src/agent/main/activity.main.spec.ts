@@ -3,6 +3,7 @@ import {
   nextAgentActivity,
   turnNotice,
   unreadOnly,
+  wantsTurnNotice,
   withOwnMarks,
   withoutConversation,
 } from './activity';
@@ -156,5 +157,28 @@ describe('withOwnMarks', () => {
     expect(withOwnMarks(activity, OTHER, new Set(['elsewhere']))).toBe(
       activity
     );
+  });
+});
+
+describe('wantsTurnNotice', () => {
+  const notices = ['answered', 'waiting', 'failed'] as const;
+  const wanted = (settings: Parameters<typeof wantsTurnNotice>[1]) =>
+    notices.filter((notice) => wantsTurnNotice(notice, settings));
+
+  it('tells about every notice when the user did not choose', () => {
+    expect(wanted({})).toEqual(['answered', 'waiting', 'failed']);
+  });
+
+  it('keeps a plain answer quiet with "Only when it needs me"', () => {
+    expect(wanted({ notifyOnlyWhenNeeded: true })).toEqual([
+      'waiting',
+      'failed',
+    ]);
+  });
+
+  it('ignores the choice when its switch is off', () => {
+    expect(
+      wanted({ notificationChoice: false, notifyOnlyWhenNeeded: true })
+    ).toEqual(['answered', 'waiting', 'failed']);
   });
 });

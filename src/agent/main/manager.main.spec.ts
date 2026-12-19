@@ -689,6 +689,46 @@ describe('createAgentManager', () => {
     }
   );
 
+  it('ends the turn and closes the card when the agent dies at a permission card', async () => {
+    const { store, manager } = setup(DEFAULT_AGENT_SETTINGS);
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Dead agent',
+      agent: 'claude',
+    });
+    try {
+      const turn = manager.prompt(id, {
+        text: 'ask:Bash [rocketchat_desktop: x]',
+      });
+      turn.catch(() => undefined);
+      await waitingRequest();
+      const [{ pid }] = requests();
+      process.kill(pid, 'SIGKILL');
+
+      const settled = await Promise.race([
+        turn.then(
+          () => 'settled',
+          () => 'settled'
+        ),
+        new Promise((resolve) => setTimeout(() => resolve('open'), 2000)),
+      ]);
+      expect(settled).toBe('settled');
+      expect(
+        store.listEntries(id).find(({ kind }) => kind === 'permission')?.data
+      ).toMatchObject({ status: 'cancelled' });
+      expect(statusesOf(id).pop()).toBe('error');
+      expect(
+        store.listEntries(id).filter(({ kind }) => kind === 'error')
+      ).toMatchObject([{ text: 'The agent stopped.' }]);
+      // The user can send again: a new agent answers.
+      await expect(manager.prompt(id, { text: 'Hello' })).resolves.toBe(
+        'end_turn'
+      );
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
   it.each([undefined, false])(
     'shows a question with options on a card and answers it in the same turn, unless the switch is off (%s)',
     async (askQuestions) => {

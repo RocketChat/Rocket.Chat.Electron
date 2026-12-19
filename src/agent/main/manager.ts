@@ -1250,6 +1250,13 @@ export const createAgentManager = ({
       let foldersShown = false;
       // A Stop can come before the prompt goes out, when the agent has no turn to stop yet.
       let stopRequested = false;
+      // A dead agent never answers its open turn.
+      let turnOpen = false;
+      let endTurn: (error: Error) => void = () => undefined;
+      const died = new Promise<never>((_, reject) => {
+        endTurn = reject;
+      });
+      died.catch(() => undefined);
       const state: Running = {
         provider,
         applyRuntimeMode,
@@ -1312,6 +1319,7 @@ export const createAgentManager = ({
             }
           };
           emit({ type: 'status', conversationId, status: 'working' });
+          turnOpen = true;
           try {
             // The first message carries the instructions, so a command waits for the next one.
             const command =
@@ -1323,19 +1331,22 @@ export const createAgentManager = ({
             let stopReason: string = 'cancelled';
             const ask = async (retry: boolean) => {
               workspaceGate.startTurn();
-              stopReason = await agent.prompt(
-                activeSessionId,
-                buildPrompt(input, {
-                  workspaceUrl: conversation.workspaceUrl,
-                  userId,
-                  user,
-                  aboutUser: getSettings().aboutUser,
-                  firstTurn: state.firstTurn,
-                  codeFolders: foldersShown ? [] : codeFolders,
-                  retry,
-                  command,
-                })
-              );
+              stopReason = await Promise.race([
+                agent.prompt(
+                  activeSessionId,
+                  buildPrompt(input, {
+                    workspaceUrl: conversation.workspaceUrl,
+                    userId,
+                    user,
+                    aboutUser: getSettings().aboutUser,
+                    firstTurn: state.firstTurn,
+                    codeFolders: foldersShown ? [] : codeFolders,
+                    retry,
+                    command,
+                  })
+                ),
+                died,
+              ]);
               state.firstTurn = false;
               // A command goes out alone, so the folders wait for the next message.
               foldersShown ||= !command;
@@ -1401,6 +1412,7 @@ export const createAgentManager = ({
             }
             throw error;
           } finally {
+            turnOpen = false;
             onUpdate = () => undefined;
             stopTurn = close;
             if (workspaceDown) close();
@@ -1421,10 +1433,22 @@ export const createAgentManager = ({
         void gate.close();
         // The workspace row already says why this session ended.
         if (workspaceDown) return;
+        // A turn that the agent leaves open ends with an error row, so the user can send again.
+        const cutTurn = !closing && turnOpen;
+        if (cutTurn) {
+          const error = new Error(
+            stderrTail.trim().split('\n').pop() ||
+              (code === null
+                ? 'The agent stopped.'
+                : `The agent stopped (exit code ${code}).`)
+          );
+          fail(error);
+          endTurn(error);
+        }
         const current = isCurrent();
         if (current) running.delete(conversationId);
         // A newer session of this conversation reports its own status.
-        if (!current && running.has(conversationId)) return;
+        if (cutTurn || (!current && running.has(conversationId))) return;
         emit({
           type: 'status',
           conversationId,

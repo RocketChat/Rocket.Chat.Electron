@@ -770,11 +770,15 @@
         "result": {
           "running": "Läuft",
           "answered": "Beantwortet",
-          "failed": "Fehlgeschlagen"
+          "failed": "Fehlgeschlagen",
+          "urgent": "Dringend, du wurdest benachrichtigt",
+          "quiet": "Nichts Dringendes, keine Benachrichtigung"
         },
         "openConversation": "Unterhaltung öffnen",
         "schedule": "Aufgabe planen",
-        "cancel": "Abbrechen"
+        "cancel": "Abbrechen",
+        "onlyUrgent": "Check-in: meine ungelesenen Erwähnungen lesen und mich nur bei etwas Dringendem benachrichtigen",
+        "checkIn": "Check-in: benachrichtigt nur bei etwas Dringendem"
       },
       "agentKeepAwake": {
         "title": "Computer wach halten",
@@ -1669,7 +1673,8 @@
     "notification": {
       "answered": "Antwort bereit",
       "waiting": "Der Agent braucht deine Erlaubnis",
-      "failed": "Der Agent konnte nicht fertig werden"
+      "failed": "Der Agent konnte nicht fertig werden",
+      "urgent": "Ein Check-in hat etwas Dringendes gefunden"
     },
     "model": {
       "title": "Modell",

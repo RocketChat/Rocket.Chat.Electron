@@ -1,6 +1,7 @@
-import { app, safeStorage, webContents } from 'electron';
+import { app, Notification, safeStorage, webContents } from 'electron';
 
 import { handle } from '../../ipc/main';
+import { loggers } from '../../logging/scopes';
 import { dispatch, select, watch } from '../../store';
 import {
   AGENT_ACTIVITY_CHANGED,
@@ -928,6 +929,91 @@ describe('agent credentials', () => {
       >('agent/list-conversations')(null, WORKSPACE_URL);
 
       expect(listed.scheduledTaskId).toBe(mark);
+    });
+
+    describe('check-ins', () => {
+      const checkIn = { ...task, onlyUrgent: true };
+      const ownConversation = mockStore.getConversation.getMockImplementation();
+      const oneEntry = mockStore.listEntries.getMockImplementation();
+      const shown: string[] = [];
+      const answerWith = async (text: string, settings: object = {}) => {
+        withSettings({ scheduledTaskList: [checkIn], ...settings });
+        mockStore.getConversation.mockImplementation((id: string) => ({
+          id,
+          workspaceUrl: 'https://example.org/chat',
+          userId: 'U',
+          scheduledTaskId: 't1',
+        }));
+        mockStore.listEntries.mockReturnValue([
+          { kind: 'agent', text: 'Looking.' },
+          { kind: 'tool', text: 'search' },
+          { kind: 'agent', text },
+        ]);
+        mockEmit({ type: 'status', conversationId: 'k1', status: 'working' });
+        mockEmit({ type: 'status', conversationId: 'k1', status: 'ready' });
+      };
+
+      beforeEach(() => {
+        shown.length = 0;
+        jest.mocked(loggers.ui.info).mockClear();
+        Object.assign(Notification, { isSupported: () => true });
+        jest.mocked(Notification).mockImplementation(
+          (options) =>
+            ({
+              on: jest.fn(),
+              close: jest.fn(),
+              show: () => shown.push(options?.title ?? ''),
+            }) as never
+        );
+      });
+
+      afterEach(() => {
+        mockStore.getConversation.mockImplementation(ownConversation!);
+        mockStore.listEntries.mockImplementation(oneEntry!);
+      });
+
+      it('Run now asks the agent, read-only, to check the unread mentions and mark what is urgent', async () => {
+        withSettings({ scheduledTaskList: [checkIn] });
+
+        await handlerOf<(event: unknown, id: string) => Promise<boolean>>(
+          'agent/run-scheduled-task'
+        )(null, 't1');
+
+        const [[, input, options]] = mockManager.prompt.mock
+          .calls as unknown as [string, any, object][];
+        expect(input.text).toBe('Summarize #general');
+        expect(input.added.text).toMatch(/unread mentions[\s\S]*URGENT: yes/);
+        expect(options).toEqual({ unattended: true });
+      });
+
+      it('notifies an urgent answer', async () => {
+        await answerWith('Bob needs the build now.\nURGENT: yes');
+
+        expect(shown).toEqual(['agent.notification.urgent']);
+      });
+
+      it('keeps a non-urgent answer silent, with a line in the log and its run', async () => {
+        await answerWith('Nothing needs you.\nURGENT: no');
+
+        expect(shown).toEqual([]);
+        expect(loggers.ui.info).toHaveBeenCalledWith(
+          'A check-in found nothing urgent; no notification.'
+        );
+        await expect(
+          handlerOf<() => Promise<Record<string, { result: string }>>>(
+            'agent/scheduled-task-runs'
+          )()
+        ).resolves.toMatchObject({ t1: { result: 'quiet' } });
+      });
+
+      it.each([
+        ['a task with the check-in off', { scheduledTaskList: [task] }],
+        ['the scheduled tasks switch off', { scheduledTasks: false }],
+      ])('notifies every answer for %s, as before', async (_, settings) => {
+        await answerWith('Nothing needs you.\nURGENT: no', settings);
+
+        expect(shown).toEqual(['agent.notification.answered']);
+      });
     });
 
     it('starts a task that is due inside the quiet hours when they end', async () => {

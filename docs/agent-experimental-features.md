@@ -278,8 +278,19 @@ commit, the checks that prove it, and the known limits.
   the turn notification shows when the answer ends. A conversation that a task
   started shows a clock mark in the list and in its header. With the switch
   off, the list, the last runs and the marks do not show.
+- **Check-ins**: the form has a box "Check-in: read my unread mentions and
+  notify me only when something is urgent" (`onlyUrgent` on the task, off by
+  default). A check-in adds a fixed step to its prompt: read the unread
+  mentions and direct messages, and end the answer with the line
+  `URGENT: yes` or `URGENT: no`. Only `URGENT: yes` gives a notification ("A
+  check-in found something urgent"). Any other answer gives no notification
+  and a line in the log, and the last run shows "Nothing urgent, no
+  notification" ("Urgent, you were notified" for an urgent one). A failure
+  still notifies. Its row shows "Check-in: notifies only when something is
+  urgent". With the box off, the task notifies each answer, as before.
 - **How to try it**: add a task with a short prompt and a time one or two
-  minutes ahead, on today. Wait for the conversation, or click Run now.
+  minutes ahead, on today. Wait for the conversation, or click Run now. For a
+  check-in, tick its box and click Run now.
 - **Commits**: `feat(agent): run the user's scheduled tasks at their time`.
 - **Checks**: `src/agent/main/brief.main.spec.ts` (`dueTasks`): a task is
   due once a day, on its days, at its time or later; not while it is paused,
@@ -295,6 +306,13 @@ commit, the checks that prove it, and the known limits.
   text, and the add form that stays closed until "Schedule a task" and
   closes on Cancel or after Add. `AgentSection.spec.tsx`: "Schedule a task"
   shows with the switch on and hides with it off. `ConversationRow.spec.tsx`: the clock mark.
+  Check-ins: `brief.main.spec.ts` (`isUrgentAnswer`) reads only the last
+  line; `index.main.spec.ts` ("check-ins"): Run now adds the check-in step to
+  an unattended (read-only) turn, an urgent answer notifies, a non-urgent
+  answer is silent with a log line and the run result `quiet`, and a task
+  with the box off or the switch off notifies as before.
+  `AgentScheduledTasks.spec.tsx`: the box adds `onlyUrgent`, and the row
+  shows the check-in line and the quiet result.
 - **Known limits**:
   - A task runs with the agent and the workspace of the morning brief: the
     default agent when it asks before it acts, and the first connected
@@ -302,7 +320,12 @@ commit, the checks that prove it, and the known limits.
   - Its agent only reads. What it proposes waits on a card for the user.
   - A task does not run while the computer sleeps or the app is closed. It
     runs at the next check that same day when the app opens later.
-  - A task cannot be edited; delete it and add it again.
+  - A task cannot be edited; delete it and add it again. This includes its
+    check-in box.
+  - A check-in runs on the days and at the time of a task, once a day. It
+    does not run every N hours.
+  - The agent decides what is urgent. An answer without the last line counts
+    as not urgent, so a check-in fails toward silence.
 
 ## Watches
 

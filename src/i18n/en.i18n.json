@@ -762,11 +762,15 @@
         "result": {
           "running": "Running",
           "answered": "Answered",
-          "failed": "Failed"
+          "failed": "Failed",
+          "urgent": "Urgent, you were notified",
+          "quiet": "Nothing urgent, no notification"
         },
         "openConversation": "Open conversation",
         "schedule": "Schedule a task",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "onlyUrgent": "Check-in: read my unread mentions and notify me only when something is urgent",
+        "checkIn": "Check-in: notifies only when something is urgent"
       },
       "agentKeepAwake": {
         "title": "Keep the computer awake",
@@ -1659,7 +1663,8 @@
     "notification": {
       "answered": "Answer ready",
       "waiting": "The agent needs your permission",
-      "failed": "The agent could not finish"
+      "failed": "The agent could not finish",
+      "urgent": "A check-in found something urgent"
     },
     "model": {
       "title": "Model",

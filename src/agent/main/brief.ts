@@ -9,6 +9,14 @@ import { AGENT_PROVIDERS, ASKS_BEFORE_TOOLS } from '../common';
 /** The skill that writes the brief; the user can replace it with their own of the same name. */
 export const BRIEF_PROMPT = '/daily-priorities';
 
+/** What a check-in adds to its task, so that its answer says on its last line whether the user must look now. */
+export const CHECK_IN_PROMPT =
+  'This is a check-in. Read my unread mentions and direct messages, and tell me in a few lines what needs me. Only read. End your answer with one last line: "URGENT: yes" when something needs me within the next hour, otherwise "URGENT: no".';
+
+/** Whether a check-in answer marks something urgent on its last line. */
+export const isUrgentAnswer = (text: string) =>
+  /^\W*urgent\W*yes\b/i.test(text.trim().split('\n').pop() ?? '');
+
 /**
  * Whether today's brief should start now: on a weekday, once a day, at its time or later when
  * the app was closed then. A time that had already passed when the user chose it waits a day.

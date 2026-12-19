@@ -1,5 +1,11 @@
 import { DEFAULT_AGENT_SETTINGS } from '../common';
-import { briefProvider, dueTasks, isBriefDue, unattendedHold } from './brief';
+import {
+  briefProvider,
+  dueTasks,
+  isBriefDue,
+  isUrgentAnswer,
+  unattendedHold,
+} from './brief';
 
 // 2026-12-14 is a Monday.
 const at = (day: number, time: string) => new Date(`2026-12-${day}T${time}:00`);
@@ -200,5 +206,17 @@ describe('unattendedHold', () => {
     expect(
       unattendedHold({ ...DEFAULT_AGENT_SETTINGS, ...settings }, now)
     ).toBe(hold);
+  });
+});
+
+describe('isUrgentAnswer', () => {
+  it.each([
+    ['Bob asks for the release notes.\nURGENT: yes', true],
+    ['Bob asks for the release notes.\n\n**URGENT: yes**\n', true],
+    ['Nothing new.\nURGENT: no', false],
+    ['URGENT: yes\nThe rest can wait.', false],
+    ['', false],
+  ])('%j is urgent: %s', (text, urgent) => {
+    expect(isUrgentAnswer(text)).toBe(urgent);
   });
 });

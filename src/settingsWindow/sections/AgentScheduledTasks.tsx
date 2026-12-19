@@ -72,6 +72,7 @@ export const AgentScheduledTasks = ({
   const [prompt, setPrompt] = useState('');
   const [time, setTime] = useState('09:00');
   const [days, setDays] = useState(WEEKDAYS);
+  const [onlyUrgent, setOnlyUrgent] = useState(false);
   const [runs, setRuns] = useState<Record<string, AgentScheduledTaskRun>>({});
   const [shownId, setShownId] = useState<string | null>(null);
   // The form stays closed so that the list reads first.
@@ -153,6 +154,11 @@ export const AgentScheduledTasks = ({
                     time: task.time,
                   })}
             </Box>
+            {task.onlyUrgent && (
+              <Box fontScale='c1' color='hint' withTruncatedText>
+                {t(`${key}.checkIn`)}
+              </Box>
+            )}
             {nextRunAt(task) && (
               <Box fontScale='c1' color='hint' withTruncatedText>
                 {t(`${key}.next`, { when: nextRunAt(task) })}
@@ -262,6 +268,19 @@ export const AgentScheduledTasks = ({
               }: ChangeEvent<HTMLInputElement>) => setPrompt(value)}
             />
           </Box>
+          <Box
+            is='label'
+            display='flex'
+            alignItems='center'
+            gap={4}
+            fontScale='c1'
+          >
+            <CheckBox
+              checked={onlyUrgent}
+              onChange={() => setOnlyUrgent(!onlyUrgent)}
+            />
+            {t(`${key}.onlyUrgent`)}
+          </Box>
           <Box display='flex' alignItems='center' gap={12} flexWrap='wrap'>
             <Box width={160} flexShrink={0}>
               <InputBox
@@ -308,9 +327,11 @@ export const AgentScheduledTasks = ({
                     days,
                     time,
                     since: Date.now(),
+                    ...(onlyUrgent && { onlyUrgent }),
                   },
                 ]);
                 setPrompt('');
+                setOnlyUrgent(false);
                 setFormOpen(false);
               }}
             >
@@ -321,6 +342,7 @@ export const AgentScheduledTasks = ({
               variant='secondary'
               onClick={() => {
                 setPrompt('');
+                setOnlyUrgent(false);
                 setFormOpen(false);
               }}
             >

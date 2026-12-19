@@ -96,13 +96,16 @@ export type AgentScheduledTask = {
   paused?: boolean;
   /** When the user added or resumed the task, so a time that already passed waits a day. */
   since: number;
+  /** A check-in: the agent reads the unread mentions, and the user hears only of an urgent answer. */
+  onlyUrgent?: boolean;
 };
 
 /** The last conversation that a scheduled task started, and how its answer ended. */
 export type AgentScheduledTaskRun = {
   conversationId: string;
   at: number;
-  result: 'running' | 'answered' | 'failed';
+  /** A check-in answer is `urgent` (notified) or `quiet` (no notification). */
+  result: 'running' | 'answered' | 'failed' | 'urgent' | 'quiet';
 };
 
 /** A room that the agent watches for the user: a new message that matches wakes it. */

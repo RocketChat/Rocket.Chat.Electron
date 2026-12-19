@@ -596,11 +596,15 @@
         "result": {
           "running": "Em execução",
           "answered": "Respondida",
-          "failed": "Falhou"
+          "failed": "Falhou",
+          "urgent": "Urgente, você foi notificado",
+          "quiet": "Nada urgente, sem notificação"
         },
         "openConversation": "Abrir conversa",
         "schedule": "Agendar uma tarefa",
-        "cancel": "Cancelar"
+        "cancel": "Cancelar",
+        "onlyUrgent": "Check-in: ler minhas menções não lidas e me notificar só quando algo for urgente",
+        "checkIn": "Check-in: notifica só quando algo é urgente"
       },
       "agentKeepAwake": {
         "title": "Manter o computador acordado",
@@ -1295,7 +1299,8 @@
     "notification": {
       "answered": "Resposta pronta",
       "waiting": "O agente precisa da sua permissão",
-      "failed": "O agente não conseguiu terminar"
+      "failed": "O agente não conseguiu terminar",
+      "urgent": "Um check-in encontrou algo urgente"
     },
     "model": {
       "title": "Modelo",

@@ -68,9 +68,11 @@ import {
 import { authHeaders, loginHeaders } from './auth';
 import {
   BRIEF_PROMPT,
+  CHECK_IN_PROMPT,
   briefProvider,
   dueTasks,
   isBriefDue,
+  isUrgentAnswer,
   unattendedHold,
 } from './brief';
 import { builtInSkillsFor } from './builtInSkills';
@@ -421,6 +423,23 @@ const notifyTurn = (
   notification.show();
 };
 
+/** The check-in task that started a conversation, while the scheduled tasks switch is on. */
+const checkInOf = (conversationId: string) => {
+  const { scheduledTasks, scheduledTaskList } = agentSettings();
+  const taskId = store?.getConversation(conversationId)?.scheduledTaskId;
+  return scheduledTasks === false || !taskId
+    ? undefined
+    : scheduledTaskList?.find(
+        ({ id, onlyUrgent }) => id === taskId && onlyUrgent
+      );
+};
+
+const lastAnswerOf = (conversationId: string) =>
+  getStore()
+    .listEntries(conversationId)
+    .filter(({ kind }) => kind === 'agent')
+    .pop()?.text ?? '';
+
 const keepAwake = createKeepAwake(
   {
     start: () => powerSaveBlocker.start('prevent-app-suspension'),
@@ -436,7 +455,15 @@ const trackStatus = (conversationId: string, status: AgentStatus) => {
   const workspaceUrl = store?.getConversation(conversationId)?.workspaceUrl;
   if (!workspaceUrl) return;
   const notice = turnNotice(previous, status);
-  if (notice) notifyTurn(conversationId, workspaceUrl, notice);
+  if (notice === 'answered' && checkInOf(conversationId)) {
+    if (isUrgentAnswer(lastAnswerOf(conversationId))) {
+      notifyTurn(conversationId, workspaceUrl, 'urgent');
+    } else {
+      loggers.ui.info('A check-in found nothing urgent; no notification.');
+    }
+  } else if (notice) {
+    notifyTurn(conversationId, workspaceUrl, notice);
+  }
   publishActivity(
     nextAgentActivity(activity, {
       conversationId,
@@ -568,7 +595,8 @@ const startUnattended = async (
   text: string,
   title: string,
   chosenWorkspaceUrl?: string,
-  scheduledTaskId?: string
+  scheduledTaskId?: string,
+  added?: string
 ) => {
   const settings = agentSettings();
   const agent = briefProvider(settings);
@@ -588,7 +616,15 @@ const startUnattended = async (
   sendToViews('agent/event', { type: 'updated', conversationId: id });
   // The conversation shows a failure of the agent itself.
   getManager()
-    .prompt(id, { text, skill }, { unattended: true })
+    .prompt(
+      id,
+      {
+        text,
+        skill,
+        ...(added && { added: { text: added, shortText: added } }),
+      },
+      { unattended: true }
+    )
     .catch(() => undefined);
   return true;
 };
@@ -623,6 +659,15 @@ const startDueBrief = async () => {
 const taskTitle = ({ prompt }: AgentScheduledTask) =>
   prompt.trim().split('\n')[0].slice(0, 80);
 
+const startTask = (task: AgentScheduledTask) =>
+  startUnattended(
+    task.prompt,
+    taskTitle(task),
+    undefined,
+    task.id,
+    task.onlyUrgent ? CHECK_IN_PROMPT : undefined
+  );
+
 let isStartingTasks = false;
 
 /** Starts each scheduled task that is due; one that fails tries again at the next check. */
@@ -638,12 +683,7 @@ const startDueTasks = async () => {
       try {
         if (
           // eslint-disable-next-line no-await-in-loop -- one new agent at a time
-          await startUnattended(
-            task.prompt,
-            taskTitle(task),
-            undefined,
-            task.id
-          )
+          await startTask(task)
         ) {
           lastRuns[task.id] = Date.now();
           getStore().setSetting(LAST_TASKS_KEY, lastRuns);
@@ -1542,12 +1582,16 @@ export const setupAgent = () => {
     const settings = agentSettings();
     const task = settings.scheduledTaskList?.find(({ id }) => id === taskId);
     if (settings.scheduledTasks === false || !task) return false;
-    return startUnattended(task.prompt, taskTitle(task), undefined, task.id);
+    return startTask(task);
   });
 
   handle('agent/scheduled-task-runs', async () => {
     requireEnabled();
     if (agentSettings().scheduledTasks === false) return {};
+    const answered = (conversationId: string) => {
+      if (!checkInOf(conversationId)) return 'answered';
+      return isUrgentAnswer(lastAnswerOf(conversationId)) ? 'urgent' : 'quiet';
+    };
     const runs: Record<string, AgentScheduledTaskRun> = {};
     for (const [taskId, run] of Object.entries(
       getStore().lastScheduledRuns()
@@ -1558,7 +1602,7 @@ export const setupAgent = () => {
         result:
           (getManager().isAnswering(run.conversationId) && 'running') ||
           (run.failed && 'failed') ||
-          'answered',
+          answered(run.conversationId),
       };
     }
     return runs;

@@ -219,6 +219,49 @@ describe('AgentScheduledTasks', () => {
     expect(prompt()).toBeNull();
     expect(button('schedule')).toBeTruthy();
   });
+
+  it('adds a check-in when its box is ticked, and a plain task when not', () => {
+    const onChange = jest.fn();
+    render(<AgentScheduledTasks tasks={[]} onChange={onChange} />);
+    const addWith = (isCheckIn: boolean) => {
+      fireEvent.click(button('schedule'));
+      fireEvent.change(prompt()!, { target: { value: '/brief' } });
+      if (isCheckIn) {
+        fireEvent.click(
+          screen.getByLabelText(
+            'settings.options.agentScheduledTasks.onlyUrgent'
+          )
+        );
+      }
+      fireEvent.click(button('add'));
+      return onChange.mock.lastCall[0][0];
+    };
+
+    expect(addWith(true)).toMatchObject({ onlyUrgent: true });
+    expect(addWith(false)).not.toHaveProperty('onlyUrgent');
+  });
+
+  it('marks a check-in and shows that its last run found nothing urgent', async () => {
+    invokeMock.mockImplementation(((channel: string) =>
+      Promise.resolve(
+        channel === 'agent/scheduled-task-runs'
+          ? { a: { conversationId: 'c1', at: 0, result: 'quiet' } }
+          : undefined
+      )) as unknown as typeof invoke);
+    render(
+      <AgentScheduledTasks
+        tasks={[task({ onlyUrgent: true })]}
+        onChange={jest.fn()}
+      />
+    );
+
+    expect(
+      screen.getByText('settings.options.agentScheduledTasks.checkIn')
+    ).toBeTruthy();
+    expect(
+      await screen.findByText(/agentScheduledTasks\.result\.quiet/)
+    ).toBeTruthy();
+  });
 });
 
 describe('taskName', () => {

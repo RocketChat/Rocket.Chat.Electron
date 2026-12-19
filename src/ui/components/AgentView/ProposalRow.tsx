@@ -19,6 +19,7 @@ import { invoke } from '../../../ipc/renderer';
 import { useCopiedFeedback } from '../../windowChrome/useCopiedFeedback';
 import { AgentMarkdown } from './AgentMarkdown';
 import { CardTextArea } from './CardTextArea';
+import { useUndoableSend } from './useUndoableSend';
 import { useUnsentEdit } from './useUnsentEdit';
 
 type IconName = ComponentProps<typeof Icon>['name'];
@@ -61,13 +62,18 @@ export const ProposalRow = ({
   // A message that went out, also from the other agent window, shows as it went.
   const text = isOpen ? edit.text : proposal.text;
 
+  const undoable = useUndoableSend((value) => {
+    if (conversationId === null || proposalId === null) return;
+    // The card shows the stored result, also when the app refuses the send.
+    invoke('agent/send-proposal', conversationId, proposalId, value)
+      .then(() => edit.dropEdit(value))
+      .catch(() => undefined);
+  });
+
   const send = () => {
     if (!isOpen) return;
     setIsEditing(false);
-    // The card shows the stored result, also when the app refuses the send.
-    invoke('agent/send-proposal', conversationId, proposalId, text)
-      .then(() => edit.dropEdit(text))
-      .catch(() => undefined);
+    undoable.start(text);
   };
 
   const keepDraft = async (mode: AgentDraftMode) => {
@@ -98,18 +104,20 @@ export const ProposalRow = ({
     if (proposal.link) void invoke('agent/open-link', proposal.link);
   };
 
-  const statusText = {
-    proposed: null,
-    failed: null,
-    sending: t('agent.proposal.sending'),
-    saving: t('agent.proposal.saving'),
-    sent: proposal.byAgent
-      ? t('agent.proposal.sentByAgent')
-      : t('agent.proposal.sent'),
-    draft: proposal.byAgent
-      ? t('agent.proposal.draftByAgent')
-      : t('agent.proposal.draft'),
-  }[proposal.status];
+  const statusText = undoable.isPending
+    ? t('agent.proposal.sendPending')
+    : {
+        proposed: null,
+        failed: null,
+        sending: t('agent.proposal.sending'),
+        saving: t('agent.proposal.saving'),
+        sent: proposal.byAgent
+          ? t('agent.proposal.sentByAgent')
+          : t('agent.proposal.sent'),
+        draft: proposal.byAgent
+          ? t('agent.proposal.draftByAgent')
+          : t('agent.proposal.draft'),
+      }[proposal.status];
 
   return (
     <Box
@@ -201,7 +209,7 @@ export const ProposalRow = ({
         </Box>
       )}
 
-      {isOpen && conflict === null ? (
+      {isOpen && conflict === null && !undoable.isPending ? (
         <ButtonGroup wrap>
           <Button
             size='small'
@@ -241,6 +249,11 @@ export const ProposalRow = ({
             aria-busy={isBusy}
           >
             {statusText}
+            {undoable.isPending && (
+              <Button size='small' variant='secondary' onClick={undoable.undo}>
+                {t('agent.proposal.undo')}
+              </Button>
+            )}
             {proposal.link && !isBusy && (
               <Button size='small' variant='secondary' onClick={openLink}>
                 {proposal.status === 'sent'

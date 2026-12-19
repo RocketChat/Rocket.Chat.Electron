@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 
 import type { AgentEntry } from '../../../agent/common';
+import { renderWithStore } from '../../test-utils';
 import { CanEditPromptContext } from './EditPromptAction';
 import { TranscriptLog } from './TranscriptLog';
 import type * as TranscriptMessageModule from './layout/TranscriptMessage';
@@ -51,7 +52,7 @@ const renderLog = (contentHeight: number) => {
       </TranscriptLog>
     </div>
   );
-  const result = render(view(contentHeight));
+  const result = renderWithStore(view(contentHeight));
   return {
     ...result,
     rerenderContent: (height: number) => result.rerender(view(height)),
@@ -152,7 +153,7 @@ describe('TranscriptLog rows', () => {
   );
 
   it('keeps the edit of a proposal when the turn ends and its work folds', () => {
-    const { container, rerender } = render(view(true));
+    const { container, rerender } = renderWithStore(view(true));
     fireEvent.click(
       screen.getByRole('button', { name: 'agent.proposal.edit' })
     );
@@ -173,7 +174,7 @@ describe('TranscriptLog rows', () => {
 describe('TranscriptLog notes', () => {
   it('shows a note as a line of its own, with no message around it', () => {
     mockMessageRenders = 0;
-    render(
+    renderWithStore(
       <TranscriptLog
         conversationId='conversation'
         workspaceUrl='https://chat.example.com/'
@@ -236,7 +237,7 @@ describe('TranscriptLog mentions in a prompt', () => {
   ])(
     'names people as the workspace does (full names: %s)',
     (realNames, shown) => {
-      render(
+      renderWithStore(
         <TranscriptLog
           conversationId='conversation'
           workspaceUrl='https://chat.example.com/'
@@ -269,7 +270,7 @@ describe('TranscriptLog edit of a prompt', () => {
     ['the agent works', true, true],
     ['the composer holds a draft', false, false],
   ])('is off while %s', (_, isWorking, canEditPrompt) => {
-    render(
+    renderWithStore(
       <CanEditPromptContext.Provider value={canEditPrompt}>
         <TranscriptLog
           conversationId='conversation'
@@ -295,7 +296,7 @@ describe('TranscriptLog edit of a prompt', () => {
   it('offers it on the last prompt only', () => {
     const onEditPrompt = jest.fn();
     const entries = [prompt('first', 0), prompt('second', 1)];
-    render(
+    renderWithStore(
       <TranscriptLog
         conversationId='conversation'
         workspaceUrl='https://chat.example.com/'
@@ -333,7 +334,7 @@ describe('TranscriptLog edit of a prompt', () => {
         <TranscriptLog {...props} />
       </CanEditPromptContext.Provider>
     );
-    const { rerender } = render(view(true));
+    const { rerender } = renderWithStore(view(true));
     expect(mockMessageRenders).toBeGreaterThan(0);
     mockMessageRenders = 0;
 

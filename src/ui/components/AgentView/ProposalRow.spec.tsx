@@ -1,9 +1,13 @@
 import { fireEvent } from '@testing-library/react';
 import { clipboard } from 'electron';
+import type { ReactElement } from 'react';
+import { createStore } from 'redux';
 
 import type { AgentEntry, AgentProposal } from '../../../agent/common';
+import { AGENT_SETTINGS_CHANGED } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
-import { act, render, screen, userEvent } from '../../test-utils';
+import { rootReducer } from '../../../store/rootReducer';
+import { act, renderWithStore, screen, userEvent } from '../../test-utils';
 import { ProposalRow } from './ProposalRow';
 
 jest.mock('react-i18next', () => ({
@@ -36,6 +40,13 @@ const entryOf = (proposal: Partial<AgentProposal> = {}): AgentEntry => ({
   },
   createdAt: 0,
 });
+
+// The cards before Undo send sent at once: these specs keep that behavior with the switch off.
+const render = (ui: ReactElement, undoSend = false) => {
+  const store = createStore(rootReducer);
+  store.dispatch({ type: AGENT_SETTINGS_CHANGED, payload: { undoSend } });
+  return renderWithStore(ui, { store });
+};
 
 describe('ProposalRow', () => {
   beforeEach(() => jest.mocked(invoke).mockReset());
@@ -280,5 +291,61 @@ describe('ProposalRow', () => {
       />
     );
     expect(screen.getByText('Sent there')).toBeInTheDocument();
+  });
+
+  describe('with Undo send on', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      jest.mocked(invoke).mockResolvedValue(undefined as never);
+    });
+    afterEach(() => jest.useRealTimers());
+
+    const pressSend = () =>
+      fireEvent.click(
+        screen.getByRole('button', { name: 'agent.proposal.send' })
+      );
+    const wait = (ms: number) =>
+      act(async () => {
+        jest.advanceTimersByTime(ms);
+      });
+
+    it('sends nothing when the user undoes within 5 s, and gives the card back', async () => {
+      render(<ProposalRow entry={entryOf()} conversationId='U1' />, true);
+      pressSend();
+      expect(
+        screen.getByText('agent.proposal.sendPending')
+      ).toBeInTheDocument();
+      await wait(4000);
+      fireEvent.click(
+        screen.getByRole('button', { name: 'agent.proposal.undo' })
+      );
+      await wait(10000);
+
+      expect(sentTexts()).toEqual([]);
+      expect(
+        screen.getByRole('button', { name: 'agent.proposal.send' })
+      ).toBeEnabled();
+    });
+
+    it('sends the message once after 5 s', async () => {
+      render(<ProposalRow entry={entryOf()} conversationId='U2' />, true);
+      pressSend();
+      await wait(4999);
+      expect(sentTexts()).toEqual([]);
+      await wait(1);
+      await wait(10000);
+      expect(sentTexts()).toEqual(['Hello team']);
+    });
+
+    it('still sends once when the card leaves the screen during the undo time', async () => {
+      const { unmount } = render(
+        <ProposalRow entry={entryOf()} conversationId='U3' />,
+        true
+      );
+      pressSend();
+      unmount();
+      await wait(10000);
+      expect(sentTexts()).toEqual(['Hello team']);
+    });
   });
 });

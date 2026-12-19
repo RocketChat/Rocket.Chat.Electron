@@ -709,6 +709,10 @@
       "agentQueueWhileWorking": {
         "title": "Send while the agent works",
         "description": "During an answer, Send keeps the next prompt in a queue above the composer. It starts by itself when the answer ends. You can remove it before it starts."
+      },
+      "agentUndoSend": {
+        "title": "Undo send",
+        "description": "After you click Send on a message that the agent wrote, you have 5 seconds to undo it. Then the message goes out."
       }
     },
     "appearance": "Appearance",
@@ -1588,7 +1592,9 @@
       "conflict": "You already have a draft there:",
       "keepBoth": "Keep both",
       "replace": "Replace it",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "sendPending": "Sending in 5 seconds",
+      "undo": "Undo"
     },
     "aboutUser": {
       "hint": "Edit it as you like. Each new conversation starts with it after you save.",

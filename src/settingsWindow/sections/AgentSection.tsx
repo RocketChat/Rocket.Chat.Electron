@@ -105,6 +105,7 @@ export const AgentSection = () => {
   const todosId = useId();
   const suggestRepliesId = useId();
   const queueWhileWorkingId = useId();
+  const undoSendId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
   const actionGroupsId = useId();
@@ -424,6 +425,15 @@ export const AgentSection = () => {
           checked={settings.queueWhileWorking ?? true}
           onChange={(event) =>
             change({ queueWhileWorking: event.currentTarget.checked })
+          }
+        />
+        <ToggleField
+          id={undoSendId}
+          label={t('settings.options.agentUndoSend.title')}
+          description={t('settings.options.agentUndoSend.description')}
+          checked={settings.undoSend ?? true}
+          onChange={(event) =>
+            change({ undoSend: event.currentTarget.checked })
           }
         />
       </FieldGroup>

@@ -717,6 +717,10 @@
       "agentQueueWhileWorking": {
         "title": "Senden, während der Agent arbeitet",
         "description": "Während einer Antwort legt Senden den nächsten Prompt in eine Warteschlange über dem Eingabefeld. Er startet von selbst, wenn die Antwort endet. Sie können ihn vorher entfernen."
+      },
+      "agentUndoSend": {
+        "title": "Senden rückgängig machen",
+        "description": "Nachdem Sie bei einer Nachricht des Agenten auf Senden klicken, können Sie es 5 Sekunden lang rückgängig machen. Danach wird die Nachricht gesendet."
       }
     },
     "appearance": "Darstellung",
@@ -1598,7 +1602,9 @@
       "conflict": "Dort gibt es schon einen Entwurf von dir:",
       "keepBoth": "Beide behalten",
       "replace": "Ersetzen",
-      "cancel": "Abbrechen"
+      "cancel": "Abbrechen",
+      "sendPending": "Wird in 5 Sekunden gesendet",
+      "undo": "Rückgängig"
     },
     "aboutUser": {
       "hint": "Bearbeite ihn, wie du möchtest. Nach dem Speichern beginnt jede neue Unterhaltung damit.",

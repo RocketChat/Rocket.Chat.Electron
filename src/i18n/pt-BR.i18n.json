@@ -543,6 +543,10 @@
       "agentQueueWhileWorking": {
         "title": "Enviar enquanto o agente trabalha",
         "description": "Durante uma resposta, Enviar guarda o próximo prompt em uma fila acima do campo de mensagem. Ele começa sozinho quando a resposta termina. Você pode removê-lo antes de começar."
+      },
+      "agentUndoSend": {
+        "title": "Desfazer envio",
+        "description": "Depois que você clica em Enviar em uma mensagem que o agente escreveu, você tem 5 segundos para desfazer. Depois a mensagem é enviada."
       }
     },
     "sections": {
@@ -1223,7 +1227,9 @@
       "conflict": "Você já tem um rascunho ali:",
       "keepBoth": "Manter os dois",
       "replace": "Substituir",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "sendPending": "Enviando em 5 segundos",
+      "undo": "Desfazer"
     },
     "aboutUser": {
       "hint": "Edite como quiser. Depois de salvar, cada nova conversa começa com ele.",

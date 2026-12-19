@@ -34,3 +34,29 @@ commit, the checks that prove it, and the known limits.
   - When a queued prompt cannot start, it goes back first in the queue and the
     panel shows the error. It tries again when the next answer ends, or the
     user removes it and sends it again.
+
+## Undo send
+
+- **Switch**: "Undo send" (`undoSend` in `AgentSettings`).
+- **What the user sees**: after a click on Send on a message card that the
+  agent wrote, the buttons change to "Sending in 5 seconds" and Undo. Undo
+  gives the card back with its text, and nothing goes out. After 5 seconds,
+  the message goes out once, and the card shows "Sending…" and then "Sent".
+- **How to try it**: ask the agent to write a message to your own direct
+  message room. Click Send on the card, then click Undo. Click Send again
+  and wait 5 seconds.
+- **Commits**: `feat(agent): undo the send of a message card for 5 seconds`.
+- **Checks**: `src/ui/components/AgentView/ProposalRow.spec.tsx`, with fake
+  timers: Undo within 5 seconds sends nothing and gives back the Send button,
+  the message goes out once after 5 seconds, and a card that leaves the
+  screen during the 5 seconds still sends once. The older specs of the file
+  run with the switch off and send at once, as before.
+- **Known limits**:
+  - The wait lives in the card. When the card leaves the screen during the 5
+    seconds (another conversation, a closed panel), the message goes out at
+    once. When the app quits or the window reloads during the 5 seconds, the
+    message does not go out, and the card shows Send again.
+  - Only the card that the user clicked shows Undo. The same card in the
+    other agent window shows Send during the 5 seconds.
+  - A send that the agent makes by itself (the "Let the agent send messages"
+    switch) has no Undo.

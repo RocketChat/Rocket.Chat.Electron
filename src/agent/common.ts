@@ -114,6 +114,8 @@ export type AgentSettings = {
   actionGroupsEnabled: AgentActionGroup[];
   /** Experiment: Send during an answer queues the prompt, which starts when the answer ends; on when absent. */
   queueWhileWorking?: boolean;
+  /** Experiment: Send on a proposal card waits 5 s behind an Undo control; on when absent. */
+  undoSend?: boolean;
 };
 
 /**

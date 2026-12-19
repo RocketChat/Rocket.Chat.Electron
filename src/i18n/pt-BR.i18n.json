@@ -608,8 +608,10 @@
         "repeat": "Repetir",
         "onceADay": "Uma vez por dia",
         "everyHours_one": "A cada hora",
+        "everyHours_many": "A cada {{count}} horas",
         "everyHours_other": "A cada {{count}} horas",
         "whenEvery_one": "{{days}}, a cada hora desde {{time}}",
+        "whenEvery_many": "{{days}}, a cada {{count}} horas desde {{time}}",
         "whenEvery_other": "{{days}}, a cada {{count}} horas desde {{time}}"
       },
       "agentKeepAwake": {

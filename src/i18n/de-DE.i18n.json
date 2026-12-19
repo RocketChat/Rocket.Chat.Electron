@@ -755,7 +755,16 @@
         "runNow": "Jetzt ausführen",
         "pause": "Pausieren",
         "resume": "Fortsetzen",
-        "delete": "Aufgabe löschen"
+        "delete": "Löschen",
+        "showInstructions": "Anweisungen anzeigen",
+        "hideInstructions": "Anweisungen ausblenden",
+        "lastRun": "Letzte Ausführung: {{when}} · {{result}}",
+        "result": {
+          "running": "Läuft",
+          "answered": "Beantwortet",
+          "failed": "Fehlgeschlagen"
+        },
+        "openConversation": "Unterhaltung öffnen"
       },
       "agentKeepAwake": {
         "title": "Computer wach halten",
@@ -1762,7 +1771,8 @@
       "cancel": "Abbrechen",
       "remove": "Entfernen",
       "mark": "Diese Unterhaltung hat Anweisungen. Klicke, um sie zu bearbeiten."
-    }
+    },
+    "scheduledMark": "Von einer geplanten Aufgabe gestartet"
   },
   "notifications": {
     "reply": "Antworten"

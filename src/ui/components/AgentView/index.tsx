@@ -2,6 +2,7 @@ import {
   Box,
   Chip,
   ContextualbarAction,
+  Icon,
   States,
   StatesAction,
   StatesActions,
@@ -1276,6 +1277,19 @@ export const AgentView = ({
             onNew={startNewConversation}
             actions={
               <>
+                {!isPanelList && selected?.scheduledTaskId && (
+                  <Box
+                    is='span'
+                    role='img'
+                    display='flex'
+                    color='hint'
+                    title={t('agent.scheduledMark')}
+                    aria-label={t('agent.scheduledMark')}
+                    data-qa='agent-scheduled-mark'
+                  >
+                    <Icon name='clock' size='x20' />
+                  </Box>
+                )}
                 {hasConversationInstructions &&
                   !isPanelList &&
                   selected?.instructions && (

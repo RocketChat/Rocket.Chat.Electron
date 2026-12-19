@@ -200,11 +200,16 @@ commit, the checks that prove it, and the known limits.
 - **Switch**: "Scheduled tasks" (`scheduledTasks` in `AgentSettings`; the
   tasks are in `scheduledTaskList`).
 - **What the user sees**: below the switch, a list of tasks. Each task is a
-  prompt or a `/skill`, with its days and time, and has Run now, Pause
-  (Resume) and Delete. A form below the list adds a task: the prompt, the
-  time and the days (Monday to Friday at first). At its time, the app opens a
-  new conversation that runs the task with nobody watching, and the turn
-  notification shows when the answer ends.
+  prompt or a `/skill`. Its row shows a short name (the first line of the
+  prompt), its days and time, its next run and its last run with the result
+  (Running, Answered or Failed). The row has Run now, Pause (Resume) and
+  Delete, Open conversation when the task ran, and Show instructions when the
+  prompt is longer than its name. A form below the list adds a task: the
+  prompt, the time and the days (Monday to Friday at first). At its time, the
+  app opens a new conversation that runs the task with nobody watching, and
+  the turn notification shows when the answer ends. A conversation that a task
+  started shows a clock mark in the list and in its header. With the switch
+  off, the list, the last runs and the marks do not show.
 - **How to try it**: add a task with a short prompt and a time one or two
   minutes ahead, on today. Wait for the conversation, or click Run now.
 - **Commits**: `feat(agent): run the user's scheduled tasks at their time`.
@@ -214,7 +219,12 @@ commit, the checks that prove it, and the known limits.
   `src/agent/main/index.main.spec.ts` ("scheduled tasks"): Run now opens a
   conversation that runs the task unattended; with fake timers, the minute
   check starts a due task once, skips a paused one and keeps when it ran, and
-  starts nothing with the switch off.
+  starts nothing with the switch off. The same spec gives the last run of
+  each task with its result, and no runs or marks with the switch off.
+  `src/agent/main/store.main.spec.ts`: the store keeps the task that started
+  a conversation. `AgentScheduledTasks.spec.tsx`: the last run and Open
+  conversation, the short name and Show instructions, Pause and Delete with
+  text. `ConversationRow.spec.tsx`: the clock mark.
 - **Known limits**:
   - A task runs with the agent and the workspace of the morning brief: the
     default agent when it asks before it acts, and the first connected

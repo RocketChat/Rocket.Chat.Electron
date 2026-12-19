@@ -2,15 +2,17 @@ import {
   Box,
   Button,
   CheckBox,
-  IconButton,
   InputBox,
   TextInput,
 } from '@rocket.chat/fuselage';
 import type { ChangeEvent } from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { AgentScheduledTask } from '../../agent/common';
+import type {
+  AgentScheduledTask,
+  AgentScheduledTaskRun,
+} from '../../agent/common';
 import { invoke } from '../../ipc/renderer';
 
 const key = 'settings.options.agentScheduledTasks';
@@ -47,7 +49,18 @@ export const nextRun = (
   return undefined;
 };
 
-/** The user's scheduled tasks, each with Run now, Pause and Delete, and a form that adds one. */
+const NAME_LENGTH = 60;
+const RUNS_REFRESH_MS = 5000;
+
+/** A short name for a task: the first line of its prompt, cut to one row. */
+export const taskName = (prompt: string) => {
+  const line = prompt.trim().split('\n')[0];
+  return line.length > NAME_LENGTH
+    ? `${line.slice(0, NAME_LENGTH).trimEnd()}…`
+    : line;
+};
+
+/** The user's scheduled tasks, each with its last run, Run now, Pause and Delete, and a form that adds one. */
 export const AgentScheduledTasks = ({
   tasks,
   onChange,
@@ -59,22 +72,33 @@ export const AgentScheduledTasks = ({
   const [prompt, setPrompt] = useState('');
   const [time, setTime] = useState('09:00');
   const [days, setDays] = useState(WEEKDAYS);
+  const [runs, setRuns] = useState<Record<string, AgentScheduledTaskRun>>({});
+  const [shownId, setShownId] = useState<string | null>(null);
+  // A run that starts or ends while the settings are open shows without a reload.
+  useEffect(() => {
+    const load = () =>
+      invoke('agent/scheduled-task-runs')
+        .then(setRuns)
+        .catch(() => undefined);
+    load();
+    const timer = setInterval(load, RUNS_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, []);
+  const formatWhen = (at: Date | number) =>
+    new Intl.DateTimeFormat(i18n.language, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(at);
   const dayList = (list: number[]) =>
     WEEK.filter((day) => list.includes(day))
       .map((day) => dayName(day, i18n.language))
       .join(', ');
   const nextRunAt = (task: AgentScheduledTask) => {
     const start = nextRun(task, new Date());
-    return (
-      start &&
-      new Intl.DateTimeFormat(i18n.language, {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      }).format(start)
-    );
+    return start && formatWhen(start);
   };
   const update = (id: string, changes: Partial<AgentScheduledTask>) =>
     onChange(
@@ -90,17 +114,35 @@ export const AgentScheduledTasks = ({
       width='full'
       marginBlockStart={8}
     >
-      {tasks.map((task) => (
-        <Box key={task.id} display='flex' alignItems='center' gap={8}>
-          <Box display='flex' flexDirection='column' flexGrow={1} minWidth={0}>
+      {tasks.map((task) => {
+        const name = taskName(task.prompt);
+        const hasMore = name !== task.prompt.trim();
+        const isShown = shownId === task.id;
+        const run = runs[task.id];
+        return (
+          <Box
+            key={task.id}
+            display='flex'
+            flexDirection='column'
+            gap={4}
+            data-task-id={task.id}
+          >
             <Box
               fontScale='p2m'
               color={task.paused ? 'hint' : 'default'}
-              title={task.prompt}
               withTruncatedText
             >
-              {task.prompt}
+              {name}
             </Box>
+            {isShown && (
+              <Box
+                fontScale='p2'
+                color='default'
+                style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
+              >
+                {task.prompt}
+              </Box>
+            )}
             <Box fontScale='c1' color='hint' withTruncatedText>
               {task.paused
                 ? t(`${key}.paused`)
@@ -114,40 +156,86 @@ export const AgentScheduledTasks = ({
                 {t(`${key}.next`, { when: nextRunAt(task) })}
               </Box>
             )}
+            {run && (
+              <Box
+                fontScale='c1'
+                color={run.result === 'failed' ? 'danger' : 'hint'}
+                withTruncatedText
+              >
+                {t(`${key}.lastRun`, {
+                  when: formatWhen(run.at),
+                  result: t(`${key}.result.${run.result}`),
+                })}
+              </Box>
+            )}
+            <Box display='flex' flexWrap='wrap' gap={8} marginBlockStart={4}>
+              <Button
+                size='small'
+                variant='secondary'
+                onClick={() =>
+                  invoke('agent/run-scheduled-task', task.id)
+                    .then(() => invoke('agent/scheduled-task-runs'))
+                    .then(setRuns)
+                    .catch(() => undefined)
+                }
+              >
+                {t(`${key}.runNow`)}
+              </Button>
+              <Button
+                size='small'
+                variant='secondary'
+                onClick={() =>
+                  update(
+                    task.id,
+                    // A resumed task waits a day when its time already passed.
+                    task.paused
+                      ? { paused: false, since: Date.now() }
+                      : { paused: true }
+                  )
+                }
+              >
+                {t(task.paused ? `${key}.resume` : `${key}.pause`)}
+              </Button>
+              <Button
+                size='small'
+                variant='secondary-danger'
+                onClick={() =>
+                  onChange(tasks.filter(({ id }) => id !== task.id))
+                }
+              >
+                {t(`${key}.delete`)}
+              </Button>
+              {run && (
+                <Button
+                  size='small'
+                  variant='secondary'
+                  onClick={() =>
+                    invoke('agent/open-conversation', run.conversationId).catch(
+                      () => undefined
+                    )
+                  }
+                >
+                  {t(`${key}.openConversation`)}
+                </Button>
+              )}
+              {hasMore && (
+                <Button
+                  size='small'
+                  variant='secondary'
+                  aria-expanded={isShown}
+                  onClick={() => setShownId(isShown ? null : task.id)}
+                >
+                  {t(
+                    isShown
+                      ? `${key}.hideInstructions`
+                      : `${key}.showInstructions`
+                  )}
+                </Button>
+              )}
+            </Box>
           </Box>
-          <Button
-            size='small'
-            variant='secondary'
-            onClick={() =>
-              invoke('agent/run-scheduled-task', task.id).catch(() => undefined)
-            }
-          >
-            {t(`${key}.runNow`)}
-          </Button>
-          <IconButton
-            icon={task.paused ? 'play' : 'pause'}
-            size='small'
-            title={t(task.paused ? `${key}.resume` : `${key}.pause`)}
-            aria-label={t(task.paused ? `${key}.resume` : `${key}.pause`)}
-            onClick={() =>
-              update(
-                task.id,
-                // A resumed task waits a day when its time already passed.
-                task.paused
-                  ? { paused: false, since: Date.now() }
-                  : { paused: true }
-              )
-            }
-          />
-          <IconButton
-            icon='trash'
-            size='small'
-            title={t(`${key}.delete`)}
-            aria-label={t(`${key}.delete`)}
-            onClick={() => onChange(tasks.filter(({ id }) => id !== task.id))}
-          />
-        </Box>
-      ))}
+        );
+      })}
       <Box display='flex' flexDirection='column' gap={8}>
         <Box display='flex'>
           <TextInput

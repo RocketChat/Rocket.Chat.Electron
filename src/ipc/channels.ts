@@ -18,6 +18,7 @@ import type {
   AgentProviderDetails,
   AgentProviderStatus,
   AgentRuntimeMode,
+  AgentScheduledTaskRun,
   AgentSetupProblem,
   AgentSkill,
   AgentWorkspaceRefusal,
@@ -163,6 +164,8 @@ type ChannelToArgsMap = {
   'agent/open-skills-folder': () => void;
   /** Runs a scheduled task now in a new conversation; false when no workspace is connected. */
   'agent/run-scheduled-task': (taskId: string) => boolean;
+  'agent/scheduled-task-runs': () => Record<string, AgentScheduledTaskRun>;
+  'agent/open-conversation': (conversationId: string) => void;
   /** Adds one of the user's MCP servers; the token stays in the main process, encrypted. Gives why it cannot. */
   'agent/add-mcp-server': (server: {
     name: string;

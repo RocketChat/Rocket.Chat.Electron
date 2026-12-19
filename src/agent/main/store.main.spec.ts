@@ -115,6 +115,31 @@ describe('openAgentStore', () => {
     }
   });
 
+  it('keeps the task that started a conversation and gives each task its last run', () => {
+    const store = openAgentStore(':memory:', now);
+    const base = {
+      workspaceUrl: 'https://chat.example.com/',
+      title: 'x',
+      agent: 'claude' as const,
+    };
+    const own = store.createConversation(base);
+    const first = store.createConversation({ ...base, scheduledTaskId: 't1' });
+    const last = store.createConversation({ ...base, scheduledTaskId: 't1' });
+    const other = store.createConversation({ ...base, scheduledTaskId: 't2' });
+    store.putEntry({
+      conversationId: other.id,
+      kind: 'error',
+      text: 'The agent stopped.',
+    });
+
+    expect(store.getConversation(own.id)).not.toHaveProperty('scheduledTaskId');
+    expect(store.getConversation(first.id)?.scheduledTaskId).toBe('t1');
+    expect(store.lastScheduledRuns()).toEqual({
+      t1: { conversationId: last.id, at: last.createdAt, failed: false },
+      t2: { conversationId: other.id, at: other.createdAt, failed: true },
+    });
+  });
+
   it('streams agent text into one entry and updates a tool call in place', () => {
     const store = openAgentStore(':memory:', now);
     const { id } = store.createConversation({

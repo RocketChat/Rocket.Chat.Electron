@@ -98,6 +98,13 @@ export type AgentScheduledTask = {
   since: number;
 };
 
+/** The last conversation that a scheduled task started, and how its answer ended. */
+export type AgentScheduledTaskRun = {
+  conversationId: string;
+  at: number;
+  result: 'running' | 'answered' | 'failed';
+};
+
 /** A room that the agent watches for the user: a new message that matches wakes it. */
 export type AgentWatch = {
   id: string;
@@ -370,6 +377,8 @@ export type AgentConversation = {
   place: AgentPromptView | null;
   /** The start of the last answer, as plain text on one line. */
   preview: string | null;
+  /** The scheduled task that started the conversation; absent for one that the user started. */
+  scheduledTaskId?: string;
   createdAt: number;
   updatedAt: number;
 };

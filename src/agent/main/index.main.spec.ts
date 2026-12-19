@@ -62,7 +62,7 @@ const mockManager = {
   closeAll: jest.fn(),
   putAboutUserRooms: jest.fn(),
   putSources: jest.fn(),
-  isAnswering: jest.fn(() => false),
+  isAnswering: jest.fn((_id: string) => false),
 };
 // The emit callback that the agent gives the manager.
 let mockEmit: (event: unknown) => void = () => undefined;
@@ -119,6 +119,11 @@ const mockStore = {
       : undefined
   ),
   createConversation: jest.fn((_: unknown) => ({ id: 'new' })),
+  lastScheduledRuns: jest.fn(() => ({
+    t1: { conversationId: 'c1', at: 5, failed: false },
+    t2: { conversationId: 'c2', at: 6, failed: true },
+    t3: { conversationId: 'c3', at: 7, failed: false },
+  })),
   getEntry: jest.fn((): unknown => undefined),
   listEntries: jest.fn((): unknown[] => [{}]),
   listUserConversations: jest.fn((): unknown[] => []),
@@ -352,6 +357,7 @@ describe('agent credentials', () => {
     jest.mocked(select).mockImplementation((selector) =>
       selector({
         servers: [{ url: WORKSPACE_URL, webContentsId: 1, agentCredentials }],
+        agentSettings: DEFAULT_AGENT_SETTINGS,
       } as never)
     );
     jest.mocked(webContents.fromId).mockReturnValue({
@@ -851,11 +857,35 @@ describe('agent credentials', () => {
         expect.objectContaining({
           workspaceUrl: WORKSPACE_URL,
           title: 'Summarize #general',
+          scheduledTaskId: 't1',
         })
       );
       expect(started()).toEqual([
         ['new', 'Summarize #general', { unattended: true }],
       ]);
+    });
+
+    it.each([
+      [
+        'gives the last run of each task and how it ended',
+        {},
+        {
+          t1: { conversationId: 'c1', at: 5, result: 'answered' },
+          t2: { conversationId: 'c2', at: 6, result: 'failed' },
+          t3: { conversationId: 'c3', at: 7, result: 'running' },
+        },
+      ],
+      ['gives no runs while its switch is off', { scheduledTasks: false }, {}],
+    ])('%s', async (_, settings, runs) => {
+      withSettings(settings);
+      mockManager.isAnswering.mockImplementation((id: string) => id === 'c3');
+      try {
+        await expect(
+          handlerOf<() => Promise<unknown>>('agent/scheduled-task-runs')()
+        ).resolves.toEqual(runs);
+      } finally {
+        mockManager.isAnswering.mockImplementation(() => false);
+      }
     });
 
     it.each([
@@ -878,6 +908,26 @@ describe('agent credentials', () => {
       expect(mockStore.setSetting.mock.calls).toEqual(
         runs ? [['lastScheduledTasks', { t1: Date.now() }]] : []
       );
+    });
+
+    it.each([
+      ['keeps the schedule mark while the switch is on', {}, 't1'],
+      [
+        'drops the schedule mark while the switch is off',
+        { scheduledTasks: false },
+        undefined,
+      ],
+    ])('%s', async (_, settings, mark) => {
+      withSettings(settings);
+      mockStore.listUserConversations.mockReturnValueOnce([
+        { id: 'c1', scheduledTaskId: 't1' },
+      ]);
+
+      const [listed] = await handlerOf<
+        (event: unknown, url: string) => Promise<{ scheduledTaskId?: string }[]>
+      >('agent/list-conversations')(null, WORKSPACE_URL);
+
+      expect(listed.scheduledTaskId).toBe(mark);
     });
 
     it('starts a task that is due inside the quiet hours when they end', async () => {

@@ -581,7 +581,16 @@
         "runNow": "Executar agora",
         "pause": "Pausar",
         "resume": "Retomar",
-        "delete": "Excluir tarefa"
+        "delete": "Excluir",
+        "showInstructions": "Mostrar instruções",
+        "hideInstructions": "Ocultar instruções",
+        "lastRun": "Última execução: {{when}} · {{result}}",
+        "result": {
+          "running": "Em execução",
+          "answered": "Respondida",
+          "failed": "Falhou"
+        },
+        "openConversation": "Abrir conversa"
       },
       "agentKeepAwake": {
         "title": "Manter o computador acordado",
@@ -1391,7 +1400,8 @@
       "cancel": "Cancelar",
       "remove": "Remover",
       "mark": "Esta conversa tem instruções. Clique para editá-las."
-    }
+    },
+    "scheduledMark": "Iniciada por uma tarefa agendada"
   },
   "notifications": {
     "reply": "Responder"

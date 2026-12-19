@@ -31,6 +31,8 @@ export type Conversation = {
   place: AgentPromptView | null;
   /** The start of the last answer, as plain text on one line. */
   preview: string | null;
+  /** The scheduled task that started the conversation; absent for one that the user started. */
+  scheduledTaskId?: string;
   createdAt: number;
   updatedAt: number;
 };
@@ -125,6 +127,7 @@ type ConversationRow = {
   model: string | null;
   pinned_at: number | null;
   instructions: string | null;
+  scheduled_task_id: string | null;
   place: string | null;
   preview: string | null;
   created_at: number;
@@ -186,6 +189,7 @@ const toConversation = (row: ConversationRow): Conversation => ({
   instructions: row.instructions,
   place: row.place === null ? null : JSON.parse(row.place),
   preview: row.preview === null ? null : previewOf(row.preview),
+  ...(row.scheduled_task_id && { scheduledTaskId: row.scheduled_task_id }),
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
@@ -231,6 +235,8 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     db.exec('ALTER TABLE conversations ADD COLUMN pinned_at INTEGER');
   if (!columns.some(({ name }) => name === 'instructions'))
     db.exec('ALTER TABLE conversations ADD COLUMN instructions TEXT');
+  if (!columns.some(({ name }) => name === 'scheduled_task_id'))
+    db.exec('ALTER TABLE conversations ADD COLUMN scheduled_task_id TEXT');
   // Conversations from before the access modes asked first.
   if (!columns.some(({ name }) => name === 'runtime_mode'))
     db.exec(
@@ -281,6 +287,7 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     agent,
     runtimeMode = 'approval-required',
     messageTools = { draft: false, send: false, actions: [] },
+    scheduledTaskId,
   }: {
     workspaceUrl: string;
     userId?: string | null;
@@ -288,11 +295,12 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     agent: AgentProvider;
     runtimeMode?: AgentRuntimeMode;
     messageTools?: AgentMessageTools;
+    scheduledTaskId?: string;
   }): Conversation => {
     const id = randomUUID();
     const at = now();
     db.prepare(
-      'INSERT INTO conversations (id, workspace_url, user_id, title, agent, runtime_mode, draft_tool, send_tool, action_tools, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO conversations (id, workspace_url, user_id, title, agent, runtime_mode, draft_tool, send_tool, action_tools, scheduled_task_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     ).run(
       id,
       workspaceUrl,
@@ -303,6 +311,7 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
       Number(messageTools.draft),
       Number(messageTools.send),
       messageTools.actions.join(','),
+      scheduledTaskId ?? null,
       at,
       at
     );
@@ -320,6 +329,7 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
       instructions: null,
       place: null,
       preview: null,
+      ...(scheduledTaskId && { scheduledTaskId }),
       createdAt: at,
       updatedAt: at,
     };
@@ -561,6 +571,35 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     ).run(workspaceUrl, username, JSON.stringify(card), now());
   };
 
+  /** The last conversation that each scheduled task started, and whether its last row is an error. */
+  const lastScheduledRuns = () => {
+    const rows = db
+      .prepare(
+        `SELECT c.scheduled_task_id AS task_id, c.id, c.created_at, (
+          SELECT e.kind FROM entries e WHERE e.conversation_id = c.id ORDER BY e.id DESC LIMIT 1
+        ) = 'error' AS failed FROM conversations c
+        WHERE c.scheduled_task_id IS NOT NULL ORDER BY c.created_at`
+      )
+      .all() as {
+      task_id: string;
+      id: string;
+      created_at: number;
+      failed: number | null;
+    }[];
+    const runs: Record<
+      string,
+      { conversationId: string; at: number; failed: boolean }
+    > = {};
+    for (const row of rows) {
+      runs[row.task_id] = {
+        conversationId: row.id,
+        at: row.created_at,
+        failed: row.failed === 1,
+      };
+    }
+    return runs;
+  };
+
   const deleteUserCard = (workspaceUrl: string, username: string) => {
     db.prepare(
       'DELETE FROM user_cards WHERE workspace_url = ? AND username = ?'
@@ -580,6 +619,7 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     renameConversation,
     setPinned,
     setInstructions,
+    lastScheduledRuns,
     deleteConversation,
     putEntry,
     listEntries,

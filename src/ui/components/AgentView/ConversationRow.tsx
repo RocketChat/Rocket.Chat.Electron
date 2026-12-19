@@ -49,6 +49,7 @@ export const ConversationRow = ({
     place,
     preview,
     pinnedAt,
+    scheduledTaskId,
     updatedAt,
   },
   status,
@@ -139,6 +140,9 @@ export const ConversationRow = ({
         </SidebarItemRow>
         <SidebarItemRow>
           <SidebarItemContent>{subtitle}</SidebarItemContent>
+          {scheduledTaskId && (
+            <SidebarItemIcon icon='clock' label={t('agent.scheduledMark')} />
+          )}
           {pinnedAt !== null && (
             <SidebarItemIcon
               icon='pin'

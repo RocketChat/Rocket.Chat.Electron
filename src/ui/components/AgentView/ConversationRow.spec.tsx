@@ -75,6 +75,16 @@ describe('ConversationRow', () => {
     ).toBeInTheDocument();
   });
 
+  it('marks a conversation that a scheduled task started, and no other', () => {
+    renderRow({ conversation: { ...conversation, scheduledTaskId: 't1' } });
+    expect(screen.getByLabelText('agent.scheduledMark')).toBeInTheDocument();
+  });
+
+  it('shows no schedule mark on a conversation that the user started', () => {
+    renderRow({});
+    expect(screen.queryByLabelText('agent.scheduledMark')).toBeNull();
+  });
+
   it('opens its menu from the button and from a right-click, without opening the conversation', () => {
     const { onSelect, onMenu } = renderRow({});
     fireEvent.click(

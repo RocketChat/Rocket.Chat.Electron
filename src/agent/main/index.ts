@@ -32,6 +32,7 @@ import type {
   AgentProvider,
   AgentRuntimeMode,
   AgentScheduledTask,
+  AgentScheduledTaskRun,
   AgentSkill,
   AgentStatus,
   AgentOAuthConsent,
@@ -565,7 +566,8 @@ const skillsFolder = () =>
 const startUnattended = async (
   text: string,
   title: string,
-  chosenWorkspaceUrl?: string
+  chosenWorkspaceUrl?: string,
+  scheduledTaskId?: string
 ) => {
   const settings = agentSettings();
   const agent = briefProvider(settings);
@@ -580,6 +582,7 @@ const startUnattended = async (
     userId,
     title,
     agent,
+    scheduledTaskId,
   });
   sendToViews('agent/event', { type: 'updated', conversationId: id });
   // The conversation shows a failure of the agent itself.
@@ -632,8 +635,15 @@ const startDueTasks = async () => {
   try {
     for (const task of due) {
       try {
-        // eslint-disable-next-line no-await-in-loop -- one new agent at a time
-        if (await startUnattended(task.prompt, taskTitle(task))) {
+        if (
+          // eslint-disable-next-line no-await-in-loop -- one new agent at a time
+          await startUnattended(
+            task.prompt,
+            taskTitle(task),
+            undefined,
+            task.id
+          )
+        ) {
           lastRuns[task.id] = Date.now();
           getStore().setSetting(LAST_TASKS_KEY, lastRuns);
         }
@@ -993,7 +1003,10 @@ export const setupAgent = () => {
     publishActivity(
       withOwnMarks(activity, workspaceUrl, new Set(listed.map(({ id }) => id)))
     );
-    return listed;
+    // With scheduled tasks off, no conversation shows the schedule mark.
+    return agentSettings().scheduledTasks === false
+      ? listed.map(({ scheduledTaskId: _, ...conversation }) => conversation)
+      : listed;
   });
 
   handle('agent/search-conversations', async (_, workspaceUrl, term) => {
@@ -1525,7 +1538,32 @@ export const setupAgent = () => {
     const settings = agentSettings();
     const task = settings.scheduledTaskList?.find(({ id }) => id === taskId);
     if (settings.scheduledTasks === false || !task) return false;
-    return startUnattended(task.prompt, taskTitle(task));
+    return startUnattended(task.prompt, taskTitle(task), undefined, task.id);
+  });
+
+  handle('agent/scheduled-task-runs', async () => {
+    requireEnabled();
+    if (agentSettings().scheduledTasks === false) return {};
+    const runs: Record<string, AgentScheduledTaskRun> = {};
+    for (const [taskId, run] of Object.entries(
+      getStore().lastScheduledRuns()
+    )) {
+      runs[taskId] = {
+        conversationId: run.conversationId,
+        at: run.at,
+        result:
+          (getManager().isAnswering(run.conversationId) && 'running') ||
+          (run.failed && 'failed') ||
+          'answered',
+      };
+    }
+    return runs;
+  });
+
+  handle('agent/open-conversation', async (_, conversationId) => {
+    requireEnabled();
+    const { workspaceUrl } = await requireOwnConversation(conversationId);
+    handOffToAgent({ workspaceUrl, links: [], conversationId });
   });
 
   handle('agent/add-mcp-server', async (_, server) => {

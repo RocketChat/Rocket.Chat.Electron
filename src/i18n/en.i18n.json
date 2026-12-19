@@ -747,7 +747,16 @@
         "runNow": "Run now",
         "pause": "Pause",
         "resume": "Resume",
-        "delete": "Delete task"
+        "delete": "Delete",
+        "showInstructions": "Show instructions",
+        "hideInstructions": "Hide instructions",
+        "lastRun": "Last run: {{when}} · {{result}}",
+        "result": {
+          "running": "Running",
+          "answered": "Answered",
+          "failed": "Failed"
+        },
+        "openConversation": "Open conversation"
       },
       "agentKeepAwake": {
         "title": "Keep the computer awake",
@@ -1752,7 +1761,8 @@
       "cancel": "Cancel",
       "remove": "Remove",
       "mark": "This conversation has instructions. Click to edit them."
-    }
+    },
+    "scheduledMark": "Started by a scheduled task"
   },
   "notifications": {
     "reply": "Reply"

@@ -21,7 +21,10 @@ import {
   SETTINGS_SET_HARDWARE_ACCELERATION_OPT_IN_CHANGED,
   SETTINGS_SET_IS_VIDEO_CALL_SCREEN_CAPTURE_FALLBACK_ENABLED_CHANGED,
 } from '../../ui/actions';
-import { askForClearScreenCapturePermission } from '../../ui/main/dialogs';
+import {
+  askForClearScreenCapturePermission,
+  selectWebAuthnAccount,
+} from '../../ui/main/dialogs';
 import { getRootWindow } from '../../ui/main/rootWindow';
 import { preloadBrowsersList } from '../../utils/browserLauncher';
 import {
@@ -153,6 +156,16 @@ export const performElectronStartup = (): void => {
   if (!canStart) {
     app.exit();
     return;
+  }
+
+  // The Keychain group is authorized by the App Store distribution profile.
+  if (process.platform === 'darwin' && app.isPackaged && process.mas) {
+    app.configureWebAuthn({
+      touchID: { keychainAccessGroup: 'S6UPZG7ZR3.chat.rocket.webauthn' },
+    });
+    app.on('session-created', (createdSession) => {
+      createdSession.on('select-webauthn-account', selectWebAuthnAccount);
+    });
   }
 
   // The store loads the administrator overrides after the app is ready, too

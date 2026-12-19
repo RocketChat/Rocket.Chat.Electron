@@ -1,5 +1,5 @@
-import type { BrowserWindow } from 'electron';
-import { dialog, shell } from 'electron';
+import type { Event, SelectWebauthnAccountDetails } from 'electron';
+import { BrowserWindow, dialog, shell, webContents } from 'electron';
 import i18next from 'i18next';
 
 import {
@@ -19,16 +19,19 @@ import {
   warnAboutUpdateSkipped,
   warnAboutInstallUpdateLater,
   showMicrophonePermissionDeniedMessage,
+  selectWebAuthnAccount,
 } from './dialogs';
 import { getRootWindow } from './rootWindow';
 
 jest.mock('electron', () => ({
+  BrowserWindow: { fromWebContents: jest.fn() },
   dialog: {
     showMessageBox: jest.fn(),
   },
   shell: {
     openExternal: jest.fn(),
   },
+  webContents: { fromFrame: jest.fn() },
 }));
 
 jest.mock('i18next', () => ({
@@ -56,6 +59,100 @@ describe('ui/main/dialogs', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     getRootWindowMock.mockResolvedValue(getMockWindow());
+  });
+
+  describe('WebAuthn account selection', () => {
+    const parent = { isDestroyed: () => false };
+    const hostWebContents = {};
+    const frame = { detached: false };
+    const details = {
+      frame,
+      relyingPartyId: 'workspace.example',
+      accounts: [
+        { credentialId: 'first', displayName: 'Ada', name: 'ada@example.com' },
+        { credentialId: 'second', name: 'grace@example.com' },
+      ],
+    } as SelectWebauthnAccountDetails;
+    const event = {} as Event;
+    const callback = jest.fn();
+
+    beforeEach(() => {
+      frame.detached = false;
+      (webContents.fromFrame as jest.Mock).mockReturnValue({
+        hostWebContents,
+        isDestroyed: () => false,
+      });
+      (BrowserWindow.fromWebContents as jest.Mock).mockReturnValue(parent);
+    });
+
+    it('offers both accounts in the requesting workspace window', async () => {
+      showMessageBox.mockResolvedValue({ response: 1 } as never);
+
+      await selectWebAuthnAccount(event, details, callback);
+
+      expect(BrowserWindow.fromWebContents).toHaveBeenCalledWith(
+        hostWebContents
+      );
+      expect(showMessageBox).toHaveBeenCalledWith(
+        parent,
+        expect.objectContaining({
+          buttons: [
+            'Ada (ada@example.com)',
+            'grace@example.com',
+            'dialog.passkeyAccount.cancel',
+          ],
+          defaultId: 2,
+          cancelId: 2,
+        })
+      );
+      expect(callback.mock.calls).toEqual([['second']]);
+    });
+
+    it('can select the only matching account', async () => {
+      showMessageBox.mockResolvedValue({ response: 0 } as never);
+
+      await selectWebAuthnAccount(
+        event,
+        { ...details, accounts: [details.accounts[0]] },
+        callback
+      );
+
+      expect(callback.mock.calls).toEqual([['first']]);
+    });
+
+    it('cancels exactly once when the user dismisses the picker', async () => {
+      showMessageBox.mockResolvedValue({ response: 2 } as never);
+
+      await selectWebAuthnAccount(event, details, callback);
+
+      expect(callback.mock.calls).toEqual([[]]);
+    });
+
+    it('cancels exactly once if the dialog fails', async () => {
+      showMessageBox.mockRejectedValue(new Error('window closed'));
+
+      await selectWebAuthnAccount(event, details, callback);
+
+      expect(callback.mock.calls).toEqual([[]]);
+    });
+
+    it('cancels if the initiating frame goes away before selection', async () => {
+      showMessageBox.mockImplementationOnce(async () => {
+        frame.detached = true;
+        return { response: 0 } as never;
+      });
+
+      await selectWebAuthnAccount(event, details, callback);
+
+      expect(callback.mock.calls).toEqual([[]]);
+    });
+
+    it('cancels without opening a dialog once the frame is gone', async () => {
+      await selectWebAuthnAccount(event, { ...details, frame: null }, callback);
+
+      expect(showMessageBox).not.toHaveBeenCalled();
+      expect(callback.mock.calls).toEqual([[]]);
+    });
   });
 
   it('confirms a transparency restart and treats Cancel as the safe default', async () => {

@@ -175,6 +175,10 @@ export const createTranscriptBuilder = (
       case 'tool_call':
       case 'tool_call_update':
         return toolPatch(update as ToolCallFields);
+      // Task tool calls come only as a plan update, and the text after one is a new part.
+      case 'plan':
+        segmentKind = null;
+        return null;
       default:
         return null;
     }

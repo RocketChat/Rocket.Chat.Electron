@@ -290,6 +290,14 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
       if (text.includes('make-plan')) {
         update(message.params.sessionId, { sessionUpdate: 'plan', entries: [{ content: 'Read', priority: 'high', status: 'completed' }, { content: 'Answer', priority: 'medium', status: 'in_progress' }] });
       }
+      // Like adapter 0.113.0: a task tool call between two texts arrives as a plan update only.
+      if (text.includes('text-plan-text')) {
+        const say = (said) => update(message.params.sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: said } });
+        say("I'll finish the task list now.");
+        update(message.params.sessionId, { sessionUpdate: 'plan', entries: [{ content: 'Add', priority: 'medium', status: 'completed' }] });
+        say('2+2 = 4');
+        return reply({ stopReason: 'end_turn' });
+      }
       if (text.includes('fill-context')) {
         update(message.params.sessionId, { sessionUpdate: 'usage_update', used: 150000, size: 200000 });
       }
@@ -850,6 +858,30 @@ describe('createAgentManager', () => {
           ],
         },
       ]);
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it('keeps the text before and after a plan update as separate rows', async () => {
+    const { store, manager } = setup();
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Plan text',
+      agent: 'claude',
+    });
+
+    try {
+      await manager.prompt(id, { text: 'text-plan-text' });
+      await until(() =>
+        store.listEntries(id).some(({ text }) => text.includes('2+2'))
+      );
+      expect(
+        store
+          .listEntries(id)
+          .filter(({ kind }) => kind === 'agent')
+          .map(({ text }) => text)
+      ).toEqual(["I'll finish the task list now.", '2+2 = 4']);
     } finally {
       await manager.closeAll();
     }

@@ -1112,6 +1112,7 @@ export const createAgentManager = ({
               })),
             });
           }
+          onUpdate(update as SessionUpdate);
           return;
         }
         if (update.sessionUpdate === 'available_commands_update') {

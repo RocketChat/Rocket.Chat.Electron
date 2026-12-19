@@ -582,6 +582,10 @@
         "resume": "Retomar",
         "delete": "Excluir tarefa"
       },
+      "agentKeepAwake": {
+        "title": "Manter o computador acordado",
+        "description": "Enquanto o agente responde, uma tarefa agendada roda ou uma vigia o acorda, o computador não entra em repouso. A tela ainda pode desligar. Uma pergunta que espera por você não o mantém acordado."
+      },
       "agentWatches": {
         "title": "Vigias",
         "description": "O agente pode propor vigiar uma sala por uma palavra ou uma menção, e um clique no cartão adiciona a vigia. Uma nova mensagem que corresponde acorda o agente naquela conversa, e você recebe uma notificação. Esse agente só lê; o que ele propõe espera por você.",

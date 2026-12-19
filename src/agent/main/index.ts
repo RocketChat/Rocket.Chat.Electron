@@ -10,6 +10,7 @@ import {
   Menu,
   nativeImage,
   net,
+  powerSaveBlocker,
   Notification,
   safeStorage,
   shell,
@@ -68,6 +69,7 @@ import {
 } from './claudeCode';
 import { checkMcpAccess } from './gate';
 import { imageFileFromDataUrl, resolveAgentImage } from './images';
+import { createKeepAwake } from './keepAwake';
 import { canOpenDirectMessageInView, draftView, openAgentLink } from './links';
 import type {
   AgentCommand,
@@ -394,7 +396,16 @@ const notifyTurn = (
   notification.show();
 };
 
+const keepAwake = createKeepAwake(
+  {
+    start: () => powerSaveBlocker.start('prevent-app-suspension'),
+    stop: (id) => powerSaveBlocker.stop(id),
+  },
+  () => agentSettings().keepAwake !== false
+);
+
 const trackStatus = (conversationId: string, status: AgentStatus) => {
+  keepAwake.track(conversationId, status);
   const previous = lastStatuses.get(conversationId);
   lastStatuses.set(conversationId, status);
   const workspaceUrl = store?.getConversation(conversationId)?.workspaceUrl;
@@ -1686,6 +1697,7 @@ export const setupAgent = () => {
 
   // A session keeps the access it started with, so each one restarts with the new settings.
   listen(AGENT_SETTINGS_CHANGED, () => {
+    keepAwake.refresh();
     void manager?.closeIdle();
   });
 
@@ -1713,6 +1725,7 @@ export const setupAgent = () => {
   app.once('will-quit', () => {
     isQuitting = true;
     clearInterval(briefTimer);
+    keepAwake.release();
     // The store closes once the agents are stopped; an entry that comes later is repaired at the next start.
     void Promise.resolve(manager?.closeAll({ quitting: true })).finally(() =>
       store?.close()

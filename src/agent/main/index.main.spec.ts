@@ -35,6 +35,7 @@ jest.mock('electron', () => ({
   nativeImage: {},
   Notification: jest.fn(),
   net: { isOnline: () => true },
+  powerSaveBlocker: { start: jest.fn(() => 1), stop: jest.fn() },
 }));
 jest.mock('i18next', () => ({ t: (key: string) => key }));
 jest.mock('../../ipc/main', () => ({ handle: jest.fn() }));

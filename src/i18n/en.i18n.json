@@ -748,6 +748,10 @@
         "resume": "Resume",
         "delete": "Delete task"
       },
+      "agentKeepAwake": {
+        "title": "Keep the computer awake",
+        "description": "While the agent answers, a scheduled task runs or a watch wakes it, the computer does not go to sleep. The display can still turn off. A question that waits for you does not keep it awake."
+      },
       "agentWatches": {
         "title": "Watches",
         "description": "The agent can propose to watch a room for a word or a mention, and a click on its card adds the watch. A new message that matches wakes the agent in that conversation, and you get a notification. That agent only reads; what it proposes waits for you.",

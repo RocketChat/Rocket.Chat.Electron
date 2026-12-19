@@ -167,6 +167,8 @@ export type AgentSettings = {
   watches?: boolean;
   /** The watches of `watches`, each added by a click on its card. */
   watchList?: AgentWatch[];
+  /** Experiment: the computer does not sleep while a turn runs; on when absent. */
+  keepAwake?: boolean;
 };
 
 /**

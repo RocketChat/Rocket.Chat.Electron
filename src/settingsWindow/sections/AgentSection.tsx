@@ -114,6 +114,7 @@ export const AgentSection = () => {
   const resumeTurnsId = useId();
   const scheduledTasksId = useId();
   const watchesId = useId();
+  const keepAwakeId = useId();
   const notifyOnlyWhenNeededId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
@@ -526,6 +527,15 @@ export const AgentSection = () => {
             />
           )}
         </ToggleField>
+        <ToggleField
+          id={keepAwakeId}
+          label={t('settings.options.agentKeepAwake.title')}
+          description={t('settings.options.agentKeepAwake.description')}
+          checked={settings.keepAwake ?? true}
+          onChange={(event) =>
+            change({ keepAwake: event.currentTarget.checked })
+          }
+        />
       </FieldGroup>
     </Box>
   );

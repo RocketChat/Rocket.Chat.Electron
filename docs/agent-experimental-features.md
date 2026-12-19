@@ -247,3 +247,27 @@ matching message`.
   - Its agent only reads. What it proposes waits on a card for the user.
   - A watch cannot be edited; delete it and ask the agent again. Deleting the
     conversation stops its watches from waking.
+
+## Keep the computer awake
+
+- **Switch**: "Keep the computer awake" (`keepAwake` in `AgentSettings`).
+- **What the user sees**: while a turn runs (a prompt of the user, a
+  scheduled task or a watch wake), the computer does not go to sleep, so a
+  long answer or a task at night ends. The app holds Electron's
+  `prevent-app-suspension` power save blocker from the first running turn
+  until the last one ends. The display can still turn off.
+- **How to try it**: start a long turn, then run `pmset -g assertions` on
+  macOS (or `powercfg /requests` on Windows). The list shows a
+  PreventUserIdleSystemSleep assertion of the app while the turn runs, and
+  none after it ends.
+- **Commits**: `feat(agent): keep the computer awake while the agent works`.
+- **Checks**: `src/agent/main/keepAwake.main.spec.ts`: one blocker from the
+  first running turn while any turn runs, stopped when the last turn ends
+  (answer, error, stop or a question), never started with the switch off,
+  stopped and started again when the switch changes during a turn, and
+  released at quit.
+- **Known limits**:
+  - A turn that waits for the user (a question or a permission card) does not
+    keep the computer awake.
+  - A closed lid still sleeps a laptop on battery; the operating system
+    decides that.

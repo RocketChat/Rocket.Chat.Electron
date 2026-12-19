@@ -756,6 +756,10 @@
         "resume": "Fortsetzen",
         "delete": "Aufgabe löschen"
       },
+      "agentKeepAwake": {
+        "title": "Computer wach halten",
+        "description": "Während der Agent antwortet, eine geplante Aufgabe läuft oder eine Beobachtung ihn weckt, geht der Computer nicht in den Ruhezustand. Der Bildschirm kann sich trotzdem ausschalten. Eine Frage, die auf dich wartet, hält ihn nicht wach."
+      },
       "agentWatches": {
         "title": "Beobachtungen",
         "description": "Der Agent kann vorschlagen, einen Raum auf ein Wort oder eine Erwähnung zu beobachten, und ein Klick auf seine Karte fügt die Beobachtung hinzu. Eine neue passende Nachricht weckt den Agenten in dieser Unterhaltung, und du bekommst eine Benachrichtigung. Dieser Agent liest nur; was er vorschlägt, wartet auf dich.",

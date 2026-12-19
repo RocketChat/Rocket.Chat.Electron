@@ -81,7 +81,9 @@ jest.mock('./Composer', () => ({
     onCancelEditQueued,
     messageTools,
     onMessageToolsChange,
+    meter,
   }: {
+    meter?: React.ReactNode;
     inputRef: Ref<HTMLTextAreaElement>;
     text: string;
     onTextChange: (text: string) => void;
@@ -104,6 +106,7 @@ jest.mock('./Composer', () => ({
         value={text}
         onChange={(event) => onTextChange(event.target.value)}
       />
+      <span data-testid='composer-toolbar'>{meter}</span>
       <button onClick={onSend}>send</button>
       <button onClick={onStop}>stop</button>
       {queuePaused && <button onClick={onResumeQueue}>resume queue</button>}
@@ -274,25 +277,28 @@ const OAUTH = {
   clientSecret: 's',
 };
 
-const renderView = async (hasSavedCredentialsOfA = true) => {
-  const { store } = renderWithStore(<AgentView defaultWorkspaceUrl={A} />, {
-    preloadedState: {
-      servers: [
-        {
-          url: A,
-          title: 'A',
-          agentCredentials: hasSavedCredentialsOfA
-            ? { userId: 'u1', token: 'x', oauth: OAUTH }
-            : undefined,
-        },
-        {
-          url: B,
-          title: 'B',
-          agentCredentials: { userId: 'u1', token: 'x', oauth: OAUTH },
-        },
-      ],
-    },
-  });
+const renderView = async (hasSavedCredentialsOfA = true, isNarrow = false) => {
+  const { store } = renderWithStore(
+    <AgentView defaultWorkspaceUrl={A} isNarrow={isNarrow} />,
+    {
+      preloadedState: {
+        servers: [
+          {
+            url: A,
+            title: 'A',
+            agentCredentials: hasSavedCredentialsOfA
+              ? { userId: 'u1', token: 'x', oauth: OAUTH }
+              : undefined,
+          },
+          {
+            url: B,
+            title: 'B',
+            agentCredentials: { userId: 'u1', token: 'x', oauth: OAUTH },
+          },
+        ],
+      },
+    }
+  );
   await act(async () => undefined);
   return store;
 };
@@ -1431,8 +1437,13 @@ describe('AgentView context meter', () => {
     await settle(() => handler(event));
   };
 
-  const openConversation = async () => {
-    const store = await renderView();
+  const openConversation = async (isNarrow = false) => {
+    const store = await renderView(true, isNarrow);
+    // The side panel opens on a conversation; its list button shows the list.
+    if (isNarrow)
+      await settle(() =>
+        fireEvent.click(screen.getByLabelText('agent.conversations'))
+      );
     await settle(() => lists[A].resolve([conversation('a1', A)]));
     await click('row a1');
     await settle(() => entryLists.a1.resolve([]));
@@ -1455,6 +1466,21 @@ describe('AgentView context meter', () => {
     });
 
     const meter = screen.getByLabelText('agent.contextMeter');
+    expect(meter.textContent).toBe('25%');
+  });
+
+  it('shows the meter beside Send in the side panel, so the title keeps its room', async () => {
+    await openConversation(true);
+    await sendEvent({
+      type: 'context',
+      conversationId: 'a1',
+      used: 50_000,
+      size: 200_000,
+    });
+
+    const meter = screen.getByLabelText('agent.contextMeter');
+    expect(meter.closest('.rcx-vertical-bar__header')).toBeNull();
+    expect(screen.getByTestId('composer-toolbar')).toContainElement(meter);
     expect(meter.textContent).toBe('25%');
   });
 

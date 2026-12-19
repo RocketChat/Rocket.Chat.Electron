@@ -1807,7 +1807,7 @@
       "resumeAll": "Resume all",
       "hint": "Resume all asks each agent to finish its answer. Dismiss keeps the answers as they are."
     },
-    "contextMeter": "Context: {{percent}} used ({{used}} of {{size}} tokens)",
+    "contextMeter": "Context: {{used}} / {{size}} tokens ({{percent}})",
     "plan": {
       "title": "Plan",
       "progress": "{{done}} of {{total}} done",

@@ -1356,7 +1356,7 @@ export const AgentView = ({
             onNew={startNewConversation}
             actions={
               <>
-                {isContextMeterOn && !isPanelList && selectedContext && (
+                {isContextMeterOn && !isNarrow && selectedContext && (
                   <ContextMeter {...selectedContext} />
                 )}
                 {!isPanelList && selected?.scheduledTaskId && (
@@ -1535,6 +1535,13 @@ export const AgentView = ({
                   />
                 )}
                 <Composer
+                  meter={
+                    isContextMeterOn &&
+                    isPanelConversation &&
+                    selectedContext && (
+                      <ContextMeter {...selectedContext} isCompact />
+                    )
+                  }
                   text={text}
                   onTextChange={(next) => updateDraft({ text: next })}
                   suggestion={suggestions.get(selectedId)}

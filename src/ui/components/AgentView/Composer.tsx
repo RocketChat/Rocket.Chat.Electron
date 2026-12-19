@@ -6,6 +6,7 @@ import type {
   Dispatch,
   DragEvent,
   KeyboardEvent,
+  ReactNode,
   RefObject,
   SetStateAction,
   SyntheticEvent,
@@ -120,6 +121,8 @@ type ComposerProps = {
   onSend: () => void;
   onStop: () => void;
   inputRef: RefObject<HTMLTextAreaElement | null>;
+  /** The context meter, beside Send where the header has no room for it. */
+  meter?: ReactNode;
 };
 
 const hasContent = (
@@ -183,6 +186,7 @@ export const Composer = ({
   onSend,
   onStop,
   inputRef,
+  meter,
 }: ComposerProps) => {
   const { t } = useTranslation();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -594,6 +598,7 @@ export const Composer = ({
             }}
           />
           <MessageComposerToolbarSubmit>
+            {meter}
             {(!isWorking || canQueue) && (
               <MessageComposerAction
                 variant={canSend ? 'primary' : undefined}

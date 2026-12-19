@@ -1447,7 +1447,7 @@
       "resumeAll": "Retomar todas",
       "hint": "Retomar todas pede a cada agente que termine a resposta. Dispensar as deixa como estão."
     },
-    "contextMeter": "Contexto: {{percent}} usado ({{used}} de {{size}} tokens)",
+    "contextMeter": "Contexto: {{used}} / {{size}} tokens ({{percent}})",
     "plan": {
       "title": "Plano",
       "progress": "{{done}} de {{total}} concluídos",

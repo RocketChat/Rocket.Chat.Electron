@@ -398,22 +398,30 @@ matching message`.
 - **Switch**: "Context meter" (`contextMeter` in `AgentSettings`).
 - **What the user sees**: after the agent reports its usage, the header of
   the open conversation shows a small bar and the percent of the model's
-  context that the session holds. Its tooltip gives the tokens, for example
-  "Context: 7% used (70,611 of 1,000,000 tokens)". Each usage report of the
-  agent updates it, also the report after a compaction. The side panel's
-  conversation list shows no meter.
+  context that the session holds. Its tooltip gives the tokens in short
+  numbers, for example "Context: 69.3K / 1M tokens (7%)". From 80% on, the
+  bar and the percent turn to the warning color. In the side panel the
+  header has no room for it, so the composer shows the percent beside Send.
+  Each usage report of the agent updates it, also the report after a
+  compaction. The side panel's conversation list shows no meter.
 - **How to try it**: send a prompt in a conversation with Claude Code or
-  Codex. When the answer ends, the header shows the meter. Turn the switch
-  off: the meter goes away.
-- **Commits**: `feat(agent): show how much of the context a conversation holds`.
+  Codex. When the answer ends, the header (or, in the side panel, the
+  composer) shows the meter. Turn the switch off: the meter goes away.
+- **Commits**: `feat(agent): show how much of the context a conversation holds`,
+  `feat(agent): warn near the context limit and keep the panel title readable`.
 - **Checks**: `src/agent/main/manager.main.spec.ts` (a usage report of the
-  agent reaches the panel as a `context` event) and
+  agent reaches the panel as a `context` event),
   `src/ui/components/AgentView/index.spec.tsx` (the percent of the last
-  report, no meter before a report, no meter with the switch off).
+  report, the meter beside Send in the side panel, no meter before a report,
+  no meter with the switch off) and
+  `src/ui/components/AgentView/ContextMeter.spec.tsx` (the token label, the
+  warning from a shown 80%, the compact form).
 - **Known limits**:
   - The meter shows only after a usage report since the app started. After
     a restart, a conversation shows no meter until its next turn.
   - An agent that sends no usage report shows no meter.
+  - The meter has no mark at the compaction point: the agents' usage report
+    gives only the tokens used and the context size.
 
 ## Plan list
 

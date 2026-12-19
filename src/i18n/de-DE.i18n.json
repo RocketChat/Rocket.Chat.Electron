@@ -1817,7 +1817,7 @@
       "resumeAll": "Alle fortsetzen",
       "hint": "Alle fortsetzen bittet jeden Agenten, seine Antwort fertigzustellen. Verwerfen lässt sie, wie sie sind."
     },
-    "contextMeter": "Kontext: {{percent}} belegt ({{used}} von {{size}} Token)",
+    "contextMeter": "Kontext: {{used}} / {{size}} Token ({{percent}})",
     "plan": {
       "title": "Plan",
       "progress": "{{done}} von {{total}} erledigt",

@@ -1500,7 +1500,7 @@ describe('running agents', () => {
         'allow'
       )
     ).rejects.toThrow('belongs to another user');
-    expect(mockManager.cancel).toHaveBeenCalledWith('c1');
+    expect(mockManager.cancel).toHaveBeenCalledWith('c1', undefined);
     expect(mockManager.respondToPermission).not.toHaveBeenCalled();
   });
 

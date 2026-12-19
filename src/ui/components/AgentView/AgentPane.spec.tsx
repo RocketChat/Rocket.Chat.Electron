@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
 
 import { dispatch } from '../../../store';
 import { AGENT_PANEL_RESIZED } from '../../actions';
@@ -11,7 +12,11 @@ jest.mock('react-i18next', () => ({
 
 jest.mock('../../../store', () => ({ dispatch: jest.fn() }));
 
-jest.mock('./index', () => ({ AgentView: () => null }));
+jest.mock('./index', () => ({
+  AgentView: ({ headerActions }: { headerActions: ReactNode }) => (
+    <>{headerActions}</>
+  ),
+}));
 
 const renderPane = () =>
   renderWithStore(<AgentPane />, {
@@ -73,5 +78,19 @@ describe('AgentPane resize', () => {
     } finally {
       window.innerWidth = innerWidth;
     }
+  });
+});
+
+describe('AgentPane header', () => {
+  // D4: the side panel keeps these as direct buttons, not items of a "More" menu.
+  it('shows Expand and Open in new window as buttons of the side panel header', () => {
+    renderPane();
+    expect(
+      screen.getByRole('button', { name: 'agent.expandPanel' })
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'agent.openInWindow' })
+    ).toBeVisible();
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 });

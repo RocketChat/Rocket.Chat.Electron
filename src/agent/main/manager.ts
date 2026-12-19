@@ -301,6 +301,30 @@ const START_STOPPED = new Error('The agent was stopped while it started.');
 // turn, so the turn has room for its reading budget.
 const COMPACT_SHARE = 0.5;
 
+// The conversations with a turn in progress, on disk, so the next start finds the turns that a
+// quit or a crash cut.
+const OPEN_TURNS_KEY = 'openTurns';
+
+/** Shows each turn that the last run of the app did not finish, with a way to continue it. */
+export const showInterruptedTurns = (
+  store: AgentStore,
+  getSettings: () => AgentSettings
+) => {
+  const open = store.getSetting<string[]>(OPEN_TURNS_KEY) ?? [];
+  if (open.length === 0) return;
+  store.setSetting(OPEN_TURNS_KEY, []);
+  if (getSettings().resumeTurns === false) return;
+  for (const conversationId of open) {
+    if (!store.getConversation(conversationId)) continue;
+    store.putEntry({
+      conversationId,
+      kind: 'note',
+      ref: `note:interrupted:${randomUUID()}`,
+      data: { type: 'interrupted' },
+    });
+  }
+};
+
 type Running = {
   provider: AgentProvider;
   firstTurn: boolean;
@@ -391,6 +415,18 @@ export const createAgentManager = ({
   const unattended = new Set<string>();
   // Conversations whose running turn the user stopped.
   const userStops = new Set<string>();
+  // Set when the app quits: the turns that it cuts stay on disk as open.
+  let isQuitting = false;
+
+  const setOpenTurn = (conversationId: string, isOpen: boolean) => {
+    const others = (store.getSetting<string[]>(OPEN_TURNS_KEY) ?? []).filter(
+      (id) => id !== conversationId
+    );
+    store.setSetting(
+      OPEN_TURNS_KEY,
+      isOpen ? [...others, conversationId] : others
+    );
+  };
 
   // The commands of each agent, from the last session that named them.
   const agentCommands = new Map<AgentProvider, AgentSkill[]>();
@@ -1552,6 +1588,8 @@ export const createAgentManager = ({
       throw new Error('The agent is still answering in this conversation.');
     }
     turns.add(conversationId);
+    const isRecorded = getSettings().resumeTurns !== false;
+    if (isRecorded) setOpenTurn(conversationId, true);
     if (options.unattended) {
       unattended.add(conversationId);
       // The user's next message starts a session with their own setup.
@@ -1569,6 +1607,7 @@ export const createAgentManager = ({
         });
       }
       turns.delete(conversationId);
+      if (isRecorded && !isQuitting) setOpenTurn(conversationId, false);
       unattended.delete(conversationId);
       if (retiring.delete(conversationId)) await close(conversationId);
       // A click during this turn waited for its end; after a failure it waits for the user.
@@ -1793,7 +1832,9 @@ export const createAgentManager = ({
       for (const conversationId of turns) retiring.add(conversationId);
       return closeIdleExcept();
     },
-    closeAll: async () => {
+    /** Stops every agent; a quit keeps the turns it cuts for the next start. */
+    closeAll: async ({ quitting = false } = {}) => {
+      isQuitting ||= quitting;
       await Promise.all([...running.keys()].map((id) => close(id)));
     },
   };

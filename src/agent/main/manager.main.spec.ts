@@ -18,9 +18,11 @@ import {
   createAgentManager,
   sendQuestionOf,
   sessionAccess,
+  showInterruptedTurns,
   stopProcess,
 } from './manager';
 import * as messages from './messages';
+import type { AgentStore } from './store';
 import { openAgentStore } from './store';
 import { forkWithStdin } from './utilityChild';
 
@@ -365,7 +367,10 @@ describe('createAgentManager', () => {
       getRoomName,
       saveAboutUser,
       onCommand,
+      store = openAgentStore(':memory:'),
     }: {
+      /** The store of an earlier run of the app. */
+      store?: AgentStore;
       saveAboutUser?: (text: string) => void;
       onCommand?: (unattended?: boolean) => unknown;
       /** How the fake agent differs from one that answers at once. */
@@ -383,7 +388,6 @@ describe('createAgentManager', () => {
   ) => {
     const script = path.join(dir, 'fake-agent.js');
     writeFileSync(script, FAKE_AGENT);
-    const store = openAgentStore(':memory:');
     const manager = createAgentManager({
       store,
       workingDirectory: path.join(dir, 'workspace'),
@@ -625,6 +629,62 @@ describe('createAgentManager', () => {
         );
       } finally {
         await manager.closeAll();
+      }
+    }
+  );
+
+  it.each([undefined, false])(
+    'shows a turn that a quit cut at the next start, and continues it in the same conversation, unless the switch is off (%s)',
+    async (resumeTurns) => {
+      const settings = { ...DEFAULT_AGENT_SETTINGS, resumeTurns };
+      const { store, manager } = setup(settings);
+      const { id } = store.createConversation({
+        workspaceUrl: WORKSPACE,
+        title: 'Cut',
+        agent: 'claude',
+      });
+      const notes = () =>
+        store
+          .listEntries(id)
+          .filter(({ kind }) => kind === 'note')
+          .map(({ data }) => data);
+
+      // A finished turn leaves nothing to continue.
+      await manager.prompt(id, { text: 'hello' });
+      showInterruptedTurns(store, () => settings);
+      expect(notes()).toEqual([]);
+
+      // The quit comes while the turn waits for the user; the app ends before the turn does.
+      void manager
+        .prompt(id, { text: 'ask:Bash [rocketchat_desktop: x]' })
+        .catch(() => undefined);
+      await waitingRequest();
+      await manager.closeAll({ quitting: true });
+
+      // The next start of the app.
+      showInterruptedTurns(store, () => settings);
+      if (resumeTurns === false) {
+        expect(notes()).toEqual([]);
+        return;
+      }
+      expect(notes()).toEqual([{ type: 'interrupted' }]);
+      // A second start shows it once.
+      showInterruptedTurns(store, () => settings);
+      expect(notes()).toHaveLength(1);
+
+      const next = setup(settings, { store }).manager;
+      try {
+        await expect(
+          next.prompt(id, { text: 'Continue it from where it stopped.' })
+        ).resolves.toBe('end_turn');
+        expect(store.listEntries(id).pop()).toMatchObject({
+          kind: 'agent',
+          text: 'hi',
+        });
+        showInterruptedTurns(store, () => settings);
+        expect(notes()).toHaveLength(1);
+      } finally {
+        await next.closeAll();
       }
     }
   );

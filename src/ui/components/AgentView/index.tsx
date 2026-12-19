@@ -223,6 +223,9 @@ export const AgentView = ({
   const actionGroupsEnabled = useSelector(
     ({ agentSettings }: RootState) => agentSettings.actionGroupsEnabled
   );
+  const canResumeTurns = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.resumeTurns !== false
+  );
   const sendToolEnabled = useSelector(
     ({ agentSettings }: RootState) => agentSettings.sendToolEnabled
   );
@@ -854,6 +857,22 @@ export const AgentView = ({
     }
   };
 
+  // The agent gets the same conversation and picks up the answer that the app cut.
+  const continueTurn = useStableCallback(() => {
+    if (!selectedId) return;
+    setError(null);
+    invoke('agent/prompt', selectedId, {
+      text: t('agent.note.continuePrompt'),
+      links: [],
+      images: [],
+      mentions: [],
+    })
+      .then((result) => {
+        if (!result.ok) setError(result.error);
+      })
+      .catch((caught) => setError(errorMessage(caught)));
+  });
+
   const queuePrompt = () => {
     queue.add(composedInput());
     updateDraft(EMPTY_DRAFT);
@@ -1226,6 +1245,7 @@ export const AgentView = ({
                       onReply={replyWithQuote}
                       onError={setError}
                       onEditPrompt={editPrompt}
+                      onContinue={canResumeTurns ? continueTurn : undefined}
                     />
                   </CanEditPromptContext.Provider>
                 ) : (

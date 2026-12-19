@@ -209,6 +209,64 @@ describe('TranscriptLog notes', () => {
     expect(screen.getByText('agent.note.stopped')).toBeInTheDocument();
     expect(mockMessageRenders).toBe(0);
   });
+
+  const cut: AgentEntry = {
+    kind: 'note',
+    ref: 'note:interrupted:1',
+    text: '',
+    data: { type: 'interrupted' },
+    createdAt: 1,
+  };
+  const later: AgentEntry = {
+    kind: 'user',
+    ref: 'user:2',
+    text: 'Next',
+    data: undefined,
+    createdAt: 2,
+  };
+  const cutView = (
+    entries: AgentEntry[],
+    onContinue?: () => void,
+    isWorking = false
+  ) => (
+    <TranscriptLog
+      conversationId='conversation'
+      workspaceUrl='https://chat.example.com/'
+      onError={jest.fn()}
+      entries={entries}
+      agent='claude'
+      user={null}
+      isWorking={isWorking}
+      respondingRequests={new Set()}
+      onRespondToPermission={jest.fn()}
+      onReply={jest.fn()}
+      onEditPrompt={jest.fn()}
+      onContinue={onContinue}
+    />
+  );
+  const CONTINUE = { name: 'agent.note.continue' };
+
+  it('offers Continue on the last turn that the app cut, and a click continues it', () => {
+    const onContinue = jest.fn();
+    const { rerender } = renderWithStore(cutView([cut], onContinue));
+
+    expect(screen.getByText('agent.note.interrupted')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', CONTINUE));
+    expect(onContinue).toHaveBeenCalledTimes(1);
+
+    // Not while a turn runs, and not once the conversation went on.
+    rerender(cutView([cut], onContinue, true));
+    expect(screen.queryByRole('button', CONTINUE)).toBeNull();
+    rerender(cutView([cut, later], onContinue));
+    expect(screen.queryByRole('button', CONTINUE)).toBeNull();
+  });
+
+  it('shows no Continue when the switch is off', () => {
+    renderWithStore(cutView([cut]));
+
+    expect(screen.getByText('agent.note.interrupted')).toBeInTheDocument();
+    expect(screen.queryByRole('button', CONTINUE)).toBeNull();
+  });
 });
 
 describe('TranscriptLog mentions in a prompt', () => {

@@ -109,6 +109,7 @@ export const AgentSection = () => {
   const notificationChoiceId = useId();
   const followUpsId = useId();
   const askQuestionsId = useId();
+  const resumeTurnsId = useId();
   const notifyOnlyWhenNeededId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
@@ -480,6 +481,15 @@ export const AgentSection = () => {
           checked={settings.askQuestions ?? true}
           onChange={(event) =>
             change({ askQuestions: event.currentTarget.checked })
+          }
+        />
+        <ToggleField
+          id={resumeTurnsId}
+          label={t('settings.options.agentResumeTurns.title')}
+          description={t('settings.options.agentResumeTurns.description')}
+          checked={settings.resumeTurns ?? true}
+          onChange={(event) =>
+            change({ resumeTurns: event.currentTarget.checked })
           }
         />
       </FieldGroup>

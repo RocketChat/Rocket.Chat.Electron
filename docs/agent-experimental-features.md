@@ -144,3 +144,31 @@ commit, the checks that prove it, and the known limits.
   - The Skip label comes from the main process and is in English.
   - While the card waits, the step row above it shows the same question, as
     it does for every permission card.
+
+## Continue cut answers
+
+- **Switch**: "Continue cut answers" (`resumeTurns` in `AgentSettings`).
+- **What the user sees**: when the app quits, crashes or restarts during an
+  answer, the conversation shows "The app closed before this answer ended"
+  at the next start. Below that line, a Continue button asks the agent to
+  finish the answer in the same conversation. The button shows only while
+  nothing came after the cut answer and no answer runs.
+- **How to try it**: send a prompt that takes some time, quit the app
+  during the answer, and start it again. Open the conversation and click
+  Continue.
+- **Commits**: `feat(agent): continue an answer that the app closed during`.
+- **Checks**: `src/agent/main/manager.main.spec.ts` quits during a turn
+  that waits for the user: with the switch on or absent, the next start
+  shows one note, and a new turn in the same conversation answers; a
+  finished turn leaves no note; with the switch off, no note shows.
+  `src/ui/components/AgentView/TranscriptLog.spec.tsx` checks that Continue
+  shows only on the last cut turn, not during an answer, and not with the
+  switch off, and that a click continues.
+- **Known limits**:
+  - The app keeps the list of turns in progress, not their text. The
+    Continue prompt asks the agent to go on from what its session holds.
+  - A reload of the window alone does not cut an answer: the answer runs in
+    the main process and goes on.
+  - A turn that the app started by itself, such as the morning brief, also
+    gets the note.
+  - A change of the switch applies at the next start of the app.

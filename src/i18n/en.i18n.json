@@ -729,6 +729,10 @@
       "agentAskQuestions": {
         "title": "Questions with options",
         "description": "When Claude Code asks you to choose, its options show on a card, and one click answers in the same turn. Off, it asks in the answer text and you reply with a new message. Applies from the next conversation."
+      },
+      "agentResumeTurns": {
+        "title": "Continue cut answers",
+        "description": "When the app quits or closes during an answer, the conversation shows it at the next start with a Continue button, which asks the agent to finish it in the same conversation."
       }
     },
     "appearance": "Appearance",
@@ -1587,7 +1591,10 @@
     },
     "note": {
       "modelChanged": "Model changed from {{from}} to {{to}}",
-      "stopped": "You stopped the answer"
+      "stopped": "You stopped the answer",
+      "interrupted": "The app closed before this answer ended",
+      "continue": "Continue",
+      "continuePrompt": "The app closed before your last answer ended. Continue it from where it stopped."
     },
     "proposal": {
       "label": "Message for {{room}}",

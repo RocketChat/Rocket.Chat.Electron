@@ -737,6 +737,10 @@
       "agentAskQuestions": {
         "title": "Fragen mit Optionen",
         "description": "Wenn Claude Code Sie um eine Auswahl bittet, erscheinen die Optionen auf einer Karte, und ein Klick antwortet im selben Durchgang. Aus: Es fragt im Antworttext, und Sie antworten mit einer neuen Nachricht. Gilt ab der nächsten Unterhaltung."
+      },
+      "agentResumeTurns": {
+        "title": "Abgebrochene Antworten fortsetzen",
+        "description": "Wenn die App während einer Antwort beendet wird, zeigt die Unterhaltung dies beim nächsten Start mit einer Schaltfläche „Fortsetzen“, die den Agenten bittet, die Antwort in derselben Unterhaltung zu beenden."
       }
     },
     "appearance": "Darstellung",
@@ -1597,7 +1601,10 @@
     },
     "note": {
       "modelChanged": "Modell von {{from}} zu {{to}} gewechselt",
-      "stopped": "Sie haben die Antwort gestoppt"
+      "stopped": "Sie haben die Antwort gestoppt",
+      "interrupted": "Die App wurde geschlossen, bevor diese Antwort fertig war",
+      "continue": "Fortsetzen",
+      "continuePrompt": "Die App wurde geschlossen, bevor Ihre letzte Antwort fertig war. Setzen Sie sie dort fort, wo sie aufgehört hat."
     },
     "proposal": {
       "label": "Nachricht für {{room}}",

@@ -563,6 +563,10 @@
       "agentAskQuestions": {
         "title": "Perguntas com opções",
         "description": "Quando o Claude Code pede que você escolha, as opções aparecem em um cartão, e um clique responde no mesmo turno. Desligado, ele pergunta no texto da resposta e você responde com uma nova mensagem. Vale a partir da próxima conversa."
+      },
+      "agentResumeTurns": {
+        "title": "Continuar respostas interrompidas",
+        "description": "Quando o aplicativo fecha durante uma resposta, a conversa mostra isso na próxima abertura com um botão Continuar, que pede ao agente para terminá-la na mesma conversa."
       }
     },
     "sections": {
@@ -1222,7 +1226,10 @@
     },
     "note": {
       "modelChanged": "Modelo alterado de {{from}} para {{to}}",
-      "stopped": "Você interrompeu a resposta"
+      "stopped": "Você interrompeu a resposta",
+      "interrupted": "O aplicativo fechou antes de esta resposta terminar",
+      "continue": "Continuar",
+      "continuePrompt": "O aplicativo fechou antes de sua última resposta terminar. Continue de onde ela parou."
     },
     "proposal": {
       "label": "Mensagem para {{room}}",

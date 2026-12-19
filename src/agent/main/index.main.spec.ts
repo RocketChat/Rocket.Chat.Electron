@@ -71,6 +71,7 @@ jest.mock('./manager', () => ({
     mockGetRoomName = options.getRoomName;
     return mockManager;
   },
+  showInterruptedTurns: jest.fn(),
 }));
 jest.mock('./mentions', () => ({
   mentionAvatarUrl: () => 'https://example.org/chat/avatar/bob',

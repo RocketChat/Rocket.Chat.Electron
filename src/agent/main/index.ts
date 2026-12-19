@@ -73,7 +73,7 @@ import type {
   AgentManager,
   WorkspaceCredentials,
 } from './manager';
-import { createAgentManager } from './manager';
+import { createAgentManager, showInterruptedTurns } from './manager';
 import {
   agentAccountMismatch,
   viewUserWhenLoaded,
@@ -414,6 +414,7 @@ const getStore = () => {
     path.join(app.getPath('userData'), 'agent', 'conversations.db')
   );
   store = opened;
+  showInterruptedTurns(opened, agentSettings);
   // The unread marks of the last run, for the conversations that still exist.
   const saved = opened.getSetting<AgentActivity>(UNREAD_KEY) ?? {};
   publishActivity({
@@ -1586,6 +1587,8 @@ export const setupAgent = () => {
     isQuitting = true;
     clearInterval(briefTimer);
     // The store closes once the agents are stopped; an entry that comes later is repaired at the next start.
-    void Promise.resolve(manager?.closeAll()).finally(() => store?.close());
+    void Promise.resolve(manager?.closeAll({ quitting: true })).finally(() =>
+      store?.close()
+    );
   });
 };

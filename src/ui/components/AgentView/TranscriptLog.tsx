@@ -1,6 +1,7 @@
 import {
   Box,
   Bubble,
+  Button,
   MessageDivider,
   MessageToolbarItem,
 } from '@rocket.chat/fuselage';
@@ -64,6 +65,8 @@ type TranscriptLogProps = {
   onError: (message: string) => void;
   /** Puts the last prompt back in the composer. */
   onEditPrompt: (entry: AgentEntry) => void;
+  /** Continues the turn that the app closed during; absent when the switch is off. */
+  onContinue?: () => void;
   children?: ReactNode;
 };
 
@@ -80,6 +83,7 @@ const TranscriptLogBody = ({
   onReply,
   onError,
   onEditPrompt,
+  onContinue,
   children,
 }: TranscriptLogProps) => {
   const { t, i18n } = useTranslation();
@@ -169,7 +173,17 @@ const TranscriptLogBody = ({
           to: note.to,
           interpolation: { escapeValue: false },
         })
-      : t('agent.note.stopped');
+      : t(
+          note.type === 'interrupted'
+            ? 'agent.note.interrupted'
+            : 'agent.note.stopped'
+        );
+  // Only a cut turn that nothing came after can still be continued.
+  const lastEntry = entries[entries.length - 1];
+  const canContinue =
+    !isWorking &&
+    lastEntry?.kind === 'note' &&
+    (lastEntry.data as AgentNote | undefined)?.type === 'interrupted';
 
   const actionsFor = (item: TranscriptItem): ReactNode => {
     if (!('entry' in item)) return undefined;
@@ -267,11 +281,30 @@ const TranscriptLogBody = ({
                     </MessageDivider>
                   )}
                   {author === 'note' && 'entry' in item ? (
-                    <MessageDivider>
-                      <Bubble small secondary>
-                        {noteText(item.entry.data as AgentNote)}
-                      </Bubble>
-                    </MessageDivider>
+                    <>
+                      <MessageDivider>
+                        <Bubble small secondary>
+                          {noteText(item.entry.data as AgentNote)}
+                        </Bubble>
+                      </MessageDivider>
+                      {onContinue &&
+                        canContinue &&
+                        item.entry.ref === lastEntry.ref && (
+                          <Box
+                            display='flex'
+                            justifyContent='center'
+                            paddingBlockStart={4}
+                          >
+                            <Button
+                              size='small'
+                              variant='primary'
+                              onClick={onContinue}
+                            >
+                              {t('agent.note.continue')}
+                            </Button>
+                          </Box>
+                        )}
+                    </>
                   ) : (
                     <TranscriptMessage
                       avatar={

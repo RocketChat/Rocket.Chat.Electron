@@ -124,6 +124,8 @@ export type AgentSettings = {
   followUps?: boolean;
   /** Experiment: the agent asks a question with options on a card that the user answers by a click; on when absent. */
   askQuestions?: boolean;
+  /** Experiment: a turn that the app closed during shows a Continue action at the next start; on when absent. */
+  resumeTurns?: boolean;
 };
 
 /**
@@ -269,7 +271,8 @@ export type AgentEntryKind =
 /** A line of the conversation that only the user reads: what changed between the turns. */
 export type AgentNote =
   | { type: 'modelChanged'; from: string; to: string }
-  | { type: 'stopped' };
+  | { type: 'stopped' }
+  | { type: 'interrupted' };
 
 /** A room whose messages the agent read for an answer. */
 export type AgentSource = {

@@ -1434,7 +1434,7 @@
       "open": "Abrir",
       "openLabel": "Abrir {{title}}",
       "resumeAll": "Retomar todas",
-      "hint": "Retomar todas pede a cada agente que termine a resposta. Dispensar oculta este aviso."
+      "hint": "Retomar todas pede a cada agente que termine a resposta. Dispensar as deixa como estão."
     }
   },
   "notifications": {

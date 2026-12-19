@@ -277,8 +277,6 @@ export const AgentView = ({
 
   const [conversations, setConversations] = useState<AgentConversation[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  // Dismiss hides the start notice; each cut answer keeps its own notice and list mark.
-  const [isCutNoticeHidden, setIsCutNoticeHidden] = useState(false);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   // The conversation whose instructions the user edits in this view.
   const [instructionsId, setInstructionsId] = useState<string | null>(null);
@@ -926,11 +924,13 @@ export const AgentView = ({
   };
 
   // The cut answer stays as it is; main clears its notice and list mark.
-  const dismissCut = useStableCallback(() => {
-    if (!selectedId) return;
-    invoke('agent/dismiss-cut', selectedId).catch((caught) =>
+  const dismissCutIn = (conversationId: string) => {
+    invoke('agent/dismiss-cut', conversationId).catch((caught) =>
       setError(errorMessage(caught))
     );
+  };
+  const dismissCut = useStableCallback(() => {
+    if (selectedId) dismissCutIn(selectedId);
   });
 
   const queuePrompt = () => {
@@ -1056,7 +1056,8 @@ export const AgentView = ({
   const activity = selectedId ? agentActivity[selectedId]?.state : undefined;
   // Until the user continues or dismisses it, a cut answer shows its notice.
   const isCutOpen = canResumeTurns && activity === 'cut';
-  const cuts = isCutNoticeHidden
+  // An open cut conversation shows its own notice, so the start notice waits for the list.
+  const cuts = isCutOpen
     ? []
     : cutAnswers(shownConversations, agentActivity, canResumeTurns);
   // A turn that waits for a permission is still running; the composer stays busy.
@@ -1364,7 +1365,11 @@ export const AgentView = ({
                   continueTurnIn(conversation.id)
                 )
               }
-              onDismiss={() => setIsCutNoticeHidden(true)}
+              onDismiss={() =>
+                cuts.forEach(({ conversation }) =>
+                  dismissCutIn(conversation.id)
+                )
+              }
             />
           )}
           <Box

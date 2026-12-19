@@ -1334,16 +1334,27 @@ describe('AgentView start notice for cut answers', () => {
     });
   });
 
-  it('opens one cut conversation, and Dismiss hides the notice', async () => {
+  it('opens one cut conversation with only its own notice', async () => {
     await renderWithCuts();
     await settle(() =>
       fireEvent.click(screen.getAllByText('agent.cutNotice.open')[1])
     );
     expect(screen.getByText('transcript a2')).toBeInTheDocument();
+    expect(screen.queryByText('agent.cutNotice.title')).not.toBeInTheDocument();
+    expect(prompts()).toEqual([]);
+  });
+
+  it('dismisses every cut answer from the start notice, as each own Dismiss does', async () => {
+    await renderWithCuts();
 
     await click('agent.note.dismiss');
 
-    expect(screen.queryByText('agent.cutNotice.title')).not.toBeInTheDocument();
+    expect(
+      jest
+        .mocked(invoke)
+        .mock.calls.filter(([channel]) => channel === 'agent/dismiss-cut')
+        .map(([, id]) => id)
+    ).toEqual(['a1', 'a2']);
     expect(prompts()).toEqual([]);
   });
 

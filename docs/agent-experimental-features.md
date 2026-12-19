@@ -204,11 +204,20 @@ commit, the checks that prove it, and the known limits.
   plain line of history. Until then, the conversation list shows "Answer
   cut off" on that conversation, also after another restart. The buttons
   show only while nothing came after the cut answer and no answer runs.
+  At the start, one notice above the agent view lists every cut answer
+  ("2 answers cut off"). It says the cause and the time once, then gives
+  one line per answer: the conversation title and the prompt that the user
+  sent (only the title when the title is that prompt). Open shows the
+  conversation with only its own notice. Resume all continues each answer.
+  Dismiss keeps all the answers as they are and clears their marks, as each
+  conversation's Dismiss does.
 - **How to try it**: send a prompt that takes some time, quit the app
   during the answer, and start it again. The conversation list marks the
   conversation. Open it and click Continue or Dismiss.
 - **Commits**: `feat(agent): continue an answer that the app closed during`,
-  `feat(agent): mark a cut answer in the list and let the user dismiss it`.
+  `feat(agent): mark a cut answer in the list and let the user dismiss it`,
+  `feat(agent): list every cut answer at start, with its cause and time, and resume them all`,
+  `feat(agent): name each cut answer by its prompt and say the cause once`.
 - **Checks**: `src/agent/main/manager.main.spec.ts` quits during a turn
   that waits for the user: with the switch on or absent, the next start
   shows one note, and a new turn in the same conversation answers; a
@@ -218,6 +227,10 @@ commit, the checks that prove it, and the known limits.
   during an answer, and not with the switch off or after Dismiss, and that
   each click calls its action. `src/agent/main/activity.main.spec.ts` keeps
   the cut mark across a restart and clears it when a turn runs.
+  `CutNotice.spec.tsx` checks one cause line, the title and prompt rows,
+  and that no answer text shows. `AgentView/index.spec.tsx` checks Resume
+  all, that Open hides the start notice, that its Dismiss clears each cut
+  mark, and that no notice shows with the switch off.
   `src/agent/main/index.main.spec.ts` drops a saved cut mark when the
   switch is off. `ConversationRow.spec.tsx` checks the "Answer cut off"
   mark.
@@ -229,6 +242,9 @@ commit, the checks that prove it, and the known limits.
   - A turn that the app started by itself, such as the morning brief, also
     gets the note.
   - A change of the switch applies at the next start of the app.
+  - The start notice gives the cause and time of the latest cut. A cut
+    answer that an earlier run left and that the user did not dismiss shows
+    under that line too.
 
 ## Scheduled tasks
 

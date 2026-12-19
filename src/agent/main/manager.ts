@@ -88,6 +88,7 @@ import {
 } from './messages';
 import { AGENT_COMMAND_NAME } from './skills';
 import type { AgentStore } from './store';
+import { previewOf } from './store';
 import type { PromptInput, SessionUpdate } from './transcript';
 import {
   buildPrompt,
@@ -313,18 +314,25 @@ const OPEN_TURNS_KEY = 'openTurns';
 // When the app last quit; a start that finds open turns without it follows a crash.
 const QUIT_AT_KEY = 'quitAt';
 
+type CutTurn = {
+  id: string;
+  workspaceUrl: string;
+  cut: AgentCut;
+  prompt?: string;
+};
+
 /** Shows each turn that the last run of the app did not finish, with a way to continue it; returns their conversations. */
 export const showInterruptedTurns = (
   store: AgentStore,
   getSettings: () => AgentSettings
-): { id: string; workspaceUrl: string; cut: AgentCut }[] => {
+): CutTurn[] => {
   const open = store.getSetting<string[]>(OPEN_TURNS_KEY) ?? [];
   const quitAt = store.getSetting<number>(QUIT_AT_KEY);
   if (quitAt !== null) store.setSetting(QUIT_AT_KEY, null);
   if (open.length === 0) return [];
   store.setSetting(OPEN_TURNS_KEY, []);
   if (getSettings().resumeTurns === false) return [];
-  const cuts: { id: string; workspaceUrl: string; cut: AgentCut }[] = [];
+  const cuts: CutTurn[] = [];
   for (const conversationId of open) {
     const conversation = store.getConversation(conversationId);
     if (!conversation) continue;
@@ -333,10 +341,16 @@ export const showInterruptedTurns = (
       typeof quitAt === 'number'
         ? { cause: 'quit', at: quitAt }
         : { cause: 'crash', at: conversation.updatedAt };
+    // The user's own words name the turn better than the half answer does.
+    const prompt = store
+      .listEntries(conversationId)
+      .reverse()
+      .find(({ kind }) => kind === 'user')?.text;
     cuts.push({
       id: conversationId,
       workspaceUrl: conversation.workspaceUrl,
       cut,
+      ...(prompt ? { prompt: previewOf(prompt) } : {}),
     });
     store.putEntry({
       conversationId,

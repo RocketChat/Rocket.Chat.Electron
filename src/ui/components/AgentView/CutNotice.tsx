@@ -7,7 +7,11 @@ import type {
   AgentCut,
 } from '../../../agent/common';
 
-export type CutAnswer = { conversation: AgentConversation; cut?: AgentCut };
+export type CutAnswer = {
+  conversation: AgentConversation;
+  cut?: AgentCut;
+  prompt?: string;
+};
 
 /** The conversations whose answer the last run of the app cut, in list order; none while the switch is off. */
 export const cutAnswers = (
@@ -18,7 +22,9 @@ export const cutAnswers = (
   canResume
     ? conversations.flatMap((conversation) => {
         const mark = activity[conversation.id];
-        return mark?.state === 'cut' ? [{ conversation, cut: mark.cut }] : [];
+        return mark?.state === 'cut'
+          ? [{ conversation, cut: mark.cut, prompt: mark.prompt }]
+          : [];
       })
     : [];
 
@@ -45,6 +51,11 @@ export const CutNotice = ({
 }: CutNoticeProps) => {
   const { t, i18n } = useTranslation();
   if (cuts.length === 0) return null;
+  // One run of the app cut them all, so one cause and the latest time say it once.
+  const latest = cuts.reduce<AgentCut | undefined>(
+    (found, { cut }) => (cut && (!found || cut.at > found.at) ? cut : found),
+    undefined
+  );
   return (
     <Box paddingInline={16} paddingBlock={8} data-qa='agent-cut-notice'>
       <Callout
@@ -61,47 +72,58 @@ export const CutNotice = ({
           </ButtonGroup>
         }
       >
+        {latest && (
+          <Box>
+            {t(`agent.cutNotice.${latest.cause}`, {
+              time: cutTime(latest.at, i18n.language),
+              interpolation: { escapeValue: false },
+            })}
+          </Box>
+        )}
         <Box is='ul' style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-          {cuts.map(({ conversation, cut }) => (
-            <Box
-              is='li'
-              key={conversation.id}
-              display='flex'
-              alignItems='center'
-              paddingBlock={4}
-              style={{ gap: 8 }}
-            >
-              <Box flexGrow={1} style={{ minWidth: 0 }}>
-                <Box fontScale='p2b' withTruncatedText>
-                  {conversation.title || t('agent.newConversation')}
-                </Box>
-                {conversation.preview && (
-                  <Box fontScale='c1' color='hint' withTruncatedText>
-                    {conversation.preview}
-                  </Box>
-                )}
-                {cut && (
-                  <Box fontScale='c1' color='hint'>
-                    {t(`agent.cutNotice.${cut.cause}`, {
-                      time: cutTime(cut.at, i18n.language),
-                      interpolation: { escapeValue: false },
-                    })}
-                  </Box>
-                )}
-              </Box>
-              <Button
-                size='small'
-                variant='secondary'
-                onClick={() => onOpen(conversation.id)}
-                aria-label={t('agent.cutNotice.openLabel', {
-                  title: conversation.title || t('agent.newConversation'),
-                  interpolation: { escapeValue: false },
-                })}
+          {cuts.map(({ conversation, prompt }) => {
+            const title = conversation.title || t('agent.newConversation');
+            // A title made from the prompt already says it.
+            const isNamedByPrompt = prompt?.startsWith(title.replace(/…$/, ''));
+            return (
+              <Box
+                is='li'
+                key={conversation.id}
+                display='flex'
+                alignItems='center'
+                paddingBlock={4}
+                style={{ gap: 8 }}
               >
-                {t('agent.cutNotice.open')}
-              </Button>
-            </Box>
-          ))}
+                <Box
+                  flexGrow={1}
+                  withTruncatedText
+                  style={{ minWidth: 0 }}
+                  data-qa='agent-cut-row'
+                >
+                  <Box is='span' fontScale='p2b'>
+                    {title}
+                  </Box>
+                  {prompt && !isNamedByPrompt && (
+                    <Box is='span' color='hint'>
+                      {' · '}
+                      {prompt}
+                    </Box>
+                  )}
+                </Box>
+                <Button
+                  size='small'
+                  variant='secondary'
+                  onClick={() => onOpen(conversation.id)}
+                  aria-label={t('agent.cutNotice.openLabel', {
+                    title,
+                    interpolation: { escapeValue: false },
+                  })}
+                >
+                  {t('agent.cutNotice.open')}
+                </Button>
+              </Box>
+            );
+          })}
         </Box>
         <Box>{t('agent.cutNotice.hint')}</Box>
       </Callout>

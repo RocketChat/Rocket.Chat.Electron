@@ -1794,7 +1794,7 @@
       "open": "Open",
       "openLabel": "Open {{title}}",
       "resumeAll": "Resume all",
-      "hint": "Resume all asks each agent to finish its answer. Dismiss hides this notice."
+      "hint": "Resume all asks each agent to finish its answer. Dismiss keeps the answers as they are."
     }
   },
   "notifications": {

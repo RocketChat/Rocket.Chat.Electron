@@ -26,7 +26,7 @@ const conversation = (id: string, title: string, preview: string | null) =>
 
 const conversations = [
   conversation('a', 'Catch me up on #general', 'Three threads are open.'),
-  conversation('b', 'Plan the release', null),
+  conversation('b', 'Plan the release for…', null),
   conversation('c', 'Done answer', 'All good.'),
 ];
 
@@ -35,11 +35,14 @@ const activity: AgentActivity = {
     workspaceUrl: 'https://chat.example.com',
     state: 'cut',
     cut: { cause: 'quit', at: QUIT_AT },
+    prompt: 'What happened in #general today?',
   },
   b: {
     workspaceUrl: 'https://chat.example.com',
     state: 'cut',
     cut: { cause: 'crash', at: CRASH_AT },
+    // A title made from the prompt does not repeat it.
+    prompt: 'Plan the release for Monday',
   },
   c: { workspaceUrl: 'https://chat.example.com', state: 'unread' },
 };
@@ -74,18 +77,27 @@ describe('CutNotice', () => {
     return handlers;
   };
 
-  it('lists each cut answer with its title, preview, cause and time', () => {
+  it('says the cause and time once, and names each row by its title and prompt', () => {
     renderNotice();
     expect(screen.getByText('agent.cutNotice.title|2')).toBeInTheDocument();
-    expect(screen.getByText('Catch me up on #general')).toBeInTheDocument();
-    expect(screen.getByText('Three threads are open.')).toBeInTheDocument();
-    expect(screen.getByText('Plan the release')).toBeInTheDocument();
+    // The latest cut gives the one summary line; no row repeats a cause.
     expect(
-      screen.getByText(`agent.cutNotice.quit|${cutTime(QUIT_AT, 'en')}`)
-    ).toBeInTheDocument();
+      screen.getAllByText(`agent.cutNotice.quit|${cutTime(QUIT_AT, 'en')}`)
+    ).toHaveLength(1);
     expect(
-      screen.getByText(`agent.cutNotice.crash|${cutTime(CRASH_AT, 'en')}`)
-    ).toBeInTheDocument();
+      screen.queryByText(/agent\.cutNotice\.crash/)
+    ).not.toBeInTheDocument();
+    const rows = Array.from(
+      document.querySelectorAll('[data-qa="agent-cut-row"]'),
+      (row) => row.textContent
+    );
+    expect(rows).toEqual([
+      'Catch me up on #general · What happened in #general today?',
+      'Plan the release for…',
+    ]);
+    expect(
+      screen.queryByText('Three threads are open.', { exact: false })
+    ).not.toBeInTheDocument();
     expect(screen.queryByText('Done answer')).not.toBeInTheDocument();
   });
 

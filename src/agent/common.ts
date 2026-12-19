@@ -350,6 +350,8 @@ export type AgentActivity = Record<
     state: 'working' | 'waiting' | 'unread' | 'cut';
     /** For a cut answer: whether the app quit or stopped unexpectedly, and when. */
     cut?: AgentCut;
+    /** For a cut answer: the start of the prompt that the user sent for it. */
+    prompt?: string;
   }
 >;
 

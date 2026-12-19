@@ -1804,7 +1804,7 @@
       "open": "Öffnen",
       "openLabel": "{{title}} öffnen",
       "resumeAll": "Alle fortsetzen",
-      "hint": "Alle fortsetzen bittet jeden Agenten, seine Antwort fertigzustellen. Verwerfen blendet diesen Hinweis aus."
+      "hint": "Alle fortsetzen bittet jeden Agenten, seine Antwort fertigzustellen. Verwerfen lässt sie, wie sie sind."
     }
   },
   "notifications": {

@@ -857,7 +857,9 @@ describe('createAgentManager', () => {
         return;
       }
       const quit = { cause: 'quit', at: expect.any(Number) };
-      expect(cut).toEqual([{ id, workspaceUrl: WORKSPACE, cut: quit }]);
+      expect(cut).toEqual([
+        { id, workspaceUrl: WORKSPACE, cut: quit, prompt: expect.any(String) },
+      ]);
       expect(notes()).toEqual([{ type: 'interrupted', ...quit }]);
       // A second start shows it once.
       expect(showInterruptedTurns(store, () => settings)).toEqual([]);
@@ -918,6 +920,32 @@ describe('createAgentManager', () => {
         },
       },
     ]);
+  });
+
+  it("names each cut turn by the user's last prompt, not by the answer", () => {
+    const { store } = setup(DEFAULT_AGENT_SETTINGS);
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'One',
+      agent: 'claude',
+    });
+    store.putEntry({ conversationId: id, kind: 'user', text: 'First ask' });
+    store.putEntry({ conversationId: id, kind: 'agent', text: 'Done.' });
+    store.putEntry({
+      conversationId: id,
+      kind: 'user',
+      text: 'Catch me up on **#general**',
+    });
+    store.putEntry({
+      conversationId: id,
+      kind: 'agent',
+      text: 'Three threads',
+    });
+    store.setSetting('openTurns', [id]);
+
+    const [cut] = showInterruptedTurns(store, () => DEFAULT_AGENT_SETTINGS);
+
+    expect(cut.prompt).toBe('Catch me up on #general');
   });
 
   it('ends the turn and closes the card when the agent dies at a permission card', async () => {

@@ -1,5 +1,6 @@
 import { render, screen, userEvent } from '../../test-utils';
 import { ConversationInstructions } from './ConversationInstructions';
+import { ConversationInstructionsChip } from './ConversationInstructionsChip';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
@@ -48,5 +49,32 @@ describe('ConversationInstructions', () => {
       screen.getByRole('button', { name: 'agent.instructions.remove' })
     );
     expect(onSave).toHaveBeenCalledWith('');
+  });
+
+  it('floats over the transcript and says that scheduled tasks do not get the instructions', () => {
+    render(
+      <ConversationInstructions
+        instructions={null}
+        onSave={jest.fn()}
+        onCancel={jest.fn()}
+      />
+    );
+    const dialog = screen.getByRole('dialog', {
+      name: 'agent.instructions.title',
+    });
+    expect(getComputedStyle(dialog).position).toBe('absolute');
+    expect(dialog).toHaveTextContent('agent.instructions.scheduled');
+  });
+});
+
+describe('ConversationInstructionsChip', () => {
+  it('shows a labelled chip that opens the editor', async () => {
+    const onClick = jest.fn();
+    render(<ConversationInstructionsChip onClick={onClick} />);
+    const chip = screen.getByRole('button', {
+      name: 'agent.instructions.chip',
+    });
+    await userEvent.click(chip);
+    expect(onClick).toHaveBeenCalled();
   });
 });

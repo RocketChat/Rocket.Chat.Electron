@@ -1,7 +1,6 @@
 import {
   Box,
   Chip,
-  ContextualbarAction,
   Icon,
   States,
   StatesAction,
@@ -51,6 +50,7 @@ import { AgentHeader } from './AgentHeader';
 import { Composer } from './Composer';
 import { ContextMeter } from './ContextMeter';
 import { ConversationInstructions } from './ConversationInstructions';
+import { ConversationInstructionsChip } from './ConversationInstructionsChip';
 import { ConversationList } from './ConversationList';
 import type { ConversationListTab } from './ConversationList';
 import { CredentialsForm } from './CredentialsForm';
@@ -1372,20 +1372,19 @@ export const AgentView = ({
                     <Icon name='clock' size='x20' />
                   </Box>
                 )}
-                {hasConversationInstructions &&
-                  !isPanelList &&
-                  selected?.instructions && (
-                    <ContextualbarAction
-                      name='note'
-                      title={t('agent.instructions.mark')}
-                      aria-label={t('agent.instructions.mark')}
-                      onClick={() => setInstructionsId(selected.id)}
-                    />
-                  )}
                 {headerActions}
               </>
             }
           />
+          {hasConversationInstructions &&
+            !isPanelList &&
+            !setupStep &&
+            selected?.instructions && (
+              // Below the header, so the title keeps its width.
+              <ConversationInstructionsChip
+                onClick={() => setInstructionsId(selected.id)}
+              />
+            )}
           {!setupStep && (
             <CutNotice
               cuts={cuts}

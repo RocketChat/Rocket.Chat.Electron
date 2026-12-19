@@ -1823,7 +1823,9 @@
       "save": "Speichern",
       "cancel": "Abbrechen",
       "remove": "Entfernen",
-      "mark": "Diese Unterhaltung hat Anweisungen. Klicke, um sie zu bearbeiten."
+      "mark": "Diese Unterhaltung hat Anweisungen. Klicke, um sie zu bearbeiten.",
+      "chip": "Anweisungen aktiv",
+      "scheduled": "Geplante Aufgaben starten eigene Unterhaltungen und erhalten diese Anweisungen nicht."
     },
     "scheduledMark": "Von einer geplanten Aufgabe gestartet",
     "cutNotice": {

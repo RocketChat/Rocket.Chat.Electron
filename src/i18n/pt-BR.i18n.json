@@ -1454,7 +1454,9 @@
       "save": "Salvar",
       "cancel": "Cancelar",
       "remove": "Remover",
-      "mark": "Esta conversa tem instruções. Clique para editá-las."
+      "mark": "Esta conversa tem instruções. Clique para editá-las.",
+      "chip": "Instruções ativas",
+      "scheduled": "Tarefas agendadas abrem as próprias conversas e não recebem estas instruções."
     },
     "scheduledMark": "Iniciada por uma tarefa agendada",
     "cutNotice": {

@@ -408,9 +408,11 @@ matching message`.
 - **Switch**: "Instructions per conversation" (`conversationInstructions` in
   `AgentSettings`).
 - **What the user sees**: the menu of a conversation has Instructions. It
-  opens a section under the header with a text field, Save, Cancel and, for
-  saved text, Remove. A conversation with instructions shows a note icon in
-  the header, which opens the same section. Each later message of that
+  opens a popover over the transcript with a text field, Save, Cancel and,
+  for saved text, Remove. The transcript does not move. A conversation with
+  instructions shows an "Instructions on" chip under the header, which opens
+  the same popover, so the title keeps its width. Scheduled tasks start their
+  own conversations and do not get the text; the popover says so. Each later message of that
   conversation carries the text in `<conversation_instructions>`, so an edit
   applies to the next turn and a compacted session keeps it. Other
   conversations do not get it. The text stays in the `instructions` column of
@@ -418,7 +420,8 @@ matching message`.
 - **How to try it**: on a conversation, choose Instructions, save "Answer in
   one word.", and ask a question there: the answer is one word. Ask the same
   question in another conversation: it answers in full.
-- **Commits**: `feat(agent): keep instructions for each conversation`.
+- **Commits**: `feat(agent): keep instructions for each conversation`,
+  `feat(agent): show conversation instructions as a chip and a popover`.
 - **Checks**: `src/agent/main/manager.main.spec.ts` (the text is in the first
   and the second message of its conversation, not in another conversation,
   and not with the switch off), `src/agent/main/store.main.spec.ts` (the text

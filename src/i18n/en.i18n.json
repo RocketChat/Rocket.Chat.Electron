@@ -1813,7 +1813,9 @@
       "save": "Save",
       "cancel": "Cancel",
       "remove": "Remove",
-      "mark": "This conversation has instructions. Click to edit them."
+      "mark": "This conversation has instructions. Click to edit them.",
+      "chip": "Instructions on",
+      "scheduled": "Scheduled tasks start their own conversations and do not get these instructions."
     },
     "scheduledMark": "Started by a scheduled task",
     "cutNotice": {

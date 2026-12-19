@@ -733,6 +733,20 @@
       "agentResumeTurns": {
         "title": "Continue cut answers",
         "description": "When the app quits or closes during an answer, the conversation shows it at the next start with a Continue button, which asks the agent to finish it in the same conversation."
+      },
+      "agentScheduledTasks": {
+        "title": "Scheduled tasks",
+        "description": "Runs a prompt or a /skill in a new conversation on the days and at the time you choose, and notifies you. Its agent only reads; what it proposes waits for you.",
+        "prompt": "Prompt or /skill",
+        "promptPlaceholder": "For example: /follow-ups or \"Summarize #general since yesterday\"",
+        "time": "Time",
+        "when": "{{days}} at {{time}}",
+        "paused": "Paused",
+        "add": "Add task",
+        "runNow": "Run now",
+        "pause": "Pause",
+        "resume": "Resume",
+        "delete": "Delete task"
       }
     },
     "appearance": "Appearance",

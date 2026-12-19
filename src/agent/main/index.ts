@@ -29,6 +29,7 @@ import type {
   AgentMessageTools,
   AgentProvider,
   AgentRuntimeMode,
+  AgentScheduledTask,
   AgentSkill,
   AgentStatus,
   AgentOAuthConsent,
@@ -58,7 +59,7 @@ import {
   withoutConversation,
 } from './activity';
 import { authHeaders, loginHeaders } from './auth';
-import { BRIEF_PROMPT, briefProvider, isBriefDue } from './brief';
+import { BRIEF_PROMPT, briefProvider, dueTasks, isBriefDue } from './brief';
 import { builtInSkillsFor } from './builtInSkills';
 import {
   checkClaudeCode,
@@ -328,6 +329,7 @@ let activity: AgentActivity = {};
 const UNREAD_KEY = 'unreadConversations';
 const RECENT_SKILLS_KEY = 'recentSkills';
 const LAST_BRIEF_KEY = 'lastDailyBrief';
+const LAST_TASKS_KEY = 'lastScheduledTasks';
 const BRIEF_CHECK_MS = 60_000;
 const ROOMS_LIST_MAX_AGE_MS = 3_600_000;
 
@@ -486,48 +488,91 @@ const getManager = () => {
 const skillsFolder = () =>
   path.join(app.getPath('userData'), 'agent', 'skills');
 
-let isStartingBrief = false;
-
-/** Starts the morning brief when it is due. It can only read; what it proposes waits for the user. */
-const startDueBrief = async () => {
+/**
+ * Opens a new conversation that runs `text` with nobody watching. Its agent can only read, and
+ * what it proposes waits for the user. It fails while the workspace still loads or is logged out.
+ */
+const startUnattended = async (
+  text: string,
+  title: string,
+  chosenWorkspaceUrl?: string
+) => {
   const settings = agentSettings();
-  const { dailyBrief } = settings;
-  if (!dailyBrief?.enabled || !isAgentEnabled() || isStartingBrief) return;
-  const lastRun = getStore().getSetting<number>(LAST_BRIEF_KEY) ?? 0;
-  if (!isBriefDue(dailyBrief, lastRun, new Date()) || !net.isOnline()) return;
   const agent = briefProvider(settings);
   const workspaceUrl = select(({ servers }) =>
     servers.filter(({ agentCredentials }) => agentCredentials?.oauth)
-  ).find(
-    ({ url }) => !dailyBrief.workspaceUrl || url === dailyBrief.workspaceUrl
-  )?.url;
-  if (!agent || !workspaceUrl) return;
+  ).find(({ url }) => !chosenWorkspaceUrl || url === chosenWorkspaceUrl)?.url;
+  if (!agent || !workspaceUrl) return false;
+  const { userId } = await readCredentials(workspaceUrl);
+  const skill = await skillOf(text, skillsFolder(), builtInSkillsFor(settings));
+  const { id } = getStore().createConversation({
+    workspaceUrl,
+    userId,
+    title,
+    agent,
+  });
+  sendToViews('agent/event', { type: 'updated', conversationId: id });
+  // The conversation shows a failure of the agent itself.
+  getManager()
+    .prompt(id, { text, skill }, { unattended: true })
+    .catch(() => undefined);
+  return true;
+};
+
+let isStartingBrief = false;
+
+/** Starts the morning brief when it is due. */
+const startDueBrief = async () => {
+  const { dailyBrief } = agentSettings();
+  if (!dailyBrief?.enabled || !isAgentEnabled() || isStartingBrief) return;
+  const lastRun = getStore().getSetting<number>(LAST_BRIEF_KEY) ?? 0;
+  if (!isBriefDue(dailyBrief, lastRun, new Date()) || !net.isOnline()) return;
   isStartingBrief = true;
   try {
-    // It fails while the workspace still loads or is logged out, and the next check tries again.
-    const { userId } = await readCredentials(workspaceUrl);
-    const skill = await skillOf(BRIEF_PROMPT, skillsFolder());
-    getStore().setSetting(LAST_BRIEF_KEY, Date.now());
-    const { id } = getStore().createConversation({
-      workspaceUrl,
-      userId,
-      title: i18next.t('agent.brief.title', {
-        date: new Intl.DateTimeFormat(i18next.language, {
-          day: 'numeric',
-          month: 'short',
-        }).format(new Date()),
-      }),
-      agent,
+    const title = i18next.t('agent.brief.title', {
+      date: new Intl.DateTimeFormat(i18next.language, {
+        day: 'numeric',
+        month: 'short',
+      }).format(new Date()),
     });
-    sendToViews('agent/event', { type: 'updated', conversationId: id });
-    // The conversation shows a failure of the agent itself.
-    getManager()
-      .prompt(id, { text: BRIEF_PROMPT, skill }, { unattended: true })
-      .catch(() => undefined);
+    if (await startUnattended(BRIEF_PROMPT, title, dailyBrief.workspaceUrl)) {
+      getStore().setSetting(LAST_BRIEF_KEY, Date.now());
+    }
   } catch (error) {
     loggers.ui.debug('The morning brief waits for the workspace:', error);
   } finally {
     isStartingBrief = false;
+  }
+};
+
+/** The conversation title of a scheduled task: the first line of its prompt. */
+const taskTitle = ({ prompt }: AgentScheduledTask) =>
+  prompt.trim().split('\n')[0].slice(0, 80);
+
+let isStartingTasks = false;
+
+/** Starts each scheduled task that is due; one that fails tries again at the next check. */
+const startDueTasks = async () => {
+  if (!isAgentEnabled() || isStartingTasks || !net.isOnline()) return;
+  const lastRuns =
+    getStore().getSetting<Record<string, number>>(LAST_TASKS_KEY) ?? {};
+  const due = dueTasks(agentSettings(), lastRuns, new Date());
+  if (!due.length) return;
+  isStartingTasks = true;
+  try {
+    for (const task of due) {
+      try {
+        // eslint-disable-next-line no-await-in-loop -- one new agent at a time
+        if (await startUnattended(task.prompt, taskTitle(task))) {
+          lastRuns[task.id] = Date.now();
+          getStore().setSetting(LAST_TASKS_KEY, lastRuns);
+        }
+      } catch (error) {
+        loggers.ui.debug('A scheduled task waits for the workspace:', error);
+      }
+    }
+  } finally {
+    isStartingTasks = false;
   }
 };
 
@@ -1312,6 +1357,14 @@ export const setupAgent = () => {
     await getManager().proposeText(conversationId, roomId, text);
   });
 
+  handle('agent/run-scheduled-task', async (_, taskId) => {
+    requireEnabled();
+    const settings = agentSettings();
+    const task = settings.scheduledTaskList?.find(({ id }) => id === taskId);
+    if (settings.scheduledTasks === false || !task) return false;
+    return startUnattended(task.prompt, taskTitle(task));
+  });
+
   handle('agent/write-about-user', async () => {
     requireEnabled();
     await writeAboutUser();
@@ -1579,6 +1632,9 @@ export const setupAgent = () => {
   const briefTimer = setInterval(() => {
     startDueBrief().catch((error) =>
       loggers.ui.debug('The morning brief could not be checked:', error)
+    );
+    startDueTasks().catch((error) =>
+      loggers.ui.debug('The scheduled tasks could not be checked:', error)
     );
   }, BRIEF_CHECK_MS);
 

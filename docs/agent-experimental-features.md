@@ -177,3 +177,32 @@ commit, the checks that prove it, and the known limits.
   - A turn that the app started by itself, such as the morning brief, also
     gets the note.
   - A change of the switch applies at the next start of the app.
+
+## Scheduled tasks
+
+- **Switch**: "Scheduled tasks" (`scheduledTasks` in `AgentSettings`; the
+  tasks are in `scheduledTaskList`).
+- **What the user sees**: below the switch, a list of tasks. Each task is a
+  prompt or a `/skill`, with its days and time, and has Run now, Pause
+  (Resume) and Delete. A form below the list adds a task: the prompt, the
+  time and the days (Monday to Friday at first). At its time, the app opens a
+  new conversation that runs the task with nobody watching, and the turn
+  notification shows when the answer ends.
+- **How to try it**: add a task with a short prompt and a time one or two
+  minutes ahead, on today. Wait for the conversation, or click Run now.
+- **Commits**: `feat(agent): run the user's scheduled tasks at their time`.
+- **Checks**: `src/agent/main/brief.main.spec.ts` (`dueTasks`): a task is
+  due once a day, on its days, at its time or later; not while it is paused,
+  not on the day it was added after its time, and never with the switch off.
+  `src/agent/main/index.main.spec.ts` ("scheduled tasks"): Run now opens a
+  conversation that runs the task unattended; with fake timers, the minute
+  check starts a due task once, skips a paused one and keeps when it ran, and
+  starts nothing with the switch off.
+- **Known limits**:
+  - A task runs with the agent and the workspace of the morning brief: the
+    default agent when it asks before it acts, and the first connected
+    workspace.
+  - Its agent only reads. What it proposes waits on a card for the user.
+  - A task does not run while the computer sleeps or the app is closed. It
+    runs at the next check that same day when the app opens later.
+  - A task cannot be edited; delete it and add it again.

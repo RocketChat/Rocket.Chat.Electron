@@ -85,6 +85,19 @@ export type AgentDailyBrief = {
   since: number;
 };
 
+/** A prompt or a `/skill` that the app runs in a new conversation on the chosen days and time. */
+export type AgentScheduledTask = {
+  id: string;
+  prompt: string;
+  /** The days of the week to run, 0 for Sunday as `Date.getDay` counts. */
+  days: number[];
+  /** The local time to start, as HH:MM. */
+  time: string;
+  paused?: boolean;
+  /** When the user added or resumed the task, so a time that already passed waits a day. */
+  since: number;
+};
+
 export type AgentSettings = {
   /** The folder where the agent runs; empty means the agent's own folder. */
   workingFolder: string;
@@ -126,6 +139,10 @@ export type AgentSettings = {
   askQuestions?: boolean;
   /** Experiment: a turn that the app closed during shows a Continue action at the next start; on when absent. */
   resumeTurns?: boolean;
+  /** Experiment: the user's scheduled tasks run at their time; on when absent. */
+  scheduledTasks?: boolean;
+  /** The tasks of `scheduledTasks`. */
+  scheduledTaskList?: AgentScheduledTask[];
 };
 
 /**

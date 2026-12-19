@@ -1,4 +1,9 @@
-import type { AgentDailyBrief, AgentProvider, AgentSettings } from '../common';
+import type {
+  AgentDailyBrief,
+  AgentProvider,
+  AgentScheduledTask,
+  AgentSettings,
+} from '../common';
 import { AGENT_PROVIDERS, ASKS_BEFORE_TOOLS } from '../common';
 
 /** The skill that writes the brief; the user can replace it with their own of the same name. */
@@ -26,6 +31,32 @@ export const isBriefDue = (
     new Date(lastRun).toDateString() !== now.toDateString()
   );
 };
+
+/**
+ * The scheduled tasks that should start now: each once a day, on its days, at its time or later
+ * when the app was closed then. None while their switch is off.
+ */
+export const dueTasks = (
+  { scheduledTasks, scheduledTaskList = [] }: AgentSettings,
+  lastRuns: Record<string, number>,
+  now: Date
+) =>
+  scheduledTasks === false
+    ? []
+    : scheduledTaskList.filter(
+        ({ id, days, time, paused, since }: AgentScheduledTask) => {
+          const [hours, minutes] = time.split(':').map(Number);
+          if (paused || !Number.isInteger(hours) || !Number.isInteger(minutes))
+            return false;
+          const start = new Date(now).setHours(hours, minutes, 0, 0);
+          return (
+            days.includes(now.getDay()) &&
+            now.getTime() >= start &&
+            start > since &&
+            (lastRuns[id] ?? 0) < start
+          );
+        }
+      );
 
 /**
  * The agent of the brief: the user's default, or else another that is on. Nobody watches it

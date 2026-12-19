@@ -741,6 +741,20 @@
       "agentResumeTurns": {
         "title": "Abgebrochene Antworten fortsetzen",
         "description": "Wenn die App während einer Antwort beendet wird, zeigt die Unterhaltung dies beim nächsten Start mit einer Schaltfläche „Fortsetzen“, die den Agenten bittet, die Antwort in derselben Unterhaltung zu beenden."
+      },
+      "agentScheduledTasks": {
+        "title": "Geplante Aufgaben",
+        "description": "Führt einen Prompt oder einen /Skill an den gewählten Tagen zur gewählten Uhrzeit in einer neuen Unterhaltung aus und benachrichtigt dich. Der Agent liest nur; was er vorschlägt, wartet auf dich.",
+        "prompt": "Prompt oder /Skill",
+        "promptPlaceholder": "Zum Beispiel: /follow-ups oder \"Fasse #general seit gestern zusammen\"",
+        "time": "Uhrzeit",
+        "when": "{{days}} um {{time}}",
+        "paused": "Pausiert",
+        "add": "Aufgabe hinzufügen",
+        "runNow": "Jetzt ausführen",
+        "pause": "Pausieren",
+        "resume": "Fortsetzen",
+        "delete": "Aufgabe löschen"
       }
     },
     "appearance": "Darstellung",

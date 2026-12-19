@@ -34,6 +34,7 @@ jest.mock('electron', () => ({
   Menu: {},
   nativeImage: {},
   Notification: jest.fn(),
+  net: { isOnline: () => true },
 }));
 jest.mock('i18next', () => ({ t: (key: string) => key }));
 jest.mock('../../ipc/main', () => ({ handle: jest.fn() }));
@@ -793,6 +794,80 @@ describe('agent credentials', () => {
     } finally {
       decrypting.mockRestore();
     }
+  });
+
+  describe('scheduled tasks', () => {
+    // 2026-12-14 is a Monday.
+    const task = {
+      id: 't1',
+      prompt: 'Summarize #general',
+      days: [1],
+      time: '10:00',
+      since: new Date('2026-12-11T12:00:00').getTime(),
+    };
+    const withSettings = (settings: object) =>
+      jest.mocked(select).mockImplementation((selector) =>
+        selector({
+          servers: [{ url: WORKSPACE_URL, webContentsId: 1, agentCredentials }],
+          agentSettings: { ...DEFAULT_AGENT_SETTINGS, ...settings },
+        } as never)
+      );
+    const started = () =>
+      mockManager.prompt.mock.calls.map(([id, input, options]: any[]) => [
+        id,
+        input.text,
+        options,
+      ]);
+
+    beforeEach(() => {
+      mockManager.prompt.mockClear();
+      mockStore.createConversation.mockClear();
+      mockStore.setSetting.mockClear();
+    });
+
+    afterEach(() => jest.useRealTimers());
+
+    it('Run now opens a new conversation that runs the task with nobody watching', async () => {
+      withSettings({ scheduledTaskList: [task] });
+
+      await expect(
+        handlerOf<(event: unknown, id: string) => Promise<boolean>>(
+          'agent/run-scheduled-task'
+        )(null, 't1')
+      ).resolves.toBe(true);
+
+      expect(mockStore.createConversation).toHaveBeenCalledWith(
+        expect.objectContaining({
+          workspaceUrl: WORKSPACE_URL,
+          title: 'Summarize #general',
+        })
+      );
+      expect(started()).toEqual([
+        ['new', 'Summarize #general', { unattended: true }],
+      ]);
+    });
+
+    it.each([
+      ['starts a due task once and keeps when it ran', {}, 1],
+      ['starts nothing while its switch is off', { scheduledTasks: false }, 0],
+    ])('%s', async (_, settings, runs) => {
+      jest.useFakeTimers({ now: new Date('2026-12-14T09:59:30') });
+      withSettings({
+        ...settings,
+        scheduledTaskList: [task, { ...task, id: 't2', paused: true }],
+      });
+      setupAgent();
+
+      await jest.advanceTimersByTimeAsync(60_000);
+
+      expect(mockStore.createConversation).toHaveBeenCalledTimes(runs);
+      expect(started()).toEqual(
+        runs ? [['new', 'Summarize #general', { unattended: true }]] : []
+      );
+      expect(mockStore.setSetting.mock.calls).toEqual(
+        runs ? [['lastScheduledTasks', { t1: Date.now() }]] : []
+      );
+    });
   });
 
   describe('offline, with a token that ran out', () => {

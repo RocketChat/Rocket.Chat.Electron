@@ -1,5 +1,5 @@
 import { DEFAULT_AGENT_SETTINGS } from '../common';
-import { briefProvider, isBriefDue } from './brief';
+import { briefProvider, dueTasks, isBriefDue } from './brief';
 
 // 2026-12-14 is a Monday.
 const at = (day: number, time: string) => new Date(`2026-12-${day}T${time}:00`);
@@ -49,6 +49,72 @@ describe('isBriefDue', () => {
     ],
   ])('%s', (_, now, lastRun, changes, due) => {
     expect(isBriefDue({ ...brief, ...changes }, lastRun, now)).toBe(due);
+  });
+});
+
+describe('dueTasks', () => {
+  const task = {
+    id: 't1',
+    prompt: '/follow-ups',
+    days: [1, 3],
+    time: '10:00',
+    since: at(11, '12:00').getTime(),
+  };
+  const due = (
+    now: Date,
+    lastRun: number,
+    changes: object = {},
+    settings: object = {}
+  ) =>
+    dueTasks(
+      {
+        ...DEFAULT_AGENT_SETTINGS,
+        scheduledTaskList: [{ ...task, ...changes }],
+        ...settings,
+      },
+      { t1: lastRun },
+      now
+    ).map(({ id }) => id);
+
+  it.each([
+    ['before its time', at(14, '09:59'), 0, {}, {}, []],
+    ['at its time on one of its days', at(14, '10:00'), 0, {}, {}, ['t1']],
+    [
+      'later that day when the app opens then',
+      at(16, '18:00'),
+      0,
+      {},
+      {},
+      ['t1'],
+    ],
+    [
+      'a second time that day',
+      at(14, '11:00'),
+      at(14, '10:00').getTime(),
+      {},
+      {},
+      [],
+    ],
+    ['on a day it does not run', at(15, '10:00'), 0, {}, {}, []],
+    ['while it is paused', at(14, '10:00'), 0, { paused: true }, {}, []],
+    [
+      'on the day it was added after its time',
+      at(14, '10:30'),
+      0,
+      { since: at(14, '10:15').getTime() },
+      {},
+      [],
+    ],
+    [
+      'while its switch is off',
+      at(14, '10:00'),
+      0,
+      {},
+      { scheduledTasks: false },
+      [],
+    ],
+  ])('%s', (_, now, lastRun, changes, settings, ids) => {
+    expect(due(now, lastRun, changes, settings)).toEqual(ids);
   });
 });
 

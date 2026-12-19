@@ -159,6 +159,8 @@ type ChannelToArgsMap = {
   'agent/list-skills': (conversationId: string | null) => AgentSkill[];
   /** Shows the folder where the user keeps their own skills. */
   'agent/open-skills-folder': () => void;
+  /** Runs a scheduled task now in a new conversation; false when no workspace is connected. */
+  'agent/run-scheduled-task': (taskId: string) => boolean;
   /** Opens a conversation that writes "How I work" from the user's own messages. */
   'agent/write-about-user': () => void;
   /** Adds the rooms where the user wrote most to the question which ones the agent reads. */

@@ -38,6 +38,7 @@ import { ToggleField } from '../../ui/components/SettingsView/features/ToggleFie
 import { AgentCodeFolders } from './AgentCodeFolders';
 import { AgentDailyBriefField } from './AgentDailyBriefField';
 import { AgentProviderBlock } from './AgentProviderBlock';
+import { AgentScheduledTasks } from './AgentScheduledTasks';
 import { AgentWorkspaceAccess } from './AgentWorkspaceAccess';
 import { SettingText } from './SettingText';
 
@@ -110,6 +111,7 @@ export const AgentSection = () => {
   const followUpsId = useId();
   const askQuestionsId = useId();
   const resumeTurnsId = useId();
+  const scheduledTasksId = useId();
   const notifyOnlyWhenNeededId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
@@ -492,6 +494,22 @@ export const AgentSection = () => {
             change({ resumeTurns: event.currentTarget.checked })
           }
         />
+        <ToggleField
+          id={scheduledTasksId}
+          label={t('settings.options.agentScheduledTasks.title')}
+          description={t('settings.options.agentScheduledTasks.description')}
+          checked={settings.scheduledTasks ?? true}
+          onChange={(event) =>
+            change({ scheduledTasks: event.currentTarget.checked })
+          }
+        >
+          {(settings.scheduledTasks ?? true) && (
+            <AgentScheduledTasks
+              tasks={settings.scheduledTaskList ?? []}
+              onChange={(scheduledTaskList) => change({ scheduledTaskList })}
+            />
+          )}
+        </ToggleField>
       </FieldGroup>
     </Box>
   );

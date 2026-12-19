@@ -567,6 +567,20 @@
       "agentResumeTurns": {
         "title": "Continuar respostas interrompidas",
         "description": "Quando o aplicativo fecha durante uma resposta, a conversa mostra isso na próxima abertura com um botão Continuar, que pede ao agente para terminá-la na mesma conversa."
+      },
+      "agentScheduledTasks": {
+        "title": "Tarefas agendadas",
+        "description": "Executa um prompt ou uma /skill em uma nova conversa nos dias e no horário que você escolher, e avisa você. O agente só lê; o que ele propõe espera por você.",
+        "prompt": "Prompt ou /skill",
+        "promptPlaceholder": "Por exemplo: /follow-ups ou \"Resuma o #general desde ontem\"",
+        "time": "Horário",
+        "when": "{{days}} às {{time}}",
+        "paused": "Pausada",
+        "add": "Adicionar tarefa",
+        "runNow": "Executar agora",
+        "pause": "Pausar",
+        "resume": "Retomar",
+        "delete": "Excluir tarefa"
       }
     },
     "sections": {

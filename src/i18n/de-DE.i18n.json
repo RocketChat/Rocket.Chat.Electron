@@ -1821,6 +1821,7 @@
     "plan": {
       "title": "Plan",
       "progress": "{{done}} von {{total}} erledigt",
+      "allDone": "Alles erledigt {{done}}/{{total}}",
       "expand": "Planschritte anzeigen",
       "collapse": "Planschritte ausblenden",
       "status": {

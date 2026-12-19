@@ -427,11 +427,13 @@ matching message`.
 
 - **Switch**: "Plan list" (`planList` in `AgentSettings`).
 - **What the user sees**: when the agent writes a plan for a task, a Plan
-  card above the message box lists its steps. Each step shows a mark for not
-  started, in progress (a spinner) or done (a check, with the text struck
-  through), and the card header counts the done steps, for example "1 of 3
-  done". Each plan update of the agent replaces the list. The arrow in the
-  header collapses the card to one line, which shows the step in progress.
+  card above the message box lists its steps. A step not started shows an
+  empty circle. The step in progress shows a half circle and bold text. A done
+  step shows a check and muted text. The card header counts the done steps,
+  for example "1 of 3 done". Each plan update of the agent replaces the list.
+  The arrow in the header collapses the card to one line, which shows the
+  step in progress. When all steps are done, the card collapses to one line
+  "All done 3/3" by itself. The arrow opens it again.
 - **How to try it**: ask Claude Code for a task of three steps, for example
   "Make a plan of 3 steps and do them one by one". The card shows the three
   steps and marks each one done as the agent completes it. Turn the switch
@@ -442,7 +444,9 @@ matching message`.
   `src/agent/main/codex.main.spec.ts` (a Codex `turn/plan/updated`
   notification becomes a plan update) and
   `src/ui/components/AgentView/index.spec.tsx` (the steps and their status,
-  a later update marks them done, collapse, no plan of another conversation,
+  a later update marks them done, the running step icon and weight, done
+  steps not struck through, the All done line, collapse, no plan of another
+  conversation,
   no plan with the switch off).
 - **Known limits**:
   - The plan shows only after a plan update since the app started. After a

@@ -1,4 +1,4 @@
-import { Box, Icon, IconButton, Throbber } from '@rocket.chat/fuselage';
+import { Box, Icon, IconButton } from '@rocket.chat/fuselage';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,11 +11,7 @@ const stepMark = (status: AgentPlanStep['status']) => {
     );
   }
   if (status === 'in_progress') {
-    return (
-      <Box display='flex' width='x16' justifyContent='center'>
-        <Throbber size='x8' inheritColor />
-      </Box>
-    );
+    return <Icon name='circle-half' size='x16' color='info' />;
   }
   return <Icon name='circle-unfilled' size='x16' color='hint' />;
 };
@@ -23,8 +19,11 @@ const stepMark = (status: AgentPlanStep['status']) => {
 /** The steps of the agent's plan, so the user sees where a long task is without reading the answer. */
 export const PlanList = ({ steps }: { steps: AgentPlanStep[] }) => {
   const { t } = useTranslation();
-  const [collapsed, setCollapsed] = useState(false);
+  // null follows the plan: a finished plan folds to one line until the user opens it.
+  const [userCollapsed, setCollapsed] = useState<boolean | null>(null);
   const done = steps.filter(({ status }) => status === 'completed').length;
+  const allDone = steps.length > 0 && done === steps.length;
+  const collapsed = userCollapsed ?? allDone;
   const current = steps.find(({ status }) => status === 'in_progress');
   const toggle = t(collapsed ? 'agent.plan.expand' : 'agent.plan.collapse');
   return (
@@ -51,13 +50,21 @@ export const PlanList = ({ steps }: { steps: AgentPlanStep[] }) => {
           title={toggle}
           aria-label={toggle}
           aria-expanded={!collapsed}
-          onClick={() => setCollapsed((value) => !value)}
+          onClick={() => setCollapsed(!collapsed)}
         />
         <Box fontScale='p2b' flexShrink={0}>
           {t('agent.plan.title')}
         </Box>
-        <Box fontScale='c1' color='hint' flexShrink={0}>
-          {t('agent.plan.progress', { done, total: steps.length })}
+        <Box
+          fontScale='c1'
+          color={allDone ? 'status-font-on-success' : 'hint'}
+          flexShrink={0}
+          data-qa='agent-plan-progress'
+        >
+          {t(allDone ? 'agent.plan.allDone' : 'agent.plan.progress', {
+            done,
+            total: steps.length,
+          })}
         </Box>
         {collapsed && current && (
           <Box fontScale='c1' color='hint' minWidth={0} withTruncatedText>
@@ -75,22 +82,15 @@ export const PlanList = ({ steps }: { steps: AgentPlanStep[] }) => {
               alignItems='flex-start'
               gap={8}
               paddingBlock={2}
-              fontScale='p2'
-              color={step.status === 'completed' ? 'hint' : 'default'}
+              fontScale={step.status === 'in_progress' ? 'p2b' : 'p2'}
+              color={step.status === 'in_progress' ? 'default' : 'hint'}
               data-status={step.status}
               aria-label={`${step.text} (${t(`agent.plan.status.${step.status}`)})`}
             >
               <Box display='flex' paddingBlock={2} flexShrink={0} aria-hidden>
                 {stepMark(step.status)}
               </Box>
-              <Box
-                minWidth={0}
-                style={{
-                  overflowWrap: 'anywhere',
-                  textDecoration:
-                    step.status === 'completed' ? 'line-through' : undefined,
-                }}
-              >
+              <Box minWidth={0} style={{ overflowWrap: 'anywhere' }}>
                 {step.text}
               </Box>
             </Box>

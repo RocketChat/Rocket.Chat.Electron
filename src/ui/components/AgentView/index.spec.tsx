@@ -1568,12 +1568,65 @@ describe('AgentView plan list', () => {
     await openConversation();
     await sendEvent(plan(['in_progress', 'pending', 'pending']));
     await sendEvent(plan(['completed', 'completed', 'completed']));
+    await settle(() =>
+      fireEvent.click(screen.getByLabelText('agent.plan.expand'))
+    );
 
     expect(stepStatuses()).toEqual([
       'Read (agent.plan.status.completed)',
       'Sum up (agent.plan.status.completed)',
       'Send (agent.plan.status.completed)',
     ]);
+  });
+
+  const stepItem = (status: AgentPlanStep['status']) =>
+    screen
+      .getByRole('region', { name: 'agent.plan.title' })
+      .querySelector(`li[data-status="${status}"]`) as HTMLElement;
+
+  it('marks the running step with its own icon and stronger text', async () => {
+    await openConversation();
+    await sendEvent(plan(['completed', 'in_progress', 'pending']));
+
+    const running = stepItem('in_progress');
+    const pending = stepItem('pending');
+    expect(running.querySelector('.rcx-icon--name-circle-half')).not.toBeNull();
+    expect(pending.querySelector('.rcx-icon--name-circle-half')).toBeNull();
+    expect(Number(getComputedStyle(running).fontWeight)).toBeGreaterThan(
+      Number(getComputedStyle(pending).fontWeight)
+    );
+  });
+
+  it('shows done steps with a check and no strike-through', async () => {
+    await openConversation();
+    await sendEvent(plan(['completed', 'in_progress', 'pending']));
+
+    const doneStep = stepItem('completed');
+    expect(
+      doneStep.querySelector('.rcx-icon--name-circle-check')
+    ).not.toBeNull();
+    doneStep.querySelectorAll('*').forEach((node) => {
+      expect(getComputedStyle(node).textDecoration).not.toContain(
+        'line-through'
+      );
+    });
+  });
+
+  it('folds a finished plan to one All done line that the user can open', async () => {
+    await openConversation();
+    await sendEvent(plan(['completed', 'in_progress', 'pending']));
+    await sendEvent(plan(['completed', 'completed', 'completed']));
+
+    const region = screen.getByRole('region', { name: 'agent.plan.title' });
+    expect(region.querySelectorAll('li')).toHaveLength(0);
+    expect(
+      region.querySelector('[data-qa="agent-plan-progress"]')?.textContent
+    ).toBe('agent.plan.allDone');
+
+    await settle(() =>
+      fireEvent.click(screen.getByLabelText('agent.plan.expand'))
+    );
+    expect(region.querySelectorAll('li')).toHaveLength(3);
   });
 
   it('hides the steps when the user collapses the plan', async () => {

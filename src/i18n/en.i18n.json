@@ -1836,6 +1836,7 @@
       "title": "Plan",
       "progress": "{{done}} of {{total}} done",
       "allDone": "All done {{done}}/{{total}}",
+      "step": "Step {{index}} of {{total}}:",
       "expand": "Show the plan steps",
       "collapse": "Hide the plan steps",
       "status": {

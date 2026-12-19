@@ -469,11 +469,13 @@ matching message`.
 - **What the user sees**: when the agent writes a plan for a task, a Plan
   card above the message box lists its steps. A step not started shows an
   empty circle. The step in progress shows a half circle and bold text. A done
-  step shows a check and muted text. The card header counts the done steps,
-  for example "1 of 3 done". Each plan update of the agent replaces the list.
-  The arrow in the header collapses the card to one line, which shows the
-  step in progress. When all steps are done, the card collapses to one line
-  "All done 3/3" by itself. The arrow opens it again.
+  step shows a check and muted text. The card header names the step that
+  runs now, for example "Step 2 of 3: Write the summary". When no step runs
+  (between two plan updates), it names the first step not started. Each plan
+  update of the agent replaces the list. The arrow in the header collapses
+  the card to one line, which keeps the same header. When all steps are
+  done, the card collapses to one line "All done 3/3" by itself. The arrow
+  opens it again.
 - **What changes for the agent**: with the switch on, the app starts Claude
   Code with `CLAUDE_CODE_ENABLE_TODO_TOOLS=1`. Claude Code turns its task
   tools off for models newer than the 4.x family, and this variable turns
@@ -483,14 +485,17 @@ matching message`.
   "Make a plan of 3 steps and do them one by one". The card shows the three
   steps and marks each one done as the agent completes it. Turn the switch
   off: the card goes away.
-- **Commits**: `feat(agent): show the steps of the agent's plan`.
+- **Commits**: `feat(agent): show the steps of the agent's plan`,
+  `feat(agent): name the running step in the plan header`.
 - **Checks**: `src/agent/main/manager.main.spec.ts` (a plan update of the
   agent reaches the panel as a `plan` event),
   `src/agent/main/codex.main.spec.ts` (a Codex `turn/plan/updated`
   notification becomes a plan update) and
   `src/ui/components/AgentView/index.spec.tsx` (the steps and their status,
   a later update marks them done, the running step icon and weight, done
-  steps not struck through, the All done line, collapse, no plan of another
+  steps not struck through, the header names the running step or else the
+  first step not started, no step named when all are done, the All done
+  line, collapse, no plan of another
   conversation,
   no plan with the switch off).
 - **Known limits**:

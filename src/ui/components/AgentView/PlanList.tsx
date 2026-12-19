@@ -24,7 +24,12 @@ export const PlanList = ({ steps }: { steps: AgentPlanStep[] }) => {
   const done = steps.filter(({ status }) => status === 'completed').length;
   const allDone = steps.length > 0 && done === steps.length;
   const collapsed = userCollapsed ?? allDone;
-  const current = steps.find(({ status }) => status === 'in_progress');
+  // Between plan updates no step may run: name the next one, so the header never shows a bare count.
+  const currentIndex = [
+    steps.findIndex(({ status }) => status === 'in_progress'),
+    steps.findIndex(({ status }) => status === 'pending'),
+  ].find((index) => index !== -1);
+  const current = currentIndex === undefined ? undefined : steps[currentIndex];
   const toggle = t(collapsed ? 'agent.plan.expand' : 'agent.plan.collapse');
   return (
     <Box
@@ -61,13 +66,25 @@ export const PlanList = ({ steps }: { steps: AgentPlanStep[] }) => {
           flexShrink={0}
           data-qa='agent-plan-progress'
         >
-          {t(allDone ? 'agent.plan.allDone' : 'agent.plan.progress', {
-            done,
-            total: steps.length,
-          })}
+          {allDone || currentIndex === undefined
+            ? t(allDone ? 'agent.plan.allDone' : 'agent.plan.progress', {
+                done,
+                total: steps.length,
+              })
+            : t('agent.plan.step', {
+                index: currentIndex + 1,
+                total: steps.length,
+              })}
         </Box>
-        {collapsed && current && (
-          <Box fontScale='c1' color='hint' minWidth={0} withTruncatedText>
+        {!allDone && current && (
+          <Box
+            fontScale='c1'
+            color='default'
+            minWidth={0}
+            withTruncatedText
+            title={current.text}
+            data-qa='agent-plan-current'
+          >
             {current.text}
           </Box>
         )}

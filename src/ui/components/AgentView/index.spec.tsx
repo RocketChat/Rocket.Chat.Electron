@@ -1612,6 +1612,51 @@ describe('AgentView plan list', () => {
     });
   });
 
+  const header = () => {
+    const region = screen.getByRole('region', { name: 'agent.plan.title' });
+    return {
+      progress: region.querySelector('[data-qa="agent-plan-progress"]')
+        ?.textContent,
+      current:
+        region.querySelector('[data-qa="agent-plan-current"]')?.textContent ??
+        null,
+    };
+  };
+
+  it('names the running step in the header of the open plan', async () => {
+    await openConversation();
+    await sendEvent(plan(['completed', 'in_progress', 'pending']));
+
+    expect(header()).toEqual({
+      progress: 'agent.plan.step',
+      current: 'Sum up',
+    });
+  });
+
+  it('names the first pending step when no step runs', async () => {
+    await openConversation();
+    await sendEvent(plan(['completed', 'pending', 'pending']));
+
+    expect(header()).toEqual({
+      progress: 'agent.plan.step',
+      current: 'Sum up',
+    });
+    await settle(() =>
+      fireEvent.click(screen.getByLabelText('agent.plan.collapse'))
+    );
+    expect(header()).toEqual({
+      progress: 'agent.plan.step',
+      current: 'Sum up',
+    });
+  });
+
+  it('names no step when all steps are done', async () => {
+    await openConversation();
+    await sendEvent(plan(['completed', 'completed', 'completed']));
+
+    expect(header()).toEqual({ progress: 'agent.plan.allDone', current: null });
+  });
+
   it('folds a finished plan to one All done line that the user can open', async () => {
     await openConversation();
     await sendEvent(plan(['completed', 'in_progress', 'pending']));

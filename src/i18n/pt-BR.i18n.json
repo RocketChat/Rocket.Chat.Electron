@@ -1478,6 +1478,7 @@
       "title": "Plano",
       "progress": "{{done}} de {{total}} concluídos",
       "allDone": "Tudo concluído {{done}}/{{total}}",
+      "step": "Etapa {{index}} de {{total}}:",
       "expand": "Mostrar os passos do plano",
       "collapse": "Ocultar os passos do plano",
       "status": {

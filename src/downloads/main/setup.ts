@@ -7,6 +7,11 @@ import electronDl from 'electron-dl';
 import ElectronStore from 'electron-store';
 import { t } from 'i18next';
 
+import {
+  ownerOnlyFileMode,
+  tightenExistingFile,
+} from '../../app/main/ownerOnlyFile';
+import { loggers } from '../../logging/scopes';
 import { createNotification } from '../../notifications/preload';
 import { handleWillDownloadEvent } from '../main';
 
@@ -41,7 +46,9 @@ const downloadStore = new ElectronStore<DownloadPrefs>({
   schema: {
     lastDownloadDirectory: { type: 'string' },
   },
+  configFileMode: ownerOnlyFileMode,
 });
+tightenExistingFile(downloadStore.path, loggers.main);
 
 export const setupElectronDlWithTracking = () => {
   electronDl({

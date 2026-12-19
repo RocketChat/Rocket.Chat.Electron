@@ -1,4 +1,5 @@
 import fs from 'fs';
+import path from 'path';
 
 import * as store from '../../store';
 import {
@@ -29,6 +30,8 @@ jest.mock('electron-store', () => {
 
 jest.mock('../../store');
 
+jest.mock('./app', () => ({ setSaveSettingsBeforeRelaunch: jest.fn() }));
+
 jest.mock('./persistence', () => ({
   getPersistedValues: jest.fn().mockReturnValue({}),
   persistValues: jest.fn(),
@@ -38,6 +41,7 @@ jest.mock('./persistence', () => ({
 }));
 
 jest.mock('fs', () => ({
+  existsSync: jest.fn().mockReturnValue(false),
   promises: {
     readFile: jest.fn().mockRejectedValue(new Error('File not found')),
     unlink: jest.fn().mockResolvedValue(undefined),
@@ -48,6 +52,9 @@ jest.mock('electron', () => ({
   app: {
     getPath: jest.fn().mockReturnValue('/user/data'),
     getVersion: jest.fn().mockReturnValue('0.0.0'),
+    getAppPath: jest
+      .fn()
+      .mockReturnValue('/app/Rocket.Chat.app/Contents/Resources/app.asar'),
   },
 }));
 
@@ -371,6 +378,40 @@ describe('mergePersistableValues', () => {
       }
     );
 
+    it.each([
+      [false, false],
+      ['false', false],
+      [true, true],
+      ['TRUE', true],
+    ])(
+      'locks Developer Mode to the admin value %p',
+      async (adminValue, expected) => {
+        (fs.promises.readFile as jest.Mock).mockResolvedValueOnce(
+          JSON.stringify({ isDeveloperModeEnabled: adminValue })
+        );
+
+        await mergePersistableValues({});
+
+        const { payload } = mockDispatch.mock.calls.find(
+          ([action]) => action.type === APP_SETTINGS_LOADED
+        )[0];
+        expect(payload.isDeveloperModeEnabledOverride).toBe(expected);
+        // The admin value stays out of the persisted user choice.
+        expect(payload.isDeveloperModeEnabled).toBeUndefined();
+      }
+    );
+
+    it('does not lock Developer Mode when no admin value is set', async () => {
+      await mergePersistableValues({});
+
+      expect(mockDispatch).toHaveBeenCalledWith({
+        type: APP_SETTINGS_LOADED,
+        payload: expect.objectContaining({
+          isDeveloperModeEnabledOverride: null,
+        }),
+      });
+    });
+
     it('does not lock the context menu when no admin value is set', async () => {
       await mergePersistableValues({});
 
@@ -379,6 +420,137 @@ describe('mergePersistableValues', () => {
         payload: expect.objectContaining({
           isContextMenuEnabledOverride: null,
         }),
+      });
+    });
+
+    it.each([
+      [false, false],
+      ['false', false],
+      ['FALSE', false],
+      [true, true],
+      ['true', true],
+      // Like the other admin flags, any value that is not true turns it off.
+      ['no', false],
+    ])(
+      'sets the add-servers admin value to %p as %p',
+      async (adminValue, expected) => {
+        (fs.promises.readFile as jest.Mock).mockResolvedValueOnce(
+          JSON.stringify({ isAddNewServersEnabled: adminValue })
+        );
+
+        await mergePersistableValues({});
+
+        const { payload } = mockDispatch.mock.calls.find(
+          ([action]) => action.type === APP_SETTINGS_LOADED
+        )[0];
+        expect(payload.isAddNewServersEnabledOverride).toBe(expected);
+        // The admin value is not saved as the user's setting.
+        expect(payload.isAddNewServersEnabled).toBeUndefined();
+      }
+    );
+
+    it('does not block adding servers when no admin value is set', async () => {
+      await mergePersistableValues({});
+
+      expect(mockDispatch).toHaveBeenCalledWith({
+        type: APP_SETTINGS_LOADED,
+        payload: expect.objectContaining({
+          isAddNewServersEnabledOverride: null,
+        }),
+      });
+    });
+
+    it('ignores a persisted isAddNewServersEnabled=false when no admin value is set', async () => {
+      // An older build saved the admin value into the user's settings.
+      (getPersistedValues as jest.Mock).mockReturnValue({
+        isAddNewServersEnabled: false,
+      });
+
+      await mergePersistableValues({});
+
+      const { payload } = mockDispatch.mock.calls.find(
+        ([action]) => action.type === APP_SETTINGS_LOADED
+      )[0];
+      expect(payload.isAddNewServersEnabledOverride).toBeNull();
+      expect(payload.isAddNewServersEnabled).toBeUndefined();
+    });
+
+    it('applies the Performance settings and lists every overridden key', async () => {
+      (fs.promises.readFile as jest.Mock).mockResolvedValueOnce(
+        JSON.stringify({
+          isHardwareAccelerationEnabled: false,
+          isTransparentWindowEnabled: true,
+        })
+      );
+
+      await mergePersistableValues({});
+
+      expect(mockDispatch).toHaveBeenCalledWith({
+        type: APP_SETTINGS_LOADED,
+        payload: expect.objectContaining({
+          isHardwareAccelerationEnabled: false,
+          isTransparentWindowEnabled: true,
+          overriddenSettingKeys: [
+            'isHardwareAccelerationEnabled',
+            'isTransparentWindowEnabled',
+          ],
+        }),
+      });
+    });
+
+    it('shows the Performance section when no file sets it', async () => {
+      await mergePersistableValues({});
+
+      expect(mockDispatch).toHaveBeenCalledWith({
+        type: APP_SETTINGS_LOADED,
+        payload: expect.objectContaining({
+          isPerformanceSettingsSectionEnabled: true,
+        }),
+      });
+    });
+
+    it.each([false, 'false', 'FALSE'])(
+      'hides the Performance section when the file sets it to %p',
+      async (value) => {
+        (fs.promises.readFile as jest.Mock).mockResolvedValueOnce(
+          JSON.stringify({ isPerformanceSettingsSectionEnabled: value })
+        );
+
+        await mergePersistableValues({});
+
+        expect(mockDispatch).toHaveBeenCalledWith({
+          type: APP_SETTINGS_LOADED,
+          payload: expect.objectContaining({
+            isPerformanceSettingsSectionEnabled: false,
+          }),
+        });
+      }
+    );
+
+    it.each([true, 'true', 'yes', 0, ['false'], { toString: 'false' }, null])(
+      'keeps the Performance section for the value %p',
+      async (value) => {
+        (fs.promises.readFile as jest.Mock).mockResolvedValueOnce(
+          JSON.stringify({ isPerformanceSettingsSectionEnabled: value })
+        );
+
+        await mergePersistableValues({});
+
+        expect(mockDispatch).toHaveBeenCalledWith({
+          type: APP_SETTINGS_LOADED,
+          payload: expect.objectContaining({
+            isPerformanceSettingsSectionEnabled: true,
+          }),
+        });
+      }
+    );
+
+    it('lists no overridden keys when no file exists', async () => {
+      await mergePersistableValues({});
+
+      expect(mockDispatch).toHaveBeenCalledWith({
+        type: APP_SETTINGS_LOADED,
+        payload: expect.objectContaining({ overriddenSettingKeys: [] }),
       });
     });
 
@@ -391,6 +563,68 @@ describe('mergePersistableValues', () => {
           isNotificationQuickReplyEnabled: true,
         }),
       });
+    });
+  });
+
+  describe('machine-wide overridden-settings.json on macOS', () => {
+    const originalPlatform = process.platform;
+    const machineFile =
+      '/Library/Preferences/Rocket.Chat/overridden-settings.json';
+    const userFile = path.join('/user/data', 'overridden-settings.json');
+
+    const setPlatform = (value: string): void => {
+      Object.defineProperty(process, 'platform', {
+        value,
+        writable: true,
+        configurable: true,
+      });
+    };
+
+    beforeEach(() => {
+      (fs.existsSync as jest.Mock).mockImplementation(
+        (filePath: string) => filePath === machineFile
+      );
+      (fs.promises.readFile as jest.Mock).mockImplementation(
+        async (filePath: string) => {
+          if (filePath === machineFile) {
+            return JSON.stringify({ isAddNewServersEnabled: false });
+          }
+          if (filePath === userFile) {
+            return JSON.stringify({ isAddNewServersEnabled: true });
+          }
+          throw new Error('File not found');
+        }
+      );
+    });
+
+    afterEach(() => {
+      setPlatform(originalPlatform);
+      (fs.existsSync as jest.Mock).mockReturnValue(false);
+      (fs.promises.readFile as jest.Mock)
+        .mockReset()
+        .mockRejectedValue(new Error('File not found'));
+    });
+
+    it('lets the machine-wide file win over the user file', async () => {
+      setPlatform('darwin');
+
+      await mergePersistableValues({});
+
+      const { payload } = mockDispatch.mock.calls.find(
+        ([action]) => action.type === APP_SETTINGS_LOADED
+      )[0];
+      expect(payload.isAddNewServersEnabledOverride).toBe(false);
+    });
+
+    it('does not read the machine-wide file outside macOS', async () => {
+      setPlatform('win32');
+
+      await mergePersistableValues({});
+
+      const { payload } = mockDispatch.mock.calls.find(
+        ([action]) => action.type === APP_SETTINGS_LOADED
+      )[0];
+      expect(payload.isAddNewServersEnabledOverride).toBe(true);
     });
   });
 });

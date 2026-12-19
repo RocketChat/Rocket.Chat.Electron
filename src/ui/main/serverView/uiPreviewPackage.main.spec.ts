@@ -58,6 +58,25 @@ describe('extractTar', () => {
     );
   });
 
+  (process.platform === 'win32' ? it.skip : it)(
+    'writes the bundle owner-only, folders 0700 and files 0600',
+    async () => {
+      await extractTar(
+        tarOf(
+          ustarEntry('./', '', '5'),
+          ustarEntry('./bundle/', '', '5'),
+          ustarEntry('./bundle/index.js', 'x')
+        ),
+        dir
+      );
+
+      expect(fs.statSync(path.join(dir, 'bundle')).mode & 0o777).toBe(0o700);
+      expect(fs.statSync(path.join(dir, 'bundle/index.js')).mode & 0o777).toBe(
+        0o600
+      );
+    }
+  );
+
   it('refuses entries that escape the target directory', async () => {
     await expect(
       extractTar(tarOf(ustarEntry('../outside.js', 'x')), dir)

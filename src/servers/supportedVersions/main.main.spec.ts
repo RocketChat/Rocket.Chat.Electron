@@ -3516,3 +3516,23 @@ describe('supportedVersions/main.ts', () => {
     });
   });
 });
+
+describe('supportedVersions store file mode', () => {
+  it('opens supportedVersions.json owner-only', () => {
+    // The file-level beforeEach clears the call history, so load the module again.
+    let ElectronStoreMock: jest.Mock;
+    jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      ElectronStoreMock = require('electron-store');
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      require('./main');
+    });
+
+    expect(ElectronStoreMock!).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'supportedVersions',
+        configFileMode: 0o600,
+      })
+    );
+  });
+});

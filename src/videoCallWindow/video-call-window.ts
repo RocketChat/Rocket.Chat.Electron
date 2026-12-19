@@ -11,6 +11,7 @@ import {
   createScreenPicker,
   InternalPickerProvider,
 } from '../screenSharing/screenPicker';
+import { withoutUrlSecrets } from '../servers/withoutUrlSecrets';
 import type { ScreenSharePickerModuleType } from './screenSharePickerMount';
 import { validateVideoCallUrl } from './validateVideoCallUrl';
 
@@ -496,7 +497,7 @@ const setupWebviewEventHandlers = (webview: HTMLElement): void => {
     const errorInfo = {
       errorCode: event.errorCode,
       errorDescription: event.errorDescription,
-      validatedURL: event.validatedURL,
+      validatedURL: withoutUrlSecrets(event.validatedURL),
       isMainFrame: event.isMainFrame,
     };
 

@@ -39,6 +39,7 @@ import type { WindowState } from '../common';
 import { selectGlobalBadge, selectGlobalBadgeCount } from '../selectors';
 import { debounce } from './debounce';
 import { getTrayIconPath } from './icons';
+import { whenReadyToShow } from './whenReadyToShow';
 import { getRootWindowAppearanceOptions } from './windowAppearance';
 
 export { getRootWindowAppearanceOptions } from './windowAppearance';
@@ -727,29 +728,25 @@ export const showRootWindow = async (): Promise<void> => {
 
   browserWindow.loadFile(getRootWindowIndexPath());
 
-  return new Promise((resolve) => {
-    browserWindow.once('ready-to-show', () => {
-      const isTrayIconEnabled = select(
-        ({ isTrayIconEnabled }) => isTrayIconEnabled
-      );
-      const isStartHidden =
-        app.commandLine.hasSwitch('start-hidden') && isTrayIconEnabled;
+  await whenReadyToShow(browserWindow);
 
-      // A launch always opens the window; only --start-hidden keeps it in the
-      // tray. Restoring a hidden state left users with no window and a tray
-      // icon that Windows can bury in the notification-area overflow.
-      applyRootWindowState(browserWindow, { visible: !isStartHidden });
+  const isTrayIconEnabled = select(
+    ({ isTrayIconEnabled }) => isTrayIconEnabled
+  );
+  const isStartHidden =
+    app.commandLine.hasSwitch('start-hidden') && isTrayIconEnabled;
 
-      if (isStartHidden) {
-        loggers.ui.info('Root window hidden at startup by --start-hidden');
-        browserWindow.hide();
-      }
+  // A launch always opens the window; only --start-hidden keeps it in the
+  // tray. Restoring a hidden state left users with no window and a tray
+  // icon that Windows can bury in the notification-area overflow.
+  applyRootWindowState(browserWindow, { visible: !isStartHidden });
 
-      setupRootWindow();
+  if (isStartHidden) {
+    loggers.ui.info('Root window hidden at startup by --start-hidden');
+    browserWindow.hide();
+  }
 
-      resolve();
-    });
-  });
+  setupRootWindow();
 };
 
 export const watchMachineTheme = (): void => {
@@ -790,11 +787,7 @@ export const exportLocalStorage = async (): Promise<Record<string, string>> => {
 
     tempWindow.loadFile(getRootWindowIndexPath());
 
-    await new Promise<void>((resolve) => {
-      tempWindow.once('ready-to-show', () => {
-        resolve();
-      });
-    });
+    await whenReadyToShow(tempWindow);
 
     return tempWindow.webContents.executeJavaScript(`(() => {
       const data = ({...localStorage})

@@ -39,7 +39,8 @@
         "description": "Which release stream this app updates from.",
         "latest": "Stable",
         "beta": "Beta",
-        "alpha": "Alpha (Experimental)"
+        "alpha": "Alpha (Experimental)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -177,7 +178,7 @@
     "outlookCalendar": {
       "title": "Outlook Calendar",
       "encryptionUnavailableTitle": "Encryption unavailable",
-      "encryptionUnavailable": "Your operational system don't support encryption.\nYour credentials will be stored in plain text.",
+      "encryptionUnavailable": "Your operational system don't support encryption.\nYour credentials will be kept only until you quit the app.",
       "field_required": "This field is required",
       "remember_credentials": "Remember my credentials",
       "cancel": " Cancel",
@@ -275,6 +276,7 @@
       "remove": "Remove from list",
       "resume": "Resume",
       "retry": "Retry",
+      "retryFailed": "Open the original message and download the file again.",
       "showInFolder": "Show in folder",
       "openFile": "Open {{fileName}}",
       "preview": "Quick look"
@@ -343,7 +345,9 @@
       "logging": "Logging",
       "telephony": "Telephony",
       "videoCalls": "Video calls",
+      "performance": "Performance",
       "advanced": "Advanced",
+      "experimental": "Experimental",
       "uiPreview": "Web UI preview"
     },
     "options": {
@@ -365,8 +369,8 @@
       },
       "hardwareAcceleration": {
         "title": "Hardware acceleration",
-        "description": "Improves visual rendering and performance. Disable if you experience visual glitches or instability.",
-        "hint": "Reloads app on change."
+        "description": "Uses the graphics processor (GPU) to draw the app. Scrolling and animations are smoother, and the CPU does less work. Turn it off if you see visual glitches, blank windows or crashes.",
+        "hint": "Rocket.Chat restarts when you change this setting."
       },
       "resetWindowBounds": {
         "title": "Reset window sizes and positions",
@@ -464,7 +468,8 @@
       },
       "transparentWindow": {
         "title": "Transparent window effect",
-        "description": "Enable native vibrancy on app windows. On macOS, changing this setting requires restarting the app to update the main window."
+        "description": "Shows the macOS vibrancy material, so the desktop shows through the app window. This effect uses more GPU power, also when the app is idle.",
+        "hint": "Rocket.Chat asks to restart when you change this setting."
       },
       "themeAppearance": {
         "title": "Theme",
@@ -492,6 +497,20 @@
       "e2ePdfPreviewSizeLimit": {
         "title": "PDF preview size limit in encrypted rooms (MB)",
         "description": "Encrypted files are loaded into memory for previews. Files larger than this limit will be downloaded directly."
+      },
+      "pullRequestUpdates": {
+        "title": "Updates from pull requests",
+        "description": "Update this app to the build of a Desktop pull request, and switch between pull requests and releases without installing by hand. A switch can install an older version, and an older version can fail to read the data of a newer one. Use it only to test pull requests.",
+        "unavailable": "Not available: this app cannot update itself, or an administrator manages its updates.",
+        "placeholder": "Pull request number, for example 3700",
+        "add": "Add",
+        "reading": "Reading the pull request…",
+        "noBuild": "No build for this platform yet.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, built {{- date}}",
+        "switch": "Switch to this build",
+        "current": "Current update channel",
+        "remove": "Remove from the list"
       },
       "uiPreview": {
         "title": "Load a web UI build",
@@ -524,14 +543,17 @@
     },
     "appearance": "Appearance",
     "search": "Search settings",
-    "noResults": "No matching settings"
+    "noResults": "No matching settings",
+    "performanceDescription": "These settings change how Rocket.Chat draws its windows, and how much CPU, GPU and battery power it uses.",
+    "overriddenByAdministrator": "Your administrator controls this setting."
   },
   "error": {
     "authNeeded": "Auth needed, try <strong>{{- auth}}</strong>",
     "connectTimeout": "Timeout trying to connect",
     "differentCertificate": "Certificate is different from previous one.\n\n {{- detail}}",
     "noValidServerFound": "No valid server found at the URL",
-    "offline": "Check your Internet connection!"
+    "offline": "Check your Internet connection!",
+    "addServerDisabled": "Your administrator turned off adding workspaces."
   },
   "landing": {
     "invalidUrl": "Invalid url",
@@ -725,7 +747,12 @@
       "failed": "Failed",
       "dismiss": "Dismiss"
     },
-    "uiPreview": "UI preview: {{- label}}"
+    "uiPreview": "UI preview: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Reset"
+    }
   },
   "touchBar": {
     "formatting": "Formatting",

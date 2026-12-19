@@ -27,6 +27,7 @@ type FakeTransport = {
   format?: string;
   sync?: boolean;
   writeFn?: (entry: { message: string }) => void;
+  writeOptions?: { mode?: number };
 };
 
 type FakeLog = {
@@ -215,6 +216,12 @@ describe('logging/index', () => {
       loadModule();
       expect(fsMock.chmodSync).toHaveBeenCalledWith(MAIN_LOG_PATH, 0o600);
       expect(fsMock.chmodSync).toHaveBeenCalledWith(ERRORS_JSONL_PATH, 0o600);
+    });
+
+    it('makes electron-log create main.log owner-only, also on rotation', () => {
+      setProcessType('browser');
+      loadModule();
+      expect(fakeLog.transports.file?.writeOptions?.mode).toBe(0o600);
     });
 
     it('does not register before-quit when not in browser process', () => {
@@ -449,6 +456,11 @@ describe('logging/index', () => {
       expect(fsMock.appendFileSync).toHaveBeenCalledTimes(1);
       const [, content] = fsMock.appendFileSync.mock.calls[0];
       expect(String(content)).toContain('final error');
+      expect(fsMock.appendFileSync).toHaveBeenCalledWith(
+        ERRORS_JSONL_PATH,
+        expect.any(String),
+        { mode: 0o600 }
+      );
     });
   });
 

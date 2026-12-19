@@ -14,3 +14,9 @@ export const withoutUrlSecrets = (url: string): string => {
       .replace(/^((?:[a-z][a-z\d+.-]*:)?\/\/)[^/]*@/i, '$1');
   }
 };
+
+// A rejected loadURL names the URL in its message, so each URL in a log line is cut.
+export const withoutUrlSecretsInText = (text: string): string =>
+  text.replace(/[a-z][a-z\d+.-]*:\/\/[^\s'"`<>]+/gi, (url) =>
+    withoutUrlSecrets(url)
+  );

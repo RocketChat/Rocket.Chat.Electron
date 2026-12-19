@@ -10,6 +10,11 @@ import moment from 'moment';
 import { coerce, gt, satisfies } from 'semver';
 import semverGte from 'semver/functions/gte';
 
+import {
+  ownerOnlyFileMode,
+  tightenExistingFile,
+} from '../../app/main/ownerOnlyFile';
+import { loggers } from '../../logging/scopes';
 import { serializeCertificate } from '../../navigation/serializeCertificate';
 import { dispatch, listen, select } from '../../store';
 import {
@@ -52,7 +57,9 @@ const supportedVersionsStore = new ElectronStore<{
   [key: string]: SupportedVersions;
 }>({
   name: 'supportedVersions',
+  configFileMode: ownerOnlyFileMode,
 });
+tightenExistingFile(supportedVersionsStore.path, loggers.servers);
 
 let builtinSupportedVersions: SupportedVersions | undefined;
 

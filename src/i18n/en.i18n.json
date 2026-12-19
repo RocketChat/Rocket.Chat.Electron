@@ -820,6 +820,10 @@
       "agentContextMeter": {
         "title": "Context meter",
         "description": "The header of a conversation shows how much of the model's context the conversation holds, after the agent reports it. An agent that does not report it shows no meter."
+      },
+      "agentPlanList": {
+        "title": "Plan list",
+        "description": "When the agent writes a plan for a task, its steps show above the message box, each marked not started, in progress or done. An agent that writes no plan shows no list."
       }
     },
     "appearance": "Appearance",
@@ -1801,7 +1805,18 @@
       "resumeAll": "Resume all",
       "hint": "Resume all asks each agent to finish its answer. Dismiss keeps the answers as they are."
     },
-    "contextMeter": "Context: {{percent}} used ({{used}} of {{size}} tokens)"
+    "contextMeter": "Context: {{percent}} used ({{used}} of {{size}} tokens)",
+    "plan": {
+      "title": "Plan",
+      "progress": "{{done}} of {{total}} done",
+      "expand": "Show the plan steps",
+      "collapse": "Hide the plan steps",
+      "status": {
+        "pending": "Not started",
+        "in_progress": "In progress",
+        "completed": "Done"
+      }
+    }
   },
   "notifications": {
     "reply": "Reply"

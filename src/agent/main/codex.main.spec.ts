@@ -80,6 +80,11 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
         return completeTurn('completed');
       }
       if (text.includes('overflow')) return failTurn();
+      if (text.includes('plan')) {
+        notify('turn/plan/updated', { threadId: 'thread-1', turnId: 'turn-1', explanation: null,
+          plan: [{ step: 'Read', status: 'completed' }, { step: 'Sum up', status: 'inProgress' }, { step: 'Send', status: 'pending' }] });
+        return completeTurn('completed');
+      }
       if (text.includes('search')) {
         const search = { type: 'webSearch', id: 'search-1', query: 'rocket' };
         notify('item/started', { threadId: 'thread-1', turnId: 'turn-1', item: search });
@@ -458,6 +463,21 @@ describe('connectCodex', () => {
     expect(updates).toMatchObject([
       { sessionUpdate: 'tool_call', status: 'in_progress' },
       { sessionUpdate: 'tool_call_update', status: 'completed' },
+    ]);
+  });
+
+  it('passes on the steps of a plan update with their status', async () => {
+    const sessionId = await startSession();
+    await connection.prompt(sessionId, [{ type: 'text', text: 'plan' }]);
+    expect(updates).toEqual([
+      {
+        sessionUpdate: 'plan',
+        entries: [
+          { content: 'Read', priority: 'medium', status: 'completed' },
+          { content: 'Sum up', priority: 'medium', status: 'in_progress' },
+          { content: 'Send', priority: 'medium', status: 'pending' },
+        ],
+      },
     ]);
   });
 

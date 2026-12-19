@@ -27,6 +27,7 @@ import type {
   AgentHandOff,
   AgentMessageTools,
   AgentPanelEvent,
+  AgentPlanStep,
   AgentPromptInput,
   AgentProvider,
   AgentProviderStatus,
@@ -58,6 +59,7 @@ import { CanEditPromptContext } from './EditPromptAction';
 import { ListTabs } from './ListTabs';
 import { mentionText } from './MentionPopup';
 import { useOpenView } from './OpenView';
+import { PlanList } from './PlanList';
 import { QuestionCard, takesTypedAnswer } from './QuestionCard';
 import { RelatedConversations } from './RelatedConversations';
 import { ResizeHandle, useDragWidth } from './ResizeHandle';
@@ -243,6 +245,9 @@ export const AgentView = ({
   const isContextMeterOn = useSelector(
     ({ agentSettings }: RootState) => agentSettings.contextMeter !== false
   );
+  const isPlanListOn = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.planList !== false
+  );
   const hasConversationInstructions = useSelector(
     ({ agentSettings }: RootState) =>
       agentSettings.conversationInstructions !== false
@@ -316,6 +321,9 @@ export const AgentView = ({
   const [contexts, setContexts] = useState<
     ReadonlyMap<string, { used: number; size: number }>
   >(new Map());
+  const [plans, setPlans] = useState<ReadonlyMap<string, AgentPlanStep[]>>(
+    new Map()
+  );
   const [error, setError] = useState<string | null>(null);
   const [hasCredentials, setHasCredentials] = useState<boolean | null>(null);
   // Set when the workspace view is not logged in as the token's user: the agent then does not work.
@@ -607,6 +615,10 @@ export const AgentView = ({
         new Map(current).set(conversationId, { used, size })
       );
     }
+    if (event.type === 'plan') {
+      const { conversationId, steps } = event;
+      setPlans((current) => new Map(current).set(conversationId, steps));
+    }
     if (event.type === 'status') {
       setStatuses((current) => ({
         ...current,
@@ -759,6 +771,7 @@ export const AgentView = ({
   );
   const selected = shownConversations.find(({ id }) => id === selectedId);
   const selectedContext = selectedId ? contexts.get(selectedId) : undefined;
+  const selectedPlan = selectedId ? plans.get(selectedId) : undefined;
 
   const draft = draftOf(
     {
@@ -1492,6 +1505,9 @@ export const AgentView = ({
                       )}
                     </States>
                   </Box>
+                )}
+                {isPlanListOn && selectedPlan && selectedPlan.length > 0 && (
+                  <PlanList steps={selectedPlan} />
                 )}
                 {statusLine && (
                   <Box

@@ -5,6 +5,7 @@ import type {
   ContentBlock,
   McpServer,
   PermissionOption,
+  PlanEntryStatus,
   RequestPermissionResponse,
   SessionConfigOption,
   SessionNotification,
@@ -112,6 +113,11 @@ const TOOL_STATUS: Record<string, ToolCallStatus> = {
   completed: 'completed',
   failed: 'failed',
   declined: 'failed',
+};
+
+const PLAN_STEP_STATUS: Record<string, PlanEntryStatus> = {
+  inProgress: 'in_progress',
+  completed: 'completed',
 };
 
 const textContent = (texts: string[]) =>
@@ -566,6 +572,18 @@ export const connectCodex = (
         onUpdate(params.threadId, {
           sessionUpdate: 'agent_message_chunk',
           content: { type: 'text', text: params.delta },
+        });
+        return;
+      case 'turn/plan/updated':
+        onUpdate(params.threadId, {
+          sessionUpdate: 'plan',
+          entries: (params.plan as { step: string; status: string }[]).map(
+            ({ step, status }) => ({
+              content: step,
+              priority: 'medium',
+              status: PLAN_STEP_STATUS[status] ?? 'pending',
+            })
+          ),
         });
         return;
       case 'item/reasoning/summaryTextDelta':

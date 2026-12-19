@@ -330,7 +330,8 @@ const agentCommand = async (
     provider,
     unattended ? { ...settings, userSetup: false } : settings,
     runtimeMode,
-    readFolders
+    readFolders,
+    agentSettings().planList !== false
   );
 };
 

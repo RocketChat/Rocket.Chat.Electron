@@ -412,6 +412,33 @@ matching message`.
     a restart, a conversation shows no meter until its next turn.
   - An agent that sends no usage report shows no meter.
 
+## Plan list
+
+- **Switch**: "Plan list" (`planList` in `AgentSettings`).
+- **What the user sees**: when the agent writes a plan for a task, a Plan
+  card above the message box lists its steps. Each step shows a mark for not
+  started, in progress (a spinner) or done (a check, with the text struck
+  through), and the card header counts the done steps, for example "1 of 3
+  done". Each plan update of the agent replaces the list. The arrow in the
+  header collapses the card to one line, which shows the step in progress.
+- **How to try it**: ask Claude Code for a task of three steps, for example
+  "Make a plan of 3 steps and do them one by one". The card shows the three
+  steps and marks each one done as the agent completes it. Turn the switch
+  off: the card goes away.
+- **Commits**: `feat(agent): show the steps of the agent's plan`.
+- **Checks**: `src/agent/main/manager.main.spec.ts` (a plan update of the
+  agent reaches the panel as a `plan` event),
+  `src/agent/main/codex.main.spec.ts` (a Codex `turn/plan/updated`
+  notification becomes a plan update) and
+  `src/ui/components/AgentView/index.spec.tsx` (the steps and their status,
+  a later update marks them done, collapse, no plan of another conversation,
+  no plan with the switch off).
+- **Known limits**:
+  - The plan shows only after a plan update since the app started. After a
+    restart, a conversation shows no plan until the agent updates it.
+  - An agent that writes no plan shows no card. Claude Code writes one for a
+    task of several steps, not for a short question.
+
 ## Quiet hours and Pause all
 
 - **Switch**: "Quiet hours and Pause all" (`unattendedLimits` in

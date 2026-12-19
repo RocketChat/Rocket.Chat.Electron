@@ -119,6 +119,7 @@ export const AgentSection = () => {
   const keepAwakeId = useId();
   const conversationInstructionsId = useId();
   const contextMeterId = useId();
+  const planListId = useId();
   const unattendedLimitsId = useId();
   const mcpServersId = useId();
   const suggestedTodosId = useId();
@@ -561,6 +562,15 @@ export const AgentSection = () => {
           checked={settings.contextMeter ?? true}
           onChange={(event) =>
             change({ contextMeter: event.currentTarget.checked })
+          }
+        />
+        <ToggleField
+          id={planListId}
+          label={t('settings.options.agentPlanList.title')}
+          description={t('settings.options.agentPlanList.description')}
+          checked={settings.planList ?? true}
+          onChange={(event) =>
+            change({ planList: event.currentTarget.checked })
           }
         />
         <ToggleField

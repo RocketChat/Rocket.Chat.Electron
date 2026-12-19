@@ -482,6 +482,13 @@ exit 0
         'full-access': 'bypassPermissions',
       },
     });
+    // The task list tools, whose plan the panel shows, load only when the plan list is on.
+    expect(
+      (await providerCommand('claude', settings(), 'auto', [], true)).env
+    ).toMatchObject({ CLAUDE_CODE_ENABLE_TODO_TOOLS: '1' });
+    expect(
+      (await providerCommand('claude', settings(), 'auto')).env
+    ).not.toHaveProperty('CLAUDE_CODE_ENABLE_TODO_TOOLS');
     // The user's settings files cannot allow commands or add MCP servers, also with no options.
     expect(
       (await providerCommand('claude', settings(), 'auto')).sessionMeta

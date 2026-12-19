@@ -1101,6 +1101,19 @@ export const createAgentManager = ({
           }
           return;
         }
+        if (update.sessionUpdate === 'plan') {
+          if (isCurrent()) {
+            emit({
+              type: 'plan',
+              conversationId,
+              steps: update.entries.map(({ content, status }) => ({
+                text: content,
+                status,
+              })),
+            });
+          }
+          return;
+        }
         if (update.sessionUpdate === 'available_commands_update') {
           agentCommands.set(provider, shownCommands(update.availableCommands));
           return;

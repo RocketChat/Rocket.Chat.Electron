@@ -266,8 +266,15 @@ const findBinary = async (name: string, searchPath: string) => {
 
 type Probe = {
   status: AgentProviderStatus;
-  /** Present only when the agent can start; `readFolders` are folders that the agent can read without asking. */
-  command?: (mode: AgentRuntimeMode, readFolders?: string[]) => AgentCommand;
+  /**
+   * Present only when the agent can start; `readFolders` are folders that the agent can read without asking,
+   * and `planTools` gives the agent its task list tools, whose plan the panel shows.
+   */
+  command?: (
+    mode: AgentRuntimeMode,
+    readFolders?: string[],
+    planTools?: boolean
+  ) => AgentCommand;
   /** The agent's own program and the environment it runs in, when it can start. */
   tool?: { executable: string; env: NodeJS.ProcessEnv };
 };
@@ -330,7 +337,7 @@ const probe = async (
         executable: tools.claude,
         env: { ...process.env, ...env, PATH: tools.PATH },
       },
-      command: (_mode, readFolders = []) => {
+      command: (_mode, readFolders = [], planTools = false) => {
         const options = {
           ...(Object.keys(extraArgs).length > 0 && { extraArgs }),
           // The user's setup can allow any command or MCP tool, which skips the questions of the
@@ -351,7 +358,11 @@ const probe = async (
           }),
         };
         return {
-          ...adapterCommand(tools, env),
+          // Claude Code turns its task list off for newer models unless this asks for it.
+          ...adapterCommand(
+            tools,
+            planTools ? { ...env, CLAUDE_CODE_ENABLE_TODO_TOOLS: '1' } : env
+          ),
           sessionMeta: { claudeCode: { options } },
           connect: (child, handlers) =>
             connectAcp(child, handlers, {
@@ -562,11 +573,12 @@ export const providerCommand = async (
   provider: AgentProvider,
   settings: AgentProviderSettings,
   runtimeMode: AgentRuntimeMode,
-  readFolders: string[] = []
+  readFolders: string[] = [],
+  planTools = false
 ): Promise<AgentCommand> => {
   const { status, command } = await cachedProbe(provider, settings, true);
   if (!command) throw new Error(status.message ?? 'The agent cannot start.');
-  return command(runtimeMode, readFolders);
+  return command(runtimeMode, readFolders, planTools);
 };
 
 type DetailsStore = Pick<AgentStore, 'getSetting' | 'setSetting'>;

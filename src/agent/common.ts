@@ -241,6 +241,8 @@ export type AgentSettings = {
   conversationInstructions?: boolean;
   /** Experiment: the conversation header shows how much of the model's context the session holds; on when absent. */
   contextMeter?: boolean;
+  /** Experiment: the steps of the agent's plan show above the composer; on when absent. */
+  planList?: boolean;
   /** Experiment: Pause all and quiet hours hold the runs that nobody starts; on when absent. */
   unattendedLimits?: boolean;
   /** No scheduled task, morning brief or watch starts while this is on. */
@@ -668,7 +670,14 @@ export type AgentPanelEvent =
   | { type: 'suggestion'; conversationId: string; text: string | null }
   /** The tokens the session holds and the model's context size, from the agent's last usage report. */
   | { type: 'context'; conversationId: string; used: number; size: number }
+  /** The steps of the agent's plan, whole; an empty list removes the plan. */
+  | { type: 'plan'; conversationId: string; steps: AgentPlanStep[] }
   | { type: 'config'; provider: AgentProvider; options: AgentConfigOption[] };
+
+export type AgentPlanStep = {
+  text: string;
+  status: 'pending' | 'in_progress' | 'completed';
+};
 
 /** What "Send to agent" hands to the panel. */
 export type AgentHandOff = {

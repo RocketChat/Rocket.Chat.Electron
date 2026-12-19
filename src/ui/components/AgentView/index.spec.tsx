@@ -6,6 +6,7 @@ import type {
   AgentEntry,
   AgentHandOff,
   AgentPanelEvent,
+  AgentPlanStep,
   AgentProviderStatus,
   AgentSetupProblem,
   AgentWorkspaceRefusal,
@@ -1482,5 +1483,103 @@ describe('AgentView context meter', () => {
     });
 
     expect(screen.queryByLabelText('agent.contextMeter')).toBeNull();
+  });
+});
+
+describe('AgentView plan list', () => {
+  const sendEvent = async (event: AgentPanelEvent) => {
+    const calls = jest
+      .mocked(handle)
+      .mock.calls.filter(([channel]) => channel === 'agent/event');
+    const handler = calls[calls.length - 1][1] as unknown as (
+      event: AgentPanelEvent
+    ) => void;
+    await settle(() => handler(event));
+  };
+
+  const openConversation = async () => {
+    const store = await renderView();
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    await click('row a1');
+    await settle(() => entryLists.a1.resolve([]));
+    return store;
+  };
+
+  const plan = (
+    statuses: AgentPlanStep['status'][],
+    conversationId = 'a1'
+  ): AgentPanelEvent => ({
+    type: 'plan',
+    conversationId,
+    steps: ['Read', 'Sum up', 'Send'].map((text, index) => ({
+      text,
+      status: statuses[index],
+    })),
+  });
+
+  const stepStatuses = () =>
+    Array.from(
+      screen
+        .getByRole('region', { name: 'agent.plan.title' })
+        .querySelectorAll('li')
+    ).map((item) => item.getAttribute('aria-label'));
+
+  it('shows each step of the plan with its status', async () => {
+    await openConversation();
+    await sendEvent(plan(['in_progress', 'pending', 'pending']));
+
+    expect(stepStatuses()).toEqual([
+      'Read (agent.plan.status.in_progress)',
+      'Sum up (agent.plan.status.pending)',
+      'Send (agent.plan.status.pending)',
+    ]);
+  });
+
+  it('marks the steps that a later plan update completes', async () => {
+    await openConversation();
+    await sendEvent(plan(['in_progress', 'pending', 'pending']));
+    await sendEvent(plan(['completed', 'completed', 'completed']));
+
+    expect(stepStatuses()).toEqual([
+      'Read (agent.plan.status.completed)',
+      'Sum up (agent.plan.status.completed)',
+      'Send (agent.plan.status.completed)',
+    ]);
+  });
+
+  it('hides the steps when the user collapses the plan', async () => {
+    await openConversation();
+    await sendEvent(plan(['completed', 'in_progress', 'pending']));
+    await settle(() =>
+      fireEvent.click(screen.getByLabelText('agent.plan.collapse'))
+    );
+
+    const region = screen.getByRole('region', { name: 'agent.plan.title' });
+    expect(region.querySelectorAll('li')).toHaveLength(0);
+    expect(region.textContent).toContain('Sum up');
+  });
+
+  it('shows no plan of another conversation', async () => {
+    await openConversation();
+    await sendEvent(plan(['pending', 'pending', 'pending'], 'other'));
+
+    expect(
+      screen.queryByRole('region', { name: 'agent.plan.title' })
+    ).toBeNull();
+  });
+
+  it('shows no plan when the switch is off', async () => {
+    const store = await openConversation();
+    await act(async () => {
+      store.dispatch({
+        type: AGENT_SETTINGS_CHANGED,
+        payload: { planList: false },
+      });
+    });
+    await sendEvent(plan(['pending', 'pending', 'pending']));
+
+    expect(
+      screen.queryByRole('region', { name: 'agent.plan.title' })
+    ).toBeNull();
   });
 });

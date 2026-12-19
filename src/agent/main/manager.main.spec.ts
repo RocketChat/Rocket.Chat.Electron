@@ -287,6 +287,9 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
         update(message.params.sessionId, { sessionUpdate: 'usage_update', used: 10000, size: 200000 });
         return reply({ stopReason: 'end_turn' });
       }
+      if (text.includes('make-plan')) {
+        update(message.params.sessionId, { sessionUpdate: 'plan', entries: [{ content: 'Read', priority: 'high', status: 'completed' }, { content: 'Answer', priority: 'medium', status: 'in_progress' }] });
+      }
       if (text.includes('fill-context')) {
         update(message.params.sessionId, { sessionUpdate: 'usage_update', used: 150000, size: 200000 });
       }
@@ -820,6 +823,37 @@ describe('createAgentManager', () => {
       }
     }
   );
+
+  it('passes on the steps of the agent plan', async () => {
+    const { store, manager } = setup();
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Plan',
+      agent: 'claude',
+    });
+    const plans = () =>
+      events.flatMap((event) =>
+        event.type === 'plan'
+          ? [{ id: event.conversationId, steps: event.steps }]
+          : []
+      );
+
+    try {
+      await manager.prompt(id, { text: 'make-plan' });
+      await until(() => plans().length > 0);
+      expect(plans()).toEqual([
+        {
+          id,
+          steps: [
+            { text: 'Read', status: 'completed' },
+            { text: 'Answer', status: 'in_progress' },
+          ],
+        },
+      ]);
+    } finally {
+      await manager.closeAll();
+    }
+  });
 
   it('passes on what the session holds of the context after each usage report', async () => {
     const { store, manager } = setup();

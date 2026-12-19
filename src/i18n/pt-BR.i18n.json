@@ -654,6 +654,10 @@
       "agentContextMeter": {
         "title": "Medidor de contexto",
         "description": "O cabeçalho de uma conversa mostra quanto do contexto do modelo a conversa ocupa, depois que o agente informa. Um agente que não informa não mostra o medidor."
+      },
+      "agentPlanList": {
+        "title": "Lista do plano",
+        "description": "Quando o agente escreve um plano para uma tarefa, os passos aparecem acima da caixa de mensagem, cada um marcado como não iniciado, em andamento ou concluído. Um agente que não escreve plano não mostra a lista."
       }
     },
     "sections": {
@@ -1441,7 +1445,18 @@
       "resumeAll": "Retomar todas",
       "hint": "Retomar todas pede a cada agente que termine a resposta. Dispensar as deixa como estão."
     },
-    "contextMeter": "Contexto: {{percent}} usado ({{used}} de {{size}} tokens)"
+    "contextMeter": "Contexto: {{percent}} usado ({{used}} de {{size}} tokens)",
+    "plan": {
+      "title": "Plano",
+      "progress": "{{done}} de {{total}} concluídos",
+      "expand": "Mostrar os passos do plano",
+      "collapse": "Ocultar os passos do plano",
+      "status": {
+        "pending": "Não iniciado",
+        "in_progress": "Em andamento",
+        "completed": "Concluído"
+      }
+    }
   },
   "notifications": {
     "reply": "Responder"

@@ -1429,7 +1429,8 @@ export const AgentView = ({
                       minHeight: 0,
                     }}
                   >
-                    <States>
+                    {/* A long conversation title must not widen the view past a narrow panel. */}
+                    <States style={{ minWidth: 0 }}>
                       <StatesIcon name='stars' />
                       <StatesTitle>
                         {t('agent.empty.title', {

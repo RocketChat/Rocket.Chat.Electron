@@ -597,7 +597,8 @@
         "agents": "Agenten",
         "agentsDescription": "Die Agenten, die der Bereich verwenden kann. Jeder Agent läuft auf diesem Computer mit seiner eigenen Anmeldung.",
         "access": "Zugriff auf Arbeitsbereiche",
-        "accessDescription": "Die Arbeitsbereiche, die der Agent als Ihr Benutzer lesen kann. Nach dem Widerruf können Sie sich im Panel erneut verbinden."
+        "accessDescription": "Die Arbeitsbereiche, die der Agent als Ihr Benutzer lesen kann. Nach dem Widerruf können Sie sich im Panel erneut verbinden.",
+        "experimental": "Experimentelle Funktionen"
       },
       "agentTodos": {
         "title": "Aufgabenliste",
@@ -712,6 +713,10 @@
       "agentWorkspaceAccess": {
         "revoke": "Zugriff widerrufen",
         "none": "Der Agent ist mit keinem Arbeitsbereich verbunden."
+      },
+      "agentQueueWhileWorking": {
+        "title": "Senden, während der Agent arbeitet",
+        "description": "Während einer Antwort legt Senden den nächsten Prompt in eine Warteschlange über dem Eingabefeld. Er startet von selbst, wenn die Antwort endet. Sie können ihn vorher entfernen."
       }
     },
     "appearance": "Darstellung",
@@ -1627,6 +1632,12 @@
         "useThese": "Anhalten und diese verwenden",
         "stop": "Anhalten"
       }
+    },
+    "queue": {
+      "title": "Prompts in der Warteschlange",
+      "label": "In Warteschlange",
+      "remove": "Aus der Warteschlange entfernen",
+      "add": "Senden, wenn der Agent fertig ist"
     }
   },
   "notifications": {

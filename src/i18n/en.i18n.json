@@ -589,7 +589,8 @@
         "agents": "Agents",
         "agentsDescription": "The agents that the panel can use. Each agent runs on this computer with its own login.",
         "access": "Workspace access",
-        "accessDescription": "The workspaces that the agent can read as your user. After you revoke access, you can connect again from the panel."
+        "accessDescription": "The workspaces that the agent can read as your user. After you revoke access, you can connect again from the panel.",
+        "experimental": "Experimental features"
       },
       "agentTodos": {
         "title": "To-do list",
@@ -704,6 +705,10 @@
       "agentWorkspaceAccess": {
         "revoke": "Revoke access",
         "none": "The agent is not connected to any workspace."
+      },
+      "agentQueueWhileWorking": {
+        "title": "Send while the agent works",
+        "description": "During an answer, Send keeps the next prompt in a queue above the composer. It starts by itself when the answer ends. You can remove it before it starts."
       }
     },
     "appearance": "Appearance",
@@ -1617,6 +1622,12 @@
         "useThese": "Stop and use these",
         "stop": "Stop"
       }
+    },
+    "queue": {
+      "title": "Queued prompts",
+      "label": "Queued",
+      "remove": "Remove from the queue",
+      "add": "Send when the agent is done"
     }
   },
   "notifications": {

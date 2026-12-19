@@ -104,6 +104,7 @@ export const AgentSection = () => {
   const skillsId = useId();
   const todosId = useId();
   const suggestRepliesId = useId();
+  const queueWhileWorkingId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
   const actionGroupsId = useId();
@@ -408,6 +409,23 @@ export const AgentSection = () => {
             onChange={(codeFolders) => change({ codeFolders })}
           />
         </SettingField>
+      </FieldGroup>
+
+      <SettingGroupDivider />
+
+      <SettingGroupTitle>
+        {t('settings.options.agentGroups.experimental')}
+      </SettingGroupTitle>
+      <FieldGroup>
+        <ToggleField
+          id={queueWhileWorkingId}
+          label={t('settings.options.agentQueueWhileWorking.title')}
+          description={t('settings.options.agentQueueWhileWorking.description')}
+          checked={settings.queueWhileWorking ?? true}
+          onChange={(event) =>
+            change({ queueWhileWorking: event.currentTarget.checked })
+          }
+        />
       </FieldGroup>
     </Box>
   );

@@ -40,6 +40,8 @@ import { ImageViewer } from './ImageViewer';
 import type { MentionTrigger } from './MentionPopup';
 import { MentionPopup, mentionText, useMentionPopup } from './MentionPopup';
 import { OpenViewChip } from './OpenView';
+import { QueuedPrompts } from './QueuedPrompts';
+import type { QueuedPrompt } from './QueuedPrompts';
 import { RuntimeModeMenu } from './RuntimeModeMenu';
 import { SkillPopup, textWithSkillName, useSkillPopup } from './SkillPopup';
 import { imageFiles, readAttachment } from './attachments';
@@ -98,11 +100,22 @@ type ComposerProps = {
   onMention: (mention: AgentMention) => void;
   workspaceUrl: string | null;
   isWorking: boolean;
+  /** Whether Send stays on during an answer and queues the prompt. */
+  canQueue: boolean;
+  queued: QueuedPrompt[];
+  onRemoveQueued: (id: string) => void;
   disabled: boolean;
   onSend: () => void;
   onStop: () => void;
   inputRef: RefObject<HTMLTextAreaElement | null>;
 };
+
+const hasContent = (
+  text: string,
+  links: string[],
+  quote: string | null,
+  images: string[]
+) => text.trim() !== '' || links.length > 0 || !!quote || images.length > 0;
 
 export const Composer = ({
   text,
@@ -134,6 +147,9 @@ export const Composer = ({
   onMention,
   workspaceUrl,
   isWorking,
+  canQueue,
+  queued,
+  onRemoveQueued,
   disabled,
   onSend,
   onStop,
@@ -190,8 +206,10 @@ export const Composer = ({
   }, [text, inputRef]);
   const canSend =
     !disabled &&
-    !isWorking &&
-    (text.trim() !== '' || links.length > 0 || !!quote || images.length > 0);
+    (!isWorking || canQueue) &&
+    hasContent(text, links, quote, images);
+  // During an answer, Send puts the prompt in the queue.
+  const sendLabel = isWorking ? 'agent.queue.add' : 'agent.send';
 
   const attach = async (files: File[]) => {
     const room = MAX_PROMPT_IMAGES - images.length;
@@ -398,6 +416,7 @@ export const Composer = ({
           onHover={skills.setActive}
         />
       )}
+      <QueuedPrompts queued={queued} onRemove={onRemoveQueued} />
       {/* The workspace's own composer: the text, the images, then a toolbar. */}
       <MessageComposer>
         <MessageComposerInput
@@ -526,22 +545,23 @@ export const Composer = ({
             }}
           />
           <MessageComposerToolbarSubmit>
-            {isWorking ? (
+            {(!isWorking || canQueue) && (
+              <MessageComposerAction
+                variant={canSend ? 'primary' : undefined}
+                icon='send'
+                title={t(sendLabel)}
+                aria-label={t(sendLabel)}
+                disabled={!canSend}
+                onClick={onSend}
+              />
+            )}
+            {isWorking && (
               <MessageComposerAction
                 variant='danger'
                 icon='stop'
                 title={t('agent.stop')}
                 aria-label={t('agent.stop')}
                 onClick={onStop}
-              />
-            ) : (
-              <MessageComposerAction
-                variant={canSend ? 'primary' : undefined}
-                icon='send'
-                title={t('agent.send')}
-                aria-label={t('agent.send')}
-                disabled={!canSend}
-                onClick={onSend}
               />
             )}
           </MessageComposerToolbarSubmit>

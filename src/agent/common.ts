@@ -112,6 +112,8 @@ export type AgentSettings = {
   sendToolEnabled: boolean;
   /** The groups of workspace actions that a new conversation allows. */
   actionGroupsEnabled: AgentActionGroup[];
+  /** Experiment: Send during an answer queues the prompt, which starts when the answer ends; on when absent. */
+  queueWhileWorking?: boolean;
 };
 
 /**

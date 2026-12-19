@@ -10,6 +10,7 @@ import type {
   AgentWorkspaceRefusal,
 } from '../../../agent/common';
 import {
+  AGENT_ACTIVITY_CHANGED,
   AGENT_CREDENTIALS_SAVED,
   AGENT_SETTINGS_CHANGED,
 } from '../../../agent/common';
@@ -68,6 +69,7 @@ jest.mock('./Composer', () => ({
     text,
     onTextChange,
     onSend,
+    queued,
     messageTools,
     onMessageToolsChange,
   }: {
@@ -75,6 +77,7 @@ jest.mock('./Composer', () => ({
     text: string;
     onTextChange: (text: string) => void;
     onSend: () => void;
+    queued: { id: string; input: { text: string } }[];
     messageTools: { draft: boolean; send: boolean; actions: string[] };
     onMessageToolsChange: (tools: unknown) => void;
   }) => (
@@ -86,6 +89,9 @@ jest.mock('./Composer', () => ({
         onChange={(event) => onTextChange(event.target.value)}
       />
       <button onClick={onSend}>send</button>
+      {queued.map(({ id, input }) => (
+        <span key={id}>queued {input.text}</span>
+      ))}
       <button
         onClick={() =>
           onMessageToolsChange({ ...messageTools, actions: ['membership'] })
@@ -495,6 +501,61 @@ describe('AgentView workspace switch', () => {
       images: [],
       mentions: [],
     });
+  });
+});
+
+describe('AgentView send while the agent works', () => {
+  const callsOf = (channel: string) =>
+    jest.mocked(invoke).mock.calls.filter(([name]) => name === channel);
+  const working = (
+    store: Awaited<ReturnType<typeof renderView>>,
+    on: boolean
+  ) =>
+    act(async () => {
+      store.dispatch({
+        type: AGENT_ACTIVITY_CHANGED,
+        payload: on ? { a1: { workspaceUrl: A, state: 'working' } } : {},
+      });
+    });
+
+  const openWorkingConversation = async () => {
+    const store = await renderView();
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    await click('row a1');
+    await settle(() => entryLists.a1.resolve([]));
+    await working(store, true);
+    return store;
+  };
+
+  it('queues the prompt, then starts it when the answer ends', async () => {
+    const store = await openWorkingConversation();
+    await type('next question');
+    await click('send');
+    expect(callsOf('agent/prompt')).toHaveLength(0);
+    expect(screen.getByText('queued next question')).toBeTruthy();
+    expect(screen.getByLabelText<HTMLTextAreaElement>('draft').value).toBe('');
+
+    await working(store, false);
+    expect(invoke).toHaveBeenCalledWith(
+      'agent/prompt',
+      'a1',
+      expect.objectContaining({ text: 'next question' })
+    );
+    expect(screen.queryByText('queued next question')).toBeNull();
+  });
+
+  it('sends at once, as before, when the switch is off', async () => {
+    const store = await openWorkingConversation();
+    await act(async () => {
+      store.dispatch({
+        type: AGENT_SETTINGS_CHANGED,
+        payload: { queueWhileWorking: false },
+      });
+    });
+    await type('next question');
+    await click('send');
+    expect(callsOf('agent/prompt')).toHaveLength(1);
+    expect(screen.queryByText('queued next question')).toBeNull();
   });
 });
 

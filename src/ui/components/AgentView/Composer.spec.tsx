@@ -81,6 +81,9 @@ const renderComposer = (
     onMention: jest.fn(),
     workspaceUrl: 'https://open.example.com',
     isWorking: false,
+    canQueue: false,
+    queued: [],
+    onRemoveQueued: jest.fn(),
     disabled: false,
     onSend: jest.fn(),
     onStop: jest.fn(),
@@ -144,6 +147,43 @@ describe('Composer sending', () => {
     expect(screen.queryByRole('button', { name: 'agent.send' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'agent.stop' }));
     expect(props.onStop).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not send on Enter during a turn when the queue is off', () => {
+    const { input, props } = renderComposer('Hello', jest.fn(), 'claude', {
+      isWorking: true,
+    });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(props.onSend).not.toHaveBeenCalled();
+  });
+
+  it('queues on Enter or the button during a turn when the queue is on', () => {
+    const { input, props } = renderComposer('Hello', jest.fn(), 'claude', {
+      isWorking: true,
+      canQueue: true,
+    });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    fireEvent.click(screen.getByRole('button', { name: 'agent.queue.add' }));
+    expect(props.onSend).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('button', { name: 'agent.stop' })).toBeTruthy();
+  });
+
+  it('lists the queued prompts, each with a remove button', () => {
+    const { props } = renderComposer('', jest.fn(), 'claude', {
+      isWorking: true,
+      canQueue: true,
+      queued: [
+        {
+          id: 'q1',
+          input: { text: 'Next question', links: [], images: [], mentions: [] },
+        },
+      ],
+    });
+    const list = screen.getByRole('list', { name: 'agent.queue.title' });
+    expect(list.textContent).toContain('agent.queue.label');
+    expect(list.textContent).toContain('Next question');
+    fireEvent.click(screen.getByRole('button', { name: 'agent.queue.remove' }));
+    expect(props.onRemoveQueued).toHaveBeenCalledWith('q1');
   });
 });
 

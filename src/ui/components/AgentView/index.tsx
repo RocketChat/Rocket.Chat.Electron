@@ -25,6 +25,7 @@ import type {
   AgentHandOff,
   AgentMessageTools,
   AgentPanelEvent,
+  AgentPromptInput,
   AgentProvider,
   AgentProviderStatus,
   AgentRuntimeMode,
@@ -77,6 +78,7 @@ import {
   turnStartedAt,
 } from './transcript';
 import { Hour12Context, useAccountUser } from './useAccountUser';
+import { useQueuedPrompts } from './useQueuedPrompts';
 
 // The conversation list never takes more than half the view; its style caps that.
 const MIN_LIST_WIDTH = 200;
@@ -385,6 +387,9 @@ export const AgentView = ({
   const createdConversationId = useRef<string | null>(null);
   // True while a send runs, so a second Enter cannot start a second conversation.
   const sendInFlight = useRef(false);
+  const queue = useQueuedPrompts(selectedId, (conversationId, message) => {
+    if (conversationId === selectedId) setError(message);
+  });
 
   const currentWorkspaceUrl = useRef(workspaceUrl);
   currentWorkspaceUrl.current = workspaceUrl;
@@ -546,6 +551,7 @@ export const AgentView = ({
     // Any open view can delete a conversation; every view drops it.
     if (event.type === 'deleted') {
       if (event.conversationId === selectedId) setSelectedId(null);
+      queue.drop(event.conversationId);
       updateDraft(EMPTY_DRAFT, event.conversationId);
       void reloadConversations();
     }
@@ -783,24 +789,33 @@ export const AgentView = ({
     );
   };
 
+  const composedInput = (): AgentPromptInput => {
+    const prompt = [quote ? quoteAsMarkdown(quote) : '', text.trim()]
+      .filter(Boolean)
+      .join('\n\n');
+    return {
+      text: prompt,
+      links,
+      images,
+      // A mention the user deleted from the text is not sent.
+      mentions: mentions.filter((mention) =>
+        prompt.includes(mentionText(mention))
+      ),
+      view,
+    };
+  };
+
   const sendPrompt = async () => {
     if (!workspaceUrl) return;
-    const sentView = view;
     const sentDraftKey = shownDraftKey;
     const sentDraft = sentDraftKey ? drafts[sentDraftKey] : undefined;
     const body = text.trim();
-    const prompt = [quote ? quoteAsMarkdown(quote) : '', body]
-      .filter(Boolean)
-      .join('\n\n');
+    const input = composedInput();
+    const prompt = input.text;
     const sentLinks = links;
-    const sentImages = images;
     const sentProvider = shownProvider;
     const sentMode = shownMode;
     const sentMessageTools = shown.messageTools;
-    // A mention the user deleted from the text is not sent.
-    const sentMentions = mentions.filter((mention) =>
-      prompt.includes(mentionText(mention))
-    );
     setError(null);
     let conversationId = selectedId;
     try {
@@ -828,13 +843,7 @@ export const AgentView = ({
           ? changeDraft(current, sentDraftKey, EMPTY_DRAFT)
           : current
       );
-      const result = await invoke('agent/prompt', conversationId, {
-        text: prompt,
-        links: sentLinks,
-        images: sentImages,
-        mentions: sentMentions,
-        view: sentView,
-      });
+      const result = await invoke('agent/prompt', conversationId, input);
       if (!result.ok) throw new Error(result.error);
     } catch (caught) {
       // Without a conversation, the draft is still where the user wrote it.
@@ -843,6 +852,11 @@ export const AgentView = ({
       }
       showSendError(conversationId ?? sentDraftKey, caught);
     }
+  };
+
+  const queuePrompt = () => {
+    queue.add(composedInput());
+    updateDraft(EMPTY_DRAFT);
   };
 
   const send = async () => {
@@ -953,6 +967,9 @@ export const AgentView = ({
     status?.status === 'waiting' ||
     activity === 'working' ||
     activity === 'waiting';
+  // During an answer, the prompt waits in the queue when the switch is on.
+  const sendOrQueue = () =>
+    isWorking && queue.canQueue ? queuePrompt() : void send();
   const lastPrompt =
     entries.filter(({ kind }) => kind === 'user').pop()?.text ?? null;
 
@@ -1337,7 +1354,10 @@ export const AgentView = ({
                   workspaceUrl={workspaceUrl}
                   isWorking={isWorking}
                   disabled={hasCredentials !== true || isReadingMessages}
-                  onSend={send}
+                  canQueue={queue.canQueue}
+                  queued={queue.shown}
+                  onRemoveQueued={queue.remove}
+                  onSend={sendOrQueue}
                   onStop={stop}
                   inputRef={inputRef}
                 />

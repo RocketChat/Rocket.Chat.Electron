@@ -423,7 +423,8 @@
         "agents": "Agentes",
         "agentsDescription": "Os agentes que o painel pode usar. Cada agente roda neste computador com o próprio login.",
         "access": "Acesso aos workspaces",
-        "accessDescription": "Os workspaces que o agente pode ler como o seu usuário. Depois de revogar o acesso, você pode conectar de novo pelo painel."
+        "accessDescription": "Os workspaces que o agente pode ler como o seu usuário. Depois de revogar o acesso, você pode conectar de novo pelo painel.",
+        "experimental": "Recursos experimentais"
       },
       "agentTodos": {
         "title": "Lista de tarefas",
@@ -538,6 +539,10 @@
       "agentWorkspaceAccess": {
         "revoke": "Revogar acesso",
         "none": "O agente não está conectado a nenhum workspace."
+      },
+      "agentQueueWhileWorking": {
+        "title": "Enviar enquanto o agente trabalha",
+        "description": "Durante uma resposta, Enviar guarda o próximo prompt em uma fila acima do campo de mensagem. Ele começa sozinho quando a resposta termina. Você pode removê-lo antes de começar."
       }
     },
     "sections": {
@@ -1255,6 +1260,12 @@
         "useThese": "Parar e usar estas",
         "stop": "Parar"
       }
+    },
+    "queue": {
+      "title": "Prompts na fila",
+      "label": "Na fila",
+      "remove": "Remover da fila",
+      "add": "Enviar quando o agente terminar"
     }
   },
   "notifications": {

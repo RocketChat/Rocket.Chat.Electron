@@ -165,7 +165,13 @@ export const RuntimeModeMenu = ({
           <PanelLayer>
             <Dropdown reference={reference} ref={target} placement='top-start'>
               {/* A menu taller than the window fits no placement, so it scrolls inside instead. */}
-              <Box style={{ maxHeight: '80vh', overflowY: 'auto' }}>
+              <Box
+                style={{
+                  maxHeight: '80vh',
+                  overflowY: 'auto',
+                  width: 'min(320px, 90vw)',
+                }}
+              >
                 {page === 'modes' ? (
                   <>
                     <Box
@@ -173,7 +179,7 @@ export const RuntimeModeMenu = ({
                       role='listbox'
                       aria-label={t('agent.runtimeMode.title')}
                       padding={0}
-                      style={{ listStyle: 'none', width: 'min(320px, 90vw)' }}
+                      style={{ listStyle: 'none' }}
                     >
                       {PROVIDER_RUNTIME_MODES[provider].map((item) => (
                         <Option
@@ -235,7 +241,6 @@ export const RuntimeModeMenu = ({
                       gap={4}
                       paddingInline={8}
                       paddingBlock={4}
-                      style={{ width: 'min(320px, 90vw)' }}
                     >
                       <IconButton
                         size='small'
@@ -252,7 +257,6 @@ export const RuntimeModeMenu = ({
                     <Box
                       role='group'
                       aria-label={t('agent.runtimeMode.messages.title')}
-                      style={{ width: 'min(320px, 90vw)' }}
                     >
                       <OptionTitle>
                         {t('agent.runtimeMode.messages.title')}
@@ -291,7 +295,6 @@ export const RuntimeModeMenu = ({
                     <Box
                       role='group'
                       aria-label={t('agent.runtimeMode.actions.title')}
-                      style={{ width: 'min(320px, 90vw)' }}
                     >
                       <OptionTitle>
                         {t('agent.runtimeMode.actions.title')}

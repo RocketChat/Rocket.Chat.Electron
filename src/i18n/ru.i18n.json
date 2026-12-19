@@ -1,4 +1,14 @@
 {
+  "Failed_to_copy": "Не удалось скопировать",
+  "Go_to_href": "Перейти к: {{href}}",
+  "Highlighted_chosen_word": "Выделенное выбранное слово",
+  "Mentions_all_room_members": "Упоминает всех участников комнаты",
+  "Mentions_channel": "Упоминает канал",
+  "Mentions_online_room_members": "Упоминает участников комнаты в сети",
+  "Results": "Результаты",
+  "Spoiler_hidden_activate_to_reveal": "Спойлер скрыт. Активируйте, чтобы показать.",
+  "Unavailable_in_encrypted_channels": "Недоступно в зашифрованных каналах",
+  "Upload_failed": "Не удалось загрузить",
   "contextMenu": {
     "cut": "В&ырезать",
     "copy": "&Копировать",
@@ -208,6 +218,13 @@
       "subtitle": "Попробуйте изменить фильтры или поисковый запрос."
     }
   },
+  "dictation": {
+    "listening": "● Слушаю… {{shortcut}} — остановить",
+    "transcribing": "Распознавание…",
+    "failed": "Не удалось выполнить диктовку. Повторите попытку.",
+    "copied": "Надиктованный текст в буфере обмена. Вставьте его, куда нужно.",
+    "micBlocked": "Разрешите Rocket.Chat использовать микрофон в настройках системы."
+  },
   "certificatesManager": {
     "title": "Менеджер сертификатов",
     "trustedCertificates": "Доверенные сертификаты",
@@ -222,6 +239,7 @@
     "title": "Настройки",
     "general": "Общее",
     "certificates": "Сертификаты",
+    "dictation": "Диктовка",
     "options": {
       "report": {
         "title": "Сообщать об ошибках разработчикам",
@@ -238,6 +256,29 @@
       "downloadsPercentage": {
         "title": "Процент загрузки",
         "description": "Показывать процент прогресса загрузки в строке вкладок."
+      },
+      "dictation": {
+        "title": "Диктовка",
+        "description": "Нажмите {{shortcut}} в текстовом поле, чтобы диктовать. Речь распознаётся на этом компьютере, и звук никуда не передаётся.",
+        "shortcut": "Сочетание клавиш",
+        "shortcutNeedsModifier": "Используйте Ctrl, Cmd или Alt в сочетании, чтобы набор текста не запускал диктовку.",
+        "models": "Речевые модели",
+        "inUse": "Используется",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Лучшая точность",
+          "balanced": "Сбалансированная",
+          "fast": "Быстрая",
+          "fastest": "Самая быстрая, самая низкая точность"
+        },
+        "modelMissing": "Не загружена",
+        "modelDownloading": "Загрузка {{receivedBytes, byteSize}} из {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Загружена",
+        "modelError": "Ошибка загрузки: {{message}}",
+        "selectedMissing": "Для диктовки нужна модель {{name}}. Загрузите её или выберите загруженную модель.",
+        "download": "Загрузить модель",
+        "cancel": "Отмена",
+        "remove": "Удалить модель"
       },
       "hardwareAcceleration": {
         "title": "Аппаратное ускорение",
@@ -625,5 +666,21 @@
   },
   "notifications": {
     "reply": "Ответить"
-  }
+  },
+  "Avatar": "Аватар",
+  "Loading": "Загрузка",
+  "Local_Time": "Местное время",
+  "Username": "Логин",
+  "Full_profile": "Полный профиль",
+  "Room_roles": "Роли в комнате",
+  "User_card": "Карточка пользователя",
+  "User_card_actions": "Действия карточки пользователя",
+  "Workspace_roles": "Роли в рабочем пространстве",
+  "Collapse": "Свернуть",
+  "Copied": "Скопировано",
+  "Copy": "Копировать",
+  "Expand": "Развернуть",
+  "No_results_found": "Ничего не найдено",
+  "Not_in_channel": "Не в чате",
+  "Suggestion_from_recent_messages": "Предложение из последних сообщений"
 }

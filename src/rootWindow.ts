@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 
+import { listenToDictationShortcut } from './dictation/preload';
 import { setupRendererErrorHandling } from './errors';
 import { setupI18n } from './i18n/renderer';
 import { createRendererReduxStore } from './store';
@@ -17,6 +18,8 @@ const start = async (): Promise<void> => {
 
   setupRendererErrorHandling('rootWindow');
   await setupI18n();
+  // The agent conversation lives in this window, not in a workspace page.
+  listenToDictationShortcut();
 
   (
     await Promise.all([

@@ -4,6 +4,19 @@
       "retryFailed": "Apri il messaggio originale e scarica di nuovo il file."
     }
   },
+  "Collapse": "Comprimi",
+  "Expand": "Espandi",
+  "Failed_to_copy": "Copia non riuscita",
+  "Go_to_href": "Vai a: {{href}}",
+  "Highlighted_chosen_word": "Parola scelta evidenziata",
+  "Mentions_all_room_members": "Menziona tutti i membri della stanza",
+  "Mentions_channel": "Menziona il canale",
+  "Mentions_online_room_members": "Menziona i membri online della stanza",
+  "Not_in_channel": "Non nel canale",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler nascosto. Attiva per mostrare.",
+  "Suggestion_from_recent_messages": "Suggerimento dai messaggi recenti",
+  "Unavailable_in_encrypted_channels": "Non disponibile nei canali cifrati",
+  "Upload_failed": "Caricamento non riuscito",
   "documentViewer": {
     "title": {
       "pdf": "Visualizzatore PDF",
@@ -85,6 +98,29 @@
         "title": "Accelerazione hardware",
         "description": "Usa il processore grafico (GPU) per disegnare l'app. Lo scorrimento e le animazioni sono più fluidi e la CPU lavora meno. Disattivala se noti errori grafici, finestre vuote o arresti anomali.",
         "hint": "Rocket.Chat si riavvia quando modifichi questa impostazione."
+      },
+      "dictation": {
+        "title": "Dettatura",
+        "description": "Premi {{shortcut}} in un campo di testo per dettare. Il parlato viene trascritto su questo computer e l’audio non lo lascia mai.",
+        "shortcut": "Scorciatoia",
+        "shortcutNeedsModifier": "Usa Ctrl, Cmd o Alt nella scorciatoia, così la digitazione non avvia la dettatura.",
+        "models": "Modelli vocali",
+        "inUse": "In uso",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Massima precisione",
+          "balanced": "Bilanciato",
+          "fast": "Veloce",
+          "fastest": "Il più veloce, precisione minima"
+        },
+        "modelMissing": "Non scaricato",
+        "modelDownloading": "Download di {{receivedBytes, byteSize}} su {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Scaricato",
+        "modelError": "Download non riuscito: {{message}}",
+        "selectedMissing": "La dettatura richiede {{name}}. Scaricalo o scegli un modello già scaricato.",
+        "download": "Scarica modello",
+        "cancel": "Annulla",
+        "remove": "Rimuovi modello"
       }
     },
     "sections": {
@@ -93,7 +129,8 @@
       "performance": "Prestazioni"
     },
     "performanceDescription": "Queste impostazioni modificano il modo in cui Rocket.Chat disegna le sue finestre e quanta CPU, GPU e batteria utilizza.",
-    "overriddenByAdministrator": "Questa impostazione è gestita dall'amministratore."
+    "overriddenByAdministrator": "Questa impostazione è gestita dall'amministratore.",
+    "dictation": "Dettatura"
   },
   "tabBar": {
     "workspaces": "Aree di lavoro",
@@ -251,5 +288,25 @@
   },
   "notifications": {
     "reply": "Rispondi"
+  },
+  "Avatar": "Avatar",
+  "Username": "Nome utente",
+  "Full_profile": "Profilo completo",
+  "Loading": "Caricamento",
+  "Local_Time": "Ora locale",
+  "Room_roles": "Ruoli della stanza",
+  "User_card": "Scheda utente",
+  "User_card_actions": "Azioni della scheda utente",
+  "Workspace_roles": "Ruoli dell'area di lavoro",
+  "Copied": "Copiato",
+  "Copy": "Copia",
+  "No_results_found": "Nessun risultato trovato",
+  "Results": "Risultati",
+  "dictation": {
+    "listening": "● In ascolto… {{shortcut}} per interrompere",
+    "transcribing": "Trascrizione…",
+    "failed": "Dettatura non riuscita. Riprova.",
+    "copied": "La dettatura è negli appunti. Incollala dove vuoi.",
+    "micBlocked": "Consenti a Rocket.Chat di usare il microfono nelle impostazioni di sistema."
   }
 }

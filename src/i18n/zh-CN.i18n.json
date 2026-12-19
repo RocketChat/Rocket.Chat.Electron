@@ -1,4 +1,7 @@
 {
+  "Failed_to_copy": "复制失败",
+  "Spoiler_hidden_activate_to_reveal": "剧透已隐藏，点击即可显示。",
+  "Upload_failed": "上传失败",
   "contextMenu": {
     "cut": "剪切 (&T)",
     "copy": "复制 (&P)",
@@ -167,6 +170,13 @@
       "subtitle": "请尝试调整筛选条件或搜索词。"
     }
   },
+  "dictation": {
+    "listening": "● 正在聆听… 按 {{shortcut}} 停止",
+    "transcribing": "正在转写…",
+    "failed": "听写失败。请重试。",
+    "copied": "听写内容已复制到剪贴板。请粘贴到需要的位置。",
+    "micBlocked": "请在系统设置中允许 Rocket.Chat 使用麦克风。"
+  },
   "settings": {
     "title": "设置",
     "options": {
@@ -182,6 +192,29 @@
       "downloadsPercentage": {
         "title": "下载百分比",
         "description": "在选项卡栏中显示下载进度百分比。"
+      },
+      "dictation": {
+        "title": "听写",
+        "description": "在文本框中按 {{shortcut}} 即可听写。语音在本机上转写，音频不会离开这台电脑。",
+        "shortcut": "快捷键",
+        "shortcutNeedsModifier": "请在快捷键中使用 Ctrl、Cmd 或 Alt，以免打字时启动听写。",
+        "models": "语音模型",
+        "inUse": "使用中",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "准确度最高",
+          "balanced": "均衡",
+          "fast": "快速",
+          "fastest": "最快，准确度最低"
+        },
+        "modelMissing": "未下载",
+        "modelDownloading": "正在下载 {{receivedBytes, byteSize}} / {{totalBytes, byteSize}}（{{ratio, percentage}}）",
+        "modelReady": "已下载",
+        "modelError": "下载失败：{{message}}",
+        "selectedMissing": "听写需要 {{name}}。请下载它，或选择一个已下载的模型。",
+        "download": "下载模型",
+        "cancel": "取消",
+        "remove": "移除模型"
       },
       "resetWindowBounds": {
         "title": "重置窗口大小和位置",
@@ -266,7 +299,8 @@
       "performance": "性能"
     },
     "performanceDescription": "这些设置会改变 Rocket.Chat 绘制窗口的方式，以及它使用的 CPU、GPU 和电池电量。",
-    "overriddenByAdministrator": "此设置由你的管理员控制。"
+    "overriddenByAdministrator": "此设置由你的管理员控制。",
+    "dictation": "听写"
   },
   "error": {
     "authNeeded": "需要验证，请重新验证 <strong>{{- auth}}</strong>",
@@ -504,5 +538,28 @@
   },
   "notifications": {
     "reply": "回复"
-  }
+  },
+  "Avatar": "头像",
+  "Loading": "加载中",
+  "Local_Time": "本地时间",
+  "User_card": "用户卡片",
+  "User_card_actions": "用户卡片操作",
+  "Username": "用户名",
+  "Full_profile": "完整资料",
+  "Room_roles": "房间角色",
+  "Workspace_roles": "工作区角色",
+  "Collapse": "折叠",
+  "Copied": "已复制",
+  "Copy": "复制",
+  "Expand": "展开",
+  "Go_to_href": "前往：{{href}}",
+  "Highlighted_chosen_word": "高亮所选词",
+  "Mentions_all_room_members": "提及所有房间成员",
+  "Mentions_channel": "提及频道",
+  "Mentions_online_room_members": "提及在线房间成员",
+  "No_results_found": "无结果",
+  "Not_in_channel": "不在频道中",
+  "Results": "结果",
+  "Suggestion_from_recent_messages": "基于最近消息进行建议",
+  "Unavailable_in_encrypted_channels": "加密频道中不可用"
 }

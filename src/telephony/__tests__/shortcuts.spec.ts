@@ -1,5 +1,6 @@
 import {
   isReservedTelephonyShortcutAccelerator,
+  isSameAccelerator,
   normalizeTelephonyShortcutAccelerator,
 } from '../shortcuts';
 
@@ -31,4 +32,34 @@ describe('isReservedTelephonyShortcutAccelerator', () => {
   it('does not flag non-reserved accelerators', () => {
     expect(isReservedTelephonyShortcutAccelerator('shift+alt+1')).toBe(false);
   });
+});
+
+describe('isSameAccelerator', () => {
+  it('matches the spellings the app menu uses', () => {
+    expect(
+      isSameAccelerator('CommandOrControl+Shift+D', 'Shift+CmdOrCtrl+d')
+    ).toBe(true);
+    expect(isSameAccelerator('Command+,', 'CommandOrControl+,', 'darwin')).toBe(
+      true
+    );
+    expect(
+      isSameAccelerator('Ctrl+Shift+M', 'CommandOrControl+Shift+M', 'win32')
+    ).toBe(true);
+  });
+
+  it('tells different keys apart', () => {
+    expect(
+      isSameAccelerator('CommandOrControl+Shift+D', 'CommandOrControl+D')
+    ).toBe(false);
+    expect(
+      isSameAccelerator('Ctrl+Shift+M', 'CommandOrControl+Shift+M', 'darwin')
+    ).toBe(false);
+  });
+});
+
+it('treats Meta and Super as the Command key', () => {
+  expect(isSameAccelerator('Super+Shift+D', 'Command+Shift+D', 'win32')).toBe(
+    true
+  );
+  expect(isSameAccelerator('Meta+Shift+D', 'Cmd+Shift+D', 'darwin')).toBe(true);
 });

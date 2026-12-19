@@ -9,6 +9,13 @@ import { mainWindowTitle } from '../app/reducers/mainWindowTitle';
 import { overriddenSettingKeys } from '../app/reducers/overriddenSettingKeys';
 import { screenCaptureFallbackForced } from '../app/reducers/screenCaptureFallbackForced';
 import { DEEP_LINKS_SERVER_ADDED } from '../deepLinks/actions';
+import {
+  dictationModel,
+  dictationModels,
+  dictationShortcut,
+  isDictationEnabled,
+  isDictationSupported,
+} from '../dictation/reducers';
 import { downloads } from '../downloads/reducers/downloads';
 import { allowedJitsiServers } from '../jitsi/reducers';
 import {
@@ -32,12 +39,18 @@ import {
   MENU_BAR_TOGGLE_IS_DEVELOPER_MODE_ENABLED_CLICKED,
   SETTINGS_SET_IS_DEVELOPER_MODE_ENABLED_CHANGED,
 } from '../ui/actions';
+import { agentActivity } from '../ui/reducers/agentActivity';
+import { agentListWidth } from '../ui/reducers/agentListWidth';
+import { agentPanelWidth } from '../ui/reducers/agentPanelWidth';
+import { agentSettings } from '../ui/reducers/agentSettings';
 import { availableBrowsers } from '../ui/reducers/availableBrowsers';
 import { currentView } from '../ui/reducers/currentView';
 import { dialogs } from '../ui/reducers/dialogs';
 import { e2ePdfPreviewSizeLimit } from '../ui/reducers/e2ePdfPreviewSizeLimit';
 import { hasHideOnTrayNotificationShown } from '../ui/reducers/hasHideOnTrayNotificationShown';
 import { isAddNewServersEnabledOverride } from '../ui/reducers/isAddNewServersEnabledOverride';
+import { isAgentPanelExpanded } from '../ui/reducers/isAgentPanelExpanded';
+import { isAgentPanelOpen } from '../ui/reducers/isAgentPanelOpen';
 import { isContextMenuEnabled } from '../ui/reducers/isContextMenuEnabled';
 import { isContextMenuEnabledOverride } from '../ui/reducers/isContextMenuEnabledOverride';
 import { isDebugLoggingEnabled } from '../ui/reducers/isDebugLoggingEnabled';
@@ -98,6 +111,7 @@ import {
 } from '../updates/reducers';
 
 const combinedReducer = combineReducers({
+  agentActivity,
   allowedJitsiServers,
   allowInsecureOutlookConnections,
   outlookCalendarSyncInterval,
@@ -108,6 +122,9 @@ const combinedReducer = combineReducers({
   clientCertificates,
   currentView,
   dialogs,
+  dictationModel,
+  dictationModels,
+  dictationShortcut,
   doCheckForUpdatesOnStartup,
   downloads,
   externalProtocols,
@@ -158,6 +175,11 @@ const combinedReducer = combineReducers({
   isNTLMCredentialsEnabled,
   videoCallWindowState,
   isVideoCallWindowPersistenceEnabled,
+  agentPanelWidth,
+  agentListWidth,
+  agentSettings,
+  isAgentPanelExpanded,
+  isAgentPanelOpen,
   isDeveloperModeEnabled,
   isDeveloperModeEnabledOverride,
   isDebugLoggingEnabled,
@@ -181,6 +203,8 @@ const combinedReducer = combineReducers({
   telephonyGlobalShortcutRegistrationStatus,
   isTelephonyEnabled,
   isNotificationQuickReplyEnabled,
+  isDictationEnabled,
+  isDictationSupported,
   zoomLevels,
 });
 

@@ -1,3 +1,4 @@
+import type { AgentCredentials } from '../agent/common';
 import type { OutlookCredentials } from '../outlookCalendar/type';
 import type { SupportedVersions } from './supportedVersions/types';
 
@@ -62,6 +63,7 @@ export type Server = {
   gitCommitHash?: string;
   allowedRedirects?: string[];
   outlookCredentials?: OutlookCredentials;
+  agentCredentials?: AgentCredentials;
   version?: string;
   uniqueID?: string;
   isSupportedVersion?: boolean;

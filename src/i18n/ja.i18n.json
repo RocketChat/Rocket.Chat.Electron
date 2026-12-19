@@ -1,4 +1,14 @@
 {
+  "Failed_to_copy": "コピーに失敗しました",
+  "Go_to_href": "移動先: {{href}}",
+  "Highlighted_chosen_word": "ハイライト表示された選択単語",
+  "Mentions_all_room_members": "ルームの全メンバーへのメンション",
+  "Mentions_channel": "チャネルへのメンション",
+  "Mentions_online_room_members": "オンラインのルームメンバーへのメンション",
+  "Results": "結果",
+  "Spoiler_hidden_activate_to_reveal": "ネタバレは非表示です。有効にすると表示されます。",
+  "Unavailable_in_encrypted_channels": "暗号化されたチャネルでは利用できません",
+  "Upload_failed": "アップロードに失敗しました",
   "contextMenu": {
     "cut": "切り取り (&T)",
     "copy": "コピー (&C)",
@@ -136,6 +146,13 @@
       "subtitle": "フィルターや検索条件を変更してお試しください。"
     }
   },
+  "dictation": {
+    "listening": "● 聞き取り中… {{shortcut}} で停止",
+    "transcribing": "文字起こし中…",
+    "failed": "音声入力に失敗しました。もう一度お試しください。",
+    "copied": "音声入力の内容はクリップボードにあります。必要な場所に貼り付けてください。",
+    "micBlocked": "システム設定で Rocket.Chat にマイクの使用を許可してください。"
+  },
   "settings": {
     "options": {
       "resetWindowBounds": {
@@ -209,6 +226,29 @@
         "title": "ハードウェアアクセラレーション",
         "description": "グラフィックプロセッサー (GPU) を使ってアプリを描画します。スクロールやアニメーションが滑らかになり、CPU の負荷が下がります。表示の乱れ、空白のウィンドウ、クラッシュが発生する場合はオフにしてください。",
         "hint": "この設定を変更すると Rocket.Chat が再起動します。"
+      },
+      "dictation": {
+        "title": "音声入力",
+        "description": "テキストフィールドで {{shortcut}} を押すと音声入力できます。音声はこのコンピューター上で文字起こしされ、外部に送信されることはありません。",
+        "shortcut": "ショートカット",
+        "shortcutNeedsModifier": "入力中に音声入力が始まらないよう、ショートカットには Ctrl、Cmd または Alt を含めてください。",
+        "models": "音声モデル",
+        "inUse": "使用中",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "最高精度",
+          "balanced": "バランス",
+          "fast": "高速",
+          "fastest": "最速、精度は最低"
+        },
+        "modelMissing": "未ダウンロード",
+        "modelDownloading": "ダウンロード中: {{receivedBytes, byteSize}} / {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "ダウンロード済み",
+        "modelError": "ダウンロードに失敗しました: {{message}}",
+        "selectedMissing": "音声入力には {{name}} が必要です。ダウンロードするか、ダウンロード済みのモデルを選択してください。",
+        "download": "モデルをダウンロード",
+        "cancel": "キャンセル",
+        "remove": "モデルを削除"
       }
     },
     "sections": {
@@ -217,7 +257,8 @@
       "performance": "パフォーマンス"
     },
     "performanceDescription": "これらの設定は、Rocket.Chat のウィンドウの描画方法と、CPU、GPU、バッテリーの使用量を変更します。",
-    "overriddenByAdministrator": "この設定は管理者によって管理されています。"
+    "overriddenByAdministrator": "この設定は管理者によって管理されています。",
+    "dictation": "音声入力"
   },
   "error": {
     "authNeeded": "認証が必要です。<strong>{{- auth}}</strong> を試してみてください。",
@@ -448,5 +489,21 @@
   },
   "notifications": {
     "reply": "返信"
-  }
+  },
+  "Avatar": "アバター",
+  "Loading": "ロード中",
+  "Local_Time": "現地時間",
+  "Username": "ユーザー名",
+  "Full_profile": "完全なプロフィール",
+  "Room_roles": "ルームのロール",
+  "User_card": "ユーザーカード",
+  "User_card_actions": "ユーザーカードのアクション",
+  "Workspace_roles": "ワークスペースのロール",
+  "Collapse": "折りたたむ",
+  "Copied": "コピー済み",
+  "Copy": "コピー",
+  "Expand": "展開",
+  "No_results_found": "結果が見つかりません",
+  "Not_in_channel": "チャネルにない",
+  "Suggestion_from_recent_messages": "最近のメッセージからの提案"
 }

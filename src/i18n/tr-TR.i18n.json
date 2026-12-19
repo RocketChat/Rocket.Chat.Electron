@@ -1,4 +1,18 @@
 {
+  "Collapse": "Daralt",
+  "Expand": "Genişlet",
+  "Failed_to_copy": "Kopyalama başarısız",
+  "Go_to_href": "Git: {{href}}",
+  "Highlighted_chosen_word": "Seçilen kelime vurgulandı",
+  "Mentions_all_room_members": "Odadaki tüm üyelerden bahseder",
+  "Mentions_channel": "Kanaldan bahseder",
+  "Mentions_online_room_members": "Çevrimiçi oda üyelerinden bahseder",
+  "Not_in_channel": "Kanalda değil",
+  "Results": "Sonuçlar",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler gizli. Göstermek için etkinleştirin.",
+  "Suggestion_from_recent_messages": "Son mesajlardan öneri",
+  "Unavailable_in_encrypted_channels": "Şifreli kanallarda kullanılamaz",
+  "Upload_failed": "Yükleme başarısız",
   "contextMenu": {
     "cut": "Kes",
     "copy": "Kopyala",
@@ -136,6 +150,13 @@
       "subtitle": "Filtrelerinizi veya aramanızı ayarlamayı deneyin."
     }
   },
+  "dictation": {
+    "listening": "● Dinleniyor… durdurmak için {{shortcut}}",
+    "transcribing": "Yazıya dökülüyor…",
+    "failed": "Dikte başarısız oldu. Yeniden deneyin.",
+    "copied": "Dikteniz panoda. İstediğiniz yere yapıştırın.",
+    "micBlocked": "Sistem ayarlarında Rocket.Chat'in mikrofonu kullanmasına izin verin."
+  },
   "settings": {
     "title": "Ayarlar",
     "general": "Genel",
@@ -222,6 +243,29 @@
         "title": "Donanım hızlandırma",
         "description": "Uygulamayı çizmek için grafik işlemcisini (GPU) kullanır. Kaydırma ve animasyonlar daha akıcı olur, CPU daha az çalışır. Görüntü hataları, boş pencereler veya çökmeler görürseniz kapatın.",
         "hint": "Bu ayarı değiştirdiğinizde Rocket.Chat yeniden başlar."
+      },
+      "dictation": {
+        "title": "Dikte",
+        "description": "Dikte etmek için bir metin alanında {{shortcut}} tuşlarına basın. Konuşma bu bilgisayarda yazıya dökülür ve ses bilgisayardan asla çıkmaz.",
+        "shortcut": "Kısayol",
+        "shortcutNeedsModifier": "Yazarken dikte başlamasın diye kısayolda Ctrl, Cmd veya Alt kullanın.",
+        "models": "Konuşma modelleri",
+        "inUse": "Kullanımda",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "En iyi doğruluk",
+          "balanced": "Dengeli",
+          "fast": "Hızlı",
+          "fastest": "En hızlı, en düşük doğruluk"
+        },
+        "modelMissing": "İndirilmedi",
+        "modelDownloading": "İndiriliyor: {{receivedBytes, byteSize}} / {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "İndirildi",
+        "modelError": "İndirme başarısız: {{message}}",
+        "selectedMissing": "Dikte için {{name}} gerekiyor. Onu indirin veya indirilmiş bir model seçin.",
+        "download": "Modeli indir",
+        "cancel": "İptal",
+        "remove": "Modeli kaldır"
       }
     },
     "sections": {
@@ -230,7 +274,8 @@
       "performance": "Performans"
     },
     "performanceDescription": "Bu ayarlar, Rocket.Chat'in pencerelerini nasıl çizdiğini ve ne kadar CPU, GPU ve pil gücü kullandığını değiştirir.",
-    "overriddenByAdministrator": "Bu ayar yöneticiniz tarafından yönetilir."
+    "overriddenByAdministrator": "Bu ayar yöneticiniz tarafından yönetilir.",
+    "dictation": "Dikte"
   },
   "error": {
     "authNeeded": "Yetkilendirme gerekli, deneyin <strong>{{- auth}}</strong>",
@@ -468,5 +513,17 @@
   },
   "notifications": {
     "reply": "Yanıtla"
-  }
+  },
+  "Avatar": "Avatar",
+  "Local_Time": "Yerel Zaman",
+  "Username": "Kullanıcı adı",
+  "Full_profile": "Tam profil",
+  "Loading": "Yükleniyor",
+  "Room_roles": "Oda rolleri",
+  "User_card": "Kullanıcı kartı",
+  "User_card_actions": "Kullanıcı kartı işlemleri",
+  "Workspace_roles": "Çalışma alanı rolleri",
+  "Copied": "Kopyalandı",
+  "Copy": "Kopyala",
+  "No_results_found": "Sonuç bulunamadı"
 }

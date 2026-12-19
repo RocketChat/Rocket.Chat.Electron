@@ -1,0 +1,59 @@
+name: Warm dependency cache
+
+# A pull request can restore a cache that its base branch saved, but not one
+# that another pull request saved. This job keeps a dependency cache on dev
+# for each runner that validate-pr.yml and pull-request-build.yml use. When
+# the cache is already there, the job only restores it and stops.
+on:
+  push:
+    branches:
+      - dev
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  warm:
+    permissions:
+      contents: read
+    timeout-minutes: 30
+    env:
+      # The test shards skip it too, and Chromium has no arm64 Linux build.
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - macos-latest
+          - windows-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Disable git core.autocrlf
+        run: git config --global core.autocrlf false
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Node 24.11.1
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.11.1'
+      # Path list and key must stay the same as in the pull request
+      # workflows, or a pull request cannot restore this cache.
+      - name: Setup node_modules cache
+        id: modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            **/node_modules
+            .yarn/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-modules-${{ hashFiles('**/yarn.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-modules-
+      - name: Install package dependencies
+        if: steps.modules.outputs.cache-hit != 'true'
+        run: yarn install

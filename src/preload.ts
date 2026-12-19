@@ -1,5 +1,6 @@
 import { contextBridge, webFrame } from 'electron';
 
+import { listenToDictationShortcut } from './dictation/preload';
 import { invoke } from './ipc/renderer';
 import type { JitsiMeetElectronAPI } from './jitsi/preload';
 import { JitsiMeetElectron } from './jitsi/preload';
@@ -76,6 +77,7 @@ const start = async (): Promise<void> => {
 
   setServerUrl(serverUrl);
   listenToMediaCaptureReports();
+  listenToDictationShortcut();
 
   await whenReady();
 

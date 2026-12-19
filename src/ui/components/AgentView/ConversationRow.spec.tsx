@@ -1,0 +1,80 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import type { ComponentProps } from 'react';
+
+import type { AgentConversation } from '../../../agent/common';
+import { ConversationRow } from './ConversationRow';
+
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string) => key,
+    i18n: { language: 'en' },
+  }),
+}));
+
+jest.mock('react-redux', () => ({ useSelector: jest.fn() }));
+
+jest.mock('../../../ipc/renderer', () => ({ invoke: jest.fn() }));
+
+const conversation = {
+  id: 'c1',
+  title: 'Summarize what was said here.',
+  agent: 'claude',
+  model: null,
+  pinnedAt: null,
+  place: {
+    link: 'https://chat.example.com/channel/react-native',
+    label: 'react-native',
+  },
+  preview: 'Two questions are open.',
+  updatedAt: Date.now(),
+} as unknown as AgentConversation;
+
+const renderRow = (props: Partial<ComponentProps<typeof ConversationRow>>) => {
+  const onSelect = jest.fn();
+  const onMenu = jest.fn();
+  render(
+    <ConversationRow
+      conversation={conversation}
+      status={undefined}
+      activity={undefined}
+      isSelected={false}
+      onSelect={onSelect}
+      onMenu={onMenu}
+      {...props}
+    />
+  );
+  return { onSelect, onMenu };
+};
+
+describe('ConversationRow', () => {
+  it('tells conversations with the same title apart by the room and the last answer', () => {
+    renderRow({});
+    expect(
+      screen.getByText('react-native: Two questions are open.')
+    ).toBeInTheDocument();
+  });
+
+  it('shows what the conversation waits for in place of the last answer', () => {
+    renderRow({ activity: 'waiting' });
+    expect(screen.getByText('agent.activity.waiting')).toBeInTheDocument();
+    expect(screen.queryByText(/Two questions/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', {
+        name: 'Summarize what was said here., agent.activity.waiting',
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('opens its menu from the button and from a right-click, without opening the conversation', () => {
+    const { onSelect, onMenu } = renderRow({});
+    fireEvent.click(
+      screen.getByRole('button', { name: /^agent.conversationMenu.open/ })
+    );
+    fireEvent.contextMenu(screen.getByText(conversation.title));
+    expect(onMenu.mock.calls).toEqual([['c1'], ['c1']]);
+    expect(onSelect).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText(conversation.title));
+    expect(onSelect).toHaveBeenCalledWith('c1');
+  });
+});

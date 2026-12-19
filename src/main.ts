@@ -1,5 +1,7 @@
 import { app, dialog } from 'electron';
 
+import { setupAgent } from './agent/main';
+import { startAgentWindowHandler } from './agentWindow/ipc';
 import {
   performElectronStartup,
   setupApp,
@@ -15,6 +17,7 @@ import { flushPersistedValues } from './app/main/persistence';
 import { setupTransparencyRestart } from './app/main/transparencyRestart';
 import { startBrowserHandler } from './browser/ipc';
 import { setupDeepLinks, processDeepLinksInArgs } from './deepLinks/main';
+import { setupDictation } from './dictation/main/ipc';
 import { startDocumentViewerHandler } from './documentViewer/ipc';
 import { startDocumentViewerWindowHandler } from './documentViewerWindow/ipc';
 import { setupDownloads } from './downloads/main';
@@ -68,6 +71,7 @@ import {
   setupTelephonyGlobalShortcut,
   setupTelephonyProtocolHandlers,
 } from './telephony/main';
+import { setupTodos } from './todos/main';
 import { handleCertificatesManager } from './ui/components/CertificatesManager/main';
 import dock from './ui/main/dock';
 import menuBar from './ui/main/menuBar';
@@ -168,6 +172,8 @@ const start = async (): Promise<void> => {
   startOutlookCalendarUrlHandler();
   attachGuestWebContentsEvents();
   setupUiPreviewIpc();
+  // The root window reads the To-do count as soon as it shows.
+  setupTodos();
   await showRootWindow();
 
   watchMachineTheme();
@@ -189,9 +195,12 @@ const start = async (): Promise<void> => {
   setupTelephonyDefaultHandlerPrompt();
   setupTelephonyIpc();
   await setupNavigation();
+  setupDictation();
   setupPowerMonitor();
   await setupUpdates();
   setupDownloads();
+  setupAgent();
+  startAgentWindowHandler();
   handleCertificatesManager();
 
   dock.setUp();

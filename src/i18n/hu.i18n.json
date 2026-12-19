@@ -1,4 +1,14 @@
 {
+  "Failed_to_copy": "Másolás sikertelen",
+  "Go_to_href": "Ugrás ide: {{href}}",
+  "Highlighted_chosen_word": "Kiemelt kiválasztott szó",
+  "Mentions_all_room_members": "Megemlíti a szoba összes tagját",
+  "Mentions_channel": "Megemlíti a csatornát",
+  "Mentions_online_room_members": "Megemlíti a szoba online tagjait",
+  "Results": "Találatok",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler elrejtve. Aktiválja a megjelenítéshez.",
+  "Unavailable_in_encrypted_channels": "Titkosított csatornákban nem érhető el",
+  "Upload_failed": "Feltöltés sikertelen",
   "contextMenu": {
     "cut": "&Kivágás",
     "copy": "&Másolás",
@@ -235,6 +245,13 @@
       "subtitle": "Próbálja módosítani a szűrőket vagy a keresési feltételt."
     }
   },
+  "dictation": {
+    "listening": "● Hallgatás… leállítás: {{shortcut}}",
+    "transcribing": "Átírás…",
+    "failed": "A diktálás nem sikerült. Próbálja újra.",
+    "copied": "A diktálás a vágólapon van. Illessze be, ahová szeretné.",
+    "micBlocked": "Engedélyezze a Rocket.Chat számára a mikrofon használatát a rendszerbeállításokban."
+  },
   "certificatesManager": {
     "title": "Tanúsítványok kezelője",
     "trustedCertificates": "Megbízható tanúsítványok",
@@ -249,6 +266,7 @@
     "title": "Beállítások",
     "general": "Általános",
     "certificates": "Tanúsítványok",
+    "dictation": "Diktálás",
     "developer": "Fejlesztő",
     "sections": {
       "performance": "Teljesítmény",
@@ -272,6 +290,29 @@
       "downloadsPercentage": {
         "title": "Letöltés százaléka",
         "description": "A letöltés előrehaladási százalékának megjelenítése a lapok sávján."
+      },
+      "dictation": {
+        "title": "Diktálás",
+        "description": "Diktáláshoz nyomja meg a(z) {{shortcut}} billentyűkombinációt egy szövegmezőben. A beszéd átírása ezen a számítógépen történik, a hang soha nem hagyja el.",
+        "shortcut": "Billentyűparancs",
+        "shortcutNeedsModifier": "Használja a Ctrl, Cmd vagy Alt billentyűt a parancsban, hogy a gépelés ne indítsa el a diktálást.",
+        "models": "Beszédmodellek",
+        "inUse": "Használatban",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Legjobb pontosság",
+          "balanced": "Kiegyensúlyozott",
+          "fast": "Gyors",
+          "fastest": "Leggyorsabb, legkisebb pontosság"
+        },
+        "modelMissing": "Nincs letöltve",
+        "modelDownloading": "Letöltés: {{receivedBytes, byteSize}} / {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Letöltve",
+        "modelError": "A letöltés sikertelen: {{message}}",
+        "selectedMissing": "A diktáláshoz a(z) {{name}} modell kell. Töltse le, vagy válasszon egy letöltött modellt.",
+        "download": "Modell letöltése",
+        "cancel": "Mégse",
+        "remove": "Modell eltávolítása"
       },
       "hardwareAcceleration": {
         "title": "Hardveres gyorsítás",
@@ -812,5 +853,21 @@
   },
   "notifications": {
     "reply": "Válasz"
-  }
+  },
+  "Avatar": "Profilkép",
+  "Loading": "Betöltés",
+  "Local_Time": "Helyi idő",
+  "Username": "Felhasználónév",
+  "Full_profile": "Teljes profil",
+  "Room_roles": "Szoba szerepkörei",
+  "User_card": "Felhasználói kártya",
+  "User_card_actions": "Felhasználói kártya műveletei",
+  "Workspace_roles": "Munkaterület szerepkörei",
+  "Collapse": "Összecsukás",
+  "Copied": "Másolva",
+  "Copy": "Másolás",
+  "Expand": "Kinyitás",
+  "No_results_found": "Nincsenek találatok",
+  "Not_in_channel": "Nincs a csatornában",
+  "Suggestion_from_recent_messages": "Javaslat a legutóbbi üzenetekből"
 }

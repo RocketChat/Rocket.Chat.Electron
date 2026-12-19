@@ -1,4 +1,13 @@
 {
+  "Failed_to_copy": "Kopiointi epäonnistui",
+  "Go_to_href": "Siirry: {{href}}",
+  "Highlighted_chosen_word": "Valittu sana korostettuna",
+  "Mentions_all_room_members": "Mainitsee kaikki huoneen jäsenet",
+  "Mentions_channel": "Mainitsee kanavan",
+  "Mentions_online_room_members": "Mainitsee huoneen paikalla olevat jäsenet",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler piilotettu. Näytä aktivoimalla.",
+  "Unavailable_in_encrypted_channels": "Ei käytettävissä salatuissa kanavissa",
+  "Upload_failed": "Lataus epäonnistui",
   "contextMenu": {
     "cut": "&Leikkaa",
     "copy": "&Kopioi",
@@ -214,6 +223,13 @@
       "subtitle": "Kokeile muuttaa suodattimia tai hakua."
     }
   },
+  "dictation": {
+    "listening": "● Kuunnellaan… lopeta painamalla {{shortcut}}",
+    "transcribing": "Litteroidaan…",
+    "failed": "Sanelu epäonnistui. Yritä uudelleen.",
+    "copied": "Sanelusi on leikepöydällä. Liitä se haluamaasi kohtaan.",
+    "micBlocked": "Salli Rocket.Chatin käyttää mikrofonia järjestelmäasetuksissa."
+  },
   "certificatesManager": {
     "title": "Varmenteiden hallinta",
     "trustedCertificates": "Luotetut varmenteet",
@@ -228,6 +244,7 @@
     "title": "Asetukset",
     "general": "Yleiset",
     "certificates": "Varmenteet",
+    "dictation": "Sanelu",
     "options": {
       "report": {
         "title": "Ilmoita virheistä kehittäjille",
@@ -244,6 +261,29 @@
       "downloadsPercentage": {
         "title": "Latauksen prosenttiosuus",
         "description": "Näytä latauksen etenemisprosentti välilehtien palkissa."
+      },
+      "dictation": {
+        "title": "Sanelu",
+        "description": "Sanele painamalla {{shortcut}} tekstikentässä. Puhe litteroidaan tällä tietokoneella, eikä ääni koskaan poistu siltä.",
+        "shortcut": "Pikanäppäin",
+        "shortcutNeedsModifier": "Käytä pikanäppäimessä Ctrl-, Cmd- tai Alt-näppäintä, jotta kirjoittaminen ei käynnistä sanelua.",
+        "models": "Puhemallit",
+        "inUse": "Käytössä",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Paras tarkkuus",
+          "balanced": "Tasapainoinen",
+          "fast": "Nopea",
+          "fastest": "Nopein, heikoin tarkkuus"
+        },
+        "modelMissing": "Ei ladattu",
+        "modelDownloading": "Ladataan {{receivedBytes, byteSize}} / {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Ladattu",
+        "modelError": "Lataus epäonnistui: {{message}}",
+        "selectedMissing": "Sanelu tarvitsee mallin {{name}}. Lataa se tai valitse ladattu malli.",
+        "download": "Lataa malli",
+        "cancel": "Peruuta",
+        "remove": "Poista malli"
       },
       "hardwareAcceleration": {
         "title": "Laitteistokiihdytys",
@@ -617,5 +657,22 @@
   },
   "notifications": {
     "reply": "Vastaa"
-  }
+  },
+  "Avatar": "Avatar",
+  "Loading": "Ladataan",
+  "Local_Time": "Paikallinen aika",
+  "Username": "Käyttäjätunnus",
+  "Full_profile": "Koko profiili",
+  "Room_roles": "Huoneen roolit",
+  "User_card": "Käyttäjäkortti",
+  "User_card_actions": "Käyttäjäkortin toiminnot",
+  "Workspace_roles": "Työtilan roolit",
+  "Collapse": "Kutista",
+  "Copied": "Kopioitu",
+  "Copy": "Kopioi",
+  "Expand": "Laajenna",
+  "No_results_found": "Tuloksia ei löydy",
+  "Not_in_channel": "Ei kanavalla",
+  "Results": "Tulokset",
+  "Suggestion_from_recent_messages": "Ehdotus viimeaikaisista viesteistä"
 }

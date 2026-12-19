@@ -136,7 +136,7 @@ const configureLogging = () => {
 
       // Use original console to prevent recursion when console is overridden
       log.transports.console.writeFn = ({ message }) => {
-        originalConsole.log(message);
+        originalConsole.log(...message.data);
       };
 
       // Add privacy hook FIRST so all data is redacted before other hooks

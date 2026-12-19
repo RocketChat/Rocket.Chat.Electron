@@ -1,4 +1,14 @@
 {
+  "Failed_to_copy": "Échec de la copie",
+  "Go_to_href": "Aller à : {{href}}",
+  "Highlighted_chosen_word": "Mot choisi en surbrillance",
+  "Mentions_all_room_members": "Mentionne tous les membres du salon",
+  "Mentions_channel": "Mentionne le canal",
+  "Mentions_online_room_members": "Mentionne les membres du salon en ligne",
+  "Results": "Résultats",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler masqué. Activer pour l'afficher.",
+  "Unavailable_in_encrypted_channels": "Indisponible dans les canaux chiffrés",
+  "Upload_failed": "Échec du téléversement",
   "contextMenu": {
     "cut": "Cou&per",
     "copy": "&Copier",
@@ -214,6 +224,13 @@
       "subtitle": "Essayez d'ajuster vos filtres ou votre recherche."
     }
   },
+  "dictation": {
+    "listening": "● Écoute… {{shortcut}} pour arrêter",
+    "transcribing": "Transcription…",
+    "failed": "La dictée a échoué. Réessayez.",
+    "copied": "Votre dictée est dans le presse-papiers. Collez-la où vous voulez.",
+    "micBlocked": "Autorisez Rocket.Chat à utiliser le microphone dans les réglages du système."
+  },
   "certificatesManager": {
     "title": "Gestionnaire de certificats",
     "trustedCertificates": "Certificats de confiance",
@@ -228,6 +245,7 @@
     "title": "Paramètres",
     "general": "Général",
     "certificates": "Certificats",
+    "dictation": "Dictée",
     "options": {
       "report": {
         "title": "Signaler les erreurs aux développeurs",
@@ -244,6 +262,29 @@
       "downloadsPercentage": {
         "title": "Pourcentage de téléchargement",
         "description": "Afficher le pourcentage de progression du téléchargement dans la barre d'onglets."
+      },
+      "dictation": {
+        "title": "Dictée",
+        "description": "Appuyez sur {{shortcut}} dans un champ de texte pour dicter. La parole est transcrite sur cet ordinateur et l’audio ne le quitte jamais.",
+        "shortcut": "Raccourci",
+        "shortcutNeedsModifier": "Utilisez Ctrl, Cmd ou Alt dans le raccourci, pour que la saisie ne lance pas la dictée.",
+        "models": "Modèles vocaux",
+        "inUse": "Utilisé",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Meilleure précision",
+          "balanced": "Équilibré",
+          "fast": "Rapide",
+          "fastest": "Le plus rapide, précision la plus faible"
+        },
+        "modelMissing": "Non téléchargé",
+        "modelDownloading": "Téléchargement : {{receivedBytes, byteSize}} sur {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Téléchargé",
+        "modelError": "Échec du téléchargement : {{message}}",
+        "selectedMissing": "La dictée a besoin de {{name}}. Téléchargez-le ou choisissez un modèle déjà téléchargé.",
+        "download": "Télécharger le modèle",
+        "cancel": "Annuler",
+        "remove": "Supprimer le modèle"
       },
       "hardwareAcceleration": {
         "title": "Accélération matérielle",
@@ -620,5 +661,21 @@
   },
   "notifications": {
     "reply": "Répondre"
-  }
+  },
+  "Avatar": "Avatar",
+  "Loading": "Chargement",
+  "Local_Time": "Heure locale",
+  "Username": "Nom d'utilisateur",
+  "Full_profile": "Profil complet",
+  "Room_roles": "Rôles du salon",
+  "User_card": "Carte utilisateur",
+  "User_card_actions": "Actions de la carte utilisateur",
+  "Workspace_roles": "Rôles de l'espace de travail",
+  "Collapse": "Réduire",
+  "Copied": "Copié",
+  "Copy": "Copier",
+  "Expand": "Développer",
+  "No_results_found": "Aucun résultat trouvé",
+  "Not_in_channel": "Pas dans le canal",
+  "Suggestion_from_recent_messages": "Suggestion de messages récents"
 }

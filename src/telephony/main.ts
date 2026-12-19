@@ -20,6 +20,7 @@ import { normalizePhoneNumber } from './phoneNumber';
 import {
   MAX_CLIPBOARD_PHONE_LENGTH,
   isReservedTelephonyShortcutAccelerator,
+  isSameAccelerator,
   normalizeTelephonyShortcutAccelerator,
 } from './shortcuts';
 
@@ -210,6 +211,21 @@ export const registerTelephonyGlobalShortcut = (
       return;
     }
 
+    // A global shortcut takes the key from the whole system, so dictation would never see it.
+    if (
+      select(
+        ({ isDictationSupported, isDictationEnabled, dictationShortcut }) =>
+          isDictationSupported &&
+          isDictationEnabled &&
+          isSameAccelerator(accelerator, dictationShortcut)
+      )
+    ) {
+      const error = `Telephony shortcut ${accelerator} is the dictation shortcut`;
+      dispatchRegistrationStatus(false, accelerator, error);
+      notifyRegistrationFailure(accelerator, error);
+      return;
+    }
+
     if (globalShortcut.isRegistered?.(accelerator)) {
       const error = `Telephony shortcut ${accelerator} is already registered`;
       dispatchRegistrationStatus(false, accelerator, error);
@@ -240,14 +256,32 @@ export const registerTelephonyGlobalShortcut = (
   }
 };
 
+type ShortcutWatch = {
+  config: TelephonyGlobalShortcutConfig;
+  conflict: boolean;
+};
+
 export const setupTelephonyGlobalShortcut = (): void => {
   if (unsubscribeFromShortcutConfig) {
     return;
   }
 
+  // One watch for the config and the dictation conflict, so one change registers once and notifies once.
+  let last: ShortcutWatch | undefined;
   unsubscribeFromShortcutConfig = watch(
-    selectTelephonyGlobalShortcutConfig,
-    (config) => {
+    (state): ShortcutWatch => {
+      const config = selectTelephonyGlobalShortcutConfig(state);
+      const conflict =
+        !!config.accelerator &&
+        state.isDictationSupported &&
+        state.isDictationEnabled &&
+        isSameAccelerator(config.accelerator, state.dictationShortcut);
+      if (last?.config !== config || last.conflict !== conflict) {
+        last = { config, conflict };
+      }
+      return last;
+    },
+    ({ config }) => {
       registerTelephonyGlobalShortcut(config);
     }
   );

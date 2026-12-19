@@ -271,8 +271,9 @@ commit, the checks that prove it, and the known limits.
   prompt), its days and time, its next run and its last run with the result
   (Running, Answered or Failed). The row has Run now, Pause (Resume) and
   Delete, Open conversation when the task ran, and Show instructions when the
-  prompt is longer than its name. A form below the list adds a task: the
-  prompt, the time and the days (Monday to Friday at first). At its time, the
+  prompt is longer than its name. Below the list, "Schedule a task" opens a
+  form that adds a task: the prompt, the time and the days (Monday to Friday
+  at first). The form closes on Cancel or after Add. At its time, the
   app opens a new conversation that runs the task with nobody watching, and
   the turn notification shows when the answer ends. A conversation that a task
   started shows a clock mark in the list and in its header. With the switch
@@ -291,7 +292,9 @@ commit, the checks that prove it, and the known limits.
   `src/agent/main/store.main.spec.ts`: the store keeps the task that started
   a conversation. `AgentScheduledTasks.spec.tsx`: the last run and Open
   conversation, the short name and Show instructions, Pause and Delete with
-  text. `ConversationRow.spec.tsx`: the clock mark.
+  text, and the add form that stays closed until "Schedule a task" and
+  closes on Cancel or after Add. `AgentSection.spec.tsx`: "Schedule a task"
+  shows with the switch on and hides with it off. `ConversationRow.spec.tsx`: the clock mark.
 - **Known limits**:
   - A task runs with the agent and the workspace of the morning brief: the
     default agent when it asks before it acts, and the first connected

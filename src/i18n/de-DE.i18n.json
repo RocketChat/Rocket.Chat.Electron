@@ -770,7 +770,9 @@
           "answered": "Beantwortet",
           "failed": "Fehlgeschlagen"
         },
-        "openConversation": "Unterhaltung öffnen"
+        "openConversation": "Unterhaltung öffnen",
+        "schedule": "Aufgabe planen",
+        "cancel": "Abbrechen"
       },
       "agentKeepAwake": {
         "title": "Computer wach halten",

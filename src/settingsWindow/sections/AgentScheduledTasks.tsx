@@ -60,7 +60,7 @@ export const taskName = (prompt: string) => {
     : line;
 };
 
-/** The user's scheduled tasks, each with its last run, Run now, Pause and Delete, and a form that adds one. */
+/** The user's scheduled tasks, each with its last run, Run now, Pause and Delete, and a button that opens a form to add one. */
 export const AgentScheduledTasks = ({
   tasks,
   onChange,
@@ -74,6 +74,8 @@ export const AgentScheduledTasks = ({
   const [days, setDays] = useState(WEEKDAYS);
   const [runs, setRuns] = useState<Record<string, AgentScheduledTaskRun>>({});
   const [shownId, setShownId] = useState<string | null>(null);
+  // The form stays closed so that the list reads first.
+  const [isFormOpen, setFormOpen] = useState(false);
   // A run that starts or ends while the settings are open shows without a reload.
   useEffect(() => {
     const load = () =>
@@ -236,72 +238,97 @@ export const AgentScheduledTasks = ({
           </Box>
         );
       })}
-      <Box display='flex' flexDirection='column' gap={8}>
+      {!isFormOpen && (
         <Box display='flex'>
-          <TextInput
-            aria-label={t(`${key}.prompt`)}
-            value={prompt}
-            placeholder={t(`${key}.promptPlaceholder`)}
-            onChange={({
-              currentTarget: { value },
-            }: ChangeEvent<HTMLInputElement>) => setPrompt(value)}
-          />
-        </Box>
-        <Box display='flex' alignItems='center' gap={12} flexWrap='wrap'>
-          <Box width={160} flexShrink={0}>
-            <InputBox
-              type='time'
-              aria-label={t(`${key}.time`)}
-              value={time}
-              onChange={({
-                currentTarget: { value },
-              }: ChangeEvent<HTMLInputElement>) => setTime(value)}
-            />
-          </Box>
-          {WEEK.map((day) => (
-            <Box
-              key={day}
-              is='label'
-              display='flex'
-              alignItems='center'
-              gap={4}
-              fontScale='c1'
-            >
-              <CheckBox
-                checked={days.includes(day)}
-                onChange={() =>
-                  setDays(
-                    days.includes(day)
-                      ? days.filter((other) => other !== day)
-                      : [...days, day]
-                  )
-                }
-              />
-              {dayName(day, i18n.language)}
-            </Box>
-          ))}
           <Button
             size='small'
-            variant='primary'
-            disabled={!canAdd}
-            onClick={() => {
-              onChange([
-                ...tasks,
-                {
-                  id: crypto.randomUUID(),
-                  prompt: prompt.trim(),
-                  days,
-                  time,
-                  since: Date.now(),
-                },
-              ]);
-              setPrompt('');
-            }}
+            variant='secondary'
+            onClick={() => setFormOpen(true)}
           >
-            {t(`${key}.add`)}
+            {t(`${key}.schedule`)}
           </Button>
         </Box>
-      </Box>
+      )}
+      {isFormOpen && (
+        <Box display='flex' flexDirection='column' gap={8}>
+          <Box display='flex'>
+            <TextInput
+              autoFocus
+              aria-label={t(`${key}.prompt`)}
+              value={prompt}
+              placeholder={t(`${key}.promptPlaceholder`)}
+              onChange={({
+                currentTarget: { value },
+              }: ChangeEvent<HTMLInputElement>) => setPrompt(value)}
+            />
+          </Box>
+          <Box display='flex' alignItems='center' gap={12} flexWrap='wrap'>
+            <Box width={160} flexShrink={0}>
+              <InputBox
+                type='time'
+                aria-label={t(`${key}.time`)}
+                value={time}
+                onChange={({
+                  currentTarget: { value },
+                }: ChangeEvent<HTMLInputElement>) => setTime(value)}
+              />
+            </Box>
+            {WEEK.map((day) => (
+              <Box
+                key={day}
+                is='label'
+                display='flex'
+                alignItems='center'
+                gap={4}
+                fontScale='c1'
+              >
+                <CheckBox
+                  checked={days.includes(day)}
+                  onChange={() =>
+                    setDays(
+                      days.includes(day)
+                        ? days.filter((other) => other !== day)
+                        : [...days, day]
+                    )
+                  }
+                />
+                {dayName(day, i18n.language)}
+              </Box>
+            ))}
+            <Button
+              size='small'
+              variant='primary'
+              disabled={!canAdd}
+              onClick={() => {
+                onChange([
+                  ...tasks,
+                  {
+                    id: crypto.randomUUID(),
+                    prompt: prompt.trim(),
+                    days,
+                    time,
+                    since: Date.now(),
+                  },
+                ]);
+                setPrompt('');
+                setFormOpen(false);
+              }}
+            >
+              {t(`${key}.add`)}
+            </Button>
+            <Button
+              size='small'
+              variant='secondary'
+              onClick={() => {
+                setPrompt('');
+                setFormOpen(false);
+              }}
+            >
+              {t(`${key}.cancel`)}
+            </Button>
+          </Box>
+        </Box>
+      )}
     </Box>
   );
 };

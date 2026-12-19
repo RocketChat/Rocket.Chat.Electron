@@ -161,6 +161,64 @@ describe('AgentScheduledTasks', () => {
     );
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
+
+  const prompt = () =>
+    screen.queryByRole('textbox', {
+      name: 'settings.options.agentScheduledTasks.prompt',
+    });
+  const button = (name: string) =>
+    screen.getByRole('button', {
+      name: `settings.options.agentScheduledTasks.${name}`,
+    });
+
+  it('keeps the add form closed until Schedule a task is clicked', () => {
+    render(<AgentScheduledTasks tasks={[task({})]} onChange={jest.fn()} />);
+
+    expect(prompt()).toBeNull();
+    fireEvent.click(button('schedule'));
+    expect(prompt()).not.toBeNull();
+    expect(
+      screen.queryByRole('button', {
+        name: 'settings.options.agentScheduledTasks.schedule',
+      })
+    ).toBeNull();
+  });
+
+  it('shows Schedule a task when there are no tasks', () => {
+    render(<AgentScheduledTasks tasks={[]} onChange={jest.fn()} />);
+
+    expect(prompt()).toBeNull();
+    expect(button('schedule')).toBeTruthy();
+  });
+
+  it('closes the form on Cancel and adds nothing', () => {
+    const onChange = jest.fn();
+    render(<AgentScheduledTasks tasks={[]} onChange={onChange} />);
+
+    fireEvent.click(button('schedule'));
+    fireEvent.change(prompt()!, { target: { value: '/brief' } });
+    fireEvent.click(button('cancel'));
+
+    expect(prompt()).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(button('schedule'));
+    expect(prompt()).toHaveValue('');
+  });
+
+  it('closes the form after Add', () => {
+    const onChange = jest.fn();
+    render(<AgentScheduledTasks tasks={[]} onChange={onChange} />);
+
+    fireEvent.click(button('schedule'));
+    fireEvent.change(prompt()!, { target: { value: '/brief' } });
+    fireEvent.click(button('add'));
+
+    expect(onChange).toHaveBeenLastCalledWith([
+      expect.objectContaining({ prompt: '/brief' }),
+    ]);
+    expect(prompt()).toBeNull();
+    expect(button('schedule')).toBeTruthy();
+  });
 });
 
 describe('taskName', () => {

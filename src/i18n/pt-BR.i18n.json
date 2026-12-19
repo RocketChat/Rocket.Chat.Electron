@@ -596,7 +596,9 @@
           "answered": "Respondida",
           "failed": "Falhou"
         },
-        "openConversation": "Abrir conversa"
+        "openConversation": "Abrir conversa",
+        "schedule": "Agendar uma tarefa",
+        "cancel": "Cancelar"
       },
       "agentKeepAwake": {
         "title": "Manter o computador acordado",

@@ -169,6 +169,7 @@ const conversation = (id: string, workspaceUrl: string): AgentConversation => ({
   messageTools: { draft: false, send: false, actions: [] },
   model: null,
   pinnedAt: null,
+  instructions: null,
   place: null,
   preview: null,
   createdAt: 0,

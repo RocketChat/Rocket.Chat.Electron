@@ -762,6 +762,10 @@
         "pause": "Pause",
         "resume": "Resume",
         "delete": "Delete watch"
+      },
+      "agentConversationInstructions": {
+        "title": "Instructions per conversation",
+        "description": "The menu of each conversation has Instructions: text that the agent follows in each answer of that conversation only. When this is off, the agent does not get the saved text, and the menu item and its mark do not show."
       }
     },
     "appearance": "Appearance",
@@ -1307,7 +1311,8 @@
       "pin": "Pin",
       "unpin": "Unpin",
       "pinned": "Pinned",
-      "open": "Conversation options"
+      "open": "Conversation options",
+      "instructions": "Instructions"
     },
     "noConversations": "No conversations in this workspace yet.",
     "search": {
@@ -1703,6 +1708,15 @@
       "dismiss": "Dismiss",
       "typed": "Or type your answer",
       "answer": "Answer"
+    },
+    "instructions": {
+      "title": "Instructions for this conversation",
+      "description": "The agent follows this text in each answer of this conversation. Other conversations do not get it.",
+      "placeholder": "For example: answer in Portuguese, in short lists.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "remove": "Remove",
+      "mark": "This conversation has instructions. Click to edit them."
     }
   },
   "notifications": {

@@ -169,6 +169,8 @@ export type AgentSettings = {
   watchList?: AgentWatch[];
   /** Experiment: the computer does not sleep while a turn runs; on when absent. */
   keepAwake?: boolean;
+  /** Experiment: each conversation can keep instructions that every turn of it follows; on when absent. */
+  conversationInstructions?: boolean;
 };
 
 /**
@@ -200,6 +202,9 @@ const providerDefaults = (enabled: boolean): AgentProviderSettings => ({
 
 /** The most characters of `aboutUser` that an agent gets. */
 export const MAX_ABOUT_USER_LENGTH = 2000;
+
+/** The most characters of a conversation's instructions. */
+export const MAX_CONVERSATION_INSTRUCTIONS_LENGTH = 2000;
 
 export const DEFAULT_AGENT_SETTINGS: AgentSettings = {
   workingFolder: '',
@@ -286,6 +291,8 @@ export type AgentConversation = {
   model: string | null;
   /** When the user pinned the conversation to the top of the list, or null. */
   pinnedAt: number | null;
+  /** What the user told the agent to do in each turn of this conversation, or null. */
+  instructions: string | null;
   /** The room or thread open in the workspace view at the first prompt. */
   place: AgentPromptView | null;
   /** The start of the last answer, as plain text on one line. */
@@ -554,6 +561,8 @@ export type AgentPanelEvent =
   | { type: 'updated'; conversationId: string }
   /** The user chose Rename in the conversation menu of this view. */
   | { type: 'rename'; conversationId: string }
+  /** The user chose Instructions in the conversation menu of this view. */
+  | { type: 'instructions'; conversationId: string }
   | { type: 'entry'; conversationId: string; patch: AgentEntryPatch }
   | {
       type: 'status';

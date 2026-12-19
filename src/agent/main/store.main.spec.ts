@@ -163,7 +163,7 @@ describe('openAgentStore', () => {
     store.close();
   });
 
-  it('lists pinned conversations first, latest pin first, and keeps pins and titles after a reopen', () => {
+  it('lists pinned conversations first, latest pin first, and keeps pins, titles and instructions after a reopen', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'agent-store-'));
     const file = path.join(dir, 'agent.db');
     const workspaceUrl = 'https://a.example.com/';
@@ -182,6 +182,9 @@ describe('openAgentStore', () => {
       store.setPinned(a.id, true);
       store.setPinned(a.id, false);
       store.renameConversation(d.id, 'Renamed');
+      store.setInstructions(b.id, 'Answer in one word.');
+      store.setInstructions(c.id, 'Removed later.');
+      store.setInstructions(c.id, '');
       store.close();
 
       const reopened = openAgentStore(file, now);
@@ -189,6 +192,11 @@ describe('openAgentStore', () => {
         reopened.listUserConversations(workspaceUrl, 'u1').map((x) => x.title)
       ).toEqual(['c', 'b', 'Renamed', 'a']);
       expect(reopened.getConversation(a.id)?.pinnedAt).toBeNull();
+      expect(reopened.getConversation(b.id)?.instructions).toBe(
+        'Answer in one word.'
+      );
+      expect(reopened.getConversation(c.id)?.instructions).toBeNull();
+      expect(reopened.getConversation(d.id)?.instructions).toBeNull();
       expect(reopened.getConversation(c.id)?.pinnedAt).toEqual(
         expect.any(Number)
       );

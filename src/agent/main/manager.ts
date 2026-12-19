@@ -1398,6 +1398,10 @@ export const createAgentManager = ({
                     userId,
                     user,
                     aboutUser: getSettings().aboutUser,
+                    instructions:
+                      getSettings().conversationInstructions === false
+                        ? null
+                        : store.getConversation(conversationId)?.instructions,
                     firstTurn: state.firstTurn,
                     codeFolders: foldersShown ? [] : codeFolders,
                     retry,

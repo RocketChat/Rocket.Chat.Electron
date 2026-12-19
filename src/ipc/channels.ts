@@ -148,6 +148,7 @@ type ChannelToArgsMap = {
   ) => AgentProviderDetails | null;
   'agent/conversation-menu': (conversationId: string) => void;
   'agent/rename-conversation': (conversationId: string, title: string) => void;
+  'agent/set-instructions': (conversationId: string, text: string) => void;
   /** The conversation a view shows to the user, or null while the view is hidden. */
   'agent/view-conversation': (conversationId: string | null) => void;
   'agent/dismiss-cut': (conversationId: string) => void;

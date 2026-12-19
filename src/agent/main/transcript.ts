@@ -5,6 +5,7 @@ import type {
 } from '../common';
 import {
   MAX_ABOUT_USER_LENGTH,
+  MAX_CONVERSATION_INSTRUCTIONS_LENGTH,
   MAX_PROMPT_IMAGES,
   parseWorkspaceLink,
 } from '../common';
@@ -195,6 +196,17 @@ const aboutUserLines = (aboutUser = '') => {
   );
 };
 
+// Sent with each message, so an edit applies to the next turn and a compacted session keeps it.
+const conversationInstructionLines = (instructions?: string | null) => {
+  const text = instructions
+    ?.trim()
+    .slice(0, MAX_CONVERSATION_INSTRUCTIONS_LENGTH);
+  return (
+    text &&
+    `The user set these instructions for this conversation. Follow them in each answer, unless the user's message below asks for something else:\n<conversation_instructions>\n${text}\n</conversation_instructions>`
+  );
+};
+
 /** Where the user's code is, so the agent checks the project that a question is about. */
 export const codeFoldersInstructions = (folders: readonly CodeFolder[]) =>
   folders.length === 0
@@ -330,6 +342,7 @@ export const buildPrompt = (
     userId,
     user,
     aboutUser,
+    instructions,
     firstTurn,
     codeFolders = [],
     retry = false,
@@ -340,6 +353,8 @@ export const buildPrompt = (
     user?: AccountUser | null;
     /** How the user works, in their own words; sent with the instructions. */
     aboutUser?: string;
+    /** What the user told the agent to do in each turn of this conversation; sent with every message. */
+    instructions?: string | null;
     firstTurn: boolean;
     /** Sent with the instructions, or alone when a resumed session may not know them. */
     codeFolders?: readonly CodeFolder[];
@@ -354,11 +369,13 @@ export const buildPrompt = (
   const intro = firstTurn
     ? agentInstructions(workspaceUrl, user, codeFolders, aboutUser)
     : codeFoldersInstructions(codeFolders);
+  const rules = conversationInstructionLines(instructions);
   const mentionLines = mentions
     .map((mention) => mentionLine(mention, workspaceUrl, userId))
     .filter((line): line is string => line !== null);
   return [
     ...(intro ? [{ type: 'text' as const, text: intro }] : []),
+    ...(rules ? [{ type: 'text' as const, text: rules }] : []),
     // Claude reads an image best before the question about it.
     ...promptImages(images),
     {

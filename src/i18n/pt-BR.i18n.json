@@ -596,6 +596,10 @@
         "pause": "Pausar",
         "resume": "Retomar",
         "delete": "Excluir vigia"
+      },
+      "agentConversationInstructions": {
+        "title": "Instruções por conversa",
+        "description": "O menu de cada conversa tem Instruções: um texto que o agente segue em cada resposta somente daquela conversa. Desligado, o agente não recebe o texto salvo, e o item do menu e sua marca não aparecem."
       }
     },
     "sections": {
@@ -931,7 +935,8 @@
       "pin": "Fixar",
       "unpin": "Desafixar",
       "pinned": "Fixada",
-      "open": "Opções da conversa"
+      "open": "Opções da conversa",
+      "instructions": "Instruções"
     },
     "noConversations": "Ainda não há conversas neste workspace.",
     "search": {
@@ -1342,6 +1347,15 @@
       "dismiss": "Dispensar",
       "typed": "Ou digite sua resposta",
       "answer": "Responder"
+    },
+    "instructions": {
+      "title": "Instruções desta conversa",
+      "description": "O agente segue este texto em cada resposta desta conversa. Outras conversas não o recebem.",
+      "placeholder": "Por exemplo: responda em português, em listas curtas.",
+      "save": "Salvar",
+      "cancel": "Cancelar",
+      "remove": "Remover",
+      "mark": "Esta conversa tem instruções. Clique para editá-las."
     }
   },
   "notifications": {

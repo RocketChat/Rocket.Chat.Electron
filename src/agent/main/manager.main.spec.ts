@@ -585,6 +585,48 @@ describe('createAgentManager', () => {
     }
   });
 
+  it("sends a conversation's instructions with each of its messages, and only while the switch is on", async () => {
+    const settings: AgentSettings = { ...DEFAULT_AGENT_SETTINGS };
+    const { store, manager } = setup(settings);
+    const ruled = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Ruled',
+      agent: 'claude',
+    });
+    const other = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Other',
+      agent: 'claude',
+    });
+    const texts = () =>
+      requests()
+        .filter(({ method }) => method === 'session/prompt')
+        .map(({ params }) =>
+          (params.prompt as { text?: string }[])
+            .map(({ text }) => text ?? '')
+            .join('\n')
+        );
+
+    try {
+      store.setInstructions(ruled.id, 'Answer in one word.');
+      await manager.prompt(ruled.id, { text: 'one' });
+      await manager.prompt(ruled.id, { text: 'two' });
+      await manager.prompt(other.id, { text: 'three' });
+      settings.conversationInstructions = false;
+      await manager.prompt(ruled.id, { text: 'four' });
+
+      const [one, two, three, four] = texts();
+      expect(one).toContain(
+        '<conversation_instructions>\nAnswer in one word.\n</conversation_instructions>'
+      );
+      expect(two).toContain('Answer in one word.');
+      expect(three).not.toContain('Answer in one word.');
+      expect(four).not.toContain('Answer in one word.');
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
   it('starts a new session for the message after a turn that the app started by itself', async () => {
     const starts: (boolean | undefined)[] = [];
     const { store, manager } = setup(undefined, {

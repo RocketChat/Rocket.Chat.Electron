@@ -1,6 +1,7 @@
 import {
   Box,
   Chip,
+  ContextualbarAction,
   States,
   StatesAction,
   StatesActions,
@@ -42,6 +43,7 @@ import { AGENT_LIST_RESIZED, SIDE_BAR_SERVER_SELECTED } from '../../actions';
 import { formatServerTitle } from '../utils/formatServerTitle';
 import { AgentHeader } from './AgentHeader';
 import { Composer } from './Composer';
+import { ConversationInstructions } from './ConversationInstructions';
 import { ConversationList } from './ConversationList';
 import type { ConversationListTab } from './ConversationList';
 import { CredentialsForm } from './CredentialsForm';
@@ -230,6 +232,10 @@ export const AgentView = ({
   const canResumeTurns = useSelector(
     ({ agentSettings }: RootState) => agentSettings.resumeTurns !== false
   );
+  const hasConversationInstructions = useSelector(
+    ({ agentSettings }: RootState) =>
+      agentSettings.conversationInstructions !== false
+  );
   const sendToolEnabled = useSelector(
     ({ agentSettings }: RootState) => agentSettings.sendToolEnabled
   );
@@ -265,6 +271,8 @@ export const AgentView = ({
   const [conversations, setConversations] = useState<AgentConversation[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
+  // The conversation whose instructions the user edits in this view.
+  const [instructionsId, setInstructionsId] = useState<string | null>(null);
   // A conversation belongs to one workspace: when the view moves to another, for
   // example because its workspace was removed, the conversation closes.
   const [selectedWorkspaceUrl, setSelectedWorkspaceUrl] =
@@ -567,6 +575,10 @@ export const AgentView = ({
       setIsListOpen(true);
       setRenamingId(event.conversationId);
     }
+    if (event.type === 'instructions') {
+      openConversation(event.conversationId);
+      setInstructionsId(event.conversationId);
+    }
     if (event.type === 'entry' && event.conversationId === selectedId) {
       setEntries((current) => applyEntryPatch(current, event.patch));
     }
@@ -693,6 +705,14 @@ export const AgentView = ({
     setSelectedId(id);
     setError(null);
     closeListIfNarrow();
+  };
+
+  const saveInstructions = (text: string) => {
+    if (!selectedId) return;
+    setInstructionsId(null);
+    invoke('agent/set-instructions', selectedId, text).catch((caught) =>
+      setError(errorMessage(caught))
+    );
   };
 
   const startNewConversation = () => {
@@ -1245,7 +1265,21 @@ export const AgentView = ({
             isPanelConversation={isPanelConversation}
             onOpenList={() => setIsListOpen(true)}
             onNew={startNewConversation}
-            actions={headerActions}
+            actions={
+              <>
+                {hasConversationInstructions &&
+                  !isPanelList &&
+                  selected?.instructions && (
+                    <ContextualbarAction
+                      name='note'
+                      title={t('agent.instructions.mark')}
+                      aria-label={t('agent.instructions.mark')}
+                      onClick={() => setInstructionsId(selected.id)}
+                    />
+                  )}
+                {headerActions}
+              </>
+            }
           />
           <Box
             display='flex'
@@ -1260,6 +1294,16 @@ export const AgentView = ({
               </Box>
             ) : (
               <>
+                {hasConversationInstructions &&
+                  selected &&
+                  instructionsId === selected.id && (
+                    <ConversationInstructions
+                      key={selected.id}
+                      instructions={selected.instructions}
+                      onSave={saveInstructions}
+                      onCancel={() => setInstructionsId(null)}
+                    />
+                  )}
                 {selectedId ? (
                   <CanEditPromptContext.Provider
                     value={isDraftEmpty(shownDraft)}

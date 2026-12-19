@@ -43,6 +43,7 @@ import {
   AGENT_PROVIDER_NAMES,
   AGENT_PROVIDERS,
   AGENT_SETTINGS_CHANGED,
+  MAX_CONVERSATION_INSTRUCTIONS_LENGTH,
   PROVIDER_RUNTIME_MODES,
   parseWorkspaceLink,
   viewLinkOf,
@@ -1123,6 +1124,20 @@ export const setupAgent = () => {
           );
         },
       },
+      ...(agentSettings().conversationInstructions === false
+        ? []
+        : [
+            {
+              label: t('agent.conversationMenu.instructions'),
+              // The view that opened the menu shows the field, as it does for Rename.
+              click: () =>
+                sendToViews(
+                  'agent/event',
+                  { type: 'instructions', conversationId },
+                  [webContents]
+                ),
+            },
+          ]),
       { type: 'separator' },
       {
         label: i18next.t('agent.deleteDialog.menuItem'),
@@ -1146,6 +1161,16 @@ export const setupAgent = () => {
     const trimmed = title.trim().slice(0, 60);
     if (!trimmed) return;
     getStore().renameConversation(conversationId, trimmed);
+    sendToViews('agent/event', { type: 'updated', conversationId });
+  });
+
+  handle('agent/set-instructions', async (_, conversationId, text) => {
+    requireEnabled();
+    await requireOwnConversation(conversationId);
+    getStore().setInstructions(
+      conversationId,
+      text.trim().slice(0, MAX_CONVERSATION_INSTRUCTIONS_LENGTH)
+    );
     sendToViews('agent/event', { type: 'updated', conversationId });
   });
 

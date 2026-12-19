@@ -770,6 +770,10 @@
         "pause": "Pausieren",
         "resume": "Fortsetzen",
         "delete": "Beobachtung löschen"
+      },
+      "agentConversationInstructions": {
+        "title": "Anweisungen pro Unterhaltung",
+        "description": "Das Menü jeder Unterhaltung hat Anweisungen: Text, den der Agent in jeder Antwort nur dieser Unterhaltung befolgt. Ist dies aus, erhält der Agent den gespeicherten Text nicht, und der Menüeintrag und seine Markierung werden nicht angezeigt."
       }
     },
     "appearance": "Darstellung",
@@ -1313,7 +1317,8 @@
       "pin": "Anheften",
       "unpin": "Lösen",
       "pinned": "Angeheftet",
-      "open": "Unterhaltungsoptionen"
+      "open": "Unterhaltungsoptionen",
+      "instructions": "Anweisungen"
     },
     "noConversations": "Noch keine Unterhaltungen in diesem Arbeitsbereich.",
     "search": {
@@ -1713,6 +1718,15 @@
       "dismiss": "Verwerfen",
       "typed": "Oder eigene Antwort eingeben",
       "answer": "Antworten"
+    },
+    "instructions": {
+      "title": "Anweisungen für diese Unterhaltung",
+      "description": "Der Agent befolgt diesen Text in jeder Antwort dieser Unterhaltung. Andere Unterhaltungen erhalten ihn nicht.",
+      "placeholder": "Zum Beispiel: Antworte auf Portugiesisch, in kurzen Listen.",
+      "save": "Speichern",
+      "cancel": "Abbrechen",
+      "remove": "Entfernen",
+      "mark": "Diese Unterhaltung hat Anweisungen. Klicke, um sie zu bearbeiten."
     }
   },
   "notifications": {

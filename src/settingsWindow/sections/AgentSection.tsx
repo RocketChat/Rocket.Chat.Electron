@@ -115,6 +115,7 @@ export const AgentSection = () => {
   const scheduledTasksId = useId();
   const watchesId = useId();
   const keepAwakeId = useId();
+  const conversationInstructionsId = useId();
   const notifyOnlyWhenNeededId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
@@ -534,6 +535,17 @@ export const AgentSection = () => {
           checked={settings.keepAwake ?? true}
           onChange={(event) =>
             change({ keepAwake: event.currentTarget.checked })
+          }
+        />
+        <ToggleField
+          id={conversationInstructionsId}
+          label={t('settings.options.agentConversationInstructions.title')}
+          description={t(
+            'settings.options.agentConversationInstructions.description'
+          )}
+          checked={settings.conversationInstructions ?? true}
+          onChange={(event) =>
+            change({ conversationInstructions: event.currentTarget.checked })
           }
         />
       </FieldGroup>

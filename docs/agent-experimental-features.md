@@ -13,9 +13,10 @@ commit, the checks that prove it, and the known limits.
   `AgentSettings`).
 - **What the user sees**: while the agent answers, the Send button stays on
   next to Stop. Send, or Enter, puts the prompt in a "Queued" row above the
-  composer and empties the composer. Each row shows its place ("1 of 2"),
-  up and down arrows that move it in the queue, an Edit button, and a
-  "Remove from queue" button. A row whose text is cut, or that has more than
+  composer and empties the composer. Each row shows its prompt, an Edit
+  button, and a "Remove from queue" button. On hover or keyboard focus, the
+  row also shows its place ("1 of 2"), up and down arrows that move it in
+  the queue, and "Send now". Tab still reaches these controls. A row whose text is cut, or that has more than
   one line, shows an arrow that opens the full prompt (a click on the text
   does the same). Edit puts the prompt in the composer, and the row stays in
   its place as "Editing in the composer" with a Cancel button. That prompt

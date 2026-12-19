@@ -63,4 +63,48 @@ describe('QueuedPrompts', () => {
     fireEvent.click(buttons[0]);
     expect(onSendNow).toHaveBeenCalledWith('q2');
   });
+
+  it('hides the place, move and Send now until hover or focus, and keeps them in the Tab order', () => {
+    render(
+      <QueuedPrompts
+        queued={[
+          ...queued,
+          { id: 'q2', input: { text: 'second' } as never },
+          { id: 'q3', input: { text: 'third' } as never },
+        ]}
+        onEdit={jest.fn()}
+        onMove={jest.fn()}
+        onRemove={jest.fn()}
+        onSendNow={jest.fn()}
+        isWorking
+        canQueue
+      />
+    );
+    const row = screen.getAllByRole('listitem')[1];
+    const byName = (name: string) =>
+      row.querySelector<HTMLElement>(`button[aria-label="${name}"]`)!;
+    for (const name of [
+      'agent.queue.moveUp',
+      'agent.queue.moveDown',
+      'agent.queue.sendNow',
+    ]) {
+      const button = byName(name);
+      const group = button.closest<HTMLElement>('[data-queue-hover]');
+      expect(group).not.toBeNull();
+      expect(getComputedStyle(group!).clipPath).toBe('inset(50%)');
+      expect(button.tabIndex).toBe(0);
+    }
+    for (const name of ['agent.queue.edit', 'agent.queue.remove']) {
+      expect(byName(name).closest('[data-queue-hover]')).toBeNull();
+    }
+    const place = () => screen.getAllByText('agent.queue.position')[1];
+    expect(getComputedStyle(place()).clipPath).toBe('inset(50%)');
+    fireEvent.click(row.querySelector('[aria-expanded]')!);
+    expect(place().hasAttribute('data-queue-hover')).toBe(false);
+    byName('agent.queue.sendNow').focus();
+    expect(
+      getComputedStyle(row.querySelector<HTMLElement>('[data-queue-hover]')!)
+        .clipPath
+    ).not.toBe('inset(50%)');
+  });
 });

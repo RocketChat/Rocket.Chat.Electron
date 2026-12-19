@@ -1,3 +1,4 @@
+import { css } from '@rocket.chat/css-in-js';
 import { Box, Button, IconButton } from '@rocket.chat/fuselage';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,6 +19,18 @@ const useIsCut = () => {
   }, []);
   return [ref, isCut] as const;
 };
+
+// The place, move and Send now show on row hover or focus, so a narrow row keeps room for its
+// text. Hidden, they stay in the Tab order and screen readers still read them.
+const rowStyle = css`
+  &:not(:hover):not(:focus-within) [data-queue-hover] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+`;
 
 /**
  * One queued prompt: its place, its text (cut to one line until the user expands it), and the
@@ -55,6 +68,8 @@ export const QueuedRow = ({
   return (
     <Box
       role='listitem'
+      className={rowStyle}
+      position='relative'
       display='flex'
       alignItems='flex-start'
       gap={4}
@@ -63,7 +78,12 @@ export const QueuedRow = ({
       borderColor='light'
       fontScale='p2'
     >
-      <Box color='hint' flexShrink={0} marginInlineEnd={4}>
+      <Box
+        color='hint'
+        flexShrink={0}
+        marginInlineEnd={4}
+        data-queue-hover={(!isEditing && !isExpanded) || undefined}
+      >
         {t('agent.queue.position', { position, count })}
       </Box>
       {isEditing ? (
@@ -104,32 +124,36 @@ export const QueuedRow = ({
           onClick={toggle}
         />
       )}
-      {onMove && !isEditing && position > 1 && (
-        <IconButton
-          size='tiny'
-          icon='arrow-up'
-          title={t('agent.queue.moveUp')}
-          aria-label={t('agent.queue.moveUp')}
-          onClick={() => onMove(id, -1)}
-        />
-      )}
-      {onMove && !isEditing && position < count && (
-        <IconButton
-          size='tiny'
-          icon='arrow-down'
-          title={t('agent.queue.moveDown')}
-          aria-label={t('agent.queue.moveDown')}
-          onClick={() => onMove(id, 1)}
-        />
-      )}
-      {onSendNow && !isEditing && (
-        <IconButton
-          size='tiny'
-          icon='send'
-          title={t('agent.queue.sendNow')}
-          aria-label={t('agent.queue.sendNow')}
-          onClick={() => onSendNow(id)}
-        />
+      {!isEditing && (
+        <Box display='flex' gap={4} data-queue-hover>
+          {onMove && position > 1 && (
+            <IconButton
+              size='tiny'
+              icon='arrow-up'
+              title={t('agent.queue.moveUp')}
+              aria-label={t('agent.queue.moveUp')}
+              onClick={() => onMove(id, -1)}
+            />
+          )}
+          {onMove && position < count && (
+            <IconButton
+              size='tiny'
+              icon='arrow-down'
+              title={t('agent.queue.moveDown')}
+              aria-label={t('agent.queue.moveDown')}
+              onClick={() => onMove(id, 1)}
+            />
+          )}
+          {onSendNow && (
+            <IconButton
+              size='tiny'
+              icon='send'
+              title={t('agent.queue.sendNow')}
+              aria-label={t('agent.queue.sendNow')}
+              onClick={() => onSendNow(id)}
+            />
+          )}
+        </Box>
       )}
       {isEditing ? (
         <Button size='small' variant='secondary' onClick={onCancelEdit}>

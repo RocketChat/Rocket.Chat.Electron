@@ -788,9 +788,11 @@
         "enabled": "{{name}} in neuen Unterhaltungen verwenden",
         "delete": "{{name}} löschen",
         "problem": {
-          "name": "Verwenden Sie nur Buchstaben, Ziffern, - und _ und einen Namen, der nicht mit rocketchat_desktop beginnt.",
+          "name": "Verwenden Sie nur Buchstaben, Ziffern, - und _ und einen Namen, der nicht rocketchat ist und nicht mit rocketchat_desktop beginnt.",
           "taken": "Ein Server mit diesem Namen ist bereits in der Liste.",
-          "url": "Geben Sie eine http://- oder https://-URL ein."
+          "url": "Geben Sie eine http://- oder https://-URL ein.",
+          "insecure": "Verwenden Sie https://, um ein Token zu senden. Einfaches http:// funktioniert mit einem Token nur auf diesem Computer (localhost).",
+          "full": "Die Liste fasst 20 Server. Löschen Sie einen, um einen weiteren hinzuzufügen."
         }
       },
       "agentWatches": {

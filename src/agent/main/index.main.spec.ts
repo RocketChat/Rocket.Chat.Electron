@@ -1067,12 +1067,18 @@ describe('agent credentials', () => {
 
       const [[key, tokens]] = mockStore.setSetting.mock.calls as [
         string,
-        Record<string, string>,
+        Record<string, { url: string; token: string }>,
       ][];
       const [id] = Object.keys(tokens);
+      // The URL stays with the token, so a renderer change to the URL never sends it.
       expect([key, tokens]).toEqual([
         'mcpServerTokens',
-        { [id]: encrypted('secret-token') },
+        {
+          [id]: {
+            url: 'https://docs.example.com/mcp',
+            token: encrypted('secret-token'),
+          },
+        },
       ]);
       const dispatched = jest.mocked(dispatch).mock.lastCall?.[0];
       expect(dispatched).toEqual({
@@ -1090,7 +1096,7 @@ describe('agent credentials', () => {
         },
       });
       expect(JSON.stringify(dispatched)).not.toContain('secret-token');
-      expect(JSON.stringify(dispatched)).not.toContain(tokens[id]);
+      expect(JSON.stringify(dispatched)).not.toContain(tokens[id].token);
     });
 
     it('adds no server whose name the workspace server uses', async () => {
@@ -1101,6 +1107,38 @@ describe('agent credentials', () => {
           token: '',
         })
       ).resolves.toBe('name');
+      expect(dispatch).not.toHaveBeenCalled();
+      expect(mockStore.setSetting).not.toHaveBeenCalled();
+    });
+
+    it('sends no token over plain http to another computer', async () => {
+      await expect(
+        handlerOf<AddServer>('agent/add-mcp-server')(null, {
+          name: 'docs',
+          url: 'http://docs.example.com/mcp',
+          token: 'secret-token',
+        })
+      ).resolves.toBe('insecure');
+      expect(dispatch).not.toHaveBeenCalled();
+      expect(mockStore.setSetting).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [
+        'a name that is not text',
+        { name: 1, url: 'https://x.example', token: '' },
+      ],
+      ['no server', undefined],
+      [
+        'a token that is too long',
+        { name: 'docs', url: 'https://x.example', token: 'a'.repeat(8193) },
+      ],
+    ])('refuses %s', async (_, server) => {
+      await expect(
+        handlerOf<(event: unknown, server: unknown) => Promise<unknown>>(
+          'agent/add-mcp-server'
+        )(null, server)
+      ).rejects.toThrow();
       expect(dispatch).not.toHaveBeenCalled();
       expect(mockStore.setSetting).not.toHaveBeenCalled();
     });

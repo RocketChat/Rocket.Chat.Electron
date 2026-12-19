@@ -349,8 +349,10 @@ matching message`.
 
 - **Switch**: "More MCP servers" (`extraMcpServers` in `AgentSettings`). The
   list is `mcpServerList` (`id`, `name`, `url`, `enabled`, `hasToken`). The
-  tokens are in the agent store under `mcpServerTokens`, encrypted with
-  `safeStorage`, by server id.
+  tokens are in the agent store under `mcpServerTokens`, by server id, as
+  `{ url, token }` with the token encrypted with `safeStorage`. A session
+  sends a token only to the URL that it was saved for. A token needs https,
+  or http to localhost. The list holds at most 20 servers.
 - **What the user sees**: under the switch, the servers that the user added,
   each with its URL, a switch and Delete, and a form with a name, an HTTP URL
   and an optional token. A new conversation that the user starts gets each
@@ -363,7 +365,9 @@ matching message`.
 - **Commits**: `feat(agent): add the user's own MCP servers to new conversations`.
 - **Checks**: `src/agent/main/mcpServers.main.spec.ts` (an enabled server
   with its bearer header, a server that is off, the switch off, a token that
-  cannot be read, a reserved name, the name and URL checks),
+  cannot be read, a reserved name, a URL that changed after the token was
+  saved, a token over http to another computer, `rocketchat`, the full
+  list, the name and URL checks),
   `src/agent/main/manager.main.spec.ts` (a run that nobody watches gets only
   the workspace server, a session that the user starts gets both, and a call
   to their tool waits for the user), `src/agent/main/index.main.spec.ts` (the

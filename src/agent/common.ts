@@ -140,16 +140,26 @@ export type AgentMcpServer = {
 // The app's own workspace server; its tools skip the permission question by this name.
 const RESERVED_MCP_SERVER_NAME = 'rocketchat_desktop';
 
+/** The most MCP servers of the user's own that the list holds. */
+export const MAX_MCP_SERVERS = 20;
+
+const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
 /** Why a new MCP server cannot be added, or undefined when it can. */
 export const mcpServerProblem = (
   servers: AgentMcpServer[],
   name: string,
-  url: string
-): 'name' | 'taken' | 'url' | undefined => {
-  // A name like the app's own would let its tools skip the permission question.
+  url: string,
+  withToken = false
+): 'name' | 'taken' | 'url' | 'insecure' | 'full' | undefined => {
+  if (servers.length >= MAX_MCP_SERVERS) return 'full';
+  const toolPrefix = `${name.toLowerCase().replace(/-/g, '_')}_`;
+  // A name like the app's own would let its tools skip the permission question. OpenCode names a
+  // tool `<server>_<tool>`, so a name that starts `rocketchat_desktop_` (rocketchat) is refused too.
   if (
     !/^[A-Za-z0-9_-]{1,32}$/.test(name) ||
-    name.toLowerCase().replace(/-/g, '_').startsWith(RESERVED_MCP_SERVER_NAME)
+    toolPrefix.startsWith(RESERVED_MCP_SERVER_NAME) ||
+    `${RESERVED_MCP_SERVER_NAME}_`.startsWith(toolPrefix)
   )
     return 'name';
   if (
@@ -157,8 +167,12 @@ export const mcpServerProblem = (
   )
     return 'taken';
   try {
-    const { protocol } = new URL(url);
+    if (url.length > 2048) return 'url';
+    const { protocol, hostname } = new URL(url);
     if (protocol !== 'http:' && protocol !== 'https:') return 'url';
+    // Over plain http, anyone on the network path could read the token.
+    if (withToken && protocol === 'http:' && !LOOPBACK_HOSTS.includes(hostname))
+      return 'insecure';
   } catch {
     return 'url';
   }

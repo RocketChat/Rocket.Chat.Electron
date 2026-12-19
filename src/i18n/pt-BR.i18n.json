@@ -614,9 +614,11 @@
         "enabled": "Usar {{name}} em novas conversas",
         "delete": "Excluir {{name}}",
         "problem": {
-          "name": "Use apenas letras, números, - e _, e um nome que não comece com rocketchat_desktop.",
+          "name": "Use apenas letras, números, - e _, e um nome que não seja rocketchat e não comece com rocketchat_desktop.",
           "taken": "Já existe um servidor com este nome na lista.",
-          "url": "Digite uma URL http:// ou https://."
+          "url": "Digite uma URL http:// ou https://.",
+          "insecure": "Use https:// para enviar um token. http:// simples funciona com um token apenas neste computador (localhost).",
+          "full": "A lista comporta 20 servidores. Exclua um para adicionar outro."
         }
       },
       "agentWatches": {

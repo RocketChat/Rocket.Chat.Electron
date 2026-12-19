@@ -86,6 +86,7 @@ import type {
   WorkspaceCredentials,
 } from './manager';
 import { createAgentManager, showInterruptedTurns } from './manager';
+import type { McpServerToken } from './mcpServers';
 import { userMcpServers } from './mcpServers';
 import {
   agentAccountMismatch,
@@ -518,9 +519,14 @@ const getManager = () => {
     getUserMcpServers: () =>
       userMcpServers(agentSettings(), (id) => {
         const saved =
-          getStore().getSetting<Record<string, string>>(MCP_TOKENS_KEY)?.[id];
+          getStore().getSetting<Record<string, McpServerToken>>(
+            MCP_TOKENS_KEY
+          )?.[id];
         try {
-          return saved ? decrypt(saved) : undefined;
+          return typeof saved?.url === 'string' &&
+            typeof saved.token === 'string'
+            ? { url: saved.url, token: decrypt(saved.token) }
+            : undefined;
         } catch (error) {
           loggers.ui.warn(
             'The token of an MCP server could not be read:',
@@ -1520,17 +1526,33 @@ export const setupAgent = () => {
     return startUnattended(task.prompt, taskTitle(task));
   });
 
-  handle('agent/add-mcp-server', async (_, { name, url, token }) => {
+  handle('agent/add-mcp-server', async (_, server) => {
     requireEnabled();
+    const { name, url, token } = server ?? {};
+    if (
+      typeof name !== 'string' ||
+      typeof url !== 'string' ||
+      typeof token !== 'string' ||
+      token.length > 8192
+    )
+      throw new Error('The MCP server is not valid.');
     const list = agentSettings().mcpServerList ?? [];
-    const problem = mcpServerProblem(list, name.trim(), url.trim());
+    const problem = mcpServerProblem(
+      list,
+      name.trim(),
+      url.trim(),
+      !!token.trim()
+    );
     if (problem) return problem;
     const id = randomUUID();
     if (token.trim()) {
       requireSecureStorage();
+      // The URL stays with the token, so a later change to the server's URL never sends it.
       getStore().setSetting(MCP_TOKENS_KEY, {
-        ...getStore().getSetting<Record<string, string>>(MCP_TOKENS_KEY),
-        [id]: encrypt(token.trim()),
+        ...getStore().getSetting<Record<string, McpServerToken>>(
+          MCP_TOKENS_KEY
+        ),
+        [id]: { url: url.trim(), token: encrypt(token.trim()) },
       });
     }
     dispatch({
@@ -1554,7 +1576,8 @@ export const setupAgent = () => {
   handle('agent/delete-mcp-server', async (_, id) => {
     requireEnabled();
     const { [id]: _removed, ...tokens } =
-      getStore().getSetting<Record<string, string>>(MCP_TOKENS_KEY) ?? {};
+      getStore().getSetting<Record<string, McpServerToken>>(MCP_TOKENS_KEY) ??
+      {};
     getStore().setSetting(MCP_TOKENS_KEY, tokens);
     dispatch({
       type: AGENT_SETTINGS_CHANGED,

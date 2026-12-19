@@ -168,7 +168,7 @@ type ChannelToArgsMap = {
     name: string;
     url: string;
     token: string;
-  }) => 'name' | 'taken' | 'url' | undefined;
+  }) => 'name' | 'taken' | 'url' | 'insecure' | 'full' | undefined;
   /** Deletes one of the user's MCP servers and its token. */
   'agent/delete-mcp-server': (id: string) => void;
   /** Opens a conversation that writes "How I work" from the user's own messages. */

@@ -2,7 +2,7 @@ import type { MenuItemConstructorOptions } from 'electron';
 
 import { DOWNLOADS_SIMULATION_REQUESTED } from '../../downloads/actions';
 import type { Server } from '../../servers/common';
-import { dispatch } from '../../store';
+import { dispatch, select } from '../../store';
 import type { RootState } from '../../store/rootReducer';
 import {
   UPDATES_CHECK_FOR_UPDATES_REQUESTED,
@@ -11,8 +11,11 @@ import {
 import {
   MENU_BAR_SET_NAVIGATION_LAYOUT_CLICKED,
   SET_PRESENCE_DISCONNECTION_SIMULATED,
+  WEBVIEW_ZOOM_LEVEL_CHANGED,
+  ZOOM_POPOVER_BUTTON_CLICKED,
 } from '../actions';
-import {
+import menuBarService, {
+  changeZoomLevel,
   getServerContextMenuTemplate,
   selectAppMenuPopupTemplate,
   selectMenuBarTemplate,
@@ -20,6 +23,7 @@ import {
   selectServerSwitcherMenuTemplate,
 } from './menuBar';
 import { getRootWindow } from './rootWindow';
+import { getWebContentsByServerUrl } from './serverView';
 import { clearUiOverride } from './serverView/uiOverride';
 import { updateUiPreviewWithDialog } from './serverView/uiPreview';
 
@@ -136,7 +140,7 @@ const createState = (overrides: Partial<RootState> = {}): RootState =>
     currentView: 'add-new-server',
     isTrayIconEnabled: true,
     isMenuBarEnabled: true,
-    isAddNewServersEnabled: true,
+    isAddNewServersEnabledOverride: null,
     isShowWindowOnUnreadChangedEnabled: false,
     isDownloadsWindowOpen: false,
     isSettingsWindowOpen: false,
@@ -165,7 +169,7 @@ jest.mock('../../store', () => ({
       currentView: 'add-new-server',
       isTrayIconEnabled: true,
       isMenuBarEnabled: true,
-      isAddNewServersEnabled: true,
+      isAddNewServersEnabledOverride: null,
       isShowWindowOnUnreadChangedEnabled: false,
       isDownloadsWindowOpen: false,
       isSettingsWindowOpen: false,
@@ -186,6 +190,10 @@ jest.mock('../../store', () => ({
   ),
   Service: class Service {
     protected initialize(): void {}
+
+    protected watch = jest.fn();
+
+    protected listen = jest.fn();
 
     setUp(): void {
       this.initialize();
@@ -407,6 +415,105 @@ describe('ui/main/menuBar', () => {
     });
   });
 
+  describe('zoom', () => {
+    const url = 'https://chat.example.com/';
+    let zoomLevel: number;
+    const guestWebContents = {
+      getZoomLevel: jest.fn(() => zoomLevel),
+      setZoomLevel: jest.fn((level: number) => {
+        zoomLevel = level;
+      }),
+    };
+
+    const clickViewMenuItem = async (id: string): Promise<void> => {
+      const viewMenu = findMenu(
+        selectMenuBarTemplate(createState()) as MenuItemConstructorOptions[],
+        'viewMenu'
+      );
+      const item = (viewMenu.submenu as MenuItemConstructorOptions[]).find(
+        (entry) => entry.id === id
+      );
+      await (item?.click as any)();
+    };
+
+    beforeEach(() => {
+      zoomLevel = 0;
+      (select as jest.Mock).mockImplementation((selector) =>
+        selector(createState({ currentView: { url } }))
+      );
+      (getWebContentsByServerUrl as jest.Mock).mockReturnValue(
+        guestWebContents
+      );
+    });
+
+    afterEach(() => {
+      (select as jest.Mock).mockImplementation((selector) =>
+        selector(createState())
+      );
+    });
+
+    it('zooms the active workspace one level per menu click and reports the level', async () => {
+      await clickViewMenuItem('zoomIn');
+      await clickViewMenuItem('zoomIn');
+
+      expect(guestWebContents.setZoomLevel).toHaveBeenLastCalledWith(2);
+      expect(dispatch).toHaveBeenLastCalledWith({
+        type: WEBVIEW_ZOOM_LEVEL_CHANGED,
+        payload: { url, zoomLevel: 2 },
+      });
+
+      await clickViewMenuItem('zoomOut');
+      expect(dispatch).toHaveBeenLastCalledWith({
+        type: WEBVIEW_ZOOM_LEVEL_CHANGED,
+        payload: { url, zoomLevel: 1 },
+      });
+
+      await clickViewMenuItem('resetZoom');
+      expect(guestWebContents.setZoomLevel).toHaveBeenLastCalledWith(0);
+      expect(dispatch).toHaveBeenLastCalledWith({
+        type: WEBVIEW_ZOOM_LEVEL_CHANGED,
+        payload: { url, zoomLevel: 0 },
+      });
+    });
+
+    it('keeps the zoom level between -9 and 9', async () => {
+      zoomLevel = 9;
+      await changeZoomLevel('in');
+      expect(zoomLevel).toBe(9);
+
+      zoomLevel = -9;
+      await changeZoomLevel('out');
+      expect(zoomLevel).toBe(-9);
+    });
+
+    it('does nothing without an active workspace', async () => {
+      (select as jest.Mock).mockImplementation((selector) =>
+        selector(createState({ currentView: 'add-new-server' }))
+      );
+
+      await changeZoomLevel('in');
+
+      expect(guestWebContents.setZoomLevel).not.toHaveBeenCalled();
+      expect(dispatch).not.toHaveBeenCalled();
+    });
+
+    it('applies the zoom popover buttons through the same path as the menu', async () => {
+      menuBarService.setUp();
+      const listen = (menuBarService as any).listen as jest.Mock;
+      const handler = listen.mock.calls.find(
+        ([type]) => type === ZOOM_POPOVER_BUTTON_CLICKED
+      )?.[1];
+
+      await handler({ type: ZOOM_POPOVER_BUTTON_CLICKED, payload: 'in' });
+
+      expect(guestWebContents.setZoomLevel).toHaveBeenLastCalledWith(1);
+      expect(dispatch).toHaveBeenLastCalledWith({
+        type: WEBVIEW_ZOOM_LEVEL_CHANGED,
+        payload: { url, zoomLevel: 1 },
+      });
+    });
+  });
+
   describe('Help menu', () => {
     const findDeveloperModeItem = (state: RootState) => {
       const helpMenu = findMenu(
@@ -470,7 +577,7 @@ describe('ui/main/menuBar', () => {
           createServer('https://b.rocket.chat/', 'Server B'),
         ],
         currentView: { url: 'https://a.rocket.chat/' },
-        isAddNewServersEnabled: true,
+        isAddNewServersEnabledOverride: null,
       });
 
       const template = selectServerSwitcherMenuTemplate(state);
@@ -820,7 +927,7 @@ describe('ui/main/menuBar', () => {
           createServer('https://two.example', 'Two', { failed: true }),
         ],
         currentView: { url: 'https://one.example' },
-        isAddNewServersEnabled: true,
+        isAddNewServersEnabledOverride: null,
         isDeveloperModeEnabled: true,
         isVideoCallDevtoolsAutoOpenEnabled: true,
         rootWindowState: {
@@ -858,7 +965,7 @@ describe('ui/main/menuBar', () => {
           createServer('https://two.example', 'Two'),
         ],
         currentView: { url: 'https://one.example' },
-        isAddNewServersEnabled: true,
+        isAddNewServersEnabledOverride: null,
         isDeveloperModeEnabled: true,
       });
 
@@ -893,7 +1000,7 @@ describe('ui/main/menuBar', () => {
     it('builds selectAppMenuPopupTemplate and runs its click handlers', async () => {
       const state = createState({
         servers: [createServer('https://one.example', 'One')],
-        isAddNewServersEnabled: true,
+        isAddNewServersEnabledOverride: null,
       });
       const template = selectAppMenuPopupTemplate(state);
       expect(template.find((item) => item.id === 'settings')).toBeDefined();
@@ -932,7 +1039,7 @@ describe('ui/main/menuBar', () => {
       // platform-gated item already cached under the runner's real platform.
       mockBrowserWindow.isVisible.mockReturnValue(false);
       const state = createState({
-        isAddNewServersEnabled: true,
+        isAddNewServersEnabledOverride: null,
       });
       const template = selectMenuBarTemplate(
         state

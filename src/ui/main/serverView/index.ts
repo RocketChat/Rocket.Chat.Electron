@@ -27,6 +27,10 @@ import { attachBootWatchdog } from '../../../servers/bootWatchdog';
 import type { Server } from '../../../servers/common';
 import { getServerLoadUrl, redactServerUrl } from '../../../servers/common';
 import { reloadAfterStorageWipe } from '../../../servers/reloadAfterStorageWipe';
+import {
+  withoutUrlSecrets,
+  withoutUrlSecretsInText,
+} from '../../../servers/withoutUrlSecrets';
 import { dispatch, listen, select } from '../../../store';
 import { openExternal } from '../../../utils/browserLauncher';
 import {
@@ -38,6 +42,7 @@ import {
   WEBVIEW_DID_NAVIGATE,
   WEBVIEW_DID_START_LOADING,
   WEBVIEW_ATTACHED,
+  WEBVIEW_ZOOM_LEVEL_CHANGED,
   WEBVIEW_SERVER_RELOADED,
   CLEAR_CACHE_TRIGGERED,
   WEBVIEW_PAGE_TITLE_CHANGED,
@@ -360,7 +365,10 @@ export const serverReloadView = async (
   try {
     await guestWebContents.loadURL(getServerLoadUrl(url));
   } catch (error) {
-    console.error('Failed to load URL for guestWebContents:', error);
+    console.error(
+      'Failed to load URL for guestWebContents:',
+      withoutUrlSecretsInText(String(error))
+    );
   }
   dispatch({
     type: WEBVIEW_SERVER_RELOADED,
@@ -484,6 +492,14 @@ const initializeServerWebContentsAfterAttach = (
   const failures = createServerFailureTracker();
 
   guestWebContents.addListener('destroyed', stopReconnecting);
+  // Electron keeps the zoom level per host, so each load can bring a
+  // different one.
+  guestWebContents.addListener('dom-ready', () => {
+    dispatch({
+      type: WEBVIEW_ZOOM_LEVEL_CHANGED,
+      payload: { url: serverUrl, zoomLevel: guestWebContents.getZoomLevel() },
+    });
+  });
   // A committed navigation is not an error page (Electron emits
   // did-fail-load for those), so the server answered.
   guestWebContents.addListener('did-navigate', () => {
@@ -515,7 +531,7 @@ const initializeServerWebContentsAfterAttach = (
 
     if (isMainFrame) {
       loggers.servers.warn(
-        `Server view failed to load (${errorDescription}, ${errorCode}): ${validatedURL}`
+        `Server view failed to load (${errorDescription}, ${errorCode}): ${withoutUrlSecrets(validatedURL)}`
       );
       if (isUnreachableError(errorDescription)) {
         reloadWhenReachable();
@@ -929,7 +945,10 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
     guestWebContents
       .loadURL(getServerLoadUrl(action.payload.url))
       .catch((error) => {
-        console.error('Failed to load URL for guestWebContents:', error);
+        console.error(
+          'Failed to load URL for guestWebContents:',
+          withoutUrlSecretsInText(String(error))
+        );
       });
   });
 

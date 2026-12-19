@@ -16,9 +16,15 @@
         "title": "Máhcat lásiid sturrodagaid ja sajiid",
         "description": "Vajálduhttá gos áppa ja dan láset ledje. Juohke láse rahppo standárdsturrodagas, guovdu, boahtte háve go čájehuvvo."
       },
+      "hardwareAcceleration": {
+        "title": "Rusttetjođálmahttin",
+        "description": "Geavaha grafihkkaprosessora (GPU) áppa sárgumii. Rullen ja animašuvnnat leat láđđáset, ja CPU bargá unnit. Jaddat dan, jus oainnát govvameattáhusaid, guoros lásiid dahje jus áppa heaitá.",
+        "hint": "Rocket.Chat álggahuvvo ođđasit go rievdadat dán ásahusa."
+      },
       "transparentWindow": {
-        "title": "Genomskinlig fönstereffekt",
-        "description": "Aktivera inbyggd vibrans/genomskinlighetseffekt för fönstret. Kräver omstart för att tillämpa."
+        "title": "Čađačuovgi láseeffeakta",
+        "description": "Čájeha macOS vibrancy-materiála, nu ahte čállinbeavdi oidno áppa láse čađa. Dát effeakta geavaha eanet GPU-fámu, maiddái go áppa ii bargga maidege.",
+        "hint": "Rocket.Chat jearrá álggahit ođđasit go rievdadat dán ásahusa."
       },
       "themeAppearance": {
         "title": "Tema",
@@ -81,8 +87,11 @@
     },
     "sections": {
       "experimental": "Geahččalusat",
-      "uiPreview": "Web-geavaheaddjilakta-ovdačájáhus"
-    }
+      "uiPreview": "Web-geavaheaddjilakta-ovdačájáhus",
+      "performance": "Doaibmanávccat"
+    },
+    "performanceDescription": "Dát ásahusat rievdadit got Rocket.Chat sárgu iežas lásiid, ja man ollu CPU-, GPU- ja bateriijafámu dat geavaha.",
+    "overriddenByAdministrator": "Du hálddašeaddji stivre dán ásahusa."
   },
   "serverInfo": {
     "title": "Serverinformation",
@@ -161,7 +170,12 @@
     }
   },
   "tabBar": {
-    "uiPreview": "Geavaheaddjilakta-ovdačájáhus: {{- label}}"
+    "uiPreview": "Geavaheaddjilakta-ovdačájáhus: {{- label}}",
+    "zoom": {
+      "label": "Sturrodat: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Máhcat"
+    }
   },
   "loadingError": {
     "cause": {

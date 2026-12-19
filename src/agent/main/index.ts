@@ -664,7 +664,7 @@ let isCheckingWatches = false;
  * check. A watch whose conversation is still answering tries the same messages at the next check.
  */
 const checkWatches = async () => {
-  const { watches, watchList = [] } = agentSettings();
+  const { watches, watchList = [], askAboutThread = true } = agentSettings();
   if (watches === false || !isAgentEnabled() || isCheckingWatches) return;
   const active = watchList.filter(({ paused }) => !paused);
   if (!active.length || !net.isOnline()) return;
@@ -694,7 +694,7 @@ const checkWatches = async () => {
           [watch.id]: seenUntil,
         });
         if (!matches.length) continue;
-        const added = watchPrompt(watch, matches);
+        const added = watchPrompt(watch, matches, { threads: askAboutThread });
         // The conversation shows a failure of the agent itself.
         getManager()
           .prompt(

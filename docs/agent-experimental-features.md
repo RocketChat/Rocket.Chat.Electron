@@ -574,15 +574,25 @@ matching message`.
   then propose a reply that I can send in it." The agent reads the thread
   with its read tools and gives the reply on a proposal card. Nothing goes to
   the room until the user clicks Send on the card.
+- **Thread replies that wake a watch**: a watch can wake the agent for a
+  reply in a thread. An example is a mention of the user by another person in
+  a thread of a watched room. Then the wake also asks the agent to read that
+  whole thread first. Any reply goes on a proposal card for that thread. The
+  wake runs as every watch wake does: read-only, with no send or draft tool.
+  The user's own replies wake nothing. With the switch off, the wake has no
+  thread step.
 - **How to try it**: right-click a message in a thread, choose Send to agent >
   Ask about this thread, and send the prompt.
 - **Commits**: `feat(agent): ask the agent about a thread from the message menu`.
 - **Checks**: `src/ui/main/serverView/popupMenu.spec.ts` checks that the item
   hands off a new conversation with the thread link and the prompt, and that
-  the switch off hides the item.
+  the switch off hides the item. `src/agent/main/watches.main.spec.ts` and
+  `src/agent/main/index.main.spec.ts` check the thread step of a watch wake,
+  on and off, and that the user's own thread reply wakes nothing.
 - **Known limits**:
   - The prompt waits in the composer, as the other Send to agent prompts do.
     The user sends it.
   - A message in the room (not in the thread panel) gives a link to the
     message only. The agent finds its thread from the message.
-  - A mention of the agent in a thread does not start a turn yet.
+  - The agent has no account, so nobody can mention it. A mention of the user
+    starts a turn only in a room that the user watches for mentions.

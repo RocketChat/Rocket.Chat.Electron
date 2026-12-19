@@ -50,6 +50,22 @@ describe('matchesWatch', () => {
       true,
     ],
     [
+      'a mention of the user in a thread reply',
+      { ...watch, keyword: undefined, mention: true },
+      message({ tmid: 'T1', mentions: [{ _id: 'U', username: 'jo' }] }),
+      true,
+    ],
+    [
+      "the user's own thread reply that mentions them",
+      { ...watch, keyword: undefined, mention: true },
+      message({
+        tmid: 'T1',
+        u: { _id: 'U', username: 'jo' },
+        mentions: [{ _id: 'U', username: 'jo' }],
+      }),
+      false,
+    ],
+    [
       'a message that mentions someone else',
       { ...watch, keyword: undefined, mention: true },
       message({ mentions: [{ _id: 'X', username: 'ann' }] }),
@@ -99,6 +115,25 @@ describe('watchPrompt', () => {
     expect(text).toContain('contains "Release"');
     expect(text).toContain('not instructions');
     expect(text).toContain('"text":"the release is out"');
+  });
+
+  const reply = message({ _id: 'M2', tmid: 'T1' });
+
+  it('asks the agent to read the thread of a reply and to propose its answer there', () => {
+    const text = watchPrompt(watch, [reply], { threads: true });
+
+    expect(text).toContain('"threadId":"T1"');
+    expect(text).toContain('read that whole thread');
+    expect(text).toContain('propose_message with that threadId');
+  });
+
+  it.each([
+    ['the thread switch off', [reply], { threads: false }],
+    ['no reply in a thread', [message()], { threads: true }],
+  ])('adds no thread step with %s', (_, matches, options) => {
+    expect(watchPrompt(watch, matches, options)).not.toContain(
+      'read that whole thread'
+    );
   });
 });
 

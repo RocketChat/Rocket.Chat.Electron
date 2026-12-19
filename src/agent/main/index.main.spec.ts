@@ -1080,6 +1080,41 @@ describe('agent credentials', () => {
       expect(started()).toEqual([]);
     });
 
+    it.each([
+      ['on', {}, true],
+      ['off', { askAboutThread: false }, false],
+    ])(
+      'wakes once for a mention of the user in a thread, with the thread step when Ask about this thread is %s',
+      async (_, settings, hasThreadStep) => {
+        messages = [
+          {
+            ...message('@jo can you check this?'),
+            tmid: 'T1',
+            mentions: [{ _id: 'U' }],
+          } as ReturnType<typeof message>,
+        ];
+        withSettings({
+          ...settings,
+          watchList: [{ ...watch, keyword: undefined, mention: true }],
+        });
+        setupAgent();
+
+        await jest.advanceTimersByTimeAsync(120_000);
+
+        expect(started()).toEqual([
+          [
+            'c1',
+            'agent.watch.woke',
+            expect.stringContaining('"threadId":"T1"'),
+            { unattended: true },
+          ],
+        ]);
+        expect(started()[0][2].includes('read that whole thread')).toBe(
+          hasThreadStep
+        );
+      }
+    );
+
     it('tries the same messages again while the conversation still answers', async () => {
       messages = [message('release')];
       withSettings({ watchList: [watch] });

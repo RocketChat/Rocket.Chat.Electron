@@ -622,7 +622,7 @@
       },
       "agentAskAboutThread": {
         "title": "Perguntar sobre esta thread",
-        "description": "O menu Enviar para o agente de uma mensagem ganha Perguntar sobre esta thread. Ele abre uma nova conversa com um link para a thread e um pedido para o agente ler a thread e propor uma resposta. O pedido espera no campo de mensagem até você enviá-lo, e a resposta espera em um cartão até você clicar em Enviar."
+        "description": "O menu Enviar para o agente de uma mensagem ganha Perguntar sobre esta thread. Ele abre uma nova conversa com um link para a thread e um pedido para o agente ler a thread e propor uma resposta. O pedido espera no campo de mensagem até você enviá-lo, e a resposta espera em um cartão até você clicar em Enviar. Quando uma vigia acorda o agente por uma resposta em uma thread, ele também lê essa thread e propõe a resposta nela."
       },
       "agentMcpServers": {
         "title": "Mais servidores MCP",

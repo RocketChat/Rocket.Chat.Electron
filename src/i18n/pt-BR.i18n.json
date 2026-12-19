@@ -1318,11 +1318,13 @@
     "note": {
       "modelChanged": "Modelo alterado de {{from}} para {{to}}",
       "stopped": "Você interrompeu a resposta",
-      "interrupted": "O aplicativo fechou antes de esta resposta terminar",
+      "interrupted": "O app fechou antes do fim desta resposta.",
       "continue": "Continuar",
       "dismiss": "Dispensar",
       "continueHint": "Continuar pede ao agente que termine a resposta nesta conversa. Dispensar a deixa como está.",
-      "continuePrompt": "O aplicativo fechou antes de sua última resposta terminar. Continue de onde ela parou."
+      "continuePrompt": "O aplicativo fechou antes de sua última resposta terminar. Continue de onde ela parou.",
+      "interruptedQuit": "O app foi encerrado às {{time}}, antes do fim desta resposta.",
+      "interruptedCrash": "O app parou inesperadamente antes do fim desta resposta. A última alteração foi às {{time}}."
     },
     "proposal": {
       "label": "Mensagem para {{room}}",
@@ -1419,7 +1421,18 @@
       "remove": "Remover",
       "mark": "Esta conversa tem instruções. Clique para editá-las."
     },
-    "scheduledMark": "Iniciada por uma tarefa agendada"
+    "scheduledMark": "Iniciada por uma tarefa agendada",
+    "cutNotice": {
+      "title_one": "{{count}} resposta interrompida",
+      "title_other": "{{count}} respostas interrompidas",
+      "title_many": "{{count}} de respostas interrompidas",
+      "quit": "O app foi encerrado às {{time}}.",
+      "crash": "O app parou inesperadamente. A última alteração foi às {{time}}.",
+      "open": "Abrir",
+      "openLabel": "Abrir {{title}}",
+      "resumeAll": "Retomar todas",
+      "hint": "Retomar todas pede a cada agente que termine a resposta. Dispensar oculta este aviso."
+    }
   },
   "notifications": {
     "reply": "Responder"

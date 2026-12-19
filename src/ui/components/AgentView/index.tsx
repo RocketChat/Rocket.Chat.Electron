@@ -52,6 +52,7 @@ import { ConversationInstructions } from './ConversationInstructions';
 import { ConversationList } from './ConversationList';
 import type { ConversationListTab } from './ConversationList';
 import { CredentialsForm } from './CredentialsForm';
+import { CutNotice, cutAnswers } from './CutNotice';
 import { CanEditPromptContext } from './EditPromptAction';
 import { ListTabs } from './ListTabs';
 import { mentionText } from './MentionPopup';
@@ -276,6 +277,8 @@ export const AgentView = ({
 
   const [conversations, setConversations] = useState<AgentConversation[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Dismiss hides the start notice; each cut answer keeps its own notice and list mark.
+  const [isCutNoticeHidden, setIsCutNoticeHidden] = useState(false);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   // The conversation whose instructions the user edits in this view.
   const [instructionsId, setInstructionsId] = useState<string | null>(null);
@@ -888,10 +891,9 @@ export const AgentView = ({
   };
 
   // The agent gets the same conversation and picks up the answer that the app cut.
-  const continueTurn = useStableCallback(() => {
-    if (!selectedId) return;
+  const continueTurnIn = (conversationId: string) => {
     setError(null);
-    invoke('agent/prompt', selectedId, {
+    invoke('agent/prompt', conversationId, {
       text: t('agent.note.continuePrompt'),
       links: [],
       images: [],
@@ -901,6 +903,9 @@ export const AgentView = ({
         if (!result.ok) setError(result.error);
       })
       .catch((caught) => setError(errorMessage(caught)));
+  };
+  const continueTurn = useStableCallback(() => {
+    if (selectedId) continueTurnIn(selectedId);
   });
 
   // The queued prompt goes into the composer and keeps its place; Cancel gives the composer back.
@@ -1050,6 +1055,9 @@ export const AgentView = ({
   const activity = selectedId ? agentActivity[selectedId]?.state : undefined;
   // Until the user continues or dismisses it, a cut answer shows its notice.
   const isCutOpen = canResumeTurns && activity === 'cut';
+  const cuts = isCutNoticeHidden
+    ? []
+    : cutAnswers(shownConversations, agentActivity, canResumeTurns);
   // A turn that waits for a permission is still running; the composer stays busy.
   const isWorking =
     status?.status === 'working' ||
@@ -1345,6 +1353,18 @@ export const AgentView = ({
               </>
             }
           />
+          {!setupStep && (
+            <CutNotice
+              cuts={cuts}
+              onOpen={openConversation}
+              onResumeAll={() =>
+                cuts.forEach(({ conversation }) =>
+                  continueTurnIn(conversation.id)
+                )
+              }
+              onDismiss={() => setIsCutNoticeHidden(true)}
+            />
+          )}
           <Box
             display='flex'
             flexDirection='column'

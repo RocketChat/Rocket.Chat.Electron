@@ -1692,11 +1692,13 @@
     "note": {
       "modelChanged": "Modell von {{from}} zu {{to}} gewechselt",
       "stopped": "Sie haben die Antwort gestoppt",
-      "interrupted": "Die App wurde geschlossen, bevor diese Antwort fertig war",
+      "interrupted": "Die App wurde geschlossen, bevor diese Antwort fertig war.",
       "continue": "Fortsetzen",
       "dismiss": "Verwerfen",
       "continueHint": "Fortsetzen bittet den Agenten, die Antwort in dieser Unterhaltung fertigzustellen. Verwerfen lässt sie, wie sie ist.",
-      "continuePrompt": "Die App wurde geschlossen, bevor Ihre letzte Antwort fertig war. Setzen Sie sie dort fort, wo sie aufgehört hat."
+      "continuePrompt": "Die App wurde geschlossen, bevor Ihre letzte Antwort fertig war. Setzen Sie sie dort fort, wo sie aufgehört hat.",
+      "interruptedQuit": "Die App wurde um {{time}} beendet, bevor diese Antwort fertig war.",
+      "interruptedCrash": "Die App wurde unerwartet beendet, bevor diese Antwort fertig war. Die letzte Änderung war um {{time}}."
     },
     "proposal": {
       "label": "Nachricht für {{room}}",
@@ -1790,7 +1792,17 @@
       "remove": "Entfernen",
       "mark": "Diese Unterhaltung hat Anweisungen. Klicke, um sie zu bearbeiten."
     },
-    "scheduledMark": "Von einer geplanten Aufgabe gestartet"
+    "scheduledMark": "Von einer geplanten Aufgabe gestartet",
+    "cutNotice": {
+      "title_one": "{{count}} Antwort abgebrochen",
+      "title_other": "{{count}} Antworten abgebrochen",
+      "quit": "Die App wurde um {{time}} beendet.",
+      "crash": "Die App wurde unerwartet beendet. Die letzte Änderung war um {{time}}.",
+      "open": "Öffnen",
+      "openLabel": "{{title}} öffnen",
+      "resumeAll": "Alle fortsetzen",
+      "hint": "Alle fortsetzen bittet jeden Agenten, seine Antwort fertigzustellen. Verwerfen blendet diesen Hinweis aus."
+    }
   },
   "notifications": {
     "reply": "Antworten"

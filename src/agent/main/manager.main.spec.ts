@@ -856,8 +856,9 @@ describe('createAgentManager', () => {
         expect(notes()).toEqual([]);
         return;
       }
-      expect(cut).toEqual([{ id, workspaceUrl: WORKSPACE }]);
-      expect(notes()).toEqual([{ type: 'interrupted' }]);
+      const quit = { cause: 'quit', at: expect.any(Number) };
+      expect(cut).toEqual([{ id, workspaceUrl: WORKSPACE, cut: quit }]);
+      expect(notes()).toEqual([{ type: 'interrupted', ...quit }]);
       // A second start shows it once.
       expect(showInterruptedTurns(store, () => settings)).toEqual([]);
       expect(notes()).toHaveLength(1);
@@ -878,6 +879,46 @@ describe('createAgentManager', () => {
       }
     }
   );
+
+  it('names a crash, and the last change of the conversation as its time, when the app did not quit', () => {
+    const { store } = setup(DEFAULT_AGENT_SETTINGS);
+    const first = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'One',
+      agent: 'claude',
+    });
+    const second = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Two',
+      agent: 'claude',
+    });
+    // The open turns that a run of the app left, with no quit after them.
+    store.setSetting('openTurns', [first.id, second.id]);
+    const changedAt = (id: string) => store.getConversation(id)?.updatedAt;
+    const firstAt = changedAt(first.id);
+    const secondAt = changedAt(second.id);
+
+    const cut = showInterruptedTurns(store, () => DEFAULT_AGENT_SETTINGS);
+
+    expect(cut).toEqual([
+      {
+        id: first.id,
+        workspaceUrl: WORKSPACE,
+        cut: {
+          cause: 'crash',
+          at: firstAt,
+        },
+      },
+      {
+        id: second.id,
+        workspaceUrl: WORKSPACE,
+        cut: {
+          cause: 'crash',
+          at: secondAt,
+        },
+      },
+    ]);
+  });
 
   it('ends the turn and closes the card when the agent dies at a permission card', async () => {
     const { store, manager } = setup(DEFAULT_AGENT_SETTINGS);

@@ -465,9 +465,9 @@ const getStore = () => {
       )
     ),
     ...Object.fromEntries(
-      cut.map(({ id, workspaceUrl }) => [
+      cut.map(({ id, workspaceUrl, cut: how }) => [
         id,
-        { workspaceUrl, state: 'cut' as const },
+        { workspaceUrl, state: 'cut' as const, cut: how },
       ])
     ),
     ...activity,

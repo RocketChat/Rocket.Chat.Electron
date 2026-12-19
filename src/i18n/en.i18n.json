@@ -1682,11 +1682,13 @@
     "note": {
       "modelChanged": "Model changed from {{from}} to {{to}}",
       "stopped": "You stopped the answer",
-      "interrupted": "The app closed before this answer ended",
+      "interrupted": "The app closed before this answer ended.",
       "continue": "Continue",
       "dismiss": "Dismiss",
       "continueHint": "Continue asks the agent to finish the answer in this conversation. Dismiss keeps it as it is.",
-      "continuePrompt": "The app closed before your last answer ended. Continue it from where it stopped."
+      "continuePrompt": "The app closed before your last answer ended. Continue it from where it stopped.",
+      "interruptedQuit": "The app quit at {{time}}, before this answer ended.",
+      "interruptedCrash": "The app stopped unexpectedly before this answer ended. The last change was at {{time}}."
     },
     "proposal": {
       "label": "Message for {{room}}",
@@ -1780,7 +1782,17 @@
       "remove": "Remove",
       "mark": "This conversation has instructions. Click to edit them."
     },
-    "scheduledMark": "Started by a scheduled task"
+    "scheduledMark": "Started by a scheduled task",
+    "cutNotice": {
+      "title_one": "{{count}} answer cut off",
+      "title_other": "{{count}} answers cut off",
+      "quit": "The app quit at {{time}}.",
+      "crash": "The app stopped unexpectedly. The last change was at {{time}}.",
+      "open": "Open",
+      "openLabel": "Open {{title}}",
+      "resumeAll": "Resume all",
+      "hint": "Resume all asks each agent to finish its answer. Dismiss hides this notice."
+    }
   },
   "notifications": {
     "reply": "Reply"

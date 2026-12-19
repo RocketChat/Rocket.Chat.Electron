@@ -1236,3 +1236,73 @@ describe('AgentView hand-off', () => {
     expect(listed[listed.length - 1][1]).toBe(A);
   });
 });
+
+describe('AgentView start notice for cut answers', () => {
+  const cutActivity = {
+    a1: {
+      workspaceUrl: A,
+      state: 'cut' as const,
+      cut: { cause: 'quit' as const, at: 0 },
+    },
+    a2: {
+      workspaceUrl: A,
+      state: 'cut' as const,
+      cut: { cause: 'quit' as const, at: 0 },
+    },
+  };
+
+  const renderWithCuts = async (resumeTurns?: boolean) => {
+    const store = await renderView();
+    await act(async () => {
+      store.dispatch({ type: AGENT_ACTIVITY_CHANGED, payload: cutActivity });
+      if (resumeTurns === false) {
+        store.dispatch({
+          type: AGENT_SETTINGS_CHANGED,
+          payload: { resumeTurns: false },
+        });
+      }
+    });
+    await settle(() =>
+      lists[A].resolve([
+        conversation('a1', A),
+        conversation('a2', A),
+        conversation('a3', A),
+      ])
+    );
+  };
+
+  const prompts = () =>
+    jest
+      .mocked(invoke)
+      .mock.calls.filter(([channel]) => channel === 'agent/prompt');
+
+  it('resumes every cut answer with one turn per conversation', async () => {
+    await renderWithCuts();
+    expect(screen.getByText('agent.cutNotice.title')).toBeInTheDocument();
+
+    await click('agent.cutNotice.resumeAll');
+
+    expect(prompts().map(([, id]) => id)).toEqual(['a1', 'a2']);
+    expect(prompts()[0][2]).toMatchObject({
+      text: 'agent.note.continuePrompt',
+    });
+  });
+
+  it('opens one cut conversation, and Dismiss hides the notice', async () => {
+    await renderWithCuts();
+    await settle(() =>
+      fireEvent.click(screen.getAllByText('agent.cutNotice.open')[1])
+    );
+    expect(screen.getByText('transcript a2')).toBeInTheDocument();
+
+    await click('agent.note.dismiss');
+
+    expect(screen.queryByText('agent.cutNotice.title')).not.toBeInTheDocument();
+    expect(prompts()).toEqual([]);
+  });
+
+  it('shows no notice while the resume switch is off', async () => {
+    await renderWithCuts(false);
+    expect(screen.queryByText('agent.cutNotice.title')).not.toBeInTheDocument();
+  });
+});

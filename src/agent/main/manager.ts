@@ -14,6 +14,7 @@ import i18next from 'i18next';
 
 import type {
   AgentConfigOption,
+  AgentCut,
   AgentErrorKind,
   AgentMessageTools,
   AgentProvider,
@@ -309,29 +310,42 @@ const COMPACT_SHARE = 0.5;
 // The conversations with a turn in progress, on disk, so the next start finds the turns that a
 // quit or a crash cut.
 const OPEN_TURNS_KEY = 'openTurns';
+// When the app last quit; a start that finds open turns without it follows a crash.
+const QUIT_AT_KEY = 'quitAt';
 
 /** Shows each turn that the last run of the app did not finish, with a way to continue it; returns their conversations. */
 export const showInterruptedTurns = (
   store: AgentStore,
   getSettings: () => AgentSettings
-): { id: string; workspaceUrl: string }[] => {
+): { id: string; workspaceUrl: string; cut: AgentCut }[] => {
   const open = store.getSetting<string[]>(OPEN_TURNS_KEY) ?? [];
+  const quitAt = store.getSetting<number>(QUIT_AT_KEY);
+  if (quitAt !== null) store.setSetting(QUIT_AT_KEY, null);
   if (open.length === 0) return [];
   store.setSetting(OPEN_TURNS_KEY, []);
   if (getSettings().resumeTurns === false) return [];
-  const cut: { id: string; workspaceUrl: string }[] = [];
+  const cuts: { id: string; workspaceUrl: string; cut: AgentCut }[] = [];
   for (const conversationId of open) {
     const conversation = store.getConversation(conversationId);
     if (!conversation) continue;
-    cut.push({ id: conversationId, workspaceUrl: conversation.workspaceUrl });
+    // A crash records no time, so the last change of the conversation stands for it.
+    const cut: AgentCut =
+      typeof quitAt === 'number'
+        ? { cause: 'quit', at: quitAt }
+        : { cause: 'crash', at: conversation.updatedAt };
+    cuts.push({
+      id: conversationId,
+      workspaceUrl: conversation.workspaceUrl,
+      cut,
+    });
     store.putEntry({
       conversationId,
       kind: 'note',
       ref: `note:interrupted:${randomUUID()}`,
-      data: { type: 'interrupted' },
+      data: { type: 'interrupted', ...cut },
     });
   }
-  return cut;
+  return cuts;
 };
 
 type Running = {
@@ -1949,6 +1963,7 @@ export const createAgentManager = ({
     /** Stops every agent; a quit keeps the turns it cuts for the next start. */
     closeAll: async ({ quitting = false } = {}) => {
       isQuitting ||= quitting;
+      if (quitting) store.setSetting(QUIT_AT_KEY, Date.now());
       await Promise.all([...running.keys()].map((id) => close(id)));
     },
   };

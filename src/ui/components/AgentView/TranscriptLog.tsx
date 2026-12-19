@@ -26,6 +26,7 @@ import type {
 } from '../../../agent/common';
 import { AGENT_PROVIDER_NAMES } from '../../../agent/common';
 import { CopyButton } from './CopyButton';
+import { cutTime } from './CutNotice';
 import { EditPromptAction } from './EditPromptAction';
 import { ShareRow } from './ShareRow';
 import { ToolGroupRow } from './ToolGroupRow';
@@ -171,18 +172,27 @@ const TranscriptLogBody = ({
 
   // A prompt and an answer can be copied; the last prompt can be sent again with changes,
   // and an answer can be quoted in the next prompt.
-  const noteText = (note: AgentNote) =>
-    note.type === 'modelChanged'
-      ? t('agent.note.modelChanged', {
-          from: note.from,
-          to: note.to,
-          interpolation: { escapeValue: false },
-        })
-      : t(
-          note.type === 'interrupted'
-            ? 'agent.note.interrupted'
-            : 'agent.note.stopped'
-        );
+  const noteText = (note: AgentNote) => {
+    if (note.type === 'modelChanged') {
+      return t('agent.note.modelChanged', {
+        from: note.from,
+        to: note.to,
+        interpolation: { escapeValue: false },
+      });
+    }
+    if (note.type === 'stopped') return t('agent.note.stopped');
+    // A note from before the app recorded the cause says only that the app closed.
+    if (!note.cause || !note.at) return t('agent.note.interrupted');
+    return t(
+      note.cause === 'quit'
+        ? 'agent.note.interruptedQuit'
+        : 'agent.note.interruptedCrash',
+      {
+        time: cutTime(note.at, i18n.language),
+        interpolation: { escapeValue: false },
+      }
+    );
+  };
   // Only a cut turn that nothing came after can still be continued.
   const lastEntry = entries[entries.length - 1];
   const canContinue =

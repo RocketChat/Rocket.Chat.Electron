@@ -348,8 +348,13 @@ export type AgentActivity = Record<
   {
     workspaceUrl: Server['url'];
     state: 'working' | 'waiting' | 'unread' | 'cut';
+    /** For a cut answer: whether the app quit or stopped unexpectedly, and when. */
+    cut?: AgentCut;
   }
 >;
+
+/** How the last run of the app cut an answer: a quit, or a stop it could not record (a crash). */
+export type AgentCut = { cause: 'quit' | 'crash'; at: number };
 
 export type AgentActionTypeToPayloadMap = {
   [AGENT_CREDENTIALS_SAVED]: {
@@ -408,7 +413,7 @@ export type AgentEntryKind =
 export type AgentNote =
   | { type: 'modelChanged'; from: string; to: string }
   | { type: 'stopped' }
-  | { type: 'interrupted' };
+  | ({ type: 'interrupted' } & Partial<AgentCut>);
 
 /** A room whose messages the agent read for an answer. */
 export type AgentSource = {

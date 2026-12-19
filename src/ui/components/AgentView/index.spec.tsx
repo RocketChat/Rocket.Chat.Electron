@@ -69,7 +69,10 @@ jest.mock('./Composer', () => ({
     text,
     onTextChange,
     onSend,
+    onStop,
     queued,
+    queuePaused,
+    onResumeQueue,
     onEditQueued,
     editingQueued,
     onCancelEditQueued,
@@ -80,7 +83,10 @@ jest.mock('./Composer', () => ({
     text: string;
     onTextChange: (text: string) => void;
     onSend: () => void;
+    onStop: () => void;
     queued: { id: string; input: { text: string } }[];
+    queuePaused?: boolean;
+    onResumeQueue?: () => void;
     onEditQueued: (id: string) => void;
     editingQueued: string | null;
     onCancelEditQueued: () => void;
@@ -95,6 +101,8 @@ jest.mock('./Composer', () => ({
         onChange={(event) => onTextChange(event.target.value)}
       />
       <button onClick={onSend}>send</button>
+      <button onClick={onStop}>stop</button>
+      {queuePaused && <button onClick={onResumeQueue}>resume queue</button>}
       {queued.map(({ id, input }) => (
         <span key={id}>
           queued {input.text}
@@ -645,6 +653,44 @@ describe('AgentView send while the agent works', () => {
     expect(queuedTexts()).toEqual(['first', 'second changed', 'third']);
     expect(screen.getByLabelText<HTMLTextAreaElement>('draft').value).toBe('');
     expect(callsOf('agent/prompt')).toHaveLength(0);
+  });
+
+  it('holds the queue after Stop, and Resume queue starts the first queued prompt', async () => {
+    const store = await openWorkingConversation();
+    await type('first');
+    await click('send');
+    await type('second');
+    await click('send');
+
+    await click('stop');
+    await working(store, false);
+    expect(callsOf('agent/cancel')).toHaveLength(1);
+    expect(callsOf('agent/prompt')).toHaveLength(0);
+    expect(queuedTexts()).toEqual(['first', 'second']);
+
+    await click('resume queue');
+    expect(callsOf('agent/prompt')).toHaveLength(1);
+    expect(callsOf('agent/prompt')[0][2]).toEqual(
+      expect.objectContaining({ text: 'first' })
+    );
+    expect(queuedTexts()).toEqual(['second']);
+    expect(screen.queryByRole('button', { name: 'resume queue' })).toBeNull();
+  });
+
+  it('starts the first queued prompt on the next Send after Stop, and queues the typed one', async () => {
+    const store = await openWorkingConversation();
+    await type('first');
+    await click('send');
+    await click('stop');
+    await working(store, false);
+
+    await type('new plan');
+    await click('send');
+    expect(callsOf('agent/prompt')).toHaveLength(1);
+    expect(callsOf('agent/prompt')[0][2]).toEqual(
+      expect.objectContaining({ text: 'first' })
+    );
+    expect(queuedTexts()).toEqual(['new plan']);
   });
 
   it('sends at once, as before, when the switch is off', async () => {

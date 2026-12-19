@@ -105,6 +105,9 @@ type ComposerProps = {
   /** Whether the text answers the agent's waiting question; Send then answers it. */
   answersQuestion?: boolean;
   queued: QueuedPrompt[];
+  /** Whether a stop holds the queue until Resume queue or the next Send. */
+  queuePaused?: boolean;
+  onResumeQueue?: () => void;
   /** Takes a queued prompt out of the queue and back into the composer. */
   onEditQueued: (id: string) => void;
   /** The queued prompt that the composer holds now. */
@@ -167,6 +170,8 @@ export const Composer = ({
   answersQuestion,
   canQueue,
   queued,
+  queuePaused = false,
+  onResumeQueue,
   onEditQueued,
   editingQueued = null,
   onCancelEditQueued,
@@ -448,6 +453,8 @@ export const Composer = ({
       )}
       <QueuedPrompts
         queued={queued}
+        isPaused={queuePaused}
+        onResume={onResumeQueue}
         onEdit={onEditQueued}
         editingId={editingQueued}
         onCancelEdit={onCancelEditQueued}

@@ -25,14 +25,20 @@ commit, the checks that prove it, and the known limits.
   held before Edit. One line under the rows says that the first starts when
   the answer ends and that Esc stops the answer. When the answer ends, the
   first queued prompt starts by itself. The next one starts when that answer
-  ends. Escape in the composer stops the answer.
+  ends. Escape in the composer stops the answer. Stop or Escape also pauses
+  the queue: the queued prompts stay, a "Paused" line with a "Resume queue"
+  button shows above them, and the hint says that nothing starts until you
+  resume the queue or send. Resume queue starts the first queued prompt. Send
+  puts the new prompt last in the queue and starts the first one. When you
+  remove the last queued prompt, the pause ends.
 - **How to try it**: open a conversation, send a prompt, and while the answer
   streams, type a second prompt and press Enter. The "Queued" row shows. When
   the first answer ends, the second prompt goes out.
 - **Commits**: `feat(agent): queue a prompt sent while the agent answers`,
   `feat(agent): stop the answer with Escape in the composer`,
   `feat(agent): edit and read a queued prompt before it starts`,
-  `feat(agent): reorder queued prompts and edit one in its place`.
+  `feat(agent): reorder queued prompts and edit one in its place`,
+  `feat(agent): hold the queue after Stop until Resume or the next Send`.
 - **Checks**: `src/ui/components/AgentView/Composer.spec.tsx` checks Send
   during an answer with the switch on and off, the queued rows with their
   place, Edit and remove buttons, the full-text toggle and its arrow (only on
@@ -43,8 +49,12 @@ commit, the checks that prove it, and the known limits.
   `src/ui/components/AgentView/index.spec.tsx` checks that a queued prompt
   starts when the answer ends, that an edited prompt keeps its place, that
   Cancel gives back the earlier composer text, and that Send during an answer
-  puts the changed text in the same place. With the switch off, Send goes out at
-  once, as before.
+  puts the changed text in the same place. It also checks that Stop holds the
+  queue, that Resume queue starts the first prompt, and that Send after Stop
+  starts the first prompt and queues the new one.
+  `src/ui/components/AgentView/QueuedPrompts.spec.tsx` checks the Paused line,
+  its hint and Resume queue. With the switch off, Send goes out at once, as
+  before.
 - **Known limits**:
   - The queue lives in the panel. A reload of the panel or a quit of the app
     drops the queued prompts.

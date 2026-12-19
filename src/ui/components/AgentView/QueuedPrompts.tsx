@@ -1,4 +1,4 @@
-import { Box } from '@rocket.chat/fuselage';
+import { Box, Button } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
 import type { AgentPromptInput } from '../../../agent/common';
@@ -13,6 +13,8 @@ export type QueuedPrompt = { id: string; input: AgentPromptInput };
  */
 export const QueuedPrompts = ({
   queued,
+  isPaused = false,
+  onResume,
   onEdit,
   editingId = null,
   onCancelEdit,
@@ -22,6 +24,9 @@ export const QueuedPrompts = ({
   canQueue,
 }: {
   queued: QueuedPrompt[];
+  /** A stop holds the queue: nothing starts until Resume queue or the next Send. */
+  isPaused?: boolean;
+  onResume?: () => void;
   onEdit: (id: string) => void;
   editingId?: string | null;
   onCancelEdit?: () => void;
@@ -34,7 +39,8 @@ export const QueuedPrompts = ({
   const { t } = useTranslation();
   // One hint line under the composer's queue: when the queue starts, and how to stop the answer.
   const hint = [
-    queued.length > 0 && t('agent.queue.startsAfter'),
+    queued.length > 0 &&
+      t(isPaused ? 'agent.queue.pausedHint' : 'agent.queue.startsAfter'),
     isWorking && canQueue && t('agent.queue.escHint'),
   ]
     .filter(Boolean)
@@ -47,6 +53,22 @@ export const QueuedPrompts = ({
   if (queued.length === 0) return hintLine || null;
   return (
     <Box display='flex' flexDirection='column' gap={4}>
+      {isPaused && (
+        <Box
+          display='flex'
+          alignItems='center'
+          justifyContent='space-between'
+          gap={8}
+          paddingInlineStart={8}
+        >
+          <Box fontScale='p2b' color='default'>
+            {t('agent.queue.paused')}
+          </Box>
+          <Button size='small' variant='secondary' onClick={onResume}>
+            {t('agent.queue.resume')}
+          </Button>
+        </Box>
+      )}
       <Box
         role='list'
         display='flex'

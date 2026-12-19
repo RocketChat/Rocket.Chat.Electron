@@ -13,7 +13,8 @@ const NONE: QueuedPrompt[] = [];
  * The prompts that the user sends during an answer, by conversation. When an answer ends,
  * the first prompt of its conversation starts. A prompt that fails to start goes back first
  * in the queue, and the next answer that ends tries it again. A prompt that the user edits in
- * the composer keeps its place and does not start until the edit ends.
+ * the composer keeps its place and does not start until the edit ends. A stop pauses the queue
+ * of its conversation: nothing starts until the user resumes it or sends again.
  */
 export const useQueuedPrompts = (
   selectedId: string | null,
@@ -25,6 +26,7 @@ export const useQueuedPrompts = (
   const activity = useSelector(({ agentActivity }: RootState) => agentActivity);
   const [queued, setQueued] = useState<Record<string, QueuedPrompt[]>>({});
   const [editing, setEditing] = useState<string | null>(null);
+  const [paused, setPaused] = useState<Record<string, true>>({});
   // The composer edits a prompt of the open conversation only.
   useEffect(() => setEditing(null), [selectedId]);
 
@@ -51,6 +53,15 @@ export const useQueuedPrompts = (
     onError(conversationId, failure);
   });
 
+  const setPausedIn = (conversationId: string, isPaused: boolean) =>
+    setPaused(({ [conversationId]: _was, ...rest }) =>
+      isPaused ? { ...rest, [conversationId]: true } : rest
+    );
+
+  const onAnswerEnd = useStableCallback((conversationId: string) => {
+    if (!paused[conversationId]) void start(conversationId);
+  });
+
   // An answer ends when its conversation leaves the working and waiting states.
   const answeringIds = Object.entries(activity)
     .filter(([, { state }]) => state === 'working' || state === 'waiting')
@@ -62,15 +73,32 @@ export const useQueuedPrompts = (
     const answering = answeringIds.split(',').filter(Boolean);
     const before = wasAnswering.current;
     wasAnswering.current = answering;
-    before
-      ?.filter((id) => !answering.includes(id))
-      .forEach((id) => void start(id));
-  }, [answeringIds, start]);
+    before?.filter((id) => !answering.includes(id)).forEach(onAnswerEnd);
+  }, [answeringIds, onAnswerEnd]);
+  const isAnswering = (conversationId: string) =>
+    answeringIds.split(',').includes(conversationId);
+  const shown = (selectedId && queued[selectedId]) || NONE;
 
   return {
     /** Whether Send during an answer queues the prompt in the open conversation. */
     canQueue: isOn && !!selectedId,
-    shown: (selectedId && queued[selectedId]) || NONE,
+    shown,
+    /** Whether a stop holds the queue of the open conversation. */
+    isPaused: !!selectedId && !!paused[selectedId] && shown.length > 0,
+    /** Holds the queue of the open conversation; call it before the answer stops. */
+    pause: () => {
+      if (isOn && selectedId && shown.length > 0) setPausedIn(selectedId, true);
+    },
+    /** Ends the pause and starts nothing; the queue goes on when the next answer ends. */
+    unpause: () => {
+      if (selectedId) setPausedIn(selectedId, false);
+    },
+    /** Ends the pause; the first queued prompt starts now when no answer runs. */
+    resume: () => {
+      if (!selectedId) return;
+      setPausedIn(selectedId, false);
+      if (!isAnswering(selectedId)) void start(selectedId);
+    },
     add: (input: AgentPromptInput) => {
       if (selectedId) {
         change(selectedId, (items) => [
@@ -82,6 +110,10 @@ export const useQueuedPrompts = (
     remove: (id: string) => {
       if (selectedId) {
         change(selectedId, (items) => items.filter((item) => item.id !== id));
+        // An empty queue has nothing to hold.
+        if (shown.every((item) => item.id === id)) {
+          setPausedIn(selectedId, false);
+        }
       }
       setEditing((current) => (current === id ? null : current));
     },
@@ -108,7 +140,9 @@ export const useQueuedPrompts = (
         return next;
       });
     },
-    drop: (conversationId: string) =>
-      setQueued(({ [conversationId]: _dropped, ...rest }) => rest),
+    drop: (conversationId: string) => {
+      setQueued(({ [conversationId]: _dropped, ...rest }) => rest);
+      setPausedIn(conversationId, false);
+    },
   };
 };

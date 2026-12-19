@@ -1007,6 +1007,7 @@ export const AgentView = ({
 
   const stop = () => {
     if (selectedId) {
+      queue.pause();
       invoke('agent/cancel', selectedId).catch((caught) =>
         setError(errorMessage(caught))
       );
@@ -1077,6 +1078,12 @@ export const AgentView = ({
       return;
     }
     const { editing } = queue;
+    // After a stop, Send puts the prompt last and the queue goes on from its first prompt.
+    if (queue.isPaused && !editing) {
+      queuePrompt();
+      queue.resume();
+      return;
+    }
     if (editing) {
       queue.setEditing(null);
       draftBeforeEdit.current = null;
@@ -1087,6 +1094,7 @@ export const AgentView = ({
       }
       queue.remove(editing);
     }
+    queue.unpause();
     if (isWorking && queue.canQueue) queuePrompt();
     else void send();
   };
@@ -1547,6 +1555,8 @@ export const AgentView = ({
                   disabled={hasCredentials !== true || isReadingMessages}
                   canQueue={queue.canQueue}
                   queued={queue.shown}
+                  queuePaused={queue.isPaused}
+                  onResumeQueue={queue.resume}
                   onEditQueued={editQueued}
                   editingQueued={queue.editing}
                   onCancelEditQueued={cancelEditQueued}

@@ -91,4 +91,35 @@ describe('useQueuedPrompts', () => {
     ]);
     expect(result.current.shown[0].id).toBe(a.id);
   });
+
+  it('forgets a pause once its queue is empty, so a later queue runs', async () => {
+    jest
+      .mocked(invoke)
+      .mockReset()
+      .mockResolvedValue({ ok: true } as never);
+    const store = createStore(rootReducer);
+    store.dispatch(activityOf('working'));
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <Provider store={store}>{children}</Provider>
+    );
+    const { result } = renderHook(() => useQueuedPrompts('C1', jest.fn()), {
+      wrapper,
+    });
+    act(() => result.current.add({ text: 'old' } as never));
+    act(() => result.current.pause());
+    expect(result.current.isPaused).toBe(true);
+    flushSync(() => store.dispatch(activityOf('unread')));
+    act(() => result.current.remove(result.current.shown[0].id));
+    expect(result.current.isPaused).toBe(false);
+
+    flushSync(() => store.dispatch(activityOf('working')));
+    act(() => result.current.add({ text: 'new' } as never));
+    flushSync(() => store.dispatch(activityOf('unread')));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(jest.mocked(invoke).mock.calls.map(([, , input]) => input)).toEqual([
+      { text: 'new' },
+    ]);
+  });
 });

@@ -15,7 +15,8 @@ import { Composer } from './Composer';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string) => key,
+    t: (key: string, options?: { position?: number; count?: number }) =>
+      options?.position ? `${key} ${options.position}/${options.count}` : key,
     i18n: { language: 'en', changeLanguage: jest.fn() },
   }),
   Trans: ({ children }: { children: React.ReactNode }) => children,
@@ -83,6 +84,7 @@ const renderComposer = (
     isWorking: false,
     canQueue: false,
     queued: [],
+    onEditQueued: jest.fn(),
     onRemoveQueued: jest.fn(),
     disabled: false,
     onSend: jest.fn(),
@@ -177,22 +179,66 @@ describe('Composer sending', () => {
     expect(off.props.onStop).toHaveBeenCalledTimes(1);
   });
 
-  it('lists the queued prompts, each with a remove button', () => {
+  const queuedPrompt = (id: string, text: string) => ({
+    id,
+    input: { text, links: [], images: [], mentions: [] },
+  });
+
+  it('lists the queued prompts in order, each with edit and remove', () => {
     const { props } = renderComposer('', jest.fn(), 'claude', {
       isWorking: true,
       canQueue: true,
       queued: [
-        {
-          id: 'q1',
-          input: { text: 'Next question', links: [], images: [], mentions: [] },
-        },
+        queuedPrompt('q1', 'Next question'),
+        queuedPrompt('q2', 'Then this'),
       ],
     });
     const list = screen.getByRole('list', { name: 'agent.queue.title' });
-    expect(list.textContent).toContain('agent.queue.label');
+    const [first, second] = screen.getAllByRole('listitem');
+    expect(first.textContent).toContain('agent.queue.position 1/2');
+    expect(second.textContent).toContain('agent.queue.position 2/2');
     expect(list.textContent).toContain('Next question');
-    fireEvent.click(screen.getByRole('button', { name: 'agent.queue.remove' }));
+    expect(screen.getByText(/agent.queue.startsAfter/)).toBeTruthy();
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'agent.queue.edit' })[1]
+    );
+    expect(props.onEditQueued).toHaveBeenCalledWith('q2');
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'agent.queue.remove' })[0]
+    );
     expect(props.onRemoveQueued).toHaveBeenCalledWith('q1');
+  });
+
+  it('expands a queued prompt to its full text on click', () => {
+    renderComposer('', jest.fn(), 'claude', {
+      isWorking: true,
+      canQueue: true,
+      queued: [queuedPrompt('q1', 'Line one\nLine two')],
+    });
+    const text = screen.getByRole('button', { name: /Line one/ });
+    expect(text.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(text);
+    expect(text.getAttribute('aria-expanded')).toBe('true');
+    expect(text.style.whiteSpace).toBe('pre-wrap');
+    fireEvent.keyDown(text, { key: 'Enter' });
+    expect(text.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('shows the Esc hint during an answer only when the queue is on', () => {
+    const view = renderComposer('', jest.fn(), 'claude', { isWorking: true });
+    expect(screen.queryByText(/agent.queue.escHint/)).toBeNull();
+    view.rerender({ canQueue: true });
+    expect(screen.getByText(/agent.queue.escHint/)).toBeTruthy();
+    view.rerender({ canQueue: true, isWorking: false });
+    expect(screen.queryByText(/agent.queue.escHint/)).toBeNull();
+  });
+
+  it('shows no queue controls when nothing is queued', () => {
+    renderComposer('', jest.fn(), 'claude', { isWorking: true });
+    expect(
+      screen.queryByRole('list', { name: 'agent.queue.title' })
+    ).toBeNull();
+    expect(screen.queryByText(/agent.queue.startsAfter/)).toBeNull();
   });
 });
 

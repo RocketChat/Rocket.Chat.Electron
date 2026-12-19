@@ -103,6 +103,8 @@ type ComposerProps = {
   /** Whether Send stays on during an answer and queues the prompt. */
   canQueue: boolean;
   queued: QueuedPrompt[];
+  /** Takes a queued prompt out of the queue and back into the composer. */
+  onEditQueued: (id: string) => void;
   onRemoveQueued: (id: string) => void;
   disabled: boolean;
   onSend: () => void;
@@ -149,6 +151,7 @@ export const Composer = ({
   isWorking,
   canQueue,
   queued,
+  onEditQueued,
   onRemoveQueued,
   disabled,
   onSend,
@@ -422,7 +425,13 @@ export const Composer = ({
           onHover={skills.setActive}
         />
       )}
-      <QueuedPrompts queued={queued} onRemove={onRemoveQueued} />
+      <QueuedPrompts
+        queued={queued}
+        onEdit={onEditQueued}
+        onRemove={onRemoveQueued}
+        isWorking={isWorking}
+        canQueue={canQueue}
+      />
       {/* The workspace's own composer: the text, the images, then a toolbar. */}
       <MessageComposer>
         <MessageComposerInput

@@ -70,6 +70,7 @@ jest.mock('./Composer', () => ({
     onTextChange,
     onSend,
     queued,
+    onEditQueued,
     messageTools,
     onMessageToolsChange,
   }: {
@@ -78,6 +79,7 @@ jest.mock('./Composer', () => ({
     onTextChange: (text: string) => void;
     onSend: () => void;
     queued: { id: string; input: { text: string } }[];
+    onEditQueued: (id: string) => void;
     messageTools: { draft: boolean; send: boolean; actions: string[] };
     onMessageToolsChange: (tools: unknown) => void;
   }) => (
@@ -90,7 +92,10 @@ jest.mock('./Composer', () => ({
       />
       <button onClick={onSend}>send</button>
       {queued.map(({ id, input }) => (
-        <span key={id}>queued {input.text}</span>
+        <span key={id}>
+          queued {input.text}
+          <button onClick={() => onEditQueued(id)}>edit {input.text}</button>
+        </span>
       ))}
       <button
         onClick={() =>
@@ -542,6 +547,26 @@ describe('AgentView send while the agent works', () => {
       expect.objectContaining({ text: 'next question' })
     );
     expect(screen.queryByText('queued next question')).toBeNull();
+  });
+
+  it('puts a queued prompt back in the composer on Edit, out of the queue', async () => {
+    const store = await openWorkingConversation();
+    await type('first');
+    await click('send');
+    await type('second');
+    await click('send');
+    await click('edit second');
+    expect(screen.getByLabelText<HTMLTextAreaElement>('draft').value).toBe(
+      'second'
+    );
+    expect(screen.queryByText('queued second')).toBeNull();
+    expect(screen.getByText('queued first')).toBeTruthy();
+
+    await working(store, false);
+    expect(callsOf('agent/prompt')).toHaveLength(1);
+    expect(callsOf('agent/prompt')[0][2]).toEqual(
+      expect.objectContaining({ text: 'first' })
+    );
   });
 
   it('sends at once, as before, when the switch is off', async () => {

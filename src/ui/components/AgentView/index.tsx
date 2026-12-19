@@ -877,6 +877,16 @@ export const AgentView = ({
       .catch((caught) => setError(errorMessage(caught)));
   });
 
+  // Like Edit on a sent prompt, the queued prompt replaces what the composer holds.
+  const editQueued = (id: string) => {
+    const item = queue.shown.find((queued) => queued.id === id);
+    if (!item) return;
+    queue.remove(id);
+    const { text, links, images, mentions } = item.input;
+    updateDraft({ text, links, images, mentions, quote: null });
+    inputRef.current?.focus();
+  };
+
   const queuePrompt = () => {
     queue.add(composedInput());
     updateDraft(EMPTY_DRAFT);
@@ -1397,6 +1407,7 @@ export const AgentView = ({
                   disabled={hasCredentials !== true || isReadingMessages}
                   canQueue={queue.canQueue}
                   queued={queue.shown}
+                  onEditQueued={editQueued}
                   onRemoveQueued={queue.remove}
                   onSend={sendOrQueue}
                   onStop={stop}

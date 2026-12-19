@@ -1328,7 +1328,10 @@
     },
     "queue": {
       "title": "Prompts na fila",
-      "label": "Na fila",
+      "position": "Na fila {{position}} de {{count}}",
+      "edit": "Editar (volta para a caixa de texto)",
+      "startsAfter": "O primeiro começa quando a resposta terminar",
+      "escHint": "Esc para a resposta",
       "remove": "Remover da fila",
       "add": "Enviar quando o agente terminar"
     },

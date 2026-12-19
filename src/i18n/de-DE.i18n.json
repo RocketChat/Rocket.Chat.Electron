@@ -1699,7 +1699,10 @@
     },
     "queue": {
       "title": "Prompts in der Warteschlange",
-      "label": "In Warteschlange",
+      "position": "In Warteschlange {{position}} von {{count}}",
+      "edit": "Bearbeiten (zurück in die Eingabe)",
+      "startsAfter": "Der erste startet, wenn die Antwort endet",
+      "escHint": "Esc stoppt die Antwort",
       "remove": "Aus der Warteschlange entfernen",
       "add": "Senden, wenn der Agent fertig ist"
     },

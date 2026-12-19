@@ -1689,7 +1689,10 @@
     },
     "queue": {
       "title": "Queued prompts",
-      "label": "Queued",
+      "position": "Queued {{position}} of {{count}}",
+      "edit": "Edit (back to the composer)",
+      "startsAfter": "The first starts when the answer ends",
+      "escHint": "Esc stops the answer",
       "remove": "Remove from the queue",
       "add": "Send when the agent is done"
     },

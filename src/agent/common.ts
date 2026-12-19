@@ -717,3 +717,17 @@ export type AgentImageResolution =
     }
   | { kind: 'ask'; url: string; seen: boolean }
   | { kind: 'failed'; url: string; reason: string };
+
+const PREVIEW_LENGTH = 160;
+
+/** The start of an answer as a list shows it: one line, without its Markdown marks. */
+export const previewOf = (text: string) =>
+  text
+    .replace(/^\s*```.*$/gm, '')
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^\s*(?:#{1,6}|>|[-*+]|\d+\.)\s+/gm, '')
+    // An underscore inside a word is part of a name, such as a room's.
+    .replace(/[*`]+|~~|(?<!\w)_+|_+(?!\w)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, PREVIEW_LENGTH);

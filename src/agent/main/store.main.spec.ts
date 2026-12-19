@@ -10,7 +10,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import { openAgentStore, previewOf } from './store';
+import { previewOf } from '../common';
+import { openAgentStore } from './store';
 
 describe('openAgentStore', () => {
   let clock = 1000;

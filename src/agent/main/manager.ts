@@ -39,6 +39,7 @@ import {
   DEFAULT_AGENT_SETTINGS,
   MAX_ABOUT_USER_LENGTH,
   PROVIDER_RUNTIME_MODES,
+  previewOf,
   TYPED_ANSWER,
 } from '../common';
 import {
@@ -88,7 +89,6 @@ import {
 } from './messages';
 import { AGENT_COMMAND_NAME } from './skills';
 import type { AgentStore } from './store';
-import { previewOf } from './store';
 import type { PromptInput, SessionUpdate } from './transcript';
 import {
   buildPrompt,

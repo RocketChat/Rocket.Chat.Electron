@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 
 import { openDatabase } from '../../utils/openDatabase';
-import { AGENT_ACTION_GROUPS } from '../common';
+import { AGENT_ACTION_GROUPS, previewOf } from '../common';
 import type {
   AgentActionGroup,
   AgentMessageTools,
@@ -152,20 +152,6 @@ const SELECT_CONVERSATIONS = `SELECT c.*, (
   SELECT substr(e.text, 1, 600) FROM entries e
   WHERE e.conversation_id = c.id AND e.kind = 'agent' AND trim(e.text) <> '' ORDER BY e.id DESC LIMIT 1
 ) AS preview FROM conversations c`;
-
-const PREVIEW_LENGTH = 160;
-
-/** The start of an answer as a list shows it: one line, without its Markdown marks. */
-export const previewOf = (text: string) =>
-  text
-    .replace(/^\s*```.*$/gm, '')
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/^\s*(?:#{1,6}|>|[-*+]|\d+\.)\s+/gm, '')
-    // An underscore inside a word is part of a name, such as a room's.
-    .replace(/[*`]+|~~|(?<!\w)_+|_+(?!\w)/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, PREVIEW_LENGTH);
 
 // Only known groups count, so a group that a later version removes is dropped.
 const actionsOf = (value: string): AgentActionGroup[] =>

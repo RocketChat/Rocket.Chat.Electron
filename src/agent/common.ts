@@ -98,6 +98,26 @@ export type AgentScheduledTask = {
   since: number;
   /** A check-in: the agent reads the unread mentions, and the user hears only of an urgent answer. */
   onlyUrgent?: boolean;
+  /** Runs again every this many hours after `time`, until midnight; absent means once a day. */
+  everyHours?: number;
+};
+
+/** The repeats that the add form offers, in hours. */
+export const TASK_REPEAT_HOURS = [1, 2, 4, 8];
+
+/** The start times of a task on the date of `day`: its time, then every `everyHours` hours until midnight. */
+export const taskSlots = (
+  { time, everyHours }: Pick<AgentScheduledTask, 'time' | 'everyHours'>,
+  day: Date
+) => {
+  const [hours, minutes] = time.split(':').map(Number);
+  if (!Number.isInteger(hours) || !Number.isInteger(minutes)) return [];
+  const step = everyHours && everyHours > 0 ? everyHours : 24;
+  const slots: Date[] = [];
+  for (let hour = hours; hour < 24; hour += step) {
+    slots.push(new Date(new Date(day).setHours(hour, minutes, 0, 0)));
+  }
+  return slots;
 };
 
 /** The last conversation that a scheduled task started, and how its answer ended. */

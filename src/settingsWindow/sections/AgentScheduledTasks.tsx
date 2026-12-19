@@ -3,6 +3,7 @@ import {
   Button,
   CheckBox,
   InputBox,
+  Select,
   TextInput,
 } from '@rocket.chat/fuselage';
 import type { ChangeEvent } from 'react';
@@ -13,6 +14,7 @@ import type {
   AgentScheduledTask,
   AgentScheduledTaskRun,
 } from '../../agent/common';
+import { TASK_REPEAT_HOURS, taskSlots } from '../../agent/common';
 import { invoke } from '../../ipc/renderer';
 
 const key = 'settings.options.agentScheduledTasks';
@@ -28,23 +30,21 @@ const dayName = (day: number, language: string) =>
   );
 
 /**
- * When a task starts next, by the same rule as the main process: on one of its days, at its
- * time, after the moment it was added or resumed. None while it is paused.
+ * When a task starts next, by the same rule as the main process: on one of its days, at one of
+ * its start times, after the moment it was added or resumed. None while it is paused.
  */
-export const nextRun = (
-  { days, time, paused, since }: AgentScheduledTask,
-  now: Date
-) => {
-  const [hours, minutes] = time.split(':').map(Number);
-  if (paused || !Number.isInteger(hours) || !Number.isInteger(minutes))
-    return undefined;
+export const nextRun = (task: AgentScheduledTask, now: Date) => {
+  if (task.paused) return undefined;
   // shortcut: a time that passed today while the app was closed starts at the next check, not on the date shown.
   for (let offset = 0; offset <= 7; offset++) {
-    const start = new Date(now);
-    start.setDate(now.getDate() + offset);
-    start.setHours(hours, minutes, 0, 0);
-    if (days.includes(start.getDay()) && start > now && start.getTime() > since)
-      return start;
+    const day = new Date(now);
+    day.setDate(now.getDate() + offset);
+    const start = task.days.includes(day.getDay())
+      ? taskSlots(task, day).find(
+          (slot) => slot > now && slot.getTime() > task.since
+        )
+      : undefined;
+    if (start) return start;
   }
   return undefined;
 };
@@ -73,6 +73,7 @@ export const AgentScheduledTasks = ({
   const [time, setTime] = useState('09:00');
   const [days, setDays] = useState(WEEKDAYS);
   const [onlyUrgent, setOnlyUrgent] = useState(false);
+  const [everyHours, setEveryHours] = useState(0);
   const [runs, setRuns] = useState<Record<string, AgentScheduledTaskRun>>({});
   const [shownId, setShownId] = useState<string | null>(null);
   // The form stays closed so that the list reads first.
@@ -149,16 +150,28 @@ export const AgentScheduledTasks = ({
             <Box fontScale='c1' color='hint' withTruncatedText>
               {task.paused
                 ? t(`${key}.paused`)
-                : t(`${key}.when`, {
+                : t(task.everyHours ? `${key}.whenEvery` : `${key}.when`, {
                     days: dayList(task.days),
                     time: task.time,
+                    count: task.everyHours,
                   })}
             </Box>
-            {task.onlyUrgent && (
-              <Box fontScale='c1' color='hint' withTruncatedText>
-                {t(`${key}.checkIn`)}
-              </Box>
-            )}
+            <Box
+              is='label'
+              display='flex'
+              alignItems='center'
+              gap={4}
+              fontScale='c1'
+              color='hint'
+            >
+              <CheckBox
+                checked={!!task.onlyUrgent}
+                onChange={() =>
+                  update(task.id, { onlyUrgent: !task.onlyUrgent || undefined })
+                }
+              />
+              {t(`${key}.checkIn`)}
+            </Box>
             {nextRunAt(task) && (
               <Box fontScale='c1' color='hint' withTruncatedText>
                 {t(`${key}.next`, { when: nextRunAt(task) })}
@@ -292,6 +305,20 @@ export const AgentScheduledTasks = ({
                 }: ChangeEvent<HTMLInputElement>) => setTime(value)}
               />
             </Box>
+            <Box width={160} flexShrink={0}>
+              <Select
+                aria-label={t(`${key}.repeat`)}
+                options={[
+                  ['0', t(`${key}.onceADay`)],
+                  ...TASK_REPEAT_HOURS.map((hours): [string, string] => [
+                    String(hours),
+                    t(`${key}.everyHours`, { count: hours }),
+                  ]),
+                ]}
+                value={String(everyHours)}
+                onChange={(value) => setEveryHours(Number(value))}
+              />
+            </Box>
             {WEEK.map((day) => (
               <Box
                 key={day}
@@ -328,10 +355,12 @@ export const AgentScheduledTasks = ({
                     time,
                     since: Date.now(),
                     ...(onlyUrgent && { onlyUrgent }),
+                    ...(everyHours > 0 && { everyHours }),
                   },
                 ]);
                 setPrompt('');
                 setOnlyUrgent(false);
+                setEveryHours(0);
                 setFormOpen(false);
               }}
             >
@@ -343,6 +372,7 @@ export const AgentScheduledTasks = ({
               onClick={() => {
                 setPrompt('');
                 setOnlyUrgent(false);
+                setEveryHours(0);
                 setFormOpen(false);
               }}
             >

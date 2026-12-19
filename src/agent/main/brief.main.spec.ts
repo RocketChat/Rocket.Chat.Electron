@@ -122,6 +122,52 @@ describe('dueTasks', () => {
   ])('%s', (_, now, lastRun, changes, settings, ids) => {
     expect(due(now, lastRun, changes, settings)).toEqual(ids);
   });
+
+  describe('every N hours', () => {
+    const every2 = { time: '09:00', everyHours: 2 };
+
+    it.each([
+      [
+        'at its next start after a run',
+        at(14, '11:30'),
+        at(14, '09:00'),
+        ['t1'],
+      ],
+      ['not twice at one start', at(14, '11:30'), at(14, '11:05'), []],
+      ['once for the starts missed while closed', at(14, '18:00'), 0, ['t1']],
+      [
+        'not after the start that ran late',
+        at(14, '18:30'),
+        at(14, '18:00'),
+        [],
+      ],
+      ['not before its first start', at(14, '08:59'), at(11, '23:00'), []],
+      ['not on a day it does not run', at(15, '11:00'), 0, []],
+    ])('%s', (_, now, lastRun, ids) => {
+      expect(due(now, Number(lastRun), every2)).toEqual(ids);
+    });
+
+    it('holds a start inside quiet hours and runs it once when they end', () => {
+      const quiet = {
+        unattendedLimits: true,
+        quietHours: { enabled: true, start: '10:30', end: '11:30' },
+      };
+      const settings = {
+        ...DEFAULT_AGENT_SETTINGS,
+        ...quiet,
+        scheduledTaskList: [{ ...task, ...every2, everyHours: 1 }],
+      };
+
+      expect(unattendedHold(settings, at(14, '11:00'))).toBe('quiet');
+      expect(unattendedHold(settings, at(14, '11:31'))).toBeUndefined();
+      expect(
+        dueTasks(settings, { t1: at(14, '10:00').getTime() }, at(14, '11:31'))
+      ).toHaveLength(1);
+      expect(
+        dueTasks(settings, { t1: at(14, '11:31').getTime() }, at(14, '11:45'))
+      ).toHaveLength(0);
+    });
+  });
 });
 
 describe('briefProvider', () => {

@@ -770,7 +770,13 @@
         "schedule": "Schedule a task",
         "cancel": "Cancel",
         "onlyUrgent": "Check-in: read my unread mentions and notify me only when something is urgent",
-        "checkIn": "Check-in: notifies only when something is urgent"
+        "checkIn": "Check-in: notifies only when something is urgent",
+        "repeat": "Repeat",
+        "onceADay": "Once a day",
+        "everyHours_one": "Every hour",
+        "everyHours_other": "Every {{count}} hours",
+        "whenEvery_one": "{{days}}, every hour from {{time}}",
+        "whenEvery_other": "{{days}}, every {{count}} hours from {{time}}"
       },
       "agentKeepAwake": {
         "title": "Keep the computer awake",

@@ -1,3 +1,5 @@
+import userEvent from '@testing-library/user-event';
+
 import type { AgentScheduledTask } from '../../agent/common';
 import { invoke } from '../../ipc/renderer';
 import { fireEvent, render, screen } from '../../ui/test-utils';
@@ -56,6 +58,19 @@ describe('nextRun', () => {
   it('gives the same weekday next week for a one-day task', () => {
     expect(nextRun(task({ days: [5] }), FRIDAY)).toEqual(
       new Date(2026, 11, 25, 9, 0)
+    );
+  });
+
+  it('gives the next start today for a task that repeats every 2 hours', () => {
+    expect(nextRun(task({ everyHours: 2 }), FRIDAY)).toEqual(
+      new Date(2026, 11, 18, 11, 0)
+    );
+  });
+
+  it('gives the first start of the next day after the last start of today', () => {
+    const lateFriday = new Date(2026, 11, 18, 17, 30);
+    expect(nextRun(task({ everyHours: 8 }), lateFriday)).toEqual(
+      new Date(2026, 11, 21, 9, 0)
     );
   });
 
@@ -239,6 +254,72 @@ describe('AgentScheduledTasks', () => {
 
     expect(addWith(true)).toMatchObject({ onlyUrgent: true });
     expect(addWith(false)).not.toHaveProperty('onlyUrgent');
+  });
+
+  it('adds a task that repeats every 2 hours, and a daily task by default', async () => {
+    const onChange = jest.fn();
+    const user = userEvent.setup();
+    render(<AgentScheduledTasks tasks={[]} onChange={onChange} />);
+    const addWith = async (hours?: number) => {
+      fireEvent.click(button('schedule'));
+      fireEvent.change(prompt()!, { target: { value: '/brief' } });
+      if (hours) {
+        await user.click(
+          screen.getByRole('combobox', {
+            name: 'settings.options.agentScheduledTasks.repeat',
+          })
+        );
+        // In the test DOM the options take a plain click, not a pointer press.
+        fireEvent.click(
+          (await screen.findAllByRole('option')).find((option) =>
+            option.textContent?.includes(`"count":${hours}}`)
+          )!
+        );
+      }
+      fireEvent.click(button('add'));
+      return onChange.mock.lastCall[0][0];
+    };
+
+    expect(await addWith(2)).toMatchObject({ everyHours: 2 });
+    expect(await addWith()).not.toHaveProperty('everyHours');
+  });
+
+  it('shows the repeat of a task in its schedule line', () => {
+    render(
+      <AgentScheduledTasks
+        tasks={[task({ everyHours: 2 })]}
+        onChange={jest.fn()}
+      />
+    );
+
+    expect(
+      screen.getByText(/agentScheduledTasks\.whenEvery .*"count":2/)
+    ).toBeTruthy();
+  });
+
+  it('turns the check-in on and off on a task in the list', () => {
+    const onChange = jest.fn();
+    const { rerender } = render(
+      <AgentScheduledTasks tasks={[task({})]} onChange={onChange} />
+    );
+    const box = () =>
+      screen.getByLabelText('settings.options.agentScheduledTasks.checkIn');
+
+    expect(box()).not.toBeChecked();
+    fireEvent.click(box());
+    expect(onChange).toHaveBeenLastCalledWith([
+      expect.objectContaining({ id: 'a', onlyUrgent: true }),
+    ]);
+
+    rerender(
+      <AgentScheduledTasks
+        tasks={[task({ onlyUrgent: true })]}
+        onChange={onChange}
+      />
+    );
+    expect(box()).toBeChecked();
+    fireEvent.click(box());
+    expect(onChange.mock.lastCall[0][0].onlyUrgent).toBeFalsy();
   });
 
   it('marks a check-in and shows that its last run found nothing urgent', async () => {

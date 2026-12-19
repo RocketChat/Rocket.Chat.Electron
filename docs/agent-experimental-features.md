@@ -272,8 +272,11 @@ commit, the checks that prove it, and the known limits.
   (Running, Answered or Failed). The row has Run now, Pause (Resume) and
   Delete, Open conversation when the task ran, and Show instructions when the
   prompt is longer than its name. Below the list, "Schedule a task" opens a
-  form that adds a task: the prompt, the time and the days (Monday to Friday
-  at first). The form closes on Cancel or after Add. At its time, the
+  form that adds a task: the prompt, the time, the repeat and the days
+  (Monday to Friday at first). The repeat is "Once a day" (the default) or
+  every 1, 2, 4 or 8 hours (`everyHours` on the task). A repeating task starts
+  at its time and again after each period until midnight, and its row shows
+  "every N hours from HH:MM". The form closes on Cancel or after Add. At its time, the
   app opens a new conversation that runs the task with nobody watching, and
   the turn notification shows when the answer ends. A conversation that a task
   started shows a clock mark in the list and in its header. With the switch
@@ -286,15 +289,21 @@ commit, the checks that prove it, and the known limits.
   check-in found something urgent"). Any other answer gives no notification
   and a line in the log, and the last run shows "Nothing urgent, no
   notification" ("Urgent, you were notified" for an urgent one). A failure
-  still notifies. Its row shows "Check-in: notifies only when something is
-  urgent". With the box off, the task notifies each answer, as before.
+  still notifies. Each row has the box "Check-in: notifies only when
+  something is urgent", so a task becomes a check-in or stops being one
+  without a new task. With the box off, the task notifies each answer, as
+  before.
 - **How to try it**: add a task with a short prompt and a time one or two
   minutes ahead, on today. Wait for the conversation, or click Run now. For a
-  check-in, tick its box and click Run now.
+  check-in, tick its box and click Run now. For a repeat, choose "Every hour"
+  with a time a minute ahead, and read the next run after the first one.
 - **Commits**: `feat(agent): run the user's scheduled tasks at their time`.
 - **Checks**: `src/agent/main/brief.main.spec.ts` (`dueTasks`): a task is
   due once a day, on its days, at its time or later; not while it is paused,
   not on the day it was added after its time, and never with the switch off.
+  A task every N hours is due once at each start; the starts missed while
+  the app was closed run once; a start inside the quiet hours waits and runs
+  once when they end.
   `src/agent/main/index.main.spec.ts` ("scheduled tasks"): Run now opens a
   conversation that runs the task unattended; with fake timers, the minute
   check starts a due task once, skips a paused one and keeps when it ran, and
@@ -311,8 +320,10 @@ commit, the checks that prove it, and the known limits.
   an unattended (read-only) turn, an urgent answer notifies, a non-urgent
   answer is silent with a log line and the run result `quiet`, and a task
   with the box off or the switch off notifies as before.
-  `AgentScheduledTasks.spec.tsx`: the box adds `onlyUrgent`, and the row
-  shows the check-in line and the quiet result.
+  `AgentScheduledTasks.spec.tsx`: the box adds `onlyUrgent`, the row box
+  turns it on and off, the row shows the quiet result, the repeat adds
+  `everyHours` and shows in the schedule line, and `nextRun` gives the next
+  start of a repeating task.
 - **Known limits**:
   - A task runs with the agent and the workspace of the morning brief: the
     default agent when it asks before it acts, and the first connected
@@ -320,10 +331,10 @@ commit, the checks that prove it, and the known limits.
   - Its agent only reads. What it proposes waits on a card for the user.
   - A task does not run while the computer sleeps or the app is closed. It
     runs at the next check that same day when the app opens later.
-  - A task cannot be edited; delete it and add it again. This includes its
-    check-in box.
-  - A check-in runs on the days and at the time of a task, once a day. It
-    does not run every N hours.
+  - Only the check-in box of a task can be changed. For a new prompt, time,
+    repeat or days, delete the task and add it again.
+  - A repeating task stops at midnight and starts again at its time on its
+    next day. Starts that the app missed run once, not once for each.
   - The agent decides what is urgent. An answer without the last line counts
     as not urgent, so a check-in fails toward silence.
 

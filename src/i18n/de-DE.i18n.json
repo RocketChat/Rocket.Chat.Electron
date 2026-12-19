@@ -778,7 +778,13 @@
         "schedule": "Aufgabe planen",
         "cancel": "Abbrechen",
         "onlyUrgent": "Check-in: meine ungelesenen Erwähnungen lesen und mich nur bei etwas Dringendem benachrichtigen",
-        "checkIn": "Check-in: benachrichtigt nur bei etwas Dringendem"
+        "checkIn": "Check-in: benachrichtigt nur bei etwas Dringendem",
+        "repeat": "Wiederholen",
+        "onceADay": "Einmal am Tag",
+        "everyHours_one": "Jede Stunde",
+        "everyHours_other": "Alle {{count}} Stunden",
+        "whenEvery_one": "{{days}}, jede Stunde ab {{time}}",
+        "whenEvery_other": "{{days}}, alle {{count}} Stunden ab {{time}}"
       },
       "agentKeepAwake": {
         "title": "Computer wach halten",

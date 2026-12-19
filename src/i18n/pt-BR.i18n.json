@@ -1411,7 +1411,8 @@
       "moveDown": "Mover para baixo",
       "editing": "Editando na caixa de texto",
       "cancelEdit": "Cancelar",
-      "sendNow": "Enviar agora"
+      "sendNow": "Enviar agora",
+      "stopAndSendNow": "Parar e enviar agora"
     },
     "question": {
       "skip": "Pular",

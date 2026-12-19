@@ -57,11 +57,38 @@ describe('QueuedPrompts', () => {
       />
     );
     const buttons = screen.getAllByRole('button', {
-      name: 'agent.queue.sendNow',
+      name: 'agent.queue.stopAndSendNow',
     });
     expect(buttons).toHaveLength(1);
     fireEvent.click(buttons[0]);
     expect(onSendNow).toHaveBeenCalledWith('q2');
+  });
+
+  it('says Send now stops the running answer, and uses a glyph that differs from composer Send', () => {
+    const list = (isWorking: boolean) => (
+      <QueuedPrompts
+        queued={queued}
+        onEdit={jest.fn()}
+        onRemove={jest.fn()}
+        onSendNow={jest.fn()}
+        isWorking={isWorking}
+        canQueue
+      />
+    );
+    const { rerender } = render(list(true));
+    const working = screen.getByRole('button', {
+      name: 'agent.queue.stopAndSendNow',
+    });
+    expect(working.getAttribute('title')).toBe('agent.queue.stopAndSendNow');
+    expect(working.innerHTML).not.toContain('\u2329');
+    expect(working.innerHTML).toContain('\ue107');
+    expect(
+      screen.queryByRole('button', { name: 'agent.queue.sendNow' })
+    ).toBeNull();
+    rerender(list(false));
+    const idle = screen.getByRole('button', { name: 'agent.queue.sendNow' });
+    expect(idle.getAttribute('title')).toBe('agent.queue.sendNow');
+    expect(idle.innerHTML).toContain('\ue107');
   });
 
   it('hides the place, move and Send now until hover or focus, and keeps them in the Tab order', () => {
@@ -86,7 +113,7 @@ describe('QueuedPrompts', () => {
     for (const name of [
       'agent.queue.moveUp',
       'agent.queue.moveDown',
-      'agent.queue.sendNow',
+      'agent.queue.stopAndSendNow',
     ]) {
       const button = byName(name);
       const group = button.closest<HTMLElement>('[data-queue-hover]');
@@ -101,7 +128,7 @@ describe('QueuedPrompts', () => {
     expect(getComputedStyle(place()).clipPath).toBe('inset(50%)');
     fireEvent.click(row.querySelector('[aria-expanded]')!);
     expect(place().hasAttribute('data-queue-hover')).toBe(false);
-    byName('agent.queue.sendNow').focus();
+    byName('agent.queue.stopAndSendNow').focus();
     expect(
       getComputedStyle(row.querySelector<HTMLElement>('[data-queue-hover]')!)
         .clipPath

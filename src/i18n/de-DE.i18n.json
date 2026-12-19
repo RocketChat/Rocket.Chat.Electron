@@ -1782,7 +1782,8 @@
       "moveDown": "Nach unten",
       "editing": "Wird in der Eingabe bearbeitet",
       "cancelEdit": "Abbrechen",
-      "sendNow": "Jetzt senden"
+      "sendNow": "Jetzt senden",
+      "stopAndSendNow": "Stoppen und jetzt senden"
     },
     "question": {
       "skip": "Überspringen",

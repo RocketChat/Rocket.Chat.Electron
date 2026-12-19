@@ -47,6 +47,7 @@ export const QueuedRow = ({
   onMove,
   onRemove,
   onSendNow,
+  isWorking,
 }: {
   item: QueuedPrompt;
   position: number;
@@ -57,8 +58,13 @@ export const QueuedRow = ({
   onMove?: (id: string, by: -1 | 1) => void;
   onRemove: (id: string) => void;
   onSendNow?: (id: string) => void;
+  /** During an answer, Send now stops it first, and its label says so. */
+  isWorking: boolean;
 }) => {
   const { t } = useTranslation();
+  const sendNowLabel = t(
+    isWorking ? 'agent.queue.stopAndSendNow' : 'agent.queue.sendNow'
+  );
   const [isExpanded, setExpanded] = useState(false);
   const [textRef, isCut] = useIsCut();
   const toggle = () => setExpanded(!isExpanded);
@@ -147,9 +153,9 @@ export const QueuedRow = ({
           {onSendNow && (
             <IconButton
               size='tiny'
-              icon='send'
-              title={t('agent.queue.sendNow')}
-              aria-label={t('agent.queue.sendNow')}
+              icon='lightning'
+              title={sendNowLabel}
+              aria-label={sendNowLabel}
               onClick={() => onSendNow(id)}
             />
           )}

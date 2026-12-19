@@ -91,6 +91,7 @@ export const QueuedPrompts = ({
             onMove={onMove}
             onRemove={onRemove}
             onSendNow={onSendNow}
+            isWorking={isWorking}
           />
         ))}
       </Box>

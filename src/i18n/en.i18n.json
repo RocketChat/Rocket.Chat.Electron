@@ -1772,7 +1772,8 @@
       "moveDown": "Move down",
       "editing": "Editing in the composer",
       "cancelEdit": "Cancel",
-      "sendNow": "Send now"
+      "sendNow": "Send now",
+      "stopAndSendNow": "Stop and send now"
     },
     "question": {
       "skip": "Skip",

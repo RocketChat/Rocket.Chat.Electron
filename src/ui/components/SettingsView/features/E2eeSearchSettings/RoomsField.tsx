@@ -6,7 +6,7 @@ import {
   FieldDescription,
   FieldLabel,
   FieldRow,
-  Select,
+  SelectFiltered,
 } from '@rocket.chat/fuselage';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -128,7 +128,7 @@ export const RoomsField = ({
         <FieldRow>
           <Box display='flex' alignItems='center' minWidth={0}>
             <Box minWidth={0} marginInlineEnd={8}>
-              <Select
+              <SelectFiltered
                 id={addId}
                 aria-label={t(`${KEY}.rooms.add`)}
                 options={candidates}

@@ -1,16 +1,11 @@
-import {
-  Field,
-  FieldDescription,
-  FieldLabel,
-  FieldRow,
-  NumberInput,
-} from '@rocket.chat/fuselage';
+import { NumberInput } from '@rocket.chat/fuselage';
 import type { ChangeEvent } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { isInRange } from '../../../../../e2eeSearch/settings';
 import type { E2EESearchNumberSetting } from '../../../../../e2eeSearch/settings';
+import { SettingField } from '../SettingField';
 import { KEY } from './constants';
 import type { Update } from './constants';
 
@@ -22,12 +17,15 @@ export const PaceField = ({
   max,
   value,
   update,
+  className,
 }: {
   field: E2EESearchNumberSetting;
   min: number;
   max?: number;
   value: number;
   update: Update;
+  // FieldGroup spaces its fields through this class name.
+  className?: string;
 }) => {
   const { t } = useTranslation();
   const id = useId();
@@ -54,24 +52,23 @@ export const PaceField = ({
   };
 
   return (
-    <Field>
-      <FieldLabel htmlFor={id}>{t(`${KEY}.pace.${field}.title`)}</FieldLabel>
-      <FieldRow>
-        <NumberInput
-          id={id}
-          value={draft}
-          min={min}
-          max={max}
-          onChange={(event: ChangeEvent<HTMLInputElement>) => {
-            edited.current = true;
-            setDraft(event.currentTarget.value);
-          }}
-          onBlur={commit}
-        />
-      </FieldRow>
-      <FieldDescription>
-        {t(`${KEY}.pace.${field}.description`)}
-      </FieldDescription>
-    </Field>
+    <SettingField
+      htmlFor={id}
+      label={t(`${KEY}.pace.${field}.title`)}
+      description={t(`${KEY}.pace.${field}.description`)}
+      className={className}
+    >
+      <NumberInput
+        id={id}
+        value={draft}
+        min={min}
+        max={max}
+        onChange={(event: ChangeEvent<HTMLInputElement>) => {
+          edited.current = true;
+          setDraft(event.currentTarget.value);
+        }}
+        onBlur={commit}
+      />
+    </SettingField>
   );
 };

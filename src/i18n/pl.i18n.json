@@ -124,7 +124,7 @@
       "failed": "Nie udało się wczytać podglądu interfejsu."
     },
     "clearCache": {
-      "removeSearchData": "Wyłącz też lokalne wyszukiwanie zaszyfrowanych wiadomości w tej przestrzeni roboczej i usuń jego indeks"
+      "removeSearchData": "Wyłącz wyszukiwanie zaszyfrowanych wiadomości i usuń jego indeks"
     }
   },
   "documentViewer": {
@@ -174,18 +174,18 @@
         "current": "Aktualnie używana:"
       },
       "clearE2eeSearchIndex": {
-        "title": "Wyczyść lokalny indeks wyszukiwania",
-        "description": "Usuwa indeks wyszukiwania zaszyfrowanych wiadomości, który ta aplikacja przechowuje na tym komputerze, dla wszystkich przestrzeni roboczych. Aplikacja odbuduje go z serwera.",
+        "title": "Wyczyść indeks wyszukiwania",
+        "description": "Usuwa indeks wyszukiwania z tego urządzenia dla wszystkich przestrzeni roboczych. Każda przestrzeń robocza utworzy go ponownie z serwera.",
         "confirm": {
-          "title": "Wyczyścić lokalny indeks wyszukiwania?",
-          "message": "Spowoduje to usunięcie indeksu wyszukiwania zaszyfrowanych wiadomości z tego komputera dla wszystkich przestrzeni roboczych. Każda przestrzeń robocza utworzy go ponownie z serwera. Do tego czasu wyszukiwanie znajdzie mniej wiadomości.",
+          "title": "Wyczyść indeks wyszukiwania",
+          "message": "Spowoduje to usunięcie indeksu wyszukiwania z tego urządzenia dla wszystkich przestrzeni roboczych. Każda przestrzeń robocza utworzy go ponownie z serwera. Do tego czasu wyszukiwanie znajdzie mniej zaszyfrowanych wiadomości.",
           "confirm": "Wyczyść indeks",
           "cancel": "Anuluj"
         }
       },
       "e2eeSearchIndexStats": {
-        "title": "Lokalny indeks wyszukiwania",
-        "empty": "Na tym komputerze nie ma indeksu wyszukiwania zaszyfrowanych wiadomości.",
+        "title": "Indeks wyszukiwania na tym urządzeniu",
+        "empty": "Na tym urządzeniu nie ma indeksu wyszukiwania.",
         "removedServer": "Usunięta przestrzeń robocza",
         "countWhenOpen": "Liczba wiadomości pojawi się, gdy przestrzeń robocza otworzy indeks",
         "messages_one": "{{count}} wiadomość",
@@ -195,14 +195,14 @@
         "onDisk": "{{size, byteSize}} na dysku",
         "encrypted": "Zaszyfrowany na dysku",
         "limit": {
-          "native-module-unavailable": "Nie udało się uruchomić szybkiego indeksu w tym systemie. Wyszukiwanie działa, ale zapisy trwają dłużej."
+          "native-module-unavailable": "Szybki indeks jest niedostępny w tym systemie. Wyszukiwanie nadal działa, ale indeksowanie trwa dłużej."
         },
         "unavailable": {
-          "no-encryption": "Ten system nie może szyfrować plików dla aplikacji, więc wyszukiwanie lokalne jest wyłączone na tym komputerze. Aplikacja nie przechowuje indeksu wyszukiwania bez szyfrowania.",
-          "basic-text-backend": "Brak dostępnego systemowego łańcucha kluczy, więc wyszukiwanie lokalne jest wyłączone na tym komputerze. Zainstaluj gnome-keyring lub KWallet, odblokuj go, a następnie uruchom aplikację ponownie. Jeśli aplikacja nie rozpoznaje Twojego pulpitu, uruchom ją z opcją --password-store=gnome-libsecret.",
-          "keychain-timeout": "Systemowy łańcuch kluczy nie odpowiedział na czas, więc wyszukiwanie lokalne jest na razie wyłączone. Odblokuj łańcuch kluczy lub utwórz go, gdy system o to poprosi, a następnie wczytaj ponownie przestrzeń roboczą.",
-          "hard-coded-wrap": "Brak dostępnego systemowego łańcucha kluczy, więc wyszukiwanie lokalne jest wyłączone na tym komputerze. Zainstaluj gnome-keyring lub KWallet, odblokuj go, a następnie uruchom aplikację ponownie. Jeśli aplikacja nie rozpoznaje Twojego pulpitu, uruchom ją z opcją --password-store=gnome-libsecret.",
-          "snap": "Pakiet snap nie ma dostępu do systemowego łańcucha kluczy, więc wyszukiwanie lokalne jest wyłączone na tym komputerze. Uruchom sudo snap connect rocketchat-desktop:password-manager-service w terminalu, a następnie uruchom aplikację ponownie.",
+          "no-encryption": "Ten system nie może szyfrować plików dla aplikacji, więc wyszukiwanie zaszyfrowanych wiadomości jest wyłączone na tym urządzeniu. Aplikacja nie przechowuje indeksu wyszukiwania bez szyfrowania.",
+          "basic-text-backend": "Brak dostępnego systemowego łańcucha kluczy, więc wyszukiwanie zaszyfrowanych wiadomości jest wyłączone na tym urządzeniu. Zainstaluj gnome-keyring lub KWallet, odblokuj go, a następnie uruchom aplikację ponownie. Jeśli aplikacja nie rozpoznaje Twojego pulpitu, uruchom ją z opcją --password-store=gnome-libsecret.",
+          "keychain-timeout": "Systemowy łańcuch kluczy nie odpowiedział na czas, więc wyszukiwanie zaszyfrowanych wiadomości jest na razie wyłączone. Odblokuj łańcuch kluczy lub utwórz go, gdy system o to poprosi, a następnie wczytaj ponownie przestrzeń roboczą.",
+          "hard-coded-wrap": "Brak dostępnego systemowego łańcucha kluczy, więc wyszukiwanie zaszyfrowanych wiadomości jest wyłączone na tym urządzeniu. Zainstaluj gnome-keyring lub KWallet, odblokuj go, a następnie uruchom aplikację ponownie. Jeśli aplikacja nie rozpoznaje Twojego pulpitu, uruchom ją z opcją --password-store=gnome-libsecret.",
+          "snap": "Pakiet snap nie ma dostępu do systemowego łańcucha kluczy, więc wyszukiwanie zaszyfrowanych wiadomości jest wyłączone na tym urządzeniu. Uruchom sudo snap connect rocketchat-desktop:password-manager-service w terminalu, a następnie uruchom aplikację ponownie.",
           "user-limit": "Ta przestrzeń robocza ma już indeks wyszukiwania 4 użytkowników na tym komputerze, dlatego indeks innego użytkownika nie zostanie otwarty. Użyj opcji „Wyczyść lokalny indeks wyszukiwania”, aby zwolnić miejsce."
         }
       },
@@ -246,18 +246,19 @@
         }
       },
       "e2eeSearchSettings": {
-        "title": "Przeszukaj zaszyfrowane wiadomości",
-        "noServers": "Dodaj przestrzeń roboczą, aby skonfigurować wyszukiwanie jej zaszyfrowanych wiadomości.",
-        "signIn": "Otwórz tę przestrzeń roboczą i zaloguj się, aby skonfigurować wyszukiwanie jej zaszyfrowanych wiadomości.",
+        "title": "Wyszukiwanie zaszyfrowanych wiadomości",
+        "noServers": "Dodaj przestrzeń roboczą, aby skonfigurować wyszukiwanie zaszyfrowanych wiadomości.",
+        "signIn": "Otwórz tę przestrzeń roboczą i zaloguj się, aby skonfigurować wyszukiwanie zaszyfrowanych wiadomości.",
         "enabled": {
-          "title": "Indeksuj moje zaszyfrowane wiadomości na tym komputerze",
-          "description": "Funkcja eksperymentalna. Zachowuje na tym komputerze zaszyfrowany indeks odszyfrowanych wiadomości, dzięki czemu można tu przeszukiwać zaszyfrowane pokoje. Serwer nigdy nie otrzymuje indeksu ani tych ustawień. Wyłącz ją, aby od razu usunąć z tego komputera indeks tej przestrzeni roboczej."
+          "title": "Indeksuj zaszyfrowane wiadomości na tym komputerze",
+          "description": "Umożliwia wyszukiwanie zaszyfrowanych wiadomości w panelu Przeszukaj wiadomości w pokoju. Serwer nie otrzymuje indeksu ani tych ustawień. Wyłączenie od razu usuwa indeks tej przestrzeni roboczej z tego urządzenia."
         },
+        "experimental": "Funkcja eksperymentalna",
         "rooms": {
           "title": "Indeksowane pokoje",
-          "description": "Ten komputer indeksuje tylko zaszyfrowane pokoje z tej listy. Aby dodać pokój, użyj poniższego pola lub przycisku Indeksuj ten pokój w wyszukiwaniu pokoju.",
-          "empty": "Ten komputer nie indeksuje żadnych pokoi tej przestrzeni roboczej.",
-          "left": "Pokój, w którym nie jesteś już członkiem",
+          "description": "Indeksowane będą tylko pokoje z tej listy. Pokoje można też dodać w panelu Przeszukaj wiadomości w pokoju.",
+          "empty": "To urządzenie nie indeksuje żadnych pokoi tej przestrzeni roboczej.",
+          "left": "Nie jesteś już członkiem pokoju",
           "remove": "Usuń",
           "removeAll": "Usuń wszystkie pokoje",
           "add": "Indeksuj pokój",
@@ -265,7 +266,7 @@
           "openWorkspace": "Otwórz tę przestrzeń roboczą, aby wyświetlić listę jej zaszyfrowanych pokoi.",
           "status": {
             "done": "Wszystkie wiadomości są zindeksowane",
-            "since": "Zindeksowane od {{date}}. Starsze wiadomości są nadal indeksowane.",
+            "since": "Zindeksowane od {{date}}. Starsze wiadomości są indeksowane.",
             "limited": "Zindeksowane od {{date}}. Starsze wiadomości są poza limitem historii.",
             "waiting": "Oczekuje na indeksowanie",
             "unavailable": "Otwórz tę przestrzeń roboczą i odblokuj jej zaszyfrowane wiadomości, aby zobaczyć stan indeksowania każdego pokoju."
@@ -273,13 +274,13 @@
         },
         "pace": {
           "title": "Indeksowanie starych wiadomości",
-          "description": "Jak daleko wstecz i jak szybko ten komputer indeksuje stare wiadomości pokoi z listy. Szybsze wartości zwiększają obciążenie serwera.",
+          "description": "Jak daleko wstecz i jak szybko to urządzenie indeksuje stare wiadomości pokoi z listy. Szybsze wartości zwiększają obciążenie serwera.",
           "backfillMonths": {
             "title": "Głębokość historii (miesiące)",
             "description": "Jak daleko wstecz aplikacja indeksuje stare zaszyfrowane wiadomości. 0 indeksuje tylko nowe wiadomości. Domyślnie: 12."
           },
           "maxMessagesPerRoom": {
-            "title": "Limit historii na pokój (wiadomości)",
+            "title": "Limit historii pokoju (wiadomości)",
             "description": "Aplikacja przestaje indeksować stare wiadomości pokoju po tej liczbie wiadomości albo na głębokości historii – zależnie od tego, co nastąpi wcześniej. 0 oznacza brak limitu. Domyślnie: 0. Nowe wiadomości są zawsze indeksowane."
           },
           "pageSize": {
@@ -287,23 +288,23 @@
             "description": "Ile starych wiadomości aplikacja pobiera w każdym żądaniu, od 10 do 100. Domyślnie: 100. Większe strony zwiększają obciążenie serwera przy każdym żądaniu."
           },
           "pauseSeconds": {
-            "title": "Przerwa między żądaniami historii (sekundy)",
+            "title": "Przerwa między żądaniami (sekundy)",
             "description": "Jak długo aplikacja czeka między dwoma żądaniami podczas indeksowania starych zaszyfrowanych wiadomości. Domyślnie: 12. Niższe wartości zwiększają obciążenie serwera. Nadal obowiązuje limit żądań serwera."
           },
           "backoffMinSeconds": {
             "title": "Minimalny czas oczekiwania przed ponowieniem (sekundy)",
-            "description": "Po przekroczeniu limitu żądań (429) lub błędzie serwera (5xx) aplikacja czeka losowy czas między połową tej wartości a jej pełnym czasem, zanim spróbuje ponownie. Po każdym nowym błędzie podwaja czas oczekiwania, aż do maksimum. Domyślnie: 10. Czas Retry-After z serwera ma zawsze pierwszeństwo."
+            "description": "Jak długo aplikacja czeka przed ponowną próbą po błędzie serwera. Czas oczekiwania podwaja się po każdym błędzie, aż do maksimum. Domyślnie: 10."
           },
           "backoffMaxSeconds": {
             "title": "Maksymalny czas oczekiwania przed ponowieniem (sekundy)",
-            "description": "Najdłuższy czas oczekiwania aplikacji przed ponowną próbą po błędach limitu żądań (429) lub serwera (5xx). Domyślnie: 600. Czas Retry-After z serwera ma zawsze pierwszeństwo."
+            "description": "Najdłuższy czas oczekiwania aplikacji przed ponowną próbą po błędach serwera. Domyślnie: 600."
           }
         }
       }
     },
     "sections": {
       "uiPreview": "Podgląd interfejsu webowego",
-      "localSearch": "Wyszukiwanie lokalne"
+      "localSearch": "Wyszukiwanie zaszyfrowanych wiadomości"
     }
   },
   "error": {

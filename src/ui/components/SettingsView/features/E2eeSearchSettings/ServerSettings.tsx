@@ -1,4 +1,4 @@
-import { Box, FieldGroup } from '@rocket.chat/fuselage';
+import { Box, FieldGroup, Tag } from '@rocket.chat/fuselage';
 import { useCallback, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -56,7 +56,17 @@ export const ServerSettings = ({
           <FieldGroup>
             <ToggleField
               id={toggleId}
-              label={t(`${KEY}.enabled.title`)}
+              label={
+                <Box
+                  is='span'
+                  display='inline-flex'
+                  alignItems='center'
+                  gap={8}
+                >
+                  {t(`${KEY}.enabled.title`)}
+                  <Tag variant='featured'>{t(`${KEY}.experimental`)}</Tag>
+                </Box>
+              }
               description={t(`${KEY}.enabled.description`)}
               checked={server.settings.enabled}
               onChange={(event) =>
@@ -74,7 +84,7 @@ export const ServerSettings = ({
               <Box fontScale='p2m' color='default'>
                 {t(`${KEY}.pace.title`)}
               </Box>
-              <Box fontScale='c1' color='hint' marginBlock={4}>
+              <Box fontScale='p2' color='hint' marginBlockEnd={24}>
                 {t(`${KEY}.pace.description`)}
               </Box>
               <FieldGroup>

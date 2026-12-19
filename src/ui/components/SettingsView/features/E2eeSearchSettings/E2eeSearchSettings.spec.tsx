@@ -136,8 +136,13 @@ describe('E2eeSearchSettings', () => {
     });
     const update = jest.fn(async () => undefined);
     const view = render(<RoomsField server={offered} update={update} />);
-    fireEvent.click(screen.getByLabelText(`${key}.rooms.add`));
-    fireEvent.click(await screen.findByRole('option', { name: 'Room one' }));
+    // The picker filters the rooms by the typed text.
+    const filter = screen.getByPlaceholderText(`${key}.rooms.addPlaceholder`);
+    fireEvent.click(filter);
+    fireEvent.change(filter, { target: { value: 'one' } });
+    fireEvent.mouseDown(
+      await screen.findByRole('option', { name: 'Room one' })
+    );
     const add = screen.getByRole('button', { name: `${key}.rooms.add` });
     expect(add).toBeEnabled();
 

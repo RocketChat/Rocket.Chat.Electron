@@ -206,6 +206,8 @@ export const foldTurns = (
 
 export type PermissionData = {
   status?: string;
+  /** The option the user picked. */
+  chosen?: string;
   /** A question about a message that goes out as the user. */
   send?: { text?: string; code?: string; room?: string };
   options?: {

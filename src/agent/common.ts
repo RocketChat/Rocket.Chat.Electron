@@ -122,6 +122,8 @@ export type AgentSettings = {
   notifyOnlyWhenNeeded?: boolean;
   /** Experiment: the /follow-ups skill and its tool, which list the mentions the user did not answer; on when absent. */
   followUps?: boolean;
+  /** Experiment: the agent asks a question with options on a card that the user answers by a click; on when absent. */
+  askQuestions?: boolean;
 };
 
 /**

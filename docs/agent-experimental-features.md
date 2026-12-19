@@ -112,3 +112,35 @@ commit, the checks that prove it, and the known limits.
     agent says how many rooms with mentions it did not check.
   - A session that started with the switch off has no tool until a new
     conversation starts.
+
+## Questions with options
+
+- **Switch**: "Questions with options" (`askQuestions` in `AgentSettings`).
+- **What the user sees**: when Claude Code asks the user to choose, the
+  question shows in the transcript as a card with one button for each
+  option and a Skip button. One click answers, and the agent goes on in the
+  same turn. When it asks several questions at a time, each question gets
+  its own card, one after the other. The answered card shows
+  "Answered: <option>".
+- **How to try it**: with Claude Code, send "Ask me to pick one of 3 options
+  with your question tool, then say which one I picked."
+- **Commits**: `feat(agent): answer the agent's questions on option cards`.
+- **Checks**: `src/agent/main/manager.main.spec.ts` sends a question form
+  like the Claude adapter: with the switch on or absent, a card with the
+  options shows and a click on Beta ends the same turn with "You chose
+  Beta"; with the switch off, the app does not offer forms and the agent
+  asks in its answer text. `src/agent/main/questions.main.spec.ts` checks
+  several questions, a multi-select, Skip, a withdrawn card and a form that
+  a click cannot answer. `src/ui/components/AgentView/PermissionRow.spec.tsx`
+  checks that no option of a question is the default button and that the
+  answered card names the picked option.
+- **Known limits**:
+  - A multi-select question takes one option per click.
+  - The card has no box for a free-text answer. Skip, then type the answer
+    in the composer.
+  - Codex does not use this path: its questions stay as before.
+  - A conversation whose agent started with the switch off keeps the old
+    behavior until its agent starts again.
+  - The Skip label comes from the main process and is in English.
+  - While the card waits, the step row above it shows the same question, as
+    it does for every permission card.

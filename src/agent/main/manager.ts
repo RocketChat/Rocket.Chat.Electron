@@ -1074,7 +1074,13 @@ export const createAgentManager = ({
           kind: 'permission',
           ref: `permission:${requestId}`,
           text: title,
-          data: { status: chosen?.kind ?? 'cancelled', options, ...question },
+          data: {
+            status: chosen?.kind ?? 'cancelled',
+            // A question has several options of one kind; the id names the answer.
+            ...(chosen && { chosen: chosen.optionId }),
+            options,
+            ...question,
+          },
           mode: 'replace',
         });
         return optionId
@@ -1101,7 +1107,10 @@ export const createAgentManager = ({
 
     try {
       const init = await Promise.race([
-        agent.initialize({ suggestReplies: getSettings().suggestReplies }),
+        agent.initialize({
+          suggestReplies: getSettings().suggestReplies,
+          askQuestions: getSettings().askQuestions !== false,
+        }),
         spawnFailed,
       ]);
 

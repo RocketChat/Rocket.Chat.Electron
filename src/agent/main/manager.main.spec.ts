@@ -127,6 +127,7 @@ jest.mock('@agentclientprotocol/sdk/unstable', () => {
           update: method('session/update'),
           requestPermission: method('session/request_permission'),
         },
+        elicitation: { create: method('elicitation/create') },
       },
     },
   };
@@ -155,6 +156,7 @@ const questions = new Map();
 let onCancel = () => undefined;
 let gateServer;
 let suggests = false;
+let elicits = false;
 const update = (sessionId, value) => send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId, update: value } });
 let nextQuestion = 1000;
 const ask = (sessionId, name, title) => new Promise((resolve) => {
@@ -193,6 +195,7 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
   switch (message.method) {
     case 'initialize':
       suggests = Boolean(message.params.clientCapabilities.session.promptSuggestions);
+      elicits = Boolean(message.params.clientCapabilities.elicitation?.form);
       return reply({ protocolVersion: 1, agentCapabilities: { loadSession: true } });
     case 'session/load':
       return send({ jsonrpc: '2.0', id: message.id, error: { code: -32002, message: 'Session not found' } });
@@ -299,6 +302,26 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
         for (const value of [' Who is next? ', null]) {
           setTimeout(() => update(message.params.sessionId, { sessionUpdate: 'prompt_suggestions_update', suggestions: value ? [{ prompt: [{ type: 'text', text: value }] }] : [] }), value ? 20 : 40);
         }
+      }
+      // Like the Claude adapter with AskUserQuestion: a form when the client takes one, else text.
+      if (text.includes('pick-one')) {
+        const say = (said) => update(message.params.sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: said } });
+        if (!elicits) {
+          say('Which one: Alpha, Beta or Gamma?');
+          return reply({ stopReason: 'end_turn' });
+        }
+        const id = ++nextQuestion;
+        questions.set(id, (answer) => {
+          say('You chose ' + (answer.content?.question_0 ?? 'nothing'));
+          reply({ stopReason: 'end_turn' });
+        });
+        return send({ jsonrpc: '2.0', id, method: 'elicitation/create', params: {
+          mode: 'form', sessionId: message.params.sessionId, toolCallId: 'toolu_1', message: 'Pick one',
+          requestedSchema: { type: 'object', properties: {
+            question_0: { type: 'string', oneOf: ['Alpha', 'Beta', 'Gamma'].map((label) => ({ const: label, title: label })) },
+            question_0_custom: { type: 'string', title: 'Other' },
+          } },
+        } });
       }
       const asked = /ask:(\\S+) \\[(.*?)\\]/.exec(text);
       if (asked) {
@@ -600,6 +623,63 @@ describe('createAgentManager', () => {
         expect(suggestions()).toEqual(
           suggestReplies ? ['Who is next?', null] : []
         );
+      } finally {
+        await manager.closeAll();
+      }
+    }
+  );
+
+  it.each([undefined, false])(
+    'shows a question with options on a card and answers it in the same turn, unless the switch is off (%s)',
+    async (askQuestions) => {
+      const { store, manager } = setup({
+        ...DEFAULT_AGENT_SETTINGS,
+        askQuestions,
+      });
+      const { id } = store.createConversation({
+        workspaceUrl: WORKSPACE,
+        title: 'Questions',
+        agent: 'claude',
+      });
+      const answer = () =>
+        store
+          .listEntries(id)
+          .filter(({ kind }) => kind === 'agent')
+          .map(({ text }) => text)
+          .join('');
+
+      try {
+        const turn = manager.prompt(id, { text: 'pick-one' });
+        if (askQuestions === false) {
+          await expect(turn).resolves.toBe('end_turn');
+          expect(answer()).toBe('Which one: Alpha, Beta or Gamma?');
+          expect(
+            store.listEntries(id).some(({ kind }) => kind === 'permission')
+          ).toBe(false);
+          return;
+        }
+        const requestId = await waitingRequest();
+        const card = store
+          .listEntries(id)
+          .find(({ kind }) => kind === 'permission');
+        expect(card).toMatchObject({
+          text: 'Pick one',
+          data: {
+            status: 'waiting',
+            options: [
+              { optionId: 'choice:0', name: 'Alpha', kind: 'allow_once' },
+              { optionId: 'choice:1', name: 'Beta', kind: 'allow_once' },
+              { optionId: 'choice:2', name: 'Gamma', kind: 'allow_once' },
+              { optionId: 'skip', name: 'Skip', kind: 'reject_once' },
+            ],
+          },
+        });
+        await manager.respondToPermission(id, requestId, 'choice:1');
+        await expect(turn).resolves.toBe('end_turn');
+        expect(answer()).toBe('You chose Beta');
+        expect(
+          store.listEntries(id).find(({ kind }) => kind === 'permission')?.data
+        ).toMatchObject({ status: 'allow_once', chosen: 'choice:1' });
       } finally {
         await manager.closeAll();
       }

@@ -25,6 +25,7 @@ import {
 } from '@agentclientprotocol/sdk/unstable';
 
 import type { AgentRuntimeMode } from '../common';
+import { askFormQuestions } from './questions';
 
 export type SessionParams = {
   cwd: string;
@@ -39,9 +40,13 @@ export type SessionSetup = {
 
 /** What the manager needs from an agent, in the shapes of the Agent Client Protocol. */
 export type AgentConnection = {
-  /** `suggestReplies` asks for the user's next message after each answer, from an agent that can. */
+  /**
+   * `suggestReplies` asks for the user's next message after each answer, from an agent that can.
+   * `askQuestions` lets the agent ask a question with options, which the user answers on a card.
+   */
   initialize: (options?: {
     suggestReplies?: boolean;
+    askQuestions?: boolean;
   }) => Promise<{ loadSession: boolean; images: boolean }>;
   newSession: (
     params: SessionParams
@@ -111,6 +116,9 @@ export const connectAcp = (
     })
     .onRequest(methods.client.session.requestPermission, ({ params, signal }) =>
       handlers.requestPermission(params, signal)
+    )
+    .onRequest(methods.client.elicitation.create, ({ params, signal }) =>
+      askFormQuestions(params, handlers.requestPermission, signal)
     );
   const connection = app.connect(
     ndJsonStream(
@@ -120,7 +128,10 @@ export const connectAcp = (
   );
   const { agent } = connection;
   return {
-    initialize: async ({ suggestReplies = false } = {}) => {
+    initialize: async ({
+      suggestReplies = false,
+      askQuestions = false,
+    } = {}) => {
       const init = await agent.request(methods.agent.initialize, {
         protocolVersion: PROTOCOL_VERSION,
         clientCapabilities: {
@@ -131,6 +142,8 @@ export const connectAcp = (
             notices: {},
             ...(suggestReplies && { promptSuggestions: {} }),
           },
+          // Without it, the agent asks its questions in the answer text.
+          ...(askQuestions && { elicitation: { form: {} } }),
         },
         ...(meta.initialize && { _meta: meta.initialize }),
       });

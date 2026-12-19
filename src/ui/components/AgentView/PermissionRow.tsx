@@ -21,7 +21,12 @@ export const PermissionRow = ({
   const data = (entry.data ?? {}) as PermissionData;
   const requestId = permissionRequestId(entry.ref);
   const isWaiting = data.status === 'waiting' && requestId !== null;
-  const chosen = data.options?.find(({ kind }) => kind === data.status);
+  const chosen =
+    data.options?.find(({ optionId }) => optionId === data.chosen) ??
+    data.options?.find(({ kind }) => kind === data.status);
+  // A question offers several answers of one kind, in the agent's order, and none is the default.
+  const isQuestion =
+    (data.options ?? []).filter(({ kind }) => kind === 'allow_once').length > 1;
   // A send as the user shows its message: agents title these questions vaguely.
   const sendTitle = data.send?.text
     ? t(data.send.room ? 'agent.permission.sendTo' : 'agent.permission.send', {
@@ -41,7 +46,7 @@ export const PermissionRow = ({
         fontScale={isWaiting ? 'p2' : 'c1'}
         color={isWaiting ? 'default' : 'hint'}
       >
-        <Icon name='shield' size='x16' />
+        <Icon name={isQuestion ? 'help' : 'shield'} size='x16' />
         <Box minWidth={0} style={{ overflowWrap: 'anywhere' }}>
           {title}
         </Box>
@@ -61,11 +66,18 @@ export const PermissionRow = ({
       )}
       {isWaiting ? (
         <ButtonGroup wrap>
-          {sortPermissionOptions(data.options ?? []).map((option) => (
+          {(isQuestion
+            ? data.options ?? []
+            : sortPermissionOptions(data.options ?? [])
+          ).map((option) => (
             <Button
               key={option.optionId}
               size='small'
-              variant={option.kind === 'allow_once' ? 'primary' : 'secondary'}
+              variant={
+                option.kind === 'allow_once' && !isQuestion
+                  ? 'primary'
+                  : 'secondary'
+              }
               disabled={isResponding}
               onClick={() => onRespond(requestId, option.optionId)}
               // Agents name this answer in a long sentence: the tooltip keeps its scope.

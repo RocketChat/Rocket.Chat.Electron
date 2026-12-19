@@ -559,6 +559,10 @@
       "agentFollowUps": {
         "title": "Pendências",
         "description": "Adiciona a skill /follow-ups: o agente lista as menções dos últimos 7 dias que você não respondeu, com links, e escreve respostas em cartões para você enviar."
+      },
+      "agentAskQuestions": {
+        "title": "Perguntas com opções",
+        "description": "Quando o Claude Code pede que você escolha, as opções aparecem em um cartão, e um clique responde no mesmo turno. Desligado, ele pergunta no texto da resposta e você responde com uma nova mensagem. Vale a partir da próxima conversa."
       }
     },
     "sections": {

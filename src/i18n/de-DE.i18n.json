@@ -733,6 +733,10 @@
       "agentFollowUps": {
         "title": "Offene Antworten",
         "description": "Fügt den Skill /follow-ups hinzu: Der Agent listet die Erwähnungen der letzten 7 Tage auf, die Sie nicht beantwortet haben, mit Links, und schreibt Antworten auf Karten, die Sie senden können."
+      },
+      "agentAskQuestions": {
+        "title": "Fragen mit Optionen",
+        "description": "Wenn Claude Code Sie um eine Auswahl bittet, erscheinen die Optionen auf einer Karte, und ein Klick antwortet im selben Durchgang. Aus: Es fragt im Antworttext, und Sie antworten mit einer neuen Nachricht. Gilt ab der nächsten Unterhaltung."
       }
     },
     "appearance": "Darstellung",

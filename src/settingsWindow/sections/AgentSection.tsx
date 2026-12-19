@@ -108,6 +108,7 @@ export const AgentSection = () => {
   const undoSendId = useId();
   const notificationChoiceId = useId();
   const followUpsId = useId();
+  const askQuestionsId = useId();
   const notifyOnlyWhenNeededId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
@@ -470,6 +471,15 @@ export const AgentSection = () => {
           checked={settings.followUps ?? true}
           onChange={(event) =>
             change({ followUps: event.currentTarget.checked })
+          }
+        />
+        <ToggleField
+          id={askQuestionsId}
+          label={t('settings.options.agentAskQuestions.title')}
+          description={t('settings.options.agentAskQuestions.description')}
+          checked={settings.askQuestions ?? true}
+          onChange={(event) =>
+            change({ askQuestions: event.currentTarget.checked })
           }
         />
       </FieldGroup>

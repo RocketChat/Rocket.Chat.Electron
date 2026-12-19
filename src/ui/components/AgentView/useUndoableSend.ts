@@ -38,6 +38,8 @@ export const useUndoableSend = (send: (text: string) => void) => {
       send(text);
       return;
     }
+    // A second Send during the undo time keeps the first text: the user sees that one pending.
+    if (pendingText.current !== null) return;
     pendingText.current = text;
     setIsPending(true);
   };

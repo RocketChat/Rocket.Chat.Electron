@@ -133,7 +133,8 @@ export const askFormQuestions = async (
     const typed = outcome.optionId.startsWith(TYPED_PREFIX)
       ? outcome.optionId.slice(TYPED_PREFIX.length).trim()
       : '';
-    const choice = choices[Number(outcome.optionId.replace('choice:', ''))];
+    const picked = /^choice:(\d+)$/.exec(outcome.optionId)?.[1];
+    const choice = picked === undefined ? undefined : choices[Number(picked)];
     // A typed answer stands alone: Claude Code reads it as the answer when no option is picked.
     if (takesTyped && typed) {
       content[typedKey] = typed;

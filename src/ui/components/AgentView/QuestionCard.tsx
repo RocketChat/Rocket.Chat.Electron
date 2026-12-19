@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { AgentEntry } from '../../../agent/common';
-import { TYPED_ANSWER } from '../../../agent/common';
+import { MAX_TYPED_ANSWER_LENGTH, TYPED_ANSWER } from '../../../agent/common';
 import type { PermissionData } from './transcript';
 import { permissionRequestId } from './transcript';
 
@@ -145,6 +145,7 @@ export const QuestionCard = ({
         <Box display='flex' gap={8}>
           <TextInput
             value={typed}
+            maxLength={MAX_TYPED_ANSWER_LENGTH}
             placeholder={t('agent.question.typed')}
             aria-label={t('agent.question.typed')}
             disabled={isResponding}

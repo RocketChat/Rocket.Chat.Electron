@@ -7,6 +7,8 @@ import {
   AGENT_CREDENTIALS_SAVED,
   AGENT_SETTINGS_CHANGED,
   DEFAULT_AGENT_SETTINGS,
+  MAX_TYPED_ANSWER_LENGTH,
+  TYPED_ANSWER,
 } from '../common';
 import { readOwnMessages } from './aboutUserMessages';
 import { loadWrittenRooms } from './aboutUserRooms';
@@ -1449,6 +1451,19 @@ describe('running agents', () => {
       )
     ).rejects.toThrow('belongs to another user');
     expect(mockManager.cancel).toHaveBeenCalledWith('c1');
+    expect(mockManager.respondToPermission).not.toHaveBeenCalled();
+  });
+
+  it('take no typed answer longer than the question card allows', async () => {
+    const respond = handlerOf<ConversationHandler>(
+      'agent/respond-to-permission'
+    );
+    const typed = `${TYPED_ANSWER}:${'a'.repeat(MAX_TYPED_ANSWER_LENGTH + 1)}`;
+
+    await expect(respond(null, 'c1', 'r1', typed)).rejects.toThrow('too long');
+    await expect(respond(null, 'c1', 'r1', 42 as never)).rejects.toThrow(
+      'too long'
+    );
     expect(mockManager.respondToPermission).not.toHaveBeenCalled();
   });
 

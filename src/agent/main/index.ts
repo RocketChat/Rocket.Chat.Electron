@@ -45,9 +45,11 @@ import {
   AGENT_PROVIDERS,
   AGENT_SETTINGS_CHANGED,
   MAX_CONVERSATION_INSTRUCTIONS_LENGTH,
+  MAX_TYPED_ANSWER_LENGTH,
   mcpServerProblem,
   PROVIDER_RUNTIME_MODES,
   parseWorkspaceLink,
+  TYPED_ANSWER,
   viewLinkOf,
 } from '../common';
 import { ABOUT_USER_PROMPT, ABOUT_USER_ROOMS_REF } from './aboutUser';
@@ -1722,6 +1724,13 @@ export const setupAgent = () => {
     'agent/respond-to-permission',
     async (_, conversationId, requestId, optionId) => {
       requireEnabled();
+      if (
+        optionId !== null &&
+        (typeof optionId !== 'string' ||
+          optionId.length > TYPED_ANSWER.length + 1 + MAX_TYPED_ANSWER_LENGTH)
+      ) {
+        throw new Error('The answer is too long.');
+      }
       await requireOwnConversation(conversationId);
       await manager?.respondToPermission(conversationId, requestId, optionId);
     }

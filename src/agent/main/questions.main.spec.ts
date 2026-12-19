@@ -73,6 +73,14 @@ describe('askFormQuestions', () => {
     ]);
   });
 
+  it('takes only an option id of the form choice:<digits>', async () => {
+    const { ask } = answering('choice:', 'choice:1e0');
+
+    await expect(askFormQuestions(twoQuestions, ask, signal)).resolves.toEqual({
+      action: 'decline',
+    });
+  });
+
   it("carries an option's description to its card", async () => {
     const { ask, asked } = answering('choice:0', 'skip');
     const withDescription = {

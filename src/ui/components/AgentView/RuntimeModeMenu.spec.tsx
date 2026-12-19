@@ -6,6 +6,15 @@ import type {
 import { fireEvent, renderWithStore, screen, within } from '../../test-utils';
 import { RuntimeModeMenu } from './RuntimeModeMenu';
 
+// Fuselage hides a dropdown until it measures its anchor, which jsdom cannot.
+jest.mock('@rocket.chat/fuselage', () => ({
+  __esModule: true,
+  ...jest.requireActual('@rocket.chat/fuselage'),
+  Dropdown: ({ children }: { children: React.ReactNode }) => (
+    <div>{children}</div>
+  ),
+}));
+
 const renderMenu = ({
   provider = 'claude',
   mode = 'approval-required',
@@ -33,7 +42,6 @@ const renderMenu = ({
   return { store, onChange, onMessageToolsChange, button };
 };
 
-// Fuselage shows the dropdown once it has placed it, a moment after the click.
 const openModes = async (button: HTMLElement) => {
   fireEvent.click(button);
   const listbox = await screen.findByRole('listbox', {

@@ -120,7 +120,7 @@ describe('serverView setup on WEBVIEW_READY with the real store', () => {
     }
   );
 
-  // The case that shipped broken (DSK-255): main.ts registers the
+  // The case that shipped broken: main.ts registers the
   // supported-versions check before the serverView setup.
   it('runs in full with the real supported-versions check in startup order', async () => {
     createMainReduxStore();

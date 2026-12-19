@@ -42,11 +42,14 @@ jest.mock('../../../todos/main/contextMenu', () => ({
   createTodoMenuTemplate: () => [],
 }));
 
+let agentSettings: { askAboutThread?: boolean } = {};
+
 jest.mock('../../../store', () => ({
   dispatch: jest.fn(),
   select: (selector: (state: unknown) => unknown) =>
     selector({
       servers: [{ url: 'https://chat.example.com/', webContentsId: 7 }],
+      agentSettings,
     }),
 }));
 
@@ -98,6 +101,7 @@ describe('createPopupMenuForServerView', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    agentSettings = {};
   });
 
   afterEach(() => {
@@ -121,6 +125,7 @@ describe('createPopupMenuForServerView', () => {
       'contextMenu.agent.ask',
       'contextMenu.agent.summarize',
       'contextMenu.agent.reply',
+      'contextMenu.agent.thread',
     ]);
 
     await items?.[0].click?.();
@@ -134,6 +139,58 @@ describe('createPopupMenuForServerView', () => {
     expect(jest.mocked(handOffToAgent).mock.calls).toEqual([
       [{ ...handedOff, prompt: undefined }],
       [{ ...handedOff, prompt: 'contextMenu.agent.replyPrompt' }],
+    ]);
+  });
+
+  it('starts a new conversation about the thread of the message', async () => {
+    jest.mocked(isAgentEnabled).mockReturnValueOnce(true);
+    const menu = createPopupMenuForServerView(
+      {
+        ...createWebContents(),
+        id: 7,
+        getURL: () => 'https://chat.example.com/group/team/thread/t1',
+      } as never,
+      { x: 1, y: 2, selectionText: '', editFlags: {} } as never
+    );
+    const item = asMenuTemplate(menu)
+      .find(({ label }) => label === 'contextMenu.sendToAgent')
+      ?.submenu?.find(({ label }) => label === 'contextMenu.agent.thread');
+
+    await item?.click?.();
+
+    expect(jest.mocked(handOffToAgent).mock.calls).toEqual([
+      [
+        {
+          workspaceUrl: 'https://chat.example.com/',
+          links: ['https://chat.example.com/group/team/thread/t1?msg=m1'],
+          quote: undefined,
+          prompt: 'contextMenu.agent.threadPrompt',
+          fresh: true,
+        },
+      ],
+    ]);
+  });
+
+  it('leaves out Ask about this thread when its switch is off', () => {
+    jest.mocked(isAgentEnabled).mockReturnValueOnce(true);
+    agentSettings = { askAboutThread: false };
+    const menu = createPopupMenuForServerView(
+      {
+        ...createWebContents(),
+        id: 7,
+        getURL: () => 'https://chat.example.com/channel/general',
+      } as never,
+      { x: 1, y: 2, selectionText: '', editFlags: {} } as never
+    );
+
+    expect(
+      asMenuTemplate(menu)
+        .find(({ label }) => label === 'contextMenu.sendToAgent')
+        ?.submenu?.map(({ label }) => label)
+    ).toEqual([
+      'contextMenu.agent.ask',
+      'contextMenu.agent.summarize',
+      'contextMenu.agent.reply',
     ]);
   });
 

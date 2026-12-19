@@ -562,3 +562,27 @@ matching message`.
   - The prompt waits in the composer, as the Review prompt does. The user
     sends it.
   - The thread watch does not follow a suggestion until the user accepts it.
+
+## Ask about this thread
+
+- **Switch**: "Ask about this thread" (`askAboutThread` in `AgentSettings`).
+- **What the user sees**: the Send to agent menu of a message (right-click,
+  Developer Mode) has a fourth item, Ask about this thread. It opens a new
+  conversation, also when a conversation of the same workspace is open. The
+  composer holds a link to the message (with the thread in it when the
+  message is in the thread panel) and the prompt "Read this whole thread,
+  then propose a reply that I can send in it." The agent reads the thread
+  with its read tools and gives the reply on a proposal card. Nothing goes to
+  the room until the user clicks Send on the card.
+- **How to try it**: right-click a message in a thread, choose Send to agent >
+  Ask about this thread, and send the prompt.
+- **Commits**: `feat(agent): ask the agent about a thread from the message menu`.
+- **Checks**: `src/ui/main/serverView/popupMenu.spec.ts` checks that the item
+  hands off a new conversation with the thread link and the prompt, and that
+  the switch off hides the item.
+- **Known limits**:
+  - The prompt waits in the composer, as the other Send to agent prompts do.
+    The user sends it.
+  - A message in the room (not in the thread panel) gives a link to the
+    message only. The agent finds its thread from the message.
+  - A mention of the agent in a thread does not start a turn yet.

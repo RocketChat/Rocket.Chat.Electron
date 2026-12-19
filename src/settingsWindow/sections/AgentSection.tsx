@@ -123,6 +123,7 @@ export const AgentSection = () => {
   const unattendedLimitsId = useId();
   const mcpServersId = useId();
   const suggestedTodosId = useId();
+  const askAboutThreadId = useId();
   const notifyOnlyWhenNeededId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
@@ -613,6 +614,15 @@ export const AgentSection = () => {
           checked={settings.suggestedTodos ?? true}
           onChange={(event) =>
             change({ suggestedTodos: event.currentTarget.checked })
+          }
+        />
+        <ToggleField
+          id={askAboutThreadId}
+          label={t('settings.options.agentAskAboutThread.title')}
+          description={t('settings.options.agentAskAboutThread.description')}
+          checked={settings.askAboutThread ?? true}
+          onChange={(event) =>
+            change({ askAboutThread: event.currentTarget.checked })
           }
         />
       </FieldGroup>

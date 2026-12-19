@@ -7,7 +7,9 @@
       "summarize": "Resumir",
       "summarizePrompt": "Resuma isto: o que as pessoas precisam, o que decidiram e o que ainda está em aberto.",
       "reply": "Escrever uma resposta",
-      "replyPrompt": "Proponha uma resposta minha para isto."
+      "replyPrompt": "Proponha uma resposta minha para isto.",
+      "thread": "Perguntar sobre esta thread",
+      "threadPrompt": "Leia esta thread inteira e depois proponha uma resposta que eu possa enviar nela."
     },
     "cut": "Recor&tar",
     "copy": "&Copiar",
@@ -617,6 +619,10 @@
       "agentSuggestedTodos": {
         "title": "Tarefas sugeridas",
         "description": "A lista de tarefas ganha o botão Sugerir tarefas. Ele pede ao agente as tarefas que encontrar nas suas salas recentes: o que lhe pediram, prazos e o que você prometeu. Cada uma aparece como sugestão com Aceitar e Descartar. Aceitar a torna uma tarefa normal, e Descartar a remove."
+      },
+      "agentAskAboutThread": {
+        "title": "Perguntar sobre esta thread",
+        "description": "O menu Enviar para o agente de uma mensagem ganha Perguntar sobre esta thread. Ele abre uma nova conversa com um link para a thread e um pedido para o agente ler a thread e propor uma resposta. O pedido espera no campo de mensagem até você enviá-lo, e a resposta espera em um cartão até você clicar em Enviar."
       },
       "agentMcpServers": {
         "title": "Mais servidores MCP",

@@ -255,6 +255,8 @@ export type AgentSettings = {
   mcpServerList?: AgentMcpServer[];
   /** Experiment: the To-do list asks the agent for tasks found in the rooms, shown as suggestions; on when absent. */
   suggestedTodos?: boolean;
+  /** Experiment: the message menu offers Ask about this thread, which starts a new conversation about the thread; on when absent. */
+  askAboutThread?: boolean;
 };
 
 /**

@@ -187,7 +187,7 @@ const createAgentMenuTemplate = (
   const pageUrl = serverViewWebContents.getURL();
   const lookup = findMessageIdAt(serverViewWebContents, x, y).catch(() => null);
   // The prompt waits in the composer, so the user can change it before it goes out.
-  const send = (prompt?: string) => async () => {
+  const send = (prompt?: string, fresh?: true) => async () => {
     const messageId = await lookup;
     handOffToAgent({
       workspaceUrl,
@@ -200,8 +200,12 @@ const createAgentMenuTemplate = (
       ],
       quote: selectionText.trim() || undefined,
       prompt,
+      fresh,
     });
   };
+  const askAboutThread = select(
+    ({ agentSettings }) => agentSettings.askAboutThread ?? true
+  );
   return [
     {
       label: t('contextMenu.sendToAgent'),
@@ -215,6 +219,15 @@ const createAgentMenuTemplate = (
           label: t('contextMenu.agent.reply'),
           click: send(t('contextMenu.agent.replyPrompt')),
         },
+        ...(askAboutThread
+          ? [
+              {
+                label: t('contextMenu.agent.thread'),
+                // A thread is a task of its own, so it gets a new conversation.
+                click: send(t('contextMenu.agent.threadPrompt'), true),
+              },
+            ]
+          : []),
       ],
     },
   ];

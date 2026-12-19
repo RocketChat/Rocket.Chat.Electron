@@ -7,7 +7,9 @@
       "summarize": "Summarize",
       "summarizePrompt": "Summarize this: what people need, what they decided, and what is still open.",
       "reply": "Draft a reply",
-      "replyPrompt": "Propose a reply to this for me."
+      "replyPrompt": "Propose a reply to this for me.",
+      "thread": "Ask about this thread",
+      "threadPrompt": "Read this whole thread, then propose a reply that I can send in it."
     },
     "cut": "Cu&t",
     "copy": "&Copy",
@@ -783,6 +785,10 @@
       "agentSuggestedTodos": {
         "title": "Suggested tasks",
         "description": "The To-do list gets a Suggest tasks button. It asks the agent for tasks that it finds in your recent rooms: what people asked of you, deadlines and what you promised. Each one shows as a suggestion with Accept and Dismiss. Accept makes it a normal To-do item, and Dismiss removes it."
+      },
+      "agentAskAboutThread": {
+        "title": "Ask about this thread",
+        "description": "The Send to agent menu of a message gets Ask about this thread. It starts a new conversation with a link to the thread and a prompt that asks the agent to read the thread and propose a reply. The prompt waits in the composer until you send it, and the reply waits on a card until you click Send."
       },
       "agentMcpServers": {
         "title": "More MCP servers",

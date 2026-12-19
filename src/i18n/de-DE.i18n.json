@@ -632,6 +632,14 @@
         "write": "Mit dem Agenten schreiben",
         "writeHint": "Du wählst die Räume aus. Der Agent liest dort deine Nachrichten und schlägt einen Text vor, den du bearbeitest und speicherst."
       },
+      "agentMemories": {
+        "title": "Was der Agent sich merkt",
+        "description": "Was jede neue Unterhaltung aus früheren über dich erhält. Lösche einen Eintrag, und die nächste Unterhaltung beginnt ohne ihn.",
+        "empty": "Der Agent merkt sich zwischen Unterhaltungen nichts über dich.",
+        "aboutUser": "Wie ich arbeite",
+        "savedAt": "Gespeichert am {{date}}",
+        "delete": "„Wie ich arbeite“ löschen"
+      },
       "agentWorkingFolder": {
         "title": "Arbeitsordner",
         "description": "Der Ordner, in dem der Agent läuft. Leer lassen, um den eigenen Ordner des Agenten zu verwenden.",

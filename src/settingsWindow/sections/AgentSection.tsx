@@ -38,6 +38,7 @@ import { ToggleField } from '../../ui/components/SettingsView/features/ToggleFie
 import { AgentCodeFolders } from './AgentCodeFolders';
 import { AgentDailyBriefField } from './AgentDailyBriefField';
 import { AgentMcpServers } from './AgentMcpServers';
+import { AgentMemories } from './AgentMemories';
 import { AgentProviderBlock } from './AgentProviderBlock';
 import { AgentScheduledTasks } from './AgentScheduledTasks';
 import { AgentUnattendedLimits } from './AgentUnattendedLimits';
@@ -104,6 +105,7 @@ export const AgentSection = () => {
   const folderId = useId();
   const codeFoldersId = useId();
   const aboutUserId = useId();
+  const memoriesId = useId();
   const promptsId = useId();
   const skillsId = useId();
   const todosId = useId();
@@ -296,7 +298,9 @@ export const AgentSection = () => {
                 maxLength={MAX_ABOUT_USER_LENGTH}
                 value={settings.aboutUser ?? ''}
                 placeholder={t('settings.options.agentAboutUser.placeholder')}
-                onChange={(value) => change({ aboutUser: value })}
+                onChange={(value) =>
+                  change({ aboutUser: value, aboutUserSavedAt: Date.now() })
+                }
               />
             </Box>
             <Box>
@@ -314,6 +318,21 @@ export const AgentSection = () => {
             <Box fontScale='c1' color='hint'>
               {t('settings.options.agentAboutUser.writeHint')}
             </Box>
+          </Box>
+        </SettingField>
+        <SettingField
+          htmlFor={memoriesId}
+          label={t('settings.options.agentMemories.title')}
+          description={t('settings.options.agentMemories.description')}
+        >
+          <Box id={memoriesId} width='full'>
+            <AgentMemories
+              aboutUser={settings.aboutUser}
+              savedAt={settings.aboutUserSavedAt}
+              onDeleteAboutUser={() =>
+                change({ aboutUser: '', aboutUserSavedAt: undefined })
+              }
+            />
           </Box>
         </SettingField>
         <SettingField

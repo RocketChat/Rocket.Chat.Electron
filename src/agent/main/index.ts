@@ -567,7 +567,10 @@ const getManager = () => {
         }
       }),
     saveAboutUser: (aboutUser) =>
-      dispatch({ type: AGENT_SETTINGS_CHANGED, payload: { aboutUser } }),
+      dispatch({
+        type: AGENT_SETTINGS_CHANGED,
+        payload: { aboutUser, aboutUserSavedAt: Date.now() },
+      }),
     addWatch: (watch) =>
       dispatch({
         type: AGENT_SETTINGS_CHANGED,

@@ -624,6 +624,14 @@
         "write": "Write it with the agent",
         "writeHint": "You choose the rooms. The agent reads your messages there and suggests a text, which you edit and save."
       },
+      "agentMemories": {
+        "title": "What the agent remembers",
+        "description": "What each new conversation gets about you from earlier ones. Delete an item, and the next conversation starts without it.",
+        "empty": "The agent remembers nothing about you between conversations.",
+        "aboutUser": "How I work",
+        "savedAt": "Saved {{date}}",
+        "delete": "Delete \"How I work\""
+      },
       "agentWorkingFolder": {
         "title": "Working folder",
         "description": "The folder where the agent runs. Leave it empty to use the agent's own folder.",

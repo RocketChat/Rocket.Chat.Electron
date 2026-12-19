@@ -216,6 +216,8 @@ export type AgentSettings = {
   codeFolders: AgentCodeFolder[];
   /** How the user works and writes, in their own words; each new conversation starts with it. */
   aboutUser?: string;
+  /** When `aboutUser` last changed, in ms; absent for a text saved before dates were kept. */
+  aboutUserSavedAt?: number;
   /** Whether the agent suggests the user's next message; it costs one more request for each answer. */
   suggestReplies?: boolean;
   /** The morning brief; off when absent. */

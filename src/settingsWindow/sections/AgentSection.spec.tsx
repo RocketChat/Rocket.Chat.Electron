@@ -55,3 +55,65 @@ describe('AgentSection scheduled tasks', () => {
     expect(schedule()).toBeNull();
   });
 });
+
+describe('AgentSection memories', () => {
+  const withAboutUser = (aboutUser: string, aboutUserSavedAt?: number) => ({
+    preloadedState: {
+      agentSettings: {
+        ...rootReducer(undefined, { type: '@@INIT' } as never).agentSettings,
+        aboutUser,
+        aboutUserSavedAt,
+      },
+    },
+  });
+  const deleteButton = () =>
+    screen.queryByRole('button', {
+      name: 'settings.options.agentMemories.delete',
+    });
+
+  it('lists the saved "How I work" with its date and a Delete button', async () => {
+    renderWithStore(
+      <AgentSection />,
+      withAboutUser('Write short.', Date.UTC(2026, 11, 19, 12))
+    );
+    await settle();
+
+    const item = screen.getByLabelText(
+      'settings.options.agentMemories.aboutUser'
+    );
+    expect(item.textContent).toContain('Write short.');
+    expect(item.textContent).toContain(
+      'settings.options.agentMemories.savedAt'
+    );
+    expect(deleteButton()).not.toBeNull();
+    expect(
+      screen.queryByText('settings.options.agentMemories.empty')
+    ).toBeNull();
+  });
+
+  it('deletes it from the settings, so the next conversation starts without it', async () => {
+    const { store } = renderWithStore(
+      <AgentSection />,
+      withAboutUser('Write short.', 1)
+    );
+    await settle();
+
+    act(() => deleteButton()?.click());
+
+    expect(store.getState().agentSettings.aboutUser).toBe('');
+    expect(store.getState().agentSettings.aboutUserSavedAt).toBeUndefined();
+    expect(
+      screen.getByText('settings.options.agentMemories.empty')
+    ).toBeTruthy();
+  });
+
+  it('says that it remembers nothing when nothing is saved', async () => {
+    renderWithStore(<AgentSection />, withAboutUser('   '));
+    await settle();
+
+    expect(
+      screen.getByText('settings.options.agentMemories.empty')
+    ).toBeTruthy();
+    expect(deleteButton()).toBeNull();
+  });
+});

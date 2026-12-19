@@ -663,6 +663,26 @@ matching message`.
   goes off fails. It also checks that the search finds titles and messages in
   any case, newest first, leaves out the current conversation and other users,
   and caps the results at 8 with about 300 characters each.
+
+## What the agent remembers
+
+- **Switch**: none. The list only shows and deletes what is saved, so it is
+  always in Settings > Agent, below "How I work".
+- **What the user sees**: the items that each new conversation gets about
+  the user from earlier ones. Today that is "How I work": its text, the date
+  it was last saved, and a Delete button. With nothing saved, the list says
+  that the agent remembers nothing between conversations. A text saved
+  before this version shows no date.
+- **What Delete does**: it clears "How I work", so the next conversation
+  starts without it. Conversations that are open keep what they got at their
+  start.
+- **Not in the list**: the profile cards of people that the agent names are
+  a cache for the cards in the panel. No agent gets them.
+- **Commits**: `feat(agent): list what the agent remembers about the user`.
+- **Checks**: `src/settingsWindow/sections/AgentSection.spec.tsx` checks the
+  item with its date and Delete, that Delete clears the saved text and its
+  date, and the empty line. `src/agent/main/transcript.main.spec.ts` checks
+  that an empty "How I work" sends nothing to the agent.
 - **Known limits**:
   - The search finds a word or phrase as written. It does not find a word
     with another meaning or form.

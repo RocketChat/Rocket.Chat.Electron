@@ -458,6 +458,14 @@
         "write": "Escrever com o agente",
         "writeHint": "Você escolhe as salas. O agente lê as suas mensagens nelas e sugere um texto, que você edita e salva."
       },
+      "agentMemories": {
+        "title": "O que o agente lembra",
+        "description": "O que cada nova conversa recebe sobre você das anteriores. Exclua um item, e a próxima conversa começa sem ele.",
+        "empty": "O agente não lembra nada sobre você entre as conversas.",
+        "aboutUser": "Como eu trabalho",
+        "savedAt": "Salvo em {{date}}",
+        "delete": "Excluir \"Como eu trabalho\""
+      },
       "agentWorkingFolder": {
         "title": "Pasta de trabalho",
         "description": "A pasta onde o agente é executado. Deixe vazio para usar a pasta do próprio agente.",

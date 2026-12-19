@@ -1321,13 +1321,7 @@ export const AgentView = ({
         >
           <AgentHeader
             title={selected?.title}
-            tabs={
-              <ListTabs
-                tab={listTab}
-                onTabChange={setListTab}
-                divider={false}
-              />
-            }
+            tabs={<ListTabs tab={listTab} onTabChange={setListTab} inHeader />}
             isPanelList={isPanelList}
             isPanelConversation={isPanelConversation}
             onOpenList={() => setIsListOpen(true)}

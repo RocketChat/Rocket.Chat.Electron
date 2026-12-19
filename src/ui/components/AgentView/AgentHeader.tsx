@@ -46,7 +46,8 @@ export const AgentHeader = ({
           onClick={onOpenList}
         />
       ) : (
-        <ContextualbarIcon name='stars' />
+        // In the side panel's list the tabs need the room of the icon.
+        !(isPanelList && hasTabs) && <ContextualbarIcon name='stars' />
       )}
       {isPanelList && hasTabs ? (
         <Box flexGrow={1} minWidth={0} alignSelf='flex-end'>

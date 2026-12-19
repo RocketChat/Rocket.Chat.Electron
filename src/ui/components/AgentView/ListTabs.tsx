@@ -1,30 +1,47 @@
-import { Tabs, TabsItem } from '@rocket.chat/fuselage';
+import { css } from '@rocket.chat/css-in-js';
+import { Box, Tabs, TabsItem } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
 import { asksForAttention } from '../../../todos/common';
 import { useTodos } from '../../../todos/ui/useTodos';
 import type { ConversationListTab } from './ConversationList';
 
+// A narrow header keeps both labels: tighter tabs, and a long first label shortens before it hides the To-do count.
+const headerTabs = css`
+  .rcx-tabs__wrapper {
+    margin-inline: 0;
+  }
+  .rcx-tabs__item {
+    margin-inline: 4px;
+  }
+  .rcx-tabs__item:first-child {
+    flex-shrink: 1;
+    min-width: 0;
+  }
+`;
+
 /** The switch between the conversations and the To-do list. */
 export const ListTabs = ({
   tab,
   onTabChange,
-  divider = true,
+  inHeader = false,
 }: {
   tab: ConversationListTab;
   onTabChange?: (tab: ConversationListTab) => void;
-  /** Off in a header, whose own border already marks the edge. */
-  divider?: boolean;
+  /** In a header: no divider, because the header's border marks the edge, and the tabs fit a narrow panel. */
+  inHeader?: boolean;
 }) => {
   const { t } = useTranslation();
   const openTodos = useTodos().filter(asksForAttention).length;
-  return (
-    <Tabs stretch divider={divider}>
+  const tabs = (
+    <Tabs stretch divider={!inHeader}>
       <TabsItem
         selected={tab !== 'todos'}
         onClick={() => onTabChange?.('conversations')}
       >
-        {t('agent.conversations')}
+        <Box is='span' display='block' withTruncatedText>
+          {t('agent.conversations')}
+        </Box>
       </TabsItem>
       <TabsItem
         selected={tab === 'todos'}
@@ -36,4 +53,5 @@ export const ListTabs = ({
       </TabsItem>
     </Tabs>
   );
+  return inHeader ? <Box className={headerTabs}>{tabs}</Box> : tabs;
 };

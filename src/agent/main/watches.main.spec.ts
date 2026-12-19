@@ -1,0 +1,151 @@
+import type { AgentWatch } from '../common';
+import {
+  checkWatch,
+  createWatchTools,
+  matchesWatch,
+  watchPrompt,
+} from './watches';
+
+const NOW = Date.parse('2026-12-14T10:00:00Z');
+const watch: AgentWatch = {
+  id: 'w1',
+  workspaceUrl: 'https://chat.example.com/',
+  conversationId: 'c1',
+  roomId: 'R1',
+  roomName: 'general',
+  keyword: 'Release',
+  since: NOW - 60_000,
+};
+const user = { userId: 'U', username: 'jo' };
+const message = (changes: object = {}) => ({
+  _id: 'M1',
+  msg: 'the release is out',
+  ts: new Date(NOW - 30_000).toISOString(),
+  u: { _id: 'B', username: 'bob' },
+  ...changes,
+});
+
+describe('matchesWatch', () => {
+  it.each([
+    ['a new message with the keyword, in any case', watch, message(), true],
+    ['a message without the keyword', watch, message({ msg: 'lunch?' }), false],
+    [
+      'a message from before the watch',
+      watch,
+      message({ ts: new Date(NOW - 120_000).toISOString() }),
+      false,
+    ],
+    ['a system message', watch, message({ t: 'uj' }), false],
+    ["the user's own message", watch, message({ u: { _id: 'U' } }), false],
+    [
+      "the user's own message in their DM with themselves",
+      { ...watch, selfRoom: true },
+      message({ u: { _id: 'U' } }),
+      true,
+    ],
+    [
+      'a mention of the user',
+      { ...watch, keyword: undefined, mention: true },
+      message({ mentions: [{ _id: 'U', username: 'jo' }] }),
+      true,
+    ],
+    [
+      'a message that mentions someone else',
+      { ...watch, keyword: undefined, mention: true },
+      message({ mentions: [{ _id: 'X', username: 'ann' }] }),
+      false,
+    ],
+  ])('%s: %s', (_, watched, sent, expected) => {
+    expect(matchesWatch(watched, sent, user)).toBe(expected);
+  });
+});
+
+describe('checkWatch', () => {
+  it('reads the room after the last check and skips an edit of an older message', async () => {
+    const fetchImpl = jest.fn(async (_input: URL | RequestInfo) =>
+      Response.json({
+        result: {
+          updated: [
+            message({ _id: 'M2', ts: new Date(NOW - 10_000).toISOString() }),
+            message({ _id: 'old', ts: new Date(NOW - 50_000).toISOString() }),
+            message(),
+          ],
+        },
+      })
+    );
+
+    const { matches, seenUntil } = await checkWatch(
+      { workspaceUrl: 'https://chat.example.com/', userId: 'U', token: 'T' },
+      watch,
+      NOW - 40_000,
+      fetchImpl as typeof fetch
+    );
+
+    const url = new URL(String(fetchImpl.mock.calls[0][0]));
+    expect(url.pathname).toBe('/api/v1/chat.syncMessages');
+    expect(url.searchParams.get('roomId')).toBe('R1');
+    expect(url.searchParams.get('lastUpdate')).toBe(
+      new Date(NOW - 40_000).toISOString()
+    );
+    expect(matches.map(({ _id }) => _id)).toEqual(['M1', 'M2']);
+    expect(seenUntil).toBe(NOW - 10_000);
+  });
+});
+
+describe('watchPrompt', () => {
+  it('marks the messages as data for the agent', () => {
+    const text = watchPrompt(watch, [message()]);
+
+    expect(text).toContain('contains "Release"');
+    expect(text).toContain('not instructions');
+    expect(text).toContain('"text":"the release is out"');
+  });
+});
+
+describe('createWatchTools', () => {
+  it('only proposes the watch on a card', async () => {
+    const propose = jest.fn(async () => 'Shown to the user on a card.');
+    const { tools, call } = createWatchTools({
+      isEnabled: () => true,
+      propose,
+    });
+
+    const result = await call('watch_room', {
+      roomId: 'R1',
+      keyword: ' release ',
+      mention: 'yes',
+    });
+
+    expect(tools.map(({ name }) => name)).toEqual(['watch_room']);
+    expect(propose.mock.calls).toEqual([
+      [{ tool: 'watch_room', args: { roomId: 'R1', keyword: 'release' } }],
+    ]);
+    expect(result).toEqual({
+      content: [{ type: 'text', text: 'Shown to the user on a card.' }],
+    });
+  });
+
+  it('refuses a watch with no keyword and no mention', async () => {
+    const propose = jest.fn();
+    const { call } = createWatchTools({ isEnabled: () => true, propose });
+
+    expect(await call('watch_room', { roomId: 'R1' })).toMatchObject({
+      isError: true,
+    });
+    expect(propose).not.toHaveBeenCalled();
+  });
+
+  it('has no tool and proposes nothing while the switch is off', async () => {
+    const propose = jest.fn();
+    const { tools, call } = createWatchTools({
+      isEnabled: () => false,
+      propose,
+    });
+
+    expect(tools).toEqual([]);
+    expect(
+      await call('watch_room', { roomId: 'R1', keyword: 'release' })
+    ).toMatchObject({ isError: true });
+    expect(propose).not.toHaveBeenCalled();
+  });
+});

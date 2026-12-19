@@ -112,6 +112,7 @@ import {
   takePendingHandOff,
   views,
 } from './views';
+import { checkWatch, watchPrompt } from './watches';
 
 const findServer = (workspaceUrl: string) =>
   select(({ servers }) => servers.find(({ url }) => url === workspaceUrl));
@@ -330,6 +331,7 @@ const UNREAD_KEY = 'unreadConversations';
 const RECENT_SKILLS_KEY = 'recentSkills';
 const LAST_BRIEF_KEY = 'lastDailyBrief';
 const LAST_TASKS_KEY = 'lastScheduledTasks';
+const LAST_WATCH_CHECKS_KEY = 'lastWatchChecks';
 const BRIEF_CHECK_MS = 60_000;
 const ROOMS_LIST_MAX_AGE_MS = 3_600_000;
 
@@ -474,6 +476,11 @@ const getManager = () => {
       isTodosEnabled() ? todoToolsFor(workspaceUrl) : undefined,
     saveAboutUser: (aboutUser) =>
       dispatch({ type: AGENT_SETTINGS_CHANGED, payload: { aboutUser } }),
+    addWatch: (watch) =>
+      dispatch({
+        type: AGENT_SETTINGS_CHANGED,
+        payload: { watchList: [...(agentSettings().watchList ?? []), watch] },
+      }),
     emit: (event) => {
       if (isQuitting) return;
       if (event.type === 'status') {
@@ -573,6 +580,67 @@ const startDueTasks = async () => {
     }
   } finally {
     isStartingTasks = false;
+  }
+};
+
+let isCheckingWatches = false;
+
+/**
+ * Wakes the conversation of each watch that has new matching messages, one turn per watch and
+ * check. A watch whose conversation is still answering tries the same messages at the next check.
+ */
+const checkWatches = async () => {
+  const { watches, watchList = [] } = agentSettings();
+  if (watches === false || !isAgentEnabled() || isCheckingWatches) return;
+  const active = watchList.filter(({ paused }) => !paused);
+  if (!active.length || !net.isOnline()) return;
+  isCheckingWatches = true;
+  try {
+    for (const watch of active) {
+      try {
+        const conversation = getStore().getConversation(watch.conversationId);
+        if (!conversation || getManager().isAnswering(conversation.id)) {
+          continue;
+        }
+        // eslint-disable-next-line no-await-in-loop -- one room at a time
+        const credentials = await readCredentials(watch.workspaceUrl);
+        if (credentials.userId !== conversation.userId) continue;
+        const checks =
+          getStore().getSetting<Record<string, number>>(
+            LAST_WATCH_CHECKS_KEY
+          ) ?? {};
+        // eslint-disable-next-line no-await-in-loop
+        const { matches, seenUntil } = await checkWatch(
+          credentials,
+          watch,
+          Math.max(watch.since, checks[watch.id] ?? 0)
+        );
+        getStore().setSetting(LAST_WATCH_CHECKS_KEY, {
+          ...checks,
+          [watch.id]: seenUntil,
+        });
+        if (!matches.length) continue;
+        const added = watchPrompt(watch, matches);
+        // The conversation shows a failure of the agent itself.
+        getManager()
+          .prompt(
+            conversation.id,
+            {
+              text: i18next.t('agent.watch.woke', {
+                room: watch.roomName,
+                count: matches.length,
+              }),
+              added: { text: added, shortText: added },
+            },
+            { unattended: true }
+          )
+          .catch(() => undefined);
+      } catch (error) {
+        loggers.ui.debug('A watch waits for the workspace:', error);
+      }
+    }
+  } finally {
+    isCheckingWatches = false;
   }
 };
 
@@ -1635,6 +1703,9 @@ export const setupAgent = () => {
     );
     startDueTasks().catch((error) =>
       loggers.ui.debug('The scheduled tasks could not be checked:', error)
+    );
+    checkWatches().catch((error) =>
+      loggers.ui.debug('The watches could not be checked:', error)
     );
   }, BRIEF_CHECK_MS);
 

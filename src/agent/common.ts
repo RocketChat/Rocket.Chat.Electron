@@ -98,6 +98,26 @@ export type AgentScheduledTask = {
   since: number;
 };
 
+/** A room that the agent watches for the user: a new message that matches wakes it. */
+export type AgentWatch = {
+  id: string;
+  workspaceUrl: string;
+  /** The conversation that the watch wakes, where the user approved it. */
+  conversationId: string;
+  roomId: string;
+  /** The room's name, as the workspace named it when the user approved the watch. */
+  roomName: string;
+  /** A word or phrase that a message must contain, in any case. */
+  keyword?: string;
+  /** A message must mention the user. */
+  mention?: boolean;
+  /** The room is the user's DM with themselves, where their own messages count. */
+  selfRoom?: boolean;
+  paused?: boolean;
+  /** Messages sent before this time never wake the watch. */
+  since: number;
+};
+
 export type AgentSettings = {
   /** The folder where the agent runs; empty means the agent's own folder. */
   workingFolder: string;
@@ -143,6 +163,10 @@ export type AgentSettings = {
   scheduledTasks?: boolean;
   /** The tasks of `scheduledTasks`. */
   scheduledTaskList?: AgentScheduledTask[];
+  /** Experiment: the agent proposes watches, and a matching message wakes it; on when absent. */
+  watches?: boolean;
+  /** The watches of `watches`, each added by a click on its card. */
+  watchList?: AgentWatch[];
 };
 
 /**

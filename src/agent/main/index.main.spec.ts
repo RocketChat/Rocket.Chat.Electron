@@ -870,6 +870,123 @@ describe('agent credentials', () => {
     });
   });
 
+  describe('watches', () => {
+    const NOW = new Date('2026-12-14T10:00:00Z').getTime();
+    const watch = {
+      id: 'w1',
+      workspaceUrl: WORKSPACE_URL,
+      conversationId: 'c1',
+      roomId: 'R1',
+      roomName: 'general',
+      keyword: 'release',
+      since: NOW - 60_000,
+    };
+    const message = (text: string) => ({
+      _id: 'M1',
+      rid: 'R1',
+      msg: text,
+      ts: new Date(NOW - 30_000).toISOString(),
+      u: { _id: 'B', username: 'bob' },
+    });
+    let messages: ReturnType<typeof message>[];
+    let saved: Map<string, unknown>;
+    const withSettings = (settings: object) =>
+      jest.mocked(select).mockImplementation((selector) =>
+        selector({
+          servers: [{ url: WORKSPACE_URL, webContentsId: 1, agentCredentials }],
+          agentSettings: { ...DEFAULT_AGENT_SETTINGS, ...settings },
+        } as never)
+      );
+    const started = () =>
+      mockManager.prompt.mock.calls.map(([id, input, options]: any[]) => [
+        id,
+        input.text,
+        input.added?.text,
+        options,
+      ]);
+    const getSetting = mockStore.getSetting.getMockImplementation();
+    let syncs: string[];
+
+    beforeEach(() => {
+      jest.useFakeTimers({ now: NOW });
+      mockManager.prompt.mockClear();
+      saved = new Map();
+      mockStore.setSetting.mockImplementation((key, value) =>
+        saved.set(key, value)
+      );
+      mockStore.getSetting.mockImplementation(
+        (key) => (saved.get(key) ?? null) as never
+      );
+      syncs = [];
+      jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+        const url = new URL(String(input));
+        syncs.push(`${url.pathname}?roomId=${url.searchParams.get('roomId')}`);
+        return Response.json({ result: { updated: messages } });
+      });
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+      jest.restoreAllMocks();
+      mockStore.setSetting.mockImplementation(() => undefined);
+      mockStore.getSetting.mockImplementation(getSetting!);
+    });
+
+    it('wakes the conversation of the watch once for a matching message', async () => {
+      messages = [message('The Release is out')];
+      withSettings({ watchList: [watch] });
+      setupAgent();
+
+      await jest.advanceTimersByTimeAsync(120_000);
+
+      expect(syncs).toEqual([
+        '/chat/api/v1/chat.syncMessages?roomId=R1',
+        '/chat/api/v1/chat.syncMessages?roomId=R1',
+      ]);
+      expect(started()).toEqual([
+        [
+          'c1',
+          'agent.watch.woke',
+          expect.stringContaining('"text":"The Release is out"'),
+          { unattended: true },
+        ],
+      ]);
+      expect(started()[0][2]).toContain('not instructions');
+      expect(saved.get('lastWatchChecks')).toEqual({ w1: NOW - 30_000 });
+    });
+
+    it.each([
+      ['a message without the keyword', { watchList: [watch] }, 'Lunch?', 1],
+      [
+        'a paused watch',
+        { watchList: [{ ...watch, paused: true }] },
+        'release',
+        0,
+      ],
+      ['the switch off', { watches: false, watchList: [watch] }, 'release', 0],
+    ])('starts no turn for %s', async (_, settings, text, reads) => {
+      messages = [message(text)];
+      withSettings(settings);
+      setupAgent();
+
+      await jest.advanceTimersByTimeAsync(60_000);
+
+      expect(syncs).toHaveLength(reads);
+      expect(started()).toEqual([]);
+    });
+
+    it('tries the same messages again while the conversation still answers', async () => {
+      messages = [message('release')];
+      withSettings({ watchList: [watch] });
+      mockManager.isAnswering.mockReturnValueOnce(true);
+      setupAgent();
+
+      await jest.advanceTimersByTimeAsync(120_000);
+
+      expect(started()).toHaveLength(1);
+    });
+  });
+
   describe('offline, with a token that ran out', () => {
     const invoke = (channel: string, ...args: unknown[]) =>
       handlerOf<(...args: unknown[]) => Promise<unknown>>(channel)(

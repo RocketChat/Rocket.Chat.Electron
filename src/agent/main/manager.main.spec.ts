@@ -8,7 +8,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import type { AgentRuntimeMode, AgentSettings } from '../common';
+import type { AgentRuntimeMode, AgentSettings, AgentWatch } from '../common';
 import { DEFAULT_AGENT_SETTINGS } from '../common';
 import type { AcpModes } from './connection';
 import { connectAcp } from './connection';
@@ -366,12 +366,14 @@ describe('createAgentManager', () => {
       getAccountUser,
       getRoomName,
       saveAboutUser,
+      addWatch,
       onCommand,
       store = openAgentStore(':memory:'),
     }: {
       /** The store of an earlier run of the app. */
       store?: AgentStore;
       saveAboutUser?: (text: string) => void;
+      addWatch?: (watch: AgentWatch) => void;
       onCommand?: (unattended?: boolean) => unknown;
       /** How the fake agent differs from one that answers at once. */
       behavior?: 'hold-option' | `hang:${string}`;
@@ -418,6 +420,7 @@ describe('createAgentManager', () => {
       getAccountUser,
       getRoomName,
       saveAboutUser,
+      addWatch,
       startTimeoutMs,
     });
     return { store, manager };
@@ -1300,8 +1303,17 @@ describe('createAgentManager', () => {
       title: 'Teams: add members',
       details: [],
     });
-    const ask = (data: ReturnType<typeof action>) => {
-      const { store, manager } = setup();
+    const ask = (
+      data: ReturnType<typeof action>,
+      {
+        settings,
+        addWatch,
+      }: {
+        settings?: AgentSettings;
+        addWatch?: (watch: AgentWatch) => void;
+      } = {}
+    ) => {
+      const { store, manager } = setup(settings, { addWatch });
       stores.set(manager, store);
       managers.push(manager);
       const conversation = store.createConversation({
@@ -1364,7 +1376,12 @@ describe('createAgentManager', () => {
         return new Response(
           JSON.stringify({
             success: true,
-            subscription: { t: 'p', name: 'desktop-agents' },
+            // The user is in every room but GONE; SELF is their DM with themselves.
+            subscription: {
+              GONE: null,
+              SELF: { t: 'd', name: 'jo', u: { _id: 'U', username: 'jo' } },
+              R1: { t: 'p', name: 'desktop-agents' },
+            }[url.searchParams.get('roomId') ?? 'R1'],
             members: invited
               ? [{ username: url.searchParams.get('filter') }]
               : [],
@@ -1424,6 +1441,77 @@ describe('createAgentManager', () => {
         status: 'done',
         result: 'Added @ivan to desktop-agents.',
       });
+    });
+
+    it('adds a watch that wakes this conversation only after the user approves its card', async () => {
+      const addWatch = jest.fn();
+      const { manager, conversationId, shown } = ask(
+        action('watch_room', { roomId: 'R1', keyword: 'release' }),
+        { addWatch }
+      );
+      expect(addWatch).not.toHaveBeenCalled();
+
+      await manager.approveAction(conversationId, 'A1');
+
+      expect(addWatch.mock.calls).toEqual([
+        [
+          expect.objectContaining({
+            workspaceUrl: WORKSPACE,
+            conversationId,
+            roomId: 'R1',
+            roomName: 'desktop-agents',
+            keyword: 'release',
+          }),
+        ],
+      ]);
+      expect(requests.map(({ path }) => path)).toEqual([
+        '/api/v1/subscriptions.getOne',
+      ]);
+      expect(shown()).toMatchObject({ status: 'done' });
+    });
+
+    it("marks the user's DM with themselves, where their own messages count", async () => {
+      const addWatch = jest.fn();
+      const { manager, conversationId } = ask(
+        action('watch_room', { roomId: 'SELF', mention: true }),
+        { addWatch }
+      );
+
+      await manager.approveAction(conversationId, 'A1');
+
+      expect(addWatch.mock.calls).toEqual([
+        [
+          expect.objectContaining({
+            roomId: 'SELF',
+            roomName: 'jo',
+            selfRoom: true,
+          }),
+        ],
+      ]);
+    });
+
+    it.each([
+      ['the user denies it', undefined, 'R1', 'denied'],
+      [
+        'watches are off',
+        { ...DEFAULT_AGENT_SETTINGS, watches: false },
+        'R1',
+        'failed',
+      ],
+      ['the user is not in the room', undefined, 'GONE', 'failed'],
+    ])('adds no watch when %s', async (_, settings, roomId, status) => {
+      const addWatch = jest.fn();
+      const { manager, conversationId, shown } = ask(
+        action('watch_room', { roomId, keyword: 'release' }),
+        { settings, addWatch }
+      );
+
+      await (status === 'denied'
+        ? manager.denyAction(conversationId, 'A1')
+        : manager.approveAction(conversationId, 'A1'));
+
+      expect(addWatch).not.toHaveBeenCalled();
+      expect(shown()).toMatchObject({ status });
     });
 
     it('runs nothing when the user denies the action', async () => {

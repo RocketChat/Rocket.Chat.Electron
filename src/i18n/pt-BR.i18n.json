@@ -581,6 +581,17 @@
         "pause": "Pausar",
         "resume": "Retomar",
         "delete": "Excluir tarefa"
+      },
+      "agentWatches": {
+        "title": "Vigias",
+        "description": "O agente pode propor vigiar uma sala por uma palavra ou uma menção, e um clique no cartão adiciona a vigia. Uma nova mensagem que corresponde acorda o agente naquela conversa, e você recebe uma notificação. Esse agente só lê; o que ele propõe espera por você.",
+        "empty": "Nenhuma vigia ainda. Peça ao agente, por exemplo: \"Me avise quando alguém mencionar release em #general\".",
+        "keyword": "Contém \"{{keyword}}\"",
+        "mention": "Menciona você",
+        "paused": "Pausada",
+        "pause": "Pausar",
+        "resume": "Retomar",
+        "delete": "Excluir vigia"
       }
     },
     "sections": {
@@ -1057,7 +1068,8 @@
       "followUp_many": "Respondi a {{count}} de cartões de ação.",
       "followUp_other": "Respondi a {{count}} cartões de ação.",
       "titles": {
-        "invite_to_room": "Adicionar pessoas à sala"
+        "invite_to_room": "Adicionar pessoas à sala",
+        "watch_room": "Vigiar uma sala"
       }
     },
     "credentials": {
@@ -1179,6 +1191,11 @@
     },
     "brief": {
       "title": "Resumo da manhã, {{date}}"
+    },
+    "watch": {
+      "woke_one": "Nova mensagem em {{room}} para sua vigia",
+      "woke_many": "{{count}} de novas mensagens em {{room}} para sua vigia",
+      "woke_other": "{{count}} novas mensagens em {{room}} para sua vigia"
     },
     "linkChip": {
       "message": "Mensagem em {{room}}",

@@ -39,6 +39,7 @@ import { AgentCodeFolders } from './AgentCodeFolders';
 import { AgentDailyBriefField } from './AgentDailyBriefField';
 import { AgentProviderBlock } from './AgentProviderBlock';
 import { AgentScheduledTasks } from './AgentScheduledTasks';
+import { AgentWatches } from './AgentWatches';
 import { AgentWorkspaceAccess } from './AgentWorkspaceAccess';
 import { SettingText } from './SettingText';
 
@@ -112,6 +113,7 @@ export const AgentSection = () => {
   const askQuestionsId = useId();
   const resumeTurnsId = useId();
   const scheduledTasksId = useId();
+  const watchesId = useId();
   const notifyOnlyWhenNeededId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
@@ -507,6 +509,20 @@ export const AgentSection = () => {
             <AgentScheduledTasks
               tasks={settings.scheduledTaskList ?? []}
               onChange={(scheduledTaskList) => change({ scheduledTaskList })}
+            />
+          )}
+        </ToggleField>
+        <ToggleField
+          id={watchesId}
+          label={t('settings.options.agentWatches.title')}
+          description={t('settings.options.agentWatches.description')}
+          checked={settings.watches ?? true}
+          onChange={(event) => change({ watches: event.currentTarget.checked })}
+        >
+          {(settings.watches ?? true) && (
+            <AgentWatches
+              watches={settings.watchList ?? []}
+              onChange={(watchList) => change({ watchList })}
             />
           )}
         </ToggleField>

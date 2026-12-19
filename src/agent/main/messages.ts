@@ -30,9 +30,12 @@ type Subscription = {
   fname?: string;
   draft?: string;
   threadDrafts?: Record<string, string>;
+  /** The user of the subscription. */
+  u?: { _id: string; username?: string };
 };
 
-const subscriptionOf = async (
+/** The user's subscription to the room; `null` when the user is not in the room. */
+export const subscriptionOf = async (
   credentials: WorkspaceCredentials,
   roomId: string,
   fetchImpl: typeof fetch

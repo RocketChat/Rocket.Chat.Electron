@@ -206,3 +206,44 @@ commit, the checks that prove it, and the known limits.
   - A task does not run while the computer sleeps or the app is closed. It
     runs at the next check that same day when the app opens later.
   - A task cannot be edited; delete it and add it again.
+
+## Watches
+
+- **Switch**: "Watches" (`watches` in `AgentSettings`; the watches are in
+  `watchList`).
+- **What the user sees**: ask the agent "tell me when someone says release
+  in #general". The agent shows a "Watches: watch a room" card with the room
+  and the condition (a keyword, a mention of the user, or both). A click on
+  Approve adds the watch. Each minute the app reads the new messages of each
+  watched room. A new message that matches wakes the agent in the same
+  conversation, with nobody watching. The conversation shows "New message in
+  general for your watch", the agent says what was said and whether it needs
+  the user, and the turn notification shows when the answer ends. Below the
+  switch, Settings lists the watches, each with Pause (Resume) and Delete.
+- **How to try it**: in a conversation, ask the agent to watch your DM with
+  yourself for a word, approve the card, then send a message with that word
+  in that DM. Within a minute the conversation answers.
+- **Commits**: `feat(agent): wake the agent when a watched room gets a
+matching message`.
+- **Checks**: `src/agent/main/watches.main.spec.ts`: what matches (keyword
+  in any case, mention, not a system message, not a message from before the
+  watch, not the user's own message except in their DM with themselves),
+  the room read after the last check that skips an edit of an older message,
+  and the tool, which only proposes the watch on a card, refuses a watch with
+  no condition, and is absent with the switch off.
+  `src/agent/main/manager.main.spec.ts` ("workspace actions"): approving the
+  card adds the watch for this conversation; a denied card or the switch off
+  adds none. `src/agent/main/index.main.spec.ts` ("watches"): with fake
+  timers, a matching message starts one unattended turn in the watch's
+  conversation, once; a message without the keyword, a paused watch and the
+  switch off start none; a conversation that still answers gets the same
+  messages at the next check.
+- **Known limits**:
+  - The app checks each watched room once a minute, so an answer can come a
+    minute late. It does not check while the app is closed; at the next start
+    it reads what came since the last check.
+  - A wake reads at most the 10 newest matching messages of that minute.
+  - The user's own messages wake a watch only in their DM with themselves.
+  - Its agent only reads. What it proposes waits on a card for the user.
+  - A watch cannot be edited; delete it and ask the agent again. Deleting the
+    conversation stops its watches from waking.

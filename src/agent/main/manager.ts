@@ -29,6 +29,7 @@ import type {
   AgentActionProposal,
   AgentNote,
   AgentProposal,
+  AgentWatch,
 } from '../common';
 import {
   AGENT_RUNTIME_MODES,
@@ -79,6 +80,7 @@ import {
   personOf,
   resolveDestination,
   roomNameOf,
+  subscriptionOf,
   saveDraft,
   sendMessage,
 } from './messages';
@@ -90,6 +92,7 @@ import {
   createTranscriptBuilder,
   promptImages,
 } from './transcript';
+import { createWatchTools, WATCH_TOOL, watchOf } from './watches';
 
 export type WorkspaceCredentials = WorkspaceAuth & {
   workspaceUrl: string;
@@ -365,6 +368,7 @@ export const createAgentManager = ({
   getRoomName = async () => null,
   getLocalTools = () => undefined,
   saveAboutUser = () => undefined,
+  addWatch,
   draftView = {
     shows: () => false,
     leaveRoom: async () => false,
@@ -398,6 +402,8 @@ export const createAgentManager = ({
   getLocalTools?: (workspaceUrl: string) => LocalTools | undefined;
   /** Saves the text that the user accepted as "How I work". */
   saveAboutUser?: (text: string) => void;
+  /** Keeps a watch that the user approved on its card. */
+  addWatch?: (watch: AgentWatch) => void;
   /** The workspace view, which shows a draft only in a composer that opens after the save. */
   draftView?: DraftView;
   /** How long an agent can take until its session is ready. */
@@ -647,7 +653,9 @@ export const createAgentManager = ({
     ): ProposeAction =>
     async ({ tool, args }) => {
       const group =
-        tool === INVITE_TOOL.name ? 'membership' : actionGroupOf(tool);
+        (tool === INVITE_TOOL.name && 'membership') ||
+        (tool === WATCH_TOOL.name && 'personal') ||
+        actionGroupOf(tool);
       if (!group) throw new Error(`Tool ${tool} is not available.`);
       const roomId = [args.roomId, args.rid].find(
         (value): value is string => typeof value === 'string' && value !== ''
@@ -663,7 +671,10 @@ export const createAgentManager = ({
         tool,
         args,
         group,
-        title: actionTitleOf(tool),
+        title:
+          tool === WATCH_TOOL.name
+            ? 'Watches: watch a room'
+            : actionTitleOf(tool),
         ...(room && { room }),
         details: Object.entries(args)
           .filter(
@@ -688,6 +699,34 @@ export const createAgentManager = ({
       throw new Error('This action already ran or was denied.');
     }
     return { conversation, action };
+  };
+
+  const isWatching = () => !!addWatch && getSettings().watches !== false;
+
+  /** Keeps the watch of an approved card; its new matches wake this conversation. */
+  const startWatch = async (
+    conversationId: string,
+    credentials: WorkspaceCredentials,
+    { args }: AgentActionProposal
+  ) => {
+    const watch = watchOf(args);
+    if (!addWatch || !isWatching() || !watch) {
+      throw new Error('Watches are off.');
+    }
+    // Only a room of the user's can be read.
+    const room = await subscriptionOf(credentials, watch.roomId, fetch);
+    if (!room) throw new Error('You are not in this room.');
+    const selfRoom = room.t === 'd' && room.name === room.u?.username;
+    addWatch({
+      id: randomUUID(),
+      workspaceUrl: credentials.workspaceUrl,
+      conversationId,
+      roomName: room.fname || room.name,
+      ...watch,
+      ...(selfRoom && { selfRoom }),
+      since: Date.now(),
+    });
+    return 'The watch is on; Settings > Agent lists it.';
   };
 
   const runWorkspaceAction = async (
@@ -949,11 +988,17 @@ export const createAgentManager = ({
                 putProposal(conversationId, proposalId, proposal),
             })
           ),
-          createFollowUpTools({
-            credentials: checkAccount,
-            isEnabled: () => getSettings().followUps !== false,
-            onSeenUrls: (urls) => store.addSeenUrls(conversationId, urls),
-          })
+          withTools(
+            createFollowUpTools({
+              credentials: checkAccount,
+              isEnabled: () => getSettings().followUps !== false,
+              onSeenUrls: (urls) => store.addSeenUrls(conversationId, urls),
+            }),
+            createWatchTools({
+              isEnabled: isWatching,
+              propose: proposeAction,
+            })
+          )
         ),
       });
       gate = await startGateServer(workspaceGate);
@@ -1785,7 +1830,10 @@ export const createAgentManager = ({
           ...action,
           status: 'done',
           error: undefined,
-          result: await runWorkspaceAction(credentials, action),
+          result:
+            action.tool === WATCH_TOOL.name
+              ? await startWatch(conversationId, credentials, action)
+              : await runWorkspaceAction(credentials, action),
         });
       } catch (error) {
         finishAction(conversationId, actionId, {

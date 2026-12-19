@@ -755,6 +755,17 @@
         "pause": "Pausieren",
         "resume": "Fortsetzen",
         "delete": "Aufgabe löschen"
+      },
+      "agentWatches": {
+        "title": "Beobachtungen",
+        "description": "Der Agent kann vorschlagen, einen Raum auf ein Wort oder eine Erwähnung zu beobachten, und ein Klick auf seine Karte fügt die Beobachtung hinzu. Eine neue passende Nachricht weckt den Agenten in dieser Unterhaltung, und du bekommst eine Benachrichtigung. Dieser Agent liest nur; was er vorschlägt, wartet auf dich.",
+        "empty": "Noch keine Beobachtungen. Frag den Agenten, zum Beispiel: \"Sag mir, wenn jemand release in #general erwähnt\".",
+        "keyword": "Enthält \"{{keyword}}\"",
+        "mention": "Erwähnt dich",
+        "paused": "Pausiert",
+        "pause": "Pausieren",
+        "resume": "Fortsetzen",
+        "delete": "Beobachtung löschen"
       }
     },
     "appearance": "Darstellung",
@@ -1432,7 +1443,8 @@
       "followUp_one": "Ich habe die Aktionskarte beantwortet.",
       "followUp_other": "Ich habe {{count}} Aktionskarten beantwortet.",
       "titles": {
-        "invite_to_room": "Personen zum Raum hinzufügen"
+        "invite_to_room": "Personen zum Raum hinzufügen",
+        "watch_room": "Einen Raum beobachten"
       }
     },
     "credentials": {
@@ -1554,6 +1566,10 @@
     },
     "brief": {
       "title": "Morgenüberblick, {{date}}"
+    },
+    "watch": {
+      "woke_one": "Neue Nachricht in {{room}} für deine Beobachtung",
+      "woke_other": "{{count}} neue Nachrichten in {{room}} für deine Beobachtung"
     },
     "linkChip": {
       "message": "Nachricht in {{room}}",

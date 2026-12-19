@@ -168,6 +168,15 @@ describe('Composer sending', () => {
     expect(screen.getByRole('button', { name: 'agent.stop' })).toBeTruthy();
   });
 
+  it('stops the answer on Escape only when the queue is on', () => {
+    const off = renderComposer('', jest.fn(), 'claude', { isWorking: true });
+    fireEvent.keyDown(off.input, { key: 'Escape' });
+    expect(off.props.onStop).not.toHaveBeenCalled();
+    off.rerender({ canQueue: true });
+    fireEvent.keyDown(off.input, { key: 'Escape' });
+    expect(off.props.onStop).toHaveBeenCalledTimes(1);
+  });
+
   it('lists the queued prompts, each with a remove button', () => {
     const { props } = renderComposer('', jest.fn(), 'claude', {
       isWorking: true,

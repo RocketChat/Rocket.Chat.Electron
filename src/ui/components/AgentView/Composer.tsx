@@ -310,6 +310,12 @@ export const Composer = ({
       event.stopPropagation();
       return;
     }
+    // With the queue on, the keyboard can stop the answer too; open lists took their Escape above.
+    if (event.key === 'Escape' && isWorking && canQueue) {
+      event.preventDefault();
+      onStop();
+      return;
+    }
     // An IME uses Enter to commit its candidate, not to send.
     if (
       event.key !== 'Enter' ||

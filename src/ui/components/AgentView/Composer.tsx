@@ -102,6 +102,8 @@ type ComposerProps = {
   isWorking: boolean;
   /** Whether Send stays on during an answer and queues the prompt. */
   canQueue: boolean;
+  /** Whether the text answers the agent's waiting question; Send then answers it. */
+  answersQuestion?: boolean;
   queued: QueuedPrompt[];
   /** Takes a queued prompt out of the queue and back into the composer. */
   onEditQueued: (id: string) => void;
@@ -122,6 +124,15 @@ const hasContent = (
   quote: string | null,
   images: string[]
 ) => text.trim() !== '' || links.length > 0 || !!quote || images.length > 0;
+
+// During an answer, Send puts the prompt in the queue; a waiting question takes it as its answer.
+const sendLabelOf = (
+  answersQuestion: boolean | undefined,
+  isWorking: boolean
+) => {
+  if (answersQuestion) return 'agent.question.answer';
+  return isWorking ? 'agent.queue.add' : 'agent.send';
+};
 
 export const Composer = ({
   text,
@@ -152,7 +163,8 @@ export const Composer = ({
   onError,
   onMention,
   workspaceUrl,
-  isWorking,
+  isWorking: isBusy,
+  answersQuestion,
   canQueue,
   queued,
   onEditQueued,
@@ -214,12 +226,14 @@ export const Composer = ({
     inputRef.current?.setSelectionRange(position, position);
     setCaret(position);
   }, [text, inputRef]);
+  // A question that waits takes the composer's text as its answer.
+  const isWorking = isBusy && answersQuestion !== true;
   const canSend =
     !disabled &&
     (!isWorking || canQueue) &&
     hasContent(text, links, quote, images);
   // During an answer, Send puts the prompt in the queue.
-  const sendLabel = isWorking ? 'agent.queue.add' : 'agent.send';
+  const sendLabel = sendLabelOf(answersQuestion, isWorking);
 
   const attach = async (files: File[]) => {
     const room = MAX_PROMPT_IMAGES - images.length;
@@ -287,7 +301,7 @@ export const Composer = ({
   };
 
   const shownSuggestion =
-    !disabled && !isWorking && text === '' ? suggestion : null;
+    !disabled && !isBusy && text === '' ? suggestion : null;
   const acceptSuggestion = () => {
     if (!shownSuggestion) return;
     onTextChange(shownSuggestion);
@@ -439,7 +453,7 @@ export const Composer = ({
         onCancelEdit={onCancelEditQueued}
         onMove={onMoveQueued}
         onRemove={onRemoveQueued}
-        isWorking={isWorking}
+        isWorking={isBusy}
         canQueue={canQueue}
       />
       {/* The workspace's own composer: the text, the images, then a toolbar. */}
@@ -580,7 +594,7 @@ export const Composer = ({
                 onClick={onSend}
               />
             )}
-            {isWorking && (
+            {isBusy && (
               <MessageComposerAction
                 variant='danger'
                 icon='stop'

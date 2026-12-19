@@ -139,34 +139,46 @@ commit, the checks that prove it, and the known limits.
 - **Switch**: "Questions with options" (`askQuestions` in `AgentSettings`).
 - **What the user sees**: when Claude Code asks the user to choose, the
   question shows on a card above the composer, so it stays in view while
-  the agent waits. The card shows the question once, each option with its
-  number and its description, a field for a typed answer, and a Dismiss
-  button. A click on an option, or its number key (1-9) when no text field
-  has focus, answers, and the agent goes on in the same turn. Alt with the
-  number works in a text field. Enter in the answer field sends the typed
-  text instead of a pick. When it asks several questions at a time, each
-  question gets its own card, one after the other. The answered question
-  stays in the transcript as "Answered: <option>".
+  the agent waits. The card shows the question once and each option with a
+  round mark, a number key cap and its description. A click on an option,
+  or its number key (1-9) when no text field has focus, marks the option
+  and answers, and the agent goes on in the same turn. Alt with the number
+  works in a text field. A Skip button leaves the question unanswered, and
+  the arrow at the start of the card folds it to the question line. When
+  the agent takes a typed answer, the card says so, and the composer's Send
+  button becomes Answer: the text in the composer goes to the question, not
+  to a new prompt. Stop still ends the turn. When the agent asks several
+  questions at a time, the card shows '1 of 2' and a Previous button; a
+  question that the user goes back to shows its earlier answer as picked,
+  with a Next button that keeps it. The answered question stays in the
+  transcript as "Answered: <option>", once, with the last answer.
 - **How to try it**: with Claude Code, send "Ask me to pick one of 3 options
   with your question tool, then say which one I picked."
 - **Commits**: `feat(agent): answer the agent's questions on option cards`,
-  `feat(agent): dock the agent's question above the composer`.
+  `feat(agent): dock the agent's question above the composer`,
+  `feat(agent): step through the agent's questions and answer from the composer`.
 - **Checks**: `src/agent/main/manager.main.spec.ts` sends a question form
   like the Claude adapter: with the switch on or absent, a card with the
   options shows and a click on Beta ends the same turn with "You chose
   Beta"; with the switch off, the app does not offer forms and the agent
   asks in its answer text. `src/agent/main/questions.main.spec.ts` checks
   several questions, a multi-select, Skip, a withdrawn card and a form that
-  a click cannot answer, option descriptions and typed answers.
+  a click cannot answer, option descriptions, typed answers, and Previous
+  and Next with the earlier answer.
   `src/ui/components/AgentView/QuestionCard.spec.tsx` checks the docked card:
-  the question once, numbers and descriptions, number keys, Dismiss and the
-  typed answer, and that the transcript leaves out the docked question.
+  the question once, marks, key caps and descriptions, number keys, Skip,
+  folding, '1 of 2' with Previous and Next, and that the transcript leaves
+  out the docked question and keeps one answer for each question.
+  `src/ui/components/AgentView/index.spec.tsx` checks that the composer
+  text answers a waiting question in the same turn.
   `src/ui/components/AgentView/PermissionRow.spec.tsx` checks the answered
   card.
 - **Known limits**:
   - A multi-select question takes one option per click.
   - A typed answer goes only to an agent that offers an "Other" field
-    (Claude Code does). For other forms the card has no answer field.
+    (Claude Code does). For other forms Send stays a new prompt.
+  - The answer to the last question goes to the agent at once: there is
+    no Previous after it.
   - Codex does not use this path: its questions stay as before.
   - A conversation whose agent started with the switch off keeps the old
     behavior until its agent starts again.

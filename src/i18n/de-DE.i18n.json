@@ -1771,8 +1771,14 @@
       "cancelEdit": "Abbrechen"
     },
     "question": {
-      "dismiss": "Verwerfen",
-      "typed": "Oder eigene Antwort eingeben",
+      "skip": "Überspringen",
+      "previous": "Zurück",
+      "next": "Weiter",
+      "step": "{{index}} von {{total}}",
+      "collapse": "Optionen ausblenden",
+      "expand": "Optionen anzeigen",
+      "typed": "Oder gib deine Antwort im Eingabefeld ein",
+      "typedChosen": "Du hast eine Antwort eingegeben. Gib im Eingabefeld eine neue ein oder wähle eine Option",
       "answer": "Antworten"
     },
     "instructions": {

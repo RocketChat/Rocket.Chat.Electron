@@ -1400,8 +1400,14 @@
       "cancelEdit": "Cancelar"
     },
     "question": {
-      "dismiss": "Dispensar",
-      "typed": "Ou digite sua resposta",
+      "skip": "Pular",
+      "previous": "Anterior",
+      "next": "Próxima",
+      "step": "{{index}} de {{total}}",
+      "collapse": "Ocultar as opções",
+      "expand": "Mostrar as opções",
+      "typed": "Ou digite sua resposta no campo de mensagem",
+      "typedChosen": "Você digitou uma resposta. Digite outra no campo de mensagem ou escolha uma opção",
       "answer": "Responder"
     },
     "instructions": {

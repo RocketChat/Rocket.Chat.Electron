@@ -10,6 +10,16 @@ import { TYPED_ANSWER } from '../common';
 type Choice = { value: string; label: string; description?: string };
 
 const SKIP = 'skip';
+const PREVIOUS = 'previous';
+const NEXT = 'next';
+
+/** A control that moves between the questions of one form; the card shows it apart from the options. */
+const navOption = (optionId: string, name: string) => ({
+  optionId,
+  name,
+  kind: 'reject_once' as const,
+  _meta: { navigation: true },
+});
 const TYPED_PREFIX = `${TYPED_ANSWER}:`;
 
 const choicesOf = (property: unknown): Choice[] => {
@@ -49,7 +59,8 @@ const choicesOf = (property: unknown): Choice[] => {
  * Asks the questions of an agent's form, each on a card with one button per option, through
  * the permission cards of the transcript. A question whose form has a `<key>_custom` text
  * field also takes a typed answer. Other fields without options stay empty. Skip leaves a
- * question unanswered.
+ * question unanswered. Previous goes back to the question before, which shows its answer and
+ * a Next that keeps it.
  */
 export const askFormQuestions = async (
   request: CreateElicitationRequest,
@@ -87,16 +98,22 @@ export const askFormQuestions = async (
     return { action: 'decline' };
   }
   const content: Record<string, string | string[]> = {};
-  for (const [index, { key, property, choices }] of questions.entries()) {
+  // The option each question was answered with, so a card the user goes back to shows it.
+  const picked: Record<string, string> = {};
+  const total = questions.length;
+  let index = 0;
+  while (index < total) {
+    const { key, property, choices } = questions[index];
     // Claude Code pairs each question with this field, its "Other" box.
     const typedKey = `${key}_custom`;
     const takesTyped =
       (properties[typedKey] as { type?: unknown } | undefined)?.type ===
       'string';
     const title =
-      questions.length === 1
+      total === 1
         ? request.message
         : property.description ?? property.title ?? request.message;
+    const selected = picked[key];
     // One card at a time, in the order the agent asks.
     // eslint-disable-next-line no-await-in-loop
     const { outcome } = await ask(
@@ -125,23 +142,44 @@ export const askFormQuestions = async (
           ...(required?.includes(key)
             ? []
             : [{ optionId: SKIP, name: 'Skip', kind: 'reject_once' as const }]),
+          ...(index > 0 ? [navOption(PREVIOUS, 'Previous')] : []),
+          ...(selected ? [navOption(NEXT, 'Next')] : []),
         ],
+        ...(total > 1 && {
+          _meta: { step: { index, total, ...(selected && { selected }) } },
+        }),
       },
       signal
     );
     if (outcome.outcome === 'cancelled') return { action: 'cancel' };
-    const typed = outcome.optionId.startsWith(TYPED_PREFIX)
-      ? outcome.optionId.slice(TYPED_PREFIX.length).trim()
+    const { optionId } = outcome;
+    if (optionId === PREVIOUS && index > 0) {
+      index -= 1;
+      continue;
+    }
+    // Next keeps the answer the question already has.
+    if (optionId === NEXT && selected) {
+      index += 1;
+      continue;
+    }
+    delete content[key];
+    delete content[typedKey];
+    delete picked[key];
+    const typed = optionId.startsWith(TYPED_PREFIX)
+      ? optionId.slice(TYPED_PREFIX.length).trim()
       : '';
-    const picked = /^choice:(\d+)$/.exec(outcome.optionId)?.[1];
-    const choice = picked === undefined ? undefined : choices[Number(picked)];
+    const pick = /^choice:(\d+)$/.exec(optionId)?.[1];
+    const choice = pick === undefined ? undefined : choices[Number(pick)];
     // A typed answer stands alone: Claude Code reads it as the answer when no option is picked.
     if (takesTyped && typed) {
       content[typedKey] = typed;
-    } else if (outcome.optionId !== SKIP && choice) {
+      picked[key] = TYPED_ANSWER;
+    } else if (optionId !== SKIP && choice) {
       const isMultiSelect = (property as { type?: string }).type === 'array';
       content[key] = isMultiSelect ? [choice.value] : choice.value;
+      picked[key] = optionId;
     }
+    index += 1;
   }
   return Object.keys(content).length > 0
     ? { action: 'accept', content }

@@ -556,6 +556,43 @@ describe('AgentView send while the agent works', () => {
     expect(screen.queryByText('queued next question')).toBeNull();
   });
 
+  it('sends the composer text as the answer of a waiting question', async () => {
+    const store = await renderView();
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    await click('row a1');
+    await settle(() =>
+      entryLists.a1.resolve([
+        {
+          kind: 'permission',
+          ref: 'permission:R1',
+          text: 'Which room?',
+          data: {
+            status: 'waiting',
+            toolCallId: 'toolu_1:0',
+            options: [
+              { optionId: 'choice:0', kind: 'allow_once', name: 'general' },
+              { optionId: 'choice:1', kind: 'allow_once', name: 'random' },
+              { optionId: 'typed', kind: 'allow_once', name: 'Other' },
+            ],
+          },
+          createdAt: 0,
+        },
+      ])
+    );
+    await working(store, true);
+    await type('  the lobby ');
+    await click('send');
+
+    expect(invoke).toHaveBeenCalledWith(
+      'agent/respond-to-permission',
+      'a1',
+      'R1',
+      'typed:the lobby'
+    );
+    expect(callsOf('agent/prompt')).toHaveLength(0);
+    expect(screen.getByLabelText<HTMLTextAreaElement>('draft').value).toBe('');
+  });
+
   // Each queued row in the mock has one 'edit <text>' button, in queue order.
   const queuedTexts = () =>
     screen

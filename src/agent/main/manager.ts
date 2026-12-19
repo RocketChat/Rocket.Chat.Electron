@@ -1149,10 +1149,16 @@ export const createAgentManager = ({
           return { outcome: { outcome: 'cancelled' as const } };
         }
         const { roomId: _roomId, person: _person, ...shown } = send ?? {};
-        // A form question names its tool call, so the view can show the question only once.
+        // A form question names its tool call, so the view can show the question only once,
+        // and its place among the questions of the form.
+        const step = (params._meta as { step?: unknown } | null | undefined)
+          ?.step;
         const question = send
           ? { send: { ...shown, ...(room && { room }) } }
-          : { toolCallId: params.toolCall?.toolCallId };
+          : {
+              toolCallId: params.toolCall?.toolCallId,
+              ...(step ? { step } : {}),
+            };
         record(conversationId, {
           kind: 'permission',
           ref: `permission:${requestId}`,

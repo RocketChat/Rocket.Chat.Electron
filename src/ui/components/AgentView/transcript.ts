@@ -214,11 +214,13 @@ export type PermissionData = {
   toolCallId?: string;
   /** The text the user typed as the answer to a question. */
   answer?: string;
+  /** The place of a form question among the questions of its form, and its earlier answer. */
+  step?: { index: number; total: number; selected?: string };
   options?: {
     optionId: string;
     kind: 'allow_once' | 'allow_always' | 'reject_once' | 'reject_always';
     name: string;
-    _meta?: { description?: string } | null;
+    _meta?: { description?: string; navigation?: boolean } | null;
   }[];
 };
 
@@ -251,6 +253,36 @@ export const withoutDockedQuestion = (
   return entries.filter(
     (entry) => entry !== question && entry.ref !== `tool:${toolCallId}`
   );
+};
+
+/**
+ * The transcript without the question cards that the user left with Previous or Next, and
+ * without an earlier answer to a question that the user answered again.
+ */
+export const withoutRevisitedQuestions = (
+  entries: AgentEntry[]
+): AgentEntry[] => {
+  const questionOf = (entry: AgentEntry) => {
+    const data = (entry.data ?? {}) as PermissionData;
+    return entry.kind === 'permission' && data.toolCallId && isQuestion(data)
+      ? data
+      : undefined;
+  };
+  const kept = entries.filter((entry) => {
+    const data = questionOf(entry);
+    return !data?.options?.some(
+      ({ optionId, _meta }) => optionId === data.chosen && _meta?.navigation
+    );
+  });
+  const last = new Map<string, AgentEntry>();
+  for (const entry of kept) {
+    const toolCallId = questionOf(entry)?.toolCallId;
+    if (toolCallId) last.set(toolCallId, entry);
+  }
+  return kept.filter((entry) => {
+    const toolCallId = questionOf(entry)?.toolCallId;
+    return !toolCallId || last.get(toolCallId) === entry;
+  });
 };
 
 const PERMISSION_REF_PREFIX = 'permission:';

@@ -35,7 +35,11 @@ import type {
   AgentSetupProblem,
   AgentStatus,
 } from '../../../agent/common';
-import { AGENT_SETTINGS_CHANGED } from '../../../agent/common';
+import {
+  AGENT_SETTINGS_CHANGED,
+  MAX_TYPED_ANSWER_LENGTH,
+  TYPED_ANSWER,
+} from '../../../agent/common';
 import { handle, invoke } from '../../../ipc/renderer';
 import type { RootAction } from '../../../store/actions';
 import type { RootState } from '../../../store/rootReducer';
@@ -52,7 +56,7 @@ import { CanEditPromptContext } from './EditPromptAction';
 import { ListTabs } from './ListTabs';
 import { mentionText } from './MentionPopup';
 import { useOpenView } from './OpenView';
-import { QuestionCard } from './QuestionCard';
+import { QuestionCard, takesTypedAnswer } from './QuestionCard';
 import { RelatedConversations } from './RelatedConversations';
 import { ResizeHandle, useDragWidth } from './ResizeHandle';
 import { supportedRuntimeMode } from './RuntimeModeMenu';
@@ -82,6 +86,7 @@ import {
   permissionRequestId,
   turnStartedAt,
   waitingQuestionOf,
+  withoutRevisitedQuestions,
   withoutDockedQuestion,
 } from './transcript';
 import { Hour12Context, useAccountUser } from './useAccountUser';
@@ -1029,9 +1034,16 @@ export const AgentView = ({
   // The question that waits docks above the composer, so the transcript does not repeat it.
   const waitingQuestion = useMemo(() => waitingQuestionOf(entries), [entries]);
   const transcriptEntries = useMemo(
-    () => withoutDockedQuestion(entries, waitingQuestion),
+    () =>
+      withoutDockedQuestion(
+        withoutRevisitedQuestions(entries),
+        waitingQuestion
+      ),
     [entries, waitingQuestion]
   );
+  // The composer is the answer box of a question that takes a typed answer.
+  const answersQuestion =
+    !!waitingQuestion && takesTypedAnswer(waitingQuestion);
 
   const status = selectedId ? statuses[selectedId] : undefined;
   // The shared activity knows a turn that started before this view opened.
@@ -1048,6 +1060,14 @@ export const AgentView = ({
   // During an answer, the prompt waits in the queue when the switch is on.
   // An edited queued prompt goes back to its place, or starts now when no answer runs.
   const sendOrQueue = () => {
+    const requestId =
+      answersQuestion && permissionRequestId(waitingQuestion?.ref ?? null);
+    const answer = text.trim().slice(0, MAX_TYPED_ANSWER_LENGTH);
+    if (requestId && answer) {
+      respondToPermission(requestId, `${TYPED_ANSWER}:${answer}`);
+      updateDraft({ text: '' });
+      return;
+    }
     const { editing } = queue;
     if (editing) {
       queue.setEditing(null);
@@ -1503,6 +1523,7 @@ export const AgentView = ({
                   }
                   workspaceUrl={workspaceUrl}
                   isWorking={isWorking}
+                  answersQuestion={answersQuestion}
                   disabled={hasCredentials !== true || isReadingMessages}
                   canQueue={queue.canQueue}
                   queued={queue.shown}

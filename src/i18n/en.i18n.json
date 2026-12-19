@@ -1761,8 +1761,14 @@
       "cancelEdit": "Cancel"
     },
     "question": {
-      "dismiss": "Dismiss",
-      "typed": "Or type your answer",
+      "skip": "Skip",
+      "previous": "Previous",
+      "next": "Next",
+      "step": "{{index}} of {{total}}",
+      "collapse": "Hide the options",
+      "expand": "Show the options",
+      "typed": "Or type your answer in the composer",
+      "typedChosen": "You typed an answer. Type a new one in the composer, or pick an option",
       "answer": "Answer"
     },
     "instructions": {

@@ -1,15 +1,9 @@
-import {
-  Box,
-  Button,
-  Icon,
-  IconButton,
-  TextInput,
-} from '@rocket.chat/fuselage';
+import { Box, Button, Icon, IconButton } from '@rocket.chat/fuselage';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { AgentEntry } from '../../../agent/common';
-import { MAX_TYPED_ANSWER_LENGTH, TYPED_ANSWER } from '../../../agent/common';
+import { TYPED_ANSWER } from '../../../agent/common';
 import type { PermissionData } from './transcript';
 import { permissionRequestId } from './transcript';
 
@@ -26,9 +20,16 @@ const isEditable = (target: EventTarget | null) =>
     target.tagName === 'TEXTAREA' ||
     target.tagName === 'SELECT');
 
+/** Whether the question takes a typed answer, which the user writes in the composer. */
+export const takesTypedAnswer = (entry: AgentEntry): boolean =>
+  ((entry.data ?? {}) as PermissionData).options?.some(
+    ({ optionId }) => optionId === TYPED_ANSWER
+  ) ?? false;
+
 /**
  * The agent's question while it waits for the answer, above the composer: the options with
- * their descriptions and number keys, a typed answer when the agent takes one, and a dismiss.
+ * their descriptions, number keys and the picked mark, its place among the questions of the
+ * form with Previous and Next, a Skip, and a control that folds the card.
  */
 export const QuestionCard = ({
   entry,
@@ -36,27 +37,38 @@ export const QuestionCard = ({
   onRespond,
 }: QuestionCardProps) => {
   const { t } = useTranslation();
-  const [typed, setTyped] = useState('');
+  const [collapsed, setCollapsed] = useState(false);
   const data = (entry.data ?? {}) as PermissionData;
   const requestId = permissionRequestId(entry.ref);
   const options = data.options ?? [];
+  const { step } = data;
+  const [chosen, setChosen] = useState<string | undefined>(step?.selected);
   const picks = options.filter(
     ({ kind, optionId }) => kind === 'allow_once' && optionId !== TYPED_ANSWER
   );
-  const takesTyped = options.some(({ optionId }) => optionId === TYPED_ANSWER);
-  const dismiss = options.find(({ kind }) => kind === 'reject_once');
+  const takesTyped = takesTypedAnswer(entry);
+  const navigation = (optionId: string) =>
+    options.find(
+      (option) => option.optionId === optionId && option._meta?.navigation
+    );
+  const previous = navigation('previous');
+  const next = navigation('next');
+  const skip = options.find(
+    ({ kind, _meta }) => kind === 'reject_once' && !_meta?.navigation
+  );
 
   const respond = (optionId: string) => {
-    if (requestId && !isResponding) onRespond(requestId, optionId);
-  };
-  const sendTyped = () => {
-    if (typed.trim()) respond(`${TYPED_ANSWER}:${typed.trim()}`);
+    if (!requestId || isResponding) return;
+    setChosen(optionId);
+    onRespond(requestId, optionId);
   };
 
   // A digit picks an option, unless the user types in a field; Alt with a digit works there too.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.isComposing) return;
+      if (collapsed || event.metaKey || event.ctrlKey || event.isComposing) {
+        return;
+      }
       const digit = event.altKey
         ? Number(event.code.replace('Digit', ''))
         : !isEditable(event.target) && Number(event.key);
@@ -86,87 +98,140 @@ export const QuestionCard = ({
       backgroundColor='light'
     >
       <Box display='flex' alignItems='flex-start' gap={8} fontScale='p2b'>
-        <Icon name='help' size='x20' color='hint' />
-        <Box flexGrow={1} minWidth={0} style={{ overflowWrap: 'anywhere' }}>
+        <IconButton
+          size='small'
+          icon={collapsed ? 'chevron-up' : 'chevron-down'}
+          title={t(
+            collapsed ? 'agent.question.expand' : 'agent.question.collapse'
+          )}
+          aria-label={t(
+            collapsed ? 'agent.question.expand' : 'agent.question.collapse'
+          )}
+          aria-expanded={!collapsed}
+          onClick={() => setCollapsed((current) => !current)}
+        />
+        <Box
+          flexGrow={1}
+          minWidth={0}
+          withTruncatedText={collapsed}
+          style={collapsed ? undefined : { overflowWrap: 'anywhere' }}
+        >
           {entry.text}
         </Box>
-        {dismiss && (
-          <IconButton
+        {step && (
+          <Box fontScale='c1' color='hint' flexShrink={0} paddingBlock={4}>
+            {t('agent.question.step', {
+              index: step.index + 1,
+              total: step.total,
+            })}
+          </Box>
+        )}
+        {skip && (
+          <Button
             size='small'
-            icon='cross'
-            title={t('agent.question.dismiss')}
-            aria-label={t('agent.question.dismiss')}
+            variant='secondary'
             disabled={isResponding}
-            onClick={() => respond(dismiss.optionId)}
-          />
+            onClick={() => respond(skip.optionId)}
+          >
+            {t('agent.question.skip')}
+          </Button>
         )}
       </Box>
-      <Box display='flex' flexDirection='column' gap={4}>
-        {picks.map((option, index) => (
-          <Button
-            key={option.optionId}
-            variant='secondary'
-            disabled={isResponding}
-            onClick={() => respond(option.optionId)}
-            // An option with a description is two lines; the label starts at the number.
-            style={{ height: 'auto', justifyContent: 'flex-start' }}
-          >
-            <Box
-              display='flex'
-              alignItems='baseline'
-              gap={8}
-              paddingBlock={4}
-              textAlign='start'
-            >
-              {index < 9 && (
-                <Box is='kbd' fontScale='c2' color='hint'>
-                  {index + 1}
-                </Box>
-              )}
-              <Box display='flex' flexDirection='column' minWidth={0}>
-                <Box fontScale='p2m' style={{ whiteSpace: 'normal' }}>
-                  {option.name}
-                </Box>
-                {option._meta?.description && (
+      {!collapsed && (
+        <>
+          <Box display='flex' flexDirection='column' gap={4}>
+            {picks.map((option, index) => {
+              const selected = chosen === option.optionId;
+              return (
+                <Button
+                  key={option.optionId}
+                  variant='secondary'
+                  aria-pressed={selected}
+                  disabled={isResponding}
+                  onClick={() => respond(option.optionId)}
+                  // An option with a description is two lines; the label starts at the mark.
+                  style={{ height: 'auto', justifyContent: 'flex-start' }}
+                >
                   <Box
-                    fontScale='c1'
-                    color='hint'
-                    style={{ whiteSpace: 'normal' }}
+                    display='flex'
+                    alignItems='center'
+                    gap={8}
+                    paddingBlock={4}
+                    textAlign='start'
                   >
-                    {option._meta.description}
+                    <Icon
+                      name={selected ? 'circle-check' : 'circle-unfilled'}
+                      size='x20'
+                      color={selected ? 'info' : 'hint'}
+                    />
+                    {index < 9 && (
+                      <Box
+                        is='kbd'
+                        fontScale='c2'
+                        color='default'
+                        minWidth={20}
+                        paddingInline={4}
+                        borderWidth='default'
+                        borderColor='light'
+                        borderRadius='small'
+                        backgroundColor='surface-light'
+                        textAlign='center'
+                      >
+                        {index + 1}
+                      </Box>
+                    )}
+                    <Box display='flex' flexDirection='column' minWidth={0}>
+                      <Box fontScale='p2m' style={{ whiteSpace: 'normal' }}>
+                        {option.name}
+                      </Box>
+                      {option._meta?.description && (
+                        <Box
+                          fontScale='c1'
+                          color='hint'
+                          style={{ whiteSpace: 'normal' }}
+                        >
+                          {option._meta.description}
+                        </Box>
+                      )}
+                    </Box>
                   </Box>
-                )}
+                </Button>
+              );
+            })}
+          </Box>
+          {(takesTyped || previous || next) && (
+            <Box display='flex' alignItems='center' gap={8}>
+              <Box flexGrow={1} fontScale='c1' color='hint'>
+                {takesTyped &&
+                  t(
+                    chosen === TYPED_ANSWER
+                      ? 'agent.question.typedChosen'
+                      : 'agent.question.typed'
+                  )}
               </Box>
+              {previous && (
+                <Button
+                  size='small'
+                  variant='secondary'
+                  disabled={isResponding}
+                  onClick={() => respond(previous.optionId)}
+                >
+                  {t('agent.question.previous')}
+                </Button>
+              )}
+              {next && (
+                <Button
+                  size='small'
+                  variant='secondary'
+                  disabled={isResponding}
+                  onClick={() => respond(next.optionId)}
+                >
+                  {t('agent.question.next')}
+                </Button>
+              )}
             </Box>
-          </Button>
-        ))}
-      </Box>
-      {takesTyped && (
-        <Box display='flex' gap={8}>
-          <TextInput
-            value={typed}
-            maxLength={MAX_TYPED_ANSWER_LENGTH}
-            placeholder={t('agent.question.typed')}
-            aria-label={t('agent.question.typed')}
-            disabled={isResponding}
-            onChange={(event) =>
-              setTyped((event.target as HTMLInputElement).value)
-            }
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                event.preventDefault();
-                sendTyped();
-              }
-            }}
-          />
-          <Button
-            variant='secondary'
-            disabled={isResponding || !typed.trim()}
-            onClick={sendTyped}
-          >
-            {t('agent.question.answer')}
-          </Button>
-        </Box>
+          )}
+        </>
       )}
     </Box>
   );

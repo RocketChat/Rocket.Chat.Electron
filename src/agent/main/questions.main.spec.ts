@@ -183,4 +183,59 @@ describe('askFormQuestions', () => {
     });
     expect(ask).not.toHaveBeenCalled();
   });
+
+  it('goes back with Previous, shows the earlier answer and keeps it with Next', async () => {
+    const { ask, asked } = answering(
+      'choice:1',
+      'previous',
+      'choice:0',
+      'previous',
+      'next',
+      'typed:the lobby'
+    );
+
+    await expect(askFormQuestions(twoQuestions, ask, signal)).resolves.toEqual({
+      action: 'accept',
+      content: { question_0: 'general', question_1_custom: 'the lobby' },
+    });
+    expect(asked.map(({ _meta }) => _meta?.step)).toEqual([
+      { index: 0, total: 2 },
+      { index: 1, total: 2 },
+      { index: 0, total: 2, selected: 'choice:1' },
+      { index: 1, total: 2 },
+      { index: 0, total: 2, selected: 'choice:0' },
+      { index: 1, total: 2 },
+    ]);
+    const ids = (params: RequestPermissionRequest) =>
+      params.options.map(({ optionId }) => optionId);
+    // The first question has no Previous; only a question with an answer has Next.
+    expect(ids(asked[0])).not.toContain('previous');
+    expect(ids(asked[1])).toEqual(expect.arrayContaining(['skip', 'previous']));
+    expect(ids(asked[1])).not.toContain('next');
+    expect(ids(asked[2])).toContain('next');
+  });
+
+  it('gives a single question no step and no navigation', async () => {
+    const { ask, asked } = answering('choice:0');
+    const one = {
+      ...twoQuestions,
+      requestedSchema: {
+        type: 'object' as const,
+        properties: {
+          question_0: twoQuestions.requestedSchema.properties.question_0,
+        },
+      },
+    };
+
+    await expect(askFormQuestions(one, ask, signal)).resolves.toEqual({
+      action: 'accept',
+      content: { question_0: 'general' },
+    });
+    expect(asked[0]._meta).toBeUndefined();
+    expect(asked[0].options.map(({ optionId }) => optionId)).toEqual([
+      'choice:0',
+      'choice:1',
+      'skip',
+    ]);
+  });
 });

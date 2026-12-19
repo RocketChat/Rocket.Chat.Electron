@@ -20,6 +20,7 @@ export const QueuedPrompts = ({
   onCancelEdit,
   onMove,
   onRemove,
+  onSendNow,
   isWorking,
   canQueue,
 }: {
@@ -32,6 +33,8 @@ export const QueuedPrompts = ({
   onCancelEdit?: () => void;
   onMove?: (id: string, by: -1 | 1) => void;
   onRemove: (id: string) => void;
+  /** Starts a queued prompt now; a running answer stops first. */
+  onSendNow?: (id: string) => void;
   isWorking: boolean;
   /** With the queue on, Escape stops the answer, and a hint under the list tells it. */
   canQueue: boolean;
@@ -87,6 +90,7 @@ export const QueuedPrompts = ({
             onCancelEdit={onCancelEdit}
             onMove={onMove}
             onRemove={onRemove}
+            onSendNow={onSendNow}
           />
         ))}
       </Box>

@@ -30,7 +30,11 @@ commit, the checks that prove it, and the known limits.
   button shows above them, and the hint says that nothing starts until you
   resume the queue or send. Resume queue starts the first queued prompt. Send
   puts the new prompt last in the queue and starts the first one. When you
-  remove the last queued prompt, the pause ends.
+  remove the last queued prompt, the pause ends. "Send now" on a queued row
+  starts that prompt before the others. During an answer, it stops the
+  answer first, and the other queued prompts stay in their order and go on
+  when that prompt's answer ends. In a paused queue, it starts that prompt,
+  and the others wait until you resume the queue or send.
 - **How to try it**: open a conversation, send a prompt, and while the answer
   streams, type a second prompt and press Enter. The "Queued" row shows. When
   the first answer ends, the second prompt goes out.
@@ -38,7 +42,8 @@ commit, the checks that prove it, and the known limits.
   `feat(agent): stop the answer with Escape in the composer`,
   `feat(agent): edit and read a queued prompt before it starts`,
   `feat(agent): reorder queued prompts and edit one in its place`,
-  `feat(agent): hold the queue after Stop until Resume or the next Send`.
+  `feat(agent): hold the queue after Stop until Resume or the next Send`,
+  `feat(agent): send a queued prompt now`.
 - **Checks**: `src/ui/components/AgentView/Composer.spec.tsx` checks Send
   during an answer with the switch on and off, the queued rows with their
   place, Edit and remove buttons, the full-text toggle and its arrow (only on
@@ -51,15 +56,22 @@ commit, the checks that prove it, and the known limits.
   Cancel gives back the earlier composer text, and that Send during an answer
   puts the changed text in the same place. It also checks that Stop holds the
   queue, that Resume queue starts the first prompt, and that Send after Stop
-  starts the first prompt and queues the new one.
+  starts the first prompt and queues the new one. It checks that Send now
+  stops the answer and starts that prompt next, and that the others stay
+  queued. It also checks that Send now in a paused queue starts only that
+  prompt.
   `src/ui/components/AgentView/QueuedPrompts.spec.tsx` checks the Paused line,
-  its hint and Resume queue. With the switch off, Send goes out at once, as
+  its hint and Resume queue, and that each row but the edited one offers Send
+  now. With the switch off, Send goes out at once, as
   before.
 - **Known limits**:
   - The queue lives in the panel. A reload of the panel or a quit of the app
     drops the queued prompts.
   - Stop ends the answer, so the next queued prompt starts. Remove it first to
     keep it from going out.
+  - Send now stops the answer and then starts the prompt. It does not add the
+    prompt to the running answer. The stopped answer shows "You stopped the
+    answer".
   - The composer edits one queued prompt at a time. A switch to another
     conversation ends the edit, and the prompt stays queued as it was.
   - When a queued prompt cannot start, it goes back first in the queue and the

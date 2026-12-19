@@ -22,7 +22,7 @@ const useIsCut = () => {
 /**
  * One queued prompt: its place, its text (cut to one line until the user expands it), and the
  * controls to move, edit or remove it. While the composer holds it, the row says so and offers
- * Cancel in place of Edit and the move controls.
+ * Cancel in place of Edit and the move controls. Send now starts it before the others.
  */
 export const QueuedRow = ({
   item: { id, input },
@@ -33,6 +33,7 @@ export const QueuedRow = ({
   onCancelEdit,
   onMove,
   onRemove,
+  onSendNow,
 }: {
   item: QueuedPrompt;
   position: number;
@@ -42,6 +43,7 @@ export const QueuedRow = ({
   onCancelEdit?: () => void;
   onMove?: (id: string, by: -1 | 1) => void;
   onRemove: (id: string) => void;
+  onSendNow?: (id: string) => void;
 }) => {
   const { t } = useTranslation();
   const [isExpanded, setExpanded] = useState(false);
@@ -118,6 +120,15 @@ export const QueuedRow = ({
           title={t('agent.queue.moveDown')}
           aria-label={t('agent.queue.moveDown')}
           onClick={() => onMove(id, 1)}
+        />
+      )}
+      {onSendNow && !isEditing && (
+        <IconButton
+          size='tiny'
+          icon='send'
+          title={t('agent.queue.sendNow')}
+          aria-label={t('agent.queue.sendNow')}
+          onClick={() => onSendNow(id)}
         />
       )}
       {isEditing ? (

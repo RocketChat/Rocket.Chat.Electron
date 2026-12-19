@@ -14,7 +14,8 @@ const NONE: QueuedPrompt[] = [];
  * the first prompt of its conversation starts. A prompt that fails to start goes back first
  * in the queue, and the next answer that ends tries it again. A prompt that the user edits in
  * the composer keeps its place and does not start until the edit ends. A stop pauses the queue
- * of its conversation: nothing starts until the user resumes it or sends again.
+ * of its conversation: nothing starts until the user resumes it or sends again. Send now on a
+ * prompt stops the answer and starts that prompt next; the others keep their place.
  */
 export const useQueuedPrompts = (
   selectedId: string | null,
@@ -27,6 +28,8 @@ export const useQueuedPrompts = (
   const [queued, setQueued] = useState<Record<string, QueuedPrompt[]>>({});
   const [editing, setEditing] = useState<string | null>(null);
   const [paused, setPaused] = useState<Record<string, true>>({});
+  // The prompt that starts when the stopped answer ends, by conversation, even in a paused queue.
+  const [startsNext, setStartsNext] = useState<Record<string, string>>({});
   // The composer edits a prompt of the open conversation only.
   useEffect(() => setEditing(null), [selectedId]);
 
@@ -39,19 +42,23 @@ export const useQueuedPrompts = (
       [conversationId]: next(current[conversationId] ?? NONE),
     }));
 
-  const start = useStableCallback(async (conversationId: string) => {
-    const next = queued[conversationId]?.find(({ id }) => id !== editing);
-    if (!next) return;
-    change(conversationId, (items) => items.filter((item) => item !== next));
-    const failure = await invoke('agent/prompt', conversationId, next.input)
-      .then((result) => (result.ok ? null : result.error))
-      .catch((caught: unknown) =>
-        caught instanceof Error ? caught.message : String(caught)
+  const start = useStableCallback(
+    async (conversationId: string, promptId?: string) => {
+      const next = queued[conversationId]?.find(({ id }) =>
+        promptId ? id === promptId : id !== editing
       );
-    if (failure === null) return;
-    change(conversationId, (items) => [next, ...items]);
-    onError(conversationId, failure);
-  });
+      if (!next) return;
+      change(conversationId, (items) => items.filter((item) => item !== next));
+      const failure = await invoke('agent/prompt', conversationId, next.input)
+        .then((result) => (result.ok ? null : result.error))
+        .catch((caught: unknown) =>
+          caught instanceof Error ? caught.message : String(caught)
+        );
+      if (failure === null) return;
+      change(conversationId, (items) => [next, ...items]);
+      onError(conversationId, failure);
+    }
+  );
 
   const setPausedIn = (conversationId: string, isPaused: boolean) =>
     setPaused(({ [conversationId]: _was, ...rest }) =>
@@ -59,7 +66,14 @@ export const useQueuedPrompts = (
     );
 
   const onAnswerEnd = useStableCallback((conversationId: string) => {
-    if (!paused[conversationId]) void start(conversationId);
+    const promptId = startsNext[conversationId];
+    if (promptId) {
+      setStartsNext(({ [conversationId]: _started, ...rest }) => rest);
+    }
+    // A prompt removed after Send now leaves the queue to go on as usual.
+    if (promptId && queued[conversationId]?.some(({ id }) => id === promptId)) {
+      void start(conversationId, promptId);
+    } else if (!paused[conversationId]) void start(conversationId);
   });
 
   // An answer ends when its conversation leaves the working and waiting states.
@@ -98,6 +112,26 @@ export const useQueuedPrompts = (
       if (!selectedId) return;
       setPausedIn(selectedId, false);
       if (!isAnswering(selectedId)) void start(selectedId);
+    },
+    /** Starts the queued prompt now; a running answer stops first. The pause does not change. */
+    sendNow: (id: string) => {
+      if (!selectedId) return;
+      // An empty queue has nothing to hold.
+      if (shown.every((item) => item.id === id)) {
+        setPausedIn(selectedId, false);
+      }
+      if (!isAnswering(selectedId)) {
+        void start(selectedId, id);
+        return;
+      }
+      const conversationId = selectedId;
+      setStartsNext((current) => ({ ...current, [conversationId]: id }));
+      invoke('agent/cancel', conversationId).catch((caught: unknown) =>
+        onError(
+          conversationId,
+          caught instanceof Error ? caught.message : String(caught)
+        )
+      );
     },
     add: (input: AgentPromptInput) => {
       if (selectedId) {
@@ -143,6 +177,7 @@ export const useQueuedPrompts = (
     drop: (conversationId: string) => {
       setQueued(({ [conversationId]: _dropped, ...rest }) => rest);
       setPausedIn(conversationId, false);
+      setStartsNext(({ [conversationId]: _dropped, ...rest }) => rest);
     },
   };
 };

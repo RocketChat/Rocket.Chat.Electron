@@ -74,6 +74,7 @@ jest.mock('./Composer', () => ({
     queuePaused,
     onResumeQueue,
     onEditQueued,
+    onSendNowQueued,
     editingQueued,
     onCancelEditQueued,
     messageTools,
@@ -88,6 +89,7 @@ jest.mock('./Composer', () => ({
     queuePaused?: boolean;
     onResumeQueue?: () => void;
     onEditQueued: (id: string) => void;
+    onSendNowQueued?: (id: string) => void;
     editingQueued: string | null;
     onCancelEditQueued: () => void;
     messageTools: { draft: boolean; send: boolean; actions: string[] };
@@ -107,6 +109,9 @@ jest.mock('./Composer', () => ({
         <span key={id}>
           queued {input.text}
           <button onClick={() => onEditQueued(id)}>edit {input.text}</button>
+          <button onClick={() => onSendNowQueued?.(id)}>
+            send now {input.text}
+          </button>
           {editingQueued === id && ' (editing)'}
         </span>
       ))}
@@ -691,6 +696,52 @@ describe('AgentView send while the agent works', () => {
       expect.objectContaining({ text: 'first' })
     );
     expect(queuedTexts()).toEqual(['new plan']);
+  });
+
+  it('Send now stops the answer, starts that prompt next, and the others stay queued', async () => {
+    const store = await openWorkingConversation();
+    await type('first');
+    await click('send');
+    await type('second');
+    await click('send');
+
+    await click('send now second');
+    expect(callsOf('agent/cancel')).toHaveLength(1);
+    expect(callsOf('agent/prompt')).toHaveLength(0);
+    await working(store, false);
+    expect(callsOf('agent/prompt').map(([, , input]) => input)).toEqual([
+      expect.objectContaining({ text: 'second' }),
+    ]);
+    expect(queuedTexts()).toEqual(['first']);
+    expect(screen.queryByRole('button', { name: 'resume queue' })).toBeNull();
+
+    await working(store, true);
+    await working(store, false);
+    expect(callsOf('agent/prompt')[1][2]).toEqual(
+      expect.objectContaining({ text: 'first' })
+    );
+  });
+
+  it('Send now in a paused queue starts that prompt, and the others wait', async () => {
+    const store = await openWorkingConversation();
+    await type('first');
+    await click('send');
+    await type('second');
+    await click('send');
+    await click('stop');
+    await working(store, false);
+
+    await click('send now second');
+    expect(callsOf('agent/cancel')).toHaveLength(1);
+    expect(callsOf('agent/prompt').map(([, , input]) => input)).toEqual([
+      expect.objectContaining({ text: 'second' }),
+    ]);
+    expect(queuedTexts()).toEqual(['first']);
+
+    await working(store, true);
+    await working(store, false);
+    expect(callsOf('agent/prompt')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'resume queue' })).toBeTruthy();
   });
 
   it('sends at once, as before, when the switch is off', async () => {

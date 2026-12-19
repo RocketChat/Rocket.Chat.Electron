@@ -1402,7 +1402,8 @@
       "moveUp": "Mover para cima",
       "moveDown": "Mover para baixo",
       "editing": "Editando na caixa de texto",
-      "cancelEdit": "Cancelar"
+      "cancelEdit": "Cancelar",
+      "sendNow": "Enviar agora"
     },
     "question": {
       "skip": "Pular",

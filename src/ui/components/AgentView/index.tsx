@@ -1562,6 +1562,7 @@ export const AgentView = ({
                   onCancelEditQueued={cancelEditQueued}
                   onMoveQueued={queue.move}
                   onRemoveQueued={queue.remove}
+                  onSendNowQueued={queue.sendNow}
                   onSend={sendOrQueue}
                   onStop={stop}
                   inputRef={inputRef}

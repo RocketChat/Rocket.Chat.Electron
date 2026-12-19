@@ -42,4 +42,25 @@ describe('QueuedPrompts', () => {
     expect(screen.queryByText('agent.queue.paused')).toBeNull();
     expect(screen.getByText(/agent.queue.startsAfter/)).toBeTruthy();
   });
+
+  it('offers Send now on each queued row but the one in the composer', () => {
+    const onSendNow = jest.fn();
+    render(
+      <QueuedPrompts
+        queued={[...queued, { id: 'q2', input: { text: 'second' } as never }]}
+        editingId='q1'
+        onEdit={jest.fn()}
+        onRemove={jest.fn()}
+        onSendNow={onSendNow}
+        isWorking
+        canQueue
+      />
+    );
+    const buttons = screen.getAllByRole('button', {
+      name: 'agent.queue.sendNow',
+    });
+    expect(buttons).toHaveLength(1);
+    fireEvent.click(buttons[0]);
+    expect(onSendNow).toHaveBeenCalledWith('q2');
+  });
 });

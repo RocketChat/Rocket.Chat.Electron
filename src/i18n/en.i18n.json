@@ -1763,7 +1763,8 @@
       "moveUp": "Move up",
       "moveDown": "Move down",
       "editing": "Editing in the composer",
-      "cancelEdit": "Cancel"
+      "cancelEdit": "Cancel",
+      "sendNow": "Send now"
     },
     "question": {
       "skip": "Skip",

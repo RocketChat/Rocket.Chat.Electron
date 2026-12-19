@@ -115,6 +115,7 @@ type ComposerProps = {
   onCancelEditQueued?: () => void;
   onMoveQueued?: (id: string, by: -1 | 1) => void;
   onRemoveQueued: (id: string) => void;
+  onSendNowQueued?: (id: string) => void;
   disabled: boolean;
   onSend: () => void;
   onStop: () => void;
@@ -177,6 +178,7 @@ export const Composer = ({
   onCancelEditQueued,
   onMoveQueued,
   onRemoveQueued,
+  onSendNowQueued,
   disabled,
   onSend,
   onStop,
@@ -460,6 +462,7 @@ export const Composer = ({
         onCancelEdit={onCancelEditQueued}
         onMove={onMoveQueued}
         onRemove={onRemoveQueued}
+        onSendNow={onSendNowQueued}
         isWorking={isBusy}
         canQueue={canQueue}
       />

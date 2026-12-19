@@ -13,7 +13,6 @@ import type {
   UploadFile,
   UploadRawData,
   WebContents,
-  WebContentsAudioStateChangedEventParams,
   WebPreferences,
 } from 'electron';
 import { app, clipboard, webContents } from 'electron';
@@ -57,6 +56,7 @@ import {
   WEBVIEW_AUDIO_STATE_CHANGED,
   WEBVIEW_AUDIO_MUTED_CHANGED,
   WEBVIEW_MEDIA_CAPTURE_CHANGED,
+  WEBVIEW_USER_LOGGED_IN,
 } from '../../actions';
 import { selectIsContextMenuEnabled } from '../../selectors';
 import { handleMediaPermissionRequest } from '../mediaPermissions';
@@ -66,6 +66,12 @@ import {
   requestConferenceWindow,
   takePendingConferenceUrl,
 } from './conferenceWindow';
+import {
+  closeConversationWindows,
+  isConversationWindow,
+  setWorkspaceAudioMuted,
+  trackWorkspaceAudio,
+} from './conversationWindow';
 import {
   consumeRecoveryKill,
   markResponsive,
@@ -86,11 +92,6 @@ import {
 const webContentsByServerUrl = new Map<Server['url'], WebContents>();
 
 const VIDEO_CALL_PRELOAD_PATH = 'app/preload/preload.js';
-
-// Chrome keeps its tab audio icon for ~2s after audio goes quiet, so a brief
-// silent gap mid speech (observed ~500ms mid voice-message on the dev app)
-// doesn't blink the indicator off and back on.
-const AUDIBLE_HOLD_MS = 2000;
 
 /**
  * Determines if a webview is a video call webview based on partition and frame name.
@@ -264,6 +265,15 @@ export const setupServerViewPermissionHandler = (
 
         case 'geolocation':
         case 'notifications': {
+          // The workspace handles notifications for its detached conversations.
+          if (
+            permission === 'notifications' &&
+            requestingWebContents &&
+            isConversationWindow(requestingWebContents)
+          ) {
+            callback(false);
+            return;
+          }
           const { requestingUrl } = details;
           const servers = select(({ servers }) => servers);
           callback(isRequestFromKnownServer(requestingUrl, servers));
@@ -314,7 +324,7 @@ export const setupServerViewPermissionHandler = (
 };
 
 const initializeServerWebContentsAfterReady = (
-  _serverUrl: string,
+  serverUrl: string,
   guestWebContents: WebContents,
   rootWindow: BrowserWindow
 ): void => {
@@ -326,7 +336,11 @@ const initializeServerWebContentsAfterReady = (
     if (!select(selectIsContextMenuEnabled)) {
       return;
     }
-    const menu = createPopupMenuForServerView(guestWebContents, params);
+    const menu = createPopupMenuForServerView(
+      guestWebContents,
+      params,
+      serverUrl
+    );
     menu.popup({ window: rootWindow });
   };
   guestWebContents.addListener('context-menu', handleContextMenu);
@@ -334,7 +348,7 @@ const initializeServerWebContentsAfterReady = (
   guestWebContents.on('page-title-updated', (_event, pageTitle) => {
     dispatch({
       type: WEBVIEW_PAGE_TITLE_CHANGED,
-      payload: { url: _serverUrl, pageTitle },
+      payload: { url: serverUrl, pageTitle },
     });
   });
 };
@@ -370,7 +384,17 @@ const initializeServerWebContentsAfterAttach = (
   webContentsByServerUrl.set(serverUrl, guestWebContents);
   attachBootWatchdog(serverUrl, guestWebContents);
 
-  let audibleHoldTimer: NodeJS.Timeout | undefined;
+  const stopTrackingAudio = trackWorkspaceAudio(
+    guestWebContents,
+    (isAudible) => {
+      if (webContentsByServerUrl.get(serverUrl) === guestWebContents) {
+        dispatch({
+          type: WEBVIEW_AUDIO_STATE_CHANGED,
+          payload: { url: serverUrl, isAudible },
+        });
+      }
+    }
+  );
 
   const webviewSession = guestWebContents.session;
 
@@ -395,10 +419,7 @@ const initializeServerWebContentsAfterAttach = (
     // The persist: session outlives this webview and keeps the download listeners.
     webviewSession.off('will-download', handleMarkdownDownload);
 
-    if (audibleHoldTimer) {
-      clearTimeout(audibleHoldTimer);
-      audibleHoldTimer = undefined;
-    }
+    stopTrackingAudio();
 
     // A replacement webview for the same server may already have attached and
     // taken over the mapping. The outgoing webContents must not clear state
@@ -738,37 +759,6 @@ const initializeServerWebContentsAfterAttach = (
     });
   };
 
-  const handleAudioStateChanged = (
-    event: Event<WebContentsAudioStateChangedEventParams>
-  ): void => {
-    if (event.audible) {
-      if (audibleHoldTimer) {
-        clearTimeout(audibleHoldTimer);
-        audibleHoldTimer = undefined;
-      }
-      dispatch({
-        type: WEBVIEW_AUDIO_STATE_CHANGED,
-        payload: { url: serverUrl, isAudible: true },
-      });
-      return;
-    }
-
-    if (audibleHoldTimer) {
-      return;
-    }
-
-    audibleHoldTimer = setTimeout(() => {
-      audibleHoldTimer = undefined;
-      if (guestWebContents.isDestroyed()) {
-        return;
-      }
-      dispatch({
-        type: WEBVIEW_AUDIO_STATE_CHANGED,
-        payload: { url: serverUrl, isAudible: false },
-      });
-    }, AUDIBLE_HOLD_MS);
-  };
-
   guestWebContents.addListener('did-start-loading', handleDidStartLoading);
   guestWebContents.addListener('did-fail-load', handleDidFailLoad);
   guestWebContents.addListener('unresponsive', handleUnresponsive);
@@ -777,7 +767,6 @@ const initializeServerWebContentsAfterAttach = (
   guestWebContents.addListener('did-navigate', handleDidNavigate);
   guestWebContents.addListener('did-navigate-in-page', handleDidNavigateInPage);
   guestWebContents.addListener('before-input-event', handleBeforeInputEvent);
-  guestWebContents.addListener('audio-state-changed', handleAudioStateChanged);
 };
 
 export const attachGuestWebContentsEvents = async (): Promise<void> => {
@@ -906,7 +895,7 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
           ?.isAudioMuted
     );
     if (isAudioMuted) {
-      guestWebContents.setAudioMuted(true);
+      setWorkspaceAudioMuted(guestWebContents, true);
     }
 
     // Download handling is now managed by electron-dl in main.ts
@@ -1002,15 +991,23 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
       return;
     }
     const next = !guestWebContents.isAudioMuted();
-    guestWebContents.setAudioMuted(next);
+    setWorkspaceAudioMuted(guestWebContents, next);
     dispatch({
       type: WEBVIEW_AUDIO_MUTED_CHANGED,
       payload: { url: action.payload, isAudioMuted: next },
     });
   });
 
+  listen(WEBVIEW_USER_LOGGED_IN, ({ payload: { url, userLoggedIn } }) => {
+    const source = getWebContentsByServerUrl(url);
+    if (userLoggedIn === false && source) {
+      closeConversationWindows(source);
+    }
+  });
+
   listen(CERTIFICATES_CLEARED, () => {
     for (const serverViewWebContents of webContentsByServerUrl.values()) {
+      closeConversationWindows(serverViewWebContents);
       serverViewWebContents.reloadIgnoringCache();
     }
   });
@@ -1050,7 +1047,8 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
     takePendingConferenceUrl(
       Array.from(webContentsByServerUrl.entries()).find(
         ([, v]) => v === webContents
-      )?.[0]
+      )?.[0],
+      webContents
     )
   );
 

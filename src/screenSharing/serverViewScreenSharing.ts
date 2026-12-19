@@ -4,6 +4,7 @@ import { BrowserWindow, webContents as electronWebContents } from 'electron';
 import { handle } from '../ipc/main';
 import { isProtocolAllowed } from '../navigation/main';
 import { getRootWindow } from '../ui/main/rootWindow';
+import { isConversationWindow } from '../ui/main/serverView/conversationWindow';
 import { openExternal } from '../utils/browserLauncher';
 import { ScreenSharingRequestTracker } from './ScreenSharingRequestTracker';
 import {
@@ -123,6 +124,13 @@ export const setupServerViewDisplayMedia = (
             const originWindow = resolveStandaloneOriginWindow(request.frame);
             // Electron's own callback type omits `null`, but its runtime
             // accepts (and requires) it for a clean deny — see DisplayMediaCallback.
+            if (
+              originWindow &&
+              isConversationWindow(originWindow.webContents)
+            ) {
+              (cb as DisplayMediaCallback)(null);
+              return;
+            }
             currentProvider.handleDisplayMediaRequest(
               cb as DisplayMediaCallback,
               originWindow ?? undefined
@@ -178,6 +186,10 @@ export const handleServerViewDisplayMediaRequest = (
   callback: DisplayMediaCallback,
   originWindow?: BrowserWindow
 ): void => {
+  if (originWindow && isConversationWindow(originWindow.webContents)) {
+    callback(null);
+    return;
+  }
   const dispatch = (): void => {
     if (!provider) {
       callback(null);

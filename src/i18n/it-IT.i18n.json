@@ -1,4 +1,7 @@
 {
+  "contextMenu": {
+    "openConversationInNewWindow": "Apri la conversazione in una nuova finestra"
+  },
   "downloads": {
     "item": {
       "retryFailed": "Apri il messaggio originale e scarica di nuovo il file."

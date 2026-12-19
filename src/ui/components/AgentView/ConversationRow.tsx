@@ -16,7 +16,11 @@ import type { MouseEvent, ReactNode } from 'react';
 import { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import type { AgentConversation, AgentStatus } from '../../../agent/common';
+import type {
+  AgentActivity,
+  AgentConversation,
+  AgentStatus,
+} from '../../../agent/common';
 import { AGENT_PROVIDER_NAMES } from '../../../agent/common';
 import { chatListTime } from '../../utils/chatListTime';
 import { AgentActivityGlyph } from './AgentActivityGlyph';
@@ -27,7 +31,7 @@ import { Hour12Context } from './useAccountUser';
 type ConversationRowProps = {
   conversation: AgentConversation;
   status: AgentStatus | undefined;
-  activity: 'working' | 'waiting' | 'unread' | undefined;
+  activity: AgentActivity[string]['state'] | undefined;
   isSelected: boolean;
   /** The text around a search match, which takes the place of the last answer. */
   match?: ReactNode;
@@ -59,11 +63,14 @@ export const ConversationRow = ({
   const isWorking = activity === 'working';
   const isWaiting = activity === 'waiting';
   const isUnread = activity === 'unread';
+  // An answer that the app closed during, until the user continues or dismisses it.
+  const isCut = activity === 'cut';
   const isError = !isWorking && !isWaiting && status === 'error';
   const name = title || t('agent.newConversation');
   const statusText =
     (isWaiting && t('agent.activity.waiting')) ||
     (isWorking && t('agent.activity.working')) ||
+    (isCut && t('agent.activity.cut')) ||
     (isError && t('agent.status.error')) ||
     null;
   const subtitle =
@@ -73,7 +80,7 @@ export const ConversationRow = ({
         is='span'
         color={
           (isError && 'danger') ||
-          (isWaiting && 'status-font-on-warning') ||
+          ((isWaiting || isCut) && 'status-font-on-warning') ||
           undefined
         }
       >
@@ -88,7 +95,7 @@ export const ConversationRow = ({
     <SidebarItem
       is='div'
       selected={isSelected}
-      highlighted={isUnread || isWaiting}
+      highlighted={isUnread || isWaiting || isCut}
       // The menu key and Shift+F10 open it from the keyboard too.
       onContextMenu={(event: MouseEvent) => {
         event.preventDefault();

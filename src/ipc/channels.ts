@@ -150,6 +150,7 @@ type ChannelToArgsMap = {
   'agent/rename-conversation': (conversationId: string, title: string) => void;
   /** The conversation a view shows to the user, or null while the view is hidden. */
   'agent/view-conversation': (conversationId: string | null) => void;
+  'agent/dismiss-cut': (conversationId: string) => void;
   'agent/get-entries': (conversationId: string) => AgentEntry[];
   'agent/prompt': (
     conversationId: string,

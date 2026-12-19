@@ -25,10 +25,12 @@ export const withOwnMarks = (
     : Object.fromEntries(kept);
 };
 
-/** The marks that outlive the app: a turn that runs or waits ends with the app, an unread answer stays. */
-export const unreadOnly = (activity: AgentActivity): AgentActivity =>
+/** The marks that outlive the app: a turn that runs or waits ends with the app, an unread or cut answer stays. */
+export const lastingMarks = (activity: AgentActivity): AgentActivity =>
   Object.fromEntries(
-    Object.entries(activity).filter(([, entry]) => entry.state === 'unread')
+    Object.entries(activity).filter(
+      ([, entry]) => entry.state === 'unread' || entry.state === 'cut'
+    )
   );
 
 // "ready" after "starting" only means the agent process is up; the turn goes on.

@@ -1582,7 +1582,8 @@
     "activity": {
       "working": "Working…",
       "waiting": "Waiting for you",
-      "unread": "New answer"
+      "unread": "New answer",
+      "cut": "Answer cut off"
     },
     "notification": {
       "answered": "Answer ready",
@@ -1628,6 +1629,8 @@
       "stopped": "You stopped the answer",
       "interrupted": "The app closed before this answer ended",
       "continue": "Continue",
+      "dismiss": "Dismiss",
+      "continueHint": "Continue asks the agent to finish the answer in this conversation. Dismiss keeps it as it is.",
       "continuePrompt": "The app closed before your last answer ended. Continue it from where it stopped."
     },
     "proposal": {

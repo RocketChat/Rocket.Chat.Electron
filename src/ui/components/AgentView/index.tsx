@@ -887,6 +887,14 @@ export const AgentView = ({
     inputRef.current?.focus();
   };
 
+  // The cut answer stays as it is; main clears its notice and list mark.
+  const dismissCut = useStableCallback(() => {
+    if (!selectedId) return;
+    invoke('agent/dismiss-cut', selectedId).catch((caught) =>
+      setError(errorMessage(caught))
+    );
+  });
+
   const queuePrompt = () => {
     queue.add(composedInput());
     updateDraft(EMPTY_DRAFT);
@@ -1000,6 +1008,8 @@ export const AgentView = ({
   const status = selectedId ? statuses[selectedId] : undefined;
   // The shared activity knows a turn that started before this view opened.
   const activity = selectedId ? agentActivity[selectedId]?.state : undefined;
+  // Until the user continues or dismisses it, a cut answer shows its notice.
+  const isCutOpen = canResumeTurns && activity === 'cut';
   // A turn that waits for a permission is still running; the composer stays busy.
   const isWorking =
     status?.status === 'working' ||
@@ -1266,7 +1276,8 @@ export const AgentView = ({
                       onReply={replyWithQuote}
                       onError={setError}
                       onEditPrompt={editPrompt}
-                      onContinue={canResumeTurns ? continueTurn : undefined}
+                      onContinue={isCutOpen ? continueTurn : undefined}
+                      onDismiss={isCutOpen ? dismissCut : undefined}
                     />
                   </CanEditPromptContext.Provider>
                 ) : (

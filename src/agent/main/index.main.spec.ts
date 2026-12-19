@@ -73,7 +73,7 @@ jest.mock('./manager', () => ({
     mockGetRoomName = options.getRoomName;
     return mockManager;
   },
-  showInterruptedTurns: jest.fn(),
+  showInterruptedTurns: () => [],
 }));
 jest.mock('./mentions', () => ({
   mentionAvatarUrl: () => 'https://example.org/chat/avatar/bob',
@@ -98,19 +98,20 @@ jest.mock('./providers', () => ({
 jest.mock('./aboutUserRooms', () => ({ loadWrittenRooms: jest.fn() }));
 jest.mock('./aboutUserMessages', () => ({ readOwnMessages: jest.fn() }));
 const WORKSPACE = 'https://chat.example.com/';
-// Saved by the last run: c1 still exists, and gone was deleted.
+// Saved by the last run: c1 and cut still exist, and gone was deleted.
 const mockStore = {
   getSetting: jest.fn((key: string) =>
     key === 'unreadConversations'
       ? {
           c1: { workspaceUrl: WORKSPACE, state: 'unread' },
           gone: { workspaceUrl: WORKSPACE, state: 'unread' },
+          cut: { workspaceUrl: WORKSPACE, state: 'cut' },
         }
       : null
   ),
   setSetting: jest.fn(),
   getConversation: jest.fn((id: string) =>
-    id === 'c1'
+    id === 'c1' || id === 'cut'
       ? { id, workspaceUrl: 'https://example.org/chat', userId: 'U' }
       : undefined
   ),
@@ -154,7 +155,13 @@ describe('a store that does not open', () => {
 });
 
 describe('unread marks', () => {
-  it('come back after a restart, for the conversations that still exist', () => {
+  it('come back after a restart, for the conversations that still exist, and a cut mark only with its switch on', () => {
+    // "Continue cut answers" is off, so the saved cut mark stays away.
+    jest
+      .mocked(select)
+      .mockImplementation((selector) =>
+        selector({ agentSettings: { resumeTurns: false } } as never)
+      );
     setupAgent();
     const unread = { c1: { workspaceUrl: WORKSPACE, state: 'unread' } };
     expect(dispatch).toHaveBeenCalledWith({

@@ -162,21 +162,30 @@ commit, the checks that prove it, and the known limits.
 
 - **Switch**: "Continue cut answers" (`resumeTurns` in `AgentSettings`).
 - **What the user sees**: when the app quits, crashes or restarts during an
-  answer, the conversation shows "The app closed before this answer ended"
-  at the next start. Below that line, a Continue button asks the agent to
-  finish the answer in the same conversation. The button shows only while
-  nothing came after the cut answer and no answer runs.
+  answer, the conversation shows a warning notice "The app closed before
+  this answer ended" at the next start. The notice has two buttons.
+  Continue asks the agent to finish the answer in the same conversation.
+  Dismiss keeps the answer as it is. After either one, the notice becomes a
+  plain line of history. Until then, the conversation list shows "Answer
+  cut off" on that conversation, also after another restart. The buttons
+  show only while nothing came after the cut answer and no answer runs.
 - **How to try it**: send a prompt that takes some time, quit the app
-  during the answer, and start it again. Open the conversation and click
-  Continue.
-- **Commits**: `feat(agent): continue an answer that the app closed during`.
+  during the answer, and start it again. The conversation list marks the
+  conversation. Open it and click Continue or Dismiss.
+- **Commits**: `feat(agent): continue an answer that the app closed during`,
+  `feat(agent): mark a cut answer in the list and let the user dismiss it`.
 - **Checks**: `src/agent/main/manager.main.spec.ts` quits during a turn
   that waits for the user: with the switch on or absent, the next start
   shows one note, and a new turn in the same conversation answers; a
   finished turn leaves no note; with the switch off, no note shows.
-  `src/ui/components/AgentView/TranscriptLog.spec.tsx` checks that Continue
-  shows only on the last cut turn, not during an answer, and not with the
-  switch off, and that a click continues.
+  `src/ui/components/AgentView/TranscriptLog.spec.tsx` checks that the
+  notice with Continue and Dismiss shows only on the last cut turn, not
+  during an answer, and not with the switch off or after Dismiss, and that
+  each click calls its action. `src/agent/main/activity.main.spec.ts` keeps
+  the cut mark across a restart and clears it when a turn runs.
+  `src/agent/main/index.main.spec.ts` drops a saved cut mark when the
+  switch is off. `ConversationRow.spec.tsx` checks the "Answer cut off"
+  mark.
 - **Known limits**:
   - The app keeps the list of turns in progress, not their text. The
     Continue prompt asks the agent to go on from what its session holds.

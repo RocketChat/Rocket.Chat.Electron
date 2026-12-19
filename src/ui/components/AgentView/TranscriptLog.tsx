@@ -2,6 +2,8 @@ import {
   Box,
   Bubble,
   Button,
+  ButtonGroup,
+  Callout,
   MessageDivider,
   MessageToolbarItem,
 } from '@rocket.chat/fuselage';
@@ -65,8 +67,10 @@ type TranscriptLogProps = {
   onError: (message: string) => void;
   /** Puts the last prompt back in the composer. */
   onEditPrompt: (entry: AgentEntry) => void;
-  /** Continues the turn that the app closed during; absent when the switch is off. */
+  /** Continues the turn that the app closed during; absent when the switch is off or the user dismissed it. */
   onContinue?: () => void;
+  /** Keeps the cut turn as it is and clears its notice. */
+  onDismiss?: () => void;
   children?: ReactNode;
 };
 
@@ -84,6 +88,7 @@ const TranscriptLogBody = ({
   onError,
   onEditPrompt,
   onContinue,
+  onDismiss,
   children,
 }: TranscriptLogProps) => {
   const { t, i18n } = useTranslation();
@@ -185,6 +190,39 @@ const TranscriptLogBody = ({
     lastEntry?.kind === 'note' &&
     (lastEntry.data as AgentNote | undefined)?.type === 'interrupted';
 
+  // An open cut turn is a notice the user acts on; any other note is a line of history.
+  const noteView = (entry: AgentEntry): ReactNode =>
+    onContinue && canContinue && entry.ref === lastEntry.ref ? (
+      <Box paddingInline={24} paddingBlock={8}>
+        <Callout
+          type='warning'
+          // The short title fits a narrow panel; the full line is the first sentence below.
+          title={t('agent.activity.cut')}
+          actions={
+            <ButtonGroup>
+              {onDismiss && (
+                <Button size='small' variant='secondary' onClick={onDismiss}>
+                  {t('agent.note.dismiss')}
+                </Button>
+              )}
+              <Button size='small' variant='primary' onClick={onContinue}>
+                {t('agent.note.continue')}
+              </Button>
+            </ButtonGroup>
+          }
+        >
+          <Box>{noteText(entry.data as AgentNote)}</Box>
+          <Box>{t('agent.note.continueHint')}</Box>
+        </Callout>
+      </Box>
+    ) : (
+      <MessageDivider>
+        <Bubble small secondary>
+          {noteText(entry.data as AgentNote)}
+        </Bubble>
+      </MessageDivider>
+    );
+
   const actionsFor = (item: TranscriptItem): ReactNode => {
     if (!('entry' in item)) return undefined;
     const { kind, text } = item.entry;
@@ -281,30 +319,7 @@ const TranscriptLogBody = ({
                     </MessageDivider>
                   )}
                   {author === 'note' && 'entry' in item ? (
-                    <>
-                      <MessageDivider>
-                        <Bubble small secondary>
-                          {noteText(item.entry.data as AgentNote)}
-                        </Bubble>
-                      </MessageDivider>
-                      {onContinue &&
-                        canContinue &&
-                        item.entry.ref === lastEntry.ref && (
-                          <Box
-                            display='flex'
-                            justifyContent='center'
-                            paddingBlockStart={4}
-                          >
-                            <Button
-                              size='small'
-                              variant='primary'
-                              onClick={onContinue}
-                            >
-                              {t('agent.note.continue')}
-                            </Button>
-                          </Box>
-                        )}
-                    </>
+                    noteView(item.entry)
                   ) : (
                     <TranscriptMessage
                       avatar={

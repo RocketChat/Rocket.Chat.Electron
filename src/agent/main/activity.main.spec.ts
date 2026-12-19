@@ -2,7 +2,7 @@ import type { AgentActivity, AgentStatus } from '../common';
 import {
   nextAgentActivity,
   turnNotice,
-  unreadOnly,
+  lastingMarks,
   wantsTurnNotice,
   withOwnMarks,
   withoutConversation,
@@ -126,15 +126,49 @@ describe('turnNotice', () => {
   });
 });
 
-describe('unreadOnly', () => {
-  it('keeps the unread marks and drops the turns that end with the app', () => {
+describe('lastingMarks', () => {
+  it('keeps the unread and cut marks and drops the turns that end with the app', () => {
     expect(
-      unreadOnly({
+      lastingMarks({
         a: { workspaceUrl: WORKSPACE, state: 'unread' },
         b: { workspaceUrl: WORKSPACE, state: 'working' },
         c: { workspaceUrl: WORKSPACE, state: 'waiting' },
+        d: { workspaceUrl: WORKSPACE, state: 'cut' },
       })
-    ).toEqual({ a: { workspaceUrl: WORKSPACE, state: 'unread' } });
+    ).toEqual({
+      a: { workspaceUrl: WORKSPACE, state: 'unread' },
+      d: { workspaceUrl: WORKSPACE, state: 'cut' },
+    });
+  });
+
+  it('clears a cut mark when a turn runs in its conversation, as Continue does', () => {
+    const cut: AgentActivity = { a: { workspaceUrl: WORKSPACE, state: 'cut' } };
+    const working = nextAgentActivity(cut, {
+      conversationId: 'a',
+      workspaceUrl: WORKSPACE,
+      previous: 'ready',
+      status: 'working',
+      isViewed: true,
+    });
+    expect(
+      nextAgentActivity(working, {
+        conversationId: 'a',
+        workspaceUrl: WORKSPACE,
+        previous: 'working',
+        status: 'ready',
+        isViewed: true,
+      })
+    ).toEqual({});
+    // An agent process that only starts up runs no turn, so the mark stays.
+    expect(
+      nextAgentActivity(cut, {
+        conversationId: 'a',
+        workspaceUrl: WORKSPACE,
+        previous: 'starting',
+        status: 'ready',
+        isViewed: true,
+      })
+    ).toBe(cut);
   });
 });
 

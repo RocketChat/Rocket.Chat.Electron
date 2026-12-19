@@ -54,7 +54,7 @@ import type { AgentTurnNotice } from './activity';
 import {
   nextAgentActivity,
   turnNotice,
-  unreadOnly,
+  lastingMarks,
   wantsTurnNotice,
   withOwnMarks,
   withoutConversation,
@@ -339,13 +339,13 @@ const ROOMS_LIST_MAX_AGE_MS = 3_600_000;
 
 const publishActivity = (next: AgentActivity) => {
   if (next === activity) return;
-  const wasUnread = unreadOnly(activity);
+  const wasLasting = lastingMarks(activity);
   activity = next;
   dispatch({ type: AGENT_ACTIVITY_CHANGED, payload: activity });
-  const unread = unreadOnly(activity);
-  // A working or waiting change leaves the unread marks as they were.
-  if (JSON.stringify(unread) !== JSON.stringify(wasUnread)) {
-    getStore().setSetting(UNREAD_KEY, unread);
+  const lasting = lastingMarks(activity);
+  // A working or waiting change leaves the lasting marks as they were.
+  if (JSON.stringify(lasting) !== JSON.stringify(wasLasting)) {
+    getStore().setSetting(UNREAD_KEY, lasting);
   }
 };
 
@@ -429,12 +429,22 @@ const getStore = () => {
     path.join(app.getPath('userData'), 'agent', 'conversations.db')
   );
   store = opened;
-  showInterruptedTurns(opened, agentSettings);
-  // The unread marks of the last run, for the conversations that still exist.
+  const cut = showInterruptedTurns(opened, agentSettings);
+  const isResumeOn = agentSettings().resumeTurns !== false;
+  // The lasting marks of the last run, for the conversations that still exist.
   const saved = opened.getSetting<AgentActivity>(UNREAD_KEY) ?? {};
   publishActivity({
     ...Object.fromEntries(
-      Object.entries(saved).filter(([id]) => opened.getConversation(id))
+      Object.entries(saved).filter(
+        ([id, { state }]) =>
+          opened.getConversation(id) && (isResumeOn || state !== 'cut')
+      )
+    ),
+    ...Object.fromEntries(
+      cut.map(({ id, workspaceUrl }) => [
+        id,
+        { workspaceUrl, state: 'cut' as const },
+      ])
     ),
     ...activity,
   });
@@ -1137,6 +1147,14 @@ export const setupAgent = () => {
     if (!trimmed) return;
     getStore().renameConversation(conversationId, trimmed);
     sendToViews('agent/event', { type: 'updated', conversationId });
+  });
+
+  // The user keeps the cut answer as it is: its notice and list mark go away.
+  handle('agent/dismiss-cut', async (_, conversationId) => {
+    await requireOwnConversation(conversationId);
+    if (activity[conversationId]?.state === 'cut') {
+      publishActivity(withoutConversation(activity, conversationId));
+    }
   });
 
   handle('agent/view-conversation', async (webContents, conversationId) => {

@@ -309,17 +309,20 @@ const COMPACT_SHARE = 0.5;
 // quit or a crash cut.
 const OPEN_TURNS_KEY = 'openTurns';
 
-/** Shows each turn that the last run of the app did not finish, with a way to continue it. */
+/** Shows each turn that the last run of the app did not finish, with a way to continue it; returns their conversations. */
 export const showInterruptedTurns = (
   store: AgentStore,
   getSettings: () => AgentSettings
-) => {
+): { id: string; workspaceUrl: string }[] => {
   const open = store.getSetting<string[]>(OPEN_TURNS_KEY) ?? [];
-  if (open.length === 0) return;
+  if (open.length === 0) return [];
   store.setSetting(OPEN_TURNS_KEY, []);
-  if (getSettings().resumeTurns === false) return;
+  if (getSettings().resumeTurns === false) return [];
+  const cut: { id: string; workspaceUrl: string }[] = [];
   for (const conversationId of open) {
-    if (!store.getConversation(conversationId)) continue;
+    const conversation = store.getConversation(conversationId);
+    if (!conversation) continue;
+    cut.push({ id: conversationId, workspaceUrl: conversation.workspaceUrl });
     store.putEntry({
       conversationId,
       kind: 'note',
@@ -327,6 +330,7 @@ export const showInterruptedTurns = (
       data: { type: 'interrupted' },
     });
   }
+  return cut;
 };
 
 type Running = {

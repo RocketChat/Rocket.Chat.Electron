@@ -664,15 +664,17 @@ describe('createAgentManager', () => {
       await waitingRequest();
       await manager.closeAll({ quitting: true });
 
-      // The next start of the app.
-      showInterruptedTurns(store, () => settings);
+      // The next start of the app; the conversation it returns gets the list mark.
+      const cut = showInterruptedTurns(store, () => settings);
       if (resumeTurns === false) {
+        expect(cut).toEqual([]);
         expect(notes()).toEqual([]);
         return;
       }
+      expect(cut).toEqual([{ id, workspaceUrl: WORKSPACE }]);
       expect(notes()).toEqual([{ type: 'interrupted' }]);
       // A second start shows it once.
-      showInterruptedTurns(store, () => settings);
+      expect(showInterruptedTurns(store, () => settings)).toEqual([]);
       expect(notes()).toHaveLength(1);
 
       const next = setup(settings, { store }).manager;

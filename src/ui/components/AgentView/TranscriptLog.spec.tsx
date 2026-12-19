@@ -227,7 +227,8 @@ describe('TranscriptLog notes', () => {
   const cutView = (
     entries: AgentEntry[],
     onContinue?: () => void,
-    isWorking = false
+    isWorking = false,
+    onDismiss?: () => void
   ) => (
     <TranscriptLog
       conversationId='conversation'
@@ -242,17 +243,26 @@ describe('TranscriptLog notes', () => {
       onReply={jest.fn()}
       onEditPrompt={jest.fn()}
       onContinue={onContinue}
+      onDismiss={onDismiss}
     />
   );
   const CONTINUE = { name: 'agent.note.continue' };
+  const DISMISS = { name: 'agent.note.dismiss' };
 
-  it('offers Continue on the last turn that the app cut, and a click continues it', () => {
+  it('offers Continue and Dismiss on a notice for the last turn that the app cut', () => {
     const onContinue = jest.fn();
-    const { rerender } = renderWithStore(cutView([cut], onContinue));
+    const onDismiss = jest.fn();
+    const { rerender } = renderWithStore(
+      cutView([cut], onContinue, false, onDismiss)
+    );
 
     expect(screen.getByText('agent.note.interrupted')).toBeInTheDocument();
+    // A notice that says what its actions do, not a divider like a date.
+    expect(screen.getByText('agent.note.continueHint')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', CONTINUE));
     expect(onContinue).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', DISMISS));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
 
     // Not while a turn runs, and not once the conversation went on.
     rerender(cutView([cut], onContinue, true));
@@ -261,11 +271,13 @@ describe('TranscriptLog notes', () => {
     expect(screen.queryByRole('button', CONTINUE)).toBeNull();
   });
 
-  it('shows no Continue when the switch is off', () => {
+  it('shows the cut turn as history only when the switch is off or the user dismissed it', () => {
     renderWithStore(cutView([cut]));
 
     expect(screen.getByText('agent.note.interrupted')).toBeInTheDocument();
+    expect(screen.queryByText('agent.note.continueHint')).toBeNull();
     expect(screen.queryByRole('button', CONTINUE)).toBeNull();
+    expect(screen.queryByRole('button', DISMISS)).toBeNull();
   });
 });
 

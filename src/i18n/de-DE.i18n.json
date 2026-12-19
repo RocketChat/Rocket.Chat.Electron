@@ -1592,7 +1592,8 @@
     "activity": {
       "working": "Arbeitet…",
       "waiting": "Wartet auf dich",
-      "unread": "Neue Antwort"
+      "unread": "Neue Antwort",
+      "cut": "Antwort abgebrochen"
     },
     "notification": {
       "answered": "Antwort bereit",
@@ -1638,6 +1639,8 @@
       "stopped": "Sie haben die Antwort gestoppt",
       "interrupted": "Die App wurde geschlossen, bevor diese Antwort fertig war",
       "continue": "Fortsetzen",
+      "dismiss": "Verwerfen",
+      "continueHint": "Fortsetzen bittet den Agenten, die Antwort in dieser Unterhaltung fertigzustellen. Verwerfen lässt sie, wie sie ist.",
       "continuePrompt": "Die App wurde geschlossen, bevor Ihre letzte Antwort fertig war. Setzen Sie sie dort fort, wo sie aufgehört hat."
     },
     "proposal": {

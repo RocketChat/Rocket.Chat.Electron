@@ -1218,7 +1218,8 @@
     "activity": {
       "working": "Trabalhando…",
       "waiting": "Aguardando você",
-      "unread": "Nova resposta"
+      "unread": "Nova resposta",
+      "cut": "Resposta interrompida"
     },
     "notification": {
       "answered": "Resposta pronta",
@@ -1264,6 +1265,8 @@
       "stopped": "Você interrompeu a resposta",
       "interrupted": "O aplicativo fechou antes de esta resposta terminar",
       "continue": "Continuar",
+      "dismiss": "Dispensar",
+      "continueHint": "Continuar pede ao agente que termine a resposta nesta conversa. Dispensar a deixa como está.",
       "continuePrompt": "O aplicativo fechou antes de sua última resposta terminar. Continue de onde ela parou."
     },
     "proposal": {

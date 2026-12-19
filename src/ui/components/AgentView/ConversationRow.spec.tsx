@@ -65,6 +65,15 @@ describe('ConversationRow', () => {
     ).toBeInTheDocument();
   });
 
+  it('marks a conversation whose answer the app cut, until the mark goes', () => {
+    renderRow({ activity: 'cut' });
+    expect(
+      screen.getByRole('button', {
+        name: 'Summarize what was said here., agent.activity.cut',
+      })
+    ).toBeInTheDocument();
+  });
+
   it('opens its menu from the button and from a right-click, without opening the conversation', () => {
     const { onSelect, onMenu } = renderRow({});
     fireEvent.click(

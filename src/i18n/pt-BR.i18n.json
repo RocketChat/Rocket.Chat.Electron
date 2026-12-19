@@ -466,8 +466,14 @@
         "description": "Pastas de código que o agente pode ler para responder perguntas. Descreva cada uma, para o agente consultar a pasta certa. O Claude Code e o OpenCode se recusam a alterá-las com as próprias ferramentas de arquivo, mas um script ou comando de shell ainda pode. Os outros agentes só recebem a instrução de não alterá-las.",
         "about": "O que {{folder}} contém",
         "aboutPlaceholder": "O que contém, por exemplo: o app desktop",
-        "remove": "Remover {{folder}}",
-        "add": "Adicionar pasta"
+        "remove": "Remover da fila",
+        "add": "Adicionar pasta",
+        "expand": "Mostrar o prompt inteiro",
+        "collapse": "Mostrar menos",
+        "moveUp": "Mover para cima",
+        "moveDown": "Mover para baixo",
+        "editing": "Editando na caixa de texto",
+        "cancelEdit": "Cancelar"
       },
       "agentStarterPrompts": {
         "title": "Sugestões iniciais",
@@ -1380,12 +1386,18 @@
     },
     "queue": {
       "title": "Prompts na fila",
-      "position": "Na fila {{position}} de {{count}}",
-      "edit": "Editar (volta para a caixa de texto)",
+      "position": "{{position}} de {{count}}",
+      "edit": "Editar",
       "startsAfter": "O primeiro começa quando a resposta terminar",
       "escHint": "Esc para a resposta",
       "remove": "Remover da fila",
-      "add": "Enviar quando o agente terminar"
+      "add": "Enviar quando o agente terminar",
+      "expand": "Mostrar o prompt inteiro",
+      "collapse": "Mostrar menos",
+      "moveUp": "Mover para cima",
+      "moveDown": "Mover para baixo",
+      "editing": "Editando na caixa de texto",
+      "cancelEdit": "Cancelar"
     },
     "question": {
       "dismiss": "Dispensar",

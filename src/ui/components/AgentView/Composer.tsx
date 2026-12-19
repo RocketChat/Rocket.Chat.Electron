@@ -105,6 +105,10 @@ type ComposerProps = {
   queued: QueuedPrompt[];
   /** Takes a queued prompt out of the queue and back into the composer. */
   onEditQueued: (id: string) => void;
+  /** The queued prompt that the composer holds now. */
+  editingQueued?: string | null;
+  onCancelEditQueued?: () => void;
+  onMoveQueued?: (id: string, by: -1 | 1) => void;
   onRemoveQueued: (id: string) => void;
   disabled: boolean;
   onSend: () => void;
@@ -152,6 +156,9 @@ export const Composer = ({
   canQueue,
   queued,
   onEditQueued,
+  editingQueued = null,
+  onCancelEditQueued,
+  onMoveQueued,
   onRemoveQueued,
   disabled,
   onSend,
@@ -428,6 +435,9 @@ export const Composer = ({
       <QueuedPrompts
         queued={queued}
         onEdit={onEditQueued}
+        editingId={editingQueued}
+        onCancelEdit={onCancelEditQueued}
+        onMove={onMoveQueued}
         onRemove={onRemoveQueued}
         isWorking={isWorking}
         canQueue={canQueue}

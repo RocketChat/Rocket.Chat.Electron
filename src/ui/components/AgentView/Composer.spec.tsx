@@ -10,6 +10,7 @@ import {
   renderWithStore,
   screen,
   waitFor,
+  within,
 } from '../../test-utils';
 import { Composer } from './Composer';
 
@@ -222,6 +223,83 @@ describe('Composer sending', () => {
     expect(text.style.whiteSpace).toBe('pre-wrap');
     fireEvent.keyDown(text, { key: 'Enter' });
     expect(text.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('shows an expand control only on a queued prompt cut at its end', () => {
+    // jsdom lays out nothing: the row text that holds 'Line one' reads wider than its box.
+    const widths = jest
+      .spyOn(HTMLElement.prototype, 'scrollWidth', 'get')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.textContent?.startsWith('Line one') ? 200 : 50;
+      });
+    const boxes = jest
+      .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+      .mockReturnValue(100);
+    renderComposer('', jest.fn(), 'claude', {
+      isWorking: true,
+      canQueue: true,
+      queued: [
+        queuedPrompt('q1', 'Short'),
+        queuedPrompt('q2', 'Line one and more words'),
+        queuedPrompt('q3', 'Fits\nbut has two lines'),
+      ],
+    });
+    const [short, long, lines] = screen.getAllByRole('listitem');
+    expect(within(lines).getByLabelText('agent.queue.expand')).toBeTruthy();
+    expect(within(short).queryByLabelText('agent.queue.expand')).toBeNull();
+    fireEvent.click(within(long).getByLabelText('agent.queue.expand'));
+    expect(within(long).getByLabelText('agent.queue.collapse')).toBeTruthy();
+    expect(
+      within(long)
+        .getByRole('button', { name: /Line one/ })
+        .getAttribute('aria-expanded')
+    ).toBe('true');
+    widths.mockRestore();
+    boxes.mockRestore();
+  });
+
+  it('moves a queued prompt up or down, with no move past either end', () => {
+    const onMoveQueued = jest.fn();
+    renderComposer('', jest.fn(), 'claude', {
+      isWorking: true,
+      canQueue: true,
+      onMoveQueued,
+      queued: [
+        queuedPrompt('q1', 'A'),
+        queuedPrompt('q2', 'B'),
+        queuedPrompt('q3', 'C'),
+      ],
+    });
+    const [first, , last] = screen.getAllByRole('listitem');
+    expect(within(first).queryByLabelText('agent.queue.moveUp')).toBeNull();
+    expect(within(last).queryByLabelText('agent.queue.moveDown')).toBeNull();
+    fireEvent.click(within(last).getByLabelText('agent.queue.moveUp'));
+    expect(onMoveQueued).toHaveBeenCalledWith('q3', -1);
+    fireEvent.click(within(first).getByLabelText('agent.queue.moveDown'));
+    expect(onMoveQueued).toHaveBeenCalledWith('q1', 1);
+  });
+
+  it('shows the edited queued prompt as editing in the composer, with Cancel', () => {
+    const onCancelEditQueued = jest.fn();
+    renderComposer('', jest.fn(), 'claude', {
+      isWorking: true,
+      canQueue: true,
+      editingQueued: 'q2',
+      onCancelEditQueued,
+      onMoveQueued: jest.fn(),
+      queued: [queuedPrompt('q1', 'A'), queuedPrompt('q2', 'B')],
+    });
+    const [first, second] = screen.getAllByRole('listitem');
+    expect(first.textContent).not.toContain('agent.queue.editing');
+    expect(second.textContent).toContain('agent.queue.position 2/2');
+    expect(second.textContent).toContain('agent.queue.editing');
+    expect(within(second).queryByLabelText('agent.queue.edit')).toBeNull();
+    expect(within(second).queryByLabelText('agent.queue.moveUp')).toBeNull();
+    expect(within(first).getByLabelText('agent.queue.moveDown')).toBeTruthy();
+    fireEvent.click(
+      within(second).getByRole('button', { name: 'agent.queue.cancelEdit' })
+    );
+    expect(onCancelEditQueued).toHaveBeenCalled();
   });
 
   it('shows the Esc hint during an answer only when the queue is on', () => {

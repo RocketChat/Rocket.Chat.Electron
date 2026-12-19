@@ -898,14 +898,21 @@ export const AgentView = ({
       .catch((caught) => setError(errorMessage(caught)));
   });
 
-  // Like Edit on a sent prompt, the queued prompt replaces what the composer holds.
+  // The queued prompt goes into the composer and keeps its place; Cancel gives the composer back.
+  const draftBeforeEdit = useRef<Draft | null>(null);
   const editQueued = (id: string) => {
     const item = queue.shown.find((queued) => queued.id === id);
     if (!item) return;
-    queue.remove(id);
+    if (!queue.editing) draftBeforeEdit.current = shownDraft;
+    queue.setEditing(id);
     const { text, links, images, mentions } = item.input;
     updateDraft({ text, links, images, mentions, quote: null });
     inputRef.current?.focus();
+  };
+  const cancelEditQueued = () => {
+    queue.setEditing(null);
+    updateDraft(draftBeforeEdit.current ?? EMPTY_DRAFT);
+    draftBeforeEdit.current = null;
   };
 
   // The cut answer stays as it is; main clears its notice and list mark.
@@ -1039,8 +1046,22 @@ export const AgentView = ({
     activity === 'working' ||
     activity === 'waiting';
   // During an answer, the prompt waits in the queue when the switch is on.
-  const sendOrQueue = () =>
-    isWorking && queue.canQueue ? queuePrompt() : void send();
+  // An edited queued prompt goes back to its place, or starts now when no answer runs.
+  const sendOrQueue = () => {
+    const { editing } = queue;
+    if (editing) {
+      queue.setEditing(null);
+      draftBeforeEdit.current = null;
+      if (isWorking && queue.canQueue) {
+        queue.replace(editing, composedInput());
+        updateDraft(EMPTY_DRAFT);
+        return;
+      }
+      queue.remove(editing);
+    }
+    if (isWorking && queue.canQueue) queuePrompt();
+    else void send();
+  };
   const lastPrompt =
     entries.filter(({ kind }) => kind === 'user').pop()?.text ?? null;
 
@@ -1486,6 +1507,9 @@ export const AgentView = ({
                   canQueue={queue.canQueue}
                   queued={queue.shown}
                   onEditQueued={editQueued}
+                  editingQueued={queue.editing}
+                  onCancelEditQueued={cancelEditQueued}
+                  onMoveQueued={queue.move}
                   onRemoveQueued={queue.remove}
                   onSend={sendOrQueue}
                   onStop={stop}

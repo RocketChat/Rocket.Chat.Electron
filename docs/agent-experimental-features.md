@@ -13,10 +13,16 @@ commit, the checks that prove it, and the known limits.
   `AgentSettings`).
 - **What the user sees**: while the agent answers, the Send button stays on
   next to Stop. Send, or Enter, puts the prompt in a "Queued" row above the
-  composer and empties the composer. Each row shows its place ("Queued 1 of
-  2"), an Edit button that puts the prompt back in the composer and takes it
-  out of the queue, and a button that removes it. A click on the text shows
-  the full prompt. One line under the rows says that the first starts when
+  composer and empties the composer. Each row shows its place ("1 of 2"),
+  up and down arrows that move it in the queue, an Edit button, and a
+  "Remove from queue" button. A row whose text is cut, or that has more than
+  one line, shows an arrow that opens the full prompt (a click on the text
+  does the same). Edit puts the prompt in the composer, and the row stays in
+  its place as "Editing in the composer" with a Cancel button. That prompt
+  does not start while it is edited. Send puts the changed text back in the
+  same place during an answer, or sends it at once when no answer runs.
+  Cancel leaves the queued prompt as it was and gives back what the composer
+  held before Edit. One line under the rows says that the first starts when
   the answer ends and that Esc stops the answer. When the answer ends, the
   first queued prompt starts by itself. The next one starts when that answer
   ends. Escape in the composer stops the answer.
@@ -25,20 +31,27 @@ commit, the checks that prove it, and the known limits.
   the first answer ends, the second prompt goes out.
 - **Commits**: `feat(agent): queue a prompt sent while the agent answers`,
   `feat(agent): stop the answer with Escape in the composer`,
-  `feat(agent): edit and read a queued prompt before it starts`.
+  `feat(agent): edit and read a queued prompt before it starts`,
+  `feat(agent): reorder queued prompts and edit one in its place`.
 - **Checks**: `src/ui/components/AgentView/Composer.spec.tsx` checks Send
   during an answer with the switch on and off, the queued rows with their
-  place, Edit and remove buttons, the full-text toggle, the hint line, and
-  Escape. `src/ui/components/AgentView/index.spec.tsx` checks that a queued
-  prompt starts when the answer ends, and that Edit puts a queued prompt back
-  in the composer so that only the other one starts. With the switch off, Send goes out at
+  place, Edit and remove buttons, the full-text toggle and its arrow (only on
+  a cut or multi-line row), the move arrows (none past either end), the
+  editing row with Cancel, the hint line, and Escape.
+  `src/ui/components/AgentView/useQueuedPrompts.spec.tsx` checks the new order
+  after a move and that an edited prompt is held while the others start.
+  `src/ui/components/AgentView/index.spec.tsx` checks that a queued prompt
+  starts when the answer ends, that an edited prompt keeps its place, that
+  Cancel gives back the earlier composer text, and that Send during an answer
+  puts the changed text in the same place. With the switch off, Send goes out at
   once, as before.
 - **Known limits**:
   - The queue lives in the panel. A reload of the panel or a quit of the app
     drops the queued prompts.
   - Stop ends the answer, so the next queued prompt starts. Remove it first to
     keep it from going out.
-  - Edit replaces what the composer holds, as Edit on a sent prompt does.
+  - The composer edits one queued prompt at a time. A switch to another
+    conversation ends the edit, and the prompt stays queued as it was.
   - When a queued prompt cannot start, it goes back first in the queue and the
     panel shows the error. It tries again when the next answer ends, or the
     user removes it and sends it again.

@@ -640,8 +640,14 @@
         "description": "Ordner mit Code, die der Agent lesen kann, um Fragen zu beantworten. Beschreiben Sie jeden Ordner, damit der Agent den richtigen prüft. Claude Code und OpenCode verweigern Änderungen mit ihren Datei-Werkzeugen, aber ein Skript oder ein Shell-Befehl kann sie trotzdem ändern. Andere Agenten werden nur angewiesen, sie nicht zu ändern.",
         "about": "Was {{folder}} enthält",
         "aboutPlaceholder": "Inhalt, zum Beispiel: die Desktop-App",
-        "remove": "{{folder}} entfernen",
-        "add": "Ordner hinzufügen"
+        "remove": "Aus der Warteschlange entfernen",
+        "add": "Ordner hinzufügen",
+        "expand": "Ganzen Prompt zeigen",
+        "collapse": "Weniger zeigen",
+        "moveUp": "Nach oben",
+        "moveDown": "Nach unten",
+        "editing": "Wird in der Eingabe bearbeitet",
+        "cancelEdit": "Abbrechen"
       },
       "agentStarterPrompts": {
         "title": "Startvorschläge",
@@ -1751,12 +1757,18 @@
     },
     "queue": {
       "title": "Prompts in der Warteschlange",
-      "position": "In Warteschlange {{position}} von {{count}}",
-      "edit": "Bearbeiten (zurück in die Eingabe)",
+      "position": "{{position}} von {{count}}",
+      "edit": "Bearbeiten",
       "startsAfter": "Der erste startet, wenn die Antwort endet",
       "escHint": "Esc stoppt die Antwort",
       "remove": "Aus der Warteschlange entfernen",
-      "add": "Senden, wenn der Agent fertig ist"
+      "add": "Senden, wenn der Agent fertig ist",
+      "expand": "Ganzen Prompt zeigen",
+      "collapse": "Weniger zeigen",
+      "moveUp": "Nach oben",
+      "moveDown": "Nach unten",
+      "editing": "Wird in der Eingabe bearbeitet",
+      "cancelEdit": "Abbrechen"
     },
     "question": {
       "dismiss": "Verwerfen",

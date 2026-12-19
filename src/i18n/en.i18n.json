@@ -632,8 +632,14 @@
         "description": "Folders of code that the agent can read to answer questions. Describe each one, so the agent checks the right folder. Claude Code and OpenCode refuse to change them with their file tools, but a script or a shell command still can. Other agents are only told not to change them.",
         "about": "What {{folder}} holds",
         "aboutPlaceholder": "What it holds, for example: the desktop app",
-        "remove": "Remove {{folder}}",
-        "add": "Add folder"
+        "remove": "Remove from queue",
+        "add": "Add folder",
+        "expand": "Show the full prompt",
+        "collapse": "Show less",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "editing": "Editing in the composer",
+        "cancelEdit": "Cancel"
       },
       "agentStarterPrompts": {
         "title": "Starter prompts",
@@ -1741,12 +1747,18 @@
     },
     "queue": {
       "title": "Queued prompts",
-      "position": "Queued {{position}} of {{count}}",
-      "edit": "Edit (back to the composer)",
+      "position": "{{position}} of {{count}}",
+      "edit": "Edit",
       "startsAfter": "The first starts when the answer ends",
       "escHint": "Esc stops the answer",
-      "remove": "Remove from the queue",
-      "add": "Send when the agent is done"
+      "remove": "Remove from queue",
+      "add": "Send when the agent is done",
+      "expand": "Show the full prompt",
+      "collapse": "Show less",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "editing": "Editing in the composer",
+      "cancelEdit": "Cancel"
     },
     "question": {
       "dismiss": "Dismiss",

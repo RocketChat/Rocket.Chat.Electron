@@ -12,7 +12,8 @@ const NONE: QueuedPrompt[] = [];
 /**
  * The prompts that the user sends during an answer, by conversation. When an answer ends,
  * the first prompt of its conversation starts. A prompt that fails to start goes back first
- * in the queue, and the next answer that ends tries it again.
+ * in the queue, and the next answer that ends tries it again. A prompt that the user edits in
+ * the composer keeps its place and does not start until the edit ends.
  */
 export const useQueuedPrompts = (
   selectedId: string | null,
@@ -23,6 +24,9 @@ export const useQueuedPrompts = (
   );
   const activity = useSelector(({ agentActivity }: RootState) => agentActivity);
   const [queued, setQueued] = useState<Record<string, QueuedPrompt[]>>({});
+  const [editing, setEditing] = useState<string | null>(null);
+  // The composer edits a prompt of the open conversation only.
+  useEffect(() => setEditing(null), [selectedId]);
 
   const change = (
     conversationId: string,
@@ -34,7 +38,7 @@ export const useQueuedPrompts = (
     }));
 
   const start = useStableCallback(async (conversationId: string) => {
-    const next = queued[conversationId]?.[0];
+    const next = queued[conversationId]?.find(({ id }) => id !== editing);
     if (!next) return;
     change(conversationId, (items) => items.filter((item) => item !== next));
     const failure = await invoke('agent/prompt', conversationId, next.input)
@@ -79,6 +83,30 @@ export const useQueuedPrompts = (
       if (selectedId) {
         change(selectedId, (items) => items.filter((item) => item.id !== id));
       }
+      setEditing((current) => (current === id ? null : current));
+    },
+    /** The queued prompt that the composer holds now, if any. */
+    editing,
+    setEditing,
+    /** Puts the edited text in place of the queued prompt, at the same position. */
+    replace: (id: string, input: AgentPromptInput) => {
+      if (selectedId) {
+        change(selectedId, (items) =>
+          items.map((item) => (item.id === id ? { id, input } : item))
+        );
+      }
+    },
+    /** Moves a queued prompt one place earlier (-1) or later (1). */
+    move: (id: string, by: -1 | 1) => {
+      if (!selectedId) return;
+      change(selectedId, (items) => {
+        const from = items.findIndex((item) => item.id === id);
+        const to = from + by;
+        if (from < 0 || to < 0 || to >= items.length) return items;
+        const next = [...items];
+        [next[from], next[to]] = [next[to], next[from]];
+        return next;
+      });
     },
     drop: (conversationId: string) =>
       setQueued(({ [conversationId]: _dropped, ...rest }) => rest),

@@ -46,4 +46,49 @@ describe('useQueuedPrompts', () => {
       .mock.calls.map(([, , input]) => (input as { text: string }).text);
     expect(started).toEqual(['first', 'second']);
   });
+
+  it('keeps an edited prompt in its place and starts the others in their new order', async () => {
+    jest
+      .mocked(invoke)
+      .mockReset()
+      .mockResolvedValue({ ok: true } as never);
+    const store = createStore(rootReducer);
+    store.dispatch(activityOf('working'));
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <Provider store={store}>{children}</Provider>
+    );
+    const { result } = renderHook(() => useQueuedPrompts('C1', jest.fn()), {
+      wrapper,
+    });
+    act(() => {
+      result.current.add({ text: 'a' } as never);
+      result.current.add({ text: 'b' } as never);
+      result.current.add({ text: 'c' } as never);
+    });
+    const [a, , c] = result.current.shown;
+    act(() => result.current.move(c.id, -1));
+    act(() => result.current.move(a.id, -1));
+    expect(result.current.shown.map(({ input }) => input.text)).toEqual([
+      'a',
+      'c',
+      'b',
+    ]);
+
+    act(() => result.current.setEditing(a.id));
+    flushSync(() => store.dispatch(activityOf('unread')));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(jest.mocked(invoke).mock.calls.map(([, , input]) => input)).toEqual([
+      { text: 'c' },
+    ]);
+
+    act(() => result.current.replace(a.id, { text: 'a2' } as never));
+    act(() => result.current.setEditing(null));
+    expect(result.current.shown.map(({ input }) => input.text)).toEqual([
+      'a2',
+      'b',
+    ]);
+    expect(result.current.shown[0].id).toBe(a.id);
+  });
 });

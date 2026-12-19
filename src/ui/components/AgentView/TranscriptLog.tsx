@@ -214,6 +214,44 @@ const TranscriptLogBody = ({
       }
     );
   };
+  // In a narrow panel a model change note shortens the old model, so the model that answers now stays readable.
+  const noteLine = (note: AgentNote): ReactNode => {
+    if (note.type !== 'modelChanged') return noteText(note);
+    const parts = t('agent.note.modelChanged', {
+      from: '\u0000from\u0000',
+      to: '\u0000to\u0000',
+      interpolation: { escapeValue: false },
+    }).split('\u0000');
+    return (
+      <span style={{ display: 'flex', minWidth: 0 }}>
+        {parts.map((part, index) => {
+          if (index % 2 === 0) {
+            return part ? (
+              <span key={index} style={{ flexShrink: 0, whiteSpace: 'pre' }}>
+                {part}
+              </span>
+            ) : null;
+          }
+          return part === 'from' ? (
+            <span
+              key={index}
+              style={{
+                minWidth: 0,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {note.from}
+            </span>
+          ) : (
+            <span key={index} style={{ flexShrink: 0 }}>
+              {note.to}
+            </span>
+          );
+        })}
+      </span>
+    );
+  };
   // Only a cut turn that nothing came after can still be continued.
   const lastEntry = entries[entries.length - 1];
   const canContinue =
@@ -250,7 +288,7 @@ const TranscriptLogBody = ({
       <Box className={noteDivider}>
         <MessageDivider>
           <Bubble small secondary title={noteText(entry.data as AgentNote)}>
-            {noteText(entry.data as AgentNote)}
+            {noteLine(entry.data as AgentNote)}
           </Bubble>
         </MessageDivider>
       </Box>

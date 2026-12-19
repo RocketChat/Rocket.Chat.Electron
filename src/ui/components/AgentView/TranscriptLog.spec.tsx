@@ -8,7 +8,13 @@ import { TranscriptLog } from './TranscriptLog';
 import type * as TranscriptMessageModule from './layout/TranscriptMessage';
 
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
+  useTranslation: () => ({
+    t: (key: string, options?: { from?: string; to?: string }) =>
+      key === 'agent.note.modelChanged'
+        ? `Model changed from ${options?.from} to ${options?.to}`
+        : key,
+    i18n: { language: 'en' },
+  }),
 }));
 
 jest.mock('../../../ipc/renderer', () => ({ invoke: jest.fn() }));
@@ -212,10 +218,48 @@ describe('TranscriptLog notes', () => {
       />
     );
 
-    expect(screen.getByText('agent.note.modelChanged')).toBeInTheDocument();
+    expect(
+      screen.getByTitle('Model changed from Sonnet to Opus')
+    ).toBeInTheDocument();
     expect(screen.getByText('agent.note.stopped')).toBeInTheDocument();
     expect(screen.getByText('agent.note.stoppedToSend')).toBeInTheDocument();
     expect(mockMessageRenders).toBe(0);
+  });
+
+  it('shortens the old model name, not the new one, in a model change note', () => {
+    const from = 'Personal / OpenCode / DeepSeek V4.1 Flash Free';
+    renderWithStore(
+      <TranscriptLog
+        conversationId='conversation'
+        workspaceUrl='https://chat.example.com/'
+        onError={jest.fn()}
+        entries={[
+          {
+            kind: 'note',
+            ref: 'note:model:1',
+            text: '',
+            data: { type: 'modelChanged', from, to: 'Opus 5.5' },
+            createdAt: 0,
+          },
+        ]}
+        agent='claude'
+        user={null}
+        isWorking={false}
+        respondingRequests={new Set()}
+        onRespondToPermission={jest.fn()}
+        onReply={jest.fn()}
+        onEditPrompt={jest.fn()}
+      />
+    );
+
+    expect(screen.getByText('Opus 5.5')).toHaveStyle({ flexShrink: '0' });
+    expect(screen.getByText(from)).toHaveStyle({
+      minWidth: '0',
+      textOverflow: 'ellipsis',
+    });
+    expect(
+      screen.getByTitle(`Model changed from ${from} to Opus 5.5`)
+    ).toBeInTheDocument();
   });
 
   const cut: AgentEntry = {

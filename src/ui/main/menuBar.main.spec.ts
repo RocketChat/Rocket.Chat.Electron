@@ -8,6 +8,7 @@ import {
   UPDATES_CHECK_FOR_UPDATES_REQUESTED,
   UPDATES_SIMULATION_REQUESTED,
 } from '../../updates/actions';
+import { openExternal } from '../../utils/browserLauncher';
 import {
   MENU_BAR_SET_NAVIGATION_LAYOUT_CLICKED,
   SET_PRESENCE_DISCONNECTION_SIMULATED,
@@ -566,6 +567,22 @@ describe('ui/main/menuBar', () => {
 
       expect(item.checked).toBe(true);
       expect(item.enabled).toBe(false);
+    });
+
+    it('opens the desktop app issue tracker from Report issue', () => {
+      const helpMenu = findMenu(
+        selectMenuBarTemplate(createState()) as MenuItemConstructorOptions[],
+        'helpMenu'
+      );
+      const reportIssue = (
+        helpMenu.submenu as MenuItemConstructorOptions[]
+      ).find(({ id }) => id === 'reportIssue');
+
+      (reportIssue?.click as any)();
+
+      expect(openExternal).toHaveBeenCalledWith(
+        'https://github.com/RocketChat/Rocket.Chat.Electron/issues/new'
+      );
     });
   });
 

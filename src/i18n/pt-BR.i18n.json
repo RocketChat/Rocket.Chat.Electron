@@ -568,6 +568,10 @@
         "title": "Pendências",
         "description": "Adiciona a skill /follow-ups: o agente lista as menções dos últimos 7 dias que você não respondeu, com links, e escreve respostas em cartões para você enviar."
       },
+      "agentPastConversations": {
+        "title": "Buscar conversas anteriores",
+        "description": "Dá ao agente uma ferramenta que busca nas suas outras conversas com agentes neste computador (títulos, seus prompts e as respostas dele) quando você menciona algo dito antes. O texto encontrado vai para o agente desta conversa. Vale a partir da próxima conversa."
+      },
       "agentAskQuestions": {
         "title": "Perguntas com opções",
         "description": "Quando o Claude Code pede que você escolha, as opções aparecem em um cartão, e um clique responde no mesmo turno. Desligado, ele pergunta no texto da resposta e você responde com uma nova mensagem. Vale a partir da próxima conversa."

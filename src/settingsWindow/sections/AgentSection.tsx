@@ -113,6 +113,7 @@ export const AgentSection = () => {
   const notificationChoiceId = useId();
   const followUpsId = useId();
   const askQuestionsId = useId();
+  const pastConversationsId = useId();
   const resumeTurnsId = useId();
   const scheduledTasksId = useId();
   const watchesId = useId();
@@ -486,6 +487,15 @@ export const AgentSection = () => {
           checked={settings.followUps ?? true}
           onChange={(event) =>
             change({ followUps: event.currentTarget.checked })
+          }
+        />
+        <ToggleField
+          id={pastConversationsId}
+          label={t('settings.options.agentPastConversations.title')}
+          description={t('settings.options.agentPastConversations.description')}
+          checked={settings.pastConversations ?? false}
+          onChange={(event) =>
+            change({ pastConversations: event.currentTarget.checked })
           }
         />
         <ToggleField

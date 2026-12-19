@@ -638,3 +638,34 @@ matching message`.
     message only. The agent finds its thread from the message.
   - The agent has no account, so nobody can mention it. A mention of the user
     starts a turn only in a room that the user watches for mentions.
+
+## Search past conversations
+
+- **Switch**: "Search past conversations" (`pastConversations` in
+  `AgentSettings`). It is off by default.
+- **What the user sees**: with the switch on, a new conversation gives the
+  agent a read-only tool, `search_past_conversations`. When the user refers
+  to something from an earlier conversation, the agent searches the titles,
+  prompts and answers of the user's other agent conversations on this
+  computer. The call shows as a tool row ("search past conversations") in the
+  work of the turn, and the answer names the conversation that it found.
+- **What the agent gets**: at most 8 conversations, the newest first. Each
+  has its title, the date of its last change and about 300 characters around
+  the first match. The current conversation and the conversations of other
+  workspace users are left out. The text that it finds goes to the agent of
+  the current conversation, which can be another provider than the agent of
+  the earlier conversation. This is why the switch is off by default.
+- **How to try it**: turn the switch on, start a new conversation, and ask
+  about a word from an earlier conversation.
+- **Commits**: `feat(agent): let the agent search past conversations`.
+- **Checks**: `src/agent/main/pastConversations.main.spec.ts` checks that
+  the tool is there only with the switch on, and that a call after the switch
+  goes off fails. It also checks that the search finds titles and messages in
+  any case, newest first, leaves out the current conversation and other users,
+  and caps the results at 8 with about 300 characters each.
+- **Known limits**:
+  - The search finds a word or phrase as written. It does not find a word
+    with another meaning or form.
+  - A session that started with the switch off has no tool until a new
+    conversation starts.
+  - Settings has no list of what the agent remembers yet.

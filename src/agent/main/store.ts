@@ -192,12 +192,16 @@ const toEntry = (row: EntryRow): Entry => ({
 
 const SNIPPET_LENGTH = 60;
 
-/** About 60 characters of the text on one line, with the first match of the term near the start. */
-export const snippetAround = (text: string, term: string) => {
+/** About `length` characters of the text on one line, with the first match of the term near the start. */
+export const snippetAround = (
+  text: string,
+  term: string,
+  length = SNIPPET_LENGTH
+) => {
   const line = text.replace(/\s+/g, ' ').trim();
   const at = Math.max(0, line.toLowerCase().indexOf(term.toLowerCase()));
-  const start = Math.max(0, Math.min(at - 20, line.length - SNIPPET_LENGTH));
-  const end = start + SNIPPET_LENGTH;
+  const start = Math.max(0, Math.min(at - 20, line.length - length));
+  const end = start + length;
   return `${start > 0 ? '…' : ''}${line.slice(start, end).trim()}${
     end < line.length ? '…' : ''
   }`;
@@ -348,7 +352,8 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
   const searchUserConversations = (
     workspaceUrl: string,
     userId: string,
-    term: string
+    term: string,
+    snippetLength = SNIPPET_LENGTH
   ): { conversationId: string; snippet: string }[] => {
     const pattern = `%${term.toLowerCase().replace(/[\\%_]/g, '\\$&')}%`;
     const rows = db
@@ -366,7 +371,7 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
       .all(pattern, workspaceUrl, userId) as { id: string; text: string }[];
     return rows.map(({ id, text }) => ({
       conversationId: id,
-      snippet: snippetAround(text, term),
+      snippet: snippetAround(text, term, snippetLength),
     }));
   };
 

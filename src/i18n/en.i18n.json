@@ -734,6 +734,10 @@
         "title": "Follow-ups",
         "description": "Adds the /follow-ups skill: the agent lists the mentions of the last 7 days that you did not answer, with links, and writes replies on cards for you to send."
       },
+      "agentPastConversations": {
+        "title": "Search past conversations",
+        "description": "Gives the agent a tool that searches your other agent conversations on this computer (titles, your prompts and its answers) when you refer to something said before. The text it finds goes to the agent of this conversation. Starts with the next conversation."
+      },
       "agentAskQuestions": {
         "title": "Questions with options",
         "description": "When Claude Code asks you to choose, its options show on a card, and one click answers in the same turn. Off, it asks in the answer text and you reply with a new message. Applies from the next conversation."

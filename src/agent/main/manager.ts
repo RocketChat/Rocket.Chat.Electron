@@ -87,6 +87,7 @@ import {
   saveDraft,
   sendMessage,
 } from './messages';
+import { createPastConversationTools } from './pastConversations';
 import { AGENT_COMMAND_NAME } from './skills';
 import type { AgentStore } from './store';
 import type { PromptInput, SessionUpdate } from './transcript';
@@ -1048,10 +1049,19 @@ export const createAgentManager = ({
               isEnabled: () => getSettings().followUps !== false,
               onSeenUrls: (urls) => store.addSeenUrls(conversationId, urls),
             }),
-            createWatchTools({
-              isEnabled: isWatching,
-              propose: proposeAction,
-            })
+            withTools(
+              createWatchTools({
+                isEnabled: isWatching,
+                propose: proposeAction,
+              }),
+              createPastConversationTools({
+                store,
+                workspaceUrl: conversation.workspaceUrl,
+                userId: async () => (await checkAccount()).userId,
+                currentConversationId: conversationId,
+                isEnabled: () => getSettings().pastConversations === true,
+              })
+            )
           )
         ),
       });

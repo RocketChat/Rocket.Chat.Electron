@@ -763,6 +763,10 @@
         "from": "From",
         "until": "Until"
       },
+      "agentSuggestedTodos": {
+        "title": "Suggested tasks",
+        "description": "The To-do list gets a Suggest tasks button. It asks the agent for tasks that it finds in your recent rooms: what people asked of you, deadlines and what you promised. Each one shows as a suggestion with Accept and Dismiss. Accept makes it a normal To-do item, and Dismiss removes it."
+      },
       "agentMcpServers": {
         "title": "More MCP servers",
         "description": "New conversations also get the MCP servers you add here, next to the workspace. The agent asks before each call to one of their tools, as for any tool that is not the workspace's, unless the conversation's access mode lets it act. Runs that nobody starts (scheduled tasks, the morning brief, watches) do not get them. A token is encrypted with the system keychain and stays in the app.",
@@ -1773,6 +1777,15 @@
     "notePlaceholder": "What to do about it",
     "review": "Review",
     "reviewHint": "Ask the agent which items you already answered",
+    "suggestions": {
+      "find": "Suggest tasks",
+      "findHint": "Ask the agent for tasks in your recent rooms",
+      "prompt": "Find tasks for me in this workspace. Read my rooms with messages from the last 7 days. Look for what people asked of me, deadlines, and what I promised to do. For each one, call add_todo with `suggest: true`, the message link as `permalink`, the room name, the author, a short quote and a note that says what to do. Skip what I already answered and what is already on my To-do list. Then tell me how many tasks you suggested.",
+      "title_one": "{{count}} suggestion",
+      "title_other": "{{count}} suggestions",
+      "accept": "Accept",
+      "dismiss": "Dismiss"
+    },
     "reviewPrompt": "Review my open To-do items in this workspace. Read each item and its conversation. Mark as done the ones I already answered. Then list what is left, the oldest first, and say what each one needs from me.",
     "views": {
       "now": "Now",

@@ -1,5 +1,6 @@
 import {
   Box,
+  Button,
   CheckBox,
   Icon,
   IconButton,
@@ -46,6 +47,8 @@ type TodoRowProps = {
   onUpdate: (changes: TodoChanges) => void;
   onRemove: () => void;
   onAskAgent?: () => void;
+  /** Given for a suggestion: the row offers Accept and Dismiss in place of its check box and menu. */
+  suggestion?: { onAccept: () => void; onDismiss: () => void };
   /** The workspace of an item from another workspace; the source line starts with it. */
   workspaceName?: string;
 };
@@ -64,6 +67,7 @@ export const TodoRow = ({
   onUpdate,
   onRemove,
   onAskAgent,
+  suggestion,
   workspaceName,
 }: TodoRowProps) => {
   const { t, i18n } = useTranslation();
@@ -85,7 +89,9 @@ export const TodoRow = ({
     .filter(Boolean)
     .join(' · ');
   const time = todo.doneAt ?? todo.createdAt;
-  const hasTags = todo.createdBy === 'agent' || !!listName || !!todo.nudge;
+  // Every suggestion comes from an agent, so its row does not say so.
+  const byAgent = todo.createdBy === 'agent' && !suggestion;
+  const hasTags = byAgent || !!listName || !!todo.nudge;
   // A click shows the message. A task has nothing to show: the click only says
   // that the user saw its reminder.
   const opens = fromMessage || todo.nudge === 'due';
@@ -122,14 +128,18 @@ export const TodoRow = ({
   return (
     <Item is='li' inset='lg' align='start' multiline hoverable>
       <ItemMedia>
-        {/* The CheckBox gives its title to a hidden input, so the pointer never shows it. */}
-        <RowControl title={t(isDone ? 'todos.reopen' : 'todos.markDone')}>
-          <CheckBox
-            checked={isDone}
-            aria-label={t(isDone ? 'todos.reopen' : 'todos.markDone')}
-            onChange={onToggle}
-          />
-        </RowControl>
+        {suggestion ? (
+          <Icon name='stars' size='x20' color='hint' />
+        ) : (
+          // The CheckBox gives its title to a hidden input, so the pointer never shows it.
+          <RowControl title={t(isDone ? 'todos.reopen' : 'todos.markDone')}>
+            <CheckBox
+              checked={isDone}
+              aria-label={t(isDone ? 'todos.reopen' : 'todos.markDone')}
+              onChange={onToggle}
+            />
+          </RowControl>
+        )}
       </ItemMedia>
       <ItemContent>
         <ItemRow>
@@ -157,7 +167,7 @@ export const TodoRow = ({
                 {fromMessage && <Icon name='message' size='x12' />} {source}
               </ItemDescription>
             )}
-            {todo.createdBy === 'agent' && (
+            {byAgent && (
               <Tag icon={<Icon name='stars' size='x12' />}>
                 {t('todos.byAgent')}
               </Tag>
@@ -192,25 +202,46 @@ export const TodoRow = ({
             </ItemDescription>
           )
         )}
-      </ItemContent>
-      <ItemActions reveal='hover'>
-        {onAskAgent && !isDone && (
-          <IconButton
-            size='small'
-            icon='stars'
-            title={t('todos.askAgent')}
-            aria-label={t('todos.askAgent')}
-            onClick={onAskAgent}
-          />
+        {/* Under the text, so a narrow panel keeps the text's width; the user decides on each one. */}
+        {suggestion && (
+          <Box display='flex' gap={8} marginBlockStart='x4'>
+            <Button
+              size='small'
+              variant='primary'
+              onClick={suggestion.onAccept}
+            >
+              {t('todos.suggestions.accept')}
+            </Button>
+            <Button
+              size='small'
+              variant='secondary'
+              onClick={suggestion.onDismiss}
+            >
+              {t('todos.suggestions.dismiss')}
+            </Button>
+          </Box>
         )}
-        <TodoRowMenu
-          todo={todo}
-          lists={lists}
-          onEdit={onEdit}
-          onUpdate={onUpdate}
-          onRemove={onRemove}
-        />
-      </ItemActions>
+      </ItemContent>
+      {!suggestion && (
+        <ItemActions reveal='hover'>
+          {onAskAgent && !isDone && (
+            <IconButton
+              size='small'
+              icon='stars'
+              title={t('todos.askAgent')}
+              aria-label={t('todos.askAgent')}
+              onClick={onAskAgent}
+            />
+          )}
+          <TodoRowMenu
+            todo={todo}
+            lists={lists}
+            onEdit={onEdit}
+            onUpdate={onUpdate}
+            onRemove={onRemove}
+          />
+        </ItemActions>
+      )}
     </Item>
   );
 };

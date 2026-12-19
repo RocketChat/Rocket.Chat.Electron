@@ -120,6 +120,7 @@ export const AgentSection = () => {
   const conversationInstructionsId = useId();
   const unattendedLimitsId = useId();
   const mcpServersId = useId();
+  const suggestedTodosId = useId();
   const notifyOnlyWhenNeededId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
@@ -585,6 +586,15 @@ export const AgentSection = () => {
             />
           )}
         </ToggleField>
+        <ToggleField
+          id={suggestedTodosId}
+          label={t('settings.options.agentSuggestedTodos.title')}
+          description={t('settings.options.agentSuggestedTodos.description')}
+          checked={settings.suggestedTodos ?? true}
+          onChange={(event) =>
+            change({ suggestedTodos: event.currentTarget.checked })
+          }
+        />
       </FieldGroup>
     </Box>
   );

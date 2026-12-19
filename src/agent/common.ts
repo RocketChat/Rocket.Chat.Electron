@@ -228,6 +228,8 @@ export type AgentSettings = {
   extraMcpServers?: boolean;
   /** The servers of `extraMcpServers`. */
   mcpServerList?: AgentMcpServer[];
+  /** Experiment: the To-do list asks the agent for tasks found in the rooms, shown as suggestions; on when absent. */
+  suggestedTodos?: boolean;
 };
 
 /**

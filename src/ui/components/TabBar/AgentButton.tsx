@@ -5,7 +5,7 @@ import { useSelector } from 'react-redux';
 
 import { dispatch } from '../../../store';
 import type { RootState } from '../../../store/rootReducer';
-import { stateOf } from '../../../todos/common';
+import { asksForAttention } from '../../../todos/common';
 import { useIsTodoListEnabled, useTodos } from '../../../todos/ui/useTodos';
 import { SIDE_BAR_AGENT_BUTTON_CLICKED } from '../../actions';
 import { AgentActivityGlyph } from '../AgentView/AgentActivityGlyph';
@@ -44,7 +44,7 @@ export const AgentButton = ({ tiny = false }: AgentButtonProps) => {
     return null;
   }
 
-  const openTodoCount = todos.filter((todo) => stateOf(todo) === 'now').length;
+  const openTodoCount = todos.filter(asksForAttention).length;
   // Over 99 items the count reads 99+, as the tab mention badges do.
   const todoBadge = ((): ReactNode => {
     if (openTodoCount === 0) {

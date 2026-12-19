@@ -1214,6 +1214,15 @@ export const AgentView = ({
               fresh: true,
             });
           }}
+          onSuggest={() => {
+            if (!workspaceUrl) return;
+            applyHandOff({
+              workspaceUrl,
+              links: [],
+              prompt: t('todos.suggestions.prompt'),
+              fresh: true,
+            });
+          }}
         />
       }
     />

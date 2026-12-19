@@ -4,9 +4,11 @@ import type { TodoStore } from './store';
 
 let mockStore: TodoStore;
 let mockTodosEnabled = true;
+let mockSuggestionsEnabled = true;
 
 jest.mock('./index', () => ({
   isTodosEnabled: () => mockTodosEnabled,
+  areSuggestionsEnabled: () => mockSuggestionsEnabled,
   todoService: {
     list: (filter: never) => mockStore.list(filter),
     get: (id: string) => mockStore.get(id),
@@ -27,6 +29,37 @@ describe('todoToolsFor', () => {
   beforeEach(() => {
     mockStore = openTodoStore(':memory:');
     mockTodosEnabled = true;
+    mockSuggestionsEnabled = true;
+  });
+
+  it('adds a suggestion with its source link, and refuses one while suggestions are off', async () => {
+    const { call } = todoToolsFor(WORKSPACE);
+    const permalink = `${WORKSPACE}channel/sales?msg=m7`;
+    const added = payload(
+      (await call('add_todo', {
+        permalink,
+        roomName: 'sales',
+        note: 'Send the deck by Friday',
+        suggest: true,
+      })) as never
+    );
+    expect(added).toMatchObject({
+      permalink,
+      roomName: 'sales',
+      suggested: true,
+    });
+    expect(mockStore.get(added.id)).toMatchObject({
+      messageId: 'm7',
+      suggested: true,
+    });
+
+    mockSuggestionsEnabled = false;
+    const refused = await call('add_todo', {
+      note: 'Book the room',
+      suggest: true,
+    });
+    expect(refused).toMatchObject({ isError: true });
+    expect(mockStore.list()).toHaveLength(1);
   });
 
   it('refuses each call once the user turned the To-do list off', async () => {

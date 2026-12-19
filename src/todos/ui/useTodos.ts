@@ -11,6 +11,12 @@ import type { NamedList, Todo } from '../common';
 export const useIsTodoListEnabled = () =>
   useSelector(({ agentSettings }: RootState) => agentSettings.todosEnabled);
 
+/** Whether the agent can suggest items, and the list shows them; on until the user turns it off. */
+export const useAreSuggestionsEnabled = () =>
+  useSelector(
+    ({ agentSettings }: RootState) => agentSettings.suggestedTodos ?? true
+  );
+
 /** What a channel answers, read again each time the To-do list changes; empty while off. */
 const useTodoData = <T>(
   channel: 'todos/list' | 'todos/lists',
@@ -49,10 +55,13 @@ const useTodoData = <T>(
 export const useTodos = (isEnabled = true) => {
   const todos = useTodoData<Todo>('todos/list', isEnabled);
   const servers = useServers();
+  const showsSuggestions = useAreSuggestionsEnabled();
 
   // A removed workspace hides its items, as it hides its conversations.
-  return todos.filter(({ workspaceUrl }) =>
-    servers.some(({ url }) => url === workspaceUrl)
+  return todos.filter(
+    ({ workspaceUrl, suggested }) =>
+      servers.some(({ url }) => url === workspaceUrl) &&
+      (showsSuggestions || !suggested)
   );
 };
 

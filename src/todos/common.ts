@@ -29,6 +29,8 @@ export type Todo = {
   parkedAt?: number;
   /** Why the item asks for attention: its time came, its thread got a reply, or the user replied. */
   nudge?: TodoNudge;
+  /** An item that an agent found and that the user has not accepted yet; it shows apart, with Accept and Dismiss. */
+  suggested?: boolean;
 };
 
 export type TodoNudge = 'due' | 'reply' | 'answered';
@@ -46,6 +48,7 @@ export type NewTodo = Pick<
   | 'excerpt'
   | 'note'
   | 'createdBy'
+  | 'suggested'
 > & {
   /** A list, or null for the Inbox. Left out, an item that is already on the list stays where it is. */
   listId?: string | null;
@@ -58,6 +61,8 @@ export type TodoChanges = {
   listId?: string | null;
   laterUntil?: number | null;
   waitingFor?: string | null;
+  /** True turns a suggestion into a normal item. */
+  accepted?: boolean;
 };
 
 export type TodoState = 'now' | 'later' | 'waiting' | 'done';
@@ -68,6 +73,10 @@ export const stateOf = (todo: Todo): TodoState => {
   if (todo.waitingFor !== undefined) return 'waiting';
   return todo.laterUntil ? 'later' : 'now';
 };
+
+/** An item that the counts show: in Now, and the user's own, not a suggestion. */
+export const asksForAttention = (todo: Todo) =>
+  stateOf(todo) === 'now' && !todo.suggested;
 
 export const MAX_EXCERPT_LENGTH = 280;
 

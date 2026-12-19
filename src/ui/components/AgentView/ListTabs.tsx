@@ -1,7 +1,7 @@
 import { Tabs, TabsItem } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
-import { stateOf } from '../../../todos/common';
+import { asksForAttention } from '../../../todos/common';
 import { useTodos } from '../../../todos/ui/useTodos';
 import type { ConversationListTab } from './ConversationList';
 
@@ -17,7 +17,7 @@ export const ListTabs = ({
   divider?: boolean;
 }) => {
   const { t } = useTranslation();
-  const openTodos = useTodos().filter((todo) => stateOf(todo) === 'now').length;
+  const openTodos = useTodos().filter(asksForAttention).length;
   return (
     <Tabs stretch divider={divider}>
       <TabsItem

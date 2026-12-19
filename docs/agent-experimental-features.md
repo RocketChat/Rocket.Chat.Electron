@@ -379,3 +379,33 @@ matching message`.
     session starts again.
   - With the switch off, the list and the tokens stay saved and come back
     when the switch is on again.
+
+## Suggested tasks
+
+- **Switch**: "Suggested tasks" (`suggestedTodos` in `AgentSettings`).
+- **What the user sees**: the To-do list has a "Suggest tasks" button beside
+  Review. It opens a new conversation with a prompt in the composer that asks
+  the agent for tasks in the rooms of the last 7 days: what people asked of
+  the user, deadlines and promises. The agent adds each one with `add_todo`
+  and `suggest: true`. The suggestions show above the tabs, under
+  "N suggestions", each with its message text, its room and its author. A
+  click on the text opens the message. Accept makes the suggestion a normal
+  To-do item in Now. Dismiss removes it. The tab counts and the badge on the
+  agent button do not count suggestions.
+- **How to try it**: open the To-do tab, click Suggest tasks, and send the
+  prompt. When the answer ends, the suggestions show in the To-do tab.
+- **Commits**: `feat(agent): suggest To-do items found in the user's rooms`.
+- **Checks**: `src/todos/main/store.main.spec.ts` checks that a suggestion
+  keeps its link, that an edit keeps it a suggestion, that Accept clears the
+  mark, and that the user's own add of the same item accepts it.
+  `src/todos/main/agentTools.main.spec.ts` checks that `add_todo` stores a
+  suggestion with its link and refuses one while the switch is off.
+  `src/todos/ui/TodoList.spec.tsx` checks the section, the room link, Accept,
+  Dismiss and the button, and that the switch off hides the suggestions and
+  the button.
+- **Known limits**:
+  - Dismiss deletes the suggestion, so a later run can suggest the same
+    message again.
+  - The prompt waits in the composer, as the Review prompt does. The user
+    sends it.
+  - The thread watch does not follow a suggestion until the user accepts it.

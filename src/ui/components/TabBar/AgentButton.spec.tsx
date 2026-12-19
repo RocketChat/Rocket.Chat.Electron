@@ -61,14 +61,14 @@ describe('AgentButton', () => {
   });
 
   it('counts only the items in Now', async () => {
-    jest
-      .mocked(invoke)
-      .mockResolvedValue([
-        todo({ id: 't1' }),
-        todo({ id: 't2', laterUntil: 1_800_000_000_000 }),
-        todo({ id: 't3', waitingFor: '' }),
-        todo({ id: 't4', doneAt: 1_700_000_100_000 }),
-      ]);
+    jest.mocked(invoke).mockResolvedValue([
+      todo({ id: 't1' }),
+      // A suggestion is not the user's item until they accept it.
+      todo({ id: 't5', suggested: true }),
+      todo({ id: 't2', laterUntil: 1_800_000_000_000 }),
+      todo({ id: 't3', waitingFor: '' }),
+      todo({ id: 't4', doneAt: 1_700_000_100_000 }),
+    ]);
     renderWithStore(<AgentButton />, { preloadedState: buildState() });
 
     expect(await screen.findByText('1')).toBeInTheDocument();

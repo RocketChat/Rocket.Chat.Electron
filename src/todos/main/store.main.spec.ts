@@ -73,6 +73,42 @@ describe('openTodoStore', () => {
     }
   });
 
+  it('keeps a suggestion apart until it is accepted, and accepts it when the item is added again', () => {
+    const store = openTodoStore(':memory:', now);
+    const permalink = `${WORKSPACE}channel/general?msg=m9`;
+    const suggestion = store.add({
+      workspaceUrl: WORKSPACE,
+      messageId: 'm9',
+      permalink,
+      roomName: 'general',
+      createdBy: 'agent',
+      suggested: true,
+    });
+    expect(suggestion).toMatchObject({ permalink, suggested: true });
+    // Another change keeps the item a suggestion.
+    expect(store.update(suggestion.id, { note: 'Reply' })?.suggested).toBe(
+      true
+    );
+    expect(
+      store.update(suggestion.id, { accepted: true })?.suggested
+    ).toBeUndefined();
+
+    const other = store.add({
+      workspaceUrl: WORKSPACE,
+      note: 'Send the deck',
+      createdBy: 'agent',
+      suggested: true,
+    });
+    // The user adds the same task: it is theirs now, not a suggestion.
+    const again = store.add({
+      workspaceUrl: WORKSPACE,
+      note: 'Send the deck',
+      createdBy: 'user',
+    });
+    expect(again.id).toBe(other.id);
+    expect(again.suggested).toBeUndefined();
+  });
+
   it('adds a message once while it is open, and again after it is done', () => {
     const store = openTodoStore(':memory:', now);
     const first = store.add({

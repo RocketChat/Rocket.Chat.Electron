@@ -43,6 +43,10 @@ export const isTodosEnabled = () =>
       isDeveloperModeEnabled && agentSettings.todosEnabled
   );
 
+/** Whether the agent can put suggestions on the list, and the list shows them. */
+export const areSuggestionsEnabled = () =>
+  select(({ agentSettings }) => agentSettings.suggestedTodos ?? true);
+
 let store: TodoStore | null = null;
 const getStore = () => {
   store ??= openTodoStore(
@@ -152,7 +156,8 @@ const nextOf = (items: Todo[], count: number, group: keyof typeof turns) =>
 const watchThreads = async () => {
   const watched = getStore()
     .list({ open: true, limit: -1 })
-    .filter(({ messageId }) => messageId)
+    // A suggestion is not the user's item yet, so its thread is not followed.
+    .filter(({ messageId, suggested }) => messageId && !suggested)
     .filter(ofKnownWorkspace());
   const waiting = watched.filter(({ waitingFor }) => waitingFor !== undefined);
   const others = watched.filter(({ waitingFor }) => waitingFor === undefined);

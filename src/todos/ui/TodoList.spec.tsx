@@ -22,6 +22,12 @@ jest.mock('react-i18next', () => ({
 
 jest.mock('../../ipc/renderer', () => ({ invoke: jest.fn() }));
 
+let mockSuggestedTodos: boolean | undefined;
+jest.mock('react-redux', () => ({
+  useSelector: (select: (state: unknown) => unknown) =>
+    select({ agentSettings: { suggestedTodos: mockSuggestedTodos } }),
+}));
+
 const WORKSPACE = 'https://chat.example.com/';
 const PARTNER = 'https://partner.example.com/';
 
@@ -78,6 +84,7 @@ describe('TodoList', () => {
   let lists: NamedList[];
   beforeEach(() => {
     jest.spyOn(Date, 'now').mockReturnValue(NOW);
+    mockSuggestedTodos = undefined;
     lists = [];
     todos = [
       todo({
@@ -129,6 +136,60 @@ describe('TodoList', () => {
 
     fireEvent.click(screen.getAllByLabelText('todos.askAgent')[1]);
     expect(onAskAgent).toHaveBeenCalledWith(todos[1]);
+  });
+
+  it('shows suggestions apart with their room link, accepts and dismisses them, and asks for more', async () => {
+    todos.push(
+      todo({
+        id: 's1',
+        messageId: 'm5',
+        permalink: `${WORKSPACE}channel/sales?msg=m5`,
+        roomName: 'sales',
+        excerpt: 'Can you send the deck by Friday?',
+        createdBy: 'agent',
+        suggested: true,
+      }),
+      todo({
+        id: 's2',
+        note: 'Book the demo room',
+        createdBy: 'agent',
+        suggested: true,
+      })
+    );
+    const onSuggest = jest.fn();
+    render(<TodoList workspaceUrl={WORKSPACE} onSuggest={onSuggest} />);
+
+    const group = await screen.findByRole('list', {
+      name: 'todos.suggestions.title 2',
+    });
+    expect(group.textContent).toContain('Can you send the deck by Friday?');
+    expect(group.textContent).toContain('#sales');
+    // The tabs count the user's own items only.
+    expect(
+      screen.getByText('todos.viewWithCount todos.views.now 2')
+    ).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Can you send the deck by Friday?'));
+    expect(invoke).toHaveBeenCalledWith('todos/open', 's1');
+    fireEvent.click(screen.getAllByText('todos.suggestions.accept')[0]);
+    expect(invoke).toHaveBeenCalledWith('todos/update', 's1', {
+      accepted: true,
+    });
+    fireEvent.click(screen.getAllByText('todos.suggestions.dismiss')[1]);
+    expect(invoke).toHaveBeenCalledWith('todos/remove', 's2');
+
+    fireEvent.click(screen.getByText('todos.suggestions.find'));
+    expect(onSuggest).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides the suggestions and the button while suggestions are off', async () => {
+    mockSuggestedTodos = false;
+    todos.push(todo({ id: 's2', note: 'Book the demo room', suggested: true }));
+    render(<TodoList workspaceUrl={WORKSPACE} onSuggest={jest.fn()} />);
+    await screen.findByText('Call the vendor');
+    expect(screen.queryByText('Book the demo room')).toBeNull();
+    expect(screen.queryByText('todos.suggestions.find')).toBeNull();
+    expect(screen.queryByText('todos.suggestions.accept')).toBeNull();
   });
 
   it('adds a task from the field and reads the list again when it changes', async () => {

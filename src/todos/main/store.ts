@@ -46,6 +46,7 @@ const LATER_COLUMNS = {
   waiting_for: 'TEXT',
   parked_at: 'INTEGER',
   nudge: 'TEXT',
+  suggested: 'INTEGER',
 };
 
 const NUDGES: readonly string[] = ['due', 'reply', 'answered'];
@@ -67,6 +68,7 @@ type Row = {
   waiting_for: string | null;
   parked_at: number | null;
   nudge: string | null;
+  suggested: number | null;
 };
 
 const toTodo = (row: Row): Todo => ({
@@ -89,6 +91,7 @@ const toTodo = (row: Row): Todo => ({
     row.nudge && NUDGES.includes(row.nudge)
       ? (row.nudge as TodoNudge)
       : undefined,
+  ...(row.suggested && { suggested: true }),
 });
 
 // The text can come from a workspace page, so its type is checked here.
@@ -116,8 +119,8 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
      AND permalink IS ? AND note IS ? AND done_at IS NULL`
   );
   const insert = db.prepare(
-    `INSERT INTO todos (id, workspace_url, message_id, permalink, room_name, author, excerpt, note, created_by, created_at, list_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO todos (id, workspace_url, message_id, permalink, room_name, author, excerpt, note, created_by, created_at, list_id, suggested)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
   const listById = db.prepare('SELECT id, name FROM lists WHERE id = ?');
 
@@ -138,13 +141,22 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
     return row ? toTodo(row) : undefined;
   };
 
-  /** An item that is already on the list goes where it was added again: a list, or the Inbox. */
-  const found = (row: Row, listId: string | null | undefined) => {
+  /**
+   * An item that is already on the list goes where it was added again: a list, or the Inbox.
+   * A suggestion that is added again, not as a suggestion, is accepted.
+   */
+  const found = (
+    row: Row,
+    listId: string | null | undefined,
+    suggested: boolean | undefined
+  ) => {
     if (listId !== undefined && listId !== row.list_id)
       db.prepare('UPDATE todos SET list_id = ? WHERE id = ?').run(
         listId,
         row.id
       );
+    if (row.suggested && !suggested)
+      db.prepare('UPDATE todos SET suggested = NULL WHERE id = ?').run(row.id);
     return get(row.id) as Todo;
   };
 
@@ -207,14 +219,14 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
           todo.workspaceUrl,
           todo.messageId
         ) as Row | undefined;
-        if (existing) return found(existing, listId);
+        if (existing) return found(existing, listId, todo.suggested);
       } else {
         const existing = openWithoutMessage.get(
           todo.workspaceUrl,
           todo.permalink ?? null,
           clip(todo.note, 2000)
         ) as Row | undefined;
-        if (existing) return found(existing, listId);
+        if (existing) return found(existing, listId, todo.suggested);
       }
       const id = randomUUID();
       insert.run(
@@ -228,7 +240,8 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
         clip(todo.note, 2000),
         todo.createdBy,
         now(),
-        listId ?? null
+        listId ?? null,
+        todo.suggested ? 1 : null
       );
       return get(id) as Todo;
     },
@@ -240,7 +253,7 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
      */
     update: (
       id: string,
-      { note, done, listId, laterUntil, waitingFor }: TodoChanges
+      { note, done, listId, laterUntil, waitingFor, accepted }: TodoChanges
     ): Todo | undefined => {
       const current = get(id);
       if (!current) return undefined;
@@ -275,7 +288,7 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
       }
       db.prepare(
         `UPDATE todos SET note = ?, done_at = ?, list_id = ?, later_until = ?,
-         waiting_for = ?, parked_at = ?, nudge = ? WHERE id = ?`
+         waiting_for = ?, parked_at = ?, nudge = ?, suggested = ? WHERE id = ?`
       ).run(
         note === undefined ? current.note ?? null : clip(note, 2000),
         done === false ? null : doneAtAfter(current, done),
@@ -284,6 +297,7 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
         waiting,
         parkedAt,
         isStateChange ? null : current.nudge ?? null,
+        current.suggested && !accepted ? 1 : null,
         id
       );
       return get(id);

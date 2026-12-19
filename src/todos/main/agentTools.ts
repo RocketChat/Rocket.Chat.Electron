@@ -1,7 +1,7 @@
 import { parseWorkspaceLink } from '../../servers/messageLinks';
 import type { NamedList, Todo, TodoChanges } from '../common';
 import { isInboxName, stateOf } from '../common';
-import { isTodosEnabled, todoService } from './index';
+import { areSuggestionsEnabled, isTodosEnabled, todoService } from './index';
 
 // Tools that let an agent keep the user's To-do list of one workspace. They change
 // only this list on this device, never the workspace. The shapes are MCP tools.
@@ -106,6 +106,11 @@ const TOOLS = [
           description:
             'The list to put the item in, by its name. The list is made when it does not exist. `Inbox` or no value means no list.',
         },
+        suggest: {
+          type: 'boolean',
+          description:
+            '`true` puts the item on the list as a suggestion, which the user accepts or dismisses. Use it for items that you found and the user did not ask for by name.',
+        },
       },
     },
   },
@@ -175,6 +180,7 @@ const view = (todo: Todo, lists: NamedList[]) => ({
   }),
   ...(todo.waitingFor !== undefined && { waitingFor: todo.waitingFor }),
   ...(todo.nudge !== undefined && { nudge: todo.nudge }),
+  ...(todo.suggested && { suggested: true }),
 });
 
 const shorten = (value?: string) =>
@@ -391,6 +397,14 @@ export const todoToolsFor = (workspaceUrl: string) => {
         if (!permalink && !note) {
           return text('Give a `permalink`, a `note`, or both.', true);
         }
+        const suggested = args.suggest === true;
+        // With suggestions off the list hides them, so the user would never see the item.
+        if (suggested && !areSuggestionsEnabled()) {
+          return text(
+            'Suggestions are off. Add the item without `suggest` only when the user asks for it.',
+            true
+          );
+        }
         const listName = optionalText(args.list)?.trim();
         let listId: string | null | undefined;
         if (listName !== undefined) {
@@ -411,6 +425,7 @@ export const todoToolsFor = (workspaceUrl: string) => {
               roomName: optionalText(args.roomName),
               createdBy: 'agent',
               listId,
+              suggested,
             }),
             todoService.lists()
           )

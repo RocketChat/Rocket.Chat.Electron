@@ -3,6 +3,8 @@ import {
   ContextualbarEmptyContent,
   Icon,
   ItemGroup,
+  ItemGroupHeader,
+  ItemGroupTitle,
   Menu,
   MenuItem,
   Select,
@@ -26,7 +28,7 @@ import { TodoHeader } from './layout/TodoHeader';
 import { TodoPane } from './layout/TodoPane';
 import { TodoSection } from './layout/TodoSection';
 import { TodoToolbar } from './layout/TodoToolbar';
-import { useTodoLists, useTodos } from './useTodos';
+import { useAreSuggestionsEnabled, useTodoLists, useTodos } from './useTodos';
 
 const VIEWS: TodoState[] = ['now', 'later', 'waiting', 'done'];
 
@@ -46,6 +48,8 @@ type TodoListProps = {
    * is selected; the list shows the button only when it is given and there is such an item.
    */
   onReview?: (list?: NamedList) => void;
+  /** Asks the agent for tasks found in the workspace's rooms; the list shows the button only when it is given. */
+  onSuggest?: () => void;
 };
 
 /** The messages and tasks the user wants to come back to, across all workspaces. */
@@ -53,11 +57,13 @@ export const TodoList = ({
   workspaceUrl,
   onAskAgent,
   onReview,
+  onSuggest,
 }: TodoListProps) => {
   const { t } = useTranslation();
   const todos = useTodos();
   const lists = useTodoLists();
   const servers = useServers();
+  const canSuggest = useAreSuggestionsEnabled();
   const [view, setView] = useState<TodoState>('now');
   // 'all', 'inbox' or the id of a list.
   const [filter, setFilter] = useState('all');
@@ -79,7 +85,12 @@ export const TodoList = ({
     shownFilter === 'all' ||
     (shownFilter === 'inbox' ? !listId : listId === shownFilter);
 
-  const filtered = todos.filter(inFilter);
+  const inView = todos.filter(inFilter);
+  // Suggestions show apart, above the tabs, until the user accepts or dismisses them.
+  const suggestions = inView.filter(
+    ({ suggested, doneAt }) => suggested && !doneAt
+  );
+  const filtered = inView.filter(({ suggested }) => !suggested);
   const countOf = (state: TodoState) =>
     filtered.filter((todo) => stateOf(todo) === state).length;
   const rows = filtered.filter((todo) => stateOf(todo) === view);
@@ -177,6 +188,15 @@ export const TodoList = ({
       onUpdate={(changes) => update(todo.id, changes)}
       onRemove={() => invoke('todos/remove', todo.id).catch(() => undefined)}
       onAskAgent={onAskAgent && (() => onAskAgent(todo))}
+      suggestion={
+        todo.suggested
+          ? {
+              onAccept: () => update(todo.id, { accepted: true }),
+              onDismiss: () =>
+                invoke('todos/remove', todo.id).catch(() => undefined),
+            }
+          : undefined
+      }
     />
   );
 
@@ -273,10 +293,37 @@ export const TodoList = ({
                   {t('todos.review')}
                 </Button>
               )}
+              {onSuggest && canSuggest && workspaceUrl && (
+                <Button
+                  size='small'
+                  icon='lamp-bulb'
+                  title={t('todos.suggestions.findHint')}
+                  onClick={onSuggest}
+                >
+                  {t('todos.suggestions.find')}
+                </Button>
+              )}
             </>
           }
         />
       </TodoHeader>
+      {suggestions.length > 0 && (
+        <TodoSection>
+          <ItemGroup
+            is='ul'
+            aria-label={t('todos.suggestions.title', {
+              count: suggestions.length,
+            })}
+          >
+            <ItemGroupHeader is='li' aria-hidden inset='lg'>
+              <ItemGroupTitle>
+                {t('todos.suggestions.title', { count: suggestions.length })}
+              </ItemGroupTitle>
+            </ItemGroupHeader>
+            {suggestions.map(renderRow)}
+          </ItemGroup>
+        </TodoSection>
+      )}
       <Tabs>
         {VIEWS.map((item) => (
           <TabsItem

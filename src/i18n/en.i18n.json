@@ -742,6 +742,7 @@
         "time": "Time",
         "when": "{{days}} at {{time}}",
         "paused": "Paused",
+        "next": "Next run: {{when}}",
         "add": "Add task",
         "runNow": "Run now",
         "pause": "Pause",

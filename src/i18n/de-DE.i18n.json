@@ -750,6 +750,7 @@
         "time": "Uhrzeit",
         "when": "{{days}} um {{time}}",
         "paused": "Pausiert",
+        "next": "Nächster Lauf: {{when}}",
         "add": "Aufgabe hinzufügen",
         "runNow": "Jetzt ausführen",
         "pause": "Pausieren",

@@ -25,6 +25,28 @@ const dayName = (day: number, language: string) =>
     new Date(2026, 11, 13 + day)
   );
 
+/**
+ * When a task starts next, by the same rule as the main process: on one of its days, at its
+ * time, after the moment it was added or resumed. None while it is paused.
+ */
+export const nextRun = (
+  { days, time, paused, since }: AgentScheduledTask,
+  now: Date
+) => {
+  const [hours, minutes] = time.split(':').map(Number);
+  if (paused || !Number.isInteger(hours) || !Number.isInteger(minutes))
+    return undefined;
+  // shortcut: a time that passed today while the app was closed starts at the next check, not on the date shown.
+  for (let offset = 0; offset <= 7; offset++) {
+    const start = new Date(now);
+    start.setDate(now.getDate() + offset);
+    start.setHours(hours, minutes, 0, 0);
+    if (days.includes(start.getDay()) && start > now && start.getTime() > since)
+      return start;
+  }
+  return undefined;
+};
+
 /** The user's scheduled tasks, each with Run now, Pause and Delete, and a form that adds one. */
 export const AgentScheduledTasks = ({
   tasks,
@@ -41,6 +63,19 @@ export const AgentScheduledTasks = ({
     WEEK.filter((day) => list.includes(day))
       .map((day) => dayName(day, i18n.language))
       .join(', ');
+  const nextRunAt = (task: AgentScheduledTask) => {
+    const start = nextRun(task, new Date());
+    return (
+      start &&
+      new Intl.DateTimeFormat(i18n.language, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(start)
+    );
+  };
   const update = (id: string, changes: Partial<AgentScheduledTask>) =>
     onChange(
       tasks.map((task) => (task.id === id ? { ...task, ...changes } : task))
@@ -74,6 +109,11 @@ export const AgentScheduledTasks = ({
                     time: task.time,
                   })}
             </Box>
+            {nextRunAt(task) && (
+              <Box fontScale='c1' color='hint' withTruncatedText>
+                {t(`${key}.next`, { when: nextRunAt(task) })}
+              </Box>
+            )}
           </Box>
           <Button
             size='small'

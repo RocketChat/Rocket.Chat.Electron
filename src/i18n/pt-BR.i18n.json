@@ -576,6 +576,7 @@
         "time": "Horário",
         "when": "{{days}} às {{time}}",
         "paused": "Pausada",
+        "next": "Próxima execução: {{when}}",
         "add": "Adicionar tarefa",
         "runNow": "Executar agora",
         "pause": "Pausar",

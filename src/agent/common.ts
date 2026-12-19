@@ -118,6 +118,13 @@ export type AgentWatch = {
   since: number;
 };
 
+/** Daily hours, 'HH:mm' in local time; an end before the start goes past midnight. */
+export type AgentQuietHours = {
+  enabled: boolean;
+  start: string;
+  end: string;
+};
+
 export type AgentSettings = {
   /** The folder where the agent runs; empty means the agent's own folder. */
   workingFolder: string;
@@ -171,6 +178,12 @@ export type AgentSettings = {
   keepAwake?: boolean;
   /** Experiment: each conversation can keep instructions that every turn of it follows; on when absent. */
   conversationInstructions?: boolean;
+  /** Experiment: Pause all and quiet hours hold the runs that nobody starts; on when absent. */
+  unattendedLimits?: boolean;
+  /** No scheduled task, morning brief or watch starts while this is on. */
+  pauseUnattended?: boolean;
+  /** Hours when no scheduled task, morning brief or watch starts; off when absent. */
+  quietHours?: AgentQuietHours;
 };
 
 /**

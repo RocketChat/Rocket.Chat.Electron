@@ -586,6 +586,16 @@
         "title": "Manter o computador acordado",
         "description": "Enquanto o agente responde, uma tarefa agendada roda ou uma vigia o acorda, o computador não entra em repouso. A tela ainda pode desligar. Uma pergunta que espera por você não o mantém acordado."
       },
+      "agentUnattendedLimits": {
+        "title": "Horário silencioso e Pausar tudo",
+        "description": "Segura as execuções que ninguém inicia: tarefas agendadas, o resumo da manhã e os alertas de observação. Uma execução que espera começa quando a pausa ou o horário silencioso termina. Executar agora continua funcionando.",
+        "pauseAll": "Pausar tudo",
+        "pauseAllDescription": "Nenhuma tarefa agendada, resumo da manhã ou observação começa até você desligar isto.",
+        "quietHours": "Horário silencioso",
+        "quietHoursDescription": "Todos os dias entre estes horários, nada começa sozinho.",
+        "from": "De",
+        "until": "Até"
+      },
       "agentWatches": {
         "title": "Vigias",
         "description": "O agente pode propor vigiar uma sala por uma palavra ou uma menção, e um clique no cartão adiciona a vigia. Uma nova mensagem que corresponde acorda o agente naquela conversa, e você recebe uma notificação. Esse agente só lê; o que ele propõe espera por você.",

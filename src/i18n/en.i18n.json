@@ -752,6 +752,16 @@
         "title": "Keep the computer awake",
         "description": "While the agent answers, a scheduled task runs or a watch wakes it, the computer does not go to sleep. The display can still turn off. A question that waits for you does not keep it awake."
       },
+      "agentUnattendedLimits": {
+        "title": "Quiet hours and Pause all",
+        "description": "Hold the runs that nobody starts: scheduled tasks, the morning brief and watch wakes. A run that waits starts when the pause or the quiet hours end. Run now still works.",
+        "pauseAll": "Pause all",
+        "pauseAllDescription": "No scheduled task, morning brief or watch starts until you turn this off.",
+        "quietHours": "Quiet hours",
+        "quietHoursDescription": "Every day between these times, nothing starts by itself.",
+        "from": "From",
+        "until": "Until"
+      },
       "agentWatches": {
         "title": "Watches",
         "description": "The agent can propose to watch a room for a word or a mention, and a click on its card adds the watch. A new message that matches wakes the agent in that conversation, and you get a notification. That agent only reads; what it proposes waits for you.",

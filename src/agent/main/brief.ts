@@ -70,3 +70,34 @@ export const briefProvider = ({
     (provider) =>
       ASKS_BEFORE_TOOLS.includes(provider) && providers[provider].enabled
   );
+
+const minutesOf = (time: string) => {
+  const [hours, minutes] = time.split(':').map(Number);
+  return Number.isInteger(hours) && Number.isInteger(minutes)
+    ? hours * 60 + minutes
+    : undefined;
+};
+
+/**
+ * Why the runs that nobody starts (scheduled tasks, the morning brief, watch wakes) wait now:
+ * the user paused them all, or it is inside their quiet hours. None while the switch is off.
+ */
+export const unattendedHold = (
+  { unattendedLimits, pauseUnattended, quietHours }: AgentSettings,
+  now: Date
+): 'paused' | 'quiet' | undefined => {
+  if (unattendedLimits === false) return undefined;
+  if (pauseUnattended) return 'paused';
+  if (!quietHours?.enabled) return undefined;
+  const start = minutesOf(quietHours.start);
+  const end = minutesOf(quietHours.end);
+  if (start === undefined || end === undefined || start === end) {
+    return undefined;
+  }
+  const minute = now.getHours() * 60 + now.getMinutes();
+  const isQuiet =
+    start < end
+      ? minute >= start && minute < end
+      : minute >= start || minute < end;
+  return isQuiet ? 'quiet' : undefined;
+};

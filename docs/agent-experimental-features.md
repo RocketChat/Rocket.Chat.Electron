@@ -315,3 +315,32 @@ matching message`.
     instructions.
   - With the switch off, the saved text stays in the store and comes back
     when the switch is on again.
+
+## Quiet hours and Pause all
+
+- **Switch**: "Quiet hours and Pause all" (`unattendedLimits` in
+  `AgentSettings`). The settings under it are `pauseUnattended` and
+  `quietHours` (`enabled`, `start`, `end`).
+- **What the user sees**: under the switch, a "Pause all" switch and a
+  "Quiet hours" switch with From and Until times. While Pause all is on, or
+  inside the quiet hours, no scheduled task, morning brief or watch wake
+  starts. The main log says once why the runs wait, and once when they can
+  run again. A run that waits starts at the first check (once a minute) after
+  the pause or the quiet hours end. A watch reads the messages that came
+  while it waited. Run now on a task still works. Quiet hours with an Until
+  before the From go past midnight.
+- **How to try it**: turn Pause all on and give a scheduled task a time one
+  minute from now: the time passes and no conversation starts. Turn Pause all
+  off: the task starts at the next check.
+- **Commits**: `feat(agent): hold scheduled runs with Pause all and quiet hours`.
+- **Checks**: `src/agent/main/brief.main.spec.ts` (Pause all, quiet hours
+  before and after midnight, their end, a start equal to the end, the switch
+  off) and `src/agent/main/index.main.spec.ts` (a task due in the quiet hours
+  starts when they end, Pause all holds a task, the brief and a watch, the
+  switch off ignores Pause all).
+- **Known limits**:
+  - A task or a brief that runs only once a day waits only until the end of
+    that day. When the quiet hours go past midnight, a task due before
+    midnight inside them does not run that day, as when the app is closed.
+  - With the switch off, the saved settings stay and come back when the
+    switch is on again.

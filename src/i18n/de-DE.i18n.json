@@ -760,6 +760,16 @@
         "title": "Computer wach halten",
         "description": "Während der Agent antwortet, eine geplante Aufgabe läuft oder eine Beobachtung ihn weckt, geht der Computer nicht in den Ruhezustand. Der Bildschirm kann sich trotzdem ausschalten. Eine Frage, die auf dich wartet, hält ihn nicht wach."
       },
+      "agentUnattendedLimits": {
+        "title": "Ruhezeiten und Alles pausieren",
+        "description": "Hält die Läufe an, die niemand startet: geplante Aufgaben, das Morgen-Briefing und Beobachtungen. Ein wartender Lauf startet, wenn die Pause oder die Ruhezeit endet. „Jetzt ausführen“ funktioniert weiter.",
+        "pauseAll": "Alles pausieren",
+        "pauseAllDescription": "Keine geplante Aufgabe, kein Morgen-Briefing und keine Beobachtung startet, bis Sie dies ausschalten.",
+        "quietHours": "Ruhezeiten",
+        "quietHoursDescription": "Jeden Tag zwischen diesen Zeiten startet nichts von selbst.",
+        "from": "Von",
+        "until": "Bis"
+      },
       "agentWatches": {
         "title": "Beobachtungen",
         "description": "Der Agent kann vorschlagen, einen Raum auf ein Wort oder eine Erwähnung zu beobachten, und ein Klick auf seine Karte fügt die Beobachtung hinzu. Eine neue passende Nachricht weckt den Agenten in dieser Unterhaltung, und du bekommst eine Benachrichtigung. Dieser Agent liest nur; was er vorschlägt, wartet auf dich.",

@@ -61,7 +61,13 @@ import {
   withoutConversation,
 } from './activity';
 import { authHeaders, loginHeaders } from './auth';
-import { BRIEF_PROMPT, briefProvider, dueTasks, isBriefDue } from './brief';
+import {
+  BRIEF_PROMPT,
+  briefProvider,
+  dueTasks,
+  isBriefDue,
+  unattendedHold,
+} from './brief';
 import { builtInSkillsFor } from './builtInSkills';
 import {
   checkClaudeCode,
@@ -336,6 +342,14 @@ const LAST_BRIEF_KEY = 'lastDailyBrief';
 const LAST_TASKS_KEY = 'lastScheduledTasks';
 const LAST_WATCH_CHECKS_KEY = 'lastWatchChecks';
 const BRIEF_CHECK_MS = 60_000;
+
+const HOLD_LOG = {
+  paused:
+    'Scheduled tasks, the morning brief and watches wait: Pause all is on.',
+  quiet:
+    'Scheduled tasks, the morning brief and watches wait for the end of the quiet hours.',
+  none: 'Scheduled tasks, the morning brief and watches can run.',
+};
 const ROOMS_LIST_MAX_AGE_MS = 3_600_000;
 
 const publishActivity = (next: AgentActivity) => {
@@ -1752,7 +1766,15 @@ export const setupAgent = () => {
     }
   );
 
+  // A run that waits starts at the first check after the pause or the quiet hours end.
+  let lastHold: ReturnType<typeof unattendedHold>;
   const briefTimer = setInterval(() => {
+    const hold = unattendedHold(agentSettings(), new Date());
+    if (hold !== lastHold) {
+      loggers.ui.info(HOLD_LOG[hold ?? 'none']);
+      lastHold = hold;
+    }
+    if (hold) return;
     startDueBrief().catch((error) =>
       loggers.ui.debug('The morning brief could not be checked:', error)
     );

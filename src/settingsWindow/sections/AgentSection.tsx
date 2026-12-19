@@ -39,6 +39,7 @@ import { AgentCodeFolders } from './AgentCodeFolders';
 import { AgentDailyBriefField } from './AgentDailyBriefField';
 import { AgentProviderBlock } from './AgentProviderBlock';
 import { AgentScheduledTasks } from './AgentScheduledTasks';
+import { AgentUnattendedLimits } from './AgentUnattendedLimits';
 import { AgentWatches } from './AgentWatches';
 import { AgentWorkspaceAccess } from './AgentWorkspaceAccess';
 import { SettingText } from './SettingText';
@@ -116,6 +117,7 @@ export const AgentSection = () => {
   const watchesId = useId();
   const keepAwakeId = useId();
   const conversationInstructionsId = useId();
+  const unattendedLimitsId = useId();
   const notifyOnlyWhenNeededId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
@@ -548,6 +550,23 @@ export const AgentSection = () => {
             change({ conversationInstructions: event.currentTarget.checked })
           }
         />
+        <ToggleField
+          id={unattendedLimitsId}
+          label={t('settings.options.agentUnattendedLimits.title')}
+          description={t('settings.options.agentUnattendedLimits.description')}
+          checked={settings.unattendedLimits ?? true}
+          onChange={(event) =>
+            change({ unattendedLimits: event.currentTarget.checked })
+          }
+        >
+          {(settings.unattendedLimits ?? true) && (
+            <AgentUnattendedLimits
+              pauseUnattended={settings.pauseUnattended}
+              quietHours={settings.quietHours}
+              onChange={change}
+            />
+          )}
+        </ToggleField>
       </FieldGroup>
     </Box>
   );

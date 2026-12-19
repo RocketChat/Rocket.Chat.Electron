@@ -40,7 +40,7 @@ jest.mock('electron', () => ({
 jest.mock('i18next', () => ({ t: (key: string) => key }));
 jest.mock('../../ipc/main', () => ({ handle: jest.fn() }));
 jest.mock('../../logging/scopes', () => ({
-  loggers: { ui: { debug: jest.fn(), warn: jest.fn() } },
+  loggers: { ui: { debug: jest.fn(), info: jest.fn(), warn: jest.fn() } },
 }));
 jest.mock('../../store', () => ({
   dispatch: jest.fn(),
@@ -876,6 +876,44 @@ describe('agent credentials', () => {
         runs ? [['lastScheduledTasks', { t1: Date.now() }]] : []
       );
     });
+
+    it('starts a task that is due inside the quiet hours when they end', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-14T09:59:30') });
+      withSettings({
+        scheduledTaskList: [task],
+        quietHours: { enabled: true, start: '09:30', end: '10:30' },
+      });
+      setupAgent();
+
+      await jest.advanceTimersByTimeAsync(30 * 60_000);
+      expect(started()).toEqual([]);
+
+      await jest.advanceTimersByTimeAsync(60_000);
+      expect(started()).toEqual([
+        ['new', 'Summarize #general', { unattended: true }],
+      ]);
+    });
+
+    it.each([
+      ['Pause all holds the task and the brief', { pauseUnattended: true }, 0],
+      [
+        'the switch off ignores Pause all',
+        { pauseUnattended: true, unattendedLimits: false },
+        2,
+      ],
+    ])('%s', async (_, settings, runs) => {
+      jest.useFakeTimers({ now: new Date('2026-12-14T09:59:30') });
+      withSettings({
+        ...settings,
+        scheduledTaskList: [task],
+        dailyBrief: { enabled: true, time: '08:30', since: 0 },
+      });
+      setupAgent();
+
+      await jest.advanceTimersByTimeAsync(60_000);
+
+      expect(mockStore.createConversation).toHaveBeenCalledTimes(runs);
+    });
   });
 
   describe('watches', () => {
@@ -972,6 +1010,12 @@ describe('agent credentials', () => {
         0,
       ],
       ['the switch off', { watches: false, watchList: [watch] }, 'release', 0],
+      [
+        'Pause all',
+        { pauseUnattended: true, watchList: [watch] },
+        'release',
+        0,
+      ],
     ])('starts no turn for %s', async (_, settings, text, reads) => {
       messages = [message(text)];
       withSettings(settings);

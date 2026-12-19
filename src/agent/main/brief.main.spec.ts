@@ -1,5 +1,5 @@
 import { DEFAULT_AGENT_SETTINGS } from '../common';
-import { briefProvider, dueTasks, isBriefDue } from './brief';
+import { briefProvider, dueTasks, isBriefDue, unattendedHold } from './brief';
 
 // 2026-12-14 is a Monday.
 const at = (day: number, time: string) => new Date(`2026-12-${day}T${time}:00`);
@@ -139,5 +139,66 @@ describe('briefProvider', () => {
     expect(
       briefProvider({ ...withOn('grok'), defaultProvider: 'grok' })
     ).toBeUndefined();
+  });
+});
+
+describe('unattendedHold', () => {
+  const quiet = { enabled: true, start: '22:00', end: '07:00' };
+
+  it.each([
+    ['nothing set', at(14, '23:00'), {}, undefined],
+    ['Pause all', at(14, '12:00'), { pauseUnattended: true }, 'paused'],
+    [
+      'quiet hours, before midnight',
+      at(14, '23:00'),
+      { quietHours: quiet },
+      'quiet',
+    ],
+    [
+      'quiet hours, after midnight',
+      at(15, '06:59'),
+      { quietHours: quiet },
+      'quiet',
+    ],
+    [
+      'the end of the quiet hours',
+      at(15, '07:00'),
+      { quietHours: quiet },
+      undefined,
+    ],
+    [
+      'before the quiet hours',
+      at(14, '21:59'),
+      { quietHours: quiet },
+      undefined,
+    ],
+    [
+      'quiet hours inside one day',
+      at(14, '12:30'),
+      { quietHours: { enabled: true, start: '12:00', end: '13:00' } },
+      'quiet',
+    ],
+    [
+      'quiet hours that are off',
+      at(14, '23:00'),
+      { quietHours: { ...quiet, enabled: false } },
+      undefined,
+    ],
+    [
+      'a start equal to the end',
+      at(14, '22:00'),
+      { quietHours: { ...quiet, end: '22:00' } },
+      undefined,
+    ],
+    [
+      'the switch off',
+      at(14, '23:00'),
+      { unattendedLimits: false, pauseUnattended: true, quietHours: quiet },
+      undefined,
+    ],
+  ])('%s', (_, now, settings, hold) => {
+    expect(
+      unattendedHold({ ...DEFAULT_AGENT_SETTINGS, ...settings }, now)
+    ).toBe(hold);
   });
 });

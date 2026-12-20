@@ -154,6 +154,9 @@
       "cancel": "Peruuta",
       "developerModeRequired": "Ota Ohje > Developer Mode käyttöön ladataksesi käyttöliittymän esikatseluja.",
       "failed": "Käyttöliittymän esikatselua ei voitu ladata."
+    },
+    "clearCache": {
+      "removeSearchData": "Poista salattujen viestien haku käytöstä ja poista sen indeksi"
     }
   },
   "documentViewer": {
@@ -194,7 +197,6 @@
       }
     },
     "item": {
-      "retryFailed": "Avaa alkuperäinen viesti ja lataa tiedosto uudelleen.",
       "cancel": "Peruuta",
       "copyLink": "Kopioi linkki",
       "errored": "Lataus peruutettu",
@@ -203,7 +205,8 @@
       "remove": "Poista luettelosta",
       "resume": "Jatka",
       "retry": "Yritä uudelleen",
-      "showInFolder": "Näytä kansiossa"
+      "showInFolder": "Näytä kansiossa",
+      "retryFailed": "Avaa alkuperäinen viesti ja lataa tiedosto uudelleen."
     },
     "showingResults": "Näytetään tulokset {{first}} - {{last}} / {{count}}",
     "empty": {
@@ -303,6 +306,37 @@
         "loading": "Ladataan selaimia...",
         "current": "Käytössä nyt:"
       },
+      "clearE2eeSearchIndex": {
+        "title": "Tyhjennä hakuindeksi",
+        "description": "Poistaa tämän laitteen hakuindeksin kaikista työtiloista. Jokainen työtila rakentaa sen uudelleen palvelimelta.",
+        "confirm": {
+          "title": "Tyhjennä hakuindeksi",
+          "message": "Tämä poistaa tämän laitteen hakuindeksin kaikista työtiloista. Jokainen työtila rakentaa sen uudelleen palvelimelta. Siihen asti haku löytää vähemmän salattuja viestejä.",
+          "confirm": "Tyhjennä indeksi",
+          "cancel": "Peruuta"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Hakuindeksi tällä laitteella",
+        "empty": "Tällä laitteella ei ole hakuindeksiä.",
+        "removedServer": "Poistettu työtila",
+        "countWhenOpen": "Viestien määrä näkyy, kun työtila avaa indeksin",
+        "messages_one": "{{count}} viesti",
+        "messages_other": "{{count}} viestiä",
+        "onDisk": "{{size, byteSize}} levyllä",
+        "encrypted": "Salattu levyllä",
+        "limit": {
+          "native-module-unavailable": "Nopea indeksi ei ole käytettävissä tässä järjestelmässä. Haku toimii yhä, mutta indeksointi on hitaampaa."
+        },
+        "unavailable": {
+          "no-encryption": "Tämä järjestelmä ei voi salata tiedostoja sovellukselle, joten salattujen viestien haku on pois päältä tällä laitteella. Sovellus ei säilytä hakuindeksiä ilman salausta.",
+          "basic-text-backend": "Järjestelmän avainnippua ei ole saatavilla, joten salattujen viestien haku on pois päältä tällä laitteella. Asenna gnome-keyring tai KWallet, avaa sen lukitus ja käynnistä sovellus uudelleen. Jos sovellus ei tunnista työpöytääsi, käynnistä se valitsimella --password-store=gnome-libsecret.",
+          "keychain-timeout": "Järjestelmän avainnippu ei vastannut ajoissa, joten salattujen viestien haku on toistaiseksi pois päältä. Avaa avainnipun lukitus tai luo avainnippu, kun järjestelmä pyytää, ja lataa sitten työtila uudelleen.",
+          "hard-coded-wrap": "Järjestelmän avainnippua ei ole saatavilla, joten salattujen viestien haku on pois päältä tällä laitteella. Asenna gnome-keyring tai KWallet, avaa sen lukitus ja käynnistä sovellus uudelleen. Jos sovellus ei tunnista työpöytääsi, käynnistä se valitsimella --password-store=gnome-libsecret.",
+          "snap": "Snap-paketti ei pääse järjestelmän avainnippuun, joten salattujen viestien haku on pois päältä tällä laitteella. Suorita päätteessä sudo snap connect rocketchat-desktop:password-manager-service ja käynnistä sovellus uudelleen.",
+          "user-limit": "Tässä työtilassa on jo 4 käyttäjän hakuindeksi tällä tietokoneella, joten toisen käyttäjän indeksi ei avaudu. Tee tilaa käyttämällä toimintoa ”Tyhjennä paikallinen hakuindeksi”."
+        }
+      },
       "clearPermittedScreenCaptureServers": {
         "title": "Tyhjennä näyttökuvaoikeudet",
         "description": "Tyhjennä valitut näyttökuvaoikeudet, joilla estettiin kysyminen uudelleen videopuheluissa."
@@ -360,12 +394,69 @@
           "merged": "Yhdistetty",
           "closed": "Suljettu"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Salattujen viestien haku",
+        "noServers": "Lisää työtila, jotta salattujen viestien haku voidaan ottaa käyttöön.",
+        "signIn": "Avaa tämä työtila ja kirjaudu sisään, jotta salattujen viestien haku voidaan ottaa käyttöön.",
+        "enabled": {
+          "title": "Indeksoi salatut viestit tähän tietokoneeseen",
+          "description": "Mahdollistaa salattujen viestien haun huoneen Hae viestejä -paneelista. Palvelin ei saa indeksiä eikä näitä asetuksia. Kun asetus poistetaan käytöstä, työtilan indeksi poistetaan tältä laitteelta heti."
+        },
+        "experimental": "Kokeellinen",
+        "rooms": {
+          "title": "Indeksoidut huoneet",
+          "description": "Vain tämän luettelon huoneet indeksoidaan. Huoneita voi lisätä myös huoneen Hae viestejä -paneelista.",
+          "empty": "Tämä laite ei indeksoi tämän työtilan huoneita.",
+          "left": "Et ole enää huoneen jäsen",
+          "remove": "Poista",
+          "removeAll": "Poista kaikki huoneet",
+          "add": "Indeksoi huone",
+          "addPlaceholder": "Valitse salattu huone",
+          "openWorkspace": "Avaa tämä työtila, jotta sen salatut huoneet näkyvät luettelossa.",
+          "status": {
+            "done": "Kaikki viestit on indeksoitu",
+            "since": "Indeksoitu {{date}} lähtien. Vanhempia viestejä indeksoidaan.",
+            "limited": "Indeksoitu {{date}} lähtien. Vanhemmat viestit ovat historiarajan ulkopuolella.",
+            "waiting": "Odottaa indeksointia",
+            "unavailable": "Avaa tämä työtila ja avaa sen salatut viestit nähdäksesi jokaisen huoneen indeksoinnin tilan."
+          }
+        },
+        "pace": {
+          "title": "Vanhojen viestien indeksointi",
+          "description": "Kuinka pitkälle taaksepäin ja kuinka nopeasti tämä laite indeksoi luettelon huoneiden vanhoja viestejä. Nopeammat arvot kuormittavat palvelinta enemmän.",
+          "backfillMonths": {
+            "title": "Historian syvyys (kuukautta)",
+            "description": "Kuinka pitkälle taaksepäin sovellus indeksoi vanhat salatut viestit. 0 indeksoi vain uudet viestit. Oletus: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Huoneen historiaraja (viestiä)",
+            "description": "Sovellus lopettaa huoneen vanhojen viestien indeksoinnin, kun niitä on tämän verran tai kun historian syvyys tulee vastaan, sen mukaan kumpi tulee ensin. 0 tarkoittaa ei rajaa. Oletus: 0. Uudet viestit indeksoidaan aina."
+          },
+          "pageSize": {
+            "title": "Viestejä historiapyyntöä kohden",
+            "description": "Kuinka monta vanhaa viestiä sovellus pyytää kerrallaan, 10–100. Oletus: 100. Suuremmat sivut kuormittavat palvelinta enemmän jokaisella pyynnöllä."
+          },
+          "pauseSeconds": {
+            "title": "Tauko pyyntöjen välillä (sekuntia)",
+            "description": "Kuinka kauan sovellus odottaa kahden pyynnön välillä, kun se indeksoi vanhoja salattuja viestejä. Oletus: 12. Pienemmät arvot kuormittavat palvelinta enemmän. Palvelimen pyyntörajoitus on edelleen voimassa."
+          },
+          "backoffMinSeconds": {
+            "title": "Lyhin odotusaika uudelle yritykselle (sekuntia)",
+            "description": "Kuinka kauan sovellus odottaa ennen uutta yritystä palvelinvirheen jälkeen. Odotusaika kaksinkertaistuu jokaisen virheen jälkeen, enintään maksimiin asti. Oletus: 10."
+          },
+          "backoffMaxSeconds": {
+            "title": "Pisin odotusaika uudelle yritykselle (sekuntia)",
+            "description": "Pisin aika, jonka sovellus odottaa ennen uutta yritystä palvelinvirheiden jälkeen. Oletus: 600."
+          }
+        }
       }
     },
     "sections": {
-      "experimental": "Kokeellinen",
       "uiPreview": "Verkkokäyttöliittymän esikatselu",
-      "performance": "Suorituskyky"
+      "performance": "Suorituskyky",
+      "localSearch": "Salattujen viestien haku",
+      "experimental": "Kokeellinen"
     },
     "performanceDescription": "Nämä asetukset vaikuttavat siihen, miten Rocket.Chat piirtää ikkunansa ja kuinka paljon suoritinta, näytönohjainta ja akkua se käyttää.",
     "overriddenByAdministrator": "Järjestelmänvalvoja hallitsee tätä asetusta."

@@ -56,6 +56,37 @@
         "current": "Gjeldande oppdateringskanal",
         "remove": "Fjern frå lista"
       },
+      "clearE2eeSearchIndex": {
+        "title": "Tøm søkeindeks",
+        "description": "Slettar søkeindeksen på denne eininga, for alle arbeidsområde. Kvart arbeidsområde byggjer han opp att frå serveren.",
+        "confirm": {
+          "title": "Tøm søkeindeks",
+          "message": "Dette slettar søkeindeksen på denne eininga, for alle arbeidsområde. Kvart arbeidsområde byggjer han opp att frå serveren. Fram til då finn søket færre krypterte meldingar.",
+          "confirm": "Tøm indeks",
+          "cancel": "Avbryt"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Søkeindeks på denne eininga",
+        "empty": "Denne eininga har ingen søkeindeks.",
+        "removedServer": "Fjerna arbeidsområde",
+        "countWhenOpen": "Talet på meldingar blir vist når arbeidsområdet opnar indeksen",
+        "messages_one": "{{count}} melding",
+        "messages_other": "{{count}} meldingar",
+        "onDisk": "{{size, byteSize}} på disk",
+        "encrypted": "Kryptert på disk",
+        "limit": {
+          "native-module-unavailable": "Den raske indeksen er ikkje tilgjengeleg på dette systemet. Søk fungerer framleis, men indeksering går tregare."
+        },
+        "unavailable": {
+          "no-encryption": "Dette systemet kan ikkje kryptere filer for appen, så søk i krypterte meldingar er slått av på denne eininga. Appen held ikkje på ein søkjeindeks utan kryptering.",
+          "basic-text-backend": "Ingen systemnøkkelring er tilgjengeleg, så søk i krypterte meldingar er slått av på denne eininga. Installer gnome-keyring eller KWallet, lås han opp og start appen på nytt. Om appen ikkje kjenner att skrivebordet ditt, start han med --password-store=gnome-libsecret.",
+          "keychain-timeout": "Systemnøkkelringen svara ikkje i tide, så søk i krypterte meldingar er slått av inntil vidare. Lås opp nøkkelringen, eller opprett han når systemet ber om det, og last så arbeidsområdet inn på nytt.",
+          "hard-coded-wrap": "Ingen systemnøkkelring er tilgjengeleg, så søk i krypterte meldingar er slått av på denne eininga. Installer gnome-keyring eller KWallet, lås han opp og start appen på nytt. Om appen ikkje kjenner att skrivebordet ditt, start han med --password-store=gnome-libsecret.",
+          "snap": "Snap-pakken når ikkje systemnøkkelringen, så søk i krypterte meldingar er slått av på denne eininga. Køyr sudo snap connect rocketchat-desktop:password-manager-service i ein terminal og start appen på nytt.",
+          "user-limit": "Dette arbeidsområdet har alt søkeindeksen til 4 brukarar på denne datamaskina, så indeksen til ein annan brukar blir ikkje opna. Bruk «Tøm lokal søkeindeks» for å lage plass."
+        }
+      },
       "uiPreview": {
         "title": "Last inn ein build av nettgrensesnittet",
         "description": "Køyrer ein build av Rocket.Chat-nettklienten i staden for det eigne grensesnittet til arbeidsområdet, og held på økta di. Legg til «develop» eller eit PR-nummer frå Rocket.Chat (begge henta frå ghcr.io), eller URL-en til ein servert pakke, og ta han deretter i bruk i eit arbeidsområde. Å oppdatere ei oppføring ser etter ein nyare build og lastar inn att arbeidsområda som brukar han.",
@@ -88,12 +119,69 @@
         "title": "Maskinvareakselerasjon",
         "description": "Brukar grafikkprosessoren (GPU) til å teikne appen. Rulling og animasjonar vert jamnare, og prosessoren får mindre arbeid. Slå ho av viss du ser grafikkfeil, tomme vindauge eller krasj.",
         "hint": "Rocket.Chat startar på nytt når du endrar denne innstillinga."
+      },
+      "e2eeSearchSettings": {
+        "title": "Søk i krypterte meldingar",
+        "noServers": "Legg til eit arbeidsområde for å setje opp søk i krypterte meldingar.",
+        "signIn": "Opne dette arbeidsområdet og logg inn for å setje opp søk i krypterte meldingar.",
+        "enabled": {
+          "title": "Indekser krypterte meldingar på denne datamaskina",
+          "description": "Gjer det mogleg å søkje i krypterte meldingar frå panelet Søk meldinger i rommet. Serveren får ikkje indeksen eller desse innstillingane. Når du slår det av, blir indeksen til arbeidsområdet på denne eininga sletta med ein gong."
+        },
+        "experimental": "Eksperimentelt",
+        "rooms": {
+          "title": "Indekserte rom",
+          "description": "Berre romma på denne lista blir indekserte. Du kan òg leggje til rom frå panelet Søk meldinger i rommet.",
+          "empty": "Denne eininga indekserer ingen rom i dette arbeidsområdet.",
+          "left": "Du er ikkje lenger medlem av rommet",
+          "remove": "Fjern",
+          "removeAll": "Fjern alle rom",
+          "add": "Indekser rom",
+          "addPlaceholder": "Vel eit kryptert rom",
+          "openWorkspace": "Opne dette arbeidsområdet for å lista opp dei krypterte romma.",
+          "status": {
+            "done": "Alle meldingane er indekserte",
+            "since": "Indeksert sidan {{date}}. Eldre meldingar blir indekserte.",
+            "limited": "Indeksert sidan {{date}}. Eldre meldingar er utanfor historikkgrensa.",
+            "waiting": "Ventar på indeksering",
+            "unavailable": "Opne dette arbeidsområdet og lås opp dei krypterte meldingane for å sjå indekseringsstatusen for kvart rom."
+          }
+        },
+        "pace": {
+          "title": "Indeksering av gamle meldingar",
+          "description": "Kor langt tilbake og kor raskt denne eininga indekserer dei gamle meldingane i romma på lista. Raskare verdiar gjev meir last på serveren.",
+          "backfillMonths": {
+            "title": "Historikkdjupne (månader)",
+            "description": "Kor langt tilbake appen indekserer gamle krypterte meldingar. 0 indekserer berre nye meldingar. Standard: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Historikkgrense for rommet (meldingar)",
+            "description": "Appen stansar indekseringa av gamle meldingar i eit rom etter så mange meldingar, eller ved historikkdjupna, alt etter kva som kjem først. 0 betyr ingen grense. Standard: 0. Nye meldingar blir alltid indekserte."
+          },
+          "pageSize": {
+            "title": "Meldingar per historikkførespurnad",
+            "description": "Kor mange gamle meldingar appen ber om i kvar førespurnad, frå 10 til 100. Standard: 100. Større sider gjev meir last på serveren for kvar førespurnad."
+          },
+          "pauseSeconds": {
+            "title": "Pause mellom førespurnader (sekund)",
+            "description": "Kor lenge appen ventar mellom to førespurnader når han indekserer gamle krypterte meldingar. Standard: 12. Lågare verdiar gjev meir last på serveren. Serverens grense for førespurnader gjeld framleis."
+          },
+          "backoffMinSeconds": {
+            "title": "Minste ventetid før nytt forsøk (sekund)",
+            "description": "Kor lenge appen ventar før han prøver på nytt etter ein serverfeil. Ventetida blir dobla etter kvar feil, opp til maksimum. Standard: 10."
+          },
+          "backoffMaxSeconds": {
+            "title": "Høgaste ventetid før nytt forsøk (sekund)",
+            "description": "Den lengste ventetida til appen før han prøver på nytt etter serverfeil. Standard: 600."
+          }
+        }
       }
     },
     "sections": {
-      "experimental": "Eksperimentelt",
       "uiPreview": "Førehandsvising av nettgrensesnitt",
-      "performance": "Yting"
+      "performance": "Yting",
+      "localSearch": "Søk i krypterte meldingar",
+      "experimental": "Eksperimentelt"
     },
     "performanceDescription": "Desse innstillingane endrar korleis Rocket.Chat teiknar vindauga sine, og kor mykje prosessor-, GPU- og batterikraft appen brukar.",
     "overriddenByAdministrator": "Denne innstillinga vert styrt av administratoren din."
@@ -159,11 +247,6 @@
     }
   },
   "dialog": {
-    "about": {
-      "updateChannel": {
-        "pullRequest": "Pull request #{{pr}}"
-      }
-    },
     "uiOverride": {
       "title": "Last inn førehandsvising av grensesnitt",
       "message": "Laste inn eit anna nettgrensesnitt for «{{- host}}»?",
@@ -172,6 +255,14 @@
       "cancel": "Avbryt",
       "developerModeRequired": "Slå på Help > Developer Mode for å laste inn førehandsvisingar av grensesnitt.",
       "failed": "Førehandsvisinga av grensesnittet kunne ikkje lastast inn."
+    },
+    "clearCache": {
+      "removeSearchData": "Slå av søk i krypterte meldingar og slett indeksen"
+    },
+    "about": {
+      "updateChannel": {
+        "pullRequest": "Pull request #{{pr}}"
+      }
     }
   },
   "tabBar": {

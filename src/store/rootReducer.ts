@@ -36,6 +36,8 @@ import { availableBrowsers } from '../ui/reducers/availableBrowsers';
 import { currentView } from '../ui/reducers/currentView';
 import { dialogs } from '../ui/reducers/dialogs';
 import { e2ePdfPreviewSizeLimit } from '../ui/reducers/e2ePdfPreviewSizeLimit';
+import { e2eeSearchIndexStats } from '../ui/reducers/e2eeSearchIndexStats';
+import { e2eeSearchSettingsRevision } from '../ui/reducers/e2eeSearchSettingsRevision';
 import { hasHideOnTrayNotificationShown } from '../ui/reducers/hasHideOnTrayNotificationShown';
 import { isAddNewServersEnabledOverride } from '../ui/reducers/isAddNewServersEnabledOverride';
 import { isAnimatedImagesEnabled } from '../ui/reducers/isAnimatedImagesEnabled';
@@ -74,6 +76,7 @@ import { rootWindowIcon } from '../ui/reducers/rootWindowIcon';
 import { rootWindowState } from '../ui/reducers/rootWindowState';
 import { secondaryWindowStates } from '../ui/reducers/secondaryWindowStates';
 import { selectedBrowser } from '../ui/reducers/selectedBrowser';
+import { settingsWindowRequestedSection } from '../ui/reducers/settingsWindowRequestedSection';
 import { uiPreviewHistory } from '../ui/reducers/uiPreviewHistory';
 import { userThemePreference } from '../ui/reducers/userThemePreference';
 import { videoCallWindowState } from '../ui/reducers/videoCallWindowState';
@@ -109,6 +112,9 @@ const combinedReducer = combineReducers({
   clientCertificates,
   currentView,
   dialogs,
+  e2eeSearchIndexStats,
+  e2eeSearchSettingsRevision,
+  settingsWindowRequestedSection,
   doCheckForUpdatesOnStartup,
   downloads,
   externalProtocols,

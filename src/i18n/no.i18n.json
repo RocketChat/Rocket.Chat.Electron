@@ -64,7 +64,8 @@
       "keepLoginData": "Fortsett påloggingsøkten",
       "deleteLoginData": "Slette påloggingsøkten",
       "clearingWait": "Vent",
-      "cancel": "Kansellere"
+      "cancel": "Kansellere",
+      "removeSearchData": "Slå av søk i krypterte meldinger og slett indeksen"
     },
     "downloadRemoval": {
       "title": "Er du sikker?",
@@ -222,7 +223,6 @@
       }
     },
     "item": {
-      "retryFailed": "Åpne den opprinnelige meldingen og last ned filen på nytt.",
       "cancel": "Kansellere",
       "copyLink": "Kopier lenken",
       "errored": "Nedlasting avbrutt",
@@ -231,7 +231,8 @@
       "remove": "Fjern fra listen",
       "resume": "Gjenoppta",
       "retry": "Prøv på nytt",
-      "showInFolder": "Vis i mappe"
+      "showInFolder": "Vis i mappe",
+      "retryFailed": "Åpne den opprinnelige meldingen og last ned filen på nytt."
     },
     "showingResults": "Viser resultater {{first}} - {{last}} av {{count}}",
     "empty": {
@@ -259,10 +260,11 @@
     "certificates": "Sertifikater",
     "developer": "Utvikler",
     "sections": {
-      "performance": "Ytelse",
       "logging": "Logging",
       "experimental": "Eksperimentelt",
-      "uiPreview": "Forhåndsvisning av nettgrensesnitt"
+      "uiPreview": "Forhåndsvisning av nettgrensesnitt",
+      "localSearch": "Søk i krypterte meldinger",
+      "performance": "Ytelse"
     },
     "options": {
       "report": {
@@ -337,6 +339,37 @@
         "systemDefault": "Systemstandard",
         "loading": "Laster inn nettlesere ...",
         "current": "Bruker for øyeblikket:"
+      },
+      "clearE2eeSearchIndex": {
+        "title": "Tøm søkeindeks",
+        "description": "Sletter søkeindeksen på denne enheten, for alle arbeidsområder. Hvert arbeidsområde bygger den opp igjen fra serveren.",
+        "confirm": {
+          "title": "Tøm søkeindeks",
+          "message": "Dette sletter søkeindeksen på denne enheten, for alle arbeidsområder. Hvert arbeidsområde bygger den opp igjen fra serveren. Frem til da finner søket færre krypterte meldinger.",
+          "confirm": "Tøm indeks",
+          "cancel": "Avbryt"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Søkeindeks på denne enheten",
+        "empty": "Denne enheten har ingen søkeindeks.",
+        "removedServer": "Fjernet arbeidsområde",
+        "countWhenOpen": "Antall meldinger vises når arbeidsområdet åpner indeksen",
+        "messages_one": "{{count}} melding",
+        "messages_other": "{{count}} meldinger",
+        "onDisk": "{{size, byteSize}} på disk",
+        "encrypted": "Kryptert på disk",
+        "limit": {
+          "native-module-unavailable": "Den raske indeksen er ikke tilgjengelig på dette systemet. Søk fungerer fortsatt, men indeksering går tregere."
+        },
+        "unavailable": {
+          "no-encryption": "Dette systemet kan ikke kryptere filer for appen, så søk i krypterte meldinger er slått av på denne enheten. Appen beholder ikke en søkeindeks uten kryptering.",
+          "basic-text-backend": "Ingen systemnøkkelring er tilgjengelig, så søk i krypterte meldinger er slått av på denne enheten. Installer gnome-keyring eller KWallet, lås den opp og start appen på nytt. Hvis appen ikke gjenkjenner skrivebordet ditt, start den med --password-store=gnome-libsecret.",
+          "keychain-timeout": "Systemnøkkelringen svarte ikke i tide, så søk i krypterte meldinger er slått av inntil videre. Lås opp nøkkelringen, eller opprett den når systemet ber om det, og last deretter inn arbeidsområdet på nytt.",
+          "hard-coded-wrap": "Ingen systemnøkkelring er tilgjengelig, så søk i krypterte meldinger er slått av på denne enheten. Installer gnome-keyring eller KWallet, lås den opp og start appen på nytt. Hvis appen ikke gjenkjenner skrivebordet ditt, start den med --password-store=gnome-libsecret.",
+          "snap": "Snap-pakken når ikke systemnøkkelringen, så søk i krypterte meldinger er slått av på denne enheten. Kjør sudo snap connect rocketchat-desktop:password-manager-service i en terminal og start appen på nytt.",
+          "user-limit": "Dette arbeidsområdet har allerede søkeindeksen til 4 brukere på denne datamaskinen, så indeksen til en annen bruker åpnes ikke. Bruk «Tøm lokal søkeindeks» for å gjøre plass."
+        }
       },
       "clearPermittedScreenCaptureServers": {
         "title": "Fjern skjermopptakstillatelser",
@@ -418,6 +451,62 @@
           "draft": "Utkast",
           "merged": "Flettet",
           "closed": "Lukket"
+        }
+      },
+      "e2eeSearchSettings": {
+        "title": "Søk i krypterte meldinger",
+        "noServers": "Legg til et arbeidsområde for å sette opp søk i krypterte meldinger.",
+        "signIn": "Åpne dette arbeidsområdet og logg inn for å sette opp søk i krypterte meldinger.",
+        "enabled": {
+          "title": "Indekser krypterte meldinger på denne datamaskinen",
+          "description": "Gjør det mulig å søke i krypterte meldinger fra panelet Søk i meldinger i rommet. Serveren får ikke indeksen eller disse innstillingene. Når du slår den av, slettes indeksen til arbeidsområdet på denne enheten med én gang."
+        },
+        "experimental": "Eksperimentelt",
+        "rooms": {
+          "title": "Indekserte rom",
+          "description": "Bare rommene på denne listen blir indeksert. Du kan også legge til rom fra panelet Søk i meldinger i rommet.",
+          "empty": "Denne enheten indekserer ingen rom i dette arbeidsområdet.",
+          "left": "Du er ikke lenger medlem av rommet",
+          "remove": "Fjern",
+          "removeAll": "Fjern alle rom",
+          "add": "Indekser rom",
+          "addPlaceholder": "Velg et kryptert rom",
+          "openWorkspace": "Åpne dette arbeidsområdet for å liste opp de krypterte rommene.",
+          "status": {
+            "done": "Alle meldinger er indeksert",
+            "since": "Indeksert siden {{date}}. Eldre meldinger blir indeksert.",
+            "limited": "Indeksert siden {{date}}. Eldre meldinger er utenfor historikkgrensen.",
+            "waiting": "Venter på indeksering",
+            "unavailable": "Åpne dette arbeidsområdet og lås opp de krypterte meldingene for å se indekseringsstatus for hvert rom."
+          }
+        },
+        "pace": {
+          "title": "Indeksering av gamle meldinger",
+          "description": "Hvor langt tilbake og hvor raskt denne enheten indekserer de gamle meldingene i rommene på listen. Raskere verdier gir mer belastning på serveren.",
+          "backfillMonths": {
+            "title": "Historikkdybde (måneder)",
+            "description": "Hvor langt tilbake appen indekserer gamle krypterte meldinger. 0 indekserer bare nye meldinger. Standard: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Historikkgrense for rommet (meldinger)",
+            "description": "Appen slutter å indeksere de gamle meldingene i et rom etter så mange meldinger, eller ved historikkdybden, avhengig av hva som kommer først. 0 betyr ingen grense. Standard: 0. Nye meldinger indekseres alltid."
+          },
+          "pageSize": {
+            "title": "Meldinger per historikkforespørsel",
+            "description": "Hvor mange gamle meldinger appen ber om i hver forespørsel, fra 10 til 100. Standard: 100. Større sider gir mer belastning på serveren for hver forespørsel."
+          },
+          "pauseSeconds": {
+            "title": "Pause mellom forespørsler (sekunder)",
+            "description": "Hvor lenge appen venter mellom to forespørsler når den indekserer gamle krypterte meldinger. Standard: 12. Lavere verdier gir mer belastning på serveren. Serverens grense for forespørsler gjelder fortsatt."
+          },
+          "backoffMinSeconds": {
+            "title": "Minste ventetid før nytt forsøk (sekunder)",
+            "description": "Hvor lenge appen venter før den prøver igjen etter en serverfeil. Ventetiden dobles etter hver feil, opp til maksimum. Standard: 10."
+          },
+          "backoffMaxSeconds": {
+            "title": "Lengste ventetid før nytt forsøk (sekunder)",
+            "description": "Den lengste ventetiden til appen før den prøver igjen etter serverfeil. Standard: 600."
+          }
         }
       }
     },

@@ -64,7 +64,8 @@
       "keepLoginData": "Manter sessão de login",
       "deleteLoginData": "Excluir sessão de login",
       "clearingWait": "Aguarde, por favor",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "removeSearchData": "Desativar a busca de mensagens criptografadas e apagar o índice"
     },
     "downloadRemoval": {
       "title": "Você tem certeza?",
@@ -201,7 +202,6 @@
       }
     },
     "item": {
-      "retryFailed": "Abra a mensagem original e baixe o arquivo novamente.",
       "cancel": "Cancelar",
       "copyLink": "Copiar link",
       "errored": "Download cancelado",
@@ -210,7 +210,8 @@
       "remove": "Remover da lista",
       "resume": "Continuar",
       "retry": "Tentar novamente",
-      "showInFolder": "Mostrar na Pasta"
+      "showInFolder": "Mostrar na Pasta",
+      "retryFailed": "Abra a mensagem original e baixe o arquivo novamente."
     },
     "showingResults": "Mostrando resultados {{first}} - {{last}} de {{count}}",
     "empty": {
@@ -310,6 +311,38 @@
         "loading": "Carregando navegadores...",
         "current": "Usando atualmente:"
       },
+      "clearE2eeSearchIndex": {
+        "title": "Limpar índice de busca",
+        "description": "Apaga o índice de busca deste dispositivo, para todos os workspaces. Cada workspace cria o índice de novo a partir do servidor.",
+        "confirm": {
+          "title": "Limpar índice de busca",
+          "message": "Isso apaga o índice de busca deste dispositivo, para todos os workspaces. Cada workspace cria o índice de novo a partir do servidor. Até lá, a busca encontra menos mensagens criptografadas.",
+          "confirm": "Limpar índice",
+          "cancel": "Cancelar"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Índice de busca neste dispositivo",
+        "empty": "Este dispositivo não tem índice de busca.",
+        "removedServer": "Workspace removido",
+        "countWhenOpen": "A contagem de mensagens aparece quando o workspace abre o índice",
+        "messages_one": "{{count}} mensagem",
+        "messages_other": "{{count}} mensagens",
+        "messages_many": "{{count}} de mensagens",
+        "onDisk": "{{size, byteSize}} no disco",
+        "encrypted": "Criptografado no disco",
+        "limit": {
+          "native-module-unavailable": "Índice rápido indisponível neste sistema. A busca continua funcionando, mas a indexação é mais lenta."
+        },
+        "unavailable": {
+          "no-encryption": "Este sistema não consegue criptografar arquivos para o app, então a busca de mensagens criptografadas está desligada neste dispositivo. O app não mantém um índice de busca sem criptografia.",
+          "basic-text-backend": "Nenhum chaveiro do sistema está disponível, então a busca de mensagens criptografadas está desligada neste dispositivo. Instale o gnome-keyring ou o KWallet, desbloqueie-o e reinicie o app. Se o app não reconhecer o seu ambiente de trabalho, inicie-o com --password-store=gnome-libsecret.",
+          "keychain-timeout": "O chaveiro do sistema não respondeu a tempo, então a busca de mensagens criptografadas está desligada por enquanto. Desbloqueie o chaveiro, ou crie-o quando o sistema pedir, e depois recarregue o workspace.",
+          "hard-coded-wrap": "Nenhum chaveiro do sistema está disponível, então a busca de mensagens criptografadas está desligada neste dispositivo. Instale o gnome-keyring ou o KWallet, desbloqueie-o e reinicie o app. Se o app não reconhecer o seu ambiente de trabalho, inicie-o com --password-store=gnome-libsecret.",
+          "snap": "O pacote snap não consegue acessar o chaveiro do sistema, então a busca de mensagens criptografadas está desligada neste dispositivo. Execute sudo snap connect rocketchat-desktop:password-manager-service em um terminal e reinicie o app.",
+          "user-limit": "Este workspace já tem o índice de busca de 4 usuários neste computador, então o índice de outro usuário não abre. Use “Limpar índice de busca local” para liberar espaço."
+        }
+      },
       "clearPermittedScreenCaptureServers": {
         "title": "Limpar Permissões de Captura de Tela",
         "description": "Limpar as permissões de captura de tela que foram selecionadas para não perguntar novamente em chamadas de vídeo."
@@ -380,12 +413,69 @@
           "merged": "Mesclado",
           "closed": "Fechado"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Busca de mensagens criptografadas",
+        "noServers": "Adicione um workspace para configurar a busca de mensagens criptografadas.",
+        "signIn": "Abra este workspace e entre para configurar a busca de mensagens criptografadas.",
+        "enabled": {
+          "title": "Indexar mensagens criptografadas neste computador",
+          "description": "Permite pesquisar mensagens criptografadas no painel Pesquisar mensagens da sala. O servidor não recebe o índice nem estas configurações. Desativar apaga de imediato o índice deste workspace neste dispositivo."
+        },
+        "experimental": "Experimental",
+        "rooms": {
+          "title": "Salas indexadas",
+          "description": "Apenas as salas desta lista serão indexadas. Também é possível adicionar salas pelo painel Pesquisar mensagens da sala.",
+          "empty": "Este dispositivo não indexa salas deste workspace.",
+          "left": "Você não é mais membro da sala",
+          "remove": "Remover",
+          "removeAll": "Remover todas as salas",
+          "add": "Indexar sala",
+          "addPlaceholder": "Selecione uma sala criptografada",
+          "openWorkspace": "Abra este workspace para listar as salas criptografadas dele.",
+          "status": {
+            "done": "Todas as mensagens estão indexadas",
+            "since": "Indexadas desde {{date}}. As mensagens mais antigas estão sendo indexadas.",
+            "limited": "Indexadas desde {{date}}. As mensagens mais antigas estão além do limite do histórico.",
+            "waiting": "Aguardando indexação",
+            "unavailable": "Abra este workspace e desbloqueie as mensagens criptografadas dele para ver o status de indexação de cada sala."
+          }
+        },
+        "pace": {
+          "title": "Indexação de mensagens antigas",
+          "description": "Até quando voltar e com que rapidez este dispositivo indexa as mensagens antigas das salas da lista. Valores mais rápidos aumentam a carga no servidor.",
+          "backfillMonths": {
+            "title": "Profundidade do histórico (meses)",
+            "description": "Até quando voltar o app indexa mensagens criptografadas antigas. 0 indexa apenas as mensagens novas. Padrão: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Limite de histórico da sala (mensagens)",
+            "description": "O app para de indexar as mensagens antigas de uma sala após este número de mensagens, ou na profundidade do histórico, o que vier primeiro. 0 significa sem limite. Padrão: 0. As mensagens novas são sempre indexadas."
+          },
+          "pageSize": {
+            "title": "Mensagens por pedido de histórico",
+            "description": "Quantas mensagens antigas o app pede em cada pedido, de 10 a 100. Padrão: 100. Páginas maiores aumentam a carga no servidor a cada pedido."
+          },
+          "pauseSeconds": {
+            "title": "Pausa entre pedidos (segundos)",
+            "description": "Quanto tempo o app espera entre dois pedidos ao indexar mensagens criptografadas antigas. Padrão: 12. Valores menores aumentam a carga no servidor. O limite de taxa do servidor continua valendo."
+          },
+          "backoffMinSeconds": {
+            "title": "Espera mínima antes de tentar de novo (segundos)",
+            "description": "Quanto tempo o app espera antes de tentar de novo após um erro do servidor. A espera dobra após cada erro, até o máximo. Padrão: 10."
+          },
+          "backoffMaxSeconds": {
+            "title": "Espera máxima antes de tentar de novo (segundos)",
+            "description": "A espera mais longa do app antes de tentar de novo após erros do servidor. Padrão: 600."
+          }
+        }
       }
     },
     "sections": {
-      "experimental": "Experimental",
       "uiPreview": "Prévia de UI web",
-      "performance": "Desempenho"
+      "performance": "Desempenho",
+      "localSearch": "Busca de mensagens criptografadas",
+      "experimental": "Experimental"
     },
     "performanceDescription": "Estas configurações mudam como o Rocket.Chat desenha suas janelas e quanto de CPU, GPU e bateria ele usa.",
     "overriddenByAdministrator": "Esta configuração é controlada pelo seu administrador."

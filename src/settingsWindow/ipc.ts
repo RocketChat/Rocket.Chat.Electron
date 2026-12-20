@@ -10,6 +10,7 @@ import { dispatch, listen, select } from '../store';
 import type { RootState } from '../store/rootReducer';
 import {
   SETTINGS_WINDOW_OPEN_STATE_CHANGED,
+  SETTINGS_WINDOW_SECTION_REQUESTED,
   SIDE_BAR_SETTINGS_BUTTON_CLICKED,
   WINDOW_BOUNDS_RESET,
 } from '../ui/actions';
@@ -229,6 +230,11 @@ export const startSettingsWindowHandler = (): void => {
   // Every entry point — the app menu, the meatball menu and the telephony
   // prompt — already dispatches this, so hooking it here redirects all of them.
   listen(SIDE_BAR_SETTINGS_BUTTON_CLICKED, () => {
+    openSettingsWindow();
+  });
+
+  // The window reads the requested section from the state when it shows.
+  listen(SETTINGS_WINDOW_SECTION_REQUESTED, () => {
     openSettingsWindow();
   });
 

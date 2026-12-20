@@ -1,5 +1,6 @@
 import { ipcRenderer } from 'electron';
 
+import type { VideoCallWindowOpenOptions } from '../../ipc/channels';
 import { safeSelect } from '../../store';
 import { openExternal } from '../../utils/browserLauncher';
 
@@ -8,13 +9,9 @@ export const getInternalVideoChatWindowEnabled = (): boolean =>
     ({ isInternalVideoChatWindowEnabled }) => isInternalVideoChatWindowEnabled
   ) ?? false;
 
-export type videoCallWindowOptions = {
-  providerName?: string | undefined;
-};
-
 export const openInternalVideoChatWindow = (
   url: string,
-  options: videoCallWindowOptions | undefined
+  options: VideoCallWindowOpenOptions | undefined
 ): void => {
   const validUrl = new URL(url);
   const allowedProtocols = ['http:', 'https:'];

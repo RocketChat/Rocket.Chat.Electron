@@ -17,6 +17,7 @@ import {
 
 import { packageJsonInformation } from '../app/main/app';
 import { fallbackLng } from '../i18n/common';
+import type { VideoCallWindowOpenOptions } from '../ipc/channels';
 import { handle } from '../ipc/main';
 import { isProtocolAllowed } from '../navigation/main';
 import { ScreenSharingRequestTracker } from '../screenSharing/ScreenSharingRequestTracker';
@@ -784,10 +785,16 @@ const isShowingConference = (url: string): boolean =>
 const openVideoCallWindow = async (
   _wc: WebContents,
   url: string,
-  options?: {
-    providerName?: string;
-  }
+  options?: VideoCallWindowOpenOptions,
+  requiredServerUrl?: string
 ): Promise<void> => {
+  const hasRequiredWorkspace = () =>
+    requiredServerUrl === undefined ||
+    (!_wc.isDestroyed() &&
+      getServerUrlByWebContentsId(_wc.id) === requiredServerUrl);
+
+  if (!hasRequiredWorkspace()) return;
+
   console.log('Video call window: Open-window handler called with URL:', url);
 
   // If a window for the same conference is already open, just focus it instead
@@ -797,7 +804,8 @@ const openVideoCallWindow = async (
     videoCallWindow &&
     !videoCallWindow.isDestroyed() &&
     !isVideoCallWindowDestroying &&
-    isShowingConference(url)
+    isShowingConference(url) &&
+    (!requiredServerUrl || activeCall?.serverWebContentsId === _wc.id)
   ) {
     console.log(
       'Video call window: same conference already open, focusing existing window'
@@ -810,7 +818,9 @@ const openVideoCallWindow = async (
     return;
   }
 
-  videoCallProviderName = options?.providerName ?? null;
+  // Resolve the parent before replacing an existing call so a detached room
+  // cannot tear it down while its own request is waiting for the parent.
+  const roomParent = requiredServerUrl ? await getRootWindow() : undefined;
 
   if (isVideoCallWindowDestroying) {
     console.log('Waiting for video call window destruction to complete...');
@@ -825,6 +835,9 @@ const openVideoCallWindow = async (
       checkDestructionComplete();
     });
   }
+
+  if (!hasRequiredWorkspace()) return;
+  videoCallProviderName = options?.providerName ?? null;
 
   if (videoCallWindow && !videoCallWindow.isDestroyed()) {
     console.log('Closing existing video call window to create fresh one');
@@ -844,6 +857,8 @@ const openVideoCallWindow = async (
       });
     }
   }
+
+  if (!hasRequiredWorkspace()) return;
 
   const validUrl = new URL(url);
   const allowedProtocols = ['http:', 'https:'];
@@ -882,7 +897,7 @@ const openVideoCallWindow = async (
   // shares the main webview's session (cookies + localStorage). When the
   // server can't be resolved, fall back to an isolated jitsi-session partition.
   {
-    const serverUrl = getServerUrlByWebContentsId(_wc.id);
+    const serverUrl = requiredServerUrl ?? getServerUrlByWebContentsId(_wc.id);
     const partition = serverUrl ? `persist:${serverUrl}` : FALLBACK_PARTITION;
     activeCall = {
       url,
@@ -903,7 +918,7 @@ const openVideoCallWindow = async (
       );
     }
 
-    const mainWindow = await getRootWindow();
+    const mainWindow = roomParent ?? (await getRootWindow());
     const winBounds = mainWindow.getNormalBounds();
 
     const centeredWindowPosition = {
@@ -1623,8 +1638,15 @@ export const startVideoCallWindowHandler = (): void => {
   });
 
   handle('video-call-window/open-window', (_wc, url, options) => {
+    const requiredServerUrl = options?.requireWorkspaceSession
+      ? getServerUrlByWebContentsId(_wc.id)
+      : undefined;
+    if (options?.requireWorkspaceSession && !requiredServerUrl) {
+      return Promise.resolve();
+    }
+
     const run = openWindowQueue.then(() =>
-      openVideoCallWindow(_wc, url, options)
+      openVideoCallWindow(_wc, url, options, requiredServerUrl)
     );
     openWindowQueue = run.catch(() => {}); // keep chain alive on failure
     return run;

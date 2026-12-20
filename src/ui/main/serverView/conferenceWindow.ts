@@ -1,5 +1,6 @@
 import type { WebContents } from 'electron';
 
+import type { RoomConferenceRequest } from '../../../ipc/channels';
 import { isConferencePageUrl } from '../../../servers/common';
 import type { Server } from '../../../servers/common';
 
@@ -56,16 +57,17 @@ export const requestRoomConference = (
   const pending = roomCalls.get(source);
   if (pending?.serverUrl === serverUrl) {
     pending.urls.push(url);
-    return;
+  } else {
+    roomCalls.set(source, { serverUrl, urls: [url] });
   }
-  roomCalls.set(source, { serverUrl, urls: [url] });
+  // Notify even if a previous pull failed and left the queue nonempty.
   source.send('server-view/conference-requested');
 };
 
 export const takePendingConferenceUrl = (
   serverUrl: Server['url'] | undefined,
   source?: WebContents
-): string | null => {
+): string | RoomConferenceRequest | null => {
   if (!serverUrl) {
     return null;
   }
@@ -81,7 +83,7 @@ export const takePendingConferenceUrl = (
           source.send('server-view/conference-requested');
         }
       }
-      return url;
+      return url ? { url, requireWorkspaceSession: true } : null;
     }
   }
   const conferenceUrl = pendingConferenceUrls.get(serverUrl) ?? null;

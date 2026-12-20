@@ -254,9 +254,16 @@ describe('openConversationWindow', () => {
     );
     expect(source.send).toHaveBeenCalledTimes(1);
     second.webContents.setWindowOpenHandler.mock.calls[0][0]({ url: b });
+    expect(source.send).toHaveBeenCalledTimes(2);
     expect(takePendingConferenceUrl(serverUrl, successor)).toBeNull();
-    expect(takePendingConferenceUrl(serverUrl, source)).toBe(a);
-    expect(takePendingConferenceUrl(serverUrl, source)).toBe(b);
+    expect(takePendingConferenceUrl(serverUrl, source)).toEqual({
+      url: a,
+      requireWorkspaceSession: true,
+    });
+    expect(takePendingConferenceUrl(serverUrl, source)).toEqual({
+      url: b,
+      requireWorkspaceSession: true,
+    });
     expect(takePendingConferenceUrl(serverUrl, source)).toBeNull();
   });
 

@@ -320,6 +320,10 @@ Right-click inside a workspace. Source: `src/ui/main/serverView/popupMenu.ts`.
 | Undo / Redo                                    | `contextMenu.undo`, `contextMenu.redo`                                              | In an editable field. Redo is Ctrl+Y on Windows.                                  | All               |
 | Cut / Copy / Paste / Select all                | `contextMenu.cut`, `contextMenu.copy`, `contextMenu.paste`, `contextMenu.selectAll` | In an editable field or on selected text.                                         | All               |
 
+A conversation window shares the workspace's cookies and local storage. If the
+workspace keeps its login only in session storage, you may need to sign in
+again in the conversation window.
+
 ### Root window edit context menu
 
 Right-click in the root window outside a workspace, for example in the add

@@ -745,6 +745,29 @@ describe('showRootWindow', () => {
     );
   });
 
+  it('honors a reset before the first tray reveal', async () => {
+    (app.commandLine.hasSwitch as jest.Mock).mockReturnValue(true);
+    const { select } = require('../../store');
+    const saved = select.getMockImplementation()((state: unknown) => state);
+    saved.rootWindowState.maximized = true;
+    saved.rootWindowState.fullscreen = true;
+    select.mockImplementation((selector: (state: unknown) => unknown) =>
+      selector(saved)
+    );
+    await launch();
+    saved.rootWindowState = {
+      ...saved.rootWindowState,
+      maximized: false,
+      fullscreen: false,
+    };
+    const [, reveal] = mockWindow.once.mock.calls.find(
+      ([event]: [string]) => event === 'show'
+    );
+    reveal();
+    expect(mockWindow.maximize).not.toHaveBeenCalled();
+    expect(mockWindow.setFullScreen).not.toHaveBeenCalled();
+  });
+
   it('restores saved maximization only when a hidden launch is first shown', async () => {
     (app.commandLine.hasSwitch as jest.Mock).mockReturnValue(true);
     const { select } = require('../../store');

@@ -1,9 +1,4 @@
 {
-  "downloads": {
-    "item": {
-      "retryFailed": "Apri il messaggio originale e scarica di nuovo il file."
-    }
-  },
   "documentViewer": {
     "title": {
       "pdf": "Visualizzatore PDF",
@@ -53,6 +48,38 @@
         "current": "Canale di aggiornamento attuale",
         "remove": "Rimuovi dall'elenco"
       },
+      "clearE2eeSearchIndex": {
+        "title": "Cancella l’indice di ricerca",
+        "description": "Elimina l’indice di ricerca da questo dispositivo, per tutti gli spazi di lavoro. Ogni spazio di lavoro lo ricrea dal server.",
+        "confirm": {
+          "title": "Cancella l’indice di ricerca",
+          "message": "Questa azione elimina l’indice di ricerca da questo dispositivo, per tutti gli spazi di lavoro. Ogni spazio di lavoro lo ricrea dal server. Fino ad allora, la ricerca trova meno messaggi cifrati.",
+          "confirm": "Cancella indice",
+          "cancel": "Annulla"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Indice di ricerca su questo dispositivo",
+        "empty": "Questo dispositivo non ha un indice di ricerca.",
+        "removedServer": "Spazio di lavoro rimosso",
+        "countWhenOpen": "Il numero di messaggi appare quando lo spazio di lavoro apre l’indice",
+        "messages_one": "{{count}} messaggio",
+        "messages_other": "{{count}} messaggi",
+        "messages_many": "{{count}} di messaggi",
+        "onDisk": "{{size, byteSize}} su disco",
+        "encrypted": "Cifrato su disco",
+        "limit": {
+          "native-module-unavailable": "Indice veloce non disponibile su questo sistema. La ricerca funziona comunque, ma l'indicizzazione è più lenta."
+        },
+        "unavailable": {
+          "no-encryption": "Questo sistema non può cifrare i file per l'app, quindi la ricerca dei messaggi cifrati è disattivata su questo dispositivo. L'app non conserva un indice di ricerca senza cifratura.",
+          "basic-text-backend": "Nessun portachiavi di sistema è disponibile, quindi la ricerca dei messaggi cifrati è disattivata su questo dispositivo. Installa gnome-keyring o KWallet, sbloccalo e poi riavvia l'app. Se l'app non riconosce il tuo desktop, avviala con --password-store=gnome-libsecret.",
+          "keychain-timeout": "Il portachiavi di sistema non ha risposto in tempo, quindi la ricerca dei messaggi cifrati è disattivata per ora. Sblocca il portachiavi, o crealo quando il sistema lo chiede, poi ricarica lo spazio di lavoro.",
+          "hard-coded-wrap": "Nessun portachiavi di sistema è disponibile, quindi la ricerca dei messaggi cifrati è disattivata su questo dispositivo. Installa gnome-keyring o KWallet, sbloccalo e poi riavvia l'app. Se l'app non riconosce il tuo desktop, avviala con --password-store=gnome-libsecret.",
+          "snap": "Il pacchetto snap non può accedere al portachiavi di sistema, quindi la ricerca dei messaggi cifrati è disattivata su questo dispositivo. Esegui sudo snap connect rocketchat-desktop:password-manager-service in un terminale e poi riavvia l'app.",
+          "user-limit": "Questo spazio di lavoro ha già l’indice di ricerca di 4 utenti su questo computer, quindi l’indice di un altro utente non si apre. Usa «Cancella l’indice di ricerca locale» per liberare spazio."
+        }
+      },
       "uiPreview": {
         "title": "Carica una build dell'interfaccia web",
         "description": "Esegue una build del client web di Rocket.Chat al posto dell'interfaccia di un workspace, mantenendo la tua sessione. Aggiungi \"develop\" o il numero di una PR di Rocket.Chat (entrambi scaricati da ghcr.io), oppure l'URL di un bundle servito, poi applicalo a un workspace. Aggiornare una voce cerca una build più recente e ricarica i workspace che la usano.",
@@ -85,12 +112,69 @@
         "title": "Accelerazione hardware",
         "description": "Usa il processore grafico (GPU) per disegnare l'app. Lo scorrimento e le animazioni sono più fluidi e la CPU lavora meno. Disattivala se noti errori grafici, finestre vuote o arresti anomali.",
         "hint": "Rocket.Chat si riavvia quando modifichi questa impostazione."
+      },
+      "e2eeSearchSettings": {
+        "title": "Ricerca dei messaggi cifrati",
+        "noServers": "Aggiungi uno spazio di lavoro per configurare la ricerca dei messaggi cifrati.",
+        "signIn": "Apri questo spazio di lavoro e accedi per configurare la ricerca dei messaggi cifrati.",
+        "enabled": {
+          "title": "Indicizza i messaggi cifrati su questo computer",
+          "description": "Consente di cercare i messaggi cifrati dal pannello Cerca messaggi della stanza. Il server non riceve l’indice né queste impostazioni. Se lo disattivi, l’indice di questo spazio di lavoro su questo dispositivo viene eliminato subito."
+        },
+        "experimental": "Sperimentale",
+        "rooms": {
+          "title": "Stanze indicizzate",
+          "description": "Verranno indicizzate solo le stanze di questo elenco. Puoi aggiungere stanze anche dal pannello Cerca messaggi della stanza.",
+          "empty": "Questo dispositivo non indicizza stanze di questo spazio di lavoro.",
+          "left": "Non sei più membro della stanza",
+          "remove": "Rimuovi",
+          "removeAll": "Rimuovi tutte le stanze",
+          "add": "Indicizza stanza",
+          "addPlaceholder": "Seleziona una stanza cifrata",
+          "openWorkspace": "Apri questo spazio di lavoro per elencare le sue stanze cifrate.",
+          "status": {
+            "done": "Tutti i messaggi sono indicizzati",
+            "since": "Indicizzati dal {{date}}. I messaggi più vecchi sono in fase di indicizzazione.",
+            "limited": "Indicizzati dal {{date}}. I messaggi più vecchi superano il limite della cronologia.",
+            "waiting": "In attesa di indicizzazione",
+            "unavailable": "Apri questo spazio di lavoro e sblocca i suoi messaggi cifrati per vedere lo stato di indicizzazione di ogni stanza."
+          }
+        },
+        "pace": {
+          "title": "Indicizzazione dei messaggi vecchi",
+          "description": "Fino a quando indietro e con quale rapidità questo dispositivo indicizza i messaggi vecchi delle stanze dell’elenco. I valori più rapidi aumentano il carico sul server.",
+          "backfillMonths": {
+            "title": "Profondità della cronologia (mesi)",
+            "description": "Fino a quando indietro l’app indicizza i vecchi messaggi cifrati. 0 indicizza solo i nuovi messaggi. Predefinito: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Limite di cronologia della stanza (messaggi)",
+            "description": "L’app smette di indicizzare i vecchi messaggi di una stanza dopo questo numero di messaggi, o alla profondità della cronologia, a seconda di quale viene prima. 0 significa nessun limite. Predefinito: 0. I nuovi messaggi vengono sempre indicizzati."
+          },
+          "pageSize": {
+            "title": "Messaggi per richiesta di cronologia",
+            "description": "Quanti vecchi messaggi l’app chiede a ogni richiesta, da 10 a 100. Predefinito: 100. Pagine più grandi aumentano il carico sul server a ogni richiesta."
+          },
+          "pauseSeconds": {
+            "title": "Pausa tra le richieste (secondi)",
+            "description": "Quanto attende l’app tra due richieste quando indicizza i vecchi messaggi cifrati. Predefinito: 12. Valori più bassi aumentano il carico sul server. Si applica comunque il limite di frequenza del server."
+          },
+          "backoffMinSeconds": {
+            "title": "Attesa minima prima di riprovare (secondi)",
+            "description": "Quanto attende l’app prima di riprovare dopo un errore del server. L’attesa raddoppia dopo ogni errore, fino al massimo. Predefinito: 10."
+          },
+          "backoffMaxSeconds": {
+            "title": "Attesa massima prima di riprovare (secondi)",
+            "description": "L’attesa più lunga dell’app prima di riprovare dopo errori del server. Predefinito: 600."
+          }
+        }
       }
     },
     "sections": {
-      "experimental": "Sperimentale",
       "uiPreview": "Anteprima dell'interfaccia web",
-      "performance": "Prestazioni"
+      "performance": "Prestazioni",
+      "localSearch": "Ricerca dei messaggi cifrati",
+      "experimental": "Sperimentale"
     },
     "performanceDescription": "Queste impostazioni modificano il modo in cui Rocket.Chat disegna le sue finestre e quanta CPU, GPU e batteria utilizza.",
     "overriddenByAdministrator": "Questa impostazione è gestita dall'amministratore."
@@ -235,6 +319,9 @@
       "cancel": "Annulla",
       "developerModeRequired": "Attiva Help > Developer Mode per caricare anteprime dell'interfaccia.",
       "failed": "Impossibile caricare l'anteprima dell'interfaccia."
+    },
+    "clearCache": {
+      "removeSearchData": "Disattiva la ricerca dei messaggi cifrati ed elimina il suo indice"
     }
   },
   "loadingError": {
@@ -251,5 +338,10 @@
   },
   "notifications": {
     "reply": "Rispondi"
+  },
+  "downloads": {
+    "item": {
+      "retryFailed": "Apri il messaggio originale e scarica di nuovo il file."
+    }
   }
 }

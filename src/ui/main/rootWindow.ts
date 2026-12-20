@@ -253,13 +253,15 @@ export const applyRootWindowState = (
   const shouldShow = (visible ?? rootWindowState.visible) || !isTrayIconEnabled;
   const hiddenLaunch = visible === false && isTrayIconEnabled;
   const restoreWindowMode = (): void => {
-    if (rootWindowState.maximized) {
+    // Window bounds can be reset while the app is still in the tray.
+    const mode = hiddenLaunch ? select(selectRootWindowState) : rootWindowState;
+    if (mode.maximized) {
       browserWindow.maximize();
     }
-    if (rootWindowState.minimized && !hiddenLaunch) {
+    if (mode.minimized && !hiddenLaunch) {
       browserWindow.minimize();
     }
-    if (rootWindowState.fullscreen) {
+    if (mode.fullscreen) {
       browserWindow.setFullScreen(true);
     }
   };

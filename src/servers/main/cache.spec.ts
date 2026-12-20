@@ -36,7 +36,6 @@ jest.mock('../../store', () => ({ listen: jest.fn() }));
 jest.mock('../../ui/main/serverView', () => ({
   getServerUrlByWebContentsId: jest.fn(),
   getWebContentsByServerUrl: jest.fn(),
-  getServerUrlByWebContentsId: jest.fn(),
 }));
 
 const workspace = 'https://chat.example.com/';

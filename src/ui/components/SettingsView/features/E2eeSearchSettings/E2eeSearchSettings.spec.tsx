@@ -141,7 +141,8 @@ describe('E2eeSearchSettings', () => {
     fireEvent.click(filter);
     fireEvent.change(filter, { target: { value: 'one' } });
     fireEvent.mouseDown(
-      await screen.findByRole('option', { name: 'Room one' })
+      // The popup opens late on slow CI runners (arm64 with coverage).
+      await screen.findByRole('option', { name: 'Room one' }, { timeout: 3000 })
     );
     const add = screen.getByRole('button', { name: `${key}.rooms.add` });
     expect(add).toBeEnabled();

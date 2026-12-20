@@ -1,6 +1,11 @@
 import type { AnyAction } from 'redux';
 
 import type { Download } from '../downloads/common';
+import type {
+  E2EESearchServerSettings,
+  E2EESearchSettings,
+  E2EESearchSettingsPatch,
+} from '../e2eeSearch/types';
 import type { OutlookEventsResponse } from '../outlookCalendar/type';
 import type { MediaCaptureState, Server } from '../servers/common';
 import type { TelephonyDiagnostics } from '../telephony/diagnostics';
@@ -151,6 +156,12 @@ type ChannelToArgsMap = {
   'settings-window/close-requested': () => void;
   'settings-window/confirm-remove-certificate': (domain: string) => boolean;
   'settings-window/reset-window-bounds': () => void;
+  'e2ee-search-settings/get': () => E2EESearchServerSettings[];
+  'e2ee-search-settings/update': (
+    serverUrl: string,
+    userId: string,
+    patch: E2EESearchSettingsPatch
+  ) => E2EESearchSettings;
   'downloads-window/open-window': () => void;
   'downloads-window/close-requested': () => void;
   'downloads-window/confirm-clear-all': () => boolean;

@@ -1,4 +1,11 @@
-import type { Event, SelectWebauthnAccountDetails } from 'electron';
+import { EventEmitter } from 'events';
+
+import type {
+  Event,
+  MessageBoxOptions,
+  MessageBoxReturnValue,
+  SelectWebauthnAccountDetails,
+} from 'electron';
 import { BrowserWindow, dialog, shell, webContents } from 'electron';
 import i18next from 'i18next';
 
@@ -42,8 +49,11 @@ jest.mock('./rootWindow', () => ({
   getRootWindow: jest.fn(),
 }));
 
-const showMessageBox = dialog.showMessageBox as jest.MockedFunction<
-  typeof dialog.showMessageBox
+const showMessageBox = dialog.showMessageBox as unknown as jest.MockedFunction<
+  (
+    parent: BrowserWindow,
+    options: MessageBoxOptions
+  ) => Promise<MessageBoxReturnValue>
 >;
 const getRootWindowMock = getRootWindow as jest.MockedFunction<
   typeof getRootWindow
@@ -64,7 +74,15 @@ describe('ui/main/dialogs', () => {
   describe('WebAuthn account selection', () => {
     const parent = { isDestroyed: () => false };
     const hostWebContents = {};
-    const frame = { detached: false };
+    const frame = {
+      detached: false,
+      isDestroyed: () => false,
+      frameTreeNodeId: 1,
+    };
+    const contents = Object.assign(new EventEmitter(), {
+      hostWebContents,
+      isDestroyed: () => false,
+    });
     const details = {
       frame,
       relyingPartyId: 'workspace.example',
@@ -78,10 +96,7 @@ describe('ui/main/dialogs', () => {
 
     beforeEach(() => {
       frame.detached = false;
-      (webContents.fromFrame as jest.Mock).mockReturnValue({
-        hostWebContents,
-        isDestroyed: () => false,
-      });
+      (webContents.fromFrame as jest.Mock).mockReturnValue(contents);
       (BrowserWindow.fromWebContents as jest.Mock).mockReturnValue(parent);
     });
 
@@ -146,6 +161,58 @@ describe('ui/main/dialogs', () => {
 
       expect(callback.mock.calls).toEqual([[]]);
     });
+
+    it.each(['navigation', 'destruction', 'detachment'])(
+      'closes the picker on frame %s and releases its watchers',
+      async (reason) => {
+        jest.useFakeTimers();
+        try {
+          showMessageBox.mockImplementationOnce((_window, options) => {
+            expect(options.signal).toBeDefined();
+            contents.emit('did-start-navigation', {
+              frame,
+              isSameDocument: true,
+            });
+            contents.emit('did-start-navigation', {
+              frame: { frameTreeNodeId: 2 },
+              isSameDocument: false,
+            });
+            expect(options.signal!.aborted).toBe(false);
+            return new Promise((resolve) => {
+              options.signal!.addEventListener(
+                'abort',
+                () => {
+                  resolve({ response: 0, checkboxChecked: false });
+                },
+                { once: true }
+              );
+            });
+          });
+          const selecting = selectWebAuthnAccount(event, details, callback);
+          const { signal } = showMessageBox.mock.calls[0][1];
+          expect(signal).toBeDefined();
+          if (reason === 'navigation') {
+            contents.emit('did-start-navigation', {
+              frame,
+              isSameDocument: false,
+            });
+          } else if (reason === 'destruction') {
+            contents.emit('destroyed');
+          } else {
+            frame.detached = true;
+            jest.advanceTimersByTime(250);
+          }
+          expect(signal!.aborted).toBe(true);
+          await selecting;
+          expect(callback.mock.calls).toEqual([[]]);
+          expect(contents.listenerCount('did-start-navigation')).toBe(0);
+          expect(contents.listenerCount('destroyed')).toBe(0);
+          expect(jest.getTimerCount()).toBe(0);
+        } finally {
+          jest.useRealTimers();
+        }
+      }
+    );
 
     it('cancels without opening a dialog once the frame is gone', async () => {
       await selectWebAuthnAccount(event, { ...details, frame: null }, callback);

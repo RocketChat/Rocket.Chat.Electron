@@ -1,4 +1,8 @@
-import type { Event, SelectWebauthnAccountDetails } from 'electron';
+import type {
+  Event,
+  SelectWebauthnAccountDetails,
+  WebContentsDidStartNavigationEventParams,
+} from 'electron';
 import { BrowserWindow, dialog, shell, webContents } from 'electron';
 import i18next from 'i18next';
 
@@ -14,7 +18,13 @@ export const selectWebAuthnAccount = async (
 ): Promise<void> => {
   let credentialId: string | undefined;
   try {
-    if (!frame || frame.detached || accounts.length === 0) return;
+    if (
+      !frame ||
+      frame.isDestroyed() ||
+      frame.detached ||
+      accounts.length === 0
+    )
+      return;
     const contents = webContents.fromFrame(frame);
     if (!contents || contents.isDestroyed()) return;
     const window = BrowserWindow.fromWebContents(
@@ -22,29 +32,64 @@ export const selectWebAuthnAccount = async (
     );
     if (!window || window.isDestroyed()) return;
 
-    const { response } = await dialog.showMessageBox(window, {
-      type: 'question',
-      message: t('dialog.passkeyAccount.message', { host: relyingPartyId }),
-      buttons: [
-        ...accounts.map(({ displayName, name }, index) => {
-          const accountLabel = displayName?.trim();
-          const username = name?.trim();
-          if (accountLabel && username && accountLabel !== username) {
-            return `${accountLabel} (${username})`;
-          }
-          return (
-            username ||
-            accountLabel ||
-            t('dialog.passkeyAccount.unnamed', { number: index + 1 })
-          );
-        }),
-        t('dialog.passkeyAccount.cancel'),
-      ],
-      defaultId: accounts.length,
-      cancelId: accounts.length,
-      noLink: true,
-    });
-    if (!frame.detached) credentialId = accounts[response]?.credentialId;
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    const frameId = frame.frameTreeNodeId;
+    const onNavigation = ({
+      frame: navigatingFrame,
+      isMainFrame,
+      isSameDocument,
+    }: WebContentsDidStartNavigationEventParams) => {
+      if (
+        !isSameDocument &&
+        (isMainFrame || navigatingFrame?.frameTreeNodeId === frameId)
+      ) {
+        abort();
+      }
+    };
+    contents.on('did-start-navigation', onNavigation);
+    contents.once('destroyed', abort);
+
+    // Electron has no event for an individual iframe being removed.
+    const checkFrame = setInterval(() => {
+      if (frame.isDestroyed() || frame.detached) abort();
+    }, 250);
+    try {
+      const { response } = await dialog.showMessageBox(window, {
+        signal: controller.signal,
+        type: 'question',
+        message: t('dialog.passkeyAccount.message', { host: relyingPartyId }),
+        buttons: [
+          ...accounts.map(({ displayName, name }, index) => {
+            const accountLabel = displayName?.trim();
+            const username = name?.trim();
+            if (accountLabel && username && accountLabel !== username) {
+              return `${accountLabel} (${username})`;
+            }
+            return (
+              username ||
+              accountLabel ||
+              t('dialog.passkeyAccount.unnamed', { number: index + 1 })
+            );
+          }),
+          t('dialog.passkeyAccount.cancel'),
+        ],
+        defaultId: accounts.length,
+        cancelId: accounts.length,
+        noLink: true,
+      });
+      if (
+        !controller.signal.aborted &&
+        !frame.isDestroyed() &&
+        !frame.detached
+      ) {
+        credentialId = accounts[response]?.credentialId;
+      }
+    } finally {
+      clearInterval(checkFrame);
+      contents.off('did-start-navigation', onNavigation);
+      contents.off('destroyed', abort);
+    }
   } catch {
     // Dismiss the request if its frame or window went away during selection.
   } finally {

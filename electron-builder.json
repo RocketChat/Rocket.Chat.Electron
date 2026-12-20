@@ -172,7 +172,21 @@
       "audio-record",
       "screen-inhibit-control",
       "upower-observe",
-      "pipewire"
+      "pipewire",
+      "password-manager-service"
+    ]
+  },
+  "flatpak": {
+    "finishArgs": [
+      "--socket=wayland",
+      "--socket=x11",
+      "--share=ipc",
+      "--device=dri",
+      "--socket=pulseaudio",
+      "--filesystem=home",
+      "--share=network",
+      "--talk-name=org.freedesktop.Notifications",
+      "--talk-name=org.freedesktop.secrets"
     ]
   },
   "afterSign": "./build/notarize.js",

@@ -67,6 +67,31 @@ describe('interpolation', () => {
     it('returns the ??? sentinel for non-finite input', () => {
       expect(format(NaN, 'byteSize')).toBe('???');
     });
+
+    describe('in English', () => {
+      // The byte formats use the default locale of the runtime, so the exact
+      // text needs an English one.
+      const { NumberFormat } = Intl;
+      beforeEach(() => {
+        jest
+          .spyOn(Intl, 'NumberFormat')
+          .mockImplementation(
+            (locales, options) => new NumberFormat(locales ?? 'en-US', options)
+          );
+      });
+      afterEach(() => {
+        jest.restoreAllMocks();
+      });
+
+      it.each<[number, string]>([
+        [0, '0 bytes'],
+        [1, '1 byte'],
+        [300, '300 bytes'],
+        [1023, '1,023 bytes'],
+      ])('writes %d with the long byte unit, not "byte"', (bytes, text) => {
+        expect(format(bytes, 'byteSize')).toBe(text);
+      });
+    });
   });
 
   describe('byteSpeed', () => {

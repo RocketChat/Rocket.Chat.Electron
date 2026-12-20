@@ -16,6 +16,11 @@
     "copyImage": "複製影像"
   },
   "dialog": {
+    "passkeyAccount": {
+      "message": "選擇 {{host}} 的通行密鑰",
+      "unnamed": "通行密鑰 {{number}}",
+      "cancel": "取消"
+    },
     "transparencyRestart": {
       "title": "需要重新啟動",
       "message": "變更視窗透明度需要重新啟動 Rocket.Chat。是否立即重新啟動？取消將還原先前的設定。",
@@ -92,6 +97,9 @@
       "cancel": "取消",
       "developerModeRequired": "請啟用 幫助 > 開發者模式 以載入介面預覽。",
       "failed": "無法載入介面預覽。"
+    },
+    "clearCache": {
+      "removeSearchData": "關閉加密訊息搜尋並刪除其索引"
     }
   },
   "documentViewer": {
@@ -103,9 +111,6 @@
     "back": "返回"
   },
   "downloads": {
-    "item": {
-      "retryFailed": "請開啟原始訊息並重新下載檔案。"
-    },
     "empty": {
       "title": "尚無下載項目",
       "subtitle": "您下載的檔案將會顯示在這裡。"
@@ -113,6 +118,9 @@
     "noResults": {
       "title": "無符合的下載項目",
       "subtitle": "請嘗試調整篩選條件或搜尋關鍵字。"
+    },
+    "item": {
+      "retryFailed": "請開啟原始訊息並重新下載檔案。"
     }
   },
   "settings": {
@@ -142,6 +150,36 @@
         "systemDefault": "系統預設",
         "loading": "正在載入瀏覽器...",
         "current": "目前使用："
+      },
+      "clearE2eeSearchIndex": {
+        "title": "清除搜尋索引",
+        "description": "刪除此裝置上的搜尋索引，適用於所有工作區。每個工作區會從伺服器重新建立索引。",
+        "confirm": {
+          "title": "清除搜尋索引",
+          "message": "這會刪除此裝置上所有工作區的搜尋索引。每個工作區會從伺服器重新建立索引。在此之前，搜尋找到的加密訊息會變少。",
+          "confirm": "清除索引",
+          "cancel": "取消"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "此裝置上的搜尋索引",
+        "empty": "此裝置沒有搜尋索引。",
+        "removedServer": "已移除的工作區",
+        "countWhenOpen": "工作區開啟索引後顯示訊息數量",
+        "messages_other": "{{count}} 則訊息",
+        "onDisk": "磁碟上 {{size, byteSize}}",
+        "encrypted": "磁碟上已加密",
+        "limit": {
+          "native-module-unavailable": "此系統上無法使用快速索引。搜尋仍可使用，但建立索引會較慢。"
+        },
+        "unavailable": {
+          "no-encryption": "此系統無法為應用程式加密檔案，因此這台裝置上的加密訊息搜尋已關閉。應用程式不會保留未加密的搜尋索引。",
+          "basic-text-backend": "沒有可用的系統金鑰圈，因此這台裝置上的加密訊息搜尋已關閉。請安裝 gnome-keyring 或 KWallet 並解鎖，然後重新啟動應用程式。如果應用程式無法辨識你的桌面環境，請使用 --password-store=gnome-libsecret 啟動應用程式。",
+          "keychain-timeout": "系統金鑰圈未在時限內回應，因此加密訊息搜尋暫時關閉。請解鎖金鑰圈，或在系統要求時建立金鑰圈，然後重新載入工作區。",
+          "hard-coded-wrap": "沒有可用的系統金鑰圈，因此這台裝置上的加密訊息搜尋已關閉。請安裝 gnome-keyring 或 KWallet 並解鎖，然後重新啟動應用程式。如果應用程式無法辨識你的桌面環境，請使用 --password-store=gnome-libsecret 啟動應用程式。",
+          "snap": "snap 套件無法存取系統金鑰圈，因此這台裝置上的加密訊息搜尋已關閉。請在終端機中執行 sudo snap connect rocketchat-desktop:password-manager-service，然後重新啟動應用程式。",
+          "user-limit": "此工作區在這台電腦上已有 4 位使用者的搜尋索引，因此無法開啟其他使用者的索引。請使用「清除本機搜尋索引」來騰出空間。"
+        }
       },
       "transparentWindow": {
         "title": "透明視窗效果",
@@ -201,12 +239,69 @@
         "title": "硬體加速",
         "description": "使用圖形處理器 (GPU) 繪製應用程式。捲動與動畫更流暢，CPU 負擔更小。如果出現顯示異常、空白視窗或當機，請關閉此選項。",
         "hint": "變更此設定後 Rocket.Chat 會重新啟動。"
+      },
+      "e2eeSearchSettings": {
+        "title": "加密訊息搜尋",
+        "noServers": "新增工作區後，即可設定加密訊息搜尋。",
+        "signIn": "開啟此工作區並登入後，即可設定加密訊息搜尋。",
+        "enabled": {
+          "title": "在此電腦上為加密訊息建立索引",
+          "description": "可在房間的「搜尋訊息」面板中搜尋加密訊息。伺服器不會收到索引或這些設定。關閉後會立即刪除此裝置上此工作區的索引。"
+        },
+        "experimental": "實驗性功能",
+        "rooms": {
+          "title": "已建立索引的房間",
+          "description": "只有此清單中的房間會建立索引。也可以在房間的「搜尋訊息」面板中新增房間。",
+          "empty": "此裝置未為此工作區的任何房間建立索引。",
+          "left": "您已不是此房間的成員",
+          "remove": "移除",
+          "removeAll": "移除所有房間",
+          "add": "索引房間",
+          "addPlaceholder": "選擇加密房間",
+          "openWorkspace": "開啟此工作區以列出其加密房間。",
+          "status": {
+            "done": "所有訊息已建立索引",
+            "since": "自 {{date}} 起已建立索引。較早的訊息正在建立索引。",
+            "limited": "自 {{date}} 起已建立索引。更早的訊息超出了歷史記錄限制。",
+            "waiting": "等待建立索引",
+            "unavailable": "開啟此工作區並解鎖其加密訊息，即可查看每個房間的索引狀態。"
+          }
+        },
+        "pace": {
+          "title": "舊訊息的索引",
+          "description": "此裝置向前建立清單中房間舊訊息索引的時間範圍與速度。速度越快，伺服器負載越高。",
+          "backfillMonths": {
+            "title": "歷史記錄深度（月）",
+            "description": "應用程式向前建立舊加密訊息索引的時間範圍。0 表示僅索引新訊息。預設值：12。"
+          },
+          "maxMessagesPerRoom": {
+            "title": "房間歷史記錄上限（訊息數）",
+            "description": "應用程式在索引房間舊訊息達到此訊息數，或達到歷史記錄深度（以先到者為準）後停止。0 表示不設上限。預設值：0。新訊息一律會被索引。"
+          },
+          "pageSize": {
+            "title": "每次歷史記錄請求的訊息數",
+            "description": "應用程式每次請求的舊訊息數，範圍為 10 到 100。預設值：100。每次請求的頁面越大，伺服器負載越高。"
+          },
+          "pauseSeconds": {
+            "title": "請求之間的暫停時間（秒）",
+            "description": "應用程式索引舊加密訊息時，兩次請求之間的等待時間。預設值：12。值越小，伺服器負載越高。伺服器的速率限制仍然適用。"
+          },
+          "backoffMinSeconds": {
+            "title": "最短重試等待時間（秒）",
+            "description": "遇到伺服器錯誤後，應用程式重試前等待的時間。每出現一個錯誤，等待時間加倍，直到達到最大值。預設值：10。"
+          },
+          "backoffMaxSeconds": {
+            "title": "最長重試等待時間（秒）",
+            "description": "遇到伺服器錯誤後，應用程式重試前的最長等待時間。預設值：600。"
+          }
+        }
       }
     },
     "sections": {
-      "experimental": "實驗性功能",
       "uiPreview": "Web 介面預覽",
-      "performance": "效能"
+      "performance": "效能",
+      "localSearch": "加密訊息搜尋",
+      "experimental": "實驗性功能"
     },
     "performanceDescription": "這些設定會改變 Rocket.Chat 繪製視窗的方式，以及它使用的 CPU、GPU 與電池電量。",
     "overriddenByAdministrator": "此設定由您的管理員控制。"

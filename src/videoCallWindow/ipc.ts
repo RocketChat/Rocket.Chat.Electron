@@ -804,9 +804,11 @@ const openVideoCallWindow = async (
     videoCallWindow &&
     !videoCallWindow.isDestroyed() &&
     !isVideoCallWindowDestroying &&
-    isShowingConference(url) &&
-    (!requiredServerUrl || activeCall?.serverWebContentsId === _wc.id)
+    isShowingConference(url)
   ) {
+    if (requiredServerUrl && activeCall?.serverWebContentsId !== _wc.id) {
+      return;
+    }
     console.log(
       'Video call window: same conference already open, focusing existing window'
     );
@@ -837,7 +839,6 @@ const openVideoCallWindow = async (
   }
 
   if (!hasRequiredWorkspace()) return;
-  videoCallProviderName = options?.providerName ?? null;
 
   if (videoCallWindow && !videoCallWindow.isDestroyed()) {
     console.log('Closing existing video call window to create fresh one');
@@ -905,6 +906,7 @@ const openVideoCallWindow = async (
       isSharedSession: Boolean(serverUrl),
       serverWebContentsId: serverUrl ? _wc.id : null,
     };
+    videoCallProviderName = options?.providerName ?? null;
     pendingVideoCallPartition = partition; // handshake global only
     if (activeCall.isSharedSession) {
       console.log(
@@ -1067,8 +1069,7 @@ const openVideoCallWindow = async (
       void restoreServerViewHandler(capturedCall);
       clearVideoCallMediaCapture(capturedCall);
 
-      // Clear provider on close
-      videoCallProviderName = null;
+      if (activeCall === capturedCall) videoCallProviderName = null;
 
       // Use setTimeout to ensure cleanup happens after any potential app lifecycle events
       // This prevents crashes during first launch when timing is critical

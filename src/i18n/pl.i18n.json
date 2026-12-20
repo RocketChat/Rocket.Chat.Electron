@@ -124,6 +124,9 @@
       "cancel": "Anuluj",
       "developerModeRequired": "Włącz Pomoc > Tryb programisty, aby wczytywać podglądy interfejsu.",
       "failed": "Nie udało się wczytać podglądu interfejsu."
+    },
+    "clearCache": {
+      "removeSearchData": "Wyłącz wyszukiwanie zaszyfrowanych wiadomości i usuń jego indeks"
     }
   },
   "documentViewer": {
@@ -135,9 +138,6 @@
     "back": "Wstecz"
   },
   "downloads": {
-    "item": {
-      "retryFailed": "Otwórz oryginalną wiadomość i pobierz plik ponownie."
-    },
     "empty": {
       "title": "Brak pobrań",
       "subtitle": "Pobrane pliki pojawią się tutaj."
@@ -145,6 +145,9 @@
     "noResults": {
       "title": "Brak pasujących pobrań",
       "subtitle": "Spróbuj dostosować filtry lub wyszukiwanie."
+    },
+    "item": {
+      "retryFailed": "Otwórz oryginalną wiadomość i pobierz plik ponownie."
     }
   },
   "settings": {
@@ -174,6 +177,39 @@
         "systemDefault": "Domyślna systemu",
         "loading": "Ładowanie przeglądarek...",
         "current": "Aktualnie używana:"
+      },
+      "clearE2eeSearchIndex": {
+        "title": "Wyczyść indeks wyszukiwania",
+        "description": "Usuwa indeks wyszukiwania z tego urządzenia dla wszystkich przestrzeni roboczych. Każda przestrzeń robocza utworzy go ponownie z serwera.",
+        "confirm": {
+          "title": "Wyczyść indeks wyszukiwania",
+          "message": "Spowoduje to usunięcie indeksu wyszukiwania z tego urządzenia dla wszystkich przestrzeni roboczych. Każda przestrzeń robocza utworzy go ponownie z serwera. Do tego czasu wyszukiwanie znajdzie mniej zaszyfrowanych wiadomości.",
+          "confirm": "Wyczyść indeks",
+          "cancel": "Anuluj"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Indeks wyszukiwania na tym urządzeniu",
+        "empty": "Na tym urządzeniu nie ma indeksu wyszukiwania.",
+        "removedServer": "Usunięta przestrzeń robocza",
+        "countWhenOpen": "Liczba wiadomości pojawi się, gdy przestrzeń robocza otworzy indeks",
+        "messages_one": "{{count}} wiadomość",
+        "messages_few": "{{count}} wiadomości",
+        "messages_many": "{{count}} wiadomości",
+        "messages_other": "{{count}} wiadomości",
+        "onDisk": "{{size, byteSize}} na dysku",
+        "encrypted": "Zaszyfrowany na dysku",
+        "limit": {
+          "native-module-unavailable": "Szybki indeks jest niedostępny w tym systemie. Wyszukiwanie nadal działa, ale indeksowanie trwa dłużej."
+        },
+        "unavailable": {
+          "no-encryption": "Ten system nie może szyfrować plików dla aplikacji, więc wyszukiwanie zaszyfrowanych wiadomości jest wyłączone na tym urządzeniu. Aplikacja nie przechowuje indeksu wyszukiwania bez szyfrowania.",
+          "basic-text-backend": "Brak dostępnego systemowego łańcucha kluczy, więc wyszukiwanie zaszyfrowanych wiadomości jest wyłączone na tym urządzeniu. Zainstaluj gnome-keyring lub KWallet, odblokuj go, a następnie uruchom aplikację ponownie. Jeśli aplikacja nie rozpoznaje Twojego pulpitu, uruchom ją z opcją --password-store=gnome-libsecret.",
+          "keychain-timeout": "Systemowy łańcuch kluczy nie odpowiedział na czas, więc wyszukiwanie zaszyfrowanych wiadomości jest na razie wyłączone. Odblokuj łańcuch kluczy lub utwórz go, gdy system o to poprosi, a następnie wczytaj ponownie przestrzeń roboczą.",
+          "hard-coded-wrap": "Brak dostępnego systemowego łańcucha kluczy, więc wyszukiwanie zaszyfrowanych wiadomości jest wyłączone na tym urządzeniu. Zainstaluj gnome-keyring lub KWallet, odblokuj go, a następnie uruchom aplikację ponownie. Jeśli aplikacja nie rozpoznaje Twojego pulpitu, uruchom ją z opcją --password-store=gnome-libsecret.",
+          "snap": "Pakiet snap nie ma dostępu do systemowego łańcucha kluczy, więc wyszukiwanie zaszyfrowanych wiadomości jest wyłączone na tym urządzeniu. Uruchom sudo snap connect rocketchat-desktop:password-manager-service w terminalu, a następnie uruchom aplikację ponownie.",
+          "user-limit": "Ta przestrzeń robocza ma już indeks wyszukiwania 4 użytkowników na tym komputerze, dlatego indeks innego użytkownika nie zostanie otwarty. Użyj opcji „Wyczyść lokalny indeks wyszukiwania”, aby zwolnić miejsce."
+        }
       },
       "transparentWindow": {
         "title": "Efekt przezroczystego okna",
@@ -233,12 +269,69 @@
         "title": "Akceleracja sprzętowa",
         "description": "Używa procesora graficznego (GPU) do rysowania aplikacji. Przewijanie i animacje są płynniejsze, a procesor jest mniej obciążony. Wyłącz tę opcję, jeśli widzisz błędy wyświetlania, puste okna lub awarie.",
         "hint": "Rocket.Chat uruchomi się ponownie po zmianie tego ustawienia."
+      },
+      "e2eeSearchSettings": {
+        "title": "Wyszukiwanie zaszyfrowanych wiadomości",
+        "noServers": "Dodaj przestrzeń roboczą, aby skonfigurować wyszukiwanie zaszyfrowanych wiadomości.",
+        "signIn": "Otwórz tę przestrzeń roboczą i zaloguj się, aby skonfigurować wyszukiwanie zaszyfrowanych wiadomości.",
+        "enabled": {
+          "title": "Indeksuj zaszyfrowane wiadomości na tym komputerze",
+          "description": "Umożliwia wyszukiwanie zaszyfrowanych wiadomości w panelu Przeszukaj wiadomości w pokoju. Serwer nie otrzymuje indeksu ani tych ustawień. Wyłączenie od razu usuwa indeks tej przestrzeni roboczej z tego urządzenia."
+        },
+        "experimental": "Funkcja eksperymentalna",
+        "rooms": {
+          "title": "Indeksowane pokoje",
+          "description": "Indeksowane będą tylko pokoje z tej listy. Pokoje można też dodać w panelu Przeszukaj wiadomości w pokoju.",
+          "empty": "To urządzenie nie indeksuje żadnych pokoi tej przestrzeni roboczej.",
+          "left": "Nie jesteś już członkiem pokoju",
+          "remove": "Usuń",
+          "removeAll": "Usuń wszystkie pokoje",
+          "add": "Indeksuj pokój",
+          "addPlaceholder": "Wybierz zaszyfrowany pokój",
+          "openWorkspace": "Otwórz tę przestrzeń roboczą, aby wyświetlić listę jej zaszyfrowanych pokoi.",
+          "status": {
+            "done": "Wszystkie wiadomości są zindeksowane",
+            "since": "Zindeksowane od {{date}}. Starsze wiadomości są indeksowane.",
+            "limited": "Zindeksowane od {{date}}. Starsze wiadomości są poza limitem historii.",
+            "waiting": "Oczekuje na indeksowanie",
+            "unavailable": "Otwórz tę przestrzeń roboczą i odblokuj jej zaszyfrowane wiadomości, aby zobaczyć stan indeksowania każdego pokoju."
+          }
+        },
+        "pace": {
+          "title": "Indeksowanie starych wiadomości",
+          "description": "Jak daleko wstecz i jak szybko to urządzenie indeksuje stare wiadomości pokoi z listy. Szybsze wartości zwiększają obciążenie serwera.",
+          "backfillMonths": {
+            "title": "Głębokość historii (miesiące)",
+            "description": "Jak daleko wstecz aplikacja indeksuje stare zaszyfrowane wiadomości. 0 indeksuje tylko nowe wiadomości. Domyślnie: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Limit historii pokoju (wiadomości)",
+            "description": "Aplikacja przestaje indeksować stare wiadomości pokoju po tej liczbie wiadomości albo na głębokości historii – zależnie od tego, co nastąpi wcześniej. 0 oznacza brak limitu. Domyślnie: 0. Nowe wiadomości są zawsze indeksowane."
+          },
+          "pageSize": {
+            "title": "Wiadomości na jedno żądanie historii",
+            "description": "Ile starych wiadomości aplikacja pobiera w każdym żądaniu, od 10 do 100. Domyślnie: 100. Większe strony zwiększają obciążenie serwera przy każdym żądaniu."
+          },
+          "pauseSeconds": {
+            "title": "Przerwa między żądaniami (sekundy)",
+            "description": "Jak długo aplikacja czeka między dwoma żądaniami podczas indeksowania starych zaszyfrowanych wiadomości. Domyślnie: 12. Niższe wartości zwiększają obciążenie serwera. Nadal obowiązuje limit żądań serwera."
+          },
+          "backoffMinSeconds": {
+            "title": "Minimalny czas oczekiwania przed ponowieniem (sekundy)",
+            "description": "Jak długo aplikacja czeka przed ponowną próbą po błędzie serwera. Czas oczekiwania podwaja się po każdym błędzie, aż do maksimum. Domyślnie: 10."
+          },
+          "backoffMaxSeconds": {
+            "title": "Maksymalny czas oczekiwania przed ponowieniem (sekundy)",
+            "description": "Najdłuższy czas oczekiwania aplikacji przed ponowną próbą po błędach serwera. Domyślnie: 600."
+          }
+        }
       }
     },
     "sections": {
-      "experimental": "Eksperymentalne",
       "uiPreview": "Podgląd interfejsu webowego",
-      "performance": "Wydajność"
+      "performance": "Wydajność",
+      "localSearch": "Wyszukiwanie zaszyfrowanych wiadomości",
+      "experimental": "Eksperymentalne"
     },
     "performanceDescription": "Te ustawienia określają, jak Rocket.Chat rysuje swoje okna oraz ile mocy procesora, GPU i baterii zużywa.",
     "overriddenByAdministrator": "Tym ustawieniem zarządza administrator."

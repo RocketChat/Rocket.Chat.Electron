@@ -115,6 +115,9 @@
       "cancel": "取消",
       "developerModeRequired": "请启用 帮助 > 开发者模式 以加载界面预览。",
       "failed": "无法加载界面预览。"
+    },
+    "clearCache": {
+      "removeSearchData": "关闭加密消息搜索并删除其索引"
     }
   },
   "documentViewer": {
@@ -147,7 +150,6 @@
       }
     },
     "item": {
-      "retryFailed": "请打开原始消息并重新下载文件。",
       "cancel": "取消",
       "copyLink": "复制链接",
       "errored": "下载已取消",
@@ -156,7 +158,8 @@
       "remove": "从列表中删除",
       "resume": "暂停",
       "retry": "重试",
-      "showInFolder": "在文件夹中显示"
+      "showInFolder": "在文件夹中显示",
+      "retryFailed": "请打开原始消息并重新下载文件。"
     },
     "showingResults": "显示{{count}}个中的第{{first}} - {{last}}个",
     "empty": {
@@ -227,6 +230,36 @@
         "current": "当前更新通道",
         "remove": "从列表中移除"
       },
+      "clearE2eeSearchIndex": {
+        "title": "清除搜索索引",
+        "description": "删除此设备上的搜索索引，适用于所有工作区。每个工作区会从服务器重新建立索引。",
+        "confirm": {
+          "title": "清除搜索索引",
+          "message": "这会删除此设备上所有工作区的搜索索引。每个工作区会从服务器重新建立索引。在此之前，搜索找到的加密消息会变少。",
+          "confirm": "清除索引",
+          "cancel": "取消"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "此设备上的搜索索引",
+        "empty": "此设备上没有搜索索引。",
+        "removedServer": "已移除的工作区",
+        "countWhenOpen": "工作区打开索引后显示消息数量",
+        "messages_other": "{{count}} 条消息",
+        "onDisk": "磁盘上 {{size, byteSize}}",
+        "encrypted": "磁盘上已加密",
+        "limit": {
+          "native-module-unavailable": "此系统上无法使用快速索引。搜索仍然可用，但建立索引会更慢。"
+        },
+        "unavailable": {
+          "no-encryption": "此系统无法为应用加密文件，因此此设备上的加密消息搜索已关闭。应用不会保留未加密的搜索索引。",
+          "basic-text-backend": "没有可用的系统密钥环，因此此设备上的加密消息搜索已关闭。请安装 gnome-keyring 或 KWallet 并解锁，然后重启应用。如果应用无法识别你的桌面环境，请使用 --password-store=gnome-libsecret 启动应用。",
+          "keychain-timeout": "系统密钥环未在规定时间内响应，因此加密消息搜索暂时关闭。请解锁密钥环，或在系统提示时创建密钥环，然后重新加载工作区。",
+          "hard-coded-wrap": "没有可用的系统密钥环，因此此设备上的加密消息搜索已关闭。请安装 gnome-keyring 或 KWallet 并解锁，然后重启应用。如果应用无法识别你的桌面环境，请使用 --password-store=gnome-libsecret 启动应用。",
+          "snap": "snap 软件包无法访问系统密钥环，因此此设备上的加密消息搜索已关闭。请在终端中运行 sudo snap connect rocketchat-desktop:password-manager-service，然后重启应用。",
+          "user-limit": "此工作区在这台电脑上已有 4 位用户的搜索索引，因此无法打开其他用户的索引。请使用“清除本地搜索索引”来腾出空间。"
+        }
+      },
       "uiPreview": {
         "title": "加载 Web 界面构建",
         "description": "在保留会话的情况下，用 Rocket.Chat Web 客户端的某个构建替代工作区自身的界面。请添加“develop”或 Rocket.Chat PR 编号（均从 ghcr.io 拉取），或已托管包的 URL，然后将其应用到工作区。刷新某个条目会检查是否有更新的构建，并重新加载正在使用它的工作区。",
@@ -259,12 +292,69 @@
         "title": "硬件加速",
         "description": "使用图形处理器 (GPU) 绘制应用。滚动和动画更流畅，CPU 负担更小。如果出现显示异常、空白窗口或崩溃，请关闭此选项。",
         "hint": "更改此设置后 Rocket.Chat 会重新启动。"
+      },
+      "e2eeSearchSettings": {
+        "title": "加密消息搜索",
+        "noServers": "添加工作区后，即可设置加密消息搜索。",
+        "signIn": "打开此工作区并登录后，即可设置加密消息搜索。",
+        "enabled": {
+          "title": "在此电脑上为加密消息建立索引",
+          "description": "可在房间的“搜索消息”面板中搜索加密消息。服务器不会收到索引或这些设置。关闭后会立即删除此设备上此工作区的索引。"
+        },
+        "experimental": "实验性功能",
+        "rooms": {
+          "title": "已索引的房间",
+          "description": "只有此列表中的房间会建立索引。也可以在房间的“搜索消息”面板中添加房间。",
+          "empty": "此设备未为此工作区的任何房间建立索引。",
+          "left": "您已不是此房间的成员",
+          "remove": "移除",
+          "removeAll": "移除所有房间",
+          "add": "索引房间",
+          "addPlaceholder": "选择加密房间",
+          "openWorkspace": "打开此工作区以列出其加密房间。",
+          "status": {
+            "done": "所有消息已建立索引",
+            "since": "自 {{date}} 起已建立索引。较早的消息正在建立索引。",
+            "limited": "自 {{date}} 起已建立索引。更早的消息超出了历史记录限制。",
+            "waiting": "等待建立索引",
+            "unavailable": "打开此工作区并解锁其加密消息，即可查看每个房间的索引状态。"
+          }
+        },
+        "pace": {
+          "title": "旧消息的索引",
+          "description": "此设备向前索引列表中房间旧消息的时间范围与速度。速度越快，服务器负载越高。",
+          "backfillMonths": {
+            "title": "历史记录深度（月）",
+            "description": "应用向前索引旧加密消息的时间范围。0 表示仅索引新消息。默认值：12。"
+          },
+          "maxMessagesPerRoom": {
+            "title": "房间历史记录上限（消息数）",
+            "description": "应用在索引房间旧消息达到此消息数，或达到历史记录深度（以先到者为准）后停止。0 表示不设上限。默认值：0。新消息始终会被索引。"
+          },
+          "pageSize": {
+            "title": "每次历史记录请求的消息数",
+            "description": "应用每次请求的旧消息数，范围为 10 到 100。默认值：100。每次请求的页面越大，服务器负载越高。"
+          },
+          "pauseSeconds": {
+            "title": "请求之间的暂停时间（秒）",
+            "description": "应用在索引旧加密消息时，两次请求之间的等待时间。默认值：12。值越小，服务器负载越高。服务器的速率限制仍然适用。"
+          },
+          "backoffMinSeconds": {
+            "title": "最短重试等待时间（秒）",
+            "description": "遇到服务器错误后，应用重试前等待的时间。每出现一个错误，等待时间加倍，直至达到最大值。默认值：10。"
+          },
+          "backoffMaxSeconds": {
+            "title": "最长重试等待时间（秒）",
+            "description": "遇到服务器错误后，应用重试前的最长等待时间。默认值：600。"
+          }
+        }
       }
     },
     "sections": {
-      "experimental": "实验性功能",
       "uiPreview": "Web 界面预览",
-      "performance": "性能"
+      "performance": "性能",
+      "localSearch": "加密消息搜索",
+      "experimental": "实验性功能"
     },
     "performanceDescription": "这些设置会改变 Rocket.Chat 绘制窗口的方式，以及它使用的 CPU、GPU 和电池电量。",
     "overriddenByAdministrator": "此设置由你的管理员控制。"

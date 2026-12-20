@@ -799,6 +799,10 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
     _event: Event,
     webContents: WebContents
   ): void => {
+    // Each main-process module adds one 'destroyed' cleanup for the webview,
+    // and more than 10 of them is expected, not a leak.
+    webContents.setMaxListeners(20);
+
     // webContents.send('console-warn', '%c%s', 'color: red; font-size: 32px;', t('selfxss.title'));
     // webContents.send('console-warn', '%c%s', 'font-size: 20px;', t('selfxss.description'));
     // webContents.send('console-warn', '%c%s', 'font-size: 20px;', t('selfxss.moreInfo'));

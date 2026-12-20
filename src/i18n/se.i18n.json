@@ -56,6 +56,38 @@
         "current": "Dálá ođasmahttinkanála",
         "remove": "Sihko listtus"
       },
+      "clearE2eeSearchIndex": {
+        "title": "Suddat gávdnanindeksa",
+        "description": "Suddat gávdnanindeavssa dán rusttegis, buot bargobáikkiid várás. Juohke bargobáiki ráhkada dan ođđasit serveres.",
+        "confirm": {
+          "title": "Suddat gávdnanindeksa",
+          "message": "Dát sihkku gávdnanindeavssa dán rusttegis, buot bargobáikkiin. Juohke bargobáiki ráhkada dan ođđasit serveres. Dassážii gávdnan gávdná unnit krypterejuvvon teavsttaid.",
+          "confirm": "Suddat indeavssa",
+          "cancel": "Gaskkalduhte"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Gávdnanindeksa dán rusttegis",
+        "empty": "Dán rusttegis ii leat gávdnanindeksa.",
+        "removedServer": "Suddojuvvon bargobáikki",
+        "countWhenOpen": "Teavsttaid lohku oidno go bargobáiki rahpá indeavssa",
+        "messages_one": "{{count}} teavsta",
+        "messages_two": "{{count}} teavstta",
+        "messages_other": "{{count}} teavstta",
+        "onDisk": "{{size, byteSize}} diskkas",
+        "encrypted": "Krypterejuvvon diskkas",
+        "limit": {
+          "native-module-unavailable": "Johtilis indeksa ii leat olámuttus dán systemas. Gávdnan doaibmá ain, muhto indekseren lea hitáneabbo."
+        },
+        "unavailable": {
+          "no-encryption": "Dát systema ii sáhte krypteret fiilaid appa várás, ja danne krypterejuvvon teavsttaid gávdnan lea jaddaduvvon dán rusttegis. Appa ii vurke gávdnanindeavssa kryptema haga.",
+          "basic-text-backend": "Ii leat geavahahtto systema lyklačoakkáldat, ja danne krypterejuvvon teavsttaid gávdnan lea jaddaduvvon dán rusttegis. Instalere gnome-keyring dahje KWallet, rahpa dan ja álggat appa ođas. Jos appa ii dovdá du čállinbeavddi, álggat dan dáinna: --password-store=gnome-libsecret.",
+          "keychain-timeout": "Systema lyklačoakkáldat ii vástidan áigodagas, ja danne krypterejuvvon teavsttaid gávdnan lea dál jaddaduvvon. Rahpa lyklačoakkáldaga, dahje ráhkat dan go systema dan bivdá, ja viečča de bargobáikki ođđasit.",
+          "hard-coded-wrap": "Ii leat geavahahtto systema lyklačoakkáldat, ja danne krypterejuvvon teavsttaid gávdnan lea jaddaduvvon dán rusttegis. Instalere gnome-keyring dahje KWallet, rahpa dan ja álggat appa ođas. Jos appa ii dovdá du čállinbeavddi, álggat dan dáinna: --password-store=gnome-libsecret.",
+          "snap": "Snap-páhkka ii olat systema lyklačoakkáldahkii, ja danne krypterejuvvon teavsttaid gávdnan lea jaddaduvvon dán rusttegis. Vuoje sudo snap connect rocketchat-desktop:password-manager-service terminálas ja álggat appa ođas.",
+          "user-limit": "Dán bargobáikkis lea juo 4 geahpedeaddji gávdnanindeksa dán dihtorii, danne eará geahpedeaddji indeksa ii rahppa. Geavat «Suddat báikkálaš gávdnanindeksa» go galgat addit sadjái."
+        }
+      },
       "uiPreview": {
         "title": "Viečča web-geavaheaddjilaktta builda",
         "description": "Vuodjá Rocket.Chat web-klienta builda bargobáikki iežas geavaheaddjilavtta sajis, ja doallá du sešuvnna. Lasit \"develop\" dahje Rocket.Chat PR-nummira (goappašagat viežžojuvvojit ghcr.io:s), dahje bálvaluvvon páhka URL-čujuhusa, ja de váldde dan atnui bargobáikkis. Go ođasmahtát merkoštusa, de dat ohcá ođđasut builda ja viežžá ođđasit bargobáikkiid mat dan geavahit.",
@@ -83,12 +115,69 @@
           "merged": "Ovttastuvvon",
           "closed": "Giddejuvvon"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Krypterejuvvon teavsttaid gávdnan",
+        "noServers": "Lasit bargobáikki, vai sáhttit heivehit krypterejuvvon teavsttaid gávdnama.",
+        "signIn": "Ranggaš dan bargobáikki ja logge sisa, vai sáhttit heivehit krypterejuvvon teavsttaid gávdnama.",
+        "enabled": {
+          "title": "Indekseret krypterejuvvon teavsttaid dán dihtorii",
+          "description": "Dagaha vejolažžan gávdnat krypterejuvvon teavsttaid rumi «Search Messages» -panelas. Serveret ii oaččo indeksa dahje dáid heivehusaid. Go jaddadat dan, de bargobáikki indeksa sihkkojuvvo dán rusttegis dalán."
+        },
+        "experimental": "Eksperimentála",
+        "rooms": {
+          "title": "Indekseren rumat",
+          "description": "Dušše dán listtu rumit indekserejuvvojit. Sáhtát maiddái lasihit rumiid rumi «Search Messages» -panelas.",
+          "empty": "Dán rusttegis eai leat indekserejuvvon rumit dán bargobáikkis.",
+          "left": "It leat šat rumi lahttu",
+          "remove": "Sihkkot",
+          "removeAll": "Sihkkot buot rumiid",
+          "add": "Indekser rum",
+          "addPlaceholder": "Vállje krypterejuvvon rum",
+          "openWorkspace": "Rahpa dán bargobáikki, vai listtuhat dan krypterejuvvon rumiid.",
+          "status": {
+            "done": "Buot teavstat leat indekserejuvvon",
+            "since": "Indekserejuvvon {{date}} rájes. Boaris teavstat indekserejuvvojit.",
+            "limited": "Indekserejuvvon {{date}} rájes. Boarráset dieđut leat historjjá ráji olggobealde.",
+            "waiting": "Vuordit indekseremii",
+            "unavailable": "Rahpa dán bargobáikki ja rahpa dan krypterejuvvon teavstat, vai oaidnat juohke rumi indekseremiid dili."
+          }
+        },
+        "pace": {
+          "title": "Boaris teavsttaid indeksen",
+          "description": "Man guhkás ovddos ja man jođus dát rusttet indeksere listtu rumiid boaris teavsttaid. Jođus ortnegat lasihit servera gáddodaga.",
+          "backfillMonths": {
+            "title": "Historjá syvvodat (mánut)",
+            "description": "Man guhkás ovddos appa indekserejuvvo boaris krypterejuvvon teavstat. 0 indekserejuvvo dušše ođđa teavstat. Standárdda: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Rumi historjá rádjá (teavstat)",
+            "description": "Appa lahkká rumi boaris teavstaid indeksema maŋŋá nu máŋga teavsta dahje historjá syvvodaga, buot ovdal dađistaga. 0 mearkkaša ii rádjá. Standárdda: 0. Ođđa teavsttat indekserejuvvojit ámmát."
+          },
+          "pageSize": {
+            "title": "Teavsttat historjá gálvvus",
+            "description": "Man máŋga boaris teavsttaid appa gávne juohke gálvvus, 10:s 100:ai. Standárdda: 100. Stuorát siidut lasihit servera gáddodaga juohke gálvvus."
+          },
+          "pauseSeconds": {
+            "title": "Stánsa gálvvuid gaskkas (sekunddat)",
+            "description": "Man guhkás appa stánsá gaskal guokte gálvvu go indekserejuvvo boaris krypterejuvvon teavstat. Standárdda: 12. Unnit árvut lasihit servera gáddodaga. Servera gálvvu rádjá ain guoská."
+          },
+          "backoffMinSeconds": {
+            "title": "Vuollámus stánsa ovdal ođđasis mearkkáeaddji (sekunddat)",
+            "description": "Man guhká appa vuordá ovdal go ođđasis geahččala servera meattáhusa maŋŋá. Vuordda duppalastojuvvo juohke meattáhusa maŋŋá, gitta muttu rádjái. Standárdda: 10."
+          },
+          "backoffMaxSeconds": {
+            "title": "Stuorámus stánsa ovdal ođđasis mearkkáeaddji (sekunddat)",
+            "description": "Appa guhkimus vuordda ovdal go ođđasis geahččala servera meattáhusaid maŋŋá. Standárdda: 600."
+          }
+        }
       }
     },
     "sections": {
-      "experimental": "Geahččalusat",
       "uiPreview": "Web-geavaheaddjilakta-ovdačájáhus",
-      "performance": "Doaibmanávccat"
+      "performance": "Doaibmanávccat",
+      "localSearch": "Krypterejuvvon teavsttaid gávdnan",
+      "experimental": "Geahččalusat"
     },
     "performanceDescription": "Dát ásahusat rievdadit got Rocket.Chat sárgu iežas lásiid, ja man ollu CPU-, GPU- ja bateriijafámu dat geavaha.",
     "overriddenByAdministrator": "Du hálddašeaddji stivre dán ásahusa."
@@ -119,6 +208,7 @@
       "expiresOn": "Upphör {{date}}",
       "today": "Upphör i dag",
       "inDays_one": "Upphör om {{count}} dag",
+      "inDays_two": "Upphör om {{count}} dagar",
       "inDays_other": "Upphör om {{count}} dagar",
       "expired": "Har upphört"
     },
@@ -154,11 +244,6 @@
     }
   },
   "dialog": {
-    "about": {
-      "updateChannel": {
-        "pullRequest": "Pull request #{{pr}}"
-      }
-    },
     "uiOverride": {
       "title": "Viečča geavaheaddjilaktta ovdačájáhusa",
       "message": "Viežžat eará web-geavaheaddjilaktta \"{{- host}}\" várás?",
@@ -167,6 +252,14 @@
       "cancel": "Gaskkalduhte",
       "developerModeRequired": "Doaimmat Help > Developer Mode vai sáhtát viežžat geavaheaddjilakta-ovdačájáhusaid.",
       "failed": "Ii sáhttán viežžat geavaheaddjilakta-ovdačájáhusa."
+    },
+    "clearCache": {
+      "removeSearchData": "Jaddat krypterejuvvon teavsttaid gávdnama ja sihko dan indeavssa"
+    },
+    "about": {
+      "updateChannel": {
+        "pullRequest": "Pull request #{{pr}}"
+      }
     }
   },
   "tabBar": {

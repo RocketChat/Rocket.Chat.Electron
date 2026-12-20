@@ -103,7 +103,10 @@ module.exports = {
       transformIgnorePatterns,
       errorOnDeprecated: true,
       testEnvironment: 'node',
-      testMatch: ['<rootDir>/scripts/**/*.(spec|test).ts'],
+      testMatch: [
+        '<rootDir>/scripts/**/*.(spec|test).ts',
+        '<rootDir>/workspaces/desktop-release-action/src/**/*.(spec|test).ts',
+      ],
     },
   ],
 };

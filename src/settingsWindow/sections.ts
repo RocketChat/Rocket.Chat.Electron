@@ -5,8 +5,10 @@ import type { Surfaces } from '../ui/windowChrome/appearance';
 import { AdvancedSection } from './sections/AdvancedSection';
 import { AppearanceSection } from './sections/AppearanceSection';
 import { CertificatesSection } from './sections/CertificatesSection';
+import { ExperimentalSection } from './sections/ExperimentalSection';
 import { GeneralSection } from './sections/GeneralSection';
 import { LocalSearchSection } from './sections/LocalSearchSection';
+import { PerformanceSection } from './sections/PerformanceSection';
 import { TelephonySection } from './sections/TelephonySection';
 import { VideoCallsSection } from './sections/VideoCallsSection';
 
@@ -16,8 +18,10 @@ export type SettingsSectionId =
   | 'certificates'
   | 'telephony'
   | 'videoCalls'
+  | 'performance'
   | 'localSearch'
-  | 'advanced';
+  | 'advanced'
+  | 'experimental';
 
 /** What decides whether a section renders a setting. */
 export type SettingAvailabilityContext = {
@@ -71,6 +75,8 @@ export type SettingsSectionDefinition = {
    * see.
    */
   settingAvailability?: Partial<Record<string, SettingAvailability>>;
+  /** Listed only in Developer Mode, so its settings stay out of search too. */
+  isDeveloperOnly?: boolean;
   Component: ComponentType<SettingsSectionProps>;
 };
 
@@ -115,11 +121,9 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     settingKeys: [
       'settings.options.themeAppearance',
       'settings.options.navigation',
-      'settings.options.transparentWindow',
       'settings.options.uiPreview',
     ],
     settingAvailability: {
-      'settings.options.transparentWindow': onPlatform('darwin'),
       'settings.options.uiPreview': (context) =>
         developerModeOnly(context) && context.serverCount > 0,
     },
@@ -162,6 +166,19 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     Component: VideoCallsSection,
   },
   {
+    id: 'performance',
+    icon: 'lightning',
+    labelKey: 'settings.sections.performance',
+    settingKeys: [
+      'settings.options.hardwareAcceleration',
+      'settings.options.transparentWindow',
+    ],
+    settingAvailability: {
+      'settings.options.transparentWindow': onPlatform('darwin'),
+    },
+    Component: PerformanceSection,
+  },
+  {
     id: 'localSearch',
     icon: 'magnifier',
     labelKey: 'settings.sections.localSearch',
@@ -178,7 +195,6 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     labelKey: 'settings.sections.advanced',
     settingKeys: [
       'dialog.about.updateChannel.label',
-      'settings.options.hardwareAcceleration',
       'settings.options.report',
       'settings.options.verboseOutlookLogging',
       'settings.options.detailedEventsLogging',
@@ -194,5 +210,13 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       'settings.options.debugLogging': developerModeOnly,
     },
     Component: AdvancedSection,
+  },
+  {
+    id: 'experimental',
+    icon: 'flask',
+    labelKey: 'settings.sections.experimental',
+    settingKeys: ['settings.options.pullRequestUpdates'],
+    isDeveloperOnly: true,
+    Component: ExperimentalSection,
   },
 ];

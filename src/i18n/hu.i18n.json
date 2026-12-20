@@ -35,7 +35,8 @@
         "label": "Frissítési csatorna",
         "latest": "Stabil",
         "beta": "Béta",
-        "alpha": "Alfa (kísérleti)"
+        "alpha": "Alfa (kísérleti)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -157,7 +158,7 @@
     "outlookCalendar": {
       "title": "Outlook naptár",
       "encryptionUnavailableTitle": "A titkosítás nem érhető el",
-      "encryptionUnavailable": "Az operációs rendszer nem támogatja a titkosítást.\nA hitelesítési adatok egyszerű szöveges formában lesznek tárolva.",
+      "encryptionUnavailable": "Az operációs rendszer nem támogatja a titkosítást.\nA hitelesítési adatok csak az alkalmazás bezárásáig lesznek megőrizve.",
       "field_required": "Ez a mező kötelező",
       "remember_credentials": "Saját hitelesítési adatok megjegyzése",
       "cancel": " Mégse",
@@ -222,7 +223,8 @@
       "remove": "Eltávolítás a listáról",
       "resume": "Folytatás",
       "retry": "Újrapróbálás",
-      "showInFolder": "Megjelenítés mappában"
+      "showInFolder": "Megjelenítés mappában",
+      "retryFailed": "Nyissa meg az eredeti üzenetet, és töltse le újra a fájlt."
     },
     "showingResults": "Eredmények megjelenítése: {{first}} - {{last}} / {{count}}",
     "empty": {
@@ -251,8 +253,10 @@
     "developer": "Fejlesztő",
     "sections": {
       "logging": "Naplózás",
+      "experimental": "Kísérleti",
       "uiPreview": "Webes felület előnézete",
-      "localSearch": "Titkosított üzenetek keresése"
+      "localSearch": "Titkosított üzenetek keresése",
+      "performance": "Teljesítmény"
     },
     "options": {
       "report": {
@@ -273,7 +277,8 @@
       },
       "hardwareAcceleration": {
         "title": "Hardveres gyorsítás",
-        "description": "Engedélyezi a hardveres gyorsítás használatát, ha elérhető. Az alkalmazás újratöltődik a megváltoztatásakor."
+        "description": "A grafikus processzort (GPU) használja az alkalmazás megjelenítéséhez. A görgetés és az animációk simábbak, a processzor terhelése kisebb. Kapcsolja ki, ha megjelenítési hibákat, üres ablakokat vagy összeomlásokat tapasztal.",
+        "hint": "A Rocket.Chat újraindul, ha módosítja ezt a beállítást."
       },
       "resetWindowBounds": {
         "title": "Ablakméretek és -pozíciók visszaállítása",
@@ -372,7 +377,8 @@
       },
       "transparentWindow": {
         "title": "Átlátszó ablak hatás",
-        "description": "Natív vibrálás vagy átlátszóság hatás engedélyezése az ablakhoz. Újraindítást igényel az alkalmazáshoz."
+        "description": "Megjeleníti a macOS áttetsző anyagát, így az asztal átlátszik az alkalmazás ablakán. Ez a hatás több GPU-teljesítményt használ, akkor is, ha az alkalmazás tétlen.",
+        "hint": "A Rocket.Chat újraindítást kér, ha módosítja ezt a beállítást."
       },
       "themeAppearance": {
         "title": "Téma",
@@ -384,6 +390,20 @@
       "verboseOutlookLogging": {
         "title": "Részletes Outlook naptár naplózás",
         "description": "Részletes Exchange/NTLM hibakeresési naplók engedélyezése az Outlook naptár integrációs problémáinak elhárításához."
+      },
+      "pullRequestUpdates": {
+        "title": "Frissítések pull requestekből",
+        "description": "Frissítsd ezt az alkalmazást egy Desktop pull request buildjére, és válts pull requestek és kiadások között kézi telepítés nélkül. Egy váltás régebbi verziót is telepíthet, és egy régebbi verzió nem mindig tudja olvasni egy újabb verzió adatait. Csak pull requestek tesztelésére használd.",
+        "unavailable": "Nem érhető el: ez az alkalmazás nem tudja frissíteni önmagát, vagy egy rendszergazda kezeli a frissítéseit.",
+        "placeholder": "Pull request száma, például 3700",
+        "add": "Hozzáadás",
+        "reading": "A pull request beolvasása…",
+        "noBuild": "Ehhez a platformhoz még nincs build.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, készült: {{- date}}",
+        "switch": "Váltás erre a buildre",
+        "current": "Jelenlegi frissítési csatorna",
+        "remove": "Eltávolítás a listából"
       },
       "uiPreview": {
         "title": "Webes felület buildjének betöltése",
@@ -469,14 +489,17 @@
           }
         }
       }
-    }
+    },
+    "performanceDescription": "Ezek a beállítások meghatározzák, hogyan jeleníti meg a Rocket.Chat az ablakait, és mennyi processzor-, GPU- és akkumulátorteljesítményt használ.",
+    "overriddenByAdministrator": "Ezt a beállítást a rendszergazda kezeli."
   },
   "error": {
     "authNeeded": "Hitelesítés szükséges, próbálja ezt: <strong>{{- auth}}</strong>",
     "connectTimeout": "A kapcsolódási kísérlet túllépte az időkorlátot",
     "differentCertificate": "A tanúsítvány eltér az előzőtől.\n\n {{- detail}}",
     "noValidServerFound": "Nem található érvényes kiszolgáló az URL-en",
-    "offline": "Ellenőrizze az internetkapcsolatát!"
+    "offline": "Ellenőrizze az internetkapcsolatát!",
+    "addServerDisabled": "A rendszergazda letiltotta a munkaterületek hozzáadását."
   },
   "landing": {
     "invalidUrl": "Érvénytelen URL",
@@ -658,7 +681,12 @@
       "failed": "Sikertelen",
       "dismiss": "Bezárás"
     },
-    "uiPreview": "Felület előnézete: {{- label}}"
+    "uiPreview": "Felület előnézete: {{- label}}",
+    "zoom": {
+      "label": "Nagyítás: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Visszaállítás"
+    }
   },
   "touchBar": {
     "formatting": "Formázás",

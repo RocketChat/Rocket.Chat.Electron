@@ -164,6 +164,10 @@ const start = async (): Promise<void> => {
 
   setupMainErrorHandling();
 
+  // The root window invokes 'refresh-supported-versions' and its server views
+  // dispatch WEBVIEW_READY, so the handler and listeners must exist first.
+  checkSupportedVersionServers();
+
   createRootWindow();
   startOutlookCalendarUrlHandler();
   attachGuestWebContentsEvents();
@@ -218,7 +222,6 @@ const start = async (): Promise<void> => {
   handleUserLoggedOutDataClearing();
   startDocumentViewerHandler();
   startBrowserHandler();
-  checkSupportedVersionServers();
 
   await restoreLogViewerWindow();
   await restoreDownloadsWindow();

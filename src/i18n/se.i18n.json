@@ -13,9 +13,15 @@
         "title": "Máhcat lásiid sturrodagaid ja sajiid",
         "description": "Vajálduhttá gos áppa ja dan láset ledje. Juohke láse rahppo standárdsturrodagas, guovdu, boahtte háve go čájehuvvo."
       },
+      "hardwareAcceleration": {
+        "title": "Rusttetjođálmahttin",
+        "description": "Geavaha grafihkkaprosessora (GPU) áppa sárgumii. Rullen ja animašuvnnat leat láđđáset, ja CPU bargá unnit. Jaddat dan, jus oainnát govvameattáhusaid, guoros lásiid dahje jus áppa heaitá.",
+        "hint": "Rocket.Chat álggahuvvo ođđasit go rievdadat dán ásahusa."
+      },
       "transparentWindow": {
-        "title": "Genomskinlig fönstereffekt",
-        "description": "Aktivera inbyggd vibrans/genomskinlighetseffekt för fönstret. Kräver omstart för att tillämpa."
+        "title": "Čađačuovgi láseeffeakta",
+        "description": "Čájeha macOS vibrancy-materiála, nu ahte čállinbeavdi oidno áppa láse čađa. Dát effeakta geavaha eanet GPU-fámu, maiddái go áppa ii bargga maidege.",
+        "hint": "Rocket.Chat jearrá álggahit ođđasit go rievdadat dán ásahusa."
       },
       "themeAppearance": {
         "title": "Tema",
@@ -32,6 +38,20 @@
       "menuBarUnreadCount": {
         "title": "Lohkkekeahtes dieđáhusaid lohku fálloholggas",
         "description": "Čájet lohkkekeahtes namuhemiid logu fálloholgga govaža bálddas."
+      },
+      "pullRequestUpdates": {
+        "title": "Ođasmahttimat pull requestain",
+        "description": "Ođasmahte dán prográmma Desktop pull requesta buildii, ja molsso pull requestaid ja almmuhusaid gaskka almmá giehtagiin sajáiduhttima. Molsun sáhttá sajáiduhttit boarráset veršuvnna, ja boarráset veršuvdna ii álo sáhte lohkat ođđasut veršuvnna dieđuid. Geavat dan dušše pull requestaid geahččaleapmái.",
+        "unavailable": "Ii leat olámuttus: dát prográmma ii sáhte ieš ođasmahttit iežas, dahje hálddašeaddji stivre dan ođasmahttimiid.",
+        "placeholder": "Pull request-nummir, ovdamearkka dihte 3700",
+        "add": "Lasit",
+        "reading": "Lohká pull requesta…",
+        "noBuild": "Ii vel leat builda dán plattformii.",
+        "build": "Builda {{- version}}",
+        "buildAt": "Builda {{- version}}, ráhkaduvvon {{- date}}",
+        "switch": "Molsso dán buildii",
+        "current": "Dálá ođasmahttinkanála",
+        "remove": "Sihko listtus"
       },
       "clearE2eeSearchIndex": {
         "title": "Suddat gávdnanindeksa",
@@ -152,8 +172,12 @@
     },
     "sections": {
       "uiPreview": "Web-geavaheaddjilakta-ovdačájáhus",
-      "localSearch": "Krypterejuvvon teavsttaid gávdnan"
-    }
+      "performance": "Doaibmanávccat",
+      "localSearch": "Krypterejuvvon teavsttaid gávdnan",
+      "experimental": "Geahččalusat"
+    },
+    "performanceDescription": "Dát ásahusat rievdadit got Rocket.Chat sárgu iežas lásiid, ja man ollu CPU-, GPU- ja bateriijafámu dat geavaha.",
+    "overriddenByAdministrator": "Du hálddašeaddji stivre dán ásahusa."
   },
   "serverInfo": {
     "title": "Serverinformation",
@@ -228,10 +252,20 @@
     },
     "clearCache": {
       "removeSearchData": "Jaddat krypterejuvvon teavsttaid gávdnama ja sihko dan indeavssa"
+    },
+    "about": {
+      "updateChannel": {
+        "pullRequest": "Pull request #{{pr}}"
+      }
     }
   },
   "tabBar": {
-    "uiPreview": "Geavaheaddjilakta-ovdačájáhus: {{- label}}"
+    "uiPreview": "Geavaheaddjilakta-ovdačájáhus: {{- label}}",
+    "zoom": {
+      "label": "Sturrodat: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Máhcat"
+    }
   },
   "loadingError": {
     "cause": {

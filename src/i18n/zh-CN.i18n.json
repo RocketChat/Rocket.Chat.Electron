@@ -28,7 +28,10 @@
       "checkUpdates": "检查更新",
       "checkUpdatesOnStart": "启动时检查更新",
       "noUpdatesAvailable": "目前沒有可用的更新",
-      "copyright": "版权 {{copyright}}"
+      "copyright": "版权 {{copyright}}",
+      "updateChannel": {
+        "pullRequest": "拉取请求 #{{pr}}"
+      }
     },
     "addServer": {
       "title": "新增服务器",
@@ -154,7 +157,8 @@
       "remove": "从列表中删除",
       "resume": "暂停",
       "retry": "重试",
-      "showInFolder": "在文件夹中显示"
+      "showInFolder": "在文件夹中显示",
+      "retryFailed": "请打开原始消息并重新下载文件。"
     },
     "showingResults": "显示{{count}}个中的第{{first}} - {{last}}个",
     "empty": {
@@ -192,7 +196,8 @@
       },
       "transparentWindow": {
         "title": "透明窗口效果",
-        "description": "启用窗口的原生模糊/透明效果。需要重启才能应用。"
+        "description": "显示 macOS 的活力（vibrancy）材质，使桌面透过应用窗口显示出来。即使应用处于空闲状态，此效果也会消耗更多 GPU 电量。",
+        "hint": "更改此设置后，Rocket.Chat 会询问是否重新启动。"
       },
       "themeAppearance": {
         "title": "主题",
@@ -209,6 +214,20 @@
       "menuBarUnreadCount": {
         "title": "菜单栏中的未读数",
         "description": "在菜单栏图标旁显示未读提及的数量。"
+      },
+      "pullRequestUpdates": {
+        "title": "从拉取请求更新",
+        "description": "将此应用更新到某个 Desktop 拉取请求的构建，并在拉取请求和正式版本之间切换，无需手动安装。切换可能会安装较旧的版本，而较旧的版本可能无法读取较新版本的数据。仅用于测试拉取请求。",
+        "unavailable": "不可用：此应用无法自行更新，或其更新由管理员管理。",
+        "placeholder": "拉取请求编号，例如 3700",
+        "add": "添加",
+        "reading": "正在读取拉取请求…",
+        "noBuild": "此平台尚无构建。",
+        "build": "构建 {{- version}}",
+        "buildAt": "构建 {{- version}}，构建于 {{- date}}",
+        "switch": "切换到此构建",
+        "current": "当前更新通道",
+        "remove": "从列表中移除"
       },
       "clearE2eeSearchIndex": {
         "title": "清除搜索索引",
@@ -267,6 +286,11 @@
           "merged": "已合并",
           "closed": "已关闭"
         }
+      },
+      "hardwareAcceleration": {
+        "title": "硬件加速",
+        "description": "使用图形处理器 (GPU) 绘制应用。滚动和动画更流畅，CPU 负担更小。如果出现显示异常、空白窗口或崩溃，请关闭此选项。",
+        "hint": "更改此设置后 Rocket.Chat 会重新启动。"
       },
       "e2eeSearchSettings": {
         "title": "加密消息搜索",
@@ -327,15 +351,20 @@
     },
     "sections": {
       "uiPreview": "Web 界面预览",
-      "localSearch": "加密消息搜索"
-    }
+      "performance": "性能",
+      "localSearch": "加密消息搜索",
+      "experimental": "实验性功能"
+    },
+    "performanceDescription": "这些设置会改变 Rocket.Chat 绘制窗口的方式，以及它使用的 CPU、GPU 和电池电量。",
+    "overriddenByAdministrator": "此设置由你的管理员控制。"
   },
   "error": {
     "authNeeded": "需要验证，请重新验证 <strong>{{- auth}}</strong>",
     "connectTimeout": "连接超时",
     "differentCertificate": "证书与之前的不同。\n\n {{- detail}}",
     "noValidServerFound": "在这个网址找不到有效的服务器",
-    "offline": "请检查您的网络连接！"
+    "offline": "请检查您的网络连接！",
+    "addServerDisabled": "管理员已关闭添加工作区的功能。"
   },
   "landing": {
     "invalidUrl": "无效的网址",
@@ -475,7 +504,12 @@
       "failed": "失败",
       "dismiss": "关闭"
     },
-    "uiPreview": "界面预览：{{- label}}"
+    "uiPreview": "界面预览：{{- label}}",
+    "zoom": {
+      "label": "缩放：{{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "重置"
+    }
   },
   "touchBar": {
     "formatting": "格式化",

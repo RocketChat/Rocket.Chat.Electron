@@ -33,7 +33,8 @@
         "label": "Kanał aktualizacji",
         "latest": "Stabilny",
         "beta": "Beta",
-        "alpha": "Alfa (Eksperymentalny)"
+        "alpha": "Alfa (Eksperymentalny)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -143,6 +144,9 @@
     "noResults": {
       "title": "Brak pasujących pobrań",
       "subtitle": "Spróbuj dostosować filtry lub wyszukiwanie."
+    },
+    "item": {
+      "retryFailed": "Otwórz oryginalną wiadomość i pobierz plik ponownie."
     }
   },
   "settings": {
@@ -208,7 +212,8 @@
       },
       "transparentWindow": {
         "title": "Efekt przezroczystego okna",
-        "description": "Włącz natywny efekt wibracji/przezroczystości dla okna. Wymaga ponownego uruchomienia, aby zastosować."
+        "description": "Wyświetla materiał vibrancy systemu macOS, dzięki czemu pulpit jest widoczny przez okno aplikacji. Ten efekt zużywa więcej mocy GPU, także gdy aplikacja jest bezczynna.",
+        "hint": "Rocket.Chat poprosi o ponowne uruchomienie po zmianie tego ustawienia."
       },
       "themeAppearance": {
         "title": "Motyw",
@@ -216,6 +221,20 @@
         "auto": "Zgodnie z systemem",
         "light": "Jasny",
         "dark": "Ciemny"
+      },
+      "pullRequestUpdates": {
+        "title": "Aktualizacje z pull requestów",
+        "description": "Aktualizuje tę aplikację do kompilacji pull requesta aplikacji Desktop i pozwala przełączać się między pull requestami a wydaniami bez ręcznej instalacji. Przełączenie może zainstalować starszą wersję, a starsza wersja może nie odczytać danych nowszej. Używaj tego tylko do testowania pull requestów.",
+        "unavailable": "Niedostępne: ta aplikacja nie może sama się aktualizować lub jej aktualizacjami zarządza administrator.",
+        "placeholder": "Numer pull requesta, na przykład 3700",
+        "add": "Dodaj",
+        "reading": "Odczytywanie pull requesta…",
+        "noBuild": "Brak jeszcze kompilacji dla tej platformy.",
+        "build": "Kompilacja {{- version}}",
+        "buildAt": "Kompilacja {{- version}}, zbudowano {{- date}}",
+        "switch": "Przełącz na tę kompilację",
+        "current": "Bieżący kanał aktualizacji",
+        "remove": "Usuń z listy"
       },
       "uiPreview": {
         "title": "Wczytaj kompilację interfejsu webowego",
@@ -244,6 +263,11 @@
           "merged": "Scalony",
           "closed": "Zamknięty"
         }
+      },
+      "hardwareAcceleration": {
+        "title": "Akceleracja sprzętowa",
+        "description": "Używa procesora graficznego (GPU) do rysowania aplikacji. Przewijanie i animacje są płynniejsze, a procesor jest mniej obciążony. Wyłącz tę opcję, jeśli widzisz błędy wyświetlania, puste okna lub awarie.",
+        "hint": "Rocket.Chat uruchomi się ponownie po zmianie tego ustawienia."
       },
       "e2eeSearchSettings": {
         "title": "Wyszukiwanie zaszyfrowanych wiadomości",
@@ -304,15 +328,20 @@
     },
     "sections": {
       "uiPreview": "Podgląd interfejsu webowego",
-      "localSearch": "Wyszukiwanie zaszyfrowanych wiadomości"
-    }
+      "performance": "Wydajność",
+      "localSearch": "Wyszukiwanie zaszyfrowanych wiadomości",
+      "experimental": "Eksperymentalne"
+    },
+    "performanceDescription": "Te ustawienia określają, jak Rocket.Chat rysuje swoje okna oraz ile mocy procesora, GPU i baterii zużywa.",
+    "overriddenByAdministrator": "Tym ustawieniem zarządza administrator."
   },
   "error": {
     "authNeeded": "Wymagane uwierzytelnienie, spróbuj <strong>{{- auth}}</strong>",
     "connectTimeout": "Przekroczony czas oczekiwania podczas próby połączenia",
     "differentCertificate": "Certyfikat jest inny od poprzedniego.\n\n {{- detail}}",
     "noValidServerFound": "Nie znaleziono prawidłowego serwera pod podanym URL",
-    "offline": "Sprawdź połączenie z Internetem!"
+    "offline": "Sprawdź połączenie z Internetem!",
+    "addServerDisabled": "Administrator wyłączył możliwość dodawania obszarów roboczych."
   },
   "landing": {
     "invalidUrl": "Nieprawidłowy url",
@@ -457,7 +486,12 @@
       "failed": "Nie udało się",
       "dismiss": "Zamknij"
     },
-    "uiPreview": "Podgląd interfejsu: {{- label}}"
+    "uiPreview": "Podgląd interfejsu: {{- label}}",
+    "zoom": {
+      "label": "Powiększenie: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Resetuj"
+    }
   },
   "touchBar": {
     "formatting": "Formatowanie",

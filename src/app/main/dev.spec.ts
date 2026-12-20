@@ -54,7 +54,10 @@ describe('app/main/dev', () => {
       setUserDataDirectory();
 
       const expected = path.join(appData, `${app.name} (development)`);
-      expect(mkdirSync).toHaveBeenCalledWith(expected, { recursive: true });
+      expect(mkdirSync).toHaveBeenCalledWith(expected, {
+        recursive: true,
+        mode: 0o700,
+      });
       expect(app.setPath).toHaveBeenCalledWith('userData', expected);
     });
 

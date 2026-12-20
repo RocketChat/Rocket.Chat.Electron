@@ -15,7 +15,8 @@
       },
       "transparentWindow": {
         "title": "Gjennomsiktig vinduseffekt",
-        "description": "Aktiver innfødd vibrasjon/gjennomsiktighetseffekt for vinduet. Krever omstart for å bruke."
+        "description": "Viser vibrancy-materialet i macOS, slik at skrivebordet syner gjennom appvindauget. Effekten brukar meir GPU-kraft, òg når appen er inaktiv.",
+        "hint": "Rocket.Chat ber om omstart når du endrar denne innstillinga."
       },
       "themeAppearance": {
         "title": "Tema",
@@ -32,6 +33,20 @@
       "menuBarUnreadCount": {
         "title": "Tal på ulesne i menylinja",
         "description": "Vis talet på ulesne omtalar ved sida av ikonet i menylinja."
+      },
+      "pullRequestUpdates": {
+        "title": "Oppdateringar frå pull requestar",
+        "description": "Oppdater denne appen til builden frå ein pull request for Desktop, og byt mellom pull requestar og utgåver utan å installere for hand. Eit byte kan installere ein eldre versjon, og ein eldre versjon klarer kanskje ikkje å lese dataa til ein nyare. Bruk dette berre til å teste pull requestar.",
+        "unavailable": "Ikkje tilgjengeleg: denne appen kan ikkje oppdatere seg sjølv, eller ein administrator styrer oppdateringane hennar.",
+        "placeholder": "Nummer på pull request, til dømes 3700",
+        "add": "Legg til",
+        "reading": "Les pull requesten…",
+        "noBuild": "Ingen build for denne plattforma enno.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, bygd {{- date}}",
+        "switch": "Byt til denne builden",
+        "current": "Gjeldande oppdateringskanal",
+        "remove": "Fjern frå lista"
       },
       "clearE2eeSearchIndex": {
         "title": "Tøm søkeindeks",
@@ -92,6 +107,11 @@
           "closed": "Lukka"
         }
       },
+      "hardwareAcceleration": {
+        "title": "Maskinvareakselerasjon",
+        "description": "Brukar grafikkprosessoren (GPU) til å teikne appen. Rulling og animasjonar vert jamnare, og prosessoren får mindre arbeid. Slå ho av viss du ser grafikkfeil, tomme vindauge eller krasj.",
+        "hint": "Rocket.Chat startar på nytt når du endrar denne innstillinga."
+      },
       "e2eeSearchSettings": {
         "title": "Søk i krypterte meldingar",
         "noServers": "Legg til eit arbeidsområde for å setje opp søk i krypterte meldingar.",
@@ -151,8 +171,12 @@
     },
     "sections": {
       "uiPreview": "Førehandsvising av nettgrensesnitt",
-      "localSearch": "Søk i krypterte meldingar"
-    }
+      "performance": "Yting",
+      "localSearch": "Søk i krypterte meldingar",
+      "experimental": "Eksperimentelt"
+    },
+    "performanceDescription": "Desse innstillingane endrar korleis Rocket.Chat teiknar vindauga sine, og kor mykje prosessor-, GPU- og batterikraft appen brukar.",
+    "overriddenByAdministrator": "Denne innstillinga vert styrt av administratoren din."
   },
   "serverInfo": {
     "title": "Serverinformasjon",
@@ -226,10 +250,20 @@
     },
     "clearCache": {
       "removeSearchData": "Slå av søk i krypterte meldingar og slett indeksen"
+    },
+    "about": {
+      "updateChannel": {
+        "pullRequest": "Pull request #{{pr}}"
+      }
     }
   },
   "tabBar": {
-    "uiPreview": "Førehandsvising av grensesnitt: {{- label}}"
+    "uiPreview": "Førehandsvising av grensesnitt: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Nullstill"
+    }
   },
   "loadingError": {
     "cause": {

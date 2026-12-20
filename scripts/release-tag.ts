@@ -4,6 +4,7 @@ import { parse, SemVer } from 'semver';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
+import { checkBundleVersion } from './bundleVersion.lib';
 import {
   checkI18nCoverage,
   formatCoverageReport,
@@ -40,8 +41,10 @@ const printHelp = (): void => {
     -y, --yes                Skip the confirmation prompt (also honored
                               automatically when CI=true).
     --force                  Allow tagging a version that is not greater
-                              than the latest release in its channel
-                              (prints a warning instead of exiting).
+                              than the latest release in its channel, or
+                              a mac.bundleVersion that is not greater than
+                              the largest shipped one (prints a warning
+                              instead of exiting).
     --allow-unverified-ref    Allow tagging when HEAD is not an ancestor of
                               any allowed remote ref for the version's
                               channel (prints a warning instead of exiting).
@@ -322,6 +325,19 @@ const main = async (): Promise<void> => {
     console.log(`  Latest ${channel}: ${result.latestInChannel.version}`);
   } else {
     console.log(`  First ${channel} release`);
+  }
+
+  // 6b. Check that mac.bundleVersion at HEAD is above every shipped value
+  const bundle = checkBundleVersion({ force: flags.force });
+
+  if (!bundle.ok) {
+    console.error(`\n  Error: ${bundle.error}\n`);
+    process.exit(1);
+  }
+
+  if (bundle.warning) {
+    console.warn(`\n  WARNING: ${bundle.warning}`);
+    console.warn(`  Proceeding anyway because --force was passed.\n`);
   }
 
   // 7. Show confirmation

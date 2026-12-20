@@ -67,5 +67,9 @@ Never add an `@ewsjs/xhr` patch to `patches/`. That causes CI conflicts.
     stopped in October 2026, when one month needed more than ten builds.
   - The new value must be higher than the value on `dev`, on `master` and on
     every `release/X.Y.x` branch. Apple compares the values as integers.
+  - `yarn release:tag` enforces this rule. It reads the committed value at
+    HEAD. It refuses a value that is not higher than the largest value at the
+    latest tag of each channel. Commit the bump before you run the script.
+    `--force` overrides the check.
   - Before you increment it, read the current value and the date of its last
     bump (`git log -p --follow -- electron-builder.json`). Do not guess.

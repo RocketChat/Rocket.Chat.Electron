@@ -13,6 +13,7 @@ jest.mock('fs', () => ({
   statSync: jest.fn(() => ({
     isDirectory: () => true, // Default to being directories
   })),
+  chmodSync: jest.fn(),
 }));
 
 // Mock os module for cross-platform compatibility
@@ -40,6 +41,7 @@ jest.mock('electron-store', () => {
     clear: jest.fn(),
     size: 0,
     store: {},
+    path: '/tmp/download-preferences.json',
   };
 
   return jest.fn(() => sharedMockStore);
@@ -129,6 +131,34 @@ describe('Download Folder Persistence', () => {
     }) as any;
 
   describe('Store Configuration', () => {
+    (process.platform === 'win32' ? it.skip : it)(
+      'keeps the preferences file owner-only and tightens an existing one',
+      () => {
+        let ElectronStore: jest.Mock;
+        let chmodSync: jest.Mock;
+        // Load the module again, because the beforeEach above clears the call history.
+        jest.isolateModules(() => {
+          // eslint-disable-next-line @typescript-eslint/no-var-requires
+          ElectronStore = require('electron-store');
+          // eslint-disable-next-line @typescript-eslint/no-var-requires
+          chmodSync = require('fs').chmodSync;
+          // eslint-disable-next-line @typescript-eslint/no-var-requires
+          require('./setup');
+        });
+
+        expect(ElectronStore!).toHaveBeenCalledWith(
+          expect.objectContaining({
+            name: 'download-preferences',
+            configFileMode: 0o600,
+          })
+        );
+        expect(chmodSync!).toHaveBeenCalledWith(
+          '/tmp/download-preferences.json',
+          0o600
+        );
+      }
+    );
+
     it('should use the mocked store for download persistence', () => {
       setupElectronDlWithTracking();
 

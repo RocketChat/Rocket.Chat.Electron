@@ -357,19 +357,13 @@ export const setupDownloads = (): void => {
       return { download, webContentsId };
     });
 
-    const sourceWebContents =
-      webContentsId === undefined
-        ? undefined
-        : webContents.fromId(webContentsId);
-    if (!download || !sourceWebContents) {
+    if (download?.state !== 'cancelled' && download?.state !== 'interrupted') {
       return;
     }
 
-    const downloadStartTimestamp = new URL(download.url).searchParams.get(
-      'X-Amz-Date'
-    );
-    const expiresIn =
-      new URL(download.url).searchParams.get('X-Amz-Expires') ?? 120;
+    const { searchParams } = new URL(download.url);
+    const downloadStartTimestamp = searchParams.get('X-Amz-Date');
+    const expiresIn = searchParams.get('X-Amz-Expires') ?? 120;
     const parsedStartTime = {
       year: downloadStartTimestamp?.substring(0, 4),
       month: downloadStartTimestamp?.substring(4, 6),
@@ -406,12 +400,20 @@ export const setupDownloads = (): void => {
       return;
     }
 
+    const sourceWebContents =
+      webContentsId === undefined
+        ? undefined
+        : webContents.fromId(webContentsId);
+    if (!sourceWebContents || sourceWebContents.isDestroyed?.()) {
+      return 'unavailable';
+    }
+
     dispatch({
       type: DOWNLOAD_REMOVED,
       payload: itemId,
     });
 
-    sourceWebContents.downloadURL(download.url);
+    return sourceWebContents.downloadURL(download.url);
   });
 
   handle('downloads/clear-all' as any, async () => {

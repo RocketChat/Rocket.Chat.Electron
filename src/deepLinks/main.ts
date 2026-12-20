@@ -14,6 +14,7 @@ import { parseTelephonyLink } from '../telephony/links';
 import {
   askForServerAddition,
   warnAboutInvalidServerUrl,
+  warnAboutServerAdditionDisabled,
   warnAboutUnreachableServer,
 } from '../ui/main/dialogs';
 import { getRootWindow } from '../ui/main/rootWindow';
@@ -28,6 +29,7 @@ import {
   parseUiPreviewFlag,
   requestUiPreviewWithDialog,
 } from '../ui/main/serverView/uiPreview';
+import { selectIsAddNewServersEnabled } from '../ui/selectors';
 import { DEEP_LINKS_SERVER_FOCUSED, DEEP_LINKS_SERVER_ADDED } from './actions';
 
 export type { TelephonyLink } from '../telephony/common';
@@ -139,6 +141,11 @@ const performOnServer = async (
     return;
   }
 
+  if (select(selectIsAddNewServersEnabled) === false) {
+    await warnAboutServerAdditionDisabled();
+    return;
+  }
+
   const permitted = await askForServerAddition(serverUrl);
 
   if (!permitted) {
@@ -229,7 +236,7 @@ const performSamlAuthentication = async ({
   });
 };
 
-// https://developer.rocket.chat/rocket.chat/deeplink#channel-group-dm
+// https://docs.rocket.chat/docs/deep-linking#room-links
 const performOpenRoom = async ({
   host,
   path,

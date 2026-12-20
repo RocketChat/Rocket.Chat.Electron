@@ -1,7 +1,7 @@
 // This module contains all the urls used in the app
 
 export const rocketchat = {
-  site: 'https://rocket.chat',
+  site: 'https://rocketchat.com',
   subdomain: <T extends string>(subdomain: T) =>
     `https://${subdomain}.rocket.chat` as const,
 } as const;

@@ -27,7 +27,10 @@
       "checkUpdates": "Güncellemeleri kontrol et",
       "checkUpdatesOnStart": "Başlangıçta güncellemeleri kontrol et",
       "noUpdatesAvailable": "Kullanıclabilir güncelleme yok.",
-      "copyright": "Telif hakkı {{copyright}}"
+      "copyright": "Telif hakkı {{copyright}}",
+      "updateChannel": {
+        "pullRequest": "Pull request #{{pr}}"
+      }
     },
     "addServer": {
       "title": "Sunucu ekle",
@@ -131,6 +134,9 @@
     "noResults": {
       "title": "Eşleşen indirme yok",
       "subtitle": "Filtrelerinizi veya aramanızı ayarlamayı deneyin."
+    },
+    "item": {
+      "retryFailed": "Özgün mesajı açıp dosyayı yeniden indirin."
     }
   },
   "settings": {
@@ -194,7 +200,8 @@
       },
       "transparentWindow": {
         "title": "Şeffaf pencere efekti",
-        "description": "Pencere için yerel titreşim/şeffaflık efektini etkinleştir. Uygulamak için yeniden başlatma gerektirir."
+        "description": "macOS vibrancy malzemesini göstererek masaüstünün uygulama penceresinden görünmesini sağlar. Bu efekt, uygulama boştayken bile daha fazla GPU gücü kullanır.",
+        "hint": "Bu ayarı değiştirdiğinizde Rocket.Chat yeniden başlatmayı sorar."
       },
       "themeAppearance": {
         "title": "Tema",
@@ -202,6 +209,20 @@
         "auto": "Sistemi takip et",
         "light": "Açık",
         "dark": "Koyu"
+      },
+      "pullRequestUpdates": {
+        "title": "Pull request'lerden güncellemeler",
+        "description": "Bu uygulamayı bir Desktop pull request'inin derlemesine güncelleyin ve elle kurulum yapmadan pull request'ler ile sürümler arasında geçiş yapın. Bir geçiş daha eski bir sürümü kurabilir ve daha eski bir sürüm daha yeni bir sürümün verilerini okuyamayabilir. Yalnızca pull request'leri test etmek için kullanın.",
+        "unavailable": "Kullanılamıyor: bu uygulama kendini güncelleyemiyor veya güncellemelerini bir yönetici yönetiyor.",
+        "placeholder": "Pull request numarası, örneğin 3700",
+        "add": "Ekle",
+        "reading": "Pull request okunuyor…",
+        "noBuild": "Bu platform için henüz derleme yok.",
+        "build": "Derleme {{- version}}",
+        "buildAt": "Derleme {{- version}}, derlenme: {{- date}}",
+        "switch": "Bu derlemeye geç",
+        "current": "Geçerli güncelleme kanalı",
+        "remove": "Listeden kaldır"
       },
       "uiPreview": {
         "title": "Bir web arayüzü derlemesi yükle",
@@ -230,6 +251,11 @@
           "merged": "Birleştirildi",
           "closed": "Kapalı"
         }
+      },
+      "hardwareAcceleration": {
+        "title": "Donanım hızlandırma",
+        "description": "Uygulamayı çizmek için grafik işlemcisini (GPU) kullanır. Kaydırma ve animasyonlar daha akıcı olur, CPU daha az çalışır. Görüntü hataları, boş pencereler veya çökmeler görürseniz kapatın.",
+        "hint": "Bu ayarı değiştirdiğinizde Rocket.Chat yeniden başlar."
       },
       "e2eeSearchSettings": {
         "title": "Şifreli mesaj arama",
@@ -290,15 +316,20 @@
     },
     "sections": {
       "uiPreview": "Web arayüzü önizlemesi",
-      "localSearch": "Şifreli mesaj arama"
-    }
+      "performance": "Performans",
+      "localSearch": "Şifreli mesaj arama",
+      "experimental": "Deneysel"
+    },
+    "performanceDescription": "Bu ayarlar, Rocket.Chat'in pencerelerini nasıl çizdiğini ve ne kadar CPU, GPU ve pil gücü kullandığını değiştirir.",
+    "overriddenByAdministrator": "Bu ayar yöneticiniz tarafından yönetilir."
   },
   "error": {
     "authNeeded": "Yetkilendirme gerekli, deneyin <strong>{{- auth}}</strong>",
     "connectTimeout": "Bağlanmaya çalışırken zaman aşımı oluştu",
     "differentCertificate": "Sertifika bir önceki sürümden farklı.\n\n {{- detail}}",
     "noValidServerFound": "Bağlantınızda geçerli bir sunucu bulunamadı",
-    "offline": "İnternet bağlantınızı kontrol edin!"
+    "offline": "İnternet bağlantınızı kontrol edin!",
+    "addServerDisabled": "Yöneticiniz çalışma alanı eklemeyi kapattı."
   },
   "landing": {
     "invalidUrl": "Geçersiz bağlantı",
@@ -437,7 +468,12 @@
       "failed": "Başarısız",
       "dismiss": "Kapat"
     },
-    "uiPreview": "Arayüz önizlemesi: {{- label}}"
+    "uiPreview": "Arayüz önizlemesi: {{- label}}",
+    "zoom": {
+      "label": "Yakınlaştırma: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Sıfırla"
+    }
   },
   "touchBar": {
     "formatting": "Bçimlendiriliyor",

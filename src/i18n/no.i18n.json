@@ -35,7 +35,8 @@
         "label": "Oppdater kanal",
         "latest": "Stabil",
         "beta": "Beta",
-        "alpha": "Alfa (eksperimentell)"
+        "alpha": "Alfa (eksperimentell)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -157,7 +158,7 @@
     "outlookCalendar": {
       "title": "Outlook-kalender",
       "encryptionUnavailableTitle": "Kryptering utilgjengelig",
-      "encryptionUnavailable": "Operativsystemet ditt støtter ikke kryptering.\nPåloggingsinformasjonen din vil bli lagret i ren tekst.",
+      "encryptionUnavailable": "Operativsystemet ditt støtter ikke kryptering.\nPåloggingsinformasjonen din blir bare lagret til du avslutter appen.",
       "field_required": "Dette feltet er obligatorisk",
       "remember_credentials": "Husk påloggingsinformasjonen min",
       "cancel": " Kansellere",
@@ -229,7 +230,8 @@
       "remove": "Fjern fra listen",
       "resume": "Gjenoppta",
       "retry": "Prøv på nytt",
-      "showInFolder": "Vis i mappe"
+      "showInFolder": "Vis i mappe",
+      "retryFailed": "Åpne den opprinnelige meldingen og last ned filen på nytt."
     },
     "showingResults": "Viser resultater {{first}} - {{last}} av {{count}}",
     "empty": {
@@ -258,8 +260,10 @@
     "developer": "Utvikler",
     "sections": {
       "logging": "Logging",
+      "experimental": "Eksperimentelt",
       "uiPreview": "Forhåndsvisning av nettgrensesnitt",
-      "localSearch": "Søk i krypterte meldinger"
+      "localSearch": "Søk i krypterte meldinger",
+      "performance": "Ytelse"
     },
     "options": {
       "report": {
@@ -280,7 +284,8 @@
       },
       "hardwareAcceleration": {
         "title": "Maskinvareakselerasjon",
-        "description": "Muliggjør maskinvareakselerasjon når tilgjengelig. Applikasjonen vil lastes inn på nytt ved endring."
+        "description": "Bruker grafikkprosessoren (GPU) til å tegne appen. Rulling og animasjoner blir jevnere, og prosessoren får mindre arbeid. Slå den av hvis du ser grafikkfeil, tomme vinduer eller krasj.",
+        "hint": "Rocket.Chat starter på nytt når du endrer denne innstillingen."
       },
       "resetWindowBounds": {
         "title": "Tilbakestill vindusstørrelser og -posisjoner",
@@ -379,7 +384,8 @@
       },
       "transparentWindow": {
         "title": "Gjennomsiktig vinduseffekt",
-        "description": "Aktiver innfødt vibrans/gjennomsiktighetseffekt for vinduet. Krever omstart for å brukes."
+        "description": "Viser vibrancy-materialet i macOS, slik at skrivebordet synes gjennom appvinduet. Effekten bruker mer GPU-kraft, også når appen er inaktiv.",
+        "hint": "Rocket.Chat ber om omstart når du endrer denne innstillingen."
       },
       "themeAppearance": {
         "title": "Tema",
@@ -398,6 +404,20 @@
       },
       "detailedEventsLogging": {
         "title": "Detaljert hendelseslogging"
+      },
+      "pullRequestUpdates": {
+        "title": "Oppdateringer fra pull requester",
+        "description": "Oppdater denne appen til builden fra en pull request for Desktop, og bytt mellom pull requester og utgivelser uten å installere for hånd. Et bytte kan installere en eldre versjon, og en eldre versjon klarer kanskje ikke å lese dataene til en nyere. Bruk dette bare til å teste pull requester.",
+        "unavailable": "Ikke tilgjengelig: denne appen kan ikke oppdatere seg selv, eller en administrator styrer oppdateringene dens.",
+        "placeholder": "Nummer på pull request, for eksempel 3700",
+        "add": "Legg til",
+        "reading": "Leser pull requesten…",
+        "noBuild": "Ingen build for denne plattformen ennå.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, bygget {{- date}}",
+        "switch": "Bytt til denne builden",
+        "current": "Gjeldende oppdateringskanal",
+        "remove": "Fjern fra listen"
       },
       "uiPreview": {
         "title": "Last inn en build av nettgrensesnittet",
@@ -483,14 +503,17 @@
           }
         }
       }
-    }
+    },
+    "performanceDescription": "Disse innstillingene endrer hvordan Rocket.Chat tegner vinduene sine, og hvor mye prosessor-, GPU- og batterikraft appen bruker.",
+    "overriddenByAdministrator": "Denne innstillingen styres av administratoren din."
   },
   "error": {
     "authNeeded": "Godkjenning kreves, prøv <strong>{{- auth}}</strong>",
     "connectTimeout": "Tidsavbrudd prøver å koble til",
     "differentCertificate": "Sertifikatet er forskjellig fra det forrige.\n\n {{- detail}}",
     "noValidServerFound": "Ingen gyldig server funnet på URL-en",
-    "offline": "Sjekk Internett-tilkoblingen din!"
+    "offline": "Sjekk Internett-tilkoblingen din!",
+    "addServerDisabled": "Administratoren din har slått av muligheten til å legge til arbeidsområder."
   },
   "landing": {
     "invalidUrl": "Ugyldig URL",
@@ -671,7 +694,12 @@
       "failed": "Mislyktes",
       "dismiss": "Lukk"
     },
-    "uiPreview": "Forhåndsvisning av grensesnitt: {{- label}}"
+    "uiPreview": "Forhåndsvisning av grensesnitt: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Tilbakestill"
+    }
   },
   "touchBar": {
     "formatting": "Formatering",

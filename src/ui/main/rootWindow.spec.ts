@@ -643,7 +643,7 @@ describe('showRootWindow', () => {
         })
     );
     mockWindow = {
-      webContents: { on: jest.fn() },
+      webContents: { on: jest.fn(), once: jest.fn() },
       loadFile: jest.fn(),
       once: jest.fn((event: string, listener: () => void) => {
         if (event === 'ready-to-show') emitReadyToShow = listener;

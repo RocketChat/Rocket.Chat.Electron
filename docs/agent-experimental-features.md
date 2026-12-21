@@ -429,7 +429,8 @@ commit, the checks that prove it, and the known limits.
   no condition, and is absent with the switch off.
   `src/agent/main/manager.main.spec.ts` ("workspace actions"): approving the
   card adds the watch for this conversation; a denied card or the switch off
-  adds none. `src/agent/main/index.main.spec.ts` ("watches"): with fake
+  adds none, and a ninth active watch on a workspace is refused.
+  `src/agent/main/index.main.spec.ts` ("watches"): with fake
   timers, a matching message starts one unattended turn in the watch's
   conversation, once; a message without the keyword, a paused watch and the
   switch off start none; a conversation that still answers gets the same
@@ -441,8 +442,11 @@ commit, the checks that prove it, and the known limits.
   - A wake reads at most the 10 newest matching messages of that minute.
   - The user's own messages wake a watch only in their DM with themselves.
   - Its agent only reads. What it proposes waits on a card for the user.
+  - A workspace has at most 8 active watches, because each one reads its
+    room once a minute and a workspace allows 10 such reads a minute by
+    default. The card of a ninth watch fails and says so.
   - A watch cannot be edited; delete it and ask the agent again. Deleting the
-    conversation stops its watches from waking.
+    conversation deletes its watches.
 
 ## Keep the computer awake
 

@@ -332,6 +332,8 @@ const CLICK_TURNS_KEY = 'openTurnsForClick';
 const QUIT_AT_KEY = 'quitAt';
 // A scheduled message later than this is no longer sent on its own; the app checks each minute.
 const MAX_SEND_DELAY_MS = 2 * 60_000;
+// The active watches of one workspace, with room under its default limit of 10 reads a minute.
+const MAX_WATCHES = 8;
 
 type CutTurn = {
   id: string;
@@ -898,6 +900,15 @@ export const createAgentManager = ({
     const watch = watchOf(args);
     if (!addWatch || !isWatching() || !watch) {
       throw new Error('Watches are off.');
+    }
+    const active = (getSettings().watchList ?? []).filter(
+      (other) =>
+        !other.paused && other.workspaceUrl === credentials.workspaceUrl
+    );
+    if (active.length >= MAX_WATCHES) {
+      throw new Error(
+        `This workspace already has ${MAX_WATCHES} watches; remove or pause one in Settings > Agent.`
+      );
     }
     // Only a room of the user's can be read.
     const room = await subscriptionOf(credentials, watch.roomId, fetch);

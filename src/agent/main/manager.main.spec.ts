@@ -2307,6 +2307,41 @@ describe('createAgentManager', () => {
       expect(shown()).toMatchObject({ status: 'done' });
     });
 
+    it('refuses a ninth active watch on one workspace, under its default limit of reads a minute', async () => {
+      const addWatch = jest.fn();
+      const watch = (id: string, more: object = {}) => ({
+        id,
+        workspaceUrl: WORKSPACE,
+        conversationId: 'c0',
+        roomId: 'R0',
+        roomName: 'general',
+        since: 0,
+        ...more,
+      });
+      const { manager, conversationId, shown } = ask(
+        action('watch_room', { roomId: 'R1', keyword: 'release' }),
+        {
+          addWatch,
+          settings: {
+            ...DEFAULT_AGENT_SETTINGS,
+            watchList: [
+              ...Array.from({ length: 8 }, (_, i) => watch(`w${i}`)),
+              watch('paused', { paused: true }),
+              watch('other', { workspaceUrl: 'https://other.example.com' }),
+            ],
+          },
+        }
+      );
+
+      await manager.approveAction(conversationId, 'A1');
+
+      expect(addWatch).not.toHaveBeenCalled();
+      expect(shown()).toMatchObject({
+        status: 'failed',
+        error: expect.stringContaining('already has 8 watches'),
+      });
+    });
+
     it("marks the user's DM with themselves, where their own messages count", async () => {
       const addWatch = jest.fn();
       const { manager, conversationId } = ask(

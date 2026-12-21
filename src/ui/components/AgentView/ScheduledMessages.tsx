@@ -102,9 +102,11 @@ export const ScheduledMessages = ({
                     }}
                   />
                 )}
+                {/* Beside the open picker, the cross reads as "close the picker". It keeps its space, so a second click on the clock does not hit it. */}
                 <IconButton
                   size='small'
                   icon='cross'
+                  style={{ visibility: isChanging ? 'hidden' : undefined }}
                   title={t('agent.scheduled.cancel')}
                   aria-label={t('agent.scheduled.cancel')}
                   onClick={() => onCancel(message)}

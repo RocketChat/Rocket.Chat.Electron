@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 
 import { ScheduledMessages } from './ScheduledMessages';
 import { scheduledTime } from './scheduledTime';
@@ -95,6 +95,32 @@ describe('ScheduledMessages', () => {
       [waiting, new Date('2999-01-02T10:00').getTime()],
     ]);
     expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('offers no cancel beside the open time picker, and offers it again after', () => {
+    const onCancel = jest.fn();
+    render(
+      <ScheduledMessages
+        messages={[message, { ...message, proposalId: 'P2', room: 'random' }]}
+        onSelect={jest.fn()}
+        onCancel={onCancel}
+        onChangeTime={jest.fn()}
+      />
+    );
+    const [first, second] = screen.getAllByRole('listitem');
+    const change = within(first).getByRole('button', {
+      name: 'agent.proposal.changeTime',
+    });
+    const cancelIn = (row: HTMLElement) =>
+      within(row).queryByRole('button', { name: 'agent.scheduled.cancel' });
+
+    fireEvent.click(change);
+    expect(cancelIn(first)).not.toBeInTheDocument();
+    expect(cancelIn(second)).toBeInTheDocument();
+
+    fireEvent.click(change);
+    fireEvent.click(cancelIn(first) as HTMLElement);
+    expect(onCancel.mock.calls).toEqual([[message]]);
   });
 
   it('shows nothing with no message', () => {

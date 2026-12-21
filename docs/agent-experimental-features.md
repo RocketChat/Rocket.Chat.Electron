@@ -780,7 +780,8 @@ matching message`.
   same picker with the current time. The message waits at the old time until
   the user clicks Save time. Don't change closes the picker without a save.
   While the picker is open in the list, the row shows "Scheduled for" before
-  the old time. The picker also offers "In an hour" and "Tomorrow at this
+  the old time, and the button that cancels the message is hidden until the
+  picker closes. The picker also offers "In an hour" and "Tomorrow at this
   time", and shows the chosen time as the card and the list write it.
 - **At the time**: the app sends the message once, as the user, the same way
   as a click on Send. It checks each minute, so the message goes out within a

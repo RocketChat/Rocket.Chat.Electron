@@ -188,7 +188,8 @@
         "video": "Videot",
         "audio": "Äänet",
         "text": "Tekstit",
-        "application": "Tiedostot"
+        "application": "Tiedostot",
+        "other": "Muut"
       },
       "statuses": {
         "paused": "Keskeytetty",

@@ -17,6 +17,7 @@ const DOWNLOADS_MIME_KEYS = [
   'audio',
   'text',
   'application',
+  'other',
 ] as const;
 
 const DOWNLOADS_MIME_LOCALES = [

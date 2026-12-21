@@ -214,7 +214,8 @@
         "video": "Videoer",
         "audio": "Lyd",
         "text": "Tekster",
-        "application": "Filer"
+        "application": "Filer",
+        "other": "Annet"
       },
       "statuses": {
         "paused": "Satt på pause",

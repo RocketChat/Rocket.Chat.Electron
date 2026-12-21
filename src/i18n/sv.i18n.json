@@ -207,7 +207,8 @@
         "video": "Videor",
         "audio": "Ljudfiler",
         "text": "Texter",
-        "application": "Filer"
+        "application": "Filer",
+        "other": "Övrigt"
       },
       "statuses": {
         "paused": "Pausad",

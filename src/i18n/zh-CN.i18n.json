@@ -141,7 +141,8 @@
         "video": "视频",
         "audio": "音频",
         "text": "文本",
-        "application": "文件"
+        "application": "文件",
+        "other": "其他"
       },
       "statuses": {
         "paused": "已暂停",

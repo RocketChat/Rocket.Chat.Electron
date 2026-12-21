@@ -200,7 +200,8 @@
         "video": "Videos",
         "audio": "Audios",
         "text": "Textos",
-        "application": "Archivos"
+        "application": "Archivos",
+        "other": "Otros"
       },
       "statuses": {
         "paused": "Pausada",

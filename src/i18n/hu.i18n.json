@@ -207,7 +207,8 @@
         "video": "Videók",
         "audio": "Hangok",
         "text": "Szövegek",
-        "application": "Fájlok"
+        "application": "Fájlok",
+        "other": "Egyéb"
       },
       "statuses": {
         "paused": "Szüneteltetve",

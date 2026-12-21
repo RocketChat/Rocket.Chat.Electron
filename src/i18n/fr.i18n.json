@@ -188,7 +188,8 @@
         "video": "Vidéos",
         "audio": "Audios",
         "text": "Textes",
-        "application": "Fichiers"
+        "application": "Fichiers",
+        "other": "Autres"
       },
       "statuses": {
         "paused": "Mis en pause",

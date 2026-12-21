@@ -182,7 +182,8 @@
         "video": "Видео",
         "audio": "Аудиозаписи",
         "text": "Тексты",
-        "application": "Файлы"
+        "application": "Файлы",
+        "other": "Другое"
       },
       "statuses": {
         "paused": "На паузе",

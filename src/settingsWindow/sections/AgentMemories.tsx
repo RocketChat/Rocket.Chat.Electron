@@ -1,62 +1,72 @@
 import { Box, IconButton } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
+import { AgentMemoryItem } from './AgentMemoryItem';
+import { AgentPastConversationsItem } from './AgentPastConversationsItem';
+
 const key = 'settings.options.agentMemories';
 
-/** What the agent keeps about the user from one conversation to the next, each with Delete. */
+type SavedText = { text: string; savedAt: number | undefined };
+
+/** What the agent keeps about the user from one conversation to the next, each with a way to stop it. */
 export const AgentMemories = ({
   aboutUser = '',
   savedAt,
-  onDeleteAboutUser,
+  pastConversations,
+  onChangeAboutUser,
+  onTurnOffPastConversations,
 }: {
   aboutUser: string | undefined;
   savedAt: number | undefined;
-  onDeleteAboutUser: () => void;
+  pastConversations: boolean;
+  onChangeAboutUser: (saved: SavedText) => void;
+  onTurnOffPastConversations: () => void;
 }) => {
   const { t, i18n } = useTranslation();
-
-  if (!aboutUser.trim()) {
-    return (
-      <Box fontScale='c1' color='hint' marginBlockStart={8}>
-        {t(`${key}.empty`)}
-      </Box>
-    );
-  }
+  const hasAboutUser = aboutUser.trim() !== '';
 
   return (
-    <Box
-      display='flex'
-      alignItems='center'
-      gap={8}
-      width='full'
-      marginBlockStart={8}
-      aria-label={t(`${key}.aboutUser`)}
-    >
-      <Box display='flex' flexDirection='column' flexGrow={1} minWidth={0}>
-        <Box fontScale='p2m' withTruncatedText>
-          {t(`${key}.aboutUser`)}
+    <Box display='flex' flexDirection='column' gap={8} marginBlockStart={8}>
+      {!hasAboutUser && !pastConversations && (
+        <Box fontScale='c1' color='hint'>
+          {t(`${key}.empty`)}
         </Box>
-        <Box fontScale='c1' color='hint' withTruncatedText>
-          {aboutUser.trim()}
+      )}
+      {(hasAboutUser || pastConversations) && (
+        <Box is='ul' display='flex' flexDirection='column' gap={12}>
+          {hasAboutUser && (
+            <AgentMemoryItem
+              title={t(`${key}.aboutUser`)}
+              details={[
+                aboutUser.trim(),
+                savedAt !== undefined &&
+                  t(`${key}.savedAt`, {
+                    date: new Intl.DateTimeFormat(i18n.language, {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    }).format(savedAt),
+                  }),
+              ]}
+              action={
+                <IconButton
+                  icon='trash'
+                  size='small'
+                  title={t(`${key}.delete`)}
+                  aria-label={t(`${key}.delete`)}
+                  onClick={() => {
+                    onChangeAboutUser({ text: '', savedAt: undefined });
+                  }}
+                />
+              }
+            />
+          )}
+          {pastConversations && (
+            <AgentPastConversationsItem
+              onTurnOff={onTurnOffPastConversations}
+            />
+          )}
         </Box>
-        {savedAt !== undefined && (
-          <Box fontScale='c1' color='hint'>
-            {t(`${key}.savedAt`, {
-              date: new Intl.DateTimeFormat(i18n.language, {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-              }).format(savedAt),
-            })}
-          </Box>
-        )}
-      </Box>
-      <IconButton
-        icon='trash'
-        size='small'
-        title={t(`${key}.delete`)}
-        aria-label={t(`${key}.delete`)}
-        onClick={onDeleteAboutUser}
-      />
+      )}
     </Box>
   );
 };

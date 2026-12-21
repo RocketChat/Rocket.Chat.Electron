@@ -330,8 +330,12 @@ export const AgentSection = () => {
             <AgentMemories
               aboutUser={settings.aboutUser}
               savedAt={settings.aboutUserSavedAt}
-              onDeleteAboutUser={() =>
-                change({ aboutUser: '', aboutUserSavedAt: undefined })
+              pastConversations={settings.pastConversations ?? false}
+              onChangeAboutUser={({ text, savedAt }) =>
+                change({ aboutUser: text, aboutUserSavedAt: savedAt })
+              }
+              onTurnOffPastConversations={() =>
+                change({ pastConversations: false })
               }
             />
           </Box>

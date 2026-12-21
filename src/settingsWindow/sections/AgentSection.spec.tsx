@@ -7,7 +7,8 @@ import { AgentSection } from './AgentSection';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string) => key,
+    t: (key: string, options?: { count?: number }) =>
+      options?.count === undefined ? key : `${key}:${options.count}`,
     i18n: { language: 'en', changeLanguage: jest.fn() },
   }),
   Trans: ({ children }: { children: React.ReactNode }) => children,
@@ -115,5 +116,95 @@ describe('AgentSection memories', () => {
       screen.getByText('settings.options.agentMemories.empty')
     ).toBeTruthy();
     expect(deleteButton()).toBeNull();
+  });
+
+  const button = (name: string) =>
+    screen.queryByRole('button', {
+      name: `settings.options.agentMemories.${name}`,
+    });
+
+  describe('past conversations', () => {
+    const withPastConversations = (pastConversations?: boolean) => ({
+      preloadedState: {
+        servers: [
+          { url: 'https://a.example/', title: 'A' },
+          { url: 'https://b.example/', title: 'B' },
+        ],
+        agentSettings: {
+          ...rootReducer(undefined, { type: '@@INIT' } as never).agentSettings,
+          pastConversations,
+        },
+      },
+    });
+    const item = () =>
+      screen.queryByLabelText(
+        'settings.options.agentMemories.pastConversations'
+      );
+
+    beforeEach(() => {
+      (invoke as jest.Mock).mockImplementation(
+        async (channel: string, url?: string) => {
+          if (channel === 'agent/provider-status') return [];
+          if (channel !== 'agent/list-conversations') return undefined;
+          return url === 'https://a.example/'
+            ? [{ id: '1' }, { id: '2' }]
+            : [{ id: '3' }];
+        }
+      );
+    });
+
+    it('counts the conversations of each workspace while the search is on', async () => {
+      renderWithStore(<AgentSection />, withPastConversations(true));
+      await settle();
+
+      expect(item()?.textContent).toContain(
+        'settings.options.agentMemories.conversationCount:3'
+      );
+      expect(
+        screen.queryByText('settings.options.agentMemories.empty')
+      ).toBeNull();
+    });
+
+    it('shows no count when a workspace does not answer', async () => {
+      (invoke as jest.Mock).mockImplementation(async (channel: string) => {
+        if (channel === 'agent/list-conversations') throw new Error('closed');
+        return channel === 'agent/provider-status' ? [] : undefined;
+      });
+      renderWithStore(<AgentSection />, withPastConversations(true));
+      await settle();
+
+      expect(item()).not.toBeNull();
+      expect(item()?.textContent).not.toContain('conversationCount');
+    });
+
+    it.each([false, undefined])(
+      'is not in the list with the search %s',
+      async (pastConversations) => {
+        renderWithStore(
+          <AgentSection />,
+          withPastConversations(pastConversations)
+        );
+        await settle();
+
+        expect(item()).toBeNull();
+        expect(invoke).not.toHaveBeenCalledWith(
+          'agent/list-conversations',
+          expect.anything()
+        );
+      }
+    );
+
+    it('turns the search off from the list', async () => {
+      const { store } = renderWithStore(
+        <AgentSection />,
+        withPastConversations(true)
+      );
+      await settle();
+
+      act(() => button('turnOffPastConversations')?.click());
+
+      expect(store.getState().agentSettings.pastConversations).toBe(false);
+      expect(item()).toBeNull();
+    });
   });
 });

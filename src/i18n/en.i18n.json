@@ -626,11 +626,17 @@
       },
       "agentMemories": {
         "title": "What the agent remembers",
-        "description": "What each new conversation gets about you from earlier ones. Delete an item, and the next conversation starts without it.",
+        "description": "What a new conversation can use from earlier ones. Delete an item or turn it off, and the next conversation starts without it.",
         "empty": "The agent remembers nothing about you between conversations.",
         "aboutUser": "How I work",
         "savedAt": "Saved {{date}}",
-        "delete": "Delete \"How I work\""
+        "delete": "Delete \"How I work\"",
+        "pastConversations": "Past conversations",
+        "conversationCount_one": "The agent can search {{count}} conversation on this computer.",
+        "conversationCount_other": "The agent can search {{count}} conversations on this computer.",
+        "ownWorkspaceOnly": "Each search covers only the workspace of its conversation.",
+        "turnOff": "Turn off",
+        "turnOffPastConversations": "Turn off \"Search past conversations\""
       },
       "agentWorkingFolder": {
         "title": "Working folder",
@@ -748,7 +754,7 @@
       },
       "agentPastConversations": {
         "title": "Search past conversations",
-        "description": "Gives the agent a tool that searches your other agent conversations on this computer (titles, your prompts and its answers) when you refer to something said before. The text it finds goes to the agent of this conversation. Starts with the next conversation."
+        "description": "Gives the agent a tool that searches your other agent conversations on this computer (titles, your prompts and its answers) when you refer to something said before. The text it finds goes to the agent of this conversation, and it can come from a conversation with another agent provider. Starts with the next conversation."
       },
       "agentAskQuestions": {
         "title": "Questions with options",

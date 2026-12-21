@@ -460,11 +460,18 @@
       },
       "agentMemories": {
         "title": "O que o agente lembra",
-        "description": "O que cada nova conversa recebe sobre você das anteriores. Exclua um item, e a próxima conversa começa sem ele.",
+        "description": "O que uma nova conversa pode usar das anteriores. Exclua ou desligue um item, e a próxima conversa começa sem ele.",
         "empty": "O agente não lembra nada sobre você entre as conversas.",
         "aboutUser": "Como eu trabalho",
         "savedAt": "Salvo em {{date}}",
-        "delete": "Excluir \"Como eu trabalho\""
+        "delete": "Excluir \"Como eu trabalho\"",
+        "pastConversations": "Conversas anteriores",
+        "conversationCount_one": "O agente pode buscar em {{count}} conversa neste computador.",
+        "conversationCount_many": "O agente pode buscar em {{count}} conversas neste computador.",
+        "conversationCount_other": "O agente pode buscar em {{count}} conversas neste computador.",
+        "ownWorkspaceOnly": "Cada busca cobre só o workspace da própria conversa.",
+        "turnOff": "Desligar",
+        "turnOffPastConversations": "Desligar \"Buscar conversas anteriores\""
       },
       "agentWorkingFolder": {
         "title": "Pasta de trabalho",
@@ -582,7 +589,7 @@
       },
       "agentPastConversations": {
         "title": "Buscar conversas anteriores",
-        "description": "Dá ao agente uma ferramenta que busca nas suas outras conversas com agentes neste computador (títulos, seus prompts e as respostas dele) quando você menciona algo dito antes. O texto encontrado vai para o agente desta conversa. Vale a partir da próxima conversa."
+        "description": "Dá ao agente uma ferramenta que busca nas suas outras conversas com agentes neste computador (títulos, seus prompts e as respostas dele) quando você menciona algo dito antes. O texto encontrado vai para o agente desta conversa e pode vir de uma conversa com outro provedor de agente. Vale a partir da próxima conversa."
       },
       "agentAskQuestions": {
         "title": "Perguntas com opções",

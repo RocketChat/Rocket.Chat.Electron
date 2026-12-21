@@ -634,11 +634,17 @@
       },
       "agentMemories": {
         "title": "Was der Agent sich merkt",
-        "description": "Was jede neue Unterhaltung aus früheren über dich erhält. Lösche einen Eintrag, und die nächste Unterhaltung beginnt ohne ihn.",
-        "empty": "Der Agent merkt sich zwischen Unterhaltungen nichts über dich.",
+        "description": "Was eine neue Unterhaltung aus früheren nutzen kann. Löschen Sie einen Eintrag oder schalten Sie ihn aus, und die nächste Unterhaltung beginnt ohne ihn.",
+        "empty": "Der Agent merkt sich zwischen Unterhaltungen nichts über Sie.",
         "aboutUser": "Wie ich arbeite",
         "savedAt": "Gespeichert am {{date}}",
-        "delete": "„Wie ich arbeite“ löschen"
+        "delete": "„Wie ich arbeite“ löschen",
+        "pastConversations": "Frühere Unterhaltungen",
+        "conversationCount_one": "Der Agent kann {{count}} Unterhaltung auf diesem Computer durchsuchen.",
+        "conversationCount_other": "Der Agent kann {{count}} Unterhaltungen auf diesem Computer durchsuchen.",
+        "ownWorkspaceOnly": "Jede Suche umfasst nur den Workspace ihrer Unterhaltung.",
+        "turnOff": "Ausschalten",
+        "turnOffPastConversations": "„Frühere Unterhaltungen durchsuchen“ ausschalten"
       },
       "agentWorkingFolder": {
         "title": "Arbeitsordner",
@@ -756,7 +762,7 @@
       },
       "agentPastConversations": {
         "title": "Frühere Unterhaltungen durchsuchen",
-        "description": "Gibt dem Agenten ein Werkzeug, das Ihre anderen Agent-Unterhaltungen auf diesem Computer (Titel, Ihre Prompts und seine Antworten) durchsucht, wenn Sie auf etwas Früheres verweisen. Der gefundene Text geht an den Agenten dieser Unterhaltung. Gilt ab der nächsten Unterhaltung."
+        "description": "Gibt dem Agenten ein Werkzeug, das Ihre anderen Agent-Unterhaltungen auf diesem Computer (Titel, Ihre Prompts und seine Antworten) durchsucht, wenn Sie auf etwas Früheres verweisen. Der gefundene Text geht an den Agenten dieser Unterhaltung und kann aus einer Unterhaltung mit einem anderen Agent-Anbieter stammen. Gilt ab der nächsten Unterhaltung."
       },
       "agentAskQuestions": {
         "title": "Fragen mit Optionen",

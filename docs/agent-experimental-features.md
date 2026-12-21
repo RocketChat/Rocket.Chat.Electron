@@ -894,21 +894,28 @@ matching message`.
   Regenerate title replaces a typed title.
 - **When it fails**: the title that is there stays, and no error shows. The
   user can choose Regenerate title.
+- **Which agents**: Claude Code, Codex and OpenCode. Grok never asks before it
+  acts, and nobody watches the title session, so Grok writes no titles
+  (`ASKS_BEFORE_TOOLS` in `src/agent/common.ts`, the same rule as the morning
+  brief). The title of a Grok conversation stays the start of the prompt, and
+  its menu has no Regenerate title.
 - **What gets no automatic title**: scheduled tasks and the morning brief,
   which have their own titles, and conversations from before this feature.
-  Regenerate title works for all of them.
+  Regenerate title works for all of them, except with Grok.
 - **With the switch off**: the title stays the start of the prompt, and the
   menu has no Regenerate title.
 - **How to try it**: start a conversation with a long prompt and wait for the
   answer. Then right-click the conversation and choose Regenerate title.
-- **Commits**: `feat(agent): give each new conversation a short title`.
+- **Commits**: `feat(agent): give each new conversation a short title`,
+  `fix(agent): do not let Grok write titles out of sight`.
 - **Checks**: `src/agent/main/titles.main.spec.ts`,
   `src/agent/main/manager.main.spec.ts` (one title after the first answer, no
   transcript entry, a rename before and during, a failed and an empty reply,
-  both switch states) and `src/agent/main/index.main.spec.ts` (the menu item).
+  both switch states, each agent) and `src/agent/main/index.main.spec.ts` (the
+  menu item, also for Grok).
 - **Known limits**:
   - Each title is one more request, which counts in the plan of the agent.
   - The list shows no progress while a title is made.
   - A first answer that the user stopped gives no title. The next complete
     answer starts it, still from the first message.
-  - Codex, Grok and OpenCode keep the title session in their own history.
+  - Codex and OpenCode keep the title session in their own history.

@@ -45,6 +45,7 @@ import {
   AGENT_PROVIDER_NAMES,
   AGENT_PROVIDERS,
   AGENT_SETTINGS_CHANGED,
+  ASKS_BEFORE_TOOLS,
   MAX_CONVERSATION_INSTRUCTIONS_LENGTH,
   MAX_TYPED_ANSWER_LENGTH,
   mcpServerProblem,
@@ -1277,7 +1278,8 @@ export const setupAgent = () => {
             webContents,
           ]),
       },
-      ...(agentSettings().autoTitles === false
+      ...(agentSettings().autoTitles === false ||
+      !ASKS_BEFORE_TOOLS.includes(conversation.agent)
         ? []
         : [
             {

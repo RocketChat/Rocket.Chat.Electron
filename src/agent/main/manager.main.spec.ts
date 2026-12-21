@@ -10,7 +10,12 @@ import path from 'node:path';
 
 import type { McpServer } from '@agentclientprotocol/sdk/unstable';
 
-import type { AgentRuntimeMode, AgentSettings, AgentWatch } from '../common';
+import type {
+  AgentProvider,
+  AgentRuntimeMode,
+  AgentSettings,
+  AgentWatch,
+} from '../common';
 import { DEFAULT_AGENT_SETTINGS } from '../common';
 import type { AcpModes } from './connection';
 import { connectAcp } from './connection';
@@ -1313,13 +1318,18 @@ describe('createAgentManager', () => {
       {
         settings,
         awaitsTitle = true,
-      }: { settings?: AgentSettings; awaitsTitle?: boolean } = {}
+        agent = 'claude',
+      }: {
+        settings?: AgentSettings;
+        awaitsTitle?: boolean;
+        agent?: AgentProvider;
+      } = {}
     ) => {
       const run = setup(settings);
       const { id } = run.store.createConversation({
         workspaceUrl: WORKSPACE,
         title: OLD_TITLE,
-        agent: 'claude',
+        agent,
         awaitsTitle,
       });
       await run.manager.prompt(id, { text });
@@ -1478,6 +1488,30 @@ describe('createAgentManager', () => {
       expect(titleRequests()[0].params.prompt[0].text).toContain(
         JSON.stringify(OLD_TITLE)
       );
+      await manager.closeAll();
+    });
+
+    it.each(['claude', 'codex', 'opencode'] as const)(
+      'lets %s write the title after the answer and on request',
+      async (agent) => {
+        const { title, manager, id } = await start('title=New;', { agent });
+        await until(() => title() === 'New');
+        await until(() => manager.canMakeTitle(id));
+        await manager.regenerateTitle(id);
+        expect(titleRequests()).toHaveLength(2);
+        await manager.closeAll();
+      }
+    );
+
+    it('starts no title session for Grok, which acts without asking', async () => {
+      const { title, manager, id } = await start('title=New;', {
+        agent: 'grok',
+      });
+      await settle();
+      expect(titleRequests()).toEqual([]);
+      await manager.regenerateTitle(id);
+      expect(titleRequests()).toEqual([]);
+      expect(title()).toBe(OLD_TITLE);
       await manager.closeAll();
     });
 

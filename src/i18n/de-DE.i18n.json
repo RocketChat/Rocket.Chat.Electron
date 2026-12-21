@@ -886,7 +886,7 @@
       },
       "agentAutoTitles": {
         "title": "Automatische Titel",
-        "description": "Nach der ersten Antwort in einer neuen Unterhaltung schreibt der Agent aus Ihrer ersten Nachricht und dieser Antwort einen Titel mit höchstens 6 Wörtern. Das Menü der Unterhaltung hat „Titel neu erstellen“, das einen anderen schreibt. Jeder Titel ist eine weitere kurze Anfrage an den Agenten. Ein Titel, den Sie eingeben, bleibt, bis Sie „Titel neu erstellen“ wählen. Ist dies aus, ist der Titel der Anfang Ihrer Nachricht."
+        "description": "Nach der ersten Antwort in einer neuen Unterhaltung schreibt der Agent aus Ihrer ersten Nachricht und dieser Antwort einen Titel mit höchstens 6 Wörtern. Das Menü der Unterhaltung hat „Titel neu erstellen“, das einen anderen schreibt. Claude Code, Codex und OpenCode schreiben Titel. Grok nicht, weil es nie fragt, bevor es handelt. Jeder Titel ist eine weitere kurze Anfrage an den Agenten, und Codex und OpenCode können sie in ihrem eigenen Verlauf behalten. Ein Titel, den Sie eingeben, bleibt, bis Sie „Titel neu erstellen“ wählen. Ist dies aus, ist der Titel der Anfang Ihrer Nachricht."
       },
       "agentConversationInstructions": {
         "title": "Anweisungen pro Unterhaltung",

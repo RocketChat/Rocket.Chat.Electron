@@ -644,6 +644,8 @@ export const createAgentManager = ({
     const conversation = store.getConversation(conversationId);
     const exchange = firstExchange(store.listEntries(conversationId));
     if (!conversation || !exchange || titling.has(conversationId)) return;
+    // Nobody watches this session, so its agent must be one that asks before it acts.
+    if (!ASKS_BEFORE_TOOLS.includes(conversation.agent)) return;
     const abort = new AbortController();
     titling.set(conversationId, abort);
     try {

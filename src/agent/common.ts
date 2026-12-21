@@ -52,7 +52,7 @@ export const PROVIDER_RUNTIME_MODES: Record<
   opencode: AGENT_RUNTIME_MODES,
 };
 
-/** The agents whose access modes make them ask before a tool call: only these may send as the user. */
+/** The agents whose access modes make them ask before a tool call: only these may send as the user or run unwatched. */
 export const ASKS_BEFORE_TOOLS: readonly AgentProvider[] = [
   'claude',
   'codex',

@@ -1219,7 +1219,8 @@ describe('agent credentials', () => {
     const openMenu = async (
       archivedAt: number | null,
       archiveConversations?: boolean,
-      autoTitles?: boolean
+      autoTitles?: boolean,
+      agent = 'claude'
     ) => {
       jest.mocked(select).mockImplementation((selector) =>
         selector({
@@ -1237,6 +1238,7 @@ describe('agent credentials', () => {
             id,
             workspaceUrl: WORKSPACE_URL,
             userId: 'U',
+            agent,
             archivedAt,
           }) as never
       );
@@ -1322,6 +1324,9 @@ describe('agent credentials', () => {
       expect(regenerate()).toMatchObject({ enabled: false });
 
       await openMenu(null, undefined, false);
+      expect(regenerate()).toBeUndefined();
+
+      await openMenu(null, undefined, true, 'grok');
       expect(regenerate()).toBeUndefined();
     });
 

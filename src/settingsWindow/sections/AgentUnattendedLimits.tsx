@@ -1,11 +1,19 @@
+import { Box } from '@rocket.chat/fuselage';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { AgentQuietHours, AgentSettings } from '../../agent/common';
 import { ToggleField } from '../../ui/components/SettingsView/features/ToggleField';
+import { clockTime } from '../../ui/utils/chatListTime';
 import { AgentTimeField } from './AgentTimeField';
 
 const OFF: AgentQuietHours = { enabled: false, start: '22:00', end: '07:00' };
+
+/** Today at a time of day like 22:00, as the user's language writes it. */
+const readable = (time: string, language: string) => {
+  const [hours, minutes] = time.split(':').map(Number);
+  return clockTime(new Date().setHours(hours, minutes), language);
+};
 
 /** Pause all and the quiet hours of the runs that nobody starts. */
 export const AgentUnattendedLimits = ({
@@ -15,14 +23,24 @@ export const AgentUnattendedLimits = ({
 }: Pick<AgentSettings, 'pauseUnattended' | 'quietHours'> & {
   onChange: (changes: Partial<AgentSettings>) => void;
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const pauseId = useId();
   const quietId = useId();
   const changeQuiet = (changes: Partial<AgentQuietHours>) =>
     onChange({ quietHours: { ...quietHours, ...changes } });
 
+  const { start, end } = quietHours;
+
   return (
-    <>
+    <Box
+      role='group'
+      aria-label={t('settings.options.agentUnattendedLimits.title')}
+      marginBlockStart={12}
+      paddingInlineStart={16}
+      borderInlineStartWidth='medium'
+      borderInlineStartStyle='solid'
+      borderInlineStartColor='extra-light'
+    >
       <ToggleField
         id={pauseId}
         label={t('settings.options.agentUnattendedLimits.pauseAll')}
@@ -44,22 +62,42 @@ export const AgentUnattendedLimits = ({
         onChange={(event) =>
           changeQuiet({ enabled: event.currentTarget.checked })
         }
+        hint={
+          quietHours.enabled &&
+          pauseUnattended &&
+          t('settings.options.agentUnattendedLimits.paused')
+        }
       >
         {quietHours.enabled && (
           <>
+            {start !== end && (
+              <Box fontScale='p2m' color={pauseUnattended ? 'hint' : 'default'}>
+                {t(
+                  start < end
+                    ? 'settings.options.agentUnattendedLimits.range'
+                    : 'settings.options.agentUnattendedLimits.rangeNextDay',
+                  {
+                    start: readable(start, i18n.language),
+                    end: readable(end, i18n.language),
+                  }
+                )}
+              </Box>
+            )}
             <AgentTimeField
               label={t('settings.options.agentUnattendedLimits.from')}
-              value={quietHours.start}
+              value={start}
+              disabled={pauseUnattended}
               onChange={(start) => changeQuiet({ start })}
             />
             <AgentTimeField
               label={t('settings.options.agentUnattendedLimits.until')}
-              value={quietHours.end}
+              value={end}
+              disabled={pauseUnattended}
               onChange={(end) => changeQuiet({ end })}
             />
           </>
         )}
       </ToggleField>
-    </>
+    </Box>
   );
 };

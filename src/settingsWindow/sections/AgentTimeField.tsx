@@ -6,10 +6,12 @@ import { useId, useState } from 'react';
 export const AgentTimeField = ({
   label,
   value,
+  disabled,
   onChange,
 }: {
   label: string;
   value: string;
+  disabled?: boolean;
   onChange: (value: string) => void;
 }) => {
   const id = useId();
@@ -23,6 +25,7 @@ export const AgentTimeField = ({
           id={id}
           type='time'
           value={typed ?? value}
+          disabled={disabled}
           onChange={({
             currentTarget: { value },
           }: ChangeEvent<HTMLInputElement>) => {

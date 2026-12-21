@@ -803,13 +803,16 @@
       },
       "agentUnattendedLimits": {
         "title": "Quiet hours and Pause all",
-        "description": "Hold the runs that nobody starts: scheduled tasks, the morning brief and watch wakes. A run that waits starts when the pause or the quiet hours end. Run now still works.",
+        "description": "Hold scheduled tasks, the morning brief and watch alerts. What waits starts when the pause or the quiet hours end. Run now still works, and Send later messages are not held: they go out at the time you chose.",
         "pauseAll": "Pause all",
-        "pauseAllDescription": "No scheduled task, morning brief or watch starts until you turn this off.",
+        "pauseAllDescription": "No scheduled task, morning brief or watch alert starts until you turn this off.",
         "quietHours": "Quiet hours",
-        "quietHoursDescription": "Every day between these times, nothing starts by itself.",
+        "quietHoursDescription": "Every day between these times, no scheduled task, morning brief or watch alert starts.",
         "from": "From",
-        "until": "Until"
+        "until": "Until",
+        "range": "{{start}} to {{end}}",
+        "rangeNextDay": "{{start}} to {{end}} the next day",
+        "paused": "Paused: nothing runs"
       },
       "agentSuggestedTodos": {
         "title": "Suggested tasks",

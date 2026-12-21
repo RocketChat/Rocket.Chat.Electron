@@ -639,13 +639,16 @@
       },
       "agentUnattendedLimits": {
         "title": "Horário silencioso e Pausar tudo",
-        "description": "Segura as execuções que ninguém inicia: tarefas agendadas, o resumo da manhã e os alertas de observação. Uma execução que espera começa quando a pausa ou o horário silencioso termina. Executar agora continua funcionando.",
+        "description": "Segura as tarefas agendadas, o resumo da manhã e os alertas de observação. O que espera começa quando a pausa ou o horário silencioso termina. Executar agora continua funcionando, e as mensagens de Enviar mais tarde não são seguradas: elas saem no horário que você escolheu.",
         "pauseAll": "Pausar tudo",
-        "pauseAllDescription": "Nenhuma tarefa agendada, resumo da manhã ou observação começa até você desligar isto.",
+        "pauseAllDescription": "Nenhuma tarefa agendada, resumo da manhã ou alerta de observação começa até você desligar isto.",
         "quietHours": "Horário silencioso",
-        "quietHoursDescription": "Todos os dias entre estes horários, nada começa sozinho.",
+        "quietHoursDescription": "Todos os dias entre estes horários, nenhuma tarefa agendada, resumo da manhã ou alerta de observação começa.",
         "from": "De",
-        "until": "Até"
+        "until": "Até",
+        "range": "{{start}} às {{end}}",
+        "rangeNextDay": "{{start}} às {{end}} do dia seguinte",
+        "paused": "Pausado: nada é executado"
       },
       "agentSuggestedTodos": {
         "title": "Tarefas sugeridas",

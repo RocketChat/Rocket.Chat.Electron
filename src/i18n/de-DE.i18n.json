@@ -811,13 +811,16 @@
       },
       "agentUnattendedLimits": {
         "title": "Ruhezeiten und Alles pausieren",
-        "description": "Hält die Läufe an, die niemand startet: geplante Aufgaben, das Morgen-Briefing und Beobachtungen. Ein wartender Lauf startet, wenn die Pause oder die Ruhezeit endet. „Jetzt ausführen“ funktioniert weiter.",
+        "description": "Hält geplante Aufgaben, das Morgen-Briefing und Beobachtungshinweise an. Was wartet, startet, wenn die Pause oder die Ruhezeit endet. „Jetzt ausführen“ funktioniert weiter, und Nachrichten mit „Später senden“ werden nicht angehalten: Sie gehen zur gewählten Zeit hinaus.",
         "pauseAll": "Alles pausieren",
-        "pauseAllDescription": "Keine geplante Aufgabe, kein Morgen-Briefing und keine Beobachtung startet, bis Sie dies ausschalten.",
+        "pauseAllDescription": "Keine geplante Aufgabe, kein Morgen-Briefing und kein Beobachtungshinweis startet, bis Sie dies ausschalten.",
         "quietHours": "Ruhezeiten",
-        "quietHoursDescription": "Jeden Tag zwischen diesen Zeiten startet nichts von selbst.",
+        "quietHoursDescription": "Jeden Tag zwischen diesen Zeiten startet keine geplante Aufgabe, kein Morgen-Briefing und kein Beobachtungshinweis.",
         "from": "Von",
-        "until": "Bis"
+        "until": "Bis",
+        "range": "{{start}} bis {{end}}",
+        "rangeNextDay": "{{start}} bis {{end}} am nächsten Tag",
+        "paused": "Pausiert: nichts läuft"
       },
       "agentSuggestedTodos": {
         "title": "Vorgeschlagene Aufgaben",

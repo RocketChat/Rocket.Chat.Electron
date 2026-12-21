@@ -90,6 +90,7 @@ import {
 import { createPastConversationTools } from './pastConversations';
 import { AGENT_COMMAND_NAME } from './skills';
 import type { AgentStore } from './store';
+import { firstExchange, titleOf, titlePrompt } from './titles';
 import type { PromptInput, SessionUpdate } from './transcript';
 import {
   buildPrompt,
@@ -110,6 +111,8 @@ export type AgentCommand = {
   env?: NodeJS.ProcessEnv;
   /** Goes to the agent with each new or loaded session. */
   sessionMeta?: Record<string, unknown>;
+  /** In place of `sessionMeta`, for a session that only writes a text: no tools, nothing kept. */
+  textOnlyMeta?: Record<string, unknown>;
   /** Starts the agent in place of `command` and `args`, for an agent that runs inside the app. */
   spawn?: (cwd: string) => ChildProcess;
   /** How the agent talks; absent means the Agent Client Protocol with no mode mapping. */
@@ -510,21 +513,34 @@ export const createAgentManager = ({
     );
   };
 
-  // The picker needs an agent's models before its first conversation. A session that gets
-  // no prompt reports them and spends no tokens; it has no workspace tools.
-  const discovering = new Map<AgentProvider, Promise<AgentConfigOption[]>>();
-  const discoverConfig = async (
-    provider: AgentProvider
-  ): Promise<AgentConfigOption[]> => {
-    const command = await getCommand(provider, 'approval-required');
-    const access = sessionAccess(getSettings(), workingDirectory);
-    if (access.cwd === workingDirectory) {
+  /** Runs a session outside every conversation, with no workspace tools and no permissions. */
+  const withBareSession = async <T>(
+    {
+      command,
+      cwd,
+      meta,
+      signal,
+      onUpdate = () => undefined,
+    }: {
+      command: AgentCommand;
+      cwd: string;
+      meta?: Record<string, unknown>;
+      signal?: AbortSignal;
+      onUpdate?: ConnectionHandlers['onUpdate'];
+    },
+    use: (
+      agent: AgentConnection,
+      session: Awaited<ReturnType<AgentConnection['newSession']>>
+    ) => Promise<T>
+  ): Promise<T> => {
+    signal?.throwIfAborted();
+    if (cwd === workingDirectory) {
       mkdirSync(workingDirectory, { recursive: true });
     }
     const child =
-      command.spawn?.(access.cwd) ??
+      command.spawn?.(cwd) ??
       spawn(command.command, command.args, {
-        cwd: access.cwd,
+        cwd,
         stdio: ['pipe', 'pipe', 'ignore'],
         env: command.env ?? process.env,
         shell: process.platform === 'win32',
@@ -534,6 +550,7 @@ export const createAgentManager = ({
     const failed = new Promise<never>((_, reject) => {
       child.once('error', reject);
       child.once('close', () => reject(new Error('The agent stopped.')));
+      signal?.addEventListener('abort', () => reject(signal.reason));
       timer = setTimeout(
         () => reject(new Error('The agent did not answer.')),
         DISCOVERY_TIMEOUT_MS
@@ -541,27 +558,43 @@ export const createAgentManager = ({
     });
     failed.catch(() => undefined);
     const agent = (command.connect ?? connectAcp)(child, {
-      onUpdate: () => undefined,
+      onUpdate,
       requestPermission: async () => ({ outcome: { outcome: 'cancelled' } }),
     });
+    const run = async () => {
+      await agent.initialize();
+      const session = await agent.newSession({
+        cwd,
+        mcpServers: [],
+        _meta: meta,
+      });
+      return use(agent, session);
+    };
     try {
-      await Promise.race([agent.initialize(), failed]);
-      const { configOptions } = await Promise.race([
-        agent.newSession({
-          cwd: access.cwd,
-          mcpServers: [],
-          _meta: command.sessionMeta,
-        }),
-        failed,
-      ]);
-      const options = shownConfig(configOptions);
-      if (options.length > 0) publishConfig(provider, options);
-      return currentConfig(provider);
+      return await Promise.race([run(), failed]);
     } finally {
       clearTimeout(timer);
       agent.close();
       stopProcess(child);
     }
+  };
+
+  // The picker needs an agent's models before its first conversation. A session that gets
+  // no prompt reports them and spends no tokens.
+  const discovering = new Map<AgentProvider, Promise<AgentConfigOption[]>>();
+  const discoverConfig = async (
+    provider: AgentProvider
+  ): Promise<AgentConfigOption[]> => {
+    const command = await getCommand(provider, 'approval-required');
+    const { cwd } = sessionAccess(getSettings(), workingDirectory);
+    return withBareSession(
+      { command, cwd, meta: command.sessionMeta },
+      async (_agent, { configOptions }) => {
+        const options = shownConfig(configOptions);
+        if (options.length > 0) publishConfig(provider, options);
+        return currentConfig(provider);
+      }
+    );
   };
   /** The picker's options, read from the agent once when no session has reported them yet. */
   const loadConfig = (provider: AgentProvider) => {
@@ -577,6 +610,88 @@ export const createAgentManager = ({
     }
     return pending;
   };
+
+  /** The user's model, at its lowest effort and speed: a title needs no more. */
+  const applyTitleConfig = async (
+    provider: AgentProvider,
+    agent: AgentConnection,
+    {
+      sessionId,
+      configOptions,
+    }: Parameters<Parameters<typeof withBareSession>[1]>[1]
+  ) => {
+    let options = shownConfig(configOptions);
+    for (const category of ['model', 'thought_level', 'speed']) {
+      const option = options.find((item) => item.category === category);
+      if (!option) continue;
+      const value = {
+        model: choices(provider)[option.id],
+        thought_level: 'low',
+        speed: 'off',
+      }[category];
+      if (!value || option.currentValue === value || !isOffered(option, value))
+        continue;
+      // eslint-disable-next-line no-await-in-loop -- the model decides which efforts the next step finds
+      const changed = await agent.setConfigOption(sessionId, option.id, value);
+      if (changed) options = shownConfig(changed);
+    }
+  };
+
+  // The titles in the making, by conversation; an abort keeps the title that is there.
+  const titling = new Map<string, AbortController>();
+  /** Lets the agent write the title from the first message and its answer, outside the conversation. */
+  const makeTitle = async (conversationId: string, unwanted?: string) => {
+    const conversation = store.getConversation(conversationId);
+    const exchange = firstExchange(store.listEntries(conversationId));
+    if (!conversation || !exchange || titling.has(conversationId)) return;
+    const abort = new AbortController();
+    titling.set(conversationId, abort);
+    try {
+      const provider = conversation.agent;
+      // As a run that nobody watches: the user's own setup could let a tool run.
+      const command = await getCommand(provider, 'approval-required', [], true);
+      let reply = '';
+      const stopReason = await withBareSession(
+        {
+          command,
+          cwd: workingDirectory,
+          meta: command.textOnlyMeta ?? command.sessionMeta,
+          signal: abort.signal,
+          onUpdate: (update) => {
+            if (
+              update.sessionUpdate === 'agent_message_chunk' &&
+              update.content.type === 'text'
+            ) {
+              reply += update.content.text;
+            }
+          },
+        },
+        async (agent, session) => {
+          await applyTitleConfig(provider, agent, session);
+          return agent.prompt(session.sessionId, [
+            { type: 'text', text: titlePrompt(exchange, unwanted) },
+          ]);
+        }
+      );
+      const title = stopReason === 'end_turn' ? titleOf(reply) : null;
+      if (
+        !title ||
+        abort.signal.aborted ||
+        getSettings().autoTitles === false
+      ) {
+        return;
+      }
+      store.renameConversation(conversationId, title);
+      emit({ type: 'updated', conversationId });
+    } catch (error) {
+      // A rename, a deletion or a quit ended it, which is not a failure.
+      if (!abort.signal.aborted) throw error;
+    } finally {
+      titling.delete(conversationId);
+    }
+  };
+  const stopTitle = (conversationId: string) =>
+    titling.get(conversationId)?.abort(new Error('The title is not needed.'));
 
   const record = (conversationId: string, patch: EntryPatch) => {
     store.putEntry({ conversationId, ...patch });
@@ -1798,11 +1913,13 @@ export const createAgentManager = ({
       retiring.add(conversationId);
     }
     let succeeded = false;
+    let isAnswered = false;
     try {
       // A live session has the user's access, so the run starts its own.
       if (options.unattended) await close(conversationId);
       const result = await runTurn(conversationId, input);
       succeeded = true;
+      isAnswered = result === 'end_turn';
       return result;
     } finally {
       if (userStops.has(conversationId)) {
@@ -1819,12 +1936,37 @@ export const createAgentManager = ({
       if (retiring.delete(conversationId)) await close(conversationId);
       // A click during this turn waited for its end; after a failure it waits for the user.
       if (succeeded && !options.unattended) followUp(conversationId);
+      if (
+        isAnswered &&
+        !isQuitting &&
+        store.takeAwaitsTitle(conversationId) &&
+        getSettings().autoTitles !== false
+      ) {
+        // The start of the prompt stays as the title when this fails.
+        makeTitle(conversationId).catch(() => undefined);
+      }
     }
   };
 
   return {
     prompt,
     isAnswering: (conversationId: string) => turns.has(conversationId),
+    /** Whether the conversation has what a title is made from. */
+    canMakeTitle: (conversationId: string) =>
+      !titling.has(conversationId) &&
+      firstExchange(store.listEntries(conversationId)) !== null,
+    regenerateTitle: (conversationId: string) =>
+      makeTitle(
+        conversationId,
+        store.getConversation(conversationId)?.title || undefined
+      ),
+    /** The user's own title wins over one in the making. */
+    rename: (conversationId: string, title: string) => {
+      stopTitle(conversationId);
+      store.renameConversation(conversationId, title);
+    },
+    /** Ends what runs for a conversation that the user deletes. */
+    stopTitle,
     /** The options for the picker, with the user's choices, before or during a session. */
     getConfig: currentConfig,
     /** The agent's own commands, once one of its sessions has named them. */
@@ -2110,6 +2252,7 @@ export const createAgentManager = ({
     closeAll: async ({ quitting = false } = {}) => {
       isQuitting ||= quitting;
       if (quitting) store.setSetting(QUIT_AT_KEY, Date.now());
+      for (const conversationId of titling.keys()) stopTitle(conversationId);
       await Promise.all([...running.keys()].map((id) => close(id)));
     },
   };

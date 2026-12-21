@@ -364,6 +364,11 @@ const probe = async (
             planTools ? { ...env, CLAUDE_CODE_ENABLE_TODO_TOOLS: '1' } : env
           ),
           sessionMeta: { claudeCode: { options } },
+          textOnlyMeta: {
+            claudeCode: {
+              options: { ...options, tools: [], persistSession: false },
+            },
+          },
           connect: (child, handlers) =>
             connectAcp(child, handlers, {
               kind: 'session',

@@ -493,6 +493,14 @@ exit 0
     expect(
       (await providerCommand('claude', settings(), 'auto')).sessionMeta
     ).toEqual({ claudeCode: { options: { settingSources: [] } } });
+    // A session that only writes a text has no tools and leaves no session file.
+    expect(
+      (await providerCommand('claude', settings(), 'auto')).textOnlyMeta
+    ).toEqual({
+      claudeCode: {
+        options: { settingSources: [], tools: [], persistSession: false },
+      },
+    });
     // The user's own setup, with its MCP servers and plugins, loads only when the user turns it on.
     expect(
       (await providerCommand('claude', settings({ userSetup: true }), 'auto'))

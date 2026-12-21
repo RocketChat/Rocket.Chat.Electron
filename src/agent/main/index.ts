@@ -127,6 +127,7 @@ import {
 import { readSkills, recentFirst, skillOf, withRecent } from './skills';
 import type { AgentStore } from './store';
 import { openAgentStore } from './store';
+import { MAX_TITLE_LENGTH } from './titles';
 import {
   handOffToAgent,
   isAgentEnabled,
@@ -1117,6 +1118,7 @@ export const setupAgent = () => {
         agent: provider,
         runtimeMode,
         messageTools: messageToolsOf(messageTools),
+        awaitsTitle: true,
       });
     }
   );
@@ -1233,6 +1235,7 @@ export const setupAgent = () => {
       ? await dialog.showMessageBox(window, options)
       : await dialog.showMessageBox(options);
     if (response !== 0) return;
+    getManager().stopTitle(conversationId);
     await getManager().close(conversationId);
     getStore().deleteConversation(conversationId);
     lastStatuses.delete(conversationId);
@@ -1274,6 +1277,24 @@ export const setupAgent = () => {
             webContents,
           ]),
       },
+      ...(agentSettings().autoTitles === false
+        ? []
+        : [
+            {
+              label: t('agent.conversationMenu.regenerateTitle'),
+              enabled: getManager().canMakeTitle(conversationId),
+              click: () => {
+                getManager()
+                  .regenerateTitle(conversationId)
+                  .catch((error) =>
+                    loggers.ui.warn(
+                      'The agent conversation got no new title',
+                      error
+                    )
+                  );
+              },
+            },
+          ]),
       {
         label: t(
           conversation.pinnedAt === null
@@ -1341,9 +1362,9 @@ export const setupAgent = () => {
   handle('agent/rename-conversation', async (_, conversationId, title) => {
     requireEnabled();
     await requireOwnConversation(conversationId);
-    const trimmed = title.trim().slice(0, 60);
+    const trimmed = title.trim().slice(0, MAX_TITLE_LENGTH);
     if (!trimmed) return;
-    getStore().renameConversation(conversationId, trimmed);
+    getManager().rename(conversationId, trimmed);
     sendToViews('agent/event', { type: 'updated', conversationId });
   });
 

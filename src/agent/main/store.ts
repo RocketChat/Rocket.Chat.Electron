@@ -232,6 +232,11 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     db.exec('ALTER TABLE conversations ADD COLUMN archived_at INTEGER');
   if (!columns.some(({ name }) => name === 'instructions'))
     db.exec('ALTER TABLE conversations ADD COLUMN instructions TEXT');
+  // Conversations from before automatic titles keep the title they have.
+  if (!columns.some(({ name }) => name === 'awaits_title'))
+    db.exec(
+      'ALTER TABLE conversations ADD COLUMN awaits_title INTEGER NOT NULL DEFAULT 0'
+    );
   if (!columns.some(({ name }) => name === 'scheduled_task_id'))
     db.exec('ALTER TABLE conversations ADD COLUMN scheduled_task_id TEXT');
   // Conversations from before the access modes asked first.
@@ -285,6 +290,7 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     runtimeMode = 'approval-required',
     messageTools = { draft: false, send: false, actions: [] },
     scheduledTaskId,
+    awaitsTitle = false,
   }: {
     workspaceUrl: string;
     userId?: string | null;
@@ -293,11 +299,13 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     runtimeMode?: AgentRuntimeMode;
     messageTools?: AgentMessageTools;
     scheduledTaskId?: string;
+    /** The title is only the start of the prompt, so the agent can write a better one. */
+    awaitsTitle?: boolean;
   }): Conversation => {
     const id = randomUUID();
     const at = now();
     db.prepare(
-      'INSERT INTO conversations (id, workspace_url, user_id, title, agent, runtime_mode, draft_tool, send_tool, action_tools, scheduled_task_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO conversations (id, workspace_url, user_id, title, agent, runtime_mode, draft_tool, send_tool, action_tools, scheduled_task_id, awaits_title, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     ).run(
       id,
       workspaceUrl,
@@ -309,6 +317,7 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
       Number(messageTools.send),
       messageTools.actions.join(','),
       scheduledTaskId ?? null,
+      Number(awaitsTitle),
       at,
       at
     );
@@ -425,11 +434,18 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
   };
 
   const renameConversation = (id: string, title: string) => {
-    db.prepare('UPDATE conversations SET title = ? WHERE id = ?').run(
-      title,
-      id
-    );
+    db.prepare(
+      'UPDATE conversations SET title = ?, awaits_title = 0 WHERE id = ?'
+    ).run(title, id);
   };
+
+  /** Whether the conversation still waits for its automatic title; true only once. */
+  const takeAwaitsTitle = (id: string) =>
+    db
+      .prepare(
+        'UPDATE conversations SET awaits_title = 0 WHERE id = ? AND awaits_title = 1'
+      )
+      .run(id).changes === 1;
 
   const setPinned = (id: string, pinned: boolean) => {
     db.prepare('UPDATE conversations SET pinned_at = ? WHERE id = ?').run(
@@ -650,6 +666,7 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     setRuntimeMode,
     setMessageTools,
     renameConversation,
+    takeAwaitsTitle,
     setPinned,
     setArchived,
     setInstructions,

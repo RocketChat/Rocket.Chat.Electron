@@ -713,6 +713,10 @@
         "resume": "Retomar",
         "delete": "Excluir vigia"
       },
+      "agentAutoTitles": {
+        "title": "Títulos automáticos",
+        "description": "Depois da primeira resposta em uma nova conversa, o agente escreve um título de no máximo 6 palavras a partir da sua primeira mensagem e dessa resposta. O menu da conversa tem Gerar novo título, que escreve outro. Cada título é mais uma solicitação curta ao agente. Um título que você digita fica até você escolher Gerar novo título. Desligado, o título é o começo da sua mensagem."
+      },
       "agentConversationInstructions": {
         "title": "Instruções por conversa",
         "description": "O menu de cada conversa tem Instruções: um texto que o agente segue em cada resposta somente daquela conversa. Desligado, o agente não recebe o texto salvo, e o item do menu e sua marca não aparecem."
@@ -1068,6 +1072,7 @@
       "archiveBusy": "Arquivar (depois que a resposta terminar)",
       "restore": "Restaurar",
       "rename": "Renomear",
+      "regenerateTitle": "Gerar novo título",
       "pin": "Fixar",
       "unpin": "Desafixar",
       "pinned": "Fixada",

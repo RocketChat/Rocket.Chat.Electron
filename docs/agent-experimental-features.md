@@ -875,3 +875,40 @@ matching message`.
   - An entry that the user opened closes again when the list closes, except
     around the conversation that is open.
   - The morning brief is not a scheduled task, so its runs are not grouped.
+
+## Automatic titles
+
+- **Switch**: "Automatic titles" (`autoTitles` in `AgentSettings`). It is on by
+  default.
+- **What the user sees**: a new conversation first shows the start of the
+  prompt as its title. After the first answer, the agent replaces it with a
+  title of at most 6 words, in the language of the prompt. The conversation
+  menu has Regenerate title, which writes a different one.
+- **How it works**: the title comes from a separate, short session of the same
+  agent. It gets the first 2000 characters of the first message and of its
+  answer, uses the user's model at the lowest effort, and has no workspace
+  tools. For Claude Code it also has no tools of its own and leaves no session
+  file. The transcript and the session of the conversation do not change.
+- **The user's own title**: a title that the user types is never replaced
+  automatically. A rename while a title is being made stops that title. Only
+  Regenerate title replaces a typed title.
+- **When it fails**: the title that is there stays, and no error shows. The
+  user can choose Regenerate title.
+- **What gets no automatic title**: scheduled tasks and the morning brief,
+  which have their own titles, and conversations from before this feature.
+  Regenerate title works for all of them.
+- **With the switch off**: the title stays the start of the prompt, and the
+  menu has no Regenerate title.
+- **How to try it**: start a conversation with a long prompt and wait for the
+  answer. Then right-click the conversation and choose Regenerate title.
+- **Commits**: `feat(agent): give each new conversation a short title`.
+- **Checks**: `src/agent/main/titles.main.spec.ts`,
+  `src/agent/main/manager.main.spec.ts` (one title after the first answer, no
+  transcript entry, a rename before and during, a failed and an empty reply,
+  both switch states) and `src/agent/main/index.main.spec.ts` (the menu item).
+- **Known limits**:
+  - Each title is one more request, which counts in the plan of the agent.
+  - The list shows no progress while a title is made.
+  - A first answer that the user stopped gives no title. The next complete
+    answer starts it, still from the first message.
+  - Codex, Grok and OpenCode keep the title session in their own history.

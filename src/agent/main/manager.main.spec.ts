@@ -231,6 +231,21 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
       return reply({});
     case 'session/prompt': {
       const text = message.params.prompt.map((block) => block.text || '').join('\\n');
+      // A title request replies with what the first message holds as "title=<reply>;".
+      if (text.startsWith('Write a title for the conversation')) {
+        if (text.includes('title-fails')) return send({ jsonrpc: '2.0', id: message.id, error: { code: -32000, message: 'Not logged in' } });
+        const finish = () => {
+          update(message.params.sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: text.includes('wants another title') ? 'Outro nome' : (/title=(.*?);/.exec(text) || [])[1] || '' } });
+          reply({ stopReason: 'end_turn' });
+        };
+        if (!text.includes('title-waits')) return finish();
+        const timer = setInterval(() => {
+          if (!fs.existsSync(process.argv[2] + '.go')) return;
+          clearInterval(timer);
+          finish();
+        }, 10);
+        return;
+      }
       // Like Claude Code calling a workspace tool: the gate's answer becomes the reply.
       if (text.includes('gate-call')) {
         return fetch(gateServer.url, {
@@ -1289,6 +1304,192 @@ describe('createAgentManager', () => {
     // Saved options need no new session.
     await manager.loadConfig('claude');
     expect(requests()).toHaveLength(2);
+  });
+
+  describe('automatic titles', () => {
+    const OLD_TITLE = 'Preciso de um resumo do que…';
+    const start = async (
+      text: string,
+      {
+        settings,
+        awaitsTitle = true,
+      }: { settings?: AgentSettings; awaitsTitle?: boolean } = {}
+    ) => {
+      const run = setup(settings);
+      const { id } = run.store.createConversation({
+        workspaceUrl: WORKSPACE,
+        title: OLD_TITLE,
+        agent: 'claude',
+        awaitsTitle,
+      });
+      await run.manager.prompt(id, { text });
+      return {
+        ...run,
+        id,
+        title: () => run.store.getConversation(id)?.title,
+      };
+    };
+    const titleRequests = () =>
+      requests().filter(
+        ({ method, params }) =>
+          method === 'session/prompt' &&
+          params.prompt[0].text.startsWith('Write a title')
+      );
+    // Time for a title that must not come.
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 700));
+
+    it('titles a conversation once, after its first answer, outside its transcript', async () => {
+      const commands: unknown[] = [];
+      const store = openAgentStore(':memory:');
+      const { manager } = setup(undefined, {
+        store,
+        onCommand: (unattended) => commands.push(unattended),
+      });
+      const { id } = store.createConversation({
+        workspaceUrl: WORKSPACE,
+        title: OLD_TITLE,
+        agent: 'claude',
+        awaitsTitle: true,
+      });
+      const text = `${'Preciso de um resumo do que aconteceu ontem. '.repeat(5)} title="Resumo das conversas de ontem no canal.";`;
+      await manager.prompt(id, { text });
+      const entries = store.listEntries(id).length;
+      await until(() => store.getConversation(id)?.title !== OLD_TITLE);
+
+      expect(store.getConversation(id)?.title).toBe(
+        'Resumo das conversas de ontem no'
+      );
+      expect(events).toContainEqual({ type: 'updated', conversationId: id });
+      expect(store.listEntries(id)).toHaveLength(entries);
+      // The title session gets no workspace tools and none that the user's setup allows.
+      expect(commands).toEqual([false, true]);
+      const [{ pid, params }] = titleRequests();
+      expect(params.prompt[0].text).toContain('<answer>\nhi\n</answer>');
+      const own = requests().filter((request) => request.pid === pid);
+      expect(
+        own.find(({ method }) => method === 'session/new')?.params.mcpServers
+      ).toEqual([]);
+      expect(
+        own
+          .filter(({ method }) => method === 'session/set_config_option')
+          .map(({ params: { configId, value } }) => [configId, value])
+      ).toEqual([
+        ['effort', 'low'],
+        ['fast', 'off'],
+      ]);
+      await until(() => !isAlive(pid));
+
+      await manager.prompt(id, { text: 'title=Another one;' });
+      await settle();
+      expect(titleRequests()).toHaveLength(1);
+      await manager.closeAll();
+    });
+
+    it.each([
+      [
+        'the switch is off',
+        { settings: { ...DEFAULT_AGENT_SETTINGS, autoTitles: false } },
+      ],
+      ['the title is not the start of a prompt', { awaitsTitle: false }],
+    ])('asks for no title when %s', async (_, options) => {
+      const { title, manager } = await start('title=New;', options);
+      await settle();
+      expect(title()).toBe(OLD_TITLE);
+      expect(titleRequests()).toEqual([]);
+      await manager.closeAll();
+    });
+
+    it.each(['title-fails', 'title=;'])(
+      'keeps the title and shows nothing after a bad reply (%s)',
+      async (text) => {
+        const { title, manager, store, id } = await start(text);
+        const entries = store.listEntries(id).length;
+        await until(() => titleRequests().length === 1);
+        await settle();
+        expect(title()).toBe(OLD_TITLE);
+        expect(store.listEntries(id)).toHaveLength(entries);
+        expect(events).not.toContainEqual(
+          expect.objectContaining({ status: 'error' })
+        );
+        await manager.closeAll();
+      }
+    );
+
+    it('keeps a title that the user types while one is being made', async () => {
+      const { title, manager, id } = await start('title-waits title=New;');
+      await until(() => titleRequests().length === 1);
+      expect(manager.canMakeTitle(id)).toBe(false);
+      manager.rename(id, 'Mine');
+      writeFileSync(`${log}.go`, '');
+      await settle();
+      expect(title()).toBe('Mine');
+      await manager.closeAll();
+    });
+
+    it('keeps a title that the user typed before the first answer', async () => {
+      const { store, manager } = setup();
+      const { id } = store.createConversation({
+        workspaceUrl: WORKSPACE,
+        title: OLD_TITLE,
+        agent: 'claude',
+        awaitsTitle: true,
+      });
+      const turn = manager.prompt(id, { text: 'title=New;' });
+      manager.rename(id, 'Mine');
+      await turn;
+      await settle();
+      expect(store.getConversation(id)?.title).toBe('Mine');
+      expect(titleRequests()).toEqual([]);
+      await manager.closeAll();
+    });
+
+    it('drops a title in the making when the switch goes off', async () => {
+      const settings = { ...DEFAULT_AGENT_SETTINGS };
+      const { title, manager } = await start('title-waits title=New;', {
+        settings,
+      });
+      await until(() => titleRequests().length === 1);
+      settings.autoTitles = false;
+      writeFileSync(`${log}.go`, '');
+      await settle();
+      expect(title()).toBe(OLD_TITLE);
+      await manager.closeAll();
+    });
+
+    it('does not fail when a rename ends a title that the user asked for', async () => {
+      const { title, manager, id } = await start('title-waits', {
+        awaitsTitle: false,
+      });
+      const made = manager.regenerateTitle(id);
+      await until(() => titleRequests().length === 1);
+      manager.rename(id, 'Mine');
+      await expect(made).resolves.toBeUndefined();
+      expect(title()).toBe('Mine');
+      await manager.closeAll();
+    });
+
+    it('replaces the title when the user asks for another one', async () => {
+      const { title, manager, id } = await start('title=New;', {
+        awaitsTitle: false,
+      });
+      expect(manager.canMakeTitle(id)).toBe(true);
+      await manager.regenerateTitle(id);
+      expect(title()).toBe('Outro nome');
+      expect(titleRequests()[0].params.prompt[0].text).toContain(
+        JSON.stringify(OLD_TITLE)
+      );
+      await manager.closeAll();
+    });
+
+    it('offers no title before the first answer', () => {
+      const { store, manager } = setup();
+      const { id } = store.createConversation({
+        workspaceUrl: WORKSPACE,
+        title: OLD_TITLE,
+        agent: 'claude',
+      });
+      expect(manager.canMakeTitle(id)).toBe(false);
+    });
   });
 
   it('has no options for an agent that cannot start', async () => {

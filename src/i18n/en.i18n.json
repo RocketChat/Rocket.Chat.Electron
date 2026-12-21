@@ -876,6 +876,10 @@
         "resume": "Resume",
         "delete": "Delete watch"
       },
+      "agentAutoTitles": {
+        "title": "Automatic titles",
+        "description": "After the first answer in a new conversation, the agent writes a title of at most 6 words from your first message and that answer. The conversation menu has Regenerate title, which writes another one. Each title is one more short request to the agent. A title that you type stays until you choose Regenerate title. When this is off, the title is the start of your message."
+      },
       "agentConversationInstructions": {
         "title": "Instructions per conversation",
         "description": "The menu of each conversation has Instructions: text that the agent follows in each answer of that conversation only. When this is off, the agent does not get the saved text, and the menu item and its mark do not show."
@@ -1440,6 +1444,7 @@
       "archiveBusy": "Archive (after the answer ends)",
       "restore": "Restore",
       "rename": "Rename",
+      "regenerateTitle": "Regenerate title",
       "pin": "Pin",
       "unpin": "Unpin",
       "pinned": "Pinned",

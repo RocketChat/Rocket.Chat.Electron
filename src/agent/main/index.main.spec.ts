@@ -74,6 +74,10 @@ const mockManager = {
   isAnswering: jest.fn((_id: string) => false),
   sendDueMessages: jest.fn(async (): Promise<unknown[]> => []),
   scheduleProposal: jest.fn(),
+  canMakeTitle: jest.fn(() => true),
+  regenerateTitle: jest.fn(async () => undefined),
+  rename: jest.fn(),
+  stopTitle: jest.fn(),
 };
 // The emit callback that the agent gives the manager.
 let mockEmit: (event: unknown) => void = () => undefined;
@@ -1214,12 +1218,17 @@ describe('agent credentials', () => {
     const label = (name: string) => `agent.conversationMenu.${name}`;
     const openMenu = async (
       archivedAt: number | null,
-      archiveConversations?: boolean
+      archiveConversations?: boolean,
+      autoTitles?: boolean
     ) => {
       jest.mocked(select).mockImplementation((selector) =>
         selector({
           servers: [{ url: WORKSPACE_URL, webContentsId: 1, agentCredentials }],
-          agentSettings: { ...DEFAULT_AGENT_SETTINGS, archiveConversations },
+          agentSettings: {
+            ...DEFAULT_AGENT_SETTINGS,
+            archiveConversations,
+            autoTitles,
+          },
         } as never)
       );
       mockStore.getConversation.mockImplementation(
@@ -1294,6 +1303,26 @@ describe('agent credentials', () => {
           enabled: false,
         }),
       ]);
+    });
+
+    it('offers Regenerate title only while its switch is on and an answer exists', async () => {
+      const regenerate = () =>
+        jest
+          .mocked(Menu.buildFromTemplate)
+          .mock.lastCall?.[0].find(
+            ({ label: text }) => text === label('regenerateTitle')
+          );
+      await openMenu(null);
+      expect(regenerate()).toMatchObject({ enabled: true });
+      regenerate()?.click?.(...([] as unknown as [never, never, never]));
+      expect(mockManager.regenerateTitle).toHaveBeenCalledWith('c1');
+
+      mockManager.canMakeTitle.mockReturnValueOnce(false);
+      await openMenu(null);
+      expect(regenerate()).toMatchObject({ enabled: false });
+
+      await openMenu(null, undefined, false);
+      expect(regenerate()).toBeUndefined();
     });
 
     it('offers nothing while its switch is off', async () => {

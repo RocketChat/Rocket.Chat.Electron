@@ -884,6 +884,10 @@
         "resume": "Fortsetzen",
         "delete": "Beobachtung löschen"
       },
+      "agentAutoTitles": {
+        "title": "Automatische Titel",
+        "description": "Nach der ersten Antwort in einer neuen Unterhaltung schreibt der Agent aus Ihrer ersten Nachricht und dieser Antwort einen Titel mit höchstens 6 Wörtern. Das Menü der Unterhaltung hat „Titel neu erstellen“, das einen anderen schreibt. Jeder Titel ist eine weitere kurze Anfrage an den Agenten. Ein Titel, den Sie eingeben, bleibt, bis Sie „Titel neu erstellen“ wählen. Ist dies aus, ist der Titel der Anfang Ihrer Nachricht."
+      },
       "agentConversationInstructions": {
         "title": "Anweisungen pro Unterhaltung",
         "description": "Das Menü jeder Unterhaltung hat Anweisungen: Text, den der Agent in jeder Antwort nur dieser Unterhaltung befolgt. Ist dies aus, erhält der Agent den gespeicherten Text nicht, und der Menüeintrag und seine Markierung werden nicht angezeigt."
@@ -1446,6 +1450,7 @@
       "archiveBusy": "Archivieren (nach dem Ende der Antwort)",
       "restore": "Wiederherstellen",
       "rename": "Umbenennen",
+      "regenerateTitle": "Titel neu erstellen",
       "pin": "Anheften",
       "unpin": "Lösen",
       "pinned": "Angeheftet",

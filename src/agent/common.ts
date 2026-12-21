@@ -296,6 +296,8 @@ export type AgentSettings = {
   archiveConversations?: boolean;
   /** Experiment: the runs of a scheduled task show as one entry in the conversation list; on when absent. */
   groupTaskRuns?: boolean;
+  /** Experiment: the agent gives a new conversation a short title after its first answer; on when absent. */
+  autoTitles?: boolean;
 };
 
 /**

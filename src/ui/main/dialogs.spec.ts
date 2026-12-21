@@ -78,6 +78,7 @@ describe('ui/main/dialogs', () => {
       detached: false,
       isDestroyed: () => false,
       frameTreeNodeId: 1,
+      ipc: new EventEmitter(),
     };
     const contents = Object.assign(new EventEmitter(), {
       hostWebContents,
@@ -163,6 +164,7 @@ describe('ui/main/dialogs', () => {
     });
 
     it.each([
+      'page abort',
       'navigation',
       'destruction',
       'detachment',
@@ -197,7 +199,9 @@ describe('ui/main/dialogs', () => {
           const selecting = selectWebAuthnAccount(event, details, callback);
           const { signal } = showMessageBox.mock.calls[0][1];
           expect(signal).toBeDefined();
-          if (reason === 'navigation') {
+          if (reason === 'page abort') {
+            frame.ipc.emit('webauthn/cancel-picker');
+          } else if (reason === 'navigation') {
             contents.emit('did-start-navigation', {
               frame,
               isSameDocument: false,
@@ -225,6 +229,7 @@ describe('ui/main/dialogs', () => {
           expect(callback.mock.calls).toEqual([[]]);
           expect(contents.listenerCount('did-start-navigation')).toBe(0);
           expect(contents.listenerCount('destroyed')).toBe(0);
+          expect(frame.ipc.listenerCount('webauthn/cancel-picker')).toBe(0);
           expect(jest.getTimerCount()).toBe(0);
         } finally {
           jest.useRealTimers();

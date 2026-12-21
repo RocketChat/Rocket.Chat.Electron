@@ -1,5 +1,6 @@
 import { spawn } from 'child_process';
 import * as fs from 'fs';
+import { join } from 'path';
 
 import { app, session, BrowserWindow } from 'electron';
 import { rimraf } from 'rimraf';
@@ -164,6 +165,10 @@ export const performElectronStartup = (): void => {
       touchID: { keychainAccessGroup: 'S6UPZG7ZR3.chat.rocket.webauthn' },
     });
     app.on('session-created', (createdSession) => {
+      createdSession.registerPreloadScript({
+        type: 'frame',
+        filePath: join(app.getAppPath(), 'app/passkeyPreload.js'),
+      });
       createdSession.on('select-webauthn-account', selectWebAuthnAccount);
     });
   }

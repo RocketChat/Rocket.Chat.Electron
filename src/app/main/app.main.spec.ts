@@ -13,6 +13,7 @@ jest.mock('fs');
 jest.mock('electron', () => ({
   app: {
     configureWebAuthn: jest.fn(),
+    getAppPath: jest.fn(() => '/test/path'),
     on: jest.fn(),
     setAsDefaultProtocolClient: jest.fn(),
     setAppUserModelId: jest.fn(),
@@ -133,11 +134,21 @@ describe('performElectronStartup - Platform Detection', () => {
         const [, onSessionCreated] = (app.on as jest.Mock).mock.calls.find(
           ([event]) => event === 'session-created'
         )!;
-        const browserSession = { on: jest.fn() };
-        const workspaceSession = { on: jest.fn() };
+        const browserSession = {
+          on: jest.fn(),
+          registerPreloadScript: jest.fn(),
+        };
+        const workspaceSession = {
+          on: jest.fn(),
+          registerPreloadScript: jest.fn(),
+        };
         onSessionCreated(browserSession as unknown as Session);
         onSessionCreated(workspaceSession as unknown as Session);
         for (const createdSession of [browserSession, workspaceSession]) {
+          expect(createdSession.registerPreloadScript).toHaveBeenCalledWith({
+            type: 'frame',
+            filePath: expect.stringMatching(/passkeyPreload\.js$/),
+          });
           expect(createdSession.on).toHaveBeenCalledTimes(1);
           expect(createdSession.on).toHaveBeenCalledWith(
             'select-webauthn-account',

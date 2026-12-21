@@ -54,6 +54,8 @@ export const selectWebAuthnAccount = async (
     passkeyPickers.get(frameId)?.abort();
     passkeyPickers.set(frameId, controller);
     const timeout = setTimeout(abort, passkeyPickerTimeoutMs);
+    const frameIpc = frame.ipc;
+    frameIpc.once('webauthn/cancel-picker', abort);
     contents.on('did-start-navigation', onNavigation);
     contents.once('destroyed', abort);
 
@@ -93,6 +95,7 @@ export const selectWebAuthnAccount = async (
         credentialId = accounts[response]?.credentialId;
       }
     } finally {
+      frameIpc.off('webauthn/cancel-picker', abort);
       clearTimeout(timeout);
       if (passkeyPickers.get(frameId) === controller) {
         passkeyPickers.delete(frameId);

@@ -11,7 +11,7 @@ import {
   Throbber,
 } from '@rocket.chat/fuselage';
 import { useStableCallback } from '@rocket.chat/fuselage-hooks';
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
@@ -97,6 +97,7 @@ import {
 } from './transcript';
 import { Hour12Context, useAccountUser } from './useAccountUser';
 import { useQueuedPrompts } from './useQueuedPrompts';
+import { useRecentConversationKeys } from './useRecentConversationKeys';
 
 // The conversation list never takes more than half the view; its style caps that.
 const MIN_LIST_WIDTH = 200;
@@ -252,6 +253,10 @@ export const AgentView = ({
   );
   const canFind = useSelector(
     ({ agentSettings }: RootState) => agentSettings.findInConversation !== false
+  );
+  const hasRecentKeys = useSelector(
+    ({ agentSettings }: RootState) =>
+      agentSettings.recentConversationKeys !== false
   );
   const [findRequest, setFindRequest] = useState<FindRequest | null>(null);
   const hasConversationInstructions = useSelector(
@@ -597,13 +602,6 @@ export const AgentView = ({
     };
   }, [selectedId]);
 
-  // The main process marks an answer unread only when no view shows its conversation.
-  useEffect(() => {
-    invoke('agent/view-conversation', isVisible ? selectedId : null).catch(
-      () => undefined
-    );
-  }, [isVisible, selectedId]);
-
   const handleEvent = useStableCallback((event: AgentPanelEvent) => {
     if (event.type === 'config') {
       setConfigs((current) => ({
@@ -800,6 +798,26 @@ export const AgentView = ({
     (conversation) => conversation.workspaceUrl === workspaceUrl
   );
   const selected = shownConversations.find(({ id }) => id === selectedId);
+
+  const viewRef = useRef<HTMLElement>(null);
+  const { handleKeyDown: handleRecentKeys, isStepping } =
+    useRecentConversationKeys({
+      conversationIds: shownConversations
+        .filter(({ archivedAt }) => !archivedAt)
+        .sort((a, b) => b.updatedAt - a.updatedAt)
+        .map(({ id }) => id),
+      selectedId,
+      onOpen: openConversation,
+    });
+
+  // The main process marks an answer unread only when no view shows its conversation.
+  // A conversation that the keys only pass keeps its unread mark.
+  useEffect(() => {
+    if (isStepping) return;
+    invoke('agent/view-conversation', isVisible ? selectedId : null).catch(
+      () => undefined
+    );
+  }, [isVisible, selectedId, isStepping]);
   const selectedContext = selectedId ? contexts.get(selectedId) : undefined;
   const selectedPlan = selectedId ? plans.get(selectedId) : undefined;
 
@@ -1371,7 +1389,20 @@ export const AgentView = ({
         flexDirection='row'
         flexGrow={1}
         color='default'
-        style={{ minHeight: 0, minWidth: 0 }}
+        style={{ minHeight: 0, minWidth: 0, outline: 'none' }}
+        ref={viewRef}
+        // A click on plain text keeps the focus, and with it the keys, in the agent.
+        tabIndex={hasRecentKeys ? -1 : undefined}
+        onKeyDownCapture={
+          hasRecentKeys
+            ? (event: KeyboardEvent<HTMLElement>) => {
+                if (!handleRecentKeys(event)) return;
+                // The focused control can go away with its conversation.
+                viewRef.current?.focus();
+                inputRef.current?.focus();
+              }
+            : undefined
+        }
       >
         {isListOpen && !isNarrow && (
           <>

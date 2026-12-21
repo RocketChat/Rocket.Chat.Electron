@@ -569,6 +569,36 @@ describe('ui/main/menuBar', () => {
     });
   });
 
+  describe('workspace shortcuts', () => {
+    const { platform } = process;
+    afterEach(() => {
+      Object.defineProperty(process, 'platform', { value: platform });
+    });
+
+    // On Windows and Linux this is Ctrl+Tab, which the agent keeps while it has the focus.
+    it.each(['win32', 'linux', 'darwin'] as const)(
+      'keeps the shortcuts of the next and the previous workspace on %s',
+      (value) => {
+        Object.defineProperty(process, 'platform', { value });
+        const { submenu } = findMenu(
+          selectMenuBarTemplate(
+            createState({
+              servers: [createServer('https://a.example.com/', 'A')],
+            })
+          ) as MenuItemConstructorOptions[],
+          'windowMenu'
+        );
+        const items = submenu as MenuItemConstructorOptions[];
+        expect(findMenu(items, 'nextWorkspace').accelerator).toBe(
+          'CommandOrControl+Tab'
+        );
+        expect(findMenu(items, 'previousWorkspace').accelerator).toBe(
+          'CommandOrControl+Shift+Tab'
+        );
+      }
+    );
+  });
+
   describe('server switcher menu', () => {
     it('lists servers with accelerators plus settings/downloads/add-server', () => {
       const state = createState({

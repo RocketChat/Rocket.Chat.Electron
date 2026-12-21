@@ -888,6 +888,10 @@
         "title": "Automatische Titel",
         "description": "Nach der ersten Antwort in einer neuen Unterhaltung schreibt der Agent aus Ihrer ersten Nachricht und dieser Antwort einen Titel mit höchstens 6 Wörtern. Das Menü der Unterhaltung hat „Titel neu erstellen“, das einen anderen schreibt. Claude Code, Codex und OpenCode schreiben Titel. Grok nicht, weil es nie fragt, bevor es handelt. Jeder Titel ist eine weitere kurze Anfrage an den Agenten, und Codex und OpenCode können sie in ihrem eigenen Verlauf behalten. Ein Titel, den Sie eingeben, bleibt, bis Sie „Titel neu erstellen“ wählen. Ist dies aus, ist der Titel der Anfang Ihrer Nachricht."
       },
+      "agentRecentConversationKeys": {
+        "title": "Unterhaltungen mit Strg+Tab wechseln",
+        "description": "Im Agenten öffnet Strg+Tab die zuvor verwendete Unterhaltung. Halten Sie Strg gedrückt und drücken Sie erneut Tab, um weiter zurückzugehen, oder drücken Sie Strg+Umschalt+Tab für die andere Richtung. Archivierte Unterhaltungen werden übersprungen. Wenn dies aus ist oder Sie nicht im Agenten sind, funktioniert Strg+Tab wie im Rest der App: Unter Windows und Linux wechselt es zum nächsten Arbeitsbereich."
+      },
       "agentConversationInstructions": {
         "title": "Anweisungen pro Unterhaltung",
         "description": "Das Menü jeder Unterhaltung hat Anweisungen: Text, den der Agent in jeder Antwort nur dieser Unterhaltung befolgt. Ist dies aus, erhält der Agent den gespeicherten Text nicht, und der Menüeintrag und seine Markierung werden nicht angezeigt."

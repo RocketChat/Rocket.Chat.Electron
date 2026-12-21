@@ -331,6 +331,16 @@ const type = (value: string) =>
     fireEvent.change(screen.getByLabelText('draft'), { target: { value } })
   );
 
+const sendEvent = async (event: AgentPanelEvent) => {
+  const calls = jest
+    .mocked(handle)
+    .mock.calls.filter(([channel]) => channel === 'agent/event');
+  const handler = calls[calls.length - 1][1] as unknown as (
+    event: AgentPanelEvent
+  ) => void;
+  await settle(() => handler(event));
+};
+
 describe('AgentView edit and send again', () => {
   const sent = {
     links: [`${A}/channel/general?msg=1`],
@@ -1442,16 +1452,6 @@ describe('AgentView start notice for cut answers', () => {
 });
 
 describe('AgentView context meter', () => {
-  const sendEvent = async (event: AgentPanelEvent) => {
-    const calls = jest
-      .mocked(handle)
-      .mock.calls.filter(([channel]) => channel === 'agent/event');
-    const handler = calls[calls.length - 1][1] as unknown as (
-      event: AgentPanelEvent
-    ) => void;
-    await settle(() => handler(event));
-  };
-
   const openConversation = async (isNarrow = false) => {
     const store = await renderView(true, isNarrow);
     // The side panel opens on a conversation; its list button shows the list.
@@ -1531,16 +1531,6 @@ describe('AgentView context meter', () => {
 });
 
 describe('AgentView plan list', () => {
-  const sendEvent = async (event: AgentPanelEvent) => {
-    const calls = jest
-      .mocked(handle)
-      .mock.calls.filter(([channel]) => channel === 'agent/event');
-    const handler = calls[calls.length - 1][1] as unknown as (
-      event: AgentPanelEvent
-    ) => void;
-    await settle(() => handler(event));
-  };
-
   const openConversation = async () => {
     const store = await renderView();
     await settle(() => lists[A].resolve([conversation('a1', A)]));
@@ -1765,5 +1755,161 @@ describe('AgentView find in conversation', () => {
     await settle(() => lists[A].resolve([conversation('a1', A)]));
     await click('row a1');
     expect(findState()).toContain('false');
+  });
+});
+
+describe('AgentView Ctrl+Tab', () => {
+  // The menu shortcut of the next workspace gets the key only when the page does not prevent it.
+  const pressTab = async (
+    init = {},
+    target = screen.getByLabelText('draft')
+  ) => {
+    let reachesMenu = true;
+    await settle(() => {
+      reachesMenu = fireEvent.keyDown(target, {
+        key: 'Tab',
+        ctrlKey: true,
+        ...init,
+      });
+    });
+    return { reachesMenu };
+  };
+  const releaseCtrl = () =>
+    settle(() => fireEvent.keyUp(window, { key: 'Control' }));
+  const shown = () => screen.queryByText(/^transcript /)?.textContent;
+  const viewed = () =>
+    jest
+      .mocked(invoke)
+      .mock.calls.filter(([channel]) => channel === 'agent/view-conversation')
+      .map(([, id]) => id);
+
+  /** Opens a, b and c in that order, so c shows; d was never opened. */
+  const openThree = async (change: Partial<AgentConversation> = {}) => {
+    const store = await renderView();
+    await settle(() =>
+      lists[A].resolve(
+        ['a', 'b', 'c', 'd'].map((id) => ({
+          ...conversation(id, A),
+          ...(id === 'b' ? change : {}),
+        }))
+      )
+    );
+    await click('row a');
+    await click('row b');
+    await click('row c');
+    return store;
+  };
+
+  it('goes to the conversation used before, and back', async () => {
+    await openThree();
+    expect(await pressTab()).toEqual({ reachesMenu: false });
+    await releaseCtrl();
+    expect(shown()).toBe('transcript b');
+
+    await pressTab();
+    await releaseCtrl();
+    expect(shown()).toBe('transcript c');
+  });
+
+  it('goes further back while Ctrl stays down, and Shift goes the other way', async () => {
+    await openThree();
+    await pressTab();
+    await pressTab();
+    expect(shown()).toBe('transcript a');
+    await pressTab();
+    expect(shown()).toBe('transcript d');
+    await pressTab();
+    expect(shown()).toBe('transcript c');
+    await pressTab({ shiftKey: true });
+    await pressTab({ shiftKey: true });
+    expect(shown()).toBe('transcript a');
+    await releaseCtrl();
+
+    await pressTab();
+    expect(shown()).toBe('transcript c');
+  });
+
+  it('keeps the unread mark of a conversation that it only passes', async () => {
+    await openThree();
+    jest.mocked(invoke).mockClear();
+    await pressTab();
+    await pressTab();
+    expect(viewed()).toEqual([]);
+    await releaseCtrl();
+    expect(viewed()).toEqual(['a']);
+  });
+
+  it('settles on the shown conversation when the window loses the focus', async () => {
+    await openThree();
+    await pressTab();
+    await settle(() => fireEvent.blur(window));
+    await pressTab();
+    expect(shown()).toBe('transcript c');
+  });
+
+  it('opens the last used conversation from a new one', async () => {
+    await openThree();
+    await click('new');
+    await pressTab();
+    expect(shown()).toBe('transcript c');
+  });
+
+  it('skips an archived conversation', async () => {
+    await openThree({ archivedAt: 5 });
+    await pressTab();
+    expect(shown()).toBe('transcript a');
+  });
+
+  it('skips a deleted conversation', async () => {
+    await openThree();
+    lists[A] = deferred();
+    await sendEvent({ type: 'deleted', conversationId: 'b' });
+    await settle(() =>
+      lists[A].resolve(['a', 'c', 'd'].map((id) => conversation(id, A)))
+    );
+    await pressTab();
+    expect(shown()).toBe('transcript a');
+  });
+
+  it('keeps each draft with its conversation, and the focus in the composer', async () => {
+    await openThree();
+    await type('for c');
+    await pressTab({}, screen.getByText('edit'));
+    const draft = screen.getByLabelText<HTMLTextAreaElement>('draft');
+    expect(draft.value).toBe('');
+    expect(draft).toHaveFocus();
+    await releaseCtrl();
+    await pressTab();
+    expect(draft.value).toBe('for c');
+  });
+
+  it('stays on the only conversation, and in the workspace', async () => {
+    await renderView();
+    await settle(() => lists[A].resolve([conversation('a', A)]));
+    await click('row a');
+    expect(await pressTab()).toEqual({ reachesMenu: false });
+    expect(shown()).toBe('transcript a');
+  });
+
+  it('leaves the key alone outside the agent, and with other modifiers', async () => {
+    await openThree();
+    const inMenu = { reachesMenu: true };
+    expect(await pressTab({}, document.body)).toEqual(inMenu);
+    expect(await pressTab({ ctrlKey: false })).toEqual(inMenu);
+    expect(await pressTab({ ctrlKey: false, metaKey: true })).toEqual(inMenu);
+    expect(await pressTab({ altKey: true })).toEqual(inMenu);
+    expect(shown()).toBe('transcript c');
+  });
+
+  it('leaves the key to the next workspace when the switch is off', async () => {
+    const store = await openThree();
+    await act(async () => {
+      store.dispatch({
+        type: AGENT_SETTINGS_CHANGED,
+        payload: { recentConversationKeys: false },
+      });
+    });
+    expect(await pressTab()).toEqual({ reachesMenu: true });
+    expect(shown()).toBe('transcript c');
   });
 });

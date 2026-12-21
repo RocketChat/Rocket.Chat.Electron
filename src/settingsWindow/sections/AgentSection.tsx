@@ -132,6 +132,7 @@ export const AgentSection = () => {
   const archiveConversationsId = useId();
   const groupTaskRunsId = useId();
   const autoTitlesId = useId();
+  const recentConversationKeysId = useId();
   const notifyOnlyWhenNeededId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
@@ -710,6 +711,17 @@ export const AgentSection = () => {
           checked={settings.autoTitles ?? true}
           onChange={(event) =>
             change({ autoTitles: event.currentTarget.checked })
+          }
+        />
+        <ToggleField
+          id={recentConversationKeysId}
+          label={t('settings.options.agentRecentConversationKeys.title')}
+          description={t(
+            'settings.options.agentRecentConversationKeys.description'
+          )}
+          checked={settings.recentConversationKeys ?? true}
+          onChange={(event) =>
+            change({ recentConversationKeys: event.currentTarget.checked })
           }
         />
       </FieldGroup>

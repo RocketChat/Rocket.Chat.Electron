@@ -717,6 +717,10 @@
         "title": "Títulos automáticos",
         "description": "Depois da primeira resposta em uma nova conversa, o agente escreve um título de no máximo 6 palavras a partir da sua primeira mensagem e dessa resposta. O menu da conversa tem Gerar novo título, que escreve outro. Claude Code, Codex e OpenCode escrevem títulos. O Grok não, porque nunca pergunta antes de agir. Cada título é mais uma solicitação curta ao agente, e o Codex e o OpenCode podem guardá-la no próprio histórico. Um título que você digita fica até você escolher Gerar novo título. Desligado, o título é o começo da sua mensagem."
       },
+      "agentRecentConversationKeys": {
+        "title": "Trocar de conversa com Ctrl+Tab",
+        "description": "No agente, Ctrl+Tab abre a conversa que você usou antes. Segure Ctrl e pressione Tab de novo para voltar mais, ou pressione Ctrl+Shift+Tab para ir na outra direção. As conversas arquivadas são puladas. Com esta opção desligada, ou fora do agente, Ctrl+Tab funciona como no resto do app: no Windows e no Linux, vai para o próximo workspace."
+      },
       "agentConversationInstructions": {
         "title": "Instruções por conversa",
         "description": "O menu de cada conversa tem Instruções: um texto que o agente segue em cada resposta somente daquela conversa. Desligado, o agente não recebe o texto salvo, e o item do menu e sua marca não aparecem."

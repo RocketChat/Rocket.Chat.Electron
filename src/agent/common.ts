@@ -298,6 +298,8 @@ export type AgentSettings = {
   groupTaskRuns?: boolean;
   /** Experiment: the agent gives a new conversation a short title after its first answer; on when absent. */
   autoTitles?: boolean;
+  /** Experiment: Ctrl+Tab in the agent opens the conversation used before; on when absent. */
+  recentConversationKeys?: boolean;
 };
 
 /**

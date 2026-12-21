@@ -880,6 +880,10 @@
         "title": "Automatic titles",
         "description": "After the first answer in a new conversation, the agent writes a title of at most 6 words from your first message and that answer. The conversation menu has Regenerate title, which writes another one. Claude Code, Codex and OpenCode write titles. Grok does not, because it never asks before it acts. Each title is one more short request to the agent, and Codex and OpenCode can keep it in their own history. A title that you type stays until you choose Regenerate title. When this is off, the title is the start of your message."
       },
+      "agentRecentConversationKeys": {
+        "title": "Switch conversations with Ctrl+Tab",
+        "description": "In the agent, Ctrl+Tab opens the conversation that you used before. Hold Ctrl and press Tab again to go further back, or press Ctrl+Shift+Tab to go the other way. Archived conversations are skipped. When this is off, or when you are not in the agent, Ctrl+Tab does what it does in the rest of the app: on Windows and Linux, it goes to the next workspace."
+      },
       "agentConversationInstructions": {
         "title": "Instructions per conversation",
         "description": "The menu of each conversation has Instructions: text that the agent follows in each answer of that conversation only. When this is off, the agent does not get the saved text, and the menu item and its mark do not show."

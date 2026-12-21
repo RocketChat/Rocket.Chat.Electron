@@ -919,3 +919,34 @@ matching message`.
   - A first answer that the user stopped gives no title. The next complete
     answer starts it, still from the first message.
   - Codex and OpenCode keep the title session in their own history.
+
+## Switch conversations with Ctrl+Tab
+
+- **Switch**: "Switch conversations with Ctrl+Tab" (`recentConversationKeys` in
+  `AgentSettings`). It is on by default.
+- **What the user sees**: in the agent, Ctrl+Tab opens the conversation that
+  was open before. Ctrl+Tab again goes back to the first one. With Ctrl held,
+  each Tab goes one conversation further back, and Ctrl+Shift+Tab goes the
+  other way. The composer has the focus after each step.
+- **The order**: the conversations that this agent view opened, the last one
+  first, then the others, the last updated first. The order changes when the
+  user releases Ctrl or the window loses the focus. Archived and deleted
+  conversations are skipped, and only the current workspace counts.
+- **Drafts and unread marks**: a draft stays with its conversation. A
+  conversation that the user only passes keeps its unread mark.
+- **Ctrl+Tab for workspaces**: on Windows and Linux, Ctrl+Tab is also Next
+  Workspace. The agent takes the key only while it has the focus, also when it
+  has one conversation. In a workspace, in a dialog or a menu of the agent,
+  and everywhere else, the key still goes to the next workspace. On macOS,
+  the shortcut of the next workspace uses Command, so the two never meet.
+- **With the switch off**: Ctrl+Tab does what it did before.
+- **How to try it**: open two conversations, click in the composer and press
+  Ctrl+Tab two times.
+- **Commits**: `feat(agent): switch conversations with Ctrl+Tab`.
+- **Checks**: `src/ui/components/AgentView/index.spec.tsx` ("AgentView
+  Ctrl+Tab") and `src/ui/main/menuBar.main.spec.ts` ("workspace shortcuts").
+- **Known limits**:
+  - The app does not remember the order after a restart. The list order counts
+    then.
+  - There is no list of the conversations while Ctrl is held.
+  - Each agent view (the panel and the agent window) has its own order.

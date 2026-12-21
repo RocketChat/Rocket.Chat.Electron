@@ -81,6 +81,8 @@ const mockManager = {
 };
 // The emit callback that the agent gives the manager.
 let mockEmit: (event: unknown) => void = () => undefined;
+// The answers that the last run of the app cut.
+let mockCuts: unknown[] = [];
 let mockGetRoomName: (url: string, roomId: string) => Promise<string | null>;
 jest.mock('./manager', () => ({
   createAgentManager: (options: {
@@ -91,7 +93,7 @@ jest.mock('./manager', () => ({
     mockGetRoomName = options.getRoomName;
     return mockManager;
   },
-  showInterruptedTurns: () => [],
+  showInterruptedTurns: () => mockCuts,
 }));
 jest.mock('./mentions', () => ({
   mentionAvatarUrl: () => 'https://example.org/chat/avatar/bob',
@@ -2097,4 +2099,79 @@ describe('running agents', () => {
     mockEmit({ type: 'status', conversationId: 'c1', status: 'stopped' });
     expect(mockStore.getConversation).not.toHaveBeenCalled();
   });
+});
+
+describe('Resume cut answers on start', () => {
+  const url = 'https://chat.example.org/';
+  const cutOf = (id: string, needsClick: boolean) => ({
+    id,
+    workspaceUrl: url,
+    cut: { cause: 'quit', at: 1 },
+    needsClick,
+  });
+
+  /** Starts the app again: the store opens, and the cut answers of the last run are found. */
+  const restart = (settings: object) => {
+    mockCuts = [cutOf('c1', false), cutOf('cut', true)];
+    mockStore.getConversation.mockImplementation(
+      (id: string) => ({ id, workspaceUrl: url, userId: 'U' }) as never
+    );
+    jest.isolateModules(() => {
+      const fresh = {
+        store: jest.requireMock('../../store'),
+        electron: jest.requireMock('electron'),
+      };
+      fresh.store.select.mockImplementation(
+        (selector: (state: unknown) => unknown) =>
+          selector({
+            servers: [
+              {
+                url,
+                webContentsId: 1,
+                agentCredentials: {
+                  userId: 'U',
+                  token: Buffer.from('T').toString('base64'),
+                  oauth: { expiresAt: Date.now() + 3_600_000 },
+                },
+              },
+            ],
+            agentSettings: { ...DEFAULT_AGENT_SETTINGS, ...settings },
+          })
+      );
+      fresh.electron.webContents.fromId.mockReturnValue({
+        isDestroyed: () => false,
+        session: { cookies: { get: async () => [{ value: 'U' }] } },
+      });
+      jest.requireActual<{ setupAgent: () => void }>('./index').setupAgent();
+    });
+  };
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockManager.prompt.mockClear();
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    mockCuts = [];
+  });
+
+  it('continues a cut answer with no click, and leaves the one that needs a click', async () => {
+    restart({ resumeOnStart: true });
+    await jest.advanceTimersByTimeAsync(30_000);
+
+    expect(mockManager.prompt.mock.calls).toEqual([
+      ['c1', { text: 'agent.note.continuePrompt' }, { resumed: true }],
+    ]);
+  });
+
+  it.each([{}, { resumeOnStart: true, resumeTurns: false }])(
+    'continues nothing with the switch off (%j)',
+    async (settings) => {
+      restart(settings);
+      await jest.advanceTimersByTimeAsync(30_000);
+
+      expect(mockManager.prompt).not.toHaveBeenCalled();
+    }
+  );
 });

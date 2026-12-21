@@ -601,6 +601,10 @@
         "title": "Continuar respostas interrompidas",
         "description": "Quando o aplicativo fecha durante uma resposta, a conversa mostra isso na próxima abertura com um botão Continuar, que pede ao agente para terminá-la na mesma conversa."
       },
+      "agentResumeOnStart": {
+        "title": "Retomar respostas interrompidas ao iniciar",
+        "description": "Na próxima abertura, o aplicativo pede ao agente que termine cada resposta interrompida, sem nenhum clique. Cada uma é mais uma solicitação ao agente, com o acesso da conversa. As respostas do Grok, das tarefas agendadas, do resumo da manhã e dos vigias ainda esperam o seu clique, assim como uma resposta interrompida de novo."
+      },
       "agentScheduledTasks": {
         "title": "Tarefas agendadas",
         "description": "Executa um prompt ou uma /skill em uma nova conversa nos dias e no horário que você escolher, e avisa você. O agente só lê; o que ele propõe espera por você.",
@@ -1425,7 +1429,10 @@
       "continueHint": "Continuar pede ao agente que termine a resposta nesta conversa. Dispensar a deixa como está.",
       "continuePrompt": "O aplicativo fechou antes de sua última resposta terminar. Continue de onde ela parou.",
       "interruptedQuit": "O app foi encerrado às {{time}}, antes do fim desta resposta.",
-      "interruptedCrash": "O app parou inesperadamente antes do fim desta resposta. A última alteração foi às {{time}}."
+      "interruptedCrash": "O app parou inesperadamente antes do fim desta resposta. A última alteração foi às {{time}}.",
+      "resumed_one": "{{count}} resposta retomada.",
+      "resumed_other": "{{count}} respostas retomadas.",
+      "resumed_many": "{{count}} de respostas retomadas."
     },
     "scheduled": {
       "title": "Mensagens agendadas",

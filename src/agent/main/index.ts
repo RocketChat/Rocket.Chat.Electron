@@ -125,6 +125,7 @@ import {
   providerDetails,
   providerStatuses,
 } from './providers';
+import { resumeOnStart } from './resumeOnStart';
 import { readSkills, recentFirst, skillOf, withRecent } from './skills';
 import type { AgentStore } from './store';
 import { openAgentStore } from './store';
@@ -352,6 +353,8 @@ let isQuitting = false;
 const viewedConversations = new Map<WebContents, string | null>();
 const lastStatuses = new Map<string, AgentStatus>();
 let activity: AgentActivity = {};
+// The answers that the last run cut and that the app can continue by itself.
+let resumableCuts: string[] = [];
 const UNREAD_KEY = 'unreadConversations';
 const RECENT_SKILLS_KEY = 'recentSkills';
 const LAST_BRIEF_KEY = 'lastDailyBrief';
@@ -489,6 +492,7 @@ const getStore = () => {
   );
   store = opened;
   const cut = showInterruptedTurns(opened, agentSettings);
+  resumableCuts = cut.flatMap(({ id, needsClick }) => (needsClick ? [] : [id]));
   const isResumeOn = agentSettings().resumeTurns !== false;
   // The lasting marks of the last run, for the conversations that still exist.
   const saved = opened.getSetting<AgentActivity>(UNREAD_KEY) ?? {};
@@ -1065,6 +1069,27 @@ export const setupAgent = () => {
     // The app works without the agent, which tries to open its store again at each use.
     loggers.ui.warn('The agent conversations could not be opened', error);
   }
+  const stopResuming = resumeOnStart(resumableCuts, {
+    isOn: () => {
+      const { resumeTurns, resumeOnStart: isOn } = agentSettings();
+      return resumeTurns !== false && isOn === true && isAgentEnabled();
+    },
+    isCut: (conversationId) => activity[conversationId]?.state === 'cut',
+    requireAccess: async (conversationId) => {
+      if (!net.isOnline()) throw new Error('The computer is offline.');
+      await requireOwnCredentials(conversationId);
+    },
+    resume: (conversationId) => {
+      // The conversation shows a failure of the agent itself.
+      getManager()
+        .prompt(
+          conversationId,
+          { text: i18next.t('agent.note.continuePrompt') },
+          { resumed: true }
+        )
+        .catch(() => undefined);
+    },
+  });
 
   handle('agent/attach-view', async (webContents) => {
     views.add(webContents);
@@ -2127,6 +2152,7 @@ export const setupAgent = () => {
   app.once('will-quit', () => {
     isQuitting = true;
     clearInterval(briefTimer);
+    stopResuming();
     keepAwake.release();
     // The store closes once the agents are stopped; an entry that comes later is repaired at the next start.
     void Promise.resolve(manager?.closeAll({ quitting: true })).finally(() =>

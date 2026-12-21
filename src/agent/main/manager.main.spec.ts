@@ -968,7 +968,13 @@ describe('createAgentManager', () => {
       }
       const quit = { cause: 'quit', at: expect.any(Number) };
       expect(cut).toEqual([
-        { id, workspaceUrl: WORKSPACE, cut: quit, prompt: expect.any(String) },
+        {
+          id,
+          workspaceUrl: WORKSPACE,
+          cut: quit,
+          prompt: expect.any(String),
+          needsClick: false,
+        },
       ]);
       expect(notes()).toEqual([{ type: 'interrupted', ...quit }]);
       // A second start shows it once.
@@ -1020,6 +1026,7 @@ describe('createAgentManager', () => {
           cause: 'crash',
           at: firstAt,
         },
+        needsClick: false,
       },
       {
         id: second.id,
@@ -1028,8 +1035,72 @@ describe('createAgentManager', () => {
           cause: 'crash',
           at: secondAt,
         },
+        needsClick: false,
       },
     ]);
+  });
+
+  it.each([
+    ["the user's own answer", 'claude', {}, false],
+    ['a run that nobody watches', 'claude', { unattended: true }, true],
+    [
+      'an answer that the app already continued',
+      'claude',
+      { resumed: true },
+      true,
+    ],
+    ['an agent that never asks before a tool', 'grok', {}, true],
+  ] as const)(
+    'tells whether a cut turn needs a click: %s',
+    async (_, agent, options, needsClick) => {
+      const { store, manager } = setup(DEFAULT_AGENT_SETTINGS);
+      const { id } = store.createConversation({
+        workspaceUrl: WORKSPACE,
+        title: 'Cut',
+        agent,
+      });
+      const cuts = () =>
+        showInterruptedTurns(store, () => DEFAULT_AGENT_SETTINGS);
+
+      void manager
+        .prompt(id, { text: 'ask:Bash [rocketchat_desktop: x]' }, options)
+        .catch(() => undefined);
+      await waitingRequest();
+      await manager.closeAll({ quitting: true });
+      expect(cuts()).toMatchObject([{ id, needsClick }]);
+
+      // The mark ends with its turn: a later turn of the user's own does not keep it.
+      const next = setup(DEFAULT_AGENT_SETTINGS, { store }).manager;
+      try {
+        await next.prompt(id, { text: 'hello' }, options);
+        expect(store.getSetting('openTurnsForClick')).toEqual([]);
+        expect(cuts()).toEqual([]);
+      } finally {
+        await next.closeAll();
+      }
+    }
+  );
+
+  it('says that the app continued the answer, and sends the message of the user only once', async () => {
+    const { store, manager } = setup(DEFAULT_AGENT_SETTINGS);
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Cut',
+      agent: 'claude',
+    });
+    try {
+      await manager.prompt(id, { text: 'My question' });
+      await manager.prompt(id, { text: 'Go on.' }, { resumed: true });
+      const entries = store.listEntries(id);
+      expect(
+        entries.filter(({ kind }) => kind === 'user').map(({ text }) => text)
+      ).toEqual(['My question', 'Go on.']);
+      expect(
+        entries.filter(({ kind }) => kind === 'note').map(({ data }) => data)
+      ).toEqual([{ type: 'resumed' }]);
+    } finally {
+      await manager.closeAll();
+    }
   });
 
   it("names each cut turn by the user's last prompt, not by the answer", () => {

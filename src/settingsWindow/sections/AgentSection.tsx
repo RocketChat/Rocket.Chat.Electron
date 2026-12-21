@@ -118,6 +118,7 @@ export const AgentSection = () => {
   const askQuestionsId = useId();
   const pastConversationsId = useId();
   const resumeTurnsId = useId();
+  const resumeOnStartId = useId();
   const scheduledTasksId = useId();
   const watchesId = useId();
   const keepAwakeId = useId();
@@ -553,7 +554,23 @@ export const AgentSection = () => {
           onChange={(event) =>
             change({ resumeTurns: event.currentTarget.checked })
           }
-        />
+        >
+          {(settings.resumeTurns ?? true) && (
+            <Box marginBlockStart={12} paddingInlineStart={16}>
+              <ToggleField
+                id={resumeOnStartId}
+                label={t('settings.options.agentResumeOnStart.title')}
+                description={t(
+                  'settings.options.agentResumeOnStart.description'
+                )}
+                checked={settings.resumeOnStart ?? false}
+                onChange={(event) =>
+                  change({ resumeOnStart: event.currentTarget.checked })
+                }
+              />
+            </Box>
+          )}
+        </ToggleField>
         <ToggleField
           id={scheduledTasksId}
           label={t('settings.options.agentScheduledTasks.title')}

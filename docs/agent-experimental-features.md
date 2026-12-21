@@ -263,6 +263,42 @@ commit, the checks that prove it, and the known limits.
     answer that an earlier run left and that the user did not dismiss shows
     under that line too.
 
+## Resume cut answers on start
+
+- **Switch**: "Resume cut answers on start" (`resumeOnStart` in
+  `AgentSettings`). Off by default. It shows under "Continue cut answers",
+  only while that switch is on.
+- **What the user sees**: when the app quits or crashes during an answer, the
+  next start asks the agent to finish it, with no click. The conversation
+  shows "Resumed 1 answer." before the new answer. Some answers keep the
+  notice of "Continue cut answers" and wait for a click: an answer of Grok,
+  which never asks before it uses a tool; a run that nobody watches
+  (scheduled task, morning brief or watch), which would come back with the
+  user's own access; and an answer that is cut again after the app resumed
+  it, so a crash does not repeat at each start.
+- **How to try it**: turn the switch on, send a prompt that takes some time,
+  quit the app during the answer, and start it again. Open the conversation.
+- **Commits**: `feat(agent): resume cut answers when the app starts`.
+- **Checks**: `src/agent/main/resumeOnStart.main.spec.ts` checks both switch
+  states, one resume per answer, the wait for the workspace, and that nothing
+  starts after the user acts first or the app quits.
+  `src/agent/main/index.main.spec.ts` checks both switch states from the
+  start of the app. `src/agent/main/manager.main.spec.ts` checks which
+  answers need a click, and that the user's message goes out once.
+  `AgentView/index.spec.tsx` checks that a queue that Stop holds stays held.
+  `AgentSection.spec.tsx` and `TranscriptLog.spec.tsx` check the switch and
+  the note. Dev app on macOS with Claude Code: a restart during an answer,
+  with the switch on, on again (cut again) and off.
+- **Known limits**:
+  - The app waits up to 5 minutes for the workspace to load with the same
+    user logged in and the computer online. After that, the notice stays.
+  - The resumed answer runs with the access mode of its conversation. A
+    question about a tool waits for the user.
+  - Pause all and quiet hours do not hold it, because the user started the
+    answer.
+  - Checked in the running app only on macOS with Claude Code, not with Codex
+    or OpenCode, and not on Windows or Linux.
+
 ## Scheduled tasks
 
 - **Switch**: "Scheduled tasks" (`scheduledTasks` in `AgentSettings`; the

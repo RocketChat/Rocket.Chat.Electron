@@ -260,6 +260,8 @@ export type AgentSettings = {
   askQuestions?: boolean;
   /** Experiment: a turn that the app closed during shows a Continue action at the next start; on when absent. */
   resumeTurns?: boolean;
+  /** Experiment, with `resumeTurns`: the app continues a cut answer at the next start with no click; off when absent. */
+  resumeOnStart?: boolean;
   /** Experiment: the user's scheduled tasks run at their time; on when absent. */
   scheduledTasks?: boolean;
   /** The tasks of `scheduledTasks`. */
@@ -467,7 +469,9 @@ export type AgentNote =
   | { type: 'modelChanged'; from: string; to: string }
   /** `sentNow` is the start of the queued prompt that the user sent in place of the answer. */
   | { type: 'stopped'; sentNow?: string }
-  | ({ type: 'interrupted' } & Partial<AgentCut>);
+  | ({ type: 'interrupted' } & Partial<AgentCut>)
+  /** The app continued the cut answer by itself at the start. */
+  | { type: 'resumed' };
 
 /** A room whose messages the agent read for an answer. */
 export type AgentSource = {

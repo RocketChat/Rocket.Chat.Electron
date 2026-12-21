@@ -774,6 +774,10 @@
         "title": "Abgebrochene Antworten fortsetzen",
         "description": "Wenn die App während einer Antwort beendet wird, zeigt die Unterhaltung dies beim nächsten Start mit einer Schaltfläche „Fortsetzen“, die den Agenten bittet, die Antwort in derselben Unterhaltung zu beenden."
       },
+      "agentResumeOnStart": {
+        "title": "Abgebrochene Antworten beim Start fortsetzen",
+        "description": "Beim nächsten Start bittet die App den Agenten ohne Klick, jede abgebrochene Antwort fertigzustellen. Jede ist eine weitere Anfrage an den Agenten, mit dem Zugriff ihrer Unterhaltung. Antworten von Grok, geplanten Aufgaben, des Morgenüberblicks und Beobachtungen warten weiterhin auf Ihren Klick, ebenso eine erneut abgebrochene Antwort."
+      },
       "agentScheduledTasks": {
         "title": "Geplante Aufgaben",
         "description": "Führt einen Prompt oder einen /Skill an den gewählten Tagen zur gewählten Uhrzeit in einer neuen Unterhaltung aus und benachrichtigt dich. Der Agent liest nur; was er vorschlägt, wartet auf dich.",
@@ -1795,7 +1799,9 @@
       "continueHint": "Fortsetzen bittet den Agenten, die Antwort in dieser Unterhaltung fertigzustellen. Verwerfen lässt sie, wie sie ist.",
       "continuePrompt": "Die App wurde geschlossen, bevor Ihre letzte Antwort fertig war. Setzen Sie sie dort fort, wo sie aufgehört hat.",
       "interruptedQuit": "Die App wurde um {{time}} beendet, bevor diese Antwort fertig war.",
-      "interruptedCrash": "Die App wurde unerwartet beendet, bevor diese Antwort fertig war. Die letzte Änderung war um {{time}}."
+      "interruptedCrash": "Die App wurde unerwartet beendet, bevor diese Antwort fertig war. Die letzte Änderung war um {{time}}.",
+      "resumed_one": "{{count}} Antwort fortgesetzt.",
+      "resumed_other": "{{count}} Antworten fortgesetzt."
     },
     "scheduled": {
       "title": "Geplante Nachrichten",

@@ -766,6 +766,10 @@
         "title": "Continue cut answers",
         "description": "When the app quits or closes during an answer, the conversation shows it at the next start with a Continue button, which asks the agent to finish it in the same conversation."
       },
+      "agentResumeOnStart": {
+        "title": "Resume cut answers on start",
+        "description": "At the next start, the app asks the agent to finish each cut answer, with no click. Each one is one more request to the agent, with the access of its conversation. Answers of Grok, scheduled tasks, the morning brief and watches still wait for your click, and so does an answer that is cut again."
+      },
       "agentScheduledTasks": {
         "title": "Scheduled tasks",
         "description": "Runs a prompt or a /skill in a new conversation on the days and at the time you choose, and notifies you. Its agent only reads; what it proposes waits for you.",
@@ -1785,7 +1789,9 @@
       "continueHint": "Continue asks the agent to finish the answer in this conversation. Dismiss keeps it as it is.",
       "continuePrompt": "The app closed before your last answer ended. Continue it from where it stopped.",
       "interruptedQuit": "The app quit at {{time}}, before this answer ended.",
-      "interruptedCrash": "The app stopped unexpectedly before this answer ended. The last change was at {{time}}."
+      "interruptedCrash": "The app stopped unexpectedly before this answer ended. The last change was at {{time}}.",
+      "resumed_one": "Resumed {{count}} answer.",
+      "resumed_other": "Resumed {{count}} answers."
     },
     "scheduled": {
       "title": "Scheduled messages",

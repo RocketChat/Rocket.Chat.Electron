@@ -323,6 +323,18 @@ describe('TranscriptLog notes', () => {
     expect(screen.queryByRole('button', CONTINUE)).toBeNull();
   });
 
+  it('says that the app continued the cut answer by itself', () => {
+    const resumed: AgentEntry = {
+      ...cut,
+      ref: 'note:resumed:1',
+      data: { type: 'resumed' },
+    };
+    renderWithStore(cutView([cut, resumed], jest.fn(), true, jest.fn()));
+
+    expect(screen.getByText('agent.note.resumed')).toBeInTheDocument();
+    expect(screen.queryByRole('button', CONTINUE)).toBeNull();
+  });
+
   it('shows the cut turn as history only when the switch is off or the user dismissed it', () => {
     renderWithStore(cutView([cut]));
 

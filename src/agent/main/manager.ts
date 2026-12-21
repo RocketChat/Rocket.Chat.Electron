@@ -325,6 +325,9 @@ const COMPACT_SHARE = 0.5;
 // The conversations with a turn in progress, on disk, so the next start finds the turns that a
 // quit or a crash cut.
 const OPEN_TURNS_KEY = 'openTurns';
+// The open turns that only a click continues: a run that nobody watches would come back with the
+// user's own access, and an answer that the app already continued could crash it at each start.
+const CLICK_TURNS_KEY = 'openTurnsForClick';
 // When the app last quit; a start that finds open turns without it follows a crash.
 const QUIT_AT_KEY = 'quitAt';
 // A scheduled message later than this is no longer sent on its own; the app checks each minute.
@@ -335,6 +338,8 @@ type CutTurn = {
   workspaceUrl: string;
   cut: AgentCut;
   prompt?: string;
+  /** The app must not continue it by itself. */
+  needsClick: boolean;
 };
 
 /** Shows each turn that the last run of the app did not finish, with a way to continue it; returns their conversations. */
@@ -346,7 +351,9 @@ export const showInterruptedTurns = (
   const quitAt = store.getSetting<number>(QUIT_AT_KEY);
   if (quitAt !== null) store.setSetting(QUIT_AT_KEY, null);
   if (open.length === 0) return [];
+  const needClick = store.getSetting<string[]>(CLICK_TURNS_KEY) ?? [];
   store.setSetting(OPEN_TURNS_KEY, []);
+  store.setSetting(CLICK_TURNS_KEY, []);
   if (getSettings().resumeTurns === false) return [];
   // The text of a Continue names nothing, so the prompt before it does.
   const continuePrompt = i18next.t('agent.note.continuePrompt');
@@ -371,6 +378,9 @@ export const showInterruptedTurns = (
       workspaceUrl: conversation.workspaceUrl,
       cut,
       ...(prompt ? { prompt: previewOf(prompt) } : {}),
+      needsClick:
+        needClick.includes(conversationId) ||
+        !ASKS_BEFORE_TOOLS.includes(conversation.agent),
     });
     store.putEntry({
       conversationId,
@@ -481,14 +491,20 @@ export const createAgentManager = ({
   // Set when the app quits: the turns that it cuts stay on disk as open.
   let isQuitting = false;
 
-  const setOpenTurn = (conversationId: string, isOpen: boolean) => {
-    const others = (store.getSetting<string[]>(OPEN_TURNS_KEY) ?? []).filter(
-      (id) => id !== conversationId
-    );
-    store.setSetting(
-      OPEN_TURNS_KEY,
-      isOpen ? [...others, conversationId] : others
-    );
+  const setOpenTurn = (
+    conversationId: string,
+    isOpen: boolean,
+    needsClick = false
+  ) => {
+    const keep = (key: string, isKept: boolean) => {
+      const others = (store.getSetting<string[]>(key) ?? []).filter(
+        (id) => id !== conversationId
+      );
+      store.setSetting(key, isKept ? [...others, conversationId] : others);
+    };
+    // First, so a crash between the two never leaves an open turn without its mark.
+    keep(CLICK_TURNS_KEY, isOpen && needsClick);
+    keep(OPEN_TURNS_KEY, isOpen);
   };
 
   // The commands of each agent, from the last session that named them.
@@ -1902,7 +1918,7 @@ export const createAgentManager = ({
   const prompt = async (
     conversationId: string,
     input: PromptInput,
-    options: { unattended?: boolean } = {}
+    options: { unattended?: boolean; resumed?: boolean } = {}
   ) => {
     // Refuse an image Claude cannot read before the turn shows.
     promptImages(input.images ?? []);
@@ -1912,7 +1928,18 @@ export const createAgentManager = ({
     }
     turns.add(conversationId);
     const isRecorded = getSettings().resumeTurns !== false;
-    if (isRecorded) setOpenTurn(conversationId, true);
+    if (isRecorded) {
+      setOpenTurn(
+        conversationId,
+        true,
+        Boolean(options.unattended || options.resumed)
+      );
+    }
+    if (options.resumed) {
+      putNote(conversationId, `note:resumed:${randomUUID()}`, {
+        type: 'resumed',
+      });
+    }
     if (options.unattended) {
       unattended.add(conversationId);
       // The user's next message starts a session with their own setup.

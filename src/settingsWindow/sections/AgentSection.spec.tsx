@@ -35,6 +35,34 @@ const schedule = () =>
     name: 'settings.options.agentScheduledTasks.schedule',
   });
 
+describe('AgentSection cut answers', () => {
+  const name = 'settings.options.agentResumeOnStart.title';
+
+  it('offers Resume cut answers on start, off until the user turns it on', async () => {
+    const { store } = renderWithStore(<AgentSection />);
+    await settle();
+
+    const toggle = screen.getByRole<HTMLInputElement>('checkbox', { name });
+    expect(toggle.checked).toBe(false);
+    act(() => toggle.click());
+    expect(store.getState().agentSettings.resumeOnStart).toBe(true);
+  });
+
+  it('hides it while Continue cut answers is off', async () => {
+    renderWithStore(<AgentSection />, {
+      preloadedState: {
+        agentSettings: {
+          ...rootReducer(undefined, { type: '@@INIT' } as never).agentSettings,
+          resumeTurns: false,
+        },
+      },
+    });
+    await settle();
+
+    expect(screen.queryByRole('checkbox', { name })).toBeNull();
+  });
+});
+
 describe('AgentSection scheduled tasks', () => {
   it('shows Schedule a task while the switch is on', async () => {
     renderWithStore(<AgentSection />);

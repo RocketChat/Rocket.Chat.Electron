@@ -213,6 +213,7 @@ const TranscriptLogBody = ({
           })
         : t('agent.note.stopped');
     }
+    if (note.type === 'resumed') return t('agent.note.resumed', { count: 1 });
     // A note from before the app recorded the cause says only that the app closed.
     if (!note.cause || !note.at) return t('agent.note.interrupted');
     return t(

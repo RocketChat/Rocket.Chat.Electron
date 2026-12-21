@@ -716,6 +716,19 @@ describe('AgentView send while the agent works', () => {
     expect(screen.queryByRole('button', { name: 'resume queue' })).toBeNull();
   });
 
+  it('keeps a queue that Stop holds when an answer that the app started by itself ends', async () => {
+    const store = await openWorkingConversation();
+    await type('first');
+    await click('send');
+    await click('stop');
+    await working(store, false);
+
+    await working(store, true);
+    await working(store, false);
+    expect(callsOf('agent/prompt')).toHaveLength(0);
+    expect(queuedTexts()).toEqual(['first']);
+  });
+
   it('starts the first queued prompt on the next Send after Stop, and queues the typed one', async () => {
     const store = await openWorkingConversation();
     await type('first');

@@ -269,14 +269,18 @@ commit, the checks that prove it, and the known limits.
 - **What the user sees**: below the switch, a list of tasks. Each task is a
   prompt or a `/skill`. Its row shows a short name (the first line of the
   prompt), its days and time, its next run and its last run with the result
-  (Running, Answered or Failed). The row has Run now, Pause (Resume) and
+  (Running, Answered or Failed). The row has Run now, Pause (Resume), Edit and
   Delete, Open conversation when the task ran, and Show instructions when the
   prompt is longer than its name. Below the list, "Schedule a task" opens a
   form that adds a task: the prompt, the time, the repeat and the days
   (Monday to Friday at first). The repeat is "Once a day" (the default) or
   every 1, 2, 4 or 8 hours (`everyHours` on the task). A repeating task starts
   at its time and again after each period until midnight, and its row shows
-  "every N hours from HH:MM". The form closes on Cancel or after Add. At its time, the
+  "every N hours from" that time. The form closes on Cancel or after Add. Edit
+  opens the same form in the place of the row, with the values of the task.
+  Save keeps the task and its last run, and Cancel changes nothing. A new time,
+  repeat or day counts from the moment of Save: a start that already passed
+  today does not run. At its time, the
   app opens a new conversation that runs the task with nobody watching, and
   the turn notification shows when the answer ends. A conversation that a task
   started shows a clock mark in the list and in its header. With the switch
@@ -313,7 +317,9 @@ commit, the checks that prove it, and the known limits.
   a conversation. `AgentScheduledTasks.spec.tsx`: the last run and Open
   conversation, the short name and Show instructions, Pause and Delete with
   text, and the add form that stays closed until "Schedule a task" and
-  closes on Cancel or after Add. `AgentSection.spec.tsx`: "Schedule a task"
+  closes on Cancel or after Add. Edit shows the values of the task, keeps its
+  id, moves `since` only when the schedule changes, and changes nothing on
+  Cancel. `AgentSection.spec.tsx`: "Schedule a task"
   shows with the switch on and hides with it off. `ConversationRow.spec.tsx`: the clock mark.
   Check-ins: `brief.main.spec.ts` (`isUrgentAnswer`) reads only the last
   line; `index.main.spec.ts` ("check-ins"): Run now adds the check-in step to
@@ -331,8 +337,6 @@ commit, the checks that prove it, and the known limits.
   - Its agent only reads. What it proposes waits on a card for the user.
   - A task does not run while the computer sleeps or the app is closed. It
     runs at the next check that same day when the app opens later.
-  - Only the check-in box of a task can be changed. For a new prompt, time,
-    repeat or days, delete the task and add it again.
   - A repeating task stops at midnight and starts again at its time on its
     next day. Starts that the app missed run once, not once for each.
   - The agent decides what is urgent. An answer without the last line counts

@@ -258,6 +258,121 @@ describe('AgentScheduledTasks', () => {
     expect(form).not.toContainElement(button('runNow'));
   });
 
+  it('hides the empty line while the form is open', () => {
+    render(<AgentScheduledTasks tasks={[]} onChange={jest.fn()} />);
+    fireEvent.click(button('schedule'));
+
+    expect(
+      screen.queryByText('settings.options.agentScheduledTasks.empty')
+    ).toBeNull();
+  });
+
+  it('shows the start time in the same format as the next run', () => {
+    render(<AgentScheduledTasks tasks={[task({})]} onChange={jest.fn()} />);
+
+    expect(screen.getByText(/Tasks\.when /)).toHaveTextContent('09:00 AM');
+    expect(screen.getByText(/Tasks\.next /)).toHaveTextContent('09:00 AM');
+  });
+
+  describe('Edit', () => {
+    const saved = task({
+      prompt: '/brief',
+      days: [1, 3],
+      time: '14:30',
+      everyHours: 2,
+      onlyUrgent: true,
+      since: 5,
+    });
+    const time = () =>
+      screen.getByLabelText('settings.options.agentScheduledTasks.time');
+
+    it('opens the form with the values of the task', () => {
+      render(<AgentScheduledTasks tasks={[saved]} onChange={jest.fn()} />);
+      fireEvent.click(button('edit'));
+
+      expect(
+        screen.getByRole('group', {
+          name: 'settings.options.agentScheduledTasks.editTask',
+        })
+      ).toContainElement(prompt());
+      expect(prompt()).toHaveValue('/brief');
+      expect(time()).toHaveValue('14:30');
+      expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(
+        3
+      );
+      expect(screen.getByRole('checkbox', { name: 'Mon' })).toBeChecked();
+      expect(screen.getByRole('checkbox', { name: 'Wed' })).toBeChecked();
+      expect(
+        screen.getAllByText(/everyHours {"count":2}/).length
+      ).toBeGreaterThan(0);
+    });
+
+    it('saves a new prompt on the same task, and a start that waits still runs', () => {
+      const onChange = jest.fn();
+      const other = task({ id: 'b' });
+      render(
+        <AgentScheduledTasks tasks={[saved, other]} onChange={onChange} />
+      );
+      fireEvent.click(screen.getAllByText(/Tasks\.edit$/)[0]);
+      fireEvent.change(prompt()!, { target: { value: '/follow-ups' } });
+      fireEvent.click(button('save'));
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).toHaveBeenCalledWith([
+        { ...saved, prompt: '/follow-ups' },
+        other,
+      ]);
+      expect(prompt()).toBeNull();
+    });
+
+    it('counts a new time from now, so a time that passed today waits', () => {
+      jest.useFakeTimers({ now: FRIDAY });
+      try {
+        const onChange = jest.fn();
+        render(
+          <AgentScheduledTasks
+            tasks={[task({ time: '17:00' })]}
+            onChange={onChange}
+          />
+        );
+        fireEvent.click(button('edit'));
+        fireEvent.change(time(), { target: { value: '08:00' } });
+        fireEvent.click(button('save'));
+
+        expect(onChange).toHaveBeenCalledWith([
+          task({ time: '08:00', since: FRIDAY.getTime() }),
+        ]);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('turns the check-in off on a task that had it', () => {
+      const onChange = jest.fn();
+      render(<AgentScheduledTasks tasks={[saved]} onChange={onChange} />);
+      fireEvent.click(button('edit'));
+      fireEvent.click(screen.getByLabelText(/Tasks\.onlyUrgent/));
+      fireEvent.click(button('save'));
+
+      expect(onChange).toHaveBeenCalledWith([
+        { ...saved, onlyUrgent: undefined },
+      ]);
+    });
+
+    it('changes nothing on Cancel', () => {
+      const onChange = jest.fn();
+      render(<AgentScheduledTasks tasks={[saved]} onChange={onChange} />);
+      fireEvent.click(button('edit'));
+      fireEvent.change(prompt()!, { target: { value: 'other' } });
+      fireEvent.click(button('cancel'));
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(prompt()).toBeNull();
+      fireEvent.click(button('edit'));
+      expect(prompt()).toHaveValue('/brief');
+    });
+  });
+
   it('says why Add task is off while the prompt is empty', () => {
     const needPrompt = 'settings.options.agentScheduledTasks.needPrompt';
     render(<AgentScheduledTasks tasks={[]} onChange={jest.fn()} />);

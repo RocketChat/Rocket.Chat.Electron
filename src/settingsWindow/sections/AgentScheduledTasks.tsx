@@ -1,33 +1,21 @@
-import {
-  Box,
-  Button,
-  CheckBox,
-  InputBox,
-  Select,
-  TextInput,
-} from '@rocket.chat/fuselage';
-import type { ChangeEvent } from 'react';
-import { useEffect, useId, useState } from 'react';
+import { Box, Button, CheckBox } from '@rocket.chat/fuselage';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type {
   AgentScheduledTask,
   AgentScheduledTaskRun,
 } from '../../agent/common';
-import { TASK_REPEAT_HOURS, taskSlots } from '../../agent/common';
+import { taskSlots } from '../../agent/common';
 import { invoke } from '../../ipc/renderer';
+import type { AgentScheduledTaskValues } from './AgentScheduledTaskForm';
+import {
+  AgentScheduledTaskForm,
+  WEEK,
+  dayName,
+} from './AgentScheduledTaskForm';
 
 const key = 'settings.options.agentScheduledTasks';
-
-// Monday first; the numbers are what `Date.getDay` gives.
-const WEEK = [1, 2, 3, 4, 5, 6, 0];
-const WEEKDAYS = [1, 2, 3, 4, 5];
-
-/** The short name of a day in the app language; 2026-12-13 is a Sunday. */
-const dayName = (day: number, language: string) =>
-  new Intl.DateTimeFormat(language, { weekday: 'short' }).format(
-    new Date(2026, 11, 13 + day)
-  );
 
 /**
  * When a task starts next, by the same rule as the main process: on one of its days, at one of
@@ -49,6 +37,7 @@ export const nextRun = (task: AgentScheduledTask, now: Date) => {
   return undefined;
 };
 
+const TIME_FORMAT = { hour: '2-digit', minute: '2-digit' } as const;
 const NAME_LENGTH = 60;
 const RUNS_REFRESH_MS = 5000;
 
@@ -60,7 +49,15 @@ export const taskName = (prompt: string) => {
     : line;
 };
 
-/** The user's scheduled tasks, each with its last run, Run now, Pause and Delete, and a button that opens a form to add one. */
+const isSameSchedule = (
+  a: AgentScheduledTaskValues,
+  b: AgentScheduledTaskValues
+) =>
+  a.time === b.time &&
+  a.everyHours === b.everyHours &&
+  [...a.days].sort().join() === [...b.days].sort().join();
+
+/** The user's scheduled tasks, each with its last run, Run now, Pause, Edit and Delete, and a button that opens a form to add one. */
 export const AgentScheduledTasks = ({
   tasks,
   onChange,
@@ -69,16 +66,12 @@ export const AgentScheduledTasks = ({
   onChange: (tasks: AgentScheduledTask[]) => void;
 }) => {
   const { t, i18n } = useTranslation();
-  const [prompt, setPrompt] = useState('');
-  const [time, setTime] = useState('09:00');
-  const [days, setDays] = useState(WEEKDAYS);
-  const [onlyUrgent, setOnlyUrgent] = useState(false);
-  const [everyHours, setEveryHours] = useState(0);
   const [runs, setRuns] = useState<Record<string, AgentScheduledTaskRun>>({});
   const [shownId, setShownId] = useState<string | null>(null);
   // The form stays closed so that the list reads first.
   const [isFormOpen, setFormOpen] = useState(false);
-  const addHintId = useId();
+  // The tasks whose rows show the form; each keeps its own unsaved text.
+  const [editedIds, setEditedIds] = useState<string[]>([]);
   // A run that starts or ends while the settings are open shows without a reload.
   useEffect(() => {
     const load = () =>
@@ -94,9 +87,14 @@ export const AgentScheduledTasks = ({
       weekday: 'short',
       day: 'numeric',
       month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
+      ...TIME_FORMAT,
     }).format(at);
+  const formatTime = (task: AgentScheduledTask) => {
+    const [start] = taskSlots(task, new Date());
+    return start
+      ? new Intl.DateTimeFormat(i18n.language, TIME_FORMAT).format(start)
+      : task.time;
+  };
   const dayList = (list: number[]) =>
     WEEK.filter((day) => list.includes(day))
       .map((day) => dayName(day, i18n.language))
@@ -109,11 +107,8 @@ export const AgentScheduledTasks = ({
     onChange(
       tasks.map((task) => (task.id === id ? { ...task, ...changes } : task))
     );
-  const canAdd = !!prompt.trim() && !!time && days.length > 0;
-  const addHint =
-    (!prompt.trim() && t(`${key}.needPrompt`)) ||
-    (days.length === 0 && t(`${key}.needDay`)) ||
-    undefined;
+  const closeEdit = (id: string) =>
+    setEditedIds((ids) => ids.filter((other) => other !== id));
 
   return (
     <Box
@@ -123,7 +118,7 @@ export const AgentScheduledTasks = ({
       width='full'
       marginBlockStart={8}
     >
-      {tasks.length === 0 && (
+      {tasks.length === 0 && !isFormOpen && (
         <Box fontScale='c1' color='hint'>
           {t(`${key}.empty`)}
         </Box>
@@ -133,6 +128,26 @@ export const AgentScheduledTasks = ({
         const hasMore = name !== task.prompt.trim();
         const isShown = shownId === task.id;
         const run = runs[task.id];
+        if (editedIds.includes(task.id)) {
+          return (
+            <AgentScheduledTaskForm
+              key={task.id}
+              task={task}
+              onSave={(values) => {
+                update(task.id, {
+                  // The form leaves out what is off.
+                  onlyUrgent: undefined,
+                  everyHours: undefined,
+                  ...values,
+                  // A new schedule counts from now, so a start that already passed does not run.
+                  ...(!isSameSchedule(task, values) && { since: Date.now() }),
+                });
+                closeEdit(task.id);
+              }}
+              onCancel={() => closeEdit(task.id)}
+            />
+          );
+        }
         return (
           <Box
             key={task.id}
@@ -162,7 +177,7 @@ export const AgentScheduledTasks = ({
                 ? t(`${key}.paused`)
                 : t(task.everyHours ? `${key}.whenEvery` : `${key}.when`, {
                     days: dayList(task.days),
-                    time: task.time,
+                    time: formatTime(task),
                     count: task.everyHours,
                   })}
             </Box>
@@ -229,6 +244,13 @@ export const AgentScheduledTasks = ({
               </Button>
               <Button
                 size='small'
+                variant='secondary'
+                onClick={() => setEditedIds([...editedIds, task.id])}
+              >
+                {t(`${key}.edit`)}
+              </Button>
+              <Button
+                size='small'
                 variant='secondary-danger'
                 onClick={() =>
                   onChange(tasks.filter(({ id }) => id !== task.id))
@@ -279,133 +301,16 @@ export const AgentScheduledTasks = ({
         </Box>
       )}
       {isFormOpen && (
-        <Box
-          role='group'
-          aria-label={t(`${key}.schedule`)}
-          display='flex'
-          flexDirection='column'
-          gap={8}
-          padding={12}
-          borderRadius='medium'
-          borderWidth='default'
-          borderColor='light'
-        >
-          <Box display='flex'>
-            <TextInput
-              autoFocus
-              aria-label={t(`${key}.prompt`)}
-              value={prompt}
-              placeholder={t(`${key}.promptPlaceholder`)}
-              onChange={({
-                currentTarget: { value },
-              }: ChangeEvent<HTMLInputElement>) => setPrompt(value)}
-            />
-          </Box>
-          <Box
-            is='label'
-            display='flex'
-            alignItems='center'
-            gap={4}
-            fontScale='c1'
-          >
-            <CheckBox
-              checked={onlyUrgent}
-              onChange={() => setOnlyUrgent(!onlyUrgent)}
-            />
-            {t(`${key}.onlyUrgent`)}
-          </Box>
-          <Box display='flex' alignItems='center' gap={12} flexWrap='wrap'>
-            <Box width={160} flexShrink={0}>
-              <InputBox
-                type='time'
-                aria-label={t(`${key}.time`)}
-                value={time}
-                onChange={({
-                  currentTarget: { value },
-                }: ChangeEvent<HTMLInputElement>) => setTime(value)}
-              />
-            </Box>
-            <Box width={160} flexShrink={0}>
-              <Select
-                aria-label={t(`${key}.repeat`)}
-                options={[
-                  ['0', t(`${key}.onceADay`)],
-                  ...TASK_REPEAT_HOURS.map((hours): [string, string] => [
-                    String(hours),
-                    t(`${key}.everyHours`, { count: hours }),
-                  ]),
-                ]}
-                value={String(everyHours)}
-                onChange={(value) => setEveryHours(Number(value))}
-              />
-            </Box>
-            {WEEK.map((day) => (
-              <Box
-                key={day}
-                is='label'
-                display='flex'
-                alignItems='center'
-                gap={4}
-                fontScale='c1'
-              >
-                <CheckBox
-                  checked={days.includes(day)}
-                  onChange={() =>
-                    setDays(
-                      days.includes(day)
-                        ? days.filter((other) => other !== day)
-                        : [...days, day]
-                    )
-                  }
-                />
-                {dayName(day, i18n.language)}
-              </Box>
-            ))}
-            <Button
-              size='small'
-              variant='primary'
-              disabled={!canAdd}
-              aria-describedby={addHint ? addHintId : undefined}
-              onClick={() => {
-                onChange([
-                  ...tasks,
-                  {
-                    id: crypto.randomUUID(),
-                    prompt: prompt.trim(),
-                    days,
-                    time,
-                    since: Date.now(),
-                    ...(onlyUrgent && { onlyUrgent }),
-                    ...(everyHours > 0 && { everyHours }),
-                  },
-                ]);
-                setPrompt('');
-                setOnlyUrgent(false);
-                setEveryHours(0);
-                setFormOpen(false);
-              }}
-            >
-              {t(`${key}.add`)}
-            </Button>
-            <Button
-              size='small'
-              variant='secondary'
-              onClick={() => {
-                setPrompt('');
-                setOnlyUrgent(false);
-                setEveryHours(0);
-                setFormOpen(false);
-              }}
-            >
-              {t(`${key}.cancel`)}
-            </Button>
-          </Box>
-          {addHint && (
-            <Box id={addHintId} fontScale='c1' color='hint'>
-              {addHint}
-            </Box>
-          )}
-        </Box>
+        <AgentScheduledTaskForm
+          onSave={(values) => {
+            onChange([
+              ...tasks,
+              { id: crypto.randomUUID(), since: Date.now(), ...values },
+            ]);
+            setFormOpen(false);
+          }}
+          onCancel={() => setFormOpen(false)}
+        />
       )}
     </Box>
   );

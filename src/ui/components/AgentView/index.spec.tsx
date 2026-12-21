@@ -46,7 +46,7 @@ jest.mock('./ConversationList', () => ({
     workspaces: { url: string }[];
     onSelectWorkspace?: (url: string) => void;
     conversations: { id: string }[];
-    onSelect: (id: string) => void;
+    onSelect: (id: string, term?: string) => void;
     onNew: () => void;
   }) => (
     <div>
@@ -58,6 +58,11 @@ jest.mock('./ConversationList', () => ({
       {conversations.map(({ id }) => (
         <button key={id} onClick={() => onSelect(id)}>
           {`row ${id}`}
+        </button>
+      ))}
+      {conversations.map(({ id }) => (
+        <button key={id} onClick={() => onSelect(id, 'budget')}>
+          {`found ${id}`}
         </button>
       ))}
       <button onClick={onNew}>new</button>
@@ -155,10 +160,16 @@ jest.mock('./TranscriptLog', () => {
         conversationId,
         entries,
         onEditPrompt,
+        canFind,
+        isShown,
+        findRequest,
       }: {
         conversationId: string;
         entries: AgentEntry[];
         onEditPrompt: (entry: AgentEntry) => void;
+        canFind: boolean;
+        isShown: boolean;
+        findRequest: { term: string } | null;
       }) => {
         const canEditPrompt = useContext(CanEditPromptContext);
         mockLogRenders += 1;
@@ -171,6 +182,9 @@ jest.mock('./TranscriptLog', () => {
               edit
             </button>
             <div>{`transcript ${conversationId}`}</div>
+            <span aria-label='find'>
+              {`${canFind} ${isShown} ${findRequest?.term}`}
+            </span>
             <span aria-label='rows'>
               {entries.map(({ text }) => text).join(' ')}
             </span>
@@ -1708,5 +1722,47 @@ describe('AgentView plan list', () => {
     expect(
       screen.queryByRole('region', { name: 'agent.plan.title' })
     ).toBeNull();
+  });
+});
+
+describe('AgentView find in conversation', () => {
+  const findState = () => screen.getByLabelText('find').textContent;
+
+  it('starts a find with the words of the list search, and none for a plain click', async () => {
+    await renderView();
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    await click('found a1');
+    expect(findState()).toBe('true true budget');
+
+    await click('row a1');
+    expect(findState()).toBe('true true undefined');
+  });
+
+  it('gives the shortcut back while the list of the side panel covers the conversation', async () => {
+    await renderView(true, true);
+    await settle(() =>
+      fireEvent.click(screen.getByLabelText('agent.conversations'))
+    );
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    await click('row a1');
+    expect(findState()).toBe('true true undefined');
+
+    await settle(() =>
+      fireEvent.click(screen.getByLabelText('agent.conversations'))
+    );
+    expect(findState()).toBe('true false undefined');
+  });
+
+  it('has no find when the switch is off', async () => {
+    const store = await renderView();
+    await act(async () => {
+      store.dispatch({
+        type: AGENT_SETTINGS_CHANGED,
+        payload: { findInConversation: false },
+      });
+    });
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    await click('row a1');
+    expect(findState()).toContain('false');
   });
 });

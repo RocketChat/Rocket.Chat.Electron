@@ -286,6 +286,8 @@ export type AgentSettings = {
   suggestedTodos?: boolean;
   /** Experiment: the message menu offers Ask about this thread, which starts a new conversation about the thread; on when absent. */
   askAboutThread?: boolean;
+  /** Experiment: Cmd/Ctrl+F in the agent finds words in the open conversation; on when absent. */
+  findInConversation?: boolean;
 };
 
 /**

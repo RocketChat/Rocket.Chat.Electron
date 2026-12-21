@@ -2,6 +2,7 @@ import { createEvent, fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps, ReactNode } from 'react';
 
 import type { AgentConversation } from '../../../agent/common';
+import { invoke } from '../../../ipc/renderer';
 import { ConversationList } from './ConversationList';
 
 jest.mock('react-i18next', () => ({
@@ -156,5 +157,32 @@ describe('ConversationList rename', () => {
 
     press('Enter', false);
     expect(onRename).toHaveBeenCalledWith('c1', 'old');
+  });
+});
+
+describe('ConversationList search', () => {
+  it('gives the words of the search only for a conversation whose messages have them', async () => {
+    const conversation = (id: string) =>
+      ({
+        id,
+        title: `${id} budget`,
+        agent: 'claude',
+        updatedAt: 1,
+      }) as AgentConversation;
+    jest
+      .mocked(invoke)
+      .mockResolvedValue([{ conversationId: 'text', snippet: 'the budget' }]);
+    const onSelect = jest.fn();
+    renderList(true, undefined, [conversation('text'), conversation('title')], {
+      onSelect,
+    });
+    fireEvent.change(screen.getByLabelText('agent.search.placeholder'), {
+      target: { value: 'budget' },
+    });
+    await screen.findByText(/^the/);
+
+    fireEvent.click(screen.getByText('text budget'));
+    fireEvent.click(screen.getByText('title budget'));
+    expect(onSelect.mock.calls).toEqual([['text', 'budget'], ['title']]);
   });
 });

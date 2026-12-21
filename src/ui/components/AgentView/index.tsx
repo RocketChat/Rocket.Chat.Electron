@@ -57,6 +57,7 @@ import type { ConversationListTab } from './ConversationList';
 import { CredentialsForm } from './CredentialsForm';
 import { CutNotice, cutAnswers } from './CutNotice';
 import { CanEditPromptContext } from './EditPromptAction';
+import type { FindRequest } from './FindInConversation';
 import { ListTabs } from './ListTabs';
 import { mentionText } from './MentionPopup';
 import { useOpenView } from './OpenView';
@@ -249,6 +250,10 @@ export const AgentView = ({
   const isPlanListOn = useSelector(
     ({ agentSettings }: RootState) => agentSettings.planList !== false
   );
+  const canFind = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.findInConversation !== false
+  );
+  const [findRequest, setFindRequest] = useState<FindRequest | null>(null);
   const hasConversationInstructions = useSelector(
     ({ agentSettings }: RootState) =>
       agentSettings.conversationInstructions !== false
@@ -757,8 +762,9 @@ export const AgentView = ({
     if (isNarrow) setIsListOpen(false);
   };
 
-  const openConversation = (id: string) => {
+  const openConversation = (id: string, term?: string) => {
     setSelectedId(id);
+    setFindRequest(term ? { conversationId: id, term } : null);
     setError(null);
     closeListIfNarrow();
   };
@@ -1476,6 +1482,13 @@ export const AgentView = ({
                       onEditPrompt={editPrompt}
                       onContinue={isCutOpen ? continueTurn : undefined}
                       onDismiss={isCutOpen ? dismissCut : undefined}
+                      canFind={canFind}
+                      isShown={isVisible && !isPanelList}
+                      findRequest={
+                        findRequest?.conversationId === selectedId
+                          ? findRequest
+                          : null
+                      }
                     />
                   </CanEditPromptContext.Provider>
                 ) : (

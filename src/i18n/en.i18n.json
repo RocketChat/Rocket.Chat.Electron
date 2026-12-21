@@ -826,6 +826,10 @@
         "title": "Suggested tasks",
         "description": "The To-do list gets a Suggest tasks button. It asks the agent for tasks that it finds in your recent rooms: what people asked of you, deadlines and what you promised. Each one shows as a suggestion with Accept and Dismiss. Accept makes it a normal To-do item, and Dismiss removes it."
       },
+      "agentFindInConversation": {
+        "title": "Find in conversation",
+        "description": "Ctrl+F (Cmd+F on a Mac) in the agent finds words in your messages and in the answers of the open conversation, and also opens the folded steps that contain them. A conversation that you open from a search in the list shows the first match. In the side panel, click in the panel first; in the workspace the keys still search the workspace page."
+      },
       "agentAskAboutThread": {
         "title": "Ask about this thread",
         "description": "The Send to agent menu of a message gets Ask about this thread. It starts a new conversation with a link to the thread and a prompt that asks the agent to read the thread and propose a reply. The prompt waits in the composer until you send it, and the reply waits on a card until you click Send. A watch that wakes the agent for a reply in a thread also asks it to read that thread and to propose the reply in it."
@@ -1470,6 +1474,9 @@
     },
     "editPrompt": "Edit and send again",
     "jumpToLatest": "Jump to latest",
+    "find": {
+      "placeholder": "Find in conversation"
+    },
     "thinking": "Thinking",
     "sources": {
       "title": "Sources ({{count}})",

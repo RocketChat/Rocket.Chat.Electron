@@ -41,7 +41,8 @@ type ConversationListProps = {
   scheduledMessages?: AgentScheduledMessage[];
   onCancelScheduled?: (message: AgentScheduledMessage) => void;
   selectedId: string | null;
-  onSelect: (id: string) => void;
+  /** With the words of the search when they are in the conversation's messages. */
+  onSelect: (id: string, term?: string) => void;
   /** Opens the conversation's menu, where it can be renamed, pinned or deleted. */
   onMenu: (id: string) => void;
   /** The conversation whose title the user edits in place, or null. */
@@ -338,7 +339,9 @@ export const ConversationList = ({
                     activity={activity[conversation.id]?.state}
                     isSelected={conversation.id === selectedId}
                     match={snippet && highlight(snippet)}
-                    onSelect={onSelect}
+                    onSelect={(id) =>
+                      snippet ? onSelect(id, term) : onSelect(id)
+                    }
                     onMenu={onMenu}
                   />
                 )}

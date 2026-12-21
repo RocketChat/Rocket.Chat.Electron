@@ -29,6 +29,8 @@ import { AGENT_PROVIDER_NAMES } from '../../../agent/common';
 import { CopyButton } from './CopyButton';
 import { cutTime } from './CutNotice';
 import { EditPromptAction } from './EditPromptAction';
+import type { FindRequest } from './FindInConversation';
+import { FindInConversation } from './FindInConversation';
 import { ShareRow } from './ShareRow';
 import { ToolGroupRow } from './ToolGroupRow';
 import { TranscriptRow } from './TranscriptRow';
@@ -86,6 +88,12 @@ type TranscriptLogProps = {
   onContinue?: () => void;
   /** Keeps the cut turn as it is and clears its notice. */
   onDismiss?: () => void;
+  /** Cmd/Ctrl+F finds words in the conversation. */
+  canFind?: boolean;
+  /** False while the conversation is out of view, so the shortcut is not for it. */
+  isShown?: boolean;
+  /** The find that a list search asked for. */
+  findRequest?: FindRequest | null;
   children?: ReactNode;
 };
 
@@ -104,6 +112,9 @@ const TranscriptLogBody = ({
   onEditPrompt,
   onContinue,
   onDismiss,
+  canFind = false,
+  isShown = true,
+  findRequest = null,
   children,
 }: TranscriptLogProps) => {
   const { t, i18n } = useTranslation();
@@ -336,6 +347,12 @@ const TranscriptLogBody = ({
     const element = scroller.current;
     // A new height also scrolls the log; the reader did not.
     if (!element || element.clientHeight !== shownHeight.current) return;
+    checkFollowing();
+  };
+
+  const checkFollowing = () => {
+    const element = scroller.current;
+    if (!element) return;
     const distance =
       element.scrollHeight - element.scrollTop - element.clientHeight;
     isFollowing.current = distance <= FOLLOW_ZONE_PX;
@@ -360,7 +377,16 @@ const TranscriptLogBody = ({
       flexGrow={1}
       position='relative'
       style={{ minHeight: 0 }}
+      data-agent-find={canFind && isShown ? '' : undefined}
     >
+      {canFind && (
+        <FindInConversation
+          key={conversationId}
+          scroller={scroller}
+          request={findRequest}
+          onReveal={checkFollowing}
+        />
+      )}
       <Box
         ref={scroller}
         onScroll={handleScroll}

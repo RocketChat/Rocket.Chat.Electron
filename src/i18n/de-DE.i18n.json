@@ -834,6 +834,10 @@
         "title": "Vorgeschlagene Aufgaben",
         "description": "Die To-do-Liste erhält die Schaltfläche Aufgaben vorschlagen. Sie fragt den Agenten nach Aufgaben, die er in Ihren letzten Räumen findet: worum man Sie gebeten hat, Fristen und was Sie versprochen haben. Jede erscheint als Vorschlag mit Annehmen und Verwerfen. Annehmen macht daraus eine normale Aufgabe, Verwerfen entfernt sie."
       },
+      "agentFindInConversation": {
+        "title": "In der Unterhaltung suchen",
+        "description": "Strg+F (Cmd+F auf dem Mac) im Agenten sucht Wörter in Ihren Nachrichten und in den Antworten der offenen Unterhaltung und klappt auch die Schritte auf, die sie enthalten. Eine Unterhaltung, die Sie aus einer Suche in der Liste öffnen, zeigt den ersten Treffer. Klicken Sie in der Seitenleiste zuerst in die Leiste; im Arbeitsbereich durchsuchen die Tasten weiterhin die Seite des Arbeitsbereichs."
+      },
       "agentAskAboutThread": {
         "title": "Zu diesem Thread fragen",
         "description": "Das Menü An Agent senden einer Nachricht erhält Zu diesem Thread fragen. Es startet eine neue Unterhaltung mit einem Link zum Thread und einer Bitte an den Agenten, den Thread zu lesen und eine Antwort vorzuschlagen. Die Bitte wartet im Eingabefeld, bis Sie sie senden, und die Antwort wartet auf einer Karte, bis Sie auf Senden klicken. Weckt eine Beobachtung den Agenten wegen einer Antwort in einem Thread, liest er auch diesen Thread und schlägt die Antwort darin vor."
@@ -1476,6 +1480,9 @@
     },
     "editPrompt": "Bearbeiten und erneut senden",
     "jumpToLatest": "Zum Neuesten springen",
+    "find": {
+      "placeholder": "In der Unterhaltung suchen"
+    },
     "thinking": "Denkt nach",
     "sources": {
       "title": "Quellen ({{count}})",

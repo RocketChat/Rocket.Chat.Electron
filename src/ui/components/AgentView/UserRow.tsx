@@ -16,6 +16,7 @@ import { AttachedImages } from './AttachedImages';
 import { mentionText } from './MentionPopup';
 import { OpenViewChip } from './OpenView';
 import type { Draft } from './drafts';
+import { FIND_TEXT } from './findInLog';
 import { RealNamesContext, splitAtMentions } from './userMentions';
 
 const strings = (data: unknown, key: 'links' | 'images'): string[] => {
@@ -80,6 +81,7 @@ export const UserRow = ({ entry }: { entry: AgentEntry }) => {
     <>
       {entry.text && (
         <MessageBody
+          {...FIND_TEXT}
           style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
         >
           <PromptText entry={entry} />

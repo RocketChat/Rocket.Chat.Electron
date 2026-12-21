@@ -128,6 +128,7 @@ export const AgentSection = () => {
   const mcpServersId = useId();
   const suggestedTodosId = useId();
   const askAboutThreadId = useId();
+  const findInConversationId = useId();
   const notifyOnlyWhenNeededId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
@@ -666,6 +667,17 @@ export const AgentSection = () => {
           checked={settings.askAboutThread ?? true}
           onChange={(event) =>
             change({ askAboutThread: event.currentTarget.checked })
+          }
+        />
+        <ToggleField
+          id={findInConversationId}
+          label={t('settings.options.agentFindInConversation.title')}
+          description={t(
+            'settings.options.agentFindInConversation.description'
+          )}
+          checked={settings.findInConversation ?? true}
+          onChange={(event) =>
+            change({ findInConversation: event.currentTarget.checked })
           }
         />
       </FieldGroup>

@@ -62,6 +62,9 @@ export const AgentPane = () => {
     ({ isDeveloperModeEnabled }: RootState) => isDeveloperModeEnabled
   );
   const isFull = useSelector(selectIsAgentFullView);
+  const isFindOn = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.findInConversation !== false
+  );
   const navigationLayout = useSelector(
     ({ navigationLayout }: RootState) => navigationLayout
   );
@@ -108,7 +111,9 @@ export const AgentPane = () => {
         className={handleLook}
       />
       <Box
-        data-agent-panel
+        data-agent-panel={isFull ? 'full' : 'side'}
+        // A click on text keeps the focus in the panel, so Cmd/Ctrl+F is for the conversation.
+        tabIndex={isFindOn ? -1 : undefined}
         display={isOpen ? 'flex' : 'none'}
         flexDirection='column'
         // In the full view a wide line, such as a row of starter prompts, must not push it past the window.
@@ -126,6 +131,7 @@ export const AgentPane = () => {
           boxShadow: '0 0 3px 0px rgba(0,0,0,0.1)',
           border: '1px solid rgba(0,0,0,0.1)',
           overflow: 'hidden',
+          outline: 'none',
           borderRadius: process.platform === 'darwin' ? '14px' : '8px',
           // In the full view it takes the place and margins of the workspace card.
           margin:

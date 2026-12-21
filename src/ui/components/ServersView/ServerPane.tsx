@@ -14,6 +14,7 @@ import {
   WEBVIEW_ATTACHED,
   WEBVIEW_READY,
 } from '../../actions';
+import { isFindForAgent } from '../AgentView/findInLog';
 import { getServerPanelId, getServerTabId } from '../utils/getServerDomId';
 import ErrorView from './ErrorView';
 import { FindInPageBar } from './FindInPageBar';
@@ -222,7 +223,7 @@ export const ServerPane = ({
 
   useEffect(() => {
     const unsubscribe = listen(MENU_BAR_FIND_IN_PAGE_CLICKED, () => {
-      if (!isSelected || isFailed) {
+      if (!isSelected || isFailed || isFindForAgent()) {
         return;
       }
 

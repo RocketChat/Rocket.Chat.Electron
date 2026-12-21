@@ -761,3 +761,38 @@ matching message`.
   - A deleted conversation takes its scheduled messages with it. The delete
     dialog says how many will not be sent.
   - To change the text or the time, cancel the message and schedule it again.
+
+## Find in conversation
+
+- **Switch**: "Find in conversation" (`findInConversation` in
+  `AgentSettings`). It is on by default.
+- **What the user sees**: Cmd+F (Ctrl+F on Windows and Linux) in the agent
+  opens a find bar over the open conversation. The bar shows the number of
+  the current match and the total, such as "4 of 10". Each match in the
+  prompts and answers is marked, and the current one has its own color. Enter
+  and Shift+Enter go to the next and previous match and go round at the ends.
+  A match in a folded "Worked for" row unfolds the row. Escape closes the bar
+  and gives the focus back.
+- **From the list search**: a conversation whose messages contain the words
+  of the search opens with the find started on those words. A conversation
+  that matches only by its title opens as before.
+- **Which find the keys open**: in the full view and in the agent window, the
+  find of the conversation. In the side panel, the find of the conversation
+  while the focus is in the panel, else the find of the workspace page.
+- **With the switch off**: the keys always open the find of the workspace
+  page, and a list search only opens the conversation.
+- **How to try it**: open a long conversation, click in it, press Cmd/Ctrl+F,
+  and type a word. Then search for the word in the conversation list and open
+  a result.
+- **Commits**: `feat(agent): find words in the open conversation`.
+- **Checks**: `src/ui/components/AgentView/FindInConversation.spec.tsx`
+  checks the count, next and previous, a folded match, no match, Escape, a
+  streamed answer, a list search and who gets the keys.
+  `src/ui/components/ServersView/ServerPane.spec.tsx` checks that the
+  workspace leaves the menu item to the agent.
+- **Known limits**:
+  - The find reads the prompts and the answers. It does not read tool calls,
+    thoughts, cards or notes.
+  - The list search reads the text as the agent wrote it, with its Markdown
+    signs. The find reads the text on the screen. A search for the signs can
+    open a conversation with "No matches".

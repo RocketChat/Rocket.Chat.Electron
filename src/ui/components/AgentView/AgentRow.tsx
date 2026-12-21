@@ -2,6 +2,7 @@ import { MessageBody } from '@rocket.chat/fuselage';
 
 import type { AgentEntry } from '../../../agent/common';
 import { AgentMarkdown } from './AgentMarkdown';
+import { FIND_TEXT } from './findInLog';
 
 export const AgentRow = ({
   entry,
@@ -10,7 +11,7 @@ export const AgentRow = ({
   entry: AgentEntry;
   conversationId: string | null;
 }) => (
-  <MessageBody>
+  <MessageBody {...FIND_TEXT}>
     <AgentMarkdown text={entry.text} conversationId={conversationId} />
   </MessageBody>
 );

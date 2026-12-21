@@ -79,6 +79,7 @@ describe('ui/main/dialogs', () => {
       isDestroyed: () => false,
       frameTreeNodeId: 1,
       ipc: new EventEmitter(),
+      send: jest.fn(),
     };
     const contents = Object.assign(new EventEmitter(), {
       hostWebContents,
@@ -91,7 +92,7 @@ describe('ui/main/dialogs', () => {
         { credentialId: 'first', displayName: 'Ada', name: 'ada@example.com' },
         { credentialId: 'second', name: 'grace@example.com' },
       ],
-    } as SelectWebauthnAccountDetails;
+    } as unknown as SelectWebauthnAccountDetails;
     const event = {} as Event;
     const callback = jest.fn();
 
@@ -200,7 +201,11 @@ describe('ui/main/dialogs', () => {
           const { signal } = showMessageBox.mock.calls[0][1];
           expect(signal).toBeDefined();
           if (reason === 'page abort') {
-            frame.ipc.emit('webauthn/cancel-picker');
+            const [[channel, pickerId]] = frame.send.mock.calls;
+            expect(channel).toBe('webauthn/picker-opened');
+            frame.ipc.emit('webauthn/cancel-picker', {}, 'previous-picker');
+            expect(signal!.aborted).toBe(false);
+            frame.ipc.emit('webauthn/cancel-picker', {}, pickerId);
           } else if (reason === 'navigation') {
             contents.emit('did-start-navigation', {
               frame,

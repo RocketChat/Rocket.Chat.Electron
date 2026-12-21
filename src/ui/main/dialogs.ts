@@ -1,3 +1,5 @@
+import { randomUUID } from 'crypto';
+
 import type {
   Event,
   SelectWebauthnAccountDetails,
@@ -55,7 +57,11 @@ export const selectWebAuthnAccount = async (
     passkeyPickers.set(frameId, controller);
     const timeout = setTimeout(abort, passkeyPickerTimeoutMs);
     const frameIpc = frame.ipc;
-    frameIpc.once('webauthn/cancel-picker', abort);
+    const pickerId = randomUUID();
+    const cancelPicker = (_event: Event, id: unknown) => {
+      if (id === pickerId) abort();
+    };
+    frameIpc.on('webauthn/cancel-picker', cancelPicker);
     contents.on('did-start-navigation', onNavigation);
     contents.once('destroyed', abort);
 
@@ -64,6 +70,7 @@ export const selectWebAuthnAccount = async (
       if (frame.isDestroyed() || frame.detached) abort();
     }, 250);
     try {
+      frame.send('webauthn/picker-opened', pickerId);
       const { response } = await dialog.showMessageBox(window, {
         signal: controller.signal,
         type: 'question',
@@ -95,7 +102,7 @@ export const selectWebAuthnAccount = async (
         credentialId = accounts[response]?.credentialId;
       }
     } finally {
-      frameIpc.off('webauthn/cancel-picker', abort);
+      frameIpc.off('webauthn/cancel-picker', cancelPicker);
       clearTimeout(timeout);
       if (passkeyPickers.get(frameId) === controller) {
         passkeyPickers.delete(frameId);

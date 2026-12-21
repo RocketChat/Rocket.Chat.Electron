@@ -1,8 +1,9 @@
 # Agent experimental features
 
-Each feature on this page has its own switch in **Settings > Agent >
-Experimental features**. A switch that the user never changed is on. When the
-user turns a switch off, the agent panel works as it did before the feature.
+Each feature on this page, except the list "What the agent remembers", has its
+own switch in **Settings > Agent > Experimental features**. A switch that the
+user never changed is on, unless its entry says that it is off by default. When
+the user turns a switch off, the agent panel works as it did before the feature.
 
 Each entry gives the switch, what the user sees, how to try the feature, the
 commit, the checks that prove it, and the known limits.

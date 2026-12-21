@@ -78,6 +78,7 @@ const mockManager = {
   regenerateTitle: jest.fn(async () => undefined),
   rename: jest.fn(),
   stopTitle: jest.fn(),
+  close: jest.fn(async () => undefined),
 };
 // The emit callback that the agent gives the manager.
 let mockEmit: (event: unknown) => void = () => undefined;
@@ -1621,6 +1622,36 @@ describe('agent credentials', () => {
 
       expect(started()).toEqual([]);
       expect(saved.get('lastWatchChecks')).toBeUndefined();
+    });
+
+    it('removes the watches of a conversation that the user deletes', async () => {
+      const other = { ...watch, id: 'w2', conversationId: 'c2' };
+      withSettings({ watchList: [watch, other] });
+      jest.mocked(dispatch).mockClear();
+      jest
+        .mocked(Menu.buildFromTemplate)
+        .mockReturnValue({ popup: jest.fn() } as never);
+      jest
+        .mocked(dialog.showMessageBox)
+        .mockReset()
+        .mockResolvedValue({ response: 0 } as never);
+
+      await handlerOf<(...args: unknown[]) => Promise<void>>(
+        'agent/conversation-menu'
+      )(null, 'c1');
+      jest
+        .mocked(Menu.buildFromTemplate)
+        .mock.lastCall?.[0]?.find(
+          ({ label }) => label === 'agent.deleteDialog.menuItem'
+        )
+        ?.click?.(...([] as unknown as [never, never, never]));
+      await jest.advanceTimersByTimeAsync(0);
+
+      expect(mockStore.deleteConversation).toHaveBeenCalledWith('c1');
+      expect(dispatch).toHaveBeenCalledWith({
+        type: AGENT_SETTINGS_CHANGED,
+        payload: { watchList: [other] },
+      });
     });
 
     it('tries the same messages again while the conversation still answers', async () => {

@@ -1265,6 +1265,17 @@ export const setupAgent = () => {
     getManager().stopTitle(conversationId);
     await getManager().close(conversationId);
     getStore().deleteConversation(conversationId);
+    const watchList = agentSettings().watchList ?? [];
+    if (watchList.some((watch) => watch.conversationId === conversationId)) {
+      dispatch({
+        type: AGENT_SETTINGS_CHANGED,
+        payload: {
+          watchList: watchList.filter(
+            (watch) => watch.conversationId !== conversationId
+          ),
+        },
+      });
+    }
     lastStatuses.delete(conversationId);
     dropNotification(conversationId);
     publishActivity(withoutConversation(activity, conversationId));

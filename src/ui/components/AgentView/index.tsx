@@ -1295,6 +1295,15 @@ export const AgentView = ({
           null
         ).catch((caught) => setError(errorMessage(caught)));
       }}
+      onChangeScheduledTime={({ conversationId, proposalId, text }, sendAt) => {
+        invoke(
+          'agent/schedule-proposal',
+          conversationId,
+          proposalId,
+          text,
+          sendAt
+        ).catch((caught) => setError(errorMessage(caught)));
+      }}
       selectedId={selectedId}
       onSelect={openConversation}
       onMenu={(id) =>

@@ -735,6 +735,11 @@ matching message`.
   Cancel button. The "Scheduled messages" list over the conversations shows
   each message that waits, with a button to cancel it. A click on a message
   opens its conversation.
+- **Change the time**: Change time, on the card and in the list, opens the
+  same picker with the current time. The message waits at the old time until
+  the user clicks Save time. Keep the time closes the picker. The picker also
+  offers "In an hour" and "Tomorrow at this time", and shows the chosen time
+  as the card and the list write it.
 - **At the time**: the app sends the message once, as the user, the same way
   as a click on Send. It checks each minute, so the message goes out within a
   minute after the time.
@@ -750,7 +755,8 @@ matching message`.
   message that was scheduled does not go out; its card has the Send button
   as before.
 - **Commits**: `feat(agent): send a message card at a chosen time`,
-  `feat(agent): name the scheduled messages in the delete dialog`.
+  `feat(agent): name the scheduled messages in the delete dialog`,
+  `feat(agent): change the time of a scheduled message`.
 - **Checks**: `src/agent/main/manager.main.spec.ts` (one send at the time,
   cancel, restart, missed time, offline, another user),
   `src/agent/main/index.main.spec.ts` (the check each minute, the delete
@@ -764,7 +770,9 @@ matching message`.
     chose the time.
   - A deleted conversation takes its scheduled messages with it. The delete
     dialog says how many will not be sent.
-  - To change the text or the time, cancel the message and schedule it again.
+  - To change the text, cancel the message and schedule it again.
+  - The date field follows the system's date format, not the one of the app.
+  - A missed message gets its new time on its card, not in the list.
 
 ## Find in conversation
 

@@ -48,7 +48,7 @@ const render = (ui: ReactElement, undoSend = false, sendLater = true) => {
     type: AGENT_SETTINGS_CHANGED,
     payload: { undoSend, sendLater },
   });
-  return renderWithStore(ui, { store });
+  return { ...renderWithStore(ui, { store }), store };
 };
 
 describe('ProposalRow', () => {
@@ -390,7 +390,7 @@ describe('ProposalRow', () => {
       ]);
     });
 
-    it('shows a scheduled message with only Cancel, which forgets the time', async () => {
+    it('shows a scheduled message with Change time and Cancel, which forgets the time', async () => {
       const user = userEvent.setup();
       render(
         <ProposalRow
@@ -400,8 +400,13 @@ describe('ProposalRow', () => {
       );
 
       expect(screen.getByText('agent.proposal.scheduled')).toBeInTheDocument();
-      expect(buttonNames()).toEqual(['agent.proposal.cancel']);
-      await user.click(screen.getByRole('button'));
+      expect(buttonNames()).toEqual([
+        'agent.proposal.changeTime',
+        'agent.proposal.cancel',
+      ]);
+      await user.click(
+        screen.getByRole('button', { name: 'agent.proposal.cancel' })
+      );
       expect(invoke).toHaveBeenCalledWith(
         'agent/schedule-proposal',
         'C1',
@@ -409,6 +414,102 @@ describe('ProposalRow', () => {
         'Hello team',
         null
       );
+    });
+
+    it('changes the time of a scheduled message, which waits until the new time is saved', async () => {
+      const user = userEvent.setup();
+      const sendAt = new Date('2999-01-01T10:00').getTime();
+      render(
+        <ProposalRow
+          entry={entryOf({ status: 'scheduled', sendAt })}
+          conversationId='C1'
+        />
+      );
+      const click = (name: string) =>
+        user.click(screen.getByRole('button', { name }));
+
+      await click('agent.proposal.changeTime');
+      const field = screen.getByLabelText('agent.proposal.sendAt');
+      expect(field).toHaveValue('2999-01-01T10:00');
+      expect(screen.getByText('agent.proposal.scheduled')).toBeInTheDocument();
+
+      fireEvent.change(field, { target: { value: '2020-01-01T10:00' } });
+      await click('agent.proposal.saveTime');
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'agent.proposal.pastTime'
+      );
+      await click('agent.proposal.keepTime');
+      expect(field).not.toBeInTheDocument();
+      expect(invoke).not.toHaveBeenCalled();
+
+      await click('agent.proposal.changeTime');
+      fireEvent.change(screen.getByLabelText('agent.proposal.sendAt'), {
+        target: { value: '2999-01-02T10:00' },
+      });
+      await click('agent.proposal.saveTime');
+      expect(jest.mocked(invoke).mock.calls).toEqual([
+        [
+          'agent/schedule-proposal',
+          'C1',
+          'P1',
+          'Hello team',
+          new Date('2999-01-02T10:00').getTime(),
+        ],
+      ]);
+      expect(
+        screen.queryByLabelText('agent.proposal.sendAt')
+      ).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['agent.proposal.inAnHour', '2026-12-21T11:07'],
+      ['agent.proposal.tomorrow', '2026-12-22T10:07'],
+    ])('offers %s', async (name, expected) => {
+      const user = userEvent.setup();
+      const now = jest
+        .spyOn(Date, 'now')
+        .mockReturnValue(new Date('2026-12-21T10:07:30').getTime());
+      render(
+        <ProposalRow
+          entry={entryOf({
+            status: 'scheduled',
+            sendAt: new Date('2999-01-01T10:00').getTime(),
+          })}
+          conversationId='C1'
+        />
+      );
+
+      await user.click(
+        screen.getByRole('button', { name: 'agent.proposal.changeTime' })
+      );
+      await user.click(screen.getByRole('button', { name }));
+      expect(screen.getByLabelText('agent.proposal.sendAt')).toHaveValue(
+        expected
+      );
+      expect(invoke).not.toHaveBeenCalled();
+      now.mockRestore();
+    });
+
+    it('closes an open picker when its switch goes off', async () => {
+      const user = userEvent.setup();
+      const { store } = render(
+        <ProposalRow entry={entryOf()} conversationId='C1' />
+      );
+      await user.click(
+        screen.getByRole('button', { name: 'agent.proposal.sendLater' })
+      );
+
+      act(() => {
+        store.dispatch({
+          type: AGENT_SETTINGS_CHANGED,
+          payload: { sendLater: false },
+        });
+      });
+
+      expect(
+        screen.queryByLabelText('agent.proposal.sendAt')
+      ).not.toBeInTheDocument();
+      expect(buttonNames()).toContain('agent.proposal.send');
     });
 
     it('asks again when the time was missed', () => {

@@ -1749,6 +1749,34 @@ describe('createAgentManager', () => {
         expect(shown()).toMatchObject({ status: 'failed' });
       });
 
+      it('goes out at its new time only after the user changes it', async () => {
+        const { manager, conversationId, shown } = propose();
+        manager.scheduleProposal(conversationId, 'P1', 'Hello', START + MINUTE);
+        expect(() =>
+          manager.scheduleProposal(conversationId, 'P1', 'Hello', START)
+        ).toThrow('in the past');
+        expect(shown()).toMatchObject({
+          status: 'scheduled',
+          sendAt: START + MINUTE,
+        });
+        manager.scheduleProposal(
+          conversationId,
+          'P1',
+          'Hello',
+          START + 5 * MINUTE
+        );
+
+        now = START + MINUTE;
+        await manager.sendDueMessages(START, true);
+        expect(posts).toEqual([]);
+
+        now = START + 5 * MINUTE;
+        await manager.sendDueMessages(START, true);
+        await manager.sendDueMessages(START, true);
+        expect(posts).toHaveLength(1);
+        expect(shown()).toMatchObject({ status: 'sent' });
+      });
+
       it('refuses a time in the past and a message that went out', async () => {
         const { manager, conversationId } = propose();
         for (const time of [START, NaN]) {

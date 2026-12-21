@@ -57,7 +57,8 @@ export const ProposalRow = ({
   const [isEditing, setIsEditing] = useState(false);
   const [conflict, setConflict] = useState<string | null>(null);
   const [hasCopied, acknowledgeCopy] = useCopiedFeedback(t('agent.copied'));
-  const [isPickingTime, setIsPickingTime] = useState(false);
+  const [isPickerOpen, setIsPickingTime] = useState(false);
+  const isPickingTime = isSendLaterOn && isPickerOpen;
   const isScheduled = isSendLaterOn && proposal.status === 'scheduled';
   const isOpen =
     (proposal.status === 'proposed' ||
@@ -247,8 +248,9 @@ export const ProposalRow = ({
         </Box>
       )}
 
-      {isOpen && isPickingTime && !undoable.isPending && (
+      {(isOpen || isScheduled) && isPickingTime && !undoable.isPending && (
         <SendLaterPicker
+          current={isScheduled ? proposal.sendAt : undefined}
           disabled={!text.trim()}
           onSchedule={schedule}
           onClose={() => setIsPickingTime(false)}
@@ -310,14 +312,23 @@ export const ProposalRow = ({
                 {t('agent.proposal.undo')}
               </Button>
             )}
-            {isScheduled && (
-              <Button
-                size='small'
-                variant='secondary'
-                onClick={() => schedule(null)}
-              >
-                {t('agent.proposal.cancel')}
-              </Button>
+            {isScheduled && !isPickingTime && (
+              <>
+                <Button
+                  size='small'
+                  variant='secondary'
+                  onClick={() => setIsPickingTime(true)}
+                >
+                  {t('agent.proposal.changeTime')}
+                </Button>
+                <Button
+                  size='small'
+                  variant='secondary'
+                  onClick={() => schedule(null)}
+                >
+                  {t('agent.proposal.cancel')}
+                </Button>
+              </>
             )}
             {proposal.link && !isBusy && (
               <Button size='small' variant='secondary' onClick={openLink}>

@@ -42,6 +42,10 @@ type ConversationListProps = {
   /** The messages that the user scheduled, shown over the conversations. */
   scheduledMessages?: AgentScheduledMessage[];
   onCancelScheduled?: (message: AgentScheduledMessage) => void;
+  onChangeScheduledTime?: (
+    message: AgentScheduledMessage,
+    sendAt: number
+  ) => void;
   selectedId: string | null;
   /** With the words of the search when they are in the conversation's messages. */
   onSelect: (id: string, term?: string) => void;
@@ -77,6 +81,7 @@ export const ConversationList = ({
   conversations,
   scheduledMessages = [],
   onCancelScheduled = () => undefined,
+  onChangeScheduledTime = () => undefined,
   selectedId,
   onSelect,
   onMenu,
@@ -418,6 +423,7 @@ export const ConversationList = ({
           messages={scheduledMessages}
           onSelect={onSelect}
           onCancel={onCancelScheduled}
+          onChangeTime={onChangeScheduledTime}
         />
       )}
       {!isTodoTab && !term && archivedCount > 0 && (

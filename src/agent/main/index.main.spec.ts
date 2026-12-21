@@ -1,4 +1,12 @@
-import { app, Notification, safeStorage, webContents } from 'electron';
+import {
+  app,
+  dialog,
+  Menu,
+  Notification,
+  safeStorage,
+  webContents,
+} from 'electron';
+import i18next from 'i18next';
 
 import { handle } from '../../ipc/main';
 import { loggers } from '../../logging/scopes';
@@ -32,10 +40,10 @@ jest.mock('electron', () => ({
     decryptString: (bytes: Buffer) => bytes.toString(),
   },
   webContents: { fromId: jest.fn() },
-  BrowserWindow: {},
+  BrowserWindow: { fromWebContents: () => null },
   clipboard: {},
-  dialog: {},
-  Menu: {},
+  dialog: { showMessageBox: jest.fn() },
+  Menu: { buildFromTemplate: jest.fn() },
   nativeImage: {},
   Notification: jest.fn(),
   net: { isOnline: () => true },
@@ -131,6 +139,8 @@ const mockStore = {
   listEntries: jest.fn((): unknown[] => [{}]),
   listUserConversations: jest.fn((): unknown[] => []),
   claimConversations: jest.fn(),
+  listTimedProposals: jest.fn((): unknown[] => []),
+  deleteConversation: jest.fn(),
   close: jest.fn(),
 };
 const mockOpenStore = jest.fn(() => mockStore);
@@ -1242,6 +1252,66 @@ describe('agent credentials', () => {
       ).rejects.toThrow('Send later is off.');
       expect(mockManager.scheduleProposal).not.toHaveBeenCalled();
     });
+
+    const timed = (conversationId: string, status: string) => ({
+      conversationId,
+      proposal: { status },
+    });
+
+    it.each([
+      ['names one', undefined, [timed('c1', 'scheduled')], 1],
+      [
+        'names each one that waits',
+        undefined,
+        [timed('c1', 'scheduled'), timed('c1', 'scheduled')],
+        2,
+      ],
+      [
+        'counts no message of another conversation, and none that was missed',
+        undefined,
+        [timed('c2', 'scheduled'), timed('c1', 'proposed')],
+        0,
+      ],
+      ['names none without a schedule', undefined, [], 0],
+      ['names none with its switch off', false, [timed('c1', 'scheduled')], 0],
+    ])(
+      'in the delete dialog: %s, and Cancel deletes nothing',
+      async (_, sendLater, proposals, count) => {
+        withSwitch(sendLater);
+        mockStore.listTimedProposals.mockReturnValue(proposals);
+        const translate = jest
+          .spyOn(i18next, 't')
+          .mockImplementation(((key: string, options?: { count?: number }) =>
+            options?.count ? `${key} ${options.count}` : key) as never);
+        jest
+          .mocked(Menu.buildFromTemplate)
+          .mockReturnValue({ popup: jest.fn() } as never);
+        jest
+          .mocked(dialog.showMessageBox)
+          .mockReset()
+          .mockResolvedValue({ response: 1 } as never);
+
+        await handlerOf<(...args: unknown[]) => Promise<void>>(
+          'agent/conversation-menu'
+        )(null, 'c1');
+        const items = jest.mocked(Menu.buildFromTemplate).mock.lastCall?.[0];
+        items
+          ?.find(({ label }) => label === 'agent.deleteDialog.menuItem')
+          ?.click?.(...([] as unknown as [never, never, never]));
+        await new Promise(setImmediate);
+        translate.mockRestore();
+
+        expect(dialog.showMessageBox).toHaveBeenCalledTimes(1);
+        expect(dialog.showMessageBox).toHaveBeenCalledWith(
+          expect.objectContaining({
+            detail: count
+              ? `agent.deleteDialog.scheduled ${count}\n\nagent.deleteDialog.detail`
+              : 'agent.deleteDialog.detail',
+          })
+        );
+        expect(mockStore.deleteConversation).not.toHaveBeenCalled();
+      }
+    );
   });
 
   describe('watches', () => {

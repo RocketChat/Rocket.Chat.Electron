@@ -725,11 +725,12 @@ matching message`.
 - **Off**: the cards have no Send later button and the list is gone. A
   message that was scheduled does not go out; its card has the Send button
   as before.
-- **Commits**: `feat(agent): send a message card at a chosen time`.
+- **Commits**: `feat(agent): send a message card at a chosen time`,
+  `feat(agent): name the scheduled messages in the delete dialog`.
 - **Checks**: `src/agent/main/manager.main.spec.ts` (one send at the time,
   cancel, restart, missed time, offline, another user),
-  `src/agent/main/index.main.spec.ts` (the check each minute, both switch
-  states), `src/ui/components/AgentView/ProposalRow.spec.tsx` (the card in
+  `src/agent/main/index.main.spec.ts` (the check each minute, the delete
+  dialog, both switch states), `src/ui/components/AgentView/ProposalRow.spec.tsx` (the card in
   both switch states) and
   `src/ui/components/AgentView/ScheduledMessages.spec.tsx` (the list).
 - **Known limits**:
@@ -737,5 +738,6 @@ matching message`.
     the schedule.
   - Pause all and quiet hours do not hold these messages, because the user
     chose the time.
-  - A deleted conversation takes its scheduled messages with it.
+  - A deleted conversation takes its scheduled messages with it. The delete
+    dialog says how many will not be sent.
   - To change the text or the time, cancel the message and schedule it again.

@@ -1407,6 +1407,8 @@
       "menuItem": "Unterhaltung löschen…",
       "message": "„{{title}}“ löschen?",
       "detail": "Die Unterhaltung und ihr Verlauf werden von diesem Computer entfernt. Dies kann nicht rückgängig gemacht werden.",
+      "scheduled_one": "{{count}} geplante Nachricht wird nicht gesendet.",
+      "scheduled_other": "{{count}} geplante Nachrichten werden nicht gesendet.",
       "delete": "Löschen",
       "cancel": "Abbrechen"
     },

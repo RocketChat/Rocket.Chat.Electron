@@ -1401,6 +1401,8 @@
       "menuItem": "Delete conversation…",
       "message": "Delete “{{title}}”?",
       "detail": "The conversation and its history are removed from this computer. You cannot undo this.",
+      "scheduled_one": "{{count}} scheduled message will not be sent.",
+      "scheduled_other": "{{count}} scheduled messages will not be sent.",
       "delete": "Delete",
       "cancel": "Cancel"
     },

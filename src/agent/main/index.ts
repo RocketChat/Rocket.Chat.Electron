@@ -1208,12 +1208,25 @@ export const setupAgent = () => {
     const conversation = await requireOwnConversation(conversationId);
     const t = i18next.t.bind(i18next);
     const window = BrowserWindow.fromWebContents(webContents);
+    const scheduled =
+      agentSettings().sendLater === false
+        ? 0
+        : getStore()
+            .listTimedProposals()
+            .filter(
+              (item) =>
+                item.conversationId === conversationId &&
+                item.proposal.status === 'scheduled'
+            ).length;
+    const detail = t('agent.deleteDialog.detail');
     const options = {
       type: 'warning' as const,
       message: t('agent.deleteDialog.message', {
         title: conversation.title || t('agent.newConversation'),
       }),
-      detail: t('agent.deleteDialog.detail'),
+      detail: scheduled
+        ? `${t('agent.deleteDialog.scheduled', { count: scheduled })}\n\n${detail}`
+        : detail,
       buttons: [t('agent.deleteDialog.delete'), t('agent.deleteDialog.cancel')],
       defaultId: 1,
       cancelId: 1,

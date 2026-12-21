@@ -1027,6 +1027,9 @@
       "menuItem": "Excluir conversa…",
       "message": "Excluir “{{title}}”?",
       "detail": "A conversa e o histórico dela são removidos deste computador. Não é possível desfazer.",
+      "scheduled_one": "{{count}} mensagem agendada não será enviada.",
+      "scheduled_many": "{{count}} de mensagens agendadas não serão enviadas.",
+      "scheduled_other": "{{count}} mensagens agendadas não serão enviadas.",
       "delete": "Excluir",
       "cancel": "Cancelar"
     },

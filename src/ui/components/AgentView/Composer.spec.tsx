@@ -180,6 +180,15 @@ describe('Composer sending', () => {
     expect(off.props.onStop).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the answer when Escape only cancels an IME candidate', () => {
+    const { input, props } = renderComposer('', jest.fn(), 'claude', {
+      isWorking: true,
+      canQueue: true,
+    });
+    fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+    expect(props.onStop).not.toHaveBeenCalled();
+  });
+
   const queuedPrompt = (id: string, text: string) => ({
     id,
     input: { text, links: [], images: [], mentions: [] },

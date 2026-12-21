@@ -346,7 +346,12 @@ export const Composer = ({
       return;
     }
     // With the queue on, the keyboard can stop the answer too; open lists took their Escape above.
-    if (event.key === 'Escape' && isWorking && canQueue) {
+    if (
+      event.key === 'Escape' &&
+      !event.nativeEvent.isComposing &&
+      isWorking &&
+      canQueue
+    ) {
       event.preventDefault();
       onStop();
       return;

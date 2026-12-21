@@ -56,7 +56,10 @@ const updates = () =>
     .mocked(invoke)
     .mock.calls.filter(([channel]) => channel === 'todos/update');
 
-/** Opens the action menu of the row with this text and picks an action. */
+/**
+ * Opens the action menu of the row with this text and picks an action. The
+ * action runs after the menu closes, so wait for its result.
+ */
 const chooseRowAction = async (rowText: string, action: string) => {
   const row = (await screen.findByText(rowText)).closest('li') as HTMLElement;
   const user = userEvent.setup();
@@ -216,7 +219,9 @@ describe('TodoList', () => {
   it('saves an edited note once when Enter is pressed', async () => {
     render(<TodoList workspaceUrl={WORKSPACE} />);
     await chooseRowAction('Call the vendor', 'todos.editNote');
-    const field = screen.getByLabelText('todos.note') as HTMLInputElement;
+    const field = (await screen.findByLabelText(
+      'todos.note'
+    )) as HTMLInputElement;
     fireEvent.change(field, { target: { value: 'Call the vendor today' } });
     fireEvent.keyDown(field, { key: 'Enter' });
     // Closing the field blurs it, which must not save a second time.
@@ -231,7 +236,9 @@ describe('TodoList', () => {
   it('keeps the text of a task when its note is cleared', async () => {
     render(<TodoList workspaceUrl={WORKSPACE} />);
     await chooseRowAction('Call the vendor', 'todos.editNote');
-    const field = screen.getByLabelText('todos.note') as HTMLInputElement;
+    const field = (await screen.findByLabelText(
+      'todos.note'
+    )) as HTMLInputElement;
     fireEvent.change(field, { target: { value: '  ' } });
     fireEvent.keyDown(field, { key: 'Enter' });
 
@@ -321,7 +328,7 @@ describe('TodoList', () => {
     await user.click(screen.getByLabelText('todos.lists.actions'));
     await user.click(await screen.findByText('todos.lists.new'));
 
-    const field = screen.getByLabelText('todos.lists.namePlaceholder');
+    const field = await screen.findByLabelText('todos.lists.namePlaceholder');
     // The field takes no more than the store keeps.
     expect((field as HTMLInputElement).maxLength).toBe(60);
     fireEvent.change(field, { target: { value: ' Launch ' } });
@@ -348,34 +355,36 @@ describe('TodoList', () => {
     fireEvent.click(await screen.findByText(/todos\.views\.later/));
     await chooseRowAction('Soon one', 'todos.moveToNow');
 
-    expect(updates()).toEqual([
-      [
-        'todos/update',
-        't2',
-        { laterUntil: new Date(2026, 11, 9, 9, 0).getTime() },
-      ],
-      [
-        'todos/update',
-        't2',
-        { laterUntil: new Date(2026, 11, 14, 9, 0).getTime() },
-      ],
-      ['todos/update', 't2', { listId: 'l1' }],
-      ['todos/update', 'l2', { laterUntil: null, waitingFor: null }],
-    ]);
+    await waitFor(() =>
+      expect(updates()).toEqual([
+        [
+          'todos/update',
+          't2',
+          { laterUntil: new Date(2026, 11, 9, 9, 0).getTime() },
+        ],
+        [
+          'todos/update',
+          't2',
+          { laterUntil: new Date(2026, 11, 14, 9, 0).getTime() },
+        ],
+        ['todos/update', 't2', { listId: 'l1' }],
+        ['todos/update', 'l2', { laterUntil: null, waitingFor: null }],
+      ])
+    );
   });
 
   it('saves a Waiting reason on Enter and drops it on Escape', async () => {
     render(<TodoList workspaceUrl={WORKSPACE} />);
 
     await chooseRowAction('Call the vendor', 'todos.waitingFor');
-    let field = screen.getByLabelText('todos.waitingPlaceholder');
+    let field = await screen.findByLabelText('todos.waitingPlaceholder');
     fireEvent.change(field, { target: { value: 'Ana' } });
     fireEvent.keyDown(field, { key: 'Escape' });
     expect(screen.queryByLabelText('todos.waitingPlaceholder')).toBeNull();
     expect(updates()).toEqual([]);
 
     await chooseRowAction('Call the vendor', 'todos.waitingFor');
-    field = screen.getByLabelText('todos.waitingPlaceholder');
+    field = await screen.findByLabelText('todos.waitingPlaceholder');
     fireEvent.change(field, { target: { value: 'Ana' } });
     fireEvent.keyDown(field, { key: 'Enter' });
     expect(screen.queryByLabelText('todos.waitingPlaceholder')).toBeNull();
@@ -386,7 +395,9 @@ describe('TodoList', () => {
     render(<TodoList workspaceUrl={WORKSPACE} />);
 
     await chooseRowAction('Call the vendor', 'todos.laterPick');
-    const field = screen.getByLabelText('todos.laterDate') as HTMLInputElement;
+    const field = (await screen.findByLabelText(
+      'todos.laterDate'
+    )) as HTMLInputElement;
     expect(field.value).toBe('2026-12-09T09:00');
     // The picker offers no time in the past.
     expect(field.min).toBe('2026-12-08T15:30');
@@ -410,12 +421,12 @@ describe('TodoList', () => {
     render(<TodoList workspaceUrl={WORKSPACE} />);
 
     await chooseRowAction('Call the vendor', 'todos.laterPick');
-    fireEvent.blur(screen.getByLabelText('todos.laterDate'));
+    fireEvent.blur(await screen.findByLabelText('todos.laterDate'));
     expect(screen.queryByLabelText('todos.laterDate')).toBeNull();
     expect(updates()).toEqual([]);
 
     await chooseRowAction('Call the vendor', 'todos.laterPick');
-    const field = screen.getByLabelText('todos.laterDate');
+    const field = await screen.findByLabelText('todos.laterDate');
     // The calendar sets the value with no Enter on the field.
     fireEvent.change(field, { target: { value: '2026-12-11T10:00' } });
     fireEvent.blur(field);
@@ -525,7 +536,9 @@ describe('TodoList', () => {
     expect(invoke).not.toHaveBeenCalledWith('todos/add', expect.anything());
 
     await chooseRowAction('Call the vendor', 'todos.waitingFor');
-    const waitingField = screen.getByLabelText('todos.waitingPlaceholder');
+    const waitingField = await screen.findByLabelText(
+      'todos.waitingPlaceholder'
+    );
     fireEvent.change(waitingField, { target: { value: 'ana' } });
     fireEvent.keyDown(waitingField, { key: 'Enter', isComposing: true });
     expect(screen.getByLabelText('todos.waitingPlaceholder')).toBeTruthy();
@@ -535,7 +548,9 @@ describe('TodoList', () => {
     const user = userEvent.setup();
     await user.click(screen.getByLabelText('todos.lists.actions'));
     await user.click(await screen.findByText('todos.lists.new'));
-    const listField = screen.getByLabelText('todos.lists.namePlaceholder');
+    const listField = await screen.findByLabelText(
+      'todos.lists.namePlaceholder'
+    );
     fireEvent.change(listField, { target: { value: 'risuto' } });
     fireEvent.keyDown(listField, { key: 'Enter', isComposing: true });
     expect(screen.getByLabelText('todos.lists.namePlaceholder')).toBeTruthy();

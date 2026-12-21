@@ -653,14 +653,14 @@
         "title": "Horário silencioso e Pausar tudo",
         "description": "Segura as tarefas agendadas, o resumo da manhã e os alertas de observação. O que espera começa quando a pausa ou o horário silencioso termina. Executar agora continua funcionando, e as mensagens de Enviar mais tarde não são seguradas: elas saem no horário que você escolheu.",
         "pauseAll": "Pausar tudo",
-        "pauseAllDescription": "Nenhuma tarefa agendada, resumo da manhã ou alerta de observação começa até você desligar isto.",
+        "pauseAllDescription": "Segura tudo isso até você desligar esta opção.",
         "quietHours": "Horário silencioso",
-        "quietHoursDescription": "Todos os dias entre estes horários, nenhuma tarefa agendada, resumo da manhã ou alerta de observação começa.",
+        "quietHoursDescription": "Segura tudo isso todos os dias entre dois horários.",
         "from": "De",
         "until": "Até",
         "range": "{{start}} às {{end}}",
         "rangeNextDay": "{{start}} às {{end}} do dia seguinte",
-        "paused": "Pausado: nada é executado"
+        "paused": "Estes horários estão desativados porque Pausar tudo está ligado. Eles voltam a valer quando você desligar essa opção."
       },
       "agentSuggestedTodos": {
         "title": "Tarefas sugeridas",

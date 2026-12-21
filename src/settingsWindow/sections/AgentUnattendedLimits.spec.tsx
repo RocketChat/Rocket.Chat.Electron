@@ -76,7 +76,33 @@ describe('AgentUnattendedLimits', () => {
 
     expect(screen.getByLabelText('From')).toBeDisabled();
     expect(screen.getByLabelText('Until')).toBeDisabled();
-    expect(screen.getByText('Paused: nothing runs')).toBeInTheDocument();
+    expect(
+      screen.getByText(/times are off because Pause all is on/)
+    ).toBeInTheDocument();
+    // Run now still works, so no text may say that nothing runs.
+    expect(screen.queryByText(/nothing runs/i)).toBeNull();
+  });
+
+  it('gives the same times back when Pause all goes off', async () => {
+    const times = { enabled: true, start: '21:15', end: '06:45' };
+    const { store } = await show({ quietHours: times });
+
+    await userEvent.click(screen.getByLabelText('Pause all'));
+    expect(screen.getByLabelText('From')).toBeDisabled();
+    await userEvent.click(screen.getByLabelText('Pause all'));
+
+    expect(screen.getByLabelText('From')).toBeEnabled();
+    expect(screen.getByLabelText('From')).toHaveValue('21:15');
+    expect(screen.getByLabelText('Until')).toHaveValue('06:45');
+    expect(screen.queryByText(/times are off/)).toBeNull();
+    expect(store.getState().agentSettings.quietHours).toEqual(times);
+  });
+
+  it('says once what is held, above both switches', async () => {
+    await show({ quietHours: night, pauseUnattended: true });
+
+    const section = screen.getByRole('group', { name: TITLE }).parentElement;
+    expect(section?.textContent?.match(/morning brief/gi)).toHaveLength(1);
   });
 
   it('leaves the times open while Pause all is off', async () => {
@@ -84,7 +110,7 @@ describe('AgentUnattendedLimits', () => {
 
     expect(screen.getByLabelText('From')).toBeEnabled();
     expect(screen.getByLabelText('Until')).toBeEnabled();
-    expect(screen.queryByText('Paused: nothing runs')).toBeNull();
+    expect(screen.queryByText(/times are off/)).toBeNull();
   });
 
   it('names what waits, and says that Send later messages do not', async () => {

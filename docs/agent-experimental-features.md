@@ -517,9 +517,11 @@ matching message`.
   `AgentSettings`). The settings under it are `pauseUnattended` and
   `quietHours` (`enabled`, `start`, `end`).
 - **What the user sees**: under the switch, indented as one group, a "Pause
-  all" switch and a "Quiet hours" switch with From and Until times. A line
+  all" switch and a "Quiet hours" switch with From and Until times on one
+  row. The text of the main switch says what is held, once. A line
   reads the range, for example "10:00 PM to 7:00 AM the next day". While Pause
-  all is on, the times are disabled and a line says "Paused: nothing runs".
+  all is on, the times are disabled and a line says that they are off because
+  Pause all is on. They come back unchanged when it goes off.
   While Pause all is on, or
   inside the quiet hours, no scheduled task, morning brief or watch wake
   starts. The main log says once why the runs wait, and once when they can
@@ -534,14 +536,16 @@ matching message`.
   off: the task starts at the next check.
 - **Commits**: `feat(agent): hold scheduled runs with Pause all and quiet hours`,
   `feat(agent): show when quiet hours end and what Pause all holds`,
-  `fix(agent): run what waited overnight when the hold ends`.
+  `fix(agent): run what waited overnight when the hold ends`,
+  `fix(agent): say why the quiet hours are off during Pause all`.
 - **Checks**: `src/agent/main/brief.main.spec.ts` (Pause all, quiet hours
   before and after midnight, their end, a start equal to the end, the switch
   off) and `src/agent/main/index.main.spec.ts` (a task due in the quiet hours
   starts when they end, also the next day and after a pause of days, once;
   a Friday task on Saturday; Pause all holds a task, the brief and a watch;
   the switch off ignores Pause all). `src/settingsWindow/sections/AgentUnattendedLimits.spec.tsx`
-  (the group, the disabled times, the range over midnight, the text).
+  (the group, the disabled times and their reason, the unchanged times after
+  a pause, the range over midnight, the text).
 - **Known limits**:
   - A held start belongs to its own day. A weekday task held on Friday night
     runs on Saturday morning, and nothing runs on Sunday.

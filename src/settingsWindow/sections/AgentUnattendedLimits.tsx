@@ -83,18 +83,24 @@ export const AgentUnattendedLimits = ({
                 )}
               </Box>
             )}
-            <AgentTimeField
-              label={t('settings.options.agentUnattendedLimits.from')}
-              value={start}
-              disabled={pauseUnattended}
-              onChange={(start) => changeQuiet({ start })}
-            />
-            <AgentTimeField
-              label={t('settings.options.agentUnattendedLimits.until')}
-              value={end}
-              disabled={pauseUnattended}
-              onChange={(end) => changeQuiet({ end })}
-            />
+            <Box display='flex' gap={16}>
+              <Box width={160} flexShrink={0}>
+                <AgentTimeField
+                  label={t('settings.options.agentUnattendedLimits.from')}
+                  value={start}
+                  disabled={pauseUnattended}
+                  onChange={(start) => changeQuiet({ start })}
+                />
+              </Box>
+              <Box width={160} flexShrink={0}>
+                <AgentTimeField
+                  label={t('settings.options.agentUnattendedLimits.until')}
+                  value={end}
+                  disabled={pauseUnattended}
+                  onChange={(end) => changeQuiet({ end })}
+                />
+              </Box>
+            </Box>
           </>
         )}
       </ToggleField>

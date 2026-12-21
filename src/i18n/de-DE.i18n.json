@@ -824,14 +824,14 @@
         "title": "Ruhezeiten und Alles pausieren",
         "description": "Hält geplante Aufgaben, das Morgen-Briefing und Beobachtungshinweise an. Was wartet, startet, wenn die Pause oder die Ruhezeit endet. „Jetzt ausführen“ funktioniert weiter, und Nachrichten mit „Später senden“ werden nicht angehalten: Sie gehen zur gewählten Zeit hinaus.",
         "pauseAll": "Alles pausieren",
-        "pauseAllDescription": "Keine geplante Aufgabe, kein Morgen-Briefing und kein Beobachtungshinweis startet, bis Sie dies ausschalten.",
+        "pauseAllDescription": "Hält all dies an, bis Sie die Option ausschalten.",
         "quietHours": "Ruhezeiten",
-        "quietHoursDescription": "Jeden Tag zwischen diesen Zeiten startet keine geplante Aufgabe, kein Morgen-Briefing und kein Beobachtungshinweis.",
+        "quietHoursDescription": "Hält all dies jeden Tag zwischen zwei Uhrzeiten an.",
         "from": "Von",
         "until": "Bis",
         "range": "{{start}} bis {{end}}",
         "rangeNextDay": "{{start}} bis {{end}} am nächsten Tag",
-        "paused": "Pausiert: nichts läuft"
+        "paused": "Diese Zeiten sind ausgeschaltet, weil „Alles pausieren“ eingeschaltet ist. Sie gelten wieder, wenn Sie es ausschalten."
       },
       "agentSuggestedTodos": {
         "title": "Vorgeschlagene Aufgaben",

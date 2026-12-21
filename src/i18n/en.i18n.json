@@ -816,14 +816,14 @@
         "title": "Quiet hours and Pause all",
         "description": "Hold scheduled tasks, the morning brief and watch alerts. What waits starts when the pause or the quiet hours end. Run now still works, and Send later messages are not held: they go out at the time you chose.",
         "pauseAll": "Pause all",
-        "pauseAllDescription": "No scheduled task, morning brief or watch alert starts until you turn this off.",
+        "pauseAllDescription": "Hold all of these until you turn this off.",
         "quietHours": "Quiet hours",
-        "quietHoursDescription": "Every day between these times, no scheduled task, morning brief or watch alert starts.",
+        "quietHoursDescription": "Hold all of these every day between two times.",
         "from": "From",
         "until": "Until",
         "range": "{{start}} to {{end}}",
         "rangeNextDay": "{{start}} to {{end}} the next day",
-        "paused": "Paused: nothing runs"
+        "paused": "These times are off because Pause all is on. They apply again when you turn it off."
       },
       "agentSuggestedTodos": {
         "title": "Suggested tasks",

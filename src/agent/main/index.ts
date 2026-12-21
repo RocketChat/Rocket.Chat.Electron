@@ -52,6 +52,7 @@ import {
   parseWorkspaceLink,
   TYPED_ANSWER,
   viewLinkOf,
+  taskTitle,
 } from '../common';
 import { ABOUT_USER_PROMPT, ABOUT_USER_ROOMS_REF } from './aboutUser';
 import { readOwnMessages } from './aboutUserMessages';
@@ -687,10 +688,6 @@ const startDueBrief = async () => {
     isStartingBrief = false;
   }
 };
-
-/** The conversation title of a scheduled task: the first line of its prompt. */
-const taskTitle = ({ prompt }: AgentScheduledTask) =>
-  prompt.trim().split('\n')[0].slice(0, 80);
 
 const startTask = (task: AgentScheduledTask) =>
   startUnattended(

@@ -35,6 +35,8 @@ type ConversationRowProps = {
   isSelected: boolean;
   /** Marks a search result that the list does not show without the search. */
   isArchived?: boolean;
+  /** Makes the row the entry of a scheduled task: it shows how many runs it holds, opens and closes them, and has no menu. */
+  runs?: { count: number; isOpen: boolean };
   /** The text around a search match, which takes the place of the last answer. */
   match?: ReactNode;
   onSelect: (id: string) => void;
@@ -58,6 +60,7 @@ export const ConversationRow = ({
   activity,
   isSelected,
   isArchived = false,
+  runs,
   match,
   onSelect,
   onMenu,
@@ -93,6 +96,7 @@ export const ConversationRow = ({
     )) ||
     // Conversations can share a title, so the room comes before the answer.
     [place?.label, preview].filter(Boolean).join(': ');
+  const runCount = runs && t('agent.taskRuns', { count: runs.count });
   const spokenStatus = statusText ?? (isUnread && t('agent.activity.unread'));
 
   return (
@@ -103,7 +107,7 @@ export const ConversationRow = ({
       // The menu key and Shift+F10 open it from the keyboard too.
       onContextMenu={(event: MouseEvent) => {
         event.preventDefault();
-        onMenu(id);
+        if (!runs) onMenu(id);
       }}
     >
       <SidebarItemAvatarWrapper>
@@ -126,7 +130,10 @@ export const ConversationRow = ({
               is='button'
               type='button'
               title={name}
-              aria-label={[name, spokenStatus].filter(Boolean).join(', ')}
+              aria-label={[name, runCount, spokenStatus]
+                .filter(Boolean)
+                .join(', ')}
+              aria-expanded={runs?.isOpen}
               aria-current={isSelected ? 'true' : undefined}
               onClick={() => onSelect(id)}
             >
@@ -142,7 +149,11 @@ export const ConversationRow = ({
           </SidebarItemTimestamp>
         </SidebarItemRow>
         <SidebarItemRow>
-          <SidebarItemContent>{subtitle}</SidebarItemContent>
+          <SidebarItemContent>
+            {runCount}
+            {runCount && subtitle && ' · '}
+            {subtitle}
+          </SidebarItemContent>
           {scheduledTaskId && (
             <SidebarItemIcon icon='clock' label={t('agent.scheduledMark')} />
           )}
@@ -163,15 +174,21 @@ export const ConversationRow = ({
               unread={isUnread}
             />
           )}
-          <SidebarItemMenu>
-            <IconButton
-              size='mini'
-              icon='kebab'
-              title={t('agent.conversationMenu.open')}
-              aria-label={`${t('agent.conversationMenu.open')}: ${name}`}
-              onClick={() => onMenu(id)}
+          {runs ? (
+            <SidebarItemIcon
+              icon={runs.isOpen ? 'chevron-down' : 'chevron-right'}
             />
-          </SidebarItemMenu>
+          ) : (
+            <SidebarItemMenu>
+              <IconButton
+                size='mini'
+                icon='kebab'
+                title={t('agent.conversationMenu.open')}
+                aria-label={`${t('agent.conversationMenu.open')}: ${name}`}
+                onClick={() => onMenu(id)}
+              />
+            </SidebarItemMenu>
+          )}
         </SidebarItemRow>
       </SidebarItemCol>
     </SidebarItem>

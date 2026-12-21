@@ -833,6 +833,10 @@
         "title": "Archive conversations",
         "description": "The menu of a conversation has Archive. An archived conversation leaves the list and stays in Archived, where you can restore it. The search still finds it, and a new message restores it. Its scheduled messages and watches still run. When this is off, all conversations show in the list."
       },
+      "agentGroupTaskRuns": {
+        "title": "Group the runs of a scheduled task",
+        "description": "The conversation list shows the runs of a scheduled task as one entry with their count. Click it to see each run. A pinned run keeps its own place, and the search still finds each run. When this is off, each run has its own row."
+      },
       "agentFindInConversation": {
         "title": "Find in conversation",
         "description": "Ctrl+F (Cmd+F on a Mac) in the agent finds words in your messages and in the answers of the open conversation, and also opens the folded steps that contain them. A conversation that you open from a search in the list shows the first match. In the side panel, click in the panel first; in the workspace the keys still search the workspace page."
@@ -1885,6 +1889,8 @@
       "scheduled": "Scheduled tasks start their own conversations and do not get these instructions."
     },
     "scheduledMark": "Started by a scheduled task",
+    "taskRuns_one": "{{count}} run",
+    "taskRuns_other": "{{count}} runs",
     "cutNotice": {
       "title_one": "{{count}} answer cut off",
       "title_other": "{{count}} answers cut off",

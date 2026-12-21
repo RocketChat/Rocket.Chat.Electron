@@ -834,3 +834,32 @@ matching message`.
   - There is no archive of many conversations at once, and none by age.
   - The agent's own search of past conversations also reads the archived ones.
   - An archived conversation that is open stays open until the user leaves it.
+
+## Group the runs of a scheduled task
+
+- **Switch**: "Group the runs of a scheduled task" (`groupTaskRuns` in
+  `AgentSettings`). It is on by default.
+- **What the user sees**: a scheduled task that ran 2 or more times shows as one
+  entry in the conversation list, with the task name and the count, such as
+  "3 runs". A click opens the runs under it, newest first. A second click
+  closes them.
+- **Marks**: the closed entry shows that a run waits for the user, was cut off,
+  has an unread answer or works. When the runs differ, it shows the first of
+  these. A run that waits puts the entry at the top of the list.
+- **What keeps its own row**: a pinned run, a run in the Archived view, a result
+  of the list search, and the only run of a task.
+- **Deleted tasks**: the runs of a deleted task stay together, under the title
+  of the newest run.
+- **With the switch off**: each run has its own row. This is also so while
+  "Scheduled tasks" is off.
+- **How to try it**: add a task in Settings > Agent, use Run now 2 times, then
+  open the entry in the conversation list.
+- **Commits**: `feat(agent): group the runs of a scheduled task`.
+- **Checks**: `src/ui/components/AgentView/ConversationList.spec.tsx` (the
+  order, the marks, the search, a pin, the archive, a deleted task, a single
+  run, a rename, both switch states).
+- **Known limits**:
+  - The entry has no menu, so the runs are archived or deleted one at a time.
+  - An entry that the user opened closes again when the list closes, except
+    around the conversation that is open.
+  - The morning brief is not a scheduled task, so its runs are not grouped.

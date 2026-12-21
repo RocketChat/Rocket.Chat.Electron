@@ -102,6 +102,10 @@ export type AgentScheduledTask = {
   everyHours?: number;
 };
 
+/** The name of a scheduled task, also the title of its runs: the first line of its prompt. */
+export const taskTitle = ({ prompt }: Pick<AgentScheduledTask, 'prompt'>) =>
+  prompt.trim().split('\n')[0].slice(0, 80);
+
 /** The repeats that the add form offers, in hours. */
 export const TASK_REPEAT_HOURS = [1, 2, 4, 8];
 
@@ -290,6 +294,8 @@ export type AgentSettings = {
   findInConversation?: boolean;
   /** Experiment: a conversation can move out of the list into the Archived view; on when absent. */
   archiveConversations?: boolean;
+  /** Experiment: the runs of a scheduled task show as one entry in the conversation list; on when absent. */
+  groupTaskRuns?: boolean;
 };
 
 /**

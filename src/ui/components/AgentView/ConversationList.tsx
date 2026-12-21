@@ -22,6 +22,7 @@ import type {
   AgentScheduledMessage,
   AgentStatus,
 } from '../../../agent/common';
+import { taskTitle } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
 import type { RootState } from '../../../store/rootReducer';
 import { useIsTodoListEnabled } from '../../../todos/ui/useTodos';
@@ -64,6 +65,9 @@ type ConversationListProps = {
   setupStep?: ReactNode;
 };
 
+/** What the entry of a scheduled task shows of its runs, the most urgent first. */
+const GROUP_STATES = ['waiting', 'cut', 'unread', 'working'] as const;
+
 export type ConversationListTab = 'conversations' | 'todos';
 
 export const ConversationList = ({
@@ -102,6 +106,18 @@ export const ConversationList = ({
   const isArchiveOn = useSelector(
     ({ agentSettings }: RootState) =>
       agentSettings.archiveConversations !== false
+  );
+  const isGroupingOn = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.groupTaskRuns !== false
+  );
+  const tasks = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.scheduledTaskList
+  );
+  // The side panel closes the list for each conversation, so it comes back with the runs around it.
+  const [openTaskIds, setOpenTaskIds] = useState(() =>
+    conversations.flatMap(({ id, scheduledTaskId }) =>
+      id === selectedId && scheduledTaskId ? [scheduledTaskId] : []
+    )
   );
   const isArchived = ({ archivedAt }: AgentConversation) =>
     isArchiveOn && !!archivedAt;
@@ -150,6 +166,19 @@ export const ConversationList = ({
             snippets.has(conversation.id)))
     )
     .sort((a, b) => needsUser(b) - needsUser(a));
+  // The search, the archive and a pin show each run on its own.
+  const taskRuns = new Map<string, AgentConversation[]>();
+  if (isGroupingOn && !term && !isArchiveView) {
+    for (const conversation of shown) {
+      const { scheduledTaskId, pinnedAt } = conversation;
+      if (scheduledTaskId && pinnedAt === null) {
+        taskRuns.set(scheduledTaskId, [
+          ...(taskRuns.get(scheduledTaskId) ?? []),
+          conversation,
+        ]);
+      }
+    }
+  }
   const termPattern = new RegExp(
     `(${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`,
     'i'
@@ -222,6 +251,97 @@ export const ConversationList = ({
       )}
     </Box>
   );
+
+  const renderConversation = (conversation: AgentConversation) => {
+    const status = statuses[conversation.id]?.status;
+    const snippet = snippets.get(conversation.id);
+    return (
+      <li key={conversation.id}>
+        {conversation.id === renamingId ? (
+          // In a row the field takes the full width, so the whole title stays readable.
+          <Box display='flex' paddingBlock={8} paddingInline={16}>
+            <TextInput
+              autoFocus
+              defaultValue={conversation.title}
+              maxLength={60}
+              aria-label={t('agent.conversationMenu.rename')}
+              onFocus={(event) =>
+                (event.currentTarget as HTMLInputElement).select()
+              }
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  onRename(
+                    conversation.id,
+                    (event.currentTarget as HTMLInputElement).value
+                  );
+                }
+                if (event.key === 'Escape') {
+                  event.stopPropagation();
+                  onCancelRename();
+                }
+              }}
+              onBlur={onCancelRename}
+            />
+          </Box>
+        ) : (
+          <ConversationRow
+            conversation={conversation}
+            status={status}
+            activity={activity[conversation.id]?.state}
+            isSelected={conversation.id === selectedId}
+            isArchived={!!term && isArchived(conversation)}
+            match={snippet && highlight(snippet)}
+            onSelect={(id) => (snippet ? onSelect(id, term) : onSelect(id))}
+            onMenu={onMenu}
+          />
+        )}
+      </li>
+    );
+  };
+
+  const renderTaskRuns = (taskId: string, runs: AgentConversation[]) => {
+    const newestFirst = [...runs].sort((a, b) => b.updatedAt - a.updatedAt);
+    const [newest] = newestFirst;
+    const task = tasks?.find(({ id }) => id === taskId);
+    const name = task ? taskTitle(task) : newest.title;
+    const isOpen =
+      openTaskIds.includes(taskId) || runs.some(({ id }) => id === renamingId);
+    const states = runs.map(({ id }) => activity[id]?.state);
+    return (
+      <li key={taskId}>
+        <ConversationRow
+          conversation={{ ...newest, title: name }}
+          status={statuses[newest.id]?.status}
+          activity={GROUP_STATES.find((state) => states.includes(state))}
+          // An open entry shows which of its runs is selected.
+          isSelected={!isOpen && runs.some(({ id }) => id === selectedId)}
+          runs={{ count: runs.length, isOpen }}
+          onSelect={() =>
+            setOpenTaskIds(
+              isOpen
+                ? openTaskIds.filter((id) => id !== taskId)
+                : [...openTaskIds, taskId]
+            )
+          }
+          onMenu={onMenu}
+        />
+        {isOpen && (
+          <Box
+            is='ul'
+            aria-label={name}
+            margin={0}
+            padding={0}
+            paddingInlineStart={16}
+            style={{ listStyle: 'none' }}
+          >
+            {newestFirst.map(renderConversation)}
+          </Box>
+        )}
+      </li>
+    );
+  };
 
   return (
     <Box
@@ -351,54 +471,13 @@ export const ConversationList = ({
           style={{ listStyle: 'none', overflowY: 'auto', minHeight: 0 }}
         >
           {shown.map((conversation) => {
-            const status = statuses[conversation.id]?.status;
-            const snippet = snippets.get(conversation.id);
-            return (
-              <li key={conversation.id}>
-                {conversation.id === renamingId ? (
-                  // In a row the field takes the full width, so the whole title stays readable.
-                  <Box display='flex' paddingBlock={8} paddingInline={16}>
-                    <TextInput
-                      autoFocus
-                      defaultValue={conversation.title}
-                      maxLength={60}
-                      aria-label={t('agent.conversationMenu.rename')}
-                      onFocus={(event) =>
-                        (event.currentTarget as HTMLInputElement).select()
-                      }
-                      onKeyDown={(event) => {
-                        if (event.nativeEvent.isComposing) return;
-                        if (event.key === 'Enter') {
-                          event.preventDefault();
-                          onRename(
-                            conversation.id,
-                            (event.currentTarget as HTMLInputElement).value
-                          );
-                        }
-                        if (event.key === 'Escape') {
-                          event.stopPropagation();
-                          onCancelRename();
-                        }
-                      }}
-                      onBlur={onCancelRename}
-                    />
-                  </Box>
-                ) : (
-                  <ConversationRow
-                    conversation={conversation}
-                    status={status}
-                    activity={activity[conversation.id]?.state}
-                    isSelected={conversation.id === selectedId}
-                    isArchived={!!term && isArchived(conversation)}
-                    match={snippet && highlight(snippet)}
-                    onSelect={(id) =>
-                      snippet ? onSelect(id, term) : onSelect(id)
-                    }
-                    onMenu={onMenu}
-                  />
-                )}
-              </li>
-            );
+            const taskId = conversation.scheduledTaskId;
+            const runs = taskId ? taskRuns.get(taskId) : undefined;
+            if (!taskId || !runs?.includes(conversation) || runs.length < 2) {
+              return renderConversation(conversation);
+            }
+            // The entry takes the place of the first of its runs in the list.
+            return runs[0] === conversation && renderTaskRuns(taskId, runs);
           })}
         </Box>
       )}

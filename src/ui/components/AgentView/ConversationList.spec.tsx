@@ -7,7 +7,7 @@ import {
 } from '@testing-library/react';
 import type { ComponentProps, ReactNode } from 'react';
 
-import type { AgentConversation } from '../../../agent/common';
+import type { AgentConversation, AgentSettings } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
 import { ConversationList } from './ConversationList';
 
@@ -18,7 +18,7 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 
-let mockAgentSettings: { archiveConversations?: boolean } = {};
+let mockAgentSettings: Partial<AgentSettings> = {};
 let mockActivity: Record<string, { workspaceUrl: string; state: string }> = {};
 jest.mock('react-redux', () => ({
   useSelector: (select: (state: unknown) => unknown) =>
@@ -283,5 +283,171 @@ describe('ConversationList archive', () => {
     expect(screen.queryByText(/agent\.archived/)).not.toBeInTheDocument();
     search('put');
     expect(screen.queryByLabelText('agent.archived.title')).toBeNull();
+  });
+});
+
+describe('ConversationList with the runs of a scheduled task', () => {
+  afterEach(() => {
+    mockAgentSettings = {};
+    mockActivity = {};
+  });
+
+  const conversation = (
+    id: string,
+    updatedAt: number,
+    changes: Partial<AgentConversation> = {}
+  ) =>
+    ({
+      id,
+      title: id,
+      agent: 'claude',
+      pinnedAt: null,
+      archivedAt: null,
+      updatedAt,
+      ...changes,
+    }) as unknown as AgentConversation;
+  const run = (
+    id: string,
+    updatedAt: number,
+    changes: Partial<AgentConversation> = {}
+  ) => conversation(id, updatedAt, { scheduledTaskId: 'task', ...changes });
+  const conversations = [
+    conversation('mine', 9),
+    run('run 3', 8),
+    conversation('other', 7),
+    run('run 2', 6),
+    run('run 1', 5),
+  ];
+  // The name of the task differs from the title of each run, which the user can change.
+  const withTask = {
+    scheduledTaskList: [
+      { id: 'task', prompt: 'Daily report\nwith details' },
+    ] as AgentSettings['scheduledTaskList'],
+  };
+  /** The rows in the order of the screen, by their spoken name. */
+  const rows = () =>
+    screen
+      .queryAllByRole('button')
+      .map((button) => button.getAttribute('aria-label') ?? '')
+      .filter((label) => /^(mine|other|run|Daily)/.test(label));
+  const entry = () => screen.getByRole('button', { name: /agent\.taskRuns/ });
+  const working = (state: string) => ({
+    workspaceUrl: 'https://chat.example.com/',
+    state,
+  });
+
+  it('shows the runs as one entry, which opens them newest first and closes them', () => {
+    mockAgentSettings = withTask;
+    const onSelect = jest.fn();
+    // The list puts a waiting run first; the entry keeps the order of time.
+    mockActivity = { 'run 1': working('waiting') };
+    renderList(true, undefined, conversations, { onSelect });
+    expect(rows()).toEqual([
+      'Daily report, agent.taskRuns, agent.activity.waiting',
+      'mine',
+      'other',
+    ]);
+    expect(entry()).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(entry());
+    expect(entry()).toHaveAttribute('aria-expanded', 'true');
+    expect(onSelect).not.toHaveBeenCalled();
+    const runs = within(screen.getByRole('list', { name: 'Daily report' }));
+    expect(
+      runs
+        .getAllByRole('listitem')
+        .map((item) => /run \d/.exec(item.textContent ?? '')?.[0])
+    ).toEqual(['run 3', 'run 2', 'run 1']);
+    fireEvent.click(runs.getByText('run 2'));
+    expect(onSelect).toHaveBeenCalledWith('run 2');
+
+    fireEvent.click(entry());
+    expect(rows()).toHaveLength(3);
+  });
+
+  it.each([
+    [['working', 'unread'], 'agent.activity.unread'],
+    [['unread', 'waiting'], 'agent.activity.waiting'],
+    [['unread', 'cut'], 'agent.activity.cut'],
+  ])('marks the closed entry for runs that are %j', (states, label) => {
+    mockActivity = Object.fromEntries(
+      states.map((state, index) => [`run ${index + 1}`, working(state)])
+    );
+    renderList(true, undefined, conversations);
+
+    expect(entry()).toHaveAccessibleName(`run 3, agent.taskRuns, ${label}`);
+  });
+
+  it('finds each run with the search', () => {
+    renderList(true, undefined, conversations);
+    fireEvent.change(screen.getByLabelText('agent.search.placeholder'), {
+      target: { value: 'run' },
+    });
+
+    expect(rows()).toEqual(['run 3', 'run 2', 'run 1']);
+  });
+
+  it('keeps a pinned run and an archived run out of the entry', () => {
+    renderList(true, undefined, [
+      run('run 5', 1, { pinnedAt: 3 }),
+      ...conversations,
+      run('run 0', 1, { archivedAt: 4 }),
+    ]);
+    expect(rows()).toEqual(['run 5', 'mine', 'run 3, agent.taskRuns', 'other']);
+    fireEvent.click(entry());
+    expect(
+      within(screen.getByRole('list', { name: 'run 3' })).getAllByRole(
+        'listitem'
+      )
+    ).toHaveLength(3);
+
+    fireEvent.click(screen.getByText('agent.archived.open'));
+    expect(rows()).toEqual(['run 0']);
+  });
+
+  it('keeps the runs of a deleted task together, and two tasks apart', () => {
+    mockAgentSettings = withTask;
+    renderList(true, undefined, [
+      ...conversations,
+      run('run old 2', 2, { scheduledTaskId: 'deleted' }),
+      run('run old 1', 1, { scheduledTaskId: 'deleted' }),
+    ]);
+
+    expect(rows()).toEqual([
+      'mine',
+      'Daily report, agent.taskRuns',
+      'other',
+      'run old 2, agent.taskRuns',
+    ]);
+  });
+
+  it('shows a single run as its own row', () => {
+    renderList(true, undefined, conversations.slice(0, 3));
+
+    expect(rows()).toEqual(['mine', 'run 3', 'other']);
+  });
+
+  it('comes back open around the run that the user reads', () => {
+    renderList(true, undefined, conversations, { selectedId: 'run 2' });
+
+    expect(entry()).toHaveAttribute('aria-expanded', 'true');
+    expect(entry()).not.toHaveAttribute('aria-current');
+    fireEvent.click(entry());
+    expect(entry()).toHaveAttribute('aria-current', 'true');
+  });
+
+  it('opens the entry for the rename of a run', () => {
+    renderList(true, undefined, conversations, { renamingId: 'run 1' });
+
+    expect(screen.getByLabelText('agent.conversationMenu.rename')).toHaveValue(
+      'run 1'
+    );
+  });
+
+  it('shows one row for each run while its switch is off', () => {
+    mockAgentSettings = { ...withTask, groupTaskRuns: false };
+    renderList(true, undefined, conversations);
+
+    expect(rows()).toEqual(['mine', 'run 3', 'other', 'run 2', 'run 1']);
   });
 });

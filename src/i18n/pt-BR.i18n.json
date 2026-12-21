@@ -670,6 +670,10 @@
         "title": "Arquivar conversas",
         "description": "O menu de uma conversa tem Arquivar. Uma conversa arquivada sai da lista e fica em Arquivadas, onde você pode restaurá-la. A busca ainda a encontra, e uma nova mensagem a restaura. As mensagens agendadas e as vigias dela continuam ativas. Quando desativado, todas as conversas aparecem na lista."
       },
+      "agentGroupTaskRuns": {
+        "title": "Agrupar as execuções de uma tarefa agendada",
+        "description": "A lista de conversas mostra as execuções de uma tarefa agendada como um item com a quantidade. Clique nele para ver cada execução. Uma execução fixada mantém o seu lugar, e a busca ainda encontra cada execução. Com esta opção desativada, cada execução tem a sua linha."
+      },
       "agentFindInConversation": {
         "title": "Buscar na conversa",
         "description": "Ctrl+F (Cmd+F no Mac) no agente busca palavras nas suas mensagens e nas respostas da conversa aberta, e também abre as etapas recolhidas que as contêm. Uma conversa aberta a partir de uma busca na lista mostra a primeira ocorrência. No painel lateral, clique antes no painel; no workspace, as teclas continuam buscando na página do workspace."
@@ -1528,6 +1532,8 @@
       "scheduled": "Tarefas agendadas abrem as próprias conversas e não recebem estas instruções."
     },
     "scheduledMark": "Iniciada por uma tarefa agendada",
+    "taskRuns_one": "{{count}} execução",
+    "taskRuns_other": "{{count}} execuções",
     "cutNotice": {
       "title_one": "{{count}} resposta interrompida",
       "title_other": "{{count}} respostas interrompidas",

@@ -130,6 +130,7 @@ export const AgentSection = () => {
   const askAboutThreadId = useId();
   const findInConversationId = useId();
   const archiveConversationsId = useId();
+  const groupTaskRunsId = useId();
   const notifyOnlyWhenNeededId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
@@ -690,6 +691,15 @@ export const AgentSection = () => {
           checked={settings.archiveConversations ?? true}
           onChange={(event) =>
             change({ archiveConversations: event.currentTarget.checked })
+          }
+        />
+        <ToggleField
+          id={groupTaskRunsId}
+          label={t('settings.options.agentGroupTaskRuns.title')}
+          description={t('settings.options.agentGroupTaskRuns.description')}
+          checked={settings.groupTaskRuns ?? true}
+          onChange={(event) =>
+            change({ groupTaskRuns: event.currentTarget.checked })
           }
         />
       </FieldGroup>

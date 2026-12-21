@@ -26,6 +26,8 @@ export type Conversation = {
   model: string | null;
   /** When the user pinned the conversation to the top of the list, or null. */
   pinnedAt: number | null;
+  /** When the user moved the conversation out of the list, or null. */
+  archivedAt: number | null;
   /** What the user told the agent to do in each turn of this conversation, or null. */
   instructions: string | null;
   /** The room or thread open in the workspace view at the first prompt. */
@@ -127,6 +129,7 @@ type ConversationRow = {
   acp_session_id: string | null;
   model: string | null;
   pinned_at: number | null;
+  archived_at: number | null;
   instructions: string | null;
   scheduled_task_id: string | null;
   place: string | null;
@@ -173,6 +176,7 @@ const toConversation = (row: ConversationRow): Conversation => ({
   acpSessionId: row.acp_session_id,
   model: row.model,
   pinnedAt: row.pinned_at,
+  archivedAt: row.archived_at,
   instructions: row.instructions,
   place: row.place === null ? null : JSON.parse(row.place),
   preview: row.preview === null ? null : previewOf(row.preview),
@@ -224,6 +228,8 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     db.exec('ALTER TABLE conversations ADD COLUMN user_id TEXT');
   if (!columns.some(({ name }) => name === 'pinned_at'))
     db.exec('ALTER TABLE conversations ADD COLUMN pinned_at INTEGER');
+  if (!columns.some(({ name }) => name === 'archived_at'))
+    db.exec('ALTER TABLE conversations ADD COLUMN archived_at INTEGER');
   if (!columns.some(({ name }) => name === 'instructions'))
     db.exec('ALTER TABLE conversations ADD COLUMN instructions TEXT');
   if (!columns.some(({ name }) => name === 'scheduled_task_id'))
@@ -317,6 +323,7 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
       acpSessionId: null,
       model: null,
       pinnedAt: null,
+      archivedAt: null,
       instructions: null,
       place: null,
       preview: null,
@@ -427,6 +434,13 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
   const setPinned = (id: string, pinned: boolean) => {
     db.prepare('UPDATE conversations SET pinned_at = ? WHERE id = ?').run(
       pinned ? now() : null,
+      id
+    );
+  };
+
+  const setArchived = (id: string, archived: boolean) => {
+    db.prepare('UPDATE conversations SET archived_at = ? WHERE id = ?').run(
+      archived ? now() : null,
       id
     );
   };
@@ -637,6 +651,7 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     setMessageTools,
     renameConversation,
     setPinned,
+    setArchived,
     setInstructions,
     lastScheduledRuns,
     listTimedProposals,

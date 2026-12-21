@@ -369,6 +369,70 @@ describe('openAgentStore', () => {
     store.close();
   });
 
+  it('keeps an archived conversation, its place, its search and its scheduled message after a reopen', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'agent-store-'));
+    const file = path.join(dir, 'agent.db');
+    const workspaceUrl = 'https://chat.example.com/';
+    try {
+      let at = 1000;
+      const clock = () => {
+        at += 1000;
+        return at;
+      };
+      const store = openAgentStore(file, clock);
+      const [older, newer] = ['Older', 'Newer'].map(
+        (title) =>
+          store.createConversation({
+            workspaceUrl,
+            userId: 'u1',
+            title,
+            agent: 'claude',
+          }).id
+      );
+      store.putEntry({
+        conversationId: older,
+        kind: 'proposal',
+        ref: 'proposal:P1',
+        text: 'budget',
+        data: { status: 'scheduled', sendAt: 5_000_000 },
+      });
+      store.putEntry({
+        conversationId: older,
+        kind: 'agent',
+        text: 'The budget is ready.',
+      });
+      const order = (from: typeof store) =>
+        from.listUserConversations(workspaceUrl, 'u1').map(({ id }) => id);
+      const before = order(store);
+      store.setArchived(older, true);
+      store.close();
+
+      const reopened = openAgentStore(file, clock);
+      expect(reopened.getConversation(older)?.archivedAt).toEqual(
+        expect.any(Number)
+      );
+      expect(reopened.getConversation(newer)?.archivedAt).toBeNull();
+      expect(
+        reopened
+          .searchUserConversations(workspaceUrl, 'u1', 'budget')
+          .map(({ conversationId }) => conversationId)
+      ).toEqual([older]);
+      expect(
+        reopened
+          .listTimedProposals()
+          .map(({ conversationId }) => conversationId)
+      ).toEqual([older]);
+
+      reopened.setArchived(older, false);
+      expect(reopened.getConversation(older)?.archivedAt).toBeNull();
+      expect(reopened.listEntries(older)).toHaveLength(2);
+      expect(order(reopened)).toEqual(before);
+      reopened.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('adds the model column to a database from an earlier build', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'agent-store-'));
     const file = path.join(dir, 'agent.db');
@@ -386,6 +450,8 @@ describe('openAgentStore', () => {
       expect(store.getConversation('old')?.model).toBeNull();
       store.setModel('old', 'Opus 5.5');
       expect(store.getConversation('old')?.model).toBe('Opus 5.5');
+      // A conversation from before the archive stays in the list.
+      expect(store.getConversation('old')?.archivedAt).toBeNull();
       // A conversation from before the message tools gets none.
       expect(store.getConversation('old')?.messageTools).toEqual({
         draft: false,

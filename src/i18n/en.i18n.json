@@ -829,6 +829,10 @@
         "title": "Suggested tasks",
         "description": "The To-do list gets a Suggest tasks button. It asks the agent for tasks that it finds in your recent rooms: what people asked of you, deadlines and what you promised. Each one shows as a suggestion with Accept and Dismiss. Accept makes it a normal To-do item, and Dismiss removes it."
       },
+      "agentArchiveConversations": {
+        "title": "Archive conversations",
+        "description": "The menu of a conversation has Archive. An archived conversation leaves the list and stays in Archived, where you can restore it. The search still finds it, and a new message restores it. Its scheduled messages and watches still run. When this is off, all conversations show in the list."
+      },
       "agentFindInConversation": {
         "title": "Find in conversation",
         "description": "Ctrl+F (Cmd+F on a Mac) in the agent finds words in your messages and in the answers of the open conversation, and also opens the folded steps that contain them. A conversation that you open from a search in the list shows the first match. In the side panel, click in the panel first; in the workspace the keys still search the workspace page."
@@ -1421,7 +1425,16 @@
       "delete": "Delete",
       "cancel": "Cancel"
     },
+    "archived": {
+      "title": "Archived",
+      "open": "Archived ({{count}})",
+      "back": "Back to conversations",
+      "all": "All conversations are archived."
+    },
     "conversationMenu": {
+      "archive": "Archive",
+      "archiveBusy": "Archive (after the answer ends)",
+      "restore": "Restore",
       "rename": "Rename",
       "pin": "Pin",
       "unpin": "Unpin",

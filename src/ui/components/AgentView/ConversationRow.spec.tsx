@@ -21,6 +21,7 @@ const conversation = {
   agent: 'claude',
   model: null,
   pinnedAt: null,
+  archivedAt: null,
   instructions: null,
   place: {
     link: 'https://chat.example.com/channel/react-native',

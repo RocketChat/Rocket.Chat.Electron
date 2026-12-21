@@ -1250,10 +1250,24 @@ export const setupAgent = () => {
     sendToViews('agent/event', { type: 'updated', conversationId });
   };
 
+  const toggleArchive = async (conversationId: string) => {
+    const { archivedAt } = await requireOwnConversation(conversationId);
+    const isArchiving = archivedAt === null;
+    // A turn can start while the menu is open; its answer or question must not go out of sight.
+    if (isArchiving && getManager().isAnswering(conversationId)) return;
+    getStore().setArchived(conversationId, isArchiving);
+    // The unread mark of the workspace would point to a conversation that the list does not show.
+    if (isArchiving && activity[conversationId]?.state === 'unread') {
+      publishActivity(withoutConversation(activity, conversationId));
+    }
+    sendToViews('agent/event', { type: 'updated', conversationId });
+  };
+
   handle('agent/conversation-menu', async (webContents, conversationId) => {
     requireEnabled();
     const conversation = await requireOwnConversation(conversationId);
     const t = i18next.t.bind(i18next);
+    const isBusy = getManager().isAnswering(conversationId);
     Menu.buildFromTemplate([
       {
         label: t('agent.conversationMenu.rename'),
@@ -1287,6 +1301,27 @@ export const setupAgent = () => {
                   { type: 'instructions', conversationId },
                   [webContents]
                 ),
+            },
+          ]),
+      ...(agentSettings().archiveConversations === false
+        ? []
+        : [
+            {
+              label: t(
+                (conversation.archivedAt !== null &&
+                  'agent.conversationMenu.restore') ||
+                  (isBusy && 'agent.conversationMenu.archiveBusy') ||
+                  'agent.conversationMenu.archive'
+              ),
+              enabled: conversation.archivedAt !== null || !isBusy,
+              click: () => {
+                toggleArchive(conversationId).catch((error) =>
+                  loggers.ui.warn(
+                    'The agent conversation could not be archived or restored',
+                    error
+                  )
+                );
+              },
             },
           ]),
       { type: 'separator' },

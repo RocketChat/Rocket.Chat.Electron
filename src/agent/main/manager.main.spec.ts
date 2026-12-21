@@ -1513,7 +1513,7 @@ describe('createAgentManager', () => {
           .listEntries(conversation.id)
           .filter(({ kind }) => kind === 'proposal')
           .map(({ data }) => data);
-      return { manager, conversationId: conversation.id, shown, cards };
+      return { store, manager, conversationId: conversation.id, shown, cards };
     };
     let posts: unknown[];
 
@@ -1637,6 +1637,21 @@ describe('createAgentManager', () => {
       beforeEach(() => {
         now = START;
         jest.spyOn(Date, 'now').mockImplementation(() => now);
+      });
+
+      it('goes out also while its conversation is archived, which stays archived', async () => {
+        const { store, manager, conversationId, shown } = propose();
+        manager.scheduleProposal(conversationId, 'P1', 'Hello', START + MINUTE);
+        store.setArchived(conversationId, true);
+
+        now = START + MINUTE;
+        await manager.sendDueMessages(START, true);
+
+        expect(posts).toHaveLength(1);
+        expect(shown()).toMatchObject({ status: 'sent' });
+        expect(store.getConversation(conversationId)?.archivedAt).toEqual(
+          expect.any(Number)
+        );
       });
 
       it('goes out once, at its time, with the text the user scheduled', async () => {
@@ -3096,6 +3111,28 @@ describe('createAgentManager', () => {
       );
       // The same process goes on with the new mode.
       expect(new Set(requests().map(({ pid }) => pid)).size).toBe(1);
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it('puts an archived conversation back in the list when a turn starts', async () => {
+    const { store, manager } = setup();
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Archived',
+      agent: 'claude',
+    });
+    const updates = () => events.filter(({ type }) => type === 'updated');
+
+    try {
+      store.setArchived(id, true);
+      await manager.prompt(id, { text: 'Hello' });
+      expect(store.getConversation(id)?.archivedAt).toBeNull();
+      expect(updates()).toEqual([{ type: 'updated', conversationId: id }]);
+
+      await manager.prompt(id, { text: 'Again' });
+      expect(updates()).toHaveLength(1);
     } finally {
       await manager.closeAll();
     }

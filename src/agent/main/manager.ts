@@ -121,7 +121,7 @@ export type AgentCommand = {
 
 export type AgentEvent = Exclude<
   AgentPanelEvent,
-  { type: 'deleted' | 'updated' | 'rename' }
+  { type: 'deleted' | 'rename' }
 >;
 
 // Codex and Grok also load the user's own servers. One of them with the same name would take the
@@ -1743,6 +1743,11 @@ export const createAgentManager = ({
           : undefined,
       mode: 'replace',
     });
+    // A conversation in use belongs in the list, also when a watch wakes it.
+    if (store.getConversation(conversationId)?.archivedAt) {
+      store.setArchived(conversationId, false);
+      emit({ type: 'updated', conversationId });
+    }
     let session: Running;
     try {
       session = await get(conversationId);

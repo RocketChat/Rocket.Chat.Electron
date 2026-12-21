@@ -1,4 +1,10 @@
-import { createEvent, fireEvent, render, screen } from '@testing-library/react';
+import {
+  createEvent,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import type { ComponentProps, ReactNode } from 'react';
 
 import type { AgentConversation } from '../../../agent/common';
@@ -12,10 +18,11 @@ jest.mock('react-i18next', () => ({
   }),
 }));
 
+let mockAgentSettings: { archiveConversations?: boolean } = {};
 let mockActivity: Record<string, { workspaceUrl: string; state: string }> = {};
 jest.mock('react-redux', () => ({
   useSelector: (select: (state: unknown) => unknown) =>
-    select({ agentActivity: mockActivity }),
+    select({ agentActivity: mockActivity, agentSettings: mockAgentSettings }),
 }));
 
 jest.mock('../../../ipc/renderer', () => ({
@@ -184,5 +191,97 @@ describe('ConversationList search', () => {
     fireEvent.click(screen.getByText('text budget'));
     fireEvent.click(screen.getByText('title budget'));
     expect(onSelect.mock.calls).toEqual([['text', 'budget'], ['title']]);
+  });
+});
+
+describe('ConversationList archive', () => {
+  afterEach(() => {
+    mockAgentSettings = {};
+  });
+
+  const conversations = ['kept', 'put away'].map((title, index) => ({
+    id: title,
+    title,
+    agent: 'claude',
+    pinnedAt: null,
+    archivedAt: index ? 5 : null,
+    updatedAt: 1,
+  })) as unknown as AgentConversation[];
+  const titles = () =>
+    screen
+      .queryAllByRole('listitem')
+      .map((item) => /kept|put away/.exec(item.textContent ?? '')?.[0]);
+  const search = (value: string) =>
+    fireEvent.change(screen.getByLabelText('agent.search.placeholder'), {
+      target: { value },
+    });
+
+  it('keeps an archived conversation out of the list and shows it in the Archived view', () => {
+    renderList(true, undefined, conversations);
+    expect(titles()).toEqual(['kept']);
+
+    fireEvent.click(screen.getByText('agent.archived.open'));
+    expect(titles()).toEqual(['put away']);
+
+    fireEvent.click(screen.getByText('agent.archived.back'));
+    expect(titles()).toEqual(['kept']);
+  });
+
+  it('finds an archived conversation from the list and marks it', () => {
+    renderList(true, undefined, conversations);
+    search('e');
+    const [kept] = screen.getAllByRole('listitem');
+    expect(titles()).toEqual(['kept']);
+    expect(within(kept).queryByLabelText('agent.archived.title')).toBeNull();
+
+    search('put');
+    expect(titles()).toEqual(['put away']);
+    expect(
+      within(screen.getByRole('listitem')).getByLabelText(
+        'agent.archived.title'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('goes back to the list when the last archived conversation is restored', () => {
+    const list = (shown: AgentConversation[]) => (
+      <ConversationList
+        workspaces={[]}
+        workspaceUrl='https://chat.example.com/'
+        conversations={shown}
+        selectedId={null}
+        onSelect={jest.fn()}
+        onMenu={jest.fn()}
+        renamingId={null}
+        onRename={jest.fn()}
+        onCancelRename={jest.fn()}
+        onNew={jest.fn()}
+        statuses={{}}
+      />
+    );
+    const { rerender } = render(list(conversations));
+    fireEvent.click(screen.getByText('agent.archived.open'));
+    rerender(
+      list(conversations.map((item) => ({ ...item, archivedAt: null })))
+    );
+
+    expect(titles()).toEqual(['kept', 'put away']);
+    expect(screen.queryByText(/agent\.archived/)).not.toBeInTheDocument();
+  });
+
+  it('says that every conversation is archived, not that there is none', () => {
+    renderList(false, undefined, [conversations[1]]);
+    expect(screen.getByText('agent.archived.all')).toBeInTheDocument();
+    expect(screen.queryByText('agent.noConversations')).toBeNull();
+  });
+
+  it('shows every conversation in the list while its switch is off', () => {
+    mockAgentSettings = { archiveConversations: false };
+    renderList(true, undefined, conversations);
+
+    expect(titles()).toEqual(['kept', 'put away']);
+    expect(screen.queryByText(/agent\.archived/)).not.toBeInTheDocument();
+    search('put');
+    expect(screen.queryByLabelText('agent.archived.title')).toBeNull();
   });
 });

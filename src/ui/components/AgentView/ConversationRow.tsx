@@ -33,6 +33,8 @@ type ConversationRowProps = {
   status: AgentStatus | undefined;
   activity: AgentActivity[string]['state'] | undefined;
   isSelected: boolean;
+  /** Marks a search result that the list does not show without the search. */
+  isArchived?: boolean;
   /** The text around a search match, which takes the place of the last answer. */
   match?: ReactNode;
   onSelect: (id: string) => void;
@@ -55,6 +57,7 @@ export const ConversationRow = ({
   status,
   activity,
   isSelected,
+  isArchived = false,
   match,
   onSelect,
   onMenu,
@@ -142,6 +145,9 @@ export const ConversationRow = ({
           <SidebarItemContent>{subtitle}</SidebarItemContent>
           {scheduledTaskId && (
             <SidebarItemIcon icon='clock' label={t('agent.scheduledMark')} />
+          )}
+          {isArchived && (
+            <SidebarItemIcon icon='archive' label={t('agent.archived.title')} />
           )}
           {pinnedAt !== null && (
             <SidebarItemIcon

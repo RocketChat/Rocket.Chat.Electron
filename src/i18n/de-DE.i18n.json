@@ -837,6 +837,10 @@
         "title": "Vorgeschlagene Aufgaben",
         "description": "Die To-do-Liste erhält die Schaltfläche Aufgaben vorschlagen. Sie fragt den Agenten nach Aufgaben, die er in Ihren letzten Räumen findet: worum man Sie gebeten hat, Fristen und was Sie versprochen haben. Jede erscheint als Vorschlag mit Annehmen und Verwerfen. Annehmen macht daraus eine normale Aufgabe, Verwerfen entfernt sie."
       },
+      "agentArchiveConversations": {
+        "title": "Unterhaltungen archivieren",
+        "description": "Das Menü einer Unterhaltung enthält Archivieren. Eine archivierte Unterhaltung verlässt die Liste und bleibt unter Archiviert, wo Sie sie wiederherstellen können. Die Suche findet sie weiterhin, und eine neue Nachricht stellt sie wieder her. Ihre geplanten Nachrichten und Beobachtungen laufen weiter. Ist dies aus, zeigt die Liste alle Unterhaltungen."
+      },
       "agentFindInConversation": {
         "title": "In der Unterhaltung suchen",
         "description": "Strg+F (Cmd+F auf dem Mac) im Agenten sucht Wörter in Ihren Nachrichten und in den Antworten der offenen Unterhaltung und klappt auch die Schritte auf, die sie enthalten. Eine Unterhaltung, die Sie aus einer Suche in der Liste öffnen, zeigt den ersten Treffer. Klicken Sie in der Seitenleiste zuerst in die Leiste; im Arbeitsbereich durchsuchen die Tasten weiterhin die Seite des Arbeitsbereichs."
@@ -1427,7 +1431,16 @@
       "delete": "Löschen",
       "cancel": "Abbrechen"
     },
+    "archived": {
+      "title": "Archiviert",
+      "open": "Archiviert ({{count}})",
+      "back": "Zurück zu den Unterhaltungen",
+      "all": "Alle Unterhaltungen sind archiviert."
+    },
     "conversationMenu": {
+      "archive": "Archivieren",
+      "archiveBusy": "Archivieren (nach dem Ende der Antwort)",
+      "restore": "Wiederherstellen",
       "rename": "Umbenennen",
       "pin": "Anheften",
       "unpin": "Lösen",

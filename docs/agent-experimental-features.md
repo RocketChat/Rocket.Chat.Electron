@@ -800,3 +800,37 @@ matching message`.
   - The list search reads the text as the agent wrote it, with its Markdown
     signs. The find reads the text on the screen. A search for the signs can
     open a conversation with "No matches".
+
+## Archive conversations
+
+- **Switch**: "Archive conversations" (`archiveConversations` in
+  `AgentSettings`). It is on by default.
+- **What the user sees**: the menu of a conversation has Archive. An archived
+  conversation leaves the list. While at least one is archived, a button over
+  the list, such as "Archived (3)", opens the Archived view. In that view the
+  menu has Restore, which puts the conversation back at its place with its
+  full history and its pin.
+- **Search**: the list search finds archived conversations too, and marks
+  them with an archive icon.
+- **What restores a conversation**: Restore, a new prompt in it, and a watch
+  that wakes its agent.
+- **What still runs**: the scheduled messages of an archived conversation are
+  sent at their time and stay in the Scheduled list. Its watches stay on.
+- **What cannot be archived**: a conversation whose agent answers or waits for
+  the user. The menu shows Archive disabled, with the reason.
+- **With the switch off**: every conversation shows in the list, and the menu
+  has no Archive. The app keeps which ones were archived, so they return to
+  the Archived view when the switch is on again.
+- **How to try it**: open the menu of a conversation, choose Archive, open
+  "Archived", then choose Restore in the menu there.
+- **Commits**: `feat(agent): archive conversations`.
+- **Checks**: `src/agent/main/store.main.spec.ts` (a reopen, the order, the
+  search, a scheduled message, a database from an earlier build),
+  `src/agent/main/index.main.spec.ts` (the menu, a running answer, both switch
+  states), `src/agent/main/manager.main.spec.ts` (a new prompt, a scheduled
+  message) and `src/ui/components/AgentView/ConversationList.spec.tsx` (both
+  lists, the search, both switch states).
+- **Known limits**:
+  - There is no archive of many conversations at once, and none by age.
+  - The agent's own search of past conversations also reads the archived ones.
+  - An archived conversation that is open stays open until the user leaves it.

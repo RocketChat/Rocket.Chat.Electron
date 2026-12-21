@@ -288,6 +288,8 @@ export type AgentSettings = {
   askAboutThread?: boolean;
   /** Experiment: Cmd/Ctrl+F in the agent finds words in the open conversation; on when absent. */
   findInConversation?: boolean;
+  /** Experiment: a conversation can move out of the list into the Archived view; on when absent. */
+  archiveConversations?: boolean;
 };
 
 /**
@@ -415,6 +417,8 @@ export type AgentConversation = {
   model: string | null;
   /** When the user pinned the conversation to the top of the list, or null. */
   pinnedAt: number | null;
+  /** When the user moved the conversation out of the list, or null. */
+  archivedAt: number | null;
   /** What the user told the agent to do in each turn of this conversation, or null. */
   instructions: string | null;
   /** The room or thread open in the workspace view at the first prompt. */

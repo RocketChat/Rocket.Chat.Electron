@@ -1,5 +1,6 @@
 import {
   Box,
+  Button,
   ContextualbarEmptyContent,
   ContextualbarSection,
   Icon,
@@ -98,6 +99,16 @@ export const ConversationList = ({
       state === 'unread' ? [workspaceUrl] : []
     )
   );
+  const isArchiveOn = useSelector(
+    ({ agentSettings }: RootState) =>
+      agentSettings.archiveConversations !== false
+  );
+  const isArchived = ({ archivedAt }: AgentConversation) =>
+    isArchiveOn && !!archivedAt;
+  const archivedCount = conversations.filter(isArchived).length;
+  const [isArchiveOpen, setIsArchiveOpen] = useState(false);
+  // The last conversation restored leaves nothing to show there.
+  const isArchiveView = isArchiveOpen && archivedCount > 0;
   const [search, setSearch] = useState('');
   const term = search.trim().toLowerCase();
   // The answers are searched once typing pauses; each result keeps its term, so a stale one is not shown.
@@ -131,8 +142,12 @@ export const ConversationList = ({
     Number(activity[id]?.state === 'waiting');
   const shown = conversations
     .filter(
-      ({ id, title }) =>
-        !term || title.toLowerCase().includes(term) || snippets.has(id)
+      (conversation) =>
+        // The search looks in the list and in the archive.
+        (!term && isArchived(conversation) === isArchiveView) ||
+        (!!term &&
+          (conversation.title.toLowerCase().includes(term) ||
+            snippets.has(conversation.id)))
     )
     .sort((a, b) => needsUser(b) - needsUser(a));
   const termPattern = new RegExp(
@@ -267,7 +282,10 @@ export const ConversationList = ({
                   icon='edit-rounded'
                   title={t('agent.newConversation')}
                   aria-label={t('agent.newConversation')}
-                  onClick={onNew}
+                  onClick={() => {
+                    setIsArchiveOpen(false);
+                    onNew();
+                  }}
                 />
               </Box>
             )}
@@ -275,23 +293,56 @@ export const ConversationList = ({
         </ContextualbarSection>
       )}
       {isTodoTab && todoList}
-      {!isTodoTab && !term && (
+      {!isTodoTab && !term && !isArchiveView && (
         <ScheduledMessages
           messages={scheduledMessages}
           onSelect={onSelect}
           onCancel={onCancelScheduled}
         />
       )}
+      {!isTodoTab && !term && archivedCount > 0 && (
+        <Box
+          display='flex'
+          flexDirection='column'
+          alignItems='flex-start'
+          flexShrink={0}
+          paddingInline={16}
+          paddingBlock={4}
+        >
+          <Button
+            size='small'
+            icon={isArchiveView ? 'arrow-back' : 'archive'}
+            onClick={() => setIsArchiveOpen(!isArchiveView)}
+          >
+            {isArchiveView
+              ? t('agent.archived.back')
+              : t('agent.archived.open', { count: archivedCount })}
+          </Button>
+          {isArchiveView && (
+            <Box fontScale='c2' color='hint' paddingBlockStart={8}>
+              {t('agent.archived.title')}
+            </Box>
+          )}
+        </Box>
+      )}
       {!isTodoTab && shown.length === 0 && setupStep}
       {!isTodoTab && shown.length === 0 && !setupStep && (
         <ContextualbarEmptyContent
-          title={t(term ? 'agent.search.none' : 'agent.noConversations')}
+          title={t(
+            (term && 'agent.search.none') ||
+              (archivedCount > 0 && 'agent.archived.all') ||
+              'agent.noConversations'
+          )}
         />
       )}
       {!isTodoTab && shown.length > 0 && (
         <Box
           is='ul'
-          aria-label={t('agent.conversations')}
+          aria-label={t(
+            isArchiveView && !term
+              ? 'agent.archived.title'
+              : 'agent.conversations'
+          )}
           display='flex'
           flexDirection='column'
           flexGrow={1}
@@ -338,6 +389,7 @@ export const ConversationList = ({
                     status={status}
                     activity={activity[conversation.id]?.state}
                     isSelected={conversation.id === selectedId}
+                    isArchived={!!term && isArchived(conversation)}
                     match={snippet && highlight(snippet)}
                     onSelect={(id) =>
                       snippet ? onSelect(id, term) : onSelect(id)

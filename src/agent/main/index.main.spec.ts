@@ -141,6 +141,7 @@ const mockStore = {
   claimConversations: jest.fn(),
   listTimedProposals: jest.fn((): unknown[] => []),
   deleteConversation: jest.fn(),
+  setArchived: jest.fn(),
   close: jest.fn(),
 };
 const mockOpenStore = jest.fn(() => mockStore);
@@ -1206,6 +1207,98 @@ describe('agent credentials', () => {
       await untilCreated(runs);
 
       expect(mockStore.createConversation).toHaveBeenCalledTimes(runs);
+    });
+  });
+
+  describe('archive in the conversation menu', () => {
+    const label = (name: string) => `agent.conversationMenu.${name}`;
+    const openMenu = async (
+      archivedAt: number | null,
+      archiveConversations?: boolean
+    ) => {
+      jest.mocked(select).mockImplementation((selector) =>
+        selector({
+          servers: [{ url: WORKSPACE_URL, webContentsId: 1, agentCredentials }],
+          agentSettings: { ...DEFAULT_AGENT_SETTINGS, archiveConversations },
+        } as never)
+      );
+      mockStore.getConversation.mockImplementation(
+        (id) =>
+          ({
+            id,
+            workspaceUrl: WORKSPACE_URL,
+            userId: 'U',
+            archivedAt,
+          }) as never
+      );
+      jest
+        .mocked(Menu.buildFromTemplate)
+        .mockReturnValue({ popup: jest.fn() } as never);
+      await handlerOf<(...args: unknown[]) => Promise<void>>(
+        'agent/conversation-menu'
+      )(null, 'c1');
+      const items = jest.mocked(Menu.buildFromTemplate).mock.lastCall?.[0];
+      return items?.filter(({ label: text }) =>
+        [label('archive'), label('archiveBusy'), label('restore')].includes(
+          text ?? ''
+        )
+      );
+    };
+    const click = async (items: Awaited<ReturnType<typeof openMenu>>) => {
+      items?.[0].click?.(...([] as unknown as [never, never, never]));
+      await new Promise(setImmediate);
+    };
+    let translate: jest.SpyInstance;
+    let getConversation: typeof mockStore.getConversation extends jest.Mock<
+      infer R,
+      infer A
+    >
+      ? ((...args: A) => R) | undefined
+      : never;
+
+    beforeEach(() => {
+      mockStore.setArchived.mockClear();
+      getConversation = mockStore.getConversation.getMockImplementation();
+      translate = jest
+        .spyOn(i18next, 't')
+        .mockImplementation(((key: string) => key) as never);
+    });
+    afterEach(() => {
+      mockManager.isAnswering.mockReturnValue(false);
+      mockStore.getConversation.mockImplementation(getConversation);
+      translate.mockRestore();
+    });
+
+    it.each([
+      ['archive', null, true],
+      ['restore', 5, false],
+    ])('offers %s and does it', async (name, archivedAt, archived) => {
+      const items = await openMenu(archivedAt);
+      expect(items).toEqual([
+        expect.objectContaining({ label: label(name), enabled: true }),
+      ]);
+      await click(items);
+      expect(mockStore.setArchived).toHaveBeenCalledWith('c1', archived);
+    });
+
+    it('does not archive a conversation whose agent works or waits for the user', async () => {
+      const idle = await openMenu(null);
+      mockManager.isAnswering.mockReturnValue(true);
+      // The turn started while the menu was open.
+      await click(idle);
+      expect(mockStore.setArchived).not.toHaveBeenCalled();
+
+      expect(await openMenu(null)).toEqual([
+        expect.objectContaining({
+          label: label('archiveBusy'),
+          enabled: false,
+        }),
+      ]);
+    });
+
+    it('offers nothing while its switch is off', async () => {
+      expect(await openMenu(null, false)).toEqual([]);
+      expect(await openMenu(5, false)).toEqual([]);
     });
   });
 

@@ -129,6 +129,7 @@ export const AgentSection = () => {
   const suggestedTodosId = useId();
   const askAboutThreadId = useId();
   const findInConversationId = useId();
+  const archiveConversationsId = useId();
   const notifyOnlyWhenNeededId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
@@ -678,6 +679,17 @@ export const AgentSection = () => {
           checked={settings.findInConversation ?? true}
           onChange={(event) =>
             change({ findInConversation: event.currentTarget.checked })
+          }
+        />
+        <ToggleField
+          id={archiveConversationsId}
+          label={t('settings.options.agentArchiveConversations.title')}
+          description={t(
+            'settings.options.agentArchiveConversations.description'
+          )}
+          checked={settings.archiveConversations ?? true}
+          onChange={(event) =>
+            change({ archiveConversations: event.currentTarget.checked })
           }
         />
       </FieldGroup>

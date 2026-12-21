@@ -137,11 +137,11 @@
       "clear": "清除筛选器",
       "all": "全部",
       "mimes": {
-        "images": "图片",
-        "videos": "视频",
-        "audios": "音频",
-        "texts": "文本",
-        "files": "文件"
+        "image": "图片",
+        "video": "视频",
+        "audio": "音频",
+        "text": "文本",
+        "application": "文件"
       },
       "statuses": {
         "paused": "已暂停",

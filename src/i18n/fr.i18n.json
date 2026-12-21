@@ -184,11 +184,11 @@
       "clear": "Effacer les filtres",
       "all": "Tout",
       "mimes": {
-        "images": "Images",
-        "videos": "Vidéos",
-        "audios": "Audios",
-        "texts": "Textes",
-        "files": "Fichiers"
+        "image": "Images",
+        "video": "Vidéos",
+        "audio": "Audios",
+        "text": "Textes",
+        "application": "Fichiers"
       },
       "statuses": {
         "paused": "Mis en pause",

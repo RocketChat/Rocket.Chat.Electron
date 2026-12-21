@@ -203,11 +203,11 @@
       "clear": "Szűrők törlése",
       "all": "Összes",
       "mimes": {
-        "images": "Képek",
-        "videos": "Videók",
-        "audios": "Hangok",
-        "texts": "Szövegek",
-        "files": "Fájlok"
+        "image": "Képek",
+        "video": "Videók",
+        "audio": "Hangok",
+        "text": "Szövegek",
+        "application": "Fájlok"
       },
       "statuses": {
         "paused": "Szüneteltetve",

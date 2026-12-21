@@ -444,7 +444,8 @@ commit, the checks that prove it, and the known limits.
   - Its agent only reads. What it proposes waits on a card for the user.
   - A workspace has at most 8 active watches, because each one reads its
     room once a minute and a workspace allows 10 such reads a minute by
-    default. The card of a ninth watch fails and says so.
+    default. The card of a ninth watch fails and says so, and Settings does
+    not resume a paused watch past the limit.
   - A watch cannot be edited; delete it and ask the agent again. Deleting the
     conversation deletes its watches.
 

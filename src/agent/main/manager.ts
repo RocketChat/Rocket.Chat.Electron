@@ -38,6 +38,7 @@ import {
   ASKS_BEFORE_TOOLS,
   DEFAULT_AGENT_SETTINGS,
   MAX_ABOUT_USER_LENGTH,
+  MAX_WATCHES,
   PROVIDER_RUNTIME_MODES,
   previewOf,
   TYPED_ANSWER,
@@ -332,8 +333,6 @@ const CLICK_TURNS_KEY = 'openTurnsForClick';
 const QUIT_AT_KEY = 'quitAt';
 // A scheduled message later than this is no longer sent on its own; the app checks each minute.
 const MAX_SEND_DELAY_MS = 2 * 60_000;
-// The active watches of one workspace, with room under its default limit of 10 reads a minute.
-const MAX_WATCHES = 8;
 
 type CutTurn = {
   id: string;

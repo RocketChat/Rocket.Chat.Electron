@@ -715,7 +715,8 @@
         "paused": "Pausada",
         "pause": "Pausar",
         "resume": "Retomar",
-        "delete": "Excluir vigia"
+        "delete": "Excluir vigia",
+        "full": "Este workspace já tem {{count}} vigias ativas. Pause ou exclua uma antes."
       },
       "agentAutoTitles": {
         "title": "Títulos automáticos",

@@ -133,6 +133,9 @@ export type AgentScheduledTaskRun = {
 };
 
 /** A room that the agent watches for the user: a new message that matches wakes it. */
+// The active watches of one workspace, with room under its default limit of 10 reads a minute.
+export const MAX_WATCHES = 8;
+
 export type AgentWatch = {
   id: string;
   workspaceUrl: string;

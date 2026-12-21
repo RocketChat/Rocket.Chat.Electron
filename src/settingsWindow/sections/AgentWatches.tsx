@@ -2,6 +2,7 @@ import { Box, IconButton } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
 import type { AgentWatch } from '../../agent/common';
+import { MAX_WATCHES } from '../../agent/common';
 
 const key = 'settings.options.agentWatches';
 
@@ -20,6 +21,12 @@ export const AgentWatches = ({
         watch.id === id ? { ...watch, ...changes } : watch
       )
     );
+
+  // Resume keeps the limit that approving a new watch keeps, for each workspace.
+  const isFull = ({ workspaceUrl }: AgentWatch) =>
+    watches.filter(
+      (other) => !other.paused && other.workspaceUrl === workspaceUrl
+    ).length >= MAX_WATCHES;
 
   if (watches.length === 0) {
     return (
@@ -62,7 +69,12 @@ export const AgentWatches = ({
           <IconButton
             icon={watch.paused ? 'play' : 'pause'}
             size='small'
-            title={t(watch.paused ? `${key}.resume` : `${key}.pause`)}
+            disabled={watch.paused && isFull(watch)}
+            title={
+              watch.paused && isFull(watch)
+                ? t(`${key}.full`, { count: MAX_WATCHES })
+                : t(watch.paused ? `${key}.resume` : `${key}.pause`)
+            }
             aria-label={t(watch.paused ? `${key}.resume` : `${key}.pause`)}
             onClick={() =>
               update(

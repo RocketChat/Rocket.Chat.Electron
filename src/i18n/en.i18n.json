@@ -878,7 +878,8 @@
         "paused": "Paused",
         "pause": "Pause",
         "resume": "Resume",
-        "delete": "Delete watch"
+        "delete": "Delete watch",
+        "full": "This workspace already has {{count}} active watches. Pause or delete one first."
       },
       "agentAutoTitles": {
         "title": "Automatic titles",

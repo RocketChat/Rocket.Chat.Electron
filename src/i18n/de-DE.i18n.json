@@ -886,7 +886,8 @@
         "paused": "Pausiert",
         "pause": "Pausieren",
         "resume": "Fortsetzen",
-        "delete": "Beobachtung löschen"
+        "delete": "Beobachtung löschen",
+        "full": "Dieser Arbeitsbereich hat bereits {{count}} aktive Beobachtungen. Pausieren oder löschen Sie zuerst eine."
       },
       "agentAutoTitles": {
         "title": "Automatische Titel",

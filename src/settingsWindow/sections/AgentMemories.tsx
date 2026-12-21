@@ -1,10 +1,14 @@
-import { Box, IconButton } from '@rocket.chat/fuselage';
+import { Box, Button, IconButton } from '@rocket.chat/fuselage';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { AgentMemoryItem } from './AgentMemoryItem';
 import { AgentPastConversationsItem } from './AgentPastConversationsItem';
 
 const key = 'settings.options.agentMemories';
+
+/** How long a deleted text can come back. */
+export const UNDO_DELETE_MS = 10_000;
 
 type SavedText = { text: string; savedAt: number | undefined };
 
@@ -23,10 +27,34 @@ export const AgentMemories = ({
   onTurnOffPastConversations: () => void;
 }) => {
   const { t, i18n } = useTranslation();
+  const [deleted, setDeleted] = useState<SavedText | null>(null);
   const hasAboutUser = aboutUser.trim() !== '';
+
+  useEffect(() => {
+    if (!deleted) return;
+    const timer = setTimeout(() => setDeleted(null), UNDO_DELETE_MS);
+    return () => clearTimeout(timer);
+  }, [deleted]);
 
   return (
     <Box display='flex' flexDirection='column' gap={8} marginBlockStart={8}>
+      {!hasAboutUser && deleted && (
+        <Box display='flex' alignItems='center' gap={8} role='status'>
+          <Box fontScale='c1' color='hint' flexGrow={1}>
+            {t(`${key}.deleted`)}
+          </Box>
+          <Button
+            variant='secondary'
+            size='small'
+            onClick={() => {
+              onChangeAboutUser(deleted);
+              setDeleted(null);
+            }}
+          >
+            {t(`${key}.undo`)}
+          </Button>
+        </Box>
+      )}
       {!hasAboutUser && !pastConversations && (
         <Box fontScale='c1' color='hint'>
           {t(`${key}.empty`)}
@@ -54,6 +82,7 @@ export const AgentMemories = ({
                   title={t(`${key}.delete`)}
                   aria-label={t(`${key}.delete`)}
                   onClick={() => {
+                    setDeleted({ text: aboutUser, savedAt });
                     onChangeAboutUser({ text: '', savedAt: undefined });
                   }}
                 />

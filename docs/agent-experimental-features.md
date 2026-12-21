@@ -700,17 +700,19 @@ matching message`.
 
 - **What Delete does**: it clears "How I work", so the next conversation
   starts without it. Conversations that are open keep what they got at their
-  start.
+  start. For 10 seconds, Undo brings the text and its date back.
 - **What Turn off does**: it turns "Search past conversations" off, so the
   search stops at once, also in open conversations. The switch turns it on
   again.
 - **Not in the list**: the profile cards of people that the agent names are
   a cache for the cards in the panel. No agent gets them.
 - **Commits**: `feat(agent): list what the agent remembers about the user`,
-  `feat(agent): list the past conversations the agent can search`.
+  `feat(agent): list the past conversations the agent can search`,
+  `feat(agent): undo the delete of How I work`.
 - **Checks**: `src/settingsWindow/sections/AgentSection.spec.tsx` checks the
   item with its date and Delete, that Delete clears the saved text and its
-  date, and the empty line. It also checks the "Past conversations" item with its count, with Turn off, and
+  date, and the empty line. It also checks Undo within its time and not after
+  it, and the "Past conversations" item with its count, with Turn off, and
   absent with the switch off. `src/agent/main/transcript.main.spec.ts` checks
   that an empty "How I work" sends nothing to the agent.
 - **Known limits**:
@@ -718,6 +720,7 @@ matching message`.
     search covers only the workspace of its conversation, and the item says so.
   - The count is read when the item shows. A conversation that starts while
     Settings is open changes it the next time that the Agent tab opens.
+  - Undo goes away when the user leaves the Agent tab.
 
 ## Send later
 

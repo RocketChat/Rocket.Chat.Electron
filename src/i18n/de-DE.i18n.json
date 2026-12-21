@@ -639,6 +639,8 @@
         "aboutUser": "Wie ich arbeite",
         "savedAt": "Gespeichert am {{date}}",
         "delete": "„Wie ich arbeite“ löschen",
+        "deleted": "„Wie ich arbeite“ ist gelöscht.",
+        "undo": "Rückgängig",
         "pastConversations": "Frühere Unterhaltungen",
         "conversationCount_one": "Der Agent kann {{count}} Unterhaltung auf diesem Computer durchsuchen.",
         "conversationCount_other": "Der Agent kann {{count}} Unterhaltungen auf diesem Computer durchsuchen.",

@@ -3,6 +3,7 @@ import { act } from '@testing-library/react';
 import { invoke } from '../../ipc/renderer';
 import { rootReducer } from '../../store/rootReducer';
 import { renderWithStore, screen } from '../../ui/test-utils';
+import { UNDO_DELETE_MS } from './AgentMemories';
 import { AgentSection } from './AgentSection';
 
 jest.mock('react-i18next', () => ({
@@ -122,6 +123,45 @@ describe('AgentSection memories', () => {
     screen.queryByRole('button', {
       name: `settings.options.agentMemories.${name}`,
     });
+
+  it('brings the deleted text and its date back with Undo', async () => {
+    const { store } = renderWithStore(
+      <AgentSection />,
+      withAboutUser('Write short.', 1)
+    );
+    await settle();
+    expect(button('undo')).toBeNull();
+
+    act(() => deleteButton()?.click());
+    act(() => button('undo')?.click());
+
+    expect(store.getState().agentSettings).toMatchObject({
+      aboutUser: 'Write short.',
+      aboutUserSavedAt: 1,
+    });
+    expect(button('undo')).toBeNull();
+    expect(deleteButton()).not.toBeNull();
+  });
+
+  it('offers Undo for more than 5 seconds, then no more', async () => {
+    renderWithStore(<AgentSection />, withAboutUser('Write short.', 1));
+    await settle();
+    jest.useFakeTimers();
+    try {
+      act(() => deleteButton()?.click());
+
+      act(() => jest.advanceTimersByTime(5_000));
+      expect(button('undo')).not.toBeNull();
+
+      act(() => jest.advanceTimersByTime(UNDO_DELETE_MS - 5_000));
+      expect(button('undo')).toBeNull();
+      expect(
+        screen.getByText('settings.options.agentMemories.empty')
+      ).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 
   describe('past conversations', () => {
     const withPastConversations = (pastConversations?: boolean) => ({

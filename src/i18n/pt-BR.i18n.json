@@ -465,6 +465,8 @@
         "aboutUser": "Como eu trabalho",
         "savedAt": "Salvo em {{date}}",
         "delete": "Excluir \"Como eu trabalho\"",
+        "deleted": "\"Como eu trabalho\" foi excluído.",
+        "undo": "Desfazer",
         "pastConversations": "Conversas anteriores",
         "conversationCount_one": "O agente pode buscar em {{count}} conversa neste computador.",
         "conversationCount_many": "O agente pode buscar em {{count}} conversas neste computador.",

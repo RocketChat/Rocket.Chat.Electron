@@ -631,6 +631,8 @@
         "aboutUser": "How I work",
         "savedAt": "Saved {{date}}",
         "delete": "Delete \"How I work\"",
+        "deleted": "\"How I work\" is deleted.",
+        "undo": "Undo",
         "pastConversations": "Past conversations",
         "conversationCount_one": "The agent can search {{count}} conversation on this computer.",
         "conversationCount_other": "The agent can search {{count}} conversations on this computer.",

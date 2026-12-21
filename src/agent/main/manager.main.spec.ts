@@ -2342,6 +2342,41 @@ describe('createAgentManager', () => {
       });
     });
 
+    it('keeps the limit when two watch cards are approved at the same time', async () => {
+      const settings: AgentSettings = {
+        ...DEFAULT_AGENT_SETTINGS,
+        watchList: Array.from({ length: 7 }, (_, i) => ({
+          id: `w${i}`,
+          workspaceUrl: WORKSPACE,
+          conversationId: 'c0',
+          roomId: 'R0',
+          roomName: 'general',
+          since: 0,
+        })),
+      };
+      const addWatch = jest.fn((watch: AgentWatch) => {
+        settings.watchList = [...(settings.watchList ?? []), watch];
+      });
+      const first = ask(
+        action('watch_room', { roomId: 'R1', keyword: 'release' }),
+        { addWatch, settings }
+      );
+      const second = ask(
+        action('watch_room', { roomId: 'R1', keyword: 'deploy' }),
+        { addWatch, settings }
+      );
+
+      await Promise.all([
+        first.manager.approveAction(first.conversationId, 'A1'),
+        second.manager.approveAction(second.conversationId, 'A1'),
+      ]);
+
+      expect(addWatch).toHaveBeenCalledTimes(1);
+      expect(
+        [first.shown(), second.shown()].map(({ status }) => status).sort()
+      ).toEqual(['done', 'failed']);
+    });
+
     it("marks the user's DM with themselves, where their own messages count", async () => {
       const addWatch = jest.fn();
       const { manager, conversationId } = ask(

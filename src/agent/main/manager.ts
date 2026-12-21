@@ -900,6 +900,10 @@ export const createAgentManager = ({
     if (!addWatch || !isWatching() || !watch) {
       throw new Error('Watches are off.');
     }
+    // Only a room of the user's can be read.
+    const room = await subscriptionOf(credentials, watch.roomId, fetch);
+    if (!room) throw new Error('You are not in this room.');
+    // Counted after the await, so two approvals at the same time cannot both pass the limit.
     const active = (getSettings().watchList ?? []).filter(
       (other) =>
         !other.paused && other.workspaceUrl === credentials.workspaceUrl
@@ -909,9 +913,6 @@ export const createAgentManager = ({
         `This workspace already has ${MAX_WATCHES} watches; remove or pause one in Settings > Agent.`
       );
     }
-    // Only a room of the user's can be read.
-    const room = await subscriptionOf(credentials, watch.roomId, fetch);
-    if (!room) throw new Error('You are not in this room.');
     const selfRoom = room.t === 'd' && room.name === room.u?.username;
     addWatch({
       id: randomUUID(),

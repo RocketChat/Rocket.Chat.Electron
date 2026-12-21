@@ -73,6 +73,7 @@ import {
   BRIEF_PROMPT,
   CHECK_IN_PROMPT,
   briefProvider,
+  checkInTurn,
   dueTasks,
   heldStarts,
   isBriefDue,
@@ -444,11 +445,8 @@ const checkInOf = (conversationId: string) => {
       );
 };
 
-const lastAnswerOf = (conversationId: string) =>
-  getStore()
-    .listEntries(conversationId)
-    .filter(({ kind }) => kind === 'agent')
-    .pop()?.text ?? '';
+const checkInTurnOf = (conversationId: string) =>
+  checkInTurn(getStore().listEntries(conversationId));
 
 const keepAwake = createKeepAwake(
   {
@@ -465,8 +463,9 @@ const trackStatus = (conversationId: string, status: AgentStatus) => {
   const workspaceUrl = store?.getConversation(conversationId)?.workspaceUrl;
   if (!workspaceUrl) return;
   const notice = turnNotice(previous, status);
-  if (notice === 'answered' && checkInOf(conversationId)) {
-    if (isUrgentAnswer(lastAnswerOf(conversationId))) {
+  const turn = checkInOf(conversationId) && checkInTurnOf(conversationId);
+  if (notice === 'answered' && turn && !turn.followedUp) {
+    if (isUrgentAnswer(turn.answer)) {
       notifyTurn(conversationId, workspaceUrl, 'urgent');
     } else {
       loggers.ui.info('A check-in found nothing urgent; no notification.');
@@ -1726,7 +1725,9 @@ export const setupAgent = () => {
     if (agentSettings().scheduledTasks === false) return {};
     const answered = (conversationId: string) => {
       if (!checkInOf(conversationId)) return 'answered';
-      return isUrgentAnswer(lastAnswerOf(conversationId)) ? 'urgent' : 'quiet';
+      return isUrgentAnswer(checkInTurnOf(conversationId).answer)
+        ? 'urgent'
+        : 'quiet';
     };
     const runs: Record<string, AgentScheduledTaskRun> = {};
     for (const [taskId, run] of Object.entries(

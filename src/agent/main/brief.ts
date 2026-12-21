@@ -1,5 +1,6 @@
 import type {
   AgentDailyBrief,
+  AgentEntry,
   AgentProvider,
   AgentScheduledTask,
   AgentSettings,
@@ -16,6 +17,17 @@ export const CHECK_IN_PROMPT =
 /** Whether a check-in answer marks something urgent on its last line. */
 export const isUrgentAnswer = (text: string) =>
   /^\W*urgent\W*yes\b/i.test(text.trim().split('\n').pop() ?? '');
+
+/** The last answer of a check-in's own turn, and whether the user asked more after it. */
+export const checkInTurn = (entries: Pick<AgentEntry, 'kind' | 'text'>[]) => {
+  let prompts = 0;
+  let answer = '';
+  for (const { kind, text } of entries) {
+    if (kind === 'user' && ++prompts > 1) return { answer, followedUp: true };
+    if (kind === 'agent') answer = text;
+  }
+  return { answer, followedUp: false };
+};
 
 /** Whether a start time of an earlier day waited in a hold, so that it did not pass with its day. */
 type WasHeld = (start: Date) => boolean;

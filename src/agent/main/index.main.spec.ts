@@ -969,7 +969,11 @@ describe('agent credentials', () => {
       const ownConversation = mockStore.getConversation.getMockImplementation();
       const oneEntry = mockStore.listEntries.getMockImplementation();
       const shown: string[] = [];
-      const answerWith = async (text: string, settings: object = {}) => {
+      const answerWith = async (
+        text: string,
+        settings: object = {},
+        followUp: object[] = []
+      ) => {
         withSettings({ scheduledTaskList: [checkIn], ...settings });
         mockStore.getConversation.mockImplementation((id: string) => ({
           id,
@@ -978,9 +982,11 @@ describe('agent credentials', () => {
           scheduledTaskId: 't1',
         }));
         mockStore.listEntries.mockReturnValue([
+          { kind: 'user', text: 'Summarize #general' },
           { kind: 'agent', text: 'Looking.' },
           { kind: 'tool', text: 'search' },
           { kind: 'agent', text },
+          ...followUp,
         ]);
         mockEmit({ type: 'status', conversationId: 'k1', status: 'working' });
         mockEmit({ type: 'status', conversationId: 'k1', status: 'ready' });
@@ -1037,6 +1043,20 @@ describe('agent credentials', () => {
             'agent/scheduled-task-runs'
           )()
         ).resolves.toMatchObject({ t1: { result: 'quiet' } });
+      });
+
+      it("notifies the answer to the user's own follow-up, and keeps the result of the check-in", async () => {
+        await answerWith('Bob needs the build now.\nURGENT: yes', {}, [
+          { kind: 'user', text: 'And the docs?' },
+          { kind: 'agent', text: 'The docs can wait.' },
+        ]);
+
+        expect(shown).toEqual(['agent.notification.answered']);
+        await expect(
+          handlerOf<() => Promise<Record<string, { result: string }>>>(
+            'agent/scheduled-task-runs'
+          )()
+        ).resolves.toMatchObject({ t1: { result: 'urgent' } });
       });
 
       it.each([

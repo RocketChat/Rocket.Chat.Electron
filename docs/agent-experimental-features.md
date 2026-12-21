@@ -75,8 +75,8 @@ commit, the checks that prove it, and the known limits.
 - **Known limits**:
   - The queue lives in the panel. A reload of the panel or a quit of the app
     drops the queued prompts.
-  - Stop ends the answer, so the next queued prompt starts. Remove it first to
-    keep it from going out.
+  - Stop holds the queue. The queued prompts wait until Resume queue or the
+    next Send.
   - Send now stops the answer and then starts the prompt. It does not add the
     prompt to the running answer. The stopped answer shows "You stopped the
     answer to send:" and the start of that prompt (at most 60 characters,
@@ -224,8 +224,8 @@ commit, the checks that prove it, and the known limits.
 
 - **Switch**: "Continue cut answers" (`resumeTurns` in `AgentSettings`).
 - **What the user sees**: when the app quits, crashes or restarts during an
-  answer, the conversation shows a warning notice "The app closed before
-  this answer ended" at the next start. The notice has two buttons.
+  answer, the conversation shows a warning notice at the next start. It says
+  if the app quit or stopped unexpectedly, and when. The notice has two buttons.
   Continue asks the agent to finish the answer in the same conversation.
   Dismiss keeps the answer as it is. After either one, the notice becomes a
   plain line of history. Until then, the conversation list shows "Answer

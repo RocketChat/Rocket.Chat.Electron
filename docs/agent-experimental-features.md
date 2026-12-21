@@ -796,10 +796,12 @@ matching message`.
 - **How to try it**: open a long conversation, click in it, press Cmd/Ctrl+F,
   and type a word. Then search for the word in the conversation list and open
   a result.
-- **Commits**: `feat(agent): find words in the open conversation`.
+- **Commits**: `feat(agent): find words in the open conversation`,
+  `fix(agent): keep the find bar under the conversation list`.
 - **Checks**: `src/ui/components/AgentView/FindInConversation.spec.tsx`
   checks the count, next and previous, a folded match, no match, Escape, a
-  streamed answer, a list search and who gets the keys.
+  streamed answer, a list search, who gets the keys, and that the list of the
+  side panel covers the bar.
   `src/ui/components/ServersView/ServerPane.spec.tsx` checks that the
   workspace leaves the menu item to the agent.
 - **Known limits**:

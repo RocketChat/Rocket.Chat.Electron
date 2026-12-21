@@ -376,7 +376,8 @@ const TranscriptLogBody = ({
       flexDirection='column'
       flexGrow={1}
       position='relative'
-      style={{ minHeight: 0 }}
+      // The find bar must not rise above the list that covers the conversation.
+      style={{ minHeight: 0, isolation: 'isolate' }}
       data-agent-find={canFind && isShown ? '' : undefined}
     >
       {canFind && (

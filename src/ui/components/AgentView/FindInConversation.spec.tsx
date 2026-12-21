@@ -51,6 +51,7 @@ const view = ({
   panel = 'side',
   shownEntries = entries,
   request = null,
+  isListOver = false,
 }: {
   canFind?: boolean;
   isShown?: boolean;
@@ -58,13 +59,20 @@ const view = ({
   panel?: 'side' | 'full' | null;
   shownEntries?: AgentEntry[];
   request?: FindRequest | null;
+  /** The conversation list over the conversation, as in the side panel. */
+  isListOver?: boolean;
 } = {}) => (
   <>
     <button>workspace</button>
     <div
       data-agent-panel={panel ?? undefined}
       tabIndex={-1}
-      style={{ height: 300, display: 'flex', flexDirection: 'column' }}
+      style={{
+        height: 300,
+        display: 'flex',
+        flexDirection: 'column',
+        position: 'relative',
+      }}
     >
       <TranscriptLog
         conversationId='c1'
@@ -83,6 +91,9 @@ const view = ({
         findRequest={request}
       />
       <textarea aria-label='composer' />
+      {isListOver && (
+        <nav style={{ position: 'absolute', inset: 0, zIndex: 1 }} />
+      )}
     </div>
   </>
 );
@@ -227,6 +238,26 @@ describe('Find in conversation', () => {
 
     expect(await pressFind()).toBe(true);
     expect(bar()).toHaveFocus();
+  });
+
+  it('stays under the list that covers the conversation, and shows again after it', async () => {
+    const { rerender } = renderWithStore(view());
+    composer().focus();
+    await pressFind();
+    const box = bar()!.getBoundingClientRect();
+    // A failed check on an element cannot leave the test window, so compare its tag.
+    const atBar = () =>
+      document.elementFromPoint(
+        box.left + box.width / 2,
+        box.top + box.height / 2
+      )?.tagName;
+    expect(atBar()).toBe('INPUT');
+
+    rerender(view({ isListOver: true, isShown: false }));
+    expect(atBar()).toBe('NAV');
+
+    rerender(view());
+    expect(atBar()).toBe('INPUT');
   });
 
   it.each([{ canFind: false }, { isShown: false }])(

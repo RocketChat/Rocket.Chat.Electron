@@ -42,9 +42,12 @@ const entryOf = (proposal: Partial<AgentProposal> = {}): AgentEntry => ({
 });
 
 // The cards before Undo send sent at once: these specs keep that behavior with the switch off.
-const render = (ui: ReactElement, undoSend = false) => {
+const render = (ui: ReactElement, undoSend = false, sendLater = true) => {
   const store = createStore(rootReducer);
-  store.dispatch({ type: AGENT_SETTINGS_CHANGED, payload: { undoSend } });
+  store.dispatch({
+    type: AGENT_SETTINGS_CHANGED,
+    payload: { undoSend, sendLater },
+  });
   return renderWithStore(ui, { store });
 };
 
@@ -347,5 +350,98 @@ describe('ProposalRow', () => {
       await wait(10000);
       expect(sentTexts()).toEqual(['Hello team']);
     });
+  });
+
+  describe('Send later', () => {
+    const buttonNames = () =>
+      screen.getAllByRole('button').map(({ textContent }) => textContent);
+
+    beforeEach(() => jest.mocked(invoke).mockResolvedValue(undefined as never));
+
+    it('schedules the message for a time in the future only', async () => {
+      const user = userEvent.setup();
+      render(<ProposalRow entry={entryOf()} conversationId='C1' />);
+
+      await user.click(
+        screen.getByRole('button', { name: 'agent.proposal.sendLater' })
+      );
+      const field = screen.getByLabelText('agent.proposal.sendAt');
+      fireEvent.change(field, { target: { value: '2020-01-01T10:00' } });
+      await user.click(
+        screen.getByRole('button', { name: 'agent.proposal.schedule' })
+      );
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'agent.proposal.pastTime'
+      );
+      expect(invoke).not.toHaveBeenCalled();
+
+      fireEvent.change(field, { target: { value: '2999-01-01T10:00' } });
+      await user.click(
+        screen.getByRole('button', { name: 'agent.proposal.schedule' })
+      );
+      expect(jest.mocked(invoke).mock.calls).toEqual([
+        [
+          'agent/schedule-proposal',
+          'C1',
+          'P1',
+          'Hello team',
+          new Date('2999-01-01T10:00').getTime(),
+        ],
+      ]);
+    });
+
+    it('shows a scheduled message with only Cancel, which forgets the time', async () => {
+      const user = userEvent.setup();
+      render(
+        <ProposalRow
+          entry={entryOf({ status: 'scheduled', sendAt: 1 })}
+          conversationId='C1'
+        />
+      );
+
+      expect(screen.getByText('agent.proposal.scheduled')).toBeInTheDocument();
+      expect(buttonNames()).toEqual(['agent.proposal.cancel']);
+      await user.click(screen.getByRole('button'));
+      expect(invoke).toHaveBeenCalledWith(
+        'agent/schedule-proposal',
+        'C1',
+        'P1',
+        'Hello team',
+        null
+      );
+    });
+
+    it('asks again when the time was missed', () => {
+      render(
+        <ProposalRow entry={entryOf({ sendAt: 1 })} conversationId='C1' />
+      );
+
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'agent.proposal.missed'
+      );
+      expect(buttonNames()).toContain('agent.proposal.send');
+    });
+
+    it.each(['proposed', 'scheduled'] as const)(
+      'with its switch off, a %s card is as before',
+      (status) => {
+        render(
+          <ProposalRow
+            entry={entryOf({ status, sendAt: 1 })}
+            conversationId='C1'
+          />,
+          false,
+          false
+        );
+
+        expect(buttonNames()).toEqual([
+          'agent.proposal.send',
+          'agent.proposal.edit',
+          'agent.proposal.saveDraft',
+          'agent.copy',
+        ]);
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      }
+    );
   });
 });

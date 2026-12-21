@@ -700,6 +700,15 @@ const startDueTasks = async () => {
   }
 };
 
+/** Sends the messages that the user scheduled, and tells about each one that did not go out. */
+const sendDueMessages = async (startedAt: number) => {
+  if (agentSettings().sendLater === false || !isAgentEnabled()) return;
+  const notSent = await getManager().sendDueMessages(startedAt, net.isOnline());
+  for (const { conversationId, workspaceUrl } of notSent) {
+    notifyTurn(conversationId, workspaceUrl, 'notSent');
+  }
+};
+
 let isCheckingWatches = false;
 
 /**
@@ -1795,6 +1804,38 @@ export const setupAgent = () => {
   });
 
   handle(
+    'agent/schedule-proposal',
+    async (_, conversationId, proposalId, text, sendAt) => {
+      requireEnabled();
+      if (sendAt !== null && agentSettings().sendLater === false) {
+        throw new Error('Send later is off.');
+      }
+      await requireOwnConversation(conversationId);
+      getManager().scheduleProposal(conversationId, proposalId, text, sendAt);
+    }
+  );
+
+  handle('agent/scheduled-messages', async (_, workspaceUrl) => {
+    requireEnabled();
+    if (agentSettings().sendLater === false) return [];
+    const userId = await readAgentUserId(workspaceUrl).catch(() => null);
+    if (!userId) return [];
+    return getStore()
+      .listTimedProposals()
+      .filter(
+        (item) => item.workspaceUrl === workspaceUrl && item.userId === userId
+      )
+      .map(({ conversationId, proposalId, proposal }) => ({
+        conversationId,
+        proposalId,
+        room: proposal.room.name,
+        text: proposal.text,
+        sendAt: proposal.sendAt,
+        notSent: proposal.status !== 'scheduled',
+      }));
+  });
+
+  handle(
     'agent/draft-proposal',
     async (_, conversationId, proposalId, text, mode) => {
       requireEnabled();
@@ -1954,7 +1995,12 @@ export const setupAgent = () => {
 
   // A run that waits starts at the first check after the pause or the quiet hours end.
   let lastHold: ReturnType<typeof unattendedHold>;
+  const startedAt = Date.now();
   const briefTimer = setInterval(() => {
+    // The user chose these times, so the pause and the quiet hours do not hold them.
+    sendDueMessages(startedAt).catch((error) =>
+      loggers.ui.warn('The scheduled messages could not be checked:', error)
+    );
     const hold = unattendedHold(agentSettings(), new Date());
     if (hold !== lastHold) {
       loggers.ui.info(HOLD_LOG[hold ?? 'none']);

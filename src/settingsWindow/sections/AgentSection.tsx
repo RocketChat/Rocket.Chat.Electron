@@ -112,6 +112,7 @@ export const AgentSection = () => {
   const suggestRepliesId = useId();
   const queueWhileWorkingId = useId();
   const undoSendId = useId();
+  const sendLaterId = useId();
   const notificationChoiceId = useId();
   const followUpsId = useId();
   const askQuestionsId = useId();
@@ -473,6 +474,15 @@ export const AgentSection = () => {
           checked={settings.undoSend ?? true}
           onChange={(event) =>
             change({ undoSend: event.currentTarget.checked })
+          }
+        />
+        <ToggleField
+          id={sendLaterId}
+          label={t('settings.options.agentSendLater.title')}
+          description={t('settings.options.agentSendLater.description')}
+          checked={settings.sendLater ?? true}
+          onChange={(event) =>
+            change({ sendLater: event.currentTarget.checked })
           }
         />
         <ToggleField

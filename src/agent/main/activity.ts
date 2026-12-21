@@ -39,8 +39,13 @@ const endsTurn = (previous: AgentStatus | undefined, status: AgentStatus) =>
   previous === 'waiting' ||
   (previous === 'starting' && status !== 'ready');
 
-/** `urgent` is the answer of a check-in that found something urgent. */
-export type AgentTurnNotice = 'answered' | 'waiting' | 'failed' | 'urgent';
+/** `urgent` is the answer of a check-in that found something urgent; `notSent` is a scheduled message that did not go out. */
+export type AgentTurnNotice =
+  | 'answered'
+  | 'waiting'
+  | 'failed'
+  | 'urgent'
+  | 'notSent';
 
 /** What the user should hear about a status change: an answer, a question or a failure. */
 export const turnNotice = (

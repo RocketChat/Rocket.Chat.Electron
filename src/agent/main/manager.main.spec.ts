@@ -1488,8 +1488,8 @@ describe('createAgentManager', () => {
       text: 'Hello',
       messageId: 'M1',
     };
-    const propose = (userId: string | null = 'U') => {
-      const { store, manager } = setup();
+    const propose = (userId: string | null = 'U', opened?: AgentStore) => {
+      const { store, manager } = setup(undefined, { store: opened });
       const conversation = store.createConversation({
         workspaceUrl: WORKSPACE,
         userId,
@@ -1626,6 +1626,127 @@ describe('createAgentManager', () => {
       expect(shown()).toMatchObject({
         status: 'failed',
         error: 'This conversation belongs to another user.',
+      });
+    });
+
+    describe('sent later', () => {
+      const START = new Date('2026-12-20T09:00:00').getTime();
+      const MINUTE = 60_000;
+      let now: number;
+
+      beforeEach(() => {
+        now = START;
+        jest.spyOn(Date, 'now').mockImplementation(() => now);
+      });
+
+      it('goes out once, at its time, with the text the user scheduled', async () => {
+        const { manager, conversationId, shown } = propose();
+        manager.scheduleProposal(
+          conversationId,
+          'P1',
+          ' Hello, later ',
+          START + 5 * MINUTE
+        );
+        expect(shown()).toMatchObject({ status: 'scheduled' });
+
+        now = START + 4 * MINUTE;
+        await manager.sendDueMessages(START, true);
+        expect(posts).toEqual([]);
+
+        now = START + 5 * MINUTE;
+        const checks = await Promise.all([
+          manager.sendDueMessages(START, true),
+          manager.sendDueMessages(START, true),
+        ]);
+        await manager.sendDueMessages(START, true);
+
+        expect(checks).toEqual([[], []]);
+        expect(posts).toEqual([
+          { message: { _id: 'M1', rid: 'GENERAL', msg: 'Hello, later' } },
+        ]);
+        expect(shown()).toMatchObject({ status: 'sent' });
+      });
+
+      it('never goes out after a cancel', async () => {
+        const { manager, conversationId, shown } = propose();
+        manager.scheduleProposal(conversationId, 'P1', 'Hello', START + MINUTE);
+        manager.scheduleProposal(conversationId, 'P1', 'Hello', null);
+
+        now = START + MINUTE;
+        await manager.sendDueMessages(START, true);
+
+        expect(posts).toEqual([]);
+        expect(shown()).toEqual(proposal);
+      });
+
+      it.each([
+        ['goes out when the app is back before its time', 2, 5, 1, 'sent'],
+        ['asks again when the app was closed at its time', 6, 6, 0, 'proposed'],
+      ])('after a restart, %s', async (_, startsAt, checkAt, sent, status) => {
+        const file = path.join(dir, 'later.db');
+        const first = openAgentStore(file);
+        const { manager, conversationId } = propose('U', first);
+        const sendAt = START + 5 * MINUTE;
+        manager.scheduleProposal(conversationId, 'P1', 'Hello', sendAt);
+        first.close();
+
+        const second = openAgentStore(file);
+        now = START + checkAt * MINUTE;
+        const notSent = await setup(undefined, {
+          store: second,
+        }).manager.sendDueMessages(START + startsAt * MINUTE, true);
+
+        expect(posts).toHaveLength(sent);
+        expect(notSent).toHaveLength(1 - sent);
+        expect(second.getEntry(conversationId, 'proposal:P1')?.data).toEqual(
+          expect.objectContaining({ status, sendAt })
+        );
+        second.close();
+      });
+
+      it('waits while offline, and asks again when it is too late', async () => {
+        const { manager, conversationId, shown } = propose();
+        manager.scheduleProposal(conversationId, 'P1', 'Hello', START + MINUTE);
+
+        now = START + 2 * MINUTE;
+        await expect(manager.sendDueMessages(START, false)).resolves.toEqual(
+          []
+        );
+        expect(shown()).toMatchObject({ status: 'scheduled' });
+
+        now = START + 4 * MINUTE;
+        await expect(
+          manager.sendDueMessages(START, true)
+        ).resolves.toHaveLength(1);
+        expect(shown()).toMatchObject({ status: 'proposed' });
+        expect(posts).toEqual([]);
+      });
+
+      it('sends nothing when another user is logged in, and tells it', async () => {
+        const { manager, conversationId, shown } = propose('someone-else');
+        manager.scheduleProposal(conversationId, 'P1', 'Hello', START + MINUTE);
+
+        now = START + MINUTE;
+        await expect(
+          manager.sendDueMessages(START, true)
+        ).resolves.toHaveLength(1);
+        expect(posts).toEqual([]);
+        expect(shown()).toMatchObject({ status: 'failed' });
+      });
+
+      it('refuses a time in the past and a message that went out', async () => {
+        const { manager, conversationId } = propose();
+        for (const time of [START, NaN]) {
+          expect(() =>
+            manager.scheduleProposal(conversationId, 'P1', 'Hello', time)
+          ).toThrow('in the past');
+        }
+        await manager.sendProposal(conversationId, 'P1', 'Hello');
+        for (const time of [START + MINUTE, null]) {
+          expect(() =>
+            manager.scheduleProposal(conversationId, 'P1', 'Hello', time)
+          ).toThrow('already sent');
+        }
       });
     });
 

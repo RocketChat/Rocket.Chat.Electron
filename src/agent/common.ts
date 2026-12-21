@@ -242,6 +242,8 @@ export type AgentSettings = {
   queueWhileWorking?: boolean;
   /** Experiment: Send on a proposal card waits 5 s behind an Undo control; on when absent. */
   undoSend?: boolean;
+  /** Experiment: a proposal card offers Send later, and the app sends the message at that time; on when absent. */
+  sendLater?: boolean;
   /** Experiment: the "Only when it needs me" choice for turn notifications; on when absent. */
   notificationChoice?: boolean;
   /** With `notificationChoice`: no notification for a plain answer, only for a permission request or a failure. */
@@ -463,7 +465,14 @@ export type AgentSource = {
 
 /** A message the agent wrote for a room or a thread; the user sends it or keeps it as a draft. */
 export type AgentProposal = {
-  status: 'proposed' | 'sending' | 'saving' | 'sent' | 'draft' | 'failed';
+  status:
+    | 'proposed'
+    | 'scheduled'
+    | 'sending'
+    | 'saving'
+    | 'sent'
+    | 'draft'
+    | 'failed';
   rid: string;
   tmid?: string;
   /** `name` is what the user reads; `slug` is the name in the room's links. */
@@ -478,6 +487,18 @@ export type AgentProposal = {
   error?: string;
   /** Set when the agent sent the message or saved the draft by itself. */
   byAgent?: boolean;
+  /** The time, in ms, that the user chose for the send; a card that is open again with it missed that time. */
+  sendAt?: number;
+};
+
+/** A message that waits for its time, or that did not go out at it. */
+export type AgentScheduledMessage = {
+  conversationId: string;
+  proposalId: string;
+  room: string;
+  text: string;
+  sendAt: number;
+  notSent: boolean;
 };
 
 /** A workspace action that the agent asked for; it runs only when the user approves it. */

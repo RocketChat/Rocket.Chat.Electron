@@ -18,6 +18,7 @@ import { useSelector } from 'react-redux';
 import type {
   AgentConversation,
   AgentConversationMatch,
+  AgentScheduledMessage,
   AgentStatus,
 } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
@@ -26,6 +27,7 @@ import { useIsTodoListEnabled } from '../../../todos/ui/useTodos';
 import { DEFAULT_AGENT_LIST_WIDTH } from '../../reducers/agentListWidth';
 import { ConversationRow } from './ConversationRow';
 import { ListTabs } from './ListTabs';
+import { ScheduledMessages } from './ScheduledMessages';
 import { WorkspaceIcon } from './WorkspaceIcon';
 import { ACTIVITY_BLUE, ActivityDot } from './styles';
 
@@ -35,6 +37,9 @@ type ConversationListProps = {
   /** Without it, the list stays on its workspace and shows no workspace picker. */
   onSelectWorkspace?: (url: string) => void;
   conversations: AgentConversation[];
+  /** The messages that the user scheduled, shown over the conversations. */
+  scheduledMessages?: AgentScheduledMessage[];
+  onCancelScheduled?: (message: AgentScheduledMessage) => void;
   selectedId: string | null;
   onSelect: (id: string) => void;
   /** Opens the conversation's menu, where it can be renamed, pinned or deleted. */
@@ -64,6 +69,8 @@ export const ConversationList = ({
   workspaceUrl,
   onSelectWorkspace,
   conversations,
+  scheduledMessages = [],
+  onCancelScheduled = () => undefined,
   selectedId,
   onSelect,
   onMenu,
@@ -267,6 +274,13 @@ export const ConversationList = ({
         </ContextualbarSection>
       )}
       {isTodoTab && todoList}
+      {!isTodoTab && !term && (
+        <ScheduledMessages
+          messages={scheduledMessages}
+          onSelect={onSelect}
+          onCancel={onCancelScheduled}
+        />
+      )}
       {!isTodoTab && shown.length === 0 && setupStep}
       {!isTodoTab && shown.length === 0 && !setupStep && (
         <ContextualbarEmptyContent

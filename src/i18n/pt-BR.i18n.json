@@ -564,6 +564,10 @@
         "title": "Desfazer envio",
         "description": "Depois que você clica em Enviar em uma mensagem que o agente escreveu, você tem 5 segundos para desfazer. Depois a mensagem é enviada."
       },
+      "agentSendLater": {
+        "title": "Enviar mais tarde",
+        "description": "Uma mensagem que o agente escreveu ganha um botão Enviar mais tarde. O aplicativo envia a mensagem como você no horário que você escolher, se estiver aberto e on-line. Se perder o horário, ele pergunta de novo. Desativado, nenhuma mensagem agendada é enviada."
+      },
       "agentNotificationChoice": {
         "title": "Escolher as notificações do agente",
         "description": "Adiciona a opção abaixo. Sem ela, o app avisa sobre cada resposta, pedido de permissão e falha enquanto você olha outra coisa."
@@ -1320,6 +1324,7 @@
       "cut": "Resposta interrompida"
     },
     "notification": {
+      "notSent": "Uma mensagem agendada não foi enviada",
       "answered": "Resposta pronta",
       "waiting": "O agente precisa da sua permissão",
       "failed": "O agente não conseguiu terminar",
@@ -1371,6 +1376,11 @@
       "interruptedQuit": "O app foi encerrado às {{time}}, antes do fim desta resposta.",
       "interruptedCrash": "O app parou inesperadamente antes do fim desta resposta. A última alteração foi às {{time}}."
     },
+    "scheduled": {
+      "title": "Mensagens agendadas",
+      "notSent": "Não enviada, prevista para {{time}}",
+      "cancel": "Cancelar a mensagem agendada"
+    },
     "proposal": {
       "label": "Mensagem para {{room}}",
       "inThread": "na thread: {{thread}}",
@@ -1393,6 +1403,12 @@
       "replace": "Substituir",
       "cancel": "Cancelar",
       "sendPending": "Enviando em 5 segundos",
+      "sendLater": "Enviar mais tarde",
+      "sendAt": "Data e hora do envio",
+      "schedule": "Agendar",
+      "scheduled": "Agendada para {{time}}",
+      "pastTime": "Escolha um horário no futuro.",
+      "missed": "Não enviada. O aplicativo não estava em execução ou on-line em {{time}}. Envie agora ou escolha outro horário.",
       "undo": "Desfazer"
     },
     "aboutUser": {

@@ -324,6 +324,8 @@ const COMPACT_SHARE = 0.5;
 const OPEN_TURNS_KEY = 'openTurns';
 // When the app last quit; a start that finds open turns without it follows a crash.
 const QUIT_AT_KEY = 'quitAt';
+// A scheduled message later than this is no longer sent on its own; the app checks each minute.
+const MAX_SEND_DELAY_MS = 2 * 60_000;
 
 type CutTurn = {
   id: string;
@@ -842,6 +844,7 @@ export const createAgentManager = ({
     const isDraftAgain = status === 'saving' && proposal.status === 'draft';
     if (
       proposal.status !== 'proposed' &&
+      proposal.status !== 'scheduled' &&
       proposal.status !== 'failed' &&
       !isDraftAgain
     ) {
@@ -874,6 +877,23 @@ export const createAgentManager = ({
       });
     }
   };
+
+  const sendProposal = (
+    conversationId: string,
+    proposalId: string,
+    text: string
+  ) =>
+    actOnProposal(
+      conversationId,
+      proposalId,
+      text,
+      'sending',
+      async (credentials, proposal) => ({
+        ...proposal,
+        ...(await sendMessage(credentials, proposal)),
+        status: 'sent',
+      })
+    );
 
   // `isCurrent` tells whether this session is still the conversation's one: a closed
   // or replaced session reports nothing more.
@@ -1959,18 +1979,78 @@ export const createAgentManager = ({
       });
     },
     /** Sends a proposed message, with the user's edits, once. */
-    sendProposal: (conversationId: string, proposalId: string, text: string) =>
-      actOnProposal(
-        conversationId,
-        proposalId,
-        text,
-        'sending',
-        async (credentials, proposal) => ({
+    sendProposal,
+    /** Keeps a proposed message to send at `sendAt`; null opens the card again and forgets the time. */
+    scheduleProposal: (
+      conversationId: string,
+      proposalId: string,
+      text: string,
+      sendAt: number | null
+    ) => {
+      const entry = store.getEntry(conversationId, `proposal:${proposalId}`);
+      if (entry?.kind !== 'proposal') {
+        throw new Error('This message is not in the conversation.');
+      }
+      const proposal = entry.data as AgentProposal;
+      if (!['proposed', 'scheduled', 'failed'].includes(proposal.status)) {
+        throw new Error('This message was already sent or kept as a draft.');
+      }
+      if (sendAt === null) {
+        putProposal(conversationId, proposalId, {
           ...proposal,
-          ...(await sendMessage(credentials, proposal)),
-          status: 'sent',
+          status: 'proposed',
+          sendAt: undefined,
+          error: undefined,
+        });
+        return;
+      }
+      const value = text.trim();
+      if (!value) throw new Error('The message has no text.');
+      if (!Number.isFinite(sendAt) || sendAt <= Date.now()) {
+        throw new Error('The time to send the message is in the past.');
+      }
+      putProposal(conversationId, proposalId, {
+        ...proposal,
+        text: value,
+        status: 'scheduled',
+        sendAt,
+        error: undefined,
+      });
+    },
+    /**
+     * Sends each scheduled message whose time came. One that is late, because the app was
+     * closed or offline, goes back to its card, so an old message never goes out by surprise.
+     * Returns the messages that did not go out.
+     */
+    sendDueMessages: async (startedAt: number, isOnline: boolean) => {
+      const now = Date.now();
+      const due = store
+        .listTimedProposals()
+        .filter(
+          ({ proposal: { status, sendAt } }) =>
+            status === 'scheduled' && sendAt <= now
+        );
+      const results = await Promise.all(
+        due.map(async (item) => {
+          const { conversationId, proposalId, proposal } = item;
+          const { sendAt, text } = proposal;
+          if (sendAt < startedAt || now - sendAt > MAX_SEND_DELAY_MS) {
+            putProposal(conversationId, proposalId, {
+              ...proposal,
+              status: 'proposed',
+            });
+            return item;
+          }
+          // The next check tries again, until the message is too late.
+          if (!isOnline) return null;
+          await sendProposal(conversationId, proposalId, text);
+          const after = store.getEntry(conversationId, `proposal:${proposalId}`)
+            ?.data as AgentProposal | undefined;
+          return after?.status === 'failed' ? item : null;
         })
-      ),
+      );
+      return results.filter((item) => item !== null);
+    },
     /** Keeps a proposed message as the draft; a different draft of the user's comes back unless `mode` says what to do with it. */
     draftProposal: async (
       conversationId: string,

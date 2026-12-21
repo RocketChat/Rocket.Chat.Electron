@@ -738,6 +738,10 @@
         "title": "Senden rückgängig machen",
         "description": "Nachdem Sie bei einer Nachricht des Agenten auf Senden klicken, können Sie es 5 Sekunden lang rückgängig machen. Danach wird die Nachricht gesendet."
       },
+      "agentSendLater": {
+        "title": "Später senden",
+        "description": "Eine Nachricht des Agenten erhält die Schaltfläche „Später senden“. Die App sendet die Nachricht in Ihrem Namen zur gewählten Zeit, wenn sie geöffnet und online ist. Verpasst sie die Zeit, fragt sie Sie erneut. Ausgeschaltet wird keine geplante Nachricht gesendet."
+      },
       "agentNotificationChoice": {
         "title": "Agent-Benachrichtigungen auswählen",
         "description": "Fügt die Auswahl unten hinzu. Ohne sie meldet die App jede Antwort, jede Berechtigungsanfrage und jeden Fehler, während Sie woanders hinsehen."
@@ -1692,6 +1696,7 @@
       "cut": "Antwort abgebrochen"
     },
     "notification": {
+      "notSent": "Eine geplante Nachricht wurde nicht gesendet",
       "answered": "Antwort bereit",
       "waiting": "Der Agent braucht deine Erlaubnis",
       "failed": "Der Agent konnte nicht fertig werden",
@@ -1743,6 +1748,11 @@
       "interruptedQuit": "Die App wurde um {{time}} beendet, bevor diese Antwort fertig war.",
       "interruptedCrash": "Die App wurde unerwartet beendet, bevor diese Antwort fertig war. Die letzte Änderung war um {{time}}."
     },
+    "scheduled": {
+      "title": "Geplante Nachrichten",
+      "notSent": "Nicht gesendet, geplant für {{time}}",
+      "cancel": "Geplante Nachricht abbrechen"
+    },
     "proposal": {
       "label": "Nachricht für {{room}}",
       "inThread": "im Thread: {{thread}}",
@@ -1765,6 +1775,12 @@
       "replace": "Ersetzen",
       "cancel": "Abbrechen",
       "sendPending": "Wird in 5 Sekunden gesendet",
+      "sendLater": "Später senden",
+      "sendAt": "Datum und Uhrzeit des Versands",
+      "schedule": "Planen",
+      "scheduled": "Geplant für {{time}}",
+      "pastTime": "Wählen Sie eine Zeit in der Zukunft.",
+      "missed": "Nicht gesendet. Die App lief um {{time}} nicht oder war nicht online. Senden Sie die Nachricht jetzt oder wählen Sie eine andere Zeit.",
       "undo": "Rückgängig"
     },
     "aboutUser": {

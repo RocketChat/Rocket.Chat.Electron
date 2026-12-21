@@ -730,6 +730,10 @@
         "title": "Undo send",
         "description": "After you click Send on a message that the agent wrote, you have 5 seconds to undo it. Then the message goes out."
       },
+      "agentSendLater": {
+        "title": "Send later",
+        "description": "A message that the agent wrote gets a Send later button. The app sends the message as you at the time you choose, if the app is open and online. If it misses the time, it asks you again. Off, no scheduled message goes out."
+      },
       "agentNotificationChoice": {
         "title": "Choose agent notifications",
         "description": "Adds the choice below. Without it, the app tells you about each answer, permission request and failure while you look elsewhere."
@@ -1682,6 +1686,7 @@
       "cut": "Answer cut off"
     },
     "notification": {
+      "notSent": "A scheduled message was not sent",
       "answered": "Answer ready",
       "waiting": "The agent needs your permission",
       "failed": "The agent could not finish",
@@ -1733,6 +1738,11 @@
       "interruptedQuit": "The app quit at {{time}}, before this answer ended.",
       "interruptedCrash": "The app stopped unexpectedly before this answer ended. The last change was at {{time}}."
     },
+    "scheduled": {
+      "title": "Scheduled messages",
+      "notSent": "Not sent, planned for {{time}}",
+      "cancel": "Cancel the scheduled message"
+    },
     "proposal": {
       "label": "Message for {{room}}",
       "inThread": "in thread: {{thread}}",
@@ -1755,6 +1765,12 @@
       "replace": "Replace it",
       "cancel": "Cancel",
       "sendPending": "Sending in 5 seconds",
+      "sendLater": "Send later",
+      "sendAt": "Date and time to send",
+      "schedule": "Schedule",
+      "scheduled": "Scheduled for {{time}}",
+      "pastTime": "Choose a time in the future.",
+      "missed": "Not sent. The app was not running or not online at {{time}}. Send it now or choose another time.",
       "undo": "Undo"
     },
     "aboutUser": {

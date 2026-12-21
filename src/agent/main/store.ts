@@ -7,6 +7,7 @@ import type {
   AgentActionGroup,
   AgentMessageTools,
   AgentPromptView,
+  AgentProposal,
   AgentProvider,
   AgentRuntimeMode,
 } from '../common';
@@ -591,6 +592,33 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     return runs;
   };
 
+  /** Every proposed message with a send time that did not go out yet, the earliest first. */
+  const listTimedProposals = () =>
+    (
+      db
+        .prepare(
+          `SELECT e.conversation_id, e.ref, e.data, c.workspace_url, c.user_id
+           FROM entries e JOIN conversations c ON c.id = e.conversation_id
+           WHERE e.kind = 'proposal'
+             AND json_extract(e.data, '$.sendAt') IS NOT NULL
+             AND json_extract(e.data, '$.status') IN ('scheduled', 'proposed', 'failed')
+           ORDER BY json_extract(e.data, '$.sendAt')`
+        )
+        .all() as {
+        conversation_id: string;
+        ref: string;
+        data: string;
+        workspace_url: string;
+        user_id: string | null;
+      }[]
+    ).map((row) => ({
+      conversationId: row.conversation_id,
+      workspaceUrl: row.workspace_url,
+      userId: row.user_id,
+      proposalId: row.ref.slice('proposal:'.length),
+      proposal: JSON.parse(row.data) as AgentProposal & { sendAt: number },
+    }));
+
   const deleteUserCard = (workspaceUrl: string, username: string) => {
     db.prepare(
       'DELETE FROM user_cards WHERE workspace_url = ? AND username = ?'
@@ -611,6 +639,7 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     setPinned,
     setInstructions,
     lastScheduledRuns,
+    listTimedProposals,
     deleteConversation,
     putEntry,
     listEntries,

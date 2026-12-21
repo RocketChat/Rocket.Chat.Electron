@@ -31,6 +31,7 @@ import type {
   AgentProvider,
   AgentProviderStatus,
   AgentRuntimeMode,
+  AgentScheduledMessage,
   AgentSettings,
   AgentSetupProblem,
   AgentStatus,
@@ -285,6 +286,9 @@ export const AgentView = ({
   });
 
   const [conversations, setConversations] = useState<AgentConversation[]>([]);
+  const [scheduledMessages, setScheduledMessages] = useState<
+    AgentScheduledMessage[]
+  >([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   // The conversation whose instructions the user edits in this view.
@@ -448,6 +452,23 @@ export const AgentView = ({
     }
   });
 
+  // The list is empty while Send later is off, so the switch reads it again.
+  const isSendLaterOn = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.sendLater !== false
+  );
+  const reloadScheduled = useStableCallback(async () => {
+    const listed = workspaceUrl
+      ? await invoke('agent/scheduled-messages', workspaceUrl).catch(() => [])
+      : [];
+    if (currentWorkspaceUrl.current === workspaceUrl) {
+      setScheduledMessages(listed);
+    }
+  });
+  // A login, a logout or a deleted conversation changes the conversations, and with them this list.
+  useEffect(() => {
+    void reloadScheduled();
+  }, [conversations, isSendLaterOn, reloadScheduled]);
+
   const checkSetup = useStableCallback(async () => {
     setIsCheckingSetup(true);
     try {
@@ -600,6 +621,9 @@ export const AgentView = ({
     if (event.type === 'instructions') {
       openConversation(event.conversationId);
       setInstructionsId(event.conversationId);
+    }
+    if (event.type === 'entry' && event.patch.kind === 'proposal') {
+      void reloadScheduled();
     }
     if (event.type === 'entry' && event.conversationId === selectedId) {
       setEntries((current) => applyEntryPatch(current, event.patch));
@@ -1255,6 +1279,16 @@ export const AgentView = ({
       workspaceUrl={workspaceUrl}
       onSelectWorkspace={followsWorkspace ? undefined : selectWorkspace}
       conversations={shownConversations}
+      scheduledMessages={scheduledMessages}
+      onCancelScheduled={({ conversationId, proposalId, text }) => {
+        invoke(
+          'agent/schedule-proposal',
+          conversationId,
+          proposalId,
+          text,
+          null
+        ).catch((caught) => setError(errorMessage(caught)));
+      }}
       selectedId={selectedId}
       onSelect={openConversation}
       onMenu={(id) =>

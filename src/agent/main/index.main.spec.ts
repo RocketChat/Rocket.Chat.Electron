@@ -64,6 +64,8 @@ const mockManager = {
   putAboutUserRooms: jest.fn(),
   putSources: jest.fn(),
   isAnswering: jest.fn((_id: string) => false),
+  sendDueMessages: jest.fn(async (): Promise<unknown[]> => []),
+  scheduleProposal: jest.fn(),
 };
 // The emit callback that the agent gives the manager.
 let mockEmit: (event: unknown) => void = () => undefined;
@@ -1052,6 +1054,51 @@ describe('agent credentials', () => {
       await jest.advanceTimersByTimeAsync(60_000);
 
       expect(mockStore.createConversation).toHaveBeenCalledTimes(runs);
+    });
+  });
+
+  describe('messages sent later', () => {
+    const withSwitch = (sendLater?: boolean) =>
+      jest.mocked(select).mockImplementation((selector) =>
+        selector({
+          servers: [{ url: WORKSPACE_URL, webContentsId: 1, agentCredentials }],
+          agentSettings: {
+            ...DEFAULT_AGENT_SETTINGS,
+            sendLater,
+            pauseUnattended: true,
+          },
+        } as never)
+      );
+
+    beforeEach(() => mockManager.sendDueMessages.mockClear());
+    afterEach(() => jest.useRealTimers());
+
+    it.each([
+      ['checks them each minute, also while Pause all is on', undefined, 1],
+      ['checks nothing while its switch is off', false, 0],
+    ])('%s', async (_, sendLater, checks) => {
+      const now = new Date('2026-12-14T09:59:30').getTime();
+      jest.useFakeTimers({ now });
+      withSwitch(sendLater);
+      setupAgent();
+
+      await jest.advanceTimersByTimeAsync(60_000);
+
+      expect(mockManager.sendDueMessages).toHaveBeenCalledTimes(checks);
+      if (checks) {
+        expect(mockManager.sendDueMessages.mock.calls[0]).toEqual([now, true]);
+      }
+    });
+
+    it('takes no new time while its switch is off', async () => {
+      withSwitch(false);
+
+      await expect(
+        handlerOf<(...args: unknown[]) => Promise<void>>(
+          'agent/schedule-proposal'
+        )(null, 'c1', 'P1', 'Hello', Date.now() + 60_000)
+      ).rejects.toThrow('Send later is off.');
+      expect(mockManager.scheduleProposal).not.toHaveBeenCalled();
     });
   });
 

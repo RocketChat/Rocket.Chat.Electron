@@ -7,8 +7,9 @@ import {
 } from '@rocket.chat/fuselage';
 import { clipboard } from 'electron';
 import type { ComponentProps } from 'react';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSelector } from 'react-redux';
 
 import type {
   AgentDraftMode,
@@ -16,9 +17,13 @@ import type {
   AgentProposal,
 } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
+import type { RootState } from '../../../store/rootReducer';
 import { useCopiedFeedback } from '../../windowChrome/useCopiedFeedback';
 import { AgentMarkdown } from './AgentMarkdown';
 import { CardTextArea } from './CardTextArea';
+import { SendLaterPicker } from './SendLaterPicker';
+import { scheduledTime } from './scheduledTime';
+import { Hour12Context } from './useAccountUser';
 import { useUndoableSend } from './useUndoableSend';
 import { useUnsentEdit } from './useUnsentEdit';
 
@@ -42,14 +47,22 @@ export const ProposalRow = ({
   entry: AgentEntry;
   conversationId: string | null;
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const hour12 = useContext(Hour12Context);
+  const isSendLaterOn = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.sendLater ?? true
+  );
   const proposal = entry.data as AgentProposal;
   const proposalId = proposalIdOf(entry.ref);
   const [isEditing, setIsEditing] = useState(false);
   const [conflict, setConflict] = useState<string | null>(null);
   const [hasCopied, acknowledgeCopy] = useCopiedFeedback(t('agent.copied'));
+  const [isPickingTime, setIsPickingTime] = useState(false);
+  const isScheduled = isSendLaterOn && proposal.status === 'scheduled';
   const isOpen =
-    (proposal.status === 'proposed' || proposal.status === 'failed') &&
+    (proposal.status === 'proposed' ||
+      proposal.status === 'failed' ||
+      (proposal.status === 'scheduled' && !isScheduled)) &&
     proposalId !== null &&
     conversationId !== null;
   const isBusy = proposal.status === 'sending' || proposal.status === 'saving';
@@ -95,6 +108,18 @@ export const ProposalRow = ({
     }
   };
 
+  const schedule = (sendAt: number | null) => {
+    if (conversationId === null || proposalId === null) return;
+    invoke('agent/schedule-proposal', conversationId, proposalId, text, sendAt)
+      .then(() => {
+        setIsPickingTime(false);
+        setIsEditing(false);
+        edit.dropEdit(text);
+      })
+      // The card shows the stored result.
+      .catch(() => undefined);
+  };
+
   const copy = () => {
     clipboard.writeText(text);
     acknowledgeCopy();
@@ -109,6 +134,9 @@ export const ProposalRow = ({
     : {
         proposed: null,
         failed: null,
+        scheduled: t('agent.proposal.scheduled', {
+          time: scheduledTime(proposal.sendAt ?? 0, i18n.language, hour12),
+        }),
         sending: t('agent.proposal.sending'),
         saving: t('agent.proposal.saving'),
         sent: proposal.byAgent
@@ -175,6 +203,16 @@ export const ProposalRow = ({
         </Box>
       )}
 
+      {isSendLaterOn &&
+        proposal.status === 'proposed' &&
+        proposal.sendAt !== undefined && (
+          <Box fontScale='c1' color='danger' role='alert'>
+            {t('agent.proposal.missed', {
+              time: scheduledTime(proposal.sendAt, i18n.language, hour12),
+            })}
+          </Box>
+        )}
+
       {conflict !== null && (
         <Box display='flex' flexDirection='column' gap={6}>
           <Box fontScale='c1' color='default'>
@@ -209,7 +247,15 @@ export const ProposalRow = ({
         </Box>
       )}
 
-      {isOpen && conflict === null && !undoable.isPending ? (
+      {isOpen && isPickingTime && !undoable.isPending && (
+        <SendLaterPicker
+          disabled={!text.trim()}
+          onSchedule={schedule}
+          onClose={() => setIsPickingTime(false)}
+        />
+      )}
+
+      {isOpen && conflict === null && !isPickingTime && !undoable.isPending ? (
         <ButtonGroup wrap>
           <Button
             size='small'
@@ -219,6 +265,16 @@ export const ProposalRow = ({
           >
             {t('agent.proposal.send')}
           </Button>
+          {isSendLaterOn && (
+            <Button
+              size='small'
+              variant='secondary'
+              disabled={!text.trim()}
+              onClick={() => setIsPickingTime(true)}
+            >
+              {t('agent.proposal.sendLater')}
+            </Button>
+          )}
           <Button
             size='small'
             variant='secondary'
@@ -252,6 +308,15 @@ export const ProposalRow = ({
             {undoable.isPending && (
               <Button size='small' variant='secondary' onClick={undoable.undo}>
                 {t('agent.proposal.undo')}
+              </Button>
+            )}
+            {isScheduled && (
+              <Button
+                size='small'
+                variant='secondary'
+                onClick={() => schedule(null)}
+              >
+                {t('agent.proposal.cancel')}
               </Button>
             )}
             {proposal.link && !isBusy && (

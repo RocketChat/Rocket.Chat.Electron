@@ -689,3 +689,41 @@ matching message`.
   - A session that started with the switch off has no tool until a new
     conversation starts.
   - Settings has no list of what the agent remembers yet.
+
+## Send later
+
+- **Switch**: "Send later" (`sendLater` in `AgentSettings`).
+- **What the user sees**: a message card that the agent wrote gets a Send
+  later button. It asks for a date and a time, one hour ahead at first. After
+  a click on Schedule, the card shows "Scheduled for" with the time and a
+  Cancel button. The "Scheduled messages" list over the conversations shows
+  each message that waits, with a button to cancel it. A click on a message
+  opens its conversation.
+- **At the time**: the app sends the message once, as the user, the same way
+  as a click on Send. It checks each minute, so the message goes out within a
+  minute after the time.
+- **A missed time**: when the app was closed at the time, or the message is
+  more than 2 minutes late (the computer slept or was offline), nothing goes
+  out. A notification tells it, the list shows "Not sent", and the card has
+  all its buttons again. The same happens when the workspace refuses the
+  message or another user is logged in.
+- **How to try it**: ask the agent to write a message to your own direct
+  message room. Click Send later, choose a time 2 minutes ahead and click
+  Schedule.
+- **Off**: the cards have no Send later button and the list is gone. A
+  message that was scheduled does not go out; its card has the Send button
+  as before.
+- **Commits**: `feat(agent): send a message card at a chosen time`.
+- **Checks**: `src/agent/main/manager.main.spec.ts` (one send at the time,
+  cancel, restart, missed time, offline, another user),
+  `src/agent/main/index.main.spec.ts` (the check each minute, both switch
+  states), `src/ui/components/AgentView/ProposalRow.spec.tsx` (the card in
+  both switch states) and
+  `src/ui/components/AgentView/ScheduledMessages.spec.tsx` (the list).
+- **Known limits**:
+  - The app must be open and online at the time. The workspace does not keep
+    the schedule.
+  - Pause all and quiet hours do not hold these messages, because the user
+    chose the time.
+  - A deleted conversation takes its scheduled messages with it.
+  - To change the text or the time, cancel the message and schedule it again.

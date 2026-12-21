@@ -18,6 +18,7 @@ import type {
   AgentProviderDetails,
   AgentProviderStatus,
   AgentRuntimeMode,
+  AgentScheduledMessage,
   AgentScheduledTaskRun,
   AgentSetupProblem,
   AgentSkill,
@@ -251,6 +252,15 @@ type ChannelToArgsMap = {
     proposalId: string,
     text: string
   ) => void;
+  /** Keeps the message to send at `sendAt`, in ms; null cancels that. */
+  'agent/schedule-proposal': (
+    conversationId: string,
+    proposalId: string,
+    text: string,
+    sendAt: number | null
+  ) => void;
+  /** The user's messages that wait for their time or missed it, the earliest first. */
+  'agent/scheduled-messages': (workspaceUrl: string) => AgentScheduledMessage[];
   'agent/draft-proposal': (
     conversationId: string,
     proposalId: string,

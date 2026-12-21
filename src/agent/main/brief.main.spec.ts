@@ -2,8 +2,10 @@ import { DEFAULT_AGENT_SETTINGS } from '../common';
 import {
   briefProvider,
   dueTasks,
+  heldStarts,
   isBriefDue,
   isUrgentAnswer,
+  nextHold,
   unattendedHold,
 } from './brief';
 
@@ -167,6 +169,50 @@ describe('dueTasks', () => {
         dueTasks(settings, { t1: at(14, '11:31').getTime() }, at(14, '11:45'))
       ).toHaveLength(0);
     });
+  });
+});
+
+describe('holds', () => {
+  const quietHours = { enabled: true, start: '22:00', end: '07:00' };
+  const settings = { ...DEFAULT_AGENT_SETTINGS, quietHours };
+  const time = (day: number, clock: string) => at(day, clock).getTime();
+
+  it.each([
+    ['last night, also with the app closed', at(14, '23:00'), {}, true],
+    ['yesterday outside the quiet hours', at(14, '21:59'), {}, false],
+    ['the night before', at(13, '23:00'), {}, false],
+    [
+      'with the switch off',
+      at(14, '23:00'),
+      { unattendedLimits: false },
+      false,
+    ],
+    [
+      'in quiet hours that ended yesterday',
+      at(14, '13:30'),
+      { quietHours: { ...quietHours, start: '13:00', end: '14:00' } },
+      false,
+    ],
+  ])('a start %s', (_, start, changes, held) => {
+    expect(
+      heldStarts({ ...settings, ...changes }, undefined, at(15, '09:00'))(start)
+    ).toBe(held);
+  });
+
+  it('ends a pause now, and quiet hours at the last check that saw them', () => {
+    const from = time(14, '22:00');
+
+    expect(
+      nextHold({ reason: 'paused', from }, undefined, time(18, '09:00'), 0)
+    ).toEqual({ reason: 'paused', from, until: time(18, '09:00') });
+    expect(
+      nextHold(
+        { reason: 'quiet', from },
+        undefined,
+        time(18, '09:00'),
+        time(14, '23:30')
+      )
+    ).toEqual({ reason: 'quiet', from, until: time(14, '23:30') });
   });
 });
 

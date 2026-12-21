@@ -832,6 +832,20 @@ describe('agent credentials', () => {
           agentSettings: { ...DEFAULT_AGENT_SETTINGS, ...settings },
         } as never)
       );
+    const realSetTimeout = setTimeout;
+    /** The brief reads its skill from the disk, and fake time does not wait for the disk. */
+    const untilCreated = async (count: number) => {
+      for (
+        let tries = 0;
+        tries < 200 && mockStore.createConversation.mock.calls.length < count;
+        tries += 1
+      ) {
+        // eslint-disable-next-line no-await-in-loop -- one look at a time
+        await new Promise((resolve) => {
+          realSetTimeout(resolve, 10);
+        });
+      }
+    };
     const started = () =>
       mockManager.prompt.mock.calls.map(([id, input, options]: any[]) => [
         id,
@@ -1035,6 +1049,133 @@ describe('agent credentials', () => {
       ]);
     });
 
+    describe('a hold that ends on a later day', () => {
+      const overnight = {
+        quietHours: { enabled: true, start: '22:00', end: '07:00' },
+      };
+      // 2026-12-18 is a Friday.
+      const late = { ...task, days: [1, 2, 3, 4, 5], time: '23:00' };
+      let kept: Record<string, unknown>;
+      let getSetting: typeof mockStore.getSetting;
+
+      beforeEach(() => {
+        kept = {};
+        getSetting = mockStore.getSetting.getMockImplementation() as never;
+        mockStore.getSetting.mockImplementation(
+          ((key: string) => kept[key] ?? null) as never
+        );
+        mockStore.setSetting.mockImplementation(((
+          key: string,
+          value: unknown
+        ) => {
+          kept[key] = value;
+        }) as never);
+      });
+
+      afterEach(() => {
+        mockStore.getSetting.mockImplementation(getSetting as never);
+        mockStore.setSetting.mockImplementation(() => undefined);
+      });
+
+      const goTo = (time: string) =>
+        jest.advanceTimersByTimeAsync(new Date(time).getTime() - Date.now());
+      const runs = () => started().length;
+
+      it('starts a task due at 23:00 once at 07:00, and again after the next night', async () => {
+        jest.useFakeTimers({ now: new Date('2026-12-14T21:00:30') });
+        withSettings({ ...overnight, scheduledTaskList: [late] });
+        setupAgent();
+
+        await goTo('2026-12-15T06:59:15');
+        expect(runs()).toBe(0);
+        await goTo('2026-12-15T07:10:45');
+        expect(runs()).toBe(1);
+        await goTo('2026-12-16T06:59:15');
+        expect(runs()).toBe(1);
+        await goTo('2026-12-16T07:10:45');
+        expect(runs()).toBe(2);
+      });
+
+      it('starts a Friday task on Saturday, and nothing on Sunday and Monday morning', async () => {
+        jest.useFakeTimers({ now: new Date('2026-12-18T21:00:30') });
+        // Thursday's start, held last night too, ran this morning.
+        kept.lastScheduledTasks = {
+          t1: new Date('2026-12-18T07:00:30').getTime(),
+        };
+        withSettings({ ...overnight, scheduledTaskList: [late] });
+        setupAgent();
+
+        await goTo('2026-12-19T07:10:45');
+        expect(runs()).toBe(1);
+        await goTo('2026-12-21T21:00:00');
+        expect(runs()).toBe(1);
+      });
+
+      it('starts a brief due at 23:00 once each morning after', async () => {
+        jest.useFakeTimers({ now: new Date('2026-12-14T21:00:30') });
+        withSettings({
+          ...overnight,
+          dailyBrief: { enabled: true, time: '23:00', since: 0 },
+        });
+        kept.lastDailyBrief = new Date('2026-12-14T07:00:30').getTime();
+        setupAgent();
+
+        await goTo('2026-12-15T07:10:45');
+        await untilCreated(1);
+        expect(runs()).toBe(1);
+        await goTo('2026-12-16T06:59:15');
+        expect(runs()).toBe(1);
+        await goTo('2026-12-16T07:10:45');
+        await untilCreated(2);
+        expect(runs()).toBe(2);
+      });
+
+      it.each([
+        ['the next day, before its next start', '2026-12-15T08:00:30'],
+        ['after its next start came too', '2026-12-15T12:00:30'],
+        ['days later', '2026-12-18T08:00:30'],
+      ])('starts a task once when Pause all ends %s', async (_, end) => {
+        const settings = {
+          scheduledTaskList: [{ ...late, time: '10:00' }],
+        };
+        jest.useFakeTimers({ now: new Date('2026-12-14T09:30:30') });
+        withSettings({ ...settings, pauseUnattended: true });
+        setupAgent();
+
+        await goTo(end);
+        expect(runs()).toBe(0);
+        withSettings(settings);
+        await jest.advanceTimersByTimeAsync(10 * 60_000);
+        expect(runs()).toBe(1);
+      });
+
+      it('starts what waited when the user turns quiet hours off after midnight', async () => {
+        jest.useFakeTimers({ now: new Date('2026-12-14T21:00:30') });
+        withSettings({ ...overnight, scheduledTaskList: [late] });
+        setupAgent();
+
+        await goTo('2026-12-15T00:30:00');
+        withSettings({ scheduledTaskList: [late] });
+        await jest.advanceTimersByTimeAsync(2 * 60_000);
+        expect(runs()).toBe(1);
+      });
+
+      it.each([
+        ['with no hold, as before', {}],
+        [
+          'with the switch off, as before',
+          { ...overnight, unattendedLimits: false },
+        ],
+      ])('does not start a start missed yesterday %s', async (_, settings) => {
+        jest.useFakeTimers({ now: new Date('2026-12-15T08:00:30') });
+        withSettings({ ...settings, scheduledTaskList: [late] });
+        setupAgent();
+
+        await jest.advanceTimersByTimeAsync(2 * 60_000);
+        expect(runs()).toBe(0);
+      });
+    });
+
     it.each([
       ['Pause all holds the task and the brief', { pauseUnattended: true }, 0],
       [
@@ -1052,6 +1193,7 @@ describe('agent credentials', () => {
       setupAgent();
 
       await jest.advanceTimersByTimeAsync(60_000);
+      await untilCreated(runs);
 
       expect(mockStore.createConversation).toHaveBeenCalledTimes(runs);
     });

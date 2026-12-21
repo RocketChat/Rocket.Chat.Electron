@@ -66,13 +66,16 @@ import {
   withoutConversation,
 } from './activity';
 import { authHeaders, loginHeaders } from './auth';
+import type { AgentHold } from './brief';
 import {
   BRIEF_PROMPT,
   CHECK_IN_PROMPT,
   briefProvider,
   dueTasks,
+  heldStarts,
   isBriefDue,
   isUrgentAnswer,
+  nextHold,
   unattendedHold,
 } from './brief';
 import { builtInSkillsFor } from './builtInSkills';
@@ -350,6 +353,7 @@ const UNREAD_KEY = 'unreadConversations';
 const RECENT_SKILLS_KEY = 'recentSkills';
 const LAST_BRIEF_KEY = 'lastDailyBrief';
 const LAST_TASKS_KEY = 'lastScheduledTasks';
+const LAST_HOLD_KEY = 'lastUnattendedHold';
 const LAST_WATCH_CHECKS_KEY = 'lastWatchChecks';
 const BRIEF_CHECK_MS = 60_000;
 // The encrypted tokens of the user's MCP servers, by server id; they stay in the main process.
@@ -632,6 +636,26 @@ const startUnattended = async (
   return true;
 };
 
+/** Keeps when the last hold was, so that what waited in it starts after it, also on a later day. */
+const keepHold = async (
+  reason: ReturnType<typeof unattendedHold>,
+  now: number,
+  previousCheck: number
+) => {
+  if (!isAgentEnabled()) return;
+  const last = getStore().getSetting<AgentHold>(LAST_HOLD_KEY) ?? undefined;
+  const hold = nextHold(last, reason, now, previousCheck);
+  if (hold !== last) getStore().setSetting(LAST_HOLD_KEY, hold);
+};
+
+/** Tells which start times waited in a hold. */
+const startsHeld = (now: Date) =>
+  heldStarts(
+    agentSettings(),
+    getStore().getSetting<AgentHold>(LAST_HOLD_KEY) ?? undefined,
+    now
+  );
+
 let isStartingBrief = false;
 
 /** Starts the morning brief when it is due. */
@@ -639,7 +663,13 @@ const startDueBrief = async () => {
   const { dailyBrief } = agentSettings();
   if (!dailyBrief?.enabled || !isAgentEnabled() || isStartingBrief) return;
   const lastRun = getStore().getSetting<number>(LAST_BRIEF_KEY) ?? 0;
-  if (!isBriefDue(dailyBrief, lastRun, new Date()) || !net.isOnline()) return;
+  const now = new Date();
+  if (
+    !isBriefDue(dailyBrief, lastRun, now, startsHeld(now)) ||
+    !net.isOnline()
+  ) {
+    return;
+  }
   isStartingBrief = true;
   try {
     const title = i18next.t('agent.brief.title', {
@@ -678,7 +708,8 @@ const startDueTasks = async () => {
   if (!isAgentEnabled() || isStartingTasks || !net.isOnline()) return;
   const lastRuns =
     getStore().getSetting<Record<string, number>>(LAST_TASKS_KEY) ?? {};
-  const due = dueTasks(agentSettings(), lastRuns, new Date());
+  const now = new Date();
+  const due = dueTasks(agentSettings(), lastRuns, now, startsHeld(now));
   if (!due.length) return;
   isStartingTasks = true;
   try {
@@ -1995,17 +2026,23 @@ export const setupAgent = () => {
 
   // A run that waits starts at the first check after the pause or the quiet hours end.
   let lastHold: ReturnType<typeof unattendedHold>;
+  let previousCheck = 0;
   const startedAt = Date.now();
   const briefTimer = setInterval(() => {
     // The user chose these times, so the pause and the quiet hours do not hold them.
     sendDueMessages(startedAt).catch((error) =>
       loggers.ui.warn('The scheduled messages could not be checked:', error)
     );
-    const hold = unattendedHold(agentSettings(), new Date());
+    const now = new Date();
+    const hold = unattendedHold(agentSettings(), now);
     if (hold !== lastHold) {
       loggers.ui.info(HOLD_LOG[hold ?? 'none']);
       lastHold = hold;
     }
+    keepHold(hold, now.getTime(), previousCheck).catch((error) =>
+      loggers.ui.debug('The hold of scheduled runs could not be kept:', error)
+    );
+    previousCheck = now.getTime();
     if (hold) return;
     startDueBrief().catch((error) =>
       loggers.ui.debug('The morning brief could not be checked:', error)

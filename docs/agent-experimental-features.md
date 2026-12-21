@@ -520,7 +520,8 @@ matching message`.
   inside the quiet hours, no scheduled task, morning brief or watch wake
   starts. The main log says once why the runs wait, and once when they can
   run again. A run that waits starts at the first check (once a minute) after
-  the pause or the quiet hours end. A watch reads the messages that came
+  the pause or the quiet hours end, also when that is a later day. A watch
+  reads the messages that came
   while it waited. Run now on a task still works. A Send later message is not
   held, because the user chose its time. Quiet hours with an Until
   before the From go past midnight.
@@ -528,17 +529,22 @@ matching message`.
   minute from now: the time passes and no conversation starts. Turn Pause all
   off: the task starts at the next check.
 - **Commits**: `feat(agent): hold scheduled runs with Pause all and quiet hours`,
-  `feat(agent): show when quiet hours end and what Pause all holds`.
+  `feat(agent): show when quiet hours end and what Pause all holds`,
+  `fix(agent): run what waited overnight when the hold ends`.
 - **Checks**: `src/agent/main/brief.main.spec.ts` (Pause all, quiet hours
   before and after midnight, their end, a start equal to the end, the switch
   off) and `src/agent/main/index.main.spec.ts` (a task due in the quiet hours
-  starts when they end, Pause all holds a task, the brief and a watch, the
-  switch off ignores Pause all). `src/settingsWindow/sections/AgentUnattendedLimits.spec.tsx`
+  starts when they end, also the next day and after a pause of days, once;
+  a Friday task on Saturday; Pause all holds a task, the brief and a watch;
+  the switch off ignores Pause all). `src/settingsWindow/sections/AgentUnattendedLimits.spec.tsx`
   (the group, the disabled times, the range over midnight, the text).
 - **Known limits**:
-  - A task or a brief that runs only once a day waits only until the end of
-    that day. When the quiet hours go past midnight, a task due before
-    midnight inside them does not run that day, as when the app is closed.
+  - A held start belongs to its own day. A weekday task held on Friday night
+    runs on Saturday morning, and nothing runs on Sunday.
+  - A task runs once after a hold, also when several of its starts passed.
+  - The app counts last night's quiet hours also when the app was closed or
+    the computer slept. A start missed on an earlier day with no hold does not
+    run, as before.
   - With the switch off, the saved settings stay and come back when the
     switch is on again.
 

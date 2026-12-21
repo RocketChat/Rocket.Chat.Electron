@@ -1624,6 +1624,27 @@ describe('agent credentials', () => {
       expect(saved.get('lastWatchChecks')).toBeUndefined();
     });
 
+    it.each([
+      ['pauses', [{ ...watch, paused: true }]],
+      ['deletes', []],
+    ])(
+      'wakes nothing for a watch that the user %s during its check',
+      async (_, watchList) => {
+        messages = [message('release')];
+        withSettings({ watchList: [watch] });
+        jest.mocked(globalThis.fetch).mockImplementationOnce(async () => {
+          withSettings({ watchList });
+          return Response.json({ result: { updated: messages } });
+        });
+        setupAgent();
+
+        await jest.advanceTimersByTimeAsync(60_000);
+
+        expect(started()).toEqual([]);
+        expect(saved.get('lastWatchChecks')).toBeUndefined();
+      }
+    );
+
     it('removes the watches of a conversation that the user deletes', async () => {
       const other = { ...watch, id: 'w2', conversationId: 'c2' };
       withSettings({ watchList: [watch, other] });

@@ -776,6 +776,11 @@ const checkWatches = async () => {
         );
         // A prompt that the user sent during the check takes the turn: try these messages again.
         if (getManager().isAnswering(conversation.id)) continue;
+        // A watch that the user paused or deleted during the check wakes nothing.
+        const current = agentSettings().watchList?.find(
+          ({ id }) => id === watch.id
+        );
+        if (!current || current.paused) continue;
         getStore().setSetting(LAST_WATCH_CHECKS_KEY, {
           ...checks,
           [watch.id]: seenUntil,

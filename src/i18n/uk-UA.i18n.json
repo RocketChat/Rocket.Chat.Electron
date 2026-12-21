@@ -114,6 +114,9 @@
   "settings": {
     "title": "Налаштування",
     "general": "Загальні",
+    "sections": {
+      "uiPreview": "Попередній перегляд вебінтерфейсу"
+    },
     "options": {
       "resetWindowBounds": {
         "title": "Скинути розміри та положення вікон",
@@ -178,9 +181,6 @@
           "closed": "Закритий"
         }
       }
-    },
-    "sections": {
-      "uiPreview": "Попередній перегляд вебінтерфейсу"
     }
   },
   "error": {
@@ -204,6 +204,7 @@
     "copy": "Ко&піювати",
     "cut": "В&ирізати",
     "developerMode": "Режим розробника",
+    "simulateDisconnected": "Симулювати відключення",
     "documentation": "Документація",
     "editMenu": "&Редагувати",
     "fileMenu": "&Файл",
@@ -238,7 +239,6 @@
     "windowMenu": "В&ікно",
     "zoomIn": "Збільшити",
     "zoomOut": "Зменшити",
-    "simulateDisconnected": "Симулювати відключення",
     "restoreServerUi": "Повернути інтерфейс сервера"
   },
   "findInPage": {
@@ -297,8 +297,6 @@
     "workspaces": "Робочі простори",
     "addWorkspace": "Додати робочий простір",
     "unreadMessage_one": "{{- count}} повідомлення",
-    "unreadMessage_few": "{{- count}} повідомлення",
-    "unreadMessage_many": "{{- count}} повідомлень",
     "unreadMessage_other": "{{- count}} повідомлення",
     "unreadMessages": "Непрочитані повідомлення",
     "meatballMenu": "Меню застосунку",
@@ -411,8 +409,6 @@
       "expiresOn": "Закінчується {{date}}",
       "today": "Закінчується сьогодні",
       "inDays_one": "Закінчується через {{count}} день",
-      "inDays_few": "Закінчується через {{count}} дні",
-      "inDays_many": "Закінчується через {{count}} днів",
       "inDays_other": "Закінчується через {{count}} дня",
       "expired": "Закінчився"
     },

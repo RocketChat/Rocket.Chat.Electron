@@ -165,6 +165,52 @@ describe('get_follow_ups', () => {
     expect(seen).toEqual([['https://chat.example.com/channel/general?msg=m1']]);
   });
 
+  it('counts a refused room and the rooms past the read limit as not checked', async () => {
+    const read: string[] = [];
+    const fetchImpl = (async (input: URL) => {
+      const { pathname, searchParams } = input;
+      const answer = (body: unknown) => new Response(JSON.stringify(body));
+      if (pathname.endsWith('/subscriptions.get')) {
+        return answer({
+          update: Array.from({ length: 12 }, (_, i) => ({
+            rid: `R${i}`,
+            t: 'c',
+            name: `room${i}`,
+            _updatedAt: at(12 - i),
+          })),
+        });
+      }
+      const roomId = searchParams.get('roomId') ?? '';
+      if (pathname.endsWith('/chat.getMentionedMessages')) {
+        read.push(roomId);
+        if (roomId === 'R11') return new Response('{}', { status: 429 });
+        return answer({ messages: [] });
+      }
+      return answer({ messages: [] });
+    }) as typeof fetch;
+    const tools = createFollowUpTools({
+      credentials: async () => ({
+        workspaceUrl: 'https://chat.example.com/',
+        userId: 'ME',
+        token: 'T',
+      }),
+      isEnabled: () => true,
+      onSeenUrls: () => undefined,
+      now: () => NOW,
+      fetchImpl,
+    });
+
+    const result = (await tools.call('get_follow_ups', {})) as {
+      content: { text: string }[];
+    };
+
+    expect(read).toHaveLength(10);
+    expect(JSON.parse(result.content[0].text)).toEqual({
+      followUps: [],
+      roomsNotChecked: 3,
+    });
+  });
+
   it('refuses a call after the user turns the switch off', async () => {
     let on = true;
     const tools = createFollowUpTools({

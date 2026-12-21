@@ -28,8 +28,8 @@ export const FOLLOW_UP_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
 // Each room costs one search, and a workspace allows 10 in a minute by default.
 const MAX_ROOMS = 8;
-// The rooms read for mentions, the latest changed first; a busy user changes hundreds in a week.
-const MAX_READ_ROOMS = 40;
+// The rooms read for mentions, the latest changed first: one call each, under the same limit.
+const MAX_READ_ROOMS = 10;
 const MAX_MENTIONS = 20;
 const MAX_TEXT_CHARS = 300;
 
@@ -97,11 +97,10 @@ export const readFollowUps = async (
       (a, b) =>
         (Date.parse(b._updatedAt ?? '') || 0) -
         (Date.parse(a._updatedAt ?? '') || 0)
-    )
-    .slice(0, MAX_READ_ROOMS);
+    );
   const found = await Promise.all(
-    rooms.map(async (room) => {
-      const { messages = [] } = await getJson<{
+    rooms.slice(0, MAX_READ_ROOMS).map(async (room) => {
+      const { messages } = await getJson<{
         messages?: FollowUpMessage[];
       }>(
         credentials,
@@ -112,13 +111,22 @@ export const readFollowUps = async (
           sort: JSON.stringify({ ts: -1 }),
         },
         fetchImpl
-      ).catch(() => ({ messages: [] as FollowUpMessage[] }));
+      ).catch(() => ({ messages: undefined }));
       return {
         room,
-        mentions: unansweredMentions(messages, [], credentials.userId, now),
+        isRead: !!messages,
+        mentions: unansweredMentions(
+          messages ?? [],
+          [],
+          credentials.userId,
+          now
+        ),
       };
     })
   );
+  // A room that the workspace refused or that is past the limit is not a room with no mentions.
+  const unreadRooms =
+    rooms.length - found.filter(({ isRead }) => isRead).length;
   const withMentions = found
     .filter(({ mentions }) => mentions.length > 0)
     .sort((a, b) => timeOf(b.mentions[0]) - timeOf(a.mentions[0]));
@@ -137,7 +145,7 @@ export const readFollowUps = async (
   );
   return {
     followUps: checked.flat(),
-    skippedRooms: Math.max(0, withMentions.length - MAX_ROOMS),
+    skippedRooms: Math.max(0, withMentions.length - MAX_ROOMS) + unreadRooms,
   };
 };
 

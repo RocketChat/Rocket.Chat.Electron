@@ -163,9 +163,11 @@ commit, the checks that prove it, and the known limits.
   - Only direct mentions (`@username`) count. `@here`, `@all` and messages
     in a direct message room without a mention do not.
   - An answer counts only when the user wrote a message. A reaction does not.
-  - The app reads the mentions of the 40 rooms that changed last in the 7
-    days, and the user's own messages in at most 8 rooms with mentions. The
-    agent says how many rooms with mentions it did not check.
+  - The app reads the mentions of the 10 rooms that changed last in the 7
+    days, and the user's own messages in at most 8 rooms with mentions. A
+    workspace allows 10 such reads a minute by default. The agent says how
+    many rooms it did not check: the rooms past these limits and the rooms
+    that the workspace refused.
   - A session that started with the switch off has no tool until a new
     conversation starts.
 

@@ -211,6 +211,49 @@ describe('get_follow_ups', () => {
     });
   });
 
+  it('keeps the rooms it searched when the workspace refuses the search of another', async () => {
+    const fetchImpl = (async (input: URL) => {
+      const { pathname, searchParams } = input;
+      const answer = (body: unknown) => new Response(JSON.stringify(body));
+      if (pathname.endsWith('/subscriptions.get')) {
+        return answer({
+          update: [
+            { rid: 'R1', t: 'c', name: 'general', _updatedAt: at(1) },
+            { rid: 'R2', t: 'p', name: 'team', _updatedAt: at(2) },
+          ],
+        });
+      }
+      const roomId = searchParams.get('roomId');
+      if (pathname.endsWith('/chat.getMentionedMessages')) {
+        return answer({
+          messages: [mention(`m-${roomId}`, 2, { rid: roomId ?? '' })],
+        });
+      }
+      if (roomId === 'R2') return new Response('{}', { status: 429 });
+      return answer({ messages: [] });
+    }) as typeof fetch;
+    const tools = createFollowUpTools({
+      credentials: async () => ({
+        workspaceUrl: 'https://chat.example.com/',
+        userId: 'ME',
+        token: 'T',
+      }),
+      isEnabled: () => true,
+      onSeenUrls: () => undefined,
+      now: () => NOW,
+      fetchImpl,
+    });
+
+    const result = (await tools.call('get_follow_ups', {})) as {
+      content: { text: string }[];
+    };
+
+    expect(JSON.parse(result.content[0].text)).toEqual({
+      followUps: [expect.objectContaining({ roomId: 'R1', messageId: 'm-R1' })],
+      roomsNotChecked: 1,
+    });
+  });
+
   it('refuses a call after the user turns the switch off', async () => {
     let on = true;
     const tools = createFollowUpTools({

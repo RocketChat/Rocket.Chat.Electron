@@ -137,15 +137,23 @@ export const readFollowUps = async (
         { roomId: room.rid, since },
         0,
         fetchImpl
-      )) as FollowUpMessage[];
-      return unansweredMentions(mentions, own, credentials.userId, now).map(
-        (mention) => ({ room, mention })
+      ).catch(() => undefined)) as FollowUpMessage[] | undefined;
+      return (
+        own &&
+        unansweredMentions(mentions, own, credentials.userId, now).map(
+          (mention) => ({ room, mention })
+        )
       );
     })
   );
+  // A room whose search the workspace refused counts as not checked, as a refused read does.
+  const unsearchedRooms = checked.filter((items) => !items).length;
   return {
-    followUps: checked.flat(),
-    skippedRooms: Math.max(0, withMentions.length - MAX_ROOMS) + unreadRooms,
+    followUps: checked.flatMap((items) => items ?? []),
+    skippedRooms:
+      Math.max(0, withMentions.length - MAX_ROOMS) +
+      unreadRooms +
+      unsearchedRooms,
   };
 };
 

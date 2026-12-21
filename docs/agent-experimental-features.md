@@ -167,7 +167,7 @@ commit, the checks that prove it, and the known limits.
     days, and the user's own messages in at most 8 rooms with mentions. A
     workspace allows 10 such reads a minute by default. The agent says how
     many rooms it did not check: the rooms past these limits and the rooms
-    that the workspace refused.
+    whose read or search the workspace refused.
   - A session that started with the switch off has no tool until a new
     conversation starts.
 

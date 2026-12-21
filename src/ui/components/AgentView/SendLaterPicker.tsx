@@ -102,7 +102,7 @@ export const SendLaterPicker = ({
         <Button size='small' variant='secondary' onClick={onClose}>
           {current === undefined
             ? t('agent.proposal.cancel')
-            : t('agent.proposal.keepTime')}
+            : t('agent.proposal.leaveTime')}
         </Button>
       </ButtonGroup>
     </Box>

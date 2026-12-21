@@ -438,8 +438,11 @@ describe('ProposalRow', () => {
       expect(screen.getByRole('alert')).toHaveTextContent(
         'agent.proposal.pastTime'
       );
-      await click('agent.proposal.keepTime');
+      await click('agent.proposal.leaveTime');
       expect(field).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'agent.proposal.changeTime' })
+      ).toHaveFocus();
       expect(invoke).not.toHaveBeenCalled();
 
       await click('agent.proposal.changeTime');
@@ -459,6 +462,9 @@ describe('ProposalRow', () => {
       expect(
         screen.queryByLabelText('agent.proposal.sendAt')
       ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: 'agent.proposal.changeTime' })
+      ).toHaveFocus();
     });
 
     it.each([

@@ -1822,7 +1822,7 @@
       "tomorrow": "Morgen um diese Zeit",
       "changeTime": "Zeit ändern",
       "saveTime": "Zeit speichern",
-      "keepTime": "Zeit beibehalten",
+      "leaveTime": "Nicht ändern",
       "scheduled": "Geplant für {{time}}",
       "pastTime": "Wählen Sie eine Zeit in der Zukunft.",
       "missed": "Nicht gesendet. Die App lief um {{time}} nicht oder war nicht online. Senden Sie die Nachricht jetzt oder wählen Sie eine andere Zeit.",

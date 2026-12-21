@@ -1452,7 +1452,7 @@
       "tomorrow": "Amanhã neste horário",
       "changeTime": "Mudar horário",
       "saveTime": "Salvar horário",
-      "keepTime": "Manter o horário",
+      "leaveTime": "Não mudar",
       "scheduled": "Agendada para {{time}}",
       "pastTime": "Escolha um horário no futuro.",
       "missed": "Não enviada. O aplicativo não estava em execução ou on-line em {{time}}. Envie agora ou escolha outro horário.",

@@ -7,7 +7,7 @@ import {
 } from '@rocket.chat/fuselage';
 import { clipboard } from 'electron';
 import type { ComponentProps } from 'react';
-import { useContext, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 
@@ -60,6 +60,7 @@ export const ProposalRow = ({
   const [isPickerOpen, setIsPickingTime] = useState(false);
   const isPickingTime = isSendLaterOn && isPickerOpen;
   const isScheduled = isSendLaterOn && proposal.status === 'scheduled';
+  const returnsFocus = useRef(false);
   const isOpen =
     (proposal.status === 'proposed' ||
       proposal.status === 'failed' ||
@@ -109,11 +110,23 @@ export const ProposalRow = ({
     }
   };
 
+  const closePicker = () => {
+    returnsFocus.current = isPickerOpen;
+    setIsPickingTime(false);
+  };
+
+  /** Gives the focus back to the button that opened the picker, which is not on the card while the picker is open. */
+  const takeFocusBack = (button: HTMLElement | null) => {
+    if (!button || !returnsFocus.current) return;
+    returnsFocus.current = false;
+    button.focus();
+  };
+
   const schedule = (sendAt: number | null) => {
     if (conversationId === null || proposalId === null) return;
     invoke('agent/schedule-proposal', conversationId, proposalId, text, sendAt)
       .then(() => {
-        setIsPickingTime(false);
+        closePicker();
         setIsEditing(false);
         edit.dropEdit(text);
       })
@@ -253,7 +266,7 @@ export const ProposalRow = ({
           current={isScheduled ? proposal.sendAt : undefined}
           disabled={!text.trim()}
           onSchedule={schedule}
-          onClose={() => setIsPickingTime(false)}
+          onClose={closePicker}
         />
       )}
 
@@ -269,6 +282,7 @@ export const ProposalRow = ({
           </Button>
           {isSendLaterOn && (
             <Button
+              ref={takeFocusBack}
               size='small'
               variant='secondary'
               disabled={!text.trim()}
@@ -300,6 +314,8 @@ export const ProposalRow = ({
         statusText && (
           <Box
             display='flex'
+            // On a narrow card the buttons go under the time, so their text is not cut.
+            flexWrap={isScheduled ? 'wrap' : undefined}
             alignItems='center'
             gap={8}
             fontScale='c1'
@@ -315,6 +331,7 @@ export const ProposalRow = ({
             {isScheduled && !isPickingTime && (
               <>
                 <Button
+                  ref={takeFocusBack}
                   size='small'
                   variant='secondary'
                   onClick={() => setIsPickingTime(true)}

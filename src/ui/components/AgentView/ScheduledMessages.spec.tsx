@@ -4,7 +4,11 @@ import { ScheduledMessages } from './ScheduledMessages';
 import { scheduledTime } from './scheduledTime';
 
 jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
+  useTranslation: () => ({
+    t: (key: string, values?: { time?: string }) =>
+      key === 'agent.proposal.scheduled' ? `${key} ${values?.time}` : key,
+    i18n: { language: 'en' },
+  }),
 }));
 
 const message = {
@@ -60,18 +64,22 @@ describe('ScheduledMessages', () => {
     const change = screen.getByRole('button', {
       name: 'agent.proposal.changeTime',
     });
+    const time = scheduledTime(waiting.sendAt, 'en', undefined);
+    expect(screen.getByText(time)).toBeInTheDocument();
     fireEvent.click(change);
     const field = screen.getByLabelText('agent.proposal.sendAt');
     expect(field).toHaveValue('2999-01-01T10:00');
-    // The row and the picker write the time the same way.
+    // The row says that its time is the scheduled one, and the picker writes its time the same way.
     expect(
-      screen.getAllByText(scheduledTime(waiting.sendAt, 'en', undefined))
-    ).toHaveLength(2);
+      screen.getByText(`agent.proposal.scheduled ${time}`)
+    ).toBeInTheDocument();
+    expect(screen.getByText(time)).toBeInTheDocument();
 
     fireEvent.change(field, { target: { value: '2999-01-02T10:00' } });
     fireEvent.click(
-      screen.getByRole('button', { name: 'agent.proposal.keepTime' })
+      screen.getByRole('button', { name: 'agent.proposal.leaveTime' })
     );
+    expect(screen.getByText(time)).toBeInTheDocument();
     expect(field).not.toBeInTheDocument();
     expect(change).toHaveFocus();
     expect(onChangeTime).not.toHaveBeenCalled();

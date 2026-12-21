@@ -1812,7 +1812,7 @@
       "tomorrow": "Tomorrow at this time",
       "changeTime": "Change time",
       "saveTime": "Save time",
-      "keepTime": "Keep the time",
+      "leaveTime": "Don't change",
       "scheduled": "Scheduled for {{time}}",
       "pastTime": "Choose a time in the future.",
       "missed": "Not sent. The app was not running or not online at {{time}}. Send it now or choose another time.",

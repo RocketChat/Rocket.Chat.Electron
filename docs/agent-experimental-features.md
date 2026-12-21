@@ -737,9 +737,10 @@ matching message`.
   opens its conversation.
 - **Change the time**: Change time, on the card and in the list, opens the
   same picker with the current time. The message waits at the old time until
-  the user clicks Save time. Keep the time closes the picker. The picker also
-  offers "In an hour" and "Tomorrow at this time", and shows the chosen time
-  as the card and the list write it.
+  the user clicks Save time. Don't change closes the picker without a save.
+  While the picker is open in the list, the row shows "Scheduled for" before
+  the old time. The picker also offers "In an hour" and "Tomorrow at this
+  time", and shows the chosen time as the card and the list write it.
 - **At the time**: the app sends the message once, as the user, the same way
   as a click on Send. It checks each minute, so the message goes out within a
   minute after the time.
@@ -756,7 +757,8 @@ matching message`.
   as before.
 - **Commits**: `feat(agent): send a message card at a chosen time`,
   `feat(agent): name the scheduled messages in the delete dialog`,
-  `feat(agent): change the time of a scheduled message`.
+  `feat(agent): change the time of a scheduled message`,
+  `fix(agent): make the time controls of a scheduled message clear`.
 - **Checks**: `src/agent/main/manager.main.spec.ts` (one send at the time,
   cancel, restart, missed time, offline, another user),
   `src/agent/main/index.main.spec.ts` (the check each minute, the delete

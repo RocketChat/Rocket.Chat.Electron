@@ -81,7 +81,12 @@ export const ScheduledMessages = ({
                     {text}
                   </Box>
                   <Box fontScale='c1' color={notSent ? 'danger' : 'hint'}>
-                    {notSent ? t('agent.scheduled.notSent', { time }) : time}
+                    {notSent && t('agent.scheduled.notSent', { time })}
+                    {/* Next to the time in the picker, the current time says which one it is. */}
+                    {!notSent &&
+                      (isChanging
+                        ? t('agent.proposal.scheduled', { time })
+                        : time)}
                   </Box>
                 </Box>
                 {!notSent && (

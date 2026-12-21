@@ -40,12 +40,18 @@ commit, the checks that prove it, and the known limits.
 - **How to try it**: open a conversation, send a prompt, and while the answer
   streams, type a second prompt and press Enter. The "Queued" row shows. When
   the first answer ends, the second prompt goes out.
-- **Commits**: `feat(agent): queue a prompt sent while the agent answers`,
+- **Commits**:
+  `feat(agent): queue a prompt sent while the agent answers`,
   `feat(agent): stop the answer with Escape in the composer`,
   `feat(agent): edit and read a queued prompt before it starts`,
   `feat(agent): reorder queued prompts and edit one in its place`,
   `feat(agent): hold the queue after Stop until Resume or the next Send`,
-  `feat(agent): send a queued prompt now`.
+  `feat(agent): send a queued prompt now`,
+  `feat(agent): show queued-row place, move and Send now on hover or focus`,
+  `fix(agent): say that Send now on a queued prompt stops the answer`,
+  `fix(agent): name the prompt that Send now sent in the stop line`,
+  `fix(agent): name the queue key that the feature map lists`,
+  `test(agent): expect the sent-now slot in the cancel call of another user's conversation`.
 - **Checks**: `src/ui/components/AgentView/Composer.spec.tsx` checks Send
   during an answer with the switch on and off, the queued rows with their
   place, Edit and remove buttons, the full-text toggle and its arrow (only on
@@ -93,7 +99,9 @@ commit, the checks that prove it, and the known limits.
 - **How to try it**: ask the agent to write a message to your own direct
   message room. Click Send on the card, then click Undo. Click Send again
   and wait 5 seconds.
-- **Commits**: `feat(agent): undo the send of a message card for 5 seconds`.
+- **Commits**:
+  `feat(agent): undo the send of a message card for 5 seconds`,
+  `fix(agent): keep the first Send and strict question answers`.
 - **Checks**: `src/ui/components/AgentView/ProposalRow.spec.tsx`, with fake
   timers: Undo within 5 seconds sends nothing and gives back the Send button,
   the message goes out once after 5 seconds, and a card that leaves the
@@ -181,9 +189,11 @@ commit, the checks that prove it, and the known limits.
   transcript as "Answered: <option>", once, with the last answer.
 - **How to try it**: with Claude Code, send "Ask me to pick one of 3 options
   with your question tool, then say which one I picked."
-- **Commits**: `feat(agent): answer the agent's questions on option cards`,
+- **Commits**:
+  `feat(agent): answer the agent's questions on option cards`,
   `feat(agent): dock the agent's question above the composer`,
-  `feat(agent): step through the agent's questions and answer from the composer`.
+  `feat(agent): step through the agent's questions and answer from the composer`,
+  `fix(agent): keep the first Send and strict question answers`.
 - **Checks**: `src/agent/main/manager.main.spec.ts` sends a question form
   like the Claude adapter: with the switch on or absent, a card with the
   options shows and a click on Beta ends the same turn with "You chose
@@ -339,7 +349,16 @@ commit, the checks that prove it, and the known limits.
   minutes ahead, on today. Wait for the conversation, or click Run now. For a
   check-in, tick its box and click Run now. For a repeat, choose "Every hour"
   with a time a minute ahead, and read the next run after the first one.
-- **Commits**: `feat(agent): run the user's scheduled tasks at their time`.
+- **Commits**:
+  `feat(agent): run the user's scheduled tasks at their time`,
+  `feat(agent): show each scheduled task's last run and mark the conversations it started`,
+  `feat(agent): show the next run of each scheduled task`,
+  `feat(agent): open the scheduled task form from a Schedule a task button`,
+  `feat(agent): notify a check-in only when its answer is urgent`,
+  `feat(agent): repeat a scheduled task every few hours`,
+  `fix(i18n): add the pt-BR many forms of the hourly schedule texts`,
+  `feat(agent): say when no scheduled task exists and why Add task is off`,
+  `feat(agent): edit a scheduled task`.
 - **Checks**: `src/agent/main/brief.main.spec.ts` (`dueTasks`): a task is
   due once a day, on its days, at its time or later; not while it is paused,
   not on the day it was added after its time, and never with the switch off.
@@ -396,8 +415,10 @@ commit, the checks that prove it, and the known limits.
 - **How to try it**: in a conversation, ask the agent to watch your DM with
   yourself for a word, approve the card, then send a message with that word
   in that DM. Within a minute the conversation answers.
-- **Commits**: `feat(agent): wake the agent when a watched room gets a
-matching message`.
+- **Commits**:
+  `feat(agent): wake the agent when a watched room gets a matching message`,
+  `fix(agent): run a watch wake with the least access`,
+  `feat(agent): read the thread of a watched thread mention`.
 - **Checks**: `src/agent/main/watches.main.spec.ts`: what matches (keyword
   in any case, mention, not a system message, not a message from before the
   watch, not the user's own message except in their DM with themselves),
@@ -489,8 +510,10 @@ matching message`.
 - **How to try it**: send a prompt in a conversation with Claude Code or
   Codex. When the answer ends, the header (or, in the side panel, the
   composer) shows the meter. Turn the switch off: the meter goes away.
-- **Commits**: `feat(agent): show how much of the context a conversation holds`,
-  `feat(agent): warn near the context limit and keep the panel title readable`.
+- **Commits**:
+  `feat(agent): show how much of the context a conversation holds`,
+  `feat(agent): warn near the context limit and keep the panel title readable`,
+  `docs: list the context meter switch in the feature map`.
 - **Checks**: `src/agent/main/manager.main.spec.ts` (a usage report of the
   agent reaches the panel as a `context` event),
   `src/ui/components/AgentView/index.spec.tsx` (the percent of the last
@@ -527,8 +550,12 @@ matching message`.
   "Make a plan of 3 steps and do them one by one". The card shows the three
   steps and marks each one done as the agent completes it. Turn the switch
   off: the card goes away.
-- **Commits**: `feat(agent): show the steps of the agent's plan`,
-  `feat(agent): name the running step in the plan header`.
+- **Commits**:
+  `feat(agent): show the steps of the agent's plan`,
+  `feat(agent): name the running step in the plan header`,
+  `feat(agent): mark the running plan step and fold a finished plan`,
+  `fix(agent): keep answer text apart around task list updates`,
+  `docs(agent): say that the Plan list switch gives Claude Code its task tools`.
 - **Checks**: `src/agent/main/manager.main.spec.ts` (a plan update of the
   agent reaches the panel as a `plan` event),
   `src/agent/main/codex.main.spec.ts` (a Codex `turn/plan/updated`
@@ -572,10 +599,12 @@ matching message`.
 - **How to try it**: turn Pause all on and give a scheduled task a time one
   minute from now: the time passes and no conversation starts. Turn Pause all
   off: the task starts at the next check.
-- **Commits**: `feat(agent): hold scheduled runs with Pause all and quiet hours`,
+- **Commits**:
+  `feat(agent): hold scheduled runs with Pause all and quiet hours`,
   `feat(agent): show when quiet hours end and what Pause all holds`,
   `fix(agent): run what waited overnight when the hold ends`,
-  `fix(agent): say why the quiet hours are off during Pause all`.
+  `fix(agent): say why the quiet hours are off during Pause all`,
+  `docs(agent): list the quiet-hours From and Until controls in the feature map`.
 - **Checks**: `src/agent/main/brief.main.spec.ts` (Pause all, quiet hours
   before and after midnight, their end, a start equal to the end, the switch
   off) and `src/agent/main/index.main.spec.ts` (a task due in the quiet hours
@@ -611,7 +640,9 @@ matching message`.
 - **How to try it**: start a local HTTP MCP server, add it with its URL, and
   start a new conversation. Ask the agent to use one of its tools: a
   permission card shows, and after Allow the call shows in the transcript.
-- **Commits**: `feat(agent): add the user's own MCP servers to new conversations`.
+- **Commits**:
+  `feat(agent): add the user's own MCP servers to new conversations`,
+  `fix(agent): keep MCP server tokens on the host the user gave them to`.
 - **Checks**: `src/agent/main/mcpServers.main.spec.ts` (an enabled server
   with its bearer header, a server that is off, the switch off, a token that
   cannot be read, a reserved name, a URL that changed after the token was
@@ -798,10 +829,12 @@ matching message`.
 - **Off**: the cards have no Send later button and the list is gone. A
   message that was scheduled does not go out; its card has the Send button
   as before.
-- **Commits**: `feat(agent): send a message card at a chosen time`,
+- **Commits**:
+  `feat(agent): send a message card at a chosen time`,
   `feat(agent): name the scheduled messages in the delete dialog`,
   `feat(agent): change the time of a scheduled message`,
-  `fix(agent): make the time controls of a scheduled message clear`.
+  `fix(agent): make the time controls of a scheduled message clear`,
+  `fix(agent): hide the cancel button of a scheduled message while its time picker is open`.
 - **Checks**: `src/agent/main/manager.main.spec.ts` (one send at the time,
   cancel, restart, missed time, offline, another user),
   `src/agent/main/index.main.spec.ts` (the check each minute, the delete
@@ -909,7 +942,9 @@ matching message`.
   "Scheduled tasks" is off.
 - **How to try it**: add a task in Settings > Agent, use Run now 2 times, then
   open the entry in the conversation list.
-- **Commits**: `feat(agent): group the runs of a scheduled task`.
+- **Commits**:
+  `feat(agent): group the runs of a scheduled task`,
+  `fix(i18n): add the missing Portuguese plural of the task run count`.
 - **Checks**: `src/ui/components/AgentView/ConversationList.spec.tsx` (the
   order, the marks, the search, a pin, the archive, a deleted task, a single
   run, a rename, both switch states).
@@ -993,3 +1028,17 @@ matching message`.
     then.
   - There is no list of the conversations while Ctrl is held.
   - Each agent view (the panel and the agent window) has its own order.
+
+## Changes with no switch
+
+These commits repair or test the panel as it was before the features, so they
+have no switch:
+
+- `fix(agent): end the turn when the agent stops at a permission card`
+- `fix(agent): keep the new-conversation view inside a narrow panel`
+- `fix(agent): fit the list tabs in the side panel header`
+- `test(agent): fail when the Fuselage tab classes of the list header go away`
+- `test(agent): keep Expand and Open in new window as side panel header buttons`
+- `fix(agent): keep the manager off the database import path`
+- `fix(agent): keep the new model name readable in a model change note`
+- `test(todos): wait for a menu action to run before reading its field`

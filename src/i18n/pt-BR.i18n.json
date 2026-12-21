@@ -1533,6 +1533,7 @@
     },
     "scheduledMark": "Iniciada por uma tarefa agendada",
     "taskRuns_one": "{{count}} execução",
+    "taskRuns_many": "{{count}} execuções",
     "taskRuns_other": "{{count}} execuções",
     "cutNotice": {
       "title_one": "{{count}} resposta interrompida",

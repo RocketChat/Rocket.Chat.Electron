@@ -1609,6 +1609,20 @@ describe('agent credentials', () => {
       }
     );
 
+    it('tries the same messages again when the user prompts during the check', async () => {
+      messages = [message('release')];
+      withSettings({ watchList: [watch] });
+      mockManager.isAnswering
+        .mockReturnValueOnce(false)
+        .mockReturnValueOnce(true);
+      setupAgent();
+
+      await jest.advanceTimersByTimeAsync(60_000);
+
+      expect(started()).toEqual([]);
+      expect(saved.get('lastWatchChecks')).toBeUndefined();
+    });
+
     it('tries the same messages again while the conversation still answers', async () => {
       messages = [message('release')];
       withSettings({ watchList: [watch] });

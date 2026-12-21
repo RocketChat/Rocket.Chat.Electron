@@ -774,6 +774,8 @@ const checkWatches = async () => {
           watch,
           Math.max(watch.since, checks[watch.id] ?? 0)
         );
+        // A prompt that the user sent during the check takes the turn: try these messages again.
+        if (getManager().isAnswering(conversation.id)) continue;
         getStore().setSetting(LAST_WATCH_CHECKS_KEY, {
           ...checks,
           [watch.id]: seenUntil,

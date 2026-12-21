@@ -18,8 +18,8 @@
   },
   "dialog": {
     "passkeyAccount": {
-      "message": "Välj en nyckel för {{host}}",
-      "unnamed": "Nyckel {{number}}",
+      "message": "Välj en lösenordsnyckel för {{host}}",
+      "unnamed": "Lösenordsnyckel {{number}}",
       "cancel": "Avbryt"
     },
     "transparencyRestart": {

@@ -11,6 +11,10 @@ import { getRootWindow } from './rootWindow';
 
 const t = i18next.t.bind(i18next);
 
+// Electron does not notify the picker when a page aborts credentials.get().
+const passkeyPickerTimeoutMs = 120_000;
+const passkeyPickers = new Map<number, AbortController>();
+
 export const selectWebAuthnAccount = async (
   _event: Event,
   { accounts, frame, relyingPartyId }: SelectWebauthnAccountDetails,
@@ -47,6 +51,9 @@ export const selectWebAuthnAccount = async (
         abort();
       }
     };
+    passkeyPickers.get(frameId)?.abort();
+    passkeyPickers.set(frameId, controller);
+    const timeout = setTimeout(abort, passkeyPickerTimeoutMs);
     contents.on('did-start-navigation', onNavigation);
     contents.once('destroyed', abort);
 
@@ -86,6 +93,10 @@ export const selectWebAuthnAccount = async (
         credentialId = accounts[response]?.credentialId;
       }
     } finally {
+      clearTimeout(timeout);
+      if (passkeyPickers.get(frameId) === controller) {
+        passkeyPickers.delete(frameId);
+      }
       clearInterval(checkFrame);
       contents.off('did-start-navigation', onNavigation);
       contents.off('destroyed', abort);

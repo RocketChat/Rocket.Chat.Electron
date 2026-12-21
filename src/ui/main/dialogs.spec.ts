@@ -162,8 +162,14 @@ describe('ui/main/dialogs', () => {
       expect(callback.mock.calls).toEqual([[]]);
     });
 
-    it.each(['navigation', 'destruction', 'detachment'])(
-      'closes the picker on frame %s and releases its watchers',
+    it.each([
+      'navigation',
+      'destruction',
+      'detachment',
+      'timeout',
+      'replacement',
+    ])(
+      'closes the account picker on %s and releases all its watchers',
       async (reason) => {
         jest.useFakeTimers();
         try {
@@ -198,6 +204,18 @@ describe('ui/main/dialogs', () => {
             });
           } else if (reason === 'destruction') {
             contents.emit('destroyed');
+          } else if (reason === 'timeout') {
+            jest.advanceTimersByTime(119_999);
+            expect(signal!.aborted).toBe(false);
+            jest.advanceTimersByTime(1);
+          } else if (reason === 'replacement') {
+            const nextCallback = jest.fn();
+            showMessageBox.mockResolvedValueOnce({
+              response: 1,
+              checkboxChecked: false,
+            });
+            await selectWebAuthnAccount(event, details, nextCallback);
+            expect(nextCallback.mock.calls).toEqual([['second']]);
           } else {
             frame.detached = true;
             jest.advanceTimersByTime(250);

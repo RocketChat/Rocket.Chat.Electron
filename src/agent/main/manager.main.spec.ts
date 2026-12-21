@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import type { McpServer } from '@agentclientprotocol/sdk/unstable';
+import i18next from 'i18next';
 
 import type {
   AgentProvider,
@@ -1055,6 +1056,27 @@ describe('createAgentManager', () => {
     const [cut] = showInterruptedTurns(store, () => DEFAULT_AGENT_SETTINGS);
 
     expect(cut.prompt).toBe('Catch me up on #general');
+  });
+
+  it('names an answer that was cut again after Continue by the prompt before it', () => {
+    const translate = jest
+      .spyOn(i18next, 't')
+      .mockImplementation(((key: string) => key) as never);
+    const { store } = setup(DEFAULT_AGENT_SETTINGS);
+    const { id: conversationId } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'One',
+      agent: 'claude',
+    });
+    for (const text of ['My question', 'agent.note.continuePrompt']) {
+      store.putEntry({ conversationId, kind: 'user', text });
+    }
+    store.setSetting('openTurns', [conversationId]);
+
+    const [cut] = showInterruptedTurns(store, () => DEFAULT_AGENT_SETTINGS);
+    translate.mockRestore();
+
+    expect(cut.prompt).toBe('My question');
   });
 
   it('ends the turn and closes the card when the agent dies at a permission card', async () => {

@@ -348,6 +348,8 @@ export const showInterruptedTurns = (
   if (open.length === 0) return [];
   store.setSetting(OPEN_TURNS_KEY, []);
   if (getSettings().resumeTurns === false) return [];
+  // The text of a Continue names nothing, so the prompt before it does.
+  const continuePrompt = i18next.t('agent.note.continuePrompt');
   const cuts: CutTurn[] = [];
   for (const conversationId of open) {
     const conversation = store.getConversation(conversationId);
@@ -361,7 +363,9 @@ export const showInterruptedTurns = (
     const prompt = store
       .listEntries(conversationId)
       .reverse()
-      .find(({ kind }) => kind === 'user')?.text;
+      .find(
+        ({ kind, text }) => kind === 'user' && text !== continuePrompt
+      )?.text;
     cuts.push({
       id: conversationId,
       workspaceUrl: conversation.workspaceUrl,

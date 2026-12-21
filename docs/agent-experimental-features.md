@@ -233,7 +233,8 @@ commit, the checks that prove it, and the known limits.
 - **Commits**: `feat(agent): continue an answer that the app closed during`,
   `feat(agent): mark a cut answer in the list and let the user dismiss it`,
   `feat(agent): list every cut answer at start, with its cause and time, and resume them all`,
-  `feat(agent): name each cut answer by its prompt and say the cause once`.
+  `feat(agent): name each cut answer by its prompt and say the cause once`,
+  `fix(agent): name an answer cut again by the prompt of the user`.
 - **Checks**: `src/agent/main/manager.main.spec.ts` quits during a turn
   that waits for the user: with the switch on or absent, the next start
   shows one note, and a new turn in the same conversation answers; a

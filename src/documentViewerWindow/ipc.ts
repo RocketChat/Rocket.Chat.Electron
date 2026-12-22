@@ -1,6 +1,6 @@
 import path from 'path';
 
-import { app, BrowserWindow, screen, nativeTheme } from 'electron';
+import { app, BrowserWindow, screen, nativeTheme, shell } from 'electron';
 import i18next from 'i18next';
 
 import { packageJsonInformation } from '../app/main/app';
@@ -33,6 +33,8 @@ import type { SaveDocumentRequest } from './saveDocument';
 import { saveDocument } from './saveDocument';
 
 const isMac = process.platform === 'darwin';
+
+const LINK_PROTOCOLS = ['http:', 'https:', 'mailto:'];
 
 let documentViewerWindow: BrowserWindow | null = null;
 let isAppQuitting = false;
@@ -155,8 +157,12 @@ const buildDocumentViewerWindow = async (
         })
       : {}),
     webPreferences: {
-      nodeIntegration: true,
-      contextIsolation: false,
+      // The page renders content from other users, so it gets only what its
+      // preload exposes.
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+      preload: path.join(app.getAppPath(), 'app/preload/document-viewer.js'),
       // The document itself renders in a <webview> on the server's session.
       webviewTag: true,
     },
@@ -181,6 +187,18 @@ const buildDocumentViewerWindow = async (
   });
 
   lockWindowNavigation(documentViewerWindow);
+
+  documentViewerWindow.webContents.on(
+    'will-attach-webview',
+    (_event, webPreferences) => {
+      delete webPreferences.preload;
+      webPreferences.nodeIntegration = false;
+      webPreferences.nodeIntegrationInSubFrames = false;
+      webPreferences.contextIsolation = true;
+      webPreferences.sandbox = true;
+      webPreferences.webSecurity = true;
+    }
+  );
 
   watchWindowBounds('documentViewer', documentViewerWindow);
   watchWindowControls(documentViewerWindow);
@@ -250,6 +268,14 @@ export const startDocumentViewerWindowHandler = (): void => {
 
   handle('document-viewer-window/close-requested', async () => {
     documentViewerWindow?.close();
+  });
+
+  handle('document-viewer-window/open-link', async (_webContents, url) => {
+    if (!LINK_PROTOCOLS.includes(new URL(url).protocol)) {
+      throw new Error('Link protocol not allowed');
+    }
+
+    await shell.openExternal(url);
   });
 
   handle(

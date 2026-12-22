@@ -162,6 +162,7 @@ class FakeBrowserWindow {
 
 jest.mock('electron', () => ({
   nativeTheme: { shouldUseDarkColors: true },
+  shell: { openExternal: jest.fn() },
   app: { getAppPath: jest.fn(() => '/app'), on: jest.fn() },
   BrowserWindow: jest.fn().mockImplementation(() => new FakeBrowserWindow()),
   screen: {
@@ -363,5 +364,73 @@ describe('documentViewerWindow/ipc — reused-window send race', () => {
     expect(win.webContents.listeners['will-navigate']?.length).toBeGreaterThan(
       0
     );
+  });
+});
+
+describe('documentViewerWindow/ipc — isolation', () => {
+  beforeEach(() => {
+    jest.resetModules();
+    jest.clearAllMocks();
+    handleRegistry.clear();
+    createdWindows.length = 0;
+    loadFileDeferred = null;
+  });
+
+  it('gives the page no Node access', async () => {
+    const { BrowserWindow } = await import('electron');
+    const { openDocumentViewerWindow } = await import('../ipc');
+    await openDocumentViewerWindow(baseRequest);
+
+    expect(
+      (BrowserWindow as unknown as jest.Mock).mock.calls[0][0].webPreferences
+    ).toMatchObject({
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+    });
+  });
+
+  it('forces safe settings on an embedded view', async () => {
+    const { openDocumentViewerWindow } = await import('../ipc');
+    await openDocumentViewerWindow(baseRequest);
+
+    const webPreferences = {
+      preload: 'file:///other.js',
+      nodeIntegration: true,
+      nodeIntegrationInSubFrames: true,
+      contextIsolation: false,
+      sandbox: false,
+      webSecurity: false,
+    };
+    fire(
+      createdWindows[0].webContents.listeners,
+      'will-attach-webview',
+      {},
+      webPreferences
+    );
+
+    expect(webPreferences).toEqual({
+      nodeIntegration: false,
+      nodeIntegrationInSubFrames: false,
+      contextIsolation: true,
+      sandbox: true,
+      webSecurity: true,
+    });
+  });
+
+  it('opens only web and mail links', async () => {
+    const { shell } = await import('electron');
+    const { startDocumentViewerWindowHandler } = await import('../ipc');
+    startDocumentViewerWindowHandler();
+    const openLink = handleRegistry.get('document-viewer-window/open-link')!;
+
+    await openLink({}, 'https://example.com/page');
+    await expect(openLink({}, 'file:///etc/hosts')).rejects.toThrow(
+      'Link protocol not allowed'
+    );
+
+    expect((shell.openExternal as jest.Mock).mock.calls).toEqual([
+      ['https://example.com/page'],
+    ]);
   });
 });

@@ -1,17 +1,15 @@
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { shell } from 'electron';
 
 import MarkdownContent from './MarkdownContent';
+
+const OPEN_LINK = 'document-viewer-window/open-link';
 
 const invoke = jest.fn();
 
 jest.mock('electron', () => ({
   ipcRenderer: {
     invoke: (...args: unknown[]) => invoke(...args),
-  },
-  shell: {
-    openExternal: jest.fn(),
   },
 }));
 
@@ -117,9 +115,9 @@ describe('MarkdownContent', () => {
 
       // fireEvent returns false when the default navigation was prevented.
       expect(fireEvent.click(container.querySelector('area')!)).toBe(false);
-      expect((shell.openExternal as jest.Mock).mock.calls).toEqual(
-        opens ? [[resolved]] : []
-      );
+      expect(
+        invoke.mock.calls.filter(([channel]) => channel === OPEN_LINK)
+      ).toEqual(opens ? [[OPEN_LINK, resolved]] : []);
     }
   );
 
@@ -135,6 +133,6 @@ describe('MarkdownContent', () => {
     rerender(<MarkdownContent {...props} />);
 
     expect(fireEvent.click(screen.getByText('link'))).toBe(false);
-    expect(shell.openExternal).toHaveBeenCalledWith('https://example.com/page');
+    expect(invoke).toHaveBeenCalledWith(OPEN_LINK, 'https://example.com/page');
   });
 });

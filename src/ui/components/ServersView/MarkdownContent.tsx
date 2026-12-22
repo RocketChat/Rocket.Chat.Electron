@@ -1,11 +1,13 @@
 import { Box, Throbber } from '@rocket.chat/fuselage';
 import DOMPurify from 'dompurify';
-import { ipcRenderer, shell } from 'electron';
+import { ipcRenderer } from 'electron';
 import hljs from 'highlight.js';
 import { Marked } from 'marked';
 import { markedHighlight } from 'marked-highlight';
 import type { MouseEvent } from 'react';
 import { useEffect, useState } from 'react';
+
+import { invoke } from '../../../ipc/renderer';
 
 // Inject highlight.js themes and markdown styles
 const injectStyles = (() => {
@@ -149,7 +151,7 @@ const MarkdownContent = ({
       const resolved = new URL(rawHref, url);
       const allowedProtocols = ['http:', 'https:', 'mailto:'];
       if (allowedProtocols.includes(resolved.protocol)) {
-        shell.openExternal(resolved.toString());
+        invoke('document-viewer-window/open-link', resolved.toString());
       }
     } catch {
       // Ignore malformed URLs

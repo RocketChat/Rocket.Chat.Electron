@@ -166,6 +166,7 @@ type ChannelToArgsMap = {
   'downloads-window/close-requested': () => void;
   'downloads-window/confirm-clear-all': () => boolean;
   'document-viewer-window/close-requested': () => void;
+  'document-viewer-window/open-link': (url: string) => void;
   'document-viewer-window/save-document': (request: {
     url: string;
     partition: string;

@@ -7,7 +7,7 @@ import {
 } from '../app/main/app';
 import { loggers } from '../logging/scopes';
 import { getServerLoadUrl, ServerUrlResolutionStatus } from '../servers/common';
-import { resolveServerUrl } from '../servers/main';
+import { convertToURL, resolveServerUrl } from '../servers/main';
 import { select, dispatch } from '../store';
 import { openTelephonyDialpad } from '../telephony/dialpad';
 import { parseTelephonyLink } from '../telephony/links';
@@ -117,10 +117,43 @@ type InviteParams = {
   path: string;
 };
 
+const getHost = (url: string): string | undefined => {
+  try {
+    return convertToURL(url).host;
+  } catch {
+    return undefined;
+  }
+};
+
+const confirmServerAddition = async (serverUrl: string): Promise<boolean> => {
+  if (select(selectIsAddNewServersEnabled) === false) {
+    await warnAboutServerAdditionDisabled();
+    return false;
+  }
+
+  return askForServerAddition(serverUrl);
+};
+
+/**
+ * Runs a deep link action on the workspace the link names. A link can come from
+ * anywhere, so no request goes to a host that is not an added workspace until
+ * the user agrees to add it.
+ */
 const performOnServer = async (
   url: string,
   action: (serverUrl: string) => Promise<void>
 ): Promise<void> => {
+  const host = getHost(url);
+  const isHostAdded = select(({ servers }) =>
+    servers.some((server) => getHost(server.url) === host)
+  );
+  // A link without a valid host goes on, to get the invalid address message.
+  const needsConsent = host !== undefined && !isHostAdded;
+
+  if (needsConsent && !(await confirmServerAddition(convertToURL(url).href))) {
+    return;
+  }
+
   const [serverUrl, status, error] = await resolveServerUrl(url);
 
   const isServerAdded = select(({ servers }) =>
@@ -141,14 +174,10 @@ const performOnServer = async (
     return;
   }
 
-  if (select(selectIsAddNewServersEnabled) === false) {
-    await warnAboutServerAdditionDisabled();
-    return;
-  }
+  // The answer covers only the host the user saw, not one it redirects to.
+  const hasConsent = needsConsent && getHost(serverUrl) === host;
 
-  const permitted = await askForServerAddition(serverUrl);
-
-  if (!permitted) {
+  if (!hasConsent && !(await confirmServerAddition(serverUrl))) {
     return;
   }
 

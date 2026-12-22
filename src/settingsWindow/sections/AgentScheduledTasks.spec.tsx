@@ -258,6 +258,16 @@ describe('AgentScheduledTasks', () => {
     expect(form).not.toContainElement(button('runNow'));
   });
 
+  it('shows the names of the time and repeat fields above them', () => {
+    render(<AgentScheduledTasks tasks={[]} onChange={jest.fn()} />);
+    fireEvent.click(button('schedule'));
+
+    for (const field of ['time', 'repeat']) {
+      const name = `settings.options.agentScheduledTasks.${field}`;
+      expect(screen.getByText(name, { selector: 'label' })).toBeVisible();
+    }
+  });
+
   it('hides the empty line while the form is open', () => {
     render(<AgentScheduledTasks tasks={[]} onChange={jest.fn()} />);
     fireEvent.click(button('schedule'));

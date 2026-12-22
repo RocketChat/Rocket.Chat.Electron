@@ -2,7 +2,9 @@ import {
   Box,
   Button,
   CheckBox,
-  InputBox,
+  Field,
+  FieldLabel,
+  FieldRow,
   Select,
   TextInput,
 } from '@rocket.chat/fuselage';
@@ -12,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { AgentScheduledTask } from '../../agent/common';
 import { TASK_REPEAT_HOURS } from '../../agent/common';
+import { AgentTimeField } from './AgentTimeField';
 
 const key = 'settings.options.agentScheduledTasks';
 
@@ -48,6 +51,7 @@ export const AgentScheduledTaskForm = ({
   const [onlyUrgent, setOnlyUrgent] = useState(!!task?.onlyUrgent);
   const [everyHours, setEveryHours] = useState(task?.everyHours ?? 0);
   const hintId = useId();
+  const repeatId = useId();
   const canSave = !!prompt.trim() && !!time && days.length > 0;
   const hint =
     (!prompt.trim() && t(`${key}.needPrompt`)) ||
@@ -84,30 +88,33 @@ export const AgentScheduledTaskForm = ({
         />
         {t(`${key}.onlyUrgent`)}
       </Box>
-      <Box display='flex' alignItems='center' gap={12} flexWrap='wrap'>
+      <Box display='flex' gap={16} flexWrap='wrap'>
         <Box width={160} flexShrink={0}>
-          <InputBox
-            type='time'
-            aria-label={t(`${key}.time`)}
+          <AgentTimeField
+            label={t(`${key}.time`)}
             value={time}
-            onChange={({
-              currentTarget: { value },
-            }: ChangeEvent<HTMLInputElement>) => setTime(value)}
+            onChange={setTime}
           />
         </Box>
         <Box width={160} flexShrink={0}>
-          <Select
-            aria-label={t(`${key}.repeat`)}
-            options={[
-              ['0', t(`${key}.onceADay`)],
-              ...TASK_REPEAT_HOURS.map((hours): [string, string] => [
-                String(hours),
-                t(`${key}.everyHours`, { count: hours }),
-              ]),
-            ]}
-            value={String(everyHours)}
-            onChange={(value) => setEveryHours(Number(value))}
-          />
+          <Field>
+            <FieldLabel htmlFor={repeatId}>{t(`${key}.repeat`)}</FieldLabel>
+            <FieldRow>
+              <Select
+                id={repeatId}
+                aria-label={t(`${key}.repeat`)}
+                options={[
+                  ['0', t(`${key}.onceADay`)],
+                  ...TASK_REPEAT_HOURS.map((hours): [string, string] => [
+                    String(hours),
+                    t(`${key}.everyHours`, { count: hours }),
+                  ]),
+                ]}
+                value={String(everyHours)}
+                onChange={(value) => setEveryHours(Number(value))}
+              />
+            </FieldRow>
+          </Field>
         </Box>
       </Box>
       <Box display='flex' alignItems='center' gap={12} flexWrap='wrap'>

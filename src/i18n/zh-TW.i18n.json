@@ -16,6 +16,13 @@
     "copyImage": "複製影像"
   },
   "dialog": {
+    "deepLinkSignIn": {
+      "title": "透過連結登入",
+      "message": "某個連結想要使用其中包含的帳號讓您登入 \"{{- host}}\"。",
+      "detail": "僅當您要求了此登入時才繼續。它將取代您目前在此工作區中使用的帳號。",
+      "signIn": "登入",
+      "cancel": "取消"
+    },
     "transparencyRestart": {
       "title": "需要重新啟動",
       "message": "變更視窗透明度需要重新啟動 Rocket.Chat。是否立即重新啟動？取消將還原先前的設定。",

@@ -17,6 +17,13 @@
     "copyImage": "Copiar imagen"
   },
   "dialog": {
+    "deepLinkSignIn": {
+      "title": "Iniciar sesión desde un enlace",
+      "message": "Un enlace quiere iniciar tu sesión en \"{{- host}}\" con la cuenta que contiene.",
+      "detail": "Continúa solo si solicitaste este inicio de sesión. Reemplaza la cuenta que usas ahora en este espacio de trabajo.",
+      "signIn": "Iniciar sesión",
+      "cancel": "Cancelar"
+    },
     "transparencyRestart": {
       "title": "Es necesario reiniciar",
       "message": "Rocket.Chat necesita reiniciarse para cambiar la transparencia de la ventana. ¿Reiniciar ahora? Si cancelas, se restaurará la configuración anterior.",

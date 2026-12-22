@@ -14,6 +14,7 @@ import {
   warnAboutInvalidServerUrl,
   warnAboutUnreachableServer,
   askForServerAddition,
+  askForDeepLinkSignIn,
   warnAboutServerAdditionDisabled,
 } from '../ui/main/dialogs';
 import { getRootWindow } from '../ui/main/rootWindow';
@@ -79,6 +80,7 @@ describe('deepLinks/main.ts', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     getRootWindowMock.mockResolvedValue(mockRootWindow);
+    (askForDeepLinkSignIn as jest.Mock).mockResolvedValue(true);
     (convertToURL as jest.Mock).mockImplementation(
       (input: string) =>
         new URL(/^https?:\/\//.test(input) ? input : `https://${input}`)
@@ -1324,6 +1326,99 @@ describe('deepLinks/main.ts', () => {
 
         expect(askForServerAdditionMock).not.toHaveBeenCalled();
         expect(warnAboutInvalidServerUrl).toHaveBeenCalled();
+      });
+    });
+
+    describe('sign-in from a link on an added workspace', () => {
+      const serverUrl = 'https://chat.example.com/sub/';
+
+      const openLink = async (link: string) => {
+        setupDeepLinks();
+        resolveServerUrlMock.mockResolvedValue([
+          serverUrl,
+          ServerUrlResolutionStatus.OK,
+        ] as any);
+        selectMock.mockImplementation((selector: any) =>
+          selector({ servers: [{ url: serverUrl }] })
+        );
+        const savedArgv = process.argv;
+        process.argv = ['electron', '.', link];
+        await processDeepLinksInArgs();
+        process.argv = savedArgv;
+      };
+
+      const pageLink = (action: string, path: string) =>
+        `rocketchat://${action}?host=chat.example.com/sub&path=${encodeURIComponent(path)}`;
+
+      it.each([
+        [
+          'auth link',
+          'rocketchat://auth?host=chat.example.com/sub&token=t&userId=u',
+        ],
+        [
+          'SAML auth link',
+          'rocketchat://auth?host=chat.example.com/sub&type=saml&credentialToken=t',
+        ],
+        [
+          'room link with a token',
+          `${pageLink('room', 'channel/general')}&token=t&userId=u`,
+        ],
+        [
+          'token inside a room path',
+          pageLink('room', 'channel/general?resumeToken=t&userId=u'),
+        ],
+        [
+          'SAML token inside a room path',
+          pageLink('room', 'channel/general?saml_idp_credentialToken=t'),
+        ],
+        [
+          'login code inside a room path',
+          pageLink('room', 'channel/general?loginCode=c'),
+        ],
+        [
+          'token inside an invite path',
+          pageLink('invite', 'invite/abc?resumeToken=t'),
+        ],
+        [
+          'invite path that leads to a sign-in page',
+          pageLink('invite', 'invite/../login-token/t'),
+        ],
+        [
+          'token inside a conference path',
+          pageLink('conference', 'conference/abc?resumeToken=t'),
+        ],
+      ])('does nothing when the user declines: %s', async (_name, link) => {
+        (askForDeepLinkSignIn as jest.Mock).mockResolvedValue(false);
+
+        await openLink(link);
+
+        expect(askForServerAdditionMock).not.toHaveBeenCalled();
+        expect(askForDeepLinkSignIn).toHaveBeenCalledWith(serverUrl);
+        expect(mockWebContents.loadURL).not.toHaveBeenCalled();
+        expect(requestConferenceWindowMock).not.toHaveBeenCalled();
+      });
+
+      it('signs in when the user accepts', async () => {
+        await openLink(
+          'rocketchat://auth?host=chat.example.com/sub&token=t&userId=u'
+        );
+
+        expect(mockWebContents.loadURL).toHaveBeenCalledWith(
+          'https://chat.example.com/sub/home?resumeToken=t&userId=u'
+        );
+      });
+
+      it.each([
+        ['room', 'channel/general?msg=abc'],
+        ['invite', 'invite/abc'],
+        ['conference', 'conference/abc?callUrl=x'],
+      ])('opens a plain %s link without a question', async (action, path) => {
+        await openLink(pageLink(action, path));
+
+        expect(askForDeepLinkSignIn).not.toHaveBeenCalled();
+        expect(mockWebContents.loadURL).toHaveBeenCalledWith(
+          `${serverUrl}${path}`
+        );
       });
     });
 

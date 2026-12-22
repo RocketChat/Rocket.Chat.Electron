@@ -7,6 +7,7 @@ import {
   AskUpdateInstallResponse,
   askForAppDataReset,
   askForTransparencyRestart,
+  askForDeepLinkSignIn,
   askForServerAddition,
   askUpdateInstall,
   askForCertificateTrust,
@@ -118,6 +119,24 @@ describe('ui/main/dialogs', () => {
     expect(showMessageBox).toHaveBeenCalledWith(
       rootWindow,
       expect.objectContaining({ message: 'dialog.addServer.message' })
+    );
+  });
+
+  it('signs in from a link only on the explicit button', async () => {
+    const rootWindow = getMockWindow();
+    getRootWindowMock.mockResolvedValue(rootWindow);
+    showMessageBox.mockResolvedValueOnce({ response: 0 } as never);
+    showMessageBox.mockResolvedValueOnce({ response: 1 } as never);
+
+    await expect(askForDeepLinkSignIn('https://a.example/')).resolves.toBe(
+      true
+    );
+    await expect(askForDeepLinkSignIn('https://a.example/')).resolves.toBe(
+      false
+    );
+    expect(showMessageBox).toHaveBeenCalledWith(
+      rootWindow,
+      expect.objectContaining({ defaultId: 1, cancelId: 1 })
     );
   });
 

@@ -1180,7 +1180,15 @@ describe('createAgentManager', () => {
       expect(statusesOf(id).pop()).toBe('error');
       expect(
         store.listEntries(id).filter(({ kind }) => kind === 'error')
-      ).toMatchObject([{ text: 'The agent stopped.' }]);
+      ).toMatchObject([
+        {
+          // Windows has no signals: a killed process reports exit code 1.
+          text:
+            process.platform === 'win32'
+              ? 'The agent stopped (exit code 1).'
+              : 'The agent stopped.',
+        },
+      ]);
       // The user can send again: a new agent answers.
       await expect(manager.prompt(id, { text: 'Hello' })).resolves.toBe(
         'end_turn'

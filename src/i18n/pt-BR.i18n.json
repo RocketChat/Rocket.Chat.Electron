@@ -1704,21 +1704,20 @@
       "find": "Sugerir tarefas",
       "findHint": "Pedir ao agente tarefas das suas salas recentes",
       "prompt": "Encontre tarefas para mim neste workspace. Leia minhas salas com mensagens dos últimos 7 dias. Procure o que me pediram, prazos e o que eu prometi fazer. Para cada uma, chame add_todo com `suggest: true`, o link da mensagem como `permalink`, o nome da sala, o autor, uma citação curta e uma nota que diga o que fazer. Pule o que eu já respondi e o que já está na minha lista de tarefas. Depois me diga quantas tarefas você sugeriu.",
-      "title_one": "{{count}} sugestão",
-      "title_many": "{{count}} sugestões",
-      "title_other": "{{count}} sugestões",
       "accept": "Aceitar",
       "dismiss": "Descartar"
     },
     "reviewPrompt": "Revise minhas tarefas abertas neste workspace. Leia cada tarefa e a conversa dela. Marque como feitas as que eu já respondi. Depois liste o que falta, da mais antiga para a mais nova, e diga o que cada uma precisa de mim.",
     "views": {
       "now": "Agora",
+      "suggested": "Sugestões",
       "later": "Depois",
       "waiting": "Aguardando",
       "done": "Feitas"
     },
     "viewWithCount": "{{view}} ({{count}})",
     "emptyView": {
+      "suggested": "Nenhuma sugestão",
       "later": "Nada para depois",
       "waiting": "Nada aguardando",
       "done": "Nada feito ainda"

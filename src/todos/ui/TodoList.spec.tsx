@@ -141,7 +141,7 @@ describe('TodoList', () => {
     expect(onAskAgent).toHaveBeenCalledWith(todos[1]);
   });
 
-  it('shows suggestions apart with their room link, accepts and dismisses them, and asks for more', async () => {
+  it('shows suggestions in their own tab with their room link, accepts and dismisses them, and asks for more', async () => {
     todos.push(
       todo({
         id: 's1',
@@ -162,12 +162,15 @@ describe('TodoList', () => {
     const onSuggest = jest.fn();
     render(<TodoList workspaceUrl={WORKSPACE} onSuggest={onSuggest} />);
 
-    const group = await screen.findByRole('list', {
-      name: 'todos.suggestions.title 2',
-    });
+    const tab = await screen.findByText(
+      'todos.viewWithCount todos.views.suggested 2'
+    );
+    expect(screen.queryByText('Book the demo room')).toBeNull();
+    fireEvent.click(tab);
+    const group = screen.getByRole('list', { name: 'todos.views.suggested' });
     expect(group.textContent).toContain('Can you send the deck by Friday?');
     expect(group.textContent).toContain('#sales');
-    // The tabs count the user's own items only.
+    // Now counts the user's own items only.
     expect(
       screen.getByText('todos.viewWithCount todos.views.now 2')
     ).toBeTruthy();
@@ -185,12 +188,28 @@ describe('TodoList', () => {
     expect(onSuggest).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the open suggestions tab after the last answer, and hides it once the user leaves', async () => {
+    todos.push(todo({ id: 's2', note: 'Book the demo room', suggested: true }));
+    render(<TodoList workspaceUrl={WORKSPACE} />);
+    fireEvent.click(
+      await screen.findByText('todos.viewWithCount todos.views.suggested 1')
+    );
+    todos = todos.filter(({ id }) => id !== 's2');
+    act(() => {
+      ipcRenderer.emit('todos/changed');
+    });
+    expect(await screen.findByText('todos.emptyView.suggested')).toBeTruthy();
+    fireEvent.click(screen.getByText('todos.viewWithCount todos.views.now 2'));
+    expect(screen.queryByText('todos.views.suggested')).toBeNull();
+  });
+
   it('hides the suggestions and the button while suggestions are off', async () => {
     mockSuggestedTodos = false;
     todos.push(todo({ id: 's2', note: 'Book the demo room', suggested: true }));
     render(<TodoList workspaceUrl={WORKSPACE} onSuggest={jest.fn()} />);
     await screen.findByText('Call the vendor');
     expect(screen.queryByText('Book the demo room')).toBeNull();
+    expect(screen.queryByText(/todos\.views\.suggested/)).toBeNull();
     expect(screen.queryByText('todos.suggestions.find')).toBeNull();
     expect(screen.queryByText('todos.suggestions.accept')).toBeNull();
   });

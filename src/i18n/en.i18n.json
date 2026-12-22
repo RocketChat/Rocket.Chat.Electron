@@ -2061,20 +2061,20 @@
       "find": "Suggest tasks",
       "findHint": "Ask the agent for tasks in your recent rooms",
       "prompt": "Find tasks for me in this workspace. Read my rooms with messages from the last 7 days. Look for what people asked of me, deadlines, and what I promised to do. For each one, call add_todo with `suggest: true`, the message link as `permalink`, the room name, the author, a short quote and a note that says what to do. Skip what I already answered and what is already on my To-do list. Then tell me how many tasks you suggested.",
-      "title_one": "{{count}} suggestion",
-      "title_other": "{{count}} suggestions",
       "accept": "Accept",
       "dismiss": "Dismiss"
     },
     "reviewPrompt": "Review my open To-do items in this workspace. Read each item and its conversation. Mark as done the ones I already answered. Then list what is left, the oldest first, and say what each one needs from me.",
     "views": {
       "now": "Now",
+      "suggested": "Suggested",
       "later": "Later",
       "waiting": "Waiting",
       "done": "Done"
     },
     "viewWithCount": "{{view}} ({{count}})",
     "emptyView": {
+      "suggested": "No suggestions",
       "later": "Nothing for later",
       "waiting": "Nothing is waiting",
       "done": "Nothing done yet"

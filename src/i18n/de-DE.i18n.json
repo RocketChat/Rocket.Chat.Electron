@@ -2067,20 +2067,20 @@
       "find": "Aufgaben vorschlagen",
       "findHint": "Den Agenten nach Aufgaben in Ihren letzten Räumen fragen",
       "prompt": "Finde Aufgaben für mich in diesem Arbeitsbereich. Lies meine Räume mit Nachrichten der letzten 7 Tage. Suche, worum man mich gebeten hat, Fristen und was ich versprochen habe. Rufe für jede Aufgabe add_todo mit `suggest: true` auf, mit dem Nachrichtenlink als `permalink`, dem Raumnamen, dem Autor, einem kurzen Zitat und einer Notiz, was zu tun ist. Lass weg, was ich schon beantwortet habe und was schon auf meiner To-do-Liste steht. Sag mir dann, wie viele Aufgaben du vorgeschlagen hast.",
-      "title_one": "{{count}} Vorschlag",
-      "title_other": "{{count}} Vorschläge",
       "accept": "Annehmen",
       "dismiss": "Verwerfen"
     },
     "reviewPrompt": "Prüfe meine offenen Aufgaben in diesem Workspace. Lies jede Aufgabe und die zugehörige Unterhaltung. Markiere die Aufgaben als erledigt, die ich schon beantwortet habe. Liste dann auf, was übrig ist, die älteste zuerst, und sag, was jede Aufgabe von mir braucht.",
     "views": {
       "now": "Jetzt",
+      "suggested": "Vorschläge",
       "later": "Später",
       "waiting": "Wartet",
       "done": "Erledigt"
     },
     "viewWithCount": "{{view}} ({{count}})",
     "emptyView": {
+      "suggested": "Keine Vorschläge",
       "later": "Nichts für später",
       "waiting": "Nichts wartet",
       "done": "Noch nichts erledigt"

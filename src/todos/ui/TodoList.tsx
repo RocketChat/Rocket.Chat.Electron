@@ -3,12 +3,9 @@ import {
   ContextualbarEmptyContent,
   Icon,
   ItemGroup,
-  ItemGroupHeader,
-  ItemGroupTitle,
   Menu,
   MenuItem,
   Select,
-  Tabs,
   TabsItem,
   TextInput,
 } from '@rocket.chat/fuselage';
@@ -28,12 +25,16 @@ import { TodoHeader } from './layout/TodoHeader';
 import { TodoPane } from './layout/TodoPane';
 import { TodoSection } from './layout/TodoSection';
 import { TodoToolbar } from './layout/TodoToolbar';
+import { TodoViewTabs } from './layout/TodoViewTabs';
 import { useAreSuggestionsEnabled, useTodoLists, useTodos } from './useTodos';
 
-const VIEWS: TodoState[] = ['now', 'later', 'waiting', 'done'];
+type View = TodoState | 'suggested';
+
+const VIEWS: View[] = ['now', 'suggested', 'later', 'waiting', 'done'];
 
 const EMPTY_ICONS = {
   now: 'check',
+  suggested: 'lamp-bulb',
   later: 'clock',
   waiting: 'pause',
   done: 'check',
@@ -64,7 +65,7 @@ export const TodoList = ({
   const lists = useTodoLists();
   const servers = useServers();
   const canSuggest = useAreSuggestionsEnabled();
-  const [view, setView] = useState<TodoState>('now');
+  const [selectedView, setView] = useState<View>('now');
   // 'all', 'inbox' or the id of a list.
   const [filter, setFilter] = useState('all');
   const [editing, setEditing] = useState<{
@@ -86,14 +87,19 @@ export const TodoList = ({
     (shownFilter === 'inbox' ? !listId : listId === shownFilter);
 
   const inView = todos.filter(inFilter);
-  // Suggestions show apart, above the tabs, until the user accepts or dismisses them.
+  // Suggestions show apart, in their own tab, until the user accepts or dismisses them.
   const suggestions = inView.filter(
     ({ suggested, doneAt }) => suggested && !doneAt
   );
   const filtered = inView.filter(({ suggested }) => !suggested);
-  const countOf = (state: TodoState) =>
-    filtered.filter((todo) => stateOf(todo) === state).length;
-  const rows = filtered.filter((todo) => stateOf(todo) === view);
+  // Suggestions turned off in the settings take their tab away.
+  const view =
+    selectedView === 'suggested' && !canSuggest ? 'now' : selectedView;
+  const rowsOf = (item: View) =>
+    item === 'suggested'
+      ? suggestions
+      : filtered.filter((todo) => stateOf(todo) === item);
+  const rows = rowsOf(view);
   if (view === 'later') {
     rows.sort((a, b) => (a.laterUntil ?? 0) - (b.laterUntil ?? 0));
   }
@@ -200,8 +206,14 @@ export const TodoList = ({
     />
   );
 
-  const viewLabel = (item: TodoState) => {
-    const count = item === 'done' ? 0 : countOf(item);
+  // The tab stays while it is open, so the last answer does not move the user away.
+  const views = VIEWS.filter(
+    (item) =>
+      item !== 'suggested' || suggestions.length > 0 || view === 'suggested'
+  );
+
+  const viewLabel = (item: View) => {
+    const count = item === 'done' ? 0 : rowsOf(item).length;
     const name = t(`todos.views.${item}`);
     return count > 0 ? t('todos.viewWithCount', { view: name, count }) : name;
   };
@@ -307,25 +319,8 @@ export const TodoList = ({
           }
         />
       </TodoHeader>
-      {suggestions.length > 0 && (
-        <TodoSection>
-          <ItemGroup
-            is='ul'
-            aria-label={t('todos.suggestions.title', {
-              count: suggestions.length,
-            })}
-          >
-            <ItemGroupHeader is='li' aria-hidden inset='lg'>
-              <ItemGroupTitle>
-                {t('todos.suggestions.title', { count: suggestions.length })}
-              </ItemGroupTitle>
-            </ItemGroupHeader>
-            {suggestions.map(renderRow)}
-          </ItemGroup>
-        </TodoSection>
-      )}
-      <Tabs>
-        {VIEWS.map((item) => (
+      <TodoViewTabs>
+        {views.map((item) => (
           <TabsItem
             key={item}
             selected={view === item}
@@ -334,7 +329,7 @@ export const TodoList = ({
             {viewLabel(item)}
           </TabsItem>
         ))}
-      </Tabs>
+      </TodoViewTabs>
       {rows.length === 0 ? (
         <ContextualbarEmptyContent
           icon={EMPTY_ICONS[view]}

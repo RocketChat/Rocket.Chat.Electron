@@ -1348,13 +1348,16 @@ describe('deepLinks/main.ts', () => {
       };
 
       const pageLink = (action: string, path: string) =>
-        `rocketchat://${action}?host=x&path=${encodeURIComponent(path)}`;
+        `rocketchat://${action}?host=chat.example.com/sub&path=${encodeURIComponent(path)}`;
 
       it.each([
-        ['auth link', 'rocketchat://auth?host=x&token=t&userId=u'],
+        [
+          'auth link',
+          'rocketchat://auth?host=chat.example.com/sub&token=t&userId=u',
+        ],
         [
           'SAML auth link',
-          'rocketchat://auth?host=x&type=saml&credentialToken=t',
+          'rocketchat://auth?host=chat.example.com/sub&type=saml&credentialToken=t',
         ],
         [
           'room link with a token',
@@ -1389,13 +1392,16 @@ describe('deepLinks/main.ts', () => {
 
         await openLink(link);
 
+        expect(askForServerAdditionMock).not.toHaveBeenCalled();
         expect(askForDeepLinkSignIn).toHaveBeenCalledWith(serverUrl);
         expect(mockWebContents.loadURL).not.toHaveBeenCalled();
         expect(requestConferenceWindowMock).not.toHaveBeenCalled();
       });
 
       it('signs in when the user accepts', async () => {
-        await openLink('rocketchat://auth?host=x&token=t&userId=u');
+        await openLink(
+          'rocketchat://auth?host=chat.example.com/sub&token=t&userId=u'
+        );
 
         expect(mockWebContents.loadURL).toHaveBeenCalledWith(
           'https://chat.example.com/sub/home?resumeToken=t&userId=u'

@@ -29,6 +29,7 @@ import type { AgentCommand } from './manager';
 import { MCP_SERVER_NAME } from './manager';
 import type { AgentStore } from './store';
 import { isOlder, latestVersion, readUsage, updateCommand } from './usage';
+import { launchOf } from './windowsLaunch';
 
 const run = promisify(execFile);
 const PROBE_TIMEOUT_MS = 10_000;
@@ -232,19 +233,15 @@ const loginCommand = (provider: AgentProvider) =>
 
 const firstLine = (text = '') => text.trim().split('\n')[0].trim();
 
-// Windows runs commands through a shell, so a value with spaces or shell characters must be quoted.
-const forShell = (value: string) =>
-  process.platform === 'win32' && /[\s&|<>^()]/.test(value)
-    ? `"${value}"`
-    : value;
-
-const exec = (file: string, args: string[], env: NodeJS.ProcessEnv) =>
-  run(forShell(file), args, {
+const exec = (executable: string, args: string[], env: NodeJS.ProcessEnv) => {
+  const { file, args: fileArgs, ...options } = launchOf(executable, args);
+  return run(file, fileArgs, {
+    ...options,
     timeout: PROBE_TIMEOUT_MS,
     env,
-    shell: process.platform === 'win32',
     windowsHide: true,
   });
+};
 
 type ExecFailure = {
   code?: unknown;
@@ -477,7 +474,7 @@ const probe = async (
   }
 
   const launchArgs = tokenizeArgs(settings.launchArgs);
-  // The full path, also on Windows: its shell would run a same-named file in the working folder first.
+  // The full path, also on Windows: a bare name would run a same-named file in the working folder first.
   const command = executable;
   return {
     ...result('ready', null, version, authLabel),
@@ -485,8 +482,8 @@ const probe = async (
     command: (requested, readFolders = []) => {
       if (provider === 'codex') {
         return {
-          command: forShell(command),
-          args: ['app-server', ...launchArgs].map(forShell),
+          command,
+          args: ['app-server', ...launchArgs],
           env,
           connect: (child, handlers) =>
             connectCodex(child, handlers, { initialMode: requested }),
@@ -494,7 +491,7 @@ const probe = async (
       }
       if (provider === 'opencode') {
         return {
-          command: forShell(command),
+          command,
           args: ['acp'],
           env: opencodeEnv(env, opencodeConfigDir(), requested, readFolders),
           connect: (child, handlers) =>
@@ -521,7 +518,7 @@ const probe = async (
       }
       const { mode, args } = grokLaunch(requested);
       return {
-        command: forShell(command),
+        command,
         args,
         env,
         connect: (child, handlers) =>
@@ -654,7 +651,7 @@ const readDetails = async (
         ? { version, command: await updateCommand(provider, tool.executable) }
         : null
     ),
-    readUsage(provider, forShell(tool.executable), tool.env, {
+    readUsage(provider, tool.executable, tool.env, {
       userSetup: settings.userSetup,
     }).catch(() => null),
   ]);

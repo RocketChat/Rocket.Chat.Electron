@@ -1,5 +1,5 @@
-import type { ChildProcess } from 'node:child_process';
-import { spawn } from 'node:child_process';
+import type { ChildProcess, SpawnOptions } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -99,6 +99,7 @@ import {
   promptImages,
 } from './transcript';
 import { createWatchTools, WATCH_TOOL, watchOf } from './watches';
+import { launchOf, windowsProgram } from './windowsLaunch';
 
 export type WorkspaceCredentials = WorkspaceAuth & {
   workspaceUrl: string;
@@ -299,14 +300,25 @@ const configChoicesKey = (provider: AgentProvider) =>
 const configOptionsKey = (provider: AgentProvider) =>
   `agent.configOptions.${provider}`;
 
+const spawnAgent = (
+  { command, args }: AgentCommand,
+  options: SpawnOptions
+): ChildProcess => {
+  const { file, args: fileArgs, ...launch } = launchOf(command, args);
+  return spawn(file, fileArgs, { ...options, ...launch });
+};
+
 /** Stops an agent process; on Windows the child is a shell, so its whole tree stops. */
 export const stopProcess = (child: ChildProcess) => {
   // An exited child's ID can already belong to another process.
   if (child.exitCode !== null || child.signalCode !== null) return;
   if (process.platform === 'win32' && child.pid) {
-    spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], {
-      windowsHide: true,
-    });
+    execFile(
+      windowsProgram('taskkill.exe'),
+      ['/pid', String(child.pid), '/T', '/F'],
+      { windowsHide: true },
+      () => undefined
+    );
   } else {
     child.kill();
   }
@@ -560,11 +572,10 @@ export const createAgentManager = ({
     }
     const child =
       command.spawn?.(cwd) ??
-      spawn(command.command, command.args, {
+      spawnAgent(command, {
         cwd,
         stdio: ['pipe', 'pipe', 'ignore'],
         env: command.env ?? process.env,
-        shell: process.platform === 'win32',
         windowsHide: true,
       });
     let timer: NodeJS.Timeout | undefined;
@@ -1245,11 +1256,10 @@ export const createAgentManager = ({
 
     const child =
       command.spawn?.(access.cwd) ??
-      spawn(command.command, command.args, {
+      spawnAgent(command, {
         cwd: access.cwd,
         stdio: ['pipe', 'pipe', 'pipe'],
         env: command.env ?? process.env,
-        shell: process.platform === 'win32',
         windowsHide: true,
       });
     let stderrTail = '';

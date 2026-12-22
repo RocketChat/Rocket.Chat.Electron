@@ -10,6 +10,7 @@ import { app } from 'electron';
 import type { AgentSetupProblem } from '../common';
 import type { AgentCommand } from './manager';
 import { forkWithStdin } from './utilityChild';
+import { windowsProgram } from './windowsLaunch';
 
 const unpacked = (file: string) =>
   file.replace(
@@ -65,7 +66,7 @@ const stopTree = (child: ChildProcess) => {
   if (process.platform === 'win32') {
     // Windows has no process groups; taskkill /T follows the parent links instead.
     execFile(
-      'taskkill',
+      windowsProgram('taskkill.exe'),
       ['/pid', String(child.pid), '/T', '/F'],
       { windowsHide: true },
       () => undefined
@@ -332,7 +333,10 @@ export const installClaudeCode = () =>
   new Promise<{ ok: boolean; output: string }>((resolve) => {
     const [file, args] =
       process.platform === 'win32'
-        ? ['powershell.exe', ['-NoProfile', '-Command', INSTALL_COMMAND]]
+        ? [
+            windowsProgram('WindowsPowerShell\\v1.0\\powershell.exe'),
+            ['-NoProfile', '-Command', INSTALL_COMMAND],
+          ]
         : [loginShellCandidates()[0] ?? '/bin/sh', ['-lc', INSTALL_COMMAND]];
     const child = spawn(file, args, {
       detached: process.platform !== 'win32',
@@ -365,6 +369,15 @@ export const installClaudeCode = () =>
     child.once('close', (code) => done(code === 0));
   });
 
+// The path goes in a variable that cmd.exe fills in after it reads the line (/v:on), so no
+// character of the path can act as a command.
+const CLAUDE_LOGIN_ARGS = [
+  '/d',
+  '/s',
+  '/c',
+  '"start "" %SystemRoot%\\System32\\cmd.exe /d /v:on /s /k ""!ROCKETCHAT_CLAUDE!" auth login""',
+];
+
 // The login asks questions and opens the browser, so it runs in a real terminal window.
 export const openClaudeLogin = async () => {
   const tools = await findTools(await readLoginShellPath());
@@ -384,14 +397,12 @@ export const openClaudeLogin = async () => {
     return;
   }
   if (process.platform === 'win32') {
-    spawn(
-      'cmd.exe',
-      ['/c', 'start', '""', 'cmd', '/k', tools.claude, 'auth', 'login'],
-      {
-        detached: true,
-        stdio: 'ignore',
-      }
-    ).unref();
+    spawn(windowsProgram('cmd.exe'), CLAUDE_LOGIN_ARGS, {
+      detached: true,
+      stdio: 'ignore',
+      env: { ...process.env, ROCKETCHAT_CLAUDE: tools.claude },
+      windowsVerbatimArguments: true,
+    }).unref();
     return;
   }
   throw new Error('Run claude auth login in a terminal, then try again.');

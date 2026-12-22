@@ -6,6 +6,7 @@ import readline from 'node:readline';
 
 import type { AgentProvider, AgentUsageWindow } from '../common';
 import { stopProcess } from './manager';
+import { launchOf } from './windowsLaunch';
 
 const USAGE_TIMEOUT_MS = 20_000;
 const REGISTRY_TIMEOUT_MS = 4_000;
@@ -48,10 +49,11 @@ const askProcess = (
   ) => unknown | undefined
 ) =>
   new Promise<unknown>((resolve, reject) => {
-    const child = spawn(command, args, {
+    const { file, args: fileArgs, ...options } = launchOf(command, args);
+    const child = spawn(file, fileArgs, {
+      ...options,
       env,
       stdio: ['pipe', 'pipe', 'ignore'],
-      shell: process.platform === 'win32',
       windowsHide: true,
     });
     const send = (message: unknown) =>

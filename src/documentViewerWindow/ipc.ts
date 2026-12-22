@@ -1,5 +1,6 @@
 import path from 'path';
 
+import type { Rectangle, WebContents } from 'electron';
 import { app, BrowserWindow, screen, nativeTheme, shell } from 'electron';
 import i18next from 'i18next';
 
@@ -29,7 +30,6 @@ import {
   WINDOW_MIN_WIDTH,
   WINDOW_SIZE_MULTIPLIER,
 } from './constants';
-import type { SaveDocumentRequest } from './saveDocument';
 import { saveDocument } from './saveDocument';
 
 const isMac = process.platform === 'darwin';
@@ -37,6 +37,7 @@ const isMac = process.platform === 'darwin';
 const LINK_PROTOCOLS = ['http:', 'https:', 'mailto:'];
 
 let documentViewerWindow: BrowserWindow | null = null;
+let canWindowEmbed = false;
 let isAppQuitting = false;
 let currentDocumentRequest: DocumentRequest | null = null;
 
@@ -61,6 +62,26 @@ const toQuery = ({ server, documentUrl, documentFormat }: DocumentRequest) => ({
   partition: `persist:${server}`,
   server,
 });
+
+/**
+ * Whether the page may read this document. The page renders content from other
+ * users, so it does not get to choose what the main process fetches for it.
+ */
+export const isOpenDocument = (url: string, server: string): boolean =>
+  currentDocumentRequest?.documentUrl === url &&
+  currentDocumentRequest.server === server;
+
+export const isDocumentViewerGuest = (webContents: WebContents): boolean =>
+  !!documentViewerWindow &&
+  !documentViewerWindow.isDestroyed() &&
+  webContents.hostWebContents?.id === documentViewerWindow.webContents.id;
+
+/**
+ * Only PDFs need an embedded view. A markdown page gets none, because a script
+ * in it could use one to read local files or the workspace's session.
+ */
+const needsEmbeddedView = ({ documentFormat }: DocumentRequest): boolean =>
+  documentFormat !== 'markdown';
 
 /** Set while a window is being built; see `openDocumentViewerWindow`. */
 let pendingCreation: Promise<void> | null = null;
@@ -128,18 +149,20 @@ const getDefaultBounds = async (): Promise<{
 
 const buildDocumentViewerWindow = async (
   request: DocumentRequest,
-  focusOnShow: boolean
+  focusOnShow: boolean,
+  replacedBounds?: Rectangle
 ): Promise<void> => {
   const { width, height, x, y } = await getDefaultBounds();
 
   // Where the reader last left this window, falling back to centred on the
   // display nearest the main window.
-  const savedBounds = getSavedWindowBounds('documentViewer');
+  const savedBounds = replacedBounds ?? getSavedWindowBounds('documentViewer');
 
   // Native appearance and the renderer must agree on the first paint.
   const isTransparencyEnabled = isMac && select(selectIsTransparencyEnabled);
 
-  documentViewerWindow = new BrowserWindow({
+  canWindowEmbed = needsEmbeddedView(request);
+  const openedWindow = new BrowserWindow({
     ...(savedBounds ?? { width, height, x, y }),
     minWidth: WINDOW_MIN_WIDTH,
     minHeight: WINDOW_MIN_HEIGHT,
@@ -163,11 +186,12 @@ const buildDocumentViewerWindow = async (
       contextIsolation: true,
       sandbox: true,
       preload: path.join(app.getAppPath(), 'app/preload/document-viewer.js'),
-      // The document itself renders in a <webview> on the server's session.
-      webviewTag: true,
+      // A PDF renders in a <webview> on the server's session.
+      webviewTag: canWindowEmbed,
     },
     show: false,
   });
+  documentViewerWindow = openedWindow;
 
   // Listeners come before the load: ready-to-show can fire while loadFile is
   // still pending, and a listener attached after the await would miss it.
@@ -183,7 +207,7 @@ const buildDocumentViewerWindow = async (
   });
 
   documentViewerWindow.on('closed', () => {
-    documentViewerWindow = null;
+    if (documentViewerWindow === openedWindow) documentViewerWindow = null;
   });
 
   lockWindowNavigation(documentViewerWindow);
@@ -234,19 +258,30 @@ export const openDocumentViewerWindow = async (
   // assigned, so two documents opened in quick succession would each build a
   // window and the second would orphan the first — visible, untracked, and
   // impossible to close from its own channel.
-  if (pendingCreation) await pendingCreation;
+  // A loop, because another waiting request can start a build of its own.
+  while (pendingCreation) await pendingCreation;
+
+  let replacedBounds: Rectangle | undefined;
 
   if (documentViewerWindow && !documentViewerWindow.isDestroyed()) {
-    sendWhenReady(documentViewerWindow, request);
-    if (focusOnShow) focusSecondaryWindow(documentViewerWindow);
-    return;
+    if (canWindowEmbed === needsEmbeddedView(request)) {
+      sendWhenReady(documentViewerWindow, request);
+      if (focusOnShow) focusSecondaryWindow(documentViewerWindow);
+      return;
+    }
+
+    // Whether a page can embed a view is fixed when its window is created.
+    replacedBounds = documentViewerWindow.getNormalBounds();
+    documentViewerWindow.destroy();
   }
 
-  pendingCreation = buildDocumentViewerWindow(request, focusOnShow).finally(
-    () => {
-      pendingCreation = null;
-    }
-  );
+  pendingCreation = buildDocumentViewerWindow(
+    request,
+    focusOnShow,
+    replacedBounds
+  ).finally(() => {
+    pendingCreation = null;
+  });
   await pendingCreation;
 };
 
@@ -278,16 +313,17 @@ export const startDocumentViewerWindowHandler = (): void => {
     await shell.openExternal(url);
   });
 
-  handle(
-    'document-viewer-window/save-document',
-    async (_webContents, request) => {
-      if (!documentViewerWindow || documentViewerWindow.isDestroyed()) {
-        return { success: false, error: 'The document viewer is not open' };
-      }
-
-      return saveDocument(documentViewerWindow, request as SaveDocumentRequest);
+  handle('document-viewer-window/save-document', async () => {
+    if (
+      !documentViewerWindow ||
+      documentViewerWindow.isDestroyed() ||
+      !currentDocumentRequest
+    ) {
+      return { success: false, error: 'The document viewer is not open' };
     }
-  );
+
+    return saveDocument(documentViewerWindow, toQuery(currentDocumentRequest));
+  });
 
   watchSecondaryWindowTransparency({
     getWindow: () => documentViewerWindow,

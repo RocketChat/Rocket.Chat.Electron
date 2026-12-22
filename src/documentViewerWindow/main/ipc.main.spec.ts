@@ -153,6 +153,11 @@ class FakeBrowserWindow {
 
   isDestroyed = jest.fn(() => false);
 
+  destroy = jest.fn(() => {
+    this.isDestroyed.mockReturnValue(true);
+    (this.listeners.closed ?? []).forEach((fn) => fn());
+  });
+
   getNormalBounds = jest.fn(() => ({ x: 0, y: 0, width: 1200, height: 800 }));
 
   constructor() {
@@ -416,6 +421,52 @@ describe('documentViewerWindow/ipc — isolation', () => {
       sandbox: true,
       webSecurity: true,
     });
+  });
+
+  it('lets only a PDF window embed a view, and replaces the window when that changes', async () => {
+    const { BrowserWindow } = await import('electron');
+    const { openDocumentViewerWindow } = await import('../ipc');
+    const canEmbed = () =>
+      (BrowserWindow as unknown as jest.Mock).mock.calls.map(
+        ([options]) => options.webPreferences.webviewTag
+      );
+    const markdown = { ...baseRequest, documentFormat: 'markdown' };
+
+    await openDocumentViewerWindow(markdown);
+    await openDocumentViewerWindow(markdown);
+    expect(canEmbed()).toEqual([false]);
+
+    await openDocumentViewerWindow(baseRequest);
+    expect(canEmbed()).toEqual([false, true]);
+    expect(createdWindows[0].isDestroyed()).toBe(true);
+
+    await openDocumentViewerWindow(markdown);
+    expect(canEmbed()).toEqual([false, true, false]);
+    expect(createdWindows[1].isDestroyed()).toBe(true);
+  });
+
+  it('keeps one window when the kind of document changes during a build', async () => {
+    const { openDocumentViewerWindow } = await import('../ipc');
+    const markdown = { ...baseRequest, documentFormat: 'markdown' };
+
+    await Promise.all([
+      openDocumentViewerWindow(baseRequest),
+      openDocumentViewerWindow(markdown),
+      openDocumentViewerWindow(baseRequest),
+    ]);
+
+    expect(createdWindows.filter((win) => !win.isDestroyed())).toHaveLength(1);
+  });
+
+  it('knows which document is open', async () => {
+    const { isOpenDocument, openDocumentViewerWindow } = await import('../ipc');
+    const { server, documentUrl } = baseRequest;
+
+    expect(isOpenDocument(documentUrl, server)).toBe(false);
+    await openDocumentViewerWindow(baseRequest);
+    expect(isOpenDocument(documentUrl, server)).toBe(true);
+    expect(isOpenDocument('https://server.example/other', server)).toBe(false);
+    expect(isOpenDocument(documentUrl, 'https://other.example')).toBe(false);
   });
 
   it('opens only web and mail links', async () => {

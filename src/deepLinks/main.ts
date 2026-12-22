@@ -219,7 +219,9 @@ const canSignIn = (url: URL, serverUrl: string): boolean => {
 
   return (
     !/^(direct|group|channel|livechat|invite|conference)\//.test(page) ||
-    [...url.searchParams.keys()].some((key) => /token|credential|^login/i.test(key))
+    [...url.searchParams.keys()].some((key) =>
+      /token|credential|^login/i.test(key)
+    )
   );
 };
 

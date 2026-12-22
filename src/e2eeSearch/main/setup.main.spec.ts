@@ -518,7 +518,11 @@ describe('setupE2EESearch', () => {
     listener(SETTINGS_CLEAR_E2EE_SEARCH_INDEX_CLICKED)({
       type: SETTINGS_CLEAR_E2EE_SEARCH_INDEX_CLICKED,
     });
-    await flush();
+    // The clear works on real files, which can take more than one turn.
+    while (mockSettingsBridge.resendSettings.mock.calls.length === 0) {
+      // eslint-disable-next-line no-await-in-loop
+      await flush();
+    }
 
     expect(mockSettingsBridge.resendSettings).toHaveBeenCalledTimes(1);
   });

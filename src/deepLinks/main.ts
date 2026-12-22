@@ -127,21 +127,28 @@ const parseServerUrl = (url: string): URL | undefined => {
 };
 
 /**
- * Finds the address to use for a link to an added workspace. A link can name a
- * rocket.chat workspace by its subdomain alone.
+ * Finds the address to use for a link to an added workspace, always with the
+ * scheme of the saved one. A link can name a rocket.chat workspace by its
+ * subdomain alone.
  */
-const findAddedServerAddress = (url: string): string | undefined => {
-  const addedHosts = select(({ servers }) => servers).map(
-    (server) => parseServerUrl(server.url)?.host
+const findAddedServerAddress = (link: string): string | undefined => {
+  const addedUrls = select(({ servers }) => servers).map((server) =>
+    parseServerUrl(server.url)
   );
-  const addresses = /^[\w-]+$/.test(url)
-    ? [url, urls.rocketchat.subdomain(url)]
-    : [url];
+  const addresses = /^[\w-]+$/.test(link)
+    ? [link, urls.rocketchat.subdomain(link)]
+    : [link];
 
-  return addresses.find((address) => {
-    const host = parseServerUrl(address)?.host;
-    return host !== undefined && addedHosts.includes(host);
-  });
+  for (const address of addresses) {
+    const url = parseServerUrl(address);
+    const added = url && addedUrls.find((saved) => saved?.host === url.host);
+    if (added) {
+      url.protocol = added.protocol;
+      return url.href;
+    }
+  }
+
+  return undefined;
 };
 
 const confirmServerAddition = async (serverUrl: string): Promise<boolean> => {

@@ -823,7 +823,7 @@ describe('deepLinks/main.ts', () => {
       process.argv = savedArgv;
 
       expect(resolveServerUrlMock).toHaveBeenCalledWith(
-        'https://chat.example.com'
+        'https://chat.example.com/'
       );
       expect(mockWebContents.loadURL).toHaveBeenCalledWith(
         'https://chat.example.com/home?resumeToken=abc&userId=123'
@@ -873,7 +873,7 @@ describe('deepLinks/main.ts', () => {
       );
 
       expect(resolveServerUrlMock).toHaveBeenCalledWith(
-        'https://chat.example.com'
+        'https://chat.example.com/'
       );
       // The web client's own /saml/:token route redeems the token on this view's connection.
       expect(mockWebContents.loadURL).toHaveBeenCalledWith(
@@ -1017,7 +1017,7 @@ describe('deepLinks/main.ts', () => {
       process.argv = savedArgv;
 
       expect(resolveServerUrlMock).toHaveBeenCalledWith(
-        'https://chat.example.com'
+        'https://chat.example.com/'
       );
       expect(mockWebContents.loadURL).toHaveBeenCalledWith(
         'https://chat.example.com/channel/general?resumeToken=abc&userId=123'
@@ -1258,7 +1258,7 @@ describe('deepLinks/main.ts', () => {
         await openRoomLink('acme');
 
         expect(resolveServerUrlMock).toHaveBeenCalledWith(
-          'https://acme.rocket.chat'
+          'https://acme.rocket.chat/'
         );
         expect(warnAboutServerAdditionDisabled).not.toHaveBeenCalled();
         expect(mockWebContents.loadURL).toHaveBeenCalled();
@@ -1272,6 +1272,19 @@ describe('deepLinks/main.ts', () => {
 
         expect(askForServerAdditionMock).not.toHaveBeenCalled();
         expect(mockWebContents.loadURL).toHaveBeenCalled();
+      });
+
+      it.each([
+        ['acme', 'http://acme.rocket.chat/'],
+        ['https://chat.example.com:3000', 'http://chat.example.com:3000/'],
+      ])('contacts %s only at its saved address', async (host, savedUrl) => {
+        setServers(savedUrl);
+        resolveTo(savedUrl);
+
+        await openRoomLink(host);
+
+        expect(resolveServerUrlMock.mock.calls).toEqual([[savedUrl]]);
+        expect(askForServerAdditionMock).not.toHaveBeenCalled();
       });
 
       it('shows the invalid address message for a host that is not a URL', async () => {
@@ -1434,7 +1447,7 @@ describe('deepLinks/main.ts', () => {
       process.argv = savedArgv;
 
       expect(resolveServerUrlMock).toHaveBeenCalledWith(
-        'https://chat.example.com'
+        'https://chat.example.com/'
       );
       expect(mockWebContents.loadURL).toHaveBeenCalledWith(
         'https://chat.example.com/invite/example'
@@ -1487,7 +1500,7 @@ describe('deepLinks/main.ts', () => {
       await runConferenceDeepLink('conference/room-1?scheduled=true');
 
       expect(resolveServerUrlMock).toHaveBeenCalledWith(
-        'https://chat.example.com'
+        'https://chat.example.com/'
       );
       expect(mockWebContents.loadURL).not.toHaveBeenCalled();
       expect(requestConferenceWindowMock).toHaveBeenCalledWith(
@@ -1636,7 +1649,7 @@ describe('deepLinks/main.ts', () => {
         );
 
         expect(resolveServerUrlMock).toHaveBeenCalledWith(
-          'https://chat.example.com'
+          'https://chat.example.com/'
         );
         expect(mockWebContents.loadURL).toHaveBeenCalledWith(
           'https://chat.example.com/home?resumeToken=abc&userId=123'
@@ -1651,7 +1664,7 @@ describe('deepLinks/main.ts', () => {
         );
 
         expect(resolveServerUrlMock).toHaveBeenCalledWith(
-          'https://chat.example.com'
+          'https://chat.example.com/'
         );
         expect(mockWebContents.loadURL).toHaveBeenCalledWith(
           'https://chat.example.com/channel/general?resumeToken=abc&userId=123'

@@ -2,7 +2,7 @@ import { act } from '@testing-library/react';
 
 import { invoke } from '../../ipc/renderer';
 import { rootReducer } from '../../store/rootReducer';
-import { renderWithStore, screen } from '../../ui/test-utils';
+import { renderWithStore, screen, within } from '../../ui/test-utils';
 import { UNDO_DELETE_MS } from './AgentMemories';
 import { AgentSection } from './AgentSection';
 
@@ -60,6 +60,71 @@ describe('AgentSection cut answers', () => {
     await settle();
 
     expect(screen.queryByRole('checkbox', { name })).toBeNull();
+  });
+});
+
+describe('AgentSection layout', () => {
+  it('names the workspace switches once, under the headings of the access menu', async () => {
+    renderWithStore(<AgentSection />);
+    await settle();
+
+    const messages = screen.getByRole('group', {
+      name: 'agent.runtimeMode.messages.title',
+    });
+    expect(
+      within(messages).getByRole('checkbox', {
+        name: 'settings.options.agentDraftTool.title',
+      })
+    ).toBeInTheDocument();
+    const actions = screen.getByRole('group', {
+      name: 'agent.runtimeMode.actions.title',
+    });
+    expect(
+      within(actions)
+        .getAllByRole<HTMLInputElement>('checkbox')
+        .map((box) => box.labels?.[0]?.textContent)
+    ).toEqual(
+      ['personal', 'membership', 'rooms', 'other'].map(
+        (group) => `agent.runtimeMode.actions.${group}.label`
+      )
+    );
+  });
+
+  it('nests Only when it needs me under Choose agent notifications', async () => {
+    renderWithStore(<AgentSection />);
+    await settle();
+
+    expect(
+      within(
+        screen.getByRole('group', {
+          name: 'settings.options.agentNotificationChoice.title',
+        })
+      ).getByRole('checkbox', {
+        name: 'settings.options.agentNotifyOnlyWhenNeeded.title',
+      })
+    ).toBeInTheDocument();
+  });
+
+  it('puts each experimental switch in a titled part of the group', async () => {
+    renderWithStore(<AgentSection />);
+    await settle();
+
+    const parts = [
+      'experimentalPrompts',
+      'experimentalConversation',
+      'experimentalList',
+      'experimentalBackground',
+      'experimentalTools',
+    ].map((part) =>
+      screen.getByRole('group', {
+        name: `settings.options.agentGroups.${part}`,
+      })
+    );
+    expect(
+      within(parts[4]).getByRole('checkbox', {
+        name: 'settings.options.agentMcpServers.title',
+      })
+    ).toBeInTheDocument();
   });
 });
 

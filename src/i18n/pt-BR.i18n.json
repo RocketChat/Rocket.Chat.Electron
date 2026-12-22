@@ -426,22 +426,24 @@
         "agentsDescription": "Os agentes que o painel pode usar. Cada agente roda neste computador com o próprio login.",
         "access": "Acesso aos workspaces",
         "accessDescription": "Os workspaces que o agente pode ler como o seu usuário. Depois de revogar o acesso, você pode conectar de novo pelo painel.",
-        "experimental": "Recursos experimentais"
+        "experimental": "Recursos experimentais",
+        "experimentalPrompts": "Prompts e mensagens",
+        "experimentalConversation": "Em uma conversa",
+        "experimentalList": "Lista de conversas",
+        "experimentalBackground": "Execuções em segundo plano e notificações",
+        "experimentalTools": "Habilidades e ferramentas"
       },
       "agentTodos": {
         "title": "Lista de tarefas",
         "description": "Mostra a aba Tarefas no painel do agente. Quando está desligada, os itens ficam guardados, mas você não recebe lembretes e os agentes não podem lê-los."
       },
       "agentDraftTool": {
-        "title": "Deixar o agente salvar rascunhos",
+        "title": "Salvar rascunhos",
         "description": "O agente pode colocar sozinho uma mensagem no campo de mensagem de uma sala ou thread. Ele nunca substitui um rascunho seu. Desligado, ele só propõe mensagens. Experimental."
       },
       "agentSendTool": {
-        "title": "Deixar o agente enviar mensagens",
+        "title": "Enviar mensagens",
         "description": "O agente pode enviar mensagens sozinho em seu nome. Ele também lê mensagens de outras pessoas, e uma delas pode fazê-lo postar. No modo Supervisionado, ele pergunta antes de cada envio. Experimental."
-      },
-      "agentActionGroup": {
-        "title": "Deixar o agente agir sem perguntar: {{group}}"
       },
       "agentDefaultProvider": {
         "title": "Agente padrão",

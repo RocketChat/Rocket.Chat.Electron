@@ -34,6 +34,8 @@ import { defaultStarterPrompts } from '../../ui/components/AgentView/starterProm
 import { SettingField } from '../../ui/components/SettingsView/features/SettingField';
 import { SettingGroupDivider } from '../../ui/components/SettingsView/features/SettingGroupDivider';
 import { SettingGroupTitle } from '../../ui/components/SettingsView/features/SettingGroupTitle';
+import { SettingSubGroup } from '../../ui/components/SettingsView/features/SettingSubGroup';
+import { SettingSubsection } from '../../ui/components/SettingsView/features/SettingSubsection';
 import { ToggleField } from '../../ui/components/SettingsView/features/ToggleField';
 import { AgentCodeFolders } from './AgentCodeFolders';
 import { AgentDailyBriefField } from './AgentDailyBriefField';
@@ -243,55 +245,67 @@ export const AgentSection = () => {
             `agent.runtimeMode.${settings.defaultRuntimeMode}.description`
           )}
         >
-          <Select
-            id={modeId}
-            aria-label={t('settings.options.agentDefaultRuntimeMode.title')}
-            options={modeOptions}
-            value={settings.defaultRuntimeMode}
-            onChange={(value) =>
-              change({ defaultRuntimeMode: value as AgentRuntimeMode })
-            }
-          />
-        </SettingField>
-        <ToggleField
-          id={draftToolId}
-          label={t('settings.options.agentDraftTool.title')}
-          description={t('settings.options.agentDraftTool.description')}
-          checked={settings.draftToolEnabled}
-          onChange={(event) =>
-            change({ draftToolEnabled: event.currentTarget.checked })
-          }
-        />
-        <ToggleField
-          id={sendToolId}
-          label={t('settings.options.agentSendTool.title')}
-          description={t('settings.options.agentSendTool.description')}
-          checked={settings.sendToolEnabled}
-          onChange={(event) =>
-            change({ sendToolEnabled: event.currentTarget.checked })
-          }
-        />
-        {AGENT_ACTION_GROUPS.map((group) => {
-          const groups = settings.actionGroupsEnabled ?? [];
-          return (
-            <ToggleField
-              key={group}
-              id={`${actionGroupsId}-${group}`}
-              label={t('settings.options.agentActionGroup.title', {
-                group: t(`agent.runtimeMode.actions.${group}.label`),
-              })}
-              description={t(`agent.runtimeMode.actions.${group}.description`)}
-              checked={groups.includes(group)}
-              onChange={(event) =>
-                change({
-                  actionGroupsEnabled: event.currentTarget.checked
-                    ? [...groups.filter((item) => item !== group), group]
-                    : groups.filter((item) => item !== group),
-                })
+          {/* The workspace switches sit under the access, in the groups of the composer's access menu. */}
+          <Box display='flex' flexDirection='column' width='full'>
+            <Select
+              id={modeId}
+              aria-label={t('settings.options.agentDefaultRuntimeMode.title')}
+              options={modeOptions}
+              value={settings.defaultRuntimeMode}
+              onChange={(value) =>
+                change({ defaultRuntimeMode: value as AgentRuntimeMode })
               }
             />
-          );
-        })}
+            <SettingSubGroup label={t('agent.runtimeMode.workspace.title')}>
+              <SettingSubsection title={t('agent.runtimeMode.messages.title')}>
+                <ToggleField
+                  id={draftToolId}
+                  label={t('settings.options.agentDraftTool.title')}
+                  description={t('settings.options.agentDraftTool.description')}
+                  checked={settings.draftToolEnabled}
+                  onChange={(event) =>
+                    change({ draftToolEnabled: event.currentTarget.checked })
+                  }
+                />
+                <ToggleField
+                  id={sendToolId}
+                  label={t('settings.options.agentSendTool.title')}
+                  description={t('settings.options.agentSendTool.description')}
+                  checked={settings.sendToolEnabled}
+                  onChange={(event) =>
+                    change({ sendToolEnabled: event.currentTarget.checked })
+                  }
+                />
+              </SettingSubsection>
+              <SettingSubsection title={t('agent.runtimeMode.actions.title')}>
+                {AGENT_ACTION_GROUPS.map((group) => {
+                  const groups = settings.actionGroupsEnabled ?? [];
+                  return (
+                    <ToggleField
+                      key={group}
+                      id={`${actionGroupsId}-${group}`}
+                      label={t(`agent.runtimeMode.actions.${group}.label`)}
+                      description={t(
+                        `agent.runtimeMode.actions.${group}.description`
+                      )}
+                      checked={groups.includes(group)}
+                      onChange={(event) =>
+                        change({
+                          actionGroupsEnabled: event.currentTarget.checked
+                            ? [
+                                ...groups.filter((item) => item !== group),
+                                group,
+                              ]
+                            : groups.filter((item) => item !== group),
+                        })
+                      }
+                    />
+                  );
+                })}
+              </SettingSubsection>
+            </SettingSubGroup>
+          </Box>
+        </SettingField>
         <SettingField
           htmlFor={aboutUserId}
           label={t('settings.options.agentAboutUser.title')}
@@ -467,281 +481,318 @@ export const AgentSection = () => {
       <SettingGroupTitle>
         {t('settings.options.agentGroups.experimental')}
       </SettingGroupTitle>
-      <FieldGroup>
-        <ToggleField
-          id={queueWhileWorkingId}
-          label={t('settings.options.agentQueueWhileWorking.title')}
-          description={t('settings.options.agentQueueWhileWorking.description')}
-          checked={settings.queueWhileWorking ?? true}
-          onChange={(event) =>
-            change({ queueWhileWorking: event.currentTarget.checked })
-          }
-        />
-        <ToggleField
-          id={undoSendId}
-          label={t('settings.options.agentUndoSend.title')}
-          description={t('settings.options.agentUndoSend.description')}
-          checked={settings.undoSend ?? true}
-          onChange={(event) =>
-            change({ undoSend: event.currentTarget.checked })
-          }
-        />
-        <ToggleField
-          id={sendLaterId}
-          label={t('settings.options.agentSendLater.title')}
-          description={t('settings.options.agentSendLater.description')}
-          checked={settings.sendLater ?? true}
-          onChange={(event) =>
-            change({ sendLater: event.currentTarget.checked })
-          }
-        />
-        <ToggleField
-          id={notificationChoiceId}
-          label={t('settings.options.agentNotificationChoice.title')}
-          description={t(
-            'settings.options.agentNotificationChoice.description'
-          )}
-          checked={settings.notificationChoice ?? true}
-          onChange={(event) =>
-            change({ notificationChoice: event.currentTarget.checked })
-          }
-        />
-        {(settings.notificationChoice ?? true) && (
+      <Box display='flex' flexDirection='column' gap={40}>
+        <SettingSubsection
+          title={t('settings.options.agentGroups.experimentalPrompts')}
+        >
           <ToggleField
-            id={notifyOnlyWhenNeededId}
-            label={t('settings.options.agentNotifyOnlyWhenNeeded.title')}
+            id={queueWhileWorkingId}
+            label={t('settings.options.agentQueueWhileWorking.title')}
             description={t(
-              'settings.options.agentNotifyOnlyWhenNeeded.description'
+              'settings.options.agentQueueWhileWorking.description'
             )}
-            checked={settings.notifyOnlyWhenNeeded ?? false}
+            checked={settings.queueWhileWorking ?? true}
             onChange={(event) =>
-              change({ notifyOnlyWhenNeeded: event.currentTarget.checked })
+              change({ queueWhileWorking: event.currentTarget.checked })
             }
           />
-        )}
-        <ToggleField
-          id={followUpsId}
-          label={t('settings.options.agentFollowUps.title')}
-          description={t('settings.options.agentFollowUps.description')}
-          checked={settings.followUps ?? true}
-          onChange={(event) =>
-            change({ followUps: event.currentTarget.checked })
-          }
-        />
-        <ToggleField
-          id={pastConversationsId}
-          label={t('settings.options.agentPastConversations.title')}
-          description={t('settings.options.agentPastConversations.description')}
-          checked={settings.pastConversations ?? false}
-          onChange={(event) =>
-            change({ pastConversations: event.currentTarget.checked })
-          }
-        />
-        <ToggleField
-          id={askQuestionsId}
-          label={t('settings.options.agentAskQuestions.title')}
-          description={t('settings.options.agentAskQuestions.description')}
-          checked={settings.askQuestions ?? true}
-          onChange={(event) =>
-            change({ askQuestions: event.currentTarget.checked })
-          }
-        />
-        <ToggleField
-          id={resumeTurnsId}
-          label={t('settings.options.agentResumeTurns.title')}
-          description={t('settings.options.agentResumeTurns.description')}
-          checked={settings.resumeTurns ?? true}
-          onChange={(event) =>
-            change({ resumeTurns: event.currentTarget.checked })
-          }
+          <ToggleField
+            id={askQuestionsId}
+            label={t('settings.options.agentAskQuestions.title')}
+            description={t('settings.options.agentAskQuestions.description')}
+            checked={settings.askQuestions ?? true}
+            onChange={(event) =>
+              change({ askQuestions: event.currentTarget.checked })
+            }
+          />
+          <ToggleField
+            id={undoSendId}
+            label={t('settings.options.agentUndoSend.title')}
+            description={t('settings.options.agentUndoSend.description')}
+            checked={settings.undoSend ?? true}
+            onChange={(event) =>
+              change({ undoSend: event.currentTarget.checked })
+            }
+          />
+          <ToggleField
+            id={sendLaterId}
+            label={t('settings.options.agentSendLater.title')}
+            description={t('settings.options.agentSendLater.description')}
+            checked={settings.sendLater ?? true}
+            onChange={(event) =>
+              change({ sendLater: event.currentTarget.checked })
+            }
+          />
+        </SettingSubsection>
+        <SettingSubsection
+          title={t('settings.options.agentGroups.experimentalConversation')}
         >
-          {(settings.resumeTurns ?? true) && (
-            <Box marginBlockStart={12} paddingInlineStart={16}>
-              <ToggleField
-                id={resumeOnStartId}
-                label={t('settings.options.agentResumeOnStart.title')}
-                description={t(
-                  'settings.options.agentResumeOnStart.description'
-                )}
-                checked={settings.resumeOnStart ?? false}
-                onChange={(event) =>
-                  change({ resumeOnStart: event.currentTarget.checked })
-                }
+          <ToggleField
+            id={planListId}
+            label={t('settings.options.agentPlanList.title')}
+            description={t('settings.options.agentPlanList.description')}
+            checked={settings.planList ?? true}
+            onChange={(event) =>
+              change({ planList: event.currentTarget.checked })
+            }
+          />
+          <ToggleField
+            id={contextMeterId}
+            label={t('settings.options.agentContextMeter.title')}
+            description={t('settings.options.agentContextMeter.description')}
+            checked={settings.contextMeter ?? true}
+            onChange={(event) =>
+              change({ contextMeter: event.currentTarget.checked })
+            }
+          />
+          <ToggleField
+            id={conversationInstructionsId}
+            label={t('settings.options.agentConversationInstructions.title')}
+            description={t(
+              'settings.options.agentConversationInstructions.description'
+            )}
+            checked={settings.conversationInstructions ?? true}
+            onChange={(event) =>
+              change({ conversationInstructions: event.currentTarget.checked })
+            }
+          />
+          <ToggleField
+            id={findInConversationId}
+            label={t('settings.options.agentFindInConversation.title')}
+            description={t(
+              'settings.options.agentFindInConversation.description'
+            )}
+            checked={settings.findInConversation ?? true}
+            onChange={(event) =>
+              change({ findInConversation: event.currentTarget.checked })
+            }
+          />
+          <ToggleField
+            id={resumeTurnsId}
+            label={t('settings.options.agentResumeTurns.title')}
+            description={t('settings.options.agentResumeTurns.description')}
+            checked={settings.resumeTurns ?? true}
+            onChange={(event) =>
+              change({ resumeTurns: event.currentTarget.checked })
+            }
+          >
+            {(settings.resumeTurns ?? true) && (
+              <SettingSubGroup
+                label={t('settings.options.agentResumeTurns.title')}
+              >
+                <ToggleField
+                  id={resumeOnStartId}
+                  label={t('settings.options.agentResumeOnStart.title')}
+                  description={t(
+                    'settings.options.agentResumeOnStart.description'
+                  )}
+                  checked={settings.resumeOnStart ?? false}
+                  onChange={(event) =>
+                    change({ resumeOnStart: event.currentTarget.checked })
+                  }
+                />
+              </SettingSubGroup>
+            )}
+          </ToggleField>
+        </SettingSubsection>
+        <SettingSubsection
+          title={t('settings.options.agentGroups.experimentalList')}
+        >
+          <ToggleField
+            id={archiveConversationsId}
+            label={t('settings.options.agentArchiveConversations.title')}
+            description={t(
+              'settings.options.agentArchiveConversations.description'
+            )}
+            checked={settings.archiveConversations ?? true}
+            onChange={(event) =>
+              change({ archiveConversations: event.currentTarget.checked })
+            }
+          />
+          <ToggleField
+            id={groupTaskRunsId}
+            label={t('settings.options.agentGroupTaskRuns.title')}
+            description={t('settings.options.agentGroupTaskRuns.description')}
+            checked={settings.groupTaskRuns ?? true}
+            onChange={(event) =>
+              change({ groupTaskRuns: event.currentTarget.checked })
+            }
+          />
+          <ToggleField
+            id={autoTitlesId}
+            label={t('settings.options.agentAutoTitles.title')}
+            description={t('settings.options.agentAutoTitles.description')}
+            checked={settings.autoTitles ?? true}
+            onChange={(event) =>
+              change({ autoTitles: event.currentTarget.checked })
+            }
+          />
+          <ToggleField
+            id={recentConversationKeysId}
+            label={t('settings.options.agentRecentConversationKeys.title')}
+            description={t(
+              'settings.options.agentRecentConversationKeys.description'
+            )}
+            checked={settings.recentConversationKeys ?? true}
+            onChange={(event) =>
+              change({ recentConversationKeys: event.currentTarget.checked })
+            }
+          />
+        </SettingSubsection>
+        <SettingSubsection
+          title={t('settings.options.agentGroups.experimentalBackground')}
+        >
+          <ToggleField
+            id={notificationChoiceId}
+            label={t('settings.options.agentNotificationChoice.title')}
+            description={t(
+              'settings.options.agentNotificationChoice.description'
+            )}
+            checked={settings.notificationChoice ?? true}
+            onChange={(event) =>
+              change({ notificationChoice: event.currentTarget.checked })
+            }
+          >
+            {(settings.notificationChoice ?? true) && (
+              <SettingSubGroup
+                label={t('settings.options.agentNotificationChoice.title')}
+              >
+                <ToggleField
+                  id={notifyOnlyWhenNeededId}
+                  label={t('settings.options.agentNotifyOnlyWhenNeeded.title')}
+                  description={t(
+                    'settings.options.agentNotifyOnlyWhenNeeded.description'
+                  )}
+                  checked={settings.notifyOnlyWhenNeeded ?? false}
+                  onChange={(event) =>
+                    change({
+                      notifyOnlyWhenNeeded: event.currentTarget.checked,
+                    })
+                  }
+                />
+              </SettingSubGroup>
+            )}
+          </ToggleField>
+          <ToggleField
+            id={scheduledTasksId}
+            label={t('settings.options.agentScheduledTasks.title')}
+            description={t('settings.options.agentScheduledTasks.description')}
+            checked={settings.scheduledTasks ?? true}
+            onChange={(event) =>
+              change({ scheduledTasks: event.currentTarget.checked })
+            }
+          >
+            {(settings.scheduledTasks ?? true) && (
+              <AgentScheduledTasks
+                tasks={settings.scheduledTaskList ?? []}
+                onChange={(scheduledTaskList) => change({ scheduledTaskList })}
               />
-            </Box>
-          )}
-        </ToggleField>
-        <ToggleField
-          id={scheduledTasksId}
-          label={t('settings.options.agentScheduledTasks.title')}
-          description={t('settings.options.agentScheduledTasks.description')}
-          checked={settings.scheduledTasks ?? true}
-          onChange={(event) =>
-            change({ scheduledTasks: event.currentTarget.checked })
-          }
+            )}
+          </ToggleField>
+          <ToggleField
+            id={watchesId}
+            label={t('settings.options.agentWatches.title')}
+            description={t('settings.options.agentWatches.description')}
+            checked={settings.watches ?? true}
+            onChange={(event) =>
+              change({ watches: event.currentTarget.checked })
+            }
+          >
+            {(settings.watches ?? true) && (
+              <AgentWatches
+                watches={settings.watchList ?? []}
+                onChange={(watchList) => change({ watchList })}
+              />
+            )}
+          </ToggleField>
+          <ToggleField
+            id={unattendedLimitsId}
+            label={t('settings.options.agentUnattendedLimits.title')}
+            description={t(
+              'settings.options.agentUnattendedLimits.description'
+            )}
+            checked={settings.unattendedLimits ?? true}
+            onChange={(event) =>
+              change({ unattendedLimits: event.currentTarget.checked })
+            }
+          >
+            {(settings.unattendedLimits ?? true) && (
+              <AgentUnattendedLimits
+                pauseUnattended={settings.pauseUnattended}
+                quietHours={settings.quietHours}
+                onChange={change}
+              />
+            )}
+          </ToggleField>
+          <ToggleField
+            id={keepAwakeId}
+            label={t('settings.options.agentKeepAwake.title')}
+            description={t('settings.options.agentKeepAwake.description')}
+            checked={settings.keepAwake ?? true}
+            onChange={(event) =>
+              change({ keepAwake: event.currentTarget.checked })
+            }
+          />
+        </SettingSubsection>
+        <SettingSubsection
+          title={t('settings.options.agentGroups.experimentalTools')}
         >
-          {(settings.scheduledTasks ?? true) && (
-            <AgentScheduledTasks
-              tasks={settings.scheduledTaskList ?? []}
-              onChange={(scheduledTaskList) => change({ scheduledTaskList })}
-            />
-          )}
-        </ToggleField>
-        <ToggleField
-          id={watchesId}
-          label={t('settings.options.agentWatches.title')}
-          description={t('settings.options.agentWatches.description')}
-          checked={settings.watches ?? true}
-          onChange={(event) => change({ watches: event.currentTarget.checked })}
-        >
-          {(settings.watches ?? true) && (
-            <AgentWatches
-              watches={settings.watchList ?? []}
-              onChange={(watchList) => change({ watchList })}
-            />
-          )}
-        </ToggleField>
-        <ToggleField
-          id={keepAwakeId}
-          label={t('settings.options.agentKeepAwake.title')}
-          description={t('settings.options.agentKeepAwake.description')}
-          checked={settings.keepAwake ?? true}
-          onChange={(event) =>
-            change({ keepAwake: event.currentTarget.checked })
-          }
-        />
-        <ToggleField
-          id={conversationInstructionsId}
-          label={t('settings.options.agentConversationInstructions.title')}
-          description={t(
-            'settings.options.agentConversationInstructions.description'
-          )}
-          checked={settings.conversationInstructions ?? true}
-          onChange={(event) =>
-            change({ conversationInstructions: event.currentTarget.checked })
-          }
-        />
-        <ToggleField
-          id={contextMeterId}
-          label={t('settings.options.agentContextMeter.title')}
-          description={t('settings.options.agentContextMeter.description')}
-          checked={settings.contextMeter ?? true}
-          onChange={(event) =>
-            change({ contextMeter: event.currentTarget.checked })
-          }
-        />
-        <ToggleField
-          id={planListId}
-          label={t('settings.options.agentPlanList.title')}
-          description={t('settings.options.agentPlanList.description')}
-          checked={settings.planList ?? true}
-          onChange={(event) =>
-            change({ planList: event.currentTarget.checked })
-          }
-        />
-        <ToggleField
-          id={unattendedLimitsId}
-          label={t('settings.options.agentUnattendedLimits.title')}
-          description={t('settings.options.agentUnattendedLimits.description')}
-          checked={settings.unattendedLimits ?? true}
-          onChange={(event) =>
-            change({ unattendedLimits: event.currentTarget.checked })
-          }
-        >
-          {(settings.unattendedLimits ?? true) && (
-            <AgentUnattendedLimits
-              pauseUnattended={settings.pauseUnattended}
-              quietHours={settings.quietHours}
-              onChange={change}
-            />
-          )}
-        </ToggleField>
-        <ToggleField
-          id={mcpServersId}
-          label={t('settings.options.agentMcpServers.title')}
-          description={t('settings.options.agentMcpServers.description')}
-          checked={settings.extraMcpServers ?? true}
-          onChange={(event) =>
-            change({ extraMcpServers: event.currentTarget.checked })
-          }
-        >
-          {(settings.extraMcpServers ?? true) && (
-            <AgentMcpServers
-              servers={settings.mcpServerList ?? []}
-              onChange={(mcpServerList) => change({ mcpServerList })}
-            />
-          )}
-        </ToggleField>
-        <ToggleField
-          id={suggestedTodosId}
-          label={t('settings.options.agentSuggestedTodos.title')}
-          description={t('settings.options.agentSuggestedTodos.description')}
-          checked={settings.suggestedTodos ?? true}
-          onChange={(event) =>
-            change({ suggestedTodos: event.currentTarget.checked })
-          }
-        />
-        <ToggleField
-          id={askAboutThreadId}
-          label={t('settings.options.agentAskAboutThread.title')}
-          description={t('settings.options.agentAskAboutThread.description')}
-          checked={settings.askAboutThread ?? true}
-          onChange={(event) =>
-            change({ askAboutThread: event.currentTarget.checked })
-          }
-        />
-        <ToggleField
-          id={findInConversationId}
-          label={t('settings.options.agentFindInConversation.title')}
-          description={t(
-            'settings.options.agentFindInConversation.description'
-          )}
-          checked={settings.findInConversation ?? true}
-          onChange={(event) =>
-            change({ findInConversation: event.currentTarget.checked })
-          }
-        />
-        <ToggleField
-          id={archiveConversationsId}
-          label={t('settings.options.agentArchiveConversations.title')}
-          description={t(
-            'settings.options.agentArchiveConversations.description'
-          )}
-          checked={settings.archiveConversations ?? true}
-          onChange={(event) =>
-            change({ archiveConversations: event.currentTarget.checked })
-          }
-        />
-        <ToggleField
-          id={groupTaskRunsId}
-          label={t('settings.options.agentGroupTaskRuns.title')}
-          description={t('settings.options.agentGroupTaskRuns.description')}
-          checked={settings.groupTaskRuns ?? true}
-          onChange={(event) =>
-            change({ groupTaskRuns: event.currentTarget.checked })
-          }
-        />
-        <ToggleField
-          id={autoTitlesId}
-          label={t('settings.options.agentAutoTitles.title')}
-          description={t('settings.options.agentAutoTitles.description')}
-          checked={settings.autoTitles ?? true}
-          onChange={(event) =>
-            change({ autoTitles: event.currentTarget.checked })
-          }
-        />
-        <ToggleField
-          id={recentConversationKeysId}
-          label={t('settings.options.agentRecentConversationKeys.title')}
-          description={t(
-            'settings.options.agentRecentConversationKeys.description'
-          )}
-          checked={settings.recentConversationKeys ?? true}
-          onChange={(event) =>
-            change({ recentConversationKeys: event.currentTarget.checked })
-          }
-        />
-      </FieldGroup>
+          <ToggleField
+            id={followUpsId}
+            label={t('settings.options.agentFollowUps.title')}
+            description={t('settings.options.agentFollowUps.description')}
+            checked={settings.followUps ?? true}
+            onChange={(event) =>
+              change({ followUps: event.currentTarget.checked })
+            }
+          />
+          <ToggleField
+            id={pastConversationsId}
+            label={t('settings.options.agentPastConversations.title')}
+            description={t(
+              'settings.options.agentPastConversations.description'
+            )}
+            checked={settings.pastConversations ?? false}
+            onChange={(event) =>
+              change({ pastConversations: event.currentTarget.checked })
+            }
+          />
+          <ToggleField
+            id={suggestedTodosId}
+            label={t('settings.options.agentSuggestedTodos.title')}
+            description={t('settings.options.agentSuggestedTodos.description')}
+            checked={settings.suggestedTodos ?? true}
+            onChange={(event) =>
+              change({ suggestedTodos: event.currentTarget.checked })
+            }
+          />
+          <ToggleField
+            id={askAboutThreadId}
+            label={t('settings.options.agentAskAboutThread.title')}
+            description={t('settings.options.agentAskAboutThread.description')}
+            checked={settings.askAboutThread ?? true}
+            onChange={(event) =>
+              change({ askAboutThread: event.currentTarget.checked })
+            }
+          />
+          <ToggleField
+            id={mcpServersId}
+            label={t('settings.options.agentMcpServers.title')}
+            description={t('settings.options.agentMcpServers.description')}
+            checked={settings.extraMcpServers ?? true}
+            onChange={(event) =>
+              change({ extraMcpServers: event.currentTarget.checked })
+            }
+          >
+            {(settings.extraMcpServers ?? true) && (
+              <AgentMcpServers
+                servers={settings.mcpServerList ?? []}
+                onChange={(mcpServerList) => change({ mcpServerList })}
+              />
+            )}
+          </ToggleField>
+        </SettingSubsection>
+      </Box>
     </Box>
   );
 };

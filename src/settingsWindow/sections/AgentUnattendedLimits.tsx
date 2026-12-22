@@ -3,6 +3,7 @@ import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { AgentQuietHours, AgentSettings } from '../../agent/common';
+import { SettingSubGroup } from '../../ui/components/SettingsView/features/SettingSubGroup';
 import { ToggleField } from '../../ui/components/SettingsView/features/ToggleField';
 import { clockTime } from '../../ui/utils/chatListTime';
 import { AgentTimeField } from './AgentTimeField';
@@ -32,15 +33,7 @@ export const AgentUnattendedLimits = ({
   const { start, end } = quietHours;
 
   return (
-    <Box
-      role='group'
-      aria-label={t('settings.options.agentUnattendedLimits.title')}
-      marginBlockStart={12}
-      paddingInlineStart={16}
-      borderInlineStartWidth='medium'
-      borderInlineStartStyle='solid'
-      borderInlineStartColor='extra-light'
-    >
+    <SettingSubGroup label={t('settings.options.agentUnattendedLimits.title')}>
       <ToggleField
         id={pauseId}
         label={t('settings.options.agentUnattendedLimits.pauseAll')}
@@ -104,6 +97,6 @@ export const AgentUnattendedLimits = ({
           </>
         )}
       </ToggleField>
-    </Box>
+    </SettingSubGroup>
   );
 };

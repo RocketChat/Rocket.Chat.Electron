@@ -863,10 +863,7 @@ await new Promise((r) => setTimeout(r, 1200));`);
     );
     const settingLabel = (text) =>
       `[...document.querySelectorAll('label')].find((l) => visible(l) && l.textContent.trim() === ${js(text)})`;
-    for (const text of [
-      'Let the agent save drafts',
-      'Let the agent send messages',
-    ]) {
+    for (const text of ['Save drafts', 'Send messages']) {
       t.move('settings', settingLabel(text), { scroll: true });
       await t.sleep(1800);
     }

@@ -114,7 +114,7 @@ commit, the checks that prove it, and the known limits.
     message does not go out, and the card shows Send again.
   - Only the card that the user clicked shows Undo. The same card in the
     other agent window shows Send during the 5 seconds.
-  - A send that the agent makes by itself (the "Let the agent send messages"
+  - A send that the agent makes by itself (the "Send messages"
     switch) has no Undo.
 
 ## Choose agent notifications

@@ -94,6 +94,17 @@ describe('ui/main/dialogs', () => {
     expect(getRootWindowMock).toHaveBeenCalledTimes(1);
   });
 
+  it('treats closing the server addition dialog as Cancel', async () => {
+    showMessageBox.mockResolvedValue({ response: 1 } as never);
+
+    await askForServerAddition('https://chat.example.com');
+
+    expect(showMessageBox).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ cancelId: 1 })
+    );
+  });
+
   it('asks for server addition and maps the response', async () => {
     showMessageBox.mockResolvedValue({ response: 0 } as never);
     const parent = getMockWindow();

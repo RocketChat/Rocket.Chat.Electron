@@ -354,6 +354,7 @@ export const ServerPane = ({
         'hidden': !isSelected,
       })}
     >
+      {/* One webview for each server. */}
       <StyledWebView
         ref={webviewRef}
         isFailed={isFailed}

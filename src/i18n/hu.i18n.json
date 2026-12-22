@@ -73,7 +73,8 @@
       "keepLoginData": "Bejelentkezési munkamenet megtartása",
       "deleteLoginData": "Bejelentkezési munkamenet törlése",
       "clearingWait": "Kis türelmet",
-      "cancel": "Mégse"
+      "cancel": "Mégse",
+      "removeSearchData": "A titkosított üzenetek keresésének kikapcsolása és az index törlése"
     },
     "downloadRemoval": {
       "title": "Biztos benne?",
@@ -224,7 +225,6 @@
       }
     },
     "item": {
-      "retryFailed": "Nyissa meg az eredeti üzenetet, és töltse le újra a fájlt.",
       "cancel": "Mégse",
       "copyLink": "Hivatkozás másolása",
       "errored": "Letöltés megszakítva",
@@ -233,7 +233,8 @@
       "remove": "Eltávolítás a listáról",
       "resume": "Folytatás",
       "retry": "Újrapróbálás",
-      "showInFolder": "Megjelenítés mappában"
+      "showInFolder": "Megjelenítés mappában",
+      "retryFailed": "Nyissa meg az eredeti üzenetet, és töltse le újra a fájlt."
     },
     "showingResults": "Eredmények megjelenítése: {{first}} - {{last}} / {{count}}",
     "empty": {
@@ -269,10 +270,11 @@
     "dictation": "Diktálás",
     "developer": "Fejlesztő",
     "sections": {
-      "performance": "Teljesítmény",
       "logging": "Naplózás",
       "experimental": "Kísérleti",
-      "uiPreview": "Webes felület előnézete"
+      "uiPreview": "Webes felület előnézete",
+      "localSearch": "Titkosított üzenetek keresése",
+      "performance": "Teljesítmény"
     },
     "options": {
       "report": {
@@ -366,6 +368,37 @@
         "loading": "Böngészők betöltése…",
         "current": "Jelenleg használt:"
       },
+      "clearE2eeSearchIndex": {
+        "title": "Keresési index törlése",
+        "description": "Törli a keresési indexet erről az eszközről, minden munkaterületen. Minden munkaterület újra felépíti a szerverről.",
+        "confirm": {
+          "title": "Keresési index törlése",
+          "message": "Ez törli a keresési indexet erről az eszközről, minden munkaterületen. Minden munkaterület újra felépíti a szerverről. Addig a keresés kevesebb titkosított üzenetet talál.",
+          "confirm": "Index törlése",
+          "cancel": "Mégse"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Keresési index ezen az eszközön",
+        "empty": "Ezen az eszközön nincs keresési index.",
+        "removedServer": "Eltávolított munkaterület",
+        "countWhenOpen": "Az üzenetek száma akkor jelenik meg, amikor a munkaterület megnyitja az indexet",
+        "messages_one": "{{count}} üzenet",
+        "messages_other": "{{count}} üzenet",
+        "onDisk": "{{size, byteSize}} a lemezen",
+        "encrypted": "Titkosítva a lemezen",
+        "limit": {
+          "native-module-unavailable": "A gyors index nem érhető el ezen a rendszeren. A keresés továbbra is működik, de az indexelés lassabb."
+        },
+        "unavailable": {
+          "no-encryption": "Ez a rendszer nem tud fájlokat titkosítani az alkalmazásnak, ezért a titkosított üzenetek keresése ki van kapcsolva ezen az eszközön. Az alkalmazás nem tárol keresési indexet titkosítás nélkül.",
+          "basic-text-backend": "Nem érhető el rendszerkulcstartó, ezért a titkosított üzenetek keresése ki van kapcsolva ezen az eszközön. Telepítse a gnome-keyring vagy a KWallet szolgáltatást, oldja fel, majd indítsa újra az alkalmazást. Ha az alkalmazás nem ismeri fel az asztali környezetet, indítsa a --password-store=gnome-libsecret kapcsolóval.",
+          "keychain-timeout": "A rendszerkulcstartó nem válaszolt időben, ezért a titkosított üzenetek keresése egyelőre ki van kapcsolva. Oldja fel a kulcstartót, vagy hozza létre, amikor a rendszer kéri, majd töltse újra a munkaterületet.",
+          "hard-coded-wrap": "Nem érhető el rendszerkulcstartó, ezért a titkosított üzenetek keresése ki van kapcsolva ezen az eszközön. Telepítse a gnome-keyring vagy a KWallet szolgáltatást, oldja fel, majd indítsa újra az alkalmazást. Ha az alkalmazás nem ismeri fel az asztali környezetet, indítsa a --password-store=gnome-libsecret kapcsolóval.",
+          "snap": "A snap csomag nem éri el a rendszerkulcstartót, ezért a titkosított üzenetek keresése ki van kapcsolva ezen az eszközön. Futtassa a(z) sudo snap connect rocketchat-desktop:password-manager-service parancsot egy terminálban, majd indítsa újra az alkalmazást.",
+          "user-limit": "Ez a munkaterület már rendelkezik 4 felhasználó keresési indexével ezen a számítógépen, ezért másik felhasználó indexe nem nyílik meg. A hely felszabadításához használja a „Helyi keresési index törlése” lehetőséget."
+        }
+      },
       "clearPermittedScreenCaptureServers": {
         "title": "Képernyőfelvételi engedélyek törlése",
         "description": "Azon képernyőfelvételi engedélyek törlése, amelyek úgy lettek kiválasztva, hogy ne kérdezzenek újra a videohívásoknál."
@@ -439,6 +472,62 @@
           "draft": "Piszkozat",
           "merged": "Egyesítve",
           "closed": "Lezárva"
+        }
+      },
+      "e2eeSearchSettings": {
+        "title": "Titkosított üzenetek keresése",
+        "noServers": "Adjon hozzá egy munkaterületet a titkosított üzenetek keresésének beállításához.",
+        "signIn": "Nyissa meg ezt a munkaterületet, és jelentkezzen be a titkosított üzenetek keresésének beállításához.",
+        "enabled": {
+          "title": "Titkosított üzenetek indexelése ezen a számítógépen",
+          "description": "Lehetővé teszi a titkosított üzenetek keresését a szoba Üzenetek keresése paneljén. A szerver nem kapja meg sem az indexet, sem ezeket a beállításokat. Kikapcsoláskor a munkaterület indexe azonnal törlődik erről az eszközről."
+        },
+        "experimental": "Kísérleti funkció",
+        "rooms": {
+          "title": "Indexelt szobák",
+          "description": "Csak a listában szereplő szobák lesznek indexelve. Szobákat a szoba Üzenetek keresése paneljéről is hozzáadhat.",
+          "empty": "Ez az eszköz ennek a munkaterületnek egyetlen szobáját sem indexeli.",
+          "left": "Már nem tagja a szobának",
+          "remove": "Eltávolítás",
+          "removeAll": "Összes szoba eltávolítása",
+          "add": "Szoba indexelése",
+          "addPlaceholder": "Válasszon titkosított szobát",
+          "openWorkspace": "Nyissa meg ezt a munkaterületet a titkosított szobáinak listázásához.",
+          "status": {
+            "done": "Minden üzenet indexelve van",
+            "since": "Indexelve {{date}} óta. A régebbi üzenetek indexelése folyamatban van.",
+            "limited": "Indexelve {{date}} óta. A régebbi üzenetek túl vannak az előzmények korlátján.",
+            "waiting": "Indexelésre vár",
+            "unavailable": "Nyissa meg ezt a munkaterületet, és oldja fel a titkosított üzeneteit, hogy lássa az egyes szobák indexelési állapotát."
+          }
+        },
+        "pace": {
+          "title": "Régi üzenetek indexelése",
+          "description": "Milyen messzire visszamenőleg és milyen gyorsan indexeli ez az eszköz a listában szereplő szobák régi üzeneteit. A gyorsabb értékek több terhelést jelentenek a szerveren.",
+          "backfillMonths": {
+            "title": "Előzmények mélysége (hónap)",
+            "description": "Milyen messzire visszamenőleg indexeli az alkalmazás a régi titkosított üzeneteket. 0 esetén csak az új üzeneteket indexeli. Alapértelmezett: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Szoba előzménykorlátja (üzenet)",
+            "description": "Az alkalmazás a szoba régi üzeneteinek indexelését ennyi üzenet után, vagy az előzmények mélységénél abbahagyja, attól függően, melyik következik be előbb. 0 esetén nincs korlát. Alapértelmezett: 0. Az új üzenetek mindig indexelődnek."
+          },
+          "pageSize": {
+            "title": "Üzenetek száma előzménykérésenként",
+            "description": "Hány régi üzenetet kér az alkalmazás kérésenként, 10 és 100 között. Alapértelmezett: 100. A nagyobb oldalak kérésenként több terhelést jelentenek a szerveren."
+          },
+          "pauseSeconds": {
+            "title": "Szünet a kérések között (másodperc)",
+            "description": "Mennyit vár az alkalmazás két kérés között, amikor a régi titkosított üzeneteket indexeli. Alapértelmezett: 12. Az alacsonyabb értékek több terhelést jelentenek a szerveren. A szerver kérésszám-korlátja továbbra is érvényes."
+          },
+          "backoffMinSeconds": {
+            "title": "Minimális várakozás újrapróbálkozás előtt (másodperc)",
+            "description": "Mennyi ideig vár az alkalmazás, mielőtt szerverhiba után újra próbálkozik. A várakozás minden hiba után megduplázódik, legfeljebb a maximumig. Alapértelmezett: 10."
+          },
+          "backoffMaxSeconds": {
+            "title": "Maximális várakozás újrapróbálkozás előtt (másodperc)",
+            "description": "Az alkalmazás leghosszabb várakozása, mielőtt szerverhibák után újra próbálkozik. Alapértelmezett: 600."
+          }
         }
       }
     },

@@ -78,7 +78,8 @@
       "keepLoginData": "Anmeldesitzung behalten",
       "deleteLoginData": "Anmeldesitzung löschen",
       "clearingWait": "Bitte warten",
-      "cancel": "Abbrechen"
+      "cancel": "Abbrechen",
+      "removeSearchData": "Suche in verschlüsselten Nachrichten ausschalten und ihren Index löschen"
     },
     "downloadRemoval": {
       "title": "Bist du dir sicher?",
@@ -373,7 +374,8 @@
       "experimental": "Experimentell",
       "uiPreview": "Web-UI-Vorschau",
       "performance": "Leistung",
-      "agent": "Agent"
+      "agent": "Agent",
+      "localSearch": "Suche in verschlüsselten Nachrichten"
     },
     "performanceDescription": "Diese Einstellungen legen fest, wie Rocket.Chat seine Fenster darstellt und wie viel CPU-, GPU- und Akkuleistung es dafür verwendet.",
     "overriddenByAdministrator": "Diese Einstellung wird von Ihrem Administrator verwaltet.",
@@ -910,6 +912,93 @@
       "agentPlanList": {
         "title": "Planliste",
         "description": "Wenn der Agent einen Plan für eine Aufgabe schreibt, stehen seine Schritte über dem Nachrichtenfeld, jeweils als nicht begonnen, in Arbeit oder erledigt markiert. Ein Agent, der keinen Plan schreibt, zeigt keine Liste. Bei Claude Code schaltet dieser Schalter auch seine Aufgabenwerkzeuge ein, daher ruft er mehr Werkzeuge auf und verbraucht mehr Tokens."
+      },
+      "clearE2eeSearchIndex": {
+        "title": "Suchindex löschen",
+        "description": "Löscht den Suchindex auf diesem Gerät, für alle Arbeitsbereiche. Jeder Arbeitsbereich baut ihn wieder vom Server auf.",
+        "confirm": {
+          "title": "Suchindex löschen",
+          "message": "Damit wird der Suchindex auf diesem Gerät für alle Arbeitsbereiche gelöscht. Jeder Arbeitsbereich baut ihn wieder vom Server auf. Bis dahin findet die Suche weniger verschlüsselte Nachrichten.",
+          "confirm": "Index löschen",
+          "cancel": "Abbrechen"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Suchindex auf diesem Gerät",
+        "empty": "Auf diesem Gerät gibt es keinen Suchindex.",
+        "removedServer": "Entfernter Arbeitsbereich",
+        "countWhenOpen": "Die Anzahl der Nachrichten erscheint, wenn der Arbeitsbereich den Index öffnet",
+        "messages_one": "{{count}} Nachricht",
+        "messages_other": "{{count}} Nachrichten",
+        "onDisk": "{{size, byteSize}} auf dem Datenträger",
+        "encrypted": "Auf dem Datenträger verschlüsselt",
+        "limit": {
+          "native-module-unavailable": "Schneller Index auf diesem System nicht verfügbar. Die Suche funktioniert weiterhin, aber das Indexieren dauert länger."
+        },
+        "unavailable": {
+          "no-encryption": "Dieses System kann keine Dateien für die App verschlüsseln. Die Suche in verschlüsselten Nachrichten ist daher auf diesem Gerät aus. Die App speichert keinen Suchindex ohne Verschlüsselung.",
+          "basic-text-backend": "Es ist kein Schlüsselbund des Systems verfügbar. Die Suche in verschlüsselten Nachrichten ist daher auf diesem Gerät aus. Installieren Sie gnome-keyring oder KWallet, entsperren Sie den Schlüsselbund und starten Sie die App neu. Wenn die App Ihre Desktop-Umgebung nicht erkennt, starten Sie sie mit --password-store=gnome-libsecret.",
+          "keychain-timeout": "Der Schlüsselbund des Systems hat nicht rechtzeitig geantwortet. Die Suche in verschlüsselten Nachrichten ist daher vorerst aus. Entsperren Sie den Schlüsselbund oder legen Sie ihn an, wenn das System danach fragt, und laden Sie dann den Arbeitsbereich neu.",
+          "hard-coded-wrap": "Es ist kein Schlüsselbund des Systems verfügbar. Die Suche in verschlüsselten Nachrichten ist daher auf diesem Gerät aus. Installieren Sie gnome-keyring oder KWallet, entsperren Sie den Schlüsselbund und starten Sie die App neu. Wenn die App Ihre Desktop-Umgebung nicht erkennt, starten Sie sie mit --password-store=gnome-libsecret.",
+          "snap": "Das Snap-Paket hat keinen Zugriff auf den Schlüsselbund des Systems. Die Suche in verschlüsselten Nachrichten ist daher auf diesem Gerät aus. Führen Sie sudo snap connect rocketchat-desktop:password-manager-service in einem Terminal aus und starten Sie die App neu.",
+          "user-limit": "In diesem Arbeitsbereich ist bereits der Suchindex von 4 Benutzern auf diesem Computer vorhanden, daher wird der Index eines anderen Benutzers nicht geöffnet. Verwenden Sie „Lokalen Suchindex löschen“, um Platz zu schaffen."
+        }
+      },
+      "e2eeSearchSettings": {
+        "title": "Suche in verschlüsselten Nachrichten",
+        "noServers": "Füge einen Arbeitsbereich hinzu, um die Suche in verschlüsselten Nachrichten einzurichten.",
+        "signIn": "Öffne diesen Arbeitsbereich und melde dich an, um die Suche in verschlüsselten Nachrichten einzurichten.",
+        "enabled": {
+          "title": "Verschlüsselte Nachrichten auf diesem Computer indexieren",
+          "description": "Ermöglicht die Suche in verschlüsselten Nachrichten über den Bereich „Nachrichten durchsuchen“ im Raum. Der Server erhält weder den Index noch diese Einstellungen. Beim Ausschalten wird der Index des Arbeitsbereichs auf diesem Gerät sofort gelöscht."
+        },
+        "experimental": "Experimentell",
+        "rooms": {
+          "title": "Indizierte Räume",
+          "description": "Nur Räume in dieser Liste werden indexiert. Räume können auch über den Bereich „Nachrichten durchsuchen“ im Raum hinzugefügt werden.",
+          "empty": "Dieses Gerät indexiert keine Räume dieses Arbeitsbereichs.",
+          "left": "Sie sind kein Mitglied des Raums mehr",
+          "remove": "Entfernen",
+          "removeAll": "Alle Räume entfernen",
+          "add": "Raum indexieren",
+          "addPlaceholder": "Verschlüsselten Raum auswählen",
+          "openWorkspace": "Öffne diesen Arbeitsbereich, um seine verschlüsselten Räume aufzulisten.",
+          "status": {
+            "done": "Alle Nachrichten sind indexiert",
+            "since": "Indexiert seit {{date}}. Ältere Nachrichten werden indexiert.",
+            "limited": "Indexiert seit {{date}}. Ältere Nachrichten liegen hinter der Verlaufsgrenze.",
+            "waiting": "Wartet auf Indexierung",
+            "unavailable": "Öffne diesen Arbeitsbereich und entsperre seine verschlüsselten Nachrichten, um den Indexierungsstatus jedes Raums zu sehen."
+          }
+        },
+        "pace": {
+          "title": "Indexierung alter Nachrichten",
+          "description": "Wie weit zurück und wie schnell dieses Gerät alte Nachrichten der aufgeführten Räume indexiert. Schnellere Werte erhöhen die Last auf dem Server.",
+          "backfillMonths": {
+            "title": "Verlaufstiefe (Monate)",
+            "description": "Wie weit zurück die App alte verschlüsselte Nachrichten indexiert. 0 indexiert nur neue Nachrichten. Standard: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Verlaufsgrenze des Raums (Nachrichten)",
+            "description": "Die App hört auf, die alten Nachrichten eines Raums zu indexieren, sobald so viele Nachrichten erreicht sind oder die Verlaufstiefe erreicht ist, je nachdem, was zuerst eintritt. 0 bedeutet keine Grenze. Standard: 0. Neue Nachrichten werden immer indexiert."
+          },
+          "pageSize": {
+            "title": "Nachrichten pro Verlaufsanfrage",
+            "description": "Wie viele alte Nachrichten die App pro Anfrage anfordert, von 10 bis 100. Standard: 100. Größere Seiten erhöhen die Last auf dem Server pro Anfrage."
+          },
+          "pauseSeconds": {
+            "title": "Pause zwischen Anfragen (Sekunden)",
+            "description": "Wie lange die App zwischen zwei Anfragen wartet, wenn sie alte verschlüsselte Nachrichten indexiert. Standard: 12. Kleinere Werte erhöhen die Last auf dem Server. Das Ratenlimit des Servers gilt weiterhin."
+          },
+          "backoffMinSeconds": {
+            "title": "Mindestwartezeit bei Wiederholung (Sekunden)",
+            "description": "Wie lange die App nach einem Serverfehler wartet, bevor sie es erneut versucht. Die Wartezeit verdoppelt sich nach jedem Fehler, bis zum Maximum. Standard: 10."
+          },
+          "backoffMaxSeconds": {
+            "title": "Maximale Wartezeit bei Wiederholung (Sekunden)",
+            "description": "Die längste Wartezeit der App, bevor sie es nach Serverfehlern erneut versucht. Standard: 600."
+          }
+        }
       }
     },
     "appearance": "Darstellung",

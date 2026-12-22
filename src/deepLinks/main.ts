@@ -128,9 +128,10 @@ const parseServerUrl = (url: string): URL | undefined => {
 };
 
 /**
- * Finds the address to use for a link to an added workspace, always with the
- * scheme of the saved one. A link can name a rocket.chat workspace by its
- * subdomain alone.
+ * Finds the address to use for a link to an added workspace, with the scheme of
+ * the saved one. A link can name a rocket.chat workspace by its subdomain
+ * alone. A link that asks for HTTPS never goes to a workspace saved with HTTP,
+ * because it can carry credentials.
  */
 const findAddedServerAddress = (link: string): string | undefined => {
   const addedUrls = select(({ servers }) => servers).map((server) =>
@@ -142,8 +143,13 @@ const findAddedServerAddress = (link: string): string | undefined => {
 
   for (const address of addresses) {
     const url = parseServerUrl(address);
-    const added = url && addedUrls.find((saved) => saved?.host === url.host);
-    if (added) {
+    const added =
+      url &&
+      (addedUrls.find((saved) => saved?.origin === url.origin) ??
+        addedUrls.find((saved) => saved?.host === url.host));
+    const isDowngrade =
+      link.startsWith('https://') && added?.protocol === 'http:';
+    if (added && !isDowngrade) {
       url.protocol = added.protocol;
       return url.href;
     }

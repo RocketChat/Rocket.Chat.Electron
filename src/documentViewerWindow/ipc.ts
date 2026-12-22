@@ -150,13 +150,14 @@ const getDefaultBounds = async (): Promise<{
 const buildDocumentViewerWindow = async (
   request: DocumentRequest,
   focusOnShow: boolean,
-  replacedBounds?: Rectangle
+  replaced?: { bounds: Rectangle; isMaximized: boolean }
 ): Promise<void> => {
   const { width, height, x, y } = await getDefaultBounds();
 
   // Where the reader last left this window, falling back to centred on the
   // display nearest the main window.
-  const savedBounds = replacedBounds ?? getSavedWindowBounds('documentViewer');
+  const savedBounds =
+    replaced?.bounds ?? getSavedWindowBounds('documentViewer');
 
   // Native appearance and the renderer must agree on the first paint.
   const isTransparencyEnabled = isMac && select(selectIsTransparencyEnabled);
@@ -196,6 +197,7 @@ const buildDocumentViewerWindow = async (
   // Listeners come before the load: ready-to-show can fire while loadFile is
   // still pending, and a listener attached after the await would miss it.
   documentViewerWindow.once('ready-to-show', () => {
+    if (replaced?.isMaximized) openedWindow.maximize();
     documentViewerWindow?.setTitle(
       `${i18next.t('documentViewer.windowTitle')} - ${packageJsonInformation.productName}`
     );
@@ -262,7 +264,7 @@ export const openDocumentViewerWindow = async (
   // eslint-disable-next-line no-await-in-loop
   while (pendingCreation) await pendingCreation;
 
-  let replacedBounds: Rectangle | undefined;
+  let replaced: { bounds: Rectangle; isMaximized: boolean } | undefined;
 
   if (documentViewerWindow && !documentViewerWindow.isDestroyed()) {
     if (canWindowEmbed === needsEmbeddedView(request)) {
@@ -272,14 +274,17 @@ export const openDocumentViewerWindow = async (
     }
 
     // Whether a page can embed a view is fixed when its window is created.
-    replacedBounds = documentViewerWindow.getNormalBounds();
+    replaced = {
+      bounds: documentViewerWindow.getNormalBounds(),
+      isMaximized: documentViewerWindow.isMaximized(),
+    };
     documentViewerWindow.destroy();
   }
 
   pendingCreation = buildDocumentViewerWindow(
     request,
     focusOnShow,
-    replacedBounds
+    replaced
   ).finally(() => {
     pendingCreation = null;
   });
@@ -314,17 +319,26 @@ export const startDocumentViewerWindowHandler = (): void => {
     await shell.openExternal(url);
   });
 
-  handle('document-viewer-window/save-document', async () => {
-    if (
-      !documentViewerWindow ||
-      documentViewerWindow.isDestroyed() ||
-      !currentDocumentRequest
-    ) {
-      return { success: false, error: 'The document viewer is not open' };
-    }
+  handle(
+    'document-viewer-window/save-document',
+    async (_webContents, url, server) => {
+      if (
+        !documentViewerWindow ||
+        documentViewerWindow.isDestroyed() ||
+        !currentDocumentRequest
+      ) {
+        return { success: false, error: 'The document viewer is not open' };
+      }
 
-    return saveDocument(documentViewerWindow, toQuery(currentDocumentRequest));
-  });
+      // The page can still show the previous document for a moment.
+      if (!isOpenDocument(url, server)) return { success: false };
+
+      return saveDocument(
+        documentViewerWindow,
+        toQuery(currentDocumentRequest)
+      );
+    }
+  );
 
   watchSecondaryWindowTransparency({
     getWindow: () => documentViewerWindow,

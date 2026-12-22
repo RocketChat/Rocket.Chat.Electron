@@ -61,7 +61,11 @@ export const DocumentViewerWindow = ({
 
   const handleDownload = useCallback(async () => {
     try {
-      const result = await invoke('document-viewer-window/save-document');
+      const result = await invoke(
+        'document-viewer-window/save-document',
+        document.url,
+        document.server
+      );
 
       // A cancelled save dialog is not a failure worth surfacing.
       if (result.canceled) {
@@ -82,7 +86,7 @@ export const DocumentViewerWindow = ({
           : t('documentViewer.downloadError')
       );
     }
-  }, [t]);
+  }, [document, t]);
 
   const handleToggleRaw = useCallback(() => {
     setIsRaw((current) => !current);

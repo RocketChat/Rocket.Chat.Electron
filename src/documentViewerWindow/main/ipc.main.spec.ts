@@ -149,6 +149,10 @@ class FakeBrowserWindow {
 
   isMinimized = jest.fn(() => false);
 
+  isMaximized = jest.fn(() => false);
+
+  maximize = jest.fn();
+
   restore = jest.fn();
 
   isDestroyed = jest.fn(() => false);
@@ -443,6 +447,41 @@ describe('documentViewerWindow/ipc — isolation', () => {
     await openDocumentViewerWindow(markdown);
     expect(canEmbed()).toEqual([false, true, false]);
     expect(createdWindows[1].isDestroyed()).toBe(true);
+  });
+
+  it('keeps a replaced window maximised', async () => {
+    const { openDocumentViewerWindow } = await import('../ipc');
+    type Maximisable = FakeBW & { isMaximized: jest.Mock; maximize: jest.Mock };
+
+    await openDocumentViewerWindow(baseRequest);
+    (createdWindows[0] as Maximisable).isMaximized.mockReturnValue(true);
+    await openDocumentViewerWindow({
+      ...baseRequest,
+      documentFormat: 'markdown',
+    });
+    fire(createdWindows[1].listeners, 'ready-to-show');
+
+    expect((createdWindows[1] as Maximisable).maximize).toHaveBeenCalled();
+  });
+
+  it('saves only the document that is open', async () => {
+    const { saveDocument } = await import('../saveDocument');
+    const { openDocumentViewerWindow, startDocumentViewerWindowHandler } =
+      await import('../ipc');
+    startDocumentViewerWindowHandler();
+    await openDocumentViewerWindow(baseRequest);
+    const save = handleRegistry.get('document-viewer-window/save-document')!;
+
+    await expect(
+      save({}, 'https://server.example/previous.pdf', baseRequest.server)
+    ).resolves.toEqual({ success: false });
+    expect(saveDocument).not.toHaveBeenCalled();
+
+    await save({}, baseRequest.documentUrl, baseRequest.server);
+    expect(saveDocument).toHaveBeenCalledWith(
+      createdWindows[0],
+      expect.objectContaining({ url: baseRequest.documentUrl, format: 'pdf' })
+    );
   });
 
   it('keeps one window when the kind of document changes during a build', async () => {

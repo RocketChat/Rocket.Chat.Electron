@@ -167,7 +167,10 @@ type ChannelToArgsMap = {
   'downloads-window/confirm-clear-all': () => boolean;
   'document-viewer-window/close-requested': () => void;
   'document-viewer-window/open-link': (url: string) => void;
-  'document-viewer-window/save-document': () => {
+  'document-viewer-window/save-document': (
+    url: string,
+    server: string
+  ) => {
     success: boolean;
     canceled?: boolean;
     error?: string;

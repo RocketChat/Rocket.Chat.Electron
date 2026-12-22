@@ -1,6 +1,5 @@
 import path from 'path';
 
-import type { Event } from 'electron';
 import { app, BrowserWindow, screen, nativeTheme } from 'electron';
 import i18next from 'i18next';
 
@@ -12,6 +11,7 @@ import type { RootState } from '../store/rootReducer';
 import { getRootWindow } from '../ui/main/rootWindow';
 import { watchWindowControls } from '../ui/main/secondaryWindowControls';
 import { focusSecondaryWindow } from '../ui/main/secondaryWindowFocus';
+import { lockWindowNavigation } from '../ui/main/secondaryWindowNavigation';
 import {
   getSavedWindowBounds,
   onWindowBoundsReset,
@@ -180,14 +180,7 @@ const buildDocumentViewerWindow = async (
     documentViewerWindow = null;
   });
 
-  documentViewerWindow.webContents.on(
-    'will-navigate',
-    (event: Event, url: string) => {
-      if (!url.startsWith('file://')) {
-        event.preventDefault();
-      }
-    }
-  );
+  lockWindowNavigation(documentViewerWindow);
 
   watchWindowBounds('documentViewer', documentViewerWindow);
   watchWindowControls(documentViewerWindow);

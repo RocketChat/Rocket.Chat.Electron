@@ -17,7 +17,7 @@ spins forever. Its console shows `Cannot find module '/app/utils/rocketchat.info
 (`/rocketchat.info` on Rocket.Chat 8.10 and later) because the Meteor module
 registry is incomplete and often a ServiceWorker
 `InvalidStateError`. A plain reload (⌘R = `webContents.reload()`) never cures
-it. Historically only a full app restart did. `src/injected.ts` now
+it. Historically only a full app restart did. `src/servers/preload/bootRecovery.ts` now
 recovers automatically with a force reload that clears the service worker and
 the cache (max 2 attempts, sessionStorage-guarded). At least one observed
 wedge survived that recovery, so the broken state may live in the guest
@@ -102,7 +102,7 @@ Also useful live:
 
 | Finding                                                       | Conclusion / next fix                                                                                                                                                                                                                      |
 | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Rung 2 cures                                                  | SW/cache layer. Auto-recovery in `injected.ts` should have handled it. Find why it did not fire (counter exhausted? recovery log lines in the report console?).                                                                            |
+| Rung 2 cures                                                  | SW/cache layer. Auto-recovery in `bootRecovery.ts` should have handled it. Find why it did not fire (counter exhausted? recovery log lines in the report console?).                                                                            |
 | Only rung 3 cures                                             | Recreating the webview cures the wedge. This supports a renderer-local failure. Implement the escalation: recreate the webview after the recovery attempts exhaust. No code does this yet (see the post-mortem, "What this does NOT fix"). |
 | Only rung 4 cures                                             | A full app restart also resets the main process, the session and every other webview. It does not isolate the renderer. Use the watchdog report and more tests to find the broken layer before you choose an escalation.                   |
 | `render-process-gone` reports                                 | Different class of bug. Check `details` in the timeline (reason: crashed/oom/killed) and processMetrics.                                                                                                                                   |

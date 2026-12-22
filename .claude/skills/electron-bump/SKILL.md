@@ -25,7 +25,7 @@ This skill automates a safe Electron upgrade for **this repo**
 ## Hard rules
 
 - Branch from **dev**. NEVER edit dev directly. Use a worktree (see
-  `AGENTS.md`, "Worktrees"), so that the user's working directory stays
+  `AGENTS.md`, "Git"), so that the user's working directory stays
   untouched.
 - Do NOT apply any code or config edit until the user approves the migration
   plan.
@@ -91,12 +91,11 @@ this doc blindly. Inspect these items:
 - Electron-coupled patches in `.yarn/patches/` or `patches/`.
 - Native deps that need a rebuild (node-gyp/prebuild).
 
-### Coupled-surface hint map (WHERE to look — never trust any value here as current)
+### Coupled-surface hint map
 
-This table lists the _kinds of places_ that couple to the Electron version.
-Use it to know where to look. It is a hint map and not a source of truth.
-Every concrete value (version numbers, bundle ids, pinned Node) MUST come from
-a live read of the repo in this run. A value NEVER comes from this table. Treat anything specific below as "last seen" only.
+This table shows where to look for places that couple to the Electron version.
+Its details can be out of date, so read every concrete value (version numbers,
+bundle ids, pinned Node) from the repo in this run.
 
 | What                 | Where                                                                              | Notes                                                                                                                                                                                               |
 | -------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -108,12 +107,14 @@ a live read of the repo in this run. A value NEVER comes from this table. Treat 
 | Runtime version read | `src/ui/main/serverView/index.ts` (`process.versions.electron`)                    | check that it is still valid                                                                                                                                                                        |
 | Cert docs            | `docs/corporate-certificate-configuration.md`                                      | references Node TLS API availability per Electron version                                                                                                                                           |
 
-**Patches**: none is Electron-coupled as of E40. `@ewsjs/xhr` and
-`@kayahr/jest-electron-runner` are unrelated (see `docs/build-and-packaging.md`,
-"Dependency patches"). `.yarn/patches/` also holds an `app-builder-lib` patch for
-electron-builder 26.0.3. Check it when the plan bumps electron-builder.
-**Native deps**: none (pure JS/TS, no ABI risk). Re-check both in the
-repo.
+**Patches**: read `docs/build-and-packaging.md`, "Dependency patches", for the
+current list, and compare it with `.yarn/patches/` and `patches/`. Check the
+`app-builder-lib` patch when the plan bumps electron-builder. Check the
+`@kayahr/jest-electron-runner` patch when the test runner fails on the target.
+**Native deps**: `better-sqlite3-multiple-ciphers`. Its patch deletes
+`binding.gyp`, so `@electron/rebuild` does not build it, and the app loads the
+Node-API prebuild that the package ships. Confirm that the module loads on the
+target Electron.
 
 ### High-risk API zones (churn often here)
 
@@ -198,7 +199,8 @@ open questions, ask them now.
 
 Run these checks:
 
-1. `yarn lint` — ESLint and the TS typecheck (`npx tsc --noEmit` if needed).
+1. `yarn lint` — ESLint, the TS typecheck, the ticket-key check and the docs
+   check (the `.:lint:*` scripts in `package.json`).
 2. `yarn test` — the full Jest suite (renderer and main). RTL specs need fake
    timers. A leaked timer orphans Electron processes. Do not rerun the
    full suite after each edit.

@@ -19,8 +19,8 @@ decide.
 - `docs/RENEW_CI_CREDENTIALS.md` — CI credential expiry dates/procedures.
 - `.github/workflows/build-release.yml` — the actual CI release workflow.
 - `electron-builder.json` — packaging config, including the Windows target
-  matrix (`win.target`, currently at line ~65-73: `nsis` and `msi` targets
-  each with `arch: ["x64", "ia32", "arm64"]`).
+  matrix (`win.target`: `nsis`, `msi` and `zip` targets, each with
+  `arch: ["x64", "ia32", "arm64"]`).
 - `package.json` — current `version` field.
 - `scripts/release-tag.ts` — tagging logic.
 - `.claude/skills/ship-release/SKILL.md` — read this so your checks
@@ -58,9 +58,9 @@ decide.
 
 4. **Windows arch matrix**
 
-   - `grep -n -A12 '"win"' electron-builder.json`
-   - Confirm both `nsis` and `msi` targets list `x64`, `ia32`, and `arm64`.
-     Quote the exact JSON path/line numbers as evidence.
+   - `grep -n -A24 '"win"' electron-builder.json`
+   - Confirm that the `nsis`, `msi` and `zip` targets each list `x64`, `ia32`,
+     and `arm64`. Quote the exact JSON path/line numbers as evidence.
 
 5. **CI credential expiry**
 

@@ -30,7 +30,9 @@ For each `*.i18n.json` file in `src/i18n/` (except English):
 **Check for extra keys:**
 
 - Keys present in this language but absent in English
-- These keys are likely outdated. Report them for removal.
+- A plural form that the language needs (for example `key_few` or `key_many` in
+  Russian) is correct, although English does not have it. Do not report it.
+- Report the other extra keys for removal. They are likely outdated.
 
 **Check for structural mismatches:**
 
@@ -49,7 +51,7 @@ Output the findings grouped by severity:
 **Warnings** (should fix):
 
 - Missing translation keys (the app falls back to English)
-- Extra keys not in the English reference (dead translations)
+- Extra keys not in the English reference, except plural forms
 
 **Info**:
 

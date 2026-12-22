@@ -100,8 +100,9 @@ before you work in that area.
   `patches/`. [docs/build-and-packaging.md](docs/build-and-packaging.md)
 - **Windows builds** include all three architectures: `x64`, `ia32` and
   `arm64`. [docs/build-and-packaging.md](docs/build-and-packaging.md)
-- **Specs**: the location of a spec decides which Jest project runs it, and a
-  flat `src/<module>/*.spec.ts` file never runs. Make each spec pass on
+- **Specs**: the location of a spec decides which Jest project runs it. A flat
+  `src/<module>/*.spec.ts` file runs only when its name is `main.spec.ts` or
+  `renderer.spec.ts(x)`. Make each spec pass on
   Windows, macOS and Linux. Do not change the Jest runner or transformer
   without reading the CI speed rules.
   [docs/testing.md](docs/testing.md)

@@ -39,8 +39,7 @@ continue.
 
 For each exported symbol that the diff changes under `src/`, search its
 references (`rg -n -w '<symbol>' src/`). Report the callers outside the
-changed files. When a changed symbol has such callers, ask the user before you
-continue.
+changed files, say whether each one still works with the change, and continue.
 
 ### 3. Lint
 
@@ -48,8 +47,8 @@ continue.
 yarn lint
 ```
 
-(Runs `eslint .` then `tsc --noEmit` — see `package.json` scripts
-`.:lint:eslint` / `.:lint:tsc`.) Report pass/fail and the error count if
+(Runs every `.:lint:*` script in `package.json`: ESLint, `tsc --noEmit`, the
+ticket-key check and the docs check.) Report pass/fail and the error count if
 it fails.
 
 ### 4. Targeted tests
@@ -92,7 +91,7 @@ git diff dev...HEAD -- src/i18n/en.i18n.json
 Extract the added/changed keys, then check every other `src/i18n/*.i18n.json`
 file for those keys (dot-notation nested lookup, same approach as the
 `i18n-audit` skill). List any locale missing a newly added key. If any
-locale is missing a key, run the `i18n-translate` skill to fill the gap
+locale is missing a key, follow `.claude/skills/i18n-translate/SKILL.md` to fill the gap
 before opening the PR. If `en.i18n.json` did not change, mark this check
 "n/a".
 

@@ -27,7 +27,7 @@ For each `*.i18n.json` file in `src/i18n/` (except `en.i18n.json`):
 2. Compare them against the English reference.
 3. Record these values:
    - **Missing keys**: Present in `en` but absent in this language
-   - **Extra keys**: Present in this language but absent in `en` (possibly outdated)
+   - **Extra keys**: Present in this language but absent in `en` (possibly outdated). Do not count a plural form that the language needs, such as `key_few` or `key_many`.
    - **Total keys**: Count in this language and in English
 
 ### 3. Generate Report

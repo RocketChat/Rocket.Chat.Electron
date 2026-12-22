@@ -26,6 +26,8 @@ Post-mortems (`postmortem-*.md`):
 - `postmortem-supported-versions-race.md` — macOS app showing a false
   "unsupported version" block screen on first launch after an app update
   (a first-launch data race).
+- `postmortem-validate-pr-ci-speed.md` — cutting the pull request CI from 34 to
+  5 minutes.
 - `postmortem-webview-boot-wedge.md` — webview boot wedge / startup render
   storm: intermittent startup failures where the workspace webview never
   finishes loading.
@@ -52,11 +54,11 @@ Other reference docs worth grepping for known/persistent issues:
 - `KNOWN_ISSUES.md` — permanent platform/dependency constraints (facts of
   life), e.g. Electron 42 macOS `desktopCapturer.getSources()` behavior.
 - `desktop-ui-guidelines.md`, `enterprise-deployment.md`,
-  `corporate-certificate-configuration.md`, `pexip-auth-credentials.md`,
+  `corporate-certificate-configuration.md`,
   `silent-installation.md`, `linux-display-server.md`,
   `postmortem-msi-disable-auto-updates.md` overlap with enterprise/MSI topics.
 
-(Re-run `ls docs/` if this list looks stale — new post-mortems land often.)
+(Glob `docs/*.md` if this list looks stale — new post-mortems land often.)
 
 # Search strategy
 
@@ -104,7 +106,7 @@ speculation.
 
 # Rules
 
-- Read-only. Never edit, never write, never run Bash mutations.
+- Read-only. Never edit and never write.
 - Never speculate beyond what's written in the docs — if the fix or root
   cause isn't stated, say the docs don't state it.
 - Short excerpts only. Don't paste entire files or sections longer than a

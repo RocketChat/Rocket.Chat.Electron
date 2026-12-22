@@ -1276,7 +1276,8 @@ describe('deepLinks/main.ts', () => {
 
       it.each([
         ['acme', 'http://acme.rocket.chat/'],
-        ['https://chat.example.com:3000', 'http://chat.example.com:3000/'],
+        ['chat.example.com:3000', 'http://chat.example.com:3000/'],
+        ['http://chat.example.com', 'https://chat.example.com/'],
       ])('contacts %s only at its saved address', async (host, savedUrl) => {
         setServers(savedUrl);
         resolveTo(savedUrl);
@@ -1285,6 +1286,30 @@ describe('deepLinks/main.ts', () => {
 
         expect(resolveServerUrlMock.mock.calls).toEqual([[savedUrl]]);
         expect(askForServerAdditionMock).not.toHaveBeenCalled();
+      });
+
+      it('prefers the added workspace with the same scheme as the link', async () => {
+        setServers('http://chat.example.com/', 'https://chat.example.com/');
+        resolveTo('https://chat.example.com/');
+
+        await openRoomLink('https://chat.example.com');
+
+        expect(resolveServerUrlMock.mock.calls).toEqual([
+          ['https://chat.example.com/'],
+        ]);
+        expect(askForServerAdditionMock).not.toHaveBeenCalled();
+      });
+
+      it('does not send an HTTPS link to a workspace saved with HTTP', async () => {
+        setServers('http://chat.example.com/');
+        askForServerAdditionMock.mockResolvedValue(false);
+
+        await openRoomLink('https://chat.example.com');
+
+        expect(askForServerAdditionMock).toHaveBeenCalledWith(
+          'https://chat.example.com/'
+        );
+        expect(resolveServerUrlMock).not.toHaveBeenCalled();
       });
 
       it('shows the invalid address message for a host that is not a URL', async () => {

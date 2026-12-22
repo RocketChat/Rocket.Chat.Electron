@@ -30,6 +30,7 @@ import {
   requestUiPreviewWithDialog,
 } from '../ui/main/serverView/uiPreview';
 import { selectIsAddNewServersEnabled } from '../ui/selectors';
+import * as urls from '../urls';
 import { DEEP_LINKS_SERVER_FOCUSED, DEEP_LINKS_SERVER_ADDED } from './actions';
 
 export type { TelephonyLink } from '../telephony/common';
@@ -117,12 +118,30 @@ type InviteParams = {
   path: string;
 };
 
-const getHost = (url: string): string | undefined => {
+const parseServerUrl = (url: string): URL | undefined => {
   try {
-    return convertToURL(url).host;
+    return convertToURL(url);
   } catch {
     return undefined;
   }
+};
+
+/**
+ * Finds the address to use for a link to an added workspace. A link can name a
+ * rocket.chat workspace by its subdomain alone.
+ */
+const findAddedServerAddress = (url: string): string | undefined => {
+  const addedHosts = select(({ servers }) => servers).map(
+    (server) => parseServerUrl(server.url)?.host
+  );
+  const addresses = /^[\w-]+$/.test(url)
+    ? [url, urls.rocketchat.subdomain(url)]
+    : [url];
+
+  return addresses.find((address) => {
+    const host = parseServerUrl(address)?.host;
+    return host !== undefined && addedHosts.includes(host);
+  });
 };
 
 const confirmServerAddition = async (serverUrl: string): Promise<boolean> => {
@@ -143,18 +162,17 @@ const performOnServer = async (
   url: string,
   action: (serverUrl: string) => Promise<void>
 ): Promise<void> => {
-  const host = getHost(url);
-  const isHostAdded = select(({ servers }) =>
-    servers.some((server) => getHost(server.url) === host)
-  );
+  const addedAddress = findAddedServerAddress(url);
   // A link without a valid host goes on, to get the invalid address message.
-  const needsConsent = host !== undefined && !isHostAdded;
+  const newServerUrl = addedAddress ? undefined : parseServerUrl(url);
 
-  if (needsConsent && !(await confirmServerAddition(convertToURL(url).href))) {
+  if (newServerUrl && !(await confirmServerAddition(newServerUrl.href))) {
     return;
   }
 
-  const [serverUrl, status, error] = await resolveServerUrl(url);
+  const [serverUrl, status, error] = await resolveServerUrl(
+    addedAddress ?? url
+  );
 
   const isServerAdded = select(({ servers }) =>
     servers.some((server) => server.url === serverUrl)
@@ -174,8 +192,11 @@ const performOnServer = async (
     return;
   }
 
-  // The answer covers only the host the user saw, not one it redirects to.
-  const hasConsent = needsConsent && getHost(serverUrl) === host;
+  // The answer covers only the origin the user saw: not another host, and not
+  // plain HTTP in place of HTTPS.
+  const hasConsent =
+    newServerUrl !== undefined &&
+    parseServerUrl(serverUrl)?.origin === newServerUrl.origin;
 
   if (!hasConsent && !(await confirmServerAddition(serverUrl))) {
     return;

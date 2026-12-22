@@ -1223,21 +1223,45 @@ describe('deepLinks/main.ts', () => {
         });
       });
 
-      it('asks again when the accepted host answers as another host', async () => {
-        setServers();
-        askForServerAdditionMock
-          .mockResolvedValueOnce(true)
-          .mockResolvedValueOnce(false);
-        resolveTo('https://elsewhere.example.com/');
+      it.each([
+        ['another host', 'https://elsewhere.example.com/'],
+        ['plain HTTP', 'http://other.example.com/'],
+      ])(
+        'asks again when the accepted server answers as %s',
+        async (_name, resolvedUrl) => {
+          setServers();
+          askForServerAdditionMock
+            .mockResolvedValueOnce(true)
+            .mockResolvedValueOnce(false);
+          resolveTo(resolvedUrl);
 
-        await openRoomLink('other.example.com');
+          await openRoomLink('other.example.com');
 
-        expect(askForServerAdditionMock).toHaveBeenLastCalledWith(
-          'https://elsewhere.example.com/'
+          expect(askForServerAdditionMock).toHaveBeenLastCalledWith(
+            resolvedUrl
+          );
+          expect(dispatchMock).not.toHaveBeenCalledWith(
+            expect.objectContaining({ type: DEEP_LINKS_SERVER_ADDED })
+          );
+        }
+      );
+
+      it('opens an added rocket.chat workspace from its subdomain, also when adding servers is off', async () => {
+        selectMock.mockImplementation((selector: any) =>
+          selector({
+            servers: [{ url: 'https://acme.rocket.chat/' }],
+            isAddNewServersEnabledOverride: false,
+          })
         );
-        expect(dispatchMock).not.toHaveBeenCalledWith(
-          expect.objectContaining({ type: DEEP_LINKS_SERVER_ADDED })
+        resolveTo('https://acme.rocket.chat/');
+
+        await openRoomLink('acme');
+
+        expect(resolveServerUrlMock).toHaveBeenCalledWith(
+          'https://acme.rocket.chat'
         );
+        expect(warnAboutServerAdditionDisabled).not.toHaveBeenCalled();
+        expect(mockWebContents.loadURL).toHaveBeenCalled();
       });
 
       it('does not ask for the host of an added workspace', async () => {

@@ -1,4 +1,5 @@
 import { Box, IconButton } from '@rocket.chat/fuselage';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { AgentWatch } from '../../agent/common';
@@ -15,6 +16,7 @@ export const AgentWatches = ({
   onChange: (watches: AgentWatch[]) => void;
 }) => {
   const { t } = useTranslation();
+  const idPrefix = useId();
   const update = (id: string, changes: Partial<AgentWatch>) =>
     onChange(
       watches.map((watch) =>
@@ -44,59 +46,71 @@ export const AgentWatches = ({
       width='full'
       marginBlockStart={8}
     >
-      {watches.map((watch) => (
-        <Box key={watch.id} display='flex' alignItems='center' gap={8}>
-          <Box display='flex' flexDirection='column' flexGrow={1} minWidth={0}>
+      {watches.map((watch) => {
+        const cannotResume = watch.paused && isFull(watch);
+        const fullId = `${idPrefix}-${watch.id}-full`;
+        return (
+          <Box key={watch.id} display='flex' alignItems='center' gap={8}>
             <Box
-              fontScale='p2m'
-              color={watch.paused ? 'hint' : 'default'}
-              withTruncatedText
+              display='flex'
+              flexDirection='column'
+              flexGrow={1}
+              minWidth={0}
             >
-              {watch.roomName}
+              <Box
+                fontScale='p2m'
+                color={watch.paused ? 'hint' : 'default'}
+                withTruncatedText
+              >
+                {watch.roomName}
+              </Box>
+              <Box fontScale='c1' color='hint' withTruncatedText>
+                {watch.paused
+                  ? t(`${key}.paused`)
+                  : [
+                      watch.keyword &&
+                        t(`${key}.keyword`, { keyword: watch.keyword }),
+                      watch.mention && t(`${key}.mention`),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+              </Box>
+              {/* A disabled button takes no focus, so its reason must be text that everyone can read. */}
+              {cannotResume && (
+                <Box id={fullId} fontScale='c1' color='hint'>
+                  {t(`${key}.full`, { count: MAX_WATCHES })}
+                </Box>
+              )}
             </Box>
-            <Box fontScale='c1' color='hint' withTruncatedText>
-              {watch.paused
-                ? t(`${key}.paused`)
-                : [
-                    watch.keyword &&
-                      t(`${key}.keyword`, { keyword: watch.keyword }),
-                    watch.mention && t(`${key}.mention`),
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-            </Box>
+            <IconButton
+              icon={watch.paused ? 'play' : 'pause'}
+              size='small'
+              disabled={cannotResume}
+              title={t(watch.paused ? `${key}.resume` : `${key}.pause`)}
+              aria-label={t(watch.paused ? `${key}.resume` : `${key}.pause`)}
+              aria-describedby={cannotResume ? fullId : undefined}
+              onClick={() =>
+                update(
+                  watch.id,
+                  // A resumed watch skips what was said while it was paused.
+                  watch.paused
+                    ? { paused: false, since: Date.now() }
+                    : { paused: true }
+                )
+              }
+            />
+            <IconButton
+              icon='trash'
+              size='small'
+              title={t(`${key}.delete`)}
+              aria-label={t(`${key}.delete`)}
+              onClick={() =>
+                onChange(watches.filter(({ id }) => id !== watch.id))
+              }
+            />
           </Box>
-          <IconButton
-            icon={watch.paused ? 'play' : 'pause'}
-            size='small'
-            disabled={watch.paused && isFull(watch)}
-            title={
-              watch.paused && isFull(watch)
-                ? t(`${key}.full`, { count: MAX_WATCHES })
-                : t(watch.paused ? `${key}.resume` : `${key}.pause`)
-            }
-            aria-label={t(watch.paused ? `${key}.resume` : `${key}.pause`)}
-            onClick={() =>
-              update(
-                watch.id,
-                // A resumed watch skips what was said while it was paused.
-                watch.paused
-                  ? { paused: false, since: Date.now() }
-                  : { paused: true }
-              )
-            }
-          />
-          <IconButton
-            icon='trash'
-            size='small'
-            title={t(`${key}.delete`)}
-            aria-label={t(`${key}.delete`)}
-            onClick={() =>
-              onChange(watches.filter(({ id }) => id !== watch.id))
-            }
-          />
-        </Box>
-      ))}
+        );
+      })}
     </Box>
   );
 };

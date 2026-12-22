@@ -38,7 +38,9 @@ describe('AgentWatches', () => {
 
     const resume = screen.getByRole('button', { name: `${key}.resume` });
     expect(resume).toBeDisabled();
-    expect(resume).toHaveAttribute('title', `${key}.full`);
+    // The reason is text on the row: a disabled button takes no focus and shows no tooltip to a keyboard.
+    expect(resume).toHaveAccessibleDescription(`${key}.full`);
+    expect(screen.getByText(`${key}.full`)).toBeVisible();
 
     rerender(
       <AgentWatches

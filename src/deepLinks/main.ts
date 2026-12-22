@@ -12,6 +12,7 @@ import { select, dispatch } from '../store';
 import { openTelephonyDialpad } from '../telephony/dialpad';
 import { parseTelephonyLink } from '../telephony/links';
 import {
+  askForDeepLinkSignIn,
   askForServerAddition,
   warnAboutInvalidServerUrl,
   warnAboutServerAdditionDisabled,
@@ -207,6 +208,36 @@ const navigateServerView = (webContents: WebContents, url: string): void => {
   });
 };
 
+// Only a plain room, invite or conference page opens without a question. The
+// web client signs in from several paths and parameters, and a link can put any
+// of them in its `path`.
+const canSignIn = (url: URL, serverUrl: string): boolean => {
+  const { pathname: basePath } = getServerPageUrl('', serverUrl);
+  const page = url.pathname.startsWith(basePath)
+    ? url.pathname.slice(basePath.length)
+    : url.pathname;
+
+  return (
+    !/^(direct|group|channel|livechat|invite|conference)\//.test(page) ||
+    [...url.searchParams.keys()].some((key) => /token|credential|^login/i.test(key))
+  );
+};
+
+/**
+ * Asks before a page from a deep link can sign the user in, also on an added
+ * workspace: the link can come from anyone.
+ */
+const confirmSignIn = async (url: URL, serverUrl: string): Promise<boolean> =>
+  !canSignIn(url, serverUrl) || askForDeepLinkSignIn(serverUrl);
+
+const openServerPage = async (url: URL, serverUrl: string): Promise<void> => {
+  if (!(await confirmSignIn(url, serverUrl))) {
+    return;
+  }
+  const webContents = await getWebContents(serverUrl);
+  navigateServerView(webContents, url.href);
+};
+
 const performAuthentication = async ({
   host,
   token,
@@ -217,8 +248,7 @@ const performAuthentication = async ({
     url.searchParams.append('resumeToken', token);
     url.searchParams.append('userId', userId);
 
-    const webContents = await getWebContents(serverUrl);
-    navigateServerView(webContents, url.href);
+    await openServerPage(url, serverUrl);
   });
 
 const performSamlAuthentication = async ({
@@ -231,8 +261,7 @@ const performSamlAuthentication = async ({
       serverUrl
     );
 
-    const webContents = await getWebContents(serverUrl);
-    navigateServerView(webContents, url.href);
+    await openServerPage(url, serverUrl);
   });
 };
 
@@ -256,8 +285,7 @@ const performOpenRoom = async ({
       url.searchParams.append('userId', userId);
     }
 
-    const webContents = await getWebContents(serverUrl);
-    navigateServerView(webContents, url.href);
+    await openServerPage(url, serverUrl);
   });
 
 const performInvite = async ({ host, path }: InviteParams): Promise<void> =>
@@ -265,8 +293,7 @@ const performInvite = async ({ host, path }: InviteParams): Promise<void> =>
     if (!/^invite\//.test(path)) {
       return;
     }
-    const webContents = await getWebContents(serverUrl);
-    navigateServerView(webContents, getServerPageUrl(path, serverUrl).href);
+    await openServerPage(getServerPageUrl(path, serverUrl), serverUrl);
   });
 
 const performConference = async ({ host, path }: InviteParams): Promise<void> =>
@@ -274,7 +301,11 @@ const performConference = async ({ host, path }: InviteParams): Promise<void> =>
     if (!/^conference\//.test(path)) {
       return;
     }
-    const { href } = getServerPageUrl(path, serverUrl);
+    const url = getServerPageUrl(path, serverUrl);
+    if (!(await confirmSignIn(url, serverUrl))) {
+      return;
+    }
+    const { href } = url;
     const webContents = await getWebContents(serverUrl);
 
     if (isConferenceCallPageUrl(href, serverUrl)) {

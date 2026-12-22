@@ -63,6 +63,31 @@ export const askForServerAddition = async (
   return response === 0;
 };
 
+export const askForDeepLinkSignIn = async (
+  serverUrl: string,
+  parentWindow?: BrowserWindow
+): Promise<boolean> => {
+  parentWindow?.show();
+
+  const { response } = await dialog.showMessageBox(
+    parentWindow ?? (await getRootWindow()),
+    {
+      type: 'warning',
+      buttons: [
+        t('dialog.deepLinkSignIn.signIn'),
+        t('dialog.deepLinkSignIn.cancel'),
+      ],
+      defaultId: 1,
+      cancelId: 1,
+      title: t('dialog.deepLinkSignIn.title'),
+      message: t('dialog.deepLinkSignIn.message', { host: serverUrl }),
+      detail: t('dialog.deepLinkSignIn.detail'),
+    }
+  );
+
+  return response === 0;
+};
+
 export const askForUiOverride = async (
   serverUrl: string,
   bundleUrl: string,

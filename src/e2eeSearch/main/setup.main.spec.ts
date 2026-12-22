@@ -519,7 +519,11 @@ describe('setupE2EESearch', () => {
       type: SETTINGS_CLEAR_E2EE_SEARCH_INDEX_CLICKED,
     });
     // The clear works on real files, which can take more than one turn.
-    while (!mockSettingsBridge.resendSettings?.mock.calls.length) {
+    const deadline = Date.now() + 4000;
+    while (
+      !mockSettingsBridge.resendSettings?.mock.calls.length &&
+      Date.now() < deadline
+    ) {
       // eslint-disable-next-line no-await-in-loop
       await flush();
     }

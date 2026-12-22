@@ -7,7 +7,7 @@ import {
 } from '../app/main/app';
 import { loggers } from '../logging/scopes';
 import { getServerLoadUrl, ServerUrlResolutionStatus } from '../servers/common';
-import { resolveServerUrl } from '../servers/main';
+import { convertToURL, resolveServerUrl } from '../servers/main';
 import { select, dispatch } from '../store';
 import { openTelephonyDialpad } from '../telephony/dialpad';
 import { parseTelephonyLink } from '../telephony/links';
@@ -30,6 +30,7 @@ import {
   requestUiPreviewWithDialog,
 } from '../ui/main/serverView/uiPreview';
 import { selectIsAddNewServersEnabled } from '../ui/selectors';
+import * as urls from '../urls';
 import { DEEP_LINKS_SERVER_FOCUSED, DEEP_LINKS_SERVER_ADDED } from './actions';
 
 export type { TelephonyLink } from '../telephony/common';
@@ -117,11 +118,74 @@ type InviteParams = {
   path: string;
 };
 
+const parseServerUrl = (url: string): URL | undefined => {
+  try {
+    return convertToURL(url);
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * Finds the address to use for a link to an added workspace, with the scheme of
+ * the saved one. A link can name a rocket.chat workspace by its subdomain
+ * alone. A link that asks for HTTPS never goes to a workspace saved with HTTP,
+ * because it can carry credentials.
+ */
+const findAddedServerAddress = (link: string): string | undefined => {
+  const addedUrls = select(({ servers }) => servers).map((server) =>
+    parseServerUrl(server.url)
+  );
+  const addresses = /^[\w-]+$/.test(link)
+    ? [link, urls.rocketchat.subdomain(link)]
+    : [link];
+
+  for (const address of addresses) {
+    const url = parseServerUrl(address);
+    const added =
+      url &&
+      (addedUrls.find((saved) => saved?.origin === url.origin) ??
+        addedUrls.find((saved) => saved?.host === url.host));
+    const isDowngrade =
+      link.startsWith('https://') && added?.protocol === 'http:';
+    if (added && !isDowngrade) {
+      url.protocol = added.protocol;
+      return url.href;
+    }
+  }
+
+  return undefined;
+};
+
+const confirmServerAddition = async (serverUrl: string): Promise<boolean> => {
+  if (select(selectIsAddNewServersEnabled) === false) {
+    await warnAboutServerAdditionDisabled();
+    return false;
+  }
+
+  return askForServerAddition(serverUrl);
+};
+
+/**
+ * Runs a deep link action on the workspace the link names. A link can come from
+ * anywhere, so no request goes to a host that is not an added workspace until
+ * the user agrees to add it.
+ */
 const performOnServer = async (
   url: string,
   action: (serverUrl: string) => Promise<void>
 ): Promise<void> => {
-  const [serverUrl, status, error] = await resolveServerUrl(url);
+  const addedAddress = findAddedServerAddress(url);
+  // A link without a valid host goes on, to get the invalid address message.
+  const newServerUrl = addedAddress ? undefined : parseServerUrl(url);
+
+  if (newServerUrl && !(await confirmServerAddition(newServerUrl.href))) {
+    return;
+  }
+
+  const [serverUrl, status, error] = await resolveServerUrl(
+    addedAddress ?? url
+  );
 
   const isServerAdded = select(({ servers }) =>
     servers.some((server) => server.url === serverUrl)
@@ -141,14 +205,13 @@ const performOnServer = async (
     return;
   }
 
-  if (select(selectIsAddNewServersEnabled) === false) {
-    await warnAboutServerAdditionDisabled();
-    return;
-  }
+  // The answer covers only the origin the user saw: not another host, and not
+  // plain HTTP in place of HTTPS.
+  const hasConsent =
+    newServerUrl !== undefined &&
+    parseServerUrl(serverUrl)?.origin === newServerUrl.origin;
 
-  const permitted = await askForServerAddition(serverUrl);
-
-  if (!permitted) {
+  if (!hasConsent && !(await confirmServerAddition(serverUrl))) {
     return;
   }
 

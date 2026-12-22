@@ -40,9 +40,10 @@ describe('launchOf', () => {
           path.join(folder, 'args.js'),
           'console.log(JSON.stringify(process.argv.slice(2)))'
         );
-        // As npm writes it: the file passes its arguments on with %*.
+        // As npm writes it: the file passes its arguments on with %*. It names node.exe because
+        // yarn puts its own node.cmd first on PATH, which would pass them on once more.
         const program = path.join(folder, 'codex.cmd');
-        writeFileSync(program, '@node "%~dp0args.js" %*\r\n');
+        writeFileSync(program, '@node.exe "%~dp0args.js" %*\r\n');
         const sent = [
           'app-server',
           'model="a b"',

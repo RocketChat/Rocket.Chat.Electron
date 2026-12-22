@@ -60,7 +60,7 @@ describe('readUsage for Claude Code', () => {
   // The probe ends at once: only the command line that starts it matters here.
   const argsOf = async (options?: { userSetup?: boolean }) => {
     const child = fakeCodex();
-    const read = readUsage('claude', 'claude', {}, options).catch(
+    const read = readUsage('claude', 'claude.exe', {}, options).catch(
       () => undefined
     );
     child.emit('exit', 1);

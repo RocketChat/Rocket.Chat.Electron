@@ -552,6 +552,9 @@ export const setupDeepLinks = (): void => {
     const args = getDeepLinkArgs(process.argv);
 
     for (const arg of args) {
+      // --start-hidden leaves the window in the tray.
+      // eslint-disable-next-line no-await-in-loop
+      await focusRootWindow();
       // eslint-disable-next-line no-await-in-loop
       await processDeepLink(arg);
     }

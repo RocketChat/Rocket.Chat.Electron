@@ -75,7 +75,11 @@ const askForServerAdditionMock = askForServerAddition as jest.MockedFunction<
 >;
 
 describe('deepLinks/main.ts', () => {
-  const mockRootWindow = {} as any;
+  const mockRootWindow = {
+    isVisible: jest.fn(() => true),
+    showInactive: jest.fn(),
+    focus: jest.fn(),
+  } as any;
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -1187,6 +1191,19 @@ describe('deepLinks/main.ts', () => {
           url,
           ServerUrlResolutionStatus.OK,
         ] as any);
+
+      it('shows a hidden window before it asks about a startup link', async () => {
+        setServers();
+        mockRootWindow.isVisible.mockReturnValueOnce(false);
+        askForServerAdditionMock.mockImplementationOnce(async () => {
+          expect(mockRootWindow.showInactive).toHaveBeenCalledTimes(1);
+          return false;
+        });
+
+        await openRoomLink('https://new.example.com');
+
+        expect(askForServerAdditionMock).toHaveBeenCalledTimes(1);
+      });
 
       it('sends no request to an unknown host when the user declines', async () => {
         setServers('https://chat.example.com/');

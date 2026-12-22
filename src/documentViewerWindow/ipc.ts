@@ -259,6 +259,7 @@ export const openDocumentViewerWindow = async (
   // window and the second would orphan the first — visible, untracked, and
   // impossible to close from its own channel.
   // A loop, because another waiting request can start a build of its own.
+  // eslint-disable-next-line no-await-in-loop
   while (pendingCreation) await pendingCreation;
 
   let replacedBounds: Rectangle | undefined;

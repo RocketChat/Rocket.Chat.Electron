@@ -323,6 +323,20 @@ export type AgentSettings = {
   quoteSelection?: boolean;
   /** Experiment: the conversation menu offers Keep out of past conversations; on when absent. Off hides only the menu item: the marks still count. */
   keepOut?: boolean;
+  /** Experiment: the agent proposes notes, and new conversations of the workspace get the ones that the user saved; on when absent. */
+  savedNotes?: boolean;
+  /** The notes of `savedNotes`, each saved by a click on its card. */
+  noteList?: AgentSavedNote[];
+};
+
+/** A fact that the user keeps for their later conversations of one workspace. */
+export type AgentSavedNote = {
+  /** The ID of the card that saved it, so a changed card changes the same note. */
+  id: string;
+  workspaceUrl: string;
+  userId: string;
+  text: string;
+  savedAt: number;
 };
 
 /**
@@ -354,6 +368,10 @@ const providerDefaults = (enabled: boolean): AgentProviderSettings => ({
 
 /** The most characters of `aboutUser` that an agent gets. */
 export const MAX_ABOUT_USER_LENGTH = 2000;
+
+/** The most characters of a saved note, and the most notes of one user in one workspace. */
+export const MAX_NOTE_LENGTH = 300;
+export const MAX_NOTES = 50;
 
 /** The most characters of a conversation's instructions. */
 export const MAX_CONVERSATION_INSTRUCTIONS_LENGTH = 2000;
@@ -483,6 +501,7 @@ export type AgentEntryKind =
   | 'action'
   | 'aboutUser'
   | 'aboutUserRooms'
+  | 'savedNote'
   | 'sources'
   | 'note'
   | 'error';

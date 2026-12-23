@@ -14,10 +14,11 @@ import i18next from 'i18next';
 import type {
   AgentProvider,
   AgentRuntimeMode,
+  AgentSavedNote,
   AgentSettings,
   AgentWatch,
 } from '../common';
-import { DEFAULT_AGENT_SETTINGS } from '../common';
+import { DEFAULT_AGENT_SETTINGS, MAX_NOTES } from '../common';
 import type { AcpModes } from './connection';
 import { connectAcp } from './connection';
 import type { AgentEvent } from './manager';
@@ -275,6 +276,16 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
           reply({ stopReason: 'end_turn' });
         });
       }
+      if (text.includes('gate-note')) {
+        return fetch(gateServer.url, {
+          method: 'POST',
+          headers: { authorization: gateServer.headers[0].value, 'content-type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'propose_note', arguments: { note: 'Releases ship on Tuesdays' } } }),
+        }).then((response) => response.text()).then((body) => {
+          update(message.params.sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: body } });
+          reply({ stopReason: 'end_turn' });
+        });
+      }
       // Like an agent that lists the gate's tools: the reply names them.
       if (text.includes('gate-tools')) {
         return fetch(gateServer.url, {
@@ -420,6 +431,7 @@ describe('createAgentManager', () => {
       getAccountUser,
       getRoomName,
       saveAboutUser,
+      saveNote,
       addWatch,
       onCommand,
       getUserMcpServers,
@@ -429,6 +441,7 @@ describe('createAgentManager', () => {
       /** The store of an earlier run of the app. */
       store?: AgentStore;
       saveAboutUser?: (text: string) => void;
+      saveNote?: (note: AgentSavedNote) => void;
       addWatch?: (watch: AgentWatch) => void;
       onCommand?: (unattended?: boolean) => unknown;
       /** How the fake agent differs from one that answers at once. */
@@ -476,6 +489,7 @@ describe('createAgentManager', () => {
       getAccountUser,
       getRoomName,
       saveAboutUser,
+      saveNote,
       addWatch,
       getUserMcpServers,
       startTimeoutMs,
@@ -1886,6 +1900,172 @@ describe('createAgentManager', () => {
       status: 'saved',
       text: 'I lead the support team.',
       sources,
+    });
+  });
+
+  describe('saved notes', () => {
+    const upstream = () =>
+      jest
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation(
+          async () =>
+            new Response(
+              JSON.stringify({ jsonrpc: '2.0', id: 1, result: { tools: [] } }),
+              { headers: { 'content-type': 'application/json' } }
+            )
+        );
+    const noteSetup = (changes: Partial<AgentSettings> = {}) => {
+      const settings: AgentSettings = { ...DEFAULT_AGENT_SETTINGS, ...changes };
+      const { store, manager } = setup(settings, {
+        saveNote: (note) => {
+          settings.noteList = [
+            ...(settings.noteList ?? []).filter(({ id }) => id !== note.id),
+            note,
+          ];
+        },
+      });
+      const conversation = (workspaceUrl = WORKSPACE, userId = 'U') =>
+        store.createConversation({
+          workspaceUrl,
+          userId,
+          title: 'Notes',
+          agent: 'claude',
+        }).id;
+      const cards = (id: string) =>
+        store.listEntries(id).filter(({ kind }) => kind === 'savedNote');
+      const lastPrompt = () =>
+        JSON.stringify(
+          requests()
+            .filter(({ method }) => method === 'session/prompt')
+            .pop()?.params.prompt
+        );
+      return { settings, store, manager, conversation, cards, lastPrompt };
+    };
+
+    it('keeps a note only after the click, for new conversations of the same workspace, until it is deleted', async () => {
+      const fetching = upstream();
+      const { settings, manager, conversation, cards, lastPrompt } =
+        noteSetup();
+      try {
+        const id = conversation();
+        await manager.prompt(id, { text: 'gate-note' });
+        const [card] = cards(id);
+        expect(card.text).toBe('Releases ship on Tuesdays');
+        expect(settings.noteList).toBeUndefined();
+
+        const noteId = card.ref?.replace('saved-note:', '') ?? '';
+        manager.saveNote(id, noteId, ' Releases ship on Mondays ');
+        expect(settings.noteList).toEqual([
+          {
+            id: noteId,
+            workspaceUrl: WORKSPACE,
+            userId: 'U',
+            text: 'Releases ship on Mondays',
+            savedAt: expect.any(Number),
+          },
+        ]);
+        expect(cards(id)[0].text).toBe('Releases ship on Mondays');
+
+        await manager.prompt(conversation(), { text: 'one' });
+        expect(lastPrompt()).toContain('Releases ship on Mondays');
+        await manager.prompt(conversation('https://other.example.com/'), {
+          text: 'two',
+        });
+        expect(lastPrompt()).not.toContain('Mondays');
+
+        settings.noteList = [];
+        await manager.prompt(conversation(), { text: 'three' });
+        expect(lastPrompt()).not.toContain('Mondays');
+      } finally {
+        await manager.closeAll();
+        fetching.mockRestore();
+      }
+    });
+
+    it('proposes nothing in a run that nobody watches', async () => {
+      const fetching = upstream();
+      const { settings, manager, conversation, cards, lastPrompt } =
+        noteSetup();
+      try {
+        const id = conversation();
+        await manager.prompt(id, { text: 'gate-note' }, { unattended: true });
+        expect(cards(id)).toEqual([]);
+        expect(settings.noteList).toBeUndefined();
+        expect(lastPrompt()).not.toContain('propose_note');
+      } finally {
+        await manager.closeAll();
+        fetching.mockRestore();
+      }
+    });
+
+    it('has no tool, no notes in the prompt and no save while the switch is off', async () => {
+      const fetching = upstream();
+      const { settings, store, manager, conversation, cards, lastPrompt } =
+        noteSetup({
+          savedNotes: false,
+          noteList: [
+            {
+              id: 'N1',
+              workspaceUrl: WORKSPACE,
+              userId: 'U',
+              text: 'Mondays',
+              savedAt: 1,
+            },
+          ],
+        });
+      try {
+        const id = conversation();
+        await manager.prompt(id, { text: 'gate-tools' });
+        expect(JSON.stringify(store.listEntries(id))).not.toContain(
+          'propose_note'
+        );
+        expect(lastPrompt()).not.toMatch(/Mondays|propose_note/);
+        await manager.prompt(id, { text: 'gate-note' });
+        expect(cards(id)).toEqual([]);
+
+        store.putEntry({
+          conversationId: id,
+          kind: 'savedNote',
+          ref: 'saved-note:N2',
+          text: 'Berlin',
+        });
+        expect(() => manager.saveNote(id, 'N2', 'Berlin')).toThrow('off');
+        expect(settings.noteList).toHaveLength(1);
+      } finally {
+        await manager.closeAll();
+        fetching.mockRestore();
+      }
+    });
+
+    it('refuses a note that is empty, unknown, or over the limit, but still changes one that is saved', () => {
+      const { settings, store, conversation, manager } = noteSetup({
+        noteList: Array.from({ length: MAX_NOTES }, (_, index) => ({
+          id: `N${index}`,
+          workspaceUrl: WORKSPACE,
+          userId: 'U',
+          text: 'A note',
+          savedAt: 1,
+        })),
+      });
+      const id = conversation();
+      for (const noteId of ['N0', 'new'])
+        store.putEntry({
+          conversationId: id,
+          kind: 'savedNote',
+          ref: `saved-note:${noteId}`,
+          text: 'A note',
+        });
+
+      expect(() => manager.saveNote(id, 'missing', 'x')).toThrow(
+        'not in the conversation'
+      );
+      expect(() => manager.saveNote(id, 'N0', ' ')).toThrow('empty');
+      expect(() => manager.saveNote(id, 'new', 'x')).toThrow('already has');
+      manager.saveNote(id, 'N0', 'Changed');
+      expect(settings.noteList).toHaveLength(MAX_NOTES);
+      expect(settings.noteList?.find((note) => note.id === 'N0')?.text).toBe(
+        'Changed'
+      );
     });
   });
 

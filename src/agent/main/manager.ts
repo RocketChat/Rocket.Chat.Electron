@@ -19,6 +19,7 @@ import type {
   AgentMessageTools,
   AgentProvider,
   AgentRuntimeMode,
+  AgentSavedNote,
   AgentEntryPatch as EntryPatch,
   AgentPanelEvent,
   AgentPermissionOption,
@@ -38,6 +39,8 @@ import {
   ASKS_BEFORE_TOOLS,
   DEFAULT_AGENT_SETTINGS,
   MAX_ABOUT_USER_LENGTH,
+  MAX_NOTE_LENGTH,
+  MAX_NOTES,
   MAX_WATCHES,
   PROVIDER_RUNTIME_MODES,
   previewOf,
@@ -88,6 +91,7 @@ import {
   saveDraft,
   sendMessage,
 } from './messages';
+import { createNoteTools, noteText, notesOf } from './notes';
 import { createPastConversationTools } from './pastConversations';
 import { AGENT_COMMAND_NAME } from './skills';
 import type { AgentStore } from './store';
@@ -445,6 +449,7 @@ export const createAgentManager = ({
   getLocalTools = () => undefined,
   getUserMcpServers = () => [],
   saveAboutUser = () => undefined,
+  saveNote = () => undefined,
   addWatch,
   draftView = {
     shows: () => false,
@@ -481,6 +486,8 @@ export const createAgentManager = ({
   getUserMcpServers?: () => McpServer[];
   /** Saves the text that the user accepted as "How I work". */
   saveAboutUser?: (text: string) => void;
+  /** Keeps a note that the user saved on its card, in place of the one with its ID. */
+  saveNote?: (note: AgentSavedNote) => void;
   /** Keeps a watch that the user approved on its card. */
   addWatch?: (watch: AgentWatch) => void;
   /** The workspace view, which shows a draft only in a composer that opens after the save. */
@@ -973,6 +980,14 @@ export const createAgentManager = ({
       mode: 'replace',
     });
 
+  const putSavedNote = (conversationId: string, id: string, text: string) =>
+    record(conversationId, {
+      kind: 'savedNote',
+      ref: `saved-note:${id}`,
+      text,
+      mode: 'replace',
+    });
+
   /** The rooms that the finished turns of a conversation read, the last turn first. */
   const earlierSources = (conversationId: string) =>
     store
@@ -1119,6 +1134,8 @@ export const createAgentManager = ({
       ? 'approval-required'
       : conversation.runtimeMode;
     let codeFolders: CodeFolder[] = [];
+    const savedNotes = () =>
+      notesOf(getSettings(), conversation.workspaceUrl, userId);
     try {
       codeFolders = await resolveCodeFolders(getSettings().codeFolders);
       command = await getCommand(
@@ -1233,13 +1250,20 @@ export const createAgentManager = ({
                 isEnabled: isWatching,
                 propose: proposeAction,
               }),
-              createPastConversationTools({
-                store,
-                workspaceUrl: conversation.workspaceUrl,
-                userId: async () => (await checkAccount()).userId,
-                currentConversationId: conversationId,
-                isEnabled: () => getSettings().pastConversations === true,
-              })
+              withTools(
+                createPastConversationTools({
+                  store,
+                  workspaceUrl: conversation.workspaceUrl,
+                  userId: async () => (await checkAccount()).userId,
+                  currentConversationId: conversationId,
+                  isEnabled: () => getSettings().pastConversations === true,
+                }),
+                createNoteTools({
+                  // Nobody watches the run, so it proposes nothing to keep.
+                  notes: () => (isUnattended ? undefined : savedNotes()),
+                  record: (id, note) => putSavedNote(conversationId, id, note),
+                })
+              )
             )
           )
         ),
@@ -1655,6 +1679,7 @@ export const createAgentManager = ({
               !input.links?.length &&
               startsWithCommand(input.text, agentCommands.get(provider) ?? []);
             const user = state.firstTurn ? await accountUser : undefined;
+            const notes = savedNotes();
             let stopReason: string = 'cancelled';
             const ask = async (retry: boolean) => {
               workspaceGate.startTurn();
@@ -1666,6 +1691,10 @@ export const createAgentManager = ({
                     userId,
                     user,
                     aboutUser: getSettings().aboutUser,
+                    notes: notes && {
+                      texts: notes.map(({ text }) => text),
+                      canPropose: !isUnattended,
+                    },
                     instructions:
                       getSettings().conversationInstructions === false
                         ? null
@@ -2161,6 +2190,24 @@ export const createAgentManager = ({
         status: 'saved',
         text: value,
       });
+    },
+    /** Saves a proposed note, with the user's edits; a second save changes the same note. */
+    saveNote: (conversationId: string, id: string, text: string) => {
+      const conversation = store.getConversation(conversationId);
+      const entry = store.getEntry(conversationId, `saved-note:${id}`);
+      if (!conversation?.userId || entry?.kind !== 'savedNote') {
+        throw new Error('This note is not in the conversation.');
+      }
+      const { workspaceUrl, userId } = conversation;
+      const value = noteText(text).slice(0, MAX_NOTE_LENGTH);
+      if (!value) throw new Error('The note is empty.');
+      const notes = notesOf(getSettings(), workspaceUrl, userId);
+      if (!notes) throw new Error('Saved notes are off.');
+      if (notes.filter((note) => note.id !== id).length >= MAX_NOTES) {
+        throw new Error(`This workspace already has ${MAX_NOTES} notes.`);
+      }
+      saveNote({ id, workspaceUrl, userId, text: value, savedAt: Date.now() });
+      putSavedNote(conversationId, id, value);
     },
     /** Runs an action that the agent asked for, after the user approved it on its card. */
     approveAction: async (conversationId: string, actionId: string) => {

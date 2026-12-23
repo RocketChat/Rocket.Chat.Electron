@@ -82,6 +82,8 @@ export const toolLabel = (
       return { key: 'proposeMessage' };
     case 'propose_how_i_work':
       return { key: 'proposeAboutUser' };
+    case 'propose_note':
+      return { key: 'proposeNote' };
     case 'get_rooms_info':
       return room
         ? { key: 'readRoomOf', values: { room } }

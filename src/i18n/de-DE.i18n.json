@@ -652,7 +652,14 @@
         "conversationCount_other": "Der Agent kann {{count}} Unterhaltungen auf diesem Computer durchsuchen.",
         "ownWorkspaceOnly": "Jede Suche umfasst nur den Workspace ihrer Unterhaltung.",
         "turnOff": "Ausschalten",
-        "turnOffPastConversations": "„Frühere Unterhaltungen durchsuchen“ ausschalten"
+        "turnOffPastConversations": "„Frühere Unterhaltungen durchsuchen“ ausschalten",
+        "notes": "Gespeicherte Notizen",
+        "note": "Notiz",
+        "editNote": "Notiz bearbeiten",
+        "deleteNote": "Notiz löschen",
+        "noteDeleted": "Die Notiz ist gelöscht.",
+        "saveNote": "Speichern",
+        "cancelEdit": "Abbrechen"
       },
       "agentWorkingFolder": {
         "title": "Arbeitsordner",
@@ -775,6 +782,10 @@
       "agentKeepOut": {
         "title": "Aus früheren Unterhaltungen heraushalten",
         "description": "Das Menü einer Unterhaltung enthält Aus früheren Unterhaltungen heraushalten. Der Agent findet dann nichts daraus, wenn er in einer anderen Unterhaltung arbeitet. Ihre eigene Suche findet sie weiterhin. Solange eine Unterhaltung herausgehalten wird, verwenden die Agenten auch die Notizen nicht, die sie selbst zwischen Unterhaltungen anlegen. Ist dies aus, verschwindet nur der Menüeintrag: Unterhaltungen, die Sie herausgehalten haben, bleiben draußen."
+      },
+      "agentSavedNotes": {
+        "title": "Gespeicherte Notizen",
+        "description": "Wenn Sie den Agenten bitten, sich etwas zu merken, zeigt er eine Notiz auf einer Karte, und nur Ihr Klick speichert sie. Der Agent jeder neuen Unterhaltung im selben Workspace erhält Ihre gespeicherten Notizen. Sie stehen unter Was der Agent sich merkt, wo Sie sie bearbeiten und löschen können. Aus: Der Agent schlägt keine Notizen vor und erhält keine, und Ihre gespeicherten Notizen bleiben erhalten."
       },
       "agentAskQuestions": {
         "title": "Fragen mit Optionen",
@@ -1722,7 +1733,8 @@
         "sendMessage": "Eine Nachricht als Sie senden",
         "saveDraft": "Einen Entwurf speichern",
         "proposeMessage": "Eine Nachricht vorschlagen",
-        "proposeAboutUser": "Einen Text für „Wie ich arbeite“ vorschlagen"
+        "proposeAboutUser": "Einen Text für „Wie ich arbeite“ vorschlagen",
+        "proposeNote": "Eine Notiz zum Merken vorschlagen"
       },
       "workedFor": "{{duration}} gearbeitet",
       "group": {
@@ -2029,6 +2041,14 @@
         "useThese": "Anhalten und diese verwenden",
         "stop": "Anhalten"
       }
+    },
+    "savedNote": {
+      "title": "Notiz zum Merken",
+      "hint": "Bearbeite sie, wie du möchtest. Nach dem Speichern nutzen neue Unterhaltungen in diesem Workspace sie.",
+      "saved": "Gespeichert. Neue Unterhaltungen in diesem Workspace nutzen sie. Bearbeite oder lösche sie unter Einstellungen > Agent.",
+      "off": "Gespeicherte Notizen sind unter Einstellungen > Agent ausgeschaltet.",
+      "save": "Speichern",
+      "failed": "Die Notiz wurde nicht gespeichert. Ein Workspace kann {{max}} Notizen haben: Lösche eine unter Einstellungen > Agent oder versuche es noch einmal."
     },
     "queue": {
       "title": "Prompts in der Warteschlange",

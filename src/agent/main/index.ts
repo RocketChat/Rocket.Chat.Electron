@@ -587,6 +587,18 @@ const getManager = () => {
         type: AGENT_SETTINGS_CHANGED,
         payload: { aboutUser, aboutUserSavedAt: Date.now() },
       }),
+    saveNote: (note) =>
+      dispatch({
+        type: AGENT_SETTINGS_CHANGED,
+        payload: {
+          noteList: [
+            ...(agentSettings().noteList ?? []).filter(
+              ({ id }) => id !== note.id
+            ),
+            note,
+          ],
+        },
+      }),
     addWatch: (watch) =>
       dispatch({
         type: AGENT_SETTINGS_CHANGED,
@@ -2067,6 +2079,12 @@ export const setupAgent = () => {
     requireEnabled();
     await requireOwnConversation(conversationId);
     getManager().saveAboutUser(conversationId, id, text);
+  });
+
+  handle('agent/save-note', async (_, conversationId, id, text) => {
+    requireEnabled();
+    await requireOwnConversation(conversationId);
+    getManager().saveNote(conversationId, id, text);
   });
 
   handle('agent/approve-action', async (_, conversationId, actionId) => {

@@ -206,6 +206,8 @@ type ChannelToArgsMap = {
     id: string,
     text: string
   ) => void;
+  /** Saves a note that the agent proposed, as the user left it on its card. */
+  'agent/save-note': (conversationId: string, id: string, text: string) => void;
   'agent/search-mentions': (
     workspaceUrl: string,
     kind: AgentMention['kind'],

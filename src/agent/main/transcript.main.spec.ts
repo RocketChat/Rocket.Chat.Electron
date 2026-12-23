@@ -224,6 +224,33 @@ describe('buildPrompt', () => {
     expect(promptText('x'.repeat(2500), true)).not.toContain('x'.repeat(2001));
   });
 
+  it('gives the saved notes on the first turn only, and names the tool only to an agent that has it', () => {
+    const promptText = (
+      notes: { texts: string[]; canPropose: boolean } | undefined,
+      firstTurn = true
+    ) =>
+      JSON.stringify(
+        buildPrompt(
+          { text: 'When do we ship?' },
+          { workspaceUrl: 'https://chat.example.com/', notes, firstTurn }
+        )
+      );
+    const notes = { texts: ['Tuesdays', 'Berlin'], canPropose: true };
+
+    expect(promptText(notes)).toContain(
+      '<saved_notes>\\n- Tuesdays\\n- Berlin\\n</saved_notes>'
+    );
+    expect(promptText(notes)).toContain('propose_note');
+    expect(promptText({ ...notes, canPropose: false })).not.toContain(
+      'propose_note'
+    );
+    expect(promptText({ texts: [], canPropose: true })).not.toContain(
+      'saved_notes'
+    );
+    expect(promptText(undefined)).not.toMatch(/saved_notes|propose_note/);
+    expect(promptText(notes, false)).not.toMatch(/saved_notes|propose_note/);
+  });
+
   it('puts the instructions of a skill before the text, so no agent takes it as its own command', () => {
     const blocks = buildPrompt(
       {

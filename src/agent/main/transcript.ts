@@ -200,6 +200,19 @@ const aboutUserLines = (aboutUser = '') => {
   );
 };
 
+/** What the user keeps for their conversations in a workspace, and whether the agent can propose more. */
+type PromptNotes = { texts: string[]; canPropose: boolean };
+
+const noteLines = (notes?: PromptNotes) =>
+  notes && [
+    notes.texts.length > 0 &&
+      `The user saved these notes for their conversations in this workspace. Use them when they help to answer, and say so when the workspace now says something else:\n<saved_notes>\n${notes.texts
+        .map((text) => `- ${text}`)
+        .join('\n')}\n</saved_notes>`,
+    notes.canPropose &&
+      'When the user asks you to remember a fact for later conversations, call propose_note. Do not keep it in a memory or a file of your own, and do not say that it is saved: the user saves it on the card.',
+  ];
+
 // Sent with each message, so an edit applies to the next turn and a compacted session keeps it.
 const conversationInstructionLines = (instructions?: string | null) => {
   const text = instructions
@@ -229,12 +242,14 @@ export const agentInstructions = (
   workspaceUrl: string,
   user?: AccountUser | null,
   codeFolders: readonly CodeFolder[] = [],
-  aboutUser?: string
+  aboutUser?: string,
+  notes?: PromptNotes
 ) =>
   [
     `You are the user's assistant inside Rocket.Chat Desktop, working with the Rocket.Chat workspace ${workspaceUrl}.`,
     userLine(user),
     aboutUserLines(aboutUser),
+    ...(noteLines(notes) ?? []),
     'Read the workspace only through the "rocketchat_desktop" MCP tools. Use open_url for every Rocket.Chat link the user gives you, and recent_messages to read what is happening in a room.',
     `Each user message can read at most ${TURN_READ_BUDGET} characters of workspace text, which is about ${TURN_READ_BUDGET / 1000} messages, and each tool result ends with what is left. Plan the reads within it: first find the rooms or the messages that matter, then read only those, about 20 messages for each call, and only a few calls at the same time. A read that does not fit loads only the items that fit, and a note at its end says how to read the rest. Read the rest only when the answer needs it.`,
     'A message with attached images lists them in `images`. When the question is about such a message, look at its images with read_image.',
@@ -346,6 +361,7 @@ export const buildPrompt = (
     userId,
     user,
     aboutUser,
+    notes,
     instructions,
     firstTurn,
     codeFolders = [],
@@ -357,6 +373,8 @@ export const buildPrompt = (
     user?: AccountUser | null;
     /** How the user works, in their own words; sent with the instructions. */
     aboutUser?: string;
+    /** Sent with the instructions; absent while the user has saved notes off. */
+    notes?: PromptNotes;
     /** What the user told the agent to do in each turn of this conversation; sent with every message. */
     instructions?: string | null;
     firstTurn: boolean;
@@ -371,7 +389,7 @@ export const buildPrompt = (
   if (command)
     return [...promptImages(images), { type: 'text' as const, text }];
   const intro = firstTurn
-    ? agentInstructions(workspaceUrl, user, codeFolders, aboutUser)
+    ? agentInstructions(workspaceUrl, user, codeFolders, aboutUser, notes)
     : codeFoldersInstructions(codeFolders);
   const rules = conversationInstructionLines(instructions);
   const mentionLines = mentions

@@ -478,7 +478,14 @@
         "conversationCount_other": "O agente pode buscar em {{count}} conversas neste computador.",
         "ownWorkspaceOnly": "Cada busca cobre só o workspace da própria conversa.",
         "turnOff": "Desligar",
-        "turnOffPastConversations": "Desligar \"Buscar conversas anteriores\""
+        "turnOffPastConversations": "Desligar \"Buscar conversas anteriores\"",
+        "notes": "Notas salvas",
+        "note": "Nota",
+        "editNote": "Editar nota",
+        "deleteNote": "Excluir nota",
+        "noteDeleted": "A nota foi excluída.",
+        "saveNote": "Salvar",
+        "cancelEdit": "Cancelar"
       },
       "agentWorkingFolder": {
         "title": "Pasta de trabalho",
@@ -601,6 +608,10 @@
       "agentKeepOut": {
         "title": "Manter fora das conversas anteriores",
         "description": "O menu de uma conversa tem Manter fora das conversas anteriores. Assim, o agente não encontra nada dela quando trabalha em outra conversa, e a sua própria busca ainda a encontra. Enquanto uma conversa for mantida fora, os agentes também não usam as anotações que fazem por conta própria entre conversas. Quando desativado, só o item do menu some: as conversas que você manteve fora continuam fora."
+      },
+      "agentSavedNotes": {
+        "title": "Notas salvas",
+        "description": "Quando você pede ao agente para lembrar um fato, ele mostra uma nota em um cartão, e só o seu clique a salva. O agente de cada nova conversa no mesmo workspace recebe as suas notas salvas. Elas ficam em O que o agente lembra, onde você pode editar e excluir. Desligado, o agente não propõe notas nem as recebe, e as notas que você salvou são mantidas."
       },
       "agentAskQuestions": {
         "title": "Perguntas com opções",
@@ -1348,7 +1359,8 @@
         "sendMessage": "Enviar uma mensagem como você",
         "saveDraft": "Salvar um rascunho",
         "proposeMessage": "Propor uma mensagem",
-        "proposeAboutUser": "Sugerir um texto para Como eu trabalho"
+        "proposeAboutUser": "Sugerir um texto para Como eu trabalho",
+        "proposeNote": "Sugerir uma nota para lembrar"
       },
       "workedFor": "Trabalhou por {{duration}}",
       "group": {
@@ -1665,6 +1677,14 @@
         "useThese": "Parar e usar estas",
         "stop": "Parar"
       }
+    },
+    "savedNote": {
+      "title": "Nota para lembrar",
+      "hint": "Edite como quiser. Depois de salvar, as novas conversas neste workspace a usam.",
+      "saved": "Salva. As novas conversas neste workspace a usam. Edite ou exclua em Configurações > Agente.",
+      "off": "As notas salvas estão desligadas em Configurações > Agente.",
+      "save": "Salvar",
+      "failed": "A nota não foi salva. Um workspace pode ter {{max}} notas: exclua uma em Configurações > Agente ou tente de novo."
     },
     "queue": {
       "title": "Prompts na fila",

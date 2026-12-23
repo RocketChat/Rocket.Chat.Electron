@@ -145,6 +145,7 @@ export const AgentSection = () => {
   const markUnreadId = useId();
   const quoteSelectionId = useId();
   const keepOutId = useId();
+  const savedNotesId = useId();
   const notifyOnlyWhenNeededId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
@@ -360,12 +361,18 @@ export const AgentSection = () => {
               aboutUser={settings.aboutUser}
               savedAt={settings.aboutUserSavedAt}
               pastConversations={settings.pastConversations ?? false}
+              notes={
+                settings.savedNotes === false
+                  ? undefined
+                  : settings.noteList ?? []
+              }
               onChangeAboutUser={({ text, savedAt }) =>
                 change({ aboutUser: text, aboutUserSavedAt: savedAt })
               }
               onTurnOffPastConversations={() =>
                 change({ pastConversations: false })
               }
+              onChangeNotes={(noteList) => change({ noteList })}
             />
           </Box>
         </SettingField>
@@ -813,6 +820,15 @@ export const AgentSection = () => {
             checked={settings.followUps ?? true}
             onChange={(event) =>
               change({ followUps: event.currentTarget.checked })
+            }
+          />
+          <ToggleField
+            id={savedNotesId}
+            label={t('settings.options.agentSavedNotes.title')}
+            description={t('settings.options.agentSavedNotes.description')}
+            checked={settings.savedNotes ?? true}
+            onChange={(event) =>
+              change({ savedNotes: event.currentTarget.checked })
             }
           />
           <ToggleField

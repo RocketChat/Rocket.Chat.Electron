@@ -1,11 +1,12 @@
-import { act } from '@testing-library/react';
+import { act, fireEvent } from '@testing-library/react';
 
+import type { AgentSavedNote } from '../../agent/common';
 import { invoke } from '../../ipc/renderer';
 import type { Server } from '../../servers/common';
 import { rootReducer } from '../../store/rootReducer';
 import { renderWithStore, screen, within } from '../../ui/test-utils';
-import { UNDO_DELETE_MS } from './AgentMemories';
 import { AgentSection } from './AgentSection';
+import { UNDO_DELETE_MS } from './undoDelete';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -371,6 +372,84 @@ describe('AgentSection memories', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  describe('saved notes', () => {
+    const note = (id: string, text: string) => ({
+      id,
+      workspaceUrl: 'https://a.example/',
+      userId: 'U',
+      text,
+      savedAt: 1,
+    });
+    const withNotes = (savedNotes?: boolean) => ({
+      preloadedState: {
+        servers: [{ url: 'https://a.example/', title: 'Workspace A' }],
+        agentSettings: {
+          ...rootReducer(undefined, { type: '@@INIT' } as never).agentSettings,
+          savedNotes,
+          noteList: [note('1', 'Tuesdays'), note('2', 'Berlin')],
+        },
+      },
+    });
+    const noteButton = (name: string) =>
+      screen.queryByRole('button', {
+        name: `settings.options.agentMemories.${name}`,
+      });
+
+    it('lists them with their workspace, and edits one', async () => {
+      const { store } = renderWithStore(<AgentSection />, withNotes());
+      await settle();
+      expect(screen.getAllByText(/Workspace A/)).toHaveLength(2);
+      expect(
+        screen.queryByText('settings.options.agentMemories.empty')
+      ).toBeNull();
+
+      act(() => noteButton('editNote: Tuesdays')?.click());
+      const field = screen.getByRole('textbox', {
+        name: 'settings.options.agentMemories.note',
+      });
+      fireEvent.change(field, { target: { value: ' Mondays ' } });
+      act(() => noteButton('saveNote')?.click());
+
+      expect(
+        store
+          .getState()
+          .agentSettings.noteList?.map((item: AgentSavedNote) => item.text)
+      ).toEqual(['Mondays', 'Berlin']);
+      expect(document.activeElement).toBe(noteButton('editNote: Mondays'));
+    });
+
+    it('deletes one, and Undo brings it back', async () => {
+      const { store } = renderWithStore(<AgentSection />, withNotes());
+      await settle();
+      const texts = () =>
+        store
+          .getState()
+          .agentSettings.noteList?.map((item: AgentSavedNote) => item.text);
+
+      act(() => noteButton('deleteNote: Tuesdays')?.click());
+      expect(texts()).toEqual(['Berlin']);
+      act(() => noteButton('undo')?.click());
+      expect(texts()).toEqual(['Berlin', 'Tuesdays']);
+    });
+
+    it('hides and keeps them while the switch is off', async () => {
+      const { store } = renderWithStore(<AgentSection />, withNotes());
+      await settle();
+      const toggle = screen.getByRole<HTMLInputElement>('checkbox', {
+        name: 'settings.options.agentSavedNotes.title',
+      });
+      expect(toggle.checked).toBe(true);
+
+      act(() => toggle.click());
+
+      expect(noteButton('editNote: Tuesdays')).toBeNull();
+      expect(
+        screen.getByText('settings.options.agentMemories.empty')
+      ).toBeTruthy();
+      expect(store.getState().agentSettings.noteList).toHaveLength(2);
+    });
   });
 
   describe('past conversations', () => {

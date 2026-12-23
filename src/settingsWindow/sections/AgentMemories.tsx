@@ -2,13 +2,13 @@ import { Box, Button, IconButton } from '@rocket.chat/fuselage';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import type { AgentSavedNote } from '../../agent/common';
 import { AgentMemoryItem } from './AgentMemoryItem';
 import { AgentPastConversationsItem } from './AgentPastConversationsItem';
+import { AgentSavedNotes } from './AgentSavedNotes';
+import { UNDO_DELETE_MS } from './undoDelete';
 
 const key = 'settings.options.agentMemories';
-
-/** How long a deleted text can come back. */
-export const UNDO_DELETE_MS = 10_000;
 
 type SavedText = { text: string; savedAt: number | undefined };
 
@@ -17,14 +17,19 @@ export const AgentMemories = ({
   aboutUser = '',
   savedAt,
   pastConversations,
+  notes,
   onChangeAboutUser,
   onTurnOffPastConversations,
+  onChangeNotes,
 }: {
   aboutUser: string | undefined;
   savedAt: number | undefined;
   pastConversations: boolean;
+  /** Undefined while saved notes are off. */
+  notes: AgentSavedNote[] | undefined;
   onChangeAboutUser: (saved: SavedText) => void;
   onTurnOffPastConversations: () => void;
+  onChangeNotes: (notes: AgentSavedNote[]) => void;
 }) => {
   const { t, i18n } = useTranslation();
   const [deleted, setDeleted] = useState<SavedText | null>(null);
@@ -55,7 +60,7 @@ export const AgentMemories = ({
           </Button>
         </Box>
       )}
-      {!hasAboutUser && !pastConversations && (
+      {!hasAboutUser && !pastConversations && !notes?.length && (
         <Box fontScale='c1' color='hint'>
           {t(`${key}.empty`)}
         </Box>
@@ -96,6 +101,7 @@ export const AgentMemories = ({
           )}
         </Box>
       )}
+      {notes && <AgentSavedNotes notes={notes} onChange={onChangeNotes} />}
     </Box>
   );
 };

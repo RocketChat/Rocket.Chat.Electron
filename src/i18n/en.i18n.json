@@ -644,7 +644,14 @@
         "conversationCount_other": "The agent can search {{count}} conversations on this computer.",
         "ownWorkspaceOnly": "Each search covers only the workspace of its conversation.",
         "turnOff": "Turn off",
-        "turnOffPastConversations": "Turn off \"Search past conversations\""
+        "turnOffPastConversations": "Turn off \"Search past conversations\"",
+        "notes": "Saved notes",
+        "note": "Note",
+        "editNote": "Edit note",
+        "deleteNote": "Delete note",
+        "noteDeleted": "The note is deleted.",
+        "saveNote": "Save",
+        "cancelEdit": "Cancel"
       },
       "agentWorkingFolder": {
         "title": "Working folder",
@@ -767,6 +774,10 @@
       "agentKeepOut": {
         "title": "Keep out of past conversations",
         "description": "The menu of a conversation has Keep out of past conversations. The agent then finds nothing from it when it works in another conversation, and your own search still finds it. While a conversation is kept out, the agents also do not use the notes that they take by themselves between conversations. When this is off, only the menu item goes away: the conversations that you kept out stay out."
+      },
+      "agentSavedNotes": {
+        "title": "Saved notes",
+        "description": "When you ask the agent to remember a fact, it shows a note on a card, and only your click saves it. The agent of each new conversation in the same workspace gets your saved notes. They are in What the agent remembers, where you can edit and delete them. Off, the agent proposes no notes and gets none, and the notes you saved are kept."
       },
       "agentAskQuestions": {
         "title": "Questions with options",
@@ -1716,7 +1727,8 @@
         "sendMessage": "Send a message as you",
         "saveDraft": "Save a draft",
         "proposeMessage": "Propose a message",
-        "proposeAboutUser": "Suggest a text for How I work"
+        "proposeAboutUser": "Suggest a text for How I work",
+        "proposeNote": "Suggest a note to remember"
       },
       "workedFor": "Worked for {{duration}}",
       "group": {
@@ -2023,6 +2035,14 @@
         "useThese": "Stop and use these",
         "stop": "Stop"
       }
+    },
+    "savedNote": {
+      "title": "Note to remember",
+      "hint": "Edit it as you like. New conversations in this workspace use it after you save.",
+      "saved": "Saved. New conversations in this workspace use it. Edit or delete it in Settings > Agent.",
+      "off": "Saved notes are off in Settings > Agent.",
+      "save": "Save",
+      "failed": "The note was not saved. A workspace can have {{max}} notes: delete one in Settings > Agent, or try again."
     },
     "queue": {
       "title": "Queued prompts",

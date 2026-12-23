@@ -946,6 +946,44 @@ commit, the checks that prove it, and the known limits.
   - A session that started with the switch off has no tool until a new
     conversation starts.
 
+## Saved notes
+
+- **Switch**: "Saved notes" (`savedNotes` in `AgentSettings`). It is on by
+  default.
+- **What the user sees**: when the user asks the agent to remember a fact, the
+  conversation shows the card "Note to remember" with the note. The user can
+  edit it. Only a click on Save keeps it. Settings > Agent > What the agent
+  remembers lists each saved note with its workspace, its date, Edit and
+  Delete. Undo brings a deleted note back for 10 seconds.
+- **What the agent gets**: the first prompt of each new conversation has the
+  saved notes of the same user in the same workspace, also in a run that the
+  app starts by itself. The tool `propose_note` only shows the card, and a run
+  that nobody watches does not have it.
+- **With the switch off**: the agent has no tool and gets no notes, and the
+  list hides them. The notes stay in the settings and come back with the
+  switch.
+- **How to try it**: write "Remember that releases ship on Tuesdays", and click
+  Save on the card. In a new conversation, ask when releases ship.
+- **Commits**: `feat(agent): remember a note that the user saved`.
+- **Checks**: `src/agent/main/notes.main.spec.ts` (the tool and the choice of
+  the notes), `src/agent/main/manager.main.spec.ts` (no save without a click,
+  another workspace, delete, a run that nobody watches, the switch off, the
+  limit), `src/agent/main/transcript.main.spec.ts` (the prompt),
+  `src/ui/components/AgentView/SavedNoteRow.spec.tsx` (the card) and
+  `src/settingsWindow/sections/AgentSection.spec.tsx` (the list and the
+  switch).
+- **Known limits**:
+  - A conversation that is open keeps the notes it started with. An edit or a
+    delete counts from the next new conversation.
+  - A note has at most 300 characters, and a user can keep 50 notes in one
+    workspace.
+  - The notes are plain text in the settings file, as "How I work" is.
+  - Agents that take notes of their own can still do so. The app asks them to
+    use the card in place of their own notes.
+  - A hook or a plugin that the user added to an agent can carry the text of one
+    session into the next one, also a note that the user deleted. The app does
+    not see it.
+
 ## Keep out of past conversations
 
 - **Switch**: "Keep out of past conversations" (`keepOut` in `AgentSettings`).
@@ -1000,6 +1038,8 @@ commit, the checks that prove it, and the known limits.
 
   - "How I work": its text, the date it was last saved, and a Delete button. A
     text saved before the date existed shows no date.
+  - The saved notes, while "Saved notes" is on: each with its workspace, its
+    date, Edit and Delete.
   - "Past conversations", only while "Search past conversations" is on: the
     number of conversations on this computer that the agent can search, and a
     Turn off button.

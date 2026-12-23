@@ -81,15 +81,21 @@ export const requestScreenCapture = (
 
   chosenStreams.delete(requester);
 
+  // A page that has a source from the app captures that source, whatever the
+  // user chooses in the picker. So it is refused, not asked, when its time is up.
   const handedOut = handedOutSources.get(requester);
-  handedOutSources.delete(requester);
-  if (
-    handedOut?.host &&
-    handedOut.host === hostOf(requestingUrl) &&
-    handedOut.host === hostOf(requester.getURL()) &&
-    Date.now() < handedOut.expiresAt
-  ) {
-    callback(true);
+  if (handedOut) {
+    const allowed =
+      handedOut.host !== '' &&
+      handedOut.host === hostOf(requestingUrl) &&
+      handedOut.host === hostOf(requester.getURL()) &&
+      Date.now() < handedOut.expiresAt;
+    if (allowed) {
+      handedOutSources.set(requester, { ...handedOut, expiresAt: 0 });
+    } else {
+      handedOutSources.delete(requester);
+    }
+    callback(allowed);
     return;
   }
 

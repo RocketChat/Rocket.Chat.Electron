@@ -141,9 +141,10 @@ git grep -n -E '/Users/[a-z]+|/home/[a-z]+|C:\\Users' -- ':!*.lock' $(git diff -
 
 Must return nothing. Any hit is a candidate leaked local path (or a
 generic doc example like `/Users/user/...` — use judgment to tell the
-two apart); also flag any literal hostname or personal email if
-trivially visible in the same diff. Report pass/fail and the matching
-lines as evidence.
+two apart). Also flag any real hostname or personal email that is
+trivially visible in the same diff. A reserved example name, such as
+`example.com`, `.example`, `.test` or `.invalid`, is not a finding.
+Report pass/fail and the matching lines as evidence.
 
 ## Output: PR body draft
 

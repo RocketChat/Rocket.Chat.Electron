@@ -370,10 +370,10 @@ const agentCommand = async (
       `${AGENT_PROVIDER_NAMES[provider]} is turned off in Settings > Agent.`
     );
   }
-  // The user's own setup can let a tool run without a question, and nobody watches this one.
+  // The user's own setup and arguments can let a tool run without a question, and nobody watches this one.
   return providerCommand(
     provider,
-    unattended ? { ...settings, userSetup: false } : settings,
+    unattended ? { ...settings, userSetup: false, launchArgs: '' } : settings,
     runtimeMode,
     readFolders,
     agentSettings().planList !== false,
@@ -908,7 +908,7 @@ const checkWatches = async () => {
             conversation.id,
             {
               text: i18next.t('agent.watch.woke', {
-                room: watch.roomName,
+                room: watch.roomName.replace(/\s+/g, ' '),
                 count: matches.length,
               }),
               added: { text: added, shortText: added },

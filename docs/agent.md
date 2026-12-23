@@ -184,8 +184,9 @@ people that they do not trust.
 
 Scheduled tasks, the morning brief and watches run with **Supervised** access
 and without the switches above. They only read, and what they propose waits on a
-card. Grok never runs them. Codex runs them without the user's own setup and
-without a shell, so it cannot read the code folders there.
+card. Grok never runs them. They run without the launch arguments and without
+the agent setup of the user. Codex also has no shell there, so it cannot read
+the code folders.
 
 To stop them:
 

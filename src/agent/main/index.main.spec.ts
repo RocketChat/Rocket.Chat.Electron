@@ -1925,6 +1925,32 @@ describe('agent credentials', () => {
     );
   });
 
+  it('starts a run that nobody watches without the setup and the arguments of the user', async () => {
+    const claude = {
+      ...DEFAULT_AGENT_SETTINGS.providers.claude,
+      userSetup: true,
+      launchArgs: '--allowedTools Bash',
+    };
+    jest.mocked(select).mockImplementation((selector) =>
+      selector({
+        isDeveloperModeEnabled: true,
+        servers: [],
+        agentSettings: {
+          ...DEFAULT_AGENT_SETTINGS,
+          providers: { ...DEFAULT_AGENT_SETTINGS.providers, claude },
+        },
+      } as never)
+    );
+    await mockGetCommand('claude', 'approval-required', [], false);
+    expect(mockProviderCommand.mock.lastCall?.[1]).toEqual(claude);
+    await mockGetCommand('claude', 'approval-required', [], true);
+    expect(mockProviderCommand.mock.lastCall?.[1]).toEqual({
+      ...claude,
+      userSetup: false,
+      launchArgs: '',
+    });
+  });
+
   describe('messages sent later', () => {
     const withSwitch = (sendLater?: boolean) =>
       jest.mocked(select).mockImplementation((selector) =>

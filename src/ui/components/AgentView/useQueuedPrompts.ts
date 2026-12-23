@@ -17,7 +17,8 @@ const NONE: QueuedPrompt[] = [];
  * of its conversation: nothing starts until the user resumes it or sends again. Send now on a
  * prompt stops the answer and starts that prompt next; the others keep their place.
  * The queue is saved with its conversation. A queue that comes from the disk or from another
- * view is paused here, so that a restart or a second view sends nothing by itself.
+ * view is paused here, so that a restart or a second view sends nothing by itself. A change that
+ * another view makes to a queue that this view has does not pause it.
  */
 export const useQueuedPrompts = (
   selectedId: string | null,
@@ -215,11 +216,14 @@ export const useQueuedPrompts = (
         return next;
       });
     },
-    /** Takes the queue that another view saved, and holds it here: that view starts its prompts. */
+    /** Takes the queue that another view saved. A queue new to this view is held: that view starts its prompts. */
     receive: (conversationId: string, items: QueuedPrompt[]) => {
       loadedIds.current.add(conversationId);
+      const isNew = !latest.current[conversationId]?.length;
       put(conversationId, items);
-      setPausedIn(conversationId, items.length > 0);
+      if (isNew || items.length === 0) {
+        setPausedIn(conversationId, items.length > 0);
+      }
       // The edited prompt can be gone; its text stays in the composer as a new prompt.
       if (conversationId === selectedId) {
         setEditing((current) =>

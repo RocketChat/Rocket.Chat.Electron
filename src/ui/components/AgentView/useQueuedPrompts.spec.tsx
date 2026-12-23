@@ -257,4 +257,38 @@ describe('useQueuedPrompts', () => {
     expect(started()).toEqual([]);
     expect(saved).toEqual({});
   });
+
+  it('keeps its own queue going when another view changes it', async () => {
+    const store = createStore(rootReducer);
+    store.dispatch(activityOf('working'));
+    const view = openView(store as never);
+    await settle();
+    act(() => {
+      view.result.current.add({ text: 'first' } as never);
+      view.result.current.add({ text: 'second' } as never);
+    });
+    const [, second] = view.result.current.shown;
+    act(() => view.result.current.receive('C1', [second]));
+    expect(view.result.current.isPaused).toBe(false);
+    act(() => {
+      store.dispatch(activityOf('unread'));
+    });
+    await settle();
+    expect(started()).toEqual(['second']);
+  });
+
+  it('keeps a pause of its own when another view changes the queue', async () => {
+    const store = createStore(rootReducer);
+    store.dispatch(activityOf('working'));
+    const view = openView(store as never);
+    await settle();
+    act(() => {
+      view.result.current.add({ text: 'first' } as never);
+      view.result.current.add({ text: 'second' } as never);
+    });
+    act(() => view.result.current.pause());
+    const [, second] = view.result.current.shown;
+    act(() => view.result.current.receive('C1', [second]));
+    expect(view.result.current.isPaused).toBe(true);
+  });
 });

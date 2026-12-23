@@ -1,6 +1,5 @@
 import {
   Box,
-  Chip,
   MessageBlock,
   MessageBody,
   MessageHighlight,
@@ -14,11 +13,13 @@ import type {
   AgentPromptView,
 } from '../../../agent/common';
 import { AttachedImages } from './AttachedImages';
+import { LinkChip } from './LinkChip';
 import { mentionText } from './MentionPopup';
 import { OpenViewChip } from './OpenView';
 import type { Draft } from './drafts';
 import { FIND_TEXT } from './findInLog';
 import { RealNamesContext, splitAtMentions } from './userMentions';
+import { ConversationWorkspaceContext } from './workspaceLinks';
 
 const strings = (data: unknown, key: 'links' | 'images'): string[] => {
   const list = (data as Record<string, unknown> | undefined)?.[key];
@@ -84,6 +85,7 @@ export const UserRow = ({ entry }: { entry: AgentEntry }) => {
   const images = strings(entry.data, 'images');
   const links = strings(entry.data, 'links');
   const view = viewOf(entry.data);
+  const workspaceUrl = useContext(ConversationWorkspaceContext);
   return (
     <>
       {entry.text && (
@@ -104,9 +106,7 @@ export const UserRow = ({ entry }: { entry: AgentEntry }) => {
           <Box display='flex' flexWrap='wrap' gap={4}>
             {view && <OpenViewChip view={view} />}
             {links.map((link) => (
-              <Chip key={link} title={link} renderDismissSymbol={() => null}>
-                {link}
-              </Chip>
+              <LinkChip key={link} link={link} workspaceUrl={workspaceUrl} />
             ))}
           </Box>
         </MessageBlock>

@@ -933,9 +933,10 @@ commit, the checks that prove it, and the known limits.
 - **What the user sees**: the Send to agent menu of a message (right-click,
   Developer Mode) has the item Ask about this thread. It opens a new
   conversation, also when a conversation of the same workspace is open. The
-  composer holds a link to the message (with the thread in it when the
-  message is in the thread panel) and the prompt "Read this whole thread,
-  then propose a reply that I can send in it." The agent reads the thread
+  composer holds a chip for the message and the prompt "Read this whole
+  thread, then propose a reply that I can send in it." The agent gets the link
+  to the message (with the thread in it when the message is in the thread
+  panel). The agent reads the thread
   with its read tools and gives the reply on a proposal card. Nothing goes to
   the room until the user clicks Send on the card.
 - **Thread replies that wake a watch**: a watch can wake the agent for a
@@ -954,6 +955,7 @@ commit, the checks that prove it, and the known limits.
   `src/agent/main/index.main.spec.ts` check the thread step of a watch wake,
   on and off, and that the user's own thread reply wakes nothing.
 - **Known limits**:
+
   - The prompt waits in the composer, as the other Send to agent prompts do.
     The user sends it.
   - A message in the room (not in the thread panel) gives a link to the
@@ -961,13 +963,25 @@ commit, the checks that prove it, and the known limits.
   - The agent has no account, so nobody can mention it. A mention of the user
     starts a turn only in a room that the user watches for mentions.
 
+- **The chip of a message**: every Send to agent item that takes a message
+  shows it as this chip, in the composer and in the sent message. The chip has
+  the author and the first words, and its tooltip has the username, the room
+  and the whole text. The desktop reads the message with the agent's login when
+  the chip comes into sight, and keeps the text only in memory. Until the text
+  loads, and for a message that cannot be read, the chip names the room. For an
+  encrypted message, and for an attachment with no name or description, it
+  shows the author and what the message is.
+  `src/ui/components/AgentView/LinkChip.spec.tsx` and
+  `src/agent/main/messages.main.spec.ts` check this. The chip keeps the first
+  text it read until the panel reloads, also after an edit of the message.
+
 ## Translate
 
 - **Switch**: "Translate" (`translateMessage` in `AgentSettings`).
 - **What the user sees**: the Send to agent menu of a message (right-click,
   Developer Mode) has a Translate item, after Draft a reply. It opens a new
   conversation in the agent panel, so the open conversation and its draft do
-  not change. The composer holds a link to the message,
+  not change. The composer holds a chip for the message,
   with the selected text as a quote, and the prompt "Translate this into
   English. If it is already in English, say so instead." The language name
   is the app's language. The agent answers in the panel. Nothing goes to the

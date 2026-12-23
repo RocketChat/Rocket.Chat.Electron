@@ -1532,6 +1532,8 @@
       "woke_other": "{{count}} novas mensagens em {{room}} para sua vigia"
     },
     "linkChip": {
+      "encrypted": "Mensagem criptografada",
+      "attachment": "Anexo",
       "message": "Mensagem em {{room}}",
       "thread": "Thread em {{room}}",
       "direct": {

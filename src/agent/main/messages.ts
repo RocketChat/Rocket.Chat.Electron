@@ -1,6 +1,11 @@
 import { randomInt, randomUUID } from 'crypto';
 
-import type { AgentDraftMode, AgentProposal } from '../common';
+import type {
+  AgentDraftMode,
+  AgentMessagePreview,
+  AgentProposal,
+} from '../common';
+import { plainLine } from '../common';
 import { text } from './actions';
 import { restJson as rest } from './auth';
 import type { LocalTools, McpTool } from './gate';
@@ -59,7 +64,18 @@ export const roomNameOf = async (
   return subscription ? subscription.fname || subscription.name : null;
 };
 
-type Message = { _id: string; rid: string; tmid?: string; msg?: string };
+type Message = {
+  _id: string;
+  rid: string;
+  tmid?: string;
+  msg?: string;
+  t?: string;
+  u?: { username?: string; name?: string };
+  alias?: string;
+  attachments?: { title?: string; description?: string }[];
+  e2e?: unknown;
+  content?: unknown;
+};
 
 const messageOf = async (
   credentials: WorkspaceCredentials,
@@ -74,6 +90,34 @@ const messageOf = async (
       fetchImpl
     ).catch(() => ({ message: undefined }))
   ).message ?? null;
+
+const lineOf = (value: unknown) =>
+  typeof value === 'string' ? plainLine(value) : '';
+
+/** The author and the text of a message; null when the user cannot read it, and for a line of the room itself. */
+export const messagePreviewOf = async (
+  credentials: WorkspaceCredentials,
+  messageId: string,
+  fetchImpl: typeof fetch = fetch
+): Promise<AgentMessagePreview | null> => {
+  const message = await messageOf(credentials, messageId, fetchImpl);
+  // A removed message and a system line keep a type, and their text is not what the room shows.
+  if (!message || (message.t && message.t !== 'e2e')) return null;
+  const username = lineOf(message.u?.username);
+  if (!username) return null;
+  const author = lineOf(message.alias) || lineOf(message.u?.name) || username;
+  if (message.t === 'e2e' || message.e2e || message.content) {
+    return { author, username, isEncrypted: true };
+  }
+  const attachment = message.attachments?.[0];
+  const text =
+    // A quote is an empty link before the text of its author.
+    lineOf(message.msg?.replace(/\[\s*\]\([^)\s]*\)/g, '')) ||
+    lineOf(attachment?.description) ||
+    lineOf(attachment?.title);
+  if (text) return { author, username, text };
+  return attachment ? { author, username } : null;
+};
 
 /**
  * Where a message goes, as the workspace names it: a room of the user's, and a thread

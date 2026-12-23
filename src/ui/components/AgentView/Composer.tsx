@@ -38,6 +38,7 @@ import {
 } from '../../../vendor/rocketchat/ui-composer/MessageComposer';
 import { ConfigMenu } from './ConfigMenu';
 import { ImageViewer } from './ImageViewer';
+import { LinkChip } from './LinkChip';
 import type { MentionTrigger } from './MentionPopup';
 import { MentionPopup, mentionText, useMentionPopup } from './MentionPopup';
 import { OpenViewChip } from './OpenView';
@@ -416,13 +417,12 @@ export const Composer = ({
       {links.length > 0 && (
         <Box display='flex' flexWrap='wrap' gap={4}>
           {links.map((link) => (
-            <Chip
+            <LinkChip
               key={link}
-              title={`${t('agent.removeLink')}: ${link}`}
-              onClick={() => onRemoveLink(link)}
-            >
-              {link}
-            </Chip>
+              link={link}
+              workspaceUrl={workspaceUrl}
+              onRemove={() => onRemoveLink(link)}
+            />
           ))}
         </Box>
       )}

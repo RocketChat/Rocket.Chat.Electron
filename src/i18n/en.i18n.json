@@ -1894,6 +1894,8 @@
       "woke_other": "{{count}} new messages in {{room}} for your watch"
     },
     "linkChip": {
+      "encrypted": "Encrypted message",
+      "attachment": "Attachment",
       "message": "Message in {{room}}",
       "thread": "Thread in {{room}}",
       "direct": {

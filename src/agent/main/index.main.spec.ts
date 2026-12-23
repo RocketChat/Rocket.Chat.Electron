@@ -427,6 +427,42 @@ describe('agent credentials', () => {
     await expect(label('general')).resolves.toBeNull();
   });
 
+  it("reads the message of a link only in the conversation's workspace, and gives nothing without a login", async () => {
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () =>
+        Response.json({ message: { msg: 'Hi', u: { username: 'ana.b' } } })
+      );
+    const preview = (link: string) =>
+      handlerOf<(...args: unknown[]) => Promise<unknown>>(
+        'agent/message-preview'
+      )(null, WORKSPACE_URL, link);
+
+    await expect(
+      preview('https://other.example.org/channel/general?msg=M1')
+    ).resolves.toBeNull();
+    await expect(
+      preview(`${WORKSPACE_URL}/channel/general`)
+    ).resolves.toBeNull();
+    const message = `${WORKSPACE_URL}/channel/general?msg=M1`;
+    viewUserId = 'other';
+    await expect(preview(message)).resolves.toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    viewUserId = 'U';
+    await expect(preview(message)).resolves.toEqual({
+      author: 'ana.b',
+      username: 'ana.b',
+      text: 'Hi',
+    });
+    expect(String(fetchSpy.mock.calls[0][0])).toBe(
+      `${WORKSPACE_URL}/api/v1/chat.getMessage?msgId=M1`
+    );
+    // A silent workspace does not hold the read forever.
+    expect(fetchSpy.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
+    fetchSpy.mockRestore();
+  });
+
   describe('default instructions of a room', () => {
     const LINK = `${WORKSPACE_URL}/channel/general`;
     let settings: Partial<AgentSettings>;

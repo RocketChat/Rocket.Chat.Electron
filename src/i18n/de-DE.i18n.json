@@ -1900,6 +1900,8 @@
       "woke_other": "{{count}} neue Nachrichten in {{room}} für deine Beobachtung"
     },
     "linkChip": {
+      "encrypted": "Verschlüsselte Nachricht",
+      "attachment": "Anhang",
       "message": "Nachricht in {{room}}",
       "thread": "Thread in {{room}}",
       "direct": {

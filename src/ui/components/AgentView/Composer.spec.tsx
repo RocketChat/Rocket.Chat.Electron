@@ -614,3 +614,18 @@ describe('Composer skills', () => {
     expect(options()).toHaveLength(3);
   });
 });
+
+describe('Composer message link', () => {
+  it('names the message of a hand-off and can send it before its text loads', () => {
+    const link = 'https://open.example.com/channel/general?msg=M1';
+    const { props } = renderComposer('', jest.fn(), 'claude', {
+      links: [link],
+    });
+
+    expect(screen.queryByText(link)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'agent.send' }));
+    expect(props.onSend).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText('agent.linkChip.message'));
+    expect(props.onRemoveLink).toHaveBeenCalledWith(link);
+  });
+});

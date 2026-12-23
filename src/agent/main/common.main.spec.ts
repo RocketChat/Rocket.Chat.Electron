@@ -1,6 +1,22 @@
-import { linkForContextMenu, parseWorkspaceLink, viewLinkOf } from '../common';
+import {
+  linkForContextMenu,
+  parseWorkspaceLink,
+  plainLine,
+  viewLinkOf,
+} from '../common';
 
 const WORKSPACE = 'https://chat.example.com';
+
+describe('plainLine', () => {
+  it('drops the breaks and the marks that could imitate the text of the app', () => {
+    expect(plainLine(' Hi\r\n\tall\u2028now\u0000\u001b ')).toBe('Hi all now');
+    expect(plainLine('\u202eevil\u202c \u2066a\u2069\u200b')).toBe('evil a');
+  });
+
+  it('keeps joined emoji and other scripts', () => {
+    expect(plainLine('👩\u200d💻 שלום')).toBe('👩\u200d💻 שלום');
+  });
+});
 
 describe('linkForContextMenu', () => {
   const pageUrl = 'https://chat.example.com/channel/general/thread/T1?jump=x';

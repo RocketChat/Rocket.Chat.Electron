@@ -117,7 +117,7 @@ import {
   mentionAvatarUrl,
   searchMentions,
 } from './mentions';
-import { roomNameOf } from './messages';
+import { messagePreviewOf, roomNameOf } from './messages';
 import type { OAuthClient, OAuthEndpoints, OAuthTokens } from './oauth';
 import {
   discoverOAuth,
@@ -1897,6 +1897,17 @@ export const setupAgent = () => {
     return parsed.roomType === 'direct' || parsed.roomType === 'live'
       ? fetchRoomLabel({ credentials, roomId: parsed.room })
       : fetchDiscussionLabel({ credentials, name: parsed.room });
+  });
+
+  handle('agent/message-preview', async (_, workspaceUrl, link) => {
+    requireEnabled();
+    const parsed = parseWorkspaceLink(link, workspaceUrl);
+    if ('error' in parsed || !parsed.messageId) return null;
+    const credentials = await readCredentials(workspaceUrl).catch(() => null);
+    return (
+      credentials &&
+      messagePreviewOf(credentials, parsed.messageId, fetchInTime)
+    );
   });
 
   handle('agent/mention-avatar', async (_, workspaceUrl, mention) => {

@@ -2,6 +2,7 @@ import type { AgentProposal } from '../common';
 import type { DraftView } from './messages';
 import {
   createMessageTools,
+  messagePreviewOf,
   newMessageId,
   resolveDestination,
   roomNameOf,
@@ -137,6 +138,100 @@ describe('roomNameOf', () => {
     await expect(roomNameOf(credentials, 'OTHER', fetchImpl)).resolves.toBe(
       null
     );
+  });
+});
+
+describe('messagePreviewOf', () => {
+  const ana = { _id: 'A', username: 'ana.b', name: 'Ana Souza' };
+  const read = (message: object) => {
+    const { fetchImpl, calls } = workspace({
+      'chat.getMessage': () =>
+        json({ message: { _id: 'M1', rid: 'GENERAL', u: ana, ...message } }),
+    });
+    return {
+      calls,
+      preview: messagePreviewOf(credentials, 'M1', fetchImpl),
+    };
+  };
+
+  it("reads the message once, with the agent's login", async () => {
+    const { preview, calls } = read({ msg: 'Are you\n**there**?' });
+    await expect(preview).resolves.toEqual({
+      author: 'Ana Souza',
+      username: 'ana.b',
+      text: 'Are you **there**?',
+    });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url.searchParams.get('msgId')).toBe('M1');
+    expect(calls[0].init.headers).toEqual({ authorization: 'Bearer T' });
+  });
+
+  it.each([
+    ['a user with no name', { u: { username: 'ana.b' } }, 'ana.b'],
+    ['a name of hidden marks', { u: { ...ana, name: '\u202e\n' } }, 'ana.b'],
+    ['an integration', { alias: 'Build\nbot' }, 'Build bot'],
+  ])('names the author of %s', async (_, message, author) => {
+    const { preview } = read({ msg: 'x', ...message });
+    await expect(preview).resolves.toMatchObject({ author });
+  });
+
+  it.each([
+    [
+      'the reply after a quote',
+      {
+        msg: '[ ](https://chat.example.com/channel/general?msg=Q) I agree',
+        attachments: [{ text: 'quoted' }],
+      },
+      { text: 'I agree' },
+    ],
+    [
+      'the description of a file',
+      { msg: '', attachments: [{ title: 'a.png', description: 'The plan' }] },
+      { text: 'The plan' },
+    ],
+    [
+      'the name of a file',
+      { msg: '', attachments: [{ title: 'a.png' }] },
+      { text: 'a.png' },
+    ],
+    ['no text of an attachment that has none', { attachments: [{}] }, {}],
+    [
+      'no text of an encrypted message',
+      { t: 'e2e', msg: 'cipher', attachments: [{ title: 'cipher' }] },
+      { isEncrypted: true },
+    ],
+    [
+      'no text of a message with encrypted content',
+      { msg: 'cipher', content: { ciphertext: 'c' } },
+      { isEncrypted: true },
+    ],
+  ])('gives %s', async (_, message, expected) => {
+    await expect(read(message).preview).resolves.toEqual({
+      author: 'Ana Souza',
+      username: 'ana.b',
+      ...expected,
+    });
+  });
+
+  it.each([
+    ['a removed message', { t: 'rm', msg: '' }],
+    ['a system line', { t: 'uj', msg: 'ana.b' }],
+    ['a message with nothing to show', { msg: '' }],
+    ['a message with no author', { msg: 'x', u: undefined }],
+  ])('gives nothing for %s', async (_, message) => {
+    await expect(read(message).preview).resolves.toBeNull();
+  });
+
+  it('gives nothing when the workspace refuses or does not answer', async () => {
+    const refused = workspace({ 'chat.getMessage': () => json({}, 403) });
+    await expect(
+      messagePreviewOf(credentials, 'M1', refused.fetchImpl)
+    ).resolves.toBeNull();
+    await expect(
+      messagePreviewOf(credentials, 'M1', () =>
+        Promise.reject(new Error('timeout'))
+      )
+    ).resolves.toBeNull();
   });
 });
 

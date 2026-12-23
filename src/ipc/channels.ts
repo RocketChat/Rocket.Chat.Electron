@@ -10,6 +10,7 @@ import type {
   AgentDraftMode,
   AgentImageResolution,
   AgentMention,
+  AgentMessagePreview,
   AgentMessageTools,
   AgentOAuthConsent,
   AgentUserCard,
@@ -235,6 +236,11 @@ type ChannelToArgsMap = {
   ) => AgentMention[];
   /** The name of the open direct message or omnichannel room; null when unknown. */
   'agent/view-label': (workspaceUrl: string, link: string) => string | null;
+  /** The message that a link of the workspace points at; null when it cannot be read. */
+  'agent/message-preview': (
+    workspaceUrl: string,
+    link: string
+  ) => AgentMessagePreview | null;
   'agent/mention-avatar': (
     workspaceUrl: string,
     mention: AgentMention

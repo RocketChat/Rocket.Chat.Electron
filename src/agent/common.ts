@@ -890,6 +890,27 @@ export type AgentImageResolution =
   | { kind: 'ask'; url: string; seen: boolean }
   | { kind: 'failed'; url: string; reason: string };
 
+/** What a chip shows of a message; the texts are plain and on one line. */
+export type AgentMessagePreview = {
+  /** The name that the room shows for the author. */
+  author: string;
+  username: string;
+  /** Absent for an encrypted message, and for an attachment with no text. */
+  text?: string;
+  isEncrypted?: true;
+};
+
+// Marks that show nothing or turn the text around them; the joiners stay, because emoji need them.
+const HIDDEN_CHARACTERS =
+  /[\u00ad\u061c\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g;
+
+/** Text of another person as one line, which cannot start a line of its own or reorder the text of the app. */
+export const plainLine = (text: string) =>
+  text
+    .replace(HIDDEN_CHARACTERS, '')
+    .replace(/[\s\p{Cc}]+/gu, ' ')
+    .trim();
+
 const PREVIEW_LENGTH = 160;
 
 /** The start of an answer as a list shows it: one line, without its Markdown marks. */

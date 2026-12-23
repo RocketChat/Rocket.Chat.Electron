@@ -454,11 +454,11 @@ describe('ConfigMenu footer', () => {
     ).toEqual(['claude', 'codex', 'grok', 'opencode']);
   });
 
-  it('shows only the agent mark on the button, and names the model and its effort', () => {
+  it('shows only the agent logo on the button, and names the model and its effort', () => {
     openMenu();
 
     const button = screen.getByRole('button', { name: 'Opus 5.5 Medium' });
-    expect(button.textContent).toBe('Cl');
+    expect(button.textContent).toBe('');
     expect(button).toHaveAttribute('title', 'Claude Agent · Opus 5.5 Medium');
   });
 });

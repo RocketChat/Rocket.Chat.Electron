@@ -50,8 +50,15 @@
 
     <script>
       const $ = (id) => document.getElementById(id);
+      // Only an http or https address can become a link.
+      const workspaceUrl = (text) => {
+        const url = URL.canParse(text) ? new URL(text) : null;
+        if (!url || !/^https?:$/.test(url.protocol)) return '';
+        const scheme = url.protocol === 'http:' ? 'http://' : 'https://';
+        return `${scheme}${url.host}${url.pathname.replace(/\/+$/, '')}`;
+      };
       const update = () => {
-        const workspace = $('workspace').value.trim().replace(/\/+$/, '');
+        const workspace = workspaceUrl($('workspace').value.trim());
         const userId = $('userId').value.trim();
         const token = $('token').value.trim();
         $('curl').textContent =

@@ -1061,6 +1061,30 @@ commit, the checks that prove it, and the known limits.
     around the conversation that is open.
   - The morning brief is not a scheduled task, so its runs are not grouped.
 
+## Needs you filter
+
+- **Switch**: "Needs you filter" (`needsYouFilter` in `AgentSettings`). It is on
+  by default.
+- **What the user sees**: the conversation list has a Needs you button with the
+  count of the conversations that wait for the user, for a permission or a
+  question. A click shows only those, and the button is pressed while the filter
+  is on. The filter ends when none waits, and the full list comes back. It also
+  ends when the user opens a new conversation or the Archived view.
+- **Search**: the list search works inside the filter.
+- **With the switch off**: the list has no button, and each conversation shows
+  in the order the list had before.
+- **How to try it**: start two conversations whose agent asks a question or a
+  permission, open the conversation list, and click Needs you. Answer one of
+  them and the count drops to 1.
+- **Commits**: `feat(agent): filter the list to the conversations that need the user`.
+- **Checks**: `src/ui/components/AgentView/ConversationList.spec.tsx` (the count,
+  the filter, one answer, none left, the search and the Archived view, the
+  switch off).
+- **Known limits**:
+  - The button is hidden on the To-do tab.
+  - The runs of a scheduled task keep their grouped entry under the filter, and
+    the entry counts only the runs that wait.
+
 ## Automatic titles
 
 - **Switch**: "Automatic titles" (`autoTitles` in `AgentSettings`). It is on by

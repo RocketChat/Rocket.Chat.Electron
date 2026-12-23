@@ -140,6 +140,7 @@ export const AgentSection = () => {
   const groupTaskRunsId = useId();
   const autoTitlesId = useId();
   const recentConversationKeysId = useId();
+  const needsYouFilterId = useId();
   const notifyOnlyWhenNeededId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
@@ -651,6 +652,15 @@ export const AgentSection = () => {
             checked={settings.recentConversationKeys ?? true}
             onChange={(event) =>
               change({ recentConversationKeys: event.currentTarget.checked })
+            }
+          />
+          <ToggleField
+            id={needsYouFilterId}
+            label={t('settings.options.agentNeedsYouFilter.title')}
+            description={t('settings.options.agentNeedsYouFilter.description')}
+            checked={settings.needsYouFilter ?? true}
+            onChange={(event) =>
+              change({ needsYouFilter: event.currentTarget.checked })
             }
           />
         </SettingSubsection>

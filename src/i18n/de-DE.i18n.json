@@ -877,6 +877,10 @@
         "title": "Läufe einer geplanten Aufgabe zusammenfassen",
         "description": "Die Unterhaltungsliste zeigt die Läufe einer geplanten Aufgabe als einen Eintrag mit ihrer Anzahl. Klicken Sie darauf, um jeden Lauf zu sehen. Ein angehefteter Lauf behält seinen Platz, und die Suche findet weiterhin jeden Lauf. Wenn dies deaktiviert ist, hat jeder Lauf seine eigene Zeile."
       },
+      "agentNeedsYouFilter": {
+        "title": "Filter „Wartet auf Sie“",
+        "description": "Die Unterhaltungsliste bekommt die Schaltfläche Wartet auf Sie mit der Anzahl der Unterhaltungen, die auf Ihre Antwort oder Genehmigung warten. Ein Klick zeigt nur diese. Der Filter endet, wenn keine mehr wartet. Ist dies aus, hat die Liste diese Schaltfläche nicht."
+      },
       "agentFindInConversation": {
         "title": "In der Unterhaltung suchen",
         "description": "Strg+F (Cmd+F auf dem Mac) im Agenten sucht Wörter in Ihren Nachrichten und in den Antworten der offenen Unterhaltung und klappt auch die Schritte auf, die sie enthalten. Eine Unterhaltung, die Sie aus einer Suche in der Liste öffnen, zeigt den ersten Treffer. Klicken Sie in der Seitenleiste zuerst in die Leiste; im Arbeitsbereich durchsuchen die Tasten weiterhin die Seite des Arbeitsbereichs."
@@ -1562,6 +1566,11 @@
       "scheduled_other": "{{count}} geplante Nachrichten werden nicht gesendet.",
       "delete": "Löschen",
       "cancel": "Abbrechen"
+    },
+    "needsYou": {
+      "open": "Wartet auf Sie",
+      "title_one": "{{count}} Unterhaltung wartet auf Sie",
+      "title_other": "{{count}} Unterhaltungen warten auf Sie"
     },
     "archived": {
       "title": "Archiviert",

@@ -869,6 +869,10 @@
         "title": "Group the runs of a scheduled task",
         "description": "The conversation list shows the runs of a scheduled task as one entry with their count. Click it to see each run. A pinned run keeps its own place, and the search still finds each run. When this is off, each run has its own row."
       },
+      "agentNeedsYouFilter": {
+        "title": "Needs you filter",
+        "description": "The conversation list gets a Needs you button with the count of the conversations that wait for your answer or approval. Click it to show only those. The filter ends when none waits. When this is off, the list has no such button."
+      },
       "agentFindInConversation": {
         "title": "Find in conversation",
         "description": "Ctrl+F (Cmd+F on a Mac) in the agent finds words in your messages and in the answers of the open conversation, and also opens the folded steps that contain them. A conversation that you open from a search in the list shows the first match. In the side panel, click in the panel first; in the workspace the keys still search the workspace page."
@@ -1556,6 +1560,11 @@
       "scheduled_other": "{{count}} scheduled messages will not be sent.",
       "delete": "Delete",
       "cancel": "Cancel"
+    },
+    "needsYou": {
+      "open": "Needs you",
+      "title_one": "{{count}} conversation waits for you",
+      "title_other": "{{count}} conversations wait for you"
     },
     "archived": {
       "title": "Archived",

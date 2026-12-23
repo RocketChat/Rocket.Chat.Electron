@@ -286,6 +286,129 @@ describe('ConversationList archive', () => {
   });
 });
 
+describe('ConversationList needs you', () => {
+  afterEach(() => {
+    mockAgentSettings = {};
+    mockActivity = {};
+  });
+
+  const conversations = ['idle', 'first asks', 'second asks', 'stored'].map(
+    (title, index) => ({
+      id: title,
+      title,
+      agent: 'claude',
+      pinnedAt: null,
+      archivedAt: index === 3 ? 5 : null,
+      updatedAt: 1,
+    })
+  ) as unknown as AgentConversation[];
+  const waitingOn = (...ids: string[]) =>
+    Object.fromEntries(
+      ids.map((id) => [
+        id,
+        { workspaceUrl: 'https://chat.example.com/', state: 'waiting' },
+      ])
+    );
+  const titles = () =>
+    screen
+      .queryAllByRole('listitem')
+      .map(
+        (item) =>
+          /first asks|second asks|idle|stored/.exec(item.textContent ?? '')?.[0]
+      );
+  const filter = () =>
+    screen.getByRole('button', { name: /agent\.needsYou\.open/ });
+  const queryFilter = () =>
+    screen.queryByRole('button', { name: /agent\.needsYou\.open/ });
+  const list = () => (
+    <ConversationList
+      workspaces={[]}
+      workspaceUrl='https://chat.example.com/'
+      conversations={conversations}
+      selectedId={null}
+      onSelect={jest.fn()}
+      onMenu={jest.fn()}
+      renamingId={null}
+      onRename={jest.fn()}
+      onCancelRename={jest.fn()}
+      onNew={jest.fn()}
+      statuses={{}}
+      fill
+    />
+  );
+
+  it('shows a Needs you filter with the count of the conversations that wait for the user', () => {
+    mockActivity = waitingOn('first asks', 'second asks');
+    render(list());
+
+    expect(filter()).toHaveTextContent('2');
+  });
+
+  it('shows only the conversations that wait while the filter is on', () => {
+    mockActivity = waitingOn('first asks', 'second asks');
+    render(list());
+
+    fireEvent.click(filter());
+    expect(titles()).toEqual(['first asks', 'second asks']);
+    expect(filter()).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('counts one fewer after one answer, and the filter keeps showing the rest', () => {
+    mockActivity = waitingOn('first asks', 'second asks');
+    const { rerender } = render(list());
+    fireEvent.click(filter());
+
+    mockActivity = waitingOn('first asks');
+    rerender(list());
+    expect(filter()).toHaveTextContent('1');
+    expect(titles()).toEqual(['first asks']);
+  });
+
+  it('removes the filter at none and gives the full list back, also while the filter was on', () => {
+    mockActivity = waitingOn('first asks', 'second asks');
+    const { rerender } = render(list());
+    fireEvent.click(filter());
+
+    mockActivity = {};
+    rerender(list());
+    expect(queryFilter()).toBeNull();
+    expect(titles()).toEqual(['idle', 'first asks', 'second asks']);
+
+    mockActivity = waitingOn('idle');
+    rerender(list());
+    expect(filter()).toHaveAttribute('aria-pressed', 'false');
+    expect(titles()).toEqual(['idle', 'first asks', 'second asks']);
+  });
+
+  it('keeps the search and the Archived view working beside the filter', () => {
+    mockActivity = waitingOn('first asks', 'second asks');
+    render(list());
+    fireEvent.click(filter());
+
+    const search = (value: string) =>
+      fireEvent.change(screen.getByLabelText('agent.search.placeholder'), {
+        target: { value },
+      });
+    search('idle');
+    expect(titles()).toEqual([]);
+    search('');
+    expect(titles()).toEqual(['first asks', 'second asks']);
+
+    fireEvent.click(screen.getByText('agent.archived.open'));
+    expect(titles()).toEqual(['stored']);
+    expect(filter()).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('shows every conversation in the list, with no filter, while its switch is off', () => {
+    mockAgentSettings = { needsYouFilter: false };
+    mockActivity = waitingOn('first asks', 'second asks');
+    render(list());
+
+    expect(queryFilter()).toBeNull();
+    expect(titles()).toEqual(['first asks', 'second asks', 'idle']);
+  });
+});
+
 describe('ConversationList with the runs of a scheduled task', () => {
   afterEach(() => {
     mockAgentSettings = {};

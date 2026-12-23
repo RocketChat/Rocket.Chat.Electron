@@ -307,6 +307,8 @@ export type AgentSettings = {
   archiveConversations?: boolean;
   /** Experiment: the runs of a scheduled task show as one entry in the conversation list; on when absent. */
   groupTaskRuns?: boolean;
+  /** Experiment: the conversation list has a Needs you filter, with the count of the conversations that wait for the user; on when absent. */
+  needsYouFilter?: boolean;
   /** Experiment: the agent gives a new conversation a short title after its first answer; on when absent. */
   autoTitles?: boolean;
   /** Experiment: Ctrl+Tab in the agent opens the conversation used before; on when absent. */

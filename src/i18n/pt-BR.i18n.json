@@ -705,6 +705,10 @@
         "title": "Agrupar as execuções de uma tarefa agendada",
         "description": "A lista de conversas mostra as execuções de uma tarefa agendada como um item com a quantidade. Clique nele para ver cada execução. Uma execução fixada mantém o seu lugar, e a busca ainda encontra cada execução. Com esta opção desativada, cada execução tem a sua linha."
       },
+      "agentNeedsYouFilter": {
+        "title": "Filtro de conversas que aguardam você",
+        "description": "A lista de conversas ganha o botão Aguardam você, com a quantidade de conversas que esperam a sua resposta ou aprovação. Clique nele para mostrar só essas. O filtro termina quando nenhuma espera mais. Com esta opção desativada, a lista não tem esse botão."
+      },
       "agentFindInConversation": {
         "title": "Buscar na conversa",
         "description": "Ctrl+F (Cmd+F no Mac) no agente busca palavras nas suas mensagens e nas respostas da conversa aberta, e também abre as etapas recolhidas que as contêm. Uma conversa aberta a partir de uma busca na lista mostra a primeira ocorrência. No painel lateral, clique antes no painel; no workspace, as teclas continuam buscando na página do workspace."
@@ -1185,6 +1189,12 @@
       "scheduled_other": "{{count}} mensagens agendadas não serão enviadas.",
       "delete": "Excluir",
       "cancel": "Cancelar"
+    },
+    "needsYou": {
+      "open": "Aguardam você",
+      "title_one": "{{count}} conversa aguarda você",
+      "title_many": "{{count}} conversas aguardam você",
+      "title_other": "{{count}} conversas aguardam você"
     },
     "archived": {
       "title": "Arquivadas",

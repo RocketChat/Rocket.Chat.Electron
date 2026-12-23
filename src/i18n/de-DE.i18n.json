@@ -2089,6 +2089,7 @@
     "instructions": {
       "title": "Anweisungen für diese Unterhaltung",
       "description": "Der Agent befolgt diesen Text in jeder Antwort dieser Unterhaltung. Andere Unterhaltungen erhalten ihn nicht.",
+      "descriptionInRoom": "Der Agent befolgt diesen Text in jeder Antwort dieser Unterhaltung. Andere Unterhaltungen erhalten ihn nicht, außer du speicherst ihn unten als Standard für den geöffneten Raum.",
       "placeholder": "Zum Beispiel: Antworte auf Portugiesisch, in kurzen Listen.",
       "save": "Speichern",
       "cancel": "Abbrechen",

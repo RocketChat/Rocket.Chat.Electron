@@ -58,7 +58,11 @@ export const ConversationInstructions = ({
               {t('agent.instructions.title')}
             </FieldLabel>
             <FieldDescription>
-              {t('agent.instructions.description')}{' '}
+              {t(
+                room
+                  ? 'agent.instructions.descriptionInRoom'
+                  : 'agent.instructions.description'
+              )}{' '}
               {t('agent.instructions.scheduled')}
             </FieldDescription>
             <FieldRow>
@@ -68,6 +72,8 @@ export const ConversationInstructions = ({
                 autoFocus
                 value={text}
                 maxLength={MAX_CONVERSATION_INSTRUCTIONS_LENGTH}
+                // Keep words whole. Only a word wider than the field breaks.
+                style={{ wordBreak: 'normal', overflowWrap: 'anywhere' }}
                 placeholder={t('agent.instructions.placeholder')}
                 onChange={(event) => setText(event.currentTarget.value)}
                 onKeyDown={(event) => {

@@ -74,6 +74,21 @@ describe('ConversationInstructions', () => {
     expect(getComputedStyle(dialog).position).toBe('absolute');
     expect(dialog).toHaveTextContent('agent.instructions.scheduled');
   });
+
+  it('keeps words whole in the field, and breaks only a word wider than it', () => {
+    render(
+      <ConversationInstructions
+        instructions={null}
+        onSave={jest.fn()}
+        onCancel={jest.fn()}
+      />
+    );
+    const field = screen.getByRole('textbox', {
+      name: 'agent.instructions.title',
+    });
+    expect(field.style.wordBreak).toBe('normal');
+    expect(field.style.overflowWrap).toBe('anywhere');
+  });
 });
 
 describe('default instructions of the open room', () => {
@@ -180,6 +195,21 @@ describe('default instructions of the open room', () => {
     );
     expect(button('save')).toBeNull();
     expect(invoke).not.toHaveBeenCalled();
+    // Other conversations get the text only from a default, and there is none here.
+    expect(
+      screen.getByText(/^agent\.instructions\.description /)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/agent\.instructions\.descriptionInRoom/)
+    ).toBeNull();
+  });
+
+  it('says that other conversations get the text only from a default, when the room part is shown', async () => {
+    show();
+    expect(
+      await screen.findByText(/^agent\.instructions\.descriptionInRoom /)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/^agent\.instructions\.description /)).toBeNull();
   });
 });
 

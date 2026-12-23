@@ -1725,6 +1725,7 @@
     "instructions": {
       "title": "Instruções desta conversa",
       "description": "O agente segue este texto em cada resposta desta conversa. Outras conversas não o recebem.",
+      "descriptionInRoom": "O agente segue este texto em cada resposta desta conversa. Outras conversas não o recebem, a menos que você o salve como padrão da sala aberta abaixo.",
       "placeholder": "Por exemplo: responda em português, em listas curtas.",
       "save": "Salvar",
       "cancel": "Cancelar",

@@ -647,7 +647,8 @@ commit, the checks that prove it, and the known limits.
   own conversations and do not get the text; the popover says so. Each later message of that
   conversation carries the text in `<conversation_instructions>`, so an edit
   applies to the next turn and a compacted session keeps it. Other
-  conversations do not get it. The text stays in the `instructions` column of
+  conversations do not get it, unless the user saves it as the default of a
+  room (see below). The text stays in the `instructions` column of
   the conversation in the agent's SQLite store, at most 2000 characters.
 - **How to try it**: on a conversation, choose Instructions, save "Answer in
   one word.", and ask a question there: the answer is one word. Ask the same

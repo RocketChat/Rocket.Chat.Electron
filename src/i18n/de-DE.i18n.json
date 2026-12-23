@@ -789,6 +789,9 @@
         "promptPlaceholder": "Zum Beispiel: /follow-ups oder \"Fasse #general seit gestern zusammen\"",
         "time": "Uhrzeit",
         "when": "{{days}} um {{time}}",
+        "workspace": "Arbeitsbereich",
+        "runsIn": "Läuft in {{workspace}}",
+        "held": "Angehalten: {{workspace}} ist nicht verbunden. Die Aufgabe wartet, bis der Agent wieder damit verbunden ist.",
         "paused": "Pausiert",
         "next": "Nächster Lauf: {{when}}",
         "add": "Aufgabe hinzufügen",
@@ -823,6 +826,10 @@
         "everyHours_other": "Alle {{count}} Stunden",
         "whenEvery_one": "{{days}}, jede Stunde ab {{time}}",
         "whenEvery_other": "{{days}}, alle {{count}} Stunden ab {{time}}"
+      },
+      "agentTaskWorkspace": {
+        "title": "Arbeitsbereich einer geplanten Aufgabe wählen",
+        "description": "Bei zwei oder mehr verbundenen Arbeitsbereichen hat jede geplante Aufgabe einen Arbeitsbereich, in dem sie läuft. Ist er nicht verbunden, wartet die Aufgabe. Ist diese Option aus, läuft jede Aufgabe im ersten verbundenen Arbeitsbereich."
       },
       "agentKeepAwake": {
         "title": "Computer wach halten",

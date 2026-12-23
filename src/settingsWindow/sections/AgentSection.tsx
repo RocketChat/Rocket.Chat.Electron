@@ -100,6 +100,7 @@ const useProviderStatuses = (providers: AgentSettings['providers']) => {
 /** What a new conversation starts with, the agents it can run, and the folders they work with. */
 export const AgentSection = () => {
   const settings = useSelector(({ agentSettings }: RootState) => agentSettings);
+  const servers = useSelector(({ servers }: RootState) => servers);
   const dispatch = useDispatch<Dispatch<RootAction>>();
   const { t } = useTranslation();
   const providerId = useId();
@@ -122,6 +123,7 @@ export const AgentSection = () => {
   const resumeTurnsId = useId();
   const resumeOnStartId = useId();
   const scheduledTasksId = useId();
+  const taskWorkspaceId = useId();
   const watchesId = useId();
   const keepAwakeId = useId();
   const conversationInstructionsId = useId();
@@ -685,10 +687,20 @@ export const AgentSection = () => {
             {(settings.scheduledTasks ?? true) && (
               <AgentScheduledTasks
                 tasks={settings.scheduledTaskList ?? []}
+                servers={settings.taskWorkspace ?? true ? servers : undefined}
                 onChange={(scheduledTaskList) => change({ scheduledTaskList })}
               />
             )}
           </ToggleField>
+          <ToggleField
+            id={taskWorkspaceId}
+            label={t('settings.options.agentTaskWorkspace.title')}
+            description={t('settings.options.agentTaskWorkspace.description')}
+            checked={settings.taskWorkspace ?? true}
+            onChange={(event) =>
+              change({ taskWorkspace: event.currentTarget.checked })
+            }
+          />
           <ToggleField
             id={watchesId}
             label={t('settings.options.agentWatches.title')}

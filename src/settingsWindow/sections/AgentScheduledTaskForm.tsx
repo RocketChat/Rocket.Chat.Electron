@@ -31,16 +31,19 @@ export const dayName = (day: number, language: string) =>
 /** The fields of a task that the user fills in. */
 export type AgentScheduledTaskValues = Pick<
   AgentScheduledTask,
-  'prompt' | 'days' | 'time' | 'onlyUrgent' | 'everyHours'
+  'prompt' | 'days' | 'time' | 'onlyUrgent' | 'everyHours' | 'workspaceUrl'
 >;
 
 /** The form that adds a scheduled task, or changes `task` when it is given. */
 export const AgentScheduledTaskForm = ({
   task,
+  workspaces = [],
   onSave,
   onCancel,
 }: {
   task?: AgentScheduledTask;
+  /** The workspaces to choose from, as URL and name; fewer than two show no choice. */
+  workspaces?: [url: string, name: string][];
   onSave: (values: AgentScheduledTaskValues) => void;
   onCancel: () => void;
 }) => {
@@ -50,8 +53,12 @@ export const AgentScheduledTaskForm = ({
   const [days, setDays] = useState(task?.days ?? WEEKDAYS);
   const [onlyUrgent, setOnlyUrgent] = useState(!!task?.onlyUrgent);
   const [everyHours, setEveryHours] = useState(task?.everyHours ?? 0);
+  const [chosenUrl, setChosenUrl] = useState(task?.workspaceUrl);
+  const workspaceUrl = chosenUrl ?? workspaces[0]?.[0];
+  const canChooseWorkspace = workspaces.length > 1;
   const hintId = useId();
   const repeatId = useId();
+  const workspaceId = useId();
   const canSave = !!prompt.trim() && !!time && days.length > 0;
   const hint =
     (!prompt.trim() && t(`${key}.needPrompt`)) ||
@@ -117,6 +124,20 @@ export const AgentScheduledTaskForm = ({
           </Field>
         </Box>
       </Box>
+      {canChooseWorkspace && (
+        <Field>
+          <FieldLabel htmlFor={workspaceId}>{t(`${key}.workspace`)}</FieldLabel>
+          <FieldRow>
+            <Select
+              id={workspaceId}
+              aria-label={t(`${key}.workspace`)}
+              options={workspaces}
+              value={workspaceUrl}
+              onChange={(value) => setChosenUrl(String(value))}
+            />
+          </FieldRow>
+        </Field>
+      )}
       <Box display='flex' alignItems='center' gap={12} flexWrap='wrap'>
         {WEEK.map((day) => (
           <Box
@@ -154,6 +175,7 @@ export const AgentScheduledTaskForm = ({
               time,
               ...(onlyUrgent && { onlyUrgent }),
               ...(everyHours > 0 && { everyHours }),
+              ...(canChooseWorkspace && { workspaceUrl }),
             })
           }
         >

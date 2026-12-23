@@ -781,6 +781,9 @@
         "promptPlaceholder": "For example: /follow-ups or \"Summarize #general since yesterday\"",
         "time": "Time",
         "when": "{{days}} at {{time}}",
+        "workspace": "Workspace",
+        "runsIn": "Runs in {{workspace}}",
+        "held": "Held: {{workspace}} is not connected. The task waits until the agent is connected to it again.",
         "paused": "Paused",
         "next": "Next run: {{when}}",
         "add": "Add task",
@@ -815,6 +818,10 @@
         "everyHours_other": "Every {{count}} hours",
         "whenEvery_one": "{{days}}, every hour from {{time}}",
         "whenEvery_other": "{{days}}, every {{count}} hours from {{time}}"
+      },
+      "agentTaskWorkspace": {
+        "title": "Choose the workspace of a scheduled task",
+        "description": "With two or more connected workspaces, each scheduled task has a workspace to run in. When it is not connected, the task waits. When this is off, each task runs in the first connected workspace."
       },
       "agentKeepAwake": {
         "title": "Keep the computer awake",

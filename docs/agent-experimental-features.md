@@ -390,9 +390,9 @@ commit, the checks that prove it, and the known limits.
   `everyHours` and shows in the schedule line, and `nextRun` gives the next
   start of a repeating task.
 - **Known limits**:
-  - A task runs with the agent and the workspace of the morning brief: the
-    default agent when it asks before it acts, and the first connected
-    workspace.
+  - A task runs with the agent of the morning brief: the default agent when it
+    asks before it acts. Its workspace is in "Choose the workspace of a
+    scheduled task".
   - Its agent only reads. What it proposes waits on a card for the user.
   - A task does not run while the computer sleeps or the app is closed. It
     runs at the next check that same day when the app opens later.
@@ -400,6 +400,45 @@ commit, the checks that prove it, and the known limits.
     next day. Starts that the app missed run once, not once for each.
   - The agent decides what is urgent. An answer without the last line counts
     as not urgent, so a check-in fails toward silence.
+
+## Choose the workspace of a scheduled task
+
+- **Switch**: "Choose the workspace of a scheduled task" (`taskWorkspace` in
+  `AgentSettings`; the choice is `workspaceUrl` on the task). It is on by
+  default.
+- **What the user sees**: with two or more connected workspaces, the form of a
+  scheduled task has a Workspace menu, and the row of each task says "Runs in"
+  and the workspace. The task runs there at its time and with Run now. The menu
+  starts with the first connected workspace. Two workspaces with the same name
+  also show their URL.
+- **A disconnected workspace**: the task waits and never runs in another
+  workspace. Its row says which workspace is not connected, shows no next run,
+  and Run now is off. Edit offers the connected workspaces, also when only one
+  is left.
+- **Tasks from before this feature**: a task with no chosen workspace runs in
+  the first connected one, as before. Save in the Edit form keeps the workspace
+  that the form shows.
+- **With one connected workspace**: the menu and the "Runs in" line do not show.
+- **With the switch off**: each task runs in the first connected workspace. The
+  saved choices stay and apply again with the switch on.
+- **How to try it**: connect the agent to two workspaces, add a task for the
+  second one and click Run now. The conversation opens in the second workspace.
+- **Commits**: `feat(agent): choose the workspace of a scheduled task`.
+- **Checks**: `src/agent/main/index.main.spec.ts` ("with two workspaces"): Run
+  now and the schedule start in the chosen workspace, a task with no choice
+  starts in the first one, a task with a disconnected workspace starts nowhere
+  and starts after a new connection, and both switch states.
+  `AgentScheduledTasks.spec.tsx` ("AgentScheduledTasks workspace"): the menu,
+  the row and Edit. `AgentSection.spec.tsx`: the switch.
+- **Known limits**:
+  - A start that waits for its workspace runs when the agent connects again on
+    the same day. On a later day, the task runs at its next start.
+  - The row knows only whether the agent is connected. When the user is logged
+    out of the workspace, or it does not load, the task also waits, but the row
+    does not say so.
+  - A task that was added with one connected workspace has no chosen workspace,
+    so it follows the first connected one.
+  - Not checked in the running app.
 
 ## Watches
 

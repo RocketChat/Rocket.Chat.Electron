@@ -1,6 +1,7 @@
 import { act } from '@testing-library/react';
 
 import { invoke } from '../../ipc/renderer';
+import type { Server } from '../../servers/common';
 import { rootReducer } from '../../store/rootReducer';
 import { renderWithStore, screen, within } from '../../ui/test-utils';
 import { UNDO_DELETE_MS } from './AgentMemories';
@@ -148,6 +149,43 @@ describe('AgentSection scheduled tasks', () => {
     await settle();
 
     expect(schedule()).toBeNull();
+  });
+});
+
+describe('AgentSection workspace of a scheduled task', () => {
+  const name = 'settings.options.agentTaskWorkspace.title';
+  const runsIn = () =>
+    screen.queryByText('settings.options.agentScheduledTasks.runsIn');
+
+  it('shows the workspace of each task until the user turns the switch off', async () => {
+    (invoke as jest.Mock).mockImplementation((channel: string) =>
+      Promise.resolve(channel === 'agent/provider-status' ? [] : {})
+    );
+    const agentCredentials = { oauth: {} } as Server['agentCredentials'];
+    const { store } = renderWithStore(<AgentSection />, {
+      preloadedState: {
+        servers: [
+          { url: 'https://a.example/', title: 'Alpha', agentCredentials },
+          { url: 'https://b.example/', title: 'Beta', agentCredentials },
+        ],
+        agentSettings: {
+          ...rootReducer(undefined, { type: '@@INIT' } as never).agentSettings,
+          scheduledTaskList: [
+            { id: 't', prompt: '/brief', days: [1], time: '09:00', since: 0 },
+          ],
+        },
+      },
+    });
+    await settle();
+
+    const toggle = screen.getByRole<HTMLInputElement>('checkbox', { name });
+    expect(toggle.checked).toBe(true);
+    expect(runsIn()).not.toBeNull();
+
+    act(() => toggle.click());
+
+    expect(store.getState().agentSettings.taskWorkspace).toBe(false);
+    expect(runsIn()).toBeNull();
   });
 });
 

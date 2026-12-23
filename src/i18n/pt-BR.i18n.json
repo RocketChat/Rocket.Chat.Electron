@@ -615,6 +615,9 @@
         "promptPlaceholder": "Por exemplo: /follow-ups ou \"Resuma o #general desde ontem\"",
         "time": "Horário",
         "when": "{{days}} às {{time}}",
+        "workspace": "Workspace",
+        "runsIn": "Executa em {{workspace}}",
+        "held": "Em espera: {{workspace}} não está conectado. A tarefa espera até o agente se conectar a ele de novo.",
         "paused": "Pausada",
         "next": "Próxima execução: {{when}}",
         "add": "Adicionar tarefa",
@@ -651,6 +654,10 @@
         "whenEvery_one": "{{days}}, a cada hora desde {{time}}",
         "whenEvery_many": "{{days}}, a cada {{count}} horas desde {{time}}",
         "whenEvery_other": "{{days}}, a cada {{count}} horas desde {{time}}"
+      },
+      "agentTaskWorkspace": {
+        "title": "Escolher o workspace de uma tarefa agendada",
+        "description": "Com dois ou mais workspaces conectados, cada tarefa agendada tem um workspace onde é executada. Quando ele não está conectado, a tarefa espera. Com isto desativado, cada tarefa é executada no primeiro workspace conectado."
       },
       "agentKeepAwake": {
         "title": "Manter o computador acordado",

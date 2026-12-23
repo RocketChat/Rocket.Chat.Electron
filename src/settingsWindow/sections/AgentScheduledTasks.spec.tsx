@@ -2,6 +2,7 @@ import userEvent from '@testing-library/user-event';
 
 import type { AgentScheduledTask } from '../../agent/common';
 import { invoke } from '../../ipc/renderer';
+import type { Server } from '../../servers/common';
 import { fireEvent, render, screen } from '../../ui/test-utils';
 import { AgentScheduledTasks, nextRun, taskName } from './AgentScheduledTasks';
 
@@ -503,6 +504,139 @@ describe('AgentScheduledTasks', () => {
     expect(
       await screen.findByText(/agentScheduledTasks\.result\.quiet/)
     ).toBeTruthy();
+  });
+});
+
+describe('AgentScheduledTasks workspace', () => {
+  const A = 'https://a.example/';
+  const B = 'https://b.example/';
+  const server = (url: string, title: string, isConnected = true): Server => ({
+    url,
+    title,
+    ...(isConnected && {
+      agentCredentials: { oauth: {} } as Server['agentCredentials'],
+    }),
+  });
+  const both = [server(A, 'Alpha'), server(B, 'Beta')];
+  const onlyA = [server(A, 'Alpha'), server(B, 'Beta', false)];
+  const button = (name: string) =>
+    screen.getByRole('button', {
+      name: `settings.options.agentScheduledTasks.${name}`,
+    });
+  const control = () =>
+    screen.queryByRole('combobox', {
+      name: 'settings.options.agentScheduledTasks.workspace',
+    });
+  const runsIn = () =>
+    screen.queryByText(/agentScheduledTasks\.runsIn/)?.textContent;
+  const held = () =>
+    screen.queryByText(/agentScheduledTasks\.held/)?.textContent;
+  const show = (tasks: AgentScheduledTask[], servers?: Server[]) => {
+    const onChange = jest.fn();
+    render(
+      <AgentScheduledTasks
+        tasks={tasks}
+        servers={servers}
+        onChange={onChange}
+      />
+    );
+    return () => onChange.mock.lastCall[0][0] as AgentScheduledTask;
+  };
+  const add = () => {
+    fireEvent.change(
+      screen.getByRole('textbox', {
+        name: 'settings.options.agentScheduledTasks.prompt',
+      }),
+      { target: { value: '/brief' } }
+    );
+    fireEvent.click(button('add'));
+  };
+
+  it('adds a task in the workspace that the user picks', async () => {
+    const saved = show([], both);
+    fireEvent.click(button('schedule'));
+    expect(control()).toHaveTextContent('Alpha');
+
+    await userEvent.setup().click(control()!);
+    fireEvent.click(await screen.findByRole('option', { name: 'Beta' }));
+    add();
+
+    expect(saved()).toMatchObject({ workspaceUrl: B });
+  });
+
+  it('adds a task in the first connected workspace by default', () => {
+    const saved = show([], both);
+    fireEvent.click(button('schedule'));
+    add();
+
+    expect(saved()).toMatchObject({ workspaceUrl: A });
+  });
+
+  it('shows the workspace of each task in its row', () => {
+    show([task({ workspaceUrl: B })], both);
+
+    expect(runsIn()).toContain('Beta');
+    expect(held()).toBeUndefined();
+  });
+
+  it('shows the first connected workspace for a task saved with none', () => {
+    show([task({})], both);
+
+    expect(runsIn()).toContain('Alpha');
+  });
+
+  it('tells two workspaces with the same name apart by their URL', () => {
+    show([task({ workspaceUrl: B })], [server(A, 'Chat'), server(B, 'Chat')]);
+
+    expect(runsIn()).toContain(`Chat (${B})`);
+  });
+
+  it.each([
+    ['one workspace is connected', onlyA],
+    ['the switch is off', undefined],
+  ])('shows no workspace while %s', (_, servers) => {
+    const saved = show([task({})], servers);
+    expect(runsIn()).toBeUndefined();
+    fireEvent.click(button('edit'));
+    expect(control()).toBeNull();
+    fireEvent.click(button('save'));
+
+    expect(saved()).not.toHaveProperty('workspaceUrl');
+  });
+
+  it('says that a task waits for its disconnected workspace, and keeps it on Edit', () => {
+    const saved = show([task({ workspaceUrl: B })], onlyA);
+
+    expect(held()).toContain('Beta');
+    expect(runsIn()).toBeUndefined();
+    expect(screen.queryByText(/agentScheduledTasks\.next/)).toBeNull();
+    expect(button('runNow')).toBeDisabled();
+
+    fireEvent.click(button('edit'));
+    expect(control()).toHaveTextContent('Beta');
+    fireEvent.click(button('save'));
+    expect(saved()).toMatchObject({ workspaceUrl: B });
+  });
+
+  it('moves a waiting task to the only connected workspace', async () => {
+    const saved = show([task({ workspaceUrl: B })], onlyA);
+    fireEvent.click(button('edit'));
+
+    await userEvent.setup().click(control()!);
+    fireEvent.click(await screen.findByRole('option', { name: 'Alpha' }));
+    fireEvent.click(button('save'));
+
+    expect(saved()).toMatchObject({ workspaceUrl: A });
+  });
+
+  it('keeps the chosen workspace of a task that is edited while the switch is off', () => {
+    const saved = show([task({ workspaceUrl: B })], undefined);
+    expect(held()).toBeUndefined();
+    expect(button('runNow')).toBeEnabled();
+    fireEvent.click(button('edit'));
+    fireEvent.click(button('save'));
+
+    expect(saved()).toMatchObject({ workspaceUrl: B });
   });
 });
 

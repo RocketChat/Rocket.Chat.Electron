@@ -698,7 +698,7 @@ const startTask = (task: AgentScheduledTask) =>
   startUnattended(
     task.prompt,
     taskTitle(task),
-    undefined,
+    agentSettings().taskWorkspace === false ? undefined : task.workspaceUrl,
     task.id,
     task.onlyUrgent ? CHECK_IN_PROMPT : undefined
   );

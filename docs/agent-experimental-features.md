@@ -863,17 +863,20 @@ commit, the checks that prove it, and the known limits.
 
 - **Switch**: "Translate" (`translateMessage` in `AgentSettings`).
 - **What the user sees**: the Send to agent menu of a message (right-click,
-  Developer Mode) has a Translate item, after Draft a reply. It opens the
-  agent panel as Summarize does: the composer holds a link to the message,
+  Developer Mode) has a Translate item, after Draft a reply. It opens a new
+  conversation in the agent panel, so the open conversation and its draft do
+  not change. The composer holds a link to the message,
   with the selected text as a quote, and the prompt "Translate this into
   English. If it is already in English, say so instead." The language name
   is the app's language. The agent answers in the panel. Nothing goes to the
   room, and the room composer does not change.
 - **How to try it**: right-click a message, choose Send to agent > Translate,
   and send the prompt.
-- **Commits**: `feat(agent): translate a message from the message menu`.
+- **Commits**: `feat(agent): translate a message from the message menu`,
+  `fix(agent): start a new conversation for Translate`.
 - **Checks**: `src/ui/main/serverView/popupMenu.spec.ts` checks that the item
-  hands the message over with the translate prompt in the app language, and
+  hands the message over to a new conversation with the translate prompt in
+  the app language, and
   that the switch off leaves out the item.
 - **Known limits**:
   - The prompt waits in the composer, as the other Send to agent prompts do.

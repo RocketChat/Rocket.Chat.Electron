@@ -885,7 +885,7 @@
       },
       "agentTranslate": {
         "title": "Translate",
-        "description": "The Send to agent menu of a message gets Translate. It asks the agent to translate the message into the app's language, or to say so when the message is already in that language. The prompt waits in the composer until you send it, and nothing goes to the room."
+        "description": "The Send to agent menu of a message gets Translate. It starts a new conversation with a prompt that asks the agent to translate the message into the app's language, or to say so when the message is already in that language. The prompt waits in the composer until you send it, and nothing goes to the room."
       },
       "agentMcpServers": {
         "title": "More MCP servers",

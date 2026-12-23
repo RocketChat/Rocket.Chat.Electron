@@ -180,7 +180,7 @@ describe('createPopupMenuForServerView', () => {
     ]);
   });
 
-  it('hands the message over with the translate prompt in the app language', async () => {
+  it('starts a new conversation with the translate prompt in the app language', async () => {
     jest.mocked(isAgentEnabled).mockReturnValueOnce(true);
     appLanguage = 'pt-BR';
     const menu = createPopupMenuForServerView(
@@ -212,6 +212,7 @@ describe('createPopupMenuForServerView', () => {
           links: ['https://chat.example.com/channel/general?msg=m1'],
           quote: 'bom dia',
           prompt: 'contextMenu.agent.translatePrompt (português (Brasil))',
+          fresh: true,
         },
       ],
     ]);

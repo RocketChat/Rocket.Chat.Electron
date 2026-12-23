@@ -893,7 +893,7 @@
       },
       "agentTranslate": {
         "title": "Übersetzen",
-        "description": "Das Menü An Agent senden einer Nachricht erhält Übersetzen. Der Agent übersetzt die Nachricht in die Sprache der App, oder sagt es, wenn die Nachricht schon in dieser Sprache ist. Der Prompt wartet im Eingabefeld, bis du ihn sendest, und nichts geht in den Raum."
+        "description": "Das Menü An Agent senden einer Nachricht erhält Übersetzen. Es startet eine neue Unterhaltung mit einem Prompt: Der Agent übersetzt die Nachricht in die Sprache der App, oder sagt es, wenn die Nachricht schon in dieser Sprache ist. Der Prompt wartet im Eingabefeld, bis du ihn sendest, und nichts geht in den Raum."
       },
       "agentMcpServers": {
         "title": "Weitere MCP-Server",

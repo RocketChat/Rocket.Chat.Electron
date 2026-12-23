@@ -1188,6 +1188,25 @@ describe('deepLinks/main.ts', () => {
           ServerUrlResolutionStatus.OK,
         ] as any);
 
+      it('shows a hidden window before it asks about a startup link', async () => {
+        const hiddenWindow = {
+          isVisible: jest.fn(() => false),
+          focus: jest.fn(),
+          showInactive: jest.fn(),
+        };
+        getRootWindowMock.mockResolvedValue(hiddenWindow as any);
+        setServers();
+        let wasShownFirst = false;
+        askForServerAdditionMock.mockImplementationOnce(async () => {
+          wasShownFirst = hiddenWindow.showInactive.mock.calls.length === 1;
+          return false;
+        });
+
+        await openRoomLink('https://new.example.com');
+
+        expect(wasShownFirst).toBe(true);
+      });
+
       it('sends no request to an unknown host when the user declines', async () => {
         setServers('https://chat.example.com/');
         askForServerAdditionMock.mockResolvedValue(false);

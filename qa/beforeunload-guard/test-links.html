@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Beforeunload Guard Test Links</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 52rem; line-height: 1.5; }
+      label { display: block; margin-top: 1rem; font-weight: 600; }
+      input { width: 100%; padding: 0.4rem; font: inherit; box-sizing: border-box; }
+      code, pre { background: #f2f2f2; padding: 0.1rem 0.3rem; border-radius: 4px; }
+      pre { padding: 0.6rem; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+      a.link { display: inline-block; margin: 0.4rem 0; padding: 0.5rem 0.8rem; border: 1px solid #1d74f5; border-radius: 4px; color: #1d74f5; text-decoration: none; }
+      section { margin-top: 2rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Beforeunload Guard Test Links</h1>
+    <p>
+      Fill in the workspace URL. For Login on web, also fill in the user ID and
+      the auth token of the test user. Get them with this command (replace the
+      URL, the username and the password):
+    </p>
+    <pre id="curl"></pre>
+
+    <label for="workspace">Workspace URL</label>
+    <input id="workspace" placeholder="https://workspace.example" />
+    <label for="userId">User ID (data.userId)</label>
+    <input id="userId" />
+    <label for="token">Auth token (data.authToken)</label>
+    <input id="token" />
+
+    <section>
+      <h2>Flow 01: Login on web</h2>
+      <p>
+        Opens the workspace in this browser with the token. The web client then
+        sends a <code>rocketchat://auth</code> link to the desktop app, as it does
+        after an OAuth or SAML sign-in.
+      </p>
+      <a class="link" id="loginOnWeb" href="#">Open Login on web URL</a>
+      <pre id="loginOnWebText"></pre>
+    </section>
+
+    <section>
+      <h2>Flow 02: Room deep link</h2>
+      <p>Opens the <code>#general</code> channel in the desktop app.</p>
+      <a class="link" id="roomLink" href="#">Open #general in the desktop app</a>
+      <pre id="roomLinkText"></pre>
+    </section>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const update = () => {
+        const workspace = $('workspace').value.trim().replace(/\/+$/, '');
+        const userId = $('userId').value.trim();
+        const token = $('token').value.trim();
+        $('curl').textContent =
+          `curl -s -X POST ${workspace || 'https://workspace.example'}/api/v1/login ` +
+          `-H 'content-type: application/json' -d '{"user":"USERNAME","password":"PASSWORD"}'`;
+        const login = workspace && userId && token
+          ? `${workspace}/home?resumeToken=${encodeURIComponent(token)}&userId=${encodeURIComponent(userId)}&loginClient=desktop`
+          : '#';
+        const room = workspace
+          ? `rocketchat://room?host=${encodeURIComponent(workspace)}&path=${encodeURIComponent('channel/general')}`
+          : '#';
+        $('loginOnWeb').href = login;
+        $('loginOnWebText').textContent = login === '#' ? 'Fill in all three fields.' : login;
+        $('roomLink').href = room;
+        $('roomLinkText').textContent = room === '#' ? 'Fill in the workspace URL.' : room;
+      };
+      for (const id of ['workspace', 'userId', 'token']) $(id).addEventListener('input', update);
+      update();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,133 @@
+v2.id,suite_id,suite,suite_without_cases,title,description,preconditions,postconditions,severity,priority,status,automation,steps_type,tags,steps_actions,steps_data,steps_results
+"","1","Beforeunload guard","1","","","","","","","","","","","","",""
+"","1","Beforeunload guard","","Login on web works when a page script cancels beforeunload","Source flow: BUG-QA-001
+
+With a cancelling Custom Script on the login page, Login on web signs the desktop app in and shows the workspace home.","installed_branch_build
+disposable_workspace_admin
+cancelling_custom_scripts
+test-links-html","- Screenshot of the workspace home after step 5.
+- The `Ignored a beforeunload handler` line from `main.log`.","critical","high","actual","manual","classic","BUG-QA-001,source:repo-qa,platform:windows,platform:macos,platform:linux,requires:installed_branch_build,requires:disposable_workspace_admin,requires:cancelling_custom_scripts,requires:test-links-html","1. ""Set both Custom Scripts as the pack README describes (Administration > Workspace > Settings > Layout > Custom Scripts), then click **Save changes**.""
+2. ""Start the desktop app. In the left vertical server list, click the workspace icon. The main area shows the workspace login page with the username and password fields.""
+3. ""Click once anywhere on the empty area of the login page, outside the input fields.""
+4. ""Open `test-links.html` in a browser. Fill in the workspace URL, the test user's ID and auth token, then click **Open Login on web URL**. If the browser asks to open Rocket.Chat, click **Open** (or **Allow**).""
+5. ""Look at the desktop app window.""
+6. ""Open `main.log` (path in the pack README) and search for `Ignored a beforeunload handler`.""","1. ""The cancelling script from the README.
+Agent: Set `Custom_Script_Logged_Out` and `Custom_Script_Logged_In` through the REST settings API.""
+2. ""Workspace URL.
+Agent: Wait until the webview URL starts with the workspace origin and `window.__buGuard === 'on'`.""
+3. ""None.
+Agent: Run `Runtime.evaluate` with `userGesture: true` in the webview.""
+4. ""The output of the `curl` command on the page.
+Agent: Open the generated URL, or start the app again with the `rocketchat://auth?host=...&token=...&userId=...` link as an argument.""
+5. ""None.
+Agent: Read `location.pathname` in the webview: `/home`. Read `Meteor.userId()` or the presence of `localStorage['Meteor.loginToken']`.""
+6. ""None.
+Agent: Grep the log for the line and for the auth token. The token must not appear.""","1. ""Both fields show the script.""
+2. ""The login page is visible.""
+3. ""Nothing changes. This click gives the page the user activation that lets its handler cancel.""
+4. ""The browser hands a `rocketchat://auth` link to the desktop app.""
+5. ""Within a few seconds the workspace shows the home page of the test user (`/home`). The test user name shows in the sidebar. No dialog appears.""
+6. ""At least one line with `type: 'webview'` and only the workspace origin. The line has no token and no query string."""
+"","1","Beforeunload guard","","Room deep link opens the room when a page script cancels beforeunload","Source flow: BUG-QA-002
+
+With a cancelling Custom Script, a rocketchat://room link opens the room in the desktop app.","installed_branch_build
+signed_in_workspace
+cancelling_custom_scripts
+test-links-html","- Screenshot of `#general` open in the desktop app.","major","high","actual","manual","classic","BUG-QA-002,source:repo-qa,platform:windows,platform:macos,platform:linux,requires:installed_branch_build,requires:signed_in_workspace,requires:cancelling_custom_scripts,requires:test-links-html","1. ""Make sure that both Custom Scripts have the script from the pack README. The desktop app must show the workspace signed in, on any page except `#general`.""
+2. ""Click once on an empty area of the workspace page, for example the room header.""
+3. ""In `test-links.html`, fill in the workspace URL and click **Open #general in the desktop app**. If the browser asks to open Rocket.Chat, click **Open**.""
+4. ""Look at the desktop app window.""","1. ""Signed-in test user.
+Agent: Check that `window.__buGuard === 'on'` and `location.pathname !== '/channel/general'`.""
+2. ""None.
+Agent: Run `Runtime.evaluate` with `userGesture: true` in the webview.""
+3. ""`rocketchat://room?host=<workspace>&path=channel%2Fgeneral`
+Agent: Launch the app again with the room link as an argument.""
+4. ""None.
+Agent: Read `location.pathname`: `/channel/general`.""","1. ""The workspace home or another room is visible.""
+2. ""Nothing changes.""
+3. ""The browser hands the link to the desktop app.""
+4. ""The `#general` channel opens. The room name `general` shows in the room header."""
+"","1","Beforeunload guard","","Reload and Force reload work when a page script cancels beforeunload","Source flow: BUG-QA-003
+
+With a cancelling Custom Script, View > Reload and both Force reload choices reload the workspace.","installed_branch_build
+signed_in_workspace
+cancelling_custom_scripts","- Screenshot after steps 2, 4 and 5.
+- The `Ignored a beforeunload handler` lines in `main.log`, one per reload.","major","high","actual","manual","classic","BUG-QA-003,source:repo-qa,platform:windows,platform:macos,platform:linux,requires:installed_branch_build,requires:signed_in_workspace,requires:cancelling_custom_scripts","1. ""Make sure that both Custom Scripts have the script from the pack README and the desktop app shows the workspace signed in. Click once on an empty area of the workspace page.""
+2. ""In the menu bar, open **View** and click **Reload** (shortcut Cmd+R on macOS, Ctrl+R on Windows and Linux). On Windows and Linux, if the menu bar is hidden, press Alt to show it.""
+3. ""Click once on an empty area of the workspace page. Open **View** and click **Force reload**.""
+4. ""Click **Keep login session**.""
+5. ""Click once on an empty area of the workspace page. Open **View**, click **Force reload**, then click **Delete login session**.""
+6. ""Sign in again with the test user (username and password on the login page).""","1. ""Signed-in test user.
+Agent: Mark the document: `window.__qaTok = Math.random()` with `userGesture: true`.""
+2. ""None.
+Agent: Check that `window.__qaTok` is gone after the reload.""
+3. ""None.
+Agent: Trigger the `reloadClearingCache` menu item.""
+4. ""None.
+Agent: Wait for a new document and a signed-in state.""
+5. ""None.
+Agent: Wait for a new document and the login page.""
+6. ""Test user credentials.
+Agent: Sign in through the form or Login on web.""","1. ""Nothing changes.""
+2. ""The workspace reloads: the page goes blank or shows the loading screen for a moment, then comes back signed in.""
+3. ""A dialog titled `Keep your login session?` opens with the buttons `Keep login session`, `Delete login session` and `Cancel`.""
+4. ""The dialog shows `Please wait` and closes. The workspace reloads, and the test user stays signed in.""
+5. ""The workspace reloads and shows the login page. The test user is signed out.""
+6. ""The workspace home shows."""
+"","1","Beforeunload guard","","The app clears storage and reloads when the server ends the session, with a cancelling page script","Source flow: BUG-QA-004
+
+When the server ends the desktop session, the desktop app clears the workspace storage, reloads and shows the login page.","installed_branch_build
+signed_in_workspace
+cancelling_custom_scripts
+second_signed_in_client","- Screenshot of the login page after step 3.
+- The `Ignored a beforeunload handler` line in `main.log`.","major","high","actual","manual","classic","BUG-QA-004,source:repo-qa,platform:windows,platform:macos,platform:linux,requires:installed_branch_build,requires:signed_in_workspace,requires:cancelling_custom_scripts,requires:second_signed_in_client","1. ""Make sure that both Custom Scripts have the script from the pack README and the desktop app shows the workspace signed in. Click once on an empty area of the workspace page.""
+2. ""Sign in as the admin in a browser and open **Administration** > **Users**. Click the test user. In the user panel, open the kebab menu (three vertical dots) at the top right. Click **Logout from other logged in locations**. Alternative: call `POST /api/v1/logout` with the token of the desktop session.""
+3. ""Look at the desktop app window.""","1. ""Signed-in test user.
+Agent: Mark the document with `userGesture: true`.""
+2. ""Admin account.
+Agent: Call `POST /api/v1/logout` with the webview's `Meteor.loginToken`.""
+3. ""None.
+Agent: Wait for a new document and the login page.""","1. ""Nothing changes.""
+2. ""The server ends the test user's sessions.""
+3. ""Within a few seconds the workspace reloads and shows the login page."""
+"","1","Beforeunload guard","","The app quits when a page script cancels beforeunload","Source flow: BUG-QA-005
+
+With a cancelling Custom Script, the app quits within a few seconds from the menu.","installed_branch_build
+signed_in_workspace
+cancelling_custom_scripts","- Note how many seconds the app took to exit.","major","high","actual","manual","classic","BUG-QA-005,source:repo-qa,platform:windows,platform:macos,platform:linux,requires:installed_branch_build,requires:signed_in_workspace,requires:cancelling_custom_scripts","1. ""Make sure that both Custom Scripts have the script from the pack README and the desktop app shows the workspace signed in. Click once on an empty area of the workspace page.""
+2. ""Quit the app. macOS: in the menu bar, click **Rocket.Chat** and then **Quit Rocket.Chat** (Cmd+Q). Windows and Linux: press Alt to show the menu bar if it is hidden, open **File** and click **Quit Rocket.Chat** (Ctrl+Q).""
+3. ""Check that the app process is gone: the Dock icon disappears on macOS, and the tray icon disappears on Windows and Linux.""","1. ""Signed-in test user.
+Agent: Give the webview a user gesture.""
+2. ""None.
+Agent: Trigger the `quit` menu item.""
+3. ""None.
+Agent: Poll the process list for 15 seconds.""","1. ""Nothing changes.""
+2. ""The window closes.""
+3. ""The app exits within 15 seconds. No dialog appears."""
+"","1","Beforeunload guard","","Without a cancelling handler, navigation stays the same and the app logs nothing new","Source flow: BUG-QA-006
+
+With both Custom Scripts empty, Login on web, the room link, Reload, Force reload and Quit work and main.log has no Ignored a beforeunload handler line.","installed_branch_build
+disposable_workspace_admin
+empty_custom_scripts
+test-links-html","- The log search result from step 5.","major","high","actual","manual","classic","BUG-QA-006,source:repo-qa,platform:windows,platform:macos,platform:linux,requires:installed_branch_build,requires:disposable_workspace_admin,requires:empty_custom_scripts,requires:test-links-html","1. ""Clear both Custom Scripts (Administration > Workspace > Settings > Layout > Custom Scripts) and click **Save changes**. Note the current last line number of `main.log`.""
+2. ""Run steps 2 to 5 of flow 01 (Login on web).""
+3. ""Run steps 2 to 4 of flow 02 (room deep link).""
+4. ""Run steps 2 to 6 of flow 03 (Reload and Force reload).""
+5. ""Search the new part of `main.log` for `Ignored a beforeunload handler`.""
+6. ""Run flow 05 (Quit).""","1. ""None.
+Agent: Clear the two settings through the REST API. Record the log length.""
+2. ""Test user token.
+Agent: Same as flow 01.""
+3. ""Workspace URL.
+Agent: Same as flow 02.""
+4. ""None.
+Agent: Same as flow 03.""
+5. ""None.
+Agent: Count matching lines after the recorded length: 0.""
+6. ""None.
+Agent: Same as flow 05.""","1. ""Both fields are empty.""
+2. ""The workspace home shows, signed in.""
+3. ""`#general` opens.""
+4. ""Each reload works.""
+5. ""No line.""
+6. ""The app exits within 15 seconds."""

@@ -815,6 +815,65 @@ describe('AgentView send while the agent works', () => {
     expect(queuedTexts()).toEqual(['first']);
   });
 
+  describe('gives the unsent text back when the edit of a queued prompt ends', () => {
+    const value = () =>
+      screen.getByLabelText<HTMLTextAreaElement>('draft').value;
+    const editFirst = async () => {
+      const store = await openWorkingConversation();
+      await type('first');
+      await click('send');
+      await type('second');
+      await click('send');
+      await type('my note');
+      await click('edit first');
+      await type('first changed');
+      return store;
+    };
+
+    it('on Send during an answer', async () => {
+      await editFirst();
+      await click('send');
+      expect(queuedTexts()).toEqual(['first changed', 'second']);
+      expect(value()).toBe('my note');
+      expect(savedDrafts.a1?.text).toBe('my note');
+    });
+
+    it('on Send with no answer running, which sends the edited prompt', async () => {
+      const store = await editFirst();
+      await click('stop');
+      await working(store, false);
+      expect(callsOf('agent/prompt')).toHaveLength(0);
+      await click('send');
+      expect(
+        callsOf('agent/prompt').map(
+          ([, , input]) => (input as { text: string }).text
+        )
+      ).toEqual(['first changed']);
+      expect(queuedTexts()).toEqual(['second']);
+      expect(value()).toBe('my note');
+
+      // The rest of the queue goes on.
+      await working(store, true);
+      await working(store, false);
+      expect(callsOf('agent/prompt')).toHaveLength(2);
+    });
+
+    it('on a change to another conversation, and the queued prompt stays as it was', async () => {
+      await editFirst();
+      await click('new');
+      expect(savedDrafts.a1?.text).toBe('my note');
+      await click('row a1');
+      expect(value()).toBe('my note');
+      expect(queuedTexts()).toEqual(['first', 'second']);
+    });
+
+    it('when the other agent window removes the prompt, whose text stays too', async () => {
+      await editFirst();
+      await sendEvent({ type: 'queue', conversationId: 'a1', prompts: [] });
+      expect(value()).toBe('my note\nfirst changed');
+    });
+  });
+
   it('sends no queued prompt after a stop in the other agent window', async () => {
     const store = await openWorkingConversation();
     await type('first');

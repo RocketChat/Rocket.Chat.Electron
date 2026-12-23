@@ -23,8 +23,9 @@ commit, the checks that prove it, and the known limits.
   its place as "Editing in the composer" with a Cancel button. That prompt
   does not start while it is edited. Send puts the changed text back in the
   same place during an answer, or sends it at once when no answer runs.
-  Cancel leaves the queued prompt as it was and gives back what the composer
-  held before Edit. One line under the rows says that the first starts when
+  Cancel leaves the queued prompt as it was. When the edit ends, with Send,
+  with Cancel or with a switch to another conversation, the composer gets back
+  what it held before Edit. One line under the rows says that the first starts when
   the answer ends and that Esc stops the answer. When the answer ends, the
   first queued prompt starts by itself. The next one starts when that answer
   ends. Escape in the composer stops the answer. Stop or Escape also pauses
@@ -1531,4 +1532,4 @@ have no switch:
     - A text typed before the app can read the login of the workspace is saved
       only after that.
     - While a queued prompt is edited, the composer holds that prompt. A quit
-      then brings back the edited text, not the draft from before the edit.
+      then brings back the draft from before the edit, not the edited text.

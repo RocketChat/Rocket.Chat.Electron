@@ -80,6 +80,7 @@ import {
   changeDraft,
   isDraftEmpty,
   textWithPrompt,
+  withSavedDraft,
 } from './drafts';
 import { errorMessage } from './errorMessage';
 import { starterPromptsToShow } from './starterPrompts';
@@ -381,11 +382,15 @@ export const AgentView = ({
   const queue = useQueuedPrompts(selectedId, (conversationId, message) => {
     if (conversationId === selectedId) setError(message);
   });
+  // The unsent draft of the composer that holds a queued prompt for an edit.
+  const [draftBeforeEdit, setDraftBeforeEdit] = useState<{
+    key: string;
+    draft: Draft;
+  } | null>(null);
   const { drafts, setDrafts, receiveDraft, forgetDrafts } = useDrafts(
     shownDraftKey,
     accountMismatch,
-    // The composer holds the edited prompt then, which the queue has already.
-    queue.editing ? shownDraftKey : null
+    draftBeforeEdit?.key
   );
   // A hand-off to a workspace without a saved token waits here until its draft has a key.
   const [pendingHandOffs, setPendingHandOffs] = useState<
@@ -568,6 +573,7 @@ export const AgentView = ({
         if (result) {
           setSelectedId(null);
           forgetDrafts();
+          setDraftBeforeEdit(null);
         }
         void reloadConversations();
       })
@@ -627,6 +633,9 @@ export const AgentView = ({
       if (event.conversationId === selectedId) setSelectedId(null);
       queue.drop(event.conversationId);
       updateDraft(EMPTY_DRAFT, event.conversationId);
+      setDraftBeforeEdit((current) =>
+        current?.key === event.conversationId ? null : current
+      );
       void reloadConversations();
     }
     if (event.type === 'updated') void reloadConversations();
@@ -635,13 +644,13 @@ export const AgentView = ({
     }
     if (event.type === 'hold-queue') queue.hold(event.conversationId);
     if (event.type === 'draft') {
-      if (queue.editing && event.key === shownDraftKey) {
+      if (event.key === draftBeforeEdit?.key) {
         // The composer holds the edited prompt; the draft shows when the edit ends.
-        draftBeforeEdit.current = {
-          ...EMPTY_DRAFT,
-          ...event.draft,
-          images: draftBeforeEdit.current?.images ?? [],
-        };
+        const { images } = draftBeforeEdit.draft;
+        setDraftBeforeEdit({
+          key: event.key,
+          draft: { ...EMPTY_DRAFT, ...event.draft, images },
+        });
       } else receiveDraft(event.key, event.draft);
     }
     if (event.type === 'rename') {
@@ -1039,22 +1048,41 @@ export const AgentView = ({
     modelButtonRef.current?.click()
   );
 
-  // The queued prompt goes into the composer and keeps its place; Cancel gives the composer back.
-  const draftBeforeEdit = useRef<Draft | null>(null);
+  // The queued prompt goes into the composer and keeps its place; the end of the edit gives the
+  // composer back.
   const editQueued = (id: string) => {
     const item = queue.shown.find((queued) => queued.id === id);
-    if (!item) return;
-    if (!queue.editing) draftBeforeEdit.current = shownDraft;
+    if (!item || !shownDraftKey) return;
+    if (!draftBeforeEdit) {
+      setDraftBeforeEdit({ key: shownDraftKey, draft: shownDraft });
+    }
     queue.setEditing(id);
     const { text, links, images, mentions } = item.input;
     updateDraft({ text, links, images, mentions, quote: null });
     inputRef.current?.focus();
   };
-  const cancelEditQueued = () => {
+  const endEditQueued = () => {
     queue.setEditing(null);
-    updateDraft(draftBeforeEdit.current ?? EMPTY_DRAFT);
-    draftBeforeEdit.current = null;
+    updateDraft(draftBeforeEdit?.draft ?? EMPTY_DRAFT);
+    setDraftBeforeEdit(null);
   };
+  // An edit can also end without the user: the conversation closes, or another view takes the prompt.
+  useEffect(() => {
+    if (!draftBeforeEdit) return;
+    const { key, draft } = draftBeforeEdit;
+    if (key === shownDraftKey && queue.editing) return;
+    setDrafts((current) =>
+      changeDraft(current, key, (edited) =>
+        key === shownDraftKey
+          ? {
+              ...withSavedDraft(edited, draft),
+              images: [...draft.images, ...edited.images],
+            }
+          : draft
+      )
+    );
+    setDraftBeforeEdit(null);
+  }, [draftBeforeEdit, shownDraftKey, queue.editing, setDrafts]);
 
   // The cut answer stays as it is; main clears its notice and list mark.
   const dismissCutIn = (conversationId: string) => {
@@ -1219,14 +1247,13 @@ export const AgentView = ({
       return;
     }
     if (editing) {
-      queue.setEditing(null);
-      draftBeforeEdit.current = null;
-      if (isWorking && queue.canQueue) {
-        queue.replace(editing, composedInput());
-        updateDraft(EMPTY_DRAFT);
-        return;
-      }
-      queue.remove(editing);
+      queue.replace(editing, composedInput());
+      endEditQueued();
+      if (isWorking) return;
+      queue.unpause();
+      // From the queue, so that a prompt that fails to start goes back there.
+      queue.sendNow(editing);
+      return;
     }
     queue.unpause();
     if (isWorking && queue.canQueue) queuePrompt();
@@ -1771,7 +1798,7 @@ export const AgentView = ({
                   onResumeQueue={queue.resume}
                   onEditQueued={editQueued}
                   editingQueued={queue.editing}
-                  onCancelEditQueued={cancelEditQueued}
+                  onCancelEditQueued={endEditQueued}
                   onMoveQueued={queue.move}
                   onRemoveQueued={queue.remove}
                   onSendNowQueued={queue.sendNow}

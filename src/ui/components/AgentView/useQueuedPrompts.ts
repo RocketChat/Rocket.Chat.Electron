@@ -35,6 +35,8 @@ export const useQueuedPrompts = (
   const loadedIds = useRef(new Set<string>());
   const [editing, setEditing] = useState<string | null>(null);
   const [paused, setPaused] = useState<Record<string, true>>({});
+  // The pauses at this moment, for an answer that ends before the next render.
+  const latestPaused = useRef(paused);
   // The prompt that starts when the stopped answer ends, by conversation, even in a paused queue.
   const [startsNext, setStartsNext] = useState<Record<string, string>>({});
   // The composer edits a prompt of the open conversation only.
@@ -77,10 +79,13 @@ export const useQueuedPrompts = (
     }
   );
 
-  const setPausedIn = (conversationId: string, isPaused: boolean) =>
-    setPaused(({ [conversationId]: _was, ...rest }) =>
-      isPaused ? { ...rest, [conversationId]: true } : rest
-    );
+  const setPausedIn = (conversationId: string, isPaused: boolean) => {
+    const { [conversationId]: _was, ...rest } = latestPaused.current;
+    latestPaused.current = isPaused
+      ? { ...rest, [conversationId]: true }
+      : rest;
+    setPaused(latestPaused.current);
+  };
 
   const load = useStableCallback(async (conversationId: string) => {
     if (loadedIds.current.has(conversationId)) return;
@@ -110,7 +115,8 @@ export const useQueuedPrompts = (
     // A prompt removed after Send now leaves the queue to go on as usual.
     if (promptId && queued[conversationId]?.some(({ id }) => id === promptId)) {
       void start(conversationId, promptId);
-    } else if (!paused[conversationId]) void start(conversationId);
+    } else if (!latestPaused.current[conversationId])
+      void start(conversationId);
   });
 
   // An answer ends when its conversation leaves the working and waiting states.
@@ -222,6 +228,12 @@ export const useQueuedPrompts = (
         setEditing((current) =>
           items.some(({ id }) => id === current) ? current : null
         );
+      }
+    },
+    /** Holds the queue because another view stops the answer; that view starts what comes next. */
+    hold: (conversationId: string) => {
+      if (latest.current[conversationId]?.length) {
+        setPausedIn(conversationId, true);
       }
     },
     drop: (conversationId: string) => {

@@ -809,6 +809,8 @@ export type AgentPanelEvent =
   | { type: 'entry'; conversationId: string; patch: AgentEntryPatch }
   /** Another view changed the queued prompts of a conversation. */
   | { type: 'queue'; conversationId: string; prompts: AgentQueuedPrompt[] }
+  /** The user stops the answer in another view, so that view alone starts what comes next. */
+  | { type: 'hold-queue'; conversationId: string }
   /** Another view changed, sent or emptied a draft. */
   | { type: 'draft'; key: string; draft: AgentDraft | null }
   | {

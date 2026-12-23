@@ -40,8 +40,9 @@ commit, the checks that prove it, and the known limits.
   with its conversation. After a reload of the panel or a quit of the app, the
   prompts are back in their order, and the queue is paused, so nothing goes
   out by itself. When the panel and the agent window show the same
-  conversation, the one that changed the queue last runs it, and the other one
-  shows it as paused.
+  conversation, the one where the queue started runs it, also after a change
+  in the other one. The other one shows it as paused until you resume it
+  there. Stop or Send now in one of them holds the queue in the other one.
 - **How to try it**: open a conversation, send a prompt, and while the answer
   streams, type a second prompt and press Enter. The "Queued" row shows. When
   the first answer ends, the second prompt goes out.

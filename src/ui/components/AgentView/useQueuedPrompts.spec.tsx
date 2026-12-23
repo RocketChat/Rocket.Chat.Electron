@@ -292,6 +292,24 @@ describe('useQueuedPrompts', () => {
     expect(view.result.current.isPaused).toBe(true);
   });
 
+  it('holds its queue for another view at once, and a later queue is not held', async () => {
+    const store = createStore(rootReducer);
+    store.dispatch(activityOf('working'));
+    const view = openView(store as never);
+    await settle();
+    // Nothing waits here, so there is nothing to hold.
+    act(() => view.result.current.hold('C1'));
+    act(() => view.result.current.add({ text: 'first' } as never));
+    expect(view.result.current.isPaused).toBe(false);
+
+    // The answer can end before the hold renders.
+    view.result.current.hold('C1');
+    flushSync(() => store.dispatch(activityOf('unread')));
+    await settle();
+    expect(started()).toEqual([]);
+    expect(view.result.current.isPaused).toBe(true);
+  });
+
   it('gives the words of an error without the prefix of Electron', async () => {
     const refusal = new Error(
       "Error invoking remote method 'agent/save-queue': Error: offline"

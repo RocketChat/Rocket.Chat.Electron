@@ -2005,8 +2005,14 @@ export const setupAgent = () => {
   });
 
   // Stopping is always safe, so it works also while the view is logged out or another user's.
-  handle('agent/cancel', async (_, conversationId, sentNow) => {
+  handle('agent/cancel', async (webContents, conversationId, sentNow) => {
     requireEnabled();
+    // Before the stop, because a view starts its next prompt when the answer ends.
+    sendToViews(
+      'agent/event',
+      { type: 'hold-queue', conversationId },
+      [...views].filter((view) => view !== webContents)
+    );
     await manager?.cancel(
       conversationId,
       typeof sentNow === 'string' ? sentNow : undefined

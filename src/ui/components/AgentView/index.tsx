@@ -633,6 +633,7 @@ export const AgentView = ({
     if (event.type === 'queue') {
       queue.receive(event.conversationId, event.prompts);
     }
+    if (event.type === 'hold-queue') queue.hold(event.conversationId);
     if (event.type === 'draft') {
       if (queue.editing && event.key === shownDraftKey) {
         // The composer holds the edited prompt; the draft shows when the edit ends.

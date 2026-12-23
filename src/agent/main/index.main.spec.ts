@@ -2855,6 +2855,21 @@ describe('running agents', () => {
     );
   });
 
+  it('tells the other views to hold their queue before the answer stops', async () => {
+    jest.mocked(sendToViews).mockClear();
+    mockManager.cancel.mockClear();
+    await handlerOf<ConversationHandler>('agent/cancel')('this view', 'c1');
+
+    expect(sendToViews).toHaveBeenCalledWith(
+      'agent/event',
+      { type: 'hold-queue', conversationId: 'c1' },
+      ['other view']
+    );
+    expect(jest.mocked(sendToViews).mock.invocationCallOrder[0]).toBeLessThan(
+      mockManager.cancel.mock.invocationCallOrder[0]
+    );
+  });
+
   it('remembers the skill or the command that a message runs', async () => {
     const prompt =
       handlerOf<(_: unknown, id: string, input: unknown) => Promise<unknown>>(

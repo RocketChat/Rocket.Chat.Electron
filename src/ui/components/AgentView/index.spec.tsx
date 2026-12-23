@@ -815,6 +815,17 @@ describe('AgentView send while the agent works', () => {
     expect(queuedTexts()).toEqual(['first']);
   });
 
+  it('sends no queued prompt after a stop in the other agent window', async () => {
+    const store = await openWorkingConversation();
+    await type('first');
+    await click('send');
+    await sendEvent({ type: 'hold-queue', conversationId: 'a1' });
+    await working(store, false);
+    expect(callsOf('agent/prompt')).toHaveLength(0);
+    expect(queuedTexts()).toEqual(['first']);
+    expect(screen.getByRole('button', { name: 'resume queue' })).toBeTruthy();
+  });
+
   it('keeps the edited prompt when the other agent window changes the draft, and Cancel shows that draft', async () => {
     await openWorkingConversation();
     await type('first');

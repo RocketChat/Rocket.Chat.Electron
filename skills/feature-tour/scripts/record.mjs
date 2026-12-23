@@ -158,18 +158,6 @@ if (!existsSync(HID) || statSync(HID).mtimeMs < statSync(HID_SOURCE).mtimeMs) {
     fail('swiftc is missing. Install it with: xcode-select --install');
   execFileSync('swiftc', ['-O', HID_SOURCE, '-o', HID], { stdio: 'inherit' });
 }
-// Files from an earlier run with the same name would read as results of this run.
-for (const file of readdirSync(path.dirname(out))) {
-  const prefix = `${path.basename(base)}-`;
-  if (
-    file.startsWith(prefix) &&
-    /^(fail-.+|sheet-\d+|guide-\d+|start)\.png$|^guide\.(md|html|pdf)$/.test(
-      file.slice(prefix.length)
-    )
-  ) {
-    rmSync(path.join(path.dirname(out), file));
-  }
-}
 
 // Runs code in the dev app's main process. `win` is the main window and `wc` its webContents.
 const main = (body) => {
@@ -436,6 +424,18 @@ try {
 } catch {
   console.error('[demo] The app is not in front. Nothing changed. Run again.');
   process.exit(interrupted ? 130 : 3);
+}
+// Files from an earlier run with the same name would read as results of this run.
+for (const file of readdirSync(path.dirname(out))) {
+  const prefix = `${path.basename(base)}-`;
+  if (
+    file.startsWith(prefix) &&
+    /^(fail-.+|sheet-\d+|guide-\d+|start)\.png$|^guide\.(md|html|pdf)$/.test(
+      file.slice(prefix.length)
+    )
+  ) {
+    rmSync(path.join(path.dirname(out), file));
+  }
 }
 try {
   // --- Prepare (not recorded).

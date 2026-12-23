@@ -77,6 +77,7 @@ type FakeWC = {
   forcefullyCrashRenderer: jest.Mock;
   on: jest.Mock;
   once: jest.Mock;
+  removeListener: jest.Mock;
   setWindowOpenHandler: jest.Mock;
   listeners: Record<string, Array<(...a: any[]) => void>>;
 };
@@ -102,6 +103,9 @@ const makeFakeWebContents = (): FakeWC => {
     ),
     on: jest.fn((event: string, fn: any) => register(event, fn)),
     once: jest.fn((event: string, fn: any) => register(event, fn)),
+    removeListener: jest.fn((event: string, fn: any) => {
+      listeners[event] = (listeners[event] ?? []).filter((l) => l !== fn);
+    }),
     setWindowOpenHandler: jest.fn(),
     listeners,
   };
@@ -461,8 +465,10 @@ describe('documentViewerWindow/ipc — isolation', () => {
       expect(canEmbed({ ...view, partition: 'persist:other' })).toBe(false);
     });
 
-    it('refuses the views of a page that is about to end', async () => {
-      const { openDocumentViewerWindow } = await import('../ipc');
+    it('gives nothing to a page that is about to end', async () => {
+      const { isOpenDocument, openDocumentViewerWindow } = await import(
+        '../ipc'
+      );
       await openDocumentViewerWindow({
         ...baseRequest,
         documentFormat: 'markdown',
@@ -470,7 +476,9 @@ describe('documentViewerWindow/ipc — isolation', () => {
       let allowed = true;
       const { webContents } = createdWindows[0];
       webContents.forcefullyCrashRenderer.mockImplementation(() => {
-        allowed = canEmbed(view);
+        allowed =
+          canEmbed(view) ||
+          isOpenDocument(baseRequest.documentUrl, baseRequest.server);
         fire(webContents.listeners, 'render-process-gone');
       });
 
@@ -478,6 +486,16 @@ describe('documentViewerWindow/ipc — isolation', () => {
 
       expect(allowed).toBe(false);
     });
+  });
+
+  it('does not let the page keep its window open', async () => {
+    const { openDocumentViewerWindow } = await import('../ipc');
+    await openDocumentViewerWindow(baseRequest);
+    const event = { preventDefault: jest.fn() };
+
+    fire(createdWindows[0].webContents.listeners, 'will-prevent-unload', event);
+
+    expect(event.preventDefault).toHaveBeenCalled();
   });
 
   it('refuses every navigation that the page starts, a reload included', async () => {

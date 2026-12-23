@@ -67,8 +67,7 @@ const toQuery = ({ server, documentUrl, documentFormat }: DocumentRequest) => ({
  * users, so it does not get to choose what the main process fetches for it.
  */
 export const isOpenDocument = (url: string, server: string): boolean =>
-  currentDocumentRequest?.documentUrl === url &&
-  currentDocumentRequest.server === server;
+  loadedRequest?.documentUrl === url && loadedRequest.server === server;
 
 export const isDocumentViewerGuest = (webContents: WebContents): boolean =>
   !!documentViewerWindow &&
@@ -125,10 +124,17 @@ const loadPage = async (
   request: DocumentRequest
 ): Promise<void> => {
   const { webContents } = window;
-  if (loadedRequest && !webContents.isCrashed()) {
+  const hasPage = !!loadedRequest && !webContents.isCrashed();
+  loadedRequest = null;
+  if (hasPage) {
     await new Promise<void>((resolve) => {
-      webContents.once('render-process-gone', () => resolve());
-      webContents.once('destroyed', () => resolve());
+      const done = (): void => {
+        webContents.removeListener('render-process-gone', done);
+        webContents.removeListener('destroyed', done);
+        resolve();
+      };
+      webContents.on('render-process-gone', done);
+      webContents.on('destroyed', done);
       webContents.forcefullyCrashRenderer();
     });
   }
@@ -214,6 +220,10 @@ const buildDocumentViewerWindow = async (
     if (documentViewerWindow === openedWindow) documentViewerWindow = null;
   });
 
+  // The page must not be able to keep its window open.
+  documentViewerWindow.webContents.on('will-prevent-unload', (event) => {
+    event.preventDefault();
+  });
   // Not even a reload: the page can change its own address to another file.
   documentViewerWindow.webContents.on('will-navigate', (event) => {
     event.preventDefault();
@@ -316,18 +326,14 @@ export const startDocumentViewerWindowHandler = (): void => {
       if (
         !documentViewerWindow ||
         documentViewerWindow.isDestroyed() ||
-        !currentDocumentRequest
+        !loadedRequest
       ) {
         return { success: false, error: 'The document viewer is not open' };
       }
 
-      // The page can still show the previous document for a moment.
       if (!isOpenDocument(url, server)) return { success: false };
 
-      return saveDocument(
-        documentViewerWindow,
-        toQuery(currentDocumentRequest)
-      );
+      return saveDocument(documentViewerWindow, toQuery(loadedRequest));
     }
   );
 

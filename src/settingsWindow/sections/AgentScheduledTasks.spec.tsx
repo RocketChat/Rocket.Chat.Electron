@@ -810,6 +810,13 @@ describe('AgentScheduledTasks starters', () => {
   });
 
   it('shows a starter prompt in full, as wide as the form, with whole words', () => {
+    // The styles of Fuselage set the width and the line breaks that the form changes.
+    const style = document.createElement('style');
+    style.textContent = readFileSync(
+      require.resolve('@rocket.chat/fuselage/dist/fuselage.css'),
+      'utf8'
+    );
+    document.head.append(style);
     openAdd();
     fireEvent.change(prompt()!, {
       target: { value: 'some words '.repeat(20) },
@@ -821,6 +828,7 @@ describe('AgentScheduledTasks starters', () => {
     );
     expect(field.scrollHeight).toBeLessThanOrEqual(field.offsetHeight);
     expect(getComputedStyle(field).wordBreak).toBe('normal');
+    style.remove();
   });
 
   it('uses a multi-line prompt field in the edit form', () => {

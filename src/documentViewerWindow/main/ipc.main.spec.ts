@@ -525,7 +525,7 @@ describe('documentViewerWindow/ipc — isolation', () => {
     expect(event.preventDefault).toHaveBeenCalled();
   });
 
-  it('refuses every navigation that the page starts, a reload included', async () => {
+  it('refuses every navigation that the page starts', async () => {
     const { openDocumentViewerWindow } = await import('../ipc');
     await openDocumentViewerWindow(baseRequest);
     const event = { preventDefault: jest.fn() };

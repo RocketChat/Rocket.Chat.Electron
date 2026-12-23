@@ -772,7 +772,8 @@
         "pause": "Pausar",
         "resume": "Retomar",
         "delete": "Excluir vigia",
-        "full": "Este workspace já tem {{count}} vigias ativas. Pause ou exclua uma antes."
+        "full": "Este workspace já tem {{count}} vigias ativas. Pause ou exclua uma antes.",
+        "unreadable": "Não consegue ler esta sala. Entre de novo neste workspace, confirme que você ainda está na sala, ou exclua a vigia."
       },
       "agentAutoTitles": {
         "title": "Títulos automáticos",

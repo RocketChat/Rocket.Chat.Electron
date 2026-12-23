@@ -26,6 +26,21 @@ const watch = (id: string, more: Partial<AgentWatch> = {}): AgentWatch => ({
 });
 
 describe('AgentWatches', () => {
+  it('says on the row of an active watch that the agent cannot read its room, and not on a paused one', () => {
+    render(
+      <AgentWatches
+        watches={[watch('a'), watch('p', { paused: true })]}
+        unreadable={['a', 'p', 'deleted']}
+        onChange={jest.fn()}
+      />
+    );
+
+    const text = screen.getAllByText(`${key}.unreadable`);
+    expect(text).toHaveLength(1);
+    expect(text[0]).toBeVisible();
+    expect(text[0].parentElement).toHaveTextContent('room a');
+  });
+
   it('resumes a paused watch only while its workspace has room for one more', () => {
     const onChange = jest.fn();
     const active = Array.from({ length: 8 }, (_, i) => watch(`w${i}`));

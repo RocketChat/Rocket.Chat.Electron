@@ -10,9 +10,12 @@ const key = 'settings.options.agentWatches';
 /** The watches that the user approved on the agent's cards, each with Pause and Delete. */
 export const AgentWatches = ({
   watches,
+  unreadable = [],
   onChange,
 }: {
   watches: AgentWatch[];
+  /** The ids of the watches whose room the agent cannot read now. */
+  unreadable?: string[];
   onChange: (watches: AgentWatch[]) => void;
 }) => {
   const { t } = useTranslation();
@@ -75,6 +78,11 @@ export const AgentWatches = ({
                       .filter(Boolean)
                       .join(' · ')}
               </Box>
+              {!watch.paused && unreadable.includes(watch.id) && (
+                <Box fontScale='c1' color='danger'>
+                  {t(`${key}.unreadable`)}
+                </Box>
+              )}
               {/* A disabled button takes no focus, so its reason must be text that everyone can read. */}
               {cannotResume && (
                 <Box id={fullId} fontScale='c1' color='hint'>

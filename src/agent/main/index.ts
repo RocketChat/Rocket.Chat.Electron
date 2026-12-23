@@ -47,6 +47,7 @@ import {
   AGENT_PROVIDER_NAMES,
   AGENT_PROVIDERS,
   AGENT_SETTINGS_CHANGED,
+  AGENT_WATCH_UNREADABLE_CHANGED,
   ASKS_BEFORE_TOOLS,
   MAX_CONVERSATION_INSTRUCTIONS_LENGTH,
   MAX_TYPED_ANSWER_LENGTH,
@@ -238,7 +239,7 @@ const freshCredentials = (
       ) {
         if (!isStillSaved()) return requireSavedCredentials(workspaceUrl);
         saveCredentials(workspaceUrl, undefined);
-        throw new Error('Connect the agent to this workspace again.');
+        throw accessError('Connect the agent to this workspace again.');
       }
       if (['TypeError', 'TimeoutError'].includes((error as Error).name)) {
         throw new Error(
@@ -262,10 +263,14 @@ const savedCredentials = (workspaceUrl: string) => {
   return saved?.oauth ? saved : undefined;
 };
 
+// A login that this computer no longer has. A watch reads it as a refusal, not as a network fault.
+const accessError = (message: string) =>
+  Object.assign(new Error(message), { noAccess: true });
+
 const requireSavedCredentials = (workspaceUrl: string) => {
   const saved = savedCredentials(workspaceUrl);
   if (!saved) {
-    throw new Error('Connect the agent to this workspace to use it.');
+    throw accessError('Connect the agent to this workspace to use it.');
   }
   return saved;
 };
@@ -283,13 +288,13 @@ const readSavedCredentials = async (workspaceUrl: string) => {
 /** The login token of the workspace view; it throws unless the view is logged in as this user. */
 const requireViewLogin = async (workspaceUrl: string, userId: string) => {
   if ((await readViewUserId(workspaceUrl)) !== userId) {
-    throw new Error(
+    throw accessError(
       'The agent works only while this workspace is logged in as the user who authorized it.'
     );
   }
   const loginToken = await readViewCookie(workspaceUrl, 'rc_token');
   if (!loginToken)
-    throw new Error('Log in to this workspace to use the agent.');
+    throw accessError('Log in to this workspace to use the agent.');
   return loginToken;
 };
 
@@ -766,6 +771,34 @@ let isCheckingWatches = false;
 const refusedWakes = new Map<string, number>();
 const MAX_REFUSED_WAKES = 3;
 
+// The checks in a row that the workspace or this computer refused, by watch id; a read that works ends them.
+const refusedReads = new Map<string, number>();
+// Three checks, about three minutes: a short fault or a login that comes back again shows nothing.
+const MAX_REFUSED_READS = 3;
+
+/** A refusal of the room (a login that is gone, or no access to it), not a network fault. */
+const isRefusedRead = (error: unknown) => {
+  const { status, errorType, noAccess } = (error ?? {}) as {
+    status?: number;
+    errorType?: string;
+    noAccess?: boolean;
+  };
+  return (
+    noAccess === true ||
+    status === 401 ||
+    status === 403 ||
+    status === 404 ||
+    // Workspaces before 9.0 answer 400 for a room that the user cannot open.
+    errorType === 'error-not-allowed'
+  );
+};
+
+const showUnreadable = (watchId: string, unreadable: boolean) =>
+  dispatch({
+    type: AGENT_WATCH_UNREADABLE_CHANGED,
+    payload: { watchId, unreadable },
+  });
+
 /**
  * Wakes the conversation of each watch that has new matching messages, one turn per watch and
  * check. A watch whose conversation is still answering tries the same messages at the next check,
@@ -801,6 +834,10 @@ const checkWatches = async () => {
           watch,
           Math.max(watch.since, checks[watch.id] ?? 0)
         );
+        if ((refusedReads.get(watch.id) ?? 0) >= MAX_REFUSED_READS) {
+          showUnreadable(watch.id, false);
+        }
+        refusedReads.delete(watch.id);
         // A prompt that the user sent during the check takes the turn: try these messages again.
         if (getManager().isAnswering(conversation.id)) continue;
         // A watch that the user paused or deleted during the check wakes nothing.
@@ -852,6 +889,11 @@ const checkWatches = async () => {
             }
           });
       } catch (error) {
+        if (isRefusedRead(error)) {
+          const refusals = (refusedReads.get(watch.id) ?? 0) + 1;
+          refusedReads.set(watch.id, refusals);
+          if (refusals === MAX_REFUSED_READS) showUnreadable(watch.id, true);
+        }
         loggers.ui.debug('A watch waits for the workspace:', error);
       }
     }

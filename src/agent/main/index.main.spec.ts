@@ -15,6 +15,7 @@ import {
   AGENT_ACTIVITY_CHANGED,
   AGENT_CREDENTIALS_SAVED,
   AGENT_SETTINGS_CHANGED,
+  AGENT_WATCH_UNREADABLE_CHANGED,
   DEFAULT_AGENT_SETTINGS,
   MAX_TYPED_ANSWER_LENGTH,
   TYPED_ANSWER,
@@ -2008,6 +2009,75 @@ describe('agent credentials', () => {
         expect(saved.get('lastWatchChecks')).toBeUndefined();
       }
     );
+
+    describe('a room that the agent cannot read', () => {
+      const unreadable = (watchId: string, value: boolean) => ({
+        type: AGENT_WATCH_UNREADABLE_CHANGED,
+        payload: { watchId, unreadable: value },
+      });
+
+      beforeEach(() => {
+        jest.mocked(dispatch).mockClear();
+      });
+
+      afterEach(() => {
+        viewUserId = 'U';
+      });
+
+      it.each([
+        ['9.0 and later', 403, { error: 'Not allowed' }],
+        [
+          'before 9.0',
+          400,
+          { error: 'Not allowed', errorType: 'error-not-allowed' },
+        ],
+      ])(
+        'shows it after three refused checks in a row, and clears it after a check that reads the room (%s)',
+        async (_, status, body) => {
+          withSettings({ watchList: [watch] });
+          jest
+            .mocked(globalThis.fetch)
+            .mockImplementation(async () => Response.json(body, { status }));
+          setupAgent();
+
+          await jest.advanceTimersByTimeAsync(120_000);
+          expect(dispatch).not.toHaveBeenCalledWith(unreadable('w1', true));
+          await jest.advanceTimersByTimeAsync(60_000);
+          expect(dispatch).toHaveBeenCalledWith(unreadable('w1', true));
+
+          jest
+            .mocked(globalThis.fetch)
+            .mockImplementation(async () =>
+              Response.json({ result: { updated: [] } })
+            );
+          await jest.advanceTimersByTimeAsync(60_000);
+          expect(dispatch).toHaveBeenLastCalledWith(unreadable('w1', false));
+        }
+      );
+
+      it('shows it when the view is no longer logged in as the user who authorized the agent', async () => {
+        viewUserId = '';
+        withSettings({ watchList: [watch] });
+        setupAgent();
+
+        await jest.advanceTimersByTimeAsync(180_000);
+
+        expect(dispatch).toHaveBeenCalledWith(unreadable('w1', true));
+        expect(started()).toEqual([]);
+      });
+
+      it('does not show it for network faults', async () => {
+        withSettings({ watchList: [watch] });
+        jest
+          .mocked(globalThis.fetch)
+          .mockRejectedValue(new TypeError('fetch failed'));
+        setupAgent();
+
+        await jest.advanceTimersByTimeAsync(5 * 60_000);
+
+        expect(dispatch).not.toHaveBeenCalledWith(unreadable('w1', true));
+      });
+    });
 
     it('removes the watches of a conversation that the user deletes', async () => {
       const other = { ...watch, id: 'w2', conversationId: 'c2' };

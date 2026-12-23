@@ -20,6 +20,8 @@ export type AgentCredentials = {
 export const AGENT_CREDENTIALS_SAVED = 'agent/credentials-saved';
 export const AGENT_ACTIVITY_CHANGED = 'agent/activity-changed';
 export const AGENT_SETTINGS_CHANGED = 'agent/settings-changed';
+/** A watch whose room the agent cannot read, after a few refused checks in a row; in memory only. */
+export const AGENT_WATCH_UNREADABLE_CHANGED = 'agent/watch-unreadable-changed';
 
 /** The coding agents that the panel can run, each one installed by the user. */
 export const AGENT_PROVIDERS = ['claude', 'codex', 'grok', 'opencode'] as const;
@@ -455,6 +457,7 @@ export type AgentActionTypeToPayloadMap = {
   };
   [AGENT_ACTIVITY_CHANGED]: AgentActivity;
   [AGENT_SETTINGS_CHANGED]: Partial<AgentSettings>;
+  [AGENT_WATCH_UNREADABLE_CHANGED]: { watchId: string; unreadable: boolean };
 };
 
 export type AgentConversation = {

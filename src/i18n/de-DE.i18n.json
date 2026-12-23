@@ -944,7 +944,8 @@
         "pause": "Pausieren",
         "resume": "Fortsetzen",
         "delete": "Beobachtung löschen",
-        "full": "Dieser Arbeitsbereich hat bereits {{count}} aktive Beobachtungen. Pausieren oder löschen Sie zuerst eine."
+        "full": "Dieser Arbeitsbereich hat bereits {{count}} aktive Beobachtungen. Pausieren oder löschen Sie zuerst eine.",
+        "unreadable": "Dieser Raum kann nicht gelesen werden. Melde dich erneut am Arbeitsbereich an, prüfe, ob du noch im Raum bist, oder lösche die Beobachtung."
       },
       "agentAutoTitles": {
         "title": "Automatische Titel",

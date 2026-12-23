@@ -579,6 +579,34 @@ describe('openAgentStore', () => {
     }
   });
 
+  it('keeps the queued prompts of a conversation in a new start, until it is deleted', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'queued-prompts-'));
+    const file = path.join(dir, 'store.db');
+    const queued = (id: string) => ({
+      id,
+      input: { text: id, links: [], images: [], mentions: [] },
+    });
+    try {
+      const store = openAgentStore(file, now);
+      const { id } = store.createConversation({
+        workspaceUrl: 'https://a.example.com/',
+        title: 'Hi',
+        agent: 'claude',
+      });
+      expect(store.getQueuedPrompts(id)).toEqual([]);
+      store.setQueuedPrompts(id, [queued('b'), queued('a')]);
+      store.close();
+
+      const next = openAgentStore(file, now);
+      expect(next.getQueuedPrompts(id)).toEqual([queued('b'), queued('a')]);
+      next.deleteConversation(id);
+      expect(next.getQueuedPrompts(id)).toEqual([]);
+      next.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('deletes a conversation together with its transcript', () => {
     const store = openAgentStore(':memory:', now);
     const { id } = store.createConversation({

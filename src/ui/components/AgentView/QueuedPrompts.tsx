@@ -1,11 +1,11 @@
 import { Box, Button } from '@rocket.chat/fuselage';
 import { useTranslation } from 'react-i18next';
 
-import type { AgentPromptInput } from '../../../agent/common';
+import type { AgentQueuedPrompt } from '../../../agent/common';
 import { QueuedRow } from './QueuedRow';
 
 /** A prompt the user sent during an answer; it starts when the answer ends. */
-export type QueuedPrompt = { id: string; input: AgentPromptInput };
+export type QueuedPrompt = AgentQueuedPrompt;
 
 /**
  * The prompts that wait for the answer to end, in the order they start. The user can read

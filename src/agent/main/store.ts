@@ -9,6 +9,7 @@ import type {
   AgentPromptView,
   AgentProposal,
   AgentProvider,
+  AgentQueuedPrompt,
   AgentRuntimeMode,
 } from '../common';
 
@@ -102,6 +103,10 @@ const SCHEMA = `
     username TEXT NOT NULL,
     name TEXT,
     PRIMARY KEY (conversation_id, username)
+  );
+  CREATE TABLE IF NOT EXISTS queued_prompts (
+    conversation_id TEXT PRIMARY KEY REFERENCES conversations (id) ON DELETE CASCADE,
+    prompts TEXT NOT NULL
   );
   CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
@@ -573,6 +578,29 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     ).run(key, JSON.stringify(value));
   };
 
+  /** The prompts that wait for the answer of the conversation to end, in their order. */
+  const getQueuedPrompts = (conversationId: string): AgentQueuedPrompt[] => {
+    const row = db
+      .prepare('SELECT prompts FROM queued_prompts WHERE conversation_id = ?')
+      .get(conversationId) as { prompts: string } | undefined;
+    return row ? JSON.parse(row.prompts) : [];
+  };
+
+  const setQueuedPrompts = (
+    conversationId: string,
+    prompts: AgentQueuedPrompt[]
+  ) => {
+    if (prompts.length === 0) {
+      db.prepare('DELETE FROM queued_prompts WHERE conversation_id = ?').run(
+        conversationId
+      );
+      return;
+    }
+    db.prepare(
+      'INSERT INTO queued_prompts (conversation_id, prompts) VALUES (?, ?) ON CONFLICT (conversation_id) DO UPDATE SET prompts = excluded.prompts'
+    ).run(conversationId, JSON.stringify(prompts));
+  };
+
   /** The last card read for a person, shown while the card loads again. */
   const getUserCard = <T>(workspaceUrl: string, username: string): T | null => {
     const row = db
@@ -682,6 +710,8 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     listSeenPeople,
     getSetting,
     setSetting,
+    getQueuedPrompts,
+    setQueuedPrompts,
     getUserCard,
     putUserCard,
     deleteUserCard,

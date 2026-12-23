@@ -621,6 +621,9 @@ export const AgentView = ({
       void reloadConversations();
     }
     if (event.type === 'updated') void reloadConversations();
+    if (event.type === 'queue') {
+      queue.receive(event.conversationId, event.prompts);
+    }
     if (event.type === 'rename') {
       setIsListOpen(true);
       setRenamingId(event.conversationId);

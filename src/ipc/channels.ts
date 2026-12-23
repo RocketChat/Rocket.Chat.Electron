@@ -14,6 +14,7 @@ import type {
   AgentUserCard,
   AgentPanelEvent,
   AgentPromptInput,
+  AgentQueuedPrompt,
   AgentProvider,
   AgentProviderDetails,
   AgentProviderStatus,
@@ -162,8 +163,16 @@ type ChannelToArgsMap = {
   'agent/get-entries': (conversationId: string) => AgentEntry[];
   'agent/prompt': (
     conversationId: string,
-    input: AgentPromptInput
+    input: AgentPromptInput,
+    /** The queued prompt that starts; a second start of the same one sends nothing. */
+    queuedId?: string
   ) => { ok: true } | { ok: false; error: string };
+  /** The queued prompts that the last view saved, in their order. */
+  'agent/get-queue': (conversationId: string) => AgentQueuedPrompt[];
+  'agent/save-queue': (
+    conversationId: string,
+    prompts: AgentQueuedPrompt[]
+  ) => void;
   /** The skills that `/` offers in the composer, then the commands of the conversation's agent. */
   'agent/list-skills': (conversationId: string | null) => AgentSkill[];
   /** Shows the folder where the user keeps their own skills. */

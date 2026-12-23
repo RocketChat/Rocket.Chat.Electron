@@ -16,6 +16,8 @@ const NONE: QueuedPrompt[] = [];
  * the composer keeps its place and does not start until the edit ends. A stop pauses the queue
  * of its conversation: nothing starts until the user resumes it or sends again. Send now on a
  * prompt stops the answer and starts that prompt next; the others keep their place.
+ * The queue is saved with its conversation. A queue that comes from the disk or from another
+ * view is paused here, so that a restart or a second view sends nothing by itself.
  */
 export const useQueuedPrompts = (
   selectedId: string | null,
@@ -26,6 +28,9 @@ export const useQueuedPrompts = (
   );
   const activity = useSelector(({ agentActivity }: RootState) => agentActivity);
   const [queued, setQueued] = useState<Record<string, QueuedPrompt[]>>({});
+  // The queues at this moment, for the changes that come before the next render.
+  const latest = useRef(queued);
+  const loadedIds = useRef(new Set<string>());
   const [editing, setEditing] = useState<string | null>(null);
   const [paused, setPaused] = useState<Record<string, true>>({});
   // The prompt that starts when the stopped answer ends, by conversation, even in a paused queue.
@@ -33,23 +38,38 @@ export const useQueuedPrompts = (
   // The composer edits a prompt of the open conversation only.
   useEffect(() => setEditing(null), [selectedId]);
 
+  const put = (conversationId: string, items: QueuedPrompt[]) => {
+    latest.current = { ...latest.current, [conversationId]: items };
+    setQueued(latest.current);
+  };
+
   const change = (
     conversationId: string,
     next: (items: QueuedPrompt[]) => QueuedPrompt[]
-  ) =>
-    setQueued((current) => ({
-      ...current,
-      [conversationId]: next(current[conversationId] ?? NONE),
-    }));
+  ) => {
+    const items = next(latest.current[conversationId] ?? NONE);
+    put(conversationId, items);
+    invoke('agent/save-queue', conversationId, items).catch((caught: unknown) =>
+      onError(
+        conversationId,
+        caught instanceof Error ? caught.message : String(caught)
+      )
+    );
+  };
 
   const start = useStableCallback(
     async (conversationId: string, promptId?: string) => {
-      const next = queued[conversationId]?.find(({ id }) =>
+      const next = latest.current[conversationId]?.find(({ id }) =>
         promptId ? id === promptId : id !== editing
       );
       if (!next) return;
       change(conversationId, (items) => items.filter((item) => item !== next));
-      const failure = await invoke('agent/prompt', conversationId, next.input)
+      const failure = await invoke(
+        'agent/prompt',
+        conversationId,
+        next.input,
+        next.id
+      )
         .then((result) => (result.ok ? null : result.error))
         .catch((caught: unknown) =>
           caught instanceof Error ? caught.message : String(caught)
@@ -64,6 +84,26 @@ export const useQueuedPrompts = (
     setPaused(({ [conversationId]: _was, ...rest }) =>
       isPaused ? { ...rest, [conversationId]: true } : rest
     );
+
+  const load = useStableCallback(async (conversationId: string) => {
+    if (loadedIds.current.has(conversationId)) return;
+    loadedIds.current.add(conversationId);
+    try {
+      const saved = await invoke('agent/get-queue', conversationId);
+      if (saved.length === 0) return;
+      const added = latest.current[conversationId] ?? NONE;
+      setPausedIn(conversationId, true);
+      // A prompt queued during the load goes last, and the save made then did not have the others.
+      if (added.length > 0) change(conversationId, () => [...saved, ...added]);
+      else put(conversationId, saved);
+    } catch {
+      // The next time that the conversation opens, it tries again.
+      loadedIds.current.delete(conversationId);
+    }
+  });
+  useEffect(() => {
+    if (isOn && selectedId) void load(selectedId);
+  }, [isOn, selectedId, load]);
 
   const onAnswerEnd = useStableCallback((conversationId: string) => {
     const promptId = startsNext[conversationId];
@@ -175,8 +215,22 @@ export const useQueuedPrompts = (
         return next;
       });
     },
+    /** Takes the queue that another view saved, and holds it here: that view starts its prompts. */
+    receive: (conversationId: string, items: QueuedPrompt[]) => {
+      loadedIds.current.add(conversationId);
+      put(conversationId, items);
+      setPausedIn(conversationId, items.length > 0);
+      // The edited prompt can be gone; its text stays in the composer as a new prompt.
+      if (conversationId === selectedId) {
+        setEditing((current) =>
+          items.some(({ id }) => id === current) ? current : null
+        );
+      }
+    },
     drop: (conversationId: string) => {
-      setQueued(({ [conversationId]: _dropped, ...rest }) => rest);
+      const { [conversationId]: _dropped, ...others } = latest.current;
+      latest.current = others;
+      setQueued(others);
       setPausedIn(conversationId, false);
       setStartsNext(({ [conversationId]: _dropped, ...rest }) => rest);
     },

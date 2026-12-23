@@ -30,6 +30,7 @@ import type {
   AgentConversation,
   AgentCredentials,
   AgentMessageTools,
+  AgentPromptInput,
   AgentProvider,
   AgentRuntimeMode,
   AgentScheduledTask,
@@ -353,6 +354,8 @@ let isQuitting = false;
 
 // The conversation each view shows, so an answer that ends there is not unread.
 const viewedConversations = new Map<WebContents, string | null>();
+// The queued prompts that started since the app opened.
+const startedQueuedIds = new Set<string>();
 const lastStatuses = new Map<string, AgentStatus>();
 let activity: AgentActivity = {};
 // The answers that the last run cut and that the app can continue by itself.
@@ -1517,7 +1520,10 @@ export const setupAgent = () => {
       }));
   });
 
-  handle('agent/prompt', async (_, conversationId, input) => {
+  const promptAgent = async (
+    conversationId: string,
+    input: AgentPromptInput
+  ) => {
     requireEnabled();
     let workspaceUrl: string;
     let agent: AgentProvider;
@@ -1588,6 +1594,40 @@ export const setupAgent = () => {
         error: error instanceof Error ? error.message : String(error),
       };
     }
+  };
+
+  handle('agent/prompt', async (_, conversationId, input, queuedId) => {
+    if (!queuedId) return promptAgent(conversationId, input);
+    // Two views can hold the same queued prompt; only the first start sends it.
+    if (startedQueuedIds.has(queuedId)) return { ok: true as const };
+    startedQueuedIds.add(queuedId);
+    let isStarted = false;
+    try {
+      const result = await promptAgent(conversationId, input);
+      isStarted = result.ok;
+      return result;
+    } finally {
+      if (!isStarted) startedQueuedIds.delete(queuedId);
+    }
+  });
+
+  handle('agent/get-queue', async (_, conversationId) => {
+    requireEnabled();
+    await requireOwnConversation(conversationId);
+    return getStore().getQueuedPrompts(conversationId);
+  });
+
+  handle('agent/save-queue', async (webContents, conversationId, prompts) => {
+    requireEnabled();
+    await requireOwnConversation(conversationId);
+    // A view that does not know yet about a start must not bring that prompt back.
+    const waiting = prompts.filter(({ id }) => !startedQueuedIds.has(id));
+    getStore().setQueuedPrompts(conversationId, waiting);
+    sendToViews(
+      'agent/event',
+      { type: 'queue', conversationId, prompts: waiting },
+      [...views].filter((view) => view !== webContents)
+    );
   });
 
   handle('agent/resolve-image', async (_, conversationId, src, approved) => {

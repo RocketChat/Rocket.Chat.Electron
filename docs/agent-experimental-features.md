@@ -36,7 +36,12 @@ commit, the checks that prove it, and the known limits.
   starts that prompt before the others. During an answer, it stops the
   answer first, and the other queued prompts stay in their order and go on
   when that prompt's answer ends. In a paused queue, it starts that prompt,
-  and the others wait until you resume the queue or send.
+  and the others wait until you resume the queue or send. The queue is saved
+  with its conversation. After a reload of the panel or a quit of the app, the
+  prompts are back in their order, and the queue is paused, so nothing goes
+  out by itself. When the panel and the agent window show the same
+  conversation, the one that changed the queue last runs it, and the other one
+  shows it as paused.
 - **How to try it**: open a conversation, send a prompt, and while the answer
   streams, type a second prompt and press Enter. The "Queued" row shows. When
   the first answer ends, the second prompt goes out.
@@ -51,14 +56,21 @@ commit, the checks that prove it, and the known limits.
   `fix(agent): say that Send now on a queued prompt stops the answer`,
   `fix(agent): name the prompt that Send now sent in the stop line`,
   `fix(agent): name the queue key that the feature map lists`,
-  `test(agent): expect the sent-now slot in the cancel call of another user's conversation`.
+  `test(agent): expect the sent-now slot in the cancel call of another user's conversation`,
+  `feat(agent): keep queued prompts after a reload or a quit`.
 - **Checks**: `src/ui/components/AgentView/Composer.spec.tsx` checks Send
   during an answer with the switch on and off, the queued rows with their
   place, Edit and remove buttons, the full-text toggle and its arrow (only on
   a cut or multi-line row), the move arrows (none past either end), the
   editing row with Cancel, the hint line, and Escape.
   `src/ui/components/AgentView/useQueuedPrompts.spec.tsx` checks the new order
-  after a move and that an edited prompt is held while the others start.
+  after a move and that an edited prompt is held while the others start. It
+  also checks that a new view shows the saved prompts in order and paused,
+  without a removed one, and shows none with the switch off.
+  `src/agent/main/store.main.spec.ts` checks that the queue survives a new
+  start and is deleted with its conversation, and
+  `src/agent/main/index.main.spec.ts` that a queued prompt that two views
+  start goes out once.
   `src/ui/components/AgentView/index.spec.tsx` checks that a queued prompt
   starts when the answer ends, that an edited prompt keeps its place, that
   Cancel gives back the earlier composer text, and that Send during an answer
@@ -73,8 +85,10 @@ commit, the checks that prove it, and the known limits.
   now. With the switch off, Send goes out at once, as
   before.
 - **Known limits**:
-  - The queue lives in the panel. A reload of the panel or a quit of the app
-    drops the queued prompts.
+  - The saved queue is plain text in the conversation database on this
+    device, like the conversation itself. It is deleted with its conversation.
+  - After a restart, nothing in the conversation list marks a conversation
+    that has queued prompts. They show when you open it.
   - Stop holds the queue. The queued prompts wait until Resume queue or the
     next Send.
   - Send now stops the answer and then starts the prompt. It does not add the

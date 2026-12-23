@@ -29,7 +29,7 @@ import {
   OAuthError,
   refreshOAuthTokens,
 } from './oauth';
-import { handOffToAgent } from './views';
+import { handOffToAgent, sendToViews } from './views';
 
 jest.mock('electron', () => ({
   app: { on: jest.fn(), once: jest.fn(), getPath: () => '/user-data' },
@@ -140,6 +140,7 @@ const mockStore = {
       : null
   ),
   setSetting: jest.fn(),
+  setQueuedPrompts: jest.fn(),
   getConversation: jest.fn((id: string) =>
     id === 'c1' || id === 'cut'
       ? { id, workspaceUrl: 'https://example.org/chat', userId: 'U' }
@@ -167,6 +168,7 @@ jest.mock('./views', () => ({
   isAgentEnabled: () => mockIsEnabled(),
   handOffToAgent: jest.fn(),
   sendToViews: jest.fn(),
+  views: new Set(['this view', 'other view']),
 }));
 
 type OAuthConsent = (
@@ -2471,6 +2473,59 @@ describe('running agents', () => {
       }),
       expect.objectContaining({ text: 'Hello', skill: undefined }),
     ]);
+  });
+
+  it('sends a queued prompt once when two views start it, and never saves it again', async () => {
+    jest.mocked(webContents.fromId).mockReturnValue({
+      isDestroyed: () => false,
+      session: {
+        cookies: {
+          get: async ({ name }: { name: string }) => [
+            { value: name === 'rc_uid' ? 'U' : 'T' },
+          ],
+        },
+      },
+    } as never);
+    const prompt =
+      handlerOf<
+        (
+          _: unknown,
+          id: string,
+          input: unknown,
+          queuedId: string
+        ) => Promise<{ ok: boolean }>
+      >('agent/prompt');
+    mockManager.prompt.mockClear();
+
+    // A start that fails leaves the prompt free to start again.
+    mockManager.prompt.mockRejectedValueOnce(new Error('no agent') as never);
+    const input = { text: 'Hello' };
+    expect((await prompt(null, 'c1', input, 'q1')).ok).toBe(false);
+    const both = await Promise.all([
+      prompt(null, 'c1', input, 'q1'),
+      prompt(null, 'c1', input, 'q1'),
+    ]);
+
+    expect(both).toEqual([{ ok: true }, { ok: true }]);
+    expect(mockManager.prompt).toHaveBeenCalledTimes(2);
+
+    await handlerOf<ConversationHandler>('agent/save-queue')(
+      'this view',
+      'c1',
+      [
+        { id: 'q1', input },
+        { id: 'q2', input },
+      ]
+    );
+    expect(mockStore.setQueuedPrompts).toHaveBeenCalledWith('c1', [
+      { id: 'q2', input },
+    ]);
+    // The view that saved keeps its queue running, so only the others hear of it.
+    expect(sendToViews).toHaveBeenLastCalledWith(
+      'agent/event',
+      { type: 'queue', conversationId: 'c1', prompts: [{ id: 'q2', input }] },
+      ['other view']
+    );
   });
 
   it('remembers the skill or the command that a message runs', async () => {

@@ -684,6 +684,9 @@ export type AgentOAuthConsent = {
 };
 
 /** One message from the composer. */
+/** A prompt that waits until the answer of its conversation ends. */
+export type AgentQueuedPrompt = { id: string; input: AgentPromptInput };
+
 export type AgentPromptInput = {
   text: string;
   links: string[];
@@ -749,6 +752,8 @@ export type AgentPanelEvent =
   /** The user chose Instructions in the conversation menu of this view. */
   | { type: 'instructions'; conversationId: string }
   | { type: 'entry'; conversationId: string; patch: AgentEntryPatch }
+  /** Another view changed the queued prompts of a conversation. */
+  | { type: 'queue'; conversationId: string; prompts: AgentQueuedPrompt[] }
   | {
       type: 'status';
       conversationId: string;

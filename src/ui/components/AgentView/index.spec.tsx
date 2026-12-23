@@ -288,6 +288,8 @@ beforeEach(() => {
         if (!entryLists[id]) entryLists[id] = deferred();
         return entryLists[id].promise;
       }
+      case 'agent/get-queue':
+        return Promise.resolve([]);
       case 'agent/get-config':
       case 'todos/list':
         return Promise.resolve([]);
@@ -609,7 +611,8 @@ describe('AgentView send while the agent works', () => {
     expect(invoke).toHaveBeenCalledWith(
       'agent/prompt',
       'a1',
-      expect.objectContaining({ text: 'next question' })
+      expect.objectContaining({ text: 'next question' }),
+      expect.any(String)
     );
     expect(screen.queryByText('queued next question')).toBeNull();
   });

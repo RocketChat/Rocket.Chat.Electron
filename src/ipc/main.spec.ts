@@ -82,11 +82,19 @@ describe('ipc main', () => {
     const handler = jest.fn(async () => 'ok');
     handle('channels/ping' as any, handler as any);
     const registered = (ipcMain.handle as jest.Mock).mock.calls[0][1];
-    setTrustedSenderCheck((event) => event.sender === webContents);
+    const check = jest.fn(
+      (event: { sender: unknown }, _channel: string) =>
+        event.sender === webContents
+    );
+    setTrustedSenderCheck(check);
 
     expect(registered({ sender: {} }, 'a')).toBeUndefined();
     await expect(registered({ sender: webContents }, 'a')).resolves.toBe('ok');
     expect(handler).toHaveBeenCalledTimes(1);
+    expect(check).toHaveBeenLastCalledWith(
+      { sender: webContents },
+      'channels/ping'
+    );
 
     setTrustedSenderCheck(() => true);
   });

@@ -55,6 +55,9 @@ export const askForServerAddition = async (
       type: 'question',
       buttons: [t('dialog.addServer.add'), t('dialog.addServer.cancel')],
       defaultId: 0,
+      // Without it, closing the dialog means "Add" in the languages where no
+      // button is called "Cancel".
+      cancelId: 1,
       title: t('dialog.addServer.title'),
       message: t('dialog.addServer.message', { host: serverUrl }),
     }

@@ -48,9 +48,11 @@ import {
   AGENT_PROVIDERS,
   AGENT_SETTINGS_CHANGED,
   ASKS_BEFORE_TOOLS,
+  draftKey,
   MAX_CONVERSATION_INSTRUCTIONS_LENGTH,
   MAX_TYPED_ANSWER_LENGTH,
   mcpServerProblem,
+  newDraftWorkspace,
   PROVIDER_RUNTIME_MODES,
   parseWorkspaceLink,
   TYPED_ANSWER,
@@ -89,6 +91,7 @@ import {
   installClaudeCode,
   openClaudeLogin,
 } from './claudeCode';
+import { createDraftKeeper } from './drafts';
 import { checkMcpAccess } from './gate';
 import { imageFileFromDataUrl, resolveAgentImage } from './images';
 import { createKeepAwake } from './keepAwake';
@@ -518,6 +521,8 @@ const getStore = () => {
   });
   return opened;
 };
+
+const draftKeeper = createDraftKeeper(getStore);
 
 /** Throws unless the conversation belongs to the user logged in to its workspace now. */
 const requireOwnConversation = async (conversationId: string) => {
@@ -1533,6 +1538,7 @@ export const setupAgent = () => {
 
   handle('agent/view-conversation', async (webContents, conversationId) => {
     viewedConversations.set(webContents, conversationId);
+    draftKeeper.flush();
     if (conversationId && activity[conversationId]?.state === 'unread') {
       publishActivity(withoutConversation(activity, conversationId));
     }
@@ -1661,6 +1667,32 @@ export const setupAgent = () => {
       [...views].filter((view) => view !== webContents)
     );
   });
+
+  handle('agent/get-draft', async (_, key) => {
+    requireEnabled();
+    const workspaceUrl = newDraftWorkspace(key);
+    if (!workspaceUrl) {
+      await requireOwnConversation(key);
+    } else if (
+      key !== draftKey(null, workspaceUrl, await readAgentUserId(workspaceUrl))
+    ) {
+      throw new Error('This draft belongs to another user.');
+    }
+    return draftKeeper.get(key);
+  });
+
+  // The login check is left to the read: waiting for it here could lose the last change before a quit.
+  handle('agent/save-draft', async (webContents, key, draft) => {
+    requireEnabled();
+    draftKeeper.set(key, draft);
+    sendToViews(
+      'agent/event',
+      { type: 'draft', key, draft },
+      [...views].filter((view) => view !== webContents)
+    );
+  });
+
+  handle('agent/flush-drafts', async () => draftKeeper.flush());
 
   handle('agent/resolve-image', async (_, conversationId, src, approved) => {
     requireEnabled();
@@ -2308,6 +2340,7 @@ export const setupAgent = () => {
   // A quit that a window cancels fires before-quit again, so this waits for the quit to happen.
   app.once('will-quit', () => {
     isQuitting = true;
+    draftKeeper.flush();
     clearInterval(briefTimer);
     stopResuming();
     keepAwake.release();

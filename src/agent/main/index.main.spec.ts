@@ -148,6 +148,8 @@ const mockStore = {
   ),
   setSetting: jest.fn(),
   setQueuedPrompts: jest.fn(),
+  getDraft: jest.fn((key: string): unknown => ({ text: key })),
+  setDraft: jest.fn(),
   getConversation: jest.fn((id: string) =>
     id === 'c1' || id === 'cut'
       ? { id, workspaceUrl: 'https://example.org/chat', userId: 'U' }
@@ -2661,6 +2663,58 @@ describe('running agents', () => {
     ]);
   });
 
+  it('gives a draft only to the user who wrote it, and tells the other views of a change', async () => {
+    const newDraft = `new:${WORKSPACE_URL}:U`;
+    const get =
+      handlerOf<(_: unknown, key: string) => Promise<unknown>>(
+        'agent/get-draft'
+      );
+    const logIn = (userId: string) => {
+      agentCredentials = savedCredentials(Date.now() + 3_600_000);
+      jest.mocked(select).mockImplementation((selector) =>
+        selector({
+          servers: [{ url: WORKSPACE_URL, webContentsId: 1, agentCredentials }],
+          agentSettings: DEFAULT_AGENT_SETTINGS,
+        } as never)
+      );
+      jest.mocked(webContents.fromId).mockReturnValue({
+        isDestroyed: () => false,
+        session: { cookies: { get: async () => [{ value: userId }] } },
+      } as never);
+    };
+    logIn('U');
+    expect(await get(null, 'c1')).toEqual({ text: 'c1' });
+    expect(await get(null, newDraft)).toEqual({ text: newDraft });
+    await expect(get(null, `new:${WORKSPACE_URL}:V`)).rejects.toThrow();
+    logIn('V');
+    await expect(get(null, 'c1')).rejects.toThrow();
+    await expect(get(null, newDraft)).rejects.toThrow();
+
+    await handlerOf<ConversationHandler>('agent/save-draft')(
+      'this view',
+      'c1',
+      null
+    );
+    expect(mockStore.setDraft).toHaveBeenLastCalledWith('c1', null);
+    expect(sendToViews).toHaveBeenLastCalledWith(
+      'agent/event',
+      { type: 'draft', key: 'c1', draft: null },
+      ['other view']
+    );
+  });
+
+  it('writes a changed draft when the view opens another conversation', async () => {
+    const save = handlerOf<ConversationHandler>('agent/save-draft');
+    mockStore.setDraft.mockClear();
+    await save('this view', 'c1', { text: 'typed' });
+    expect(mockStore.setDraft).not.toHaveBeenCalled();
+    await handlerOf<ConversationHandler>('agent/view-conversation')(
+      'this view',
+      'cut'
+    );
+    expect(mockStore.setDraft).toHaveBeenCalledWith('c1', { text: 'typed' });
+  });
+
   // Last, because the app stays quitting.
   it('close the store only after the agents stop, and ignore their later exits', async () => {
     const closed = deferred<void>();
@@ -2671,7 +2725,12 @@ describe('running agents', () => {
       .filter(([event]) => event === 'will-quit')
       .slice(-1)[0];
 
+    // A draft that still waits for the pause in the typing is written before the store closes.
+    await handlerOf<ConversationHandler>('agent/save-draft')(null, 'c1', {
+      text: 'last',
+    });
     quit();
+    expect(mockStore.setDraft).toHaveBeenLastCalledWith('c1', { text: 'last' });
     expect(mockStore.close).not.toHaveBeenCalled();
     closed.resolve();
     await closed.promise;

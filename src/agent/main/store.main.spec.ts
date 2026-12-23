@@ -660,6 +660,52 @@ describe('openAgentStore', () => {
     }
   });
 
+  it('keeps drafts in a new start, and deletes the one of a deleted conversation', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'drafts-'));
+    const file = path.join(dir, 'store.db');
+    const draft = (text: string) => ({
+      text,
+      links: [],
+      quote: 'a line',
+      mentions: [],
+    });
+    const newKey = 'new:https://a.example.com/:u1';
+    try {
+      const store = openAgentStore(file, now);
+      const { id } = store.createConversation({
+        workspaceUrl: 'https://a.example.com/',
+        title: 'Hi',
+        agent: 'claude',
+      });
+      store.close();
+      // A database from before the drafts has no table for them.
+      const old = new DatabaseSync(file);
+      old.exec('DROP TABLE drafts');
+      old.close();
+
+      const updated = openAgentStore(file, now);
+      expect(updated.getDraft(id)).toBeNull();
+      updated.setDraft(id, draft('in it'));
+      updated.setDraft(id, draft('in it, changed'));
+      updated.setDraft(newKey, draft('not started'));
+      updated.close();
+
+      const next = openAgentStore(file, now);
+      expect(next.getDraft(id)).toEqual(draft('in it, changed'));
+      expect(next.getDraft(newKey)).toEqual(draft('not started'));
+      next.deleteConversation(id);
+      expect(next.getDraft(id)).toBeNull();
+      // A save that waited for the pause in the typing comes after the delete.
+      next.setDraft(id, draft('late'));
+      expect(next.getDraft(id)).toBeNull();
+      next.setDraft(newKey, null);
+      expect(next.getDraft(newKey)).toBeNull();
+      next.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('deletes a conversation together with its transcript', () => {
     const store = openAgentStore(':memory:', now);
     const { id } = store.createConversation({

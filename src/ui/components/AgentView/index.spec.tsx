@@ -3,6 +3,7 @@ import type { Ref } from 'react';
 import { AgentView } from '.';
 import type {
   AgentConversation,
+  AgentDraft,
   AgentEntry,
   AgentHandOff,
   AgentPanelEvent,
@@ -17,8 +18,17 @@ import {
   AGENT_SETTINGS_CHANGED,
 } from '../../../agent/common';
 import { handle, invoke } from '../../../ipc/renderer';
-import { SIDE_BAR_REMOVE_SERVER_CLICKED } from '../../actions';
-import { act, fireEvent, renderWithStore, screen } from '../../test-utils';
+import {
+  SIDE_BAR_REMOVE_SERVER_CLICKED,
+  WEBVIEW_USER_LOGGED_IN,
+} from '../../actions';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  renderWithStore,
+  screen,
+} from '../../test-utils';
 import type * as EditPromptAction from './EditPromptAction';
 
 jest.mock('react-i18next', () => ({
@@ -240,6 +250,8 @@ let entryLists: Record<string, ReturnType<typeof deferred<AgentEntry[]>>>;
 let creation: ReturnType<typeof deferred<AgentConversation>>;
 let providerStatuses: AgentProviderStatus[];
 let hasCredentials: boolean;
+/** What the main process has, by key. */
+let savedDrafts: Record<string, AgentDraft | null>;
 let setupProblem: AgentSetupProblem | null;
 let promptAnswer: () => Promise<{ ok: boolean; error?: string }>;
 let workspaceRefusals: (AgentWorkspaceRefusal | null)[];
@@ -254,12 +266,12 @@ const entry = (text: string): AgentEntry => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
-  localStorage.clear();
   lists = { [A]: deferred(), [B]: deferred() };
   entryLists = {};
   creation = deferred();
   providerStatuses = [];
   hasCredentials = true;
+  savedDrafts = {};
   setupProblem = null;
   promptAnswer = () => Promise.resolve({ ok: true });
   workspaceRefusals = [];
@@ -288,6 +300,11 @@ beforeEach(() => {
         if (!entryLists[id]) entryLists[id] = deferred();
         return entryLists[id].promise;
       }
+      case 'agent/get-draft':
+        return Promise.resolve(savedDrafts[args[0] as string] ?? null);
+      case 'agent/save-draft':
+        savedDrafts[args[0] as string] = args[1] as AgentDraft | null;
+        return Promise.resolve();
       case 'agent/get-queue':
         return Promise.resolve([]);
       case 'agent/get-config':
@@ -1088,20 +1105,92 @@ describe('AgentView drafts', () => {
     expect(screen.getByLabelText('draft')).toHaveValue('a secret');
   });
 
+  it('hides a draft from another user of the workspace who logs in, and keeps it for its own', async () => {
+    const answer = jest.mocked(invoke).getMockImplementation() as (
+      ...args: unknown[]
+    ) => Promise<unknown>;
+    let viewUser = 'u1';
+    let check = Promise.resolve();
+    jest.mocked(invoke).mockImplementation((async (...args: unknown[]) => {
+      if (args[0] === 'agent/account-mismatch') {
+        await check;
+        return viewUser === 'u1' ? null : { agentUsername: 'ana' };
+      }
+      if (args[0] === 'agent/get-draft' && viewUser !== 'u1') {
+        throw new Error('This draft belongs to another user.');
+      }
+      return answer(...args);
+    }) as never);
+    const store = await renderView();
+    const logIn = (user: string, userLoggedIn = true) =>
+      settle(() => {
+        viewUser = user;
+        store.dispatch({
+          type: WEBVIEW_USER_LOGGED_IN,
+          payload: { url: A, userLoggedIn },
+        });
+      });
+    await logIn('u1');
+    await type('a secret');
+
+    await logIn('nobody', false);
+    expect(screen.queryByLabelText('draft')).not.toBeInTheDocument();
+    // While the check of the new login runs, the composer shows.
+    const pending = deferred<void>();
+    check = pending.promise;
+    await logIn('u2');
+    expect(screen.getByLabelText('draft')).toHaveValue('');
+    await settle(() => pending.resolve());
+
+    await logIn('nobody', false);
+    await logIn('u1');
+    expect(screen.getByLabelText('draft')).toHaveValue('a secret');
+  });
+
   it('shows the draft that the other agent window saves', async () => {
     await renderView();
 
-    await settle(() => {
-      localStorage.setItem(
-        'agent-drafts',
-        JSON.stringify({ [`new:${A}:u1`]: { text: 'from the other window' } })
-      );
-      window.dispatchEvent(
-        new StorageEvent('storage', { key: 'agent-drafts' })
-      );
+    await sendEvent({
+      type: 'draft',
+      key: `new:${A}:u1`,
+      draft: {
+        text: 'from the other window',
+        links: [],
+        quote: null,
+        mentions: [],
+      },
     });
 
     expect(screen.getByLabelText('draft')).toHaveValue('from the other window');
+  });
+
+  it('brings back each draft in its own composer, sends none, and drops the sent one', async () => {
+    const callsOf = (name: string) =>
+      jest.mocked(invoke).mock.calls.filter(([channel]) => channel === name);
+    const value = () =>
+      screen.getByLabelText<HTMLTextAreaElement>('draft').value;
+
+    await renderView();
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    await type('not started');
+    await click('row a1');
+    await type('in a1');
+    fireEvent.blur(screen.getByLabelText('draft'));
+    expect(callsOf('agent/flush-drafts')).toHaveLength(1);
+
+    cleanup();
+    await renderView();
+    expect(value()).toBe('not started');
+    await click('row a1');
+    expect(value()).toBe('in a1');
+    expect(callsOf('agent/prompt')).toHaveLength(0);
+
+    await click('send');
+    expect(callsOf('agent/prompt')).toHaveLength(1);
+    expect(savedDrafts).toEqual({
+      a1: null,
+      [`new:${A}:u1`]: expect.objectContaining({ text: 'not started' }),
+    });
   });
 });
 
@@ -1236,8 +1325,7 @@ describe('AgentView hand-off', () => {
       })
     );
 
-    const saved = JSON.parse(localStorage.getItem('agent-drafts') ?? '{}');
-    expect(saved[`new:${A}:u1`]).toMatchObject({
+    expect(savedDrafts[`new:${A}:u1`]).toMatchObject({
       links: ['https://a.example.com/doc'],
       quote: 'the quote',
     });
@@ -1344,8 +1432,7 @@ describe('AgentView hand-off', () => {
     });
 
     expect(screen.getByLabelText('draft')).toHaveValue('Do the task');
-    const saved = JSON.parse(localStorage.getItem('agent-drafts') ?? '{}');
-    expect(saved[`new:${A}:u1`]).toMatchObject({ text: 'Do the task' });
+    expect(savedDrafts[`new:${A}:u1`]).toMatchObject({ text: 'Do the task' });
   });
 
   it('keeps the quote in the draft when a hand-off has no quote', async () => {
@@ -1354,8 +1441,7 @@ describe('AgentView hand-off', () => {
 
     await deliverHandOff({ workspaceUrl: A, links: [], prompt: 'Review it' });
 
-    const saved = JSON.parse(localStorage.getItem('agent-drafts') ?? '{}');
-    expect(saved[`new:${A}:u1`]).toMatchObject({ quote: 'the quote' });
+    expect(savedDrafts[`new:${A}:u1`]).toMatchObject({ quote: 'the quote' });
   });
 
   it('opens the conversation of a hand-off for another workspace while the panel follows the workspace', async () => {

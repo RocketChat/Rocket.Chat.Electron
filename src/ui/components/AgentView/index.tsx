@@ -40,6 +40,7 @@ import {
   AGENT_SETTINGS_CHANGED,
   MAX_TYPED_ANSWER_LENGTH,
   TYPED_ANSWER,
+  draftKey,
 } from '../../../agent/common';
 import { handle, invoke } from '../../../ipc/renderer';
 import type { RootAction } from '../../../store/actions';
@@ -73,15 +74,11 @@ import {
   WorkspaceRefusalState,
   useWorkspaceRefusal,
 } from './WorkspaceRefusalState';
-import type { Draft, Drafts } from './drafts';
+import type { Draft } from './drafts';
 import {
   EMPTY_DRAFT,
   changeDraft,
-  draftKey,
   isDraftEmpty,
-  listenToSavedDrafts,
-  loadDrafts,
-  saveDrafts,
   textWithPrompt,
 } from './drafts';
 import { starterPromptsToShow } from './starterPrompts';
@@ -96,6 +93,7 @@ import {
   withoutDockedQuestion,
 } from './transcript';
 import { Hour12Context, useAccountUser } from './useAccountUser';
+import { useDrafts } from './useDrafts';
 import { useQueuedPrompts } from './useQueuedPrompts';
 import { useRecentConversationKeys } from './useRecentConversationKeys';
 
@@ -370,10 +368,15 @@ export const AgentView = ({
   >(new Set());
 
   // The composer shows the draft of the open conversation, or of a new one in this workspace.
-  const [drafts, setDrafts] = useState<Drafts>(loadDrafts);
-  useEffect(() => saveDrafts(drafts), [drafts]);
-  // A draft written in the other agent window shows here too.
-  useEffect(() => listenToSavedDrafts(setDrafts), []);
+  const shownDraftKey = draftKey(
+    selectedId,
+    workspaceUrl,
+    agentUserIdOf(servers, workspaceUrl)
+  );
+  const { drafts, setDrafts, receiveDraft, forgetDrafts } = useDrafts(
+    shownDraftKey,
+    accountMismatch
+  );
   // A hand-off to a workspace without a saved token waits here until its draft has a key.
   const [pendingHandOffs, setPendingHandOffs] = useState<
     Record<string, PendingHandOff>
@@ -400,12 +403,7 @@ export const AgentView = ({
         )
       )
     );
-  }, [pendingHandOffs, servers]);
-  const shownDraftKey = draftKey(
-    selectedId,
-    workspaceUrl,
-    agentUserIdOf(servers, workspaceUrl)
-  );
+  }, [pendingHandOffs, servers, setDrafts]);
   const shownDraft = (shownDraftKey && drafts[shownDraftKey]) || EMPTY_DRAFT;
   const { text, links, quote, images, mentions } = shownDraft;
   const updateDraft = (
@@ -560,7 +558,10 @@ export const AgentView = ({
       .then((result) => {
         if (!isCurrent) return;
         setAccountMismatch(result);
-        if (result) setSelectedId(null);
+        if (result) {
+          setSelectedId(null);
+          forgetDrafts();
+        }
         void reloadConversations();
       })
       .catch(() => undefined);
@@ -573,6 +574,7 @@ export const AgentView = ({
     isViewLoggedIn,
     viewWebContentsId,
     reloadConversations,
+    forgetDrafts,
   ]);
 
   // Who writes the prompts, for the name and the avatar on them.
@@ -624,6 +626,7 @@ export const AgentView = ({
     if (event.type === 'queue') {
       queue.receive(event.conversationId, event.prompts);
     }
+    if (event.type === 'draft') receiveDraft(event.key, event.draft);
     if (event.type === 'rename') {
       setIsListOpen(true);
       setRenamingId(event.conversationId);
@@ -1428,6 +1431,10 @@ export const AgentView = ({
         color='default'
         style={{ minHeight: 0, minWidth: 0, outline: 'none' }}
         ref={viewRef}
+        // Focus that leaves the composer, also for another window, ends the pause in the typing.
+        onBlur={() => {
+          invoke('agent/flush-drafts').catch(() => undefined);
+        }}
         // A click on plain text keeps the focus, and with it the keys, in the agent.
         tabIndex={hasRecentKeys ? -1 : undefined}
         onKeyDownCapture={

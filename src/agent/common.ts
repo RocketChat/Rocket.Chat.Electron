@@ -701,6 +701,32 @@ export type AgentPromptInput = {
   view?: AgentPromptView;
 };
 
+/** What the composer holds and the user did not send, without its images. */
+export type AgentDraft = Pick<
+  AgentPromptInput,
+  'text' | 'links' | 'mentions'
+> & { quote: string | null };
+
+/**
+ * A conversation keeps its own draft. A new conversation has one draft for each
+ * workspace and token user, and none while that user is unknown, so that another
+ * user of the workspace never sees it.
+ */
+export const draftKey = (
+  conversationId: string | null,
+  workspaceUrl: string | null,
+  tokenUserId: string | null
+): string | null => {
+  if (conversationId) return conversationId;
+  return workspaceUrl && tokenUserId
+    ? `new:${workspaceUrl}:${tokenUserId}`
+    : null;
+};
+
+/** The workspace of the draft of a new conversation; undefined for the draft of a conversation. */
+export const newDraftWorkspace = (key: string) =>
+  /^new:(.+):[^:]+$/.exec(key)?.[1];
+
 /** A saved instruction that the user runs with `/` and its name. */
 export type AgentSkill = {
   /** What the user types after `/`. */
@@ -758,6 +784,8 @@ export type AgentPanelEvent =
   | { type: 'entry'; conversationId: string; patch: AgentEntryPatch }
   /** Another view changed the queued prompts of a conversation. */
   | { type: 'queue'; conversationId: string; prompts: AgentQueuedPrompt[] }
+  /** Another view changed, sent or emptied a draft. */
+  | { type: 'draft'; key: string; draft: AgentDraft | null }
   | {
       type: 'status';
       conversationId: string;

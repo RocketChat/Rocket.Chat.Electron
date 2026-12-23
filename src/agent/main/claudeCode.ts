@@ -307,7 +307,8 @@ export const adapterCommand = (
     CLAUDE_CODE_EXECUTABLE: tools.claude,
     // Behind tool search the model sees only the tool names and guesses the arguments, so
     // the schemas load up front while all MCP tools fit in 10% of the context. The user's
-    // claude.ai connectors can be larger than the whole context, and then go behind it.
+    // claude.ai connectors can be larger than the whole context, and then go behind it. The
+    // tools of the workspace server never do.
     ENABLE_TOOL_SEARCH: 'auto',
   };
   return {

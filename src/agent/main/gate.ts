@@ -37,6 +37,7 @@ export type McpTool = {
   name: string;
   description?: string;
   inputSchema: Record<string, unknown>;
+  _meta?: Record<string, unknown>;
 };
 
 /**
@@ -1350,7 +1351,12 @@ export const createGate = ({
                     )?.includes('username')
                   ))
             ),
-          ],
+          ].map((tool) => ({
+            ...tool,
+            // Large MCP servers of the user turn on the tool search of Claude Code, which hides
+            // the schemas, and the model then guesses the arguments.
+            _meta: { ...tool._meta, 'anthropic/alwaysLoad': true },
+          })),
         },
       };
     }

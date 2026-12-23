@@ -126,6 +126,43 @@ describe('createGate', () => {
     ]);
   });
 
+  it('marks each tool to load with its schema, also behind the tool search of Claude Code', async () => {
+    const { upstream } = fakeCore({}, [
+      {
+        name: 'get_rooms_info',
+        inputSchema: { type: 'object' },
+        _meta: { 'example.org/kept': 1 },
+      },
+    ]);
+    const gate = createGate({
+      upstream,
+      workspaceUrl: WORKSPACE,
+      localTools: {
+        tools: [{ name: 'list_todos', inputSchema: { type: 'object' } }],
+        call: jest.fn(),
+      },
+    });
+
+    const response = await gate.handle({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/list',
+    });
+
+    const alwaysLoad = { 'anthropic/alwaysLoad': true };
+    expect(
+      (response?.result as { tools: McpTool[] }).tools.map(
+        ({ name, _meta }) => [name, _meta]
+      )
+    ).toEqual([
+      ['open_url', alwaysLoad],
+      ['recent_messages', alwaysLoad],
+      ['list_todos', alwaysLoad],
+      ['get_chat_getMessage', alwaysLoad],
+      ['get_rooms_info', { 'example.org/kept': 1, ...alwaysLoad }],
+    ]);
+  });
+
   it('offers local tools and runs them without the workspace or the reading budget', async () => {
     const { upstream, calls } = fakeCore();
     const localCall = jest.fn(async () => ({
@@ -1822,7 +1859,7 @@ describe('read tools of a workspace that lists no arguments', () => {
       ({ name }) => name === 'get_chat_getThreadMessages'
     );
 
-    expect(tool).toEqual({
+    expect(tool).toMatchObject({
       name: 'get_chat_getThreadMessages',
       description,
       inputSchema,

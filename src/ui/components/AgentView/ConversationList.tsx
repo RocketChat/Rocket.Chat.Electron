@@ -1,4 +1,5 @@
 import {
+  Badge,
   Box,
   Button,
   ContextualbarEmptyContent,
@@ -115,6 +116,9 @@ export const ConversationList = ({
   const isGroupingOn = useSelector(
     ({ agentSettings }: RootState) => agentSettings.groupTaskRuns !== false
   );
+  const isNeedsYouOn = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.needsYouFilter !== false
+  );
   const tasks = useSelector(
     ({ agentSettings }: RootState) => agentSettings.scheduledTaskList
   );
@@ -130,6 +134,17 @@ export const ConversationList = ({
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
   // The last conversation restored leaves nothing to show there.
   const isArchiveView = isArchiveOpen && archivedCount > 0;
+  const isWaiting = ({ id }: AgentConversation) =>
+    activity[id]?.state === 'waiting';
+  const waitingCount = conversations.filter(
+    (conversation) => isWaiting(conversation) && !isArchived(conversation)
+  ).length;
+  const [isNeedsYouOpen, setIsNeedsYouOpen] = useState(false);
+  const isNeedsYouView = isNeedsYouOn && isNeedsYouOpen && waitingCount > 0;
+  // The filter ends with the last waiting conversation, so the next one shows the full list.
+  useEffect(() => {
+    if (waitingCount === 0) setIsNeedsYouOpen(false);
+  }, [waitingCount]);
   const [search, setSearch] = useState('');
   const term = search.trim().toLowerCase();
   // The answers are searched once typing pauses; each result keeps its term, so a stale one is not shown.
@@ -159,9 +174,10 @@ export const ConversationList = ({
       : []
   );
   // The ones that wait for the user come first, also before the pinned ones.
-  const needsUser = ({ id }: AgentConversation) =>
-    Number(activity[id]?.state === 'waiting');
+  const needsUser = (conversation: AgentConversation) =>
+    Number(isWaiting(conversation));
   const shown = conversations
+    .filter((conversation) => !isNeedsYouView || isWaiting(conversation))
     .filter(
       (conversation) =>
         // The search looks in the list and in the archive.
@@ -409,6 +425,7 @@ export const ConversationList = ({
                   aria-label={t('agent.newConversation')}
                   onClick={() => {
                     setIsArchiveOpen(false);
+                    setIsNeedsYouOpen(false);
                     onNew();
                   }}
                 />
@@ -426,6 +443,32 @@ export const ConversationList = ({
           onChangeTime={onChangeScheduledTime}
         />
       )}
+      {!isTodoTab && isNeedsYouOn && waitingCount > 0 && (
+        <Box
+          display='flex'
+          flexDirection='column'
+          alignItems='flex-start'
+          flexShrink={0}
+          paddingInline={16}
+          paddingBlock={4}
+        >
+          <Button
+            size='small'
+            variant={isNeedsYouView ? 'primary' : undefined}
+            aria-pressed={isNeedsYouView}
+            title={t('agent.needsYou.title', { count: waitingCount })}
+            onClick={() => {
+              setIsArchiveOpen(false);
+              setIsNeedsYouOpen(!isNeedsYouView);
+            }}
+          >
+            {t('agent.needsYou.open')}
+            <Box is='span' marginInlineStart={8}>
+              <Badge>{waitingCount}</Badge>
+            </Box>
+          </Button>
+        </Box>
+      )}
       {!isTodoTab && !term && archivedCount > 0 && (
         <Box
           display='flex'
@@ -438,7 +481,10 @@ export const ConversationList = ({
           <Button
             size='small'
             icon={isArchiveView ? 'arrow-back' : 'archive'}
-            onClick={() => setIsArchiveOpen(!isArchiveView)}
+            onClick={() => {
+              setIsNeedsYouOpen(false);
+              setIsArchiveOpen(!isArchiveView);
+            }}
           >
             {isArchiveView
               ? t('agent.archived.back')

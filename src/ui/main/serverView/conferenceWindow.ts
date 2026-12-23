@@ -1,5 +1,6 @@
 import type { WebContents } from 'electron';
 
+import type { RoomConferenceRequest } from '../../../ipc/channels';
 import { isConferencePageUrl } from '../../../servers/common';
 import type { Server } from '../../../servers/common';
 
@@ -39,11 +40,51 @@ export const requestConferenceWindow = (
   }
 };
 
+// Live room requests belong only to the webview that opened the room.
+const roomCalls = new WeakMap<
+  WebContents,
+  { serverUrl: string; urls: string[] }
+>();
+
+export const requestRoomConference = (
+  serverUrl: string,
+  source: WebContents,
+  url: string
+): void => {
+  if (source.isDestroyed()) {
+    return;
+  }
+  const pending = roomCalls.get(source);
+  if (pending?.serverUrl === serverUrl) {
+    pending.urls.push(url);
+  } else {
+    roomCalls.set(source, { serverUrl, urls: [url] });
+  }
+  // Notify even if a previous pull failed and left the queue nonempty.
+  source.send('server-view/conference-requested');
+};
+
 export const takePendingConferenceUrl = (
-  serverUrl: Server['url'] | undefined
-): string | null => {
+  serverUrl: Server['url'] | undefined,
+  source?: WebContents
+): string | RoomConferenceRequest | null => {
   if (!serverUrl) {
     return null;
+  }
+  if (source) {
+    const pending = roomCalls.get(source);
+    if (pending && pending.serverUrl === serverUrl && pending.urls.length) {
+      const url = pending.urls.shift() ?? null;
+      if (pending.urls.length) {
+        source.send('server-view/conference-requested');
+      } else {
+        roomCalls.delete(source);
+        if (pendingConferenceUrls.has(serverUrl)) {
+          source.send('server-view/conference-requested');
+        }
+      }
+      return url ? { url, requireWorkspaceSession: true } : null;
+    }
   }
   const conferenceUrl = pendingConferenceUrls.get(serverUrl) ?? null;
   pendingConferenceUrls.delete(serverUrl);

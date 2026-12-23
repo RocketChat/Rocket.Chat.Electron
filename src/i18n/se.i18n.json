@@ -1,4 +1,7 @@
 {
+  "contextMenu": {
+    "openConversationInNewWindow": "Raba ságastallama ođđa láses"
+  },
   "documentViewer": {
     "title": {
       "pdf": "PDF-čájáhus",

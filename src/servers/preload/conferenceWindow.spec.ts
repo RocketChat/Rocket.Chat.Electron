@@ -68,6 +68,24 @@ describe('servers/preload/conferenceWindow', () => {
     );
   });
 
+  it('retries a failed pull and forwards the room workspace requirement', async () => {
+    invoke.mockRejectedValueOnce(new Error('temporary IPC failure'));
+    invoke.mockResolvedValueOnce({
+      url: 'https://chat.example/conference/room',
+      requireWorkspaceSession: true,
+    });
+
+    listenToConferenceWindowRequests();
+    await flush();
+
+    expect(invoke).toHaveBeenCalledTimes(2);
+    expect(openInternalVideoChatWindow).toHaveBeenCalledTimes(1);
+    expect(openInternalVideoChatWindow).toHaveBeenCalledWith(
+      'https://chat.example/conference/room',
+      { providerName: 'pexip', requireWorkspaceSession: true }
+    );
+  });
+
   it('registers the listener only once', () => {
     invoke.mockResolvedValue(null);
     listenToConferenceWindowRequests();
@@ -80,13 +98,14 @@ describe('servers/preload/conferenceWindow', () => {
     const consoleError = jest
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
-    invoke.mockRejectedValueOnce(new Error('ipc down'));
+    invoke.mockRejectedValue(new Error('ipc down'));
 
     listenToConferenceWindowRequests();
     await flush();
 
     expect(openInternalVideoChatWindow).not.toHaveBeenCalled();
-    expect(consoleError).toHaveBeenCalled();
+    expect(invoke).toHaveBeenCalledTimes(2);
+    expect(consoleError).toHaveBeenCalledTimes(1);
     consoleError.mockRestore();
   });
 });

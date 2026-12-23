@@ -315,9 +315,14 @@ Right-click inside a workspace. Source: `src/ui/main/serverView/popupMenu.ts`.
 | Spelling                                       | `contextMenu.spelling`                                                              | Checkbox that turns the spell checker on or off.                                  | macOS only        |
 | Spelling languages                             | `contextMenu.spellingLanguages`                                                     | Submenu with one checkbox per dictionary language.                                | Windows and Linux |
 | Save image as... / Copy image                  | `contextMenu.saveImageAs`, `contextMenu.copyImage`                                  | On an image.                                                                      | All               |
+| Open conversation in new window | `contextMenu.openConversationInNewWindow` | Right-click a channel, private group, or direct message link, or right-click inside the open conversation. | All |
 | Open link / Copy link text / Copy link address | `contextMenu.openLink`, `contextMenu.copyLinkText`, `contextMenu.copyLinkAddress`   | On a link.                                                                        | All               |
 | Undo / Redo                                    | `contextMenu.undo`, `contextMenu.redo`                                              | In an editable field. Redo is Ctrl+Y on Windows.                                  | All               |
 | Cut / Copy / Paste / Select all                | `contextMenu.cut`, `contextMenu.copy`, `contextMenu.paste`, `contextMenu.selectAll` | In an editable field or on selected text.                                         | All               |
+
+A conversation window shares the workspace's cookies and local storage. If the
+workspace keeps its login only in session storage, you may need to sign in
+again in the conversation window.
 
 ### Root window edit context menu
 

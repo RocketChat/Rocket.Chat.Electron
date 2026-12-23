@@ -17,7 +17,11 @@ jest.mock('../../servers/main/messageAt', () => ({
 }));
 jest.mock('./index', () => ({
   isTodosEnabled: jest.fn(),
-  todoService: { add: jest.fn(), lists: jest.fn(() => []) },
+  todoService: {
+    add: jest.fn(),
+    lists: jest.fn(() => []),
+    userOf: jest.fn(() => 'u1'),
+  },
 }));
 
 const WORKSPACE = 'https://chat.example.com/';
@@ -61,6 +65,11 @@ describe('createTodoMenuTemplate', () => {
         params()
       )
     ).toEqual([]);
+  });
+
+  it('shows no item while nobody is logged in to the workspace', () => {
+    jest.mocked(todoService.userOf).mockReturnValueOnce(undefined);
+    expect(createTodoMenuTemplate(view(null), params())).toEqual([]);
   });
 
   it('adds the message under the cursor with its author, room and text', async () => {

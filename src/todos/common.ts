@@ -5,6 +5,8 @@
 export type Todo = {
   id: string;
   workspaceUrl: string;
+  /** The user the item belongs to; undefined only for an item saved before items had one. */
+  userId?: string;
   /** Undefined for an item the user or an agent wrote, not taken from a message. */
   messageId?: string;
   /** The message link (`<room path>?msg=<id>`); it opens the message and its thread. */
@@ -16,6 +18,8 @@ export type Todo = {
   excerpt?: string;
   /** What to do about it. */
   note?: string;
+  /** An agent wrote the note, and the user did not type it or edit it since. */
+  noteByAgent?: true;
   createdBy: 'user' | 'agent';
   createdAt: number;
   doneAt?: number;
@@ -25,6 +29,8 @@ export type Todo = {
   laterUntil?: number;
   /** Set aside until something happens; the text says what, and can be empty. */
   waitingFor?: string;
+  /** An agent wrote the `waitingFor` text. */
+  waitingForByAgent?: true;
   /** When the item last changed its state; only thread replies after it count. */
   parkedAt?: number;
   /** Why the item asks for attention: its time came, its thread got a reply, or the user replied. */
@@ -37,6 +43,9 @@ export type TodoNudge = 'due' | 'reply' | 'answered';
 
 /** A named group of items, such as a project; it holds items of every workspace. */
 export type NamedList = { id: string; name: string };
+
+/** A user of a workspace: only this user sees the items they own there. */
+export type TodoOwner = { workspaceUrl: string; userId: string };
 
 export type NewTodo = Pick<
   Todo,

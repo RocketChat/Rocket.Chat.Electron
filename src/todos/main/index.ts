@@ -16,10 +16,17 @@ import { openWorkspaceLink } from '../../servers/main/openWorkspaceLink';
 import { select } from '../../store';
 import { getRootWindow } from '../../ui/main/rootWindow';
 import { getWebContentsByServerUrl } from '../../ui/main/serverView';
-import type { NamedList, NewTodo, Todo, TodoChanges } from '../common';
+import type {
+  NamedList,
+  NewTodo,
+  Todo,
+  TodoChanges,
+  TodoOwner,
+} from '../common';
 import type { TodoStore } from './store';
 import { openTodoStore } from './store';
 import { readInView } from './view';
+import { viewUserOf, watchViewUsers } from './viewUsers';
 import type { LastReply } from './watch';
 import { LAST_REPLY, verdictFor, watchedSince } from './watch';
 
@@ -68,46 +75,82 @@ const requireEnabled = () => {
   if (!isTodosEnabled()) throw new Error('The To-do list is off.');
 };
 
+/**
+ * The users logged in to the workspaces the app has: only their items show, remind and
+ * reach the agent. Items from before items had a user go to the first one seen here.
+ */
+const owners = (): TodoOwner[] =>
+  select(({ servers }) => servers).flatMap(({ url }) => {
+    const userId = viewUserOf(url);
+    if (!userId) return [];
+    const owner = { workspaceUrl: url, userId };
+    getStore().claim(owner);
+    return [owner];
+  });
+
+const ownersIn = (workspaceUrl?: string) =>
+  owners().filter(
+    (owner) => !workspaceUrl || owner.workspaceUrl === workspaceUrl
+  );
+
+/** The item, only while its user is logged in to its workspace. */
+const getOwn = (id: string): Todo | undefined => {
+  const users = owners();
+  const item = getStore().get(id);
+  return users.some(
+    ({ workspaceUrl, userId }) =>
+      item?.workspaceUrl === workspaceUrl && item.userId === userId
+  )
+    ? item
+    : undefined;
+};
+
 /** The list for other parts of the app, such as the context menu and the agent tools. */
 export const todoService = {
-  list: (filter?: { workspaceUrl?: string; open?: boolean; limit?: number }) =>
-    getStore().list(filter),
-  get: (id: string) => getStore().get(id),
+  /** The user whose items the service gives for this workspace now. */
+  userOf: (workspaceUrl: string) => viewUserOf(workspaceUrl),
+  list: ({
+    workspaceUrl,
+    ...filter
+  }: { workspaceUrl?: string; open?: boolean; limit?: number } = {}) =>
+    getStore().list(ownersIn(workspaceUrl), filter),
+  get: getOwn,
   add: (todo: NewTodo): Todo => {
-    const added = getStore().add(todo);
+    const [owner] = ownersIn(todo.workspaceUrl);
+    if (!owner) throw new Error('Log in to this workspace first.');
+    const added = getStore().add({ ...todo, ...owner });
     notifyChanged();
     return added;
   },
-  update: (id: string, changes: TodoChanges): Todo | undefined => {
-    const updated = getStore().update(id, changes);
+  update: (
+    id: string,
+    changes: TodoChanges,
+    by: Todo['createdBy']
+  ): Todo | undefined => {
+    const updated = getOwn(id) && getStore().update(id, changes, by);
     if (updated) notifyChanged();
     return updated;
   },
   remove: (id: string) => {
+    if (!getOwn(id)) return;
     getStore().remove(id);
     notifyChanged();
   },
-  lists: (): NamedList[] => getStore().lists(),
+  lists: (): NamedList[] => getStore().lists(owners()),
   saveList: (id: string | null, name: string): NamedList | undefined => {
     const saved = getStore().saveList(id, name);
     if (saved) notifyChanged();
     return saved;
   },
   removeList: (id: string) => {
-    getStore().removeList(id);
+    getStore().removeList(owners(), id);
     notifyChanged();
   },
 };
 
-/** The items of the workspaces the app still has; the list hides the others. */
-const ofKnownWorkspace = () => {
-  const urls = select(({ servers }) => servers.map(({ url }) => url));
-  return ({ workspaceUrl }: Todo) => urls.includes(workspaceUrl);
-};
-
 /** Shows the message of an item, if it has one. */
 const open = async (id: string) => {
-  const todo = getStore().get(id);
+  const todo = getOwn(id);
   // The user saw why the item came back; a reply of their own still offers it as done.
   if (todo?.nudge === 'due' || todo?.nudge === 'reply') {
     getStore().nudge(id, null);
@@ -154,11 +197,10 @@ const nextOf = (items: Todo[], count: number, group: keyof typeof turns) =>
 
 /** Looks at the threads of the next few open items, and marks what changed for the user. */
 const watchThreads = async () => {
-  const watched = getStore()
+  const watched = todoService
     .list({ open: true, limit: -1 })
     // A suggestion is not the user's item yet, so its thread is not followed.
-    .filter(({ messageId, suggested }) => messageId && !suggested)
-    .filter(ofKnownWorkspace());
+    .filter(({ messageId, suggested }) => messageId && !suggested);
   const waiting = watched.filter(({ waitingFor }) => waitingFor !== undefined);
   const others = watched.filter(({ waitingFor }) => waitingFor === undefined);
   // A reply moves only a waiting item, so those go first; one place stays for the others.
@@ -183,7 +225,7 @@ const watchThreads = async () => {
         WATCH_ANSWER_TIMEOUT_MS
       );
       // The user can change the item while the workspace answers: the answer is then old.
-      const current = getStore().get(todo.id);
+      const current = getOwn(todo.id);
       if (!current || current.parkedAt !== todo.parkedAt) return false;
       const verdict = verdictFor(current, last);
       return verdict !== undefined && !!getStore().nudge(todo.id, verdict);
@@ -199,10 +241,12 @@ let checkFailing = false;
 const check = () => {
   if (!isTodosEnabled()) return;
   try {
-    const due = getStore().takeDue();
-    if (due.length > 0) notifyChanged();
-    const shown = due.filter(ofKnownWorkspace());
-    if (shown.length > 0) remind(shown);
+    // An item of a user who is not logged in keeps its time, and reminds after the login.
+    const due = getStore().takeDue(owners());
+    if (due.length > 0) {
+      notifyChanged();
+      remind(due);
+    }
     if (powerMonitor.getSystemIdleState(AWAY_AFTER_SECONDS) === 'active')
       watchThreads().catch(() => undefined);
     checkFailing = false;
@@ -238,7 +282,7 @@ export const setupTodos = () => {
   });
   handle('todos/update', async (_, id, changes) => {
     requireEnabled();
-    return todoService.update(id, changes) ?? null;
+    return todoService.update(id, changes, 'user') ?? null;
   });
   handle('todos/remove', async (_, id) => {
     requireEnabled();
@@ -260,7 +304,7 @@ export const setupTodos = () => {
     requireEnabled();
     const list = todoService.lists().find((item) => item.id === id);
     if (!list) return;
-    const hasItems = getStore()
+    const hasItems = todoService
       .list({ limit: -1 })
       .some(({ listId }) => listId === id);
     // The question shows on the window that asked: the agent window has no parent.
@@ -269,6 +313,8 @@ export const setupTodos = () => {
     if (hasItems && !(await askToRemoveList(parent, list.name))) return;
     todoService.removeList(id);
   });
+  // Another login shows the items of another user.
+  watchViewUsers(notifyChanged);
   const timer = setInterval(check, CHECK_EVERY_MS);
   app.once('will-quit', () => {
     clearInterval(timer);

@@ -117,6 +117,35 @@ describe('TodoList', () => {
     jest.restoreAllMocks();
   });
 
+  it('says that an agent wrote the note on an item of the user', async () => {
+    todos = [
+      {
+        id: 't9',
+        workspaceUrl: WORKSPACE,
+        note: 'Forward it',
+        noteByAgent: true,
+        createdBy: 'user',
+        createdAt: 1,
+      },
+    ];
+    render(<TodoList workspaceUrl={WORKSPACE} />);
+    expect(await screen.findByText('todos.changedByAgent')).toBeTruthy();
+    expect(screen.queryByText('todos.byAgent')).toBeNull();
+  });
+
+  it('keeps the text of a task that could not be added', async () => {
+    jest.mocked(invoke).mockImplementation((async (channel: string) => {
+      if (channel === 'todos/add') throw new Error('Log in first.');
+      return [];
+    }) as never);
+    render(<TodoList workspaceUrl={WORKSPACE} />);
+    const field = screen.getByLabelText('todos.addPlaceholder');
+    fireEvent.change(field, { target: { value: 'Call Ana' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(field).toHaveValue('');
+    await waitFor(() => expect(field).toHaveValue('Call Ana'));
+  });
+
   it('shows open items, opens a message, marks done and hands an item to the agent', async () => {
     const onAskAgent = jest.fn();
     render(<TodoList workspaceUrl={WORKSPACE} onAskAgent={onAskAgent} />);

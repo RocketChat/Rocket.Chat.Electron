@@ -8,6 +8,7 @@ import type {
   Todo,
   TodoChanges,
   TodoNudge,
+  TodoOwner,
 } from '../common';
 import {
   isInboxName,
@@ -29,8 +30,6 @@ CREATE TABLE IF NOT EXISTS todos (
   created_at INTEGER NOT NULL,
   done_at INTEGER
 );
-CREATE UNIQUE INDEX IF NOT EXISTS todos_open_message
-  ON todos (workspace_url, message_id) WHERE done_at IS NULL AND message_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS todos_by_workspace ON todos (workspace_url, created_at);
 CREATE TABLE IF NOT EXISTS lists (
   id TEXT PRIMARY KEY,
@@ -47,7 +46,17 @@ const LATER_COLUMNS = {
   parked_at: 'INTEGER',
   nudge: 'TEXT',
   suggested: 'INTEGER',
+  user_id: 'TEXT',
+  note_by: 'TEXT',
+  waiting_by: 'TEXT',
 };
+
+// The first index let a message be open only once for all the users of a workspace.
+const INDEXES = `
+DROP INDEX IF EXISTS todos_open_message;
+CREATE UNIQUE INDEX IF NOT EXISTS todos_open_message_of_user
+  ON todos (workspace_url, user_id, message_id) WHERE done_at IS NULL AND message_id IS NOT NULL;
+`;
 
 const NUDGES: readonly string[] = ['due', 'reply', 'answered'];
 
@@ -69,11 +78,15 @@ type Row = {
   parked_at: number | null;
   nudge: string | null;
   suggested: number | null;
+  user_id: string | null;
+  note_by: string | null;
+  waiting_by: string | null;
 };
 
 const toTodo = (row: Row): Todo => ({
   id: row.id,
   workspaceUrl: row.workspace_url,
+  userId: row.user_id ?? undefined,
   messageId: row.message_id ?? undefined,
   permalink: row.permalink ?? undefined,
   roomName: row.room_name ?? undefined,
@@ -92,11 +105,24 @@ const toTodo = (row: Row): Todo => ({
       ? (row.nudge as TodoNudge)
       : undefined,
   ...(row.suggested && { suggested: true }),
+  // An item from before the texts had a writer counts as written by who added it.
+  ...(row.note !== null &&
+    (row.note_by ?? row.created_by) === 'agent' && { noteByAgent: true }),
+  ...(row.waiting_for !== null &&
+    (row.waiting_by ?? row.created_by) === 'agent' && {
+      waitingForByAgent: true,
+    }),
 });
 
 // The text can come from a workspace page, so its type is checked here.
 const clip = (text: unknown, length: number) =>
   (typeof text === 'string' && text.trim().slice(0, length)) || null;
+
+const ownedBy = (owners: TodoOwner[]) => ({
+  sql:
+    owners.map(() => '(workspace_url = ? AND user_id = ?)').join(' OR ') || '0',
+  params: owners.flatMap(({ workspaceUrl, userId }) => [workspaceUrl, userId]),
+});
 
 export type TodoStore = ReturnType<typeof openTodoStore>;
 
@@ -109,18 +135,19 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
     if (!columns.some(({ name }) => name === column))
       db.exec(`ALTER TABLE todos ADD COLUMN ${column} ${type}`);
   }
+  db.exec(INDEXES);
 
   const byId = db.prepare('SELECT * FROM todos WHERE id = ?');
   const openForMessage = db.prepare(
-    'SELECT * FROM todos WHERE workspace_url = ? AND message_id = ? AND done_at IS NULL'
+    'SELECT * FROM todos WHERE workspace_url = ? AND user_id IS ? AND message_id = ? AND done_at IS NULL'
   );
   const openWithoutMessage = db.prepare(
-    `SELECT * FROM todos WHERE workspace_url = ? AND message_id IS NULL
+    `SELECT * FROM todos WHERE workspace_url = ? AND user_id IS ? AND message_id IS NULL
      AND permalink IS ? AND note IS ? AND done_at IS NULL`
   );
   const insert = db.prepare(
-    `INSERT INTO todos (id, workspace_url, message_id, permalink, room_name, author, excerpt, note, created_by, created_at, list_id, suggested)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO todos (id, workspace_url, message_id, permalink, room_name, author, excerpt, note, created_by, created_at, list_id, suggested, user_id, note_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
   const listById = db.prepare('SELECT id, name FROM lists WHERE id = ?');
 
@@ -136,6 +163,17 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
   const doneAtAfter = (current: Todo, done: boolean | undefined) =>
     current.doneAt ?? (done ? now() : null);
 
+  /** Who wrote a text after a change: a text that stays the same keeps its writer. */
+  const writer = (
+    text: string | null,
+    before: string | undefined,
+    wasByAgent: boolean | undefined,
+    by: Todo['createdBy']
+  ) => {
+    if (text !== (before ?? null)) return by;
+    return wasByAgent ? 'agent' : 'user';
+  };
+
   const get = (id: string) => {
     const row = byId.get(id) as Row | undefined;
     return row ? toTodo(row) : undefined;
@@ -143,12 +181,13 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
 
   /**
    * An item that is already on the list goes where it was added again: a list, or the Inbox.
-   * A suggestion that is added again, not as a suggestion, is accepted.
+   * A suggestion that is added again, not as a suggestion, is accepted. A task that the
+   * user types again, in the words of the agent, is the user's text from then on.
    */
   const found = (
     row: Row,
     listId: string | null | undefined,
-    suggested: boolean | undefined
+    { suggested, createdBy, messageId }: NewTodo
   ) => {
     if (listId !== undefined && listId !== row.list_id)
       db.prepare('UPDATE todos SET list_id = ? WHERE id = ?').run(
@@ -157,6 +196,8 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
       );
     if (row.suggested && !suggested)
       db.prepare('UPDATE todos SET suggested = NULL WHERE id = ?').run(row.id);
+    if (createdBy === 'user' && !messageId)
+      db.prepare("UPDATE todos SET note_by = 'user' WHERE id = ?").run(row.id);
     return get(row.id) as Todo;
   };
 
@@ -174,30 +215,32 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
     return get(id);
   };
 
-  const lists = (): NamedList[] =>
+  const lists = (where = '1', params: string[] = []): NamedList[] =>
     db
-      .prepare('SELECT id, name FROM lists ORDER BY name COLLATE NOCASE')
-      .all()
+      .prepare(
+        `SELECT id, name FROM lists WHERE ${where} ORDER BY name COLLATE NOCASE`
+      )
+      .all(...params)
       .flatMap((row) => toList(row) ?? []);
 
   return {
-    /** Open items first, newest first; done items after, last done first. */
-    list: ({
-      workspaceUrl,
-      open,
-      limit = 500,
-    }: { workspaceUrl?: string; open?: boolean; limit?: number } = {}) => {
-      const where: string[] = [];
-      const params: (string | number)[] = [];
-      if (workspaceUrl) {
-        where.push('workspace_url = ?');
-        params.push(workspaceUrl);
-      }
-      if (open !== undefined)
-        where.push(open ? 'done_at IS NULL' : 'done_at IS NOT NULL');
+    /** Gives the items saved before items had a user to this user of their workspace. */
+    claim: ({ workspaceUrl, userId }: TodoOwner) => {
+      db.prepare(
+        'UPDATE todos SET user_id = ? WHERE workspace_url = ? AND user_id IS NULL'
+      ).run(userId, workspaceUrl);
+    },
+
+    /** The items of these users: open items first, newest first; done items after, last done first. */
+    list: (
+      owners: TodoOwner[],
+      { open, limit = 500 }: { open?: boolean; limit?: number } = {}
+    ) => {
+      const { sql, params } = ownedBy(owners);
+      const inState = open ? 'AND done_at IS NULL' : 'AND done_at IS NOT NULL';
       const rows = db
         .prepare(
-          `SELECT * FROM todos ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+          `SELECT * FROM todos WHERE (${sql}) ${open === undefined ? '' : inState}
            ORDER BY done_at IS NOT NULL, COALESCE(done_at, created_at) DESC LIMIT ?`
         )
         .all(...params, limit) as Row[];
@@ -210,23 +253,25 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
      * Adds an item unless an open item already covers it: the same message, or
      * else the same room link and note. Done items never block a new add.
      */
-    add: (todo: NewTodo): Todo => {
+    add: (todo: NewTodo & TodoOwner): Todo => {
       // Null is the Inbox; a list that does not exist is no choice of a list.
       const listId =
         todo.listId === null ? null : knownListId(todo.listId) ?? undefined;
       if (todo.messageId) {
         const existing = openForMessage.get(
           todo.workspaceUrl,
+          todo.userId,
           todo.messageId
         ) as Row | undefined;
-        if (existing) return found(existing, listId, todo.suggested);
+        if (existing) return found(existing, listId, todo);
       } else {
         const existing = openWithoutMessage.get(
           todo.workspaceUrl,
+          todo.userId,
           todo.permalink ?? null,
           clip(todo.note, 2000)
         ) as Row | undefined;
-        if (existing) return found(existing, listId, todo.suggested);
+        if (existing) return found(existing, listId, todo);
       }
       const id = randomUUID();
       insert.run(
@@ -241,7 +286,9 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
         todo.createdBy,
         now(),
         listId ?? null,
-        todo.suggested ? 1 : null
+        todo.suggested ? 1 : null,
+        todo.userId,
+        todo.createdBy
       );
       return get(id) as Todo;
     },
@@ -249,11 +296,13 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
     /**
      * Undefined when the item does not exist. Setting an open item aside, taking it
      * back, marking it done and opening a done item each leave it in one state, with
-     * no mark on it. A done item is not set aside: it is opened first.
+     * no mark on it. A done item is not set aside: it is opened first. A text that
+     * changes belongs to `by`.
      */
     update: (
       id: string,
-      { note, done, listId, laterUntil, waitingFor, accepted }: TodoChanges
+      { note, done, listId, laterUntil, waitingFor, accepted }: TodoChanges,
+      by: Todo['createdBy']
     ): Todo | undefined => {
       const current = get(id);
       if (!current) return undefined;
@@ -261,6 +310,7 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
       if (done === false && current.doneAt && current.messageId) {
         const other = openForMessage.get(
           current.workspaceUrl,
+          current.userId ?? null,
           current.messageId
         ) as Row | undefined;
         if (other) return toTodo(other);
@@ -268,6 +318,8 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
       let later = current.laterUntil ?? null;
       let waiting = current.waitingFor ?? null;
       let parkedAt = current.parkedAt ?? null;
+      const nextNote =
+        note === undefined ? current.note ?? null : clip(note, 2000);
       // A caller can ask for the done state the item already has: that moves nothing.
       const doneChanges = done !== undefined && done !== !!current.doneAt;
       // Only an item that is open, and stays open, can be set aside or taken back.
@@ -288,9 +340,10 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
       }
       db.prepare(
         `UPDATE todos SET note = ?, done_at = ?, list_id = ?, later_until = ?,
-         waiting_for = ?, parked_at = ?, nudge = ?, suggested = ? WHERE id = ?`
+         waiting_for = ?, parked_at = ?, nudge = ?, suggested = ?, note_by = ?,
+         waiting_by = ? WHERE id = ?`
       ).run(
-        note === undefined ? current.note ?? null : clip(note, 2000),
+        nextNote,
         done === false ? null : doneAtAfter(current, done),
         listId === undefined ? current.listId ?? null : knownListId(listId),
         later,
@@ -298,6 +351,8 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
         parkedAt,
         isStateChange ? null : current.nudge ?? null,
         current.suggested && !accepted ? 1 : null,
+        writer(nextNote, current.note, current.noteByAgent, by),
+        writer(waiting, current.waitingFor, current.waitingForByAgent, by),
         id
       );
       return get(id);
@@ -306,16 +361,29 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
     nudge,
 
     /** Brings back to Now the open items whose time came, and returns them. */
-    takeDue: (): Todo[] =>
-      (
-        db
-          .prepare(
-            'SELECT id FROM todos WHERE done_at IS NULL AND later_until <= ?'
-          )
-          .all(now()) as { id: string }[]
-      ).flatMap(({ id }) => nudge(id, 'due') ?? []),
+    takeDue: (owners: TodoOwner[]): Todo[] => {
+      const { sql, params } = ownedBy(owners);
+      const due = db
+        .prepare(
+          `SELECT id FROM todos WHERE (${sql}) AND done_at IS NULL AND later_until <= ?`
+        )
+        .all(...params, now()) as { id: string }[];
+      return due.flatMap(({ id }) => nudge(id, 'due') ?? []);
+    },
 
-    lists,
+    /**
+     * The lists that hold an item of these users, and the empty ones.
+     * shortcut: a list has no user of its own, so two users who type the same name share
+     * the list, and an empty list shows to both; give lists a user if that is a problem.
+     */
+    lists: (owners: TodoOwner[]) => {
+      const { sql, params } = ownedBy(owners);
+      return lists(
+        `id NOT IN (SELECT list_id FROM todos WHERE list_id IS NOT NULL)
+         OR id IN (SELECT list_id FROM todos WHERE list_id IS NOT NULL AND (${sql}))`,
+        params
+      );
+    },
 
     /**
      * Makes a list, or renames the list with this ID. A new list with a name that a
@@ -341,10 +409,15 @@ const createTodoStore = (db: DatabaseSync, now: () => number) => {
       return { id: newId, name: clean };
     },
 
-    /** Removes the list; its items stay, in the Inbox. */
-    removeList: (id: string) => {
-      db.prepare('UPDATE todos SET list_id = NULL WHERE list_id = ?').run(id);
-      db.prepare('DELETE FROM lists WHERE id = ?').run(id);
+    /** Takes the items of these users out of the list, to the Inbox; the list goes when no other user has items in it. */
+    removeList: (owners: TodoOwner[], id: string) => {
+      const { sql, params } = ownedBy(owners);
+      db.prepare(
+        `UPDATE todos SET list_id = NULL WHERE list_id = ? AND (${sql})`
+      ).run(id, ...params);
+      db.prepare(
+        'DELETE FROM lists WHERE id = ? AND NOT EXISTS (SELECT 1 FROM todos WHERE list_id = lists.id)'
+      ).run(id);
     },
 
     remove: (id: string) => {

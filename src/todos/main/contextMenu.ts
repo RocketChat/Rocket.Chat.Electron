@@ -62,7 +62,8 @@ export const createTodoMenuTemplate = (
       ({ webContentsId }) => webContentsId === serverViewWebContents.id
     )
   )?.url;
-  if (!workspaceUrl) return [];
+  // An item belongs to a user, so the login page offers none.
+  if (!workspaceUrl || !todoService.userOf(workspaceUrl)) return [];
   let lists: NamedList[];
   try {
     lists = todoService.lists();

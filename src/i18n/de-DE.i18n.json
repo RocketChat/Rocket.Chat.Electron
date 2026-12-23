@@ -1991,6 +1991,7 @@
     },
     "proposal": {
       "label": "Nachricht für {{room}}",
+      "links": "Die Links in dieser Nachricht führen zu:",
       "inThread": "im Thread: {{thread}}",
       "thread": "einen Thread",
       "send": "Senden",
@@ -2161,6 +2162,7 @@
     "editNote": "Notiz bearbeiten",
     "remove": "Entfernen",
     "byAgent": "Vom Agenten hinzugefügt",
+    "changedByAgent": "Vom Agenten geändert",
     "askAgent": "Agenten fragen",
     "addPlaceholder": "Aufgabe hinzufügen",
     "empty": "Alles erledigt",

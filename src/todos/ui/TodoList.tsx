@@ -139,7 +139,8 @@ export const TodoList = ({
       workspaceUrl,
       note,
       ...(selectedList && { listId: selectedList.id }),
-    }).catch(() => undefined);
+      // Nobody is logged in to the workspace: the text stays in the field.
+    }).catch(() => setDraft((current) => current || note));
   };
 
   const saveList = (name: string) => {

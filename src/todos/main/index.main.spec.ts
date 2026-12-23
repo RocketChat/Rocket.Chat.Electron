@@ -46,6 +46,11 @@ jest.mock('./store', () => ({
     return jest.requireActual('./store').openTodoStore(':memory:');
   },
 }));
+let mockUsers: Record<string, string | undefined>;
+jest.mock('./viewUsers', () => ({
+  viewUserOf: (url: string) => mockUsers[url],
+  watchViewUsers: jest.fn(),
+}));
 jest.mock('./view', () => ({ readInView: jest.fn(async () => null) }));
 
 const WORKSPACE = 'https://chat.example.com/';
@@ -106,6 +111,7 @@ const minute = () => jest.advanceTimersByTimeAsync(60_000);
 
 beforeEach(() => {
   mockTodosEnabled = true;
+  mockUsers = { [WORKSPACE]: 'u1' };
   mockShowWindow.mockClear();
   jest.useFakeTimers();
   jest.setSystemTime(new Date('2026-12-08T10:00:00Z'));
@@ -145,7 +151,7 @@ describe('the check of each minute', () => {
     const { add, todoService, readMessages } = await start();
     const [m1, m2, m3] = add('m1', 'm2', 'm3', 'm4', 'm5');
     for (const { id } of [m1, m2, m3])
-      todoService.update(id, { waitingFor: '' });
+      todoService.update(id, { waitingFor: '' }, 'user');
 
     await minute();
     await minute();
@@ -155,7 +161,11 @@ describe('the check of each minute', () => {
   it('brings a waiting item back after a reply of another person', async () => {
     const { add, todoService, readInView } = await start();
     const [item] = add('m1');
-    const waiting = todoService.update(item.id, { waitingFor: 'a fix' });
+    const waiting = todoService.update(
+      item.id,
+      { waitingFor: 'a fix' },
+      'user'
+    );
     readInView.mockResolvedValue({ mine: false, at: 5 });
 
     await minute();
@@ -174,10 +184,10 @@ describe('the check of each minute', () => {
   it('leaves an item that changed while the workspace answered', async () => {
     const { add, todoService, readInView } = await start();
     const [item] = add('m1');
-    todoService.update(item.id, { waitingFor: 'a fix' });
+    todoService.update(item.id, { waitingFor: 'a fix' }, 'user');
     const later = Date.now() + 3_600_000;
     readInView.mockImplementation(async () => {
-      todoService.update(item.id, { laterUntil: later });
+      todoService.update(item.id, { laterUntil: later }, 'user');
       return { mine: false, at: 5 };
     });
 
@@ -191,7 +201,7 @@ describe('the check of each minute', () => {
       await start();
     idleState.mockReturnValue('idle');
     const [item] = add('m1');
-    todoService.update(item.id, { laterUntil: Date.now() + 30_000 });
+    todoService.update(item.id, { laterUntil: Date.now() + 30_000 }, 'user');
 
     await minute();
     expect(todoService.get(item.id)).toMatchObject({ nudge: 'due' });
@@ -213,8 +223,8 @@ describe('the check of each minute', () => {
   it('opens the message of a reminder that is clicked after a newer one came', async () => {
     const { add, todoService, Notification, openWorkspaceLink } = await start();
     const [first, second] = add('m1', 'm2');
-    todoService.update(first.id, { laterUntil: Date.now() + 30_000 });
-    todoService.update(second.id, { laterUntil: Date.now() + 90_000 });
+    todoService.update(first.id, { laterUntil: Date.now() + 30_000 }, 'user');
+    todoService.update(second.id, { laterUntil: Date.now() + 90_000 }, 'user');
 
     await minute();
     await minute();
@@ -238,8 +248,8 @@ describe('the check of each minute', () => {
       createdBy: 'user',
     });
     const [gone] = add('m1');
-    todoService.update(task.id, { laterUntil: Date.now() + 30_000 });
-    todoService.update(gone.id, { laterUntil: Date.now() + 90_000 });
+    todoService.update(task.id, { laterUntil: Date.now() + 30_000 }, 'user');
+    todoService.update(gone.id, { laterUntil: Date.now() + 90_000 }, 'user');
 
     await minute();
     await minute();
@@ -263,18 +273,44 @@ describe('the check of each minute', () => {
     expect(mockShowWindow).toHaveBeenCalledTimes(2);
   });
 
-  it('sends no reminder for an item of a workspace that was removed, and reads no thread of it', async () => {
-    const { todoService, Notification, readMessages } = await start();
-    const gone = todoService.add({
-      ...message('m1'),
-      workspaceUrl: 'https://gone.example.com/',
-    });
-    todoService.update(gone.id, { laterUntil: Date.now() + 30_000 });
+  it('keeps the reminder of a user who is not logged in, and reads no thread of theirs', async () => {
+    const { add, todoService, Notification, readMessages } = await start();
+    const [item] = add('m1', 'm2');
+    todoService.update(item.id, { laterUntil: Date.now() + 30_000 }, 'user');
 
+    mockUsers = { [WORKSPACE]: 'u2' };
     await minute();
-    expect(todoService.get(gone.id)).toMatchObject({ nudge: 'due' });
     expect(Notification).not.toHaveBeenCalled();
     expect(readMessages()).toEqual([]);
+
+    mockUsers = { [WORKSPACE]: 'u1' };
+    await minute();
+    expect(Notification).toHaveBeenCalledTimes(1);
+    expect(todoService.get(item.id)).toMatchObject({ nudge: 'due' });
+  });
+});
+
+describe('two users of one workspace', () => {
+  it('shows, opens, changes and removes only the items of the user who is logged in', async () => {
+    const { add, call, todoService, openWorkspaceLink } = await start();
+    const [item] = add('m1');
+
+    mockUsers = { [WORKSPACE]: 'u2' };
+    expect(await call('todos/list')).toEqual([]);
+    expect(todoService.get(item.id)).toBeUndefined();
+    expect(await call('todos/update', item.id, { note: 'x' })).toBeNull();
+    await call('todos/open', item.id);
+    expect(openWorkspaceLink).not.toHaveBeenCalled();
+    await call('todos/remove', item.id);
+
+    mockUsers = {};
+    expect(await call('todos/list')).toEqual([]);
+    await expect(
+      call('todos/add', { workspaceUrl: WORKSPACE, note: 'x' })
+    ).rejects.toThrow('Log in to this workspace first.');
+
+    mockUsers = { [WORKSPACE]: 'u1' };
+    expect(await call('todos/list')).toEqual([item]);
   });
 });
 
@@ -282,7 +318,7 @@ describe('the To-do list turned off in the settings', () => {
   it('answers no request, reminds of nothing and reads no thread, and keeps the items', async () => {
     const { add, call, todoService, readInView, Notification } = await start();
     const [later] = add('m1', 'm2');
-    todoService.update(later.id, { laterUntil: Date.now() + 30_000 });
+    todoService.update(later.id, { laterUntil: Date.now() + 30_000 }, 'user');
     mockTodosEnabled = false;
 
     await expect(call('todos/list')).rejects.toThrow('The To-do list is off.');
@@ -311,7 +347,7 @@ describe('todos/remove-list', () => {
     const full = todoService.saveList(null, 'Release') as { id: string };
     const empty = todoService.saveList(null, 'Ideas') as { id: string };
     const [item] = add('m1');
-    todoService.update(item.id, { listId: full.id });
+    todoService.update(item.id, { listId: full.id }, 'user');
 
     showMessageBox.mockResolvedValue({ response: 1 } as never);
     await call('todos/remove-list', full.id);
@@ -333,7 +369,7 @@ describe('todos/remove-list', () => {
       await start();
     const list = todoService.saveList(null, 'Release') as { id: string };
     const [item] = add('m1');
-    todoService.update(item.id, { listId: list.id });
+    todoService.update(item.id, { listId: list.id }, 'user');
     const agentWindow = { id: 'agent-window' };
     const sender = { id: 7 };
     fromWebContents.mockImplementation((contents) =>

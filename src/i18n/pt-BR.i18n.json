@@ -1624,6 +1624,7 @@
     },
     "proposal": {
       "label": "Mensagem para {{room}}",
+      "links": "Os links desta mensagem levam a:",
       "inThread": "na thread: {{thread}}",
       "thread": "uma thread",
       "send": "Enviar",
@@ -1799,6 +1800,7 @@
     "editNote": "Editar nota",
     "remove": "Remover",
     "byAgent": "Adicionada pelo agente",
+    "changedByAgent": "Alterada pelo agente",
     "askAgent": "Perguntar ao agente",
     "addPlaceholder": "Adicionar uma tarefa",
     "empty": "Tudo em dia",

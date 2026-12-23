@@ -91,7 +91,10 @@ export const TodoRow = ({
   const time = todo.doneAt ?? todo.createdAt;
   // Every suggestion comes from an agent, so its row does not say so.
   const byAgent = todo.createdBy === 'agent' && !suggestion;
-  const hasTags = byAgent || !!listName || !!todo.nudge;
+  // The user has to see that a text on an item of theirs is not in their words.
+  const changedByAgent =
+    todo.createdBy === 'user' && (todo.noteByAgent || todo.waitingForByAgent);
+  const hasTags = byAgent || changedByAgent || !!listName || !!todo.nudge;
   // A click shows the message. A task has nothing to show: the click only says
   // that the user saw its reminder.
   const opens = fromMessage || todo.nudge === 'due';
@@ -167,9 +170,9 @@ export const TodoRow = ({
                 {fromMessage && <Icon name='message' size='x12' />} {source}
               </ItemDescription>
             )}
-            {byAgent && (
+            {(byAgent || changedByAgent) && (
               <Tag icon={<Icon name='stars' size='x12' />}>
-                {t('todos.byAgent')}
+                {t(byAgent ? 'todos.byAgent' : 'todos.changedByAgent')}
               </Tag>
             )}
             {listName && <Tag>{listName}</Tag>}

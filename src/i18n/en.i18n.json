@@ -1985,6 +1985,7 @@
     },
     "proposal": {
       "label": "Message for {{room}}",
+      "links": "Links in this message go to:",
       "inThread": "in thread: {{thread}}",
       "thread": "a thread",
       "send": "Send",
@@ -2155,6 +2156,7 @@
     "editNote": "Edit note",
     "remove": "Remove",
     "byAgent": "Added by the agent",
+    "changedByAgent": "Changed by the agent",
     "askAgent": "Ask the agent",
     "addPlaceholder": "Add a task",
     "empty": "All caught up",

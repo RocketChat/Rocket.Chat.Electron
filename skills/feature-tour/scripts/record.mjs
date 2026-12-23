@@ -26,6 +26,7 @@ const CDP = path.join(repo, 'skills/dev-app-verify/scripts/cdp.mjs');
 const WORK = path.join(repo, '.localdev/feature-tour');
 const HID_SOURCE = path.join(here, 'hid.swift');
 const HID = path.join(WORK, 'hid');
+const FRONT_WAIT = 20;
 // The window stays clear of the top-right corner, where macOS shows banners from other apps.
 const WINDOW = { x: 16, y: 40, width: 1320, height: 860 };
 const CAPTION_HEIGHT = 84;
@@ -246,10 +247,29 @@ if (point.x < cb.x + 6 || point.y < cb.y + 6 || point.x > cb.x + cb.width - 6 ||
 return point;`);
 
 let PID = 0;
-const hid = (...args) =>
-  execFileSync(HID, ['--pid', String(PID), ...args.map(String)], {
-    stdio: 'inherit',
-  });
+let lostFront = false;
+const hid = (...args) => {
+  try {
+    execFileSync(HID, ['--pid', String(PID), ...args.map(String)], {
+      stdio: 'inherit',
+    });
+  } catch (error) {
+    // Exit 3: another app is in front, so the whole tour stops.
+    if (error.status === 3) lostFront = true;
+    throw error;
+  }
+};
+// A screenshot is kept only when the app is in front before and after it.
+const capture = (area, file) => {
+  hid('check');
+  execFileSync('screencapture', ['-x', '-R', area, file]);
+  try {
+    hid('check');
+  } catch (error) {
+    rmSync(file, { force: true });
+    throw error;
+  }
+};
 const move = (where, find, o) => {
   const p = at(where, find, o);
   hid('move', p.x, p.y);
@@ -298,12 +318,7 @@ let pendingShot = null;
 const shoot = () => {
   const [x, y, w, h] = rect.split(',').map(Number);
   const file = `${base}-guide-${String(guideSteps.length + 1).padStart(2, '0')}.png`;
-  execFileSync('screencapture', [
-    '-x',
-    '-R',
-    [x, y, w, h - CAPTION_HEIGHT].join(','),
-    file,
-  ]);
+  capture([x, y, w, h - CAPTION_HEIGHT].join(','), file);
   return file;
 };
 const shootStep = async () => {
@@ -397,9 +412,11 @@ const t = {
   clipboard,
 };
 
-const mov = `${base}.mov`;
+// Each run has its own temporary recording, so a cleanup never deletes a file of the user.
+const mov = path.join(WORK, `${tourName}-${stamp}-${process.pid}.mov`);
 let recorder = null;
-let lostFront = false;
+let recorderClosed = null;
+let recorderDone = false;
 // Ctrl+C also stops the helper that runs. The tour then ends, and the app is restored.
 let interrupted = false;
 process.on('SIGINT', () => {
@@ -407,8 +424,21 @@ process.on('SIGINT', () => {
 });
 let failure = null;
 try {
-  // --- Prepare (not recorded).
   PID = main('return process.pid;');
+} catch (error) {
+  console.error(`[demo] ${error.message}`);
+  process.exit(1);
+}
+// Nothing changes in the app before it is in front.
+step(`waiting for the app: bring it to the front in ${FRONT_WAIT} seconds`);
+try {
+  hid('wait', FRONT_WAIT);
+} catch {
+  console.error('[demo] The app is not in front. Nothing changed. Run again.');
+  process.exit(interrupted ? 130 : 3);
+}
+try {
+  // --- Prepare (not recorded).
   step(`app pid ${PID}; tour ${tourName}; scenes: ${names.join(' ')}`);
   // The workspace starts at its home page, so no room from before the tour shows.
   main(`
@@ -459,6 +489,7 @@ server.click();
 await sleep(800);`);
   await tour.prepare?.(t);
   if (interrupted) throw new Error('Stopped with Ctrl+C.');
+  hid('check');
   rect = main(`
 win.show(); win.moveTop(); win.focus(); electron.app.focus({ steal: true });
 await new Promise((r) => setTimeout(r, 800));
@@ -474,11 +505,10 @@ return [b.x, b.y, b.width, b.height + ${CAPTION_HEIGHT}].join(',');`);
   } else if (opt.dry) {
     await caption('The caption band spans the width of the video');
     await sleep(300);
-    execFileSync('screencapture', ['-x', '-R', rect, `${base}-start.png`]);
+    capture(rect, `${base}-start.png`);
     step(`start frame: ${base}-start.png`);
   } else {
     // --- Record.
-    rmSync(mov, { force: true });
     step(`record ${rect} -> ${mov}`);
     recorder = spawn(
       'screencapture',
@@ -487,6 +517,14 @@ return [b.x, b.y, b.width, b.height + ${CAPTION_HEIGHT}].join(',');`);
         stdio: ['pipe', 'inherit', 'inherit'],
       }
     );
+    recorderClosed = new Promise((resolve) => {
+      const done = () => {
+        recorderDone = true;
+        resolve();
+      };
+      recorder.once('close', done);
+      recorder.once('error', done);
+    });
     // The watcher stops the recording when another app comes to the front.
     const watcher = spawn(
       HID,
@@ -494,7 +532,11 @@ return [b.x, b.y, b.width, b.height + ${CAPTION_HEIGHT}].join(',');`);
       { stdio: 'inherit' }
     );
     watcher.on('exit', (code) => {
-      if (code === 3) lostFront = true;
+      // Any other end than the end of the recorder leaves the recording without a guard.
+      if (code !== 0) lostFront = true;
+    });
+    watcher.on('error', () => {
+      lostFront = true;
     });
     await sleep(1500);
   }
@@ -514,13 +556,9 @@ return [b.x, b.y, b.width, b.height + ${CAPTION_HEIGHT}].join(',');`);
       console.error(
         `[demo] scene ${name} failed: ${message.split('\n').find((l) => /^(cdp|hid):/.test(l)) ?? message.split('\n')[0].slice(0, 200)}`
       );
+      if (interrupted || lostFront) break;
       try {
-        execFileSync('screencapture', [
-          '-x',
-          '-R',
-          rect,
-          `${base}-fail-${name}.png`,
-        ]);
+        capture(rect, `${base}-fail-${name}.png`);
       } catch {
         // The screenshot only helps to find the cause.
       }
@@ -530,23 +568,32 @@ return [b.x, b.y, b.width, b.height + ${CAPTION_HEIGHT}].join(',');`);
         // No menu is open, or the app is not in front: the next check stops the tour.
       }
     }
-    if (interrupted || lostFront || (recorder && recorder.exitCode !== null))
-      break;
+    if (interrupted || lostFront || recorderDone) break;
   }
-  if (opt.guide && !interrupted) await shootStep();
+  if (opt.guide && !interrupted && !lostFront) await shootStep();
 } catch (error) {
   failure = error;
   console.error(`[demo] ${error.message}`);
 } finally {
   if (recorder) {
     step('stop recording');
-    recorder.kill('SIGINT');
-    if (recorder.exitCode === null)
-      await new Promise((resolve) => recorder.once('close', resolve));
+    if (recorderDone && !lostFront && !interrupted) {
+      failure ??= new Error('The recorder ended early, so the video is cut.');
+      console.error(`[demo] ${failure.message}`);
+    }
+    if (!recorderDone) recorder.kill('SIGINT');
+    await recorderClosed;
   }
   step('restore the app');
+  // An aborted guide step gets no screenshot.
+  pendingStep = null;
+  pendingShot = null;
   try {
-    await caption('');
+    await setCaption('');
+  } catch (error) {
+    console.error(`[demo] caption: ${error.message}`);
+  }
+  try {
     await tour.restore?.(t);
   } catch (error) {
     console.error(`[demo] tour restore: ${error.message}`);
@@ -582,7 +629,7 @@ if (lostFront) {
   // The recording can show another app, so it is not kept.
   rmSync(mov, { force: true });
   console.error(
-    '[demo] The app left the front while recording. The recording is deleted. Run again.'
+    '[demo] The app left the front. The tour stopped, and a recording is deleted. Run again.'
   );
   process.exit(3);
 }

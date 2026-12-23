@@ -51,7 +51,8 @@ The engine does these steps for each take:
 - It puts the window at the left of the screen, away from the macOS banners.
 - It refuses a click on the edge of the window or outside it.
 - It stops and deletes the recording when another app comes to the front. It
-  does not start when another app is in front.
+  waits 20 seconds for the app to be in front. Without that, it stops before
+  it changes anything.
 
 The engine does not know the panels of a feature. A tour blurs each other list
 that can show private names in its `prepare()`, or it closes that panel.

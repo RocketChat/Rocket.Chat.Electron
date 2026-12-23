@@ -5,10 +5,12 @@
 //   hid --pid <app pid> move X Y | click X Y | rclick X Y | drag X1 Y1 X2 Y2 | scroll DY
 //   hid --pid <app pid> key <return|escape|down|up|delete|tab|a|w|comma> [cmd] [shift]
 //   hid --pid <app pid> text "..."
-//   hid --pid <app pid> activate | watch <recorder pid>
+//   hid --pid <app pid> activate | check | wait <seconds> | watch <recorder pid>
 //
 // Points are global screen points with the origin at the top left, as Electron gives them.
-// Every command stops with exit 3 when the app is not in front, so input never goes to another app.
+// Every command stops with exit 3 when the app is not in front. It checks again before each press, key
+// and scroll step. macOS cannot join the check and the event, so a switch in the same instant can
+// still send that one event to another app.
 // Exit codes: 0 done, 2 no Accessibility permission, 3 the app is not in front, 64 usage error.
 import AppKit
 import ApplicationServices
@@ -32,6 +34,13 @@ if args.first == "activate" {
   for _ in 0..<40 where NSWorkspace.shared.frontmostApplication?.processIdentifier != pid { spin(0.05) }
   exit(NSWorkspace.shared.frontmostApplication?.processIdentifier == pid ? 0 : 3)
 }
+func isFront() -> Bool { NSWorkspace.shared.frontmostApplication?.processIdentifier == pid }
+// `wait <seconds>` gives the user time to bring the app to the front. It changes nothing.
+if args.first == "wait", args.count > 1, let seconds = Double(args[1]) {
+  let end = Date().addingTimeInterval(seconds)
+  while !isFront() && Date() < end { spin(0.1); usleep(50_000) }
+  exit(isFront() ? 0 : 3)
+}
 // `watch <pid>` stops that process (the screen recorder) as soon as the app leaves the front,
 // so the recording never shows another app. It ends when that process ends.
 if args.first == "watch", args.count > 1, let recorder = pid_t(args[1]) {
@@ -44,13 +53,24 @@ if args.first == "watch", args.count > 1, let recorder = pid_t(args[1]) {
   }
   exit(0)
 }
-if pid != 0, NSWorkspace.shared.frontmostApplication?.processIdentifier != pid {
+// A drag holds the button, so a stop in the middle releases it first.
+var release: (() -> Void)?
+func requireFront() {
+  if pid == 0 || isFront() { return }
+  release?()
   fail("hid: the app is not in front (front: \(NSWorkspace.shared.frontmostApplication?.localizedName ?? "?"))", 3)
 }
+requireFront()
+if args.first == "check" { exit(0) }
 
 func post(_ event: CGEvent?) { event?.post(tap: .cghidEventTap) }
 func location() -> CGPoint { CGEvent(source: nil)!.location }
-func pause(_ ms: Double) { usleep(useconds_t(ms * 1000)) }
+// The run loop must run for a fresh front app. It can return early, so sleep for the rest.
+func pause(_ ms: Double) {
+  let end = Date().addingTimeInterval(ms / 1000)
+  spin(ms / 1000)
+  usleep(useconds_t(max(0, end.timeIntervalSinceNow) * 1_000_000))
+}
 func number(_ index: Int) -> Double {
   guard index < args.count, let value = Double(args[index]) else { fail("hid: missing number", 64) }
   return value
@@ -71,6 +91,7 @@ func glide(to target: CGPoint, as type: CGEventType = .mouseMoved, button: CGMou
   let steps = max(1, Int(min(900, max(220, distance * 0.9)) / 8))
   for step in 1...steps {
     let t = Double(step) / Double(steps)
+    requireFront()
     let e = t < 0.5 ? 4 * t * t * t : 1 - pow(-2 * t + 2, 3) / 2
     mouse(type, CGPoint(x: start.x + (target.x - start.x) * e, y: start.y + (target.y - start.y) * e), button)
     pause(8)
@@ -83,6 +104,7 @@ let keyCodes: [String: CGKeyCode] = [
   "a": 0, "w": 13, "comma": 43,
 ]
 func key(_ code: CGKeyCode, _ flags: CGEventFlags = []) {
+  requireFront()
   for down in [true, false] {
     let event = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: down)
     event?.flags = flags
@@ -99,13 +121,16 @@ case "click", "rclick":
   let point = CGPoint(x: number(1), y: number(2))
   glide(to: point)
   pause(120)
+  requireFront()
   mouse(right ? .rightMouseDown : .leftMouseDown, point, right ? .right : .left)
   pause(70)
   mouse(right ? .rightMouseUp : .leftMouseUp, point, right ? .right : .left)
 case "drag":
   glide(to: CGPoint(x: number(1), y: number(2)))
   pause(150)
+  requireFront()
   mouse(.leftMouseDown, location())
+  release = { mouse(.leftMouseUp, location()) }
   pause(120)
   glide(to: CGPoint(x: number(3), y: number(4)), as: .leftMouseDragged)
   pause(120)
@@ -115,6 +140,7 @@ case "scroll":
   let total = number(1)
   let steps = 12
   for _ in 0..<steps {
+    requireFront()
     post(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1,
                  wheel1: Int32(total / Double(steps)), wheel2: 0, wheel3: 0))
     pause(25)
@@ -129,6 +155,7 @@ case "text":
   guard args.count > 1 else { fail("hid: missing text", 64) }
   for character in args[1] {
     if character == "\n" { key(36) } else {
+      requireFront()
       let units = Array(String(character).utf16)
       for down in [true, false] {
         let event = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: down)

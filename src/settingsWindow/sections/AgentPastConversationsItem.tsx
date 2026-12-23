@@ -17,19 +17,25 @@ const useSearchableConversations = () => {
 
   useEffect(() => {
     let current = true;
-    Promise.all(
-      urls
-        .split('\n')
-        .filter(Boolean)
-        .map((url) => invoke('agent/list-conversations', url))
-    ).then(
-      (lists) =>
-        current &&
-        setCount(lists.flat().filter(({ keptOut }) => !keptOut).length),
-      () => current && setCount(null)
-    );
+    const load = () => {
+      Promise.all(
+        urls
+          .split('\n')
+          .filter(Boolean)
+          .map((url) => invoke('agent/list-conversations', url))
+      ).then(
+        (lists) =>
+          current &&
+          setCount(lists.flat().filter(({ keptOut }) => !keptOut).length),
+        () => current && setCount(null)
+      );
+    };
+    load();
+    // The user marks and deletes conversations in another window.
+    window.addEventListener('focus', load);
     return () => {
       current = false;
+      window.removeEventListener('focus', load);
     };
   }, [urls]);
 

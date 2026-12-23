@@ -1002,7 +1002,8 @@ commit, the checks that prove it, and the known limits.
 - **What the mark does**: `search_past_conversations` gives nothing of a
   marked conversation: no title, no text, and no part in the number of further
   matches. It counts at once, also in sessions that are open. "What the agent
-  remembers" does not count the conversation. The user's own list search still
+  remembers" does not count the conversation, and an open Settings window
+  counts again when it gets the focus. The user's own list search still
   finds it.
 - **The notes of the agents**: Claude Code, Codex and Grok can take notes by
   themselves in one session and read them in the next ones. While at least one
@@ -1013,7 +1014,8 @@ commit, the checks that prove it, and the known limits.
   count and show. To take a mark away, turn the switch on again.
 - **How to try it**: turn "Search past conversations" on. Mark a conversation
   that has a rare word, and ask about that word in a new conversation.
-- **Commits**: `feat(agent): keep a conversation out of past conversations`.
+- **Commits**: `feat(agent): keep a conversation out of past conversations`,
+  `fix(settings): count past conversations again on focus`.
 - **Checks**: `src/agent/main/pastConversations.main.spec.ts` (the search, the
   number of further matches, an open session), `src/agent/main/store.main.spec.ts`
   (a database from before the mark, a reopen, the user's own search),

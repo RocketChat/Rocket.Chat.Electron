@@ -513,6 +513,30 @@ describe('AgentSection memories', () => {
       }
     );
 
+    it('counts again when the user comes back to the settings window', async () => {
+      let keptOut: true | undefined;
+      (invoke as jest.Mock).mockImplementation(async (channel: string) =>
+        channel === 'agent/list-conversations'
+          ? [{ id: '1' }, { id: '2', keptOut }]
+          : []
+      );
+      renderWithStore(<AgentSection />, withPastConversations(true));
+      await settle();
+      expect(item()?.textContent).toContain(
+        'settings.options.agentMemories.conversationCount:4'
+      );
+
+      keptOut = true;
+      act(() => {
+        window.dispatchEvent(new Event('focus'));
+      });
+      await settle();
+
+      expect(item()?.textContent).toContain(
+        'settings.options.agentMemories.conversationCount:2'
+      );
+    });
+
     it('has Keep out of past conversations on until the user turns it off', async () => {
       const { store } = renderWithStore(<AgentSection />);
       await settle();

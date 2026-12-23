@@ -17,6 +17,7 @@ import {
   getServerUrlByWebContentsId,
   getWebContentsByServerUrl,
 } from '../../ui/main/serverView';
+import { suspendImageAnimationViewers } from '../../ui/main/serverView/imageAnimation';
 import {
   clearWebviewStorageDeletingLoginData,
   handleClearCacheDialog,
@@ -36,6 +37,10 @@ jest.mock('../../store', () => ({ listen: jest.fn() }));
 jest.mock('../../ui/main/serverView', () => ({
   getServerUrlByWebContentsId: jest.fn(),
   getWebContentsByServerUrl: jest.fn(),
+}));
+
+jest.mock('../../ui/main/serverView/imageAnimation', () => ({
+  suspendImageAnimationViewers: jest.fn(() => () => undefined),
 }));
 
 const workspace = 'https://chat.example.com/';
@@ -525,6 +530,12 @@ describe('servers/cache handleClearCacheDialog', () => {
     expect(setItem).toHaveBeenCalledTimes(1);
     expect(guest.session.clearStorageData).toHaveBeenCalledWith();
     expect(guest.reloadIgnoringCache).toHaveBeenCalledTimes(1);
+    expect(suspendImageAnimationViewers).toHaveBeenCalledWith(guest.session);
+    expect(
+      (suspendImageAnimationViewers as jest.Mock).mock.invocationCallOrder[0]
+    ).toBeLessThan(
+      (guest.session.clearCache as jest.Mock).mock.invocationCallOrder[0]
+    );
   });
 
   it('does not infer the workspace from another page on the same origin', async () => {

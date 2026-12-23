@@ -1,4 +1,4 @@
-import { spawnSync } from 'child_process';
+import { readFileSync, readdirSync } from 'fs';
 import path from 'path';
 
 const root = path.resolve(__dirname, '..');
@@ -15,26 +15,16 @@ const OWNERS = [
 ];
 
 it('reads Developer Mode through the selector that honors the lock of an administrator', () => {
-  // git grep exits with 1 when nothing matches, and that is the good result.
-  const { status, stdout } = spawnSync(
-    'git',
-    [
-      'grep',
-      '-lE',
-      '(state\\.|=> )isDeveloperModeEnabled([^A-Za-z]|$)',
-      '--',
-      'src',
-    ],
-    { cwd: root, encoding: 'utf8' }
-  );
-  expect([0, 1]).toContain(status);
-  const files = stdout
-    .split('\n')
+  const files = readdirSync(path.join(root, 'src'), { recursive: true })
+    .map((file) => `src/${String(file).split(path.sep).join('/')}`)
     .filter(
       (file) =>
-        file &&
+        /\.tsx?$/.test(file) &&
         !/\.spec\.tsx?$/.test(file) &&
-        !OWNERS.some((owner) => file.startsWith(owner))
+        !OWNERS.some((owner) => file.startsWith(owner)) &&
+        /(?:state\.|=> )isDeveloperModeEnabled\b/.test(
+          readFileSync(path.join(root, file), 'utf8')
+        )
     );
 
   // Use selectIsDeveloperModeEnabled from src/ui/selectors.ts instead.

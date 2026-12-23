@@ -16,6 +16,9 @@ export const ActionRow = ({ entry, conversationId }: ActionRowProps) => {
   const [isBusy, setIsBusy] = useState(false);
   const action = entry.data as AgentActionProposal;
   const actionId = (entry.ref ?? '').replace(/^action:/, '');
+  const title = t(`agent.action.titles.${action.tool}`, {
+    defaultValue: action.title,
+  });
   const isOpen = action.status === 'proposed' || action.status === 'failed';
 
   // The card shows the stored result, also when the app refuses the action.
@@ -40,33 +43,43 @@ export const ActionRow = ({ entry, conversationId }: ActionRowProps) => {
       <Box display='flex' alignItems='center' gap={6} fontScale='p2b'>
         <Icon name='shield' size='x16' />
         <Box minWidth={0} style={{ overflowWrap: 'anywhere' }}>
-          {t(`agent.action.titles.${action.tool}`, {
-            defaultValue: action.title,
-          })}
+          {title}
         </Box>
       </Box>
+      {/* All of what runs shows here, so a long value scrolls instead of being cut. */}
       <Box
-        is='dl'
-        display='grid'
-        marginBlock={0}
-        fontScale='c1'
-        style={{ gridTemplateColumns: 'auto 1fr', columnGap: 12, rowGap: 4 }}
+        role='group'
+        aria-label={title}
+        tabIndex={0}
+        style={{ maxHeight: 240, overflowY: 'auto' }}
       >
-        {[
-          ...(action.room
-            ? [{ label: t('agent.action.room'), value: action.room }]
-            : []),
-          ...action.details,
-        ].map(({ label, value }) => (
-          <Box key={label} display='contents'>
-            <Box is='dt' color='hint'>
-              {label}
+        <Box
+          is='dl'
+          display='grid'
+          marginBlock={0}
+          fontScale='c1'
+          style={{ gridTemplateColumns: 'auto 1fr', columnGap: 12, rowGap: 4 }}
+        >
+          {[
+            ...(action.room
+              ? [{ label: t('agent.action.room'), value: action.room }]
+              : []),
+            ...action.details,
+          ].map(({ label, value }) => (
+            <Box key={label} display='contents'>
+              <Box is='dt' color='hint'>
+                {label}
+              </Box>
+              <Box
+                is='dd'
+                margin={0}
+                style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}
+              >
+                {value}
+              </Box>
             </Box>
-            <Box is='dd' margin={0} style={{ overflowWrap: 'anywhere' }}>
-              {value}
-            </Box>
-          </Box>
-        ))}
+          ))}
+        </Box>
       </Box>
       {action.status === 'failed' && (
         <Box fontScale='c1' color='danger' style={{ overflowWrap: 'anywhere' }}>

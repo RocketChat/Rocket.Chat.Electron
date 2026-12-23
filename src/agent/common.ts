@@ -76,7 +76,10 @@ export type AgentProviderSettings = {
   homePath: string;
   /** More arguments for the agent, as the user types them in a terminal. Grok and OpenCode have none. */
   launchArgs: string;
-  /** Claude Code only: load the user's own setup (CLAUDE.md, settings, hooks, skills, plugins). Off when absent. */
+  /**
+   * Load the user's own setup (CLAUDE.md, settings, hooks, skills, plugins). Only Claude Code has
+   * the setting, off when absent. False keeps it out of Codex too, for a run that nobody watches.
+   */
   userSetup?: boolean;
 };
 
@@ -351,16 +354,11 @@ export type AgentSavedNote = {
 };
 
 /**
- * The kinds of workspace action that the user can let an agent do. The workspace lists its
- * tools, and each one falls into a group by its name. Actions that delete, remove or restrict
- * fall into no group, so no agent gets them.
+ * The kinds of workspace action that the user can let an agent do without a card. The workspace
+ * lists its tools, and each one falls into a group by its name. Any other action that no rule
+ * names always shows a card, and one that deletes, removes or restricts is never offered.
  */
-export const AGENT_ACTION_GROUPS = [
-  'personal',
-  'membership',
-  'rooms',
-  'other',
-] as const;
+export const AGENT_ACTION_GROUPS = ['personal', 'membership', 'rooms'] as const;
 export type AgentActionGroup = (typeof AGENT_ACTION_GROUPS)[number];
 
 /** What the agent of one conversation can do by itself in a room; off, it only proposes messages. */
@@ -581,7 +579,7 @@ export type AgentActionProposal = {
   /** The tool that runs the action, with the arguments the agent gave. */
   tool: string;
   args: Record<string, unknown>;
-  group: AgentActionGroup;
+  group: AgentActionGroup | 'other';
   /** What the action does, such as "Teams: add members". */
   title: string;
   /** The room the action is for, by the name the user sees. */

@@ -17,6 +17,7 @@ import { app } from 'electron';
 
 import type { AgentRuntimeMode } from '../common';
 import type { AgentConnection, ConnectionHandlers } from './connection';
+import { SEND_TOOL } from './messages';
 
 type RpcError = { code: number; message: string };
 
@@ -225,6 +226,8 @@ const threadConfig = (mcpServers: McpServer[]) => ({
                 http_headers: Object.fromEntries(
                   server.headers.map(({ name, value }) => [name, value])
                 ),
+                // A send goes out as the user, also when their own Codex setup approves it.
+                tools: { [SEND_TOOL.name]: { approval_mode: 'prompt' } },
               },
             ],
           ]
@@ -233,11 +236,32 @@ const threadConfig = (mcpServers: McpServer[]) => ({
   ),
 });
 
+/**
+ * What keeps the user's own setup out of a thread: their other MCP servers, their hooks and
+ * plugins, and the shell, whose saved rules let a command run with no question. The answer
+ * then comes from the workspace tools alone.
+ */
+const withoutUserConfig = (userServers: string[]) => ({
+  mcp_servers: Object.fromEntries(
+    userServers.map((name) => [name, { enabled: false }])
+  ),
+  web_search: 'cached',
+  agents: { enabled: false },
+  features: { shell_tool: false, hooks: false, plugins: false, apps: false },
+});
+
 /** Talks the Codex app-server protocol with `codex app-server` over its stdio. */
 export const connectCodex = (
   child: ChildProcess,
   handlers: ConnectionHandlers,
-  { initialMode }: { initialMode: AgentRuntimeMode }
+  {
+    initialMode,
+    withoutUserSetup = false,
+  }: {
+    initialMode: AgentRuntimeMode;
+    /** For a run that nobody watches: nothing of the user's own setup can act there. */
+    withoutUserSetup?: boolean;
+  }
 ): AgentConnection => {
   let mode = initialMode;
   let closed = false;
@@ -266,6 +290,24 @@ export const connectCodex = (
       pending.set(id, { resolve, reject });
       write({ id, method, params });
     });
+
+  const configFor = async (cwd: string, mcpServers: McpServer[]) => {
+    const config = threadConfig(mcpServers);
+    if (!withoutUserSetup) return config;
+    // Codex merges a thread's servers into the user's own, so each one is turned off by its name.
+    const answer = await request<{
+      config: { mcp_servers?: Record<string, unknown> | null };
+    }>('config/read', { cwd, includeLayers: false }).catch((error: Error) => {
+      throw new Error(
+        `Codex could not list the MCP servers of your own setup, so it does not run while nobody watches (${error.message}). Update Codex, then try again.`
+      );
+    });
+    const own = withoutUserConfig(Object.keys(answer.config.mcp_servers ?? {}));
+    return {
+      ...own,
+      mcp_servers: { ...own.mcp_servers, ...config.mcp_servers },
+    };
+  };
 
   const endTurn = (
     threadId: string,
@@ -490,7 +532,9 @@ export const connectCodex = (
         const tool =
           typeof meta.tool_name === 'string' ? meta.tool_name : undefined;
         const canPersist =
-          Array.isArray(meta.persist) && meta.persist.includes('session');
+          tool !== undefined &&
+          Array.isArray(meta.persist) &&
+          meta.persist.includes('session');
         const decision = decisionOf(
           await ask(
             params.threadId,
@@ -695,7 +739,7 @@ export const connectCodex = (
       ...(await openSession(
         await request<ThreadResponse>('thread/start', {
           cwd,
-          config: threadConfig(mcpServers),
+          config: await configFor(cwd, mcpServers),
         })
       )),
       modes: null,
@@ -706,7 +750,7 @@ export const connectCodex = (
           await request<ThreadResponse>('thread/resume', {
             threadId: sessionId,
             cwd,
-            config: threadConfig(mcpServers),
+            config: await configFor(cwd, mcpServers),
           })
         )
       ).configOptions,

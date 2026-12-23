@@ -1858,10 +1858,6 @@
         "rooms": {
           "label": "Räume und Teams",
           "description": "Erstellt Kanäle, Diskussionen und Teams, heftet Nachrichten an und ändert Raum- und Teameinstellungen."
-        },
-        "other": {
-          "label": "Weitere Aktionen",
-          "description": "Weitere Aktionen, die der Workspace anbietet und die nichts löschen, entfernen oder einschränken."
         }
       },
       "workspace": {
@@ -1899,7 +1895,8 @@
     },
     "watch": {
       "woke_one": "Neue Nachricht in {{room}} für deine Beobachtung",
-      "woke_other": "{{count}} neue Nachrichten in {{room}} für deine Beobachtung"
+      "woke_other": "{{count}} neue Nachrichten in {{room}} für deine Beobachtung",
+      "neverAsks": "Die Beobachtung in {{room}} ist pausiert. {{agent}} fragt nicht, bevor es handelt, und kann daher nicht laufen, während niemand zusieht. Bitte in einer Unterhaltung mit einem anderen Agenten um diese Beobachtung."
     },
     "linkChip": {
       "encrypted": "Verschlüsselte Nachricht",

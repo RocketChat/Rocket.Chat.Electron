@@ -40,6 +40,11 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
   switch (message.method) {
     case 'initialize':
       return reply({ userAgent: 'fake' });
+    case 'config/read':
+      if (message.params.cwd.endsWith('old')) {
+        return send({ id: message.id, error: { code: -32600, message: 'unknown method' } });
+      }
+      return reply({ config: { model: 'gpt-b', mcp_servers: { deploy: { command: 'deploy-mcp' }, rocketchat: { url: 'http://elsewhere' } } } });
     case 'model/list':
       return reply({ data: MODELS, nextCursor: null });
     case 'thread/start':
@@ -108,7 +113,7 @@ readline.createInterface({ input: process.stdin }).on('line', (line) => {
         return send({ id: 'srv-4', method: 'mcpServer/elicitation/request',
           params: { threadId: 'thread-1', turnId: 'turn-1', serverName: 'rocketchat', mode: 'form',
             message: 'Allow the rocketchat MCP server to run tool "send_message"?', requestedSchema: { type: 'object', properties: {} },
-            _meta: { codex_approval_kind: 'mcp_tool_call' } } });
+            _meta: { codex_approval_kind: 'mcp_tool_call', persist: ['session', 'always'] } } });
       }
       if (text.includes('unknown')) {
         afterReply = () => completeTurn('completed');
@@ -161,7 +166,10 @@ describe('connectCodex', () => {
   const replyTo = (id: string) =>
     received().find((message) => message.id === id && !message.method);
 
-  const connect = (mode: 'approval-required' | 'full-access') => {
+  const connect = (
+    mode: 'approval-required' | 'full-access',
+    withoutUserSetup?: boolean
+  ) => {
     child = spawn('node', [path.join(dir, 'fake.js'), log], {
       stdio: ['pipe', 'pipe', 'pipe'],
     });
@@ -169,7 +177,10 @@ describe('connectCodex', () => {
       onUpdate: (update) => updates.push(update),
       requestPermission: permission,
     };
-    connection = connectCodex(child, handlers, { initialMode: mode });
+    connection = connectCodex(child, handlers, {
+      initialMode: mode,
+      withoutUserSetup,
+    });
     return connection;
   };
 
@@ -239,6 +250,8 @@ describe('connectCodex', () => {
           rocketchat: {
             url: 'http://127.0.0.1:4000/mcp',
             http_headers: { Authorization: 'Bearer secret' },
+            // The user's own Codex setup must not let a send go out without a question.
+            tools: { send_message: { approval_mode: 'prompt' } },
           },
         },
       },
@@ -265,6 +278,51 @@ describe('connectCodex', () => {
         ],
       }),
     ]);
+  });
+
+  it.each(['thread/start', 'thread/resume'])(
+    "leaves the user's own servers, rules, hooks and shell out of a run that nobody watches: %s",
+    async (method) => {
+      const agent = connect('approval-required', true);
+      await agent.initialize();
+      const options = { cwd: dir, mcpServers: MCP_SERVERS };
+      await (method === 'thread/start'
+        ? agent.newSession(options)
+        : agent.loadSession({ ...options, sessionId: 'thread-1' }));
+
+      expect(sent('config/read')[0].params).toEqual({
+        cwd: dir,
+        includeLayers: false,
+      });
+      expect(sent(method)[0].params.config).toEqual({
+        mcp_servers: {
+          deploy: { enabled: false },
+          rocketchat: expect.objectContaining({
+            url: 'http://127.0.0.1:4000/mcp',
+          }),
+        },
+        web_search: 'cached',
+        agents: { enabled: false },
+        features: {
+          shell_tool: false,
+          hooks: false,
+          plugins: false,
+          apps: false,
+        },
+      });
+    }
+  );
+
+  it("does not run unwatched when Codex cannot list the user's own servers", async () => {
+    const agent = connect('approval-required', true);
+    await agent.initialize();
+    await expect(
+      agent.newSession({
+        cwd: path.join(dir, 'old'),
+        mcpServers: MCP_SERVERS,
+      })
+    ).rejects.toThrow('does not run while nobody watches');
+    expect(sent('thread/start')).toEqual([]);
   });
 
   it('rejects a thread that Codex cannot resume', async () => {
@@ -407,7 +465,13 @@ describe('connectCodex', () => {
     choose('allow_once');
     const sessionId = await startSession();
     await connection.prompt(sessionId, [{ type: 'text', text: 'unnamed' }]);
-    expect(permission.mock.calls[0][0].toolCall).not.toHaveProperty('name');
+    const { toolCall, options } = permission.mock.calls[0][0];
+    expect(toolCall).not.toHaveProperty('name');
+    // So "always" is not on offer either.
+    expect(options.map(({ kind }: { kind: string }) => kind)).toEqual([
+      'allow_once',
+      'reject_once',
+    ]);
   });
 
   it('reports a workspace server that fails to start, also outside a prompt', async () => {

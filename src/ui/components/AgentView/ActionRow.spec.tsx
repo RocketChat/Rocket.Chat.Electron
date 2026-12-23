@@ -52,6 +52,25 @@ describe('ActionRow', () => {
     expect(invoke).toHaveBeenCalledWith('agent/approve-action', 'C1', 'A1');
   });
 
+  it('keeps the lines of a long value, and scrolls it with the keyboard too', () => {
+    const value = `First\n${'word '.repeat(200)}END`;
+    render(
+      <ActionRow
+        entry={entryOf({ details: [{ label: 'text', value }] })}
+        conversationId='C1'
+      />
+    );
+
+    const shown = screen.getByText(/END$/);
+    expect(shown.textContent).toBe(value);
+    expect(shown).toHaveStyle({ whiteSpace: 'pre-wrap' });
+    const list = screen.getByRole('group', {
+      name: 'agent.action.titles.invite_to_room',
+    });
+    expect(list).toHaveStyle({ overflowY: 'auto' });
+    expect(list).toHaveAttribute('tabindex', '0');
+  });
+
   it('denies the action', async () => {
     const user = userEvent.setup();
     render(<ActionRow entry={entryOf()} conversationId='C1' />);

@@ -12,6 +12,8 @@ import type { McpServer } from '@agentclientprotocol/sdk/unstable';
 import i18next from 'i18next';
 
 import type {
+  AgentActionProposal,
+  AgentConversation,
   AgentProvider,
   AgentRuntimeMode,
   AgentSavedNote,
@@ -185,6 +187,7 @@ const ask = (sessionId, name, title) => new Promise((resolve) => {
       : { roomId: 'R', text: 'Hello from ' + name } },
     options: [
       { optionId: 'allow', kind: 'allow_once', name: 'Allow' },
+      { optionId: 'always', kind: 'allow_always', name: 'Always allow' },
       { optionId: 'deny', kind: 'reject_once', name: 'Deny' },
     ],
   } });
@@ -275,6 +278,14 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
           update(message.params.sessionId, { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: body } });
           reply({ stopReason: 'end_turn' });
         });
+      }
+      // Like an agent that calls a tool of the gate: the call follows as JSON.
+      if (text.includes('gate-run ')) {
+        return fetch(gateServer.url, {
+          method: 'POST',
+          headers: { authorization: gateServer.headers[0].value, 'content-type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: JSON.parse(text.split('gate-run ')[1]) }),
+        }).then((response) => response.text()).then(() => reply({ stopReason: 'end_turn' }));
       }
       if (text.includes('gate-note')) {
         return fetch(gateServer.url, {
@@ -790,6 +801,86 @@ describe('createAgentManager', () => {
     expect(statusesOf(id)).toEqual(['starting', 'error']);
   });
 
+  it('refuses a run that nobody watches for an agent that never asks before a tool', async () => {
+    const onCommand = jest.fn();
+    const { store, manager } = setup(undefined, { onCommand });
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Watch',
+      agent: 'grok',
+    });
+    const onShown = jest.fn();
+
+    await expect(
+      manager.prompt(id, { text: 'one' }, { unattended: true, onShown })
+    ).rejects.toThrow('does not ask before it acts');
+
+    expect(onCommand).not.toHaveBeenCalled();
+    expect(onShown).not.toHaveBeenCalled();
+    expect(manager.isAnswering(id)).toBe(false);
+    expect(store.getSetting('openTurns')).toBeNull();
+  });
+
+  it.each([
+    ['claude', true],
+    ['grok', false],
+  ] as const)(
+    'offers a watch only to an agent that asks before a tool: %s',
+    async (agent, isOffered) => {
+      const { store, manager } = setup(DEFAULT_AGENT_SETTINGS, {
+        addWatch: jest.fn(),
+      });
+      const { id } = store.createConversation({
+        workspaceUrl: WORKSPACE,
+        title: 'Watch',
+        agent,
+      });
+      const fetchSpy = jest
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation(
+          async () =>
+            new Response(
+              JSON.stringify({ jsonrpc: '2.0', id: 1, result: { tools: [] } }),
+              { headers: { 'content-type': 'application/json' } }
+            )
+        );
+      try {
+        await manager.prompt(id, { text: 'gate-tools' });
+        const answer = store
+          .listEntries(id)
+          .find(({ kind }) => kind === 'agent')?.text;
+        expect(answer).toContain('propose_message');
+        expect(answer?.includes('watch_room')).toBe(isOffered);
+      } finally {
+        await manager.closeAll();
+        fetchSpy.mockRestore();
+      }
+    }
+  );
+
+  it('tells in the conversation why its watch stopped', () => {
+    const { store, manager } = setup();
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Watch',
+      agent: 'grok',
+    });
+    const translate = jest
+      .spyOn(i18next, 't')
+      .mockImplementation(
+        ((key: string, options: object) =>
+          `${key} ${JSON.stringify(options)}`) as never
+      );
+    manager.tellWatchStopped(id, 'general');
+    translate.mockRestore();
+
+    const [row] = store.listEntries(id);
+    expect(row).toMatchObject({ kind: 'error', data: { errorKind: 'notice' } });
+    expect(row.text).toContain('agent.watch.neverAsks');
+    expect(row.text).toContain('"room":"general"');
+    expect(row.text).toContain('"agent":"Grok"');
+  });
+
   it.each(['setSetting', 'putEntry'] as const)(
     'refuses a prompt that the store cannot keep (%s), and takes the next one',
     async (write) => {
@@ -1168,6 +1259,8 @@ describe('createAgentManager', () => {
     ]);
   });
 
+  const NO_TOOLS = { draft: false, send: false, actions: [] };
+
   it.each([
     ["the user's own answer", 'claude', {}, false],
     ['a run that nobody watches', 'claude', { unattended: true }, true],
@@ -1178,14 +1271,50 @@ describe('createAgentManager', () => {
       true,
     ],
     ['an agent that never asks before a tool', 'grok', {}, true],
-  ] as const)(
+    ['full access', 'claude', {}, true, { runtimeMode: 'full-access' }],
+    [
+      'edits without asking',
+      'claude',
+      {},
+      true,
+      { runtimeMode: 'auto-accept-edits' },
+    ],
+    [
+      'a send tool',
+      'claude',
+      {},
+      true,
+      { messageTools: { ...NO_TOOLS, send: true } },
+    ],
+    [
+      'a draft tool',
+      'claude',
+      {},
+      true,
+      { messageTools: { ...NO_TOOLS, draft: true } },
+    ],
+    [
+      'actions that run without a card',
+      'claude',
+      {},
+      true,
+      { messageTools: { ...NO_TOOLS, actions: ['personal'] } },
+    ],
+  ] as [
+    string,
+    AgentProvider,
+    { unattended?: boolean; resumed?: boolean },
+    boolean,
+    Partial<AgentConversation>?,
+  ][])(
     'tells whether a cut turn needs a click: %s',
-    async (_, agent, options, needsClick) => {
+    async (...[, agent, options, needsClick, access = {}]) => {
       const { store, manager } = setup(DEFAULT_AGENT_SETTINGS);
       const { id } = store.createConversation({
         workspaceUrl: WORKSPACE,
         title: 'Cut',
         agent,
+        ...access,
       });
       const cuts = () =>
         showInterruptedTurns(store, () => DEFAULT_AGENT_SETTINGS);
@@ -1931,6 +2060,17 @@ describe('createAgentManager', () => {
         },
         { text: 'Hello from code', room: 'R' },
       ]);
+      // One answer lets one message go out, so no question about a send offers "always".
+      expect(
+        store
+          .listEntries(conversation.id)
+          .filter(({ kind }) => kind === 'permission')
+          .map(({ data }) =>
+            (data as { options: { kind: string }[] }).options.some(
+              ({ kind }) => kind === 'allow_always'
+            )
+          )
+      ).toEqual([true, false, false, false]);
     } finally {
       await manager.closeAll();
     }
@@ -2472,9 +2612,11 @@ describe('createAgentManager', () => {
       {
         settings,
         addWatch,
+        agent = 'claude',
       }: {
         settings?: AgentSettings;
         addWatch?: (watch: AgentWatch) => void;
+        agent?: AgentProvider;
       } = {}
     ) => {
       const { store, manager } = setup(settings, { addWatch });
@@ -2484,7 +2626,7 @@ describe('createAgentManager', () => {
         workspaceUrl: WORKSPACE,
         userId: 'U',
         title: 'Actions',
-        agent: 'grok',
+        agent,
         // A card exists because the group was off; approving it is the user's consent.
         messageTools: { draft: false, send: false, actions: [] },
       });
@@ -2725,27 +2867,77 @@ describe('createAgentManager', () => {
     });
 
     it.each([
-      ['the user denies it', undefined, 'R1', 'denied'],
+      ['the user denies it', undefined, 'R1', 'denied', 'claude'],
       [
         'watches are off',
         { ...DEFAULT_AGENT_SETTINGS, watches: false },
         'R1',
         'failed',
+        'claude',
       ],
-      ['the user is not in the room', undefined, 'GONE', 'failed'],
-    ])('adds no watch when %s', async (_, settings, roomId, status) => {
-      const addWatch = jest.fn();
-      const { manager, conversationId, shown } = ask(
-        action('watch_room', { roomId, keyword: 'release' }),
-        { settings, addWatch }
+      ['the user is not in the room', undefined, 'GONE', 'failed', 'claude'],
+      ['the agent never asks before a tool', undefined, 'R1', 'failed', 'grok'],
+    ] as const)(
+      'adds no watch when %s',
+      async (_, settings, roomId, status, agent) => {
+        const addWatch = jest.fn();
+        const { manager, conversationId, shown } = ask(
+          action('watch_room', { roomId, keyword: 'release' }),
+          { settings, addWatch, agent }
+        );
+
+        await (status === 'denied'
+          ? manager.denyAction(conversationId, 'A1')
+          : manager.approveAction(conversationId, 'A1'));
+
+        expect(addWatch).not.toHaveBeenCalled();
+        expect(shown()).toMatchObject({ status });
+      }
+    );
+
+    it('shows on the card everything that runs', async () => {
+      const { manager, store, conversationId } = ask(
+        action('invite_to_room', {})
       );
+      const long = `Read this. ${'word '.repeat(200)}END`;
+      const call = {
+        name: 'post_rooms_saveRoomSettings',
+        arguments: {
+          rid: 'R1',
+          roomName: 'renamed-room',
+          roomTopic: '',
+          roomAnnouncement: long,
+          systemMessages: ['uj', 'ul'],
+          names: ['a, b', 'c'],
+          retention: { enabled: true, maxAge: 1 },
+          people: [{ username: 'ivan', owner: true }],
+          readOnly: false,
+        },
+      };
 
-      await (status === 'denied'
-        ? manager.denyAction(conversationId, 'A1')
-        : manager.approveAction(conversationId, 'A1'));
+      await manager.prompt(conversationId, {
+        text: `gate-run ${JSON.stringify(call)}`,
+      });
 
-      expect(addWatch).not.toHaveBeenCalled();
-      expect(shown()).toMatchObject({ status });
+      const { data } = store
+        .listEntries(conversationId)
+        .filter(({ kind }) => kind === 'action')[1];
+      const details = Object.fromEntries(
+        (data as AgentActionProposal).details.map(({ label, value }) => [
+          label,
+          value,
+        ])
+      );
+      expect(details).toEqual({
+        roomName: 'renamed-room',
+        roomTopic: '""',
+        roomAnnouncement: long,
+        systemMessages: 'uj, ul',
+        names: JSON.stringify(['a, b', 'c'], null, 2),
+        retention: JSON.stringify({ enabled: true, maxAge: 1 }, null, 2),
+        people: JSON.stringify([{ username: 'ivan', owner: true }], null, 2),
+        readOnly: 'false',
+      });
     });
 
     it('runs nothing when the user denies the action', async () => {

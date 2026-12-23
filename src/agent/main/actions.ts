@@ -8,26 +8,30 @@ import type { WorkspaceCredentials } from './manager';
 const EXCLUDED =
   /delete|remove|ban|mute|block|archiv|leave|close|kick|convert|reset|revoke|logout|purge|clean|erase|transfer|forward|report|updateMember|users_create|users_update|custom_user_status|chat_update|chat_postMessage|chat_sendMessage|saveDraft/i;
 
+// Whole names: the workspace adds only `_by_<arguments>` to the route of a tool.
 const GROUP_RULES: [AgentActionGroup, RegExp][] = [
   [
     'personal',
-    /^post_(?:chat_(?:react|starMessage|unStarMessage|followMessage|unfollowMessage)|subscriptions_(?:read|unread)|rooms_(?:favorite|hide|open)|users_setStatus)(?:_|$)/,
+    /^post_(?:chat_(?:react|starMessage|unStarMessage|followMessage|unfollowMessage)|subscriptions_(?:read|unread)|rooms_(?:favorite|hide|open)|users_setStatus)(?:_by_\w+)?$/,
   ],
   [
     'membership',
-    /^post_(?:rooms_(?:join|invite)|teams_addMembers|dm_(?:create|open))(?:_|$)/,
+    /^post_(?:rooms_(?:join|invite)|teams_addMembers|dm_(?:create|open))(?:_by_\w+)?$/,
   ],
   [
     'rooms',
-    /^post_(?:chat_(?:pinMessage|unPinMessage)|rooms_(?:createDiscussion|saveRoomSettings)|(?:channels|groups)_create|teams_(?:create|update|addRooms|updateRoom)|dm_setTopic)(?:_|$)/,
+    /^post_(?:chat_(?:pinMessage|unPinMessage)|rooms_(?:createDiscussion|saveRoomSettings)|(?:channels|groups)_create|teams_(?:create|update|addRooms|updateRoom)|dm_setTopic)(?:_by_\w+)?$/,
   ],
 ];
 
 /**
  * The group of a workspace tool that changes something; undefined for a read and for an
- * action that no group allows. A tool that the rules do not name is in `other`.
+ * action that is never offered. A tool that the rules do not name is in `other`, which the
+ * user cannot turn on.
  */
-export const actionGroupOf = (name: unknown): AgentActionGroup | undefined => {
+export const actionGroupOf = (
+  name: unknown
+): AgentActionGroup | 'other' | undefined => {
   if (typeof name !== 'string' || !/^(?:post|put)_/.test(name))
     return undefined;
   if (EXCLUDED.test(name)) return undefined;
@@ -78,8 +82,10 @@ export type ProposeAction = (action: {
 /** What a workspace tool does, from its route: `post_teams_addMembers_by_teamId` is "Teams: add members". */
 export const actionTitleOf = (tool: string) => {
   if (tool === INVITE_TOOL.name) return 'Rooms: add people';
-  const [, area = '', verb = ''] =
-    /^(?:post|put)_([A-Za-z]+)_([A-Za-z]+)/.exec(tool) ?? [];
+  const [, area, verb] =
+    /^(?:post|put)_([A-Za-z]+)_([A-Za-z]+)(?:_by_\w+)?$/.exec(tool) ?? [];
+  // Any other name shows whole, so the title never hides a part of what runs.
+  if (!area || !verb) return tool;
   const words = verb.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
   return `${area.charAt(0).toUpperCase()}${area.slice(1)}: ${words}`;
 };

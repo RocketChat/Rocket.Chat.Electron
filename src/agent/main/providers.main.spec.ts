@@ -424,6 +424,20 @@ exit 0
     codexCommand.connect?.(child, handlers);
     expect(connectCodex).toHaveBeenCalledWith(child, handlers, {
       initialMode: 'auto',
+      withoutUserSetup: false,
+    });
+
+    // A run that nobody watches, and a title.
+    (
+      await providerCommand(
+        'codex',
+        settings({ homePath: '/launch-home', userSetup: false }),
+        'auto'
+      )
+    ).connect?.(child, handlers);
+    expect(connectCodex).toHaveBeenLastCalledWith(child, handlers, {
+      initialMode: 'auto',
+      withoutUserSetup: true,
     });
 
     const grokCommand = await providerCommand(

@@ -510,7 +510,10 @@ const probe = async (
           ],
           env,
           connect: (child, handlers) =>
-            connectCodex(child, handlers, { initialMode: requested }),
+            connectCodex(child, handlers, {
+              initialMode: requested,
+              withoutUserSetup: settings.userSetup === false,
+            }),
         };
       }
       if (provider === 'opencode') {

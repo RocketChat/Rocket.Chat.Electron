@@ -1396,7 +1396,9 @@ export const createGate = ({
       const group = groupOf(name);
       if (proposeAction && group) {
         onCall?.({ tool: String(name), allowed: true });
-        if (actions().includes(group)) return upstream(message);
+        if (group !== 'other' && actions().includes(group)) {
+          return upstream(message);
+        }
         try {
           return {
             jsonrpc: '2.0',

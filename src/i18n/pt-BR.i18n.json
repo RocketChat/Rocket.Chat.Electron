@@ -1489,10 +1489,6 @@
         "rooms": {
           "label": "Salas e times",
           "description": "Cria canais, discussões e times, fixa mensagens e altera configurações de salas e times."
-        },
-        "other": {
-          "label": "Outras ações",
-          "description": "Outras ações que o workspace oferece e que não apagam, removem nem restringem nada."
         }
       },
       "workspace": {
@@ -1531,7 +1527,8 @@
     "watch": {
       "woke_one": "Nova mensagem em {{room}} para sua vigia",
       "woke_many": "{{count}} de novas mensagens em {{room}} para sua vigia",
-      "woke_other": "{{count}} novas mensagens em {{room}} para sua vigia"
+      "woke_other": "{{count}} novas mensagens em {{room}} para sua vigia",
+      "neverAsks": "A vigia em {{room}} foi pausada. {{agent}} não pergunta antes de agir, por isso não pode rodar sem ninguém acompanhando. Peça esta vigia em uma conversa com outro agente."
     },
     "linkChip": {
       "encrypted": "Mensagem criptografada",

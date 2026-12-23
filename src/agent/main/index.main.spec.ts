@@ -90,6 +90,7 @@ const mockManager = {
   rename: jest.fn(),
   stopTitle: jest.fn(),
   close: jest.fn(async () => undefined),
+  tellWatchStopped: jest.fn(),
   closeIdle: jest.fn(async () => undefined),
 };
 // The emit callback that the agent gives the manager.
@@ -156,7 +157,12 @@ const mockStore = {
   setDraft: jest.fn(),
   getConversation: jest.fn((id: string) =>
     id === 'c1' || id === 'cut'
-      ? { id, workspaceUrl: 'https://example.org/chat', userId: 'U' }
+      ? {
+          id,
+          workspaceUrl: 'https://example.org/chat',
+          userId: 'U',
+          agent: 'claude',
+        }
       : undefined
   ),
   createConversation: jest.fn((_: unknown) => ({ id: 'new' })),
@@ -1285,6 +1291,7 @@ describe('agent credentials', () => {
           id,
           workspaceUrl: 'https://example.org/chat',
           userId: 'U',
+          agent: 'claude',
           scheduledTaskId: 't1',
         }));
         mockStore.listEntries.mockReturnValue([
@@ -2132,6 +2139,39 @@ describe('agent credentials', () => {
 
       expect(syncs).toHaveLength(reads);
       expect(started()).toEqual([]);
+    });
+
+    it('stops the watch of an agent that never asks before a tool, and tells why', async () => {
+      messages = [message('release')];
+      withSettings({
+        watchList: [watch, { ...watch, id: 'w2', paused: true }],
+      });
+      mockStore.getConversation.mockReturnValueOnce({
+        id: 'c1',
+        workspaceUrl: WORKSPACE_URL,
+        userId: 'U',
+        agent: 'grok',
+      });
+      jest.mocked(dispatch).mockClear();
+      setupAgent();
+
+      await jest.advanceTimersByTimeAsync(60_000);
+
+      expect(syncs).toEqual([]);
+      expect(started()).toEqual([]);
+      expect(dispatch).toHaveBeenCalledWith({
+        type: AGENT_SETTINGS_CHANGED,
+        payload: {
+          watchList: [
+            { ...watch, paused: true },
+            { ...watch, id: 'w2', paused: true },
+          ],
+        },
+      });
+      expect(mockManager.tellWatchStopped).toHaveBeenCalledWith(
+        'c1',
+        'general'
+      );
     });
 
     it.each([
@@ -3094,4 +3134,48 @@ describe('Resume cut answers on start', () => {
       expect(mockManager.prompt).not.toHaveBeenCalled();
     }
   );
+});
+
+describe('with Developer Mode off', () => {
+  // These only end what runs, save what the user typed, or take the access away.
+  const STILL_WORK = [
+    'agent/flush-drafts',
+    'agent/stop-about-user-reading',
+    'agent/revoke-access',
+  ];
+
+  it('refuses every other call of the agent', async () => {
+    jest.mocked(handle).mockClear();
+    setupAgent();
+    const calls = jest.mocked(handle).mock.calls as unknown as [
+      string,
+      (...args: unknown[]) => Promise<unknown>,
+    ][];
+    expect(calls.length).toBeGreaterThan(60);
+    mockIsEnabled.mockReturnValue(false);
+    try {
+      const answers = await Promise.all(
+        calls.map(async ([channel, handler]) => [
+          channel,
+          await Promise.resolve()
+            .then(() => handler({ isDestroyed: () => false }, 'c1', 'x', 'y'))
+            .then(
+              (answer) =>
+                (answer as { ok?: boolean; error?: string })?.ok === false
+                  ? (answer as { error: string }).error
+                  : 'answered',
+              (error: Error) => error.message
+            ),
+        ])
+      );
+      expect(
+        answers
+          .filter(([, answer]) => answer !== 'The agent needs Developer Mode.')
+          .map(([channel]) => channel)
+          .sort()
+      ).toEqual([...STILL_WORK].sort());
+    } finally {
+      mockIsEnabled.mockReturnValue(true);
+    }
+  });
 });

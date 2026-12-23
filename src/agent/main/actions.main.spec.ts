@@ -1,4 +1,5 @@
 import type { AgentActionGroup } from '../common';
+import { AGENT_ACTION_GROUPS } from '../common';
 import {
   actionGroupOf,
   actionTitleOf,
@@ -36,6 +37,22 @@ describe('actionGroupOf', () => {
     ['post_livechat_something_new', 'other'],
   ])('puts %s in %s', (name, group) => {
     expect(actionGroupOf(name)).toBe(group);
+  });
+
+  // A write that the rules do not name by its whole name always asks.
+  it.each([
+    'post_integrations_create',
+    'post_roles_addUserToRole',
+    'post_settings_byId',
+    'post_permissions_update',
+    'post_users_generatePersonalAccessToken',
+    'post_chat_react_all',
+    'post_teams_update_roles',
+    'post_rooms_invite_everyone_by_roomId',
+    'put_chat_react',
+  ])('puts %s in no group that can run by itself', (name) => {
+    expect(actionGroupOf(name)).toBe('other');
+    expect(AGENT_ACTION_GROUPS).not.toContain('other');
   });
 
   it.each([
@@ -155,7 +172,6 @@ describe('createGate with actions', () => {
       'personal',
       'membership',
       'rooms',
-      'other',
     ]);
 
     expect(await listed(gate)).not.toContain('post_rooms_banUser');
@@ -164,6 +180,19 @@ describe('createGate with actions', () => {
     ).toBeDefined();
     expect(calls).toEqual([]);
     expect(proposed).toEqual([]);
+  });
+
+  it('shows a card for an unnamed write, also when a stored value turns the rest on', async () => {
+    const { gate, calls, proposed } = setup([
+      'personal',
+      'membership',
+      'rooms',
+      'other' as AgentActionGroup,
+    ]);
+
+    await gate.handle(callOf('post_integrations_create'));
+    expect(calls).toEqual([]);
+    expect(proposed).toEqual(['post_integrations_create']);
   });
 
   it('puts an action of a group that is off on a card instead of running it', async () => {
@@ -203,6 +232,8 @@ describe('actionTitleOf', () => {
     ['post_teams_addMembers_by_teamId_members', 'Teams: add members'],
     ['post_chat_react_by_emoji_messageId', 'Chat: react'],
     ['invite_to_room', 'Rooms: add people'],
+    ['post_teams_update_all_roles', 'post_teams_update_all_roles'],
+    ['post_v2_import', 'post_v2_import'],
   ])('names %s "%s"', (tool, title) => {
     expect(actionTitleOf(tool)).toBe(title);
   });

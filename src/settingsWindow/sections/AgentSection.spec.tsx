@@ -122,7 +122,7 @@ describe('AgentSection layout', () => {
         .getAllByRole<HTMLInputElement>('checkbox')
         .map((box) => box.labels?.[0]?.textContent)
     ).toEqual(
-      ['personal', 'membership', 'rooms', 'other'].map(
+      ['personal', 'membership', 'rooms'].map(
         (group) => `agent.runtimeMode.actions.${group}.label`
       )
     );

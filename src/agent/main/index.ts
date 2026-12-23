@@ -833,7 +833,8 @@ const showUnreadable = (watchId: string, unreadable: boolean) =>
  * Wakes the conversation of each watch that has new matching messages, one turn per watch and
  * check. A watch whose conversation is still answering tries the same messages at the next check,
  * and so does a wake that the conversation never showed. After a few of those, the user hears of
- * it and the watch waits for the next start of the app.
+ * it and the watch waits for the next start of the app. A watch of an agent that never asks before
+ * it acts is paused, and its conversation says why.
  */
 const checkWatches = async () => {
   const { watches, watchList = [], askAboutThread = true } = agentSettings();
@@ -849,6 +850,19 @@ const checkWatches = async () => {
       try {
         const conversation = getStore().getConversation(watch.conversationId);
         if (!conversation || getManager().isAnswering(conversation.id)) {
+          continue;
+        }
+        if (!ASKS_BEFORE_TOOLS.includes(conversation.agent)) {
+          dispatch({
+            type: AGENT_SETTINGS_CHANGED,
+            payload: {
+              watchList: (agentSettings().watchList ?? []).map((other) =>
+                other.id === watch.id ? { ...other, paused: true } : other
+              ),
+            },
+          });
+          getManager().tellWatchStopped(conversation.id, watch.roomName);
+          notifyTurn(conversation.id, watch.workspaceUrl, 'failed');
           continue;
         }
         // eslint-disable-next-line no-await-in-loop -- one room at a time
@@ -1223,6 +1237,7 @@ export const setupAgent = () => {
   });
 
   handle('agent/attach-view', async (webContents) => {
+    requireEnabled();
     views.add(webContents);
     webContents.once('destroyed', () => {
       views.delete(webContents);
@@ -1323,6 +1338,7 @@ export const setupAgent = () => {
   });
 
   handle('agent/choose-folder', async (webContents) => {
+    requireEnabled();
     const window = BrowserWindow.fromWebContents(webContents);
     const options = { properties: ['openDirectory' as const] };
     const { canceled, filePaths } = window
@@ -1661,6 +1677,7 @@ export const setupAgent = () => {
 
   // The user keeps the cut answer as it is: its notice and list mark go away.
   handle('agent/dismiss-cut', async (_, conversationId) => {
+    requireEnabled();
     await requireOwnConversation(conversationId);
     if (activity[conversationId]?.state === 'cut') {
       publishActivity(withoutConversation(activity, conversationId));
@@ -1668,6 +1685,8 @@ export const setupAgent = () => {
   });
 
   handle('agent/view-conversation', async (webContents, conversationId) => {
+    // Without one, the view tells that it closed, also when Developer Mode turns off.
+    if (conversationId) requireEnabled();
     viewedConversations.set(webContents, conversationId);
     draftKeeper.flush();
     if (conversationId && activity[conversationId]?.state === 'unread') {
@@ -2334,12 +2353,13 @@ export const setupAgent = () => {
 
   // A developer's own agent command skips the check, because it may not use Claude Code.
   // The guide helps to set up Claude Code; the picker tells what each other agent needs.
-  handle('agent/check-setup', async () =>
-    process.env.ROCKETCHAT_DESKTOP_AGENT_COMMAND ||
-    !agentSettings().providers.claude.enabled
+  handle('agent/check-setup', async () => {
+    requireEnabled();
+    return process.env.ROCKETCHAT_DESKTOP_AGENT_COMMAND ||
+      !agentSettings().providers.claude.enabled
       ? null
-      : checkClaudeCode()
-  );
+      : checkClaudeCode();
+  });
 
   handle('agent/install-claude-code', async () => {
     requireEnabled();
@@ -2351,9 +2371,10 @@ export const setupAgent = () => {
     await openClaudeLogin();
   });
 
-  handle('agent/has-credentials', async (_, workspaceUrl) =>
-    Boolean(savedCredentials(workspaceUrl))
-  );
+  handle('agent/has-credentials', async (_, workspaceUrl) => {
+    requireEnabled();
+    return Boolean(savedCredentials(workspaceUrl));
+  });
 
   handle('agent/account-mismatch', async (_, workspaceUrl) => {
     requireEnabled();

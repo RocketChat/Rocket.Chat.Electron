@@ -36,6 +36,7 @@ import type {
 } from '../common';
 import {
   AGENT_RUNTIME_MODES,
+  AGENT_PROVIDER_NAMES,
   ASKS_BEFORE_TOOLS,
   DEFAULT_AGENT_SETTINGS,
   MAX_ABOUT_USER_LENGTH,
@@ -401,7 +402,12 @@ export const showInterruptedTurns = (
       ...(prompt ? { prompt: previewOf(prompt) } : {}),
       needsClick:
         needClick.includes(conversationId) ||
-        !ASKS_BEFORE_TOOLS.includes(conversation.agent),
+        !ASKS_BEFORE_TOOLS.includes(conversation.agent) ||
+        // With more access than Supervised, the answer could act before the user is back.
+        conversation.runtimeMode !== 'approval-required' ||
+        conversation.messageTools.draft ||
+        conversation.messageTools.send ||
+        conversation.messageTools.actions.length > 0,
     });
     store.putEntry({
       conversationId,
@@ -412,6 +418,9 @@ export const showInterruptedTurns = (
   }
   return cuts;
 };
+
+const NEVER_ASKS =
+  'This agent does not ask before it acts, so it does not run while nobody watches.';
 
 type Running = {
   provider: AgentProvider;
@@ -845,13 +854,19 @@ export const createAgentManager = ({
 
   // An action names its room by one of these; the card shows the room's name instead.
   const ROOM_KEYS = ['roomId', 'rid', 'roomName'];
-  const MAX_DETAIL = 300;
+  /** The whole value, as Approve sends it: an empty text clears what the workspace has. */
   const detailOf = (value: unknown) => {
-    const plain = typeof value !== 'object' || value === null;
-    const text = Array.isArray(value)
-      ? value.map(String).join(', ')
-      : String(plain ? value : JSON.stringify(value));
-    return text.length > MAX_DETAIL ? `${text.slice(0, MAX_DETAIL)}…` : text;
+    if (value === '') return '""';
+    if (typeof value !== 'object' || value === null) return String(value);
+    const isPlainList =
+      Array.isArray(value) &&
+      value.length > 0 &&
+      value.every((item) =>
+        typeof item === 'string'
+          ? item !== '' && !item.includes(',')
+          : typeof item === 'number'
+      );
+    return isPlainList ? value.join(', ') : JSON.stringify(value, null, 2);
   };
 
   /** Puts the action on a card; nothing reaches the workspace until the user approves it. */
@@ -887,8 +902,9 @@ export const createAgentManager = ({
         ...(room && { room }),
         details: Object.entries(args)
           .filter(
+            // A second room that differs from the one on the card also runs, so it shows.
             ([key, value]) =>
-              !ROOM_KEYS.includes(key) && value !== undefined && value !== ''
+              !ROOM_KEYS.includes(key) || (value !== roomId && value !== room)
           )
           .map(([label, value]) => ({ label, value: detailOf(value) })),
         reported: false,
@@ -912,6 +928,12 @@ export const createAgentManager = ({
 
   const isWatching = () => !!addWatch && getSettings().watches !== false;
 
+  // A watch wakes the agent with nobody there to answer it.
+  const canRunUnattended = (conversationId: string) => {
+    const agent = store.getConversation(conversationId)?.agent;
+    return !!agent && ASKS_BEFORE_TOOLS.includes(agent);
+  };
+
   /** Keeps the watch of an approved card; its new matches wake this conversation. */
   const startWatch = async (
     conversationId: string,
@@ -921,6 +943,9 @@ export const createAgentManager = ({
     const watch = watchOf(args);
     if (!addWatch || !isWatching() || !watch) {
       throw new Error('Watches are off.');
+    }
+    if (!canRunUnattended(conversationId)) {
+      throw new Error(NEVER_ASKS);
     }
     // Only a room of the user's can be read.
     const room = await subscriptionOf(credentials, watch.roomId, fetch);
@@ -1251,7 +1276,8 @@ export const createAgentManager = ({
             }),
             withTools(
               createWatchTools({
-                isEnabled: isWatching,
+                isEnabled: () =>
+                  isWatching() && canRunUnattended(conversationId),
                 propose: proposeAction,
               }),
               withTools(
@@ -1380,7 +1406,7 @@ export const createAgentManager = ({
       requestPermission: async (params, signal) => {
         const requestId = randomUUID();
         const title = params.toolCall?.title ?? 'The agent wants to act';
-        const options = params.options as AgentPermissionOption[];
+        const offered = params.options as AgentPermissionOption[];
         // The gate allows no write but a send, so its other tools need no extra approval.
         // Only the tool name proves that a call goes through the gate: the agent writes
         // the title, and the title of a shell command is the command text.
@@ -1391,7 +1417,7 @@ export const createAgentManager = ({
           typeof toolName === 'string' &&
           toolName.startsWith(`mcp__${MCP_SERVER_NAME}__`) &&
           !SEND_TOOL_NAMES.includes(toolName)
-            ? options.find((option) => option.kind === 'allow_once')
+            ? offered.find((option) => option.kind === 'allow_once')
             : undefined;
         if (gateRead) {
           return {
@@ -1413,6 +1439,10 @@ export const createAgentManager = ({
           signal.addEventListener('abort', () => settle(null), { once: true });
         });
         const send = sendQuestionOf(toolCall);
+        // One answer lets one message go out as the user.
+        const options = send
+          ? offered.filter(({ kind }) => kind !== 'allow_always')
+          : offered;
         // The room as the workspace names it, never as the agent does. A send to a person
         // takes only an exact username, so that username names the person.
         const room = send?.roomId
@@ -2005,6 +2035,9 @@ export const createAgentManager = ({
     if (turns.has(conversationId)) {
       throw new Error('The agent is still answering in this conversation.');
     }
+    if (options.unattended && !canRunUnattended(conversationId)) {
+      throw new Error(NEVER_ASKS);
+    }
     const isRecorded = getSettings().resumeTurns !== false;
     if (isRecorded) {
       setOpenTurn(
@@ -2064,6 +2097,21 @@ export const createAgentManager = ({
   return {
     prompt,
     isAnswering: (conversationId: string) => turns.has(conversationId),
+    /** Tells in the conversation why the watch that woke it is now paused. */
+    tellWatchStopped: (conversationId: string, room: string) => {
+      const agent = store.getConversation(conversationId)?.agent;
+      record(conversationId, {
+        kind: 'error',
+        ref: `notice:${randomUUID()}`,
+        text: i18next.t('agent.watch.neverAsks', {
+          room,
+          agent: agent && AGENT_PROVIDER_NAMES[agent],
+          interpolation: { escapeValue: false },
+        }),
+        data: { errorKind: 'notice' },
+        mode: 'replace',
+      });
+    },
     /** Whether the conversation has what a title is made from. */
     canMakeTitle: (conversationId: string) =>
       !titling.has(conversationId) &&

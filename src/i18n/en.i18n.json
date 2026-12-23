@@ -1852,10 +1852,6 @@
         "rooms": {
           "label": "Rooms and teams",
           "description": "Creates channels, discussions and teams, pins messages and changes room and team settings."
-        },
-        "other": {
-          "label": "Other actions",
-          "description": "Other actions that the workspace offers and that do not delete, remove or restrict anything."
         }
       },
       "workspace": {
@@ -1893,7 +1889,8 @@
     },
     "watch": {
       "woke_one": "New message in {{room}} for your watch",
-      "woke_other": "{{count}} new messages in {{room}} for your watch"
+      "woke_other": "{{count}} new messages in {{room}} for your watch",
+      "neverAsks": "The watch on {{room}} is paused. {{agent}} does not ask before it acts, so it cannot run while nobody watches. Ask for this watch in a conversation with another agent."
     },
     "linkChip": {
       "encrypted": "Encrypted message",

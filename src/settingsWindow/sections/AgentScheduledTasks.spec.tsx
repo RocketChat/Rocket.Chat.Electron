@@ -438,9 +438,9 @@ describe('AgentScheduledTasks', () => {
         );
         // In the test DOM the options take a plain click, not a pointer press.
         fireEvent.click(
-          (
-            await screen.findAllByRole('option', undefined, { timeout: 4000 })
-          ).find((option) => option.textContent?.includes(`"count":${hours}}`))!
+          (await screen.findAllByRole('option')).find((option) =>
+            option.textContent?.includes(`"count":${hours}}`)
+          )!
         );
       }
       fireEvent.click(button('add'));
@@ -449,7 +449,7 @@ describe('AgentScheduledTasks', () => {
 
     expect(await addWith(2)).toMatchObject({ everyHours: 2 });
     expect(await addWith()).not.toHaveProperty('everyHours');
-  }, 10_000);
+  });
 
   it('shows the repeat of a task in its schedule line', () => {
     render(

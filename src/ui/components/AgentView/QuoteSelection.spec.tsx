@@ -132,7 +132,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 const scrollTo = (top: number) =>
   act(async () => {
     const log = screen.getByRole('log');
-    // The browser reports a scroll with the next frame, which a busy computer draws late.
+    // The browser reports a scroll with the next frame, which can come late in a hidden window.
     const scrolled = new Promise((resolve) =>
       log.addEventListener('scroll', resolve, { once: true })
     );

@@ -22,11 +22,12 @@
       "unnamed": "Tilgangsnøkkel {{number}}",
       "cancel": "Avbryt"
     },
-    "transparencyRestart": {
-      "title": "Omstart kreves",
-      "message": "Rocket.Chat må startes på nytt for å endre vinduets gjennomsiktighet. Starte på nytt nå? Hvis du avbryter, gjenopprettes den forrige innstillingen.",
-      "restartNow": "Start på nytt nå",
-      "cancel": "Avbryt"
+    "deepLinkSignIn": {
+      "title": "Logg inn fra en lenke",
+      "message": "En lenke vil logge deg inn på \"{{- host}}\" med kontoen den inneholder.",
+      "detail": "Fortsett bare hvis du har bedt om denne innloggingen. Den erstatter kontoen du bruker nå i dette arbeidsområdet.",
+      "signIn": "Logg inn",
+      "cancel": "Kansellere"
     },
     "about": {
       "title": "Om {{- appName}}",

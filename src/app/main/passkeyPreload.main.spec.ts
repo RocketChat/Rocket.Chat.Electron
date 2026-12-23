@@ -17,7 +17,10 @@ jest.mock('electron', () => ({
   },
 }));
 
-beforeAll(() => {
+beforeEach(() => {
+  jest.resetModules();
+  jest.clearAllMocks();
+  credentials.get = get;
   Object.defineProperty(globalThis, 'location', {
     configurable: true,
     value: { protocol: 'https:' },
@@ -26,8 +29,6 @@ beforeAll(() => {
   [[, pickerOpened]] = on.mock.calls;
   Reflect.deleteProperty(globalThis, 'location');
 });
-
-beforeEach(() => jest.clearAllMocks());
 
 it('reports a canceled public key request without forwarding any credential data', async () => {
   const controller = new AbortController();
@@ -106,4 +107,26 @@ it('does not guess which concurrent request owns a new picker', async () => {
     })
   );
   expect(send).not.toHaveBeenCalled();
+});
+
+it('returns the browser promise if a second options read throws', async () => {
+  const result = Promise.resolve({});
+  const options = {
+    get publicKey() {
+      throw new Error('options already consumed');
+    },
+  };
+  get.mockReturnValueOnce(result);
+  expect(credentials.get(options)).toBe(result);
+  await result;
+});
+
+it('cancels the matching picker when its notification arrives after the abort', async () => {
+  const controller = new AbortController();
+  const result = startRequest(controller);
+  controller.abort();
+  await expect(result).rejects.toBe(controller.signal.reason);
+  expect(send).not.toHaveBeenCalled();
+  pickerOpened({}, 'late');
+  expect(send.mock.calls).toEqual([['webauthn/cancel-picker', 'late']]);
 });

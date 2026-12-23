@@ -19,6 +19,13 @@ jest.mock('electron', () => ({
   },
 }));
 
+const isOpenDocument = jest.fn((..._args: unknown[]) => true);
+const isDocumentViewerGuest = jest.fn((..._args: unknown[]) => true);
+jest.mock('../../documentViewerWindow/ipc', () => ({
+  isOpenDocument: (...args: unknown[]) => isOpenDocument(...args),
+  isDocumentViewerGuest: (...args: unknown[]) => isDocumentViewerGuest(...args),
+}));
+
 jest.mock('../../ipc/main', () => ({
   handle: (channel: string, fn: Function) => {
     handlers.set(channel, fn);
@@ -44,6 +51,19 @@ describe('documentViewer/ipc', () => {
     handlers.clear();
     listeners.clear();
     startDocumentViewerHandler();
+  });
+  it('fetches only the document that is open', async () => {
+    startDocumentViewerHandler();
+    isOpenDocument.mockReturnValueOnce(false);
+
+    await expect(
+      handlers.get('document-viewer/fetch-content')?.(
+        {},
+        'https://open.rocket.chat/other',
+        'https://open.rocket.chat'
+      )
+    ).rejects.toThrow('Document is not open');
+    expect(session.fromPartition).not.toHaveBeenCalled();
   });
 
   describe('document-viewer/open-window', () => {
@@ -203,6 +223,19 @@ describe('documentViewer/ipc', () => {
       } finally {
         jest.useRealTimers();
       }
+    });
+
+    it('ignores web contents that are not in the document viewer', async () => {
+      const on = jest.fn();
+      (webContents.fromId as jest.Mock).mockReturnValue({ on });
+      isDocumentViewerGuest.mockReturnValueOnce(false);
+
+      await listeners.get(WEBVIEW_PDF_VIEWER_ATTACHED)?.({
+        type: WEBVIEW_PDF_VIEWER_ATTACHED,
+        payload: { WebContentsId: 1 },
+      });
+
+      expect(on).not.toHaveBeenCalled();
     });
 
     it('skips video call windows', async () => {

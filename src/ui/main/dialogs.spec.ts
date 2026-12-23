@@ -14,6 +14,7 @@ import {
   AskUpdateInstallResponse,
   askForAppDataReset,
   askForTransparencyRestart,
+  askForDeepLinkSignIn,
   askForServerAddition,
   askUpdateInstall,
   askForCertificateTrust,
@@ -285,6 +286,17 @@ describe('ui/main/dialogs', () => {
     expect(getRootWindowMock).toHaveBeenCalledTimes(1);
   });
 
+  it('treats closing the server addition dialog as Cancel', async () => {
+    showMessageBox.mockResolvedValue({ response: 1 } as never);
+
+    await askForServerAddition('https://chat.example.com');
+
+    expect(showMessageBox).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ cancelId: 1 })
+    );
+  });
+
   it('asks for server addition and maps the response', async () => {
     showMessageBox.mockResolvedValue({ response: 0 } as never);
     const parent = getMockWindow();
@@ -310,6 +322,24 @@ describe('ui/main/dialogs', () => {
     expect(showMessageBox).toHaveBeenCalledWith(
       rootWindow,
       expect.objectContaining({ message: 'dialog.addServer.message' })
+    );
+  });
+
+  it('signs in from a link only on the explicit button', async () => {
+    const rootWindow = getMockWindow();
+    getRootWindowMock.mockResolvedValue(rootWindow);
+    showMessageBox.mockResolvedValueOnce({ response: 0 } as never);
+    showMessageBox.mockResolvedValueOnce({ response: 1 } as never);
+
+    await expect(askForDeepLinkSignIn('https://a.example/')).resolves.toBe(
+      true
+    );
+    await expect(askForDeepLinkSignIn('https://a.example/')).resolves.toBe(
+      false
+    );
+    expect(showMessageBox).toHaveBeenCalledWith(
+      rootWindow,
+      expect.objectContaining({ defaultId: 1, cancelId: 1 })
     );
   });
 

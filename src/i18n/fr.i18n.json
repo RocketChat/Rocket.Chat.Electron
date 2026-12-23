@@ -22,6 +22,13 @@
       "unnamed": "Clé d’accès {{number}}",
       "cancel": "Annuler"
     },
+    "deepLinkSignIn": {
+      "title": "Connexion depuis un lien",
+      "message": "Un lien veut vous connecter à \"{{- host}}\" avec le compte qu'il contient.",
+      "detail": "Continuez uniquement si vous avez demandé cette connexion. Elle remplace le compte que vous utilisez actuellement sur cet espace de travail.",
+      "signIn": "Se connecter",
+      "cancel": "Annuler"
+    },
     "transparencyRestart": {
       "title": "Redémarrage nécessaire",
       "message": "Rocket.Chat doit redémarrer pour modifier la transparence de la fenêtre. Redémarrer maintenant ? Si vous annulez, votre réglage précédent sera rétabli.",

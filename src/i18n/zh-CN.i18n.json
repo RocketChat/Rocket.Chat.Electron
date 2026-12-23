@@ -21,6 +21,13 @@
       "unnamed": "通行密钥 {{number}}",
       "cancel": "取消"
     },
+    "deepLinkSignIn": {
+      "title": "通过链接登录",
+      "message": "某个链接想要使用其中包含的帐户让您登录 \"{{- host}}\"。",
+      "detail": "仅当您请求了此登录时才继续。它将替换您当前在此工作区中使用的帐户。",
+      "signIn": "登录",
+      "cancel": "取消"
+    },
     "transparencyRestart": {
       "title": "需要重启",
       "message": "更改窗口透明度需要重启 Rocket.Chat。是否立即重启？取消将恢复之前的设置。",

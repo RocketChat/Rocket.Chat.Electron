@@ -244,6 +244,13 @@
       "unnamed": "Tilgangsnøkkel {{number}}",
       "cancel": "Avbryt"
     },
+    "deepLinkSignIn": {
+      "title": "Logg inn frå ei lenkje",
+      "message": "Ei lenkje vil logge deg inn på \"{{- host}}\" med kontoen ho inneheld.",
+      "detail": "Hald fram berre om du har bede om denne innlogginga. Ho erstattar kontoen du brukar no i dette arbeidsområdet.",
+      "signIn": "Logg inn",
+      "cancel": "Avbryt"
+    },
     "uiOverride": {
       "title": "Last inn førehandsvising av grensesnitt",
       "message": "Laste inn eit anna nettgrensesnitt for «{{- host}}»?",

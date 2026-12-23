@@ -22,6 +22,13 @@
       "unnamed": "Passkey {{number}}",
       "cancel": "Cancel"
     },
+    "deepLinkSignIn": {
+      "title": "Sign in from a link",
+      "message": "A link wants to sign you in to \"{{- host}}\" with the account it contains.",
+      "detail": "Continue only if you requested this sign-in. It replaces the account you use now on this workspace.",
+      "signIn": "Sign in",
+      "cancel": "Cancel"
+    },
     "transparencyRestart": {
       "title": "Restart required",
       "message": "Rocket.Chat needs to restart to change window transparency. Restart now? Cancel will restore your previous setting.",

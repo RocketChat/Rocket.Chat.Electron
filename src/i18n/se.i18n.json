@@ -246,6 +246,13 @@
       "unnamed": "Beassancoavdda {{number}}",
       "cancel": "Gaskkalduhte"
     },
+    "deepLinkSignIn": {
+      "title": "Logge sisa liŋkkas",
+      "message": "Liŋka háliida logget du sisa \"{{- host}}\" kontoin mii das lea.",
+      "detail": "Joatkke dušše jus don leat bivdán dán sisaloggema. Dat buhtte konto maid don dál geavahat dán bargosajis.",
+      "signIn": "Logge sisa",
+      "cancel": "Gaskkalduhte"
+    },
     "uiOverride": {
       "title": "Viečča geavaheaddjilaktta ovdačájáhusa",
       "message": "Viežžat eará web-geavaheaddjilaktta \"{{- host}}\" várás?",

@@ -2,7 +2,6 @@ import fs, { createWriteStream } from 'fs';
 import path from 'path';
 
 import archiver from 'archiver';
-import type { Event } from 'electron';
 import {
   app,
   BrowserWindow,
@@ -23,6 +22,7 @@ import { LOG_VIEWER_WINDOW_OPEN_STATE_CHANGED } from '../ui/actions';
 import { getRootWindow } from '../ui/main/rootWindow';
 import { watchWindowControls } from '../ui/main/secondaryWindowControls';
 import { focusSecondaryWindow } from '../ui/main/secondaryWindowFocus';
+import { lockWindowNavigation } from '../ui/main/secondaryWindowNavigation';
 import {
   getSavedWindowBounds,
   onWindowBoundsReset,
@@ -304,14 +304,7 @@ const buildLogViewerWindow = async (focusOnShow: boolean): Promise<void> => {
     }
   });
 
-  logViewerWindow.webContents.on(
-    'will-navigate',
-    (event: Event, url: string) => {
-      if (!url.startsWith('file://')) {
-        event.preventDefault();
-      }
-    }
-  );
+  lockWindowNavigation(logViewerWindow);
 
   watchWindowBounds('logViewer', logViewerWindow);
   watchWindowControls(logViewerWindow);

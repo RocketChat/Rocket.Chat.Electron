@@ -20,6 +20,13 @@
       "unnamed": "Geçiş anahtarı {{number}}",
       "cancel": "İptal et"
     },
+    "deepLinkSignIn": {
+      "title": "Bağlantıdan oturum açma",
+      "message": "Bir bağlantı, içerdiği hesapla \"{{- host}}\" sunucusunda oturumunuzu açmak istiyor.",
+      "detail": "Yalnızca bu oturum açma işlemini siz istediyseniz devam edin. Bu çalışma alanında şu anda kullandığınız hesabın yerini alır.",
+      "signIn": "Oturum aç",
+      "cancel": "İptal et"
+    },
     "transparencyRestart": {
       "title": "Yeniden başlatma gerekli",
       "message": "Pencere saydamlığını değiştirmek için Rocket.Chat'in yeniden başlatılması gerekiyor. Şimdi yeniden başlatılsın mı? İptal ederseniz önceki ayarınız geri yüklenir.",

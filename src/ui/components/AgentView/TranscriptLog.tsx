@@ -45,6 +45,7 @@ import type { TranscriptItem } from './transcript';
 import { foldTurns, layoutMessages, withViewRooms } from './transcript';
 import type { AccountUser } from './useAccountUser';
 import { RealNamesContext } from './userMentions';
+import { ConversationWorkspaceContext } from './workspaceLinks';
 
 // A long note, such as one that names a prompt, shortens to the panel width instead of overflowing it.
 const noteDivider = css`
@@ -446,59 +447,64 @@ const TranscriptLogBody = ({
         style={{ overflowY: 'auto', minHeight: 0 }}
       >
         <Box display='flex' flexDirection='column' paddingBlock={8}>
-          <RealNamesContext.Provider value={user?.realNames ?? false}>
-            {messages.map(
-              ({ item, author, createdAt, startsDay, sequential }, index) => (
-                <Box
-                  key={keyOf(item, index)}
-                  display='flex'
-                  flexDirection='column'
-                  // Each author's messages read as one group.
-                  paddingBlockStart={sequential || startsDay ? undefined : 8}
-                >
-                  {startsDay && (
-                    <MessageDivider>
-                      <Bubble small secondary>
-                        {new Date(createdAt).toLocaleDateString(i18n.language, {
-                          dateStyle: 'medium',
-                        })}
-                      </Bubble>
-                    </MessageDivider>
-                  )}
-                  {author === 'note' && 'entry' in item ? (
-                    noteView(item.entry)
-                  ) : (
-                    <TranscriptMessage
-                      avatar={
-                        author === 'user' ? (
-                          <UserAvatar url={user?.avatar} />
-                        ) : (
-                          <AgentAvatar provider={agent} size='x20' />
-                        )
-                      }
-                      name={
-                        author === 'user'
-                          ? user?.name ?? user?.username
-                          : agentName
-                      }
-                      // As in a room: the username follows a full name.
-                      username={
-                        author === 'user' && user?.realNames && user.name
-                          ? user.username
-                          : undefined
-                      }
-                      role={author === 'agent' ? t('agent.title') : undefined}
-                      createdAt={createdAt}
-                      sequential={sequential}
-                      actions={actionsFor(item)}
-                    >
-                      {renderItem(item, index)}
-                    </TranscriptMessage>
-                  )}
-                </Box>
-              )
-            )}
-          </RealNamesContext.Provider>
+          <ConversationWorkspaceContext.Provider value={workspaceUrl}>
+            <RealNamesContext.Provider value={user?.realNames ?? false}>
+              {messages.map(
+                ({ item, author, createdAt, startsDay, sequential }, index) => (
+                  <Box
+                    key={keyOf(item, index)}
+                    display='flex'
+                    flexDirection='column'
+                    // Each author's messages read as one group.
+                    paddingBlockStart={sequential || startsDay ? undefined : 8}
+                  >
+                    {startsDay && (
+                      <MessageDivider>
+                        <Bubble small secondary>
+                          {new Date(createdAt).toLocaleDateString(
+                            i18n.language,
+                            {
+                              dateStyle: 'medium',
+                            }
+                          )}
+                        </Bubble>
+                      </MessageDivider>
+                    )}
+                    {author === 'note' && 'entry' in item ? (
+                      noteView(item.entry)
+                    ) : (
+                      <TranscriptMessage
+                        avatar={
+                          author === 'user' ? (
+                            <UserAvatar url={user?.avatar} />
+                          ) : (
+                            <AgentAvatar provider={agent} size='x20' />
+                          )
+                        }
+                        name={
+                          author === 'user'
+                            ? user?.name ?? user?.username
+                            : agentName
+                        }
+                        // As in a room: the username follows a full name.
+                        username={
+                          author === 'user' && user?.realNames && user.name
+                            ? user.username
+                            : undefined
+                        }
+                        role={author === 'agent' ? t('agent.title') : undefined}
+                        createdAt={createdAt}
+                        sequential={sequential}
+                        actions={actionsFor(item)}
+                      >
+                        {renderItem(item, index)}
+                      </TranscriptMessage>
+                    )}
+                  </Box>
+                )
+              )}
+            </RealNamesContext.Provider>
+          </ConversationWorkspaceContext.Provider>
           {children}
         </Box>
       </Box>

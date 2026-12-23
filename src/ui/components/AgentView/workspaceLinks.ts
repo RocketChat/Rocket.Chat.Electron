@@ -1,4 +1,9 @@
+import { createContext } from 'react';
+
 import { findWorkspaceOf, parseWorkspaceLink } from '../../../agent/common';
+
+/** The workspace of the conversation that an answer belongs to; a relative room link resolves in it. */
+export const ConversationWorkspaceContext = createContext<string | null>(null);
 
 export type WorkspaceLinkChip = {
   kind: 'room' | 'message' | 'thread';
@@ -58,4 +63,37 @@ export const chipsForAnswerLinks = (
   return chips.map((chip, index) =>
     chip && !chip.label && namedHrefs.has(links[index].href) ? undefined : chip
   );
+};
+
+/**
+ * The link of a room, message or thread path that an answer writes relative to its
+ * workspace, such as `/group/name`. Undefined for any other path, for a target that
+ * changes the host, and for a `.` or `..` segment or an encoded slash that moves the path.
+ */
+export const absoluteWorkspacePath = (
+  target: string,
+  workspaceUrl: string
+): string | undefined => {
+  // `//host` and a backslash change the host in a browser.
+  if (!/^\/[^/\\]/.test(target)) return undefined;
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(target);
+  } catch {
+    return undefined;
+  }
+  // An encoded slash adds a segment, and an encoded dot moves the path, so the segments must match.
+  const segments = decoded.split('/');
+  if (
+    segments.length !== target.split('/').length ||
+    segments.some((segment) => segment === '.' || segment === '..') ||
+    decoded.includes('\\')
+  )
+    return undefined;
+  // The `./` keeps a path under the workspace's own path, such as /chat.
+  const { href } = new URL(
+    `./${target.slice(1)}`,
+    workspaceUrl.replace(/\/?$/, '/')
+  );
+  return 'error' in parseWorkspaceLink(href, workspaceUrl) ? undefined : href;
 };

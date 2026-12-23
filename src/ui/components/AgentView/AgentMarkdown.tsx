@@ -36,7 +36,12 @@ import {
   USER_MENTION,
 } from './userMentions';
 import type { WorkspaceLinkChip } from './workspaceLinks';
-import { chipsForAnswerLinks } from './workspaceLinks';
+import {
+  absoluteWorkspacePath,
+  ConversationWorkspaceContext,
+  chipForWorkspaceLink,
+  chipsForAnswerLinks,
+} from './workspaceLinks';
 
 // The parser never writes these, so a real mention cannot take the place of a slot or a name.
 const SLOT_KEY = '\u0000slot:';
@@ -99,6 +104,66 @@ const parseAnswer = (text: string): MessageParser.Root => {
   }
 };
 
+// The parser links only a target with a scheme, so `[label](/group/name)` stays text.
+const RELATIVE_LINK = /\[([^[\]\n]*)\]\((\/[^\s()]*)\)/g;
+
+/** The text cut at each `[label](/path)` that shows a chip in the conversation's workspace; undefined when none does. */
+const withRelativeLinks = (
+  text: string,
+  workspaceUrl: string,
+  workspaceUrls: string[]
+): Token[] | undefined => {
+  const parts: Token[] = [];
+  let last = 0;
+  for (const match of text.matchAll(RELATIVE_LINK)) {
+    const [whole, label, target] = match;
+    const href = absoluteWorkspacePath(target, workspaceUrl);
+    if (!href || !chipForWorkspaceLink(href, workspaceUrls, label)) continue;
+    if (match.index > last)
+      parts.push({ type: 'PLAIN_TEXT', value: text.slice(last, match.index) });
+    parts.push({
+      type: 'LINK',
+      value: {
+        src: { type: 'PLAIN_TEXT', value: href },
+        label: [{ type: 'PLAIN_TEXT', value: label }],
+      },
+    });
+    last = match.index + whole.length;
+  }
+  if (last === 0) return undefined;
+  if (last < text.length)
+    parts.push({ type: 'PLAIN_TEXT', value: text.slice(last) });
+  return parts;
+};
+
+/** Turns each relative room link of the text into a link, so that it gets the chip of its full link. */
+const linkRelativePaths = (
+  node: unknown,
+  workspaceUrl: string,
+  workspaceUrls: string[]
+): unknown => {
+  if (Array.isArray(node))
+    return node.flatMap((child) =>
+      isToken(child) &&
+      child.type === 'PLAIN_TEXT' &&
+      typeof child.value === 'string'
+        ? withRelativeLinks(child.value, workspaceUrl, workspaceUrls) ?? [child]
+        : [linkRelativePaths(child, workspaceUrl, workspaceUrls)]
+    );
+  // Code and an existing link or image keep their text as it is written.
+  if (
+    !isToken(node) ||
+    ['CODE', 'INLINE_CODE', 'LINK', 'IMAGE'].includes(node.type ?? '')
+  )
+    return node;
+  return Object.fromEntries(
+    Object.entries(node).map(([name, value]) => [
+      name,
+      linkRelativePaths(value, workspaceUrl, workspaceUrls),
+    ])
+  );
+};
+
 /**
  * The answer as core's message tokens. Core's renderer would load an image
  * itself and has no chip for a link, so each image and each workspace link
@@ -110,17 +175,24 @@ const prepareAnswer = (
   {
     people,
     workspaceUrls,
+    ownWorkspaceUrl,
     withImages,
     nameOf,
   }: {
     people: KnownPerson[];
     workspaceUrls: string[];
+    /** The workspace of the conversation, where a relative link points. */
+    ownWorkspaceUrl: string | null;
     withImages: boolean;
     /** The name that shows for a username. */
     nameOf: (username: string) => string;
   }
 ): Answer => {
-  const parsed = parseAnswer(text);
+  const parsed = (
+    ownWorkspaceUrl
+      ? linkRelativePaths(parseAnswer(text), ownWorkspaceUrl, workspaceUrls)
+      : parseAnswer(text)
+  ) as MessageParser.Root;
   const links = linksOf(parsed);
   const chips = chipsForAnswerLinks(
     links.map((link) => {
@@ -495,16 +567,18 @@ export const AgentMarkdown = ({
   }, [people, realNames]);
   const servers = useSelector(({ servers }: RootState) => servers);
   const workspaceUrls = useMemo(() => servers.map(({ url }) => url), [servers]);
+  const ownWorkspaceUrl = useContext(ConversationWorkspaceContext);
 
   const answer = useMemo(
     () =>
       prepareAnswer(shownText, {
         people: conversationId ? people : [],
         workspaceUrls,
+        ownWorkspaceUrl,
         withImages: Boolean(conversationId),
         nameOf,
       }),
-    [shownText, conversationId, people, workspaceUrls, nameOf]
+    [shownText, conversationId, people, workspaceUrls, ownWorkspaceUrl, nameOf]
   );
 
   const interaction = useMemo(

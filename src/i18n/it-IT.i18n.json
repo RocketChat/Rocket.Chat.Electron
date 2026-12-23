@@ -649,6 +649,9 @@
     "performanceDescription": "Queste impostazioni modificano il modo in cui Rocket.Chat disegna le sue finestre e quanta CPU, GPU e batteria utilizza.",
     "overriddenByAdministrator": "Questa impostazione è gestita dall'amministratore."
   },
+  "error": {
+    "addServerDisabled": "L'amministratore ha disattivato l'aggiunta di spazi di lavoro."
+  },
   "menus": {
     "simulateDisconnected": "Simula disconnessione",
     "findInPage": "&Trova…",

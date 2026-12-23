@@ -1,5 +1,6 @@
 import { invoke } from '../../../ipc/renderer';
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -183,6 +184,44 @@ describe('default instructions of the open room', () => {
     await userEvent.click(button('remove') as HTMLElement);
     expect(await screen.findByText('Be short.')).toBeInTheDocument();
     expect(onError).toHaveBeenCalledWith('offline');
+  });
+
+  it('keeps the default of the room that opens while a save of another room runs', async () => {
+    const OTHER = `${WORKSPACE}channel/other`;
+    let endSave: (value: string) => void = () => undefined;
+    jest.mocked(invoke).mockImplementation(((
+      channel: string,
+      _url: string,
+      link: string
+    ) => {
+      if (channel === 'agent/set-room-instructions') {
+        return new Promise((resolve) => {
+          endSave = resolve;
+        });
+      }
+      return Promise.resolve(link === OTHER ? 'Default of other.' : null);
+    }) as unknown as typeof invoke);
+    const editor = (link: string) => (
+      <ConversationInstructions
+        instructions='Be short.'
+        room={{
+          workspaceUrl: WORKSPACE,
+          view: { link, label: 'Room' },
+          onError,
+        }}
+        onSave={onSave}
+        onCancel={jest.fn()}
+      />
+    );
+    const { rerender } = render(editor(LINK));
+    await waitFor(() => expect(button('save')).toBeEnabled());
+    await userEvent.click(button('save') as HTMLElement);
+    rerender(editor(OTHER));
+    await screen.findByText('Default of other.');
+
+    await act(async () => endSave('Be short.'));
+    expect(screen.getByText('Default of other.')).toBeInTheDocument();
+    expect(button('save')).toBeEnabled();
   });
 
   it('offers nothing with no room, as with the switch off', () => {

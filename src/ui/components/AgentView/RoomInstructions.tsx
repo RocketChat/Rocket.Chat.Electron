@@ -54,7 +54,12 @@ export const RoomInstructions = ({
         onError(errorMessage(caught));
         return current ?? null;
       })
-      .then((next) => setSaved({ link, text: next }));
+      .then((next) =>
+        // The user can have opened another room, whose default is loaded by now.
+        setSaved((was) =>
+          was && was.link !== link ? was : { link, text: next }
+        )
+      );
   };
 
   return (

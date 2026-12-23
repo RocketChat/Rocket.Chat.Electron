@@ -6,6 +6,7 @@ import type { AgentPromptInput } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
 import type { RootState } from '../../../store/rootReducer';
 import type { QueuedPrompt } from './QueuedPrompts';
+import { errorMessage } from './errorMessage';
 
 const NONE: QueuedPrompt[] = [];
 
@@ -51,10 +52,7 @@ export const useQueuedPrompts = (
     const items = next(latest.current[conversationId] ?? NONE);
     put(conversationId, items);
     invoke('agent/save-queue', conversationId, items).catch((caught: unknown) =>
-      onError(
-        conversationId,
-        caught instanceof Error ? caught.message : String(caught)
-      )
+      onError(conversationId, errorMessage(caught))
     );
   };
 
@@ -72,9 +70,7 @@ export const useQueuedPrompts = (
         next.id
       )
         .then((result) => (result.ok ? null : result.error))
-        .catch((caught: unknown) =>
-          caught instanceof Error ? caught.message : String(caught)
-        );
+        .catch(errorMessage);
       if (failure === null) return;
       change(conversationId, (items) => [next, ...items]);
       onError(conversationId, failure);
@@ -169,10 +165,7 @@ export const useQueuedPrompts = (
       setStartsNext((current) => ({ ...current, [conversationId]: id }));
       const sentNow = shown.find((item) => item.id === id)?.input.text;
       invoke('agent/cancel', conversationId, sentNow).catch((caught: unknown) =>
-        onError(
-          conversationId,
-          caught instanceof Error ? caught.message : String(caught)
-        )
+        onError(conversationId, errorMessage(caught))
       );
     },
     add: (input: AgentPromptInput) => {

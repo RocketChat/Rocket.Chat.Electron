@@ -291,4 +291,36 @@ describe('useQueuedPrompts', () => {
     act(() => view.result.current.receive('C1', [second]));
     expect(view.result.current.isPaused).toBe(true);
   });
+
+  it('gives the words of an error without the prefix of Electron', async () => {
+    const refusal = new Error(
+      "Error invoking remote method 'agent/save-queue': Error: offline"
+    );
+    jest.mocked(invoke).mockImplementation((async (channel: string) => {
+      if (channel === 'agent/get-queue') return [];
+      throw refusal;
+    }) as never);
+    const store = createStore(rootReducer);
+    const onError = jest.fn();
+    const { result } = renderHook(() => useQueuedPrompts('C1', onError), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <Provider store={store}>{children}</Provider>
+      ),
+    });
+    await settle();
+    // Saves the queue, then starts the prompt; both are refused.
+    act(() => result.current.add({ text: 'a' } as never));
+    act(() => result.current.sendNow(result.current.shown[0].id));
+    await settle();
+    // With an answer running, Send now asks for its stop first, which is refused too.
+    act(() => {
+      store.dispatch(activityOf('working'));
+    });
+    act(() => result.current.sendNow(result.current.shown[0].id));
+    await settle();
+    expect(onError.mock.calls.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(onError.mock.calls.map(([, message]) => message))).toEqual(
+      new Set(['offline'])
+    );
+  });
 });

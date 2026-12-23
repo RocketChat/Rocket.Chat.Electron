@@ -206,6 +206,9 @@ const createAgentMenuTemplate = (
   const askAboutThread = select(
     ({ agentSettings }) => agentSettings.askAboutThread ?? true
   );
+  const translateMessage = select(
+    ({ agentSettings }) => agentSettings.translateMessage ?? true
+  );
   return [
     {
       label: t('contextMenu.sendToAgent'),
@@ -219,6 +222,21 @@ const createAgentMenuTemplate = (
           label: t('contextMenu.agent.reply'),
           click: send(t('contextMenu.agent.replyPrompt')),
         },
+        ...(translateMessage
+          ? [
+              {
+                label: t('contextMenu.agent.translate'),
+                // The language name is in the app's own language, so the agent knows the target.
+                click: send(
+                  t('contextMenu.agent.translatePrompt', {
+                    language: new Intl.DisplayNames(i18next.language, {
+                      type: 'language',
+                    }).of(i18next.language),
+                  })
+                ),
+              },
+            ]
+          : []),
         ...(askAboutThread
           ? [
               {

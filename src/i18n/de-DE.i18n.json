@@ -23,6 +23,8 @@
       "summarizePrompt": "Fasse das zusammen: was gebraucht wird, was entschieden wurde und was noch offen ist.",
       "reply": "Antwort entwerfen",
       "replyPrompt": "Schlage mir eine Antwort darauf vor.",
+      "translate": "Übersetzen",
+      "translatePrompt": "Übersetze das in {{language}}. Wenn es schon in {{language}} ist, sag das stattdessen.",
       "thread": "Zu diesem Thread fragen",
       "threadPrompt": "Lies diesen ganzen Thread und schlage dann eine Antwort vor, die ich darin senden kann."
     }
@@ -888,6 +890,10 @@
       "agentAskAboutThread": {
         "title": "Zu diesem Thread fragen",
         "description": "Das Menü An Agent senden einer Nachricht erhält Zu diesem Thread fragen. Es startet eine neue Unterhaltung mit einem Link zum Thread und einer Bitte an den Agenten, den Thread zu lesen und eine Antwort vorzuschlagen. Die Bitte wartet im Eingabefeld, bis Sie sie senden, und die Antwort wartet auf einer Karte, bis Sie auf Senden klicken. Weckt eine Beobachtung den Agenten wegen einer Antwort in einem Thread, liest er auch diesen Thread und schlägt die Antwort darin vor."
+      },
+      "agentTranslate": {
+        "title": "Übersetzen",
+        "description": "Das Menü An Agent senden einer Nachricht erhält Übersetzen. Der Agent übersetzt die Nachricht in die Sprache der App, oder sagt es, wenn die Nachricht schon in dieser Sprache ist. Der Prompt wartet im Eingabefeld, bis du ihn sendest, und nichts geht in den Raum."
       },
       "agentMcpServers": {
         "title": "Weitere MCP-Server",

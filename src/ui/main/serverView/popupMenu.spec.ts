@@ -20,8 +20,14 @@ jest.mock('electron', () => ({
   },
 }));
 
+let appLanguage = 'en';
+
 jest.mock('i18next', () => ({
-  t: (key: string) => key,
+  t: (key: string, options?: { language?: string }) =>
+    options?.language ? `${key} (${options.language})` : key,
+  get language() {
+    return appLanguage;
+  },
 }));
 
 jest.mock('../../../navigation/main', () => ({
@@ -42,7 +48,8 @@ jest.mock('../../../todos/main/contextMenu', () => ({
   createTodoMenuTemplate: () => [],
 }));
 
-let agentSettings: { askAboutThread?: boolean } = {};
+let agentSettings: { askAboutThread?: boolean; translateMessage?: boolean } =
+  {};
 
 jest.mock('../../../store', () => ({
   dispatch: jest.fn(),
@@ -102,6 +109,7 @@ describe('createPopupMenuForServerView', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     agentSettings = {};
+    appLanguage = 'en';
   });
 
   afterEach(() => {
@@ -125,6 +133,7 @@ describe('createPopupMenuForServerView', () => {
       'contextMenu.agent.ask',
       'contextMenu.agent.summarize',
       'contextMenu.agent.reply',
+      'contextMenu.agent.translate',
       'contextMenu.agent.thread',
     ]);
 
@@ -171,6 +180,67 @@ describe('createPopupMenuForServerView', () => {
     ]);
   });
 
+  it('hands the message over with the translate prompt in the app language', async () => {
+    jest.mocked(isAgentEnabled).mockReturnValueOnce(true);
+    appLanguage = 'pt-BR';
+    const menu = createPopupMenuForServerView(
+      {
+        ...createWebContents(),
+        id: 7,
+        getURL: () => 'https://chat.example.com/channel/general',
+      } as never,
+      { x: 1, y: 2, selectionText: ' bom dia ', editFlags: {} } as never
+    );
+    const items = asMenuTemplate(menu).find(
+      ({ label }) => label === 'contextMenu.sendToAgent'
+    )?.submenu;
+
+    expect(items?.map(({ label }) => label)).toEqual([
+      'contextMenu.agent.ask',
+      'contextMenu.agent.summarize',
+      'contextMenu.agent.reply',
+      'contextMenu.agent.translate',
+      'contextMenu.agent.thread',
+    ]);
+
+    await items?.[3].click?.();
+
+    expect(jest.mocked(handOffToAgent).mock.calls).toEqual([
+      [
+        {
+          workspaceUrl: 'https://chat.example.com/',
+          links: ['https://chat.example.com/channel/general?msg=m1'],
+          quote: 'bom dia',
+          prompt: 'contextMenu.agent.translatePrompt (português (Brasil))',
+        },
+      ],
+    ]);
+  });
+
+  it('leaves out Translate when its switch is off, as before the feature', () => {
+    jest.mocked(isAgentEnabled).mockReturnValueOnce(true);
+    agentSettings = { translateMessage: false };
+    const menu = createPopupMenuForServerView(
+      {
+        ...createWebContents(),
+        id: 7,
+        getURL: () => 'https://chat.example.com/channel/general',
+      } as never,
+      { x: 1, y: 2, selectionText: '', editFlags: {} } as never
+    );
+
+    expect(
+      asMenuTemplate(menu)
+        .find(({ label }) => label === 'contextMenu.sendToAgent')
+        ?.submenu?.map(({ label }) => label)
+    ).toEqual([
+      'contextMenu.agent.ask',
+      'contextMenu.agent.summarize',
+      'contextMenu.agent.reply',
+      'contextMenu.agent.thread',
+    ]);
+  });
+
   it('leaves out Ask about this thread when its switch is off', () => {
     jest.mocked(isAgentEnabled).mockReturnValueOnce(true);
     agentSettings = { askAboutThread: false };
@@ -191,6 +261,7 @@ describe('createPopupMenuForServerView', () => {
       'contextMenu.agent.ask',
       'contextMenu.agent.summarize',
       'contextMenu.agent.reply',
+      'contextMenu.agent.translate',
     ]);
   });
 

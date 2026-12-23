@@ -8,6 +8,8 @@
       "summarizePrompt": "Summarize this: what people need, what they decided, and what is still open.",
       "reply": "Draft a reply",
       "replyPrompt": "Propose a reply to this for me.",
+      "translate": "Translate",
+      "translatePrompt": "Translate this into {{language}}. If it is already in {{language}}, say so instead.",
       "thread": "Ask about this thread",
       "threadPrompt": "Read this whole thread, then propose a reply that I can send in it."
     },
@@ -880,6 +882,10 @@
       "agentAskAboutThread": {
         "title": "Ask about this thread",
         "description": "The Send to agent menu of a message gets Ask about this thread. It starts a new conversation with a link to the thread and a prompt that asks the agent to read the thread and propose a reply. The prompt waits in the composer until you send it, and the reply waits on a card until you click Send. A watch that wakes the agent for a reply in a thread also asks it to read that thread and to propose the reply in it."
+      },
+      "agentTranslate": {
+        "title": "Translate",
+        "description": "The Send to agent menu of a message gets Translate. It asks the agent to translate the message into the app's language, or to say so when the message is already in that language. The prompt waits in the composer until you send it, and nothing goes to the room."
       },
       "agentMcpServers": {
         "title": "More MCP servers",

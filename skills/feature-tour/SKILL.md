@@ -117,6 +117,7 @@ A tour is an ES module. It exports:
   the engine preparation and before the recording.
 - `restore(t)`: undoes what `prepare()` changed. It runs also when
   `prepare()` failed.
+- Put code that two tours share in a module in `tours/lib/`, and import it.
 - `guide`: the text of the guide around the steps. All fields are optional.
   `title` is the heading. `intro` and `outro` are HTML that comes before and
   after the steps, for example the setup steps that the tour cannot show.
@@ -153,12 +154,20 @@ Each rule comes from a take that failed.
   nothing.
 - Pick each native menu item with `t.pickMenuItem()`. A menu opens with the
   item under the pointer highlighted, so a count of Down keys can pick the
-  wrong item.
+  wrong item. Give a prefix that only one item has: "Add to" picked
+  "Add to context" before "Add to To-do".
 - Put each slow wait (an answer from a server, a search) in `t.fast()`, and
   tell the viewer in the caption.
 - Write each caption as one short sentence about what the viewer sees.
 - If a scene works only with special input, such as a URL in a prompt, the
-  product has a gap. Fix the product, not the tour.
+  product has a gap. Fix the product, not the tour. An offset (`fx`, `fy`,
+  `dx`, `dy`) that the product needs to act on the right item is the same
+  gap. For example, "Add to To-do" took the next message, because the app
+  read the click point in the wrong coordinates. Check the result of the
+  action, not the click.
+- Record with the default settings. If the user's profile has a setting that
+  changes a scene, set the default in `prepare()` and put the user's value
+  back in `restore()`. Report what the other value breaks as a product issue.
 - Use `t.runId` in the names of the items that the tour makes. Then a scene
   does not pick an item from an earlier run.
 - After the action of a caption, wait more than 1 second with `t.sleep()` on

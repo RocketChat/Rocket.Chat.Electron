@@ -18,6 +18,13 @@
     "copyImage": "Kopioi kuva"
   },
   "dialog": {
+    "deepLinkSignIn": {
+      "title": "Kirjaudu linkistä",
+      "message": "Linkki haluaa kirjata sinut palvelimelle \"{{- host}}\" sen sisältämällä tilillä.",
+      "detail": "Jatka vain, jos pyysit tätä kirjautumista. Se korvaa tilin, jota käytät nyt tässä työtilassa.",
+      "signIn": "Kirjaudu sisään",
+      "cancel": "Peruuta"
+    },
     "transparencyRestart": {
       "title": "Uudelleenkäynnistys vaaditaan",
       "message": "Rocket.Chat on käynnistettävä uudelleen ikkunan läpinäkyvyyden muuttamiseksi. Käynnistetäänkö uudelleen nyt? Peruuttaminen palauttaa aiemman asetuksen.",

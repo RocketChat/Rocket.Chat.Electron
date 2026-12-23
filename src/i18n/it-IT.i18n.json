@@ -298,6 +298,13 @@
     "close": "Chiudi"
   },
   "dialog": {
+    "deepLinkSignIn": {
+      "title": "Accesso da un link",
+      "message": "Un link vuole farti accedere a \"{{- host}}\" con l'account che contiene.",
+      "detail": "Continua solo se hai richiesto questo accesso. Sostituisce l'account che usi ora in questo workspace.",
+      "signIn": "Accedi",
+      "cancel": "Annulla"
+    },
     "transparencyRestart": {
       "title": "Riavvio necessario",
       "message": "Rocket.Chat deve essere riavviato per modificare la trasparenza della finestra. Riavviare ora? Annullando verrà ripristinata l'impostazione precedente.",

@@ -55,8 +55,36 @@ export const askForServerAddition = async (
       type: 'question',
       buttons: [t('dialog.addServer.add'), t('dialog.addServer.cancel')],
       defaultId: 0,
+      // Without it, closing the dialog means "Add" in the languages where no
+      // button is called "Cancel".
+      cancelId: 1,
       title: t('dialog.addServer.title'),
       message: t('dialog.addServer.message', { host: serverUrl }),
+    }
+  );
+
+  return response === 0;
+};
+
+export const askForDeepLinkSignIn = async (
+  serverUrl: string,
+  parentWindow?: BrowserWindow
+): Promise<boolean> => {
+  parentWindow?.show();
+
+  const { response } = await dialog.showMessageBox(
+    parentWindow ?? (await getRootWindow()),
+    {
+      type: 'warning',
+      buttons: [
+        t('dialog.deepLinkSignIn.signIn'),
+        t('dialog.deepLinkSignIn.cancel'),
+      ],
+      defaultId: 1,
+      cancelId: 1,
+      title: t('dialog.deepLinkSignIn.title'),
+      message: t('dialog.deepLinkSignIn.message', { host: serverUrl }),
+      detail: t('dialog.deepLinkSignIn.detail'),
     }
   );
 

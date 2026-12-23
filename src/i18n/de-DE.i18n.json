@@ -18,6 +18,13 @@
     "copyImage": "Kopiere das Bild"
   },
   "dialog": {
+    "deepLinkSignIn": {
+      "title": "Anmeldung über Link",
+      "message": "Ein Link möchte Sie bei \"{{- host}}\" mit dem darin enthaltenen Konto anmelden.",
+      "detail": "Fahren Sie nur fort, wenn Sie diese Anmeldung angefordert haben. Sie ersetzt das Konto, das Sie derzeit in diesem Workspace verwenden.",
+      "signIn": "Anmelden",
+      "cancel": "Abbrechen"
+    },
     "transparencyRestart": {
       "title": "Neustart erforderlich",
       "message": "Rocket.Chat muss neu gestartet werden, um die Fenstertransparenz zu ändern. Jetzt neu starten? Wenn Sie abbrechen, wird Ihre vorherige Einstellung wiederhergestellt.",

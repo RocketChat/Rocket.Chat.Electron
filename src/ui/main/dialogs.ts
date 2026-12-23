@@ -7,8 +7,7 @@ import { getRootWindow } from './rootWindow';
 
 const t = i18next.t.bind(i18next);
 
-// Every question sets `cancelId`. Without it, closing the dialog means the first
-// button in the languages where no button is called "Cancel".
+// Closing a question must never confirm it, whatever language the buttons are in.
 export const askForTransparencyRestart = async (): Promise<boolean> => {
   const { response } = await dialog.showMessageBox(await getRootWindow(), {
     type: 'question',

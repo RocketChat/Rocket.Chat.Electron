@@ -25,7 +25,7 @@ export const findMessageIdAt = async (
   const zoom = webContents.getZoomFactor() || 1;
   return webContents
     .executeJavaScript(
-      `document.elementFromPoint(${(x - offset.x) / zoom}, ${(y - offset.y) / zoom})?.closest(${JSON.stringify(MESSAGE_ELEMENT)})?.getAttribute('data-id') ?? null`
+      `document.elementFromPoint(${(x - offset.x) / zoom}, ${(y - offset.y) / zoom})?.closest(${JSON.stringify(MESSAGE_ELEMENT)})?.getAttribute('data-mid') ?? null`
     )
     .catch(() => null);
 };

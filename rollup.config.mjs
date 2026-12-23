@@ -298,6 +298,16 @@ const syncPublicAssets = () => {
 
 const extensions = ['.js', '.ts', '.tsx'];
 
+// The document viewer page runs without Node access. Its `electron` import
+// resolves to a module that talks to the preload instead.
+const electronInPage = () => ({
+  name: 'electron-in-page',
+  resolveId: (id) =>
+    id === 'electron'
+      ? path.resolve('src/documentViewerWindow/electronInPage.ts')
+      : null,
+});
+
 // Match dependency subpaths (e.g. `react-dom/client`) as external too. An
 // exact-name list leaves subpath entrypoints to be bundled at build-time
 // NODE_ENV while the base package resolves from the asar at runtime, which
@@ -466,8 +476,42 @@ export default [
     ],
   },
   {
-    external: makeExternal(['@bugsnag/js']),
+    // No externals: this page has no `require`, so its bundle carries everything.
     input: 'src/documentViewerWindow/document-viewer-window.tsx',
+    preserveEntrySignatures: 'strict',
+    plugins: [
+      electronInPage(),
+      json(),
+      replace({
+        'process.env.NODE_ENV': JSON.stringify(NODE_ENV),
+        'preventAssignment': true,
+      }),
+      babel({
+        babelHelpers: 'bundled',
+        extensions,
+      }),
+      nodeResolve({
+        browser: true,
+        extensions,
+      }),
+      commonjs(),
+      run(),
+    ],
+    output: [
+      {
+        dir: 'app',
+        format: 'iife',
+        // The bundled dependencies make this map 13 MB, too much to ship.
+        sourcemap: NODE_ENV === 'development' && 'inline',
+        inlineDynamicImports: true,
+        intro:
+          "const process = { type: 'renderer', platform: window.documentViewerBridge.platform, env: {} };",
+      },
+    ],
+  },
+  {
+    external: makeExternal(['@bugsnag/js']),
+    input: 'src/documentViewerWindow/preload.ts',
     preserveEntrySignatures: 'strict',
     plugins: [
       json(),
@@ -488,7 +532,7 @@ export default [
     ],
     output: [
       {
-        dir: 'app',
+        file: 'app/preload/document-viewer.js',
         format: 'cjs',
         sourcemap: 'inline',
         interop: 'auto',

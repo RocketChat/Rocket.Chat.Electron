@@ -137,6 +137,12 @@ const configureLogging = () => {
       log.transports.console.format =
         '[{y}-{m}-{d} {h}:{i}:{s}.{ms}] [{level}] {text}';
 
+      // Whoever started the app can close its output while it runs. Unhandled,
+      // that error is logged, which fails again, without end.
+      for (const output of [process.stdout, process.stderr]) {
+        output?.on('error', () => undefined);
+      }
+
       // Use original console to prevent recursion when console is overridden
       log.transports.console.writeFn = ({ message }) => {
         originalConsole.log(...message.data);

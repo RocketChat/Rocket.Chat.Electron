@@ -24,6 +24,13 @@
     "saveImageAs": "Zapisz obraz jako..."
   },
   "dialog": {
+    "deepLinkSignIn": {
+      "title": "Logowanie z linku",
+      "message": "Link chce zalogować Cię do \"{{- host}}\" na zawarte w nim konto.",
+      "detail": "Kontynuuj tylko wtedy, gdy to logowanie było na Twoje żądanie. Zastąpi ono konto, którego teraz używasz w tym obszarze roboczym.",
+      "signIn": "Zaloguj się",
+      "cancel": "Anuluj"
+    },
     "transparencyRestart": {
       "title": "Wymagane ponowne uruchomienie",
       "message": "Aby zmienić przezroczystość okna, należy ponownie uruchomić Rocket.Chat. Uruchomić ponownie teraz? Anulowanie przywróci poprzednie ustawienie.",

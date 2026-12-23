@@ -1283,6 +1283,10 @@ commit, the checks that prove it, and the known limits.
   Escape closes the button, and a running answer goes on.
 - **When the button goes away**: when the selection is cleared, while it is
   scrolled out of view, and when the user opens another conversation.
+- **While an answer runs**: the conversation does not scroll with the new text
+  as long as text in it is selected, so the selection and the button stay in
+  view. It follows the answer again when the selection goes away, or with Jump
+  to latest.
 - **When Reply quotes the whole answer**: with no selection, with a selection in
   another message, and with one that starts or ends outside the answer. A
   selection over two answers or in a prompt shows no Quote button.
@@ -1293,13 +1297,16 @@ commit, the checks that prove it, and the known limits.
   whole answer.
 - **How to try it**: select one sentence of a long answer and choose Quote. Then
   do it again with Tab and Enter, and with Reply on the answer.
-- **Commits**: `feat(agent): quote only the selected text of an answer` and
-  `feat(agent): show a Quote button at the selected text of an answer`.
+- **Commits**: `feat(agent): quote only the selected text of an answer`,
+  `feat(agent): show a Quote button at the selected text of an answer` and
+  `fix(agent): hold the conversation still while its text is selected`.
 - **Checks**: `src/ui/components/AgentView/QuoteSelection.spec.tsx` (the button:
   its place, the keyboard, when it shows and goes away, the switch),
   `src/ui/components/AgentView/TranscriptLog.quote.spec.tsx` (Reply: one
   line, several lines, a list, a code block, a selection outside the answer, a
-  triple click on the last paragraph, both switch states) and
+  triple click on the last paragraph, both switch states),
+  `src/ui/components/AgentView/TranscriptLog.spec.tsx` (the view holds still
+  while text is selected, both switch states) and
   `src/settingsWindow/sections/AgentSection.spec.tsx` (the switch).
 - **Known limits**:
   - A quote of selected text has no Markdown: a link is only its label, and

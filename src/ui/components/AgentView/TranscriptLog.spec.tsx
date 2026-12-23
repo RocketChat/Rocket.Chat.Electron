@@ -1,7 +1,8 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 
 import type { AgentEntry, AgentErrorKind } from '../../../agent/common';
+import { AGENT_SETTINGS_CHANGED } from '../../../agent/common';
 import { renderWithStore } from '../../test-utils';
 import { CanEditPromptContext } from './EditPromptAction';
 import { TranscriptLog } from './TranscriptLog';
@@ -54,7 +55,7 @@ const renderLog = (contentHeight: number) => {
         onReply={jest.fn()}
         onEditPrompt={jest.fn()}
       >
-        <div style={{ height }} />
+        <div data-content style={{ height }} />
       </TranscriptLog>
     </div>
   );
@@ -89,6 +90,50 @@ describe('TranscriptLog jump to latest', () => {
     expect(log.scrollTop).toBe(bottom());
     expect(screen.queryByRole('button', { name: JUMP })).toBeNull();
   });
+
+  it.each([
+    ['holds the view', undefined],
+    ['follows the stream', false],
+  ])(
+    '%s while text of the log is selected and quoteSelection is %s',
+    (_name, quoteSelection) => {
+      const { store, rerenderContent } = renderLog(1000);
+      act(() => {
+        store.dispatch({
+          type: AGENT_SETTINGS_CHANGED,
+          payload: { quoteSelection },
+        });
+      });
+      const log = screen.getByRole('log');
+      const bottom = () => log.scrollHeight - log.clientHeight;
+      const start = log.scrollTop;
+      const text = document.createTextNode('selected');
+      log.querySelector('[data-content]')?.append(text);
+      window.getSelection()?.selectAllChildren(text.parentElement as Element);
+
+      rerenderContent(1200);
+      if (quoteSelection === false) {
+        expect(log.scrollTop).toBe(bottom());
+        window.getSelection()?.removeAllRanges();
+        return;
+      }
+      expect(log.scrollTop).toBe(start);
+
+      // The control goes to the end, and the stream is followed again.
+      fireEvent.click(screen.getByRole('button', { name: JUMP }));
+      expect(log.scrollTop).toBe(bottom());
+      rerenderContent(1400);
+      expect(log.scrollTop).toBe(bottom());
+
+      // The view also follows again when the selection goes away.
+      window.getSelection()?.selectAllChildren(text.parentElement as Element);
+      rerenderContent(1600);
+      expect(log.scrollTop).not.toBe(bottom());
+      window.getSelection()?.removeAllRanges();
+      rerenderContent(1800);
+      expect(log.scrollTop).toBe(bottom());
+    }
+  );
 
   it('keeps the end in view when the log gets smaller, unless the reader scrolled up', async () => {
     const { resizeFrame } = renderLog(1000);

@@ -62,6 +62,17 @@ const noteDivider = css`
 // Within this distance of the end the view still counts as following the stream.
 const FOLLOW_ZONE_PX = 48;
 
+const distanceToEnd = (log: HTMLElement) =>
+  log.scrollHeight - log.scrollTop - log.clientHeight;
+
+/** The user selects text of the log, which a stream that is followed would carry out of view. */
+const hasSelectionIn = (log: HTMLElement): boolean => {
+  const selection = window.getSelection();
+  return (
+    !!selection && !selection.isCollapsed && log.contains(selection.anchorNode)
+  );
+};
+
 // A key from the first ref keeps a row mounted when a turn folds or tool calls group around it.
 const keyOf = (item: TranscriptItem, index: number): string => {
   if ('work' in item) {
@@ -150,10 +161,13 @@ const TranscriptLogBody = ({
 
   useLayoutEffect(() => {
     const element = scroller.current;
-    if (element && isFollowing.current) {
-      element.scrollTop = element.scrollHeight;
+    if (!element || !isFollowing.current) return;
+    if (canQuoteSelection && hasSelectionIn(element)) {
+      setIsAway(distanceToEnd(element) > FOLLOW_ZONE_PX);
+      return;
     }
-  }, [conversationId, entries]);
+    element.scrollTop = element.scrollHeight;
+  }, [conversationId, entries, canQuoteSelection]);
 
   // A composer that grows takes room from the log, which must not hide the end of the answer.
   useEffect(() => {
@@ -162,11 +176,13 @@ const TranscriptLogBody = ({
     shownHeight.current = element.clientHeight;
     const observer = new ResizeObserver(() => {
       shownHeight.current = element.clientHeight;
-      if (isFollowing.current) element.scrollTop = element.scrollHeight;
+      if (!isFollowing.current) return;
+      if (canQuoteSelection && hasSelectionIn(element)) return;
+      element.scrollTop = element.scrollHeight;
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [canQuoteSelection]);
 
   const renderItem = (item: TranscriptItem, index: number): ReactNode => {
     if ('work' in item) {
@@ -385,8 +401,7 @@ const TranscriptLogBody = ({
   const checkFollowing = () => {
     const element = scroller.current;
     if (!element) return;
-    const distance =
-      element.scrollHeight - element.scrollTop - element.clientHeight;
+    const distance = distanceToEnd(element);
     isFollowing.current = distance <= FOLLOW_ZONE_PX;
     setIsAway(distance > FOLLOW_ZONE_PX);
   };
@@ -395,6 +410,8 @@ const TranscriptLogBody = ({
   const jumpToLatest = () => {
     const element = scroller.current;
     if (!element) return;
+    // A selection left in the log would hold the view again.
+    if (hasSelectionIn(element)) window.getSelection()?.removeAllRanges();
     isFollowing.current = true;
     setIsAway(false);
     element.scrollTop = element.scrollHeight;

@@ -133,6 +133,7 @@ import {
   providerStatuses,
 } from './providers';
 import { resumeOnStart } from './resumeOnStart';
+import { roomInstructionsOf, setRoomInstructions } from './roomInstructions';
 import { readSkills, recentFirst, skillOf, withRecent } from './skills';
 import type { AgentStore } from './store';
 import { openAgentStore } from './store';
@@ -1233,21 +1234,46 @@ export const setupAgent = () => {
 
   handle(
     'agent/create-conversation',
-    async (_, workspaceUrl, title, provider, runtimeMode, messageTools) => {
+    async (
+      _,
+      workspaceUrl,
+      title,
+      provider,
+      runtimeMode,
+      messageTools,
+      roomLink
+    ) => {
       requireEnabled();
       requireProvider(provider);
       if (!PROVIDER_RUNTIME_MODES[provider].includes(runtimeMode)) {
         throw new Error('This agent cannot run in this mode.');
       }
-      const { userId } = await readCredentials(workspaceUrl);
+      const credentials = await readCredentials(workspaceUrl);
+      const { conversationInstructions, roomInstructions } = agentSettings();
+      const hasRoomInstructions =
+        conversationInstructions !== false && roomInstructions !== false;
       return getStore().createConversation({
         workspaceUrl,
-        userId,
+        userId: credentials.userId,
         title,
         agent: provider,
         runtimeMode,
         messageTools: messageToolsOf(messageTools),
         awaitsTitle: true,
+        // A failed read stops the start: a conversation that lacks the text would not say so.
+        ...(roomLink &&
+          hasRoomInstructions && {
+            roomInstructions: await roomInstructionsOf(
+              getStore(),
+              credentials,
+              roomLink,
+              fetchInTime
+            ).catch(() => {
+              throw new Error(
+                'The default instructions of the open room could not be read. Send again, or remove the room from the message.'
+              );
+            }),
+          }),
       });
     }
   );
@@ -1580,6 +1606,28 @@ export const setupAgent = () => {
       text.trim().slice(0, MAX_CONVERSATION_INSTRUCTIONS_LENGTH)
     );
     sendToViews('agent/event', { type: 'updated', conversationId });
+  });
+
+  handle('agent/room-instructions', async (_, workspaceUrl, link) => {
+    requireEnabled();
+    return roomInstructionsOf(
+      getStore(),
+      await readCredentials(workspaceUrl),
+      link,
+      fetchInTime
+    );
+  });
+
+  // Only the instructions editor calls this, on the user's click; no agent tool reaches it.
+  handle('agent/set-room-instructions', async (_, workspaceUrl, link, text) => {
+    requireEnabled();
+    return setRoomInstructions(
+      getStore(),
+      await readCredentials(workspaceUrl),
+      link,
+      text,
+      fetchInTime
+    );
   });
 
   // The user keeps the cut answer as it is: its notice and list mark go away.

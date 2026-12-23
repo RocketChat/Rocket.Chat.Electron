@@ -795,6 +795,10 @@
         "title": "Instruções por conversa",
         "description": "O menu de cada conversa tem Instruções: um texto que o agente segue em cada resposta somente daquela conversa. Desligado, o agente não recebe o texto salvo, e o item do menu e sua marca não aparecem."
       },
+      "agentRoomInstructions": {
+        "title": "Instruções padrão de uma sala",
+        "description": "Em uma conversa, Instruções também pode salvar o texto como padrão da sala aberta. As novas conversas que você inicia com essa sala aberta começam com ele. Tarefas agendadas, vigias e o resumo da manhã não o recebem. Desligado, as novas conversas começam sem os padrões salvos, que são mantidos."
+      },
       "agentContextMeter": {
         "title": "Medidor de contexto",
         "description": "O cabeçalho de uma conversa mostra quanto do contexto do modelo a conversa ocupa, depois que o agente informa. Um agente que não informa não mostra o medidor."
@@ -1727,7 +1731,14 @@
       "remove": "Remover",
       "mark": "Esta conversa tem instruções. Clique para editá-las.",
       "chip": "Instruções ativas",
-      "scheduled": "Tarefas agendadas abrem as próprias conversas e não recebem estas instruções."
+      "scheduled": "Tarefas agendadas abrem as próprias conversas e não recebem estas instruções.",
+      "room": {
+        "title": "Padrão da sala aberta",
+        "description": "As novas conversas que você inicia nesta sala podem começar com o texto acima.",
+        "saved": "As novas conversas que você inicia nesta sala começam com este texto:",
+        "save": "Salvar como padrão",
+        "remove": "Remover padrão"
+      }
     },
     "scheduledMark": "Iniciada por uma tarefa agendada",
     "taskRuns_one": "{{count}} execução",

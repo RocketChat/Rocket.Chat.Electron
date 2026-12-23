@@ -211,6 +211,13 @@ describe('openAgentStore', () => {
       store.setInstructions(b.id, 'Answer in one word.');
       store.setInstructions(c.id, 'Removed later.');
       store.setInstructions(c.id, '');
+      const inRoom = store.createConversation({
+        workspaceUrl,
+        userId: 'u2',
+        title: 'In a room',
+        agent: 'claude',
+        roomInstructions: 'Be short.',
+      });
       store.close();
 
       const reopened = openAgentStore(file, now);
@@ -223,6 +230,11 @@ describe('openAgentStore', () => {
       );
       expect(reopened.getConversation(c.id)?.instructions).toBeNull();
       expect(reopened.getConversation(d.id)?.instructions).toBeNull();
+      expect(reopened.getConversation(inRoom.id)).toEqual(inRoom);
+      expect(inRoom).toMatchObject({
+        instructions: 'Be short.',
+        instructionsFromRoom: true,
+      });
       expect(reopened.getConversation(c.id)?.pinnedAt).toEqual(
         expect.any(Number)
       );

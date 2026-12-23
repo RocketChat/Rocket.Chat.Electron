@@ -132,6 +132,7 @@ export const AgentSection = () => {
   const watchesId = useId();
   const keepAwakeId = useId();
   const conversationInstructionsId = useId();
+  const roomInstructionsId = useId();
   const contextMeterId = useId();
   const planListId = useId();
   const unattendedLimitsId = useId();
@@ -574,7 +575,27 @@ export const AgentSection = () => {
             onChange={(event) =>
               change({ conversationInstructions: event.currentTarget.checked })
             }
-          />
+          >
+            {(settings.conversationInstructions ?? true) && (
+              <SettingSubGroup
+                label={t(
+                  'settings.options.agentConversationInstructions.title'
+                )}
+              >
+                <ToggleField
+                  id={roomInstructionsId}
+                  label={t('settings.options.agentRoomInstructions.title')}
+                  description={t(
+                    'settings.options.agentRoomInstructions.description'
+                  )}
+                  checked={settings.roomInstructions ?? true}
+                  onChange={(event) =>
+                    change({ roomInstructions: event.currentTarget.checked })
+                  }
+                />
+              </SettingSubGroup>
+            )}
+          </ToggleField>
           <ToggleField
             id={findInConversationId}
             label={t('settings.options.agentFindInConversation.title')}

@@ -140,7 +140,9 @@ type ChannelToArgsMap = {
     title: string,
     provider: AgentProvider,
     runtimeMode: AgentRuntimeMode,
-    messageTools: AgentMessageTools
+    messageTools: AgentMessageTools,
+    /** The room or thread that the user starts it in, whose default instructions it gets. */
+    roomLink?: string
   ) => AgentConversation;
   'agent/set-runtime-mode': (
     conversationId: string,
@@ -158,6 +160,17 @@ type ChannelToArgsMap = {
   'agent/conversation-menu': (conversationId: string) => void;
   'agent/rename-conversation': (conversationId: string, title: string) => void;
   'agent/set-instructions': (conversationId: string, text: string) => void;
+  /** The user's default instructions for the room that the link opens, or null. */
+  'agent/room-instructions': (
+    workspaceUrl: string,
+    link: string
+  ) => string | null;
+  /** Saves the default instructions of a room, and answers what is saved; empty text removes them. */
+  'agent/set-room-instructions': (
+    workspaceUrl: string,
+    link: string,
+    text: string
+  ) => string | null;
   /** The conversation a view shows to the user, or null while the view is hidden. */
   'agent/view-conversation': (conversationId: string | null) => void;
   'agent/dismiss-cut': (conversationId: string) => void;

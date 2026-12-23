@@ -264,6 +264,11 @@ export const AgentView = ({
     ({ agentSettings }: RootState) =>
       agentSettings.conversationInstructions !== false
   );
+  const hasRoomInstructions = useSelector(
+    ({ agentSettings }: RootState) =>
+      agentSettings.conversationInstructions !== false &&
+      agentSettings.roomInstructions !== false
+  );
   const sendToolEnabled = useSelector(
     ({ agentSettings }: RootState) => agentSettings.sendToolEnabled
   );
@@ -350,6 +355,8 @@ export const AgentView = ({
   const { view, removedView, removeView, restoreView } =
     useOpenView(workspaceUrl);
   // The default prompts ask about the open room only while it goes with the message.
+  // The room is open also after the user removed its chip, so its default can change.
+  const openRoom = view ?? removedView;
   const starterPrompts = starterPromptsToShow(savedStarterPrompts, t, !!view);
   const isViewLoggedIn = servers.find(
     ({ url }) => url === workspaceUrl
@@ -949,7 +956,8 @@ export const AgentView = ({
           conversationTitle(body || quote || sentLinks[0] || ''),
           sentProvider,
           sentMode,
-          sentMessageTools
+          sentMessageTools,
+          ...(hasRoomInstructions && view ? [view.link] : [])
         );
         conversationId = conversation.id;
         // The prompt still goes out, but a view that left the workspace does not open it.
@@ -1544,6 +1552,15 @@ export const AgentView = ({
                     <ConversationInstructions
                       key={selected.id}
                       instructions={selected.instructions}
+                      room={
+                        hasRoomInstructions && workspaceUrl && openRoom
+                          ? {
+                              workspaceUrl,
+                              view: openRoom,
+                              onError: setError,
+                            }
+                          : undefined
+                      }
                       onSave={saveInstructions}
                       onCancel={() => setInstructionsId(null)}
                     />

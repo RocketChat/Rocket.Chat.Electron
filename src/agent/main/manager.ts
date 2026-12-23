@@ -1680,6 +1680,8 @@ export const createAgentManager = ({
               startsWithCommand(input.text, agentCommands.get(provider) ?? []);
             const user = state.firstTurn ? await accountUser : undefined;
             const notes = savedNotes();
+            const { instructions, instructionsFromRoom } =
+              store.getConversation(conversationId) ?? {};
             let stopReason: string = 'cancelled';
             const ask = async (retry: boolean) => {
               workspaceGate.startTurn();
@@ -1696,9 +1698,11 @@ export const createAgentManager = ({
                       canPropose: !isUnattended,
                     },
                     instructions:
-                      getSettings().conversationInstructions === false
+                      getSettings().conversationInstructions === false ||
+                      // The default of a room is for the conversations that the user leads.
+                      (isUnattended && instructionsFromRoom)
                         ? null
-                        : store.getConversation(conversationId)?.instructions,
+                        : instructions,
                     firstTurn: state.firstTurn,
                     codeFolders: foldersShown ? [] : codeFolders,
                     retry,

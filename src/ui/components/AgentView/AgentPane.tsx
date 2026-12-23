@@ -16,6 +16,7 @@ import {
   SIDE_BAR_AGENT_BUTTON_CLICKED,
 } from '../../actions';
 import { selectIsAgentFullView } from '../../reducers/isAgentPanelExpanded';
+import { selectIsDeveloperModeEnabled } from '../../selectors';
 import { scrollbarStyles } from '../../windowChrome/styles';
 import { ResizeHandle, useDragWidth } from './ResizeHandle';
 
@@ -58,9 +59,7 @@ export const AgentPane = () => {
   );
   const currentView = useSelector(({ currentView }: RootState) => currentView);
   const servers = useSelector(({ servers }: RootState) => servers);
-  const isDeveloperModeEnabled = useSelector(
-    ({ isDeveloperModeEnabled }: RootState) => isDeveloperModeEnabled
-  );
+  const isDeveloperModeEnabled = useSelector(selectIsDeveloperModeEnabled);
   const isFull = useSelector(selectIsAgentFullView);
   const isFindOn = useSelector(
     ({ agentSettings }: RootState) => agentSettings.findInConversation !== false

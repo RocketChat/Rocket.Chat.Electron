@@ -24,6 +24,7 @@ import { loggers } from '../../logging/scopes';
 import { dispatch, listen, select, watch } from '../../store';
 import { isTodosEnabled } from '../../todos/main';
 import { todoToolsFor } from '../../todos/main/agentTools';
+import { selectIsDeveloperModeEnabled } from '../../ui/selectors';
 import type {
   AgentAboutUserRooms,
   AgentActivity,
@@ -2452,12 +2453,9 @@ export const setupAgent = () => {
   });
 
   // The agent is a Developer Mode feature, so turning that off stops every agent.
-  watch(
-    ({ isDeveloperModeEnabled }) => isDeveloperModeEnabled,
-    (isEnabled) => {
-      if (!isEnabled) void manager?.closeAll();
-    }
-  );
+  watch(selectIsDeveloperModeEnabled, (isEnabled) => {
+    if (!isEnabled) void manager?.closeAll();
+  });
 
   // A run that waits starts at the first check after the pause or the quiet hours end.
   let lastHold: ReturnType<typeof unattendedHold>;

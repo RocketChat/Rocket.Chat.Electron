@@ -23,6 +23,7 @@ import {
 } from '../ui/main/secondaryWindowState';
 import { watchSecondaryWindowTransparency } from '../ui/main/secondaryWindowTransparency';
 import { getRootWindowAppearanceOptions } from '../ui/main/windowAppearance';
+import { selectIsDeveloperModeEnabled } from '../ui/selectors';
 import {
   NOT_FULL_SCREENABLE,
   getTitleBarOptions,
@@ -190,13 +191,10 @@ export const startAgentWindowHandler = (): void => {
   listen(SIDE_BAR_AGENT_BUTTON_CLICKED, closeAgentWindow);
 
   // The agent is a Developer Mode feature, so turning that off puts it away everywhere.
-  watch(
-    ({ isDeveloperModeEnabled }: RootState) => isDeveloperModeEnabled,
-    (isEnabled) => {
-      if (isEnabled) return;
-      closeAgentWindow();
-    }
-  );
+  watch(selectIsDeveloperModeEnabled, (isEnabled) => {
+    if (isEnabled) return;
+    closeAgentWindow();
+  });
 
   watchSecondaryWindowTransparency({
     getWindow: () => agentWindow,

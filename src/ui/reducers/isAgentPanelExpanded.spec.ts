@@ -48,6 +48,7 @@ describe('isAgentPanelExpanded', () => {
   it('fills the workspace area only while the agent is open in Developer Mode', () => {
     const state = {
       isDeveloperModeEnabled: true,
+      isDeveloperModeEnabledOverride: null,
       isAgentPanelOpen: true,
       isAgentPanelExpanded: true,
     };
@@ -57,6 +58,10 @@ describe('isAgentPanelExpanded', () => {
     );
     expect(
       selectIsAgentFullView({ ...state, isDeveloperModeEnabled: false })
+    ).toBe(false);
+    // An administrator locked Developer Mode off after the user had turned it on.
+    expect(
+      selectIsAgentFullView({ ...state, isDeveloperModeEnabledOverride: false })
     ).toBe(false);
   });
 });

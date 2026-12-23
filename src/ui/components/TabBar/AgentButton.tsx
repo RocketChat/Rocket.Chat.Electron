@@ -8,6 +8,7 @@ import type { RootState } from '../../../store/rootReducer';
 import { asksForAttention } from '../../../todos/common';
 import { useIsTodoListEnabled, useTodos } from '../../../todos/ui/useTodos';
 import { SIDE_BAR_AGENT_BUTTON_CLICKED } from '../../actions';
+import { selectIsDeveloperModeEnabled } from '../../selectors';
 import { AgentActivityGlyph } from '../AgentView/AgentActivityGlyph';
 import { useServers } from '../hooks/useServers';
 import {
@@ -28,9 +29,7 @@ export const AgentButton = ({ tiny = false }: AgentButtonProps) => {
   const { t } = useTranslation();
   const servers = useServers();
 
-  const isDeveloperModeEnabled = useSelector(
-    ({ isDeveloperModeEnabled }: RootState) => isDeveloperModeEnabled
-  );
+  const isDeveloperModeEnabled = useSelector(selectIsDeveloperModeEnabled);
   const isAgentPanelOpen = useSelector(
     ({ isAgentPanelOpen }: RootState) => isAgentPanelOpen
   );

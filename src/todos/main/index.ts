@@ -16,6 +16,7 @@ import { openWorkspaceLink } from '../../servers/main/openWorkspaceLink';
 import { select } from '../../store';
 import { getRootWindow } from '../../ui/main/rootWindow';
 import { getWebContentsByServerUrl } from '../../ui/main/serverView';
+import { selectIsDeveloperModeEnabled } from '../../ui/selectors';
 import type {
   NamedList,
   NewTodo,
@@ -46,8 +47,8 @@ const WATCH_ANSWER_TIMEOUT_MS = 20_000;
 /** The To-do list ships with the agent, as a Developer Mode experiment, for now; the user can turn it off. */
 export const isTodosEnabled = () =>
   select(
-    ({ isDeveloperModeEnabled, agentSettings }) =>
-      isDeveloperModeEnabled && agentSettings.todosEnabled
+    (state) =>
+      selectIsDeveloperModeEnabled(state) && state.agentSettings.todosEnabled
   );
 
 /** Whether the agent can put suggestions on the list, and the list shows them. */

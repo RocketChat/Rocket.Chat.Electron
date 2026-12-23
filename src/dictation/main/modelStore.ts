@@ -9,6 +9,7 @@ import type { ReadableStream as NodeReadableStream } from 'stream/web';
 import { net } from 'electron';
 
 import { dispatch, listen, select } from '../../store';
+import { selectIsDeveloperModeEnabled } from '../../ui/selectors';
 import type { DictationModelState } from '../actions';
 import {
   DICTATION_MODEL_DOWNLOAD_CANCELLED,
@@ -212,10 +213,7 @@ export const setupDictationModelStore = async (
   models: Record<DictationModelKey, ModelFile>
 ): Promise<void> => {
   listen(DICTATION_MODEL_DOWNLOAD_REQUESTED, ({ payload: key }) => {
-    const isDeveloperModeEnabled = select(
-      (state) => state.isDeveloperModeEnabled
-    );
-    if (isDeveloperModeEnabled && isDictationModelKey(key)) {
+    if (select(selectIsDeveloperModeEnabled) && isDictationModelKey(key)) {
       void downloadModel(key, models[key]);
     }
   });

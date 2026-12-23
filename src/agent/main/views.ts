@@ -3,14 +3,14 @@ import { BrowserWindow } from 'electron';
 
 import { invoke } from '../../ipc/main';
 import { select } from '../../store';
+import { selectIsDeveloperModeEnabled } from '../../ui/selectors';
 import type { AgentHandOff } from '../common';
 
 // This module does not load the agent manager, so the context menu can hand off
 // a message without loading the agent itself.
 
 /** The agent is a Developer Mode experiment until it ships. */
-export const isAgentEnabled = () =>
-  select(({ isDeveloperModeEnabled }) => isDeveloperModeEnabled);
+export const isAgentEnabled = () => select(selectIsDeveloperModeEnabled);
 
 // Every open agent view (in the main window or in its own window) gets the same events.
 export const views = new Set<WebContents>();

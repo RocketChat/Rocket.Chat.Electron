@@ -8,6 +8,7 @@ import { handle } from '../../ipc/main';
 import { dispatch, listen, select, watch } from '../../store';
 import { formatAcceleratorForDisplay } from '../../telephony/acceleratorDisplay';
 import { isSameAccelerator } from '../../telephony/shortcuts';
+import { selectIsDeveloperModeEnabled } from '../../ui/selectors';
 import {
   DICTATION_SUPPORTED,
   SETTINGS_SET_IS_DICTATION_ENABLED_CHANGED,
@@ -84,14 +85,11 @@ export const setupDictation = (): void => {
       if (!payload) void stopDictationEngine();
     });
     // The engine and the downloads belong to Developer Mode too; the model files stay for the next time.
-    watch(
-      ({ isDeveloperModeEnabled }) => isDeveloperModeEnabled,
-      (isEnabled) => {
-        if (isEnabled) return;
-        void stopDictationEngine();
-        cancelModelDownloads();
-      }
-    );
+    watch(selectIsDeveloperModeEnabled, (isEnabled) => {
+      if (isEnabled) return;
+      void stopDictationEngine();
+      cancelModelDownloads();
+    });
   }
 
   handle('dictation/is-available', async () => {
@@ -159,10 +157,7 @@ export const setupDictation = (): void => {
 
   // The text field went away during the recording: keep the words for the user to paste.
   handle('dictation/copy', async (_webContents, text) => {
-    if (
-      typeof text === 'string' &&
-      select(({ isDeveloperModeEnabled }) => isDeveloperModeEnabled)
-    ) {
+    if (typeof text === 'string' && select(selectIsDeveloperModeEnabled)) {
       clipboard.writeText(text);
     }
   });

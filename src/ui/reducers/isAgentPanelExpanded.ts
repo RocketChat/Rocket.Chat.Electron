@@ -5,6 +5,7 @@ import {
   DEEP_LINKS_SERVER_FOCUSED,
 } from '../../deepLinks/actions';
 import type { ActionOf } from '../../store/actions';
+import type { RootState } from '../../store/rootReducer';
 import {
   ADD_SERVER_VIEW_SERVER_ADDED,
   AGENT_PANEL_EXPANDED_SET,
@@ -15,6 +16,7 @@ import {
   TOUCH_BAR_SELECT_SERVER_TOUCHED,
   WEBVIEW_FOCUS_REQUESTED,
 } from '../actions';
+import { selectIsDeveloperModeEnabled } from '../selectors';
 
 type IsAgentPanelExpandedAction =
   | ActionOf<typeof ADD_SERVER_VIEW_SERVER_ADDED>
@@ -58,12 +60,15 @@ export const isAgentPanelExpanded: Reducer<
 };
 
 /** The agent fills the workspace area of the main window now. */
-export const selectIsAgentFullView = ({
-  isDeveloperModeEnabled,
-  isAgentPanelOpen,
-  isAgentPanelExpanded,
-}: {
-  isDeveloperModeEnabled: boolean;
-  isAgentPanelOpen: boolean;
-  isAgentPanelExpanded: boolean;
-}) => isDeveloperModeEnabled && isAgentPanelOpen && isAgentPanelExpanded;
+export const selectIsAgentFullView = (
+  state: Pick<
+    RootState,
+    | 'isDeveloperModeEnabled'
+    | 'isDeveloperModeEnabledOverride'
+    | 'isAgentPanelOpen'
+    | 'isAgentPanelExpanded'
+  >
+): boolean =>
+  selectIsDeveloperModeEnabled(state) &&
+  state.isAgentPanelOpen &&
+  state.isAgentPanelExpanded;

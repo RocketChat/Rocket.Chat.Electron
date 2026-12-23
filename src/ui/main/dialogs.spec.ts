@@ -94,10 +94,31 @@ describe('ui/main/dialogs', () => {
     expect(getRootWindowMock).toHaveBeenCalledTimes(1);
   });
 
-  it('treats closing the server addition dialog as Cancel', async () => {
+  it.each([
+    ['server addition', () => askForServerAddition('https://chat.example.com')],
+    ['app data reset', () => askForAppDataReset()],
+    [
+      'external protocol',
+      () => askForOpeningExternalProtocol(new URL('custom://example')),
+    ],
+    [
+      'screen capture',
+      () =>
+        askForJitsiCaptureScreenPermission(new URL('https://meet.example.com')),
+    ],
+    ['permission clearing', () => askForClearScreenCapturePermission()],
+    [
+      'media permission',
+      () => askForMediaPermissionSettings('camera' as never),
+    ],
+    [
+      'microphone permission',
+      () => showMicrophonePermissionDeniedMessage('recordMessage'),
+    ],
+  ])('treats closing the %s dialog as Cancel', async (_name, ask) => {
     showMessageBox.mockResolvedValue({ response: 1 } as never);
 
-    await askForServerAddition('https://chat.example.com');
+    await ask();
 
     expect(showMessageBox).toHaveBeenCalledWith(
       expect.anything(),

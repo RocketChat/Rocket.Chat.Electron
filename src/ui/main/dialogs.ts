@@ -7,6 +7,8 @@ import { getRootWindow } from './rootWindow';
 
 const t = i18next.t.bind(i18next);
 
+// Every question sets `cancelId`. Without it, closing the dialog means the first
+// button in the languages where no button is called "Cancel".
 export const askForTransparencyRestart = async (): Promise<boolean> => {
   const { response } = await dialog.showMessageBox(await getRootWindow(), {
     type: 'question',
@@ -35,6 +37,7 @@ export const askForAppDataReset = async (
       type: 'question',
       buttons: [t('dialog.resetAppData.yes'), t('dialog.resetAppData.cancel')],
       defaultId: 1,
+      cancelId: 1,
       title: t('dialog.resetAppData.title'),
       message: t('dialog.resetAppData.message'),
     }
@@ -55,8 +58,6 @@ export const askForServerAddition = async (
       type: 'question',
       buttons: [t('dialog.addServer.add'), t('dialog.addServer.cancel')],
       defaultId: 0,
-      // Without it, closing the dialog means "Add" in the languages where no
-      // button is called "Cancel".
       cancelId: 1,
       title: t('dialog.addServer.title'),
       message: t('dialog.addServer.message', { host: serverUrl }),
@@ -314,6 +315,7 @@ export const askForOpeningExternalProtocol = async (
         t('dialog.openingExternalProtocol.no'),
       ],
       defaultId: 1,
+      cancelId: 1,
       title: t('dialog.openingExternalProtocol.title'),
       message: t('dialog.openingExternalProtocol.message', {
         protocol: url.protocol,
@@ -348,6 +350,7 @@ export const askForJitsiCaptureScreenPermission = async (
         t('dialog.allowVideoCallCaptureScreen.no'),
       ],
       defaultId: 1,
+      cancelId: 1,
       title: t('dialog.allowVideoCallCaptureScreen.title'),
       message: t('dialog.allowVideoCallCaptureScreen.message'),
       detail: t('dialog.allowVideoCallCaptureScreen.detail', {
@@ -378,6 +381,7 @@ export const askForClearScreenCapturePermission = async (
         t('dialog.clearPermittedScreenCaptureServers.cancel'),
       ],
       defaultId: 1,
+      cancelId: 1,
       title: t('dialog.clearPermittedScreenCaptureServers.title'),
       message: t('dialog.clearPermittedScreenCaptureServers.message'),
     }
@@ -401,6 +405,7 @@ export const askForMediaPermissionSettings = async (
         t('dialog.mediaPermission.cancel'),
       ],
       defaultId: 0,
+      cancelId: 1,
       title: t('dialog.mediaPermission.title'),
       message: t('dialog.mediaPermission.message', {
         permissionType: t(`dialog.mediaPermission.${permissionType}`),
@@ -427,6 +432,7 @@ export const showMicrophonePermissionDeniedMessage = async (
         t('dialog.microphonePermissionDenied.cancel'),
       ],
       defaultId: 0,
+      cancelId: 1,
       title: t('dialog.microphonePermissionDenied.title'),
       message: t('dialog.microphonePermissionDenied.message', {
         actionType: t(

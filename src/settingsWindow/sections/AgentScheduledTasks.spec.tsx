@@ -10,10 +10,11 @@ import { fireEvent, render, screen } from '../../ui/test-utils';
 import { dayName } from './AgentScheduledTaskForm';
 import { AgentScheduledTasks, nextRun, taskName } from './AgentScheduledTasks';
 
+const mockTexts: Record<string, string> = {};
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, options?: Record<string, string>) =>
-      options ? `${key} ${JSON.stringify(options)}` : key,
+      mockTexts[key] ?? (options ? `${key} ${JSON.stringify(options)}` : key),
     i18n: { language: 'en', changeLanguage: jest.fn() },
   }),
   initReactI18next: { type: '3rdParty', init: () => {} },
@@ -765,6 +766,22 @@ describe('AgentScheduledTasks starters', () => {
 
     expect(prompt()).toHaveValue('/brief');
     expect(starter('endOfDay')).toBeNull();
+  });
+
+  it('selects the room names to fill in, so that the next key replaces them', () => {
+    const recapKey =
+      'settings.options.agentScheduledTasks.starters.recapPrompt';
+    mockTexts[recapKey] = 'Recap these rooms: [room names here]. Only read.';
+    openAdd();
+
+    fireEvent.click(starter('recap')!);
+    delete mockTexts[recapKey];
+
+    const input = prompt() as HTMLInputElement;
+    expect(input).toHaveFocus();
+    expect(input.value.slice(input.selectionStart!, input.selectionEnd!)).toBe(
+      '[room names here]'
+    );
   });
 
   it('shows the old form with no starters when the switch is off', () => {

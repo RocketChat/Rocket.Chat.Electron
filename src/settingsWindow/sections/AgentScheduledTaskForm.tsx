@@ -9,7 +9,8 @@ import {
   TextInput,
 } from '@rocket.chat/fuselage';
 import type { ChangeEvent } from 'react';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import type { AgentScheduledTask } from '../../agent/common';
@@ -66,6 +67,7 @@ export const AgentScheduledTaskForm = ({
   const [chosenUrl, setChosenUrl] = useState(task?.workspaceUrl);
   const workspaceUrl = chosenUrl ?? workspaces[0]?.[0];
   const canChooseWorkspace = workspaces.length > 1;
+  const promptRef = useRef<HTMLInputElement>(null);
   const hintId = useId();
   const repeatId = useId();
   const workspaceId = useId();
@@ -99,9 +101,21 @@ export const AgentScheduledTaskForm = ({
                 size='small'
                 variant='secondary'
                 onClick={() => {
-                  setPrompt(t(`${key}.starters.${id}Prompt`));
-                  setDays(startDays);
-                  setTime(startTime);
+                  const text = t(`${key}.starters.${id}Prompt`);
+                  flushSync(() => {
+                    setPrompt(text);
+                    setDays(startDays);
+                    setTime(startTime);
+                  });
+                  // The part in brackets is the user's to fill in, and can be out of sight.
+                  const blank = /\[.*?\]/.exec(text);
+                  promptRef.current?.focus();
+                  if (blank) {
+                    promptRef.current?.setSelectionRange(
+                      blank.index,
+                      blank.index + blank[0].length
+                    );
+                  }
                 }}
               >
                 {t(`${key}.starters.${id}`)}
@@ -112,6 +126,7 @@ export const AgentScheduledTaskForm = ({
       )}
       <Box display='flex'>
         <TextInput
+          ref={promptRef}
           autoFocus
           aria-label={t(`${key}.prompt`)}
           value={prompt}

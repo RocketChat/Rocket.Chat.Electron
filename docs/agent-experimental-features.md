@@ -478,14 +478,16 @@ commit, the checks that prove it, and the known limits.
   16:00) and Recap of chosen rooms (every day at 09:00). A click fills in the
   prompt, the days and the time. Nothing is saved: the user still edits all
   three and clicks Add. The recap prompt has a place in brackets, "[room names
-  here, separated by commas]", where the user writes the rooms. The starters
+  here, separated by commas]", where the user writes the rooms. The click
+  selects that place, so the next key replaces it. The starters
   show only while the prompt is empty, so a click never replaces typed text.
   Clearing the prompt shows them again. The Edit form does not offer them. The
   prompts only read and propose; none asks the agent to send.
 - **How to try it**: open Schedule a task and click each starter. Check the
   prompt, the days and the time, change one, and click Add. Then turn the
   switch off: the form opens with an empty prompt and no starters.
-- **Commits**: `feat(agent): offer starter routines in the scheduled task form`.
+- **Commits**: `feat(agent): offer starter routines in the scheduled task form`,
+  `fix(agent): select the room names to fill in of the recap routine`.
 - **Checks**: `AgentScheduledTasks.spec.tsx` ("AgentScheduledTasks starters"):
   the three starters show in the add form only while the prompt is empty, a
   click fills the prompt, days and time and calls no save, Add saves the

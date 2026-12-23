@@ -773,7 +773,7 @@
       },
       "agentQuoteSelection": {
         "title": "Citar só o texto selecionado",
-        "description": "Quando você seleciona um texto em uma resposta do agente e escolhe Responder nessa resposta, o campo de mensagem cita só esse texto. Sem seleção, ou com uma que passa da resposta, ele cita a resposta inteira. Quando desativado, Responder sempre cita a resposta inteira."
+        "description": "Quando você seleciona um texto em uma resposta do agente, um botão Citar aparece junto da seleção. Ele coloca só esse texto como citação no campo de mensagem, e Responder nessa resposta faz o mesmo. Sem seleção, ou com uma que passa da resposta, não há botão Citar e Responder cita a resposta inteira. Quando desativado, não há botão Citar e Responder sempre cita a resposta inteira."
       },
       "agentConversationInstructions": {
         "title": "Instruções por conversa",
@@ -1272,6 +1272,7 @@
     "copy": "Copiar",
     "copied": "Copiado",
     "reply": "Responder",
+    "quote": "Citar",
     "share": {
       "action": "Compartilhar em uma sala",
       "search": "Pesquisar uma sala",

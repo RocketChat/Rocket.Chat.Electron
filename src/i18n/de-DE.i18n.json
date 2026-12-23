@@ -945,7 +945,7 @@
       },
       "agentQuoteSelection": {
         "title": "Nur den ausgewählten Text zitieren",
-        "description": "Wenn Sie Text in einer Antwort des Agenten auswählen und bei dieser Antwort Antworten wählen, zitiert das Eingabefeld nur diesen Text. Ohne Auswahl oder mit einer, die über die Antwort hinausgeht, zitiert es die ganze Antwort. Ist dies aus, zitiert Antworten immer die ganze Antwort."
+        "description": "Wenn Sie Text in einer Antwort des Agenten auswählen, erscheint bei der Auswahl die Schaltfläche Zitieren. Sie setzt nur diesen Text als Zitat in das Eingabefeld, ebenso wie Antworten bei dieser Antwort. Ohne Auswahl oder mit einer, die über die Antwort hinausgeht, gibt es keine Schaltfläche Zitieren, und Antworten zitiert die ganze Antwort. Ist dies aus, gibt es keine Schaltfläche Zitieren, und Antworten zitiert immer die ganze Antwort."
       },
       "agentConversationInstructions": {
         "title": "Anweisungen pro Unterhaltung",
@@ -1648,6 +1648,7 @@
     "copy": "Kopieren",
     "copied": "Kopiert",
     "reply": "Antworten",
+    "quote": "Zitieren",
     "share": {
       "action": "In einem Raum teilen",
       "search": "Nach einem Raum suchen",

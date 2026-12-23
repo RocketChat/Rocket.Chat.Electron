@@ -937,7 +937,7 @@
       },
       "agentQuoteSelection": {
         "title": "Quote only the selected text",
-        "description": "When you select text in an answer of the agent and choose Reply on that answer, the composer quotes only that text. With no selection, or with one that goes past the answer, it quotes the whole answer. When this is off, Reply always quotes the whole answer."
+        "description": "When you select text in an answer of the agent, a Quote button shows at the selection. It puts only that text in the composer as a quote, and so does Reply on that answer. With no selection, or with one that goes past the answer, there is no Quote button and Reply quotes the whole answer. When this is off, there is no Quote button and Reply always quotes the whole answer."
       },
       "agentConversationInstructions": {
         "title": "Instructions per conversation",
@@ -1642,6 +1642,7 @@
     "copy": "Copy",
     "copied": "Copied",
     "reply": "Reply",
+    "quote": "Quote",
     "share": {
       "action": "Share to a room",
       "search": "Search for a room",

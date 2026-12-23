@@ -46,6 +46,10 @@ jest.mock('../main', () => ({
 
 jest.mock('i18next', () => ({ t: jest.fn((key: string) => key) }));
 
+jest.mock('../../downloadsWindow/ipc', () => ({
+  openDownloadsWindow: jest.fn(),
+}));
+
 jest.mock('../../notifications/preload', () => ({
   createNotification: jest.fn(),
 }));

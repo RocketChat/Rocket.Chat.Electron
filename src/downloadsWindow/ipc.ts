@@ -203,9 +203,8 @@ export const startDownloadsWindowHandler = (): void => {
 
   handle('downloads-window/open-window', openDownloadsWindow);
 
-  // Every entry point — the menu items, the titlebar indicator and the
-  // download-finished notification — already dispatches this, so hooking it
-  // here redirects all of them at once.
+  // The menu items and the titlebar indicator already dispatch this, so hooking
+  // it here redirects all of them at once.
   listen(SIDE_BAR_DOWNLOADS_BUTTON_CLICKED, () => {
     openDownloadsWindow();
   });

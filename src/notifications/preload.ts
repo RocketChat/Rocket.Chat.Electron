@@ -1,9 +1,6 @@
 import { getServerUrl, getAbsoluteUrl } from '../servers/preload/urls';
 import { dispatch, listen, request } from '../store';
-import {
-  SIDE_BAR_DOWNLOADS_BUTTON_CLICKED,
-  WEBVIEW_FOCUS_REQUESTED,
-} from '../ui/actions';
+import { WEBVIEW_FOCUS_REQUESTED } from '../ui/actions';
 import {
   NOTIFICATIONS_CREATE_REQUESTED,
   NOTIFICATIONS_CREATE_RESPONDED,
@@ -140,9 +137,7 @@ export const listenToNotificationsRequests = (): void => {
       payload: { id, serverUrl, category },
     } = action;
 
-    if (category === 'DOWNLOADS') {
-      dispatch({ type: SIDE_BAR_DOWNLOADS_BUTTON_CLICKED });
-    } else {
+    if (category !== 'DOWNLOADS') {
       dispatch({
         type: WEBVIEW_FOCUS_REQUESTED,
         payload: {

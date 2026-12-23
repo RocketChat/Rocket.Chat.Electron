@@ -815,6 +815,24 @@ describe('AgentView send while the agent works', () => {
     expect(queuedTexts()).toEqual(['first']);
   });
 
+  it('keeps the edited prompt when the other agent window changes the draft, and Cancel shows that draft', async () => {
+    await openWorkingConversation();
+    await type('first');
+    await click('send');
+    await type('my note');
+    await click('edit first');
+    await sendEvent({
+      type: 'draft',
+      key: 'a1',
+      draft: { text: 'newer note', links: [], quote: null, mentions: [] },
+    });
+    const value = () =>
+      screen.getByLabelText<HTMLTextAreaElement>('draft').value;
+    expect(value()).toBe('first');
+    await click('cancel edit');
+    expect(value()).toBe('newer note');
+  });
+
   it('starts the first queued prompt on the next Send after Stop, and queues the typed one', async () => {
     const store = await openWorkingConversation();
     await type('first');

@@ -285,6 +285,8 @@ export type AgentSettings = {
   keepAwake?: boolean;
   /** Experiment: each conversation can keep instructions that every turn of it follows; on when absent. */
   conversationInstructions?: boolean;
+  /** Experiment, with `conversationInstructions`: the user saves default instructions for a room, which new conversations started there begin with; on when absent. */
+  roomInstructions?: boolean;
   /** Experiment: the conversation header shows how much of the model's context the session holds; on when absent. */
   contextMeter?: boolean;
   /** Experiment: the steps of the agent's plan show above the composer; on when absent. */

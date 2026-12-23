@@ -967,6 +967,10 @@
         "title": "Anweisungen pro Unterhaltung",
         "description": "Das Menü jeder Unterhaltung hat Anweisungen: Text, den der Agent in jeder Antwort nur dieser Unterhaltung befolgt. Ist dies aus, erhält der Agent den gespeicherten Text nicht, und der Menüeintrag und seine Markierung werden nicht angezeigt."
       },
+      "agentRoomInstructions": {
+        "title": "Standardanweisungen für einen Raum",
+        "description": "In einer Unterhaltung kann Anweisungen den Text auch als Standard für den geöffneten Raum speichern. Neue Unterhaltungen, die Sie bei geöffnetem Raum starten, beginnen damit. Geplante Aufgaben, Beobachtungen und der Morgenüberblick erhalten ihn nicht. Ist dies aus, starten neue Unterhaltungen ohne die gespeicherten Standards, die erhalten bleiben."
+      },
       "agentContextMeter": {
         "title": "Kontextanzeige",
         "description": "Die Kopfzeile einer Unterhaltung zeigt, wie viel vom Kontext des Modells die Unterhaltung belegt, sobald der Agent es meldet. Ein Agent, der es nicht meldet, zeigt keine Anzeige."
@@ -2091,7 +2095,14 @@
       "remove": "Entfernen",
       "mark": "Diese Unterhaltung hat Anweisungen. Klicke, um sie zu bearbeiten.",
       "chip": "Anweisungen aktiv",
-      "scheduled": "Geplante Aufgaben starten eigene Unterhaltungen und erhalten diese Anweisungen nicht."
+      "scheduled": "Geplante Aufgaben starten eigene Unterhaltungen und erhalten diese Anweisungen nicht.",
+      "room": {
+        "title": "Standard für den geöffneten Raum",
+        "description": "Neue Unterhaltungen, die du in diesem Raum startest, können mit dem Text oben beginnen.",
+        "saved": "Neue Unterhaltungen, die du in diesem Raum startest, beginnen mit diesem Text:",
+        "save": "Als Standard speichern",
+        "remove": "Standard entfernen"
+      }
     },
     "scheduledMark": "Von einer geplanten Aufgabe gestartet",
     "taskRuns_one": "{{count}} Lauf",

@@ -32,6 +32,8 @@ export type Conversation = {
   archivedAt: number | null;
   /** What the user told the agent to do in each turn of this conversation, or null. */
   instructions: string | null;
+  /** The instructions are the room's default, which the user did not change here; absent otherwise. */
+  instructionsFromRoom?: true;
   /** The room or thread open in the workspace view at the first prompt. */
   place: AgentPromptView | null;
   /** The start of the last answer, as plain text on one line. */
@@ -145,6 +147,7 @@ type ConversationRow = {
   pinned_at: number | null;
   archived_at: number | null;
   instructions: string | null;
+  instructions_from_room: number;
   scheduled_task_id: string | null;
   kept_out: number;
   place: string | null;
@@ -193,6 +196,9 @@ const toConversation = (row: ConversationRow): Conversation => ({
   pinnedAt: row.pinned_at,
   archivedAt: row.archived_at,
   instructions: row.instructions,
+  ...(row.instructions_from_room === 1 && {
+    instructionsFromRoom: true as const,
+  }),
   place: row.place === null ? null : JSON.parse(row.place),
   preview: row.preview === null ? null : previewOf(row.preview),
   ...(row.scheduled_task_id && { scheduledTaskId: row.scheduled_task_id }),
@@ -248,6 +254,10 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     db.exec('ALTER TABLE conversations ADD COLUMN archived_at INTEGER');
   if (!columns.some(({ name }) => name === 'instructions'))
     db.exec('ALTER TABLE conversations ADD COLUMN instructions TEXT');
+  if (!columns.some(({ name }) => name === 'instructions_from_room'))
+    db.exec(
+      'ALTER TABLE conversations ADD COLUMN instructions_from_room INTEGER NOT NULL DEFAULT 0'
+    );
   // Conversations from before automatic titles keep the title they have.
   if (!columns.some(({ name }) => name === 'awaits_title'))
     db.exec(
@@ -311,6 +321,7 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     messageTools = { draft: false, send: false, actions: [] },
     scheduledTaskId,
     awaitsTitle = false,
+    roomInstructions = null,
   }: {
     workspaceUrl: string;
     userId?: string | null;
@@ -321,11 +332,13 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     scheduledTaskId?: string;
     /** The title is only the start of the prompt, so the agent can write a better one. */
     awaitsTitle?: boolean;
+    /** The default instructions of the room that the user starts it in; it keeps its own copy. */
+    roomInstructions?: string | null;
   }): Conversation => {
     const id = randomUUID();
     const at = now();
     db.prepare(
-      'INSERT INTO conversations (id, workspace_url, user_id, title, agent, runtime_mode, draft_tool, send_tool, action_tools, scheduled_task_id, awaits_title, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO conversations (id, workspace_url, user_id, title, agent, runtime_mode, draft_tool, send_tool, action_tools, scheduled_task_id, awaits_title, instructions, instructions_from_room, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     ).run(
       id,
       workspaceUrl,
@@ -338,6 +351,8 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
       messageTools.actions.join(','),
       scheduledTaskId ?? null,
       Number(awaitsTitle),
+      roomInstructions,
+      Number(roomInstructions !== null),
       at,
       at
     );
@@ -353,7 +368,8 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
       model: null,
       pinnedAt: null,
       archivedAt: null,
-      instructions: null,
+      instructions: roomInstructions,
+      ...(roomInstructions !== null && { instructionsFromRoom: true as const }),
       place: null,
       preview: null,
       ...(scheduledTaskId && { scheduledTaskId }),
@@ -496,10 +512,9 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
 
   /** Empty text removes the instructions. */
   const setInstructions = (id: string, text: string) => {
-    db.prepare('UPDATE conversations SET instructions = ? WHERE id = ?').run(
-      text || null,
-      id
-    );
+    db.prepare(
+      'UPDATE conversations SET instructions = ?, instructions_from_room = 0 WHERE id = ?'
+    ).run(text || null, id);
   };
 
   const deleteConversation = (id: string) => {

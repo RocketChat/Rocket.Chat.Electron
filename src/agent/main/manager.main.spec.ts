@@ -698,6 +698,47 @@ describe('createAgentManager', () => {
     }
   });
 
+  it('starts a conversation with its copy of the room default, which a run that nobody watches does not get', async () => {
+    const settings: AgentSettings = { ...DEFAULT_AGENT_SETTINGS };
+    const { store, manager } = setup(settings);
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'In the room',
+      agent: 'claude',
+      roomInstructions: 'Answer in one word.',
+    });
+    const texts = () =>
+      requests()
+        .filter(({ method }) => method === 'session/prompt')
+        .map(({ params }) => JSON.stringify(params.prompt));
+
+    try {
+      expect(store.getConversation(id)?.instructions).toBe(
+        'Answer in one word.'
+      );
+      await manager.prompt(id, { text: 'one' });
+      await manager.prompt(id, { text: 'wake' }, { unattended: true });
+      store.setInstructions(id, 'Answer in two words.');
+      await manager.prompt(id, { text: 'two' });
+      // The user's own text for this conversation goes with a wake, as before.
+      await manager.prompt(id, { text: 'wake' }, { unattended: true });
+      store.setInstructions(id, '');
+      await manager.prompt(id, { text: 'three' });
+
+      const [one, wake, two, ownWake, three] = texts();
+      expect(one).toContain(
+        '<conversation_instructions>\\nAnswer in one word.\\n</conversation_instructions>'
+      );
+      expect(wake).not.toContain('<conversation_instructions>');
+      expect(two).toContain('Answer in two words.');
+      expect(two).not.toContain('Answer in one word.');
+      expect(ownWake).toContain('Answer in two words.');
+      expect(three).not.toContain('<conversation_instructions>');
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
   it('starts a new session for the message after a turn that the app started by itself', async () => {
     const starts: (boolean | undefined)[] = [];
     const { store, manager } = setup(undefined, {

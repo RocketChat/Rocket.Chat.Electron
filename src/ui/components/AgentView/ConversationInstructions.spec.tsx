@@ -1,4 +1,11 @@
-import { render, screen, userEvent } from '../../test-utils';
+import { invoke } from '../../../ipc/renderer';
+import {
+  fireEvent,
+  render,
+  screen,
+  userEvent,
+  waitFor,
+} from '../../test-utils';
 import { ConversationInstructions } from './ConversationInstructions';
 import { ConversationInstructionsChip } from './ConversationInstructionsChip';
 
@@ -6,6 +13,8 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
   initReactI18next: { type: '3rdParty', init: () => {} },
 }));
+
+jest.mock('../../../ipc/renderer', () => ({ invoke: jest.fn() }));
 
 describe('ConversationInstructions', () => {
   it('saves the typed text, and offers Remove only for saved instructions', async () => {
@@ -64,6 +73,107 @@ describe('ConversationInstructions', () => {
     });
     expect(getComputedStyle(dialog).position).toBe('absolute');
     expect(dialog).toHaveTextContent('agent.instructions.scheduled');
+  });
+});
+
+describe('default instructions of the open room', () => {
+  const WORKSPACE = 'https://chat.example.com/';
+  // The name turns the text around it, as a hostile room name could.
+  const NAME = '\u202egeneral';
+  const LINK = `${WORKSPACE}channel/${encodeURIComponent(NAME)}`;
+  const onSave = jest.fn();
+  const onError = jest.fn();
+  let saved: string | null;
+
+  const show = (instructions: string | null = null) =>
+    render(
+      <ConversationInstructions
+        instructions={instructions}
+        room={{
+          workspaceUrl: WORKSPACE,
+          view: { link: `${LINK}/thread/m1`, label: 'Thread' },
+          onError,
+        }}
+        onSave={onSave}
+        onCancel={jest.fn()}
+      />
+    );
+  const button = (name: string) =>
+    screen.queryByRole('button', { name: `agent.instructions.room.${name}` });
+  const saves = () =>
+    jest
+      .mocked(invoke)
+      .mock.calls.filter(
+        ([channel]) => (channel as string) === 'agent/set-room-instructions'
+      );
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    saved = null;
+    jest.mocked(invoke).mockImplementation((async (
+      channel: string,
+      ...args: string[]
+    ) => {
+      if (channel === 'agent/set-room-instructions') saved = args[2] || null;
+      return saved;
+    }) as unknown as typeof invoke);
+  });
+
+  it('names the room, and saves a default only on a click on its button', async () => {
+    show();
+    const room = await screen.findByText(NAME);
+    expect(room.tagName).toBe('BDI');
+    expect(button('save')).toBeDisabled();
+    expect(button('remove')).toBeNull();
+
+    fireEvent.change(screen.getByRole('textbox'), {
+      target: { value: 'Be short.' },
+    });
+    expect(saves()).toEqual([]);
+
+    await userEvent.click(button('save') as HTMLElement);
+    expect(saves()).toEqual([
+      ['agent/set-room-instructions', WORKSPACE, LINK, 'Be short.'],
+    ]);
+    await waitFor(() => expect(button('remove')).toBeInTheDocument());
+    expect(button('save')).toBeDisabled();
+    // The open conversation keeps its own text.
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('shows the saved default and removes it', async () => {
+    saved = 'Be short.';
+    show('Answer in one word.');
+    expect(await screen.findByText('Be short.')).toBeInTheDocument();
+
+    await userEvent.click(button('remove') as HTMLElement);
+    expect(saves()).toEqual([
+      ['agent/set-room-instructions', WORKSPACE, LINK, ''],
+    ]);
+    await waitFor(() => expect(button('save')).toBeEnabled());
+    expect(screen.queryByText('Be short.')).toBeNull();
+  });
+
+  it('keeps showing the default that a failed click did not remove', async () => {
+    saved = 'Be short.';
+    show();
+    await screen.findByText('Be short.');
+    jest.mocked(invoke).mockRejectedValueOnce(new Error('offline'));
+    await userEvent.click(button('remove') as HTMLElement);
+    expect(await screen.findByText('Be short.')).toBeInTheDocument();
+    expect(onError).toHaveBeenCalledWith('offline');
+  });
+
+  it('offers nothing with no room, as with the switch off', () => {
+    render(
+      <ConversationInstructions
+        instructions={null}
+        onSave={jest.fn()}
+        onCancel={jest.fn()}
+      />
+    );
+    expect(button('save')).toBeNull();
+    expect(invoke).not.toHaveBeenCalled();
   });
 });
 

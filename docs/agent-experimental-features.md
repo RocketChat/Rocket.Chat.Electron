@@ -665,6 +665,62 @@ commit, the checks that prove it, and the known limits.
   - With the switch off, the saved text stays in the store and comes back
     when the switch is on again.
 
+## Default instructions for a room
+
+- **Switch**: "Default instructions for a room" (`roomInstructions` in
+  `AgentSettings`), below "Instructions per conversation", which it needs. It
+  is on by default.
+- **What the user sees**: with a room open in the workspace, the Instructions
+  popover of a conversation has the part "Default for the open room" with the
+  name of the room. "Save as default" keeps the text of the field for that
+  room, and "Remove default" deletes it. Save and "Save as default" are
+  separate: one changes the open conversation, the other only the default.
+- **What a new conversation gets**: when the user starts a conversation while
+  that room, or a thread in it, is open, the conversation gets its own copy of
+  the default as its instructions. So it is in the first prompt, the
+  "Instructions on" chip shows, and the user can change or remove the copy
+  there. A later change of the default does not change that copy.
+- **Whose default it is**: the default belongs to one user, one workspace and
+  one room. The app keeps it by the ID of the room in the agent's SQLite
+  store, so a renamed room keeps its default and another room that takes the
+  old name does not get it. The text has at most 2000 characters.
+- **Who can write it**: only a click on a button in the popover. No agent tool
+  has access to it, and the app never fills it from a message or a room topic.
+- **Runs that nobody watches**: scheduled tasks and the morning brief start
+  their own conversations and do not get the default. A watch that wakes a
+  conversation does not send the copy of the default either. When the user
+  changes the text for that conversation, it is the text of the conversation,
+  and a wake sends it as before.
+- **With the switch off**: the popover does not have the part for the room,
+  and new conversations start without a default. The saved defaults stay and
+  come back with the switch. A conversation that already started keeps its
+  copy.
+- **How to try it**: open a room, open Instructions on a conversation, write
+  "Answer in one word." and click "Save as default". Start a new conversation
+  with that room open and ask a question: the answer is one word, and the chip
+  shows. Open another room and ask in a new conversation: it answers in full.
+- **Commits**: `feat(agent): save default instructions for a room`.
+- **Checks**: `src/agent/main/roomInstructions.main.spec.ts` (one user, one
+  workspace, one room, a renamed room, a reused name, remove),
+  `src/agent/main/manager.main.spec.ts` (the first prompt, a change for one
+  conversation, a run that nobody watches), `src/agent/main/index.main.spec.ts`
+  (a new conversation with the switch on and off, a workspace that does not
+  answer), `src/agent/main/store.main.spec.ts` (the copy stays after a reopen),
+  `src/ui/components/AgentView/ConversationInstructions.spec.tsx` (the
+  popover), `src/ui/components/AgentView/index.spec.tsx` and
+  `src/settingsWindow/sections/AgentSection.spec.tsx` (the switch).
+- **Known limits**:
+  - When the user removes the chip of the open room from the message, the new
+    conversation does not get the default of that room.
+  - A user with a default in the workspace starts a conversation in a channel
+    or a private group only after the workspace gives the ID of the room. When
+    it does not answer, the panel shows an error, keeps the message in the
+    composer and starts no conversation.
+  - A watch wakes the saved session of its conversation, so the agent can
+    still see the default in the earlier messages of that session.
+  - No list shows all defaults. To remove one, open its room and the
+    Instructions of any conversation.
+
 ## Context meter
 
 - **Switch**: "Context meter" (`contextMeter` in `AgentSettings`).

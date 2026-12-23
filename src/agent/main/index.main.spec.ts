@@ -11,6 +11,7 @@ import i18next from 'i18next';
 import { handle } from '../../ipc/main';
 import { loggers } from '../../logging/scopes';
 import { dispatch, select, watch } from '../../store';
+import type { AgentSettings } from '../common';
 import {
   AGENT_ACTIVITY_CHANGED,
   AGENT_CREDENTIALS_SAVED,
@@ -414,6 +415,78 @@ describe('agent credentials', () => {
         },
       },
     } as never);
+  });
+
+  describe('default instructions of a room', () => {
+    const LINK = `${WORKSPACE_URL}/channel/general`;
+    let settings: Partial<AgentSettings>;
+    let fetchSpy: jest.SpyInstance;
+    const create = (roomLink?: string) =>
+      handlerOf<(...args: unknown[]) => Promise<unknown>>(
+        'agent/create-conversation'
+      )(
+        null,
+        WORKSPACE_URL,
+        'hello',
+        'claude',
+        'approval-required',
+        { draft: false, send: false, actions: [] },
+        roomLink
+      );
+
+    beforeEach(() => {
+      settings = {};
+      jest.mocked(select).mockImplementation((selector) =>
+        selector({
+          servers: [{ url: WORKSPACE_URL, webContentsId: 1, agentCredentials }],
+          agentSettings: { ...DEFAULT_AGENT_SETTINGS, ...settings },
+        } as never)
+      );
+      fetchSpy = jest
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation(async () =>
+          Response.json({ room: { _id: 'GENERAL' } })
+        );
+      mockStore.createConversation.mockClear();
+      mockStore.getSetting.mockImplementation(((key: string) =>
+        key === `roomInstructions:${JSON.stringify([WORKSPACE_URL, 'U'])}`
+          ? [['GENERAL', 'Be short.']]
+          : null) as never);
+    });
+
+    afterEach(() => {
+      fetchSpy.mockRestore();
+      mockStore.getSetting.mockImplementation(() => null);
+    });
+
+    it('go to a new conversation that starts with the room open', async () => {
+      await create(LINK);
+      expect(mockStore.createConversation).toHaveBeenLastCalledWith(
+        expect.objectContaining({ userId: 'U', roomInstructions: 'Be short.' })
+      );
+      await create();
+      expect(mockStore.createConversation).toHaveBeenLastCalledWith(
+        expect.not.objectContaining({ roomInstructions: expect.anything() })
+      );
+    });
+
+    it.each([{ roomInstructions: false }, { conversationInstructions: false }])(
+      'stay out of it, and the workspace is not asked, with %j',
+      async (off) => {
+        settings = off;
+        await create(LINK);
+        expect(mockStore.createConversation).toHaveBeenLastCalledWith(
+          expect.not.objectContaining({ roomInstructions: expect.anything() })
+        );
+        expect(fetchSpy).not.toHaveBeenCalled();
+      }
+    );
+
+    it('start no conversation without them when the workspace does not answer', async () => {
+      fetchSpy.mockRejectedValue(new Error('offline'));
+      await expect(create(LINK)).rejects.toThrow('could not be read');
+      expect(mockStore.createConversation).not.toHaveBeenCalled();
+    });
   });
 
   describe('writing "How I work"', () => {

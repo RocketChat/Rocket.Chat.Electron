@@ -125,6 +125,10 @@ const useViewOf = (
   };
 };
 
+/** The room of an open room or thread, with the name its chip shows. */
+export const useRoomOfView = (workspaceUrl: string, view: AgentPromptView) =>
+  useViewOf(workspaceUrl, view.link.replace(/\/thread\/[^/]+$/, ''));
+
 /**
  * The open room or thread that goes with a message. With `onRemove` it is included and
  * its cross removes it; with `onAdd` it shows a removed room, dimmed, and adds it back.

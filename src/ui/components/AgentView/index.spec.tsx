@@ -9,6 +9,7 @@ import type {
   AgentPanelEvent,
   AgentPlanStep,
   AgentProviderStatus,
+  AgentSettings,
   AgentSetupProblem,
   AgentWorkspaceRefusal,
 } from '../../../agent/common';
@@ -409,6 +410,57 @@ describe('AgentView edit and send again', () => {
     expect(edit.disabled).toBe(false);
     await type('mine');
     expect(edit.disabled).toBe(true);
+  });
+});
+
+describe('AgentView default instructions of the open room', () => {
+  const LINK = `${A}/channel/general`;
+  const renderInRoom = async (agentSettings: Partial<AgentSettings> = {}) => {
+    const { store } = renderWithStore(<AgentView defaultWorkspaceUrl={A} />, {
+      preloadedState: {
+        servers: [
+          {
+            url: A,
+            title: 'A',
+            lastPath: LINK,
+            agentCredentials: { userId: 'u1', token: 'x', oauth: OAUTH },
+          },
+        ],
+      },
+    });
+    act(() => {
+      store.dispatch({ type: AGENT_SETTINGS_CHANGED, payload: agentSettings });
+    });
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+  };
+  const creations = () =>
+    jest
+      .mocked(invoke)
+      .mock.calls.filter(
+        ([channel]) => (channel as string) === 'agent/create-conversation'
+      )
+      .map((call) => call.slice(6));
+  const editor = () => screen.queryByText('agent.instructions.room.title');
+
+  it('go with a new conversation, and the editor of an open one can change them', async () => {
+    await renderInRoom();
+    await type('hello');
+    await click('send');
+    expect(creations()).toEqual([[LINK]]);
+
+    await sendEvent({ type: 'instructions', conversationId: 'a1' });
+    expect(editor()).not.toBeNull();
+  });
+
+  it('do neither with the switch off', async () => {
+    await renderInRoom({ roomInstructions: false });
+    await type('hello');
+    await click('send');
+    expect(creations()).toEqual([[]]);
+
+    await sendEvent({ type: 'instructions', conversationId: 'a1' });
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(editor()).toBeNull();
   });
 });
 

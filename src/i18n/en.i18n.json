@@ -959,6 +959,10 @@
         "title": "Instructions per conversation",
         "description": "The menu of each conversation has Instructions: text that the agent follows in each answer of that conversation only. When this is off, the agent does not get the saved text, and the menu item and its mark do not show."
       },
+      "agentRoomInstructions": {
+        "title": "Default instructions for a room",
+        "description": "In a conversation, Instructions can also save the text as the default for the open room. New conversations that you start with that room open begin with it. Scheduled tasks, watches and the morning brief do not get it. When this is off, new conversations start without the saved defaults, which are kept."
+      },
       "agentContextMeter": {
         "title": "Context meter",
         "description": "The header of a conversation shows how much of the model's context the conversation holds, after the agent reports it. An agent that does not report it shows no meter."
@@ -2085,7 +2089,14 @@
       "remove": "Remove",
       "mark": "This conversation has instructions. Click to edit them.",
       "chip": "Instructions on",
-      "scheduled": "Scheduled tasks start their own conversations and do not get these instructions."
+      "scheduled": "Scheduled tasks start their own conversations and do not get these instructions.",
+      "room": {
+        "title": "Default for the open room",
+        "description": "New conversations that you start in this room can begin with the text above.",
+        "saved": "New conversations that you start in this room begin with this text:",
+        "save": "Save as default",
+        "remove": "Remove default"
+      }
     },
     "scheduledMark": "Started by a scheduled task",
     "taskRuns_one": "{{count}} run",

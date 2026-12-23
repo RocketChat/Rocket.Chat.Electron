@@ -452,6 +452,21 @@ describe('AgentSection memories', () => {
     });
   });
 
+  it('turns the default instructions of a room off, under the switch that they need', async () => {
+    const { store } = renderWithStore(<AgentSection />);
+    await settle();
+    const toggle = (name: string) =>
+      screen.queryByRole<HTMLInputElement>('checkbox', {
+        name: `settings.options.${name}.title`,
+      });
+    expect(toggle('agentRoomInstructions')?.checked).toBe(true);
+    act(() => toggle('agentRoomInstructions')?.click());
+    expect(store.getState().agentSettings.roomInstructions).toBe(false);
+
+    act(() => toggle('agentConversationInstructions')?.click());
+    expect(toggle('agentRoomInstructions')).toBeNull();
+  });
+
   describe('past conversations', () => {
     const withPastConversations = (pastConversations?: boolean) => ({
       preloadedState: {

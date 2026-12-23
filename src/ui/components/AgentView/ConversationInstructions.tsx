@@ -9,13 +9,17 @@ import {
   TextAreaInput,
   Tile,
 } from '@rocket.chat/fuselage';
+import type { ComponentProps } from 'react';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MAX_CONVERSATION_INSTRUCTIONS_LENGTH } from '../../../agent/common';
+import { RoomInstructions } from './RoomInstructions';
 
 type ConversationInstructionsProps = {
   instructions: string | null;
+  /** The open room, to save the text as its default; absent when no room is open. */
+  room?: Omit<ComponentProps<typeof RoomInstructions>, 'text'>;
   onSave: (text: string) => void;
   onCancel: () => void;
 };
@@ -26,6 +30,7 @@ type ConversationInstructionsProps = {
  */
 export const ConversationInstructions = ({
   instructions,
+  room,
   onSave,
   onCancel,
 }: ConversationInstructionsProps) => {
@@ -95,6 +100,7 @@ export const ConversationInstructions = ({
               </Button>
             </ButtonGroup>
           </Box>
+          {room && <RoomInstructions {...room} text={text} />}
         </Box>
       </Tile>
     </Box>

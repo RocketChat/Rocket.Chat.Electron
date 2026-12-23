@@ -378,9 +378,14 @@ export const AgentView = ({
     workspaceUrl,
     agentUserIdOf(servers, workspaceUrl)
   );
+  const queue = useQueuedPrompts(selectedId, (conversationId, message) => {
+    if (conversationId === selectedId) setError(message);
+  });
   const { drafts, setDrafts, receiveDraft, forgetDrafts } = useDrafts(
     shownDraftKey,
-    accountMismatch
+    accountMismatch,
+    // The composer holds the edited prompt then, which the queue has already.
+    queue.editing ? shownDraftKey : null
   );
   // A hand-off to a workspace without a saved token waits here until its draft has a key.
   const [pendingHandOffs, setPendingHandOffs] = useState<
@@ -445,9 +450,6 @@ export const AgentView = ({
   const createdConversationId = useRef<string | null>(null);
   // True while a send runs, so a second Enter cannot start a second conversation.
   const sendInFlight = useRef(false);
-  const queue = useQueuedPrompts(selectedId, (conversationId, message) => {
-    if (conversationId === selectedId) setError(message);
-  });
 
   const currentWorkspaceUrl = useRef(workspaceUrl);
   currentWorkspaceUrl.current = workspaceUrl;

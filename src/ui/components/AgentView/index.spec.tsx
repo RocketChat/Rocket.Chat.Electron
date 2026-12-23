@@ -744,6 +744,8 @@ describe('AgentView send while the agent works', () => {
     expect(screen.getByText(/queued second/).textContent).toContain(
       '(editing)'
     );
+    // A quit during the edit must not lose the unsent text, so it is still the saved one.
+    expect(savedDrafts.a1?.text).toBe('my note');
 
     await working(store, false);
     expect(callsOf('agent/prompt')).toHaveLength(1);

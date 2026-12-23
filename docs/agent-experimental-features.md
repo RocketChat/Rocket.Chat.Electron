@@ -589,6 +589,10 @@ commit, the checks that prove it, and the known limits.
   - A wake that the app cannot save in the conversation is tried again at the
     next check. After three in a row, the app shows a notification and that
     watch waits for the next start, which reads the same messages.
+  - The app tells the agent of a wake, a scheduled task or the morning brief to
+    use the workspace tools and no shell command, so a question about the code
+    folders gets an answer without git. The answer says what was not checked.
+    The agent still asks before each command that it runs.
   - A quit or a crash during a wake shows the cut answer at the next start.
     With "Continue cut answers" off, only the message of the wake stays, with
     no answer and no mark.

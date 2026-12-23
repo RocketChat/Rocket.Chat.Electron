@@ -1819,6 +1819,31 @@ describe('createAgentManager', () => {
     }
   });
 
+  it('asks for a shell command also in a run that nobody watches, whatever the access of the conversation', async () => {
+    const { store, manager } = setup();
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Watched',
+      agent: 'claude',
+    });
+    store.setRuntimeMode(id, 'full-access');
+
+    try {
+      const run = manager.prompt(
+        id,
+        { text: 'ask:Bash [git log -3]' },
+        { unattended: true }
+      );
+      const requestId = await waitingRequest();
+      expect(statuses().pop()).toBe('waiting');
+      expect(answers()).toEqual([]);
+      await manager.respondToPermission(id, requestId, 'deny');
+      await expect(run).resolves.toBe('end_turn');
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
   it('approves a workspace read by its tool name, and asks the user for anything else', async () => {
     // The first send's room is named by the workspace; the second's is not found.
     const { store, manager } = setup(undefined, {
@@ -3228,7 +3253,7 @@ describe('createAgentManager', () => {
           .join('\n')
       );
 
-  it('gives the date to a run that nobody watches, and only to that run', async () => {
+  it('gives the date and the tools that would stop it to a run that nobody watches, and only to that run', async () => {
     const { store, manager } = setup();
     const { id } = store.createConversation({
       workspaceUrl: WORKSPACE,
@@ -3243,6 +3268,8 @@ describe('createAgentManager', () => {
       const [run, own] = promptTexts();
       expect(run).toContain(`It is now ${new Date().toDateString()}`);
       expect(own).not.toContain('It is now');
+      expect(run).toContain('Nobody watches this run.');
+      expect(own).not.toContain('Nobody watches this run.');
       // The row holds only the task's own text.
       expect(
         store.listEntries(id).find(({ kind }) => kind === 'user')?.text

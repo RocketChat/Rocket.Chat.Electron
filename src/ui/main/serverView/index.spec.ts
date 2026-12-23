@@ -4,6 +4,7 @@ import { setTrustedSenderCheck } from '../../../ipc/main';
 import { loggers } from '../../../logging/scopes';
 import { isProtocolAllowed } from '../../../navigation/main';
 import { requestScreenCapture } from '../../../screenSharing/screenCaptureRequests';
+import { setupServerViewDisplayMedia } from '../../../screenSharing/serverViewScreenSharing';
 import { dispatch, listen, select } from '../../../store';
 import { openExternal } from '../../../utils/browserLauncher';
 import {
@@ -16,6 +17,7 @@ import {
 } from '../../actions';
 import { selectIsContextMenuEnabled } from '../../selectors';
 import { handleMediaPermissionRequest } from '../mediaPermissions';
+import { getRootWindow } from '../rootWindow';
 import {
   attachGuestWebContentsEvents,
   serverReloadView,
@@ -575,6 +577,28 @@ describe('serverView media permission', () => {
       },
     } as unknown as WebContents;
     setupServerViewPermissionHandler(guestWebContents, rootWindow);
+  });
+
+  it('sets the handler when the page is attached', async () => {
+    const addListener = jest.fn();
+    jest
+      .mocked(getRootWindow)
+      .mockResolvedValueOnce({ webContents: { addListener } } as never);
+    await attachGuestWebContentsEvents();
+    const attach = addListener.mock.calls.find(
+      ([event]) => event === 'did-attach-webview'
+    )?.[1];
+    const page = {
+      addListener: jest.fn(),
+      setMaxListeners: jest.fn(),
+      setWindowOpenHandler: jest.fn(),
+      session: { setPermissionRequestHandler: jest.fn() },
+    };
+
+    attach({}, page);
+
+    expect(page.session.setPermissionRequestHandler).toHaveBeenCalledTimes(1);
+    expect(setupServerViewDisplayMedia).toHaveBeenCalledWith(page);
   });
 
   it('denies media for a page that is not a workspace or a call', async () => {

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { AgentPromptView } from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
 import { useRoomOfView, viewIcon } from './OpenView';
+import { errorMessage } from './errorMessage';
 
 /**
  * Saves the text of the instructions editor as the default of the open room, which new
@@ -35,7 +36,7 @@ export const RoomInstructions = ({
     let isCurrent = true;
     invoke('agent/room-instructions', workspaceUrl, link)
       .catch((caught) => {
-        if (isCurrent) onError(String(caught?.message ?? caught));
+        if (isCurrent) onError(errorMessage(caught));
         return null;
       })
       .then((value) => isCurrent && setSaved({ link, text: value }));
@@ -50,7 +51,7 @@ export const RoomInstructions = ({
     setSaved(undefined);
     invoke('agent/set-room-instructions', workspaceUrl, link, value)
       .catch((caught) => {
-        onError(String(caught?.message ?? caught));
+        onError(errorMessage(caught));
         return current ?? null;
       })
       .then((next) => setSaved({ link, text: next }));

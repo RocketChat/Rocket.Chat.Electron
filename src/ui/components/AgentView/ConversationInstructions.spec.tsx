@@ -158,7 +158,13 @@ describe('default instructions of the open room', () => {
     saved = 'Be short.';
     show();
     await screen.findByText('Be short.');
-    jest.mocked(invoke).mockRejectedValueOnce(new Error('offline'));
+    jest
+      .mocked(invoke)
+      .mockRejectedValueOnce(
+        new Error(
+          "Error invoking remote method 'agent/set-room-instructions': Error: offline"
+        )
+      );
     await userEvent.click(button('remove') as HTMLElement);
     expect(await screen.findByText('Be short.')).toBeInTheDocument();
     expect(onError).toHaveBeenCalledWith('offline');

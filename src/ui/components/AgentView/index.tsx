@@ -81,6 +81,7 @@ import {
   isDraftEmpty,
   textWithPrompt,
 } from './drafts';
+import { errorMessage } from './errorMessage';
 import { starterPromptsToShow } from './starterPrompts';
 import {
   applyEntryPatch,
@@ -106,9 +107,6 @@ type ConversationStatus = {
   message?: string;
   errorKind?: AgentErrorKind;
 };
-
-const errorMessage = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
 
 // Credentials saved without OAuth count as none, as in the main process.
 const agentUserIdOf = (servers: RootState['servers'], url: string | null) => {

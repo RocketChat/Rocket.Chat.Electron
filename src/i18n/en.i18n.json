@@ -670,14 +670,8 @@
         "description": "Folders of code that the agent can read to answer questions. Describe each one, so the agent checks the right folder. Claude Agent and OpenCode refuse to change them with their file tools, but a script or a shell command still can. Other agents are only told not to change them.",
         "about": "What {{folder}} holds",
         "aboutPlaceholder": "What it holds, for example: the desktop app",
-        "remove": "Remove from queue",
-        "add": "Add folder",
-        "expand": "Show the full prompt",
-        "collapse": "Show less",
-        "moveUp": "Move up",
-        "moveDown": "Move down",
-        "editing": "Editing in the composer",
-        "cancelEdit": "Cancel"
+        "remove": "Remove {{folder}}",
+        "add": "Add folder"
       },
       "agentStarterPrompts": {
         "title": "Starter prompts",
@@ -1589,7 +1583,7 @@
       },
       "mcpOff": {
         "title": "MCP is off on this workspace",
-        "description": "The agent reads the workspace through MCP. A workspace administrator can turn it on in Administration > AI Center > MCP. MCP needs Rocket.Chat 8.8.0 or later and the AI license."
+        "description": "The agent reads the workspace through MCP. A workspace administrator can turn it on in Administration > AI Center > MCP. MCP needs Rocket.Chat 9.0.0 or later and the AI license."
       },
       "token": {
         "title": "The workspace refused the agent's authorization",

@@ -678,14 +678,8 @@
         "description": "Ordner mit Code, die der Agent lesen kann, um Fragen zu beantworten. Beschreiben Sie jeden Ordner, damit der Agent den richtigen prüft. Claude Agent und OpenCode verweigern Änderungen mit ihren Datei-Werkzeugen, aber ein Skript oder ein Shell-Befehl kann sie trotzdem ändern. Andere Agenten werden nur angewiesen, sie nicht zu ändern.",
         "about": "Was {{folder}} enthält",
         "aboutPlaceholder": "Inhalt, zum Beispiel: die Desktop-App",
-        "remove": "Aus der Warteschlange entfernen",
-        "add": "Ordner hinzufügen",
-        "expand": "Ganzen Prompt zeigen",
-        "collapse": "Weniger zeigen",
-        "moveUp": "Nach oben",
-        "moveDown": "Nach unten",
-        "editing": "Wird in der Eingabe bearbeitet",
-        "cancelEdit": "Abbrechen"
+        "remove": "{{folder}} entfernen",
+        "add": "Ordner hinzufügen"
       },
       "agentStarterPrompts": {
         "title": "Startvorschläge",
@@ -1595,7 +1589,7 @@
       },
       "mcpOff": {
         "title": "MCP ist in diesem Workspace ausgeschaltet",
-        "description": "Der Agent liest den Workspace über MCP. Ein Workspace-Administrator kann es unter Administration > AI Center > MCP einschalten. MCP benötigt Rocket.Chat 8.8.0 oder höher und die AI-Lizenz."
+        "description": "Der Agent liest den Workspace über MCP. Ein Workspace-Administrator kann es unter Administration > AI Center > MCP einschalten. MCP benötigt Rocket.Chat 9.0.0 oder höher und die AI-Lizenz."
       },
       "token": {
         "title": "Der Arbeitsbereich hat die Autorisierung des Agenten abgelehnt",

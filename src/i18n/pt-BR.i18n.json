@@ -504,14 +504,8 @@
         "description": "Pastas de código que o agente pode ler para responder perguntas. Descreva cada uma, para o agente consultar a pasta certa. O Claude Agent e o OpenCode se recusam a alterá-las com as próprias ferramentas de arquivo, mas um script ou comando de shell ainda pode. Os outros agentes só recebem a instrução de não alterá-las.",
         "about": "O que {{folder}} contém",
         "aboutPlaceholder": "O que contém, por exemplo: o app desktop",
-        "remove": "Remover da fila",
-        "add": "Adicionar pasta",
-        "expand": "Mostrar o prompt inteiro",
-        "collapse": "Mostrar menos",
-        "moveUp": "Mover para cima",
-        "moveDown": "Mover para baixo",
-        "editing": "Editando na caixa de texto",
-        "cancelEdit": "Cancelar"
+        "remove": "Remover {{folder}}",
+        "add": "Adicionar pasta"
       },
       "agentStarterPrompts": {
         "title": "Sugestões iniciais",
@@ -1217,7 +1211,7 @@
       },
       "mcpOff": {
         "title": "O MCP está desligado neste workspace",
-        "description": "O agente lê o workspace pelo MCP. Um administrador do workspace pode ligá-lo em Administração > AI Center > MCP. O MCP precisa do Rocket.Chat 8.8.0 ou mais recente e da licença de IA."
+        "description": "O agente lê o workspace pelo MCP. Um administrador do workspace pode ligá-lo em Administração > AI Center > MCP. O MCP precisa do Rocket.Chat 9.0.0 ou mais recente e da licença de IA."
       },
       "token": {
         "title": "O workspace recusou a autorização do agente",

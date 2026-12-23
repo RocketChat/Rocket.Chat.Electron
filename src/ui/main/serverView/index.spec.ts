@@ -3,7 +3,10 @@ import type { BrowserWindow, Event, WebContents } from 'electron';
 import { setTrustedSenderCheck } from '../../../ipc/main';
 import { loggers } from '../../../logging/scopes';
 import { isProtocolAllowed } from '../../../navigation/main';
-import { requestScreenCapture } from '../../../screenSharing/screenCaptureRequests';
+import {
+  hasScreenSourcePicker,
+  requestScreenCapture,
+} from '../../../screenSharing/screenCaptureRequests';
 import { setupServerViewDisplayMedia } from '../../../screenSharing/serverViewScreenSharing';
 import { dispatch, listen, select } from '../../../store';
 import { openExternal } from '../../../utils/browserLauncher';
@@ -580,7 +583,7 @@ describe('serverView media permission', () => {
     setupServerViewPermissionHandler(guestWebContents, rootWindow);
   });
 
-  it('sets the handler when the page is attached', async () => {
+  const attachPage = async () => {
     const addListener = jest.fn();
     jest
       .mocked(getRootWindow)
@@ -597,9 +600,22 @@ describe('serverView media permission', () => {
     };
 
     attach({}, page);
+    return page;
+  };
+
+  it('sets the handler when the page is attached', async () => {
+    const page = await attachPage();
 
     expect(page.session.setPermissionRequestHandler).toHaveBeenCalledTimes(1);
     expect(setupServerViewDisplayMedia).toHaveBeenCalledWith(page);
+  });
+
+  it('keeps the picker of the call window when a page is attached', async () => {
+    jest.mocked(hasScreenSourcePicker).mockReturnValueOnce(true);
+
+    await attachPage();
+
+    expect(setupServerViewDisplayMedia).not.toHaveBeenCalled();
   });
 
   it('denies media for a page that is not a workspace or a call', async () => {

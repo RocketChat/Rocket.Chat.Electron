@@ -90,14 +90,15 @@ const VIDEO_CALL_PRELOAD_PATH = 'app/preload/preload.js';
 // The agent and the to-dos belong to the app's own windows. No workspace page calls them.
 const APP_ONLY_CHANNELS = /^(?:agent|todos)\//;
 
-// A workspace page reports what happens in it. It never changes a setting, and an agent
-// setting names the program that the app starts.
-const APP_ONLY_ACTIONS = /^(?:agent|todos|dictation|settings|menu-bar)\//;
+// A workspace page reports what happens in it, and nothing else. An agent setting names the
+// program that the app starts, so an action that is not listed here is refused.
+const WORKSPACE_ACTIONS =
+  /^(?:(?:webview|notifications)\/|side-bar\/downloads-button-clicked$)/;
 
 const isAppOnly = (channel: string, args: unknown[] = []): boolean =>
   APP_ONLY_CHANNELS.test(channel) ||
   (channel === 'redux/action-dispatched' &&
-    APP_ONLY_ACTIONS.test(String((args[0] as { type?: unknown })?.type)));
+    !WORKSPACE_ACTIONS.test(String((args[0] as { type?: unknown })?.type)));
 
 // Chrome keeps its tab audio icon for ~2s after audio goes quiet, so a brief
 // silent gap mid speech (observed ~500ms mid voice-message on the dev app)

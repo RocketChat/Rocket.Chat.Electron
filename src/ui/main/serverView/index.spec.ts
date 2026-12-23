@@ -768,6 +768,7 @@ describe('serverView desktop API sender check', () => {
   it.each([
     ['agent/settings-changed', false],
     ['agent/credentials-saved', false],
+    ['app/settings-loaded', false],
     ['settings/set-is-developer-mode-enabled-changed', false],
     ['menu-bar/toggle-is-developer-mode-enabled-clicked', false],
     ['webview/title-changed', true],

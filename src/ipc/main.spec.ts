@@ -83,7 +83,7 @@ describe('ipc main', () => {
     handle('channels/ping' as any, handler as any);
     const registered = (ipcMain.handle as jest.Mock).mock.calls[0][1];
     const check = jest.fn(
-      (event: { sender: unknown }, _channel: string) =>
+      (event: { sender: unknown }, _channel: string, _args: unknown[]) =>
         event.sender === webContents
     );
     setTrustedSenderCheck(check);
@@ -93,7 +93,8 @@ describe('ipc main', () => {
     expect(handler).toHaveBeenCalledTimes(1);
     expect(check).toHaveBeenLastCalledWith(
       { sender: webContents },
-      'channels/ping'
+      'channels/ping',
+      ['a']
     );
 
     setTrustedSenderCheck(() => true);

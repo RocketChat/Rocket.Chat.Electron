@@ -712,10 +712,10 @@ export type AgentOAuthConsent = {
   };
 };
 
-/** One message from the composer. */
 /** A prompt that waits until the answer of its conversation ends. */
 export type AgentQueuedPrompt = { id: string; input: AgentPromptInput };
 
+/** One message from the composer. */
 export type AgentPromptInput = {
   text: string;
   links: string[];

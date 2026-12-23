@@ -35,16 +35,21 @@ expected_result: With both Custom Scripts empty, Login on web, the room link, Re
 
 | Step | Action | Test data | Expected result | Agent action |
 | --- | --- | --- | --- | --- |
-| 1 | Clear both Custom Scripts (Administration > Workspace > Settings > Layout > Custom Scripts) and click **Save changes**. Note the current last line number of `main.log`. | None. | Both fields are empty. | Clear the two settings through the REST API. Record the log length. |
-| 2 | Run steps 2 to 5 of flow 01 (Login on web). | Test user token. | The workspace home shows, signed in. | Same as flow 01. |
-| 3 | Run steps 2 to 4 of flow 02 (room deep link). | Workspace URL. | `#general` opens. | Same as flow 02. |
-| 4 | Run steps 2 to 6 of flow 03 (Reload and Force reload). | None. | Each reload works. | Same as flow 03. |
-| 5 | Search the new part of `main.log` for `Ignored a beforeunload handler`. | None. | No line. | Count matching lines after the recorded length: 0. |
-| 6 | Run flow 05 (Quit). | None. | The app exits within 15 seconds. | Same as flow 05. |
+| 1 | Sign in to the workspace in a browser as the admin. Open **Administration** > **Workspace** > **Settings** > **Layout**, expand **Custom Scripts**, clear both fields and click **Save changes**. | Admin account. | Both fields are empty. | Clear `Custom_Script_Logged_Out` and `Custom_Script_Logged_In` through the REST settings API. |
+| 2 | Start the desktop app and click the workspace icon. If a user is signed in, click the avatar at the top left of the workspace and click **Logout**. | None. | The workspace login page shows. | Wait for the login page. |
+| 3 | In the menu bar, open **View** and click **Reload** (Cmd+R on macOS, Ctrl+R on Windows and Linux). On Windows and Linux, press Alt to show a hidden menu bar. When the login page shows again, note the number of the last line of `main.log` (path in the pack README). | None. | The login page loads again. The old page and its handler are gone. | Check that `window.__buGuard` is `undefined`, then record the log length. |
+| 4 | Click once on an empty area of the login page. Open `test-links.html` in a browser, fill in the workspace URL, the test user's ID and auth token, then click **Open Login on web URL**. If the browser asks to open Rocket.Chat, click **Open** (or **Allow**). | The output of the `curl` command on the page. | The desktop app opens a dialog titled `Sign in from a link`. | Open the generated URL, or start the app again with the `rocketchat://auth?host=...&token=...&userId=...` link as an argument. |
+| 5 | Check that the dialog names your workspace, then click **Sign in**. | None. | The workspace home shows, signed in as the test user. | Accept the native dialog. Read `location.pathname`: `/home`. |
+| 6 | Click once on an empty area of the workspace page. In `test-links.html`, click **Open #general in the desktop app**. | Workspace URL. | The `#general` channel opens in the desktop app. | Read `location.pathname`: `/channel/general`. |
+| 7 | Click once on an empty area of the workspace page. Open **View** and click **Reload**. | None. | The workspace loads again and stays signed in. | Set `window.__qaTok` before the reload. Check that it is gone after. |
+| 8 | Open **View**, click **Force reload**, then click **Keep login session** in the dialog. | None. | The workspace loads again and stays signed in. | Wait for a new document and a signed-in state. |
+| 9 | Open **View**, click **Force reload**, then click **Delete login session** in the dialog. | None. | The workspace loads again and shows the login page. | Wait for a new document and the login page. |
+| 10 | Quit the app. macOS: click **Rocket.Chat** > **Quit Rocket.Chat** (Cmd+Q). Windows and Linux: open **File** and click **Quit Rocket.Chat** (Ctrl+Q). | None. | The app process ends within 15 seconds. | Trigger the `quit` menu item. Poll the process list for 15 seconds. |
+| 11 | After the app is closed, search the part of `main.log` after the line of step 3 for `Ignored a beforeunload handler`. | None. | No line. | Count the matching lines after the recorded length: 0. |
 
 ## Evidence
 
-- The log search result from step 5.
+- The log search result from step 11.
 
 ## Failure Signals
 

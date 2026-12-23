@@ -41,17 +41,18 @@ expected_result: With a cancelling Custom Script on the login page, Login on web
 | 2 | Start the desktop app. In the left vertical server list, click the workspace icon. The main area shows the workspace login page with the username and password fields. | Workspace URL. | The login page is visible. | Wait until the webview URL starts with the workspace origin and `window.__buGuard === 'on'`. |
 | 3 | Click once anywhere on the empty area of the login page, outside the input fields. | None. | Nothing changes. This click gives the page the user activation that lets its handler cancel. | Run `Runtime.evaluate` with `userGesture: true` in the webview. |
 | 4 | Open `test-links.html` in a browser. Fill in the workspace URL, the test user's ID and auth token, then click **Open Login on web URL**. If the browser asks to open Rocket.Chat, click **Open** (or **Allow**). | The output of the `curl` command on the page. | The browser hands a `rocketchat://auth` link to the desktop app. | Open the generated URL, or start the app again with the `rocketchat://auth?host=...&token=...&userId=...` link as an argument. |
-| 5 | Look at the desktop app window. | None. | Within a few seconds the workspace shows the home page of the test user (`/home`). The test user name shows in the sidebar. No dialog appears. | Read `location.pathname` in the webview: `/home`. Read `Meteor.userId()` or the presence of `localStorage['Meteor.loginToken']`. |
-| 6 | Open `main.log` (path in the pack README) and search for `Ignored a beforeunload handler`. | None. | At least one line with `type: 'webview'` and only the workspace origin. The line has no token and no query string. | Grep the log for the line and for the auth token. The token must not appear. |
+| 5 | In the desktop app, a dialog titled `Sign in from a link` opens. Check that it names your workspace, then click **Sign in**. | None. | The dialog closes. | Accept the native dialog with **Sign in**. The default button is **Cancel**. |
+| 6 | Look at the desktop app window. | None. | Within a few seconds the workspace shows the home page of the test user (`/home`). The test user name shows in the sidebar. No dialog asks to leave or stay on the page. | Read `location.pathname` in the webview: `/home`. Read `Meteor.userId()` or the presence of `localStorage['Meteor.loginToken']`. |
+| 7 | Open `main.log` (path in the pack README) and search for `Ignored a beforeunload handler`. | None. | At least one line with `type: 'webview'` and only the workspace origin. The line has no token and no query string. | Grep the log for the line and for the auth token. The token must not appear. |
 
 ## Evidence
 
-- Screenshot of the workspace home after step 5.
+- Screenshot of the workspace home after step 6.
 - The `Ignored a beforeunload handler` line from `main.log`.
 
 ## Failure Signals
 
-- The desktop app stays on the login page after step 4.
+- The desktop app stays on the login page after step 5.
 - `main.log` shows `ERR_ABORTED (-3)` or `Deep link navigation failed` for the
   auth link.
 - A Leave/Stay dialog appears.

@@ -72,6 +72,28 @@ describe.each([
     expect(child.exitCode).toBe(7);
   });
 
+  it('gives the whole error text before close, when the process ends at once', async () => {
+    const failing = path.join(dir, 'failing.mjs');
+    writeFileSync(
+      failing,
+      `process.stderr.write('x'.repeat(20_000) + 'The agent cannot start.'); process.exit(3);`
+    );
+    const run = () =>
+      new Promise<string>((resolve) => {
+        const child = forkWithStdin(host, failing, { serviceName: 'failing' });
+        let text = '';
+        child.stderr!.on('data', (chunk: Buffer) => {
+          text += chunk.toString();
+        });
+        child.once('close', () => resolve(text));
+      });
+    // The order of the two events changes from run to run.
+    const texts = await Promise.all(Array.from({ length: 12 }, run));
+    expect(
+      texts.filter((text) => !text.endsWith('The agent cannot start.'))
+    ).toHaveLength(0);
+  }, 30_000);
+
   it('stops on kill', async () => {
     const child = forkWithStdin(host, echo, { serviceName: 'echo' });
     await new Promise((resolve) => setTimeout(resolve, 300));

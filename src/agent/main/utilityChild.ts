@@ -1,8 +1,12 @@
 import type { ChildProcess } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { Writable } from 'node:stream';
+import { finished } from 'node:stream/promises';
 
 import { utilityProcess } from 'electron';
+
+/** How long `close` waits for output that another process still holds open. */
+const OUTPUT_WAIT_MS = 1000;
 
 /**
  * Runs an ES module that talks over stdin and stdout on the app's own Node.js, so the user
@@ -56,10 +60,17 @@ export const forkWithStdin = (
     kill: () => child.kill(),
   });
   Object.defineProperty(proxy, 'pid', { get: () => child.pid });
+  // The last output can arrive after the exit, and it often says why the process ended.
+  const outputEnd = Promise.allSettled(
+    [child.stdout, child.stderr].map((stream) => stream && finished(stream))
+  );
   child.once('exit', (code) => {
     proxy.exitCode = code;
     events.emit('exit', code, null);
-    events.emit('close', code, null);
+    void Promise.race([
+      outputEnd,
+      new Promise((resolve) => setTimeout(resolve, OUTPUT_WAIT_MS)),
+    ]).then(() => events.emit('close', code, null));
   });
   child.on('error', (type, location) =>
     events.emit('error', new Error(`${type} at ${location}`))

@@ -326,7 +326,7 @@ const initializeServerWebContentsAfterReady = (
     if (!select(selectIsContextMenuEnabled)) {
       return;
     }
-    const menu = createPopupMenuForServerView(guestWebContents, params);
+    const menu = await createPopupMenuForServerView(guestWebContents, params);
     menu.popup({ window: rootWindow });
   };
   guestWebContents.addListener('context-menu', handleContextMenu);

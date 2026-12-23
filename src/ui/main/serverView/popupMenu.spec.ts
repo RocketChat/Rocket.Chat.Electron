@@ -118,7 +118,7 @@ describe('createPopupMenuForServerView', () => {
 
   it('hands the message to the agent with the prompt that the user picks', async () => {
     jest.mocked(isAgentEnabled).mockReturnValueOnce(true);
-    const menu = createPopupMenuForServerView(
+    const menu = await createPopupMenuForServerView(
       {
         ...createWebContents(),
         id: 7,
@@ -153,7 +153,7 @@ describe('createPopupMenuForServerView', () => {
 
   it('starts a new conversation about the thread of the message', async () => {
     jest.mocked(isAgentEnabled).mockReturnValueOnce(true);
-    const menu = createPopupMenuForServerView(
+    const menu = await createPopupMenuForServerView(
       {
         ...createWebContents(),
         id: 7,
@@ -183,7 +183,7 @@ describe('createPopupMenuForServerView', () => {
   it('starts a new conversation with the translate prompt in the app language', async () => {
     jest.mocked(isAgentEnabled).mockReturnValueOnce(true);
     appLanguage = 'pt-BR';
-    const menu = createPopupMenuForServerView(
+    const menu = await createPopupMenuForServerView(
       {
         ...createWebContents(),
         id: 7,
@@ -218,10 +218,10 @@ describe('createPopupMenuForServerView', () => {
     ]);
   });
 
-  it('leaves out Translate when its switch is off, as before the feature', () => {
+  it('leaves out Translate when its switch is off, as before the feature', async () => {
     jest.mocked(isAgentEnabled).mockReturnValueOnce(true);
     agentSettings = { translateMessage: false };
-    const menu = createPopupMenuForServerView(
+    const menu = await createPopupMenuForServerView(
       {
         ...createWebContents(),
         id: 7,
@@ -242,10 +242,10 @@ describe('createPopupMenuForServerView', () => {
     ]);
   });
 
-  it('leaves out Ask about this thread when its switch is off', () => {
+  it('leaves out Ask about this thread when its switch is off', async () => {
     jest.mocked(isAgentEnabled).mockReturnValueOnce(true);
     agentSettings = { askAboutThread: false };
-    const menu = createPopupMenuForServerView(
+    const menu = await createPopupMenuForServerView(
       {
         ...createWebContents(),
         id: 7,
@@ -266,13 +266,56 @@ describe('createPopupMenuForServerView', () => {
     ]);
   });
 
+  const agentItemsAt = async (params: object) => {
+    jest.mocked(isAgentEnabled).mockReturnValueOnce(true);
+    const menu = await createPopupMenuForServerView(
+      {
+        ...createWebContents(),
+        id: 7,
+        getURL: () => 'https://chat.example.com/channel/general',
+      } as never,
+      { x: 1, y: 2, selectionText: '', editFlags: {}, ...params } as never
+    );
+    return asMenuTemplate(menu).find(
+      ({ label }) => label === 'contextMenu.sendToAgent'
+    )?.submenu;
+  };
+
+  it('offers only the question about the room where there is no message, as on a date line', async () => {
+    jest.mocked(findMessageIdAt).mockResolvedValueOnce(null);
+    const items = await agentItemsAt({});
+    expect(items?.map(({ label }) => label)).toEqual(['contextMenu.agent.ask']);
+
+    await items?.[0].click?.();
+    expect(handOffToAgent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        links: ['https://chat.example.com/channel/general'],
+      })
+    );
+  });
+
+  it.each([
+    { linkURL: 'https://chat.example.com/channel/other' },
+    { selectionText: 'bom dia' },
+  ])('offers every item off a message for %j', async (params) => {
+    jest.mocked(findMessageIdAt).mockResolvedValueOnce(null);
+    expect(await agentItemsAt(params)).toHaveLength(5);
+  });
+
+  it('opens with every item when the page does not answer', async () => {
+    jest
+      .mocked(findMessageIdAt)
+      .mockReturnValueOnce(new Promise(() => undefined));
+    expect(await agentItemsAt({})).toHaveLength(5);
+  });
+
   it('hands over the message and the page that were under the cursor when the menu opened', async () => {
     jest.mocked(isAgentEnabled).mockReturnValueOnce(true);
     // The lookup at build time finds m1; a lookup on click would find m2.
     jest.mocked(findMessageIdAt).mockResolvedValueOnce('m1');
     jest.mocked(findMessageIdAt).mockResolvedValue('m2');
     let url = 'https://chat.example.com/channel/general';
-    const menu = createPopupMenuForServerView(
+    const menu = await createPopupMenuForServerView(
       {
         ...createWebContents(),
         id: 7,
@@ -310,7 +353,7 @@ describe('createPopupMenuForServerView', () => {
       spellCheckerLanguages: ['en-US'],
     });
 
-    const menu = createPopupMenuForServerView(
+    const menu = await createPopupMenuForServerView(
       wc as never,
       {
         isEditable: true,
@@ -418,7 +461,7 @@ describe('createPopupMenuForServerView', () => {
       spellCheckerEnabled: false,
     });
 
-    const menu = createPopupMenuForServerView(
+    const menu = await createPopupMenuForServerView(
       wc as never,
       {
         isEditable: true,
@@ -476,7 +519,7 @@ describe('createPopupMenuForServerView', () => {
       spellCheckerLanguages: ['en-US'],
     });
 
-    const menu = createPopupMenuForServerView(
+    const menu = await createPopupMenuForServerView(
       wc as never,
       {
         isEditable: true,
@@ -520,7 +563,7 @@ describe('createPopupMenuForServerView', () => {
     });
   });
 
-  it('handles empty context menu branches without images, links, or suggestions', () => {
+  it('handles empty context menu branches without images, links, or suggestions', async () => {
     setProcessPlatform('linux');
 
     const wc = createWebContents({
@@ -528,7 +571,7 @@ describe('createPopupMenuForServerView', () => {
       spellCheckerLanguages: ['en-US'],
     });
 
-    const menu = createPopupMenuForServerView(
+    const menu = await createPopupMenuForServerView(
       wc as never,
       {
         isEditable: true,
@@ -572,7 +615,7 @@ describe('createPopupMenuForServerView', () => {
     ).toBe(false);
   });
 
-  it('skips spellchecking items when the context is not editable', () => {
+  it('skips spellchecking items when the context is not editable', async () => {
     setProcessPlatform('linux');
 
     const wc = createWebContents({
@@ -580,7 +623,7 @@ describe('createPopupMenuForServerView', () => {
       spellCheckerLanguages: ['en-US'],
     });
 
-    const menu = createPopupMenuForServerView(
+    const menu = await createPopupMenuForServerView(
       wc as never,
       {
         isEditable: false,
@@ -618,7 +661,7 @@ describe('createPopupMenuForServerView', () => {
 
   it.each(['win32', 'linux'] as const)(
     'offers one spelling checkbox that turns spell check off on %s',
-    (platform) => {
+    async (platform) => {
       setProcessPlatform(platform);
 
       const wc = createWebContents({
@@ -627,7 +670,7 @@ describe('createPopupMenuForServerView', () => {
       });
 
       const template = asMenuTemplate(
-        createPopupMenuForServerView(
+        await createPopupMenuForServerView(
           wc as never,
           {
             isEditable: true,
@@ -653,7 +696,7 @@ describe('createPopupMenuForServerView', () => {
     }
   );
 
-  it('hides suggestions and disables languages while spell check is off', () => {
+  it('hides suggestions and disables languages while spell check is off', async () => {
     setProcessPlatform('win32');
 
     const wc = createWebContents({
@@ -663,7 +706,7 @@ describe('createPopupMenuForServerView', () => {
     });
 
     const template = asMenuTemplate(
-      createPopupMenuForServerView(
+      await createPopupMenuForServerView(
         wc as never,
         {
           isEditable: true,
@@ -686,7 +729,7 @@ describe('createPopupMenuForServerView', () => {
     ).toMatchObject({ enabled: false });
   });
 
-  it('fires spell-check language toggles for non-darwin', () => {
+  it('fires spell-check language toggles for non-darwin', async () => {
     setProcessPlatform('linux');
 
     const wc = createWebContents({
@@ -694,7 +737,7 @@ describe('createPopupMenuForServerView', () => {
       spellCheckerLanguages: ['en-US'],
     });
 
-    const menu = createPopupMenuForServerView(
+    const menu = await createPopupMenuForServerView(
       wc as never,
       {
         isEditable: true,
@@ -740,14 +783,14 @@ describe('createPopupMenuForServerView', () => {
     });
   });
 
-  it('uses default edit flags and win32 redo shortcut', () => {
+  it('uses default edit flags and win32 redo shortcut', async () => {
     setProcessPlatform('win32');
     const wc = createWebContents({
       availableSpellCheckerLanguages: ['en-US'],
       spellCheckerLanguages: [],
     });
 
-    const menu = createPopupMenuForServerView(
+    const menu = await createPopupMenuForServerView(
       wc as never,
       {
         isEditable: true,

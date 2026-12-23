@@ -172,10 +172,13 @@ const createLinkMenuTemplate = (
       ]
     : [];
 
-const createAgentMenuTemplate = (
+// A page that does not answer must not keep the menu closed.
+const LOOKUP_WAIT_MS = 300;
+
+const createAgentMenuTemplate = async (
   serverViewWebContents: WebContents,
   { x, y, linkURL, selectionText }: ContextMenuParams
-): MenuItemConstructorOptions[] => {
+): Promise<MenuItemConstructorOptions[]> => {
   if (!isAgentEnabled()) return [];
   const workspaceUrl = select(({ servers }) =>
     servers.find(
@@ -203,6 +206,18 @@ const createAgentMenuTemplate = (
       fresh,
     });
   };
+  const found = await Promise.race([
+    lookup,
+    new Promise<undefined>((resolve) => {
+      setTimeout(resolve, LOOKUP_WAIT_MS, undefined);
+    }),
+  ]);
+  // On a date line or an empty place of the room there is nothing to summarize, answer or translate.
+  const isRoomOnly = found === null && !linkURL && !selectionText.trim();
+  const ask = { label: t('contextMenu.agent.ask'), click: send() };
+  if (isRoomOnly) {
+    return [{ label: t('contextMenu.sendToAgent'), submenu: [ask] }];
+  }
   const askAboutThread = select(
     ({ agentSettings }) => agentSettings.askAboutThread ?? true
   );
@@ -213,7 +228,7 @@ const createAgentMenuTemplate = (
     {
       label: t('contextMenu.sendToAgent'),
       submenu: [
-        { label: t('contextMenu.agent.ask'), click: send() },
+        ask,
         {
           label: t('contextMenu.agent.summarize'),
           click: send(t('contextMenu.agent.summarizePrompt')),
@@ -306,13 +321,15 @@ const createDefaultMenuTemplate = (
   },
 ];
 
-export const createPopupMenuForServerView = (
+export const createPopupMenuForServerView = async (
   serverViewWebContents: WebContents,
   params: ContextMenuParams
-): Menu => {
+): Promise<Menu> => {
+  // Before the wait of the agent items: it looks up the message under the cursor too.
+  const todoItems = createTodoMenuTemplate(serverViewWebContents, params);
   const messageActions = [
-    ...createAgentMenuTemplate(serverViewWebContents, params),
-    ...createTodoMenuTemplate(serverViewWebContents, params),
+    ...(await createAgentMenuTemplate(serverViewWebContents, params)),
+    ...todoItems,
   ];
   return Menu.buildFromTemplate([
     ...createSpellCheckingMenuTemplate(serverViewWebContents, params),

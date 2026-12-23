@@ -1779,6 +1779,7 @@
     "credentials": {
       "title": "Connect the agent to this workspace",
       "description": "The agent reads this workspace as your user. Authorize it in the workspace.",
+      "dataNotice": "The messages and files that the agent reads go to the AI provider of the agent that you choose, such as Anthropic or OpenAI. They go under your own account with that provider, and its terms apply.",
       "connect": "Authorize in the workspace"
     },
     "consent": {
@@ -1953,11 +1954,11 @@
       },
       "login": {
         "title": "Log in to Claude Code",
-        "description": "Claude Code is installed, but it is not logged in. Select Log in to open a terminal window with this command, then follow the steps there."
+        "description": "Claude Code is installed, but it is not logged in. Select Open terminal to run its login command, then follow the steps there."
       },
       "install": "Install",
       "installFailed": "The installation did not complete. This is the end of its output:",
-      "logIn": "Log in"
+      "logIn": "Open terminal"
     },
     "speed": {
       "standard": "Standard",

@@ -80,6 +80,9 @@ export const CredentialsForm = ({
       <Box fontScale='p2' color='hint'>
         {t('agent.credentials.description')}
       </Box>
+      <Box fontScale='p2' color='hint'>
+        {t('agent.credentials.dataNotice')}
+      </Box>
       <Box>
         <Button
           variant='primary'

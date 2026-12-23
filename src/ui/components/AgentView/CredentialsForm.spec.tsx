@@ -29,6 +29,17 @@ describe('CredentialsForm', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 
+  it('says who gets the messages before the user connects', () => {
+    render(
+      <CredentialsForm
+        workspaceUrl='https://chat.example.com/'
+        onSaved={jest.fn()}
+      />
+    );
+
+    expect(screen.getByText('agent.credentials.dataNotice')).toBeVisible();
+  });
+
   it('shows the consent, then saves after Authorize', async () => {
     const user = userEvent.setup();
     const onSaved = jest.fn();

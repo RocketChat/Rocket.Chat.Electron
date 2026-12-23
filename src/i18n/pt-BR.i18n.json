@@ -1416,6 +1416,7 @@
     "credentials": {
       "title": "Conecte o agente a este workspace",
       "description": "O agente lê este workspace como o seu usuário. Autorize-o no workspace.",
+      "dataNotice": "As mensagens e os arquivos que o agente lê vão para o provedor de IA do agente que você escolher, como a Anthropic ou a OpenAI. Eles vão pela sua própria conta nesse provedor, e os termos dele se aplicam.",
       "connect": "Autorizar no workspace"
     },
     "consent": {
@@ -1591,11 +1592,11 @@
       },
       "login": {
         "title": "Faça login no Claude Code",
-        "description": "O Claude Code está instalado, mas não está conectado. Selecione Fazer login para abrir uma janela de terminal com este comando e siga os passos nela."
+        "description": "O Claude Code está instalado, mas não está conectado. Selecione Abrir terminal para executar o comando de login dele e siga os passos na janela."
       },
       "install": "Instalar",
       "installFailed": "A instalação não terminou. Este é o fim da saída:",
-      "logIn": "Fazer login"
+      "logIn": "Abrir terminal"
     },
     "speed": {
       "standard": "Padrão",

@@ -1785,6 +1785,7 @@
     "credentials": {
       "title": "Agent mit diesem Arbeitsbereich verbinden",
       "description": "Der Agent liest diesen Arbeitsbereich als Ihr Benutzer. Autorisieren Sie ihn im Arbeitsbereich.",
+      "dataNotice": "Die Nachrichten und Dateien, die der Agent liest, gehen an den KI-Anbieter des Agenten, den du wählst, zum Beispiel Anthropic oder OpenAI. Das geschieht über dein eigenes Konto bei diesem Anbieter, und dessen Bedingungen gelten.",
       "connect": "Im Arbeitsbereich autorisieren"
     },
     "consent": {
@@ -1959,11 +1960,11 @@
       },
       "login": {
         "title": "Bei Claude Code anmelden",
-        "description": "Claude Code ist installiert, aber nicht angemeldet. Wähle „Anmelden“, um ein Terminalfenster mit diesem Befehl zu öffnen, und folge dort den Schritten."
+        "description": "Claude Code ist installiert, aber nicht angemeldet. Wähle „Terminal öffnen“, um den Anmeldebefehl auszuführen, und folge dort den Schritten."
       },
       "install": "Installieren",
       "installFailed": "Die Installation wurde nicht abgeschlossen. Das ist das Ende ihrer Ausgabe:",
-      "logIn": "Anmelden"
+      "logIn": "Terminal öffnen"
     },
     "speed": {
       "standard": "Standard",

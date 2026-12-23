@@ -772,6 +772,10 @@
         "title": "Frühere Unterhaltungen durchsuchen",
         "description": "Gibt dem Agenten ein Werkzeug, das Ihre anderen Agent-Unterhaltungen auf diesem Computer (Titel, Ihre Prompts und seine Antworten) durchsucht, wenn Sie auf etwas Früheres verweisen. Der gefundene Text geht an den Agenten dieser Unterhaltung und kann aus einer Unterhaltung mit einem anderen Agent-Anbieter stammen. Gilt ab der nächsten Unterhaltung."
       },
+      "agentKeepOut": {
+        "title": "Aus früheren Unterhaltungen heraushalten",
+        "description": "Das Menü einer Unterhaltung enthält Aus früheren Unterhaltungen heraushalten. Der Agent findet dann nichts daraus, wenn er in einer anderen Unterhaltung arbeitet. Ihre eigene Suche findet sie weiterhin. Solange eine Unterhaltung herausgehalten wird, verwenden die Agenten auch die Notizen nicht, die sie selbst zwischen Unterhaltungen anlegen. Ist dies aus, verschwindet nur der Menüeintrag: Unterhaltungen, die Sie herausgehalten haben, bleiben draußen."
+      },
       "agentAskQuestions": {
         "title": "Fragen mit Optionen",
         "description": "Wenn Claude Code Sie um eine Auswahl bittet, erscheinen die Optionen auf einer Karte, und ein Klick antwortet im selben Durchgang. Aus: Es fragt im Antworttext, und Sie antworten mit einer neuen Nachricht. Gilt ab der nächsten Unterhaltung."
@@ -1605,6 +1609,9 @@
       "pin": "Anheften",
       "unpin": "Lösen",
       "markUnread": "Als ungelesen markieren",
+      "keepOut": "Aus früheren Unterhaltungen heraushalten",
+      "letIn": "In früheren Unterhaltungen zulassen",
+      "keptOut": "Aus früheren Unterhaltungen herausgehalten",
       "pinned": "Angeheftet",
       "open": "Unterhaltungsoptionen",
       "instructions": "Anweisungen"

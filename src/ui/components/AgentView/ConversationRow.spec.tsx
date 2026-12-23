@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 
 import type { AgentConversation } from '../../../agent/common';
@@ -84,6 +84,27 @@ describe('ConversationRow', () => {
   it('shows no schedule mark on a conversation that the user started', () => {
     renderRow({});
     expect(screen.queryByLabelText('agent.scheduledMark')).toBeNull();
+  });
+
+  it('says and shows that a conversation is kept out, but not on the entry of its task', () => {
+    const keptOut = {
+      conversation: { ...conversation, keptOut: true as const },
+    };
+    renderRow(keptOut);
+    expect(
+      screen.getByRole('button', {
+        name: 'Summarize what was said here., agent.conversationMenu.keptOut',
+      })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText('agent.conversationMenu.keptOut')
+    ).toBeInTheDocument();
+    cleanup();
+
+    renderRow({ ...keptOut, runs: { count: 2, isOpen: false } });
+    expect(
+      screen.queryByLabelText(/agent.conversationMenu.keptOut/)
+    ).not.toBeInTheDocument();
   });
 
   it('opens its menu from the button and from a right-click, without opening the conversation', () => {

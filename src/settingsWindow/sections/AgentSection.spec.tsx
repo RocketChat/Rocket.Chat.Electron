@@ -415,6 +415,37 @@ describe('AgentSection memories', () => {
       ).toBeNull();
     });
 
+    it.each([undefined, false])(
+      'does not count a conversation that is kept out, with that switch at %s',
+      async (keepOut) => {
+        (invoke as jest.Mock).mockImplementation(async (channel: string) =>
+          channel === 'agent/list-conversations'
+            ? [{ id: '1' }, { id: '2', keptOut: true }]
+            : []
+        );
+        const options = withPastConversations(true);
+        options.preloadedState.agentSettings.keepOut = keepOut;
+        renderWithStore(<AgentSection />, options);
+        await settle();
+
+        expect(item()?.textContent).toContain(
+          'settings.options.agentMemories.conversationCount:2'
+        );
+      }
+    );
+
+    it('has Keep out of past conversations on until the user turns it off', async () => {
+      const { store } = renderWithStore(<AgentSection />);
+      await settle();
+
+      const toggle = screen.getByRole<HTMLInputElement>('checkbox', {
+        name: 'settings.options.agentKeepOut.title',
+      });
+      expect(toggle.checked).toBe(true);
+      act(() => toggle.click());
+      expect(store.getState().agentSettings.keepOut).toBe(false);
+    });
+
     it('shows no count when a workspace does not answer', async () => {
       (invoke as jest.Mock).mockImplementation(async (channel: string) => {
         if (channel === 'agent/list-conversations') throw new Error('closed');

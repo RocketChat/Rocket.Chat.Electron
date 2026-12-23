@@ -54,6 +54,7 @@ export const ConversationRow = ({
     preview,
     pinnedAt,
     scheduledTaskId,
+    keptOut,
     updatedAt,
   },
   status,
@@ -98,6 +99,8 @@ export const ConversationRow = ({
     [place?.label, preview].filter(Boolean).join(': ');
   const runCount = runs && t('agent.taskRuns', { count: runs.count });
   const spokenStatus = statusText ?? (isUnread && t('agent.activity.unread'));
+  // The entry of a scheduled task stands for all its runs, and the mark belongs to one.
+  const keptOutText = keptOut && !runs && t('agent.conversationMenu.keptOut');
 
   return (
     <SidebarItem
@@ -130,7 +133,7 @@ export const ConversationRow = ({
               is='button'
               type='button'
               title={name}
-              aria-label={[name, runCount, spokenStatus]
+              aria-label={[name, runCount, spokenStatus, keptOutText]
                 .filter(Boolean)
                 .join(', ')}
               aria-expanded={runs?.isOpen}
@@ -156,6 +159,9 @@ export const ConversationRow = ({
           </SidebarItemContent>
           {scheduledTaskId && (
             <SidebarItemIcon icon='clock' label={t('agent.scheduledMark')} />
+          )}
+          {keptOutText && (
+            <SidebarItemIcon icon='eye-off' label={keptOutText} />
           )}
           {isArchived && (
             <SidebarItemIcon icon='archive' label={t('agent.archived.title')} />

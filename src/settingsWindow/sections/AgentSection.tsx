@@ -144,6 +144,7 @@ export const AgentSection = () => {
   const needsYouFilterId = useId();
   const markUnreadId = useId();
   const quoteSelectionId = useId();
+  const keepOutId = useId();
   const notifyOnlyWhenNeededId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
@@ -823,6 +824,15 @@ export const AgentSection = () => {
             checked={settings.pastConversations ?? false}
             onChange={(event) =>
               change({ pastConversations: event.currentTarget.checked })
+            }
+          />
+          <ToggleField
+            id={keepOutId}
+            label={t('settings.options.agentKeepOut.title')}
+            description={t('settings.options.agentKeepOut.description')}
+            checked={settings.keepOut ?? true}
+            onChange={(event) =>
+              change({ keepOut: event.currentTarget.checked })
             }
           />
           <ToggleField

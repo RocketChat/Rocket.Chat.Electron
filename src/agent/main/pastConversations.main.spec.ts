@@ -93,6 +93,40 @@ describe('createPastConversationTools', () => {
     store.close();
   });
 
+  it('gives nothing of a conversation that the user keeps out, not even in the count', async () => {
+    const { store, conversation } = setup();
+    const byTitle = conversation('Kiwi salary', 'Nothing here.');
+    const byText = conversation('Private', 'The kiwi is a secret.');
+    for (let i = 0; i < MAX_PAST_CONVERSATIONS; i++)
+      conversation(`C${i}`, 'kiwi');
+    const tools = createPastConversationTools({
+      store,
+      workspaceUrl,
+      userId: async () => 'u1',
+      currentConversationId: 'none',
+      isEnabled: () => true,
+    });
+    const search = async (query: string) =>
+      parse(await tools.call('search_past_conversations', { query }));
+    expect((await search('kiwi')).moreMatches).toBe(2);
+
+    // The same open session, after the user marks them.
+    store.setKeptOut(byTitle, true);
+    store.setKeptOut(byText, true);
+    const result = await search('kiwi');
+    expect(result.moreMatches).toBeUndefined();
+    expect(result.conversations).toHaveLength(MAX_PAST_CONVERSATIONS);
+    expect(JSON.stringify(result)).not.toMatch(/salary|Private|secret/);
+    expect(await search('salary')).toEqual({ conversations: [] });
+    expect(await search('secret')).toEqual({ conversations: [] });
+
+    store.setKeptOut(byText, false);
+    expect((await search('secret')).conversations).toEqual([
+      expect.objectContaining({ conversationId: byText }),
+    ]);
+    store.close();
+  });
+
   it('caps the number and the size of the results', async () => {
     const { store, conversation } = setup();
     for (let i = 0; i < MAX_PAST_CONVERSATIONS + 3; i++)

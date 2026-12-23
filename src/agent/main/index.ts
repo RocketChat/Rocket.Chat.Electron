@@ -343,7 +343,9 @@ const agentCommand = async (
     unattended ? { ...settings, userSetup: false } : settings,
     runtimeMode,
     readFolders,
-    agentSettings().planList !== false
+    agentSettings().planList !== false,
+    // The agent's own notes can hold text of a conversation that the user keeps out.
+    getStore().hasKeptOut()
   );
 };
 
@@ -1360,6 +1362,15 @@ export const setupAgent = () => {
     });
   };
 
+  const setKeptOut = async (conversationId: string, keptOut: boolean) => {
+    await requireOwnConversation(conversationId);
+    const hadKeptOut = getStore().hasKeptOut();
+    getStore().setKeptOut(conversationId, keptOut);
+    sendToViews('agent/event', { type: 'updated', conversationId });
+    // An agent takes or leaves its own notes only when it starts.
+    if (getStore().hasKeptOut() !== hadKeptOut) await getManager().closeIdle();
+  };
+
   handle('agent/conversation-menu', async (webContents, conversationId) => {
     requireEnabled();
     const conversation = await requireOwnConversation(conversationId);
@@ -1420,6 +1431,27 @@ export const setupAgent = () => {
             },
           ]
         : []),
+      ...(agentSettings().keepOut === false
+        ? []
+        : [
+            {
+              label: t(
+                conversation.keptOut
+                  ? 'agent.conversationMenu.letIn'
+                  : 'agent.conversationMenu.keepOut'
+              ),
+              // Does what its label says, also when another window changed the mark meanwhile.
+              click: () => {
+                setKeptOut(conversationId, !conversation.keptOut).catch(
+                  (error) =>
+                    loggers.ui.warn(
+                      'The agent conversation could not be kept out of the past conversations or let in',
+                      error
+                    )
+                );
+              },
+            },
+          ]),
       ...(agentSettings().conversationInstructions === false
         ? []
         : [

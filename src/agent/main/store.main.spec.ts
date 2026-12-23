@@ -464,6 +464,59 @@ describe('openAgentStore', () => {
     }
   });
 
+  it('opens a database from before the kept-out mark, and keeps the mark after a reopen', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'agent-store-'));
+    const file = path.join(dir, 'agent.db');
+    const workspaceUrl = 'https://chat.example.com/';
+    try {
+      const before = openAgentStore(file, now);
+      const [marked, other] = ['Marked', 'Other'].map((title) => {
+        const { id } = before.createConversation({
+          workspaceUrl,
+          userId: 'u1',
+          title,
+          agent: 'claude',
+        });
+        before.putEntry({ conversationId: id, kind: 'user', text: 'budget' });
+        return id;
+      });
+      before.close();
+      const old = new DatabaseSync(file);
+      old.exec('ALTER TABLE conversations DROP COLUMN kept_out');
+      old.close();
+
+      const store = openAgentStore(file, now);
+      expect(store.hasKeptOut()).toBe(false);
+      expect(store.getConversation(marked)?.title).toBe('Marked');
+      expect(store.getConversation(marked)).not.toHaveProperty('keptOut');
+      const { updatedAt } = store.getConversation(marked) ?? {};
+      store.setKeptOut(marked, true);
+      store.close();
+
+      const reopened = openAgentStore(file, now);
+      expect(reopened.hasKeptOut()).toBe(true);
+      expect(reopened.getConversation(marked)).toMatchObject({
+        keptOut: true,
+        updatedAt,
+      });
+      expect(reopened.getConversation(other)).not.toHaveProperty('keptOut');
+      // The user's own search still finds it.
+      expect(
+        reopened
+          .searchUserConversations(workspaceUrl, 'u1', 'budget')
+          .map(({ conversationId }) => conversationId)
+          .sort()
+      ).toEqual([marked, other].sort());
+
+      reopened.setKeptOut(marked, false);
+      expect(reopened.getConversation(marked)).not.toHaveProperty('keptOut');
+      expect(reopened.hasKeptOut()).toBe(false);
+      reopened.close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('keeps the message tools of each conversation after the store is reopened', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'agent-store-'));
     const file = path.join(dir, 'agent.db');

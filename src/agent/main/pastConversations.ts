@@ -59,8 +59,10 @@ export const createPastConversationTools = ({
     const matches = store
       .listUserConversations(workspaceUrl, user)
       .filter(
-        ({ id, title }) =>
+        ({ id, title, keptOut }) =>
           id !== currentConversationId &&
+          // The mark counts also while its switch is off.
+          !keptOut &&
           (snippets.has(id) || title.toLowerCase().includes(term))
       )
       .sort((a, b) => b.updatedAt - a.updatedAt);

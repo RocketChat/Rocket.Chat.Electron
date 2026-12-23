@@ -88,17 +88,22 @@ const mockManager = {
   rename: jest.fn(),
   stopTitle: jest.fn(),
   close: jest.fn(async () => undefined),
+  closeIdle: jest.fn(async () => undefined),
 };
 // The emit callback that the agent gives the manager.
 let mockEmit: (event: unknown) => void = () => undefined;
 // The answers that the last run of the app cut.
 let mockCuts: unknown[] = [];
+// How the manager asks for the command of an agent.
+let mockGetCommand: (...args: unknown[]) => Promise<unknown>;
 let mockGetRoomName: (url: string, roomId: string) => Promise<string | null>;
 jest.mock('./manager', () => ({
   createAgentManager: (options: {
     emit: typeof mockEmit;
     getRoomName: typeof mockGetRoomName;
+    getCommand: typeof mockGetCommand;
   }) => {
+    mockGetCommand = options.getCommand;
     mockEmit = options.emit;
     mockGetRoomName = options.getRoomName;
     return mockManager;
@@ -121,7 +126,9 @@ const mockStatuses = jest.fn(async () => [
   { provider: 'claude', state: 'ready' },
   { provider: 'codex', state: 'ready' },
 ]);
+const mockProviderCommand = jest.fn(async (..._args: unknown[]) => ({}));
 jest.mock('./providers', () => ({
+  providerCommand: (...args: unknown[]) => mockProviderCommand(...args),
   keepProviderDetailsIn: jest.fn(),
   providerStatuses: () => mockStatuses(),
 }));
@@ -159,6 +166,8 @@ const mockStore = {
   listTimedProposals: jest.fn((): unknown[] => []),
   deleteConversation: jest.fn(),
   setArchived: jest.fn(),
+  setKeptOut: jest.fn(),
+  hasKeptOut: jest.fn(() => false),
   close: jest.fn(),
 };
 const mockOpenStore = jest.fn(() => mockStore);
@@ -1603,6 +1612,113 @@ describe('agent credentials', () => {
         await show('c1');
         expect(shownMark).toBeUndefined();
         expect(lastSaved()).toEqual(['unreadConversations', undefined]);
+      }
+    );
+  });
+
+  describe('keep out of past conversations in the conversation menu', () => {
+    const openMenu = async (keepOut?: boolean, keptOut?: true) => {
+      jest.mocked(select).mockImplementation((selector) =>
+        selector({
+          servers: [{ url: WORKSPACE_URL, webContentsId: 1, agentCredentials }],
+          agentSettings: { ...DEFAULT_AGENT_SETTINGS, keepOut },
+        } as never)
+      );
+      mockStore.getConversation.mockImplementation(
+        (id) =>
+          ({
+            id,
+            workspaceUrl: WORKSPACE_URL,
+            userId: 'U',
+            agent: 'claude',
+            ...(keptOut && { keptOut }),
+          }) as never
+      );
+      jest
+        .mocked(Menu.buildFromTemplate)
+        .mockReturnValue({ popup: jest.fn() } as never);
+      await handlerOf<(...args: unknown[]) => Promise<void>>(
+        'agent/conversation-menu'
+      )(null, 'c1');
+      return jest
+        .mocked(Menu.buildFromTemplate)
+        .mock.lastCall?.[0].filter(({ label }) =>
+          /\.(keepOut|letIn)$/.test(label ?? '')
+        );
+    };
+    const click = async (items: Awaited<ReturnType<typeof openMenu>>) => {
+      items?.[0].click?.(...([] as unknown as [never, never, never]));
+      await new Promise(setImmediate);
+    };
+    let translate: jest.SpyInstance;
+    let getConversation: ReturnType<
+      typeof mockStore.getConversation.getMockImplementation
+    >;
+    let isKept = false;
+
+    beforeEach(() => {
+      isKept = false;
+      mockStore.setKeptOut.mockReset();
+      mockStore.setKeptOut.mockImplementation((_id, keptOut) => {
+        isKept = keptOut;
+      });
+      mockStore.hasKeptOut.mockImplementation(() => isKept);
+      mockManager.closeIdle.mockClear();
+      getConversation = mockStore.getConversation.getMockImplementation();
+      translate = jest
+        .spyOn(i18next, 't')
+        .mockImplementation(((key: string) => key) as never);
+    });
+    afterEach(() => {
+      mockStore.hasKeptOut.mockImplementation(() => false);
+      mockStore.getConversation.mockImplementation(getConversation);
+      translate.mockRestore();
+    });
+
+    it('marks the conversation, takes the mark away, and starts the agents again for it', async () => {
+      const items = await openMenu();
+      expect(items?.map(({ label }) => label)).toEqual([
+        'agent.conversationMenu.keepOut',
+      ]);
+      await click(items);
+      expect(mockStore.setKeptOut).toHaveBeenLastCalledWith('c1', true);
+      expect(sendToViews).toHaveBeenLastCalledWith('agent/event', {
+        type: 'updated',
+        conversationId: 'c1',
+      });
+      expect(mockManager.closeIdle).toHaveBeenCalledTimes(1);
+
+      // A menu that was open before the mark still does what its label says.
+      await click(items);
+      expect(mockStore.setKeptOut).toHaveBeenLastCalledWith('c1', true);
+      expect(mockManager.closeIdle).toHaveBeenCalledTimes(1);
+
+      const marked = await openMenu(undefined, true);
+      expect(marked?.map(({ label }) => label)).toEqual([
+        'agent.conversationMenu.letIn',
+      ]);
+      await click(marked);
+      expect(mockStore.setKeptOut).toHaveBeenLastCalledWith('c1', false);
+      expect(mockManager.closeIdle).toHaveBeenCalledTimes(2);
+    });
+
+    it('has no item while its switch is off, and changes no mark', async () => {
+      expect(await openMenu(false)).toEqual([]);
+      expect(await openMenu(false, true)).toEqual([]);
+      expect(mockStore.setKeptOut).not.toHaveBeenCalled();
+    });
+
+    it.each([undefined, false])(
+      'starts the agents without their own notes while a conversation is kept out, with the switch at %s',
+      async (keepOut) => {
+        await openMenu(keepOut);
+        const withoutNotes = async () => {
+          await mockGetCommand('codex', 'approval-required');
+          return mockProviderCommand.mock.lastCall?.[5];
+        };
+        expect(await withoutNotes()).toBe(false);
+        isKept = true;
+        expect(await withoutNotes()).toBe(true);
       }
     );
   });

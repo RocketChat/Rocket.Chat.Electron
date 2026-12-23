@@ -764,6 +764,10 @@
         "title": "Search past conversations",
         "description": "Gives the agent a tool that searches your other agent conversations on this computer (titles, your prompts and its answers) when you refer to something said before. The text it finds goes to the agent of this conversation, and it can come from a conversation with another agent provider. Starts with the next conversation."
       },
+      "agentKeepOut": {
+        "title": "Keep out of past conversations",
+        "description": "The menu of a conversation has Keep out of past conversations. The agent then finds nothing from it when it works in another conversation, and your own search still finds it. While a conversation is kept out, the agents also do not use the notes that they take by themselves between conversations. When this is off, only the menu item goes away: the conversations that you kept out stay out."
+      },
       "agentAskQuestions": {
         "title": "Questions with options",
         "description": "When Claude Code asks you to choose, its options show on a card, and one click answers in the same turn. Off, it asks in the answer text and you reply with a new message. Applies from the next conversation."
@@ -1599,6 +1603,9 @@
       "pin": "Pin",
       "unpin": "Unpin",
       "markUnread": "Mark as unread",
+      "keepOut": "Keep out of past conversations",
+      "letIn": "Allow in past conversations",
+      "keptOut": "Kept out of past conversations",
       "pinned": "Pinned",
       "open": "Conversation options",
       "instructions": "Instructions"

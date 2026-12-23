@@ -18,6 +18,13 @@
     "viewImageAnimation": "Képanimáció megtekintése"
   },
   "dialog": {
+    "deepLinkSignIn": {
+      "title": "Bejelentkezés hivatkozásból",
+      "message": "Egy hivatkozás be szeretné jelentkeztetni Önt ide: \"{{- host}}\", a benne lévő fiókkal.",
+      "detail": "Csak akkor folytassa, ha Ön kérte ezt a bejelentkezést. Ez lecseréli a munkaterületen jelenleg használt fiókját.",
+      "signIn": "Bejelentkezés",
+      "cancel": "Mégse"
+    },
     "transparencyRestart": {
       "title": "Újraindítás szükséges",
       "message": "A Rocket.Chat újraindítása szükséges az ablak átlátszóságának módosításához. Újraindítja most? Megszakítás esetén visszaáll a korábbi beállítás.",

@@ -19,6 +19,13 @@ const LOGS_DIR = '/logs';
 const MAIN_LOG_PATH = path.join(LOGS_DIR, 'main.log');
 const ERRORS_JSONL_PATH = path.join(LOGS_DIR, 'errors.jsonl');
 
+const outputs = [process.stdout, process.stderr];
+
+// Each fresh import adds its own listeners.
+afterEach(() => {
+  outputs.forEach((output) => output.removeAllListeners('error'));
+});
+
 type Hook = (message: any, transport?: any, transportName?: string) => any;
 
 type FakeTransport = {
@@ -717,6 +724,18 @@ describe('logging/index', () => {
       expect(typeof mod.logExecutionTime).toBe('function');
       // From ./cleanup
       expect(typeof mod.cleanupOldLogs).toBe('function');
+    });
+  });
+
+  it('survives the loss of the output it writes to', () => {
+    outputs.forEach((output) => output.removeAllListeners('error'));
+    setProcessType('browser');
+    loadModule();
+
+    outputs.forEach((output) => {
+      expect(() =>
+        output.emit('error', new Error('write EPIPE'))
+      ).not.toThrow();
     });
   });
 });

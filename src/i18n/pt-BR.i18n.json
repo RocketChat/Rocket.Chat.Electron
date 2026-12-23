@@ -18,6 +18,13 @@
     "viewImageAnimation": "Ver animação da imagem"
   },
   "dialog": {
+    "deepLinkSignIn": {
+      "title": "Entrar por um link",
+      "message": "Um link quer conectar você a \"{{- host}}\" com a conta que ele contém.",
+      "detail": "Continue somente se você solicitou este login. Ele substitui a conta que você usa agora neste workspace.",
+      "signIn": "Entrar",
+      "cancel": "Cancelar"
+    },
     "transparencyRestart": {
       "title": "É necessário reiniciar",
       "message": "O Rocket.Chat precisa ser reiniciado para alterar a transparência da janela. Reiniciar agora? Se você cancelar, a configuração anterior será restaurada.",

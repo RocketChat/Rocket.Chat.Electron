@@ -1,5 +1,9 @@
 import { session, webContents } from 'electron';
 
+import {
+  isDocumentViewerGuest,
+  isOpenDocument,
+} from '../documentViewerWindow/ipc';
 import { handle } from '../ipc/main';
 import { SERVER_DOCUMENT_VIEWER_OPEN_URL } from '../servers/actions';
 import { dispatch, listen, select } from '../store';
@@ -45,6 +49,10 @@ export const startDocumentViewerHandler = (): void => {
   handle(
     'document-viewer/fetch-content',
     async (_event, url: string, serverUrl: string) => {
+      if (!isOpenDocument(url, serverUrl)) {
+        throw new Error('Document is not open');
+      }
+
       const parsedUrl = new URL(url);
       const parsedServerUrl = new URL(serverUrl);
       const allowedProtocols = ['http:', 'https:'];
@@ -70,7 +78,7 @@ export const startDocumentViewerHandler = (): void => {
   listen(WEBVIEW_PDF_VIEWER_ATTACHED, async (action) => {
     const webContentsId = action.payload.WebContentsId;
     const webContent = webContents.fromId(webContentsId);
-    if (!webContent) {
+    if (!webContent || !isDocumentViewerGuest(webContent)) {
       return;
     }
     webContent.on('will-navigate', (event, url) => {

@@ -816,6 +816,7 @@
         "empty": "No scheduled tasks yet. Schedule one to run a prompt or a /skill at a set time.",
         "needPrompt": "Write a prompt or a /skill to save the task.",
         "needDay": "Choose at least one day to save the task.",
+        "needRooms": "Write the room names in the brackets to save the task.",
         "onlyUrgent": "Check-in: read my unread mentions and notify me only when something is urgent",
         "checkIn": "Check-in: notifies only when something is urgent",
         "repeat": "Repeat",
@@ -827,10 +828,13 @@
         "starters": {
           "title": "Start from a routine",
           "endOfDay": "End-of-day wrap",
+          "endOfDayHint": "Lists what you got done today and what is still open. Runs on weekdays at {{time}}.",
           "endOfDayPrompt": "Wrap up my day. Read the messages and mentions from today, and list what I got done, what is still open and what I must answer tomorrow. Only read, and propose replies for me to review. Do not send any message.",
           "weekly": "Weekly highlights",
+          "weeklyHint": "Lists the most important decisions, results and open questions of the week. Runs on Fridays at {{time}}.",
           "weeklyPrompt": "Give me the highlights of this week. Read the messages of the last seven days in the rooms I follow, and list the five most important decisions, results and open questions, each with a link to its message. Only read, and propose for me to review. Do not send any message.",
           "recap": "Recap of chosen rooms",
+          "recapHint": "Summarizes the last 24 hours in the rooms you name, one section per room. Runs every day at {{time}}.",
           "recapPrompt": "Recap the messages of the last 24 hours in these rooms: [room names here, separated by commas]. Write one section for each room, with the room name as its heading, a short summary and a link to each message that matters. Only read. Do not send any message."
         }
       },

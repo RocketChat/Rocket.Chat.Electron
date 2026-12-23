@@ -6,6 +6,7 @@ import {
   FieldLabel,
   FieldRow,
   Select,
+  TextAreaInput,
   TextInput,
 } from '@rocket.chat/fuselage';
 import type { ChangeEvent } from 'react';
@@ -67,11 +68,18 @@ export const AgentScheduledTaskForm = ({
   const [chosenUrl, setChosenUrl] = useState(task?.workspaceUrl);
   const workspaceUrl = chosenUrl ?? workspaces[0]?.[0];
   const canChooseWorkspace = workspaces.length > 1;
-  const promptRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const areaRef = useRef<HTMLTextAreaElement>(null);
   const hintId = useId();
+  const roomsId = useId();
   const repeatId = useId();
   const workspaceId = useId();
-  const canSave = !!prompt.trim() && !!time && days.length > 0;
+  // The bracket of the recap starter, in the app language, where the room names go.
+  const roomsBlank = starters
+    ? /\[.*?\]/.exec(t(`${key}.starters.recapPrompt`))?.[0]
+    : undefined;
+  const needsRooms = !!roomsBlank && prompt.includes(roomsBlank);
+  const canSave = !!prompt.trim() && !!time && days.length > 0 && !needsRooms;
   const hint =
     (!prompt.trim() && t(`${key}.needPrompt`)) ||
     (days.length === 0 && t(`${key}.needDay`)) ||
@@ -94,10 +102,15 @@ export const AgentScheduledTaskForm = ({
           <Box fontScale='c1' color='hint'>
             {t(`${key}.starters.title`)}
           </Box>
-          <Box display='flex' gap={8} flexWrap='wrap'>
-            {STARTERS.map(({ id, days: startDays, time: startTime }) => (
+          {STARTERS.map(({ id, days: startDays, time: startTime }) => (
+            <Box
+              key={id}
+              display='flex'
+              alignItems='center'
+              gap={8}
+              flexWrap='wrap'
+            >
               <Button
-                key={id}
                 size='small'
                 variant='secondary'
                 onClick={() => {
@@ -109,9 +122,10 @@ export const AgentScheduledTaskForm = ({
                   });
                   // The part in brackets is the user's to fill in, and can be out of sight.
                   const blank = /\[.*?\]/.exec(text);
-                  promptRef.current?.focus();
+                  const field = areaRef.current ?? inputRef.current;
+                  field?.focus();
                   if (blank) {
-                    promptRef.current?.setSelectionRange(
+                    field?.setSelectionRange(
                       blank.index,
                       blank.index + blank[0].length
                     );
@@ -120,22 +134,47 @@ export const AgentScheduledTaskForm = ({
               >
                 {t(`${key}.starters.${id}`)}
               </Button>
-            ))}
-          </Box>
+              <Box fontScale='c1' color='hint'>
+                {t(`${key}.starters.${id}Hint`, { time: startTime })}
+              </Box>
+            </Box>
+          ))}
         </Box>
       )}
-      <Box display='flex'>
-        <TextInput
-          ref={promptRef}
-          autoFocus
-          aria-label={t(`${key}.prompt`)}
-          value={prompt}
-          placeholder={t(`${key}.promptPlaceholder`)}
-          onChange={({
-            currentTarget: { value },
-          }: ChangeEvent<HTMLInputElement>) => setPrompt(value)}
-        />
-      </Box>
+      {starters ? (
+        <>
+          <TextAreaInput
+            ref={areaRef}
+            autoFocus
+            rows={3}
+            style={{ fieldSizing: 'content', maxHeight: '12rem' }}
+            aria-label={t(`${key}.prompt`)}
+            value={prompt}
+            placeholder={t(`${key}.promptPlaceholder`)}
+            onChange={({
+              currentTarget: { value },
+            }: ChangeEvent<HTMLTextAreaElement>) => setPrompt(value)}
+          />
+          {needsRooms && (
+            <Box id={roomsId} fontScale='c1' color='hint'>
+              {t(`${key}.needRooms`)}
+            </Box>
+          )}
+        </>
+      ) : (
+        <Box display='flex'>
+          <TextInput
+            ref={inputRef}
+            autoFocus
+            aria-label={t(`${key}.prompt`)}
+            value={prompt}
+            placeholder={t(`${key}.promptPlaceholder`)}
+            onChange={({
+              currentTarget: { value },
+            }: ChangeEvent<HTMLInputElement>) => setPrompt(value)}
+          />
+        </Box>
+      )}
       <Box is='label' display='flex' alignItems='center' gap={4} fontScale='c1'>
         <CheckBox
           checked={onlyUrgent}
@@ -215,7 +254,10 @@ export const AgentScheduledTaskForm = ({
           size='small'
           variant='primary'
           disabled={!canSave}
-          aria-describedby={hint ? hintId : undefined}
+          aria-describedby={
+            [needsRooms && roomsId, hint && hintId].filter(Boolean).join(' ') ||
+            undefined
+          }
           onClick={() =>
             onSave({
               prompt: prompt.trim(),

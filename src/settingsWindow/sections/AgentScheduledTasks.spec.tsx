@@ -784,6 +784,141 @@ describe('AgentScheduledTasks starters', () => {
     );
   });
 
+  it('shows one line under each starter that says what it does and when it runs', () => {
+    openAdd();
+
+    expect(
+      screen.getByText(
+        'settings.options.agentScheduledTasks.starters.endOfDayHint {"time":"17:00"}'
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'settings.options.agentScheduledTasks.starters.weeklyHint {"time":"16:00"}'
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'settings.options.agentScheduledTasks.starters.recapHint {"time":"09:00"}'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('uses a multi-line prompt field in the add form', () => {
+    openAdd();
+    expect(prompt()!.tagName).toBe('TEXTAREA');
+  });
+
+  it('uses a multi-line prompt field in the edit form', () => {
+    render(
+      <AgentScheduledTasks
+        tasks={[task({ prompt: 'line one\nline two' })]}
+        onChange={jest.fn()}
+      />
+    );
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'settings.options.agentScheduledTasks.edit',
+      })
+    );
+
+    expect(prompt()!.tagName).toBe('TEXTAREA');
+    expect(prompt()).toHaveValue('line one\nline two');
+  });
+
+  it('keeps the typed text on Enter and saves nothing', () => {
+    const onChange = openAdd();
+
+    fireEvent.change(prompt()!, { target: { value: 'line one' } });
+    fireEvent.keyDown(prompt()!, { key: 'Enter' });
+
+    expect(prompt()).toHaveValue('line one');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps a one-line prompt field with the switch off', () => {
+    openAdd(false);
+    expect(prompt()!.tagName).toBe('INPUT');
+  });
+
+  describe('room names placeholder', () => {
+    const recapKey =
+      'settings.options.agentScheduledTasks.starters.recapPrompt';
+    const needRooms = 'settings.options.agentScheduledTasks.needRooms';
+    const addButton = () =>
+      screen.getByRole('button', {
+        name: 'settings.options.agentScheduledTasks.add',
+      });
+    const localeRecap = (locale: string): string =>
+      JSON.parse(
+        readFileSync(join(__dirname, `../../i18n/${locale}.i18n.json`), 'utf8')
+      ).settings.options.agentScheduledTasks.starters.recapPrompt;
+
+    afterEach(() => {
+      delete mockTexts[recapKey];
+    });
+
+    it.each(['en', 'pt-BR', 'de-DE'])(
+      'blocks Add while the %s recap prompt holds the placeholder, and asks for the room names',
+      (locale) => {
+        const text = localeRecap(locale);
+        mockTexts[recapKey] = text;
+        const onChange = openAdd();
+
+        fireEvent.click(starter('recap')!);
+
+        expect(addButton()).toBeDisabled();
+        expect(screen.getByText(needRooms)).toBeInTheDocument();
+        fireEvent.change(prompt()!, {
+          target: { value: text.replace(/\[.*?\]/, 'General, random') },
+        });
+        expect(addButton()).toBeEnabled();
+        expect(screen.queryByText(needRooms)).toBeNull();
+        fireEvent.click(addButton());
+        expect(onChange).toHaveBeenCalledWith([
+          expect.objectContaining({
+            prompt: expect.stringContaining('General'),
+          }),
+        ]);
+      }
+    );
+
+    it('blocks Save in the edit form while the prompt holds the placeholder', () => {
+      const text = localeRecap('en');
+      mockTexts[recapKey] = text;
+      render(
+        <AgentScheduledTasks
+          tasks={[task({ prompt: text })]}
+          onChange={jest.fn()}
+        />
+      );
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: 'settings.options.agentScheduledTasks.edit',
+        })
+      );
+
+      expect(
+        screen.getByRole('button', {
+          name: 'settings.options.agentScheduledTasks.save',
+        })
+      ).toBeDisabled();
+      expect(screen.getByText(needRooms)).toBeInTheDocument();
+    });
+
+    it('does not block Add with the switch off', () => {
+      mockTexts[recapKey] = localeRecap('en');
+      openAdd(false);
+
+      fireEvent.change(prompt()!, {
+        target: { value: 'Recap [room names here]' },
+      });
+
+      expect(addButton()).toBeEnabled();
+      expect(screen.queryByText(needRooms)).toBeNull();
+    });
+  });
+
   it('shows the old form with no starters when the switch is off', () => {
     openAdd(false);
 
@@ -796,14 +931,27 @@ describe('AgentScheduledTasks starters', () => {
     expect(timeValue()).toBe('09:00');
   });
 
-  it('keeps the room names placeholder and the one-section-per-room ask in the English recap prompt', () => {
+  it.each(['en', 'pt-BR', 'de-DE'])(
+    'keeps the room names placeholder in the %s recap prompt, and each starter hint',
+    (locale) => {
+      const strings = JSON.parse(
+        readFileSync(join(__dirname, `../../i18n/${locale}.i18n.json`), 'utf8')
+      ).settings.options.agentScheduledTasks.starters;
+
+      expect(strings.recapPrompt).toMatch(/\[[^\]]+\]/);
+      for (const name of ['endOfDay', 'weekly', 'recap']) {
+        expect(strings[`${name}Hint`]).toMatch(/\{\{time\}\}/);
+      }
+    }
+  );
+
+  it('asks for a section for each room and a link in the English recap prompt', () => {
     const english = JSON.parse(
       readFileSync(join(__dirname, '../../i18n/en.i18n.json'), 'utf8')
     );
     const recap: string =
       english.settings.options.agentScheduledTasks.starters.recapPrompt;
 
-    expect(recap).toMatch(/\[[^\]]+\]/);
     expect(recap).toMatch(/section for each room/);
     expect(recap).toMatch(/links? to/);
   });

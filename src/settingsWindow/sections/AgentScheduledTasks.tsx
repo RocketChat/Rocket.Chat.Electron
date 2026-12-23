@@ -174,6 +174,7 @@ export const AgentScheduledTasks = ({
                 });
                 closeEdit(task.id);
               }}
+              starters={starters}
               onCancel={() => closeEdit(task.id)}
             />
           );

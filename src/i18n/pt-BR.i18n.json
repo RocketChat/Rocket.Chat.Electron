@@ -650,6 +650,7 @@
         "empty": "Nenhuma tarefa agendada ainda. Agende uma para executar um prompt ou uma /skill em um horário definido.",
         "needPrompt": "Escreva um prompt ou uma /skill para salvar a tarefa.",
         "needDay": "Escolha pelo menos um dia para salvar a tarefa.",
+        "needRooms": "Escreva os nomes das salas entre colchetes para salvar a tarefa.",
         "onlyUrgent": "Check-in: ler minhas menções não lidas e me notificar só quando algo for urgente",
         "checkIn": "Check-in: notifica só quando algo é urgente",
         "repeat": "Repetir",
@@ -663,10 +664,13 @@
         "starters": {
           "title": "Começar por uma rotina",
           "endOfDay": "Fechamento do dia",
+          "endOfDayHint": "Lista o que você fez hoje e o que ainda está em aberto. Roda nos dias úteis às {{time}}.",
           "endOfDayPrompt": "Faça o fechamento do meu dia. Leia as mensagens e menções de hoje e liste o que consegui fazer, o que ainda está em aberto e o que preciso responder amanhã. Apenas leia e proponha respostas para eu revisar. Não envie nenhuma mensagem.",
           "weekly": "Destaques da semana",
+          "weeklyHint": "Lista as decisões, os resultados e as perguntas em aberto mais importantes da semana. Roda às sextas às {{time}}.",
           "weeklyPrompt": "Me dê os destaques desta semana. Leia as mensagens dos últimos sete dias nas salas que eu acompanho e liste as cinco decisões, resultados e perguntas em aberto mais importantes, cada um com um link para a sua mensagem. Apenas leia e proponha para eu revisar. Não envie nenhuma mensagem.",
           "recap": "Resumo de salas escolhidas",
+          "recapHint": "Resume as últimas 24 horas nas salas que você indicar, com uma seção por sala. Roda todos os dias às {{time}}.",
           "recapPrompt": "Resuma as mensagens das últimas 24 horas nestas salas: [nomes das salas aqui, separados por vírgulas]. Escreva uma seção para cada sala, com o nome da sala como título, um resumo curto e um link para cada mensagem importante. Apenas leia. Não envie nenhuma mensagem."
         }
       },

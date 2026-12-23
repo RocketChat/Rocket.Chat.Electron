@@ -824,6 +824,7 @@
         "empty": "Noch keine geplanten Aufgaben. Plane eine, um einen Prompt oder einen /skill zu einer festen Zeit auszuführen.",
         "needPrompt": "Schreib einen Prompt oder einen /skill, um die Aufgabe zu speichern.",
         "needDay": "Wähle mindestens einen Tag, um die Aufgabe zu speichern.",
+        "needRooms": "Schreib die Raumnamen in die eckigen Klammern, um die Aufgabe zu speichern.",
         "onlyUrgent": "Check-in: meine ungelesenen Erwähnungen lesen und mich nur bei etwas Dringendem benachrichtigen",
         "checkIn": "Check-in: benachrichtigt nur bei etwas Dringendem",
         "repeat": "Wiederholen",
@@ -835,10 +836,13 @@
         "starters": {
           "title": "Mit einer Vorlage beginnen",
           "endOfDay": "Tagesabschluss",
+          "endOfDayHint": "Zeigt, was du heute erledigt hast und was noch offen ist. Läuft werktags um {{time}}.",
           "endOfDayPrompt": "Fasse meinen Tag zusammen. Lies die Nachrichten und Erwähnungen von heute und liste auf, was ich erledigt habe, was offen ist und was ich morgen beantworten muss. Nur lesen und Antworten zur Prüfung vorschlagen. Sende keine Nachricht.",
           "weekly": "Wochenhighlights",
+          "weeklyHint": "Listet die wichtigsten Entscheidungen, Ergebnisse und offenen Fragen der Woche. Läuft freitags um {{time}}.",
           "weeklyPrompt": "Nenne mir die Highlights dieser Woche. Lies die Nachrichten der letzten sieben Tage in den Räumen, denen ich folge, und liste die fünf wichtigsten Entscheidungen, Ergebnisse und offenen Fragen auf, jeweils mit einem Link zu ihrer Nachricht. Nur lesen und zur Prüfung vorschlagen. Sende keine Nachricht.",
           "recap": "Zusammenfassung ausgewählter Räume",
+          "recapHint": "Fasst die letzten 24 Stunden in den genannten Räumen zusammen, ein Abschnitt pro Raum. Läuft täglich um {{time}}.",
           "recapPrompt": "Fasse die Nachrichten der letzten 24 Stunden in diesen Räumen zusammen: [Raumnamen hier, durch Kommas getrennt]. Schreibe für jeden Raum einen Abschnitt mit dem Raumnamen als Überschrift, einer kurzen Zusammenfassung und einem Link zu jeder wichtigen Nachricht. Nur lesen. Sende keine Nachricht."
         }
       },

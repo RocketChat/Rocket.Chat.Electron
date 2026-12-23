@@ -15,6 +15,11 @@
     "saveImageAs": "画像を保存..."
   },
   "dialog": {
+    "passkeyAccount": {
+      "message": "{{host}} のパスキーを選択してください",
+      "unnamed": "パスキー {{number}}",
+      "cancel": "キャンセル"
+    },
     "deepLinkSignIn": {
       "title": "リンクからのログイン",
       "message": "リンクが、含まれているアカウントで \"{{- host}}\" にログインしようとしています。",

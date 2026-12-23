@@ -241,6 +241,11 @@
     }
   },
   "dialog": {
+    "passkeyAccount": {
+      "message": "Vállje beassancoavdaga {{host}} várás",
+      "unnamed": "Beassancoavdda {{number}}",
+      "cancel": "Gaskkalduhte"
+    },
     "deepLinkSignIn": {
       "title": "Logge sisa liŋkkas",
       "message": "Liŋka háliida logget du sisa \"{{- host}}\" kontoin mii das lea.",

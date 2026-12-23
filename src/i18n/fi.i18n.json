@@ -17,6 +17,11 @@
     "copyImage": "Kopioi kuva"
   },
   "dialog": {
+    "passkeyAccount": {
+      "message": "Valitse pääsyavain palvelulle {{host}}",
+      "unnamed": "Pääsyavain {{number}}",
+      "cancel": "Peruuta"
+    },
     "deepLinkSignIn": {
       "title": "Kirjaudu linkistä",
       "message": "Linkki haluaa kirjata sinut palvelimelle \"{{- host}}\" sen sisältämällä tilillä.",

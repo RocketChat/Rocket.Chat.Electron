@@ -15,6 +15,11 @@
     "saveImageAs": "Zapisz obraz jako..."
   },
   "dialog": {
+    "passkeyAccount": {
+      "message": "Wybierz klucz dostępu dla {{host}}",
+      "unnamed": "Klucz dostępu {{number}}",
+      "cancel": "Anuluj"
+    },
     "deepLinkSignIn": {
       "title": "Logowanie z linku",
       "message": "Link chce zalogować Cię do \"{{- host}}\" na zawarte w nim konto.",

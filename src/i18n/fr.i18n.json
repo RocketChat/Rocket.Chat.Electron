@@ -17,6 +17,11 @@
     "copyImage": "Copier l'image"
   },
   "dialog": {
+    "passkeyAccount": {
+      "message": "Choisissez une clé d’accès pour {{host}}",
+      "unnamed": "Clé d’accès {{number}}",
+      "cancel": "Annuler"
+    },
     "deepLinkSignIn": {
       "title": "Connexion depuis un lien",
       "message": "Un lien veut vous connecter à \"{{- host}}\" avec le compte qu'il contient.",

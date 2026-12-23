@@ -17,6 +17,11 @@
     "copyImage": "Kép másolása"
   },
   "dialog": {
+    "passkeyAccount": {
+      "message": "Válasszon hozzáférési kulcsot a következőhöz: {{host}}",
+      "unnamed": "{{number}}. hozzáférési kulcs",
+      "cancel": "Mégse"
+    },
     "deepLinkSignIn": {
       "title": "Bejelentkezés hivatkozásból",
       "message": "Egy hivatkozás be szeretné jelentkeztetni Önt ide: \"{{- host}}\", a benne lévő fiókkal.",

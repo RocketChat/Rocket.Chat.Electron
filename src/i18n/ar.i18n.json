@@ -247,6 +247,11 @@
     }
   },
   "dialog": {
+    "passkeyAccount": {
+      "message": "اختر مفتاح مرور لـ {{host}}",
+      "unnamed": "مفتاح المرور {{number}}",
+      "cancel": "إلغاء"
+    },
     "deepLinkSignIn": {
       "title": "تسجيل الدخول من رابط",
       "message": "يريد رابط تسجيل دخولك إلى \"{{- host}}\" بالحساب المضمَّن فيه.",

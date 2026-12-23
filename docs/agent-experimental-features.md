@@ -480,29 +480,46 @@ commit, the checks that prove it, and the known limits.
   routine": End-of-day wrap (weekdays at 17:00), Weekly highlights (Friday at
   16:00) and Recap of chosen rooms (every day at 09:00). A click fills in the
   prompt, the days and the time. Nothing is saved: the user still edits all
-  three and clicks Add. The recap prompt has a place in brackets, "[room names
-  here, separated by commas]", where the user writes the rooms. The click
-  selects that place, so the next key replaces it. The starters
-  show only while the prompt is empty, so a click never replaces typed text.
-  Clearing the prompt shows them again. The Edit form does not offer them. The
-  prompts only read and propose; none asks the agent to send.
-- **How to try it**: open Schedule a task and click each starter. Check the
-  prompt, the days and the time, change one, and click Add. Then turn the
-  switch off: the form opens with an empty prompt and no starters.
+  three and clicks Add. Each starter has one line under its button that says
+  what it does and when it runs. The prompt is a multi-line field, in the add
+  form and the Edit form, that grows up to 12rem and then scrolls. Enter adds a
+  line and saves nothing. The recap prompt has a place in brackets, "[room
+  names here, separated by commas]", where the user writes the rooms. The click
+  selects that place, so the next key replaces it. While the prompt still holds
+  that place, Add is disabled and a line under the field asks for the room
+  names. The check reads the brackets of the recap prompt in the app language.
+  The starters show only while the prompt is empty, so a click never replaces
+  typed text. Clearing the prompt shows them again. The Edit form does not offer
+  them. The prompts only read and propose; none asks the agent to send. With the
+  switch off, the prompt stays the one-line field in both forms, and the room
+  check is off.
+- **How to try it**: open Schedule a task, read the line under each starter and
+  click each one. Check the prompt, the days and the time, change one, and
+  click Add. Then clear the room names in the recap prompt: Add turns off until
+  the room names are written. Then turn the switch off: the form opens with an
+  empty prompt, a one-line field and no starters.
 - **Commits**: `feat(agent): offer starter routines in the scheduled task form`,
-  `fix(agent): select the room names to fill in of the recap routine`.
+  `fix(agent): select the room names to fill in of the recap routine`,
+  `feat(agent): explain the starters and block Add until rooms are named`.
 - **Checks**: `AgentScheduledTasks.spec.tsx` ("AgentScheduledTasks starters"):
   the three starters show in the add form only while the prompt is empty, a
   click fills the prompt, days and time and calls no save, Add saves the
   starter values, typed text hides them, the Edit form has none, the switch off
   gives the old form, and the English recap prompt keeps the bracket place and
-  the section and link asks. `AgentSection.spec.tsx`: the switch is on by
-  default, turns the starters off, and the add form has none with it off.
+  the section and link asks. The same spec checks each starter's line, the
+  multi-line field in both forms, that Enter saves nothing, that Add and Save
+  stay off while the recap prompt holds the placeholder in en, pt-BR and de-DE,
+  and that the switch off does not block Add. `AgentSection.spec.tsx`: the
+  switch is on by default, turns the starters off, and the add form has none
+  with it off.
 - **Known limits**:
   - The starters fill the days and the time, but not the repeat or the
     check-in box. A repeat or a check-in that the user set before a click stays.
   - Clearing the prompt brings the starters back, but the days and the time
     that a starter set stay until the user changes them.
+  - The room check finds the brackets of the recap prompt. A translation that
+    drops the brackets turns the check off, and the spec checks en, pt-BR and
+    de-DE only.
   - The form does not check the bracket text. A recap that keeps it is saved
     and runs as written.
 

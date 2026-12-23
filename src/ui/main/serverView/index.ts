@@ -22,7 +22,10 @@ import { handle, setTrustedSenderCheck } from '../../../ipc/main';
 import { loggers } from '../../../logging/scopes';
 import { CERTIFICATES_CLEARED } from '../../../navigation/actions';
 import { isProtocolAllowed } from '../../../navigation/main';
-import { requestScreenCapture } from '../../../screenSharing/screenCaptureRequests';
+import {
+  hasScreenSourcePicker,
+  requestScreenCapture,
+} from '../../../screenSharing/screenCaptureRequests';
 import { setupServerViewDisplayMedia } from '../../../screenSharing/serverViewScreenSharing';
 import { SERVER_DOCUMENT_VIEWER_OPEN_URL } from '../../../servers/actions';
 import { attachBootWatchdog } from '../../../servers/bootWatchdog';
@@ -243,7 +246,11 @@ export const setupServerViewPermissionHandler = (
           const { mediaTypes = [] } = details as MediaAccessPermissionRequest;
           // Only a screen request names no camera or microphone.
           if (mediaTypes.length === 0) {
-            requestScreenCapture(requestingWebContents, callback);
+            requestScreenCapture(
+              requestingWebContents,
+              requestingUrl,
+              callback
+            );
             return;
           }
           try {
@@ -821,7 +828,10 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
     webContents.setMaxListeners(20);
 
     setupServerViewPermissionHandler(webContents, rootWindow);
-    setupServerViewDisplayMedia(webContents);
+    // During a call the session has the picker of the call window.
+    if (!hasScreenSourcePicker(webContents.session)) {
+      setupServerViewDisplayMedia(webContents);
+    }
 
     // webContents.send('console-warn', '%c%s', 'color: red; font-size: 32px;', t('selfxss.title'));
     // webContents.send('console-warn', '%c%s', 'font-size: 20px;', t('selfxss.description'));

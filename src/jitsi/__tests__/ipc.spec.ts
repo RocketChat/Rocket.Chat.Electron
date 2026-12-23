@@ -82,7 +82,10 @@ describe('jitsi/ipc', () => {
     });
 
     await expect(callFrom('https://a.example/room')).resolves.toHaveLength(2);
-    expect(mockAllowHandedOutSource).toHaveBeenCalledTimes(1);
+    expect(mockAllowHandedOutSource).toHaveBeenCalledWith(
+      expect.anything(),
+      'https://a.example/room'
+    );
     await callFrom('https://a.example/other');
     expect(isJitsiServerAllowedMock).toHaveBeenCalledTimes(1);
   });

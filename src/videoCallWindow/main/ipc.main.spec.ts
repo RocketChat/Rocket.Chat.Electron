@@ -157,12 +157,20 @@ jest.mock('../../utils/browserLauncher', () => ({
 }));
 // The screen picker module is dynamically imported by setupWebviewHandlers; a
 // lightweight stub keeps that async branch from throwing.
-jest.mock('../../screenSharing/screenPicker', () => ({
-  createScreenPicker: jest.fn(() => ({
-    handleDisplayMediaRequest: jest.fn(),
-  })),
-  InternalPickerProvider: class {},
-}));
+let mockAskInternalPicker: ((callback: jest.Mock) => void) | undefined;
+jest.mock('../../screenSharing/screenPicker', () => {
+  class InternalPickerProvider {
+    handleDisplayMediaRequest = jest.fn();
+
+    setHandleRequestHandler = (handler: (callback: jest.Mock) => void) => {
+      mockAskInternalPicker = handler;
+    };
+  }
+  return {
+    createScreenPicker: jest.fn(() => new InternalPickerProvider()),
+    InternalPickerProvider,
+  };
+});
 // ScreenSharingRequestTracker only needs to be constructible + .cleanup()/.cancelAll().
 jest.mock('../../screenSharing/ScreenSharingRequestTracker', () => ({
   ScreenSharingRequestTracker: class {
@@ -1726,6 +1734,7 @@ describe('videoCallWindow/ipc — PR #3359 hardening', () => {
       const listeners: Record<string, Array<(...a: any[]) => void>> = {};
       return {
         isDestroyed: jest.fn(() => false),
+        getURL: jest.fn(() => 'https://call.example/room'),
         send: jest.fn(),
         once: jest.fn((event: string, fn: any) => {
           (listeners[event] ??= []).push(fn);
@@ -1816,6 +1825,18 @@ describe('videoCallWindow/ipc — PR #3359 hardening', () => {
 
       expect(first.send).toHaveBeenCalledWith(CHANNEL, null);
       expect(second.send).not.toHaveBeenCalled();
+    });
+
+    it('uses the answer of the picker for the last request only', async () => {
+      const { handler, ipcMain, relayListeners } = await setup();
+      const caller = makePickerCaller();
+
+      await handler(caller);
+      const [relay] = relayListeners();
+      mockAskInternalPicker?.(jest.fn());
+
+      expect(caller.send).toHaveBeenCalledWith(CHANNEL, null);
+      expect(ipcMain.removeListener).toHaveBeenCalledWith(CHANNEL, relay);
     });
 
     it('does not cancel the new request when the same caller asks again', async () => {

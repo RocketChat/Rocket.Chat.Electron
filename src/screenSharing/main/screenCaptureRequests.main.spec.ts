@@ -23,7 +23,9 @@ const createSession = () => {
   };
 };
 
-const createPage = (session: Session, url = 'https://chat.example.com/') => {
+const PAGE_URL = 'https://chat.example.com/channel/general';
+
+const createPage = (session: Session, url = PAGE_URL) => {
   const page = {
     session,
     mainFrame: {},
@@ -47,7 +49,7 @@ describe('screen capture requests', () => {
     setScreenSourcePicker(session, pick);
     const allowed = jest.fn();
 
-    requestScreenCapture(page, allowed);
+    requestScreenCapture(page, PAGE_URL, allowed);
     expect(allowed).not.toHaveBeenCalled();
     pick.mock.calls[0][1](streams);
     expect(allowed).toHaveBeenCalledWith(true);
@@ -66,7 +68,7 @@ describe('screen capture requests', () => {
     setScreenSourcePicker(session, pick);
     const allowed = jest.fn();
 
-    requestScreenCapture(createPage(session), allowed);
+    requestScreenCapture(createPage(session), PAGE_URL, allowed);
     pick.mock.calls[0][1](null);
 
     expect(allowed).toHaveBeenCalledWith(false);
@@ -76,8 +78,8 @@ describe('screen capture requests', () => {
     const { session } = createSession();
     const allowed = jest.fn();
 
-    requestScreenCapture(createPage(session), allowed);
-    requestScreenCapture(undefined, allowed);
+    requestScreenCapture(createPage(session), PAGE_URL, allowed);
+    requestScreenCapture(undefined, PAGE_URL, allowed);
 
     expect(allowed.mock.calls).toEqual([[false], [false]]);
   });
@@ -87,16 +89,16 @@ describe('screen capture requests', () => {
     setScreenSourcePicker(session, pick);
     const page = createPage(session);
     const allowed = jest.fn();
-    allowHandedOutSource(page);
+    allowHandedOutSource(page, PAGE_URL);
 
-    requestScreenCapture(createPage(session), jest.fn());
+    requestScreenCapture(createPage(session), PAGE_URL, jest.fn());
     expect(pick).toHaveBeenCalledTimes(1);
 
-    requestScreenCapture(page, allowed);
+    requestScreenCapture(page, PAGE_URL, allowed);
     expect(allowed).toHaveBeenCalledWith(true);
     expect(pick).toHaveBeenCalledTimes(1);
 
-    requestScreenCapture(page, allowed);
+    requestScreenCapture(page, PAGE_URL, allowed);
     expect(allowed).toHaveBeenCalledTimes(1);
     expect(pick).toHaveBeenCalledTimes(2);
   });
@@ -105,10 +107,46 @@ describe('screen capture requests', () => {
     const { session } = createSession();
     setScreenSourcePicker(session, pick);
     const page = createPage(session);
-    allowHandedOutSource(page);
+    allowHandedOutSource(page, PAGE_URL);
     page.getURL.mockReturnValue('https://other.example.com/');
 
-    requestScreenCapture(page, jest.fn());
+    requestScreenCapture(page, PAGE_URL, jest.fn());
+
+    expect(pick).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the picker when another site in the page asks', () => {
+    const { session } = createSession();
+    setScreenSourcePicker(session, pick);
+    const page = createPage(session);
+    allowHandedOutSource(page, PAGE_URL);
+
+    requestScreenCapture(page, 'https://other.example.com/', jest.fn());
+
+    expect(pick).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the picker when the user agreed for the previous page', () => {
+    const { session } = createSession();
+    setScreenSourcePicker(session, pick);
+    const page = createPage(session);
+    allowHandedOutSource(page, 'https://previous.example.com/');
+
+    requestScreenCapture(page, PAGE_URL, jest.fn());
+
+    expect(pick).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the picker when the page waited too long', () => {
+    const { session } = createSession();
+    setScreenSourcePicker(session, pick);
+    const page = createPage(session);
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000);
+    allowHandedOutSource(page, PAGE_URL);
+    now.mockReturnValue(61_000);
+
+    requestScreenCapture(page, PAGE_URL, jest.fn());
+    now.mockRestore();
 
     expect(pick).toHaveBeenCalledTimes(1);
   });

@@ -411,6 +411,16 @@ const createInternalPickerHandler =
     originWindow?: BrowserWindow
   ) => void) =>
   (cb, originWindow) => {
+    // The picker gives one answer, so this request replaces a waiting relay.
+    const replacedRelay = screenPickerRelay;
+    clearScreenPickerRelay();
+    if (replacedRelay && !replacedRelay.caller.isDestroyed()) {
+      replacedRelay.caller.send(
+        'video-call-window/screen-sharing-source-responded',
+        null
+      );
+    }
+
     if (
       originWindow &&
       originWindow !== videoCallWindow &&
@@ -663,7 +673,11 @@ const setupWebviewHandlers = (webContents: WebContents) => {
             const { mediaTypes = [] } = details as MediaAccessPermissionRequest;
             // Only a screen request names no camera or microphone.
             if (mediaTypes.length === 0) {
-              requestScreenCapture(_webContents, callback);
+              requestScreenCapture(
+                _webContents,
+                details.requestingUrl,
+                callback
+              );
               return;
             }
             try {
@@ -1318,7 +1332,11 @@ const openVideoCallWindow = async (
             const { mediaTypes = [] } = details as MediaAccessPermissionRequest;
             // Only a screen request names no camera or microphone.
             if (mediaTypes.length === 0) {
-              requestScreenCapture(_webContents, callback);
+              requestScreenCapture(
+                _webContents,
+                details.requestingUrl,
+                callback
+              );
               return;
             }
             try {
@@ -1613,13 +1631,14 @@ export const startVideoCallWindowHandler = (): void => {
     const listener = (_event: Event, sourceId: string | null): void => {
       clearScreenPickerRelay();
       if (!callerWebContents.isDestroyed()) {
-        if (sourceId) allowHandedOutSource(callerWebContents);
+        if (sourceId) allowHandedOutSource(callerWebContents, callerUrl);
         callerWebContents.send(
           'video-call-window/screen-sharing-source-responded',
           sourceId
         );
       }
     };
+    const callerUrl = callerWebContents.getURL();
     screenPickerRelay = { listener, caller: callerWebContents };
     ipcMain.on('video-call-window/screen-sharing-source-responded', listener);
     callerWebContents.once('destroyed', clearScreenPickerRelay);

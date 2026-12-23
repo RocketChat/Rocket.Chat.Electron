@@ -12,15 +12,24 @@ type ChosenStreams = Parameters<DisplayMediaCallback>[0];
 
 const pickers = new WeakMap<Session, SourcePicker>();
 const chosenStreams = new WeakMap<WebContents, ChosenStreams>();
-const handedOutTo = new WeakMap<WebContents, string>();
+// Time for a page to use a source that the app gave to it.
+const HANDED_OUT_SOURCE_LIFETIME_MS = 60_000;
 
-const hostOf = (webContents: WebContents): string => {
+const handedOutSources = new WeakMap<
+  WebContents,
+  { host: string; expiresAt: number }
+>();
+
+const hostOf = (url: string | undefined): string => {
   try {
-    return new URL(webContents.getURL()).host;
+    return new URL(url ?? '').host;
   } catch {
     return '';
   }
 };
+
+export const hasScreenSourcePicker = (session: Session): boolean =>
+  pickers.has(session);
 
 /** Sets the picker that serves every screen sharing request of a session. */
 export const setScreenSourcePicker = (
@@ -48,14 +57,21 @@ export const setScreenSourcePicker = (
   );
 };
 
-/** Lets a page use, one time, a source that it received from the app. */
-export const allowHandedOutSource = (webContents: WebContents): void => {
-  handedOutTo.set(webContents, hostOf(webContents));
+/** Lets the page that the user agreed to use one source from the app. */
+export const allowHandedOutSource = (
+  webContents: WebContents,
+  agreedUrl: string
+): void => {
+  handedOutSources.set(webContents, {
+    host: hostOf(agreedUrl),
+    expiresAt: Date.now() + HANDED_OUT_SOURCE_LIFETIME_MS,
+  });
 };
 
 /** Answers a page's screen request with what the user chooses in the picker. */
 export const requestScreenCapture = (
   requester: WebContents | null | undefined,
+  requestingUrl: string | undefined,
   callback: (allowed: boolean) => void
 ): void => {
   if (!requester || requester.isDestroyed()) {
@@ -65,9 +81,14 @@ export const requestScreenCapture = (
 
   chosenStreams.delete(requester);
 
-  const handedOutHost = handedOutTo.get(requester);
-  handedOutTo.delete(requester);
-  if (handedOutHost && handedOutHost === hostOf(requester)) {
+  const handedOut = handedOutSources.get(requester);
+  handedOutSources.delete(requester);
+  if (
+    handedOut?.host &&
+    handedOut.host === hostOf(requestingUrl) &&
+    handedOut.host === hostOf(requester.getURL()) &&
+    Date.now() < handedOut.expiresAt
+  ) {
     callback(true);
     return;
   }

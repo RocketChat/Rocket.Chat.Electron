@@ -47,6 +47,7 @@ jest.mock('../../../navigation/main', () => ({
 }));
 
 jest.mock('../../../screenSharing/screenCaptureRequests', () => ({
+  hasScreenSourcePicker: jest.fn(() => false),
   requestScreenCapture: jest.fn(),
 }));
 
@@ -624,7 +625,11 @@ describe('serverView media permission', () => {
       mediaTypes: [],
     });
 
-    expect(requestScreenCapture).toHaveBeenCalledWith(requester, callback);
+    expect(requestScreenCapture).toHaveBeenCalledWith(
+      requester,
+      'https://chat.example.com/channel/general',
+      callback
+    );
     expect(mockHandleMedia).not.toHaveBeenCalled();
   });
 

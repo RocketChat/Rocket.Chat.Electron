@@ -38,7 +38,7 @@ export const handleJitsiDesktopCapturerGetSources = () => {
     if (!allowed) return [];
 
     const sources = await desktopCapturer.getSources(opts);
-    if (sources.length > 0) allowHandedOutSource(webContents);
+    if (sources.length > 0) allowHandedOutSource(webContents, senderUrl);
     return sources;
   });
 };

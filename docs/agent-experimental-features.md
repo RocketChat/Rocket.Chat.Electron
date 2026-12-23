@@ -1231,6 +1231,31 @@ commit, the checks that prove it, and the known limits.
     the user marked.
   - There is no "Mark as read". The user opens the conversation instead.
 
+## Quote only the selected text
+
+- **Switch**: "Quote only the selected text" (`quoteSelection` in
+  `AgentSettings`). It is on by default.
+- **What the user sees**: the user selects text in an answer and chooses Reply
+  on that answer. The composer quotes only that text. The text that is already
+  in the composer stays.
+- **When it quotes the whole answer**: with no selection, with a selection in
+  another message, and with one that starts or ends outside the answer.
+- **What the quote has**: the text as Copy gives it. A list item is one line,
+  with no bullet or number. Code keeps its lines and its indent, and the
+  language label over a code block is left out.
+- **With the switch off**: Reply always quotes the whole answer.
+- **How to try it**: select one sentence of a long answer, point at the answer
+  and choose Reply. Then do it again with Tab and Enter.
+- **Commits**: `feat(agent): quote only the selected text of an answer`.
+- **Checks**: `src/ui/components/AgentView/TranscriptLog.quote.spec.tsx` (one
+  line, several lines, a list, a code block, a selection outside the answer, a
+  triple click on the last paragraph, both switch states) and
+  `src/settingsWindow/sections/AgentSection.spec.tsx` (the switch).
+- **Known limits**:
+  - A quote of selected text has no Markdown: a link is only its label, and
+    bold text is plain. A quote of the whole answer keeps the Markdown.
+  - A new quote replaces the one that is in the composer, as before.
+
 ## Changes with no switch
 
 These commits repair or test the panel as it was before the features, so they

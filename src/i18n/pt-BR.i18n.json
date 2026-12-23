@@ -767,6 +767,10 @@
         "title": "Marcar como não lida",
         "description": "O menu de uma conversa tem Marcar como não lida, que traz de volta o ponto da conversa até você abri-la de novo. Uma conversa que está trabalhando ou esperando por você, ou que está arquivada, não tem essa opção. Quando desativado, só uma nova resposta traz o ponto."
       },
+      "agentQuoteSelection": {
+        "title": "Citar só o texto selecionado",
+        "description": "Quando você seleciona um texto em uma resposta do agente e escolhe Responder nessa resposta, o campo de mensagem cita só esse texto. Sem seleção, ou com uma que passa da resposta, ele cita a resposta inteira. Quando desativado, Responder sempre cita a resposta inteira."
+      },
       "agentConversationInstructions": {
         "title": "Instruções por conversa",
         "description": "O menu de cada conversa tem Instruções: um texto que o agente segue em cada resposta somente daquela conversa. Desligado, o agente não recebe o texto salvo, e o item do menu e sua marca não aparecem."

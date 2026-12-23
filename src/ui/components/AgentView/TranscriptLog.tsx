@@ -19,6 +19,7 @@ import {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSelector } from 'react-redux';
 
 import type {
   AgentEntry,
@@ -26,6 +27,7 @@ import type {
   AgentProvider,
 } from '../../../agent/common';
 import { AGENT_PROVIDER_NAMES } from '../../../agent/common';
+import type { RootState } from '../../../store/rootReducer';
 import { CopyButton } from './CopyButton';
 import { cutTime } from './CutNotice';
 import { EditPromptAction } from './EditPromptAction';
@@ -66,6 +68,35 @@ const keyOf = (item: TranscriptItem, index: number): string => {
   }
   if ('tools' in item) return `group-${item.tools[0].ref ?? index}`;
   return item.entry.ref ?? `row-${index}`;
+};
+
+const withoutSpace = (text: string) => text.replace(/\s/g, '');
+
+/** The text that the user selected inside the answer of one message; null when there is none or when it leaves the answer. */
+const selectedAnswerText = (message: Element | null): string | null => {
+  const answer = message?.querySelector<HTMLElement>('[data-agent-answer]');
+  const selection = window.getSelection();
+  if (!answer || !selection?.rangeCount) return null;
+  const { startContainer, endContainer } = selection.getRangeAt(0);
+  if (!answer.contains(startContainer)) return null;
+
+  // The language over a code block is not part of the answer. Hidden text leaves the
+  // selection's text but keeps its room, so the log does not scroll.
+  const bars = [
+    ...answer.querySelectorAll<HTMLElement>('[data-agent-block-bar]'),
+  ];
+  for (const bar of bars) bar.style.visibility = 'hidden';
+  const text = selection.toString();
+  const answerText = answer.innerText;
+  for (const bar of bars) bar.style.visibility = '';
+
+  // A triple click on the last paragraph ends the range at the start of the next message, with no text of it.
+  const isInside =
+    answer.contains(endContainer) ||
+    withoutSpace(answerText).endsWith(withoutSpace(text));
+  if (!isInside || !text.trim()) return null;
+  // The indent of a first code line stays.
+  return text.replace(/^\s*\n/, '').trimEnd();
 };
 
 type TranscriptLogProps = {
@@ -124,6 +155,9 @@ const TranscriptLogBody = ({
   children,
 }: TranscriptLogProps) => {
   const { t, i18n } = useTranslation();
+  const canQuoteSelection = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.quoteSelection !== false
+  );
   const scroller = useRef<HTMLDivElement>(null);
   const isFollowing = useRef(true);
   const shownHeight = useRef(0);
@@ -344,7 +378,13 @@ const TranscriptLogBody = ({
           icon='reply'
           title={t('agent.reply')}
           aria-label={t('agent.reply')}
-          onClick={() => onReply(text)}
+          onClick={({ currentTarget }) =>
+            onReply(
+              (canQuoteSelection &&
+                selectedAnswerText(currentTarget.closest('.rcx-message'))) ||
+                text
+            )
+          }
         />
         <MessageToolbarItem
           icon='arrow-forward'

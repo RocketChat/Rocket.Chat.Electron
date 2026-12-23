@@ -931,6 +931,10 @@
         "title": "Mark as unread",
         "description": "The menu of a conversation has Mark as unread, which brings back its dot until you open the conversation again. A conversation that works or waits for you, and an archived one, does not have it. When this is off, only a new answer brings the dot."
       },
+      "agentQuoteSelection": {
+        "title": "Quote only the selected text",
+        "description": "When you select text in an answer of the agent and choose Reply on that answer, the composer quotes only that text. With no selection, or with one that goes past the answer, it quotes the whole answer. When this is off, Reply always quotes the whole answer."
+      },
       "agentConversationInstructions": {
         "title": "Instructions per conversation",
         "description": "The menu of each conversation has Instructions: text that the agent follows in each answer of that conversation only. When this is off, the agent does not get the saved text, and the menu item and its mark do not show."

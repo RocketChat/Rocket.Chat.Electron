@@ -4,6 +4,7 @@ import {
 } from '../../servers/main/openWorkspaceLink';
 import { findWorkspaceOf } from '../../servers/messageLinks';
 import { select } from '../../store';
+import { readInView } from '../../todos/main/view';
 import { getWebContentsByServerUrl } from '../../ui/main/serverView';
 import type { DraftView } from './messages';
 
@@ -77,15 +78,12 @@ const createDirectMessages = new Map<
   { viewUserId: string; allowed: boolean; loadedAt: number }
 >();
 
-// A view that is stuck must not hold the card back.
-const VIEW_ANSWER_TIMEOUT_MS = 3000;
-
 /**
  * Whether the user logged in to the workspace view can open a direct message
  * with this person there: they have one already, or may start one (`create-d`),
  * as the workspace's own user card checks. The check runs in the view with its
  * own login, so its token never leaves the page.
- * Undefined when the view does not answer in time.
+ * Undefined when the view cannot tell: it does not answer in time, is logged out or shows another site.
  */
 export const canOpenDirectMessageInView = async (
   workspaceUrl: string,
@@ -93,59 +91,44 @@ export const canOpenDirectMessageInView = async (
 ): Promise<boolean | undefined> => {
   const webContents = getWebContentsByServerUrl(workspaceUrl);
   if (!webContents || webContents.isDestroyed()) return false;
-  const api = new URL('api/v1/', workspaceUrl.replace(/\/?$/, '/')).href;
   const cached = createDirectMessages.get(workspaceUrl);
   const known =
     cached && Date.now() - cached.loadedAt < CREATE_D_TTL_MS ? cached : null;
-  try {
-    // With the answer for this view user known, only the direct message is looked up.
-    let timeout: ReturnType<typeof setTimeout> | undefined;
-    const pageAnswer = webContents.executeJavaScript(
-      `(async (api, username, knownFor) => {
-        const me = localStorage.getItem('Meteor.userId');
-        const token = localStorage.getItem('Meteor.loginToken');
-        if (!me || !token) return null;
-        const get = (route) => fetch(api + route, { headers: { 'x-user-id': me, 'x-auth-token': token } })
-          .then((response) => (response.ok ? response.json() : {}), () => ({}));
-        const skip = me === knownFor;
-        // A direct message carries the person's username as its name: its room ID is random on new workspaces.
-        const [{ update: subscriptions = [] }, { roles = [] }, { update = [] }] = await Promise.all([
-          get('subscriptions.get'),
-          skip ? {} : get('me'),
-          skip ? {} : get('permissions.listAll'),
-        ]);
-        const createD = update.find((permission) => permission._id === 'create-d');
-        return {
-          me,
-          hasDirectMessage: subscriptions.some((s) => s.t === 'd' && s.name === username),
-          mayCreate: skip ? null : !!createD?.roles?.some((role) => roles.includes(role)),
-        };
-      })(${JSON.stringify(api)}, ${JSON.stringify(username)}, ${JSON.stringify(known?.viewUserId ?? null)})`
-    );
-    const answer = (await Promise.race([
-      pageAnswer,
-      new Promise<'timeout'>((resolve) => {
-        timeout = setTimeout(() => resolve('timeout'), VIEW_ANSWER_TIMEOUT_MS);
-      }),
-    ]).finally(() => clearTimeout(timeout))) as
-      | { me: string; hasDirectMessage: boolean; mayCreate: boolean | null }
-      | null
-      | 'timeout';
-    if (answer === 'timeout') return undefined;
-    if (!answer) return false;
-    if (answer.mayCreate !== null) {
-      createDirectMessages.set(workspaceUrl, {
-        viewUserId: answer.me,
-        allowed: answer.mayCreate,
-        loadedAt: Date.now(),
-      });
-    }
-    return (
-      answer.hasDirectMessage === true ||
-      (answer.mayCreate ?? known?.allowed) === true
-    );
-  } catch {
-    // A view that is loading or logged out offers no direct message.
-    return false;
+  // With the answer for this view user known, only the direct message is looked up.
+  const answer = await readInView<{
+    me: string;
+    hasDirectMessage: boolean;
+    mayCreate: boolean | null;
+  }>(
+    webContents,
+    workspaceUrl,
+    `async (get, me, username, knownFor) => {
+      const skip = me === knownFor;
+      // A direct message carries the person's username as its name: its room ID is random on new workspaces.
+      const [{ update: subscriptions = [] }, { roles = [] }, { update = [] }] = await Promise.all([
+        get('subscriptions.get'),
+        skip ? {} : get('me'),
+        skip ? {} : get('permissions.listAll'),
+      ]);
+      const createD = update.find((permission) => permission._id === 'create-d');
+      return {
+        me,
+        hasDirectMessage: subscriptions.some((s) => s.t === 'd' && s.name === username),
+        mayCreate: skip ? null : !!createD?.roles?.some((role) => roles.includes(role)),
+      };
+    }`,
+    [username, known?.viewUserId ?? null]
+  );
+  if (!answer) return undefined;
+  if (answer.mayCreate !== null) {
+    createDirectMessages.set(workspaceUrl, {
+      viewUserId: answer.me,
+      allowed: answer.mayCreate,
+      loadedAt: Date.now(),
+    });
   }
+  return (
+    answer.hasDirectMessage === true ||
+    (answer.mayCreate ?? known?.allowed) === true
+  );
 };

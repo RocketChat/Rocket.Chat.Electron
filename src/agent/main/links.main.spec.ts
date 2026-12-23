@@ -108,17 +108,22 @@ describe('canOpenDirectMessageInView', () => {
   const answers = (
     workspaceUrl: string,
     routes: Record<string, unknown>,
-    viewUserId = 'Vb'
+    viewUserId = 'Vb',
+    origin = workspaceUrl
   ) => {
-    const requests: { url: string; headers: unknown }[] = [];
+    const requests: { url: string; headers: unknown; redirect?: string }[] = [];
     const page = {
+      location: { origin },
       localStorage: {
         getItem: (key: string) =>
           ({ 'Meteor.userId': viewUserId, 'Meteor.loginToken': 'T' })[key] ??
           null,
       },
-      fetch: async (url: string, init: { headers: unknown }) => {
-        requests.push({ url, headers: init.headers });
+      fetch: async (
+        url: string,
+        init: { headers: unknown; redirect?: string }
+      ) => {
+        requests.push({ url, ...init });
         const route = url.replace(`${workspaceUrl}/api/v1/`, '');
         const body = Object.entries(routes).find(([prefix]) =>
           route.startsWith(prefix)
@@ -126,11 +131,12 @@ describe('canOpenDirectMessageInView', () => {
         return { ok: body !== undefined, json: async () => body };
       },
     };
-    // The page script runs with the fake page's localStorage and fetch.
-    const executeJavaScript = (code: string) =>
-      new Function('localStorage', 'fetch', `return ${code}`)(
+    // The page script runs with the fake page's globals.
+    const executeJavaScript = async (code: string) =>
+      new Function('localStorage', 'fetch', 'location', `return ${code}`)(
         page.localStorage,
-        page.fetch
+        page.fetch,
+        page.location
       );
     jest.mocked(getWebContentsByServerUrl).mockReturnValue({
       isDestroyed: () => false,
@@ -206,6 +212,28 @@ describe('canOpenDirectMessageInView', () => {
       'subscriptions.get',
       'me',
       'permissions.listAll',
+    ]);
+  });
+
+  it('sends the login nowhere while the view shows another site, or after a redirect', async () => {
+    const routes = { 'me': { roles: ['staff'] }, 'permissions.listAll': {} };
+    const elsewhere = answers(
+      'https://f.example.com',
+      routes,
+      'Vb',
+      'https://login.example.net'
+    );
+    await expect(
+      canOpenDirectMessageInView('https://f.example.com', 'Va')
+    ).resolves.toBeUndefined();
+    expect(elsewhere).toEqual([]);
+
+    const requests = answers('https://f.example.com', routes);
+    await canOpenDirectMessageInView('https://f.example.com', 'Va');
+    expect(requests.map(({ redirect }) => redirect)).toEqual([
+      'error',
+      'error',
+      'error',
     ]);
   });
 

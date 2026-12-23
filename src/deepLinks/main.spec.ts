@@ -1285,6 +1285,29 @@ describe('deepLinks/main.ts', () => {
         expect(mockWebContents.loadURL).toHaveBeenCalled();
       });
 
+      it('asks once about the subdomain of a workspace that is not added, and contacts only the accepted address', async () => {
+        setServers();
+        askForServerAdditionMock.mockResolvedValue(true);
+        resolveTo('https://acme.rocket.chat/');
+
+        await openRoomLink('acme');
+
+        expect(askForServerAdditionMock).toHaveBeenCalledTimes(1);
+        const [[acceptedAddress]] = askForServerAdditionMock.mock.calls;
+        expect(resolveServerUrlMock.mock.calls).toEqual([[acceptedAddress]]);
+      });
+
+      it('does not read a localhost link as a rocket.chat subdomain', async () => {
+        setServers();
+        askForServerAdditionMock.mockResolvedValue(false);
+
+        await openRoomLink('localhost');
+
+        expect(askForServerAdditionMock).toHaveBeenCalledWith(
+          'https://localhost/'
+        );
+      });
+
       it('does not ask for the host of an added workspace', async () => {
         setServers('https://chat.example.com/');
         resolveTo('https://chat.example.com/');

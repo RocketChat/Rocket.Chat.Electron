@@ -22,6 +22,13 @@ const key = 'settings.options.agentScheduledTasks';
 export const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const WEEKDAYS = [1, 2, 3, 4, 5];
 
+// A starter fills the prompt, the days and the time in the add form; the user can still change them.
+const STARTERS: { id: string; days: number[]; time: string }[] = [
+  { id: 'endOfDay', days: WEEKDAYS, time: '17:00' },
+  { id: 'weekly', days: [5], time: '16:00' },
+  { id: 'recap', days: WEEK, time: '09:00' },
+];
+
 /** The short name of a day in the app language; 2026-12-13 is a Sunday. */
 export const dayName = (day: number, language: string) =>
   new Intl.DateTimeFormat(language, { weekday: 'short' }).format(
@@ -31,16 +38,22 @@ export const dayName = (day: number, language: string) =>
 /** The fields of a task that the user fills in. */
 export type AgentScheduledTaskValues = Pick<
   AgentScheduledTask,
-  'prompt' | 'days' | 'time' | 'onlyUrgent' | 'everyHours'
+  'prompt' | 'days' | 'time' | 'onlyUrgent' | 'everyHours' | 'workspaceUrl'
 >;
 
 /** The form that adds a scheduled task, or changes `task` when it is given. */
 export const AgentScheduledTaskForm = ({
   task,
+  workspaces = [],
+  starters = false,
   onSave,
   onCancel,
 }: {
   task?: AgentScheduledTask;
+  /** The workspaces to choose from, as URL and name; fewer than two show no choice. */
+  workspaces?: [url: string, name: string][];
+  /** Offers the starters while the prompt is empty; only the add form offers them. */
+  starters?: boolean;
   onSave: (values: AgentScheduledTaskValues) => void;
   onCancel: () => void;
 }) => {
@@ -50,8 +63,12 @@ export const AgentScheduledTaskForm = ({
   const [days, setDays] = useState(task?.days ?? WEEKDAYS);
   const [onlyUrgent, setOnlyUrgent] = useState(!!task?.onlyUrgent);
   const [everyHours, setEveryHours] = useState(task?.everyHours ?? 0);
+  const [chosenUrl, setChosenUrl] = useState(task?.workspaceUrl);
+  const workspaceUrl = chosenUrl ?? workspaces[0]?.[0];
+  const canChooseWorkspace = workspaces.length > 1;
   const hintId = useId();
   const repeatId = useId();
+  const workspaceId = useId();
   const canSave = !!prompt.trim() && !!time && days.length > 0;
   const hint =
     (!prompt.trim() && t(`${key}.needPrompt`)) ||
@@ -70,6 +87,29 @@ export const AgentScheduledTaskForm = ({
       borderWidth='default'
       borderColor='light'
     >
+      {starters && !task && !prompt.trim() && (
+        <Box display='flex' flexDirection='column' gap={4}>
+          <Box fontScale='c1' color='hint'>
+            {t(`${key}.starters.title`)}
+          </Box>
+          <Box display='flex' gap={8} flexWrap='wrap'>
+            {STARTERS.map(({ id, days: startDays, time: startTime }) => (
+              <Button
+                key={id}
+                size='small'
+                variant='secondary'
+                onClick={() => {
+                  setPrompt(t(`${key}.starters.${id}Prompt`));
+                  setDays(startDays);
+                  setTime(startTime);
+                }}
+              >
+                {t(`${key}.starters.${id}`)}
+              </Button>
+            ))}
+          </Box>
+        </Box>
+      )}
       <Box display='flex'>
         <TextInput
           autoFocus
@@ -117,6 +157,20 @@ export const AgentScheduledTaskForm = ({
           </Field>
         </Box>
       </Box>
+      {canChooseWorkspace && (
+        <Field>
+          <FieldLabel htmlFor={workspaceId}>{t(`${key}.workspace`)}</FieldLabel>
+          <FieldRow>
+            <Select
+              id={workspaceId}
+              aria-label={t(`${key}.workspace`)}
+              options={workspaces}
+              value={workspaceUrl}
+              onChange={(value) => setChosenUrl(String(value))}
+            />
+          </FieldRow>
+        </Field>
+      )}
       <Box display='flex' alignItems='center' gap={12} flexWrap='wrap'>
         {WEEK.map((day) => (
           <Box
@@ -154,6 +208,7 @@ export const AgentScheduledTaskForm = ({
               time,
               ...(onlyUrgent && { onlyUrgent }),
               ...(everyHours > 0 && { everyHours }),
+              ...(canChooseWorkspace && { workspaceUrl }),
             })
           }
         >

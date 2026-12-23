@@ -785,6 +785,9 @@
         "promptPlaceholder": "For example: /follow-ups or \"Summarize #general since yesterday\"",
         "time": "Time",
         "when": "{{days}} at {{time}}",
+        "workspace": "Workspace",
+        "runsIn": "Runs in {{workspace}}",
+        "held": "Held: {{workspace}} is not connected. The task waits until the agent is connected to it again.",
         "paused": "Paused",
         "next": "Next run: {{when}}",
         "add": "Add task",
@@ -818,7 +821,24 @@
         "everyHours_one": "Every hour",
         "everyHours_other": "Every {{count}} hours",
         "whenEvery_one": "{{days}}, every hour from {{time}}",
-        "whenEvery_other": "{{days}}, every {{count}} hours from {{time}}"
+        "whenEvery_other": "{{days}}, every {{count}} hours from {{time}}",
+        "starters": {
+          "title": "Start from a routine",
+          "endOfDay": "End-of-day wrap",
+          "endOfDayPrompt": "Wrap up my day. Read the messages and mentions from today, and list what I got done, what is still open and what I must answer tomorrow. Only read, and propose replies for me to review. Do not send any message.",
+          "weekly": "Weekly highlights",
+          "weeklyPrompt": "Give me the highlights of this week. Read the messages of the last seven days in the rooms I follow, and list the five most important decisions, results and open questions, each with a link to its message. Only read, and propose for me to review. Do not send any message.",
+          "recap": "Recap of chosen rooms",
+          "recapPrompt": "Recap the messages of the last 24 hours in these rooms: [room names here, separated by commas]. Write one section for each room, with the room name as its heading, a short summary and a link to each message that matters. Only read. Do not send any message."
+        }
+      },
+      "agentTaskWorkspace": {
+        "title": "Choose the workspace of a scheduled task",
+        "description": "With two or more connected workspaces, each scheduled task has a workspace to run in. When it is not connected, the task waits. When this is off, each task runs in the first connected workspace."
+      },
+      "agentScheduledTaskStarters": {
+        "title": "Starter routines for scheduled tasks",
+        "description": "The add form of a scheduled task offers three starters: End-of-day wrap, Weekly highlights and Recap of chosen rooms. A starter fills in the prompt, the days and the time, and saves nothing. The starters show while the prompt is empty."
       },
       "agentKeepAwake": {
         "title": "Keep the computer awake",

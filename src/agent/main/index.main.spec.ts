@@ -945,6 +945,96 @@ describe('agent credentials', () => {
       );
     });
 
+    describe('with two workspaces', () => {
+      const SECOND_URL = 'https://second.example.org/';
+      const chosen = { ...task, workspaceUrl: SECOND_URL };
+      const withTwo = (settings: object, isSecondConnected = true) =>
+        jest.mocked(select).mockImplementation((selector) =>
+          selector({
+            servers: [
+              { url: WORKSPACE_URL, webContentsId: 1, agentCredentials },
+              {
+                url: SECOND_URL,
+                webContentsId: 1,
+                ...(isSecondConnected && { agentCredentials }),
+              },
+            ],
+            agentSettings: { ...DEFAULT_AGENT_SETTINGS, ...settings },
+          } as never)
+        );
+      const startedIn = () =>
+        mockStore.createConversation.mock.calls.map(
+          ([conversation]) =>
+            (conversation as { workspaceUrl: string }).workspaceUrl
+        );
+      const runNow = () =>
+        handlerOf<(event: unknown, id: string) => Promise<boolean>>(
+          'agent/run-scheduled-task'
+        )(null, 't1');
+      const cases: [string, object, object, boolean, string[]][] = [
+        ['the chosen one', chosen, {}, true, [SECOND_URL]],
+        ['the first for a task with none', task, {}, true, [WORKSPACE_URL]],
+        ['none while the chosen one is disconnected', chosen, {}, false, []],
+        [
+          'the first while the switch is off',
+          chosen,
+          { taskWorkspace: false },
+          true,
+          [WORKSPACE_URL],
+        ],
+        [
+          'the first while the switch is off and the chosen one is disconnected',
+          chosen,
+          { taskWorkspace: false },
+          false,
+          [WORKSPACE_URL],
+        ],
+      ];
+
+      it.each(cases)(
+        'Run now starts in %s',
+        async (_, saved, settings, isSecondConnected, urls) => {
+          withTwo(
+            { ...settings, scheduledTaskList: [saved] },
+            isSecondConnected
+          );
+
+          await expect(runNow()).resolves.toBe(urls.length > 0);
+
+          expect(startedIn()).toEqual(urls);
+        }
+      );
+
+      it.each(cases)(
+        'the schedule starts in %s',
+        async (_, saved, settings, isSecondConnected, urls) => {
+          jest.useFakeTimers({ now: new Date('2026-12-14T09:59:30') });
+          withTwo(
+            { ...settings, scheduledTaskList: [saved] },
+            isSecondConnected
+          );
+          setupAgent();
+
+          await jest.advanceTimersByTimeAsync(60_000);
+
+          expect(startedIn()).toEqual(urls);
+        }
+      );
+
+      it('starts a held task once its workspace is connected again', async () => {
+        jest.useFakeTimers({ now: new Date('2026-12-14T09:59:30') });
+        withTwo({ scheduledTaskList: [chosen] }, false);
+        setupAgent();
+        await jest.advanceTimersByTimeAsync(60_000);
+        expect(startedIn()).toEqual([]);
+
+        withTwo({ scheduledTaskList: [chosen] });
+        await jest.advanceTimersByTimeAsync(60_000);
+
+        expect(startedIn()).toEqual([SECOND_URL]);
+      });
+    });
+
     it.each([
       ['keeps the schedule mark while the switch is on', {}, 't1'],
       [

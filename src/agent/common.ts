@@ -100,6 +100,8 @@ export type AgentScheduledTask = {
   onlyUrgent?: boolean;
   /** Runs again every this many hours after `time`, until midnight; absent means once a day. */
   everyHours?: number;
+  /** The workspace it runs in; absent means the first one that the agent is connected to. */
+  workspaceUrl?: string;
 };
 
 /** The name of a scheduled task, also the title of its runs: the first line of its prompt. */
@@ -269,6 +271,10 @@ export type AgentSettings = {
   scheduledTasks?: boolean;
   /** The tasks of `scheduledTasks`. */
   scheduledTaskList?: AgentScheduledTask[];
+  /** Experiment: a scheduled task runs in the workspace that the user chose for it; on when absent. */
+  taskWorkspace?: boolean;
+  /** Experiment: the add form of a scheduled task offers three starters; on when absent. */
+  scheduledTaskStarters?: boolean;
   /** Experiment: the agent proposes watches, and a matching message wakes it; on when absent. */
   watches?: boolean;
   /** The watches of `watches`, each added by a click on its card. */

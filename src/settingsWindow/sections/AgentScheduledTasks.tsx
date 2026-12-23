@@ -8,6 +8,7 @@ import type {
 } from '../../agent/common';
 import { taskSlots } from '../../agent/common';
 import { invoke } from '../../ipc/renderer';
+import type { Server } from '../../servers/common';
 import type { AgentScheduledTaskValues } from './AgentScheduledTaskForm';
 import {
   AgentScheduledTaskForm,
@@ -60,9 +61,15 @@ const isSameSchedule = (
 /** The user's scheduled tasks, each with its last run, Run now, Pause, Edit and Delete, and a button that opens a form to add one. */
 export const AgentScheduledTasks = ({
   tasks,
+  servers,
+  starters = true,
   onChange,
 }: {
   tasks: AgentScheduledTask[];
+  /** The user's workspaces; absent while a task cannot choose one. */
+  servers?: Server[];
+  /** Whether the add form offers its starters; on when absent. */
+  starters?: boolean;
   onChange: (tasks: AgentScheduledTask[]) => void;
 }) => {
   const { t, i18n } = useTranslation();
@@ -107,6 +114,27 @@ export const AgentScheduledTasks = ({
     onChange(
       tasks.map((task) => (task.id === id ? { ...task, ...changes } : task))
     );
+  const connectedUrls = (servers ?? [])
+    .filter(({ agentCredentials }) => agentCredentials?.oauth)
+    .map(({ url }) => url);
+  const workspaceName = (url: string) => {
+    const title = servers?.find((server) => server.url === url)?.title || url;
+    const isShared = servers?.some(
+      (server) => server.url !== url && server.title === title
+    );
+    return isShared ? `${title} (${url})` : title;
+  };
+  /** The workspace that a task waits for, because the agent is not connected to it. */
+  const missingWorkspace = ({ workspaceUrl }: AgentScheduledTask) =>
+    servers && workspaceUrl && !connectedUrls.includes(workspaceUrl)
+      ? workspaceUrl
+      : undefined;
+  const workspaceOptions = (task?: AgentScheduledTask) => {
+    const missing = task && missingWorkspace(task);
+    return [...connectedUrls, ...(missing ? [missing] : [])].map(
+      (url): [string, string] => [url, workspaceName(url)]
+    );
+  };
   const closeEdit = (id: string) =>
     setEditedIds((ids) => ids.filter((other) => other !== id));
 
@@ -128,11 +156,13 @@ export const AgentScheduledTasks = ({
         const hasMore = name !== task.prompt.trim();
         const isShown = shownId === task.id;
         const run = runs[task.id];
+        const missing = missingWorkspace(task);
         if (editedIds.includes(task.id)) {
           return (
             <AgentScheduledTaskForm
               key={task.id}
               task={task}
+              workspaces={workspaceOptions(task)}
               onSave={(values) => {
                 update(task.id, {
                   // The form leaves out what is off.
@@ -197,7 +227,25 @@ export const AgentScheduledTasks = ({
               />
               {t(`${key}.checkIn`)}
             </Box>
-            {nextRunAt(task) && (
+            {!missing && connectedUrls.length > 1 && (
+              <Box fontScale='c1' color='hint' withTruncatedText>
+                {t(`${key}.runsIn`, {
+                  workspace: workspaceName(
+                    task.workspaceUrl ?? connectedUrls[0]
+                  ),
+                })}
+              </Box>
+            )}
+            {missing && (
+              <Box
+                fontScale='c1'
+                color='danger'
+                style={{ overflowWrap: 'anywhere' }}
+              >
+                {t(`${key}.held`, { workspace: workspaceName(missing) })}
+              </Box>
+            )}
+            {!missing && nextRunAt(task) && (
               <Box fontScale='c1' color='hint' withTruncatedText>
                 {t(`${key}.next`, { when: nextRunAt(task) })}
               </Box>
@@ -218,6 +266,7 @@ export const AgentScheduledTasks = ({
               <Button
                 size='small'
                 variant='secondary'
+                disabled={!!missing}
                 onClick={() =>
                   invoke('agent/run-scheduled-task', task.id)
                     .then(() => invoke('agent/scheduled-task-runs'))
@@ -302,6 +351,8 @@ export const AgentScheduledTasks = ({
       )}
       {isFormOpen && (
         <AgentScheduledTaskForm
+          workspaces={workspaceOptions()}
+          starters={starters}
           onSave={(values) => {
             onChange([
               ...tasks,

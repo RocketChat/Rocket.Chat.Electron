@@ -90,6 +90,14 @@ describe('useOpenView', () => {
     );
   });
 
+  it('names a discussion, whose link has only an ID, by its title', async () => {
+    invokeMock.mockResolvedValue('Release plan' as never);
+    const { chip } = renderAt(`${WORKSPACE}group/kTuv4LNi6TnaJp6nk`);
+
+    expect(chip()).toHaveTextContent('kTuv4LNi6TnaJp6nk');
+    expect(await screen.findByText('Release plan')).toBeInTheDocument();
+  });
+
   it('leaves out a removed room until another room opens', () => {
     const { navigate, chip, removeButton, addChip } = renderAt(
       `${WORKSPACE}channel/general`

@@ -6,7 +6,11 @@ import { useTranslation } from 'react-i18next';
 import { useSelector } from 'react-redux';
 
 import type { AgentPromptView, ParsedLink } from '../../../agent/common';
-import { parseWorkspaceLink, viewLinkOf } from '../../../agent/common';
+import {
+  parseWorkspaceLink,
+  showsIdInLink,
+  viewLinkOf,
+} from '../../../agent/common';
 import { invoke } from '../../../ipc/renderer';
 import type { RootState } from '../../../store/rootReducer';
 
@@ -95,8 +99,7 @@ const useViewOf = (
   const parsed =
     workspaceUrl && link ? parseWorkspaceLink(link, workspaceUrl) : undefined;
   const room = parsed && !('error' in parsed) ? parsed : undefined;
-  // A direct message or an omnichannel room has only its ID in the link.
-  const needsLookup = room?.roomType === 'direct' || room?.roomType === 'live';
+  const needsLookup = !!room && showsIdInLink(room);
   const roomId = room?.room;
   const [looked, setLooked] = useState<{
     room: string;
@@ -115,10 +118,12 @@ const useViewOf = (
   }, [workspaceUrl, link, roomId, needsLookup]);
 
   if (!link || !room) return undefined;
-  const name = needsLookup
-    ? (looked && looked.room === room.room ? looked.label : null) ||
-      t(`agent.view.${room.roomType}`)
-    : room.room;
+  const label = looked?.room === room.room ? looked.label : null;
+  const name =
+    label ||
+    (room.roomType === 'direct' || room.roomType === 'live'
+      ? t(`agent.view.${room.roomType}`)
+      : room.room);
   return {
     link,
     label: room.threadId ? t('agent.view.thread', { room: name }) : name,

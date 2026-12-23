@@ -114,6 +114,7 @@ jest.mock('./manager', () => ({
 }));
 jest.mock('./mentions', () => ({
   mentionAvatarUrl: () => 'https://example.org/chat/avatar/bob',
+  fetchDiscussionLabel: jest.fn(async () => 'Release plan'),
   searchMentions: jest.fn(async () => []),
   viewUserWhenLoaded: (read: () => unknown) => read(),
   fetchAccountUser: jest.fn(async () => ({ username: 'jo+test' })),
@@ -415,6 +416,15 @@ describe('agent credentials', () => {
         },
       },
     } as never);
+  });
+
+  it('names a discussion by its title, and asks nothing for a room with a name', async () => {
+    const label = (room: string) =>
+      handlerOf<(...args: unknown[]) => Promise<string | null>>(
+        'agent/view-label'
+      )(null, WORKSPACE_URL, `${WORKSPACE_URL}/group/${room}`);
+    await expect(label('kTuv4LNi6TnaJp6nk')).resolves.toBe('Release plan');
+    await expect(label('general')).resolves.toBeNull();
   });
 
   describe('default instructions of a room', () => {

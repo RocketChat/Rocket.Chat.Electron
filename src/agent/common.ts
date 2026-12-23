@@ -1,4 +1,5 @@
 import type { Server } from '../servers/common';
+import type { ParsedLink } from '../servers/messageLinks';
 import { parseWorkspaceLink } from '../servers/messageLinks';
 
 /**
@@ -844,6 +845,13 @@ export type AgentHandOff = {
 };
 
 export type { ParsedLink } from '../servers/messageLinks';
+
+/** True when the link has an ID where a user expects a name: a direct message, an omnichannel room or a discussion. */
+export const showsIdInLink = ({ roomType, room }: ParsedLink) =>
+  roomType === 'direct' ||
+  roomType === 'live' ||
+  /^[2-9A-HJ-NP-Za-km-z]{17}$/.test(room);
+
 export {
   findWorkspaceOf,
   linkForContextMenu,

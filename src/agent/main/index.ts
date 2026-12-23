@@ -56,6 +56,7 @@ import {
   newDraftWorkspace,
   PROVIDER_RUNTIME_MODES,
   parseWorkspaceLink,
+  showsIdInLink,
   TYPED_ANSWER,
   viewLinkOf,
   taskTitle,
@@ -110,6 +111,7 @@ import {
   viewUserWhenLoaded,
   fetchAccountUser,
   fetchUsesRealNames,
+  fetchDiscussionLabel,
   fetchRoomLabel,
   fetchUserCard,
   mentionAvatarUrl,
@@ -1888,14 +1890,13 @@ export const setupAgent = () => {
   handle('agent/view-label', async (_, workspaceUrl, link) => {
     requireEnabled();
     const parsed = parseWorkspaceLink(link, workspaceUrl);
-    // Only a direct message or an omnichannel room shows an ID in its link.
-    if ('error' in parsed || !['direct', 'live'].includes(parsed.roomType)) {
-      return null;
-    }
+    if ('error' in parsed || !showsIdInLink(parsed)) return null;
     // The label only decorates the link, so a workspace with no usable token shows the plain link.
     const credentials = await readCredentials(workspaceUrl).catch(() => null);
     if (!credentials) return null;
-    return fetchRoomLabel({ credentials, roomId: parsed.room });
+    return parsed.roomType === 'direct' || parsed.roomType === 'live'
+      ? fetchRoomLabel({ credentials, roomId: parsed.room })
+      : fetchDiscussionLabel({ credentials, name: parsed.room });
   });
 
   handle('agent/mention-avatar', async (_, workspaceUrl, mention) => {

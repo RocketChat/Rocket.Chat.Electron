@@ -364,6 +364,29 @@ export const fetchRoomLabel = async ({
   }
 };
 
+/** The title of a discussion, whose name and link are a generated ID; null when it cannot be read. */
+export const fetchDiscussionLabel = async ({
+  credentials,
+  name,
+  fetchImpl = fetch,
+}: {
+  credentials: Credentials;
+  name: string;
+  fetchImpl?: typeof fetch;
+}): Promise<string | null> => {
+  try {
+    const { room } = (await getJson(
+      credentials,
+      'rooms.info',
+      { roomName: name },
+      fetchImpl
+    )) as { room?: SpotlightRoom };
+    return room?.fname || null;
+  } catch {
+    return null;
+  }
+};
+
 /** What the card of a person named in an answer shows, with the person's user id and without the avatar; null for a name that is no user. */
 export const fetchUserCard = async ({
   credentials,

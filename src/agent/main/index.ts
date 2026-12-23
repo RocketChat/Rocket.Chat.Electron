@@ -744,14 +744,23 @@ const sendDueMessages = async (startedAt: number) => {
 
 let isCheckingWatches = false;
 
+// The wakes in a row that ended before their conversation showed anything, by watch id.
+const refusedWakes = new Map<string, number>();
+const MAX_REFUSED_WAKES = 3;
+
 /**
  * Wakes the conversation of each watch that has new matching messages, one turn per watch and
- * check. A watch whose conversation is still answering tries the same messages at the next check.
+ * check. A watch whose conversation is still answering tries the same messages at the next check,
+ * and so does a wake that the conversation never showed. After a few of those, the user hears of
+ * it and the watch waits for the next start of the app.
  */
 const checkWatches = async () => {
   const { watches, watchList = [], askAboutThread = true } = agentSettings();
   if (watches === false || !isAgentEnabled() || isCheckingWatches) return;
-  const active = watchList.filter(({ paused }) => !paused);
+  const active = watchList.filter(
+    ({ id, paused }) =>
+      !paused && (refusedWakes.get(id) ?? 0) < MAX_REFUSED_WAKES
+  );
   if (!active.length || !net.isOnline()) return;
   isCheckingWatches = true;
   try {
@@ -781,13 +790,20 @@ const checkWatches = async () => {
           ({ id }) => id === watch.id
         );
         if (!current || current.paused) continue;
-        getStore().setSetting(LAST_WATCH_CHECKS_KEY, {
-          ...checks,
-          [watch.id]: seenUntil,
-        });
-        if (!matches.length) continue;
+        // Read again, as the wake of another watch can save its own time meanwhile.
+        const keepSeen = () =>
+          getStore().setSetting(LAST_WATCH_CHECKS_KEY, {
+            ...getStore().getSetting<Record<string, number>>(
+              LAST_WATCH_CHECKS_KEY
+            ),
+            [watch.id]: seenUntil,
+          });
+        if (!matches.length) {
+          keepSeen();
+          continue;
+        }
         const added = watchPrompt(watch, matches, { threads: askAboutThread });
-        // The conversation shows a failure of the agent itself.
+        let isShown = false;
         getManager()
           .prompt(
             conversation.id,
@@ -798,9 +814,25 @@ const checkWatches = async () => {
               }),
               added: { text: added, shortText: added },
             },
-            { unattended: true }
+            {
+              unattended: true,
+              onShown: () => {
+                keepSeen();
+                isShown = true;
+                refusedWakes.delete(watch.id);
+              },
+            }
           )
-          .catch(() => undefined);
+          .catch((error) => {
+            // The conversation shows a failure of the agent itself.
+            if (isShown) return;
+            loggers.ui.warn('A watch could not wake its conversation:', error);
+            const refusals = (refusedWakes.get(watch.id) ?? 0) + 1;
+            refusedWakes.set(watch.id, refusals);
+            if (refusals === MAX_REFUSED_WAKES) {
+              notifyTurn(conversation.id, watch.workspaceUrl, 'failed');
+            }
+          });
       } catch (error) {
         loggers.ui.debug('A watch waits for the workspace:', error);
       }

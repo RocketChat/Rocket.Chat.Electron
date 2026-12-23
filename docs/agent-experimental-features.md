@@ -534,12 +534,31 @@ commit, the checks that prove it, and the known limits.
   timers, a matching message starts one unattended turn in the watch's
   conversation, once; a message without the keyword, a paused watch and the
   switch off start none; a conversation that still answers gets the same
-  messages at the next check.
+  messages at the next check, and so does a wake that its conversation never
+  showed; three of those in a row notify once and stop; a turn that fails
+  after the conversation showed it is not started again.
+  `src/agent/main/manager.main.spec.ts`: a wake whose agent cannot start
+  shows its message and an error row, and a prompt that the store cannot
+  save shows nothing and does not block the next one.
 - **Known limits**:
   - The app checks each watched room once a minute, so an answer can come a
     minute late. It does not check while the app is closed; at the next start
     it reads what came since the last check.
-  - A wake reads at most the 10 newest matching messages of that minute.
+  - A wake whose agent cannot start or fails (turned off, login, usage limit,
+    network) shows an error row and a notification. The app does not send
+    those messages to the agent again, so ask again or read the room.
+  - A wake that the app cannot save in the conversation is tried again at the
+    next check. After three in a row, the app shows a notification and that
+    watch waits for the next start, which reads the same messages.
+  - A quit or a crash during a wake shows the cut answer at the next start.
+    With "Continue cut answers" off, only the message of the wake stays, with
+    no answer and no mark.
+  - A watch that cannot read its room, for example after a logout, tries again
+    each minute and shows nothing. It keeps its place, so no message is lost.
+  - A wake passes on at most the 10 newest matching messages of one check.
+    The agent is told how many older matches it left out and tells the user.
+    The app keeps no other matches, and it reads every message the server
+    returns for the room since the last check.
   - The user's own messages wake a watch only in their DM with themselves.
   - Its agent only reads. What it proposes waits on a card for the user.
   - A workspace has at most 8 active watches, because each one reads its

@@ -63,7 +63,16 @@ jest.mock('../../store', () => ({
 jest.mock('./claudeCode', () => ({}));
 jest.mock('./links', () => ({}));
 const mockManager = {
-  prompt: jest.fn(async () => 'end_turn'),
+  prompt: jest.fn(
+    async (
+      _id?: string,
+      _input?: unknown,
+      options?: { onShown?: () => void }
+    ) => {
+      options?.onShown?.();
+      return 'end_turn';
+    }
+  ),
   loadConfig: jest.fn(),
   getCommands: jest.fn(() => [{ name: 'compact', description: '' }]),
   cancel: jest.fn(),
@@ -1586,7 +1595,7 @@ describe('agent credentials', () => {
         id,
         input.text,
         input.added?.text,
-        options,
+        { unattended: options.unattended },
       ]);
     const getSetting = mockStore.getSetting.getMockImplementation();
     let syncs: string[];
@@ -1762,6 +1771,87 @@ describe('agent credentials', () => {
       expect(dispatch).toHaveBeenCalledWith({
         type: AGENT_SETTINGS_CHANGED,
         payload: { watchList: [other] },
+      });
+    });
+
+    it('tries the same messages again after a wake that the conversation never showed', async () => {
+      messages = [message('release')];
+      withSettings({ watchList: [watch] });
+      mockManager.prompt.mockRejectedValueOnce(new Error('disk is full'));
+      setupAgent();
+
+      await jest.advanceTimersByTimeAsync(60_000);
+      expect(saved.get('lastWatchChecks')).toBeUndefined();
+
+      await jest.advanceTimersByTimeAsync(120_000);
+      expect(started()).toHaveLength(2);
+      expect(started()[1]).toEqual(started()[0]);
+      expect(saved.get('lastWatchChecks')).toEqual({ w1: NOW - 30_000 });
+    });
+
+    it('does not wake again for a turn that fails after the conversation showed it', async () => {
+      messages = [message('release')];
+      withSettings({ watchList: [watch] });
+      mockManager.prompt.mockImplementationOnce(
+        async (_id, _input, options) => {
+          options?.onShown?.();
+          throw new Error('usage limit');
+        }
+      );
+      setupAgent();
+
+      await jest.advanceTimersByTimeAsync(180_000);
+
+      expect(started()).toHaveLength(1);
+      expect(saved.get('lastWatchChecks')).toEqual({ w1: NOW - 30_000 });
+    });
+
+    it('tells the user once and stops after three wakes in a row that no conversation showed', async () => {
+      const show = jest.fn();
+      Object.assign(Notification, { isSupported: () => true });
+      jest
+        .mocked(Notification)
+        .mockClear()
+        .mockImplementation(() => ({ show, on: jest.fn() }) as never);
+      messages = [message('release')];
+      withSettings({ watchList: [{ ...watch, id: 'refused' }] });
+      for (let wake = 0; wake < 3; wake++) {
+        mockManager.prompt.mockRejectedValueOnce(new Error('disk is full'));
+      }
+      setupAgent();
+
+      await jest.advanceTimersByTimeAsync(120_000);
+      expect(show).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(180_000);
+
+      expect(started()).toHaveLength(3);
+      expect(show).toHaveBeenCalledTimes(1);
+      expect(Notification).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'agent.notification.failed' })
+      );
+      // The next start of the app reads the same messages.
+      expect(saved.get('lastWatchChecks')).toBeUndefined();
+    });
+
+    it('keeps the last check of each watch when two of them wake at the same check', async () => {
+      messages = [message('release')];
+      withSettings({
+        watchList: [watch, { ...watch, id: 'w2', conversationId: 'cut' }],
+      });
+      let showFirst: (() => void) | undefined;
+      mockManager.prompt.mockImplementationOnce(
+        async (_id, _input, options) => {
+          showFirst = options?.onShown;
+          return 'end_turn';
+        }
+      );
+      setupAgent();
+      await jest.advanceTimersByTimeAsync(60_000);
+      showFirst?.();
+
+      expect(saved.get('lastWatchChecks')).toEqual({
+        w1: NOW - 30_000,
+        w2: NOW - 30_000,
       });
     });
 

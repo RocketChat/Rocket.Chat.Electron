@@ -117,6 +117,31 @@ describe('watchPrompt', () => {
     expect(text).toContain('"text":"the release is out"');
   });
 
+  const matchesOf = (count: number) =>
+    Array.from({ length: count }, (_, index) =>
+      message({ _id: `M${index + 1}`, msg: `release ${index + 1}` })
+    );
+
+  it.each([
+    [11, '1 older match was left out'],
+    [12, '2 older matches were left out'],
+  ])(
+    'passes on the 10 newest of %i matches and tells the agent to say what was left out',
+    (count, leftOut) => {
+      const text = watchPrompt(watch, matchesOf(count));
+
+      expect(text).toContain(`"messageId":"M${count}"`);
+      expect(text).toContain('"messageId":"M3"');
+      expect(text).not.toContain('"messageId":"M1"');
+      expect(text).toContain(leftOut);
+      expect(text).toContain(`Tell the user that ${leftOut}.`);
+    }
+  );
+
+  it('adds no line about left-out matches for 10 matches or fewer', () => {
+    expect(watchPrompt(watch, matchesOf(10))).not.toContain('left out');
+  });
+
   const reply = message({ _id: 'M2', tmid: 'T1' });
 
   it('asks the agent to read the thread of a reply and to propose its answer there', () => {

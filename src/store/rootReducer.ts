@@ -43,6 +43,7 @@ import { agentActivity } from '../ui/reducers/agentActivity';
 import { agentListWidth } from '../ui/reducers/agentListWidth';
 import { agentPanelWidth } from '../ui/reducers/agentPanelWidth';
 import { agentSettings } from '../ui/reducers/agentSettings';
+import { agentWatchesUnreadable } from '../ui/reducers/agentWatchesUnreadable';
 import { availableBrowsers } from '../ui/reducers/availableBrowsers';
 import { currentView } from '../ui/reducers/currentView';
 import { dialogs } from '../ui/reducers/dialogs';
@@ -184,6 +185,7 @@ const combinedReducer = combineReducers({
   agentPanelWidth,
   agentListWidth,
   agentSettings,
+  agentWatchesUnreadable,
   isAgentPanelExpanded,
   isAgentPanelOpen,
   isDeveloperModeEnabled,

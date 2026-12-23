@@ -573,7 +573,9 @@ commit, the checks that prove it, and the known limits.
   switch off start none; a conversation that still answers gets the same
   messages at the next check, and so does a wake that its conversation never
   showed; three of those in a row notify once and stop; a turn that fails
-  after the conversation showed it is not started again.
+  after the conversation showed it is not started again; three refused checks
+  in a row mark the watch as unreadable, a network fault does not, and a check
+  that reads the room clears the mark.
   `src/agent/main/manager.main.spec.ts`: a wake whose agent cannot start
   shows its message and an error row, and a prompt that the store cannot
   save shows nothing and does not block the next one.
@@ -590,8 +592,12 @@ commit, the checks that prove it, and the known limits.
   - A quit or a crash during a wake shows the cut answer at the next start.
     With "Continue cut answers" off, only the message of the wake stays, with
     no answer and no mark.
-  - A watch that cannot read its room, for example after a logout, tries again
-    each minute and shows nothing. It keeps its place, so no message is lost.
+  - A watch that cannot read its room, for example after a logout, a removed
+    access or a deleted room, tries again each minute. After three refused
+    checks in a row, its row in Settings says so, and the text goes away after
+    the next check that reads the room. A network fault does not count. The
+    count is kept in memory, so a restart starts it again. It keeps its place,
+    so no message is lost.
   - A wake passes on at most the 10 newest matching messages of one check.
     The agent is told how many older matches it left out and tells the user.
     The app keeps no other matches, and it reads every message the server

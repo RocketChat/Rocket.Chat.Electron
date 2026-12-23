@@ -925,7 +925,8 @@
         "pause": "Pause",
         "resume": "Resume",
         "delete": "Delete watch",
-        "full": "This workspace already has {{count}} active watches. Pause or delete one first."
+        "full": "This workspace already has {{count}} active watches. Pause or delete one first.",
+        "unreadable": "Cannot read this room. Sign in to this workspace again, check that you are still in the room, or delete the watch."
       },
       "agentAutoTitles": {
         "title": "Automatic titles",

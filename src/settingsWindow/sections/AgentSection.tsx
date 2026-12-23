@@ -101,6 +101,9 @@ const useProviderStatuses = (providers: AgentSettings['providers']) => {
 export const AgentSection = () => {
   const settings = useSelector(({ agentSettings }: RootState) => agentSettings);
   const servers = useSelector(({ servers }: RootState) => servers);
+  const unreadableWatches = useSelector(
+    ({ agentWatchesUnreadable }: RootState) => agentWatchesUnreadable
+  );
   const dispatch = useDispatch<Dispatch<RootAction>>();
   const { t } = useTranslation();
   const providerId = useId();
@@ -770,6 +773,7 @@ export const AgentSection = () => {
             {(settings.watches ?? true) && (
               <AgentWatches
                 watches={settings.watchList ?? []}
+                unreadable={unreadableWatches}
                 onChange={(watchList) => change({ watchList })}
               />
             )}

@@ -5,6 +5,7 @@ import type {
   ContextMenuParams,
   Rectangle,
   NativeImage,
+  WebContents,
   WebPreferences,
 } from 'electron';
 import {
@@ -28,6 +29,7 @@ import { select, watch, listen, dispatchLocal, dispatch } from '../../store';
 import type { RootState } from '../../store/rootReducer';
 import { openExternal } from '../../utils/browserLauncher';
 import {
+  MENU_BAR_ALT_PRESSED,
   ROOT_WINDOW_STATE_CHANGED,
   WEBVIEW_FOCUS_REQUESTED,
   WINDOW_BOUNDS_RESET,
@@ -127,6 +129,29 @@ const isRootWindowAppUrl = (url: string): boolean => {
   }
 };
 
+// A focused workspace receives its own key events, separate from the shell.
+const listenForSoloAlt = (contents: WebContents): void => {
+  let soloAlt = false;
+  contents.on('before-input-event', (_, input) => {
+    if (input.type === 'keyDown') {
+      soloAlt =
+        input.key === 'Alt' &&
+        !input.isAutoRepeat &&
+        !input.control &&
+        !input.shift &&
+        !input.meta;
+    } else if (input.type === 'keyUp') {
+      if (soloAlt && input.key === 'Alt') {
+        dispatch({ type: MENU_BAR_ALT_PRESSED });
+      }
+      soloAlt = false;
+    }
+  });
+  contents.on('blur', () => {
+    soloAlt = false;
+  });
+};
+
 export const createRootWindow = (): void => {
   _rootWindow = new BrowserWindow({
     width: 1000,
@@ -155,6 +180,13 @@ export const createRootWindow = (): void => {
     }
     return { action: 'deny' };
   });
+
+  if (process.platform === 'win32' || process.platform === 'linux') {
+    listenForSoloAlt(_rootWindow.webContents);
+    _rootWindow.webContents.on('did-attach-webview', (_, guest) => {
+      listenForSoloAlt(guest);
+    });
+  }
 
   _rootWindow.addListener('close', (event: any) => {
     event.preventDefault();

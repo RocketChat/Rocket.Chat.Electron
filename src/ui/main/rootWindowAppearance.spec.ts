@@ -1,7 +1,10 @@
+import { EventEmitter } from 'events';
+
 import type { BrowserWindowConstructorOptions } from 'electron';
 import { BrowserWindow, nativeTheme } from 'electron';
 
-import { select } from '../../store';
+import { dispatch, select } from '../../store';
+import { MENU_BAR_ALT_PRESSED } from '../actions';
 import type * as RootWindow from './rootWindow';
 
 jest.mock('electron', () => ({
@@ -9,7 +12,7 @@ jest.mock('electron', () => ({
   BrowserWindow: jest.fn(),
   nativeTheme: { shouldUseDarkColors: false },
 }));
-jest.mock('../../store', () => ({ select: jest.fn() }));
+jest.mock('../../store', () => ({ select: jest.fn(), dispatch: jest.fn() }));
 jest.mock('../../app/main/dev', () => ({}));
 jest.mock('./icons', () => ({}));
 jest.mock('../../utils/browserLauncher', () => ({ openExternal: jest.fn() }));
@@ -20,18 +23,12 @@ const mockWindow = () => ({
   once: jest.fn((_event: string, ready: () => void) => ready()),
   destroy: jest.fn(),
   addListener: jest.fn(),
-  webContents: {
+  webContents: Object.assign(new EventEmitter(), {
     executeJavaScript: jest.fn().mockResolvedValue({}),
-    on: jest.fn(
-      (
-        _event: string,
-        _handler: (event: { preventDefault: () => void }, url: string) => void
-      ) => undefined
-    ),
     setWindowOpenHandler: jest.fn(
       (_handler: (details: { url: string }) => { action: string }) => undefined
     ),
-  },
+  }),
 });
 
 describe('native root window appearance', () => {
@@ -148,14 +145,37 @@ describe('native root window appearance', () => {
         expect(select).not.toHaveBeenCalled();
       }
 
-      const navigate = root.webContents.on.mock.calls[0][1] as unknown as (
-        event: { preventDefault: () => void },
-        url: string
-      ) => void;
+      const guest = new EventEmitter();
+      root.webContents.emit('did-attach-webview', {}, guest);
+      for (const contents of [root.webContents, guest]) {
+        const input = (type: string, key: string) =>
+          contents.emit('before-input-event', {}, { type, key });
+        jest.mocked(dispatch).mockClear();
+        input('keyDown', 'Alt');
+        input('keyDown', 'ArrowLeft');
+        input('keyUp', 'Alt');
+        expect(dispatch).not.toHaveBeenCalled();
+        input('keyDown', 'Alt');
+        input('keyUp', 'Alt');
+        if (platform === 'darwin') {
+          expect(dispatch).not.toHaveBeenCalled();
+        } else {
+          expect(dispatch).toHaveBeenCalledWith({ type: MENU_BAR_ALT_PRESSED });
+        }
+      }
+
       const preventDefault = jest.fn();
-      navigate({ preventDefault }, 'smb://example.test/share');
+      root.webContents.emit(
+        'will-navigate',
+        { preventDefault },
+        'smb://example.test/share'
+      );
       expect(preventDefault).toHaveBeenCalledTimes(1);
-      navigate({ preventDefault }, 'https://example.test');
+      root.webContents.emit(
+        'will-navigate',
+        { preventDefault },
+        'https://example.test'
+      );
       expect(preventDefault).toHaveBeenCalledTimes(2);
       const open = root.webContents.setWindowOpenHandler.mock
         .calls[0][0] as (details: { url: string }) => { action: string };

@@ -33,7 +33,7 @@ export const MeatballMenuButton = ({
   };
 
   useEffect(() => {
-    // On Windows/Linux a solo Alt reveals the native (auto-hidden) menu bar.
+    // On Windows/Linux a solo Alt reveals the shell menu bar.
     // Only macOS uses Alt as a meatball accelerator — there is no in-window
     // native menu bar to toggle.
     if (process.platform !== 'darwin') {

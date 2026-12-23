@@ -1,4 +1,5 @@
 import type { MenuItemConstructorOptions } from 'electron';
+import { Menu } from 'electron';
 
 import { DOWNLOADS_SIMULATION_REQUESTED } from '../../downloads/actions';
 import type { Server } from '../../servers/common';
@@ -9,6 +10,8 @@ import {
   UPDATES_SIMULATION_REQUESTED,
 } from '../../updates/actions';
 import {
+  APP_MENU_TRIGGERED,
+  MENU_BAR_POPUP_CLOSED,
   MENU_BAR_SET_NAVIGATION_LAYOUT_CLICKED,
   SET_PRESENCE_DISCONNECTION_SIMULATED,
   WEBVIEW_ZOOM_LEVEL_CHANGED,
@@ -105,6 +108,7 @@ const mockBrowserWindow = {
 };
 
 jest.mock('./rootWindow', () => ({
+  getCurrentRootWindow: jest.fn(() => mockBrowserWindow),
   getRootWindow: jest.fn(async () => mockBrowserWindow),
 }));
 
@@ -236,6 +240,30 @@ describe('ui/main/menuBar', () => {
     (getRootWindow as jest.Mock).mockResolvedValue(mockBrowserWindow);
     mockBrowserWindow.isVisible.mockReturnValue(true);
     mockBrowserWindow.isFullScreen.mockReturnValue(false);
+  });
+
+  it('opens just the requested native submenu and signals dismissal', async () => {
+    menuBarService.setUp();
+    const { listen } = menuBarService as unknown as { listen: jest.Mock };
+    const handler = listen.mock.calls.find(
+      ([type]) => type === APP_MENU_TRIGGERED
+    )?.[1];
+    await handler({
+      type: APP_MENU_TRIGGERED,
+      payload: { menuId: 'viewMenu', x: 60, y: 40 },
+    });
+    expect(Menu.buildFromTemplate).toHaveBeenCalledWith(
+      expect.arrayContaining([expect.objectContaining({ id: 'reload' })])
+    );
+    const { popup } = jest.mocked(Menu.buildFromTemplate).mock.results[0].value;
+    expect(popup).toHaveBeenCalledWith({
+      window: mockBrowserWindow,
+      x: 60,
+      y: 40,
+      callback: expect.any(Function),
+    });
+    popup.mock.calls[0][0].callback();
+    expect(dispatch).toHaveBeenCalledWith({ type: MENU_BAR_POPUP_CLOSED });
   });
 
   describe('selectMenuBarTemplateAsJson', () => {

@@ -1,6 +1,18 @@
 import { Shell } from '.';
-import { SETTINGS_SET_IS_TRANSPARENT_WINDOW_ENABLED_CHANGED } from '../../actions';
-import { act, renderWithStore, screen } from '../../test-utils';
+import { dispatch, listen } from '../../../store';
+import {
+  APP_MENU_TRIGGERED,
+  MENU_BAR_ALT_PRESSED,
+  MENU_BAR_TOGGLE_IS_MENU_BAR_ENABLED_CLICKED,
+  SETTINGS_SET_IS_MENU_BAR_ENABLED_CHANGED,
+  SETTINGS_SET_IS_TRANSPARENT_WINDOW_ENABLED_CHANGED,
+} from '../../actions';
+import { act, fireEvent, renderWithStore, screen } from '../../test-utils';
+
+jest.mock('../../../store', () => ({
+  dispatch: jest.fn(),
+  listen: jest.fn(() => jest.fn()),
+}));
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -187,6 +199,79 @@ const setPlatform = (platform: NodeJS.Platform): (() => void) => {
 };
 
 describe('Shell', () => {
+  describe('menu bar', () => {
+    let restorePlatform: () => void;
+
+    afterEach(() => {
+      restorePlatform();
+      jest.clearAllMocks();
+    });
+
+    it.each(['win32', 'linux'] as const)(
+      'pins the menu alongside the custom controls on %s',
+      (platform) => {
+        restorePlatform = setPlatform(platform);
+        const { store } = renderWithStore(<Shell />, {
+          preloadedState: buildState({ isMenuBarEnabled: false }),
+        });
+        expect(screen.queryByRole('menubar')).not.toBeInTheDocument();
+        act(() => {
+          store.dispatch({
+            type: MENU_BAR_TOGGLE_IS_MENU_BAR_ENABLED_CLICKED,
+            payload: true,
+          });
+        });
+        expect(screen.getAllByRole('menuitem')).toHaveLength(5);
+        expect(screen.getByTestId('window-controls')).toBeInTheDocument();
+        const view = screen.getByRole('menuitem', { name: 'menus.viewMenu' });
+        const { left, bottom } = view.getBoundingClientRect();
+        fireEvent.click(view);
+        expect(dispatch).toHaveBeenCalledWith({
+          type: APP_MENU_TRIGGERED,
+          payload: {
+            menuId: 'viewMenu',
+            x: Math.round(left),
+            y: Math.round(bottom),
+          },
+        });
+        act(() => {
+          store.dispatch({
+            type: SETTINGS_SET_IS_MENU_BAR_ENABLED_CHANGED,
+            payload: false,
+          });
+        });
+        expect(screen.queryByRole('menubar')).not.toBeInTheDocument();
+      }
+    );
+
+    it('reveals the menu with Alt and dismisses it without pinning', () => {
+      restorePlatform = setPlatform('win32');
+      const { store } = renderWithStore(<Shell />, {
+        preloadedState: buildState({ isMenuBarEnabled: false }),
+      });
+      const alt = (listen as jest.Mock).mock.calls.find(
+        ([type]) => type === MENU_BAR_ALT_PRESSED
+      )?.[1];
+      act(() => alt());
+      const file = screen.getByRole('menuitem', { name: 'menus.fileMenu' });
+      expect(file).toHaveFocus();
+      fireEvent.keyDown(file, { key: 'ArrowRight' });
+      const edit = screen.getByRole('menuitem', { name: 'menus.editMenu' });
+      expect(edit).toHaveFocus();
+      fireEvent.keyDown(edit, { key: 'Escape' });
+      expect(screen.queryByRole('menubar')).not.toBeInTheDocument();
+      expect(store.getState().isMenuBarEnabled).toBe(false);
+    });
+
+    it('leaves the system menu to macOS', () => {
+      restorePlatform = setPlatform('darwin');
+      renderWithStore(<Shell />, {
+        preloadedState: buildState({ isMenuBarEnabled: true }),
+      });
+      expect(screen.queryByRole('menubar')).not.toBeInTheDocument();
+    });
+  });
+
   it.each([false, true])(
     'keeps macOS transparency=%s until restart, including pending confirmation and Cancel',
     (initial) => {

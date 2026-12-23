@@ -131,8 +131,13 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 
 const scrollTo = (top: number) =>
   act(async () => {
-    screen.getByRole('log').scrollTop = top;
-    await settle();
+    const log = screen.getByRole('log');
+    // The browser reports a scroll with the next frame, which a busy computer draws late.
+    const scrolled = new Promise((resolve) =>
+      log.addEventListener('scroll', resolve, { once: true })
+    );
+    log.scrollTop = top;
+    await scrolled;
   });
 
 const control = () => screen.queryByRole('button', { name: 'agent.quote' });

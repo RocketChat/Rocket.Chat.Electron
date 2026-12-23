@@ -169,6 +169,8 @@ Each rule comes from a take that failed.
 - Record with the default settings. If the user's profile has a setting that
   changes a scene, set the default in `prepare()` and put the user's value
   back in `restore()`. Report what the other value breaks as a product issue.
+- In `restore()`, use `t.main()` or `t.run()`. Do not use `t.click()`, `t.key()`
+  or other input, because it fails when another app is in front.
 - Use `t.runId` in the names of the items that the tour makes. Then a scene
   does not pick an item from an earlier run.
 - After the action of a caption, wait more than 1 second with `t.sleep()` on

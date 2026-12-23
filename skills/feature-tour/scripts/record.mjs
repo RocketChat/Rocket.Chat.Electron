@@ -483,9 +483,13 @@ globalThis.__demoCss = [];
 for (const page of electron.webContents.getAllWebContents().filter((c) => c.getType() === 'webview')) {
   globalThis.__demoCss.push([page.id, await page.insertCSS('.rcx-sidebar { filter: blur(8px) !important; }')]);
 }`);
+  // A store action selects the workspace in every navigation layout, also with no tabs on screen.
   ui(`
-const server = await waitFor(() => [...document.querySelectorAll('button')].find((b) => visible(b) && (b.getAttribute('aria-label') ?? '').includes(${JSON.stringify(`://${SERVER}`)})), ${JSON.stringify(`the tab of ${SERVER}`)});
-server.click();
+const { ipcRenderer } = require('electron');
+const { servers } = await ipcRenderer.invoke('redux/get-initial-state');
+const server = servers.find(({ url }) => url.includes(${JSON.stringify(`://${SERVER}`)}));
+if (!server) throw new Error('not found: ' + ${JSON.stringify(`the workspace ${SERVER}`)});
+await ipcRenderer.invoke('redux/action-dispatched', { type: 'side-bar/server-selected', payload: server.url });
 await sleep(800);`);
   await tour.prepare?.(t);
   if (interrupted) throw new Error('Stopped with Ctrl+C.');

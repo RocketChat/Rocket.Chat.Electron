@@ -2024,28 +2024,36 @@ describe('agent credentials', () => {
         viewUserId = 'U';
       });
 
-      it('shows it after three refused checks in a row, and clears it after a check that reads the room', async () => {
-        withSettings({ watchList: [watch] });
-        jest
-          .mocked(globalThis.fetch)
-          .mockImplementation(async () =>
-            Response.json({ error: 'forbidden' }, { status: 403 })
-          );
-        setupAgent();
+      it.each([
+        ['9.0 and later', 403, { error: 'Not allowed' }],
+        [
+          'before 9.0',
+          400,
+          { error: 'Not allowed', errorType: 'error-not-allowed' },
+        ],
+      ])(
+        'shows it after three refused checks in a row, and clears it after a check that reads the room (%s)',
+        async (_, status, body) => {
+          withSettings({ watchList: [watch] });
+          jest
+            .mocked(globalThis.fetch)
+            .mockImplementation(async () => Response.json(body, { status }));
+          setupAgent();
 
-        await jest.advanceTimersByTimeAsync(120_000);
-        expect(dispatch).not.toHaveBeenCalledWith(unreadable('w1', true));
-        await jest.advanceTimersByTimeAsync(60_000);
-        expect(dispatch).toHaveBeenCalledWith(unreadable('w1', true));
+          await jest.advanceTimersByTimeAsync(120_000);
+          expect(dispatch).not.toHaveBeenCalledWith(unreadable('w1', true));
+          await jest.advanceTimersByTimeAsync(60_000);
+          expect(dispatch).toHaveBeenCalledWith(unreadable('w1', true));
 
-        jest
-          .mocked(globalThis.fetch)
-          .mockImplementation(async () =>
-            Response.json({ result: { updated: [] } })
-          );
-        await jest.advanceTimersByTimeAsync(60_000);
-        expect(dispatch).toHaveBeenLastCalledWith(unreadable('w1', false));
-      });
+          jest
+            .mocked(globalThis.fetch)
+            .mockImplementation(async () =>
+              Response.json({ result: { updated: [] } })
+            );
+          await jest.advanceTimersByTimeAsync(60_000);
+          expect(dispatch).toHaveBeenLastCalledWith(unreadable('w1', false));
+        }
+      );
 
       it('shows it when the view is no longer logged in as the user who authorized the agent', async () => {
         viewUserId = '';

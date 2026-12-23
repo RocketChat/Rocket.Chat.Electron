@@ -766,12 +766,18 @@ const MAX_REFUSED_READS = 3;
 
 /** A refusal of the room (a login that is gone, or no access to it), not a network fault. */
 const isRefusedRead = (error: unknown) => {
-  const { status, noAccess } = (error ?? {}) as {
+  const { status, errorType, noAccess } = (error ?? {}) as {
     status?: number;
+    errorType?: string;
     noAccess?: boolean;
   };
   return (
-    noAccess === true || status === 401 || status === 403 || status === 404
+    noAccess === true ||
+    status === 401 ||
+    status === 403 ||
+    status === 404 ||
+    // Workspaces before 9.0 answer 400 for a room that the user cannot open.
+    errorType === 'error-not-allowed'
   );
 };
 

@@ -319,6 +319,8 @@ export type AgentSettings = {
   retryFailedAnswers?: boolean;
   /** Experiment: the conversation menu offers Mark as unread; on when absent. */
   markUnread?: boolean;
+  /** Experiment: Reply on an answer quotes only the text selected in it; on when absent. */
+  quoteSelection?: boolean;
 };
 
 /**

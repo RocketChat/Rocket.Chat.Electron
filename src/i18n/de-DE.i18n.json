@@ -939,6 +939,10 @@
         "title": "Als ungelesen markieren",
         "description": "Das Menü einer Unterhaltung enthält Als ungelesen markieren. Damit erscheint ihr Punkt wieder, bis Sie die Unterhaltung erneut öffnen. Eine Unterhaltung, die arbeitet oder auf Sie wartet, und eine archivierte haben diesen Eintrag nicht. Ist dies aus, bringt nur eine neue Antwort den Punkt."
       },
+      "agentQuoteSelection": {
+        "title": "Nur den ausgewählten Text zitieren",
+        "description": "Wenn Sie Text in einer Antwort des Agenten auswählen und bei dieser Antwort Antworten wählen, zitiert das Eingabefeld nur diesen Text. Ohne Auswahl oder mit einer, die über die Antwort hinausgeht, zitiert es die ganze Antwort. Ist dies aus, zitiert Antworten immer die ganze Antwort."
+      },
       "agentConversationInstructions": {
         "title": "Anweisungen pro Unterhaltung",
         "description": "Das Menü jeder Unterhaltung hat Anweisungen: Text, den der Agent in jeder Antwort nur dieser Unterhaltung befolgt. Ist dies aus, erhält der Agent den gespeicherten Text nicht, und der Menüeintrag und seine Markierung werden nicht angezeigt."

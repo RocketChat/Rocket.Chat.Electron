@@ -82,6 +82,24 @@ describe('AgentSection conversation list', () => {
   });
 });
 
+describe('AgentSection quote of the selected text', () => {
+  it('is on until the user turns it off', async () => {
+    const { store } = renderWithStore(<AgentSection />);
+    await settle();
+
+    const toggle = within(
+      screen.getByRole('group', {
+        name: 'settings.options.agentGroups.experimentalList',
+      })
+    ).getByRole<HTMLInputElement>('checkbox', {
+      name: 'settings.options.agentQuoteSelection.title',
+    });
+    expect(toggle.checked).toBe(true);
+    act(() => toggle.click());
+    expect(store.getState().agentSettings.quoteSelection).toBe(false);
+  });
+});
+
 describe('AgentSection layout', () => {
   it('names the workspace switches once, under the headings of the access menu', async () => {
     renderWithStore(<AgentSection />);

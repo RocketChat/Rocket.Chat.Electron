@@ -41,10 +41,13 @@ export const hiddenLinksOf = (
     if (type === 'LINK' || type === 'IMAGE') {
       const src = value.src.value;
       const label = textOf(value.label);
+      const target = targetOf(src);
+      // A host in look-alike letters reads as another one, so its ASCII form shows.
       const isVisible =
         type === 'LINK' &&
-        (label === src || label.replace(/^\+/, '') === asWritten(src));
-      const target = targetOf(src);
+        (label === src || label.replace(/^\+/, '') === asWritten(src)) &&
+        (!target?.hostname ||
+          src.toLowerCase().includes(target.hostname.toLowerCase()));
       const isOwn =
         workspaceUrl && target && findWorkspaceOf(target, [workspaceUrl]);
       if (!isVisible && !isOwn) found.add(target?.href ?? src);

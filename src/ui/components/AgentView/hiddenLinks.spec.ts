@@ -45,6 +45,12 @@ describe('hiddenLinksOf', () => {
     ).toEqual(['https://e.com/1', 'https://xn--pple-43d.com/%E2%80%AEx']);
   });
 
+  it('shows the real host of a bare address in look-alike letters', () => {
+    expect(hiddenLinksOf('see https://\u0430pple.com/a', WORKSPACE)).toEqual([
+      'https://xn--pple-43d.com/a',
+    ]);
+  });
+
   it('leaves out an address that shows, code, and a link into the workspace', () => {
     const text = [
       'https://rocket.chat/a rocket.chat/b a@b.co +5511999999999',

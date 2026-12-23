@@ -147,6 +147,11 @@ const listenForSoloAlt = (contents: WebContents): void => {
       soloAlt = false;
     }
   });
+  contents.on('before-mouse-event', (_, mouse) => {
+    if (mouse.type === 'mouseDown') {
+      soloAlt = false;
+    }
+  });
   contents.on('blur', () => {
     soloAlt = false;
   });

@@ -439,7 +439,10 @@ commit, the checks that prove it, and the known limits.
   - The app checks each watched room once a minute, so an answer can come a
     minute late. It does not check while the app is closed; at the next start
     it reads what came since the last check.
-  - A wake reads at most the 10 newest matching messages of that minute.
+  - A wake passes on at most the 10 newest matching messages of one check.
+    The agent is told how many older matches it left out and tells the user.
+    The app keeps no other matches, and it reads every message the server
+    returns for the room since the last check.
   - The user's own messages wake a watch only in their DM with themselves.
   - Its agent only reads. What it proposes waits on a card for the user.
   - A workspace has at most 8 active watches, because each one reads its

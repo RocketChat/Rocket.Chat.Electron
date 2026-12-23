@@ -74,6 +74,7 @@ jest.mock('../saveDocument', () => ({
 // ---------------------------------------------------------------------------
 type FakeWC = {
   isCrashed: jest.Mock;
+  getOSProcessId: jest.Mock;
   forcefullyCrashRenderer: jest.Mock;
   on: jest.Mock;
   once: jest.Mock;
@@ -98,6 +99,8 @@ const makeFakeWebContents = (): FakeWC => {
   };
   return {
     isCrashed: jest.fn(() => false),
+    // No process: the specs end the page with the Electron call on every system.
+    getOSProcessId: jest.fn(() => 0),
     forcefullyCrashRenderer: jest.fn(() =>
       (listeners['render-process-gone'] ?? []).forEach((fn) => fn())
     ),
@@ -254,6 +257,30 @@ describe('documentViewerWindow/ipc — one window for every document', () => {
     expect(
       webContents.forcefullyCrashRenderer.mock.invocationCallOrder[0]
     ).toBeLessThan(loadFile.mock.invocationCallOrder[1]);
+  });
+
+  it('kills the page on Linux, where a forced crash can be reported', async () => {
+    const { platform } = process;
+    Object.defineProperty(process, 'platform', { value: 'linux' });
+    const { openDocumentViewerWindow } = await import('../ipc');
+    await openDocumentViewerWindow(pdf('first'));
+    const { webContents } = createdWindows[0];
+    webContents.getOSProcessId.mockReturnValue(4321);
+    const kill = jest.spyOn(process, 'kill').mockImplementation(() => {
+      fire(webContents.listeners, 'render-process-gone');
+      return true;
+    });
+
+    try {
+      await openDocumentViewerWindow(pdf('second'));
+
+      expect(kill).toHaveBeenCalledWith(4321, 'SIGKILL');
+      expect(webContents.forcefullyCrashRenderer).not.toHaveBeenCalled();
+      expect(loadedUrls()).toHaveLength(2);
+    } finally {
+      kill.mockRestore();
+      Object.defineProperty(process, 'platform', { value: platform });
+    }
   });
 
   it('opens a document after the page has crashed', async () => {

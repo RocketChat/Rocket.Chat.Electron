@@ -115,6 +115,20 @@ const getDefaultBounds = async (): Promise<{
   return { width, height, x, y };
 };
 
+/** Linux can report a forced crash to the user, but not a kill. */
+const endRenderer = (webContents: WebContents): void => {
+  const pid = webContents.getOSProcessId();
+  if (process.platform === 'linux' && pid > 0) {
+    try {
+      process.kill(pid, 'SIGKILL');
+      return;
+    } catch {
+      // The process is on its way out, or not ours to kill.
+    }
+  }
+  webContents.forcefullyCrashRenderer();
+};
+
 /**
  * Loads a new page, in a new process, for each document. A page renders content
  * from other users, so nothing that runs in it may see the next document.
@@ -135,7 +149,7 @@ const loadPage = async (
       };
       webContents.on('render-process-gone', done);
       webContents.on('destroyed', done);
-      webContents.forcefullyCrashRenderer();
+      endRenderer(webContents);
     });
   }
   if (window.isDestroyed()) return;

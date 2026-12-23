@@ -906,6 +906,50 @@ commit, the checks that prove it, and the known limits.
   - A session that started with the switch off has no tool until a new
     conversation starts.
 
+## Keep out of past conversations
+
+- **Switch**: "Keep out of past conversations" (`keepOut` in `AgentSettings`).
+  It is on by default.
+- **What the user sees**: the menu of a conversation has Keep out of past
+  conversations. The conversation then shows a crossed-out eye in the list,
+  and a screen reader reads "Kept out of past conversations" after its title.
+  The same menu then has Allow in past conversations, which takes the mark
+  away. The mark stays after a restart.
+- **What the mark does**: `search_past_conversations` gives nothing of a
+  marked conversation: no title, no text, and no part in the number of further
+  matches. It counts at once, also in sessions that are open. "What the agent
+  remembers" does not count the conversation. The user's own list search still
+  finds it.
+- **The notes of the agents**: Claude Code, Codex and Grok can take notes by
+  themselves in one session and read them in the next ones. While at least one
+  conversation is marked, the app starts them without these notes, for reading
+  and for writing. This also covers a note from before the mark. The sessions
+  that are open start again on their next prompt. OpenCode takes no notes.
+- **With the switch off**: only the menu item goes away. The marks still
+  count and show. To take a mark away, turn the switch on again.
+- **How to try it**: turn "Search past conversations" on. Mark a conversation
+  that has a rare word, and ask about that word in a new conversation.
+- **Commits**: `feat(agent): keep a conversation out of past conversations`.
+- **Checks**: `src/agent/main/pastConversations.main.spec.ts` (the search, the
+  number of further matches, an open session), `src/agent/main/store.main.spec.ts`
+  (a database from before the mark, a reopen, the user's own search),
+  `src/agent/main/index.main.spec.ts` (the menu, both switch states, the
+  restart of the agents), `src/agent/main/providers.main.spec.ts` (the notes of
+  each agent), `src/settingsWindow/sections/AgentSection.spec.tsx` (the switch
+  and the count) and `src/ui/components/AgentView/ConversationRow.spec.tsx`
+  (the mark).
+- **Known limits**:
+  - What another conversation got before the mark stays in that conversation.
+  - What the user saved or sent from the conversation is not part of the mark:
+    "How I work", To-do items, workspace messages and files.
+  - The history is plain text on the disk. An agent whose access mode lets it
+    read files outside its folder can read the files of the app and its own
+    session files, as before.
+  - The mark covers the agents that the app starts. The same agent in a
+    terminal can still use its own notes and session files.
+  - The user's own MCP servers and agent plugins can keep a memory of their
+    own, which the app does not see.
+
 ## What the agent remembers
 
 - **Switch**: none for the list. It only shows and stops what carries over,
@@ -943,6 +987,7 @@ commit, the checks that prove it, and the known limits.
 - **Known limits**:
   - The count is the total of all workspaces where the user is logged in. One
     search covers only the workspace of its conversation, and the item says so.
+  - The count leaves out the conversations that the user keeps out.
   - The count is read when the item shows. A conversation that starts while
     Settings is open changes it the next time that the Agent tab opens.
   - Undo goes away when the user leaves the Agent tab.

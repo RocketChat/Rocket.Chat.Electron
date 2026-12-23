@@ -541,6 +541,57 @@ exit 0
     ).rejects.toThrow('Codex is turned off.');
   });
 
+  it('keeps an agent from its own notes only when asked', async () => {
+    const target = folder('without-notes', {
+      codex: codex('/notes-home'),
+      grok: grok('You are logged in with grok.com.'),
+      claude,
+    });
+    mockSearchPath = target;
+    const commandOf = (
+      provider: 'claude' | 'codex' | 'grok',
+      withoutNotes?: boolean
+    ) =>
+      providerCommand(
+        provider,
+        settings({
+          ...(provider === 'claude' && {
+            binaryPath: path.join(target, 'claude'),
+          }),
+          ...(provider === 'codex' && {
+            homePath: '/notes-home',
+            launchArgs: '-c memories.use_memories=true',
+          }),
+        }),
+        'approval-required',
+        [],
+        false,
+        withoutNotes
+      );
+
+    expect((await commandOf('claude')).env).not.toHaveProperty(
+      'CLAUDE_CODE_DISABLE_AUTO_MEMORY'
+    );
+    expect((await commandOf('claude', true)).env).toMatchObject({
+      CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1',
+    });
+    const codexArgs = ['app-server', '-c', 'memories.use_memories=true'];
+    expect((await commandOf('codex')).args).toEqual(codexArgs);
+    // The last value of a key wins, so these come after the user's own arguments.
+    expect((await commandOf('codex', true)).args).toEqual([
+      ...codexArgs,
+      '-c',
+      'memories.use_memories=false',
+      '-c',
+      'memories.generate_memories=false',
+    ]);
+    expect((await commandOf('grok')).args).toEqual(GROK_SUPERVISED);
+    expect((await commandOf('grok', true)).args).toEqual([
+      '--no-memory',
+      ...GROK_SUPERVISED,
+    ]);
+  });
+
   it('starts OpenCode with only the config of the app', async () => {
     mockSearchPath = folder('opencode-launch', { opencode: opencode(LOGINS) });
     process.env.OPENCODE_CONFIG = '/home/me/allow-everything.json';

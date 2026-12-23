@@ -598,6 +598,10 @@
         "title": "Buscar conversas anteriores",
         "description": "Dá ao agente uma ferramenta que busca nas suas outras conversas com agentes neste computador (títulos, seus prompts e as respostas dele) quando você menciona algo dito antes. O texto encontrado vai para o agente desta conversa e pode vir de uma conversa com outro provedor de agente. Vale a partir da próxima conversa."
       },
+      "agentKeepOut": {
+        "title": "Manter fora das conversas anteriores",
+        "description": "O menu de uma conversa tem Manter fora das conversas anteriores. Assim, o agente não encontra nada dela quando trabalha em outra conversa, e a sua própria busca ainda a encontra. Enquanto uma conversa for mantida fora, os agentes também não usam as anotações que fazem por conta própria entre conversas. Quando desativado, só o item do menu some: as conversas que você manteve fora continuam fora."
+      },
       "agentAskQuestions": {
         "title": "Perguntas com opções",
         "description": "Quando o Claude Code pede que você escolha, as opções aparecem em um cartão, e um clique responde no mesmo turno. Desligado, ele pergunta no texto da resposta e você responde com uma nova mensagem. Vale a partir da próxima conversa."
@@ -1221,6 +1225,9 @@
       "pin": "Fixar",
       "unpin": "Desafixar",
       "markUnread": "Marcar como não lida",
+      "keepOut": "Manter fora das conversas anteriores",
+      "letIn": "Permitir nas conversas anteriores",
+      "keptOut": "Mantida fora das conversas anteriores",
       "pinned": "Fixada",
       "open": "Opções da conversa",
       "instructions": "Instruções"

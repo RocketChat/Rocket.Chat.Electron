@@ -36,6 +36,8 @@ export type Conversation = {
   preview: string | null;
   /** The scheduled task that started the conversation; absent for one that the user started. */
   scheduledTaskId?: string;
+  /** The user keeps the conversation out of what the agent finds in past conversations; absent otherwise. */
+  keptOut?: true;
   createdAt: number;
   updatedAt: number;
 };
@@ -132,6 +134,7 @@ type ConversationRow = {
   archived_at: number | null;
   instructions: string | null;
   scheduled_task_id: string | null;
+  kept_out: number;
   place: string | null;
   preview: string | null;
   created_at: number;
@@ -181,6 +184,7 @@ const toConversation = (row: ConversationRow): Conversation => ({
   place: row.place === null ? null : JSON.parse(row.place),
   preview: row.preview === null ? null : previewOf(row.preview),
   ...(row.scheduled_task_id && { scheduledTaskId: row.scheduled_task_id }),
+  ...(row.kept_out === 1 && { keptOut: true as const }),
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
@@ -256,6 +260,10 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
   if (!columns.some(({ name }) => name === 'action_tools'))
     db.exec(
       "ALTER TABLE conversations ADD COLUMN action_tools TEXT NOT NULL DEFAULT ''"
+    );
+  if (!columns.some(({ name }) => name === 'kept_out'))
+    db.exec(
+      'ALTER TABLE conversations ADD COLUMN kept_out INTEGER NOT NULL DEFAULT 0'
     );
   // No agent runs before the store opens, so a question still waiting lost its turn.
   db.exec(
@@ -460,6 +468,19 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
       id
     );
   };
+
+  const setKeptOut = (id: string, keptOut: boolean) => {
+    db.prepare('UPDATE conversations SET kept_out = ? WHERE id = ?').run(
+      Number(keptOut),
+      id
+    );
+  };
+
+  /** Whether the user keeps any conversation, of any workspace, out of the past conversations. */
+  const hasKeptOut = () =>
+    db
+      .prepare('SELECT 1 FROM conversations WHERE kept_out = 1 LIMIT 1')
+      .get() !== undefined;
 
   /** Empty text removes the instructions. */
   const setInstructions = (id: string, text: string) => {
@@ -669,6 +690,8 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     takeAwaitsTitle,
     setPinned,
     setArchived,
+    setKeptOut,
+    hasKeptOut,
     setInstructions,
     lastScheduledRuns,
     listTimedProposals,

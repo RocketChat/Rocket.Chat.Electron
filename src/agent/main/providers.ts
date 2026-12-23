@@ -228,6 +228,13 @@ export const grokLaunch = (requested: AgentRuntimeMode) => {
   return { mode, args: GROK_ARGS[mode] };
 };
 
+const CODEX_WITHOUT_NOTES = [
+  '-c',
+  'memories.use_memories=false',
+  '-c',
+  'memories.generate_memories=false',
+];
+
 const loginCommand = (provider: AgentProvider) =>
   provider === 'opencode' ? 'opencode auth login' : `${provider} login`;
 
@@ -265,12 +272,14 @@ type Probe = {
   status: AgentProviderStatus;
   /**
    * Present only when the agent can start; `readFolders` are folders that the agent can read without asking,
-   * and `planTools` gives the agent its task list tools, whose plan the panel shows.
+   * `planTools` gives the agent its task list tools, whose plan the panel shows, and `withoutNotes`
+   * keeps it from the notes that it takes by itself in one session and reads in the next ones.
    */
   command?: (
     mode: AgentRuntimeMode,
     readFolders?: string[],
-    planTools?: boolean
+    planTools?: boolean,
+    withoutNotes?: boolean
   ) => AgentCommand;
   /** The agent's own program and the environment it runs in, when it can start. */
   tool?: { executable: string; env: NodeJS.ProcessEnv };
@@ -334,7 +343,12 @@ const probe = async (
         executable: tools.claude,
         env: { ...process.env, ...env, PATH: tools.PATH },
       },
-      command: (_mode, readFolders = [], planTools = false) => {
+      command: (
+        _mode,
+        readFolders = [],
+        planTools = false,
+        withoutNotes = false
+      ) => {
         const options = {
           ...(Object.keys(extraArgs).length > 0 && { extraArgs }),
           // The user's setup can allow any command or MCP tool, which skips the questions of the
@@ -356,10 +370,11 @@ const probe = async (
         };
         return {
           // Claude Code turns its task list off for newer models unless this asks for it.
-          ...adapterCommand(
-            tools,
-            planTools ? { ...env, CLAUDE_CODE_ENABLE_TODO_TOOLS: '1' } : env
-          ),
+          ...adapterCommand(tools, {
+            ...env,
+            ...(planTools && { CLAUDE_CODE_ENABLE_TODO_TOOLS: '1' }),
+            ...(withoutNotes && { CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' }),
+          }),
           sessionMeta: { claudeCode: { options } },
           textOnlyMeta: {
             claudeCode: {
@@ -479,11 +494,20 @@ const probe = async (
   return {
     ...result('ready', null, version, authLabel),
     tool: { executable, env },
-    command: (requested, readFolders = []) => {
+    command: (
+      requested,
+      readFolders = [],
+      _planTools = false,
+      withoutNotes = false
+    ) => {
       if (provider === 'codex') {
         return {
           command,
-          args: ['app-server', ...launchArgs],
+          args: [
+            'app-server',
+            ...launchArgs,
+            ...(withoutNotes ? CODEX_WITHOUT_NOTES : []),
+          ],
           env,
           connect: (child, handlers) =>
             connectCodex(child, handlers, { initialMode: requested }),
@@ -519,7 +543,7 @@ const probe = async (
       const { mode, args } = grokLaunch(requested);
       return {
         command,
-        args,
+        args: withoutNotes ? ['--no-memory', ...args] : args,
         env,
         connect: (child, handlers) =>
           connectAcp(child, handlers, { kind: 'launch', mode }, GROK_META),
@@ -576,11 +600,12 @@ export const providerCommand = async (
   settings: AgentProviderSettings,
   runtimeMode: AgentRuntimeMode,
   readFolders: string[] = [],
-  planTools = false
+  planTools = false,
+  withoutNotes = false
 ): Promise<AgentCommand> => {
   const { status, command } = await cachedProbe(provider, settings, true);
   if (!command) throw new Error(status.message ?? 'The agent cannot start.');
-  return command(runtimeMode, readFolders, planTools);
+  return command(runtimeMode, readFolders, planTools, withoutNotes);
 };
 
 type DetailsStore = Pick<AgentStore, 'getSetting' | 'setSetting'>;

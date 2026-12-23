@@ -319,6 +319,8 @@ export type AgentSettings = {
   retryFailedAnswers?: boolean;
   /** Experiment: the conversation menu offers Mark as unread; on when absent. */
   markUnread?: boolean;
+  /** Experiment: the conversation menu offers Keep out of past conversations; on when absent. Off hides only the menu item: the marks still count. */
+  keepOut?: boolean;
 };
 
 /**
@@ -456,6 +458,8 @@ export type AgentConversation = {
   preview: string | null;
   /** The scheduled task that started the conversation; absent for one that the user started. */
   scheduledTaskId?: string;
+  /** The user keeps the conversation out of what the agent finds in past conversations; absent otherwise. */
+  keptOut?: true;
   createdAt: number;
   updatedAt: number;
 };

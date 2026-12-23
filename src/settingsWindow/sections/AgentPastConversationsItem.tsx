@@ -23,7 +23,9 @@ const useSearchableConversations = () => {
         .filter(Boolean)
         .map((url) => invoke('agent/list-conversations', url))
     ).then(
-      (lists) => current && setCount(lists.flat().length),
+      (lists) =>
+        current &&
+        setCount(lists.flat().filter(({ keptOut }) => !keptOut).length),
       () => current && setCount(null)
     );
     return () => {

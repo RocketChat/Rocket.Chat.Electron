@@ -80,7 +80,8 @@ Notes:
 
 ## Logs
 
-Each ignored handler writes one line to the main log:
+An ignored handler writes this line to the main log. The app writes the same
+line only once when it repeats with no other line between:
 
 ```text
 Ignored a beforeunload handler { type: 'webview', origin: 'https://workspace.example' }

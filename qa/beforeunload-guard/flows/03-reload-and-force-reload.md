@@ -44,7 +44,8 @@ expected_result: With a cancelling Custom Script, View > Reload and both Force r
 ## Evidence
 
 - Screenshot after steps 2, 4 and 5.
-- The `Ignored a beforeunload handler` lines in `main.log`, one per reload.
+- At least one `Ignored a beforeunload handler` line in `main.log`. The app
+  does not repeat the same line when no other line is between.
 
 ## Failure Signals
 

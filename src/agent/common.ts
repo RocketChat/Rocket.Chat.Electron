@@ -305,6 +305,8 @@ export type AgentSettings = {
   autoTitles?: boolean;
   /** Experiment: Ctrl+Tab in the agent opens the conversation used before; on when absent. */
   recentConversationKeys?: boolean;
+  /** Experiment: the conversation menu offers Mark as unread; on when absent. */
+  markUnread?: boolean;
 };
 
 /**
@@ -395,7 +397,7 @@ export type AgentProviderStatus = {
  * The conversations that need a mark in the UI, by id: a turn still running, a turn
  * that waits for the user's permission, or an answer that ended while no open view
  * showed its conversation, or an answer that the app closed during and that the user did
- * not continue or dismiss yet.
+ * not continue or dismiss yet. The user can also mark a conversation unread.
  */
 export type AgentActivity = Record<
   string,

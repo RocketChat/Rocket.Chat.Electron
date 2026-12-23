@@ -1036,6 +1036,36 @@ commit, the checks that prove it, and the known limits.
   - There is no list of the conversations while Ctrl is held.
   - Each agent view (the panel and the agent window) has its own order.
 
+## Mark as unread
+
+- **Switch**: "Mark as unread" (`markUnread` in `AgentSettings`). It is on by
+  default.
+- **What the user sees**: the menu of a conversation has Mark as unread. It
+  brings back the dot that a new answer has, in the list and on the agent
+  button. The dot stays after a restart. It goes away when the user opens the
+  conversation again.
+- **The open conversation**: it can be marked too. Its dot stays while it is
+  open and after the user leaves it. A click on its row counts as opening it
+  again.
+- **What has no such item**: a conversation that works or waits for the user,
+  an archived one, one that has the dot already, and one whose answer was cut
+  off, because the unread mark would replace its "cut off" mark.
+- **With the switch off**: the menu has no Mark as unread. A dot that is there
+  stays until the user opens the conversation.
+- **How to try it**: open the menu of a conversation in the list and choose
+  Mark as unread. Open another conversation, then open the first one again.
+- **Commits**: `feat(agent): mark a conversation as unread`.
+- **Checks**: `src/agent/main/index.main.spec.ts` (the menu item, the saved
+  mark, the open conversation, a turn that starts while the menu is open, both
+  switch states, and an unread answer that a view shows),
+  `src/ui/components/AgentView/index.spec.tsx` (the open conversation opened
+  again from the list) and `src/settingsWindow/sections/AgentSection.spec.tsx`
+  (the switch).
+- **Known limits**:
+  - A screen reader reads the dot as "New answer", also for a conversation that
+    the user marked.
+  - There is no "Mark as read". The user opens the conversation instead.
+
 ## Changes with no switch
 
 These commits repair or test the panel as it was before the features, so they

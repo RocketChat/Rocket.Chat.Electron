@@ -27,6 +27,7 @@ import { todoToolsFor } from '../../todos/main/agentTools';
 import type {
   AgentAboutUserRooms,
   AgentActivity,
+  AgentConversation,
   AgentCredentials,
   AgentMessageTools,
   AgentProvider,
@@ -1306,6 +1307,24 @@ export const setupAgent = () => {
     sendToViews('agent/event', { type: 'updated', conversationId });
   };
 
+  // Another mark says more than the unread one, and an archived conversation shows none.
+  const canMarkUnread = ({ id, archivedAt }: AgentConversation) =>
+    agentSettings().markUnread !== false &&
+    archivedAt === null &&
+    !activity[id] &&
+    !getManager().isAnswering(id);
+
+  const markUnread = async (conversationId: string) => {
+    const conversation = await requireOwnConversation(conversationId);
+    // A turn can start while the menu is open.
+    if (!canMarkUnread(conversation)) return;
+    const { workspaceUrl } = conversation;
+    publishActivity({
+      ...activity,
+      [conversationId]: { workspaceUrl, state: 'unread' },
+    });
+  };
+
   handle('agent/conversation-menu', async (webContents, conversationId) => {
     requireEnabled();
     const conversation = await requireOwnConversation(conversationId);
@@ -1351,6 +1370,21 @@ export const setupAgent = () => {
           );
         },
       },
+      ...(canMarkUnread(conversation)
+        ? [
+            {
+              label: t('agent.conversationMenu.markUnread'),
+              click: () => {
+                markUnread(conversationId).catch((error) =>
+                  loggers.ui.warn(
+                    'The agent conversation could not be marked as unread',
+                    error
+                  )
+                );
+              },
+            },
+          ]
+        : []),
       ...(agentSettings().conversationInstructions === false
         ? []
         : [

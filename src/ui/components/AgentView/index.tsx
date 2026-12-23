@@ -761,6 +761,10 @@ export const AgentView = ({
   };
 
   const openConversation = (id: string, term?: string) => {
+    // The view effect does not see the open conversation opened again, such as from the list over it.
+    if (id === selectedId) {
+      invoke('agent/view-conversation', id).catch(() => undefined);
+    }
     setSelectedId(id);
     setFindRequest(term ? { conversationId: id, term } : null);
     setError(null);

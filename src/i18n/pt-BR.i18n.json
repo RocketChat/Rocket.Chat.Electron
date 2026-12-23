@@ -729,6 +729,10 @@
         "title": "Trocar de conversa com Ctrl+Tab",
         "description": "No agente, Ctrl+Tab abre a conversa que você usou antes. Segure Ctrl e pressione Tab de novo para voltar mais, ou pressione Ctrl+Shift+Tab para ir na outra direção. As conversas arquivadas são puladas. Com esta opção desligada, ou fora do agente, Ctrl+Tab funciona como no resto do app: no Windows e no Linux, vai para o próximo workspace."
       },
+      "agentMarkUnread": {
+        "title": "Marcar como não lida",
+        "description": "O menu de uma conversa tem Marcar como não lida, que traz de volta o ponto da conversa até você abri-la de novo. Uma conversa que está trabalhando ou esperando por você, ou que está arquivada, não tem essa opção. Quando desativado, só uma nova resposta traz o ponto."
+      },
       "agentConversationInstructions": {
         "title": "Instruções por conversa",
         "description": "O menu de cada conversa tem Instruções: um texto que o agente segue em cada resposta somente daquela conversa. Desligado, o agente não recebe o texto salvo, e o item do menu e sua marca não aparecem."
@@ -1176,6 +1180,7 @@
       "regenerateTitle": "Gerar novo título",
       "pin": "Fixar",
       "unpin": "Desafixar",
+      "markUnread": "Marcar como não lida",
       "pinned": "Fixada",
       "open": "Opções da conversa",
       "instructions": "Instruções"

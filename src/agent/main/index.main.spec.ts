@@ -1359,6 +1359,153 @@ describe('agent credentials', () => {
     });
   });
 
+  describe('mark as unread in the conversation menu', () => {
+    const view = { isDestroyed: () => false };
+    // Only the mark of c1, as other conversations of this file keep theirs.
+    let shownMark: unknown;
+    const openMenu = async ({
+      markUnread,
+      archivedAt = null,
+    }: { markUnread?: boolean; archivedAt?: number | null } = {}) => {
+      jest.mocked(select).mockImplementation((selector) =>
+        selector({
+          servers: [{ url: WORKSPACE_URL, webContentsId: 1, agentCredentials }],
+          agentSettings: { ...DEFAULT_AGENT_SETTINGS, markUnread },
+        } as never)
+      );
+      mockStore.getConversation.mockImplementation(
+        (id) =>
+          ({
+            id,
+            workspaceUrl: WORKSPACE_URL,
+            userId: 'U',
+            agent: 'claude',
+            archivedAt,
+          }) as never
+      );
+      jest
+        .mocked(Menu.buildFromTemplate)
+        .mockReturnValue({ popup: jest.fn() } as never);
+      await handlerOf<(...args: unknown[]) => Promise<void>>(
+        'agent/conversation-menu'
+      )(null, 'c1');
+      return jest
+        .mocked(Menu.buildFromTemplate)
+        .mock.lastCall?.[0].find(
+          ({ label }) => label === 'agent.conversationMenu.markUnread'
+        );
+    };
+    const click = async (item: Awaited<ReturnType<typeof openMenu>>) => {
+      item?.click?.(...([] as unknown as [never, never, never]));
+      await new Promise(setImmediate);
+    };
+    const show = (conversationId: string | null) =>
+      handlerOf<(...args: unknown[]) => Promise<void>>(
+        'agent/view-conversation'
+      )(view, conversationId);
+    const status = (value: string) =>
+      mockEmit({ type: 'status', conversationId: 'c1', status: value });
+    const unread = { workspaceUrl: WORKSPACE_URL, state: 'unread' };
+    const lastSaved = () => {
+      const [key, marks] = mockStore.setSetting.mock.lastCall as unknown as [
+        string,
+        Record<string, unknown>,
+      ];
+      return [key, marks.c1];
+    };
+    let translate: jest.SpyInstance;
+    let getConversation: ReturnType<
+      typeof mockStore.getConversation.getMockImplementation
+    >;
+
+    beforeEach(async () => {
+      getConversation = mockStore.getConversation.getMockImplementation();
+      translate = jest
+        .spyOn(i18next, 't')
+        .mockImplementation(((key: string) => key) as never);
+      jest.mocked(dispatch).mockImplementation(((action: {
+        type: string;
+        payload: Record<string, unknown>;
+      }) => {
+        if (action.type === AGENT_ACTIVITY_CHANGED) {
+          shownMark = action.payload.c1;
+        }
+      }) as never);
+      await show('c1');
+      await show(null);
+      mockStore.setSetting.mockClear();
+      shownMark = undefined;
+    });
+    afterEach(async () => {
+      await show('c1');
+      await show(null);
+      jest.mocked(dispatch).mockReset();
+      mockManager.isAnswering.mockReturnValue(false);
+      mockStore.getConversation.mockImplementation(getConversation);
+      translate.mockRestore();
+    });
+
+    it('brings the mark back, saves it for the next start, and drops it when the conversation is opened', async () => {
+      await click(await openMenu());
+      expect(shownMark).toEqual(unread);
+      expect(lastSaved()).toEqual(['unreadConversations', unread]);
+      // It has the mark already.
+      expect(await openMenu()).toBeUndefined();
+
+      await show('c1');
+      expect(shownMark).toBeUndefined();
+      expect(lastSaved()).toEqual(['unreadConversations', undefined]);
+    });
+
+    it('marks the open conversation until the user leaves it and opens it again', async () => {
+      await show('c1');
+      await click(await openMenu());
+      expect(shownMark).toEqual(unread);
+
+      await show('c2');
+      expect(shownMark).toEqual(unread);
+      await show('c1');
+      expect(shownMark).toBeUndefined();
+    });
+
+    it('is not there for a conversation that works or waits, or an archived one', async () => {
+      expect(await openMenu({ archivedAt: 5 })).toBeUndefined();
+
+      const idle = await openMenu();
+      expect(idle).toBeDefined();
+      mockManager.isAnswering.mockReturnValue(true);
+      expect(await openMenu()).toBeUndefined();
+      // The turn started while the menu was open.
+      await click(idle);
+      expect(shownMark).toBeUndefined();
+
+      mockManager.isAnswering.mockReturnValue(false);
+      status('working');
+      status('waiting');
+      expect(await openMenu()).toBeUndefined();
+      await show('c1');
+      status('ready');
+      expect(shownMark).toBeUndefined();
+    });
+
+    it.each([undefined, false])(
+      'an unread answer loses its mark when a view shows it, with the switch at %s',
+      async (markUnread) => {
+        const item = await openMenu({ markUnread });
+        expect(!!item).toBe(markUnread !== false);
+
+        status('working');
+        status('ready');
+        expect(shownMark).toEqual(unread);
+        await show('c2');
+        expect(shownMark).toEqual(unread);
+        await show('c1');
+        expect(shownMark).toBeUndefined();
+        expect(lastSaved()).toEqual(['unreadConversations', undefined]);
+      }
+    );
+  });
+
   describe('messages sent later', () => {
     const withSwitch = (sendLater?: boolean) =>
       jest.mocked(select).mockImplementation((selector) =>

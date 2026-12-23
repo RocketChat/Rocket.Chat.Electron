@@ -136,6 +136,7 @@ export const AgentSection = () => {
   const groupTaskRunsId = useId();
   const autoTitlesId = useId();
   const recentConversationKeysId = useId();
+  const markUnreadId = useId();
   const notifyOnlyWhenNeededId = useId();
   const draftToolId = useId();
   const sendToolId = useId();
@@ -636,6 +637,15 @@ export const AgentSection = () => {
             checked={settings.recentConversationKeys ?? true}
             onChange={(event) =>
               change({ recentConversationKeys: event.currentTarget.checked })
+            }
+          />
+          <ToggleField
+            id={markUnreadId}
+            label={t('settings.options.agentMarkUnread.title')}
+            description={t('settings.options.agentMarkUnread.description')}
+            checked={settings.markUnread ?? true}
+            onChange={(event) =>
+              change({ markUnread: event.currentTarget.checked })
             }
           />
         </SettingSubsection>

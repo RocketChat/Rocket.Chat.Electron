@@ -12,7 +12,6 @@ import type { RootState } from '../store/rootReducer';
 import { getRootWindow } from '../ui/main/rootWindow';
 import { watchWindowControls } from '../ui/main/secondaryWindowControls';
 import { focusSecondaryWindow } from '../ui/main/secondaryWindowFocus';
-import { lockWindowNavigation } from '../ui/main/secondaryWindowNavigation';
 import {
   getSavedWindowBounds,
   onWindowBoundsReset,
@@ -25,7 +24,6 @@ import {
   getTitleBarOptions,
 } from '../ui/windowChrome/appearance';
 import {
-  DOCUMENT_CHANNEL,
   WINDOW_MIN_HEIGHT,
   WINDOW_MIN_WIDTH,
   WINDOW_SIZE_MULTIPLIER,
@@ -39,7 +37,6 @@ const LINK_PROTOCOLS = ['http:', 'https:', 'mailto:'];
 let documentViewerWindow: BrowserWindow | null = null;
 /** The document that the window's page was loaded with. */
 let loadedRequest: DocumentRequest | null = null;
-let canPageEmbed = false;
 let isAppQuitting = false;
 let currentDocumentRequest: DocumentRequest | null = null;
 
@@ -88,36 +85,6 @@ const needsEmbeddedView = ({ documentFormat }: DocumentRequest): boolean =>
 /** Set while a page is loading; see `openDocumentViewerWindow`. */
 let pendingCreation: Promise<void> | null = null;
 
-/**
- * The document most recently queued for the reused window while its page is
- * still loading. Only the latest one is sent once loading finishes, so rapid
- * successive opens end up showing the last requested document rather than a
- * stale intermediate one.
- */
-let latestPendingRequest: DocumentRequest | null = null;
-
-/**
- * Sends the next document once the window's page has finished loading.
- * Sending while the page is still loading would race the renderer's
- * `DOCUMENT_CHANNEL` listener registration and drop the message silently.
- */
-const sendWhenReady = (
-  window: BrowserWindow,
-  request: DocumentRequest
-): void => {
-  if (!window.webContents.isLoading()) {
-    window.webContents.send(DOCUMENT_CHANNEL, toQuery(request));
-    return;
-  }
-
-  latestPendingRequest = request;
-  window.webContents.once('did-finish-load', () => {
-    if (window.isDestroyed() || !latestPendingRequest) return;
-    window.webContents.send(DOCUMENT_CHANNEL, toQuery(latestPendingRequest));
-    latestPendingRequest = null;
-  });
-};
-
 /** Centred on the display nearest the main window. */
 const getDefaultBounds = async (): Promise<{
   width: number;
@@ -150,16 +117,24 @@ const getDefaultBounds = async (): Promise<{
 };
 
 /**
- * Loads a new page for the document. The scripts of the page before it end
- * here, so a markdown page never gets the embedded view of a PDF page.
+ * Loads a new page, in a new process, for each document. A page renders content
+ * from other users, so nothing that runs in it may see the next document.
  */
 const loadPage = async (
   window: BrowserWindow,
   request: DocumentRequest
 ): Promise<void> => {
-  canPageEmbed = false;
+  const { webContents } = window;
+  if (loadedRequest && !webContents.isCrashed()) {
+    await new Promise<void>((resolve) => {
+      webContents.once('render-process-gone', () => resolve());
+      webContents.once('destroyed', () => resolve());
+      webContents.forcefullyCrashRenderer();
+    });
+  }
+  if (window.isDestroyed()) return;
+
   loadedRequest = request;
-  latestPendingRequest = null;
   await window.loadFile(
     path.join(app.getAppPath(), 'app/document-viewer-window.html'),
     {
@@ -171,14 +146,12 @@ const loadPage = async (
   );
 };
 
-/** Whether this is the page that the main process loaded for `loadedRequest`. */
-const isLoadedPage = (pageUrl: string): boolean => {
-  if (!loadedRequest) return false;
-  const { searchParams } = new URL(pageUrl);
-  return Object.entries(toQuery(loadedRequest)).every(
-    ([name, value]) => searchParams.get(name) === value
-  );
-};
+/** Only the page of a PDF gets a view, and only of that PDF. */
+const canEmbed = ({ src, partition }: Record<string, string>): boolean =>
+  !!loadedRequest &&
+  needsEmbeddedView(loadedRequest) &&
+  src === loadedRequest.documentUrl &&
+  partition === toQuery(loadedRequest).partition;
 
 const buildDocumentViewerWindow = async (
   request: DocumentRequest,
@@ -242,23 +215,15 @@ const buildDocumentViewerWindow = async (
     if (documentViewerWindow === openedWindow) documentViewerWindow = null;
   });
 
-  lockWindowNavigation(documentViewerWindow);
-
-  documentViewerWindow.webContents.on('did-navigate', (_event, pageUrl) => {
-    canPageEmbed =
-      !!loadedRequest &&
-      needsEmbeddedView(loadedRequest) &&
-      isLoadedPage(pageUrl);
-  });
-  // A page must not be able to stay when the next one loads.
-  documentViewerWindow.webContents.on('will-prevent-unload', (event) => {
+  // Not even a reload: the page can change its own address to another file.
+  documentViewerWindow.webContents.on('will-navigate', (event) => {
     event.preventDefault();
   });
 
   documentViewerWindow.webContents.on(
     'will-attach-webview',
-    (event, webPreferences) => {
-      if (!canPageEmbed) {
+    (event, webPreferences, params) => {
+      if (!canEmbed(params)) {
         event.preventDefault();
         return;
       }
@@ -297,21 +262,17 @@ export const openDocumentViewerWindow = async (
   // assigned, so two documents opened in quick succession would each build a
   // window and the second would orphan the first — visible, untracked, and
   // impossible to close from its own channel.
-  // A loop, because another waiting request can start a build of its own.
+  // A loop, because another waiting request can start a load of its own.
   // eslint-disable-next-line no-await-in-loop
-  while (pendingCreation) await pendingCreation;
+  while (pendingCreation) await pendingCreation.catch(() => undefined);
+  // A later request took over while this one waited.
+  if (currentDocumentRequest !== request) return;
 
   if (documentViewerWindow && !documentViewerWindow.isDestroyed()) {
     if (focusOnShow) focusSecondaryWindow(documentViewerWindow);
-    if (
-      loadedRequest &&
-      needsEmbeddedView(loadedRequest) === needsEmbeddedView(request)
-    ) {
-      sendWhenReady(documentViewerWindow, request);
-      return;
-    }
     pendingCreation = loadPage(documentViewerWindow, request);
   } else {
+    loadedRequest = null;
     pendingCreation = buildDocumentViewerWindow(request, focusOnShow);
   }
 

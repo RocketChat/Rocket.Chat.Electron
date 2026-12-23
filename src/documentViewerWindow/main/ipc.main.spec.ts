@@ -1,8 +1,6 @@
 /**
- * Regression tests for the fix to `src/documentViewerWindow/ipc.ts`: a reused
- * window used to receive `DOCUMENT_CHANNEL` synchronously, racing the
- * renderer's listener registration whenever the page was still loading and
- * silently dropping the message. This file lives in `main/` (mirroring the
+ * Tests for `src/documentViewerWindow/ipc.ts`: one window, and a new page
+ * process for each document. This file lives in `main/` (mirroring the
  * `videoCallWindow/main/ipc.main.spec.ts` convention) so it is discovered by
  * jest's main-process project — a flat `documentViewerWindow/ipc.main.spec.ts`
  * matches neither jest project and is silently never run.
@@ -72,11 +70,11 @@ jest.mock('../saveDocument', () => ({
 
 // ---------------------------------------------------------------------------
 // electron mock: BrowserWindow records constructions and exposes captured
-// event listeners, plus a controllable `loadFile` and `webContents.isLoading`.
+// event listeners, plus a controllable `loadFile`.
 // ---------------------------------------------------------------------------
 type FakeWC = {
-  isLoading: jest.Mock;
-  send: jest.Mock;
+  isCrashed: jest.Mock;
+  forcefullyCrashRenderer: jest.Mock;
   on: jest.Mock;
   once: jest.Mock;
   setWindowOpenHandler: jest.Mock;
@@ -98,8 +96,10 @@ const makeFakeWebContents = (): FakeWC => {
     (listeners[event] ??= []).push(fn);
   };
   return {
-    isLoading: jest.fn(() => false),
-    send: jest.fn(),
+    isCrashed: jest.fn(() => false),
+    forcefullyCrashRenderer: jest.fn(() =>
+      (listeners['render-process-gone'] ?? []).forEach((fn) => fn())
+    ),
     on: jest.fn((event: string, fn: any) => register(event, fn)),
     once: jest.fn((event: string, fn: any) => register(event, fn)),
     setWindowOpenHandler: jest.fn(),
@@ -198,7 +198,7 @@ const baseRequest = {
   documentFormat: 'pdf',
 };
 
-describe('documentViewerWindow/ipc — reused-window send race', () => {
+describe('documentViewerWindow/ipc — one window for every document', () => {
   beforeEach(() => {
     jest.resetModules();
     jest.clearAllMocks();
@@ -227,70 +227,84 @@ describe('documentViewerWindow/ipc — reused-window send race', () => {
     expect(resolved).toBe(true);
   });
 
-  it('sends immediately to a reused window that has finished loading', async () => {
+  const pdf = (name: string) => ({
+    ...baseRequest,
+    documentUrl: `https://server.example/${name}.pdf`,
+  });
+  const loadedUrls = () =>
+    createdWindows[0].loadFile.mock.calls.map(([, { query }]) => query.url);
+
+  it('ends the page before it loads the next document in the same window', async () => {
     const { openDocumentViewerWindow } = await import('../ipc');
+    await openDocumentViewerWindow(pdf('first'));
+    const { loadFile, webContents } = createdWindows[0];
+    expect(webContents.forcefullyCrashRenderer).not.toHaveBeenCalled();
 
-    await openDocumentViewerWindow(baseRequest);
-    const win = createdWindows[0];
-    win.webContents.isLoading.mockReturnValue(false);
+    await openDocumentViewerWindow(pdf('second'));
 
-    await openDocumentViewerWindow({
-      ...baseRequest,
-      documentUrl: 'https://server.example/second.pdf',
-    });
-
-    expect(win.webContents.send).toHaveBeenCalledWith(
-      'document-viewer-window/document-changed',
-      expect.objectContaining({ url: 'https://server.example/second.pdf' })
-    );
+    expect(createdWindows).toHaveLength(1);
+    expect(loadedUrls()).toEqual([
+      pdf('first').documentUrl,
+      pdf('second').documentUrl,
+    ]);
+    expect(
+      webContents.forcefullyCrashRenderer.mock.invocationCallOrder[0]
+    ).toBeLessThan(loadFile.mock.invocationCallOrder[1]);
   });
 
-  it('defers the send until did-finish-load when the reused window is still loading', async () => {
+  it('opens a document after the page has crashed', async () => {
     const { openDocumentViewerWindow } = await import('../ipc');
+    await openDocumentViewerWindow(pdf('first'));
+    createdWindows[0].webContents.isCrashed.mockReturnValue(true);
 
-    await openDocumentViewerWindow(baseRequest);
-    const win = createdWindows[0];
-    win.webContents.isLoading.mockReturnValue(true);
+    await openDocumentViewerWindow(pdf('second'));
 
-    await openDocumentViewerWindow({
-      ...baseRequest,
-      documentUrl: 'https://server.example/second.pdf',
-    });
-
-    // Not sent yet: the page is still loading.
-    expect(win.webContents.send).not.toHaveBeenCalled();
-
-    fire(win.webContents.listeners, 'did-finish-load');
-
-    expect(win.webContents.send).toHaveBeenCalledWith(
-      'document-viewer-window/document-changed',
-      expect.objectContaining({ url: 'https://server.example/second.pdf' })
-    );
+    expect(loadedUrls()).toHaveLength(2);
   });
 
-  it('rapid successive opens during a load end up showing only the LAST requested document', async () => {
+  it('stops when the window closes while its page ends', async () => {
+    const { openDocumentViewerWindow } = await import('../ipc');
+    await openDocumentViewerWindow(pdf('first'));
+    const win = createdWindows[0];
+    win.webContents.forcefullyCrashRenderer.mockImplementation(() => {
+      win.isDestroyed.mockReturnValue(true);
+      fire(win.webContents.listeners, 'destroyed');
+    });
+
+    await openDocumentViewerWindow(pdf('second'));
+
+    expect(loadedUrls()).toHaveLength(1);
+  });
+
+  it('skips to the last of several documents opened during a load', async () => {
     const { openDocumentViewerWindow } = await import('../ipc');
 
-    await openDocumentViewerWindow(baseRequest);
-    const win = createdWindows[0];
-    win.webContents.isLoading.mockReturnValue(true);
-
-    await openDocumentViewerWindow({
-      ...baseRequest,
-      documentUrl: 'https://server.example/second.pdf',
-    });
-    await openDocumentViewerWindow({
-      ...baseRequest,
-      documentUrl: 'https://server.example/third.pdf',
-    });
-
-    fire(win.webContents.listeners, 'did-finish-load');
-
-    expect(win.webContents.send).toHaveBeenCalledTimes(1);
-    expect(win.webContents.send).toHaveBeenCalledWith(
-      'document-viewer-window/document-changed',
-      expect.objectContaining({ url: 'https://server.example/third.pdf' })
+    await Promise.all(
+      ['first', 'second', 'third'].map((name) =>
+        openDocumentViewerWindow(pdf(name))
+      )
     );
+
+    expect(createdWindows).toHaveLength(1);
+    expect(loadedUrls()).toEqual([
+      pdf('first').documentUrl,
+      pdf('third').documentUrl,
+    ]);
+  });
+
+  it('opens the next document after a load that failed', async () => {
+    const { openDocumentViewerWindow } = await import('../ipc');
+    loadFileDeferred = makeDeferred();
+    const failed = openDocumentViewerWindow(pdf('first'));
+    await flushPromises();
+    const next = openDocumentViewerWindow(pdf('second'));
+
+    loadFileDeferred.reject(new Error('load failed'));
+    loadFileDeferred = null;
+
+    await expect(failed).rejects.toThrow('load failed');
+    await next;
+    expect(loadedUrls()).toHaveLength(2);
   });
 
   it('restores a minimized reused window before focusing it', async () => {
@@ -304,7 +318,6 @@ describe('documentViewerWindow/ipc — reused-window send race', () => {
       show: jest.Mock;
       focus: jest.Mock;
     };
-    win.webContents.isLoading.mockReturnValue(false);
     win.isMinimized.mockReturnValue(true);
 
     await openDocumentViewerWindow({
@@ -315,24 +328,6 @@ describe('documentViewerWindow/ipc — reused-window send race', () => {
     expect(win.restore).toHaveBeenCalled();
     expect(win.show).toHaveBeenCalled();
     expect(win.focus).toHaveBeenCalled();
-  });
-
-  it('does not send once the reused window has been destroyed before did-finish-load fires', async () => {
-    const { openDocumentViewerWindow } = await import('../ipc');
-
-    await openDocumentViewerWindow(baseRequest);
-    const win = createdWindows[0];
-    win.webContents.isLoading.mockReturnValue(true);
-
-    await openDocumentViewerWindow({
-      ...baseRequest,
-      documentUrl: 'https://server.example/second.pdf',
-    });
-
-    win.isDestroyed.mockReturnValue(true);
-    fire(win.webContents.listeners, 'did-finish-load');
-
-    expect(win.webContents.send).not.toHaveBeenCalled();
   });
 
   it('shows the window when ready-to-show fires while loadFile is still pending', async () => {
@@ -409,20 +404,13 @@ describe('documentViewerWindow/ipc — isolation', () => {
     };
     fire(
       createdWindows[0].webContents.listeners,
-      'did-navigate',
-      {},
-      `file:///app/page.html?${new URLSearchParams({
-        url: baseRequest.documentUrl,
-        format: 'pdf',
-        partition: `persist:${baseRequest.server}`,
-        server: baseRequest.server,
-      })}`
-    );
-    fire(
-      createdWindows[0].webContents.listeners,
       'will-attach-webview',
       { preventDefault: jest.fn() },
-      webPreferences
+      webPreferences,
+      {
+        src: baseRequest.documentUrl,
+        partition: `persist:${baseRequest.server}`,
+      }
     );
 
     expect(webPreferences).toEqual({
@@ -435,74 +423,71 @@ describe('documentViewerWindow/ipc — isolation', () => {
   });
 
   describe('embedded views', () => {
-    const markdown = { ...baseRequest, documentFormat: 'markdown' };
-    const pageUrl = (request: typeof baseRequest) =>
-      `file:///app/document-viewer-window.html?${new URLSearchParams({
-        transparent: 'false',
-        url: request.documentUrl,
-        format: request.documentFormat,
-        partition: `persist:${request.server}`,
-        server: request.server,
-      })}`;
-    const navigate = (url: string) =>
-      fire(createdWindows[0].webContents.listeners, 'did-navigate', {}, url);
-    const canEmbed = () => {
+    const view = {
+      src: baseRequest.documentUrl,
+      partition: `persist:${baseRequest.server}`,
+    };
+    const canEmbed = (params: typeof view) => {
       const event = { preventDefault: jest.fn() };
       fire(
         createdWindows[0].webContents.listeners,
         'will-attach-webview',
         event,
-        {}
+        {},
+        params
       );
       return event.preventDefault.mock.calls.length === 0;
     };
 
-    it('allows one only on a page loaded for a PDF, in the same window', async () => {
+    it('allows one only while a PDF is loaded', async () => {
       const { openDocumentViewerWindow } = await import('../ipc');
+      const markdown = { ...baseRequest, documentFormat: 'markdown' };
 
       await openDocumentViewerWindow(markdown);
-      navigate(pageUrl(markdown));
-      expect(canEmbed()).toBe(false);
+      expect(canEmbed(view)).toBe(false);
 
       await openDocumentViewerWindow(baseRequest);
-      expect(canEmbed()).toBe(false);
-      navigate(pageUrl(baseRequest));
-      expect(canEmbed()).toBe(true);
+      expect(canEmbed(view)).toBe(true);
 
       await openDocumentViewerWindow(markdown);
-      expect(canEmbed()).toBe(false);
-      navigate(pageUrl(markdown));
-      expect(canEmbed()).toBe(false);
-
-      expect(createdWindows).toHaveLength(1);
-      expect(createdWindows[0].loadFile).toHaveBeenCalledTimes(3);
+      expect(canEmbed(view)).toBe(false);
     });
 
-    it('refuses a markdown page that reloads under another address', async () => {
+    it('allows only the open PDF, on the session of its workspace', async () => {
       const { openDocumentViewerWindow } = await import('../ipc');
+      await openDocumentViewerWindow(baseRequest);
 
-      await openDocumentViewerWindow(markdown);
-      navigate(pageUrl(baseRequest));
-      expect(canEmbed()).toBe(false);
+      expect(canEmbed({ ...view, src: 'file:///etc/passwd' })).toBe(false);
+      expect(canEmbed({ ...view, partition: 'persist:other' })).toBe(false);
+    });
+
+    it('refuses the views of a page that is about to end', async () => {
+      const { openDocumentViewerWindow } = await import('../ipc');
+      await openDocumentViewerWindow({
+        ...baseRequest,
+        documentFormat: 'markdown',
+      });
+      let allowed = true;
+      const { webContents } = createdWindows[0];
+      webContents.forcefullyCrashRenderer.mockImplementation(() => {
+        allowed = canEmbed(view);
+        fire(webContents.listeners, 'render-process-gone');
+      });
 
       await openDocumentViewerWindow(baseRequest);
-      navigate(pageUrl(markdown));
-      expect(canEmbed()).toBe(false);
+
+      expect(allowed).toBe(false);
     });
+  });
 
-    it('does not let a page stay when the next one loads', async () => {
-      const { openDocumentViewerWindow } = await import('../ipc');
-      await openDocumentViewerWindow(markdown);
-      const event = { preventDefault: jest.fn() };
+  it('refuses every navigation that the page starts, a reload included', async () => {
+    const { openDocumentViewerWindow } = await import('../ipc');
+    await openDocumentViewerWindow(baseRequest);
+    const event = { preventDefault: jest.fn() };
 
-      fire(
-        createdWindows[0].webContents.listeners,
-        'will-prevent-unload',
-        event
-      );
+    fire(createdWindows[0].webContents.listeners, 'will-navigate', event);
 
-      expect(event.preventDefault).toHaveBeenCalled();
-    });
+    expect(event.preventDefault).toHaveBeenCalled();
   });
 
   it('saves only the document that is open', async () => {

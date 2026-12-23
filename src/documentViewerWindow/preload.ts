@@ -4,7 +4,7 @@ import { contextBridge, ipcRenderer } from 'electron';
 import { I18N_LNG_REQUESTED, I18N_LNG_RESPONDED } from '../i18n/actions';
 import { WEBVIEW_PDF_VIEWER_ATTACHED } from '../ui/actions';
 import { WINDOW_MAXIMIZED_CHANNEL } from '../ui/windowChrome/channels';
-import { DOCUMENT_CHANNEL, TRANSPARENCY_CHANNEL } from './constants';
+import { TRANSPARENCY_CHANNEL } from './constants';
 
 const INITIAL_STATE_CHANNEL = 'redux/get-initial-state';
 const ACTION_CHANNEL = 'redux/action-dispatched';
@@ -23,7 +23,6 @@ const INVOKE_CHANNELS = new Set([
 
 const EVENT_CHANNELS = new Set([
   ACTION_CHANNEL,
-  DOCUMENT_CHANNEL,
   TRANSPARENCY_CHANNEL,
   WINDOW_MAXIMIZED_CHANNEL,
 ]);

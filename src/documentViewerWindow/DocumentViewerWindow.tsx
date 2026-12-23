@@ -1,6 +1,5 @@
 import { Box, Callout, Icon, IconButton } from '@rocket.chat/fuselage';
-import { ipcRenderer } from 'electron';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { invoke } from '../ipc/renderer';
@@ -13,8 +12,7 @@ import type { PaletteTheme } from '../ui/windowChrome/appearance';
 import { getCardStyle, resolveSurfaces } from '../ui/windowChrome/appearance';
 import { WindowChromeGlobalStyles } from '../ui/windowChrome/styles';
 import { useTransparency } from '../ui/windowChrome/useTransparency';
-import { DOCUMENT_CHANNEL, TRANSPARENCY_CHANNEL } from './constants';
-import type { DocumentDescriptor } from './document';
+import { TRANSPARENCY_CHANNEL } from './constants';
 import { readInitialDocument } from './document';
 
 type DocumentViewerWindowProps = {
@@ -35,29 +33,9 @@ export const DocumentViewerWindow = ({
     [paletteTheme, surfaces]
   );
 
-  const [document, setDocument] =
-    useState<DocumentDescriptor>(readInitialDocument);
+  const [document] = useState(readInitialDocument);
   const [isRaw, setIsRaw] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-
-  // The window is reused for the next document rather than reopened, so the
-  // main process hands it over here.
-  useEffect(() => {
-    const handleDocument = (
-      _event: unknown,
-      next: DocumentDescriptor
-    ): void => {
-      setDocument(next);
-      // A new document is rendered, whatever the previous one was showing.
-      setIsRaw(false);
-      setSaveError(null);
-    };
-
-    ipcRenderer.on(DOCUMENT_CHANNEL, handleDocument);
-    return () => {
-      ipcRenderer.off(DOCUMENT_CHANNEL, handleDocument);
-    };
-  }, []);
 
   const handleDownload = useCallback(async () => {
     try {

@@ -179,6 +179,7 @@ const TranscriptLogBody = ({
       <Fragment key={keyOf(item, index)}>
         <TranscriptRow
           entry={item.entry}
+          agent={agent}
           conversationId={conversationId}
           respondingRequests={respondingRequests}
           onRespondToPermission={onRespondToPermission}

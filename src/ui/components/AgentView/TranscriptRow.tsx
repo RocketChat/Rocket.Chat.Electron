@@ -1,6 +1,6 @@
 import { memo } from 'react';
 
-import type { AgentEntry } from '../../../agent/common';
+import type { AgentEntry, AgentProvider } from '../../../agent/common';
 import { AboutUserRoomsRow } from './AboutUserRoomsRow';
 import { AboutUserRow } from './AboutUserRow';
 import { ActionRow } from './ActionRow';
@@ -16,6 +16,7 @@ import { permissionRequestId } from './transcript';
 
 type TranscriptRowProps = {
   entry: AgentEntry;
+  agent: AgentProvider;
   conversationId: string | null;
   respondingRequests: ReadonlySet<string>;
   onRespondToPermission: (requestId: string, optionId: string | null) => void;
@@ -25,6 +26,7 @@ type TranscriptRowProps = {
 
 const TranscriptRowBody = ({
   entry,
+  agent,
   conversationId,
   respondingRequests,
   onRespondToPermission,
@@ -44,6 +46,7 @@ const TranscriptRowBody = ({
       return (
         <ErrorRow
           entry={entry}
+          agent={agent}
           onRetry={onRetry}
           onChooseModel={onChooseModel}
         />

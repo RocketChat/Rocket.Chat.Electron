@@ -40,8 +40,9 @@ const roomIdOf = async (
       );
       return typeof room?._id === 'string' ? room._id : undefined;
     } catch (error) {
-      // The answer for a room that does not exist or that the user cannot open.
-      if ((error as { status?: number }).status === 400) return undefined;
+      // A room that does not exist or that the user cannot open; from 9.0 the latter answers 403.
+      const { status } = error as { status?: number };
+      if (status === 400 || status === 403) return undefined;
       throw error;
     }
   };

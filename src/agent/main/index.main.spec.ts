@@ -482,6 +482,26 @@ describe('agent credentials', () => {
       }
     );
 
+    it('wait 5 seconds in all for a workspace that gives no answer', async () => {
+      const limit = new AbortController();
+      const timeout = jest
+        .spyOn(AbortSignal, 'timeout')
+        .mockReturnValue(limit.signal);
+      fetchSpy.mockImplementation(
+        (_url, init: RequestInit) =>
+          new Promise((_resolve, reject) => {
+            init.signal?.addEventListener('abort', () =>
+              reject(new Error('timeout'))
+            );
+            limit.abort();
+          })
+      );
+      await expect(create(LINK)).rejects.toThrow('could not be read');
+      expect(timeout).toHaveBeenCalledWith(5_000);
+      expect(mockStore.createConversation).not.toHaveBeenCalled();
+      timeout.mockRestore();
+    });
+
     it('start no conversation without them when the workspace does not answer', async () => {
       fetchSpy.mockRejectedValue(new Error('offline'));
       await expect(create(LINK)).rejects.toThrow('could not be read');

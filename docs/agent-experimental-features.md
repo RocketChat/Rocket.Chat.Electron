@@ -699,7 +699,10 @@ commit, the checks that prove it, and the known limits.
   "Answer in one word." and click "Save as default". Start a new conversation
   with that room open and ask a question: the answer is one word, and the chip
   shows. Open another room and ask in a new conversation: it answers in full.
-- **Commits**: `feat(agent): save default instructions for a room`.
+- **Commits**: `feat(agent): save default instructions for a room`,
+  `fix(agent): limit the wait for the default of a room`,
+  `fix(agent): name a discussion by its title`,
+  `fix(agent): show errors without the IPC prefix`.
 - **Checks**: `src/agent/main/roomInstructions.main.spec.ts` (one user, one
   workspace, one room, a renamed room, a reused name, remove),
   `src/agent/main/manager.main.spec.ts` (the first prompt, a change for one
@@ -714,8 +717,8 @@ commit, the checks that prove it, and the known limits.
     conversation does not get the default of that room.
   - A user with a default in the workspace starts a conversation in a channel
     or a private group only after the workspace gives the ID of the room. When
-    it does not answer, the panel shows an error, keeps the message in the
-    composer and starts no conversation.
+    it does not answer in 5 seconds, the panel shows an error, keeps the
+    message in the composer and starts no conversation.
   - A watch wakes the saved session of its conversation, so the agent can
     still see the default in the earlier messages of that session.
   - No list shows all defaults. To remove one, open its room and the

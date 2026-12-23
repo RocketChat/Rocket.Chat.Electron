@@ -925,6 +925,9 @@ const aboutUserReadings = new Map<string, AbortController>();
 const fetchInTime: typeof fetch = (url, init) =>
   fetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
 
+/** The longest time that a sent message waits for the default instructions of its room. */
+const ROOM_INSTRUCTIONS_LIMIT_MS = 5_000;
+
 /**
  * Opens a conversation that asks which of the user's messages the agent reads, and then writes
  * "How I work" with them; one that still waits for the answer opens again. When it cannot start
@@ -1252,6 +1255,8 @@ export const setupAgent = () => {
       const { conversationInstructions, roomInstructions } = agentSettings();
       const hasRoomInstructions =
         conversationInstructions !== false && roomInstructions !== false;
+      // One limit for all requests of the lookup.
+      const signal = AbortSignal.timeout(ROOM_INSTRUCTIONS_LIMIT_MS);
       return getStore().createConversation({
         workspaceUrl,
         userId: credentials.userId,
@@ -1267,7 +1272,7 @@ export const setupAgent = () => {
               getStore(),
               credentials,
               roomLink,
-              fetchInTime
+              (url, init) => fetch(url, { ...init, signal })
             ).catch(() => {
               throw new Error(
                 'The default instructions of the open room could not be read. Send again, or remove the room from the message.'

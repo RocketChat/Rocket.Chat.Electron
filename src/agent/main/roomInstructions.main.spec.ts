@@ -87,6 +87,22 @@ describe('default instructions of a room', () => {
     await expect(get('channel/general')).resolves.toBe('Be short.');
   });
 
+  it.each([400, 403])(
+    'are none for a room that the user cannot open, which answers %i',
+    async (status) => {
+      const { get, set, fetchImpl } = setup();
+      await set('channel/general', 'Be short.');
+      fetchImpl.mockImplementation(async () =>
+        Response.json({ error: 'not allowed' }, { status })
+      );
+      await expect(get('group/secret')).resolves.toBeNull();
+      fetchImpl.mockImplementation(async () =>
+        Response.json({ error: 'down' }, { status: 502 })
+      );
+      await expect(get('group/secret')).rejects.toThrow('down');
+    }
+  );
+
   it('go away with an empty text', async () => {
     const { get, set } = setup();
     await set('direct/d1', 'Be short.');

@@ -1867,6 +1867,24 @@ describe('AgentView find in conversation', () => {
   });
 });
 
+describe('AgentView shown conversation', () => {
+  it('tells the app again when the user opens the open conversation from the list over it', async () => {
+    await renderView(true, true);
+    const openList = () =>
+      settle(() =>
+        fireEvent.click(screen.getByLabelText('agent.conversations'))
+      );
+    await openList();
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    await click('row a1');
+    await openList();
+    jest.mocked(invoke).mockClear();
+
+    await click('row a1');
+    expect(invoke).toHaveBeenCalledWith('agent/view-conversation', 'a1');
+  });
+});
+
 describe('AgentView Ctrl+Tab', () => {
   // The menu shortcut of the next workspace gets the key only when the page does not prevent it.
   const pressTab = async (

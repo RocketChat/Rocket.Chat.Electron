@@ -317,6 +317,8 @@ export type AgentSettings = {
   recentConversationKeys?: boolean;
   /** Experiment: the last failed answer has a button that sends its prompt again, or opens the model picker; on when absent. */
   retryFailedAnswers?: boolean;
+  /** Experiment: the conversation menu offers Mark as unread; on when absent. */
+  markUnread?: boolean;
 };
 
 /**
@@ -407,7 +409,7 @@ export type AgentProviderStatus = {
  * The conversations that need a mark in the UI, by id: a turn still running, a turn
  * that waits for the user's permission, or an answer that ended while no open view
  * showed its conversation, or an answer that the app closed during and that the user did
- * not continue or dismiss yet.
+ * not continue or dismiss yet. The user can also mark a conversation unread.
  */
 export type AgentActivity = Record<
   string,

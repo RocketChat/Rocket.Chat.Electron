@@ -927,6 +927,10 @@
         "title": "Switch conversations with Ctrl+Tab",
         "description": "In the agent, Ctrl+Tab opens the conversation that you used before. Hold Ctrl and press Tab again to go further back, or press Ctrl+Shift+Tab to go the other way. Archived conversations are skipped. When this is off, or when you are not in the agent, Ctrl+Tab does what it does in the rest of the app: on Windows and Linux, it goes to the next workspace."
       },
+      "agentMarkUnread": {
+        "title": "Mark as unread",
+        "description": "The menu of a conversation has Mark as unread, which brings back its dot until you open the conversation again. A conversation that works or waits for you, and an archived one, does not have it. When this is off, only a new answer brings the dot."
+      },
       "agentConversationInstructions": {
         "title": "Instructions per conversation",
         "description": "The menu of each conversation has Instructions: text that the agent follows in each answer of that conversation only. When this is off, the agent does not get the saved text, and the menu item and its mark do not show."
@@ -1586,6 +1590,7 @@
       "regenerateTitle": "Regenerate title",
       "pin": "Pin",
       "unpin": "Unpin",
+      "markUnread": "Mark as unread",
       "pinned": "Pinned",
       "open": "Conversation options",
       "instructions": "Instructions"

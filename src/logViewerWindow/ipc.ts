@@ -601,6 +601,7 @@ export const startLogViewerWindowHandler = (): void => {
       type: 'warning',
       buttons: [t('dialog.clearLogs.yes'), t('dialog.clearLogs.cancel')],
       defaultId: 1,
+      cancelId: 1,
       title: t('dialog.clearLogs.title'),
       message: t('dialog.clearLogs.message'),
       detail: t('dialog.clearLogs.detail'),

@@ -1240,19 +1240,30 @@ commit, the checks that prove it, and the known limits.
 
 - **Switch**: "Quote only the selected text" (`quoteSelection` in
   `AgentSettings`). It is on by default.
-- **What the user sees**: the user selects text in an answer and chooses Reply
-  on that answer. The composer quotes only that text. The text that is already
-  in the composer stays.
-- **When it quotes the whole answer**: with no selection, with a selection in
-  another message, and with one that starts or ends outside the answer.
+- **What the user sees**: the user selects text in an answer, and a Quote
+  button shows under the selection, or over it when there is no room under it.
+  The button puts only that text in the composer as a quote and moves the focus
+  there. Reply on that answer does the same. The text that is already in the
+  composer stays.
+- **With the keyboard**: Tab from the selected text goes to the Quote button.
+  Escape closes the button, and a running answer goes on.
+- **When the button goes away**: when the selection is cleared, while it is
+  scrolled out of view, and when the user opens another conversation.
+- **When Reply quotes the whole answer**: with no selection, with a selection in
+  another message, and with one that starts or ends outside the answer. A
+  selection over two answers or in a prompt shows no Quote button.
 - **What the quote has**: the text as Copy gives it. A list item is one line,
   with no bullet or number. Code keeps its lines and its indent, and the
   language label over a code block is left out.
-- **With the switch off**: Reply always quotes the whole answer.
-- **How to try it**: select one sentence of a long answer, point at the answer
-  and choose Reply. Then do it again with Tab and Enter.
-- **Commits**: `feat(agent): quote only the selected text of an answer`.
-- **Checks**: `src/ui/components/AgentView/TranscriptLog.quote.spec.tsx` (one
+- **With the switch off**: there is no Quote button, and Reply always quotes the
+  whole answer.
+- **How to try it**: select one sentence of a long answer and choose Quote. Then
+  do it again with Tab and Enter, and with Reply on the answer.
+- **Commits**: `feat(agent): quote only the selected text of an answer` and
+  `feat(agent): show a Quote button at the selected text of an answer`.
+- **Checks**: `src/ui/components/AgentView/QuoteSelection.spec.tsx` (the button:
+  its place, the keyboard, when it shows and goes away, the switch),
+  `src/ui/components/AgentView/TranscriptLog.quote.spec.tsx` (Reply: one
   line, several lines, a list, a code block, a selection outside the answer, a
   triple click on the last paragraph, both switch states) and
   `src/settingsWindow/sections/AgentSection.spec.tsx` (the switch).
@@ -1260,6 +1271,9 @@ commit, the checks that prove it, and the known limits.
   - A quote of selected text has no Markdown: a link is only its label, and
     bold text is plain. A quote of the whole answer keeps the Markdown.
   - A new quote replaces the one that is in the composer, as before.
+  - A selection that fills the whole visible part of the conversation leaves no
+    room for the Quote button. The button shows when one end of the selection
+    has room next to it. Reply works without that.
 
 ## Changes with no switch
 

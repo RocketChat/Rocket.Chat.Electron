@@ -1,6 +1,7 @@
 import path from 'path';
 
-import { app, BrowserWindow, screen, nativeTheme } from 'electron';
+import type { WebContents } from 'electron';
+import { app, BrowserWindow, screen, nativeTheme, shell } from 'electron';
 import i18next from 'i18next';
 
 import { packageJsonInformation } from '../app/main/app';
@@ -11,7 +12,6 @@ import type { RootState } from '../store/rootReducer';
 import { getRootWindow } from '../ui/main/rootWindow';
 import { watchWindowControls } from '../ui/main/secondaryWindowControls';
 import { focusSecondaryWindow } from '../ui/main/secondaryWindowFocus';
-import { lockWindowNavigation } from '../ui/main/secondaryWindowNavigation';
 import {
   getSavedWindowBounds,
   onWindowBoundsReset,
@@ -24,17 +24,19 @@ import {
   getTitleBarOptions,
 } from '../ui/windowChrome/appearance';
 import {
-  DOCUMENT_CHANNEL,
   WINDOW_MIN_HEIGHT,
   WINDOW_MIN_WIDTH,
   WINDOW_SIZE_MULTIPLIER,
 } from './constants';
-import type { SaveDocumentRequest } from './saveDocument';
 import { saveDocument } from './saveDocument';
 
 const isMac = process.platform === 'darwin';
 
+const LINK_PROTOCOLS = ['http:', 'https:', 'mailto:'];
+
 let documentViewerWindow: BrowserWindow | null = null;
+/** The document that the window's page was loaded with. */
+let loadedRequest: DocumentRequest | null = null;
 let isAppQuitting = false;
 let currentDocumentRequest: DocumentRequest | null = null;
 
@@ -60,38 +62,27 @@ const toQuery = ({ server, documentUrl, documentFormat }: DocumentRequest) => ({
   server,
 });
 
-/** Set while a window is being built; see `openDocumentViewerWindow`. */
+/**
+ * Whether the page may read this document. The page renders content from other
+ * users, so it does not get to choose what the main process fetches for it.
+ */
+export const isOpenDocument = (url: string, server: string): boolean =>
+  loadedRequest?.documentUrl === url && loadedRequest.server === server;
+
+export const isDocumentViewerGuest = (webContents: WebContents): boolean =>
+  !!documentViewerWindow &&
+  !documentViewerWindow.isDestroyed() &&
+  webContents.hostWebContents?.id === documentViewerWindow.webContents.id;
+
+/**
+ * Only PDFs need an embedded view. A markdown page gets none, because a script
+ * in it could use one to read local files or the workspace's session.
+ */
+const needsEmbeddedView = ({ documentFormat }: DocumentRequest): boolean =>
+  documentFormat !== 'markdown';
+
+/** Set while a page is loading; see `openDocumentViewerWindow`. */
 let pendingCreation: Promise<void> | null = null;
-
-/**
- * The document most recently queued for the reused window while its page is
- * still loading. Only the latest one is sent once loading finishes, so rapid
- * successive opens end up showing the last requested document rather than a
- * stale intermediate one.
- */
-let latestPendingRequest: DocumentRequest | null = null;
-
-/**
- * Sends the next document once the window's page has finished loading.
- * Sending while the page is still loading would race the renderer's
- * `DOCUMENT_CHANNEL` listener registration and drop the message silently.
- */
-const sendWhenReady = (
-  window: BrowserWindow,
-  request: DocumentRequest
-): void => {
-  if (!window.webContents.isLoading()) {
-    window.webContents.send(DOCUMENT_CHANNEL, toQuery(request));
-    return;
-  }
-
-  latestPendingRequest = request;
-  window.webContents.once('did-finish-load', () => {
-    if (window.isDestroyed() || !latestPendingRequest) return;
-    window.webContents.send(DOCUMENT_CHANNEL, toQuery(latestPendingRequest));
-    latestPendingRequest = null;
-  });
-};
 
 /** Centred on the display nearest the main window. */
 const getDefaultBounds = async (): Promise<{
@@ -124,6 +115,63 @@ const getDefaultBounds = async (): Promise<{
   return { width, height, x, y };
 };
 
+/** Linux can report a forced crash to the user, but not a kill. */
+const endRenderer = (webContents: WebContents): void => {
+  const pid = webContents.getOSProcessId();
+  if (process.platform === 'linux' && pid > 0) {
+    try {
+      process.kill(pid, 'SIGKILL');
+      return;
+    } catch {
+      // The process is on its way out, or not ours to kill.
+    }
+  }
+  webContents.forcefullyCrashRenderer();
+};
+
+/**
+ * Loads a new page, in a new process, for each document. A page renders content
+ * from other users, so nothing that runs in it may see the next document.
+ */
+const loadPage = async (
+  window: BrowserWindow,
+  request: DocumentRequest
+): Promise<void> => {
+  const { webContents } = window;
+  const hasPage = !!loadedRequest && !webContents.isCrashed();
+  loadedRequest = null;
+  if (hasPage) {
+    await new Promise<void>((resolve) => {
+      const done = (): void => {
+        webContents.removeListener('render-process-gone', done);
+        webContents.removeListener('destroyed', done);
+        resolve();
+      };
+      webContents.on('render-process-gone', done);
+      webContents.on('destroyed', done);
+      endRenderer(webContents);
+    });
+  }
+  if (window.isDestroyed()) return;
+
+  loadedRequest = request;
+  await window.loadFile(
+    path.join(app.getAppPath(), 'app/document-viewer-window.html'),
+    {
+      query: {
+        transparent: String(isMac && select(selectIsTransparencyEnabled)),
+        ...toQuery(request),
+      },
+    }
+  );
+};
+
+/** Only the page of a PDF gets a view, on the session of its workspace. */
+const canEmbed = (partition: string): boolean =>
+  !!loadedRequest &&
+  needsEmbeddedView(loadedRequest) &&
+  partition === toQuery(loadedRequest).partition;
+
 const buildDocumentViewerWindow = async (
   request: DocumentRequest,
   focusOnShow: boolean
@@ -137,7 +185,7 @@ const buildDocumentViewerWindow = async (
   // Native appearance and the renderer must agree on the first paint.
   const isTransparencyEnabled = isMac && select(selectIsTransparencyEnabled);
 
-  documentViewerWindow = new BrowserWindow({
+  const openedWindow = new BrowserWindow({
     ...(savedBounds ?? { width, height, x, y }),
     minWidth: WINDOW_MIN_WIDTH,
     minHeight: WINDOW_MIN_HEIGHT,
@@ -155,13 +203,19 @@ const buildDocumentViewerWindow = async (
         })
       : {}),
     webPreferences: {
-      nodeIntegration: true,
-      contextIsolation: false,
-      // The document itself renders in a <webview> on the server's session.
+      // The page renders content from other users, so it gets only what its
+      // preload exposes.
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: true,
+      preload: path.join(app.getAppPath(), 'app/preload/document-viewer.js'),
+      // A PDF renders in a <webview> on the server's session. Which page gets
+      // one is decided in `will-attach-webview`.
       webviewTag: true,
     },
     show: false,
   });
+  documentViewerWindow = openedWindow;
 
   // Listeners come before the load: ready-to-show can fire while loadFile is
   // still pending, and a listener attached after the await would miss it.
@@ -177,10 +231,33 @@ const buildDocumentViewerWindow = async (
   });
 
   documentViewerWindow.on('closed', () => {
-    documentViewerWindow = null;
+    if (documentViewerWindow === openedWindow) documentViewerWindow = null;
   });
 
-  lockWindowNavigation(documentViewerWindow);
+  // The page must not be able to keep its window open.
+  documentViewerWindow.webContents.on('will-prevent-unload', (event) => {
+    event.preventDefault();
+  });
+  // Not even a reload: the page can change its own address to another file.
+  documentViewerWindow.webContents.on('will-navigate', (event) => {
+    event.preventDefault();
+  });
+
+  documentViewerWindow.webContents.on(
+    'will-attach-webview',
+    (event, webPreferences, params) => {
+      if (!canEmbed(params.partition)) {
+        event.preventDefault();
+        return;
+      }
+      delete webPreferences.preload;
+      webPreferences.nodeIntegration = false;
+      webPreferences.nodeIntegrationInSubFrames = false;
+      webPreferences.contextIsolation = true;
+      webPreferences.sandbox = true;
+      webPreferences.webSecurity = true;
+    }
+  );
 
   watchWindowBounds('documentViewer', documentViewerWindow);
   watchWindowControls(documentViewerWindow);
@@ -189,15 +266,7 @@ const buildDocumentViewerWindow = async (
     action: 'deny',
   }));
 
-  await documentViewerWindow.loadFile(
-    path.join(app.getAppPath(), 'app/document-viewer-window.html'),
-    {
-      query: {
-        transparent: String(isTransparencyEnabled),
-        ...toQuery(request),
-      },
-    }
-  );
+  await loadPage(documentViewerWindow, request);
 };
 
 /**
@@ -216,20 +285,25 @@ export const openDocumentViewerWindow = async (
   // assigned, so two documents opened in quick succession would each build a
   // window and the second would orphan the first — visible, untracked, and
   // impossible to close from its own channel.
-  if (pendingCreation) await pendingCreation;
+  // A loop, because another waiting request can start a load of its own.
+  // eslint-disable-next-line no-await-in-loop
+  while (pendingCreation) await pendingCreation.catch(() => undefined);
+  // A later request took over while this one waited.
+  if (currentDocumentRequest !== request) return;
 
   if (documentViewerWindow && !documentViewerWindow.isDestroyed()) {
-    sendWhenReady(documentViewerWindow, request);
     if (focusOnShow) focusSecondaryWindow(documentViewerWindow);
-    return;
+    pendingCreation = loadPage(documentViewerWindow, request);
+  } else {
+    loadedRequest = null;
+    pendingCreation = buildDocumentViewerWindow(request, focusOnShow);
   }
 
-  pendingCreation = buildDocumentViewerWindow(request, focusOnShow).finally(
-    () => {
-      pendingCreation = null;
-    }
-  );
-  await pendingCreation;
+  try {
+    await pendingCreation;
+  } finally {
+    pendingCreation = null;
+  }
 };
 
 export const startDocumentViewerWindowHandler = (): void => {
@@ -252,14 +326,28 @@ export const startDocumentViewerWindowHandler = (): void => {
     documentViewerWindow?.close();
   });
 
+  handle('document-viewer-window/open-link', async (_webContents, url) => {
+    if (!LINK_PROTOCOLS.includes(new URL(url).protocol)) {
+      throw new Error('Link protocol not allowed');
+    }
+
+    await shell.openExternal(url);
+  });
+
   handle(
     'document-viewer-window/save-document',
-    async (_webContents, request) => {
-      if (!documentViewerWindow || documentViewerWindow.isDestroyed()) {
+    async (_webContents, url, server) => {
+      if (
+        !documentViewerWindow ||
+        documentViewerWindow.isDestroyed() ||
+        !loadedRequest
+      ) {
         return { success: false, error: 'The document viewer is not open' };
       }
 
-      return saveDocument(documentViewerWindow, request as SaveDocumentRequest);
+      if (!isOpenDocument(url, server)) return { success: false };
+
+      return saveDocument(documentViewerWindow, toQuery(loadedRequest));
     }
   );
 

@@ -149,10 +149,6 @@ class FakeBrowserWindow {
 
   isMinimized = jest.fn(() => false);
 
-  isMaximized = jest.fn(() => false);
-
-  maximize = jest.fn();
-
   restore = jest.fn();
 
   isDestroyed = jest.fn(() => false);
@@ -413,8 +409,19 @@ describe('documentViewerWindow/ipc — isolation', () => {
     };
     fire(
       createdWindows[0].webContents.listeners,
-      'will-attach-webview',
+      'did-navigate',
       {},
+      `file:///app/page.html?${new URLSearchParams({
+        url: baseRequest.documentUrl,
+        format: 'pdf',
+        partition: `persist:${baseRequest.server}`,
+        server: baseRequest.server,
+      })}`
+    );
+    fire(
+      createdWindows[0].webContents.listeners,
+      'will-attach-webview',
+      { preventDefault: jest.fn() },
       webPreferences
     );
 
@@ -427,46 +434,75 @@ describe('documentViewerWindow/ipc — isolation', () => {
     });
   });
 
-  it('lets only a PDF window embed a view, and replaces the window when that changes', async () => {
-    const { BrowserWindow } = await import('electron');
-    const { openDocumentViewerWindow } = await import('../ipc');
-    const canEmbed = () =>
-      (BrowserWindow as unknown as jest.Mock).mock.calls.map(
-        ([options]) => options.webPreferences.webviewTag
-      );
+  describe('embedded views', () => {
     const markdown = { ...baseRequest, documentFormat: 'markdown' };
+    const pageUrl = (request: typeof baseRequest) =>
+      `file:///app/document-viewer-window.html?${new URLSearchParams({
+        transparent: 'false',
+        url: request.documentUrl,
+        format: request.documentFormat,
+        partition: `persist:${request.server}`,
+        server: request.server,
+      })}`;
+    const navigate = (url: string) =>
+      fire(createdWindows[0].webContents.listeners, 'did-navigate', {}, url);
+    const canEmbed = () => {
+      const event = { preventDefault: jest.fn() };
+      fire(
+        createdWindows[0].webContents.listeners,
+        'will-attach-webview',
+        event,
+        {}
+      );
+      return event.preventDefault.mock.calls.length === 0;
+    };
 
-    await openDocumentViewerWindow(markdown);
-    await openDocumentViewerWindow(markdown);
-    expect(canEmbed()).toEqual([false]);
+    it('allows one only on a page loaded for a PDF, in the same window', async () => {
+      const { openDocumentViewerWindow } = await import('../ipc');
 
-    await openDocumentViewerWindow(baseRequest);
-    expect(canEmbed()).toEqual([false, true]);
-    expect(createdWindows[0].isDestroyed()).toBe(true);
+      await openDocumentViewerWindow(markdown);
+      navigate(pageUrl(markdown));
+      expect(canEmbed()).toBe(false);
 
-    await openDocumentViewerWindow(markdown);
-    expect(canEmbed()).toEqual([false, true, false]);
-    expect(createdWindows[1].isDestroyed()).toBe(true);
-  });
+      await openDocumentViewerWindow(baseRequest);
+      expect(canEmbed()).toBe(false);
+      navigate(pageUrl(baseRequest));
+      expect(canEmbed()).toBe(true);
 
-  it('keeps a replaced window maximised', async () => {
-    const { openDocumentViewerWindow } = await import('../ipc');
-    type Maximisable = FakeBW &
-      Record<'isMaximized' | 'maximize' | 'show', jest.Mock>;
+      await openDocumentViewerWindow(markdown);
+      expect(canEmbed()).toBe(false);
+      navigate(pageUrl(markdown));
+      expect(canEmbed()).toBe(false);
 
-    await openDocumentViewerWindow(baseRequest);
-    (createdWindows[0] as Maximisable).isMaximized.mockReturnValue(true);
-    await openDocumentViewerWindow({
-      ...baseRequest,
-      documentFormat: 'markdown',
+      expect(createdWindows).toHaveLength(1);
+      expect(createdWindows[0].loadFile).toHaveBeenCalledTimes(3);
     });
-    fire(createdWindows[1].listeners, 'ready-to-show');
 
-    const replacement = createdWindows[1] as Maximisable;
-    expect(replacement.maximize).toHaveBeenCalled();
-    expect(replacement.show.mock.invocationCallOrder[0]).toBeLessThan(
-      replacement.maximize.mock.invocationCallOrder[0]
-    );
+    it('refuses a markdown page that reloads under another address', async () => {
+      const { openDocumentViewerWindow } = await import('../ipc');
+
+      await openDocumentViewerWindow(markdown);
+      navigate(pageUrl(baseRequest));
+      expect(canEmbed()).toBe(false);
+
+      await openDocumentViewerWindow(baseRequest);
+      navigate(pageUrl(markdown));
+      expect(canEmbed()).toBe(false);
+    });
+
+    it('does not let a page stay when the next one loads', async () => {
+      const { openDocumentViewerWindow } = await import('../ipc');
+      await openDocumentViewerWindow(markdown);
+      const event = { preventDefault: jest.fn() };
+
+      fire(
+        createdWindows[0].webContents.listeners,
+        'will-prevent-unload',
+        event
+      );
+
+      expect(event.preventDefault).toHaveBeenCalled();
+    });
   });
 
   it('saves only the document that is open', async () => {

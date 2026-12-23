@@ -1,6 +1,6 @@
 import path from 'path';
 
-import type { Rectangle, WebContents } from 'electron';
+import type { WebContents } from 'electron';
 import { app, BrowserWindow, screen, nativeTheme, shell } from 'electron';
 import i18next from 'i18next';
 
@@ -37,7 +37,9 @@ const isMac = process.platform === 'darwin';
 const LINK_PROTOCOLS = ['http:', 'https:', 'mailto:'];
 
 let documentViewerWindow: BrowserWindow | null = null;
-let canWindowEmbed = false;
+/** The document that the window's page was loaded with. */
+let loadedRequest: DocumentRequest | null = null;
+let canPageEmbed = false;
 let isAppQuitting = false;
 let currentDocumentRequest: DocumentRequest | null = null;
 
@@ -83,7 +85,7 @@ export const isDocumentViewerGuest = (webContents: WebContents): boolean =>
 const needsEmbeddedView = ({ documentFormat }: DocumentRequest): boolean =>
   documentFormat !== 'markdown';
 
-/** Set while a window is being built; see `openDocumentViewerWindow`. */
+/** Set while a page is loading; see `openDocumentViewerWindow`. */
 let pendingCreation: Promise<void> | null = null;
 
 /**
@@ -147,22 +149,50 @@ const getDefaultBounds = async (): Promise<{
   return { width, height, x, y };
 };
 
+/**
+ * Loads a new page for the document. The scripts of the page before it end
+ * here, so a markdown page never gets the embedded view of a PDF page.
+ */
+const loadPage = async (
+  window: BrowserWindow,
+  request: DocumentRequest
+): Promise<void> => {
+  canPageEmbed = false;
+  loadedRequest = request;
+  latestPendingRequest = null;
+  await window.loadFile(
+    path.join(app.getAppPath(), 'app/document-viewer-window.html'),
+    {
+      query: {
+        transparent: String(isMac && select(selectIsTransparencyEnabled)),
+        ...toQuery(request),
+      },
+    }
+  );
+};
+
+/** Whether this is the page that the main process loaded for `loadedRequest`. */
+const isLoadedPage = (pageUrl: string): boolean => {
+  if (!loadedRequest) return false;
+  const { searchParams } = new URL(pageUrl);
+  return Object.entries(toQuery(loadedRequest)).every(
+    ([name, value]) => searchParams.get(name) === value
+  );
+};
+
 const buildDocumentViewerWindow = async (
   request: DocumentRequest,
-  focusOnShow: boolean,
-  replaced?: { bounds: Rectangle; isMaximized: boolean }
+  focusOnShow: boolean
 ): Promise<void> => {
   const { width, height, x, y } = await getDefaultBounds();
 
   // Where the reader last left this window, falling back to centred on the
   // display nearest the main window.
-  const savedBounds =
-    replaced?.bounds ?? getSavedWindowBounds('documentViewer');
+  const savedBounds = getSavedWindowBounds('documentViewer');
 
   // Native appearance and the renderer must agree on the first paint.
   const isTransparencyEnabled = isMac && select(selectIsTransparencyEnabled);
 
-  canWindowEmbed = needsEmbeddedView(request);
   const openedWindow = new BrowserWindow({
     ...(savedBounds ?? { width, height, x, y }),
     minWidth: WINDOW_MIN_WIDTH,
@@ -187,8 +217,9 @@ const buildDocumentViewerWindow = async (
       contextIsolation: true,
       sandbox: true,
       preload: path.join(app.getAppPath(), 'app/preload/document-viewer.js'),
-      // A PDF renders in a <webview> on the server's session.
-      webviewTag: canWindowEmbed,
+      // A PDF renders in a <webview> on the server's session. Which page gets
+      // one is decided in `will-attach-webview`.
+      webviewTag: true,
     },
     show: false,
   });
@@ -205,8 +236,6 @@ const buildDocumentViewerWindow = async (
     } else {
       documentViewerWindow?.showInactive();
     }
-    // After show: a Linux window maximised while hidden loses its normal size.
-    if (replaced?.isMaximized) openedWindow.maximize();
   });
 
   documentViewerWindow.on('closed', () => {
@@ -215,9 +244,24 @@ const buildDocumentViewerWindow = async (
 
   lockWindowNavigation(documentViewerWindow);
 
+  documentViewerWindow.webContents.on('did-navigate', (_event, pageUrl) => {
+    canPageEmbed =
+      !!loadedRequest &&
+      needsEmbeddedView(loadedRequest) &&
+      isLoadedPage(pageUrl);
+  });
+  // A page must not be able to stay when the next one loads.
+  documentViewerWindow.webContents.on('will-prevent-unload', (event) => {
+    event.preventDefault();
+  });
+
   documentViewerWindow.webContents.on(
     'will-attach-webview',
-    (_event, webPreferences) => {
+    (event, webPreferences) => {
+      if (!canPageEmbed) {
+        event.preventDefault();
+        return;
+      }
       delete webPreferences.preload;
       webPreferences.nodeIntegration = false;
       webPreferences.nodeIntegrationInSubFrames = false;
@@ -234,15 +278,7 @@ const buildDocumentViewerWindow = async (
     action: 'deny',
   }));
 
-  await documentViewerWindow.loadFile(
-    path.join(app.getAppPath(), 'app/document-viewer-window.html'),
-    {
-      query: {
-        transparent: String(isTransparencyEnabled),
-        ...toQuery(request),
-      },
-    }
-  );
+  await loadPage(documentViewerWindow, request);
 };
 
 /**
@@ -265,31 +301,25 @@ export const openDocumentViewerWindow = async (
   // eslint-disable-next-line no-await-in-loop
   while (pendingCreation) await pendingCreation;
 
-  let replaced: { bounds: Rectangle; isMaximized: boolean } | undefined;
-
   if (documentViewerWindow && !documentViewerWindow.isDestroyed()) {
-    if (canWindowEmbed === needsEmbeddedView(request)) {
+    if (focusOnShow) focusSecondaryWindow(documentViewerWindow);
+    if (
+      loadedRequest &&
+      needsEmbeddedView(loadedRequest) === needsEmbeddedView(request)
+    ) {
       sendWhenReady(documentViewerWindow, request);
-      if (focusOnShow) focusSecondaryWindow(documentViewerWindow);
       return;
     }
-
-    // Whether a page can embed a view is fixed when its window is created.
-    replaced = {
-      bounds: documentViewerWindow.getNormalBounds(),
-      isMaximized: documentViewerWindow.isMaximized(),
-    };
-    documentViewerWindow.destroy();
+    pendingCreation = loadPage(documentViewerWindow, request);
+  } else {
+    pendingCreation = buildDocumentViewerWindow(request, focusOnShow);
   }
 
-  pendingCreation = buildDocumentViewerWindow(
-    request,
-    focusOnShow,
-    replaced
-  ).finally(() => {
+  try {
+    await pendingCreation;
+  } finally {
     pendingCreation = null;
-  });
-  await pendingCreation;
+  }
 };
 
 export const startDocumentViewerWindowHandler = (): void => {

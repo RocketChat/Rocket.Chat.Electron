@@ -1,9 +1,13 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
 import userEvent from '@testing-library/user-event';
 
 import type { AgentScheduledTask } from '../../agent/common';
 import { invoke } from '../../ipc/renderer';
 import type { Server } from '../../servers/common';
 import { fireEvent, render, screen } from '../../ui/test-utils';
+import { dayName } from './AgentScheduledTaskForm';
 import { AgentScheduledTasks, nextRun, taskName } from './AgentScheduledTasks';
 
 jest.mock('react-i18next', () => ({
@@ -637,6 +641,154 @@ describe('AgentScheduledTasks workspace', () => {
     fireEvent.click(button('save'));
 
     expect(saved()).toMatchObject({ workspaceUrl: B });
+  });
+});
+
+describe('AgentScheduledTasks starters', () => {
+  const starter = (name: string) =>
+    screen.queryByRole('button', {
+      name: `settings.options.agentScheduledTasks.starters.${name}`,
+    });
+  const prompt = () =>
+    screen.queryByRole('textbox', {
+      name: 'settings.options.agentScheduledTasks.prompt',
+    });
+  const isChecked = (day: number) =>
+    screen.getByRole<HTMLInputElement>('checkbox', {
+      name: dayName(day, 'en'),
+    }).checked;
+  const timeValue = () =>
+    screen.getByLabelText<HTMLInputElement>(
+      'settings.options.agentScheduledTasks.time'
+    ).value;
+  const openAdd = (starters?: boolean) => {
+    const onChange = jest.fn();
+    render(
+      <AgentScheduledTasks tasks={[]} starters={starters} onChange={onChange} />
+    );
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'settings.options.agentScheduledTasks.schedule',
+      })
+    );
+    return onChange;
+  };
+
+  it('offers the three starters in the add form while the prompt is empty', () => {
+    openAdd();
+
+    for (const name of ['endOfDay', 'weekly', 'recap']) {
+      expect(starter(name)).not.toBeNull();
+    }
+  });
+
+  it('fills the prompt, the days and the time from End-of-day wrap, and saves nothing', () => {
+    const onChange = openAdd();
+
+    fireEvent.click(starter('endOfDay')!);
+
+    expect(prompt()).toHaveValue(
+      'settings.options.agentScheduledTasks.starters.endOfDayPrompt'
+    );
+    expect([1, 2, 3, 4, 5].every(isChecked)).toBe(true);
+    expect([0, 6].some(isChecked)).toBe(false);
+    expect(timeValue()).toBe('17:00');
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.change(prompt()!, { target: { value: 'my own text' } });
+    expect(prompt()).toHaveValue('my own text');
+  });
+
+  it('sets only Friday for Weekly highlights, and every day for Recap of chosen rooms', () => {
+    openAdd();
+
+    fireEvent.click(starter('weekly')!);
+    expect(prompt()).toHaveValue(
+      'settings.options.agentScheduledTasks.starters.weeklyPrompt'
+    );
+    expect([0, 1, 2, 3, 4, 6].some(isChecked)).toBe(false);
+    expect(isChecked(5)).toBe(true);
+    expect(timeValue()).toBe('16:00');
+  });
+
+  it('sets every day and 09:00 for Recap of chosen rooms', () => {
+    openAdd();
+
+    fireEvent.click(starter('recap')!);
+
+    expect(prompt()).toHaveValue(
+      'settings.options.agentScheduledTasks.starters.recapPrompt'
+    );
+    expect([0, 1, 2, 3, 4, 5, 6].every(isChecked)).toBe(true);
+    expect(timeValue()).toBe('09:00');
+  });
+
+  it('saves the starter values when the user clicks Add after it', () => {
+    const onChange = openAdd();
+
+    fireEvent.click(starter('endOfDay')!);
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'settings.options.agentScheduledTasks.add',
+      })
+    );
+
+    expect(onChange).toHaveBeenCalledWith([
+      expect.objectContaining({
+        prompt: 'settings.options.agentScheduledTasks.starters.endOfDayPrompt',
+        days: [1, 2, 3, 4, 5],
+        time: '17:00',
+      }),
+    ]);
+  });
+
+  it('hides the starters once the prompt has text, and shows them when it is empty again', () => {
+    openAdd();
+
+    fireEvent.change(prompt()!, { target: { value: 'my own text' } });
+    expect(starter('endOfDay')).toBeNull();
+    fireEvent.change(prompt()!, { target: { value: '' } });
+    expect(starter('endOfDay')).not.toBeNull();
+  });
+
+  it('offers no starters in the Edit form', () => {
+    render(
+      <AgentScheduledTasks
+        tasks={[task({ prompt: '/brief' })]}
+        onChange={jest.fn()}
+      />
+    );
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'settings.options.agentScheduledTasks.edit',
+      })
+    );
+
+    expect(prompt()).toHaveValue('/brief');
+    expect(starter('endOfDay')).toBeNull();
+  });
+
+  it('shows the old form with no starters when the switch is off', () => {
+    openAdd(false);
+
+    for (const name of ['endOfDay', 'weekly', 'recap']) {
+      expect(starter(name)).toBeNull();
+    }
+    expect(prompt()).toHaveValue('');
+    expect(isChecked(1)).toBe(true);
+    expect(isChecked(0)).toBe(false);
+    expect(timeValue()).toBe('09:00');
+  });
+
+  it('keeps the room names placeholder and the one-section-per-room ask in the English recap prompt', () => {
+    const english = JSON.parse(
+      readFileSync(join(__dirname, '../../i18n/en.i18n.json'), 'utf8')
+    );
+    const recap: string =
+      english.settings.options.agentScheduledTasks.starters.recapPrompt;
+
+    expect(recap).toMatch(/\[[^\]]+\]/);
+    expect(recap).toMatch(/section for each room/);
+    expect(recap).toMatch(/links? to/);
   });
 });
 

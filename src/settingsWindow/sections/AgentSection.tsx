@@ -124,6 +124,7 @@ export const AgentSection = () => {
   const resumeOnStartId = useId();
   const scheduledTasksId = useId();
   const taskWorkspaceId = useId();
+  const scheduledTaskStartersId = useId();
   const watchesId = useId();
   const keepAwakeId = useId();
   const conversationInstructionsId = useId();
@@ -688,6 +689,7 @@ export const AgentSection = () => {
               <AgentScheduledTasks
                 tasks={settings.scheduledTaskList ?? []}
                 servers={settings.taskWorkspace ?? true ? servers : undefined}
+                starters={settings.scheduledTaskStarters ?? true}
                 onChange={(scheduledTaskList) => change({ scheduledTaskList })}
               />
             )}
@@ -699,6 +701,17 @@ export const AgentSection = () => {
             checked={settings.taskWorkspace ?? true}
             onChange={(event) =>
               change({ taskWorkspace: event.currentTarget.checked })
+            }
+          />
+          <ToggleField
+            id={scheduledTaskStartersId}
+            label={t('settings.options.agentScheduledTaskStarters.title')}
+            description={t(
+              'settings.options.agentScheduledTaskStarters.description'
+            )}
+            checked={settings.scheduledTaskStarters ?? true}
+            onChange={(event) =>
+              change({ scheduledTaskStarters: event.currentTarget.checked })
             }
           />
           <ToggleField

@@ -273,6 +273,8 @@ export type AgentSettings = {
   scheduledTaskList?: AgentScheduledTask[];
   /** Experiment: a scheduled task runs in the workspace that the user chose for it; on when absent. */
   taskWorkspace?: boolean;
+  /** Experiment: the add form of a scheduled task offers three starters; on when absent. */
+  scheduledTaskStarters?: boolean;
   /** Experiment: the agent proposes watches, and a matching message wakes it; on when absent. */
   watches?: boolean;
   /** The watches of `watches`, each added by a click on its card. */

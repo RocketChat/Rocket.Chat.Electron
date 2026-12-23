@@ -440,6 +440,39 @@ commit, the checks that prove it, and the known limits.
     so it follows the first connected one.
   - Not checked in the running app.
 
+## Starter routines for scheduled tasks
+
+- **Switch**: "Starter routines for scheduled tasks" (`scheduledTaskStarters` in
+  `AgentSettings`, on when absent).
+- **What the user sees**: the add form of a scheduled task ("Schedule a task")
+  offers three starters above its prompt, under the line "Start from a
+  routine": End-of-day wrap (weekdays at 17:00), Weekly highlights (Friday at
+  16:00) and Recap of chosen rooms (every day at 09:00). A click fills in the
+  prompt, the days and the time. Nothing is saved: the user still edits all
+  three and clicks Add. The recap prompt has a place in brackets, "[room names
+  here, separated by commas]", where the user writes the rooms. The starters
+  show only while the prompt is empty, so a click never replaces typed text.
+  Clearing the prompt shows them again. The Edit form does not offer them. The
+  prompts only read and propose; none asks the agent to send.
+- **How to try it**: open Schedule a task and click each starter. Check the
+  prompt, the days and the time, change one, and click Add. Then turn the
+  switch off: the form opens with an empty prompt and no starters.
+- **Commits**: `feat(agent): offer starter routines in the scheduled task form`.
+- **Checks**: `AgentScheduledTasks.spec.tsx` ("AgentScheduledTasks starters"):
+  the three starters show in the add form only while the prompt is empty, a
+  click fills the prompt, days and time and calls no save, Add saves the
+  starter values, typed text hides them, the Edit form has none, the switch off
+  gives the old form, and the English recap prompt keeps the bracket place and
+  the section and link asks. `AgentSection.spec.tsx`: the switch is on by
+  default, turns the starters off, and the add form has none with it off.
+- **Known limits**:
+  - The starters fill the days and the time, but not the repeat or the
+    check-in box. A repeat or a check-in that the user set before a click stays.
+  - Clearing the prompt brings the starters back, but the days and the time
+    that a starter set stay until the user changes them.
+  - The form does not check the bracket text. A recap that keeps it is saved
+    and runs as written.
+
 ## Watches
 
 - **Switch**: "Watches" (`watches` in `AgentSettings`; the watches are in

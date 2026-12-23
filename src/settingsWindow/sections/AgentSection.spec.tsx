@@ -189,6 +189,49 @@ describe('AgentSection workspace of a scheduled task', () => {
   });
 });
 
+describe('AgentSection starters of a scheduled task', () => {
+  const name = 'settings.options.agentScheduledTaskStarters.title';
+  const starter = () =>
+    screen.queryByRole('button', {
+      name: 'settings.options.agentScheduledTasks.starters.endOfDay',
+    });
+
+  it('offers the starters in the add form until the user turns the switch off', async () => {
+    const { store } = renderWithStore(<AgentSection />);
+    await settle();
+
+    const toggle = screen.getByRole<HTMLInputElement>('checkbox', { name });
+    expect(toggle.checked).toBe(true);
+    act(() => schedule()!.click());
+    expect(starter()).not.toBeNull();
+
+    act(() => toggle.click());
+
+    expect(store.getState().agentSettings.scheduledTaskStarters).toBe(false);
+    expect(starter()).toBeNull();
+  });
+
+  it('shows no starters in the add form with the switch off', async () => {
+    renderWithStore(<AgentSection />, {
+      preloadedState: {
+        agentSettings: {
+          ...rootReducer(undefined, { type: '@@INIT' } as never).agentSettings,
+          scheduledTaskStarters: false,
+        },
+      },
+    });
+    await settle();
+
+    act(() => schedule()!.click());
+    expect(starter()).toBeNull();
+    expect(
+      screen.getByRole('button', {
+        name: 'settings.options.agentScheduledTasks.add',
+      })
+    ).toBeTruthy();
+  });
+});
+
 describe('AgentSection memories', () => {
   const withAboutUser = (aboutUser: string, aboutUserSavedAt?: number) => ({
     preloadedState: {

@@ -653,11 +653,24 @@
         "everyHours_other": "A cada {{count}} horas",
         "whenEvery_one": "{{days}}, a cada hora desde {{time}}",
         "whenEvery_many": "{{days}}, a cada {{count}} horas desde {{time}}",
-        "whenEvery_other": "{{days}}, a cada {{count}} horas desde {{time}}"
+        "whenEvery_other": "{{days}}, a cada {{count}} horas desde {{time}}",
+        "starters": {
+          "title": "Começar por uma rotina",
+          "endOfDay": "Fechamento do dia",
+          "endOfDayPrompt": "Faça o fechamento do meu dia. Leia as mensagens e menções de hoje e liste o que consegui fazer, o que ainda está em aberto e o que preciso responder amanhã. Apenas leia e proponha respostas para eu revisar. Não envie nenhuma mensagem.",
+          "weekly": "Destaques da semana",
+          "weeklyPrompt": "Me dê os destaques desta semana. Leia as mensagens dos últimos sete dias nas salas que eu acompanho e liste as cinco decisões, resultados e perguntas em aberto mais importantes, cada um com um link para a sua mensagem. Apenas leia e proponha para eu revisar. Não envie nenhuma mensagem.",
+          "recap": "Resumo de salas escolhidas",
+          "recapPrompt": "Resuma as mensagens das últimas 24 horas nestas salas: [nomes das salas aqui, separados por vírgulas]. Escreva uma seção para cada sala, com o nome da sala como título, um resumo curto e um link para cada mensagem importante. Apenas leia. Não envie nenhuma mensagem."
+        }
       },
       "agentTaskWorkspace": {
         "title": "Escolher o workspace de uma tarefa agendada",
         "description": "Com dois ou mais workspaces conectados, cada tarefa agendada tem um workspace onde é executada. Quando ele não está conectado, a tarefa espera. Com isto desativado, cada tarefa é executada no primeiro workspace conectado."
+      },
+      "agentScheduledTaskStarters": {
+        "title": "Rotinas iniciais para tarefas agendadas",
+        "description": "O formulário de uma tarefa agendada oferece três modelos: Fechamento do dia, Destaques da semana e Resumo de salas escolhidas. Um modelo preenche o texto, os dias e o horário, e não salva nada. Os modelos aparecem enquanto o texto estiver vazio."
       },
       "agentKeepAwake": {
         "title": "Manter o computador acordado",

@@ -22,6 +22,13 @@ const key = 'settings.options.agentScheduledTasks';
 export const WEEK = [1, 2, 3, 4, 5, 6, 0];
 const WEEKDAYS = [1, 2, 3, 4, 5];
 
+// A starter fills the prompt, the days and the time in the add form; the user can still change them.
+const STARTERS: { id: string; days: number[]; time: string }[] = [
+  { id: 'endOfDay', days: WEEKDAYS, time: '17:00' },
+  { id: 'weekly', days: [5], time: '16:00' },
+  { id: 'recap', days: WEEK, time: '09:00' },
+];
+
 /** The short name of a day in the app language; 2026-12-13 is a Sunday. */
 export const dayName = (day: number, language: string) =>
   new Intl.DateTimeFormat(language, { weekday: 'short' }).format(
@@ -38,12 +45,15 @@ export type AgentScheduledTaskValues = Pick<
 export const AgentScheduledTaskForm = ({
   task,
   workspaces = [],
+  starters = false,
   onSave,
   onCancel,
 }: {
   task?: AgentScheduledTask;
   /** The workspaces to choose from, as URL and name; fewer than two show no choice. */
   workspaces?: [url: string, name: string][];
+  /** Offers the starters while the prompt is empty; only the add form offers them. */
+  starters?: boolean;
   onSave: (values: AgentScheduledTaskValues) => void;
   onCancel: () => void;
 }) => {
@@ -77,6 +87,29 @@ export const AgentScheduledTaskForm = ({
       borderWidth='default'
       borderColor='light'
     >
+      {starters && !task && !prompt.trim() && (
+        <Box display='flex' flexDirection='column' gap={4}>
+          <Box fontScale='c1' color='hint'>
+            {t(`${key}.starters.title`)}
+          </Box>
+          <Box display='flex' gap={8} flexWrap='wrap'>
+            {STARTERS.map(({ id, days: startDays, time: startTime }) => (
+              <Button
+                key={id}
+                size='small'
+                variant='secondary'
+                onClick={() => {
+                  setPrompt(t(`${key}.starters.${id}Prompt`));
+                  setDays(startDays);
+                  setTime(startTime);
+                }}
+              >
+                {t(`${key}.starters.${id}`)}
+              </Button>
+            ))}
+          </Box>
+        </Box>
+      )}
       <Box display='flex'>
         <TextInput
           autoFocus

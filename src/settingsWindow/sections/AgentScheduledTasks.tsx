@@ -62,11 +62,14 @@ const isSameSchedule = (
 export const AgentScheduledTasks = ({
   tasks,
   servers,
+  starters = true,
   onChange,
 }: {
   tasks: AgentScheduledTask[];
   /** The user's workspaces; absent while a task cannot choose one. */
   servers?: Server[];
+  /** Whether the add form offers its starters; on when absent. */
+  starters?: boolean;
   onChange: (tasks: AgentScheduledTask[]) => void;
 }) => {
   const { t, i18n } = useTranslation();
@@ -349,6 +352,7 @@ export const AgentScheduledTasks = ({
       {isFormOpen && (
         <AgentScheduledTaskForm
           workspaces={workspaceOptions()}
+          starters={starters}
           onSave={(values) => {
             onChange([
               ...tasks,

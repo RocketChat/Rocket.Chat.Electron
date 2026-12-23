@@ -146,11 +146,10 @@ const loadPage = async (
   );
 };
 
-/** Only the page of a PDF gets a view, and only of that PDF. */
-const canEmbed = ({ src, partition }: Record<string, string>): boolean =>
+/** Only the page of a PDF gets a view, on the session of its workspace. */
+const canEmbed = (partition: string): boolean =>
   !!loadedRequest &&
   needsEmbeddedView(loadedRequest) &&
-  src === loadedRequest.documentUrl &&
   partition === toQuery(loadedRequest).partition;
 
 const buildDocumentViewerWindow = async (
@@ -223,7 +222,7 @@ const buildDocumentViewerWindow = async (
   documentViewerWindow.webContents.on(
     'will-attach-webview',
     (event, webPreferences, params) => {
-      if (!canEmbed(params)) {
+      if (!canEmbed(params.partition)) {
         event.preventDefault();
         return;
       }

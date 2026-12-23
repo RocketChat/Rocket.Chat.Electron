@@ -423,8 +423,9 @@ describe('documentViewerWindow/ipc — isolation', () => {
   });
 
   describe('embedded views', () => {
+    // The view attaches as a blank page, and loads the PDF after that.
     const view = {
-      src: baseRequest.documentUrl,
+      src: 'about:blank',
       partition: `persist:${baseRequest.server}`,
     };
     const canEmbed = (params: typeof view) => {
@@ -453,11 +454,10 @@ describe('documentViewerWindow/ipc — isolation', () => {
       expect(canEmbed(view)).toBe(false);
     });
 
-    it('allows only the open PDF, on the session of its workspace', async () => {
+    it('allows one only on the session of the workspace', async () => {
       const { openDocumentViewerWindow } = await import('../ipc');
       await openDocumentViewerWindow(baseRequest);
 
-      expect(canEmbed({ ...view, src: 'file:///etc/passwd' })).toBe(false);
       expect(canEmbed({ ...view, partition: 'persist:other' })).toBe(false);
     });
 

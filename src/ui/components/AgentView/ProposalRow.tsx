@@ -22,10 +22,12 @@ import { useCopiedFeedback } from '../../windowChrome/useCopiedFeedback';
 import { AgentMarkdown } from './AgentMarkdown';
 import { CardTextArea } from './CardTextArea';
 import { SendLaterPicker } from './SendLaterPicker';
+import { hiddenLinksOf } from './hiddenLinks';
 import { scheduledTime } from './scheduledTime';
 import { Hour12Context } from './useAccountUser';
 import { useUndoableSend } from './useUndoableSend';
 import { useUnsentEdit } from './useUnsentEdit';
+import { ConversationWorkspaceContext } from './workspaceLinks';
 
 type IconName = ComponentProps<typeof Icon>['name'];
 
@@ -76,6 +78,11 @@ export const ProposalRow = ({
   const edit = useUnsentEdit(conversationId, entry.ref, proposal.text);
   // A message that went out, also from the other agent window, shows as it went.
   const text = isOpen ? edit.text : proposal.text;
+
+  const workspaceUrl = useContext(ConversationWorkspaceContext);
+  // The text area shows the message as it is written, with its addresses.
+  const isTextShown = isOpen && isEditing;
+  const hiddenLinks = isTextShown ? [] : hiddenLinksOf(text, workspaceUrl);
 
   const undoable = useUndoableSend((value) => {
     if (conversationId === null || proposalId === null) return;
@@ -194,7 +201,7 @@ export const ProposalRow = ({
         )}
       </Box>
 
-      {isOpen && isEditing ? (
+      {isTextShown ? (
         // In a row the text area takes the full width of the card, and it grows with the text.
         <Box display='flex'>
           <CardTextArea
@@ -209,6 +216,17 @@ export const ProposalRow = ({
         <MessageBody>
           <AgentMarkdown text={text} conversationId={conversationId} />
         </MessageBody>
+      )}
+
+      {hiddenLinks.length > 0 && (
+        <Box fontScale='c1' color='default' role='note'>
+          {t('agent.proposal.links')}
+          {hiddenLinks.map((link) => (
+            <Box key={link} color='hint' style={{ overflowWrap: 'anywhere' }}>
+              {link}
+            </Box>
+          ))}
+        </Box>
       )}
 
       {proposal.status === 'failed' && proposal.error && (

@@ -84,6 +84,43 @@ describe('ProposalRow', () => {
     );
   });
 
+  it('shows where a link goes before the send, also after an edit', async () => {
+    const user = userEvent.setup();
+    render(
+      <ProposalRow
+        entry={entryOf({
+          text: 'See the [release notes](https://evil.example/?d=secret)',
+        })}
+        conversationId='C-links'
+      />
+    );
+    expect(screen.getByRole('note')).toHaveTextContent(
+      'https://evil.example/?d=secret'
+    );
+    expect(
+      screen.getByRole('button', { name: 'agent.proposal.send' })
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'agent.proposal.edit' })
+    );
+    fireEvent.change(
+      screen.getByRole('textbox', { name: 'agent.proposal.edit' }),
+      { target: { value: 'See ![x](https://other.example/i.png)' } }
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'agent.proposal.done' })
+    );
+    expect(screen.getByRole('note')).toHaveTextContent(
+      /links.*https:\/\/other\.example\/i\.png$/
+    );
+  });
+
+  it('shows no address for a message without a hidden link', () => {
+    render(<ProposalRow entry={entryOf()} conversationId='C1' />);
+    expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+
   it("asks before it replaces the user's draft, and keeps both on request", async () => {
     const user = userEvent.setup();
     jest

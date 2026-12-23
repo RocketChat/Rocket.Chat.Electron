@@ -1,12 +1,7 @@
 # Rocket.Chat Desktop
 
-The Electron app for Rocket.Chat. Main-process code lives in
-`src/<module>/main/`. Renderer code lives in the other `src/<module>/`
-folders. The release GitHub Action lives in
-`workspaces/desktop-release-action/`.
-
-This file is the guide for every coding agent. It holds the core rules, the
-traps and the doc index. An `AGENTS.md` file in a subdirectory adds rules for
+The Electron app for Rocket.Chat. This file is the guide for every coding
+agent. It holds the core rules, the traps and the doc index. An `AGENTS.md` file in a subdirectory adds rules for
 the files under it.
 
 Do not add a root `CLAUDE.md`. Claude Code 2.1.277 and later reads
@@ -62,7 +57,6 @@ workspace directory, because it writes an incorrect output structure.
 - Never commit directly to `master`, `dev` or `release/X.Y.x`. Create a
   branch, test, and open a PR.
 - Do not add AI attribution to a commit message, a PR title or a PR body.
-  That includes `Co-Authored-By: Claude ...` and "Generated with" lines.
   Before a squash merge, remove such lines that other commits carry into the
   default message. Keep the `Co-authored-by` lines of real people.
   `.claude/settings.json` turns off the Claude Code trailer and session link
@@ -81,8 +75,8 @@ workspace directory, because it writes an incorrect output structure.
 
 - Feature and fix PRs target `dev`. Squash-merge them. Merge a
   `dev`→`master` or `release/X.Y.x`→`master` PR with a true merge commit
-  (`gh pr merge --merge`). NEVER squash it, because a squash forks the history
-  permanently. Never back-merge `master` or a release branch into `dev`.
+  (`gh pr merge --merge`), because a squash forks the history permanently.
+  GitHub refuses the other methods on `dev` and `master`. Never back-merge `master` or a release branch into `dev`.
   [docs/development-and-release-flow.md](docs/development-and-release-flow.md)
 
 ## Traps
@@ -161,22 +155,14 @@ Read the doc that matches the task. Do not scan `docs/` wholesale.
   that owns it. Read it to find a control that a request, a bug report or a
   QA flow names.
 
-## Working principles
+## Checks
 
-- **Understand before you change.** Treat working code as correct until you
-  prove otherwise. If the change depends on a reason that the code, the history and
-  the docs do not give, ask.
-- **Prove that it works.** Run the tests and the type check
-  (`npx tsc --noEmit`). Start with the narrowest meaningful check. Broaden the
-  checks when the risk justifies it.
-- **Diagnose before you iterate.** When an approach fails, find WHY before you
-  try the next one.
-- **Check libraries.** Read the official docs and the `.d.ts` files in
-  `node_modules/`, such as Fuselage's `Theme.d.ts`. Never assume that a prop,
-  token or API works.
-- Prefer an edit to an existing file over a new abstraction. Add an
-  abstraction only when it removes real complexity or matches an existing
-  pattern.
+- Run the specs for what you changed and the type check (`npx tsc --noEmit`),
+  once. Run the full `yarn lint && yarn test` once at the end. For a risky
+  change, such as startup, the updater or a preload, check as much as you need.
+- Read the `.d.ts` files in `node_modules/` before you use a Fuselage prop or
+  token, such as `Theme.d.ts`. Do not assume that
+  one works.
 
 ## Writing
 

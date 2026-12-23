@@ -150,7 +150,7 @@ describe('ComponentUnderTest', () => {
 
 `renderWithStore`/`screen`/`userEvent` come from `src/ui/test-utils.tsx`
 — adjust the relative import depth to match the spec's location. The
-`react-i18next` mock block above MUST be copied into every spec file
+`react-i18next` mock block above must be in every spec file
 (it cannot live in the shared helper — `jest.mock` only hoists inside
 the module that declares it; see the comment at the top of
 `src/ui/test-utils.tsx`).

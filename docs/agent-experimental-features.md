@@ -1049,3 +1049,4 @@ have no switch:
 - `fix(agent): keep the manager off the database import path`
 - `fix(agent): keep the new model name readable in a model change note`
 - `test(todos): wait for a menu action to run before reading its field`
+- `fix(agent): start the agent again after it loses its session`

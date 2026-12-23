@@ -146,6 +146,7 @@ jest.mock('@agentclientprotocol/sdk/unstable', () => {
 // A fake ACP agent over stdio: logs each request and answers it like the Claude adapter.
 const FAKE_AGENT = `
 const fs = require('fs');
+let sessionLost = false;
 const send = (message) => process.stdout.write(JSON.stringify(message) + '\\n');
 // Like the Claude adapter: each model has its own effort levels, and a model change resets the effort.
 const efforts = { opus: ['low', 'high'], sonnet: ['low', 'medium'] };
@@ -325,6 +326,14 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
       // Like adapter 0.113.0 when the tool results of a turn outgrow the model's context.
       if (text.includes('too-long') && !(text.includes('too-long-once') && text.includes('Your first attempt'))) {
         return send({ jsonrpc: '2.0', id: message.id, error: { code: -32603, message: 'Internal error: Prompt is too long' } });
+      }
+      // Like adapter 0.113.0 after its Claude process died: it keeps running and forgets the session.
+      if (sessionLost) {
+        return send({ jsonrpc: '2.0', id: message.id, error: { code: -32002, message: 'Resource not found' } });
+      }
+      if (text.includes('lose-session')) {
+        sessionLost = true;
+        return send({ jsonrpc: '2.0', id: message.id, error: { code: -32603, message: 'Internal error: The Claude Agent process exited unexpectedly. Please start a new session.' } });
       }
       if (text.includes('fail-turn')) {
         return send({ jsonrpc: '2.0', id: message.id, error: { code: -32000, message: 'Not logged in' } });
@@ -3059,6 +3068,35 @@ describe('createAgentManager', () => {
             (method) => method === 'session/new' || method === 'session/load'
           )
       ).toEqual(['session/new', 'session/new']);
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
+  it('loads the saved session in a new agent process after the agent lost it', async () => {
+    const { store, manager } = setup();
+    const conversation = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Lost',
+      agent: 'claude',
+    });
+
+    try {
+      await expect(
+        manager.prompt(conversation.id, { text: 'lose-session' })
+      ).rejects.toThrow('exited unexpectedly');
+      await expect(
+        manager.prompt(conversation.id, { text: 'Hello' })
+      ).resolves.toBe('end_turn');
+      expect(
+        requests()
+          .map(({ method }) => method)
+          .filter(
+            (method) => method === 'session/new' || method === 'session/load'
+          )
+          // The automatic title comes after these, in a session of its own.
+          .slice(0, 2)
+      ).toEqual(['session/new', 'session/load']);
     } finally {
       await manager.closeAll();
     }

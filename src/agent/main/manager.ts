@@ -1735,9 +1735,11 @@ export const createAgentManager = ({
             return stopReason;
           } catch (error) {
             fail(error);
+            const kind = agentErrorKind(error);
             // The session still holds too much, so each next message would fail too.
-            if (agentErrorKind(error) === 'tooLong') {
-              store.setSessionId(conversationId, null);
+            if (kind === 'tooLong') store.setSessionId(conversationId, null);
+            // The agent can lose its session and keep running, so the next message starts it again.
+            if (kind === 'tooLong' || kind === 'other') {
               if (isCurrent()) running.delete(conversationId);
               close();
             }

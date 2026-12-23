@@ -1,6 +1,7 @@
 import { desktopCapturer } from 'electron';
 
 import { handle } from '../ipc/main';
+import { allowHandedOutSource } from '../screenSharing/screenCaptureRequests';
 import { listen } from '../store';
 import { JITSI_SERVER_CAPTURE_SCREEN_PERMISSIONS_CLEARED } from './actions';
 import { isJitsiServerAllowed } from './main';
@@ -34,6 +35,10 @@ export const handleJitsiDesktopCapturerGetSources = () => {
       if (!answer.dontAskAgain) sessionAnswers.set(host, allowed);
     }
 
-    return allowed ? desktopCapturer.getSources(opts) : [];
+    if (!allowed) return [];
+
+    const sources = await desktopCapturer.getSources(opts);
+    if (sources.length > 0) allowHandedOutSource(webContents, senderUrl);
+    return sources;
   });
 };

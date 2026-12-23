@@ -1772,6 +1772,24 @@ describe('videoCallWindow/ipc — PR #3359 hardening', () => {
       expect(ipcMain.removeListener).toHaveBeenCalledWith(CHANNEL, relay);
     });
 
+    it.each([
+      ['lets the caller capture the source the user chose', 'screen:1', true],
+      ['gives the caller no permission when the user cancels', null, false],
+    ])('%s', async (_name, sourceId, expected) => {
+      const { handler, relayListeners } = await setup();
+      const { requestScreenCapture } = await import(
+        '../../screenSharing/screenCaptureRequests'
+      );
+      const caller = { ...makePickerCaller(), session: {} } as any;
+      const allowed = jest.fn();
+
+      await handler(caller);
+      relayListeners()[0]({}, sourceId);
+      requestScreenCapture(caller, 'https://call.example/room', allowed);
+
+      expect(allowed.mock.calls).toEqual([[expected]]);
+    });
+
     it('removes the relay of an unanswered request when a new request starts', async () => {
       const { handler, ipcMain, relayListeners } = await setup();
       const first = makePickerCaller();

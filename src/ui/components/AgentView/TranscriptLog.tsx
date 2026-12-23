@@ -88,6 +88,10 @@ type TranscriptLogProps = {
   onContinue?: () => void;
   /** Keeps the cut turn as it is and clears its notice. */
   onDismiss?: () => void;
+  /** Sends the prompt of the last failed answer again; absent when the switch is off. */
+  onRetry?: () => void;
+  /** Opens the model picker, for a model that failed. */
+  onChooseModel?: () => void;
   /** Cmd/Ctrl+F finds words in the conversation. */
   canFind?: boolean;
   /** False while the conversation is out of view, so the shortcut is not for it. */
@@ -112,6 +116,8 @@ const TranscriptLogBody = ({
   onEditPrompt,
   onContinue,
   onDismiss,
+  onRetry,
+  onChooseModel,
   canFind = false,
   isShown = true,
   findRequest = null,
@@ -168,6 +174,7 @@ const TranscriptLogBody = ({
       return <ToolGroupRow key={keyOf(item, index)} tools={item.tools} />;
     }
     const { ref, text } = item.entry;
+    const isRetryable = canRetry && item.entry === lastEntry;
     return (
       <Fragment key={keyOf(item, index)}>
         <TranscriptRow
@@ -175,6 +182,8 @@ const TranscriptLogBody = ({
           conversationId={conversationId}
           respondingRequests={respondingRequests}
           onRespondToPermission={onRespondToPermission}
+          onRetry={isRetryable ? onRetry : undefined}
+          onChooseModel={isRetryable ? onChooseModel : undefined}
         />
         {ref !== null && ref === sharing && conversationId && workspaceUrl && (
           <ShareRow
@@ -266,6 +275,11 @@ const TranscriptLogBody = ({
   };
   // Only a cut turn that nothing came after can still be continued.
   const lastEntry = entries[entries.length - 1];
+  // A run that the app started had more than its prompt row shows, so it is not sent again.
+  const canRetry =
+    !isWorking &&
+    !!lastPrompt &&
+    !(lastPrompt.data as { unattended?: boolean } | undefined)?.unattended;
   const canContinue =
     !isWorking &&
     lastEntry?.kind === 'note' &&

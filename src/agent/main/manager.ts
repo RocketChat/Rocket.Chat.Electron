@@ -1888,17 +1888,20 @@ export const createAgentManager = ({
     // The message shows at once, while the agent process may still be starting.
     const turnId = randomUUID();
     const { links = [], images = [], mentions = [], view } = input;
+    const isUnattended = unattended.has(conversationId);
     record(conversationId, {
       kind: 'user',
       ref: `user:${turnId}`,
       text: input.text,
       data:
-        links.length || images.length || mentions.length || view
+        links.length || images.length || mentions.length || view || isUnattended
           ? {
               ...(links.length && { links }),
               ...(images.length && { images }),
               ...(mentions.length && { mentions }),
               ...(view && { view }),
+              // The row lacks what the app added, so the panel does not offer to send it again.
+              ...(isUnattended && { unattended: true }),
             }
           : undefined,
       mode: 'replace',

@@ -19,6 +19,8 @@ type TranscriptRowProps = {
   conversationId: string | null;
   respondingRequests: ReadonlySet<string>;
   onRespondToPermission: (requestId: string, optionId: string | null) => void;
+  onRetry?: () => void;
+  onChooseModel?: () => void;
 };
 
 const TranscriptRowBody = ({
@@ -26,6 +28,8 @@ const TranscriptRowBody = ({
   conversationId,
   respondingRequests,
   onRespondToPermission,
+  onRetry,
+  onChooseModel,
 }: TranscriptRowProps) => {
   switch (entry.kind) {
     case 'user':
@@ -37,7 +41,13 @@ const TranscriptRowBody = ({
     case 'tool':
       return <ToolRow entry={entry} />;
     case 'error':
-      return <ErrorRow entry={entry} />;
+      return (
+        <ErrorRow
+          entry={entry}
+          onRetry={onRetry}
+          onChooseModel={onChooseModel}
+        />
+      );
     case 'proposal':
       return <ProposalRow entry={entry} conversationId={conversationId} />;
     case 'action':

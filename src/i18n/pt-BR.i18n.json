@@ -600,6 +600,10 @@
         "title": "Perguntas com opções",
         "description": "Quando o Claude Code pede que você escolha, as opções aparecem em um cartão, e um clique responde no mesmo turno. Desligado, ele pergunta no texto da resposta e você responde com uma nova mensagem. Vale a partir da próxima conversa."
       },
+      "agentRetryFailedAnswers": {
+        "title": "Tentar de novo após uma resposta com falha",
+        "description": "Quando a última resposta falha, a mensagem dela tem um botão que envia o mesmo pedido de novo, com os links e as imagens. Quando o agente não pode usar o modelo selecionado, um segundo botão abre o menu de modelos. Uma resposta iniciada por um agendamento ou por uma vigia não tem botão."
+      },
       "agentResumeTurns": {
         "title": "Continuar respostas interrompidas",
         "description": "Quando o aplicativo fecha durante uma resposta, a conversa mostra isso na próxima abertura com um botão Continuar, que pede ao agente para terminá-la na mesma conversa."
@@ -1256,7 +1260,9 @@
       "workspace": "O agente não consegue usar as ferramentas do workspace, então parou antes de responder sem o seu workspace. Verifique a conexão com o workspace e envie a mensagem de novo.",
       "notice": "Aviso das ferramentas do agente:",
       "other": "O agente parou por causa de um erro. Envie sua mensagem de novo.",
-      "details": "Detalhes"
+      "details": "Detalhes",
+      "retry": "Tentar de novo",
+      "chooseModel": "Escolher um modelo"
     },
     "tool": {
       "running": "Executando",

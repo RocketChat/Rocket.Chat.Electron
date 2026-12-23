@@ -222,6 +222,34 @@ commit, the checks that prove it, and the known limits.
   - A conversation whose agent started with the switch off keeps the old
     behavior until its agent starts again.
 
+## Try again after a failed answer
+
+- **Switch**: "Try again after a failed answer" (`retryFailedAnswers` in
+  `AgentSettings`). It is on by default.
+- **What the user sees**: when the last answer fails because of the
+  connection, a usage limit, the selected model or an error of the agent, its
+  message has a Try again button. One click sends the same prompt again, with
+  its links, images, mentions and open room. A second click sends nothing.
+- **Selected model**: when the agent cannot use the selected model, the
+  message also has Choose a model, which opens the model menu of the composer.
+  Try again then uses the new model.
+- **No button**: an older failure, a failure that the same prompt cannot get
+  past (login, workspace, working folder, a question that is too long), and a
+  run that a schedule, the morning brief or a watch started.
+- **With the switch off**: the message has only its text and Details, and the
+  user sends the message again by hand.
+- **How to try it**: ask the agent something, and end its process during the
+  answer. Click Try again.
+- **Commits**: `feat(agent): try a failed answer again with one click`.
+- **Checks**: `src/ui/components/AgentView/TranscriptLog.spec.tsx` checks each
+  kind of failure, the last failure only, and the switch.
+  `src/ui/components/AgentView/index.spec.tsx` checks the prompt that goes out
+  and a double click. `src/agent/main/manager.main.spec.ts` checks the mark on
+  the runs that the app starts.
+- **Known limits**: the prompt shows a second time in the conversation. A run
+  that the app started before this feature has no mark, so its failure shows
+  the button.
+
 ## Continue cut answers
 
 - **Switch**: "Continue cut answers" (`resumeTurns` in `AgentSettings`).

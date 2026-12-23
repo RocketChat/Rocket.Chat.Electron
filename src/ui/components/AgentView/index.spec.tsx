@@ -70,9 +70,11 @@ jest.mock('./ConversationList', () => ({
   ),
 }));
 
+const mockOpenModelPicker = jest.fn();
 jest.mock('./Composer', () => ({
   Composer: ({
     inputRef,
+    modelButtonRef,
     text,
     onTextChange,
     onSend,
@@ -90,6 +92,7 @@ jest.mock('./Composer', () => ({
   }: {
     meter?: React.ReactNode;
     inputRef: Ref<HTMLTextAreaElement>;
+    modelButtonRef: Ref<HTMLButtonElement>;
     text: string;
     onTextChange: (text: string) => void;
     onSend: () => void;
@@ -113,6 +116,9 @@ jest.mock('./Composer', () => ({
       />
       <span data-testid='composer-toolbar'>{meter}</span>
       <button onClick={onSend}>send</button>
+      <button ref={modelButtonRef} onClick={() => mockOpenModelPicker()}>
+        model
+      </button>
       <button onClick={onStop}>stop</button>
       {queuePaused && <button onClick={onResumeQueue}>resume queue</button>}
       {queued.map(({ id, input }) => (
@@ -160,6 +166,8 @@ jest.mock('./TranscriptLog', () => {
         conversationId,
         entries,
         onEditPrompt,
+        onRetry,
+        onChooseModel,
         canFind,
         isShown,
         findRequest,
@@ -167,6 +175,8 @@ jest.mock('./TranscriptLog', () => {
         conversationId: string;
         entries: AgentEntry[];
         onEditPrompt: (entry: AgentEntry) => void;
+        onRetry?: () => void;
+        onChooseModel?: () => void;
         canFind: boolean;
         isShown: boolean;
         findRequest: { term: string } | null;
@@ -181,6 +191,8 @@ jest.mock('./TranscriptLog', () => {
             >
               edit
             </button>
+            {onRetry && <button onClick={onRetry}>retry</button>}
+            <button onClick={onChooseModel}>choose model</button>
             <div>{`transcript ${conversationId}`}</div>
             <span aria-label='find'>
               {`${canFind} ${isShown} ${findRequest?.term}`}
@@ -1461,6 +1473,90 @@ describe('AgentView start notice for cut answers', () => {
   it('shows no notice while the resume switch is off', async () => {
     await renderWithCuts(false);
     expect(screen.queryByText('agent.cutNotice.title')).not.toBeInTheDocument();
+  });
+});
+
+describe('AgentView failed answer', () => {
+  const failedPrompt: AgentEntry = {
+    ...entry('What happened in #general?'),
+    data: {
+      links: [`${A}/channel/general?msg=m1`],
+      images: ['data:image/png;base64,AA=='],
+      view: { link: `${A}/channel/general`, label: '#general' },
+    },
+  };
+  const failure: AgentEntry = {
+    kind: 'error',
+    ref: 'error:1',
+    text: 'The agent stopped.',
+    data: { errorKind: 'other' },
+    createdAt: 1,
+  };
+
+  const openFailed = async (retryFailedAnswers?: boolean) => {
+    const store = await renderView();
+    await act(async () => {
+      store.dispatch({
+        type: AGENT_SETTINGS_CHANGED,
+        payload: { retryFailedAnswers },
+      });
+    });
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    await click('row a1');
+    await settle(() => entryLists.a1.resolve([failedPrompt, failure]));
+  };
+
+  const prompts = () =>
+    jest
+      .mocked(invoke)
+      .mock.calls.filter(([channel]) => channel === 'agent/prompt');
+
+  it('sends the same prompt with all that went with it, once for a double click', async () => {
+    await openFailed();
+
+    await settle(() => {
+      fireEvent.click(screen.getByText('retry'));
+      fireEvent.click(screen.getByText('retry'));
+    });
+    // A click that comes after the call ended, before the new prompt shows.
+    await click('retry');
+
+    expect(prompts()).toEqual([
+      [
+        'agent/prompt',
+        'a1',
+        {
+          text: 'What happened in #general?',
+          links: [`${A}/channel/general?msg=m1`],
+          images: ['data:image/png;base64,AA=='],
+          mentions: [],
+          view: { link: `${A}/channel/general`, label: '#general' },
+        },
+      ],
+    ]);
+  });
+
+  it('can send again when the app refused the prompt', async () => {
+    promptAnswer = () => Promise.resolve({ ok: false, error: 'refused' });
+    await openFailed();
+
+    await click('retry');
+    expect(screen.getByText('refused')).toBeInTheDocument();
+    await click('retry');
+
+    expect(prompts()).toHaveLength(2);
+  });
+
+  it('opens the model picker of the composer', async () => {
+    await openFailed();
+    await click('choose model');
+    expect(mockOpenModelPicker).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no retry while the switch is off', async () => {
+    await openFailed(false);
+    expect(screen.getByText('transcript a1')).toBeInTheDocument();
+    expect(screen.queryByText('retry')).toBeNull();
   });
 });
 

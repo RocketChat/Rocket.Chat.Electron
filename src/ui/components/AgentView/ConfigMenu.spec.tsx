@@ -1,3 +1,5 @@
+import { createRef } from 'react';
+
 import type {
   AgentConfigOption,
   AgentProvider,
@@ -130,6 +132,7 @@ const openMenu = (
       configs={CONFIGS}
       onChange={onChange}
       disabled={false}
+      buttonRef={createRef()}
       {...props}
     />,
     {
@@ -437,6 +440,7 @@ describe('ConfigMenu footer', () => {
         configs={CONFIGS}
         onChange={jest.fn()}
         disabled={false}
+        buttonRef={createRef()}
       />
     );
 

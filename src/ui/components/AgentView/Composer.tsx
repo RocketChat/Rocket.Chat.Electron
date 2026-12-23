@@ -121,6 +121,7 @@ type ComposerProps = {
   onSend: () => void;
   onStop: () => void;
   inputRef: RefObject<HTMLTextAreaElement | null>;
+  modelButtonRef: RefObject<HTMLButtonElement | null>;
   /** The context meter, beside Send where the header has no room for it. */
   meter?: ReactNode;
 };
@@ -186,6 +187,7 @@ export const Composer = ({
   onSend,
   onStop,
   inputRef,
+  modelButtonRef,
   meter,
 }: ComposerProps) => {
   const { t } = useTranslation();
@@ -579,6 +581,7 @@ export const Composer = ({
                 configs={configs}
                 disabled={disabled}
                 onChange={onConfigChange}
+                buttonRef={modelButtonRef}
               />
             </MessageComposerToolbarActions>
             {(view || removedView) && (

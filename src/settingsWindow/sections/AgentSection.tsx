@@ -120,6 +120,7 @@ export const AgentSection = () => {
   const askQuestionsId = useId();
   const pastConversationsId = useId();
   const resumeTurnsId = useId();
+  const retryFailedAnswersId = useId();
   const resumeOnStartId = useId();
   const scheduledTasksId = useId();
   const watchesId = useId();
@@ -565,6 +566,17 @@ export const AgentSection = () => {
             checked={settings.findInConversation ?? true}
             onChange={(event) =>
               change({ findInConversation: event.currentTarget.checked })
+            }
+          />
+          <ToggleField
+            id={retryFailedAnswersId}
+            label={t('settings.options.agentRetryFailedAnswers.title')}
+            description={t(
+              'settings.options.agentRetryFailedAnswers.description'
+            )}
+            checked={settings.retryFailedAnswers ?? true}
+            onChange={(event) =>
+              change({ retryFailedAnswers: event.currentTarget.checked })
             }
           />
           <ToggleField

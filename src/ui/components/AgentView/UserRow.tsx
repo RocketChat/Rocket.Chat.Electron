@@ -10,6 +10,7 @@ import { useContext } from 'react';
 import type {
   AgentEntry,
   AgentMention,
+  AgentPromptInput,
   AgentPromptView,
 } from '../../../agent/common';
 import { AttachedImages } from './AttachedImages';
@@ -48,6 +49,12 @@ export const draftOfPrompt = ({ text, data }: AgentEntry): Draft => ({
   images: strings(data, 'images'),
   mentions: mentionsOf(data),
 });
+
+/** A sent prompt with all that went with it, to send it again as it was. */
+export const inputOfPrompt = (entry: AgentEntry): AgentPromptInput => {
+  const { text, links, images, mentions } = draftOfPrompt(entry);
+  return { text, links, images, mentions, view: viewOf(entry.data) };
+};
 
 /** The prompt's text, with each mention as the workspace shows it in a message. */
 const PromptText = ({ entry }: { entry: AgentEntry }) => {

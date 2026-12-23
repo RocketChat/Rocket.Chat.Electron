@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 
-import type { AgentEntry } from '../../../agent/common';
+import type { AgentEntry, AgentErrorKind } from '../../../agent/common';
 import { renderWithStore } from '../../test-utils';
 import { CanEditPromptContext } from './EditPromptAction';
 import { TranscriptLog } from './TranscriptLog';
@@ -342,6 +342,101 @@ describe('TranscriptLog notes', () => {
     expect(screen.queryByText('agent.note.continueHint')).toBeNull();
     expect(screen.queryByRole('button', CONTINUE)).toBeNull();
     expect(screen.queryByRole('button', DISMISS)).toBeNull();
+  });
+});
+
+describe('TranscriptLog failed answer', () => {
+  const RETRY = { name: 'agent.error.retry' };
+  const CHOOSE_MODEL = { name: 'agent.error.chooseModel' };
+  const prompt = (ref: string, data: unknown = null): AgentEntry => ({
+    kind: 'user',
+    ref,
+    text: 'Hi',
+    data,
+    createdAt: 1,
+  });
+  const failure = (ref: string, errorKind: AgentErrorKind): AgentEntry => ({
+    kind: 'error',
+    ref,
+    text: 'raw text',
+    data: { errorKind },
+    createdAt: 2,
+  });
+  const onRetry = jest.fn();
+  const onChooseModel = jest.fn();
+  const failedView = (
+    entries: AgentEntry[],
+    { isWorking = false, isOn = true } = {}
+  ) => (
+    <TranscriptLog
+      conversationId='conversation'
+      workspaceUrl='https://chat.example.com/'
+      onError={jest.fn()}
+      entries={entries}
+      agent='claude'
+      user={null}
+      isWorking={isWorking}
+      respondingRequests={new Set()}
+      onRespondToPermission={jest.fn()}
+      onReply={jest.fn()}
+      onEditPrompt={jest.fn()}
+      onRetry={isOn ? onRetry : undefined}
+      onChooseModel={onChooseModel}
+    />
+  );
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it.each(['network', 'rateLimit', 'other', 'model'] as const)(
+    'offers Try again after a failure of kind %s',
+    (kind) => {
+      renderWithStore(failedView([prompt('user:1'), failure('e1', kind)]));
+
+      fireEvent.click(screen.getByRole('button', RETRY));
+      expect(onRetry).toHaveBeenCalledTimes(1);
+      expect(screen.queryAllByRole('button', CHOOSE_MODEL)).toHaveLength(
+        kind === 'model' ? 1 : 0
+      );
+    }
+  );
+
+  it('opens the model menu after a model failure', () => {
+    renderWithStore(failedView([prompt('user:1'), failure('e1', 'model')]));
+    fireEvent.click(screen.getByRole('button', CHOOSE_MODEL));
+    expect(onChooseModel).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['login', 'folder', 'tooLong', 'workspace', 'notice'] as const)(
+    'offers nothing for kind %s, which the same prompt cannot get past',
+    (kind) => {
+      renderWithStore(failedView([prompt('user:1'), failure('e1', kind)]));
+      expect(screen.queryByRole('button', RETRY)).toBeNull();
+    }
+  );
+
+  it('offers it only on the last failure, when no turn runs', () => {
+    const first = [prompt('user:1'), failure('e1', 'other')];
+    const { rerender } = renderWithStore(
+      failedView([...first, prompt('user:2'), failure('e2', 'other')])
+    );
+    expect(screen.getAllByRole('button', RETRY)).toHaveLength(1);
+
+    rerender(failedView([...first, prompt('user:2')]));
+    expect(screen.queryByRole('button', RETRY)).toBeNull();
+    rerender(failedView(first, { isWorking: true }));
+    expect(screen.queryByRole('button', RETRY)).toBeNull();
+  });
+
+  it('offers nothing for a run that the app started, or with the switch off', () => {
+    const failed = failure('e1', 'other');
+    const { rerender } = renderWithStore(
+      failedView([prompt('user:1', { unattended: true }), failed])
+    );
+    expect(screen.queryByRole('button', RETRY)).toBeNull();
+
+    rerender(failedView([prompt('user:1'), failed], { isOn: false }));
+    expect(screen.getByText('agent.error.other')).toBeInTheDocument();
+    expect(screen.queryByRole('button', RETRY)).toBeNull();
   });
 });
 

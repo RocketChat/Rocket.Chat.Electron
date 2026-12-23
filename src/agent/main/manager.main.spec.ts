@@ -700,6 +700,13 @@ describe('createAgentManager', () => {
       await manager.prompt(id, { text: 'two' });
       await manager.prompt(id, { text: 'three' });
       expect(starts).toEqual([true, false]);
+      // The panel offers to send only the user's own prompts again.
+      expect(
+        store
+          .listEntries(id)
+          .filter(({ kind }) => kind === 'user')
+          .map(({ data }) => data ?? null)
+      ).toEqual([{ unattended: true }, null, null]);
     } finally {
       await manager.closeAll();
     }

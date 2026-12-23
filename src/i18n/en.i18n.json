@@ -766,6 +766,10 @@
         "title": "Questions with options",
         "description": "When Claude Code asks you to choose, its options show on a card, and one click answers in the same turn. Off, it asks in the answer text and you reply with a new message. Applies from the next conversation."
       },
+      "agentRetryFailedAnswers": {
+        "title": "Try again after a failed answer",
+        "description": "When the last answer fails, its message has a button that sends the same prompt again, with its links and images. When the agent cannot use the selected model, a second button opens the model menu. An answer that a schedule or a watch started has no button."
+      },
       "agentResumeTurns": {
         "title": "Continue cut answers",
         "description": "When the app quits or closes during an answer, the conversation shows it at the next start with a Continue button, which asks the agent to finish it in the same conversation."
@@ -1626,7 +1630,9 @@
       "workspace": "The agent cannot use the workspace tools, so it stopped before it answered without your workspace. Check the connection to the workspace, then send your message again.",
       "notice": "Note from the agent tools:",
       "other": "The agent stopped because of an error. Send your message again.",
-      "details": "Details"
+      "details": "Details",
+      "retry": "Try again",
+      "chooseModel": "Choose a model"
     },
     "tool": {
       "running": "Running",

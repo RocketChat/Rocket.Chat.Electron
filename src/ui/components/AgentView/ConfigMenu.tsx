@@ -10,7 +10,7 @@ import {
   TextInput,
   Tile,
 } from '@rocket.chat/fuselage';
-import type { KeyboardEvent, ReactElement } from 'react';
+import type { KeyboardEvent, ReactElement, RefObject } from 'react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -85,6 +85,8 @@ type ConfigMenuProps = {
   configs: Record<AgentProvider, AgentConfigOption[] | undefined>;
   onChange: (provider: AgentProvider, configId: string, value: string) => void;
   disabled: boolean;
+  /** The button that opens the picker, for a host that opens it from another place. */
+  buttonRef: RefObject<HTMLButtonElement | null>;
 };
 
 /** The agent, its model, effort and speed, in one panel above the composer. */
@@ -96,6 +98,7 @@ export const ConfigMenu = ({
   configs,
   onChange,
   disabled,
+  buttonRef: reference,
 }: ConfigMenuProps) => {
   const { t, i18n } = useTranslation();
   const favorites = useSelector(
@@ -110,7 +113,6 @@ export const ConfigMenu = ({
   const [tab, setTab] = useState<Tab>(provider);
   const [search, setSearch] = useState('');
   const [active, setActive] = useState(0);
-  const reference = useRef<HTMLButtonElement>(null);
   const target = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const listId = useId();
@@ -329,7 +331,7 @@ export const ConfigMenu = ({
     place();
     window.addEventListener('resize', place);
     return () => window.removeEventListener('resize', place);
-  }, [isOpen]);
+  }, [isOpen, reference]);
 
   const label =
     [

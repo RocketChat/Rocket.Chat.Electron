@@ -68,7 +68,7 @@ import { ResizeHandle, useDragWidth } from './ResizeHandle';
 import { supportedRuntimeMode } from './RuntimeModeMenu';
 import { SetupGuide } from './SetupGuide';
 import { TranscriptLog } from './TranscriptLog';
-import { draftOfPrompt } from './UserRow';
+import { draftOfPrompt, inputOfPrompt } from './UserRow';
 import {
   WorkspaceRefusalState,
   useWorkspaceRefusal,
@@ -247,6 +247,9 @@ export const AgentView = ({
   );
   const isContextMeterOn = useSelector(
     ({ agentSettings }: RootState) => agentSettings.contextMeter !== false
+  );
+  const canRetryFailed = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.retryFailedAnswers !== false
   );
   const isPlanListOn = useSelector(
     ({ agentSettings }: RootState) => agentSettings.planList !== false
@@ -427,6 +430,7 @@ export const AgentView = ({
   const [pickedMessageTools, setPickedMessageTools] =
     useState<AgentMessageTools | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const modelButtonRef = useRef<HTMLButtonElement>(null);
   // A hand-off can come before the composer shows; each render looks whether it does now.
   const focusWhenShown = useRef(false);
   useEffect(() => {
@@ -981,6 +985,32 @@ export const AgentView = ({
     if (selectedId) continueTurnIn(selectedId);
   });
 
+  // Each failed answer sends its prompt again once, however fast the clicks come.
+  const retriedRef = useRef<string | null>(null);
+  const retryFailed = useStableCallback(async () => {
+    const failure = entries[entries.length - 1];
+    const failedPrompt = entries.filter(({ kind }) => kind === 'user').pop();
+    if (!selectedId || !failedPrompt || retriedRef.current === failure.ref) {
+      return;
+    }
+    retriedRef.current = failure.ref;
+    setError(null);
+    try {
+      const result = await invoke(
+        'agent/prompt',
+        selectedId,
+        inputOfPrompt(failedPrompt)
+      );
+      if (!result.ok) throw new Error(result.error);
+    } catch (caught) {
+      retriedRef.current = null;
+      showSendError(selectedId, caught);
+    }
+  });
+  const openModelPicker = useStableCallback(() =>
+    modelButtonRef.current?.click()
+  );
+
   // The queued prompt goes into the composer and keeps its place; Cancel gives the composer back.
   const draftBeforeEdit = useRef<Draft | null>(null);
   const editQueued = (id: string) => {
@@ -1522,6 +1552,8 @@ export const AgentView = ({
                       onEditPrompt={editPrompt}
                       onContinue={isCutOpen ? continueTurn : undefined}
                       onDismiss={isCutOpen ? dismissCut : undefined}
+                      onRetry={canRetryFailed ? retryFailed : undefined}
+                      onChooseModel={openModelPicker}
                       canFind={canFind}
                       isShown={isVisible && !isPanelList}
                       findRequest={
@@ -1692,6 +1724,7 @@ export const AgentView = ({
                   onSend={sendOrQueue}
                   onStop={stop}
                   inputRef={inputRef}
+                  modelButtonRef={modelButtonRef}
                 />
               </>
             )}

@@ -774,6 +774,10 @@
         "title": "Fragen mit Optionen",
         "description": "Wenn Claude Code Sie um eine Auswahl bittet, erscheinen die Optionen auf einer Karte, und ein Klick antwortet im selben Durchgang. Aus: Es fragt im Antworttext, und Sie antworten mit einer neuen Nachricht. Gilt ab der nächsten Unterhaltung."
       },
+      "agentRetryFailedAnswers": {
+        "title": "Nach einer fehlgeschlagenen Antwort erneut versuchen",
+        "description": "Wenn die letzte Antwort fehlschlägt, hat ihre Meldung eine Schaltfläche, die dieselbe Nachricht mit ihren Links und Bildern noch einmal sendet. Wenn der Agent das ausgewählte Modell nicht verwenden kann, öffnet eine zweite Schaltfläche das Modellmenü. Eine Antwort, die ein Zeitplan oder eine Beobachtung gestartet hat, hat keine Schaltfläche."
+      },
       "agentResumeTurns": {
         "title": "Abgebrochene Antworten fortsetzen",
         "description": "Wenn die App während einer Antwort beendet wird, zeigt die Unterhaltung dies beim nächsten Start mit einer Schaltfläche „Fortsetzen“, die den Agenten bittet, die Antwort in derselben Unterhaltung zu beenden."
@@ -1632,7 +1636,9 @@
       "workspace": "Der Agent kann die Workspace-Werkzeuge nicht nutzen und hat deshalb angehalten, bevor er ohne Ihren Workspace antwortet. Prüfen Sie die Verbindung zum Workspace und senden Sie Ihre Nachricht erneut.",
       "notice": "Hinweis der Agent-Werkzeuge:",
       "other": "Der Agent wurde wegen eines Fehlers beendet. Sende deine Nachricht noch einmal.",
-      "details": "Details"
+      "details": "Details",
+      "retry": "Erneut versuchen",
+      "chooseModel": "Modell auswählen"
     },
     "tool": {
       "running": "Läuft",

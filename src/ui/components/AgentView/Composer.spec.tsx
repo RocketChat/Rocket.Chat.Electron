@@ -91,6 +91,7 @@ const renderComposer = (
     onSend: jest.fn(),
     onStop: jest.fn(),
     inputRef: createRef<HTMLTextAreaElement>(),
+    modelButtonRef: createRef<HTMLButtonElement>(),
     ...overrides,
   };
   const view = renderWithStore(<Composer {...props} />);

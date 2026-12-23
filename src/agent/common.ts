@@ -305,6 +305,8 @@ export type AgentSettings = {
   autoTitles?: boolean;
   /** Experiment: Ctrl+Tab in the agent opens the conversation used before; on when absent. */
   recentConversationKeys?: boolean;
+  /** Experiment: the last failed answer has a button that sends its prompt again, or opens the model picker; on when absent. */
+  retryFailedAnswers?: boolean;
 };
 
 /**

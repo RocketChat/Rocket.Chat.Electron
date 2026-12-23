@@ -65,10 +65,11 @@ export const parseWorkspaceLink = (
 };
 
 /**
- * The message element of the web client. An image in a message carries the file ID in
- * its own `data-id`, so a plain `[data-id]` can name the file instead of the message.
+ * The message element of the web client, which carries the message ID in `data-mid`. A date
+ * line, a thread list row and an image in a message also carry a `data-id`, so they cannot
+ * name the message.
  */
-export const MESSAGE_ELEMENT = '[role="listitem"][data-id]';
+export const MESSAGE_ELEMENT = '[role="listitem"][data-mid]';
 
 /**
  * The link for what the user right-clicked: the message under the cursor when there is

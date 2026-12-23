@@ -22,6 +22,20 @@ export type SettingSearchEntry = {
  */
 const isSearchable = (value: string): boolean => !value.includes('{{');
 
+const collectStrings = (value: unknown): string[] => {
+  if (typeof value === 'string') {
+    return isSearchable(value) ? [value] : [];
+  }
+
+  if (value && typeof value === 'object') {
+    return Object.values(value as Record<string, unknown>).flatMap(
+      collectStrings
+    );
+  }
+
+  return [];
+};
+
 /**
  * Expands a settings key into the text worth searching: the setting's own name,
  * its option labels and its description — so "light" finds Theme and "vibrancy"
@@ -45,18 +59,11 @@ export const collectSettingSearchTexts = (
     return { title: key, texts: [] };
   }
 
-  const entries = Object.entries(resolved as Record<string, unknown>);
-  const title = entries.find(([name]) => name === 'title')?.[1];
-
-  const texts = entries
-    .filter(
-      ([, value]) => typeof value === 'string' && isSearchable(value as string)
-    )
-    .map(([, value]) => value as string);
+  const { title } = resolved as Record<string, unknown>;
 
   return {
     title: typeof title === 'string' ? title : key,
-    texts,
+    texts: collectStrings(resolved),
   };
 };
 

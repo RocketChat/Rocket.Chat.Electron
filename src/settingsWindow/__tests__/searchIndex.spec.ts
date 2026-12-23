@@ -15,6 +15,22 @@ const DICTIONARY: Record<string, unknown> = {
     title: 'Global call shortcut',
     reservedByApp: '{{accelerator}} is already used.',
   },
+  'settings.options.e2eeSearchSettings': {
+    title: 'Encrypted message search',
+    rooms: {
+      title: 'Indexed rooms',
+      status: {
+        since: 'Indexed since {{date}}.',
+      },
+    },
+    pace: {
+      title: 'Indexing of old messages',
+      backfillMonths: {
+        title: 'History depth (months)',
+        description: 'How far back the app indexes old encrypted messages.',
+      },
+    },
+  },
 };
 
 const t: Translate = (key) => (key in DICTIONARY ? DICTIONARY[key] : key);
@@ -71,5 +87,24 @@ describe('collectSettingSearchTexts', () => {
 
     expect(entry.title).toBe('settings.options.nope');
     expect(entry.texts).toEqual(['settings.options.nope']);
+  });
+
+  it('indexes nested option labels and descriptions while skipping nested interpolations', () => {
+    const entry = collectSettingSearchTexts(
+      t,
+      'settings.options.e2eeSearchSettings'
+    );
+
+    expect(entry.title).toBe('Encrypted message search');
+    expect(entry.texts).toEqual(
+      expect.arrayContaining([
+        'Encrypted message search',
+        'Indexed rooms',
+        'Indexing of old messages',
+        'History depth (months)',
+        'How far back the app indexes old encrypted messages.',
+      ])
+    );
+    expect(entry.texts).not.toContain('Indexed since {{date}}.');
   });
 });

@@ -131,6 +131,7 @@ export const AgentSection = () => {
   const mcpServersId = useId();
   const suggestedTodosId = useId();
   const askAboutThreadId = useId();
+  const translateMessageId = useId();
   const findInConversationId = useId();
   const archiveConversationsId = useId();
   const groupTaskRunsId = useId();
@@ -773,6 +774,15 @@ export const AgentSection = () => {
             checked={settings.askAboutThread ?? true}
             onChange={(event) =>
               change({ askAboutThread: event.currentTarget.checked })
+            }
+          />
+          <ToggleField
+            id={translateMessageId}
+            label={t('settings.options.agentTranslate.title')}
+            description={t('settings.options.agentTranslate.description')}
+            checked={settings.translateMessage ?? true}
+            onChange={(event) =>
+              change({ translateMessage: event.currentTarget.checked })
             }
           />
           <ToggleField

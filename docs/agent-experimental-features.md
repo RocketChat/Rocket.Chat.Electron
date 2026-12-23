@@ -705,7 +705,7 @@ commit, the checks that prove it, and the known limits.
 
 - **Switch**: "Ask about this thread" (`askAboutThread` in `AgentSettings`).
 - **What the user sees**: the Send to agent menu of a message (right-click,
-  Developer Mode) has a fourth item, Ask about this thread. It opens a new
+  Developer Mode) has the item Ask about this thread. It opens a new
   conversation, also when a conversation of the same workspace is open. The
   composer holds a link to the message (with the thread in it when the
   message is in the thread panel) and the prompt "Read this whole thread,
@@ -734,6 +734,28 @@ commit, the checks that prove it, and the known limits.
     message only. The agent finds its thread from the message.
   - The agent has no account, so nobody can mention it. A mention of the user
     starts a turn only in a room that the user watches for mentions.
+
+## Translate
+
+- **Switch**: "Translate" (`translateMessage` in `AgentSettings`).
+- **What the user sees**: the Send to agent menu of a message (right-click,
+  Developer Mode) has a Translate item, after Draft a reply. It opens the
+  agent panel as Summarize does: the composer holds a link to the message,
+  with the selected text as a quote, and the prompt "Translate this into
+  English. If it is already in English, say so instead." The language name
+  is the app's language. The agent answers in the panel. Nothing goes to the
+  room, and the room composer does not change.
+- **How to try it**: right-click a message, choose Send to agent > Translate,
+  and send the prompt.
+- **Commits**: `feat(agent): translate a message from the message menu`.
+- **Checks**: `src/ui/main/serverView/popupMenu.spec.ts` checks that the item
+  hands the message over with the translate prompt in the app language, and
+  that the switch off leaves out the item.
+- **Known limits**:
+  - The prompt waits in the composer, as the other Send to agent prompts do.
+    The user sends it.
+  - The agent decides whether the message is already in the app language. No
+    spec checks that answer.
 
 ## Search past conversations
 

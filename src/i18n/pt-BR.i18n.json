@@ -8,6 +8,8 @@
       "summarizePrompt": "Resuma isto: o que as pessoas precisam, o que decidiram e o que ainda está em aberto.",
       "reply": "Escrever uma resposta",
       "replyPrompt": "Proponha uma resposta minha para isto.",
+      "translate": "Traduzir",
+      "translatePrompt": "Traduza isto para {{language}}. Se já estiver em {{language}}, diga isso em vez de traduzir.",
       "thread": "Perguntar sobre esta thread",
       "threadPrompt": "Leia esta thread inteira e depois proponha uma resposta que eu possa enviar nela."
     },
@@ -688,6 +690,10 @@
       "agentAskAboutThread": {
         "title": "Perguntar sobre esta thread",
         "description": "O menu Enviar para o agente de uma mensagem ganha Perguntar sobre esta thread. Ele abre uma nova conversa com um link para a thread e um pedido para o agente ler a thread e propor uma resposta. O pedido espera no campo de mensagem até você enviá-lo, e a resposta espera em um cartão até você clicar em Enviar. Quando uma vigia acorda o agente por uma resposta em uma thread, ele também lê essa thread e propõe a resposta nela."
+      },
+      "agentTranslate": {
+        "title": "Traduzir",
+        "description": "O menu Enviar para o agente de uma mensagem ganha Traduzir. Ele pede ao agente que traduza a mensagem para o idioma do aplicativo, ou que diga isso quando a mensagem já estiver nesse idioma. O prompt fica no campo de escrita até você enviá-lo, e nada vai para a sala."
       },
       "agentMcpServers": {
         "title": "Mais servidores MCP",

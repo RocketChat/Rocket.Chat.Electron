@@ -295,6 +295,8 @@ export type AgentSettings = {
   suggestedTodos?: boolean;
   /** Experiment: the message menu offers Ask about this thread, which starts a new conversation about the thread; on when absent. */
   askAboutThread?: boolean;
+  /** Experiment: the message menu offers Translate, which asks the agent to translate the message into the app's language; on when absent. */
+  translateMessage?: boolean;
   /** Experiment: Cmd/Ctrl+F in the agent finds words in the open conversation; on when absent. */
   findInConversation?: boolean;
   /** Experiment: a conversation can move out of the list into the Archived view; on when absent. */

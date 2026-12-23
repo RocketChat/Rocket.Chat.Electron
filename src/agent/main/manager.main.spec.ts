@@ -696,6 +696,63 @@ describe('createAgentManager', () => {
     }
   });
 
+  it('tells that the conversation shows an unattended prompt, also when the agent then cannot start', async () => {
+    const { store, manager } = setup(undefined, {
+      onCommand: () => {
+        throw new Error('Claude is turned off in Settings > Agent.');
+      },
+    });
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Watch',
+      agent: 'claude',
+    });
+    const kinds = () => store.listEntries(id).map(({ kind }) => kind);
+    const onShown = jest.fn(() => expect(kinds()).toEqual(['user']));
+
+    await expect(
+      manager.prompt(id, { text: 'one' }, { unattended: true, onShown })
+    ).rejects.toThrow('turned off');
+
+    expect(onShown).toHaveBeenCalledTimes(1);
+    expect(kinds()).toEqual(['user', 'error']);
+    expect(statusesOf(id)).toEqual(['starting', 'error']);
+  });
+
+  it.each(['setSetting', 'putEntry'] as const)(
+    'refuses a prompt that the store cannot keep (%s), and takes the next one',
+    async (write) => {
+      const { store, manager } = setup();
+      const { id } = store.createConversation({
+        workspaceUrl: WORKSPACE,
+        title: 'Full disk',
+        agent: 'claude',
+      });
+      const onShown = jest.fn();
+      const options = { unattended: true, onShown };
+      const spy = jest.spyOn(store, write).mockImplementationOnce(() => {
+        throw new Error('database or disk is full');
+      });
+
+      try {
+        await expect(
+          manager.prompt(id, { text: 'one' }, options)
+        ).rejects.toThrow('disk is full');
+        expect(onShown).not.toHaveBeenCalled();
+        expect(store.listEntries(id)).toEqual([]);
+        expect(manager.isAnswering(id)).toBe(false);
+
+        await expect(
+          manager.prompt(id, { text: 'one' }, options)
+        ).resolves.toBe('end_turn');
+        expect(onShown).toHaveBeenCalledTimes(1);
+      } finally {
+        spy.mockRestore();
+        await manager.closeAll();
+      }
+    }
+  );
+
   it("gives the user's MCP servers to a session that the user starts, and asks before their tools", async () => {
     const own: McpServer = {
       type: 'http',

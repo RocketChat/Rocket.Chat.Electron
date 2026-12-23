@@ -1882,7 +1882,11 @@ export const createAgentManager = ({
     else await close(conversationId);
   };
 
-  const runTurn = async (conversationId: string, input: PromptInput) => {
+  const runTurn = async (
+    conversationId: string,
+    input: PromptInput,
+    onShown?: () => void
+  ) => {
     // The message shows at once, while the agent process may still be starting.
     const turnId = randomUUID();
     const { links = [], images = [], mentions = [], view } = input;
@@ -1901,6 +1905,7 @@ export const createAgentManager = ({
           : undefined,
       mode: 'replace',
     });
+    onShown?.();
     // A conversation in use belongs in the list, also when a watch wakes it.
     if (store.getConversation(conversationId)?.archivedAt) {
       store.setArchived(conversationId, false);
@@ -1939,7 +1944,12 @@ export const createAgentManager = ({
   const prompt = async (
     conversationId: string,
     input: PromptInput,
-    options: { unattended?: boolean; resumed?: boolean } = {}
+    options: {
+      unattended?: boolean;
+      resumed?: boolean;
+      /** Runs once the conversation shows the prompt; a failure before it leaves no trace there. */
+      onShown?: () => void;
+    } = {}
   ) => {
     // Refuse an image Claude cannot read before the turn shows.
     promptImages(input.images ?? []);
@@ -1947,7 +1957,6 @@ export const createAgentManager = ({
     if (turns.has(conversationId)) {
       throw new Error('The agent is still answering in this conversation.');
     }
-    turns.add(conversationId);
     const isRecorded = getSettings().resumeTurns !== false;
     if (isRecorded) {
       setOpenTurn(
@@ -1961,6 +1970,8 @@ export const createAgentManager = ({
         type: 'resumed',
       });
     }
+    // After the writes above: one that fails must not leave the conversation answering for good.
+    turns.add(conversationId);
     if (options.unattended) {
       unattended.add(conversationId);
       // The user's next message starts a session with their own setup.
@@ -1971,7 +1982,7 @@ export const createAgentManager = ({
     try {
       // A live session has the user's access, so the run starts its own.
       if (options.unattended) await close(conversationId);
-      const result = await runTurn(conversationId, input);
+      const result = await runTurn(conversationId, input, options.onShown);
       succeeded = true;
       isAnswered = result === 'end_turn';
       return result;

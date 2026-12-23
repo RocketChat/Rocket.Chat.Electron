@@ -122,6 +122,35 @@ describe('resolveAgentImage', () => {
     ]);
   });
 
+  it.each(['https://evil.example/p.png?d=secret', 'http://10.0.0.5/a.png'])(
+    'does not follow a workspace address that is no stored file to another host: %s',
+    async (location) => {
+      const { fetchImpl, calls } = fetchFrom(
+        new Response(null, { status: 302, headers: { location } }),
+        png()
+      );
+
+      await expect(
+        resolve('/_oauth/open?redirect=x', fetchImpl)
+      ).resolves.toMatchObject({ kind: 'failed', reason: 'other-host' });
+      expect(calls()).toHaveLength(1);
+    }
+  );
+
+  it('still loads a file that its storage moves to another of its hosts', async () => {
+    const to = (location: string) =>
+      new Response(null, { status: 307, headers: { location } });
+    const { fetchImpl } = fetchFrom(
+      to('https://s3.example.net/a.png?sig=1'),
+      to('https://s3.eu.example.net/a.png?sig=1'),
+      png()
+    );
+
+    await expect(
+      resolve('/ufs/AmazonS3:Uploads/F1/a.png', fetchImpl)
+    ).resolves.toMatchObject({ kind: 'loaded' });
+  });
+
   it('asks before it loads an image from another host, and says where the URL came from', async () => {
     const { fetchImpl, calls } = fetchFrom(png());
 

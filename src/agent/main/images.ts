@@ -149,6 +149,8 @@ export const resolveAgentImage = async ({
   // Redirects are followed by hand: file storage can redirect to another host,
   // and the access token must never go there.
   let target = url;
+  // Only the file storage of the workspace may be on another host.
+  let isStored = isFile(url);
   let response: Response | undefined;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const headers: Record<string, string> =
@@ -176,7 +178,12 @@ export const resolveAgentImage = async ({
     ) {
       return failed('private-address');
     }
+    // Any other address of the workspace could send the image anywhere without a question.
+    if (!approved && !isStored && next.origin !== target.origin) {
+      return failed('other-host');
+    }
     target = next;
+    isStored ||= isFile(target);
     response = undefined;
   }
   if (!response) return failed('too-many-redirects');

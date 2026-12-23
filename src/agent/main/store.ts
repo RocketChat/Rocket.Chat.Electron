@@ -2,9 +2,10 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 
 import { openDatabase } from '../../utils/openDatabase';
-import { AGENT_ACTION_GROUPS, previewOf } from '../common';
+import { AGENT_ACTION_GROUPS, newDraftWorkspace, previewOf } from '../common';
 import type {
   AgentActionGroup,
+  AgentDraft,
   AgentMessageTools,
   AgentPromptView,
   AgentProposal,
@@ -110,6 +111,11 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS queued_prompts (
     conversation_id TEXT PRIMARY KEY REFERENCES conversations (id) ON DELETE CASCADE,
     prompts TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS drafts (
+    key TEXT PRIMARY KEY,
+    conversation_id TEXT REFERENCES conversations (id) ON DELETE CASCADE,
+    draft TEXT NOT NULL
   );
   CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
@@ -623,6 +629,26 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     ).run(conversationId, JSON.stringify(prompts));
   };
 
+  const getDraft = (key: string): AgentDraft | null => {
+    const row = db
+      .prepare('SELECT draft FROM drafts WHERE key = ?')
+      .get(key) as { draft: string } | undefined;
+    return row ? JSON.parse(row.draft) : null;
+  };
+
+  /** Null deletes the draft. A draft of a deleted conversation is not saved. */
+  const setDraft = (key: string, draft: AgentDraft | null) => {
+    const conversationId = newDraftWorkspace(key) ? null : key;
+    if (!draft) {
+      db.prepare('DELETE FROM drafts WHERE key = ?').run(key);
+      return;
+    }
+    if (conversationId && !getConversation(conversationId)) return;
+    db.prepare(
+      'INSERT INTO drafts (key, conversation_id, draft) VALUES (?, ?, ?) ON CONFLICT (key) DO UPDATE SET draft = excluded.draft'
+    ).run(key, conversationId, JSON.stringify(draft));
+  };
+
   /** The last card read for a person, shown while the card loads again. */
   const getUserCard = <T>(workspaceUrl: string, username: string): T | null => {
     const row = db
@@ -736,6 +762,8 @@ const createAgentStore = (db: DatabaseSync, now: () => number) => {
     setSetting,
     getQueuedPrompts,
     setQueuedPrompts,
+    getDraft,
+    setDraft,
     getUserCard,
     putUserCard,
     deleteUserCard,

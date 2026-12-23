@@ -1422,3 +1422,30 @@ have no switch:
 - `fix(agent): keep the new model name readable in a model change note`
 - `test(todos): wait for a menu action to run before reading its field`
 - `fix(agent): start the agent again after it loses its session`
+- `fix(agent): bring back an unsent draft after a restart`
+  - **What the user sees**: a text that was typed and not sent is in its own
+    composer again after a restart, with its quote, links and mentions.
+    Each conversation has its own draft, and so has a new conversation in
+    each workspace. Nothing is sent. A sent or emptied draft does not come
+    back, also when the panel and the agent window show the same
+    conversation. Only the user who wrote a draft sees it. A deleted
+    conversation deletes its draft.
+  - **When it is saved**: after a pause of half a second in the typing, when
+    the focus leaves the composer, when another conversation opens, and at a
+    quit. A sent or emptied draft is deleted at once.
+  - **How to try it**: type a text in a conversation and another one in a new
+    conversation, quit the app and open it again.
+  - **Checks**: `src/agent/main/drafts.main.spec.ts` (the pause, the flush, a
+    sent draft), `src/agent/main/store.main.spec.ts` (a new start, a database
+    from before the drafts, a deleted conversation),
+    `src/agent/main/index.main.spec.ts` (another user, the quit),
+    `src/ui/components/AgentView/useDrafts.spec.tsx` and
+    `src/ui/components/AgentView/index.spec.tsx` ("AgentView drafts").
+  - **Known limits**:
+    - Attached images are not saved. The text comes back without them.
+    - The draft is plain text in the conversation database on this device, as
+      the conversations are.
+    - A text typed before the app can read the login of the workspace is saved
+      only after that.
+    - While a queued prompt is edited, the composer holds that prompt. A quit
+      then brings back the edited text, not the draft from before the edit.

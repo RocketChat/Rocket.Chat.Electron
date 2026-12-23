@@ -6,6 +6,7 @@ import type {
   AgentEntry,
   AgentHandOff,
   AgentConfigOption,
+  AgentDraft,
   AgentDraftMode,
   AgentImageResolution,
   AgentMention,
@@ -173,6 +174,12 @@ type ChannelToArgsMap = {
     conversationId: string,
     prompts: AgentQueuedPrompt[]
   ) => void;
+  /** The draft with this `draftKey`; it fails unless its user is logged in to the workspace. */
+  'agent/get-draft': (key: string) => AgentDraft | null;
+  /** Each change of a draft; null once it is sent or empty. */
+  'agent/save-draft': (key: string, draft: AgentDraft | null) => void;
+  /** Writes the changed drafts to the disk without the pause that a key press waits for. */
+  'agent/flush-drafts': () => void;
   /** The skills that `/` offers in the composer, then the commands of the conversation's agent. */
   'agent/list-skills': (conversationId: string | null) => AgentSkill[];
   /** Shows the folder where the user keeps their own skills. */

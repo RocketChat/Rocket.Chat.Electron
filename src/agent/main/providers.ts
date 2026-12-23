@@ -13,7 +13,7 @@ import type {
   AgentProviderStatus,
   AgentRuntimeMode,
 } from '../common';
-import { AGENT_PROVIDER_NAMES, AGENT_PROVIDERS } from '../common';
+import { AGENT_PROGRAM_NAMES, AGENT_PROVIDERS } from '../common';
 import {
   adapterCommand,
   findExecutable,
@@ -289,7 +289,7 @@ const probe = async (
   provider: AgentProvider,
   settings: AgentProviderSettings
 ): Promise<Probe> => {
-  const name = AGENT_PROVIDER_NAMES[provider];
+  const name = AGENT_PROGRAM_NAMES[provider];
   const result = (
     state: AgentProviderStatus['state'],
     message: string | null,

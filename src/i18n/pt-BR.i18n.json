@@ -501,7 +501,7 @@
       },
       "agentCodeFolders": {
         "title": "Pastas de código",
-        "description": "Pastas de código que o agente pode ler para responder perguntas. Descreva cada uma, para o agente consultar a pasta certa. O Claude Code e o OpenCode se recusam a alterá-las com as próprias ferramentas de arquivo, mas um script ou comando de shell ainda pode. Os outros agentes só recebem a instrução de não alterá-las.",
+        "description": "Pastas de código que o agente pode ler para responder perguntas. Descreva cada uma, para o agente consultar a pasta certa. O Claude Agent e o OpenCode se recusam a alterá-las com as próprias ferramentas de arquivo, mas um script ou comando de shell ainda pode. Os outros agentes só recebem a instrução de não alterá-las.",
         "about": "O que {{folder}} contém",
         "aboutPlaceholder": "O que contém, por exemplo: o app desktop",
         "remove": "Remover da fila",
@@ -520,7 +520,7 @@
       },
       "agentSuggestReplies": {
         "title": "Sugerir respostas",
-        "description": "Depois de uma resposta, mostra uma próxima pergunta acima do campo de texto. Pressione Tab ou clique para usar. Só o Claude Code faz sugestões, e cada uma usa uma solicitação da sua conta Claude."
+        "description": "Depois de uma resposta, mostra uma próxima pergunta acima do campo de texto. Pressione Tab ou clique para usar. Só o Claude Agent faz sugestões, e cada uma usa uma solicitação da sua conta Claude."
       },
       "agentDailyBrief": {
         "title": "Resumo da manhã",
@@ -622,7 +622,7 @@
       },
       "agentAskQuestions": {
         "title": "Perguntas com opções",
-        "description": "Quando o Claude Code pede que você escolha, as opções aparecem em um cartão, e um clique responde no mesmo turno. Desligado, ele pergunta no texto da resposta e você responde com uma nova mensagem. Vale a partir da próxima conversa."
+        "description": "Quando o Claude Agent pede que você escolha, as opções aparecem em um cartão, e um clique responde no mesmo turno. Desligado, ele pergunta no texto da resposta e você responde com uma nova mensagem. Vale a partir da próxima conversa."
       },
       "agentRetryFailedAnswers": {
         "title": "Tentar de novo após uma resposta com falha",
@@ -784,7 +784,7 @@
       },
       "agentAutoTitles": {
         "title": "Títulos automáticos",
-        "description": "Depois da primeira resposta em uma nova conversa, o agente escreve um título de no máximo 6 palavras a partir da sua primeira mensagem e dessa resposta. O menu da conversa tem Gerar novo título, que escreve outro. Claude Code, Codex e OpenCode escrevem títulos. O Grok não, porque nunca pergunta antes de agir. Cada título é mais uma solicitação curta ao agente, e o Codex e o OpenCode podem guardá-la no próprio histórico. Um título que você digita fica até você escolher Gerar novo título. Desligado, o título é o começo da sua mensagem."
+        "description": "Depois da primeira resposta em uma nova conversa, o agente escreve um título de no máximo 6 palavras a partir da sua primeira mensagem e dessa resposta. O menu da conversa tem Gerar novo título, que escreve outro. Claude Agent, Codex e OpenCode escrevem títulos. O Grok não, porque nunca pergunta antes de agir. Cada título é mais uma solicitação curta ao agente, e o Codex e o OpenCode podem guardá-la no próprio histórico. Um título que você digita fica até você escolher Gerar novo título. Desligado, o título é o começo da sua mensagem."
       },
       "agentRecentConversationKeys": {
         "title": "Trocar de conversa com Ctrl+Tab",
@@ -812,7 +812,7 @@
       },
       "agentPlanList": {
         "title": "Lista do plano",
-        "description": "Quando o agente escreve um plano para uma tarefa, os passos aparecem acima da caixa de mensagem, cada um marcado como não iniciado, em andamento ou concluído. Um agente que não escreve plano não mostra a lista. No Claude Code, esta opção também ativa as ferramentas de tarefas, então ele faz mais chamadas de ferramentas e usa mais tokens."
+        "description": "Quando o agente escreve um plano para uma tarefa, os passos aparecem acima da caixa de mensagem, cada um marcado como não iniciado, em andamento ou concluído. Um agente que não escreve plano não mostra a lista. No Claude Agent, esta opção também ativa as ferramentas de tarefas, então ele faz mais chamadas de ferramentas e usa mais tokens."
       },
       "clearE2eeSearchIndex": {
         "title": "Limpar índice de busca",

@@ -15,7 +15,7 @@ import type {
   AgentProviderSettings,
   AgentProviderStatus,
 } from '../../agent/common';
-import { AGENT_PROVIDER_NAMES } from '../../agent/common';
+import { AGENT_PROGRAM_NAMES, AGENT_PROVIDER_NAMES } from '../../agent/common';
 import { AgentLogo } from '../../ui/components/AgentView/AgentLogo';
 import { SettingField } from '../../ui/components/SettingsView/features/SettingField';
 import { ToggleField } from '../../ui/components/SettingsView/features/ToggleField';
@@ -135,6 +135,7 @@ export const AgentProviderBlock = ({
   const id = useId();
   const [showOptions, setShowOptions] = useState(false);
   const agent = AGENT_PROVIDER_NAMES[provider];
+  const program = AGENT_PROGRAM_NAMES[provider];
   const { command, home, launchArgs, userSetup } = PROVIDER_FIELDS[provider];
   // An agent just turned on has no answer yet: the last check saw it off.
   const shown = checking && status?.state === 'disabled' ? null : status;
@@ -210,7 +211,7 @@ export const AgentProviderBlock = ({
           <SettingField
             htmlFor={`${id}-binary`}
             label={t(`${key}.binaryPath.title`)}
-            description={t(`${key}.binaryPath.description`, { agent })}
+            description={t(`${key}.binaryPath.description`, { agent: program })}
           >
             <SettingText
               id={`${id}-binary`}
@@ -263,8 +264,10 @@ export const AgentProviderBlock = ({
           {userSetup && (
             <ToggleField
               id={`${id}-user-setup`}
-              label={t(`${key}.userSetup.title`, { agent })}
-              description={t(`${key}.userSetup.description`, { agent })}
+              label={t(`${key}.userSetup.title`, { agent: program })}
+              description={t(`${key}.userSetup.description`, {
+                agent: program,
+              })}
               checked={settings.userSetup ?? false}
               onChange={(event: ChangeEvent<HTMLInputElement>) =>
                 onChange({ userSetup: event.currentTarget.checked })

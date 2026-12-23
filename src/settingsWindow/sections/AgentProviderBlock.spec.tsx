@@ -167,7 +167,7 @@ describe('AgentProviderBlock', () => {
 
     await user.click(
       screen.getByRole('button', {
-        name: `${key}.optionsAgent {"agent":"Claude Code"}`,
+        name: `${key}.optionsAgent {"agent":"Claude Agent"}`,
       })
     );
     const userSetup = screen.getByRole('checkbox', {

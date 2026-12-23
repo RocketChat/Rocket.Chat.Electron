@@ -675,7 +675,7 @@
       },
       "agentCodeFolders": {
         "title": "Code-Ordner",
-        "description": "Ordner mit Code, die der Agent lesen kann, um Fragen zu beantworten. Beschreiben Sie jeden Ordner, damit der Agent den richtigen prüft. Claude Code und OpenCode verweigern Änderungen mit ihren Datei-Werkzeugen, aber ein Skript oder ein Shell-Befehl kann sie trotzdem ändern. Andere Agenten werden nur angewiesen, sie nicht zu ändern.",
+        "description": "Ordner mit Code, die der Agent lesen kann, um Fragen zu beantworten. Beschreiben Sie jeden Ordner, damit der Agent den richtigen prüft. Claude Agent und OpenCode verweigern Änderungen mit ihren Datei-Werkzeugen, aber ein Skript oder ein Shell-Befehl kann sie trotzdem ändern. Andere Agenten werden nur angewiesen, sie nicht zu ändern.",
         "about": "Was {{folder}} enthält",
         "aboutPlaceholder": "Inhalt, zum Beispiel: die Desktop-App",
         "remove": "Aus der Warteschlange entfernen",
@@ -694,7 +694,7 @@
       },
       "agentSuggestReplies": {
         "title": "Antworten vorschlagen",
-        "description": "Zeigt nach einer Antwort eine mögliche nächste Frage über dem Eingabefeld. Drücken Sie Tab oder klicken Sie darauf, um sie zu verwenden. Nur Claude Code macht Vorschläge, und jeder verbraucht eine Anfrage Ihres Claude-Kontos."
+        "description": "Zeigt nach einer Antwort eine mögliche nächste Frage über dem Eingabefeld. Drücken Sie Tab oder klicken Sie darauf, um sie zu verwenden. Nur Claude Agent macht Vorschläge, und jeder verbraucht eine Anfrage Ihres Claude-Kontos."
       },
       "agentDailyBrief": {
         "title": "Morgenüberblick",
@@ -796,7 +796,7 @@
       },
       "agentAskQuestions": {
         "title": "Fragen mit Optionen",
-        "description": "Wenn Claude Code Sie um eine Auswahl bittet, erscheinen die Optionen auf einer Karte, und ein Klick antwortet im selben Durchgang. Aus: Es fragt im Antworttext, und Sie antworten mit einer neuen Nachricht. Gilt ab der nächsten Unterhaltung."
+        "description": "Wenn Claude Agent Sie um eine Auswahl bittet, erscheinen die Optionen auf einer Karte, und ein Klick antwortet im selben Durchgang. Aus: Es fragt im Antworttext, und Sie antworten mit einer neuen Nachricht. Gilt ab der nächsten Unterhaltung."
       },
       "agentRetryFailedAnswers": {
         "title": "Nach einer fehlgeschlagenen Antwort erneut versuchen",
@@ -956,7 +956,7 @@
       },
       "agentAutoTitles": {
         "title": "Automatische Titel",
-        "description": "Nach der ersten Antwort in einer neuen Unterhaltung schreibt der Agent aus Ihrer ersten Nachricht und dieser Antwort einen Titel mit höchstens 6 Wörtern. Das Menü der Unterhaltung hat „Titel neu erstellen“, das einen anderen schreibt. Claude Code, Codex und OpenCode schreiben Titel. Grok nicht, weil es nie fragt, bevor es handelt. Jeder Titel ist eine weitere kurze Anfrage an den Agenten, und Codex und OpenCode können sie in ihrem eigenen Verlauf behalten. Ein Titel, den Sie eingeben, bleibt, bis Sie „Titel neu erstellen“ wählen. Ist dies aus, ist der Titel der Anfang Ihrer Nachricht."
+        "description": "Nach der ersten Antwort in einer neuen Unterhaltung schreibt der Agent aus Ihrer ersten Nachricht und dieser Antwort einen Titel mit höchstens 6 Wörtern. Das Menü der Unterhaltung hat „Titel neu erstellen“, das einen anderen schreibt. Claude Agent, Codex und OpenCode schreiben Titel. Grok nicht, weil es nie fragt, bevor es handelt. Jeder Titel ist eine weitere kurze Anfrage an den Agenten, und Codex und OpenCode können sie in ihrem eigenen Verlauf behalten. Ein Titel, den Sie eingeben, bleibt, bis Sie „Titel neu erstellen“ wählen. Ist dies aus, ist der Titel der Anfang Ihrer Nachricht."
       },
       "agentRecentConversationKeys": {
         "title": "Unterhaltungen mit Strg+Tab wechseln",
@@ -984,7 +984,7 @@
       },
       "agentPlanList": {
         "title": "Planliste",
-        "description": "Wenn der Agent einen Plan für eine Aufgabe schreibt, stehen seine Schritte über dem Nachrichtenfeld, jeweils als nicht begonnen, in Arbeit oder erledigt markiert. Ein Agent, der keinen Plan schreibt, zeigt keine Liste. Bei Claude Code schaltet dieser Schalter auch seine Aufgabenwerkzeuge ein, daher ruft er mehr Werkzeuge auf und verbraucht mehr Tokens."
+        "description": "Wenn der Agent einen Plan für eine Aufgabe schreibt, stehen seine Schritte über dem Nachrichtenfeld, jeweils als nicht begonnen, in Arbeit oder erledigt markiert. Ein Agent, der keinen Plan schreibt, zeigt keine Liste. Bei Claude Agent schaltet dieser Schalter auch seine Aufgabenwerkzeuge ein, daher ruft er mehr Werkzeuge auf und verbraucht mehr Tokens."
       },
       "clearE2eeSearchIndex": {
         "title": "Suchindex löschen",

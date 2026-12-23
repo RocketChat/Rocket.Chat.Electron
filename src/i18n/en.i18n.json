@@ -667,7 +667,7 @@
       },
       "agentCodeFolders": {
         "title": "Code folders",
-        "description": "Folders of code that the agent can read to answer questions. Describe each one, so the agent checks the right folder. Claude Code and OpenCode refuse to change them with their file tools, but a script or a shell command still can. Other agents are only told not to change them.",
+        "description": "Folders of code that the agent can read to answer questions. Describe each one, so the agent checks the right folder. Claude Agent and OpenCode refuse to change them with their file tools, but a script or a shell command still can. Other agents are only told not to change them.",
         "about": "What {{folder}} holds",
         "aboutPlaceholder": "What it holds, for example: the desktop app",
         "remove": "Remove from queue",
@@ -686,7 +686,7 @@
       },
       "agentSuggestReplies": {
         "title": "Suggest replies",
-        "description": "After an answer, show a next question above the composer. Press Tab or click to use it. Only Claude Code makes suggestions, and each one uses a request of your Claude account."
+        "description": "After an answer, show a next question above the composer. Press Tab or click to use it. Only Claude Agent makes suggestions, and each one uses a request of your Claude account."
       },
       "agentDailyBrief": {
         "title": "Morning brief",
@@ -788,7 +788,7 @@
       },
       "agentAskQuestions": {
         "title": "Questions with options",
-        "description": "When Claude Code asks you to choose, its options show on a card, and one click answers in the same turn. Off, it asks in the answer text and you reply with a new message. Applies from the next conversation."
+        "description": "When Claude Agent asks you to choose, its options show on a card, and one click answers in the same turn. Off, it asks in the answer text and you reply with a new message. Applies from the next conversation."
       },
       "agentRetryFailedAnswers": {
         "title": "Try again after a failed answer",
@@ -948,7 +948,7 @@
       },
       "agentAutoTitles": {
         "title": "Automatic titles",
-        "description": "After the first answer in a new conversation, the agent writes a title of at most 6 words from your first message and that answer. The conversation menu has Regenerate title, which writes another one. Claude Code, Codex and OpenCode write titles. Grok does not, because it never asks before it acts. Each title is one more short request to the agent, and Codex and OpenCode can keep it in their own history. A title that you type stays until you choose Regenerate title. When this is off, the title is the start of your message."
+        "description": "After the first answer in a new conversation, the agent writes a title of at most 6 words from your first message and that answer. The conversation menu has Regenerate title, which writes another one. Claude Agent, Codex and OpenCode write titles. Grok does not, because it never asks before it acts. Each title is one more short request to the agent, and Codex and OpenCode can keep it in their own history. A title that you type stays until you choose Regenerate title. When this is off, the title is the start of your message."
       },
       "agentRecentConversationKeys": {
         "title": "Switch conversations with Ctrl+Tab",
@@ -976,7 +976,7 @@
       },
       "agentPlanList": {
         "title": "Plan list",
-        "description": "When the agent writes a plan for a task, its steps show above the message box, each marked not started, in progress or done. An agent that writes no plan shows no list. For Claude Code, this switch also turns on its task tools, so it makes more tool calls and uses more tokens."
+        "description": "When the agent writes a plan for a task, its steps show above the message box, each marked not started, in progress or done. An agent that writes no plan shows no list. For Claude Agent, this switch also turns on its task tools, so it makes more tool calls and uses more tokens."
       },
       "clearE2eeSearchIndex": {
         "title": "Clear search index",

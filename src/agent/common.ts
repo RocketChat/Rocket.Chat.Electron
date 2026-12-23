@@ -29,10 +29,16 @@ export const AGENT_PROVIDERS = ['claude', 'codex', 'grok', 'opencode'] as const;
 export type AgentProvider = (typeof AGENT_PROVIDERS)[number];
 
 export const AGENT_PROVIDER_NAMES: Record<AgentProvider, string> = {
-  claude: 'Claude Code',
+  claude: 'Claude Agent',
   codex: 'Codex',
   grok: 'Grok',
   opencode: 'OpenCode',
+};
+
+/** The program that the user installs for each agent, for the texts about its setup. */
+export const AGENT_PROGRAM_NAMES: Record<AgentProvider, string> = {
+  ...AGENT_PROVIDER_NAMES,
+  claude: 'Claude Code',
 };
 
 /** How much the agent may do before it asks the user, from the strictest to the freest. */

@@ -584,7 +584,7 @@ describe('Composer skills', () => {
     fireEvent.change(input, { target: { value: '/plugin:we' } });
     setText('/plugin:we');
     await act(async () => undefined);
-    expect(options()).toEqual(['/plugin:weighClaude CodeWeighs']);
+    expect(options()).toEqual(['/plugin:weighClaude AgentWeighs']);
     fireEvent.keyDown(input, { key: 'Tab' });
     expect(onTextChange).toHaveBeenLastCalledWith('/plugin:weigh ');
   });

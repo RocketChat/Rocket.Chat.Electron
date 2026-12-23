@@ -1502,6 +1502,19 @@ export const AgentView = ({
                     <Icon name='clock' size='x20' />
                   </Box>
                 )}
+                {!isPanelList && selected?.keptOut && (
+                  <Box
+                    is='span'
+                    role='img'
+                    display='flex'
+                    color='hint'
+                    title={t('agent.conversationMenu.keptOut')}
+                    aria-label={t('agent.conversationMenu.keptOut')}
+                    data-qa='agent-kept-out-mark'
+                  >
+                    <Icon name='eye-off' size='x20' />
+                  </Box>
+                )}
                 {headerActions}
               </>
             }

@@ -2181,3 +2181,28 @@ describe('AgentView Ctrl+Tab', () => {
     expect(shown()).toBe('transcript c');
   });
 });
+
+describe('AgentView kept-out mark of the open conversation', () => {
+  const MARK = 'agent.conversationMenu.keptOut';
+
+  it('shows the mark while the conversation is kept out, and drops it at once when the user lets it in', async () => {
+    await renderView();
+    await settle(() =>
+      lists[A].resolve([{ ...conversation('a1', A), keptOut: true as const }])
+    );
+    await click('row a1');
+    expect(screen.getByLabelText(MARK)).toBeInTheDocument();
+
+    lists[A] = deferred();
+    await sendEvent({ type: 'updated', conversationId: 'a1' });
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    expect(screen.queryByLabelText(MARK)).toBeNull();
+  });
+
+  it('shows no mark on a conversation that is not kept out', async () => {
+    await renderView();
+    await settle(() => lists[A].resolve([conversation('a1', A)]));
+    await click('row a1');
+    expect(screen.queryByLabelText(MARK)).toBeNull();
+  });
+});

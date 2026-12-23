@@ -2083,6 +2083,7 @@
     "instructions": {
       "title": "Instructions for this conversation",
       "description": "The agent follows this text in each answer of this conversation. Other conversations do not get it.",
+      "descriptionInRoom": "The agent follows this text in each answer of this conversation. Other conversations do not get it, unless you save it as the default for the open room below.",
       "placeholder": "For example: answer in Portuguese, in short lists.",
       "save": "Save",
       "cancel": "Cancel",

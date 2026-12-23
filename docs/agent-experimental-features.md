@@ -651,7 +651,8 @@ commit, the checks that prove it, and the known limits.
   own conversations and do not get the text; the popover says so. Each later message of that
   conversation carries the text in `<conversation_instructions>`, so an edit
   applies to the next turn and a compacted session keeps it. Other
-  conversations do not get it. The text stays in the `instructions` column of
+  conversations do not get it, unless the user saves it as the default of a
+  room (see below). The text stays in the `instructions` column of
   the conversation in the agent's SQLite store, at most 2000 characters.
 - **How to try it**: on a conversation, choose Instructions, save "Answer in
   one word.", and ask a question there: the answer is one word. Ask the same
@@ -1058,8 +1059,10 @@ commit, the checks that prove it, and the known limits.
 - **Switch**: "Keep out of past conversations" (`keepOut` in `AgentSettings`).
   It is on by default.
 - **What the user sees**: the menu of a conversation has Keep out of past
-  conversations. The conversation then shows a crossed-out eye in the list,
-  and a screen reader reads "Kept out of past conversations" after its title.
+  conversations. The conversation then shows a crossed-out eye in the list and
+  in the header of the open conversation. A screen reader reads "Kept out of
+  past conversations" after its title in the list, and for the eye in the
+  header.
   The same menu then has Allow in past conversations, which takes the mark
   away. The mark stays after a restart.
 - **What the mark does**: `search_past_conversations` gives nothing of a

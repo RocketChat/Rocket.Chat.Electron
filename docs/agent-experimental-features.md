@@ -514,14 +514,15 @@ commit, the checks that prove it, and the known limits.
   empty prompt, a one-line field and no starters.
 - **Commits**: `feat(agent): offer starter routines in the scheduled task form`,
   `fix(agent): select the room names to fill in of the recap routine`,
-  `feat(agent): explain the starters and block Add until rooms are named`.
+  `feat(agent): explain the starters and block Add until rooms are named`,
+  `fix(agent): show the prompt of a scheduled task at the width of its form`.
 - **Checks**: `AgentScheduledTasks.spec.tsx` ("AgentScheduledTasks starters"):
   the three starters show in the add form only while the prompt is empty, a
   click fills the prompt, days and time and calls no save, Add saves the
   starter values, typed text hides them, the Edit form has none, the switch off
   gives the old form, and the English recap prompt keeps the bracket place and
   the section and link asks. The same spec checks each starter's line, the
-  multi-line field in both forms, that Enter saves nothing, that Add and Save
+  multi-line field in both forms and its width, that Enter saves nothing, that Add and Save
   stay off while the recap prompt holds the placeholder in en, pt-BR and de-DE,
   and that the switch off does not block Add. `AgentSection.spec.tsx`: the
   switch is on by default, turns the starters off, and the add form has none

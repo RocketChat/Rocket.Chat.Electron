@@ -809,6 +809,20 @@ describe('AgentScheduledTasks starters', () => {
     expect(prompt()!.tagName).toBe('TEXTAREA');
   });
 
+  it('shows a starter prompt in full, as wide as the form, with whole words', () => {
+    openAdd();
+    fireEvent.change(prompt()!, {
+      target: { value: 'some words '.repeat(20) },
+    });
+
+    const field = prompt()!;
+    expect(field.offsetWidth).toBeGreaterThan(
+      field.parentElement!.clientWidth * 0.9
+    );
+    expect(field.scrollHeight).toBeLessThanOrEqual(field.offsetHeight);
+    expect(getComputedStyle(field).wordBreak).toBe('normal');
+  });
+
   it('uses a multi-line prompt field in the edit form', () => {
     render(
       <AgentScheduledTasks

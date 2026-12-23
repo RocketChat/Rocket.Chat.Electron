@@ -98,7 +98,7 @@ export const AgentScheduledTaskForm = ({
       borderColor='light'
     >
       {starters && !task && !prompt.trim() && (
-        <Box display='flex' flexDirection='column' gap={4}>
+        <Box display='flex' flexDirection='column' gap={12}>
           <Box fontScale='c1' color='hint'>
             {t(`${key}.starters.title`)}
           </Box>
@@ -107,8 +107,9 @@ export const AgentScheduledTaskForm = ({
               key={id}
               display='flex'
               alignItems='center'
-              gap={8}
               flexWrap='wrap'
+              // A hint that wraps stays closer to its own button than to the next one.
+              style={{ gap: '4px 8px' }}
             >
               <Button
                 size='small'
@@ -147,7 +148,15 @@ export const AgentScheduledTaskForm = ({
             ref={areaRef}
             autoFocus
             rows={3}
-            style={{ fieldSizing: 'content', maxHeight: '12rem' }}
+            style={{
+              // Its content also sets the width of the field.
+              fieldSizing: 'content',
+              width: '100%',
+              maxHeight: '12rem',
+              // Fuselage breaks a line inside a word.
+              wordBreak: 'normal',
+              overflowWrap: 'anywhere',
+            }}
             aria-label={t(`${key}.prompt`)}
             value={prompt}
             placeholder={t(`${key}.promptPlaceholder`)}

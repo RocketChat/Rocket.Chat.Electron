@@ -1637,7 +1637,7 @@ describe('videoCallWindow/ipc — PR #3359 hardening', () => {
       );
     });
 
-    it('does not send a screen request to the media permission check', async () => {
+    it('allows a screen request without the media permission check', async () => {
       const { handleMediaPermissionRequest } = (await import(
         '../../ui/main/mediaPermissions'
       )) as any;
@@ -1645,11 +1645,23 @@ describe('videoCallWindow/ipc — PR #3359 hardening', () => {
       const guest = await attachGuest(false);
       const permissionHandler =
         guest.session.setPermissionRequestHandler.mock.calls[0][0];
+      const { allowHandedOutSource } = await import(
+        '../../screenSharing/screenCaptureRequests'
+      );
+      const requestingUrl = 'https://call.example/room';
+      const page = {
+        getURL: () => requestingUrl,
+        isDestroyed: () => false,
+      } as any;
       const callback = jest.fn();
+      allowHandedOutSource(page, requestingUrl);
 
-      await permissionHandler(undefined, 'media', callback, { mediaTypes: [] });
+      await permissionHandler(page, 'media', callback, {
+        mediaTypes: [],
+        requestingUrl,
+      });
 
-      expect(callback).toHaveBeenCalledWith(false);
+      expect(callback.mock.calls).toEqual([[true]]);
       expect(handleMediaPermissionRequest).not.toHaveBeenCalled();
     });
 

@@ -3,6 +3,7 @@ import type { BrowserWindow, Event, WebContents } from 'electron';
 import { setTrustedSenderCheck } from '../../../ipc/main';
 import { loggers } from '../../../logging/scopes';
 import { isProtocolAllowed } from '../../../navigation/main';
+import { requestScreenCapture } from '../../../screenSharing/screenCaptureRequests';
 import { dispatch, listen, select } from '../../../store';
 import { openExternal } from '../../../utils/browserLauncher';
 import {
@@ -41,6 +42,10 @@ jest.mock('../../../ipc/main', () => ({
 
 jest.mock('../../../navigation/main', () => ({
   isProtocolAllowed: jest.fn(),
+}));
+
+jest.mock('../../../screenSharing/screenCaptureRequests', () => ({
+  requestScreenCapture: jest.fn(),
 }));
 
 jest.mock('../../../screenSharing/serverViewScreenSharing', () => ({
@@ -582,6 +587,20 @@ describe('serverView media permission', () => {
     );
 
     expect(callback).toHaveBeenCalledWith(false);
+    expect(mockHandleMedia).not.toHaveBeenCalled();
+  });
+
+  it('sends a screen request to the picker', async () => {
+    const callback = jest.fn();
+    const requester = { hostWebContents: null };
+
+    await permissionHandler(requester, 'media', callback, {
+      requestingUrl: 'https://chat.example.com/channel/general',
+      isMainFrame: true,
+      mediaTypes: [],
+    });
+
+    expect(requestScreenCapture).toHaveBeenCalledWith(requester, callback);
     expect(mockHandleMedia).not.toHaveBeenCalled();
   });
 

@@ -1629,6 +1629,22 @@ describe('videoCallWindow/ipc — PR #3359 hardening', () => {
       );
     });
 
+    it('does not send a screen request to the media permission check', async () => {
+      const { handleMediaPermissionRequest } = (await import(
+        '../../ui/main/mediaPermissions'
+      )) as any;
+      handleMediaPermissionRequest.mockClear();
+      const guest = await attachGuest(false);
+      const permissionHandler =
+        guest.session.setPermissionRequestHandler.mock.calls[0][0];
+      const callback = jest.fn();
+
+      await permissionHandler(undefined, 'media', callback, { mediaTypes: [] });
+
+      expect(callback).toHaveBeenCalledWith(false);
+      expect(handleMediaPermissionRequest).not.toHaveBeenCalled();
+    });
+
     it('does NOT install a webview permission handler on a shared session', async () => {
       const guest = await attachGuest(true);
       expect(guest.session.setPermissionRequestHandler).not.toHaveBeenCalled();

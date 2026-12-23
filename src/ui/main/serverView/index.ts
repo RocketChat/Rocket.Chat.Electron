@@ -22,6 +22,7 @@ import { handle, setTrustedSenderCheck } from '../../../ipc/main';
 import { loggers } from '../../../logging/scopes';
 import { CERTIFICATES_CLEARED } from '../../../navigation/actions';
 import { isProtocolAllowed } from '../../../navigation/main';
+import { requestScreenCapture } from '../../../screenSharing/screenCaptureRequests';
 import { setupServerViewDisplayMedia } from '../../../screenSharing/serverViewScreenSharing';
 import { SERVER_DOCUMENT_VIEWER_OPEN_URL } from '../../../servers/actions';
 import { attachBootWatchdog } from '../../../servers/bootWatchdog';
@@ -240,6 +241,11 @@ export const setupServerViewPermissionHandler = (
             return;
           }
           const { mediaTypes = [] } = details as MediaAccessPermissionRequest;
+          // Only a screen request names no camera or microphone.
+          if (mediaTypes.length === 0) {
+            requestScreenCapture(requestingWebContents, callback);
+            return;
+          }
           try {
             await handleMediaPermissionRequest(
               mediaTypes as ReadonlyArray<'audio' | 'video'>,

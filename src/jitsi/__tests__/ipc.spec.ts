@@ -12,6 +12,13 @@ jest.mock('../../store', () => ({
   listen: (...args: unknown[]) => mockListen(...args),
 }));
 
+const mockAllowHandedOutSource = jest.fn();
+
+jest.mock('../../screenSharing/screenCaptureRequests', () => ({
+  allowHandedOutSource: (...args: unknown[]) =>
+    mockAllowHandedOutSource(...args),
+}));
+
 jest.mock('../main', () => ({
   isJitsiServerAllowed: jest.fn(),
 }));
@@ -42,6 +49,7 @@ describe('jitsi/ipc', () => {
     jest.resetModules();
     mockHandle.mockClear();
     mockListen.mockClear();
+    mockAllowHandedOutSource.mockClear();
     mockGetSources.mockReset();
     mockGetSources.mockResolvedValue([{ id: 'a' }, { id: 'b' }]);
 
@@ -64,6 +72,7 @@ describe('jitsi/ipc', () => {
       'https://a.example/room'
     );
     expect(mockGetSources).not.toHaveBeenCalled();
+    expect(mockAllowHandedOutSource).not.toHaveBeenCalled();
   });
 
   it('returns sources on the same call the user allows', async () => {
@@ -73,6 +82,7 @@ describe('jitsi/ipc', () => {
     });
 
     await expect(callFrom('https://a.example/room')).resolves.toHaveLength(2);
+    expect(mockAllowHandedOutSource).toHaveBeenCalledTimes(1);
     await callFrom('https://a.example/other');
     expect(isJitsiServerAllowedMock).toHaveBeenCalledTimes(1);
   });

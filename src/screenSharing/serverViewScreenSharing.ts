@@ -11,6 +11,7 @@ import {
   prewarmDesktopCapturerCacheIfPermitted,
 } from './desktopCapturerCache';
 import { requestViaPickerWindow } from './popoutPickerRequest';
+import { setScreenSourcePicker } from './screenCaptureRequests';
 import { isScreenCaptureSettingsUrl } from './screenCaptureSettingsUrls';
 import type {
   DisplayMediaCallback,
@@ -117,28 +118,18 @@ export const setupServerViewDisplayMedia = (
 
     const currentProvider = provider;
     try {
-      guestWebContents.session.setDisplayMediaRequestHandler(
-        (request, cb) => {
-          try {
-            const originWindow = resolveStandaloneOriginWindow(request.frame);
-            // Electron's own callback type omits `null`, but its runtime
-            // accepts (and requires) it for a clean deny — see DisplayMediaCallback.
-            currentProvider.handleDisplayMediaRequest(
-              cb as DisplayMediaCallback,
-              originWindow ?? undefined
-            );
-          } catch (error) {
-            console.error(
-              'Server view screen sharing: error in handler:',
-              error
-            );
-            // See boundary-cast note above: Electron's runtime accepts null
-            // for a clean deny even though its callback type omits it.
-            (cb as DisplayMediaCallback)(null);
-          }
-        },
-        { useSystemPicker: false }
-      );
+      setScreenSourcePicker(guestWebContents.session, (frame, cb) => {
+        try {
+          const originWindow = resolveStandaloneOriginWindow(frame);
+          currentProvider.handleDisplayMediaRequest(
+            cb,
+            originWindow ?? undefined
+          );
+        } catch (error) {
+          console.error('Server view screen sharing: error in handler:', error);
+          cb(null);
+        }
+      });
       if (currentProvider.requiresCacheWarming) {
         void prewarmDesktopCapturerCacheIfPermitted();
       }

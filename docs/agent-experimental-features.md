@@ -1055,8 +1055,10 @@ commit, the checks that prove it, and the known limits.
 - **Switch**: "Keep out of past conversations" (`keepOut` in `AgentSettings`).
   It is on by default.
 - **What the user sees**: the menu of a conversation has Keep out of past
-  conversations. The conversation then shows a crossed-out eye in the list,
-  and a screen reader reads "Kept out of past conversations" after its title.
+  conversations. The conversation then shows a crossed-out eye in the list and
+  in the header of the open conversation. A screen reader reads "Kept out of
+  past conversations" after its title in the list, and for the eye in the
+  header.
   The same menu then has Allow in past conversations, which takes the mark
   away. The mark stays after a restart.
 - **What the mark does**: `search_past_conversations` gives nothing of a

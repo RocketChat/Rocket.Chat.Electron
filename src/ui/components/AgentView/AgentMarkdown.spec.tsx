@@ -4,6 +4,7 @@ import { invoke } from '../../../ipc/renderer';
 import { renderWithStore } from '../../test-utils';
 import { AgentMarkdown } from './AgentMarkdown';
 import { RealNamesContext, USER_MENTION } from './userMentions';
+import { ConversationWorkspaceContext } from './workspaceLinks';
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -75,6 +76,127 @@ describe('AgentMarkdown links', () => {
       'agent/open-link',
       'https://docs.example.com/x'
     );
+  });
+});
+
+describe('AgentMarkdown relative room links', () => {
+  const renderInWorkspace = (
+    text: string,
+    workspace: string | null = WORKSPACE
+  ) =>
+    renderWithStore(
+      <ConversationWorkspaceContext.Provider value={workspace}>
+        <AgentMarkdown text={text} conversationId={null} />
+      </ConversationWorkspaceContext.Provider>,
+      {
+        preloadedState: { servers: [{ url: workspace ?? WORKSPACE }] } as never,
+      }
+    );
+  const chipOf = (container: HTMLElement) =>
+    container.querySelector('a[data-agent-chip]');
+
+  it.each([
+    '/group/release-room',
+    '/channel/general',
+    '/direct/bob',
+    '/channel/general?msg=abc123',
+    '/channel/general/thread/abc123',
+    '/live/abc123',
+  ])('shows [label](%s) as the chip of its full link', (path) => {
+    const relative = renderInWorkspace(`See [Release room](${path}).`);
+    const full = renderInWorkspace(
+      `See [Release room](${WORKSPACE}${path.slice(1)}).`
+    );
+    expect(chipOf(relative.container)).not.toBeNull();
+    expect(chipOf(relative.container)?.outerHTML).toBe(
+      chipOf(full.container)?.outerHTML
+    );
+  });
+
+  it('opens a relative room link in the conversation workspace', () => {
+    const view = renderInWorkspace('See [Release room](/group/release-room).');
+    fireEvent.click(view.getByRole('link', { name: 'Release room' }));
+    expect(invoke).toHaveBeenCalledWith(
+      'agent/open-link',
+      `${WORKSPACE}group/release-room`
+    );
+  });
+
+  it('resolves a relative link under the path of a workspace served under a subpath', () => {
+    const sub = 'https://example.org/chat/';
+    const view = renderInWorkspace('[Release room](/group/release-room)', sub);
+    fireEvent.click(view.getByRole('link', { name: 'Release room' }));
+    expect(invoke).toHaveBeenCalledWith(
+      'agent/open-link',
+      'https://example.org/chat/group/release-room'
+    );
+  });
+
+  it('shows no chip for a relative link without a conversation workspace', () => {
+    const view = renderInWorkspace(
+      'See [Release room](/group/release-room).',
+      null
+    );
+    expect(chipOf(view.container)).toBeNull();
+    expect(view.container.textContent).toContain(
+      'See [Release room](/group/release-room).'
+    );
+  });
+
+  it('keeps a relative link in inline code as written', () => {
+    const view = renderInWorkspace(
+      'Use `[Release room](/group/release-room)`.'
+    );
+    expect(chipOf(view.container)).toBeNull();
+    expect(view.container.textContent).toContain(
+      '[Release room](/group/release-room)'
+    );
+  });
+
+  it('keeps a relative link in a code block as written', async () => {
+    const view = renderInWorkspace(
+      '```\n[Release room](/group/release-room)\n```'
+    );
+    expect((await view.findByRole('region')).textContent).toContain(
+      '[Release room](/group/release-room)'
+    );
+    expect(chipOf(view.container)).toBeNull();
+  });
+
+  it('keeps a bare path with no link syntax as text', () => {
+    const view = renderInWorkspace('Open /group/release-room later.');
+    expect(chipOf(view.container)).toBeNull();
+    expect(view.container.textContent).toContain(
+      'Open /group/release-room later.'
+    );
+  });
+
+  it.each([
+    '/admin',
+    '/api/v1/users.info',
+    '//evil.example.com/group/x',
+    '/%5Cevil.example.com/group/x',
+    '/%2F%2Fevil.example.com/group/x',
+    '/group/x/../../admin',
+    '/group/x%2F..%2F..%2Fadmin',
+  ])('keeps [label](%s) as text, with no chip and no anchor', (target) => {
+    const view = renderInWorkspace(`Read [Release room](${target}).`);
+    expect(chipOf(view.container)).toBeNull();
+    expect(view.container.querySelector('a')).toBeNull();
+    expect(view.container.textContent).toContain(
+      `Read [Release room](${target}).`
+    );
+  });
+
+  it.each([
+    'javascript:alert(1)',
+    'data:text/html,x',
+    'file:///etc/passwd',
+    // The parser reads a backslash target as a file: link.
+    '/\\evil.example.com/group/x',
+  ])('shows no chip for [label](%s)', (target) => {
+    const view = renderInWorkspace(`Read [Release room](${target}).`);
+    expect(chipOf(view.container)).toBeNull();
   });
 });
 

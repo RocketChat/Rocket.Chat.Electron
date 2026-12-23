@@ -1,5 +1,9 @@
 import { parseWorkspaceLink } from '../../../agent/common';
-import { chipForWorkspaceLink, chipsForAnswerLinks } from './workspaceLinks';
+import {
+  absoluteWorkspacePath,
+  chipForWorkspaceLink,
+  chipsForAnswerLinks,
+} from './workspaceLinks';
 
 const WORKSPACES = ['https://chat.example.com/', 'https://example.org/chat'];
 
@@ -140,5 +144,69 @@ describe('chipForWorkspaceLink', () => {
       { kind: 'room', room: '#general', label: 'the general channel' },
       { kind: 'room', room: '#random' },
     ]);
+  });
+});
+
+describe('absoluteWorkspacePath', () => {
+  it.each([
+    [
+      '/group/release-room',
+      'https://chat.example.com/',
+      'https://chat.example.com/group/release-room',
+    ],
+    [
+      '/channel/general?msg=abc',
+      'https://chat.example.com/',
+      'https://chat.example.com/channel/general?msg=abc',
+    ],
+    [
+      '/direct/bob',
+      'https://chat.example.com/',
+      'https://chat.example.com/direct/bob',
+    ],
+    [
+      '/channel/general/thread/abc',
+      'https://chat.example.com/',
+      'https://chat.example.com/channel/general/thread/abc',
+    ],
+    [
+      '/group/team%20a',
+      'https://chat.example.com/',
+      'https://chat.example.com/group/team%20a',
+    ],
+    // A workspace under a path resolves the path under that path, not under the origin.
+    [
+      '/group/team',
+      'https://example.org/chat',
+      'https://example.org/chat/group/team',
+    ],
+  ])('resolves %s in the workspace %s', (target, workspace, href) => {
+    expect(absoluteWorkspacePath(target, workspace)).toBe(href);
+  });
+
+  it.each([
+    ['/admin', 'not a room'],
+    ['/api/v1/users.info', 'an API route'],
+    ['/home', 'not a room'],
+    ['//evil.example.com/group/x', 'a protocol-relative target'],
+    ['/\\evil.example.com/group/x', 'a backslash'],
+    ['/%5Cevil.example.com/group/x', 'an encoded backslash'],
+    ['/%2F%2Fevil.example.com/group/x', 'an encoded protocol-relative target'],
+    ['/group/x/../../admin', 'a .. segment that leaves the room path'],
+    ['/group/x/%2e%2e/admin', 'an encoded .. segment'],
+    ['/group/x%2F..%2F..%2Fadmin', 'an encoded slash that adds segments'],
+    ['/group/%E0', 'a malformed encoding'],
+    ['group/release-room', 'a path without a leading slash'],
+    [
+      'https://evil.example.com/group/x',
+      'an absolute URL, which the link keeps as it is',
+    ],
+    ['javascript:alert(1)', 'a javascript: target'],
+    ['data:text/html,x', 'a data: target'],
+    ['file:///etc/passwd', 'a file: target'],
+  ])('resolves no link for %s (%s)', (target) => {
+    expect(
+      absoluteWorkspacePath(target, 'https://chat.example.com/')
+    ).toBeUndefined();
   });
 });

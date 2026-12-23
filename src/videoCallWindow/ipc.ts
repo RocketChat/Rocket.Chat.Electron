@@ -1330,13 +1330,10 @@ const openVideoCallWindow = async (
         switch (permission) {
           case 'media': {
             const { mediaTypes = [] } = details as MediaAccessPermissionRequest;
-            // Only a screen request names no camera or microphone.
+            // Only a screen request names no camera or microphone, and the page
+            // of the window itself never shares a screen.
             if (mediaTypes.length === 0) {
-              requestScreenCapture(
-                _webContents,
-                details.requestingUrl,
-                callback
-              );
+              callback(false);
               return;
             }
             try {

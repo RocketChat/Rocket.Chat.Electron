@@ -3,6 +3,7 @@ import { spawn } from 'child_process';
 import { app, clipboard, globalShortcut, Notification, shell } from 'electron';
 
 import { TELEPHONY_SCHEMES } from '../app/main/app';
+import { isDictationActive } from '../dictation/selectors';
 import { logger } from '../logging';
 import { dispatch, listen, select, watch } from '../store';
 import type { RootState } from '../store/rootReducer';
@@ -214,10 +215,9 @@ export const registerTelephonyGlobalShortcut = (
     // A global shortcut takes the key from the whole system, so dictation would never see it.
     if (
       select(
-        ({ isDictationSupported, isDictationEnabled, dictationShortcut }) =>
-          isDictationSupported &&
-          isDictationEnabled &&
-          isSameAccelerator(accelerator, dictationShortcut)
+        (state) =>
+          isDictationActive(state) &&
+          isSameAccelerator(accelerator, state.dictationShortcut)
       )
     ) {
       const error = `Telephony shortcut ${accelerator} is the dictation shortcut`;
@@ -273,8 +273,7 @@ export const setupTelephonyGlobalShortcut = (): void => {
       const config = selectTelephonyGlobalShortcutConfig(state);
       const conflict =
         !!config.accelerator &&
-        state.isDictationSupported &&
-        state.isDictationEnabled &&
+        isDictationActive(state) &&
         isSameAccelerator(config.accelerator, state.dictationShortcut);
       if (last?.config !== config || last.conflict !== conflict) {
         last = { config, conflict };

@@ -6,17 +6,26 @@ import path from 'path';
 
 import { net } from 'electron';
 
-import { dispatch } from '../../store';
+import { dispatch, listen, select } from '../../store';
 import type { DictationModelState } from '../actions';
-import { DICTATION_MODEL_STATE_CHANGED } from '../actions';
+import {
+  DICTATION_MODEL_DOWNLOAD_REQUESTED,
+  DICTATION_MODEL_STATE_CHANGED,
+} from '../actions';
 import type { DictationModelKey } from '../models';
 import { stopDictationEngine } from './engine';
 import type { ModelFile } from './modelStore';
-import { downloadModel, removeModel } from './modelStore';
+import {
+  cancelModelDownloads,
+  downloadModel,
+  removeModel,
+  setupDictationModelStore,
+} from './modelStore';
 
 jest.mock('../../store', () => ({
   dispatch: jest.fn(),
   listen: jest.fn(),
+  select: jest.fn(),
 }));
 
 jest.mock('./engine', () => ({
@@ -219,4 +228,88 @@ it('starts a download only after a removal of the same model ends', async () => 
   await download;
   expect(await readFile(model.path)).toEqual(content);
   expect(lastStateOf('whisper-tiny')).toMatchObject({ status: 'ready' });
+});
+
+describe('model downloads with Developer Mode', () => {
+  const pause = (ms: number) =>
+    new Promise((resolve) => setTimeout(resolve, ms));
+  // The download waits on real file system calls, so poll instead of yielding once.
+  const waitUntil = (condition: () => boolean) =>
+    new Promise<void>((resolve) => {
+      const timer = setInterval(() => {
+        if (!condition()) return;
+        clearInterval(timer);
+        resolve();
+      }, 10);
+    });
+
+  const setDeveloperMode = (isDeveloperModeEnabled: boolean) =>
+    jest
+      .mocked(select)
+      .mockImplementation((selector) =>
+        selector({ isDeveloperModeEnabled } as any)
+      );
+
+  type Listener = (action: { payload: unknown }) => void;
+  const listenerFor = (type: string): Listener =>
+    (jest.mocked(listen).mock.calls as unknown as [string, Listener][])
+      .filter(([name]) => name === type)
+      .slice(-1)[0][1];
+
+  const requestDownload = async (key: DictationModelKey) => {
+    listenerFor(DICTATION_MODEL_DOWNLOAD_REQUESTED)({ payload: key });
+  };
+
+  const setUp = async () => {
+    await setupDictationModelStore({
+      'whisper-tiny': fileFor('whisper-tiny'),
+    } as Record<DictationModelKey, ModelFile>);
+  };
+
+  it('starts a download with Developer Mode on', async () => {
+    setDeveloperMode(true);
+    const fetch = jest
+      .spyOn(net, 'fetch')
+      .mockResolvedValue(new Response(content, { status: 200 }));
+    await setUp();
+
+    await requestDownload('whisper-tiny');
+    await waitUntil(() => fetch.mock.calls.length > 0);
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses to start a download with Developer Mode off', async () => {
+    setDeveloperMode(false);
+    const fetch = jest
+      .spyOn(net, 'fetch')
+      .mockResolvedValue(new Response(content, { status: 200 }));
+    await setUp();
+
+    await requestDownload('whisper-tiny');
+    await pause(200);
+
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('stops a running download when cancelModelDownloads runs', async () => {
+    setDeveloperMode(true);
+    const fetch = jest.spyOn(net, 'fetch').mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(new DOMException('aborted', 'AbortError'))
+          );
+        })
+    );
+    const model = fileFor('whisper-tiny');
+
+    const done = downloadModel('whisper-tiny', model);
+    await waitUntil(() => fetch.mock.calls.length > 0);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    cancelModelDownloads();
+    await done;
+
+    expect(lastStateOf('whisper-tiny')).toEqual({ status: 'missing' });
+  });
 });

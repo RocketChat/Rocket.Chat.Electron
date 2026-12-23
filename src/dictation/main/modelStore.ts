@@ -8,7 +8,7 @@ import type { ReadableStream as NodeReadableStream } from 'stream/web';
 
 import { net } from 'electron';
 
-import { dispatch, listen } from '../../store';
+import { dispatch, listen, select } from '../../store';
 import type { DictationModelState } from '../actions';
 import {
   DICTATION_MODEL_DOWNLOAD_CANCELLED,
@@ -158,6 +158,10 @@ export const cancelModelDownload = (key: DictationModelKey): void => {
   activeDownloads.get(key)?.controller.abort();
 };
 
+export const cancelModelDownloads = (): void => {
+  activeDownloads.forEach((_, key) => cancelModelDownload(key));
+};
+
 const removals = new Map<DictationModelKey, Promise<void>>();
 
 /** Deletes the model and any partial download of it, stopping that download first. */
@@ -208,7 +212,12 @@ export const setupDictationModelStore = async (
   models: Record<DictationModelKey, ModelFile>
 ): Promise<void> => {
   listen(DICTATION_MODEL_DOWNLOAD_REQUESTED, ({ payload: key }) => {
-    if (isDictationModelKey(key)) void downloadModel(key, models[key]);
+    const isDeveloperModeEnabled = select(
+      (state) => state.isDeveloperModeEnabled
+    );
+    if (isDeveloperModeEnabled && isDictationModelKey(key)) {
+      void downloadModel(key, models[key]);
+    }
   });
   listen(DICTATION_MODEL_DOWNLOAD_CANCELLED, ({ payload: key }) => {
     cancelModelDownload(key);

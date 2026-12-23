@@ -5,7 +5,7 @@ import { app, clipboard, Menu } from 'electron';
 import { t } from 'i18next';
 
 import { handle } from '../../ipc/main';
-import { dispatch, listen, select } from '../../store';
+import { dispatch, listen, select, watch } from '../../store';
 import { formatAcceleratorForDisplay } from '../../telephony/acceleratorDisplay';
 import { isSameAccelerator } from '../../telephony/shortcuts';
 import {
@@ -18,13 +18,14 @@ import {
   DICTATION_MODELS,
   getDictationModelUrl,
 } from '../models';
+import { isDictationActive } from '../selectors';
 import {
   isDictationSupported,
   stopDictationEngine,
   transcribe,
 } from './engine';
 import type { ModelFile } from './modelStore';
-import { setupDictationModelStore } from './modelStore';
+import { cancelModelDownloads, setupDictationModelStore } from './modelStore';
 
 const SAMPLE_RATE = 16_000;
 const MAX_CLIP_SECONDS = 10 * 60;
@@ -82,21 +83,24 @@ export const setupDictation = (): void => {
     listen(SETTINGS_SET_IS_DICTATION_ENABLED_CHANGED, ({ payload }) => {
       if (!payload) void stopDictationEngine();
     });
+    // The engine and the downloads belong to Developer Mode too; the model files stay for the next time.
+    watch(
+      ({ isDeveloperModeEnabled }) => isDeveloperModeEnabled,
+      (isEnabled) => {
+        if (isEnabled) return;
+        void stopDictationEngine();
+        cancelModelDownloads();
+      }
+    );
   }
 
   handle('dictation/is-available', async () => {
     const shortcut = select(({ dictationShortcut }) => dictationShortcut);
     return {
       available: select(
-        ({
-          isDictationSupported,
-          isDictationEnabled,
-          dictationModel,
-          dictationModels,
-        }) =>
-          isDictationSupported &&
-          isDictationEnabled &&
-          dictationModels[dictationModel]?.status === 'ready'
+        (state) =>
+          isDictationActive(state) &&
+          state.dictationModels[state.dictationModel]?.status === 'ready'
       ),
       shortcut,
       labels: {
@@ -139,9 +143,9 @@ export const setupDictation = (): void => {
     // A recording that started before the user turned dictation off or removed the model must not start the engine again.
     if (
       !select(
-        ({ isDictationEnabled, dictationModel, dictationModels }) =>
-          isDictationEnabled &&
-          dictationModels[dictationModel]?.status === 'ready'
+        (state) =>
+          isDictationActive(state) &&
+          state.dictationModels[state.dictationModel]?.status === 'ready'
       )
     ) {
       throw new Error('dictation is turned off or its model is not ready');
@@ -155,6 +159,11 @@ export const setupDictation = (): void => {
 
   // The text field went away during the recording: keep the words for the user to paste.
   handle('dictation/copy', async (_webContents, text) => {
-    if (typeof text === 'string') clipboard.writeText(text);
+    if (
+      typeof text === 'string' &&
+      select(({ isDeveloperModeEnabled }) => isDeveloperModeEnabled)
+    ) {
+      clipboard.writeText(text);
+    }
   });
 };

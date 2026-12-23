@@ -1,5 +1,10 @@
 import { invoke } from '../../ipc/renderer';
-import { isDictationShortcut, start, stop } from '../preload';
+import {
+  isDictationShortcut,
+  listenToDictationShortcut,
+  start,
+  stop,
+} from '../preload';
 
 jest.mock('../../ipc/renderer', () => ({ invoke: jest.fn() }));
 
@@ -183,4 +188,57 @@ it('inserts the transcript when a panel of the same room opened', async () => {
   history.pushState(null, '', '/channel/general/members-list');
   await stop();
   expect(field.value).toBe('same room');
+});
+
+describe('a Developer Mode change seen by the page', () => {
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const answerWith = (available: boolean) =>
+    jest
+      .mocked(invoke)
+      .mockImplementation((async (channel: string) =>
+        channel === 'dictation/is-available'
+          ? { available, shortcut: 'Shift+CmdOrCtrl+D', labels }
+          : undefined) as typeof invoke);
+  const press = () => {
+    const preventDefault = jest.fn();
+    const event = {
+      isTrusted: true,
+      repeat: false,
+      key: 'D',
+      code: 'KeyD',
+      shiftKey: true,
+      metaKey: process.platform === 'darwin',
+      ctrlKey: process.platform !== 'darwin',
+      altKey: false,
+      preventDefault,
+      stopPropagation: jest.fn(),
+    };
+    return { event: event as unknown as KeyboardEvent, preventDefault };
+  };
+
+  it('sees dictation turned on at the next shortcut press', async () => {
+    answerWith(false);
+    const add = jest.spyOn(window, 'addEventListener');
+    listenToDictationShortcut();
+    const onKeydown = add.mock.calls.find(
+      ([type]) => type === 'keydown'
+    )![1] as (event: KeyboardEvent) => void;
+    add.mockRestore();
+    await flush();
+
+    // Developer Mode turned on in main while the page keeps its focus.
+    answerWith(true);
+    jest.mocked(invoke).mockClear();
+    const first = press();
+    onKeydown(first.event);
+    expect(invoke).toHaveBeenCalledWith('dictation/is-available');
+    expect(first.preventDefault).not.toHaveBeenCalled();
+    await flush();
+
+    const second = press();
+    onKeydown(second.event);
+    expect(second.preventDefault).toHaveBeenCalled();
+    await flush();
+    await stop();
+  });
 });

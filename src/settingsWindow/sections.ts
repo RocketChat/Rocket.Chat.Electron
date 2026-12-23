@@ -176,6 +176,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     icon: 'mic',
     labelKey: 'settings.dictation',
     settingKeys: ['settings.options.dictation'],
+    isDeveloperOnly: true,
     isExperimental: true,
     Component: DictationSection,
   },

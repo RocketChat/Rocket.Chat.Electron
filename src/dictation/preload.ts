@@ -287,6 +287,8 @@ export const listenToDictationShortcut = (): void => {
     (event) => {
       if (!event.isTrusted || !isDictationShortcut(event)) return;
       if (!recording && !(available && isEditable(document.activeElement))) {
+        // The cache misses a Developer Mode change until the next answer, so ask again for the next press.
+        void refreshAvailability();
         return;
       }
       event.preventDefault();

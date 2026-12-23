@@ -197,7 +197,6 @@ const buildDocumentViewerWindow = async (
   // Listeners come before the load: ready-to-show can fire while loadFile is
   // still pending, and a listener attached after the await would miss it.
   documentViewerWindow.once('ready-to-show', () => {
-    if (replaced?.isMaximized) openedWindow.maximize();
     documentViewerWindow?.setTitle(
       `${i18next.t('documentViewer.windowTitle')} - ${packageJsonInformation.productName}`
     );
@@ -206,6 +205,8 @@ const buildDocumentViewerWindow = async (
     } else {
       documentViewerWindow?.showInactive();
     }
+    // After show: a Linux window maximised while hidden loses its normal size.
+    if (replaced?.isMaximized) openedWindow.maximize();
   });
 
   documentViewerWindow.on('closed', () => {

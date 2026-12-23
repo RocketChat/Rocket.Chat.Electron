@@ -451,7 +451,8 @@ describe('documentViewerWindow/ipc — isolation', () => {
 
   it('keeps a replaced window maximised', async () => {
     const { openDocumentViewerWindow } = await import('../ipc');
-    type Maximisable = FakeBW & { isMaximized: jest.Mock; maximize: jest.Mock };
+    type Maximisable = FakeBW &
+      Record<'isMaximized' | 'maximize' | 'show', jest.Mock>;
 
     await openDocumentViewerWindow(baseRequest);
     (createdWindows[0] as Maximisable).isMaximized.mockReturnValue(true);
@@ -461,7 +462,11 @@ describe('documentViewerWindow/ipc — isolation', () => {
     });
     fire(createdWindows[1].listeners, 'ready-to-show');
 
-    expect((createdWindows[1] as Maximisable).maximize).toHaveBeenCalled();
+    const replacement = createdWindows[1] as Maximisable;
+    expect(replacement.maximize).toHaveBeenCalled();
+    expect(replacement.show.mock.invocationCallOrder[0]).toBeLessThan(
+      replacement.maximize.mock.invocationCallOrder[0]
+    );
   });
 
   it('saves only the document that is open', async () => {

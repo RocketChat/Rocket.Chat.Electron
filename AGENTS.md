@@ -155,6 +155,8 @@ Read the doc that matches the task. Do not scan `docs/` wholesale.
   [silent installation](docs/silent-installation.md),
   [corporate certificates](docs/corporate-certificate-configuration.md) and
   [Windows `tel:` associations](docs/windows-default-app-associations.md).
+- The desktop agent and dictation, for administrators and testers:
+  [docs/agent.md](docs/agent.md).
 - A symptom or a past incident: read
   [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) first, then search the
   `docs/*postmortem*.md` files.

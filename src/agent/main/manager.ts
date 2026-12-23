@@ -1926,8 +1926,14 @@ export const createAgentManager = ({
     // Answers the agent has not heard yet go with this prompt, once it reached the agent.
     const pending = pendingOutcomes(conversationId);
     const outcomes = pending.map(({ action }) => outcomeOf(action)).join('\n');
-    const note =
-      outcomes && `Your workspace actions since your last answer:\n${outcomes}`;
+    const note = [
+      // A shell command for the date would wait for a permission that nobody gives.
+      isUnattended &&
+        `It is now ${new Date()}. Work out dates and times from this, not with a shell command.`,
+      outcomes && `Your workspace actions since your last answer:\n${outcomes}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n');
     const result = await session.prompt(
       note
         ? {

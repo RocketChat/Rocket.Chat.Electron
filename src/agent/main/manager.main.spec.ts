@@ -3007,6 +3007,30 @@ describe('createAgentManager', () => {
           .join('\n')
       );
 
+  it('gives the date to a run that nobody watches, and only to that run', async () => {
+    const { store, manager } = setup();
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Recap',
+      agent: 'claude',
+    });
+
+    try {
+      await manager.prompt(id, { text: 'one' }, { unattended: true });
+      await manager.prompt(id, { text: 'two' });
+
+      const [run, own] = promptTexts();
+      expect(run).toContain(`It is now ${new Date().toDateString()}`);
+      expect(own).not.toContain('It is now');
+      // The row holds only the task's own text.
+      expect(
+        store.listEntries(id).find(({ kind }) => kind === 'user')?.text
+      ).toBe('one');
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
   it('compacts a session that holds more than half of the context before the next turn', async () => {
     const { store, manager } = setup();
     const conversation = store.createConversation({

@@ -422,6 +422,9 @@ commit, the checks that prove it, and the known limits.
     asks before it acts. Its workspace is in "Choose the workspace of a
     scheduled task".
   - Its agent only reads. What it proposes waits on a card for the user.
+  - Each run gets the current date and time in its prompt, so that it does not
+    ask to run a shell command for them. Any other shell command still waits
+    for the user's permission.
   - A task does not run while the computer sleeps or the app is closed. It
     runs at the next check that same day when the app opens later.
   - A repeating task stops at midnight and starts again at its time on its

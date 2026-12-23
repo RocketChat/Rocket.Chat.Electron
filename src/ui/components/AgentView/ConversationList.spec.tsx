@@ -344,6 +344,16 @@ describe('ConversationList needs you', () => {
     expect(filter()).toHaveTextContent('2');
   });
 
+  it('keeps the count on the line of the Needs you text', () => {
+    mockActivity = waitingOn('first asks', 'second asks');
+    render(list());
+
+    // A badge is a block, so only a flex row keeps it from the cut second line of the button.
+    const row = screen.getByText('agent.needsYou.open', { exact: false });
+    expect(row).toContainElement(screen.getByText('2'));
+    expect(getComputedStyle(row).display).toBe('flex');
+  });
+
   it('shows only the conversations that wait while the filter is on', () => {
     mockActivity = waitingOn('first asks', 'second asks');
     render(list());

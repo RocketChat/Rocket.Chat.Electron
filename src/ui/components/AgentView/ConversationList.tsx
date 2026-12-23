@@ -462,8 +462,8 @@ export const ConversationList = ({
               setIsNeedsYouOpen(!isNeedsYouView);
             }}
           >
-            {t('agent.needsYou.open')}
-            <Box is='span' marginInlineStart={8}>
+            <Box is='span' display='flex' alignItems='center' gap={8}>
+              {t('agent.needsYou.open')}
               <Badge>{waitingCount}</Badge>
             </Box>
           </Button>

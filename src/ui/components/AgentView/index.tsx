@@ -350,6 +350,7 @@ export const AgentView = ({
   const [accountMismatch, setAccountMismatch] = useState<
     { agentUsername: string | null } | null | undefined
   >(undefined);
+  const [viewUserChanges, setViewUserChanges] = useState(0);
   // The room or thread open in the workspace goes with each message, unless the user removed its chip.
   const { view, removedView, removeView, restoreView } =
     useOpenView(workspaceUrl);
@@ -586,6 +587,7 @@ export const AgentView = ({
     hasCredentials,
     isViewLoggedIn,
     viewWebContentsId,
+    viewUserChanges,
     reloadConversations,
     forgetDrafts,
   ]);
@@ -639,6 +641,9 @@ export const AgentView = ({
       void reloadConversations();
     }
     if (event.type === 'updated') void reloadConversations();
+    if (event.type === 'view-user' && event.workspaceUrl === workspaceUrl) {
+      setViewUserChanges((count) => count + 1);
+    }
     if (event.type === 'queue') {
       queue.receive(event.conversationId, event.prompts);
     }

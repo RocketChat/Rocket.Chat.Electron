@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import type { WebContents } from 'electron';
+import type { Session, WebContents } from 'electron';
 import {
   app,
   BrowserWindow,
@@ -174,6 +174,27 @@ const readViewCookie = async (
 /** The user logged in to the workspace view. */
 const readViewUserId = (workspaceUrl: string) =>
   readViewCookie(workspaceUrl, 'rc_uid');
+
+const watchedSessions = new WeakSet<Session>();
+
+/**
+ * Tells the panel when the user of the workspace view changes. The login state of the view
+ * changes at another time than its cookies: a logout deletes them later, and a login sets
+ * them later.
+ */
+const watchViewUser = (workspaceUrl: string) => {
+  const session = findView(workspaceUrl)?.session;
+  if (!session || watchedSessions.has(session)) return;
+  watchedSessions.add(session);
+  session.cookies.on('changed', (_, { name }, cause, removed) => {
+    // A new value comes as a removed cookie and an inserted one, and each page load writes the same user.
+    const isRewrite = removed
+      ? cause === 'overwrite'
+      : cause.startsWith('inserted-no-');
+    if (name !== 'rc_uid' || isRewrite) return;
+    sendToViews('agent/event', { type: 'view-user', workspaceUrl });
+  });
+};
 
 const decrypt = (value: string) =>
   safeStorage.decryptString(Buffer.from(value, 'base64'));
@@ -2337,6 +2358,7 @@ export const setupAgent = () => {
     requireEnabled();
     const saved = savedCredentials(workspaceUrl);
     if (!saved) return null;
+    watchViewUser(workspaceUrl);
     const isViewLoggedIn = () => !!findServer(workspaceUrl)?.userLoggedIn;
     const viewUserId = await viewUserWhenLoaded(
       () => readViewUserId(workspaceUrl),

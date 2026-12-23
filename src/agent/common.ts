@@ -819,6 +819,8 @@ export type AgentPanelEvent =
   | { type: 'hold-queue'; conversationId: string }
   /** Another view changed, sent or emptied a draft. */
   | { type: 'draft'; key: string; draft: AgentDraft | null }
+  /** Another user, or nobody, is now logged in to the workspace view. */
+  | { type: 'view-user'; workspaceUrl: string }
   | {
       type: 'status';
       conversationId: string;

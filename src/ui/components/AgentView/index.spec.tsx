@@ -604,6 +604,57 @@ describe('AgentView account check', () => {
 
     expect(accountUserCalls()).toHaveLength(1);
   });
+
+  describe('when the user of the workspace view changes, with no tab change', () => {
+    let viewUser: string | null;
+    const title = () => screen.queryByText('agent.accountMismatch.title');
+    const changeViewUser = (user: string | null) => {
+      viewUser = user;
+      return sendEvent({ type: 'view-user', workspaceUrl: A });
+    };
+
+    beforeEach(() => {
+      const answer = jest.mocked(invoke).getMockImplementation() as (
+        ...args: unknown[]
+      ) => Promise<unknown>;
+      jest.mocked(invoke).mockImplementation((async (...args: unknown[]) => {
+        if (args[0] !== 'agent/account-mismatch') return answer(...args);
+        return viewUser === 'u1' ? null : { agentUsername: 'ana' };
+      }) as never);
+    });
+
+    it('asks for the login after a logout whose cookies go away later', async () => {
+      viewUser = 'u1';
+      const store = await renderView();
+      await settle(() => {
+        store.dispatch({
+          type: WEBVIEW_USER_LOGGED_IN,
+          payload: { url: A, userLoggedIn: false },
+        });
+      });
+      await changeViewUser(null);
+
+      expect(title()).toBeInTheDocument();
+    });
+
+    it('goes back to work when the same user logs in, and not for another user', async () => {
+      viewUser = null;
+      const store = await renderView();
+      // The login state changes before the cookie names the user, and not again after it.
+      await settle(() => {
+        store.dispatch({
+          type: WEBVIEW_USER_LOGGED_IN,
+          payload: { url: A, userLoggedIn: true },
+        });
+      });
+      await changeViewUser('u2');
+      expect(title()).toBeInTheDocument();
+
+      await changeViewUser('u1');
+      expect(title()).not.toBeInTheDocument();
+      expect(screen.getByLabelText('draft')).toBeInTheDocument();
+    });
+  });
 });
 
 describe('AgentView workspace switch', () => {

@@ -118,6 +118,7 @@ jest.mock('./mentions', () => ({
   searchMentions: jest.fn(async () => []),
   viewUserWhenLoaded: (read: () => unknown) => read(),
   fetchAccountUser: jest.fn(async () => ({ username: 'jo+test' })),
+  agentAccountMismatch: async () => ({ agentUsername: 'jo+test' }),
 }));
 jest.mock('./oauth', () => ({
   ...jest.requireActual('./oauth'),
@@ -388,6 +389,7 @@ describe('agent credentials', () => {
     term: string
   ) => Promise<unknown>;
   let search: SearchMentions;
+  const onCookieChange = jest.fn();
 
   beforeAll(() => {
     setupAgent();
@@ -413,9 +415,60 @@ describe('agent credentials', () => {
           get: async ({ name }: { name: string }) => [
             { value: name === 'rc_uid' ? viewUserId : 'T' },
           ],
+          on: onCookieChange,
         },
       },
     } as never);
+  });
+
+  it('asks the panel to check the account again when the user of the view changes after the check', async () => {
+    const check = () =>
+      handlerOf<(...args: unknown[]) => Promise<unknown>>(
+        'agent/account-mismatch'
+      )(null, WORKSPACE_URL);
+    // The cookies outlive the logout until the app has wiped the storage of the view.
+    await expect(check()).resolves.toBeNull();
+    expect(onCookieChange).toHaveBeenCalledWith(
+      'changed',
+      expect.any(Function)
+    );
+    const [, change] = onCookieChange.mock.calls[0];
+    const event = { type: 'view-user', workspaceUrl: WORKSPACE_URL };
+    const rechecks = () =>
+      jest
+        .mocked(sendToViews)
+        .mock.calls.filter(
+          ([, payload]) => (payload as typeof event).type === 'view-user'
+        );
+
+    viewUserId = '';
+    change(null, { name: 'rc_uid' }, 'explicit', true);
+    expect(sendToViews).toHaveBeenLastCalledWith('agent/event', event);
+    await expect(check()).resolves.toEqual({ agentUsername: 'jo+test' });
+
+    // The web client writes the same user again on each load.
+    change(null, { name: 'rc_uid' }, 'overwrite', true);
+    change(null, { name: 'rc_uid' }, 'inserted-no-change-overwrite', false);
+    change(
+      null,
+      { name: 'rc_uid' },
+      'inserted-no-value-change-overwrite',
+      false
+    );
+    change(null, { name: 'rc_token' }, 'inserted', false);
+    expect(rechecks()).toHaveLength(1);
+
+    viewUserId = 'OTHER';
+    change(null, { name: 'rc_uid' }, 'inserted', false);
+    expect(rechecks()).toHaveLength(2);
+    await expect(check()).resolves.toEqual({ agentUsername: 'jo+test' });
+
+    viewUserId = 'U';
+    change(null, { name: 'rc_uid' }, 'inserted', false);
+    expect(rechecks()).toHaveLength(3);
+    await expect(check()).resolves.toBeNull();
+    // One listener for the session, however often the panel checks.
+    expect(onCookieChange).toHaveBeenCalledTimes(1);
   });
 
   it('names a discussion by its title, and asks nothing for a room with a name', async () => {

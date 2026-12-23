@@ -1,15 +1,18 @@
 {
   "Failed_to_copy": "複製失敗",
-  "Go_to_href": "前往：{{href}}",
-  "Highlighted_chosen_word": "已醒目標示的選取字詞",
-  "Mentions_all_room_members": "提及所有聊天室成員",
-  "Mentions_channel": "提及頻道",
-  "Mentions_online_room_members": "提及在線聊天室成員",
-  "Results": "結果",
-  "Spoiler_hidden_activate_to_reveal": "劇透已隱藏。啟用即可顯示。",
-  "Unavailable_in_encrypted_channels": "加密頻道中無法使用",
-  "Upload_failed": "上傳失敗",
   "contextMenu": {
+    "sendToAgent": "傳送給代理程式",
+    "agent": {
+      "ask": "詢問這則內容",
+      "summarize": "摘要",
+      "summarizePrompt": "幫我整理這段內容的重點：大家需要什麼、決定了什麼，還有哪些事情尚未解決。",
+      "reply": "草擬回覆",
+      "replyPrompt": "幫我擬一則對這段內容的回覆。",
+      "translate": "翻譯",
+      "translatePrompt": "把這段內容翻譯成{{language}}。如果原文已經是{{language}}，直接告訴我就好。",
+      "thread": "詢問此討論串",
+      "threadPrompt": "把整個討論串讀完，然後擬一則我可以在裡面傳送的回覆。"
+    },
     "cut": "剪下 (&T)",
     "copy": "複製 (&C)",
     "paste": "貼上 (&P)",
@@ -67,6 +70,9 @@
       "yes": "是",
       "no": "否"
     },
+    "clearCache": {
+      "removeSearchData": "關閉加密訊息搜尋並刪除其索引"
+    },
     "resetAppData": {
       "title": "回復程式設定",
       "message": "這將會把您從所有團隊中退出，並將程式回復至原廠設定。這個操作無法被復原。",
@@ -109,9 +115,6 @@
       "cancel": "取消",
       "developerModeRequired": "請啟用 幫助 > 開發者模式 以載入介面預覽。",
       "failed": "無法載入介面預覽。"
-    },
-    "clearCache": {
-      "removeSearchData": "關閉加密訊息搜尋並刪除其索引"
     }
   },
   "documentViewer": {
@@ -145,7 +148,43 @@
   "settings": {
     "title": "設定",
     "general": "一般",
+    "dictation": "聽寫",
+    "sections": {
+      "performance": "效能",
+      "experimental": "實驗性功能",
+      "uiPreview": "Web 介面預覽",
+      "agent": "代理程式",
+      "localSearch": "加密訊息搜尋"
+    },
     "options": {
+      "dictation": {
+        "title": "聽寫",
+        "description": "在文字欄位中按 {{shortcut}} 即可聽寫。語音在本機上轉寫，音訊不會離開這台電腦。",
+        "shortcut": "快捷鍵",
+        "shortcutNeedsModifier": "請在快捷鍵中使用 Ctrl、Cmd 或 Alt，以免打字時啟動聽寫。",
+        "models": "語音模型",
+        "inUse": "使用中",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "準確度最高",
+          "balanced": "均衡",
+          "fast": "快速",
+          "fastest": "最快，準確度最低"
+        },
+        "modelMissing": "未下載",
+        "modelDownloading": "正在下載 {{receivedBytes, byteSize}} / {{totalBytes, byteSize}}（{{ratio, percentage}}）",
+        "modelReady": "已下載",
+        "modelError": "下載失敗：{{message}}",
+        "selectedMissing": "聽寫需要 {{name}}。請下載它，或選擇一個已下載的模型。",
+        "download": "下載模型",
+        "cancel": "取消",
+        "remove": "移除模型"
+      },
+      "hardwareAcceleration": {
+        "title": "硬體加速",
+        "description": "使用圖形處理器 (GPU) 繪製應用程式。捲動與動畫更流暢，CPU 負擔更小。如果出現顯示異常、空白視窗或當機，請關閉此選項。",
+        "hint": "變更此設定後 Rocket.Chat 會重新啟動。"
+      },
       "resetWindowBounds": {
         "title": "重設視窗大小與位置",
         "description": "忘記應用程式及其視窗的擺放位置。每個視窗下次顯示時將以預設大小置中開啟。"
@@ -224,33 +263,380 @@
           "closed": "已關閉"
         }
       },
-      "hardwareAcceleration": {
-        "title": "硬體加速",
-        "description": "使用圖形處理器 (GPU) 繪製應用程式。捲動與動畫更流暢，CPU 負擔更小。如果出現顯示異常、空白視窗或當機，請關閉此選項。",
-        "hint": "變更此設定後 Rocket.Chat 會重新啟動。"
+      "agentGroups": {
+        "panel": "面板",
+        "conversations": "新對話",
+        "conversationsDescription": "新對話一開始使用的設定。您可以在輸入框中為每個對話變更代理程式及其存取權限。",
+        "folders": "資料夾",
+        "agents": "代理程式",
+        "agentsDescription": "面板可以使用的代理程式。每個代理程式都在這台電腦上執行，並使用各自的登入資訊。",
+        "access": "工作區存取權限",
+        "accessDescription": "代理程式能以您的使用者身分讀取的工作區。撤銷存取權限後，您可以從面板重新連線。",
+        "experimental": "實驗性功能",
+        "experimentalPrompts": "提示詞與訊息",
+        "experimentalConversation": "對話中",
+        "experimentalList": "對話清單",
+        "experimentalBackground": "背景執行與通知",
+        "experimentalTools": "技能與工具"
       },
-      "dictation": {
-        "title": "聽寫",
-        "description": "在文字欄位中按 {{shortcut}} 即可聽寫。語音在本機上轉寫，音訊不會離開這台電腦。",
-        "shortcut": "快捷鍵",
-        "shortcutNeedsModifier": "請在快捷鍵中使用 Ctrl、Cmd 或 Alt，以免打字時啟動聽寫。",
-        "models": "語音模型",
-        "inUse": "使用中",
-        "size": "{{size, byteSize}}",
-        "quality": {
-          "best": "準確度最高",
-          "balanced": "均衡",
-          "fast": "快速",
-          "fastest": "最快，準確度最低"
+      "agentTodos": {
+        "title": "待辦清單",
+        "description": "在代理程式面板中顯示「待辦」分頁。關閉後，待辦事項仍會保留，但您不會收到提醒，代理程式也無法讀取。"
+      },
+      "agentDraftTool": {
+        "title": "儲存草稿",
+        "description": "代理程式可以自行將訊息放進房間或討論串的輸入框，但絕不會取代您自己的草稿。關閉後，它只會提議訊息。實驗性功能。"
+      },
+      "agentSendTool": {
+        "title": "傳送訊息",
+        "description": "代理程式可以自行以您的身分傳送訊息。它也會讀取其他人的訊息，而其中某則訊息可能會誘使它發文。在監督模式下，每次傳送前它都會先詢問您。實驗性功能。"
+      },
+      "agentDefaultProvider": {
+        "title": "預設代理程式",
+        "description": "在新對話中負責回答的代理程式。"
+      },
+      "agentDefaultRuntimeMode": {
+        "title": "預設存取權限",
+        "description": "新對話的代理程式不必先詢問您就能執行的動作。"
+      },
+      "agentAboutUser": {
+        "title": "我的工作方式",
+        "description": "代理程式應該了解的個人資訊，例如您的職務、寫作風格和您重視的事。每次開始新對話時都會提供給代理程式。",
+        "placeholder": "我負責帶領支援團隊。訊息請寫得簡短，不用問候語。",
+        "write": "請代理程式協助撰寫",
+        "writeHint": "房間由您選擇。代理程式會讀取您在其中的訊息並建議一段文字，讓您編輯和儲存。"
+      },
+      "agentMemories": {
+        "title": "代理程式記住的內容",
+        "description": "新對話可以沿用的先前對話內容。刪除或關閉某個項目後，下一個對話開始時就不會包含它。",
+        "empty": "代理程式不會在不同對話之間記住任何關於您的事。",
+        "aboutUser": "我的工作方式",
+        "savedAt": "儲存於 {{date}}",
+        "delete": "刪除「我的工作方式」",
+        "deleted": "已刪除「我的工作方式」。",
+        "undo": "復原",
+        "pastConversations": "過去的對話",
+        "conversationCount_other": "代理程式可以搜尋這台電腦上的 {{count}} 個對話。",
+        "ownWorkspaceOnly": "每次搜尋僅限該對話所屬的工作區。",
+        "turnOff": "關閉",
+        "turnOffPastConversations": "關閉「搜尋過去的對話」",
+        "notes": "已儲存的筆記",
+        "note": "筆記",
+        "editNote": "編輯筆記",
+        "deleteNote": "刪除筆記",
+        "noteDeleted": "已刪除筆記。",
+        "saveNote": "儲存",
+        "cancelEdit": "取消"
+      },
+      "agentWorkingFolder": {
+        "title": "工作資料夾",
+        "description": "代理程式執行時所在的資料夾。留空則使用代理程式自己的資料夾。",
+        "placeholder": "/path/to/folder"
+      },
+      "agentCodeFolders": {
+        "title": "程式碼資料夾",
+        "description": "代理程式可以讀取以回答問題的程式碼資料夾。請為每個資料夾加上說明，讓代理程式查看正確的資料夾。Claude Agent 和 OpenCode 會拒絕用檔案工具變更它們，但指令碼或 shell 指令仍可變更。其他代理程式只會被告知不要變更。",
+        "about": "{{folder}} 的內容",
+        "aboutPlaceholder": "包含的內容，例如：桌面應用程式",
+        "remove": "移除 {{folder}}",
+        "add": "新增資料夾"
+      },
+      "agentStarterPrompts": {
+        "title": "起始提示詞",
+        "description": "新對話提供的提示詞。預設提示詞會詢問目前開啟的房間；如果訊息沒有附帶房間，則詢問整個工作區。每行寫一則提示詞。留空則不顯示提示詞。",
+        "restore": "還原預設值"
+      },
+      "agentSuggestReplies": {
+        "title": "建議回覆",
+        "description": "回答結束後，在輸入框上方顯示下一個可以問的問題。按 Tab 鍵或按一下即可使用。只有 Claude Agent 會提供建議，每則建議都會用掉您 Claude 帳號的一次請求。"
+      },
+      "agentDailyBrief": {
+        "title": "晨間簡報",
+        "description": "週一至週五自動開始一個對話，彙整等您處理的事項，並在準備好時通知您。如果應用程式當時已關閉，則會在您開啟時開始。它只會讀取內容，並會使用您的代理程式方案額度。Grok 無法製作簡報。",
+        "time": "簡報時間",
+        "workspace": "簡報工作區"
+      },
+      "agentSkills": {
+        "title": "技能",
+        "description": "在輸入框中輸入 / 加上名稱即可執行的指示。若要新增自己的技能，請建立一個以技能名稱命名的資料夾，並在其中放入含有指示的 SKILL.md 檔案。",
+        "open": "開啟技能資料夾"
+      },
+      "agentProvider": {
+        "status": {
+          "checking": "正在檢查…",
+          "ready": "就緒",
+          "signedIn": "已登入",
+          "notSignedIn": "未登入",
+          "notInstalled": "未安裝",
+          "unavailable": "無法使用",
+          "disabled": "已關閉",
+          "version": "版本 {{version}}"
         },
-        "modelMissing": "未下載",
-        "modelDownloading": "正在下載 {{receivedBytes, byteSize}} / {{totalBytes, byteSize}}（{{ratio, percentage}}）",
-        "modelReady": "已下載",
-        "modelError": "下載失敗：{{message}}",
-        "selectedMissing": "聽寫需要 {{name}}。請下載它，或選擇一個已下載的模型。",
-        "download": "下載模型",
+        "offHint": "開啟後，即可在代理程式面板中使用 {{agent}}。",
+        "checkAgain": "重新檢查",
+        "options": "啟動選項",
+        "optionsAgent": "{{agent}} 啟動選項",
+        "binaryPath": {
+          "title": "執行檔路徑",
+          "description": "{{agent}} 的執行檔。留空則使用 PATH 中的執行檔。"
+        },
+        "homePath": {
+          "title": "{{variable}} 路徑",
+          "description": "{{agent}} 存放設定的資料夾。留空則使用 {{folder}}。"
+        },
+        "launchArgs": {
+          "title": "啟動引數",
+          "description": "工作階段開始時傳給 {{command}} 的額外引數。",
+          "placeholder": "例如 {{example}}"
+        },
+        "userSetup": {
+          "title": "使用我的 {{agent}} 設定",
+          "description": "載入您的 CLAUDE.md、設定、hook、技能、外掛程式和 MCP 伺服器，與 {{agent}} 在終端機中的行為相同。之後由您的權限規則決定哪些工具可以略過監督模式的詢問直接執行，包括會傳送或變更內容的 MCP 工具。其他人的工作區訊息會傳到代理程式，因此請只允許您信任的工具。"
+        },
+        "update": {
+          "available": "有新版本 {{version}} 可用",
+          "copy": "複製指令",
+          "copied": "已複製"
+        },
+        "usage": {
+          "checking": "正在檢查用量…",
+          "unavailable": "無法顯示此代理程式的用量上限。您仍然可以使用它。",
+          "session": "工作階段",
+          "weekly": "每週",
+          "monthly": "每月",
+          "left": "剩餘 {{left}}%",
+          "resets": "重設：{{resets}}"
+        }
+      },
+      "agentWorkspaceAccess": {
+        "revoke": "撤銷存取權限",
+        "none": "代理程式未連線到任何工作區。"
+      },
+      "agentQueueWhileWorking": {
+        "title": "代理程式工作時繼續傳送",
+        "description": "回答期間按下「傳送」，會將下一則提示詞放入輸入框上方的佇列。回答結束後會自動開始，開始前您都可以移除。"
+      },
+      "agentUndoSend": {
+        "title": "復原傳送",
+        "description": "對代理程式撰寫的訊息按下「傳送」後，您有 5 秒可以復原，之後訊息才會送出。"
+      },
+      "agentSendLater": {
+        "title": "稍後傳送",
+        "description": "代理程式撰寫的訊息會顯示「稍後傳送」按鈕。只要應用程式已開啟且在線上，就會在您選擇的時間以您的身分傳送訊息；如果錯過時間，會再次詢問您。關閉後，不會送出任何排程訊息。"
+      },
+      "agentNotificationChoice": {
+        "title": "選擇代理程式通知",
+        "description": "加入下方的選項。若未開啟，當您在看其他地方時，應用程式會針對每次回答、權限請求和失敗通知您。"
+      },
+      "agentNotifyOnlyWhenNeeded": {
+        "title": "僅在需要我時通知",
+        "description": "回答完成時不通知。當代理程式等待您的許可或無法完成時，您仍會收到通知。"
+      },
+      "agentFollowUps": {
+        "title": "待追蹤事項",
+        "description": "新增 /follow-ups 技能：代理程式會列出過去 7 天您尚未回覆的提及並附上連結，還會在卡片上寫好回覆供您傳送。"
+      },
+      "agentPastConversations": {
+        "title": "搜尋過去的對話",
+        "description": "為代理程式提供一項工具，當您提到先前說過的內容時，它可以搜尋您在這台電腦上的其他代理程式對話（標題、您的提示詞和它的回答）。找到的文字會傳給目前對話的代理程式，其中可能包含您與其他代理程式供應商的對話內容。從下一個對話開始生效。"
+      },
+      "agentKeepOut": {
+        "title": "不納入過去的對話",
+        "description": "對話的選單會有「不納入過去的對話」。選擇後，代理程式在其他對話中工作時不會找到該對話的任何內容，但您自己仍搜尋得到。只要有對話未納入，代理程式也不會使用它們在對話之間自行記下的筆記。關閉後，只有選單項目會消失：您已排除的對話仍會維持排除。"
+      },
+      "agentSavedNotes": {
+        "title": "已儲存的筆記",
+        "description": "當您請代理程式記住某件事時，它會在卡片上顯示一則筆記，只有在您按一下後才會儲存。同一工作區中每個新對話的代理程式都會取得您儲存的筆記。筆記位於「代理程式記住的內容」，您可以在那裡編輯和刪除。關閉後，代理程式不會提議筆記，也不會取得筆記，但您已儲存的筆記會保留。"
+      },
+      "agentAskQuestions": {
+        "title": "附選項的問題",
+        "description": "當 Claude Agent 請您選擇時，選項會顯示在卡片上，按一下就能在同一輪中回答。關閉後，它會在回答文字中提問，您需要用新訊息回覆。從下一個對話開始生效。"
+      },
+      "agentRetryFailedAnswers": {
+        "title": "回答失敗後重試",
+        "description": "當最後一次回答失敗時，該訊息會有一個按鈕，可再次傳送相同的提示詞及其連結和圖片。當代理程式無法使用所選的模型時，還會有第二個按鈕可開啟模型選單。由排程任務或監看啟動的回答沒有這個按鈕。"
+      },
+      "agentResumeTurns": {
+        "title": "繼續中斷的回答",
+        "description": "如果應用程式在回答期間結束或關閉，下次啟動時對話會顯示此情況和「繼續」按鈕，按下後會請代理程式在同一個對話中完成回答。"
+      },
+      "agentResumeOnStart": {
+        "title": "啟動時繼續中斷的回答",
+        "description": "下次啟動時，應用程式會自動請代理程式完成每個中斷的回答，不需要按任何按鈕。每個回答都會多用掉一次代理程式請求，並沿用所屬對話的存取權限。Grok、排程任務、晨間簡報和監看的回答仍需要您按一下，再次中斷的回答也是如此。"
+      },
+      "agentScheduledTasks": {
+        "title": "排程任務",
+        "description": "在您選擇的日期和時間，於新對話中執行提示詞或 /skill，並通知您。其中的代理程式只會讀取內容，它提議的動作會等您處理。",
+        "prompt": "提示詞或 /skill",
+        "promptPlaceholder": "例如：/follow-ups 或「整理 #general 從昨天到現在的重點」",
+        "time": "時間",
+        "when": "{{days}} {{time}}",
+        "workspace": "工作區",
+        "runsIn": "在 {{workspace}} 中執行",
+        "held": "已擱置：{{workspace}} 未連線。代理程式重新連線到該工作區後，任務才會執行。",
+        "paused": "已暫停",
+        "next": "下次執行：{{when}}",
+        "add": "新增任務",
+        "runNow": "立即執行",
+        "pause": "暫停",
+        "resume": "繼續",
+        "edit": "編輯",
+        "editTask": "編輯任務",
+        "save": "儲存",
+        "delete": "刪除",
+        "showInstructions": "顯示指示",
+        "hideInstructions": "隱藏指示",
+        "lastRun": "上次執行：{{when}} · {{result}}",
+        "result": {
+          "running": "執行中",
+          "answered": "已回答",
+          "failed": "失敗",
+          "urgent": "有緊急事項，已通知您",
+          "quiet": "沒有緊急事項，未通知"
+        },
+        "openConversation": "開啟對話",
+        "schedule": "排定任務",
         "cancel": "取消",
-        "remove": "移除模型"
+        "empty": "尚無排程任務。排定一個任務，即可在指定時間執行提示詞或 /skill。",
+        "needPrompt": "請填寫提示詞或 /skill 才能儲存任務。",
+        "needDay": "請至少選擇一天才能儲存任務。",
+        "needRooms": "請在方括號中填寫房間名稱才能儲存任務。",
+        "onlyUrgent": "例行檢查：讀取我的未讀提及，只在有緊急事項時通知我",
+        "checkIn": "例行檢查：只在有緊急事項時通知",
+        "repeat": "重複",
+        "onceADay": "每天一次",
+        "everyHours_other": "每 {{count}} 小時",
+        "whenEvery_other": "{{days}}，從 {{time}} 起每 {{count}} 小時",
+        "starters": {
+          "title": "從常用任務開始",
+          "endOfDay": "每日收工整理",
+          "endOfDayHint": "列出您今天完成的工作和尚未解決的事項。平日 {{time}} 執行。",
+          "endOfDayPrompt": "幫我整理今天的工作。讀取今天的訊息和提及，列出我完成了什麼、還有什麼沒解決，以及明天一定要回覆什麼。只讀取內容，並擬好回覆讓我檢視。不要傳送任何訊息。",
+          "weekly": "每週重點",
+          "weeklyHint": "列出本週最重要的決定、成果和待解問題。每週五 {{time}} 執行。",
+          "weeklyPrompt": "給我這週的重點。讀取我追蹤的房間過去七天的訊息，列出五項最重要的決定、成果和待解問題，每項都附上對應訊息的連結。只讀取內容，並把提議交給我檢視。不要傳送任何訊息。",
+          "recap": "指定房間回顧",
+          "recapHint": "整理您指定的房間過去 24 小時的重點，每個房間一節。每天 {{time}} 執行。",
+          "recapPrompt": "回顧以下房間過去 24 小時的訊息：[在此填寫房間名稱，以逗號分隔]。每個房間寫一節，以房間名稱作為標題，內容包含簡短摘要和每則重要訊息的連結。只讀取內容。不要傳送任何訊息。"
+        }
+      },
+      "agentTaskWorkspace": {
+        "title": "選擇排程任務的工作區",
+        "description": "連線兩個以上的工作區時，每個排程任務都會指定一個執行的工作區。該工作區未連線時，任務會等待。關閉後，所有任務都會在第一個已連線的工作區中執行。"
+      },
+      "agentScheduledTaskStarters": {
+        "title": "排程任務的常用範本",
+        "description": "新增排程任務的表單會提供三個範本：「每日收工整理」、「每週重點」和「指定房間回顧」。範本會填入提示詞、日期和時間，但不會儲存任何內容。提示詞為空白時才會顯示範本。"
+      },
+      "agentKeepAwake": {
+        "title": "讓電腦保持喚醒",
+        "description": "代理程式回答、排程任務執行或監看喚醒代理程式時，電腦不會進入睡眠。螢幕仍可關閉。等待您回答的問題不會讓電腦保持喚醒。"
+      },
+      "agentUnattendedLimits": {
+        "title": "勿擾時段與全部暫停",
+        "description": "擱置排程任務、晨間簡報和監看提醒。暫停或勿擾時段結束後，等待中的項目就會開始。「立即執行」仍然有效，「稍後傳送」的訊息也不會擱置：它們會在您選擇的時間送出。",
+        "pauseAll": "全部暫停",
+        "pauseAllDescription": "擱置以上所有項目，直到您關閉此選項。",
+        "quietHours": "勿擾時段",
+        "quietHoursDescription": "每天在兩個時間之間擱置以上所有項目。",
+        "from": "開始",
+        "until": "結束",
+        "range": "{{start}} 至 {{end}}",
+        "rangeNextDay": "{{start}} 至隔天 {{end}}",
+        "paused": "「全部暫停」已開啟，因此這些時間暫時無效。關閉後就會重新生效。"
+      },
+      "agentSuggestedTodos": {
+        "title": "建議的任務",
+        "description": "待辦清單會有「建議任務」按鈕。它會請代理程式從您最近的房間中找出任務：別人請您做的事、截止日期和您答應過的事。每項都會顯示為建議，並附有「接受」和「略過」。「接受」會將其變成一般待辦事項，「略過」則會將其移除。"
+      },
+      "agentArchiveConversations": {
+        "title": "封存對話",
+        "description": "對話的選單會有「封存」。封存的對話會從清單移到「已封存」，您可以在那裡還原。搜尋仍找得到它，收到新訊息時也會自動還原。其排程訊息和監看仍會執行。關閉後，清單會顯示所有對話。"
+      },
+      "agentGroupTaskRuns": {
+        "title": "合併顯示排程任務的執行紀錄",
+        "description": "對話清單會將同一個排程任務的多次執行顯示為一個項目，並標示次數。按一下即可查看每次執行。已釘選的執行會留在原位，搜尋仍找得到每次執行。關閉後，每次執行各占一列。"
+      },
+      "agentNeedsYouFilter": {
+        "title": "「等您處理」篩選",
+        "description": "對話清單會有「等您處理」按鈕，並標示等待您回答或核准的對話數量。按一下即可只顯示這些對話。沒有等待中的對話時，篩選會自動結束。關閉後，清單不會有這個按鈕。"
+      },
+      "agentFindInConversation": {
+        "title": "在對話中尋找",
+        "description": "在代理程式中按 Ctrl+F（Mac 為 Cmd+F），可在目前開啟的對話中尋找您的訊息和回答裡的文字，並展開含有這些文字的收合步驟。從清單搜尋開啟的對話會顯示第一個相符項目。在側邊面板中，請先按一下面板；在工作區中，這些按鍵仍會搜尋工作區頁面。"
+      },
+      "agentAskAboutThread": {
+        "title": "詢問此討論串",
+        "description": "訊息的「傳送給代理程式」選單會有「詢問此討論串」。它會開始一個新對話，附上討論串連結和一則提示詞，請代理程式讀取討論串並擬一則回覆。提示詞會留在輸入框中等您傳送，回覆會留在卡片上等您按下「傳送」。如果監看因討論串中的回覆而喚醒代理程式，也會請它讀取該討論串並在其中擬一則回覆。"
+      },
+      "agentTranslate": {
+        "title": "翻譯",
+        "description": "訊息的「傳送給代理程式」選單會有「翻譯」。它會開始一個新對話，以提示詞請代理程式將訊息翻譯成應用程式的語言；如果訊息已經是該語言，則請它告知。提示詞會留在輸入框中等您傳送，不會有任何內容送到房間。"
+      },
+      "agentMcpServers": {
+        "title": "更多 MCP 伺服器",
+        "description": "除了工作區之外，新對話也會取得您在此新增的 MCP 伺服器。如同所有不屬於工作區的工具，代理程式每次呼叫這些伺服器的工具前都會詢問，除非對話的存取模式允許它直接執行。沒有人啟動的執行（排程任務、晨間簡報、監看）不會取得這些伺服器。權杖會以系統金鑰圈加密，並保留在應用程式中。",
+        "name": "伺服器名稱",
+        "namePlaceholder": "名稱，例如 docs",
+        "url": "伺服器網址",
+        "token": "權杖",
+        "tokenPlaceholder": "權杖（選填），以 Bearer 標頭傳送",
+        "add": "新增",
+        "withToken": "{{url}} · 使用權杖",
+        "enabled": "在新對話中使用 {{name}}",
+        "delete": "刪除 {{name}}",
+        "problem": {
+          "name": "只能使用英文字母、數字、- 和 _，而且名稱不能是 rocketchat，也不能以 rocketchat_desktop 開頭。",
+          "taken": "清單中已有同名的伺服器。",
+          "url": "請輸入 http:// 或 https:// 網址。",
+          "insecure": "傳送權杖請使用 https://。一般的 http:// 只有在這台電腦 (localhost) 上才能搭配權杖使用。",
+          "full": "清單最多可容納 20 個伺服器。請先刪除一個再新增。"
+        }
+      },
+      "agentWatches": {
+        "title": "監看",
+        "description": "代理程式可以提議監看房間中的某個字詞或提及，按一下它的卡片即可新增監看。相符的新訊息會在該對話中喚醒代理程式，您也會收到通知。該代理程式只會讀取內容，它提議的動作會等您處理。",
+        "empty": "尚無監看。您可以這樣告訴代理程式：「有人在 #general 提到發布時通知我」。",
+        "keyword": "包含「{{keyword}}」",
+        "mention": "提及您",
+        "paused": "已暫停",
+        "pause": "暫停",
+        "resume": "繼續",
+        "delete": "刪除監看",
+        "full": "此工作區已有 {{count}} 個使用中的監看。請先暫停或刪除一個。",
+        "unreadable": "無法讀取此房間。請重新登入此工作區，確認您仍在該房間中，或刪除此監看。"
+      },
+      "agentAutoTitles": {
+        "title": "自動標題",
+        "description": "新對話的第一個回答結束後，代理程式會根據您的第一則訊息和該回答撰寫標題，最多 6 個字詞。對話的選單會有「重新產生標題」，可以另寫一個。Claude Agent、Codex 和 OpenCode 會撰寫標題。Grok 不會，因為它從不在執行動作前詢問。每個標題都會多用掉一次簡短的代理程式請求，Codex 和 OpenCode 可能會將其保留在自己的歷史記錄中。您輸入的標題會一直保留，直到您選擇「重新產生標題」。關閉後，標題會是您訊息的開頭。"
+      },
+      "agentRecentConversationKeys": {
+        "title": "使用 Ctrl+Tab 切換對話",
+        "description": "在代理程式中，按 Ctrl+Tab 可開啟您上一個使用的對話。按住 Ctrl 並再按一次 Tab 可繼續往前，按 Ctrl+Shift+Tab 則反向切換。已封存的對話會略過。關閉後，或您不在代理程式中時，Ctrl+Tab 的作用與應用程式其他地方相同：在 Windows 和 Linux 上會切換到下一個工作區。"
+      },
+      "agentMarkUnread": {
+        "title": "標記為未讀",
+        "description": "對話的選單會有「標記為未讀」，會重新顯示圓點，直到您再次開啟該對話。正在工作或等您處理的對話，以及已封存的對話，沒有這個選項。關閉後，只有新回答才會顯示圓點。"
+      },
+      "agentQuoteSelection": {
+        "title": "只引用選取的文字",
+        "description": "在代理程式的回答中選取文字時，選取處會顯示「引用」按鈕。它只會將選取的文字以引用形式放進輸入框，該回答的「回覆」也是如此。未選取文字，或選取範圍超出該回答時，不會有「引用」按鈕，「回覆」會引用整個回答。關閉後，不會有「引用」按鈕，「回覆」一律引用整個回答。"
+      },
+      "agentConversationInstructions": {
+        "title": "個別對話的指示",
+        "description": "每個對話的選單會有「指示」：代理程式只在該對話的每次回答中遵循的文字。關閉後，代理程式不會取得已儲存的文字，選單項目及其標記也不會顯示。"
+      },
+      "agentRoomInstructions": {
+        "title": "房間的預設指示",
+        "description": "在對話中，「指示」也可以將文字儲存為目前開啟房間的預設指示。您在該房間開啟時開始的新對話，一開始就會套用。排程任務、監看和晨間簡報不會取得。關閉後，新對話開始時不會套用已儲存的預設指示，但仍會保留。"
+      },
+      "agentContextMeter": {
+        "title": "上下文用量",
+        "description": "代理程式回報後，對話的標題列會顯示該對話占用了多少模型上下文。代理程式若未回報，則不會顯示用量。"
+      },
+      "agentPlanList": {
+        "title": "計畫清單",
+        "description": "當代理程式為任務撰寫計畫時，步驟會顯示在輸入框上方，並分別標示為未開始、進行中或已完成。代理程式若未撰寫計畫，則不會顯示清單。對於 Claude Agent，此開關也會啟用其任務工具，因此會有更多工具呼叫，並使用更多 token。"
       },
       "clearE2eeSearchIndex": {
         "title": "清除搜尋索引",
@@ -339,15 +725,8 @@
         }
       }
     },
-    "sections": {
-      "uiPreview": "Web 介面預覽",
-      "performance": "效能",
-      "localSearch": "加密訊息搜尋",
-      "experimental": "實驗性功能"
-    },
     "performanceDescription": "這些設定會改變 Rocket.Chat 繪製視窗的方式，以及它使用的 CPU、GPU 與電池電量。",
-    "overriddenByAdministrator": "此設定由您的管理員控制。",
-    "dictation": "聽寫"
+    "overriddenByAdministrator": "此設定由您的管理員控制。"
   },
   "error": {
     "authNeeded": "需要驗證，請嘗試 <strong>{{- auth}}</strong>",
@@ -372,6 +751,7 @@
     "copy": "複製 (&C)",
     "cut": "剪下 (&T)",
     "developerMode": "開發者模式",
+    "simulateDisconnected": "模擬中斷連線",
     "documentation": "文件",
     "editMenu": "編輯 (&E)",
     "fileMenu": "檔案 (&F)",
@@ -402,7 +782,6 @@
     "windowMenu": "視窗 (&W)",
     "zoomIn": "放大",
     "zoomOut": "縮小",
-    "simulateDisconnected": "模擬中斷連線",
     "restoreServerUi": "還原伺服器介面"
   },
   "findInPage": {
@@ -561,23 +940,669 @@
     "moreExceptions": "... 以及另外 {{count}} 個",
     "noExceptions": "未設定版本例外"
   },
+  "agent": {
+    "title": "代理程式",
+    "openInWindow": "在新視窗中開啟",
+    "closePanel": "關閉代理程式面板",
+    "expandPanel": "展開",
+    "resizePanel": "調整代理程式面板大小",
+    "resizeList": "調整對話清單大小",
+    "showAsPanel": "顯示為側邊面板",
+    "showInMainWindow": "在主視窗中顯示",
+    "workspace": "工作區",
+    "conversations": "對話",
+    "newConversation": "新對話",
+    "accountMismatch": {
+      "title": "請以代理程式的使用者身分登入",
+      "description": "代理程式的授權使用者是 @{{username}}，而此工作區以其他使用者身分登入或尚未登入。代理程式只能以此處登入的使用者身分讀取工作區。請以 @{{username}} 登入，或以此處登入的使用者身分重新連線代理程式。",
+      "descriptionUnknown": "此工作區登入的使用者與代理程式的授權使用者不同，或尚未登入。代理程式只能以此處登入的使用者身分讀取工作區。請以該使用者身分登入，或重新連線代理程式。",
+      "connectAgain": "重新連線"
+    },
+    "workspaceAccess": {
+      "access": {
+        "title": "沒有代理程式存取權限",
+        "description": "代理程式透過 MCP 讀取此工作區，而您的使用者沒有 access-mcp 權限。請工作區管理員在 管理 > 權限 中，將此權限授予您的其中一個角色。"
+      },
+      "mcpOff": {
+        "title": "此工作區的 MCP 已關閉",
+        "description": "代理程式透過 MCP 讀取工作區。工作區管理員可以在 管理 > AI Center > MCP 中開啟。MCP 需要 Rocket.Chat 9.0.0 或更新版本以及 AI 授權。"
+      },
+      "token": {
+        "title": "工作區拒絕了代理程式的授權",
+        "description": "工作區不再接受代理程式的授權，可能已遭撤銷或過期。請重新連線代理程式。"
+      },
+      "checkAgain": "重新檢查"
+    },
+    "deleteDialog": {
+      "menuItem": "刪除對話…",
+      "message": "要刪除「{{title}}」嗎？",
+      "detail": "此對話及其歷史記錄會從這台電腦中移除。此動作無法復原。",
+      "scheduled_other": "{{count}} 則排程訊息將不會傳送。",
+      "delete": "刪除",
+      "cancel": "取消"
+    },
+    "needsYou": {
+      "open": "等您處理",
+      "title_other": "{{count}} 個對話等您處理"
+    },
+    "archived": {
+      "title": "已封存",
+      "open": "已封存 ({{count}})",
+      "back": "返回對話",
+      "all": "所有對話都已封存。"
+    },
+    "conversationMenu": {
+      "archive": "封存",
+      "archiveBusy": "封存（回答結束後）",
+      "restore": "還原",
+      "rename": "重新命名",
+      "regenerateTitle": "重新產生標題",
+      "pin": "釘選",
+      "unpin": "取消釘選",
+      "markUnread": "標記為未讀",
+      "keepOut": "不納入過去的對話",
+      "letIn": "允許納入過去的對話",
+      "keptOut": "未納入過去的對話",
+      "pinned": "已釘選",
+      "open": "對話選項",
+      "instructions": "指示"
+    },
+    "noConversations": "此工作區尚無對話。",
+    "search": {
+      "placeholder": "搜尋",
+      "none": "沒有符合搜尋的對話。"
+    },
+    "noWorkspaces": "新增工作區後即可使用代理程式。",
+    "empty": {
+      "title": "您想了解 {{workspace}} 的什麼？",
+      "description": "在下方輸入訊息，或在房間中以滑鼠右鍵按一下訊息，然後選擇「傳送給代理程式」。",
+      "continue": "從這裡繼續"
+    },
+    "roomStarterPrompts": {
+      "summary": "幫我整理這裡說了什麼。",
+      "open": "這裡還有什麼沒解決，該由誰來回答？",
+      "waiting": "這裡還有什麼在等我回覆？",
+      "decisions": "大家在這裡做了哪些決定？"
+    },
+    "starterPrompts": {
+      "today": "今天我的房間裡發生了什麼事？",
+      "mentions": "哪些訊息提到我，而且還在等我回覆？",
+      "missed": "幫我整理這週錯過的討論。",
+      "decisions": "這週大家在我的房間裡做了哪些決定？"
+    },
+    "composerPlaceholder": "想問什麼都可以。輸入 / 使用技能，可貼上連結或圖片。",
+    "suggestion": "建議回覆。按 Tab 鍵使用：{{text}}",
+    "send": "傳送",
+    "stop": "停止",
+    "view": {
+      "thread": "{{room}} · 討論串",
+      "direct": "直接訊息",
+      "live": "Omnichannel",
+      "remove": "從上下文中移除",
+      "add": "加入上下文"
+    },
+    "removeLink": "移除連結",
+    "removeQuote": "移除引用",
+    "copy": "複製",
+    "copied": "已複製",
+    "reply": "回覆",
+    "quote": "引用",
+    "share": {
+      "action": "分享到房間",
+      "search": "搜尋房間",
+      "hint": "傳送前您可以編輯訊息。",
+      "empty": "找不到房間",
+      "failed": "無法準備要傳送到 {{room}} 的訊息。請確認您是該房間的成員，然後再試一次。"
+    },
+    "editPrompt": "編輯並重新傳送",
+    "jumpToLatest": "跳到最新",
+    "find": {
+      "placeholder": "在對話中尋找"
+    },
+    "thinking": "思考中",
+    "sources": {
+      "title": "來源 ({{count}})",
+      "room_other": "{{room}} · {{count}} 則訊息"
+    },
+    "status": {
+      "starting": "正在啟動代理程式…",
+      "working": "代理程式正在工作… · {{time}}",
+      "error": "代理程式因發生錯誤而停止。"
+    },
+    "error": {
+      "login": "{{agent}} 在這台電腦上未登入。請重新登入 {{agent}}，然後再次傳送訊息。",
+      "model": "您的 {{agent}} 帳號無法使用所選的模型。請在模型選單中選擇其他模型，然後再次傳送訊息。",
+      "token": "工作區不再接受代理程式的授權，可能已遭撤銷或過期。請重新連線代理程式。",
+      "access": "工作區管理員尚未授予您代理程式存取權限。請向管理員要求 access-mcp 權限，然後再次傳送訊息。",
+      "mcpOff": "此工作區的 MCP 已關閉，因此代理程式無法讀取。請工作區管理員在 AI Center 中開啟 MCP，然後再次傳送訊息。",
+      "network": "{{agent}} 無法連線到其 AI 服務。請檢查網際網路連線或 Proxy，然後再次傳送訊息。",
+      "rateLimit": "您的 {{agent}} 帳號已達用量上限。請等到上限重設後，再次傳送訊息。",
+      "tooLong": "即使應用程式已縮短工作階段，這個問題所需的工作區文字仍超過模型一次可容納的量。請減少房間數量或縮短時間範圍後再問。您的下一則訊息會開始新的代理程式工作階段，它不會記得此對話先前的回答。",
+      "folder": "代理程式的工作資料夾不在這台電腦上。請在 設定 > 代理程式 中變更，然後再次傳送訊息。",
+      "workspace": "代理程式無法使用工作區工具，因此已停止，以免在缺少工作區資訊的情況下回答。請檢查與工作區的連線，然後再次傳送訊息。",
+      "notice": "代理程式工具的說明：",
+      "other": "代理程式因發生錯誤而停止。請再次傳送訊息。",
+      "details": "詳細資訊",
+      "retry": "再試一次",
+      "chooseModel": "選擇模型"
+    },
+    "tool": {
+      "running": "執行中",
+      "done": "已完成",
+      "failed": "失敗",
+      "failedSteps_other": "{{count}} 個步驟失敗",
+      "error": "錯誤",
+      "label": {
+        "readMessages": "讀取房間中的最新訊息",
+        "readMessagesIn": "讀取 {{room}} 中的最新訊息",
+        "openLink": "開啟工作區連結",
+        "open_room": "開啟 {{room}}",
+        "open_message": "開啟 {{room}} 中的訊息",
+        "open_thread": "開啟 {{room}} 中的討論串",
+        "search": "搜尋訊息",
+        "searchFor": "在訊息中搜尋「{{query}}」",
+        "lookUp": "查詢「{{query}}」",
+        "readThread": "讀取討論串",
+        "readMessage": "讀取訊息",
+        "readImage": "查看圖片",
+        "readRoom": "讀取房間詳細資訊",
+        "readRoomOf": "讀取 {{room}} 的詳細資訊",
+        "readOther": "讀取工作區資料：{{what}}",
+        "sendMessage": "以您的身分傳送訊息",
+        "saveDraft": "儲存草稿",
+        "proposeMessage": "提議訊息",
+        "proposeAboutUser": "為「我的工作方式」建議文字",
+        "proposeNote": "建議要記住的筆記"
+      },
+      "workedFor": "工作了 {{duration}}",
+      "group": {
+        "readRooms_other": "讀取 {{count}} 個房間",
+        "searches_other": "執行 {{count}} 次搜尋",
+        "openLinks_other": "開啟 {{count}} 個連結",
+        "tools_other": "使用 {{count}} 個工具"
+      }
+    },
+    "permission": {
+      "alwaysAllow": "允許，不再詢問",
+      "answered": "已回答：{{option}}",
+      "cancelled": "已取消",
+      "send": "以您的身分傳送此訊息：{{text}}",
+      "sendTo": "以您的身分在 {{room}} 中傳送此訊息：{{text}}"
+    },
+    "action": {
+      "room": "房間",
+      "approve": "核准",
+      "retry": "再試一次",
+      "deny": "拒絕",
+      "running": "執行中…",
+      "denied": "已拒絕。未做任何變更。",
+      "failed": "失敗：{{error}}",
+      "followUp_other": "我已回應 {{count}} 張動作卡片。",
+      "titles": {
+        "invite_to_room": "將人員加入房間",
+        "watch_room": "監看房間"
+      }
+    },
+    "credentials": {
+      "title": "將代理程式連線到此工作區",
+      "description": "代理程式會以您的使用者身分讀取此工作區。請在工作區中授權。",
+      "dataNotice": "代理程式讀取的訊息和檔案會傳送給您所選代理程式的 AI 供應商，例如 Anthropic 或 OpenAI。傳送時會使用您在該供應商的個人帳號，並適用其條款。",
+      "connect": "在工作區中授權"
+    },
+    "consent": {
+      "title": "授權存取您的帳號",
+      "loggedInAs": "您目前登入的身分為",
+      "warning": "<strong>{{appName}}</strong> 將擁有您帳號的完整且不受限制的存取權限，包括代表您執行任何動作。請只在完全信任此應用程式時才繼續。",
+      "authorize": "授權",
+      "cancel": "取消"
+    },
+    "image": {
+      "loading": "正在載入圖片",
+      "load": "載入圖片",
+      "seen": "此網址曾在工作區中張貼。",
+      "unseen": "此網址不在工作區資料中，是由代理程式寫出的。",
+      "unavailable": "無法顯示圖片",
+      "preview": "開啟圖片",
+      "close": "關閉",
+      "fit": "符合視窗大小",
+      "zoom": "縮放",
+      "zoomable": "{{name}}，可縮放的圖片。按一下或按 Enter 鍵縮放，以兩指縮放或按加號和減號變更縮放比例，拖曳即可移動。",
+      "save": "儲存圖片",
+      "previous": "上一張圖片",
+      "next": "下一張圖片",
+      "workspace": "工作區圖片",
+      "external": "外部圖片",
+      "from": "來自 {{host}}",
+      "approved": "在您核准其網址後載入。"
+    },
+    "attach": "附加圖片",
+    "attachment": {
+      "caption": "附加的圖片 {{index}}",
+      "remove": "移除圖片",
+      "unreadable": "代理程式只能讀取圖片。有一個或多個檔案未加入。",
+      "tooMany": "一則訊息最多可包含 {{count}} 張圖片。"
+    },
+    "runtimeMode": {
+      "title": "存取權限",
+      "approval-required": {
+        "label": "監督模式",
+        "description": "執行指令和變更檔案前先詢問。"
+      },
+      "auto-accept-edits": {
+        "label": "自動接受編輯",
+        "description": "自動核准編輯，其他動作執行前先詢問。"
+      },
+      "auto": {
+        "label": "自動",
+        "description": "支援的代理程式會核准例行動作，其他代理程式仍會詢問。"
+      },
+      "full-access": {
+        "label": "完整存取",
+        "description": "允許指令和編輯，不再詢問。"
+      },
+      "messages": {
+        "title": "訊息",
+        "draft": {
+          "label": "儲存草稿",
+          "description": "自行將訊息放進房間的輸入框，絕不會取代您的草稿。"
+        },
+        "send": {
+          "label": "傳送訊息",
+          "description": "自行以您的身分傳送。在監督模式下，代理程式每次傳送前都會先詢問您。",
+          "unavailable": "此代理程式不會在執行動作前詢問，因此無法傳送訊息。"
+        }
+      },
+      "actions": {
+        "title": "不詢問直接執行",
+        "personal": {
+          "label": "回應與標記",
+          "description": "加入表情回應、加星號、追蹤、標記為已讀、加入我的最愛、隱藏房間，以及設定您的狀態。"
+        },
+        "membership": {
+          "label": "加入與新增人員",
+          "description": "加入房間、開啟直接訊息、將人員加入頻道、群組和團隊，以及回覆邀請。"
+        },
+        "rooms": {
+          "label": "房間與團隊",
+          "description": "建立頻道、討論和團隊，釘選訊息，以及變更房間和團隊設定。"
+        }
+      },
+      "workspace": {
+        "title": "工作區",
+        "none": "每次傳送訊息和執行動作前都會詢問。",
+        "back": "返回模式"
+      }
+    },
+    "provider": {
+      "title": "代理程式",
+      "locked": "此對話會持續使用 {{agent}}",
+      "unavailable": "無法使用",
+      "off": "已關閉",
+      "turnOnQuestion": "{{agent}} 已安裝但處於關閉狀態。要使用它嗎？",
+      "grokWarning": "即使在監督模式下，Grok 也可能未先詢問就變更這台電腦上的檔案。",
+      "grokSandboxed": "Grok 從不在執行動作前詢問。在監督模式下，它可以讀取檔案，但除了暫存資料夾之外無法變更檔案。在其他模式下，它可以變更這台電腦上的檔案。",
+      "turnOn": "開啟 {{agent}}"
+    },
+    "mention": {
+      "people": "人員",
+      "rooms": "房間"
+    },
+    "skills": {
+      "title": "技能",
+      "recent": "最近使用",
+      "silent": "{{command}} 已結束，代理程式未傳回任何文字。",
+      "dailyPriorities": "今天有哪些事等您處理，以及是誰提出的",
+      "incidentReview": "此房間中事件的時間軸、原因和待處理事項",
+      "weeklyUpdate": "您過去七天的工作，整理成給團隊的進度報告",
+      "howIWork": "從您的訊息了解您的工作方式，並寫下來",
+      "followUps": "過去 7 天您尚未回覆的提及，並附上可傳送的回覆"
+    },
+    "brief": {
+      "title": "晨間簡報，{{date}}"
+    },
+    "watch": {
+      "woke_other": "您的監看在 {{room}} 中發現 {{count}} 則新訊息",
+      "neverAsks": "{{room}} 的監看已暫停。{{agent}} 在操作前不會詢問，因此無人查看時不能執行。請在與其他代理的對話中要求此監看。"
+    },
+    "linkChip": {
+      "encrypted": "加密訊息",
+      "attachment": "附件",
+      "message": "{{room}} 中的訊息",
+      "thread": "{{room}} 中的討論串",
+      "direct": {
+        "room": "直接訊息",
+        "message": "直接訊息中的訊息",
+        "thread": "直接訊息中的討論串"
+      }
+    },
+    "userCard": {
+      "label": "@{{username}} 的使用者名片",
+      "notFound": "工作區中沒有使用此名稱的使用者。",
+      "directMessage": "直接訊息"
+    },
+    "activity": {
+      "working": "工作中…",
+      "waiting": "等您處理",
+      "unread": "新回答",
+      "cut": "回答中斷"
+    },
+    "notification": {
+      "notSent": "有一則排程訊息未傳送",
+      "answered": "回答已完成",
+      "waiting": "代理程式需要您的許可",
+      "failed": "代理程式無法完成",
+      "urgent": "例行檢查發現緊急事項"
+    },
+    "model": {
+      "title": "模型",
+      "search": "搜尋模型…",
+      "none": "沒有符合的模型。",
+      "favorites": "我的最愛",
+      "noFavorites": "尚無我的最愛。為模型加上星號即可加入。",
+      "addFavorite": "將 {{model}} 加入我的最愛",
+      "removeFavorite": "從我的最愛中移除 {{model}}",
+      "loading": "正在載入模型…",
+      "unavailable": "{{agent}} 未回報其模型。"
+    },
+    "setup": {
+      "checkAgain": "重新檢查",
+      "instructions": "開啟安裝說明",
+      "claude": {
+        "title": "安裝 Claude Code",
+        "description": "代理程式需要透過這台電腦上的 Claude Code 執行，但找不到它。請選擇「安裝」以執行官方安裝程式，或在終端機中執行此指令。"
+      },
+      "claude-broken": {
+        "title": "Claude Code 無法啟動",
+        "description": "Claude Code 已安裝，但因發生錯誤而停止。請在終端機中執行此指令以查看問題。修正後，選擇「重新檢查」。"
+      },
+      "login": {
+        "title": "登入 Claude Code",
+        "description": "Claude Code 已安裝，但尚未登入。請選擇「開啟終端機」以執行其登入指令，然後依照其中的步驟操作。"
+      },
+      "install": "安裝",
+      "installFailed": "安裝未完成。以下是輸出內容的結尾：",
+      "logIn": "開啟終端機"
+    },
+    "speed": {
+      "standard": "標準",
+      "fast": "快速"
+    },
+    "note": {
+      "modelChanged": "模型已從 {{from}} 變更為 {{to}}",
+      "stopped": "您已停止回答",
+      "stoppedToSend": "您已停止回答，以便傳送：{{prompt}}",
+      "interrupted": "應用程式在此回答結束前就關閉了。",
+      "continue": "繼續",
+      "dismiss": "略過",
+      "continueHint": "「繼續」會請代理程式在此對話中完成回答。「略過」則維持原樣。",
+      "continuePrompt": "你的上一個回答還沒結束，應用程式就關閉了。請從中斷的地方繼續。",
+      "interruptedQuit": "應用程式在 {{time}} 結束，當時此回答尚未完成。",
+      "interruptedCrash": "應用程式在此回答完成前意外停止。最後一次變更時間為 {{time}}。",
+      "resumed_other": "已繼續 {{count}} 個回答。"
+    },
+    "scheduled": {
+      "title": "排程訊息",
+      "notSent": "未傳送，原訂於 {{time}}",
+      "cancel": "取消排程訊息"
+    },
+    "proposal": {
+      "label": "要傳送到 {{room}} 的訊息",
+      "links": "此訊息中的連結指向：",
+      "inThread": "在討論串中：{{thread}}",
+      "thread": "討論串",
+      "send": "傳送",
+      "edit": "編輯",
+      "done": "完成",
+      "saveDraft": "儲存為草稿",
+      "saveDraftAgain": "再次儲存為草稿",
+      "sending": "正在傳送…",
+      "saving": "正在儲存草稿…",
+      "sent": "已傳送",
+      "sentByAgent": "已由代理程式傳送",
+      "draft": "已儲存為草稿",
+      "draftByAgent": "已由代理程式儲存為草稿",
+      "openMessage": "開啟訊息",
+      "openRoom": "開啟房間",
+      "conflict": "您在那裡已有草稿：",
+      "keepBoth": "兩者都保留",
+      "replace": "取代",
+      "cancel": "取消",
+      "sendPending": "將在 5 秒後傳送",
+      "sendLater": "稍後傳送",
+      "sendAt": "傳送日期和時間",
+      "schedule": "排定傳送",
+      "inAnHour": "一小時後",
+      "tomorrow": "明天此時",
+      "changeTime": "變更時間",
+      "saveTime": "儲存時間",
+      "leaveTime": "不變更",
+      "scheduled": "已排定於 {{time}} 傳送",
+      "pastTime": "請選擇未來的時間。",
+      "missed": "未傳送。應用程式在 {{time}} 未執行或未連上網路。請立即傳送或選擇其他時間。",
+      "undo": "復原"
+    },
+    "aboutUser": {
+      "hint": "您可以隨意編輯。儲存後，每個新對話一開始都會使用它。",
+      "replaces": "儲存後會取代您現有的文字。",
+      "saved": "已儲存。每個新對話一開始都會使用它。",
+      "save": "儲存",
+      "failed": "文字未儲存。請再試一次。",
+      "sources": "讀取您訊息的位置",
+      "sourcesHint": "是否漏了某個房間或某個人，或有不該列入的？請在下方告訴代理程式。",
+      "rooms": {
+        "title": "代理程式應該讀取哪些訊息？",
+        "description": "過去 30 天您在這些地方發過訊息。代理程式會在您選擇的範圍中尋找您的訊息，在您開始之前不會讀取任何內容。",
+        "loading": "正在尋找您最近發過訊息的房間…",
+        "none": "找不到房間。請改在輸入框中指定房間，例如 /how-i-work #general。",
+        "messages_other": "{{count}} 則訊息",
+        "many": "{{count}}+ 則訊息",
+        "add": "新增房間或人員",
+        "start_other": "讀取 {{count}} 個對話",
+        "noMatch": "在您發過訊息的其他房間中沒有符合的項目。",
+        "loadFailed": "無法載入房間。請再試一次，或在輸入框中指定房間，例如 /how-i-work #general。",
+        "retry": "再試一次",
+        "startFailed": "代理程式未啟動。如果它仍在回答，請等它結束，然後再試一次。",
+        "deep": "深入讀取",
+        "deepHint": "讀取您在這些房間中最多一年內的訊息，而不是每個房間最新的 100 則。這可能需要幾分鐘，並會使用更多代理程式方案額度。",
+        "reading": "正在讀取您的訊息",
+        "readSoFar_other": "目前已讀取 {{count}} 則訊息",
+        "readingHint": "工作區會限制應用程式的讀取速度，因此可能會暫停最多一分鐘。這段期間您可以先做其他事。",
+        "useThese": "停止並使用這些訊息",
+        "stop": "停止"
+      }
+    },
+    "savedNote": {
+      "title": "要記住的筆記",
+      "hint": "您可以隨意編輯。儲存後，此工作區中的新對話會使用它。",
+      "saved": "已儲存。此工作區中的新對話會使用它。您可以在 設定 > 代理程式 中編輯或刪除。",
+      "off": "「已儲存的筆記」已在 設定 > 代理程式 中關閉。",
+      "save": "儲存",
+      "failed": "筆記未儲存。每個工作區最多可有 {{max}} 則筆記：請在 設定 > 代理程式 中刪除一則，或再試一次。"
+    },
+    "queue": {
+      "title": "佇列中的提示詞",
+      "position": "{{position}}/{{count}}",
+      "edit": "編輯",
+      "startsAfter": "回答結束後會開始第一則",
+      "escHint": "按 Esc 鍵停止回答",
+      "paused": "已暫停",
+      "resume": "繼續佇列",
+      "pausedHint": "在您繼續佇列或傳送之前，不會開始任何項目",
+      "remove": "從佇列中移除",
+      "add": "代理程式完成後傳送",
+      "expand": "顯示完整提示詞",
+      "collapse": "顯示較少",
+      "moveUp": "上移",
+      "moveDown": "下移",
+      "editing": "正在輸入框中編輯",
+      "cancelEdit": "取消",
+      "sendNow": "立即傳送",
+      "stopAndSendNow": "停止並立即傳送"
+    },
+    "question": {
+      "skip": "跳過",
+      "previous": "上一個",
+      "next": "下一個",
+      "step": "{{index}}/{{total}}",
+      "collapse": "隱藏選項",
+      "expand": "顯示選項",
+      "typed": "或在輸入框中輸入您的回答",
+      "typedChosen": "您已輸入回答。可在輸入框中重新輸入，或選擇一個選項",
+      "answer": "回答"
+    },
+    "instructions": {
+      "title": "此對話的指示",
+      "description": "代理程式在此對話的每次回答中都會遵循這段文字。其他對話不會取得。",
+      "descriptionInRoom": "代理程式在此對話的每次回答中都會遵循這段文字。其他對話不會取得，除非您在下方將其儲存為目前開啟房間的預設指示。",
+      "placeholder": "例如：用繁體中文回答，使用簡短的清單。",
+      "save": "儲存",
+      "cancel": "取消",
+      "remove": "移除",
+      "mark": "此對話有指示。按一下即可編輯。",
+      "chip": "指示已啟用",
+      "scheduled": "排程任務會開始各自的對話，不會取得這些指示。",
+      "room": {
+        "title": "目前開啟房間的預設指示",
+        "description": "您在此房間中開始的新對話，一開始就可以套用上方的文字。",
+        "saved": "您在此房間中開始的新對話，一開始會套用以下文字：",
+        "save": "儲存為預設",
+        "remove": "移除預設"
+      }
+    },
+    "scheduledMark": "由排程任務啟動",
+    "taskRuns_other": "{{count}} 次執行",
+    "cutNotice": {
+      "title_other": "{{count}} 個回答中斷",
+      "quit": "應用程式在 {{time}} 結束。",
+      "crash": "應用程式意外停止。最後一次變更時間為 {{time}}。",
+      "open": "開啟",
+      "openLabel": "開啟 {{title}}",
+      "resumeAll": "全部繼續",
+      "hint": "「全部繼續」會請每個代理程式完成其回答。「略過」則讓回答維持原樣。"
+    },
+    "contextMeter": "上下文：{{used}} / {{size}} token ({{percent}})",
+    "plan": {
+      "title": "計畫",
+      "progress": "已完成 {{done}}/{{total}}",
+      "allDone": "全部完成 {{done}}/{{total}}",
+      "step": "第 {{index}} 步，共 {{total}} 步：",
+      "expand": "顯示計畫步驟",
+      "collapse": "隱藏計畫步驟",
+      "status": {
+        "pending": "未開始",
+        "in_progress": "進行中",
+        "completed": "已完成"
+      }
+    }
+  },
   "notifications": {
     "reply": "回覆"
   },
+  "todos": {
+    "title": "待辦",
+    "tabWithCount": "待辦 ({{count}})",
+    "contextMenu": {
+      "add": "加入待辦"
+    },
+    "open": "開啟訊息",
+    "markDone": "標記為已完成",
+    "reopen": "重新開啟",
+    "message": "訊息",
+    "task": "任務",
+    "note": "備註",
+    "editNote": "編輯備註",
+    "remove": "移除",
+    "byAgent": "由代理程式新增",
+    "changedByAgent": "由代理變更",
+    "askAgent": "詢問代理程式",
+    "addPlaceholder": "新增任務",
+    "empty": "全部處理完畢",
+    "emptyHint": "以滑鼠右鍵按一下訊息並選擇「加入待辦」，或在上方新增任務。",
+    "notePlaceholder": "打算怎麼處理",
+    "review": "檢視",
+    "reviewHint": "詢問代理程式哪些事項您已經回覆過",
+    "suggestions": {
+      "find": "建議任務",
+      "findHint": "請代理程式在您最近的房間中尋找任務",
+      "prompt": "幫我在這個工作區裡找出任務。讀取我過去 7 天有訊息的房間，找出別人請我做的事、截止日期，以及我答應要做的事。針對每一項呼叫 add_todo，設定 `suggest: true`，以訊息連結作為 `permalink`，並附上房間名稱、作者、簡短引文和說明該做什麼的備註。略過我已經回覆過的和待辦清單裡已有的。最後告訴我你建議了幾項任務。",
+      "accept": "接受",
+      "dismiss": "略過"
+    },
+    "reviewPrompt": "檢視我在這個工作區裡未完成的待辦事項。讀取每個事項及其對話，把我已經回覆過的標記為已完成。然後由舊到新列出剩下的事項，並說明每一項需要我做什麼。",
+    "views": {
+      "now": "現在",
+      "suggested": "建議",
+      "later": "稍後",
+      "waiting": "等待中",
+      "done": "已完成"
+    },
+    "viewWithCount": "{{view}} ({{count}})",
+    "emptyView": {
+      "suggested": "沒有建議",
+      "later": "沒有稍後處理的事項",
+      "waiting": "沒有等待中的事項",
+      "done": "尚無已完成的事項"
+    },
+    "lists": {
+      "filter": "清單",
+      "all": "所有清單",
+      "inbox": "收件匣",
+      "actions": "清單動作",
+      "new": "新增清單",
+      "rename": "重新命名清單",
+      "delete": "刪除清單",
+      "namePlaceholder": "清單名稱",
+      "moveTo": "移至清單",
+      "deleteQuestion": "要刪除清單「{{list}}」嗎？",
+      "deleteDetail": "其中的事項會保留，並移回收件匣。"
+    },
+    "actions": "更多動作",
+    "when": "時間",
+    "moveToNow": "移至「現在」",
+    "laterTomorrow": "稍後：明天",
+    "laterNextWeek": "稍後：下週",
+    "laterPick": "稍後：選擇日期",
+    "laterDate": "日期和時間",
+    "laterUntil": "{{date}} 重新顯示",
+    "waitingFor": "等待…",
+    "waitingPlaceholder": "您在等什麼？",
+    "waitingReason": "正在等待：{{reason}}",
+    "waitingNoReason": "等待中",
+    "nudge": {
+      "due": "提醒",
+      "reply": "新回覆",
+      "answered": "您已回覆"
+    },
+    "notification": {
+      "due": "待辦：時間到了",
+      "dueMany": "{{count}} 個待辦事項已回到「現在」"
+    },
+    "reviewListPrompt": "檢視我在這個工作區的清單「{{list}}」裡未完成的待辦事項。讀取每個事項及其對話，把我已經回覆過的標記為已完成。然後由舊到新列出剩下的事項，並說明每一項需要我做什麼。",
+    "cancel": "取消"
+  },
   "Avatar": "大頭貼",
+  "Full_profile": "完整個人資料",
   "Loading": "讀取中",
   "Local_Time": "當地時間",
-  "Username": "使用者名稱",
-  "Full_profile": "完整個人資料",
   "Room_roles": "聊天室角色",
   "User_card": "使用者卡片",
   "User_card_actions": "使用者卡片動作",
+  "Username": "使用者名稱",
   "Workspace_roles": "工作區角色",
   "Collapse": "收合",
   "Copied": "已複製",
   "Copy": "複製",
   "Expand": "擴張",
+  "Go_to_href": "前往：{{href}}",
+  "Highlighted_chosen_word": "已醒目標示的選取字詞",
+  "Mentions_all_room_members": "提及所有聊天室成員",
+  "Mentions_channel": "提及頻道",
+  "Mentions_online_room_members": "提及在線聊天室成員",
   "No_results_found": "未有找到結果",
   "Not_in_channel": "不在頻道中",
-  "Suggestion_from_recent_messages": "最近訊息的建議"
+  "Results": "結果",
+  "Spoiler_hidden_activate_to_reveal": "劇透已隱藏。啟用即可顯示。",
+  "Suggestion_from_recent_messages": "最近訊息的建議",
+  "Unavailable_in_encrypted_channels": "加密頻道中無法使用",
+  "Upload_failed": "上傳失敗"
 }

@@ -22,6 +22,29 @@ export type SettingSearchEntry = {
  */
 const isSearchable = (value: string): boolean => !value.includes('{{');
 
+// Sub-settings always define both `title` and `description`; status maps,
+// error dictionaries, empty states and confirmation dialogs omit `description`
+// (or both), so skip nested objects that do not look like a setting.
+const isSettingNamespace = (value: Record<string, unknown>): boolean =>
+  typeof value.title === 'string' && typeof value.description === 'string';
+
+const collectStrings = (value: unknown, isRoot = true): string[] => {
+  if (typeof value === 'string') {
+    return isSearchable(value) ? [value] : [];
+  }
+
+  if (!value || typeof value !== 'object') {
+    return [];
+  }
+
+  const record = value as Record<string, unknown>;
+  if (!isRoot && !isSettingNamespace(record)) {
+    return [];
+  }
+
+  return Object.values(record).flatMap((child) => collectStrings(child, false));
+};
+
 /**
  * Expands a settings key into the text worth searching: the setting's own name,
  * its option labels and its description — so "light" finds Theme and "vibrancy"
@@ -45,18 +68,11 @@ export const collectSettingSearchTexts = (
     return { title: key, texts: [] };
   }
 
-  const entries = Object.entries(resolved as Record<string, unknown>);
-  const title = entries.find(([name]) => name === 'title')?.[1];
-
-  const texts = entries
-    .filter(
-      ([, value]) => typeof value === 'string' && isSearchable(value as string)
-    )
-    .map(([, value]) => value as string);
+  const { title } = resolved as Record<string, unknown>;
 
   return {
     title: typeof title === 'string' ? title : key,
-    texts,
+    texts: collectStrings(resolved),
   };
 };
 

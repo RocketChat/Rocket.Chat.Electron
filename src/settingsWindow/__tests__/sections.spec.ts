@@ -194,4 +194,9 @@ describe('settings search availability', () => {
       );
     });
   });
+  it('always indexes the reset window bounds action in Advanced', () => {
+    expect(searchableKeys(context())).toContain(
+      'settings.options.resetWindowBounds'
+    );
+  });
 });

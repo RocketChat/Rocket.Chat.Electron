@@ -3,6 +3,7 @@ import { dispatch, listen } from '../../../store';
 import {
   APP_MENU_TRIGGERED,
   MENU_BAR_ALT_PRESSED,
+  MENU_BAR_POPUP_CLOSED,
   MENU_BAR_TOGGLE_IS_MENU_BAR_ENABLED_CLICKED,
   SETTINGS_SET_IS_MENU_BAR_ENABLED_CHANGED,
   SETTINGS_SET_IS_TRANSPARENT_WINDOW_ENABLED_CHANGED,
@@ -261,6 +262,75 @@ describe('Shell', () => {
       fireEvent.keyDown(edit, { key: 'Escape' });
       expect(screen.queryByRole('menubar')).not.toBeInTheDocument();
       expect(store.getState().isMenuBarEnabled).toBe(false);
+    });
+
+    it('restores focus to the workspace before opening a pinned menu on mouse click', () => {
+      restorePlatform = setPlatform('win32');
+      renderWithStore(<Shell />, {
+        preloadedState: buildState({ isMenuBarEnabled: true }),
+      });
+      const workspace = screen.getByTestId('servers-view');
+      workspace.tabIndex = -1;
+      workspace.focus();
+      expect(workspace).toHaveFocus();
+
+      let focusedAtDispatch: Element | null = null;
+      (dispatch as jest.Mock).mockImplementationOnce(() => {
+        focusedAtDispatch = document.activeElement;
+      });
+
+      const edit = screen.getByRole('menuitem', { name: 'menus.editMenu' });
+      fireEvent.mouseDown(edit);
+      edit.focus();
+      fireEvent.click(edit);
+
+      expect(focusedAtDispatch).toBe(workspace);
+      expect(workspace).toHaveFocus();
+      expect(dispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: APP_MENU_TRIGGERED,
+          payload: expect.objectContaining({ menuId: 'editMenu' }),
+        })
+      );
+    });
+
+    it('restores focus to the workspace before opening an Alt-revealed menu', () => {
+      restorePlatform = setPlatform('win32');
+      renderWithStore(<Shell />, {
+        preloadedState: buildState({ isMenuBarEnabled: false }),
+      });
+      const workspace = screen.getByTestId('servers-view');
+      workspace.tabIndex = -1;
+      workspace.focus();
+      expect(workspace).toHaveFocus();
+
+      let focusedAtDispatch: Element | null = null;
+      (dispatch as jest.Mock).mockImplementationOnce(() => {
+        focusedAtDispatch = document.activeElement;
+      });
+
+      const alt = (listen as jest.Mock).mock.calls.find(
+        ([type]) => type === MENU_BAR_ALT_PRESSED
+      )?.[1];
+      const popupClosed = (listen as jest.Mock).mock.calls.find(
+        ([type]) => type === MENU_BAR_POPUP_CLOSED
+      )?.[1];
+
+      act(() => alt());
+      const file = screen.getByRole('menuitem', { name: 'menus.fileMenu' });
+      expect(file).toHaveFocus();
+      fireEvent.keyDown(file, { key: 'ArrowRight' });
+      const edit = screen.getByRole('menuitem', { name: 'menus.editMenu' });
+      expect(edit).toHaveFocus();
+      fireEvent.keyDown(edit, { key: 'ArrowDown' });
+
+      expect(focusedAtDispatch).toBe(workspace);
+      expect(workspace).toHaveFocus();
+      expect(screen.getByRole('menubar')).toBeInTheDocument();
+
+      act(() => popupClosed());
+      expect(screen.queryByRole('menubar')).not.toBeInTheDocument();
+      expect(workspace).toHaveFocus();
     });
 
     it('leaves the system menu to macOS', () => {

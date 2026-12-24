@@ -48,15 +48,31 @@ export const MenuBar = () => {
   const [active, setActive] = useState(false);
   const bar = useRef<HTMLDivElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
+  const popupOpen = useRef(false);
+
+  const captureFocus = () => {
+    const { activeElement } = document;
+    if (
+      activeElement instanceof HTMLElement &&
+      !bar.current?.contains(activeElement)
+    ) {
+      previousFocus.current = activeElement;
+    }
+  };
 
   const dismiss = () => {
+    popupOpen.current = false;
     if (bar.current?.contains(document.activeElement)) {
       previousFocus.current?.focus();
     }
+    previousFocus.current = null;
     setActive(false);
   };
 
-  useEffect(() => setActive(false), [pinned]);
+  useEffect(() => {
+    popupOpen.current = false;
+    setActive(false);
+  }, [pinned]);
   useEffect(() => listen(MENU_BAR_POPUP_CLOSED, dismiss), []);
   useEffect(
     () =>
@@ -65,10 +81,7 @@ export const MenuBar = () => {
           dismiss();
           return;
         }
-        previousFocus.current =
-          document.activeElement instanceof HTMLElement
-            ? document.activeElement
-            : null;
+        captureFocus();
         setActive(true);
       }),
     [active]
@@ -88,10 +101,21 @@ export const MenuBar = () => {
     <Bar
       role='menubar'
       ref={bar}
+      onFocus={(event: FocusEvent<HTMLDivElement>) => {
+        if (
+          !previousFocus.current &&
+          !event.currentTarget.contains(event.relatedTarget) &&
+          event.relatedTarget instanceof HTMLElement
+        ) {
+          previousFocus.current = event.relatedTarget;
+        }
+      }}
       onBlur={(event: FocusEvent<HTMLDivElement>) => {
         if (!event.currentTarget.contains(event.relatedTarget)) {
           previousFocus.current = null;
-          setActive(false);
+          if (!popupOpen.current) {
+            setActive(false);
+          }
         }
       }}
     >
@@ -102,6 +126,7 @@ export const MenuBar = () => {
           role='menuitem'
           aria-haspopup='menu'
           tabIndex={index === 0 ? 0 : -1}
+          onMouseDown={captureFocus}
           onKeyDown={(event) => {
             const { key, currentTarget } = event;
             if (key === 'Escape') {
@@ -119,6 +144,10 @@ export const MenuBar = () => {
           }}
           onClick={({ currentTarget }) => {
             const { left, bottom } = currentTarget.getBoundingClientRect();
+            popupOpen.current = true;
+            // Electron role menu items (Paste, Copy, Undo) act on the focused
+            // webContents, so return focus before opening the native popup.
+            previousFocus.current?.focus();
             dispatch({
               type: APP_MENU_TRIGGERED,
               payload: { menuId, x: Math.round(left), y: Math.round(bottom) },

@@ -2749,6 +2749,52 @@ describe('createAgentManager', () => {
       });
     });
 
+    it('puts the message that the agent wants to delete on a card, and deletes it from there', async () => {
+      const { manager, conversationId } = ask(action('x', {}));
+      const answer = jest.mocked(fetch).getMockImplementation()!;
+      jest.mocked(fetch).mockImplementation(async (input, init) => {
+        const response = await answer(input, init);
+        if (!String(input).includes('chat.getMessage')) return response;
+        const message = {
+          _id: 'M1',
+          rid: 'R1',
+          msg: 'Buy now',
+          u: { username: 'bob' },
+        };
+        return new Response(JSON.stringify({ message }));
+      });
+
+      const call = {
+        name: 'delete_message',
+        arguments: { roomId: 'R1', messageId: 'M1' },
+      };
+      await manager.prompt(conversationId, {
+        text: `gate-run ${JSON.stringify(call)}`,
+      });
+
+      const card = () =>
+        entriesOf(manager, conversationId)
+          .filter(({ kind }) => kind === 'action')
+          .pop();
+      expect(card()?.data).toMatchObject({
+        status: 'proposed',
+        group: 'other',
+        room: 'desktop-agents',
+        details: [{ value: expect.stringMatching(/^@bob, .*\nBuy now$/) }],
+      });
+      const deletions = () =>
+        requests.filter(({ path }) => path.endsWith('chat.delete'));
+      expect(deletions()).toEqual([]);
+
+      await manager.approveAction(
+        conversationId,
+        card()!.ref!.replace('action:', '')
+      );
+
+      expect(deletions()).toHaveLength(1);
+      expect(card()?.data).toMatchObject({ status: 'done' });
+    });
+
     it('deletes the message of a card only after approval', async () => {
       const { manager, conversationId, shown } = ask(
         action('delete_message', { roomId: 'R1', messageId: 'M1' })

@@ -22,18 +22,27 @@ export type SettingSearchEntry = {
  */
 const isSearchable = (value: string): boolean => !value.includes('{{');
 
-const collectStrings = (value: unknown): string[] => {
+// Sub-settings always define both `title` and `description`; status maps,
+// error dictionaries, empty states and confirmation dialogs omit `description`
+// (or both), so skip nested objects that do not look like a setting.
+const isSettingNamespace = (value: Record<string, unknown>): boolean =>
+  typeof value.title === 'string' && typeof value.description === 'string';
+
+const collectStrings = (value: unknown, isRoot = true): string[] => {
   if (typeof value === 'string') {
     return isSearchable(value) ? [value] : [];
   }
 
-  if (value && typeof value === 'object') {
-    return Object.values(value as Record<string, unknown>).flatMap(
-      collectStrings
-    );
+  if (!value || typeof value !== 'object') {
+    return [];
   }
 
-  return [];
+  const record = value as Record<string, unknown>;
+  if (!isRoot && !isSettingNamespace(record)) {
+    return [];
+  }
+
+  return Object.values(record).flatMap((child) => collectStrings(child, false));
 };
 
 /**

@@ -19,16 +19,45 @@ const DICTIONARY: Record<string, unknown> = {
     title: 'Encrypted message search',
     rooms: {
       title: 'Indexed rooms',
+      description: 'Only rooms on this list will be indexed.',
       status: {
         since: 'Indexed since {{date}}.',
+        waiting: 'Waiting to index',
       },
     },
     pace: {
       title: 'Indexing of old messages',
+      description:
+        'How far back and how fast this device indexes old messages.',
       backfillMonths: {
         title: 'History depth (months)',
         description: 'How far back the app indexes old encrypted messages.',
       },
+    },
+  },
+  'settings.options.clearE2eeSearchIndex': {
+    title: 'Clear search index',
+    description: 'Deletes the search index on this device.',
+    confirm: {
+      title: 'Clear search index',
+      message: 'Are you sure?',
+      confirm: 'Clear index',
+      cancel: 'Cancel',
+    },
+  },
+  'settings.options.e2eeSearchIndexStats': {
+    title: 'Search index on this device',
+    unavailable: {
+      'basic-text-backend': 'No system keyring is available.',
+    },
+    limit: {
+      'native-module-unavailable': 'Fast index unavailable on this system.',
+    },
+  },
+  'settings.options.uiPreview': {
+    title: 'Load a web UI build',
+    pullRequestState: {
+      merged: 'Merged',
     },
   },
 };
@@ -106,5 +135,35 @@ describe('collectSettingSearchTexts', () => {
       ])
     );
     expect(entry.texts).not.toContain('Indexed since {{date}}.');
+  });
+
+  it('skips non-setting nested groups such as dialogs, errors and status maps', () => {
+    const searchSettings = collectSettingSearchTexts(
+      t,
+      'settings.options.e2eeSearchSettings'
+    );
+    const clearIndex = collectSettingSearchTexts(
+      t,
+      'settings.options.clearE2eeSearchIndex'
+    );
+    const indexStats = collectSettingSearchTexts(
+      t,
+      'settings.options.e2eeSearchIndexStats'
+    );
+    const uiPreview = collectSettingSearchTexts(
+      t,
+      'settings.options.uiPreview'
+    );
+
+    expect(searchSettings.texts).not.toContain('Waiting to index');
+    expect(clearIndex.texts).toContain('Clear search index');
+    expect(clearIndex.texts).not.toContain('Cancel');
+    expect(indexStats.texts).toContain('Search index on this device');
+    expect(indexStats.texts).not.toContain('No system keyring is available.');
+    expect(indexStats.texts).not.toContain(
+      'Fast index unavailable on this system.'
+    );
+    expect(uiPreview.texts).toContain('Load a web UI build');
+    expect(uiPreview.texts).not.toContain('Merged');
   });
 });

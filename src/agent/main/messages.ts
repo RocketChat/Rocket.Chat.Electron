@@ -94,6 +94,10 @@ const messageOf = async (
 const lineOf = (value: unknown) =>
   typeof value === 'string' ? plainLine(value) : '';
 
+/** The text of a message without its quotes: a quote is an empty link before the text of its author. */
+export const withoutQuoteLinks = (msg = '') =>
+  msg.replace(/\[\s*\]\([^)\s]*\)/g, '');
+
 /** The author and the text of a message; null when the user cannot read it, and for a line of the room itself. */
 export const messagePreviewOf = async (
   credentials: WorkspaceCredentials,
@@ -111,8 +115,7 @@ export const messagePreviewOf = async (
   }
   const attachment = message.attachments?.[0];
   const text =
-    // A quote is an empty link before the text of its author.
-    lineOf(message.msg?.replace(/\[\s*\]\([^)\s]*\)/g, '')) ||
+    lineOf(withoutQuoteLinks(message.msg)) ||
     lineOf(attachment?.description) ||
     lineOf(attachment?.title);
   if (text) return { author, username, text };

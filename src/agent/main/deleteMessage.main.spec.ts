@@ -107,6 +107,34 @@ describe('delete_message', () => {
       /2026.*\n> forwarded$/,
     ],
     [
+      'the name of a forwarded file',
+      {
+        msg: '[ ](https://chat.example.com/channel/general?msg=Q)',
+        attachments: [
+          {
+            text: '',
+            message_link: 'https://x',
+            attachments: [{ title: 'pay.pdf', description: 'Salaries' }],
+          },
+        ],
+      },
+      /2026.*\n> pay\.pdf\n> Salaries$/,
+    ],
+    [
+      'the text of a poll of an app',
+      {
+        msg: '',
+        blocks: [
+          { type: 'section', text: { type: 'plain_text', text: 'Lunch?' } },
+          {
+            type: 'context',
+            elements: [{ type: 'mrkdwn', text: '2 votes' }],
+          },
+        ],
+      },
+      /2026.*\nLunch\?\n2 votes$/,
+    ],
+    [
       'the other texts of an integration',
       {
         msg: '',
@@ -303,6 +331,13 @@ describe('deleteMessage', () => {
     const fetchImpl = workspace({ message: message(changes) });
 
     await expect(run(fetchImpl)).rejects.toThrow(error);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('deletes nothing when the workspace limits the read', async () => {
+    const fetchImpl = workspace({ error: 'Wait 42 seconds' }, 429);
+
+    await expect(run(fetchImpl)).rejects.toThrow('Wait 42 seconds');
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 

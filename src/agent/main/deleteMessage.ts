@@ -7,6 +7,7 @@ import { text } from './actions';
 import { restJson as rest } from './auth';
 import type { LocalTools, McpTool, RawMessage } from './gate';
 import type { WorkspaceCredentials } from './manager';
+import { withoutQuoteLinks } from './messages';
 
 export const DELETE_TOOL: McpTool = {
   name: 'delete_message',
@@ -28,6 +29,18 @@ export const DELETE_TOOL: McpTool = {
 // Several cards in a row read the rules once: a workspace allows few requests a minute.
 const RULES_AGE_MS = 60_000;
 
+type Attachment = {
+  title?: string;
+  description?: string;
+  pretext?: string;
+  text?: string;
+  fields?: { title?: string; value?: string }[];
+  /** Set on a quote and on a forwarded message. */
+  message_link?: string;
+  /** The files and the quotes of a quoted message. */
+  attachments?: Attachment[];
+};
+
 type RoomMessage = Omit<RawMessage, 'attachments' | 'u'> & {
   u?: { _id?: string; username?: string; name?: string };
   rid?: string;
@@ -35,15 +48,9 @@ type RoomMessage = Omit<RawMessage, 'attachments' | 'u'> & {
   drid?: string;
   e2e?: unknown;
   content?: unknown;
-  attachments?: {
-    title?: string;
-    description?: string;
-    pretext?: string;
-    text?: string;
-    fields?: { title?: string; value?: string }[];
-    /** Set on a quote and on a forwarded message. */
-    message_link?: string;
-  }[];
+  attachments?: Attachment[];
+  /** What an app shows, such as a poll. */
+  blocks?: unknown[];
 };
 
 const readMessage = async (
@@ -163,21 +170,36 @@ const refusalOf = (
     : undefined;
 };
 
+const attachmentTexts = (attachment: Attachment): (string | undefined)[] => {
+  const { title, description, pretext, text, fields = [] } = attachment;
+  const texts = [
+    title,
+    description,
+    pretext,
+    text,
+    ...fields.map((field) => `${field.title}: ${field.value}`),
+    ...(attachment.attachments ?? []).flatMap(attachmentTexts),
+  ];
+  // Any sender can mark a text as a quote, and a forwarded message is only a quote.
+  return attachment.message_link
+    ? texts.map((line) => line && `> ${line}`)
+    : texts;
+};
+
+/** Every text in the blocks of an app, however deep. */
+const blockTexts = (value: unknown): string[] =>
+  typeof value === 'object' && value !== null
+    ? Object.entries(value).flatMap(([key, item]) =>
+        key === 'text' && typeof item === 'string' ? [item] : blockTexts(item)
+      )
+    : [];
+
 /** All the text of the message, each part on one line. */
-const contentOf = ({ msg, attachments = [] }: RoomMessage) => {
+const contentOf = ({ msg, attachments = [], blocks }: RoomMessage) => {
   const lines = [
-    // A quote is an empty link before the text of its author.
-    msg?.replace(/\[\s*\]\([^)\s]*\)/g, ''),
-    ...attachments.flatMap(
-      ({ title, description, pretext, text, fields, message_link: quote }) => [
-        title,
-        description,
-        pretext,
-        // Any sender can mark a text as a quote, and a forwarded message is only a quote.
-        quote && text ? `> ${text}` : text,
-        ...(fields ?? []).map((field) => `${field.title}: ${field.value}`),
-      ]
-    ),
+    withoutQuoteLinks(msg),
+    ...attachments.flatMap(attachmentTexts),
+    ...blockTexts(blocks),
   ]
     .map((line) => plainLine(line ?? ''))
     .filter(Boolean);
@@ -200,12 +222,8 @@ export const deleteMessage = async (
   fetchImpl: typeof fetch = fetch
 ) => {
   const { roomId, messageId } = args;
-  // The workspace decides about a message that cannot be read now.
-  const message = await readMessage(
-    credentials,
-    String(messageId),
-    fetchImpl
-  ).catch(() => undefined);
+  // A read that fails, such as one over the limit of the workspace, deletes nothing.
+  const message = await readMessage(credentials, String(messageId), fetchImpl);
   if (message?.t === 'rm') return 'It was already deleted.';
   // The first line of the card is the author and the time.
   const shown = details[0]?.value.replace(/^.*\n/, '');

@@ -1354,7 +1354,8 @@
         "saveDraft": "Guardar un borrador",
         "proposeMessage": "Proponer un mensaje",
         "proposeAboutUser": "Sugerir un texto para Cómo trabajo",
-        "proposeNote": "Sugerir una nota para recordar"
+        "proposeNote": "Sugerir una nota para recordar",
+        "proposeDeletion": "Proponer la eliminación de un mensaje"
       },
       "workedFor": "Trabajó durante {{duration}}",
       "group": {
@@ -1381,6 +1382,7 @@
     },
     "action": {
       "room": "Sala",
+      "message": "Mensaje",
       "approve": "Aprobar",
       "retry": "Reintentar",
       "deny": "Denegar",
@@ -1392,7 +1394,8 @@
       "followUp_other": "Respondí a {{count}} tarjetas de acción.",
       "titles": {
         "invite_to_room": "Añadir personas a la sala",
-        "watch_room": "Vigilar una sala"
+        "watch_room": "Vigilar una sala",
+        "delete_message": "Eliminar el mensaje para todos"
       }
     },
     "credentials": {

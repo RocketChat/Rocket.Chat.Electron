@@ -1505,7 +1505,8 @@
         "saveDraft": "Piszkozat mentése",
         "proposeMessage": "Üzenet javaslása",
         "proposeAboutUser": "Szöveg javaslása ehhez: Hogyan dolgozom",
-        "proposeNote": "Megjegyzendő jegyzet javaslása"
+        "proposeNote": "Megjegyzendő jegyzet javaslása",
+        "proposeDeletion": "Üzenet törlésének javaslása"
       },
       "workedFor": "Ennyi ideig dolgozott: {{duration}}",
       "group": {
@@ -1528,6 +1529,7 @@
     },
     "action": {
       "room": "Szoba",
+      "message": "Üzenet",
       "approve": "Jóváhagyás",
       "retry": "Újrapróbálás",
       "deny": "Elutasítás",
@@ -1538,7 +1540,8 @@
       "followUp_other": "Válaszoltam {{count}} műveletkártyára.",
       "titles": {
         "invite_to_room": "Személyek hozzáadása a szobához",
-        "watch_room": "Szoba figyelése"
+        "watch_room": "Szoba figyelése",
+        "delete_message": "Üzenet törlése mindenkinél"
       }
     },
     "credentials": {

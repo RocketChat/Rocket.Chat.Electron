@@ -1323,7 +1323,8 @@
         "saveDraft": "Enregistrer un brouillon",
         "proposeMessage": "Proposer un message",
         "proposeAboutUser": "Suggérer un texte pour Ma façon de travailler",
-        "proposeNote": "Suggérer une note à retenir"
+        "proposeNote": "Suggérer une note à retenir",
+        "proposeDeletion": "Proposer la suppression d’un message"
       },
       "workedFor": "A travaillé pendant {{duration}}",
       "group": {
@@ -1350,6 +1351,7 @@
     },
     "action": {
       "room": "Salon",
+      "message": "Message",
       "approve": "Approuver",
       "retry": "Réessayer",
       "deny": "Refuser",
@@ -1361,7 +1363,8 @@
       "followUp_other": "J’ai répondu à {{count}} cartes d’action.",
       "titles": {
         "invite_to_room": "Ajouter des personnes au salon",
-        "watch_room": "Surveiller un salon"
+        "watch_room": "Surveiller un salon",
+        "delete_message": "Supprimer le message pour tout le monde"
       }
     },
     "credentials": {

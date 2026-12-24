@@ -1,4 +1,4 @@
-import type { AgentActionGroup } from '../common';
+import type { AgentActionGroup, AgentActionProposal } from '../common';
 import { restJson as rest } from './auth';
 import type { LocalTools, McpTool } from './gate';
 import type { WorkspaceCredentials } from './manager';
@@ -77,6 +77,8 @@ export const text = (value: string, isError = false): ToolResult => ({
 export type ProposeAction = (action: {
   tool: string;
   args: Record<string, unknown>;
+  /** What the card shows in place of the arguments. */
+  details?: AgentActionProposal['details'];
 }) => Promise<string>;
 
 /** What a workspace tool does, from its route: `post_teams_addMembers_by_teamId` is "Teams: add members". */

@@ -1312,7 +1312,8 @@
         "saveDraft": "Tallenna luonnos",
         "proposeMessage": "Ehdota viestiä",
         "proposeAboutUser": "Ehdota tekstiä kohtaan Miten työskentelen",
-        "proposeNote": "Ehdota muistiinpanoa"
+        "proposeNote": "Ehdota muistiinpanoa",
+        "proposeDeletion": "Ehdota viestin poistamista"
       },
       "workedFor": "Työskenteli {{duration}}",
       "group": {
@@ -1335,6 +1336,7 @@
     },
     "action": {
       "room": "Huone",
+      "message": "Viesti",
       "approve": "Hyväksy",
       "retry": "Yritä uudelleen",
       "deny": "Hylkää",
@@ -1345,7 +1347,8 @@
       "followUp_other": "Vastasin {{count}} toimintokorttiin.",
       "titles": {
         "invite_to_room": "Lisää henkilöitä huoneeseen",
-        "watch_room": "Seuraa huonetta"
+        "watch_room": "Seuraa huonetta",
+        "delete_message": "Poista viesti kaikilta"
       }
     },
     "credentials": {

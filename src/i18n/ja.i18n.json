@@ -1135,7 +1135,8 @@
         "saveDraft": "ドラフトを保存",
         "proposeMessage": "メッセージを提案",
         "proposeAboutUser": "「私の働き方」の文章を提案",
-        "proposeNote": "記憶するメモを提案"
+        "proposeNote": "記憶するメモを提案",
+        "proposeDeletion": "メッセージの削除を提案"
       },
       "workedFor": "作業時間: {{duration}}",
       "group": {
@@ -1154,6 +1155,7 @@
     },
     "action": {
       "room": "ルーム",
+      "message": "メッセージ",
       "approve": "承認",
       "retry": "再試行",
       "deny": "拒否",
@@ -1163,7 +1165,8 @@
       "followUp_other": "アクションカード {{count}} 件に回答しました。",
       "titles": {
         "invite_to_room": "ルームにメンバーを追加",
-        "watch_room": "ルームをウォッチ"
+        "watch_room": "ルームをウォッチ",
+        "delete_message": "全員に対してメッセージを削除"
       }
     },
     "credentials": {

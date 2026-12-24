@@ -2749,6 +2749,20 @@ describe('createAgentManager', () => {
       });
     });
 
+    it('deletes the message of a card only after approval', async () => {
+      const { manager, conversationId, shown } = ask(
+        action('delete_message', { roomId: 'R1', messageId: 'M1' })
+      );
+      expect(requests).toEqual([]);
+
+      await manager.approveAction(conversationId, 'A1');
+
+      expect(requests).toEqual([
+        { path: '/api/v1/chat.delete', body: { roomId: 'R1', msgId: 'M1' } },
+      ]);
+      expect(shown()).toMatchObject({ status: 'done', result: 'Deleted.' });
+    });
+
     it('adds a watch that wakes this conversation only after the user approves its card', async () => {
       const addWatch = jest.fn();
       const { manager, conversationId, shown } = ask(
@@ -3912,6 +3926,7 @@ describe('createAgentManager', () => {
       );
       // The agent knows every action; a group that is off only asks first.
       expect(await toolsOf(other)).toContain('invite_to_room');
+      expect(await toolsOf(other)).toContain('delete_message');
     } finally {
       fetchSpy.mockRestore();
       await manager.closeAll();

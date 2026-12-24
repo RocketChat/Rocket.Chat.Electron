@@ -19,6 +19,8 @@ export const ActionRow = ({ entry, conversationId }: ActionRowProps) => {
   const title = t(`agent.action.titles.${action.tool}`, {
     defaultValue: action.title,
   });
+  // A deletion cannot be undone, so its button says what it does.
+  const isDeletion = action.tool === 'delete_message';
   const isOpen = action.status === 'proposed' || action.status === 'failed';
 
   // The card shows the stored result, also when the app refuses the action.
@@ -90,15 +92,17 @@ export const ActionRow = ({ entry, conversationId }: ActionRowProps) => {
         <ButtonGroup wrap>
           <Button
             size='small'
-            variant='primary'
+            variant={isDeletion ? 'danger' : 'primary'}
             disabled={isBusy || !conversationId}
             onClick={() => answer('agent/approve-action')}
           >
-            {t(
-              action.status === 'failed'
-                ? 'agent.action.retry'
-                : 'agent.action.approve'
-            )}
+            {action.status === 'failed'
+              ? t('agent.action.retry')
+              : t(
+                  isDeletion
+                    ? 'agent.deleteDialog.delete'
+                    : 'agent.action.approve'
+                )}
           </Button>
           <Button
             size='small'

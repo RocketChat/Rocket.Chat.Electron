@@ -71,6 +71,27 @@ describe('ActionRow', () => {
     expect(list).toHaveAttribute('tabindex', '0');
   });
 
+  it('deletes a message only with a button that says so', async () => {
+    const user = userEvent.setup();
+    render(
+      <ActionRow
+        entry={entryOf({ tool: 'delete_message', group: 'other' })}
+        conversationId='C1'
+      />
+    );
+
+    expect(
+      screen.queryByRole('button', { name: 'agent.action.approve' })
+    ).not.toBeInTheDocument();
+    const button = screen.getByRole('button', {
+      name: 'agent.deleteDialog.delete',
+    });
+    expect(button).toHaveClass('rcx-button--danger');
+
+    await user.click(button);
+    expect(invoke).toHaveBeenCalledWith('agent/approve-action', 'C1', 'A1');
+  });
+
   it('denies the action', async () => {
     const user = userEvent.setup();
     render(<ActionRow entry={entryOf()} conversationId='C1' />);

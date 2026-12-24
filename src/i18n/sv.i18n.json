@@ -1375,7 +1375,8 @@
         "saveDraft": "Spara ett utkast",
         "proposeMessage": "Föreslå ett meddelande",
         "proposeAboutUser": "Föreslå en text för Så arbetar jag",
-        "proposeNote": "Föreslå en anteckning att minnas"
+        "proposeNote": "Föreslå en anteckning att minnas",
+        "proposeDeletion": "Föreslå att ta bort ett meddelande"
       },
       "workedFor": "Arbetade i {{duration}}",
       "group": {
@@ -1398,6 +1399,7 @@
     },
     "action": {
       "room": "Rum",
+      "message": "Meddelande",
       "approve": "Godkänn",
       "retry": "Försök igen",
       "deny": "Neka",
@@ -1408,7 +1410,8 @@
       "followUp_other": "Jag har svarat på {{count}} åtgärdskort.",
       "titles": {
         "invite_to_room": "Lägg till personer i rummet",
-        "watch_room": "Bevaka ett rum"
+        "watch_room": "Bevaka ett rum",
+        "delete_message": "Ta bort meddelandet för alla"
       }
     },
     "credentials": {

@@ -959,7 +959,8 @@
         "saveDraft": "Salva una bozza",
         "proposeMessage": "Proponi un messaggio",
         "proposeAboutUser": "Suggerisci un testo per Come lavoro",
-        "proposeNote": "Suggerisci una nota da ricordare"
+        "proposeNote": "Suggerisci una nota da ricordare",
+        "proposeDeletion": "Proponi di eliminare un messaggio"
       },
       "workedFor": "Ha lavorato per {{duration}}",
       "group": {
@@ -986,6 +987,7 @@
     },
     "action": {
       "room": "Stanza",
+      "message": "Messaggio",
       "approve": "Approva",
       "retry": "Riprova",
       "deny": "Nega",
@@ -997,7 +999,8 @@
       "followUp_other": "Ho risposto a {{count}} schede di azione.",
       "titles": {
         "invite_to_room": "Aggiungi persone alla stanza",
-        "watch_room": "Monitora una stanza"
+        "watch_room": "Monitora una stanza",
+        "delete_message": "Elimina il messaggio per tutti"
       }
     },
     "credentials": {

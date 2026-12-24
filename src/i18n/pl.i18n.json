@@ -1203,7 +1203,8 @@
         "saveDraft": "Zapisanie szkicu",
         "proposeMessage": "Propozycja wiadomości",
         "proposeAboutUser": "Propozycja tekstu do sekcji Jak pracuję",
-        "proposeNote": "Propozycja notatki do zapamiętania"
+        "proposeNote": "Propozycja notatki do zapamiętania",
+        "proposeDeletion": "Propozycja usunięcia wiadomości"
       },
       "workedFor": "Czas pracy: {{duration}}",
       "group": {
@@ -1234,6 +1235,7 @@
     },
     "action": {
       "room": "Pokój",
+      "message": "Wiadomość",
       "approve": "Zatwierdź",
       "retry": "Spróbuj ponownie",
       "deny": "Odmów",
@@ -1246,7 +1248,8 @@
       "followUp_other": "{{count}} karty działań ma już moją odpowiedź.",
       "titles": {
         "invite_to_room": "Dodaj osoby do pokoju",
-        "watch_room": "Obserwuj pokój"
+        "watch_room": "Obserwuj pokój",
+        "delete_message": "Usuń wiadomość dla wszystkich"
       }
     },
     "credentials": {

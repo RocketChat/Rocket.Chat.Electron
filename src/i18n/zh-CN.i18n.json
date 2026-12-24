@@ -1191,7 +1191,8 @@
         "saveDraft": "保存草稿",
         "proposeMessage": "提议消息",
         "proposeAboutUser": "为“我的工作方式”建议文字",
-        "proposeNote": "建议要记住的笔记"
+        "proposeNote": "建议要记住的笔记",
+        "proposeDeletion": "提议删除消息"
       },
       "workedFor": "用时 {{duration}}",
       "group": {
@@ -1210,6 +1211,7 @@
     },
     "action": {
       "room": "房间",
+      "message": "消息",
       "approve": "批准",
       "retry": "重试",
       "deny": "拒绝",
@@ -1219,7 +1221,8 @@
       "followUp_other": "我已回应 {{count}} 张操作卡片。",
       "titles": {
         "invite_to_room": "将人员添加到房间",
-        "watch_room": "监控房间"
+        "watch_room": "监控房间",
+        "delete_message": "为所有人删除消息"
       }
     },
     "credentials": {

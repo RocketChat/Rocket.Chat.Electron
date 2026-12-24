@@ -65,6 +65,7 @@ import type { CodeFolder } from './codeFolders';
 import { resolveCodeFolders } from './codeFolders';
 import type { AgentConnection, ConnectionHandlers } from './connection';
 import { connectAcp } from './connection';
+import { createDeleteTools, DELETE_TOOL, deleteMessage } from './deleteMessage';
 import {
   agentErrorKind,
   agentErrorText,
@@ -852,6 +853,19 @@ export const createAgentManager = ({
     followUp(conversationId);
   };
 
+  // The actions of the app's own tools; the workspace names the others by their route.
+  const APP_ACTIONS: Record<
+    string,
+    Pick<AgentActionProposal, 'group' | 'title'> | undefined
+  > = {
+    [INVITE_TOOL.name]: {
+      group: 'membership',
+      title: actionTitleOf(INVITE_TOOL.name),
+    },
+    [WATCH_TOOL.name]: { group: 'personal', title: 'Watches: watch a room' },
+    // In no group that the user can turn on, so a deletion always asks.
+    [DELETE_TOOL.name]: { group: 'other', title: 'Messages: delete a message' },
+  };
   // An action names its room by one of these; the card shows the room's name instead.
   const ROOM_KEYS = ['roomId', 'rid', 'roomName'];
   /** The whole value, as Approve sends it: an empty text clears what the workspace has. */
@@ -875,11 +889,8 @@ export const createAgentManager = ({
       conversationId: string,
       credentials: () => Promise<WorkspaceCredentials>
     ): ProposeAction =>
-    async ({ tool, args }) => {
-      const group =
-        (tool === INVITE_TOOL.name && 'membership') ||
-        (tool === WATCH_TOOL.name && 'personal') ||
-        actionGroupOf(tool);
+    async ({ tool, args, details }) => {
+      const group = APP_ACTIONS[tool]?.group ?? actionGroupOf(tool);
       if (!group) throw new Error(`Tool ${tool} is not available.`);
       const roomId = [args.roomId, args.rid].find(
         (value): value is string => typeof value === 'string' && value !== ''
@@ -895,18 +906,17 @@ export const createAgentManager = ({
         tool,
         args,
         group,
-        title:
-          tool === WATCH_TOOL.name
-            ? 'Watches: watch a room'
-            : actionTitleOf(tool),
+        title: APP_ACTIONS[tool]?.title ?? actionTitleOf(tool),
         ...(room && { room }),
-        details: Object.entries(args)
-          .filter(
-            // A second room that differs from the one on the card also runs, so it shows.
-            ([key, value]) =>
-              !ROOM_KEYS.includes(key) || (value !== roomId && value !== room)
-          )
-          .map(([label, value]) => ({ label, value: detailOf(value) })),
+        details:
+          details ??
+          Object.entries(args)
+            .filter(
+              // A second room that differs from the one on the card also runs, so it shows.
+              ([key, value]) =>
+                !ROOM_KEYS.includes(key) || (value !== roomId && value !== room)
+            )
+            .map(([label, value]) => ({ label, value: detailOf(value) })),
         reported: false,
       });
       return 'Shown to the user on a card, and nothing changed yet. When the user approves or denies it, a new message tells you the result. Do not ask for the same action again.';
@@ -978,6 +988,7 @@ export const createAgentManager = ({
     { tool, args }: AgentActionProposal
   ) => {
     if (tool === INVITE_TOOL.name) return inviteToRoom(credentials, args);
+    if (tool === DELETE_TOOL.name) return deleteMessage(credentials, args);
     const response = await createCoreMcpUpstream(credentials)({
       jsonrpc: '2.0',
       id: 1,
@@ -1231,11 +1242,17 @@ export const createAgentManager = ({
             withTools(
               withTools(
                 getLocalTools(conversation.workspaceUrl),
-                createActionTools({
-                  credentials: checkAccount,
-                  actions,
-                  propose: proposeAction,
-                })
+                withTools(
+                  createActionTools({
+                    credentials: checkAccount,
+                    actions,
+                    propose: proposeAction,
+                  }),
+                  createDeleteTools({
+                    credentials: checkAccount,
+                    propose: proposeAction,
+                  })
+                )
               ),
               createAboutUserTools((id, text, roomIds) =>
                 putAboutUser(conversationId, id, {

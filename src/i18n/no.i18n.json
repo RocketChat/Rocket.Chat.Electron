@@ -1395,7 +1395,8 @@
         "saveDraft": "Lagre et utkast",
         "proposeMessage": "Foreslå en melding",
         "proposeAboutUser": "Foreslå en tekst for Slik jobber jeg",
-        "proposeNote": "Foreslå et notat å huske"
+        "proposeNote": "Foreslå et notat å huske",
+        "proposeDeletion": "Foreslå å slette en melding"
       },
       "workedFor": "Jobbet i {{duration}}",
       "group": {
@@ -1418,6 +1419,7 @@
     },
     "action": {
       "room": "Rom",
+      "message": "Melding",
       "approve": "Godkjenn",
       "retry": "Prøv igjen",
       "deny": "Avslå",
@@ -1428,7 +1430,8 @@
       "followUp_other": "Jeg har svart på {{count}} handlingskort.",
       "titles": {
         "invite_to_room": "Legg til personer i rommet",
-        "watch_room": "Overvåk et rom"
+        "watch_room": "Overvåk et rom",
+        "delete_message": "Slett meldingen for alle"
       }
     },
     "credentials": {

@@ -1740,7 +1740,8 @@
         "saveDraft": "Einen Entwurf speichern",
         "proposeMessage": "Eine Nachricht vorschlagen",
         "proposeAboutUser": "Einen Text für „Wie ich arbeite“ vorschlagen",
-        "proposeNote": "Eine Notiz zum Merken vorschlagen"
+        "proposeNote": "Eine Notiz zum Merken vorschlagen",
+        "proposeDeletion": "Das Löschen einer Nachricht vorschlagen"
       },
       "workedFor": "{{duration}} gearbeitet",
       "group": {
@@ -1763,6 +1764,7 @@
     },
     "action": {
       "room": "Raum",
+      "message": "Nachricht",
       "approve": "Genehmigen",
       "retry": "Erneut versuchen",
       "deny": "Ablehnen",
@@ -1773,7 +1775,8 @@
       "followUp_other": "Ich habe {{count}} Aktionskarten beantwortet.",
       "titles": {
         "invite_to_room": "Personen zum Raum hinzufügen",
-        "watch_room": "Einen Raum beobachten"
+        "watch_room": "Einen Raum beobachten",
+        "delete_message": "Nachricht für alle löschen"
       }
     },
     "credentials": {

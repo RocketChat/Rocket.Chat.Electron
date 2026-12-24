@@ -145,6 +145,7 @@ workspace without a click:
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Send a message                                 | It shows a card with **Send**, **Send later**, **Edit** and **Save as draft**. **Send** waits 5 seconds and shows **Undo**. |
 | Do an action, such as adding people to a room  | It shows a card with **Approve** and **Deny**.                                                                              |
+| Delete a message                               | It shows a card with the author, the time and the text of the message, and with **Delete** and **Deny**.                    |
 | Watch a room                                   | It shows a card with **Approve** and **Deny**.                                                                              |
 | Run a command or change a file on the computer | **Supervised** access asks first.                                                                                           |
 
@@ -160,6 +161,15 @@ With **Send messages** on, **Supervised** access still asks before each send.
 
 The agent never gets the workspace tools that delete, remove, ban, mute, archive
 or leave. No switch turns them on.
+
+The app has its own tool to delete one message. It always shows a card for each
+message, and no switch lets it act without the card. The app reads what the card
+shows from the workspace, not from the agent. The workspace decides which
+messages the user can delete, with the same permissions and settings as in the
+room. The app checks these before it shows the card, and the agent says why when
+the user cannot delete the message. A deletion cannot be undone. The tool refuses an encrypted message,
+because the card cannot show its text. It also refuses a message that opens a
+discussion, because the workspace deletes the discussion with it.
 
 **Use my Claude Agent setup** is off by default. When it is on, the agent loads
 the user's own settings, hooks, plugins and MCP servers. Then the permission

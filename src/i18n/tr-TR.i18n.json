@@ -1163,7 +1163,8 @@
         "saveDraft": "Taslak kaydet",
         "proposeMessage": "Mesaj öner",
         "proposeAboutUser": "Çalışma şeklim için metin öner",
-        "proposeNote": "Hatırlanacak bir not öner"
+        "proposeNote": "Hatırlanacak bir not öner",
+        "proposeDeletion": "Bir mesajı silmeyi öner"
       },
       "workedFor": "Çalışma süresi: {{duration}}",
       "group": {
@@ -1186,6 +1187,7 @@
     },
     "action": {
       "room": "Oda",
+      "message": "Mesaj",
       "approve": "Onayla",
       "retry": "Yeniden dene",
       "deny": "Reddet",
@@ -1196,7 +1198,8 @@
       "followUp_other": "{{count}} eylem kartını yanıtladım.",
       "titles": {
         "invite_to_room": "Odaya kişi ekle",
-        "watch_room": "Odayı izle"
+        "watch_room": "Odayı izle",
+        "delete_message": "Mesajı herkes için sil"
       }
     },
     "credentials": {

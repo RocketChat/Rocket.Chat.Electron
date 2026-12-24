@@ -1734,7 +1734,8 @@
         "saveDraft": "Save a draft",
         "proposeMessage": "Propose a message",
         "proposeAboutUser": "Suggest a text for How I work",
-        "proposeNote": "Suggest a note to remember"
+        "proposeNote": "Suggest a note to remember",
+        "proposeDeletion": "Propose to delete a message"
       },
       "workedFor": "Worked for {{duration}}",
       "group": {
@@ -1757,6 +1758,7 @@
     },
     "action": {
       "room": "Room",
+      "message": "Message",
       "approve": "Approve",
       "retry": "Try again",
       "deny": "Deny",
@@ -1767,7 +1769,8 @@
       "followUp_other": "I answered {{count}} action cards.",
       "titles": {
         "invite_to_room": "Add people to the room",
-        "watch_room": "Watch a room"
+        "watch_room": "Watch a room",
+        "delete_message": "Delete the message for everyone"
       }
     },
     "credentials": {

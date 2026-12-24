@@ -1112,7 +1112,8 @@
         "saveDraft": "儲存草稿",
         "proposeMessage": "提議訊息",
         "proposeAboutUser": "為「我的工作方式」建議文字",
-        "proposeNote": "建議要記住的筆記"
+        "proposeNote": "建議要記住的筆記",
+        "proposeDeletion": "提議刪除訊息"
       },
       "workedFor": "工作了 {{duration}}",
       "group": {
@@ -1131,6 +1132,7 @@
     },
     "action": {
       "room": "房間",
+      "message": "訊息",
       "approve": "核准",
       "retry": "再試一次",
       "deny": "拒絕",
@@ -1140,7 +1142,8 @@
       "followUp_other": "我已回應 {{count}} 張動作卡片。",
       "titles": {
         "invite_to_room": "將人員加入房間",
-        "watch_room": "監看房間"
+        "watch_room": "監看房間",
+        "delete_message": "為所有人刪除訊息"
       }
     },
     "credentials": {

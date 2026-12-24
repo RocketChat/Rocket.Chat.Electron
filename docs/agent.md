@@ -167,7 +167,8 @@ message, and no switch lets it act without the card. The app reads what the card
 shows from the workspace, not from the agent. The workspace decides which
 messages the user can delete, with the same permissions and settings as in the
 room. The app checks these before it shows the card, and the agent says why when
-the user cannot delete the message. A deletion cannot be undone. The tool refuses an encrypted message,
+the user cannot delete the message. In a read-only room, the refusal of the
+workspace shows on the card after **Delete**. A deletion cannot be undone. The tool refuses an encrypted message,
 because the card cannot show its text. It also refuses a message that opens a
 discussion, because the workspace deletes the discussion with it.
 

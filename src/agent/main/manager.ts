@@ -993,10 +993,12 @@ export const createAgentManager = ({
 
   const runWorkspaceAction = async (
     credentials: WorkspaceCredentials,
-    { tool, args }: AgentActionProposal
+    { tool, args, details }: AgentActionProposal
   ) => {
     if (tool === INVITE_TOOL.name) return inviteToRoom(credentials, args);
-    if (tool === DELETE_TOOL.name) return deleteMessage(credentials, args);
+    if (tool === DELETE_TOOL.name) {
+      return deleteMessage(credentials, { args, details });
+    }
     const response = await createCoreMcpUpstream(credentials)({
       jsonrpc: '2.0',
       id: 1,

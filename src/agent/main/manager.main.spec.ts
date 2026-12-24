@@ -2758,6 +2758,7 @@ describe('createAgentManager', () => {
       await manager.approveAction(conversationId, 'A1');
 
       expect(requests).toEqual([
+        { path: '/api/v1/chat.getMessage', body: undefined },
         { path: '/api/v1/chat.delete', body: { roomId: 'R1', msgId: 'M1' } },
       ]);
       expect(shown()).toMatchObject({ status: 'done', result: 'Deleted.' });

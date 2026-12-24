@@ -1,5 +1,6 @@
 import i18next from 'i18next';
 
+import type { AgentActionProposal } from '../common';
 import { plainLine } from '../common';
 import type { ProposeAction } from './actions';
 import { text } from './actions';
@@ -37,19 +38,19 @@ type RoomMessage = Omit<RawMessage, 'attachments' | 'u'> & {
   attachments?: {
     title?: string;
     description?: string;
+    pretext?: string;
     text?: string;
-    /** Set on a quote. */
+    fields?: { title?: string; value?: string }[];
+    /** Set on a quote and on a forwarded message. */
     message_link?: string;
   }[];
 };
 
-/** The message, when the card can show it and its deletion takes nothing else with it. */
-const deletableMessage = async (
+const readMessage = async (
   credentials: WorkspaceCredentials,
-  roomId: string,
   msgId: string,
   fetchImpl: typeof fetch
-): Promise<RoomMessage> => {
+) => {
   const { message } = await rest<{ message?: RoomMessage }>(
     credentials,
     'chat.getMessage',
@@ -60,6 +61,17 @@ const deletableMessage = async (
     if (error.status === 400) return { message: undefined };
     throw error;
   });
+  return message;
+};
+
+/** The message, when the card can show it and its deletion takes nothing else with it. */
+const deletableMessage = async (
+  credentials: WorkspaceCredentials,
+  roomId: string,
+  msgId: string,
+  fetchImpl: typeof fetch
+): Promise<RoomMessage> => {
+  const message = await readMessage(credentials, msgId, fetchImpl);
   if (message?.rid !== roomId) {
     throw new Error(
       `The message ${msgId} is not in this room, or the user cannot read it.`
@@ -151,35 +163,57 @@ const refusalOf = (
     : undefined;
 };
 
-/** Who wrote the message and when, then all of its text on lines of its own. */
-const shownMessage = ({ u, ts, msg, attachments = [] }: RoomMessage) => {
-  const username = plainLine(u?.username ?? '');
-  const name = plainLine(u?.name ?? '');
+/** All the text of the message, each part on one line. */
+const contentOf = ({ msg, attachments = [] }: RoomMessage) => {
   const lines = [
     // A quote is an empty link before the text of its author.
     msg?.replace(/\[\s*\]\([^)\s]*\)/g, ''),
-    ...attachments.flatMap((attachment) =>
-      attachment.message_link
-        ? []
-        : [attachment.title, attachment.description, attachment.text]
+    ...attachments.flatMap(
+      ({ title, description, pretext, text, fields, message_link: quote }) => [
+        title,
+        description,
+        pretext,
+        // Any sender can mark a text as a quote, and a forwarded message is only a quote.
+        quote && text ? `> ${text}` : text,
+        ...(fields ?? []).map((field) => `${field.title}: ${field.value}`),
+      ]
     ),
   ]
     .map((line) => plainLine(line ?? ''))
     .filter(Boolean);
-  return [
-    `@${username}${name && name !== username ? ` (${name})` : ''}, ${dateOf(ts).toLocaleString(i18next.language, { dateStyle: 'medium', timeStyle: 'short' })}`,
-    ...(lines.length > 0
-      ? new Set(lines)
-      : [i18next.t('agent.linkChip.attachment')]),
-  ].join('\n');
+  return lines.length > 0
+    ? [...new Set(lines)].join('\n')
+    : i18next.t('agent.linkChip.attachment');
 };
 
-/** Deletes the message of an approved card as the user. */
+/** Who wrote the message and when, on one line. */
+const authorLineOf = ({ u, ts }: RoomMessage) => {
+  const username = plainLine(u?.username ?? '');
+  const name = plainLine(u?.name ?? '');
+  return `@${username}${name && name !== username ? ` (${name})` : ''}, ${dateOf(ts).toLocaleString(i18next.language, { dateStyle: 'medium', timeStyle: 'short' })}`;
+};
+
+/** Deletes the message of an approved card as the user, unless its text changed since. */
 export const deleteMessage = async (
   credentials: WorkspaceCredentials,
-  { roomId, messageId }: Record<string, unknown>,
+  { args, details }: Pick<AgentActionProposal, 'args' | 'details'>,
   fetchImpl: typeof fetch = fetch
 ) => {
+  const { roomId, messageId } = args;
+  // The workspace decides about a message that cannot be read now.
+  const message = await readMessage(
+    credentials,
+    String(messageId),
+    fetchImpl
+  ).catch(() => undefined);
+  if (message?.t === 'rm') return 'It was already deleted.';
+  // The first line of the card is the author and the time.
+  const shown = details[0]?.value.replace(/^.*\n/, '');
+  if (message && contentOf(message) !== shown) {
+    throw new Error(
+      'The message changed after this card was shown. Ask the agent for a new card.'
+    );
+  }
   try {
     await rest(
       credentials,
@@ -206,14 +240,20 @@ export const createDeleteTools = ({
   propose: ProposeAction;
   fetchImpl?: typeof fetch;
 }): LocalTools => {
-  let last: { key: string; at: number; rules: DeletionRules } | undefined;
-  const rulesFor = async (account: WorkspaceCredentials, roomId: string) => {
+  // The promise, so calls at the same time share one read.
+  let last:
+    | { key: string; at: number; rules: Promise<DeletionRules> }
+    | undefined;
+  const rulesFor = (account: WorkspaceCredentials, roomId: string) => {
     const key = `${account.userId} ${roomId}`;
     if (last?.key === key && Date.now() - last.at < RULES_AGE_MS) {
       return last.rules;
     }
-    const rules = await readRules(account, roomId, fetchImpl);
+    const rules = readRules(account, roomId, fetchImpl);
     last = { key, at: Date.now(), rules };
+    rules.catch(() => {
+      if (last?.rules === rules) last = undefined;
+    });
     return rules;
   };
   return {
@@ -247,7 +287,7 @@ export const createDeleteTools = ({
             details: [
               {
                 label: i18next.t('agent.action.message'),
-                value: shownMessage(message),
+                value: `${authorLineOf(message)}\n${contentOf(message)}`,
               },
             ],
           })

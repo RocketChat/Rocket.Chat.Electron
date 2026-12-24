@@ -91,12 +91,30 @@ describe('delete_message', () => {
       /\nCheap watches$/,
     ],
     [
-      'the answer to a quote, and not the quote',
+      'the answer to a quote, and marks the quote',
       {
         msg: '[ ](https://chat.example.com/channel/general?msg=Q) Agreed',
         attachments: [{ text: 'quoted', message_link: 'https://x' }],
       },
-      /2026.*\nAgreed$/,
+      /2026.*\nAgreed\n> quoted$/,
+    ],
+    [
+      'the text of a forwarded message',
+      {
+        msg: '[ ](https://chat.example.com/channel/general?msg=Q)',
+        attachments: [{ text: 'forwarded', message_link: 'https://x' }],
+      },
+      /2026.*\n> forwarded$/,
+    ],
+    [
+      'the other texts of an integration',
+      {
+        msg: '',
+        attachments: [
+          { pretext: 'Alert', fields: [{ title: 'Host', value: 'db1' }] },
+        ],
+      },
+      /2026.*\nAlert\nHost: db1$/,
     ],
   ])('shows %s', async (_name, changes, value) => {
     const { onPropose } = await propose(
@@ -253,25 +271,54 @@ describe('the check before the card', () => {
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
 
-    await tools.call('delete_message', args);
+    await Promise.all([
+      tools.call('delete_message', args),
+      tools.call('delete_message', args),
+    ]);
     await tools.call('delete_message', args);
 
     const routes = fetchImpl.mock.calls.map(([url]) => url.pathname);
-    expect(routes.filter((r) => r.endsWith('chat.getMessage'))).toHaveLength(2);
+    expect(routes.filter((r) => r.endsWith('chat.getMessage'))).toHaveLength(3);
     expect(routes.filter((r) => r.endsWith('/me'))).toHaveLength(1);
   });
 });
 
 describe('deleteMessage', () => {
+  const details = [{ label: 'Message', value: '@bob (Bob), today\nBuy now' }];
   const run = (fetchImpl: ReturnType<typeof workspace>) =>
-    deleteMessage(credentials, args, fetchImpl as unknown as typeof fetch);
+    deleteMessage(
+      credentials,
+      { args, details },
+      fetchImpl as unknown as typeof fetch
+    );
+
+  it.each([
+    ['whose text changed', { msg: 'The minutes' }, /changed after this card/],
+    [
+      'that got a longer text with the old one at its end',
+      { msg: 'Do not Buy now' },
+      /changed after this card/,
+    ],
+  ])('does not delete a message %s', async (_name, changes, error) => {
+    const fetchImpl = workspace({ message: message(changes) });
+
+    await expect(run(fetchImpl)).rejects.toThrow(error);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('finishes when the room keeps a mark of the deleted message', async () => {
+    const fetchImpl = workspace({ message: message({ t: 'rm', msg: '' }) });
+
+    expect(await run(fetchImpl)).toBe('It was already deleted.');
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
 
   it('deletes the message in its room, as the user', async () => {
-    const fetchImpl = workspace({ success: true });
+    const fetchImpl = workspace({ success: true, message: message() });
 
     expect(await run(fetchImpl)).toBe('Deleted.');
-    expect(fetchImpl).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchImpl.mock.calls[0];
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    const [url, init] = fetchImpl.mock.calls[1];
     expect(url.pathname).toBe('/api/v1/chat.delete');
     expect(JSON.parse(String(init?.body))).toEqual({
       roomId: 'R1',

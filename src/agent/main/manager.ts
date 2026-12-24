@@ -2134,7 +2134,11 @@ export const createAgentManager = ({
       putNote(conversationId, `note:contextCleared:${randomUUID()}`, {
         type: 'contextCleared',
       });
+      // The new session starts without the answers, the plan and the suggestion of the old one.
+      markReported(conversationId, pendingOutcomes(conversationId), true);
       emit({ type: 'context', conversationId, used: 0, size: 0 });
+      emit({ type: 'plan', conversationId, steps: [] });
+      emit({ type: 'suggestion', conversationId, text: null });
       await close(conversationId);
     },
     /** Tells in the conversation why the watch that woke it is now paused. */

@@ -3682,12 +3682,29 @@ describe('createAgentManager', () => {
       const answer = manager.prompt(id, { text: 'fill-context' });
       await expect(manager.clearContext(id)).rejects.toThrow('still answering');
       await answer;
-      const before = store.listEntries(id);
+      // The agent did not hear of this card, as its follow-up failed.
+      store.putEntry({
+        conversationId: id,
+        kind: 'action',
+        ref: 'action:A1',
+        data: {
+          status: 'denied',
+          reported: false,
+          title: 'Old card',
+          args: { messageId: 'M1' },
+          details: [],
+        },
+      });
+      const before = store
+        .listEntries(id)
+        .filter(({ kind }) => kind !== 'action');
 
       await manager.clearContext(id);
 
       expect(store.getConversation(id)?.acpSessionId).toBeNull();
-      expect(store.listEntries(id)).toEqual([
+      expect(
+        store.listEntries(id).filter(({ kind }) => kind !== 'action')
+      ).toEqual([
         ...before,
         expect.objectContaining({
           kind: 'note',
@@ -3699,6 +3716,16 @@ describe('createAgentManager', () => {
         conversationId: id,
         used: 0,
         size: 0,
+      });
+      expect(events).toContainEqual({
+        type: 'plan',
+        conversationId: id,
+        steps: [],
+      });
+      expect(events).toContainEqual({
+        type: 'suggestion',
+        conversationId: id,
+        text: null,
       });
 
       await manager.prompt(id, { text: 'Hello again' });
@@ -3712,6 +3739,7 @@ describe('createAgentManager', () => {
         .find((text) => text.includes('Hello again'));
       expect(prompt).toContain('call propose_message with the room');
       expect(prompt).not.toContain('fill-context');
+      expect(prompt).not.toContain('Old card');
     } finally {
       await manager.closeAll();
     }

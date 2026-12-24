@@ -1501,6 +1501,13 @@ export const setupAgent = () => {
     if (getStore().hasKeptOut() !== hadKeptOut) await getManager().closeIdle();
   };
 
+  /** The user keeps the cut answer as it is: its notice and list mark go away. */
+  const dismissCut = (conversationId: string) => {
+    if (activity[conversationId]?.state === 'cut') {
+      publishActivity(withoutConversation(activity, conversationId));
+    }
+  };
+
   handle('agent/conversation-menu', async (webContents, conversationId) => {
     requireEnabled();
     const conversation = await requireOwnConversation(conversationId);
@@ -1621,6 +1628,8 @@ export const setupAgent = () => {
         label: t('agent.conversationMenu.clearContext'),
         enabled: conversation.acpSessionId !== null && !isBusy,
         click: () => {
+          // The agent cannot continue an answer that it forgets.
+          dismissCut(conversationId);
           getManager()
             .clearContext(conversationId)
             .catch((error) =>
@@ -1689,13 +1698,10 @@ export const setupAgent = () => {
     );
   });
 
-  // The user keeps the cut answer as it is: its notice and list mark go away.
   handle('agent/dismiss-cut', async (_, conversationId) => {
     requireEnabled();
     await requireOwnConversation(conversationId);
-    if (activity[conversationId]?.state === 'cut') {
-      publishActivity(withoutConversation(activity, conversationId));
-    }
+    dismissCut(conversationId);
   });
 
   handle('agent/view-conversation', async (webContents, conversationId) => {

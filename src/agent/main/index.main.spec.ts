@@ -3148,11 +3148,14 @@ describe('Resume cut answers on start', () => {
     mockStore.getConversation.mockImplementation(
       (id: string) => ({ id, workspaceUrl: url, userId: 'U' }) as never
     );
+    let started: { ipc: any; electron: any } | undefined;
     jest.isolateModules(() => {
       const fresh = {
         store: jest.requireMock('../../store'),
         electron: jest.requireMock('electron'),
+        ipc: jest.requireMock('../../ipc/main'),
       };
+      started = fresh;
       fresh.store.select.mockImplementation(
         (selector: (state: unknown) => unknown) =>
           selector({
@@ -3176,6 +3179,7 @@ describe('Resume cut answers on start', () => {
       });
       jest.requireActual<{ setupAgent: () => void }>('./index').setupAgent();
     });
+    return started!;
   };
 
   beforeEach(() => {
@@ -3195,6 +3199,21 @@ describe('Resume cut answers on start', () => {
     expect(mockManager.prompt.mock.calls).toEqual([
       ['c1', { text: 'agent.note.continuePrompt' }, { resumed: true }],
     ]);
+  });
+
+  it('does not continue a cut answer after the user clears its context', async () => {
+    const { ipc, electron } = restart({ resumeOnStart: true });
+    electron.Menu.buildFromTemplate.mockReturnValue({ popup: jest.fn() });
+    const [, openMenu] = ipc.handle.mock.calls
+      .filter(([channel]: [string]) => channel === 'agent/conversation-menu')
+      .pop();
+    await openMenu(null, 'c1');
+    // In the order of the menu: Clear context is the last item before the separator and Delete.
+    electron.Menu.buildFromTemplate.mock.lastCall[0].at(-3).click();
+    expect(mockManager.clearContext).toHaveBeenLastCalledWith('c1');
+    await jest.advanceTimersByTimeAsync(30_000);
+
+    expect(mockManager.prompt).not.toHaveBeenCalled();
   });
 
   it.each([{}, { resumeOnStart: true, resumeTurns: false }])(

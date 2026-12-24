@@ -217,11 +217,12 @@
       "clear": "Tøm filtre",
       "all": "Alle",
       "mimes": {
-        "images": "Bilder",
-        "videos": "Videoer",
-        "audios": "Lyd",
-        "texts": "Tekster",
-        "files": "Filer"
+        "image": "Bilder",
+        "video": "Videoer",
+        "audio": "Lyd",
+        "text": "Tekster",
+        "application": "Filer",
+        "other": "Annet"
       },
       "statuses": {
         "paused": "Satt på pause",

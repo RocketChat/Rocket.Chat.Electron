@@ -191,11 +191,12 @@
       "clear": "Tyhjennä suodattimet",
       "all": "Kaikki",
       "mimes": {
-        "images": "Kuvat",
-        "videos": "Videot",
-        "audios": "Äänet",
-        "texts": "Tekstit",
-        "files": "Tiedostot"
+        "image": "Kuvat",
+        "video": "Videot",
+        "audio": "Äänet",
+        "text": "Tekstit",
+        "application": "Tiedostot",
+        "other": "Muut"
       },
       "statuses": {
         "paused": "Keskeytetty",

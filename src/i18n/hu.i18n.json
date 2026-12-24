@@ -1891,6 +1891,17 @@
       "hint": "Az Összes folytatása minden ügynököt megkér a válasza befejezésére. Az Elvetés úgy hagyja a válaszokat, ahogy vannak."
     },
     "contextMeter": "Kontextus: {{used}} / {{size}} token ({{percent}})",
+    "contextDetails": {
+      "title": "Kontextus",
+      "tokens": "{{used}} / {{size}} token használatban",
+      "free": "{{free}} szabad",
+      "almostFull": "Majdnem megtelt. Az ügynök elveszítheti a régebbi üzenetek részleteit.",
+      "holdsTitle": "Mit tartalmaz",
+      "holds": "Mindent, amire az ügynök ebből a beszélgetésből emlékszik: a kezdő utasításait, az Ön üzeneteit, a saját válaszait, valamint az általa elolvasott üzeneteket és fájlokat. Tokenekben mérjük, amelyek rövid szövegdarabok.",
+      "fullTitle": "Amikor megtelik",
+      "full": "{{percent}} felett az alkalmazás megkéri az ügynököt, hogy rövidítse le a következő üzenete előtt. Az ügynök megtartja a régebbi rész összefoglalóját.",
+      "clearHint": "Az ügynök elfelejti a fenti üzeneteket. Azok a képernyőn maradnak."
+    },
     "plan": {
       "title": "Terv",
       "progress": "{{done}} / {{total}} kész",

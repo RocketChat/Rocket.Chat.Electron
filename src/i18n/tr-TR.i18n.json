@@ -1549,6 +1549,17 @@
       "hint": "Tümünü sürdür, her ajandan yanıtını tamamlamasını ister. Kapat, yanıtları olduğu gibi bırakır."
     },
     "contextMeter": "Bağlam: {{used}} / {{size}} token ({{percent}})",
+    "contextDetails": {
+      "title": "Bağlam",
+      "tokens": "{{used}} / {{size}} token kullanıldı",
+      "free": "{{free}} boş",
+      "almostFull": "Neredeyse dolu. Ajan eski mesajların ayrıntılarını kaybedebilir.",
+      "holdsTitle": "Neler içerir",
+      "holds": "Ajanın bu konuşmadan hatırladığı her şey: başlangıç talimatları, mesajlarınız, yanıtları ve okuduğu mesajlar ile dosyalar. Kısa metin parçaları olan token'larla ölçülür.",
+      "fullTitle": "Dolduğunda",
+      "full": "{{percent}} aşıldığında uygulama, bir sonraki mesajınızdan önce ajandan bağlamı kısaltmasını ister. Ajan eski bölümün bir özetini saklar.",
+      "clearHint": "Ajan yukarıdaki mesajları unutur. Mesajlar ekranda kalır."
+    },
     "plan": {
       "title": "Plan",
       "progress": "{{done}} / {{total}} tamamlandı",

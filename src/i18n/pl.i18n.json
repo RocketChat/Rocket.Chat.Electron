@@ -1613,6 +1613,17 @@
       "hint": "Wznów wszystkie prosi każdego agenta o dokończenie odpowiedzi. Zamknij zostawia odpowiedzi bez zmian."
     },
     "contextMeter": "Kontekst: {{used}} / {{size}} tokenów ({{percent}})",
+    "contextDetails": {
+      "title": "Kontekst",
+      "tokens": "Użyto {{used}} z {{size}} tokenów",
+      "free": "Wolne: {{free}}",
+      "almostFull": "Prawie pełny. Agent może utracić szczegóły starszych wiadomości.",
+      "holdsTitle": "Co zawiera",
+      "holds": "Wszystko, co agent pamięta z tej rozmowy: instrukcje początkowe, Twoje wiadomości, jego odpowiedzi oraz wiadomości i pliki, które przeczytał. Mierzy się go w tokenach, czyli krótkich fragmentach tekstu.",
+      "fullTitle": "Gdy się zapełnia",
+      "full": "Powyżej {{percent}} aplikacja prosi agenta o skrócenie go przed Twoją następną wiadomością. Agent zachowuje podsumowanie starszej części.",
+      "clearHint": "Agent zapomina powyższe wiadomości. Pozostają one na ekranie."
+    },
     "plan": {
       "title": "Plan",
       "progress": "Gotowe: {{done}} z {{total}}",

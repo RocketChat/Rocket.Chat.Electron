@@ -2120,6 +2120,17 @@
       "hint": "Resume all asks each agent to finish its answer. Dismiss keeps the answers as they are."
     },
     "contextMeter": "Context: {{used}} / {{size}} tokens ({{percent}})",
+    "contextDetails": {
+      "title": "Context",
+      "tokens": "{{used}} of {{size}} tokens used",
+      "free": "{{free}} free",
+      "almostFull": "Almost full. The agent can lose details of the older messages.",
+      "holdsTitle": "What it holds",
+      "holds": "Everything that the agent remembers of this conversation: the instructions it starts with, your messages, its answers, and the messages and files that it read. It is counted in tokens, which are short pieces of text.",
+      "fullTitle": "When it fills up",
+      "full": "Over {{percent}}, the app asks the agent to shorten it before your next message. The agent keeps a summary of the older part.",
+      "clearHint": "The agent forgets the messages above. They stay on the screen."
+    },
     "plan": {
       "title": "Plan",
       "progress": "{{done}} of {{total}} done",

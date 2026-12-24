@@ -1565,6 +1565,17 @@
       "hint": "“全部继续”会让每个智能体完成其回答。“忽略”则让回答保持原样。"
     },
     "contextMeter": "上下文：{{used}} / {{size}} token ({{percent}})",
+    "contextDetails": {
+      "title": "上下文",
+      "tokens": "已使用 {{used}} / {{size}} token",
+      "free": "剩余 {{free}}",
+      "almostFull": "即将用满。智能体可能会丢失较早消息的细节。",
+      "holdsTitle": "包含的内容",
+      "holds": "智能体在此对话中记住的所有内容：启动时的指令、您的消息、它的回答，以及它读取的消息和文件。以 token 计量，token 是简短的文本片段。",
+      "fullTitle": "用满时",
+      "full": "超过 {{percent}} 时，应用会在您发送下一条消息之前请智能体压缩上下文。智能体会保留较早部分的摘要。",
+      "clearHint": "智能体会忘记上面的消息。这些消息仍会显示在屏幕上。"
+    },
     "plan": {
       "title": "计划",
       "progress": "已完成 {{done}}/{{total}}",

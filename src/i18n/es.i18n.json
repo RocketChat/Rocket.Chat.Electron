@@ -1752,6 +1752,17 @@
       "hint": "Reanudar todas pide a cada agente que termine su respuesta. Descartar deja las respuestas como están."
     },
     "contextMeter": "Contexto: {{used}} / {{size}} tokens ({{percent}})",
+    "contextDetails": {
+      "title": "Contexto",
+      "tokens": "{{used}} de {{size}} tokens usados",
+      "free": "{{free}} libres",
+      "almostFull": "Casi lleno. El agente puede perder detalles de los mensajes más antiguos.",
+      "holdsTitle": "Qué contiene",
+      "holds": "Todo lo que el agente recuerda de esta conversación: las instrucciones con las que empieza, tus mensajes, sus respuestas y los mensajes y archivos que leyó. Se mide en tokens, que son fragmentos cortos de texto.",
+      "fullTitle": "Cuando se llena",
+      "full": "Por encima del {{percent}}, la aplicación pide al agente que lo acorte antes de tu próximo mensaje. El agente conserva un resumen de la parte más antigua.",
+      "clearHint": "El agente olvida los mensajes anteriores. Siguen en la pantalla."
+    },
     "plan": {
       "title": "Plan",
       "progress": "{{done}} de {{total}} hechos",

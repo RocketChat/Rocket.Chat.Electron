@@ -741,7 +741,9 @@ commit, the checks that prove it, and the known limits.
   bar and the percent turn to the warning color. In the side panel the
   header has no room for it, so the composer shows the percent beside Send.
   Each usage report of the agent updates it, also the report after a
-  compaction. The side panel's conversation list shows no meter.
+  compaction. The side panel's conversation list shows no meter. A click on
+  the meter opens a panel with the tokens used and free, what the context
+  holds, what the app does over 50%, and **Clear context**.
 - **How to try it**: send a prompt in a conversation with Claude Code or
   Codex. When the answer ends, the header (or, in the side panel, the
   composer) shows the meter. Turn the switch off: the meter goes away.

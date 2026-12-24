@@ -1874,7 +1874,13 @@ describe('AgentView context meter', () => {
     const meter = screen.getByLabelText('agent.contextMeter');
     expect(meter.textContent).toBe('25%');
 
-    // The user cleared the context.
+    fireEvent.click(meter);
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'agent.conversationMenu.clearContext',
+      })
+    );
+    expect(invoke).toHaveBeenCalledWith('agent/clear-context', 'a1');
     await sendEvent({
       type: 'context',
       conversationId: 'a1',

@@ -1595,6 +1595,24 @@ describe('agent credentials', () => {
     });
   });
 
+  it('clears the context from the context panel, only for the own conversation', async () => {
+    const clear = handlerOf<(...args: unknown[]) => Promise<void>>(
+      'agent/clear-context'
+    );
+    mockManager.clearContext.mockClear();
+    await clear(null, 'c1');
+    expect(mockManager.clearContext).toHaveBeenCalledWith('c1');
+
+    mockManager.clearContext.mockClear();
+    mockStore.getConversation.mockReturnValueOnce({
+      id: 'c9',
+      workspaceUrl: WORKSPACE_URL,
+      userId: 'someone else',
+    } as never);
+    await expect(clear(null, 'c9')).rejects.toThrow();
+    expect(mockManager.clearContext).not.toHaveBeenCalled();
+  });
+
   describe('archive in the conversation menu', () => {
     const label = (name: string) => `agent.conversationMenu.${name}`;
     const openMenu = async (

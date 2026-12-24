@@ -1486,6 +1486,17 @@
       "hint": "「全部繼續」會請每個代理程式完成其回答。「略過」則讓回答維持原樣。"
     },
     "contextMeter": "上下文：{{used}} / {{size}} token ({{percent}})",
+    "contextDetails": {
+      "title": "上下文",
+      "tokens": "已使用 {{used}} / {{size}} token",
+      "free": "剩餘 {{free}}",
+      "almostFull": "即將用滿。代理程式可能會遺失較早訊息的細節。",
+      "holdsTitle": "包含的內容",
+      "holds": "代理程式在此對話中記住的所有內容：啟動時的指示、您的訊息、它的回答，以及它讀取的訊息和檔案。以 token 計量，token 是簡短的文字片段。",
+      "fullTitle": "用滿時",
+      "full": "超過 {{percent}} 時，應用程式會在您傳送下一則訊息之前，請代理程式縮短上下文。代理程式會保留較早部分的摘要。",
+      "clearHint": "代理程式會忘記上方的訊息。這些訊息仍會顯示在畫面上。"
+    },
     "plan": {
       "title": "計畫",
       "progress": "已完成 {{done}}/{{total}}",

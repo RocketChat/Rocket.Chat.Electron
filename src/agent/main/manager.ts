@@ -35,6 +35,7 @@ import type {
   AgentWatch,
 } from '../common';
 import {
+  CONTEXT_COMPACT_SHARE,
   AGENT_RUNTIME_MODES,
   AGENT_PROVIDER_NAMES,
   ASKS_BEFORE_TOOLS,
@@ -336,10 +337,6 @@ const START_TIMEOUT_MS = 120_000;
 
 /** Why a start ended when the user stopped it, which is not a failure. */
 const START_STOPPED = new Error('The agent was stopped while it started.');
-
-// A session that holds more than this share of the model's context is compacted before a
-// turn, so the turn has room for its reading budget.
-const COMPACT_SHARE = 0.5;
 
 // The conversations with a turn in progress, on disk, so the next start finds the turns that a
 // quit or a crash cut.
@@ -1780,7 +1777,7 @@ export const createAgentManager = ({
             if (
               !stopRequested &&
               context &&
-              context.used > context.size * COMPACT_SHARE
+              context.used > context.size * CONTEXT_COMPACT_SHARE
             ) {
               await compact();
             }

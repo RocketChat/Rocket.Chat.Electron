@@ -1761,6 +1761,17 @@
       "hint": "Återuppta alla ber varje agent att slutföra sitt svar. Avfärda lämnar svaren som de är."
     },
     "contextMeter": "Kontext: {{used}} / {{size}} token ({{percent}})",
+    "contextDetails": {
+      "title": "Kontext",
+      "tokens": "{{used}} av {{size}} token använda",
+      "free": "{{free}} lediga",
+      "almostFull": "Nästan full. Agenten kan tappa detaljer från de äldre meddelandena.",
+      "holdsTitle": "Vad den innehåller",
+      "holds": "Allt som agenten minns av den här konversationen: instruktionerna den börjar med, dina meddelanden, dess svar samt de meddelanden och filer som den har läst. Den räknas i token, som är korta textbitar.",
+      "fullTitle": "När den fylls",
+      "full": "Över {{percent}} ber appen agenten att korta ner den före ditt nästa meddelande. Agenten behåller en sammanfattning av den äldre delen.",
+      "clearHint": "Agenten glömmer meddelandena ovanför. De finns kvar på skärmen."
+    },
     "plan": {
       "title": "Plan",
       "progress": "{{done}} av {{total}} klara",

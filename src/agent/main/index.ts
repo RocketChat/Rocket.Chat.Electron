@@ -1508,6 +1508,18 @@ export const setupAgent = () => {
     }
   };
 
+  const clearContext = (conversationId: string) => {
+    // The agent cannot continue an answer that it forgets.
+    dismissCut(conversationId);
+    return getManager().clearContext(conversationId);
+  };
+
+  handle('agent/clear-context', async (_, conversationId) => {
+    requireEnabled();
+    await requireOwnConversation(conversationId);
+    await clearContext(conversationId);
+  });
+
   handle('agent/conversation-menu', async (webContents, conversationId) => {
     requireEnabled();
     const conversation = await requireOwnConversation(conversationId);
@@ -1628,16 +1640,12 @@ export const setupAgent = () => {
         label: t('agent.conversationMenu.clearContext'),
         enabled: conversation.acpSessionId !== null && !isBusy,
         click: () => {
-          // The agent cannot continue an answer that it forgets.
-          dismissCut(conversationId);
-          getManager()
-            .clearContext(conversationId)
-            .catch((error) =>
-              loggers.ui.warn(
-                'The context of the agent conversation could not be cleared',
-                error
-              )
-            );
+          clearContext(conversationId).catch((error) =>
+            loggers.ui.warn(
+              'The context of the agent conversation could not be cleared',
+              error
+            )
+          );
         },
       },
       { type: 'separator' },

@@ -1781,6 +1781,17 @@
       "hint": "Gjenoppta alle ber hver agent fullføre svaret sitt. Avvis lar svarene være som de er."
     },
     "contextMeter": "Kontekst: {{used}} / {{size}} tokener ({{percent}})",
+    "contextDetails": {
+      "title": "Kontekst",
+      "tokens": "{{used}} av {{size}} tokener brukt",
+      "free": "{{free}} ledig",
+      "almostFull": "Nesten full. Agenten kan miste detaljer fra de eldre meldingene.",
+      "holdsTitle": "Hva den inneholder",
+      "holds": "Alt agenten husker fra denne samtalen: instruksjonene den starter med, meldingene dine, svarene dens og meldingene og filene den har lest. Den måles i tokener, som er korte tekstbiter.",
+      "fullTitle": "Når den fylles opp",
+      "full": "Over {{percent}} ber appen agenten om å forkorte den før den neste meldingen din. Agenten beholder et sammendrag av den eldre delen.",
+      "clearHint": "Agenten glemmer meldingene over. De blir værende på skjermen."
+    },
     "plan": {
       "title": "Plan",
       "progress": "{{done}} av {{total}} ferdig",

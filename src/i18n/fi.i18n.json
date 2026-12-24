@@ -1698,6 +1698,17 @@
       "hint": "Jatka kaikkia pyytää jokaista agenttia viimeistelemään vastauksensa. Sulje jättää vastaukset ennalleen."
     },
     "contextMeter": "Konteksti: {{used}} / {{size}} tokenia ({{percent}})",
+    "contextDetails": {
+      "title": "Konteksti",
+      "tokens": "{{used}} / {{size}} tokenia käytetty",
+      "free": "{{free}} vapaana",
+      "almostFull": "Lähes täynnä. Agentti voi menettää vanhempien viestien yksityiskohtia.",
+      "holdsTitle": "Mitä se sisältää",
+      "holds": "Kaikki, minkä agentti muistaa tästä keskustelusta: aloitusohjeet, viestisi, sen vastaukset sekä viestit ja tiedostot, jotka se on lukenut. Sitä mitataan tokeneina, jotka ovat lyhyitä tekstin osia.",
+      "fullTitle": "Kun se täyttyy",
+      "full": "Kun {{percent}} ylittyy, sovellus pyytää agenttia lyhentämään sitä ennen seuraavaa viestiäsi. Agentti säilyttää tiivistelmän vanhemmasta osasta.",
+      "clearHint": "Agentti unohtaa yllä olevat viestit. Ne pysyvät näytöllä."
+    },
     "plan": {
       "title": "Suunnitelma",
       "progress": "{{done}}/{{total}} valmiina",

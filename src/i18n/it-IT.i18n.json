@@ -1357,6 +1357,17 @@
       "hint": "Riprendi tutte chiede a ogni agente di terminare la sua risposta. Ignora lascia le risposte come sono."
     },
     "contextMeter": "Contesto: {{used}} / {{size}} token ({{percent}})",
+    "contextDetails": {
+      "title": "Contesto",
+      "tokens": "{{used}} di {{size}} token usati",
+      "free": "{{free}} liberi",
+      "almostFull": "Quasi pieno. L'agente può perdere dettagli dei messaggi più vecchi.",
+      "holdsTitle": "Che cosa contiene",
+      "holds": "Tutto ciò che l'agente ricorda di questa conversazione: le istruzioni con cui inizia, i tuoi messaggi, le sue risposte e i messaggi e i file che ha letto. Si misura in token, che sono brevi pezzi di testo.",
+      "fullTitle": "Quando si riempie",
+      "full": "Oltre il {{percent}}, l'app chiede all'agente di accorciarlo prima del tuo prossimo messaggio. L'agente conserva un riassunto della parte più vecchia.",
+      "clearHint": "L'agente dimentica i messaggi precedenti. Restano sullo schermo."
+    },
     "plan": {
       "title": "Piano",
       "progress": "{{done}} di {{total}} completati",

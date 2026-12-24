@@ -1721,6 +1721,17 @@
       "hint": "Tout reprendre demande à chaque agent de terminer sa réponse. Ignorer laisse les réponses telles quelles."
     },
     "contextMeter": "Contexte : {{used}} / {{size}} jetons ({{percent}})",
+    "contextDetails": {
+      "title": "Contexte",
+      "tokens": "{{used}} jetons utilisés sur {{size}}",
+      "free": "{{free}} libres",
+      "almostFull": "Presque plein. L'agent peut perdre des détails des messages plus anciens.",
+      "holdsTitle": "Ce qu'il contient",
+      "holds": "Tout ce que l'agent retient de cette conversation : les instructions de départ, vos messages, ses réponses, ainsi que les messages et les fichiers qu'il a lus. Il est compté en jetons, qui sont de courts morceaux de texte.",
+      "fullTitle": "Quand il se remplit",
+      "full": "Au-dessus de {{percent}}, l'application demande à l'agent de le raccourcir avant votre prochain message. L'agent garde un résumé de la partie la plus ancienne.",
+      "clearHint": "L'agent oublie les messages ci-dessus. Ils restent à l'écran."
+    },
     "plan": {
       "title": "Plan",
       "progress": "{{done}} sur {{total}} terminées",

@@ -2126,6 +2126,17 @@
       "hint": "Alle fortsetzen bittet jeden Agenten, seine Antwort fertigzustellen. Verwerfen lässt sie, wie sie sind."
     },
     "contextMeter": "Kontext: {{used}} / {{size}} Token ({{percent}})",
+    "contextDetails": {
+      "title": "Kontext",
+      "tokens": "{{used}} von {{size}} Token belegt",
+      "free": "{{free}} frei",
+      "almostFull": "Fast voll. Der Agent kann Einzelheiten der älteren Nachrichten verlieren.",
+      "holdsTitle": "Was er enthält",
+      "holds": "Alles, woran sich der Agent in dieser Unterhaltung erinnert: seine Anweisungen vom Start, Ihre Nachrichten, seine Antworten und die Nachrichten und Dateien, die er gelesen hat. Er wird in Token gezählt, das sind kurze Textstücke.",
+      "fullTitle": "Wenn er sich füllt",
+      "full": "Über {{percent}} bittet die App den Agenten, ihn vor Ihrer nächsten Nachricht zu kürzen. Der Agent behält eine Zusammenfassung des älteren Teils.",
+      "clearHint": "Der Agent vergisst die Nachrichten oberhalb. Sie bleiben auf dem Bildschirm."
+    },
     "plan": {
       "title": "Plan",
       "progress": "{{done}} von {{total}} erledigt",

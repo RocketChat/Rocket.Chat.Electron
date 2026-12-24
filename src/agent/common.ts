@@ -837,6 +837,12 @@ export type AgentPanelEvent =
   | { type: 'plan'; conversationId: string; steps: AgentPlanStep[] }
   | { type: 'config'; provider: AgentProvider; options: AgentConfigOption[] };
 
+/**
+ * A session that holds more than this share of the model's context is compacted before a turn, so
+ * the turn has room for its reading budget.
+ */
+export const CONTEXT_COMPACT_SHARE = 0.5;
+
 export type AgentPlanStep = {
   text: string;
   status: 'pending' | 'in_progress' | 'completed';

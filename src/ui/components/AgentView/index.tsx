@@ -1101,6 +1101,14 @@ export const AgentView = ({
     if (selectedId) dismissCutIn(selectedId);
   });
 
+  const clearContext = () => {
+    if (!selectedId) return;
+    inputRef.current?.focus();
+    invoke('agent/clear-context', selectedId).catch((caught) =>
+      setError(errorMessage(caught))
+    );
+  };
+
   const queuePrompt = () => {
     queue.add(composedInput());
     updateDraft(EMPTY_DRAFT);
@@ -1533,7 +1541,11 @@ export const AgentView = ({
             actions={
               <>
                 {isContextMeterOn && !isNarrow && selectedContext && (
-                  <ContextMeter {...selectedContext} />
+                  <ContextMeter
+                    {...selectedContext}
+                    isWorking={isWorking}
+                    onClear={clearContext}
+                  />
                 )}
                 {!isPanelList && selected?.scheduledTaskId && (
                   <Box
@@ -1745,7 +1757,12 @@ export const AgentView = ({
                     isContextMeterOn &&
                     isPanelConversation &&
                     selectedContext && (
-                      <ContextMeter {...selectedContext} isCompact />
+                      <ContextMeter
+                        {...selectedContext}
+                        isCompact
+                        isWorking={isWorking}
+                        onClear={clearContext}
+                      />
                     )
                   }
                   text={text}

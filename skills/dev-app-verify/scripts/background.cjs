@@ -1,0 +1,153 @@
+// Preload for a dev app that runs while the user keeps working: its windows
+// never appear, it never becomes the active app, and it stays off the real
+// development profile. Runbook: skills/dev-app-verify/SKILL.md, "Background
+// instance". Load it with `electron -r <this file> . --user-data-dir=<dir>`.
+const EventEmitter = require('node:events');
+const Module = require('node:module');
+const path = require('node:path');
+
+const electron = require('electron');
+
+const { app } = electron;
+
+// A native dialog of a hidden app blocks the main process where nobody sees
+// it, also the alert of an error at load, so the dialogs are patched first.
+// Each dialog prints its text and gets its cancel answer. Check dialogs in
+// the foreground lane.
+const answerOf = (args) => {
+  const options =
+    args.find((arg) => arg && typeof arg === 'object' && 'message' in arg) ??
+    {};
+  console.log(
+    `[background] dialog answered: ${options.title ?? ''} ${options.message ?? ''} ${options.detail ?? ''}`
+  );
+  // Electron's own default: the first "Cancel" or "No" button, else 0.
+  const cancelIndex = (options.buttons ?? []).findIndex((label) =>
+    /^(cancel|no)$/i.test(String(label).replace(/&/g, ''))
+  );
+  const response = options.cancelId ?? Math.max(0, cancelIndex);
+  return { response, checkboxChecked: false };
+};
+electron.dialog.showMessageBox = async (...args) => answerOf(args);
+electron.dialog.showMessageBoxSync = (...args) => answerOf(args).response;
+electron.dialog.showErrorBox = (title, content) =>
+  console.log(`[background] error box: ${title} ${content}`);
+
+// setUserDataDirectory() moves a development build to the real dev profile
+// and takes its single-instance lock. Keep the --user-data-dir profile.
+const setPath = app.setPath.bind(app);
+app.setPath = (name, value) => {
+  if (name !== 'userData') {
+    setPath(name, value);
+  }
+};
+// The logs of the user's app are in ~/Library/Logs/<app name>. Keep this
+// instance's logs in its profile. electron-log builds its own default path.
+const logsDir = path.join(app.getPath('userData'), 'logs');
+app.setAppLogsPath(logsDir);
+// Load the app's own electron-log: a second copy from another checkout would
+// register its IPC handler again, and the app would fail at load.
+try {
+  Module.createRequire(path.join(app.getAppPath(), 'package.json'))(
+    'electron-log'
+  ).transports.file.resolvePathFn = (variables) =>
+    path.join(logsDir, variables.fileName);
+} catch {
+  // The app does not use electron-log.
+}
+
+// A window created with `show: true` appears from native code, so the
+// constructor gets `show: false`. The electron exports are read-only getters,
+// so the app receives a proxy of the module. The class keeps the name
+// BrowserWindow: getAllWindows() and fromWebContents() check the name.
+const HiddenBrowserWindow = class BrowserWindow extends electron.BrowserWindow {
+  constructor(options = {}) {
+    super({ ...options, show: false });
+  }
+};
+
+const doNothing = () => undefined;
+// maximize() and setFullScreen() also put a hidden window on screen.
+for (const name of [
+  'show',
+  'showInactive',
+  'focus',
+  'moveTop',
+  'maximize',
+  'setFullScreen',
+]) {
+  electron.BrowserWindow.prototype[name] = doNothing;
+}
+app.focus = doNothing;
+if (app.dock) {
+  app.dock.show = () => Promise.resolve();
+  app.dock.bounce = () => -1;
+}
+
+// A tray icon would appear in the user's menu bar. The app gets a stand-in
+// that accepts each call: the app reads no return value from its tray.
+const HiddenTray = class Tray extends EventEmitter {
+  constructor() {
+    super();
+    return new Proxy(this, {
+      get: (target, key) =>
+        key in target ? Reflect.get(target, key) : () => undefined,
+    });
+  }
+};
+
+// A notification banner would appear on the user's screen. The app still gets
+// the 'show' event. Check notifications in the foreground lane.
+electron.Notification.prototype.show = function showNothing() {
+  setImmediate(() => this.emit('show'));
+};
+
+const replaced = { BrowserWindow: HiddenBrowserWindow, Tray: HiddenTray };
+const patched = new Proxy(electron, {
+  get: (target, key) =>
+    key in replaced ? replaced[key] : Reflect.get(target, key),
+});
+const load = Module._load;
+Module._load = function loadElectron(request, ...rest) {
+  const loaded = load.call(this, request, ...rest);
+  return request === 'electron' ? patched : loaded;
+};
+
+// 'prohibited' means no Dock icon, no menu bar, and no activation, even if
+// some code calls activate. Set it before and after the app finishes launching.
+const keepInBackground = () => {
+  if (process.platform === 'darwin') {
+    app.setActivationPolicy('prohibited');
+  }
+};
+keepInBackground();
+app.on('will-finish-launching', keepInBackground);
+app.whenReady().then(keepInBackground);
+
+// A hidden or covered window stops painting, and a capture then returns an
+// old frame with no error.
+app.on('web-contents-created', (_event, contents) => {
+  contents.setBackgroundThrottling(false);
+  // Electron builds a window.open() window from its own BrowserWindow, not
+  // from the proxy, so each 'allow' answer gets show: false. The first call
+  // keeps the default answer, 'allow', for contents with no handler.
+  const setHandler = contents.setWindowOpenHandler.bind(contents);
+  contents.setWindowOpenHandler = (handler) =>
+    setHandler((details) => {
+      const answer = handler(details);
+      return answer?.action === 'allow'
+        ? {
+            ...answer,
+            overrideBrowserWindowOptions: {
+              ...answer.overrideBrowserWindowOptions,
+              show: false,
+            },
+          }
+        : answer;
+    });
+  contents.setWindowOpenHandler(() => ({ action: 'allow' }));
+});
+
+console.log(
+  `[background] userData=${app.getPath('userData')} pid=${process.pid}`
+);

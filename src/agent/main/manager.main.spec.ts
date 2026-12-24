@@ -2791,7 +2791,9 @@ describe('createAgentManager', () => {
         card()!.ref!.replace('action:', '')
       );
 
-      expect(deletions()).toHaveLength(1);
+      expect(deletions()).toMatchObject([
+        { body: { roomId: 'R1', msgId: 'M1' } },
+      ]);
       expect(card()?.data).toMatchObject({ status: 'done' });
     });
 

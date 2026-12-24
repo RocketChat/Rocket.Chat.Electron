@@ -109,6 +109,23 @@ describe('delete_message', () => {
       /2026.*\n> forwarded$/,
     ],
     [
+      'the author of each quote',
+      {
+        msg: '[ ](https://x) ok',
+        attachments: ['eve: A', 'bob: B', 'eve: C'].map((quote) => ({
+          author_name: quote.slice(0, 3),
+          text: quote.slice(5),
+          message_link: 'https://x',
+        })),
+      },
+      /2026.*\nok\n> eve\n> A\n> bob\n> B\n> eve\n> C$/,
+    ],
+    [
+      'an image without a title',
+      { msg: 'look', attachments: [{ image_url: 'https://x/a.png' }] },
+      /2026.*\nlook\nagent\.linkChip\.attachment$/,
+    ],
+    [
       'the name of a forwarded file',
       {
         msg: '[ ](https://chat.example.com/channel/general?msg=Q)',

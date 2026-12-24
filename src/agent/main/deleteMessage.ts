@@ -176,7 +176,15 @@ const refusalOf = (
 };
 
 const attachmentTexts = (attachment: Attachment): (string | undefined)[] => {
-  const { title, description, pretext, text, fields = [] } = attachment;
+  const {
+    title,
+    description,
+    pretext,
+    text,
+    fields = [],
+    actions = [],
+    attachments = [],
+  } = attachment;
   const texts = [
     attachment.author_name,
     title,
@@ -184,13 +192,13 @@ const attachmentTexts = (attachment: Attachment): (string | undefined)[] => {
     pretext,
     text,
     ...fields.map((field) => `${field.title}: ${field.value}`),
-    ...(attachment.actions ?? []).map((button) => button.text),
-    ...(attachment.attachments ?? []).flatMap(attachmentTexts),
-  ];
+    ...actions.map((button) => button.text),
+    ...attachments.flatMap(attachmentTexts),
+  ].filter(Boolean);
+  // An image can come without a text.
+  if (texts.length === 0) texts.push(i18next.t('agent.linkChip.attachment'));
   // Any sender can mark a text as a quote, and a forwarded message is only a quote.
-  return attachment.message_link
-    ? texts.map((line) => line && `> ${line}`)
-    : texts;
+  return attachment.message_link ? texts.map((line) => `> ${line}`) : texts;
 };
 
 /** Every text in the blocks of an app, however deep. */
@@ -211,7 +219,7 @@ const contentOf = ({ msg, attachments = [], blocks }: RoomMessage) => {
     .map((line) => plainLine(line ?? ''))
     .filter(Boolean);
   return lines.length > 0
-    ? [...new Set(lines)].join('\n')
+    ? lines.join('\n')
     : i18next.t('agent.linkChip.attachment');
 };
 
@@ -229,7 +237,7 @@ export const deleteMessage = async (
   fetchImpl: typeof fetch = fetch
 ) => {
   const { roomId, messageId } = args;
-  // A read that fails, such as one over the limit of the workspace, deletes nothing.
+  // A read that fails deletes nothing. The workspace decides about a message that it does not show.
   const message = await readMessage(credentials, String(messageId), fetchImpl);
   if (message?.t === 'rm' || message?._hidden) return 'It was already deleted.';
   // The first line of the card is the author and the time.

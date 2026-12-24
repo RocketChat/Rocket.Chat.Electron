@@ -1,8 +1,18 @@
 import {
+  agentInstructions,
   buildPrompt,
   createTranscriptBuilder,
   MAX_PROMPT_IMAGE_LENGTH,
 } from './transcript';
+
+describe('agentInstructions', () => {
+  it('names the tool that deletes, and does not say that the agent cannot delete', () => {
+    const instructions = agentInstructions('https://chat.example.com/');
+
+    expect(instructions).toContain('call delete_message');
+    expect(instructions).not.toMatch(/cannot[^.]*delete/);
+  });
+});
 
 describe('createTranscriptBuilder', () => {
   it('keeps text, tool calls and later text as separate rows in order', () => {

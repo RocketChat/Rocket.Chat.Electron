@@ -94,9 +94,11 @@ describe('delete_message', () => {
       'the answer to a quote, and marks the quote',
       {
         msg: '[ ](https://chat.example.com/channel/general?msg=Q) Agreed',
-        attachments: [{ text: 'quoted', message_link: 'https://x' }],
+        attachments: [
+          { author_name: 'eve', text: 'quoted', message_link: 'https://x' },
+        ],
       },
-      /2026.*\nAgreed\n> quoted$/,
+      /2026.*\nAgreed\n> eve\n> quoted$/,
     ],
     [
       'the text of a forwarded message',
@@ -139,10 +141,14 @@ describe('delete_message', () => {
       {
         msg: '',
         attachments: [
-          { pretext: 'Alert', fields: [{ title: 'Host', value: 'db1' }] },
+          {
+            pretext: 'Alert',
+            fields: [{ title: 'Host', value: 'db1' }],
+            actions: [{ text: 'Restart' }],
+          },
         ],
       },
-      /2026.*\nAlert\nHost: db1$/,
+      /2026.*\nAlert\nHost: db1\nRestart$/,
     ],
   ])('shows %s', async (_name, changes, value) => {
     const { onPropose } = await propose(
@@ -166,6 +172,7 @@ describe('delete_message', () => {
     ['that opens a discussion', { drid: 'R9' }, 'whole discussion'],
     ['that is encrypted', { t: 'e2e' }, 'encrypted'],
     ['of the system', { t: 'uj' }, 'system message'],
+    ['that is deleted and kept', { _hidden: true }, 'already deleted'],
   ])('shows no card for a message %s', async (_name, changes, reason) => {
     const { onPropose, text, isError } = await propose(
       workspace({ message: message(changes) })
@@ -341,8 +348,11 @@ describe('deleteMessage', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
-  it('finishes when the room keeps a mark of the deleted message', async () => {
-    const fetchImpl = workspace({ message: message({ t: 'rm', msg: '' }) });
+  it.each([
+    ['the room keeps a mark of the message', { t: 'rm', msg: '' }],
+    ['the workspace keeps the message hidden', { _hidden: true }],
+  ])('finishes when it is deleted and %s', async (_name, changes) => {
+    const fetchImpl = workspace({ message: message(changes) });
 
     expect(await run(fetchImpl)).toBe('It was already deleted.');
     expect(fetchImpl).toHaveBeenCalledTimes(1);

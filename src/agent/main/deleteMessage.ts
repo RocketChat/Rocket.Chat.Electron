@@ -30,11 +30,14 @@ export const DELETE_TOOL: McpTool = {
 const RULES_AGE_MS = 60_000;
 
 type Attachment = {
+  author_name?: string;
   title?: string;
   description?: string;
   pretext?: string;
   text?: string;
   fields?: { title?: string; value?: string }[];
+  /** The buttons. */
+  actions?: { text?: string }[];
   /** Set on a quote and on a forwarded message. */
   message_link?: string;
   /** The files and the quotes of a quoted message. */
@@ -44,6 +47,8 @@ type Attachment = {
 type RoomMessage = Omit<RawMessage, 'attachments' | 'u'> & {
   u?: { _id?: string; username?: string; name?: string };
   rid?: string;
+  /** Deleted, in a workspace that keeps the history. */
+  _hidden?: boolean;
   /** The room of the discussion that the message opens. */
   drid?: string;
   e2e?: unknown;
@@ -94,7 +99,7 @@ const deletableMessage = async (
       'This message is encrypted, so the card cannot show what would be deleted. The user can delete it in the room.'
     );
   }
-  if (message.t) {
+  if (message.t || message._hidden) {
     throw new Error('This is a system message, or it is already deleted.');
   }
   return message;
@@ -173,11 +178,13 @@ const refusalOf = (
 const attachmentTexts = (attachment: Attachment): (string | undefined)[] => {
   const { title, description, pretext, text, fields = [] } = attachment;
   const texts = [
+    attachment.author_name,
     title,
     description,
     pretext,
     text,
     ...fields.map((field) => `${field.title}: ${field.value}`),
+    ...(attachment.actions ?? []).map((button) => button.text),
     ...(attachment.attachments ?? []).flatMap(attachmentTexts),
   ];
   // Any sender can mark a text as a quote, and a forwarded message is only a quote.
@@ -224,7 +231,7 @@ export const deleteMessage = async (
   const { roomId, messageId } = args;
   // A read that fails, such as one over the limit of the workspace, deletes nothing.
   const message = await readMessage(credentials, String(messageId), fetchImpl);
-  if (message?.t === 'rm') return 'It was already deleted.';
+  if (message?.t === 'rm' || message?._hidden) return 'It was already deleted.';
   // The first line of the card is the author and the time.
   const shown = details[0]?.value.replace(/^.*\n/, '');
   if (message && contentOf(message) !== shown) {

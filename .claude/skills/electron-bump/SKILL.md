@@ -7,7 +7,7 @@ description: Upgrade the Electron version in Rocket.Chat.Electron. Find the brea
 
 This skill automates a safe Electron upgrade for **this repo**
 (Rocket.Chat.Electron). The skill gates on the plan: research → plan →
-**STOP for approval** → apply → PR.
+**approval** → apply → PR.
 
 ## Invocation
 
@@ -18,20 +18,19 @@ This skill automates a safe Electron upgrade for **this repo**
 - `version` given (e.g. `41.2.0`) → target that exact release.
 - `version` omitted → resolve the **latest stable** from npm
   (`npm view electron version`). Ask the user to approve it before you proceed.
-- NEVER skip across multiple majors silently. If the target is 2+ majors
+- Do not skip majors silently, because each one has its own breaking changes. If the target is 2+ majors
   ahead of the current version, warn the user. Ask whether to step through
   the intermediate majors one at a time.
 
 ## Hard rules
 
-- Branch from **dev**. NEVER edit dev directly. Use a worktree (see
+- Branch from **dev**, in a worktree (see
   `AGENTS.md`, "Worktrees"), so that the user's working directory stays
   untouched.
-- Do NOT apply any code or config edit until the user approves the migration
+- Do not apply a code or config edit until the user approves the migration
   plan.
-- NEVER commit or push without explicit user permission for the commit step.
-  PR creation is the approved end-state of this skill. Still ask before
-  `git push` if the session has not authorized it yet.
+- The end-state of this skill is a PR. Ask before the first push if the
+  session has not authorized it yet.
 - Find every caller of an Electron API before you judge it safe. A name
   search misses calls through a wrapper, so follow each wrapper to its
   callers.
@@ -45,12 +44,12 @@ This skill automates a safe Electron upgrade for **this repo**
    - `node -p "require('./package.json').devDependencies['electron-builder']"` → builder version.
 2. Resolve TARGET (argument or `npm view electron version`).
 3. **Downgrade guard**: compare TARGET with CURRENT by semver. If TARGET <
-   CURRENT, STOP. Ask the user to state explicitly that a downgrade is
+   CURRENT, stop. Ask the user to state explicitly that a downgrade is
    intended before you proceed.
 4. **Platform guard**: run `gh release view v<TARGET> -R electron/electron`.
    The assets must include win32 `x64`, `ia32` and `arm64`, darwin `x64` and
    `arm64`, and linux. Read the breaking changes for the minimum macOS
-   version. If the target drops a platform that the app ships, STOP. Offer
+   version. If the target drops a platform that the app ships, stop. Offer
    the newest major that keeps every shipped platform. Electron 44 has no
    win32-ia32 build and drops macOS 12.
 5. Classify the jump as **patch** (z), **minor** (y), or **major** (x). The
@@ -91,12 +90,12 @@ this doc blindly. Inspect these items:
 - Electron-coupled patches in `.yarn/patches/` or `patches/`.
 - Native deps that need a rebuild (node-gyp/prebuild).
 
-### Coupled-surface hint map (WHERE to look — never trust any value here as current)
+### Coupled-surface hint map (where to look, not current values)
 
 This table lists the _kinds of places_ that couple to the Electron version.
 Use it to know where to look. It is a hint map and not a source of truth.
-Every concrete value (version numbers, bundle ids, pinned Node) MUST come from
-a live read of the repo in this run. A value NEVER comes from this table. Treat anything specific below as "last seen" only.
+The values below go stale. Take every concrete value (version numbers, bundle
+ids, pinned Node) from a live read of the repo in this run.
 
 | What                 | Where                                                                              | Notes                                                                                                                                                                                               |
 | -------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -153,12 +152,12 @@ Produce one of these results for each breaking change:
 
 ---
 
-## Phase 3 — Write the migration plan & STOP
+## Phase 3 — Write the migration plan and wait
 
 Write the plan to a **dedicated, non-colliding** file:
 `.localdev/electron-bump-<TARGET-major>.md` (e.g. `electron-bump-42.md`).
 `.localdev/` is gitignored. If the file already exists from a prior attempt, overwrite that file
-(it is yours). Present a summary to the user. The plan MUST contain:
+(it is yours). Present a summary to the user. The plan contains:
 
 - The version delta: CURRENT → TARGET, the bundled Node/Chromium delta, and
   the jump class.
@@ -170,7 +169,7 @@ Write the plan to a **dedicated, non-colliding** file:
   cross-platform note).
 - Each ambiguous item, as an open question.
 
-**STOP. Do not proceed to Phase 4 until the user approves.** If the plan has
+Wait for the user's approval before Phase 4. If the plan has
 open questions, ask them now.
 
 ---
@@ -189,7 +188,7 @@ open questions, ask them now.
    - `yarn install` to regenerate `yarn.lock`.
 3. Apply the coupled config edits from the plan (builder bundle id, CI `node-version`).
 4. Apply the code fixes:
-   - Edit one file at a time. Find the callers of each symbol before you edit it. Do not estimate the blast radius mentally.
+   - Edit one file at a time. Find the callers of each symbol before you edit it.
 5. Update docs only if the plan flagged them (README version table, cert doc).
 
 ---

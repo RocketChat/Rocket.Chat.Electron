@@ -37,7 +37,7 @@ it matches the repo's established safe pattern first:
   `event.senderFrame` (URL/origin) or the shape of incoming args before
   acting on them is a finding — grep other `handle(...)` call sites for the
   existing validation idiom and compare.
-- **External URLs**: `shell.openExternal` calls MUST go through an allowlist.
+- **External URLs**: `shell.openExternal` calls go through an allowlist, and a call that skips it is a finding.
   `src/navigation/main.ts` (`isProtocolAllowed`) allowlists
   `http:`/`https:`/`mailto:` plus user-approved protocols and prompts via
   `askForOpeningExternalProtocol` for anything else.
@@ -110,8 +110,8 @@ it matches the repo's established safe pattern first:
 
 # Rules
 
-- Read-only. NEVER edit files.
-- NEVER run the full test suite or any build. This is a review, not a DoD
+- Read-only: do not edit files.
+- Do not run the full test suite or any build. This is a review, not a DoD
   verification pass.
 - Do not flag a repo-wide existing pattern as a new issue introduced by the
   diff — compare against sibling code first (see "What clean looks like").

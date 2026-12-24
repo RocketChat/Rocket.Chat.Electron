@@ -1873,6 +1873,15 @@ describe('AgentView context meter', () => {
 
     const meter = screen.getByLabelText('agent.contextMeter');
     expect(meter.textContent).toBe('25%');
+
+    // The user cleared the context.
+    await sendEvent({
+      type: 'context',
+      conversationId: 'a1',
+      used: 0,
+      size: 0,
+    });
+    expect(screen.queryByLabelText('agent.contextMeter')).toBeNull();
   });
 
   it('shows the meter beside Send in the side panel, so the title keeps its room', async () => {

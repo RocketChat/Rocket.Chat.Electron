@@ -835,6 +835,7 @@
       "all": "Tutte le conversazioni sono archiviate."
     },
     "conversationMenu": {
+      "clearContext": "Cancella contesto",
       "archive": "Archivia",
       "archiveBusy": "Archivia (al termine della risposta)",
       "restore": "Ripristina",
@@ -1190,6 +1191,7 @@
       "fast": "Veloce"
     },
     "note": {
+      "contextCleared": "Contesto cancellato. L'agente non conosce i messaggi precedenti.",
       "modelChanged": "Modello cambiato da {{from}} a {{to}}",
       "stopped": "Hai interrotto la risposta",
       "stoppedToSend": "Hai interrotto la risposta per inviare: {{prompt}}",

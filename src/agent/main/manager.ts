@@ -2124,6 +2124,19 @@ export const createAgentManager = ({
   return {
     prompt,
     isAnswering: (conversationId: string) => turns.has(conversationId),
+    /** The agent forgets the conversation, and the user keeps its messages. */
+    clearContext: async (conversationId: string) => {
+      if (turns.has(conversationId)) {
+        throw new Error('The agent is still answering in this conversation.');
+      }
+      // Forgotten before the close, so a message that comes meanwhile starts a new session.
+      store.setSessionId(conversationId, null);
+      putNote(conversationId, `note:contextCleared:${randomUUID()}`, {
+        type: 'contextCleared',
+      });
+      emit({ type: 'context', conversationId, used: 0, size: 0 });
+      await close(conversationId);
+    },
     /** Tells in the conversation why the watch that woke it is now paused. */
     tellWatchStopped: (conversationId: string, room: string) => {
       const agent = store.getConversation(conversationId)?.agent;

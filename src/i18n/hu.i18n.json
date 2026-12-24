@@ -1383,6 +1383,7 @@
       "all": "Minden beszélgetés archiválva van."
     },
     "conversationMenu": {
+      "clearContext": "Kontextus törlése",
       "archive": "Archiválás",
       "archiveBusy": "Archiválás (a válasz befejezése után)",
       "restore": "Visszaállítás",
@@ -1730,6 +1731,7 @@
       "fast": "Gyors"
     },
     "note": {
+      "contextCleared": "Kontextus törölve. Az ügynök nem ismeri a fenti üzeneteket.",
       "modelChanged": "Modellváltás: {{from}} → {{to}}",
       "stopped": "Ön leállította a választ",
       "stoppedToSend": "Ön leállította a választ, hogy ezt küldje: {{prompt}}",

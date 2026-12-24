@@ -1612,6 +1612,7 @@
       "all": "All conversations are archived."
     },
     "conversationMenu": {
+      "clearContext": "Clear context",
       "archive": "Archive",
       "archiveBusy": "Archive (after the answer ends)",
       "restore": "Restore",
@@ -1959,6 +1960,7 @@
       "fast": "Fast"
     },
     "note": {
+      "contextCleared": "Context cleared. The agent does not know the messages above.",
       "modelChanged": "Model changed from {{from}} to {{to}}",
       "stopped": "You stopped the answer",
       "stoppedToSend": "You stopped the answer to send: {{prompt}}",

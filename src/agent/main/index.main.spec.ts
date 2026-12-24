@@ -83,6 +83,7 @@ const mockManager = {
   putAboutUserRooms: jest.fn(),
   putSources: jest.fn(),
   isAnswering: jest.fn((_id: string) => false),
+  clearContext: jest.fn(async (_id: string) => undefined),
   sendDueMessages: jest.fn(async (): Promise<unknown[]> => []),
   scheduleProposal: jest.fn(),
   canMakeTitle: jest.fn(() => true),
@@ -1546,6 +1547,51 @@ describe('agent credentials', () => {
       await untilCreated(runs);
 
       expect(mockStore.createConversation).toHaveBeenCalledTimes(runs);
+    });
+  });
+
+  describe('clear context in the conversation menu', () => {
+    it.each([
+      ['a session', 'acp-1', false, true],
+      ['no session', null, false, false],
+      ['an answer in progress', 'acp-1', true, false],
+    ])('with %s', async (_name, acpSessionId, isBusy, enabled) => {
+      const getConversation = mockStore.getConversation.getMockImplementation();
+      const translate = jest
+        .spyOn(i18next, 't')
+        .mockImplementation(((key: string) => key) as never);
+      mockManager.clearContext.mockClear();
+      mockManager.isAnswering.mockReturnValueOnce(isBusy);
+      mockStore.getConversation.mockImplementation(
+        (id) =>
+          ({
+            id,
+            workspaceUrl: WORKSPACE_URL,
+            userId: 'U',
+            agent: 'claude',
+            archivedAt: null,
+            acpSessionId,
+          }) as never
+      );
+      jest
+        .mocked(Menu.buildFromTemplate)
+        .mockReturnValue({ popup: jest.fn() } as never);
+      try {
+        await handlerOf<(...args: unknown[]) => Promise<void>>(
+          'agent/conversation-menu'
+        )(null, 'c1');
+      } finally {
+        mockStore.getConversation.mockImplementation(getConversation);
+        translate.mockRestore();
+      }
+      const item = jest
+        .mocked(Menu.buildFromTemplate)
+        .mock.lastCall?.[0].find(
+          ({ label }) => label === 'agent.conversationMenu.clearContext'
+        );
+      expect(item?.enabled).toBe(enabled);
+      item?.click?.(...([] as unknown as [never, never, never]));
+      expect(mockManager.clearContext).toHaveBeenCalledWith('c1');
     });
   });
 

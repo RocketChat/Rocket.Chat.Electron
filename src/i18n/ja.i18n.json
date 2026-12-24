@@ -1015,6 +1015,7 @@
       "all": "すべての会話がアーカイブ済みです。"
     },
     "conversationMenu": {
+      "clearContext": "コンテキストをクリア",
       "archive": "アーカイブ",
       "archiveBusy": "アーカイブ（回答の終了後）",
       "restore": "元に戻す",
@@ -1354,6 +1355,7 @@
       "fast": "高速"
     },
     "note": {
+      "contextCleared": "コンテキストをクリアしました。エージェントは上のメッセージを把握していません。",
       "modelChanged": "モデルを {{from}} から {{to}} に変更しました",
       "stopped": "回答を停止しました",
       "stoppedToSend": "次を送信するために回答を停止しました: {{prompt}}",

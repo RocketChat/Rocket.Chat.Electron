@@ -3670,6 +3670,53 @@ describe('createAgentManager', () => {
     }
   });
 
+  it('starts empty after the user clears the context, and keeps the messages', async () => {
+    const { store, manager } = setup();
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      title: 'Moderation',
+      agent: 'claude',
+    });
+
+    try {
+      const answer = manager.prompt(id, { text: 'fill-context' });
+      await expect(manager.clearContext(id)).rejects.toThrow('still answering');
+      await answer;
+      const before = store.listEntries(id);
+
+      await manager.clearContext(id);
+
+      expect(store.getConversation(id)?.acpSessionId).toBeNull();
+      expect(store.listEntries(id)).toEqual([
+        ...before,
+        expect.objectContaining({
+          kind: 'note',
+          data: { type: 'contextCleared' },
+        }),
+      ]);
+      expect(events.filter(({ type }) => type === 'context').pop()).toEqual({
+        type: 'context',
+        conversationId: id,
+        used: 0,
+        size: 0,
+      });
+
+      await manager.prompt(id, { text: 'Hello again' });
+      const sent = requests();
+      expect(sent.map(({ method }) => method)).not.toContain('session/load');
+      // The full context of before is gone, so nothing is shortened.
+      expect(JSON.stringify(sent)).not.toContain('/compact');
+      const prompt = sent
+        .filter(({ method }) => method === 'session/prompt')
+        .map(({ params }) => JSON.stringify(params.prompt))
+        .find((text) => text.includes('Hello again'));
+      expect(prompt).toContain('call propose_message with the room');
+      expect(prompt).not.toContain('fill-context');
+    } finally {
+      await manager.closeAll();
+    }
+  });
+
   it('loads the saved session in a new agent process after the agent lost it', async () => {
     const { store, manager } = setup();
     const conversation = store.createConversation({

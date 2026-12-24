@@ -1273,6 +1273,7 @@
       "all": "Alle samtaler er arkivert."
     },
     "conversationMenu": {
+      "clearContext": "Tøm konteksten",
       "archive": "Arkiver",
       "archiveBusy": "Arkiver (når svaret er ferdig)",
       "restore": "Gjenopprett",
@@ -1620,6 +1621,7 @@
       "fast": "Rask"
     },
     "note": {
+      "contextCleared": "Konteksten er tømt. Agenten kjenner ikke til meldingene over.",
       "modelChanged": "Modellen ble endret fra {{from}} til {{to}}",
       "stopped": "Du stoppet svaret",
       "stoppedToSend": "Du stoppet svaret for å sende: {{prompt}}",

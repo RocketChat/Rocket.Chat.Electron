@@ -1618,6 +1618,7 @@
       "all": "Alle Unterhaltungen sind archiviert."
     },
     "conversationMenu": {
+      "clearContext": "Kontext leeren",
       "archive": "Archivieren",
       "archiveBusy": "Archivieren (nach dem Ende der Antwort)",
       "restore": "Wiederherstellen",
@@ -1965,6 +1966,7 @@
       "fast": "Schnell"
     },
     "note": {
+      "contextCleared": "Kontext geleert. Der Agent kennt die Nachrichten oberhalb nicht.",
       "modelChanged": "Modell von {{from}} zu {{to}} gewechselt",
       "stopped": "Sie haben die Antwort gestoppt",
       "stoppedToSend": "Sie haben die Antwort gestoppt, um zu senden: {{prompt}}",

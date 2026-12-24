@@ -368,6 +368,18 @@ describe('TranscriptLog notes', () => {
     expect(screen.queryByRole('button', CONTINUE)).toBeNull();
   });
 
+  it('marks where the context was cleared, and offers no Continue after it', () => {
+    const cleared: AgentEntry = {
+      ...cut,
+      ref: 'note:contextCleared:1',
+      data: { type: 'contextCleared' },
+    };
+    renderWithStore(cutView([cut, cleared], jest.fn(), true, jest.fn()));
+
+    expect(screen.getByText('agent.note.contextCleared')).toBeInTheDocument();
+    expect(screen.queryByRole('button', CONTINUE)).toBeNull();
+  });
+
   it('says that the app continued the cut answer by itself', () => {
     const resumed: AgentEntry = {
       ...cut,

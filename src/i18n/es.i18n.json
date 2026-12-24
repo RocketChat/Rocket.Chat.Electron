@@ -1230,6 +1230,7 @@
       "all": "Todas las conversaciones están archivadas."
     },
     "conversationMenu": {
+      "clearContext": "Borrar contexto",
       "archive": "Archivar",
       "archiveBusy": "Archivar (cuando termine la respuesta)",
       "restore": "Restaurar",
@@ -1585,6 +1586,7 @@
       "fast": "Rápida"
     },
     "note": {
+      "contextCleared": "Contexto borrado. El agente no conoce los mensajes anteriores.",
       "modelChanged": "El modelo cambió de {{from}} a {{to}}",
       "stopped": "Detuviste la respuesta",
       "stoppedToSend": "Detuviste la respuesta para enviar: {{prompt}}",

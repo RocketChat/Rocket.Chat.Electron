@@ -1253,6 +1253,7 @@
       "all": "Alla konversationer är arkiverade."
     },
     "conversationMenu": {
+      "clearContext": "Rensa kontexten",
       "archive": "Arkivera",
       "archiveBusy": "Arkivera (när svaret är klart)",
       "restore": "Återställ",
@@ -1600,6 +1601,7 @@
       "fast": "Snabb"
     },
     "note": {
+      "contextCleared": "Kontexten är rensad. Agenten känner inte till meddelandena ovanför.",
       "modelChanged": "Modellen byttes från {{from}} till {{to}}",
       "stopped": "Du stoppade svaret",
       "stoppedToSend": "Du stoppade svaret för att skicka: {{prompt}}",

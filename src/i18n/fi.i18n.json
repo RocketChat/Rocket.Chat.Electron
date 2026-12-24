@@ -1190,6 +1190,7 @@
       "all": "Kaikki keskustelut on arkistoitu."
     },
     "conversationMenu": {
+      "clearContext": "Tyhjennä konteksti",
       "archive": "Arkistoi",
       "archiveBusy": "Arkistoi (kun vastaus on päättynyt)",
       "restore": "Palauta",
@@ -1537,6 +1538,7 @@
       "fast": "Nopea"
     },
     "note": {
+      "contextCleared": "Konteksti tyhjennetty. Agentti ei tunne yllä olevia viestejä.",
       "modelChanged": "Malli vaihdettu: {{from}} → {{to}}",
       "stopped": "Pysäytit vastauksen",
       "stoppedToSend": "Pysäytit vastauksen lähettääksesi: {{prompt}}",

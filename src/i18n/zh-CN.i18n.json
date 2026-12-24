@@ -1071,6 +1071,7 @@
       "all": "所有对话均已归档。"
     },
     "conversationMenu": {
+      "clearContext": "清除上下文",
       "archive": "归档",
       "archiveBusy": "归档（回答结束后）",
       "restore": "恢复",
@@ -1410,6 +1411,7 @@
       "fast": "快速"
     },
     "note": {
+      "contextCleared": "上下文已清除。智能体不知道上面的消息。",
       "modelChanged": "模型已从 {{from}} 更改为 {{to}}",
       "stopped": "您停止了回答",
       "stoppedToSend": "您停止了回答，以便发送：{{prompt}}",

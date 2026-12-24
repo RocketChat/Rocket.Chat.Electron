@@ -1041,6 +1041,7 @@
       "all": "Tüm sohbetler arşivlendi."
     },
     "conversationMenu": {
+      "clearContext": "Bağlamı temizle",
       "archive": "Arşivle",
       "archiveBusy": "Arşivle (yanıt bittikten sonra)",
       "restore": "Geri yükle",
@@ -1388,6 +1389,7 @@
       "fast": "Hızlı"
     },
     "note": {
+      "contextCleared": "Bağlam temizlendi. Ajan yukarıdaki mesajları bilmiyor.",
       "modelChanged": "Model değişti: {{from}} → {{to}}",
       "stopped": "Yanıtı durdurdunuz",
       "stoppedToSend": "Şunu göndermek için yanıtı durdurdunuz: {{prompt}}",

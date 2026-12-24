@@ -1077,6 +1077,7 @@
       "all": "Wszystkie rozmowy są zarchiwizowane."
     },
     "conversationMenu": {
+      "clearContext": "Wyczyść kontekst",
       "archive": "Archiwizuj",
       "archiveBusy": "Archiwizuj (po zakończeniu odpowiedzi)",
       "restore": "Przywróć",
@@ -1440,6 +1441,7 @@
       "fast": "Szybka"
     },
     "note": {
+      "contextCleared": "Kontekst wyczyszczony. Agent nie zna powyższych wiadomości.",
       "modelChanged": "Zmieniono model z {{from}} na {{to}}",
       "stopped": "Odpowiedź zatrzymana przez Ciebie",
       "stoppedToSend": "Odpowiedź zatrzymana przez Ciebie, aby wysłać: {{prompt}}",

@@ -992,6 +992,7 @@
       "all": "所有對話都已封存。"
     },
     "conversationMenu": {
+      "clearContext": "清除上下文",
       "archive": "封存",
       "archiveBusy": "封存（回答結束後）",
       "restore": "還原",
@@ -1331,6 +1332,7 @@
       "fast": "快速"
     },
     "note": {
+      "contextCleared": "上下文已清除。代理程式不知道上方的訊息。",
       "modelChanged": "模型已從 {{from}} 變更為 {{to}}",
       "stopped": "您已停止回答",
       "stoppedToSend": "您已停止回答，以便傳送：{{prompt}}",

@@ -252,6 +252,10 @@ To delete data:
 - All data of the app: **Help > Reset app data**. This also signs the user out of
   each workspace. The Mac App Store version does not have this item.
 
+To keep a conversation but make the agent forget it, select **Clear context** in
+the menu of the conversation. The messages stay on the screen, and the next
+message starts a new session of the agent.
+
 The history that a coding agent keeps in its own folder stays. Delete it with
 that program.
 

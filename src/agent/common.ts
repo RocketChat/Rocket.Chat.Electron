@@ -523,7 +523,9 @@ export type AgentNote =
   | { type: 'stopped'; sentNow?: string }
   | ({ type: 'interrupted' } & Partial<AgentCut>)
   /** The app continued the cut answer by itself at the start. */
-  | { type: 'resumed' };
+  | { type: 'resumed' }
+  /** The agent starts empty here: it does not know the messages above. */
+  | { type: 'contextCleared' };
 
 /** A room whose messages the agent read for an answer. */
 export type AgentSource = {
@@ -829,6 +831,7 @@ export type AgentPanelEvent =
   /** What the agent thinks the user asks next; null when it suggests nothing. */
   | { type: 'suggestion'; conversationId: string; text: string | null }
   /** The tokens the session holds and the model's context size, from the agent's last usage report. */
+  /** A size of 0 is a session that did not start yet. */
   | { type: 'context'; conversationId: string; used: number; size: number }
   /** The steps of the agent's plan, whole; an empty list removes the plan. */
   | { type: 'plan'; conversationId: string; steps: AgentPlanStep[] }

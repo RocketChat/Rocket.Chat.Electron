@@ -1617,6 +1617,20 @@ export const setupAgent = () => {
               },
             },
           ]),
+      {
+        label: t('agent.conversationMenu.clearContext'),
+        enabled: conversation.acpSessionId !== null && !isBusy,
+        click: () => {
+          getManager()
+            .clearContext(conversationId)
+            .catch((error) =>
+              loggers.ui.warn(
+                'The context of the agent conversation could not be cleared',
+                error
+              )
+            );
+        },
+      },
       { type: 'separator' },
       {
         label: i18next.t('agent.deleteDialog.menuItem'),

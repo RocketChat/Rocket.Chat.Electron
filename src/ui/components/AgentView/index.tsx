@@ -679,9 +679,11 @@ export const AgentView = ({
     }
     if (event.type === 'context') {
       const { conversationId, used, size } = event;
-      setContexts((current) =>
-        new Map(current).set(conversationId, { used, size })
-      );
+      setContexts((current) => {
+        const next = new Map(current).set(conversationId, { used, size });
+        if (size === 0) next.delete(conversationId);
+        return next;
+      });
     }
     if (event.type === 'plan') {
       const { conversationId, steps } = event;

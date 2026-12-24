@@ -2981,7 +2981,11 @@ describe('createAgentManager', () => {
         entriesOf(manager, conversationId)
           .filter(({ kind }) => kind === 'user')
           .map(({ text }) => text)
-      ).toEqual(['The user denied "Teams: add members". Nothing changed.']);
+      ).toEqual([
+        expect.stringMatching(
+          /^The user denied "Teams: add members" \{.*"ivan".*\}\. Nothing changed\.$/
+        ),
+      ]);
     });
 
     it('gives a late answer to the agent with the next message', async () => {
@@ -3003,7 +3007,7 @@ describe('createAgentManager', () => {
         .filter(({ kind }) => kind === 'agent')
         .map(({ text }) => text);
       expect(answers[0]).toContain(
-        'The user denied "Teams: add members". Nothing changed.'
+        'The user denied "Teams: add members" {}. Nothing changed.'
       );
       expect(answers[1]).not.toContain('The user denied');
     });
@@ -3037,7 +3041,9 @@ describe('createAgentManager', () => {
           .map(({ text }) => text)
       ).toEqual([
         'ask:Bash [x]',
-        'The user denied "Teams: add members". Nothing changed.',
+        expect.stringMatching(
+          /^The user denied "Teams: add members" \{.*"ivan".*\}\. Nothing changed\.$/
+        ),
       ]);
     });
 

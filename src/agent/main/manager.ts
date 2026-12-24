@@ -788,13 +788,21 @@ export const createAgentManager = ({
       mode: 'replace',
     });
 
-  const outcomeOf = ({ status, title, result, error }: AgentActionProposal) => {
+  const outcomeOf = ({
+    status,
+    title,
+    args,
+    result,
+    error,
+  }: AgentActionProposal) => {
+    // Several cards can have the same title, so the arguments tell the agent which one it is.
+    const action = `"${title}" ${JSON.stringify(args)}`;
     if (status === 'done')
-      return `The user approved "${title}". ${result ?? ''}`;
+      return `The user approved ${action}. ${result ?? ''}`;
     if (status === 'denied') {
-      return `The user denied "${title}". Nothing changed.`;
+      return `The user denied ${action}. Nothing changed.`;
     }
-    return `The user approved "${title}", but it failed: ${error ?? 'no reason given'}`;
+    return `The user approved ${action}, but it failed: ${error ?? 'no reason given'}`;
   };
 
   /** The answers the agent has not been told yet, with their action IDs. */

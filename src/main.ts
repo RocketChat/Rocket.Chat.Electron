@@ -101,7 +101,7 @@ const showStartupFailureDialog = (error: unknown): void => {
 
   try {
     dialog.showErrorBox(
-      'Rocket.Chat could not start',
+      `${app.name} could not start`,
       `${detail}\n\nIf this keeps happening, please report it with the log file at:\n${app.getPath(
         'logs'
       )}`

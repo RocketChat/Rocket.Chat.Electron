@@ -1,5 +1,6 @@
 import { createSelector, createStructuredSelector } from 'reselect';
 
+import { productName } from '../../package.json';
 import type { RootState } from '../store/rootReducer';
 
 // Split into two structured selectors: a single one with 46+ keys exceeds
@@ -58,7 +59,7 @@ const selectPersistableValuesB = createStructuredSelector({
   isNTLMCredentialsEnabled: ({ isNTLMCredentialsEnabled }: RootState) =>
     isNTLMCredentialsEnabled,
   mainWindowTitle: ({ mainWindowTitle }: RootState) =>
-    mainWindowTitle || 'Rocket.Chat',
+    mainWindowTitle || productName,
   selectedBrowser: ({ selectedBrowser }: RootState) => selectedBrowser,
   videoCallWindowState: ({ videoCallWindowState }: RootState) =>
     videoCallWindowState,

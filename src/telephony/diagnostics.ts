@@ -64,7 +64,7 @@ const checkIsDefaultOnWindows = async (
   scheme: string
 ): Promise<TelephonyDiagnosticCheck> => {
   const id = `isDefault.${scheme}`;
-  const label = `${scheme}: is set to Rocket.Chat`;
+  const label = `${scheme}: is set to ${app.name}`;
   const expected = getWindowsProgId(scheme);
   try {
     const progId = await queryWindowsUserChoiceProgId(scheme);
@@ -75,8 +75,7 @@ const checkIsDefaultOnWindows = async (
           id,
           label,
           status: 'pass',
-          details:
-            'Windows has no UserChoice ProgId, but the effective protocol command launches Rocket.Chat.',
+          details: `Windows has no UserChoice ProgId, but the effective protocol command launches ${app.name}.`,
         };
       }
 
@@ -84,8 +83,7 @@ const checkIsDefaultOnWindows = async (
         id,
         label,
         status: 'fail',
-        details:
-          'Windows has not been told which app to use for this link. Open default apps and pick Rocket.Chat.',
+        details: `Windows has not been told which app to use for this link. Open default apps and pick ${app.name}.`,
         action: OPEN_DEFAULT_APPS_SETTINGS_ACTION,
       };
     }
@@ -97,7 +95,7 @@ const checkIsDefaultOnWindows = async (
       status: passes ? 'pass' : 'fail',
       details: passes
         ? undefined
-        : `Currently handled by another app (${progId}). Open default apps to switch to Rocket.Chat.`,
+        : `Currently handled by another app (${progId}). Open default apps to switch to ${app.name}.`,
       action: passes ? undefined : OPEN_DEFAULT_APPS_SETTINGS_ACTION,
     };
   } catch (err) {
@@ -118,7 +116,7 @@ const checkIsDefault = async (
   }
 
   const id = `isDefault.${scheme}`;
-  const label = `${scheme}: is set to Rocket.Chat`;
+  const label = `${scheme}: is set to ${app.name}`;
   try {
     const isDefault = app.isDefaultProtocolClient(scheme);
     return {
@@ -194,7 +192,7 @@ const queryWindowsProtocolCommand = (scheme: string): Promise<string | null> =>
 const checkWindowsRegisteredApp =
   async (): Promise<TelephonyDiagnosticCheck> => {
     const id = 'windows.registeredApp';
-    const label = 'Windows: Rocket.Chat is in RegisteredApplications';
+    const label = `Windows: ${app.name} is in RegisteredApplications`;
     const appName = getExecutableName();
     const expected = `Software\\${appName}\\Capabilities`;
     try {
@@ -270,7 +268,7 @@ const checkWindowsProgId = async (
 ): Promise<TelephonyDiagnosticCheck> => {
   const progId = getWindowsProgId(scheme);
   const id = `windows.progid.${scheme}`;
-  const label = `Windows: ${progId} ProgID points at Rocket.Chat.exe`;
+  const label = `Windows: ${progId} ProgID points at ${getExecutableName()}.exe`;
   try {
     const value = await queryRegValue(
       `Software\\Classes\\${progId}\\shell\\open\\command`,
@@ -331,7 +329,7 @@ const checkDarwinHandler = async (
   scheme: string
 ): Promise<TelephonyDiagnosticCheck> => {
   const id = `darwin.handler.${scheme}`;
-  const label = `macOS: ${scheme}:// handler reports Rocket.Chat`;
+  const label = `macOS: ${scheme}:// handler reports ${app.name}`;
   try {
     const info = await app.getApplicationInfoForProtocol(`${scheme}:1`);
     // Compare bundle basenames so the check holds in dev (Electron.app ===
@@ -369,7 +367,7 @@ const checkLinuxXdg = async (
   scheme: string
 ): Promise<TelephonyDiagnosticCheck> => {
   const id = `linux.xdg.${scheme}`;
-  const label = `Linux: xdg-mime default for ${scheme} is Rocket.Chat`;
+  const label = `Linux: xdg-mime default for ${scheme} is ${app.name}`;
   try {
     const { stdout } = await execFile('xdg-mime', [
       'query',

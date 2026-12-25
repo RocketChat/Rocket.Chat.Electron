@@ -659,6 +659,12 @@ describe('getTelephonyDiagnostics — Linux platform checks', () => {
       }
     );
 
+    it('names the renamed product in the label', async () => {
+      expect((await getTelCheck('acme-desktop.desktop'))?.label).toBe(
+        'Linux: xdg-mime default for tel is Acme Chat'
+      );
+    });
+
     it('passes for its own Flatpak application id', async () => {
       process.env.FLATPAK_ID = 'com.example.Messenger';
       expect((await getTelCheck('com.example.Messenger.desktop'))?.status).toBe(

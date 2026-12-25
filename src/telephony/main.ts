@@ -145,7 +145,7 @@ const notifyRegistrationFailure = (
     }
 
     const notification = new Notification({
-      title: 'Rocket.Chat',
+      title: app.name,
       body: `Telephony shortcut ${accelerator} could not be registered. It may already be in use.`,
     });
     notification.addListener('click', () =>

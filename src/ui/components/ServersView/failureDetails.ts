@@ -1,3 +1,4 @@
+import { productName } from '../../../../package.json';
 import type { ServerFailure } from '../../../servers/common';
 import { withoutUrlSecrets } from '../../../servers/withoutUrlSecrets';
 
@@ -68,7 +69,7 @@ export const formatFailureDetails = (
   ];
 
   return [
-    'Rocket.Chat Desktop: server failed to load',
+    `${productName} Desktop: server failed to load`,
     ...lines
       .filter(
         ([, value]) => value !== undefined && value !== null && value !== ''

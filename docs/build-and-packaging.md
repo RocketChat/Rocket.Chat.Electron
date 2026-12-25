@@ -91,24 +91,13 @@ hooks.
   Write only macros that electron-builder defines. An unknown `${name}` stops
   the build, and a `$name` or `${NAME_WITH_UNDERSCORE}` passes through.
 - `appInfo.id` (`appId`) gives the bundle ID in `build/notarize.js`. That hook
-  runs only with `FORCE_NOTARIZE=true` and always uses our Apple team. For
-  another team, leave `FORCE_NOTARIZE` unset and set `APPLE_ID`,
-  `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`. electron-builder then
-  notarizes the app.
+  runs only with `FORCE_NOTARIZE=true`. It uses the team in `APPLE_TEAM_ID`,
+  then `appleTeamId` of the brand, or our team in a build without a brand.
 - `build/windowsNames.js` derives the Windows ProgID prefix from
   `productFilename`, with the dots and spaces removed. `afterPack.js` renders
   `RocketChatDefaultAppAssociations.xml` with that prefix and `productName`.
 
-A white-label build sets `productName`, `name`, `author` and `copyright` in
-`package.json`. It sets `appId`, `linux.executableName`, `protocols` and
-`publish` in `electron-builder.json`. `name` sets the Linux package name, and
-`author` sets the publisher that the installers show. Do not set `productName`
-in `electron-builder.json`, because the running app reads its name from
-`package.json`.
-
-On Windows, a `productName` with a character other than a basic Latin letter, a
-digit, a space or one of `-_+.` installs into a folder named after `name`.
-
-In a config that extends another one, write `publish` as an object. An object
-replaces the inherited array. An array is joined after the inherited entries,
-and the app reads its update feed from the first entry.
+A brand build reads its values from a `branding/` folder. For the folder and
+the steps, read [white-label.md](white-label.md). `build/brand.js` is the only
+file that knows the format of the folder. Never commit a `branding/` folder to
+this repository.

@@ -15,6 +15,7 @@ import {
   getProgIdPrefix,
   renderDefaultAppAssociations,
 } from '../build/windowsNames';
+import electronBuilderJson from '../electron-builder.json';
 
 jest.mock('@electron/fuses', () => ({
   ...jest.requireActual('@electron/fuses'),
@@ -23,6 +24,14 @@ jest.mock('@electron/fuses', () => ({
 
 jest.mock('electron-notarize', () => ({
   notarize: jest.fn(),
+}));
+
+let mockBrand: object | undefined;
+
+// A checkout with a branding folder must pass these specs too.
+jest.mock('../build/brand', () => ({
+  loadBrand: () =>
+    mockBrand ?? jest.requireActual('../build/brand').loadBrand(''),
 }));
 
 // The hooks are CommonJS files that electron-builder loads by path.
@@ -51,6 +60,7 @@ const packager = (
 ) => ({
   appInfo: { id: 'chat.rocket', productName, productFilename },
   executableName,
+  config: { publish: electronBuilderJson.publish as unknown },
   getResourcesDir: (appOutDir: string) => path.join(appOutDir, 'resources'),
 });
 
@@ -77,6 +87,7 @@ const associationsIn = (appOutDir: string) =>
   );
 
 afterEach(() => {
+  mockBrand = undefined;
   for (const dir of tempDirs.splice(0)) {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -192,9 +203,48 @@ describe('afterPack', () => {
   });
 });
 
+describe('afterPack with a branding folder', () => {
+  const feed = [{ provider: 'generic', url: 'https://updates.acme.example' }];
+
+  let logSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    logSpy = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    logSpy.mockRestore();
+  });
+
+  it.each([
+    ['a feed', feed],
+    ['no feed', null],
+  ])('refuses our update feed for a brand with %s', async (_, publish) => {
+    mockBrand = { isWhiteLabel: true, electronBuilder: { publish } };
+
+    await expect(
+      afterPack(
+        hookContext('darwin', makeAppOutDir(), packager('Acme', 'Acme'))
+      )
+    ).rejects.toThrow('Add --config build/electron-builder.config.js');
+    expect(flipFuses).not.toHaveBeenCalled();
+  });
+
+  it('packs a brand with its own feed', async () => {
+    mockBrand = { isWhiteLabel: true, electronBuilder: { publish: feed } };
+    const pkg = { ...packager('Acme', 'Acme'), config: { publish: feed } };
+
+    await afterPack(hookContext('darwin', makeAppOutDir(), pkg));
+
+    expect(flipFuses).toHaveBeenCalled();
+  });
+});
+
 describe('afterSign', () => {
   let stdoutSpy: jest.SpyInstance;
   const originalForce = process.env.FORCE_NOTARIZE;
+  const originalTeamId = process.env.APPLE_TEAM_ID;
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -203,12 +253,15 @@ describe('afterSign', () => {
       .spyOn(process.stdout, 'write')
       .mockImplementation(() => true);
     process.env.FORCE_NOTARIZE = 'true';
+    delete process.env.APPLE_TEAM_ID;
   });
 
   afterEach(() => {
     stdoutSpy.mockRestore();
     if (originalForce === undefined) delete process.env.FORCE_NOTARIZE;
     else process.env.FORCE_NOTARIZE = originalForce;
+    if (originalTeamId === undefined) delete process.env.APPLE_TEAM_ID;
+    else process.env.APPLE_TEAM_ID = originalTeamId;
   });
 
   it('notarizes the app with its appId and our team ID', async () => {
@@ -247,5 +300,32 @@ describe('afterSign', () => {
         appPath: path.join(appOutDir, 'Acme Chat.app'),
       })
     );
+  });
+
+  it.each([
+    ['the brand', undefined, 'ACMETEAM01'],
+    ['APPLE_TEAM_ID', 'ACMETEAM02', 'ACMETEAM02'],
+  ])('takes the team ID of a brand from %s', async (_, env, teamId) => {
+    mockBrand = { appleTeamId: 'ACMETEAM01' };
+    if (env) process.env.APPLE_TEAM_ID = env;
+
+    await afterSign(
+      hookContext('darwin', makeAppOutDir(), packager('Acme', 'Acme'))
+    );
+
+    expect(notarize).toHaveBeenCalledWith(
+      expect.objectContaining({ teamId, ascProvider: teamId })
+    );
+  });
+
+  it('refuses a brand without a team ID', async () => {
+    mockBrand = { appleTeamId: null };
+
+    await expect(
+      afterSign(
+        hookContext('darwin', makeAppOutDir(), packager('Acme', 'Acme'))
+      )
+    ).rejects.toThrow('Set APPLE_TEAM_ID');
+    expect(notarize).not.toHaveBeenCalled();
   });
 });

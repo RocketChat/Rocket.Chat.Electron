@@ -1,0 +1,281 @@
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'fs';
+import { tmpdir } from 'os';
+import path from 'path';
+
+import { loadBrand, writeImagesHash } from '../build/brand';
+import electronBuilderJson from '../electron-builder.json';
+import en from '../src/i18n/en.i18n.json';
+
+const root = path.join(__dirname, '..');
+const tempDirs: string[] = [];
+
+type Changes = {
+  brand?: Record<string, unknown>;
+  electronBuilder?: unknown;
+};
+
+const createBrand = ({ brand, electronBuilder }: Changes = {}): string => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'brand-'));
+  tempDirs.push(dir);
+  cpSync(path.join(__dirname, 'brand-template'), dir, { recursive: true });
+
+  const brandFile = path.join(dir, 'brand.json');
+  const example = JSON.parse(readFileSync(brandFile, 'utf8'));
+  writeFileSync(brandFile, JSON.stringify({ ...example, ...brand }));
+  if (electronBuilder !== undefined) {
+    writeFileSync(
+      path.join(dir, 'electron-builder.json'),
+      JSON.stringify(electronBuilder)
+    );
+  }
+
+  const images = ['build/icon.icns', 'src/public/images/icon.ico'];
+  for (const image of images) {
+    const file = path.join(dir, 'generated', image);
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(file, 'image');
+  }
+  writeImagesHash(dir);
+  return dir;
+};
+
+const loadConfig = (changes?: Changes) =>
+  loadBrand(createBrand(changes)).electronBuilder;
+
+const loadModule = (dir: string, file: string) =>
+  JSON.parse(loadBrand(dir).loadSource(path.join(root, file)) as string);
+
+afterEach(() => {
+  for (const dir of tempDirs.splice(0)) {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+describe('without a branding folder', () => {
+  it('changes nothing in the Rocket.Chat build', () => {
+    const brand = loadBrand(path.join(tmpdir(), 'no-such-brand'));
+    const packageFile = path.join(root, 'package.json');
+
+    expect(brand.isWhiteLabel).toBe(false);
+    expect(brand.electronBuilder).toBe(electronBuilderJson);
+    expect(brand.applyName('Rocket.Chat')).toBe('Rocket.Chat');
+    expect(brand.resolveImage(packageFile)).toBe(packageFile);
+    expect(brand.loadSource(packageFile)).toBeNull();
+  });
+});
+
+describe('electron-builder config of a brand', () => {
+  it('holds the values of the brand and none of ours', () => {
+    const config = loadConfig();
+
+    expect(config.appId).toBe('com.acme.chat');
+    expect(config.publish).toEqual([
+      { provider: 'generic', url: 'https://updates.acme.example/desktop' },
+    ]);
+    expect(config.protocols).toEqual([
+      { name: 'Acme Chat', schemes: ['rocketchat'] },
+      { name: 'Acme Chat Telephony', schemes: ['callto', 'tel'] },
+    ]);
+    expect(config.extraMetadata).toMatchObject({
+      name: 'acme-chat',
+      productName: 'Acme Chat',
+      author: { name: 'Acme Inc.', email: 'support@acme.example' },
+    });
+    expect(config.linux.executableName).toBe('acme-chat');
+    expect(config).not.toHaveProperty('appx');
+    expect(config).not.toHaveProperty('mas');
+    expect(config.mac.target).not.toContain('mas');
+    expect(config.mac).not.toHaveProperty('helperBundleId');
+    expect(config.mac).not.toHaveProperty('provisioningProfile');
+    expect(config.win.signtoolOptions).not.toHaveProperty('sign');
+    expect(config.win.signtoolOptions).not.toHaveProperty('publisherName');
+    expect(JSON.stringify(config)).not.toContain('Rocket.Chat');
+  });
+
+  it('takes the generated images and the resource files of the brand', () => {
+    const config = loadConfig();
+
+    expect(config.mac.icon).toMatch(/\/generated\/build\/icon\.icns$/);
+    expect(config.win.legalTrademarks).toBe('');
+    expect(JSON.stringify(config)).not.toContain('/generated/"');
+    expect(config.extraResources).toEqual([
+      { from: 'build/icon.ico', to: 'build/icon.ico' },
+      { from: expect.stringMatching(/\/servers\.json$/), to: 'servers.json' },
+      {
+        from: expect.stringMatching(/\/overridden-settings\.json$/),
+        to: 'overridden-settings.json',
+      },
+    ]);
+    expect(config.win.extraResources).toEqual(
+      electronBuilderJson.win.extraResources
+    );
+  });
+
+  it('has no update feed without "updates"', () => {
+    expect(loadConfig({ brand: { updates: null } }).publish).toBeNull();
+  });
+
+  it('merges objects and replaces arrays of branding/electron-builder.json', () => {
+    const config = loadConfig({
+      electronBuilder: {
+        linux: { executableName: 'old-name', target: ['deb'] },
+        nsis: { license: null },
+      },
+    });
+
+    expect(config.linux).toMatchObject({
+      executableName: 'old-name',
+      target: ['deb'],
+      category: electronBuilderJson.linux.category,
+    });
+    expect(config.nsis.license).toBeNull();
+  });
+});
+
+describe('update feed check', () => {
+  const ours = electronBuilderJson.publish[0];
+
+  it.each<[string, Changes, string]>([
+    ['our repository', { brand: { updates: ours } }, 'feed of Rocket.Chat'],
+    [
+      'our website',
+      {
+        brand: {
+          updates: { provider: 'generic', url: 'https://releases.rocket.chat' },
+        },
+      },
+      'feed of Rocket.Chat',
+    ],
+    [
+      'our repository in branding/electron-builder.json',
+      { electronBuilder: { publish: [ours] } },
+      'feed of Rocket.Chat',
+    ],
+    [
+      'a github feed without a repository',
+      { brand: { updates: { provider: 'github' } } },
+      'needs "owner" and "repo"',
+    ],
+    [
+      'a feed that is not in a list',
+      { electronBuilder: { publish: ours } },
+      'must be an array of publish entries',
+    ],
+    [
+      'a feed that is only a name',
+      { electronBuilder: { publish: ['github'] } },
+      'must be an array of publish entries',
+    ],
+    [
+      'a feed of one platform',
+      { electronBuilder: { win: { publish: [ours] } } },
+      '"win.publish" in branding/electron-builder.json is not allowed',
+    ],
+    [
+      'a feed of one target',
+      { electronBuilder: { nsis: { publish: null } } },
+      '"nsis.publish" in branding/electron-builder.json is not allowed',
+    ],
+  ])('stops the build for %s', (_, changes, message) => {
+    expect(() => loadConfig(changes)).toThrow(message);
+  });
+
+  it('accepts a fork that keeps the name of our repository', () => {
+    const updates = { ...ours, owner: 'acme' };
+    expect(loadConfig({ brand: { updates } }).publish).toEqual([updates]);
+  });
+});
+
+describe('brand check', () => {
+  it.each<[string, unknown, string]>([
+    ['appId', undefined, '"appId" is missing.'],
+    ['appID', 'com.acme.chat', '"appID" is not a known key.'],
+    ['productName', 'Acme Chat.', '"productName" is not valid.'],
+    ['productName', 'Acme $HOME', '"productName" is not valid.'],
+    ['productName', 'Acme `id`', '"productName" is not valid.'],
+    ['websiteUrl', 'http://acme.example', '"websiteUrl" is not valid.'],
+    ['formatVersion', 2, 'reads format 1. Merge the release'],
+  ])('stops the build when %s is %p', (key, value, message) => {
+    expect(() => loadConfig({ brand: { [key]: value } })).toThrow(message);
+  });
+
+  it('names a missing SVG file', () => {
+    const dir = createBrand();
+    rmSync(path.join(dir, 'tray.svg'));
+    expect(() => loadBrand(dir)).toThrow('branding/tray.svg does not exist.');
+  });
+
+  it('stops the build when an SVG file is newer than the images', () => {
+    const dir = createBrand();
+    writeFileSync(path.join(dir, 'icon.svg'), '<svg />');
+    expect(() => loadBrand(dir)).toThrow('Run yarn brand:images.');
+  });
+
+  it('stops the build when a generated image is missing', () => {
+    const dir = createBrand();
+    rmSync(path.join(dir, 'generated', 'build', 'icon.icns'));
+    expect(() => loadBrand(dir)).toThrow('Run yarn brand:images.');
+  });
+});
+
+describe('modules of a brand bundle', () => {
+  it('replaces our name, but not where it means the server', () => {
+    const texts = loadModule(createBrand(), 'src/i18n/en.i18n.json');
+
+    expect(texts.settings.options.report.title).toBe(
+      'Report errors to Acme Chat'
+    );
+    expect(texts.unsupportedServer.title).toBe(en.unsupportedServer.title);
+    expect(texts.unsupportedServer.title).toContain('Rocket.Chat');
+    expect(JSON.stringify(texts)).toContain('snap connect acme-chat:');
+  });
+
+  it('uses the extra metadata of branding/electron-builder.json', () => {
+    const dir = createBrand({
+      electronBuilder: { extraMetadata: { version: '4.20.1' } },
+    });
+
+    expect(loadModule(dir, 'package.json')).toMatchObject({
+      productName: 'Acme Chat',
+      version: '4.20.1',
+      copyright: '© Acme Inc.',
+    });
+  });
+
+  it('gives the links and the logo of the brand', () => {
+    const dir = createBrand();
+    const logo = path.join(root, 'src/ui/components/RocketChatLogo.tsx');
+
+    expect(loadModule(dir, 'src/brand.json')).toEqual({
+      isWhiteLabel: true,
+      websiteUrl: 'https://acme.example',
+      workspaceUrl: 'https://chat.acme.example',
+      documentationUrl: 'https://docs.rocket.chat/',
+      reportIssueUrl: 'https://acme.example',
+    });
+    expect(loadBrand(dir).loadSource(logo)).toContain('alt={"Acme Chat"}');
+    expect(
+      loadBrand(dir).loadSource(path.join(root, 'src/main.ts'))
+    ).toBeNull();
+  });
+
+  it('takes a public image from the brand when it has one', () => {
+    const dir = createBrand();
+    const images = path.join(root, 'src', 'public', 'images');
+    const { resolveImage } = loadBrand(dir);
+
+    expect(resolveImage(path.join(images, 'icon.ico'))).toBe(
+      path.join(dir, 'generated', 'src', 'public', 'images', 'icon.ico')
+    );
+    expect(resolveImage(path.join(images, 'other.png'))).toBe(
+      path.join(images, 'other.png')
+    );
+  });
+});

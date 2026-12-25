@@ -505,7 +505,7 @@ To connect directly to a single server without showing the server selection scre
 
 #### Pre-bundling During Build
 
-Place `servers.json` in the project root before building to bundle it with the installer.
+Place `servers.json` in the project root before building to bundle it with the installer. A [white-label build](white-label.md) uses `branding/servers.json` instead.
 
 ---
 

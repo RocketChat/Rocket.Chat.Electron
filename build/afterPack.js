@@ -3,6 +3,7 @@ const path = require('path');
 
 const { flipFuses, FuseVersion, FuseV1Options } = require('@electron/fuses');
 
+const { loadBrand } = require('./brand');
 const { renderDefaultAppAssociations } = require('./windowsNames');
 
 async function setupLinuxWrapper(context) {
@@ -53,6 +54,18 @@ exports.default = async function afterPack(context) {
     'OutDir =',
     context.appOutDir
   );
+
+  // The app ID cannot tell, because a brand can keep ours.
+  const { isWhiteLabel, electronBuilder } = loadBrand();
+  if (
+    isWhiteLabel &&
+    JSON.stringify(context.packager.config.publish) !==
+      JSON.stringify(electronBuilder.publish)
+  ) {
+    throw new Error(
+      'branding/ exists, but this package does not use it. Add --config build/electron-builder.config.js to the electron-builder command.'
+    );
+  }
 
   const { appInfo } = context.packager;
   let appPath;

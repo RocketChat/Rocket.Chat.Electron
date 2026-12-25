@@ -1,0 +1,181 @@
+# White-label build
+
+You can build this app with your own name, logo, links and update feed. All
+your changes stay in one folder, `branding/`. The build reads this folder. You
+do not edit a file of the app, so a new release merges without conflicts.
+
+Without a `branding/` folder, the build makes the standard Rocket.Chat app.
+
+## The folder
+
+| File                       | Required | Use                                                                                                    |
+| -------------------------- | -------- | ------------------------------------------------------------------------------------------------------ |
+| `brand.json`               | Yes      | The name, the links and the other values of your app.                                                  |
+| `icon.svg`                 | Yes      | The app icon. Make it square, and fill the whole square.                                               |
+| `tray.svg`                 | Yes      | The tray icon. Make it square, with one shape. The app uses only the shape and sets the color.         |
+| `logo.svg`                 | Yes      | The logo in the "Add server" view and in the macOS installer. Use a size of about 479 x 128.           |
+| `servers.json`             | No       | The workspaces that a new user gets. See [Silent installation](silent-installation.md).                |
+| `overridden-settings.json` | No       | The settings that a user cannot change. See [Silent installation](silent-installation.md).             |
+| `electron-builder.json`    | No       | Your changes to the package settings. See [Change the package settings](#change-the-package-settings). |
+| `generated/`               | Yes      | The images that `yarn brand:images` draws. Do not edit them.                                           |
+
+Commit the whole folder, also `generated/`. Do not put a password, a token or a
+certificate in it. Your users can read some of these values in the app.
+
+## The keys of `brand.json`
+
+| Key                | Required | Value                                                                                                                                      |
+| ------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `formatVersion`    | Yes      | The format of this file. Use `1`.                                                                                                          |
+| `productName`      | Yes      | The name that users see, for example `Acme Chat`. It also names the folder of the user data.                                               |
+| `packageName`      | Yes      | The name of the release files and of the Linux package, for example `acme-chat`. Use lowercase letters, digits and `-`.                    |
+| `appId`            | Yes      | The ID of the app, for example `com.acme.chat`.                                                                                            |
+| `companyName`      | Yes      | The publisher of the app. The copyright line uses it.                                                                                      |
+| `companyEmail`     | Yes      | The contact address in the Linux packages.                                                                                                 |
+| `websiteUrl`       | Yes      | The link of "Learn more" in the "Help" menu.                                                                                               |
+| `workspaceUrl`     | Yes      | The address that the "Add server" view suggests.                                                                                           |
+| `documentationUrl` | No       | The link of "Documentation" in the "Help" menu. Default: the Rocket.Chat documentation.                                                    |
+| `reportIssueUrl`   | No       | The link of "Report issue" in the "Help" menu. Default: your `websiteUrl`.                                                                 |
+| `updates`          | No       | Your update feed, as one [publish entry of electron-builder](https://www.electron.build/publish). Default: the app does not update itself. |
+| `windowsPublisher` | No       | The subject name of your Windows certificate. Default: electron-builder reads it from the certificate.                                     |
+| `appleTeamId`      | No       | Your Apple team ID, for the notarization with `FORCE_NOTARIZE=true`.                                                                       |
+| `protocol`         | No       | The link type that opens the app. Default: `rocketchat`.                                                                                   |
+
+All links must start with `https://`.
+
+Keep the default `protocol`. After a login in the browser, a Rocket.Chat server
+opens a `rocketchat://` link. With another protocol, that link does not open
+your app.
+
+The `updates` entry must name your own feed. For the provider `github`, set
+`owner` and `repo`. The build stops when the feed is the feed of Rocket.Chat.
+
+## Make a new brand
+
+1. Install the dependencies with `yarn install`.
+2. Run `yarn brand:init`. It creates `branding/` with example values.
+3. Change the values in `branding/brand.json`.
+4. Replace `icon.svg`, `tray.svg` and `logo.svg`.
+5. Change or delete `servers.json` and `overridden-settings.json`.
+6. Run `yarn brand:images`. It draws all icons and installer images.
+7. Commit `branding/`. Make sure that `branding/generated/build` is in the
+   commit, because some Git ignore lists hold the name `build`.
+8. Run `yarn clean`. It deletes the files of an earlier build with another
+   name.
+9. Build the app with `yarn build-mac`, `yarn build-win` or
+   `yarn build-linux`. The packages are in `dist/`.
+10. Install the app and check it before you give it to users.
+
+The build checks the folder first. When a value is missing or wrong, the build
+stops and tells you what to change.
+
+When you run electron-builder yourself, add
+`--config build/electron-builder.config.js`. Without it, the package does not
+use your brand, and the build stops.
+
+## Update to a new release
+
+1. Merge the tag of the new release into your branch.
+2. Run `yarn install`.
+3. Build the app.
+4. If the build tells you to run `yarn brand:images`, run it and commit
+   `branding/generated/`. This occurs when the release changes the images.
+5. If you set `updates`, copy the new packages and the `latest*.yml` files from
+   `dist/` to your feed.
+
+To send users a new build between two releases, set your own version in
+`branding/electron-builder.json`. Use three numbers, and make the version
+higher than your last one. Delete it when you merge the next release.
+
+```json
+{ "extraMetadata": { "version": "4.20.1" } }
+```
+
+## Keep an app that is already installed
+
+If your users already have your app, keep these four values. With another
+value, users can lose their data or get a second app.
+
+| Value                  | Where                                                                            |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| `productName`          | `branding/brand.json`                                                            |
+| `packageName`          | `branding/brand.json`. It is the `name` in the `package.json` of your old build. |
+| `appId`                | `branding/brand.json`                                                            |
+| `linux.executableName` | `branding/electron-builder.json`                                                 |
+
+The default of `linux.executableName` is your `packageName`. An older build
+often has the name `rocketchat-desktop`. Then set it like this:
+
+```json
+{ "linux": { "executableName": "rocketchat-desktop" } }
+```
+
+Keep `chat.rocket` as the `appId` only if your users already have an app with
+this ID.
+
+## Change the package settings
+
+`branding/electron-builder.json` holds your changes to the
+[electron-builder configuration](https://www.electron.build/configuration). The
+build merges three layers, and a later layer wins:
+
+1. `electron-builder.json` of this repository.
+2. The values of `branding/brand.json`.
+3. `branding/electron-builder.json`.
+
+An object merges key by key. Any other value, also a list, replaces the value
+of the earlier layer. This example builds only two Linux packages:
+
+```json
+{ "linux": { "target": ["deb", "rpm"] } }
+```
+
+Set the update feed with `updates` in `brand.json`. The build does not accept a
+`publish` value for one platform or one package type.
+
+## Sign the app
+
+The build does not use the certificates and the signing service of Rocket.Chat.
+Use the standard variables of electron-builder:
+
+- macOS: set `CSC_LINK` and `CSC_KEY_PASSWORD`. To notarize the app, also set
+  `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`.
+- Windows: set `WIN_CSC_LINK` and `WIN_CSC_KEY_PASSWORD`.
+
+macOS installs an update only when the app is signed. Read
+[code signing in electron-builder](https://www.electron.build/code-signing) for
+the other options.
+
+## What does not change
+
+- Some texts name the Rocket.Chat server, for example the text about an
+  unsupported server version. They keep the name "Rocket.Chat".
+- The log files keep the name "Rocket.Chat". Our support needs it.
+- The license file in the Windows installer stays, because the MIT license
+  requires it.
+- `RocketChatDefaultAppAssociations.xml` keeps its file name. Its content uses
+  your name.
+- The app reads the list of supported server versions from Rocket.Chat.
+
+These parts are off in your app:
+
+- The checks for a new version in the app stores.
+- The updates from pull requests in the "Experimental" settings.
+- The packages for the Mac App Store and the Microsoft Store.
+
+Error reports go nowhere by default. To get them, set `BUGSNAG_API_KEY` to your
+own key when you run the build. Without the key, the setting "Report errors"
+has no effect.
+
+## Limits
+
+- On Windows, some names give another folder. When `productName` has a
+  character other than a basic Latin letter, a digit, a space or one of
+  `-_+.`, the app installs into a folder with the name in `packageName`.
+- `yarn start` shows only a part of your brand. It uses your texts, links and
+  tray icon. It does not use your app icon, your `servers.json` or your
+  `overridden-settings.json`. Test a packaged app.
+- `yarn start` reads the update feed of Rocket.Chat from `dev-app-update.yml`.
+  Do not install an update that it offers.
+- The GitHub workflows of this repository do not build a brand. Use your own
+  build system.

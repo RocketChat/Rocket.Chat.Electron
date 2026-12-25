@@ -140,7 +140,8 @@ Read the doc that matches the task. Do not scan `docs/` wholesale.
   [skills/feature-tour/SKILL.md](skills/feature-tour/SKILL.md).
 - The build, `src/public` and `app/`, patches, `yarn build-assets`, code
   signing and `mac.bundleVersion`:
-  [docs/build-and-packaging.md](docs/build-and-packaging.md).
+  [docs/build-and-packaging.md](docs/build-and-packaging.md). A build with
+  another brand: [docs/white-label.md](docs/white-label.md).
 - Release commands and guards:
   [docs/release-process.md](docs/release-process.md). The `ship-release`
   skill drives the whole flow. Expired CI credentials:

@@ -12,7 +12,10 @@ import builtinModules from 'builtin-modules';
 import electron from 'electron';
 import copy from 'rollup-plugin-copy';
 
+import { loadBrand } from './build/brand.js';
 import appManifest from './package.json' with { type: 'json' };
+
+const brand = loadBrand();
 
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const canRun =
@@ -252,7 +255,14 @@ const syncPublicAssets = () => {
         const relPath = path.relative(srcDir, srcFile);
         const destFile = path.join(destDir, relPath);
         fs.mkdirSync(path.dirname(destFile), { recursive: true });
-        fs.copyFileSync(srcFile, destFile);
+        if (srcFile.endsWith('.html')) {
+          fs.writeFileSync(
+            destFile,
+            brand.applyName(fs.readFileSync(srcFile, 'utf8'))
+          );
+        } else {
+          fs.copyFileSync(brand.resolveImage(srcFile), destFile);
+        }
       }
 
       // Purge: only within subtrees mirrored from src/public (currently
@@ -323,6 +333,11 @@ const makeExternal = (bundledModules = []) => {
       (moduleName) => id === moduleName || id.startsWith(`${moduleName}/`)
     );
 };
+
+const brandSources = () => ({
+  name: 'brand-sources',
+  load: (id) => brand.loadSource(id),
+});
 
 export default [
   {
@@ -723,4 +738,7 @@ export default [
       interop: 'auto',
     },
   },
-];
+].map((config) => ({
+  ...config,
+  plugins: [brandSources(), ...config.plugins],
+}));

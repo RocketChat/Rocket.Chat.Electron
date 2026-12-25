@@ -1,0 +1,14 @@
+{
+  "formatVersion": 1,
+  "productName": "Acme Chat",
+  "packageName": "acme-chat",
+  "appId": "com.acme.chat",
+  "companyName": "Acme Inc.",
+  "companyEmail": "support@acme.example",
+  "websiteUrl": "https://acme.example",
+  "workspaceUrl": "https://chat.acme.example",
+  "updates": {
+    "provider": "generic",
+    "url": "https://updates.acme.example/desktop"
+  }
+}

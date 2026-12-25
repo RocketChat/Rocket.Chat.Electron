@@ -569,7 +569,7 @@ describe('ui/main/menuBar', () => {
       expect(item.enabled).toBe(false);
     });
 
-    it('opens the desktop app issue tracker from Report issue', () => {
+    it('opens the desktop app bug report form from Report issue', () => {
       const helpMenu = findMenu(
         selectMenuBarTemplate(createState()) as MenuItemConstructorOptions[],
         'helpMenu'
@@ -581,7 +581,7 @@ describe('ui/main/menuBar', () => {
       (reportIssue?.click as any)();
 
       expect(openExternal).toHaveBeenCalledWith(
-        'https://github.com/RocketChat/Rocket.Chat.Electron/issues/new'
+        'https://github.com/RocketChat/Rocket.Chat.Electron/issues/new?template=bug-report.yml'
       );
     });
   });

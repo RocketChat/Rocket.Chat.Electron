@@ -276,20 +276,21 @@ export const applyRootWindowState = (
   );
 };
 
+const readRootWindowState = (
+  browserWindow: BrowserWindow
+): ReturnType<typeof selectRootWindowState> => ({
+  focused: browserWindow?.isFocused(),
+  visible: browserWindow?.isVisible(),
+  maximized: browserWindow?.isMaximized(),
+  minimized: browserWindow?.isMinimized(),
+  fullscreen: browserWindow?.isFullScreen(),
+  normal: browserWindow?.isNormal(),
+  bounds: browserWindow?.getNormalBounds(),
+});
+
 const fetchRootWindowState = async (): Promise<
   ReturnType<typeof selectRootWindowState>
-> => {
-  const browserWindow = await getRootWindow();
-  return {
-    focused: browserWindow?.isFocused(),
-    visible: browserWindow?.isVisible(),
-    maximized: browserWindow?.isMaximized(),
-    minimized: browserWindow?.isMinimized(),
-    fullscreen: browserWindow?.isFullScreen(),
-    normal: browserWindow?.isNormal(),
-    bounds: browserWindow?.getNormalBounds(),
-  };
-};
+> => readRootWindowState(await getRootWindow());
 
 export const setupRootWindow = (): void => {
   const safeWindowOperation = async <T>(
@@ -434,8 +435,6 @@ export const setupRootWindow = (): void => {
   }, 1000);
 
   getRootWindow().then((rootWindow) => {
-    rootWindow.addListener('show', fetchAndDispatchWindowState);
-    rootWindow.addListener('hide', fetchAndDispatchWindowState);
     rootWindow.addListener('focus', fetchAndDispatchWindowState);
     rootWindow.addListener('blur', fetchAndDispatchWindowState);
     rootWindow.addListener('maximize', fetchAndDispatchWindowState);
@@ -447,12 +446,14 @@ export const setupRootWindow = (): void => {
 
     fetchAndDispatchWindowState();
 
-    const dispatchWindowStateImmediately = async (): Promise<void> => {
+    const dispatchWindowStateImmediately = (): void => {
       try {
-        const state = await fetchRootWindowState();
+        if (rootWindow.isDestroyed()) {
+          return;
+        }
         dispatch({
           type: ROOT_WINDOW_STATE_CHANGED,
-          payload: state,
+          payload: readRootWindowState(rootWindow),
         });
       } catch (error) {
         if (process.env.NODE_ENV === 'development') {
@@ -461,6 +462,8 @@ export const setupRootWindow = (): void => {
       }
     };
 
+    rootWindow.addListener('show', dispatchWindowStateImmediately);
+    rootWindow.addListener('hide', dispatchWindowStateImmediately);
     rootWindow.addListener('maximize', dispatchWindowStateImmediately);
     rootWindow.addListener('unmaximize', dispatchWindowStateImmediately);
     rootWindow.addListener('enter-full-screen', dispatchWindowStateImmediately);

@@ -41,8 +41,8 @@ const loadModule = () => {
   return mod!;
 };
 
-const chromeBrowser = { browser: 'chrome', name: 'Google Chrome' } as any;
-const firefoxBrowser = { browser: 'firefox', name: 'Firefox' } as any;
+const chromeBrowser = { browser: 'chrome', executable: process.execPath };
+const firefoxBrowser = { browser: 'firefox', executable: process.execPath };
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -160,24 +160,32 @@ describe('openExternal', () => {
     );
   });
 
-  it('propagates the rejection when launching the selected browser fails', async () => {
-    // openExternal `return`s launchBrowser(...) directly (not awaited), so a
-    // launch rejection escapes the try/catch and propagates to the caller.
+  it('falls back to system default when launching the selected browser rejects', async () => {
     mockReadSetting.mockReturnValue('chrome');
     mockGetAvailableBrowsers.mockResolvedValue([chromeBrowser]);
     mockLaunchBrowser.mockRejectedValue(new Error('launch failed'));
     const { openExternal } = loadModule();
 
     const promise = openExternal('https://example.com');
-    const assertion = expect(promise).rejects.toThrow('launch failed');
     await jest.advanceTimersByTimeAsync(2000);
-    await assertion;
+    await promise;
 
-    expect(mockLaunchBrowser).toHaveBeenCalledWith(
-      chromeBrowser,
-      'https://example.com'
-    );
-    expect(mockOpenExternal).not.toHaveBeenCalled();
+    expect(mockOpenExternal).toHaveBeenCalledWith('https://example.com');
+  });
+
+  it('falls back to system default when the selected browser was removed after detection', async () => {
+    mockReadSetting.mockReturnValue('chrome');
+    mockGetAvailableBrowsers.mockResolvedValue([
+      { browser: 'chrome', executable: `${process.execPath}-removed` },
+    ]);
+    const { openExternal } = loadModule();
+
+    const promise = openExternal('https://example.com');
+    await jest.advanceTimersByTimeAsync(2000);
+    await promise;
+
+    expect(mockLaunchBrowser).not.toHaveBeenCalled();
+    expect(mockOpenExternal).toHaveBeenCalledWith('https://example.com');
   });
 
   it('falls back to system default when launching the selected browser throws synchronously', async () => {

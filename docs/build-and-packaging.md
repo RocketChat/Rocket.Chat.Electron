@@ -73,3 +73,42 @@ Never add an `@ewsjs/xhr` patch to `patches/`. That causes CI conflicts.
     `--force` overrides the check.
   - Before you increment it, read the current value and the date of its last
     bump (`git log -p --follow -- electron-builder.json`). Do not guess.
+
+## White-label names
+
+The packaging hooks read each product name from electron-builder. They keep
+no name of their own, so a build with another name needs no change to the
+hooks.
+
+- `appInfo.productFilename` gives the `.app` and `.exe` file names in
+  `build/afterPack.js` and the `.app` path in `build/notarize.js`. It comes
+  from `productName` in `package.json`.
+- `executableName` in the `linux` section of `electron-builder.json` gives the
+  Linux binary and its wrapper in `build/afterPack.js`.
+- `appInfo.sanitizedProductName` gives the `/opt/<name>` folder in
+  `build/linux/postinst.sh`. The `deb` section sets `afterInstall`, so
+  electron-builder fills the `${sanitizedProductName}` macro in that script.
+  Write only macros that electron-builder defines. An unknown `${name}` stops
+  the build, and a `$name` or `${NAME_WITH_UNDERSCORE}` passes through.
+- `appInfo.id` (`appId`) gives the bundle ID in `build/notarize.js`. That hook
+  runs only with `FORCE_NOTARIZE=true` and always uses our Apple team. For
+  another team, leave `FORCE_NOTARIZE` unset and set `APPLE_ID`,
+  `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`. electron-builder then
+  notarizes the app.
+- `build/windowsNames.js` derives the Windows ProgID prefix from
+  `productFilename`, with the dots and spaces removed. `afterPack.js` renders
+  `RocketChatDefaultAppAssociations.xml` with that prefix and `productName`.
+
+A white-label build sets `productName`, `name`, `author` and `copyright` in
+`package.json`. It sets `appId`, `linux.executableName`, `protocols` and
+`publish` in `electron-builder.json`. `name` sets the Linux package name, and
+`author` sets the publisher that the installers show. Do not set `productName`
+in `electron-builder.json`, because the running app reads its name from
+`package.json`.
+
+On Windows, a `productName` with a character other than a basic Latin letter, a
+digit, a space or one of `-_+.` installs into a folder named after `name`.
+
+In a config that extends another one, write `publish` as an object. An object
+replaces the inherited array. An array is joined after the inherited entries,
+and the app reads its update feed from the first entry.

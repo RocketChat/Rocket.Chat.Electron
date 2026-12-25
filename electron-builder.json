@@ -1,13 +1,6 @@
 {
   "files": ["app/**/*", "package.json"],
-  "extraResources": [
-    "build/icon.ico",
-    {
-      "from": "build/RocketChatDefaultAppAssociations.xml",
-      "to": "RocketChatDefaultAppAssociations.xml"
-    },
-    "servers.json"
-  ],
+  "extraResources": ["build/icon.ico", "servers.json"],
   "appId": "chat.rocket",
   "protocols": [
     { "name": "Rocket.Chat", "schemes": ["rocketchat"] },
@@ -63,6 +56,12 @@
     "artifactName": "rocketchat-${version}-mas.${ext}"
   },
   "win": {
+    "extraResources": [
+      {
+        "from": "build/RocketChatDefaultAppAssociations.xml",
+        "to": "RocketChatDefaultAppAssociations.xml"
+      }
+    ],
     "target": [
       {
         "target": "nsis",
@@ -142,7 +141,7 @@
     "artifactName": "rocketchat-${version}-${os}-${arch}.${ext}"
   },
   "deb": {
-    "fpm": ["--after-install=build/linux/postinst.sh"],
+    "afterInstall": "build/linux/postinst.sh",
     "recommends": ["xdg-desktop-portal", "xdg-desktop-portal-gtk"]
   },
   "rpm": {

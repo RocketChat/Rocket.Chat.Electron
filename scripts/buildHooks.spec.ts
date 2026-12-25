@@ -1,0 +1,251 @@
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'fs';
+import { tmpdir } from 'os';
+import path from 'path';
+
+import { flipFuses } from '@electron/fuses';
+import { notarize } from 'electron-notarize';
+
+import {
+  getProgIdPrefix,
+  renderDefaultAppAssociations,
+} from '../build/windowsNames';
+
+jest.mock('@electron/fuses', () => ({
+  ...jest.requireActual('@electron/fuses'),
+  flipFuses: jest.fn(),
+}));
+
+jest.mock('electron-notarize', () => ({
+  notarize: jest.fn(),
+}));
+
+// The hooks are CommonJS files that electron-builder loads by path.
+const { default: afterPack } = require('../build/afterPack');
+const { default: afterSign } = require('../build/notarize');
+
+const buildDir = path.join(__dirname, '..', 'build');
+const wrapperSource = path.join(buildDir, 'linux', 'wrapper.sh');
+const associationsSource = path.join(
+  buildDir,
+  'RocketChatDefaultAppAssociations.xml'
+);
+
+const tempDirs: string[] = [];
+
+const makeAppOutDir = (): string => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'build-hooks-'));
+  tempDirs.push(dir);
+  return dir;
+};
+
+const packager = (
+  productName: string,
+  productFilename: string,
+  executableName = productFilename
+) => ({
+  appInfo: { id: 'chat.rocket', productName, productFilename },
+  executableName,
+  getResourcesDir: (appOutDir: string) => path.join(appOutDir, 'resources'),
+});
+
+const hookContext = (
+  electronPlatformName: string,
+  appOutDir: string,
+  pkg: ReturnType<typeof packager>
+) => ({ electronPlatformName, appOutDir, packager: pkg });
+
+// electron-builder copies extraResources before afterPack runs.
+const stageResources = (appOutDir: string) => {
+  const resources = path.join(appOutDir, 'resources');
+  mkdirSync(resources, { recursive: true });
+  writeFileSync(
+    path.join(resources, 'RocketChatDefaultAppAssociations.xml'),
+    readFileSync(associationsSource)
+  );
+};
+
+const associationsIn = (appOutDir: string) =>
+  readFileSync(
+    path.join(appOutDir, 'resources', 'RocketChatDefaultAppAssociations.xml'),
+    'utf8'
+  );
+
+afterEach(() => {
+  for (const dir of tempDirs.splice(0)) {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+describe('afterPack', () => {
+  let logSpy: jest.SpyInstance;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    logSpy = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    logSpy.mockRestore();
+  });
+
+  it.each([
+    ['darwin', 'Rocket.Chat.app'],
+    ['mas', 'Rocket.Chat.app'],
+    ['win32', 'Rocket.Chat.exe'],
+  ])('flips fuses on %s at %s', async (platform, fileName) => {
+    const appOutDir = makeAppOutDir();
+    if (platform === 'win32') stageResources(appOutDir);
+
+    await afterPack(
+      hookContext(platform, appOutDir, packager('Rocket.Chat', 'Rocket.Chat'))
+    );
+
+    expect(flipFuses).toHaveBeenCalledWith(
+      path.join(appOutDir, fileName),
+      expect.any(Object)
+    );
+  });
+
+  it.each([
+    ['darwin', 'Acme Chat.app'],
+    ['win32', 'Acme Chat.exe'],
+  ])(
+    'names the %s binary after productFilename: %s',
+    async (platform, fileName) => {
+      const appOutDir = makeAppOutDir();
+      if (platform === 'win32') stageResources(appOutDir);
+
+      await afterPack(
+        hookContext(platform, appOutDir, packager('Acme Chat', 'Acme Chat'))
+      );
+
+      expect(flipFuses).toHaveBeenCalledWith(
+        path.join(appOutDir, fileName),
+        expect.any(Object)
+      );
+    }
+  );
+
+  it.each(['rocketchat-desktop', 'acme-chat'])(
+    'wraps the Linux binary %s with the display server wrapper',
+    async (executableName) => {
+      const appOutDir = makeAppOutDir();
+      const binary = path.join(appOutDir, executableName);
+      writeFileSync(binary, 'ELF stub');
+
+      await afterPack(
+        hookContext(
+          'linux',
+          appOutDir,
+          packager(executableName, executableName, executableName)
+        )
+      );
+
+      expect(flipFuses).toHaveBeenCalledWith(binary, expect.any(Object));
+      expect(readFileSync(`${binary}.bin`, 'utf8')).toBe('ELF stub');
+      expect(readFileSync(binary, 'utf8')).toBe(
+        readFileSync(wrapperSource, 'utf8')
+      );
+    }
+  );
+
+  it('renders the Windows associations for a renamed product', async () => {
+    const appOutDir = makeAppOutDir();
+    stageResources(appOutDir);
+
+    await afterPack(
+      hookContext('win32', appOutDir, packager('Acme Chat', 'Acme Chat'))
+    );
+
+    const template = readFileSync(associationsSource, 'utf8');
+    expect(associationsIn(appOutDir)).toBe(
+      renderDefaultAppAssociations(template, {
+        productName: 'Acme Chat',
+        productFilename: 'Acme Chat',
+      })
+    );
+    expect(associationsIn(appOutDir)).toContain('ProgId="AcmeChat.tel"');
+    expect(associationsIn(appOutDir)).toContain('ApplicationName="Acme Chat"');
+  });
+
+  it('refuses a product name that gives an empty ProgID prefix', () => {
+    expect(() => getProgIdPrefix('. .')).toThrow('empty ProgID prefix');
+  });
+
+  it('keeps the committed Windows associations for Rocket.Chat', async () => {
+    const appOutDir = makeAppOutDir();
+    stageResources(appOutDir);
+
+    await afterPack(
+      hookContext('win32', appOutDir, packager('Rocket.Chat', 'Rocket.Chat'))
+    );
+
+    expect(associationsIn(appOutDir)).toBe(
+      readFileSync(associationsSource, 'utf8')
+    );
+  });
+});
+
+describe('afterSign', () => {
+  let stdoutSpy: jest.SpyInstance;
+  const originalForce = process.env.FORCE_NOTARIZE;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.mocked(notarize).mockResolvedValue(undefined);
+    stdoutSpy = jest
+      .spyOn(process.stdout, 'write')
+      .mockImplementation(() => true);
+    process.env.FORCE_NOTARIZE = 'true';
+  });
+
+  afterEach(() => {
+    stdoutSpy.mockRestore();
+    if (originalForce === undefined) delete process.env.FORCE_NOTARIZE;
+    else process.env.FORCE_NOTARIZE = originalForce;
+  });
+
+  it('notarizes the app with its appId and our team ID', async () => {
+    const appOutDir = makeAppOutDir();
+
+    await afterSign(
+      hookContext('darwin', appOutDir, packager('Rocket.Chat', 'Rocket.Chat'))
+    );
+
+    expect(notarize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        appBundleId: 'chat.rocket',
+        appPath: path.join(appOutDir, 'Rocket.Chat.app'),
+        teamId: 'S6UPZG7ZR3',
+        ascProvider: 'S6UPZG7ZR3',
+      })
+    );
+  });
+
+  it('takes the bundle ID and the app path from a renamed product', async () => {
+    const appOutDir = makeAppOutDir();
+    const pkg = {
+      ...packager('Acme Chat', 'Acme Chat'),
+      appInfo: {
+        id: 'acme.chat',
+        productName: 'Acme Chat',
+        productFilename: 'Acme Chat',
+      },
+    };
+
+    await afterSign(hookContext('darwin', appOutDir, pkg));
+
+    expect(notarize).toHaveBeenCalledWith(
+      expect.objectContaining({
+        appBundleId: 'acme.chat',
+        appPath: path.join(appOutDir, 'Acme Chat.app'),
+      })
+    );
+  });
+});

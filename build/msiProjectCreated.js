@@ -21,8 +21,47 @@
  */
 const fs = require('fs');
 
+const { getProgIdPrefix } = require('./windowsNames');
+
+const decodeXml = (value) =>
+  value
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&');
+
+// "]]>" would end the CDATA section that holds the script.
+const toVbs = (value) => value.replace(/"/g, '""').replace(/]]>/g, ']]" & ">');
+
+const readFromProject = (xml, pattern, what, projectFile) => {
+  const value = pattern.exec(xml)?.[1];
+  if (!value) {
+    throw new Error(
+      `msiProjectCreated: ${what} not found in the WiX project. ` +
+        `The generated .wxs structure may have changed — check ${projectFile}`
+    );
+  }
+  return toVbs(decodeXml(value));
+};
+
 exports.default = async function msiProjectCreated(projectFile) {
   let xml = await fs.promises.readFile(projectFile, 'utf8');
+
+  const productName = readFromProject(
+    xml,
+    /<Product\s[^>]*?\sName="([^"]*)"/,
+    'product name',
+    projectFile
+  );
+  const productFilename = readFromProject(
+    xml,
+    /<File\s+Name="([^"]*)\.exe"[^>]*\sId="mainExecutable"/,
+    'main executable',
+    projectFile
+  );
+  const progIdPrefix = getProgIdPrefix(productFilename);
 
   // -- 1. Property and custom action definitions --
   //
@@ -97,7 +136,7 @@ exports.default = async function msiProjectCreated(projectFile) {
 
     <!-- SET_DEFAULT_ASSOCIATIONS: enterprise property to wire the Windows
          "DefaultAssociationsConfiguration" policy at the bundled XML so
-         tel:/callto: default to Rocket.Chat without admins authoring the
+         tel:/callto: default to this app without admins authoring the
          policy XML themselves. Active Directory GPOs still override this
          locally-written value at the next gpupdate cycle. -->
     <Property Id="SET_DEFAULT_ASSOCIATIONS" Secure="yes"/>
@@ -134,7 +173,7 @@ exports.default = async function msiProjectCreated(projectFile) {
 
         xmlPath = installDir & "resources\\RocketChatDefaultAppAssociations.xml"
         policyKey = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System\\DefaultAssociationsConfiguration"
-        sentinelKey = "HKLM\\SOFTWARE\\Rocket.Chat\\InstallState\\WroteDefaultAssociationsPolicy"
+        sentinelKey = "HKLM\\SOFTWARE\\${productFilename}\\InstallState\\WroteDefaultAssociationsPolicy"
 
         shell.RegWrite policyKey, xmlPath, "REG_SZ"
         If Err.Number <> 0 Then
@@ -168,7 +207,7 @@ exports.default = async function msiProjectCreated(projectFile) {
           If Right(installDir, 1) <> "\\" Then installDir = installDir & "\\"
           expectedXmlPath = installDir & "resources\\RocketChatDefaultAppAssociations.xml"
           policyKey = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System\\DefaultAssociationsConfiguration"
-          sentinelKey = "HKLM\\SOFTWARE\\Rocket.Chat\\InstallState\\WroteDefaultAssociationsPolicy"
+          sentinelKey = "HKLM\\SOFTWARE\\${productFilename}\\InstallState\\WroteDefaultAssociationsPolicy"
 
           sentinelValue = ""
           sentinelValue = shell.RegRead(sentinelKey)
@@ -221,33 +260,33 @@ exports.default = async function msiProjectCreated(projectFile) {
 
         If Right(installDir, 1) <> "\\" Then installDir = installDir & "\\"
 
-        exePath = Chr(34) & installDir & "Rocket.Chat.exe" & Chr(34) & " " & Chr(34) & "%1" & Chr(34)
+        exePath = Chr(34) & installDir & "${productFilename}.exe" & Chr(34) & " " & Chr(34) & "%1" & Chr(34)
 
-        shell.RegWrite "HKLM\\SOFTWARE\\Classes\\RocketChat.tel\\", "URL:Rocket.Chat Telephony", "REG_SZ"
+        shell.RegWrite "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.tel\\", "URL:${productName} Telephony", "REG_SZ"
         If Err.Number <> 0 Then
           writeErr = Err.Description
           Err.Clear
-          Err.Raise 1, "WriteTelephonyCapabilities", "Failed to write HKLM\\SOFTWARE\\Classes\\RocketChat.tel: " & writeErr
+          Err.Raise 1, "WriteTelephonyCapabilities", "Failed to write HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.tel: " & writeErr
         End If
-        shell.RegWrite "HKLM\\SOFTWARE\\Classes\\RocketChat.tel\\URL Protocol", "", "REG_SZ"
-        shell.RegWrite "HKLM\\SOFTWARE\\Classes\\RocketChat.tel\\DefaultIcon\\", installDir & "Rocket.Chat.exe,0", "REG_SZ"
-        shell.RegWrite "HKLM\\SOFTWARE\\Classes\\RocketChat.tel\\shell\\open\\command\\", exePath, "REG_SZ"
+        shell.RegWrite "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.tel\\URL Protocol", "", "REG_SZ"
+        shell.RegWrite "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.tel\\DefaultIcon\\", installDir & "${productFilename}.exe,0", "REG_SZ"
+        shell.RegWrite "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.tel\\shell\\open\\command\\", exePath, "REG_SZ"
 
-        shell.RegWrite "HKLM\\SOFTWARE\\Classes\\RocketChat.callto\\", "URL:Rocket.Chat Telephony", "REG_SZ"
-        shell.RegWrite "HKLM\\SOFTWARE\\Classes\\RocketChat.callto\\URL Protocol", "", "REG_SZ"
-        shell.RegWrite "HKLM\\SOFTWARE\\Classes\\RocketChat.callto\\DefaultIcon\\", installDir & "Rocket.Chat.exe,0", "REG_SZ"
-        shell.RegWrite "HKLM\\SOFTWARE\\Classes\\RocketChat.callto\\shell\\open\\command\\", exePath, "REG_SZ"
+        shell.RegWrite "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.callto\\", "URL:${productName} Telephony", "REG_SZ"
+        shell.RegWrite "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.callto\\URL Protocol", "", "REG_SZ"
+        shell.RegWrite "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.callto\\DefaultIcon\\", installDir & "${productFilename}.exe,0", "REG_SZ"
+        shell.RegWrite "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.callto\\shell\\open\\command\\", exePath, "REG_SZ"
 
-        shell.RegWrite "HKLM\\SOFTWARE\\Rocket.Chat\\Capabilities\\ApplicationName", "Rocket.Chat", "REG_SZ"
-        shell.RegWrite "HKLM\\SOFTWARE\\Rocket.Chat\\Capabilities\\ApplicationDescription", "Rocket.Chat Desktop", "REG_SZ"
-        shell.RegWrite "HKLM\\SOFTWARE\\Rocket.Chat\\Capabilities\\ApplicationIcon", installDir & "Rocket.Chat.exe,0", "REG_SZ"
-        shell.RegWrite "HKLM\\SOFTWARE\\Rocket.Chat\\Capabilities\\URLAssociations\\tel", "RocketChat.tel", "REG_SZ"
-        shell.RegWrite "HKLM\\SOFTWARE\\Rocket.Chat\\Capabilities\\URLAssociations\\callto", "RocketChat.callto", "REG_SZ"
-        shell.RegWrite "HKLM\\SOFTWARE\\RegisteredApplications\\Rocket.Chat", "Software\\Rocket.Chat\\Capabilities", "REG_SZ"
+        shell.RegWrite "HKLM\\SOFTWARE\\${productFilename}\\Capabilities\\ApplicationName", "${productName}", "REG_SZ"
+        shell.RegWrite "HKLM\\SOFTWARE\\${productFilename}\\Capabilities\\ApplicationDescription", "${productName} Desktop", "REG_SZ"
+        shell.RegWrite "HKLM\\SOFTWARE\\${productFilename}\\Capabilities\\ApplicationIcon", installDir & "${productFilename}.exe,0", "REG_SZ"
+        shell.RegWrite "HKLM\\SOFTWARE\\${productFilename}\\Capabilities\\URLAssociations\\tel", "${progIdPrefix}.tel", "REG_SZ"
+        shell.RegWrite "HKLM\\SOFTWARE\\${productFilename}\\Capabilities\\URLAssociations\\callto", "${progIdPrefix}.callto", "REG_SZ"
+        shell.RegWrite "HKLM\\SOFTWARE\\RegisteredApplications\\${productFilename}", "Software\\${productFilename}\\Capabilities", "REG_SZ"
         If Err.Number <> 0 Then
           writeErr = Err.Description
           Err.Clear
-          Err.Raise 1, "WriteTelephonyCapabilities", "Failed to write HKLM\\SOFTWARE\\RegisteredApplications\\Rocket.Chat: " & writeErr
+          Err.Raise 1, "WriteTelephonyCapabilities", "Failed to write HKLM\\SOFTWARE\\RegisteredApplications\\${productFilename}: " & writeErr
         End If
       ]]>
     </CustomAction>
@@ -262,33 +301,33 @@ exports.default = async function msiProjectCreated(projectFile) {
         Dim shell
         Set shell = CreateObject("WScript.Shell")
 
-        shell.RegDelete "HKLM\\SOFTWARE\\RegisteredApplications\\Rocket.Chat"
+        shell.RegDelete "HKLM\\SOFTWARE\\RegisteredApplications\\${productFilename}"
         Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Rocket.Chat\\Capabilities\\URLAssociations\\tel"
+        shell.RegDelete "HKLM\\SOFTWARE\\${productFilename}\\Capabilities\\URLAssociations\\tel"
         Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Rocket.Chat\\Capabilities\\URLAssociations\\callto"
+        shell.RegDelete "HKLM\\SOFTWARE\\${productFilename}\\Capabilities\\URLAssociations\\callto"
         Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Rocket.Chat\\Capabilities\\ApplicationName"
+        shell.RegDelete "HKLM\\SOFTWARE\\${productFilename}\\Capabilities\\ApplicationName"
         Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Rocket.Chat\\Capabilities\\ApplicationDescription"
+        shell.RegDelete "HKLM\\SOFTWARE\\${productFilename}\\Capabilities\\ApplicationDescription"
         Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Rocket.Chat\\Capabilities\\ApplicationIcon"
+        shell.RegDelete "HKLM\\SOFTWARE\\${productFilename}\\Capabilities\\ApplicationIcon"
         Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\RocketChat.tel\\shell\\open\\command\\"
+        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.tel\\shell\\open\\command\\"
         Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\RocketChat.tel\\DefaultIcon\\"
+        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.tel\\DefaultIcon\\"
         Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\RocketChat.tel\\URL Protocol"
+        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.tel\\URL Protocol"
         Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\RocketChat.tel\\"
+        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.tel\\"
         Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\RocketChat.callto\\shell\\open\\command\\"
+        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.callto\\shell\\open\\command\\"
         Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\RocketChat.callto\\DefaultIcon\\"
+        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.callto\\DefaultIcon\\"
         Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\RocketChat.callto\\URL Protocol"
+        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.callto\\URL Protocol"
         Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\RocketChat.callto\\"
+        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.callto\\"
         Err.Clear
       ]]>
     </CustomAction>`;
@@ -346,7 +385,7 @@ exports.default = async function msiProjectCreated(projectFile) {
   }
 
   // 3b. Inject property and custom action definitions before </Product>
-  xml = xml.replace('</Product>', `${propertyAndActions}\n  </Product>`);
+  xml = xml.replace('</Product>', () => `${propertyAndActions}\n  </Product>`);
 
   // -- 4. Build-time validation --
 

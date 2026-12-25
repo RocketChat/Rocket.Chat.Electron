@@ -8,14 +8,28 @@ const buildHook = jest.requireActual<{
 }>('../../../build/msiProjectCreated.js');
 const hook = buildHook.default;
 
-const SAMPLE_WXS = `<?xml version="1.0" encoding="UTF-8"?>
+const createSampleWxs = (
+  productName: string,
+  executable: string
+): string => `<?xml version="1.0" encoding="UTF-8"?>
 <Wix>
-  <Product Id="*" Name="Rocket.Chat">
+  <Product Id="*" Name="${productName}" UpgradeCode="00000000-0000-0000-0000-000000000000" Manufacturer="Example">
     <InstallExecuteSequence>
       <Custom Action="Existing" After="InstallFiles" />
     </InstallExecuteSequence>
+    <ComponentGroup Id="ProductComponents" Directory="APPLICATIONFOLDER">
+      <Component>
+        <File Name="helper.exe" Source="$(var.appDir)/helper.exe" ReadOnly="yes" KeyPath="yes" Id="helper.exe_f"/>
+      </Component>
+      <Component>
+        <File Name="${executable}" Source="$(var.appDir)/${executable}" ReadOnly="yes" KeyPath="yes" Id="mainExecutable">
+        </File>
+      </Component>
+    </ComponentGroup>
   </Product>
 </Wix>`;
+
+const SAMPLE_WXS = createSampleWxs('Rocket.Chat', 'Rocket.Chat.exe');
 
 describe('msiProjectCreated default-associations injection', () => {
   let workDir: string;
@@ -157,5 +171,69 @@ describe('msiProjectCreated default-associations injection', () => {
     expect(injected).toMatch(
       /<Custom Action="CleanupTelephonyCapabilities"[^>]*>REMOVE~="ALL" AND UPGRADINGPRODUCTCODE=""<\/Custom>/
     );
+  });
+});
+
+describe('msiProjectCreated with a renamed product', () => {
+  let workDir: string;
+  let wxsPath: string;
+
+  const inject = async (wxs: string): Promise<string> => {
+    writeFileSync(wxsPath, wxs, 'utf8');
+    await hook(wxsPath);
+    return readFileSync(wxsPath, 'utf8');
+  };
+
+  beforeAll(() => {
+    workDir = mkdtempSync(join(tmpdir(), 'msi-inject-renamed-'));
+    wxsPath = join(workDir, 'test.wxs');
+  });
+
+  afterAll(() => {
+    rmSync(workDir, { recursive: true, force: true });
+  });
+
+  it('registers the renamed product and leaves no Rocket.Chat name', async () => {
+    const injected = await inject(
+      createSampleWxs('Acme Chat', 'Acme Chat.exe')
+    );
+
+    expect(injected).toContain(
+      '"HKLM\\SOFTWARE\\RegisteredApplications\\Acme Chat", "Software\\Acme Chat\\Capabilities"'
+    );
+    expect(injected).toContain(
+      '"HKLM\\SOFTWARE\\Acme Chat\\Capabilities\\URLAssociations\\tel", "AcmeChat.tel"'
+    );
+    expect(injected).toContain(
+      '"HKLM\\SOFTWARE\\Acme Chat\\InstallState\\WroteDefaultAssociationsPolicy"'
+    );
+    expect(injected).toContain('installDir & "Acme Chat.exe"');
+    expect(injected).toContain(
+      'resources\\RocketChatDefaultAppAssociations.xml'
+    );
+    expect(injected).not.toMatch(/Rocket\.Chat|RocketChat\./);
+  });
+
+  it('decodes XML entities, escapes for VBScript and keeps "$" and CDATA intact', async () => {
+    const injected = await inject(
+      createSampleWxs(
+        'A&amp;B &#34;C&#34; $&amp; ]]&gt;',
+        'A&amp;B&apos;s $&amp;.exe'
+      )
+    );
+
+    expect(injected).toContain(
+      'ApplicationName", "A&B ""C"" $& ]]" & ">", "REG_SZ"'
+    );
+    expect(injected).toContain('installDir & "A&B\'s $&.exe,0"');
+    expect(injected.match(/<!\[CDATA\[/g)).toHaveLength(5);
+    expect(injected.match(/]]>/g)).toHaveLength(5);
+  });
+
+  it.each([
+    ['product name', createSampleWxs('', 'Acme Chat.exe')],
+    ['main executable', SAMPLE_WXS.replace(' Id="mainExecutable"', '')],
+  ])('stops the build when the %s is missing', async (what, wxs) => {
+    await expect(inject(wxs)).rejects.toThrow(`${what} not found`);
   });
 });

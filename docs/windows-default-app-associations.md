@@ -53,6 +53,13 @@ The `RocketChat.tel` and `RocketChat.callto` ProgIDs are the same ones
 the installer registers under `HKLM\SOFTWARE\Classes\` on per-machine
 MSI installs, so the XML is ready to consume as-is.
 
+A build with a different product name keeps the file name
+`RocketChatDefaultAppAssociations.xml`. The names in this document follow
+the product. For a product named "Acme Chat", the ProgIDs are
+`AcmeChat.tel` and `AcmeChat.callto` (the executable name without dots and
+spaces), and the install folder and the registry keys use `Acme Chat`
+instead of `Rocket.Chat`.
+
 Important: `SET_DEFAULT_ASSOCIATIONS` only wires Windows defaults for
 `tel:`/`callto:`. It does not enable Rocket.Chat telephony by itself;
 admins still need to enable telephony through overridden Rocket.Chat settings.

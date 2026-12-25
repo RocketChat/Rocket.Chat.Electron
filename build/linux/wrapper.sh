@@ -6,8 +6,7 @@
 set -euo pipefail
 
 SCRIPT_PATH="$(readlink -f "${BASH_SOURCE[0]}")"
-SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"
-BINARY="$SCRIPT_DIR/rocketchat-desktop.bin"
+BINARY="$SCRIPT_PATH.bin"
 
 EXTRA_ARGS=""
 

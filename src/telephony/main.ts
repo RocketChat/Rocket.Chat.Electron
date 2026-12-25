@@ -17,6 +17,7 @@ import type { TelephonyGlobalShortcutConfig } from './actions';
 import type { TelephonyLink } from './common';
 import { parseTelephonyLink } from './links';
 import { normalizePhoneNumber } from './phoneNumber';
+import { getExecutableName } from './productNames';
 import {
   MAX_CLIPBOARD_PHONE_LENGTH,
   isReservedTelephonyShortcutAccelerator,
@@ -314,8 +315,6 @@ let unsubscribeFromDefaultHandlerPrompt: (() => void) | null = null;
 let unsubscribeFromDefaultHandlerSettingsListener: (() => void) | null = null;
 let lastTelephonyEnabledForPrompt = false;
 
-const WINDOWS_REGISTERED_APP_NAME = 'Rocket.Chat';
-
 const isWindowsPerMachineInstall = (): boolean =>
   process.execPath.toLowerCase().includes('\\program files');
 
@@ -324,7 +323,7 @@ const buildWindowsDefaultAppsUri = (): string => {
     ? 'registeredAppMachine'
     : 'registeredAppUser';
   return `ms-settings:defaultapps?${param}=${encodeURIComponent(
-    WINDOWS_REGISTERED_APP_NAME
+    getExecutableName()
   )}`;
 };
 

@@ -24,7 +24,7 @@ jest.mock('electron', () => ({
       Promise<{ name: string; path: string; icon: null }>,
       [string]
     >(),
-    getName: jest.fn<string, []>(() => 'Rocket.Chat'),
+    name: 'Rocket.Chat',
   },
 }));
 
@@ -56,6 +56,18 @@ const setPlatform = (platform: NodeJS.Platform): (() => void) => {
       writable: true,
       configurable: true,
     });
+};
+
+const setExecPath = (value: string): void => {
+  Object.defineProperty(process, 'execPath', {
+    value,
+    writable: true,
+    configurable: true,
+  });
+};
+
+const setAppName = (value: string): void => {
+  (app as { name: string }).name = value;
 };
 
 // ---------------------------------------------------------------------------
@@ -123,14 +135,17 @@ describe('getTelephonyDiagnostics — isDefault checks (all platforms)', () => {
 
 describe('getTelephonyDiagnostics — Windows platform checks', () => {
   let restorePlatform: () => void;
+  const originalExecPath = process.execPath;
 
   beforeEach(() => {
     restorePlatform = setPlatform('win32');
+    setExecPath('C:\\Program Files\\Rocket.Chat\\Rocket.Chat.exe');
     appMock.isDefaultProtocolClient.mockReturnValue(false);
   });
 
   afterEach(() => {
     restorePlatform();
+    setExecPath(originalExecPath);
     jest.clearAllMocks();
   });
 
@@ -383,6 +398,63 @@ describe('getTelephonyDiagnostics — Windows platform checks', () => {
     expect(check?.details).toContain('default apps');
     expect(check?.action).toBe('openDefaultAppsSettings');
   });
+
+  describe('with a renamed product', () => {
+    const mockRegistry = (values: Record<string, string>): void => {
+      getExecFileMock().mockImplementation((_cmd: string, args: string[]) => {
+        const query = `${args[1]}!${args[3] ?? ''}`.toLowerCase();
+        const value = Object.entries(values).find(
+          ([key]) => key.toLowerCase() === query
+        )?.[1];
+        return value === undefined
+          ? Promise.reject(new Error('not found'))
+          : Promise.resolve({ stdout: `\n    x    REG_SZ    ${value}\n` });
+      });
+    };
+
+    const userChoiceKey = (scheme: string): string =>
+      `HKCU\\Software\\Microsoft\\Windows\\Shell\\Associations\\URLAssociations\\${scheme}\\UserChoice!ProgId`;
+    const ACME_COMMAND = '"D:\\Apps\\Acme Chat\\Acme Chat.exe" "%1"';
+    const ACME_REGISTRY = {
+      'HKLM\\Software\\RegisteredApplications!Acme Chat':
+        'Software\\Acme Chat\\Capabilities',
+      'HKLM\\Software\\Acme Chat\\Capabilities\\URLAssociations!tel':
+        'AcmeChat.tel',
+      'HKLM\\Software\\Acme Chat\\Capabilities\\URLAssociations!callto':
+        'AcmeChat.callto',
+      'HKLM\\Software\\Classes\\AcmeChat.tel\\shell\\open\\command!':
+        ACME_COMMAND,
+      'HKLM\\Software\\Classes\\AcmeChat.callto\\shell\\open\\command!':
+        ACME_COMMAND,
+      [userChoiceKey('tel')]: 'AcmeChat.tel',
+      [userChoiceKey('callto')]: 'AcmeChat.callto',
+    };
+
+    it.each(['Acme Chat.exe', 'acme chat.EXE'])(
+      'passes every check with the names that the installers register (%s)',
+      async (executable) => {
+        setExecPath(`C:\\Program Files\\Acme Chat\\${executable}`);
+        mockRegistry(ACME_REGISTRY);
+
+        const { checks } = await getTelephonyDiagnostics();
+
+        expect(checks).toHaveLength(7);
+        expect(checks.filter(({ status }) => status !== 'pass')).toEqual([]);
+      }
+    );
+
+    it('fails isDefault.tel when Rocket.Chat owns the scheme', async () => {
+      setExecPath('C:\\Program Files\\Acme Chat\\Acme Chat.exe');
+      mockRegistry({
+        ...ACME_REGISTRY,
+        [userChoiceKey('tel')]: 'RocketChat.tel',
+      });
+
+      const { checks } = await getTelephonyDiagnostics();
+
+      expect(checks.find((c) => c.id === 'isDefault.tel')?.status).toBe('fail');
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -392,14 +464,6 @@ describe('getTelephonyDiagnostics — Windows platform checks', () => {
 describe('getTelephonyDiagnostics — macOS platform checks', () => {
   let restorePlatform: () => void;
   const originalExecPath = process.execPath;
-
-  const setExecPath = (value: string): void => {
-    Object.defineProperty(process, 'execPath', {
-      value,
-      writable: true,
-      configurable: true,
-    });
-  };
 
   beforeEach(() => {
     restorePlatform = setPlatform('darwin');
@@ -561,6 +625,73 @@ describe('getTelephonyDiagnostics — Linux platform checks', () => {
     expect(check?.status).toBe('fail');
     expect(check?.details).toBe('facetime.desktop');
     expect(check?.action).toBe('openDefaultAppsSettings');
+  });
+
+  describe('with a renamed product', () => {
+    const originalExecPath = process.execPath;
+
+    beforeEach(() => {
+      setExecPath('/opt/Acme Chat/acme-desktop.bin');
+      setAppName('Acme Chat');
+    });
+
+    afterEach(() => {
+      setExecPath(originalExecPath);
+      setAppName('Rocket.Chat');
+      delete process.env.FLATPAK_ID;
+    });
+
+    const getTelCheck = async (desktopId: string, exec?: string) => {
+      getExecFileMock().mockResolvedValue({ stdout: `${desktopId}\n` });
+      if (exec) {
+        getReadFileMock().mockResolvedValue(`[Desktop Entry]\nExec=${exec}\n`);
+      } else {
+        getReadFileMock().mockRejectedValue(new Error('not found'));
+      }
+      const { checks } = await getTelephonyDiagnostics();
+      return checks.find((c) => c.id === 'linux.xdg.tel');
+    };
+
+    it.each(['acme-desktop.desktop', 'appimagekit_0123-Acme_Chat.desktop'])(
+      'passes for its own desktop id %s',
+      async (desktopId) => {
+        expect((await getTelCheck(desktopId))?.status).toBe('pass');
+      }
+    );
+
+    it('passes for its own Flatpak application id', async () => {
+      process.env.FLATPAK_ID = 'com.example.Messenger';
+      expect((await getTelCheck('com.example.Messenger.desktop'))?.status).toBe(
+        'pass'
+      );
+    });
+
+    it('passes when the desktop file launches the wrapper script', async () => {
+      const check = await getTelCheck(
+        'custom.desktop',
+        '"/opt/Acme Chat/acme-desktop" %U'
+      );
+      expect(check?.status).toBe('pass');
+    });
+
+    it('fails when the id of another app only contains the product name', async () => {
+      setExecPath('/opt/Chat/chat.bin');
+      setAppName('Chat');
+      const check = await getTelCheck(
+        'rocketchat-desktop.desktop',
+        '/opt/Rocket.Chat/rocketchat-desktop %U'
+      );
+      expect(check?.status).toBe('fail');
+      expect((await getTelCheck('rocketchat.desktop'))?.status).toBe('fail');
+    });
+
+    it('fails when Rocket.Chat owns the scheme', async () => {
+      const check = await getTelCheck(
+        'rocketchat-desktop.desktop',
+        '/opt/Rocket.Chat/rocketchat-desktop %U'
+      );
+      expect(check?.status).toBe('fail');
+    });
   });
 
   it('linux.xdg.* returns unknown when execFile rejects', async () => {

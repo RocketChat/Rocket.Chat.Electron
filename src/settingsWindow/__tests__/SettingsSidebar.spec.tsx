@@ -55,6 +55,7 @@ jest.mock('../sections', () => ({
       icon: 'code',
       labelKey: 'settings.advanced',
       settingKeys: [],
+      isExperimental: true,
       Component: () => <div data-testid='section-advanced'>advanced</div>,
     },
   ],
@@ -220,6 +221,20 @@ describe('SettingsWindow tabpanel', () => {
   beforeEach(() => {
     window.localStorage.clear();
     invokeMock.mockResolvedValue(false as never);
+  });
+
+  it('tags an experimental section in the list', async () => {
+    renderWithStore(<SettingsWindow paletteTheme='light' />);
+
+    const tab = await screen.findByRole('tab', { name: /settings.advanced/ });
+    expect(
+      within(tab).getByText('settings.sections.experimental')
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('tab', { name: /settings.general/ })).queryByText(
+        'settings.sections.experimental'
+      )
+    ).not.toBeInTheDocument();
   });
 
   it('links the selected tab to the content panel', () => {

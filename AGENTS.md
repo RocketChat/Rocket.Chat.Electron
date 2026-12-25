@@ -98,8 +98,10 @@ before you work in that area.
 - **Dependency patches**: put each patch in the system that already owns its
   package (`.yarn/patches/` or `patches/`). Never add an `@ewsjs/xhr` patch to
   `patches/`. [docs/build-and-packaging.md](docs/build-and-packaging.md)
-- **Windows builds** include all three architectures: `x64`, `ia32` and
-  `arm64`. [docs/build-and-packaging.md](docs/build-and-packaging.md)
+- **Windows release builds** include all three architectures: `x64`, `ia32`
+  and `arm64`. Pull request builds are `x64` only, and macOS pull request
+  builds are Apple silicon only.
+  [docs/build-and-packaging.md](docs/build-and-packaging.md)
 - **Specs**: the location of a spec decides which Jest project runs it, and a
   flat `src/<module>/*.spec.ts` file never runs. Make each spec pass on
   Windows, macOS and Linux. Do not change the Jest runner or transformer
@@ -156,6 +158,8 @@ Read the doc that matches the task. Do not scan `docs/` wholesale.
   [silent installation](docs/silent-installation.md),
   [corporate certificates](docs/corporate-certificate-configuration.md) and
   [Windows `tel:` associations](docs/windows-default-app-associations.md).
+- The desktop agent and dictation, for administrators and testers:
+  [docs/agent.md](docs/agent.md).
 - A symptom or a past incident: read
   [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) first, then search the
   `docs/*postmortem*.md` files.

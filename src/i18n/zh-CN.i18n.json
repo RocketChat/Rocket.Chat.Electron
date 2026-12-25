@@ -1,5 +1,18 @@
 {
+  "Failed_to_copy": "复制失败",
   "contextMenu": {
+    "sendToAgent": "发送给智能体",
+    "agent": {
+      "ask": "就此提问",
+      "summarize": "总结",
+      "summarizePrompt": "总结一下这些内容：大家需要什么、决定了什么，还有哪些问题没解决。",
+      "reply": "草拟回复",
+      "replyPrompt": "帮我拟一条对此的回复。",
+      "translate": "翻译",
+      "translatePrompt": "把这段内容翻译成{{language}}。如果原文已经是{{language}}，直接告诉我即可。",
+      "thread": "询问此讨论串",
+      "threadPrompt": "通读整个讨论串，然后拟一条我可以发在里面的回复。"
+    },
     "cut": "剪切 (&T)",
     "copy": "复制 (&P)",
     "paste": "粘贴 (&P)",
@@ -56,6 +69,9 @@
       "message": "您是否要信任來自 \"{{- issuerName}}\" 的证书？",
       "yes": "是",
       "no": "否"
+    },
+    "clearCache": {
+      "removeSearchData": "关闭加密消息搜索并删除其索引"
     },
     "resetAppData": {
       "title": "重置应用数据",
@@ -121,9 +137,6 @@
       "cancel": "取消",
       "developerModeRequired": "请启用 帮助 > 开发者模式 以加载界面预览。",
       "failed": "无法加载界面预览。"
-    },
-    "clearCache": {
-      "removeSearchData": "关闭加密消息搜索并删除其索引"
     }
   },
   "documentViewer": {
@@ -164,8 +177,8 @@
       "remove": "从列表中删除",
       "resume": "暂停",
       "retry": "重试",
-      "showInFolder": "在文件夹中显示",
-      "retryFailed": "请打开原始消息并重新下载文件。"
+      "retryFailed": "请打开原始消息并重新下载文件。",
+      "showInFolder": "在文件夹中显示"
     },
     "showingResults": "显示{{count}}个中的第{{first}} - {{last}}个",
     "empty": {
@@ -177,8 +190,23 @@
       "subtitle": "请尝试调整筛选条件或搜索词。"
     }
   },
+  "dictation": {
+    "listening": "● 正在聆听… 按 {{shortcut}} 停止",
+    "transcribing": "正在转写…",
+    "failed": "听写失败。请重试。",
+    "copied": "听写内容已复制到剪贴板。请粘贴到需要的位置。",
+    "micBlocked": "请在系统设置中允许 Rocket.Chat 使用麦克风。"
+  },
   "settings": {
     "title": "设置",
+    "dictation": "听写",
+    "sections": {
+      "performance": "性能",
+      "experimental": "实验性功能",
+      "uiPreview": "Web 界面预览",
+      "agent": "智能体",
+      "localSearch": "加密消息搜索"
+    },
     "options": {
       "report": {
         "title": "向开发者报告错误",
@@ -193,6 +221,34 @@
         "title": "下载百分比",
         "description": "在选项卡栏中显示下载进度百分比。"
       },
+      "dictation": {
+        "title": "听写",
+        "description": "在文本框中按 {{shortcut}} 即可听写。语音在本机上转写，音频不会离开这台电脑。",
+        "shortcut": "快捷键",
+        "shortcutNeedsModifier": "请在快捷键中使用 Ctrl、Cmd 或 Alt，以免打字时启动听写。",
+        "models": "语音模型",
+        "inUse": "使用中",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "准确度最高",
+          "balanced": "均衡",
+          "fast": "快速",
+          "fastest": "最快，准确度最低"
+        },
+        "modelMissing": "未下载",
+        "modelDownloading": "正在下载 {{receivedBytes, byteSize}} / {{totalBytes, byteSize}}（{{ratio, percentage}}）",
+        "modelReady": "已下载",
+        "modelError": "下载失败：{{message}}",
+        "selectedMissing": "听写需要 {{name}}。请下载它，或选择一个已下载的模型。",
+        "download": "下载模型",
+        "cancel": "取消",
+        "remove": "移除模型"
+      },
+      "hardwareAcceleration": {
+        "title": "硬件加速",
+        "description": "使用图形处理器 (GPU) 绘制应用。滚动和动画更流畅，CPU 负担更小。如果出现显示异常、空白窗口或崩溃，请关闭此选项。",
+        "hint": "更改此设置后 Rocket.Chat 会重新启动。"
+      },
       "resetWindowBounds": {
         "title": "重置窗口大小和位置",
         "description": "忘记应用及其窗口的摆放位置。每个窗口下次显示时将以默认大小居中打开。"
@@ -200,6 +256,15 @@
       "internalVideoChatWindow": {
         "title": "在程序窗口中打开视频通话",
         "description": "如果启用，视频通话将在应用程序窗口中打开，而不是在默认浏览器中打开。但是，对于<strong>Google Meet</strong>，Electron应用程序不支持屏幕录制，所以无论此设置如何，它始终会在浏览器中打开。"
+      },
+      "trayIconUnreadCounter": {
+        "title": "托盘图标中的未读计数",
+        "titleDarwin": "菜单栏图标中的未读指示",
+        "description": "在图标上显示未读消息徽标，而不是你的在线状态。"
+      },
+      "menuBarUnreadCount": {
+        "title": "菜单栏中的未读数",
+        "description": "在菜单栏图标旁显示未读提及的数量。"
       },
       "transparentWindow": {
         "title": "透明窗口效果",
@@ -212,15 +277,6 @@
         "auto": "跟随系统",
         "light": "浅色",
         "dark": "深色"
-      },
-      "trayIconUnreadCounter": {
-        "title": "托盘图标中的未读计数",
-        "titleDarwin": "菜单栏图标中的未读指示",
-        "description": "在图标上显示未读消息徽标，而不是你的在线状态。"
-      },
-      "menuBarUnreadCount": {
-        "title": "菜单栏中的未读数",
-        "description": "在菜单栏图标旁显示未读提及的数量。"
       },
       "pullRequestUpdates": {
         "title": "从拉取请求更新",
@@ -235,6 +291,413 @@
         "switch": "切换到此构建",
         "current": "当前更新通道",
         "remove": "从列表中移除"
+      },
+      "uiPreview": {
+        "title": "加载 Web 界面构建",
+        "description": "在保留会话的情况下，用 Rocket.Chat Web 客户端的某个构建替代工作区自身的界面。请添加“develop”或 Rocket.Chat PR 编号（均从 ghcr.io 拉取），或已托管包的 URL，然后将其应用到工作区。刷新某个条目会检查是否有更新的构建，并重新加载正在使用它的工作区。",
+        "placeholder": "develop、42364 或 http://127.0.0.1:4173/",
+        "add": "添加",
+        "adding": "正在检查构建是否存在…",
+        "applyTo": "应用到",
+        "apply": "应用",
+        "refresh": "检查更新的构建",
+        "refreshing": "正在检查更新的构建…",
+        "current": "已经是最新的构建。",
+        "updated": "已更新到最新的构建。",
+        "remove": "从列表中移除",
+        "builtAt": "构建于 {{- date}}",
+        "activeOn": "已在 {{- workspaces}} 启用",
+        "restore": "恢复服务器界面",
+        "active": "已在此工作区启用：{{- label}}",
+        "loading": "正在下载并应用…",
+        "failed": "无法加载：{{- message}}",
+        "cancelled": "已取消。",
+        "inactive": "正在使用服务器的界面。",
+        "pullRequestState": {
+          "open": "开放",
+          "draft": "草稿",
+          "merged": "已合并",
+          "closed": "已关闭"
+        }
+      },
+      "agentGroups": {
+        "panel": "面板",
+        "conversations": "新对话",
+        "conversationsDescription": "新对话的初始设置。您可以在输入框中为每个对话更改智能体及其访问权限。",
+        "folders": "文件夹",
+        "agents": "智能体",
+        "agentsDescription": "面板可以使用的智能体。每个智能体都在这台电脑上运行，并使用各自的登录信息。",
+        "access": "工作区访问权限",
+        "accessDescription": "智能体能以您的用户身份读取的工作区。撤销访问权限后，您可以从面板重新连接。",
+        "experimental": "实验性功能",
+        "experimentalPrompts": "提示词和消息",
+        "experimentalConversation": "对话中",
+        "experimentalList": "对话列表",
+        "experimentalBackground": "后台运行和通知",
+        "experimentalTools": "技能和工具"
+      },
+      "agentTodos": {
+        "title": "待办清单",
+        "description": "在智能体面板中显示“待办”选项卡。关闭后，待办事项会保留，但您不会收到提醒，智能体也无法读取它们。"
+      },
+      "agentDraftTool": {
+        "title": "保存草稿",
+        "description": "智能体可以自行将消息放入房间或讨论串的输入框，但绝不会替换您自己的草稿。关闭后，它只会提议消息。实验性功能。"
+      },
+      "agentSendTool": {
+        "title": "发送消息",
+        "description": "智能体可以自行以您的身份发送消息。它也会读取其他人的消息，而其中某条消息可能会诱使它发言。在监督模式下，每次发送前它都会询问您。实验性功能。"
+      },
+      "agentDefaultProvider": {
+        "title": "默认智能体",
+        "description": "在新对话中回答的智能体。"
+      },
+      "agentDefaultRuntimeMode": {
+        "title": "默认访问权限",
+        "description": "新对话中的智能体无需询问您即可执行的操作。"
+      },
+      "agentAboutUser": {
+        "title": "我的工作方式",
+        "description": "智能体应了解的关于您的信息，例如您的职位、写作风格和您看重的事情。每个新对话开始时都会提供给智能体。",
+        "placeholder": "我负责支持团队。消息要简短，不用问候语。",
+        "write": "让智能体帮忙撰写",
+        "writeHint": "由您选择房间。智能体会读取您在其中的消息并建议一段文字，供您编辑和保存。"
+      },
+      "agentMemories": {
+        "title": "智能体记住的内容",
+        "description": "新对话可以使用的以往对话内容。删除或关闭某一项后，下一个对话开始时就不再包含它。",
+        "empty": "智能体不会在对话之间记住任何关于您的信息。",
+        "aboutUser": "我的工作方式",
+        "savedAt": "保存于 {{date}}",
+        "delete": "删除“我的工作方式”",
+        "deleted": "“我的工作方式”已删除。",
+        "undo": "撤销",
+        "pastConversations": "过往对话",
+        "conversationCount_other": "智能体可以搜索这台电脑上的 {{count}} 个对话。",
+        "ownWorkspaceOnly": "每次搜索仅涵盖该对话所属的工作区。",
+        "turnOff": "关闭",
+        "turnOffPastConversations": "关闭“搜索过往对话”",
+        "notes": "已保存的笔记",
+        "note": "笔记",
+        "editNote": "编辑笔记",
+        "deleteNote": "删除笔记",
+        "noteDeleted": "笔记已删除。",
+        "saveNote": "保存",
+        "cancelEdit": "取消"
+      },
+      "agentWorkingFolder": {
+        "title": "工作文件夹",
+        "description": "智能体运行所在的文件夹。留空则使用智能体自己的文件夹。",
+        "placeholder": "/path/to/folder"
+      },
+      "agentCodeFolders": {
+        "title": "代码文件夹",
+        "description": "智能体可以读取以回答问题的代码文件夹。请为每个文件夹添加描述，以便智能体查看正确的文件夹。Claude Agent 和 OpenCode 会拒绝用文件工具更改它们，但脚本或 shell 命令仍可更改。其他智能体只是被告知不要更改。",
+        "about": "{{folder}} 的内容",
+        "aboutPlaceholder": "包含的内容，例如：桌面应用",
+        "remove": "移除 {{folder}}",
+        "add": "添加文件夹"
+      },
+      "agentStarterPrompts": {
+        "title": "起始提示词",
+        "description": "新对话中提供的提示词。默认提示词会询问当前打开的房间；如果消息未附带房间，则询问整个工作区。每行写一条提示词。留空则不显示提示词。",
+        "restore": "恢复默认"
+      },
+      "agentSuggestReplies": {
+        "title": "建议回复",
+        "description": "回答结束后，在输入框上方显示下一个可问的问题。按 Tab 或点击即可使用。只有 Claude Agent 会提供建议，每条建议都会占用您 Claude 帐户的一次请求。"
+      },
+      "agentDailyBrief": {
+        "title": "晨间简报",
+        "description": "周一至周五，自动开始一个对话，汇总等您处理的事项，并在准备好后通知您。如果届时应用已关闭，则会在您打开应用时开始。它只读取内容，并会占用您的智能体套餐用量。Grok 无法生成简报。",
+        "time": "简报时间",
+        "workspace": "简报工作区"
+      },
+      "agentCompactShare": {
+        "title": "缩短长对话",
+        "description": "当对话占用的内容超过模型可记忆量的这一比例时，应用会在您发送下一条消息之前请智能体缩短对话。比例越小，使用的 token 越少，但智能体保留的细节也越少。"
+      },
+      "agentSkills": {
+        "title": "技能",
+        "description": "在输入框中输入 / 加名称即可运行的指令。要添加自己的技能，请新建一个以技能名称命名的文件夹，并在其中放入包含指令的 SKILL.md 文件。",
+        "open": "打开技能文件夹"
+      },
+      "agentProvider": {
+        "status": {
+          "checking": "正在检查…",
+          "ready": "就绪",
+          "signedIn": "已登录",
+          "notSignedIn": "未登录",
+          "notInstalled": "未安装",
+          "unavailable": "不可用",
+          "disabled": "已关闭",
+          "version": "版本 {{version}}"
+        },
+        "offHint": "开启后，即可在智能体面板中使用 {{agent}}。",
+        "checkAgain": "重新检查",
+        "options": "启动选项",
+        "optionsAgent": "{{agent}} 启动选项",
+        "binaryPath": {
+          "title": "可执行文件路径",
+          "description": "{{agent}} 的可执行文件。留空则使用 PATH 中的文件。"
+        },
+        "homePath": {
+          "title": "{{variable}} 路径",
+          "description": "{{agent}} 存放配置的文件夹。留空则使用 {{folder}}。"
+        },
+        "launchArgs": {
+          "title": "启动参数",
+          "description": "会话启动时传给 {{command}} 的额外参数。",
+          "placeholder": "例如 {{example}}"
+        },
+        "userSetup": {
+          "title": "使用我的 {{agent}} 配置",
+          "description": "加载您的 CLAUDE.md、设置、钩子、技能、插件和 MCP 服务器，与 {{agent}} 在终端中的行为一致。之后由您的权限规则决定哪些工具可以跳过监督模式的询问直接运行，包括会发送或更改内容的 MCP 工具。其他人的工作区消息会传给智能体，因此请只允许您信任的工具。"
+        },
+        "update": {
+          "available": "版本 {{version}} 可用",
+          "copy": "复制命令",
+          "copied": "已复制"
+        },
+        "usage": {
+          "checking": "正在检查用量…",
+          "unavailable": "无法显示此智能体的用量上限。您仍可使用它。",
+          "session": "会话",
+          "weekly": "每周",
+          "monthly": "每月",
+          "left": "剩余 {{left}}%",
+          "resets": "重置：{{resets}}"
+        }
+      },
+      "agentWorkspaceAccess": {
+        "revoke": "撤销访问权限",
+        "none": "智能体未连接到任何工作区。"
+      },
+      "agentQueueWhileWorking": {
+        "title": "智能体工作时继续发送",
+        "description": "回答过程中点击“发送”，会将下一条提示词放入输入框上方的队列。回答结束后它会自动开始，开始前您可以将其移除。"
+      },
+      "agentUndoSend": {
+        "title": "撤销发送",
+        "description": "对智能体撰写的消息点击“发送”后，您有 5 秒时间可以撤销，之后消息才会发出。"
+      },
+      "agentSendLater": {
+        "title": "稍后发送",
+        "description": "智能体撰写的消息会显示“稍后发送”按钮。如果应用已打开且在线，它会在您选择的时间以您的身份发送消息；如果错过时间，则会再次询问您。关闭后，不会发出任何定时消息。"
+      },
+      "agentNotificationChoice": {
+        "title": "选择智能体通知",
+        "description": "显示下方的选项。如果不开启，当您在看其他内容时，应用会就每次回答、权限请求和失败通知您。"
+      },
+      "agentNotifyOnlyWhenNeeded": {
+        "title": "仅在需要我时通知",
+        "description": "回答就绪时不通知。当智能体等待您的许可或无法完成时，您仍会收到通知。"
+      },
+      "agentFollowUps": {
+        "title": "待跟进",
+        "description": "添加 /follow-ups 技能：智能体会列出最近 7 天您尚未回复的提及并附上链接，还会在卡片上写好回复供您发送。"
+      },
+      "agentPastConversations": {
+        "title": "搜索过往对话",
+        "description": "为智能体提供一个工具，当您提到以前说过的内容时，它可以搜索您在这台电脑上的其他智能体对话（标题、您的提示词和它的回答）。找到的文字会传给当前对话的智能体，其中可能包括您与其他智能体提供商的对话内容。从下一个对话开始生效。"
+      },
+      "agentKeepOut": {
+        "title": "不纳入过往对话",
+        "description": "对话菜单中会显示“不纳入过往对话”。选择后，智能体在其他对话中工作时不会找到该对话的任何内容，但您自己仍能搜索到它。只要有对话未纳入，智能体也不会使用它们在对话之间自行记录的笔记。关闭后，仅菜单项消失：您已排除的对话仍保持排除。"
+      },
+      "agentSavedNotes": {
+        "title": "已保存的笔记",
+        "description": "当您让智能体记住某件事时，它会在卡片上显示一条笔记，只有您点击后才会保存。同一工作区中每个新对话的智能体都会获得您保存的笔记。这些笔记位于“智能体记住的内容”，您可以在那里编辑和删除。关闭后，智能体不会提议笔记，也不会获得笔记，您已保存的笔记会保留。"
+      },
+      "agentAskQuestions": {
+        "title": "带选项的提问",
+        "description": "当 Claude Agent 请您选择时，选项会显示在卡片上，点击一下即可在同一轮中回答。关闭后，它会在回答文字中提问，您需要用新消息回复。从下一个对话开始生效。"
+      },
+      "agentRetryFailedAnswers": {
+        "title": "回答失败后重试",
+        "description": "当最后一次回答失败时，该消息会显示一个按钮，可再次发送相同的提示词及其链接和图片。当智能体无法使用所选模型时，还会显示另一个按钮用于打开模型菜单。由定时任务或监控触发的回答没有此按钮。"
+      },
+      "agentResumeTurns": {
+        "title": "继续中断的回答",
+        "description": "如果应用在回答过程中退出或关闭，下次启动时对话会显示这一情况和“继续”按钮，点击后会让智能体在同一对话中完成回答。"
+      },
+      "agentResumeOnStart": {
+        "title": "启动时继续中断的回答",
+        "description": "下次启动时，应用会自动让智能体完成每个中断的回答，无需点击。每个回答都会多占用一次智能体请求，并沿用所属对话的访问权限。Grok、定时任务、晨间简报和监控的回答仍需您点击，再次中断的回答也是如此。"
+      },
+      "agentScheduledTasks": {
+        "title": "定时任务",
+        "description": "在您选择的日期和时间，在新对话中运行提示词或 /skill，并通知您。其中的智能体只读取内容，它提议的操作会等您处理。",
+        "prompt": "提示词或 /skill",
+        "promptPlaceholder": "例如：/follow-ups 或“总结 #general 从昨天到现在的内容”",
+        "time": "时间",
+        "when": "{{days}} {{time}}",
+        "workspace": "工作区",
+        "runsIn": "在 {{workspace}} 中运行",
+        "held": "已搁置：{{workspace}} 未连接。智能体重新连接到该工作区后，任务才会运行。",
+        "paused": "已暂停",
+        "next": "下次运行：{{when}}",
+        "add": "添加任务",
+        "runNow": "立即运行",
+        "pause": "暂停",
+        "resume": "继续",
+        "edit": "编辑",
+        "editTask": "编辑任务",
+        "save": "保存",
+        "delete": "删除",
+        "showInstructions": "显示指令",
+        "hideInstructions": "隐藏指令",
+        "lastRun": "上次运行：{{when}} · {{result}}",
+        "result": {
+          "running": "运行中",
+          "answered": "已回答",
+          "failed": "失败",
+          "urgent": "有紧急事项，已通知您",
+          "quiet": "无紧急事项，未通知"
+        },
+        "openConversation": "打开对话",
+        "schedule": "安排任务",
+        "cancel": "取消",
+        "empty": "暂无定时任务。安排一个任务，即可在设定的时间运行提示词或 /skill。",
+        "needPrompt": "请填写提示词或 /skill 以保存任务。",
+        "needDay": "请至少选择一天以保存任务。",
+        "needRooms": "请在方括号中填写房间名称以保存任务。",
+        "onlyUrgent": "例行检查：读取我的未读提及，仅在有紧急事项时通知我",
+        "checkIn": "例行检查：仅在有紧急事项时通知",
+        "repeat": "重复",
+        "onceADay": "每天一次",
+        "everyHours_other": "每 {{count}} 小时",
+        "whenEvery_other": "{{days}}，从 {{time}} 起每 {{count}} 小时",
+        "starters": {
+          "title": "从常用任务开始",
+          "endOfDay": "每日收尾",
+          "endOfDayHint": "列出您今天完成的工作和尚未解决的事项。工作日 {{time}} 运行。",
+          "endOfDayPrompt": "帮我给今天收个尾。阅读今天的消息和提及，列出我完成了什么、还有什么没解决，以及明天必须回复什么。只读取内容，并拟好回复供我审阅。不要发送任何消息。",
+          "weekly": "每周要点",
+          "weeklyHint": "列出本周最重要的决定、成果和未决问题。每周五 {{time}} 运行。",
+          "weeklyPrompt": "给我本周的要点。阅读我关注的房间最近七天的消息，列出五项最重要的决定、成果和未决问题，每项都附上对应消息的链接。只读取内容，并把建议交给我审阅。不要发送任何消息。",
+          "recap": "指定房间回顾",
+          "recapHint": "总结您指定的房间最近 24 小时的内容，每个房间一节。每天 {{time}} 运行。",
+          "recapPrompt": "回顾以下房间最近 24 小时的消息：[在此填写房间名称，用逗号分隔]。每个房间写一节，以房间名称为标题，包含简短总结和每条重要消息的链接。只读取内容。不要发送任何消息。"
+        }
+      },
+      "agentTaskWorkspace": {
+        "title": "选择定时任务的工作区",
+        "description": "连接了两个或更多工作区时，每个定时任务都会指定一个运行的工作区。该工作区未连接时，任务会等待。关闭后，所有任务都在第一个已连接的工作区中运行。"
+      },
+      "agentScheduledTaskStarters": {
+        "title": "定时任务的常用模板",
+        "description": "添加定时任务的表单会提供三个模板：“每日收尾”、“每周要点”和“指定房间回顾”。模板会填入提示词、日期和时间，但不会保存任何内容。提示词为空时才会显示模板。"
+      },
+      "agentKeepAwake": {
+        "title": "保持电脑唤醒",
+        "description": "智能体回答、定时任务运行或监控唤醒智能体时，电脑不会进入睡眠。显示器仍可关闭。等待您回答的问题不会让电脑保持唤醒。"
+      },
+      "agentUnattendedLimits": {
+        "title": "免打扰时段和全部暂停",
+        "description": "搁置定时任务、晨间简报和监控提醒。暂停或免打扰时段结束后，等待中的内容会开始运行。“立即运行”仍然有效，“稍后发送”的消息不会被搁置：它们会在您选择的时间发出。",
+        "pauseAll": "全部暂停",
+        "pauseAllDescription": "搁置以上所有内容，直到您关闭此选项。",
+        "quietHours": "免打扰时段",
+        "quietHoursDescription": "每天在两个时间点之间搁置以上所有内容。",
+        "from": "开始",
+        "until": "结束",
+        "range": "{{start}} 至 {{end}}",
+        "rangeNextDay": "{{start}} 至次日 {{end}}",
+        "paused": "“全部暂停”已开启，因此这些时间暂不生效。关闭它后会重新生效。"
+      },
+      "agentSuggestedTodos": {
+        "title": "建议的任务",
+        "description": "待办清单会显示“建议任务”按钮。它会让智能体从您最近的房间中查找任务：别人请您做的事、截止日期和您承诺过的事。每项都会显示为建议，并带有“接受”和“忽略”。“接受”会将其变为普通待办事项，“忽略”则会将其移除。"
+      },
+      "agentArchiveConversations": {
+        "title": "归档对话",
+        "description": "对话菜单中会显示“归档”。归档的对话会从列表移至“已归档”，您可以在那里恢复它。搜索仍能找到它，收到新消息时也会自动恢复。其定时消息和监控仍会运行。关闭后，列表中会显示所有对话。"
+      },
+      "agentGroupTaskRuns": {
+        "title": "合并显示定时任务的运行记录",
+        "description": "对话列表会将一个定时任务的多次运行显示为一个条目，并标明次数。点击即可查看每次运行。已固定的运行保持原位，搜索仍能找到每次运行。关闭后，每次运行单独占一行。"
+      },
+      "agentNeedsYouFilter": {
+        "title": "“等您处理”筛选",
+        "description": "对话列表会显示“等您处理”按钮，并标明等待您回答或批准的对话数量。点击即可只显示这些对话。没有等待中的对话时，筛选会自动结束。关闭后，列表中不显示此按钮。"
+      },
+      "agentFindInConversation": {
+        "title": "在对话中查找",
+        "description": "在智能体中按 Ctrl+F（Mac 上为 Cmd+F），可在当前对话中查找您的消息和回答里的文字，并展开包含这些文字的折叠步骤。从列表搜索中打开的对话会显示第一个匹配项。在侧边面板中，请先点击面板；在工作区中，这些按键仍用于搜索工作区页面。"
+      },
+      "agentAskAboutThread": {
+        "title": "询问此讨论串",
+        "description": "消息的“发送给智能体”菜单中会显示“询问此讨论串”。它会开始一个新对话，附上讨论串链接和一条提示词，请智能体阅读讨论串并拟一条回复。提示词会留在输入框中，等您发送；回复会留在卡片上，等您点击“发送”。如果监控因讨论串中的回复而唤醒智能体，也会请它阅读该讨论串并在其中拟一条回复。"
+      },
+      "agentTranslate": {
+        "title": "翻译",
+        "description": "消息的“发送给智能体”菜单中会显示“翻译”。它会开始一个新对话，用提示词请智能体将消息翻译成应用的语言；如果消息已经是该语言，则请它说明。提示词会留在输入框中，等您发送，不会向房间发送任何内容。"
+      },
+      "agentMcpServers": {
+        "title": "更多 MCP 服务器",
+        "description": "除工作区外，新对话还会获得您在此添加的 MCP 服务器。与所有非工作区工具一样，智能体每次调用这些服务器的工具前都会询问，除非对话的访问模式允许它直接操作。无人启动的运行（定时任务、晨间简报、监控）不会获得这些服务器。令牌使用系统密钥环加密，并保留在应用中。",
+        "name": "服务器名称",
+        "namePlaceholder": "名称，例如 docs",
+        "url": "服务器网址",
+        "token": "令牌",
+        "tokenPlaceholder": "令牌（可选），以 Bearer 标头发送",
+        "add": "添加",
+        "withToken": "{{url}} · 使用令牌",
+        "enabled": "在新对话中使用 {{name}}",
+        "delete": "删除 {{name}}",
+        "problem": {
+          "name": "只能使用字母、数字、- 和 _，且名称不能是 rocketchat，也不能以 rocketchat_desktop 开头。",
+          "taken": "列表中已有同名服务器。",
+          "url": "请输入 http:// 或 https:// 网址。",
+          "insecure": "发送令牌请使用 https://。普通的 http:// 仅在这台电脑 (localhost) 上可以使用令牌。",
+          "full": "列表最多容纳 20 个服务器。请先删除一个再添加。"
+        }
+      },
+      "agentWatches": {
+        "title": "监控",
+        "description": "智能体可以提议监控房间中的某个词或提及，点击其卡片即可添加监控。匹配的新消息会在该对话中唤醒智能体，您也会收到通知。该智能体只读取内容，它提议的操作会等您处理。",
+        "empty": "暂无监控。您可以这样告诉智能体：“有人在 #general 提到发布时告诉我”。",
+        "keyword": "包含“{{keyword}}”",
+        "mention": "提及您",
+        "paused": "已暂停",
+        "pause": "暂停",
+        "resume": "继续",
+        "delete": "删除监控",
+        "full": "此工作区已有 {{count}} 个活动的监控。请先暂停或删除一个。",
+        "unreadable": "无法读取此房间。请重新登录此工作区，确认您仍在该房间中，或删除此监控。"
+      },
+      "agentAutoTitles": {
+        "title": "自动标题",
+        "description": "新对话的第一个回答结束后，智能体会根据您的第一条消息和该回答撰写标题，最多 6 个词。对话菜单中会显示“重新生成标题”，可另写一个。Claude Agent、Codex 和 OpenCode 会撰写标题。Grok 不会，因为它从不在操作前询问。每个标题都会多占用一次简短的智能体请求，Codex 和 OpenCode 可能会将其保留在自己的历史记录中。您输入的标题会一直保留，直到您选择“重新生成标题”。关闭后，标题为您消息的开头。"
+      },
+      "agentRecentConversationKeys": {
+        "title": "使用 Ctrl+Tab 切换对话",
+        "description": "在智能体中，按 Ctrl+Tab 可打开您上一个使用的对话。按住 Ctrl 并再次按 Tab 可继续往前，按 Ctrl+Shift+Tab 则反向切换。已归档的对话会被跳过。关闭后，或您不在智能体中时，Ctrl+Tab 的作用与应用其他位置相同：在 Windows 和 Linux 上会切换到下一个工作区。"
+      },
+      "agentMarkUnread": {
+        "title": "标记为未读",
+        "description": "对话菜单中会显示“标记为未读”，它会重新显示圆点，直到您再次打开该对话。正在工作或等您处理的对话，以及已归档的对话，没有此选项。关闭后，只有新回答才会显示圆点。"
+      },
+      "agentQuoteSelection": {
+        "title": "仅引用所选文字",
+        "description": "在智能体的回答中选择文字时，所选位置会显示“引用”按钮。它只会将所选文字作为引用放入输入框，该回答的“回复”也是如此。未选择文字或所选内容超出该回答时，不显示“引用”按钮，“回复”会引用整个回答。关闭后，不显示“引用”按钮，“回复”始终引用整个回答。"
+      },
+      "agentConversationInstructions": {
+        "title": "每个对话的指令",
+        "description": "每个对话的菜单中会显示“指令”：智能体仅在该对话的每次回答中遵循的文字。关闭后，智能体不会获得已保存的文字，菜单项及其标记也不会显示。"
+      },
+      "agentRoomInstructions": {
+        "title": "房间的默认指令",
+        "description": "在对话中，“指令”还可以将文字保存为当前打开房间的默认指令。在该房间打开时开始的新对话会以此为起点。定时任务、监控和晨间简报不会获得它。关闭后，新对话开始时不使用已保存的默认指令，但这些指令会保留。"
+      },
+      "agentContextMeter": {
+        "title": "上下文用量",
+        "description": "智能体报告后，对话标题栏会显示该对话占用了多少模型上下文。如果智能体不报告，则不显示用量。"
+      },
+      "agentPlanList": {
+        "title": "计划列表",
+        "description": "当智能体为任务制定计划时，其步骤会显示在输入框上方，并分别标记为未开始、进行中或已完成。如果智能体没有制定计划，则不显示列表。对于 Claude Agent，此开关还会启用其任务工具，因此会有更多工具调用，并消耗更多 token。"
       },
       "clearE2eeSearchIndex": {
         "title": "清除搜索索引",
@@ -265,39 +728,6 @@
           "snap": "snap 软件包无法访问系统密钥环，因此此设备上的加密消息搜索已关闭。请在终端中运行 sudo snap connect rocketchat-desktop:password-manager-service，然后重启应用。",
           "user-limit": "此工作区在这台电脑上已有 4 位用户的搜索索引，因此无法打开其他用户的索引。请使用“清除本地搜索索引”来腾出空间。"
         }
-      },
-      "uiPreview": {
-        "title": "加载 Web 界面构建",
-        "description": "在保留会话的情况下，用 Rocket.Chat Web 客户端的某个构建替代工作区自身的界面。请添加“develop”或 Rocket.Chat PR 编号（均从 ghcr.io 拉取），或已托管包的 URL，然后将其应用到工作区。刷新某个条目会检查是否有更新的构建，并重新加载正在使用它的工作区。",
-        "placeholder": "develop、42364 或 http://127.0.0.1:4173/",
-        "add": "添加",
-        "adding": "正在检查构建是否存在…",
-        "applyTo": "应用到",
-        "apply": "应用",
-        "refresh": "检查更新的构建",
-        "refreshing": "正在检查更新的构建…",
-        "current": "已经是最新的构建。",
-        "updated": "已更新到最新的构建。",
-        "remove": "从列表中移除",
-        "builtAt": "构建于 {{- date}}",
-        "activeOn": "已在 {{- workspaces}} 启用",
-        "restore": "恢复服务器界面",
-        "active": "已在此工作区启用：{{- label}}",
-        "loading": "正在下载并应用…",
-        "failed": "无法加载：{{- message}}",
-        "cancelled": "已取消。",
-        "inactive": "正在使用服务器的界面。",
-        "pullRequestState": {
-          "open": "开放",
-          "draft": "草稿",
-          "merged": "已合并",
-          "closed": "已关闭"
-        }
-      },
-      "hardwareAcceleration": {
-        "title": "硬件加速",
-        "description": "使用图形处理器 (GPU) 绘制应用。滚动和动画更流畅，CPU 负担更小。如果出现显示异常、空白窗口或崩溃，请关闭此选项。",
-        "hint": "更改此设置后 Rocket.Chat 会重新启动。"
       },
       "e2eeSearchSettings": {
         "title": "加密消息搜索",
@@ -356,12 +786,6 @@
         }
       }
     },
-    "sections": {
-      "uiPreview": "Web 界面预览",
-      "performance": "性能",
-      "localSearch": "加密消息搜索",
-      "experimental": "实验性功能"
-    },
     "performanceDescription": "这些设置会改变 Rocket.Chat 绘制窗口的方式，以及它使用的 CPU、GPU 和电池电量。",
     "overriddenByAdministrator": "此设置由你的管理员控制。"
   },
@@ -388,6 +812,7 @@
     "copy": "复制 (&C)",
     "cut": "剪切 (&T)",
     "developerMode": "开发者模式",
+    "simulateDisconnected": "模拟断开连接",
     "disableGpu": "禁用 GPU",
     "documentation": "文件",
     "downloads": "下载",
@@ -421,7 +846,6 @@
     "windowMenu": "窗口 (&W)",
     "zoomIn": "放大",
     "zoomOut": "缩小",
-    "simulateDisconnected": "模拟断开连接",
     "restoreServerUi": "恢复服务器界面"
   },
   "findInPage": {
@@ -599,7 +1023,698 @@
     "moreExceptions": "... 以及另外 {{count}} 个",
     "noExceptions": "未配置版本例外"
   },
+  "agent": {
+    "title": "智能体",
+    "openInWindow": "在新窗口中打开",
+    "closePanel": "关闭智能体面板",
+    "expandPanel": "展开",
+    "resizePanel": "调整智能体面板大小",
+    "resizeList": "调整对话列表大小",
+    "showAsPanel": "显示为侧边面板",
+    "showInMainWindow": "在主窗口中显示",
+    "workspace": "工作区",
+    "conversations": "对话",
+    "newConversation": "新对话",
+    "accountMismatch": {
+      "title": "请以智能体的用户身份登录",
+      "description": "智能体的授权用户为 @{{username}}，而此工作区以其他用户身份登录或未登录。智能体只能以此处登录的用户身份读取工作区。请以 @{{username}} 身份登录，或以此处登录的用户身份重新连接智能体。",
+      "descriptionUnknown": "此工作区登录的用户与智能体的授权用户不同，或未登录。智能体只能以此处登录的用户身份读取工作区。请以该用户身份登录，或重新连接智能体。",
+      "connectAgain": "重新连接"
+    },
+    "workspaceAccess": {
+      "access": {
+        "title": "没有智能体访问权限",
+        "description": "智能体通过 MCP 读取此工作区，而您的用户没有 access-mcp 权限。请联系工作区管理员，在 管理 > 权限 中将其授予您的某个角色。"
+      },
+      "mcpOff": {
+        "title": "此工作区的 MCP 已关闭",
+        "description": "智能体通过 MCP 读取工作区。工作区管理员可以在 管理 > AI Center > MCP 中开启它。MCP 需要 Rocket.Chat 9.0.0 或更高版本以及 AI 许可证。"
+      },
+      "token": {
+        "title": "工作区拒绝了智能体的授权",
+        "description": "工作区不再接受智能体的授权，可能已被撤销或过期。请重新连接智能体。"
+      },
+      "checkAgain": "重新检查"
+    },
+    "deleteDialog": {
+      "menuItem": "删除对话…",
+      "message": "删除“{{title}}”？",
+      "detail": "该对话及其历史记录将从这台电脑中移除。此操作无法撤销。",
+      "scheduled_other": "{{count}} 条定时消息将不会发送。",
+      "delete": "删除",
+      "cancel": "取消"
+    },
+    "needsYou": {
+      "open": "等您处理",
+      "title_other": "{{count}} 个对话等您处理"
+    },
+    "archived": {
+      "title": "已归档",
+      "open": "已归档 ({{count}})",
+      "back": "返回对话",
+      "all": "所有对话均已归档。"
+    },
+    "conversationMenu": {
+      "clearContext": "清除上下文",
+      "archive": "归档",
+      "archiveBusy": "归档（回答结束后）",
+      "restore": "恢复",
+      "rename": "重命名",
+      "regenerateTitle": "重新生成标题",
+      "pin": "固定",
+      "unpin": "取消固定",
+      "markUnread": "标记为未读",
+      "keepOut": "不纳入过往对话",
+      "letIn": "允许纳入过往对话",
+      "keptOut": "未纳入过往对话",
+      "pinned": "已固定",
+      "open": "对话选项",
+      "instructions": "指令"
+    },
+    "noConversations": "此工作区暂无对话。",
+    "search": {
+      "placeholder": "搜索",
+      "none": "没有与搜索匹配的对话。"
+    },
+    "noWorkspaces": "添加工作区后即可使用智能体。",
+    "empty": {
+      "title": "您想了解 {{workspace}} 的什么？",
+      "description": "在下方输入消息，或在房间中右键点击消息并选择“发送给智能体”。",
+      "continue": "从这里继续"
+    },
+    "roomStarterPrompts": {
+      "summary": "总结一下这里说了什么。",
+      "open": "这里还有什么没解决，应该由谁来回答？",
+      "waiting": "这里还有什么在等我回复？",
+      "decisions": "大家在这里做了哪些决定？"
+    },
+    "starterPrompts": {
+      "today": "今天我的房间里发生了什么？",
+      "mentions": "哪些消息提到了我，还在等我回复？",
+      "missed": "总结一下我这周错过的讨论。",
+      "decisions": "这周大家在我的房间里做了哪些决定？"
+    },
+    "composerPlaceholder": "随便问。输入 / 使用技能，可粘贴链接或图片。",
+    "suggestion": "建议回复。按 Tab 使用：{{text}}",
+    "send": "发送",
+    "stop": "停止",
+    "view": {
+      "thread": "{{room}} · 讨论串",
+      "direct": "私聊消息",
+      "live": "全渠道",
+      "remove": "从上下文中移除",
+      "add": "添加到上下文"
+    },
+    "removeLink": "移除链接",
+    "removeQuote": "移除引用",
+    "copy": "复制",
+    "copied": "已复制",
+    "reply": "回复",
+    "quote": "引用",
+    "share": {
+      "action": "分享到房间",
+      "search": "搜索房间",
+      "hint": "发送前您可以编辑消息。",
+      "empty": "未找到房间",
+      "failed": "未能准备发往 {{room}} 的消息。请确认您是该房间的成员，然后重试。"
+    },
+    "editPrompt": "编辑并重新发送",
+    "jumpToLatest": "跳到最新",
+    "find": {
+      "placeholder": "在对话中查找"
+    },
+    "thinking": "思考中",
+    "sources": {
+      "title": "来源 ({{count}})",
+      "room_other": "{{room}} · {{count}} 条消息"
+    },
+    "status": {
+      "starting": "正在启动智能体…",
+      "working": "智能体正在工作… · {{time}}",
+      "error": "智能体因错误而停止。"
+    },
+    "error": {
+      "login": "{{agent}} 在这台电脑上未登录。请重新登录 {{agent}}，然后再次发送消息。",
+      "model": "您的 {{agent}} 帐户无法使用所选模型。请在模型菜单中选择其他模型，然后再次发送消息。",
+      "token": "工作区不再接受智能体的授权，可能已被撤销或过期。请重新连接智能体。",
+      "access": "工作区管理员尚未授予您智能体访问权限。请向其申请 access-mcp 权限，然后再次发送消息。",
+      "mcpOff": "此工作区的 MCP 已关闭，因此智能体无法读取。请联系工作区管理员在 AI Center 中开启 MCP，然后再次发送消息。",
+      "network": "{{agent}} 无法连接到其 AI 服务。请检查网络连接或代理服务器，然后再次发送消息。",
+      "rateLimit": "您的 {{agent}} 帐户已达到用量上限。请等待上限重置，然后再次发送消息。",
+      "tooLong": "即使应用已缩短会话，此问题所需的工作区文字仍超出模型一次可容纳的量。请减少房间数量或缩短时间范围后再问。您的下一条消息会开始新的智能体会话，它不记得此对话之前的回答。",
+      "folder": "智能体的工作文件夹不在这台电脑上。请在 设置 > 智能体 中更改，然后再次发送消息。",
+      "workspace": "智能体无法使用工作区工具，因此已停止，以免在没有工作区信息的情况下回答。请检查与工作区的连接，然后再次发送消息。",
+      "notice": "来自智能体工具的说明：",
+      "other": "智能体因错误而停止。请再次发送消息。",
+      "details": "详情",
+      "retry": "重试",
+      "chooseModel": "选择模型"
+    },
+    "tool": {
+      "running": "运行中",
+      "done": "已完成",
+      "failed": "失败",
+      "failedSteps_other": "{{count}} 个步骤失败",
+      "error": "错误",
+      "label": {
+        "readMessages": "读取房间中的最近消息",
+        "readMessagesIn": "读取 {{room}} 中的最近消息",
+        "openLink": "打开工作区链接",
+        "open_room": "打开 {{room}}",
+        "open_message": "打开 {{room}} 中的消息",
+        "open_thread": "打开 {{room}} 中的讨论串",
+        "search": "搜索消息",
+        "searchFor": "在消息中搜索“{{query}}”",
+        "lookUp": "查找“{{query}}”",
+        "readThread": "读取讨论串",
+        "readMessage": "读取消息",
+        "readImage": "查看图片",
+        "readRoom": "读取房间详情",
+        "readRoomOf": "读取 {{room}} 的详情",
+        "readOther": "读取工作区数据：{{what}}",
+        "sendMessage": "以您的身份发送消息",
+        "saveDraft": "保存草稿",
+        "proposeMessage": "提议消息",
+        "proposeAboutUser": "为“我的工作方式”建议文字",
+        "proposeSkill": "建议技能",
+        "proposeNote": "建议要记住的笔记",
+        "proposeDeletion": "提议删除消息"
+      },
+      "workedFor": "用时 {{duration}}",
+      "group": {
+        "readRooms_other": "读取 {{count}} 个房间",
+        "searches_other": "执行 {{count}} 次搜索",
+        "openLinks_other": "打开 {{count}} 个链接",
+        "tools_other": "使用 {{count}} 个工具"
+      }
+    },
+    "permission": {
+      "alwaysAllow": "允许，不再询问",
+      "answered": "已回答：{{option}}",
+      "cancelled": "已取消",
+      "send": "以您的身份发送此消息：{{text}}",
+      "sendTo": "以您的身份在 {{room}} 中发送此消息：{{text}}"
+    },
+    "action": {
+      "room": "房间",
+      "message": "消息",
+      "approve": "批准",
+      "retry": "重试",
+      "deny": "拒绝",
+      "running": "正在执行…",
+      "denied": "已拒绝。未做任何更改。",
+      "failed": "失败：{{error}}",
+      "followUp_other": "我已回应 {{count}} 张操作卡片。",
+      "titles": {
+        "invite_to_room": "将人员添加到房间",
+        "watch_room": "监控房间",
+        "delete_message": "为所有人删除消息"
+      }
+    },
+    "credentials": {
+      "title": "将智能体连接到此工作区",
+      "description": "智能体以您的用户身份读取此工作区。请在工作区中授权。",
+      "dataNotice": "智能体读取的消息和文件会发送给您所选智能体的 AI 提供商，例如 Anthropic 或 OpenAI。发送时使用您在该提供商的个人帐户，并适用其条款。",
+      "connect": "在工作区中授权"
+    },
+    "consent": {
+      "title": "授权访问您的帐户",
+      "loggedInAs": "您的登录身份为",
+      "warning": "<strong>{{appName}}</strong> 将拥有对您帐户的完全、无限制访问权限，包括代表您执行任何操作。请仅在完全信任此应用时继续。",
+      "authorize": "授权",
+      "cancel": "取消"
+    },
+    "image": {
+      "loading": "正在加载图片",
+      "load": "加载图片",
+      "seen": "此网址曾在工作区中发布。",
+      "unseen": "此网址不在工作区数据中，由智能体写出。",
+      "unavailable": "图片不可用",
+      "preview": "打开图片",
+      "close": "关闭",
+      "fit": "适应窗口",
+      "zoom": "缩放",
+      "zoomable": "{{name}}，可缩放的图片。点击或按 Enter 缩放，双指捏合或按加号和减号调整缩放比例，拖动可移动。",
+      "save": "保存图片",
+      "previous": "上一张图片",
+      "next": "下一张图片",
+      "workspace": "工作区图片",
+      "external": "外部图片",
+      "from": "来自 {{host}}",
+      "approved": "在您批准其网址后加载。"
+    },
+    "attach": "附加图片",
+    "attachment": {
+      "caption": "附加的图片 {{index}}",
+      "remove": "移除图片",
+      "unreadable": "智能体只能读取图片。有一个或多个文件未添加。",
+      "tooMany": "一条消息最多可包含 {{count}} 张图片。"
+    },
+    "runtimeMode": {
+      "title": "访问权限",
+      "approval-required": {
+        "label": "监督模式",
+        "description": "执行命令和更改文件前询问。"
+      },
+      "auto-accept-edits": {
+        "label": "自动接受编辑",
+        "description": "自动批准编辑，其他操作前询问。"
+      },
+      "auto": {
+        "label": "自动",
+        "description": "支持的智能体会批准常规操作，其他智能体仍会询问。"
+      },
+      "full-access": {
+        "label": "完全访问",
+        "description": "允许命令和编辑，不再询问。"
+      },
+      "messages": {
+        "title": "消息",
+        "draft": {
+          "label": "保存草稿",
+          "description": "自行将消息放入房间的输入框，绝不会替换您的草稿。"
+        },
+        "send": {
+          "label": "发送消息",
+          "description": "自行以您的身份发送。在监督模式下，智能体每次发送前都会询问您。",
+          "unavailable": "此智能体不会在操作前询问，因此无法发送消息。"
+        }
+      },
+      "actions": {
+        "title": "无需询问即可操作",
+        "personal": {
+          "label": "回应和标记",
+          "description": "添加表情回应、标星、关注、标记为已读、收藏、隐藏房间以及设置您的状态。"
+        },
+        "membership": {
+          "label": "加入和添加人员",
+          "description": "加入房间、打开私聊、将人员添加到频道、群组和团队，以及答复邀请。"
+        },
+        "rooms": {
+          "label": "房间和团队",
+          "description": "创建频道、讨论和团队，固定消息，以及更改房间和团队设置。"
+        }
+      },
+      "workspace": {
+        "title": "工作区",
+        "none": "每次发送消息和执行操作前都会询问。",
+        "back": "返回模式"
+      }
+    },
+    "provider": {
+      "title": "智能体",
+      "locked": "此对话将一直使用 {{agent}}",
+      "unavailable": "不可用",
+      "off": "已关闭",
+      "turnOnQuestion": "{{agent}} 已安装但处于关闭状态。要使用它吗？",
+      "grokWarning": "即使在监督模式下，Grok 也可以不先询问就更改这台电脑上的文件。",
+      "grokSandboxed": "Grok 从不在操作前询问。在监督模式下，它可以读取文件，但除临时文件夹外无法更改文件。在其他模式下，它可以更改这台电脑上的文件。",
+      "turnOn": "开启 {{agent}}"
+    },
+    "mention": {
+      "people": "人员",
+      "rooms": "房间"
+    },
+    "skills": {
+      "title": "技能",
+      "recent": "最近使用",
+      "silent": "{{command}} 已结束，智能体未返回任何文字。",
+      "dailyPriorities": "今天有哪些事等您处理，以及是谁提出的",
+      "incidentReview": "此房间中事故的时间线、原因和未决事项",
+      "weeklyUpdate": "您最近七天的工作，整理成给团队的进展汇报",
+      "distillToSkill": "将此对话中的工作变成可再次运行的技能",
+      "howIWork": "从您的消息中了解您的工作方式，并写下来",
+      "followUps": "最近 7 天您尚未回复的提及，并附上可发送的回复"
+    },
+    "brief": {
+      "title": "晨间简报，{{date}}"
+    },
+    "watch": {
+      "woke_other": "您的监控在 {{room}} 中发现 {{count}} 条新消息",
+      "neverAsks": "{{room}} 的监控已暂停。{{agent}} 在操作前不会询问，因此无人查看时不能运行。请在与其他代理的对话中请求此监控。"
+    },
+    "linkChip": {
+      "encrypted": "加密消息",
+      "attachment": "附件",
+      "message": "{{room}} 中的消息",
+      "thread": "{{room}} 中的讨论串",
+      "direct": {
+        "room": "私聊消息",
+        "message": "私聊中的消息",
+        "thread": "私聊中的讨论串"
+      }
+    },
+    "userCard": {
+      "label": "@{{username}} 的用户名片",
+      "notFound": "工作区中没有使用此用户名的用户。",
+      "directMessage": "私聊消息"
+    },
+    "activity": {
+      "working": "工作中…",
+      "waiting": "等您处理",
+      "unread": "新回答",
+      "cut": "回答中断"
+    },
+    "notification": {
+      "notSent": "有一条定时消息未发送",
+      "answered": "回答已就绪",
+      "waiting": "智能体需要您的许可",
+      "failed": "智能体未能完成",
+      "urgent": "例行检查发现了紧急事项"
+    },
+    "model": {
+      "title": "模型",
+      "search": "搜索模型…",
+      "none": "没有匹配的模型。",
+      "favorites": "收藏",
+      "noFavorites": "暂无收藏。为模型标星即可添加。",
+      "addFavorite": "将 {{model}} 添加到收藏",
+      "removeFavorite": "从收藏中移除 {{model}}",
+      "loading": "正在加载模型…",
+      "unavailable": "{{agent}} 未报告其模型。"
+    },
+    "setup": {
+      "checkAgain": "重新检查",
+      "instructions": "打开安装说明",
+      "claude": {
+        "title": "安装 Claude Code",
+        "description": "智能体依靠这台电脑上的 Claude Code 运行，但未找到它。请选择“安装”以运行官方安装程序，或在终端中运行此命令。"
+      },
+      "claude-broken": {
+        "title": "Claude Code 无法启动",
+        "description": "Claude Code 已安装，但因错误而停止。请在终端中运行此命令以查看问题。修复后，选择“重新检查”。"
+      },
+      "login": {
+        "title": "登录 Claude Code",
+        "description": "Claude Code 已安装，但未登录。请选择“打开终端”以运行其登录命令，然后按照其中的步骤操作。"
+      },
+      "install": "安装",
+      "installFailed": "安装未完成。以下是其输出的末尾部分：",
+      "logIn": "打开终端"
+    },
+    "speed": {
+      "standard": "标准",
+      "fast": "快速"
+    },
+    "note": {
+      "contextCleared": "上下文已清除。智能体不知道上面的消息。",
+      "modelChanged": "模型已从 {{from}} 更改为 {{to}}",
+      "stopped": "您停止了回答",
+      "stoppedToSend": "您停止了回答，以便发送：{{prompt}}",
+      "interrupted": "应用在此回答结束前关闭了。",
+      "continue": "继续",
+      "dismiss": "忽略",
+      "continueHint": "“继续”会让智能体在此对话中完成回答。“忽略”则保持原样。",
+      "continuePrompt": "你的上一个回答还没结束，应用就关闭了。请从中断的地方继续。",
+      "interruptedQuit": "应用在 {{time}} 退出，当时此回答尚未结束。",
+      "interruptedCrash": "应用在此回答结束前意外停止。最后一次更改时间为 {{time}}。",
+      "resumed_other": "已继续 {{count}} 个回答。"
+    },
+    "scheduled": {
+      "title": "定时消息",
+      "notSent": "未发送，原定于 {{time}}",
+      "cancel": "取消定时消息"
+    },
+    "proposal": {
+      "label": "发往 {{room}} 的消息",
+      "links": "此消息中的链接指向：",
+      "inThread": "在讨论串中：{{thread}}",
+      "thread": "讨论串",
+      "send": "发送",
+      "edit": "编辑",
+      "done": "完成",
+      "saveDraft": "保存为草稿",
+      "saveDraftAgain": "再次保存为草稿",
+      "sending": "正在发送…",
+      "saving": "正在保存草稿…",
+      "sent": "已发送",
+      "sentByAgent": "已由智能体发送",
+      "draft": "已保存为草稿",
+      "draftByAgent": "已由智能体保存为草稿",
+      "openMessage": "打开消息",
+      "openRoom": "打开房间",
+      "conflict": "您在那里已有草稿：",
+      "keepBoth": "两者都保留",
+      "replace": "替换",
+      "cancel": "取消",
+      "sendPending": "将在 5 秒后发送",
+      "sendLater": "稍后发送",
+      "sendAt": "发送日期和时间",
+      "schedule": "定时发送",
+      "inAnHour": "一小时后",
+      "tomorrow": "明天此时",
+      "changeTime": "更改时间",
+      "saveTime": "保存时间",
+      "leaveTime": "不更改",
+      "scheduled": "将于 {{time}} 发送",
+      "pastTime": "请选择将来的时间。",
+      "missed": "未发送。应用在 {{time}} 未运行或未联网。请立即发送或另选时间。",
+      "undo": "撤销"
+    },
+    "aboutUser": {
+      "hint": "您可以随意编辑。保存后，每个新对话开始时都会使用它。",
+      "replaces": "保存会替换您现有的文字。",
+      "saved": "已保存。每个新对话开始时都会使用它。",
+      "save": "保存",
+      "failed": "文字未保存。请重试。",
+      "sources": "读取您消息的位置",
+      "sourcesHint": "是否漏了某个房间或某个人，或者有不该算在内的？请在下方告诉智能体。",
+      "rooms": {
+        "title": "智能体应读取哪些消息？",
+        "description": "最近 30 天您在这些地方发过消息。智能体会在您选择的范围内查找您的消息，在您开始之前不会读取任何内容。",
+        "loading": "正在查找您最近发过消息的房间…",
+        "none": "未找到房间。请改为在输入框中指定房间，例如 /how-i-work #general。",
+        "messages_other": "{{count}} 条消息",
+        "many": "{{count}}+ 条消息",
+        "add": "添加房间或人员",
+        "start_other": "读取 {{count}} 个对话",
+        "noMatch": "在您发过消息的其他房间中没有匹配项。",
+        "loadFailed": "房间未能加载。请重试，或在输入框中指定房间，例如 /how-i-work #general。",
+        "retry": "重试",
+        "startFailed": "智能体未启动。如果它仍在回答，请等待其结束，然后重试。",
+        "deep": "深度读取",
+        "deepHint": "读取您在这些房间中最长一年内的消息，而不是每个房间最近的 100 条。这可能需要几分钟，并会占用更多智能体套餐用量。",
+        "reading": "正在读取您的消息",
+        "readSoFar_other": "目前已读取 {{count}} 条消息",
+        "readingHint": "工作区会限制应用的读取速度，因此可能会暂停最多一分钟。在此期间您可以做其他事情。",
+        "useThese": "停止并使用这些消息",
+        "stop": "停止"
+      }
+    },
+    "skillDraft": {
+      "title": "新技能",
+      "name": "名称",
+      "description": "描述",
+      "instructions": "指令",
+      "hint": "请阅读并按需编辑。每次运行该技能时，智能体都会遵循这些指令。",
+      "saved": "已保存。在消息框中输入 /{{name}} 即可运行。",
+      "taken": "已有技能或命令使用此名称。请选择其他名称。",
+      "failed": "技能未保存。名称需要包含 a 到 z 的字母、数字或连字符。请检查后重试。",
+      "save": "保存技能"
+    },
+    "savedNote": {
+      "title": "要记住的笔记",
+      "hint": "您可以随意编辑。保存后，此工作区中的新对话会使用它。",
+      "saved": "已保存。此工作区中的新对话会使用它。可在 设置 > 智能体 中编辑或删除。",
+      "off": "“已保存的笔记”已在 设置 > 智能体 中关闭。",
+      "save": "保存",
+      "failed": "笔记未保存。每个工作区最多可有 {{max}} 条笔记：请在 设置 > 智能体 中删除一条，或重试。"
+    },
+    "queue": {
+      "title": "排队的提示词",
+      "position": "{{position}}/{{count}}",
+      "edit": "编辑",
+      "startsAfter": "回答结束后开始第一条",
+      "escHint": "按 Esc 停止回答",
+      "paused": "已暂停",
+      "resume": "继续队列",
+      "pausedHint": "在您继续队列或发送之前，不会开始任何内容",
+      "remove": "从队列中移除",
+      "add": "智能体完成后发送",
+      "expand": "显示完整提示词",
+      "collapse": "收起",
+      "moveUp": "上移",
+      "moveDown": "下移",
+      "editing": "正在输入框中编辑",
+      "cancelEdit": "取消",
+      "sendNow": "立即发送",
+      "stopAndSendNow": "停止并立即发送"
+    },
+    "question": {
+      "skip": "跳过",
+      "previous": "上一个",
+      "next": "下一个",
+      "step": "{{index}}/{{total}}",
+      "collapse": "隐藏选项",
+      "expand": "显示选项",
+      "typed": "或在输入框中输入您的回答",
+      "typedChosen": "您已输入回答。可在输入框中重新输入，或选择一个选项",
+      "answer": "回答"
+    },
+    "instructions": {
+      "title": "此对话的指令",
+      "description": "智能体在此对话的每次回答中都会遵循这段文字。其他对话不会获得它。",
+      "descriptionInRoom": "智能体在此对话的每次回答中都会遵循这段文字。其他对话不会获得它，除非您在下方将其保存为当前打开房间的默认指令。",
+      "placeholder": "例如：用中文回答，使用简短的列表。",
+      "save": "保存",
+      "cancel": "取消",
+      "remove": "移除",
+      "mark": "此对话有指令。点击即可编辑。",
+      "chip": "指令已启用",
+      "scheduled": "定时任务会开始各自的对话，不会获得这些指令。",
+      "room": {
+        "title": "当前打开房间的默认指令",
+        "description": "您在此房间中开始的新对话可以使用上方的文字作为起点。",
+        "saved": "您在此房间中开始的新对话会使用以下文字作为起点：",
+        "save": "保存为默认",
+        "remove": "移除默认"
+      }
+    },
+    "scheduledMark": "由定时任务启动",
+    "taskRuns_other": "{{count}} 次运行",
+    "cutNotice": {
+      "title_other": "{{count}} 个回答中断",
+      "quit": "应用在 {{time}} 退出。",
+      "crash": "应用意外停止。最后一次更改时间为 {{time}}。",
+      "open": "打开",
+      "openLabel": "打开 {{title}}",
+      "resumeAll": "全部继续",
+      "hint": "“全部继续”会让每个智能体完成其回答。“忽略”则让回答保持原样。"
+    },
+    "contextMeter": "上下文：{{used}} / {{size}} token ({{percent}})",
+    "contextDetails": {
+      "title": "上下文",
+      "tokens": "已使用 {{used}} / {{size}} token",
+      "free": "剩余 {{free}}",
+      "almostFull": "即将用满。智能体可能会丢失较早消息的细节。",
+      "holdsTitle": "包含的内容",
+      "holds": "智能体在此对话中记住的所有内容：启动时的指令、您的消息、它的回答，以及它读取的消息和文件。以 token 计量，token 是简短的文本片段。",
+      "fullTitle": "用满时",
+      "full": "超过 {{percent}} 时，应用会在您发送下一条消息之前请智能体压缩上下文。智能体会保留较早部分的摘要。",
+      "clearHint": "智能体会忘记上面的消息。这些消息仍会显示在屏幕上。"
+    },
+    "plan": {
+      "title": "计划",
+      "progress": "已完成 {{done}}/{{total}}",
+      "allDone": "全部完成 {{done}}/{{total}}",
+      "step": "第 {{index}} 步，共 {{total}} 步：",
+      "expand": "显示计划步骤",
+      "collapse": "隐藏计划步骤",
+      "status": {
+        "pending": "未开始",
+        "in_progress": "进行中",
+        "completed": "已完成"
+      }
+    }
+  },
   "notifications": {
     "reply": "回复"
-  }
+  },
+  "todos": {
+    "title": "待办",
+    "tabWithCount": "待办 ({{count}})",
+    "contextMenu": {
+      "add": "添加到待办"
+    },
+    "open": "打开消息",
+    "markDone": "标记为已完成",
+    "reopen": "重新打开",
+    "message": "消息",
+    "task": "任务",
+    "note": "备注",
+    "editNote": "编辑备注",
+    "remove": "移除",
+    "byAgent": "由智能体添加",
+    "changedByAgent": "由代理更改",
+    "askAgent": "询问智能体",
+    "addPlaceholder": "添加任务",
+    "empty": "全部处理完毕",
+    "emptyHint": "右键点击消息并选择“添加到待办”，或在上方添加任务。",
+    "notePlaceholder": "打算如何处理",
+    "review": "检查",
+    "reviewHint": "询问智能体哪些事项您已经回复过",
+    "suggestions": {
+      "find": "建议任务",
+      "findHint": "让智能体在您最近的房间中查找任务",
+      "prompt": "在这个工作区里帮我找出任务。阅读我最近 7 天有消息的房间，查找别人请我做的事、截止日期，以及我承诺要做的事。对每一项调用 add_todo，设置 `suggest: true`，以消息链接作为 `permalink`，并附上房间名称、作者、简短引文和说明该做什么的备注。跳过我已经回复过的和待办清单里已有的。最后告诉我你建议了多少项任务。",
+      "accept": "接受",
+      "dismiss": "忽略"
+    },
+    "reviewPrompt": "检查我在这个工作区里未完成的待办事项。阅读每个事项及其对话，把我已经回复过的标记为已完成。然后按从旧到新的顺序列出剩下的，并说明每一项需要我做什么。",
+    "views": {
+      "now": "现在",
+      "suggested": "建议",
+      "later": "稍后",
+      "waiting": "等待中",
+      "done": "已完成"
+    },
+    "viewWithCount": "{{view}} ({{count}})",
+    "emptyView": {
+      "suggested": "没有建议",
+      "later": "没有稍后处理的事项",
+      "waiting": "没有等待中的事项",
+      "done": "还没有已完成的事项"
+    },
+    "lists": {
+      "filter": "清单",
+      "all": "所有清单",
+      "inbox": "收件箱",
+      "actions": "清单操作",
+      "new": "新建清单",
+      "rename": "重命名清单",
+      "delete": "删除清单",
+      "namePlaceholder": "清单名称",
+      "moveTo": "移到清单",
+      "deleteQuestion": "删除清单“{{list}}”？",
+      "deleteDetail": "其中的事项会保留，并移回收件箱。"
+    },
+    "actions": "更多操作",
+    "when": "时间",
+    "moveToNow": "移到“现在”",
+    "laterTomorrow": "稍后：明天",
+    "laterNextWeek": "稍后：下周",
+    "laterPick": "稍后：选择日期",
+    "laterDate": "日期和时间",
+    "laterUntil": "{{date}} 重新显示",
+    "waitingFor": "等待…",
+    "waitingPlaceholder": "您在等什么？",
+    "waitingReason": "正在等待：{{reason}}",
+    "waitingNoReason": "等待中",
+    "nudge": {
+      "due": "提醒",
+      "reply": "新回复",
+      "answered": "您已回复"
+    },
+    "notification": {
+      "due": "待办：时间到了",
+      "dueMany": "{{count}} 个待办事项已回到“现在”"
+    },
+    "reviewListPrompt": "检查我在这个工作区的清单“{{list}}”里未完成的待办事项。阅读每个事项及其对话，把我已经回复过的标记为已完成。然后按从旧到新的顺序列出剩下的，并说明每一项需要我做什么。",
+    "cancel": "取消"
+  },
+  "Avatar": "头像",
+  "Full_profile": "完整资料",
+  "Loading": "加载中",
+  "Local_Time": "本地时间",
+  "Room_roles": "房间角色",
+  "User_card": "用户卡片",
+  "User_card_actions": "用户卡片操作",
+  "Username": "用户名",
+  "Workspace_roles": "工作区角色",
+  "Collapse": "折叠",
+  "Copied": "已复制",
+  "Copy": "复制",
+  "Expand": "展开",
+  "Go_to_href": "前往：{{href}}",
+  "Highlighted_chosen_word": "高亮所选词",
+  "Mentions_all_room_members": "提及所有房间成员",
+  "Mentions_channel": "提及频道",
+  "Mentions_online_room_members": "提及在线房间成员",
+  "No_results_found": "无结果",
+  "Not_in_channel": "不在频道中",
+  "Results": "结果",
+  "Spoiler_hidden_activate_to_reveal": "剧透已隐藏，点击即可显示。",
+  "Suggestion_from_recent_messages": "基于最近消息进行建议",
+  "Unavailable_in_encrypted_channels": "加密频道中不可用",
+  "Upload_failed": "上传失败"
 }

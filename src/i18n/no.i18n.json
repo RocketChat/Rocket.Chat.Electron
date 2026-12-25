@@ -1,5 +1,18 @@
 {
+  "Failed_to_copy": "Kopiering mislyktes",
   "contextMenu": {
+    "sendToAgent": "Send til agenten",
+    "agent": {
+      "ask": "Spør om dette",
+      "summarize": "Oppsummer",
+      "summarizePrompt": "Oppsummer dette: hva folk trenger, hva de har bestemt, og hva som fortsatt er åpent.",
+      "reply": "Skriv et svarutkast",
+      "replyPrompt": "Foreslå et svar på dette for meg.",
+      "translate": "Oversett",
+      "translatePrompt": "Oversett dette til {{language}}. Hvis det allerede er på {{language}}, sier du det i stedet.",
+      "thread": "Spør om denne tråden",
+      "threadPrompt": "Les hele denne tråden, og foreslå deretter et svar som jeg kan sende i den."
+    },
     "cut": "Kutte ut",
     "copy": "Kopiere",
     "paste": "Lim inn",
@@ -237,8 +250,8 @@
       "remove": "Fjern fra listen",
       "resume": "Gjenoppta",
       "retry": "Prøv på nytt",
-      "showInFolder": "Vis i mappe",
-      "retryFailed": "Åpne den opprinnelige meldingen og last ned filen på nytt."
+      "retryFailed": "Åpne den opprinnelige meldingen og last ned filen på nytt.",
+      "showInFolder": "Vis i mappe"
     },
     "showingResults": "Viser resultater {{first}} - {{last}} av {{count}}",
     "empty": {
@@ -249,6 +262,13 @@
       "title": "Ingen samsvarende nedlastinger",
       "subtitle": "Prøv å justere filtrene eller søket ditt."
     }
+  },
+  "dictation": {
+    "listening": "● Lytter… {{shortcut}} for å stoppe",
+    "transcribing": "Transkriberer…",
+    "failed": "Dikteringen mislyktes. Prøv igjen.",
+    "copied": "Dikteringen ligger på utklippstavlen. Lim den inn der du vil.",
+    "micBlocked": "Gi Rocket.Chat tilgang til mikrofonen i systeminnstillingene."
   },
   "certificatesManager": {
     "title": "Sertifikatansvarlig",
@@ -264,13 +284,15 @@
     "title": "Innstillinger",
     "general": "General",
     "certificates": "Sertifikater",
+    "dictation": "Diktering",
     "developer": "Utvikler",
     "sections": {
       "logging": "Logging",
+      "performance": "Ytelse",
       "experimental": "Eksperimentelt",
       "uiPreview": "Forhåndsvisning av nettgrensesnitt",
-      "localSearch": "Søk i krypterte meldinger",
-      "performance": "Ytelse"
+      "agent": "Agent",
+      "localSearch": "Søk i krypterte meldinger"
     },
     "options": {
       "report": {
@@ -288,6 +310,29 @@
       "downloadsPercentage": {
         "title": "Nedlastingsprosentasje",
         "description": "Vis nedlastingsprogressprosenten i fanen."
+      },
+      "dictation": {
+        "title": "Diktering",
+        "description": "Trykk {{shortcut}} i et tekstfelt for å diktere. Talen transkriberes på denne datamaskinen, og lyden forlater den aldri.",
+        "shortcut": "Hurtigtast",
+        "shortcutNeedsModifier": "Bruk Ctrl, Cmd eller Alt i hurtigtasten, slik at skriving ikke starter diktering.",
+        "models": "Talemodeller",
+        "inUse": "I bruk",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Best nøyaktighet",
+          "balanced": "Balansert",
+          "fast": "Rask",
+          "fastest": "Raskest, lavest nøyaktighet"
+        },
+        "modelMissing": "Ikke lastet ned",
+        "modelDownloading": "Laster ned {{receivedBytes, byteSize}} av {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Lastet ned",
+        "modelError": "Nedlastingen mislyktes: {{message}}",
+        "selectedMissing": "Diktering trenger {{name}}. Last den ned, eller velg en modell som er lastet ned.",
+        "download": "Last ned modell",
+        "cancel": "Avbryt",
+        "remove": "Fjern modell"
       },
       "hardwareAcceleration": {
         "title": "Maskinvareakselerasjon",
@@ -340,37 +385,6 @@
         "systemDefault": "Systemstandard",
         "loading": "Laster inn nettlesere ...",
         "current": "Bruker for øyeblikket:"
-      },
-      "clearE2eeSearchIndex": {
-        "title": "Tøm søkeindeks",
-        "description": "Sletter søkeindeksen på denne enheten, for alle arbeidsområder. Hvert arbeidsområde bygger den opp igjen fra serveren.",
-        "confirm": {
-          "title": "Tøm søkeindeks",
-          "message": "Dette sletter søkeindeksen på denne enheten, for alle arbeidsområder. Hvert arbeidsområde bygger den opp igjen fra serveren. Frem til da finner søket færre krypterte meldinger.",
-          "confirm": "Tøm indeks",
-          "cancel": "Avbryt"
-        }
-      },
-      "e2eeSearchIndexStats": {
-        "title": "Søkeindeks på denne enheten",
-        "empty": "Denne enheten har ingen søkeindeks.",
-        "removedServer": "Fjernet arbeidsområde",
-        "countWhenOpen": "Antall meldinger vises når arbeidsområdet åpner indeksen",
-        "messages_one": "{{count}} melding",
-        "messages_other": "{{count}} meldinger",
-        "onDisk": "{{size, byteSize}} på disk",
-        "encrypted": "Kryptert på disk",
-        "limit": {
-          "native-module-unavailable": "Den raske indeksen er ikke tilgjengelig på dette systemet. Søk fungerer fortsatt, men indeksering går tregere."
-        },
-        "unavailable": {
-          "no-encryption": "Dette systemet kan ikke kryptere filer for appen, så søk i krypterte meldinger er slått av på denne enheten. Appen beholder ikke en søkeindeks uten kryptering.",
-          "basic-text-backend": "Ingen systemnøkkelring er tilgjengelig, så søk i krypterte meldinger er slått av på denne enheten. Installer gnome-keyring eller KWallet, lås den opp og start appen på nytt. Hvis appen ikke gjenkjenner skrivebordet ditt, start den med --password-store=gnome-libsecret.",
-          "keychain-timeout": "Systemnøkkelringen svarte ikke i tide, så søk i krypterte meldinger er slått av inntil videre. Lås opp nøkkelringen, eller opprett den når systemet ber om det, og last deretter inn arbeidsområdet på nytt.",
-          "hard-coded-wrap": "Ingen systemnøkkelring er tilgjengelig, så søk i krypterte meldinger er slått av på denne enheten. Installer gnome-keyring eller KWallet, lås den opp og start appen på nytt. Hvis appen ikke gjenkjenner skrivebordet ditt, start den med --password-store=gnome-libsecret.",
-          "snap": "Snap-pakken når ikke systemnøkkelringen, så søk i krypterte meldinger er slått av på denne enheten. Kjør sudo snap connect rocketchat-desktop:password-manager-service i en terminal og start appen på nytt.",
-          "user-limit": "Dette arbeidsområdet har allerede søkeindeksen til 4 brukere på denne datamaskinen, så indeksen til en annen bruker åpnes ikke. Bruk «Tøm lokal søkeindeks» for å gjøre plass."
-        }
       },
       "clearPermittedScreenCaptureServers": {
         "title": "Fjern skjermopptakstillatelser",
@@ -452,6 +466,419 @@
           "draft": "Utkast",
           "merged": "Flettet",
           "closed": "Lukket"
+        }
+      },
+      "agentGroups": {
+        "panel": "Panel",
+        "conversations": "Nye samtaler",
+        "conversationsDescription": "Dette starter en ny samtale med. Du kan endre agenten og tilgangen dens for hver samtale i meldingsfeltet.",
+        "folders": "Mapper",
+        "agents": "Agenter",
+        "agentsDescription": "Agentene som panelet kan bruke. Hver agent kjører på denne datamaskinen med sin egen innlogging.",
+        "access": "Tilgang til arbeidsområder",
+        "accessDescription": "Arbeidsområdene som agenten kan lese som din bruker. Når du har trukket tilbake tilgangen, kan du koble til igjen fra panelet.",
+        "experimental": "Eksperimentelle funksjoner",
+        "experimentalPrompts": "Prompter og meldinger",
+        "experimentalConversation": "I en samtale",
+        "experimentalList": "Samtaleliste",
+        "experimentalBackground": "Bakgrunnskjøringer og varsler",
+        "experimentalTools": "Ferdigheter og verktøy"
+      },
+      "agentTodos": {
+        "title": "Gjøremålsliste",
+        "description": "Vis fanen Gjøremål i agentpanelet. Når den er av, beholdes gjøremålene, men du får ingen påminnelser, og agentene kan ikke lese dem."
+      },
+      "agentDraftTool": {
+        "title": "Lagre utkast",
+        "description": "Agenten kan på egen hånd legge en melding i meldingsfeltet i et rom eller en tråd. Den erstatter aldri ditt eget utkast. Når dette er av, foreslår den bare meldinger. Eksperimentelt."
+      },
+      "agentSendTool": {
+        "title": "Send meldinger",
+        "description": "Agenten kan på egen hånd sende meldinger som deg. Den leser også meldinger fra andre, og en av dem kan få den til å skrive noe. I modusen Under tilsyn spør den deg før hver melding. Eksperimentelt."
+      },
+      "agentDefaultProvider": {
+        "title": "Standardagent",
+        "description": "Agenten som svarer i en ny samtale."
+      },
+      "agentDefaultRuntimeMode": {
+        "title": "Standardtilgang",
+        "description": "Hva agenten i en ny samtale kan gjøre før den spør deg."
+      },
+      "agentAboutUser": {
+        "title": "Slik jobber jeg",
+        "description": "Hva agenten bør vite om deg, for eksempel rollen din, hvordan du skriver, og hva som er viktig for deg. Det sendes til agenten i starten av hver nye samtale.",
+        "placeholder": "Jeg leder supportteamet. Skriv korte meldinger uten hilsen.",
+        "write": "Skriv den med agenten",
+        "writeHint": "Du velger rommene. Agenten leser meldingene dine der og foreslår en tekst som du redigerer og lagrer."
+      },
+      "agentMemories": {
+        "title": "Dette husker agenten",
+        "description": "Hva en ny samtale kan bruke fra tidligere samtaler. Slett et element eller slå det av, så starter neste samtale uten det.",
+        "empty": "Agenten husker ingenting om deg mellom samtaler.",
+        "aboutUser": "Slik jobber jeg",
+        "savedAt": "Lagret {{date}}",
+        "delete": "Slett «Slik jobber jeg»",
+        "deleted": "«Slik jobber jeg» er slettet.",
+        "undo": "Angre",
+        "pastConversations": "Tidligere samtaler",
+        "conversationCount_one": "Agenten kan søke i {{count}} samtale på denne datamaskinen.",
+        "conversationCount_other": "Agenten kan søke i {{count}} samtaler på denne datamaskinen.",
+        "ownWorkspaceOnly": "Hvert søk dekker bare arbeidsområdet som samtalen hører til.",
+        "turnOff": "Slå av",
+        "turnOffPastConversations": "Slå av «Søk i tidligere samtaler»",
+        "notes": "Lagrede notater",
+        "note": "Notat",
+        "editNote": "Rediger notat",
+        "deleteNote": "Slett notat",
+        "noteDeleted": "Notatet er slettet.",
+        "saveNote": "Lagre",
+        "cancelEdit": "Avbryt"
+      },
+      "agentWorkingFolder": {
+        "title": "Arbeidsmappe",
+        "description": "Mappen agenten kjører i. La feltet stå tomt for å bruke agentens egen mappe.",
+        "placeholder": "/sti/til/mappe"
+      },
+      "agentCodeFolders": {
+        "title": "Kodemapper",
+        "description": "Mapper med kode som agenten kan lese for å svare på spørsmål. Beskriv hver mappe, så agenten leter på riktig sted. Claude Agent og OpenCode nekter å endre dem med filverktøyene sine, men et skript eller en skallkommando kan fortsatt gjøre det. Andre agenter får bare beskjed om ikke å endre dem.",
+        "about": "Hva {{folder}} inneholder",
+        "aboutPlaceholder": "Hva den inneholder, for eksempel: skrivebordsappen",
+        "remove": "Fjern {{folder}}",
+        "add": "Legg til mappe"
+      },
+      "agentStarterPrompts": {
+        "title": "Startprompter",
+        "description": "Promptene som en ny samtale tilbyr. Standardpromptene gjelder det åpne rommet, eller hele arbeidsområdet når ikke noe rom følger med meldingen. Skriv én prompt på hver linje. La feltet stå tomt for ikke å vise noen prompter.",
+        "restore": "Gjenopprett standard"
+      },
+      "agentSuggestReplies": {
+        "title": "Foreslå svar",
+        "description": "Vis et mulig neste spørsmål over meldingsfeltet etter et svar. Trykk på Tab eller klikk for å bruke det. Bare Claude Agent gir forslag, og hvert forslag bruker en forespørsel fra Claude-kontoen din."
+      },
+      "agentDailyBrief": {
+        "title": "Morgenoversikt",
+        "description": "Start en samtale om det som venter på deg, mandag til fredag, og få et varsel når den er klar. Hvis appen er lukket på det tidspunktet, starter den når du åpner appen. Den bare leser, og den bruker agentabonnementet ditt. Grok kan ikke lage den.",
+        "time": "Tidspunkt for oversikten",
+        "workspace": "Arbeidsområde for oversikten"
+      },
+      "agentCompactShare": {
+        "title": "Forkort lange samtaler",
+        "description": "Når en samtale bruker mer enn denne andelen av det modellen kan huske, ber appen agenten om å forkorte den før den neste meldingen din. En mindre andel bruker færre tokener, men agenten beholder færre detaljer."
+      },
+      "agentSkills": {
+        "title": "Ferdigheter",
+        "description": "Instruksjoner som du kjører med / og navnet deres i meldingsfeltet. For å legge til dine egne lager du en mappe med navnet på ferdigheten og legger en SKILL.md-fil med instruksjonene i den.",
+        "open": "Åpne mappen med ferdigheter"
+      },
+      "agentProvider": {
+        "status": {
+          "checking": "Sjekker…",
+          "ready": "Klar",
+          "signedIn": "Innlogget",
+          "notSignedIn": "Ikke innlogget",
+          "notInstalled": "Ikke installert",
+          "unavailable": "Ikke tilgjengelig",
+          "disabled": "Av",
+          "version": "Versjon {{version}}"
+        },
+        "offHint": "Slå den på for å kunne velge {{agent}} i agentpanelet.",
+        "checkAgain": "Sjekk igjen",
+        "options": "Oppstartsvalg",
+        "optionsAgent": "Oppstartsvalg for {{agent}}",
+        "binaryPath": {
+          "title": "Sti til programfilen",
+          "description": "Den kjørbare filen for {{agent}}. La feltet stå tomt for å bruke den som ligger i PATH."
+        },
+        "homePath": {
+          "title": "Sti for {{variable}}",
+          "description": "Mappen der {{agent}} har konfigurasjonen sin. La feltet stå tomt for å bruke {{folder}}."
+        },
+        "launchArgs": {
+          "title": "Oppstartsargumenter",
+          "description": "Ekstra argumenter for {{command}} når en økt starter.",
+          "placeholder": "f.eks. {{example}}"
+        },
+        "userSetup": {
+          "title": "Bruk mitt oppsett for {{agent}}",
+          "description": "Laster inn CLAUDE.md, innstillingene, hookene, ferdighetene, programtilleggene og MCP-serverne dine, slik {{agent}} gjør i en terminal. Da avgjør tillatelsesreglene dine hvilke verktøy som kjører uten spørsmålene i Under tilsyn, også MCP-verktøy som sender eller endrer ting. Meldinger fra andre i arbeidsområdet når agenten, så tillat bare verktøy du stoler på."
+        },
+        "update": {
+          "available": "Versjon {{version}} er tilgjengelig",
+          "copy": "Kopier kommando",
+          "copied": "Kopiert"
+        },
+        "usage": {
+          "checking": "Sjekker bruken…",
+          "unavailable": "Bruksgrenser vises ikke for denne agenten. Du kan likevel bruke den.",
+          "session": "Økt",
+          "weekly": "Per uke",
+          "monthly": "Per måned",
+          "left": "{{left}} % igjen",
+          "resets": "Tilbakestilles {{resets}}"
+        }
+      },
+      "agentWorkspaceAccess": {
+        "revoke": "Trekk tilbake tilgang",
+        "none": "Agenten er ikke koblet til noe arbeidsområde."
+      },
+      "agentQueueWhileWorking": {
+        "title": "Send mens agenten jobber",
+        "description": "Mens et svar pågår, legger Send neste prompt i en kø over meldingsfeltet. Den starter av seg selv når svaret er ferdig. Du kan fjerne den før den starter."
+      },
+      "agentUndoSend": {
+        "title": "Angre sending",
+        "description": "Når du klikker på Send for en melding som agenten har skrevet, har du 5 sekunder på å angre. Deretter sendes meldingen."
+      },
+      "agentSendLater": {
+        "title": "Send senere",
+        "description": "En melding som agenten har skrevet, får knappen Send senere. Appen sender meldingen som deg på tidspunktet du velger, hvis appen er åpen og på nett. Hvis den går glipp av tidspunktet, spør den deg igjen. Når dette er av, sendes ingen planlagte meldinger."
+      },
+      "agentNotificationChoice": {
+        "title": "Velg varsler fra agenten",
+        "description": "Legger til valget nedenfor. Uten det varsler appen deg om hvert svar, hver forespørsel om tillatelse og hver feil mens du holder på med noe annet."
+      },
+      "agentNotifyOnlyWhenNeeded": {
+        "title": "Bare når den trenger meg",
+        "description": "Ingen varsler når et svar er klart. Du får fortsatt et varsel når agenten venter på tillatelse fra deg eller ikke kan fullføre."
+      },
+      "agentFollowUps": {
+        "title": "Oppfølginger",
+        "description": "Legger til ferdigheten /follow-ups: Agenten lister opp omtalene fra de siste 7 dagene som du ikke har svart på, med lenker, og skriver svar på kort som du kan sende."
+      },
+      "agentPastConversations": {
+        "title": "Søk i tidligere samtaler",
+        "description": "Gir agenten et verktøy som søker i de andre agentsamtalene dine på denne datamaskinen (titler, promptene dine og svarene) når du viser til noe som er sagt tidligere. Teksten den finner, sendes til agenten i denne samtalen, og den kan komme fra en samtale med en annen agentleverandør. Gjelder fra neste samtale."
+      },
+      "agentKeepOut": {
+        "title": "Hold utenfor tidligere samtaler",
+        "description": "Menyen for en samtale har Hold utenfor tidligere samtaler. Da finner agenten ingenting fra den når den jobber i en annen samtale, men ditt eget søk finner den fortsatt. Så lenge en samtale holdes utenfor, bruker agentene heller ikke notatene som de selv tar mellom samtaler. Når dette er av, forsvinner bare menyvalget: Samtalene du har holdt utenfor, forblir utenfor."
+      },
+      "agentSavedNotes": {
+        "title": "Lagrede notater",
+        "description": "Når du ber agenten huske noe, viser den et notat på et kort, og det lagres bare hvis du klikker. Agenten i hver nye samtale i samme arbeidsområde får de lagrede notatene dine. De ligger i Dette husker agenten, der du kan redigere og slette dem. Når dette er av, foreslår agenten ingen notater og får ingen, men notatene du har lagret, beholdes."
+      },
+      "agentAskQuestions": {
+        "title": "Spørsmål med alternativer",
+        "description": "Når Claude Agent ber deg velge, vises alternativene på et kort, og ett klikk svarer med en gang i samme svar. Når dette er av, spør den i svarteksten, og du svarer med en ny melding. Gjelder fra neste samtale."
+      },
+      "agentRetryFailedAnswers": {
+        "title": "Prøv igjen etter et mislykket svar",
+        "description": "Når det siste svaret mislykkes, har meldingen en knapp som sender den samme prompten på nytt, med lenker og bilder. Når agenten ikke kan bruke den valgte modellen, åpner en annen knapp modellmenyen. Et svar som ble startet av en tidsplan eller en overvåking, har ingen knapp."
+      },
+      "agentResumeTurns": {
+        "title": "Fortsett avbrutte svar",
+        "description": "Når appen avsluttes eller lukkes under et svar, viser samtalen det ved neste start med knappen Fortsett, som ber agenten fullføre svaret i den samme samtalen."
+      },
+      "agentResumeOnStart": {
+        "title": "Gjenoppta avbrutte svar ved start",
+        "description": "Ved neste start ber appen agenten fullføre hvert avbrutte svar, uten at du klikker. Hvert svar er en ekstra forespørsel til agenten, med tilgangen som samtalen har. Svar fra Grok, planlagte oppgaver, morgenoversikten og overvåkinger venter fortsatt på at du klikker, og det gjør også et svar som avbrytes på nytt."
+      },
+      "agentScheduledTasks": {
+        "title": "Planlagte oppgaver",
+        "description": "Kjører en prompt eller en /ferdighet i en ny samtale på dagene og tidspunktet du velger, og varsler deg. Agenten bare leser, og det den foreslår, venter på deg.",
+        "prompt": "Prompt eller /ferdighet",
+        "promptPlaceholder": "For eksempel: /follow-ups eller «Oppsummer #general siden i går»",
+        "time": "Tidspunkt",
+        "when": "{{days}} kl. {{time}}",
+        "workspace": "Arbeidsområde",
+        "runsIn": "Kjører i {{workspace}}",
+        "held": "Venter: {{workspace}} er ikke tilkoblet. Oppgaven venter til agenten er koblet til det igjen.",
+        "paused": "På pause",
+        "next": "Neste kjøring: {{when}}",
+        "add": "Legg til oppgave",
+        "runNow": "Kjør nå",
+        "pause": "Sett på pause",
+        "resume": "Gjenoppta",
+        "edit": "Rediger",
+        "editTask": "Rediger oppgave",
+        "save": "Lagre",
+        "delete": "Slett",
+        "showInstructions": "Vis instruksjoner",
+        "hideInstructions": "Skjul instruksjoner",
+        "lastRun": "Siste kjøring: {{when}} · {{result}}",
+        "result": {
+          "running": "Kjører",
+          "answered": "Besvart",
+          "failed": "Mislyktes",
+          "urgent": "Haster, du ble varslet",
+          "quiet": "Ingenting haster, ikke noe varsel"
+        },
+        "openConversation": "Åpne samtalen",
+        "schedule": "Planlegg en oppgave",
+        "cancel": "Avbryt",
+        "empty": "Ingen planlagte oppgaver ennå. Planlegg en for å kjøre en prompt eller en /ferdighet på et fast tidspunkt.",
+        "needPrompt": "Skriv en prompt eller en /ferdighet for å lagre oppgaven.",
+        "needDay": "Velg minst én dag for å lagre oppgaven.",
+        "needRooms": "Skriv romnavnene i hakeparentesen for å lagre oppgaven.",
+        "onlyUrgent": "Statussjekk: Les de uleste omtalene mine og varsle meg bare når noe haster",
+        "checkIn": "Statussjekk: varsler bare når noe haster",
+        "repeat": "Gjenta",
+        "onceADay": "Én gang om dagen",
+        "everyHours_one": "Hver time",
+        "everyHours_other": "Hver {{count}}. time",
+        "whenEvery_one": "{{days}}, hver time fra kl. {{time}}",
+        "whenEvery_other": "{{days}}, hver {{count}}. time fra kl. {{time}}",
+        "starters": {
+          "title": "Start med en rutine",
+          "endOfDay": "Oppsummering av dagen",
+          "endOfDayHint": "Lister opp hva du fikk gjort i dag, og hva som fortsatt er åpent. Kjører på hverdager kl. {{time}}.",
+          "endOfDayPrompt": "Oppsummer dagen min. Les dagens meldinger og omtaler, og list opp hva jeg fikk gjort, hva som fortsatt er åpent, og hva jeg må svare på i morgen. Bare les, og foreslå svar som jeg kan se gjennom. Ikke send noen meldinger.",
+          "weekly": "Høydepunkter fra uken",
+          "weeklyHint": "Lister opp ukens viktigste beslutninger, resultater og åpne spørsmål. Kjører på fredager kl. {{time}}.",
+          "weeklyPrompt": "Gi meg høydepunktene fra denne uken. Les meldingene fra de siste sju dagene i rommene jeg følger, og list opp de fem viktigste beslutningene, resultatene og åpne spørsmålene, hver med en lenke til meldingen. Bare les, og kom med forslag som jeg kan se gjennom. Ikke send noen meldinger.",
+          "recap": "Sammendrag av valgte rom",
+          "recapHint": "Oppsummerer de siste 24 timene i rommene du oppgir, med én del per rom. Kjører hver dag kl. {{time}}.",
+          "recapPrompt": "Oppsummer meldingene fra de siste 24 timene i disse rommene: [romnavn her, atskilt med komma]. Skriv én del for hvert rom, med romnavnet som overskrift, et kort sammendrag og en lenke til hver melding som er viktig. Bare les. Ikke send noen meldinger."
+        }
+      },
+      "agentTaskWorkspace": {
+        "title": "Velg arbeidsområde for en planlagt oppgave",
+        "description": "Med to eller flere tilkoblede arbeidsområder har hver planlagte oppgave et arbeidsområde den kjører i. Når det ikke er tilkoblet, venter oppgaven. Når dette er av, kjører hver oppgave i det første tilkoblede arbeidsområdet."
+      },
+      "agentScheduledTaskStarters": {
+        "title": "Ferdige rutiner for planlagte oppgaver",
+        "description": "Skjemaet for en ny planlagt oppgave tilbyr tre rutiner: Oppsummering av dagen, Høydepunkter fra uken og Sammendrag av valgte rom. En rutine fyller inn prompten, dagene og tidspunktet, men lagrer ingenting. Rutinene vises så lenge prompten er tom."
+      },
+      "agentKeepAwake": {
+        "title": "Hold datamaskinen våken",
+        "description": "Mens agenten svarer, en planlagt oppgave kjører eller en overvåking vekker den, går ikke datamaskinen i hvilemodus. Skjermen kan fortsatt slås av. Et spørsmål som venter på deg, holder den ikke våken."
+      },
+      "agentUnattendedLimits": {
+        "title": "Stille timer og Sett alt på pause",
+        "description": "Hold tilbake planlagte oppgaver, morgenoversikten og varsler fra overvåkinger. Det som venter, starter når pausen eller de stille timene er over. Kjør nå virker fortsatt, og meldinger med Send senere holdes ikke tilbake: De sendes på tidspunktet du valgte.",
+        "pauseAll": "Sett alt på pause",
+        "pauseAllDescription": "Hold tilbake alt dette til du slår av denne.",
+        "quietHours": "Stille timer",
+        "quietHoursDescription": "Hold tilbake alt dette hver dag mellom to klokkeslett.",
+        "from": "Fra",
+        "until": "Til",
+        "range": "{{start}} til {{end}}",
+        "rangeNextDay": "{{start}} til {{end}} neste dag",
+        "paused": "Disse klokkeslettene gjelder ikke fordi Sett alt på pause er på. De gjelder igjen når du slår det av."
+      },
+      "agentSuggestedTodos": {
+        "title": "Foreslåtte oppgaver",
+        "description": "Gjøremålslisten får knappen Foreslå oppgaver. Den ber agenten om oppgaver som den finner i de siste rommene dine: hva andre har bedt deg om, frister og hva du har lovet. Hver oppgave vises som et forslag med Godta og Avvis. Godta gjør den til et vanlig gjøremål, og Avvis fjerner den."
+      },
+      "agentArchiveConversations": {
+        "title": "Arkiver samtaler",
+        "description": "Menyen for en samtale har Arkiver. En arkivert samtale forsvinner fra listen og ligger i Arkivert, der du kan gjenopprette den. Søket finner den fortsatt, og en ny melding gjenoppretter den. De planlagte meldingene og overvåkingene i den fortsetter å kjøre. Når dette er av, vises alle samtaler i listen."
+      },
+      "agentGroupTaskRuns": {
+        "title": "Grupper kjøringene av en planlagt oppgave",
+        "description": "Samtalelisten viser kjøringene av en planlagt oppgave som én oppføring med antallet. Klikk på den for å se hver kjøring. En festet kjøring beholder sin egen plass, og søket finner fortsatt hver kjøring. Når dette er av, har hver kjøring sin egen rad."
+      },
+      "agentNeedsYouFilter": {
+        "title": "Filteret Venter på deg",
+        "description": "Samtalelisten får knappen Venter på deg med antallet samtaler som venter på svar eller godkjenning fra deg. Klikk på den for å vise bare dem. Filteret avsluttes når ingen venter. Når dette er av, har ikke listen denne knappen."
+      },
+      "agentFindInConversation": {
+        "title": "Søk i samtalen",
+        "description": "Ctrl+F (Cmd+F på en Mac) i agenten finner ord i meldingene dine og i svarene i den åpne samtalen, og åpner også de sammenfoldede trinnene som inneholder dem. En samtale som du åpner fra et søk i listen, viser det første treffet. Når du bruker sidepanelet, må du klikke i panelet først. I arbeidsområdet søker tastene fortsatt på arbeidsområdets side."
+      },
+      "agentAskAboutThread": {
+        "title": "Spør om denne tråden",
+        "description": "Menyen Send til agenten for en melding får Spør om denne tråden. Den starter en ny samtale med en lenke til tråden og en prompt som ber agenten lese tråden og foreslå et svar. Prompten venter i meldingsfeltet til du sender den, og svaret venter på et kort til du klikker på Send. En overvåking som vekker agenten for et svar i en tråd, ber den også lese tråden og foreslå svaret i den."
+      },
+      "agentTranslate": {
+        "title": "Oversett",
+        "description": "Menyen Send til agenten for en melding får Oversett. Den starter en ny samtale med en prompt som ber agenten oversette meldingen til språket i appen, eller si fra når meldingen allerede er på det språket. Prompten venter i meldingsfeltet til du sender den, og ingenting sendes til rommet."
+      },
+      "agentMcpServers": {
+        "title": "Flere MCP-servere",
+        "description": "Nye samtaler får også MCP-serverne du legger til her, i tillegg til arbeidsområdet. Agenten spør før hvert kall til et av verktøyene deres, som for alle verktøy som ikke hører til arbeidsområdet, med mindre tilgangsmodusen for samtalen lar den handle. Kjøringer som ingen starter (planlagte oppgaver, morgenoversikten, overvåkinger), får dem ikke. Et token krypteres med systemnøkkelringen og blir værende i appen.",
+        "name": "Servernavn",
+        "namePlaceholder": "Navn, for eksempel docs",
+        "url": "Server-URL",
+        "token": "Token",
+        "tokenPlaceholder": "Token (valgfritt), sendes som en Bearer-header",
+        "add": "Legg til",
+        "withToken": "{{url}} · med et token",
+        "enabled": "Bruk {{name}} i nye samtaler",
+        "delete": "Slett {{name}}",
+        "problem": {
+          "name": "Bruk bare bokstaver, sifre, - og _, og et navn som ikke er rocketchat og ikke begynner med rocketchat_desktop.",
+          "taken": "En server med dette navnet er allerede på listen.",
+          "url": "Skriv inn en URL med http:// eller https://.",
+          "insecure": "Bruk https:// for å sende et token. Vanlig http:// virker med et token bare på denne datamaskinen (localhost).",
+          "full": "Listen har plass til 20 servere. Slett en for å legge til en ny."
+        }
+      },
+      "agentWatches": {
+        "title": "Overvåkinger",
+        "description": "Agenten kan foreslå å overvåke et rom etter et ord eller en omtale, og et klikk på kortet legger til overvåkingen. En ny melding som passer, vekker agenten i den samtalen, og du får et varsel. Den agenten bare leser, og det den foreslår, venter på deg.",
+        "empty": "Ingen overvåkinger ennå. Spør agenten, for eksempel: «Si fra når noen nevner release i #general».",
+        "keyword": "Inneholder «{{keyword}}»",
+        "mention": "Omtaler deg",
+        "paused": "På pause",
+        "pause": "Sett på pause",
+        "resume": "Gjenoppta",
+        "delete": "Slett overvåking",
+        "full": "Dette arbeidsområdet har allerede {{count}} aktive overvåkinger. Sett en på pause eller slett en først.",
+        "unreadable": "Kan ikke lese dette rommet. Logg inn på arbeidsområdet igjen, sjekk at du fortsatt er med i rommet, eller slett overvåkingen."
+      },
+      "agentAutoTitles": {
+        "title": "Automatiske titler",
+        "description": "Etter det første svaret i en ny samtale skriver agenten en tittel på høyst 6 ord ut fra den første meldingen din og svaret. Samtalemenyen har Lag ny tittel, som skriver en annen. Claude Agent, Codex og OpenCode skriver titler. Grok gjør det ikke, fordi den aldri spør før den handler. Hver tittel er en ekstra kort forespørsel til agenten, og Codex og OpenCode kan beholde den i sin egen historikk. En tittel du skriver selv, blir stående til du velger Lag ny tittel. Når dette er av, er tittelen starten på meldingen din."
+      },
+      "agentRecentConversationKeys": {
+        "title": "Bytt samtale med Ctrl+Tab",
+        "description": "I agenten åpner Ctrl+Tab samtalen du brukte før. Hold inne Ctrl og trykk på Tab igjen for å gå lenger tilbake, eller trykk på Ctrl+Shift+Tab for å gå den andre veien. Arkiverte samtaler hoppes over. Når dette er av, eller når du ikke er i agenten, gjør Ctrl+Tab det samme som i resten av appen: I Windows og Linux går det til neste arbeidsområde."
+      },
+      "agentMarkUnread": {
+        "title": "Merk som ulest",
+        "description": "Menyen for en samtale har Merk som ulest, som henter tilbake prikken til du åpner samtalen igjen. Valget finnes ikke for en samtale som jobber eller venter på deg, eller som er arkivert. Når dette er av, er det bare et nytt svar som gir prikken."
+      },
+      "agentQuoteSelection": {
+        "title": "Siter bare den merkede teksten",
+        "description": "Når du merker tekst i et svar fra agenten, vises knappen Siter ved merkingen. Den legger bare den teksten som et sitat i meldingsfeltet, og det gjør også Svar på det svaret. Uten merking, eller med en som går utenfor svaret, vises ikke knappen Siter, og Svar siterer hele svaret. Når dette er av, finnes ikke knappen Siter, og Svar siterer alltid hele svaret."
+      },
+      "agentConversationInstructions": {
+        "title": "Instruksjoner per samtale",
+        "description": "Menyen for hver samtale har Instruksjoner: tekst som agenten følger i hvert svar i bare den samtalen. Når dette er av, får ikke agenten den lagrede teksten, og menyvalget og merket vises ikke."
+      },
+      "agentRoomInstructions": {
+        "title": "Standardinstruksjoner for et rom",
+        "description": "I en samtale kan Instruksjoner også lagre teksten som standard for det åpne rommet. Nye samtaler som du starter mens det rommet er åpent, begynner med den. Planlagte oppgaver, overvåkinger og morgenoversikten får den ikke. Når dette er av, starter nye samtaler uten de lagrede standardtekstene, som beholdes."
+      },
+      "agentContextMeter": {
+        "title": "Kontekstmåler",
+        "description": "Toppfeltet i en samtale viser hvor mye av modellens kontekst samtalen bruker, etter at agenten har rapportert det. En agent som ikke rapporterer det, viser ingen måler."
+      },
+      "agentPlanList": {
+        "title": "Planliste",
+        "description": "Når agenten skriver en plan for en oppgave, vises trinnene over meldingsfeltet, hvert merket som ikke startet, pågår eller ferdig. En agent som ikke skriver noen plan, viser ingen liste. For Claude Agent slår denne bryteren også på oppgaveverktøyene, så den gjør flere verktøykall og bruker flere tokener."
+      },
+      "clearE2eeSearchIndex": {
+        "title": "Tøm søkeindeks",
+        "description": "Sletter søkeindeksen på denne enheten, for alle arbeidsområder. Hvert arbeidsområde bygger den opp igjen fra serveren.",
+        "confirm": {
+          "title": "Tøm søkeindeks",
+          "message": "Dette sletter søkeindeksen på denne enheten, for alle arbeidsområder. Hvert arbeidsområde bygger den opp igjen fra serveren. Frem til da finner søket færre krypterte meldinger.",
+          "confirm": "Tøm indeks",
+          "cancel": "Avbryt"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Søkeindeks på denne enheten",
+        "empty": "Denne enheten har ingen søkeindeks.",
+        "removedServer": "Fjernet arbeidsområde",
+        "countWhenOpen": "Antall meldinger vises når arbeidsområdet åpner indeksen",
+        "messages_one": "{{count}} melding",
+        "messages_other": "{{count}} meldinger",
+        "onDisk": "{{size, byteSize}} på disk",
+        "encrypted": "Kryptert på disk",
+        "limit": {
+          "native-module-unavailable": "Den raske indeksen er ikke tilgjengelig på dette systemet. Søk fungerer fortsatt, men indeksering går tregere."
+        },
+        "unavailable": {
+          "no-encryption": "Dette systemet kan ikke kryptere filer for appen, så søk i krypterte meldinger er slått av på denne enheten. Appen beholder ikke en søkeindeks uten kryptering.",
+          "basic-text-backend": "Ingen systemnøkkelring er tilgjengelig, så søk i krypterte meldinger er slått av på denne enheten. Installer gnome-keyring eller KWallet, lås den opp og start appen på nytt. Hvis appen ikke gjenkjenner skrivebordet ditt, start den med --password-store=gnome-libsecret.",
+          "keychain-timeout": "Systemnøkkelringen svarte ikke i tide, så søk i krypterte meldinger er slått av inntil videre. Lås opp nøkkelringen, eller opprett den når systemet ber om det, og last deretter inn arbeidsområdet på nytt.",
+          "hard-coded-wrap": "Ingen systemnøkkelring er tilgjengelig, så søk i krypterte meldinger er slått av på denne enheten. Installer gnome-keyring eller KWallet, lås den opp og start appen på nytt. Hvis appen ikke gjenkjenner skrivebordet ditt, start den med --password-store=gnome-libsecret.",
+          "snap": "Snap-pakken når ikke systemnøkkelringen, så søk i krypterte meldinger er slått av på denne enheten. Kjør sudo snap connect rocketchat-desktop:password-manager-service i en terminal og start appen på nytt.",
+          "user-limit": "Dette arbeidsområdet har allerede søkeindeksen til 4 brukere på denne datamaskinen, så indeksen til en annen bruker åpnes ikke. Bruk «Tøm lokal søkeindeks» for å gjøre plass."
         }
       },
       "e2eeSearchSettings": {
@@ -537,6 +964,7 @@
     "copy": "Kopiere",
     "cut": "Kutt",
     "developerMode": "Utviklermodus",
+    "simulateDisconnected": "Simuler frakobling",
     "disableGpu": "Deaktiver GPU",
     "documentation": "Dokumentasjon",
     "downloads": "Nedlastinger",
@@ -580,7 +1008,6 @@
     "windowMenu": "Vindu",
     "zoomIn": "Zoom inn",
     "zoomOut": "Zoom ut",
-    "simulateDisconnected": "Simuler frakobling",
     "restoreServerUi": "Gjenopprett serverens grensesnitt"
   },
   "findInPage": {
@@ -796,7 +1223,714 @@
     "moreExceptions": "... og {{count}} til",
     "noExceptions": "Ingen versjonsunntak er konfigurert"
   },
+  "agent": {
+    "title": "Agent",
+    "openInWindow": "Åpne i nytt vindu",
+    "closePanel": "Lukk agentpanelet",
+    "expandPanel": "Utvid",
+    "resizePanel": "Endre størrelse på agentpanelet",
+    "resizeList": "Endre størrelse på samtalelisten",
+    "showAsPanel": "Vis som sidepanel",
+    "showInMainWindow": "Vis i hovedvinduet",
+    "workspace": "Arbeidsområde",
+    "conversations": "Samtaler",
+    "newConversation": "Ny samtale",
+    "accountMismatch": {
+      "title": "Logg inn som agentens bruker",
+      "description": "Agenten er autorisert som @{{username}}, og i dette arbeidsområdet er en annen bruker eller ingen logget inn. Agenten leser arbeidsområdet bare som brukeren som er logget inn her. Logg inn som @{{username}}, eller koble til agenten igjen som brukeren som er logget inn her.",
+      "descriptionUnknown": "I dette arbeidsområdet er en annen bruker logget inn enn den agenten er autorisert som, eller ingen. Agenten leser arbeidsområdet bare som brukeren som er logget inn her. Logg inn som den brukeren, eller koble til agenten igjen.",
+      "connectAgain": "Koble til igjen"
+    },
+    "workspaceAccess": {
+      "access": {
+        "title": "Agenten har ikke tilgang",
+        "description": "Agenten leser dette arbeidsområdet via MCP, og brukeren din har ikke tillatelsen access-mcp. Be en administrator for arbeidsområdet gi den til en av rollene dine i Administrasjon > Tillatelser."
+      },
+      "mcpOff": {
+        "title": "MCP er slått av i dette arbeidsområdet",
+        "description": "Agenten leser arbeidsområdet via MCP. En administrator for arbeidsområdet kan slå det på i Administrasjon > AI Center > MCP. MCP krever Rocket.Chat 9.0.0 eller nyere og AI-lisensen."
+      },
+      "token": {
+        "title": "Arbeidsområdet avviste agentens autorisasjon",
+        "description": "Arbeidsområdet godtar ikke lenger agentens autorisasjon. Den kan være trukket tilbake eller utløpt. Koble til agenten igjen."
+      },
+      "checkAgain": "Sjekk igjen"
+    },
+    "deleteDialog": {
+      "menuItem": "Slett samtale…",
+      "message": "Slette «{{title}}»?",
+      "detail": "Samtalen og historikken fjernes fra denne datamaskinen. Dette kan ikke angres.",
+      "scheduled_one": "{{count}} planlagt melding blir ikke sendt.",
+      "scheduled_other": "{{count}} planlagte meldinger blir ikke sendt.",
+      "delete": "Slett",
+      "cancel": "Avbryt"
+    },
+    "needsYou": {
+      "open": "Venter på deg",
+      "title_one": "{{count}} samtale venter på deg",
+      "title_other": "{{count}} samtaler venter på deg"
+    },
+    "archived": {
+      "title": "Arkivert",
+      "open": "Arkivert ({{count}})",
+      "back": "Tilbake til samtalene",
+      "all": "Alle samtaler er arkivert."
+    },
+    "conversationMenu": {
+      "clearContext": "Tøm konteksten",
+      "archive": "Arkiver",
+      "archiveBusy": "Arkiver (når svaret er ferdig)",
+      "restore": "Gjenopprett",
+      "rename": "Gi nytt navn",
+      "regenerateTitle": "Lag ny tittel",
+      "pin": "Fest",
+      "unpin": "Løsne",
+      "markUnread": "Merk som ulest",
+      "keepOut": "Hold utenfor tidligere samtaler",
+      "letIn": "Tillat i tidligere samtaler",
+      "keptOut": "Holdes utenfor tidligere samtaler",
+      "pinned": "Festet",
+      "open": "Samtalevalg",
+      "instructions": "Instruksjoner"
+    },
+    "noConversations": "Ingen samtaler i dette arbeidsområdet ennå.",
+    "search": {
+      "placeholder": "Søk",
+      "none": "Ingen samtaler samsvarer med søket."
+    },
+    "noWorkspaces": "Legg til et arbeidsområde for å bruke agenten.",
+    "empty": {
+      "title": "Hva vil du vite om {{workspace}}?",
+      "description": "Skriv en melding nedenfor, eller høyreklikk på en melding i et rom og velg Send til agenten.",
+      "continue": "Fortsett herfra"
+    },
+    "roomStarterPrompts": {
+      "summary": "Oppsummer det som er sagt her.",
+      "open": "Hva er fortsatt åpent her, og hvem bør svare på det?",
+      "waiting": "Hva her venter fortsatt på svar fra meg?",
+      "decisions": "Hva ble bestemt her?"
+    },
+    "starterPrompts": {
+      "today": "Hva har skjedd i rommene mine i dag?",
+      "mentions": "Hvilke meldinger omtaler meg og venter fortsatt på svar fra meg?",
+      "missed": "Oppsummer diskusjonene jeg har gått glipp av denne uken.",
+      "decisions": "Hva ble bestemt i rommene mine denne uken?"
+    },
+    "composerPlaceholder": "Spør om hva som helst. Skriv / for ferdigheter, lim inn lenker eller bilder.",
+    "suggestion": "Foreslått svar. Trykk på Tab for å bruke det: {{text}}",
+    "send": "Send",
+    "stop": "Stopp",
+    "view": {
+      "thread": "{{room}} · Tråd",
+      "direct": "Direktemelding",
+      "live": "Omnichannel",
+      "remove": "Fjern fra konteksten",
+      "add": "Legg til i konteksten"
+    },
+    "removeLink": "Fjern lenke",
+    "removeQuote": "Fjern sitat",
+    "copy": "Kopier",
+    "copied": "Kopiert",
+    "reply": "Svar",
+    "quote": "Siter",
+    "share": {
+      "action": "Del til et rom",
+      "search": "Søk etter et rom",
+      "hint": "Du kan redigere meldingen før du sender den.",
+      "empty": "Fant ingen rom",
+      "failed": "Meldingen til {{room}} ble ikke klargjort. Kontroller at du er medlem av rommet, og prøv igjen."
+    },
+    "editPrompt": "Rediger og send på nytt",
+    "jumpToLatest": "Gå til det siste",
+    "find": {
+      "placeholder": "Søk i samtalen"
+    },
+    "thinking": "Tenker",
+    "sources": {
+      "title": "Kilder ({{count}})",
+      "room_one": "{{room}} · {{count}} melding",
+      "room_other": "{{room}} · {{count}} meldinger"
+    },
+    "status": {
+      "starting": "Starter agenten…",
+      "working": "Agenten jobber… · {{time}}",
+      "error": "Agenten stoppet på grunn av en feil."
+    },
+    "error": {
+      "login": "{{agent}} er ikke logget inn på denne datamaskinen. Logg inn på {{agent}} igjen, og send deretter meldingen på nytt.",
+      "model": "{{agent}}-kontoen din kan ikke bruke den valgte modellen. Velg en annen modell i modellmenyen, og send deretter meldingen på nytt.",
+      "token": "Arbeidsområdet godtar ikke lenger agentens autorisasjon. Den kan være trukket tilbake eller utløpt. Koble til agenten igjen.",
+      "access": "Administratoren for arbeidsområdet har ikke gitt deg tilgang til agenten. Be om tillatelsen access-mcp, og send deretter meldingen på nytt.",
+      "mcpOff": "MCP er slått av i dette arbeidsområdet, så agenten kan ikke lese det. Be en administrator for arbeidsområdet slå på MCP i AI Center, og send deretter meldingen på nytt.",
+      "network": "{{agent}} når ikke AI-tjenesten sin. Sjekk internettforbindelsen eller proxyen, og send deretter meldingen på nytt.",
+      "rateLimit": "{{agent}}-kontoen din har nådd bruksgrensen. Vent til grensen tilbakestilles, og send deretter meldingen på nytt.",
+      "tooLong": "Dette spørsmålet krevde mer tekst fra arbeidsområdet enn modellen kan håndtere på én gang, også etter at appen forkortet økten. Spør om færre rom eller et kortere tidsrom. Den neste meldingen din starter en ny agentøkt, som ikke husker de tidligere svarene i denne samtalen.",
+      "folder": "Agentens arbeidsmappe finnes ikke på denne datamaskinen. Endre den i Innstillinger > Agent, og send deretter meldingen på nytt.",
+      "workspace": "Agenten kan ikke bruke verktøyene i arbeidsområdet, så den stoppet før den svarte uten arbeidsområdet ditt. Sjekk tilkoblingen til arbeidsområdet, og send deretter meldingen på nytt.",
+      "notice": "Beskjed fra agentens verktøy:",
+      "other": "Agenten stoppet på grunn av en feil. Send meldingen på nytt.",
+      "details": "Detaljer",
+      "retry": "Prøv igjen",
+      "chooseModel": "Velg en modell"
+    },
+    "tool": {
+      "running": "Kjører",
+      "done": "Ferdig",
+      "failed": "Mislyktes",
+      "failedSteps_one": "{{count}} trinn mislyktes",
+      "failedSteps_other": "{{count}} trinn mislyktes",
+      "error": "Feil",
+      "label": {
+        "readMessages": "Les de siste meldingene i et rom",
+        "readMessagesIn": "Les de siste meldingene i {{room}}",
+        "openLink": "Åpne en lenke i arbeidsområdet",
+        "open_room": "Åpne {{room}}",
+        "open_message": "Åpne en melding i {{room}}",
+        "open_thread": "Åpne en tråd i {{room}}",
+        "search": "Søk i meldinger",
+        "searchFor": "Søk etter «{{query}}» i meldinger",
+        "lookUp": "Slå opp «{{query}}»",
+        "readThread": "Les en tråd",
+        "readMessage": "Les en melding",
+        "readImage": "Se på et bilde",
+        "readRoom": "Les informasjon om rommet",
+        "readRoomOf": "Les informasjon om {{room}}",
+        "readOther": "Les data fra arbeidsområdet: {{what}}",
+        "sendMessage": "Send en melding som deg",
+        "saveDraft": "Lagre et utkast",
+        "proposeMessage": "Foreslå en melding",
+        "proposeAboutUser": "Foreslå en tekst for Slik jobber jeg",
+        "proposeSkill": "Foreslå en ferdighet",
+        "proposeNote": "Foreslå et notat å huske",
+        "proposeDeletion": "Foreslå å slette en melding"
+      },
+      "workedFor": "Jobbet i {{duration}}",
+      "group": {
+        "readRooms_one": "Les {{count}} rom",
+        "readRooms_other": "Les {{count}} rom",
+        "searches_one": "Kjør {{count}} søk",
+        "searches_other": "Kjør {{count}} søk",
+        "openLinks_one": "Åpne {{count}} lenke",
+        "openLinks_other": "Åpne {{count}} lenker",
+        "tools_one": "Bruk {{count}} verktøy",
+        "tools_other": "Bruk {{count}} verktøy"
+      }
+    },
+    "permission": {
+      "alwaysAllow": "Tillat, ikke spør igjen",
+      "answered": "Besvart: {{option}}",
+      "cancelled": "Avbrutt",
+      "send": "Send denne meldingen som deg: {{text}}",
+      "sendTo": "Send denne meldingen som deg i {{room}}: {{text}}"
+    },
+    "action": {
+      "room": "Rom",
+      "message": "Melding",
+      "approve": "Godkjenn",
+      "retry": "Prøv igjen",
+      "deny": "Avslå",
+      "running": "Kjører…",
+      "denied": "Avslått. Ingenting ble endret.",
+      "failed": "Mislyktes: {{error}}",
+      "followUp_one": "Jeg har svart på handlingskortet.",
+      "followUp_other": "Jeg har svart på {{count}} handlingskort.",
+      "titles": {
+        "invite_to_room": "Legg til personer i rommet",
+        "watch_room": "Overvåk et rom",
+        "delete_message": "Slett meldingen for alle"
+      }
+    },
+    "credentials": {
+      "title": "Koble agenten til dette arbeidsområdet",
+      "description": "Agenten leser dette arbeidsområdet som din bruker. Autoriser den i arbeidsområdet.",
+      "dataNotice": "Meldingene og filene som agenten leser, sendes til AI-leverandøren for agenten du velger, for eksempel Anthropic eller OpenAI. De sendes under din egen konto hos leverandøren, og vilkårene deres gjelder.",
+      "connect": "Autoriser i arbeidsområdet"
+    },
+    "consent": {
+      "title": "Autoriser tilgang til kontoen din",
+      "loggedInAs": "Du er logget inn som",
+      "warning": "<strong>{{appName}}</strong> får full, ubegrenset tilgang til kontoen din, inkludert muligheten til å utføre alle handlinger på dine vegne. Fortsett bare hvis du stoler fullstendig på dette programmet.",
+      "authorize": "Autoriser",
+      "cancel": "Avbryt"
+    },
+    "image": {
+      "loading": "Laster inn bilde",
+      "load": "Last inn bilde",
+      "seen": "Denne URL-en er publisert i arbeidsområdet.",
+      "unseen": "Denne URL-en finnes ikke i dataene i arbeidsområdet. Agenten har skrevet den.",
+      "unavailable": "Bildet er ikke tilgjengelig",
+      "preview": "Åpne bilde",
+      "close": "Lukk",
+      "fit": "Tilpass til vinduet",
+      "zoom": "Zoom",
+      "zoomable": "{{name}}, bilde du kan zoome. Klikk eller trykk på Enter for å zoome, knip eller trykk på pluss og minus for å endre zoomen, dra for å flytte.",
+      "save": "Lagre bilde",
+      "previous": "Forrige bilde",
+      "next": "Neste bilde",
+      "workspace": "Bilde fra arbeidsområdet",
+      "external": "Eksternt bilde",
+      "from": "Fra {{host}}",
+      "approved": "Lastet inn etter at du godkjente URL-en."
+    },
+    "attach": "Legg ved bilder",
+    "attachment": {
+      "caption": "Vedlagt bilde {{index}}",
+      "remove": "Fjern bilde",
+      "unreadable": "Agenten leser bare bilder. Én eller flere filer ble ikke lagt til.",
+      "tooMany": "En melding kan ha opptil {{count}} bilder."
+    },
+    "runtimeMode": {
+      "title": "Tilgang",
+      "approval-required": {
+        "label": "Under tilsyn",
+        "description": "Spør før kommandoer og filendringer."
+      },
+      "auto-accept-edits": {
+        "label": "Godta redigeringer automatisk",
+        "description": "Godkjenn redigeringer automatisk, spør før andre handlinger."
+      },
+      "auto": {
+        "label": "Automatisk",
+        "description": "Agenter som støtter det, godkjenner rutinehandlinger, andre spør fortsatt."
+      },
+      "full-access": {
+        "label": "Full tilgang",
+        "description": "Tillat kommandoer og redigeringer uten spørsmål."
+      },
+      "messages": {
+        "title": "Meldinger",
+        "draft": {
+          "label": "Lagre utkast",
+          "description": "Legger på egen hånd en melding i meldingsfeltet i et rom. Erstatter aldri utkastet ditt."
+        },
+        "send": {
+          "label": "Send meldinger",
+          "description": "Sender på egen hånd som deg. I modusen Under tilsyn spør agenten deg før hver melding.",
+          "unavailable": "Denne agenten spør ikke før den handler, så den kan ikke sende meldinger."
+        }
+      },
+      "actions": {
+        "title": "Handle uten å spørre",
+        "personal": {
+          "label": "Reager og merk",
+          "description": "Reagerer, stjernemerker, følger, merker som lest, legger til favoritter, skjuler rom og angir statusen din."
+        },
+        "membership": {
+          "label": "Bli med og legg til personer",
+          "description": "Blir med i rom, åpner direktemeldinger, legger til personer i kanaler, grupper og team og svarer på invitasjoner."
+        },
+        "rooms": {
+          "label": "Rom og team",
+          "description": "Oppretter kanaler, diskusjoner og team, fester meldinger og endrer innstillinger for rom og team."
+        }
+      },
+      "workspace": {
+        "title": "Arbeidsområde",
+        "none": "Spør før hver melding og handling.",
+        "back": "Tilbake til modusene"
+      }
+    },
+    "provider": {
+      "title": "Agent",
+      "locked": "Denne samtalen blir hos {{agent}}",
+      "unavailable": "Ikke tilgjengelig",
+      "off": "Slått av",
+      "turnOnQuestion": "{{agent}} er installert, men slått av. Vil du bruke den?",
+      "grokWarning": "Grok kan endre filer på denne datamaskinen uten å spørre først, også i modusen Under tilsyn.",
+      "grokSandboxed": "Grok spør aldri før den handler. I modusen Under tilsyn kan den lese filer, men ikke endre dem, unntatt i midlertidige mapper. I de andre modusene kan den endre filer på denne datamaskinen.",
+      "turnOn": "Slå på {{agent}}"
+    },
+    "mention": {
+      "people": "Personer",
+      "rooms": "Rom"
+    },
+    "skills": {
+      "title": "Ferdigheter",
+      "recent": "Nylige",
+      "silent": "{{command}} er ferdig, men agenten ga ingen tekst tilbake.",
+      "dailyPriorities": "Hva som venter på deg i dag, og hvem som spør",
+      "incidentReview": "Tidslinje, årsak og åpne punkter for hendelsen i dette rommet",
+      "weeklyUpdate": "Arbeidet ditt de siste sju dagene, som en oppdatering til teamet ditt",
+      "distillToSkill": "Gjør arbeidet i denne samtalen om til en ferdighet du kan kjøre igjen",
+      "howIWork": "Finner ut hvordan du jobber, ut fra meldingene dine, og skriver det ned",
+      "followUps": "Omtaler fra de siste 7 dagene som du ikke har svart på, med svar du kan sende"
+    },
+    "brief": {
+      "title": "Morgenoversikt, {{date}}"
+    },
+    "watch": {
+      "woke_one": "Ny melding i {{room}} for overvåkingen din",
+      "woke_other": "{{count}} nye meldinger i {{room}} for overvåkingen din",
+      "neverAsks": "Overvåkingen av {{room}} er satt på pause. {{agent}} spør ikke før den handler, så den kan ikke kjøre når ingen følger med. Be om denne overvåkingen i en samtale med en annen agent."
+    },
+    "linkChip": {
+      "encrypted": "Kryptert melding",
+      "attachment": "Vedlegg",
+      "message": "Melding i {{room}}",
+      "thread": "Tråd i {{room}}",
+      "direct": {
+        "room": "Direktemelding",
+        "message": "Melding i en direktemelding",
+        "thread": "Tråd i en direktemelding"
+      }
+    },
+    "userCard": {
+      "label": "Brukerkort for @{{username}}",
+      "notFound": "Ingen bruker i arbeidsområdet har dette brukernavnet.",
+      "directMessage": "Direktemelding"
+    },
+    "activity": {
+      "working": "Jobber…",
+      "waiting": "Venter på deg",
+      "unread": "Nytt svar",
+      "cut": "Avbrutt svar"
+    },
+    "notification": {
+      "notSent": "En planlagt melding ble ikke sendt",
+      "answered": "Svaret er klart",
+      "waiting": "Agenten trenger tillatelse fra deg",
+      "failed": "Agenten kunne ikke fullføre",
+      "urgent": "En statussjekk fant noe som haster"
+    },
+    "model": {
+      "title": "Modell",
+      "search": "Søk etter modeller…",
+      "none": "Ingen modell samsvarer.",
+      "favorites": "Favoritter",
+      "noFavorites": "Ingen favoritter ennå. Stjernemerk en modell for å legge den til.",
+      "addFavorite": "Legg til {{model}} i favoritter",
+      "removeFavorite": "Fjern {{model}} fra favoritter",
+      "loading": "Laster inn modeller…",
+      "unavailable": "{{agent}} rapporterte ikke modellene sine."
+    },
+    "setup": {
+      "checkAgain": "Sjekk igjen",
+      "instructions": "Åpne installasjonsveiledningen",
+      "claude": {
+        "title": "Installer Claude Code",
+        "description": "Agenten kjører med Claude Code på denne datamaskinen, men det ble ikke funnet. Velg Installer for å kjøre det offisielle installasjonsprogrammet, eller kjør denne kommandoen i en terminal."
+      },
+      "claude-broken": {
+        "title": "Claude Code starter ikke",
+        "description": "Claude Code er installert, men stopper med en feil. Kjør denne kommandoen i en terminal for å se problemet. Rett det, og velg deretter Sjekk igjen."
+      },
+      "login": {
+        "title": "Logg inn på Claude Code",
+        "description": "Claude Code er installert, men ikke logget inn. Velg Åpne terminalen for å kjøre innloggingskommandoen, og følg deretter trinnene der."
+      },
+      "install": "Installer",
+      "installFailed": "Installasjonen ble ikke fullført. Slik endte utdataene:",
+      "logIn": "Åpne terminalen"
+    },
+    "speed": {
+      "standard": "Standard",
+      "fast": "Rask"
+    },
+    "note": {
+      "contextCleared": "Konteksten er tømt. Agenten kjenner ikke til meldingene over.",
+      "modelChanged": "Modellen ble endret fra {{from}} til {{to}}",
+      "stopped": "Du stoppet svaret",
+      "stoppedToSend": "Du stoppet svaret for å sende: {{prompt}}",
+      "interrupted": "Appen ble lukket før dette svaret var ferdig.",
+      "continue": "Fortsett",
+      "dismiss": "Avvis",
+      "continueHint": "Fortsett ber agenten fullføre svaret i denne samtalen. Avvis lar det være som det er.",
+      "continuePrompt": "Appen ble lukket før det siste svaret ditt var ferdig. Fortsett det der det stoppet.",
+      "interruptedQuit": "Appen ble avsluttet {{time}}, før dette svaret var ferdig.",
+      "interruptedCrash": "Appen stoppet uventet før dette svaret var ferdig. Den siste endringen var {{time}}.",
+      "resumed_one": "Gjenopptok {{count}} svar.",
+      "resumed_other": "Gjenopptok {{count}} svar."
+    },
+    "scheduled": {
+      "title": "Planlagte meldinger",
+      "notSent": "Ikke sendt, planlagt til {{time}}",
+      "cancel": "Avbryt den planlagte meldingen"
+    },
+    "proposal": {
+      "label": "Melding til {{room}}",
+      "links": "Lenkene i denne meldingen går til:",
+      "inThread": "i tråden: {{thread}}",
+      "thread": "en tråd",
+      "send": "Send",
+      "edit": "Rediger",
+      "done": "Ferdig",
+      "saveDraft": "Lagre som utkast",
+      "saveDraftAgain": "Lagre som utkast igjen",
+      "sending": "Sender…",
+      "saving": "Lagrer utkastet…",
+      "sent": "Sendt",
+      "sentByAgent": "Sendt av agenten",
+      "draft": "Lagret som utkast",
+      "draftByAgent": "Lagret som utkast av agenten",
+      "openMessage": "Åpne meldingen",
+      "openRoom": "Åpne rommet",
+      "conflict": "Du har allerede et utkast der:",
+      "keepBoth": "Behold begge",
+      "replace": "Erstatt det",
+      "cancel": "Avbryt",
+      "sendPending": "Sendes om 5 sekunder",
+      "sendLater": "Send senere",
+      "sendAt": "Dato og klokkeslett for sending",
+      "schedule": "Planlegg",
+      "inAnHour": "Om en time",
+      "tomorrow": "I morgen på samme tid",
+      "changeTime": "Endre tidspunkt",
+      "saveTime": "Lagre tidspunkt",
+      "leaveTime": "Ikke endre",
+      "scheduled": "Planlagt til {{time}}",
+      "pastTime": "Velg et tidspunkt i fremtiden.",
+      "missed": "Ikke sendt. Appen kjørte ikke eller var ikke på nett {{time}}. Send den nå, eller velg et annet tidspunkt.",
+      "undo": "Angre"
+    },
+    "aboutUser": {
+      "hint": "Rediger den som du vil. Hver nye samtale starter med den etter at du har lagret.",
+      "replaces": "Når du lagrer, erstattes teksten du har nå.",
+      "saved": "Lagret. Hver nye samtale starter med den.",
+      "save": "Lagre",
+      "failed": "Teksten ble ikke lagret. Prøv igjen.",
+      "sources": "Her leste den meldingene dine",
+      "sourcesHint": "Mangler det et rom eller en person, eller er det noen som ikke skal telle med? Si det til agenten nedenfor.",
+      "rooms": {
+        "title": "Hvilke meldinger skal agenten lese?",
+        "description": "Her har du skrevet de siste 30 dagene. Agenten leter etter meldingene dine i det du velger, og leser ingenting før du starter.",
+        "loading": "Leter etter rommene der du har skrevet i det siste…",
+        "none": "Fant ingen rom. Oppgi rommene i meldingsfeltet i stedet, for eksempel /how-i-work #general.",
+        "messages_one": "{{count}} melding",
+        "messages_other": "{{count}} meldinger",
+        "many": "{{count}}+ meldinger",
+        "add": "Legg til et rom eller en person",
+        "start_one": "Les {{count}} samtale",
+        "start_other": "Les {{count}} samtaler",
+        "noMatch": "Ingen andre rom der du har skrevet, samsvarer.",
+        "loadFailed": "Rommene ble ikke lastet inn. Prøv igjen, eller oppgi dem i meldingsfeltet, for eksempel /how-i-work #general.",
+        "retry": "Prøv igjen",
+        "startFailed": "Agenten startet ikke. Hvis den fortsatt svarer, venter du til den er ferdig. Prøv deretter igjen.",
+        "deep": "Les grundig",
+        "deepHint": "Leser opptil ett år av meldingene dine i disse rommene, i stedet for de siste 100 i hvert. Det kan ta flere minutter og bruker mer av agentabonnementet ditt.",
+        "reading": "Leser meldingene dine",
+        "readSoFar_one": "{{count}} melding lest hittil",
+        "readSoFar_other": "{{count}} meldinger lest hittil",
+        "readingHint": "Arbeidsområdet begrenser hvor raskt appen kan lese, så den kan ta pause i opptil ett minutt. Du kan gjøre andre ting i mellomtiden.",
+        "useThese": "Stopp og bruk disse",
+        "stop": "Stopp"
+      }
+    },
+    "skillDraft": {
+      "title": "Ny ferdighet",
+      "name": "Navn",
+      "description": "Beskrivelse",
+      "instructions": "Instruksjoner",
+      "hint": "Les den og rediger den som du vil. Agenten følger disse instruksjonene hver gang du kjører ferdigheten.",
+      "saved": "Lagret. Skriv /{{name}} i meldingsfeltet for å kjøre den.",
+      "taken": "En ferdighet eller kommando har allerede dette navnet. Velg et annet navn.",
+      "failed": "Ferdigheten ble ikke lagret. Navnet trenger bokstaver fra a til z, sifre eller bindestreker. Kontroller det og prøv igjen.",
+      "save": "Lagre ferdighet"
+    },
+    "savedNote": {
+      "title": "Notat å huske",
+      "hint": "Rediger det som du vil. Nye samtaler i dette arbeidsområdet bruker det etter at du har lagret.",
+      "saved": "Lagret. Nye samtaler i dette arbeidsområdet bruker det. Rediger eller slett det i Innstillinger > Agent.",
+      "off": "Lagrede notater er slått av i Innstillinger > Agent.",
+      "save": "Lagre",
+      "failed": "Notatet ble ikke lagret. Et arbeidsområde kan ha {{max}} notater: Slett et i Innstillinger > Agent, eller prøv igjen."
+    },
+    "queue": {
+      "title": "Prompter i kø",
+      "position": "{{position}} av {{count}}",
+      "edit": "Rediger",
+      "startsAfter": "Den første starter når svaret er ferdig",
+      "escHint": "Esc stopper svaret",
+      "paused": "På pause",
+      "resume": "Gjenoppta køen",
+      "pausedHint": "Ingenting starter før du gjenopptar køen eller sender",
+      "remove": "Fjern fra køen",
+      "add": "Send når agenten er ferdig",
+      "expand": "Vis hele prompten",
+      "collapse": "Vis mindre",
+      "moveUp": "Flytt opp",
+      "moveDown": "Flytt ned",
+      "editing": "Redigeres i meldingsfeltet",
+      "cancelEdit": "Avbryt",
+      "sendNow": "Send nå",
+      "stopAndSendNow": "Stopp og send nå"
+    },
+    "question": {
+      "skip": "Hopp over",
+      "previous": "Forrige",
+      "next": "Neste",
+      "step": "{{index}} av {{total}}",
+      "collapse": "Skjul alternativene",
+      "expand": "Vis alternativene",
+      "typed": "Eller skriv svaret ditt i meldingsfeltet",
+      "typedChosen": "Du har skrevet et svar. Skriv et nytt i meldingsfeltet, eller velg et alternativ",
+      "answer": "Svar"
+    },
+    "instructions": {
+      "title": "Instruksjoner for denne samtalen",
+      "description": "Agenten følger denne teksten i hvert svar i denne samtalen. Andre samtaler får den ikke.",
+      "descriptionInRoom": "Agenten følger denne teksten i hvert svar i denne samtalen. Andre samtaler får den ikke, med mindre du lagrer den som standard for det åpne rommet nedenfor.",
+      "placeholder": "For eksempel: Svar på portugisisk, i korte lister.",
+      "save": "Lagre",
+      "cancel": "Avbryt",
+      "remove": "Fjern",
+      "mark": "Denne samtalen har instruksjoner. Klikk for å redigere dem.",
+      "chip": "Instruksjoner på",
+      "scheduled": "Planlagte oppgaver starter sine egne samtaler og får ikke disse instruksjonene.",
+      "room": {
+        "title": "Standard for det åpne rommet",
+        "description": "Nye samtaler som du starter i dette rommet, kan begynne med teksten ovenfor.",
+        "saved": "Nye samtaler som du starter i dette rommet, begynner med denne teksten:",
+        "save": "Lagre som standard",
+        "remove": "Fjern standard"
+      }
+    },
+    "scheduledMark": "Startet av en planlagt oppgave",
+    "taskRuns_one": "{{count}} kjøring",
+    "taskRuns_other": "{{count}} kjøringer",
+    "cutNotice": {
+      "title_one": "{{count}} avbrutt svar",
+      "title_other": "{{count}} avbrutte svar",
+      "quit": "Appen ble avsluttet {{time}}.",
+      "crash": "Appen stoppet uventet. Den siste endringen var {{time}}.",
+      "open": "Åpne",
+      "openLabel": "Åpne {{title}}",
+      "resumeAll": "Gjenoppta alle",
+      "hint": "Gjenoppta alle ber hver agent fullføre svaret sitt. Avvis lar svarene være som de er."
+    },
+    "contextMeter": "Kontekst: {{used}} / {{size}} tokener ({{percent}})",
+    "contextDetails": {
+      "title": "Kontekst",
+      "tokens": "{{used}} av {{size}} tokener brukt",
+      "free": "{{free}} ledig",
+      "almostFull": "Nesten full. Agenten kan miste detaljer fra de eldre meldingene.",
+      "holdsTitle": "Hva den inneholder",
+      "holds": "Alt agenten husker fra denne samtalen: instruksjonene den starter med, meldingene dine, svarene dens og meldingene og filene den har lest. Den måles i tokener, som er korte tekstbiter.",
+      "fullTitle": "Når den fylles opp",
+      "full": "Over {{percent}} ber appen agenten om å forkorte den før den neste meldingen din. Agenten beholder et sammendrag av den eldre delen.",
+      "clearHint": "Agenten glemmer meldingene over. De blir værende på skjermen."
+    },
+    "plan": {
+      "title": "Plan",
+      "progress": "{{done}} av {{total}} ferdig",
+      "allDone": "Alt ferdig {{done}}/{{total}}",
+      "step": "Trinn {{index}} av {{total}}:",
+      "expand": "Vis trinnene i planen",
+      "collapse": "Skjul trinnene i planen",
+      "status": {
+        "pending": "Ikke startet",
+        "in_progress": "Pågår",
+        "completed": "Ferdig"
+      }
+    }
+  },
   "notifications": {
     "reply": "Svar"
-  }
+  },
+  "todos": {
+    "title": "Gjøremål",
+    "tabWithCount": "Gjøremål ({{count}})",
+    "contextMenu": {
+      "add": "Legg til i Gjøremål"
+    },
+    "open": "Åpne meldingen",
+    "markDone": "Merk som ferdig",
+    "reopen": "Åpne igjen",
+    "message": "Melding",
+    "task": "Oppgave",
+    "note": "Notat",
+    "editNote": "Rediger notat",
+    "remove": "Fjern",
+    "byAgent": "Lagt til av agenten",
+    "changedByAgent": "Endret av agenten",
+    "askAgent": "Spør agenten",
+    "addPlaceholder": "Legg til en oppgave",
+    "empty": "Du er à jour",
+    "emptyHint": "Høyreklikk på en melding og velg Legg til i Gjøremål, eller legg til en oppgave ovenfor.",
+    "notePlaceholder": "Hva du skal gjøre med det",
+    "review": "Gå gjennom",
+    "reviewHint": "Spør agenten hvilke gjøremål du allerede har svart på",
+    "suggestions": {
+      "find": "Foreslå oppgaver",
+      "findHint": "Be agenten om oppgaver i de siste rommene dine",
+      "prompt": "Finn oppgaver til meg i dette arbeidsområdet. Les rommene mine med meldinger fra de siste 7 dagene. Se etter hva andre har bedt meg om, frister og hva jeg har lovet å gjøre. For hver oppgave kaller du add_todo med `suggest: true`, lenken til meldingen som `permalink`, romnavnet, forfatteren, et kort sitat og et notat som sier hva som skal gjøres. Hopp over det jeg allerede har svart på, og det som allerede står på gjøremålslisten min. Fortell meg deretter hvor mange oppgaver du foreslo.",
+      "accept": "Godta",
+      "dismiss": "Avvis"
+    },
+    "reviewPrompt": "Gå gjennom de åpne gjøremålene mine i dette arbeidsområdet. Les hvert gjøremål og samtalen det hører til. Merk dem jeg allerede har svart på, som ferdige. List deretter opp det som gjenstår, det eldste først, og si hva hvert av dem krever av meg.",
+    "views": {
+      "now": "Nå",
+      "suggested": "Foreslått",
+      "later": "Senere",
+      "waiting": "Venter",
+      "done": "Ferdig"
+    },
+    "viewWithCount": "{{view}} ({{count}})",
+    "emptyView": {
+      "suggested": "Ingen forslag",
+      "later": "Ingenting til senere",
+      "waiting": "Ingenting venter",
+      "done": "Ingenting er ferdig ennå"
+    },
+    "lists": {
+      "filter": "Liste",
+      "all": "Alle lister",
+      "inbox": "Innboks",
+      "actions": "Listehandlinger",
+      "new": "Ny liste",
+      "rename": "Gi listen nytt navn",
+      "delete": "Slett liste",
+      "namePlaceholder": "Navn på listen",
+      "moveTo": "Flytt til liste",
+      "deleteQuestion": "Slette listen «{{list}}»?",
+      "deleteDetail": "Gjøremålene beholdes og flyttes tilbake til Innboks."
+    },
+    "actions": "Flere handlinger",
+    "when": "Når",
+    "moveToNow": "Flytt til Nå",
+    "laterTomorrow": "Senere: i morgen",
+    "laterNextWeek": "Senere: neste uke",
+    "laterPick": "Senere: velg en dato",
+    "laterDate": "Dato og klokkeslett",
+    "laterUntil": "Kommer tilbake {{date}}",
+    "waitingFor": "Venter på…",
+    "waitingPlaceholder": "Hva venter du på?",
+    "waitingReason": "Venter på: {{reason}}",
+    "waitingNoReason": "Venter",
+    "nudge": {
+      "due": "Påminnelse",
+      "reply": "Nytt svar",
+      "answered": "Du har svart"
+    },
+    "notification": {
+      "due": "Gjøremål: Tiden er inne",
+      "dueMany": "{{count}} gjøremål er tilbake i Nå"
+    },
+    "reviewListPrompt": "Gå gjennom de åpne gjøremålene mine på listen «{{list}}» i dette arbeidsområdet. Les hvert gjøremål og samtalen det hører til. Merk dem jeg allerede har svart på, som ferdige. List deretter opp det som gjenstår, det eldste først, og si hva hvert av dem krever av meg.",
+    "cancel": "Avbryt"
+  },
+  "Avatar": "Avatar",
+  "Full_profile": "Full profil",
+  "Loading": "Laster",
+  "Local_Time": "Lokal tid",
+  "Room_roles": "Romroller",
+  "User_card": "Brukerkort",
+  "User_card_actions": "Brukerkorthandlinger",
+  "Username": "Brukernavn",
+  "Workspace_roles": "Arbeidsområderoller",
+  "Collapse": "Kollaps",
+  "Copied": "Kopiert",
+  "Copy": "Kopier",
+  "Expand": "Utvid",
+  "Go_to_href": "Gå til: {{href}}",
+  "Highlighted_chosen_word": "Uthevet valgt ord",
+  "Mentions_all_room_members": "Omtaler alle medlemmer av rommet",
+  "Mentions_channel": "Omtaler kanalen",
+  "Mentions_online_room_members": "Omtaler alle påloggede medlemmer av rommet",
+  "No_results_found": "Ingen resultater funnet",
+  "Not_in_channel": "Ikke i kanalen",
+  "Results": "Resultater",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler skjult. Aktiver for å vise.",
+  "Suggestion_from_recent_messages": "Forslag fra siste meldinger",
+  "Unavailable_in_encrypted_channels": "Ikke tilgjengelig i krypterte kanaler",
+  "Upload_failed": "Opplasting mislyktes"
 }

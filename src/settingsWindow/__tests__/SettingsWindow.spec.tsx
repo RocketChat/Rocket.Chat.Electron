@@ -60,6 +60,13 @@ jest.mock('../sections', () => ({
       Component: () => <div data-testid='section-appearance'>appearance</div>,
     },
     {
+      id: 'dictation',
+      icon: 'mic',
+      labelKey: 'settings.dictation',
+      settingKeys: [],
+      Component: () => <div data-testid='section-dictation'>dictation</div>,
+    },
+    {
       id: 'localSearch',
       icon: 'magnifier',
       labelKey: 'settings.sections.localSearch',
@@ -172,6 +179,24 @@ describe('SettingsWindow section selection', () => {
     const panel = document.getElementById(SETTINGS_TABPANEL_ID);
     expect(panel).toHaveAttribute('aria-label', 'settings.noResults');
     expect(panel).toHaveTextContent('settings.noResults');
+  });
+
+  it('hides the dictation section where the platform cannot dictate', () => {
+    renderWithStore(<SettingsWindow paletteTheme='light' />);
+
+    expect(
+      screen.queryByRole('tab', { name: 'settings.dictation' })
+    ).not.toBeInTheDocument();
+  });
+
+  it('lists the dictation section once the main process reports support', () => {
+    renderWithStore(<SettingsWindow paletteTheme='light' />, {
+      preloadedState: { isDictationSupported: true },
+    });
+
+    expect(
+      screen.getByRole('tab', { name: 'settings.dictation' })
+    ).toBeInTheDocument();
   });
 
   it('lists a developer-only section only in Developer Mode', () => {

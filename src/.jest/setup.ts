@@ -1,7 +1,12 @@
 import path from 'path';
 
 import '@testing-library/jest-dom';
+import { configure } from '@testing-library/dom';
 import { app } from 'electron';
+
+// On Linux and Windows, the hidden window of a spec can draw only one frame per second. What comes with a
+// frame (a scroll event, an IntersectionObserver) can then take longer than the default limit of 1 second.
+configure({ asyncUtilTimeout: 4000 });
 
 expect.extend({
   toMatchAppPath(received: string, expected: string) {

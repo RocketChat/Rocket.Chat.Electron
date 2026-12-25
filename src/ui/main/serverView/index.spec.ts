@@ -689,7 +689,11 @@ describe('serverView context menu', () => {
 
 describe('serverView desktop API sender check', () => {
   const serverUrl = 'https://open.rocket.chat/';
-  let isTrusted: (event: unknown) => boolean;
+  let isTrusted: (
+    event: unknown,
+    channel?: string,
+    args?: unknown[]
+  ) => boolean;
   let guest: WebContents;
 
   beforeEach(async () => {
@@ -738,6 +742,49 @@ describe('serverView desktop API sender check', () => {
         },
       })
     ).toBe(false);
+  });
+
+  it.each(['agent/get-entries', 'agent/approve-action', 'todos/list'])(
+    'refuses %s from a workspace, and takes it from the app',
+    (channel) => {
+      expect(
+        isTrusted(
+          {
+            sender: guest,
+            senderFrame: { url: 'https://open.rocket.chat/home' },
+          },
+          channel
+        )
+      ).toBe(false);
+      expect(
+        isTrusted(
+          { sender: { id: 2 }, senderFrame: { url: 'file:///app/index.html' } },
+          channel
+        )
+      ).toBe(true);
+    }
+  );
+
+  it.each([
+    ['agent/settings-changed', false],
+    ['agent/credentials-saved', false],
+    ['app/settings-loaded', false],
+    ['settings/set-is-developer-mode-enabled-changed', false],
+    ['menu-bar/toggle-is-developer-mode-enabled-clicked', false],
+    ['webview/title-changed', true],
+    ['notifications/create-requested', true],
+    ['side-bar/downloads-button-clicked', true],
+  ])('takes the action %s from a workspace: %s', (type, isTaken) => {
+    expect(
+      isTrusted(
+        {
+          sender: guest,
+          senderFrame: { url: 'https://open.rocket.chat/home' },
+        },
+        'redux/action-dispatched',
+        [{ type }]
+      )
+    ).toBe(isTaken);
   });
 
   it('refuses calls when the sender frame is gone', () => {

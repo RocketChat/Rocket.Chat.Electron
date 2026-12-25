@@ -6,12 +6,16 @@ import type {
 import { clipboard, Menu } from 'electron';
 import i18next from 'i18next';
 
+import { linkForContextMenu } from '../../../agent/common';
+import { handOffToAgent, isAgentEnabled } from '../../../agent/main/views';
 import { isProtocolAllowed } from '../../../navigation/main';
+import { findMessageIdAt } from '../../../servers/main/messageAt';
 import {
   SPELL_CHECKING_LANGUAGE_TOGGLED,
   SPELL_CHECKING_TOGGLED,
 } from '../../../spellChecking/actions';
-import { dispatch } from '../../../store';
+import { dispatch, select } from '../../../store';
+import { createTodoMenuTemplate } from '../../../todos/main/contextMenu';
 import { openExternal } from '../../../utils/browserLauncher';
 
 const t = i18next.t.bind(i18next);
@@ -168,6 +172,102 @@ const createLinkMenuTemplate = (
       ]
     : [];
 
+// A page that does not answer must not keep the menu closed.
+const LOOKUP_WAIT_MS = 300;
+
+const createAgentMenuTemplate = async (
+  serverViewWebContents: WebContents,
+  { x, y, linkURL, selectionText }: ContextMenuParams
+): Promise<MenuItemConstructorOptions[]> => {
+  if (!isAgentEnabled()) return [];
+  const workspaceUrl = select(({ servers }) =>
+    servers.find(
+      ({ webContentsId }) => webContentsId === serverViewWebContents.id
+    )
+  )?.url;
+  if (!workspaceUrl) return [];
+  // Started with the menu, not on click: the list can scroll while the menu is open.
+  const pageUrl = serverViewWebContents.getURL();
+  const lookup = findMessageIdAt(serverViewWebContents, x, y).catch(() => null);
+  // The prompt waits in the composer, so the user can change it before it goes out.
+  const send = (prompt?: string, fresh?: true) => async () => {
+    const messageId = await lookup;
+    handOffToAgent({
+      workspaceUrl,
+      links: [
+        linkForContextMenu({
+          pageUrl,
+          messageId,
+          linkUrl: linkURL,
+        }),
+      ],
+      quote: selectionText.trim() || undefined,
+      prompt,
+      fresh,
+    });
+  };
+  const found = await Promise.race([
+    lookup,
+    new Promise<undefined>((resolve) => {
+      setTimeout(resolve, LOOKUP_WAIT_MS, undefined);
+    }),
+  ]);
+  // On a date line or an empty place of the room there is nothing to summarize, answer or translate.
+  const isRoomOnly = found === null && !linkURL && !selectionText.trim();
+  const ask = { label: t('contextMenu.agent.ask'), click: send() };
+  if (isRoomOnly) {
+    return [{ label: t('contextMenu.sendToAgent'), submenu: [ask] }];
+  }
+  const askAboutThread = select(
+    ({ agentSettings }) => agentSettings.askAboutThread ?? true
+  );
+  const translateMessage = select(
+    ({ agentSettings }) => agentSettings.translateMessage ?? true
+  );
+  return [
+    {
+      label: t('contextMenu.sendToAgent'),
+      submenu: [
+        ask,
+        {
+          label: t('contextMenu.agent.summarize'),
+          click: send(t('contextMenu.agent.summarizePrompt')),
+        },
+        {
+          label: t('contextMenu.agent.reply'),
+          click: send(t('contextMenu.agent.replyPrompt')),
+        },
+        ...(translateMessage
+          ? [
+              {
+                label: t('contextMenu.agent.translate'),
+                // The language name is in the app's own language, so the agent knows the target.
+                // A translation is a task of its own, so it gets a new conversation.
+                click: send(
+                  t('contextMenu.agent.translatePrompt', {
+                    language: new Intl.DisplayNames(i18next.language, {
+                      type: 'language',
+                    }).of(i18next.language),
+                  }),
+                  true
+                ),
+              },
+            ]
+          : []),
+        ...(askAboutThread
+          ? [
+              {
+                label: t('contextMenu.agent.thread'),
+                // A thread is a task of its own, so it gets a new conversation.
+                click: send(t('contextMenu.agent.threadPrompt'), true),
+              },
+            ]
+          : []),
+      ],
+    },
+  ];
+};
+
 const createDefaultMenuTemplate = (
   _serverViewWebContents: WebContents,
   {
@@ -221,13 +321,23 @@ const createDefaultMenuTemplate = (
   },
 ];
 
-export const createPopupMenuForServerView = (
+export const createPopupMenuForServerView = async (
   serverViewWebContents: WebContents,
   params: ContextMenuParams
-): Menu =>
-  Menu.buildFromTemplate([
+): Promise<Menu> => {
+  // Before the wait of the agent items: it looks up the message under the cursor too.
+  const todoItems = createTodoMenuTemplate(serverViewWebContents, params);
+  const messageActions = [
+    ...(await createAgentMenuTemplate(serverViewWebContents, params)),
+    ...todoItems,
+  ];
+  return Menu.buildFromTemplate([
     ...createSpellCheckingMenuTemplate(serverViewWebContents, params),
     ...createImageMenuTemplate(serverViewWebContents, params),
     ...createLinkMenuTemplate(serverViewWebContents, params),
+    ...(messageActions.length > 0
+      ? [...messageActions, { type: 'separator' as const }]
+      : []),
     ...createDefaultMenuTemplate(serverViewWebContents, params),
   ]);
+};

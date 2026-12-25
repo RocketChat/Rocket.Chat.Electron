@@ -1,5 +1,18 @@
 {
+  "Failed_to_copy": "Kopiointi epäonnistui",
   "contextMenu": {
+    "sendToAgent": "Lähetä agentille",
+    "agent": {
+      "ask": "Kysy tästä",
+      "summarize": "Tiivistä",
+      "summarizePrompt": "Tiivistä tämä: mitä ihmiset tarvitsevat, mitä he päättivät ja mikä on vielä auki.",
+      "reply": "Luonnostele vastaus",
+      "replyPrompt": "Ehdota minulle vastausta tähän.",
+      "translate": "Käännä",
+      "translatePrompt": "Käännä tämä kielelle {{language}}. Jos teksti on jo tällä kielellä ({{language}}), kerro se käännöksen sijaan.",
+      "thread": "Kysy tästä ketjusta",
+      "threadPrompt": "Lue tämä ketju kokonaan ja ehdota sitten vastausta, jonka voin lähettää siihen."
+    },
     "cut": "&Leikkaa",
     "copy": "&Kopioi",
     "paste": "L&iitä",
@@ -62,6 +75,9 @@
       "message": "Luotatko myöntäjän {{- issuerName}} varmenteeseen?",
       "yes": "Kyllä",
       "no": "Ei"
+    },
+    "clearCache": {
+      "removeSearchData": "Poista salattujen viestien haku käytöstä ja poista sen indeksi"
     },
     "downloadRemoval": {
       "title": "Oletko varma?",
@@ -160,9 +176,6 @@
       "cancel": "Peruuta",
       "developerModeRequired": "Ota Ohje > Developer Mode käyttöön ladataksesi käyttöliittymän esikatseluja.",
       "failed": "Käyttöliittymän esikatselua ei voitu ladata."
-    },
-    "clearCache": {
-      "removeSearchData": "Poista salattujen viestien haku käytöstä ja poista sen indeksi"
     }
   },
   "documentViewer": {
@@ -211,8 +224,8 @@
       "remove": "Poista luettelosta",
       "resume": "Jatka",
       "retry": "Yritä uudelleen",
-      "showInFolder": "Näytä kansiossa",
-      "retryFailed": "Avaa alkuperäinen viesti ja lataa tiedosto uudelleen."
+      "retryFailed": "Avaa alkuperäinen viesti ja lataa tiedosto uudelleen.",
+      "showInFolder": "Näytä kansiossa"
     },
     "showingResults": "Näytetään tulokset {{first}} - {{last}} / {{count}}",
     "empty": {
@@ -223,6 +236,13 @@
       "title": "Ei vastaavia latauksia",
       "subtitle": "Kokeile muuttaa suodattimia tai hakua."
     }
+  },
+  "dictation": {
+    "listening": "● Kuunnellaan… lopeta painamalla {{shortcut}}",
+    "transcribing": "Litteroidaan…",
+    "failed": "Sanelu epäonnistui. Yritä uudelleen.",
+    "copied": "Sanelusi on leikepöydällä. Liitä se haluamaasi kohtaan.",
+    "micBlocked": "Salli Rocket.Chatin käyttää mikrofonia järjestelmäasetuksissa."
   },
   "certificatesManager": {
     "title": "Varmenteiden hallinta",
@@ -238,6 +258,14 @@
     "title": "Asetukset",
     "general": "Yleiset",
     "certificates": "Varmenteet",
+    "dictation": "Sanelu",
+    "sections": {
+      "performance": "Suorituskyky",
+      "experimental": "Kokeellinen",
+      "uiPreview": "Verkkokäyttöliittymän esikatselu",
+      "agent": "Agentti",
+      "localSearch": "Salattujen viestien haku"
+    },
     "options": {
       "report": {
         "title": "Ilmoita virheistä kehittäjille",
@@ -254,6 +282,29 @@
       "downloadsPercentage": {
         "title": "Latauksen prosenttiosuus",
         "description": "Näytä latauksen etenemisprosentti välilehtien palkissa."
+      },
+      "dictation": {
+        "title": "Sanelu",
+        "description": "Sanele painamalla {{shortcut}} tekstikentässä. Puhe litteroidaan tällä tietokoneella, eikä ääni koskaan poistu siltä.",
+        "shortcut": "Pikanäppäin",
+        "shortcutNeedsModifier": "Käytä pikanäppäimessä Ctrl-, Cmd- tai Alt-näppäintä, jotta kirjoittaminen ei käynnistä sanelua.",
+        "models": "Puhemallit",
+        "inUse": "Käytössä",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Paras tarkkuus",
+          "balanced": "Tasapainoinen",
+          "fast": "Nopea",
+          "fastest": "Nopein, heikoin tarkkuus"
+        },
+        "modelMissing": "Ei ladattu",
+        "modelDownloading": "Ladataan {{receivedBytes, byteSize}} / {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Ladattu",
+        "modelError": "Lataus epäonnistui: {{message}}",
+        "selectedMissing": "Sanelu tarvitsee mallin {{name}}. Lataa se tai valitse ladattu malli.",
+        "download": "Lataa malli",
+        "cancel": "Peruuta",
+        "remove": "Poista malli"
       },
       "hardwareAcceleration": {
         "title": "Laitteistokiihdytys",
@@ -306,37 +357,6 @@
         "systemDefault": "Järjestelmän oletus",
         "loading": "Ladataan selaimia...",
         "current": "Käytössä nyt:"
-      },
-      "clearE2eeSearchIndex": {
-        "title": "Tyhjennä hakuindeksi",
-        "description": "Poistaa tämän laitteen hakuindeksin kaikista työtiloista. Jokainen työtila rakentaa sen uudelleen palvelimelta.",
-        "confirm": {
-          "title": "Tyhjennä hakuindeksi",
-          "message": "Tämä poistaa tämän laitteen hakuindeksin kaikista työtiloista. Jokainen työtila rakentaa sen uudelleen palvelimelta. Siihen asti haku löytää vähemmän salattuja viestejä.",
-          "confirm": "Tyhjennä indeksi",
-          "cancel": "Peruuta"
-        }
-      },
-      "e2eeSearchIndexStats": {
-        "title": "Hakuindeksi tällä laitteella",
-        "empty": "Tällä laitteella ei ole hakuindeksiä.",
-        "removedServer": "Poistettu työtila",
-        "countWhenOpen": "Viestien määrä näkyy, kun työtila avaa indeksin",
-        "messages_one": "{{count}} viesti",
-        "messages_other": "{{count}} viestiä",
-        "onDisk": "{{size, byteSize}} levyllä",
-        "encrypted": "Salattu levyllä",
-        "limit": {
-          "native-module-unavailable": "Nopea indeksi ei ole käytettävissä tässä järjestelmässä. Haku toimii yhä, mutta indeksointi on hitaampaa."
-        },
-        "unavailable": {
-          "no-encryption": "Tämä järjestelmä ei voi salata tiedostoja sovellukselle, joten salattujen viestien haku on pois päältä tällä laitteella. Sovellus ei säilytä hakuindeksiä ilman salausta.",
-          "basic-text-backend": "Järjestelmän avainnippua ei ole saatavilla, joten salattujen viestien haku on pois päältä tällä laitteella. Asenna gnome-keyring tai KWallet, avaa sen lukitus ja käynnistä sovellus uudelleen. Jos sovellus ei tunnista työpöytääsi, käynnistä se valitsimella --password-store=gnome-libsecret.",
-          "keychain-timeout": "Järjestelmän avainnippu ei vastannut ajoissa, joten salattujen viestien haku on toistaiseksi pois päältä. Avaa avainnipun lukitus tai luo avainnippu, kun järjestelmä pyytää, ja lataa sitten työtila uudelleen.",
-          "hard-coded-wrap": "Järjestelmän avainnippua ei ole saatavilla, joten salattujen viestien haku on pois päältä tällä laitteella. Asenna gnome-keyring tai KWallet, avaa sen lukitus ja käynnistä sovellus uudelleen. Jos sovellus ei tunnista työpöytääsi, käynnistä se valitsimella --password-store=gnome-libsecret.",
-          "snap": "Snap-paketti ei pääse järjestelmän avainnippuun, joten salattujen viestien haku on pois päältä tällä laitteella. Suorita päätteessä sudo snap connect rocketchat-desktop:password-manager-service ja käynnistä sovellus uudelleen.",
-          "user-limit": "Tässä työtilassa on jo 4 käyttäjän hakuindeksi tällä tietokoneella, joten toisen käyttäjän indeksi ei avaudu. Tee tilaa käyttämällä toimintoa ”Tyhjennä paikallinen hakuindeksi”."
-        }
       },
       "clearPermittedScreenCaptureServers": {
         "title": "Tyhjennä näyttökuvaoikeudet",
@@ -396,6 +416,419 @@
           "closed": "Suljettu"
         }
       },
+      "agentGroups": {
+        "panel": "Paneeli",
+        "conversations": "Uudet keskustelut",
+        "conversationsDescription": "Uuden keskustelun aloitusasetukset. Voit vaihtaa agentin ja sen käyttöoikeudet keskustelukohtaisesti viestikentän yhteydessä.",
+        "folders": "Kansiot",
+        "agents": "Agentit",
+        "agentsDescription": "Agentit, joita paneeli voi käyttää. Jokainen agentti toimii tällä tietokoneella omalla kirjautumisellaan.",
+        "access": "Työtilojen käyttöoikeus",
+        "accessDescription": "Työtilat, joita agentti voi lukea sinun käyttäjänäsi. Kun olet perunut käyttöoikeuden, voit yhdistää uudelleen paneelista.",
+        "experimental": "Kokeelliset ominaisuudet",
+        "experimentalPrompts": "Kehotteet ja viestit",
+        "experimentalConversation": "Keskustelussa",
+        "experimentalList": "Keskusteluluettelo",
+        "experimentalBackground": "Taustatoiminta ja ilmoitukset",
+        "experimentalTools": "Taidot ja työkalut"
+      },
+      "agentTodos": {
+        "title": "Tehtäväluettelo",
+        "description": "Näytä Tehtävät-välilehti agenttipaneelissa. Kun asetus ei ole käytössä, tehtävät säilyvät, mutta et saa muistutuksia eivätkä agentit voi lukea niitä."
+      },
+      "agentDraftTool": {
+        "title": "Tallenna luonnoksia",
+        "description": "Agentti voi itse lisätä viestin huoneen tai ketjun viestikenttään. Se ei koskaan korvaa omaa luonnostasi. Kun asetus ei ole käytössä, agentti vain ehdottaa viestejä. Kokeellinen."
+      },
+      "agentSendTool": {
+        "title": "Lähetä viestejä",
+        "description": "Agentti voi itse lähettää viestejä nimissäsi. Se lukee myös muiden viestejä, ja jokin niistä voi saada sen lähettämään jotain. Valvottu-tilassa se kysyy sinulta ennen jokaista lähetystä. Kokeellinen."
+      },
+      "agentDefaultProvider": {
+        "title": "Oletusagentti",
+        "description": "Agentti, joka vastaa uudessa keskustelussa."
+      },
+      "agentDefaultRuntimeMode": {
+        "title": "Oletuskäyttöoikeudet",
+        "description": "Mitä uuden keskustelun agentti voi tehdä ennen kuin se kysyy sinulta."
+      },
+      "agentAboutUser": {
+        "title": "Miten työskentelen",
+        "description": "Mitä agentin pitäisi tietää sinusta, kuten roolisi, kirjoitustyylisi ja sinulle tärkeät asiat. Agentti saa tekstin jokaisen uuden keskustelun alussa.",
+        "placeholder": "Johdan tukitiimiä. Kirjoita lyhyitä viestejä ilman tervehdystä.",
+        "write": "Kirjoita agentin kanssa",
+        "writeHint": "Sinä valitset huoneet. Agentti lukee viestisi niistä ja ehdottaa tekstiä, jota voit muokata ja jonka voit tallentaa."
+      },
+      "agentMemories": {
+        "title": "Mitä agentti muistaa",
+        "description": "Mitä uusi keskustelu voi käyttää aiemmista. Kun poistat kohteen tai otat sen pois käytöstä, seuraava keskustelu alkaa ilman sitä.",
+        "empty": "Agentti ei muista sinusta mitään keskustelujen välillä.",
+        "aboutUser": "Miten työskentelen",
+        "savedAt": "Tallennettu {{date}}",
+        "delete": "Poista ”Miten työskentelen”",
+        "deleted": "”Miten työskentelen” on poistettu.",
+        "undo": "Kumoa",
+        "pastConversations": "Aiemmat keskustelut",
+        "conversationCount_one": "Agentti voi hakea {{count}} keskustelusta tällä tietokoneella.",
+        "conversationCount_other": "Agentti voi hakea {{count}} keskustelusta tällä tietokoneella.",
+        "ownWorkspaceOnly": "Haku kattaa vain sen työtilan, johon keskustelu kuuluu.",
+        "turnOff": "Poista käytöstä",
+        "turnOffPastConversations": "Poista ”Hae aiemmista keskusteluista” käytöstä",
+        "notes": "Tallennetut muistiinpanot",
+        "note": "Muistiinpano",
+        "editNote": "Muokkaa muistiinpanoa",
+        "deleteNote": "Poista muistiinpano",
+        "noteDeleted": "Muistiinpano on poistettu.",
+        "saveNote": "Tallenna",
+        "cancelEdit": "Peruuta"
+      },
+      "agentWorkingFolder": {
+        "title": "Työkansio",
+        "description": "Kansio, jossa agentti toimii. Jätä tyhjäksi, jos haluat käyttää agentin omaa kansiota.",
+        "placeholder": "/polku/kansioon"
+      },
+      "agentCodeFolders": {
+        "title": "Koodikansiot",
+        "description": "Koodikansiot, joita agentti voi lukea vastatakseen kysymyksiin. Kuvaile jokainen kansio, jotta agentti tarkistaa oikean. Claude Agent ja OpenCode kieltäytyvät muuttamasta niitä tiedostotyökaluillaan, mutta skripti tai komentotulkin komento voi silti muuttaa niitä. Muita agentteja vain ohjeistetaan olemaan muuttamatta niitä.",
+        "about": "Mitä {{folder}} sisältää",
+        "aboutPlaceholder": "Mitä se sisältää, esimerkiksi: työpöytäsovellus",
+        "remove": "Poista {{folder}}",
+        "add": "Lisää kansio"
+      },
+      "agentStarterPrompts": {
+        "title": "Aloituskehotteet",
+        "description": "Kehotteet, joita uusi keskustelu tarjoaa. Oletuskehotteet koskevat avointa huonetta tai koko työtilaa, kun viestin mukana ei lähetetä huonetta. Kirjoita jokainen kehote omalle rivilleen. Jätä kenttä tyhjäksi, jos et halua näyttää kehotteita.",
+        "restore": "Palauta oletukset"
+      },
+      "agentSuggestReplies": {
+        "title": "Ehdota vastauksia",
+        "description": "Näyttää vastauksen jälkeen seuraavan kysymyksen viestikentän yläpuolella. Käytä sitä painamalla Tab tai napsauttamalla. Vain Claude Agent tekee ehdotuksia, ja jokainen niistä kuluttaa yhden Claude-tilisi pyynnön."
+      },
+      "agentDailyBrief": {
+        "title": "Aamukatsaus",
+        "description": "Aloittaa maanantaista perjantaihin keskustelun sinua odottavista asioista ja ilmoittaa, kun se on valmis. Jos sovellus on silloin suljettu, katsaus alkaa, kun avaat sovelluksen. Agentti vain lukee ja käyttää agenttitilaustasi. Grok ei voi tehdä katsausta.",
+        "time": "Katsauksen aika",
+        "workspace": "Katsauksen työtila"
+      },
+      "agentCompactShare": {
+        "title": "Lyhennä pitkiä keskusteluja",
+        "description": "Kun keskustelu vie enemmän kuin tämän osuuden siitä, mitä malli voi muistaa, sovellus pyytää agenttia lyhentämään sitä ennen seuraavaa viestiäsi. Pienempi osuus käyttää vähemmän tokeneita, mutta agentti säilyttää vähemmän yksityiskohtia."
+      },
+      "agentSkills": {
+        "title": "Taidot",
+        "description": "Ohjeet, jotka suoritat kirjoittamalla viestikenttään / ja niiden nimen. Voit lisätä oman taidon luomalla kansion, jolla on taidon nimi, ja lisäämällä siihen SKILL.md-tiedoston, jossa ohjeet ovat.",
+        "open": "Avaa taitokansio"
+      },
+      "agentProvider": {
+        "status": {
+          "checking": "Tarkistetaan…",
+          "ready": "Valmis",
+          "signedIn": "Kirjautunut",
+          "notSignedIn": "Ei kirjautunut",
+          "notInstalled": "Ei asennettu",
+          "unavailable": "Ei saatavilla",
+          "disabled": "Pois käytöstä",
+          "version": "Versio {{version}}"
+        },
+        "offHint": "Ota käyttöön, jotta {{agent}} on valittavissa agenttipaneelissa.",
+        "checkAgain": "Tarkista uudelleen",
+        "options": "Käynnistysasetukset",
+        "optionsAgent": "Käynnistysasetukset: {{agent}}",
+        "binaryPath": {
+          "title": "Ohjelmatiedoston polku",
+          "description": "Agentin {{agent}} suoritettava tiedosto. Jätä tyhjäksi, jos haluat käyttää PATH-muuttujasta löytyvää tiedostoa."
+        },
+        "homePath": {
+          "title": "Polku: {{variable}}",
+          "description": "Kansio, jossa {{agent}} säilyttää määrityksiään. Jätä tyhjäksi, jos haluat käyttää kansiota {{folder}}."
+        },
+        "launchArgs": {
+          "title": "Käynnistysargumentit",
+          "description": "Komennon {{command}} lisäargumentit istunnon alkaessa.",
+          "placeholder": "esim. {{example}}"
+        },
+        "userSetup": {
+          "title": "Käytä omia määrityksiäni: {{agent}}",
+          "description": "Lataa CLAUDE.md-tiedostosi, asetuksesi, hookisi, taitosi, lisäosasi ja MCP-palvelimesi, kuten {{agent}} tekee päätteessä. Silloin omat käyttöoikeussääntösi ratkaisevat, mitkä työkalut toimivat ilman Valvottu-tilan kysymyksiä. Tämä koskee myös MCP-työkaluja, jotka lähettävät tai muuttavat jotain. Agentti näkee muiden viestejä työtilasta, joten salli vain työkalut, joihin luotat."
+        },
+        "update": {
+          "available": "Versio {{version}} on saatavilla",
+          "copy": "Kopioi komento",
+          "copied": "Kopioitu"
+        },
+        "usage": {
+          "checking": "Tarkistetaan käyttöä…",
+          "unavailable": "Tämän agentin käyttörajoja ei näytetä. Voit silti käyttää sitä.",
+          "session": "Istunto",
+          "weekly": "Viikko",
+          "monthly": "Kuukausi",
+          "left": "{{left}} % jäljellä",
+          "resets": "Nollautuu {{resets}}"
+        }
+      },
+      "agentWorkspaceAccess": {
+        "revoke": "Peru käyttöoikeus",
+        "none": "Agenttia ei ole yhdistetty mihinkään työtilaan."
+      },
+      "agentQueueWhileWorking": {
+        "title": "Lähetä agentin työskennellessä",
+        "description": "Kun agentti vastaa, Lähetä lisää seuraavan kehotteen jonoon viestikentän yläpuolelle. Kehote käynnistyy itsestään, kun vastaus päättyy. Voit poistaa sen ennen sitä."
+      },
+      "agentUndoSend": {
+        "title": "Kumoa lähetys",
+        "description": "Kun olet napsauttanut Lähetä agentin kirjoittamassa viestissä, voit kumota lähetyksen 5 sekunnin ajan. Sen jälkeen viesti lähtee."
+      },
+      "agentSendLater": {
+        "title": "Lähetä myöhemmin",
+        "description": "Agentin kirjoittama viesti saa Lähetä myöhemmin -painikkeen. Sovellus lähettää viestin nimissäsi valitsemaasi aikaan, jos sovellus on auki ja verkossa. Jos aika menee ohi, sovellus kysyy sinulta uudelleen. Kun asetus ei ole käytössä, ajastettuja viestejä ei lähetetä."
+      },
+      "agentNotificationChoice": {
+        "title": "Valitse agentin ilmoitukset",
+        "description": "Lisää alla olevan valinnan. Ilman sitä sovellus ilmoittaa jokaisesta vastauksesta, lupapyynnöstä ja virheestä, kun katsot muualle."
+      },
+      "agentNotifyOnlyWhenNeeded": {
+        "title": "Vain kun se tarvitsee minua",
+        "description": "Ei ilmoitusta, kun vastaus on valmis. Saat silti ilmoituksen, kun agentti odottaa lupaasi tai ei pysty viimeistelemään työtä."
+      },
+      "agentFollowUps": {
+        "title": "Vastausta odottavat",
+        "description": "Lisää /follow-ups-taidon: agentti luettelee linkkeineen viimeisten 7 päivän maininnat, joihin et ole vastannut, ja kirjoittaa kortteihin vastaukset sinun lähetettäviksesi."
+      },
+      "agentPastConversations": {
+        "title": "Hae aiemmista keskusteluista",
+        "description": "Antaa agentille työkalun, joka hakee muista agenttikeskusteluistasi tällä tietokoneella (otsikoista, kehotteistasi ja agentin vastauksista), kun viittaat johonkin aiemmin sanottuun. Löydetty teksti menee tämän keskustelun agentille, ja se voi olla peräisin keskustelusta toisen palveluntarjoajan agentin kanssa. Alkaa seuraavasta keskustelusta."
+      },
+      "agentKeepOut": {
+        "title": "Pidä poissa aiemmista keskusteluista",
+        "description": "Keskustelun valikossa on Pidä poissa aiemmista keskusteluista. Silloin agentti ei löydä keskustelusta mitään työskennellessään toisessa keskustelussa, mutta oma hakusi löytää sen yhä. Kun keskustelu pidetään poissa, agentit eivät myöskään käytä muistiinpanoja, joita ne tekevät itse keskustelujen välillä. Kun asetus ei ole käytössä, vain valikon kohta poistuu: poissa pitämäsi keskustelut pysyvät poissa."
+      },
+      "agentSavedNotes": {
+        "title": "Tallennetut muistiinpanot",
+        "description": "Kun pyydät agenttia muistamaan jonkin asian, se näyttää muistiinpanon kortissa, ja vain sinun napsautuksesi tallentaa sen. Saman työtilan jokaisen uuden keskustelun agentti saa tallennetut muistiinpanosi. Ne ovat kohdassa Mitä agentti muistaa, jossa voit muokata ja poistaa niitä. Kun asetus ei ole käytössä, agentti ei ehdota eikä saa muistiinpanoja, mutta tallentamasi muistiinpanot säilyvät."
+      },
+      "agentAskQuestions": {
+        "title": "Kysymykset vaihtoehtoineen",
+        "description": "Kun Claude Agent pyytää sinua valitsemaan, vaihtoehdot näkyvät kortissa ja yksi napsautus vastaa saman vuoron aikana. Kun asetus ei ole käytössä, se kysyy vastaustekstissä ja sinä vastaat uudella viestillä. Koskee seuraavaa keskustelua ja sen jälkeisiä."
+      },
+      "agentRetryFailedAnswers": {
+        "title": "Yritä uudelleen epäonnistuneen vastauksen jälkeen",
+        "description": "Kun viimeisin vastaus epäonnistuu, sen ilmoituksessa on painike, joka lähettää saman kehotteen uudelleen linkkeineen ja kuvineen. Kun agentti ei voi käyttää valittua mallia, toinen painike avaa mallivalikon. Ajastuksen tai seurannan aloittamassa vastauksessa ei ole painiketta."
+      },
+      "agentResumeTurns": {
+        "title": "Jatka katkenneita vastauksia",
+        "description": "Kun sovellus sulkeutuu kesken vastauksen, keskustelu näyttää sen seuraavassa käynnistyksessä ja tarjoaa Jatka-painikkeen, joka pyytää agenttia viimeistelemään vastauksen samassa keskustelussa."
+      },
+      "agentResumeOnStart": {
+        "title": "Jatka katkenneita vastauksia käynnistyksessä",
+        "description": "Seuraavassa käynnistyksessä sovellus pyytää agenttia viimeistelemään jokaisen katkenneen vastauksen ilman napsautusta. Jokainen niistä on yksi lisäpyyntö agentille keskustelun omilla käyttöoikeuksilla. Grokin, ajastettujen tehtävien, aamukatsauksen ja seurantojen vastaukset odottavat yhä napsautustasi, samoin uudelleen katkennut vastaus."
+      },
+      "agentScheduledTasks": {
+        "title": "Ajastetut tehtävät",
+        "description": "Suorittaa kehotteen tai /taidon uudessa keskustelussa valitsemina päivinä ja valitsemaasi aikaan sekä ilmoittaa sinulle. Tehtävän agentti vain lukee, ja sen ehdotukset odottavat sinua.",
+        "prompt": "Kehote tai /taito",
+        "promptPlaceholder": "Esimerkiksi: /follow-ups tai ”Tiivistä #general eilisestä alkaen”",
+        "time": "Aika",
+        "when": "{{days}} klo {{time}}",
+        "workspace": "Työtila",
+        "runsIn": "Työtila: {{workspace}}",
+        "held": "Pysäytetty: työtilaa {{workspace}} ei ole yhdistetty. Tehtävä odottaa, kunnes agentti on taas yhdistetty siihen.",
+        "paused": "Keskeytetty",
+        "next": "Seuraava ajo: {{when}}",
+        "add": "Lisää tehtävä",
+        "runNow": "Suorita nyt",
+        "pause": "Keskeytä",
+        "resume": "Jatka",
+        "edit": "Muokkaa",
+        "editTask": "Muokkaa tehtävää",
+        "save": "Tallenna",
+        "delete": "Poista",
+        "showInstructions": "Näytä ohjeet",
+        "hideInstructions": "Piilota ohjeet",
+        "lastRun": "Viimeisin ajo: {{when}} · {{result}}",
+        "result": {
+          "running": "Käynnissä",
+          "answered": "Vastattu",
+          "failed": "Epäonnistui",
+          "urgent": "Kiireellinen, sinulle ilmoitettiin",
+          "quiet": "Ei kiireellistä, ei ilmoitusta"
+        },
+        "openConversation": "Avaa keskustelu",
+        "schedule": "Ajasta tehtävä",
+        "cancel": "Peruuta",
+        "empty": "Ei vielä ajastettuja tehtäviä. Ajasta tehtävä, joka suorittaa kehotteen tai /taidon tiettyyn aikaan.",
+        "needPrompt": "Tallenna tehtävä kirjoittamalla kehote tai /taito.",
+        "needDay": "Tallenna tehtävä valitsemalla vähintään yksi päivä.",
+        "needRooms": "Tallenna tehtävä kirjoittamalla huoneiden nimet hakasulkeisiin.",
+        "onlyUrgent": "Tarkistus: lue lukemattomat mainintani ja ilmoita minulle vain kiireellisistä asioista",
+        "checkIn": "Tarkistus: ilmoittaa vain kiireellisistä asioista",
+        "repeat": "Toisto",
+        "onceADay": "Kerran päivässä",
+        "everyHours_one": "Joka tunti",
+        "everyHours_other": "{{count}} tunnin välein",
+        "whenEvery_one": "{{days}}, joka tunti klo {{time}} alkaen",
+        "whenEvery_other": "{{days}}, {{count}} tunnin välein klo {{time}} alkaen",
+        "starters": {
+          "title": "Aloita valmiista rutiinista",
+          "endOfDay": "Päivän yhteenveto",
+          "endOfDayHint": "Luettelee, mitä sait tänään tehtyä ja mikä on vielä auki. Suoritetaan arkisin klo {{time}}.",
+          "endOfDayPrompt": "Tee yhteenveto päivästäni. Lue tämän päivän viestit ja maininnat ja luettele, mitä sain tehtyä, mikä on vielä auki ja mihin minun pitää vastata huomenna. Vain lue, ja ehdota vastauksia tarkistettavakseni. Älä lähetä viestejä.",
+          "weekly": "Viikon kohokohdat",
+          "weeklyHint": "Luettelee viikon tärkeimmät päätökset, tulokset ja avoimet kysymykset. Suoritetaan perjantaisin klo {{time}}.",
+          "weeklyPrompt": "Kerro tämän viikon kohokohdat. Lue viimeisten seitsemän päivän viestit huoneista, joita seuraan, ja luettele viisi tärkeintä päätöstä, tulosta ja avointa kysymystä, kukin viestiin vievän linkin kanssa. Vain lue, ja tee ehdotukset tarkistettavakseni. Älä lähetä viestejä.",
+          "recap": "Kooste valituista huoneista",
+          "recapHint": "Tiivistää viimeiset 24 tuntia nimeämissäsi huoneissa, yksi osio huonetta kohden. Suoritetaan joka päivä klo {{time}}.",
+          "recapPrompt": "Tee kooste viimeisten 24 tunnin viesteistä näissä huoneissa: [huoneiden nimet tähän pilkuilla erotettuina]. Kirjoita jokaisesta huoneesta yksi osio, jossa on huoneen nimi otsikkona, lyhyt tiivistelmä ja linkki jokaiseen tärkeään viestiin. Vain lue. Älä lähetä viestejä."
+        }
+      },
+      "agentTaskWorkspace": {
+        "title": "Valitse ajastetun tehtävän työtila",
+        "description": "Kun yhdistettyjä työtiloja on vähintään kaksi, jokaisella ajastetulla tehtävällä on oma työtila. Kun sitä ei ole yhdistetty, tehtävä odottaa. Kun asetus ei ole käytössä, jokainen tehtävä suoritetaan ensimmäisessä yhdistetyssä työtilassa."
+      },
+      "agentScheduledTaskStarters": {
+        "title": "Valmiit rutiinit ajastetuille tehtäville",
+        "description": "Ajastetun tehtävän lisäyslomake tarjoaa kolme rutiinia: Päivän yhteenveto, Viikon kohokohdat ja Kooste valituista huoneista. Rutiini täyttää kehotteen, päivät ja ajan mutta ei tallenna mitään. Rutiinit näkyvät, kun kehote on tyhjä."
+      },
+      "agentKeepAwake": {
+        "title": "Pidä tietokone hereillä",
+        "description": "Tietokone ei siirry lepotilaan, kun agentti vastaa, ajastettu tehtävä on käynnissä tai seuranta herättää agentin. Näyttö voi silti sammua. Sinua odottava kysymys ei pidä tietokonetta hereillä."
+      },
+      "agentUnattendedLimits": {
+        "title": "Hiljaiset tunnit ja Keskeytä kaikki",
+        "description": "Pysäyttää ajastetut tehtävät, aamukatsauksen ja seurantojen hälytykset. Odottavat käynnistyvät, kun keskeytys tai hiljaiset tunnit päättyvät. Suorita nyt toimii silti, eikä Lähetä myöhemmin -viestejä pysäytetä: ne lähtevät valitsemaasi aikaan.",
+        "pauseAll": "Keskeytä kaikki",
+        "pauseAllDescription": "Pysäyttää nämä kaikki, kunnes poistat asetuksen käytöstä.",
+        "quietHours": "Hiljaiset tunnit",
+        "quietHoursDescription": "Pysäyttää nämä kaikki joka päivä kahden kellonajan välillä.",
+        "from": "Alkaa",
+        "until": "Päättyy",
+        "range": "{{start}}–{{end}}",
+        "rangeNextDay": "{{start}}–{{end}} seuraavana päivänä",
+        "paused": "Nämä ajat eivät ole voimassa, koska Keskeytä kaikki on käytössä. Ne tulevat taas voimaan, kun poistat sen käytöstä."
+      },
+      "agentSuggestedTodos": {
+        "title": "Ehdotetut tehtävät",
+        "description": "Tehtäväluettelo saa Ehdota tehtäviä -painikkeen. Se pyytää agentilta tehtäviä, joita se löytää viimeaikaisista huoneistasi: mitä sinulta on pyydetty, määräajat ja mitä olet luvannut. Jokainen näkyy ehdotuksena, jossa on Hyväksy ja Hylkää. Hyväksy tekee siitä tavallisen tehtävän, ja Hylkää poistaa sen."
+      },
+      "agentArchiveConversations": {
+        "title": "Arkistoi keskusteluja",
+        "description": "Keskustelun valikossa on Arkistoi. Arkistoitu keskustelu poistuu luettelosta ja säilyy kohdassa Arkistoidut, josta voit palauttaa sen. Haku löytää sen yhä, ja uusi viesti palauttaa sen. Sen ajastetut viestit ja seurannat toimivat edelleen. Kun asetus ei ole käytössä, kaikki keskustelut näkyvät luettelossa."
+      },
+      "agentGroupTaskRuns": {
+        "title": "Ryhmitä ajastetun tehtävän ajot",
+        "description": "Keskusteluluettelo näyttää ajastetun tehtävän ajot yhtenä rivinä, jossa on niiden määrä. Napsauta riviä, niin näet jokaisen ajon. Kiinnitetty ajo säilyttää oman paikkansa, ja haku löytää yhä jokaisen ajon. Kun asetus ei ole käytössä, jokaisella ajolla on oma rivi."
+      },
+      "agentNeedsYouFilter": {
+        "title": "Odottaa sinua -suodatin",
+        "description": "Keskusteluluettelo saa Odottaa sinua -painikkeen, jossa on vastaustasi tai hyväksyntääsi odottavien keskustelujen määrä. Napsauta sitä, niin näet vain ne. Suodatin päättyy, kun yksikään ei odota. Kun asetus ei ole käytössä, luettelossa ei ole tätä painiketta."
+      },
+      "agentFindInConversation": {
+        "title": "Etsi keskustelusta",
+        "description": "Ctrl+F (Macissa Cmd+F) etsii agentissa sanoja avoimen keskustelun viesteistäsi ja vastauksista ja avaa myös taitetut vaiheet, joissa sanat ovat. Luettelon hausta avattu keskustelu näyttää ensimmäisen osuman. Napsauta sivupaneelissa ensin paneelia. Työtilassa näppäimet hakevat yhä työtilan sivulta."
+      },
+      "agentAskAboutThread": {
+        "title": "Kysy tästä ketjusta",
+        "description": "Viestin Lähetä agentille -valikkoon tulee Kysy tästä ketjusta. Se aloittaa uuden keskustelun, jossa on linkki ketjuun ja kehote, joka pyytää agenttia lukemaan ketjun ja ehdottamaan vastausta. Kehote odottaa viestikentässä, kunnes lähetät sen, ja vastaus odottaa kortissa, kunnes napsautat Lähetä. Seuranta, joka herättää agentin ketjuun tulleen vastauksen vuoksi, pyytää sitä myös lukemaan ketjun ja ehdottamaan vastausta siihen."
+      },
+      "agentTranslate": {
+        "title": "Käännä",
+        "description": "Viestin Lähetä agentille -valikkoon tulee Käännä. Se aloittaa uuden keskustelun kehotteella, joka pyytää agenttia kääntämään viestin sovelluksen kielelle tai kertomaan, jos viesti on jo sillä kielellä. Kehote odottaa viestikentässä, kunnes lähetät sen, eikä huoneeseen mene mitään."
+      },
+      "agentMcpServers": {
+        "title": "Lisää MCP-palvelimia",
+        "description": "Uudet keskustelut saavat työtilan lisäksi myös tänne lisäämäsi MCP-palvelimet. Agentti kysyy ennen jokaista niiden työkalun käyttöä, kuten kaikkien työtilan ulkopuolisten työkalujen kohdalla, ellei keskustelun käyttöoikeustila anna sen toimia itse. Ajot, joita kukaan ei käynnistä (ajastetut tehtävät, aamukatsaus, seurannat), eivät saa niitä. Tunniste salataan järjestelmän avainnipulla ja pysyy sovelluksessa.",
+        "name": "Palvelimen nimi",
+        "namePlaceholder": "Nimi, esimerkiksi docs",
+        "url": "Palvelimen URL-osoite",
+        "token": "Tunniste",
+        "tokenPlaceholder": "Tunniste (valinnainen), lähetetään Bearer-otsakkeessa",
+        "add": "Lisää",
+        "withToken": "{{url}} · tunnisteen kanssa",
+        "enabled": "Käytä uusissa keskusteluissa: {{name}}",
+        "delete": "Poista {{name}}",
+        "problem": {
+          "name": "Käytä vain kirjaimia, numeroita sekä merkkejä - ja _. Nimi ei saa olla rocketchat eikä alkaa merkkijonolla rocketchat_desktop.",
+          "taken": "Tämänniminen palvelin on jo luettelossa.",
+          "url": "Kirjoita http://- tai https://-alkuinen URL-osoite.",
+          "insecure": "Käytä https://-osoitetta, kun lähetät tunnisteen. Pelkkä http:// toimii tunnisteen kanssa vain tällä tietokoneella (localhost).",
+          "full": "Luetteloon mahtuu 20 palvelinta. Poista yksi, jos haluat lisätä toisen."
+        }
+      },
+      "agentWatches": {
+        "title": "Seurannat",
+        "description": "Agentti voi ehdottaa, että huoneesta seurataan tiettyä sanaa tai mainintaa, ja napsautus sen korttiin lisää seurannan. Uusi vastaava viesti herättää agentin kyseisessä keskustelussa, ja saat ilmoituksen. Tämä agentti vain lukee, ja sen ehdotukset odottavat sinua.",
+        "empty": "Ei vielä seurantoja. Pyydä agenttia esimerkiksi näin: ”Kerro minulle, kun joku mainitsee julkaisun huoneessa #general”.",
+        "keyword": "Sisältää ”{{keyword}}”",
+        "mention": "Mainitsee sinut",
+        "paused": "Keskeytetty",
+        "pause": "Keskeytä",
+        "resume": "Jatka",
+        "delete": "Poista seuranta",
+        "full": "Tässä työtilassa on jo {{count}} aktiivista seurantaa. Keskeytä tai poista ensin yksi niistä.",
+        "unreadable": "Huonetta ei voi lukea. Kirjaudu työtilaan uudelleen, tarkista, että olet yhä huoneessa, tai poista seuranta."
+      },
+      "agentAutoTitles": {
+        "title": "Automaattiset otsikot",
+        "description": "Uuden keskustelun ensimmäisen vastauksen jälkeen agentti kirjoittaa enintään 6 sanan otsikon ensimmäisen viestisi ja vastauksen perusteella. Keskustelun valikossa on Luo otsikko uudelleen, joka kirjoittaa uuden otsikon. Claude Agent, Codex ja OpenCode kirjoittavat otsikoita. Grok ei kirjoita, koska se ei koskaan kysy ennen toimimista. Jokainen otsikko on yksi lyhyt lisäpyyntö agentille, ja Codex ja OpenCode voivat säilyttää sen omassa historiassaan. Itse kirjoittamasi otsikko pysyy, kunnes valitset Luo otsikko uudelleen. Kun asetus ei ole käytössä, otsikkona on viestisi alku."
+      },
+      "agentRecentConversationKeys": {
+        "title": "Vaihda keskustelua näppäimillä Ctrl+Tab",
+        "description": "Agentissa Ctrl+Tab avaa keskustelun, jota käytit edellisen kerran. Pidä Ctrl painettuna ja paina Tab uudelleen siirtyäksesi kauemmas taaksepäin, tai paina Ctrl+Shift+Tab siirtyäksesi toiseen suuntaan. Arkistoidut keskustelut ohitetaan. Kun asetus ei ole käytössä tai et ole agentissa, Ctrl+Tab toimii kuten muualla sovelluksessa: Windowsissa ja Linuxissa se siirtyy seuraavaan työtilaan."
+      },
+      "agentMarkUnread": {
+        "title": "Merkitse lukemattomaksi",
+        "description": "Keskustelun valikossa on Merkitse lukemattomaksi, joka palauttaa pisteen, kunnes avaat keskustelun uudelleen. Sitä ei ole keskustelussa, joka on käynnissä tai odottaa sinua, eikä arkistoidussa keskustelussa. Kun asetus ei ole käytössä, vain uusi vastaus tuo pisteen."
+      },
+      "agentQuoteSelection": {
+        "title": "Lainaa vain valittu teksti",
+        "description": "Kun valitset tekstiä agentin vastauksesta, valinnan kohdalla näkyy Lainaa-painike. Se lisää viestikenttään lainauksena vain valitun tekstin, ja samoin toimii vastauksen Vastaa. Jos valintaa ei ole tai se jatkuu vastauksen ulkopuolelle, Lainaa-painiketta ei näy ja Vastaa lainaa koko vastauksen. Kun asetus ei ole käytössä, Lainaa-painiketta ei ole ja Vastaa lainaa aina koko vastauksen."
+      },
+      "agentConversationInstructions": {
+        "title": "Keskustelukohtaiset ohjeet",
+        "description": "Jokaisen keskustelun valikossa on Ohjeet: teksti, jota agentti noudattaa vain kyseisen keskustelun jokaisessa vastauksessa. Kun asetus ei ole käytössä, agentti ei saa tallennettua tekstiä eivätkä valikon kohta ja sen merkki näy."
+      },
+      "agentRoomInstructions": {
+        "title": "Huoneen oletusohjeet",
+        "description": "Keskustelun Ohjeet voi tallentaa tekstin myös avoimen huoneen oletukseksi. Uudet keskustelut, jotka aloitat huoneen ollessa auki, alkavat sillä. Ajastetut tehtävät, seurannat ja aamukatsaus eivät saa sitä. Kun asetus ei ole käytössä, uudet keskustelut alkavat ilman tallennettuja oletuksia, mutta oletukset säilyvät."
+      },
+      "agentContextMeter": {
+        "title": "Kontekstimittari",
+        "description": "Keskustelun yläosa näyttää, kuinka suuren osan mallin kontekstista keskustelu vie, kun agentti on ilmoittanut sen. Agentti, joka ei ilmoita sitä, ei näytä mittaria."
+      },
+      "agentPlanList": {
+        "title": "Suunnitelman vaiheet",
+        "description": "Kun agentti kirjoittaa tehtävälle suunnitelman, sen vaiheet näkyvät viestikentän yläpuolella merkittyinä aloittamattomiksi, meneillään oleviksi tai valmiiksi. Agentti, joka ei kirjoita suunnitelmaa, ei näytä luetteloa. Claude Agentissa tämä asetus ottaa käyttöön myös sen tehtävätyökalut, joten se tekee enemmän työkalukutsuja ja käyttää enemmän tokeneita."
+      },
+      "clearE2eeSearchIndex": {
+        "title": "Tyhjennä hakuindeksi",
+        "description": "Poistaa tämän laitteen hakuindeksin kaikista työtiloista. Jokainen työtila rakentaa sen uudelleen palvelimelta.",
+        "confirm": {
+          "title": "Tyhjennä hakuindeksi",
+          "message": "Tämä poistaa tämän laitteen hakuindeksin kaikista työtiloista. Jokainen työtila rakentaa sen uudelleen palvelimelta. Siihen asti haku löytää vähemmän salattuja viestejä.",
+          "confirm": "Tyhjennä indeksi",
+          "cancel": "Peruuta"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Hakuindeksi tällä laitteella",
+        "empty": "Tällä laitteella ei ole hakuindeksiä.",
+        "removedServer": "Poistettu työtila",
+        "countWhenOpen": "Viestien määrä näkyy, kun työtila avaa indeksin",
+        "messages_one": "{{count}} viesti",
+        "messages_other": "{{count}} viestiä",
+        "onDisk": "{{size, byteSize}} levyllä",
+        "encrypted": "Salattu levyllä",
+        "limit": {
+          "native-module-unavailable": "Nopea indeksi ei ole käytettävissä tässä järjestelmässä. Haku toimii yhä, mutta indeksointi on hitaampaa."
+        },
+        "unavailable": {
+          "no-encryption": "Tämä järjestelmä ei voi salata tiedostoja sovellukselle, joten salattujen viestien haku on pois päältä tällä laitteella. Sovellus ei säilytä hakuindeksiä ilman salausta.",
+          "basic-text-backend": "Järjestelmän avainnippua ei ole saatavilla, joten salattujen viestien haku on pois päältä tällä laitteella. Asenna gnome-keyring tai KWallet, avaa sen lukitus ja käynnistä sovellus uudelleen. Jos sovellus ei tunnista työpöytääsi, käynnistä se valitsimella --password-store=gnome-libsecret.",
+          "keychain-timeout": "Järjestelmän avainnippu ei vastannut ajoissa, joten salattujen viestien haku on toistaiseksi pois päältä. Avaa avainnipun lukitus tai luo avainnippu, kun järjestelmä pyytää, ja lataa sitten työtila uudelleen.",
+          "hard-coded-wrap": "Järjestelmän avainnippua ei ole saatavilla, joten salattujen viestien haku on pois päältä tällä laitteella. Asenna gnome-keyring tai KWallet, avaa sen lukitus ja käynnistä sovellus uudelleen. Jos sovellus ei tunnista työpöytääsi, käynnistä se valitsimella --password-store=gnome-libsecret.",
+          "snap": "Snap-paketti ei pääse järjestelmän avainnippuun, joten salattujen viestien haku on pois päältä tällä laitteella. Suorita päätteessä sudo snap connect rocketchat-desktop:password-manager-service ja käynnistä sovellus uudelleen.",
+          "user-limit": "Tässä työtilassa on jo 4 käyttäjän hakuindeksi tällä tietokoneella, joten toisen käyttäjän indeksi ei avaudu. Tee tilaa käyttämällä toimintoa ”Tyhjennä paikallinen hakuindeksi”."
+        }
+      },
       "e2eeSearchSettings": {
         "title": "Salattujen viestien haku",
         "noServers": "Lisää työtila, jotta salattujen viestien haku voidaan ottaa käyttöön.",
@@ -453,12 +886,6 @@
         }
       }
     },
-    "sections": {
-      "uiPreview": "Verkkokäyttöliittymän esikatselu",
-      "performance": "Suorituskyky",
-      "localSearch": "Salattujen viestien haku",
-      "experimental": "Kokeellinen"
-    },
     "performanceDescription": "Nämä asetukset vaikuttavat siihen, miten Rocket.Chat piirtää ikkunansa ja kuinka paljon suoritinta, näytönohjainta ja akkua se käyttää.",
     "overriddenByAdministrator": "Järjestelmänvalvoja hallitsee tätä asetusta."
   },
@@ -484,6 +911,7 @@
     "close": "Sulje",
     "copy": "&Kopioi",
     "cut": "&Leikkaa",
+    "simulateDisconnected": "Simuloi yhteyden katkeamista",
     "disableGpu": "Poista grafiikkasuoritin käytöstä",
     "documentation": "Oppaat",
     "downloads": "Lataukset",
@@ -522,7 +950,6 @@
     "windowMenu": "&Ikkuna",
     "zoomIn": "Lähennä",
     "zoomOut": "Loitonna",
-    "simulateDisconnected": "Simuloi yhteyden katkeamista",
     "restoreServerUi": "Palauta palvelimen käyttöliittymä"
   },
   "findInPage": {
@@ -713,7 +1140,714 @@
     "moreExceptions": "... ja {{count}} muuta",
     "noExceptions": "Versiopoikkeuksia ei ole määritetty"
   },
+  "agent": {
+    "title": "Agentti",
+    "openInWindow": "Avaa uudessa ikkunassa",
+    "closePanel": "Sulje agenttipaneeli",
+    "expandPanel": "Laajenna",
+    "resizePanel": "Muuta agenttipaneelin kokoa",
+    "resizeList": "Muuta keskusteluluettelon kokoa",
+    "showAsPanel": "Näytä sivupaneelina",
+    "showInMainWindow": "Näytä pääikkunassa",
+    "workspace": "Työtila",
+    "conversations": "Keskustelut",
+    "newConversation": "Uusi keskustelu",
+    "accountMismatch": {
+      "title": "Kirjaudu agentin käyttäjänä",
+      "description": "Agentti on valtuutettu käyttäjänä @{{username}}, mutta tähän työtilaan on kirjautunut toinen käyttäjä tai ei kukaan. Agentti lukee työtilaa vain tähän kirjautuneena käyttäjänä. Kirjaudu käyttäjänä @{{username}} tai yhdistä agentti uudelleen tähän kirjautuneena käyttäjänä.",
+      "descriptionUnknown": "Tähän työtilaan on kirjautunut toinen käyttäjä kuin se, jona agentti on valtuutettu, tai ei kukaan. Agentti lukee työtilaa vain tähän kirjautuneena käyttäjänä. Kirjaudu kyseisenä käyttäjänä tai yhdistä agentti uudelleen.",
+      "connectAgain": "Yhdistä uudelleen"
+    },
+    "workspaceAccess": {
+      "access": {
+        "title": "Agentilla ei ole käyttöoikeutta",
+        "description": "Agentti lukee tätä työtilaa MCP:n kautta, eikä käyttäjälläsi ole access-mcp-oikeutta. Pyydä työtilan järjestelmänvalvojaa lisäämään se jollekin rooleistasi kohdassa Hallinta > Käyttöoikeudet."
+      },
+      "mcpOff": {
+        "title": "MCP ei ole käytössä tässä työtilassa",
+        "description": "Agentti lukee työtilaa MCP:n kautta. Työtilan järjestelmänvalvoja voi ottaa sen käyttöön kohdassa Hallinta > AI Center > MCP. MCP vaatii Rocket.Chat 9.0.0:n tai uudemman ja AI-lisenssin."
+      },
+      "token": {
+        "title": "Työtila hylkäsi agentin valtuutuksen",
+        "description": "Työtila ei enää hyväksy agentin valtuutusta. Se on voitu perua tai se on voinut vanhentua. Yhdistä agentti uudelleen."
+      },
+      "checkAgain": "Tarkista uudelleen"
+    },
+    "deleteDialog": {
+      "menuItem": "Poista keskustelu…",
+      "message": "Poistetaanko ”{{title}}”?",
+      "detail": "Keskustelu ja sen historia poistetaan tältä tietokoneelta. Tätä ei voi kumota.",
+      "scheduled_one": "{{count}} ajastettu viesti jää lähettämättä.",
+      "scheduled_other": "{{count}} ajastettua viestiä jää lähettämättä.",
+      "delete": "Poista",
+      "cancel": "Peruuta"
+    },
+    "needsYou": {
+      "open": "Odottaa sinua",
+      "title_one": "{{count}} keskustelu odottaa sinua",
+      "title_other": "{{count}} keskustelua odottaa sinua"
+    },
+    "archived": {
+      "title": "Arkistoidut",
+      "open": "Arkistoidut ({{count}})",
+      "back": "Takaisin keskusteluihin",
+      "all": "Kaikki keskustelut on arkistoitu."
+    },
+    "conversationMenu": {
+      "clearContext": "Tyhjennä konteksti",
+      "archive": "Arkistoi",
+      "archiveBusy": "Arkistoi (kun vastaus on päättynyt)",
+      "restore": "Palauta",
+      "rename": "Nimeä uudelleen",
+      "regenerateTitle": "Luo otsikko uudelleen",
+      "pin": "Kiinnitä",
+      "unpin": "Irrota",
+      "markUnread": "Merkitse lukemattomaksi",
+      "keepOut": "Pidä poissa aiemmista keskusteluista",
+      "letIn": "Salli aiemmissa keskusteluissa",
+      "keptOut": "Poissa aiemmista keskusteluista",
+      "pinned": "Kiinnitetty",
+      "open": "Keskustelun asetukset",
+      "instructions": "Ohjeet"
+    },
+    "noConversations": "Tässä työtilassa ei ole vielä keskusteluja.",
+    "search": {
+      "placeholder": "Haku",
+      "none": "Mikään keskustelu ei vastaa hakuasi."
+    },
+    "noWorkspaces": "Lisää työtila, jotta voit käyttää agenttia.",
+    "empty": {
+      "title": "Mitä haluat tietää työtilasta {{workspace}}?",
+      "description": "Kirjoita viesti alle, tai napsauta huoneessa viestiä hiiren kakkospainikkeella ja valitse Lähetä agentille.",
+      "continue": "Jatka tästä"
+    },
+    "roomStarterPrompts": {
+      "summary": "Tiivistä, mitä täällä on sanottu.",
+      "open": "Mikä täällä on vielä auki, ja kenen pitäisi vastata siihen?",
+      "waiting": "Mikä täällä odottaa vielä vastaustani?",
+      "decisions": "Mitä täällä on päätetty?"
+    },
+    "starterPrompts": {
+      "today": "Mitä huoneissani tapahtui tänään?",
+      "mentions": "Mitkä viestit, joissa minut mainitaan, odottavat vielä vastaustani?",
+      "missed": "Tiivistä keskustelut, jotka jäivät minulta väliin tällä viikolla.",
+      "decisions": "Mitä huoneissani päätettiin tällä viikolla?"
+    },
+    "composerPlaceholder": "Kysy mitä vain. Kirjoita /, kun haluat käyttää taitoja, tai liitä linkkejä tai kuvia.",
+    "suggestion": "Vastausehdotus. Käytä painamalla Tab: {{text}}",
+    "send": "Lähetä",
+    "stop": "Pysäytä",
+    "view": {
+      "thread": "{{room}} · Ketju",
+      "direct": "Suora viesti",
+      "live": "Omnichannel",
+      "remove": "Poista kontekstista",
+      "add": "Lisää kontekstiin"
+    },
+    "removeLink": "Poista linkki",
+    "removeQuote": "Poista lainaus",
+    "copy": "Kopioi",
+    "copied": "Kopioitu",
+    "reply": "Vastaa",
+    "quote": "Lainaa",
+    "share": {
+      "action": "Jaa huoneeseen",
+      "search": "Hae huonetta",
+      "hint": "Voit muokata viestiä ennen lähettämistä.",
+      "empty": "Huonetta ei löytynyt",
+      "failed": "Viestiä huoneeseen {{room}} ei voitu valmistella. Varmista, että olet huoneen jäsen, ja yritä uudelleen."
+    },
+    "editPrompt": "Muokkaa ja lähetä uudelleen",
+    "jumpToLatest": "Siirry uusimpaan",
+    "find": {
+      "placeholder": "Etsi keskustelusta"
+    },
+    "thinking": "Miettii",
+    "sources": {
+      "title": "Lähteet ({{count}})",
+      "room_one": "{{room}} · {{count}} viesti",
+      "room_other": "{{room}} · {{count}} viestiä"
+    },
+    "status": {
+      "starting": "Agenttia käynnistetään…",
+      "working": "Agentti työskentelee… · {{time}}",
+      "error": "Agentti pysähtyi virheen vuoksi."
+    },
+    "error": {
+      "login": "{{agent}} ei ole kirjautuneena tällä tietokoneella. Kirjaudu uudelleen ({{agent}}) ja lähetä sitten viestisi uudelleen.",
+      "model": "Tilisi ({{agent}}) ei voi käyttää valittua mallia. Valitse toinen malli mallivalikosta ja lähetä sitten viestisi uudelleen.",
+      "token": "Työtila ei enää hyväksy agentin valtuutusta. Se on voitu perua tai se on voinut vanhentua. Yhdistä agentti uudelleen.",
+      "access": "Työtilasi järjestelmänvalvoja ei ole antanut sinulle oikeutta käyttää agenttia. Pyydä häneltä access-mcp-oikeutta ja lähetä sitten viestisi uudelleen.",
+      "mcpOff": "MCP ei ole käytössä tässä työtilassa, joten agentti ei voi lukea sitä. Pyydä työtilan järjestelmänvalvojaa ottamaan MCP käyttöön AI Centerissä ja lähetä sitten viestisi uudelleen.",
+      "network": "{{agent}} ei saa yhteyttä tekoälypalveluunsa. Tarkista internetyhteytesi tai välityspalvelimesi ja lähetä sitten viestisi uudelleen.",
+      "rateLimit": "Tilisi ({{agent}}) on saavuttanut käyttörajansa. Odota, että raja nollautuu, ja lähetä sitten viestisi uudelleen.",
+      "tooLong": "Tämä kysymys vaati enemmän työtilan tekstiä kuin malli pystyy käsittelemään kerralla, vaikka sovellus lyhensi istuntoa. Kysy harvemmista huoneista tai lyhyemmästä ajasta. Seuraava viestisi aloittaa uuden agentti-istunnon, joka ei muista tämän keskustelun aiempia vastauksia.",
+      "folder": "Agentin työkansiota ei ole tällä tietokoneella. Vaihda se kohdassa Asetukset > Agentti ja lähetä sitten viestisi uudelleen.",
+      "workspace": "Agentti ei voi käyttää työtilan työkaluja, joten se pysähtyi eikä vastannut ilman työtilaasi. Tarkista yhteys työtilaan ja lähetä sitten viestisi uudelleen.",
+      "notice": "Huomautus agentin työkaluilta:",
+      "other": "Agentti pysähtyi virheen vuoksi. Lähetä viestisi uudelleen.",
+      "details": "Tiedot",
+      "retry": "Yritä uudelleen",
+      "chooseModel": "Valitse malli"
+    },
+    "tool": {
+      "running": "Käynnissä",
+      "done": "Valmis",
+      "failed": "Epäonnistui",
+      "failedSteps_one": "{{count}} vaihe epäonnistui",
+      "failedSteps_other": "{{count}} vaihetta epäonnistui",
+      "error": "Virhe",
+      "label": {
+        "readMessages": "Lue huoneen viimeisimmät viestit",
+        "readMessagesIn": "Lue viimeisimmät viestit: {{room}}",
+        "openLink": "Avaa työtilan linkki",
+        "open_room": "Avaa {{room}}",
+        "open_message": "Avaa viesti: {{room}}",
+        "open_thread": "Avaa ketju: {{room}}",
+        "search": "Hae viestejä",
+        "searchFor": "Hae viestejä: ”{{query}}”",
+        "lookUp": "Hae: ”{{query}}”",
+        "readThread": "Lue ketju",
+        "readMessage": "Lue viesti",
+        "readImage": "Katso kuvaa",
+        "readRoom": "Lue huoneen tiedot",
+        "readRoomOf": "Lue tiedot: {{room}}",
+        "readOther": "Lue työtilan tietoja: {{what}}",
+        "sendMessage": "Lähetä viesti nimissäsi",
+        "saveDraft": "Tallenna luonnos",
+        "proposeMessage": "Ehdota viestiä",
+        "proposeAboutUser": "Ehdota tekstiä kohtaan Miten työskentelen",
+        "proposeSkill": "Ehdota taitoa",
+        "proposeNote": "Ehdota muistiinpanoa",
+        "proposeDeletion": "Ehdota viestin poistamista"
+      },
+      "workedFor": "Työskenteli {{duration}}",
+      "group": {
+        "readRooms_one": "Lue {{count}} huone",
+        "readRooms_other": "Lue {{count}} huonetta",
+        "searches_one": "Tee {{count}} haku",
+        "searches_other": "Tee {{count}} hakua",
+        "openLinks_one": "Avaa {{count}} linkki",
+        "openLinks_other": "Avaa {{count}} linkkiä",
+        "tools_one": "Käytä {{count}} työkalua",
+        "tools_other": "Käytä {{count}} työkalua"
+      }
+    },
+    "permission": {
+      "alwaysAllow": "Salli, älä kysy uudelleen",
+      "answered": "Vastattu: {{option}}",
+      "cancelled": "Peruutettu",
+      "send": "Lähetä tämä viesti nimissäsi: {{text}}",
+      "sendTo": "Lähetä tämä viesti nimissäsi huoneeseen {{room}}: {{text}}"
+    },
+    "action": {
+      "room": "Huone",
+      "message": "Viesti",
+      "approve": "Hyväksy",
+      "retry": "Yritä uudelleen",
+      "deny": "Hylkää",
+      "running": "Käynnissä…",
+      "denied": "Hylätty. Mikään ei muuttunut.",
+      "failed": "Epäonnistui: {{error}}",
+      "followUp_one": "Vastasin toimintokorttiin.",
+      "followUp_other": "Vastasin {{count}} toimintokorttiin.",
+      "titles": {
+        "invite_to_room": "Lisää henkilöitä huoneeseen",
+        "watch_room": "Seuraa huonetta",
+        "delete_message": "Poista viesti kaikilta"
+      }
+    },
+    "credentials": {
+      "title": "Yhdistä agentti tähän työtilaan",
+      "description": "Agentti lukee tätä työtilaa sinun käyttäjänäsi. Valtuuta se työtilassa.",
+      "dataNotice": "Agentin lukemat viestit ja tiedostot menevät valitsemasi agentin tekoälypalvelun tarjoajalle, kuten Anthropicille tai OpenAI:lle. Ne menevät sinne omalla tililläsi, ja palveluntarjoajan ehdot koskevat niitä.",
+      "connect": "Valtuuta työtilassa"
+    },
+    "consent": {
+      "title": "Valtuuta pääsy tilillesi",
+      "loggedInAs": "Olet kirjautunut käyttäjänä",
+      "warning": "<strong>{{appName}}</strong> saa täyden, rajoittamattoman pääsyn tilillesi, mukaan lukien oikeuden tehdä mitä tahansa toimia puolestasi. Jatka vain, jos luotat tähän sovellukseen täysin.",
+      "authorize": "Valtuuta",
+      "cancel": "Peruuta"
+    },
+    "image": {
+      "loading": "Ladataan kuvaa",
+      "load": "Lataa kuva",
+      "seen": "Tämä URL-osoite on julkaistu työtilassa.",
+      "unseen": "Tätä URL-osoitetta ei ole työtilan tiedoissa. Agentti kirjoitti sen.",
+      "unavailable": "Kuva ei ole saatavilla",
+      "preview": "Avaa kuva",
+      "close": "Sulje",
+      "fit": "Sovita ikkunaan",
+      "zoom": "Zoomaa",
+      "zoomable": "{{name}}, zoomattava kuva. Zoomaa napsauttamalla tai painamalla Enter, muuta zoomausta nipistämällä tai painamalla plus ja miinus, siirrä vetämällä.",
+      "save": "Tallenna kuva",
+      "previous": "Edellinen kuva",
+      "next": "Seuraava kuva",
+      "workspace": "Työtilan kuva",
+      "external": "Ulkoinen kuva",
+      "from": "Lähde: {{host}}",
+      "approved": "Ladattu, kun hyväksyit sen URL-osoitteen."
+    },
+    "attach": "Liitä kuvia",
+    "attachment": {
+      "caption": "Liitetty kuva {{index}}",
+      "remove": "Poista kuva",
+      "unreadable": "Agentti lukee vain kuvia. Vähintään yhtä tiedostoa ei lisätty.",
+      "tooMany": "Viestissä voi olla enintään {{count}} kuvaa."
+    },
+    "runtimeMode": {
+      "title": "Käyttöoikeudet",
+      "approval-required": {
+        "label": "Valvottu",
+        "description": "Kysyy ennen komentoja ja tiedostomuutoksia."
+      },
+      "auto-accept-edits": {
+        "label": "Hyväksy muokkaukset",
+        "description": "Hyväksyy muokkaukset automaattisesti, kysyy ennen muita toimintoja."
+      },
+      "auto": {
+        "label": "Automaattinen",
+        "description": "Tuetut agentit hyväksyvät rutiinitoiminnot, muut kysyvät yhä."
+      },
+      "full-access": {
+        "label": "Täydet oikeudet",
+        "description": "Sallii komennot ja muokkaukset kysymättä."
+      },
+      "messages": {
+        "title": "Viestit",
+        "draft": {
+          "label": "Tallenna luonnoksia",
+          "description": "Lisää itse viestin huoneen viestikenttään. Ei koskaan korvaa luonnostasi."
+        },
+        "send": {
+          "label": "Lähetä viestejä",
+          "description": "Lähettää itse nimissäsi. Valvottu-tilassa agentti kysyy sinulta ennen jokaista lähetystä.",
+          "unavailable": "Tämä agentti ei kysy ennen toimimista, joten se ei voi lähettää viestejä."
+        }
+      },
+      "actions": {
+        "title": "Toimi kysymättä",
+        "personal": {
+          "label": "Reagoi ja merkitse",
+          "description": "Reagoi, merkitsee tähdellä, seuraa, merkitsee luetuksi, lisää suosikkeihin, piilottaa huoneita ja asettaa tilasi."
+        },
+        "membership": {
+          "label": "Liity ja lisää henkilöitä",
+          "description": "Liittyy huoneisiin, avaa suoria viestejä, lisää henkilöitä kanaviin, ryhmiin ja tiimeihin sekä vastaa kutsuihin."
+        },
+        "rooms": {
+          "label": "Huoneet ja tiimit",
+          "description": "Luo kanavia, keskusteluja ja tiimejä, kiinnittää viestejä sekä muuttaa huoneiden ja tiimien asetuksia."
+        }
+      },
+      "workspace": {
+        "title": "Työtila",
+        "none": "Kysyy ennen jokaista viestiä ja toimintoa.",
+        "back": "Takaisin tiloihin"
+      }
+    },
+    "provider": {
+      "title": "Agentti",
+      "locked": "Tämän keskustelun agentti on aina {{agent}}",
+      "unavailable": "Ei saatavilla",
+      "off": "Pois käytöstä",
+      "turnOnQuestion": "{{agent}} on asennettu, mutta se ei ole käytössä. Haluatko käyttää sitä?",
+      "grokWarning": "Grok voi muuttaa tämän tietokoneen tiedostoja kysymättä ensin, myös Valvottu-tilassa.",
+      "grokSandboxed": "Grok ei koskaan kysy ennen toimimista. Valvottu-tilassa se voi lukea tiedostoja mutta ei muuttaa niitä, paitsi väliaikaiskansioissa. Muissa tiloissa se voi muuttaa tämän tietokoneen tiedostoja.",
+      "turnOn": "Ota {{agent}} käyttöön"
+    },
+    "mention": {
+      "people": "Henkilöt",
+      "rooms": "Huoneet"
+    },
+    "skills": {
+      "title": "Taidot",
+      "recent": "Viimeisimmät",
+      "silent": "{{command}} päättyi, eikä agentti palauttanut tekstiä.",
+      "dailyPriorities": "Mikä odottaa sinua tänään ja kuka kysyy",
+      "incidentReview": "Tämän huoneen häiriön aikajana, syy ja avoimet asiat",
+      "weeklyUpdate": "Viimeisten seitsemän päivän työsi päivityksenä tiimillesi",
+      "distillToSkill": "Muuta tämän keskustelun työ taidoksi, jonka voit suorittaa uudelleen",
+      "howIWork": "Selvitä viesteistäsi, miten työskentelet, ja kirjoita se muistiin",
+      "followUps": "Viimeisten 7 päivän maininnat, joihin et ole vastannut, ja vastaukset lähetettäviksi"
+    },
+    "brief": {
+      "title": "Aamukatsaus, {{date}}"
+    },
+    "watch": {
+      "woke_one": "Uusi viesti huoneessa {{room}} seurantaasi varten",
+      "woke_other": "{{count}} uutta viestiä huoneessa {{room}} seurantaasi varten",
+      "neverAsks": "Huoneen {{room}} seuranta on keskeytetty. {{agent}} ei kysy ennen kuin se toimii, joten sitä ei voi suorittaa ilman valvontaa. Pyydä tätä seurantaa keskustelussa toisen agentin kanssa."
+    },
+    "linkChip": {
+      "encrypted": "Salattu viesti",
+      "attachment": "Liite",
+      "message": "Viesti huoneessa {{room}}",
+      "thread": "Ketju huoneessa {{room}}",
+      "direct": {
+        "room": "Suora viesti",
+        "message": "Viesti suorissa viesteissä",
+        "thread": "Ketju suorissa viesteissä"
+      }
+    },
+    "userCard": {
+      "label": "Käyttäjän @{{username}} käyttäjäkortti",
+      "notFound": "Työtilassa ei ole tämännimistä käyttäjää.",
+      "directMessage": "Suora viesti"
+    },
+    "activity": {
+      "working": "Työskentelee…",
+      "waiting": "Odottaa sinua",
+      "unread": "Uusi vastaus",
+      "cut": "Vastaus katkesi"
+    },
+    "notification": {
+      "notSent": "Ajastettua viestiä ei lähetetty",
+      "answered": "Vastaus on valmis",
+      "waiting": "Agentti tarvitsee lupasi",
+      "failed": "Agentti ei pystynyt viimeistelemään työtä",
+      "urgent": "Tarkistus löysi jotain kiireellistä"
+    },
+    "model": {
+      "title": "Malli",
+      "search": "Hae malleja…",
+      "none": "Ei vastaavia malleja.",
+      "favorites": "Suosikit",
+      "noFavorites": "Ei vielä suosikkeja. Lisää malli merkitsemällä se tähdellä.",
+      "addFavorite": "Lisää {{model}} suosikkeihin",
+      "removeFavorite": "Poista {{model}} suosikeista",
+      "loading": "Ladataan malleja…",
+      "unavailable": "{{agent}} ei ilmoittanut mallejaan."
+    },
+    "setup": {
+      "checkAgain": "Tarkista uudelleen",
+      "instructions": "Avaa asennusohjeet",
+      "claude": {
+        "title": "Asenna Claude Code",
+        "description": "Agentti käyttää tämän tietokoneen Claude Codea, mutta sitä ei löytynyt. Valitse Asenna, niin virallinen asennusohjelma käynnistyy, tai suorita tämä komento päätteessä."
+      },
+      "claude-broken": {
+        "title": "Claude Code ei käynnisty",
+        "description": "Claude Code on asennettu, mutta se pysähtyy virheeseen. Suorita tämä komento päätteessä, niin näet ongelman. Korjaa se ja valitse sitten Tarkista uudelleen."
+      },
+      "login": {
+        "title": "Kirjaudu Claude Codeen",
+        "description": "Claude Code on asennettu, mutta siihen ei ole kirjauduttu. Valitse Avaa pääte, niin kirjautumiskomento suoritetaan, ja noudata sitten sen ohjeita."
+      },
+      "install": "Asenna",
+      "installFailed": "Asennus ei valmistunut. Tässä on sen tulosteen loppu:",
+      "logIn": "Avaa pääte"
+    },
+    "speed": {
+      "standard": "Normaali",
+      "fast": "Nopea"
+    },
+    "note": {
+      "contextCleared": "Konteksti tyhjennetty. Agentti ei tunne yllä olevia viestejä.",
+      "modelChanged": "Malli vaihdettu: {{from}} → {{to}}",
+      "stopped": "Pysäytit vastauksen",
+      "stoppedToSend": "Pysäytit vastauksen lähettääksesi: {{prompt}}",
+      "interrupted": "Sovellus sulkeutui ennen tämän vastauksen päättymistä.",
+      "continue": "Jatka",
+      "dismiss": "Sulje",
+      "continueHint": "Jatka pyytää agenttia viimeistelemään vastauksen tässä keskustelussa. Sulje jättää sen ennalleen.",
+      "continuePrompt": "Sovellus sulkeutui ennen kuin viimeisin vastauksesi päättyi. Jatka siitä, mihin se jäi.",
+      "interruptedQuit": "Sovellus suljettiin ennen tämän vastauksen päättymistä: {{time}}.",
+      "interruptedCrash": "Sovellus pysähtyi odottamatta ennen tämän vastauksen päättymistä. Viimeisin muutos: {{time}}.",
+      "resumed_one": "Jatkettiin {{count}} vastausta.",
+      "resumed_other": "Jatkettiin {{count}} vastausta."
+    },
+    "scheduled": {
+      "title": "Ajastetut viestit",
+      "notSent": "Ei lähetetty, suunniteltu aika: {{time}}",
+      "cancel": "Peruuta ajastettu viesti"
+    },
+    "proposal": {
+      "label": "Viesti huoneeseen {{room}}",
+      "links": "Tämän viestin linkit johtavat osoitteisiin:",
+      "inThread": "ketjussa: {{thread}}",
+      "thread": "nimetön",
+      "send": "Lähetä",
+      "edit": "Muokkaa",
+      "done": "Valmis",
+      "saveDraft": "Tallenna luonnoksena",
+      "saveDraftAgain": "Tallenna uudelleen luonnoksena",
+      "sending": "Lähetetään…",
+      "saving": "Tallennetaan luonnosta…",
+      "sent": "Lähetetty",
+      "sentByAgent": "Agentin lähettämä",
+      "draft": "Tallennettu luonnokseksi",
+      "draftByAgent": "Agentin luonnokseksi tallentama",
+      "openMessage": "Avaa viesti",
+      "openRoom": "Avaa huone",
+      "conflict": "Siellä on jo luonnoksesi:",
+      "keepBoth": "Säilytä molemmat",
+      "replace": "Korvaa se",
+      "cancel": "Peruuta",
+      "sendPending": "Lähetetään 5 sekunnin kuluttua",
+      "sendLater": "Lähetä myöhemmin",
+      "sendAt": "Lähetyksen päivä ja aika",
+      "schedule": "Ajasta",
+      "inAnHour": "Tunnin kuluttua",
+      "tomorrow": "Huomenna tähän aikaan",
+      "changeTime": "Vaihda aika",
+      "saveTime": "Tallenna aika",
+      "leaveTime": "Älä muuta",
+      "scheduled": "Ajastettu: {{time}}",
+      "pastTime": "Valitse aika tulevaisuudesta.",
+      "missed": "Ei lähetetty. Sovellus ei ollut käynnissä tai verkossa ajastettuun aikaan ({{time}}). Lähetä viesti nyt tai valitse toinen aika.",
+      "undo": "Kumoa"
+    },
+    "aboutUser": {
+      "hint": "Muokkaa tekstiä mieleiseksesi. Kun olet tallentanut sen, jokainen uusi keskustelu alkaa sillä.",
+      "replaces": "Tallennus korvaa nykyisen tekstisi.",
+      "saved": "Tallennettu. Jokainen uusi keskustelu alkaa tällä tekstillä.",
+      "save": "Tallenna",
+      "failed": "Tekstiä ei tallennettu. Yritä uudelleen.",
+      "sources": "Mistä agentti luki viestejäsi",
+      "sourcesHint": "Puuttuuko huone tai henkilö, vai pitäisikö jokin jättää pois? Kerro agentille alla.",
+      "rooms": {
+        "title": "Mitkä viestit agentin pitäisi lukea?",
+        "description": "Olet kirjoittanut täällä viimeisten 30 päivän aikana. Agentti etsii viestejäsi valitsemistasi paikoista eikä lue mitään ennen kuin aloitat.",
+        "loading": "Etsitään huoneita, joihin olet kirjoittanut viime aikoina…",
+        "none": "Huoneita ei löytynyt. Kirjoita huoneiden nimet viestikenttään, esimerkiksi /how-i-work #general.",
+        "messages_one": "{{count}} viesti",
+        "messages_other": "{{count}} viestiä",
+        "many": "Yli {{count}} viestiä",
+        "add": "Lisää huone tai henkilö",
+        "start_one": "Lue {{count}} keskustelu",
+        "start_other": "Lue {{count}} keskustelua",
+        "noMatch": "Ei muita vastaavia huoneita, joihin olet kirjoittanut.",
+        "loadFailed": "Huoneiden lataus epäonnistui. Yritä uudelleen tai kirjoita niiden nimet viestikenttään, esimerkiksi /how-i-work #general.",
+        "retry": "Yritä uudelleen",
+        "startFailed": "Agentti ei käynnistynyt. Jos se vastaa vielä, odota, kunnes se on valmis. Yritä sitten uudelleen.",
+        "deep": "Lue perusteellisesti",
+        "deepHint": "Lukee viestisi näistä huoneista jopa vuoden ajalta huoneen 100 viimeisimmän viestin sijaan. Tämä voi kestää useita minuutteja ja kuluttaa enemmän agenttitilaustasi.",
+        "reading": "Luetaan viestejäsi",
+        "readSoFar_one": "{{count}} viesti luettu tähän mennessä",
+        "readSoFar_other": "{{count}} viestiä luettu tähän mennessä",
+        "readingHint": "Työtila rajoittaa sovelluksen lukunopeutta, joten lukeminen voi pysähtyä enintään minuutiksi. Voit tehdä sillä välin muuta.",
+        "useThese": "Pysäytä ja käytä näitä",
+        "stop": "Pysäytä"
+      }
+    },
+    "skillDraft": {
+      "title": "Uusi taito",
+      "name": "Nimi",
+      "description": "Kuvaus",
+      "instructions": "Ohjeet",
+      "hint": "Lue se ja muokkaa sitä haluamallasi tavalla. Agentti noudattaa näitä ohjeita aina, kun suoritat taidon.",
+      "saved": "Tallennettu. Suorita se kirjoittamalla viestikenttään /{{name}}.",
+      "taken": "Taidolla tai komennolla on jo tämä nimi. Valitse toinen nimi.",
+      "failed": "Taitoa ei tallennettu. Nimessä on oltava kirjaimia a–z, numeroita tai yhdysmerkkejä. Tarkista se ja yritä uudelleen.",
+      "save": "Tallenna taito"
+    },
+    "savedNote": {
+      "title": "Muistettava asia",
+      "hint": "Muokkaa muistiinpanoa mieleiseksesi. Tämän työtilan uudet keskustelut käyttävät sitä, kun olet tallentanut sen.",
+      "saved": "Tallennettu. Tämän työtilan uudet keskustelut käyttävät sitä. Voit muokata sitä tai poistaa sen kohdassa Asetukset > Agentti.",
+      "off": "Tallennetut muistiinpanot eivät ole käytössä kohdassa Asetukset > Agentti.",
+      "save": "Tallenna",
+      "failed": "Muistiinpanoa ei tallennettu. Työtilassa voi olla {{max}} muistiinpanoa: poista yksi kohdassa Asetukset > Agentti tai yritä uudelleen."
+    },
+    "queue": {
+      "title": "Jonossa olevat kehotteet",
+      "position": "{{position}}/{{count}}",
+      "edit": "Muokkaa",
+      "startsAfter": "Ensimmäinen alkaa, kun vastaus päättyy",
+      "escHint": "Esc pysäyttää vastauksen",
+      "paused": "Keskeytetty",
+      "resume": "Jatka jonoa",
+      "pausedHint": "Mikään ei ala ennen kuin jatkat jonoa tai lähetät jotain",
+      "remove": "Poista jonosta",
+      "add": "Lähetä, kun agentti on valmis",
+      "expand": "Näytä koko kehote",
+      "collapse": "Näytä vähemmän",
+      "moveUp": "Siirrä ylös",
+      "moveDown": "Siirrä alas",
+      "editing": "Muokataan viestikentässä",
+      "cancelEdit": "Peruuta",
+      "sendNow": "Lähetä nyt",
+      "stopAndSendNow": "Pysäytä ja lähetä nyt"
+    },
+    "question": {
+      "skip": "Ohita",
+      "previous": "Edellinen",
+      "next": "Seuraava",
+      "step": "{{index}}/{{total}}",
+      "collapse": "Piilota vaihtoehdot",
+      "expand": "Näytä vaihtoehdot",
+      "typed": "Tai kirjoita vastauksesi viestikenttään",
+      "typedChosen": "Kirjoitit vastauksen. Kirjoita uusi viestikenttään tai valitse vaihtoehto",
+      "answer": "Vastaa"
+    },
+    "instructions": {
+      "title": "Tämän keskustelun ohjeet",
+      "description": "Agentti noudattaa tätä tekstiä jokaisessa tämän keskustelun vastauksessa. Muut keskustelut eivät saa sitä.",
+      "descriptionInRoom": "Agentti noudattaa tätä tekstiä jokaisessa tämän keskustelun vastauksessa. Muut keskustelut eivät saa sitä, ellet tallenna sitä alla avoimen huoneen oletukseksi.",
+      "placeholder": "Esimerkiksi: vastaa portugaliksi lyhyinä luetteloina.",
+      "save": "Tallenna",
+      "cancel": "Peruuta",
+      "remove": "Poista",
+      "mark": "Tässä keskustelussa on ohjeet. Muokkaa niitä napsauttamalla.",
+      "chip": "Ohjeet käytössä",
+      "scheduled": "Ajastetut tehtävät aloittavat omat keskustelunsa eivätkä saa näitä ohjeita.",
+      "room": {
+        "title": "Avoimen huoneen oletus",
+        "description": "Uudet keskustelut, jotka aloitat tässä huoneessa, voivat alkaa yllä olevalla tekstillä.",
+        "saved": "Uudet keskustelut, jotka aloitat tässä huoneessa, alkavat tällä tekstillä:",
+        "save": "Tallenna oletukseksi",
+        "remove": "Poista oletus"
+      }
+    },
+    "scheduledMark": "Ajastetun tehtävän aloittama",
+    "taskRuns_one": "{{count}} ajo",
+    "taskRuns_other": "{{count}} ajoa",
+    "cutNotice": {
+      "title_one": "{{count}} vastaus katkesi",
+      "title_other": "{{count}} vastausta katkesi",
+      "quit": "Sovellus suljettiin: {{time}}.",
+      "crash": "Sovellus pysähtyi odottamatta. Viimeisin muutos: {{time}}.",
+      "open": "Avaa",
+      "openLabel": "Avaa {{title}}",
+      "resumeAll": "Jatka kaikkia",
+      "hint": "Jatka kaikkia pyytää jokaista agenttia viimeistelemään vastauksensa. Sulje jättää vastaukset ennalleen."
+    },
+    "contextMeter": "Konteksti: {{used}} / {{size}} tokenia ({{percent}})",
+    "contextDetails": {
+      "title": "Konteksti",
+      "tokens": "{{used}} / {{size}} tokenia käytetty",
+      "free": "{{free}} vapaana",
+      "almostFull": "Lähes täynnä. Agentti voi menettää vanhempien viestien yksityiskohtia.",
+      "holdsTitle": "Mitä se sisältää",
+      "holds": "Kaikki, minkä agentti muistaa tästä keskustelusta: aloitusohjeet, viestisi, sen vastaukset sekä viestit ja tiedostot, jotka se on lukenut. Sitä mitataan tokeneina, jotka ovat lyhyitä tekstin osia.",
+      "fullTitle": "Kun se täyttyy",
+      "full": "Kun {{percent}} ylittyy, sovellus pyytää agenttia lyhentämään sitä ennen seuraavaa viestiäsi. Agentti säilyttää tiivistelmän vanhemmasta osasta.",
+      "clearHint": "Agentti unohtaa yllä olevat viestit. Ne pysyvät näytöllä."
+    },
+    "plan": {
+      "title": "Suunnitelma",
+      "progress": "{{done}}/{{total}} valmiina",
+      "allDone": "Kaikki valmiina {{done}}/{{total}}",
+      "step": "Vaihe {{index}}/{{total}}:",
+      "expand": "Näytä suunnitelman vaiheet",
+      "collapse": "Piilota suunnitelman vaiheet",
+      "status": {
+        "pending": "Ei aloitettu",
+        "in_progress": "Meneillään",
+        "completed": "Valmis"
+      }
+    }
+  },
   "notifications": {
     "reply": "Vastaa"
-  }
+  },
+  "todos": {
+    "title": "Tehtävät",
+    "tabWithCount": "Tehtävät ({{count}})",
+    "contextMenu": {
+      "add": "Lisää tehtäviin"
+    },
+    "open": "Avaa viesti",
+    "markDone": "Merkitse valmiiksi",
+    "reopen": "Avaa uudelleen",
+    "message": "Viesti",
+    "task": "Tehtävä",
+    "note": "Muistiinpano",
+    "editNote": "Muokkaa muistiinpanoa",
+    "remove": "Poista",
+    "byAgent": "Agentin lisäämä",
+    "changedByAgent": "Agentin muuttama",
+    "askAgent": "Kysy agentilta",
+    "addPlaceholder": "Lisää tehtävä",
+    "empty": "Kaikki hoidettu",
+    "emptyHint": "Napsauta viestiä hiiren kakkospainikkeella ja valitse Lisää tehtäviin, tai lisää tehtävä yllä.",
+    "notePlaceholder": "Mitä asialle pitää tehdä",
+    "review": "Käy läpi",
+    "reviewHint": "Kysy agentilta, mihin tehtäviin olet jo vastannut",
+    "suggestions": {
+      "find": "Ehdota tehtäviä",
+      "findHint": "Pyydä agentilta tehtäviä viimeaikaisista huoneistasi",
+      "prompt": "Etsi minulle tehtäviä tästä työtilasta. Lue huoneeni, joissa on viestejä viimeisten 7 päivän ajalta. Etsi asioita, joita minulta on pyydetty, määräaikoja ja asioita, jotka olen luvannut tehdä. Kutsu jokaisesta työkalua add_todo ja anna sille `suggest: true`, viestin linkki kentässä `permalink`, huoneen nimi, kirjoittaja, lyhyt lainaus ja muistiinpano siitä, mitä pitää tehdä. Ohita ne, joihin olen jo vastannut, ja ne, jotka ovat jo tehtäväluettelossani. Kerro lopuksi, montako tehtävää ehdotit.",
+      "accept": "Hyväksy",
+      "dismiss": "Hylkää"
+    },
+    "reviewPrompt": "Käy läpi avoimet tehtäväni tässä työtilassa. Lue jokainen tehtävä ja sen keskustelu. Merkitse valmiiksi ne, joihin olen jo vastannut. Luettele sitten jäljellä olevat vanhimmasta alkaen ja kerro, mitä kukin niistä vaatii minulta.",
+    "views": {
+      "now": "Nyt",
+      "suggested": "Ehdotetut",
+      "later": "Myöhemmin",
+      "waiting": "Odottavat",
+      "done": "Valmiit"
+    },
+    "viewWithCount": "{{view}} ({{count}})",
+    "emptyView": {
+      "suggested": "Ei ehdotuksia",
+      "later": "Ei mitään myöhemmäksi",
+      "waiting": "Mikään ei odota",
+      "done": "Mitään ei ole vielä valmiina"
+    },
+    "lists": {
+      "filter": "Luettelo",
+      "all": "Kaikki luettelot",
+      "inbox": "Saapuneet",
+      "actions": "Luettelon toiminnot",
+      "new": "Uusi luettelo",
+      "rename": "Nimeä luettelo uudelleen",
+      "delete": "Poista luettelo",
+      "namePlaceholder": "Luettelon nimi",
+      "moveTo": "Siirrä luetteloon",
+      "deleteQuestion": "Poistetaanko luettelo ”{{list}}”?",
+      "deleteDetail": "Sen tehtävät säilyvät ja palaavat luetteloon Saapuneet."
+    },
+    "actions": "Lisää toimintoja",
+    "when": "Milloin",
+    "moveToNow": "Siirrä kohtaan Nyt",
+    "laterTomorrow": "Myöhemmin: huomenna",
+    "laterNextWeek": "Myöhemmin: ensi viikolla",
+    "laterPick": "Myöhemmin: valitse päivä",
+    "laterDate": "Päivä ja aika",
+    "laterUntil": "Palaa {{date}}",
+    "waitingFor": "Odotan…",
+    "waitingPlaceholder": "Mitä odotat?",
+    "waitingReason": "Odottaa: {{reason}}",
+    "waitingNoReason": "Odottaa",
+    "nudge": {
+      "due": "Muistutus",
+      "reply": "Uusi vastaus",
+      "answered": "Vastasit"
+    },
+    "notification": {
+      "due": "Tehtävät: nyt on aika",
+      "dueMany": "{{count}} tehtävää on taas kohdassa Nyt"
+    },
+    "reviewListPrompt": "Käy läpi luettelon ”{{list}}” avoimet tehtäväni tässä työtilassa. Lue jokainen tehtävä ja sen keskustelu. Merkitse valmiiksi ne, joihin olen jo vastannut. Luettele sitten jäljellä olevat vanhimmasta alkaen ja kerro, mitä kukin niistä vaatii minulta.",
+    "cancel": "Peruuta"
+  },
+  "Avatar": "Avatar",
+  "Full_profile": "Koko profiili",
+  "Loading": "Ladataan",
+  "Local_Time": "Paikallinen aika",
+  "Room_roles": "Huoneen roolit",
+  "User_card": "Käyttäjäkortti",
+  "User_card_actions": "Käyttäjäkortin toiminnot",
+  "Username": "Käyttäjätunnus",
+  "Workspace_roles": "Työtilan roolit",
+  "Collapse": "Kutista",
+  "Copied": "Kopioitu",
+  "Copy": "Kopioi",
+  "Expand": "Laajenna",
+  "Go_to_href": "Siirry: {{href}}",
+  "Highlighted_chosen_word": "Valittu sana korostettuna",
+  "Mentions_all_room_members": "Mainitsee kaikki huoneen jäsenet",
+  "Mentions_channel": "Mainitsee kanavan",
+  "Mentions_online_room_members": "Mainitsee huoneen paikalla olevat jäsenet",
+  "No_results_found": "Tuloksia ei löydy",
+  "Not_in_channel": "Ei kanavalla",
+  "Results": "Tulokset",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler piilotettu. Näytä aktivoimalla.",
+  "Suggestion_from_recent_messages": "Ehdotus viimeaikaisista viesteistä",
+  "Unavailable_in_encrypted_channels": "Ei käytettävissä salatuissa kanavissa",
+  "Upload_failed": "Lataus epäonnistui"
 }

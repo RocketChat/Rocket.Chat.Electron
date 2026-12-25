@@ -3,8 +3,10 @@ import type { ComponentType } from 'react';
 
 import type { Surfaces } from '../ui/windowChrome/appearance';
 import { AdvancedSection } from './sections/AdvancedSection';
+import { AgentSection } from './sections/AgentSection';
 import { AppearanceSection } from './sections/AppearanceSection';
 import { CertificatesSection } from './sections/CertificatesSection';
+import { DictationSection } from './sections/DictationSection';
 import { ExperimentalSection } from './sections/ExperimentalSection';
 import { GeneralSection } from './sections/GeneralSection';
 import { LocalSearchSection } from './sections/LocalSearchSection';
@@ -18,6 +20,8 @@ export type SettingsSectionId =
   | 'certificates'
   | 'telephony'
   | 'videoCalls'
+  | 'agent'
+  | 'dictation'
   | 'performance'
   | 'localSearch'
   | 'advanced'
@@ -77,6 +81,8 @@ export type SettingsSectionDefinition = {
   settingAvailability?: Partial<Record<string, SettingAvailability>>;
   /** Listed only in Developer Mode, so its settings stay out of search too. */
   isDeveloperOnly?: boolean;
+  /** Carries an "Experimental" tag in the section list. */
+  isExperimental?: boolean;
   Component: ComponentType<SettingsSectionProps>;
 };
 
@@ -164,6 +170,37 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       'settings.options.videoCallScreenCaptureFallback': onPlatform('win32'),
     },
     Component: VideoCallsSection,
+  },
+  {
+    id: 'dictation',
+    icon: 'mic',
+    labelKey: 'settings.dictation',
+    settingKeys: ['settings.options.dictation'],
+    isDeveloperOnly: true,
+    isExperimental: true,
+    Component: DictationSection,
+  },
+  {
+    id: 'agent',
+    icon: 'stars',
+    labelKey: 'settings.sections.agent',
+    settingKeys: [
+      'settings.options.agentDefaultProvider',
+      'settings.options.agentDefaultRuntimeMode',
+      'settings.options.agentDraftTool',
+      'settings.options.agentSendTool',
+      'settings.options.agentAboutUser',
+      'settings.options.agentStarterPrompts',
+      'settings.options.agentSkills',
+      'settings.options.agentTodos',
+      'settings.options.agentSuggestReplies',
+      'settings.options.agentDailyBrief',
+      'settings.options.agentWorkingFolder',
+      'settings.options.agentCodeFolders',
+    ],
+    isDeveloperOnly: true,
+    isExperimental: true,
+    Component: AgentSection,
   },
   {
     id: 'performance',

@@ -348,6 +348,74 @@ describe('telephony global shortcut main process pipeline', () => {
     });
   });
 
+  it('refuses the dictation shortcut while dictation is on', () => {
+    selectMock.mockImplementationOnce((selector: any) =>
+      selector({
+        isDeveloperModeEnabled: true,
+        isDictationSupported: true,
+        isDictationEnabled: true,
+        dictationShortcut: 'CommandOrControl+Shift+Space',
+      })
+    );
+
+    registerTelephonyGlobalShortcut({
+      enabled: true,
+      accelerator: 'CommandOrControl+Shift+Space',
+    });
+
+    expect(globalShortcutMock.register).not.toHaveBeenCalled();
+    expect(dispatchMock).toHaveBeenLastCalledWith({
+      type: TELEPHONY_GLOBAL_SHORTCUT_REGISTRATION_CHANGED,
+      payload: {
+        registered: false,
+        accelerator: 'CommandOrControl+Shift+Space',
+        error:
+          'Telephony shortcut CommandOrControl+Shift+Space is the dictation shortcut',
+      },
+    });
+  });
+
+  it('registers the telephony shortcut while Developer Mode is off, where dictation is not offered', () => {
+    selectMock.mockImplementationOnce((selector: any) =>
+      selector({
+        isDeveloperModeEnabled: false,
+        isDictationSupported: true,
+        isDictationEnabled: true,
+        dictationShortcut: 'CommandOrControl+Shift+Space',
+      })
+    );
+
+    registerTelephonyGlobalShortcut({
+      enabled: true,
+      accelerator: 'CommandOrControl+Shift+Space',
+    });
+
+    expect(globalShortcutMock.register).toHaveBeenCalledWith(
+      'CommandOrControl+Shift+Space',
+      expect.any(Function)
+    );
+  });
+
+  it('keeps the telephony shortcut where dictation cannot run', () => {
+    selectMock.mockImplementationOnce((selector: any) =>
+      selector({
+        isDictationSupported: false,
+        isDictationEnabled: true,
+        dictationShortcut: 'CommandOrControl+Shift+Space',
+      })
+    );
+
+    registerTelephonyGlobalShortcut({
+      enabled: true,
+      accelerator: 'CommandOrControl+Shift+Space',
+    });
+
+    expect(globalShortcutMock.register).toHaveBeenCalledWith(
+      'CommandOrControl+Shift+Space',
+      expect.any(Function)
+    );
+  });
+
   it('reports accelerators already registered by Electron before registering', () => {
     globalShortcutMock.isRegistered.mockReturnValue(true);
 
@@ -373,9 +441,12 @@ describe('telephony global shortcut main process pipeline', () => {
     let watcher: Parameters<typeof watchMock>[1] | undefined;
 
     watchMock.mockImplementation((_selector, callback) => {
-      watcher = callback as typeof watcher;
+      watcher ??= callback as NonNullable<typeof watcher>;
       callback(
-        { enabled: true, accelerator: 'CommandOrControl+Shift+D' },
+        {
+          config: { enabled: true, accelerator: 'CommandOrControl+Shift+D' },
+          conflict: false,
+        },
         undefined
       );
       return unsubscribe;
@@ -393,8 +464,11 @@ describe('telephony global shortcut main process pipeline', () => {
     );
 
     watcher?.(
-      { enabled: true, accelerator: 'CommandOrControl+Shift+E' },
-      { enabled: true, accelerator: 'CommandOrControl+Shift+D' }
+      {
+        config: { enabled: true, accelerator: 'CommandOrControl+Shift+E' },
+        conflict: false,
+      },
+      undefined
     );
 
     expect(globalShortcutMock.unregister).toHaveBeenCalledWith(
@@ -413,6 +487,66 @@ describe('telephony global shortcut main process pipeline', () => {
     );
   });
 
+  it('registers once when the config or the dictation conflict changes', () => {
+    let selector: Parameters<typeof watchMock>[0] | undefined;
+    watchMock.mockImplementation((watched) => {
+      selector = watched;
+      return () => undefined;
+    });
+    setupTelephonyGlobalShortcut();
+    expect(watchMock).toHaveBeenCalledTimes(1);
+
+    const config = {
+      enabled: true,
+      accelerator: 'CommandOrControl+Shift+Space',
+    };
+    const state = (dictationShortcut: string) =>
+      ({
+        telephonyGlobalShortcutConfig: config,
+        isTelephonyEnabled: true,
+        isDeveloperModeEnabled: true,
+        isDictationSupported: true,
+        isDictationEnabled: true,
+        dictationShortcut,
+      }) as any;
+
+    const free = selector!(state('Alt+D'));
+    // A dictation change that does not touch the telephony key changes nothing to watch.
+    expect(selector!(state('Alt+E'))).toBe(free);
+    const taken = selector!(state('CommandOrControl+Shift+Space'));
+    expect(taken).not.toBe(free);
+    expect(taken).toMatchObject({ config, conflict: true });
+  });
+
+  it('registers again when Developer Mode turns off and frees the dictation key', () => {
+    let selector: Parameters<typeof watchMock>[0] | undefined;
+    watchMock.mockImplementation((watched) => {
+      selector = watched;
+      return () => undefined;
+    });
+    setupTelephonyGlobalShortcut();
+
+    const config = {
+      enabled: true,
+      accelerator: 'CommandOrControl+Shift+Space',
+    };
+    const state = (isDeveloperModeEnabled: boolean) =>
+      ({
+        telephonyGlobalShortcutConfig: config,
+        isTelephonyEnabled: true,
+        isDeveloperModeEnabled,
+        isDictationSupported: true,
+        isDictationEnabled: true,
+        dictationShortcut: 'CommandOrControl+Shift+Space',
+      }) as any;
+
+    const on = selector!(state(true));
+    expect(on).toMatchObject({ conflict: true });
+    const off = selector!(state(false));
+    expect(off).not.toBe(on);
+    expect(off).toMatchObject({ config, conflict: false });
+  });
+
   it('unregisters the current accelerator when Electron emits will-quit', () => {
     let willQuitHandler: (() => void) | undefined;
     appMock.addListener.mockImplementation(((event: string, listener) => {
@@ -423,7 +557,10 @@ describe('telephony global shortcut main process pipeline', () => {
     }) as typeof appMock.addListener);
     watchMock.mockImplementation((_selector, callback) => {
       callback(
-        { enabled: true, accelerator: 'CommandOrControl+Shift+D' },
+        {
+          config: { enabled: true, accelerator: 'CommandOrControl+Shift+D' },
+          conflict: false,
+        },
         undefined
       );
       return jest.fn();

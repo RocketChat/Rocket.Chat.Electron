@@ -110,6 +110,9 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
   );
 
   const isDeveloperModeEnabled = useSelector(selectIsDeveloperModeEnabled);
+  const isDictationSupported = useSelector(
+    ({ isDictationSupported }: RootState) => isDictationSupported
+  );
   const isPerformanceSectionEnabled = useSelector(
     ({ isPerformanceSettingsSectionEnabled }: RootState) =>
       isPerformanceSettingsSectionEnabled
@@ -118,17 +121,19 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
   // Experimental features get their own section, out of sight unless in
   // Developer Mode. Other developer-only settings live inside Advanced, which
   // hides them itself. An administrator can hide the Performance section, and
-  // then neither the sidebar nor the search lists it. A build without local
-  // search has no Encrypted message search section.
+  // then neither the sidebar nor the search lists it. Dictation is listed only
+  // where the platform can run it. A build without local search has no Encrypted
+  // message search section.
   const availableSections = useMemo(
     () =>
       SETTINGS_SECTIONS.filter(
         (section) =>
           (!section.isDeveloperOnly || isDeveloperModeEnabled) &&
           (section.id !== 'performance' || isPerformanceSectionEnabled) &&
+          (section.id !== 'dictation' || isDictationSupported) &&
           (section.id !== 'localSearch' || isE2EESearchSupported())
       ),
-    [isDeveloperModeEnabled, isPerformanceSectionEnabled]
+    [isDeveloperModeEnabled, isPerformanceSectionEnabled, isDictationSupported]
   );
 
   const canUpdate = useSelector(
@@ -185,6 +190,9 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
           id: section.id,
           label,
           icon: section.icon,
+          ...(section.isExperimental && {
+            tag: t('settings.sections.experimental'),
+          }),
           matches,
           isVisible: !query || fuzzyMatch(query, label) || matches.length > 0,
         };

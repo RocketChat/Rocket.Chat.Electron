@@ -1,0 +1,41 @@
+// Copied from RocketChat/Rocket.Chat packages/ui-avatar/src/components/UserAvatar.tsx at e206626ed35f1f72b23fc00418ae5054187b3340.
+// Do not edit: run scripts/sync-core-ui.mjs sync to update.
+import { useUserAvatarPath } from '../../shims/ui-contexts';
+import { memo } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { BaseAvatarProps } from './BaseAvatar';
+import BaseAvatar from './BaseAvatar';
+
+type UsernameProp = {
+	username: string;
+	userId?: never;
+};
+
+type UserIdProp = {
+	userId: string;
+	username?: never;
+};
+export type UserAvatarProps = Omit<BaseAvatarProps, 'url'> & {
+	etag?: string | null;
+	url?: string;
+} & (UsernameProp | UserIdProp);
+
+const UserAvatar = ({ username, userId, etag, ...rest }: UserAvatarProps) => {
+	const getUserAvatarPath = useUserAvatarPath();
+	const { t } = useTranslation();
+
+	if (userId) {
+		const { url = getUserAvatarPath({ userId, etag }), ...props } = rest;
+		return <BaseAvatar url={url} alt={t('Avatar')} {...props} />;
+	}
+	if (username) {
+		const { url = getUserAvatarPath({ username, etag }), ...props } = rest;
+		return <BaseAvatar url={url} data-username={username} alt={t('Avatar')} {...props} />;
+	}
+
+	// TODO: We should throw an Error after fixing the issue in Composer passing the username undefined
+	return null;
+};
+
+export default memo(UserAvatar);

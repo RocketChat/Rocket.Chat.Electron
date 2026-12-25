@@ -169,7 +169,13 @@ export const Shell = () => {
               textAlignment='left'
             />
           )}
-        <Box display='flex' flexDirection='row' flexGrow={1}>
+        <Box
+          display='flex'
+          flexDirection='row'
+          flexGrow={1}
+          minHeight={0}
+          overflow='hidden'
+        >
           {navigationLayout === 'sidebar' && (
             <TabBar
               isTransparentWindowEnabled={appliedTransparency}

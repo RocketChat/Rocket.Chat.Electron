@@ -378,6 +378,10 @@
         "time": "Özet saati",
         "workspace": "Özetin çalışma alanı"
       },
+      "agentCompactShare": {
+        "title": "Uzun konuşmaları kısalt",
+        "description": "Bir konuşma, modelin hatırlayabildiğinin bu oranından fazlasını kapladığında uygulama, bir sonraki mesajınızdan önce ajandan konuşmayı kısaltmasını ister. Daha küçük bir oran daha az token kullanır, ancak ajan daha az ayrıntı saklar."
+      },
       "agentSkills": {
         "title": "Beceriler",
         "description": "Mesaj alanında / ve adlarıyla çalıştırdığınız talimatlar. Kendi becerinizi eklemek için becerinin adıyla bir klasör oluşturun ve içine talimatları içeren bir SKILL.md dosyası koyun.",

@@ -25,6 +25,8 @@ import {
   AGENT_PROVIDER_NAMES,
   AGENT_RUNTIME_MODES,
   AGENT_SETTINGS_CHANGED,
+  CONTEXT_COMPACT_SHARE,
+  CONTEXT_COMPACT_SHARES,
   MAX_ABOUT_USER_LENGTH,
 } from '../../agent/common';
 import { invoke } from '../../ipc/renderer';
@@ -105,7 +107,7 @@ export const AgentSection = () => {
     ({ agentWatchesUnreadable }: RootState) => agentWatchesUnreadable
   );
   const dispatch = useDispatch<Dispatch<RootAction>>();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const providerId = useId();
   const modeId = useId();
   const folderId = useId();
@@ -134,6 +136,7 @@ export const AgentSection = () => {
   const conversationInstructionsId = useId();
   const roomInstructionsId = useId();
   const contextMeterId = useId();
+  const compactShareId = useId();
   const planListId = useId();
   const unattendedLimitsId = useId();
   const mcpServersId = useId();
@@ -431,6 +434,26 @@ export const AgentSection = () => {
           >
             {t('settings.options.agentSkills.open')}
           </Button>
+        </SettingField>
+        <SettingField
+          htmlFor={compactShareId}
+          label={t('settings.options.agentCompactShare.title')}
+          description={t('settings.options.agentCompactShare.description')}
+        >
+          <Select
+            id={compactShareId}
+            aria-label={t('settings.options.agentCompactShare.title')}
+            options={CONTEXT_COMPACT_SHARES.map(
+              (share): SelectOption => [
+                String(share),
+                new Intl.NumberFormat(i18n.language, {
+                  style: 'percent',
+                }).format(share),
+              ]
+            )}
+            value={String(settings.compactShare ?? CONTEXT_COMPACT_SHARE)}
+            onChange={(value) => change({ compactShare: Number(value) })}
+          />
         </SettingField>
       </FieldGroup>
 

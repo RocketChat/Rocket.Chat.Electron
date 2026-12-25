@@ -542,6 +542,10 @@
         "time": "Tid för översikten",
         "workspace": "Arbetsyta för översikten"
       },
+      "agentCompactShare": {
+        "title": "Korta ner långa konversationer",
+        "description": "När en konversation tar upp mer än den här andelen av det modellen kan minnas ber appen agenten att korta ner den före ditt nästa meddelande. En mindre andel använder färre token, men agenten behåller färre detaljer."
+      },
       "agentSkills": {
         "title": "Färdigheter",
         "description": "Instruktioner som du kör med / och deras namn i meddelandefältet. Skapa egna genom att göra en mapp med färdighetens namn och lägga en SKILL.md-fil med instruktionerna i den.",

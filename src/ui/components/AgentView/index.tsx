@@ -242,6 +242,9 @@ export const AgentView = ({
   const canResumeTurns = useSelector(
     ({ agentSettings }: RootState) => agentSettings.resumeTurns !== false
   );
+  const compactShare = useSelector(
+    ({ agentSettings }: RootState) => agentSettings.compactShare
+  );
   const isContextMeterOn = useSelector(
     ({ agentSettings }: RootState) => agentSettings.contextMeter !== false
   );
@@ -1544,6 +1547,7 @@ export const AgentView = ({
                   <ContextMeter
                     {...selectedContext}
                     isWorking={isWorking}
+                    compactShare={compactShare}
                     onClear={clearContext}
                   />
                 )}
@@ -1761,6 +1765,7 @@ export const AgentView = ({
                         {...selectedContext}
                         isCompact
                         isWorking={isWorking}
+                        compactShare={compactShare}
                         onClear={clearContext}
                       />
                     )

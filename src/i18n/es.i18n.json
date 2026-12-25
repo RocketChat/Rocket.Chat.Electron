@@ -536,6 +536,10 @@
         "time": "Hora del resumen",
         "workspace": "Espacio de trabajo del resumen"
       },
+      "agentCompactShare": {
+        "title": "Acortar conversaciones largas",
+        "description": "Cuando una conversación ocupa más de esta parte de lo que el modelo puede recordar, la aplicación pide al agente que la acorte antes de tu próximo mensaje. Una parte menor usa menos tokens, pero el agente conserva menos detalles."
+      },
       "agentSkills": {
         "title": "Skills",
         "description": "Instrucciones que ejecutas con / y su nombre en el campo de mensaje. Para añadir las tuyas, crea una carpeta con el nombre de la skill y pon en ella un archivo SKILL.md con las instrucciones.",

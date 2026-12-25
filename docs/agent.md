@@ -257,6 +257,9 @@ the context beside **Send**, then **Clear context**. The menu of the conversatio
 has it too. The messages stay on the screen, and the next
 message starts a new session of the agent.
 
+To keep long conversations small without a click, choose a smaller share in
+**App settings > Agent > Shorten long conversations**. The default is 50%.
+
 The history that a coding agent keeps in its own folder stays. Delete it with
 that program.
 

@@ -511,6 +511,10 @@
         "time": "Heure du point du matin",
         "workspace": "Espace de travail du point du matin"
       },
+      "agentCompactShare": {
+        "title": "Raccourcir les longues conversations",
+        "description": "Quand une conversation occupe plus que cette part de ce que le modèle peut retenir, l'application demande à l'agent de la raccourcir avant votre prochain message. Une part plus petite utilise moins de jetons, mais l'agent garde moins de détails."
+      },
       "agentSkills": {
         "title": "Compétences",
         "description": "Des instructions que vous lancez avec / et leur nom dans la zone de message. Pour ajouter les vôtres, créez un dossier portant le nom de la compétence et placez-y un fichier SKILL.md contenant les instructions.",

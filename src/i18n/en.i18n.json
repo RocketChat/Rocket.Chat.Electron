@@ -688,6 +688,10 @@
         "time": "Brief time",
         "workspace": "Brief workspace"
       },
+      "agentCompactShare": {
+        "title": "Shorten long conversations",
+        "description": "When a conversation holds more than this share of what the model can remember, the app asks the agent to shorten it before your next message. A smaller share uses fewer tokens, but the agent keeps fewer details."
+      },
       "agentSkills": {
         "title": "Skills",
         "description": "Instructions that you run with / and their name in the message field. To add your own, make a folder with the name of the skill, and put a SKILL.md file with the instructions in it.",

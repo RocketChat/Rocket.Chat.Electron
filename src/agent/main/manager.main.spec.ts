@@ -25,6 +25,7 @@ import type { AcpModes } from './connection';
 import { connectAcp } from './connection';
 import type { AgentEvent } from './manager';
 import {
+  compactFrom,
   askedToolCall,
   createAgentManager,
   sendQuestionOf,
@@ -341,6 +342,9 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
         update(message.params.sessionId, { sessionUpdate: 'plan', entries: [{ content: 'Add', priority: 'medium', status: 'completed' }] });
         say('2+2 = 4');
         return reply({ stopReason: 'end_turn' });
+      }
+      if (text.includes('some-context')) {
+        update(message.params.sessionId, { sessionUpdate: 'usage_update', used: 24000, size: 200000 });
       }
       if (text.includes('fill-context')) {
         update(message.params.sessionId, { sessionUpdate: 'usage_update', used: 150000, size: 200000 });
@@ -3572,6 +3576,48 @@ describe('createAgentManager', () => {
     } finally {
       await manager.closeAll();
     }
+  });
+
+  it.each([
+    // The fake agent reports 10K of 200K after a compaction, and 24K after "some-context".
+    [
+      0.1,
+      ['one some-context', '/compact', 'two some-context', '/compact', 'three'],
+    ],
+    [undefined, ['one some-context', 'two some-context', 'three']],
+  ])(
+    'compacts from the share that the user chose (%s)',
+    async (compactShare, sent) => {
+      const { store, manager } = setup({
+        ...DEFAULT_AGENT_SETTINGS,
+        compactShare,
+      });
+      const { id } = store.createConversation({
+        workspaceUrl: WORKSPACE,
+        title: 'Moderation',
+        agent: 'claude',
+      });
+      try {
+        await manager.prompt(id, { text: 'one some-context' });
+        await manager.prompt(id, { text: 'two some-context' });
+        await manager.prompt(id, { text: 'three' });
+        expect(promptTexts().map((text) => text.split('\n').pop())).toEqual(
+          sent
+        );
+      } finally {
+        await manager.closeAll();
+      }
+    }
+  );
+
+  it('waits for a session to grow when its shortened form is still over a small share', () => {
+    // Instructions of 45K in a context of 200K are over 10% from the start.
+    expect(compactFrom(200_000, 0, 0.1)).toBe(20_000);
+    expect(compactFrom(200_000, 45_000, 0.1)).toBe(67_500);
+    // Never later than the share without a choice.
+    expect(compactFrom(200_000, 90_000, 0.1)).toBe(100_000);
+    expect(compactFrom(200_000, 90_000)).toBe(100_000);
+    expect(compactFrom(200_000, 0, 0.9)).toBe(100_000);
   });
 
   it('compacts the session after an overflow and answers the message again in it', async () => {

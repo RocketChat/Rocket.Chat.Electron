@@ -43,6 +43,8 @@ type ContextMeterProps = {
   isCompact?: boolean;
   /** The agent is answering, so its context cannot be cleared now. */
   isWorking: boolean;
+  /** The share from which the app shortens the session. */
+  compactShare?: number;
   onClear: () => void;
 };
 
@@ -55,6 +57,7 @@ export const ContextMeter = ({
   size,
   isCompact = false,
   isWorking,
+  compactShare = CONTEXT_COMPACT_SHARE,
   onClear,
 }: ContextMeterProps) => {
   const { t, i18n } = useTranslation();
@@ -225,7 +228,7 @@ export const ContextMeter = ({
                     {section(
                       t('agent.contextDetails.fullTitle'),
                       t('agent.contextDetails.full', {
-                        percent: percents.format(CONTEXT_COMPACT_SHARE),
+                        percent: percents.format(compactShare),
                       })
                     )}
                   </Box>

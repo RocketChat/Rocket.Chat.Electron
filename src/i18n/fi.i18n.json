@@ -510,6 +510,10 @@
         "time": "Katsauksen aika",
         "workspace": "Katsauksen työtila"
       },
+      "agentCompactShare": {
+        "title": "Lyhennä pitkiä keskusteluja",
+        "description": "Kun keskustelu vie enemmän kuin tämän osuuden siitä, mitä malli voi muistaa, sovellus pyytää agenttia lyhentämään sitä ennen seuraavaa viestiäsi. Pienempi osuus käyttää vähemmän tokeneita, mutta agentti säilyttää vähemmän yksityiskohtia."
+      },
       "agentSkills": {
         "title": "Taidot",
         "description": "Ohjeet, jotka suoritat kirjoittamalla viestikenttään / ja niiden nimen. Voit lisätä oman taidon luomalla kansion, jolla on taidon nimi, ja lisäämällä siihen SKILL.md-tiedoston, jossa ohjeet ovat.",

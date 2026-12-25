@@ -299,6 +299,8 @@ export type AgentSettings = {
   roomInstructions?: boolean;
   /** Experiment: the conversation header shows how much of the model's context the session holds; on when absent. */
   contextMeter?: boolean;
+  /** The share of the model's context from which the app shortens a session; `CONTEXT_COMPACT_SHARE` when absent. */
+  compactShare?: number;
   /** Experiment: the steps of the agent's plan show above the composer; on when absent. */
   planList?: boolean;
   /** Experiment: Pause all and quiet hours hold the runs that nobody starts; on when absent. */
@@ -839,9 +841,16 @@ export type AgentPanelEvent =
 
 /**
  * A session that holds more than this share of the model's context is compacted before a turn, so
- * the turn has room for its reading budget.
+ * the turn has room for its reading budget. The user can only choose a smaller share.
  */
 export const CONTEXT_COMPACT_SHARE = 0.5;
+export const CONTEXT_COMPACT_SHARES = [
+  0.1,
+  0.2,
+  0.3,
+  0.4,
+  CONTEXT_COMPACT_SHARE,
+];
 
 export type AgentPlanStep = {
   text: string;

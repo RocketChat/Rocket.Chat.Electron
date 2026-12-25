@@ -50,6 +50,18 @@ describe('AgentSection cut answers', () => {
     expect(store.getState().agentSettings.resumeOnStart).toBe(true);
   });
 
+  it('shortens long conversations from 50% until the user chooses a smaller share', async () => {
+    const { store } = renderWithStore(<AgentSection />);
+    await act(async () => undefined);
+    const select = screen.getByRole('combobox', {
+      name: /agentCompactShare\.title/,
+    });
+    expect(select).toHaveTextContent('50%');
+    fireEvent.click(select);
+    fireEvent.click(await screen.findByRole('option', { name: '10%' }));
+    expect(store.getState().agentSettings.compactShare).toBe(0.1);
+  });
+
   it('hides it while Continue cut answers is off', async () => {
     renderWithStore(<AgentSection />, {
       preloadedState: {

@@ -562,6 +562,10 @@
         "time": "Tidspunkt for oversikten",
         "workspace": "Arbeidsområde for oversikten"
       },
+      "agentCompactShare": {
+        "title": "Forkort lange samtaler",
+        "description": "Når en samtale bruker mer enn denne andelen av det modellen kan huske, ber appen agenten om å forkorte den før den neste meldingen din. En mindre andel bruker færre tokener, men agenten beholder færre detaljer."
+      },
       "agentSkills": {
         "title": "Ferdigheter",
         "description": "Instruksjoner som du kjører med / og navnet deres i meldingsfeltet. For å legge til dine egne lager du en mappe med navnet på ferdigheten og legger en SKILL.md-fil med instruksjonene i den.",

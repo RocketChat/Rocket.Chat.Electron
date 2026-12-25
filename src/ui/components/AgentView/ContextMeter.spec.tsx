@@ -89,6 +89,14 @@ describe('ContextMeter', () => {
     expect(onClear).not.toHaveBeenCalled();
   });
 
+  it('names the share that the user chose', async () => {
+    render(meterOf({ compactShare: 0.1 }));
+    await openPanel();
+    expect(
+      screen.getByText('agent.contextDetails.full 10%')
+    ).toBeInTheDocument();
+  });
+
   it('clears the context from the panel, but not while the agent answers', async () => {
     const { rerender } = render(meterOf({ isWorking: true }));
     await openPanel();

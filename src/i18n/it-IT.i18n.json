@@ -271,6 +271,10 @@
         "time": "Ora del riepilogo",
         "workspace": "Spazio di lavoro del riepilogo"
       },
+      "agentCompactShare": {
+        "title": "Accorcia le conversazioni lunghe",
+        "description": "Quando una conversazione occupa più di questa parte di ciò che il modello può ricordare, l'app chiede all'agente di accorciarla prima del tuo prossimo messaggio. Una parte più piccola usa meno token, ma l'agente conserva meno dettagli."
+      },
       "agentSkills": {
         "title": "Skill",
         "description": "Istruzioni che esegui con / e il loro nome nel campo del messaggio. Per aggiungere le tue, crea una cartella con il nome della skill e inserisci un file SKILL.md con le istruzioni.",

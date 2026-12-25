@@ -423,6 +423,8 @@ const NEVER_ASKS =
 type Running = {
   provider: AgentProvider;
   firstTurn: boolean;
+  /** The tokens that the session held after the app last shortened it, 0 before that. */
+  compactedTo: number;
   close: () => void;
   prompt: (input: PromptInput, turnId: string) => Promise<string>;
   cancel: () => Promise<void>;
@@ -446,6 +448,23 @@ const withTools = (
         : local.call(name, args),
   };
 };
+
+// How much a session grows after it was shortened, before the app shortens it again.
+const REGROWTH = 1.5;
+
+/**
+ * The tokens from which a session of this context size is shortened. The instructions alone can
+ * pass a small share, so a session that stayed above it is shortened again only after it grew.
+ */
+export const compactFrom = (
+  size: number,
+  compactedTo: number,
+  share = CONTEXT_COMPACT_SHARE
+) =>
+  Math.max(
+    size * Math.min(share, CONTEXT_COMPACT_SHARE),
+    Math.min(compactedTo * REGROWTH, size * CONTEXT_COMPACT_SHARE)
+  );
 
 /** Runs one local agent per open conversation and records what it does. */
 export const createAgentManager = ({
@@ -1671,6 +1690,7 @@ export const createAgentManager = ({
         applyRuntimeMode,
         // A new session has not seen the instructions yet.
         firstTurn: !resumed,
+        compactedTo: 0,
         permissions,
         close,
         cancel: async () => {
@@ -1773,13 +1793,19 @@ export const createAgentManager = ({
               // A command goes out alone, so the folders wait for the next message.
               foldersShown ||= !command;
             };
-            // A session over half full is shortened first, so the turn has room to read.
+            // A session that is too full is shortened first, so the turn has room to read.
             if (
               !stopRequested &&
               context &&
-              context.used > context.size * CONTEXT_COMPACT_SHARE
+              context.used >
+                compactFrom(
+                  context.size,
+                  state.compactedTo,
+                  getSettings().compactShare
+                )
             ) {
               await compact();
+              state.compactedTo = context.used;
             }
             if (!stopRequested) {
               try {

@@ -548,6 +548,10 @@
         "time": "Az áttekintés időpontja",
         "workspace": "Az áttekintés munkaterülete"
       },
+      "agentCompactShare": {
+        "title": "Hosszú beszélgetések rövidítése",
+        "description": "Ha egy beszélgetés ennél nagyobb részét foglalja el annak, amire a modell emlékezni tud, az alkalmazás megkéri az ügynököt, hogy rövidítse le a következő üzenete előtt. A kisebb arány kevesebb tokent használ, de az ügynök kevesebb részletet őriz meg."
+      },
       "agentSkills": {
         "title": "Készségek",
         "description": "Utasítások, amelyeket az üzenetmezőben a / jellel és a nevükkel futtathat. Saját készség hozzáadásához hozzon létre egy mappát a készség nevével, és tegyen bele egy SKILL.md fájlt az utasításokkal.",

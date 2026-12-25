@@ -390,6 +390,10 @@
         "time": "Godzina przeglądu",
         "workspace": "Przestrzeń robocza przeglądu"
       },
+      "agentCompactShare": {
+        "title": "Skracanie długich rozmów",
+        "description": "Gdy rozmowa zajmuje więcej niż tę część tego, co model może zapamiętać, aplikacja prosi agenta o skrócenie jej przed Twoją następną wiadomością. Mniejsza część zużywa mniej tokenów, ale agent zachowuje mniej szczegółów."
+      },
       "agentSkills": {
         "title": "Umiejętności",
         "description": "Instrukcje, które uruchamiasz, wpisując / i ich nazwę w polu wiadomości. Aby dodać własną, utwórz folder o nazwie umiejętności i umieść w nim plik SKILL.md z instrukcjami.",

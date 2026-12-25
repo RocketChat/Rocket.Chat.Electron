@@ -696,6 +696,10 @@
         "time": "Uhrzeit des Überblicks",
         "workspace": "Arbeitsbereich des Überblicks"
       },
+      "agentCompactShare": {
+        "title": "Lange Unterhaltungen kürzen",
+        "description": "Wenn eine Unterhaltung mehr als diesen Anteil dessen belegt, was sich das Modell merken kann, bittet die App den Agenten, sie vor Ihrer nächsten Nachricht zu kürzen. Ein kleinerer Anteil verbraucht weniger Token, aber der Agent behält weniger Einzelheiten."
+      },
       "agentSkills": {
         "title": "Skills",
         "description": "Anweisungen, die du im Nachrichtenfeld mit / und ihrem Namen ausführst. Für eigene Skills legst du einen Ordner mit dem Namen des Skills an und legst eine Datei SKILL.md mit den Anweisungen hinein.",

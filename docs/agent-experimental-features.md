@@ -743,7 +743,7 @@ commit, the checks that prove it, and the known limits.
   Each usage report of the agent updates it, also the report after a
   compaction. The side panel's conversation list shows no meter. A click on
   the meter opens a panel with the tokens used and free, what the context
-  holds, what the app does over 50%, and **Clear context**.
+  holds, what the app does when it fills up, and **Clear context**.
 - **How to try it**: send a prompt in a conversation with Claude Code or
   Codex. When the answer ends, the header (or, in the side panel, the
   composer) shows the meter. Turn the switch off: the meter goes away.

@@ -6,14 +6,17 @@ import * as icnsConvert from '@fiahfy/icns-convert';
 import * as icoConvert from '@fiahfy/ico-convert';
 import Jimp from 'jimp';
 import puppeteer from 'puppeteer';
+import type { ReactElement } from 'react';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { rimraf } from 'rimraf';
 
 import type { Server, UserPresence } from './servers/common';
+import BrandGlyph from './ui/assets/BrandGlyph';
+import BrandImage from './ui/assets/BrandImage';
 import DmgBackground from './ui/assets/DmgBackground';
 import NsisSideBar from './ui/assets/NsisSideBar';
-import AppIcon from './ui/icons/AppIcon';
+import AppIcon, { AppIconGlyph } from './ui/icons/AppIcon';
 import LinuxTrayIcon from './ui/icons/LinuxTrayIcon';
 import MacOSAppIcon from './ui/icons/MacOSAppIcon';
 import MacOSTrayIcon from './ui/icons/MacOSTrayIcon';
@@ -44,6 +47,28 @@ const getUnreadCounterFileName = (badge: Server['badge']): string =>
     (typeof badge === 'number' && badge > 9 && 'plus-9') ||
     String(badge)
   }`;
+
+type BrandArt = { icon: string; tray: string; logo: string };
+
+// A white-label build draws its own SVG sources into its own folder.
+let brand: BrandArt | undefined;
+let outputDir = '.';
+
+const render = (element: ReactElement): string =>
+  renderToStaticMarkup(
+    brand
+      ? createElement(
+          AppIconGlyph.Provider,
+          { value: createElement(BrandGlyph, { svg: brand.tray }) },
+          element
+        )
+      : element
+  );
+
+const createAppIcon = (): ReactElement =>
+  brand
+    ? createElement(BrandImage, { svg: brand.icon, width: 512, height: 512 })
+    : createElement(AppIcon);
 
 const convertSvgToPng = async (
   svg: string,
@@ -88,14 +113,24 @@ const convertSvgToPng = async (
   return buffers;
 };
 
-const writeFile = async (filePath: string, data: Buffer): Promise<void> => {
+const writeFile = async (name: string, data: Buffer): Promise<void> => {
+  const filePath = path.join(outputDir, name);
   console.log(util.inspect(filePath, { colors: true }));
   await fs.promises.mkdir(path.dirname(filePath), { recursive: true });
   return fs.promises.writeFile(filePath, data);
 };
 
 const createMacOSAppIcon = async (): Promise<void> => {
-  const macOSAppIcon = renderToStaticMarkup(createElement(MacOSAppIcon));
+  const macOSAppIcon = render(
+    brand
+      ? createElement(BrandImage, {
+          svg: brand.icon,
+          width: 1024,
+          height: 1024,
+          margin: 100,
+        })
+      : createElement(MacOSAppIcon)
+  );
   const pngs = await convertSvgToPng(
     macOSAppIcon,
     1024,
@@ -119,14 +154,14 @@ const writeMacOSPresenceTrayIcon = async (
   },
   fileName: string
 ): Promise<void> => {
-  const icon = renderToStaticMarkup(createElement(MacOSTrayIcon, props));
+  const icon = render(createElement(MacOSTrayIcon, props));
   const pngs = await convertSvgToPng(icon, 24, 48);
   await writeFile(`src/public/images/tray/darwin/${fileName}.png`, pngs[0]);
   await writeFile(`src/public/images/tray/darwin/${fileName}@2x.png`, pngs[1]);
 };
 
 const createMacOSTrayIcons = async (): Promise<void> => {
-  const defaultIcon = renderToStaticMarkup(createElement(MacOSTrayIcon));
+  const defaultIcon = render(createElement(MacOSTrayIcon));
   const defaultIconPngs = await convertSvgToPng(defaultIcon, 24, 48);
   await writeFile(
     'src/public/images/tray/darwin/defaultTemplate.png',
@@ -149,7 +184,13 @@ const createMacOSTrayIcons = async (): Promise<void> => {
 };
 
 const createDmgBackgrounds = async (): Promise<void> => {
-  const background = renderToStaticMarkup(createElement(DmgBackground));
+  const background = render(
+    createElement(DmgBackground, {
+      logo:
+        brand &&
+        createElement(BrandImage, { svg: brand.logo, width: 479, height: 128 }),
+    })
+  );
   const backgroundPngs = await convertSvgToPng(
     background,
     [600, 422],
@@ -160,7 +201,7 @@ const createDmgBackgrounds = async (): Promise<void> => {
 };
 
 const createWindowsAppIcons = async (): Promise<void> => {
-  const windowsAppIcon = renderToStaticMarkup(createElement(AppIcon));
+  const windowsAppIcon = render(createAppIcon());
   const pngs = await convertSvgToPng(
     windowsAppIcon,
     16,
@@ -186,7 +227,7 @@ const writeWindowsTrayIcon = async (
   },
   fileName: string
 ): Promise<void> => {
-  const icon = renderToStaticMarkup(createElement(WindowsTrayIcon, props));
+  const icon = render(createElement(WindowsTrayIcon, props));
   const pngs = await convertSvgToPng(icon, 16, 24, 32, 48, 64, 128, 256);
   const ico = await icoConvert.convert(pngs);
   await writeFile(`src/public/images/tray/win32/${fileName}.ico`, ico);
@@ -207,7 +248,7 @@ const createWindowsTrayIcons = async (): Promise<void> => {
 };
 
 const createNsisSideBars = async (): Promise<void> => {
-  const sideBar = renderToStaticMarkup(createElement(NsisSideBar));
+  const sideBar = render(createElement(NsisSideBar, { icon: createAppIcon() }));
   const [sideBarPng] = await convertSvgToPng(sideBar, [164, 314]);
   const sidebarBitmap = await (
     await Jimp.read(sideBarPng)
@@ -217,7 +258,7 @@ const createNsisSideBars = async (): Promise<void> => {
 };
 
 const createLinuxAppIcons = async (): Promise<void> => {
-  const linuxAppIcon = renderToStaticMarkup(createElement(AppIcon));
+  const linuxAppIcon = render(createAppIcon());
   const pngs = await convertSvgToPng(
     linuxAppIcon,
     16,
@@ -245,7 +286,7 @@ const writeLinuxTrayIcon = async (
   },
   fileName: string
 ): Promise<void> => {
-  const icon = renderToStaticMarkup(createElement(LinuxTrayIcon, props));
+  const icon = render(createElement(LinuxTrayIcon, props));
   const pngs = await convertSvgToPng(icon, 64, 128);
   await writeFile(`src/public/images/tray/linux/${fileName}.png`, pngs[0]);
   await writeFile(`src/public/images/tray/linux/${fileName}@2x.png`, pngs[1]);
@@ -308,6 +349,30 @@ const writeUnreadCounterTrayIcons = async (): Promise<void> => {
   }
 };
 
+const createAllImages = async (): Promise<void> => {
+  await createMacOSAppIcon();
+  await createWindowsAppIcons();
+  await createLinuxAppIcons();
+
+  await rimraf(path.join(outputDir, 'src/public/images/tray'));
+
+  await createMacOSTrayIcons();
+  await createWindowsTrayIcons();
+  await createLinuxTrayIcons();
+
+  await createDmgBackgrounds();
+  await createNsisSideBars();
+};
+
+export const buildBrandImages = async (
+  art: BrandArt,
+  folder: string
+): Promise<void> => {
+  brand = art;
+  outputDir = folder;
+  await createAllImages();
+};
+
 const run = async (): Promise<void> => {
   if (process.argv.includes('--unread-counter')) {
     await writeUnreadCounterTrayIcons();
@@ -324,18 +389,7 @@ const run = async (): Promise<void> => {
     return;
   }
 
-  await createMacOSAppIcon();
-  await createWindowsAppIcons();
-  await createLinuxAppIcons();
-
-  await rimraf('src/public/images/tray');
-
-  await createMacOSTrayIcons();
-  await createWindowsTrayIcons();
-  await createLinuxTrayIcons();
-
-  await createDmgBackgrounds();
-  await createNsisSideBars();
+  await createAllImages();
 };
 
 if (require.main === module) {

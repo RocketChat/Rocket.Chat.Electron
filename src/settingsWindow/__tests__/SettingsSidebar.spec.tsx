@@ -1,5 +1,7 @@
 import { fireEvent } from '@testing-library/react';
 
+import packageJson from '../../../package.json';
+import brand from '../../brand.json';
 import { invoke } from '../../ipc/renderer';
 import { renderWithStore, screen, within } from '../../ui/test-utils';
 import { NavRow } from '../../ui/windowChrome/NavRow';
@@ -94,6 +96,26 @@ const renderSidebar = (currentSection: string, onSelectSection = jest.fn()) => {
   );
   return { onSelectSection };
 };
+
+describe('SettingsSidebar copyright', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('ends with the current year in the Rocket.Chat build', () => {
+    renderSidebar('general');
+    expect(
+      screen.getByText(`© 2016-${new Date().getFullYear()}, Rocket.Chat`)
+    ).toBeInTheDocument();
+  });
+
+  it('is the text of package.json in a white-label build', () => {
+    jest.replaceProperty(brand, 'isWhiteLabel', true);
+    jest.replaceProperty(packageJson, 'copyright', '© Acme Inc.');
+    renderSidebar('general');
+    expect(screen.getByText('© Acme Inc.')).toBeInTheDocument();
+  });
+});
 
 describe('SettingsSidebar tabs contract', () => {
   it('exposes a vertical tablist with roving tabindex and panel controls', () => {

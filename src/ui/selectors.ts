@@ -1,5 +1,6 @@
 import { createSelector } from 'reselect';
 
+import brand from '../brand.json';
 import type { Server, UserPresence } from '../servers/common';
 import type { RootState } from '../store/rootReducer';
 
@@ -49,8 +50,10 @@ export const selectIsDeveloperModeEnabled = ({
   isDeveloperModeEnabledOverride ?? isDeveloperModeEnabled;
 
 // An administrator who fixes the update settings, or locks Developer Mode off,
-// turns pull request channels off.
+// turns pull request channels off. A white-label build has none, because they
+// hold Rocket.Chat builds.
 export const selectCanUsePullRequestChannels = (state: RootState): boolean =>
+  !brand.isWhiteLabel &&
   selectIsDeveloperModeEnabled(state) &&
   state.isPullRequestUpdatesEnabled &&
   state.isEachUpdatesSettingConfigurable;

@@ -1,5 +1,6 @@
 import { fireEvent } from '@testing-library/react';
 
+import brand from '../../brand.json';
 import { isE2EESearchSupported } from '../../e2eeSearch/support';
 import { invoke } from '../../ipc/renderer';
 import {
@@ -206,6 +207,20 @@ describe('SettingsWindow section selection', () => {
       screen.queryByRole('tab', { name: 'settings.sections.experimental' })
     ).not.toBeInTheDocument();
     expect(screen.getByTestId('section-general')).toBeInTheDocument();
+  });
+
+  it('has no Experimental section in a white-label build', () => {
+    const replaced = jest.replaceProperty(brand, 'isWhiteLabel', true);
+    seedPersistedSection('experimental');
+
+    renderWithStore(<SettingsWindow paletteTheme='light' />, {
+      preloadedState: { isDeveloperModeEnabled: true },
+    });
+    expect(
+      screen.queryByRole('tab', { name: 'settings.sections.experimental' })
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId('section-general')).toBeInTheDocument();
+    replaced.restore();
   });
 });
 

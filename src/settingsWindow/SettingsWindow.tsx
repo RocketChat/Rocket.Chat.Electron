@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import type { Dispatch } from 'redux';
 
+import brand from '../brand.json';
 import { isE2EESearchSupported } from '../e2eeSearch/support';
 import type { RootAction } from '../store/actions';
 import type { RootState } from '../store/rootReducer';
@@ -119,12 +120,14 @@ export const SettingsWindow = ({ paletteTheme }: SettingsWindowProps) => {
   // Developer Mode. Other developer-only settings live inside Advanced, which
   // hides them itself. An administrator can hide the Performance section, and
   // then neither the sidebar nor the search lists it. A build without local
-  // search has no Encrypted message search section.
+  // search has no Encrypted message search section. A white-label build has no
+  // Experimental section, because it holds only the pull request updates.
   const availableSections = useMemo(
     () =>
       SETTINGS_SECTIONS.filter(
         (section) =>
           (!section.isDeveloperOnly || isDeveloperModeEnabled) &&
+          (section.id !== 'experimental' || !brand.isWhiteLabel) &&
           (section.id !== 'performance' || isPerformanceSectionEnabled) &&
           (section.id !== 'localSearch' || isE2EESearchSupported())
       ),

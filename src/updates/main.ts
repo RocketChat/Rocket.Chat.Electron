@@ -932,9 +932,12 @@ const applyUpdateChannel = (channel: string): void => {
       url: getPullRequestFeedUrl(pr),
     });
     isPullRequestFeedSet = true;
-  } else if (isPullRequestFeedSet || isPullRequestBuild(app.getVersion())) {
+  } else if (
+    RELEASE_FEED !== null &&
+    (isPullRequestFeedSet || isPullRequestBuild(app.getVersion()))
+  ) {
     // A pull request build reads its own feed first.
-    autoUpdater.setFeedURL(RELEASE_FEED as FeedOptions);
+    autoUpdater.setFeedURL(RELEASE_FEED);
     isPullRequestFeedSet = false;
   }
   setWindowsPublisherCheck(pr === null);

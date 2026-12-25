@@ -1,4 +1,4 @@
-import {
+import fs, {
   cpSync,
   mkdirSync,
   mkdtempSync,
@@ -36,7 +36,11 @@ const createBrand = ({ brand, electronBuilder }: Changes = {}): string => {
     );
   }
 
-  const images = ['build/icon.icns', 'src/public/images/icon.ico'];
+  const images = [
+    'build/icon.icns',
+    'build/icon.ico',
+    'src/public/images/icon.ico',
+  ];
   for (const image of images) {
     const file = path.join(dir, 'generated', image);
     mkdirSync(path.dirname(file), { recursive: true });
@@ -53,6 +57,7 @@ const loadModule = (dir: string, file: string) =>
   JSON.parse(loadBrand(dir).loadSource(path.join(root, file)) as string);
 
 afterEach(() => {
+  jest.restoreAllMocks();
   for (const dir of tempDirs.splice(0)) {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -106,7 +111,10 @@ describe('electron-builder config of a brand', () => {
     expect(config.win.legalTrademarks).toBe('');
     expect(JSON.stringify(config)).not.toContain('/generated/"');
     expect(config.extraResources).toEqual([
-      { from: 'build/icon.ico', to: 'build/icon.ico' },
+      {
+        from: expect.stringMatching(/\/generated\/build\/icon\.ico$/),
+        to: 'build/icon.ico',
+      },
       { from: expect.stringMatching(/\/servers\.json$/), to: 'servers.json' },
       {
         from: expect.stringMatching(/\/overridden-settings\.json$/),
@@ -154,6 +162,30 @@ describe('update feed check', () => {
       'feed of Rocket.Chat',
     ],
     [
+      'the releases page of our repository',
+      {
+        brand: {
+          updates: {
+            provider: 'generic',
+            url: 'https://github.com/RocketChat/Rocket.Chat.Electron/releases',
+          },
+        },
+      },
+      'feed of Rocket.Chat',
+    ],
+    [
+      'our pull request builds',
+      {
+        brand: {
+          updates: {
+            provider: 'generic',
+            url: 'https://s3.us-east-1.wasabisys.com/builds.cloud.rocket.chat/',
+          },
+        },
+      },
+      'feed of Rocket.Chat',
+    ],
+    [
       'our repository in branding/electron-builder.json',
       { electronBuilder: { publish: [ours] } },
       'feed of Rocket.Chat',
@@ -191,6 +223,14 @@ describe('update feed check', () => {
     const updates = { ...ours, owner: 'acme' };
     expect(loadConfig({ brand: { updates } }).publish).toEqual([updates]);
   });
+
+  it.each([
+    'https://rocket.chat.acme.example/desktop',
+    'https://updates.acme.example/rocket.chat/',
+  ])('accepts the customer feed %s', (url) => {
+    const updates = { provider: 'generic', url };
+    expect(loadConfig({ brand: { updates } }).publish).toEqual([updates]);
+  });
 });
 
 describe('brand check', () => {
@@ -200,11 +240,33 @@ describe('brand check', () => {
     ['productName', 'Acme Chat.', '"productName" is not valid.'],
     ['productName', 'Acme $HOME', '"productName" is not valid.'],
     ['productName', 'Acme `id`', '"productName" is not valid.'],
+    ['companyName', 'Acme "Labs"', '"companyName" is not valid.'],
+    ['companyName', 'Acme\nLabs', '"companyName" is not valid.'],
     ['websiteUrl', 'http://acme.example', '"websiteUrl" is not valid.'],
+    [
+      'workspaceUrl',
+      'https://chat.acme.example:port',
+      '"workspaceUrl" is not valid.',
+    ],
+    ['protocol', 'https', '"protocol" is not valid.'],
     ['formatVersion', 2, 'reads format 1. Merge the release'],
   ])('stops the build when %s is %p', (key, value, message) => {
     expect(() => loadConfig({ brand: { [key]: value } })).toThrow(message);
   });
+
+  it.each([
+    { productName: 'Other' },
+    { extraMetadata: { productName: 'Other' } },
+    { extraMetadata: { name: 'other' } },
+    { extraMetadata: null },
+  ])(
+    'stops the build when electron-builder.json holds %j',
+    (electronBuilder) => {
+      expect(() => loadConfig({ electronBuilder })).toThrow(
+        'Set "productName" and "packageName" in branding/brand.json.'
+      );
+    }
+  );
 
   it('names a missing SVG file', () => {
     const dir = createBrand();
@@ -212,9 +274,25 @@ describe('brand check', () => {
     expect(() => loadBrand(dir)).toThrow('branding/tray.svg does not exist.');
   });
 
-  it('stops the build when an SVG file is newer than the images', () => {
+  it('stops the build when an SVG file changed after the images were drawn', () => {
     const dir = createBrand();
     writeFileSync(path.join(dir, 'icon.svg'), '<svg />');
+    expect(() => loadBrand(dir)).toThrow('Run yarn brand:images.');
+  });
+
+  it.each([
+    'src/buildAssets.ts',
+    'src/ui/assets/DmgBackground.tsx',
+    'src/ui/icons/MacOSAppIcon.tsx',
+  ])('stops the build when a release changes %s', (name) => {
+    const dir = createBrand();
+    const changed = path.join(root, name);
+    const read = fs.readFileSync;
+    jest
+      .spyOn(fs, 'readFileSync')
+      .mockImplementation((file, options) =>
+        file === changed ? 'changed' : read(file, options)
+      );
     expect(() => loadBrand(dir)).toThrow('Run yarn brand:images.');
   });
 

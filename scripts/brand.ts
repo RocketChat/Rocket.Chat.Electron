@@ -30,10 +30,16 @@ const images = async (): Promise<void> => {
   );
 };
 
-const commands: Record<string, () => void | Promise<void>> = { init, images };
+const commands = { init, images };
 
 Promise.resolve()
-  .then(() => commands[process.argv[2]]())
+  .then(() => {
+    const name = process.argv[2];
+    if (name !== 'init' && name !== 'images') {
+      throw new Error('Use yarn brand:init or yarn brand:images.');
+    }
+    return commands[name]();
+  })
   .catch((error: Error) => {
     console.error(`Error: ${error.message}`);
     process.exitCode = 1;

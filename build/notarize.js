@@ -20,7 +20,8 @@ exports.default = async function afterSign(context) {
   }
 
   const { appInfo } = context.packager;
-  const teamId = process.env.APPLE_TEAM_ID || loadBrand().appleTeamId;
+  const { isWhiteLabel, appleTeamId } = loadBrand();
+  const teamId = (isWhiteLabel && process.env.APPLE_TEAM_ID) || appleTeamId;
   if (!teamId) {
     throw new Error(
       'Set APPLE_TEAM_ID or "appleTeamId" in branding/brand.json.'

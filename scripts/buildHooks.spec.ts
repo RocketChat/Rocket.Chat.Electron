@@ -31,7 +31,10 @@ let mockBrand: object | undefined;
 // A checkout with a branding folder must pass these specs too.
 jest.mock('../build/brand', () => ({
   loadBrand: () =>
-    mockBrand ?? jest.requireActual('../build/brand').loadBrand(''),
+    mockBrand ??
+    jest
+      .requireActual('../build/brand')
+      .loadBrand(`${__dirname}/no-such-brand`),
 }));
 
 // The hooks are CommonJS files that electron-builder loads by path.
@@ -296,7 +299,8 @@ describe('afterSign', () => {
     else process.env.APPLE_TEAM_ID = originalTeamId;
   });
 
-  it('notarizes the app with its appId and our team ID', async () => {
+  it('notarizes the app with its appId and always with our team ID', async () => {
+    process.env.APPLE_TEAM_ID = 'OTHERTEAM1';
     const appOutDir = makeAppOutDir();
 
     await afterSign(
@@ -338,7 +342,7 @@ describe('afterSign', () => {
     ['the brand', undefined, 'ACMETEAM01'],
     ['APPLE_TEAM_ID', 'ACMETEAM02', 'ACMETEAM02'],
   ])('takes the team ID of a brand from %s', async (_, env, teamId) => {
-    mockBrand = { appleTeamId: 'ACMETEAM01' };
+    mockBrand = { isWhiteLabel: true, appleTeamId: 'ACMETEAM01' };
     if (env) process.env.APPLE_TEAM_ID = env;
 
     await afterSign(
@@ -351,7 +355,7 @@ describe('afterSign', () => {
   });
 
   it('refuses a brand without a team ID', async () => {
-    mockBrand = { appleTeamId: null };
+    mockBrand = { isWhiteLabel: true, appleTeamId: null };
 
     await expect(
       afterSign(

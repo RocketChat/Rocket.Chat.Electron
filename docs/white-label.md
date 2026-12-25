@@ -30,7 +30,7 @@ certificate in it. Your users can read some of these values in the app.
 | `productName`      | Yes      | The name that users see, for example `Acme Chat`. It also names the folder of the user data.                                               |
 | `packageName`      | Yes      | The name of the release files and of the Linux package, for example `acme-chat`. Use lowercase letters, digits and `-`.                    |
 | `appId`            | Yes      | The ID of the app, for example `com.acme.chat`.                                                                                            |
-| `companyName`      | Yes      | The publisher of the app. The copyright line uses it.                                                                                      |
+| `companyName`      | Yes      | The publisher of the app. The copyright line uses it. Do not use a double quote, `$` or a backtick.                                        |
 | `companyEmail`     | Yes      | The contact address in the Linux packages.                                                                                                 |
 | `websiteUrl`       | Yes      | The link of "Learn more" in the "Help" menu.                                                                                               |
 | `workspaceUrl`     | Yes      | The address that the "Add server" view suggests.                                                                                           |
@@ -38,7 +38,7 @@ certificate in it. Your users can read some of these values in the app.
 | `reportIssueUrl`   | No       | The link of "Report issue" in the "Help" menu. Default: your `websiteUrl`.                                                                 |
 | `updates`          | No       | Your update feed, as one [publish entry of electron-builder](https://www.electron.build/publish). Default: the app does not update itself. |
 | `windowsPublisher` | No       | The subject name of your Windows certificate. Default: electron-builder reads it from the certificate.                                     |
-| `appleTeamId`      | No       | Your Apple team ID, for the notarization with `FORCE_NOTARIZE=true`.                                                                       |
+| `appleTeamId`      | No       | Your Apple team ID, for a notarization with `FORCE_NOTARIZE=true`, `APPLEID` and `APPLEIDPASS`.                                            |
 | `protocol`         | No       | The link type that opens the app. Default: `rocketchat`.                                                                                   |
 
 All links must start with `https://`.
@@ -79,7 +79,8 @@ use your brand, and the build stops.
 ## Update to a new release
 
 1. Merge the tag of the new release into your branch.
-2. Run `yarn install`.
+2. Run `yarn install`, then `yarn clean`. An old file in `app/` would go into
+   the package.
 3. Build the app.
 4. If the build tells you to run `yarn brand:images`, run it and commit
    `branding/generated/`. This occurs when the release changes the images.
@@ -88,7 +89,9 @@ use your brand, and the build stops.
 
 To send users a new build between two releases, set your own version in
 `branding/electron-builder.json`. Use three numbers, and make the version
-higher than your last one. Delete it when you merge the next release.
+higher than your last one. When you merge the next release, delete your version
+only if the version of the release is higher. If it is not, set a higher version
+again. An installed app does not take an update with the same version.
 
 ```json
 { "extraMetadata": { "version": "4.20.1" } }
@@ -133,7 +136,8 @@ of the earlier layer. This example builds only two Linux packages:
 { "linux": { "target": ["deb", "rpm"] } }
 ```
 
-Set the update feed with `updates` in `brand.json`. The build does not accept a
+Set the names and the update feed in `brand.json`. The build does not accept
+another app name or package name in this file. It also does not accept a
 `publish` value for one platform or one package type.
 
 ## Sign the app
@@ -142,8 +146,11 @@ The build does not use the certificates and the signing service of Rocket.Chat.
 Use the standard variables of electron-builder:
 
 - macOS: set `CSC_LINK` and `CSC_KEY_PASSWORD`. To notarize the app, also set
-  `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`.
-- Windows: set `WIN_CSC_LINK` and `WIN_CSC_KEY_PASSWORD`.
+  `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`. Leave
+  `FORCE_NOTARIZE` unset, because it starts another notarization with other
+  variables.
+- Windows: set `WIN_CSC_LINK` and `WIN_CSC_KEY_PASSWORD`. Without them, the app
+  is not signed, although the log shows "signing with signtool.exe".
 
 macOS installs an update only when the app is signed. Read
 [code signing in electron-builder](https://www.electron.build/code-signing) for

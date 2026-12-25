@@ -91,8 +91,9 @@ hooks.
   Write only macros that electron-builder defines. An unknown `${name}` stops
   the build, and a `$name` or `${NAME_WITH_UNDERSCORE}` passes through.
 - `appInfo.id` (`appId`) gives the bundle ID in `build/notarize.js`. That hook
-  runs only with `FORCE_NOTARIZE=true`. It uses the team in `APPLE_TEAM_ID`,
-  then `appleTeamId` of the brand, or our team in a build without a brand.
+  runs only with `FORCE_NOTARIZE=true`, and it always uses our Apple team. In a
+  brand build, it uses the team in `APPLE_TEAM_ID`, then `appleTeamId` of the
+  brand.
 - `build/windowsNames.js` derives the Windows ProgID prefix from
   `productFilename`, with the dots and spaces removed. `afterPack.js` renders
   `RocketChatDefaultAppAssociations.xml` with that prefix and `productName`.

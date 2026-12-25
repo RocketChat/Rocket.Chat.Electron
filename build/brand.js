@@ -25,7 +25,8 @@ const matches = (pattern) => (value) =>
 const text = { hint: 'a text', isValid: matches(/\S/) };
 const url = {
   hint: 'an https:// address',
-  isValid: matches(/^https:\/\/[^\s/]+\S*$/),
+  isValid: (value) =>
+    matches(/^https:\/\/[^\s/]+\S*$/)(value) && URL.canParse(value),
 };
 
 const REQUIRED = {
@@ -44,7 +45,11 @@ const REQUIRED = {
     hint: 'letters, digits, "-" and ".", for example "com.acme.chat"',
     isValid: matches(/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/),
   },
-  companyName: text,
+  // The Windows installer script quotes it.
+  companyName: {
+    hint: 'a name without " $ ` or a line break',
+    isValid: matches(/^(?=.*\S)[^"$`\r\n]+$/),
+  },
   companyEmail: {
     hint: 'an email address',
     isValid: matches(/^[^\s@<>]+@[^\s@<>]+$/),
@@ -56,8 +61,8 @@ const REQUIRED = {
 const OPTIONS = {
   protocol: {
     fallback: () => 'rocketchat',
-    hint: 'lowercase letters, digits, "+", "-" and "."',
-    isValid: matches(/^[a-z][a-z0-9+.-]*$/),
+    hint: '"rocketchat" or a link type of your own, with lowercase letters, digits, "+", "-" and "."',
+    isValid: matches(/^(?!(https?|file|mailto|tel|callto)$)[a-z][a-z0-9+.-]*$/),
   },
   documentationUrl: { ...url, fallback: () => ourBrand.documentationUrl },
   reportIssueUrl: { ...url, fallback: (brand) => brand.websiteUrl },
@@ -117,11 +122,20 @@ const mergeConfig = (base, overrides) => {
   return result;
 };
 
+const getArtworkFiles = (dir) =>
+  fs
+    .readdirSync(dir)
+    .filter((name) => /^[^.]+\.tsx?$/.test(name))
+    .sort()
+    .map((name) => path.join(dir, name));
+
 const getImagesHash = (dir) => {
   const hash = crypto.createHash('sha256');
   for (const file of [
     ...SVG_FILES.map((name) => path.join(dir, name)),
     path.join(root, 'src', 'buildAssets.ts'),
+    ...getArtworkFiles(path.join(root, 'src', 'ui', 'assets')),
+    ...getArtworkFiles(path.join(root, 'src', 'ui', 'icons')),
   ]) {
     // Git can change the line ends on Windows.
     hash.update(fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n'));
@@ -228,6 +242,18 @@ const createElectronBuilderConfig = (brand, dir) => {
   ].reduce(mergeConfig, mapStrings(ours, getImage));
 };
 
+const isOurFeed = ({ owner, url: address }) => {
+  if (/^rocketchat$/i.test(owner)) return true;
+  if (!URL.canParse(address)) return false;
+  const { hostname, pathname } = new URL(address);
+  return (
+    /(^|\.)rocket\.chat$/.test(hostname) ||
+    (hostname === 'github.com' && /^\/rocketchat\//i.test(pathname)) ||
+    // The storage of our pull request builds, as a host or as a path.
+    address.includes('builds.cloud.rocket.chat')
+  );
+};
+
 const checkFeeds = (electronBuilder) => {
   const errors = Object.entries(electronBuilder)
     .filter(([, value]) => isObject(value) && 'publish' in value)
@@ -253,10 +279,7 @@ const checkFeeds = (electronBuilder) => {
         'A "github" update feed needs "owner" and "repo". Without them, electron-builder uses the repository of your Git remote.'
       );
     }
-    if (
-      /^rocketchat$/i.test(feed.owner) ||
-      /\brocket\.chat\b/i.test(feed.url)
-    ) {
+    if (isOurFeed(feed)) {
       errors.push(
         'The update feed is the feed of Rocket.Chat. Your users would get the Rocket.Chat app as an update. Set "updates" to your own feed, or remove it.'
       );
@@ -334,6 +357,16 @@ const checkBrand = (dir) => {
     ...values,
   };
   const electronBuilder = createElectronBuilderConfig(brand, dir);
+  const { productName, extraMetadata } = electronBuilder;
+  if (
+    productName !== undefined ||
+    extraMetadata?.productName !== brand.productName ||
+    extraMetadata.name !== brand.packageName
+  ) {
+    errors.push(
+      'branding/electron-builder.json changes the name of the app. Set "productName" and "packageName" in branding/brand.json.'
+    );
+  }
   errors.push(...checkFeeds(electronBuilder));
   if (!areImagesCurrent(dir)) {
     errors.push(

@@ -5,6 +5,7 @@ import util from 'util';
 import * as icnsConvert from '@fiahfy/icns-convert';
 import * as icoConvert from '@fiahfy/ico-convert';
 import Jimp from 'jimp';
+import type { Browser } from 'puppeteer';
 import puppeteer from 'puppeteer';
 import type { ReactElement } from 'react';
 import { createElement } from 'react';
@@ -70,11 +71,18 @@ const createAppIcon = (): ReactElement =>
     ? createElement(BrandImage, { svg: brand.icon, width: 512, height: 512 })
     : createElement(AppIcon);
 
+let browser: Browser | undefined;
+
+const closeBrowser = async (): Promise<void> => {
+  await browser?.close();
+  browser = undefined;
+};
+
 const convertSvgToPng = async (
   svg: string,
   ...sizes: (number | [number, number])[]
 ): Promise<Buffer[]> => {
-  const browser = await puppeteer.launch({
+  browser ??= await puppeteer.launch({
     headless: true,
     args: ['--use-gl=desktop'],
   });
@@ -108,7 +116,6 @@ const convertSvgToPng = async (
   }
 
   await page.close();
-  await browser.close();
 
   return buffers;
 };
@@ -370,7 +377,7 @@ export const buildBrandImages = async (
 ): Promise<void> => {
   brand = art;
   outputDir = folder;
-  await createAllImages();
+  await createAllImages().finally(closeBrowser);
 };
 
 const run = async (): Promise<void> => {
@@ -393,5 +400,5 @@ const run = async (): Promise<void> => {
 };
 
 if (require.main === module) {
-  run();
+  run().finally(closeBrowser);
 }

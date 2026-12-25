@@ -29,7 +29,6 @@ jest.mock('../../servers/preload/urls', () => ({
 }));
 
 jest.mock('../../ui/actions', () => ({
-  SIDE_BAR_DOWNLOADS_BUTTON_CLICKED: 'sidebar/downloads-button-clicked',
   WEBVIEW_FOCUS_REQUESTED: 'webview/focus-requested',
 }));
 

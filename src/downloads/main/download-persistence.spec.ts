@@ -1,9 +1,14 @@
+import { existsSync } from 'fs';
 import path from 'path';
 
 import type { DownloadItem } from 'electron';
-import { app } from 'electron';
+import { app, shell } from 'electron';
 import electronDl from 'electron-dl';
 
+import { openDownloadsWindow } from '../../downloadsWindow/ipc';
+import { NOTIFICATIONS_NOTIFICATION_CLICKED } from '../../notifications/actions';
+import { createNotification } from '../../notifications/preload';
+import { listen } from '../../store';
 import { handleWillDownloadEvent } from '../main';
 import { setupElectronDlWithTracking } from './setup';
 
@@ -26,6 +31,9 @@ jest.mock('electron', () => ({
   app: {
     getPath: jest.fn(() => '/Users/test/Downloads'),
     on: jest.fn(),
+  },
+  shell: {
+    showItemInFolder: jest.fn(),
   },
 }));
 
@@ -68,6 +76,14 @@ jest.mock('i18next', () => ({
 // Mock notifications
 jest.mock('../../notifications/preload', () => ({
   createNotification: jest.fn(),
+}));
+
+jest.mock('../../store', () => ({
+  listen: jest.fn(),
+}));
+
+jest.mock('../../downloadsWindow/ipc', () => ({
+  openDownloadsWindow: jest.fn(),
 }));
 
 // Don't mock the setup module - we want to use the real implementation
@@ -279,6 +295,66 @@ describe('Download Folder Persistence', () => {
 
       // Should not throw
       expect(() => onStartedCallback(mockItem)).not.toThrow();
+    });
+  });
+
+  describe('onCompleted - Notification Click', () => {
+    const finishDownload = async (id: string, filePath: string) => {
+      (createNotification as jest.Mock).mockResolvedValueOnce(id);
+      const { onCompleted } = electronDlMock.mock.calls[0][0]!;
+      onCompleted!({
+        filename: path.basename(filePath),
+        path: filePath,
+      } as any);
+      await Promise.resolve();
+    };
+
+    const clickNotification = (id: string, category?: string) => {
+      const clickListener = (listen as jest.Mock).mock.calls.find(
+        ([type]) => type === NOTIFICATIONS_NOTIFICATION_CLICKED
+      )?.[1];
+      clickListener({ payload: { id, title: 'Title', category } });
+    };
+
+    beforeEach(() => {
+      setupElectronDlWithTracking();
+    });
+
+    it('shows only the file of the clicked notification in its folder', async () => {
+      await finishDownload('first', '/Users/test/Downloads/first.pdf');
+      await finishDownload('second', '/Users/test/Documents/second.pdf');
+
+      clickNotification('first', 'DOWNLOADS');
+
+      expect(shell.showItemInFolder).toHaveBeenCalledTimes(1);
+      expect(shell.showItemInFolder).toHaveBeenCalledWith(
+        '/Users/test/Downloads/first.pdf'
+      );
+      expect(openDownloadsWindow).not.toHaveBeenCalled();
+    });
+
+    it('opens the Downloads window when the file is gone', async () => {
+      await finishDownload('download', '/Users/test/Downloads/file.pdf');
+      (existsSync as jest.Mock).mockReturnValueOnce(false);
+
+      clickNotification('download', 'DOWNLOADS');
+
+      expect(shell.showItemInFolder).not.toHaveBeenCalled();
+      expect(openDownloadsWindow).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens the Downloads window for other download notifications', () => {
+      clickNotification('expired', 'DOWNLOADS');
+
+      expect(shell.showItemInFolder).not.toHaveBeenCalled();
+      expect(openDownloadsWindow).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores clicks on message notifications', () => {
+      clickNotification('message', 'SERVER');
+
+      expect(shell.showItemInFolder).not.toHaveBeenCalled();
+      expect(openDownloadsWindow).not.toHaveBeenCalled();
     });
   });
 

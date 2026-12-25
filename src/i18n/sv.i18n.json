@@ -1380,6 +1380,7 @@
         "saveDraft": "Spara ett utkast",
         "proposeMessage": "Föreslå ett meddelande",
         "proposeAboutUser": "Föreslå en text för Så arbetar jag",
+        "proposeSkill": "Föreslå en färdighet",
         "proposeNote": "Föreslå en anteckning att minnas",
         "proposeDeletion": "Föreslå att ta bort ett meddelande"
       },
@@ -1530,6 +1531,7 @@
       "dailyPriorities": "Vad som väntar på dig i dag och vem som frågar",
       "incidentReview": "Tidslinje, orsak och öppna punkter för incidenten i det här rummet",
       "weeklyUpdate": "Ditt arbete de senaste sju dagarna, som en uppdatering till ditt team",
+      "distillToSkill": "Gör arbetet i den här konversationen till en färdighet som du kan köra igen",
       "howIWork": "Lär sig hur du arbetar utifrån dina meddelanden och skriver ned det",
       "followUps": "Omnämnanden från de senaste 7 dagarna som du inte har svarat på, med svar att skicka"
     },
@@ -1692,6 +1694,17 @@
         "useThese": "Stoppa och använd dessa",
         "stop": "Stoppa"
       }
+    },
+    "skillDraft": {
+      "title": "Ny färdighet",
+      "name": "Namn",
+      "description": "Beskrivning",
+      "instructions": "Instruktioner",
+      "hint": "Läs den och redigera den som du vill. Agenten följer instruktionerna varje gång du kör färdigheten.",
+      "saved": "Sparad. Skriv /{{name}} i meddelandefältet för att köra den.",
+      "taken": "En färdighet eller ett kommando har redan det här namnet. Välj ett annat namn.",
+      "failed": "Färdigheten sparades inte. Namnet behöver bokstäver från a till z, siffror eller bindestreck. Kontrollera det och försök igen.",
+      "save": "Spara färdighet"
     },
     "savedNote": {
       "title": "Anteckning att minnas",

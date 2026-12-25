@@ -384,6 +384,22 @@ export const MAX_ABOUT_USER_LENGTH = 2000;
 export const MAX_NOTE_LENGTH = 300;
 export const MAX_NOTES = 50;
 
+export const MAX_SKILL_NAME_LENGTH = 40;
+export const MAX_SKILL_DESCRIPTION_LENGTH = 200;
+export const MAX_SKILL_LENGTH = 8_000;
+
+/** A skill that the agent wrote and that the user can save. */
+export type AgentSkillDraft = {
+  name: string;
+  description: string;
+  instructions: string;
+};
+
+/** What a skill card keeps besides its instructions, which are the text of its entry. */
+export type AgentSkillCard = Omit<AgentSkillDraft, 'instructions'> & {
+  isSaved: boolean;
+};
+
 /** The most characters of a conversation's instructions. */
 export const MAX_CONVERSATION_INSTRUCTIONS_LENGTH = 2000;
 
@@ -514,6 +530,7 @@ export type AgentEntryKind =
   | 'aboutUser'
   | 'aboutUserRooms'
   | 'savedNote'
+  | 'skill'
   | 'sources'
   | 'note'
   | 'error';

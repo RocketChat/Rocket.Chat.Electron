@@ -10,13 +10,14 @@ import {
   skillOf,
   textWithSkill,
   withRecent,
+  writeSkill,
 } from './skills';
 
 jest.mock('i18next', () => ({ t: (key: string) => key }));
 
 let folder: string;
 
-const writeSkill = async (name: string, text: string) => {
+const putSkillFile = async (name: string, text: string) => {
   await fs.mkdir(path.join(folder, name), { recursive: true });
   await fs.writeFile(path.join(folder, name, 'SKILL.md'), text);
 };
@@ -63,6 +64,7 @@ describe('readSkills', () => {
     const skills = await readSkills(path.join(folder, 'missing'));
     expect(skills.map(({ name }) => name)).toEqual([
       'daily-priorities',
+      'distill-to-skill',
       'follow-ups',
       'how-i-work',
       'incident-review',
@@ -71,8 +73,8 @@ describe('readSkills', () => {
   });
 
   it('lets a skill of the user take the place of an app skill', async () => {
-    await writeSkill('weekly-update', 'Mine.');
-    await writeSkill('triage', 'Sort.');
+    await putSkillFile('weekly-update', 'Mine.');
+    await putSkillFile('triage', 'Sort.');
 
     const skills = await readSkills(folder);
 
@@ -85,9 +87,9 @@ describe('readSkills', () => {
   });
 
   it('leaves out what is not a usable skill, and says why', async () => {
-    await writeSkill('too-long', 'x'.repeat(40_001));
-    await writeSkill('empty', '---\ndescription: Nothing\n---\n');
-    await writeSkill('bad name', 'Read it.');
+    await putSkillFile('too-long', 'x'.repeat(40_001));
+    await putSkillFile('empty', '---\ndescription: Nothing\n---\n');
+    await putSkillFile('bad name', 'Read it.');
     await fs.mkdir(path.join(folder, 'no-file'));
     await fs.writeFile(path.join(folder, '.DS_Store'), '');
     const onSkipped = jest.fn();
@@ -103,9 +105,40 @@ describe('readSkills', () => {
   });
 });
 
+describe('writeSkill', () => {
+  const skill = {
+    name: 'no-spam',
+    description: 'Finds "cheap watches": all of them',
+    instructions: 'Find spam.\n---\nThen stop.',
+  };
+
+  it('saves a skill that the user can run by its name', async () => {
+    const skills = path.join(folder, 'new', 'skills');
+    await expect(writeSkill(skills, skill, [])).resolves.toBe(true);
+    await expect(skillOf('/no-spam now', skills)).resolves.toEqual({
+      ...skill,
+      description: "Finds 'cheap watches': all of them",
+    });
+  });
+
+  it('never takes the place of a skill, a command or a file of the user', async () => {
+    await putSkillFile('No-Spam', 'Mine.');
+    await putSkillFile('broken', '');
+    await expect(writeSkill(folder, skill, [])).resolves.toBe(false);
+    for (const name of ['broken', 'weekly-update', 'compact']) {
+      // eslint-disable-next-line no-await-in-loop -- one name after the other
+      const isSaved = await writeSkill(folder, { ...skill, name }, ['Compact']);
+      expect([name, isSaved]).toEqual([name, false]);
+    }
+    await expect(
+      fs.readFile(path.join(folder, 'No-Spam', 'SKILL.md'), 'utf8')
+    ).resolves.toBe('Mine.');
+  });
+});
+
 describe('skillOf', () => {
   it('finds the skill at the start of the message, also after a quote', async () => {
-    await writeSkill('triage', 'Sort.');
+    await putSkillFile('triage', 'Sort.');
 
     expect((await skillOf('/triage', folder))?.instructions).toBe('Sort.');
     expect((await skillOf('/Triage for #bugs', folder))?.name).toBe('triage');
@@ -115,7 +148,7 @@ describe('skillOf', () => {
   });
 
   it('finds nothing for another text, an unknown name or a path', async () => {
-    await writeSkill('triage', 'Sort.');
+    await putSkillFile('triage', 'Sort.');
 
     expect(await skillOf('run /triage', folder)).toBeUndefined();
     expect(await skillOf('/compact', folder)).toBeUndefined();

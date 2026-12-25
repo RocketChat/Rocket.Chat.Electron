@@ -1739,6 +1739,7 @@
         "saveDraft": "Save a draft",
         "proposeMessage": "Propose a message",
         "proposeAboutUser": "Suggest a text for How I work",
+        "proposeSkill": "Suggest a skill",
         "proposeNote": "Suggest a note to remember",
         "proposeDeletion": "Propose to delete a message"
       },
@@ -1889,6 +1890,7 @@
       "dailyPriorities": "What waits for you today, and who asks",
       "incidentReview": "Timeline, cause and open items of the incident in this room",
       "weeklyUpdate": "Your work of the last seven days, as an update for your team",
+      "distillToSkill": "Turn the work of this conversation into a skill that you can run again",
       "howIWork": "Learn how you work from your messages, and write it down",
       "followUps": "Mentions of the last 7 days that you did not answer, with replies to send"
     },
@@ -2051,6 +2053,17 @@
         "useThese": "Stop and use these",
         "stop": "Stop"
       }
+    },
+    "skillDraft": {
+      "title": "New skill",
+      "name": "Name",
+      "description": "Description",
+      "instructions": "Instructions",
+      "hint": "Read it and edit it as you like. The agent follows these instructions each time you run the skill.",
+      "saved": "Saved. Type /{{name}} in the message field to run it.",
+      "taken": "A skill or a command already has this name. Choose another name.",
+      "failed": "The skill was not saved. The name needs letters from a to z, digits or hyphens. Check it and try again.",
+      "save": "Save skill"
     },
     "savedNote": {
       "title": "Note to remember",

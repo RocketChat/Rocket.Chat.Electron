@@ -20,6 +20,8 @@ import type {
   AgentProvider,
   AgentRuntimeMode,
   AgentSavedNote,
+  AgentSkillCard,
+  AgentSkillDraft,
   AgentEntryPatch as EntryPatch,
   AgentPanelEvent,
   AgentPermissionOption,
@@ -96,6 +98,7 @@ import {
 } from './messages';
 import { createNoteTools, noteText, notesOf } from './notes';
 import { createPastConversationTools } from './pastConversations';
+import { cleanSkill, createSkillTools } from './proposeSkill';
 import { AGENT_COMMAND_NAME } from './skills';
 import type { AgentStore } from './store';
 import { firstExchange, titleOf, titlePrompt } from './titles';
@@ -480,6 +483,7 @@ export const createAgentManager = ({
   getUserMcpServers = () => [],
   saveAboutUser = () => undefined,
   saveNote = () => undefined,
+  saveSkill = async () => false,
   addWatch,
   draftView = {
     shows: () => false,
@@ -518,6 +522,11 @@ export const createAgentManager = ({
   saveAboutUser?: (text: string) => void;
   /** Keeps a note that the user saved on its card, in place of the one with its ID. */
   saveNote?: (note: AgentSavedNote) => void;
+  /** Saves a skill for the user. False when a skill or a command of the agent has its name. */
+  saveSkill?: (
+    skill: AgentSkillDraft,
+    provider: AgentProvider
+  ) => Promise<boolean>;
   /** Keeps a watch that the user approved on its card. */
   addWatch?: (watch: AgentWatch) => void;
   /** The workspace view, which shows a draft only in a composer that opens after the save. */
@@ -1054,6 +1063,20 @@ export const createAgentManager = ({
       mode: 'replace',
     });
 
+  const putSkill = (
+    conversationId: string,
+    id: string,
+    { instructions, ...skill }: AgentSkillDraft,
+    isSaved: boolean
+  ) =>
+    record(conversationId, {
+      kind: 'skill',
+      ref: `skill:${id}`,
+      text: instructions,
+      data: { ...skill, isSaved } satisfies AgentSkillCard,
+      mode: 'replace',
+    });
+
   /** The rooms that the finished turns of a conversation read, the last turn first. */
   const earlierSources = (conversationId: string) =>
     store
@@ -1331,11 +1354,19 @@ export const createAgentManager = ({
                   currentConversationId: conversationId,
                   isEnabled: () => getSettings().pastConversations === true,
                 }),
-                createNoteTools({
-                  // Nobody watches the run, so it proposes nothing to keep.
-                  notes: () => (isUnattended ? undefined : savedNotes()),
-                  record: (id, note) => putSavedNote(conversationId, id, note),
-                })
+                withTools(
+                  createNoteTools({
+                    // Nobody watches the run, so it proposes nothing to keep.
+                    notes: () => (isUnattended ? undefined : savedNotes()),
+                    record: (id, note) =>
+                      putSavedNote(conversationId, id, note),
+                  }),
+                  createSkillTools({
+                    isEnabled: () => !isUnattended,
+                    record: (id, skill) =>
+                      putSkill(conversationId, id, skill, false),
+                  })
+                )
               )
             )
           )
@@ -2331,6 +2362,22 @@ export const createAgentManager = ({
       }
       saveNote({ id, workspaceUrl, userId, text: value, savedAt: Date.now() });
       putSavedNote(conversationId, id, value);
+    },
+    /** Saves a proposed skill, with the user's edits. False when its name is taken. */
+    saveSkill: async (
+      conversationId: string,
+      id: string,
+      edited: AgentSkillDraft
+    ) => {
+      const conversation = store.getConversation(conversationId);
+      const entry = store.getEntry(conversationId, `skill:${id}`);
+      if (!conversation || entry?.kind !== 'skill') {
+        throw new Error('This skill is not in the conversation.');
+      }
+      const skill = cleanSkill(edited);
+      if (!(await saveSkill(skill, conversation.agent))) return false;
+      putSkill(conversationId, id, skill, true);
+      return true;
     },
     /** Runs an action that the agent asked for, after the user approved it on its card. */
     approveAction: async (conversationId: string, actionId: string) => {

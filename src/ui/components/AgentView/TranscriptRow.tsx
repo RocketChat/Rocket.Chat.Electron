@@ -9,6 +9,7 @@ import { ErrorRow } from './ErrorRow';
 import { PermissionRow } from './PermissionRow';
 import { ProposalRow } from './ProposalRow';
 import { SavedNoteRow } from './SavedNoteRow';
+import { SkillDraftRow } from './SkillDraftRow';
 import { SourcesRow } from './SourcesRow';
 import { ThoughtRow } from './ThoughtRow';
 import { ToolRow } from './ToolRow';
@@ -64,6 +65,8 @@ const TranscriptRowBody = ({
       );
     case 'savedNote':
       return <SavedNoteRow entry={entry} conversationId={conversationId} />;
+    case 'skill':
+      return <SkillDraftRow entry={entry} conversationId={conversationId} />;
     case 'sources':
       return <SourcesRow entry={entry} />;
     case 'permission':

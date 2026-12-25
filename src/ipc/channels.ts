@@ -25,6 +25,7 @@ import type {
   AgentScheduledTaskRun,
   AgentSetupProblem,
   AgentSkill,
+  AgentSkillDraft,
   AgentWorkspaceRefusal,
 } from '../agent/common';
 import type { Download } from '../downloads/common';
@@ -230,6 +231,12 @@ type ChannelToArgsMap = {
   ) => void;
   /** Saves a note that the agent proposed, as the user left it on its card. */
   'agent/save-note': (conversationId: string, id: string, text: string) => void;
+  /** False when a skill or a command already has the name. */
+  'agent/save-skill': (
+    conversationId: string,
+    id: string,
+    skill: AgentSkillDraft
+  ) => boolean;
   'agent/search-mentions': (
     workspaceUrl: string,
     kind: AgentMention['kind'],

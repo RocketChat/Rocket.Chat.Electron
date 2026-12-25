@@ -137,7 +137,13 @@ import {
 } from './providers';
 import { resumeOnStart } from './resumeOnStart';
 import { roomInstructionsOf, setRoomInstructions } from './roomInstructions';
-import { readSkills, recentFirst, skillOf, withRecent } from './skills';
+import {
+  readSkills,
+  recentFirst,
+  skillOf,
+  withRecent,
+  writeSkill,
+} from './skills';
 import type { AgentStore } from './store';
 import { openAgentStore } from './store';
 import { MAX_TITLE_LENGTH } from './titles';
@@ -634,6 +640,14 @@ const getManager = () => {
           ],
         },
       }),
+    saveSkill: (skill, provider) =>
+      writeSkill(
+        skillsFolder(),
+        skill,
+        getManager()
+          .getCommands(provider)
+          .map(({ name }) => name)
+      ),
     addWatch: (watch) =>
       dispatch({
         type: AGENT_SETTINGS_CHANGED,
@@ -2299,6 +2313,12 @@ export const setupAgent = () => {
     requireEnabled();
     await requireOwnConversation(conversationId);
     getManager().saveNote(conversationId, id, text);
+  });
+
+  handle('agent/save-skill', async (_, conversationId, id, skill) => {
+    requireEnabled();
+    await requireOwnConversation(conversationId);
+    return getManager().saveSkill(conversationId, id, skill);
   });
 
   handle('agent/approve-action', async (_, conversationId, actionId) => {

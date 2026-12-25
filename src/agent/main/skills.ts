@@ -1,9 +1,9 @@
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import i18next from 'i18next';
 
-import type { AgentSkill } from '../common';
+import type { AgentSkill, AgentSkillDraft } from '../common';
 import { BUILT_IN_SKILLS } from './builtInSkills';
 
 export type Skill = AgentSkill & {
@@ -91,6 +91,33 @@ export const readSkills = async (
         description: i18next.t(descriptionKey),
       })),
   ].sort((a, b) => a.name.localeCompare(b.name));
+};
+
+/** Saves a new skill in the user's folder. False when a skill or a command has its name. */
+export const writeSkill = async (
+  folder: string,
+  { name, description, instructions }: AgentSkillDraft,
+  commands: string[]
+): Promise<boolean> => {
+  const names = [
+    ...commands,
+    ...(await readSkills(folder)).map((skill) => skill.name),
+  ];
+  if (names.some((taken) => taken.toLowerCase() === name)) return false;
+  await mkdir(path.join(folder, name), { recursive: true });
+  // The reader of the header knows no escapes inside the quotes.
+  const header = `---\nname: ${name}\ndescription: "${description.replace(/["\\]/g, "'")}"\n---`;
+  try {
+    await writeFile(
+      path.join(folder, name, SKILL_FILE),
+      `${header}\n\n${instructions}\n`,
+      { flag: 'wx' }
+    );
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') return false;
+    throw error;
+  }
 };
 
 const MAX_RECENT = 5;

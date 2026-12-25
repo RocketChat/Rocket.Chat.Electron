@@ -1208,6 +1208,7 @@
         "saveDraft": "Zapisanie szkicu",
         "proposeMessage": "Propozycja wiadomości",
         "proposeAboutUser": "Propozycja tekstu do sekcji Jak pracuję",
+        "proposeSkill": "Zaproponuj umiejętność",
         "proposeNote": "Propozycja notatki do zapamiętania",
         "proposeDeletion": "Propozycja usunięcia wiadomości"
       },
@@ -1368,6 +1369,7 @@
       "dailyPriorities": "Co na Ciebie dziś czeka i kto o to prosi",
       "incidentReview": "Oś czasu, przyczyna i otwarte sprawy incydentu w tym pokoju",
       "weeklyUpdate": "Twoja praca z ostatnich siedmiu dni jako aktualizacja dla zespołu",
+      "distillToSkill": "Zamień pracę z tej rozmowy w umiejętność, którą możesz uruchomić ponownie",
       "howIWork": "Poznaje Twój styl pracy na podstawie wiadomości i go opisuje",
       "followUps": "Wzmianki z ostatnich 7 dni bez Twojej odpowiedzi, z odpowiedziami do wysłania"
     },
@@ -1540,6 +1542,17 @@
         "useThese": "Zatrzymaj i użyj tych",
         "stop": "Zatrzymaj"
       }
+    },
+    "skillDraft": {
+      "title": "Nowa umiejętność",
+      "name": "Nazwa",
+      "description": "Opis",
+      "instructions": "Instrukcje",
+      "hint": "Przeczytaj i zmień według uznania. Agent stosuje te instrukcje przy każdym uruchomieniu umiejętności.",
+      "saved": "Zapisano. Aby ją uruchomić, wpisz /{{name}} w polu wiadomości.",
+      "taken": "Umiejętność lub polecenie ma już tę nazwę. Wybierz inną nazwę.",
+      "failed": "Umiejętność nie została zapisana. Nazwa wymaga liter od a do z, cyfr lub łączników. Sprawdź ją i spróbuj ponownie.",
+      "save": "Zapisz umiejętność"
     },
     "savedNote": {
       "title": "Notatka do zapamiętania",

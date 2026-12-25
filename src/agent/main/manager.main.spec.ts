@@ -17,6 +17,7 @@ import type {
   AgentProvider,
   AgentRuntimeMode,
   AgentSavedNote,
+  AgentSkillDraft,
   AgentSettings,
   AgentWatch,
 } from '../common';
@@ -288,6 +289,13 @@ require('readline').createInterface({ input: process.stdin }).on('line', (line) 
           body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: JSON.parse(text.split('gate-run ')[1]) }),
         }).then((response) => response.text()).then(() => reply({ stopReason: 'end_turn' }));
       }
+      if (text.includes('gate-skill')) {
+        return fetch(gateServer.url, {
+          method: 'POST',
+          headers: { authorization: gateServer.headers[0].value, 'content-type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'propose_skill', arguments: { name: 'Clean up Spam', description: 'Finds spam', instructions: 'Find spam.' } } }),
+        }).then((response) => response.text()).then(() => reply({ stopReason: 'end_turn' }));
+      }
       if (text.includes('gate-note')) {
         return fetch(gateServer.url, {
           method: 'POST',
@@ -447,6 +455,7 @@ describe('createAgentManager', () => {
       getRoomName,
       saveAboutUser,
       saveNote,
+      saveSkill,
       addWatch,
       onCommand,
       getUserMcpServers,
@@ -457,6 +466,7 @@ describe('createAgentManager', () => {
       store?: AgentStore;
       saveAboutUser?: (text: string) => void;
       saveNote?: (note: AgentSavedNote) => void;
+      saveSkill?: (skill: AgentSkillDraft) => Promise<boolean>;
       addWatch?: (watch: AgentWatch) => void;
       onCommand?: (unattended?: boolean) => unknown;
       /** How the fake agent differs from one that answers at once. */
@@ -505,6 +515,7 @@ describe('createAgentManager', () => {
       getRoomName,
       saveAboutUser,
       saveNote,
+      saveSkill,
       addWatch,
       getUserMcpServers,
       startTimeoutMs,
@@ -2111,6 +2122,73 @@ describe('createAgentManager', () => {
       text: 'I lead the support team.',
       sources,
     });
+  });
+
+  it('saves a proposed skill only after the click, and leaves the card open when the name is taken', async () => {
+    const fetching = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(
+        async () =>
+          new Response(
+            JSON.stringify({ jsonrpc: '2.0', id: 1, result: { tools: [] } }),
+            { headers: { 'content-type': 'application/json' } }
+          )
+      );
+    const saveSkill = jest.fn(async (_skill: AgentSkillDraft) => true);
+    const { store, manager } = setup(undefined, { saveSkill });
+    const { id } = store.createConversation({
+      workspaceUrl: WORKSPACE,
+      userId: 'U',
+      title: 'Moderation',
+      agent: 'claude',
+    });
+    const cards = () =>
+      store.listEntries(id).filter(({ kind }) => kind === 'skill');
+
+    try {
+      await manager.prompt(id, { text: 'gate-skill' }, { unattended: true });
+      expect(cards()).toEqual([]);
+
+      await manager.prompt(id, { text: 'gate-skill' });
+      expect(cards()).toEqual([
+        expect.objectContaining({
+          text: 'Find spam.',
+          data: {
+            name: 'clean-up-spam',
+            description: 'Finds spam',
+            isSaved: false,
+          },
+        }),
+      ]);
+      expect(saveSkill).not.toHaveBeenCalled();
+
+      const skillId = cards()[0].ref?.replace('skill:', '') ?? '';
+      const edited = {
+        name: 'No Spam!',
+        description: 'Mine',
+        instructions: ' Find spam in #general. ',
+      };
+      saveSkill.mockResolvedValueOnce(false);
+      await expect(manager.saveSkill(id, skillId, edited)).resolves.toBe(false);
+      expect(cards()[0].data).toMatchObject({ isSaved: false });
+
+      await expect(manager.saveSkill(id, skillId, edited)).resolves.toBe(true);
+      expect(saveSkill.mock.lastCall?.[0]).toEqual({
+        name: 'no-spam',
+        description: 'Mine',
+        instructions: 'Find spam in #general.',
+      });
+      expect(cards()[0]).toMatchObject({
+        text: 'Find spam in #general.',
+        data: { name: 'no-spam', isSaved: true },
+      });
+      await expect(manager.saveSkill(id, 'missing', edited)).rejects.toThrow(
+        'not in the conversation'
+      );
+    } finally {
+      await manager.closeAll();
+      fetching.mockRestore();
+    }
   });
 
   describe('saved notes', () => {

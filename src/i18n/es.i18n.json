@@ -1359,6 +1359,7 @@
         "saveDraft": "Guardar un borrador",
         "proposeMessage": "Proponer un mensaje",
         "proposeAboutUser": "Sugerir un texto para Cómo trabajo",
+        "proposeSkill": "Sugerir una skill",
         "proposeNote": "Sugerir una nota para recordar",
         "proposeDeletion": "Proponer la eliminación de un mensaje"
       },
@@ -1514,6 +1515,7 @@
       "dailyPriorities": "Lo que te espera hoy y quién lo pide",
       "incidentReview": "Cronología, causa y puntos abiertos del incidente de esta sala",
       "weeklyUpdate": "Tu trabajo de los últimos siete días, como informe para tu equipo",
+      "distillToSkill": "Convertir el trabajo de esta conversación en una skill que puedes volver a ejecutar",
       "howIWork": "Aprende cómo trabajas a partir de tus mensajes y lo pone por escrito",
       "followUps": "Menciones de los últimos 7 días que no respondiste, con respuestas para enviar"
     },
@@ -1681,6 +1683,17 @@
         "useThese": "Detener y usar estos",
         "stop": "Detener"
       }
+    },
+    "skillDraft": {
+      "title": "Nueva skill",
+      "name": "Nombre",
+      "description": "Descripción",
+      "instructions": "Instrucciones",
+      "hint": "Léela y edítala como quieras. El agente sigue estas instrucciones cada vez que ejecutas la skill.",
+      "saved": "Guardada. Escribe /{{name}} en el campo de mensaje para ejecutarla.",
+      "taken": "Una skill o un comando ya tiene este nombre. Elige otro nombre.",
+      "failed": "La skill no se guardó. El nombre necesita letras de la a a la z, números o guiones. Revísalo e inténtalo de nuevo.",
+      "save": "Guardar skill"
     },
     "savedNote": {
       "title": "Nota para recordar",

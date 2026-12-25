@@ -1168,6 +1168,7 @@
         "saveDraft": "Taslak kaydet",
         "proposeMessage": "Mesaj öner",
         "proposeAboutUser": "Çalışma şeklim için metin öner",
+        "proposeSkill": "Beceri öner",
         "proposeNote": "Hatırlanacak bir not öner",
         "proposeDeletion": "Bir mesajı silmeyi öner"
       },
@@ -1318,6 +1319,7 @@
       "dailyPriorities": "Bugün sizi neler bekliyor ve bunları kim istiyor",
       "incidentReview": "Bu odadaki olayın zaman çizelgesi, nedeni ve açık konuları",
       "weeklyUpdate": "Son yedi gündeki çalışmanız, ekibiniz için bir bilgilendirme olarak",
+      "distillToSkill": "Bu konuşmadaki işi yeniden çalıştırabileceğiniz bir beceriye dönüştür",
       "howIWork": "Mesajlarınızdan nasıl çalıştığınızı öğrenir ve yazıya döker",
       "followUps": "Son 7 günde yanıtlamadığınız bahsetmeler ve gönderebileceğiniz yanıtlar"
     },
@@ -1480,6 +1482,17 @@
         "useThese": "Durdur ve bunları kullan",
         "stop": "Durdur"
       }
+    },
+    "skillDraft": {
+      "title": "Yeni beceri",
+      "name": "Ad",
+      "description": "Açıklama",
+      "instructions": "Talimatlar",
+      "hint": "Okuyun ve istediğiniz gibi düzenleyin. Beceriyi her çalıştırdığınızda ajan bu talimatları izler.",
+      "saved": "Kaydedildi. Çalıştırmak için mesaj alanına /{{name}} yazın.",
+      "taken": "Bu ada sahip bir beceri veya komut zaten var. Başka bir ad seçin.",
+      "failed": "Beceri kaydedilmedi. Ad için a'dan z'ye harfler, rakamlar veya kısa çizgiler gerekir. Kontrol edip yeniden deneyin.",
+      "save": "Beceriyi kaydet"
     },
     "savedNote": {
       "title": "Hatırlanacak not",

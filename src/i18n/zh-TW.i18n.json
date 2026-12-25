@@ -1117,6 +1117,7 @@
         "saveDraft": "儲存草稿",
         "proposeMessage": "提議訊息",
         "proposeAboutUser": "為「我的工作方式」建議文字",
+        "proposeSkill": "建議技能",
         "proposeNote": "建議要記住的筆記",
         "proposeDeletion": "提議刪除訊息"
       },
@@ -1262,6 +1263,7 @@
       "dailyPriorities": "今天有哪些事等您處理，以及是誰提出的",
       "incidentReview": "此房間中事件的時間軸、原因和待處理事項",
       "weeklyUpdate": "您過去七天的工作，整理成給團隊的進度報告",
+      "distillToSkill": "將此對話中的工作變成可再次執行的技能",
       "howIWork": "從您的訊息了解您的工作方式，並寫下來",
       "followUps": "過去 7 天您尚未回覆的提及，並附上可傳送的回覆"
     },
@@ -1419,6 +1421,17 @@
         "useThese": "停止並使用這些訊息",
         "stop": "停止"
       }
+    },
+    "skillDraft": {
+      "title": "新技能",
+      "name": "名稱",
+      "description": "描述",
+      "instructions": "指示",
+      "hint": "請閱讀並視需要編輯。每次執行此技能時，代理程式都會遵循這些指示。",
+      "saved": "已儲存。在訊息欄位輸入 /{{name}} 即可執行。",
+      "taken": "已有技能或指令使用此名稱。請選擇其他名稱。",
+      "failed": "技能未儲存。名稱需要包含 a 到 z 的字母、數字或連字號。請檢查後再試一次。",
+      "save": "儲存技能"
     },
     "savedNote": {
       "title": "要記住的筆記",

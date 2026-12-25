@@ -58,6 +58,7 @@ export type EntryKind =
   | 'aboutUser'
   | 'aboutUserRooms'
   | 'savedNote'
+  | 'skill'
   | 'sources'
   | 'note'
   | 'error';

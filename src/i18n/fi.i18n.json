@@ -1317,6 +1317,7 @@
         "saveDraft": "Tallenna luonnos",
         "proposeMessage": "Ehdota viestiä",
         "proposeAboutUser": "Ehdota tekstiä kohtaan Miten työskentelen",
+        "proposeSkill": "Ehdota taitoa",
         "proposeNote": "Ehdota muistiinpanoa",
         "proposeDeletion": "Ehdota viestin poistamista"
       },
@@ -1467,6 +1468,7 @@
       "dailyPriorities": "Mikä odottaa sinua tänään ja kuka kysyy",
       "incidentReview": "Tämän huoneen häiriön aikajana, syy ja avoimet asiat",
       "weeklyUpdate": "Viimeisten seitsemän päivän työsi päivityksenä tiimillesi",
+      "distillToSkill": "Muuta tämän keskustelun työ taidoksi, jonka voit suorittaa uudelleen",
       "howIWork": "Selvitä viesteistäsi, miten työskentelet, ja kirjoita se muistiin",
       "followUps": "Viimeisten 7 päivän maininnat, joihin et ole vastannut, ja vastaukset lähetettäviksi"
     },
@@ -1629,6 +1631,17 @@
         "useThese": "Pysäytä ja käytä näitä",
         "stop": "Pysäytä"
       }
+    },
+    "skillDraft": {
+      "title": "Uusi taito",
+      "name": "Nimi",
+      "description": "Kuvaus",
+      "instructions": "Ohjeet",
+      "hint": "Lue se ja muokkaa sitä haluamallasi tavalla. Agentti noudattaa näitä ohjeita aina, kun suoritat taidon.",
+      "saved": "Tallennettu. Suorita se kirjoittamalla viestikenttään /{{name}}.",
+      "taken": "Taidolla tai komennolla on jo tämä nimi. Valitse toinen nimi.",
+      "failed": "Taitoa ei tallennettu. Nimessä on oltava kirjaimia a–z, numeroita tai yhdysmerkkejä. Tarkista se ja yritä uudelleen.",
+      "save": "Tallenna taito"
     },
     "savedNote": {
       "title": "Muistettava asia",

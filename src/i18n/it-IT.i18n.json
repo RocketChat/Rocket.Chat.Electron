@@ -964,6 +964,7 @@
         "saveDraft": "Salva una bozza",
         "proposeMessage": "Proponi un messaggio",
         "proposeAboutUser": "Suggerisci un testo per Come lavoro",
+        "proposeSkill": "Suggerisci una skill",
         "proposeNote": "Suggerisci una nota da ricordare",
         "proposeDeletion": "Proponi di eliminare un messaggio"
       },
@@ -1119,6 +1120,7 @@
       "dailyPriorities": "Cosa ti attende oggi e chi lo chiede",
       "incidentReview": "Cronologia, causa e punti aperti dell'incidente in questa stanza",
       "weeklyUpdate": "Il tuo lavoro degli ultimi sette giorni, come aggiornamento per il tuo team",
+      "distillToSkill": "Trasforma il lavoro di questa conversazione in una skill che puoi eseguire di nuovo",
       "howIWork": "Impara come lavori dai tuoi messaggi e lo mette per iscritto",
       "followUps": "Menzioni degli ultimi 7 giorni a cui non hai risposto, con risposte da inviare"
     },
@@ -1286,6 +1288,17 @@
         "useThese": "Interrompi e usa questi",
         "stop": "Interrompi"
       }
+    },
+    "skillDraft": {
+      "title": "Nuova skill",
+      "name": "Nome",
+      "description": "Descrizione",
+      "instructions": "Istruzioni",
+      "hint": "Leggila e modificala come vuoi. L'agente segue queste istruzioni ogni volta che esegui la skill.",
+      "saved": "Salvata. Digita /{{name}} nel campo del messaggio per eseguirla.",
+      "taken": "Una skill o un comando ha già questo nome. Scegli un altro nome.",
+      "failed": "La skill non è stata salvata. Il nome richiede lettere dalla a alla z, cifre o trattini. Controllalo e riprova.",
+      "save": "Salva skill"
     },
     "savedNote": {
       "title": "Nota da ricordare",

@@ -1745,6 +1745,7 @@
         "saveDraft": "Einen Entwurf speichern",
         "proposeMessage": "Eine Nachricht vorschlagen",
         "proposeAboutUser": "Einen Text für „Wie ich arbeite“ vorschlagen",
+        "proposeSkill": "Einen Skill vorschlagen",
         "proposeNote": "Eine Notiz zum Merken vorschlagen",
         "proposeDeletion": "Das Löschen einer Nachricht vorschlagen"
       },
@@ -1895,6 +1896,7 @@
       "dailyPriorities": "Was heute auf dich wartet und wer fragt",
       "incidentReview": "Zeitverlauf, Ursache und offene Punkte des Vorfalls in diesem Raum",
       "weeklyUpdate": "Deine Arbeit der letzten sieben Tage, als Update für dein Team",
+      "distillToSkill": "Die Arbeit dieser Unterhaltung in einen Skill verwandeln, den Sie wieder ausführen können",
       "howIWork": "Aus deinen Nachrichten lernen, wie du arbeitest, und es aufschreiben",
       "followUps": "Erwähnungen der letzten 7 Tage, die du nicht beantwortet hast, mit Antworten zum Senden"
     },
@@ -2057,6 +2059,17 @@
         "useThese": "Anhalten und diese verwenden",
         "stop": "Anhalten"
       }
+    },
+    "skillDraft": {
+      "title": "Neuer Skill",
+      "name": "Name",
+      "description": "Beschreibung",
+      "instructions": "Anweisungen",
+      "hint": "Lesen und bearbeiten Sie ihn nach Belieben. Der Agent folgt diesen Anweisungen bei jeder Ausführung des Skills.",
+      "saved": "Gespeichert. Geben Sie /{{name}} im Nachrichtenfeld ein, um ihn auszuführen.",
+      "taken": "Ein Skill oder Befehl hat diesen Namen bereits. Wählen Sie einen anderen Namen.",
+      "failed": "Der Skill wurde nicht gespeichert. Der Name braucht Buchstaben von a bis z, Ziffern oder Bindestriche. Prüfen Sie ihn und versuchen Sie es erneut.",
+      "save": "Skill speichern"
     },
     "savedNote": {
       "title": "Notiz zum Merken",

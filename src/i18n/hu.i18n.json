@@ -1510,6 +1510,7 @@
         "saveDraft": "Piszkozat mentése",
         "proposeMessage": "Üzenet javaslása",
         "proposeAboutUser": "Szöveg javaslása ehhez: Hogyan dolgozom",
+        "proposeSkill": "Készség javaslása",
         "proposeNote": "Megjegyzendő jegyzet javaslása",
         "proposeDeletion": "Üzenet törlésének javaslása"
       },
@@ -1660,6 +1661,7 @@
       "dailyPriorities": "Mi vár ma Önre, és ki kéri",
       "incidentReview": "Az ebben a szobában tárgyalt incidens idővonala, oka és nyitott pontjai",
       "weeklyUpdate": "Az elmúlt hét nap munkája, beszámolóként a csapatának",
+      "distillToSkill": "A beszélgetésben végzett munka átalakítása újra futtatható készséggé",
       "howIWork": "Az üzeneteiből megismeri, hogyan dolgozik, és le is írja",
       "followUps": "Az elmúlt 7 nap megválaszolatlan említései, elküldhető válaszokkal"
     },
@@ -1822,6 +1824,17 @@
         "useThese": "Leállítás és ezek használata",
         "stop": "Leállítás"
       }
+    },
+    "skillDraft": {
+      "title": "Új készség",
+      "name": "Név",
+      "description": "Leírás",
+      "instructions": "Utasítások",
+      "hint": "Olvassa el, és szerkessze tetszés szerint. Az ügynök a készség minden futtatásakor ezeket az utasításokat követi.",
+      "saved": "Mentve. A futtatásához írja be a /{{name}} parancsot az üzenetmezőbe.",
+      "taken": "Már van ilyen nevű készség vagy parancs. Válasszon másik nevet.",
+      "failed": "A készség mentése nem sikerült. A névhez a–z betűk, számjegyek vagy kötőjelek kellenek. Ellenőrizze, és próbálja újra.",
+      "save": "Készség mentése"
     },
     "savedNote": {
       "title": "Megjegyzendő jegyzet",

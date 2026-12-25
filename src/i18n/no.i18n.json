@@ -1400,6 +1400,7 @@
         "saveDraft": "Lagre et utkast",
         "proposeMessage": "Foreslå en melding",
         "proposeAboutUser": "Foreslå en tekst for Slik jobber jeg",
+        "proposeSkill": "Foreslå en ferdighet",
         "proposeNote": "Foreslå et notat å huske",
         "proposeDeletion": "Foreslå å slette en melding"
       },
@@ -1550,6 +1551,7 @@
       "dailyPriorities": "Hva som venter på deg i dag, og hvem som spør",
       "incidentReview": "Tidslinje, årsak og åpne punkter for hendelsen i dette rommet",
       "weeklyUpdate": "Arbeidet ditt de siste sju dagene, som en oppdatering til teamet ditt",
+      "distillToSkill": "Gjør arbeidet i denne samtalen om til en ferdighet du kan kjøre igjen",
       "howIWork": "Finner ut hvordan du jobber, ut fra meldingene dine, og skriver det ned",
       "followUps": "Omtaler fra de siste 7 dagene som du ikke har svart på, med svar du kan sende"
     },
@@ -1712,6 +1714,17 @@
         "useThese": "Stopp og bruk disse",
         "stop": "Stopp"
       }
+    },
+    "skillDraft": {
+      "title": "Ny ferdighet",
+      "name": "Navn",
+      "description": "Beskrivelse",
+      "instructions": "Instruksjoner",
+      "hint": "Les den og rediger den som du vil. Agenten følger disse instruksjonene hver gang du kjører ferdigheten.",
+      "saved": "Lagret. Skriv /{{name}} i meldingsfeltet for å kjøre den.",
+      "taken": "En ferdighet eller kommando har allerede dette navnet. Velg et annet navn.",
+      "failed": "Ferdigheten ble ikke lagret. Navnet trenger bokstaver fra a til z, sifre eller bindestreker. Kontroller det og prøv igjen.",
+      "save": "Lagre ferdighet"
     },
     "savedNote": {
       "title": "Notat å huske",

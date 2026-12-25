@@ -1196,6 +1196,7 @@
         "saveDraft": "保存草稿",
         "proposeMessage": "提议消息",
         "proposeAboutUser": "为“我的工作方式”建议文字",
+        "proposeSkill": "建议技能",
         "proposeNote": "建议要记住的笔记",
         "proposeDeletion": "提议删除消息"
       },
@@ -1341,6 +1342,7 @@
       "dailyPriorities": "今天有哪些事等您处理，以及是谁提出的",
       "incidentReview": "此房间中事故的时间线、原因和未决事项",
       "weeklyUpdate": "您最近七天的工作，整理成给团队的进展汇报",
+      "distillToSkill": "将此对话中的工作变成可再次运行的技能",
       "howIWork": "从您的消息中了解您的工作方式，并写下来",
       "followUps": "最近 7 天您尚未回复的提及，并附上可发送的回复"
     },
@@ -1498,6 +1500,17 @@
         "useThese": "停止并使用这些消息",
         "stop": "停止"
       }
+    },
+    "skillDraft": {
+      "title": "新技能",
+      "name": "名称",
+      "description": "描述",
+      "instructions": "指令",
+      "hint": "请阅读并按需编辑。每次运行该技能时，智能体都会遵循这些指令。",
+      "saved": "已保存。在消息框中输入 /{{name}} 即可运行。",
+      "taken": "已有技能或命令使用此名称。请选择其他名称。",
+      "failed": "技能未保存。名称需要包含 a 到 z 的字母、数字或连字符。请检查后重试。",
+      "save": "保存技能"
     },
     "savedNote": {
       "title": "要记住的笔记",

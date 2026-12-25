@@ -1371,6 +1371,7 @@
         "saveDraft": "Salvar um rascunho",
         "proposeMessage": "Propor uma mensagem",
         "proposeAboutUser": "Sugerir um texto para Como eu trabalho",
+        "proposeSkill": "Sugerir uma habilidade",
         "proposeNote": "Sugerir uma nota para lembrar",
         "proposeDeletion": "Propor a exclusão de uma mensagem"
       },
@@ -1526,6 +1527,7 @@
       "dailyPriorities": "O que espera por você hoje e quem está pedindo",
       "incidentReview": "Linha do tempo, causa e pendências do incidente nesta sala",
       "weeklyUpdate": "O seu trabalho dos últimos sete dias, como um resumo para a equipe",
+      "distillToSkill": "Transformar o trabalho desta conversa em uma habilidade que você pode executar de novo",
       "howIWork": "Aprender como você trabalha com as suas mensagens e escrever isso",
       "followUps": "Menções dos últimos 7 dias que você não respondeu, com respostas para enviar"
     },
@@ -1693,6 +1695,17 @@
         "useThese": "Parar e usar estas",
         "stop": "Parar"
       }
+    },
+    "skillDraft": {
+      "title": "Nova habilidade",
+      "name": "Nome",
+      "description": "Descrição",
+      "instructions": "Instruções",
+      "hint": "Leia e edite como quiser. O agente segue estas instruções sempre que você executa a habilidade.",
+      "saved": "Salva. Digite /{{name}} no campo de mensagem para executá-la.",
+      "taken": "Uma habilidade ou um comando já tem este nome. Escolha outro nome.",
+      "failed": "A habilidade não foi salva. O nome precisa de letras de a a z, números ou hifens. Verifique e tente de novo.",
+      "save": "Salvar habilidade"
     },
     "savedNote": {
       "title": "Nota para lembrar",

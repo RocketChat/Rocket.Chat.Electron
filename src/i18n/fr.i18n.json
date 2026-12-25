@@ -1328,6 +1328,7 @@
         "saveDraft": "Enregistrer un brouillon",
         "proposeMessage": "Proposer un message",
         "proposeAboutUser": "Suggérer un texte pour Ma façon de travailler",
+        "proposeSkill": "Suggérer une compétence",
         "proposeNote": "Suggérer une note à retenir",
         "proposeDeletion": "Proposer la suppression d’un message"
       },
@@ -1483,6 +1484,7 @@
       "dailyPriorities": "Ce qui vous attend aujourd’hui, et qui le demande",
       "incidentReview": "Chronologie, cause et points ouverts de l’incident dans ce salon",
       "weeklyUpdate": "Votre travail des sept derniers jours, sous forme de point pour votre équipe",
+      "distillToSkill": "Transformer le travail de cette conversation en une compétence que vous pouvez relancer",
       "howIWork": "Découvrir votre façon de travailler à partir de vos messages, et la mettre par écrit",
       "followUps": "Les mentions des 7 derniers jours auxquelles vous n’avez pas répondu, avec des réponses à envoyer"
     },
@@ -1650,6 +1652,17 @@
         "useThese": "Arrêter et utiliser ceux-ci",
         "stop": "Arrêter"
       }
+    },
+    "skillDraft": {
+      "title": "Nouvelle compétence",
+      "name": "Nom",
+      "description": "Description",
+      "instructions": "Instructions",
+      "hint": "Lisez-la et modifiez-la comme vous le souhaitez. L'agent suit ces instructions à chaque exécution de la compétence.",
+      "saved": "Enregistrée. Saisissez /{{name}} dans le champ de message pour l'exécuter.",
+      "taken": "Une compétence ou une commande porte déjà ce nom. Choisissez un autre nom.",
+      "failed": "La compétence n'a pas été enregistrée. Le nom doit contenir des lettres de a à z, des chiffres ou des traits d'union. Vérifiez-le et réessayez.",
+      "save": "Enregistrer la compétence"
     },
     "savedNote": {
       "title": "Note à retenir",

@@ -11,6 +11,7 @@ const brandingDir = path.join(root, 'branding');
 
 const FORMAT_VERSION = 1;
 const OUR_NAME = 'Rocket.Chat';
+const OUR_LINK_TYPE = 'rocketchat';
 const SVG_FILES = ['icon.svg', 'tray.svg', 'logo.svg'];
 const RESOURCE_FILES = ['servers.json', 'overridden-settings.json'];
 
@@ -60,9 +61,14 @@ const REQUIRED = {
 
 const OPTIONS = {
   protocol: {
-    fallback: () => 'rocketchat',
-    hint: '"rocketchat" or a link type of your own, with lowercase letters, digits, "+", "-" and "."',
+    fallback: (brand) => brand.packageName,
+    hint: 'a link type that starts with a letter, with lowercase letters, digits, "+", "-" and ".", for example "acme-chat"',
     isValid: matches(/^(?!(https?|file|mailto|tel|callto)$)[a-z][a-z0-9+.-]*$/),
+  },
+  rocketchatLinks: {
+    fallback: () => 'shared',
+    hint: '"shared" or "always"',
+    isValid: matches(/^(shared|always)$/),
   },
   documentationUrl: { ...url, fallback: () => ourBrand.documentationUrl },
   reportIssueUrl: { ...url, fallback: (brand) => brand.websiteUrl },
@@ -176,11 +182,24 @@ const createElectronBuilderConfig = (brand, dir) => {
   const relativeDir = toPosix(path.relative(root, dir));
   // The Store sections hold identities that belong to Rocket.Chat.
   const { appx, mas, ...ours } = electronBuilderJson;
+  // An installed Linux package can take a link type from another app. So an app
+  // that shares our links takes them when it runs, and not in its package.
+  const isSharing =
+    brand.protocol !== OUR_LINK_TYPE && brand.rocketchatLinks === 'shared';
+  const linkTypes = isSharing
+    ? [brand.protocol]
+    : [...new Set([brand.protocol, OUR_LINK_TYPE])];
+  // These packages cannot take a link type when the app runs.
+  const fixedLinks = isSharing
+    ? { mimeTypes: [`x-scheme-handler/${OUR_LINK_TYPE}`] }
+    : {};
   const getImage = (value) =>
     isFile(path.join(dir, 'generated', value))
       ? `${relativeDir}/generated/${value}`
       : value;
   const overridesFile = path.join(dir, 'electron-builder.json');
+  const overrides = isFile(overridesFile) ? readJson(overridesFile) : {};
+  const executableName = overrides.linux?.executableName ?? brand.packageName;
 
   return [
     {
@@ -188,6 +207,8 @@ const createElectronBuilderConfig = (brand, dir) => {
       extraMetadata: {
         name: brand.packageName,
         productName: brand.productName,
+        // Electron needs this name to register link types on Linux.
+        desktopName: `${executableName}.desktop`,
         description: brand.productName,
         author: { name: brand.companyName, email: brand.companyEmail },
         copyright: `© ${brand.companyName}`,
@@ -204,10 +225,14 @@ const createElectronBuilderConfig = (brand, dir) => {
         ),
       ],
       protocols: [
-        { name: brand.productName, schemes: [brand.protocol] },
+        { name: brand.productName, schemes: linkTypes },
         { ...ours.protocols[1], name: `${brand.productName} Telephony` },
       ],
       mac: {
+        // A Mac app must name each link type that it can open.
+        protocols: isSharing
+          ? [{ name: brand.productName, schemes: [OUR_LINK_TYPE] }]
+          : undefined,
         target: ours.mac.target.filter((target) => target !== 'mas'),
         helperBundleId: undefined,
         provisioningProfile: undefined,
@@ -223,22 +248,23 @@ const createElectronBuilderConfig = (brand, dir) => {
         },
       },
       linux: {
-        executableName: brand.packageName,
+        executableName,
         desktop: {
           entry: {
             Name: brand.productName,
             Comment: brand.productName,
             GenericName: brand.productName,
-            MimeType: ours.linux.desktop.entry.MimeType.replace(
-              'x-scheme-handler/rocketchat',
-              `x-scheme-handler/${brand.protocol}`
-            ),
+            // electron-builder writes it from "protocols".
+            MimeType: undefined,
           },
         },
       },
+      appImage: fixedLinks,
+      flatpak: fixedLinks,
+      snap: fixedLinks,
       publish: brand.updates && [brand.updates],
     },
-    isFile(overridesFile) ? readJson(overridesFile) : {},
+    overrides,
   ].reduce(mergeConfig, mapStrings(ours, getImage));
 };
 
@@ -356,6 +382,12 @@ const checkBrand = (dir) => {
     ),
     ...values,
   };
+  // The default comes from packageName, which can start with a digit.
+  if (!OPTIONS.protocol.isValid(brand.protocol)) {
+    return {
+      errors: [`"protocol" is missing. Use ${OPTIONS.protocol.hint}.`],
+    };
+  }
   const electronBuilder = createElectronBuilderConfig(brand, dir);
   const { productName, extraMetadata } = electronBuilder;
   if (
@@ -414,6 +446,8 @@ const loadBrand = (dir = brandingDir) => {
         workspaceUrl: brand.workspaceUrl,
         documentationUrl: brand.documentationUrl,
         reportIssueUrl: brand.reportIssueUrl,
+        rocketchatLinks:
+          brand.protocol === OUR_LINK_TYPE ? 'always' : brand.rocketchatLinks,
       }),
     'src/ui/components/RocketChatLogo.tsx': () => {
       const logo = fs.readFileSync(path.join(dir, 'logo.svg'), 'base64');

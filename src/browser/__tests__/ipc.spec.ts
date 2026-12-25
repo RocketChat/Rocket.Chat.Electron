@@ -1,3 +1,4 @@
+import { borrowRocketchatLinksForLogin } from '../../deepLinks/rocketchatLinks';
 import { handle } from '../../ipc/main';
 import { openExternal } from '../../utils/browserLauncher';
 import { startBrowserHandler } from '../ipc';
@@ -11,6 +12,10 @@ jest.mock('../../utils/browserLauncher', () => ({
 }));
 
 jest.mock('../../ipc/main', () => ({ handle: jest.fn() }));
+
+jest.mock('../../deepLinks/rocketchatLinks', () => ({
+  borrowRocketchatLinksForLogin: jest.fn(),
+}));
 
 const mockedHandle = jest.mocked(handle);
 
@@ -42,6 +47,24 @@ describe('browser/ipc', () => {
 
     await handler({} as any, 'https://example.org');
     expect(openExternal).toHaveBeenCalledWith('https://example.org/');
+  });
+
+  it('gets ready for the login link before the browser opens', async () => {
+    const calls: string[] = [];
+    jest
+      .mocked(borrowRocketchatLinksForLogin)
+      .mockImplementation(async (url) => {
+        await Promise.resolve();
+        calls.push(`links for ${url}`);
+      });
+    jest.mocked(openExternal).mockImplementation(async (url) => {
+      calls.push(`open ${url}`);
+    });
+    startBrowserHandler();
+    const url = 'https://example.com/home?loginClient=desktop';
+
+    await mockedHandle.mock.calls[0][1]({} as any, url);
+    expect(calls).toEqual([`links for ${url}`, `open ${url}`]);
   });
 
   it('ignores non-http urls', async () => {

@@ -85,7 +85,7 @@ describe('electron-builder config of a brand', () => {
       { provider: 'generic', url: 'https://updates.acme.example/desktop' },
     ]);
     expect(config.protocols).toEqual([
-      { name: 'Acme Chat', schemes: ['rocketchat'] },
+      { name: 'Acme Chat', schemes: ['acme-chat'] },
       { name: 'Acme Chat Telephony', schemes: ['callto', 'tel'] },
     ]);
     expect(config.extraMetadata).toMatchObject({
@@ -102,6 +102,43 @@ describe('electron-builder config of a brand', () => {
     expect(config.win.signtoolOptions).not.toHaveProperty('sign');
     expect(config.win.signtoolOptions).not.toHaveProperty('publisherName');
     expect(JSON.stringify(config)).not.toContain('Rocket.Chat');
+  });
+
+  it.each([
+    [{}, ['acme-chat'], ['rocketchat'], 'shared'],
+    [{ protocol: 'acme' }, ['acme'], ['rocketchat'], 'shared'],
+    [
+      { rocketchatLinks: 'always' },
+      ['acme-chat', 'rocketchat'],
+      undefined,
+      'always',
+    ],
+    [{ protocol: 'rocketchat' }, ['rocketchat'], undefined, 'always'],
+  ])(
+    'with %j, every package names %j, and a Mac app and a Snap also %j',
+    (brand, schemes, macSchemes, rocketchatLinks) => {
+      const dir = createBrand({ brand });
+      const { protocols, mac, linux, snap } = loadBrand(dir).electronBuilder;
+
+      expect(protocols[0].schemes).toEqual(schemes);
+      expect(mac.protocols?.[0].schemes).toEqual(macSchemes);
+      expect(linux.desktop.entry).not.toHaveProperty('MimeType');
+      expect(snap.mimeTypes).toEqual(
+        macSchemes?.map((scheme) => `x-scheme-handler/${scheme}`)
+      );
+      expect(loadModule(dir, 'src/brand.json')).toMatchObject({
+        rocketchatLinks,
+      });
+    }
+  );
+
+  it.each([
+    [{}, 'acme-chat.desktop'],
+    [{ linux: { executableName: 'old-name' } }, 'old-name.desktop'],
+  ])('with %j, the app knows its Linux file %s', (electronBuilder, name) => {
+    expect(loadConfig({ electronBuilder }).extraMetadata.desktopName).toBe(
+      name
+    );
   });
 
   it('takes the generated images and the resource files of the brand', () => {
@@ -249,6 +286,8 @@ describe('brand check', () => {
       '"workspaceUrl" is not valid.',
     ],
     ['protocol', 'https', '"protocol" is not valid.'],
+    ['packageName', '3d-chat', '"protocol" is missing.'],
+    ['rocketchatLinks', true, '"rocketchatLinks" is not valid.'],
     ['formatVersion', 2, 'reads format 1. Merge the release'],
   ])('stops the build when %s is %p', (key, value, message) => {
     expect(() => loadConfig({ brand: { [key]: value } })).toThrow(message);
@@ -337,6 +376,7 @@ describe('modules of a brand bundle', () => {
       workspaceUrl: 'https://chat.acme.example',
       documentationUrl: 'https://docs.rocket.chat/',
       reportIssueUrl: 'https://acme.example',
+      rocketchatLinks: 'shared',
     });
     expect(loadBrand(dir).loadSource(logo)).toContain('alt={"Acme Chat"}');
     expect(

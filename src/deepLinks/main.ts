@@ -33,6 +33,7 @@ import {
 import { selectIsAddNewServersEnabled } from '../ui/selectors';
 import * as urls from '../urls';
 import { DEEP_LINKS_SERVER_FOCUSED, DEEP_LINKS_SERVER_ADDED } from './actions';
+import { ROCKETCHAT_LINK_TYPE, returnRocketchatLinks } from './rocketchatLinks';
 
 export type { TelephonyLink } from '../telephony/common';
 export { openTelephonyDialpad as performTelephonyCall } from '../telephony/dialpad';
@@ -42,7 +43,9 @@ const pendingOpenUrls: string[] = [];
 let isOpenUrlProcessingReady = false;
 
 const isDefinedProtocol = (parsedUrl: URL): boolean =>
-  parsedUrl.protocol === `${electronBuilderJsonInformation.protocol}:`;
+  [electronBuilderJsonInformation.protocol, ROCKETCHAT_LINK_TYPE].includes(
+    parsedUrl.protocol.slice(0, -1)
+  );
 
 const isGoUrlShortener = (parsedUrl: URL): boolean =>
   parsedUrl.protocol === 'https:' &&
@@ -445,6 +448,7 @@ const processDeepLink = async (deepLink: string): Promise<void> => {
 
   switch (action) {
     case 'auth': {
+      returnRocketchatLinks();
       await performAuthDeepLink(args);
       break;
     }

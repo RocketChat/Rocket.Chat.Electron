@@ -359,8 +359,10 @@ when the action applies.
 
 ## Deep links
 
-The app registers the `rocketchat` scheme in `src/app/main/app.ts`. Links can
-also use the `https://go.rocket.chat/<action>` form. Source:
+The app registers the `rocketchat` scheme in `src/deepLinks/rocketchatLinks.ts`.
+A white-label app also has its own scheme
+([White-label build](white-label.md#links-that-open-your-app)). Links can also
+use the `https://go.rocket.chat/<action>` form. Source:
 `src/deepLinks/main.ts`.
 
 | Link                                        | What it does                                                                              | Source                                                                        | Platform                                                                  |

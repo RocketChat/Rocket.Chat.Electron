@@ -3,5 +3,6 @@
   "websiteUrl": "https://rocketchat.com",
   "workspaceUrl": "https://open.rocket.chat",
   "documentationUrl": "https://docs.rocket.chat/",
-  "reportIssueUrl": "https://github.com/RocketChat/Rocket.Chat/issues/new"
+  "reportIssueUrl": "https://github.com/RocketChat/Rocket.Chat/issues/new",
+  "rocketchatLinks": "always"
 }

@@ -48,7 +48,7 @@ jest.mock('../servers/main');
 jest.mock('../ui/main/dialogs');
 jest.mock('../ui/main/rootWindow');
 jest.mock('../app/main/app', () => ({
-  electronBuilderJsonInformation: { protocol: 'rocketchat' },
+  electronBuilderJsonInformation: { protocol: 'acme-chat' },
   packageJsonInformation: { goUrlShortener: 'go.rocket.chat' },
 }));
 
@@ -110,6 +110,7 @@ describe('deepLinks/main.ts', () => {
           '--source-app-id',
           'callto:+15551234567',
           'rocketchat://auth?host=https://chat.example.com&token=abc&userId=123',
+          'acme-chat://room?host=https://chat.example.com&path=channel/general',
           'https://go.rocket.chat/invite?host=https://chat.example.com',
           'https://example.com/not-a-deep-link',
         ])
@@ -117,6 +118,7 @@ describe('deepLinks/main.ts', () => {
         'tel:+491234567890',
         'callto:+15551234567',
         'rocketchat://auth?host=https://chat.example.com&token=abc&userId=123',
+        'acme-chat://room?host=https://chat.example.com&path=channel/general',
         'https://go.rocket.chat/invite?host=https://chat.example.com',
       ]);
     });

@@ -15,6 +15,7 @@ import { flushPersistedValues } from './app/main/persistence';
 import { setupTransparencyRestart } from './app/main/transparencyRestart';
 import { startBrowserHandler } from './browser/ipc';
 import { setupDeepLinks, processDeepLinksInArgs } from './deepLinks/main';
+import { takeFreeRocketchatLinks } from './deepLinks/rocketchatLinks';
 import { startDocumentViewerHandler } from './documentViewer/ipc';
 import { startDocumentViewerWindowHandler } from './documentViewerWindow/ipc';
 import { setupDownloads } from './downloads/main';
@@ -135,6 +136,8 @@ const start = async (): Promise<void> => {
   setupGpuCrashHandler();
 
   await app.whenReady();
+
+  takeFreeRocketchatLinks();
 
   cleanupOldLogs();
 

@@ -39,16 +39,37 @@ certificate in it. Your users can read some of these values in the app.
 | `updates`          | No       | Your update feed, as one [publish entry of electron-builder](https://www.electron.build/publish). Default: the app does not update itself. |
 | `windowsPublisher` | No       | The subject name of your Windows certificate. Default: electron-builder reads it from the certificate.                                     |
 | `appleTeamId`      | No       | Your Apple team ID, for a notarization with `FORCE_NOTARIZE=true`, `APPLEID` and `APPLEIDPASS`.                                            |
-| `protocol`         | No       | The link type that opens the app. Default: `rocketchat`.                                                                                   |
+| `protocol`         | No       | The link type of your app, for example `acme-chat` for `acme-chat://` links. Default: your `packageName`.                                  |
+| `rocketchatLinks`  | No       | `shared` or `always`. See [Links that open your app](#links-that-open-your-app). Default: `shared`.                                        |
 
 All links must start with `https://`.
 
-Keep the default `protocol`. After a login in the browser, a Rocket.Chat server
-opens a `rocketchat://` link. With another protocol, that link does not open
-your app.
-
 The `updates` entry must name your own feed. For the provider `github`, set
 `owner` and `repo`. The build stops when the feed is the feed of Rocket.Chat.
+
+## Links that open your app
+
+Your app opens two types of links:
+
+- **Your own links**, for example
+  `acme-chat://room?host=chat.acme.example&path=channel/general`. Only your app
+  opens them. Use them in your own pages and emails. They accept the same
+  actions as [the Rocket.Chat links](feature-map.md#deep-links).
+- **`rocketchat://` links.** Your server makes one to end a login in the
+  browser, and products such as meeting invitations make them too. They do not
+  know the name of your app.
+
+A computer gives a link type to only one app. So `rocketchatLinks` decides what
+occurs when the Rocket.Chat app, or another white-label app, is also installed:
+
+| Value    | `rocketchat://` links                                                                                                                                         |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shared` | The other app keeps them. Your app takes them only for a login in the browser, and gives them back after it. Without another app, your app opens all of them. |
+| `always` | Your app takes them each time it starts. Use this when your users must open all links in your app.                                                            |
+
+With each value, a login that starts in your app comes back to your app. The
+exception is a Snap, a Flatpak or an AppImage on Linux, because these cannot take
+links from another app. Use the `deb` or `rpm` package when users have both apps.
 
 ## Make a new brand
 

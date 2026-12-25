@@ -36,5 +36,6 @@ export const server = <T extends string>(serverUrl: T) =>
 export const docs = {
   index: 'https://docs.rocket.chat/', // TODO: should it be a go link?
   supportedVersions: 'https://go.rocket.chat/i/supported-versions',
-  newIssue: 'https://github.com/RocketChat/Rocket.Chat/issues/new', // TODO: should it be a go link?
+  newIssue:
+    'https://github.com/RocketChat/Rocket.Chat.Electron/issues/new?template=bug-report.yml', // TODO: should it be a go link?
 } as const;

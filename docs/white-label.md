@@ -64,6 +64,9 @@ The `updates` entry must name your own feed. For the provider `github`, set
    name.
 9. Build the app with `yarn build-mac`, `yarn build-win` or
    `yarn build-linux`. The packages are in `dist/`.
+   With a `branding/` folder, these commands make a production build. Do not
+   set `NODE_ENV=development` for them, because a development build keeps the
+   user data in another folder.
 10. Install the app and check it before you give it to users.
 
 The build checks the folder first. When a value is missing or wrong, the build

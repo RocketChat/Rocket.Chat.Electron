@@ -17,7 +17,12 @@ import appManifest from './package.json' with { type: 'json' };
 
 const brand = loadBrand();
 
-const NODE_ENV = process.env.NODE_ENV || 'development';
+// A company that builds its own app ships what `yarn build-*` makes, so that build must not be a development build.
+const NODE_ENV =
+  process.env.NODE_ENV ||
+  (brand.isWhiteLabel && process.env.ROLLUP_WATCH !== 'true'
+    ? 'production'
+    : 'development');
 const canRun =
   process.env.ROLLUP_WATCH === 'true' && process.env.NO_RUN !== 'true';
 

@@ -11,7 +11,7 @@ Without a `branding/` folder, the build makes the standard Rocket.Chat app.
 | File                       | Required | Use                                                                                                    |
 | -------------------------- | -------- | ------------------------------------------------------------------------------------------------------ |
 | `brand.json`               | Yes      | The name, the links and the other values of your app.                                                  |
-| `icon.svg`                 | Yes      | The app icon. Make it square, and fill the whole square.                                               |
+| `icon.svg`                 | Yes      | The app icon. Make it square, with round corners and no margin. The build does not round the corners.  |
 | `tray.svg`                 | Yes      | The tray icon. Make it square, with one shape. The app uses only the shape and sets the color.         |
 | `logo.svg`                 | Yes      | The logo in the "Add server" view and in the macOS installer. Use a size of about 479 x 128.           |
 | `servers.json`             | No       | The workspaces that a new user gets. See [Silent installation](silent-installation.md).                |

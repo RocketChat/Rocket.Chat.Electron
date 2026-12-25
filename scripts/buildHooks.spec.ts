@@ -123,6 +123,38 @@ describe('afterPack', () => {
     );
   });
 
+  // An Apple silicon Mac does not start an app with a broken signature, and the
+  // two halves of a universal app must hold the same files.
+  it.each([
+    ['darwin', 'mac-arm64', true],
+    ['darwin', 'mac-universal', true],
+    ['darwin', 'mac-universal-x64-temp', false],
+    ['darwin', 'mac-universal-arm64-temp', false],
+    ['linux', 'linux-unpacked', false],
+  ])(
+    'on %s in %s, signs the app again after the fuses: %s',
+    async (platform, folder, signs) => {
+      const appOutDir = path.join(makeAppOutDir(), folder);
+      mkdirSync(appOutDir);
+      if (platform === 'linux') {
+        writeFileSync(path.join(appOutDir, 'rocketchat-desktop'), '');
+      }
+
+      await afterPack(
+        hookContext(
+          platform,
+          appOutDir,
+          packager('Rocket.Chat', 'Rocket.Chat', 'rocketchat-desktop')
+        )
+      );
+
+      expect(flipFuses).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({ resetAdHocDarwinSignature: signs })
+      );
+    }
+  );
+
   it.each([
     ['darwin', 'Acme Chat.app'],
     ['win32', 'Acme Chat.exe'],

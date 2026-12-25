@@ -91,6 +91,11 @@ exports.default = async function afterPack(context) {
 
   await flipFuses(appPath, {
     version: FuseVersion.V1,
+    // The fuses break the signature, and an Apple silicon Mac does not start such an app when nothing signs it later.
+    // The two halves of a universal app stay unsigned, because they must hold the same files.
+    resetAdHocDarwinSignature:
+      context.electronPlatformName === 'darwin' &&
+      !context.appOutDir.endsWith('-temp'),
     [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,
     [FuseV1Options.OnlyLoadAppFromAsar]: true,
     [FuseV1Options.RunAsNode]: false,

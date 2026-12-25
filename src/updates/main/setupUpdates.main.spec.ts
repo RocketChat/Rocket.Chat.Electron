@@ -472,8 +472,22 @@ describe('updates/setupUpdates', () => {
     });
   });
 
-  it('names the same release feed as electron-builder.json', () => {
-    const { publish } = jest.requireActual('../../../electron-builder.json');
-    expect([RELEASE_FEED]).toEqual(publish);
+  it('turns updates off in a build without a release feed', async () => {
+    jest.resetModules();
+    jest.doMock('../../../electron-builder.json', () => ({ publish: null }));
+    try {
+      const withoutFeed = await import('../main');
+      await withoutFeed.setupUpdates();
+    } finally {
+      jest.dontMock('../../../electron-builder.json');
+    }
+
+    expect(dispatch).toHaveBeenCalledWith({
+      type: UPDATES_READY,
+      payload: expect.objectContaining({ isUpdatingAllowed: false }),
+    });
+    expect(autoUpdater.setFeedURL).not.toHaveBeenCalled();
+    expect(autoUpdater.addListener).not.toHaveBeenCalled();
+    expect(listeners.has(ABOUT_DIALOG_UPDATE_CHANNEL_CHANGED)).toBe(false);
   });
 });

@@ -1,12 +1,14 @@
 // This module contains all the urls used in the app
 
+import brand from './brand.json';
+
 export const rocketchat = {
-  site: 'https://rocketchat.com',
+  site: brand.websiteUrl,
   subdomain: <T extends string>(subdomain: T) =>
     `https://${subdomain}.rocket.chat` as const,
 } as const;
 
-export const open = rocketchat.subdomain('open');
+export const defaultWorkspace = brand.workspaceUrl;
 
 export const supportedVersions = ({
   domain,
@@ -34,7 +36,7 @@ export const server = <T extends string>(serverUrl: T) =>
   }) as const;
 
 export const docs = {
-  index: 'https://docs.rocket.chat/', // TODO: should it be a go link?
+  index: brand.documentationUrl,
   supportedVersions: 'https://go.rocket.chat/i/supported-versions',
-  newIssue: 'https://github.com/RocketChat/Rocket.Chat/issues/new', // TODO: should it be a go link?
+  newIssue: brand.reportIssueUrl,
 } as const;

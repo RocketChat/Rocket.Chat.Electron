@@ -527,6 +527,64 @@ describe('rootWindow close event handler', () => {
       expect(mockWindow.removeAllListeners).toHaveBeenCalledTimes(1);
     });
   });
+
+  describe('show and hide state synchronization', () => {
+    it('dispatches ROOT_WINDOW_STATE_CHANGED immediately on show and hide without waiting for debounce', async () => {
+      let visible = true;
+      const stateWindow = {
+        ...mockWindow,
+        isFocused: jest.fn(() => true),
+        isVisible: jest.fn(() => visible),
+        isMaximized: jest.fn(() => false),
+        isMinimized: jest.fn(() => false),
+        isNormal: jest.fn(() => true),
+        getNormalBounds: jest.fn(() => ({
+          x: 0,
+          y: 0,
+          width: 1000,
+          height: 600,
+        })),
+      };
+
+      const { dispatch } = require('../../store');
+      const { ROOT_WINDOW_STATE_CHANGED } = require('../actions');
+      const { setupRootWindow } = require('./rootWindow');
+      require('./rootWindow').getRootWindow = jest
+        .fn()
+        .mockResolvedValue(stateWindow);
+
+      setupRootWindow();
+      await Promise.resolve();
+
+      const hideHandler = stateWindow.addListener.mock.calls.find(
+        ([event]: [string]) => event === 'hide'
+      )?.[1];
+      const showHandler = stateWindow.addListener.mock.calls.find(
+        ([event]: [string]) => event === 'show'
+      )?.[1];
+
+      expect(hideHandler).toBeDefined();
+      expect(showHandler).toBeDefined();
+
+      (dispatch as jest.Mock).mockClear();
+
+      visible = false;
+      hideHandler();
+
+      expect(dispatch).toHaveBeenCalledWith({
+        type: ROOT_WINDOW_STATE_CHANGED,
+        payload: expect.objectContaining({ visible: false }),
+      });
+
+      visible = true;
+      showHandler();
+
+      expect(dispatch).toHaveBeenCalledWith({
+        type: ROOT_WINDOW_STATE_CHANGED,
+        payload: expect.objectContaining({ visible: true }),
+      });
+    });
+  });
 });
 
 describe('applyRootWindowState', () => {

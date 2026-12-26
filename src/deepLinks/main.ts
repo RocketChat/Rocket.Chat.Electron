@@ -24,6 +24,7 @@ import {
   isConferenceCallPageUrl,
   requestConferenceWindow,
 } from '../ui/main/serverView/conferenceWindow';
+import { setAppLinkHandler } from '../ui/main/serverView/openClickedLink';
 import type { UiPreviewSource } from '../ui/main/serverView/uiPreview';
 import {
   isUiPreviewAllowed,
@@ -510,9 +511,31 @@ const processDeepLink = async (deepLink: string): Promise<void> => {
   }
 };
 
+/**
+ * Opens a link to a page of an added workspace. The system can give such a link
+ * to another app, for example a rocketchat:// link when Rocket.Chat is installed.
+ */
+const openWorkspaceLink = (link: string): boolean => {
+  const deepLink = parseDeepLink(link);
+  const host = deepLink && getLinkedHost(deepLink.args);
+
+  if (
+    !host ||
+    !/^(auth|room|invite|conference)$/.test(deepLink.action) ||
+    !findAddedServerAddress(host)
+  ) {
+    return false;
+  }
+
+  void processDeepLink(link);
+  return true;
+};
+
 export const setupDeepLinks = (): void => {
   pendingOpenUrls.length = 0;
   isOpenUrlProcessingReady = false;
+
+  setAppLinkHandler(openWorkspaceLink);
 
   app.addListener('open-url', async (event, url): Promise<void> => {
     event.preventDefault();

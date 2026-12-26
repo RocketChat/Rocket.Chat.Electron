@@ -6,13 +6,12 @@ import type {
 import { clipboard, Menu } from 'electron';
 import i18next from 'i18next';
 
-import { isProtocolAllowed } from '../../../navigation/main';
 import {
   SPELL_CHECKING_LANGUAGE_TOGGLED,
   SPELL_CHECKING_TOGGLED,
 } from '../../../spellChecking/actions';
 import { dispatch } from '../../../store';
-import { openExternal } from '../../../utils/browserLauncher';
+import { openClickedLink } from './openClickedLink';
 
 const t = i18next.t.bind(i18next);
 
@@ -145,15 +144,7 @@ const createLinkMenuTemplate = (
     ? [
         {
           label: t('contextMenu.openLink'),
-          click: () => {
-            isProtocolAllowed(linkURL).then((allowed) => {
-              if (!allowed) {
-                return;
-              }
-
-              openExternal(linkURL);
-            });
-          },
+          click: () => openClickedLink(linkURL),
         },
         {
           label: t('contextMenu.copyLinkText'),

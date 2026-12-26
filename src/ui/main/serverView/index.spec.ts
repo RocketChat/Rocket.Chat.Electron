@@ -21,6 +21,7 @@ import {
   setVideoCallGuestMatcher,
   setupServerViewPermissionHandler,
 } from './index';
+import { setAppLinkHandler } from './openClickedLink';
 import { watchStuckNavigation } from './stuckNavigation';
 
 jest.mock('electron', () => ({
@@ -155,6 +156,20 @@ describe('serverView attachGuestWebContentsEvents will-navigate guard', () => {
     const event = createEvent();
     willNavigateHandler(event, 'custom-scheme://payload');
     expect(event.preventDefault).toHaveBeenCalled();
+  });
+
+  it('opens a link to an added workspace in the app', () => {
+    const handler = jest.fn(() => true);
+    setAppLinkHandler(handler);
+    const event = createEvent();
+    willNavigateHandler(event, 'rocketchat://room?host=open.rocket.chat');
+    setAppLinkHandler(() => false);
+
+    expect(handler).toHaveBeenCalledWith(
+      'rocketchat://room?host=open.rocket.chat'
+    );
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(mockIsProtocolAllowed).not.toHaveBeenCalled();
   });
 
   it('still prevents and opens t.co links externally when allowed', async () => {

@@ -20,6 +20,7 @@ import {
 import { getRootWindow } from '../ui/main/rootWindow';
 import { getWebContentsByServerUrl } from '../ui/main/serverView';
 import { requestConferenceWindow } from '../ui/main/serverView/conferenceWindow';
+import { openAppLink } from '../ui/main/serverView/openClickedLink';
 import { DEEP_LINKS_SERVER_ADDED } from './actions';
 import {
   parseTelephonyLink,
@@ -1995,6 +1996,66 @@ describe('deepLinks/main.ts', () => {
         expect(mockWebContents.loadURL).toHaveBeenCalledWith(
           'https://chat.example.com/channel/general'
         );
+      });
+    });
+
+    describe('links that a user clicks in a workspace', () => {
+      beforeEach(() => {
+        selectMock.mockImplementation((selector: any) =>
+          selector({ servers: [{ url: 'https://chat.example.com/' }] })
+        );
+        resolveServerUrlMock.mockResolvedValue([
+          'https://chat.example.com/',
+          ServerUrlResolutionStatus.OK,
+        ]);
+        setupDeepLinks();
+      });
+
+      it.each(['acme-chat:/', 'rocketchat:/', 'https://go.rocket.chat'])(
+        'opens a room of an added workspace in the app for %s',
+        async (start) => {
+          expect(
+            openAppLink(
+              `${start}/room?host=chat.example.com&path=channel/general`
+            )
+          ).toBe(true);
+          await new Promise(process.nextTick);
+
+          expect(mockWebContents.loadURL).toHaveBeenCalledWith(
+            'https://chat.example.com/channel/general'
+          );
+        }
+      );
+
+      it('asks before a login link signs the user in', async () => {
+        (askForDeepLinkSignIn as jest.Mock).mockResolvedValue(false);
+
+        openAppLink(
+          'rocketchat://auth?host=https://chat.example.com&token=abc&userId=123'
+        );
+        await new Promise(process.nextTick);
+
+        expect(askForDeepLinkSignIn).toHaveBeenCalledWith(
+          'https://chat.example.com/'
+        );
+        expect(mockWebContents.loadURL).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        [
+          'another workspace',
+          'rocketchat://room?host=other.example.com&path=channel/general',
+        ],
+        ['no workspace', 'rocketchat://room?path=channel/general'],
+        [
+          'an unknown action',
+          'https://go.rocket.chat/help?host=chat.example.com',
+        ],
+        ['a normal page', 'https://chat.example.com/channel/general'],
+        ['a phone number', 'tel:+15551234567'],
+      ])('leaves a link to %s alone', (_name, link) => {
+        expect(openAppLink(link)).toBe(false);
+        expect(resolveServerUrlMock).not.toHaveBeenCalled();
       });
     });
 

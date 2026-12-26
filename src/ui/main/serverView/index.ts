@@ -74,6 +74,7 @@ import {
   terminateIfUnresponsive,
 } from './hangRecovery';
 import { isMarkdownViewerDownloadUrl } from './isMarkdownViewerDownloadUrl';
+import { openAppLink, openClickedLink } from './openClickedLink';
 import { createPopupMenuForServerView } from './popupMenu';
 import { createServerFailureTracker } from './serverFailure';
 import type { ReconnectBackoff } from './stuckNavigation';
@@ -823,14 +824,7 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
         disposition === 'foreground-tab' ||
         disposition === 'background-tab'
       ) {
-        isProtocolAllowed(url).then((allowed) => {
-          if (!allowed) {
-            return { action: 'deny' };
-          }
-
-          openExternal(url);
-          return { action: 'deny' };
-        });
+        openClickedLink(url);
         return { action: 'deny' };
       }
 
@@ -918,6 +912,11 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
 
     // prevents the webview from navigating because of twitter preview links
     guestWebContents.on('will-navigate', (e, redirectUrl) => {
+      if (openAppLink(redirectUrl)) {
+        e.preventDefault();
+        return;
+      }
+
       const { protocol, hostname } = new URL(redirectUrl);
 
       if (protocol !== 'http:' && protocol !== 'https:') {
@@ -929,13 +928,7 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
 
       if (preventNavigateHosts.includes(hostname)) {
         e.preventDefault();
-        isProtocolAllowed(redirectUrl).then((allowed) => {
-          if (!allowed) {
-            return;
-          }
-
-          openExternal(redirectUrl);
-        });
+        openClickedLink(redirectUrl);
       }
     });
   });

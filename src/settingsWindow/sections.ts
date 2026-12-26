@@ -207,7 +207,7 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       'dialog.about.updateChannel.label': ({
         isDeveloperModeEnabled,
         canUpdate,
-      }) => isDeveloperModeEnabled && canUpdate,
+      }) => !brand.isWhiteLabel && isDeveloperModeEnabled && canUpdate,
       'settings.options.verboseOutlookLogging': developerModeOnly,
       'settings.options.detailedEventsLogging': developerModeOnly,
       'settings.options.debugLogging': developerModeOnly,

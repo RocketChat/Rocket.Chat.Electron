@@ -7,6 +7,7 @@ import type { NsisUpdater, VerifyUpdateCodeSignature } from 'electron-updater';
 import { gt as semverGt, inc as semverInc } from 'semver';
 
 import { publish } from '../../electron-builder.json';
+import brand from '../brand.json';
 import { loggers } from '../logging/scopes';
 import { listen, dispatch, select } from '../store';
 import type { RootState } from '../store/rootReducer';
@@ -962,6 +963,10 @@ const resolveUpdateChannel = ({
   updateChannel,
   isEachUpdatesSettingConfigurable,
 }: UpdateConfiguration): string => {
+  // The build writes no other files for the feed of a brand.
+  if (brand.isWhiteLabel) {
+    return 'latest';
+  }
   const buildChannel = getBuildChannel(app.getVersion());
   return isEachUpdatesSettingConfigurable &&
     parsePullRequestChannel(buildChannel) !== null &&

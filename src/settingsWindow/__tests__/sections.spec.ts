@@ -104,6 +104,13 @@ describe('settings search availability', () => {
     expect(keys).not.toContain('dialog.about.updateChannel.label');
   });
 
+  it('does not index the update channel in a white-label build', () => {
+    const replaced = jest.replaceProperty(brand, 'isWhiteLabel', true);
+    const keys = searchableKeys(context({ isDeveloperModeEnabled: true }));
+    replaced.restore();
+    expect(keys).not.toContain('dialog.about.updateChannel.label');
+  });
+
   it('indexes only the platform settings that the section renders', () => {
     const darwin = searchableKeys(context({ platform: 'darwin' }));
     const win32 = searchableKeys(context({ platform: 'win32' }));

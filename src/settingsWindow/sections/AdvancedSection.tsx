@@ -1,6 +1,7 @@
 import { Box, FieldGroup } from '@rocket.chat/fuselage';
 import { useSelector } from 'react-redux';
 
+import brand from '../../brand.json';
 import type { RootState } from '../../store/rootReducer';
 import { DebugLogging } from '../../ui/components/SettingsView/features/DebugLogging';
 import { DetailedEventsLogging } from '../../ui/components/SettingsView/features/DetailedEventsLogging';
@@ -30,7 +31,7 @@ export const AdvancedSection = () => {
 
   return (
     <Box is='form'>
-      {canUpdate && isDeveloperModeEnabled && (
+      {!brand.isWhiteLabel && canUpdate && isDeveloperModeEnabled && (
         <>
           <FieldGroup>
             <UpdateChannel />

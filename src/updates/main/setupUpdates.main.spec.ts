@@ -2,6 +2,7 @@ import fs from 'fs';
 
 import { app } from 'electron';
 
+import brand from '../../brand.json';
 import { ABOUT_DIALOG_UPDATE_CHANNEL_CHANGED } from '../../ui/actions';
 // eslint-disable-next-line import/order
 import {
@@ -259,6 +260,14 @@ describe('updates/setupUpdates', () => {
         expect(autoUpdater.allowDowngrade).toBe(false);
       }
     );
+
+    it('reads the latest files of a white-label feed on every channel', async () => {
+      const replaced = jest.replaceProperty(brand, 'isWhiteLabel', true);
+      withChannel('beta');
+      await setupUpdates();
+      replaced.restore();
+      expect(readyChannel()).toBe('latest');
+    });
 
     it('keeps the same rules when the user changes the channel', async () => {
       withChannel('alpha');

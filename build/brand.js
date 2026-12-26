@@ -4,6 +4,7 @@ const path = require('path');
 
 const electronBuilderJson = require('../electron-builder.json');
 const packageJson = require('../package.json');
+const { getProgIdPrefix } = require('./windowsNames');
 
 const root = path.join(__dirname, '..');
 const brandingDir = path.join(root, 'branding');
@@ -23,7 +24,15 @@ const FORMAT_VERSION = MIGRATIONS.length + 1;
 const isObject = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 const isFile = (file) => fs.existsSync(file) && fs.statSync(file).isFile();
-const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
+const readJson = (file) => {
+  const json = fs.readFileSync(file, 'utf8');
+  if (json.startsWith('\uFEFF')) {
+    throw new Error(
+      'the file starts with a byte order mark, which editors do not show. Save it as "UTF-8" without "BOM".'
+    );
+  }
+  return JSON.parse(json);
+};
 const toPosix = (file) => file.split(path.sep).join('/');
 
 const matches = (pattern) => (value) =>
@@ -287,6 +296,13 @@ const holdsLogin = (feed) => {
   return Boolean(username || password || search);
 };
 
+const isWithoutHttps = (feed) =>
+  feed.protocol === 'http' ||
+  (feed.provider === 'generic' && !url.isValid(feed.url)) ||
+  [feed.url, feed.endpoint].some(
+    (address) => address != null && !url.isValid(address)
+  );
+
 const checkFeeds = (electronBuilder) => {
   const errors = Object.entries(electronBuilder)
     .filter(([, value]) => isObject(value) && 'publish' in value)
@@ -296,13 +312,6 @@ const checkFeeds = (electronBuilder) => {
     );
 
   const { publish } = electronBuilder;
-const isWithoutHttps = (feed) =>
-  feed.protocol === 'http' ||
-  (feed.provider === 'generic' && !url.isValid(feed.url)) ||
-  [feed.url, feed.endpoint].some(
-    (address) => address != null && !url.isValid(address)
-  );
-
   if (publish === null) return errors;
   if (!Array.isArray(publish) || !publish.every(OPTIONS.updates.isValid)) {
     return [
@@ -324,15 +333,6 @@ const isWithoutHttps = (feed) =>
         'The update feed holds a token, a password or "requestHeaders", or its address has a "?" part. The build writes this entry into the app, so each user could read it. Remove it, and use a feed that needs no login.'
       );
     }
-    if (feed.channel !== undefined && feed.channel !== 'latest') {
-      errors.push(
-        `The update feed has the channel ${JSON.stringify(feed.channel)}, but the app reads the "latest" files. Your users would get no updates. Remove "channel".`
-      );
-    }
-    if (isOurFeed(feed)) {
-      errors.push(
-        'The update feed is the feed of Rocket.Chat. Your users would get the Rocket.Chat app as an update. Set "updates" to your own feed, or remove it.'
-      );
     if (feed.private) {
       errors.push(
         'The update feed is a private repository. The app of a user has no login for it, so your users would get no updates. Use a feed that needs no login.'
@@ -343,10 +343,40 @@ const isWithoutHttps = (feed) =>
         `The address of the update feed is not ${url.hint}. On another connection, anyone in the network could send a false update.`
       );
     }
+    if (feed.channel !== undefined && feed.channel !== 'latest') {
+      errors.push(
+        `The update feed has the channel ${JSON.stringify(feed.channel)}, but the app reads the "latest" files. Your users would get no updates. Remove "channel".`
+      );
+    }
+    if (isOurFeed(feed)) {
+      errors.push(
+        'The update feed is the feed of Rocket.Chat. Your users would get the Rocket.Chat app as an update. Set "updates" to your own feed, or remove it.'
+      );
     }
   }
   return errors;
 };
+
+/** Our images in the overrides, which would replace the ones of the brand. */
+const findOurImages = (dir) => {
+  const file = path.join(dir, 'electron-builder.json');
+  const images = [];
+  JSON.stringify(isFile(file) ? readJson(file) : {}, (key, value) => {
+    if (
+      key !== 'to' &&
+      typeof value === 'string' &&
+      isFile(path.join(dir, 'generated', value))
+    ) {
+      images.push(value);
+    }
+    return value;
+  });
+  return images;
+};
+
+// The browser draws an SVG file alone, and leaves out each file that it names.
+const LINKED_FILE =
+  /<(?!a\b)[^>]*\bhref\s*=\s*["'](?!\s*(?:data:|#))|\burl\((?!\s*["']?\s*(?:data:|#))/i;
 
 const checkBrand = (dir) => {
   const file = path.join(dir, 'brand.json');
@@ -395,6 +425,12 @@ const checkBrand = (dir) => {
   for (const name of SVG_FILES) {
     if (!isFile(path.join(dir, name))) {
       errors.push(`branding/${name} does not exist.`);
+    } else if (
+      LINKED_FILE.test(fs.readFileSync(path.join(dir, name), 'utf8'))
+    ) {
+      errors.push(
+        `branding/${name} names another file, which would be missing in the image. Embed that file in the SVG file.`
+      );
     }
   }
   for (const name of [...RESOURCE_FILES, 'electron-builder.json']) {
@@ -442,6 +478,19 @@ const checkBrand = (dir) => {
       'branding/electron-builder.json changes the name of the app. Set "productName" and "packageName" in branding/brand.json.'
     );
   }
+  if (
+    extraMetadata?.version !== undefined &&
+    !matches(/^(0|[1-9]\d*)(\.(0|[1-9]\d*)){2}$/)(extraMetadata.version)
+  ) {
+    errors.push(
+      '"extraMetadata.version" in branding/electron-builder.json is not valid. Use three numbers, for example "4.20.1". With another form, the app cannot update.'
+    );
+  }
+  for (const image of findOurImages(dir)) {
+    errors.push(
+      `branding/electron-builder.json names "${image}", which is an image of Rocket.Chat. Remove it, because the build uses the image of your brand. If you need the path, write "branding/generated/${image}".`
+    );
+  }
   errors.push(...checkFeeds(electronBuilder));
   if (!areImagesCurrent(dir)) {
     errors.push(
@@ -457,6 +506,11 @@ const checkBrand = (dir) => {
   if (brand.appId === electronBuilderJson.appId) {
     warnings.push(
       `"appId" is the ID of the Rocket.Chat app. Keep it only if your users already have your app with this ID.`
+    );
+  }
+  if (/^RocketChat$/i.test(getProgIdPrefix(brand.productName))) {
+    warnings.push(
+      '"productName" gives the names of the Rocket.Chat app in the Windows registry. If a computer has both apps, the removal of one breaks the tel: links of the other.'
     );
   }
   const defaults = Object.fromEntries(

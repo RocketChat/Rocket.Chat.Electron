@@ -73,6 +73,9 @@ const createAppIcon = (): ReactElement =>
 
 let browser: Browser | undefined;
 
+const launchBrowser = (): Promise<Browser> =>
+  puppeteer.launch({ headless: 'shell', args: ['--use-gl=desktop'] });
+
 const closeBrowser = async (): Promise<void> => {
   await browser?.close();
   browser = undefined;
@@ -82,10 +85,7 @@ const convertSvgToPng = async (
   svg: string,
   ...sizes: (number | [number, number])[]
 ): Promise<Buffer[]> => {
-  browser ??= await puppeteer.launch({
-    headless: 'shell',
-    args: ['--use-gl=desktop'],
-  });
+  browser ??= await launchBrowser();
   const page = await browser.newPage();
   await page.goto(
     `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
@@ -118,6 +118,31 @@ const convertSvgToPng = async (
   await page.close();
 
   return buffers;
+};
+
+// Without this, a broken file gives the "broken image" picture of the browser.
+const checkBrandArt = async (art: BrandArt): Promise<void> => {
+  browser ??= await launchBrowser();
+  const page = await browser.newPage();
+  for await (const [name, svg] of Object.entries(art)) {
+    const isImage = await page.evaluate(
+      (source) => {
+        const image = new Image();
+        image.src = source;
+        return image.decode().then(
+          () => true,
+          () => false
+        );
+      },
+      `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
+    );
+    if (!isImage) {
+      throw new Error(
+        `branding/${name}.svg is not an SVG image that a browser can draw.`
+      );
+    }
+  }
+  await page.close();
 };
 
 const writeFile = async (name: string, data: Buffer): Promise<void> => {
@@ -377,7 +402,7 @@ export const buildBrandImages = async (
 ): Promise<void> => {
   brand = art;
   outputDir = folder;
-  await createAllImages().finally(closeBrowser);
+  await checkBrandArt(art).then(createAllImages).finally(closeBrowser);
 };
 
 const run = async (): Promise<void> => {

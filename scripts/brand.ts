@@ -42,9 +42,6 @@ const check = (): void => {
     );
   }
   const { errors, warnings = [], defaults = {} } = checkBrand(brandingDir);
-  if (errors.length > 0) {
-    throw new Error(`Your brand cannot be used:\n- ${errors.join('\n- ')}`);
-  }
   for (const warning of warnings) console.warn(`Warning: ${warning}`);
   const options = Object.entries(defaults).map(
     ([key, value]) => `- ${key}: ${JSON.stringify(value)}`
@@ -53,6 +50,9 @@ const check = (): void => {
     console.log(
       `These options are not in branding/brand.json and use their default:\n${options.join('\n')}`
     );
+  }
+  if (errors.length > 0) {
+    throw new Error(`Your brand cannot be used:\n- ${errors.join('\n- ')}`);
   }
   console.log('Your brand is ready to build.');
 };

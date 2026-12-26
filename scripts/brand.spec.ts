@@ -428,6 +428,49 @@ describe('brand check', () => {
     }
   );
 
+  it.each(['4.20', '4.20.1.2', '4.20.1-acme.1', '4.020.1', 4])(
+    'stops the build for the version %p, which cannot update',
+    (version) => {
+      expect(() =>
+        loadConfig({ electronBuilder: { extraMetadata: { version } } })
+      ).toThrow('Use three numbers');
+    }
+  );
+
+  it('stops the build when electron-builder.json names an image of ours', () => {
+    expect(() =>
+      loadConfig({ electronBuilder: { mac: { icon: 'build/icon.icns' } } })
+    ).toThrow('write "branding/generated/build/icon.icns"');
+
+    const extraResources = [
+      { from: 'branding/generated/build/icon.ico', to: 'build/icon.ico' },
+    ];
+    expect(loadConfig({ electronBuilder: { extraResources } })).toMatchObject({
+      extraResources,
+    });
+  });
+
+  it('names an invisible byte order mark', () => {
+    const dir = createBrand();
+    const file = path.join(dir, 'servers.json');
+    writeFileSync(file, `\uFEFF${readFileSync(file, 'utf8')}`);
+    expect(() => loadBrand(dir)).toThrow('Save it as "UTF-8" without "BOM"');
+  });
+
+  it.each([
+    ['<image href="icon.png"/>', 1],
+    ['<image x="1" xlink:href=\'icon.png\'/>', 1],
+    ['<rect fill="url(art.svg#sky)"/>', 1],
+    ['<image href="data:image/png;base64,AAAA"/>', 0],
+    ['<a href="https://acme.example"><use href="#logo"/></a>', 0],
+    ['<rect fill="url(#sky)"/><rect fill="url(\'#sky\')"/>', 0],
+  ])('finds the linked file of an SVG file with %s', (content, count) => {
+    const dir = createBrand();
+    writeFileSync(path.join(dir, 'icon.svg'), `<svg>${content}</svg>`);
+    writeImagesHash(dir);
+    expect(checkBrand(dir).errors).toHaveLength(count);
+  });
+
   it('names a missing SVG file', () => {
     const dir = createBrand();
     rmSync(path.join(dir, 'tray.svg'));
@@ -541,9 +584,36 @@ describe('yarn brand:check', () => {
       expect.stringContaining('"appId" is the ID of the Rocket.Chat app'),
     ]);
   });
+
+  it.each(['RocketChat', 'Rocket Chat'])(
+    'warns that %s has the registry names of our app',
+    (productName) => {
+      expect(checkBrand(createBrand({ brand: { productName } }))).toMatchObject(
+        {
+          errors: [],
+          warnings: [expect.stringContaining('in the Windows registry')],
+        }
+      );
+    }
+  );
 });
 
 describe('modules of a brand bundle', () => {
+  it('keeps a password of branding/electron-builder.json out of the app', () => {
+    const dir = createBrand({
+      electronBuilder: {
+        win: { signtoolOptions: { certificatePassword: 'example' } },
+      },
+    });
+
+    const config = loadModule(dir, 'electron-builder.json');
+    expect(Object.keys(config)).toEqual(['appId', 'protocols', 'publish']);
+    expect(config).toMatchObject({
+      appId: 'com.acme.chat',
+      protocols: [{ schemes: ['acme-chat'] }, {}],
+    });
+  });
+
   it('replaces our name in every text of the app', () => {
     const texts = loadModule(createBrand(), 'src/i18n/en.i18n.json');
 
@@ -616,18 +686,3 @@ describe('modules of a brand bundle', () => {
     );
   });
 });
-  it('keeps a password of branding/electron-builder.json out of the app', () => {
-    const dir = createBrand({
-      electronBuilder: {
-        win: { signtoolOptions: { certificatePassword: 'example' } },
-      },
-    });
-
-    const config = loadModule(dir, 'electron-builder.json');
-    expect(Object.keys(config)).toEqual(['appId', 'protocols', 'publish']);
-    expect(config).toMatchObject({
-      appId: 'com.acme.chat',
-      protocols: [{ schemes: ['acme-chat'] }, {}],
-    });
-  });
-

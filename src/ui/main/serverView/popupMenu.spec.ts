@@ -58,6 +58,7 @@ const createWebContents = (defaults?: {
   availableSpellCheckerLanguages?: string[];
   spellCheckerEnabled?: boolean;
 }) => ({
+  getURL: () => 'https://example.test/home',
   session: {
     isSpellCheckerEnabled: jest
       .fn()

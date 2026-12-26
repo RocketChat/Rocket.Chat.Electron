@@ -137,14 +137,14 @@ const createImageMenuTemplate = (
     : [];
 
 const createLinkMenuTemplate = (
-  _serverViewWebContents: WebContents,
+  serverViewWebContents: WebContents,
   { linkURL, linkText }: ContextMenuParams
 ): MenuItemConstructorOptions[] =>
   linkURL
     ? [
         {
           label: t('contextMenu.openLink'),
-          click: () => openClickedLink(linkURL),
+          click: () => openClickedLink(linkURL, serverViewWebContents),
         },
         {
           label: t('contextMenu.copyLinkText'),

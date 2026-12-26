@@ -364,8 +364,8 @@ A white-label app also has its own scheme
 ([White-label build](white-label.md#links-that-open-your-app)). Links can also
 use the `https://go.rocket.chat/<action>` form. The app reads the action from the
 last part before the parameters, because a server puts it after its
-`DeepLink_Url` setting. A click in a workspace on a link to an added workspace
-opens in the app. Source:
+`DeepLink_Url` setting. A click in a workspace on a room or invite link of the
+same workspace opens there. Source:
 `src/deepLinks/main.ts`.
 
 | Link                                        | What it does                                                                              | Source                                                                        | Platform                                                                  |

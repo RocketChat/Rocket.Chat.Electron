@@ -21,7 +21,7 @@ import {
   setVideoCallGuestMatcher,
   setupServerViewPermissionHandler,
 } from './index';
-import { setAppLinkHandler } from './openClickedLink';
+import { setWorkspaceLinkHandler } from './openClickedLink';
 import { watchStuckNavigation } from './stuckNavigation';
 
 jest.mock('electron', () => ({
@@ -119,6 +119,7 @@ describe('serverView attachGuestWebContentsEvents will-navigate guard', () => {
         }
       }),
       setWindowOpenHandler: jest.fn(),
+      getURL: jest.fn(() => 'https://open.rocket.chat/home'),
       session: { setPermissionRequestHandler: jest.fn() },
     } as unknown as WebContents;
 
@@ -158,15 +159,16 @@ describe('serverView attachGuestWebContentsEvents will-navigate guard', () => {
     expect(event.preventDefault).toHaveBeenCalled();
   });
 
-  it('opens a link to an added workspace in the app', () => {
+  it('opens a link to the same workspace there', () => {
     const handler = jest.fn(() => true);
-    setAppLinkHandler(handler);
+    setWorkspaceLinkHandler(handler);
     const event = createEvent();
     willNavigateHandler(event, 'rocketchat://room?host=open.rocket.chat');
-    setAppLinkHandler(() => false);
+    setWorkspaceLinkHandler(() => false);
 
     expect(handler).toHaveBeenCalledWith(
-      'rocketchat://room?host=open.rocket.chat'
+      'rocketchat://room?host=open.rocket.chat',
+      'https://open.rocket.chat/home'
     );
     expect(event.preventDefault).toHaveBeenCalled();
     expect(mockIsProtocolAllowed).not.toHaveBeenCalled();

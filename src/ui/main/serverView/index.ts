@@ -74,7 +74,7 @@ import {
   terminateIfUnresponsive,
 } from './hangRecovery';
 import { isMarkdownViewerDownloadUrl } from './isMarkdownViewerDownloadUrl';
-import { openAppLink, openClickedLink } from './openClickedLink';
+import { openClickedLink, openWorkspaceLink } from './openClickedLink';
 import { createPopupMenuForServerView } from './popupMenu';
 import { createServerFailureTracker } from './serverFailure';
 import type { ReconnectBackoff } from './stuckNavigation';
@@ -824,7 +824,7 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
         disposition === 'foreground-tab' ||
         disposition === 'background-tab'
       ) {
-        openClickedLink(url);
+        openClickedLink(url, webContents);
         return { action: 'deny' };
       }
 
@@ -912,7 +912,7 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
 
     // prevents the webview from navigating because of twitter preview links
     guestWebContents.on('will-navigate', (e, redirectUrl) => {
-      if (openAppLink(redirectUrl)) {
+      if (openWorkspaceLink(redirectUrl, guestWebContents)) {
         e.preventDefault();
         return;
       }
@@ -928,7 +928,7 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
 
       if (preventNavigateHosts.includes(hostname)) {
         e.preventDefault();
-        openClickedLink(redirectUrl);
+        openClickedLink(redirectUrl, guestWebContents);
       }
     });
   });

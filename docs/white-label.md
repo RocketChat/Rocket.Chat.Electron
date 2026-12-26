@@ -71,8 +71,8 @@ With each value, a login that starts in your app comes back to your app. The
 exception is a Snap, a Flatpak or an AppImage on Linux, because these cannot take
 links from another app. Use the `deb` or `rpm` package when users have both apps.
 
-In your app, a click on a room, invite, call or login link of a workspace that is
-already in the app opens it there. Another installed app does not get it.
+In your app, a click on a room or invite link of the open workspace stays in your
+app. Another installed app does not get it.
 
 ### Set up your server
 

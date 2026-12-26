@@ -24,7 +24,7 @@ import {
   isConferenceCallPageUrl,
   requestConferenceWindow,
 } from '../ui/main/serverView/conferenceWindow';
-import { setAppLinkHandler } from '../ui/main/serverView/openClickedLink';
+import { setWorkspaceLinkHandler } from '../ui/main/serverView/openClickedLink';
 import type { UiPreviewSource } from '../ui/main/serverView/uiPreview';
 import {
   isUiPreviewAllowed,
@@ -239,7 +239,7 @@ const getServerPageUrl = (path: string, serverUrl: string): URL =>
 const withoutSubfolder = (path: string, serverUrl: string): string => {
   const { pathname: folder } = getServerPageUrl('', serverUrl);
   const page = path.startsWith('/') ? path : `/${path}`;
-  return page.startsWith(folder) ? page.slice(folder.length) : path;
+  return page.slice(page.startsWith(folder) ? folder.length : 1);
 };
 
 function getWebContents(serverUrl: string): Promise<WebContents>;
@@ -512,17 +512,19 @@ const processDeepLink = async (deepLink: string): Promise<void> => {
 };
 
 /**
- * Opens a link to a page of an added workspace. The system can give such a link
- * to another app, for example a rocketchat:// link when Rocket.Chat is installed.
+ * Opens a room or an invite of the workspace that shows the link. The system can
+ * give a rocketchat:// link to another app. Embedded content can open links
+ * without a click, so all other links keep the question about external apps.
  */
-const openWorkspaceLink = (link: string): boolean => {
+const openInWorkspace = (link: string, pageUrl: string): boolean => {
   const deepLink = parseDeepLink(link);
   const host = deepLink && getLinkedHost(deepLink.args);
+  const address = host && findAddedServerAddress(host);
 
   if (
-    !host ||
-    !/^(auth|room|invite|conference)$/.test(deepLink.action) ||
-    !findAddedServerAddress(host)
+    !address ||
+    !/^(room|invite)$/.test(deepLink.action) ||
+    parseServerUrl(pageUrl)?.origin !== new URL(address).origin
   ) {
     return false;
   }
@@ -535,7 +537,7 @@ export const setupDeepLinks = (): void => {
   pendingOpenUrls.length = 0;
   isOpenUrlProcessingReady = false;
 
-  setAppLinkHandler(openWorkspaceLink);
+  setWorkspaceLinkHandler(openInWorkspace);
 
   app.addListener('open-url', async (event, url): Promise<void> => {
     event.preventDefault();

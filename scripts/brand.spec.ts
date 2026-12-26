@@ -277,6 +277,7 @@ describe('brand check', () => {
     ['productName', 'Acme Chat.', '"productName" is not valid.'],
     ['productName', 'Acme $HOME', '"productName" is not valid.'],
     ['productName', 'Acme `id`', '"productName" is not valid.'],
+    ['productName', "Kid's Chat", '"productName" is not valid.'],
     ['companyName', 'Acme "Labs"', '"companyName" is not valid.'],
     ['companyName', 'Acme\nLabs', '"companyName" is not valid.'],
     ['websiteUrl', 'http://acme.example', '"websiteUrl" is not valid.'],

@@ -33,9 +33,9 @@ const url = {
 const REQUIRED = {
   // It names files on every platform, and a Linux install script quotes it.
   productName: {
-    hint: 'a name without \\ / : * ? " < > | $ `, and without a dot or space at its end',
+    hint: 'a name without \\ / : * ? " \' < > | $ `, and without a dot or space at its end',
     isValid: matches(
-      /^[^\\/:*?"<>|$`\s]([^\\/:*?"<>|$`\r\n\t]*[^\\/:*?"<>|$`\s.])?$/
+      /^[^\\/:*?"'<>|$`\s]([^\\/:*?"'<>|$`\r\n\t]*[^\\/:*?"'<>|$`\s.])?$/
     ),
   },
   packageName: {

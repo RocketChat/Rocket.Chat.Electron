@@ -4,6 +4,7 @@ import { promisify } from 'util';
 
 import { app } from 'electron';
 
+import { electronBuilderJsonInformation } from '../app/main/app';
 import brand from '../brand.json';
 import { loggers } from '../logging/scopes';
 
@@ -63,8 +64,14 @@ const findOtherOwner = async (): Promise<string | null> => {
   }
 };
 
-/** Opens rocketchat:// links from now on, unless another installed app does. */
+/**
+ * Opens rocketchat:// links from now on, unless another installed app does. The
+ * app always claims its own link type, so this is only for an app with another one.
+ */
 export const takeFreeRocketchatLinks = async (): Promise<void> => {
+  if (electronBuilderJsonInformation.protocol === ROCKETCHAT_LINK_TYPE) {
+    return;
+  }
   if (isAlwaysOurs || !(await findOtherOwner())) {
     app.setAsDefaultProtocolClient(ROCKETCHAT_LINK_TYPE);
   }

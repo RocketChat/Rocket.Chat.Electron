@@ -19,11 +19,15 @@ const mockApp = Object.assign(new EventEmitter(), {
   },
 });
 
+const mockBuild = { protocol: 'acme-chat' };
 const mockExistsSync = jest.fn();
 const mockExecFile = jest.fn();
 const mockExecFileSync = jest.fn();
 
 jest.mock('electron', () => ({ app: mockApp }));
+jest.mock('../../app/main/app', () => ({
+  electronBuilderJsonInformation: mockBuild,
+}));
 jest.mock('fs', () => ({
   ...jest.requireActual('fs'),
   existsSync: mockExistsSync,
@@ -53,6 +57,7 @@ beforeEach(() => {
   jest.useFakeTimers();
   mockApp.removeAllListeners();
   mockOwner = OTHER_APP;
+  mockBuild.protocol = 'acme-chat';
   mockExistsSync.mockReturnValue(true);
   mockExecFile.mockImplementation((_file, _args, callback) =>
     callback(null, { stdout: `${mockOwner ?? ''}\n` })
@@ -94,6 +99,12 @@ describe('at startup', () => {
   it('takes the links from another app with "always"', async () => {
     await load('always').takeFreeRocketchatLinks();
     expect(mockOwner).toBe('us');
+  });
+
+  it('does not claim the own link type of the app again', async () => {
+    mockBuild.protocol = 'rocketchat';
+    await load('always').takeFreeRocketchatLinks();
+    expect(mockApp.setAsDefaultProtocolClient).not.toHaveBeenCalled();
   });
 });
 

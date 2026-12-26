@@ -8,12 +8,17 @@ const packageJson = require('../package.json');
 const root = path.join(__dirname, '..');
 const brandingDir = path.join(root, 'branding');
 
-const FORMAT_VERSION = 1;
 // The address of a GitHub repository holds the name too, and must keep it.
 const OUR_NAME = /(?<!RocketChat\/)Rocket\.Chat/g;
 const OUR_LINK_TYPE = 'rocketchat';
 const SVG_FILES = ['icon.svg', 'tray.svg', 'logo.svg'];
 const RESOURCE_FILES = ['servers.json', 'overridden-settings.json'];
+
+// Entry N changes the values of a brand.json from format N + 1 to N + 2. Add an
+// entry only when a key gets another name or goes away. A new key in OPTIONS
+// has a default value, so it needs no entry.
+const MIGRATIONS = [];
+const FORMAT_VERSION = MIGRATIONS.length + 1;
 
 const isObject = (value) =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -318,9 +323,13 @@ const checkBrand = (dir) => {
     };
   }
   if (source?.formatVersion !== FORMAT_VERSION) {
+    const advice =
+      source?.formatVersion < FORMAT_VERSION
+        ? 'Run yarn brand:check. It changes the file.'
+        : 'Merge the release that belongs to this folder.';
     return {
       errors: [
-        `"formatVersion" in branding/brand.json is ${JSON.stringify(source?.formatVersion)}, but this version of the app reads format ${FORMAT_VERSION}. Merge the release that belongs to this folder.`,
+        `"formatVersion" in branding/brand.json is ${JSON.stringify(source?.formatVersion)}, but this version of the app reads format ${FORMAT_VERSION}. ${advice}`,
       ],
     };
   }
@@ -398,7 +407,45 @@ const checkBrand = (dir) => {
       'The images in branding/generated are missing or old. Run yarn brand:images.'
     );
   }
-  return { errors, brand, electronBuilder };
+
+  const warnings = Object.keys({ ...REQUIRED, ...OPTIONS })
+    .filter(
+      (key) => /Url$/.test(key) && /rocket\.?chat/i.test(String(brand[key]))
+    )
+    .map((key) => `"${key}" shows the name of Rocket.Chat to your users.`);
+  if (brand.appId === electronBuilderJson.appId) {
+    warnings.push(
+      `"appId" is the ID of the Rocket.Chat app. Keep it only if your users already have your app with this ID.`
+    );
+  }
+  const defaults = Object.fromEntries(
+    Object.keys(OPTIONS)
+      .filter((key) => !(key in values))
+      .map((key) => [key, brand[key]])
+  );
+  return { errors, warnings, defaults, brand, electronBuilder };
+};
+
+/** Changes a brand.json of an earlier format to the current one. */
+const migrateBrand = (dir, migrations = MIGRATIONS) => {
+  const file = path.join(dir, 'brand.json');
+  let source;
+  try {
+    source = readJson(file);
+  } catch {
+    // checkBrand reports a missing file and an invalid file.
+    return false;
+  }
+  const { formatVersion, ...values } = source;
+  if (!(formatVersion >= 1 && formatVersion <= migrations.length)) return false;
+  const migrated = {
+    formatVersion: migrations.length + 1,
+    ...migrations
+      .slice(formatVersion - 1)
+      .reduce((result, migrate) => migrate(result), values),
+  };
+  fs.writeFileSync(file, `${JSON.stringify(migrated, null, 2)}\n`);
+  return true;
 };
 
 /** The brand of this build. Without a branding folder, it changes nothing. */
@@ -475,4 +522,10 @@ const loadBrand = (dir = brandingDir) => {
   };
 };
 
-module.exports = { brandingDir, checkBrand, loadBrand, writeImagesHash };
+module.exports = {
+  brandingDir,
+  checkBrand,
+  loadBrand,
+  migrateBrand,
+  writeImagesHash,
+};

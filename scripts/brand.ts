@@ -1,8 +1,13 @@
-// Usage: yarn brand:init | yarn brand:images
+// Usage: yarn brand:init | yarn brand:images | yarn brand:check
 import { cpSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { brandingDir, writeImagesHash } from '../build/brand';
+import {
+  brandingDir,
+  checkBrand,
+  migrateBrand,
+  writeImagesHash,
+} from '../build/brand';
 
 const init = (): void => {
   if (existsSync(brandingDir)) {
@@ -10,7 +15,7 @@ const init = (): void => {
   }
   cpSync(join(__dirname, 'brand-template'), brandingDir, { recursive: true });
   console.log(
-    'Created branding/ with example values. Replace the values and the SVG files, then run yarn brand:images.'
+    'Created branding/ with example values. Replace the values and the SVG files, then run yarn brand:images and yarn brand:check.'
   );
 };
 
@@ -30,13 +35,37 @@ const images = async (): Promise<void> => {
   );
 };
 
-const commands = { init, images };
+const check = (): void => {
+  if (migrateBrand(brandingDir)) {
+    console.log(
+      'Changed branding/brand.json to the format of this release. Commit it with your brand.'
+    );
+  }
+  const { errors, warnings = [], defaults = {} } = checkBrand(brandingDir);
+  if (errors.length > 0) {
+    throw new Error(`Your brand cannot be used:\n- ${errors.join('\n- ')}`);
+  }
+  for (const warning of warnings) console.warn(`Warning: ${warning}`);
+  const options = Object.entries(defaults).map(
+    ([key, value]) => `- ${key}: ${JSON.stringify(value)}`
+  );
+  if (options.length > 0) {
+    console.log(
+      `These options are not in branding/brand.json and use their default:\n${options.join('\n')}`
+    );
+  }
+  console.log('Your brand is ready to build.');
+};
+
+const commands = { init, images, check };
 
 Promise.resolve()
   .then(() => {
     const name = process.argv[2];
-    if (name !== 'init' && name !== 'images') {
-      throw new Error('Use yarn brand:init or yarn brand:images.');
+    if (name !== 'init' && name !== 'images' && name !== 'check') {
+      throw new Error(
+        'Use yarn brand:init, yarn brand:images or yarn brand:check.'
+      );
     }
     return commands[name]();
   })

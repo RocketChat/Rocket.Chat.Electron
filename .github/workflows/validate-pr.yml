@@ -184,3 +184,61 @@ jobs:
             Write-Host $(Receive-Job -Job $job)
           }
           Remove-Job -force $job
+
+  # Packs the example brand of `yarn brand:init`. The pack step stops when a file
+  # still shows our name.
+  brand:
+    permissions:
+      contents: read
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - windows-latest
+          - macos-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Disable git core.autocrlf
+        run: git config --global core.autocrlf false
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Node 24.11.1
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24.11.1'
+      - name: Setup node_modules cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          # .yarn/cache is project-local (enableGlobalCache: false); without it
+          # every job re-fetches all package archives even on a node_modules hit.
+          path: |
+            **/node_modules
+            .yarn/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-modules-${{ hashFiles('**/yarn.lock') }}
+      - name: Install package dependencies
+        run: yarn install
+      - name: Setup Electron download cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          # electron-builder --dir downloads the Electron zip on every run
+          # otherwise. Paths follow @electron/get's per-OS cache location.
+          path: |
+            ~/.cache/electron
+            ~/.cache/electron-builder
+            ~/AppData/Local/electron/Cache
+            ~/AppData/Local/electron-builder/Cache
+          key: ${{ runner.os }}-${{ runner.arch }}-electron-${{ hashFiles('**/yarn.lock') }}
+      - name: Install the browser that draws the images
+        # The node_modules cache does not hold it.
+        run: node node_modules/puppeteer/install.mjs
+      - name: Create the brand
+        run: yarn brand:init
+      - name: Draw the images of the brand
+        run: yarn brand:images
+      - name: Check the brand
+        run: yarn brand:check
+      - name: Build app/
+        run: yarn build
+      - name: Pack the app and look for our name
+        run: yarn electron-builder --config build/electron-builder.config.js --publish never --dir

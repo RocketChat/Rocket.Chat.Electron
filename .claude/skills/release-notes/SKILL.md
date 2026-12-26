@@ -61,6 +61,9 @@ Put each change in one group, by its effect and not by its commit prefix:
 | 🐛 Fixes              | Something that now works as the user expects                             |
 | 🔧 Internal           | Builds, CI, tests, documentation and tooling                             |
 
+- White-label builds: when `git diff <FROM>..<TO> -- build/brand.js` changes
+  `REQUIRED`, `OPTIONS` or `MIGRATIONS`, add one line to Improvements. Name the
+  key and say "run `yarn brand:check`".
 - A change that users can see is never Internal.
 - A pull request with several visible changes gets one line for each, in the
   matching group, with the same number.

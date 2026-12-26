@@ -9,7 +9,12 @@ import fs, {
 import { tmpdir } from 'os';
 import path from 'path';
 
-import { loadBrand, writeImagesHash } from '../build/brand';
+import {
+  checkBrand,
+  loadBrand,
+  migrateBrand,
+  writeImagesHash,
+} from '../build/brand';
 import electronBuilderJson from '../electron-builder.json';
 
 const root = path.join(__dirname, '..');
@@ -290,6 +295,7 @@ describe('brand check', () => {
     ['packageName', 'rocketchat', '"protocol" is missing.'],
     ['rocketchatLinks', true, '"rocketchatLinks" is not valid.'],
     ['formatVersion', 2, 'reads format 1. Merge the release'],
+    ['formatVersion', 0, 'reads format 1. Run yarn brand:check.'],
   ])('stops the build when %s is %p', (key, value, message) => {
     expect(() => loadConfig({ brand: { [key]: value } })).toThrow(message);
   });
@@ -340,6 +346,78 @@ describe('brand check', () => {
     const dir = createBrand();
     rmSync(path.join(dir, 'generated', 'build', 'icon.icns'));
     expect(() => loadBrand(dir)).toThrow('Run yarn brand:images.');
+  });
+});
+
+describe('yarn brand:check', () => {
+  // The next release that renames a key adds functions like these.
+  const migrations = [
+    ({ website, ...values }: any) => ({ ...values, websiteUrl: website }),
+    ({ team, ...values }: any) => ({ ...values, appleTeamId: team ?? null }),
+  ];
+  const readBrand = (dir: string) =>
+    JSON.parse(readFileSync(path.join(dir, 'brand.json'), 'utf8'));
+
+  it.each([
+    [1, { website: 'https://old.example', team: 'ABCDE12345' }],
+    [2, { websiteUrl: 'https://old.example', team: 'ABCDE12345' }],
+  ])('changes a brand.json of format %i', (formatVersion, old) => {
+    const dir = createBrand();
+    writeFileSync(
+      path.join(dir, 'brand.json'),
+      JSON.stringify({ formatVersion, productName: 'Acme Chat', ...old })
+    );
+
+    expect(migrateBrand(dir, migrations)).toBe(true);
+    expect(readBrand(dir)).toEqual({
+      formatVersion: 3,
+      productName: 'Acme Chat',
+      websiteUrl: 'https://old.example',
+      appleTeamId: 'ABCDE12345',
+    });
+    expect(migrateBrand(dir, migrations)).toBe(false);
+  });
+
+  it('leaves the current format and the format of a newer release alone', () => {
+    const dir = createBrand({ brand: { formatVersion: 4 } });
+    const before = readBrand(dir);
+
+    expect(migrateBrand(dir, migrations)).toBe(false);
+    expect(migrateBrand(createBrand())).toBe(false);
+    expect(readBrand(dir)).toEqual(before);
+  });
+
+  it('lists the options that use their default', () => {
+    const { defaults } = checkBrand(
+      createBrand({ brand: { windowsPublisher: 'Acme' } })
+    );
+
+    expect(defaults).toMatchObject({
+      protocol: 'acme-chat',
+      documentationUrl: 'https://acme.example',
+    });
+    expect(defaults).not.toHaveProperty('updates');
+    expect(defaults).not.toHaveProperty('windowsPublisher');
+  });
+
+  it('warns about our app ID and our addresses, and does not stop', () => {
+    expect(checkBrand(createBrand()).warnings).toEqual([]);
+
+    const { errors, warnings } = checkBrand(
+      createBrand({
+        brand: {
+          appId: 'chat.rocket',
+          workspaceUrl: 'https://acme.rocket.chat',
+          reportIssueUrl: 'https://github.com/RocketChat/Rocket.Chat/issues',
+        },
+      })
+    );
+    expect(errors).toEqual([]);
+    expect(warnings).toEqual([
+      expect.stringContaining('"workspaceUrl" shows'),
+      expect.stringContaining('"reportIssueUrl" shows'),
+      expect.stringContaining('"appId" is the ID of the Rocket.Chat app'),
+    ]);
   });
 });
 

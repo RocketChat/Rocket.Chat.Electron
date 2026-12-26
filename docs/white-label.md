@@ -26,7 +26,7 @@ certificate in it. Your users can read some of these values in the app.
 
 | Key                | Required | Value                                                                                                                                      |
 | ------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `formatVersion`    | Yes      | The format of this file. Use `1`.                                                                                                          |
+| `formatVersion`    | Yes      | The format of this file. Use `1`. After an update, `yarn brand:check` changes it.                                                          |
 | `productName`      | Yes      | The name that users see, for example `Acme Chat`. It also names the folder of the user data.                                               |
 | `packageName`      | Yes      | The name of the release files and of the Linux package, for example `acme-chat`. Use lowercase letters, digits and `-`.                    |
 | `appId`            | Yes      | The ID of the app, for example `com.acme.chat`.                                                                                            |
@@ -107,16 +107,18 @@ setting of the server changes it, but it comes back to your app.
 4. Replace `icon.svg`, `tray.svg` and `logo.svg`.
 5. Change or delete `servers.json` and `overridden-settings.json`.
 6. Run `yarn brand:images`. It draws all icons and installer images.
-7. Commit `branding/`. Make sure that `branding/generated/build` is in the
+7. Run `yarn brand:check`. It names each value that is missing or wrong, and
+   lists the options that use their default.
+8. Commit `branding/`. Make sure that `branding/generated/build` is in the
    commit, because some Git ignore lists hold the name `build`.
-8. Run `yarn clean`. It deletes the files of an earlier build with another
+9. Run `yarn clean`. It deletes the files of an earlier build with another
    name.
-9. Build the app with `yarn build-mac`, `yarn build-win` or
-   `yarn build-linux`. The packages are in `dist/`.
-   With a `branding/` folder, these commands make a production build. Do not
-   set `NODE_ENV=development` for them, because a development build keeps the
-   user data in another folder.
-10. Install the app and check it before you give it to users.
+10. Build the app with `yarn build-mac`, `yarn build-win` or
+    `yarn build-linux`. The packages are in `dist/`.
+    With a `branding/` folder, these commands make a production build. Do not
+    set `NODE_ENV=development` for them, because a development build keeps the
+    user data in another folder.
+11. Install the app and check it before you give it to users.
 
 The build checks the folder first. When a value is missing or wrong, the build
 stops and tells you what to change.
@@ -130,10 +132,14 @@ use your brand, and the build stops.
 1. Merge the tag of the new release into your branch.
 2. Run `yarn install`, then `yarn clean`. An old file in `app/` would go into
    the package.
-3. Build the app.
-4. If the build tells you to run `yarn brand:images`, run it and commit
-   `branding/generated/`. This occurs when the release changes the images.
-5. If you set `updates`, copy the new packages and the `latest*.yml` files from
+3. Run `yarn brand:check`. When the format of `brand.json` is new, it changes
+   the file. It also lists the options that you do not set, with their default,
+   so you see what is new.
+4. If the check tells you to run `yarn brand:images`, run it. This occurs when
+   the release changes the images.
+5. Commit `branding/` if it changed.
+6. Build the app.
+7. If you set `updates`, copy the new packages and the `latest*.yml` files from
    `dist/` to your feed.
 
 To send users a new build between two releases, set your own version in

@@ -1933,6 +1933,19 @@ describe('deepLinks/main.ts', () => {
           ['https://example.com/chat/channel/general?msg=message-1'],
         ]);
       });
+
+      it('opens a room with a name that is not in Latin letters', async () => {
+        setWorkspace('https://chat.example.com/');
+
+        await runServerLink('acme-chat://', 'room', {
+          host: 'chat.example.com',
+          path: 'channel/продажи?msg=message-1',
+        });
+
+        expect(mockWebContents.loadURL).toHaveBeenCalledWith(
+          `https://chat.example.com/channel/${encodeURIComponent('продажи')}?msg=message-1`
+        );
+      });
     });
 
     describe('workspace URL with user:pass credentials', () => {

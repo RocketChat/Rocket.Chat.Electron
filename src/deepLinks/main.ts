@@ -344,7 +344,7 @@ const performOpenRoom = async ({
 }: OpenRoomParams): Promise<void> =>
   performOnServer(host, async (serverUrl) => {
     const page = withoutSubfolder(path, serverUrl);
-    if (!/^(direct|group|channel|livechat)\/[0-9a-zA-Z-_.]+/.test(page)) {
+    if (!/^(direct|group|channel|livechat)\/[^/?#]/.test(page)) {
       return;
     }
     const url = getServerPageUrl(page, serverUrl);

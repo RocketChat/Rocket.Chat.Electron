@@ -259,6 +259,19 @@ describe('ui/main/menuBar', () => {
     });
   });
 
+  it('keeps the & of an app name', () => {
+    // The selectors keep the labels of the other tests.
+    jest.isolateModules(() => {
+      const { app } = require('electron');
+      app.name = 'Smith & Co';
+      const template =
+        require('./menuBar').selectMenuBarTemplateAsJson(createState());
+
+      expect(template).toContain('menus.quit:Smith && Co');
+      expect(template).not.toContain('Smith & Co');
+    });
+  });
+
   describe('Window menu', () => {
     it('lists per-server items with accelerators matching server order', () => {
       const state = createState({

@@ -46,6 +46,25 @@ const readFromProject = (xml, pattern, what, projectFile) => {
   return toVbs(decodeXml(value));
 };
 
+const deleteTelephonyKeys = (productFilename, progIdPrefix) => {
+  const capabilities = `${productFilename}\\Capabilities`;
+  return [
+    `RegisteredApplications\\${productFilename}`,
+    `${capabilities}\\URLAssociations\\tel`,
+    `${capabilities}\\URLAssociations\\callto`,
+    `${capabilities}\\ApplicationName`,
+    `${capabilities}\\ApplicationDescription`,
+    `${capabilities}\\ApplicationIcon`,
+    ...['tel', 'callto'].flatMap((scheme) =>
+      ['shell\\open\\command\\', 'DefaultIcon\\', 'URL Protocol', ''].map(
+        (name) => `Classes\\${progIdPrefix}.${scheme}\\${name}`
+      )
+    ),
+  ]
+    .map((key) => `shell.RegDelete "HKLM\\SOFTWARE\\${key}"\n        Err.Clear`)
+    .join('\n        ');
+};
+
 exports.default = async function msiProjectCreated(projectFile) {
   let xml = await fs.promises.readFile(projectFile, 'utf8');
 
@@ -73,6 +92,53 @@ exports.default = async function msiProjectCreated(projectFile) {
   //     value is captured into the execution script for the elevated phase.
   //   - Deferred CA (Impersonate="no") runs elevated during commit phase and
   //     has no access to session properties other than CustomActionData.
+
+  // An old white-label fork wrote our names, and an upgrade skips its cleanup.
+  // The Rocket.Chat app can be on the same computer, so only entries that
+  // point into this installation folder go away.
+  const oldNamesAction = `
+    <CustomAction Id="SetReplaceOldNamesData"
+      Property="ReplaceOldNames"
+      Value="[APPLICATIONFOLDER]"
+      Execute="immediate"
+      Return="check"/>
+
+    <CustomAction Id="ReplaceOldNames"
+      Script="vbscript"
+      Execute="deferred"
+      Impersonate="no"
+      Return="check">
+      <![CDATA[
+        On Error Resume Next
+        Dim shell, installDir, policyKey, currentValue, oldCommand
+
+        Set shell = CreateObject("WScript.Shell")
+        installDir = Session.Property("CustomActionData")
+
+        If Len(installDir) > 0 Then
+          If Right(installDir, 1) <> "\\" Then installDir = installDir & "\\"
+          policyKey = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System\\DefaultAssociationsConfiguration"
+
+          currentValue = ""
+          currentValue = shell.RegRead(policyKey)
+          Err.Clear
+          If StrComp(currentValue, installDir & "resources\\RocketChatDefaultAppAssociations.xml", 1) = 0 Then
+            shell.RegWrite policyKey, installDir & "resources\\${progIdPrefix}DefaultAppAssociations.xml", "REG_SZ"
+            shell.RegWrite "HKLM\\SOFTWARE\\${productFilename}\\InstallState\\WroteDefaultAssociationsPolicy", "1", "REG_SZ"
+            shell.RegDelete "HKLM\\SOFTWARE\\Rocket.Chat\\InstallState\\WroteDefaultAssociationsPolicy"
+            Err.Clear
+          End If
+
+          oldCommand = ""
+          oldCommand = shell.RegRead("HKLM\\SOFTWARE\\Classes\\RocketChat.tel\\shell\\open\\command\\")
+          Err.Clear
+          If InStr(1, oldCommand, Chr(34) & installDir, 1) = 1 Then
+        ${deleteTelephonyKeys('Rocket.Chat', 'RocketChat')}
+          End If
+        End If
+      ]]>
+    </CustomAction>`;
+  const isRenamed = progIdPrefix !== 'RocketChat';
 
   const propertyAndActions = `
     <!-- DISABLE_AUTO_UPDATES: enterprise property to disable auto-updates -->
@@ -174,6 +240,16 @@ exports.default = async function msiProjectCreated(projectFile) {
         xmlPath = installDir & "resources\\${progIdPrefix}DefaultAppAssociations.xml"
         policyKey = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System\\DefaultAssociationsConfiguration"
         sentinelKey = "HKLM\\SOFTWARE\\${productFilename}\\InstallState\\WroteDefaultAssociationsPolicy"
+        previousKey = "HKLM\\SOFTWARE\\${productFilename}\\InstallState\\PreviousDefaultAssociationsPolicy"
+
+        ' Another app can own the policy. The uninstall gives it back.
+        previousValue = ""
+        previousValue = shell.RegRead(policyKey)
+        Err.Clear
+        If Len(previousValue) > 0 And StrComp(previousValue, xmlPath, 1) <> 0 Then
+          shell.RegWrite previousKey, previousValue, "REG_SZ"
+          Err.Clear
+        End If
 
         shell.RegWrite policyKey, xmlPath, "REG_SZ"
         If Err.Number <> 0 Then
@@ -218,6 +294,11 @@ exports.default = async function msiProjectCreated(projectFile) {
             currentValue = shell.RegRead(policyKey)
             Err.Clear
 
+            previousKey = "HKLM\\SOFTWARE\\${productFilename}\\InstallState\\PreviousDefaultAssociationsPolicy"
+            previousValue = ""
+            previousValue = shell.RegRead(previousKey)
+            Err.Clear
+
             If currentValue = expectedXmlPath Then
               Set fso = CreateObject("Scripting.FileSystemObject")
               If fso.FileExists(previousValue) Then
@@ -227,6 +308,9 @@ exports.default = async function msiProjectCreated(projectFile) {
               End If
               Err.Clear
             End If
+
+            shell.RegDelete previousKey
+            Err.Clear
 
             shell.RegDelete sentinelKey
             Err.Clear
@@ -245,16 +329,6 @@ exports.default = async function msiProjectCreated(projectFile) {
       Property="CleanupTelephonyCapabilities"
       Value="[APPLICATIONFOLDER]"
       Execute="immediate"
-        previousKey = "HKLM\\SOFTWARE\\${productFilename}\\InstallState\\PreviousDefaultAssociationsPolicy"
-
-        ' Another app can own the policy. The uninstall gives it back.
-        previousValue = ""
-        previousValue = shell.RegRead(policyKey)
-        Err.Clear
-        If Len(previousValue) > 0 And StrComp(previousValue, xmlPath, 1) <> 0 Then
-          shell.RegWrite previousKey, previousValue, "REG_SZ"
-          Err.Clear
-        End If
       Return="check"/>
 
     <CustomAction Id="WriteTelephonyCapabilities"
@@ -299,19 +373,11 @@ exports.default = async function msiProjectCreated(projectFile) {
         shell.RegWrite "HKLM\\SOFTWARE\\${productFilename}\\Capabilities\\URLAssociations\\callto", "${progIdPrefix}.callto", "REG_SZ"
         shell.RegWrite "HKLM\\SOFTWARE\\RegisteredApplications\\${productFilename}", "Software\\${productFilename}\\Capabilities", "REG_SZ"
         If Err.Number <> 0 Then
-            previousKey = "HKLM\\SOFTWARE\\${productFilename}\\InstallState\\PreviousDefaultAssociationsPolicy"
-            previousValue = ""
-            previousValue = shell.RegRead(previousKey)
-            Err.Clear
-
           writeErr = Err.Description
           Err.Clear
           Err.Raise 1, "WriteTelephonyCapabilities", "Failed to write HKLM\\SOFTWARE\\RegisteredApplications\\${productFilename}: " & writeErr
         End If
       ]]>
-            shell.RegDelete previousKey
-            Err.Clear
-
     </CustomAction>
 
     <CustomAction Id="CleanupTelephonyCapabilities"
@@ -324,34 +390,7 @@ exports.default = async function msiProjectCreated(projectFile) {
         Dim shell
         Set shell = CreateObject("WScript.Shell")
 
-        shell.RegDelete "HKLM\\SOFTWARE\\RegisteredApplications\\${productFilename}"
-        Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\${productFilename}\\Capabilities\\URLAssociations\\tel"
-        Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\${productFilename}\\Capabilities\\URLAssociations\\callto"
-        Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\${productFilename}\\Capabilities\\ApplicationName"
-        Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\${productFilename}\\Capabilities\\ApplicationDescription"
-        Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\${productFilename}\\Capabilities\\ApplicationIcon"
-        Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.tel\\shell\\open\\command\\"
-        Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.tel\\DefaultIcon\\"
-        Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.tel\\URL Protocol"
-        Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.tel\\"
-        Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.callto\\shell\\open\\command\\"
-        Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.callto\\DefaultIcon\\"
-        Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.callto\\URL Protocol"
-        Err.Clear
-        shell.RegDelete "HKLM\\SOFTWARE\\Classes\\${progIdPrefix}.callto\\"
-        Err.Clear
+        ${deleteTelephonyKeys(productFilename, progIdPrefix)}
       ]]>
     </CustomAction>`;
 
@@ -380,10 +419,14 @@ exports.default = async function msiProjectCreated(projectFile) {
     'REMOVE~="ALL" AND UPGRADINGPRODUCTCODE=""';
   const telephonyInstallCondition = 'NOT REMOVE~="ALL"';
 
-  const sequenceEntries = `
+  const oldNamesEntries = `
+      <Custom Action="SetReplaceOldNamesData" After="InstallFiles">${telephonyInstallCondition}</Custom>
+      <Custom Action="ReplaceOldNames" After="SetReplaceOldNamesData">${telephonyInstallCondition}</Custom>`;
+
+  const sequenceEntries = `${isRenamed ? oldNamesEntries : ''}
       <Custom Action="SetWriteUpdateJsonData" After="InstallFiles">${installCondition}</Custom>
       <Custom Action="WriteUpdateJson" After="SetWriteUpdateJsonData">${installCondition}</Custom>
-      <Custom Action="SetWriteDefaultAssociationsPolicyData" After="InstallFiles">${setDefaultAssocInstallCondition}</Custom>
+      <Custom Action="SetWriteDefaultAssociationsPolicyData" After="${isRenamed ? 'ReplaceOldNames' : 'InstallFiles'}">${setDefaultAssocInstallCondition}</Custom>
       <Custom Action="WriteDefaultAssociationsPolicy" After="SetWriteDefaultAssociationsPolicyData">${setDefaultAssocInstallCondition}</Custom>
       <Custom Action="SetWriteTelephonyCapabilitiesData" After="InstallFiles">${telephonyInstallCondition}</Custom>
       <Custom Action="WriteTelephonyCapabilities" After="SetWriteTelephonyCapabilitiesData">${telephonyInstallCondition}</Custom>
@@ -408,7 +451,11 @@ exports.default = async function msiProjectCreated(projectFile) {
   }
 
   // 3b. Inject property and custom action definitions before </Product>
-  xml = xml.replace('</Product>', () => `${propertyAndActions}\n  </Product>`);
+  xml = xml.replace(
+    '</Product>',
+    () =>
+      `${propertyAndActions}${isRenamed ? oldNamesAction : ''}\n  </Product>`
+  );
 
   // -- 4. Build-time validation --
 

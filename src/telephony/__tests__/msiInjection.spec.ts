@@ -75,6 +75,10 @@ describe('msiProjectCreated default-associations injection', () => {
     );
   });
 
+  it('has no step for old names in the Rocket.Chat installer', () => {
+    expect(injected).not.toContain('ReplaceOldNames');
+  });
+
   it('points the install CA at the bundled XML under resources\\', () => {
     expect(injected).toContain(
       'resources\\RocketChatDefaultAppAssociations.xml'
@@ -218,7 +222,29 @@ describe('msiProjectCreated with a renamed product', () => {
     );
     expect(injected).toContain('installDir & "Acme Chat.exe"');
     expect(injected).toContain('resources\\AcmeChatDefaultAppAssociations.xml');
-    expect(injected).not.toMatch(/Rocket\.?Chat/);
+    const oldNames =
+      /<CustomAction Id="ReplaceOldNames"[\s\S]*?<\/CustomAction>/;
+    expect(injected.replace(oldNames, '')).not.toMatch(/Rocket\.?Chat/);
+  });
+
+  it('replaces the names that an old white-label fork wrote', async () => {
+    const injected = await inject(
+      createSampleWxs('Acme Chat', 'Acme Chat.exe')
+    );
+    const script = injected.slice(
+      injected.indexOf('<CustomAction Id="ReplaceOldNames"')
+    );
+
+    expect(script).toContain(
+      'StrComp(currentValue, installDir & "resources\\RocketChatDefaultAppAssociations.xml", 1) = 0'
+    );
+    // Another folder belongs to the Rocket.Chat app.
+    expect(script).toMatch(
+      /If InStr\(1, oldCommand, Chr\(34\) & installDir, 1\) = 1 Then\s+shell\.RegDelete "HKLM\\SOFTWARE\\RegisteredApplications\\Rocket\.Chat"/
+    );
+    expect(injected).toContain(
+      '<Custom Action="SetWriteDefaultAssociationsPolicyData" After="ReplaceOldNames">'
+    );
   });
 
   it('decodes XML entities, escapes for VBScript and keeps "$" and CDATA intact', async () => {
@@ -233,8 +259,8 @@ describe('msiProjectCreated with a renamed product', () => {
       'ApplicationName", "A&B ""C"" $& ]]" & ">", "REG_SZ"'
     );
     expect(injected).toContain('installDir & "A&B\'s $&.exe,0"');
-    expect(injected.match(/<!\[CDATA\[/g)).toHaveLength(5);
-    expect(injected.match(/]]>/g)).toHaveLength(5);
+    expect(injected.match(/<!\[CDATA\[/g)).toHaveLength(6);
+    expect(injected.match(/]]>/g)).toHaveLength(6);
   });
 
   it.each([

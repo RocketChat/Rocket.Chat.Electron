@@ -14,6 +14,7 @@ import {
   WEBVIEW_ZOOM_LEVEL_CHANGED,
   ZOOM_POPOVER_BUTTON_CLICKED,
 } from '../actions';
+import type * as MenuBar from './menuBar';
 import menuBarService, {
   changeZoomLevel,
   getServerContextMenuTemplate,
@@ -262,10 +263,9 @@ describe('ui/main/menuBar', () => {
   it('keeps the & of an app name', () => {
     // The selectors keep the labels of the other tests.
     jest.isolateModules(() => {
-      const { app } = require('electron');
-      app.name = 'Smith & Co';
-      const template =
-        require('./menuBar').selectMenuBarTemplateAsJson(createState());
+      jest.requireMock('electron').app.name = 'Smith & Co';
+      const menuBar = jest.requireActual<typeof MenuBar>('./menuBar');
+      const template = menuBar.selectMenuBarTemplateAsJson(createState());
 
       expect(template).toContain('menus.quit:Smith && Co');
       expect(template).not.toContain('Smith & Co');

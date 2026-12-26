@@ -33,7 +33,18 @@ const OPEN_DEFAULT_APPS_SETTINGS_ACTION: TelephonyDiagnosticAction =
 
 const commandLaunchesThisApp = (command: string): boolean => {
   const normalizedCommand = command.toLowerCase();
-  const names = [getExecutableName(), app.name]
+  const ownNames = [getExecutableName(), app.name];
+  // The name of another app can end with ours, as in "Acme Rocket.Chat.exe".
+  const windowsName = normalizedCommand.match(
+    /([^\\/"]+?)\.exe(?=["\s]|$)/
+  )?.[1];
+  if (windowsName) {
+    return (
+      normalizedCommand.includes(process.execPath.toLowerCase()) ||
+      ownNames.some((name) => name.toLowerCase() === windowsName)
+    );
+  }
+  const names = ownNames
     .map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
     .join('|');
   return (

@@ -443,6 +443,17 @@ describe('getTelephonyDiagnostics — Windows platform checks', () => {
       }
     );
 
+    it('fails isDefault.tel when the name of the other app ends with ours', async () => {
+      setExecPath('C:\\Program Files\\Chat\\Chat.exe');
+      mockRegistry({
+        'HKCU\\Software\\Classes\\tel\\shell\\open\\command!': ACME_COMMAND,
+      });
+
+      const { checks } = await getTelephonyDiagnostics();
+
+      expect(checks.find((c) => c.id === 'isDefault.tel')?.status).toBe('fail');
+    });
+
     it('fails isDefault.tel when Rocket.Chat owns the scheme', async () => {
       setExecPath('C:\\Program Files\\Acme Chat\\Acme Chat.exe');
       mockRegistry({

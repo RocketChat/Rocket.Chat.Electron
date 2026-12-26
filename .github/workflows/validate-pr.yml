@@ -218,8 +218,9 @@ jobs:
           key: ${{ runner.os }}-${{ runner.arch }}-modules-${{ hashFiles('**/yarn.lock') }}
       - name: Install package dependencies
         run: yarn install
-      - name: Setup Electron download cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore the Electron download cache
+        # Only the build job saves it. It downloads more architectures.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           # electron-builder --dir downloads the Electron zip on every run
           # otherwise. Paths follow @electron/get's per-OS cache location.
@@ -241,4 +242,5 @@ jobs:
       - name: Build app/
         run: yarn build
       - name: Pack the app and look for our name
-        run: yarn electron-builder --config build/electron-builder.config.js --publish never --dir
+        # On Windows, the installers hold scripts of ours that use the names of the brand.
+        run: yarn electron-builder --config build/electron-builder.config.js --publish never ${{ runner.os == 'Windows' && '--win nsis msi --x64' || '--dir' }}

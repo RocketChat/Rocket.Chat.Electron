@@ -29,6 +29,7 @@ import {
   processDeepLinksInArgs,
 } from './main';
 import type { TelephonyLink } from './main';
+import { returnRocketchatLinks } from './rocketchatLinks';
 
 jest.mock('electron', () => ({
   app: {
@@ -47,6 +48,10 @@ jest.mock('../ui/main/serverView/conferenceWindow', () => ({
 jest.mock('../servers/main');
 jest.mock('../ui/main/dialogs');
 jest.mock('../ui/main/rootWindow');
+jest.mock('./rocketchatLinks', () => ({
+  ...jest.requireActual('./rocketchatLinks'),
+  returnRocketchatLinks: jest.fn(),
+}));
 jest.mock('../app/main/app', () => ({
   electronBuilderJsonInformation: { protocol: 'acme-chat' },
   packageJsonInformation: { goUrlShortener: 'go.rocket.chat' },
@@ -832,6 +837,7 @@ describe('deepLinks/main.ts', () => {
       expect(mockWebContents.loadURL).toHaveBeenCalledWith(
         'https://chat.example.com/home?resumeToken=abc&userId=123'
       );
+      expect(returnRocketchatLinks).toHaveBeenCalledTimes(1);
     });
 
     it('does nothing when rocketchat://auth is missing required params', async () => {

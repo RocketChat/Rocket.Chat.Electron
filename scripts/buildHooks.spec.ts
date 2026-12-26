@@ -1,6 +1,7 @@
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -83,9 +84,13 @@ const stageResources = (appOutDir: string) => {
   );
 };
 
-const associationsIn = (appOutDir: string) =>
+const associationsIn = (appOutDir: string, prefix = 'RocketChat') =>
   readFileSync(
-    path.join(appOutDir, 'resources', 'RocketChatDefaultAppAssociations.xml'),
+    path.join(
+      appOutDir,
+      'resources',
+      `${prefix}DefaultAppAssociations.xml`
+    ),
     'utf8'
   );
 
@@ -210,14 +215,18 @@ describe('afterPack', () => {
     );
 
     const template = readFileSync(associationsSource, 'utf8');
-    expect(associationsIn(appOutDir)).toBe(
+    const rendered = associationsIn(appOutDir, 'AcmeChat');
+    expect(rendered).toBe(
       renderDefaultAppAssociations(template, {
         productName: 'Acme Chat',
         productFilename: 'Acme Chat',
       })
     );
-    expect(associationsIn(appOutDir)).toContain('ProgId="AcmeChat.tel"');
-    expect(associationsIn(appOutDir)).toContain('ApplicationName="Acme Chat"');
+    expect(rendered).toContain('ProgId="AcmeChat.tel"');
+    expect(rendered).toContain('ApplicationName="Acme Chat"');
+    expect(readdirSync(path.join(appOutDir, 'resources'))).toEqual([
+      'AcmeChatDefaultAppAssociations.xml',
+    ]);
   });
 
   it('refuses a product name that gives an empty ProgID prefix', () => {
@@ -273,6 +282,76 @@ describe('afterPack with a branding folder', () => {
     await afterPack(hookContext('darwin', makeAppOutDir(), pkg));
 
     expect(flipFuses).toHaveBeenCalled();
+  });
+
+  describe('our name in the packed app', () => {
+    const { noAsar } = process;
+
+    // electron-builder runs in Node.js, which reads an archive as a file.
+    beforeEach(() => {
+      process.noAsar = true;
+      mockBrand = { isWhiteLabel: true, electronBuilder: { publish: feed } };
+    });
+
+    afterEach(() => {
+      process.noAsar = noAsar;
+    });
+
+    const pack = async (
+      files: Record<string, string | Buffer>,
+      productName = 'Acme'
+    ) => {
+      const appOutDir = makeAppOutDir();
+      for (const [name, content] of Object.entries(files)) {
+        const file = path.join(appOutDir, name);
+        mkdirSync(path.dirname(file), { recursive: true });
+        writeFileSync(file, content);
+      }
+      const pkg = {
+        ...packager(productName, productName),
+        config: { publish: feed },
+      };
+      await afterPack(hookContext('darwin', appOutDir, pkg));
+    };
+
+    const archive = (content: string) => {
+      const files = {
+        app: { files: { 'main.js': { size: content.length, offset: '4' } } },
+      };
+      const index = JSON.stringify({ files });
+      const head = Buffer.alloc(16);
+      head.writeUInt32LE(4, 0);
+      head.writeUInt32LE(index.length + 8, 4);
+      head.writeUInt32LE(index.length + 4, 8);
+      head.writeUInt32LE(index.length, 12);
+      return Buffer.concat([head, Buffer.from(`${index}skip${content}`)]);
+    };
+
+    it.each<[string, Record<string, string | Buffer>, string]>([
+      ['text', { 'a.xml': 'for Rocket.Chat Desktop' }, 'a.xml: for Rocket'],
+      [
+        'the text of a Windows program',
+        { 'a.exe': Buffer.from('Rocket.Chat', 'utf16le') },
+        'a.exe: Rocket.Chat',
+      ],
+      ['a file name', { 'RocketChatFile.xml': '' }, 'RocketChatFile.xml (file'],
+      [
+        'the archive',
+        { 'app.asar': archive('log("Rocket.Chat")') },
+        'app.asar/app/main.js: ',
+      ],
+    ])('stops when %s shows it', async (_, files, message) => {
+      await expect(pack(files)).rejects.toThrow(message);
+    });
+
+    it('accepts dependencies, repository addresses and a brand that holds our name', async () => {
+      await pack({
+        'node_modules/@rocket.chat/icons/LICENSE': 'Rocket.Chat',
+        'a.js': 'github.com/RocketChat/Rocket.Chat',
+        'app.asar': archive('Acme'),
+      });
+      await pack({ 'a.js': 'Acme Rocket.Chat' }, 'Acme Rocket.Chat');
+    });
   });
 });
 

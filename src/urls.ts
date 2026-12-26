@@ -37,6 +37,6 @@ export const server = <T extends string>(serverUrl: T) =>
 
 export const docs = {
   index: brand.documentationUrl,
-  supportedVersions: 'https://go.rocket.chat/i/supported-versions',
+  supportedVersions: brand.supportedVersionsUrl,
   newIssue: brand.reportIssueUrl,
 } as const;

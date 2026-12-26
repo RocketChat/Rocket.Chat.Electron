@@ -4,7 +4,11 @@ const path = require('path');
 const { flipFuses, FuseVersion, FuseV1Options } = require('@electron/fuses');
 
 const { loadBrand } = require('./brand');
-const { renderDefaultAppAssociations } = require('./windowsNames');
+const { findOurName } = require('./findOurName');
+const {
+  getAssociationsFileName,
+  renderDefaultAppAssociations,
+} = require('./windowsNames');
 
 async function setupLinuxWrapper(context) {
   const { appOutDir } = context;
@@ -33,13 +37,15 @@ async function setupLinuxWrapper(context) {
 
 function renderWindowsAssociations(context) {
   const { appInfo } = context.packager;
-  const xmlPath = path.join(
-    context.packager.getResourcesDir(context.appOutDir),
+  const resourcesDir = context.packager.getResourcesDir(context.appOutDir);
+  const template = path.join(
+    resourcesDir,
     'RocketChatDefaultAppAssociations.xml'
   );
-  const xml = fs.readFileSync(xmlPath, 'utf8');
+  const xml = fs.readFileSync(template, 'utf8');
+  fs.rmSync(template);
   fs.writeFileSync(
-    xmlPath,
+    path.join(resourcesDir, getAssociationsFileName(appInfo.productFilename)),
     renderDefaultAppAssociations(xml, {
       productName: appInfo.productName,
       productFilename: appInfo.productFilename,
@@ -114,5 +120,15 @@ exports.default = async function afterPack(context) {
 
   if (context.electronPlatformName === 'win32') {
     renderWindowsAssociations(context);
+  }
+
+  // A brand can hold our name on purpose, for example "Acme Rocket.Chat".
+  if (isWhiteLabel && !appInfo.productName.includes('Rocket.Chat')) {
+    const found = findOurName(context.appOutDir);
+    if (found.length > 0) {
+      throw new Error(
+        `Your users could see the name "Rocket.Chat" in these files:\n- ${found.join('\n- ')}`
+      );
+    }
   }
 };

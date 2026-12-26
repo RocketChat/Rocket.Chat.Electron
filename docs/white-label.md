@@ -34,7 +34,7 @@ certificate in it. Your users can read some of these values in the app.
 | `companyEmail`     | Yes      | The contact address in the Linux packages.                                                                                                 |
 | `websiteUrl`       | Yes      | The link of "Learn more" in the "Help" menu.                                                                                               |
 | `workspaceUrl`     | Yes      | The address that the "Add server" view suggests.                                                                                           |
-| `documentationUrl` | No       | The link of "Documentation" in the "Help" menu. Default: the Rocket.Chat documentation.                                                    |
+| `documentationUrl` | No       | The link of "Documentation" in the "Help" menu, and of "Learn more" for an old server version. Default: your `websiteUrl`.                  |
 | `reportIssueUrl`   | No       | The link of "Report issue" in the "Help" menu. Default: your `websiteUrl`.                                                                 |
 | `updates`          | No       | Your update feed, as one [publish entry of electron-builder](https://www.electron.build/publish). Default: the app does not update itself. |
 | `windowsPublisher` | No       | The subject name of your Windows certificate. Default: electron-builder reads it from the certificate.                                     |
@@ -205,21 +205,39 @@ macOS installs an update only when the app is signed. Read
 [code signing in electron-builder](https://www.electron.build/code-signing) for
 the other options.
 
-## What does not change
+## The name "Rocket.Chat"
 
-- Some texts name the Rocket.Chat server, for example the text about an
-  unsupported server version. They keep the name "Rocket.Chat".
-- The log files keep the name "Rocket.Chat". Our support needs it.
-- The license file in the Windows installer stays, because the MIT license
-  requires it.
-- `RocketChatDefaultAppAssociations.xml` keeps its file name. Its content uses
-  your name.
-- The app reads the list of supported server versions from Rocket.Chat.
+Your users do not see the name "Rocket.Chat" in the app. The build replaces it
+in every text, error message, log line and file name. The app also replaces it
+in the messages about old server versions, which come from Rocket.Chat.
+
+The build stops when a packed file still shows the name, and lists the files.
+This also finds the name in your own files, for example in `servers.json`.
+
+These parts keep the name, and the app does not show them:
+
+- The license file in the Windows installer and the licenses of the
+  dependencies. The MIT license requires them.
+- The names and descriptions of the dependencies inside `app.asar`.
+- The names that the web client of your server uses, for example
+  `RocketChatDesktop`.
+- The address `releases.rocket.chat`. The app reads the supported server
+  versions from it, so a network log shows it.
+
+Your server draws the pages inside the app. Set its name and logo in the
+administration of the server. The line "Powered by Rocket.Chat" also comes from
+the server.
+
+The link type `rocketchat` can still show in one place. When a user clicks such a
+link to another workspace, the question about the external application names the
+link.
 
 These parts are off in your app:
 
 - The checks for a new version in the app stores.
 - The updates from pull requests in the "Experimental" settings.
+- The web UI builds of Rocket.Chat in the "Appearance" settings.
+- The guess of a `rocket.chat` address when a user adds a server by one word.
 - The packages for the Mac App Store and the Microsoft Store.
 
 Error reports go nowhere by default. To get them, set `BUGSNAG_API_KEY` to your

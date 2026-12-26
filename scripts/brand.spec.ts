@@ -11,7 +11,6 @@ import path from 'path';
 
 import { loadBrand, writeImagesHash } from '../build/brand';
 import electronBuilderJson from '../electron-builder.json';
-import en from '../src/i18n/en.i18n.json';
 
 const root = path.join(__dirname, '..');
 const tempDirs: string[] = [];
@@ -345,15 +344,35 @@ describe('brand check', () => {
 });
 
 describe('modules of a brand bundle', () => {
-  it('replaces our name, but not where it means the server', () => {
+  it('replaces our name in every text of the app', () => {
     const texts = loadModule(createBrand(), 'src/i18n/en.i18n.json');
 
     expect(texts.settings.options.report.title).toBe(
       'Report errors to Acme Chat'
     );
-    expect(texts.unsupportedServer.title).toBe(en.unsupportedServer.title);
-    expect(texts.unsupportedServer.title).toContain('Rocket.Chat');
+    expect(texts.unsupportedServer.title).toContain('version of Acme Chat');
+    expect(JSON.stringify(texts)).not.toContain('Rocket.Chat');
     expect(JSON.stringify(texts)).toContain('snap connect acme-chat:');
+  });
+
+  it('replaces our name in the code, but not in the address of a repository', () => {
+    const { loadSource } = loadBrand(createBrand());
+    const load = (file: string) => loadSource(path.join(root, file)) as string;
+
+    const outlook = load('src/outlookCalendar/errorClassification.ts');
+    expect(outlook).toContain('Authentication with Acme Chat server failed.');
+    expect(outlook).not.toContain('Rocket.Chat');
+    expect(load('src/ui/main/serverView/uiPreviewPackage.ts')).toContain(
+      "'RocketChat/Rocket.Chat'"
+    );
+  });
+
+  it('leaves files outside src alone', () => {
+    const { loadSource } = loadBrand(createBrand());
+
+    expect(
+      loadSource(path.join(root, 'node_modules/@rocket.chat/icons/index.ts'))
+    ).toBeNull();
   });
 
   it('uses the extra metadata of branding/electron-builder.json', () => {
@@ -376,14 +395,12 @@ describe('modules of a brand bundle', () => {
       isWhiteLabel: true,
       websiteUrl: 'https://acme.example',
       workspaceUrl: 'https://chat.acme.example',
-      documentationUrl: 'https://docs.rocket.chat/',
+      documentationUrl: 'https://acme.example',
       reportIssueUrl: 'https://acme.example',
+      supportedVersionsUrl: 'https://acme.example',
       rocketchatLinks: 'shared',
     });
     expect(loadBrand(dir).loadSource(logo)).toContain('alt={"Acme Chat"}');
-    expect(
-      loadBrand(dir).loadSource(path.join(root, 'src/main.ts'))
-    ).toBeNull();
   });
 
   it('takes a public image from the brand when it has one', () => {

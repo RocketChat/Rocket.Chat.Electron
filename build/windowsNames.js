@@ -14,6 +14,9 @@ exports.getProgIdPrefix = (productFilename) => {
   return prefix;
 };
 
+exports.getAssociationsFileName = (productFilename) =>
+  `${exports.getProgIdPrefix(productFilename)}DefaultAppAssociations.xml`;
+
 exports.renderDefaultAppAssociations = (
   xml,
   { productName, productFilename }

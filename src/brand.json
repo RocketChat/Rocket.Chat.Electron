@@ -4,5 +4,6 @@
   "workspaceUrl": "https://open.rocket.chat",
   "documentationUrl": "https://docs.rocket.chat/",
   "reportIssueUrl": "https://github.com/RocketChat/Rocket.Chat/issues/new",
+  "supportedVersionsUrl": "https://go.rocket.chat/i/supported-versions",
   "rocketchatLinks": "always"
 }

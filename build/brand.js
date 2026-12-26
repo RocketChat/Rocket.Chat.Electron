@@ -4,13 +4,13 @@ const path = require('path');
 
 const electronBuilderJson = require('../electron-builder.json');
 const packageJson = require('../package.json');
-const ourBrand = require('../src/brand.json');
 
 const root = path.join(__dirname, '..');
 const brandingDir = path.join(root, 'branding');
 
 const FORMAT_VERSION = 1;
-const OUR_NAME = 'Rocket.Chat';
+// The address of a GitHub repository holds the name too, and must keep it.
+const OUR_NAME = /(?<!RocketChat\/)Rocket\.Chat/g;
 const OUR_LINK_TYPE = 'rocketchat';
 const SVG_FILES = ['icon.svg', 'tray.svg', 'logo.svg'];
 const RESOURCE_FILES = ['servers.json', 'overridden-settings.json'];
@@ -70,7 +70,7 @@ const OPTIONS = {
     hint: '"shared" or "always"',
     isValid: matches(/^(shared|always)$/),
   },
-  documentationUrl: { ...url, fallback: () => ourBrand.documentationUrl },
+  documentationUrl: { ...url, fallback: (brand) => brand.websiteUrl },
   reportIssueUrl: { ...url, fallback: (brand) => brand.websiteUrl },
   updates: {
     fallback: () => null,
@@ -90,24 +90,12 @@ const OPTIONS = {
   },
 };
 
-// These texts name the server or its web client, not this app.
-const LOCALE_KEYS_WITH_OUR_NAME = [
-  'settings.options.detailedEventsLogging.description',
-  'settings.options.uiPreview.description',
-  'unsupportedServer.title',
-];
-
-const mapStrings = (value, map, keyPath = '') => {
-  if (typeof value === 'string') return map(value, keyPath);
-  if (Array.isArray(value)) {
-    return value.map((item) => mapStrings(item, map, keyPath));
-  }
+const mapStrings = (value, map) => {
+  if (typeof value === 'string') return map(value);
+  if (Array.isArray(value)) return value.map((item) => mapStrings(item, map));
   if (!isObject(value)) return value;
   return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [
-      key,
-      mapStrings(item, map, keyPath ? `${keyPath}.${key}` : key),
-    ])
+    Object.entries(value).map(([key, item]) => [key, mapStrings(item, map)])
   );
 };
 
@@ -435,7 +423,7 @@ const loadBrand = (dir = brandingDir) => {
 
   const applyName = (value) =>
     value
-      .replaceAll(OUR_NAME, brand.productName)
+      .replace(OUR_NAME, () => brand.productName)
       .replaceAll(
         electronBuilderJson.linux.executableName,
         electronBuilder.linux.executableName
@@ -451,6 +439,8 @@ const loadBrand = (dir = brandingDir) => {
         workspaceUrl: brand.workspaceUrl,
         documentationUrl: brand.documentationUrl,
         reportIssueUrl: brand.reportIssueUrl,
+        // Our page about the supported versions shows our name.
+        supportedVersionsUrl: brand.documentationUrl,
         rocketchatLinks:
           brand.protocol === OUR_LINK_TYPE ? 'always' : brand.rocketchatLinks,
       }),
@@ -477,16 +467,10 @@ const loadBrand = (dir = brandingDir) => {
     },
     loadSource: (file) => {
       const name = toPosix(path.relative(root, file));
-      if (/^src\/i18n\/[^/]+\.i18n\.json$/.test(name)) {
-        return JSON.stringify(
-          mapStrings(readJson(file), (value, keyPath) =>
-            LOCALE_KEYS_WITH_OUR_NAME.includes(keyPath)
-              ? value
-              : applyName(value)
-          )
-        );
-      }
-      return Object.hasOwn(sources, name) ? sources[name]() : null;
+      if (Object.hasOwn(sources, name)) return sources[name]();
+      return /^src\/.*\.(json|tsx?)$/.test(name)
+        ? applyName(fs.readFileSync(file, 'utf8'))
+        : null;
     },
   };
 };

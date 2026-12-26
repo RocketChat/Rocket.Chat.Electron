@@ -1,3 +1,4 @@
+import brand from '../../brand.json';
 import { getSearchableSettingKeys } from '../searchIndex';
 import { SETTINGS_SECTIONS } from '../sections';
 import type { SettingAvailabilityContext } from '../sections';
@@ -160,13 +161,19 @@ describe('settings search availability', () => {
     UPDATE_CHECK_KEYS.forEach((key) => expect(store).toContain(key));
   });
 
-  it('does not index the web UI preview with no workspace', () => {
+  it('does not index the web UI preview with no workspace or in a white-label build', () => {
     expect(
       searchableKeys(context({ isDeveloperModeEnabled: true, serverCount: 0 }))
     ).not.toContain('settings.options.uiPreview');
     expect(
       searchableKeys(context({ isDeveloperModeEnabled: true, serverCount: 1 }))
     ).toContain('settings.options.uiPreview');
+
+    const replaced = jest.replaceProperty(brand, 'isWhiteLabel', true);
+    expect(
+      searchableKeys(context({ isDeveloperModeEnabled: true, serverCount: 1 }))
+    ).not.toContain('settings.options.uiPreview');
+    replaced.restore();
   });
 
   it('indexes the telephony server choice only with two or more workspaces', () => {

@@ -97,6 +97,9 @@ hooks.
 - `build/windowsNames.js` derives the Windows ProgID prefix from
   `productFilename`, with the dots and spaces removed. `afterPack.js` renders
   `RocketChatDefaultAppAssociations.xml` with that prefix and `productName`.
+  The prefix also starts the name of the packed file.
+- `build/findOurName.js` lists the packed files that show our name. In a brand
+  build, `afterPack.js` stops when it finds one.
 
 A brand build reads its values from a `branding/` folder. For the folder and
 the steps, read [white-label.md](white-label.md). `build/brand.js` is the only

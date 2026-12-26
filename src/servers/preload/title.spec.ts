@@ -1,3 +1,4 @@
+import packageJson from '../../../package.json';
 import { dispatch } from '../../store';
 import { WEBVIEW_TITLE_CHANGED } from '../../ui/actions';
 import { setTitle } from './title';
@@ -38,6 +39,27 @@ describe('servers/preload/title', () => {
         title: 'Rocket.Chat - https://chat.example.com/',
       },
     });
+  });
+
+  it('names the app of a white-label build in the default title', () => {
+    const replaced = jest.replaceProperty(
+      packageJson,
+      'productName',
+      'Acme Chat'
+    );
+    getServerUrlMock.mockReturnValue('https://chat.example.com/');
+
+    setTitle('Rocket.Chat');
+    replaced.restore();
+
+    expect(dispatchMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        payload: {
+          url: 'https://chat.example.com/',
+          title: 'Acme Chat - https://chat.example.com/',
+        },
+      })
+    );
   });
 
   it('does not show the credentials of the workspace URL in the title', () => {

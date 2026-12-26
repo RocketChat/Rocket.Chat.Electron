@@ -23,6 +23,7 @@ import { useTranslation } from 'react-i18next';
 import type { VirtuosoHandle } from 'react-virtuoso';
 import { GroupedVirtuoso } from 'react-virtuoso';
 
+import { name as packageName } from '../../package.json';
 import TooltipProvider from '../ui/components/utils/TooltipProvider';
 import { formatServerTitle } from '../ui/components/utils/formatServerTitle';
 import { DayHeader } from '../ui/windowChrome/DayHeader';
@@ -935,7 +936,7 @@ function LogViewerWindow({ paletteTheme }: LogViewerWindowProps) {
         'log-viewer-window/save-logs',
         {
           content: logText,
-          defaultFileName: `rocketchat_${timestamp}.zip`,
+          defaultFileName: `${packageName}_${timestamp}.zip`,
         }
       )) as SaveLogsResponse;
 

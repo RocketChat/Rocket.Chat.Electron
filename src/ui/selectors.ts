@@ -49,6 +49,11 @@ export const selectIsDeveloperModeEnabled = ({
 }: RootState): boolean =>
   isDeveloperModeEnabledOverride ?? isDeveloperModeEnabled;
 
+// A white-label build has no web UI previews, because they are builds and pull
+// requests of Rocket.Chat.
+export const selectCanUseUiPreviews = (state: RootState): boolean =>
+  !brand.isWhiteLabel && selectIsDeveloperModeEnabled(state);
+
 // An administrator who fixes the update settings, or locks Developer Mode off,
 // turns pull request channels off. A white-label build has none, because they
 // hold Rocket.Chat builds.

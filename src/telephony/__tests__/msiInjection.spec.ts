@@ -208,10 +208,8 @@ describe('msiProjectCreated with a renamed product', () => {
       '"HKLM\\SOFTWARE\\Acme Chat\\InstallState\\WroteDefaultAssociationsPolicy"'
     );
     expect(injected).toContain('installDir & "Acme Chat.exe"');
-    expect(injected).toContain(
-      'resources\\RocketChatDefaultAppAssociations.xml'
-    );
-    expect(injected).not.toMatch(/Rocket\.Chat|RocketChat\./);
+    expect(injected).toContain('resources\\AcmeChatDefaultAppAssociations.xml');
+    expect(injected).not.toMatch(/Rocket\.?Chat/);
   });
 
   it('decodes XML entities, escapes for VBScript and keeps "$" and CDATA intact', async () => {

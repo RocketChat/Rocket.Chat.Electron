@@ -171,7 +171,7 @@ exports.default = async function msiProjectCreated(projectFile) {
 
         If Right(installDir, 1) <> "\\" Then installDir = installDir & "\\"
 
-        xmlPath = installDir & "resources\\RocketChatDefaultAppAssociations.xml"
+        xmlPath = installDir & "resources\\${progIdPrefix}DefaultAppAssociations.xml"
         policyKey = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System\\DefaultAssociationsConfiguration"
         sentinelKey = "HKLM\\SOFTWARE\\${productFilename}\\InstallState\\WroteDefaultAssociationsPolicy"
 
@@ -205,7 +205,7 @@ exports.default = async function msiProjectCreated(projectFile) {
 
         If Len(installDir) > 0 Then
           If Right(installDir, 1) <> "\\" Then installDir = installDir & "\\"
-          expectedXmlPath = installDir & "resources\\RocketChatDefaultAppAssociations.xml"
+          expectedXmlPath = installDir & "resources\\${progIdPrefix}DefaultAppAssociations.xml"
           policyKey = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System\\DefaultAssociationsConfiguration"
           sentinelKey = "HKLM\\SOFTWARE\\${productFilename}\\InstallState\\WroteDefaultAssociationsPolicy"
 

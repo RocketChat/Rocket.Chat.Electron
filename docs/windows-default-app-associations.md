@@ -87,8 +87,10 @@ When set, the installer:
 
 On uninstall the policy value is removed only if the sentinel says we
 wrote it AND the value still points at our XML. Other values under the
-`System` policy key are left untouched. Major upgrades skip cleanup so
-the policy survives version bumps.
+`System` policy key are left untouched. If another app or an administrator
+had set the policy before, and that XML file still exists, the uninstall
+writes the earlier value back. Major upgrades skip cleanup so the policy
+survives version bumps.
 
 Caveats:
 

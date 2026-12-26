@@ -1427,6 +1427,16 @@ describe('deepLinks/main.ts', () => {
         expect(requestConferenceWindowMock).not.toHaveBeenCalled();
       });
 
+      it.each([
+        ['host=https://chat.example.com', 0],
+        ['host=https://chat.example.com&token=t&userId=u', 1],
+        ['host=https://chat.example.com&type=saml&credentialToken=t', 1],
+      ])('ends the browser login for auth?%s: %i', async (query, count) => {
+        await openLink(`rocketchat://auth?${query}`);
+
+        expect(endBrowserLogin).toHaveBeenCalledTimes(count);
+      });
+
       it('signs in when the user accepts', async () => {
         await openLink(
           'rocketchat://auth?host=chat.example.com/sub&token=t&userId=u'

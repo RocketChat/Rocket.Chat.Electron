@@ -116,7 +116,9 @@ const returnRocketchatLinks = (): void => {
 
 /** Gives the links back, unless the login of another workspace is still open. */
 export const endBrowserLogin = (workspaceOrigin: string): void => {
-  if (openLogins.delete(workspaceOrigin) && openLogins.size > 0) {
+  // A workspace can answer with another address. Only a single open login tells which one it is.
+  const isKnown = openLogins.delete(workspaceOrigin);
+  if (openLogins.size > (isKnown ? 0 : 1)) {
     return;
   }
   returnRocketchatLinks();

@@ -144,6 +144,9 @@ describe('a login in the browser', () => {
       new URL('https://other.example.com/home?loginClient=desktop')
     );
 
+    links.endBrowserLogin('https://unknown.example.com');
+    expect(mockOwner).toBe('us');
+
     links.endBrowserLogin('https://other.example.com');
     expect(mockOwner).toBe('us');
 

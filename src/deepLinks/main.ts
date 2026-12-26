@@ -464,7 +464,10 @@ const processDeepLink = async (deepLink: string): Promise<void> => {
 
   switch (action) {
     case 'auth': {
-      endBrowserLogin(args.get('host') ?? '');
+      // A link without a login can come from any page while a login is open.
+      if (args.has('token') || args.has('credentialToken')) {
+        endBrowserLogin(args.get('host') ?? '');
+      }
       await performAuthDeepLink(args);
       break;
     }

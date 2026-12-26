@@ -296,6 +296,13 @@ const checkFeeds = (electronBuilder) => {
     );
 
   const { publish } = electronBuilder;
+const isWithoutHttps = (feed) =>
+  feed.protocol === 'http' ||
+  (feed.provider === 'generic' && !url.isValid(feed.url)) ||
+  [feed.url, feed.endpoint].some(
+    (address) => address != null && !url.isValid(address)
+  );
+
   if (publish === null) return errors;
   if (!Array.isArray(publish) || !publish.every(OPTIONS.updates.isValid)) {
     return [
@@ -326,6 +333,16 @@ const checkFeeds = (electronBuilder) => {
       errors.push(
         'The update feed is the feed of Rocket.Chat. Your users would get the Rocket.Chat app as an update. Set "updates" to your own feed, or remove it.'
       );
+    if (feed.private) {
+      errors.push(
+        'The update feed is a private repository. The app of a user has no login for it, so your users would get no updates. Use a feed that needs no login.'
+      );
+    }
+    if (isWithoutHttps(feed)) {
+      errors.push(
+        `The address of the update feed is not ${url.hint}. On another connection, anyone in the network could send a false update.`
+      );
+    }
     }
   }
   return errors;

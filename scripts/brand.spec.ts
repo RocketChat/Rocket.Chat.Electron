@@ -288,6 +288,56 @@ describe('update feed check', () => {
       'the app reads the "latest" files',
     ],
     [
+      'an address without encryption',
+      {
+        brand: {
+          updates: { provider: 'generic', url: 'http://updates.acme.example' },
+        },
+      },
+      'is not an https:// address',
+    ],
+    [
+      'an address that is not a URL',
+      {
+        brand: {
+          updates: { provider: 'generic', url: 'updates.acme.example' },
+        },
+      },
+      'is not an https:// address',
+    ],
+    [
+      'a generic feed without an address',
+      { brand: { updates: { provider: 'generic' } } },
+      'is not an https:// address',
+    ],
+    [
+      'a storage server without encryption',
+      {
+        brand: {
+          updates: {
+            provider: 's3',
+            bucket: 'chat',
+            endpoint: 'http://storage.acme.example',
+          },
+        },
+      },
+      'is not an https:// address',
+    ],
+    [
+      'a private repository',
+      {
+        brand: {
+          updates: {
+            provider: 'github',
+            owner: 'acme',
+            repo: 'chat',
+            private: true,
+          },
+        },
+      },
+      'is a private repository',
+    ],
+    [
       'a header with a login',
       {
         brand: {

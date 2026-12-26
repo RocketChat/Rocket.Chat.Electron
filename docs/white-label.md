@@ -178,6 +178,57 @@ often has the name `rocketchat-desktop`. Then set it like this:
 Keep `chat.rocket` as the `appId` only if your users already have an app with
 this ID.
 
+## Move an old fork into the folder
+
+Before the `branding/` folder, a brand was a set of changes in our files. Do
+these steps one time:
+
+1. List your changes. Use the release that your branch contains:
+
+   ```sh
+   git diff --stat 4.20.0 your-branch
+   ```
+
+2. Start a new branch from the tag of the new release. Do not merge your old
+   branch into it, because each of your old changes can give a conflict.
+3. Make the folder as in [Make a new brand](#make-a-new-brand). Copy your values
+   with the table below.
+4. Add each change that is not in the table as a commit of its own. Such a change
+   is code, and it can still give a conflict in a later release.
+5. Check the four values in
+   [Keep an app that is already installed](#keep-an-app-that-is-already-installed).
+6. Set a version that is higher than the version of your last build.
+7. Build the app. Install it over your old app on a test computer. Make sure that
+   you see one app, and that it still has your workspaces.
+
+| Your old change                                                                 | Now                                                                |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `package.json`: `productName`, `name`                                           | `productName`, `packageName`                                       |
+| `package.json`: `author`, `copyright`, `homepage`                               | `companyName`, `companyEmail`, `websiteUrl`                        |
+| `package.json`: `version`                                                       | `extraMetadata.version` in `branding/electron-builder.json`        |
+| `electron-builder.json`: `appId`, `protocols`, `publish`, `publisherName`       | `appId`, `protocol`, `updates`, `windowsPublisher`                 |
+| `electron-builder.json`: `artifactName`                                         | Nothing. The files use your `packageName`.                         |
+| `electron-builder.json`: all other values                                       | `branding/electron-builder.json`, only the values that you changed |
+| `src/urls.ts`                                                                   | `websiteUrl`, `workspaceUrl`, `documentationUrl`, `reportIssueUrl` |
+| `build/icon.*`, `build/icons/` and the installer images                         | `icon.svg`                                                         |
+| `src/ui/icons/AppIcon.tsx` and `src/public/images/tray/`                        | `tray.svg`                                                         |
+| `src/ui/components/RocketChatLogo.tsx`                                          | `logo.svg`                                                         |
+| `servers.json`, `overridden-settings.json`                                      | The same files in `branding/`                                      |
+| The button to add a workspace, removed from the code                            | `"isAddNewServersEnabled": false` in `overridden-settings.json`    |
+| `build/notarize.js`: the app ID and the Apple team                              | `appleTeamId`                                                      |
+| Your name in `src/`, `build/`, `src/i18n/`, `yarn.lock` or `dev-app-update.yml` | Nothing. The build puts your name in all texts.                    |
+
+If you have only PNG images, put each one in an SVG file. Use an icon of 1024 x 1024. The tray image needs a transparent background.
+
+```xml
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <image width="1024" height="1024" href="data:image/png;base64,..." />
+</svg>
+```
+
+If a token or a password is in a public fork, also in an old commit, replace it.
+A new branch does not remove it.
+
 ## Change the package settings
 
 `branding/electron-builder.json` holds your changes to the

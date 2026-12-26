@@ -101,7 +101,8 @@ setting of the server changes it, but it comes back to your app.
 
 ## Make a new brand
 
-1. Install the dependencies with `yarn install`.
+1. Install the dependencies with `yarn install`. On Windows, use Node.js 24. With
+   Node.js 26, the browser that draws the images does not install completely.
 2. Run `yarn brand:init`. It creates `branding/` with example values.
 3. Change the values in `branding/brand.json`.
 4. Replace `icon.svg`, `tray.svg` and `logo.svg`.

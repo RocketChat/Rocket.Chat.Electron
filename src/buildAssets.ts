@@ -83,7 +83,7 @@ const convertSvgToPng = async (
   ...sizes: (number | [number, number])[]
 ): Promise<Buffer[]> => {
   browser ??= await puppeteer.launch({
-    headless: true,
+    headless: 'shell',
     args: ['--use-gl=desktop'],
   });
   const page = await browser.newPage();

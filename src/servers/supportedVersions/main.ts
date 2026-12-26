@@ -10,7 +10,6 @@ import moment from 'moment';
 import { coerce, gt, satisfies } from 'semver';
 import semverGte from 'semver/functions/gte';
 
-import { productName } from '../../../package.json';
 import {
   ownerOnlyFileMode,
   tightenExistingFile,
@@ -32,6 +31,7 @@ import {
   WEBVIEW_GIT_COMMIT_HASH_CHANGED,
 } from '../../ui/actions';
 import * as urls from '../../urls';
+import { replaceOurName } from '../../utils/brandName';
 import { redactServerUrl } from '../common';
 import type { Server } from '../common';
 import type {
@@ -474,12 +474,10 @@ export const getExpirationMessageTranslated = (
   // cannot replace the name and the links in them.
   const applyBrand = (text: string) =>
     brand.isWhiteLabel
-      ? text
-          .replace(/Rocket\.Chat/g, () => productName)
-          .replace(
-            /https:\/\/[\w.-]*\brocket\.chat\S*/g,
-            () => urls.docs.supportedVersions
-          )
+      ? replaceOurName(text).replace(
+          /https:\/\/[\w.-]*\brocket\.chat\S*/g,
+          () => urls.docs.supportedVersions
+        )
       : text;
 
   const getTranslation = (key: string) =>

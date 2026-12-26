@@ -123,7 +123,7 @@ exports.default = async function afterPack(context) {
   }
 
   // A brand can hold our name on purpose, for example "Acme Rocket.Chat".
-  if (isWhiteLabel && !appInfo.productName.includes('Rocket.Chat')) {
+  if (isWhiteLabel && !/Rocket\.?Chat/.test(appInfo.productName)) {
     const found = findOurName(context.appOutDir);
     if (found.length > 0) {
       throw new Error(

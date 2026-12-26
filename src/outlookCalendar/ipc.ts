@@ -284,7 +284,7 @@ async function listEventsFromRocketChatServer(
     return response.data;
   } catch (error) {
     const classifiedError = createClassifiedError(error as Error, {
-      operation: 'fetch_events_from_rocket_chat',
+      operation: 'fetch_events_from_workspace',
       url,
       userId,
       isAxiosError: axios.isAxiosError(error),
@@ -1342,7 +1342,7 @@ export const startOutlookCalendarUrlHandler = (): void => {
         );
       } catch (e) {
         const classifiedError = createClassifiedError(e as Error, {
-          operation: 'sync_events_with_rocket_chat',
+          operation: 'sync_events_with_workspace',
           serverUrl: server.url,
           userId: credentials.userId,
           hasToken: !!state.userAPIToken,

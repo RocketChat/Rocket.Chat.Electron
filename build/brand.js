@@ -324,7 +324,7 @@ const checkBrand = (dir) => {
   }
   if (source?.formatVersion !== FORMAT_VERSION) {
     const advice =
-      source?.formatVersion < FORMAT_VERSION
+      source?.formatVersion >= 1 && source.formatVersion < FORMAT_VERSION
         ? 'Run yarn brand:check. It changes the file.'
         : 'Merge the release that belongs to this folder.';
     return {
@@ -436,6 +436,7 @@ const migrateBrand = (dir, migrations = MIGRATIONS) => {
     // checkBrand reports a missing file and an invalid file.
     return false;
   }
+  if (!isObject(source)) return false;
   const { formatVersion, ...values } = source;
   if (!(formatVersion >= 1 && formatVersion <= migrations.length)) return false;
   const migrated = {

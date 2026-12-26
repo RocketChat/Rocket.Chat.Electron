@@ -340,6 +340,21 @@ describe('afterPack with a branding folder', () => {
       await expect(pack(files)).rejects.toThrow(message);
     });
 
+    it('accepts our own launch script on Linux', async () => {
+      const appOutDir = makeAppOutDir();
+      writeFileSync(path.join(appOutDir, 'acme-chat'), 'binary');
+      const pkg = {
+        ...packager('Acme Chat', 'Acme Chat', 'acme-chat'),
+        config: { publish: feed },
+      };
+
+      await afterPack(hookContext('linux', appOutDir, pkg));
+
+      expect(readFileSync(path.join(appOutDir, 'acme-chat'), 'utf8')).toBe(
+        readFileSync(wrapperSource, 'utf8')
+      );
+    });
+
     it('accepts dependencies, repository addresses and a brand that holds our name', async () => {
       await pack({
         'node_modules/@rocket.chat/icons/LICENSE': 'Rocket.Chat',
@@ -347,6 +362,7 @@ describe('afterPack with a branding folder', () => {
         'app.asar': archive('Acme'),
       });
       await pack({ 'a.js': 'Acme Rocket.Chat' }, 'Acme Rocket.Chat');
+      await pack({ 'Acme RocketChat.app/a.js': '' }, 'Acme RocketChat');
     });
   });
 });

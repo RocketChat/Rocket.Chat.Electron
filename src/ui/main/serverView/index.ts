@@ -33,6 +33,7 @@ import {
   withoutUrlSecretsInText,
 } from '../../../servers/withoutUrlSecrets';
 import { dispatch, listen, select } from '../../../store';
+import { replaceOurName } from '../../../utils/brandName';
 import { openExternal } from '../../../utils/browserLauncher';
 import {
   LOADING_ERROR_VIEW_RELOAD_SERVER_CLICKED,
@@ -335,7 +336,7 @@ const initializeServerWebContentsAfterReady = (
   guestWebContents.on('page-title-updated', (_event, pageTitle) => {
     dispatch({
       type: WEBVIEW_PAGE_TITLE_CHANGED,
-      payload: { url: _serverUrl, pageTitle },
+      payload: { url: _serverUrl, pageTitle: replaceOurName(pageTitle) },
     });
   });
 };

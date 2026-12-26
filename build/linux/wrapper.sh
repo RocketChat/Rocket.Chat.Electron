@@ -1,5 +1,5 @@
 #!/bin/bash
-# Rocket.Chat Desktop - Linux Display Server Wrapper
+# Linux Display Server Wrapper
 # Ensures proper display server selection before Chromium initializes.
 # See docs/linux-wayland-bug-postmortem.md for technical details.
 

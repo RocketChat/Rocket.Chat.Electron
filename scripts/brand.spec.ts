@@ -295,7 +295,7 @@ describe('brand check', () => {
     ['packageName', 'rocketchat', '"protocol" is missing.'],
     ['rocketchatLinks', true, '"rocketchatLinks" is not valid.'],
     ['formatVersion', 2, 'reads format 1. Merge the release'],
-    ['formatVersion', 0, 'reads format 1. Run yarn brand:check.'],
+    ['formatVersion', 0, 'reads format 1. Merge the release'],
   ])('stops the build when %s is %p', (key, value, message) => {
     expect(() => loadConfig({ brand: { [key]: value } })).toThrow(message);
   });
@@ -385,6 +385,14 @@ describe('yarn brand:check', () => {
     expect(migrateBrand(dir, migrations)).toBe(false);
     expect(migrateBrand(createBrand())).toBe(false);
     expect(readBrand(dir)).toEqual(before);
+  });
+
+  it.each(['null', '{'])('leaves a file that holds %s to the check', (text) => {
+    const dir = createBrand();
+    writeFileSync(path.join(dir, 'brand.json'), text);
+
+    expect(migrateBrand(dir, migrations)).toBe(false);
+    expect(checkBrand(dir).errors).toHaveLength(1);
   });
 
   it('lists the options that use their default', () => {

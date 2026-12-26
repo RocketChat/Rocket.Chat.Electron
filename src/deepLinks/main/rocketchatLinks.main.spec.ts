@@ -126,11 +126,11 @@ describe('a login in the browser', () => {
     expect(mockOwner).toBe(OTHER_APP);
   });
 
-  it('gives the links back when this app quits', async () => {
+  it('gives the links back when this app quits or restarts', async () => {
     await load('shared').borrowRocketchatLinksForLogin(LOGIN_URL);
-    mockApp.emit('will-quit');
+    mockApp.emit('quit');
     expect(mockOwner).toBe(OTHER_APP);
-    expect(mockApp.listenerCount('will-quit')).toBe(0);
+    expect(mockApp.listenerCount('quit')).toBe(0);
   });
 
   it('leaves the links to an app that took them in the meantime', async () => {

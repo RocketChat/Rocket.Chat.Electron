@@ -33,6 +33,8 @@ function run([type, path]) {
 
 const isAlwaysOurs = brand.rocketchatLinks === 'always';
 
+// shortcut: a crash or a log-off during a login keeps the links with this app.
+// Save the lender to disk when users report that.
 let lender: string | null = null;
 let returnTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -76,7 +78,7 @@ export const returnRocketchatLinks = (): void => {
   const owner = lender;
   lender = null;
   clearTimeout(returnTimer);
-  app.removeListener('will-quit', returnRocketchatLinks);
+  app.removeListener('quit', returnRocketchatLinks);
 
   // Another app can take the links while the login is open.
   if (!app.isDefaultProtocolClient(ROCKETCHAT_LINK_TYPE)) {
@@ -126,6 +128,7 @@ export const borrowRocketchatLinksForLogin = async (
 
   clearTimeout(returnTimer);
   returnTimer = setTimeout(returnRocketchatLinks, BROWSER_LOGIN_TIMEOUT_MS);
-  app.removeListener('will-quit', returnRocketchatLinks);
-  app.addListener('will-quit', returnRocketchatLinks);
+  app.removeListener('quit', returnRocketchatLinks);
+  // app.exit(), for example for a restart, skips 'will-quit'.
+  app.addListener('quit', returnRocketchatLinks);
 };

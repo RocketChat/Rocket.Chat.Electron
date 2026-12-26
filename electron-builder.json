@@ -56,12 +56,6 @@
     "artifactName": "${name}-${version}-mas.${ext}"
   },
   "win": {
-    "extraResources": [
-      {
-        "from": "build/RocketChatDefaultAppAssociations.xml",
-        "to": "RocketChatDefaultAppAssociations.xml"
-      }
-    ],
     "target": [
       {
         "target": "nsis",

@@ -38,12 +38,10 @@ async function setupLinuxWrapper(context) {
 function renderWindowsAssociations(context) {
   const { appInfo } = context.packager;
   const resourcesDir = context.packager.getResourcesDir(context.appOutDir);
-  const template = path.join(
-    resourcesDir,
-    'RocketChatDefaultAppAssociations.xml'
+  const xml = fs.readFileSync(
+    path.join(__dirname, 'RocketChatDefaultAppAssociations.xml'),
+    'utf8'
   );
-  const xml = fs.readFileSync(template, 'utf8');
-  fs.rmSync(template);
   fs.writeFileSync(
     path.join(resourcesDir, getAssociationsFileName(appInfo.productFilename)),
     renderDefaultAppAssociations(xml, {

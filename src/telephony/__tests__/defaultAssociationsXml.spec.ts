@@ -19,7 +19,6 @@ const repoRoot = join(__dirname, '..', '..', '..');
 const xmlPath = join(repoRoot, 'build', 'RocketChatDefaultAppAssociations.xml');
 const nshPath = join(repoRoot, 'build', 'installer.nsh');
 const diagnosticsPath = join(repoRoot, 'src', 'telephony', 'diagnostics.ts');
-const electronBuilderPath = join(repoRoot, 'electron-builder.json');
 
 /** Resolves the names in the NSIS script the way makensis does. */
 const expandNsis = (
@@ -52,7 +51,6 @@ describe('RocketChatDefaultAppAssociations.xml', () => {
   const xml = readFileSync(xmlPath, 'utf8');
   const nsh = expandNsis(readFileSync(nshPath, 'utf8'), ROCKET_CHAT);
   const diagnostics = readFileSync(diagnosticsPath, 'utf8');
-  const electronBuilder = readFileSync(electronBuilderPath, 'utf8');
 
   it('declares the tel association with the RocketChat.tel ProgId', () => {
     expect(xml).toMatch(
@@ -75,20 +73,6 @@ describe('RocketChatDefaultAppAssociations.xml', () => {
     expect(diagnostics).toContain('windows.registeredApp');
     expect(diagnostics).toContain('windows.capabilities.');
     expect(diagnostics).toContain('windows.progid.');
-  });
-
-  it('is included in the Windows extraResources so MSI policy path resolves under resources\\', () => {
-    const config = JSON.parse(electronBuilder) as {
-      win: { extraResources?: Array<string | { from?: string; to?: string }> };
-    };
-    expect(config.win.extraResources).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          from: 'build/RocketChatDefaultAppAssociations.xml',
-          to: 'RocketChatDefaultAppAssociations.xml',
-        }),
-      ])
-    );
   });
 
   it('renders the same bytes for Rocket.Chat', () => {

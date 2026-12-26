@@ -75,15 +75,8 @@ const hookContext = (
   pkg: ReturnType<typeof packager>
 ) => ({ electronPlatformName, appOutDir, packager: pkg });
 
-// electron-builder copies extraResources before afterPack runs.
-const stageResources = (appOutDir: string) => {
-  const resources = path.join(appOutDir, 'resources');
-  mkdirSync(resources, { recursive: true });
-  writeFileSync(
-    path.join(resources, 'RocketChatDefaultAppAssociations.xml'),
-    readFileSync(associationsSource)
-  );
-};
+const createResourcesDir = (appOutDir: string) =>
+  mkdirSync(path.join(appOutDir, 'resources'));
 
 const associationsIn = (appOutDir: string, prefix = 'RocketChat') =>
   readFileSync(
@@ -116,7 +109,7 @@ describe('afterPack', () => {
     ['win32', 'Rocket.Chat.exe'],
   ])('flips fuses on %s at %s', async (platform, fileName) => {
     const appOutDir = makeAppOutDir();
-    if (platform === 'win32') stageResources(appOutDir);
+    if (platform === 'win32') createResourcesDir(appOutDir);
 
     await afterPack(
       hookContext(platform, appOutDir, packager('Rocket.Chat', 'Rocket.Chat'))
@@ -167,7 +160,7 @@ describe('afterPack', () => {
     'names the %s binary after productFilename: %s',
     async (platform, fileName) => {
       const appOutDir = makeAppOutDir();
-      if (platform === 'win32') stageResources(appOutDir);
+      if (platform === 'win32') createResourcesDir(appOutDir);
 
       await afterPack(
         hookContext(platform, appOutDir, packager('Acme Chat', 'Acme Chat'))
@@ -205,7 +198,7 @@ describe('afterPack', () => {
 
   it('renders the Windows associations for a renamed product', async () => {
     const appOutDir = makeAppOutDir();
-    stageResources(appOutDir);
+    createResourcesDir(appOutDir);
 
     await afterPack(
       hookContext('win32', appOutDir, packager('Acme Chat', 'Acme Chat'))
@@ -232,7 +225,7 @@ describe('afterPack', () => {
 
   it('keeps the committed Windows associations for Rocket.Chat', async () => {
     const appOutDir = makeAppOutDir();
-    stageResources(appOutDir);
+    createResourcesDir(appOutDir);
 
     await afterPack(
       hookContext('win32', appOutDir, packager('Rocket.Chat', 'Rocket.Chat'))

@@ -33,7 +33,7 @@ import {
 import { selectIsAddNewServersEnabled } from '../ui/selectors';
 import * as urls from '../urls';
 import { DEEP_LINKS_SERVER_FOCUSED, DEEP_LINKS_SERVER_ADDED } from './actions';
-import { ROCKETCHAT_LINK_TYPE, returnRocketchatLinks } from './rocketchatLinks';
+import { ROCKETCHAT_LINK_TYPE, endBrowserLogin } from './rocketchatLinks';
 
 export type { TelephonyLink } from '../telephony/common';
 export { openTelephonyDialpad as performTelephonyCall } from '../telephony/dialpad';
@@ -448,7 +448,7 @@ const processDeepLink = async (deepLink: string): Promise<void> => {
 
   switch (action) {
     case 'auth': {
-      returnRocketchatLinks();
+      endBrowserLogin(args.get('host') ?? '');
       await performAuthDeepLink(args);
       break;
     }

@@ -38,6 +38,7 @@ const isAlwaysOurs = brand.rocketchatLinks === 'always';
 // Save the lender to disk when users report that.
 let lender: string | null = null;
 let returnTimer: ReturnType<typeof setTimeout> | undefined;
+const openLogins = new Set<string>();
 
 /** The path, or on Linux the desktop file, of another app that opens these links. */
 const findOtherOwner = async (): Promise<string | null> => {
@@ -78,12 +79,13 @@ export const takeFreeRocketchatLinks = async (): Promise<void> => {
 };
 
 /** Gives the links back to the app that had them before a browser login. */
-export const returnRocketchatLinks = (): void => {
+const returnRocketchatLinks = (): void => {
   if (!lender) {
     return;
   }
   const owner = lender;
   lender = null;
+  openLogins.clear();
   clearTimeout(returnTimer);
   app.removeListener('quit', returnRocketchatLinks);
 
@@ -112,6 +114,14 @@ export const returnRocketchatLinks = (): void => {
   }
 };
 
+/** Gives the links back, unless the login of another workspace is still open. */
+export const endBrowserLogin = (workspaceOrigin: string): void => {
+  if (openLogins.delete(workspaceOrigin) && openLogins.size > 0) {
+    return;
+  }
+  returnRocketchatLinks();
+};
+
 /**
  * Makes sure that a login in the browser comes back to this app. The server ends
  * it with a rocketchat:// link that carries the login, so without this, another
@@ -133,6 +143,7 @@ export const borrowRocketchatLinksForLogin = async (
     return;
   }
 
+  openLogins.add(url.origin);
   clearTimeout(returnTimer);
   returnTimer = setTimeout(returnRocketchatLinks, BROWSER_LOGIN_TIMEOUT_MS);
   app.removeListener('quit', returnRocketchatLinks);

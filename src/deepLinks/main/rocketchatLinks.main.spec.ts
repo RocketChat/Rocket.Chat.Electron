@@ -117,7 +117,7 @@ describe('a login in the browser', () => {
       await links.borrowRocketchatLinksForLogin(LOGIN_URL);
       expect(mockOwner).toBe('us');
 
-      links.returnRocketchatLinks();
+      links.endBrowserLogin(LOGIN_URL.origin);
       expect(mockOwner).toBe(OTHER_APP);
     }
   );
@@ -137,6 +137,27 @@ describe('a login in the browser', () => {
     expect(mockOwner).toBe(OTHER_APP);
   });
 
+  it('keeps the links until the logins of all workspaces are done', async () => {
+    const links = load('shared');
+    await links.borrowRocketchatLinksForLogin(LOGIN_URL);
+    await links.borrowRocketchatLinksForLogin(
+      new URL('https://other.example.com/home?loginClient=desktop')
+    );
+
+    links.endBrowserLogin('https://other.example.com');
+    expect(mockOwner).toBe('us');
+
+    links.endBrowserLogin(LOGIN_URL.origin);
+    expect(mockOwner).toBe(OTHER_APP);
+  });
+
+  it('gives the links back when the workspace answers with another address', async () => {
+    const links = load('shared');
+    await links.borrowRocketchatLinksForLogin(LOGIN_URL);
+    links.endBrowserLogin('https://alias.example.com');
+    expect(mockOwner).toBe(OTHER_APP);
+  });
+
   it('gives the links back when this app quits or restarts', async () => {
     await load('shared').borrowRocketchatLinksForLogin(LOGIN_URL);
     mockApp.emit('quit');
@@ -148,7 +169,7 @@ describe('a login in the browser', () => {
     const links = load('shared');
     await links.borrowRocketchatLinksForLogin(LOGIN_URL);
     mockOwner = '/apps/Third';
-    links.returnRocketchatLinks();
+    links.endBrowserLogin(LOGIN_URL.origin);
     expect(mockOwner).toBe('/apps/Third');
   });
 
@@ -161,7 +182,7 @@ describe('a login in the browser', () => {
       mockOwner = owner;
       const links = load(rocketchatLinks);
       await links.borrowRocketchatLinksForLogin(LOGIN_URL);
-      links.returnRocketchatLinks();
+      links.endBrowserLogin(LOGIN_URL.origin);
       jest.runAllTimers();
       expect(mockOwner).toBe('us');
     }

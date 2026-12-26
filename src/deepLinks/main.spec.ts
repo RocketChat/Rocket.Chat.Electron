@@ -1877,6 +1877,9 @@ describe('deepLinks/main.ts', () => {
       };
 
       const setWorkspace = (url: string): void => {
+        (convertToURL as jest.Mock).mockImplementation(
+          jest.requireActual('../servers/main').convertToURL
+        );
         selectMock.mockImplementation((selector: any) =>
           selector({ servers: [{ url }] })
         );
@@ -1910,6 +1913,24 @@ describe('deepLinks/main.ts', () => {
         expect(mockWebContents.loadURL.mock.calls).toEqual([
           ['https://chat.example.com/invite/abc'],
           ['https://chat.example.com/channel/general?msg=message-1'],
+        ]);
+      });
+
+      it('opens an invite and a room of a workspace in a subfolder', async () => {
+        setWorkspace('https://example.com/chat/');
+
+        await runServerLink('acme-chat://', 'invite', {
+          host: 'example.com/chat',
+          path: 'chat/invite/abc',
+        });
+        await runServerLink('acme-chat://', 'room', {
+          host: 'example.com/chat',
+          path: 'chat/channel/general?msg=message-1',
+        });
+
+        expect(mockWebContents.loadURL.mock.calls).toEqual([
+          ['https://example.com/chat/invite/abc'],
+          ['https://example.com/chat/channel/general?msg=message-1'],
         ]);
       });
     });

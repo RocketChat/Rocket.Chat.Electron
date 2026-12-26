@@ -107,7 +107,7 @@ type SamlAuthenticationParams = {
 
 type OpenRoomParams = {
   host: string;
-  path?: string;
+  path: string;
   token?: string;
   userId?: string;
 };
@@ -226,6 +226,13 @@ const performOnServer = async (
 const getServerPageUrl = (path: string, serverUrl: string): URL =>
   new URL(path, getServerLoadUrl(serverUrl));
 
+// A server in a subfolder puts the folder in the host and also in the path.
+const withoutSubfolder = (path: string, serverUrl: string): string => {
+  const { pathname: folder } = getServerPageUrl('', serverUrl);
+  const page = path.startsWith('/') ? path : `/${path}`;
+  return page.startsWith(folder) ? page.slice(folder.length) : path;
+};
+
 function getWebContents(serverUrl: string): Promise<WebContents>;
 function getWebContents(
   serverUrl: string,
@@ -336,13 +343,11 @@ const performOpenRoom = async ({
   userId,
 }: OpenRoomParams): Promise<void> =>
   performOnServer(host, async (serverUrl) => {
-    if (!path) {
+    const page = withoutSubfolder(path, serverUrl);
+    if (!/^(direct|group|channel|livechat)\/[0-9a-zA-Z-_.]+/.test(page)) {
       return;
     }
-    if (!/^\/?(direct|group|channel|livechat)\/[0-9a-zA-Z-_.]+/.test(path)) {
-      return;
-    }
-    const url = getServerPageUrl(path, serverUrl);
+    const url = getServerPageUrl(page, serverUrl);
     if (token && userId) {
       url.searchParams.append('resumeToken', token);
       url.searchParams.append('userId', userId);
@@ -353,18 +358,20 @@ const performOpenRoom = async ({
 
 const performInvite = async ({ host, path }: InviteParams): Promise<void> =>
   performOnServer(host, async (serverUrl) => {
-    if (!/^invite\//.test(path)) {
+    const page = withoutSubfolder(path, serverUrl);
+    if (!/^invite\//.test(page)) {
       return;
     }
-    await openServerPage(getServerPageUrl(path, serverUrl), serverUrl);
+    await openServerPage(getServerPageUrl(page, serverUrl), serverUrl);
   });
 
 const performConference = async ({ host, path }: InviteParams): Promise<void> =>
   performOnServer(host, async (serverUrl) => {
-    if (!/^conference\//.test(path)) {
+    const page = withoutSubfolder(path, serverUrl);
+    if (!/^conference\//.test(page)) {
       return;
     }
-    const url = getServerPageUrl(path, serverUrl);
+    const url = getServerPageUrl(page, serverUrl);
     if (!(await confirmSignIn(url, serverUrl))) {
       return;
     }

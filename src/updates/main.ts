@@ -963,7 +963,7 @@ const resolveUpdateChannel = ({
   updateChannel,
   isEachUpdatesSettingConfigurable,
 }: UpdateConfiguration): string => {
-  // The build writes no other files for the feed of a brand.
+  // The feed of a brand holds only the "latest" files.
   if (brand.isWhiteLabel) {
     return 'latest';
   }

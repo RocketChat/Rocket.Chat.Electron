@@ -158,7 +158,10 @@ const findAddedServerAddress = (link: string): string | undefined => {
       link.startsWith('https://') && added?.protocol === 'http:';
     if (added && !isDowngrade) {
       url.protocol = added.protocol;
-      return url.href;
+      // A login names only the origin, also of a workspace in a subfolder.
+      const isOnlyOne =
+        addedUrls.filter((saved) => saved?.host === url.host).length === 1;
+      return url.pathname === '/' && isOnlyOne ? added.href : url.href;
     }
   }
 

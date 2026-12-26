@@ -1437,11 +1437,12 @@ describe('deepLinks/main.ts', () => {
         expect(endBrowserLogin).toHaveBeenCalledTimes(count);
       });
 
-      it('signs in when the user accepts', async () => {
+      it('signs in when the user accepts, also when the link names only the origin', async () => {
         await openLink(
-          'rocketchat://auth?host=chat.example.com/sub&token=t&userId=u'
+          'rocketchat://auth?host=https://chat.example.com&token=t&userId=u'
         );
 
+        expect(resolveServerUrlMock).toHaveBeenCalledWith(serverUrl);
         expect(mockWebContents.loadURL).toHaveBeenCalledWith(
           'https://chat.example.com/sub/home?resumeToken=t&userId=u'
         );

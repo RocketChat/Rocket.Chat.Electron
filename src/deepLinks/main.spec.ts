@@ -1946,6 +1946,38 @@ describe('deepLinks/main.ts', () => {
           `https://chat.example.com/channel/${encodeURIComponent('продажи')}?msg=message-1`
         );
       });
+
+      it('asks to add a new HTTP workspace with its HTTP address', async () => {
+        setWorkspace('https://other.example.com/');
+        askForServerAdditionMock.mockResolvedValue(true);
+
+        await runServerLink('acme-chat://', 'invite', {
+          host: '192.168.0.10:3000',
+          path: 'invite/abc',
+          secure: 'no',
+        });
+
+        expect(askForServerAdditionMock.mock.calls).toEqual([
+          ['http://192.168.0.10:3000/'],
+        ]);
+        expect(mockWebContents.loadURL).toHaveBeenCalledWith(
+          'http://192.168.0.10:3000/invite/abc'
+        );
+      });
+
+      it('keeps HTTPS for an added workspace when a link asks for HTTP', async () => {
+        setWorkspace('https://chat.example.com/');
+
+        await runServerLink('acme-chat://', 'room', {
+          host: 'chat.example.com',
+          path: 'channel/general',
+          secure: 'no',
+        });
+
+        expect(mockWebContents.loadURL).toHaveBeenCalledWith(
+          'https://chat.example.com/channel/general'
+        );
+      });
     });
 
     describe('workspace URL with user:pass credentials', () => {

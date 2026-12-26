@@ -117,6 +117,14 @@ type InviteParams = {
   path: string;
 };
 
+// The server names its host without the scheme, and marks an HTTP site.
+const getLinkedHost = (args: URLSearchParams): string | undefined => {
+  const host = args.get('host') ?? undefined;
+  return host && args.get('secure') === 'no' && !/^https?:\/\//.test(host)
+    ? `http://${host}`
+    : host;
+};
+
 const parseServerUrl = (url: string): URL | undefined => {
   try {
     return convertToURL(url);
@@ -387,7 +395,7 @@ const performConference = async ({ host, path }: InviteParams): Promise<void> =>
   });
 
 const performAuthDeepLink = async (args: URLSearchParams): Promise<void> => {
-  const host = args.get('host') ?? undefined;
+  const host = getLinkedHost(args);
 
   if (args.get('type') === 'saml') {
     const credentialToken = args.get('credentialToken') ?? undefined;
@@ -456,7 +464,7 @@ const processDeepLink = async (deepLink: string): Promise<void> => {
     }
 
     case 'room': {
-      const host = args.get('host') ?? undefined;
+      const host = getLinkedHost(args);
       const path = args.get('path') ?? undefined;
       const token = args.get('token') ?? undefined;
       const userId = args.get('userId') ?? undefined;
@@ -467,7 +475,7 @@ const processDeepLink = async (deepLink: string): Promise<void> => {
     }
 
     case 'invite': {
-      const host = args.get('host') ?? undefined;
+      const host = getLinkedHost(args);
       const path = args.get('path') ?? undefined;
       if (host && path) {
         await performInvite({ host, path });
@@ -477,7 +485,7 @@ const processDeepLink = async (deepLink: string): Promise<void> => {
 
     case 'ui-preview': {
       await performUiPreview({
-        host: args.get('host') ?? undefined,
+        host: getLinkedHost(args),
         bundle: args.get('bundle') ?? undefined,
         develop: parseUiPreviewFlag(args.get('develop')),
         pr: args.get('pr') ?? undefined,
@@ -487,7 +495,7 @@ const processDeepLink = async (deepLink: string): Promise<void> => {
     }
 
     case 'conference': {
-      const host = args.get('host') ?? undefined;
+      const host = getLinkedHost(args);
       const path = args.get('path') ?? undefined;
       if (host && path) {
         await performConference({ host, path });

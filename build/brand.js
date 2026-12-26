@@ -273,6 +273,20 @@ const isOurFeed = ({ owner, url: address }) => {
   );
 };
 
+const holdsLogin = (feed) => {
+  if (
+    /"[^"]*(token|password|secret|authorization)[^"]*":/i.test(
+      JSON.stringify(feed)
+    )
+  ) {
+    return true;
+  }
+  if (!URL.canParse(feed.url)) return false;
+  // The updater adds the query of the address to each request.
+  const { username, password, search } = new URL(feed.url);
+  return Boolean(username || password || search);
+};
+
 const checkFeeds = (electronBuilder) => {
   const errors = Object.entries(electronBuilder)
     .filter(([, value]) => isObject(value) && 'publish' in value)
@@ -298,13 +312,14 @@ const checkFeeds = (electronBuilder) => {
         'A "github" update feed needs "owner" and "repo". Without them, electron-builder uses the repository of your Git remote.'
       );
     }
-    if (
-      /"[^"]*(token|password|secret|authorization)[^"]*":/i.test(
-        JSON.stringify(feed)
-      )
-    ) {
+    if (holdsLogin(feed)) {
       errors.push(
-        'The update feed holds a token or a password. The build writes this entry into the app, so each user could read it. Remove it, and use a feed that needs no login.'
+        'The update feed holds a token or a password, or its address has a "?" part. The build writes this entry into the app, so each user could read it. Remove it, and use a feed that needs no login.'
+      );
+    }
+    if (feed.channel !== undefined && feed.channel !== 'latest') {
+      errors.push(
+        `The update feed has the channel ${JSON.stringify(feed.channel)}, but the app reads the "latest" files. Your users would get no updates. Remove "channel".`
       );
     }
     if (isOurFeed(feed)) {

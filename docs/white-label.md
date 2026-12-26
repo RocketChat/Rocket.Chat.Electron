@@ -48,7 +48,9 @@ The `updates` entry must name your own feed. For the provider `github`, set
 `owner` and `repo`. The build stops when the feed is the feed of Rocket.Chat.
 
 Use a feed that needs no login. The build writes this entry into the app, so
-each user could read a token in it. The build stops when it finds one.
+each user could read a token in it. The build stops when it finds a token, a
+password or an address with a `?` part. Do not set `channel`, because the app
+reads only the `latest` files.
 
 ## Links that open your app
 

@@ -251,6 +251,43 @@ describe('update feed check', () => {
       'holds a token or a password',
     ],
     [
+      'a token in the address',
+      {
+        brand: {
+          updates: {
+            provider: 'generic',
+            url: 'https://updates.acme.example/?key=example',
+          },
+        },
+      },
+      'its address has a "?" part',
+    ],
+    [
+      'a login in the address',
+      {
+        brand: {
+          updates: {
+            provider: 'generic',
+            url: 'https://user:example@updates.acme.example',
+          },
+        },
+      },
+      'holds a token or a password',
+    ],
+    [
+      'a channel that the app does not read',
+      {
+        brand: {
+          updates: {
+            provider: 'generic',
+            url: 'https://updates.acme.example',
+            channel: 'stable',
+          },
+        },
+      },
+      'the app reads the "latest" files',
+    ],
+    [
       'a header with a login',
       {
         brand: {

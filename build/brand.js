@@ -503,7 +503,11 @@ const loadBrand = (dir = brandingDir) => {
   const sources = {
     'package.json': () =>
       JSON.stringify({ ...packageJson, ...electronBuilder.extraMetadata }),
-    'electron-builder.json': () => JSON.stringify(electronBuilder),
+    // Each user can read the app, and the other keys can hold a password.
+    'electron-builder.json': () => {
+      const { appId, protocols, publish } = electronBuilder;
+      return JSON.stringify({ appId, protocols, publish });
+    },
     'src/brand.json': () =>
       JSON.stringify({
         isWhiteLabel: true,

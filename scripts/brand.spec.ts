@@ -566,3 +566,18 @@ describe('modules of a brand bundle', () => {
     );
   });
 });
+  it('keeps a password of branding/electron-builder.json out of the app', () => {
+    const dir = createBrand({
+      electronBuilder: {
+        win: { signtoolOptions: { certificatePassword: 'example' } },
+      },
+    });
+
+    const config = loadModule(dir, 'electron-builder.json');
+    expect(Object.keys(config)).toEqual(['appId', 'protocols', 'publish']);
+    expect(config).toMatchObject({
+      appId: 'com.acme.chat',
+      protocols: [{ schemes: ['acme-chat'] }, {}],
+    });
+  });
+

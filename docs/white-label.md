@@ -47,6 +47,9 @@ All links must start with `https://`.
 The `updates` entry must name your own feed. For the provider `github`, set
 `owner` and `repo`. The build stops when the feed is the feed of Rocket.Chat.
 
+Use a feed that needs no login. The build writes this entry into the app, so
+each user could read a token in it. The build stops when it finds one.
+
 ## Links that open your app
 
 Your app opens two types of links:

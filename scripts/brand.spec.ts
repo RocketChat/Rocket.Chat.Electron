@@ -237,6 +237,33 @@ describe('update feed check', () => {
       'needs "owner" and "repo"',
     ],
     [
+      'a token, which each user could read',
+      {
+        brand: {
+          updates: {
+            provider: 'github',
+            owner: 'acme',
+            repo: 'chat',
+            token: 'example',
+          },
+        },
+      },
+      'holds a token or a password',
+    ],
+    [
+      'a header with a login',
+      {
+        brand: {
+          updates: {
+            provider: 'generic',
+            url: 'https://updates.acme.example',
+            requestHeaders: { Authorization: 'example' },
+          },
+        },
+      },
+      'holds a token or a password',
+    ],
+    [
       'a feed that is not in a list',
       { electronBuilder: { publish: ours } },
       'must be an array of publish entries',

@@ -298,6 +298,15 @@ const checkFeeds = (electronBuilder) => {
         'A "github" update feed needs "owner" and "repo". Without them, electron-builder uses the repository of your Git remote.'
       );
     }
+    if (
+      /"[^"]*(token|password|secret|authorization)[^"]*":/i.test(
+        JSON.stringify(feed)
+      )
+    ) {
+      errors.push(
+        'The update feed holds a token or a password. The build writes this entry into the app, so each user could read it. Remove it, and use a feed that needs no login.'
+      );
+    }
     if (isOurFeed(feed)) {
       errors.push(
         'The update feed is the feed of Rocket.Chat. Your users would get the Rocket.Chat app as an update. Set "updates" to your own feed, or remove it.'

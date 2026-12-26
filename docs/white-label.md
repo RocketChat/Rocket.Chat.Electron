@@ -39,7 +39,7 @@ certificate in it. Your users can read some of these values in the app.
 | `updates`          | No       | Your update feed, as one [publish entry of electron-builder](https://www.electron.build/publish). Default: the app does not update itself. |
 | `windowsPublisher` | No       | The subject name of your Windows certificate. Default: electron-builder reads it from the certificate.                                     |
 | `appleTeamId`      | No       | Your Apple team ID, for a notarization with `FORCE_NOTARIZE=true`, `APPLEID` and `APPLEIDPASS`.                                            |
-| `protocol`         | No       | The link type of your app, for example `acme-chat` for `acme-chat://` links. Default: your `packageName`.                                  |
+| `protocol`         | No       | The link type of your app, for example `acme-chat` for `acme-chat://` links. Default: your `packageName`, but not `rocketchat`.            |
 | `rocketchatLinks`  | No       | `shared` or `always`. See [Links that open your app](#links-that-open-your-app). Default: `shared`.                                        |
 
 All links must start with `https://`.

@@ -288,6 +288,7 @@ describe('brand check', () => {
     ],
     ['protocol', 'https', '"protocol" is not valid.'],
     ['packageName', '3d-chat', '"protocol" is missing.'],
+    ['packageName', 'rocketchat', '"protocol" is missing.'],
     ['rocketchatLinks', true, '"rocketchatLinks" is not valid.'],
     ['formatVersion', 2, 'reads format 1. Merge the release'],
   ])('stops the build when %s is %p', (key, value, message) => {

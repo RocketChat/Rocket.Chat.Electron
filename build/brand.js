@@ -382,8 +382,13 @@ const checkBrand = (dir) => {
     ),
     ...values,
   };
-  // The default comes from packageName, which can start with a digit.
-  if (!OPTIONS.protocol.isValid(brand.protocol)) {
+  // The default comes from packageName, which can start with a digit. In an old
+  // fork it can also be our link type, and the app would take all of our links.
+  if (
+    !('protocol' in values) &&
+    (brand.protocol === OUR_LINK_TYPE ||
+      !OPTIONS.protocol.isValid(brand.protocol))
+  ) {
     return {
       errors: [`"protocol" is missing. Use ${OPTIONS.protocol.hint}.`],
     };

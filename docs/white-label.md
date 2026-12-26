@@ -71,6 +71,34 @@ With each value, a login that starts in your app comes back to your app. The
 exception is a Snap, a Flatpak or an AppImage on Linux, because these cannot take
 links from another app. Use the `deb` or `rpm` package when users have both apps.
 
+In your app, a click on a room, invite, call or login link of a workspace that is
+already in the app opens it there. Another installed app does not get it.
+
+### Set up your server
+
+By default, the invite links and the message emails of your server go to
+`https://go.rocket.chat`. That page opens `rocketchat://` links, so another app
+can get them. To send them to your app, change `DeepLink_Url` in
+**Workspace > Settings > General** of your server:
+
+| `DeepLink_Url`                  | Result                                                                                                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `https://go.acme.example`       | The best choice. Your own page opens your app. The links work in emails and in messages, and the page can help users who do not have the app.                |
+| `acme-chat://chat.acme.example` | The links open your app directly. Some email apps remove links of this type, and the links do nothing on a computer or a phone without your app.             |
+| The address of your workspace   | Do not use it. Your server has no page for these links. For invite links to your workspace, set **Accounts > Registration > Invite URL type** to **Direct**. |
+
+Your own page must send each request to your app with the same path and the same
+parameters. This is sufficient for `/invite` and `/room`:
+
+```html
+<script>
+  location.replace(`acme-chat:/${location.pathname}${location.search}`);
+</script>
+```
+
+The link that ends a login in the browser is always a `rocketchat://` link. No
+setting of the server changes it, but it comes back to your app.
+
 ## Make a new brand
 
 1. Install the dependencies with `yarn install`.

@@ -362,12 +362,16 @@ when the action applies.
 The app registers the `rocketchat` scheme in `src/deepLinks/rocketchatLinks.ts`.
 A white-label app also has its own scheme
 ([White-label build](white-label.md#links-that-open-your-app)). Links can also
-use the `https://go.rocket.chat/<action>` form. Source:
+use the `https://go.rocket.chat/<action>` form. The app reads the action from the
+last part before the parameters, because a server puts it after its
+`DeepLink_Url` setting. A click in a workspace on a link to an added workspace
+opens in the app. Source:
 `src/deepLinks/main.ts`.
 
 | Link                                        | What it does                                                                              | Source                                                                        | Platform                                                                  |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | `rocketchat://auth?host=…&token=…&userId=…` | Logs in to a server. Asks "Add Server" first when the server is new.                      | `src/deepLinks/main.ts`                                                       | All                                                                       |
+| `rocketchat://auth?host=…`                  | Asks to add a server, or opens it when it is already in the app.                          | `src/deepLinks/main.ts`                                                       | All                                                                       |
 | `rocketchat://room?host=…&path=…`           | Opens a room in a workspace.                                                              | `src/deepLinks/main.ts`                                                       | All                                                                       |
 | `rocketchat://invite?host=…&path=…`         | Opens an invite link in a workspace.                                                      | `src/deepLinks/main.ts`                                                       | All                                                                       |
 | `rocketchat://conference?host=…&path=…`     | Opens a conference call page.                                                             | `src/deepLinks/main.ts`                                                       | All                                                                       |

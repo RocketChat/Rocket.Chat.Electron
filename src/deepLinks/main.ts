@@ -409,6 +409,11 @@ const performAuthDeepLink = async (args: URLSearchParams): Promise<void> => {
   const userId = args.get('userId') ?? undefined;
   if (host && token && userId) {
     await performAuthentication({ host, token, userId });
+    return;
+  }
+  // https://docs.rocket.chat/docs/deep-linking: only a host adds the workspace.
+  if (host && !token && !userId) {
+    await performOnServer(host, async () => undefined);
   }
 };
 

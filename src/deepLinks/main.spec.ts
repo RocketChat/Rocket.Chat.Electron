@@ -1884,7 +1884,7 @@ describe('deepLinks/main.ts', () => {
           selector({ servers: [{ url }] })
         );
         resolveServerUrlMock.mockImplementation(async (input) => [
-          input,
+          convertToURL(input).href,
           ServerUrlResolutionStatus.OK,
         ]);
       };
@@ -1963,6 +1963,24 @@ describe('deepLinks/main.ts', () => {
         expect(mockWebContents.loadURL).toHaveBeenCalledWith(
           'http://192.168.0.10:3000/invite/abc'
         );
+      });
+
+      it('adds a workspace from a login link that has only a host', async () => {
+        setWorkspace('https://other.example.com/');
+        askForServerAdditionMock.mockResolvedValue(true);
+
+        await runServerLink('acme-chat://', 'auth', {
+          host: 'chat.example.com',
+        });
+
+        expect(askForServerAdditionMock).toHaveBeenCalledWith(
+          'https://chat.example.com/'
+        );
+        expect(dispatchMock).toHaveBeenCalledWith({
+          type: DEEP_LINKS_SERVER_ADDED,
+          payload: 'https://chat.example.com/',
+        });
+        expect(mockWebContents.loadURL).not.toHaveBeenCalled();
       });
 
       it('keeps HTTPS for an added workspace when a link asks for HTTP', async () => {

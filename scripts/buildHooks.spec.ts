@@ -1,3 +1,4 @@
+import { execFileSync } from 'child_process';
 import {
   mkdirSync,
   mkdtempSync,
@@ -21,6 +22,11 @@ import electronBuilderJson from '../electron-builder.json';
 jest.mock('@electron/fuses', () => ({
   ...jest.requireActual('@electron/fuses'),
   flipFuses: jest.fn(),
+}));
+
+jest.mock('child_process', () => ({
+  ...jest.requireActual('child_process'),
+  execFileSync: jest.fn(),
 }));
 
 jest.mock('electron-notarize', () => ({
@@ -132,8 +138,9 @@ describe('afterPack', () => {
   ])(
     'on %s in %s, signs the app again after the fuses: %s',
     async (platform, folder, signs) => {
-      const appOutDir = path.join(makeAppOutDir(), folder);
-      mkdirSync(appOutDir);
+      // The checkout can be in a folder with ".app" in its name.
+      const appOutDir = path.join(makeAppOutDir(), 'acme.app-brand', folder);
+      mkdirSync(appOutDir, { recursive: true });
       if (platform === 'linux') {
         writeFileSync(path.join(appOutDir, 'rocketchat-desktop'), '');
       }
@@ -146,9 +153,13 @@ describe('afterPack', () => {
         )
       );
 
-      expect(flipFuses).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ resetAdHocDarwinSignature: signs })
+      expect(
+        (execFileSync as jest.Mock).mock.calls.map(([file, args]) => [
+          file,
+          args.at(-1),
+        ])
+      ).toEqual(
+        signs ? [['codesign', path.join(appOutDir, 'Rocket.Chat.app')]] : []
       );
     }
   );

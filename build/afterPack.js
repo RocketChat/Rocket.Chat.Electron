@@ -1,3 +1,4 @@
+const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
@@ -95,11 +96,6 @@ exports.default = async function afterPack(context) {
 
   await flipFuses(appPath, {
     version: FuseVersion.V1,
-    // The fuses break the signature, and an Apple silicon Mac does not start such an app when nothing signs it later.
-    // The two halves of a universal app stay unsigned, because they must hold the same files.
-    resetAdHocDarwinSignature:
-      context.electronPlatformName === 'darwin' &&
-      !context.appOutDir.endsWith('-temp'),
     [FuseV1Options.EnableEmbeddedAsarIntegrityValidation]: true,
     [FuseV1Options.OnlyLoadAppFromAsar]: true,
     [FuseV1Options.RunAsNode]: false,
@@ -109,6 +105,23 @@ exports.default = async function afterPack(context) {
     [FuseV1Options.LoadBrowserProcessSpecificV8Snapshot]: false,
     [FuseV1Options.GrantFileProtocolExtraPrivileges]: true,
   });
+
+  // The fuses break the signature, and an Apple silicon Mac does not start such an app when nothing signs it later.
+  // The two halves of a universal app stay unsigned, because they must hold the same files.
+  // resetAdHocDarwinSignature of the fuses does the same, but it cuts the path at the first ".app".
+  if (
+    context.electronPlatformName === 'darwin' &&
+    !context.appOutDir.endsWith('-temp')
+  ) {
+    execFileSync('codesign', [
+      '--sign',
+      '-',
+      '--force',
+      '--preserve-metadata=entitlements,requirements,flags,runtime',
+      '--deep',
+      appPath,
+    ]);
+  }
 
   console.log('Electron fuses applied successfully');
 

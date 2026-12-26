@@ -3,6 +3,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 
 import { net } from 'electron';
 
+import brand from '../../../brand.json';
 import { dispatch, select } from '../../../store';
 import {
   UI_PREVIEW_HISTORY_ENTRY_ADDED,
@@ -23,6 +24,7 @@ import {
 } from './uiOverride';
 import {
   addUiPreview,
+  isUiPreviewAllowed,
   parseUiPreviewFlag,
   parseUiPreviewInput,
   refreshUiPreview,
@@ -417,6 +419,19 @@ describe('addUiPreview', () => {
       'failed'
     );
     expect(dispatch).not.toHaveBeenCalled();
+  });
+});
+
+describe('isUiPreviewAllowed', () => {
+  it('keeps the web UI builds of Rocket.Chat out of a white-label build', async () => {
+    (select as jest.Mock).mockImplementation((selector) =>
+      selector({ isDeveloperModeEnabled: true })
+    );
+    expect(await isUiPreviewAllowed()).toBe(true);
+
+    const replaced = jest.replaceProperty(brand, 'isWhiteLabel', true);
+    expect(await isUiPreviewAllowed()).toBe(false);
+    replaced.restore();
   });
 });
 

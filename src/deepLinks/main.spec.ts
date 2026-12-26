@@ -1858,6 +1858,62 @@ describe('deepLinks/main.ts', () => {
       });
     });
 
+    describe('links that a server makes from its DeepLink_Url setting', () => {
+      // The same text as getCloudUrl of the server.
+      const runServerLink = async (
+        deepLinkUrl: string,
+        action: string,
+        params: Record<string, string>
+      ): Promise<void> => {
+        const savedArgv = process.argv;
+        process.argv = [
+          'electron',
+          '.',
+          `${deepLinkUrl.replace(/\/+$/, '')}/${action}?${new URLSearchParams(params)}`,
+        ];
+        setupDeepLinks();
+        await processDeepLinksInArgs();
+        process.argv = savedArgv;
+      };
+
+      const setWorkspace = (url: string): void => {
+        selectMock.mockImplementation((selector: any) =>
+          selector({ servers: [{ url }] })
+        );
+        resolveServerUrlMock.mockImplementation(async (input) => [
+          input,
+          ServerUrlResolutionStatus.OK,
+        ]);
+      };
+
+      it.each([
+        'acme-chat://',
+        'acme-chat:',
+        'acme-chat://open',
+        'acme-chat://chat.example.com/',
+        'rocketchat://',
+        'https://go.rocket.chat/',
+      ])('opens an invite and a room for %s', async (deepLinkUrl) => {
+        setWorkspace('https://chat.example.com/');
+
+        await runServerLink(deepLinkUrl, 'invite', {
+          host: 'chat.example.com',
+          path: 'invite/abc',
+        });
+        await runServerLink(deepLinkUrl, 'room', {
+          rid: 'room-1',
+          mid: 'message-1',
+          host: 'chat.example.com',
+          path: 'channel/general?msg=message-1',
+        });
+
+        expect(mockWebContents.loadURL.mock.calls).toEqual([
+          ['https://chat.example.com/invite/abc'],
+          ['https://chat.example.com/channel/general?msg=message-1'],
+        ]);
+      });
+    });
+
     describe('workspace URL with user:pass credentials', () => {
       const credentialedUrl = 'https://alice:s3cret@chat.example.com/';
 

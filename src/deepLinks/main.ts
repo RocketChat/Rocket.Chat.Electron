@@ -67,20 +67,15 @@ const parseDeepLink = (
     return null;
   }
 
-  if (isDefinedProtocol(url)) {
-    const action = url.hostname;
-    const args = url.searchParams;
-    return { action, args };
+  if (!isDefinedProtocol(url) && !isGoUrlShortener(url)) {
+    return null;
   }
 
-  if (isGoUrlShortener(url)) {
-    // Custom protocol uses hostname (`auth`); HTTPS shortener uses pathname (`/auth`).
-    const action = url.pathname.replace(/^\/+/, '');
-    const args = url.searchParams;
-    return { action, args };
-  }
-
-  return null;
+  // The server puts the action after its `DeepLink_Url` setting, so the text
+  // before it can be `acme-chat:`, `acme-chat://chat.acme.example` or a go link.
+  const action =
+    `${url.hostname}${url.pathname}`.split('/').filter(Boolean).pop() ?? '';
+  return { action, args: url.searchParams };
 };
 
 export const getDeepLinkArgs = (argv: string[]): string[] =>

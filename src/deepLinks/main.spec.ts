@@ -1427,6 +1427,15 @@ describe('deepLinks/main.ts', () => {
         expect(requestConferenceWindowMock).not.toHaveBeenCalled();
       });
 
+      it('opens an omnichannel room without a question', async () => {
+        await openLink(pageLink('room', 'live/abc?msg=m1'));
+
+        expect(askForDeepLinkSignIn).not.toHaveBeenCalled();
+        expect(mockWebContents.loadURL).toHaveBeenCalledWith(
+          'https://chat.example.com/sub/live/abc?msg=m1'
+        );
+      });
+
       it.each([
         ['host=https://chat.example.com', 0],
         ['host=https://chat.example.com&token=t&userId=u', 1],

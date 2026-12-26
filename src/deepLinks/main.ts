@@ -298,7 +298,7 @@ const canSignIn = (url: URL, serverUrl: string): boolean => {
     : url.pathname;
 
   return (
-    !/^(direct|group|channel|livechat|invite|conference)\//.test(page) ||
+    !/^(direct|group|channel|live|livechat|invite|conference)\//.test(page) ||
     [...url.searchParams.keys()].some((key) =>
       /token|credential|^login/i.test(key)
     )
@@ -356,7 +356,7 @@ const performOpenRoom = async ({
 }: OpenRoomParams): Promise<void> =>
   performOnServer(host, async (serverUrl) => {
     const page = withoutSubfolder(path, serverUrl);
-    if (!/^(direct|group|channel|livechat)\/[^/?#]/.test(page)) {
+    if (!/^(direct|group|channel|live|livechat)\/[^/?#]/.test(page)) {
       return;
     }
     const url = getServerPageUrl(page, serverUrl);

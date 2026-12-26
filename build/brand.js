@@ -275,7 +275,7 @@ const isOurFeed = ({ owner, url: address }) => {
 
 const holdsLogin = (feed) => {
   if (
-    /"[^"]*(token|password|secret|authorization)[^"]*":/i.test(
+    /"(requestHeaders|[^"]*(token|password|secret)[^"]*)":/i.test(
       JSON.stringify(feed)
     )
   ) {
@@ -314,7 +314,7 @@ const checkFeeds = (electronBuilder) => {
     }
     if (holdsLogin(feed)) {
       errors.push(
-        'The update feed holds a token or a password, or its address has a "?" part. The build writes this entry into the app, so each user could read it. Remove it, and use a feed that needs no login.'
+        'The update feed holds a token, a password or "requestHeaders", or its address has a "?" part. The build writes this entry into the app, so each user could read it. Remove it, and use a feed that needs no login.'
       );
     }
     if (feed.channel !== undefined && feed.channel !== 'latest') {

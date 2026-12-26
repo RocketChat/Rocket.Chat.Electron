@@ -248,7 +248,7 @@ describe('update feed check', () => {
           },
         },
       },
-      'holds a token or a password',
+      'holds a token, a password or "requestHeaders"',
     ],
     [
       'a token in the address',
@@ -272,7 +272,7 @@ describe('update feed check', () => {
           },
         },
       },
-      'holds a token or a password',
+      'holds a token, a password or "requestHeaders"',
     ],
     [
       'a channel that the app does not read',
@@ -294,11 +294,11 @@ describe('update feed check', () => {
           updates: {
             provider: 'generic',
             url: 'https://updates.acme.example',
-            requestHeaders: { Authorization: 'example' },
+            requestHeaders: { 'X-Api-Key': 'example' },
           },
         },
       },
-      'holds a token or a password',
+      'holds a token, a password or "requestHeaders"',
     ],
     [
       'a feed that is not in a list',

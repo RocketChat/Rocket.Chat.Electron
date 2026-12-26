@@ -1,8 +1,10 @@
 const fs = require('fs');
 const path = require('path');
 
-// The same rule as in brand.js: the address of a GitHub repository can stay.
-const OUR_NAME = /(?<!RocketChat\/)Rocket\.Chat/;
+const brand = require('./brand');
+
+// The build replaces every match. Without the "g" flag, each search starts at 0.
+const OUR_NAME = new RegExp(brand.OUR_NAME.source);
 // Windows programs hold their texts in UTF-16.
 const OUR_NAME_IN_UTF16 = new RegExp(
   [...'Rocket.Chat'].join('\0').replace('.', '\\.')

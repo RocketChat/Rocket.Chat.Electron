@@ -533,6 +533,7 @@ const loadBrand = (dir = brandingDir) => {
 };
 
 module.exports = {
+  OUR_NAME,
   brandingDir,
   checkBrand,
   loadBrand,

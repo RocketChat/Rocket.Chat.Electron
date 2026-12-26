@@ -31,6 +31,7 @@ let mockBrand: object | undefined;
 
 // A checkout with a branding folder must pass these specs too.
 jest.mock('../build/brand', () => ({
+  ...jest.requireActual('../build/brand'),
   loadBrand: () =>
     mockBrand ??
     jest

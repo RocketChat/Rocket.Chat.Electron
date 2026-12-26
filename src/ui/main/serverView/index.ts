@@ -149,6 +149,13 @@ const resolvePreloadPath = (isVideoCall: boolean): string | null => {
  * Electron would otherwise grant unconditionally, regardless of which
  * origin — including a compromised or unexpected one — asked for them.
  */
+// Google refuses a sign-in from an app, so its window names only the browser.
+// Electron leaves the spaces out of the app name.
+export const getBrowserUserAgent = (): string =>
+  app.userAgentFallback
+    .replace(`Electron/${process.versions.electron} `, '')
+    .replace(`${app.name.replace(/\s/g, '')}/${app.getVersion()} `, '');
+
 export const isRequestFromKnownServer = (
   requestingUrl: string | undefined,
   servers: ReadonlyArray<Pick<Server, 'url'>>
@@ -868,9 +875,7 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
 
           window.loadURL(url, {
             userAgent: isGoogleSignIn
-              ? app.userAgentFallback
-                  .replace(`Electron/${process.versions.electron} `, '')
-                  .replace(`${app.name}/${app.getVersion()} `, '')
+              ? getBrowserUserAgent()
               : app.userAgentFallback,
             httpReferrer: referrer,
             ...(postBody && {

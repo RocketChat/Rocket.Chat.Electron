@@ -66,6 +66,15 @@ describe('msiProjectCreated default-associations injection', () => {
     );
   });
 
+  it('gives the policy back to the app that had it before', () => {
+    expect(injected).toContain(
+      'If Len(previousValue) > 0 And StrComp(previousValue, xmlPath, 1) <> 0 Then'
+    );
+    expect(injected).toMatch(
+      /If fso\.FileExists\(previousValue\) Then\s+shell\.RegWrite policyKey, previousValue/
+    );
+  });
+
   it('points the install CA at the bundled XML under resources\\', () => {
     expect(injected).toContain(
       'resources\\RocketChatDefaultAppAssociations.xml'

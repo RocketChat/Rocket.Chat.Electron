@@ -160,7 +160,7 @@ exports.default = async function msiProjectCreated(projectFile) {
       Return="check">
       <![CDATA[
         On Error Resume Next
-        Dim shell, installDir, xmlPath, policyKey, sentinelKey, writeErr
+        Dim shell, installDir, xmlPath, policyKey, sentinelKey, previousKey, previousValue, writeErr
 
         Set shell = CreateObject("WScript.Shell")
         installDir = Session.Property("CustomActionData")
@@ -198,7 +198,7 @@ exports.default = async function msiProjectCreated(projectFile) {
       Return="check">
       <![CDATA[
         On Error Resume Next
-        Dim shell, installDir, expectedXmlPath, policyKey, sentinelKey, sentinelValue, currentValue
+        Dim shell, fso, installDir, expectedXmlPath, policyKey, sentinelKey, sentinelValue, currentValue, previousKey, previousValue
 
         Set shell = CreateObject("WScript.Shell")
         installDir = Session.Property("CustomActionData")
@@ -219,7 +219,12 @@ exports.default = async function msiProjectCreated(projectFile) {
             Err.Clear
 
             If currentValue = expectedXmlPath Then
-              shell.RegDelete policyKey
+              Set fso = CreateObject("Scripting.FileSystemObject")
+              If fso.FileExists(previousValue) Then
+                shell.RegWrite policyKey, previousValue, "REG_SZ"
+              Else
+                shell.RegDelete policyKey
+              End If
               Err.Clear
             End If
 
@@ -240,6 +245,16 @@ exports.default = async function msiProjectCreated(projectFile) {
       Property="CleanupTelephonyCapabilities"
       Value="[APPLICATIONFOLDER]"
       Execute="immediate"
+        previousKey = "HKLM\\SOFTWARE\\${productFilename}\\InstallState\\PreviousDefaultAssociationsPolicy"
+
+        ' Another app can own the policy. The uninstall gives it back.
+        previousValue = ""
+        previousValue = shell.RegRead(policyKey)
+        Err.Clear
+        If Len(previousValue) > 0 And StrComp(previousValue, xmlPath, 1) <> 0 Then
+          shell.RegWrite previousKey, previousValue, "REG_SZ"
+          Err.Clear
+        End If
       Return="check"/>
 
     <CustomAction Id="WriteTelephonyCapabilities"
@@ -284,11 +299,19 @@ exports.default = async function msiProjectCreated(projectFile) {
         shell.RegWrite "HKLM\\SOFTWARE\\${productFilename}\\Capabilities\\URLAssociations\\callto", "${progIdPrefix}.callto", "REG_SZ"
         shell.RegWrite "HKLM\\SOFTWARE\\RegisteredApplications\\${productFilename}", "Software\\${productFilename}\\Capabilities", "REG_SZ"
         If Err.Number <> 0 Then
+            previousKey = "HKLM\\SOFTWARE\\${productFilename}\\InstallState\\PreviousDefaultAssociationsPolicy"
+            previousValue = ""
+            previousValue = shell.RegRead(previousKey)
+            Err.Clear
+
           writeErr = Err.Description
           Err.Clear
           Err.Raise 1, "WriteTelephonyCapabilities", "Failed to write HKLM\\SOFTWARE\\RegisteredApplications\\${productFilename}: " & writeErr
         End If
       ]]>
+            shell.RegDelete previousKey
+            Err.Clear
+
     </CustomAction>
 
     <CustomAction Id="CleanupTelephonyCapabilities"

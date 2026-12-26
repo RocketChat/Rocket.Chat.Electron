@@ -46,6 +46,7 @@ const readFromProject = (xml, pattern, what, projectFile) => {
   return toVbs(decodeXml(value));
 };
 
+// Windows deletes a key only when it has no subkeys, so each one is in the list.
 const deleteTelephonyKeys = (productFilename, progIdPrefix) => {
   const capabilities = `${productFilename}\\Capabilities`;
   return [
@@ -55,10 +56,16 @@ const deleteTelephonyKeys = (productFilename, progIdPrefix) => {
     `${capabilities}\\ApplicationName`,
     `${capabilities}\\ApplicationDescription`,
     `${capabilities}\\ApplicationIcon`,
+    `${capabilities}\\URLAssociations\\`,
+    `${capabilities}\\`,
     ...['tel', 'callto'].flatMap((scheme) =>
-      ['shell\\open\\command\\', 'DefaultIcon\\', 'URL Protocol', ''].map(
-        (name) => `Classes\\${progIdPrefix}.${scheme}\\${name}`
-      )
+      [
+        'shell\\open\\command\\',
+        'shell\\open\\',
+        'shell\\',
+        'DefaultIcon\\',
+        '',
+      ].map((name) => `Classes\\${progIdPrefix}.${scheme}\\${name}`)
     ),
   ]
     .map((key) => `shell.RegDelete "HKLM\\SOFTWARE\\${key}"\n        Err.Clear`)

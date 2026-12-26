@@ -177,6 +177,34 @@ describe('msiProjectCreated default-associations injection', () => {
     );
   });
 
+  it('deletes each telephony key after its subkeys', () => {
+    const script = injected.slice(
+      injected.indexOf('<CustomAction Id="CleanupTelephonyCapabilities"')
+    );
+    const deleted = [
+      ...script.matchAll(/RegDelete "HKLM\\SOFTWARE\\([^"]+\\)"/g),
+    ].map(([, key]) => key);
+
+    for (const key of [
+      'Classes\\RocketChat.tel\\',
+      'Classes\\RocketChat.callto\\',
+    ]) {
+      expect(deleted.filter((name) => name.startsWith(key))).toEqual([
+        `${key}shell\\open\\command\\`,
+        `${key}shell\\open\\`,
+        `${key}shell\\`,
+        `${key}DefaultIcon\\`,
+        key,
+      ]);
+    }
+    expect(deleted).toEqual(
+      expect.arrayContaining([
+        'Rocket.Chat\\Capabilities\\URLAssociations\\',
+        'Rocket.Chat\\Capabilities\\',
+      ])
+    );
+  });
+
   it('schedules telephony cleanup to skip major-upgrade RemoveExistingProducts', () => {
     expect(injected).toMatch(
       /<Custom Action="SetCleanupTelephonyCapabilitiesData"[^>]*>REMOVE~="ALL" AND UPGRADINGPRODUCTCODE=""<\/Custom>/

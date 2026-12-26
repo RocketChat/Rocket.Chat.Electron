@@ -248,7 +248,7 @@ function createInsecureHttpsAgent(): https.Agent {
   return new https.Agent({ rejectUnauthorized: false });
 }
 
-async function listEventsFromRocketChatServer(
+async function listEventsFromWorkspace(
   serverUrl: string,
   userId: string,
   token: string,
@@ -307,7 +307,7 @@ async function listEventsFromRocketChatServer(
   }
 }
 
-async function createEventOnRocketChatServer(
+async function createEventOnWorkspace(
   serverUrl: string,
   userId: string,
   token: string,
@@ -390,7 +390,7 @@ async function createEventOnRocketChatServer(
   }
 }
 
-async function updateEventOnRocketChatServer(
+async function updateEventOnWorkspace(
   serverUrl: string,
   userId: string,
   token: string,
@@ -480,7 +480,7 @@ async function updateEventOnRocketChatServer(
   }
 }
 
-async function deleteEventOnRocketChatServer(
+async function deleteEventOnWorkspace(
   serverUrl: string,
   userId: string,
   token: string,
@@ -561,7 +561,7 @@ async function deleteEventOnRocketChatServer(
  * @param credentials - Outlook Exchange credentials
  * @param token - Rocket.Chat authentication token
  */
-export async function syncEventsWithRocketChatServer(
+export async function syncEventsWithWorkspace(
   serverUrl: string,
   credentials: OutlookCredentials,
   token: string,
@@ -663,13 +663,13 @@ async function performSync(
     throw new Error('Invalid credentials provided');
   }
 
-  // Token is already validated in syncEventsWithRocketChatServer
+  // Token is already validated in syncEventsWithWorkspace
 
   // Create a single HTTPS agent instance to reuse across all requests in this sync
   const httpsAgent = allowInsecure ? createInsecureHttpsAgent() : undefined;
 
   let eventsOnOutlookServer: AppointmentData[];
-  let eventsOnRocketChatServer: RocketChatEventsResponse | null;
+  let eventsOnWorkspace: RocketChatEventsResponse | null;
 
   try {
     outlookLog('Fetching events from Outlook server...');
@@ -685,7 +685,7 @@ async function performSync(
     );
 
     outlookLog('Fetching events from Rocket.Chat server...');
-    eventsOnRocketChatServer = await listEventsFromRocketChatServer(
+    eventsOnWorkspace = await listEventsFromWorkspace(
       serverUrl,
       credentials.userId,
       token,
@@ -693,7 +693,7 @@ async function performSync(
     );
 
     // If we can't fetch events from the server, propagate the failure
-    if (!eventsOnRocketChatServer) {
+    if (!eventsOnWorkspace) {
       throw new Error(
         'Failed to fetch events from Rocket.Chat server - sync cannot proceed'
       );
@@ -701,7 +701,7 @@ async function performSync(
 
     outlookLog(
       'Found',
-      eventsOnRocketChatServer?.data?.length || 0,
+      eventsOnWorkspace?.data?.length || 0,
       'events on Rocket.Chat server'
     );
   } catch (error) {
@@ -729,14 +729,14 @@ async function performSync(
     (appointment) => appointment.id
   );
 
-  const externalEventsFromRocketChatServer =
-    eventsOnRocketChatServer?.data?.filter(
+  const externalEventsFromWorkspace =
+    eventsOnWorkspace?.data?.filter(
       ({ externalId }: { externalId?: string }) => externalId
     ) || [];
 
   // Check for and clean up duplicate events
   const eventsByExternalId = new Map<string, RocketChatCalendarEvent[]>();
-  for (const event of externalEventsFromRocketChatServer) {
+  for (const event of externalEventsFromWorkspace) {
     if (!eventsByExternalId.has(event.externalId!)) {
       eventsByExternalId.set(event.externalId!, []);
     }
@@ -757,13 +757,13 @@ async function performSync(
       // Delete all duplicates except the first one
       const deletionPromises = events.slice(1).map(async (duplicateEvent) => {
         outlookLog('Deleting duplicate event:', {
-          rocketChatId: duplicateEvent._id,
+          workspaceEventId: duplicateEvent._id,
           externalId: duplicateEvent.externalId,
           subject: duplicateEvent.subject,
         });
 
         try {
-          await deleteEventOnRocketChatServer(
+          await deleteEventOnWorkspace(
             serverUrl,
             credentials.userId,
             token,
@@ -810,16 +810,16 @@ async function performSync(
       // Use the deduplicated map to find the event (only first occurrence kept)
       const eventsForThisAppointment =
         eventsByExternalId.get(appointment.id) || [];
-      const alreadyOnRocketChatServer = eventsForThisAppointment[0];
+      const alreadyOnWorkspace = eventsForThisAppointment[0];
 
       const { subject, startTime, description, reminderMinutesBeforeStart } =
         appointment;
 
       // If the appointment is not in the rocket.chat calendar for today, add it.
-      if (!alreadyOnRocketChatServer) {
+      if (!alreadyOnWorkspace) {
         outlookLog('Creating new event in Rocket.Chat:', appointment.id);
         outlookEventDetail('New event from Exchange:', appointment);
-        const createResult = await createEventOnRocketChatServer(
+        const createResult = await createEventOnWorkspace(
           serverUrl,
           credentials.userId,
           token,
@@ -832,22 +832,22 @@ async function performSync(
 
       // If nothing on the event has changed, do nothing.
       const hasChanges = !(
-        alreadyOnRocketChatServer.subject === subject &&
-        alreadyOnRocketChatServer.startTime === startTime &&
-        alreadyOnRocketChatServer.description === description &&
-        alreadyOnRocketChatServer.reminderMinutesBeforeStart ===
+        alreadyOnWorkspace.subject === subject &&
+        alreadyOnWorkspace.startTime === startTime &&
+        alreadyOnWorkspace.description === description &&
+        alreadyOnWorkspace.reminderMinutesBeforeStart ===
           reminderMinutesBeforeStart &&
         (!server?.version ||
           !meetsMinimumVersion(server.version, '7.5.0') ||
-          (alreadyOnRocketChatServer.endTime === appointment.endTime &&
-            alreadyOnRocketChatServer.busy === appointment.busy))
+          (alreadyOnWorkspace.endTime === appointment.endTime &&
+            alreadyOnWorkspace.busy === appointment.busy))
       );
 
       if (!hasChanges) {
         outlookLog('No changes detected for event:', appointment.id);
         outlookEventDetail('Unchanged event comparison:', {
           outlookEvent: appointment,
-          rcEvent: alreadyOnRocketChatServer,
+          rcEvent: alreadyOnWorkspace,
         });
         syncSkipped++;
         continue;
@@ -855,20 +855,17 @@ async function performSync(
 
       // If the appointment is in the rocket.chat calendar for today, but something has changed, update it.
       outlookLog('Updating existing event in Rocket.Chat:', {
-        rocketChatId: alreadyOnRocketChatServer._id,
+        workspaceEventId: alreadyOnWorkspace._id,
         outlookId: appointment.id,
       });
-      outlookEventDetail(
-        'Event changed — before (RC):',
-        alreadyOnRocketChatServer
-      );
+      outlookEventDetail('Event changed — before (RC):', alreadyOnWorkspace);
       outlookEventDetail('Event changed — after (Outlook):', appointment);
 
-      const updateResult = await updateEventOnRocketChatServer(
+      const updateResult = await updateEventOnWorkspace(
         serverUrl,
         credentials.userId,
         token,
-        alreadyOnRocketChatServer._id,
+        alreadyOnWorkspace._id,
         appointment,
         httpsAgent
       );
@@ -887,13 +884,13 @@ async function performSync(
     }
   }
 
-  if (!eventsOnRocketChatServer?.data?.length) {
+  if (!eventsOnWorkspace?.data?.length) {
     outlookLog('No events on Rocket.Chat server to check for deletion');
     return;
   }
 
   outlookLog('Checking for events to delete from Rocket.Chat server');
-  const eventsToDelete = eventsOnRocketChatServer.data.filter(
+  const eventsToDelete = eventsOnWorkspace.data.filter(
     (event: RocketChatCalendarEvent) =>
       event.externalId && !appointmentsFound.includes(event.externalId)
   );
@@ -907,12 +904,12 @@ async function performSync(
   for await (const event of eventsToDelete) {
     try {
       outlookLog('Deleting event from Rocket.Chat:', {
-        rocketChatId: event._id,
+        workspaceEventId: event._id,
         externalId: event.externalId,
         subject: event.subject,
       });
 
-      await deleteEventOnRocketChatServer(
+      await deleteEventOnWorkspace(
         serverUrl,
         credentials.userId,
         token,
@@ -942,7 +939,7 @@ async function performSync(
     deleted: syncDeleted,
     unchanged: syncSkipped,
     totalOutlookEvents: eventsOnOutlookServer.length,
-    totalRcEvents: eventsOnRocketChatServer?.data?.length || 0,
+    totalRcEvents: eventsOnWorkspace?.data?.length || 0,
   });
 }
 
@@ -1025,7 +1022,7 @@ async function maybeSyncEvents(serverToSync: Server) {
     );
 
     outlookLog('Starting sync with server:', server.url);
-    await syncEventsWithRocketChatServer(
+    await syncEventsWithWorkspace(
       server.url,
       credentials,
       state.userAPIToken,
@@ -1314,7 +1311,7 @@ export const startOutlookCalendarUrlHandler = (): void => {
                 outlookLog('Successfully retrieved token from webContents');
                 state.userAPIToken = token; // Store it for future use
                 // Continue with sync using the retrieved token
-                await syncEventsWithRocketChatServer(
+                await syncEventsWithWorkspace(
                   server.url,
                   credentials,
                   token,
@@ -1334,7 +1331,7 @@ export const startOutlookCalendarUrlHandler = (): void => {
           );
         }
 
-        await syncEventsWithRocketChatServer(
+        await syncEventsWithWorkspace(
           server.url,
           credentials,
           state.userAPIToken,

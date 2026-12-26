@@ -132,7 +132,7 @@ export const getComponentContext = (captureStack = false): string => {
     stack.includes('Outlook') ||
     stack.includes('outlookCalendar') ||
     stack.includes('getOutlookEvents') ||
-    stack.includes('syncEventsWithRocketChatServer')
+    stack.includes('syncEventsWithWorkspace')
   ) {
     return 'outlook';
   }

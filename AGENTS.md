@@ -98,7 +98,8 @@ before you work in that area.
 - **White-label builds**: every text, file name and link in the app goes to users
   of other brands. Write our name as `Rocket.Chat`, because the build replaces
   only that spelling. Take names from `package.json` and links from
-  `src/brand.json`. Never commit a `branding/` folder.
+  `src/brand.json`. Never commit a `branding/` folder to the Rocket.Chat
+  repository. The fork of a company must commit it.
   [docs/white-label.md](docs/white-label.md)
 - **Dependency patches**: put each patch in the system that already owns its
   package (`.yarn/patches/` or `patches/`). Never add an `@ewsjs/xhr` patch to

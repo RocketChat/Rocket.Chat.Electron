@@ -8,19 +8,22 @@ Without a `branding/` folder, the build makes the standard Rocket.Chat app.
 
 ## The folder
 
-| File                       | Required | Use                                                                                                    |
-| -------------------------- | -------- | ------------------------------------------------------------------------------------------------------ |
-| `brand.json`               | Yes      | The name, the links and the other values of your app.                                                  |
-| `icon.svg`                 | Yes      | The app icon. Make it square, with round corners and no margin. The build does not round the corners.  |
-| `tray.svg`                 | Yes      | The tray icon. Make it square, with one shape. The app uses only the shape and sets the color.         |
-| `logo.svg`                 | Yes      | The logo in the "Add server" view and in the macOS installer. Use a size of about 479 x 128.           |
-| `servers.json`             | No       | The workspaces that a new user gets. See [Silent installation](silent-installation.md).                |
-| `overridden-settings.json` | No       | The settings that a user cannot change. See [Silent installation](silent-installation.md).             |
-| `electron-builder.json`    | No       | Your changes to the package settings. See [Change the package settings](#change-the-package-settings). |
-| `generated/`               | Yes      | The images that `yarn brand:images` draws. Do not edit them.                                           |
+| File                       | Required | Use                                                                                                                                                  |
+| -------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `brand.json`               | Yes      | The name, the links and the other values of your app.                                                                                                |
+| `icon.svg`                 | Yes      | The app icon. Make it square, with round corners and no margin. The build does not round the corners.                                                |
+| `tray.svg`                 | Yes      | The tray icon. Make it square, with one shape. The app uses only the shape and sets the color.                                                       |
+| `logo.svg`                 | Yes      | The logo in the "Add server" view and in the macOS installer. Use a size of about 479 x 128.                                                         |
+| `servers.json`             | No       | The workspaces that a new user gets. See [Silent installation](silent-installation.md).                                                              |
+| `overridden-settings.json` | No       | The settings that the app applies each time it starts. Only some of them are locked for the user. See [Silent installation](silent-installation.md). |
+| `electron-builder.json`    | No       | Your changes to the package settings. See [Change the package settings](#change-the-package-settings).                                               |
+| `generated/`               | Yes      | The images that `yarn brand:images` draws. Do not edit them.                                                                                         |
 
 Commit the whole folder, also `generated/`. Do not put a password, a token or a
 certificate in it. Your users can read some of these values in the app.
+
+An SVG file must hold all its parts. When it names another file, for example a
+PNG file, embed that file. Save the JSON files as UTF-8 without a byte order mark.
 
 ## The keys of `brand.json`
 
@@ -47,10 +50,13 @@ All links must start with `https://`.
 The `updates` entry must name your own feed. For the provider `github`, set
 `owner` and `repo`. The build stops when the feed is the feed of Rocket.Chat.
 
-Use a feed that needs no login. The build writes this entry into the app, so
-each user could read a token in it. The build stops when it finds a token, a
-password, `requestHeaders` or an address with a `?` part. Do not set `channel`,
-because the app reads only the `latest` files.
+Use a feed that needs no login, so do not use a private repository. The build
+writes this entry into the app, so each user could read a token in it. The build
+stops when it finds a token, a password, `requestHeaders` or an address with a
+`?` part. Do not set `channel`, because your app reads only the `latest` files.
+
+On Linux, only the AppImage updates itself. Give your users each new `deb`,
+`rpm`, `snap` and `flatpak` package in another way.
 
 ## Links that open your app
 
@@ -92,6 +98,13 @@ can get them. To send them to your app, change `DeepLink_Url` in
 | `acme-chat://chat.acme.example` | The links open your app directly. Some email apps remove links of this type, and the links do nothing on a computer or a phone without your app.             |
 | The address of your workspace   | Do not use it. Your server has no page for these links. For invite links to your workspace, set **Accounts > Registration > Invite URL type** to **Direct**. |
 
+With your own page, also set its host in `branding/electron-builder.json`. Then a
+click on such a link in your app stays in your app:
+
+```json
+{ "extraMetadata": { "goUrlShortener": "go.acme.example" } }
+```
+
 Your own page must send each request to your app with the same path and the same
 parameters. This is sufficient for `/invite` and `/room`:
 
@@ -120,7 +133,12 @@ setting of the server changes it, but it comes back to your app.
 9. Run `yarn clean`. It deletes the files of an earlier build with another
    name.
 10. Build the app with `yarn build-mac`, `yarn build-win` or
-    `yarn build-linux`. The packages are in `dist/`.
+    `yarn build-linux`. The packages are in `dist/`. Run each command on its own
+    system: macOS, Windows or Linux.
+    On Linux, the `rpm` package needs `rpmbuild`, and the `flatpak` package needs
+    `flatpak` and `flatpak-builder`. If you do not give your users one of these
+    packages, leave it out. See
+    [Change the package settings](#change-the-package-settings).
     With a `branding/` folder, these commands make a production build. Do not
     set `NODE_ENV=development` for them, because a development build keeps the
     user data in another folder.
@@ -141,8 +159,8 @@ use your brand, and the build stops.
 3. Run `yarn brand:check`. When the format of `brand.json` is new, it changes
    the file. It also lists the options that you do not set, with their default,
    so you see what is new.
-4. If the check tells you to run `yarn brand:images`, run it. This occurs when
-   the release changes the images.
+4. If the check tells you to run `yarn brand:images`, run it, and then run the
+   check again. This occurs when the release changes the images.
 5. Commit `branding/` if it changed.
 6. Build the app.
 7. If you set `updates`, copy the new packages and the `latest*.yml` files from
@@ -179,6 +197,16 @@ often has the name `rocketchat-desktop`. Then set it like this:
 
 Keep `chat.rocket` as the `appId` only if your users already have an app with
 this ID.
+
+An installed app reads updates from the feed address that it was built with. It
+also accepts an update only from the same publisher. So, to update these apps:
+
+- Put the first new build in the feed of the old app too, also when you set a
+  new address in `updates`.
+- Sign it with a certificate that has the same subject name on Windows, and with
+  the same Apple team on macOS.
+
+If you cannot do this, your users must install the new app by hand.
 
 ## Move an old fork into the folder
 
@@ -248,6 +276,9 @@ of the earlier layer. This example builds only two Linux packages:
 { "linux": { "target": ["deb", "rpm"] } }
 ```
 
+Do not name an image of this repository here, for example `build/icon.icns`. The
+build uses the image of your brand without a setting.
+
 Set the names and the update feed in `brand.json`. The build does not accept
 another app name or package name in this file. It also does not accept a
 `publish` value for one platform or one package type.
@@ -261,6 +292,11 @@ Use the standard variables of electron-builder:
   `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD` and `APPLE_TEAM_ID`. Leave
   `FORCE_NOTARIZE` unset, because it starts another notarization with other
   variables.
+  The `pkg` installer needs a second certificate, "Developer ID Installer".
+  Put it in the file of `CSC_LINK`, or set `CSC_INSTALLER_LINK` and
+  `CSC_INSTALLER_KEY_PASSWORD`. Apple refuses a `pkg` without it, and the build
+  stops. If you do not need the `pkg`, set `"mac": { "target": ["dmg", "zip"] }`
+  in `branding/electron-builder.json`. Keep `zip`, because the updates use it.
 - Windows: set `WIN_CSC_LINK` and `WIN_CSC_KEY_PASSWORD`. Without them, the app
   is not signed, although the log shows "signing with signtool.exe".
 

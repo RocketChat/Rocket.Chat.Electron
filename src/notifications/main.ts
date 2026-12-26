@@ -7,6 +7,7 @@ import type { NativeImage } from 'electron';
 import { Notification, nativeImage } from 'electron';
 import i18next from 'i18next';
 
+import { name as packageName } from '../../package.json';
 import { ownerOnlyDirMode, ownerOnlyFileMode } from '../app/main/ownerOnlyFile';
 import { invoke } from '../ipc/main';
 import { loggers } from '../logging/scopes';
@@ -156,7 +157,7 @@ const saveToastIcon = async (
 
   try {
     const png = icon.toPNG();
-    const dir = path.join(tmpdir(), 'rocketchat-toast-icons');
+    const dir = path.join(tmpdir(), `${packageName}-toast-icons`);
     const file = path.join(
       dir,
       `${createHash('sha1').update(png).digest('hex')}.png`

@@ -86,11 +86,7 @@ const stageResources = (appOutDir: string) => {
 
 const associationsIn = (appOutDir: string, prefix = 'RocketChat') =>
   readFileSync(
-    path.join(
-      appOutDir,
-      'resources',
-      `${prefix}DefaultAppAssociations.xml`
-    ),
+    path.join(appOutDir, 'resources', `${prefix}DefaultAppAssociations.xml`),
     'utf8'
   );
 

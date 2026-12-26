@@ -127,7 +127,7 @@ exports.default = async function afterPack(context) {
     const found = findOurName(context.appOutDir);
     if (found.length > 0) {
       throw new Error(
-        `Your users could see the name "Rocket.Chat" in these files:\n- ${found.join('\n- ')}`
+        `Your users could see the name "Rocket.Chat" in these files. If app/ holds files of an old build, run yarn clean and build again.\n- ${found.join('\n- ')}`
       );
     }
   }

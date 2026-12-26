@@ -34,7 +34,7 @@ certificate in it. Your users can read some of these values in the app.
 | `companyEmail`     | Yes      | The contact address in the Linux packages.                                                                                                 |
 | `websiteUrl`       | Yes      | The link of "Learn more" in the "Help" menu.                                                                                               |
 | `workspaceUrl`     | Yes      | The address that the "Add server" view suggests.                                                                                           |
-| `documentationUrl` | No       | The link of "Documentation" in the "Help" menu, and of "Learn more" for an old server version. Default: your `websiteUrl`.                  |
+| `documentationUrl` | No       | The link of "Documentation" in the "Help" menu, and of "Learn more" for an old server version. Default: your `websiteUrl`.                 |
 | `reportIssueUrl`   | No       | The link of "Report issue" in the "Help" menu. Default: your `websiteUrl`.                                                                 |
 | `updates`          | No       | Your update feed, as one [publish entry of electron-builder](https://www.electron.build/publish). Default: the app does not update itself. |
 | `windowsPublisher` | No       | The subject name of your Windows certificate. Default: electron-builder reads it from the certificate.                                     |

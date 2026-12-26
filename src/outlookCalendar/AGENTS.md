@@ -61,7 +61,7 @@ Create each user-facing error with `createClassifiedError()` from
 `errorClassification.ts`. The result (`OutlookCalendarError` in `type.ts`)
 holds:
 
-- A `source`: `exchange`, `rocket_chat`, `desktop_app`, `network`,
+- A `source`: `exchange`, `workspace`, `desktop_app`, `network`,
   `authentication` or `configuration`.
 - A `severity`: `low`, `medium`, `high` or `critical`.
 - A `userMessage` and optional `suggestedActions` for troubleshooting.

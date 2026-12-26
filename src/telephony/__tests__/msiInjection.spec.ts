@@ -201,7 +201,14 @@ describe('msiProjectCreated default-associations injection', () => {
       expect.arrayContaining([
         'Rocket.Chat\\Capabilities\\URLAssociations\\',
         'Rocket.Chat\\Capabilities\\',
+        'Rocket.Chat\\',
       ])
+    );
+  });
+
+  it('deletes the state keys together with the policy', () => {
+    expect(injected).toMatch(
+      /RegDelete sentinelKey\s+Err\.Clear\s+shell\.RegDelete "HKLM\\SOFTWARE\\Rocket\.Chat\\InstallState\\"\s+Err\.Clear\s+shell\.RegDelete "HKLM\\SOFTWARE\\Rocket\.Chat\\"/
     );
   });
 
@@ -265,6 +272,9 @@ describe('msiProjectCreated with a renamed product', () => {
 
     expect(script).toContain(
       'StrComp(currentValue, installDir & "resources\\RocketChatDefaultAppAssociations.xml", 1) = 0'
+    );
+    expect(script).toContain(
+      'RegDelete "HKLM\\SOFTWARE\\Rocket.Chat\\InstallState\\"'
     );
     // Another folder belongs to the Rocket.Chat app.
     expect(script).toMatch(

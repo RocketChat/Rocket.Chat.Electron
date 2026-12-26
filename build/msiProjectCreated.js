@@ -58,6 +58,7 @@ const deleteTelephonyKeys = (productFilename, progIdPrefix) => {
     `${capabilities}\\ApplicationIcon`,
     `${capabilities}\\URLAssociations\\`,
     `${capabilities}\\`,
+    `${productFilename}\\`,
     ...['tel', 'callto'].flatMap((scheme) =>
       [
         'shell\\open\\command\\',
@@ -132,7 +133,7 @@ exports.default = async function msiProjectCreated(projectFile) {
           If StrComp(currentValue, installDir & "resources\\RocketChatDefaultAppAssociations.xml", 1) = 0 Then
             shell.RegWrite policyKey, installDir & "resources\\${progIdPrefix}DefaultAppAssociations.xml", "REG_SZ"
             shell.RegWrite "HKLM\\SOFTWARE\\${productFilename}\\InstallState\\WroteDefaultAssociationsPolicy", "1", "REG_SZ"
-            shell.RegDelete "HKLM\\SOFTWARE\\Rocket.Chat\\InstallState\\WroteDefaultAssociationsPolicy"
+            shell.RegDelete "HKLM\\SOFTWARE\\Rocket.Chat\\InstallState\\"
             Err.Clear
           End If
 
@@ -320,6 +321,12 @@ exports.default = async function msiProjectCreated(projectFile) {
             Err.Clear
 
             shell.RegDelete sentinelKey
+            Err.Clear
+
+            shell.RegDelete "HKLM\\SOFTWARE\\${productFilename}\\InstallState\\"
+            Err.Clear
+
+            shell.RegDelete "HKLM\\SOFTWARE\\${productFilename}\\"
             Err.Clear
           End If
         End If

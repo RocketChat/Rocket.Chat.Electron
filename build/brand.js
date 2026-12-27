@@ -376,7 +376,14 @@ const findOurImages = (dir) => {
 
 // The browser draws an SVG file alone, and leaves out each file that it names.
 const LINKED_FILE =
-  /<(?!a\b)[^>]*\bhref\s*=\s*["'](?!\s*(?:data:|#))|\burl\((?!\s*["']?\s*(?:data:|#))/i;
+  /<(?!(?:\w+:)?a\b)[^>]*\bhref\s*=\s*["'](?!\s*(?:data:|#|["']))|\burl\((?!\s*["']?\s*(?:data:|#))|@import\s*["'](?!\s*data:)/i;
+
+/** Without the comments, and with the quotes that an SVG editor escapes. */
+const readSvg = (file) =>
+  fs
+    .readFileSync(file, 'utf8')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/&(?:quot|apos|#34|#39);/g, "'");
 
 const checkBrand = (dir) => {
   const file = path.join(dir, 'brand.json');
@@ -425,9 +432,7 @@ const checkBrand = (dir) => {
   for (const name of SVG_FILES) {
     if (!isFile(path.join(dir, name))) {
       errors.push(`branding/${name} does not exist.`);
-    } else if (
-      LINKED_FILE.test(fs.readFileSync(path.join(dir, name), 'utf8'))
-    ) {
+    } else if (LINKED_FILE.test(readSvg(path.join(dir, name)))) {
       errors.push(
         `branding/${name} names another file, which would be missing in the image. Embed that file in the SVG file.`
       );

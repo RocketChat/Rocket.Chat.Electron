@@ -35,6 +35,7 @@ the tag. The user publishes the draft.
   before the user publishes the draft (see `docs/release-process.md`). The
   approval covers the commits, pushes, PRs, merges, tag and upload that the
   message names. A request that already says to merge and tag is that approval.
+  Then still show the message before the first push, but do not wait.
 - Ask again only when the plan changes: a check fails, a merge conflicts, a
   commit appears that the message did not show, a guard needs an override flag,
   or a draft or tag must be deleted.
@@ -181,21 +182,21 @@ the tag. The user publishes the draft.
 
 ### Patch
 
-1. Make sure that the patch line exists. Cut it from the stable tag that it
-   patches:
+1. Make sure that the patch line exists:
    ```sh
    git fetch origin --tags
-   git ls-remote --heads origin release/<X.Y.x> # check if it already exists
-   RELEASE_WT=$(pwd)/../Rocket.Chat.Electron-worktrees/release-<X.Y.x>
-   # if missing (step 5 pushes it, after the approval):
-   git worktree add "$RELEASE_WT" -b release/<X.Y.x> <X.Y.0>
-   # if it already exists:
+   git ls-remote --heads origin release/<X.Y.x>
+   ```
+   If it is missing, ask the user to create it from the tag `<X.Y.0>` (see
+   `docs/release-process.md`), because a hook denies your push to `release/*`.
+   Then start a branch from it:
+   ```sh
+   RELEASE_WT=$(pwd)/../Rocket.Chat.Electron-worktrees/release-<X.Y.Z>
    git fetch origin release/<X.Y.x>
-   git worktree add "$RELEASE_WT" -b release/<X.Y.x> origin/release/<X.Y.x>
+   git worktree add "$RELEASE_WT" -b chore/release-<X.Y.Z> origin/release/<X.Y.x>
    ```
    Run every command below inside `$RELEASE_WT`.
-2. Cherry-pick the target fixes from `dev` onto the release branch, in a
-   worktree checked out to `release/<X.Y.x>`:
+2. Cherry-pick the target fixes from `dev` onto this branch:
    ```sh
    git cherry-pick <fix-commit-sha> [...]
    ```
@@ -207,8 +208,8 @@ the tag. The user publishes the draft.
    `CFBundleVersion` that does not increase.
 4. Get the release approval (see "Hard rules"). Its message lists the
    cherry-picked commits and shows the bump diff.
-5. Push the release branch. Then commit the bump on its own branch, push it, and
-   open a bump PR that targets **`release/<X.Y.x>`**. Wait for the checks.
+5. Commit the bump, push the branch, and open a PR that targets
+   **`release/<X.Y.x>`**. Wait for the checks.
    Squash-merge it when they pass. Branch protection
    requires 1 approving review, so this typically needs `--admin`.
 

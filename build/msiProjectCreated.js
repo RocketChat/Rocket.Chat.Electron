@@ -146,7 +146,8 @@ exports.default = async function msiProjectCreated(projectFile) {
         End If
       ]]>
     </CustomAction>`;
-  const isRenamed = progIdPrefix !== 'RocketChat';
+  // The Windows registry ignores the case of a name.
+  const isRenamed = progIdPrefix.toLowerCase() !== 'rocketchat';
 
   const propertyAndActions = `
     <!-- DISABLE_AUTO_UPDATES: enterprise property to disable auto-updates -->
@@ -254,10 +255,12 @@ exports.default = async function msiProjectCreated(projectFile) {
         previousValue = ""
         previousValue = shell.RegRead(policyKey)
         Err.Clear
-        If Len(previousValue) > 0 And StrComp(previousValue, xmlPath, 1) <> 0 Then
+        If Len(previousValue) = 0 Then
+          shell.RegDelete previousKey
+        ElseIf StrComp(previousValue, xmlPath, 1) <> 0 Then
           shell.RegWrite previousKey, previousValue, "REG_SZ"
-          Err.Clear
         End If
+        Err.Clear
 
         shell.RegWrite policyKey, xmlPath, "REG_SZ"
         If Err.Number <> 0 Then

@@ -67,8 +67,8 @@ describe('msiProjectCreated default-associations injection', () => {
   });
 
   it('gives the policy back to the app that had it before', () => {
-    expect(injected).toContain(
-      'If Len(previousValue) > 0 And StrComp(previousValue, xmlPath, 1) <> 0 Then'
+    expect(injected).toMatch(
+      /If Len\(previousValue\) = 0 Then\s+shell\.RegDelete previousKey\s+ElseIf StrComp\(previousValue, xmlPath, 1\) <> 0 Then\s+shell\.RegWrite previousKey, previousValue/
     );
     expect(injected).toMatch(
       /If fso\.FileExists\(previousValue\) Then\s+shell\.RegWrite policyKey, previousValue/
@@ -283,6 +283,12 @@ describe('msiProjectCreated with a renamed product', () => {
     expect(injected).toContain(
       '<Custom Action="SetWriteDefaultAssociationsPolicyData" After="ReplaceOldNames">'
     );
+  });
+
+  it('has no step for old names when only the case is different', async () => {
+    expect(
+      await inject(createSampleWxs('Rocket.chat', 'Rocket.chat.exe'))
+    ).not.toContain('ReplaceOldNames');
   });
 
   it('decodes XML entities, escapes for VBScript and keeps "$" and CDATA intact', async () => {

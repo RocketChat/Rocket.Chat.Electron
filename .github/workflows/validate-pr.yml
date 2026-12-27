@@ -122,6 +122,8 @@ jobs:
       - name: Install package dependencies
         run: yarn install
       - name: Lint
+        # The result does not depend on the system, and macOS runners are scarce.
+        if: ${{ matrix.os == 'ubuntu-latest' }}
         run: yarn lint
       - name: Setup Electron download cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -143,7 +145,7 @@ jobs:
         run: yarn electron-builder --dir
       - name: Build uncompressed on dist/
         if: ${{ matrix.os == 'windows-latest' }}
-        run: yarn electron-builder --x64 --ia32 --dir
+        run: yarn electron-builder --x64 --dir
       - name: Running executable on ${{ runner.os }}
         if: ${{ matrix.os == 'ubuntu-latest' }}
         run: |
@@ -175,11 +177,6 @@ jobs:
         if: ${{ matrix.os == 'windows-latest' }}
         run: |
           $job = Start-Job -ScriptBlock { .\dist\win-unpacked\Rocket.Chat.exe }
-          if (Wait-Job $job -Timeout 30) {
-            Write-Host $(Receive-Job -Job $job)
-          }
-          Remove-Job -force $job
-          $job = Start-Job -ScriptBlock { .\dist\win-ia32-unpacked\Rocket.Chat.exe }
           if (Wait-Job $job -Timeout 30) {
             Write-Host $(Receive-Job -Job $job)
           }

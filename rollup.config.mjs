@@ -472,7 +472,7 @@ export default [
       {
         dir: 'app',
         format: 'cjs',
-        sourcemap: 'inline',
+        sourcemap: inlineSourcemap,
         interop: 'auto',
       },
     ],
@@ -707,7 +707,7 @@ export default [
     output: {
       dir: 'app',
       format: 'cjs',
-      sourcemap: 'inline',
+      sourcemap: inlineSourcemap,
       interop: 'auto',
     },
   },

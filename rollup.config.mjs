@@ -23,6 +23,8 @@ const NODE_ENV =
   (brand.isWhiteLabel && process.env.ROLLUP_WATCH !== 'true'
     ? 'production'
     : 'development');
+// The maps are larger than the code, so a production build does not ship them.
+const inlineSourcemap = NODE_ENV === 'development' && 'inline';
 const canRun =
   process.env.ROLLUP_WATCH === 'true' && process.env.NO_RUN !== 'true';
 
@@ -370,7 +372,7 @@ export default [
       {
         dir: 'app',
         format: 'cjs',
-        sourcemap: 'inline',
+        sourcemap: inlineSourcemap,
         interop: 'auto',
       },
     ],
@@ -400,7 +402,7 @@ export default [
       {
         dir: 'app',
         format: 'cjs',
-        sourcemap: 'inline',
+        sourcemap: inlineSourcemap,
         interop: 'auto',
       },
     ],
@@ -430,7 +432,7 @@ export default [
       {
         dir: 'app',
         format: 'cjs',
-        sourcemap: 'inline',
+        sourcemap: inlineSourcemap,
         interop: 'auto',
       },
     ],
@@ -460,7 +462,7 @@ export default [
       {
         dir: 'app',
         format: 'cjs',
-        sourcemap: 'inline',
+        sourcemap: inlineSourcemap,
         interop: 'auto',
       },
     ],
@@ -491,8 +493,7 @@ export default [
       {
         dir: 'app',
         format: 'iife',
-        // The bundled dependencies make this map 13 MB, too much to ship.
-        sourcemap: NODE_ENV === 'development' && 'inline',
+        sourcemap: inlineSourcemap,
         inlineDynamicImports: true,
         intro:
           "const process = { type: 'renderer', platform: window.documentViewerBridge.platform, env: {} };",
@@ -524,7 +525,7 @@ export default [
       {
         file: 'app/preload/document-viewer.js',
         format: 'cjs',
-        sourcemap: 'inline',
+        sourcemap: inlineSourcemap,
         interop: 'auto',
       },
     ],
@@ -554,7 +555,7 @@ export default [
       {
         dir: 'app',
         format: 'cjs',
-        sourcemap: 'inline',
+        sourcemap: inlineSourcemap,
         interop: 'auto',
       },
     ],
@@ -585,7 +586,7 @@ export default [
         dir: 'app/preload',
         entryFileNames: 'preload.js',
         format: 'cjs',
-        sourcemap: 'inline',
+        sourcemap: inlineSourcemap,
         interop: 'auto',
       },
     ],
@@ -623,7 +624,7 @@ export default [
     output: {
       dir: 'app',
       format: 'cjs',
-      sourcemap: true,
+      sourcemap: NODE_ENV === 'development',
       interop: 'auto',
     },
   },
@@ -654,7 +655,7 @@ export default [
       {
         dir: 'app',
         format: 'cjs',
-        sourcemap: 'inline',
+        sourcemap: inlineSourcemap,
         interop: 'auto',
       },
     ],
@@ -682,7 +683,7 @@ export default [
       {
         dir: 'app',
         format: 'iife',
-        sourcemap: 'inline',
+        sourcemap: inlineSourcemap,
       },
     ],
   },
@@ -700,7 +701,7 @@ export default [
     output: {
       file: 'app/e2eeSearchWorker.js',
       format: 'cjs',
-      sourcemap: true,
+      sourcemap: NODE_ENV === 'development',
       interop: 'auto',
     },
   },
@@ -739,7 +740,7 @@ export default [
     output: {
       dir: 'app',
       format: 'cjs',
-      sourcemap: 'inline',
+      sourcemap: inlineSourcemap,
       interop: 'auto',
     },
   },

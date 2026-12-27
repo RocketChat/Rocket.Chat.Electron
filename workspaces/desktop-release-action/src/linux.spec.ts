@@ -61,6 +61,18 @@ describe('getSnapChannels', () => {
     expect(await channelsOf('4.19.6')).toEqual([]);
   });
 
+  it('compares an empty channel with the more stable one that it serves', async () => {
+    inStore({ stable: '4.20.2' });
+
+    expect(await channelsOf('4.20.1')).toEqual([]);
+    expect(await channelsOf('4.20.3')).toEqual([
+      'edge',
+      'beta',
+      'candidate',
+      'stable',
+    ]);
+  });
+
   it('replaces the same version only when asked', async () => {
     inStore({ stable: '4.19.5', edge: '4.20.0' });
 

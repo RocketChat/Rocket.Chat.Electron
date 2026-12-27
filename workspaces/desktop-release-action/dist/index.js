@@ -43207,10 +43207,11 @@ const setupSnapcraft = () => lib_core.group('Setup Snapcraft', () => linux_await
 }));
 const packOnLinux = (targets = 'tar.gz deb rpm snap AppImage') => runElectronBuilder(`--linux ${targets}`);
 const STORE_URL = 'https://api.snapcraft.io/v2/snaps/info/rocketchat-desktop?fields=version';
+const snapChannels = ['edge', 'beta', 'candidate', 'stable'];
 const getTargetChannels = ([suffix]) => {
     switch (suffix) {
         case undefined:
-            return ['edge', 'beta', 'candidate', 'stable'];
+            return snapChannels;
         case 'candidate':
         case 'rc':
             return ['edge', 'beta', 'candidate'];
@@ -43220,6 +43221,11 @@ const getTargetChannels = ([suffix]) => {
             return ['edge'];
     }
 };
+// An empty channel serves the next more stable one.
+const getServedVersion = (released, name) => snapChannels
+    .slice(snapChannels.indexOf(name))
+    .map((fallback) => { var _a; return (_a = released.find(({ channel }) => channel.name === fallback)) === null || _a === void 0 ? void 0 : _a.version; })
+    .find(Boolean);
 /**
  * The channels that the version moves forward. Snap clients follow a channel
  * even when its version goes back, and a snap is live while its GitHub release
@@ -43228,7 +43234,10 @@ const getTargetChannels = ([suffix]) => {
 const getSnapChannels = (version_1, _a) => linux_awaiter(void 0, [version_1, _a], void 0, function* (version, { replaceSameVersion }) {
     const { 'channel-map': released } = JSON.parse(yield runAndBuffer(`curl -sSf --retry 3 -H "Snap-Device-Series: 16" "${STORE_URL}"`));
     const isAllowedOver = replaceSameVersion ? semver.gte : semver.gt;
-    return getTargetChannels(version.prerelease).filter((name) => released.every((entry) => entry.channel.name !== name || isAllowedOver(version, entry.version)));
+    return getTargetChannels(version.prerelease).filter((name) => {
+        const served = getServedVersion(released, name);
+        return served === undefined || isAllowedOver(version, served);
+    });
 });
 // One upload for all channels, because each upload creates a new revision.
 const uploadSnap = (snapFilePath, channels) => linux_awaiter(void 0, void 0, void 0, function* () {

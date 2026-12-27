@@ -122,6 +122,10 @@ jobs:
             update_metadata: 'false'
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    # Two tags must not choose and fill the Snapcraft channels at the same time.
+    concurrency:
+      group: ${{ github.event_name == 'push' && matrix.name == 'linux-snap' && 'snapcraft' || format('{0}-{1}-{2}', github.workflow, github.ref, matrix.name) }}
+      queue: max
     steps:
       - name: Disable git core.autocrlf
         run: git config --global core.autocrlf false

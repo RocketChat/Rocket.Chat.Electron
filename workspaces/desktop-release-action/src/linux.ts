@@ -20,10 +20,12 @@ type StoreInfo = {
   'channel-map': { channel: { name: string }; version: string }[];
 };
 
+const snapChannels = ['edge', 'beta', 'candidate', 'stable'];
+
 const getTargetChannels = ([suffix]: SemVer['prerelease']): string[] => {
   switch (suffix) {
     case undefined:
-      return ['edge', 'beta', 'candidate', 'stable'];
+      return snapChannels;
     case 'candidate':
     case 'rc':
       return ['edge', 'beta', 'candidate'];
@@ -33,6 +35,19 @@ const getTargetChannels = ([suffix]: SemVer['prerelease']): string[] => {
       return ['edge'];
   }
 };
+
+// An empty channel serves the next more stable one.
+const getServedVersion = (
+  released: StoreInfo['channel-map'],
+  name: string
+): string | undefined =>
+  snapChannels
+    .slice(snapChannels.indexOf(name))
+    .map(
+      (fallback) =>
+        released.find(({ channel }) => channel.name === fallback)?.version
+    )
+    .find(Boolean);
 
 /**
  * The channels that the version moves forward. Snap clients follow a channel
@@ -50,12 +65,10 @@ export const getSnapChannels = async (
   );
   const isAllowedOver = replaceSameVersion ? gte : gt;
 
-  return getTargetChannels(version.prerelease).filter((name) =>
-    released.every(
-      (entry) =>
-        entry.channel.name !== name || isAllowedOver(version, entry.version)
-    )
-  );
+  return getTargetChannels(version.prerelease).filter((name) => {
+    const served = getServedVersion(released, name);
+    return served === undefined || isAllowedOver(version, served);
+  });
 };
 
 // One upload for all channels, because each upload creates a new revision.

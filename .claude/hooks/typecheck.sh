@@ -27,11 +27,24 @@ cd "$CHECKOUT" 2>/dev/null && [ -x node_modules/.bin/tsc ] || exit 0
 STAMP="${TMPDIR:-/tmp}/claude-typecheck-$(echo "$CHECKOUT" | cksum | cut -d' ' -f1)"
 TOKEN="$$.$RANDOM"
 echo "$TOKEN" > "$STAMP"
+is_latest() { [ "$(cat "$STAMP" 2>/dev/null)" = "$TOKEN" ]; }
+
+# A project check needs about 1 GB, so a burst of edits must not start one each.
+sleep "${TYPECHECK_WAIT:-3}"
+is_latest || exit 0
 
 # TypeScript doesn't support single-file checking well, so check the project.
-ERRORS=$(node_modules/.bin/tsc --noEmit --pretty false 2>&1 | head -20)
+OUT=$(mktemp) || exit 0
+trap 'rm -f "$OUT"' EXIT
+node_modules/.bin/tsc --noEmit --pretty false > "$OUT" 2>&1 &
+TSC=$!
+while kill -0 "$TSC" 2>/dev/null; do
+  is_latest || { kill "$TSC" 2>/dev/null; exit 0; }
+  sleep 0.5
+done
+ERRORS=$(head -20 "$OUT")
 
-if [ -n "$ERRORS" ] && [ "$(cat "$STAMP" 2>/dev/null)" = "$TOKEN" ]; then
+if [ -n "$ERRORS" ] && is_latest; then
   printf 'tsc --noEmit in %s (after editing %s):\n%s\n' "$CHECKOUT" "$FILE_PATH" "$ERRORS" >&2
   exit 2
 fi

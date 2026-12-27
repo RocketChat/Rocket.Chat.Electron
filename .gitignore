@@ -35,6 +35,7 @@ prompt-exports/
 # caches and temp
 /coverage
 jest_dx/
+.eslintcache
 node-compile-cache/
 coderabbit-update-*/
 

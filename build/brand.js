@@ -378,12 +378,9 @@ const findOurImages = (dir) => {
 const LINKED_FILE =
   /<(?!(?:\w+:)?a\b)[^>]*\bhref\s*=\s*["'](?!\s*(?:data:|#|["']))|\burl\((?!\s*["']?\s*(?:data:|#))|@import\s*["'](?!\s*data:)/i;
 
-/** Without the comments, and with the quotes that an SVG editor escapes. */
+/** With the quotes that an SVG editor escapes. */
 const readSvg = (file) =>
-  fs
-    .readFileSync(file, 'utf8')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/&(?:quot|apos|#34|#39);/g, "'");
+  fs.readFileSync(file, 'utf8').replace(/&(?:quot|apos|#34|#39);/g, "'");
 
 const checkBrand = (dir) => {
   const file = path.join(dir, 'brand.json');

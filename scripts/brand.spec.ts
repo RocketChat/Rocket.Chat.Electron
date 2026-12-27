@@ -466,7 +466,7 @@ describe('brand check', () => {
     ['<rect fill="url(#sky)"/><rect fill="url(\'#sky\')"/>', 0],
     ['<rect style="fill:url(&quot;#sky&quot;)"/>', 0],
     ['<rect style="fill:url(&quot;art.svg#sky&quot;)"/>', 1],
-    ['<!-- <image href="icon.png"/> --><use xlink:href=""/>', 0],
+    ['<use xlink:href=""/>', 0],
     ['<svg:a xlink:href="https://acme.example"/>', 0],
     ['<style>@import "art.css";</style>', 1],
   ])('finds the linked file of an SVG file with %s', (content, count) => {

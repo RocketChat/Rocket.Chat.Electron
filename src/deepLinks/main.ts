@@ -138,9 +138,13 @@ const parseServerUrl = (url: string): URL | undefined => {
  * Finds the address to use for a link to an added workspace, with the scheme of
  * the saved one. A link can name a rocket.chat workspace by its subdomain
  * alone. A link that asks for HTTPS never goes to a workspace saved with HTTP,
- * because it can carry credentials.
+ * because it can carry credentials. A login names only the origin, also of a
+ * workspace in a subfolder. In each other link, that names the root of the site.
  */
-const findAddedServerAddress = (link: string): string | undefined => {
+const findAddedServerAddress = (
+  link: string,
+  isLogin = false
+): string | undefined => {
   const addedUrls = select(({ servers }) => servers).map((server) =>
     parseServerUrl(server.url)
   );
@@ -158,10 +162,12 @@ const findAddedServerAddress = (link: string): string | undefined => {
       link.startsWith('https://') && added?.protocol === 'http:';
     if (added && !isDowngrade) {
       url.protocol = added.protocol;
-      // A login names only the origin, also of a workspace in a subfolder.
       const isOnlyOne =
-        addedUrls.filter((saved) => saved?.host === url.host).length === 1;
-      return url.pathname === '/' && isOnlyOne ? added.href : url.href;
+        addedUrls.filter((saved) => saved?.origin === added.origin).length ===
+        1;
+      return isLogin && url.pathname === '/' && isOnlyOne
+        ? added.href
+        : url.href;
     }
   }
 
@@ -184,9 +190,10 @@ const confirmServerAddition = async (serverUrl: string): Promise<boolean> => {
  */
 const performOnServer = async (
   url: string,
-  action: (serverUrl: string) => Promise<void>
+  action: (serverUrl: string) => Promise<void>,
+  isLogin = false
 ): Promise<void> => {
-  const addedAddress = findAddedServerAddress(url);
+  const addedAddress = findAddedServerAddress(url, isLogin);
   // A link without a valid host goes on, to get the invalid address message.
   const newServerUrl = addedAddress ? undefined : parseServerUrl(url);
 
@@ -325,26 +332,34 @@ const performAuthentication = async ({
   token,
   userId,
 }: AuthenticationParams): Promise<void> =>
-  performOnServer(host, async (serverUrl) => {
-    const url = getServerPageUrl('home', serverUrl);
-    url.searchParams.append('resumeToken', token);
-    url.searchParams.append('userId', userId);
+  performOnServer(
+    host,
+    async (serverUrl) => {
+      const url = getServerPageUrl('home', serverUrl);
+      url.searchParams.append('resumeToken', token);
+      url.searchParams.append('userId', userId);
 
-    await openServerPage(url, serverUrl);
-  });
+      await openServerPage(url, serverUrl);
+    },
+    true
+  );
 
 const performSamlAuthentication = async ({
   host,
   credentialToken,
 }: SamlAuthenticationParams): Promise<void> => {
-  return performOnServer(host, async (serverUrl) => {
-    const url = getServerPageUrl(
-      `saml/${encodeURIComponent(credentialToken)}`,
-      serverUrl
-    );
+  return performOnServer(
+    host,
+    async (serverUrl) => {
+      const url = getServerPageUrl(
+        `saml/${encodeURIComponent(credentialToken)}`,
+        serverUrl
+      );
 
-    await openServerPage(url, serverUrl);
-  });
+      await openServerPage(url, serverUrl);
+    },
+    true
+  );
 };
 
 // https://docs.rocket.chat/docs/deep-linking#room-links

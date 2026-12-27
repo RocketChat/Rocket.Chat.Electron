@@ -1361,14 +1361,16 @@ describe('deepLinks/main.ts', () => {
     describe('sign-in from a link on an added workspace', () => {
       const serverUrl = 'https://chat.example.com/sub/';
 
-      const openLink = async (link: string) => {
+      const openLink = async (link: string, otherServers: string[] = []) => {
         setupDeepLinks();
         resolveServerUrlMock.mockResolvedValue([
           serverUrl,
           ServerUrlResolutionStatus.OK,
         ] as any);
         selectMock.mockImplementation((selector: any) =>
-          selector({ servers: [{ url: serverUrl }] })
+          selector({
+            servers: [...otherServers, serverUrl].map((url) => ({ url })),
+          })
         );
         const savedArgv = process.argv;
         process.argv = ['electron', '.', link];
@@ -1454,6 +1456,27 @@ describe('deepLinks/main.ts', () => {
         expect(resolveServerUrlMock).toHaveBeenCalledWith(serverUrl);
         expect(mockWebContents.loadURL).toHaveBeenCalledWith(
           'https://chat.example.com/sub/home?resumeToken=t&userId=u'
+        );
+      });
+
+      it.each([
+        'auth?host=https://chat.example.com&token=t&userId=u',
+        'auth?host=https://chat.example.com&type=saml&credentialToken=t',
+      ])('finds the subfolder next to an HTTP workspace: %s', async (link) => {
+        await openLink(`rocketchat://${link}`, ['http://chat.example.com/']);
+
+        expect(resolveServerUrlMock).toHaveBeenCalledWith(serverUrl);
+      });
+
+      it.each([
+        'auth?host=https://chat.example.com',
+        'invite?host=chat.example.com&path=invite/abc',
+        'room?host=chat.example.com&path=channel/general',
+      ])('opens the root of the site, not the subfolder: %s', async (link) => {
+        await openLink(`rocketchat://${link}`);
+
+        expect(resolveServerUrlMock).toHaveBeenCalledWith(
+          'https://chat.example.com/'
         );
       });
 

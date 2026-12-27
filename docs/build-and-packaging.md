@@ -57,6 +57,11 @@ Never add an `@ewsjs/xhr` patch to `patches/`. That causes CI conflicts.
   To rotate the credentials, read
   [RENEW_CI_CREDENTIALS.md](RENEW_CI_CREDENTIALS.md).
 
+- After you change `build/msiProjectCreated.js`, install and remove the MSI on
+  Windows. Read the registry after each step. The spec checks only the text of
+  the scripts. The scripts use `On Error Resume Next`, so a step that fails
+  gives no error. For example, `RegDelete` does not delete a key that has
+  subkeys, and the keys of a removed app stayed in the registry.
 - `electron-builder.json`'s `mac.bundleVersion` (macOS `CFBundleVersion`) is
   independent from the `version` in `package.json`. Bump it on every release
   that ships to the App Store or gets notarized. Apple requires each

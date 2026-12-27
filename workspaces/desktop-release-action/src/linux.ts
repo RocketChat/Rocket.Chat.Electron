@@ -1,7 +1,8 @@
 import * as core from '@actions/core';
 import type { SemVer } from 'semver';
+import { gt, gte } from 'semver';
 
-import { run, runElectronBuilder } from './shell';
+import { run, runAndBuffer, runElectronBuilder } from './shell';
 
 export const setupSnapcraft = (): Promise<void> =>
   core.group('Setup Snapcraft', async () => {
@@ -12,28 +13,67 @@ export const packOnLinux = (
   targets = 'tar.gz deb rpm snap AppImage'
 ): Promise<void> => runElectronBuilder(`--linux ${targets}`);
 
-const snapChannels = ['edge', 'beta', 'candidate', 'stable'] as const;
+const STORE_URL =
+  'https://api.snapcraft.io/v2/snaps/info/rocketchat-desktop?fields=version';
 
-type SnapChannel = (typeof snapChannels)[number];
+type StoreInfo = {
+  'channel-map': { channel: { name: string }; version: string }[];
+};
 
-export const getSnapLevel = ({
-  prerelease,
-}: Pick<SemVer, 'prerelease'>): SnapChannel => {
-  if (prerelease.length === 0) return 'stable';
-  return snapChannels.find((channel) => channel === prerelease[0]) ?? 'edge';
+const getTargetChannels = ([suffix]: SemVer['prerelease']): string[] => {
+  switch (suffix) {
+    case undefined:
+      return ['edge', 'beta', 'candidate', 'stable'];
+    case 'candidate':
+    case 'rc':
+      return ['edge', 'beta', 'candidate'];
+    case 'beta':
+      return ['edge', 'beta'];
+    default:
+      return ['edge'];
+  }
+};
+
+/**
+ * The channels that the version moves forward. Snap clients follow a channel
+ * even when its version goes back, and a snap is live while its GitHub release
+ * is still a draft, so the store decides.
+ */
+export const getSnapChannels = async (
+  version: SemVer,
+  { replaceSameVersion }: { replaceSameVersion: boolean }
+): Promise<string[]> => {
+  const { 'channel-map': released }: StoreInfo = JSON.parse(
+    await runAndBuffer(
+      `curl -sSf --retry 3 -H "Snap-Device-Series: 16" "${STORE_URL}"`
+    )
+  );
+  const isAllowedOver = replaceSameVersion ? gte : gt;
+
+  return getTargetChannels(version.prerelease).filter((name) =>
+    released.every(
+      (entry) =>
+        entry.channel.name !== name || isAllowedOver(version, entry.version)
+    )
+  );
 };
 
 // One upload for all channels, because each upload creates a new revision.
 export const uploadSnap = async (
   snapFilePath: string,
-  level: SnapChannel
+  channels: string[]
 ): Promise<void> => {
-  const channels = snapChannels
-    .slice(0, snapChannels.indexOf(level) + 1)
-    .join(',');
+  if (channels.length === 0) {
+    core.warning(
+      `skipping the Snapcraft upload of ${snapFilePath}: its channels already have this version or a newer one`
+    );
+    return;
+  }
+
+  const list = channels.join(',');
 
   await core.group(
-    `uploading ${snapFilePath} to Snapcraft in channels ${channels}`,
-    () => run(`snapcraft upload --release=${channels} "${snapFilePath}"`)
+    `uploading ${snapFilePath} to Snapcraft in channels ${list}`,
+    () => run(`snapcraft upload --release=${list} "${snapFilePath}"`)
   );
 };

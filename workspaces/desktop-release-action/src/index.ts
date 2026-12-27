@@ -15,10 +15,14 @@ import {
   getReleaseAssets,
   getSnapshotRelease,
   getTaggedRelease,
-  hasNewerStableRelease,
   overrideAsset,
 } from './github';
-import { getSnapLevel, packOnLinux, setupSnapcraft, uploadSnap } from './linux';
+import {
+  getSnapChannels,
+  packOnLinux,
+  setupSnapcraft,
+  uploadSnap,
+} from './linux';
 import { disableSpotlightIndexing, packOnMacOS } from './macos';
 import { packOnWindows } from './windows/index';
 
@@ -124,7 +128,7 @@ const releaseDevelopment = async (commitSha: string) => {
 
     await overrideAsset(release, assets, name, size, data);
     if (extension === '.snap') {
-      await uploadSnap(path, 'edge');
+      await uploadSnap(path, ['edge']);
     }
   }
 };
@@ -157,7 +161,7 @@ const releaseSnapshot = async (commitSha: string) => {
 
     await overrideAsset(release, assets, name, size, data);
     if (extension === '.snap') {
-      await uploadSnap(path, 'edge');
+      await uploadSnap(path, ['edge']);
     }
   }
 };
@@ -183,15 +187,11 @@ const releaseTagged = async (version: SemVer, commitSha: string) => {
     const data = await promises.readFile(path);
 
     const uploaded = await overrideAsset(release, assets, name, size, data);
-    if (uploaded && extension === '.snap') {
-      // Snap clients follow the channel even when its version goes back.
-      if (await hasNewerStableRelease(version)) {
-        core.warning(
-          `a stable release newer than ${version.version} is published; skipping the Snapcraft upload`
-        );
-        continue;
-      }
-      await uploadSnap(path, getSnapLevel(version));
+    if (extension === '.snap') {
+      const channels = await getSnapChannels(version, {
+        replaceSameVersion: uploaded,
+      });
+      await uploadSnap(path, channels);
     }
   }
 };

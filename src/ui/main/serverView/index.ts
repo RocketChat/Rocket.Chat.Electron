@@ -143,12 +143,6 @@ const resolvePreloadPath = (isVideoCall: boolean): string | null => {
   return null;
 };
 
-/**
- * Determines if a permission request's origin matches a configured server.
- * Used to gate permissions (geolocation, notifications, fullscreen) that
- * Electron would otherwise grant unconditionally, regardless of which
- * origin — including a compromised or unexpected one — asked for them.
- */
 // Google refuses a sign-in from an app, so its window names only the browser.
 // Electron leaves the spaces out of the app name.
 export const getBrowserUserAgent = (): string =>
@@ -156,6 +150,12 @@ export const getBrowserUserAgent = (): string =>
     .replace(`Electron/${process.versions.electron} `, '')
     .replace(`${app.name.replace(/\s/g, '')}/${app.getVersion()} `, '');
 
+/**
+ * Determines if a permission request's origin matches a configured server.
+ * Used to gate permissions (geolocation, notifications, fullscreen) that
+ * Electron would otherwise grant unconditionally, regardless of which
+ * origin — including a compromised or unexpected one — asked for them.
+ */
 export const isRequestFromKnownServer = (
   requestingUrl: string | undefined,
   servers: ReadonlyArray<Pick<Server, 'url'>>

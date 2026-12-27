@@ -1,4 +1,5 @@
 import * as core from '@actions/core';
+import type { SemVer } from 'semver';
 
 import { run, runElectronBuilder } from './shell';
 
@@ -13,16 +14,26 @@ export const packOnLinux = (
 
 const snapChannels = ['edge', 'beta', 'candidate', 'stable'] as const;
 
+type SnapChannel = (typeof snapChannels)[number];
+
+export const getSnapLevel = ({
+  prerelease,
+}: Pick<SemVer, 'prerelease'>): SnapChannel => {
+  if (prerelease.length === 0) return 'stable';
+  return snapChannels.find((channel) => channel === prerelease[0]) ?? 'edge';
+};
+
+// One upload for all channels, because each upload creates a new revision.
 export const uploadSnap = async (
   snapFilePath: string,
-  level: (typeof snapChannels)[number]
+  level: SnapChannel
 ): Promise<void> => {
-  const channels = snapChannels.slice(0, snapChannels.indexOf(level) + 1);
+  const channels = snapChannels
+    .slice(0, snapChannels.indexOf(level) + 1)
+    .join(',');
 
-  for (const channel of channels) {
-    await core.group(
-      `uploading ${snapFilePath} to Snapcraft in channel ${channel}`,
-      () => run(`snapcraft upload --release=${channel} "${snapFilePath}"`)
-    );
-  }
+  await core.group(
+    `uploading ${snapFilePath} to Snapcraft in channels ${channels}`,
+    () => run(`snapcraft upload --release=${channels} "${snapFilePath}"`)
+  );
 };

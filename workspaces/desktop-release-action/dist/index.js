@@ -43069,6 +43069,7 @@ var __asyncValues = (undefined && undefined.__asyncValues) || function (o) {
 
 
 
+
 const getRepoParams = () => ({
     owner: lib_core.getInput('repository_owner') || github.context.repo.owner,
     repo: lib_core.getInput('repository_name') || github.context.repo.repo,
@@ -43134,6 +43135,15 @@ const getTaggedRelease = (version, commitSha) => __awaiter(void 0, void 0, void 
         return (yield octokit.request('PATCH /repos/{owner}/{repo}/releases/{release_id}', Object.assign(Object.assign(Object.assign(Object.assign({}, getRepoParams()), { release_id: release.id, draft: true, prerelease: isPrerelease }), (release.body ? {} : { body: yield getChangelog() })), { tag_name: version.version, target_commitish: commitSha }))).data;
     }
     return (yield octokit.request('POST /repos/{owner}/{repo}/releases', Object.assign(Object.assign({}, getRepoParams()), { draft: true, prerelease: isPrerelease, name: version.version, body: yield getChangelog(), tag_name: version.version, target_commitish: commitSha }))).data;
+});
+const hasNewerStableRelease = (version) => __awaiter(void 0, void 0, void 0, function* () {
+    return Boolean(yield findRelease((release) => {
+        const other = (0,semver.parse)(release.tag_name);
+        return (!release.draft &&
+            !release.prerelease &&
+            other !== null &&
+            (0,semver.gt)(other, version));
+    }));
 });
 const getReleaseAssets = (releaseId) => __awaiter(void 0, void 0, void 0, function* () {
     return octokit.paginate('GET /repos/{owner}/{repo}/releases/{release_id}/assets', Object.assign(Object.assign({}, getRepoParams()), { release_id: releaseId }));
@@ -43206,11 +43216,18 @@ const setupSnapcraft = () => lib_core.group('Setup Snapcraft', () => linux_await
 }));
 const packOnLinux = (targets = 'tar.gz deb rpm snap AppImage') => runElectronBuilder(`--linux ${targets}`);
 const snapChannels = ['edge', 'beta', 'candidate', 'stable'];
+const getSnapLevel = ({ prerelease, }) => {
+    var _a;
+    if (prerelease.length === 0)
+        return 'stable';
+    return (_a = snapChannels.find((channel) => channel === prerelease[0])) !== null && _a !== void 0 ? _a : 'edge';
+};
+// One upload for all channels, because each upload creates a new revision.
 const uploadSnap = (snapFilePath, level) => linux_awaiter(void 0, void 0, void 0, function* () {
-    const channels = snapChannels.slice(0, snapChannels.indexOf(level) + 1);
-    for (const channel of channels) {
-        yield lib_core.group(`uploading ${snapFilePath} to Snapcraft in channel ${channel}`, () => run(`snapcraft upload --release=${channel} "${snapFilePath}"`));
-    }
+    const channels = snapChannels
+        .slice(0, snapChannels.indexOf(level) + 1)
+        .join(',');
+    yield lib_core.group(`uploading ${snapFilePath} to Snapcraft in channels ${channels}`, () => run(`snapcraft upload --release=${channels} "${snapFilePath}"`));
 });
 
 ;// CONCATENATED MODULE: ./src/macos.ts
@@ -55952,10 +55969,12 @@ const releaseTagged = (version, commitSha) => src_awaiter(void 0, void 0, void 0
         const data = yield external_fs_.promises.readFile(path);
         const uploaded = yield overrideAsset(release, assets, name, size, data);
         if (uploaded && extension === '.snap') {
-            yield uploadSnap(path, (!version.prerelease && 'stable') ||
-                (version.prerelease[0] === 'candidate' && 'candidate') ||
-                (version.prerelease[0] === 'beta' && 'beta') ||
-                'edge');
+            // Snap clients follow the channel even when its version goes back.
+            if (yield hasNewerStableRelease(version)) {
+                lib_core.warning(`a stable release newer than ${version.version} is published; skipping the Snapcraft upload`);
+                continue;
+            }
+            yield uploadSnap(path, getSnapLevel(version));
         }
     }
 });

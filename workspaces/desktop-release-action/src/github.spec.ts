@@ -1,7 +1,11 @@
 import { parse } from 'semver';
 import type { SemVer } from 'semver';
 
-import { getTaggedRelease, overrideAsset } from './github';
+import {
+  getTaggedRelease,
+  hasNewerStableRelease,
+  overrideAsset,
+} from './github';
 
 const mockRequest = jest.fn();
 const mockReleases: unknown[] = [];
@@ -124,4 +128,26 @@ describe('overrideAsset', () => {
     );
     expect(mockRequest.mock.calls[1][0]).toMatchObject({ method: 'POST' });
   });
+});
+
+describe('hasNewerStableRelease', () => {
+  it.each([
+    ['4.18.6', true],
+    ['4.19.4', false],
+    ['4.19.5', false],
+    ['4.20.0-alpha.1', false],
+  ])(
+    'compares %s with the published stable releases: %s',
+    async (tag, newer) => {
+      const published = { draft: false, prerelease: false };
+      mockReleases.push(
+        { ...published, tag_name: 'snapshot-abc' },
+        { ...published, tag_name: '4.20.0-alpha.2', prerelease: true },
+        { ...published, tag_name: '4.20.0', draft: true },
+        { ...published, tag_name: '4.19.4' }
+      );
+
+      expect(await hasNewerStableRelease(parse(tag) as SemVer)).toBe(newer);
+    }
+  );
 });

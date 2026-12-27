@@ -2,6 +2,7 @@ import * as core from '@actions/core';
 import * as github from '@actions/github';
 import type { Release, ReleaseAsset } from '@octokit/webhooks-types';
 import type { SemVer } from 'semver';
+import { gt, parse } from 'semver';
 
 import { runAndBuffer } from './shell';
 
@@ -155,6 +156,19 @@ export const getTaggedRelease = async (version: SemVer, commitSha: string) => {
     })
   ).data;
 };
+
+export const hasNewerStableRelease = async (version: SemVer) =>
+  Boolean(
+    await findRelease((release: Release) => {
+      const other = parse(release.tag_name);
+      return (
+        !release.draft &&
+        !release.prerelease &&
+        other !== null &&
+        gt(other, version)
+      );
+    })
+  );
 
 export const getReleaseAssets = async (releaseId: number) =>
   octokit.paginate('GET /repos/{owner}/{repo}/releases/{release_id}/assets', {

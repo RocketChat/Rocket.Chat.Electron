@@ -259,7 +259,10 @@ Cut alphas directly from `dev`. There is no dedicated branch.
      The jobs are `windows-nsis`, `windows-msi`, `windows-appx`, `macos-dmg`
      (dmg + zip + pkg, universal, notarized), `macos-mas`, `linux-appimage`
      (AppImage + deb + rpm + tar.gz) and `linux-snap`. The `linux-snap` job
-     also publishes to the Snapcraft channel for the version.
+     also publishes to Snapcraft, before anyone publishes the draft: an alpha
+     to `edge`, a beta to `edge` and `beta`, a candidate also to `candidate`,
+     and a stable version to all four channels, `stable` included. It skips
+     a version older than the newest published stable release.
    - Exactly one job per platform uploads the electron-updater metadata:
      `latest.yml` from `windows-nsis`, `latest-mac.yml` from `macos-dmg`, and
      `latest-linux.yml` from `linux-appimage`. The metadata lists the files

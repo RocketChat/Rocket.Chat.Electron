@@ -15,9 +15,10 @@ import {
   getReleaseAssets,
   getSnapshotRelease,
   getTaggedRelease,
+  hasNewerStableRelease,
   overrideAsset,
 } from './github';
-import { packOnLinux, setupSnapcraft, uploadSnap } from './linux';
+import { getSnapLevel, packOnLinux, setupSnapcraft, uploadSnap } from './linux';
 import { disableSpotlightIndexing, packOnMacOS } from './macos';
 import { packOnWindows } from './windows/index';
 
@@ -183,13 +184,14 @@ const releaseTagged = async (version: SemVer, commitSha: string) => {
 
     const uploaded = await overrideAsset(release, assets, name, size, data);
     if (uploaded && extension === '.snap') {
-      await uploadSnap(
-        path,
-        (!version.prerelease && 'stable') ||
-          (version.prerelease[0] === 'candidate' && 'candidate') ||
-          (version.prerelease[0] === 'beta' && 'beta') ||
-          'edge'
-      );
+      // Snap clients follow the channel even when its version goes back.
+      if (await hasNewerStableRelease(version)) {
+        core.warning(
+          `a stable release newer than ${version.version} is published; skipping the Snapcraft upload`
+        );
+        continue;
+      }
+      await uploadSnap(path, getSnapLevel(version));
     }
   }
 };

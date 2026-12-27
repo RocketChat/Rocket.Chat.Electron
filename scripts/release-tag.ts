@@ -374,7 +374,7 @@ const main = async (): Promise<void> => {
   } catch {
     console.error(`  Error: Failed to push tag`);
     console.error(
-      `  The local tag was created. You may need to push it manually.`
+      `  Delete the local tag, then run this command again: git tag -d ${version.version}`
     );
     process.exit(1);
   }

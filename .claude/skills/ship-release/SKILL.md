@@ -30,8 +30,10 @@ the tag. The user publishes the draft.
 
 - **Ask for one release approval, before the first push.** You cannot undo a
   merge or a tag, so show all of them in one message: the version and type, the
-  shipped changes, the bump diff, each PR with its target and merge method, and
-  the tag. The approval covers the commits, pushes, PRs, merges and tag that the
+  shipped changes, the bump diff, each PR with its target and merge method, the
+  tag, and the Snapcraft channels. The tag build uploads the snap to Snapcraft
+  before the user publishes the draft (see `docs/release-process.md`). The
+  approval covers the commits, pushes, PRs, merges, tag and upload that the
   message names. A request that already says to merge and tag is that approval.
 - Ask again only when the plan changes: a check fails, a merge conflicts, a
   commit appears that the message did not show, a guard needs an override flag,
@@ -185,9 +187,8 @@ the tag. The user publishes the draft.
    git fetch origin --tags
    git ls-remote --heads origin release/<X.Y.x> # check if it already exists
    RELEASE_WT=$(pwd)/../Rocket.Chat.Electron-worktrees/release-<X.Y.x>
-   # if missing:
+   # if missing (step 5 pushes it, after the approval):
    git worktree add "$RELEASE_WT" -b release/<X.Y.x> <X.Y.0>
-   git push origin release/<X.Y.x>
    # if it already exists:
    git fetch origin release/<X.Y.x>
    git worktree add "$RELEASE_WT" -b release/<X.Y.x> origin/release/<X.Y.x>
@@ -198,16 +199,16 @@ the tag. The user publishes the draft.
    ```sh
    git cherry-pick <fix-commit-sha> [...]
    ```
-   Get the release approval (see "Hard rules") before the push. Its message
-   lists the cherry-picked commits.
 3. Bump `"version"` in `package.json` to `X.Y.Z` and `mac.bundleVersion` in
    `electron-builder.json`.
    Read `mac.bundleVersion` on `origin/dev`, `origin/master` and each
    `origin/release/*` branch (`git show <ref>:electron-builder.json`). Set
    the new value higher than all of them, because Apple rejects a
    `CFBundleVersion` that does not increase.
-   Commit, and push a bump PR that targets **`release/<X.Y.x>`**. Wait for
-   the checks.
+4. Get the release approval (see "Hard rules"). Its message lists the
+   cherry-picked commits and shows the bump diff.
+5. Push the release branch. Then commit the bump on its own branch, push it, and
+   open a bump PR that targets **`release/<X.Y.x>`**. Wait for the checks.
    Squash-merge it when they pass. Branch protection
    requires 1 approving review, so this typically needs `--admin`.
 

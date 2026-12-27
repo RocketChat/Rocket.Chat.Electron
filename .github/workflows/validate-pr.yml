@@ -122,6 +122,8 @@ jobs:
       - name: Install package dependencies
         run: yarn install
       - name: Lint
+        # The result does not depend on the system, and macOS runners are scarce.
+        if: ${{ matrix.os == 'ubuntu-latest' }}
         run: yarn lint
       - name: Setup Electron download cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

@@ -3,6 +3,7 @@
 # release build, and a tag made by hand skips the branch, version and
 # translation guards. Deny a manual tag, and ask before a guard is overridden.
 # Listing and deleting tags stay allowed (the ship-release skill needs both).
+# It reads the text of a command, so it stops a mistake, not a bypass on purpose.
 
 COMMAND=$(jq -r '.tool_input.command // empty' 2>/dev/null)
 case "$COMMAND" in *tag*|*push*) ;; *) exit 0 ;; esac
@@ -17,24 +18,29 @@ OVERRIDE='This flag turns off a release guard. Only the release owner can agree 
 RELEASE_TAG='(^|:)(tags/)?v?[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc|candidate)[.0-9]*)?(:|$)'
 
 # One word per line, without its quotes, and ';' between commands. Quoted text
-# stays one word, so the words in a commit message do not count. The text that a
-# heredoc gives to cat does not count either. A $(...) in double quotes runs, so
-# its commands follow at the end. An apostrophe in a comment or a heredoc body
-# must not hide the command after it.
+# stays one word, and a heredoc is only text unless a shell reads it, so the words
+# in a commit message do not count. A substitution in double quotes or in an
+# unquoted heredoc runs, so the text from the first one on is read as commands.
 split_words() {
   jq -Rrs '
     def words:
-      match("(?<![^\\s;&|()])#[^\n]*|(?:[^\\s;&|()\"\u0027\\\\]++|\\\\[^\n]|\"(?:[^\"\\\\]++|\\\\[\\s\\S])*+\"|\u0027[^\u0027]*+\u0027)++|[;&|()\n]"; "g").string
+      match("(?<![^\\s;&|()`])#[^\n]*|(?:[^\\s;&|()`\"\u0027\\\\]++|\\\\[^\n]|\"(?:[^\"\\\\]++|\\\\[\\s\\S])*+\"|\u0027[^\u0027]*+\u0027)++|[;&|()`\n]"; "g").string
       | select(startswith("#") | not);
     def plain:
-      if test("^[;&|()\n]$") then ";" else gsub("[\"\u0027\\\\]"; "") | gsub("\n"; " ") end;
+      if test("^[;&|()`\n]$") then ";" else gsub("[\"\u0027\\\\]"; "") | gsub("\n"; " ") end;
+    def substitutions:
+      gsub("\\\\[\\s\\S]"; "_")
+      | if test("\\$\\(|`") then sub("^(?:(?!\\$\\(|`)[\\s\\S])*"; "") else "" end;
+    def heredoc:
+      if .open | test("(?<![.\\w-])(?:ba|z|da|s)?sh\\b") then .body | gsub("[\"\u0027]"; "")
+      elif .quote == "" then .body | substitutions | gsub("[\"\u0027]"; "")
+      else "" end;
     gsub("\\\\\n"; " ")
-    | gsub("(?<cat>\\bcat\\b[^\n;&|]*)?(?<open><<-?[ \t]*[\"\u0027]?(?<end>\\w+)[\"\u0027]?[^\n]*\n)(?<body>(?:[^\n]*\n)*?)(?<close>[ \t]*\\k<end>(?=[\n)]|$))";
-        (.cat // "") + .open + (if .cat then "" else .body | gsub("[\"\u0027]"; "") end) + .close)
+    | gsub("(?<![^\n])(?<open>[^\n]*?<<-?[ \t]*(?<quote>[\"\u0027\\\\]?)(?<end>\\w+)[^\n]*\n)(?<body>(?:[^\n]*\n)*?)(?<close>[ \t]*\\k<end>(?=[\n)]|$))";
+        .open + heredoc + "\n" + .close)
     | [words]
     | (.[] | plain),
-      (.[] | select(test("^[^\"\u0027]*\u0027") | not)
-        | match("\\$\\(([^()]*)\\)"; "g").captures[0].string
+      (.[] | select(test("\"") and (test("^[^\"\u0027]*\u0027") | not)) | substitutions
         | ";", (words | plain))'
 }
 

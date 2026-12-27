@@ -19,11 +19,15 @@ describe('repository conventions', () => {
   it('has no spec directly in src/<module>/: move it to a subfolder such as src/<module>/__tests__/ or main/', () => {
     const flatSpecs = trackedFiles('src')
       .filter((file) =>
-        /^src\/[^/]+\/(?!(?:main|renderer)\.)[^/]+\.(?:spec|test)\.[jt]sx?$/.test(
+        /^src\/[^/]+\/(?!(?:main|renderer)\.(?:spec|test)\.(?:js|tsx?)$)[^/]+\.(?:spec|test)\.[jt]sx?$/.test(
           file
         )
       )
-      .filter((file) => !/@jest-environment\s+jsdom\b/.test(read(file)));
+      .filter(
+        (file) =>
+          !/\.tsx?$/.test(file) ||
+          !/@jest-environment\s+jsdom\b/.test(read(file))
+      );
 
     expect(flatSpecs).toEqual([]);
   });

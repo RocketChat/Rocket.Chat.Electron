@@ -8,7 +8,7 @@ specialized review/scout roles (`agents/`).
 
 Wires hooks to Claude Code lifecycle events (`PreToolUse`, `PostToolUse`) by
 tool matcher, and pre-grants a small set of read-only/safe permissions
-(`yarn test`, `yarn lint`, `npx tsc --noEmit`).
+(`yarn test`, `yarn lint`, `yarn typecheck`).
 
 ## hooks/
 
@@ -22,7 +22,7 @@ denies via the hook JSON protocol.
 | `guard-workspace-build.sh`    | Deny `yarn`/`npm build` run inside a workspace directory                          | `PreToolUse` on `Bash`                   |
 | `auto-format.sh`              | Run Prettier on the edited file                                                   | `PostToolUse` on `Edit\|Write`           |
 | `i18n-parity.sh`              | Report i18n key parity vs `en.i18n.json` after a locale edit                      | `PostToolUse` on `Edit\|Write`           |
-| `typecheck.sh`                | Run `tsc --noEmit` once after a burst of `.ts`/`.tsx` edits                       | `PostToolUse` on `Edit\|Write` (async)   |
+| `typecheck.sh`                | Run `yarn typecheck` once after a burst of `.ts`/`.tsx` edits                     | `PostToolUse` on `Edit\|Write` (async)   |
 | `clean-action-dist.sh`        | Remove the nested `desktop-release-action/dist/dist` after a workspace build      | `PostToolUse` on `Bash`                  |
 | `protect-default-branches.sh` | Deny `git commit`/`git push` on `dev`/`master` and force-push to them             | `PreToolUse` on `Bash`                   |
 | `guard-release-tags.sh`       | Deny a manual release tag, ask before a guard of `yarn release:tag` is overridden | `PreToolUse` on `Bash`                   |

@@ -86,7 +86,7 @@
       "Bash(yarn test *)",
       "Bash(yarn lint)",
       "Bash(yarn lint *)",
-      "Bash(npx tsc --noEmit)"
+      "Bash(yarn typecheck)"
     ]
   }
 }

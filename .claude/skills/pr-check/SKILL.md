@@ -48,7 +48,7 @@ continue.
 yarn lint
 ```
 
-(Runs `eslint .` then `tsc --noEmit` — see `package.json` scripts
+(Runs `eslint .` and `yarn typecheck` — see `package.json` scripts
 `.:lint:eslint` / `.:lint:tsc`.) Report pass/fail and the error count if
 it fails.
 

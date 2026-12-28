@@ -162,7 +162,7 @@ Read the doc that matches the task. Do not scan `docs/` wholesale.
 
 ## Checks
 
-- Run the specs for what you changed and the type check (`npx tsc --noEmit`),
+- Run the specs for what you changed and the type check (`yarn typecheck`),
   once. Run the full `yarn lint && yarn test` once at the end. For a risky
   change, such as startup, the updater or a preload, check as much as you need.
 - Read the `.d.ts` files in `node_modules/` before you use a Fuselage prop or

@@ -113,7 +113,7 @@ Read this before you change `jest.config.js`, the test runner, or the
   `jest.config.js`, with `tsconfig.json` unchanged). Do NOT switch back to
   `preset: 'ts-jest'`. That default builds a type-checking Program per spec
   file, CI has no warm Jest cache, and the Test step became 4× slower.
-  `tsc --noEmit` in `yarn lint` catches type errors in specs.
+  `yarn typecheck` in `yarn lint` catches type errors in specs.
 - Do NOT switch the transformer to `@swc/jest` before you fix the two spec
   patterns that it breaks. The measured gain is ~20 s per shard.
   - An assignment onto `require(mod).fn` fails, because swc emits read-only

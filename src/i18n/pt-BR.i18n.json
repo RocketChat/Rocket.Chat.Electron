@@ -447,7 +447,7 @@
           "description": "Até quando voltar e com que rapidez este dispositivo indexa as mensagens antigas das salas da lista. Valores mais rápidos aumentam a carga no servidor.",
           "backfillMonths": {
             "title": "Profundidade do histórico (meses)",
-            "description": "Até quando voltar o app indexa mensagens criptografadas antigas. 0 indexa apenas as mensagens novas. Padrão: 12."
+            "description": "Até quando voltar o app indexa mensagens criptografadas antigas. Padrão: 12."
           },
           "maxMessagesPerRoom": {
             "title": "Limite de histórico da sala (mensagens)",

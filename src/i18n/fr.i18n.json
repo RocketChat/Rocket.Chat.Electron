@@ -429,7 +429,7 @@
           "description": "Jusqu’où remonter et à quelle vitesse cet appareil indexe les anciens messages des salons de la liste. Des valeurs plus rapides augmentent la charge sur le serveur.",
           "backfillMonths": {
             "title": "Profondeur de l’historique (mois)",
-            "description": "Jusqu’où l’application indexe les anciens messages chiffrés. 0 n’indexe que les nouveaux messages. Par défaut : 12."
+            "description": "Jusqu’où l’application indexe les anciens messages chiffrés. Par défaut : 12."
           },
           "maxMessagesPerRoom": {
             "title": "Limite d’historique du salon (messages)",

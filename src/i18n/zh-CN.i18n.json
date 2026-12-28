@@ -331,7 +331,7 @@
           "description": "此设备向前索引列表中房间旧消息的时间范围与速度。速度越快，服务器负载越高。",
           "backfillMonths": {
             "title": "历史记录深度（月）",
-            "description": "应用向前索引旧加密消息的时间范围。0 表示仅索引新消息。默认值：12。"
+            "description": "应用向前索引旧加密消息的时间范围。默认值：12。"
           },
           "maxMessagesPerRoom": {
             "title": "房间历史记录上限（消息数）",

@@ -472,7 +472,7 @@
           "description": "Milyen messzire visszamenőleg és milyen gyorsan indexeli ez az eszköz a listában szereplő szobák régi üzeneteit. A gyorsabb értékek több terhelést jelentenek a szerveren.",
           "backfillMonths": {
             "title": "Előzmények mélysége (hónap)",
-            "description": "Milyen messzire visszamenőleg indexeli az alkalmazás a régi titkosított üzeneteket. 0 esetén csak az új üzeneteket indexeli. Alapértelmezett: 12."
+            "description": "Milyen messzire visszamenőleg indexeli az alkalmazás a régi titkosított üzeneteket. Alapértelmezett: 12."
           },
           "maxMessagesPerRoom": {
             "title": "Szoba előzménykorlátja (üzenet)",

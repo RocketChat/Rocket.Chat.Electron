@@ -486,7 +486,7 @@
           "description": "Hvor langt tilbake og hvor raskt denne enheten indekserer de gamle meldingene i rommene på listen. Raskere verdier gir mer belastning på serveren.",
           "backfillMonths": {
             "title": "Historikkdybde (måneder)",
-            "description": "Hvor langt tilbake appen indekserer gamle krypterte meldinger. 0 indekserer bare nye meldinger. Standard: 12."
+            "description": "Hvor langt tilbake appen indekserer gamle krypterte meldinger. Standard: 12."
           },
           "maxMessagesPerRoom": {
             "title": "Historikkgrense for rommet (meldinger)",

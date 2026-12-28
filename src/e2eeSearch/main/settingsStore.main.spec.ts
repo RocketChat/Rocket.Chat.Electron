@@ -43,6 +43,7 @@ describe('E2EE search settings store', () => {
               u1: {
                 enabled: true,
                 rooms: ['r1', 'r1', 7, ''],
+                backfillMonths: 0,
                 pageSize: 5000,
                 pauseSeconds: 3,
               },

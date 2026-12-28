@@ -308,7 +308,7 @@
           "description": "Jak daleko wstecz i jak szybko to urządzenie indeksuje stare wiadomości pokoi z listy. Szybsze wartości zwiększają obciążenie serwera.",
           "backfillMonths": {
             "title": "Głębokość historii (miesiące)",
-            "description": "Jak daleko wstecz aplikacja indeksuje stare zaszyfrowane wiadomości. 0 indeksuje tylko nowe wiadomości. Domyślnie: 12."
+            "description": "Jak daleko wstecz aplikacja indeksuje stare zaszyfrowane wiadomości. Domyślnie: 12."
           },
           "maxMessagesPerRoom": {
             "title": "Limit historii pokoju (wiadomości)",

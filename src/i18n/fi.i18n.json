@@ -428,7 +428,7 @@
           "description": "Kuinka pitkälle taaksepäin ja kuinka nopeasti tämä laite indeksoi luettelon huoneiden vanhoja viestejä. Nopeammat arvot kuormittavat palvelinta enemmän.",
           "backfillMonths": {
             "title": "Historian syvyys (kuukautta)",
-            "description": "Kuinka pitkälle taaksepäin sovellus indeksoi vanhat salatut viestit. 0 indeksoi vain uudet viestit. Oletus: 12."
+            "description": "Kuinka pitkälle taaksepäin sovellus indeksoi vanhat salatut viestit. Oletus: 12."
           },
           "maxMessagesPerRoom": {
             "title": "Huoneen historiaraja (viestiä)",

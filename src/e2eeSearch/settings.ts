@@ -30,7 +30,7 @@ export const E2EE_SEARCH_NUMBER_SETTINGS: readonly {
   min: number;
   max?: number;
 }[] = [
-  { field: 'backfillMonths', min: 0, max: 1200 },
+  { field: 'backfillMonths', min: 1, max: 1200 },
   { field: 'maxMessagesPerRoom', min: 0 },
   { field: 'pageSize', min: 10, max: 100 },
   { field: 'pauseSeconds', min: 1 },

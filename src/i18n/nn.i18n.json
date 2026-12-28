@@ -144,7 +144,7 @@
           "description": "Kor langt tilbake og kor raskt denne eininga indekserer dei gamle meldingane i romma på lista. Raskare verdiar gjev meir last på serveren.",
           "backfillMonths": {
             "title": "Historikkdjupne (månader)",
-            "description": "Kor langt tilbake appen indekserer gamle krypterte meldingar. 0 indekserer berre nye meldingar. Standard: 12."
+            "description": "Kor langt tilbake appen indekserer gamle krypterte meldingar. Standard: 12."
           },
           "maxMessagesPerRoom": {
             "title": "Historikkgrense for rommet (meldingar)",

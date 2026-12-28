@@ -454,7 +454,7 @@
           "description": "Hasta dónde atrás y con qué rapidez indexa este dispositivo los mensajes antiguos de las salas de la lista. Los valores más rápidos aumentan la carga en el servidor.",
           "backfillMonths": {
             "title": "Profundidad del historial (meses)",
-            "description": "Hasta dónde atrás indexa la aplicación los mensajes cifrados antiguos. 0 indexa solo los mensajes nuevos. Predeterminado: 12."
+            "description": "Hasta dónde atrás indexa la aplicación los mensajes cifrados antiguos. Predeterminado: 12."
           },
           "maxMessagesPerRoom": {
             "title": "Límite de historial de la sala (mensajes)",

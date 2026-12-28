@@ -296,7 +296,7 @@
           "description": "Bu cihazın listedeki odaların eski mesajlarını ne kadar geriye dönük ve ne kadar hızlı dizinlediği. Daha hızlı değerler sunucuya daha fazla yük bindirir.",
           "backfillMonths": {
             "title": "Geçmiş derinliği (ay)",
-            "description": "Uygulamanın eski şifreli mesajları ne kadar geriye dönük dizinleyeceği. 0 yalnızca yeni mesajları dizinler. Varsayılan: 12."
+            "description": "Uygulamanın eski şifreli mesajları ne kadar geriye dönük dizinleyeceği. Varsayılan: 12."
           },
           "maxMessagesPerRoom": {
             "title": "Oda geçmişi sınırı (mesaj)",

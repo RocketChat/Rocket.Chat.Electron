@@ -612,7 +612,7 @@
           "description": "How far back and how fast this device indexes old messages of the listed rooms. Faster values add load on the server.",
           "backfillMonths": {
             "title": "History depth (months)",
-            "description": "How far back the app indexes old encrypted messages. 0 indexes only new messages. Default: 12."
+            "description": "How far back the app indexes old encrypted messages. Default: 12."
           },
           "maxMessagesPerRoom": {
             "title": "Room history limit (messages)",

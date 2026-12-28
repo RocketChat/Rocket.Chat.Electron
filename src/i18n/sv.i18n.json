@@ -460,7 +460,7 @@
           "description": "Hur långt bakåt och hur snabbt den här enheten indexerar äldre meddelanden i rummen i listan. Snabbare värden ökar belastningen på servern.",
           "backfillMonths": {
             "title": "Historikdjup (månader)",
-            "description": "Hur långt bakåt appen indexerar äldre krypterade meddelanden. 0 indexerar bara nya meddelanden. Standard: 12."
+            "description": "Hur långt bakåt appen indexerar äldre krypterade meddelanden. Standard: 12."
           },
           "maxMessagesPerRoom": {
             "title": "Historikgräns för rummet (meddelanden)",

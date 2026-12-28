@@ -144,6 +144,9 @@
   "settings": {
     "title": "Ustawienia",
     "general": "Ogólne",
+    "sections": {
+      "uiPreview": "Podgląd interfejsu webowego"
+    },
     "options": {
       "resetWindowBounds": {
         "title": "Zresetuj rozmiary i położenie okien",
@@ -208,9 +211,6 @@
           "closed": "Zamknięty"
         }
       }
-    },
-    "sections": {
-      "uiPreview": "Podgląd interfejsu webowego"
     }
   },
   "error": {
@@ -235,6 +235,7 @@
     "copy": "&Kopiuj",
     "cut": "&Wytnij",
     "developerMode": "Tryb programisty",
+    "simulateDisconnected": "Symuluj rozłączenie",
     "documentation": "Dokumentacja",
     "editMenu": "&Edycja",
     "fileMenu": "&Plik",
@@ -269,7 +270,6 @@
     "windowMenu": "&Okno",
     "zoomIn": "Przybliż",
     "zoomOut": "Oddal",
-    "simulateDisconnected": "Symuluj rozłączenie",
     "restoreServerUi": "Przywróć interfejs serwera"
   },
   "findInPage": {
@@ -328,8 +328,6 @@
     "workspaces": "Przestrzenie robocze",
     "addWorkspace": "Dodaj przestrzeń roboczą",
     "unreadMessage_one": "{{- count}} wiadomość",
-    "unreadMessage_few": "{{- count}} wiadomości",
-    "unreadMessage_many": "{{- count}} wiadomości",
     "unreadMessage_other": "{{- count}} wiadomości",
     "unreadMessages": "Nieprzeczytane wiadomości",
     "meatballMenu": "Menu aplikacji",
@@ -442,8 +440,6 @@
       "expiresOn": "Wygasa {{date}}",
       "today": "Wygasa dzisiaj",
       "inDays_one": "Wygasa za {{count}} dzień",
-      "inDays_few": "Wygasa za {{count}} dni",
-      "inDays_many": "Wygasa za {{count}} dni",
       "inDays_other": "Wygasa za {{count}} dnia",
       "expired": "Wygasło"
     },

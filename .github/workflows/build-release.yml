@@ -23,7 +23,7 @@ concurrency:
 # for no additional signal (see docs/postmortem-validate-pr-ci-speed.md).
 
 env:
-  # Only `yarn build-assets` uses Chromium, and it does not run here.
+  # No job here starts Chromium, so the install does not download it.
   PUPPETEER_SKIP_DOWNLOAD: 'true'
 
 jobs:

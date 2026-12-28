@@ -121,7 +121,7 @@ Read this before you change `jest.config.js`, the test runner, or the
     `yarn build-assets` and `yarn probe:web-signals` use puppeteer.
   - Only the `ubuntu-latest` build job runs `yarn install` in hardened mode,
     which compares each lockfile entry with the npm registry. Keep exactly one
-    such job in each pull request run.
+    such job in each `validate-pr` run.
 - Before you blame the CI runners for a slowdown, compare the per-step timings
   (`gh run view <id> --json jobs`) across months. Suite growth and per-file
   type-checking can explain a large slowdown with no runner change.

@@ -14,9 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # puppeteer is only used by `yarn build-assets` (the one spec touching it
-  # mocks the module). Its postinstall would download Chromium, which has no
-  # arm64 Linux build and which no job here starts.
+  # No job here starts Chromium, so the install does not download it.
   PUPPETEER_SKIP_DOWNLOAD: 'true'
 
 permissions: {}

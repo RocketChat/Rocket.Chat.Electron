@@ -18,9 +18,10 @@ if [ -z "$FILE_REPO" ] || [ "$FILE_REPO" != "$PROJECT_REPO" ]; then
   exit 0
 fi
 
+TSC_BIN=node_modules/@typescript/native/bin/tsc
 # A worktree without node_modules cannot resolve types; skip rather than
 # report thousands of missing-module errors.
-cd "$CHECKOUT" 2>/dev/null && [ -x node_modules/.bin/tsc ] || exit 0
+cd "$CHECKOUT" 2>/dev/null && [ -x "$TSC_BIN" ] || exit 0
 
 # Latest edit wins: a run superseded by a newer edit stays silent, so a
 # multi-step refactor reports only the state after its last edit.
@@ -36,7 +37,7 @@ is_latest || exit 0
 # TypeScript doesn't support single-file checking well, so check the project.
 OUT=$(mktemp) || exit 0
 trap 'rm -f "$OUT"' EXIT
-node_modules/.bin/tsc --noEmit --pretty false > "$OUT" 2>&1 &
+"$TSC_BIN" -p tsconfig.check.json --pretty false > "$OUT" 2>&1 &
 TSC=$!
 while kill -0 "$TSC" 2>/dev/null; do
   is_latest || { kill "$TSC" 2>/dev/null; exit 0; }
@@ -45,7 +46,7 @@ done
 ERRORS=$(head -20 "$OUT")
 
 if [ -n "$ERRORS" ] && is_latest; then
-  printf 'tsc --noEmit in %s (after editing %s):\n%s\n' "$CHECKOUT" "$FILE_PATH" "$ERRORS" >&2
+  printf 'yarn typecheck in %s (after editing %s):\n%s\n' "$CHECKOUT" "$FILE_PATH" "$ERRORS" >&2
   exit 2
 fi
 

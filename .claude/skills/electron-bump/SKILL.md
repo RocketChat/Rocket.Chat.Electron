@@ -197,7 +197,7 @@ open questions, ask them now.
 
 Run these checks:
 
-1. `yarn lint` — ESLint and the TS typecheck (`npx tsc --noEmit` if needed).
+1. `yarn lint` — ESLint and the TS typecheck (`yarn typecheck` if needed).
 2. `yarn test` — the full Jest suite (renderer and main). RTL specs need fake
    timers. A leaked timer orphans Electron processes. Do not rerun the
    full suite after each edit.

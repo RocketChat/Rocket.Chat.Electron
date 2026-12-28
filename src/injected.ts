@@ -104,7 +104,7 @@ window.Notification = class RocketChatDesktopNotification
     Object.assign(this, { title, ...options });
   }
 
-  actions: readonly NotificationActionOption[] = [];
+  actions: readonly Required<NotificationActionOption>[] = [];
 
   badge = '';
 

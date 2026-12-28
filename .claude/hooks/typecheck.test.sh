@@ -9,16 +9,17 @@ export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 TMPDIR="$TMP" LOG="$TMP
 export CLAUDE_PROJECT_DIR="$TMP/repo"
 
 git init -q "$CLAUDE_PROJECT_DIR"
-mkdir -p "$CLAUDE_PROJECT_DIR/node_modules/.bin"
+TSC_BIN="$CLAUDE_PROJECT_DIR/node_modules/@typescript/native/bin/tsc"
+mkdir -p "$(dirname "$TSC_BIN")"
 touch "$CLAUDE_PROJECT_DIR/a.ts"
-cat > "$CLAUDE_PROJECT_DIR/node_modules/.bin/tsc" <<'TSC'
+cat > "$TSC_BIN" <<'TSC'
 #!/bin/bash
 echo start >> "$LOG"
 sleep "$FAKE_TSC_SECONDS"
 echo finish >> "$LOG"
 echo "a.ts(1,1): error TS1: fake"
 TSC
-chmod +x "$CLAUDE_PROJECT_DIR/node_modules/.bin/tsc"
+chmod +x "$TSC_BIN"
 
 edit() {
   jq -n --arg f "$CLAUDE_PROJECT_DIR/a.ts" '{tool_input: {file_path: $f}}' | bash "$HOOK" 2> "$TMP/err.$1"

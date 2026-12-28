@@ -14,10 +14,15 @@ mkdir -p "$(dirname "$TSC_BIN")"
 touch "$CLAUDE_PROJECT_DIR/a.ts"
 cat > "$TSC_BIN" <<'TSC'
 #!/bin/bash
-echo start >> "$LOG"
-sleep "$FAKE_TSC_SECONDS"
-echo finish >> "$LOG"
-echo "a.ts(1,1): error TS1: fake"
+# Like the real launcher, it does the work in a child process.
+{
+  sh -c 'echo "$PPID"' >> "$LOG.pids"
+  echo start >> "$LOG"
+  sleep "$FAKE_TSC_SECONDS"
+  echo finish >> "$LOG"
+  echo "a.ts(1,1): error TS1: fake"
+} &
+wait
 TSC
 chmod +x "$TSC_BIN"
 
@@ -47,10 +52,11 @@ check "a burst of edits starts one check" 1 "$(count start)"
 check "the last edit reports the error" 2 "$(cat "$TMP/exit.3")"
 check "the error text reaches stderr" 1 "$(grep -c 'error TS1' "$TMP/err.3")"
 
-: > "$LOG"
+: > "$LOG"; : > "$LOG.pids"
 export TYPECHECK_WAIT=0
 FAKE_TSC_SECONDS=20 edit 1 & wait_until started; edit 2 & wait
 check "a newer edit stops the running check" "2 1" "$(count start) $(count finish)"
+check "the stopped check leaves no compiler running" "" "$(ps -o pid= -p "$(head -1 "$LOG.pids")")"
 check "the stopped check stays silent" 0 "$(cat "$TMP/exit.1")"
 check "the newer check reports the error" 2 "$(cat "$TMP/exit.2")"
 

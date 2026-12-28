@@ -39,8 +39,9 @@ OUT=$(mktemp) || exit 0
 trap 'rm -f "$OUT"' EXIT
 "$TSC_BIN" -p tsconfig.check.json --pretty false > "$OUT" 2>&1 &
 TSC=$!
+# The launcher runs the compiler in a child process, so stop both.
 while kill -0 "$TSC" 2>/dev/null; do
-  is_latest || { kill "$TSC" 2>/dev/null; exit 0; }
+  is_latest || { pkill -P "$TSC" 2>/dev/null; kill "$TSC" 2>/dev/null; exit 0; }
   sleep 0.5
 done
 ERRORS=$(head -20 "$OUT")

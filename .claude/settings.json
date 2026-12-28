@@ -84,6 +84,7 @@
   "permissions": {
     "allow": [
       "Bash(yarn test *)",
+      "Bash(yarn test:parallel)",
       "Bash(yarn lint)",
       "Bash(yarn lint *)",
       "Bash(yarn typecheck)"

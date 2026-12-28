@@ -39,7 +39,7 @@ before you continue.
 ### 3. Test
 
 ```bash
-yarn test
+yarn test:parallel
 ```
 
 All tests must pass before you build.

@@ -70,7 +70,7 @@ Run only the mapped specs:
 yarn test --runTestsByPath <spec-path-1> <spec-path-2> ...
 ```
 
-Run the **full suite** (`yarn test`) instead only if the diff touches
+Run the **full suite** (`yarn test:parallel`) instead only if the diff touches
 shared infrastructure:
 
 - `src/store`

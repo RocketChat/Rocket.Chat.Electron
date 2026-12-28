@@ -13,6 +13,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref }}
   cancel-in-progress: true
 
+env:
+  # No job here starts Chromium, so the install does not download it.
+  PUPPETEER_SKIP_DOWNLOAD: 'true'
+
 permissions: {}
 jobs:
   test:
@@ -22,10 +26,7 @@ jobs:
     # jest-electron-runner otherwise burns the 6 h default.
     timeout-minutes: 20
     env:
-      # puppeteer is only used by `yarn build-assets` (the one spec touching it
-      # mocks the module); its postinstall would download Chromium, which has
-      # no arm64 Linux build and is dead weight on every test shard.
-      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      YARN_ENABLE_HARDENED_MODE: '0'
     strategy:
       fail-fast: false
       matrix:
@@ -105,6 +106,10 @@ jobs:
   build:
     permissions:
       contents: read
+    env:
+      # On a public pull request, Yarn compares every lockfile entry with the
+      # npm registry in each install. One job per run is enough for that check.
+      YARN_ENABLE_HARDENED_MODE: ${{ matrix.os == 'ubuntu-latest' && '1' || '0' }}
     strategy:
       fail-fast: false
       matrix:

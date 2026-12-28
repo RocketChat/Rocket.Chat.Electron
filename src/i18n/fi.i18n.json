@@ -17,6 +17,13 @@
     "copyImage": "Kopioi kuva"
   },
   "dialog": {
+    "deepLinkSignIn": {
+      "title": "Kirjaudu linkistä",
+      "message": "Linkki haluaa kirjata sinut palvelimelle \"{{- host}}\" sen sisältämällä tilillä.",
+      "detail": "Jatka vain, jos pyysit tätä kirjautumista. Se korvaa tilin, jota käytät nyt tässä työtilassa.",
+      "signIn": "Kirjaudu sisään",
+      "cancel": "Peruuta"
+    },
     "transparencyRestart": {
       "title": "Uudelleenkäynnistys vaaditaan",
       "message": "Rocket.Chat on käynnistettävä uudelleen ikkunan läpinäkyvyyden muuttamiseksi. Käynnistetäänkö uudelleen nyt? Peruuttaminen palauttaa aiemman asetuksen.",
@@ -35,7 +42,8 @@
         "label": "Päivityskanava",
         "latest": "Vakaa",
         "beta": "Beta",
-        "alpha": "Alpha (Kokeellinen)"
+        "alpha": "Alpha (Kokeellinen)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -46,7 +54,8 @@
     },
     "addServerError": {
       "title": "Virheellinen isäntä",
-      "message": "Isäntää {{- host}} ei voitu vahvistaa, joten sitä ei lisätty."
+      "message": "Isäntää {{- host}} ei voitu vahvistaa, joten sitä ei lisätty.",
+      "unreachableMessage": "Isäntää {{- host}} ei voitu vahvistaa. Työtila on edelleen luettelossasi."
     },
     "certificateError": {
       "title": "Varmennevirhe",
@@ -151,6 +160,9 @@
       "cancel": "Peruuta",
       "developerModeRequired": "Ota Ohje > Developer Mode käyttöön ladataksesi käyttöliittymän esikatseluja.",
       "failed": "Käyttöliittymän esikatselua ei voitu ladata."
+    },
+    "clearCache": {
+      "removeSearchData": "Poista salattujen viestien haku käytöstä ja poista sen indeksi"
     }
   },
   "documentViewer": {
@@ -199,7 +211,8 @@
       "remove": "Poista luettelosta",
       "resume": "Jatka",
       "retry": "Yritä uudelleen",
-      "showInFolder": "Näytä kansiossa"
+      "showInFolder": "Näytä kansiossa",
+      "retryFailed": "Avaa alkuperäinen viesti ja lataa tiedosto uudelleen."
     },
     "showingResults": "Näytetään tulokset {{first}} - {{last}} / {{count}}",
     "empty": {
@@ -244,7 +257,8 @@
       },
       "hardwareAcceleration": {
         "title": "Laitteistokiihdytys",
-        "description": "Ottaa käyttöön laitteistokiihdytyksen, jos se on käytettävissä. Sovellus latautuu uudelleen muutoksen yhteydessä."
+        "description": "Käyttää näytönohjainta (GPU) sovelluksen piirtämiseen. Vieritys ja animaatiot ovat sujuvampia, ja suorittimen kuormitus pienenee. Poista asetus käytöstä, jos näet grafiikkavirheitä, tyhjiä ikkunoita tai kaatumisia.",
+        "hint": "Rocket.Chat käynnistyy uudelleen, kun muutat tätä asetusta."
       },
       "resetWindowBounds": {
         "title": "Palauta ikkunoiden koot ja sijainnit",
@@ -293,13 +307,45 @@
         "loading": "Ladataan selaimia...",
         "current": "Käytössä nyt:"
       },
+      "clearE2eeSearchIndex": {
+        "title": "Tyhjennä hakuindeksi",
+        "description": "Poistaa tämän laitteen hakuindeksin kaikista työtiloista. Jokainen työtila rakentaa sen uudelleen palvelimelta.",
+        "confirm": {
+          "title": "Tyhjennä hakuindeksi",
+          "message": "Tämä poistaa tämän laitteen hakuindeksin kaikista työtiloista. Jokainen työtila rakentaa sen uudelleen palvelimelta. Siihen asti haku löytää vähemmän salattuja viestejä.",
+          "confirm": "Tyhjennä indeksi",
+          "cancel": "Peruuta"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Hakuindeksi tällä laitteella",
+        "empty": "Tällä laitteella ei ole hakuindeksiä.",
+        "removedServer": "Poistettu työtila",
+        "countWhenOpen": "Viestien määrä näkyy, kun työtila avaa indeksin",
+        "messages_one": "{{count}} viesti",
+        "messages_other": "{{count}} viestiä",
+        "onDisk": "{{size, byteSize}} levyllä",
+        "encrypted": "Salattu levyllä",
+        "limit": {
+          "native-module-unavailable": "Nopea indeksi ei ole käytettävissä tässä järjestelmässä. Haku toimii yhä, mutta indeksointi on hitaampaa."
+        },
+        "unavailable": {
+          "no-encryption": "Tämä järjestelmä ei voi salata tiedostoja sovellukselle, joten salattujen viestien haku on pois päältä tällä laitteella. Sovellus ei säilytä hakuindeksiä ilman salausta.",
+          "basic-text-backend": "Järjestelmän avainnippua ei ole saatavilla, joten salattujen viestien haku on pois päältä tällä laitteella. Asenna gnome-keyring tai KWallet, avaa sen lukitus ja käynnistä sovellus uudelleen. Jos sovellus ei tunnista työpöytääsi, käynnistä se valitsimella --password-store=gnome-libsecret.",
+          "keychain-timeout": "Järjestelmän avainnippu ei vastannut ajoissa, joten salattujen viestien haku on toistaiseksi pois päältä. Avaa avainnipun lukitus tai luo avainnippu, kun järjestelmä pyytää, ja lataa sitten työtila uudelleen.",
+          "hard-coded-wrap": "Järjestelmän avainnippua ei ole saatavilla, joten salattujen viestien haku on pois päältä tällä laitteella. Asenna gnome-keyring tai KWallet, avaa sen lukitus ja käynnistä sovellus uudelleen. Jos sovellus ei tunnista työpöytääsi, käynnistä se valitsimella --password-store=gnome-libsecret.",
+          "snap": "Snap-paketti ei pääse järjestelmän avainnippuun, joten salattujen viestien haku on pois päältä tällä laitteella. Suorita päätteessä sudo snap connect rocketchat-desktop:password-manager-service ja käynnistä sovellus uudelleen.",
+          "user-limit": "Tässä työtilassa on jo 4 käyttäjän hakuindeksi tällä tietokoneella, joten toisen käyttäjän indeksi ei avaudu. Tee tilaa käyttämällä toimintoa ”Tyhjennä paikallinen hakuindeksi”."
+        }
+      },
       "clearPermittedScreenCaptureServers": {
         "title": "Tyhjennä näyttökuvaoikeudet",
         "description": "Tyhjennä valitut näyttökuvaoikeudet, joilla estettiin kysyminen uudelleen videopuheluissa."
       },
       "transparentWindow": {
         "title": "Läpinäkyvä ikkuna-efekti",
-        "description": "Ota käyttöön natiivi värinäkyvyys/läpinäkyvyys-efekti ikkunalle. Vaatii uudelleenkäynnistyksen toimiakseen."
+        "description": "Näyttää macOS:n läpikuultavan materiaalin, jolloin työpöytä näkyy sovellusikkunan läpi. Tehoste käyttää enemmän näytönohjaimen tehoa myös silloin, kun sovellus on käyttämättä.",
+        "hint": "Rocket.Chat pyytää käynnistämään uudelleen, kun muutat tätä asetusta."
       },
       "themeAppearance": {
         "title": "Teema",
@@ -307,6 +353,20 @@
         "auto": "Seuraa järjestelmää",
         "light": "Vaalea",
         "dark": "Tumma"
+      },
+      "pullRequestUpdates": {
+        "title": "Päivitykset pull requesteista",
+        "description": "Päivitä tämä sovellus Desktopin pull requestin koontiversioon ja vaihda pull requestien ja julkaisujen välillä ilman käsin asentamista. Vaihto voi asentaa vanhemman version, eikä vanhempi versio välttämättä pysty lukemaan uudemman version tietoja. Käytä tätä vain pull requestien testaamiseen.",
+        "unavailable": "Ei käytettävissä: tämä sovellus ei voi päivittää itseään, tai järjestelmänvalvoja hallitsee sen päivityksiä.",
+        "placeholder": "Pull requestin numero, esimerkiksi 3700",
+        "add": "Lisää",
+        "reading": "Luetaan pull requestia…",
+        "noBuild": "Tälle alustalle ei ole vielä koontiversiota.",
+        "build": "Koontiversio {{- version}}",
+        "buildAt": "Koontiversio {{- version}}, koottu {{- date}}",
+        "switch": "Vaihda tähän koontiversioon",
+        "current": "Nykyinen päivityskanava",
+        "remove": "Poista luettelosta"
       },
       "uiPreview": {
         "title": "Lataa verkkokäyttöliittymän koontiversio",
@@ -335,18 +395,80 @@
           "merged": "Yhdistetty",
           "closed": "Suljettu"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Salattujen viestien haku",
+        "noServers": "Lisää työtila, jotta salattujen viestien haku voidaan ottaa käyttöön.",
+        "signIn": "Avaa tämä työtila ja kirjaudu sisään, jotta salattujen viestien haku voidaan ottaa käyttöön.",
+        "enabled": {
+          "title": "Indeksoi salatut viestit tähän tietokoneeseen",
+          "description": "Mahdollistaa salattujen viestien haun huoneen Hae viestejä -paneelista. Palvelin ei saa indeksiä eikä näitä asetuksia. Kun asetus poistetaan käytöstä, työtilan indeksi poistetaan tältä laitteelta heti."
+        },
+        "experimental": "Kokeellinen",
+        "rooms": {
+          "title": "Indeksoidut huoneet",
+          "description": "Vain tämän luettelon huoneet indeksoidaan. Huoneita voi lisätä myös huoneen Hae viestejä -paneelista.",
+          "empty": "Tämä laite ei indeksoi tämän työtilan huoneita.",
+          "left": "Et ole enää huoneen jäsen",
+          "remove": "Poista",
+          "removeAll": "Poista kaikki huoneet",
+          "add": "Indeksoi huone",
+          "addPlaceholder": "Valitse salattu huone",
+          "openWorkspace": "Avaa tämä työtila, jotta sen salatut huoneet näkyvät luettelossa.",
+          "status": {
+            "done": "Kaikki viestit on indeksoitu",
+            "since": "Indeksoitu {{date}} lähtien. Vanhempia viestejä indeksoidaan.",
+            "limited": "Indeksoitu {{date}} lähtien. Vanhemmat viestit ovat historiarajan ulkopuolella.",
+            "waiting": "Odottaa indeksointia",
+            "unavailable": "Avaa tämä työtila ja avaa sen salatut viestit nähdäksesi jokaisen huoneen indeksoinnin tilan."
+          }
+        },
+        "pace": {
+          "title": "Vanhojen viestien indeksointi",
+          "description": "Kuinka pitkälle taaksepäin ja kuinka nopeasti tämä laite indeksoi luettelon huoneiden vanhoja viestejä. Nopeammat arvot kuormittavat palvelinta enemmän.",
+          "backfillMonths": {
+            "title": "Historian syvyys (kuukautta)",
+            "description": "Kuinka pitkälle taaksepäin sovellus indeksoi vanhat salatut viestit. 0 indeksoi vain uudet viestit. Oletus: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Huoneen historiaraja (viestiä)",
+            "description": "Sovellus lopettaa huoneen vanhojen viestien indeksoinnin, kun niitä on tämän verran tai kun historian syvyys tulee vastaan, sen mukaan kumpi tulee ensin. 0 tarkoittaa ei rajaa. Oletus: 0. Uudet viestit indeksoidaan aina."
+          },
+          "pageSize": {
+            "title": "Viestejä historiapyyntöä kohden",
+            "description": "Kuinka monta vanhaa viestiä sovellus pyytää kerrallaan, 10–100. Oletus: 100. Suuremmat sivut kuormittavat palvelinta enemmän jokaisella pyynnöllä."
+          },
+          "pauseSeconds": {
+            "title": "Tauko pyyntöjen välillä (sekuntia)",
+            "description": "Kuinka kauan sovellus odottaa kahden pyynnön välillä, kun se indeksoi vanhoja salattuja viestejä. Oletus: 12. Pienemmät arvot kuormittavat palvelinta enemmän. Palvelimen pyyntörajoitus on edelleen voimassa."
+          },
+          "backoffMinSeconds": {
+            "title": "Lyhin odotusaika uudelle yritykselle (sekuntia)",
+            "description": "Kuinka kauan sovellus odottaa ennen uutta yritystä palvelinvirheen jälkeen. Odotusaika kaksinkertaistuu jokaisen virheen jälkeen, enintään maksimiin asti. Oletus: 10."
+          },
+          "backoffMaxSeconds": {
+            "title": "Pisin odotusaika uudelle yritykselle (sekuntia)",
+            "description": "Pisin aika, jonka sovellus odottaa ennen uutta yritystä palvelinvirheiden jälkeen. Oletus: 600."
+          }
+        }
       }
     },
     "sections": {
-      "uiPreview": "Verkkokäyttöliittymän esikatselu"
-    }
+      "uiPreview": "Verkkokäyttöliittymän esikatselu",
+      "performance": "Suorituskyky",
+      "localSearch": "Salattujen viestien haku",
+      "experimental": "Kokeellinen"
+    },
+    "performanceDescription": "Nämä asetukset vaikuttavat siihen, miten Rocket.Chat piirtää ikkunansa ja kuinka paljon suoritinta, näytönohjainta ja akkua se käyttää.",
+    "overriddenByAdministrator": "Järjestelmänvalvoja hallitsee tätä asetusta."
   },
   "error": {
     "authNeeded": "Todennus tarvitaan, kokeile: <strong>{{- auth}}</strong>",
     "connectTimeout": "Aikakatkaisu yritettäessä yhdistää",
     "differentCertificate": "Varmenne ei ole sama kuin edellinen.\n\n {{- detail}}",
     "noValidServerFound": "URL-osoitteesta ei löydy kelvollista palvelinta",
-    "offline": "Tarkista Internet-yhteys!"
+    "offline": "Tarkista Internet-yhteys!",
+    "addServerDisabled": "Ylläpitäjäsi on poistanut työtilojen lisäämisen käytöstä."
   },
   "landing": {
     "invalidUrl": "Virheellinen URL-osoite",
@@ -496,7 +618,12 @@
       "failed": "Epäonnistui",
       "dismiss": "Sulje"
     },
-    "uiPreview": "Käyttöliittymän esikatselu: {{- label}}"
+    "uiPreview": "Käyttöliittymän esikatselu: {{- label}}",
+    "zoom": {
+      "label": "Zoomaus: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Nollaa"
+    }
   },
   "touchBar": {
     "formatting": "Muotoilu",

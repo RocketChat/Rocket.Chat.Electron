@@ -1,9 +1,10 @@
-import { execSync, execFileSync } from 'child_process';
+import { execFileSync } from 'child_process';
 import { createInterface } from 'readline';
 import { parse, SemVer } from 'semver';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
+import { checkBundleVersion } from './bundleVersion.lib';
 import {
   checkI18nCoverage,
   formatCoverageReport,
@@ -40,8 +41,10 @@ const printHelp = (): void => {
     -y, --yes                Skip the confirmation prompt (also honored
                               automatically when CI=true).
     --force                  Allow tagging a version that is not greater
-                              than the latest release in its channel
-                              (prints a warning instead of exiting).
+                              than the latest release in its channel, or
+                              a mac.bundleVersion that is not greater than
+                              the largest shipped one (prints a warning
+                              instead of exiting).
     --allow-unverified-ref    Allow tagging when HEAD is not an ancestor of
                               any allowed remote ref for the version's
                               channel (prints a warning instead of exiting).
@@ -65,9 +68,9 @@ const getVersion = (): string => {
   return packageJson.version;
 };
 
-const exec = (cmd: string): string | null => {
+const readGit = (...args: string[]): string | null => {
   try {
-    return execSync(cmd, {
+    return execFileSync('git', args, {
       encoding: 'utf-8',
       stdio: ['pipe', 'pipe', 'pipe'],
     }).trim();
@@ -78,11 +81,11 @@ const exec = (cmd: string): string | null => {
 
 const fetchTags = (): void => {
   console.log('Fetching tags from remote...');
-  execSync('git fetch --tags', { stdio: 'inherit' });
+  execFileSync('git', ['fetch', '--tags'], { stdio: 'inherit' });
 };
 
 const getExistingTags = (): string[] => {
-  const output = exec('git tag -l');
+  const output = readGit('tag', '-l');
   if (output === null) {
     console.error('  Warning: Failed to list git tags');
     return [];
@@ -91,11 +94,11 @@ const getExistingTags = (): string[] => {
   return output.split('\n').filter(Boolean).map(normalizeTag);
 };
 
-const getHeadSha = (): string | null => exec('git rev-parse HEAD');
+const getHeadSha = (): string | null => readGit('rev-parse', 'HEAD');
 
 const getRemoteReleaseBranches = (): string[] => {
   console.log('Listing remote release branches...');
-  const output = exec("git ls-remote --heads origin 'release/*'");
+  const output = readGit('ls-remote', '--heads', 'origin', 'release/*');
   if (!output) return [];
   return output
     .split('\n')
@@ -110,7 +113,7 @@ const getRemoteReleaseBranches = (): string[] => {
 const fetchRef = (ref: string): boolean => {
   console.log(`Fetching origin ${ref}...`);
   try {
-    execSync(`git fetch origin ${ref}`, { stdio: 'inherit' });
+    execFileSync('git', ['fetch', 'origin', ref], { stdio: 'inherit' });
     return true;
   } catch {
     return false;
@@ -119,7 +122,7 @@ const fetchRef = (ref: string): boolean => {
 
 const isHeadAncestorOf = (remoteRef: string): boolean => {
   try {
-    execSync(`git merge-base --is-ancestor HEAD ${remoteRef}`, {
+    execFileSync('git', ['merge-base', '--is-ancestor', 'HEAD', remoteRef], {
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     return true;
@@ -324,6 +327,19 @@ const main = async (): Promise<void> => {
     console.log(`  First ${channel} release`);
   }
 
+  // 6b. Check that mac.bundleVersion at HEAD is above every shipped value
+  const bundle = checkBundleVersion({ force: flags.force });
+
+  if (!bundle.ok) {
+    console.error(`\n  Error: ${bundle.error}\n`);
+    process.exit(1);
+  }
+
+  if (bundle.warning) {
+    console.warn(`\n  WARNING: ${bundle.warning}`);
+    console.warn(`  Proceeding anyway because --force was passed.\n`);
+  }
+
   // 7. Show confirmation
   console.log('\n  This will:');
   console.log(`    1. Create git tag: ${version.version}`);
@@ -358,7 +374,7 @@ const main = async (): Promise<void> => {
   } catch {
     console.error(`  Error: Failed to push tag`);
     console.error(
-      `  The local tag was created. You may need to push it manually.`
+      `  The local tag was created. To try again: git tag -d ${version.version} && yarn release:tag`
     );
     process.exit(1);
   }

@@ -14,8 +14,7 @@ const EMPTY: DocumentDescriptor = {
 
 /**
  * The document the window was opened on, encoded in the page URL by the main
- * process so the first paint already has it. A window that is already open is
- * handed the next one over IPC instead.
+ * process so the first paint already has it.
  */
 export const readInitialDocument = (): DocumentDescriptor => {
   try {

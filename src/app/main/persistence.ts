@@ -4,6 +4,7 @@ import ElectronStore from 'electron-store';
 import { loggers } from '../../logging/scopes';
 import type { PersistableValues } from '../PersistableValues';
 import { migrations } from '../PersistableValues';
+import { ownerOnlyFileMode, tightenExistingFile } from './ownerOnlyFile';
 
 /**
  * Codes seen when the atomic rename in `conf` fails on a UNC-backed roaming
@@ -92,8 +93,8 @@ const withoutAtomicWrites = <T>(operation: () => T): T => {
   }
 };
 
-const createElectronStore = (): ElectronStore<PersistableValues> =>
-  new ElectronStore<PersistableValues>({
+const createElectronStore = (): ElectronStore<PersistableValues> => {
+  const store = new ElectronStore<PersistableValues>({
     migrations: Object.fromEntries(
       Object.entries(migrations).map(([semver, transform]) => [
         semver,
@@ -103,8 +104,11 @@ const createElectronStore = (): ElectronStore<PersistableValues> =>
       ])
     ),
     projectVersion: app.getVersion(),
-    configFileMode: 0o666,
+    configFileMode: ownerOnlyFileMode,
   } as ElectronStore.Options<PersistableValues>);
+  tightenExistingFile(store.path, loggers.persistence);
+  return store;
+};
 
 const getElectronStore = (): StoreLike => {
   if (electronStore) {

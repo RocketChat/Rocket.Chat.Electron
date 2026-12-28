@@ -6,6 +6,10 @@ import { gunzip } from 'zlib';
 
 import { app, net } from 'electron';
 
+import {
+  ownerOnlyDirMode,
+  ownerOnlyFileMode,
+} from '../../../app/main/ownerOnlyFile';
 import type {
   UiPreviewPullRequest,
   UiPreviewPullRequestState,
@@ -69,14 +73,20 @@ export const extractTar = async (
 
   const write = async ({ target, data }: (typeof entries)[number]) => {
     if (!data) {
-      await fs.promises.mkdir(target, { recursive: true });
+      await fs.promises.mkdir(target, {
+        recursive: true,
+        mode: ownerOnlyDirMode,
+      });
       return;
     }
-    await fs.promises.mkdir(path.dirname(target), { recursive: true });
-    await fs.promises.writeFile(target, data);
+    await fs.promises.mkdir(path.dirname(target), {
+      recursive: true,
+      mode: ownerOnlyDirMode,
+    });
+    await fs.promises.writeFile(target, data, { mode: ownerOnlyFileMode });
   };
 
-  await fs.promises.mkdir(root, { recursive: true });
+  await fs.promises.mkdir(root, { recursive: true, mode: ownerOnlyDirMode });
   for (const entry of entries) {
     // eslint-disable-next-line no-await-in-loop -- one file at a time keeps open file handles bounded
     await write(entry);
@@ -159,10 +169,11 @@ const pullRequestTimeoutMs = 5000;
 
 // GitHub's API answers without a login, up to 60 requests an hour per address.
 export const readUiPreviewPullRequest = async (
-  pr: string
+  pr: string,
+  repository = 'RocketChat/Rocket.Chat'
 ): Promise<UiPreviewPullRequest | undefined> => {
   const response = await fetchOk(
-    `https://api.github.com/repos/RocketChat/Rocket.Chat/pulls/${pr}`,
+    `https://api.github.com/repos/${repository}/pulls/${pr}`,
     {
       headers: { Accept: 'application/vnd.github+json' },
       signal: AbortSignal.timeout(pullRequestTimeoutMs),
@@ -227,7 +238,10 @@ export const pullUiPreview = async (tag: string): Promise<UiPreviewPackage> => {
   }
 
   // Unique per pull, so a concurrent pull of the same digest never removes a completed bundle.
-  await fs.promises.mkdir(path.dirname(dir), { recursive: true });
+  await fs.promises.mkdir(path.dirname(dir), {
+    recursive: true,
+    mode: ownerOnlyDirMode,
+  });
   const partialDir = await fs.promises.mkdtemp(`${dir}.partial-`);
   try {
     await extractTar(await promisify(gunzip)(blob), partialDir);

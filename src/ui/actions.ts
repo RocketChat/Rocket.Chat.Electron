@@ -1,5 +1,6 @@
 import type { WebContents } from 'electron';
 
+import type { E2EESearchServerIndexStats } from '../e2eeSearch/types';
 import type {
   MediaCaptureSource,
   MediaCaptureState,
@@ -9,6 +10,7 @@ import type {
 import type {
   NavigationLayout,
   RootWindowIcon,
+  ZoomChange,
   UiPreviewHistoryEntry,
   WindowState,
 } from './common';
@@ -23,6 +25,8 @@ export const CLEAR_CACHE_TRIGGERED = 'clear-cache/triggered';
 export const CLEAR_CACHE_DIALOG_DISMISSED = 'clear-cache-dialog/dismissed';
 export const CLEAR_CACHE_DIALOG_DELETE_LOGIN_DATA_CLICKED =
   'clear-cache-dialog/delete-login-data-clicked';
+export const CLEAR_CACHE_DIALOG_DELETE_LOGIN_AND_SEARCH_DATA_CLICKED =
+  'clear-cache-dialog/delete-login-and-search-data-clicked';
 export const CLEAR_CACHE_DIALOG_KEEP_LOGIN_DATA_CLICKED =
   'clear-cache-dialog/keep-login-data-clicked';
 export const LOADING_ERROR_VIEW_RELOAD_SERVER_CLICKED =
@@ -89,6 +93,8 @@ export const WEBVIEW_GIT_COMMIT_HASH_CHANGED =
 export const WEBVIEW_GIT_COMMIT_HASH_CHECK = 'webview/git-commit-hash-check';
 export const WEBVIEW_TITLE_CHANGED = 'webview/title-changed';
 export const WEBVIEW_PAGE_TITLE_CHANGED = 'webview/page-title-changed';
+export const WEBVIEW_ZOOM_LEVEL_CHANGED = 'webview/zoom-level-changed';
+export const ZOOM_POPOVER_BUTTON_CLICKED = 'zoom-popover/button-clicked';
 export const WEBVIEW_UNREAD_CHANGED = 'webview/unread-changed';
 export const WEBVIEW_USER_LOGGED_IN = 'webview/user-loggedin';
 export const WEBVIEW_USER_ROLES_CHANGED = 'webview/user-roles-changed';
@@ -139,6 +145,18 @@ export const SETTINGS_SET_IS_VIDEO_CALL_SCREEN_CAPTURE_FALLBACK_ENABLED_CHANGED 
   'settings/set-is-video-call-screen-capture-fallback-enabled-changed';
 export const SETTINGS_CLEAR_PERMITTED_SCREEN_CAPTURE_PERMISSIONS =
   'settings/clear-permitted-screen-capture-permissions';
+export const SETTINGS_CLEAR_E2EE_SEARCH_INDEX_CLICKED =
+  'settings/clear-e2ee-search-index-clicked';
+export const SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED =
+  'settings/e2ee-search-index-stats-requested';
+export const E2EE_SEARCH_INDEX_STATS_UPDATED =
+  'e2ee-search/index-stats-updated';
+export const E2EE_SEARCH_SETTINGS_VIEW_CHANGED =
+  'e2ee-search/settings-view-changed';
+export const SETTINGS_WINDOW_SECTION_REQUESTED =
+  'settings-window/section-requested';
+export const SETTINGS_WINDOW_SECTION_SELECTED =
+  'settings-window/section-selected';
 export const SETTINGS_SET_OUTLOOK_CALENDAR_SYNC_INTERVAL_CHANGED =
   'settings/set-outlook-calendar-sync-interval-changed';
 export const SETTINGS_NTLM_CREDENTIALS_CHANGED =
@@ -215,6 +233,7 @@ export type UiActionTypeToPayloadMap = {
   [CLEAR_CACHE_TRIGGERED]: WebContents['id'];
   [CLEAR_CACHE_DIALOG_DISMISSED]: void;
   [CLEAR_CACHE_DIALOG_DELETE_LOGIN_DATA_CLICKED]: WebContents['id'];
+  [CLEAR_CACHE_DIALOG_DELETE_LOGIN_AND_SEARCH_DATA_CLICKED]: WebContents['id'];
   [CLEAR_CACHE_DIALOG_KEEP_LOGIN_DATA_CLICKED]: WebContents['id'];
   [LOADING_ERROR_VIEW_RELOAD_SERVER_CLICKED]: { url: Server['url'] };
   [MENU_BAR_ADD_NEW_SERVER_CLICKED]: void;
@@ -290,6 +309,8 @@ export type UiActionTypeToPayloadMap = {
     url: Server['url'];
     pageTitle: Server['pageTitle'];
   };
+  [WEBVIEW_ZOOM_LEVEL_CHANGED]: { url: Server['url']; zoomLevel: number };
+  [ZOOM_POPOVER_BUTTON_CLICKED]: ZoomChange;
   [WEBVIEW_UNREAD_CHANGED]: { url: Server['url']; badge: Server['badge'] };
   [WEBVIEW_USER_LOGGED_IN]: {
     url: Server['url'];
@@ -348,6 +369,12 @@ export type UiActionTypeToPayloadMap = {
   [SETTINGS_SET_IS_VIDEO_CALL_DEVTOOLS_AUTO_OPEN_ENABLED_CHANGED]: boolean;
   [SETTINGS_SET_IS_VIDEO_CALL_SCREEN_CAPTURE_FALLBACK_ENABLED_CHANGED]: boolean;
   [SETTINGS_CLEAR_PERMITTED_SCREEN_CAPTURE_PERMISSIONS]: void;
+  [SETTINGS_CLEAR_E2EE_SEARCH_INDEX_CLICKED]: void;
+  [SETTINGS_E2EE_SEARCH_INDEX_STATS_REQUESTED]: void;
+  [E2EE_SEARCH_INDEX_STATS_UPDATED]: E2EESearchServerIndexStats[];
+  [E2EE_SEARCH_SETTINGS_VIEW_CHANGED]: void;
+  [SETTINGS_WINDOW_SECTION_REQUESTED]: string;
+  [SETTINGS_WINDOW_SECTION_SELECTED]: void;
   [SETTINGS_SET_OUTLOOK_CALENDAR_SYNC_INTERVAL_CHANGED]: number;
   [SETTINGS_NTLM_CREDENTIALS_CHANGED]: boolean;
   [SETTINGS_AVAILABLE_BROWSERS_UPDATED]: string[];

@@ -24,6 +24,18 @@ const DEFAULT_EXTENSION: Record<string, string> = {
   pdf: '.pdf',
 };
 
+/** The name as people wrote it, safe to use as a file name on every system. */
+const readableFileName = (encodedName: string): string => {
+  let name = encodedName;
+  try {
+    name = decodeURIComponent(encodedName);
+  } catch {
+    // A stray percent sign: keep the name as the URL has it.
+  }
+  // eslint-disable-next-line no-control-regex
+  return name.replace(/[\u0000-\u001f<>:"/\\|?*]/g, '_');
+};
+
 /**
  * What to call the file in the save dialog: the name it has on the server when
  * the URL carries one, and a plain default when it does not — a blob URL is
@@ -33,7 +45,7 @@ export const suggestFileName = (url: string, format: string): string => {
   const extension = DEFAULT_EXTENSION[format] ?? DEFAULT_EXTENSION.pdf;
 
   try {
-    const name = path.basename(new URL(url).pathname);
+    const name = readableFileName(path.posix.basename(new URL(url).pathname));
     if (name && path.extname(name)) return name;
     if (name) return `${name}${extension}`;
   } catch {

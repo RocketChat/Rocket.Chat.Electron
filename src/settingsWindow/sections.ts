@@ -5,7 +5,10 @@ import type { Surfaces } from '../ui/windowChrome/appearance';
 import { AdvancedSection } from './sections/AdvancedSection';
 import { AppearanceSection } from './sections/AppearanceSection';
 import { CertificatesSection } from './sections/CertificatesSection';
+import { ExperimentalSection } from './sections/ExperimentalSection';
 import { GeneralSection } from './sections/GeneralSection';
+import { LocalSearchSection } from './sections/LocalSearchSection';
+import { PerformanceSection } from './sections/PerformanceSection';
 import { TelephonySection } from './sections/TelephonySection';
 import { VideoCallsSection } from './sections/VideoCallsSection';
 
@@ -15,7 +18,34 @@ export type SettingsSectionId =
   | 'certificates'
   | 'telephony'
   | 'videoCalls'
-  | 'advanced';
+  | 'performance'
+  | 'localSearch'
+  | 'advanced'
+  | 'experimental';
+
+/** What decides whether a section renders a setting. */
+export type SettingAvailabilityContext = {
+  isDeveloperModeEnabled: boolean;
+  canUpdate: boolean;
+  /** A store build checks for updates through its store, not electron-updater. */
+  isStoreUpdate: boolean;
+  platform: NodeJS.Platform;
+  serverCount: number;
+  isOutlookCalendarSyncIntervalOverridden: boolean;
+};
+
+type SettingAvailability = (context: SettingAvailabilityContext) => boolean;
+
+const developerModeOnly: SettingAvailability = ({ isDeveloperModeEnabled }) =>
+  isDeveloperModeEnabled;
+const onPlatform =
+  (...platforms: NodeJS.Platform[]): SettingAvailability =>
+  ({ platform }) =>
+    platforms.includes(platform);
+const canCheckForUpdates: SettingAvailability = ({
+  isStoreUpdate,
+  canUpdate,
+}) => isStoreUpdate || canUpdate;
 
 /** Every section is handed the window's surfaces; most ignore them. */
 export type SettingsSectionProps = {
@@ -38,6 +68,15 @@ export type SettingsSectionDefinition = {
    * no change at all.
    */
   settingKeys: string[];
+  /**
+   * The conditions under which the section renders a listed setting. A key
+   * with no entry always renders. Keep each entry equal to the condition in
+   * the section component, so search never finds a setting the reader cannot
+   * see.
+   */
+  settingAvailability?: Partial<Record<string, SettingAvailability>>;
+  /** Listed only in Developer Mode, so its settings stay out of search too. */
+  isDeveloperOnly?: boolean;
   Component: ComponentType<SettingsSectionProps>;
 };
 
@@ -61,6 +100,18 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       'dialog.about.checkUpdates',
       'dialog.about.checkUpdatesOnStart',
     ],
+    settingAvailability: {
+      'settings.options.menuBarUnreadCount': onPlatform('darwin'),
+      'settings.options.minimizeOnClose': onPlatform('win32'),
+      'settings.options.menubar': ({ platform }) =>
+        platform !== 'darwin' && platform !== 'win32',
+      'settings.options.outlookCalendarSyncInterval': ({
+        isOutlookCalendarSyncIntervalOverridden,
+      }) => !isOutlookCalendarSyncIntervalOverridden,
+      'settings.options.ntlmCredentials': onPlatform('win32'),
+      'dialog.about.checkUpdates': canCheckForUpdates,
+      'dialog.about.checkUpdatesOnStart': canCheckForUpdates,
+    },
     Component: GeneralSection,
   },
   {
@@ -70,9 +121,12 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     settingKeys: [
       'settings.options.themeAppearance',
       'settings.options.navigation',
-      'settings.options.transparentWindow',
       'settings.options.uiPreview',
     ],
+    settingAvailability: {
+      'settings.options.uiPreview': (context) =>
+        developerModeOnly(context) && context.serverCount > 0,
+    },
     Component: AppearanceSection,
   },
   {
@@ -91,6 +145,9 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       'settings.options.telephonyShortcut',
       'settings.options.telephonyServer',
     ],
+    settingAvailability: {
+      'settings.options.telephonyServer': ({ serverCount }) => serverCount > 1,
+    },
     Component: TelephonySection,
   },
   {
@@ -103,7 +160,34 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
       'settings.options.videoCallScreenCaptureFallback',
       'settings.options.clearPermittedScreenCaptureServers',
     ],
+    settingAvailability: {
+      'settings.options.videoCallScreenCaptureFallback': onPlatform('win32'),
+    },
     Component: VideoCallsSection,
+  },
+  {
+    id: 'performance',
+    icon: 'lightning',
+    labelKey: 'settings.sections.performance',
+    settingKeys: [
+      'settings.options.hardwareAcceleration',
+      'settings.options.transparentWindow',
+    ],
+    settingAvailability: {
+      'settings.options.transparentWindow': onPlatform('darwin'),
+    },
+    Component: PerformanceSection,
+  },
+  {
+    id: 'localSearch',
+    icon: 'magnifier',
+    labelKey: 'settings.sections.localSearch',
+    settingKeys: [
+      'settings.options.e2eeSearchSettings',
+      'settings.options.e2eeSearchIndexStats',
+      'settings.options.clearE2eeSearchIndex',
+    ],
+    Component: LocalSearchSection,
   },
   {
     id: 'advanced',
@@ -111,12 +195,28 @@ export const SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
     labelKey: 'settings.sections.advanced',
     settingKeys: [
       'dialog.about.updateChannel.label',
-      'settings.options.hardwareAcceleration',
       'settings.options.report',
       'settings.options.verboseOutlookLogging',
       'settings.options.detailedEventsLogging',
       'settings.options.debugLogging',
     ],
+    settingAvailability: {
+      'dialog.about.updateChannel.label': ({
+        isDeveloperModeEnabled,
+        canUpdate,
+      }) => isDeveloperModeEnabled && canUpdate,
+      'settings.options.verboseOutlookLogging': developerModeOnly,
+      'settings.options.detailedEventsLogging': developerModeOnly,
+      'settings.options.debugLogging': developerModeOnly,
+    },
     Component: AdvancedSection,
+  },
+  {
+    id: 'experimental',
+    icon: 'flask',
+    labelKey: 'settings.sections.experimental',
+    settingKeys: ['settings.options.pullRequestUpdates'],
+    isDeveloperOnly: true,
+    Component: ExperimentalSection,
   },
 ];

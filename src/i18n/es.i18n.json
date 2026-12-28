@@ -17,6 +17,13 @@
     "copyImage": "Copiar imagen"
   },
   "dialog": {
+    "deepLinkSignIn": {
+      "title": "Iniciar sesión desde un enlace",
+      "message": "Un enlace quiere iniciar tu sesión en \"{{- host}}\" con la cuenta que contiene.",
+      "detail": "Continúa solo si solicitaste este inicio de sesión. Reemplaza la cuenta que usas ahora en este espacio de trabajo.",
+      "signIn": "Iniciar sesión",
+      "cancel": "Cancelar"
+    },
     "transparencyRestart": {
       "title": "Es necesario reiniciar",
       "message": "Rocket.Chat necesita reiniciarse para cambiar la transparencia de la ventana. ¿Reiniciar ahora? Si cancelas, se restaurará la configuración anterior.",
@@ -35,7 +42,8 @@
         "label": "Canal de actualización",
         "latest": "Estable",
         "beta": "Beta",
-        "alpha": "Alfa (Experimental)"
+        "alpha": "Alfa (Experimental)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -46,7 +54,8 @@
     },
     "addServerError": {
       "title": "Host no válido",
-      "message": "El host \"{{- host}}\" no pudo ser validado y no fue agregado."
+      "message": "El host \"{{- host}}\" no pudo ser validado y no fue agregado.",
+      "unreachableMessage": "El host \"{{- host}}\" no pudo ser validado. El espacio de trabajo sigue en su lista."
     },
     "certificateError": {
       "title": "Error de certificado",
@@ -146,7 +155,7 @@
     "outlookCalendar": {
       "title": "Calendario de Outlook",
       "encryptionUnavailableTitle": "Encriptación no disponible",
-      "encryptionUnavailable": "Tu sistema operativo no admite encriptación.\nTus credenciales se guardarán en texto plano.",
+      "encryptionUnavailable": "Tu sistema operativo no admite encriptación.\nTus credenciales se guardarán solo hasta que cierres la aplicación.",
       "field_required": "Este campo es obligatorio",
       "remember_credentials": "Recordar mis credenciales",
       "cancel": "Cancelar",
@@ -163,6 +172,9 @@
       "cancel": "Cancelar",
       "developerModeRequired": "Activa Ayuda > Modo desarrollador para cargar vistas previas de la UI.",
       "failed": "No se pudo cargar la vista previa de la UI."
+    },
+    "clearCache": {
+      "removeSearchData": "Desactivar la búsqueda de mensajes cifrados y eliminar su índice"
     }
   },
   "documentViewer": {
@@ -211,7 +223,8 @@
       "remove": "Eliminar de la lista",
       "resume": "Reanudar",
       "retry": "Reintentar",
-      "showInFolder": "Mostrar en la carpeta"
+      "showInFolder": "Mostrar en la carpeta",
+      "retryFailed": "Abre el mensaje original y vuelve a descargar el archivo."
     },
     "showingResults": "Mostrando resultados {{first}} - {{last}} de {{count}}",
     "empty": {
@@ -256,7 +269,8 @@
       },
       "hardwareAcceleration": {
         "title": "Aceleración de hardware",
-        "description": "Habilita el uso de la aceleración de hardware cuando esté disponible. La aplicación se reiniciará al realizar cambios."
+        "description": "Usa el procesador gráfico (GPU) para dibujar la aplicación. El desplazamiento y las animaciones son más fluidos y la CPU trabaja menos. Desactive esta opción si aparecen errores visuales, ventanas en blanco o cierres inesperados.",
+        "hint": "Rocket.Chat se reinicia al cambiar este ajuste."
       },
       "resetWindowBounds": {
         "title": "Restablecer tamaños y posiciones de las ventanas",
@@ -305,6 +319,38 @@
         "loading": "Cargando navegadores...",
         "current": "Usando actualmente:"
       },
+      "clearE2eeSearchIndex": {
+        "title": "Borrar el índice de búsqueda",
+        "description": "Elimina el índice de búsqueda de este dispositivo, para todos los espacios de trabajo. Cada espacio de trabajo lo vuelve a crear desde el servidor.",
+        "confirm": {
+          "title": "Borrar el índice de búsqueda",
+          "message": "Esto elimina el índice de búsqueda de este dispositivo, para todos los espacios de trabajo. Cada espacio de trabajo lo vuelve a crear desde el servidor. Hasta entonces, la búsqueda encuentra menos mensajes cifrados.",
+          "confirm": "Borrar índice",
+          "cancel": "Cancelar"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Índice de búsqueda en este dispositivo",
+        "empty": "Este dispositivo no tiene un índice de búsqueda.",
+        "removedServer": "Espacio de trabajo eliminado",
+        "countWhenOpen": "El número de mensajes aparece cuando el espacio de trabajo abre el índice",
+        "messages_one": "{{count}} mensaje",
+        "messages_other": "{{count}} mensajes",
+        "messages_many": "{{count}} de mensajes",
+        "onDisk": "{{size, byteSize}} en el disco",
+        "encrypted": "Cifrado en el disco",
+        "limit": {
+          "native-module-unavailable": "Índice rápido no disponible en este sistema. La búsqueda sigue funcionando, pero la indexación es más lenta."
+        },
+        "unavailable": {
+          "no-encryption": "Este sistema no puede cifrar archivos para la aplicación, así que la búsqueda de mensajes cifrados está desactivada en este dispositivo. La aplicación no guarda un índice de búsqueda sin cifrado.",
+          "basic-text-backend": "No hay ningún llavero del sistema disponible, así que la búsqueda de mensajes cifrados está desactivada en este dispositivo. Instala gnome-keyring o KWallet, desbloquéalo y reinicia la aplicación. Si la aplicación no reconoce tu escritorio, iníciala con --password-store=gnome-libsecret.",
+          "keychain-timeout": "El llavero del sistema no respondió a tiempo, así que la búsqueda de mensajes cifrados está desactivada por ahora. Desbloquea el llavero, o créalo cuando el sistema lo pida, y luego recarga el espacio de trabajo.",
+          "hard-coded-wrap": "No hay ningún llavero del sistema disponible, así que la búsqueda de mensajes cifrados está desactivada en este dispositivo. Instala gnome-keyring o KWallet, desbloquéalo y reinicia la aplicación. Si la aplicación no reconoce tu escritorio, iníciala con --password-store=gnome-libsecret.",
+          "snap": "El paquete snap no puede acceder al llavero del sistema, así que la búsqueda de mensajes cifrados está desactivada en este dispositivo. Ejecuta sudo snap connect rocketchat-desktop:password-manager-service en una terminal y reinicia la aplicación.",
+          "user-limit": "Este espacio de trabajo ya tiene el índice de búsqueda de 4 usuarios en este equipo, así que no se abre el índice de otro usuario. Usa «Borrar el índice de búsqueda local» para liberar espacio."
+        }
+      },
       "clearPermittedScreenCaptureServers": {
         "title": "Borrar permisos de captura de pantalla",
         "description": "Borrar los permisos de captura de pantalla que se seleccionaron para no volver a preguntar en las videollamadas."
@@ -324,7 +370,8 @@
       },
       "transparentWindow": {
         "title": "Efecto de ventana transparente",
-        "description": "Habilitar efecto nativo de vibración/transparencia para la ventana. Requiere reinicio para aplicar."
+        "description": "Muestra el material de vibrancia de macOS, de modo que el escritorio se ve a través de la ventana. Este efecto usa más potencia de GPU, incluso cuando la aplicación está inactiva.",
+        "hint": "Rocket.Chat pide reiniciarse al cambiar este ajuste."
       },
       "themeAppearance": {
         "title": "Tema",
@@ -332,6 +379,20 @@
         "auto": "Seguir sistema",
         "light": "Claro",
         "dark": "Oscuro"
+      },
+      "pullRequestUpdates": {
+        "title": "Actualizaciones desde pull requests",
+        "description": "Actualiza esta aplicación a la compilación de un pull request de Desktop y cambia entre pull requests y versiones publicadas sin instalar a mano. Un cambio puede instalar una versión anterior, y una versión anterior puede no poder leer los datos de una más reciente. Úsalo solo para probar pull requests.",
+        "unavailable": "No disponible: esta aplicación no puede actualizarse sola o un administrador gestiona sus actualizaciones.",
+        "placeholder": "Número de pull request, por ejemplo 3700",
+        "add": "Añadir",
+        "reading": "Leyendo el pull request…",
+        "noBuild": "Aún no hay compilación para esta plataforma.",
+        "build": "Compilación {{- version}}",
+        "buildAt": "Compilación {{- version}}, compilada el {{- date}}",
+        "switch": "Cambiar a esta compilación",
+        "current": "Canal de actualización actual",
+        "remove": "Quitar de la lista"
       },
       "uiPreview": {
         "title": "Cargar una compilación de la UI web",
@@ -360,18 +421,80 @@
           "merged": "Fusionado",
           "closed": "Cerrado"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Búsqueda de mensajes cifrados",
+        "noServers": "Añada un espacio de trabajo para configurar la búsqueda de mensajes cifrados.",
+        "signIn": "Abra este espacio de trabajo e inicie sesión para configurar la búsqueda de mensajes cifrados.",
+        "enabled": {
+          "title": "Indexar mensajes cifrados en este equipo",
+          "description": "Permite buscar mensajes cifrados desde el panel Buscar mensajes de la sala. El servidor no recibe el índice ni esta configuración. Al desactivarlo, se borra de inmediato el índice de este espacio de trabajo en este dispositivo."
+        },
+        "experimental": "Experimental",
+        "rooms": {
+          "title": "Salas indexadas",
+          "description": "Solo se indexarán las salas de esta lista. También se pueden añadir salas desde el panel Buscar mensajes de la sala.",
+          "empty": "Este dispositivo no indexa salas de este espacio de trabajo.",
+          "left": "Ya no es miembro de la sala",
+          "remove": "Quitar",
+          "removeAll": "Quitar todas las salas",
+          "add": "Indexar sala",
+          "addPlaceholder": "Seleccione una sala cifrada",
+          "openWorkspace": "Abra este espacio de trabajo para listar sus salas cifradas.",
+          "status": {
+            "done": "Todos los mensajes están indexados",
+            "since": "Indexados desde {{date}}. Los mensajes más antiguos se están indexando.",
+            "limited": "Indexados desde {{date}}. Los mensajes más antiguos superan el límite del historial.",
+            "waiting": "Esperando para indexar",
+            "unavailable": "Abra este espacio de trabajo y desbloquee sus mensajes cifrados para ver el estado de indexación de cada sala."
+          }
+        },
+        "pace": {
+          "title": "Indexación de mensajes antiguos",
+          "description": "Hasta dónde atrás y con qué rapidez indexa este dispositivo los mensajes antiguos de las salas de la lista. Los valores más rápidos aumentan la carga en el servidor.",
+          "backfillMonths": {
+            "title": "Profundidad del historial (meses)",
+            "description": "Hasta dónde atrás indexa la aplicación los mensajes cifrados antiguos. 0 indexa solo los mensajes nuevos. Predeterminado: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Límite de historial de la sala (mensajes)",
+            "description": "La aplicación deja de indexar los mensajes antiguos de una sala tras este número de mensajes, o al llegar a la profundidad del historial, lo que ocurra primero. 0 significa sin límite. Predeterminado: 0. Los mensajes nuevos siempre se indexan."
+          },
+          "pageSize": {
+            "title": "Mensajes por solicitud de historial",
+            "description": "Cuántos mensajes antiguos pide la aplicación en cada solicitud, de 10 a 100. Predeterminado: 100. Las páginas más grandes aumentan la carga en el servidor en cada solicitud."
+          },
+          "pauseSeconds": {
+            "title": "Pausa entre solicitudes (segundos)",
+            "description": "Cuánto espera la aplicación entre dos solicitudes al indexar mensajes cifrados antiguos. Predeterminado: 12. Los valores más bajos aumentan la carga en el servidor. Sigue aplicándose el límite de frecuencia del servidor."
+          },
+          "backoffMinSeconds": {
+            "title": "Espera mínima antes de reintentar (segundos)",
+            "description": "Cuánto tiempo espera la aplicación antes de volver a intentarlo tras un error del servidor. La espera se duplica tras cada error, hasta el máximo. Predeterminado: 10."
+          },
+          "backoffMaxSeconds": {
+            "title": "Espera máxima antes de reintentar (segundos)",
+            "description": "La espera más larga de la aplicación antes de volver a intentarlo tras errores del servidor. Predeterminado: 600."
+          }
+        }
       }
     },
     "sections": {
-      "uiPreview": "Vista previa de la UI web"
-    }
+      "uiPreview": "Vista previa de la UI web",
+      "performance": "Rendimiento",
+      "localSearch": "Búsqueda de mensajes cifrados",
+      "experimental": "Experimental"
+    },
+    "performanceDescription": "Estos ajustes cambian cómo Rocket.Chat dibuja sus ventanas y cuánta CPU, GPU y batería utiliza.",
+    "overriddenByAdministrator": "El administrador controla este ajuste."
   },
   "error": {
     "authNeeded": "Se necesita autenticación, prueba con <strong>{{- auth}}</strong>",
     "connectTimeout": "Tiempo de conexión agotado",
     "differentCertificate": "El certificado es diferente al anterior.\n\n {{- detail}}",
     "noValidServerFound": "No se encontró ningún servidor válido en la URL",
-    "offline": "¡Verifica tu conexión a Internet!"
+    "offline": "¡Verifica tu conexión a Internet!",
+    "addServerDisabled": "Tu administrador desactivó la adición de espacios de trabajo."
   },
   "landing": {
     "invalidUrl": "URL no válida",
@@ -529,7 +652,12 @@
       "failed": "Fallida",
       "dismiss": "Cerrar"
     },
-    "uiPreview": "Vista previa de la UI: {{- label}}"
+    "uiPreview": "Vista previa de la UI: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Restablecer"
+    }
   },
   "touchBar": {
     "formatting": "Formato",

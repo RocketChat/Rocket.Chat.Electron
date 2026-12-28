@@ -1,27 +1,39 @@
 import { desktopCapturer } from 'electron';
 
 import { handle } from '../ipc/main';
+import { listen } from '../store';
+import { JITSI_SERVER_CAPTURE_SCREEN_PERMISSIONS_CLEARED } from './actions';
 import { isJitsiServerAllowed } from './main';
 
-let permitted = false;
-let dontAskAgain = false;
-let firstAskPermission = true;
+// Answers given without "don't ask again", per host, for this run only.
+const sessionAnswers = new Map<string, boolean>();
+const pendingAsks = new Map<string, ReturnType<typeof isJitsiServerAllowed>>();
 
 export const handleJitsiDesktopCapturerGetSources = () => {
-  handle(
-    'jitsi-desktop-capturer-get-sources',
-    async (_webContents, [opts, jitsiDomain]) => {
-      if (permitted) return desktopCapturer.getSources(opts);
+  listen(JITSI_SERVER_CAPTURE_SCREEN_PERMISSIONS_CLEARED, () => {
+    sessionAnswers.clear();
+  });
 
-      if (dontAskAgain) return [];
+  handle('jitsi-desktop-capturer-get-sources', async (webContents, [opts]) => {
+    // The sender's own URL decides, never the origin the page claims.
+    const senderUrl = webContents.getURL();
+    const { host } = new URL(senderUrl);
 
-      if (firstAskPermission) {
-        firstAskPermission = false;
-        const askResult = await isJitsiServerAllowed(jitsiDomain);
-        permitted = askResult.allowed;
-        dontAskAgain = askResult.dontAskAgain;
+    let allowed = sessionAnswers.get(host);
+    if (allowed === undefined) {
+      // Calls that arrive while the prompt is open wait for the same answer.
+      let pending = pendingAsks.get(host);
+      if (!pending) {
+        pending = isJitsiServerAllowed(senderUrl).finally(() =>
+          pendingAsks.delete(host)
+        );
+        pendingAsks.set(host, pending);
       }
-      return [];
+      const answer = await pending;
+      allowed = answer.allowed;
+      if (!answer.dontAskAgain) sessionAnswers.set(host, allowed);
     }
-  );
+
+    return allowed ? desktopCapturer.getSources(opts) : [];
+  });
 };

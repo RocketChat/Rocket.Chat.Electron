@@ -70,7 +70,7 @@ const buildState = (overrides: Record<string, unknown> = {}) =>
       { url: 'https://b.rocket.chat/', title: 'Server B' },
     ],
     currentView: { url: 'https://a.rocket.chat/' },
-    isAddNewServersEnabled: true,
+    isAddNewServersEnabledOverride: null,
     isTransparentWindowEnabled: false,
     rootWindowState: { fullscreen: false },
     ...overrides,
@@ -141,7 +141,7 @@ describe('TabBar', () => {
 
   it('hides the add button when adding servers is disabled', () => {
     renderTabBar(<TabBar />, {
-      preloadedState: buildState({ isAddNewServersEnabled: false }),
+      preloadedState: buildState({ isAddNewServersEnabledOverride: false }),
     });
 
     expect(screen.queryByTitle('tabBar.addWorkspace')).not.toBeInTheDocument();
@@ -361,7 +361,7 @@ describe('TabBar', () => {
     renderTabBar(<TabBar />, {
       preloadedState: buildState({
         servers,
-        isAddNewServersEnabled: false,
+        isAddNewServersEnabledOverride: false,
       }),
     });
 
@@ -405,7 +405,7 @@ describe('TabBar', () => {
           { url: 'https://b.rocket.chat/', title: 'Server B' },
           { url: 'https://c.rocket.chat/', title: 'Server C' },
         ],
-        isAddNewServersEnabled: false,
+        isAddNewServersEnabledOverride: false,
       }),
     });
 

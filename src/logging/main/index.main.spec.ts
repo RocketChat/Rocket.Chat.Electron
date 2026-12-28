@@ -19,6 +19,13 @@ const LOGS_DIR = '/logs';
 const MAIN_LOG_PATH = path.join(LOGS_DIR, 'main.log');
 const ERRORS_JSONL_PATH = path.join(LOGS_DIR, 'errors.jsonl');
 
+const outputs = [process.stdout, process.stderr];
+
+// Each fresh import adds its own listeners.
+afterEach(() => {
+  outputs.forEach((output) => output.removeAllListeners('error'));
+});
+
 type Hook = (message: any, transport?: any, transportName?: string) => any;
 
 type FakeTransport = {
@@ -27,6 +34,7 @@ type FakeTransport = {
   format?: string;
   sync?: boolean;
   writeFn?: (entry: { message: string }) => void;
+  writeOptions?: { mode?: number };
 };
 
 type FakeLog = {
@@ -217,6 +225,12 @@ describe('logging/index', () => {
       expect(fsMock.chmodSync).toHaveBeenCalledWith(ERRORS_JSONL_PATH, 0o600);
     });
 
+    it('makes electron-log create main.log owner-only, also on rotation', () => {
+      setProcessType('browser');
+      loadModule();
+      expect(fakeLog.transports.file?.writeOptions?.mode).toBe(0o600);
+    });
+
     it('does not register before-quit when not in browser process', () => {
       // transports exist but process is renderer — branch coverage for the
       // `process.type === 'browser'` guards inside configureLogging.
@@ -264,6 +278,42 @@ describe('logging/index', () => {
         expect(fakeLog.error).toHaveBeenCalledWith('[main]', 'an error');
         expect(fakeLog.debug).toHaveBeenCalledWith('[main]', 'a debug');
         expect((console as any).original).toBeDefined();
+      } finally {
+        Object.assign(console, original);
+      }
+    });
+
+    it('skips the console line of an expected error and keeps the others at error', () => {
+      setProcessType('browser');
+      const original = {
+        log: console.log,
+        info: console.info,
+        warn: console.warn,
+        error: console.error,
+        debug: console.debug,
+      };
+      try {
+        // The marker must come from the same isolated registry as the module.
+        let markExpectedError: (error: Error) => Error;
+        jest.isolateModules(() => {
+          // eslint-disable-next-line @typescript-eslint/no-require-imports, global-require
+          require('../index');
+          // eslint-disable-next-line @typescript-eslint/no-require-imports, global-require
+          ({ markExpectedError } = require('../expectedErrors'));
+        });
+        const expected = markExpectedError!(
+          new Error('E2EE search index is not open')
+        );
+        const other = new Error('boom');
+        console.error("Error occurred in handler for 'x':", expected);
+        console.error("Error occurred in handler for 'y':", other);
+
+        expect(fakeLog.error).toHaveBeenCalledTimes(1);
+        expect(fakeLog.error).toHaveBeenCalledWith(
+          '[main]',
+          "Error occurred in handler for 'y':",
+          other
+        );
       } finally {
         Object.assign(console, original);
       }
@@ -449,6 +499,11 @@ describe('logging/index', () => {
       expect(fsMock.appendFileSync).toHaveBeenCalledTimes(1);
       const [, content] = fsMock.appendFileSync.mock.calls[0];
       expect(String(content)).toContain('final error');
+      expect(fsMock.appendFileSync).toHaveBeenCalledWith(
+        ERRORS_JSONL_PATH,
+        expect.any(String),
+        { mode: 0o600 }
+      );
     });
   });
 
@@ -669,6 +724,18 @@ describe('logging/index', () => {
       expect(typeof mod.logExecutionTime).toBe('function');
       // From ./cleanup
       expect(typeof mod.cleanupOldLogs).toBe('function');
+    });
+  });
+
+  it('survives the loss of the output it writes to', () => {
+    outputs.forEach((output) => output.removeAllListeners('error'));
+    setProcessType('browser');
+    loadModule();
+
+    outputs.forEach((output) => {
+      expect(() =>
+        output.emit('error', new Error('write EPIPE'))
+      ).not.toThrow();
     });
   });
 });

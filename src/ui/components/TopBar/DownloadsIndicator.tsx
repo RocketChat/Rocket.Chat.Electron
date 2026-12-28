@@ -19,14 +19,14 @@ const SESSION_START = Date.now();
 
 const MAX_RECENT_DOWNLOADS = 5;
 
-const Backdrop = styled.div`
+export const Backdrop = styled.div`
   position: fixed;
   inset: 0;
   z-index: 10;
   -webkit-app-region: no-drag;
 `;
 
-const PanelLayer = styled.div`
+export const PanelLayer = styled.div`
   /* Out of the flex flow: as an in-flow sibling inside the tab bar Strip
      (gap: 3px) it would add a gap on mount and shift the button left. */
   position: fixed;

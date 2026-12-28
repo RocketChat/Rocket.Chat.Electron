@@ -14,6 +14,7 @@ const listeners = new Map<string, Function>();
 const dispatch = jest.fn();
 const dispatchSingle = jest.fn();
 const getRootWindow = jest.fn();
+const getCurrentRootWindow = jest.fn();
 const getServerUrlByWebContentsId = jest.fn();
 const invoke = jest.fn();
 const drawAttention = jest.fn();
@@ -84,6 +85,7 @@ jest.mock('../../ipc/main', () => ({
 
 jest.mock('../../ui/main/rootWindow', () => ({
   getRootWindow: (...args: unknown[]) => getRootWindow(...args),
+  getCurrentRootWindow: (...args: unknown[]) => getCurrentRootWindow(...args),
 }));
 
 jest.mock('../../ui/main/serverView', () => ({
@@ -227,6 +229,58 @@ describe('notifications/main setupNotifications', () => {
     expect(drawAttention).toHaveBeenCalledWith('voice-1');
     notificationInstances[0].emit('close');
     expect(stopAttention).toHaveBeenCalledWith('voice-1');
+  });
+
+  const incomingCall = (tag: string) => ({
+    title: 'Call',
+    tag,
+    notificationType: 'voice',
+    restoreWindow: true,
+  });
+
+  const mockRootWindow = ({ minimized }: { minimized: boolean }) => {
+    const window = {
+      isMinimized: () => minimized,
+      restore: jest.fn(),
+      show: jest.fn(),
+      focus: jest.fn(),
+    };
+    getCurrentRootWindow.mockReturnValue(window);
+    return window;
+  };
+
+  it('restores a minimized window once for a new incoming call', async () => {
+    const window = mockRootWindow({ minimized: true });
+
+    await create(incomingCall('call-1'));
+    await create(incomingCall('call-1'));
+
+    expect(window.restore).toHaveBeenCalledTimes(1);
+    expect(window.show).toHaveBeenCalledTimes(1);
+    expect(window.focus).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a window hidden in the tray for an incoming call', async () => {
+    const window = mockRootWindow({ minimized: false });
+
+    await create(incomingCall('call-2'));
+
+    expect(window.restore).not.toHaveBeenCalled();
+    expect(window.show).toHaveBeenCalledTimes(1);
+    expect(window.focus).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not restore the window for other notifications', async () => {
+    await create({ title: 'Call', tag: 'call-3', notificationType: 'voice' });
+    await create({
+      title: 'Message',
+      tag: 'message-1',
+      notificationType: 'text',
+      restoreWindow: true,
+    });
+    await create({ title: 'Message', tag: 'message-2', restoreWindow: true });
+
+    expect(getCurrentRootWindow).not.toHaveBeenCalled();
   });
 
   it('updates an existing tagged notification', async () => {

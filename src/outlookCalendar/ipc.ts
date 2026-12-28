@@ -62,30 +62,68 @@ function checkIfCredentialsAreNotEmpty(
   );
 }
 
+// Secrets kept for the app session when no real keyring can encrypt them. The
+// key is the Rocket.Chat server URL. The map is empty again after a restart.
+const sessionSecrets = new Map<string, OutlookCredentials>();
+
+// Set once safeStorage is seen to use the Linux fixed password, so the next
+// credentials prompt warns that the secrets last only for this session.
+let usesLinuxFixedPassword = false;
+
+// The store keeps the identity fields only, so no secret reaches the disk.
+const keepSecretsInMemory = (
+  serverUrl: string,
+  credentials: OutlookCredentials
+): OutlookCredentials => {
+  sessionSecrets.set(serverUrl, credentials);
+  return { ...credentials, login: '', password: '' };
+};
+
+// On Linux, Chromium wraps with a hard-coded password when no keyring unlocks,
+// and marks that wrap with `v10`. Anyone can unwrap it, so it is no encryption.
+const HARD_CODED_LINUX_WRAP_PREFIX = Buffer.from('v10');
+
+const isHardCodedLinuxWrap = (encrypted: Buffer): boolean =>
+  process.platform === 'linux' &&
+  encrypted.subarray(0, 3).equals(HARD_CODED_LINUX_WRAP_PREFIX);
+
+// The first four base64 characters depend only on the first three bytes.
+const isStoredHardCodedLinuxWrap = (stored: string): boolean =>
+  process.platform === 'linux' &&
+  stored.startsWith(HARD_CODED_LINUX_WRAP_PREFIX.toString('base64'));
+
 function encryptedCredentials(
+  serverUrl: string,
   credentials: OutlookCredentials
 ): OutlookCredentials {
   outlookLog('Encrypting credentials for user:', credentials.userId);
   try {
     if (!safeStorage.isEncryptionAvailable()) {
       outlookWarn(
-        'Encryption not available, storing credentials in plain text'
+        'Encryption not available, keeping credentials in memory for this session'
       );
-      return credentials;
+      return keepSecretsInMemory(serverUrl, credentials);
     }
 
-    const encryptedLogin = safeStorage
-      .encryptString(credentials.login)
-      .toString('base64');
-    const encryptedPassword = safeStorage
-      .encryptString(credentials.password)
-      .toString('base64');
+    const encryptedLogin = safeStorage.encryptString(credentials.login);
+    const encryptedPassword = safeStorage.encryptString(credentials.password);
+    if (
+      isHardCodedLinuxWrap(encryptedLogin) ||
+      isHardCodedLinuxWrap(encryptedPassword)
+    ) {
+      outlookWarn(
+        'Encryption uses the Linux fixed password, keeping credentials in memory for this session'
+      );
+      usesLinuxFixedPassword = true;
+      return keepSecretsInMemory(serverUrl, credentials);
+    }
 
+    sessionSecrets.delete(serverUrl);
     outlookLog('Successfully encrypted credentials');
     return {
       ...credentials,
-      login: encryptedLogin,
-      password: encryptedPassword,
+      login: encryptedLogin.toString('base64'),
+      password: encryptedPassword.toString('base64'),
     };
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error);
@@ -147,6 +185,59 @@ function decryptedCredentials(
     );
     return credentials;
   }
+}
+
+// Secrets on disk that no real keyring encrypted: a Linux v10 wrap, or plain
+// text when encryption is not available.
+const hasUntrustedStoredSecrets = (stored: OutlookCredentials): boolean =>
+  safeStorage.isEncryptionAvailable()
+    ? isStoredHardCodedLinuxWrap(stored.login) ||
+      isStoredHardCodedLinuxWrap(stored.password)
+    : stored.login !== '' || stored.password !== '';
+
+// Returns the credentials ready for use. Untrusted secrets on disk are cleared
+// from the store and the user is asked again. The identity fields stay.
+// Secrets kept in memory for this session replace the empty stored secrets.
+function readCredentials(server: Server): OutlookCredentials | undefined {
+  const stored = server.outlookCredentials;
+  if (!stored) return undefined;
+
+  if (hasUntrustedStoredSecrets(stored)) {
+    outlookWarn(
+      'Stored credentials are not encrypted by a keyring, clearing them',
+      {
+        userId: stored.userId,
+      }
+    );
+    const cleared = {
+      userId: stored.userId,
+      serverUrl: stored.serverUrl,
+      login: '',
+      password: '',
+    };
+    // With encryption available, an untrusted secret is a v10 wrap from an
+    // earlier save, so the keyring most likely still fails.
+    if (safeStorage.isEncryptionAvailable()) usesLinuxFixedPassword = true;
+    sessionSecrets.delete(server.url);
+    dispatch({
+      type: OUTLOOK_CALENDAR_SAVE_CREDENTIALS,
+      payload: { url: server.url, outlookCredentials: cleared },
+    });
+    return cleared;
+  }
+
+  if (stored.login || stored.password) {
+    return decryptedCredentials(stored);
+  }
+
+  const session = sessionSecrets.get(server.url);
+  if (
+    session?.userId === stored.userId &&
+    session.serverUrl === stored.serverUrl
+  ) {
+    return { ...stored, login: session.login, password: session.password };
+  }
+  return stored;
 }
 
 /**
@@ -920,14 +1011,10 @@ async function maybeSyncEvents(serverToSync: Server) {
       throw new Error('Server information not found');
     }
 
-    if (!server.outlookCredentials) {
+    const credentials = readCredentials(server);
+    if (!credentials) {
       throw new Error('No Outlook credentials configured for server');
     }
-
-    outlookLog('Decrypting credentials...');
-    const credentials = safeStorage.isEncryptionAvailable()
-      ? decryptedCredentials(server.outlookCredentials)
-      : server.outlookCredentials;
 
     if (!checkIfCredentialsAreNotEmpty(credentials)) {
       throw new Error('Outlook credentials are empty or invalid');
@@ -1030,7 +1117,7 @@ export const startOutlookCalendarUrlHandler = (): void => {
 
       const state = getServerState(server.url);
 
-      const { outlookCredentials } = server;
+      const outlookCredentials = readCredentials(server);
       if (!outlookCredentials) {
         outlookLog('No Outlook credentials configured for server:', server.url);
         return;
@@ -1095,6 +1182,7 @@ export const startOutlookCalendarUrlHandler = (): void => {
 
     // Clear server sync state (stops recurring sync, clears timers)
     clearServerState(server.url);
+    sessionSecrets.delete(server.url);
 
     dispatch({
       type: OUTLOOK_CALENDAR_SAVE_CREDENTIALS,
@@ -1120,6 +1208,7 @@ export const startOutlookCalendarUrlHandler = (): void => {
         outlookCredentials?.userId !== userId ||
         outlookCredentials?.serverUrl !== url
       ) {
+        sessionSecrets.delete(server.url);
         dispatch({
           type: OUTLOOK_CALENDAR_SAVE_CREDENTIALS,
           payload: {
@@ -1139,7 +1228,7 @@ export const startOutlookCalendarUrlHandler = (): void => {
   handle('outlook-calendar/has-credentials', async (event) => {
     const server = getServerInformationByWebContentsId(event.id);
     if (!server) return false;
-    const { outlookCredentials } = server;
+    const outlookCredentials = readCredentials(server);
     if (!outlookCredentials) return false;
     return checkIfCredentialsAreNotEmpty(outlookCredentials);
   });
@@ -1148,7 +1237,7 @@ export const startOutlookCalendarUrlHandler = (): void => {
     'outlook-calendar/get-events',
     async (event, _date: Date): Promise<OutlookEventsResponse> => {
       const server = getServerInformationByWebContentsId(event.id);
-      const { outlookCredentials } = server;
+      const outlookCredentials = readCredentials(server);
       if (
         // eslint-disable-next-line @typescript-eslint/prefer-optional-chain
         !outlookCredentials ||
@@ -1167,9 +1256,17 @@ export const startOutlookCalendarUrlHandler = (): void => {
           {
             type: OUTLOOK_CALENDAR_ASK_CREDENTIALS,
             payload: {
-              server,
+              server: {
+                ...server,
+                outlookCredentials: {
+                  ...outlookCredentials,
+                  login: '',
+                  password: '',
+                },
+              },
               userId: outlookCredentials.userId,
-              isEncryptionAvailable: safeStorage.isEncryptionAvailable(),
+              isEncryptionAvailable:
+                safeStorage.isEncryptionAvailable() && !usesLinuxFixedPassword,
             },
           },
           OUTLOOK_CALENDAR_SET_CREDENTIALS,
@@ -1189,9 +1286,7 @@ export const startOutlookCalendarUrlHandler = (): void => {
         credentials = response.outlookCredentials;
         saveCredentials = response.saveCredentials || false;
       } else {
-        credentials = safeStorage.isEncryptionAvailable()
-          ? decryptedCredentials(outlookCredentials)
-          : outlookCredentials;
+        credentials = outlookCredentials;
       }
 
       const allowInsecureOutlookConnections = select(
@@ -1272,9 +1367,7 @@ export const startOutlookCalendarUrlHandler = (): void => {
           type: OUTLOOK_CALENDAR_SAVE_CREDENTIALS,
           payload: {
             url: server.url,
-            outlookCredentials: safeStorage.isEncryptionAvailable()
-              ? encryptedCredentials(credentials)
-              : credentials,
+            outlookCredentials: encryptedCredentials(server.url, credentials),
           },
         });
       }

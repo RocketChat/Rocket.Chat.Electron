@@ -96,7 +96,7 @@ Treat review-bot feedback with caution. Bots are often confidently
 wrong. Verify each claim against the actual code before you agree.
 Do not accept a suggestion only because it sounds plausible.
 
-### 3. Present the table and STOP
+### 3. Present the table and wait
 
 ```
 Thread | File:Line | Classification | Reason

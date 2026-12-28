@@ -29,6 +29,7 @@ import type { RootAction } from '../../../store/actions';
 import type { RootState } from '../../../store/rootReducer';
 import * as urls from '../../../urls';
 import { ADD_SERVER_VIEW_SERVER_ADDED } from '../../actions';
+import { selectIsAddNewServersEnabled } from '../../selectors';
 import { RocketChatLogo } from '../RocketChatLogo';
 import { Wrapper } from './styles';
 
@@ -37,6 +38,9 @@ const defaultServerUrl = new URL(urls.open);
 export const AddServerView = () => {
   const isVisible = useSelector(
     ({ currentView }: RootState) => currentView === 'add-new-server'
+  );
+  const isAddingDisabled = useSelector(
+    (state: RootState) => !selectIsAddNewServersEnabled(state)
   );
   const dispatch = useDispatch<Dispatch<RootAction>>();
   const { t } = useTranslation();
@@ -153,6 +157,16 @@ export const AddServerView = () => {
 
   if (!isVisible) {
     return null;
+  }
+
+  if (isAddingDisabled) {
+    return (
+      <Wrapper>
+        <Box width='x368' maxWidth='100%'>
+          <Callout type='warning'>{t('error.addServerDisabled')}</Callout>
+        </Box>
+      </Wrapper>
+    );
   }
 
   return (

@@ -1,10 +1,15 @@
 import type { isJitsiServerAllowed as isJitsiServerAllowedType } from '../main';
 
 const mockHandle = jest.fn();
+const mockListen = jest.fn();
 const mockGetSources = jest.fn();
 
 jest.mock('../../ipc/main', () => ({
   handle: (...args: unknown[]) => mockHandle(...args),
+}));
+
+jest.mock('../../store', () => ({
+  listen: (...args: unknown[]) => mockListen(...args),
 }));
 
 jest.mock('../main', () => ({
@@ -17,17 +22,17 @@ jest.mock('electron', () => ({
   },
 }));
 
+type Handler = (
+  webContents: { getURL: () => string },
+  args: [unknown, string]
+) => Promise<unknown>;
+
 describe('jitsi/ipc', () => {
-  const getHandler = (): ((
-    _event: unknown,
-    args: [unknown, string]
-  ) => Promise<unknown> | unknown[]) => {
-    const callback = mockHandle.mock.calls[0]?.[1];
-    return callback as (
-      _event: unknown,
-      args: [unknown, string]
-    ) => Promise<unknown> | unknown[];
-  };
+  const callFrom = (url: string, claimedOrigin = url) =>
+    (mockHandle.mock.calls[0][1] as Handler)({ getURL: () => url }, [
+      {},
+      claimedOrigin,
+    ]);
 
   let isJitsiServerAllowedMock: jest.MockedFunction<
     typeof isJitsiServerAllowedType
@@ -36,6 +41,7 @@ describe('jitsi/ipc', () => {
   beforeEach(async () => {
     jest.resetModules();
     mockHandle.mockClear();
+    mockListen.mockClear();
     mockGetSources.mockReset();
     mockGetSources.mockResolvedValue([{ id: 'a' }, { id: 'b' }]);
 
@@ -52,46 +58,74 @@ describe('jitsi/ipc', () => {
     handleJitsiDesktopCapturerGetSources();
   });
 
-  it('returns no sources when first permission is denied', async () => {
-    const handler = getHandler();
-    const result = await handler({}, [{}, 'https://jitsi.example']);
-
+  it('returns no sources when permission is denied', async () => {
+    await expect(callFrom('https://a.example/room')).resolves.toEqual([]);
     expect(isJitsiServerAllowedMock).toHaveBeenCalledWith(
-      'https://jitsi.example'
+      'https://a.example/room'
     );
     expect(mockGetSources).not.toHaveBeenCalled();
-    expect(result).toEqual([]);
   });
 
-  it('requests sources after first permission allows', async () => {
+  it('returns sources on the same call the user allows', async () => {
     isJitsiServerAllowedMock.mockResolvedValueOnce({
       allowed: true,
       dontAskAgain: false,
     });
 
-    const first = getHandler();
-    await first({}, [{}, 'https://jitsi.example']);
-
-    const second = getHandler();
-    await second({}, [{}, 'https://jitsi.example']);
-
+    await expect(callFrom('https://a.example/room')).resolves.toHaveLength(2);
+    await callFrom('https://a.example/other');
     expect(isJitsiServerAllowedMock).toHaveBeenCalledTimes(1);
-    expect(mockGetSources).toHaveBeenCalled();
   });
 
-  it('stays denied when dontAskAgain was previously set', async () => {
+  it('asks again for another server after one was allowed', async () => {
     isJitsiServerAllowedMock.mockResolvedValueOnce({
-      allowed: false,
-      dontAskAgain: true,
+      allowed: true,
+      dontAskAgain: false,
+    });
+    await callFrom('https://a.example/room');
+
+    await expect(callFrom('https://b.example/room')).resolves.toEqual([]);
+    expect(isJitsiServerAllowedMock).toHaveBeenLastCalledWith(
+      'https://b.example/room'
+    );
+  });
+
+  it('ignores the origin the page claims', async () => {
+    isJitsiServerAllowedMock.mockResolvedValueOnce({
+      allowed: true,
+      dontAskAgain: false,
+    });
+    await callFrom('https://a.example/room');
+
+    await callFrom('https://b.example/room', 'https://a.example');
+    expect(isJitsiServerAllowedMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks again after the permissions are cleared', async () => {
+    isJitsiServerAllowedMock.mockResolvedValueOnce({
+      allowed: true,
+      dontAskAgain: false,
+    });
+    await callFrom('https://a.example/room');
+
+    (mockListen.mock.calls[0][1] as () => void)();
+    await callFrom('https://a.example/room');
+    expect(isJitsiServerAllowedMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks once when two calls arrive before the answer', async () => {
+    isJitsiServerAllowedMock.mockResolvedValueOnce({
+      allowed: true,
+      dontAskAgain: false,
     });
 
-    const first = getHandler();
-    await first({}, [{}, 'https://jitsi.example']);
-
-    const second = getHandler();
-    await second({}, [{}, 'https://jitsi.example']);
+    const results = await Promise.all([
+      callFrom('https://a.example/room'),
+      callFrom('https://a.example/room'),
+    ]);
 
     expect(isJitsiServerAllowedMock).toHaveBeenCalledTimes(1);
-    expect(mockGetSources).not.toHaveBeenCalled();
+    expect(results).toEqual([expect.any(Array), expect.any(Array)]);
+    expect(mockGetSources).toHaveBeenCalledTimes(2);
   });
 });

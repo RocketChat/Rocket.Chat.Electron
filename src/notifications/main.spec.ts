@@ -10,6 +10,7 @@ import { handleNotificationActivation, setupNotifications } from './main';
 const originalPlatform = process.platform;
 
 let notificationInstances: any[] = [];
+let mockConstructorError: Error | undefined;
 
 jest.mock('electron', () => {
   class MockNotification {
@@ -20,6 +21,15 @@ jest.mock('electron', () => {
     listeners: Record<string, ((...args: any[]) => void)[]> = {};
 
     constructor(options: any) {
+      if (mockConstructorError) {
+        throw mockConstructorError;
+      }
+      // Electron throws the same error on Windows.
+      if (process.platform === 'win32' && options.id?.length > 64) {
+        throw new Error(
+          'Notification id exceeds Windows limit of 64 UTF-16 characters'
+        );
+      }
       this.options = options;
       Object.assign(this, {
         title: options.title,
@@ -40,6 +50,8 @@ jest.mock('electron', () => {
     show = jest.fn();
 
     close = jest.fn();
+
+    removeAllListeners = jest.fn();
   }
 
   return {
@@ -73,10 +85,14 @@ jest.mock('./attentionDrawing', () => ({
 }));
 
 const mockNotificationsWarn = jest.fn();
+const mockNotificationsError = jest.fn();
 
 jest.mock('../logging/scopes', () => ({
   loggers: {
-    notifications: { warn: (...args: any[]) => mockNotificationsWarn(...args) },
+    notifications: {
+      warn: (...args: any[]) => mockNotificationsWarn(...args),
+      error: (...args: any[]) => mockNotificationsError(...args),
+    },
   },
 }));
 
@@ -121,6 +137,7 @@ describe('notifications/main win32 activation routing', () => {
     jest.clearAllMocks();
     listeners.clear();
     notificationInstances = [];
+    mockConstructorError = undefined;
     mockSelect.mockReturnValue(true);
     setupNotifications();
   });
@@ -186,6 +203,31 @@ describe('notifications/main win32 activation routing', () => {
     await earlier;
 
     expect(notificationInstances[0].toastXml).toContain('<text>Second</text>');
+  });
+
+  it('writes a toast icon owner-only', async () => {
+    const { nativeImage } = jest.requireMock('electron');
+    nativeImage.createFromDataURL.mockReturnValue({
+      isEmpty: () => false,
+      toPNG: () => Buffer.from('png'),
+    });
+    await createTestNotification('icon-mode');
+    await listeners.get('notifications/create-requested')!({
+      type: 'notifications/create-requested',
+      payload: {
+        tag: 'icon-mode',
+        title: 'Icon',
+        icon: 'data:image/png;base64,AA==',
+      },
+      meta: { id: 'req-icon' },
+      ipcMeta: { type: 'single', webContentsId: 7 },
+    });
+
+    expect(mockWriteFile).toHaveBeenCalledWith(
+      expect.stringMatching(/\.png$/),
+      expect.any(Buffer),
+      { mode: 0o600 }
+    );
   });
 
   it('does not show again a toast that was closed during an update', async () => {
@@ -259,6 +301,108 @@ describe('notifications/main win32 activation routing', () => {
     const current = notificationInstances[1];
     expect(current.toastXml).toContain('<text>New again</text>');
     expect(current.toastXml).toContain('<image ');
+  });
+
+  describe('a tag longer than the Windows limit of 64 characters', () => {
+    // The module keeps its state between tests, so each test uses its own tag.
+    const longTagFor = (name: string) => `${name}-${'x'.repeat(100)}`;
+
+    it('gives Windows a short id and keeps the tag for the app', async () => {
+      const longTag = longTagFor('short-id');
+      await createTestNotification(longTag);
+
+      const nativeId = notificationInstances[0].options.id;
+      expect(nativeId.length).toBeLessThanOrEqual(64);
+      expect(notificationInstances[0].options.toastXml).toContain(
+        `arguments="type=reply&amp;tag=${nativeId}"`
+      );
+      expect(mockDispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'notifications/create-responded',
+          payload: longTag,
+        })
+      );
+    });
+
+    it('gives the same tag the same short id, so an update and a replace still work', async () => {
+      const longTag = longTagFor('same-id');
+      await createTestNotification(longTag);
+      await createTestNotification(longTag);
+      expect(notificationInstances).toHaveLength(1);
+
+      notificationInstances[0].listeners.close[0]();
+      await createTestNotification(longTag);
+
+      expect(notificationInstances).toHaveLength(2);
+      expect(notificationInstances[1].options.id).toBe(
+        notificationInstances[0].options.id
+      );
+    });
+
+    it('routes a reply that carries the short id to the view of the notification', async () => {
+      const longTag = longTagFor('reply');
+      await createTestNotification(longTag);
+      const nativeId = notificationInstances[0].options.id;
+
+      handleNotificationActivation({
+        type: 'reply',
+        arguments: `type=reply&tag=${nativeId}`,
+        reply: 'hello there',
+      } as any);
+
+      expect(mockDispatchSingle).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: NOTIFICATIONS_NOTIFICATION_REPLIED,
+          payload: { id: longTag, reply: 'hello there' },
+          ipcMeta: { type: 'single', webContentsId: 7 },
+        })
+      );
+      expect(mockNotificationsWarn).not.toHaveBeenCalled();
+    });
+
+    it('broadcasts the tag, not the short id, after its routing entry is evicted', async () => {
+      const longTag = longTagFor('evicted');
+      await createTestNotification(longTag);
+      const nativeId = notificationInstances[0].options.id;
+      await Array.from({ length: 201 }, (_, i) => `other-${i}`).reduce(
+        (previous, tag) => previous.then(() => createTestNotification(tag)),
+        Promise.resolve<unknown>(undefined)
+      );
+
+      handleNotificationActivation({
+        type: 'reply',
+        arguments: `type=reply&tag=${nativeId}`,
+        reply: 'late reply',
+      } as any);
+
+      expect(mockDispatch).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: NOTIFICATIONS_NOTIFICATION_REPLIED,
+          payload: { id: longTag, reply: 'late reply' },
+        })
+      );
+    });
+  });
+
+  it('logs a notification that Electron rejects and still answers the request', async () => {
+    const error = new Error('rejected');
+    mockConstructorError = error;
+
+    await expect(createTestNotification('rejected-tag')).resolves.toBe(
+      undefined
+    );
+
+    expect(mockNotificationsError).toHaveBeenCalledWith(
+      'could not create notification',
+      'rejected-tag',
+      error
+    );
+    expect(mockDispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'notifications/create-responded',
+        payload: 'rejected-tag',
+      })
+    );
   });
 
   it('dispatches NOTIFICATIONS_NOTIFICATION_REPLIED for a reply activation', async () => {
@@ -520,5 +664,103 @@ describe('notifications/main win32 activation routing', () => {
     expect(instance.listeners.action).toBeDefined();
 
     Notification.handleActivation = originalHandleActivation;
+  });
+
+  it('forgets the oldest open notifications past the cap, and a reply to a forgotten card still reaches its view', async () => {
+    const { stopAttention } = jest.requireMock('./attentionDrawing').default;
+    const createRequested = listeners.get('notifications/create-requested')!;
+    const create = (id: string, notificationType = 'text') =>
+      createRequested({
+        type: 'notifications/create-requested',
+        payload: { title: 'Hello', tag: id, canReply: true, notificationType },
+        meta: { id: `req-${id}` },
+        ipcMeta: { type: 'single', webContentsId: 9 },
+      });
+
+    await create('cap-0', 'voice');
+    for (let i = 1; i < 120; i++) {
+      // eslint-disable-next-line no-await-in-loop
+      await create(`cap-${i}`);
+    }
+
+    // Only the newest 50 instances are still held.
+    const held = notificationInstances.filter(
+      (instance) => !instance.removeAllListeners.mock.calls.length
+    );
+    expect(held).toHaveLength(50);
+    expect(held[0].options.id).toBe('cap-70');
+
+    // The card of a forgotten notification stays in Action Center.
+    const forgotten = notificationInstances[0];
+    expect(forgotten.close).not.toHaveBeenCalled();
+    expect(stopAttention).toHaveBeenCalledWith('cap-0');
+
+    mockDispatch.mockClear();
+    mockDispatchSingle.mockClear();
+    handleNotificationActivation({
+      type: 'reply',
+      arguments: 'type=reply&tag=cap-0',
+      reply: 'late reply',
+    } as any);
+    expect(mockDispatchSingle).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: NOTIFICATIONS_NOTIFICATION_REPLIED,
+        payload: { id: 'cap-0', reply: 'late reply' },
+        ipcMeta: { type: 'single', webContentsId: 9 },
+      })
+    );
+
+    // The forgotten entry is gone, so the same tag builds a new notification.
+    await create('cap-0');
+    expect(notificationInstances).toHaveLength(121);
+  });
+});
+
+describe('notifications/main open notification cap on macOS and Linux', () => {
+  beforeAll(() => {
+    Object.defineProperty(process, 'platform', {
+      value: 'darwin',
+      writable: true,
+      configurable: true,
+    });
+  });
+
+  afterAll(() => {
+    Object.defineProperty(process, 'platform', {
+      value: originalPlatform,
+      writable: true,
+      configurable: true,
+    });
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    listeners.clear();
+    notificationInstances = [];
+    setupNotifications();
+  });
+
+  it('closes and releases the oldest open notifications past the cap', async () => {
+    const createRequested = listeners.get('notifications/create-requested')!;
+    for (let i = 0; i < 60; i++) {
+      // eslint-disable-next-line no-await-in-loop
+      await createRequested({
+        type: 'notifications/create-requested',
+        payload: { title: 'Hello', tag: `mac-cap-${i}` },
+        meta: { id: `req-mac-cap-${i}` },
+        ipcMeta: { type: 'single', webContentsId: 3 },
+      });
+    }
+
+    const forgotten = notificationInstances.slice(0, 10);
+    const held = notificationInstances.slice(10);
+    for (const instance of forgotten) {
+      expect(instance.removeAllListeners).toHaveBeenCalled();
+      expect(instance.close).toHaveBeenCalled();
+    }
+    for (const instance of held) {
+      expect(instance.removeAllListeners).not.toHaveBeenCalled();
+      expect(instance.close).not.toHaveBeenCalled();
+    }
   });
 });

@@ -2,7 +2,9 @@ import * as fs from 'fs';
 
 import { app } from 'electron';
 
+import { readSetting } from '../../store/readSetting';
 import { performElectronStartup } from './app';
+import { readOverriddenSettingsSync } from './overriddenSettings';
 
 jest.mock('fs');
 
@@ -12,6 +14,7 @@ jest.mock('electron', () => ({
     setAppUserModelId: jest.fn(),
     commandLine: {
       appendSwitch: jest.fn(),
+      getSwitchValue: jest.fn(() => ''),
       hasSwitch: jest.fn(),
     },
     disableHardwareAcceleration: jest.fn(),
@@ -23,6 +26,10 @@ jest.mock('electron', () => ({
 
 jest.mock('../../store/readSetting', () => ({
   readSetting: jest.fn(() => undefined),
+}));
+
+jest.mock('./overriddenSettings', () => ({
+  readOverriddenSettingsSync: jest.fn(() => ({})),
 }));
 
 jest.mock('rimraf', () => ({
@@ -38,12 +45,16 @@ const originalConsoleLog = console.log;
 
 describe('performElectronStartup - Platform Detection', () => {
   let appendSwitchMock: jest.Mock;
+  let getSwitchValueMock: jest.Mock;
   let consoleLogMock: jest.Mock;
   let statSyncMock: jest.Mock;
 
   beforeEach(() => {
     jest.clearAllMocks();
     appendSwitchMock = app.commandLine.appendSwitch as jest.Mock;
+    getSwitchValueMock = app.commandLine.getSwitchValue as jest.Mock;
+    getSwitchValueMock.mockReset();
+    getSwitchValueMock.mockReturnValue('');
     consoleLogMock = jest.fn();
     console.log = consoleLogMock;
 
@@ -523,5 +534,188 @@ describe('performElectronStartup - Platform Detection', () => {
       );
       expect(ozonePlatformCalls).toHaveLength(0);
     });
+  });
+
+  describe('Disabled Chromium Features Preservation', () => {
+    it('sets default disabled features when no disable-features switch is present', () => {
+      performElectronStartup();
+
+      expect(appendSwitchMock).toHaveBeenCalledWith(
+        'disable-features',
+        'HardwareMediaKeyHandling,MediaSessionService'
+      );
+    });
+
+    it('preserves user-supplied AudioServiceSandbox alongside default disabled features', () => {
+      getSwitchValueMock.mockReturnValue('AudioServiceSandbox');
+
+      performElectronStartup();
+
+      expect(appendSwitchMock).toHaveBeenCalledWith(
+        'disable-features',
+        'HardwareMediaKeyHandling,MediaSessionService,AudioServiceSandbox'
+      );
+    });
+
+    it('trims whitespace, removes empty entries, and preserves multiple user entries in order', () => {
+      getSwitchValueMock.mockReturnValue(
+        ' AudioServiceSandbox , , WebRtcHideLocalIpsWithMdns , '
+      );
+
+      performElectronStartup();
+
+      expect(appendSwitchMock).toHaveBeenCalledWith(
+        'disable-features',
+        'HardwareMediaKeyHandling,MediaSessionService,AudioServiceSandbox,WebRtcHideLocalIpsWithMdns'
+      );
+    });
+
+    it('deduplicates repeated entries and entries already in default disabled features', () => {
+      getSwitchValueMock.mockReturnValue(
+        'AudioServiceSandbox,HardwareMediaKeyHandling,AudioServiceSandbox,MediaSessionService'
+      );
+
+      performElectronStartup();
+
+      expect(appendSwitchMock).toHaveBeenCalledWith(
+        'disable-features',
+        'HardwareMediaKeyHandling,MediaSessionService,AudioServiceSandbox'
+      );
+    });
+
+    it('preserves user-supplied AudioServiceSandbox when Windows RDP disables WGC features', () => {
+      Object.defineProperty(process, 'platform', {
+        value: 'win32',
+        writable: true,
+        configurable: true,
+      });
+      process.env.SESSIONNAME = 'RDP-Tcp#0';
+      getSwitchValueMock.mockReturnValue('AudioServiceSandbox');
+
+      performElectronStartup();
+
+      expect(appendSwitchMock).toHaveBeenCalledWith(
+        'disable-features',
+        'HardwareMediaKeyHandling,MediaSessionService,WebRtcAllowWgcDesktopCapturer,WebRtcAllowWgcScreenCapturer,AudioServiceSandbox'
+      );
+    });
+  });
+
+  describe('Enabled Chromium Features Preservation on Linux', () => {
+    it('sets default enabled features on Linux when no enable-features switch is present', () => {
+      performElectronStartup();
+
+      expect(appendSwitchMock).toHaveBeenCalledWith(
+        'enable-features',
+        'WebRTCPipeWireCapturer'
+      );
+    });
+
+    it('preserves user-supplied enable-features entries alongside WebRTCPipeWireCapturer', () => {
+      getSwitchValueMock.mockImplementation((switchName: string) =>
+        switchName === 'enable-features' ? 'VaapiVideoDecodeLinuxGL' : ''
+      );
+
+      performElectronStartup();
+
+      expect(appendSwitchMock).toHaveBeenCalledWith(
+        'enable-features',
+        'WebRTCPipeWireCapturer,VaapiVideoDecodeLinuxGL'
+      );
+    });
+
+    it('trims whitespace, removes empty entries, and deduplicates enable-features entries', () => {
+      getSwitchValueMock.mockImplementation((switchName: string) =>
+        switchName === 'enable-features'
+          ? ' VaapiVideoDecodeLinuxGL , , WebRTCPipeWireCapturer , VaapiVideoDecodeLinuxGL '
+          : ''
+      );
+
+      performElectronStartup();
+
+      expect(appendSwitchMock).toHaveBeenCalledWith(
+        'enable-features',
+        'WebRTCPipeWireCapturer,VaapiVideoDecodeLinuxGL'
+      );
+    });
+
+    it('preserves user-supplied enable-features and disable-features switches independently on Linux', () => {
+      getSwitchValueMock.mockImplementation((switchName: string) => {
+        if (switchName === 'enable-features') {
+          return 'VaapiVideoDecodeLinuxGL';
+        }
+        if (switchName === 'disable-features') {
+          return 'AudioServiceSandbox';
+        }
+        return '';
+      });
+
+      performElectronStartup();
+
+      expect(appendSwitchMock).toHaveBeenCalledWith(
+        'disable-features',
+        'HardwareMediaKeyHandling,MediaSessionService,AudioServiceSandbox'
+      );
+      expect(appendSwitchMock).toHaveBeenCalledWith(
+        'enable-features',
+        'WebRTCPipeWireCapturer,VaapiVideoDecodeLinuxGL'
+      );
+    });
+  });
+});
+
+describe('performElectronStartup - hardware acceleration', () => {
+  const readSettingMock = readSetting as jest.Mock;
+  const readOverriddenSettingsSyncMock =
+    readOverriddenSettingsSync as jest.Mock;
+  const disableHardwareAccelerationMock =
+    app.disableHardwareAcceleration as jest.Mock;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    console.log = jest.fn();
+    process.argv = ['node', 'script.js'];
+    (fs.statSync as jest.Mock).mockReturnValue({ isSocket: () => true });
+  });
+
+  afterEach(() => {
+    readSettingMock.mockImplementation(() => undefined);
+    readOverriddenSettingsSyncMock.mockImplementation(() => ({}));
+    process.argv = originalArgv;
+    console.log = originalConsoleLog;
+  });
+
+  const withSettings = (
+    persisted: boolean | undefined,
+    overridden: Record<string, unknown>
+  ) => {
+    readSettingMock.mockImplementation((key: string) =>
+      key === 'isHardwareAccelerationEnabled' ? persisted : undefined
+    );
+    readOverriddenSettingsSyncMock.mockImplementation(() => overridden);
+  };
+
+  it('turns it off at launch when the administrator sets it to false', () => {
+    withSettings(true, { isHardwareAccelerationEnabled: false });
+
+    performElectronStartup();
+
+    expect(disableHardwareAccelerationMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps it on when the administrator sets it to true', () => {
+    withSettings(false, { isHardwareAccelerationEnabled: true });
+
+    performElectronStartup();
+
+    expect(disableHardwareAccelerationMock).not.toHaveBeenCalled();
+  });
+
+  it('uses the stored setting when no administrator value exists', () => {
+    withSettings(false, {});
+
+    performElectronStartup();
+
+    expect(disableHardwareAccelerationMock).toHaveBeenCalledTimes(1);
   });
 });

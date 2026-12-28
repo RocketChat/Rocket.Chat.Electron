@@ -63,7 +63,8 @@ const start = async (): Promise<void> => {
     </Provider>
   );
 
-  window.addEventListener('beforeunload', () => {
+  // 'beforeunload' also fires for navigations that are then cancelled.
+  window.addEventListener('pagehide', () => {
     root.unmount();
   });
 };

@@ -1,10 +1,13 @@
 import { Box, Throbber } from '@rocket.chat/fuselage';
 import DOMPurify from 'dompurify';
-import { ipcRenderer, shell } from 'electron';
+import { ipcRenderer } from 'electron';
 import hljs from 'highlight.js';
 import { Marked } from 'marked';
 import { markedHighlight } from 'marked-highlight';
-import { useEffect, useRef, useState } from 'react';
+import type { MouseEvent } from 'react';
+import { useEffect, useState } from 'react';
+
+import { invoke } from '../../../ipc/renderer';
 
 // Inject highlight.js themes and markdown styles
 const injectStyles = (() => {
@@ -127,42 +130,33 @@ const MarkdownContent = ({
   const [htmlContent, setHtmlContent] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     injectStyles();
   }, []);
 
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
+  const handleClick = (e: MouseEvent<HTMLElement>) => {
+    const anchor = (e.target as HTMLElement).closest('a, area');
+    if (!anchor) return;
 
-    const handleClick = (e: MouseEvent) => {
-      const anchor = (e.target as HTMLElement).closest('a');
-      if (!anchor) return;
+    const rawHref = anchor.getAttribute('href');
+    if (!rawHref) return;
 
-      const rawHref = anchor.getAttribute('href');
-      if (!rawHref) return;
+    // Allow in-page anchor links to scroll normally
+    if (rawHref.startsWith('#')) return;
 
-      // Allow in-page anchor links to scroll normally
-      if (rawHref.startsWith('#')) return;
+    e.preventDefault();
 
-      e.preventDefault();
-
-      try {
-        const resolved = new URL(rawHref, url);
-        const allowedProtocols = ['http:', 'https:', 'mailto:'];
-        if (allowedProtocols.includes(resolved.protocol)) {
-          shell.openExternal(resolved.toString());
-        }
-      } catch {
-        // Ignore malformed URLs
+    try {
+      const resolved = new URL(rawHref, url);
+      const allowedProtocols = ['http:', 'https:', 'mailto:'];
+      if (allowedProtocols.includes(resolved.protocol)) {
+        invoke('document-viewer-window/open-link', resolved.toString());
       }
-    };
-
-    container.addEventListener('click', handleClick);
-    return () => container.removeEventListener('click', handleClick);
-  }, [htmlContent, url]);
+    } catch {
+      // Ignore malformed URLs
+    }
+  };
 
   useEffect(() => {
     if (!url) return;
@@ -261,7 +255,7 @@ const MarkdownContent = ({
   return (
     <Box overflow='auto' position='absolute' style={{ inset: 0 }}>
       <Box
-        ref={containerRef}
+        onClick={handleClick}
         className='markdown-body'
         style={{ maxWidth: 980, margin: '0 auto', padding: '48px 40px 64px' }}
         color='default'

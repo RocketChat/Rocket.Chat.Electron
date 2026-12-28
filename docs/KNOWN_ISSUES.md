@@ -1,5 +1,18 @@
 # Known Issues
 
+## E2EE local search finds no word inside Chinese, Japanese or Thai text
+
+- Status: Confirmed (schema 7, FTS5 `unicode61` tokenizer, 2026-12-10).
+- Symptom: A search for a word in the middle of a Chinese, Japanese or Thai
+  message finds nothing. A search for the first characters of the message
+  finds it.
+- Root cause: `unicode61` splits words only at separators. These scripts have
+  no spaces, so a run of their characters is one token, and the query matches
+  only the start of a token.
+- Fix needs: another tokenizer (for example FTS5 `trigram`) with a schema
+  change in the desktop app and the same SQL in the core web client.
+- Affected files: src/e2eeSearch/schema.ts, src/e2eeSearch/sanitize.ts.
+
 ## Electron 42 macOS `desktopCapturer.getSources()` — 3s cap, empty results under repeated calls
 
 - Status: Confirmed (Electron 42.5.0, macOS, hardware measurement 2026-07-14).
@@ -147,8 +160,8 @@
   `test:coverage` scripts no longer use `--detectOpenHandles`, because it retains async resource
   references by design in order to report them. It remains available as `yarn test:debug` for
   debugging handles.
-- `validate-pr.yml` shards the suite (`--shard=N/2`, CORE-2657). Each test job therefore retains
-  only half of the children of the suite, which roughly halves the peak of each job.
+- `validate-pr.yml` shards the suite (CORE-2657). Each Jest process therefore retains only a third of
+  the children of the suite, or half of them on Windows.
 - Expect this to recur as the suite grows. The higher ceiling gives headroom. It does not
   stop the accumulation. If it returns, do NOT raise the number again. The real fix is upstream:
   dispose each child when its target finishes, not at the end of the run. Note that

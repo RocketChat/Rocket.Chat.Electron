@@ -15,6 +15,8 @@ import copy from 'rollup-plugin-copy';
 import appManifest from './package.json' with { type: 'json' };
 
 const NODE_ENV = process.env.NODE_ENV || 'development';
+// The maps are larger than the code, so a production build does not ship them.
+const inlineSourcemap = NODE_ENV === 'development' && 'inline';
 const canRun =
   process.env.ROLLUP_WATCH === 'true' && process.env.NO_RUN !== 'true';
 
@@ -298,6 +300,16 @@ const syncPublicAssets = () => {
 
 const extensions = ['.js', '.ts', '.tsx'];
 
+// The document viewer page runs without Node access. Its `electron` import
+// resolves to a module that talks to the preload instead.
+const electronInPage = () => ({
+  name: 'electron-in-page',
+  resolveId: (id) =>
+    id === 'electron'
+      ? path.resolve('src/documentViewerWindow/electronInPage.ts')
+      : null,
+});
+
 // Match dependency subpaths (e.g. `react-dom/client`) as external too. An
 // exact-name list leaves subpath entrypoints to be bundled at build-time
 // NODE_ENV while the base package resolves from the asar at runtime, which
@@ -340,7 +352,7 @@ export default [
       {
         dir: 'app',
         format: 'cjs',
-        sourcemap: 'inline',
+        sourcemap: inlineSourcemap,
         interop: 'auto',
       },
     ],
@@ -370,7 +382,7 @@ export default [
       {
         dir: 'app',
         format: 'cjs',
-        sourcemap: 'inline',
+        sourcemap: inlineSourcemap,
         interop: 'auto',
       },
     ],
@@ -400,7 +412,7 @@ export default [
       {
         dir: 'app',
         format: 'cjs',
-        sourcemap: 'inline',
+        sourcemap: inlineSourcemap,
         interop: 'auto',
       },
     ],
@@ -430,14 +442,47 @@ export default [
       {
         dir: 'app',
         format: 'cjs',
-        sourcemap: 'inline',
+        sourcemap: inlineSourcemap,
         interop: 'auto',
       },
     ],
   },
   {
-    external: makeExternal(['@bugsnag/js']),
+    // No externals: this page has no `require`, so its bundle carries everything.
     input: 'src/documentViewerWindow/document-viewer-window.tsx',
+    preserveEntrySignatures: 'strict',
+    plugins: [
+      electronInPage(),
+      json(),
+      replace({
+        'process.env.NODE_ENV': JSON.stringify(NODE_ENV),
+        'preventAssignment': true,
+      }),
+      babel({
+        babelHelpers: 'bundled',
+        extensions,
+      }),
+      nodeResolve({
+        browser: true,
+        extensions,
+      }),
+      commonjs(),
+      run(),
+    ],
+    output: [
+      {
+        dir: 'app',
+        format: 'iife',
+        sourcemap: inlineSourcemap,
+        inlineDynamicImports: true,
+        intro:
+          "const process = { type: 'renderer', platform: window.documentViewerBridge.platform, env: {} };",
+      },
+    ],
+  },
+  {
+    external: makeExternal(['@bugsnag/js']),
+    input: 'src/documentViewerWindow/preload.ts',
     preserveEntrySignatures: 'strict',
     plugins: [
       json(),
@@ -458,9 +503,9 @@ export default [
     ],
     output: [
       {
-        dir: 'app',
+        file: 'app/preload/document-viewer.js',
         format: 'cjs',
-        sourcemap: 'inline',
+        sourcemap: inlineSourcemap,
         interop: 'auto',
       },
     ],
@@ -490,7 +535,7 @@ export default [
       {
         dir: 'app',
         format: 'cjs',
-        sourcemap: 'inline',
+        sourcemap: inlineSourcemap,
         interop: 'auto',
       },
     ],
@@ -521,7 +566,7 @@ export default [
         dir: 'app/preload',
         entryFileNames: 'preload.js',
         format: 'cjs',
-        sourcemap: 'inline',
+        sourcemap: inlineSourcemap,
         interop: 'auto',
       },
     ],
@@ -559,7 +604,7 @@ export default [
     output: {
       dir: 'app',
       format: 'cjs',
-      sourcemap: true,
+      sourcemap: NODE_ENV === 'development',
       interop: 'auto',
     },
   },
@@ -590,7 +635,7 @@ export default [
       {
         dir: 'app',
         format: 'cjs',
-        sourcemap: 'inline',
+        sourcemap: inlineSourcemap,
         interop: 'auto',
       },
     ],
@@ -618,9 +663,27 @@ export default [
       {
         dir: 'app',
         format: 'iife',
-        sourcemap: 'inline',
+        sourcemap: inlineSourcemap,
       },
     ],
+  },
+  {
+    external: makeExternal(),
+    input: 'src/e2eeSearch/worker.ts',
+    plugins: [
+      babel({
+        babelHelpers: 'bundled',
+        extensions,
+      }),
+      nodeResolve({ extensions }),
+      commonjs(),
+    ],
+    output: {
+      file: 'app/e2eeSearchWorker.js',
+      format: 'cjs',
+      sourcemap: NODE_ENV === 'development',
+      interop: 'auto',
+    },
   },
   {
     external: makeExternal(),
@@ -639,6 +702,11 @@ export default [
           process.env.BUGSNAG_API_KEY
         ),
         'process.env.NODE_ENV': JSON.stringify(NODE_ENV),
+        // The E2EE search dev key switches (src/e2eeSearch/setup.ts). A
+        // production build gets `false`, and rollup drops their code.
+        'process.env.E2EE_SEARCH_DEV_KEY_SWITCHES': JSON.stringify(
+          NODE_ENV === 'development'
+        ),
         'preventAssignment': true,
       }),
       babel({
@@ -652,7 +720,7 @@ export default [
     output: {
       dir: 'app',
       format: 'cjs',
-      sourcemap: 'inline',
+      sourcemap: inlineSourcemap,
       interop: 'auto',
     },
   },

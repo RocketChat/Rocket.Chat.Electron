@@ -2,9 +2,6 @@
 export const TRANSPARENCY_CHANNEL =
   'document-viewer-window/transparency-changed';
 
-/** Channel that hands an already-open window the next document to show. */
-export const DOCUMENT_CHANNEL = 'document-viewer-window/document-changed';
-
 /** Window size as a multiplier of the screen it opens on. */
 export const WINDOW_SIZE_MULTIPLIER = 0.62;
 

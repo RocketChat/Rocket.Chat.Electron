@@ -17,6 +17,13 @@
     "copyImage": "Copier l'image"
   },
   "dialog": {
+    "deepLinkSignIn": {
+      "title": "Connexion depuis un lien",
+      "message": "Un lien veut vous connecter à \"{{- host}}\" avec le compte qu'il contient.",
+      "detail": "Continuez uniquement si vous avez demandé cette connexion. Elle remplace le compte que vous utilisez actuellement sur cet espace de travail.",
+      "signIn": "Se connecter",
+      "cancel": "Annuler"
+    },
     "transparencyRestart": {
       "title": "Redémarrage nécessaire",
       "message": "Rocket.Chat doit redémarrer pour modifier la transparence de la fenêtre. Redémarrer maintenant ? Si vous annulez, votre réglage précédent sera rétabli.",
@@ -35,7 +42,8 @@
         "label": "Canal de mise à jour",
         "latest": "Stable",
         "beta": "Bêta",
-        "alpha": "Alpha (Expérimental)"
+        "alpha": "Alpha (Expérimental)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -46,7 +54,8 @@
     },
     "addServerError": {
       "title": "Hôte invalide",
-      "message": "L'hôte \"{{- host}}\" n'a pas pu être validé, donc n'a pas été ajouté."
+      "message": "L'hôte \"{{- host}}\" n'a pas pu être validé, donc n'a pas été ajouté.",
+      "unreachableMessage": "L'hôte \"{{- host}}\" n'a pas pu être validé. L'espace de travail est toujours dans votre liste."
     },
     "certificateError": {
       "title": "Erreur de certificat",
@@ -151,6 +160,9 @@
       "cancel": "Annuler",
       "developerModeRequired": "Activez Aide > Mode développeur pour charger des aperçus de l'interface.",
       "failed": "L'aperçu de l'interface n'a pas pu être chargé."
+    },
+    "clearCache": {
+      "removeSearchData": "Désactiver la recherche de messages chiffrés et supprimer son index"
     }
   },
   "documentViewer": {
@@ -199,7 +211,8 @@
       "remove": "Retirer de la liste",
       "resume": "Reprendre",
       "retry": "Réessayer",
-      "showInFolder": "Afficher dans le dossier"
+      "showInFolder": "Afficher dans le dossier",
+      "retryFailed": "Ouvrez le message d’origine et téléchargez à nouveau le fichier."
     },
     "showingResults": "Affichage des résultats {{first}} - {{last}} de {{count}}",
     "empty": {
@@ -244,7 +257,8 @@
       },
       "hardwareAcceleration": {
         "title": "Accélération matérielle",
-        "description": "Active l'utilisation de l'accélération matérielle lorsqu'elle est disponible. L'application se rechargera en cas de changement."
+        "description": "Utilise le processeur graphique (GPU) pour afficher l'application. Le défilement et les animations sont plus fluides et le processeur est moins sollicité. Désactivez cette option en cas de défauts d'affichage, de fenêtres vides ou de plantages.",
+        "hint": "Rocket.Chat redémarre lorsque vous modifiez ce paramètre."
       },
       "resetWindowBounds": {
         "title": "Réinitialiser la taille et la position des fenêtres",
@@ -293,13 +307,46 @@
         "loading": "Chargement des navigateurs...",
         "current": "Actuellement utilisé:"
       },
+      "clearE2eeSearchIndex": {
+        "title": "Effacer l’index de recherche",
+        "description": "Supprime l’index de recherche de cet appareil, pour tous les espaces de travail. Chaque espace de travail le reconstruit depuis le serveur.",
+        "confirm": {
+          "title": "Effacer l’index de recherche",
+          "message": "Cette action supprime l’index de recherche de cet appareil, pour tous les espaces de travail. Chaque espace de travail le reconstruit depuis le serveur. En attendant, la recherche trouve moins de messages chiffrés.",
+          "confirm": "Effacer l’index",
+          "cancel": "Annuler"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Index de recherche sur cet appareil",
+        "empty": "Cet appareil ne dispose d’aucun index de recherche.",
+        "removedServer": "Espace de travail supprimé",
+        "countWhenOpen": "Le nombre de messages s’affiche quand l’espace de travail ouvre l’index",
+        "messages_one": "{{count}} message",
+        "messages_other": "{{count}} messages",
+        "messages_many": "{{count}} de messages",
+        "onDisk": "{{size, byteSize}} sur le disque",
+        "encrypted": "Chiffré sur le disque",
+        "limit": {
+          "native-module-unavailable": "Index rapide indisponible sur ce système. La recherche fonctionne toujours, mais l'indexation est plus lente."
+        },
+        "unavailable": {
+          "no-encryption": "Ce système ne peut pas chiffrer de fichiers pour l'application. La recherche de messages chiffrés est donc désactivée sur cet appareil. L'application ne conserve pas d'index de recherche sans chiffrement.",
+          "basic-text-backend": "Aucun trousseau du système n'est disponible. La recherche de messages chiffrés est donc désactivée sur cet appareil. Installez gnome-keyring ou KWallet, déverrouillez-le, puis redémarrez l'application. Si l'application ne reconnaît pas votre bureau, lancez-la avec --password-store=gnome-libsecret.",
+          "keychain-timeout": "Le trousseau du système n'a pas répondu à temps. La recherche de messages chiffrés est donc désactivée pour le moment. Déverrouillez le trousseau, ou créez-le quand le système le demande, puis rechargez l'espace de travail.",
+          "hard-coded-wrap": "Aucun trousseau du système n'est disponible. La recherche de messages chiffrés est donc désactivée sur cet appareil. Installez gnome-keyring ou KWallet, déverrouillez-le, puis redémarrez l'application. Si l'application ne reconnaît pas votre bureau, lancez-la avec --password-store=gnome-libsecret.",
+          "snap": "Le paquet snap n'a pas accès au trousseau du système. La recherche de messages chiffrés est donc désactivée sur cet appareil. Exécutez sudo snap connect rocketchat-desktop:password-manager-service dans un terminal, puis redémarrez l'application.",
+          "user-limit": "Cet espace de travail possède déjà l’index de recherche de 4 utilisateurs sur cet ordinateur, donc l’index d’un autre utilisateur ne s’ouvre pas. Utilisez « Effacer l’index de recherche local » pour libérer de la place."
+        }
+      },
       "clearPermittedScreenCaptureServers": {
         "title": "Effacer les autorisations de capture d'écran",
         "description": "Effacez les autorisations de capture d'écran qui ont été sélectionnées pour ne plus demander lors des appels vidéo."
       },
       "transparentWindow": {
         "title": "Effet de fenêtre transparente",
-        "description": "Activer l'effet natif de vibrance/transparence pour la fenêtre. Nécessite un redémarrage pour s'appliquer."
+        "description": "Affiche le matériau de vibrance de macOS, qui laisse voir le bureau à travers la fenêtre de l'application. Cet effet consomme davantage de puissance GPU, même lorsque l'application est inactive.",
+        "hint": "Rocket.Chat demande à redémarrer lorsque vous modifiez ce paramètre."
       },
       "themeAppearance": {
         "title": "Thème",
@@ -307,6 +354,20 @@
         "auto": "Suivre le système",
         "light": "Clair",
         "dark": "Sombre"
+      },
+      "pullRequestUpdates": {
+        "title": "Mises à jour depuis les pull requests",
+        "description": "Mettez à jour cette application vers le build d'une pull request de Desktop, et basculez entre pull requests et versions publiées sans installation manuelle. Un changement peut installer une version plus ancienne, et une version plus ancienne peut ne pas réussir à lire les données d'une version plus récente. À utiliser uniquement pour tester des pull requests.",
+        "unavailable": "Non disponible : cette application ne peut pas se mettre à jour elle-même, ou un administrateur gère ses mises à jour.",
+        "placeholder": "Numéro de pull request, par exemple 3700",
+        "add": "Ajouter",
+        "reading": "Lecture de la pull request…",
+        "noBuild": "Aucun build pour cette plateforme pour l'instant.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, généré le {{- date}}",
+        "switch": "Passer à ce build",
+        "current": "Canal de mise à jour actuel",
+        "remove": "Retirer de la liste"
       },
       "uiPreview": {
         "title": "Charger un build de l'interface web",
@@ -335,18 +396,80 @@
           "merged": "Fusionnée",
           "closed": "Fermée"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Recherche de messages chiffrés",
+        "noServers": "Ajoutez un espace de travail pour configurer la recherche de messages chiffrés.",
+        "signIn": "Ouvrez cet espace de travail et connectez-vous pour configurer la recherche de messages chiffrés.",
+        "enabled": {
+          "title": "Indexer les messages chiffrés sur cet ordinateur",
+          "description": "Permet de rechercher les messages chiffrés depuis le panneau Rechercher des messages du salon. Le serveur ne reçoit pas l’index ni ces paramètres. La désactivation supprime immédiatement l’index de cet espace de travail sur cet appareil."
+        },
+        "experimental": "Expérimental",
+        "rooms": {
+          "title": "Salons indexés",
+          "description": "Seuls les salons de cette liste seront indexés. Vous pouvez aussi ajouter des salons depuis le panneau Rechercher des messages du salon.",
+          "empty": "Cet appareil n’indexe aucun salon de cet espace de travail.",
+          "left": "Vous n’êtes plus membre du salon",
+          "remove": "Retirer",
+          "removeAll": "Retirer tous les salons",
+          "add": "Indexer le salon",
+          "addPlaceholder": "Sélectionner un salon chiffré",
+          "openWorkspace": "Ouvrez cet espace de travail pour lister ses salons chiffrés.",
+          "status": {
+            "done": "Tous les messages sont indexés",
+            "since": "Indexé depuis le {{date}}. Les messages plus anciens sont en cours d’indexation.",
+            "limited": "Indexé depuis le {{date}}. Les messages plus anciens dépassent la limite de l’historique.",
+            "waiting": "En attente d’indexation",
+            "unavailable": "Ouvrez cet espace de travail et déverrouillez ses messages chiffrés pour voir l’état d’indexation de chaque salon."
+          }
+        },
+        "pace": {
+          "title": "Indexation des anciens messages",
+          "description": "Jusqu’où remonter et à quelle vitesse cet appareil indexe les anciens messages des salons de la liste. Des valeurs plus rapides augmentent la charge sur le serveur.",
+          "backfillMonths": {
+            "title": "Profondeur de l’historique (mois)",
+            "description": "Jusqu’où l’application indexe les anciens messages chiffrés. 0 n’indexe que les nouveaux messages. Par défaut : 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Limite d’historique du salon (messages)",
+            "description": "L’application arrête d’indexer les anciens messages d’un salon après ce nombre de messages, ou à la profondeur de l’historique, selon la première échéance. 0 signifie aucune limite. Par défaut : 0. Les nouveaux messages sont toujours indexés."
+          },
+          "pageSize": {
+            "title": "Messages par requête d’historique",
+            "description": "Nombre d’anciens messages demandés à chaque requête, de 10 à 100. Par défaut : 100. Des pages plus grandes augmentent la charge sur le serveur pour chaque requête."
+          },
+          "pauseSeconds": {
+            "title": "Pause entre les requêtes (secondes)",
+            "description": "Durée d’attente de l’application entre deux requêtes lorsqu’elle indexe les anciens messages chiffrés. Par défaut : 12. Des valeurs plus basses augmentent la charge sur le serveur. La limite de débit du serveur s’applique toujours."
+          },
+          "backoffMinSeconds": {
+            "title": "Attente minimale avant nouvelle tentative (secondes)",
+            "description": "Délai d’attente de l’application avant de réessayer après une erreur serveur. L’attente double après chaque erreur, jusqu’au maximum. Par défaut : 10."
+          },
+          "backoffMaxSeconds": {
+            "title": "Attente maximale avant nouvelle tentative (secondes)",
+            "description": "Attente la plus longue de l’application avant de réessayer après des erreurs serveur. Par défaut : 600."
+          }
+        }
       }
     },
     "sections": {
-      "uiPreview": "Aperçu de l'interface web"
-    }
+      "uiPreview": "Aperçu de l'interface web",
+      "performance": "Performances",
+      "localSearch": "Recherche de messages chiffrés",
+      "experimental": "Expérimental"
+    },
+    "performanceDescription": "Ces paramètres modifient la façon dont Rocket.Chat affiche ses fenêtres, ainsi que la quantité de processeur, de GPU et de batterie qu'il utilise.",
+    "overriddenByAdministrator": "Ce paramètre est géré par votre administrateur."
   },
   "error": {
     "authNeeded": "Authentification requise, essayez <strong>{{- auth}}</strong>",
     "connectTimeout": "Délai d'attente lors de la connexion",
     "differentCertificate": "Le certificat est different du dernier utilisé.\n\n {{- detail}}",
     "noValidServerFound": "Aucun serveur valide trouvé à cette adresse",
-    "offline": "Vérifiez votre connexion Internet !"
+    "offline": "Vérifiez votre connexion Internet !",
+    "addServerDisabled": "Votre administrateur a désactivé l’ajout d’espaces de travail."
   },
   "landing": {
     "invalidUrl": "URL invalide",
@@ -498,7 +621,12 @@
       "failed": "Échoué",
       "dismiss": "Fermer"
     },
-    "uiPreview": "Aperçu de l'interface : {{- label}}"
+    "uiPreview": "Aperçu de l'interface : {{- label}}",
+    "zoom": {
+      "label": "Zoom : {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Réinitialiser"
+    }
   },
   "touchBar": {
     "formatting": "Mise en page",

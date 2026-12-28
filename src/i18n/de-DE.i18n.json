@@ -17,6 +17,13 @@
     "copyImage": "Kopiere das Bild"
   },
   "dialog": {
+    "deepLinkSignIn": {
+      "title": "Anmeldung über Link",
+      "message": "Ein Link möchte Sie bei \"{{- host}}\" mit dem darin enthaltenen Konto anmelden.",
+      "detail": "Fahren Sie nur fort, wenn Sie diese Anmeldung angefordert haben. Sie ersetzt das Konto, das Sie derzeit in diesem Workspace verwenden.",
+      "signIn": "Anmelden",
+      "cancel": "Abbrechen"
+    },
     "transparencyRestart": {
       "title": "Neustart erforderlich",
       "message": "Rocket.Chat muss neu gestartet werden, um die Fenstertransparenz zu ändern. Jetzt neu starten? Wenn Sie abbrechen, wird Ihre vorherige Einstellung wiederhergestellt.",
@@ -39,7 +46,8 @@
         "description": "Aus welchem Release-Kanal diese App aktualisiert wird.",
         "latest": "Stabil",
         "beta": "Beta",
-        "alpha": "Alpha (Experimentell)"
+        "alpha": "Alpha (Experimentell)",
+        "pullRequest": "Pull-Request #{{pr}}"
       }
     },
     "addServer": {
@@ -50,7 +58,8 @@
     },
     "addServerError": {
       "title": "Ungültiger Host",
-      "message": "Der Host \"{{- host}}\" konnte nicht validiert werden, er wurde also nicht hinzugefügt."
+      "message": "Der Host \"{{- host}}\" konnte nicht validiert werden, er wurde also nicht hinzugefügt.",
+      "unreachableMessage": "Der Host \"{{- host}}\" konnte nicht validiert werden. Der Arbeitsbereich ist weiterhin in Ihrer Liste."
     },
     "certificateError": {
       "title": "Zertifikatsfehler",
@@ -65,7 +74,8 @@
       "keepLoginData": "Anmeldesitzung behalten",
       "deleteLoginData": "Anmeldesitzung löschen",
       "clearingWait": "Bitte warten",
-      "cancel": "Abbrechen"
+      "cancel": "Abbrechen",
+      "removeSearchData": "Suche in verschlüsselten Nachrichten ausschalten und ihren Index löschen"
     },
     "downloadRemoval": {
       "title": "Bist du dir sicher?",
@@ -176,7 +186,7 @@
     "outlookCalendar": {
       "title": "Outlook-Kalender",
       "encryptionUnavailableTitle": "Verschlüsselung nicht verfügbar",
-      "encryptionUnavailable": "Dein Betriebssystem unterstützt keine Verschlüsselung.\nDeine Anmeldedaten werden im Klartext gespeichert.",
+      "encryptionUnavailable": "Dein Betriebssystem unterstützt keine Verschlüsselung.\nDeine Anmeldedaten werden nur gespeichert, bis du die App beendest.",
       "field_required": "Dieses Feld ist erforderlich",
       "remember_credentials": "Anmeldedaten merken",
       "cancel": "Abbrechen",
@@ -199,7 +209,7 @@
     },
     "clearDownloads": {
       "title": "Alle Downloads entfernen",
-      "message": "Alle Downloads aus dieser Liste entfernen? Die heruntergeladenen Dateien bleiben auf dem Datenträger.",
+      "message": "Download-Verlauf leeren? Aktive und pausierte Downloads bleiben in der Liste. Die heruntergeladenen Dateien bleiben auf dem Datenträger.",
       "yes": "Alle entfernen",
       "cancel": "Abbrechen"
     },
@@ -279,6 +289,7 @@
       "remove": "Aus Liste entfernen",
       "resume": "Fortsetzen",
       "retry": "Wiederholen",
+      "retryFailed": "Öffnen Sie die ursprüngliche Nachricht und laden Sie die Datei erneut herunter.",
       "showInFolder": "Im Ordner anzeigen",
       "openFile": "{{fileName}} öffnen",
       "preview": "Schnellansicht"
@@ -348,8 +359,13 @@
       "telephony": "Telefonie",
       "videoCalls": "Videoanrufe",
       "advanced": "Erweitert",
-      "uiPreview": "Web-UI-Vorschau"
+      "experimental": "Experimentell",
+      "uiPreview": "Web-UI-Vorschau",
+      "performance": "Leistung",
+      "localSearch": "Suche in verschlüsselten Nachrichten"
     },
+    "performanceDescription": "Diese Einstellungen legen fest, wie Rocket.Chat seine Fenster darstellt und wie viel CPU-, GPU- und Akkuleistung es dafür verwendet.",
+    "overriddenByAdministrator": "Diese Einstellung wird von Ihrem Administrator verwaltet.",
     "options": {
       "report": {
         "title": "Fehler an Entwickler melden",
@@ -369,8 +385,8 @@
       },
       "hardwareAcceleration": {
         "title": "Hardware-Beschleunigung",
-        "description": "Aktiviert die Verwendung der Hardwarebeschleunigung, sofern verfügbar. Die Anwendung wird bei Änderung neu geladen.",
-        "hint": "Die App wird bei einer Änderung neu geladen."
+        "description": "Verwendet den Grafikprozessor (GPU), um die App darzustellen. Scrollen und Animationen laufen flüssiger, und die CPU wird entlastet. Deaktivieren Sie die Option, wenn Darstellungsfehler, leere Fenster oder Abstürze auftreten.",
+        "hint": "Rocket.Chat wird neu gestartet, wenn Sie diese Einstellung ändern."
       },
       "resetWindowBounds": {
         "title": "Fenstergrößen und -positionen zurücksetzen",
@@ -450,6 +466,37 @@
         "reservedByApp": "{{accelerator}} wird bereits von Rocket.Chat verwendet. Wähle eine andere Kombination.",
         "reservedByOS": "{{accelerator}} ist für dein Betriebssystem reserviert. Wähle eine andere Kombination."
       },
+      "clearE2eeSearchIndex": {
+        "title": "Suchindex löschen",
+        "description": "Löscht den Suchindex auf diesem Gerät, für alle Arbeitsbereiche. Jeder Arbeitsbereich baut ihn wieder vom Server auf.",
+        "confirm": {
+          "title": "Suchindex löschen",
+          "message": "Damit wird der Suchindex auf diesem Gerät für alle Arbeitsbereiche gelöscht. Jeder Arbeitsbereich baut ihn wieder vom Server auf. Bis dahin findet die Suche weniger verschlüsselte Nachrichten.",
+          "confirm": "Index löschen",
+          "cancel": "Abbrechen"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Suchindex auf diesem Gerät",
+        "empty": "Auf diesem Gerät gibt es keinen Suchindex.",
+        "removedServer": "Entfernter Arbeitsbereich",
+        "countWhenOpen": "Die Anzahl der Nachrichten erscheint, wenn der Arbeitsbereich den Index öffnet",
+        "messages_one": "{{count}} Nachricht",
+        "messages_other": "{{count}} Nachrichten",
+        "onDisk": "{{size, byteSize}} auf dem Datenträger",
+        "encrypted": "Auf dem Datenträger verschlüsselt",
+        "limit": {
+          "native-module-unavailable": "Schneller Index auf diesem System nicht verfügbar. Die Suche funktioniert weiterhin, aber das Indexieren dauert länger."
+        },
+        "unavailable": {
+          "no-encryption": "Dieses System kann keine Dateien für die App verschlüsseln. Die Suche in verschlüsselten Nachrichten ist daher auf diesem Gerät aus. Die App speichert keinen Suchindex ohne Verschlüsselung.",
+          "basic-text-backend": "Es ist kein Schlüsselbund des Systems verfügbar. Die Suche in verschlüsselten Nachrichten ist daher auf diesem Gerät aus. Installieren Sie gnome-keyring oder KWallet, entsperren Sie den Schlüsselbund und starten Sie die App neu. Wenn die App Ihre Desktop-Umgebung nicht erkennt, starten Sie sie mit --password-store=gnome-libsecret.",
+          "keychain-timeout": "Der Schlüsselbund des Systems hat nicht rechtzeitig geantwortet. Die Suche in verschlüsselten Nachrichten ist daher vorerst aus. Entsperren Sie den Schlüsselbund oder legen Sie ihn an, wenn das System danach fragt, und laden Sie dann den Arbeitsbereich neu.",
+          "hard-coded-wrap": "Es ist kein Schlüsselbund des Systems verfügbar. Die Suche in verschlüsselten Nachrichten ist daher auf diesem Gerät aus. Installieren Sie gnome-keyring oder KWallet, entsperren Sie den Schlüsselbund und starten Sie die App neu. Wenn die App Ihre Desktop-Umgebung nicht erkennt, starten Sie sie mit --password-store=gnome-libsecret.",
+          "snap": "Das Snap-Paket hat keinen Zugriff auf den Schlüsselbund des Systems. Die Suche in verschlüsselten Nachrichten ist daher auf diesem Gerät aus. Führen Sie sudo snap connect rocketchat-desktop:password-manager-service in einem Terminal aus und starten Sie die App neu.",
+          "user-limit": "In diesem Arbeitsbereich ist bereits der Suchindex von 4 Benutzern auf diesem Computer vorhanden, daher wird der Index eines anderen Benutzers nicht geöffnet. Verwenden Sie „Lokalen Suchindex löschen“, um Platz zu schaffen."
+        }
+      },
       "clearPermittedScreenCaptureServers": {
         "title": "Erlaubte Bildschirmaufnahmeserver löschen",
         "description": "Löschen Sie Server, die Bildschirme von dieser App erfassen dürfen"
@@ -469,7 +516,8 @@
       },
       "transparentWindow": {
         "title": "Transparentes Fenstereffekt",
-        "description": "Natives Vibrancy-/Transparenzeffekt für das Fenster aktivieren. Erfordert Neustart zur Anwendung."
+        "description": "Zeigt das Vibrancy-Material von macOS, sodass der Schreibtisch durch das App-Fenster scheint. Dieser Effekt benötigt mehr GPU-Leistung, auch wenn die App inaktiv ist.",
+        "hint": "Rocket.Chat fragt nach einem Neustart, wenn Sie diese Einstellung ändern."
       },
       "themeAppearance": {
         "title": "Design",
@@ -498,6 +546,20 @@
         "title": "Größenlimit für PDF-Vorschauen in verschlüsselten Räumen (MB)",
         "description": "Verschlüsselte Dateien werden für Vorschauen in den Arbeitsspeicher geladen. Dateien, die größer als dieses Limit sind, werden direkt heruntergeladen."
       },
+      "pullRequestUpdates": {
+        "title": "Updates aus Pull-Requests",
+        "description": "Aktualisiere diese App auf den Build eines Desktop-Pull-Requests und wechsle zwischen Pull-Requests und Releases, ohne manuell zu installieren. Ein Wechsel kann eine ältere Version installieren, und eine ältere Version kann die Daten einer neueren möglicherweise nicht lesen. Verwende dies nur zum Testen von Pull-Requests.",
+        "unavailable": "Nicht verfügbar: Diese App kann sich nicht selbst aktualisieren, oder ein Administrator verwaltet ihre Updates.",
+        "placeholder": "Pull-Request-Nummer, zum Beispiel 3700",
+        "add": "Hinzufügen",
+        "reading": "Pull-Request wird gelesen…",
+        "noBuild": "Noch kein Build für diese Plattform.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, erstellt am {{- date}}",
+        "switch": "Zu diesem Build wechseln",
+        "current": "Aktueller Update-Kanal",
+        "remove": "Aus der Liste entfernen"
+      },
       "uiPreview": {
         "title": "Einen Web-UI-Build laden",
         "description": "Führt einen Build des Rocket.Chat-Webclients anstelle der eigenen Oberfläche eines Workspaces aus und behält deine Sitzung bei. Füge „develop“ oder eine Rocket.Chat-PR-Nummer (beide von ghcr.io bezogen) oder die URL eines bereitgestellten Bundles hinzu und wende es dann auf einen Workspace an. Das Aktualisieren eines Eintrags sucht nach einem neueren Build und lädt die Workspaces neu, die ihn verwenden.",
@@ -525,6 +587,62 @@
           "merged": "Zusammengeführt",
           "closed": "Geschlossen"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Suche in verschlüsselten Nachrichten",
+        "noServers": "Füge einen Arbeitsbereich hinzu, um die Suche in verschlüsselten Nachrichten einzurichten.",
+        "signIn": "Öffne diesen Arbeitsbereich und melde dich an, um die Suche in verschlüsselten Nachrichten einzurichten.",
+        "enabled": {
+          "title": "Verschlüsselte Nachrichten auf diesem Computer indexieren",
+          "description": "Ermöglicht die Suche in verschlüsselten Nachrichten über den Bereich „Nachrichten durchsuchen“ im Raum. Der Server erhält weder den Index noch diese Einstellungen. Beim Ausschalten wird der Index des Arbeitsbereichs auf diesem Gerät sofort gelöscht."
+        },
+        "experimental": "Experimentell",
+        "rooms": {
+          "title": "Indizierte Räume",
+          "description": "Nur Räume in dieser Liste werden indexiert. Räume können auch über den Bereich „Nachrichten durchsuchen“ im Raum hinzugefügt werden.",
+          "empty": "Dieses Gerät indexiert keine Räume dieses Arbeitsbereichs.",
+          "left": "Sie sind kein Mitglied des Raums mehr",
+          "remove": "Entfernen",
+          "removeAll": "Alle Räume entfernen",
+          "add": "Raum indexieren",
+          "addPlaceholder": "Verschlüsselten Raum auswählen",
+          "openWorkspace": "Öffne diesen Arbeitsbereich, um seine verschlüsselten Räume aufzulisten.",
+          "status": {
+            "done": "Alle Nachrichten sind indexiert",
+            "since": "Indexiert seit {{date}}. Ältere Nachrichten werden indexiert.",
+            "limited": "Indexiert seit {{date}}. Ältere Nachrichten liegen hinter der Verlaufsgrenze.",
+            "waiting": "Wartet auf Indexierung",
+            "unavailable": "Öffne diesen Arbeitsbereich und entsperre seine verschlüsselten Nachrichten, um den Indexierungsstatus jedes Raums zu sehen."
+          }
+        },
+        "pace": {
+          "title": "Indexierung alter Nachrichten",
+          "description": "Wie weit zurück und wie schnell dieses Gerät alte Nachrichten der aufgeführten Räume indexiert. Schnellere Werte erhöhen die Last auf dem Server.",
+          "backfillMonths": {
+            "title": "Verlaufstiefe (Monate)",
+            "description": "Wie weit zurück die App alte verschlüsselte Nachrichten indexiert. 0 indexiert nur neue Nachrichten. Standard: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Verlaufsgrenze des Raums (Nachrichten)",
+            "description": "Die App hört auf, die alten Nachrichten eines Raums zu indexieren, sobald so viele Nachrichten erreicht sind oder die Verlaufstiefe erreicht ist, je nachdem, was zuerst eintritt. 0 bedeutet keine Grenze. Standard: 0. Neue Nachrichten werden immer indexiert."
+          },
+          "pageSize": {
+            "title": "Nachrichten pro Verlaufsanfrage",
+            "description": "Wie viele alte Nachrichten die App pro Anfrage anfordert, von 10 bis 100. Standard: 100. Größere Seiten erhöhen die Last auf dem Server pro Anfrage."
+          },
+          "pauseSeconds": {
+            "title": "Pause zwischen Anfragen (Sekunden)",
+            "description": "Wie lange die App zwischen zwei Anfragen wartet, wenn sie alte verschlüsselte Nachrichten indexiert. Standard: 12. Kleinere Werte erhöhen die Last auf dem Server. Das Ratenlimit des Servers gilt weiterhin."
+          },
+          "backoffMinSeconds": {
+            "title": "Mindestwartezeit bei Wiederholung (Sekunden)",
+            "description": "Wie lange die App nach einem Serverfehler wartet, bevor sie es erneut versucht. Die Wartezeit verdoppelt sich nach jedem Fehler, bis zum Maximum. Standard: 10."
+          },
+          "backoffMaxSeconds": {
+            "title": "Maximale Wartezeit bei Wiederholung (Sekunden)",
+            "description": "Die längste Wartezeit der App, bevor sie es nach Serverfehlern erneut versucht. Standard: 600."
+          }
+        }
       }
     },
     "appearance": "Darstellung",
@@ -536,7 +654,8 @@
     "connectTimeout": "Zeitüberschreitung beim Verbindungsaufbau",
     "differentCertificate": "Zertifikat unterscheidet sich vom Vorigen.\n\n {{- detail}}",
     "noValidServerFound": "Kein gültiger Server unter dieser URL gefunden",
-    "offline": "Überprüfen Sie Ihre Internetverbindung!"
+    "offline": "Überprüfen Sie Ihre Internetverbindung!",
+    "addServerDisabled": "Ihr Administrator hat das Hinzufügen von Arbeitsbereichen deaktiviert."
   },
   "landing": {
     "invalidUrl": "Ungültige url",
@@ -730,7 +849,12 @@
       "failed": "Fehlgeschlagen",
       "dismiss": "Schließen"
     },
-    "uiPreview": "UI-Vorschau: {{- label}}"
+    "uiPreview": "UI-Vorschau: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Zurücksetzen"
+    }
   },
   "touchBar": {
     "formatting": "Formatierung",

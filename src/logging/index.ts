@@ -5,6 +5,8 @@ import type { WebContents } from 'electron';
 import { app, ipcMain } from 'electron';
 import log from 'electron-log';
 
+import { ownerOnlyFileMode } from '../app/main/ownerOnlyFile';
+import { isServerPageUrl } from '../servers/common';
 import { select, watch } from '../store';
 import type { RootState } from '../store/rootReducer';
 import {
@@ -15,6 +17,7 @@ import {
   registerWebContentsServer,
 } from './context';
 import { LogDeduplicator } from './dedup';
+import { isExpectedError } from './expectedErrors';
 import { logLoggingFailure } from './fallback';
 import { createPrivacyHook, redactSensitiveData } from './privacy';
 
@@ -55,6 +58,8 @@ const overrideConsole = () => {
 
     // Override console.error to use electron-log error level with context
     console.error = (...args: any[]) => {
+      // An expected error is logged by the code that threw it, not here.
+      if (args.some(isExpectedError)) return;
       const context = getLogContext();
       const contextStr = formatLogContext(context);
       log.error(contextStr, ...args);
@@ -121,11 +126,22 @@ const configureLogging = () => {
         '[{y}-{m}-{d} {h}:{i}:{s}.{ms}] [{level}] {text}';
       // Enable async writes — batches multiple log lines into single fs.writeFile calls
       (log.transports.file as any).sync = false;
+      // electron-log creates main.log on rotation too, so the mode lives in the transport
+      log.transports.file.writeOptions = {
+        ...log.transports.file.writeOptions,
+        mode: ownerOnlyFileMode,
+      };
       // Let electron-log use its default path: ~/Library/Logs/{app name}/main.log
 
       // Configure console transport with enhanced format
       log.transports.console.format =
         '[{y}-{m}-{d} {h}:{i}:{s}.{ms}] [{level}] {text}';
+
+      // Whoever started the app can close its output while it runs. Unhandled,
+      // that error is logged, which fails again, without end.
+      for (const output of [process.stdout, process.stderr]) {
+        output?.on('error', () => undefined);
+      }
 
       // Use original console to prevent recursion when console is overridden
       log.transports.console.writeFn = ({ message }) => {
@@ -172,14 +188,18 @@ const configureLogging = () => {
 
         if (sync) {
           try {
-            fs.appendFileSync(errorJsonlPath, content);
+            fs.appendFileSync(errorJsonlPath, content, {
+              mode: ownerOnlyFileMode,
+            });
           } catch (err) {
             originalConsole.error('Failed to write error log:', err);
           }
         } else {
-          fs.promises.appendFile(errorJsonlPath, content).catch((err) => {
-            originalConsole.error('Failed to write error log:', err);
-          });
+          fs.promises
+            .appendFile(errorJsonlPath, content, { mode: ownerOnlyFileMode })
+            .catch((err) => {
+              originalConsole.error('Failed to write error log:', err);
+            });
         }
       };
 
@@ -281,7 +301,7 @@ export const setupWebContentsLogging = () => {
         if (selectFunction && origin) {
           const servers = selectFunction((state: RootState) => state.servers);
           const matchedServer = servers.find(
-            (s: any) => s.url && origin.startsWith(s.url.replace(/\/$/, ''))
+            (s: any) => s.url && isServerPageUrl(origin, s.url)
           );
           if (matchedServer?.url) {
             event.returnValue = getHost(matchedServer.url);
@@ -314,8 +334,7 @@ export const setupWebContentsLogging = () => {
                   (state: RootState) => state.servers
                 );
                 const server = servers.find(
-                  (s: any) =>
-                    s.url && currentUrl.startsWith(s.url.replace(/\/$/, ''))
+                  (s: any) => s.url && isServerPageUrl(currentUrl, s.url)
                 );
                 serverUrl = server?.url || 'unknown';
               }

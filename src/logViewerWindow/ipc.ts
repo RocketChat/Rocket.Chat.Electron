@@ -2,7 +2,6 @@ import fs, { createWriteStream } from 'fs';
 import path from 'path';
 
 import archiver from 'archiver';
-import type { Event } from 'electron';
 import {
   app,
   BrowserWindow,
@@ -14,6 +13,7 @@ import {
 import i18next from 'i18next';
 
 import { packageJsonInformation } from '../app/main/app';
+import { ownerOnlyDirMode, ownerOnlyFileMode } from '../app/main/ownerOnlyFile';
 import { handle } from '../ipc/main';
 import { getHost } from '../logging/context';
 import { dispatch, select } from '../store';
@@ -22,6 +22,7 @@ import { LOG_VIEWER_WINDOW_OPEN_STATE_CHANGED } from '../ui/actions';
 import { getRootWindow } from '../ui/main/rootWindow';
 import { watchWindowControls } from '../ui/main/secondaryWindowControls';
 import { focusSecondaryWindow } from '../ui/main/secondaryWindowFocus';
+import { lockWindowNavigation } from '../ui/main/secondaryWindowNavigation';
 import {
   getSavedWindowBounds,
   onWindowBoundsReset,
@@ -303,14 +304,7 @@ const buildLogViewerWindow = async (focusOnShow: boolean): Promise<void> => {
     }
   });
 
-  logViewerWindow.webContents.on(
-    'will-navigate',
-    (event: Event, url: string) => {
-      if (!url.startsWith('file://')) {
-        event.preventDefault();
-      }
-    }
-  );
+  lockWindowNavigation(logViewerWindow);
 
   watchWindowBounds('logViewer', logViewerWindow);
   watchWindowControls(logViewerWindow);
@@ -436,9 +430,9 @@ export const startLogViewerWindowHandler = (): void => {
           if (!options?.filePath) {
             const logDir = path.dirname(logPath);
             if (!(await pathExists(logDir))) {
-              await mkdir(logDir, { recursive: true });
+              await mkdir(logDir, { recursive: true, mode: ownerOnlyDirMode });
             }
-            await writeFile(logPath, '');
+            await writeFile(logPath, '', { mode: ownerOnlyFileMode });
           } else {
             return {
               success: false,
@@ -618,7 +612,7 @@ export const startLogViewerWindowHandler = (): void => {
   handle('log-viewer-window/clear-logs', async () => {
     try {
       const logPath = getLogFilePath();
-      await writeFile(logPath, '');
+      await writeFile(logPath, '', { mode: ownerOnlyFileMode });
       return { success: true };
     } catch (error) {
       console.error('Failed to clear log file:', error);

@@ -6,6 +6,7 @@ import { useSelector } from 'react-redux';
 import { dispatch } from '../../../store';
 import type { RootState } from '../../../store/rootReducer';
 import { SIDE_BAR_ADD_NEW_SERVER_CLICKED } from '../../actions';
+import { selectIsAddNewServersEnabled } from '../../selectors';
 import { isDarwin } from '../../utils/platform';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { useServers } from '../hooks/useServers';
@@ -40,9 +41,7 @@ export const TabBar = ({
 
   const servers = useServers();
 
-  const isAddNewServersEnabled = useSelector(
-    ({ isAddNewServersEnabled }: RootState) => isAddNewServersEnabled
-  );
+  const isAddNewServersEnabled = useSelector(selectIsAddNewServersEnabled);
 
   const isTransparentWindowEnabled = useSelector(
     ({ isTransparentWindowEnabled }: RootState) => isTransparentWindowEnabled

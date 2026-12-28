@@ -176,3 +176,5 @@ unless a release owner explicitly asks for them.
   the tray context menu.
 - `qa/supported-versions/` covers startup behavior that allows, warns about, or
   blocks a server based on its supported version.
+- `qa/beforeunload-guard/` covers Login on web, deep links, reloads, the
+  storage wipe after a logout, and quit when a page cancels `beforeunload`.

@@ -1,3 +1,5 @@
+import fs from 'fs';
+
 import type { PersistableValues } from '../PersistableValues';
 import type * as PersistenceModule from './persistence';
 
@@ -292,4 +294,37 @@ describe('settings store resilience on roaming profiles', () => {
       'someValue'
     );
   });
+});
+
+describe('settings store file mode', () => {
+  beforeEach(() => {
+    jest.resetModules();
+  });
+
+  it('opens config.json with owner-only mode', () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const ElectronStore = require('electron-store');
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const persistence: typeof PersistenceModule = require('./persistence');
+    persistence.getPersistedValues();
+
+    expect(ElectronStore).toHaveBeenCalledWith(
+      expect.objectContaining({ configFileMode: 0o600 })
+    );
+  });
+
+  (process.platform === 'win32' ? it.skip : it)(
+    'tightens an existing config.json to owner-only',
+    () => {
+      const chmod = jest
+        .spyOn(fs, 'chmodSync')
+        .mockImplementation(() => undefined);
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const persistence: typeof PersistenceModule = require('./persistence');
+      persistence.getPersistedValues();
+
+      expect(chmod).toHaveBeenCalledWith('/tmp/userData/config.json', 0o600);
+      chmod.mockRestore();
+    }
+  );
 });

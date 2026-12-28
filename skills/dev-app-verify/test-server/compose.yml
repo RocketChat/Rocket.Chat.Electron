@@ -1,0 +1,62 @@
+# Local Rocket.Chat workspace for checks that write data. It listens only on
+# 127.0.0.1. Runbook: skills/dev-app-verify/SKILL.md, "Local test server".
+name: desktop-verify
+services:
+  mongo:
+    image: mongodb/mongodb-community-server:8.0-ubi8
+    # The image does not start the replica set that Rocket.Chat needs.
+    entrypoint: |
+      bash -c
+        "mongod --replSet rs0 --bind_ip_all &
+          until mongosh --quiet --eval \"db.adminCommand('ping')\"; do sleep 1; done;
+          mongosh --quiet --eval \"try { rs.status() } catch (e) { rs.initiate({_id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }]}) }\";
+        wait"
+    volumes:
+      - mongo:/data/db
+  rocketchat:
+    image: ${RC_IMAGE:-ghcr.io/rocketchat/rocket.chat:8.9.2}
+    depends_on:
+      - mongo
+    environment:
+      MONGO_URL: mongodb://mongo:27017/rocketchat?replicaSet=rs0
+      ROOT_URL: http://localhost:${RC_PORT:-3300}
+      PORT: "3000"
+      ADMIN_USERNAME: ${RC_ADMIN_USERNAME:-verify-admin}
+      ADMIN_PASS: ${RC_ADMIN_PASS:-verify-admin-pass}
+      ADMIN_EMAIL: verify-admin@localhost.local
+      OVERWRITE_SETTING_Show_Setup_Wizard: completed
+      # Without it, a restart with new settings shows a "Unique ID change" modal.
+      OVERWRITE_SETTING_Deployment_FingerPrint_Verified: "true"
+      # A new server asks for an email code at login. Nothing sends that email here.
+      OVERWRITE_SETTING_Accounts_TwoFactorAuthentication_Enabled: "false"
+      OVERWRITE_SETTING_Accounts_TwoFactorAuthentication_By_Email_Enabled: "false"
+      # 8.x refuses a socket login that carries no client IP. The proxy adds it.
+      HTTP_FORWARDED_COUNT: "1"
+  proxy:
+    image: nginx:1.27-alpine
+    depends_on:
+      - rocketchat
+    configs:
+      - source: proxy
+        target: /etc/nginx/conf.d/default.conf
+    ports:
+      - "127.0.0.1:${RC_PORT:-3300}:80"
+configs:
+  proxy:
+    content: |
+      map $$http_upgrade $$connection_upgrade { default upgrade; '' close; }
+      server {
+        listen 80;
+        client_max_body_size 100m;
+        location / {
+          proxy_pass http://rocketchat:3000;
+          proxy_http_version 1.1;
+          proxy_set_header Upgrade $$http_upgrade;
+          proxy_set_header Connection $$connection_upgrade;
+          proxy_set_header Host $$http_host;
+          proxy_set_header X-Forwarded-For $$remote_addr;
+          proxy_read_timeout 1h;
+        }
+      }
+volumes:
+  mongo:

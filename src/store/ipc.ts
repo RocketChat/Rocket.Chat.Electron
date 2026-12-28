@@ -1,7 +1,7 @@
 import type { WebContents } from 'electron';
 import type { AnyAction, Middleware, MiddlewareAPI } from 'redux';
 
-import { handle as handleOnMain, invoke as invokeFromMain } from '../ipc/main';
+import { handle as handleOnMain } from '../ipc/main';
 import {
   handle as handleFromRenderer,
   invoke as invokeFromRenderer,
@@ -37,7 +37,9 @@ export const forwardToRenderers: Middleware = (api: MiddlewareAPI) => {
       renderers.delete(webContents);
       return;
     }
-    invokeFromMain(webContents, 'redux/action-dispatched', action);
+    // Fire and forget: waiting for a reply leaks a listener per action while
+    // a renderer is hung or crashed. The empty id fits the renderer's handler.
+    webContents.send('redux/action-dispatched', '', action);
   };
 
   handleOnMain('redux/action-dispatched', async (webContents, action) => {

@@ -152,7 +152,7 @@ msiexec /i rocketchat-<version>-win-x64.msi /quiet
 | `/forcerestart`    | Force restart after installation    |
 | `/l*v <logfile>`   | Verbose logging to file             |
 | `TARGETDIR=<path>` | Custom installation directory       |
-| `ALLUSERS=1`       | Install for all users               |
+| `ALLUSERS=1`       | Install for all users (the default) |
 | `ALLUSERS=""`      | Install for current user            |
 
 #### Examples
@@ -476,11 +476,13 @@ Pre-configure the default server(s) that users connect to by creating a `servers
 
 #### File Locations
 
-| Platform | Per-User Location                            | System-Wide Location                    |
-| -------- | -------------------------------------------- | --------------------------------------- |
-| Windows  | `%APPDATA%\Rocket.Chat\`                     | `%PROGRAMFILES%\Rocket.Chat\Resources\` |
-| macOS    | `~/Library/Application Support/Rocket.Chat/` | `/Library/Preferences/Rocket.Chat/`     |
-| Linux    | `~/.config/Rocket.Chat/`                     | `/opt/Rocket.Chat/resources/`           |
+| Platform | Per-User Location                            | System-Wide Location                                                                                                                                 |
+| -------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Windows  | `%APPDATA%\Rocket.Chat\`                     | `%PROGRAMFILES%\Rocket.Chat\resources\` (all users install), `%LOCALAPPDATA%\Programs\Rocket.Chat\resources\` (per-user install)                 |
+| macOS    | `~/Library/Application Support/Rocket.Chat/` | `/Library/Preferences/Rocket.Chat/` (replaces the copy in the app bundle)                                                                            |
+| Linux    | `~/.config/Rocket.Chat/`                     | `/opt/Rocket.Chat/resources/`                                                                                                                        |
+
+The app reads the system-wide file and the per-user file, and merges them. When both files name the same URL, the title in the per-user file wins. The app reads `servers.json` only when the sidebar has no workspace, for example on the first start. It reads the per-user file once and then deletes it. Workspaces that users already have stay in the sidebar.
 
 #### File Format
 
@@ -513,7 +515,7 @@ Override user settings for enterprise deployments by creating an `overridden-set
 
 #### File Locations
 
-Same locations as `servers.json` (see table above).
+The app reads `overridden-settings.json` from the per-user folder (`%APPDATA%\Rocket.Chat\` on Windows) and from the app folder, which is the `resources` folder of the install. When both files set a key, the app folder file wins. On macOS, a file in `/Library/Preferences/Rocket.Chat/` replaces the copy in the app bundle, so use that location to keep the setting through an update.
 
 #### Available Settings
 
@@ -527,8 +529,11 @@ Same locations as `servers.json` (see table above).
 | `isMenuBarEnabled`                 | boolean | `false` (Windows/Linux; unused on macOS) | `true` keeps the menu bar always visible; `false` auto-hides it (press Alt to show temporarily). |
 | `isTrayIconEnabled`                | boolean | `true`  | Enable system tray icon                |
 | `isUpdatingEnabled`                | boolean | `true`  | Allow user to update the app           |
-| `isAddNewServersEnabled`           | boolean | `true`  | Allow adding new servers               |
+| `isAddNewServersEnabled`           | boolean | `true`  | `false` stops users from adding workspaces |
 | `isContextMenuEnabled`             | boolean | `true`  | Show the right-click menu inside workspaces. When set, it locks the **View > Right-click menu** item. |
+| `isHardwareAccelerationEnabled`    | boolean | `true`  | Use the GPU to draw the app. `false` turns hardware acceleration off from the first launch, the same as `--disable-gpu`. |
+| `isTransparentWindowEnabled`       | boolean | `false` | macOS only. Show the vibrancy material behind the app window. It uses more GPU power, also when the app is idle. |
+| `isPerformanceSettingsSectionEnabled` | boolean | `true` | Show the **Performance** section in the settings window. `false` hides the section and its settings from the sidebar and the search. The settings keep their values, and this file can still set them. |
 
 `isContextMenuEnabled` is a lock. The other settings in this table set a value
 when the app starts, and the user can change it until the next start. When
@@ -542,6 +547,10 @@ When the right-click menu is off, a right-click inside a workspace does not
 open the native menu of the app. This also removes the spell-check suggestions
 and the Cut, Copy and Paste items of that menu. The keyboard shortcuts for
 those actions still work. Right-click handlers of the web client still run.
+
+`isAddNewServersEnabled` is a lock. The app applies it at every start. When the value is `false`, users cannot add a workspace from the **+** button, the menus, the add-server view or a deep link. Workspaces that are already in the sidebar keep working, and the app does not remove them. The app does not save the value. Removing the key allows adding again at the next start. The value can be `true`, `false`, `"true"` or `"false"`. Any other value turns adding off.
+
+The settings in the **Performance** section of the settings window (`isHardwareAccelerationEnabled` and `isTransparentWindowEnabled`) show as read-only when this file sets them, with the text "Your administrator controls this setting."
 
 #### Example: Enterprise Lockdown Configuration
 

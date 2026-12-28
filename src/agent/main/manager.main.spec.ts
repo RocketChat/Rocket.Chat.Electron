@@ -1671,6 +1671,8 @@ describe('createAgentManager', () => {
     expect(requests().map(({ method }) => method)).toEqual([
       'initialize',
       'session/new',
+      // Fast mode is off until the user picks it, as in a conversation.
+      'session/set_config_option',
     ]);
     expect(requests()[1].params.mcpServers).toEqual([]);
     expect(store.getSetting('agent.configOptions.claude')).toEqual(first);
@@ -1679,9 +1681,58 @@ describe('createAgentManager', () => {
       provider: 'claude',
       options: first,
     });
-    // Saved options need no new session.
+    // Options read a moment ago need no new session.
     await manager.loadConfig('claude');
-    expect(requests()).toHaveLength(2);
+    expect(requests()).toHaveLength(3);
+  });
+
+  it('shows the options of an earlier run at once, then the models that the agent offers now', async () => {
+    const { store, manager } = setup();
+    const saved = [
+      {
+        id: 'model',
+        name: 'model',
+        category: 'model',
+        currentValue: 'opus',
+        options: [{ value: 'opus', name: 'OLD OPUS' }],
+      },
+    ];
+    store.setSetting('agent.configOptions.claude', saved);
+    store.setSetting('agent.config.claude', { model: 'sonnet' });
+
+    await expect(manager.loadConfig('claude')).resolves.toEqual(saved);
+    await until(() => events.some(({ type }) => type === 'config'));
+
+    const [model, effort, fast] = await manager.loadConfig('claude');
+    expect(model.options.map(({ name }) => name)).toEqual(['OPUS', 'SONNET']);
+    // The efforts are those of the user's model, not of the agent's default.
+    expect(model.currentValue).toBe('sonnet');
+    expect(effort.options.map(({ value }) => value)).toEqual(['low', 'medium']);
+    expect(fast.currentValue).toBe('off');
+    expect(hasReceived('session/prompt')).toBe(false);
+  });
+
+  it('keeps the saved options when the agents are turned off during a new read', async () => {
+    const { store, manager } = setup(undefined, {
+      behavior: 'hang:session/new',
+    });
+    const saved = [
+      {
+        id: 'model',
+        name: 'model',
+        category: 'model',
+        currentValue: 'opus',
+        options: [{ value: 'opus', name: 'OPUS' }],
+      },
+    ];
+    store.setSetting('agent.configOptions.claude', saved);
+
+    await manager.loadConfig('claude');
+    await until(() => hasReceived('session/new'));
+    await manager.closeAll();
+
+    await until(() => !isAlive(requests()[0].pid));
+    expect(store.getSetting('agent.configOptions.claude')).toEqual(saved);
   });
 
   describe('automatic titles', () => {

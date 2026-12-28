@@ -335,6 +335,9 @@ export const stopProcess = (child: ChildProcess) => {
 };
 
 const DISCOVERY_TIMEOUT_MS = 60_000;
+// An agent offers new models after an update or when its service adds one. Each read can leave
+// an empty session in the agent's own history, so it stays rare.
+const CONFIG_MAX_AGE_MS = 24 * 60 * 60_000;
 // The first start of an agent can be slow, for example when it downloads its parts.
 const START_TIMEOUT_MS = 120_000;
 
@@ -657,62 +660,78 @@ export const createAgentManager = ({
     }
   };
 
-  // The picker needs an agent's models before its first conversation. A session that gets
-  // no prompt reports them and spends no tokens.
-  const discovering = new Map<AgentProvider, Promise<AgentConfigOption[]>>();
-  const discoverConfig = async (
-    provider: AgentProvider
-  ): Promise<AgentConfigOption[]> => {
-    const command = await getCommand(provider, 'approval-required');
-    const { cwd } = sessionAccess(getSettings(), workingDirectory);
-    return withBareSession(
-      { command, cwd, meta: command.sessionMeta },
-      async (_agent, { configOptions }) => {
-        const options = shownConfig(configOptions);
-        if (options.length > 0) publishConfig(provider, options);
-        return currentConfig(provider);
-      }
-    );
-  };
-  /** The picker's options, read from the agent once when no session has reported them yet. */
-  const loadConfig = (provider: AgentProvider) => {
-    const known = currentConfig(provider);
-    if (known.length > 0) return Promise.resolve(known);
-    let pending = discovering.get(provider);
-    if (!pending) {
-      pending = discoverConfig(provider)
-        // An agent that cannot start has no options yet; its status says why.
-        .catch(() => [])
-        .finally(() => discovering.delete(provider));
-      discovering.set(provider, pending);
-    }
-    return pending;
-  };
-
-  /** The user's model, at its lowest effort and speed: a title needs no more. */
-  const applyTitleConfig = async (
-    provider: AgentProvider,
+  /** Gives each option of a bare session its wanted value and returns the options that result. */
+  const applyConfig = async (
     agent: AgentConnection,
-    {
-      sessionId,
-      configOptions,
-    }: Parameters<Parameters<typeof withBareSession>[1]>[1]
+    sessionId: string,
+    offered: AgentConfigOption[],
+    wanted: (option: AgentConfigOption) => string | undefined
   ) => {
-    let options = shownConfig(configOptions);
+    let options = offered;
     for (const category of ['model', 'thought_level', 'speed']) {
       const option = options.find((item) => item.category === category);
-      if (!option) continue;
-      const value = {
-        model: choices(provider)[option.id],
-        thought_level: 'low',
-        speed: 'off',
-      }[category];
+      const value = option && wanted(option);
       if (!value || option.currentValue === value || !isOffered(option, value))
         continue;
       // eslint-disable-next-line no-await-in-loop -- the model decides which efforts the next step finds
       const changed = await agent.setConfigOption(sessionId, option.id, value);
       if (changed) options = shownConfig(changed);
     }
+    return options;
+  };
+
+  // The picker needs an agent's models before its first conversation. A session that gets
+  // no prompt reports them and spends no tokens.
+  const discovering = new Map<AgentProvider, Promise<AgentConfigOption[]>>();
+  const discoveredAt = new Map<AgentProvider, number>();
+  let discoveryAbort = new AbortController();
+  const discoverConfig = async (
+    provider: AgentProvider,
+    signal: AbortSignal
+  ): Promise<AgentConfigOption[]> => {
+    const command = await getCommand(provider, 'approval-required');
+    const { cwd } = sessionAccess(getSettings(), workingDirectory);
+    return withBareSession(
+      { command, cwd, meta: command.sessionMeta, signal },
+      async (agent, { sessionId, configOptions }) => {
+        const offered = shownConfig(configOptions);
+        let options = offered;
+        let appliedChanges: number;
+        // The efforts belong to a model, so the picker needs those of the user's choice.
+        do {
+          appliedChanges = choiceChanges;
+          // eslint-disable-next-line no-await-in-loop -- applies a choice that the user made meanwhile
+          options = await applyConfig(
+            agent,
+            sessionId,
+            options,
+            ({ id, category }) =>
+              choices(provider)[id] ??
+              (category === 'speed' ? 'off' : undefined)
+          ).catch(() => offered);
+        } while (appliedChanges !== choiceChanges);
+        signal.throwIfAborted();
+        if (options.length > 0) publishConfig(provider, options);
+        discoveredAt.set(provider, Date.now());
+        return currentConfig(provider);
+      }
+    );
+  };
+  /** The picker's options: the saved ones at once, while the agent is asked again when they are old. */
+  const loadConfig = (provider: AgentProvider) => {
+    const known = currentConfig(provider);
+    const isFresh =
+      known.length > 0 &&
+      Date.now() - (discoveredAt.get(provider) ?? 0) < CONFIG_MAX_AGE_MS;
+    let pending = discovering.get(provider);
+    if (!pending && !isFresh) {
+      pending = discoverConfig(provider, discoveryAbort.signal)
+        // An agent that cannot start keeps the options it had; its status says why.
+        .catch(() => known)
+        .finally(() => discovering.delete(provider));
+      discovering.set(provider, pending);
+    }
+    return pending && known.length === 0 ? pending : Promise.resolve(known);
   };
 
   // The titles in the making, by conversation; an abort keeps the title that is there.
@@ -747,7 +766,18 @@ export const createAgentManager = ({
           },
         },
         async (agent, session) => {
-          await applyTitleConfig(provider, agent, session);
+          // The user's model, at its lowest effort and speed: a title needs no more.
+          await applyConfig(
+            agent,
+            session.sessionId,
+            shownConfig(session.configOptions),
+            ({ id, category }) =>
+              ({
+                model: choices(provider)[id],
+                thought_level: 'low',
+                speed: 'off',
+              })[category]
+          );
           return agent.prompt(session.sessionId, [
             { type: 'text', text: titlePrompt(exchange, unwanted) },
           ]);
@@ -2546,6 +2576,8 @@ export const createAgentManager = ({
       isQuitting ||= quitting;
       if (quitting) store.setSetting(QUIT_AT_KEY, Date.now());
       for (const conversationId of titling.keys()) stopTitle(conversationId);
+      discoveryAbort.abort(new Error('The agents are turned off.'));
+      discoveryAbort = new AbortController();
       await Promise.all([...running.keys()].map((id) => close(id)));
     },
   };

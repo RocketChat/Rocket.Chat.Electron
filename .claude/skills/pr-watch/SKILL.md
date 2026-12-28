@@ -47,7 +47,7 @@ Monitor({
 ```
 
 The script exits on its own when all required checks are no longer pending.
-The default required checks are the four `test (…)` jobs of
+The default required checks are the four jobs that run the tests in
 `validate-pr.yml`. Override them with `PR_WATCH_REQUIRED`. Run
 `bash .claude/skills/pr-watch/scripts/watch.sh <pr> --once` to see the
 current snapshot without waiting.

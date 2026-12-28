@@ -103,8 +103,8 @@ Read this before you change `jest.config.js`, the test runner, or the
   runs three shards as three processes on one CI runner. Do NOT try more
   workers, other runner classes or a faster transformer to cut the time of a
   shard.
-- Keep one macOS test job. The organization shares five macOS runners, so a
-  second macOS job in each run makes every pull request wait longer. Four or six
+- Keep one macOS job in each run. The organization shares five macOS runners, so
+  a second macOS job makes every pull request wait longer. Four or six
   shards on one runner were not faster than three (measured Dec 2026).
 - Keep one shard per Windows job. With three shards on one Windows runner, the
   window process of a test ended in 5 of 24 runs. The Electron runner then

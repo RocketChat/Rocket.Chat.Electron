@@ -1,6 +1,6 @@
 ---
 name: dev-app-verify
-description: Drive and screenshot the Rocket.Chat Desktop dev app through its main-process inspector. By default it runs a background instance whose windows never appear or take focus, so the user keeps working. It pairs with a local Docker test server (scripts/background.sh, test-server/compose.yml). Use the scripts/cdp.mjs CLI. It evaluates in the main process or in a server webview, adds a server, logs in and reloads a webview. It also triggers menu items (Simulate Download/Update), captures screenshots and quits cleanly. Use whenever a UI change needs runtime or visual verification that component tests cannot see (paint, clipping, colors, animation, layout). Also reproduces a field report on a real workspace with the packaged app over CDP (scratch profile, REST-token login, iframes inside webviews).
+description: Build, run, drive and screenshot the Rocket.Chat Desktop dev app through its main-process inspector. By default it runs a background instance whose windows never appear or take focus, so the user keeps working. It pairs with a local Docker test server (scripts/background.sh, scripts/test-server.sh). Use the scripts/cdp.mjs CLI. It evaluates in the main process or in a server webview, adds a server, logs in, clicks, types and reloads a webview. It also triggers menu items (Simulate Download/Update), captures screenshots and quits cleanly. Use whenever a UI change needs runtime or visual verification that component tests cannot see (paint, clipping, colors, animation, layout). Also reproduces a field report on a real workspace with the packaged app over CDP (scratch profile, REST-token login, iframes inside webviews).
 ---
 
 # Verify UI in the running dev app
@@ -20,6 +20,20 @@ paths) are macOS-specific by design. It has no Windows variants.
   `Simulate Update Flow`) and screenshot them at specific progress points.
 - You need computed styles, bounding boxes, or DOM structure from the live
   renderer.
+
+## Set up a clean checkout
+
+You need macOS, Node 22 or later, Yarn (the repo pins its version) and, for
+the local test server, Docker. Run every command of this skill from the
+repository root:
+
+```sh
+yarn install
+yarn build     # writes app/. Run it again after each source change.
+```
+
+Then start the background instance below. A new git worktree needs both
+commands too: `app/` and `node_modules/` are not in git.
 
 ## Choose the lane: the user keeps the machine
 
@@ -47,37 +61,36 @@ show the change:
 - It shows no tray icon and no notification banner. The app still gets the
   `show` event of each notification. Check the tray and notifications in the
   foreground lane.
-- Native dialogs do not open. Each one prints `[background] dialog answered:`
-  with its text to the output, and gets its cancel answer. An error at load
+- Native dialogs do not open, also the open and save panels. Each one prints
+  `[background] dialog answered:` with its text to
+  `<profile>/background.log`, and gets its cancel answer. An error at load
   prints `[background] error box:`. Check dialogs in the foreground lane.
 - It can start the `app/` of another checkout: run its Electron with
   `-r <this checkout>/skills/dev-app-verify/scripts/background.cjs`.
 - It uses its own profile, so it runs next to the user's `yarn start` and
-  writes nothing to the real development profile.
+  writes nothing to the real profiles or logs. The app logs are in
+  `<profile>/logs/`, and the process output is in `<profile>/background.log`.
 - Throttling is off, so each capture shows the current frame.
 
 ```sh
-yarn build                                   # after each source change
-launch=$RANDOM$RANDOM
-RC_VERIFY_LAUNCH=$launch skills/dev-app-verify/scripts/background.sh 9340 /tmp/rc-verify-profile &
-bg=$!
 CDP() { node skills/dev-app-verify/scripts/cdp.mjs --port 9340 "$@"; }
-# Wait for the app menu of this launch: the root window and the menu exist
-# then. A hidden temporary window loads app/index.html earlier, and a quit
-# before the menu can hang. The launch token refuses an old instance that
-# still holds the port: the checks would run on its old build.
-ready=
-for i in $(seq 60); do
-  kill -0 "$bg" 2>/dev/null || break
-  CDP --timeout 3000 main "return process.env.RC_VERIFY_LAUNCH === '$launch' && !!electron.Menu.getApplicationMenu()?.getMenuItemById('addNewServer')" 2>/dev/null | grep -q true && { ready=1; break; }
-  sleep 1
-done
-[ -n "$ready" ] || echo "The background instance did not start. Read the output of background.sh."
-CDP add-server http://localhost:3300
-DEV_APP_USER=verify-admin DEV_APP_PASSWORD=verify-admin-pass CDP login localhost:3300
-CDP capture app/index.html /tmp/root.png
-CDP quit                                     # before the next launch
+export DEV_APP_USER=verify-admin DEV_APP_PASSWORD=verify-admin-pass
+skills/dev-app-verify/scripts/test-server.sh &&   # see "Local test server"
+  skills/dev-app-verify/scripts/background.sh 9340 /tmp/rc-verify-profile &&
+  CDP add-server http://localhost:3300 &&
+  CDP login localhost:3300 &&
+  CDP click webview:localhost:3300 'a[href*="/direct/"]' &&
+  CDP click webview:localhost:3300 'textarea[name=msg]' &&
+  CDP type webview:localhost:3300 $'hello\n' &&   # the line break presses Enter
+  CDP capture app/index.html /tmp/root.png &&      # then read the PNG
+  CDP quit                                       # before the next launch
 ```
+
+`background.sh` returns when the app is ready, and the app keeps running. It
+exits 1 and prints the end of the log when the app does not start. Keep the
+`&&` after it: port 9340 can belong to another instance, and the next commands
+would drive that one. Your next shell call can be a new shell: define `CDP`
+again there.
 
 Do not start a second `yarn start` for checks. It always uses inspector port 9339,
 and its restarts take focus. Use `yarn build` and `background.sh`.
@@ -88,9 +101,16 @@ Put test data on the local server, not on a shared workspace. Use
 open.rocket.chat only when a check needs a real workspace.
 
 ```sh
-open -g -j -a Docker   # Docker Desktop can still show its window: hide it
-docker compose -f skills/dev-app-verify/test-server/compose.yml up -d
-curl -sf localhost:3300/api/info   # ready when this prints JSON
+skills/dev-app-verify/scripts/test-server.sh   # returns when the server answers
+```
+
+It starts Docker Desktop when Docker is not running, and hides the window that
+Docker Desktop opens in front of the user.
+
+Stop it when you finish. The data stays for the next run:
+
+```sh
+docker compose -f skills/dev-app-verify/test-server/compose.yml stop
 ```
 
 It serves Rocket.Chat 8.9.2 on http://localhost:3300 with the admin
@@ -121,10 +141,11 @@ the `targets`, `eval` and `frame` commands of `scripts/cdp.mjs`.
 3. **Singleton wedges.** If the inspector port refuses connections while an
    Electron process exists, two instances raced the SingletonLock.
    - Background instance: run `CDP quit`. If the port still does not answer,
-     stop only the process that listens on it
-     (`kill $(lsof -tiTCP:9340 -sTCP:LISTEN)`), then start `background.sh`
-     again. Never kill other processes of the worktree: the user's
-     `yarn start`, `tsc` and Jest run there too.
+     stop the instance by its profile folder, which no other process has:
+     `pkill -f -- '--user-data-dir=/tmp/rc-verify-profile'`. Then start
+     `background.sh` again. Never kill by port or by worktree: port 9340 can
+     belong to another program, and the user's `yarn start`, `tsc` and Jest
+     run in the worktree too.
    - The user's `yarn start` (foreground lane only, after the user agrees):
      run `pkill -9 -f "<worktree-name>"`, wait, then start a single fresh
      `yarn start` (cold boot ≈ 30s).
@@ -153,6 +174,9 @@ menu click there changes the app that the user works in.
 | `add-server <url>`                         | Opens the add-server view, fills the form, submits it, and waits for the new webview. |
 | `login <url-part>`                         | Logs in on that webview with `DEV_APP_USER` and `DEV_APP_PASSWORD`.                   |
 | `reload-webview <url-part>`                | Reloads that webview from the root window.                                            |
+| `capture <target> <file.png>`              | Saves a PNG of a window or a webview, and fails when no new frame paints.             |
+| `click <target> <selector>`                | Real mouse click in the middle of an element. Waits for the element.                  |
+| `type <target> <text>`                     | Real key presses into the focused text field. A line break presses Enter.             |
 | `quit`                                     | Calls `app.quit()` and waits until the port closes and the process exits.             |
 | `targets`                                  | Packaged app: lists the CDP targets (type, URL, id).                                  |
 | `eval <target> '<expr>'`                   | Packaged app: evaluates in one page, webview or iframe target.                        |
@@ -167,6 +191,9 @@ Options and exit codes:
 - Exit code 0 is success. Exit code 1 is a failure: an exception, a timeout,
   no matching webview or target, or no inspector. Exit code 2 is a usage error.
 - The script prints errors on stderr with a `cdp:` prefix.
+
+`<target>` of `capture`, `click` and `type` is a part of a window URL
+(`app/index.html` is the root window) or `webview:<url-part>`.
 
 ### `main` and `webview` expressions
 
@@ -270,7 +297,7 @@ CDP webview open.rocket.chat '({ title: document.title, readyState: document.rea
 - It refuses to submit when the form did not keep the typed URL. An empty
   form adds the default server `https://open.rocket.chat/`.
 - A rejected URL exits 1 with the form error text.
-- Adding a server writes to the dev profile. See "Dev profile" below.
+- Adding a server writes to the profile of the instance.
 
 ### `login`
 
@@ -286,10 +313,21 @@ CDP webview open.rocket.chat '({ title: document.title, readyState: document.rea
   `alreadyLoggedIn` and submits nothing.
 - The command does not answer a two-factor prompt. It exits 1 and prints the
   dialog text. Use a user without two-factor authentication.
+- "Logged in" does not mean painted. A capture right after `login` can show an
+  empty page. Run `click` first, because it waits for its element, or poll the
+  page with `webview`.
 - Use a dedicated test user for each run. A helper that calls `users.logout`
   on a shared admin removes all of that user's tokens on the server. The
   stored resume token then fails, and the web client removes its login keys.
   That looks exactly like a desktop session bug.
+
+### `click` and `type`
+
+- Prefer them to `element.click()` in a `webview` expression. They send real
+  input events, so they also prove that a user can reach the element.
+- `click` exits 1 when no element matches before the timeout, or when another
+  element covers it. The error shows the covering element.
+- `type` exits 1 when no text field has the focus. Click the field first.
 
 ### `reload-webview`
 
@@ -361,11 +399,12 @@ CDP webview open.rocket.chat '({ title: document.title, readyState: document.rea
 
 ## Dev profile
 
-- The dev instance uses the `Rocket.Chat (development)` userData profile. Its
-  persisted settings live in that profile's `config.json`. They include the
+- `yarn start` uses the `Rocket.Chat (development)` userData profile. The
+  background instance uses the profile folder that you pass. The persisted
+  settings live in that profile's `config.json`. They include the
   servers, the selected server, the theme and
   `navigationLayout: 'tabs' | 'sidebar' | 'hidden'`.
 - To switch the layout under test, edit the file and restart. TopBar layouts
   render only with `sidebar` or `hidden`.
-- `add-server`, `login` and a server selection change this profile. Restore
-  the selected server when you finish.
+- `add-server`, `login` and a server selection change the profile. In the
+  foreground lane, restore the selected server when you finish.

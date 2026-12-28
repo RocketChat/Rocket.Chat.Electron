@@ -37,6 +37,11 @@ Dev app commands (main-process inspector, default port 9339):
                                 webview:<url-part>. Turns throttling off for the
                                 capture and fails when no new frame paints,
                                 because a covered window gives an old frame.
+  click <target> <selector>     Real mouse click in the middle of the element.
+                                <target> as for capture. Waits for the element,
+                                and fails when something covers it.
+  type <target> <text>          Real key presses into the focused text field.
+                                A line break in <text> presses Enter.
   quit                          Call app.quit(), then wait until the port closes
                                 and the main process exits. Kills nothing.
 
@@ -387,6 +392,26 @@ function mainLibrary(electron) {
       urls: all.map((wc) => wc.getURL()),
     };
   };
+  // `webview:<url-part>` is a server webview. Any other text is a part of a
+  // window URL.
+  const findContents = (part) => {
+    if (part.startsWith('webview:')) {
+      const { guest, ...failure } = findGuest(part.slice('webview:'.length));
+      return { contents: guest, ...failure };
+    }
+    const all = electron.BrowserWindow.getAllWindows().filter(
+      (w) => !w.isDestroyed()
+    );
+    const matches = all.filter((w) => w.webContents.getURL().includes(part));
+    if (matches.length === 1) {
+      return { contents: matches[0].webContents };
+    }
+    return {
+      error: `${matches.length} window URLs contain "${part}". Window URLs: ${all
+        .map((w) => w.webContents.getURL())
+        .join(', ')}`,
+    };
+  };
   const pageEval = async (contents, source) => {
     try {
       return await contents.executeJavaScript(source, true);
@@ -396,7 +421,15 @@ function mainLibrary(electron) {
   };
   const menuItem = (id) =>
     electron.Menu.getApplicationMenu()?.getMenuItemById(id) ?? null;
-  return { sleep, rootWindow, guests, findGuest, pageEval, menuItem };
+  return {
+    sleep,
+    rootWindow,
+    guests,
+    findGuest,
+    findContents,
+    pageEval,
+    menuItem,
+  };
 }
 
 const runInMain = (session, fn, args, limitMs) =>
@@ -426,28 +459,18 @@ async function webviewInMain(lib, { part, source }) {
 }
 
 async function captureInMain(lib, { part, file, timeoutMs }) {
-  const { BrowserWindow } = require('electron');
-  let contents;
-  if (part.startsWith('webview:')) {
-    const found = lib.findGuest(part.slice('webview:'.length));
-    if (!found.guest) {
-      return { ok: false, error: found.error, urls: found.urls };
-    }
-    contents = found.guest;
-  } else {
-    const windows = BrowserWindow.getAllWindows().filter(
-      (w) => !w.isDestroyed() && w.webContents.getURL().includes(part)
-    );
-    if (windows.length !== 1) {
-      return {
-        ok: false,
-        error: `${windows.length} window URLs contain "${part}". Window URLs: ${BrowserWindow.getAllWindows()
-          .map((w) => w.webContents.getURL())
-          .join(', ')}`,
-      };
-    }
-    contents = windows[0].webContents;
+  const { contents, ...failure } = lib.findContents(part);
+  if (!contents) {
+    return { ok: false, ...failure };
   }
+  // Captures run one at a time: two at once would restore each other's
+  // throttling value.
+  const previous = global.rcVerifyCapture;
+  let done;
+  global.rcVerifyCapture = new Promise((resolve) => {
+    done = resolve;
+  });
+  await previous;
   const throttled = contents.getBackgroundThrottling();
   contents.setBackgroundThrottling(false);
   try {
@@ -475,7 +498,54 @@ async function captureInMain(lib, { part, file, timeoutMs }) {
     };
   } finally {
     contents.setBackgroundThrottling(throttled);
+    done();
   }
+}
+
+async function clickInMain(lib, { part, selector, pointSource, timeoutMs }) {
+  const { contents, ...failure } = lib.findContents(part);
+  if (!contents) {
+    return { ok: false, ...failure };
+  }
+  const deadline = Date.now() + timeoutMs;
+  let point = await lib.pageEval(contents, pointSource);
+  while (point.ok && point.value.error && Date.now() < deadline) {
+    await lib.sleep(100);
+    point = await lib.pageEval(contents, pointSource);
+  }
+  if (!point.ok || point.value.error) {
+    return { ok: false, error: point.error ?? point.value.error };
+  }
+  // Input events use window pixels, so a zoomed page needs the zoom factor.
+  const zoom = contents.getZoomFactor();
+  const x = Math.round(point.value.x * zoom);
+  const y = Math.round(point.value.y * zoom);
+  contents.sendInputEvent({ type: 'mouseMove', x, y });
+  for (const type of ['mouseDown', 'mouseUp']) {
+    contents.sendInputEvent({ type, x, y, button: 'left', clickCount: 1 });
+  }
+  return { ok: true, value: { clicked: selector, x, y } };
+}
+
+async function typeInMain(lib, { part, text, activeSource }) {
+  const { contents, ...failure } = lib.findContents(part);
+  if (!contents) {
+    return { ok: false, ...failure };
+  }
+  const active = await lib.pageEval(contents, activeSource);
+  if (!active.ok || active.value.error) {
+    return { ok: false, error: active.error ?? active.value.error };
+  }
+  for (const char of text) {
+    if (char === '\n') {
+      for (const type of ['keyDown', 'char', 'keyUp']) {
+        contents.sendInputEvent({ type, keyCode: 'Return' });
+      }
+    } else {
+      contents.sendInputEvent({ type: 'char', keyCode: char });
+    }
+  }
+  return { ok: true, value: { typed: text.length, into: active.value.field } };
 }
 
 async function addServerInMain(
@@ -688,6 +758,33 @@ async function reloadInMain(lib, { part, timeoutMs }) {
 
 // ---------------------------------------------------------------- page-side
 
+// The center of the element, when a real click there reaches the element.
+function clickPointPage(selector) {
+  const element = document.querySelector(selector);
+  if (!element) {
+    return { error: `No element matches "${selector}".` };
+  }
+  element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const rect = element.getBoundingClientRect();
+  const x = rect.x + rect.width / 2;
+  const y = rect.y + rect.height / 2;
+  const hit = document.elementFromPoint(x, y);
+  if (!hit || !(element.contains(hit) || hit.contains(element))) {
+    return {
+      error: `"${selector}" is hidden or covered by ${hit ? hit.outerHTML.slice(0, 120) : 'nothing (off screen)'}.`,
+    };
+  }
+  return { x, y };
+}
+
+function activeFieldPage() {
+  const element = document.activeElement;
+  if (!element?.matches('input, textarea, [contenteditable]')) {
+    return { error: 'No text field has the focus. Click it first.' };
+  }
+  return { field: element.outerHTML.slice(0, 120) };
+}
+
 function addServerFillPage(url) {
   return (async () => {
     const input = document.querySelector('form input[placeholder^="http"]');
@@ -868,6 +965,8 @@ const run = async () => {
     'login': [1, 'login <url-part>'],
     'reload-webview': [1, 'reload-webview <url-part>'],
     'capture': [2, 'capture <target> <file.png>'],
+    'click': [2, 'click <target> <selector>'],
+    'type': [2, 'type <target> <text>'],
     'quit': [0, 'quit'],
     'targets': [0, 'targets'],
     'eval': [2, "eval <target> '<expr>'"],
@@ -980,6 +1079,39 @@ const run = async () => {
                 part: args[0],
                 file: path.resolve(args[1]),
                 timeoutMs: options.timeout,
+              },
+              limitMs
+            )
+          )
+        );
+        break;
+      case 'click':
+        print(
+          unwrap(
+            await runInMain(
+              session,
+              clickInMain,
+              {
+                part: args[0],
+                selector: args[1],
+                pointSource: pageCall(clickPointPage, args[1]),
+                timeoutMs: options.timeout,
+              },
+              limitMs
+            )
+          )
+        );
+        break;
+      case 'type':
+        print(
+          unwrap(
+            await runInMain(
+              session,
+              typeInMain,
+              {
+                part: args[0],
+                text: args[1],
+                activeSource: pageCall(activeFieldPage),
               },
               limitMs
             )

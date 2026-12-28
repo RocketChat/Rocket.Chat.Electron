@@ -259,7 +259,10 @@ Cut alphas directly from `dev`. There is no dedicated branch.
      The jobs are `windows-nsis`, `windows-msi`, `windows-appx`, `macos-dmg`
      (dmg + zip + pkg, universal, notarized), `macos-mas`, `linux-appimage`
      (AppImage + deb + rpm + tar.gz) and `linux-snap`. The `linux-snap` job
-     also publishes to the Snapcraft channel for the version.
+     also publishes to Snapcraft, before anyone publishes the draft: an alpha
+     to `edge`, a beta to `edge` and `beta`, a candidate also to `candidate`,
+     and a stable version to all four channels, `stable` included. It skips
+     a channel that already has a newer version.
    - Exactly one job per platform uploads the electron-updater metadata:
      `latest.yml` from `windows-nsis`, `latest-mac.yml` from `macos-dmg`, and
      `latest-linux.yml` from `linux-appimage`. The metadata lists the files
@@ -273,7 +276,7 @@ Cut alphas directly from `dev`. There is no dedicated branch.
      clients.
    - Lint and the Jest suite do not run here. `yarn release:tag` accepts
      only a HEAD that is already on `dev`, `master` or a `release/*` branch.
-     `validate-pr.yml` gates all of these branches.
+     `lint.yml` and `validate-pr.yml` gate all of these branches.
 
    **Dry run without a tag.** `build-release.yml` also accepts
    `workflow_dispatch`, which is always a dry run. Run it from any branch
@@ -285,7 +288,7 @@ Cut alphas directly from `dev`. There is no dedicated branch.
 
 5. Publish the release. Open the draft on GitHub Releases, review the notes,
    and click "Publish release". No client sees the release until a human
-   publishes it.
+   publishes it, except Snap clients, which get it from the tag build.
 
 ## Promoting to a stable release (`dev` → `master`)
 
@@ -484,7 +487,7 @@ Typical release progression:
 - Alpha and beta releases are marked as "Pre-release" on GitHub.
 - A semver tag push (never a branch push) creates a **draft** release, and a
   human reviews and publishes it explicitly. No client receives a release
-  before that. A manual `workflow_dispatch` run is a dry run and publishes
+  before that, except Snap clients, which get it from the tag build. A manual `workflow_dispatch` run is a dry run and publishes
   nothing.
 - The app persists the channel selection, and it survives restarts.
 - Users can switch channels at any time in App settings.

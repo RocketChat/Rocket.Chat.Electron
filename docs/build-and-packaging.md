@@ -50,8 +50,11 @@ Never add an `@ewsjs/xhr` patch to `patches/`. That causes CI conflicts.
   `ia32` and `arm64`.
 - Pull request builds (the `build-artifacts` label) are smaller, so that
   testers get them sooner. Windows builds only an `x64` NSIS installer.
-  macOS builds only an Apple silicon (`arm64`) dmg and zip. A build that
-  needs another architecture must come from a release build.
+  macOS builds only an Apple silicon (`arm64`) dmg and zip. This applies only
+  to the installers of a pull request: `yarn build-mac` and the release builds
+  stay universal.
+- Do not update an older pull request build on an Intel Mac. The newer build
+  does not start there. Install a release build instead.
 - Code signing uses Google Cloud KMS in two phases. This prevents MSI build
   failures from KMS CNG provider conflicts.
 

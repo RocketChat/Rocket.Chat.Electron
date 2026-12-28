@@ -17,6 +17,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'build-artifacts' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
+env:
+  # No job here starts Chromium, so the install does not download it.
+  PUPPETEER_SKIP_DOWNLOAD: 'true'
+
 jobs:
   build:
     permissions:
@@ -67,8 +71,8 @@ jobs:
             **/node_modules
             .yarn/cache
           key: ${{ runner.os }}-${{ runner.arch }}-modules-${{ hashFiles('**/yarn.lock') }}
-          # A pull request that changes yarn.lock starts from the cache that
-          # dev saved (warm-dependency-cache.yml), not from an empty folder.
+          # A pull request that changes yarn.lock starts from the last saved
+          # cache, not from an empty folder.
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-modules-
 
@@ -563,8 +567,7 @@ jobs:
             exit 1
           }
 
-          # PR artifacts: an x64 nsis installer only. Release builds add ia32,
-          # arm64 and msi.
+          # PR artifacts: an x64 nsis installer only.
           yarn electron-builder --config electron-builder.pr.json --publish never --x64 --win nsis
         env:
           WIN_KMS_KEY_RESOURCE: ${{ secrets.WIN_KMS_KEY_RESOURCE }}
@@ -576,7 +579,7 @@ jobs:
         run: |
           sudo mdutil -a -i off
           # PR artifacts: an Apple silicon dmg, plus the zip that the updater
-          # installs. Release builds are universal and add pkg and mas.
+          # installs.
           yarn electron-builder --config electron-builder.pr.json --publish never --mac dmg zip --arm64
         env:
           CSC_LINK: ${{ secrets.MAC_CSC_LINK }}

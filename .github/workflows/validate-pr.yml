@@ -6,37 +6,66 @@ on:
       - master
       - dev
       - 'release/**'
+    # These files are not in the app. Lint still checks them.
     paths-ignore:
       - '**.md'
+      - '.claude/**'
+      - 'docs/**'
+      - 'qa/**'
+      - 'skills/**'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref }}
   cancel-in-progress: true
 
+env:
+  # No job here starts Chromium, so the install does not download it.
+  PUPPETEER_SKIP_DOWNLOAD: 'true'
+
 permissions: {}
 jobs:
-  test:
+  check:
+    name: ${{ matrix.name }}
     permissions:
       contents: read
-    # The slowest shard finished in ~15 min on the first sharded run; a wedged
-    # Electron child under jest-electron-runner otherwise burns the 6 h default.
-    timeout-minutes: 45
+    # The longest job takes about 9 minutes; a wedged Electron child under
+    # jest-electron-runner otherwise burns the 6 h default.
+    timeout-minutes: 25
     env:
-      # puppeteer is only used by `yarn build-assets` (the one spec touching it
-      # mocks the module); its postinstall would download Chromium, which has
-      # no arm64 Linux build and is dead weight on every test shard.
-      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      # On a public pull request, Yarn compares every lockfile entry with the
+      # npm registry in each install. One job per run is enough for that check.
+      YARN_ENABLE_HARDENED_MODE: ${{ matrix.os == 'ubuntu-latest' && '1' || '0' }}
     strategy:
       fail-fast: false
       matrix:
-        os:
+        include:
           # arm64 Linux runners are free for public repos and were faster than
           # x64 in the Rocket.Chat monorepo; the build job stays on x64 because
           # it packages and smoke-launches the x64 binary.
-          - ubuntu-24.04-arm
-          - macos-latest
-          - windows-latest
-        shard: [1, 2]
+          - name: test (ubuntu-24.04-arm)
+            os: ubuntu-24.04-arm
+            test: true
+          - name: build (ubuntu-latest)
+            os: ubuntu-latest
+            build: true
+          # One job for all macOS work: the organization shares five macOS
+          # runners, and most of the wait for a pull request was their queue.
+          - name: test and build (macos-latest)
+            os: macos-latest
+            test: true
+            build: true
+          # Two test jobs, because test-shards.sh is not reliable on Windows.
+          - name: test (windows-latest, 1)
+            os: windows-latest
+            test: true
+            shard: 1
+          - name: test (windows-latest, 2)
+            os: windows-latest
+            test: true
+            shard: 2
+          - name: build (windows-latest)
+            os: windows-latest
+            build: true
     runs-on: ${{ matrix.os }}
     steps:
       - name: Disable git core.autocrlf
@@ -60,23 +89,30 @@ jobs:
             ${{ runner.os }}-${{ runner.arch }}-modules-
       - name: Install package dependencies
         run: yarn install
-      # Coverage instrumentation is only consumed from the ubuntu shards (Codecov
-      # merges every upload for the same commit + flag server-side). Windows and
-      # macOS run the plain suite, which also executes the specs that
-      # jest.config.js has to exclude under --coverage.
+      # Coverage comes from ubuntu only. Windows and macOS run the plain suite,
+      # which also executes the specs that jest.config.js has to exclude under
+      # --coverage.
       - name: Test (with coverage)
         if: ${{ matrix.os == 'ubuntu-24.04-arm' }}
         env:
           NODE_OPTIONS: --max-old-space-size=6144
-        run: yarn test:coverage --shard=${{ matrix.shard }}/2
+        # One virtual display for all shards. Without it each shard starts its
+        # own on the same display number, and all but one fail.
+        run: xvfb-run --auto-servernum .github/scripts/test-shards.sh test:coverage 3
       - name: Test
-        if: ${{ matrix.os != 'ubuntu-24.04-arm' }}
+        if: ${{ matrix.os == 'macos-latest' }}
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: .github/scripts/test-shards.sh test 3
+      - name: Test
+        if: ${{ matrix.test && matrix.os == 'windows-latest' }}
         env:
           NODE_OPTIONS: --max-old-space-size=6144
         run: yarn test --shard=${{ matrix.shard }}/2
       - name: Upload coverage to Codecov
-        # Not always(): a shard that failed mid-run leaves a partial report,
-        # and Codecov would merge it into the normal `unit` flag.
+        # Not always(): a failed run leaves a partial report, and Codecov would
+        # merge it into the normal `unit` flag. The action finds the report of
+        # each shard under coverage/ and merges them.
         if: ${{ matrix.os == 'ubuntu-24.04-arm' }}
         uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f # v7.0.0
         with:
@@ -88,48 +124,11 @@ jobs:
         if: ${{ always() && matrix.os == 'ubuntu-24.04-arm' }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: coverage-report-shard-${{ matrix.shard }}
+          name: coverage-report
           path: coverage/
           if-no-files-found: warn
-
-  build:
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        os:
-          - ubuntu-latest
-          - macos-latest
-          - windows-latest
-    runs-on: ${{ matrix.os }}
-    steps:
-      - name: Disable git core.autocrlf
-        run: git config --global core.autocrlf false
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Setup Node 24.11.1
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: '24.11.1'
-      - name: Setup node_modules cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          # .yarn/cache is project-local (enableGlobalCache: false); without it
-          # every job re-fetches all package archives even on a node_modules hit.
-          path: |
-            **/node_modules
-            .yarn/cache
-          key: ${{ runner.os }}-${{ runner.arch }}-modules-${{ hashFiles('**/yarn.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-modules-
-      - name: Install package dependencies
-        run: yarn install
-      - name: Lint
-        # The result does not depend on the system, and macOS runners are scarce.
-        if: ${{ matrix.os == 'ubuntu-latest' }}
-        run: yarn lint
       - name: Setup Electron download cache
+        if: ${{ matrix.build }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           # electron-builder --dir downloads the Electron zip on every run
@@ -141,6 +140,7 @@ jobs:
             ~/AppData/Local/electron-builder/Cache
           key: ${{ runner.os }}-${{ runner.arch }}-electron-${{ hashFiles('**/yarn.lock') }}
       - name: Build app/
+        if: ${{ matrix.build }}
         run: yarn build
         env:
           NODE_ENV: production
@@ -148,7 +148,7 @@ jobs:
         if: ${{ matrix.os == 'ubuntu-latest' || matrix.os == 'macos-latest' }}
         run: yarn electron-builder --dir
       - name: Build uncompressed on dist/
-        if: ${{ matrix.os == 'windows-latest' }}
+        if: ${{ matrix.build && matrix.os == 'windows-latest' }}
         run: yarn electron-builder --x64 --dir
       - name: Running executable on ${{ runner.os }}
         if: ${{ matrix.os == 'ubuntu-latest' }}
@@ -178,7 +178,7 @@ jobs:
             echo "::warning::macOS smoke test exited 133 (SIGTRAP) — known flake on unsigned --dir builds; treated as non-fatal."
           fi
       - name: Running executable on ${{ runner.os }}
-        if: ${{ matrix.os == 'windows-latest' }}
+        if: ${{ matrix.build && matrix.os == 'windows-latest' }}
         run: |
           $job = Start-Job -ScriptBlock { .\dist\win-unpacked\Rocket.Chat.exe }
           if (Wait-Job $job -Timeout 30) {

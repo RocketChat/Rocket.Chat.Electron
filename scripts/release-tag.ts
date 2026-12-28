@@ -1,4 +1,4 @@
-import { execSync, execFileSync } from 'child_process';
+import { execFileSync } from 'child_process';
 import { createInterface } from 'readline';
 import { parse, SemVer } from 'semver';
 import { readFileSync } from 'fs';
@@ -68,9 +68,9 @@ const getVersion = (): string => {
   return packageJson.version;
 };
 
-const exec = (cmd: string): string | null => {
+const readGit = (...args: string[]): string | null => {
   try {
-    return execSync(cmd, {
+    return execFileSync('git', args, {
       encoding: 'utf-8',
       stdio: ['pipe', 'pipe', 'pipe'],
     }).trim();
@@ -81,11 +81,11 @@ const exec = (cmd: string): string | null => {
 
 const fetchTags = (): void => {
   console.log('Fetching tags from remote...');
-  execSync('git fetch --tags', { stdio: 'inherit' });
+  execFileSync('git', ['fetch', '--tags'], { stdio: 'inherit' });
 };
 
 const getExistingTags = (): string[] => {
-  const output = exec('git tag -l');
+  const output = readGit('tag', '-l');
   if (output === null) {
     console.error('  Warning: Failed to list git tags');
     return [];
@@ -94,11 +94,11 @@ const getExistingTags = (): string[] => {
   return output.split('\n').filter(Boolean).map(normalizeTag);
 };
 
-const getHeadSha = (): string | null => exec('git rev-parse HEAD');
+const getHeadSha = (): string | null => readGit('rev-parse', 'HEAD');
 
 const getRemoteReleaseBranches = (): string[] => {
   console.log('Listing remote release branches...');
-  const output = exec("git ls-remote --heads origin 'release/*'");
+  const output = readGit('ls-remote', '--heads', 'origin', 'release/*');
   if (!output) return [];
   return output
     .split('\n')
@@ -113,7 +113,7 @@ const getRemoteReleaseBranches = (): string[] => {
 const fetchRef = (ref: string): boolean => {
   console.log(`Fetching origin ${ref}...`);
   try {
-    execSync(`git fetch origin ${ref}`, { stdio: 'inherit' });
+    execFileSync('git', ['fetch', 'origin', ref], { stdio: 'inherit' });
     return true;
   } catch {
     return false;
@@ -122,7 +122,7 @@ const fetchRef = (ref: string): boolean => {
 
 const isHeadAncestorOf = (remoteRef: string): boolean => {
   try {
-    execSync(`git merge-base --is-ancestor HEAD ${remoteRef}`, {
+    execFileSync('git', ['merge-base', '--is-ancestor', 'HEAD', remoteRef], {
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     return true;
@@ -374,7 +374,7 @@ const main = async (): Promise<void> => {
   } catch {
     console.error(`  Error: Failed to push tag`);
     console.error(
-      `  The local tag was created. You may need to push it manually.`
+      `  The local tag was created. To try again: git tag -d ${version.version} && yarn release:tag`
     );
     process.exit(1);
   }

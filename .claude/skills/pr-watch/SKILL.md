@@ -34,7 +34,7 @@ Never commit here.
 
 ### 2. Arm exactly one monitor
 
-Check `TaskList`/`ListAgents` first. If a monitor for this PR is already
+Check the running tasks of this session first. If a monitor for this PR is already
 running, do not arm another.
 
 ```
@@ -47,8 +47,11 @@ Monitor({
 ```
 
 The script exits on its own when all required checks are no longer pending.
-The default required checks are the six `test (<os>, <shard>)` jobs of
-`validate-pr.yml`. Override them with `PR_WATCH_REQUIRED`. Run
+The default required checks are the `yarn lint` job of `lint.yml` and the four
+jobs that run the tests in `validate-pr.yml`. A PR that changes only
+Markdown, `.claude/`, `docs/`, `qa/` or `skills/` has no test jobs. For such a
+PR, set `PR_WATCH_REQUIRED="yarn lint"`, and start a new watch without it when a
+later push changes other files. Run
 `bash .claude/skills/pr-watch/scripts/watch.sh <pr> --once` to see the
 current snapshot without waiting.
 
@@ -65,7 +68,7 @@ current snapshot without waiting.
 | `DONE CI green`                  | Final table of every check and its state. Stop.                                                             |
 | `DONE CI finished with failures` | Final table, then step 4.                                                                                   |
 
-Between events, do nothing. Do not call `TaskOutput` to peek.
+Between events, do nothing. Do not read the task output to peek.
 
 ### 4. On a failed check
 
@@ -107,7 +110,7 @@ the user instead.
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Dispatching a subagent to "keep monitoring"           | Use `Monitor`; agents return early on long waits.                                                |
 | Foreground `sleep 60; gh pr checks` loops             | Blocked by the harness and wastes turns. Monitor only.                                           |
-| Two monitors on the same PR after a resume            | Check `TaskList` before arming.                                                                  |
+| Two monitors on the same PR after a resume            | Check the running tasks before arming.                                                           |
 | Replying to or resolving CodeRabbit threads from here | That is `/coderabbit-triage`, which the user invokes.                                            |
 | Reporting green before the platform jobs registered   | The script waits for the required checks to exist; trust `DONE`, not an early all-pass snapshot. |
 | Committing or pushing "since we are watching anyway"  | Push only on explicit request; never commit.                                                     |

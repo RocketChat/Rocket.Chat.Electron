@@ -2,8 +2,8 @@ name: Warm dependency cache
 
 # A pull request can restore a cache that its base branch saved, but not one
 # that another pull request saved. This job keeps a dependency cache on dev
-# for each runner that validate-pr.yml and pull-request-build.yml use. When
-# the cache is already there, the job only restores it and stops.
+# for each runner that the pull request workflows use. When the cache is
+# already there, the job stops without a download.
 on:
   push:
     branches:
@@ -22,7 +22,7 @@ jobs:
       contents: read
     timeout-minutes: 30
     env:
-      # The test shards skip it too, and Chromium has no arm64 Linux build.
+      # No job here starts Chromium, so the install does not download it.
       PUPPETEER_SKIP_DOWNLOAD: 'true'
     strategy:
       fail-fast: false
@@ -52,8 +52,7 @@ jobs:
             **/node_modules
             .yarn/cache
           key: ${{ runner.os }}-${{ runner.arch }}-modules-${{ hashFiles('**/yarn.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-modules-
+          lookup-only: true
       - name: Install package dependencies
         if: steps.modules.outputs.cache-hit != 'true'
         run: yarn install

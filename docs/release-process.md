@@ -276,7 +276,7 @@ Cut alphas directly from `dev`. There is no dedicated branch.
      clients.
    - Lint and the Jest suite do not run here. `yarn release:tag` accepts
      only a HEAD that is already on `dev`, `master` or a `release/*` branch.
-     `validate-pr.yml` gates all of these branches.
+     `lint.yml` and `validate-pr.yml` gate all of these branches.
 
    **Dry run without a tag.** `build-release.yml` also accepts
    `workflow_dispatch`, which is always a dry run. Run it from any branch

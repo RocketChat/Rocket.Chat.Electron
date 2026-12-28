@@ -24,7 +24,11 @@ BIN="$CHECKOUT/node_modules/.bin"
 
 LINT_ERRORS=""
 if [[ "$FILE_PATH" == *.ts || "$FILE_PATH" == *.tsx || "$FILE_PATH" == *.js || "$FILE_PATH" == *.jsx ]] && [ -x "$CHECKOUT/node_modules/.bin/eslint" ]; then
-  LINT_ERRORS=$(cd "$CHECKOUT" && node_modules/.bin/eslint --fix --quiet --format unix "$FILE_PATH" 2>&1 | head -20)
+  # The only rule that needs type information is a warning, which --quiet hides.
+  # Without it, ESLint does not load the whole project to check one file.
+  LINT_ERRORS=$(cd "$CHECKOUT" && node_modules/.bin/eslint --fix --quiet --format unix \
+    --parser-options project:null --rule '@typescript-eslint/prefer-optional-chain: off' \
+    "$FILE_PATH" 2>&1 | head -20)
 fi
 
 if [[ "$FILE_PATH" == *.ts || "$FILE_PATH" == *.tsx || "$FILE_PATH" == *.js || "$FILE_PATH" == *.jsx || "$FILE_PATH" == *.json || "$FILE_PATH" == *.css || "$FILE_PATH" == *.md ]]; then

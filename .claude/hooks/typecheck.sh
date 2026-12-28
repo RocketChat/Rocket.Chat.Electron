@@ -18,10 +18,17 @@ if [ -z "$FILE_REPO" ] || [ "$FILE_REPO" != "$PROJECT_REPO" ]; then
   exit 0
 fi
 
-TSC_BIN=node_modules/@typescript/native/bin/tsc
-# A worktree without node_modules cannot resolve types; skip rather than
-# report thousands of missing-module errors.
-cd "$CHECKOUT" 2>/dev/null && [ -x "$TSC_BIN" ] || exit 0
+cd "$CHECKOUT" 2>/dev/null || exit 0
+if [ -x node_modules/@typescript/native/bin/tsc ] && [ -f tsconfig.check.json ]; then
+  CHECK=(node_modules/@typescript/native/bin/tsc -p tsconfig.check.json)
+elif [ -x node_modules/.bin/tsc ]; then
+  # An older branch or install has no TypeScript 7. A slow check beats none.
+  CHECK=(node_modules/.bin/tsc --noEmit)
+else
+  # A worktree without node_modules cannot resolve types; skip rather than
+  # report thousands of missing-module errors.
+  exit 0
+fi
 
 # Latest edit wins: a run superseded by a newer edit stays silent, so a
 # multi-step refactor reports only the state after its last edit.
@@ -37,7 +44,7 @@ is_latest || exit 0
 # TypeScript doesn't support single-file checking well, so check the project.
 OUT=$(mktemp) || exit 0
 trap 'rm -f "$OUT"' EXIT
-"$TSC_BIN" -p tsconfig.check.json --pretty false > "$OUT" 2>&1 &
+"${CHECK[@]}" --pretty false > "$OUT" 2>&1 &
 TSC=$!
 # The launcher runs the compiler in a child process, so stop both.
 while kill -0 "$TSC" 2>/dev/null; do
@@ -47,7 +54,7 @@ done
 ERRORS=$(head -20 "$OUT")
 
 if [ -n "$ERRORS" ] && is_latest; then
-  printf 'yarn typecheck in %s (after editing %s):\n%s\n' "$CHECKOUT" "$FILE_PATH" "$ERRORS" >&2
+  printf 'Type check in %s (after editing %s):\n%s\n' "$CHECKOUT" "$FILE_PATH" "$ERRORS" >&2
   exit 2
 fi
 

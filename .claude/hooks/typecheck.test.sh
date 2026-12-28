@@ -11,7 +11,7 @@ export CLAUDE_PROJECT_DIR="$TMP/repo"
 git init -q "$CLAUDE_PROJECT_DIR"
 TSC_BIN="$CLAUDE_PROJECT_DIR/node_modules/@typescript/native/bin/tsc"
 mkdir -p "$(dirname "$TSC_BIN")"
-touch "$CLAUDE_PROJECT_DIR/a.ts"
+touch "$CLAUDE_PROJECT_DIR/a.ts" "$CLAUDE_PROJECT_DIR/tsconfig.check.json"
 cat > "$TSC_BIN" <<'TSC'
 #!/bin/bash
 # Like the real launcher, it does the work in a child process.
@@ -59,5 +59,19 @@ check "a newer edit stops the running check" "2 1" "$(count start) $(count finis
 check "the stopped check leaves no compiler running" "" "$(ps -o pid= -p "$(head -1 "$LOG.pids")")"
 check "the stopped check stays silent" 0 "$(cat "$TMP/exit.1")"
 check "the newer check reports the error" 2 "$(cat "$TMP/exit.2")"
+
+# An older branch or install has only TypeScript 5.
+mkdir -p "$CLAUDE_PROJECT_DIR/node_modules/.bin"
+printf '#!/bin/bash\necho "a.ts(1,1): error TS5: $*"\n' > "$CLAUDE_PROJECT_DIR/node_modules/.bin/tsc"
+chmod +x "$CLAUDE_PROJECT_DIR/node_modules/.bin/tsc"
+rm "$CLAUDE_PROJECT_DIR/tsconfig.check.json"
+edit 4
+check "a branch without the TypeScript 7 config uses TypeScript 5" "2 1" "$(cat "$TMP/exit.4") $(grep -c 'error TS5: --noEmit' "$TMP/err.4")"
+touch "$CLAUDE_PROJECT_DIR/tsconfig.check.json"; rm "$TSC_BIN"
+edit 5
+check "an install without TypeScript 7 uses TypeScript 5" "2 1" "$(cat "$TMP/exit.5") $(grep -c 'error TS5: --noEmit' "$TMP/err.5")"
+rm -r "$CLAUDE_PROJECT_DIR/node_modules"
+edit 6
+check "a checkout without node_modules is skipped" 0 "$(cat "$TMP/exit.6")"
 
 exit $FAIL

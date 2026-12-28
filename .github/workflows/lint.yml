@@ -8,14 +8,15 @@ on:
       - 'release/**'
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 permissions: {}
 jobs:
-  # Runs for every pull request, also for one that validate-pr.yml skips. The
-  # result does not depend on the system, so one Linux job is enough.
+  # The result does not depend on the system, so one Linux job is enough.
   lint:
+    # The PowerShell workflow already has a check with the name `lint`.
+    name: yarn lint
     permissions:
       contents: read
     timeout-minutes: 15
@@ -32,7 +33,6 @@ jobs:
       - name: Setup node_modules cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          # Same paths and key as validate-pr.yml, so the two share an entry.
           path: |
             **/node_modules
             .yarn/cache

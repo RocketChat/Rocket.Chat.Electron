@@ -6,8 +6,7 @@ on:
       - master
       - dev
       - 'release/**'
-    # These files are not in the app, and lint.yml still checks them. The one
-    # spec that reads any of them, featureMap.spec.ts, reads a Markdown file.
+    # These files are not in the app. Lint still checks them.
     paths-ignore:
       - '**.md'
       - '.claude/**'

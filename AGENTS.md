@@ -16,7 +16,7 @@ this to CLAUDE.md", add it here or to the matching doc. If a tool creates a
 ```sh
 yarn install && yarn start   # Dev mode
 yarn build                   # Rollup compile to app/
-yarn lint && yarn test       # Lint + test
+yarn lint && yarn test:parallel  # Lint + full suite
 yarn test <path>             # One spec (never a bare npx jest)
 yarn workspaces:build        # Build all workspaces
 ```
@@ -161,7 +161,7 @@ Read the doc that matches the task. Do not scan `docs/` wholesale.
 ## Checks
 
 - Run the specs for what you changed and the type check (`npx tsc --noEmit`),
-  once. Run the full `yarn lint && yarn test` once at the end. For a risky
+  once. Run the full `yarn lint && yarn test:parallel` once at the end. For a risky
   change, such as startup, the updater or a preload, check as much as you need.
 - Read the `.d.ts` files in `node_modules/` before you use a Fuselage prop or
   token, such as `Theme.d.ts`. Do not assume that

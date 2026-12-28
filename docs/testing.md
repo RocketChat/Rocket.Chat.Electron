@@ -35,6 +35,11 @@ Run specs with `yarn test <path>`. The script adds `--forceExit` and
 `xvfb-maybe`. A bare `npx jest` has no `--forceExit`, and it has hung after
 the suite passed.
 
+Run the full suite with `yarn test:parallel`. It runs four `--shard` parts at the
+same time and prints the output of each part when that part ends. It exits with
+an error if one part fails. The script first unpacks Electron, because four parts
+that unpack it at the same time hang. `yarn test` runs the same specs one after the other.
+
 ## Make each spec pass on every platform
 
 Tests run on Windows, macOS and Linux CI. Make each change and each spec work

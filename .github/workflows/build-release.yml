@@ -22,6 +22,10 @@ concurrency:
 # Re-running the suite on every packaging job would triple the release time
 # for no additional signal (see docs/postmortem-validate-pr-ci-speed.md).
 
+env:
+  # Only `yarn build-assets` uses Chromium, and it does not run here.
+  PUPPETEER_SKIP_DOWNLOAD: 'true'
+
 jobs:
   # Creates (or finds) the draft release for the tag once, so the seven build
   # jobs below can upload into it concurrently without racing on

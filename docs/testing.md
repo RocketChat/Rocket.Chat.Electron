@@ -116,9 +116,12 @@ Read this before you change `jest.config.js`, the test runner, or the
 - `validate-pr` runs the ubuntu shards on `ubuntu-24.04-arm`.
   - Cache keys MUST include `runner.arch`, because both architectures report
     `runner.os == Linux`.
-  - The test job sets `PUPPETEER_SKIP_DOWNLOAD`, because the puppeteer
-    postinstall has no arm64 Linux Chromium. Only `yarn build-assets` uses
-    puppeteer.
+  - Every workflow sets `PUPPETEER_SKIP_DOWNLOAD`, because the puppeteer
+    postinstall has no arm64 Linux Chromium and no CI job starts Chromium. Only
+    `yarn build-assets` and `yarn probe:web-signals` use puppeteer.
+  - Only the `ubuntu-latest` build job runs `yarn install` in hardened mode,
+    which compares each lockfile entry with the npm registry. Keep exactly one
+    such job in each pull request run.
 - Before you blame the CI runners for a slowdown, compare the per-step timings
   (`gh run view <id> --json jobs`) across months. Suite growth and per-file
   type-checking can explain a large slowdown with no runner change.

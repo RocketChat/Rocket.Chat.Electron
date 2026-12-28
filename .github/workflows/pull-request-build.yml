@@ -17,6 +17,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'build-artifacts' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
+env:
+  # Only `yarn build-assets` uses Chromium, and it does not run here.
+  PUPPETEER_SKIP_DOWNLOAD: 'true'
+
 jobs:
   build:
     permissions:

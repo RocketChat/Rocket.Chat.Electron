@@ -44,11 +44,13 @@ is_latest || exit 0
 # TypeScript doesn't support single-file checking well, so check the project.
 OUT=$(mktemp) || exit 0
 trap 'rm -f "$OUT"' EXIT
+# The launcher runs the compiler in a child process. Job control gives both one
+# process group, so that one signal stops them.
+set -m
 "${CHECK[@]}" --pretty false > "$OUT" 2>&1 &
 TSC=$!
-# The launcher runs the compiler in a child process, so stop both.
 while kill -0 "$TSC" 2>/dev/null; do
-  is_latest || { pkill -P "$TSC" 2>/dev/null; kill "$TSC" 2>/dev/null; exit 0; }
+  is_latest || { kill -- "-$TSC" 2>/dev/null; exit 0; }
   sleep 0.5
 done
 ERRORS=$(head -20 "$OUT")

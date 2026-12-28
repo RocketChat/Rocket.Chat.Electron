@@ -35,7 +35,7 @@ done
 repo="$(gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null)"
 [ -n "$repo" ] || { echo "cannot resolve repository via gh repo view" >&2; exit 2; }
 
-required="${PR_WATCH_REQUIRED:-test (macos-latest);test (ubuntu-24.04-arm);test (windows-latest, 1);test (windows-latest, 2)}"
+required="${PR_WATCH_REQUIRED:-yarn lint;test (macos-latest);test (ubuntu-24.04-arm);test (windows-latest, 1);test (windows-latest, 2)}"
 
 # Comments are reported from launch time onward; PR_WATCH_SINCE (ISO 8601 UTC)
 # moves the window back, mainly for testing the comment output format.

@@ -132,8 +132,8 @@ the tag. The user publishes the draft.
 3. **Release approval**: show the message from "Hard rules" and wait for the
    user, unless the request already gave the approval.
 4. Commit `chore: bump version to <version>`, push, and open a PR to **`dev`**.
-5. Wait for the `validate-pr` checks. Report the PR URL and the checks status,
-   and continue when they pass.
+5. Wait for the `yarn lint` and `validate-pr` checks. Report the PR URL and the
+   checks status, and continue when they pass.
 6. Squash-merge: `gh pr merge <PR> --squash`. Branch protection requires 1
    approving review, so this typically needs `--admin` (the release manager
    has bypass). Without it, `gh pr merge` refuses with "requirements have

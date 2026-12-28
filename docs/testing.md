@@ -37,8 +37,9 @@ the suite passed.
 
 Run the full suite with `yarn test:parallel`. It runs four `--shard` parts at the
 same time and prints the output of each part when that part ends. It exits with
-an error if one part fails. The script first unpacks Electron, because four parts
-that unpack it at the same time hang. `yarn test` runs the same specs one after the other.
+an error if one part fails. On Windows, use `yarn test`, which runs the same specs
+one after the other. Parts that run at the same time there can wait forever
+([CI speed rules](#test-runner-and-ci-speed)).
 
 ## Make each spec pass on every platform
 
@@ -118,7 +119,7 @@ Read this before you change `jest.config.js`, the test runner, or the
   `jest.config.js`, with `tsconfig.json` unchanged). Do NOT switch back to
   `preset: 'ts-jest'`. That default builds a type-checking Program per spec
   file, CI has no warm Jest cache, and the Test step became 4× slower.
-  `tsc --noEmit` in `yarn lint` catches type errors in specs.
+  `yarn typecheck` in `yarn lint` catches type errors in specs.
 - Do NOT switch the transformer to `@swc/jest` before you fix the two spec
   patterns that it breaks. The measured gain is ~20 s per shard.
   - An assignment onto `require(mod).fn` fails, because swc emits read-only

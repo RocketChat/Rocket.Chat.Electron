@@ -148,7 +148,7 @@ We welcome contributions. Before you open a pull request:
 
 1. Read the [contribution guidelines](.github/CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
 2. For a new feature or a larger change, open an issue first so we can discuss it.
-3. Run `yarn lint` and `yarn test`, and make sure both pass.
+3. Run `yarn lint` and `yarn test`, and make sure both pass. On macOS and Linux, `yarn test:parallel` runs the same tests faster.
 
 **Found a bug?** [Open an issue](https://github.com/RocketChat/Rocket.Chat.Electron/issues) with your app version, operating system, and steps to reproduce it.
 

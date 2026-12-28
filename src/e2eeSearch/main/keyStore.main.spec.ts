@@ -666,7 +666,7 @@ describe('e2eeSearch key store', () => {
       let answer: () => void = () => undefined;
       safeStorage.encryptStringAsync.mockImplementation(
         (plain: string) =>
-          new Promise<Buffer>((resolve) => {
+          new Promise<Buffer<ArrayBuffer>>((resolve) => {
             answer = () =>
               resolve(
                 Buffer.from(`wrapped:${Buffer.from(plain).toString('hex')}`)
@@ -691,7 +691,7 @@ describe('e2eeSearch key store', () => {
       let answer: () => void = () => undefined;
       safeStorage.encryptStringAsync.mockImplementation(
         () =>
-          new Promise<Buffer>((resolve) => {
+          new Promise<Buffer<ArrayBuffer>>((resolve) => {
             answer = () =>
               resolve(Buffer.concat([Buffer.from('v10'), Buffer.from('late')]));
           })

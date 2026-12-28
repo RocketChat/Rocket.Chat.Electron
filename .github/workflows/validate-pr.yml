@@ -85,6 +85,8 @@ jobs:
             **/node_modules
             .yarn/cache
           key: ${{ runner.os }}-${{ runner.arch }}-modules-${{ hashFiles('**/yarn.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-modules-
       - name: Install package dependencies
         run: yarn install
       # Coverage comes from ubuntu only. Windows and macOS run the plain suite,

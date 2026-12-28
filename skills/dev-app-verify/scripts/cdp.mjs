@@ -7,6 +7,7 @@
 // The poll loops wait for app state one step at a time, by design.
 /* eslint-disable no-await-in-loop */
 
+import path from 'node:path';
 import vm from 'node:vm';
 
 // setTimeout runs a longer delay at once. The socket request adds 5000 ms.
@@ -28,6 +29,19 @@ Dev app commands (main-process inspector, default port 9339):
   reload-webview <url-part>     Reload that webview from the root window
                                 (<webview>.reload()), and check that the root
                                 window did not reload.
+  root '<expr>'                 Run JS in the root window renderer. \`store\` (the
+                                root Redux store) is in scope. Prints the result.
+  shot <file.png> [<selector>]  Show and focus the root window, then write a
+                                screenshot of it to <file.png>. With a CSS
+                                selector, crop to the first visible match.
+  context-menu <x> <y> <item> <answer>
+                                Right-click the root window at x,y and record the
+                                native menu. Click the item labeled <item> (\`-\`
+                                clicks nothing), and answer its message box with
+                                button index <answer>. Prints the menu labels and
+                                the dialog.
+  wait-ready                    Wait until the root window stays loaded for
+                                three seconds (one test per second).
   quit                          Call app.quit(), then wait until the port closes
                                 and the main process exits. Kills nothing.
 
@@ -167,6 +181,21 @@ const wrapPage = (body) =>
 
 const pageCall = (fn, arg) =>
   wrapPage(`return (${fn.toString()})(${jsLiteral(arg)});`);
+
+// The page rectangle of the first visible match, for a cropped screenshot.
+const visibleRect = (selector) => {
+  const match = [...document.querySelectorAll(selector)]
+    .map((element) => element.getBoundingClientRect())
+    .find((box) => box.width > 0 && box.height > 0);
+  return match
+    ? {
+        x: Math.floor(match.x),
+        y: Math.floor(match.y),
+        width: Math.ceil(match.width),
+        height: Math.ceil(match.height),
+      }
+    : null;
+};
 
 const fetchTargets = async (port) => {
   const response = await fetch(`http://127.0.0.1:${port}/json/list`, {
@@ -387,7 +416,7 @@ function mainLibrary(electron) {
   };
   const menuItem = (id) =>
     electron.Menu.getApplicationMenu()?.getMenuItemById(id) ?? null;
-  return { sleep, rootWindow, guests, findGuest, pageEval, menuItem };
+  return { electron, sleep, rootWindow, guests, findGuest, pageEval, menuItem };
 }
 
 const runInMain = (session, fn, args, limitMs) =>
@@ -624,7 +653,122 @@ async function reloadInMain(lib, { part, timeoutMs }) {
   };
 }
 
+async function rootInMain(lib, { source }) {
+  const root = lib.rootWindow();
+  if (!root) {
+    return { ok: false, error: 'Root window not found.' };
+  }
+  return lib.pageEval(root.webContents, source);
+}
+
+async function shotInMain(lib, { file, rectSource }) {
+  const root = lib.rootWindow();
+  if (!root) {
+    return { ok: false, error: 'Root window not found.' };
+  }
+  // An occluded window stops painting, and capturePage returns a stale frame.
+  root.show();
+  root.focus();
+  await lib.sleep(500);
+  let rect;
+  if (rectSource) {
+    const found = await lib.pageEval(root.webContents, rectSource);
+    if (!found.ok) return found;
+    if (!found.value) {
+      return { ok: false, error: 'No visible element matches the selector.' };
+    }
+    rect = found.value;
+  }
+  const image = await root.webContents.capturePage(rect);
+  process.mainModule.require('fs').writeFileSync(file, image.toPNG());
+  return { ok: true, value: { file, ...image.getSize() } };
+}
+
+async function contextMenuInMain(lib, { x, y, item, answer }) {
+  const { Menu, dialog } = lib.electron;
+  const root = lib.rootWindow();
+  if (!root) {
+    return { ok: false, error: 'Root window not found.' };
+  }
+  const seen = {};
+  let opened;
+  const { popup } = Menu.prototype;
+  const { showMessageBox } = dialog;
+  // Native menus and dialogs block the inspector. Record them instead.
+  Menu.prototype.popup = function recordMenu() {
+    opened = this;
+    seen.menu = this.items.map(({ label }) => label);
+  };
+  dialog.showMessageBox = async (...args) => {
+    const options = args.pop();
+    seen.dialog = {
+      message: options.message,
+      detail: options.detail,
+      buttons: options.buttons,
+      defaultId: options.defaultId,
+      cancelId: options.cancelId,
+    };
+    return { response: answer, checkboxChecked: false };
+  };
+  try {
+    for (const type of ['mouseDown', 'mouseUp']) {
+      root.webContents.sendInputEvent({
+        type,
+        x,
+        y,
+        button: 'right',
+        clickCount: 1,
+      });
+    }
+    for (let i = 0; i < 40 && !opened; i++) {
+      await lib.sleep(50);
+    }
+    if (!opened) {
+      return { ok: false, error: `No context menu opened at ${x},${y}.` };
+    }
+    if (item !== '-') {
+      // Labels carry & for access keys: "&Copy".
+      const target = opened.items.find(
+        ({ label }) => label.replace(/&/g, '') === item
+      );
+      if (!target) {
+        return {
+          ok: false,
+          error: `No menu item "${item}". Labels: ${JSON.stringify(seen.menu)}`,
+        };
+      }
+      target.click();
+      await lib.sleep(800);
+    }
+  } finally {
+    Menu.prototype.popup = popup;
+    dialog.showMessageBox = showMessageBox;
+  }
+  return { ok: true, value: seen };
+}
+
+async function waitReadyInMain(lib, { timeoutMs }) {
+  const started = Date.now();
+  let streak = 0;
+  while (Date.now() - started < timeoutMs) {
+    const root = lib.rootWindow();
+    streak = root && !root.webContents.isLoading() ? streak + 1 : 0;
+    if (streak >= 3) {
+      return { ok: true, value: { readyAfterMs: Date.now() - started } };
+    }
+    await lib.sleep(1000);
+  }
+  return {
+    ok: false,
+    error: `The root window was not ready in ${timeoutMs} ms.`,
+  };
+}
+
 // ---------------------------------------------------------------- page-side
+
+// The root renderer's Redux store, found through the React root fiber.
+const ROOT_STORE =
+  "const store = (() => { const el = document.getElementById('root'); const key = el && Object.keys(el).find((k) => k.startsWith('__reactContainer')); let fiber = key && el[key]; while (fiber && !fiber.memoizedProps?.store) fiber = fiber.child; return fiber?.memoizedProps.store; })();";
 
 function addServerFillPage(url) {
   return (async () => {
@@ -783,7 +927,8 @@ const quit = async (session, { port, timeout }) => {
 };
 
 const need = (positional, count, usage) => {
-  if (positional.length !== count) {
+  const [min, max] = Array.isArray(count) ? count : [count, count];
+  if (positional.length < min || positional.length > max) {
     throw new CliError(`Usage: ${usage}`, 2);
   }
 };
@@ -805,6 +950,10 @@ const run = async () => {
     'add-server': [1, 'add-server <url>'],
     'login': [1, 'login <url-part>'],
     'reload-webview': [1, 'reload-webview <url-part>'],
+    'root': [1, "root '<expr>'"],
+    'shot': [[1, 2], 'shot <file.png> [<selector>]'],
+    'context-menu': [4, 'context-menu <x> <y> <item> <answer>'],
+    'wait-ready': [0, 'wait-ready'],
     'quit': [0, 'quit'],
     'targets': [0, 'targets'],
     'eval': [2, "eval <target> '<expr>'"],
@@ -902,6 +1051,65 @@ const run = async () => {
               session,
               reloadInMain,
               { part: args[0], timeoutMs: options.timeout },
+              limitMs
+            )
+          )
+        );
+        break;
+      case 'root':
+        print(
+          unwrap(
+            await runInMain(
+              session,
+              rootInMain,
+              { source: wrapPage(`${ROOT_STORE}\n${toFunctionBody(args[0])}`) },
+              limitMs
+            )
+          )
+        );
+        break;
+      case 'shot':
+        print(
+          unwrap(
+            await runInMain(
+              session,
+              shotInMain,
+              {
+                file: path.resolve(args[0]),
+                rectSource: args[1] && pageCall(visibleRect, args[1]),
+              },
+              limitMs
+            )
+          )
+        );
+        break;
+      case 'context-menu': {
+        const [x, y, answer] = [args[0], args[1], args[3]].map(Number);
+        if (![x, y, answer].every(Number.isInteger)) {
+          throw new CliError(
+            'Usage: context-menu <x> <y> <item> <answer> (x, y and answer are integers)',
+            2
+          );
+        }
+        print(
+          unwrap(
+            await runInMain(
+              session,
+              contextMenuInMain,
+              { x, y, item: args[2], answer },
+              limitMs
+            )
+          )
+        );
+        break;
+      }
+      case 'wait-ready':
+        print(
+          unwrap(
+            await runInMain(
+              session,
+              waitReadyInMain,
+              { timeoutMs: options.timeout },
               limitMs
             )
           )

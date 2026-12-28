@@ -63,6 +63,10 @@ node $CDP --help
 | `add-server <url>`                         | Opens the add-server view, fills the form, submits it, and waits for the new webview. |
 | `login <url-part>`                         | Logs in on that webview with `DEV_APP_USER` and `DEV_APP_PASSWORD`.                   |
 | `reload-webview <url-part>`                | Reloads that webview from the root window.                                            |
+| `root '<expr>'`                            | Runs JS in the root window renderer, with the root Redux `store` in scope.            |
+| `shot <file.png> [<selector>]`             | Shows and focuses the root window, then writes a screenshot of it or of one element.  |
+| `context-menu <x> <y> <item> <answer>`     | Right-clicks the root window, clicks a native menu item, answers its message box.     |
+| `wait-ready`                               | Waits until the root window stays loaded for three seconds.                           |
 | `quit`                                     | Calls `app.quit()` and waits until the port closes and the process exits.             |
 | `targets`                                  | Packaged app: lists the CDP targets (type, URL, id).                                  |
 | `eval <target> '<expr>'`                   | Packaged app: evaluates in one page, webview or iframe target.                        |
@@ -105,6 +109,35 @@ Options and exit codes:
   node $CDP main 'electron.webContents.getAllWebContents().filter((wc) => wc.getType() === "webview").map((wc) => wc.getURL())'
   ```
 
+### `root`, `shot`, `context-menu` and `wait-ready`
+
+- `root` takes the same expression forms as `main`. It runs in the root
+  window page, so DOM, React and `store` (the root Redux store) are in
+  scope. `await` works. Use it instead of `executeJavaScript` from `main`,
+  which rejects a top-level `await`.
+- `shot` captures the whole root window at the screen's pixel ratio. Read
+  the PNG after it. Give a CSS selector to crop to its first visible match,
+  such as a panel. It exits 1 when nothing visible matches. For a fixed
+  region, use the `capturePage` recipe below.
+- `context-menu` replaces the native `Menu.popup` and `dialog.showMessageBox`
+  during the call, because a native menu or dialog blocks the inspector. It
+  clicks only the item whose label (without `&`) equals `<item>`. Give `-`
+  to only record the menu. `<answer>` is the button index that the message
+  box returns. An unknown label exits 1 and prints the labels.
+- Before a `context-menu` call that can delete or change user data, copy
+  the store it touches (for example a database file in the dev profile).
+  Answer with the cancel index first, and act only on items your test
+  created.
+- `wait-ready` exits 1 after `--timeout`. Run it after each watcher restart.
+
+```sh
+node $CDP wait-ready
+node $CDP root 'Object.keys(store.getState())'
+node $CDP root 'document.querySelector("[role=tablist]")?.getBoundingClientRect().toJSON()'
+node $CDP shot /tmp/root.png
+node $CDP context-menu 100 160 - 0
+```
+
 ### Root window
 
 The root window is the one `BrowserWindow` that loads `app/index.html`
@@ -126,11 +159,8 @@ it.
 
 ### Recipes
 
-Un-occlude the root window, so that paint and `capturePage` are live:
-
-```sh
-node $CDP main 'const w = electron.BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.webContents.getURL().includes("/app/index.html")); w.show(); w.focus(); return "ok"'
-```
+`shot` shows and focuses the root window first, so paint and `capturePage`
+are live.
 
 Trigger a real flow through a menu item id. Assert the gate and the item
 before you click. A missing or disabled item does nothing, and the call still
@@ -151,12 +181,9 @@ Read renderer truth from the root window (computed styles before pixels for
 diagnosis):
 
 ```sh
-node $CDP main '
-const w = electron.BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.webContents.getURL().includes("/app/index.html"));
-return w.webContents.executeJavaScript(`(() => {
-  const b = document.querySelector("button[data-downloads-status]");
-  return { status: b?.getAttribute("data-downloads-status"), rect: b && b.getBoundingClientRect().toJSON() };
-})()`);'
+node $CDP root '
+const b = document.querySelector("button[data-downloads-status]");
+return { status: b?.getAttribute("data-downloads-status"), rect: b && b.getBoundingClientRect().toJSON() };'
 ```
 
 Screenshot a region. Write the PNG to a readable path, then read it:

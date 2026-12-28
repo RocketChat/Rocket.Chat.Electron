@@ -89,11 +89,12 @@ If `git diff --name-only dev...HEAD` lists a file in `src/i18n/`:
 yarn i18n:check-coverage
 ```
 
-It reads the committed files, so commit first. It lists each key added since
-the last release tag that a locale does not translate, and each plural form
-that a language needs and its file lacks (pt-BR needs `_many`). If it fails,
-run the `i18n-translate` skill to fill the gap before you open the PR. If no
-i18n file changed, mark this check "n/a".
+It reads the committed files. It lists each key added since the last release
+tag that a locale does not translate, and each plural form that a language
+needs and its file lacks (pt-BR needs `_many`). If it fails, run the
+`i18n-translate` skill to fill the gap. Then stop, ask the user to commit the
+translations, and run this check again after that commit. If no i18n file
+changed, mark this check "n/a".
 
 ### 6. Packaging
 

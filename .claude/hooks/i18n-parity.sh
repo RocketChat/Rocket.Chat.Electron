@@ -35,7 +35,7 @@ function flatten(obj, prefix = "") {
     if (v && typeof v === "object" && !Array.isArray(v)) {
       Object.assign(out, flatten(v, key));
     } else {
-      out[key] = true;
+      out[key] = v;
     }
   }
   return out;
@@ -126,7 +126,8 @@ if (editedBasename === "en.i18n.json") {
     }
   }
 
-  const gaps = [...pluralForms].filter((k) => !(k in flat));
+  // An empty value counts as missing, as in yarn i18n:check-coverage.
+  const gaps = [...pluralForms].filter((k) => !String(flat[k] ?? "").trim());
   console.log(`  missing plural forms: ${gaps.length}`);
   for (const k of gaps.slice(0, 10)) {
     console.log(`    - ${k}`);

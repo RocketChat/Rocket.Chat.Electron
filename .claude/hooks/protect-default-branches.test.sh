@@ -71,7 +71,7 @@ EOF"
 run_case "git after a prose command still checked" deny "$MAIN" "echo 'the git commit hash'; git commit -m x"
 
 # settings.json gives this hook 5 s. A hook that times out lets the command run.
-LINES=$(for _ in $(seq 1 500); do echo 'const a = b || c; // some long line'; done)
+LINES=$(printf 'const a = b || c; // some long line %s\n' {1..500})
 START=$SECONDS
 run_case "commit after an 18 KB argument on dev" deny "$MAIN" "echo '$LINES' > notes.md
 git commit -m x"

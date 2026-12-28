@@ -470,10 +470,12 @@ async function captureInMain(lib, { part, file, timeoutMs }) {
   global.rcVerifyCapture = new Promise((resolve) => {
     done = resolve;
   });
-  await previous;
-  const throttled = contents.getBackgroundThrottling();
-  contents.setBackgroundThrottling(false);
+  let throttled;
   try {
+    // A capture that hangs must not block the later ones.
+    await Promise.race([previous, lib.sleep(timeoutMs / 2)]);
+    throttled = contents.getBackgroundThrottling();
+    contents.setBackgroundThrottling(false);
     // Two animation frames prove that the page paints again.
     const painted = await Promise.race([
       contents.executeJavaScript(
@@ -497,8 +499,10 @@ async function captureInMain(lib, { part, file, timeoutMs }) {
       value: { file, size: image.getSize(), url: contents.getURL() },
     };
   } finally {
-    contents.setBackgroundThrottling(throttled);
     done();
+    if (throttled !== undefined && !contents.isDestroyed()) {
+      contents.setBackgroundThrottling(throttled);
+    }
   }
 }
 
@@ -769,7 +773,7 @@ function clickPointPage(selector) {
   const x = rect.x + rect.width / 2;
   const y = rect.y + rect.height / 2;
   const hit = document.elementFromPoint(x, y);
-  if (!hit || !(element.contains(hit) || hit.contains(element))) {
+  if (!element.contains(hit)) {
     return {
       error: `"${selector}" is hidden or covered by ${hit ? hit.outerHTML.slice(0, 120) : 'nothing (off screen)'}.`,
     };
@@ -779,7 +783,7 @@ function clickPointPage(selector) {
 
 function activeFieldPage() {
   const element = document.activeElement;
-  if (!element?.matches('input, textarea, [contenteditable]')) {
+  if (!element?.matches(':read-write')) {
     return { error: 'No text field has the focus. Click it first.' };
   }
   return { field: element.outerHTML.slice(0, 120) };

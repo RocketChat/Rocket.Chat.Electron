@@ -43,9 +43,8 @@ for (const file of fs.readdirSync(i18nDir)) {
   }
 }
 const answerOf = (args) => {
-  const options =
-    args.find((arg) => arg && typeof arg === 'object' && 'message' in arg) ??
-    {};
+  // The call is (options) or (window, options).
+  const options = args.at(-1) ?? {};
   print(
     `dialog answered: ${options.title ?? ''} ${options.message ?? ''} ${options.detail ?? ''}`
   );
@@ -74,7 +73,9 @@ electron.dialog.showSaveDialog = async (...args) => {
 // arguments of the first launch and adds the new ones, such as --disable-gpu.
 // The environment keeps the first arguments: a one-time --reset-app-data must
 // not come back in the next relaunch.
-process.env.RC_VERIFY_ARGS ??= JSON.stringify(process.argv.slice(1));
+process.env.RC_VERIFY_ARGS ??= JSON.stringify(
+  process.argv.slice(1).filter((arg) => arg !== '--reset-app-data')
+);
 const launchArgs = JSON.parse(process.env.RC_VERIFY_ARGS);
 const relaunch = app.relaunch.bind(app);
 app.relaunch = ({ args = [] } = {}) =>

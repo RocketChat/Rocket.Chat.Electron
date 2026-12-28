@@ -19,6 +19,11 @@ if [ -z "$FILE_REPO" ] || [ "$FILE_REPO" != "$PROJECT_REPO" ]; then
   exit 0
 fi
 
+# Files that git ignores are local notes, not project code: keep their layout.
+if git -C "$CHECKOUT" check-ignore -q "$FILE_PATH"; then
+  exit 0
+fi
+
 BIN="$CHECKOUT/node_modules/.bin"
 [ -d "$BIN" ] || BIN="$CLAUDE_PROJECT_DIR/node_modules/.bin"
 

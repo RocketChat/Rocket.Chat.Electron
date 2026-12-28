@@ -13,7 +13,10 @@ import type { Dispatch } from 'redux';
 
 import type { RootAction } from '../../../../store/actions';
 import type { RootState } from '../../../../store/rootReducer';
-import { formatAcceleratorForDisplay } from '../../../../telephony/acceleratorDisplay';
+import {
+  eventToAccelerator,
+  formatAcceleratorForDisplay,
+} from '../../../../telephony/acceleratorDisplay';
 import { TELEPHONY_GLOBAL_SHORTCUT_CONFIG_SET } from '../../../../telephony/actions';
 import {
   isReservedTelephonyShortcutAccelerator,
@@ -23,47 +26,6 @@ import { SettingField } from './SettingField';
 
 const normalizeShortcutText = (value: string): string | null =>
   normalizeTelephonyShortcutAccelerator(value);
-
-const keyToAcceleratorPart = (key: string): string | null => {
-  if (['Control', 'Meta', 'Shift', 'Alt'].includes(key)) {
-    return null;
-  }
-
-  if (key === ' ') {
-    return 'Space';
-  }
-
-  if (/^[a-z]$/i.test(key)) {
-    return key.toUpperCase();
-  }
-
-  return key.length === 1 ? key.toUpperCase() : key;
-};
-
-const eventToAccelerator = (event: KeyboardEvent<HTMLInputElement>) => {
-  const key = keyToAcceleratorPart(event.key);
-  if (!key) {
-    return null;
-  }
-
-  const parts = [];
-
-  if (event.ctrlKey || event.metaKey) {
-    parts.push('CommandOrControl');
-  }
-
-  if (event.altKey) {
-    parts.push('Alt');
-  }
-
-  if (event.shiftKey) {
-    parts.push('Shift');
-  }
-
-  parts.push(key);
-
-  return parts.join('+');
-};
 
 type TelephonyGlobalShortcutProps = {
   className?: string;

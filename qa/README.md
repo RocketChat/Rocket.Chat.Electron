@@ -174,6 +174,9 @@ unless a release owner explicitly asks for them.
   pages in a separate window.
 - `qa/core-2525-tray-presence/` covers the tray and menu-bar presence icon and
   the tray context menu.
+- `qa/desktop-agent/` covers the desktop agent and dictation, which need
+  Developer Mode: setup, message and action cards, logout, revoke and the
+  administrator lock.
 - `qa/supported-versions/` covers startup behavior that allows, warns about, or
   blocks a server based on its supported version.
 - `qa/beforeunload-guard/` covers Login on web, deep links, reloads, the

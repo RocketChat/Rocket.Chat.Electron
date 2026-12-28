@@ -1,5 +1,18 @@
 {
+  "Failed_to_copy": "Failed to copy",
   "contextMenu": {
+    "sendToAgent": "Send to agent",
+    "agent": {
+      "ask": "Ask about this",
+      "summarize": "Summarize",
+      "summarizePrompt": "Summarize this: what people need, what they decided, and what is still open.",
+      "reply": "Draft a reply",
+      "replyPrompt": "Propose a reply to this for me.",
+      "translate": "Translate",
+      "translatePrompt": "Translate this into {{language}}. If it is already in {{language}}, say so instead.",
+      "thread": "Ask about this thread",
+      "threadPrompt": "Read this whole thread, then propose a reply that I can send in it."
+    },
     "cut": "Cu&t",
     "copy": "&Copy",
     "paste": "&Paste",
@@ -313,6 +326,13 @@
       "unknown": "Earlier"
     }
   },
+  "dictation": {
+    "listening": "● Listening… {{shortcut}} to stop",
+    "transcribing": "Transcribing…",
+    "failed": "Dictation failed. Try again.",
+    "copied": "Your dictation is on the clipboard. Paste it where you want it.",
+    "micBlocked": "Allow Rocket.Chat to use the microphone in your system settings."
+  },
   "certificatesManager": {
     "title": "Certificates manager",
     "trustedCertificates": "Trusted certificates",
@@ -342,6 +362,7 @@
     "title": "App settings",
     "general": "General",
     "certificates": "Certificates",
+    "dictation": "Dictation",
     "developer": "Developer",
     "voiceVideo": "Voice & Video",
     "sections": {
@@ -357,6 +378,7 @@
       "advanced": "Advanced",
       "experimental": "Experimental",
       "uiPreview": "Web UI preview",
+      "agent": "Agent",
       "localSearch": "Encrypted message search"
     },
     "options": {
@@ -375,6 +397,29 @@
       "downloadsPercentage": {
         "title": "Download percentage",
         "description": "Show download progress percentage in the tab bar."
+      },
+      "dictation": {
+        "title": "Dictation",
+        "description": "Press {{shortcut}} in a text field to dictate. The speech is transcribed on this computer, and the audio never leaves it.",
+        "shortcut": "Shortcut",
+        "shortcutNeedsModifier": "Use Ctrl, Cmd or Alt in the shortcut, so typing does not start dictation.",
+        "models": "Speech models",
+        "inUse": "In use",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Best accuracy",
+          "balanced": "Balanced",
+          "fast": "Fast",
+          "fastest": "Fastest, lowest accuracy"
+        },
+        "modelMissing": "Not downloaded",
+        "modelDownloading": "Downloading {{receivedBytes, byteSize}} of {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Downloaded",
+        "modelError": "Download failed: {{message}}",
+        "selectedMissing": "Dictation needs {{name}}. Download it, or choose a model that is downloaded.",
+        "download": "Download model",
+        "cancel": "Cancel",
+        "remove": "Remove model"
       },
       "hardwareAcceleration": {
         "title": "Hardware acceleration",
@@ -457,37 +502,6 @@
         "registered": "Shortcut registered",
         "reservedByApp": "{{accelerator}} is already used by Rocket.Chat. Pick a different combination.",
         "reservedByOS": "{{accelerator}} is reserved by your operating system. Pick a different combination."
-      },
-      "clearE2eeSearchIndex": {
-        "title": "Clear search index",
-        "description": "Deletes the search index on this device, for all workspaces. Each workspace builds it again from the server.",
-        "confirm": {
-          "title": "Clear search index",
-          "message": "This deletes the search index on this device, for all workspaces. Each workspace builds it again from the server. Until then, search finds fewer encrypted messages.",
-          "confirm": "Clear index",
-          "cancel": "Cancel"
-        }
-      },
-      "e2eeSearchIndexStats": {
-        "title": "Search index on this device",
-        "empty": "This device has no search index.",
-        "removedServer": "Removed workspace",
-        "countWhenOpen": "Message count shows when the workspace opens the index",
-        "messages_one": "{{count}} message",
-        "messages_other": "{{count}} messages",
-        "onDisk": "{{size, byteSize}} on disk",
-        "encrypted": "Encrypted on disk",
-        "limit": {
-          "native-module-unavailable": "Fast index unavailable on this system. Search still works, but indexing is slower."
-        },
-        "unavailable": {
-          "no-encryption": "This system cannot encrypt files for the app, so encrypted message search is off on this device. The app does not keep a search index without encryption.",
-          "basic-text-backend": "No system keyring is available, so encrypted message search is off on this device. Install gnome-keyring or KWallet and unlock it, then restart the app. If the app does not recognize your desktop, start it with --password-store=gnome-libsecret.",
-          "keychain-timeout": "The system keyring did not answer in time, so encrypted message search is off for now. Unlock the keyring, or create it when the system asks, then reload the workspace.",
-          "hard-coded-wrap": "No system keyring is available, so encrypted message search is off on this device. Install gnome-keyring or KWallet and unlock it, then restart the app. If the app does not recognize your desktop, start it with --password-store=gnome-libsecret.",
-          "snap": "The snap cannot reach the system keyring, so encrypted message search is off on this device. Run sudo snap connect rocketchat-desktop:password-manager-service in a terminal, then restart the app.",
-          "user-limit": "This workspace already has the search index of 4 users on this computer, so the index of another user does not open. Use Clear local search index to make room."
-        }
       },
       "clearPermittedScreenCaptureServers": {
         "title": "Clear screen capture permissions",
@@ -578,6 +592,419 @@
           "draft": "Draft",
           "merged": "Merged",
           "closed": "Closed"
+        }
+      },
+      "agentGroups": {
+        "panel": "Panel",
+        "conversations": "New conversations",
+        "conversationsDescription": "What a new conversation starts with. You can change the agent and its access for each conversation in the composer.",
+        "folders": "Folders",
+        "agents": "Agents",
+        "agentsDescription": "The agents that the panel can use. Each agent runs on this computer with its own login.",
+        "access": "Workspace access",
+        "accessDescription": "The workspaces that the agent can read as your user. After you revoke access, you can connect again from the panel.",
+        "experimental": "Experimental features",
+        "experimentalPrompts": "Prompts and messages",
+        "experimentalConversation": "In a conversation",
+        "experimentalList": "Conversation list",
+        "experimentalBackground": "Background runs and notifications",
+        "experimentalTools": "Skills and tools"
+      },
+      "agentTodos": {
+        "title": "To-do list",
+        "description": "Show the To-do tab in the agent panel. When it is off, the items stay, but you get no reminders and the agents cannot read them."
+      },
+      "agentDraftTool": {
+        "title": "Save drafts",
+        "description": "The agent can put a message in the composer of a room or a thread by itself. It never replaces your own draft. When this is off, it only proposes messages. Experimental."
+      },
+      "agentSendTool": {
+        "title": "Send messages",
+        "description": "The agent can send messages as you by itself. It also reads messages from other people, and one of them can make it post. In Supervised mode, it asks you before each send. Experimental."
+      },
+      "agentDefaultProvider": {
+        "title": "Default agent",
+        "description": "The agent that answers in a new conversation."
+      },
+      "agentDefaultRuntimeMode": {
+        "title": "Default access",
+        "description": "What the agent of a new conversation can do before it asks you."
+      },
+      "agentAboutUser": {
+        "title": "How I work",
+        "description": "What the agent should know about you, such as your role, how you write and what matters to you. It goes to the agent at the start of each new conversation.",
+        "placeholder": "I lead the support team. Write short messages, with no greeting.",
+        "write": "Write it with the agent",
+        "writeHint": "You choose the rooms. The agent reads your messages there and suggests a text, which you edit and save."
+      },
+      "agentMemories": {
+        "title": "What the agent remembers",
+        "description": "What a new conversation can use from earlier ones. Delete an item or turn it off, and the next conversation starts without it.",
+        "empty": "The agent remembers nothing about you between conversations.",
+        "aboutUser": "How I work",
+        "savedAt": "Saved {{date}}",
+        "delete": "Delete \"How I work\"",
+        "deleted": "\"How I work\" is deleted.",
+        "undo": "Undo",
+        "pastConversations": "Past conversations",
+        "conversationCount_one": "The agent can search {{count}} conversation on this computer.",
+        "conversationCount_other": "The agent can search {{count}} conversations on this computer.",
+        "ownWorkspaceOnly": "Each search covers only the workspace of its conversation.",
+        "turnOff": "Turn off",
+        "turnOffPastConversations": "Turn off \"Search past conversations\"",
+        "notes": "Saved notes",
+        "note": "Note",
+        "editNote": "Edit note",
+        "deleteNote": "Delete note",
+        "noteDeleted": "The note is deleted.",
+        "saveNote": "Save",
+        "cancelEdit": "Cancel"
+      },
+      "agentWorkingFolder": {
+        "title": "Working folder",
+        "description": "The folder where the agent runs. Leave it empty to use the agent's own folder.",
+        "placeholder": "/path/to/folder"
+      },
+      "agentCodeFolders": {
+        "title": "Code folders",
+        "description": "Folders of code that the agent can read to answer questions. Describe each one, so the agent checks the right folder. Claude Agent and OpenCode refuse to change them with their file tools, but a script or a shell command still can. Other agents are only told not to change them.",
+        "about": "What {{folder}} holds",
+        "aboutPlaceholder": "What it holds, for example: the desktop app",
+        "remove": "Remove {{folder}}",
+        "add": "Add folder"
+      },
+      "agentStarterPrompts": {
+        "title": "Starter prompts",
+        "description": "The prompts that a new conversation offers. The defaults ask about the open room, or about the whole workspace when no room goes with the message. Write one prompt on each line. Leave the field empty to show no prompts.",
+        "restore": "Restore defaults"
+      },
+      "agentSuggestReplies": {
+        "title": "Suggest replies",
+        "description": "After an answer, show a next question above the composer. Press Tab or click to use it. Only Claude Agent makes suggestions, and each one uses a request of your Claude account."
+      },
+      "agentDailyBrief": {
+        "title": "Morning brief",
+        "description": "From Monday to Friday, start a conversation about what waits for you, and notify you when it is ready. If the app is closed at that time, it starts when you open it. It only reads, and it uses your agent plan. Grok cannot make it.",
+        "time": "Brief time",
+        "workspace": "Brief workspace"
+      },
+      "agentCompactShare": {
+        "title": "Shorten long conversations",
+        "description": "When a conversation holds more than this share of what the model can remember, the app asks the agent to shorten it before your next message. A smaller share uses fewer tokens, but the agent keeps fewer details."
+      },
+      "agentSkills": {
+        "title": "Skills",
+        "description": "Instructions that you run with / and their name in the message field. To add your own, make a folder with the name of the skill, and put a SKILL.md file with the instructions in it.",
+        "open": "Open skills folder"
+      },
+      "agentProvider": {
+        "status": {
+          "checking": "Checking…",
+          "ready": "Ready",
+          "signedIn": "Signed in",
+          "notSignedIn": "Not signed in",
+          "notInstalled": "Not installed",
+          "unavailable": "Not available",
+          "disabled": "Off",
+          "version": "Version {{version}}"
+        },
+        "offHint": "Turn it on to offer {{agent}} in the agent panel.",
+        "checkAgain": "Check again",
+        "options": "Launch options",
+        "optionsAgent": "{{agent}} launch options",
+        "binaryPath": {
+          "title": "Binary path",
+          "description": "The {{agent}} executable. Leave it empty to use the one on your PATH."
+        },
+        "homePath": {
+          "title": "{{variable}} path",
+          "description": "The folder where {{agent}} keeps its configuration. Leave it empty to use {{folder}}."
+        },
+        "launchArgs": {
+          "title": "Launch arguments",
+          "description": "Extra arguments for {{command}} when a session starts.",
+          "placeholder": "e.g. {{example}}"
+        },
+        "userSetup": {
+          "title": "Use my {{agent}} setup",
+          "description": "Loads your CLAUDE.md, settings, hooks, skills, plugins and MCP servers, as {{agent}} does in a terminal. Your permission rules then decide which tools run without the questions of Supervised, also MCP tools that send or change things. Workspace messages from other people reach the agent, so allow only the tools you trust."
+        },
+        "update": {
+          "available": "Version {{version}} is available",
+          "copy": "Copy command",
+          "copied": "Copied"
+        },
+        "usage": {
+          "checking": "Checking usage…",
+          "unavailable": "Usage limits are not shown for this agent. You can still use it.",
+          "session": "Session",
+          "weekly": "Weekly",
+          "monthly": "Monthly",
+          "left": "{{left}}% left",
+          "resets": "Resets {{resets}}"
+        }
+      },
+      "agentWorkspaceAccess": {
+        "revoke": "Revoke access",
+        "none": "The agent is not connected to any workspace."
+      },
+      "agentQueueWhileWorking": {
+        "title": "Send while the agent works",
+        "description": "During an answer, Send keeps the next prompt in a queue above the composer. It starts by itself when the answer ends. You can remove it before it starts."
+      },
+      "agentUndoSend": {
+        "title": "Undo send",
+        "description": "After you click Send on a message that the agent wrote, you have 5 seconds to undo it. Then the message goes out."
+      },
+      "agentSendLater": {
+        "title": "Send later",
+        "description": "A message that the agent wrote gets a Send later button. The app sends the message as you at the time you choose, if the app is open and online. If it misses the time, it asks you again. Off, no scheduled message goes out."
+      },
+      "agentNotificationChoice": {
+        "title": "Choose agent notifications",
+        "description": "Adds the choice below. Without it, the app tells you about each answer, permission request and failure while you look elsewhere."
+      },
+      "agentNotifyOnlyWhenNeeded": {
+        "title": "Only when it needs me",
+        "description": "No notification when an answer is ready. You still get one when the agent waits for your permission or cannot finish."
+      },
+      "agentFollowUps": {
+        "title": "Follow-ups",
+        "description": "Adds the /follow-ups skill: the agent lists the mentions of the last 7 days that you did not answer, with links, and writes replies on cards for you to send."
+      },
+      "agentPastConversations": {
+        "title": "Search past conversations",
+        "description": "Gives the agent a tool that searches your other agent conversations on this computer (titles, your prompts and its answers) when you refer to something said before. The text it finds goes to the agent of this conversation, and it can come from a conversation with another agent provider. Starts with the next conversation."
+      },
+      "agentKeepOut": {
+        "title": "Keep out of past conversations",
+        "description": "The menu of a conversation has Keep out of past conversations. The agent then finds nothing from it when it works in another conversation, and your own search still finds it. While a conversation is kept out, the agents also do not use the notes that they take by themselves between conversations. When this is off, only the menu item goes away: the conversations that you kept out stay out."
+      },
+      "agentSavedNotes": {
+        "title": "Saved notes",
+        "description": "When you ask the agent to remember a fact, it shows a note on a card, and only your click saves it. The agent of each new conversation in the same workspace gets your saved notes. They are in What the agent remembers, where you can edit and delete them. Off, the agent proposes no notes and gets none, and the notes you saved are kept."
+      },
+      "agentAskQuestions": {
+        "title": "Questions with options",
+        "description": "When Claude Agent asks you to choose, its options show on a card, and one click answers in the same turn. Off, it asks in the answer text and you reply with a new message. Applies from the next conversation."
+      },
+      "agentRetryFailedAnswers": {
+        "title": "Try again after a failed answer",
+        "description": "When the last answer fails, its message has a button that sends the same prompt again, with its links and images. When the agent cannot use the selected model, a second button opens the model menu. An answer that a schedule or a watch started has no button."
+      },
+      "agentResumeTurns": {
+        "title": "Continue cut answers",
+        "description": "When the app quits or closes during an answer, the conversation shows it at the next start with a Continue button, which asks the agent to finish it in the same conversation."
+      },
+      "agentResumeOnStart": {
+        "title": "Resume cut answers on start",
+        "description": "At the next start, the app asks the agent to finish each cut answer, with no click. Each one is one more request to the agent, with the access of its conversation. Answers of Grok, scheduled tasks, the morning brief and watches still wait for your click, and so does an answer that is cut again."
+      },
+      "agentScheduledTasks": {
+        "title": "Scheduled tasks",
+        "description": "Runs a prompt or a /skill in a new conversation on the days and at the time you choose, and notifies you. Its agent only reads; what it proposes waits for you.",
+        "prompt": "Prompt or /skill",
+        "promptPlaceholder": "For example: /follow-ups or \"Summarize #general since yesterday\"",
+        "time": "Time",
+        "when": "{{days}} at {{time}}",
+        "workspace": "Workspace",
+        "runsIn": "Runs in {{workspace}}",
+        "held": "Held: {{workspace}} is not connected. The task waits until the agent is connected to it again.",
+        "paused": "Paused",
+        "next": "Next run: {{when}}",
+        "add": "Add task",
+        "runNow": "Run now",
+        "pause": "Pause",
+        "resume": "Resume",
+        "edit": "Edit",
+        "editTask": "Edit task",
+        "save": "Save",
+        "delete": "Delete",
+        "showInstructions": "Show instructions",
+        "hideInstructions": "Hide instructions",
+        "lastRun": "Last run: {{when}} · {{result}}",
+        "result": {
+          "running": "Running",
+          "answered": "Answered",
+          "failed": "Failed",
+          "urgent": "Urgent, you were notified",
+          "quiet": "Nothing urgent, no notification"
+        },
+        "openConversation": "Open conversation",
+        "schedule": "Schedule a task",
+        "cancel": "Cancel",
+        "empty": "No scheduled tasks yet. Schedule one to run a prompt or a /skill at a set time.",
+        "needPrompt": "Write a prompt or a /skill to save the task.",
+        "needDay": "Choose at least one day to save the task.",
+        "needRooms": "Write the room names in the brackets to save the task.",
+        "onlyUrgent": "Check-in: read my unread mentions and notify me only when something is urgent",
+        "checkIn": "Check-in: notifies only when something is urgent",
+        "repeat": "Repeat",
+        "onceADay": "Once a day",
+        "everyHours_one": "Every hour",
+        "everyHours_other": "Every {{count}} hours",
+        "whenEvery_one": "{{days}}, every hour from {{time}}",
+        "whenEvery_other": "{{days}}, every {{count}} hours from {{time}}",
+        "starters": {
+          "title": "Start from a routine",
+          "endOfDay": "End-of-day wrap",
+          "endOfDayHint": "Lists what you got done today and what is still open. Runs on weekdays at {{time}}.",
+          "endOfDayPrompt": "Wrap up my day. Read the messages and mentions from today, and list what I got done, what is still open and what I must answer tomorrow. Only read, and propose replies for me to review. Do not send any message.",
+          "weekly": "Weekly highlights",
+          "weeklyHint": "Lists the most important decisions, results and open questions of the week. Runs on Fridays at {{time}}.",
+          "weeklyPrompt": "Give me the highlights of this week. Read the messages of the last seven days in the rooms I follow, and list the five most important decisions, results and open questions, each with a link to its message. Only read, and propose for me to review. Do not send any message.",
+          "recap": "Recap of chosen rooms",
+          "recapHint": "Summarizes the last 24 hours in the rooms you name, one section per room. Runs every day at {{time}}.",
+          "recapPrompt": "Recap the messages of the last 24 hours in these rooms: [room names here, separated by commas]. Write one section for each room, with the room name as its heading, a short summary and a link to each message that matters. Only read. Do not send any message."
+        }
+      },
+      "agentTaskWorkspace": {
+        "title": "Choose the workspace of a scheduled task",
+        "description": "With two or more connected workspaces, each scheduled task has a workspace to run in. When it is not connected, the task waits. When this is off, each task runs in the first connected workspace."
+      },
+      "agentScheduledTaskStarters": {
+        "title": "Starter routines for scheduled tasks",
+        "description": "The add form of a scheduled task offers three starters: End-of-day wrap, Weekly highlights and Recap of chosen rooms. A starter fills in the prompt, the days and the time, and saves nothing. The starters show while the prompt is empty."
+      },
+      "agentKeepAwake": {
+        "title": "Keep the computer awake",
+        "description": "While the agent answers, a scheduled task runs or a watch wakes it, the computer does not go to sleep. The display can still turn off. A question that waits for you does not keep it awake."
+      },
+      "agentUnattendedLimits": {
+        "title": "Quiet hours and Pause all",
+        "description": "Hold scheduled tasks, the morning brief and watch alerts. What waits starts when the pause or the quiet hours end. Run now still works, and Send later messages are not held: they go out at the time you chose.",
+        "pauseAll": "Pause all",
+        "pauseAllDescription": "Hold all of these until you turn this off.",
+        "quietHours": "Quiet hours",
+        "quietHoursDescription": "Hold all of these every day between two times.",
+        "from": "From",
+        "until": "Until",
+        "range": "{{start}} to {{end}}",
+        "rangeNextDay": "{{start}} to {{end}} the next day",
+        "paused": "These times are off because Pause all is on. They apply again when you turn it off."
+      },
+      "agentSuggestedTodos": {
+        "title": "Suggested tasks",
+        "description": "The To-do list gets a Suggest tasks button. It asks the agent for tasks that it finds in your recent rooms: what people asked of you, deadlines and what you promised. Each one shows as a suggestion with Accept and Dismiss. Accept makes it a normal To-do item, and Dismiss removes it."
+      },
+      "agentArchiveConversations": {
+        "title": "Archive conversations",
+        "description": "The menu of a conversation has Archive. An archived conversation leaves the list and stays in Archived, where you can restore it. The search still finds it, and a new message restores it. Its scheduled messages and watches still run. When this is off, all conversations show in the list."
+      },
+      "agentGroupTaskRuns": {
+        "title": "Group the runs of a scheduled task",
+        "description": "The conversation list shows the runs of a scheduled task as one entry with their count. Click it to see each run. A pinned run keeps its own place, and the search still finds each run. When this is off, each run has its own row."
+      },
+      "agentNeedsYouFilter": {
+        "title": "Needs you filter",
+        "description": "The conversation list gets a Needs you button with the count of the conversations that wait for your answer or approval. Click it to show only those. The filter ends when none waits. When this is off, the list has no such button."
+      },
+      "agentFindInConversation": {
+        "title": "Find in conversation",
+        "description": "Ctrl+F (Cmd+F on a Mac) in the agent finds words in your messages and in the answers of the open conversation, and also opens the folded steps that contain them. A conversation that you open from a search in the list shows the first match. In the side panel, click in the panel first; in the workspace the keys still search the workspace page."
+      },
+      "agentAskAboutThread": {
+        "title": "Ask about this thread",
+        "description": "The Send to agent menu of a message gets Ask about this thread. It starts a new conversation with a link to the thread and a prompt that asks the agent to read the thread and propose a reply. The prompt waits in the composer until you send it, and the reply waits on a card until you click Send. A watch that wakes the agent for a reply in a thread also asks it to read that thread and to propose the reply in it."
+      },
+      "agentTranslate": {
+        "title": "Translate",
+        "description": "The Send to agent menu of a message gets Translate. It starts a new conversation with a prompt that asks the agent to translate the message into the app's language, or to say so when the message is already in that language. The prompt waits in the composer until you send it, and nothing goes to the room."
+      },
+      "agentMcpServers": {
+        "title": "More MCP servers",
+        "description": "New conversations also get the MCP servers you add here, next to the workspace. The agent asks before each call to one of their tools, as for any tool that is not the workspace's, unless the conversation's access mode lets it act. Runs that nobody starts (scheduled tasks, the morning brief, watches) do not get them. A token is encrypted with the system keychain and stays in the app.",
+        "name": "Server name",
+        "namePlaceholder": "Name, for example docs",
+        "url": "Server URL",
+        "token": "Token",
+        "tokenPlaceholder": "Token (optional), sent as a Bearer header",
+        "add": "Add",
+        "withToken": "{{url}} · with a token",
+        "enabled": "Use {{name}} in new conversations",
+        "delete": "Delete {{name}}",
+        "problem": {
+          "name": "Use letters, digits, - and _ only, and a name that is not rocketchat and does not start with rocketchat_desktop.",
+          "taken": "A server with this name is already in the list.",
+          "url": "Type an http:// or https:// URL.",
+          "insecure": "Use https:// to send a token. Plain http:// works with a token only on this computer (localhost).",
+          "full": "The list holds 20 servers. Delete one to add another."
+        }
+      },
+      "agentWatches": {
+        "title": "Watches",
+        "description": "The agent can propose to watch a room for a word or a mention, and a click on its card adds the watch. A new message that matches wakes the agent in that conversation, and you get a notification. That agent only reads; what it proposes waits for you.",
+        "empty": "No watches yet. Ask the agent, for example: \"Tell me when someone mentions release in #general\".",
+        "keyword": "Contains \"{{keyword}}\"",
+        "mention": "Mentions you",
+        "paused": "Paused",
+        "pause": "Pause",
+        "resume": "Resume",
+        "delete": "Delete watch",
+        "full": "This workspace already has {{count}} active watches. Pause or delete one first.",
+        "unreadable": "Cannot read this room. Sign in to this workspace again, check that you are still in the room, or delete the watch."
+      },
+      "agentAutoTitles": {
+        "title": "Automatic titles",
+        "description": "After the first answer in a new conversation, the agent writes a title of at most 6 words from your first message and that answer. The conversation menu has Regenerate title, which writes another one. Claude Agent, Codex and OpenCode write titles. Grok does not, because it never asks before it acts. Each title is one more short request to the agent, and Codex and OpenCode can keep it in their own history. A title that you type stays until you choose Regenerate title. When this is off, the title is the start of your message."
+      },
+      "agentRecentConversationKeys": {
+        "title": "Switch conversations with Ctrl+Tab",
+        "description": "In the agent, Ctrl+Tab opens the conversation that you used before. Hold Ctrl and press Tab again to go further back, or press Ctrl+Shift+Tab to go the other way. Archived conversations are skipped. When this is off, or when you are not in the agent, Ctrl+Tab does what it does in the rest of the app: on Windows and Linux, it goes to the next workspace."
+      },
+      "agentMarkUnread": {
+        "title": "Mark as unread",
+        "description": "The menu of a conversation has Mark as unread, which brings back its dot until you open the conversation again. A conversation that works or waits for you, and an archived one, does not have it. When this is off, only a new answer brings the dot."
+      },
+      "agentQuoteSelection": {
+        "title": "Quote only the selected text",
+        "description": "When you select text in an answer of the agent, a Quote button shows at the selection. It puts only that text in the composer as a quote, and so does Reply on that answer. With no selection, or with one that goes past the answer, there is no Quote button and Reply quotes the whole answer. When this is off, there is no Quote button and Reply always quotes the whole answer."
+      },
+      "agentConversationInstructions": {
+        "title": "Instructions per conversation",
+        "description": "The menu of each conversation has Instructions: text that the agent follows in each answer of that conversation only. When this is off, the agent does not get the saved text, and the menu item and its mark do not show."
+      },
+      "agentRoomInstructions": {
+        "title": "Default instructions for a room",
+        "description": "In a conversation, Instructions can also save the text as the default for the open room. New conversations that you start with that room open begin with it. Scheduled tasks, watches and the morning brief do not get it. When this is off, new conversations start without the saved defaults, which are kept."
+      },
+      "agentContextMeter": {
+        "title": "Context meter",
+        "description": "The header of a conversation shows how much of the model's context the conversation holds, after the agent reports it. An agent that does not report it shows no meter."
+      },
+      "agentPlanList": {
+        "title": "Plan list",
+        "description": "When the agent writes a plan for a task, its steps show above the message box, each marked not started, in progress or done. An agent that writes no plan shows no list. For Claude Agent, this switch also turns on its task tools, so it makes more tool calls and uses more tokens."
+      },
+      "clearE2eeSearchIndex": {
+        "title": "Clear search index",
+        "description": "Deletes the search index on this device, for all workspaces. Each workspace builds it again from the server.",
+        "confirm": {
+          "title": "Clear search index",
+          "message": "This deletes the search index on this device, for all workspaces. Each workspace builds it again from the server. Until then, search finds fewer encrypted messages.",
+          "confirm": "Clear index",
+          "cancel": "Cancel"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Search index on this device",
+        "empty": "This device has no search index.",
+        "removedServer": "Removed workspace",
+        "countWhenOpen": "Message count shows when the workspace opens the index",
+        "messages_one": "{{count}} message",
+        "messages_other": "{{count}} messages",
+        "onDisk": "{{size, byteSize}} on disk",
+        "encrypted": "Encrypted on disk",
+        "limit": {
+          "native-module-unavailable": "Fast index unavailable on this system. Search still works, but indexing is slower."
+        },
+        "unavailable": {
+          "no-encryption": "This system cannot encrypt files for the app, so encrypted message search is off on this device. The app does not keep a search index without encryption.",
+          "basic-text-backend": "No system keyring is available, so encrypted message search is off on this device. Install gnome-keyring or KWallet and unlock it, then restart the app. If the app does not recognize your desktop, start it with --password-store=gnome-libsecret.",
+          "keychain-timeout": "The system keyring did not answer in time, so encrypted message search is off for now. Unlock the keyring, or create it when the system asks, then reload the workspace.",
+          "hard-coded-wrap": "No system keyring is available, so encrypted message search is off on this device. Install gnome-keyring or KWallet and unlock it, then restart the app. If the app does not recognize your desktop, start it with --password-store=gnome-libsecret.",
+          "snap": "The snap cannot reach the system keyring, so encrypted message search is off on this device. Run sudo snap connect rocketchat-desktop:password-manager-service in a terminal, then restart the app.",
+          "user-limit": "This workspace already has the search index of 4 users on this computer, so the index of another user does not open. Use Clear local search index to make room."
         }
       },
       "e2eeSearchSettings": {
@@ -1135,7 +1562,714 @@
       }
     }
   },
+  "agent": {
+    "title": "Agent",
+    "openInWindow": "Open in new window",
+    "closePanel": "Close the agent panel",
+    "expandPanel": "Expand",
+    "resizePanel": "Resize the agent panel",
+    "resizeList": "Resize the conversation list",
+    "showAsPanel": "Show as side panel",
+    "showInMainWindow": "Show in main window",
+    "workspace": "Workspace",
+    "conversations": "Conversations",
+    "newConversation": "New conversation",
+    "accountMismatch": {
+      "title": "Log in as the agent's user",
+      "description": "The agent is authorized as @{{username}}, and this workspace is logged in as another user, or as no one. The agent reads the workspace only as the user logged in here. Log in as @{{username}}, or connect the agent again as the user logged in here.",
+      "descriptionUnknown": "This workspace is logged in as another user than the one the agent is authorized as, or as no one. The agent reads the workspace only as the user logged in here. Log in as that user, or connect the agent again.",
+      "connectAgain": "Connect again"
+    },
+    "workspaceAccess": {
+      "access": {
+        "title": "No agent access",
+        "description": "The agent reads this workspace through MCP, and your user does not have the access-mcp permission. Ask a workspace administrator to give it to one of your roles in Administration > Permissions."
+      },
+      "mcpOff": {
+        "title": "MCP is off on this workspace",
+        "description": "The agent reads the workspace through MCP. A workspace administrator can turn it on in Administration > AI Center > MCP. MCP needs Rocket.Chat 9.0.0 or later and the AI license."
+      },
+      "token": {
+        "title": "The workspace refused the agent's authorization",
+        "description": "The workspace no longer accepts the agent's authorization. It can be revoked or expired. Connect the agent again."
+      },
+      "checkAgain": "Check again"
+    },
+    "deleteDialog": {
+      "menuItem": "Delete conversation…",
+      "message": "Delete “{{title}}”?",
+      "detail": "The conversation and its history are removed from this computer. You cannot undo this.",
+      "scheduled_one": "{{count}} scheduled message will not be sent.",
+      "scheduled_other": "{{count}} scheduled messages will not be sent.",
+      "delete": "Delete",
+      "cancel": "Cancel"
+    },
+    "needsYou": {
+      "open": "Needs you",
+      "title_one": "{{count}} conversation waits for you",
+      "title_other": "{{count}} conversations wait for you"
+    },
+    "archived": {
+      "title": "Archived",
+      "open": "Archived ({{count}})",
+      "back": "Back to conversations",
+      "all": "All conversations are archived."
+    },
+    "conversationMenu": {
+      "clearContext": "Clear context",
+      "archive": "Archive",
+      "archiveBusy": "Archive (after the answer ends)",
+      "restore": "Restore",
+      "rename": "Rename",
+      "regenerateTitle": "Regenerate title",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "markUnread": "Mark as unread",
+      "keepOut": "Keep out of past conversations",
+      "letIn": "Allow in past conversations",
+      "keptOut": "Kept out of past conversations",
+      "pinned": "Pinned",
+      "open": "Conversation options",
+      "instructions": "Instructions"
+    },
+    "noConversations": "No conversations in this workspace yet.",
+    "search": {
+      "placeholder": "Search",
+      "none": "No conversations match your search."
+    },
+    "noWorkspaces": "Add a workspace to use the agent.",
+    "empty": {
+      "title": "What do you want to know about {{workspace}}?",
+      "description": "Write a message below, or right-click a message in a room and choose Send to agent.",
+      "continue": "Continue from here"
+    },
+    "roomStarterPrompts": {
+      "summary": "Summarize what was said here.",
+      "open": "What is still open here, and who should answer it?",
+      "waiting": "What here still waits for my answer?",
+      "decisions": "What did people decide here?"
+    },
+    "starterPrompts": {
+      "today": "What happened in my rooms today?",
+      "mentions": "Which messages mention me and still wait for my answer?",
+      "missed": "Summarize the discussions I missed this week.",
+      "decisions": "What did people decide in my rooms this week?"
+    },
+    "composerPlaceholder": "Ask anything. Type / for skills, paste links or images.",
+    "suggestion": "Suggested reply. Press Tab to use it: {{text}}",
+    "send": "Send",
+    "stop": "Stop",
+    "view": {
+      "thread": "{{room}} · Thread",
+      "direct": "Direct message",
+      "live": "Omnichannel",
+      "remove": "Remove from context",
+      "add": "Add to context"
+    },
+    "removeLink": "Remove link",
+    "removeQuote": "Remove quote",
+    "copy": "Copy",
+    "copied": "Copied",
+    "reply": "Reply",
+    "quote": "Quote",
+    "share": {
+      "action": "Share to a room",
+      "search": "Search for a room",
+      "hint": "You can edit the message before you send it.",
+      "empty": "No room found",
+      "failed": "The message for {{room}} was not prepared. Make sure that you are a member of the room, then try again."
+    },
+    "editPrompt": "Edit and send again",
+    "jumpToLatest": "Jump to latest",
+    "find": {
+      "placeholder": "Find in conversation"
+    },
+    "thinking": "Thinking",
+    "sources": {
+      "title": "Sources ({{count}})",
+      "room_one": "{{room}} · {{count}} message",
+      "room_other": "{{room}} · {{count}} messages"
+    },
+    "status": {
+      "starting": "Starting the agent…",
+      "working": "The agent is working… · {{time}}",
+      "error": "The agent stopped because of an error."
+    },
+    "error": {
+      "login": "{{agent}} is not logged in on this computer. Log in to {{agent}} again, then send your message again.",
+      "model": "Your {{agent}} account cannot use the selected model. Pick another model in the model menu, then send your message again.",
+      "token": "The workspace no longer accepts the agent's authorization. It can be revoked or expired. Connect the agent again.",
+      "access": "Your workspace administrator has not given you agent access. Ask them for the access-mcp permission, then send your message again.",
+      "mcpOff": "MCP is off on this workspace, so the agent cannot read it. Ask a workspace administrator to turn on MCP in AI Center, then send your message again.",
+      "network": "{{agent}} cannot reach its AI service. Check your internet connection or proxy, then send your message again.",
+      "rateLimit": "Your {{agent}} account reached its usage limit. Wait until the limit resets, then send your message again.",
+      "tooLong": "This question needed more workspace text than the model can hold at once, also after the app shortened the session. Ask about fewer rooms or a shorter time. Your next message starts a new agent session, which does not remember the earlier answers of this conversation.",
+      "folder": "The agent's working folder is not on this computer. Change it in Settings > Agent, then send your message again.",
+      "workspace": "The agent cannot use the workspace tools, so it stopped before it answered without your workspace. Check the connection to the workspace, then send your message again.",
+      "notice": "Note from the agent tools:",
+      "other": "The agent stopped because of an error. Send your message again.",
+      "details": "Details",
+      "retry": "Try again",
+      "chooseModel": "Choose a model"
+    },
+    "tool": {
+      "running": "Running",
+      "done": "Done",
+      "failed": "Failed",
+      "failedSteps_one": "{{count}} step failed",
+      "failedSteps_other": "{{count}} steps failed",
+      "error": "Error",
+      "label": {
+        "readMessages": "Read recent messages in a room",
+        "readMessagesIn": "Read recent messages in {{room}}",
+        "openLink": "Open a workspace link",
+        "open_room": "Open {{room}}",
+        "open_message": "Open a message in {{room}}",
+        "open_thread": "Open a thread in {{room}}",
+        "search": "Search messages",
+        "searchFor": "Search messages for \"{{query}}\"",
+        "lookUp": "Look up \"{{query}}\"",
+        "readThread": "Read a thread",
+        "readMessage": "Read a message",
+        "readImage": "Look at an image",
+        "readRoom": "Read room details",
+        "readRoomOf": "Read details of {{room}}",
+        "readOther": "Read workspace data: {{what}}",
+        "sendMessage": "Send a message as you",
+        "saveDraft": "Save a draft",
+        "proposeMessage": "Propose a message",
+        "proposeAboutUser": "Suggest a text for How I work",
+        "proposeSkill": "Suggest a skill",
+        "proposeNote": "Suggest a note to remember",
+        "proposeDeletion": "Propose to delete a message"
+      },
+      "workedFor": "Worked for {{duration}}",
+      "group": {
+        "readRooms_one": "Read {{count}} room",
+        "readRooms_other": "Read {{count}} rooms",
+        "searches_one": "Run {{count}} search",
+        "searches_other": "Run {{count}} searches",
+        "openLinks_one": "Open {{count}} link",
+        "openLinks_other": "Open {{count}} links",
+        "tools_one": "Use {{count}} tool",
+        "tools_other": "Use {{count}} tools"
+      }
+    },
+    "permission": {
+      "alwaysAllow": "Allow, don't ask again",
+      "answered": "Answered: {{option}}",
+      "cancelled": "Cancelled",
+      "send": "Send this message as you: {{text}}",
+      "sendTo": "Send this message as you in {{room}}: {{text}}"
+    },
+    "action": {
+      "room": "Room",
+      "message": "Message",
+      "approve": "Approve",
+      "retry": "Try again",
+      "deny": "Deny",
+      "running": "Running…",
+      "denied": "Denied. Nothing changed.",
+      "failed": "Failed: {{error}}",
+      "followUp_one": "I answered the action card.",
+      "followUp_other": "I answered {{count}} action cards.",
+      "titles": {
+        "invite_to_room": "Add people to the room",
+        "watch_room": "Watch a room",
+        "delete_message": "Delete the message for everyone"
+      }
+    },
+    "credentials": {
+      "title": "Connect the agent to this workspace",
+      "description": "The agent reads this workspace as your user. Authorize it in the workspace.",
+      "dataNotice": "The messages and files that the agent reads go to the AI provider of the agent that you choose, such as Anthropic or OpenAI. They go under your own account with that provider, and its terms apply.",
+      "connect": "Authorize in the workspace"
+    },
+    "consent": {
+      "title": "Authorize access to your account",
+      "loggedInAs": "You are logged in as",
+      "warning": "<strong>{{appName}}</strong> will have full, unrestricted access to your account, including the ability to perform any action on your behalf. Only proceed if you trust this application completely.",
+      "authorize": "Authorize",
+      "cancel": "Cancel"
+    },
+    "image": {
+      "loading": "Loading image",
+      "load": "Load image",
+      "seen": "This URL was posted in the workspace.",
+      "unseen": "This URL is not in the workspace data. The agent wrote it.",
+      "unavailable": "Image unavailable",
+      "preview": "Open image",
+      "close": "Close",
+      "fit": "Fit to window",
+      "zoom": "Zoom",
+      "zoomable": "{{name}}, image you can zoom. Click or press Enter to zoom, pinch or press plus and minus to change the zoom, drag to move.",
+      "save": "Save image",
+      "previous": "Previous image",
+      "next": "Next image",
+      "workspace": "Workspace image",
+      "external": "External image",
+      "from": "From {{host}}",
+      "approved": "Loaded after you approved its URL."
+    },
+    "attach": "Attach images",
+    "attachment": {
+      "caption": "Attached image {{index}}",
+      "remove": "Remove image",
+      "unreadable": "The agent reads only images. One or more files were not added.",
+      "tooMany": "A message can have up to {{count}} images."
+    },
+    "runtimeMode": {
+      "title": "Access",
+      "approval-required": {
+        "label": "Supervised",
+        "description": "Ask before commands and file changes."
+      },
+      "auto-accept-edits": {
+        "label": "Auto-accept edits",
+        "description": "Auto-approve edits, ask before other actions."
+      },
+      "auto": {
+        "label": "Auto",
+        "description": "Supported agents approve routine actions; others still ask."
+      },
+      "full-access": {
+        "label": "Full access",
+        "description": "Allow commands and edits without prompts."
+      },
+      "messages": {
+        "title": "Messages",
+        "draft": {
+          "label": "Save drafts",
+          "description": "Puts a message in the composer of a room by itself. It never replaces your draft."
+        },
+        "send": {
+          "label": "Send messages",
+          "description": "Sends as you by itself. In Supervised mode, the agent asks you before each send.",
+          "unavailable": "This agent does not ask before it acts, so it cannot send messages."
+        }
+      },
+      "actions": {
+        "title": "Act without asking",
+        "personal": {
+          "label": "React and mark",
+          "description": "Reacts, stars, follows, marks as read, favorites, hides rooms and sets your status."
+        },
+        "membership": {
+          "label": "Join and add people",
+          "description": "Joins rooms, opens direct messages, adds people to channels, groups and teams, and answers invites."
+        },
+        "rooms": {
+          "label": "Rooms and teams",
+          "description": "Creates channels, discussions and teams, pins messages and changes room and team settings."
+        }
+      },
+      "workspace": {
+        "title": "Workspace",
+        "none": "Asks before every message and action.",
+        "back": "Back to the modes"
+      }
+    },
+    "provider": {
+      "title": "Agent",
+      "locked": "This conversation stays with {{agent}}",
+      "unavailable": "Not available",
+      "off": "Turned off",
+      "turnOnQuestion": "{{agent}} is installed but turned off. Do you want to use it?",
+      "grokWarning": "Grok can change files on this computer without asking first, also in Supervised mode.",
+      "grokSandboxed": "Grok never asks before it acts. In Supervised mode it can read files but cannot change them, except in temporary folders. In the other modes it can change files on this computer.",
+      "turnOn": "Turn on {{agent}}"
+    },
+    "mention": {
+      "people": "People",
+      "rooms": "Rooms"
+    },
+    "skills": {
+      "title": "Skills",
+      "recent": "Recent",
+      "silent": "{{command}} ended, and the agent gave no text back.",
+      "dailyPriorities": "What waits for you today, and who asks",
+      "incidentReview": "Timeline, cause and open items of the incident in this room",
+      "weeklyUpdate": "Your work of the last seven days, as an update for your team",
+      "distillToSkill": "Turn the work of this conversation into a skill that you can run again",
+      "howIWork": "Learn how you work from your messages, and write it down",
+      "followUps": "Mentions of the last 7 days that you did not answer, with replies to send"
+    },
+    "brief": {
+      "title": "Morning brief, {{date}}"
+    },
+    "watch": {
+      "woke_one": "New message in {{room}} for your watch",
+      "woke_other": "{{count}} new messages in {{room}} for your watch",
+      "neverAsks": "The watch on {{room}} is paused. {{agent}} does not ask before it acts, so it cannot run while nobody watches. Ask for this watch in a conversation with another agent."
+    },
+    "linkChip": {
+      "encrypted": "Encrypted message",
+      "attachment": "Attachment",
+      "message": "Message in {{room}}",
+      "thread": "Thread in {{room}}",
+      "direct": {
+        "room": "Direct message",
+        "message": "Message in a direct message",
+        "thread": "Thread in a direct message"
+      }
+    },
+    "userCard": {
+      "label": "User card of @{{username}}",
+      "notFound": "No user has this username in the workspace.",
+      "directMessage": "Direct message"
+    },
+    "activity": {
+      "working": "Working…",
+      "waiting": "Waiting for you",
+      "unread": "New answer",
+      "cut": "Answer cut off"
+    },
+    "notification": {
+      "notSent": "A scheduled message was not sent",
+      "answered": "Answer ready",
+      "waiting": "The agent needs your permission",
+      "failed": "The agent could not finish",
+      "urgent": "A check-in found something urgent"
+    },
+    "model": {
+      "title": "Model",
+      "search": "Search models…",
+      "none": "No model matches.",
+      "favorites": "Favorites",
+      "noFavorites": "No favorites yet. Star a model to add it.",
+      "addFavorite": "Add {{model}} to favorites",
+      "removeFavorite": "Remove {{model}} from favorites",
+      "loading": "Loading models…",
+      "unavailable": "{{agent}} did not report its models."
+    },
+    "setup": {
+      "checkAgain": "Check again",
+      "instructions": "Open install instructions",
+      "claude": {
+        "title": "Install Claude Code",
+        "description": "The agent runs on Claude Code on this computer, and it was not found. Select Install to run the official installer, or run this command in a terminal."
+      },
+      "claude-broken": {
+        "title": "Claude Code does not start",
+        "description": "Claude Code is installed, but it stops with an error. Run this command in a terminal to see the problem. Fix it, then select Check again."
+      },
+      "login": {
+        "title": "Log in to Claude Code",
+        "description": "Claude Code is installed, but it is not logged in. Select Open terminal to run its login command, then follow the steps there."
+      },
+      "install": "Install",
+      "installFailed": "The installation did not complete. This is the end of its output:",
+      "logIn": "Open terminal"
+    },
+    "speed": {
+      "standard": "Standard",
+      "fast": "Fast"
+    },
+    "note": {
+      "contextCleared": "Context cleared. The agent does not know the messages above.",
+      "modelChanged": "Model changed from {{from}} to {{to}}",
+      "stopped": "You stopped the answer",
+      "stoppedToSend": "You stopped the answer to send: {{prompt}}",
+      "interrupted": "The app closed before this answer ended.",
+      "continue": "Continue",
+      "dismiss": "Dismiss",
+      "continueHint": "Continue asks the agent to finish the answer in this conversation. Dismiss keeps it as it is.",
+      "continuePrompt": "The app closed before your last answer ended. Continue it from where it stopped.",
+      "interruptedQuit": "The app quit at {{time}}, before this answer ended.",
+      "interruptedCrash": "The app stopped unexpectedly before this answer ended. The last change was at {{time}}.",
+      "resumed_one": "Resumed {{count}} answer.",
+      "resumed_other": "Resumed {{count}} answers."
+    },
+    "scheduled": {
+      "title": "Scheduled messages",
+      "notSent": "Not sent, planned for {{time}}",
+      "cancel": "Cancel the scheduled message"
+    },
+    "proposal": {
+      "label": "Message for {{room}}",
+      "links": "Links in this message go to:",
+      "inThread": "in thread: {{thread}}",
+      "thread": "a thread",
+      "send": "Send",
+      "edit": "Edit",
+      "done": "Done",
+      "saveDraft": "Save as draft",
+      "saveDraftAgain": "Save as draft again",
+      "sending": "Sending…",
+      "saving": "Saving the draft…",
+      "sent": "Sent",
+      "sentByAgent": "Sent by the agent",
+      "draft": "Saved as the draft",
+      "draftByAgent": "Saved as the draft by the agent",
+      "openMessage": "Open message",
+      "openRoom": "Open room",
+      "conflict": "You already have a draft there:",
+      "keepBoth": "Keep both",
+      "replace": "Replace it",
+      "cancel": "Cancel",
+      "sendPending": "Sending in 5 seconds",
+      "sendLater": "Send later",
+      "sendAt": "Date and time to send",
+      "schedule": "Schedule",
+      "inAnHour": "In an hour",
+      "tomorrow": "Tomorrow at this time",
+      "changeTime": "Change time",
+      "saveTime": "Save time",
+      "leaveTime": "Don't change",
+      "scheduled": "Scheduled for {{time}}",
+      "pastTime": "Choose a time in the future.",
+      "missed": "Not sent. The app was not running or not online at {{time}}. Send it now or choose another time.",
+      "undo": "Undo"
+    },
+    "aboutUser": {
+      "hint": "Edit it as you like. Each new conversation starts with it after you save.",
+      "replaces": "Saving replaces the text you have now.",
+      "saved": "Saved. Each new conversation starts with it.",
+      "save": "Save",
+      "failed": "The text was not saved. Try again.",
+      "sources": "Where it read your messages",
+      "sourcesHint": "Is a room or a person missing, or should one not count? Tell the agent below.",
+      "rooms": {
+        "title": "Which messages should the agent read?",
+        "description": "You wrote here in the last 30 days. The agent looks for your messages in what you choose, and reads nothing before you start.",
+        "loading": "Looking for the rooms where you wrote lately…",
+        "none": "No rooms found. Name the rooms in the message field instead, for example /how-i-work #general.",
+        "messages_one": "{{count}} message",
+        "messages_other": "{{count}} messages",
+        "many": "{{count}}+ messages",
+        "add": "Add a room or a person",
+        "start_one": "Read {{count}} conversation",
+        "start_other": "Read {{count}} conversations",
+        "noMatch": "No other room where you wrote matches.",
+        "loadFailed": "The rooms did not load. Try again, or name them in the message field, for example /how-i-work #general.",
+        "retry": "Try again",
+        "startFailed": "The agent did not start. If it is still answering, wait until it ends. Then try again.",
+        "deep": "Read deeply",
+        "deepHint": "Reads up to a year of your messages in these rooms, instead of the latest 100 in each. It can take several minutes and uses more of your agent's plan.",
+        "reading": "Reading your messages",
+        "readSoFar_one": "{{count}} message read so far",
+        "readSoFar_other": "{{count}} messages read so far",
+        "readingHint": "The workspace limits how fast the app can read, so it can pause for up to a minute. You can do other things in the meantime.",
+        "useThese": "Stop and use these",
+        "stop": "Stop"
+      }
+    },
+    "skillDraft": {
+      "title": "New skill",
+      "name": "Name",
+      "description": "Description",
+      "instructions": "Instructions",
+      "hint": "Read it and edit it as you like. The agent follows these instructions each time you run the skill.",
+      "saved": "Saved. Type /{{name}} in the message field to run it.",
+      "taken": "A skill or a command already has this name. Choose another name.",
+      "failed": "The skill was not saved. The name needs letters from a to z, digits or hyphens. Check it and try again.",
+      "save": "Save skill"
+    },
+    "savedNote": {
+      "title": "Note to remember",
+      "hint": "Edit it as you like. New conversations in this workspace use it after you save.",
+      "saved": "Saved. New conversations in this workspace use it. Edit or delete it in Settings > Agent.",
+      "off": "Saved notes are off in Settings > Agent.",
+      "save": "Save",
+      "failed": "The note was not saved. A workspace can have {{max}} notes: delete one in Settings > Agent, or try again."
+    },
+    "queue": {
+      "title": "Queued prompts",
+      "position": "{{position}} of {{count}}",
+      "edit": "Edit",
+      "startsAfter": "The first starts when the answer ends",
+      "escHint": "Esc stops the answer",
+      "paused": "Paused",
+      "resume": "Resume queue",
+      "pausedHint": "Nothing starts until you resume the queue or send",
+      "remove": "Remove from queue",
+      "add": "Send when the agent is done",
+      "expand": "Show the full prompt",
+      "collapse": "Show less",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "editing": "Editing in the composer",
+      "cancelEdit": "Cancel",
+      "sendNow": "Send now",
+      "stopAndSendNow": "Stop and send now"
+    },
+    "question": {
+      "skip": "Skip",
+      "previous": "Previous",
+      "next": "Next",
+      "step": "{{index}} of {{total}}",
+      "collapse": "Hide the options",
+      "expand": "Show the options",
+      "typed": "Or type your answer in the composer",
+      "typedChosen": "You typed an answer. Type a new one in the composer, or pick an option",
+      "answer": "Answer"
+    },
+    "instructions": {
+      "title": "Instructions for this conversation",
+      "description": "The agent follows this text in each answer of this conversation. Other conversations do not get it.",
+      "descriptionInRoom": "The agent follows this text in each answer of this conversation. Other conversations do not get it, unless you save it as the default for the open room below.",
+      "placeholder": "For example: answer in Portuguese, in short lists.",
+      "save": "Save",
+      "cancel": "Cancel",
+      "remove": "Remove",
+      "mark": "This conversation has instructions. Click to edit them.",
+      "chip": "Instructions on",
+      "scheduled": "Scheduled tasks start their own conversations and do not get these instructions.",
+      "room": {
+        "title": "Default for the open room",
+        "description": "New conversations that you start in this room can begin with the text above.",
+        "saved": "New conversations that you start in this room begin with this text:",
+        "save": "Save as default",
+        "remove": "Remove default"
+      }
+    },
+    "scheduledMark": "Started by a scheduled task",
+    "taskRuns_one": "{{count}} run",
+    "taskRuns_other": "{{count}} runs",
+    "cutNotice": {
+      "title_one": "{{count}} answer cut off",
+      "title_other": "{{count}} answers cut off",
+      "quit": "The app quit at {{time}}.",
+      "crash": "The app stopped unexpectedly. The last change was at {{time}}.",
+      "open": "Open",
+      "openLabel": "Open {{title}}",
+      "resumeAll": "Resume all",
+      "hint": "Resume all asks each agent to finish its answer. Dismiss keeps the answers as they are."
+    },
+    "contextMeter": "Context: {{used}} / {{size}} tokens ({{percent}})",
+    "contextDetails": {
+      "title": "Context",
+      "tokens": "{{used}} of {{size}} tokens used",
+      "free": "{{free}} free",
+      "almostFull": "Almost full. The agent can lose details of the older messages.",
+      "holdsTitle": "What it holds",
+      "holds": "Everything that the agent remembers of this conversation: the instructions it starts with, your messages, its answers, and the messages and files that it read. It is counted in tokens, which are short pieces of text.",
+      "fullTitle": "When it fills up",
+      "full": "Over {{percent}}, the app asks the agent to shorten it before your next message. The agent keeps a summary of the older part.",
+      "clearHint": "The agent forgets the messages above. They stay on the screen."
+    },
+    "plan": {
+      "title": "Plan",
+      "progress": "{{done}} of {{total}} done",
+      "allDone": "All done {{done}}/{{total}}",
+      "step": "Step {{index}} of {{total}}:",
+      "expand": "Show the plan steps",
+      "collapse": "Hide the plan steps",
+      "status": {
+        "pending": "Not started",
+        "in_progress": "In progress",
+        "completed": "Done"
+      }
+    }
+  },
   "notifications": {
     "reply": "Reply"
-  }
+  },
+  "todos": {
+    "title": "To-do",
+    "tabWithCount": "To-do ({{count}})",
+    "contextMenu": {
+      "add": "Add to To-do"
+    },
+    "open": "Open the message",
+    "markDone": "Mark as done",
+    "reopen": "Open again",
+    "message": "Message",
+    "task": "Task",
+    "note": "Note",
+    "editNote": "Edit note",
+    "remove": "Remove",
+    "byAgent": "Added by the agent",
+    "changedByAgent": "Changed by the agent",
+    "askAgent": "Ask the agent",
+    "addPlaceholder": "Add a task",
+    "empty": "All caught up",
+    "emptyHint": "Right-click a message and choose Add to To-do, or add a task above.",
+    "notePlaceholder": "What to do about it",
+    "review": "Review",
+    "reviewHint": "Ask the agent which items you already answered",
+    "suggestions": {
+      "find": "Suggest tasks",
+      "findHint": "Ask the agent for tasks in your recent rooms",
+      "prompt": "Find tasks for me in this workspace. Read my rooms with messages from the last 7 days. Look for what people asked of me, deadlines, and what I promised to do. For each one, call add_todo with `suggest: true`, the message link as `permalink`, the room name, the author, a short quote and a note that says what to do. Skip what I already answered and what is already on my To-do list. Then tell me how many tasks you suggested.",
+      "accept": "Accept",
+      "dismiss": "Dismiss"
+    },
+    "reviewPrompt": "Review my open To-do items in this workspace. Read each item and its conversation. Mark as done the ones I already answered. Then list what is left, the oldest first, and say what each one needs from me.",
+    "views": {
+      "now": "Now",
+      "suggested": "Suggested",
+      "later": "Later",
+      "waiting": "Waiting",
+      "done": "Done"
+    },
+    "viewWithCount": "{{view}} ({{count}})",
+    "emptyView": {
+      "suggested": "No suggestions",
+      "later": "Nothing for later",
+      "waiting": "Nothing is waiting",
+      "done": "Nothing done yet"
+    },
+    "lists": {
+      "filter": "List",
+      "all": "All lists",
+      "inbox": "Inbox",
+      "actions": "List actions",
+      "new": "New list",
+      "rename": "Rename list",
+      "delete": "Delete list",
+      "namePlaceholder": "List name",
+      "moveTo": "Move to list",
+      "deleteQuestion": "Delete the list \"{{list}}\"?",
+      "deleteDetail": "Its items stay, and go back to the Inbox."
+    },
+    "actions": "More actions",
+    "when": "When",
+    "moveToNow": "Move to Now",
+    "laterTomorrow": "Later: tomorrow",
+    "laterNextWeek": "Later: next week",
+    "laterPick": "Later: pick a date",
+    "laterDate": "Date and time",
+    "laterUntil": "Comes back {{date}}",
+    "waitingFor": "Waiting for…",
+    "waitingPlaceholder": "What do you wait for?",
+    "waitingReason": "Waiting for: {{reason}}",
+    "waitingNoReason": "Waiting",
+    "nudge": {
+      "due": "Reminder",
+      "reply": "New reply",
+      "answered": "You replied"
+    },
+    "notification": {
+      "due": "To-do: it is time",
+      "dueMany": "{{count}} To-do items are back in Now"
+    },
+    "reviewListPrompt": "Review my open To-do items of the list \"{{list}}\" in this workspace. Read each item and its conversation. Mark as done the ones I already answered. Then list what is left, the oldest first, and say what each one needs from me.",
+    "cancel": "Cancel"
+  },
+  "Avatar": "Avatar",
+  "Full_profile": "Full profile",
+  "Loading": "Loading",
+  "Local_Time": "Local time",
+  "Room_roles": "Room roles",
+  "User_card": "User card",
+  "User_card_actions": "User card actions",
+  "Username": "Username",
+  "Workspace_roles": "Workspace roles",
+  "Collapse": "Collapse",
+  "Copied": "Copied",
+  "Copy": "Copy",
+  "Expand": "Expand",
+  "Go_to_href": "Go to: {{href}}",
+  "Highlighted_chosen_word": "Highlighted chosen word",
+  "Mentions_all_room_members": "Mentions all room members",
+  "Mentions_channel": "Mentions channel",
+  "Mentions_online_room_members": "Mentions online room members",
+  "No_results_found": "No results found",
+  "Not_in_channel": "Not in channel",
+  "Results": "Results",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler hidden. Activate to reveal.",
+  "Suggestion_from_recent_messages": "Suggestion from recent messages",
+  "Unavailable_in_encrypted_channels": "Unavailable in encrypted channels",
+  "Upload_failed": "Upload failed"
 }

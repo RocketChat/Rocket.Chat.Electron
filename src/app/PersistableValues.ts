@@ -1,6 +1,8 @@
 import type { Certificate } from 'electron';
 
+import type { AgentSettings } from '../agent/common';
 import { DEFAULT_E2E_PDF_PREVIEW_SIZE_LIMIT_MB } from '../constants';
+import type { DictationModelKey } from '../dictation/models';
 import type { Download } from '../downloads/common';
 import type { Server } from '../servers/common';
 import type { TelephonyGlobalShortcutConfig } from '../telephony/actions';
@@ -155,9 +157,18 @@ type PersistableValues_4_18_0 = PersistableValues_4_17_0 & {
 
 type PersistableValues_4_19_0 = PersistableValues_4_18_0 & {
   isContextMenuEnabled: boolean;
+  /** The width of the agent side panel, in pixels; absent until the user drags its edge. */
+  agentPanelWidth?: number;
+  /** The width of the agent's conversation list, in pixels; absent until the user drags its edge. */
+  agentListWidth?: number;
+  /** The agent's Developer Mode switches; absent until the user changes one. */
+  agentSettings?: AgentSettings;
 };
 
 type PersistableValues_4_20_0 = PersistableValues_4_19_0 & {
+  isDictationEnabled: boolean;
+  dictationModel: DictationModelKey;
+  dictationShortcut: string;
   isPullRequestUpdatesEnabled: boolean;
   trackedPullRequests: TrackedPullRequest[];
   pullRequestBuildLeft: string | null;

@@ -152,9 +152,14 @@ describe('i18n locale parity', () => {
         .filter(([key, value]) => {
           const source = english.get(key) as string;
           const target = value as string;
+          // A name can come twice in one language and once in another. The "one" form of
+          // Russian also covers 21, so it shows the number that English leaves out.
+          const names = (text: string) =>
+            [...new Set(placeholderNames(text))]
+              .filter((name) => !(key.endsWith('_one') && name === 'count'))
+              .join();
           return (
-            placeholderNames(source).join() !==
-              placeholderNames(target).join() ||
+            names(source) !== names(target) ||
             componentTags(source).join() !== componentTags(target).join()
           );
         })

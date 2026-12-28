@@ -1,5 +1,19 @@
 {
-  "files": ["app/**/*", "package.json"],
+  "files": [
+    "app/**/*",
+    "package.json",
+    "!node_modules/@anthropic-ai/claude-agent-sdk-*{,/**/*}",
+    "!node_modules/date-fns/**/{*.map,cdn*}"
+  ],
+  "asarUnpack": [
+    "app/agent-adapter-host.mjs",
+    "node_modules/@agentclientprotocol/**/*",
+    "node_modules/@anthropic-ai/claude-agent-sdk/**/*",
+    "node_modules/diff/**/*",
+    "node_modules/zod/**/*",
+    "node_modules/@transcribe-cpp/**",
+    "node_modules/@koromix/**"
+  ],
   "extraResources": [
     "build/icon.ico",
     {
@@ -23,6 +37,7 @@
     "type": "distribution",
     "artifactName": "rocketchat-${version}-${os}.${ext}",
     "mergeASARs": false,
+    "x64ArchFiles": "Contents/Resources/app.asar.unpacked/node_modules/{@transcribe-cpp,@koromix}/**",
     "extendInfo": {
       "NSMicrophoneUsageDescription": "I need access to your microphone to record the audio you want to send.",
       "NSCameraUsageDescription": "I need access to your camera to record the video you want to send.",
@@ -59,7 +74,7 @@
     "entitlementsInherit": "build/entitlements.mas.inherit.plist",
     "entitlementsLoginHelper": "build/entitlements.mas.inherit.plist",
     "hardenedRuntime": false,
-    "asarUnpack": ["node_modules"],
+    "asarUnpack": ["node_modules", "app/agent-adapter-host.mjs"],
     "artifactName": "rocketchat-${version}-mas.${ext}"
   },
   "win": {

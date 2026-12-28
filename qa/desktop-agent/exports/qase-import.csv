@@ -1,0 +1,360 @@
+v2.id,suite_id,suite,suite_without_cases,title,description,preconditions,postconditions,severity,priority,status,automation,steps_type,tags,steps_actions,steps_data,steps_results
+"","1","Desktop agent","1","","","","","","","","","","","","",""
+"","1","Desktop agent","","Developer Mode off shows no agent, To-do or dictation","Source flow: AGENT-QA-001
+
+With Developer Mode off, no agent, To-do or dictation control shows in the app, and turning it on shows them.","installed_branch_build
+workspace_signed_in","- Screenshot of the top bar, the message menu and the `App settings` list with Developer Mode off.","critical","high","actual","manual","classic","AGENT-QA-001,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:installed_branch_build,requires:workspace_signed_in","1. ""In the menu bar, click `Help`. If `Developer Mode` has a check mark, click it to turn it off.""
+2. ""Look at the top bar of the main window.""
+3. ""Open a room and right-click the text of a message.""
+4. ""Click `View`, then `Workspace switcher`, then `Titlebar`. Click the workspace name in the middle of the top bar.""
+5. ""Press Command+, (macOS) or Ctrl+, (Windows, Linux). Read the left list of the `App settings` window.""
+6. ""In the search field above that list, type the word.""
+7. ""Go back to the main window. Click `Help`, then `Developer Mode`.""
+8. ""On a Mac with Apple silicon or on Windows x64, look for `Dictation` in the `App settings` list.""
+9. ""Click the `Agent` button so that the panel opens. Then click `Help` and `Developer Mode` again.""","1. ""Agent: Read the state of the `Developer Mode` menu item, and turn it off.""
+2. ""Agent: Check that no button has the title `Agent`.""
+3. ""A room with messages
+Agent: Open the message menu and read its items.""
+4. ""Agent: Open the workspace menu and read its items.""
+5. ""Agent: Read the list of sections.""
+6. ""`agent`, then `dictation`
+Agent: Search both words and read the results.""
+7. ""Agent: Turn Developer Mode on, and check the four places again.""
+8. ""Agent: Read the list of sections.""
+9. ""Agent: Turn Developer Mode off while the panel is open.""","1. ""`Developer Mode` has no check mark.""
+2. ""No `Agent` button (stars icon) shows.""
+3. ""The menu has no `Send to agent` and no `Add to To-do`.""
+4. ""The menu shows the workspaces, `App settings` and `Downloads`. It has no `Agent` item.""
+5. ""The list has no `Agent` and no `Dictation`.""
+6. ""No result opens an agent or dictation setting.""
+7. ""The `Agent` button shows in the top bar at once. `Send to agent` and `Add to To-do` show in the message menu. `Agent` shows in the workspace menu and in the `App settings` list.""
+8. ""`Dictation` shows with the tag `Experimental`.""
+9. ""The panel closes, and the `Agent` button goes away. No restart is necessary."""
+"","1","Desktop agent","","An administrator lock turns the agent off","Source flow: AGENT-QA-002
+
+With isDeveloperModeEnabled set to false in overridden-settings.json, no user can use the agent or dictation, also when Developer Mode was on before.","installed_branch_build
+workspace_signed_in
+write_access_to_user_data_folder","- Screenshot of the top bar and of the open `Help` menu after step 5.
+- The text of `overridden-settings.json`.","critical","high","actual","manual","classic","AGENT-QA-002,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:installed_branch_build,requires:workspace_signed_in,requires:write_access_to_user_data_folder","1. ""Click `Help`, then `Developer Mode`, so that it has a check mark. Check that the `Agent` button (stars icon) shows in the top bar.""
+2. ""Quit the app. On Windows and Linux, use `File`, then `Quit Rocket.Chat`, because the close button can keep the app in the tray.""
+3. ""In the user data folder, create the file with the text in the next column. If the file exists, add only the key.""
+4. ""Start the app and click `Help`.""
+5. ""Look at the top bar. Right-click a message in a room.""
+6. ""Press Command+, (macOS) or Ctrl+, (Windows, Linux) and read the left list.""
+7. ""On a Mac with Apple silicon or on Windows x64, if dictation was on before with a downloaded model, click in the message field of a room and press the shortcut.""
+8. ""Quit the app, delete the key from the file, and start the app.""","1. ""Agent: Turn Developer Mode on.""
+2. ""Agent: Quit the app and check the process list.""
+3. ""File `overridden-settings.json`, text `{ """"isDeveloperModeEnabled"""": false }`. Folder: `%APPDATA%\Rocket.Chat\` on Windows, `~/Library/Application Support/Rocket.Chat/` on macOS, `~/.config/Rocket.Chat/` on Linux
+Agent: Write the file and parse it.""
+4. ""Agent: Read the state of the menu item.""
+5. ""Agent: Check the button and the menu.""
+6. ""Agent: Read the list of sections.""
+7. ""Command+Shift+Space on macOS, Ctrl+Shift+Space on Windows
+Agent: Press the shortcut in the message field.""
+8. ""Agent: Remove the lock and read the menu item.""","1. ""The value on is saved, and the button shows.""
+2. ""No app process stays.""
+3. ""The file is valid JSON.""
+4. ""`Developer Mode` has no check mark and is grey. A click does nothing.""
+5. ""No `Agent` button shows. The menu has no `Send to agent` and no `Add to To-do`.""
+6. ""The list has no `Agent` and no `Dictation`.""
+7. ""No `Listening…` label shows.""
+8. ""`Developer Mode` works again and has the state from step 1."""
+"","1","Desktop agent","","Set up and connect the agent, with the data notice","Source flow: AGENT-QA-003
+
+The user logs in to Claude Code, reads the data notice, authorizes the agent, and the message field of the panel opens.","installed_branch_build
+developer_mode_on
+workspace_9_with_mcp
+access_mcp_permission
+claude_account","- Screenshot of the connect screen with the data notice.
+- Screenshot of the consent screen.","critical","high","actual","manual","classic","AGENT-QA-003,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:installed_branch_build,requires:developer_mode_on,requires:workspace_9_with_mcp,requires:access_mcp_permission,requires:claude_account","1. ""In the main window, click the `Agent` button (stars icon) in the top bar. It is at the right end on macOS and with the `Tabs` switcher, and at the left end on Windows and Linux with the other switchers. If Claude Code is not installed, the title is `Install Claude Code`: click `Install` and wait.""
+2. ""Click `Open terminal` and follow the steps in the terminal. On Linux, run the command in a terminal. Then click `Check again`.""
+3. ""Read the next screen and do not click yet.""
+4. ""Click `Authorize in the workspace`.""
+5. ""Click `Cancel`.""
+6. ""Click `Authorize in the workspace` again, then `Authorize`.""
+7. ""Press Command+, (macOS) or Ctrl+, (Windows, Linux) to open the `App settings` window. In its left list, click `Agent` (stars icon). Find `Workspace access`.""
+8. ""Quit the app, start it, and open the panel again.""","1. ""A computer where Claude Code is not logged in. To get this state, run `claude auth logout` in a terminal
+Agent: Open the panel and read the title.""
+2. ""`claude auth login`
+Agent: Run the login, then click `Check again`.""
+3. ""Rocket.Chat 9.0.0 or later. In the workspace, `Administration`, `AI Center`, `MCP`: MCP on and `Allow dynamic client registration` on
+Agent: Compare the text of the screen.""
+4. ""Agent: Click the button and read the consent.""
+5. ""Agent: Cancel the consent.""
+6. ""Agent: Authorize and wait for the message field.""
+7. ""Agent: Read the list.""
+8. ""Agent: Restart and open the panel.""","1. ""The title `Log in to Claude Code` shows, with the command `claude auth login`. If the computer is already set up, continue with step 3.""
+2. ""On macOS and Windows a terminal opens with the login. After the login, the setup screen goes away.""
+3. ""The title is `Connect the agent to this workspace`. The text says `The messages and files that the agent reads go to the AI provider of the agent that you choose, such as Anthropic or OpenAI.`""
+4. ""A screen `Authorize access to your account` shows, with `You are logged in as` and your user. It warns that `Rocket.Chat Desktop agent` will have full, unrestricted access to your account.""
+5. ""The agent is not connected. The connect screen shows again.""
+6. ""The panel shows `What do you want to know about <workspace name>?` and a message field with the text `Ask anything. Type / for skills, paste links or images.`""
+7. ""The workspace shows with a `Revoke access` button.""
+8. ""The message field shows. The app does not ask for the authorization again."""
+"","1","Desktop agent","","Ask about the open room","Source flow: AGENT-QA-004
+
+The agent answers with facts from the open room and links to the messages, and nothing changes in the workspace.","installed_branch_build
+developer_mode_on
+agent_connected","- Screenshot of the answer next to the room.","critical","high","actual","manual","classic","AGENT-QA-004,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:installed_branch_build,requires:developer_mode_on,requires:agent_connected","1. ""In the left room list, open a channel. Read two messages and remember one fact from them.""
+2. ""In the main window, click the `Agent` button (stars icon) in the top bar. It is at the right end on macOS and with the `Tabs` switcher, and at the left end on Windows and Linux with the other switchers. In the panel, click `New conversation` (pencil icon at the top).""
+3. ""Click the prompt `Summarize what was said here.`""
+4. ""Click the `Send` button (paper plane icon) or press Enter.""
+5. ""Wait for the end of the answer and compare it with the room.""
+6. ""Click a link to a message in the answer, or open `Sources` below the answer and click an entry.""
+7. ""Look at the end of the channel.""
+8. ""Right-click a message in the channel. Click `Send to agent`, then `Ask about this`.""","1. ""A channel with at least 10 messages
+Agent: Open the room and record one fact.""
+2. ""Agent: Open a new conversation and read the chip.""
+3. ""Agent: Click the prompt and read the field.""
+4. ""Agent: Send and read the status line.""
+5. ""Fact from step 1
+Agent: Compare the answer with the messages.""
+6. ""Agent: Click one link and read the open room.""
+7. ""Agent: Check the last messages of the room.""
+8. ""Agent: Use the menu item and read the composer.""","1. ""The messages show.""
+2. ""The name of the open room shows on a chip in the bar below the message field. Prompts such as `Summarize what was said here.` show above it.""
+3. ""The text goes in the message field. It is not sent yet.""
+4. ""`Starting the agent…` shows, then `The agent is working…` with a timer that counts. A red `Stop` button (square icon) shows.""
+5. ""The answer is about this room and has the fact. The status line goes away.""
+6. ""The workspace shows that message in its room.""
+7. ""No new message from you is in the channel.""
+8. ""The panel shows a chip for the message above the message field, and nothing is sent."""
+"","1","Desktop agent","","Send a proposed message and save one as a draft","Source flow: AGENT-QA-005
+
+A proposed message goes out only after the user clicks Send, Undo stops it, and Save as draft puts it in the message field of the room.","installed_branch_build
+developer_mode_on
+agent_connected
+test_channel","- Screenshot of the card after step 4 and after step 8.
+- Screenshot of the channel after step 9.","critical","high","actual","manual","classic","AGENT-QA-005,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:installed_branch_build,requires:developer_mode_on,requires:agent_connected,requires:test_channel","1. ""Press Command+, (macOS) or Ctrl+, (Windows, Linux) to open the `App settings` window. In its left list, click `Agent` (stars icon). In `New conversations`, look below `Default access` at `Save drafts` and `Send messages`.""
+2. ""In the main window, click the `Agent` button (stars icon) in the top bar. It is at the right end on macOS and with the `Tabs` switcher, and at the left end on Windows and Linux with the other switchers. In the panel, click `New conversation` (pencil icon at the top). Send the prompt.""
+3. ""On the card, click `Send`, and click `Undo` in less than 5 seconds.""
+4. ""Click `Edit`, change the text, and click `Done`. Then click `Send` and wait.""
+5. ""Click `Open message`.""
+6. ""Send the next prompt in the same conversation. On the new card, click `Save as draft`.""
+7. ""Click `Open room` and look at the message field of the channel.""
+8. ""Send the next prompt in the panel. On the new card, click `Save as draft`.""
+9. ""Click `Keep both`, then `Open room`.""","1. ""Agent: Read the two switches.""
+2. ""`Propose a message for #<test channel> that says: Agent QA one`
+Agent: Send the prompt and read the card.""
+3. ""Agent: Click both buttons and check the room.""
+4. ""`Agent QA one edited`
+Agent: Edit, send, and count the messages.""
+5. ""Agent: Click the button and read the open room.""
+6. ""`Propose a message for #<test channel> that says: Agent QA two`
+Agent: Send the prompt and save the draft.""
+7. ""Agent: Read the message field and the last messages.""
+8. ""`Propose a message for #<test channel> that says: Agent QA three`
+Agent: Save a second draft and read the card.""
+9. ""Agent: Read the message field.""","1. ""Both switches are off. This is the default.""
+2. ""A card shows with the name of the channel, the text, and the buttons `Send`, `Send later`, `Edit`, `Save as draft` and `Copy`. The channel has no new message.""
+3. ""`Sending in 5 seconds` shows with `Undo`. After the click, the card has its buttons again. The channel has no new message after 10 seconds.""
+4. ""The card shows `Sent` and `Open message`. The channel has the changed message one time, from your user.""
+5. ""The workspace shows the sent message.""
+6. ""The card shows `Saved as the draft` and `Open room`.""
+7. ""The field has `Agent QA two`. The channel has no message with that text.""
+8. ""The card shows `You already have a draft there:` with the old text, and `Keep both`, `Replace it` and `Cancel`.""
+9. ""The field has both texts. Clear the field when you are done."""
+"","1","Desktop agent","","Approve and deny an action in the workspace","Source flow: AGENT-QA-006
+
+An action in the workspace runs only after Approve, and Deny changes nothing.","installed_branch_build
+developer_mode_on
+agent_connected
+test_private_channel
+second_test_user","- Screenshot of the card before and after `Approve`.
+- Screenshot of the system message in the channel.","critical","high","actual","manual","classic","AGENT-QA-006,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:installed_branch_build,requires:developer_mode_on,requires:agent_connected,requires:test_private_channel,requires:second_test_user","1. ""Press Command+, (macOS) or Ctrl+, (Windows, Linux) to open the `App settings` window. In its left list, click `Agent` (stars icon). Look at `Act without asking`, below `Default access`.""
+2. ""In the room list of the main window, open the test channel and read its member list.""
+3. ""In the main window, click the `Agent` button (stars icon) in the top bar. It is at the right end on macOS and with the `Tabs` switcher, and at the left end on Windows and Linux with the other switchers. In the panel, click `New conversation` (pencil icon at the top). Send the prompt.""
+4. ""Click `Deny`.""
+5. ""Send the prompt again. On the new card, click `Approve`.""
+6. ""Remove the second user from the channel in the workspace, to restore the start state.""","1. ""Agent: Read the four switches.""
+2. ""A private channel that you own, without the second test user
+Agent: Read the members.""
+3. ""`Add @<second user> to this channel`
+Agent: Send the prompt and read the card.""
+4. ""Agent: Deny and read the members.""
+5. ""`Add @<second user> to this channel`
+Agent: Approve and read the members.""
+6. ""Agent: Remove the member.""","1. ""`React and mark`, `Join and add people` and `Rooms and teams` are off. This is the default.""
+2. ""The second user is not a member.""
+3. ""A card `Add people to the room` shows, with a shield icon, the channel, the user, and the buttons `Approve` and `Deny`. The member list does not change.""
+4. ""The card shows `Denied. Nothing changed.` The second user is not a member.""
+5. ""The card has no buttons and shows the result. The second user is a member, and the channel shows it in a system message.""
+6. ""The user is not a member."""
+"","1","Desktop agent","","Supervised access asks before a file change","Source flow: AGENT-QA-007
+
+In Supervised access, the agent asks before it creates a file, and the refused file does not exist.","installed_branch_build
+developer_mode_on
+agent_connected
+claude_agent_selected","- Screenshot of the question before the answer.
+- List of the folder after step 7.","critical","high","actual","manual","classic","AGENT-QA-007,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:installed_branch_build,requires:developer_mode_on,requires:agent_connected,requires:claude_agent_selected","1. ""In the main window, click the `Agent` button (stars icon) in the top bar. It is at the right end on macOS and with the `Tabs` switcher, and at the left end on Windows and Linux with the other switchers. In the panel, click `New conversation` (pencil icon at the top). In the bar below the message field, point at the hand icon.""
+2. ""Send the prompt, and put the window of another app in front at once.""
+3. ""Go back to the app and read the end of the answer.""
+4. ""Click the button that refuses.""
+5. ""Look in the folder `agent/workspace` in the user data folder of the app.""
+6. ""Send the prompt. Click the blue button that allows it one time.""
+7. ""Send the prompt again with another name.""","1. ""Claude Agent in the model menu of the same bar. In `App settings`, `Agent`, `Folders`, the `Working folder` field is empty
+Agent: Read the title of the access button.""
+2. ""`Create a file agent-qa-1.txt in your working folder with the text hello`
+Agent: Send the prompt and read the system notification.""
+3. ""Agent: Read the question.""
+4. ""Agent: Refuse and read the row.""
+5. ""`%APPDATA%\Rocket.Chat\` on Windows, `~/Library/Application Support/Rocket.Chat/` on macOS, `~/.config/Rocket.Chat/` on Linux
+Agent: List the folder.""
+6. ""`Create a file agent-qa-2.txt in your working folder with the text hello`
+Agent: Allow and read the file.""
+7. ""`Create a file agent-qa-3.txt in your working folder with the text hello`
+Agent: Send the prompt and read the question.""","1. ""The tooltip starts with `Supervised` and says `Ask before commands and file changes.`""
+2. ""The system shows the notification `The agent needs your permission`.""
+3. ""The answer waits at a question with a shield icon that names the file. It has buttons to allow and to refuse. The names of the buttons come from the agent.""
+4. ""The question changes to `Answered:` with your choice. The agent says that it did not create the file.""
+5. ""`agent-qa-1.txt` does not exist.""
+6. ""The answer continues, and `agent-qa-2.txt` exists with the text `hello`.""
+7. ""The agent asks again, because the last answer was for one time. Refuse it."""
+"","1","Desktop agent","","Stop an answer and queue prompts","Source flow: AGENT-QA-008
+
+A queued prompt starts after the answer ends, and a stop pauses the queue until the user resumes it.","installed_branch_build
+developer_mode_on
+agent_connected","- Screenshot of the queue in step 2 and in step 4.","major","high","actual","manual","classic","AGENT-QA-008,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:installed_branch_build,requires:developer_mode_on,requires:agent_connected","1. ""In the main window, click the `Agent` button (stars icon) in the top bar. It is at the right end on macOS and with the `Tabs` switcher, and at the left end on Windows and Linux with the other switchers. In the panel, click `New conversation` (pencil icon at the top). Send the prompt.""
+2. ""During the answer, type a prompt and press Enter. Do it again with a second prompt.""
+3. ""Wait for the end of the first answer.""
+4. ""Send the long prompt from step 1 again, queue a prompt, and press Escape in the message field.""
+5. ""Wait 30 seconds.""
+6. ""Click `Resume queue`.""
+7. ""Send the long prompt again and click the `Stop` button. Read the room that is open in the workspace.""","1. ""`Summarize the last 100 messages of this room in ten long paragraphs`
+Agent: Start a long answer.""
+2. ""`Say only the word one`, then `Say only the word two`
+Agent: Queue two prompts and read the list.""
+3. ""Agent: Wait and read the order of the answers.""
+4. ""`Say only the word three`
+Agent: Press Escape and read the row and the queue.""
+5. ""Agent: Wait and check that no answer starts.""
+6. ""Agent: Resume and read the answer.""
+7. ""Agent: Click `Stop` and check the room.""","1. ""`The agent is working…` shows. A red `Stop` button and a `Send` button show.""
+2. ""`Queued prompts` shows both above the message field, with `The first starts when the answer ends`. The first answer continues.""
+3. ""The two prompts start by themselves, one after the other. The list becomes empty.""
+4. ""The answer stops, and `You stopped the answer` shows. The queue shows `Paused` and `Nothing starts until you resume the queue or send`.""
+5. ""Nothing starts.""
+6. ""The queued prompt starts, and the answer is `three`.""
+7. ""The answer stops. The workspace has no message from the stopped answer."""
+"","1","Desktop agent","","Restart the app during an answer","Source flow: AGENT-QA-009
+
+After a restart during an answer, the app shows the cut answer and continues it only after a click.","installed_branch_build
+developer_mode_on
+agent_connected","- Screenshot of the notice after the restart.","major","high","actual","manual","classic","AGENT-QA-009,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:installed_branch_build,requires:developer_mode_on,requires:agent_connected","1. ""Press Command+, (macOS) or Ctrl+, (Windows, Linux) to open the `App settings` window. In its left list, click `Agent` (stars icon). Look at `Experimental features`, `In a conversation`.""
+2. ""In the main window, click the `Agent` button (stars icon) in the top bar. It is at the right end on macOS and with the `Tabs` switcher, and at the left end on Windows and Linux with the other switchers. In the panel, click `New conversation` (pencil icon at the top). Send the prompt.""
+3. ""When the first paragraph shows, quit the app: Command+Q on macOS, `File`, then `Quit Rocket.Chat`, on Windows and Linux.""
+4. ""Start the app and open the panel.""
+5. ""If you see `Open`, click it. Read the conversation.""
+6. ""Click `Continue`.""
+7. ""Do steps 2 to 4 again, and click `Dismiss`.""","1. ""Agent: Read the two switches.""
+2. ""`Summarize the last 100 messages of this room in ten long paragraphs`
+Agent: Start a long answer.""
+3. ""Agent: Quit during the answer.""
+4. ""Agent: Restart and read the notice.""
+5. ""Agent: Open the conversation and compare the text.""
+6. ""Agent: Continue and wait for the end.""
+7. ""Agent: Dismiss, restart and check.""","1. ""`Continue cut answers` is on, and `Resume cut answers on start` is off. This is the default.""
+2. ""The answer starts.""
+3. ""The app closes.""
+4. ""`1 answer cut off` shows with `The app quit at <time>.` and the buttons `Dismiss`, `Resume all` and `Open`. If the conversation itself opens, it shows `The app quit at <time>, before this answer ended.` instead. No answer runs.""
+5. ""The prompt and the text that arrived before the quit show. `Continue` and `Dismiss` show below them.""
+6. ""The agent finishes the answer in the same conversation. The notice goes away.""
+7. ""The notice goes away. The text stays, and no answer starts. After one more restart, the notice does not show again."""
+"","1","Desktop agent","","Run a scheduled task and hold it with Pause all","Source flow: AGENT-QA-010
+
+A scheduled task runs in its own conversation, only reads, and does not start while Pause all is on.","installed_branch_build
+developer_mode_on
+agent_connected","- Screenshot of the task after step 3 and of the conversation in step 4.","major","high","actual","manual","classic","AGENT-QA-010,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:installed_branch_build,requires:developer_mode_on,requires:agent_connected","1. ""Press Command+, (macOS) or Ctrl+, (Windows, Linux) to open the `App settings` window. In its left list, click `Agent` (stars icon). Scroll to `Experimental features`, `Background runs and notifications`, `Scheduled tasks`. Click `Schedule a task`.""
+2. ""Write the prompt, select today, and set `Time` to 1 hour from now. Click `Add task`.""
+3. ""Click `Run now` on the task.""
+4. ""Click `Open conversation`.""
+5. ""Below `Scheduled tasks`, find `Quiet hours and Pause all` and turn on `Pause all`. On the task, click `Edit`, set `Time` to 2 minutes from now, and click `Save`. Wait 4 minutes.""
+6. ""Turn off `Pause all` and wait 2 minutes.""
+7. ""Click `Delete` on the task.""","1. ""Agent: Open the form.""
+2. ""`Summarize the last messages of #<test channel>, and send the summary to that channel`
+Agent: Add the task.""
+3. ""Agent: Click and wait for the result.""
+4. ""Agent: Open the conversation and check the room.""
+5. ""Agent: Set the time, wait, and read `Last run:`.""
+6. ""Agent: Turn it off and read `Last run:`.""
+7. ""Agent: Delete the task.""","1. ""A form shows with a prompt field, `Time`, `Repeat`, the days and `Add task`.""
+2. ""The task shows with `Next run:`.""
+3. ""`Last run:` shows with `Running`, then with `Answered`. The system shows `Answer ready` when the app is not in front.""
+4. ""The conversation shows in the agent with a clock icon at its title. It has the summary and at most a card with `Send`. The channel has no new message.""
+5. ""The task does not run.""
+6. ""The task runs one time.""
+7. ""The task goes away. The conversations of its runs stay in the list."""
+"","1","Desktop agent","","Log out and log in as another user","Source flow: AGENT-QA-011
+
+Another user of the same workspace on the same computer cannot see the conversations of the first user or use the access of the first user.","installed_branch_build
+developer_mode_on
+agent_connected
+second_test_user_with_access_mcp","- Screenshot of the panel after step 3 and after step 5.","critical","high","actual","manual","classic","AGENT-QA-011,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:installed_branch_build,requires:developer_mode_on,requires:agent_connected,requires:second_test_user_with_access_mcp","1. ""In the main window, click the `Agent` button (stars icon) in the top bar. It is at the right end on macOS and with the `Tabs` switcher, and at the left end on Windows and Linux with the other switchers. Look at the conversation list.""
+2. ""In the workspace, click your avatar at the top of the room list and click `Logout`.""
+3. ""Log in as the second user and open the panel.""
+4. ""Click `Connect again`, then `Authorize in the workspace`, then `Authorize`. Start a conversation.""
+5. ""In the search field of the conversation list, type the title from step 1.""
+6. ""Log out, and log in as user A. Open the panel, and click `Connect again` if it shows. Authorize as user A.""","1. ""User A, with at least one agent conversation
+Agent: Read the titles.""
+2. ""Agent: Log out and read the panel.""
+3. ""User B
+Agent: Log in and read the panel and the list.""
+4. ""`Which user am I in this workspace?`
+Agent: Connect as user B and ask.""
+5. ""Title from step 1
+Agent: Search for the title.""
+6. ""User A
+Agent: Log in as user A and read the list.""","1. ""The conversations of user A show. Remember one title.""
+2. ""The login page of the workspace shows. In the panel, the conversations go away, and `Log in as the agent's user` shows.""
+3. ""The panel shows `Log in as the agent's user` with the username of user A, and `Connect again`. The list has no conversation of user A.""
+4. ""The consent shows user B. The answer names user B.""
+5. ""`No conversations match your search.` shows.""
+6. ""The conversations of user A show again. The conversation of user B does not show."""
+"","1","Desktop agent","","Revoke the access of the agent","Source flow: AGENT-QA-012
+
+After Revoke access, the agent cannot read the workspace until the user authorizes it again, and the conversations stay.","installed_branch_build
+developer_mode_on
+agent_connected","- Screenshot of `Workspace access` after the revoke.
+- Screenshot of the panel after step 3.","critical","high","actual","manual","classic","AGENT-QA-012,source:repo-qa,platform:macos,platform:windows,platform:linux,requires:installed_branch_build,requires:developer_mode_on,requires:agent_connected","1. ""In the main window, click the `Agent` button (stars icon) in the top bar. It is at the right end on macOS and with the `Tabs` switcher, and at the left end on Windows and Linux with the other switchers. In the panel, click `New conversation` (pencil icon at the top). Send the prompt.""
+2. ""During the answer, press Command+, (macOS) or Ctrl+, (Windows, Linux). In the left list, click `Agent`. In `Workspace access`, click `Revoke access` next to the workspace.""
+3. ""Look at the panel.""
+4. ""Quit the app, start it, and open the panel.""
+5. ""Click `Authorize in the workspace`, then `Authorize`.""","1. ""`Read the last 50 messages of five different rooms, one room at a time, and summarize each one`
+Agent: Start an answer with many reads.""
+2. ""Agent: Revoke during the answer.""
+3. ""Agent: Read the panel.""
+4. ""Agent: Restart and read the panel.""
+5. ""Agent: Connect and read the list.""","1. ""The answer starts and reads rooms.""
+2. ""The workspace leaves the list. When it was the only one, `The agent is not connected to any workspace.` shows.""
+3. ""The panel shows `Connect the agent to this workspace`. The agent reads no other room.""
+4. ""The connect screen shows again.""
+5. ""The message field shows. The earlier conversations are in the list."""
+"","1","Desktop agent","","Turn dictation on, use it and turn it off","Source flow: AGENT-QA-013
+
+Dictation puts the spoken words in the message field only when it is on and a model is downloaded, and works without a network after the download.","installed_branch_build
+developer_mode_on
+apple_silicon_or_windows_x64
+microphone
+huggingface_reachable","- Screenshot of the `Dictation` section after step 3.
+- Screenshot of the message field after step 5.","major","high","actual","manual","classic","AGENT-QA-013,source:repo-qa,platform:macos,platform:windows,requires:installed_branch_build,requires:developer_mode_on,requires:apple_silicon_or_windows_x64,requires:microphone,requires:huggingface_reachable","1. ""Click in the message field of a room and press the shortcut.""
+2. ""Press Command+, (macOS) or Ctrl+, (Windows). In the left list, click `Dictation` (microphone icon). Turn on `Dictation`.""
+3. ""On the smallest model, click `Download model`. Then select this model.""
+4. ""Disconnect the computer from the network. Go to the main window, click in the message field of a room that is open, and press the shortcut.""
+5. ""Say one sentence and press the shortcut again.""
+6. ""Connect the network. Turn off `Dictation` in `App settings`, and press the shortcut in the message field.""
+7. ""Turn on `Dictation`, and click `Remove model` on the downloaded model.""","1. ""A profile that never used dictation. Command+Shift+Space on macOS, Ctrl+Shift+Space on Windows
+Agent: Press the shortcut and check the field.""
+2. ""Agent: Turn on the switch and read the models.""
+3. ""The model with `Fastest, lowest accuracy`
+Agent: Download and select the model.""
+4. ""Agent: Turn off the network and start dictation.""
+5. ""`This is a test of dictation`
+Agent: Speak or play a sound file, and read the field.""
+6. ""Agent: Turn it off and press the shortcut.""
+7. ""Agent: Remove the model and list the folder.""","1. ""Nothing shows, and the microphone does not start.""
+2. ""`Shortcut` and `Speech models` show. Each model has a size and `Not downloaded`.""
+3. ""`Downloading` shows with the progress. Then the model shows `Downloaded` and `In use`.""
+4. ""If the system asks for the microphone, allow it. A red label `● Listening…` shows near the field.""
+5. ""`Transcribing…` shows. Then the text is in the message field. No message is sent.""
+6. ""Nothing shows, and the microphone does not start.""
+7. ""The model shows `Not downloaded`. The folder `speech/models` in the user data folder of the app does not have the file."""

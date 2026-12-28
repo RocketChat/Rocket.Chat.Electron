@@ -1,11 +1,15 @@
+import type { ResourceLanguage } from 'i18next';
+
 import resources from '../resources';
 
 describe('i18n/resources', () => {
   it.each(Object.keys(resources) as (keyof typeof resources)[])(
     'provides the complete transparency restart dialog in %s',
     async (language) => {
-      const resource = await resources[language]();
-      expect(resource.dialog.transparencyRestart).toEqual({
+      const { dialog } = (await resources[language]()) as {
+        dialog: ResourceLanguage;
+      };
+      expect(dialog.transparencyRestart).toEqual({
         title: expect.stringMatching(/\S/),
         message: expect.stringMatching(/\S/),
         restartNow: expect.stringMatching(/\S/),

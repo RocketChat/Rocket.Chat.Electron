@@ -12,6 +12,7 @@ import {
   SERVER_CONTEXT_MENU_TRIGGERED,
   SERVER_SWITCHER_MENU_TRIGGERED,
 } from '../../actions';
+import { selectIsAgentFullView } from '../../reducers/isAgentPanelExpanded';
 import { useServers } from '../hooks/useServers';
 import { formatServerTitle } from '../utils/formatServerTitle';
 
@@ -71,6 +72,7 @@ export const ServerSwitcher = () => {
   const reference = useRef<HTMLButtonElement>(null);
 
   const currentView = useSelector(({ currentView }: RootState) => currentView);
+  const isAgentFullView = useSelector(selectIsAgentFullView);
 
   const activeServer = servers.find((server) => server.selected);
 
@@ -80,6 +82,7 @@ export const ServerSwitcher = () => {
 
   // The title reflects whichever view is open — a server, or the add-server page.
   const label = (() => {
+    if (isAgentFullView) return t('agent.title');
     switch (currentView) {
       case 'add-new-server':
         return t('sidebar.addNewServer');

@@ -288,6 +288,30 @@ describe('ServerPane', () => {
     expect(input).toHaveFocus();
   });
 
+  it('leaves find to the agent while the agent takes the shortcut', () => {
+    render(
+      <Provider store={makeStore()}>
+        <div data-agent-panel='full'>
+          <div data-agent-find='' />
+        </div>
+        <ServerPane
+          lastPath={undefined}
+          serverUrl='https://open.rocket.chat'
+          isSelected
+          isFailed={false}
+          isSupported
+          title={undefined}
+        />
+      </Provider>
+    );
+
+    emit(MENU_BAR_FIND_IN_PAGE_CLICKED);
+
+    expect(
+      screen.queryByPlaceholderText('findInPage.placeholder')
+    ).not.toBeInTheDocument();
+  });
+
   it('keeps focus on the find input when the window regains focus while the bar is open', () => {
     render(
       <Provider store={makeStore()}>
@@ -314,6 +338,35 @@ describe('ServerPane', () => {
 
     expect(mockWebviewFns.focus).not.toHaveBeenCalled();
     expect(input).toHaveFocus();
+  });
+
+  it('gives the keyboard to the workspace when the window gets the focus, unless the user types in the app', () => {
+    render(
+      <Provider store={makeStore()}>
+        <ServerPane
+          lastPath={undefined}
+          serverUrl='https://open.rocket.chat'
+          isSelected
+          isFailed={false}
+          isSupported
+          title='Community'
+        />
+        <textarea aria-label='composer' />
+      </Provider>
+    );
+    mockWebviewFns.focus.mockClear();
+
+    act(() => {
+      screen.getByRole('textbox', { name: 'composer' }).focus();
+      window.dispatchEvent(new Event('focus'));
+    });
+    expect(mockWebviewFns.focus).not.toHaveBeenCalled();
+
+    act(() => {
+      screen.getByRole('textbox', { name: 'composer' }).blur();
+      window.dispatchEvent(new Event('focus'));
+    });
+    expect(mockWebviewFns.focus).toHaveBeenCalledTimes(1);
   });
 
   it('does not open the find bar for an unselected pane', () => {

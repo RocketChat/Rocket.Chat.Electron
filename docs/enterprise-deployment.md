@@ -80,9 +80,11 @@ Detection method: MSI product code, or file presence at
 ## Lock Developer Mode
 
 Developer Mode opens features for testers and developers. These features
-include the web UI preview, which loads web UI builds from pull requests, and
-the choice of update channel. To keep users out of these features, add
-`isDeveloperModeEnabled` to `overridden-settings.json`:
+include the web UI preview, which loads web UI builds from pull requests, the
+choice of update channel, dictation, and the [desktop agent](agent.md), which
+sends workspace messages to an AI provider that the user chooses. To keep users
+out of these features, add `isDeveloperModeEnabled` to
+`overridden-settings.json`:
 
 ```json
 {

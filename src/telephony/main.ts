@@ -3,6 +3,7 @@ import { spawn } from 'child_process';
 import { app, clipboard, globalShortcut, Notification, shell } from 'electron';
 
 import { TELEPHONY_SCHEMES } from '../app/main/app';
+import { isDictationActive } from '../dictation/selectors';
 import { logger } from '../logging';
 import { dispatch, listen, select, watch } from '../store';
 import type { RootState } from '../store/rootReducer';
@@ -20,6 +21,7 @@ import { normalizePhoneNumber } from './phoneNumber';
 import {
   MAX_CLIPBOARD_PHONE_LENGTH,
   isReservedTelephonyShortcutAccelerator,
+  isSameAccelerator,
   normalizeTelephonyShortcutAccelerator,
 } from './shortcuts';
 
@@ -210,6 +212,20 @@ export const registerTelephonyGlobalShortcut = (
       return;
     }
 
+    // A global shortcut takes the key from the whole system, so dictation would never see it.
+    if (
+      select(
+        (state) =>
+          isDictationActive(state) &&
+          isSameAccelerator(accelerator, state.dictationShortcut)
+      )
+    ) {
+      const error = `Telephony shortcut ${accelerator} is the dictation shortcut`;
+      dispatchRegistrationStatus(false, accelerator, error);
+      notifyRegistrationFailure(accelerator, error);
+      return;
+    }
+
     if (globalShortcut.isRegistered?.(accelerator)) {
       const error = `Telephony shortcut ${accelerator} is already registered`;
       dispatchRegistrationStatus(false, accelerator, error);
@@ -240,14 +256,31 @@ export const registerTelephonyGlobalShortcut = (
   }
 };
 
+type ShortcutWatch = {
+  config: TelephonyGlobalShortcutConfig;
+  conflict: boolean;
+};
+
 export const setupTelephonyGlobalShortcut = (): void => {
   if (unsubscribeFromShortcutConfig) {
     return;
   }
 
+  // One watch for the config and the dictation conflict, so one change registers once and notifies once.
+  let last: ShortcutWatch | undefined;
   unsubscribeFromShortcutConfig = watch(
-    selectTelephonyGlobalShortcutConfig,
-    (config) => {
+    (state): ShortcutWatch => {
+      const config = selectTelephonyGlobalShortcutConfig(state);
+      const conflict =
+        !!config.accelerator &&
+        isDictationActive(state) &&
+        isSameAccelerator(config.accelerator, state.dictationShortcut);
+      if (last?.config !== config || last.conflict !== conflict) {
+        last = { config, conflict };
+      }
+      return last;
+    },
+    ({ config }) => {
       registerTelephonyGlobalShortcut(config);
     }
   );

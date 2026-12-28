@@ -26,6 +26,7 @@ type FindInPageBarProps = {
   onPrevious: () => void;
   onClose: () => void;
   inputRef?: Ref<HTMLInputElement>;
+  placeholder?: string;
 };
 
 export const FindInPageBar = ({
@@ -37,6 +38,7 @@ export const FindInPageBar = ({
   onPrevious,
   onClose,
   inputRef,
+  placeholder,
 }: FindInPageBarProps) => {
   const { t } = useTranslation();
 
@@ -77,7 +79,7 @@ export const FindInPageBar = ({
           onQueryChange(event.target.value)
         }
         onKeyDown={handleKeyDown}
-        placeholder={t('findInPage.placeholder')}
+        placeholder={placeholder ?? t('findInPage.placeholder')}
         endAddon={
           <Box fontScale='c1' color='hint'>
             {counterText}

@@ -1,5 +1,18 @@
 {
+  "Failed_to_copy": "Másolás sikertelen",
   "contextMenu": {
+    "sendToAgent": "Küldés az ügynöknek",
+    "agent": {
+      "ask": "Kérdés erről",
+      "summarize": "Összefoglalás",
+      "summarizePrompt": "Foglald össze ezt: mire van szükségük az embereknek, mit döntöttek el, és mi maradt nyitva.",
+      "reply": "Válasz megfogalmazása",
+      "replyPrompt": "Javasolj nekem egy választ erre.",
+      "translate": "Fordítás",
+      "translatePrompt": "Fordítsd le ezt {{language}} nyelvre. Ha már {{language}} nyelvű, akkor inkább ezt jelezd.",
+      "thread": "Kérdés erről a szálról",
+      "threadPrompt": "Olvasd végig ezt a szálat, majd javasolj egy választ, amelyet elküldhetek benne."
+    },
     "cut": "&Kivágás",
     "copy": "&Másolás",
     "paste": "&Beillesztés",
@@ -230,8 +243,8 @@
       "remove": "Eltávolítás a listáról",
       "resume": "Folytatás",
       "retry": "Újrapróbálás",
-      "showInFolder": "Megjelenítés mappában",
-      "retryFailed": "Nyissa meg az eredeti üzenetet, és töltse le újra a fájlt."
+      "retryFailed": "Nyissa meg az eredeti üzenetet, és töltse le újra a fájlt.",
+      "showInFolder": "Megjelenítés mappában"
     },
     "showingResults": "Eredmények megjelenítése: {{first}} - {{last}} / {{count}}",
     "empty": {
@@ -242,6 +255,13 @@
       "title": "Nincs egyező letöltés",
       "subtitle": "Próbálja módosítani a szűrőket vagy a keresési feltételt."
     }
+  },
+  "dictation": {
+    "listening": "● Hallgatás… leállítás: {{shortcut}}",
+    "transcribing": "Átírás…",
+    "failed": "A diktálás nem sikerült. Próbálja újra.",
+    "copied": "A diktálás a vágólapon van. Illessze be, ahová szeretné.",
+    "micBlocked": "Engedélyezze a Rocket.Chat számára a mikrofon használatát a rendszerbeállításokban."
   },
   "certificatesManager": {
     "title": "Tanúsítványok kezelője",
@@ -257,13 +277,15 @@
     "title": "Beállítások",
     "general": "Általános",
     "certificates": "Tanúsítványok",
+    "dictation": "Diktálás",
     "developer": "Fejlesztő",
     "sections": {
       "logging": "Naplózás",
+      "performance": "Teljesítmény",
       "experimental": "Kísérleti",
       "uiPreview": "Webes felület előnézete",
-      "localSearch": "Titkosított üzenetek keresése",
-      "performance": "Teljesítmény"
+      "agent": "Ügynök",
+      "localSearch": "Titkosított üzenetek keresése"
     },
     "options": {
       "report": {
@@ -281,6 +303,29 @@
       "downloadsPercentage": {
         "title": "Letöltés százaléka",
         "description": "A letöltés előrehaladási százalékának megjelenítése a lapok sávján."
+      },
+      "dictation": {
+        "title": "Diktálás",
+        "description": "Diktáláshoz nyomja meg a(z) {{shortcut}} billentyűkombinációt egy szövegmezőben. A beszéd átírása ezen a számítógépen történik, a hang soha nem hagyja el.",
+        "shortcut": "Billentyűparancs",
+        "shortcutNeedsModifier": "Használja a Ctrl, Cmd vagy Alt billentyűt a parancsban, hogy a gépelés ne indítsa el a diktálást.",
+        "models": "Beszédmodellek",
+        "inUse": "Használatban",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Legjobb pontosság",
+          "balanced": "Kiegyensúlyozott",
+          "fast": "Gyors",
+          "fastest": "Leggyorsabb, legkisebb pontosság"
+        },
+        "modelMissing": "Nincs letöltve",
+        "modelDownloading": "Letöltés: {{receivedBytes, byteSize}} / {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Letöltve",
+        "modelError": "A letöltés sikertelen: {{message}}",
+        "selectedMissing": "A diktáláshoz a(z) {{name}} modell kell. Töltse le, vagy válasszon egy letöltött modellt.",
+        "download": "Modell letöltése",
+        "cancel": "Mégse",
+        "remove": "Modell eltávolítása"
       },
       "hardwareAcceleration": {
         "title": "Hardveres gyorsítás",
@@ -333,37 +378,6 @@
         "systemDefault": "Rendszer alapértelmezettje",
         "loading": "Böngészők betöltése…",
         "current": "Jelenleg használt:"
-      },
-      "clearE2eeSearchIndex": {
-        "title": "Keresési index törlése",
-        "description": "Törli a keresési indexet erről az eszközről, minden munkaterületen. Minden munkaterület újra felépíti a szerverről.",
-        "confirm": {
-          "title": "Keresési index törlése",
-          "message": "Ez törli a keresési indexet erről az eszközről, minden munkaterületen. Minden munkaterület újra felépíti a szerverről. Addig a keresés kevesebb titkosított üzenetet talál.",
-          "confirm": "Index törlése",
-          "cancel": "Mégse"
-        }
-      },
-      "e2eeSearchIndexStats": {
-        "title": "Keresési index ezen az eszközön",
-        "empty": "Ezen az eszközön nincs keresési index.",
-        "removedServer": "Eltávolított munkaterület",
-        "countWhenOpen": "Az üzenetek száma akkor jelenik meg, amikor a munkaterület megnyitja az indexet",
-        "messages_one": "{{count}} üzenet",
-        "messages_other": "{{count}} üzenet",
-        "onDisk": "{{size, byteSize}} a lemezen",
-        "encrypted": "Titkosítva a lemezen",
-        "limit": {
-          "native-module-unavailable": "A gyors index nem érhető el ezen a rendszeren. A keresés továbbra is működik, de az indexelés lassabb."
-        },
-        "unavailable": {
-          "no-encryption": "Ez a rendszer nem tud fájlokat titkosítani az alkalmazásnak, ezért a titkosított üzenetek keresése ki van kapcsolva ezen az eszközön. Az alkalmazás nem tárol keresési indexet titkosítás nélkül.",
-          "basic-text-backend": "Nem érhető el rendszerkulcstartó, ezért a titkosított üzenetek keresése ki van kapcsolva ezen az eszközön. Telepítse a gnome-keyring vagy a KWallet szolgáltatást, oldja fel, majd indítsa újra az alkalmazást. Ha az alkalmazás nem ismeri fel az asztali környezetet, indítsa a --password-store=gnome-libsecret kapcsolóval.",
-          "keychain-timeout": "A rendszerkulcstartó nem válaszolt időben, ezért a titkosított üzenetek keresése egyelőre ki van kapcsolva. Oldja fel a kulcstartót, vagy hozza létre, amikor a rendszer kéri, majd töltse újra a munkaterületet.",
-          "hard-coded-wrap": "Nem érhető el rendszerkulcstartó, ezért a titkosított üzenetek keresése ki van kapcsolva ezen az eszközön. Telepítse a gnome-keyring vagy a KWallet szolgáltatást, oldja fel, majd indítsa újra az alkalmazást. Ha az alkalmazás nem ismeri fel az asztali környezetet, indítsa a --password-store=gnome-libsecret kapcsolóval.",
-          "snap": "A snap csomag nem éri el a rendszerkulcstartót, ezért a titkosított üzenetek keresése ki van kapcsolva ezen az eszközön. Futtassa a(z) sudo snap connect rocketchat-desktop:password-manager-service parancsot egy terminálban, majd indítsa újra az alkalmazást.",
-          "user-limit": "Ez a munkaterület már rendelkezik 4 felhasználó keresési indexével ezen a számítógépen, ezért másik felhasználó indexe nem nyílik meg. A hely felszabadításához használja a „Helyi keresési index törlése” lehetőséget."
-        }
       },
       "clearPermittedScreenCaptureServers": {
         "title": "Képernyőfelvételi engedélyek törlése",
@@ -438,6 +452,419 @@
           "draft": "Piszkozat",
           "merged": "Egyesítve",
           "closed": "Lezárva"
+        }
+      },
+      "agentGroups": {
+        "panel": "Panel",
+        "conversations": "Új beszélgetések",
+        "conversationsDescription": "Ezekkel indul egy új beszélgetés. Az ügynököt és a hozzáférését beszélgetésenként módosíthatja az üzenetmezőben.",
+        "folders": "Mappák",
+        "agents": "Ügynökök",
+        "agentsDescription": "A panelen használható ügynökök. Minden ügynök ezen a számítógépen fut, a saját bejelentkezésével.",
+        "access": "Munkaterület-hozzáférés",
+        "accessDescription": "Azok a munkaterületek, amelyeket az ügynök az Ön felhasználójaként olvashat. A hozzáférés visszavonása után a panelről újra csatlakozhat.",
+        "experimental": "Kísérleti funkciók",
+        "experimentalPrompts": "Promptok és üzenetek",
+        "experimentalConversation": "Beszélgetés közben",
+        "experimentalList": "Beszélgetéslista",
+        "experimentalBackground": "Háttérben futó műveletek és értesítések",
+        "experimentalTools": "Készségek és eszközök"
+      },
+      "agentTodos": {
+        "title": "Teendőlista",
+        "description": "Megjeleníti a Teendők lapot az ügynök paneljén. Kikapcsolva a teendők megmaradnak, de nem kap emlékeztetőket, és az ügynökök nem olvashatják őket."
+      },
+      "agentDraftTool": {
+        "title": "Piszkozatok mentése",
+        "description": "Az ügynök önállóan írhat üzenetet egy szoba vagy szál üzenetmezőjébe. Az Ön saját piszkozatát soha nem cseréli le. Kikapcsolva csak javasol üzeneteket. Kísérleti funkció."
+      },
+      "agentSendTool": {
+        "title": "Üzenetek küldése",
+        "description": "Az ügynök önállóan küldhet üzeneteket az Ön nevében. Mások üzeneteit is olvassa, és ezek egyike ráveheti, hogy közzétegyen valamit. Felügyelt módban minden küldés előtt megkérdezi Önt. Kísérleti funkció."
+      },
+      "agentDefaultProvider": {
+        "title": "Alapértelmezett ügynök",
+        "description": "Az új beszélgetésekben válaszoló ügynök."
+      },
+      "agentDefaultRuntimeMode": {
+        "title": "Alapértelmezett hozzáférés",
+        "description": "Amit egy új beszélgetés ügynöke kérdés nélkül megtehet."
+      },
+      "agentAboutUser": {
+        "title": "Hogyan dolgozom",
+        "description": "Amit az ügynöknek tudnia kell Önről, például a szerepköre, az írásstílusa és az, hogy mi fontos Önnek. Az ügynök minden új beszélgetés elején megkapja.",
+        "placeholder": "Én vezetem az ügyfélszolgálati csapatot. Rövid üzeneteket írj, köszönés nélkül.",
+        "write": "Megírás az ügynökkel",
+        "writeHint": "Ön választja ki a szobákat. Az ügynök elolvassa az ott írt üzeneteit, és javasol egy szöveget, amelyet Ön szerkeszthet és menthet."
+      },
+      "agentMemories": {
+        "title": "Amire az ügynök emlékszik",
+        "description": "Amit egy új beszélgetés felhasználhat a korábbiakból. Ha töröl vagy kikapcsol egy elemet, a következő beszélgetés már nélküle indul.",
+        "empty": "Az ügynök semmire sem emlékszik Önről a beszélgetések között.",
+        "aboutUser": "Hogyan dolgozom",
+        "savedAt": "Mentve: {{date}}",
+        "delete": "A „Hogyan dolgozom” törlése",
+        "deleted": "A „Hogyan dolgozom” törölve.",
+        "undo": "Visszavonás",
+        "pastConversations": "Korábbi beszélgetések",
+        "conversationCount_one": "Az ügynök {{count}} beszélgetésben kereshet ezen a számítógépen.",
+        "conversationCount_other": "Az ügynök {{count}} beszélgetésben kereshet ezen a számítógépen.",
+        "ownWorkspaceOnly": "Minden keresés csak a saját beszélgetésének munkaterületére terjed ki.",
+        "turnOff": "Kikapcsolás",
+        "turnOffPastConversations": "A „Keresés a korábbi beszélgetésekben” kikapcsolása",
+        "notes": "Mentett jegyzetek",
+        "note": "Jegyzet",
+        "editNote": "Jegyzet szerkesztése",
+        "deleteNote": "Jegyzet törlése",
+        "noteDeleted": "A jegyzet törölve.",
+        "saveNote": "Mentés",
+        "cancelEdit": "Mégse"
+      },
+      "agentWorkingFolder": {
+        "title": "Munkamappa",
+        "description": "Az a mappa, amelyben az ügynök fut. Hagyja üresen az ügynök saját mappájának használatához.",
+        "placeholder": "/útvonal/a/mappához"
+      },
+      "agentCodeFolders": {
+        "title": "Kódmappák",
+        "description": "Kódot tartalmazó mappák, amelyeket az ügynök a kérdések megválaszolásához olvashat. Írja le mindegyik tartalmát, hogy az ügynök a megfelelő mappát nézze meg. A Claude Agent és az OpenCode a fájlkezelő eszközeivel nem módosítja őket, de egy szkript vagy parancssori utasítás még megteheti. A többi ügynök csak utasítást kap arra, hogy ne módosítsa őket.",
+        "about": "A(z) {{folder}} tartalma",
+        "aboutPlaceholder": "Mit tartalmaz, például: az asztali alkalmazás",
+        "remove": "{{folder}} eltávolítása",
+        "add": "Mappa hozzáadása"
+      },
+      "agentStarterPrompts": {
+        "title": "Kezdő promptok",
+        "description": "Az új beszélgetésekben felkínált promptok. Az alapértelmezettek a megnyitott szobára kérdeznek rá, vagy az egész munkaterületre, ha az üzenethez nem tartozik szoba. Soronként egy promptot írjon. Hagyja üresen a mezőt, ha nem szeretne promptokat.",
+        "restore": "Alapértékek visszaállítása"
+      },
+      "agentSuggestReplies": {
+        "title": "Válaszok javaslása",
+        "description": "Egy válasz után megjelenít egy következő kérdést az üzenetmező felett. A használatához nyomja meg a Tab billentyűt, vagy kattintson rá. Csak a Claude Agent tesz javaslatokat, és mindegyik felhasznál egy kérést a Claude-fiókjából."
+      },
+      "agentDailyBrief": {
+        "title": "Reggeli áttekintés",
+        "description": "Hétfőtől péntekig beszélgetést indít arról, ami Önre vár, és értesíti, ha elkészült. Ha az alkalmazás akkor zárva van, a megnyitásakor indul el. Csak olvas, és az ügynök előfizetési keretét használja. A Grok nem tudja elkészíteni.",
+        "time": "Az áttekintés időpontja",
+        "workspace": "Az áttekintés munkaterülete"
+      },
+      "agentCompactShare": {
+        "title": "Hosszú beszélgetések rövidítése",
+        "description": "Ha egy beszélgetés ennél nagyobb részét foglalja el annak, amire a modell emlékezni tud, az alkalmazás megkéri az ügynököt, hogy rövidítse le a következő üzenete előtt. A kisebb arány kevesebb tokent használ, de az ügynök kevesebb részletet őriz meg."
+      },
+      "agentSkills": {
+        "title": "Készségek",
+        "description": "Utasítások, amelyeket az üzenetmezőben a / jellel és a nevükkel futtathat. Saját készség hozzáadásához hozzon létre egy mappát a készség nevével, és tegyen bele egy SKILL.md fájlt az utasításokkal.",
+        "open": "Készségek mappájának megnyitása"
+      },
+      "agentProvider": {
+        "status": {
+          "checking": "Ellenőrzés…",
+          "ready": "Kész",
+          "signedIn": "Bejelentkezve",
+          "notSignedIn": "Nincs bejelentkezve",
+          "notInstalled": "Nincs telepítve",
+          "unavailable": "Nem érhető el",
+          "disabled": "Kikapcsolva",
+          "version": "Verzió: {{version}}"
+        },
+        "offHint": "Kapcsolja be, hogy a(z) {{agent}} elérhető legyen az ügynök paneljén.",
+        "checkAgain": "Ellenőrzés újra",
+        "options": "Indítási beállítások",
+        "optionsAgent": "{{agent}} – indítási beállítások",
+        "binaryPath": {
+          "title": "Futtatható fájl útvonala",
+          "description": "A(z) {{agent}} futtatható fájlja. Hagyja üresen a PATH változóban található használatához."
+        },
+        "homePath": {
+          "title": "{{variable}} útvonala",
+          "description": "Az a mappa, amelyben a(z) {{agent}} a konfigurációját tárolja. Hagyja üresen ennek használatához: {{folder}}."
+        },
+        "launchArgs": {
+          "title": "Indítási argumentumok",
+          "description": "További argumentumok a(z) {{command}} számára a munkamenet indításakor.",
+          "placeholder": "pl. {{example}}"
+        },
+        "userSetup": {
+          "title": "Saját {{agent}}-konfiguráció használata",
+          "description": "Betölti az Ön CLAUDE.md fájlját, beállításait, hookjait, készségeit, bővítményeit és MCP-kiszolgálóit, ahogy a(z) {{agent}} egy terminálban teszi. Ezután az Ön engedélyezési szabályai döntik el, hogy mely eszközök futnak a Felügyelt mód kérdései nélkül, beleértve azokat az MCP-eszközöket is, amelyek küldenek vagy módosítanak valamit. A munkaterületről mások üzenetei is eljutnak az ügynökhöz, ezért csak megbízható eszközöket engedélyezzen."
+        },
+        "update": {
+          "available": "Elérhető a(z) {{version}} verzió",
+          "copy": "Parancs másolása",
+          "copied": "Másolva"
+        },
+        "usage": {
+          "checking": "Használat ellenőrzése…",
+          "unavailable": "Ennél az ügynöknél nem jelennek meg a használati korlátok. Ettől még használhatja.",
+          "session": "Munkamenet",
+          "weekly": "Heti",
+          "monthly": "Havi",
+          "left": "{{left}}% maradt",
+          "resets": "Visszaállás: {{resets}}"
+        }
+      },
+      "agentWorkspaceAccess": {
+        "revoke": "Hozzáférés visszavonása",
+        "none": "Az ügynök egyetlen munkaterülethez sem csatlakozik."
+      },
+      "agentQueueWhileWorking": {
+        "title": "Küldés, miközben az ügynök dolgozik",
+        "description": "Válaszadás közben a Küldés gomb az üzenetmező feletti várólistára teszi a következő promptot. Ez a válasz végén magától elindul. Az indulása előtt eltávolíthatja."
+      },
+      "agentUndoSend": {
+        "title": "Küldés visszavonása",
+        "description": "Miután az ügynök által írt üzenetnél a Küldés gombra kattintott, 5 másodperce van a visszavonásra. Ezután az üzenet elmegy."
+      },
+      "agentSendLater": {
+        "title": "Küldés később",
+        "description": "Az ügynök által írt üzeneteknél megjelenik a Küldés később gomb. Az alkalmazás a kiválasztott időpontban elküldi az üzenetet az Ön nevében, ha nyitva van és online. Ha lemarad az időpontról, újra megkérdezi Önt. Kikapcsolva egyetlen ütemezett üzenet sem megy el."
+      },
+      "agentNotificationChoice": {
+        "title": "Az ügynök értesítéseinek kiválasztása",
+        "description": "Hozzáadja az alábbi választási lehetőséget. Enélkül az alkalmazás minden válaszról, engedélykérésről és hibáról értesíti, amikor máshol jár."
+      },
+      "agentNotifyOnlyWhenNeeded": {
+        "title": "Csak ha szüksége van rám",
+        "description": "Nem kap értesítést, ha elkészült egy válasz. Akkor viszont igen, ha az ügynök az Ön engedélyére vár, vagy nem tudja befejezni a munkát."
+      },
+      "agentFollowUps": {
+        "title": "Utánkövetés",
+        "description": "Hozzáadja a /follow-ups készséget: az ügynök hivatkozásokkal együtt felsorolja az elmúlt 7 nap megválaszolatlan említéseit, és kártyákra írja az Ön által elküldhető válaszokat."
+      },
+      "agentPastConversations": {
+        "title": "Keresés a korábbi beszélgetésekben",
+        "description": "Olyan eszközt ad az ügynöknek, amely az ezen a számítógépen folytatott többi ügynökbeszélgetésében keres (címek, az Ön promptjai és az ügynök válaszai), ha Ön valami korábban elhangzottra utal. A megtalált szöveg ennek a beszélgetésnek az ügynökéhez kerül, és másik ügynökszolgáltatóval folytatott beszélgetésből is származhat. A következő beszélgetéstől érvényes."
+      },
+      "agentKeepOut": {
+        "title": "Kihagyás a korábbi beszélgetésekből",
+        "description": "A beszélgetés menüjében elérhető a Kihagyás a korábbi beszélgetésekből. Az ügynök ezután semmit sem talál belőle, amikor egy másik beszélgetésben dolgozik, az Ön saját keresése viszont továbbra is megtalálja. Amíg egy beszélgetés ki van hagyva, az ügynökök azokat a jegyzeteket sem használják, amelyeket a beszélgetések között maguknak készítenek. Kikapcsolva csak a menüpont tűnik el: a kihagyott beszélgetések kihagyva maradnak."
+      },
+      "agentSavedNotes": {
+        "title": "Mentett jegyzetek",
+        "description": "Ha megkéri az ügynököt, hogy jegyezzen meg valamit, egy kártyán megjelenít egy jegyzetet, amelyet csak az Ön kattintása ment el. Ugyanazon a munkaterületen minden új beszélgetés ügynöke megkapja a mentett jegyzeteit. Ezeket az Amire az ügynök emlékszik részben találja, ott szerkesztheti és törölheti őket. Kikapcsolva az ügynök nem javasol és nem is kap jegyzeteket, a már mentettek pedig megmaradnak."
+      },
+      "agentAskQuestions": {
+        "title": "Kérdések válaszlehetőségekkel",
+        "description": "Ha a Claude Agent választást kér Öntől, a lehetőségek egy kártyán jelennek meg, és egyetlen kattintással, ugyanabban a körben válaszolhat. Kikapcsolva a válasz szövegében kérdez, és Ön új üzenetben felel. A következő beszélgetéstől érvényes."
+      },
+      "agentRetryFailedAnswers": {
+        "title": "Újrapróbálás sikertelen válasz után",
+        "description": "Ha az utolsó válasz sikertelen, az üzenetén megjelenik egy gomb, amely újra elküldi ugyanazt a promptot a hivatkozásaival és képeivel együtt. Ha az ügynök nem tudja használni a kiválasztott modellt, egy második gomb megnyitja a modellmenüt. Az ütemezés vagy figyelő által indított válaszoknál nincs gomb."
+      },
+      "agentResumeTurns": {
+        "title": "Megszakadt válaszok folytatása",
+        "description": "Ha az alkalmazás válaszadás közben kilép vagy bezárul, a beszélgetés ezt a következő indításkor egy Folytatás gombbal jelzi, amely megkéri az ügynököt, hogy ugyanabban a beszélgetésben fejezze be a választ."
+      },
+      "agentResumeOnStart": {
+        "title": "Megszakadt válaszok folytatása indításkor",
+        "description": "A következő indításkor az alkalmazás kattintás nélkül megkéri az ügynököt minden megszakadt válasz befejezésére. Mindegyik egy további kérés az ügynökhöz, a saját beszélgetésének hozzáférésével. A Grok, az ütemezett feladatok, a reggeli áttekintés és a figyelők válaszai továbbra is az Ön kattintására várnak, ahogy az ismét megszakadt válaszok is."
+      },
+      "agentScheduledTasks": {
+        "title": "Ütemezett feladatok",
+        "description": "Egy promptot vagy /készséget futtat új beszélgetésben a kiválasztott napokon és időpontban, és értesíti Önt. Az ügynöke csak olvas; amit javasol, az Önre vár.",
+        "prompt": "Prompt vagy /készség",
+        "promptPlaceholder": "Például: /follow-ups vagy „Foglald össze a #general tegnap óta érkezett üzeneteit”",
+        "time": "Időpont",
+        "when": "{{days}}, {{time}}",
+        "workspace": "Munkaterület",
+        "runsIn": "Itt fut: {{workspace}}",
+        "held": "Várakozik: a(z) {{workspace}} nincs csatlakoztatva. A feladat addig vár, amíg az ügynök újra nem csatlakozik hozzá.",
+        "paused": "Szüneteltetve",
+        "next": "Következő futás: {{when}}",
+        "add": "Feladat hozzáadása",
+        "runNow": "Futtatás most",
+        "pause": "Szüneteltetés",
+        "resume": "Folytatás",
+        "edit": "Szerkesztés",
+        "editTask": "Feladat szerkesztése",
+        "save": "Mentés",
+        "delete": "Törlés",
+        "showInstructions": "Utasítások megjelenítése",
+        "hideInstructions": "Utasítások elrejtése",
+        "lastRun": "Utolsó futás: {{when}} · {{result}}",
+        "result": {
+          "running": "Fut",
+          "answered": "Megválaszolva",
+          "failed": "Sikertelen",
+          "urgent": "Sürgős, értesítést kapott",
+          "quiet": "Semmi sürgős, nincs értesítés"
+        },
+        "openConversation": "Beszélgetés megnyitása",
+        "schedule": "Feladat ütemezése",
+        "cancel": "Mégse",
+        "empty": "Még nincsenek ütemezett feladatok. Ütemezzen egyet, hogy egy prompt vagy /készség megadott időpontban fusson.",
+        "needPrompt": "A feladat mentéséhez írjon be egy promptot vagy /készséget.",
+        "needDay": "A feladat mentéséhez válasszon legalább egy napot.",
+        "needRooms": "A feladat mentéséhez írja a szobák nevét a szögletes zárójelek közé.",
+        "onlyUrgent": "Ellenőrzés: olvassa el az olvasatlan említéseimet, és csak akkor értesítsen, ha valami sürgős",
+        "checkIn": "Ellenőrzés: csak sürgős esetben értesít",
+        "repeat": "Ismétlés",
+        "onceADay": "Naponta egyszer",
+        "everyHours_one": "Óránként",
+        "everyHours_other": "{{count}} óránként",
+        "whenEvery_one": "{{days}}, óránként, kezdés: {{time}}",
+        "whenEvery_other": "{{days}}, {{count}} óránként, kezdés: {{time}}",
+        "starters": {
+          "title": "Kezdés egy rutinnal",
+          "endOfDay": "Napzárás",
+          "endOfDayHint": "Felsorolja, mit végzett el ma, és mi maradt nyitva. Hétköznapokon fut, időpont: {{time}}.",
+          "endOfDayPrompt": "Zárd le a napomat. Olvasd el a mai üzeneteket és említéseket, és sorold fel, mit végeztem el, mi maradt nyitva, és mire kell holnap válaszolnom. Csak olvass, és javasolj válaszokat, amelyeket átnézhetek. Ne küldj semmilyen üzenetet.",
+          "weekly": "Heti kiemelések",
+          "weeklyHint": "Felsorolja a hét legfontosabb döntéseit, eredményeit és nyitott kérdéseit. Péntekenként fut, időpont: {{time}}.",
+          "weeklyPrompt": "Add meg ennek a hétnek a legfontosabb történéseit. Olvasd el az elmúlt hét nap üzeneteit azokban a szobákban, amelyeket követek, és sorold fel az öt legfontosabb döntést, eredményt és nyitott kérdést, mindegyiket az üzenetére mutató hivatkozással. Csak olvass, és tegyél javaslatokat, amelyeket átnézhetek. Ne küldj semmilyen üzenetet.",
+          "recap": "Kiválasztott szobák összegzése",
+          "recapHint": "Összefoglalja az elmúlt 24 órát a megnevezett szobákban, szobánként egy szakaszban. Minden nap fut, időpont: {{time}}.",
+          "recapPrompt": "Összegezd az elmúlt 24 óra üzeneteit ezekben a szobákban: [ide írd a szobák nevét, vesszővel elválasztva]. Minden szobához írj egy szakaszt, amelynek a címe a szoba neve, benne egy rövid összefoglalóval és a fontos üzenetekre mutató hivatkozásokkal. Csak olvass. Ne küldj semmilyen üzenetet."
+        }
+      },
+      "agentTaskWorkspace": {
+        "title": "Ütemezett feladat munkaterületének kiválasztása",
+        "description": "Ha két vagy több munkaterület van csatlakoztatva, minden ütemezett feladathoz tartozik egy munkaterület, amelyben fut. Ha az nincs csatlakoztatva, a feladat vár. Kikapcsolva minden feladat az első csatlakoztatott munkaterületen fut."
+      },
+      "agentScheduledTaskStarters": {
+        "title": "Kezdő rutinok az ütemezett feladatokhoz",
+        "description": "Az ütemezett feladat hozzáadási űrlapja három rutint kínál: Napzárás, Heti kiemelések és Kiválasztott szobák összegzése. A rutin kitölti a promptot, a napokat és az időpontot, de semmit sem ment. A rutinok addig láthatók, amíg a prompt üres."
+      },
+      "agentKeepAwake": {
+        "title": "A számítógép ébren tartása",
+        "description": "Amíg az ügynök válaszol, egy ütemezett feladat fut, vagy egy figyelő felébreszti az ügynököt, a számítógép nem megy alvó módba. A kijelző ettől még kikapcsolhat. Az Önre váró kérdés nem tartja ébren a gépet."
+      },
+      "agentUnattendedLimits": {
+        "title": "Csendes időszak és Összes szüneteltetése",
+        "description": "Visszatartja az ütemezett feladatokat, a reggeli áttekintést és a figyelők riasztásait. Ami várakozik, a szünet vagy a csendes időszak végén indul el. A Futtatás most továbbra is működik, a Küldés később funkcióval időzített üzeneteket pedig nem tartja vissza: a kiválasztott időpontban mennek el.",
+        "pauseAll": "Összes szüneteltetése",
+        "pauseAllDescription": "Mindezeket visszatartja, amíg ki nem kapcsolja ezt a beállítást.",
+        "quietHours": "Csendes időszak",
+        "quietHoursDescription": "Mindezeket minden nap visszatartja két időpont között.",
+        "from": "Kezdete",
+        "until": "Vége",
+        "range": "{{start}} – {{end}}",
+        "rangeNextDay": "{{start}} – másnap {{end}}",
+        "paused": "Ezek az időpontok most nem érvényesek, mert az Összes szüneteltetése be van kapcsolva. A kikapcsolása után újra érvénybe lépnek."
+      },
+      "agentSuggestedTodos": {
+        "title": "Javasolt feladatok",
+        "description": "A Teendők listán megjelenik a Feladatok javaslása gomb. Ezzel az ügynöktől azokat a feladatokat kéri, amelyeket a legutóbbi szobáiban talál: amit mások kértek Öntől, a határidőket és amit megígért. Mindegyik javaslatként jelenik meg, Elfogadás és Elvetés gombbal. Az Elfogadás normál teendővé alakítja, az Elvetés eltávolítja."
+      },
+      "agentArchiveConversations": {
+        "title": "Beszélgetések archiválása",
+        "description": "A beszélgetés menüjében elérhető az Archiválás. Az archivált beszélgetés lekerül a listáról, és az Archivált részbe kerül, ahonnan visszaállíthatja. A keresés továbbra is megtalálja, és egy új üzenet visszaállítja. Az ütemezett üzenetei és a figyelői továbbra is működnek. Kikapcsolva minden beszélgetés megjelenik a listán."
+      },
+      "agentGroupTaskRuns": {
+        "title": "Ütemezett feladat futásainak csoportosítása",
+        "description": "A beszélgetéslista egyetlen bejegyzésként mutatja egy ütemezett feladat futásait, a számukkal együtt. Kattintson rá az egyes futások megtekintéséhez. A kitűzött futás megtartja a saját helyét, és a keresés továbbra is megtalál minden futást. Kikapcsolva minden futásnak saját sora van."
+      },
+      "agentNeedsYouFilter": {
+        "title": "„Önre vár” szűrő",
+        "description": "A beszélgetéslistán megjelenik az Önre vár gomb a válaszára vagy jóváhagyására váró beszélgetések számával. Kattintson rá, hogy csak ezek látszódjanak. A szűrő megszűnik, ha már egyik sem vár. Kikapcsolva a listán nincs ilyen gomb."
+      },
+      "agentFindInConversation": {
+        "title": "Keresés a beszélgetésben",
+        "description": "Az ügynökben a Ctrl+F (Macen Cmd+F) szavakat keres az Ön üzeneteiben és a megnyitott beszélgetés válaszaiban, és kinyitja az ezeket tartalmazó összecsukott lépéseket is. A listában végzett keresésből megnyitott beszélgetés az első találatot mutatja. Az oldalsó panelen először kattintson a panelre; a munkaterületen a billentyűk továbbra is a munkaterület oldalán keresnek."
+      },
+      "agentAskAboutThread": {
+        "title": "Kérdés erről a szálról",
+        "description": "Az üzenetek Küldés az ügynöknek menüjében megjelenik a Kérdés erről a szálról. Új beszélgetést indít a szálra mutató hivatkozással és egy prompttal, amely arra kéri az ügynököt, hogy olvassa el a szálat, és javasoljon választ. A prompt az üzenetmezőben vár, amíg el nem küldi, a válasz pedig egy kártyán, amíg a Küldés gombra nem kattint. Az a figyelő, amely egy szálban érkezett válasz miatt ébreszti fel az ügynököt, szintén megkéri, hogy olvassa el a szálat, és abban javasoljon választ."
+      },
+      "agentTranslate": {
+        "title": "Fordítás",
+        "description": "Az üzenetek Küldés az ügynöknek menüjében megjelenik a Fordítás. Új beszélgetést indít egy prompttal, amely arra kéri az ügynököt, hogy fordítsa le az üzenetet az alkalmazás nyelvére, vagy jelezze, ha az üzenet már ezen a nyelven van. A prompt az üzenetmezőben vár, amíg el nem küldi, és semmi sem kerül a szobába."
+      },
+      "agentMcpServers": {
+        "title": "További MCP-kiszolgálók",
+        "description": "Az új beszélgetések a munkaterület mellett az itt hozzáadott MCP-kiszolgálókat is megkapják. Az ügynök minden egyes eszközhívásuk előtt kérdez, mint bármely nem a munkaterülethez tartozó eszköznél, kivéve, ha a beszélgetés hozzáférési módja engedi, hogy önállóan cselekedjen. A nem kézzel indított futások (ütemezett feladatok, reggeli áttekintés, figyelők) nem kapják meg őket. A tokent a rendszer kulcstartója titkosítja, és az alkalmazásban marad.",
+        "name": "Kiszolgáló neve",
+        "namePlaceholder": "Név, például docs",
+        "url": "Kiszolgáló URL-je",
+        "token": "Token",
+        "tokenPlaceholder": "Token (nem kötelező), Bearer fejlécként küldve",
+        "add": "Hozzáadás",
+        "withToken": "{{url}} · tokennel",
+        "enabled": "{{name}} használata az új beszélgetésekben",
+        "delete": "{{name}} törlése",
+        "problem": {
+          "name": "Csak betűket, számjegyeket, - és _ karaktert használjon, és olyan nevet, amely nem rocketchat, és nem a rocketchat_desktop szöveggel kezdődik.",
+          "taken": "Ilyen nevű kiszolgáló már szerepel a listán.",
+          "url": "Adjon meg egy http:// vagy https:// kezdetű URL-t.",
+          "insecure": "Token küldéséhez használjon https:// címet. A sima http:// csak ezen a számítógépen (localhost) működik tokennel.",
+          "full": "A listán már 20 kiszolgáló van. Töröljön egyet, ha újat szeretne hozzáadni."
+        }
+      },
+      "agentWatches": {
+        "title": "Figyelők",
+        "description": "Az ügynök javasolhatja egy szoba figyelését egy szóra vagy említésre, és a kártyájára kattintva hozzáadhatja a figyelőt. Egy új, egyező üzenet felébreszti az ügynököt abban a beszélgetésben, Ön pedig értesítést kap. Ez az ügynök csak olvas; amit javasol, az Önre vár.",
+        "empty": "Még nincsenek figyelők. Kérje meg az ügynököt, például: „Szólj, ha valaki megemlíti a release szót a #general csatornában”.",
+        "keyword": "Ezt tartalmazza: „{{keyword}}”",
+        "mention": "Megemlíti Önt",
+        "paused": "Szüneteltetve",
+        "pause": "Szüneteltetés",
+        "resume": "Folytatás",
+        "delete": "Figyelő törlése",
+        "full": "Ennek a munkaterületnek már {{count}} aktív figyelője van. Előbb szüneteltessen vagy töröljön egyet.",
+        "unreadable": "Ez a szoba nem olvasható. Jelentkezzen be újra erre a munkaterületre, ellenőrizze, hogy még tagja-e a szobának, vagy törölje a figyelőt."
+      },
+      "agentAutoTitles": {
+        "title": "Automatikus címek",
+        "description": "Egy új beszélgetés első válasza után az ügynök legfeljebb 6 szavas címet ír az Ön első üzenete és a válasz alapján. A beszélgetés menüjében elérhető a Cím újragenerálása, amely másikat ír. A Claude Agent, a Codex és az OpenCode ír címeket. A Grok nem, mert soha nem kérdez, mielőtt cselekszik. Minden cím egy további rövid kérés az ügynökhöz, és a Codex és az OpenCode ezt a saját előzményei között is megőrizheti. Az Ön által beírt cím addig marad meg, amíg a Cím újragenerálása lehetőséget nem választja. Kikapcsolva a cím az üzenete eleje."
+      },
+      "agentRecentConversationKeys": {
+        "title": "Váltás a beszélgetések között: Ctrl+Tab",
+        "description": "Az ügynökben a Ctrl+Tab az előzőleg használt beszélgetést nyitja meg. Tartsa lenyomva a Ctrl billentyűt, és nyomja meg újra a Tab billentyűt a további visszalépéshez, vagy a Ctrl+Shift+Tab billentyűket az ellenkező irányhoz. Az archivált beszélgetések kimaradnak. Kikapcsolva, vagy ha nem az ügynökben van, a Ctrl+Tab ugyanúgy működik, mint az alkalmazás többi részén: Windowson és Linuxon a következő munkaterületre lép."
+      },
+      "agentMarkUnread": {
+        "title": "Megjelölés olvasatlanként",
+        "description": "A beszélgetés menüjében elérhető a Megjelölés olvasatlanként, amely visszahozza a beszélgetés pontját, amíg újra meg nem nyitja. Az éppen dolgozó, az Önre váró és az archivált beszélgetéseknél nem érhető el. Kikapcsolva csak egy új válasz jeleníti meg a pontot."
+      },
+      "agentQuoteSelection": {
+        "title": "Csak a kijelölt szöveg idézése",
+        "description": "Ha szöveget jelöl ki az ügynök egyik válaszában, a kijelölésnél megjelenik az Idézés gomb. Csak ezt a szöveget teszi idézetként az üzenetmezőbe, és így működik az adott válasznál a Válasz gomb is. Kijelölés nélkül, vagy ha a kijelölés túlnyúlik a válaszon, nincs Idézés gomb, és a Válasz a teljes választ idézi. Kikapcsolva nincs Idézés gomb, és a Válasz mindig a teljes választ idézi."
+      },
+      "agentConversationInstructions": {
+        "title": "Utasítások beszélgetésenként",
+        "description": "Minden beszélgetés menüjében elérhető az Utasítások: olyan szöveg, amelyet az ügynök csak az adott beszélgetés válaszaiban követ. Kikapcsolva az ügynök nem kapja meg a mentett szöveget, és a menüpont és a jelzése sem látszik."
+      },
+      "agentRoomInstructions": {
+        "title": "Szoba alapértelmezett utasításai",
+        "description": "Egy beszélgetésben az Utasítások a megnyitott szoba alapértelmezéseként is mentheti a szöveget. Az e szoba megnyitása mellett indított új beszélgetések ezzel kezdődnek. Az ütemezett feladatok, a figyelők és a reggeli áttekintés nem kapja meg. Kikapcsolva az új beszélgetések a mentett alapértelmezések nélkül indulnak, de azok megmaradnak."
+      },
+      "agentContextMeter": {
+        "title": "Kontextusmérő",
+        "description": "A beszélgetés fejléce mutatja, hogy a beszélgetés mekkora részt foglal el a modell kontextusából, miután az ügynök ezt jelentette. Ha egy ügynök nem jelenti, nem jelenik meg mérő."
+      },
+      "agentPlanList": {
+        "title": "Tervlista",
+        "description": "Ha az ügynök tervet ír egy feladathoz, a lépései az üzenetmező felett jelennek meg, mindegyik nem elkezdett, folyamatban lévő vagy kész jelöléssel. Ha egy ügynök nem ír tervet, nem jelenik meg lista. A Claude Agent esetében ez a kapcsoló a feladatkezelő eszközeit is bekapcsolja, ezért több eszközhívást végez, és több tokent használ."
+      },
+      "clearE2eeSearchIndex": {
+        "title": "Keresési index törlése",
+        "description": "Törli a keresési indexet erről az eszközről, minden munkaterületen. Minden munkaterület újra felépíti a szerverről.",
+        "confirm": {
+          "title": "Keresési index törlése",
+          "message": "Ez törli a keresési indexet erről az eszközről, minden munkaterületen. Minden munkaterület újra felépíti a szerverről. Addig a keresés kevesebb titkosított üzenetet talál.",
+          "confirm": "Index törlése",
+          "cancel": "Mégse"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Keresési index ezen az eszközön",
+        "empty": "Ezen az eszközön nincs keresési index.",
+        "removedServer": "Eltávolított munkaterület",
+        "countWhenOpen": "Az üzenetek száma akkor jelenik meg, amikor a munkaterület megnyitja az indexet",
+        "messages_one": "{{count}} üzenet",
+        "messages_other": "{{count}} üzenet",
+        "onDisk": "{{size, byteSize}} a lemezen",
+        "encrypted": "Titkosítva a lemezen",
+        "limit": {
+          "native-module-unavailable": "A gyors index nem érhető el ezen a rendszeren. A keresés továbbra is működik, de az indexelés lassabb."
+        },
+        "unavailable": {
+          "no-encryption": "Ez a rendszer nem tud fájlokat titkosítani az alkalmazásnak, ezért a titkosított üzenetek keresése ki van kapcsolva ezen az eszközön. Az alkalmazás nem tárol keresési indexet titkosítás nélkül.",
+          "basic-text-backend": "Nem érhető el rendszerkulcstartó, ezért a titkosított üzenetek keresése ki van kapcsolva ezen az eszközön. Telepítse a gnome-keyring vagy a KWallet szolgáltatást, oldja fel, majd indítsa újra az alkalmazást. Ha az alkalmazás nem ismeri fel az asztali környezetet, indítsa a --password-store=gnome-libsecret kapcsolóval.",
+          "keychain-timeout": "A rendszerkulcstartó nem válaszolt időben, ezért a titkosított üzenetek keresése egyelőre ki van kapcsolva. Oldja fel a kulcstartót, vagy hozza létre, amikor a rendszer kéri, majd töltse újra a munkaterületet.",
+          "hard-coded-wrap": "Nem érhető el rendszerkulcstartó, ezért a titkosított üzenetek keresése ki van kapcsolva ezen az eszközön. Telepítse a gnome-keyring vagy a KWallet szolgáltatást, oldja fel, majd indítsa újra az alkalmazást. Ha az alkalmazás nem ismeri fel az asztali környezetet, indítsa a --password-store=gnome-libsecret kapcsolóval.",
+          "snap": "A snap csomag nem éri el a rendszerkulcstartót, ezért a titkosított üzenetek keresése ki van kapcsolva ezen az eszközön. Futtassa a(z) sudo snap connect rocketchat-desktop:password-manager-service parancsot egy terminálban, majd indítsa újra az alkalmazást.",
+          "user-limit": "Ez a munkaterület már rendelkezik 4 felhasználó keresési indexével ezen a számítógépen, ezért másik felhasználó indexe nem nyílik meg. A hely felszabadításához használja a „Helyi keresési index törlése” lehetőséget."
         }
       },
       "e2eeSearchSettings": {
@@ -523,6 +950,7 @@
     "copy": "&Másolás",
     "cut": "&Kivágás",
     "developerMode": "Fejlesztői mód",
+    "simulateDisconnected": "Kapcsolat megszakadásának szimulálása",
     "disableGpu": "GPU letiltása",
     "documentation": "Dokumentáció",
     "downloads": "Letöltések",
@@ -567,7 +995,6 @@
     "windowMenu": "&Ablak",
     "zoomIn": "Nagyítás",
     "zoomOut": "Kicsinyítés",
-    "simulateDisconnected": "Kapcsolat megszakadásának szimulálása",
     "restoreServerUi": "Szerver felületének visszaállítása"
   },
   "findInPage": {
@@ -790,15 +1217,11 @@
   },
   "logViewer": {
     "title": "Naplómegjelenítő",
-    "aria": {
-      "logIcon": "Naplómegjelenítő ikon",
-      "entriesCount": "{{count}} naplóbejegyzés megjelenítve"
-    },
     "fileInfo": {
       "custom": "Egyéni",
-      "entries": "{{count}} bejegyzés",
       "entriesOfTotal": "{{count}} / {{total}} bejegyzés",
-      "noEntries": "Nincsenek bejegyzések"
+      "noEntries": "Nincsenek bejegyzések",
+      "entries": "{{count}} bejegyzés"
     },
     "buttons": {
       "openLogFile": "Naplófájl megnyitása",
@@ -809,38 +1232,30 @@
       "copy": "Másolás",
       "save": "Mentés",
       "clear": "Törlés",
-      "close": "Bezárás",
-      "clearFilters": "Szűrők törlése"
+      "clearFilters": "Szűrők törlése",
+      "close": "Bezárás"
     },
     "controls": {
       "showContext": "Környezet megjelenítése",
       "autoScrollToTop": "Automatikus görgetés a tetejére"
     },
     "placeholders": {
-      "loadAmount": "Betöltés mennyisége",
       "searchLogs": "Naplók keresése…",
+      "exchangeDebug": "Exchange hibakeresési szűrő",
+      "loadAmount": "Betöltés mennyisége",
       "level": "Szint",
-      "context": "Környezet",
-      "exchangeDebug": "Exchange hibakeresési szűrő"
+      "context": "Környezet"
     },
     "filters": {
-      "entryLimit": {
-        "last100": "Utolsó 100 bejegyzés",
-        "last500": "Utolsó 500 bejegyzés",
-        "last1000": "Utolsó 1000 bejegyzés",
-        "last5000": "Utolsó 5000 bejegyzés",
-        "all": "Összes bejegyzés"
-      },
       "level": {
-        "all": "Összes szint",
         "debug": "Hibakeresés",
         "info": "Információ",
         "warn": "Figyelmeztetés",
         "error": "Hiba",
-        "verbose": "Részletes"
+        "verbose": "Részletes",
+        "all": "Összes szint"
       },
       "context": {
-        "all": "Összes környezet",
         "main": "Főfolyamat",
         "renderer": "Megjelenítő",
         "webview": "Webnézet",
@@ -850,7 +1265,8 @@
         "updates": "Frissítések",
         "notifications": "Értesítések",
         "servers": "Kiszolgálók",
-        "ipc": "IPC-kommunikáció"
+        "ipc": "IPC-kommunikáció",
+        "all": "Összes környezet"
       },
       "exchangeDebug": {
         "all": "Összes napló",
@@ -862,11 +1278,22 @@
         "networkErrors": "Hálózati problémák",
         "successFactors": "Sikertényezők",
         "outlookCalendar": "Outlook naptár"
+      },
+      "entryLimit": {
+        "last100": "Utolsó 100 bejegyzés",
+        "last500": "Utolsó 500 bejegyzés",
+        "last1000": "Utolsó 1000 bejegyzés",
+        "last5000": "Utolsó 5000 bejegyzés",
+        "all": "Összes bejegyzés"
       }
     },
     "messages": {
       "noLogsFound": "Nem találhatók naplók",
       "adjustFilters": "Próbálja meg beállítani a szűrőket, vagy frissítse a naplókat"
+    },
+    "aria": {
+      "logIcon": "Naplómegjelenítő ikon",
+      "entriesCount": "{{count}} naplóbejegyzés megjelenítve"
     }
   },
   "serverInfo": {
@@ -906,7 +1333,714 @@
     "moreExceptions": "... és még {{count}}",
     "noExceptions": "Nincsenek beállított verziókivételek"
   },
+  "agent": {
+    "title": "Ügynök",
+    "openInWindow": "Megnyitás új ablakban",
+    "closePanel": "Ügynökpanel bezárása",
+    "expandPanel": "Kibontás",
+    "resizePanel": "Ügynökpanel átméretezése",
+    "resizeList": "Beszélgetéslista átméretezése",
+    "showAsPanel": "Megjelenítés oldalsó panelként",
+    "showInMainWindow": "Megjelenítés a főablakban",
+    "workspace": "Munkaterület",
+    "conversations": "Beszélgetések",
+    "newConversation": "Új beszélgetés",
+    "accountMismatch": {
+      "title": "Jelentkezzen be az ügynök felhasználójaként",
+      "description": "Az ügynök @{{username}} felhasználóként van felhatalmazva, ezen a munkaterületen viszont más felhasználó van bejelentkezve, vagy senki. Az ügynök csak az itt bejelentkezett felhasználóként olvassa a munkaterületet. Jelentkezzen be @{{username}} felhasználóként, vagy csatlakoztassa újra az ügynököt az itt bejelentkezett felhasználóként.",
+      "descriptionUnknown": "Ezen a munkaterületen nem az a felhasználó van bejelentkezve, akiként az ügynök felhatalmazást kapott, vagy senki sincs. Az ügynök csak az itt bejelentkezett felhasználóként olvassa a munkaterületet. Jelentkezzen be azzal a felhasználóval, vagy csatlakoztassa újra az ügynököt.",
+      "connectAgain": "Újracsatlakozás"
+    },
+    "workspaceAccess": {
+      "access": {
+        "title": "Az ügynöknek nincs hozzáférése",
+        "description": "Az ügynök MCP-n keresztül olvassa ezt a munkaterületet, és az Ön felhasználójának nincs access-mcp jogosultsága. Kérje meg a munkaterület egyik rendszergazdáját, hogy adja meg az Ön egyik szerepkörének itt: Adminisztráció > Jogosultságok."
+      },
+      "mcpOff": {
+        "title": "Az MCP ki van kapcsolva ezen a munkaterületen",
+        "description": "Az ügynök MCP-n keresztül olvassa a munkaterületet. A munkaterület rendszergazdája itt kapcsolhatja be: Adminisztráció > AI Center > MCP. Az MCP-hez Rocket.Chat 9.0.0 vagy újabb verzió és MI-licenc szükséges."
+      },
+      "token": {
+        "title": "A munkaterület elutasította az ügynök felhatalmazását",
+        "description": "A munkaterület már nem fogadja el az ügynök felhatalmazását. Lehet, hogy visszavonták vagy lejárt. Csatlakoztassa újra az ügynököt."
+      },
+      "checkAgain": "Ellenőrzés újra"
+    },
+    "deleteDialog": {
+      "menuItem": "Beszélgetés törlése…",
+      "message": "Törli ezt: „{{title}}”?",
+      "detail": "A beszélgetés és az előzményei törlődnek erről a számítógépről. Ez nem vonható vissza.",
+      "scheduled_one": "{{count}} ütemezett üzenet nem lesz elküldve.",
+      "scheduled_other": "{{count}} ütemezett üzenet nem lesz elküldve.",
+      "delete": "Törlés",
+      "cancel": "Mégse"
+    },
+    "needsYou": {
+      "open": "Önre vár",
+      "title_one": "{{count}} beszélgetés Önre vár",
+      "title_other": "{{count}} beszélgetés Önre vár"
+    },
+    "archived": {
+      "title": "Archivált",
+      "open": "Archivált ({{count}})",
+      "back": "Vissza a beszélgetésekhez",
+      "all": "Minden beszélgetés archiválva van."
+    },
+    "conversationMenu": {
+      "clearContext": "Kontextus törlése",
+      "archive": "Archiválás",
+      "archiveBusy": "Archiválás (a válasz befejezése után)",
+      "restore": "Visszaállítás",
+      "rename": "Átnevezés",
+      "regenerateTitle": "Cím újragenerálása",
+      "pin": "Kitűzés",
+      "unpin": "Kitűzés megszüntetése",
+      "markUnread": "Megjelölés olvasatlanként",
+      "keepOut": "Kihagyás a korábbi beszélgetésekből",
+      "letIn": "Engedélyezés a korábbi beszélgetésekben",
+      "keptOut": "Kihagyva a korábbi beszélgetésekből",
+      "pinned": "Kitűzve",
+      "open": "Beszélgetés beállításai",
+      "instructions": "Utasítások"
+    },
+    "noConversations": "Ezen a munkaterületen még nincsenek beszélgetések.",
+    "search": {
+      "placeholder": "Keresés",
+      "none": "Egyetlen beszélgetés sem felel meg a keresésnek."
+    },
+    "noWorkspaces": "Az ügynök használatához adjon hozzá egy munkaterületet.",
+    "empty": {
+      "title": "Mit szeretne tudni erről: {{workspace}}?",
+      "description": "Írjon üzenetet alább, vagy kattintson a jobb gombbal egy szoba valamelyik üzenetére, és válassza a Küldés az ügynöknek lehetőséget.",
+      "continue": "Folytatás innen"
+    },
+    "roomStarterPrompts": {
+      "summary": "Foglald össze, miről volt itt szó.",
+      "open": "Mi van itt még nyitva, és kinek kellene válaszolnia rá?",
+      "waiting": "Mi vár itt még az én válaszomra?",
+      "decisions": "Milyen döntések születtek itt?"
+    },
+    "starterPrompts": {
+      "today": "Mi történt ma a szobáimban?",
+      "mentions": "Mely üzenetek említenek meg, és várnak még a válaszomra?",
+      "missed": "Foglald össze azokat a beszélgetéseket, amelyekről ezen a héten lemaradtam.",
+      "decisions": "Milyen döntések születtek a szobáimban ezen a héten?"
+    },
+    "composerPlaceholder": "Kérdezzen bármit. A / jellel készségeket választhat, és hivatkozásokat vagy képeket is beilleszthet.",
+    "suggestion": "Javasolt válasz. Nyomja meg a Tab billentyűt a használatához: {{text}}",
+    "send": "Küldés",
+    "stop": "Leállítás",
+    "view": {
+      "thread": "{{room}} · Szál",
+      "direct": "Közvetlen üzenet",
+      "live": "Összcsatorna",
+      "remove": "Eltávolítás a kontextusból",
+      "add": "Hozzáadás a kontextushoz"
+    },
+    "removeLink": "Hivatkozás eltávolítása",
+    "removeQuote": "Idézet eltávolítása",
+    "copy": "Másolás",
+    "copied": "Másolva",
+    "reply": "Válasz",
+    "quote": "Idézés",
+    "share": {
+      "action": "Megosztás egy szobában",
+      "search": "Szoba keresése",
+      "hint": "Küldés előtt szerkesztheti az üzenetet.",
+      "empty": "Nem található szoba",
+      "failed": "Az üzenet nem készült el ehhez a szobához: {{room}}. Ellenőrizze, hogy tagja-e a szobának, majd próbálja újra."
+    },
+    "editPrompt": "Szerkesztés és újraküldés",
+    "jumpToLatest": "Ugrás a legfrissebbhez",
+    "find": {
+      "placeholder": "Keresés a beszélgetésben"
+    },
+    "thinking": "Gondolkodás",
+    "sources": {
+      "title": "Források ({{count}})",
+      "room_one": "{{room}} · {{count}} üzenet",
+      "room_other": "{{room}} · {{count}} üzenet"
+    },
+    "status": {
+      "starting": "Az ügynök indítása…",
+      "working": "Az ügynök dolgozik… · {{time}}",
+      "error": "Az ügynök hiba miatt leállt."
+    },
+    "error": {
+      "login": "A(z) {{agent}} nincs bejelentkezve ezen a számítógépen. Jelentkezzen be újra ide: {{agent}}, majd küldje el újra az üzenetét.",
+      "model": "Az Ön {{agent}}-fiókja nem használhatja a kiválasztott modellt. Válasszon másik modellt a modellmenüben, majd küldje el újra az üzenetét.",
+      "token": "A munkaterület már nem fogadja el az ügynök felhatalmazását. Lehet, hogy visszavonták vagy lejárt. Csatlakoztassa újra az ügynököt.",
+      "access": "A munkaterület rendszergazdája nem adott Önnek hozzáférést az ügynökhöz. Kérje tőle az access-mcp jogosultságot, majd küldje el újra az üzenetét.",
+      "mcpOff": "Az MCP ki van kapcsolva ezen a munkaterületen, ezért az ügynök nem tudja olvasni. Kérje meg a munkaterület egyik rendszergazdáját, hogy kapcsolja be az MCP-t az AI Center részben, majd küldje el újra az üzenetét.",
+      "network": "A(z) {{agent}} nem éri el az MI-szolgáltatását. Ellenőrizze az internetkapcsolatot vagy a proxyt, majd küldje el újra az üzenetét.",
+      "rateLimit": "Az Ön {{agent}}-fiókja elérte a használati korlátját. Várja meg, amíg a korlát visszaáll, majd küldje el újra az üzenetét.",
+      "tooLong": "Ehhez a kérdéshez több szöveg kellett a munkaterületről, mint amennyit a modell egyszerre kezelni tud, azután is, hogy az alkalmazás lerövidítette a munkamenetet. Kérdezzen kevesebb szobáról vagy rövidebb időszakról. A következő üzenete új ügynök-munkamenetet indít, amely nem emlékszik ennek a beszélgetésnek a korábbi válaszaira.",
+      "folder": "Az ügynök munkamappája nem található ezen a számítógépen. Módosítsa itt: Beállítások > Ügynök, majd küldje el újra az üzenetét.",
+      "workspace": "Az ügynök nem tudja használni a munkaterület eszközeit, ezért leállt, mielőtt a munkaterülete nélkül válaszolt volna. Ellenőrizze a kapcsolatot a munkaterülettel, majd küldje el újra az üzenetét.",
+      "notice": "Megjegyzés az ügynök eszközeitől:",
+      "other": "Az ügynök hiba miatt leállt. Küldje el újra az üzenetét.",
+      "details": "Részletek",
+      "retry": "Újrapróbálás",
+      "chooseModel": "Modell kiválasztása"
+    },
+    "tool": {
+      "running": "Fut",
+      "done": "Kész",
+      "failed": "Sikertelen",
+      "failedSteps_one": "{{count}} lépés sikertelen",
+      "failedSteps_other": "{{count}} lépés sikertelen",
+      "error": "Hiba",
+      "label": {
+        "readMessages": "Egy szoba legutóbbi üzeneteinek olvasása",
+        "readMessagesIn": "Legutóbbi üzenetek olvasása itt: {{room}}",
+        "openLink": "Munkaterület-hivatkozás megnyitása",
+        "open_room": "{{room}} megnyitása",
+        "open_message": "Üzenet megnyitása itt: {{room}}",
+        "open_thread": "Szál megnyitása itt: {{room}}",
+        "search": "Üzenetek keresése",
+        "searchFor": "Keresés az üzenetekben: „{{query}}”",
+        "lookUp": "Keresés: „{{query}}”",
+        "readThread": "Szál olvasása",
+        "readMessage": "Üzenet olvasása",
+        "readImage": "Kép megtekintése",
+        "readRoom": "Szoba adatainak olvasása",
+        "readRoomOf": "{{room}} adatainak olvasása",
+        "readOther": "Munkaterület adatainak olvasása: {{what}}",
+        "sendMessage": "Üzenet küldése az Ön nevében",
+        "saveDraft": "Piszkozat mentése",
+        "proposeMessage": "Üzenet javaslása",
+        "proposeAboutUser": "Szöveg javaslása ehhez: Hogyan dolgozom",
+        "proposeSkill": "Készség javaslása",
+        "proposeNote": "Megjegyzendő jegyzet javaslása",
+        "proposeDeletion": "Üzenet törlésének javaslása"
+      },
+      "workedFor": "Ennyi ideig dolgozott: {{duration}}",
+      "group": {
+        "readRooms_one": "{{count}} szoba olvasása",
+        "readRooms_other": "{{count}} szoba olvasása",
+        "searches_one": "{{count}} keresés futtatása",
+        "searches_other": "{{count}} keresés futtatása",
+        "openLinks_one": "{{count}} hivatkozás megnyitása",
+        "openLinks_other": "{{count}} hivatkozás megnyitása",
+        "tools_one": "{{count}} eszköz használata",
+        "tools_other": "{{count}} eszköz használata"
+      }
+    },
+    "permission": {
+      "alwaysAllow": "Engedélyezés, ne kérdezze újra",
+      "answered": "Válasz: {{option}}",
+      "cancelled": "Megszakítva",
+      "send": "Üzenet küldése az Ön nevében: {{text}}",
+      "sendTo": "Üzenet küldése az Ön nevében ide: {{room}}: {{text}}"
+    },
+    "action": {
+      "room": "Szoba",
+      "message": "Üzenet",
+      "approve": "Jóváhagyás",
+      "retry": "Újrapróbálás",
+      "deny": "Elutasítás",
+      "running": "Folyamatban…",
+      "denied": "Elutasítva. Semmi sem változott.",
+      "failed": "Sikertelen: {{error}}",
+      "followUp_one": "Válaszoltam a műveletkártyára.",
+      "followUp_other": "Válaszoltam {{count}} műveletkártyára.",
+      "titles": {
+        "invite_to_room": "Személyek hozzáadása a szobához",
+        "watch_room": "Szoba figyelése",
+        "delete_message": "Üzenet törlése mindenkinél"
+      }
+    },
+    "credentials": {
+      "title": "Csatlakoztassa az ügynököt ehhez a munkaterülethez",
+      "description": "Az ügynök az Ön felhasználójaként olvassa ezt a munkaterületet. Hatalmazza fel a munkaterületen.",
+      "dataNotice": "Az ügynök által olvasott üzenetek és fájlok a kiválasztott ügynök MI-szolgáltatójához kerülnek, például az Anthropichoz vagy az OpenAI-hoz. Az Ön saját, ennél a szolgáltatónál lévő fiókja alatt kerülnek oda, és a szolgáltató feltételei érvényesek.",
+      "connect": "Felhatalmazás a munkaterületen"
+    },
+    "consent": {
+      "title": "Hozzáférés engedélyezése a fiókjához",
+      "loggedInAs": "Ön a következő néven van bejelentkezve:",
+      "warning": "A(z) <strong>{{appName}}</strong> teljes, korlátlan hozzáférést kap a fiókjához, és bármilyen műveletet végrehajthat az Ön nevében. Csak akkor folytassa, ha teljesen megbízik ebben az alkalmazásban.",
+      "authorize": "Felhatalmazás",
+      "cancel": "Mégse"
+    },
+    "image": {
+      "loading": "Kép betöltése folyamatban",
+      "load": "Kép betöltése",
+      "seen": "Ezt az URL-t közzétették a munkaterületen.",
+      "unseen": "Ez az URL nem szerepel a munkaterület adataiban. Az ügynök írta.",
+      "unavailable": "A kép nem érhető el",
+      "preview": "Kép megnyitása",
+      "close": "Bezárás",
+      "fit": "Igazítás az ablakhoz",
+      "zoom": "Nagyítás",
+      "zoomable": "{{name}}, nagyítható kép. Kattintson vagy nyomja meg az Enter billentyűt a nagyításhoz, csípőmozdulattal vagy a plusz és mínusz billentyűvel módosítsa a nagyítást, húzással mozgassa a képet.",
+      "save": "Kép mentése",
+      "previous": "Előző kép",
+      "next": "Következő kép",
+      "workspace": "Kép a munkaterületről",
+      "external": "Külső kép",
+      "from": "Forrás: {{host}}",
+      "approved": "Betöltve, miután Ön jóváhagyta az URL-jét."
+    },
+    "attach": "Képek csatolása",
+    "attachment": {
+      "caption": "Csatolt kép: {{index}}",
+      "remove": "Kép eltávolítása",
+      "unreadable": "Az ügynök csak képeket olvas. Egy vagy több fájl nem lett hozzáadva.",
+      "tooMany": "Egy üzenet legfeljebb {{count}} képet tartalmazhat."
+    },
+    "runtimeMode": {
+      "title": "Hozzáférés",
+      "approval-required": {
+        "label": "Felügyelt",
+        "description": "Kérdez a parancsok és a fájlmódosítások előtt."
+      },
+      "auto-accept-edits": {
+        "label": "Automatikus módosítás",
+        "description": "Automatikusan jóváhagyja a módosításokat, más műveletek előtt kérdez."
+      },
+      "auto": {
+        "label": "Automatikus",
+        "description": "A támogatott ügynökök jóváhagyják a rutinműveleteket; a többi továbbra is kérdez."
+      },
+      "full-access": {
+        "label": "Teljes hozzáférés",
+        "description": "Kérdés nélkül engedélyezi a parancsokat és a módosításokat."
+      },
+      "messages": {
+        "title": "Üzenetek",
+        "draft": {
+          "label": "Piszkozatok mentése",
+          "description": "Önállóan ír üzenetet egy szoba üzenetmezőjébe. Az Ön piszkozatát soha nem cseréli le."
+        },
+        "send": {
+          "label": "Üzenetek küldése",
+          "description": "Önállóan küld az Ön nevében. Felügyelt módban az ügynök minden küldés előtt megkérdezi Önt.",
+          "unavailable": "Ez az ügynök nem kérdez, mielőtt cselekszik, ezért nem küldhet üzeneteket."
+        }
+      },
+      "actions": {
+        "title": "Cselekvés kérdés nélkül",
+        "personal": {
+          "label": "Reagálás és megjelölés",
+          "description": "Reagál, csillagoz, követ, olvasottnak jelöl, kedvencekhez ad, szobákat rejt el, és beállítja az állapotát."
+        },
+        "membership": {
+          "label": "Csatlakozás és meghívás",
+          "description": "Csatlakozik szobákhoz, közvetlen üzeneteket nyit meg, személyeket ad csatornákhoz, csoportokhoz és csapatokhoz, és válaszol a meghívásokra."
+        },
+        "rooms": {
+          "label": "Szobák és csapatok",
+          "description": "Csatornákat, megbeszéléseket és csapatokat hoz létre, üzeneteket tűz ki, és módosítja a szobák és csapatok beállításait."
+        }
+      },
+      "workspace": {
+        "title": "Munkaterület",
+        "none": "Minden üzenet és művelet előtt kérdez.",
+        "back": "Vissza a módokhoz"
+      }
+    },
+    "provider": {
+      "title": "Ügynök",
+      "locked": "Ennek a beszélgetésnek az ügynöke marad: {{agent}}",
+      "unavailable": "Nem érhető el",
+      "off": "Kikapcsolva",
+      "turnOnQuestion": "A(z) {{agent}} telepítve van, de ki van kapcsolva. Szeretné használni?",
+      "grokWarning": "A Grok kérdés nélkül módosíthat fájlokat ezen a számítógépen, Felügyelt módban is.",
+      "grokSandboxed": "A Grok soha nem kérdez, mielőtt cselekszik. Felügyelt módban olvashat fájlokat, de nem módosíthatja őket, kivéve az ideiglenes mappákban. A többi módban módosíthat fájlokat ezen a számítógépen.",
+      "turnOn": "{{agent}} bekapcsolása"
+    },
+    "mention": {
+      "people": "Személyek",
+      "rooms": "Szobák"
+    },
+    "skills": {
+      "title": "Készségek",
+      "recent": "Legutóbbi",
+      "silent": "A(z) {{command}} befejeződött, és az ügynök nem adott vissza szöveget.",
+      "dailyPriorities": "Mi vár ma Önre, és ki kéri",
+      "incidentReview": "Az ebben a szobában tárgyalt incidens idővonala, oka és nyitott pontjai",
+      "weeklyUpdate": "Az elmúlt hét nap munkája, beszámolóként a csapatának",
+      "distillToSkill": "A beszélgetésben végzett munka átalakítása újra futtatható készséggé",
+      "howIWork": "Az üzeneteiből megismeri, hogyan dolgozik, és le is írja",
+      "followUps": "Az elmúlt 7 nap megválaszolatlan említései, elküldhető válaszokkal"
+    },
+    "brief": {
+      "title": "Reggeli áttekintés, {{date}}"
+    },
+    "watch": {
+      "woke_one": "Új üzenet a figyelőjéhez itt: {{room}}",
+      "woke_other": "{{count}} új üzenet a figyelőjéhez itt: {{room}}",
+      "neverAsks": "A figyelő szünetel itt: {{room}}. {{agent}} nem kérdez, mielőtt cselekszik, ezért nem futhat felügyelet nélkül. Kérje ezt a figyelőt egy másik ügynökkel folytatott beszélgetésben."
+    },
+    "linkChip": {
+      "encrypted": "Titkosított üzenet",
+      "attachment": "Melléklet",
+      "message": "Üzenet itt: {{room}}",
+      "thread": "Szál itt: {{room}}",
+      "direct": {
+        "room": "Közvetlen üzenet",
+        "message": "Üzenet egy közvetlen beszélgetésben",
+        "thread": "Szál egy közvetlen beszélgetésben"
+      }
+    },
+    "userCard": {
+      "label": "@{{username}} felhasználói kártyája",
+      "notFound": "Nincs ilyen felhasználónevű felhasználó a munkaterületen.",
+      "directMessage": "Közvetlen üzenet"
+    },
+    "activity": {
+      "working": "Dolgozik…",
+      "waiting": "Önre vár",
+      "unread": "Új válasz",
+      "cut": "Megszakadt válasz"
+    },
+    "notification": {
+      "notSent": "Egy ütemezett üzenet nem lett elküldve",
+      "answered": "Elkészült a válasz",
+      "waiting": "Az ügynöknek az Ön engedélyére van szüksége",
+      "failed": "Az ügynök nem tudta befejezni",
+      "urgent": "Egy ellenőrzés sürgős dolgot talált"
+    },
+    "model": {
+      "title": "Modell",
+      "search": "Modellek keresése…",
+      "none": "Nincs egyező modell.",
+      "favorites": "Kedvencek",
+      "noFavorites": "Még nincsenek kedvencek. Csillagozzon meg egy modellt a hozzáadásához.",
+      "addFavorite": "{{model}} hozzáadása a kedvencekhez",
+      "removeFavorite": "{{model}} eltávolítása a kedvencekből",
+      "loading": "Modellek betöltése…",
+      "unavailable": "A(z) {{agent}} nem közölte a modelljeit."
+    },
+    "setup": {
+      "checkAgain": "Ellenőrzés újra",
+      "instructions": "Telepítési útmutató megnyitása",
+      "claude": {
+        "title": "A Claude Code telepítése",
+        "description": "Az ügynök az ezen a számítógépen lévő Claude Code-dal működik, de az nem található. Válassza a Telepítés gombot a hivatalos telepítő futtatásához, vagy futtassa ezt a parancsot egy terminálban."
+      },
+      "claude-broken": {
+        "title": "A Claude Code nem indul el",
+        "description": "A Claude Code telepítve van, de hibával leáll. Futtassa ezt a parancsot egy terminálban a probléma megtekintéséhez. Javítsa ki, majd válassza az Ellenőrzés újra gombot."
+      },
+      "login": {
+        "title": "Bejelentkezés a Claude Code-ba",
+        "description": "A Claude Code telepítve van, de nincs bejelentkezve. Válassza a Terminál megnyitása gombot a bejelentkezési parancs futtatásához, majd kövesse az ott megjelenő lépéseket."
+      },
+      "install": "Telepítés",
+      "installFailed": "A telepítés nem fejeződött be. A kimenetének a vége:",
+      "logIn": "Terminál megnyitása"
+    },
+    "speed": {
+      "standard": "Normál",
+      "fast": "Gyors"
+    },
+    "note": {
+      "contextCleared": "Kontextus törölve. Az ügynök nem ismeri a fenti üzeneteket.",
+      "modelChanged": "Modellváltás: {{from}} → {{to}}",
+      "stopped": "Ön leállította a választ",
+      "stoppedToSend": "Ön leállította a választ, hogy ezt küldje: {{prompt}}",
+      "interrupted": "Az alkalmazás bezárult, mielőtt ez a válasz befejeződött.",
+      "continue": "Folytatás",
+      "dismiss": "Elvetés",
+      "continueHint": "A Folytatás megkéri az ügynököt, hogy fejezze be a választ ebben a beszélgetésben. Az Elvetés úgy hagyja, ahogy van.",
+      "continuePrompt": "Az alkalmazás bezárult, mielőtt az utolsó válaszod befejeződött. Folytasd onnan, ahol megszakadt.",
+      "interruptedQuit": "Az alkalmazás kilépett ({{time}}), mielőtt ez a válasz befejeződött.",
+      "interruptedCrash": "Az alkalmazás váratlanul leállt, mielőtt ez a válasz befejeződött. Az utolsó változás ideje: {{time}}.",
+      "resumed_one": "{{count}} válasz folytatva.",
+      "resumed_other": "{{count}} válasz folytatva."
+    },
+    "scheduled": {
+      "title": "Ütemezett üzenetek",
+      "notSent": "Nem lett elküldve, tervezett időpont: {{time}}",
+      "cancel": "Ütemezett üzenet visszavonása"
+    },
+    "proposal": {
+      "label": "Üzenet ide: {{room}}",
+      "links": "Az üzenetben lévő hivatkozások ide vezetnek:",
+      "inThread": "szálban: {{thread}}",
+      "thread": "egy szál",
+      "send": "Küldés",
+      "edit": "Szerkesztés",
+      "done": "Kész",
+      "saveDraft": "Mentés piszkozatként",
+      "saveDraftAgain": "Mentés újra piszkozatként",
+      "sending": "Küldés…",
+      "saving": "Piszkozat mentése…",
+      "sent": "Elküldve",
+      "sentByAgent": "Az ügynök elküldte",
+      "draft": "Piszkozatként mentve",
+      "draftByAgent": "Az ügynök piszkozatként mentette",
+      "openMessage": "Üzenet megnyitása",
+      "openRoom": "Szoba megnyitása",
+      "conflict": "Ott már van egy piszkozata:",
+      "keepBoth": "Mindkettő megtartása",
+      "replace": "Csere",
+      "cancel": "Mégse",
+      "sendPending": "Küldés 5 másodperc múlva",
+      "sendLater": "Küldés később",
+      "sendAt": "A küldés dátuma és időpontja",
+      "schedule": "Ütemezés",
+      "inAnHour": "Egy óra múlva",
+      "tomorrow": "Holnap ugyanekkor",
+      "changeTime": "Időpont módosítása",
+      "saveTime": "Időpont mentése",
+      "leaveTime": "Ne módosítsa",
+      "scheduled": "Ütemezve: {{time}}",
+      "pastTime": "Válasszon jövőbeli időpontot.",
+      "missed": "Nem lett elküldve. Az alkalmazás nem futott vagy nem volt online a megadott időpontban ({{time}}). Küldje el most, vagy válasszon másik időpontot.",
+      "undo": "Visszavonás"
+    },
+    "aboutUser": {
+      "hint": "Szerkessze tetszés szerint. Mentés után minden új beszélgetés ezzel indul.",
+      "replaces": "A mentés lecseréli a jelenlegi szöveget.",
+      "saved": "Mentve. Minden új beszélgetés ezzel indul.",
+      "save": "Mentés",
+      "failed": "A szöveg nem lett mentve. Próbálja újra.",
+      "sources": "Ahol az üzeneteit olvasta",
+      "sourcesHint": "Hiányzik egy szoba vagy személy, vagy valamelyik ne számítson? Írja meg az ügynöknek alább.",
+      "rooms": {
+        "title": "Mely üzeneteket olvassa el az ügynök?",
+        "description": "Az elmúlt 30 napban ezeken a helyeken írt. Az ügynök a kiválasztottakban keresi az üzeneteit, és semmit sem olvas, amíg el nem indítja.",
+        "loading": "Azoknak a szobáknak a keresése, ahol mostanában írt…",
+        "none": "Nem található szoba. Nevezze meg inkább a szobákat az üzenetmezőben, például: /how-i-work #general.",
+        "messages_one": "{{count}} üzenet",
+        "messages_other": "{{count}} üzenet",
+        "many": "{{count}}+ üzenet",
+        "add": "Szoba vagy személy hozzáadása",
+        "start_one": "{{count}} beszélgetés elolvasása",
+        "start_other": "{{count}} beszélgetés elolvasása",
+        "noMatch": "Nincs több egyező szoba, amelyben Ön írt.",
+        "loadFailed": "A szobák nem töltődtek be. Próbálja újra, vagy nevezze meg őket az üzenetmezőben, például: /how-i-work #general.",
+        "retry": "Újrapróbálás",
+        "startFailed": "Az ügynök nem indult el. Ha még válaszol, várja meg, amíg befejezi. Ezután próbálja újra.",
+        "deep": "Alapos olvasás",
+        "deepHint": "Legfeljebb egy évre visszamenőleg olvassa el az Ön üzeneteit ezekben a szobákban, a szobánkénti legutóbbi 100 helyett. Ez több percig is tarthat, és többet használ fel az ügynök előfizetési keretéből.",
+        "reading": "Az Ön üzeneteinek olvasása",
+        "readSoFar_one": "Eddig {{count}} üzenet elolvasva",
+        "readSoFar_other": "Eddig {{count}} üzenet elolvasva",
+        "readingHint": "A munkaterület korlátozza, milyen gyorsan olvashat az alkalmazás, ezért akár egy percre is megállhat. Közben mással is foglalkozhat.",
+        "useThese": "Leállítás és ezek használata",
+        "stop": "Leállítás"
+      }
+    },
+    "skillDraft": {
+      "title": "Új készség",
+      "name": "Név",
+      "description": "Leírás",
+      "instructions": "Utasítások",
+      "hint": "Olvassa el, és szerkessze tetszés szerint. Az ügynök a készség minden futtatásakor ezeket az utasításokat követi.",
+      "saved": "Mentve. A futtatásához írja be a /{{name}} parancsot az üzenetmezőbe.",
+      "taken": "Már van ilyen nevű készség vagy parancs. Válasszon másik nevet.",
+      "failed": "A készség mentése nem sikerült. A névhez a–z betűk, számjegyek vagy kötőjelek kellenek. Ellenőrizze, és próbálja újra.",
+      "save": "Készség mentése"
+    },
+    "savedNote": {
+      "title": "Megjegyzendő jegyzet",
+      "hint": "Szerkessze tetszés szerint. Mentés után ennek a munkaterületnek az új beszélgetései használják.",
+      "saved": "Mentve. Ennek a munkaterületnek az új beszélgetései használják. Szerkesztés vagy törlés: Beállítások > Ügynök.",
+      "off": "A mentett jegyzetek ki vannak kapcsolva itt: Beállítások > Ügynök.",
+      "save": "Mentés",
+      "failed": "A jegyzet nem lett mentve. Egy munkaterületnek {{max}} jegyzete lehet: töröljön egyet itt: Beállítások > Ügynök, vagy próbálja újra."
+    },
+    "queue": {
+      "title": "Promptok a várólistán",
+      "position": "{{position}} / {{count}}",
+      "edit": "Szerkesztés",
+      "startsAfter": "Az első a válasz végén indul",
+      "escHint": "Az Esc leállítja a választ",
+      "paused": "Szüneteltetve",
+      "resume": "Várólista folytatása",
+      "pausedHint": "Semmi sem indul el, amíg nem folytatja a várólistát, vagy nem küld üzenetet",
+      "remove": "Eltávolítás a várólistáról",
+      "add": "Küldés, amikor az ügynök végzett",
+      "expand": "Teljes prompt megjelenítése",
+      "collapse": "Kevesebb megjelenítése",
+      "moveUp": "Mozgatás felfelé",
+      "moveDown": "Mozgatás lefelé",
+      "editing": "Szerkesztés az üzenetmezőben",
+      "cancelEdit": "Mégse",
+      "sendNow": "Küldés most",
+      "stopAndSendNow": "Leállítás és küldés most"
+    },
+    "question": {
+      "skip": "Kihagyás",
+      "previous": "Előző",
+      "next": "Következő",
+      "step": "{{index}} / {{total}}",
+      "collapse": "Lehetőségek elrejtése",
+      "expand": "Lehetőségek megjelenítése",
+      "typed": "Vagy írja be a válaszát az üzenetmezőbe",
+      "typedChosen": "Beírt egy választ. Írjon be egy újat az üzenetmezőbe, vagy válasszon egy lehetőséget",
+      "answer": "Válasz"
+    },
+    "instructions": {
+      "title": "Utasítások ehhez a beszélgetéshez",
+      "description": "Az ügynök ezt a szöveget követi a beszélgetés minden válaszában. Más beszélgetések nem kapják meg.",
+      "descriptionInRoom": "Az ügynök ezt a szöveget követi a beszélgetés minden válaszában. Más beszélgetések nem kapják meg, hacsak alább el nem menti a megnyitott szoba alapértelmezéseként.",
+      "placeholder": "Például: portugálul válaszolj, rövid listákban.",
+      "save": "Mentés",
+      "cancel": "Mégse",
+      "remove": "Eltávolítás",
+      "mark": "Ehhez a beszélgetéshez utasítások tartoznak. Kattintson a szerkesztésükhöz.",
+      "chip": "Utasítások bekapcsolva",
+      "scheduled": "Az ütemezett feladatok saját beszélgetéseket indítanak, és nem kapják meg ezeket az utasításokat.",
+      "room": {
+        "title": "A megnyitott szoba alapértelmezése",
+        "description": "Az ebben a szobában indított új beszélgetések kezdődhetnek a fenti szöveggel.",
+        "saved": "Az ebben a szobában indított új beszélgetések ezzel a szöveggel kezdődnek:",
+        "save": "Mentés alapértelmezésként",
+        "remove": "Alapértelmezés eltávolítása"
+      }
+    },
+    "scheduledMark": "Ütemezett feladat indította",
+    "taskRuns_one": "{{count}} futás",
+    "taskRuns_other": "{{count}} futás",
+    "cutNotice": {
+      "title_one": "{{count}} megszakadt válasz",
+      "title_other": "{{count}} megszakadt válasz",
+      "quit": "Az alkalmazás kilépett ({{time}}).",
+      "crash": "Az alkalmazás váratlanul leállt. Az utolsó változás ideje: {{time}}.",
+      "open": "Megnyitás",
+      "openLabel": "{{title}} megnyitása",
+      "resumeAll": "Összes folytatása",
+      "hint": "Az Összes folytatása minden ügynököt megkér a válasza befejezésére. Az Elvetés úgy hagyja a válaszokat, ahogy vannak."
+    },
+    "contextMeter": "Kontextus: {{used}} / {{size}} token ({{percent}})",
+    "contextDetails": {
+      "title": "Kontextus",
+      "tokens": "{{used}} / {{size}} token használatban",
+      "free": "{{free}} szabad",
+      "almostFull": "Majdnem megtelt. Az ügynök elveszítheti a régebbi üzenetek részleteit.",
+      "holdsTitle": "Mit tartalmaz",
+      "holds": "Mindent, amire az ügynök ebből a beszélgetésből emlékszik: a kezdő utasításait, az Ön üzeneteit, a saját válaszait, valamint az általa elolvasott üzeneteket és fájlokat. Tokenekben mérjük, amelyek rövid szövegdarabok.",
+      "fullTitle": "Amikor megtelik",
+      "full": "{{percent}} felett az alkalmazás megkéri az ügynököt, hogy rövidítse le a következő üzenete előtt. Az ügynök megtartja a régebbi rész összefoglalóját.",
+      "clearHint": "Az ügynök elfelejti a fenti üzeneteket. Azok a képernyőn maradnak."
+    },
+    "plan": {
+      "title": "Terv",
+      "progress": "{{done}} / {{total}} kész",
+      "allDone": "Minden kész {{done}}/{{total}}",
+      "step": "{{index}}. lépés, összesen {{total}}:",
+      "expand": "A terv lépéseinek megjelenítése",
+      "collapse": "A terv lépéseinek elrejtése",
+      "status": {
+        "pending": "Nincs elkezdve",
+        "in_progress": "Folyamatban",
+        "completed": "Kész"
+      }
+    }
+  },
   "notifications": {
     "reply": "Válasz"
-  }
+  },
+  "todos": {
+    "title": "Teendők",
+    "tabWithCount": "Teendők ({{count}})",
+    "contextMenu": {
+      "add": "Hozzáadás a teendőkhöz"
+    },
+    "open": "Üzenet megnyitása",
+    "markDone": "Megjelölés készként",
+    "reopen": "Újranyitás",
+    "message": "Üzenet",
+    "task": "Feladat",
+    "note": "Jegyzet",
+    "editNote": "Jegyzet szerkesztése",
+    "remove": "Eltávolítás",
+    "byAgent": "Az ügynök adta hozzá",
+    "changedByAgent": "Az ügynök módosította",
+    "askAgent": "Az ügynök megkérdezése",
+    "addPlaceholder": "Feladat hozzáadása",
+    "empty": "Minden elintézve",
+    "emptyHint": "Kattintson a jobb gombbal egy üzenetre, és válassza a Hozzáadás a teendőkhöz lehetőséget, vagy adjon hozzá egy feladatot fent.",
+    "notePlaceholder": "Mi a teendő vele",
+    "review": "Áttekintés",
+    "reviewHint": "Megkérdezi az ügynököt, hogy mely teendőkre válaszolt már",
+    "suggestions": {
+      "find": "Feladatok javaslása",
+      "findHint": "Feladatokat kér az ügynöktől a legutóbbi szobái alapján",
+      "prompt": "Keress nekem feladatokat ezen a munkaterületen. Olvasd el azokat a szobáimat, amelyekben az elmúlt 7 napban volt üzenet. Keresd meg, mit kértek tőlem mások, milyen határidők vannak, és mit ígértem meg. Mindegyikhez hívd meg az add_todo eszközt a következőkkel: `suggest: true`, az üzenet hivatkozása mint `permalink`, a szoba neve, a szerző, egy rövid idézet és egy jegyzet arról, hogy mi a teendő. Hagyd ki, amire már válaszoltam, és ami már szerepel a teendőim között. Ezután mondd meg, hány feladatot javasoltál.",
+      "accept": "Elfogadás",
+      "dismiss": "Elvetés"
+    },
+    "reviewPrompt": "Nézd át a nyitott teendőimet ezen a munkaterületen. Olvasd el mindegyik teendőt és a hozzá tartozó beszélgetést. Jelöld késznek azokat, amelyekre már válaszoltam. Ezután sorold fel, mi maradt, a legrégebbivel kezdve, és írd le, mit kell tennem az egyes teendőkkel.",
+    "views": {
+      "now": "Most",
+      "suggested": "Javasolt",
+      "later": "Később",
+      "waiting": "Várakozik",
+      "done": "Kész"
+    },
+    "viewWithCount": "{{view}} ({{count}})",
+    "emptyView": {
+      "suggested": "Nincsenek javaslatok",
+      "later": "Nincs későbbi teendő",
+      "waiting": "Semmi sem várakozik",
+      "done": "Még semmi sincs kész"
+    },
+    "lists": {
+      "filter": "Lista",
+      "all": "Minden lista",
+      "inbox": "Beérkezett",
+      "actions": "Listaműveletek",
+      "new": "Új lista",
+      "rename": "Lista átnevezése",
+      "delete": "Lista törlése",
+      "namePlaceholder": "Lista neve",
+      "moveTo": "Áthelyezés listába",
+      "deleteQuestion": "Törli a(z) „{{list}}” listát?",
+      "deleteDetail": "Az elemei megmaradnak, és visszakerülnek a Beérkezett listába."
+    },
+    "actions": "További műveletek",
+    "when": "Mikor",
+    "moveToNow": "Áthelyezés ide: Most",
+    "laterTomorrow": "Később: holnap",
+    "laterNextWeek": "Később: jövő héten",
+    "laterPick": "Később: dátum választása",
+    "laterDate": "Dátum és időpont",
+    "laterUntil": "Visszatér: {{date}}",
+    "waitingFor": "Várakozás erre…",
+    "waitingPlaceholder": "Mire vár?",
+    "waitingReason": "Erre vár: {{reason}}",
+    "waitingNoReason": "Várakozik",
+    "nudge": {
+      "due": "Emlékeztető",
+      "reply": "Új válasz",
+      "answered": "Ön válaszolt"
+    },
+    "notification": {
+      "due": "Teendő: itt az idő",
+      "dueMany": "{{count}} teendő visszakerült ide: Most"
+    },
+    "reviewListPrompt": "Nézd át a(z) „{{list}}” lista nyitott teendőit ezen a munkaterületen. Olvasd el mindegyik teendőt és a hozzá tartozó beszélgetést. Jelöld késznek azokat, amelyekre már válaszoltam. Ezután sorold fel, mi maradt, a legrégebbivel kezdve, és írd le, mit kell tennem az egyes teendőkkel.",
+    "cancel": "Mégse"
+  },
+  "Avatar": "Profilkép",
+  "Full_profile": "Teljes profil",
+  "Loading": "Betöltés",
+  "Local_Time": "Helyi idő",
+  "Room_roles": "Szoba szerepkörei",
+  "User_card": "Felhasználói kártya",
+  "User_card_actions": "Felhasználói kártya műveletei",
+  "Username": "Felhasználónév",
+  "Workspace_roles": "Munkaterület szerepkörei",
+  "Collapse": "Összecsukás",
+  "Copied": "Másolva",
+  "Copy": "Másolás",
+  "Expand": "Kinyitás",
+  "Go_to_href": "Ugrás ide: {{href}}",
+  "Highlighted_chosen_word": "Kiemelt kiválasztott szó",
+  "Mentions_all_room_members": "Megemlíti a szoba összes tagját",
+  "Mentions_channel": "Megemlíti a csatornát",
+  "Mentions_online_room_members": "Megemlíti a szoba online tagjait",
+  "No_results_found": "Nincsenek találatok",
+  "Not_in_channel": "Nincs a csatornában",
+  "Results": "Találatok",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler elrejtve. Aktiválja a megjelenítéshez.",
+  "Suggestion_from_recent_messages": "Javaslat a legutóbbi üzenetekből",
+  "Unavailable_in_encrypted_channels": "Titkosított csatornákban nem érhető el",
+  "Upload_failed": "Feltöltés sikertelen"
 }

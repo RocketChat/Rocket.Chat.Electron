@@ -45,8 +45,10 @@ export const selectIsAddNewServersEnabled = ({
 export const selectIsDeveloperModeEnabled = ({
   isDeveloperModeEnabled,
   isDeveloperModeEnabledOverride,
-}: RootState): boolean =>
-  isDeveloperModeEnabledOverride ?? isDeveloperModeEnabled;
+}: Pick<
+  RootState,
+  'isDeveloperModeEnabled' | 'isDeveloperModeEnabledOverride'
+>): boolean => isDeveloperModeEnabledOverride ?? isDeveloperModeEnabled;
 
 // An administrator who fixes the update settings, or locks Developer Mode off,
 // turns pull request channels off.

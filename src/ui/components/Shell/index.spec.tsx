@@ -33,6 +33,11 @@ jest.mock('../AddServerView', () => ({
   AddServerView: () => <div data-testid='add-server-view' />,
 }));
 
+jest.mock('../AgentView/AgentPane', () => ({
+  __esModule: true,
+  AgentPane: () => <div data-testid='agent-pane' />,
+}));
+
 jest.mock('../TopBar', () => ({
   __esModule: true,
   TopBar: ({
@@ -73,6 +78,13 @@ jest.mock('../TabBar', () => ({
 jest.mock('../TabBar/MeatballMenuButton', () => ({
   __esModule: true,
   MeatballMenuButton: () => <div data-testid='meatball-menu-button' />,
+}));
+
+jest.mock('../TabBar/AgentButton', () => ({
+  __esModule: true,
+  AgentButton: ({ tiny = false }: { tiny?: boolean }) => (
+    <div data-testid='agent-button' data-tiny={String(tiny)} />
+  ),
 }));
 
 jest.mock('../TabBar/WindowControls', () => ({
@@ -187,6 +199,67 @@ const setPlatform = (platform: NodeJS.Platform): (() => void) => {
 };
 
 describe('Shell', () => {
+  // The agent button sits next to Update, on the side of the menu button when the bar has one.
+  it.each([
+    [
+      'darwin',
+      'tabs',
+      ['downloads-indicator', 'agent-button', 'meatball-menu-button'],
+      'false',
+    ],
+    ['darwin', 'sidebar', ['downloads-indicator', 'agent-button'], 'true'],
+    ['darwin', 'hidden', ['downloads-indicator', 'agent-button'], 'true'],
+    [
+      'win32',
+      'tabs',
+      [
+        'meatball-menu-button',
+        'agent-button',
+        'downloads-indicator',
+        'window-controls',
+      ],
+      'false',
+    ],
+    [
+      'win32',
+      'sidebar',
+      ['agent-button', 'downloads-indicator', 'window-controls'],
+      'true',
+    ],
+    [
+      'win32',
+      'hidden',
+      [
+        'meatball-menu-button',
+        'agent-button',
+        'downloads-indicator',
+        'window-controls',
+      ],
+      'true',
+    ],
+  ] as const)(
+    'places one agent button on %s with the %s layout',
+    (platform, navigationLayout, order, tiny) => {
+      const restorePlatform = setPlatform(platform);
+      try {
+        renderWithStore(<Shell />, {
+          preloadedState: buildState({ navigationLayout }),
+        });
+        const [agentButton, ...others] = screen.getAllByTestId('agent-button');
+        expect(others).toHaveLength(0);
+        expect(agentButton).toHaveAttribute('data-tiny', tiny);
+        const bar = agentButton.parentElement as HTMLElement;
+        expect(
+          [...bar.querySelectorAll('[data-testid]')].map((element) =>
+            element.getAttribute('data-testid')
+          )
+        ).toEqual(order);
+      } finally {
+        restorePlatform();
+      }
+    }
+  );
+
   it.each([false, true])(
     'keeps macOS transparency=%s until restart, including pending confirmation and Cancel',
     (initial) => {

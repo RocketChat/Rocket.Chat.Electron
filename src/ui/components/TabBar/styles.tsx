@@ -151,6 +151,30 @@ export const TabBarButtonWrapper = styled.div`
   }
 `;
 
+// Like the downloads button: full strength while the agent works or has an unread answer.
+export const AgentButtonWrapper = styled(TabBarButtonWrapper)`
+  &[data-active='true'] button {
+    opacity: 1;
+  }
+`;
+
+// Anchors the To-do count badge. It is a sibling of the icon button, so the
+// idle dimming of AgentButtonWrapper does not reach it.
+export const AgentButtonBox = styled.div`
+  position: relative;
+  display: inline-flex;
+`;
+
+// Floats the To-do count over the top-right corner of the agent button, clear of
+// the window edge. pointer-events: none lets a click on the badge reach the button.
+export const AgentButtonBadge = styled.div`
+  position: absolute;
+  top: 6px;
+  right: 4px;
+  transform: translate(50%, -50%);
+  pointer-events: none;
+`;
+
 type TabProps = {
   isSelected: boolean;
   isCompact: boolean;

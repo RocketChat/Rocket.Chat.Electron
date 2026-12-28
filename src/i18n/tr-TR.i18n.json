@@ -1,5 +1,18 @@
 {
+  "Failed_to_copy": "Kopyalama başarısız",
   "contextMenu": {
+    "sendToAgent": "Ajana gönder",
+    "agent": {
+      "ask": "Bunun hakkında sor",
+      "summarize": "Özetle",
+      "summarizePrompt": "Bunu özetle: insanların neye ihtiyacı var, neye karar verdiler ve hâlâ açık olan ne?",
+      "reply": "Yanıt taslağı hazırla",
+      "replyPrompt": "Buna benim adıma bir yanıt öner.",
+      "translate": "Çevir",
+      "translatePrompt": "Bunu şu dile çevir: {{language}}. Metin zaten bu dildeyse ({{language}}) çevirmek yerine bunu söyle.",
+      "thread": "Bu ileti dizisi hakkında sor",
+      "threadPrompt": "Bu ileti dizisinin tamamını oku, sonra diziye gönderebileceğim bir yanıt öner."
+    },
     "cut": "Kes",
     "copy": "Kopyala",
     "paste": "Yapıştır",
@@ -55,6 +68,9 @@
       "message": "\"{{- issuerName}}\" sertifikasına güvenmek istiyor musunuz?",
       "yes": "Evet",
       "no": "Hayır"
+    },
+    "clearCache": {
+      "removeSearchData": "Şifreli mesaj aramayı kapat ve dizinini sil"
     },
     "resetAppData": {
       "title": "Uygulama verisini sıfırla",
@@ -120,9 +136,6 @@
       "cancel": "İptal",
       "developerModeRequired": "Arayüz önizlemelerini yüklemek için Yardım > Geliştirici Modu seçeneğini açın.",
       "failed": "Arayüz önizlemesi yüklenemedi."
-    },
-    "clearCache": {
-      "removeSearchData": "Şifreli mesaj aramayı kapat ve dizinini sil"
     }
   },
   "documentViewer": {
@@ -134,6 +147,9 @@
     "back": "Geri"
   },
   "downloads": {
+    "item": {
+      "retryFailed": "Özgün mesajı açıp dosyayı yeniden indirin."
+    },
     "empty": {
       "title": "Henüz indirme yok",
       "subtitle": "İndirdiğiniz dosyalar burada görünecek."
@@ -141,15 +157,55 @@
     "noResults": {
       "title": "Eşleşen indirme yok",
       "subtitle": "Filtrelerinizi veya aramanızı ayarlamayı deneyin."
-    },
-    "item": {
-      "retryFailed": "Özgün mesajı açıp dosyayı yeniden indirin."
     }
+  },
+  "dictation": {
+    "listening": "● Dinleniyor… durdurmak için {{shortcut}}",
+    "transcribing": "Yazıya dökülüyor…",
+    "failed": "Dikte başarısız oldu. Yeniden deneyin.",
+    "copied": "Dikteniz panoda. İstediğiniz yere yapıştırın.",
+    "micBlocked": "Sistem ayarlarında Rocket.Chat'in mikrofonu kullanmasına izin verin."
   },
   "settings": {
     "title": "Ayarlar",
     "general": "Genel",
+    "dictation": "Dikte",
+    "sections": {
+      "performance": "Performans",
+      "experimental": "Deneysel",
+      "uiPreview": "Web arayüzü önizlemesi",
+      "agent": "Ajan",
+      "localSearch": "Şifreli mesaj arama"
+    },
     "options": {
+      "dictation": {
+        "title": "Dikte",
+        "description": "Dikte etmek için bir metin alanında {{shortcut}} tuşlarına basın. Konuşma bu bilgisayarda yazıya dökülür ve ses bilgisayardan asla çıkmaz.",
+        "shortcut": "Kısayol",
+        "shortcutNeedsModifier": "Yazarken dikte başlamasın diye kısayolda Ctrl, Cmd veya Alt kullanın.",
+        "models": "Konuşma modelleri",
+        "inUse": "Kullanımda",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "En iyi doğruluk",
+          "balanced": "Dengeli",
+          "fast": "Hızlı",
+          "fastest": "En hızlı, en düşük doğruluk"
+        },
+        "modelMissing": "İndirilmedi",
+        "modelDownloading": "İndiriliyor: {{receivedBytes, byteSize}} / {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "İndirildi",
+        "modelError": "İndirme başarısız: {{message}}",
+        "selectedMissing": "Dikte için {{name}} gerekiyor. Onu indirin veya indirilmiş bir model seçin.",
+        "download": "Modeli indir",
+        "cancel": "İptal",
+        "remove": "Modeli kaldır"
+      },
+      "hardwareAcceleration": {
+        "title": "Donanım hızlandırma",
+        "description": "Uygulamayı çizmek için grafik işlemcisini (GPU) kullanır. Kaydırma ve animasyonlar daha akıcı olur, CPU daha az çalışır. Görüntü hataları, boş pencereler veya çökmeler görürseniz kapatın.",
+        "hint": "Bu ayarı değiştirdiğinizde Rocket.Chat yeniden başlar."
+      },
       "resetWindowBounds": {
         "title": "Pencere boyutlarını ve konumlarını sıfırla",
         "description": "Uygulamanın ve pencerelerinin nereye yerleştirildiğini unutur. Her pencere bir sonraki gösterilişinde varsayılan boyutunda ve ortalanmış olarak açılır."
@@ -173,37 +229,6 @@
         "systemDefault": "Sistem Varsayılanı",
         "loading": "Tarayıcılar yükleniyor...",
         "current": "Şu anda kullanılan:"
-      },
-      "clearE2eeSearchIndex": {
-        "title": "Arama dizinini temizle",
-        "description": "Bu cihazdaki arama dizinini tüm çalışma alanları için siler. Her çalışma alanı dizini sunucudan yeniden oluşturur.",
-        "confirm": {
-          "title": "Arama dizinini temizle",
-          "message": "Bu işlem, bu cihazdaki tüm çalışma alanları için arama dizinini siler. Her çalışma alanı dizini sunucudan yeniden oluşturur. O zamana kadar arama daha az şifreli mesaj bulur.",
-          "confirm": "Dizini temizle",
-          "cancel": "İptal"
-        }
-      },
-      "e2eeSearchIndexStats": {
-        "title": "Bu cihazdaki arama dizini",
-        "empty": "Bu cihazda arama dizini yok.",
-        "removedServer": "Kaldırılan çalışma alanı",
-        "countWhenOpen": "Mesaj sayısı, çalışma alanı dizini açtığında görünür",
-        "messages_one": "{{count}} mesaj",
-        "messages_other": "{{count}} mesaj",
-        "onDisk": "Diskte {{size, byteSize}}",
-        "encrypted": "Diskte şifreli",
-        "limit": {
-          "native-module-unavailable": "Hızlı dizin bu sistemde kullanılamıyor. Arama yine çalışır ancak dizinleme daha yavaştır."
-        },
-        "unavailable": {
-          "no-encryption": "Bu sistem uygulama için dosyaları şifreleyemiyor, bu yüzden şifreli mesaj arama bu cihazda kapalı. Uygulama şifreleme olmadan bir arama dizini tutmaz.",
-          "basic-text-backend": "Kullanılabilir bir sistem anahtar zinciri yok, bu yüzden şifreli mesaj arama bu cihazda kapalı. gnome-keyring veya KWallet'ı kurup kilidini açın, ardından uygulamayı yeniden başlatın. Uygulama masaüstünüzü tanımazsa onu --password-store=gnome-libsecret ile başlatın.",
-          "keychain-timeout": "Sistem anahtar zinciri zamanında yanıt vermedi, bu yüzden şifreli mesaj arama şimdilik kapalı. Anahtar zincirinin kilidini açın veya sistem istediğinde onu oluşturun, ardından çalışma alanını yeniden yükleyin.",
-          "hard-coded-wrap": "Kullanılabilir bir sistem anahtar zinciri yok, bu yüzden şifreli mesaj arama bu cihazda kapalı. gnome-keyring veya KWallet'ı kurup kilidini açın, ardından uygulamayı yeniden başlatın. Uygulama masaüstünüzü tanımazsa onu --password-store=gnome-libsecret ile başlatın.",
-          "snap": "Snap paketi sistem anahtar zincirine erişemiyor, bu yüzden şifreli mesaj arama bu cihazda kapalı. Bir terminalde sudo snap connect rocketchat-desktop:password-manager-service komutunu çalıştırın, ardından uygulamayı yeniden başlatın.",
-          "user-limit": "Bu çalışma alanında bu bilgisayarda zaten 4 kullanıcının arama dizini var, bu yüzden başka bir kullanıcının dizini açılmıyor. Yer açmak için “Yerel arama dizinini temizle” seçeneğini kullanın."
-        }
       },
       "transparentWindow": {
         "title": "Şeffaf pencere efekti",
@@ -259,10 +284,418 @@
           "closed": "Kapalı"
         }
       },
-      "hardwareAcceleration": {
-        "title": "Donanım hızlandırma",
-        "description": "Uygulamayı çizmek için grafik işlemcisini (GPU) kullanır. Kaydırma ve animasyonlar daha akıcı olur, CPU daha az çalışır. Görüntü hataları, boş pencereler veya çökmeler görürseniz kapatın.",
-        "hint": "Bu ayarı değiştirdiğinizde Rocket.Chat yeniden başlar."
+      "agentGroups": {
+        "panel": "Panel",
+        "conversations": "Yeni sohbetler",
+        "conversationsDescription": "Yeni bir sohbetin başlangıç ayarları. Ajanı ve erişimini her sohbet için mesaj kutusundan değiştirebilirsiniz.",
+        "folders": "Klasörler",
+        "agents": "Ajanlar",
+        "agentsDescription": "Panelin kullanabileceği ajanlar. Her ajan bu bilgisayarda kendi oturumuyla çalışır.",
+        "access": "Çalışma alanı erişimi",
+        "accessDescription": "Ajanın sizin kullanıcınızla okuyabildiği çalışma alanları. Erişimi iptal ettikten sonra panelden yeniden bağlanabilirsiniz.",
+        "experimental": "Deneysel özellikler",
+        "experimentalPrompts": "İstemler ve mesajlar",
+        "experimentalConversation": "Sohbet içinde",
+        "experimentalList": "Sohbet listesi",
+        "experimentalBackground": "Arka plan çalıştırmaları ve bildirimler",
+        "experimentalTools": "Beceriler ve araçlar"
+      },
+      "agentTodos": {
+        "title": "Yapılacaklar listesi",
+        "description": "Ajan panelinde Yapılacaklar sekmesini gösterir. Kapalıyken öğeler kalır, ancak anımsatıcı almazsınız ve ajanlar öğeleri okuyamaz."
+      },
+      "agentDraftTool": {
+        "title": "Taslak kaydet",
+        "description": "Ajan, bir odanın veya ileti dizisinin mesaj kutusuna kendi başına mesaj yazabilir. Kendi taslağınızın yerine asla başka bir metin koymaz. Bu kapalıyken yalnızca mesaj önerir. Deneysel."
+      },
+      "agentSendTool": {
+        "title": "Mesaj gönder",
+        "description": "Ajan, sizin adınıza kendi başına mesaj gönderebilir. Başkalarının mesajlarını da okur ve bu mesajlardan biri onu paylaşım yapmaya yönlendirebilir. Denetimli modda her gönderimden önce size sorar. Deneysel."
+      },
+      "agentDefaultProvider": {
+        "title": "Varsayılan ajan",
+        "description": "Yeni bir sohbette yanıt veren ajan."
+      },
+      "agentDefaultRuntimeMode": {
+        "title": "Varsayılan erişim",
+        "description": "Yeni bir sohbetteki ajanın size sormadan yapabilecekleri."
+      },
+      "agentAboutUser": {
+        "title": "Çalışma şeklim",
+        "description": "Ajanın hakkınızda bilmesi gerekenler; örneğin rolünüz, nasıl yazdığınız ve sizin için neyin önemli olduğu. Her yeni sohbetin başında ajana iletilir.",
+        "placeholder": "Destek ekibini yönetiyorum. Kısa mesajlar yaz, selamlama ekleme.",
+        "write": "Ajanla birlikte yaz",
+        "writeHint": "Odaları siz seçersiniz. Ajan oradaki mesajlarınızı okur ve bir metin önerir; metni düzenleyip kaydedersiniz."
+      },
+      "agentMemories": {
+        "title": "Ajanın hatırladıkları",
+        "description": "Yeni bir sohbetin önceki sohbetlerden kullanabileceği bilgiler. Bir öğeyi silerseniz veya kapatırsanız sonraki sohbet onsuz başlar.",
+        "empty": "Ajan, sohbetler arasında sizinle ilgili hiçbir şey hatırlamıyor.",
+        "aboutUser": "Çalışma şeklim",
+        "savedAt": "Kaydedildi: {{date}}",
+        "delete": "\"Çalışma şeklim\" metnini sil",
+        "deleted": "\"Çalışma şeklim\" metni silindi.",
+        "undo": "Geri al",
+        "pastConversations": "Geçmiş sohbetler",
+        "conversationCount_one": "Ajan bu bilgisayardaki {{count}} sohbette arama yapabilir.",
+        "conversationCount_other": "Ajan bu bilgisayardaki {{count}} sohbette arama yapabilir.",
+        "ownWorkspaceOnly": "Her arama yalnızca o sohbetin çalışma alanını kapsar.",
+        "turnOff": "Kapat",
+        "turnOffPastConversations": "\"Geçmiş sohbetlerde ara\" seçeneğini kapat",
+        "notes": "Kayıtlı notlar",
+        "note": "Not",
+        "editNote": "Notu düzenle",
+        "deleteNote": "Notu sil",
+        "noteDeleted": "Not silindi.",
+        "saveNote": "Kaydet",
+        "cancelEdit": "İptal"
+      },
+      "agentWorkingFolder": {
+        "title": "Çalışma klasörü",
+        "description": "Ajanın çalıştığı klasör. Ajanın kendi klasörünü kullanmak için boş bırakın.",
+        "placeholder": "/path/to/folder"
+      },
+      "agentCodeFolders": {
+        "title": "Kod klasörleri",
+        "description": "Ajanın soruları yanıtlamak için okuyabileceği kod klasörleri. Doğru klasöre bakabilmesi için her birini açıklayın. Claude Agent ve OpenCode, dosya araçlarıyla bu klasörleri değiştirmeyi reddeder, ancak bir betik veya kabuk komutu yine de değiştirebilir. Diğer ajanlara yalnızca değiştirmemeleri söylenir.",
+        "about": "{{folder}} klasörünün içeriği",
+        "aboutPlaceholder": "İçeriği, örneğin: masaüstü uygulaması",
+        "remove": "{{folder}} klasörünü kaldır",
+        "add": "Klasör ekle"
+      },
+      "agentStarterPrompts": {
+        "title": "Başlangıç istemleri",
+        "description": "Yeni bir sohbetin sunduğu istemler. Varsayılanlar açık odayı, mesajla birlikte oda gönderilmediğinde ise tüm çalışma alanını sorar. Her satıra bir istem yazın. İstem gösterilmemesi için alanı boş bırakın.",
+        "restore": "Varsayılanları geri yükle"
+      },
+      "agentSuggestReplies": {
+        "title": "Yanıt öner",
+        "description": "Bir yanıttan sonra mesaj kutusunun üstünde sıradaki soru için bir öneri gösterir. Kullanmak için Tab tuşuna basın veya tıklayın. Yalnızca Claude Agent öneri yapar ve her öneri Claude hesabınızdan bir istek kullanır."
+      },
+      "agentDailyBrief": {
+        "title": "Sabah özeti",
+        "description": "Pazartesiden cumaya, sizi bekleyenler hakkında bir sohbet başlatır ve hazır olduğunda size bildirir. O saatte uygulama kapalıysa açtığınızda başlar. Yalnızca okur ve ajan planınızı kullanır. Grok bunu yapamaz.",
+        "time": "Özet saati",
+        "workspace": "Özetin çalışma alanı"
+      },
+      "agentCompactShare": {
+        "title": "Uzun konuşmaları kısalt",
+        "description": "Bir konuşma, modelin hatırlayabildiğinin bu oranından fazlasını kapladığında uygulama, bir sonraki mesajınızdan önce ajandan konuşmayı kısaltmasını ister. Daha küçük bir oran daha az token kullanır, ancak ajan daha az ayrıntı saklar."
+      },
+      "agentSkills": {
+        "title": "Beceriler",
+        "description": "Mesaj alanında / ve adlarıyla çalıştırdığınız talimatlar. Kendi becerinizi eklemek için becerinin adıyla bir klasör oluşturun ve içine talimatları içeren bir SKILL.md dosyası koyun.",
+        "open": "Beceri klasörünü aç"
+      },
+      "agentProvider": {
+        "status": {
+          "checking": "Denetleniyor…",
+          "ready": "Hazır",
+          "signedIn": "Oturum açık",
+          "notSignedIn": "Oturum açılmadı",
+          "notInstalled": "Yüklü değil",
+          "unavailable": "Kullanılamıyor",
+          "disabled": "Kapalı",
+          "version": "Sürüm {{version}}"
+        },
+        "offHint": "{{agent}} seçeneğini ajan panelinde sunmak için açın.",
+        "checkAgain": "Yeniden denetle",
+        "options": "Başlatma seçenekleri",
+        "optionsAgent": "{{agent}} başlatma seçenekleri",
+        "binaryPath": {
+          "title": "Program yolu",
+          "description": "{{agent}} çalıştırılabilir dosyası. PATH içindekini kullanmak için boş bırakın."
+        },
+        "homePath": {
+          "title": "{{variable}} yolu",
+          "description": "{{agent}} yapılandırmasının tutulduğu klasör. {{folder}} klasörünü kullanmak için boş bırakın."
+        },
+        "launchArgs": {
+          "title": "Başlatma argümanları",
+          "description": "Oturum başlarken {{command}} komutuna eklenen argümanlar.",
+          "placeholder": "örn. {{example}}"
+        },
+        "userSetup": {
+          "title": "Kendi {{agent}} kurulumumu kullan",
+          "description": "CLAUDE.md dosyanızı, ayarlarınızı, kancalarınızı, becerilerinizi, eklentilerinizi ve MCP sunucularınızı, {{agent}} terminalde nasıl yapıyorsa öyle yükler. Bu durumda, bir şey gönderen veya değiştiren MCP araçları dahil, hangi araçların Denetimli modun soruları olmadan çalışacağını izin kurallarınız belirler. Başkalarının çalışma alanı mesajları ajana ulaşır; bu nedenle yalnızca güvendiğiniz araçlara izin verin."
+        },
+        "update": {
+          "available": "Sürüm {{version}} kullanılabilir",
+          "copy": "Komutu kopyala",
+          "copied": "Kopyalandı"
+        },
+        "usage": {
+          "checking": "Kullanım denetleniyor…",
+          "unavailable": "Bu ajanın kullanım sınırları gösterilmiyor. Ajanı yine de kullanabilirsiniz.",
+          "session": "Oturum",
+          "weekly": "Haftalık",
+          "monthly": "Aylık",
+          "left": "%{{left}} kaldı",
+          "resets": "Sıfırlanma: {{resets}}"
+        }
+      },
+      "agentWorkspaceAccess": {
+        "revoke": "Erişimi iptal et",
+        "none": "Ajan hiçbir çalışma alanına bağlı değil."
+      },
+      "agentQueueWhileWorking": {
+        "title": "Ajan çalışırken gönder",
+        "description": "Yanıt sırasında Gönder, sonraki istemi mesaj kutusunun üstündeki kuyruğa alır. Yanıt bitince kendiliğinden başlar. Başlamadan önce kaldırabilirsiniz."
+      },
+      "agentUndoSend": {
+        "title": "Göndermeyi geri al",
+        "description": "Ajanın yazdığı bir mesajda Gönder'e tıkladıktan sonra geri almak için 5 saniyeniz olur. Ardından mesaj gönderilir."
+      },
+      "agentSendLater": {
+        "title": "Daha sonra gönder",
+        "description": "Ajanın yazdığı mesajlarda Daha sonra gönder düğmesi görünür. Uygulama açık ve çevrimiçiyse mesajı seçtiğiniz saatte sizin adınıza gönderir. Saati kaçırırsa size yeniden sorar. Kapalıyken zamanlanmış mesajlar gönderilmez."
+      },
+      "agentNotificationChoice": {
+        "title": "Ajan bildirimlerini seç",
+        "description": "Aşağıdaki seçeneği ekler. Bu olmadan uygulama, siz başka bir yere bakarken her yanıtı, izin isteğini ve hatayı bildirir."
+      },
+      "agentNotifyOnlyWhenNeeded": {
+        "title": "Yalnızca bana ihtiyaç duyduğunda",
+        "description": "Yanıt hazır olduğunda bildirim gelmez. Ajan izninizi beklediğinde veya işi bitiremediğinde yine bildirim alırsınız."
+      },
+      "agentFollowUps": {
+        "title": "Takipler",
+        "description": "/follow-ups becerisini ekler: ajan, son 7 günde yanıtlamadığınız bahsetmeleri bağlantılarıyla listeler ve göndermeniz için kartlara yanıtlar yazar."
+      },
+      "agentPastConversations": {
+        "title": "Geçmiş sohbetlerde ara",
+        "description": "Daha önce söylenen bir şeye değindiğinizde, ajana bu bilgisayardaki diğer ajan sohbetlerinizde (başlıklar, istemleriniz ve yanıtlar) arama yapan bir araç verir. Bulduğu metin bu sohbetin ajanına gider ve başka bir ajan sağlayıcısıyla yapılan bir sohbetten gelebilir. Sonraki sohbetle başlar."
+      },
+      "agentKeepOut": {
+        "title": "Geçmiş sohbetlerin dışında tut",
+        "description": "Sohbet menüsünde Geçmiş sohbetlerin dışında tut seçeneği bulunur. Ajan başka bir sohbette çalışırken bu sohbetten hiçbir şey bulmaz; sizin aramanız ise onu bulmaya devam eder. Bir sohbet dışarıda tutulurken ajanlar, sohbetler arasında kendiliğinden aldıkları notları da kullanmaz. Bu kapalıyken yalnızca menü öğesi kaybolur: dışarıda tuttuğunuz sohbetler dışarıda kalır."
+      },
+      "agentSavedNotes": {
+        "title": "Kayıtlı notlar",
+        "description": "Ajandan bir bilgiyi hatırlamasını istediğinizde kartta bir not gösterir; not yalnızca siz tıklarsanız kaydedilir. Aynı çalışma alanındaki her yeni sohbetin ajanı kayıtlı notlarınızı alır. Notlar, düzenleyip silebileceğiniz Ajanın hatırladıkları bölümündedir. Kapalıyken ajan not önermez ve not almaz; kaydettiğiniz notlar korunur."
+      },
+      "agentAskQuestions": {
+        "title": "Seçenekli sorular",
+        "description": "Claude Agent sizden seçim yapmanızı istediğinde seçenekleri bir kartta görünür ve tek tıklama aynı turda yanıt verir. Kapalıyken soruyu yanıt metninde sorar ve siz yeni bir mesajla yanıtlarsınız. Sonraki sohbetten itibaren geçerlidir."
+      },
+      "agentRetryFailedAnswers": {
+        "title": "Başarısız yanıttan sonra yeniden dene",
+        "description": "Son yanıt başarısız olduğunda mesajında, aynı istemi bağlantıları ve görselleriyle yeniden gönderen bir düğme bulunur. Ajan seçili modeli kullanamadığında ikinci bir düğme model menüsünü açar. Bir zamanlamanın veya izlemenin başlattığı yanıtta düğme yoktur."
+      },
+      "agentResumeTurns": {
+        "title": "Yarıda kalan yanıtlara devam et",
+        "description": "Uygulama bir yanıt sırasında kapanırsa sohbet bunu sonraki başlatmada Devam et düğmesiyle gösterir. Bu düğme, ajandan yanıtı aynı sohbette tamamlamasını ister."
+      },
+      "agentResumeOnStart": {
+        "title": "Yarıda kalan yanıtları başlangıçta sürdür",
+        "description": "Uygulama sonraki başlatmada, siz tıklamadan, ajandan yarıda kalan her yanıtı tamamlamasını ister. Her biri, kendi sohbetinin erişimiyle ajana giden ek bir istektir. Grok yanıtları, zamanlanmış görevler, sabah özeti ve izlemeler yine tıklamanızı bekler; yeniden yarıda kalan bir yanıt da bekler."
+      },
+      "agentScheduledTasks": {
+        "title": "Zamanlanmış görevler",
+        "description": "Seçtiğiniz gün ve saatte yeni bir sohbette bir istem veya /skill çalıştırır ve size bildirir. Ajanı yalnızca okur; önerdikleri sizi bekler.",
+        "prompt": "İstem veya /skill",
+        "promptPlaceholder": "Örneğin: /follow-ups veya \"#general odasını dünden bu yana özetle\"",
+        "time": "Saat",
+        "when": "{{days}}, saat {{time}}",
+        "workspace": "Çalışma alanı",
+        "runsIn": "Çalıştığı yer: {{workspace}}",
+        "held": "Bekletiliyor: {{workspace}} bağlı değil. Ajan yeniden bağlanana kadar görev bekler.",
+        "paused": "Duraklatıldı",
+        "next": "Sonraki çalıştırma: {{when}}",
+        "add": "Görev ekle",
+        "runNow": "Şimdi çalıştır",
+        "pause": "Duraklat",
+        "resume": "Sürdür",
+        "edit": "Düzenle",
+        "editTask": "Görevi düzenle",
+        "save": "Kaydet",
+        "delete": "Sil",
+        "showInstructions": "Talimatları göster",
+        "hideInstructions": "Talimatları gizle",
+        "lastRun": "Son çalıştırma: {{when}} · {{result}}",
+        "result": {
+          "running": "Çalışıyor",
+          "answered": "Yanıtlandı",
+          "failed": "Başarısız",
+          "urgent": "Acil, size bildirildi",
+          "quiet": "Acil bir şey yok, bildirim gönderilmedi"
+        },
+        "openConversation": "Sohbeti aç",
+        "schedule": "Görev zamanla",
+        "cancel": "İptal",
+        "empty": "Henüz zamanlanmış görev yok. Bir istemi veya /skill komutunu belirli bir saatte çalıştırmak için görev zamanlayın.",
+        "needPrompt": "Görevi kaydetmek için bir istem veya /skill yazın.",
+        "needDay": "Görevi kaydetmek için en az bir gün seçin.",
+        "needRooms": "Görevi kaydetmek için köşeli parantezlerin içine oda adlarını yazın.",
+        "onlyUrgent": "Yoklama: okunmamış bahsetmelerimi oku ve yalnızca acil bir şey olduğunda bana bildir",
+        "checkIn": "Yoklama: yalnızca acil bir şey olduğunda bildirir",
+        "repeat": "Yineleme",
+        "onceADay": "Günde bir kez",
+        "everyHours_one": "Saatte bir",
+        "everyHours_other": "{{count}} saatte bir",
+        "whenEvery_one": "{{days}}, başlangıç {{time}}, saatte bir",
+        "whenEvery_other": "{{days}}, başlangıç {{time}}, {{count}} saatte bir",
+        "starters": {
+          "title": "Hazır bir rutinle başla",
+          "endOfDay": "Gün sonu özeti",
+          "endOfDayHint": "Bugün tamamladıklarınızı ve hâlâ açık olanları listeler. Hafta içi her gün saat {{time}} olduğunda çalışır.",
+          "endOfDayPrompt": "Günümü özetle. Bugünkü mesajları ve bahsetmeleri oku; neleri tamamladığımı, nelerin hâlâ açık olduğunu ve yarın neleri yanıtlamam gerektiğini listele. Yalnızca oku ve incelemem için yanıtlar öner. Hiçbir mesaj gönderme.",
+          "weekly": "Haftanın öne çıkanları",
+          "weeklyHint": "Haftanın en önemli kararlarını, sonuçlarını ve açık sorularını listeler. Cuma günleri saat {{time}} olduğunda çalışır.",
+          "weeklyPrompt": "Bana bu haftanın öne çıkanlarını ver. Takip ettiğim odalardaki son yedi günün mesajlarını oku ve en önemli beş kararı, sonucu ve açık soruyu, her birini mesajının bağlantısıyla listele. Yalnızca oku ve önerilerini incelemem için sun. Hiçbir mesaj gönderme.",
+          "recap": "Seçilen odaların özeti",
+          "recapHint": "Belirttiğiniz odaların son 24 saatini, her oda için ayrı bir bölümle özetler. Her gün saat {{time}} olduğunda çalışır.",
+          "recapPrompt": "Şu odalardaki son 24 saatin mesajlarını özetle: [oda adlarını buraya virgülle ayırarak yazın]. Her oda için, başlığı oda adı olan bir bölüm yaz; kısa bir özet ve önemli her mesajın bağlantısını ekle. Yalnızca oku. Hiçbir mesaj gönderme."
+        }
+      },
+      "agentTaskWorkspace": {
+        "title": "Zamanlanmış görevin çalışma alanını seç",
+        "description": "İki veya daha fazla bağlı çalışma alanı olduğunda, her zamanlanmış görevin çalışacağı bir çalışma alanı olur. Bu alan bağlı değilse görev bekler. Bu kapalıyken her görev, bağlı ilk çalışma alanında çalışır."
+      },
+      "agentScheduledTaskStarters": {
+        "title": "Zamanlanmış görevler için hazır rutinler",
+        "description": "Zamanlanmış görev ekleme formu üç hazır rutin sunar: Gün sonu özeti, Haftanın öne çıkanları ve Seçilen odaların özeti. Hazır rutin istemi, günleri ve saati doldurur, hiçbir şey kaydetmez. Rutinler, istem boşken görünür."
+      },
+      "agentKeepAwake": {
+        "title": "Bilgisayarı uyanık tut",
+        "description": "Ajan yanıt verirken, zamanlanmış bir görev çalışırken veya bir izleme ajanı uyandırdığında bilgisayar uyku moduna geçmez. Ekran yine de kapanabilir. Sizi bekleyen bir soru bilgisayarı uyanık tutmaz."
+      },
+      "agentUnattendedLimits": {
+        "title": "Sessiz saatler ve Tümünü duraklat",
+        "description": "Zamanlanmış görevleri, sabah özetini ve izleme uyarılarını bekletir. Bekleyenler, duraklatma veya sessiz saatler bitince başlar. Şimdi çalıştır yine kullanılabilir. Daha sonra gönder mesajları bekletilmez: seçtiğiniz saatte gönderilir.",
+        "pauseAll": "Tümünü duraklat",
+        "pauseAllDescription": "Siz bunu kapatana kadar bunların tümünü bekletir.",
+        "quietHours": "Sessiz saatler",
+        "quietHoursDescription": "Bunların tümünü her gün iki saat arasında bekletir.",
+        "from": "Başlangıç",
+        "until": "Bitiş",
+        "range": "{{start}} - {{end}}",
+        "rangeNextDay": "{{start}} - ertesi gün {{end}}",
+        "paused": "Tümünü duraklat açık olduğu için bu saatler devre dışı. Onu kapattığınızda yeniden geçerli olurlar."
+      },
+      "agentSuggestedTodos": {
+        "title": "Önerilen görevler",
+        "description": "Yapılacaklar listesine Görev öner düğmesi eklenir. Ajandan, son odalarınızda bulduğu görevleri ister: insanların sizden istedikleri, son tarihler ve söz verdikleriniz. Her biri, Kabul et ve Yok say düğmeleriyle bir öneri olarak görünür. Kabul et, onu normal bir Yapılacaklar öğesine dönüştürür; Yok say ise kaldırır."
+      },
+      "agentArchiveConversations": {
+        "title": "Sohbetleri arşivle",
+        "description": "Sohbet menüsünde Arşivle seçeneği bulunur. Arşivlenen sohbet listeden çıkar ve geri yükleyebileceğiniz Arşivlenenler bölümünde kalır. Arama onu yine bulur ve yeni bir mesaj onu geri yükler. Zamanlanmış mesajları ve izlemeleri çalışmaya devam eder. Bu kapalıyken tüm sohbetler listede görünür."
+      },
+      "agentGroupTaskRuns": {
+        "title": "Zamanlanmış görevin çalıştırmalarını grupla",
+        "description": "Sohbet listesi, zamanlanmış bir görevin çalıştırmalarını sayılarıyla birlikte tek bir girdi olarak gösterir. Her çalıştırmayı görmek için tıklayın. Sabitlenmiş bir çalıştırma kendi yerinde kalır ve arama her çalıştırmayı yine bulur. Bu kapalıyken her çalıştırmanın kendi satırı olur."
+      },
+      "agentNeedsYouFilter": {
+        "title": "Sizi bekliyor filtresi",
+        "description": "Sohbet listesine, yanıtınızı veya onayınızı bekleyen sohbetlerin sayısını gösteren bir Sizi bekliyor düğmesi eklenir. Yalnızca bu sohbetleri görmek için tıklayın. Bekleyen sohbet kalmayınca filtre sona erer. Bu kapalıyken listede bu düğme olmaz."
+      },
+      "agentFindInConversation": {
+        "title": "Sohbette bul",
+        "description": "Ajandayken Ctrl+F (Mac'te Cmd+F), açık sohbetteki mesajlarınızda ve yanıtlarda sözcük arar ve bunları içeren katlanmış adımları da açar. Listedeki bir aramadan açtığınız sohbet ilk eşleşmeyi gösterir. Yan panelde önce panele tıklayın; çalışma alanında bu tuşlar yine çalışma alanı sayfasında arama yapar."
+      },
+      "agentAskAboutThread": {
+        "title": "Bu ileti dizisi hakkında sor",
+        "description": "Bir mesajın Ajana gönder menüsüne Bu ileti dizisi hakkında sor seçeneği eklenir. İleti dizisinin bağlantısıyla ve ajandan diziyi okuyup bir yanıt önermesini isteyen bir istemle yeni bir sohbet başlatır. İstem, siz gönderene kadar mesaj kutusunda; yanıt ise siz Gönder'e tıklayana kadar bir kartta bekler. Bir ileti dizisindeki yanıt için ajanı uyandıran izleme de ondan o diziyi okumasını ve dizide verilecek yanıtı önermesini ister."
+      },
+      "agentTranslate": {
+        "title": "Çevir",
+        "description": "Bir mesajın Ajana gönder menüsüne Çevir seçeneği eklenir. Ajandan mesajı uygulamanın diline çevirmesini, mesaj zaten o dildeyse bunu söylemesini isteyen bir istemle yeni bir sohbet başlatır. İstem, siz gönderene kadar mesaj kutusunda bekler ve odaya hiçbir şey gönderilmez."
+      },
+      "agentMcpServers": {
+        "title": "Diğer MCP sunucuları",
+        "description": "Yeni sohbetler, çalışma alanının yanı sıra buraya eklediğiniz MCP sunucularını da alır. Sohbetin erişim modu izin vermedikçe ajan, çalışma alanına ait olmayan her araçta olduğu gibi, bu sunucuların araçlarını her çağırışından önce sorar. Kimsenin başlatmadığı çalıştırmalar (zamanlanmış görevler, sabah özeti, izlemeler) bunları almaz. Belirteç, sistemin anahtar zinciriyle şifrelenir ve uygulamada kalır.",
+        "name": "Sunucu adı",
+        "namePlaceholder": "Ad, örneğin docs",
+        "url": "Sunucu URL'si",
+        "token": "Belirteç",
+        "tokenPlaceholder": "Belirteç (isteğe bağlı), Bearer başlığı olarak gönderilir",
+        "add": "Ekle",
+        "withToken": "{{url}} · belirteçli",
+        "enabled": "Yeni sohbetlerde {{name}} kullan",
+        "delete": "{{name}} sunucusunu sil",
+        "problem": {
+          "name": "Yalnızca harf, rakam, - ve _ kullanın. Ad rocketchat olamaz ve rocketchat_desktop ile başlayamaz.",
+          "taken": "Listede bu adda bir sunucu zaten var.",
+          "url": "http:// veya https:// ile başlayan bir URL yazın.",
+          "insecure": "Belirteç göndermek için https:// kullanın. Düz http:// yalnızca bu bilgisayarda (localhost) belirteçle çalışır.",
+          "full": "Liste en fazla 20 sunucu içerir. Başka bir sunucu eklemek için birini silin."
+        }
+      },
+      "agentWatches": {
+        "title": "İzlemeler",
+        "description": "Ajan, bir odayı bir sözcük veya bahsetme için izlemeyi önerebilir; kartına tıkladığınızda izleme eklenir. Eşleşen yeni bir mesaj, ajanı o sohbette uyandırır ve size bildirim gelir. Bu ajan yalnızca okur; önerdikleri sizi bekler.",
+        "empty": "Henüz izleme yok. Ajandan isteyin, örneğin: \"Biri #general odasında sürümden bahsedince bana haber ver\".",
+        "keyword": "\"{{keyword}}\" içeriyor",
+        "mention": "Sizden bahsediyor",
+        "paused": "Duraklatıldı",
+        "pause": "Duraklat",
+        "resume": "Sürdür",
+        "delete": "İzlemeyi sil",
+        "full": "Bu çalışma alanında zaten {{count}} etkin izleme var. Önce birini duraklatın veya silin.",
+        "unreadable": "Bu oda okunamıyor. Bu çalışma alanında yeniden oturum açın, hâlâ odada olduğunuzu kontrol edin veya izlemeyi silin."
+      },
+      "agentAutoTitles": {
+        "title": "Otomatik başlıklar",
+        "description": "Yeni bir sohbetteki ilk yanıttan sonra ajan, ilk mesajınızdan ve bu yanıttan en fazla 6 sözcüklük bir başlık yazar. Sohbet menüsündeki Başlığı yeniden oluştur seçeneği başka bir başlık yazar. Claude Agent, Codex ve OpenCode başlık yazar. Grok, işlem yapmadan önce hiç sormadığı için yazmaz. Her başlık ajana giden ek bir kısa istektir; Codex ve OpenCode bunu kendi geçmişlerinde tutabilir. Kendi yazdığınız başlık, siz Başlığı yeniden oluştur seçeneğini seçene kadar kalır. Bu kapalıyken başlık, mesajınızın başlangıcıdır."
+      },
+      "agentRecentConversationKeys": {
+        "title": "Ctrl+Tab ile sohbet değiştir",
+        "description": "Ajandayken Ctrl+Tab, bir önce kullandığınız sohbeti açar. Daha geriye gitmek için Ctrl tuşunu basılı tutup yeniden Tab tuşuna, ters yönde gitmek için Ctrl+Shift+Tab tuşlarına basın. Arşivlenen sohbetler atlanır. Bu kapalıyken veya ajanda değilken Ctrl+Tab, uygulamanın geri kalanındaki işini yapar: Windows ve Linux'ta sonraki çalışma alanına geçer."
+      },
+      "agentMarkUnread": {
+        "title": "Okunmadı olarak işaretle",
+        "description": "Sohbet menüsünde, sohbeti yeniden açana kadar noktasını geri getiren Okunmadı olarak işaretle seçeneği bulunur. Çalışan, sizi bekleyen veya arşivlenmiş sohbetlerde bu seçenek yoktur. Bu kapalıyken noktayı yalnızca yeni bir yanıt getirir."
+      },
+      "agentQuoteSelection": {
+        "title": "Yalnızca seçili metni alıntıla",
+        "description": "Ajanın bir yanıtında metin seçtiğinizde seçimin yanında Alıntıla düğmesi görünür. Mesaj kutusuna yalnızca o metni alıntı olarak ekler; o yanıttaki Yanıtla da aynısını yapar. Seçim yoksa veya seçim yanıtın dışına taşıyorsa Alıntıla düğmesi görünmez ve Yanıtla yanıtın tamamını alıntılar. Bu kapalıyken Alıntıla düğmesi yoktur ve Yanıtla her zaman yanıtın tamamını alıntılar."
+      },
+      "agentConversationInstructions": {
+        "title": "Sohbete özel talimatlar",
+        "description": "Her sohbetin menüsünde Talimatlar bulunur: ajanın yalnızca o sohbetteki her yanıtta uyduğu metin. Bu kapalıyken ajan kayıtlı metni almaz; menü öğesi ve işareti de görünmez."
+      },
+      "agentRoomInstructions": {
+        "title": "Oda için varsayılan talimatlar",
+        "description": "Bir sohbette Talimatlar, metni açık odanın varsayılanı olarak da kaydedebilir. O oda açıkken başlattığınız yeni sohbetler bu metinle başlar. Zamanlanmış görevler, izlemeler ve sabah özeti bunu almaz. Bu kapalıyken yeni sohbetler kayıtlı varsayılanlar olmadan başlar; varsayılanlar silinmez."
+      },
+      "agentContextMeter": {
+        "title": "Bağlam göstergesi",
+        "description": "Sohbetin başlığı, ajan bildirdikten sonra sohbetin modelin bağlamının ne kadarını kapladığını gösterir. Bunu bildirmeyen ajanlarda gösterge görünmez."
+      },
+      "agentPlanList": {
+        "title": "Plan listesi",
+        "description": "Ajan bir görev için plan yazdığında adımları mesaj kutusunun üstünde görünür; her biri başlamadı, sürüyor veya tamamlandı olarak işaretlenir. Plan yazmayan ajanlarda liste görünmez. Claude Agent için bu seçenek görev araçlarını da açar; bu nedenle daha çok araç çağrısı yapar ve daha çok token kullanır."
+      },
+      "clearE2eeSearchIndex": {
+        "title": "Arama dizinini temizle",
+        "description": "Bu cihazdaki arama dizinini tüm çalışma alanları için siler. Her çalışma alanı dizini sunucudan yeniden oluşturur.",
+        "confirm": {
+          "title": "Arama dizinini temizle",
+          "message": "Bu işlem, bu cihazdaki tüm çalışma alanları için arama dizinini siler. Her çalışma alanı dizini sunucudan yeniden oluşturur. O zamana kadar arama daha az şifreli mesaj bulur.",
+          "confirm": "Dizini temizle",
+          "cancel": "İptal"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Bu cihazdaki arama dizini",
+        "empty": "Bu cihazda arama dizini yok.",
+        "removedServer": "Kaldırılan çalışma alanı",
+        "countWhenOpen": "Mesaj sayısı, çalışma alanı dizini açtığında görünür",
+        "messages_one": "{{count}} mesaj",
+        "messages_other": "{{count}} mesaj",
+        "onDisk": "Diskte {{size, byteSize}}",
+        "encrypted": "Diskte şifreli",
+        "limit": {
+          "native-module-unavailable": "Hızlı dizin bu sistemde kullanılamıyor. Arama yine çalışır ancak dizinleme daha yavaştır."
+        },
+        "unavailable": {
+          "no-encryption": "Bu sistem uygulama için dosyaları şifreleyemiyor, bu yüzden şifreli mesaj arama bu cihazda kapalı. Uygulama şifreleme olmadan bir arama dizini tutmaz.",
+          "basic-text-backend": "Kullanılabilir bir sistem anahtar zinciri yok, bu yüzden şifreli mesaj arama bu cihazda kapalı. gnome-keyring veya KWallet'ı kurup kilidini açın, ardından uygulamayı yeniden başlatın. Uygulama masaüstünüzü tanımazsa onu --password-store=gnome-libsecret ile başlatın.",
+          "keychain-timeout": "Sistem anahtar zinciri zamanında yanıt vermedi, bu yüzden şifreli mesaj arama şimdilik kapalı. Anahtar zincirinin kilidini açın veya sistem istediğinde onu oluşturun, ardından çalışma alanını yeniden yükleyin.",
+          "hard-coded-wrap": "Kullanılabilir bir sistem anahtar zinciri yok, bu yüzden şifreli mesaj arama bu cihazda kapalı. gnome-keyring veya KWallet'ı kurup kilidini açın, ardından uygulamayı yeniden başlatın. Uygulama masaüstünüzü tanımazsa onu --password-store=gnome-libsecret ile başlatın.",
+          "snap": "Snap paketi sistem anahtar zincirine erişemiyor, bu yüzden şifreli mesaj arama bu cihazda kapalı. Bir terminalde sudo snap connect rocketchat-desktop:password-manager-service komutunu çalıştırın, ardından uygulamayı yeniden başlatın.",
+          "user-limit": "Bu çalışma alanında bu bilgisayarda zaten 4 kullanıcının arama dizini var, bu yüzden başka bir kullanıcının dizini açılmıyor. Yer açmak için “Yerel arama dizinini temizle” seçeneğini kullanın."
+        }
       },
       "e2eeSearchSettings": {
         "title": "Şifreli mesaj arama",
@@ -321,12 +754,6 @@
         }
       }
     },
-    "sections": {
-      "uiPreview": "Web arayüzü önizlemesi",
-      "performance": "Performans",
-      "localSearch": "Şifreli mesaj arama",
-      "experimental": "Deneysel"
-    },
     "performanceDescription": "Bu ayarlar, Rocket.Chat'in pencerelerini nasıl çizdiğini ve ne kadar CPU, GPU ve pil gücü kullandığını değiştirir.",
     "overriddenByAdministrator": "Bu ayar yöneticiniz tarafından yönetilir."
   },
@@ -353,6 +780,7 @@
     "copy": "&Kopyala",
     "cut": "Kes",
     "developerMode": "Geliştirici Modu",
+    "simulateDisconnected": "Bağlantı Kesilmesini Simüle Et",
     "documentation": "Dökümantasyon",
     "editMenu": "&Düzenle",
     "fileMenu": "&Dosya",
@@ -383,7 +811,6 @@
     "windowMenu": "&Pencereler",
     "zoomIn": "Yakınlaştır",
     "zoomOut": "Uzaklaştır",
-    "simulateDisconnected": "Bağlantı Kesilmesini Simüle Et",
     "restoreServerUi": "Sunucu arayüzünü geri yükle"
   },
   "findInPage": {
@@ -564,7 +991,714 @@
     "moreExceptions": "... ve {{count}} tane daha",
     "noExceptions": "Yapılandırılmış sürüm istisnası yok"
   },
+  "agent": {
+    "title": "Ajan",
+    "openInWindow": "Yeni pencerede aç",
+    "closePanel": "Ajan panelini kapat",
+    "expandPanel": "Genişlet",
+    "resizePanel": "Ajan panelini yeniden boyutlandır",
+    "resizeList": "Sohbet listesini yeniden boyutlandır",
+    "showAsPanel": "Yan panel olarak göster",
+    "showInMainWindow": "Ana pencerede göster",
+    "workspace": "Çalışma alanı",
+    "conversations": "Sohbetler",
+    "newConversation": "Yeni sohbet",
+    "accountMismatch": {
+      "title": "Ajanın kullanıcısıyla oturum açın",
+      "description": "Ajan @{{username}} olarak yetkilendirildi, ancak bu çalışma alanında başka bir kullanıcının oturumu açık veya hiç oturum açılmamış. Ajan, çalışma alanını yalnızca burada oturum açmış kullanıcı olarak okur. @{{username}} olarak oturum açın veya ajanı burada oturum açmış kullanıcıyla yeniden bağlayın.",
+      "descriptionUnknown": "Bu çalışma alanında, ajanın yetkilendirildiği kullanıcıdan başka bir kullanıcının oturumu açık veya hiç oturum açılmamış. Ajan, çalışma alanını yalnızca burada oturum açmış kullanıcı olarak okur. Yetkilendirilen kullanıcıyla oturum açın veya ajanı yeniden bağlayın.",
+      "connectAgain": "Yeniden bağlan"
+    },
+    "workspaceAccess": {
+      "access": {
+        "title": "Ajan erişimi yok",
+        "description": "Ajan bu çalışma alanını MCP üzerinden okur ve kullanıcınızda access-mcp izni yok. Bir çalışma alanı yöneticisinden, Yönetim > İzinler bölümünde bu izni rollerinizden birine vermesini isteyin."
+      },
+      "mcpOff": {
+        "title": "Bu çalışma alanında MCP kapalı",
+        "description": "Ajan, çalışma alanını MCP üzerinden okur. Bir çalışma alanı yöneticisi onu Yönetim > AI Center > MCP bölümünden açabilir. MCP için Rocket.Chat 9.0.0 veya üzeri ve yapay zekâ lisansı gerekir."
+      },
+      "token": {
+        "title": "Çalışma alanı, ajanın yetkisini reddetti",
+        "description": "Çalışma alanı artık ajanın yetkisini kabul etmiyor. Yetki iptal edilmiş veya süresi dolmuş olabilir. Ajanı yeniden bağlayın."
+      },
+      "checkAgain": "Yeniden denetle"
+    },
+    "deleteDialog": {
+      "menuItem": "Sohbeti sil…",
+      "message": "“{{title}}” silinsin mi?",
+      "detail": "Sohbet ve geçmişi bu bilgisayardan kaldırılır. Bunu geri alamazsınız.",
+      "scheduled_one": "{{count}} zamanlanmış mesaj gönderilmeyecek.",
+      "scheduled_other": "{{count}} zamanlanmış mesaj gönderilmeyecek.",
+      "delete": "Sil",
+      "cancel": "İptal"
+    },
+    "needsYou": {
+      "open": "Sizi bekliyor",
+      "title_one": "{{count}} sohbet sizi bekliyor",
+      "title_other": "{{count}} sohbet sizi bekliyor"
+    },
+    "archived": {
+      "title": "Arşivlenenler",
+      "open": "Arşivlenenler ({{count}})",
+      "back": "Sohbetlere dön",
+      "all": "Tüm sohbetler arşivlendi."
+    },
+    "conversationMenu": {
+      "clearContext": "Bağlamı temizle",
+      "archive": "Arşivle",
+      "archiveBusy": "Arşivle (yanıt bittikten sonra)",
+      "restore": "Geri yükle",
+      "rename": "Yeniden adlandır",
+      "regenerateTitle": "Başlığı yeniden oluştur",
+      "pin": "Sabitle",
+      "unpin": "Sabitlemeyi kaldır",
+      "markUnread": "Okunmadı olarak işaretle",
+      "keepOut": "Geçmiş sohbetlerin dışında tut",
+      "letIn": "Geçmiş sohbetlere dahil et",
+      "keptOut": "Geçmiş sohbetlerin dışında",
+      "pinned": "Sabitlendi",
+      "open": "Sohbet seçenekleri",
+      "instructions": "Talimatlar"
+    },
+    "noConversations": "Bu çalışma alanında henüz sohbet yok.",
+    "search": {
+      "placeholder": "Ara",
+      "none": "Aramanızla eşleşen sohbet yok."
+    },
+    "noWorkspaces": "Ajanı kullanmak için bir çalışma alanı ekleyin.",
+    "empty": {
+      "title": "{{workspace}} hakkında ne öğrenmek istersiniz?",
+      "description": "Aşağıya bir mesaj yazın veya bir odadaki mesaja sağ tıklayıp Ajana gönder seçeneğini seçin.",
+      "continue": "Buradan devam et"
+    },
+    "roomStarterPrompts": {
+      "summary": "Burada konuşulanları özetle.",
+      "open": "Burada hâlâ açık olan ne var ve kim yanıtlamalı?",
+      "waiting": "Burada hâlâ yanıtımı bekleyen ne var?",
+      "decisions": "Burada nelere karar verildi?"
+    },
+    "starterPrompts": {
+      "today": "Bugün odalarımda neler oldu?",
+      "mentions": "Hangi mesajlar benden bahsediyor ve hâlâ yanıtımı bekliyor?",
+      "missed": "Bu hafta kaçırdığım konuşmaları özetle.",
+      "decisions": "Bu hafta odalarımda nelere karar verildi?"
+    },
+    "composerPlaceholder": "Bir şey sorun. Beceriler için / yazın, bağlantı veya görsel yapıştırın.",
+    "suggestion": "Önerilen yanıt. Kullanmak için Tab tuşuna basın: {{text}}",
+    "send": "Gönder",
+    "stop": "Durdur",
+    "view": {
+      "thread": "{{room}} · İleti dizisi",
+      "direct": "Direkt mesaj",
+      "live": "Omnichannel",
+      "remove": "Bağlamdan kaldır",
+      "add": "Bağlama ekle"
+    },
+    "removeLink": "Bağlantıyı kaldır",
+    "removeQuote": "Alıntıyı kaldır",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "reply": "Yanıtla",
+    "quote": "Alıntıla",
+    "share": {
+      "action": "Odada paylaş",
+      "search": "Oda ara",
+      "hint": "Göndermeden önce mesajı düzenleyebilirsiniz.",
+      "empty": "Oda bulunamadı",
+      "failed": "{{room}} için mesaj hazırlanamadı. Odanın üyesi olduğunuzdan emin olup yeniden deneyin."
+    },
+    "editPrompt": "Düzenle ve yeniden gönder",
+    "jumpToLatest": "En yeniye git",
+    "find": {
+      "placeholder": "Sohbette bul"
+    },
+    "thinking": "Düşünüyor",
+    "sources": {
+      "title": "Kaynaklar ({{count}})",
+      "room_one": "{{room}} · {{count}} mesaj",
+      "room_other": "{{room}} · {{count}} mesaj"
+    },
+    "status": {
+      "starting": "Ajan başlatılıyor…",
+      "working": "Ajan çalışıyor… · {{time}}",
+      "error": "Ajan bir hata nedeniyle durdu."
+    },
+    "error": {
+      "login": "Bu bilgisayarda {{agent}} oturumu açık değil. {{agent}} için yeniden oturum açın, ardından mesajınızı yeniden gönderin.",
+      "model": "{{agent}} hesabınız seçili modeli kullanamıyor. Model menüsünden başka bir model seçin, ardından mesajınızı yeniden gönderin.",
+      "token": "Çalışma alanı artık ajanın yetkisini kabul etmiyor. Yetki iptal edilmiş veya süresi dolmuş olabilir. Ajanı yeniden bağlayın.",
+      "access": "Çalışma alanı yöneticiniz size ajan erişimi vermemiş. Ondan access-mcp iznini isteyin, ardından mesajınızı yeniden gönderin.",
+      "mcpOff": "Bu çalışma alanında MCP kapalı olduğu için ajan onu okuyamıyor. Bir çalışma alanı yöneticisinden AI Center'da MCP'yi açmasını isteyin, ardından mesajınızı yeniden gönderin.",
+      "network": "{{agent}} yapay zekâ hizmetine ulaşamıyor. İnternet bağlantınızı veya proxy ayarınızı kontrol edin, ardından mesajınızı yeniden gönderin.",
+      "rateLimit": "{{agent}} hesabınız kullanım sınırına ulaştı. Sınır sıfırlanana kadar bekleyin, ardından mesajınızı yeniden gönderin.",
+      "tooLong": "Bu soru, uygulama oturumu kısalttıktan sonra bile modelin bir kerede tutabileceğinden fazla çalışma alanı metni gerektirdi. Daha az oda veya daha kısa bir süre hakkında sorun. Sonraki mesajınız, bu sohbetin önceki yanıtlarını hatırlamayan yeni bir ajan oturumu başlatır.",
+      "folder": "Ajanın çalışma klasörü bu bilgisayarda yok. Ayarlar > Ajan bölümünden değiştirin, ardından mesajınızı yeniden gönderin.",
+      "workspace": "Ajan çalışma alanı araçlarını kullanamıyor; bu nedenle çalışma alanınız olmadan yanıt vermek yerine durdu. Çalışma alanı bağlantısını kontrol edin, ardından mesajınızı yeniden gönderin.",
+      "notice": "Ajan araçlarından not:",
+      "other": "Ajan bir hata nedeniyle durdu. Mesajınızı yeniden gönderin.",
+      "details": "Ayrıntılar",
+      "retry": "Yeniden dene",
+      "chooseModel": "Model seç"
+    },
+    "tool": {
+      "running": "Çalışıyor",
+      "done": "Tamamlandı",
+      "failed": "Başarısız",
+      "failedSteps_one": "{{count}} adım başarısız oldu",
+      "failedSteps_other": "{{count}} adım başarısız oldu",
+      "error": "Hata",
+      "label": {
+        "readMessages": "Bir odadaki son mesajları oku",
+        "readMessagesIn": "{{room}} odasındaki son mesajları oku",
+        "openLink": "Çalışma alanı bağlantısını aç",
+        "open_room": "{{room}} odasını aç",
+        "open_message": "{{room}} odasındaki bir mesajı aç",
+        "open_thread": "{{room}} odasındaki bir ileti dizisini aç",
+        "search": "Mesajlarda ara",
+        "searchFor": "Mesajlarda \"{{query}}\" ara",
+        "lookUp": "\"{{query}}\" için bilgi ara",
+        "readThread": "İleti dizisini oku",
+        "readMessage": "Mesajı oku",
+        "readImage": "Görsele bak",
+        "readRoom": "Oda ayrıntılarını oku",
+        "readRoomOf": "{{room}} ayrıntılarını oku",
+        "readOther": "Çalışma alanı verilerini oku: {{what}}",
+        "sendMessage": "Sizin adınıza mesaj gönder",
+        "saveDraft": "Taslak kaydet",
+        "proposeMessage": "Mesaj öner",
+        "proposeAboutUser": "Çalışma şeklim için metin öner",
+        "proposeSkill": "Beceri öner",
+        "proposeNote": "Hatırlanacak bir not öner",
+        "proposeDeletion": "Bir mesajı silmeyi öner"
+      },
+      "workedFor": "Çalışma süresi: {{duration}}",
+      "group": {
+        "readRooms_one": "{{count}} odayı oku",
+        "readRooms_other": "{{count}} odayı oku",
+        "searches_one": "{{count}} arama yap",
+        "searches_other": "{{count}} arama yap",
+        "openLinks_one": "{{count}} bağlantıyı aç",
+        "openLinks_other": "{{count}} bağlantıyı aç",
+        "tools_one": "{{count}} araç kullan",
+        "tools_other": "{{count}} araç kullan"
+      }
+    },
+    "permission": {
+      "alwaysAllow": "İzin ver, bir daha sorma",
+      "answered": "Yanıtlandı: {{option}}",
+      "cancelled": "İptal edildi",
+      "send": "Bu mesajı sizin adınıza gönder: {{text}}",
+      "sendTo": "Bu mesajı {{room}} odasına sizin adınıza gönder: {{text}}"
+    },
+    "action": {
+      "room": "Oda",
+      "message": "Mesaj",
+      "approve": "Onayla",
+      "retry": "Yeniden dene",
+      "deny": "Reddet",
+      "running": "Çalışıyor…",
+      "denied": "Reddedildi. Hiçbir şey değişmedi.",
+      "failed": "Başarısız: {{error}}",
+      "followUp_one": "Eylem kartını yanıtladım.",
+      "followUp_other": "{{count}} eylem kartını yanıtladım.",
+      "titles": {
+        "invite_to_room": "Odaya kişi ekle",
+        "watch_room": "Odayı izle",
+        "delete_message": "Mesajı herkes için sil"
+      }
+    },
+    "credentials": {
+      "title": "Ajanı bu çalışma alanına bağlayın",
+      "description": "Ajan bu çalışma alanını sizin kullanıcınızla okur. Onu çalışma alanında yetkilendirin.",
+      "dataNotice": "Ajanın okuduğu mesajlar ve dosyalar, seçtiğiniz ajanın yapay zekâ sağlayıcısına (örneğin Anthropic veya OpenAI) gider. Bu veriler, o sağlayıcıdaki kendi hesabınız üzerinden iletilir ve sağlayıcının koşulları geçerlidir.",
+      "connect": "Çalışma alanında yetkilendir"
+    },
+    "consent": {
+      "title": "Hesabınıza erişimi yetkilendirin",
+      "loggedInAs": "Oturum açan kullanıcı:",
+      "warning": "<strong>{{appName}}</strong>, sizin adınıza her türlü işlemi yapabilmek dahil, hesabınıza tam ve sınırsız erişim elde edecek. Yalnızca bu uygulamaya tamamen güveniyorsanız devam edin.",
+      "authorize": "Yetkilendir",
+      "cancel": "İptal"
+    },
+    "image": {
+      "loading": "Görsel yükleniyor",
+      "load": "Görseli yükle",
+      "seen": "Bu URL çalışma alanında paylaşılmış.",
+      "unseen": "Bu URL çalışma alanı verilerinde yok. Ajan tarafından yazıldı.",
+      "unavailable": "Görsel kullanılamıyor",
+      "preview": "Görseli aç",
+      "close": "Kapat",
+      "fit": "Pencereye sığdır",
+      "zoom": "Yakınlaştır",
+      "zoomable": "{{name}}, yakınlaştırılabilen görsel. Yakınlaştırmak için tıklayın veya Enter tuşuna basın, düzeyi değiştirmek için parmaklarınızı kıstırın veya artı ve eksi tuşlarına basın, taşımak için sürükleyin.",
+      "save": "Görseli kaydet",
+      "previous": "Önceki görsel",
+      "next": "Sonraki görsel",
+      "workspace": "Çalışma alanı görseli",
+      "external": "Harici görsel",
+      "from": "Kaynak: {{host}}",
+      "approved": "URL'sini onayladıktan sonra yüklendi."
+    },
+    "attach": "Görsel ekle",
+    "attachment": {
+      "caption": "Eklenen görsel {{index}}",
+      "remove": "Görseli kaldır",
+      "unreadable": "Ajan yalnızca görselleri okur. Bir veya daha fazla dosya eklenmedi.",
+      "tooMany": "Bir mesajda en fazla {{count}} görsel olabilir."
+    },
+    "runtimeMode": {
+      "title": "Erişim",
+      "approval-required": {
+        "label": "Denetimli",
+        "description": "Komutlardan ve dosya değişikliklerinden önce sorar."
+      },
+      "auto-accept-edits": {
+        "label": "Düzenlemeleri otomatik onayla",
+        "description": "Düzenlemeleri otomatik onaylar, diğer işlemlerden önce sorar."
+      },
+      "auto": {
+        "label": "Otomatik",
+        "description": "Destekleyen ajanlar rutin işlemleri onaylar; diğerleri yine sorar."
+      },
+      "full-access": {
+        "label": "Tam erişim",
+        "description": "Komutlara ve düzenlemelere sormadan izin verir."
+      },
+      "messages": {
+        "title": "Mesajlar",
+        "draft": {
+          "label": "Taslak kaydet",
+          "description": "Bir odanın mesaj kutusuna kendi başına mesaj yazar. Taslağınızın yerine asla başka bir metin koymaz."
+        },
+        "send": {
+          "label": "Mesaj gönder",
+          "description": "Sizin adınıza kendi başına gönderir. Denetimli modda ajan her gönderimden önce size sorar.",
+          "unavailable": "Bu ajan işlem yapmadan önce sormadığı için mesaj gönderemez."
+        }
+      },
+      "actions": {
+        "title": "Sormadan işlem yap",
+        "personal": {
+          "label": "Tepki ver ve işaretle",
+          "description": "Tepki verir, yıldızlar, takip eder, okundu olarak işaretler, favorilere ekler, odaları gizler ve durumunuzu ayarlar."
+        },
+        "membership": {
+          "label": "Katıl ve kişi ekle",
+          "description": "Odalara katılır, direkt mesaj açar, kanallara, gruplara ve takımlara kişi ekler ve davetleri yanıtlar."
+        },
+        "rooms": {
+          "label": "Odalar ve takımlar",
+          "description": "Kanal, tartışma ve takım oluşturur, mesajları sabitler, oda ve takım ayarlarını değiştirir."
+        }
+      },
+      "workspace": {
+        "title": "Çalışma alanı",
+        "none": "Her mesajdan ve işlemden önce sorar.",
+        "back": "Modlara dön"
+      }
+    },
+    "provider": {
+      "title": "Ajan",
+      "locked": "Bu sohbet {{agent}} ile devam eder",
+      "unavailable": "Kullanılamıyor",
+      "off": "Kapalı",
+      "turnOnQuestion": "{{agent}} yüklü ancak kapalı. Kullanmak istiyor musunuz?",
+      "grokWarning": "Grok, Denetimli modda bile önceden sormadan bu bilgisayardaki dosyaları değiştirebilir.",
+      "grokSandboxed": "Grok işlem yapmadan önce hiçbir zaman sormaz. Denetimli modda dosyaları okuyabilir ancak geçici klasörler dışında değiştiremez. Diğer modlarda bu bilgisayardaki dosyaları değiştirebilir.",
+      "turnOn": "{{agent}} ajanını aç"
+    },
+    "mention": {
+      "people": "Kişiler",
+      "rooms": "Odalar"
+    },
+    "skills": {
+      "title": "Beceriler",
+      "recent": "Son kullanılanlar",
+      "silent": "{{command}} sona erdi ve ajan metin döndürmedi.",
+      "dailyPriorities": "Bugün sizi neler bekliyor ve bunları kim istiyor",
+      "incidentReview": "Bu odadaki olayın zaman çizelgesi, nedeni ve açık konuları",
+      "weeklyUpdate": "Son yedi gündeki çalışmanız, ekibiniz için bir bilgilendirme olarak",
+      "distillToSkill": "Bu konuşmadaki işi yeniden çalıştırabileceğiniz bir beceriye dönüştür",
+      "howIWork": "Mesajlarınızdan nasıl çalıştığınızı öğrenir ve yazıya döker",
+      "followUps": "Son 7 günde yanıtlamadığınız bahsetmeler ve gönderebileceğiniz yanıtlar"
+    },
+    "brief": {
+      "title": "Sabah özeti, {{date}}"
+    },
+    "watch": {
+      "woke_one": "İzlemeniz için {{room}} odasında yeni mesaj var",
+      "woke_other": "İzlemeniz için {{room}} odasında {{count}} yeni mesaj var",
+      "neverAsks": "{{room}} izlemesi duraklatıldı. {{agent}} işlem yapmadan önce sormadığı için kimse izlemiyorken çalışamaz. Bu izlemeyi başka bir ajanla yaptığınız sohbette isteyin."
+    },
+    "linkChip": {
+      "encrypted": "Şifreli mesaj",
+      "attachment": "Ek",
+      "message": "{{room}} odasındaki mesaj",
+      "thread": "{{room}} odasındaki ileti dizisi",
+      "direct": {
+        "room": "Direkt mesaj",
+        "message": "Direkt mesajlardaki bir mesaj",
+        "thread": "Direkt mesajlardaki bir ileti dizisi"
+      }
+    },
+    "userCard": {
+      "label": "@{{username}} kullanıcı kartı",
+      "notFound": "Çalışma alanında bu kullanıcı adına sahip kimse yok.",
+      "directMessage": "Direkt mesaj"
+    },
+    "activity": {
+      "working": "Çalışıyor…",
+      "waiting": "Sizi bekliyor",
+      "unread": "Yeni yanıt",
+      "cut": "Yanıt yarıda kaldı"
+    },
+    "notification": {
+      "notSent": "Zamanlanmış bir mesaj gönderilmedi",
+      "answered": "Yanıt hazır",
+      "waiting": "Ajanın izninize ihtiyacı var",
+      "failed": "Ajan işi bitiremedi",
+      "urgent": "Bir yoklama acil bir şey buldu"
+    },
+    "model": {
+      "title": "Model",
+      "search": "Model ara…",
+      "none": "Eşleşen model yok.",
+      "favorites": "Favoriler",
+      "noFavorites": "Henüz favori yok. Eklemek için bir modeli yıldızlayın.",
+      "addFavorite": "{{model}} modelini favorilere ekle",
+      "removeFavorite": "{{model}} modelini favorilerden kaldır",
+      "loading": "Modeller yükleniyor…",
+      "unavailable": "{{agent}} modellerini bildirmedi."
+    },
+    "setup": {
+      "checkAgain": "Yeniden denetle",
+      "instructions": "Yükleme talimatlarını aç",
+      "claude": {
+        "title": "Claude Code'u yükleyin",
+        "description": "Ajan bu bilgisayardaki Claude Code üzerinde çalışır, ancak Claude Code bulunamadı. Resmî yükleyiciyi çalıştırmak için Yükle'yi seçin veya bu komutu terminalde çalıştırın."
+      },
+      "claude-broken": {
+        "title": "Claude Code başlamıyor",
+        "description": "Claude Code yüklü, ancak bir hatayla duruyor. Sorunu görmek için bu komutu terminalde çalıştırın. Sorunu giderin, ardından Yeniden denetle'yi seçin."
+      },
+      "login": {
+        "title": "Claude Code'da oturum açın",
+        "description": "Claude Code yüklü, ancak oturum açılmamış. Oturum açma komutunu çalıştırmak için Terminali aç'ı seçin, ardından oradaki adımları izleyin."
+      },
+      "install": "Yükle",
+      "installFailed": "Yükleme tamamlanmadı. Çıktının son kısmı:",
+      "logIn": "Terminali aç"
+    },
+    "speed": {
+      "standard": "Standart",
+      "fast": "Hızlı"
+    },
+    "note": {
+      "contextCleared": "Bağlam temizlendi. Ajan yukarıdaki mesajları bilmiyor.",
+      "modelChanged": "Model değişti: {{from}} → {{to}}",
+      "stopped": "Yanıtı durdurdunuz",
+      "stoppedToSend": "Şunu göndermek için yanıtı durdurdunuz: {{prompt}}",
+      "interrupted": "Uygulama bu yanıt bitmeden kapandı.",
+      "continue": "Devam et",
+      "dismiss": "Kapat",
+      "continueHint": "Devam et, ajandan yanıtı bu sohbette tamamlamasını ister. Kapat, yanıtı olduğu gibi bırakır.",
+      "continuePrompt": "Uygulama son yanıtın bitmeden kapandı. Kaldığın yerden devam et.",
+      "interruptedQuit": "Uygulamadan bu yanıt bitmeden çıkıldı (saat: {{time}}).",
+      "interruptedCrash": "Uygulama bu yanıt bitmeden beklenmedik şekilde durdu. Son değişiklik: {{time}}.",
+      "resumed_one": "{{count}} yanıt sürdürüldü.",
+      "resumed_other": "{{count}} yanıt sürdürüldü."
+    },
+    "scheduled": {
+      "title": "Zamanlanmış mesajlar",
+      "notSent": "Gönderilmedi, planlanan zaman: {{time}}",
+      "cancel": "Zamanlanmış mesajı iptal et"
+    },
+    "proposal": {
+      "label": "{{room}} için mesaj",
+      "links": "Bu mesajdaki bağlantılar şuraya gider:",
+      "inThread": "ileti dizisinde: {{thread}}",
+      "thread": "bir ileti dizisi",
+      "send": "Gönder",
+      "edit": "Düzenle",
+      "done": "Bitti",
+      "saveDraft": "Taslak olarak kaydet",
+      "saveDraftAgain": "Yeniden taslak olarak kaydet",
+      "sending": "Gönderiliyor…",
+      "saving": "Taslak kaydediliyor…",
+      "sent": "Gönderildi",
+      "sentByAgent": "Ajan tarafından gönderildi",
+      "draft": "Taslak olarak kaydedildi",
+      "draftByAgent": "Ajan tarafından taslak olarak kaydedildi",
+      "openMessage": "Mesajı aç",
+      "openRoom": "Odayı aç",
+      "conflict": "Orada zaten bir taslağınız var:",
+      "keepBoth": "İkisini de tut",
+      "replace": "Değiştir",
+      "cancel": "İptal",
+      "sendPending": "5 saniye içinde gönderilecek",
+      "sendLater": "Daha sonra gönder",
+      "sendAt": "Gönderme tarihi ve saati",
+      "schedule": "Zamanla",
+      "inAnHour": "Bir saat sonra",
+      "tomorrow": "Yarın bu saatte",
+      "changeTime": "Saati değiştir",
+      "saveTime": "Saati kaydet",
+      "leaveTime": "Değiştirme",
+      "scheduled": "Zamanlandı: {{time}}",
+      "pastTime": "Gelecekte bir zaman seçin.",
+      "missed": "Gönderilmedi. Planlanan zamanda ({{time}}) uygulama çalışmıyordu veya çevrimiçi değildi. Şimdi gönderin veya başka bir zaman seçin.",
+      "undo": "Geri al"
+    },
+    "aboutUser": {
+      "hint": "Dilediğiniz gibi düzenleyin. Kaydettikten sonra her yeni sohbet bununla başlar.",
+      "replaces": "Kaydederseniz şu anki metninizin yerini alır.",
+      "saved": "Kaydedildi. Her yeni sohbet bununla başlar.",
+      "save": "Kaydet",
+      "failed": "Metin kaydedilmedi. Yeniden deneyin.",
+      "sources": "Mesajlarınızı okuduğu yerler",
+      "sourcesHint": "Eksik bir oda veya kişi mi var ya da biri sayılmamalı mı? Aşağıda ajana söyleyin.",
+      "rooms": {
+        "title": "Ajan hangi mesajları okusun?",
+        "description": "Son 30 günde buralara yazdınız. Ajan, seçtiğiniz yerlerde mesajlarınızı arar ve siz başlatmadan hiçbir şey okumaz.",
+        "loading": "Son zamanlarda yazdığınız odalar aranıyor…",
+        "none": "Oda bulunamadı. Bunun yerine odaları mesaj alanına yazın, örneğin /how-i-work #general.",
+        "messages_one": "{{count}} mesaj",
+        "messages_other": "{{count}} mesaj",
+        "many": "{{count}}+ mesaj",
+        "add": "Oda veya kişi ekle",
+        "start_one": "{{count}} sohbeti oku",
+        "start_other": "{{count}} sohbeti oku",
+        "noMatch": "Yazdığınız başka hiçbir oda eşleşmiyor.",
+        "loadFailed": "Odalar yüklenmedi. Yeniden deneyin veya odaları mesaj alanına yazın, örneğin /how-i-work #general.",
+        "retry": "Yeniden dene",
+        "startFailed": "Ajan başlamadı. Hâlâ yanıt veriyorsa bitmesini bekleyin. Ardından yeniden deneyin.",
+        "deep": "Ayrıntılı oku",
+        "deepHint": "Bu odaların her birinde son 100 mesaj yerine bir yıla kadar olan mesajlarınızı okur. Birkaç dakika sürebilir ve ajanınızın planından daha çok kullanır.",
+        "reading": "Mesajlarınız okunuyor",
+        "readSoFar_one": "Şu ana kadar {{count}} mesaj okundu",
+        "readSoFar_other": "Şu ana kadar {{count}} mesaj okundu",
+        "readingHint": "Çalışma alanı, uygulamanın okuma hızını sınırlar; bu nedenle okuma bir dakikaya kadar duraklayabilir. Bu sırada başka işler yapabilirsiniz.",
+        "useThese": "Durdur ve bunları kullan",
+        "stop": "Durdur"
+      }
+    },
+    "skillDraft": {
+      "title": "Yeni beceri",
+      "name": "Ad",
+      "description": "Açıklama",
+      "instructions": "Talimatlar",
+      "hint": "Okuyun ve istediğiniz gibi düzenleyin. Beceriyi her çalıştırdığınızda ajan bu talimatları izler.",
+      "saved": "Kaydedildi. Çalıştırmak için mesaj alanına /{{name}} yazın.",
+      "taken": "Bu ada sahip bir beceri veya komut zaten var. Başka bir ad seçin.",
+      "failed": "Beceri kaydedilmedi. Ad için a'dan z'ye harfler, rakamlar veya kısa çizgiler gerekir. Kontrol edip yeniden deneyin.",
+      "save": "Beceriyi kaydet"
+    },
+    "savedNote": {
+      "title": "Hatırlanacak not",
+      "hint": "Dilediğiniz gibi düzenleyin. Kaydettikten sonra bu çalışma alanındaki yeni sohbetler onu kullanır.",
+      "saved": "Kaydedildi. Bu çalışma alanındaki yeni sohbetler onu kullanır. Ayarlar > Ajan bölümünde düzenleyin veya silin.",
+      "off": "Kayıtlı notlar, Ayarlar > Ajan bölümünde kapalı.",
+      "save": "Kaydet",
+      "failed": "Not kaydedilmedi. Bir çalışma alanında en fazla {{max}} not olabilir: Ayarlar > Ajan bölümünde birini silin veya yeniden deneyin."
+    },
+    "queue": {
+      "title": "Kuyruktaki istemler",
+      "position": "{{position}} / {{count}}",
+      "edit": "Düzenle",
+      "startsAfter": "İlki, yanıt bitince başlar",
+      "escHint": "Esc yanıtı durdurur",
+      "paused": "Duraklatıldı",
+      "resume": "Kuyruğu sürdür",
+      "pausedHint": "Kuyruğu sürdürene veya gönderene kadar hiçbir şey başlamaz",
+      "remove": "Kuyruktan kaldır",
+      "add": "Ajan bitirince gönder",
+      "expand": "İstemin tamamını göster",
+      "collapse": "Daha az göster",
+      "moveUp": "Yukarı taşı",
+      "moveDown": "Aşağı taşı",
+      "editing": "Mesaj kutusunda düzenleniyor",
+      "cancelEdit": "İptal",
+      "sendNow": "Şimdi gönder",
+      "stopAndSendNow": "Durdur ve şimdi gönder"
+    },
+    "question": {
+      "skip": "Atla",
+      "previous": "Önceki",
+      "next": "Sonraki",
+      "step": "{{index}} / {{total}}",
+      "collapse": "Seçenekleri gizle",
+      "expand": "Seçenekleri göster",
+      "typed": "Veya yanıtınızı mesaj kutusuna yazın",
+      "typedChosen": "Bir yanıt yazdınız. Mesaj kutusuna yenisini yazın veya bir seçenek belirleyin",
+      "answer": "Yanıtla"
+    },
+    "instructions": {
+      "title": "Bu sohbetin talimatları",
+      "description": "Ajan, bu sohbetteki her yanıtta bu metne uyar. Diğer sohbetler bunu almaz.",
+      "descriptionInRoom": "Ajan, bu sohbetteki her yanıtta bu metne uyar. Aşağıda açık odanın varsayılanı olarak kaydetmediğiniz sürece diğer sohbetler bunu almaz.",
+      "placeholder": "Örneğin: Türkçe ve kısa listelerle yanıt ver.",
+      "save": "Kaydet",
+      "cancel": "İptal",
+      "remove": "Kaldır",
+      "mark": "Bu sohbetin talimatları var. Düzenlemek için tıklayın.",
+      "chip": "Talimatlar açık",
+      "scheduled": "Zamanlanmış görevler kendi sohbetlerini başlatır ve bu talimatları almaz.",
+      "room": {
+        "title": "Açık odanın varsayılanı",
+        "description": "Bu odada başlattığınız yeni sohbetler yukarıdaki metinle başlayabilir.",
+        "saved": "Bu odada başlattığınız yeni sohbetler şu metinle başlar:",
+        "save": "Varsayılan olarak kaydet",
+        "remove": "Varsayılanı kaldır"
+      }
+    },
+    "scheduledMark": "Zamanlanmış bir görev tarafından başlatıldı",
+    "taskRuns_one": "{{count}} çalıştırma",
+    "taskRuns_other": "{{count}} çalıştırma",
+    "cutNotice": {
+      "title_one": "{{count}} yanıt yarıda kaldı",
+      "title_other": "{{count}} yanıt yarıda kaldı",
+      "quit": "Uygulamadan çıkıldı (saat: {{time}}).",
+      "crash": "Uygulama beklenmedik şekilde durdu. Son değişiklik: {{time}}.",
+      "open": "Aç",
+      "openLabel": "Aç: {{title}}",
+      "resumeAll": "Tümünü sürdür",
+      "hint": "Tümünü sürdür, her ajandan yanıtını tamamlamasını ister. Kapat, yanıtları olduğu gibi bırakır."
+    },
+    "contextMeter": "Bağlam: {{used}} / {{size}} token ({{percent}})",
+    "contextDetails": {
+      "title": "Bağlam",
+      "tokens": "{{used}} / {{size}} token kullanıldı",
+      "free": "{{free}} boş",
+      "almostFull": "Neredeyse dolu. Ajan eski mesajların ayrıntılarını kaybedebilir.",
+      "holdsTitle": "Neler içerir",
+      "holds": "Ajanın bu konuşmadan hatırladığı her şey: başlangıç talimatları, mesajlarınız, yanıtları ve okuduğu mesajlar ile dosyalar. Kısa metin parçaları olan token'larla ölçülür.",
+      "fullTitle": "Dolduğunda",
+      "full": "{{percent}} aşıldığında uygulama, bir sonraki mesajınızdan önce ajandan bağlamı kısaltmasını ister. Ajan eski bölümün bir özetini saklar.",
+      "clearHint": "Ajan yukarıdaki mesajları unutur. Mesajlar ekranda kalır."
+    },
+    "plan": {
+      "title": "Plan",
+      "progress": "{{done}} / {{total}} tamamlandı",
+      "allDone": "Tümü tamamlandı {{done}}/{{total}}",
+      "step": "Adım {{index}} / {{total}}:",
+      "expand": "Plan adımlarını göster",
+      "collapse": "Plan adımlarını gizle",
+      "status": {
+        "pending": "Başlamadı",
+        "in_progress": "Sürüyor",
+        "completed": "Tamamlandı"
+      }
+    }
+  },
   "notifications": {
     "reply": "Yanıtla"
-  }
+  },
+  "todos": {
+    "title": "Yapılacaklar",
+    "tabWithCount": "Yapılacaklar ({{count}})",
+    "contextMenu": {
+      "add": "Yapılacaklara ekle"
+    },
+    "open": "Mesajı aç",
+    "markDone": "Tamamlandı olarak işaretle",
+    "reopen": "Yeniden aç",
+    "message": "Mesaj",
+    "task": "Görev",
+    "note": "Not",
+    "editNote": "Notu düzenle",
+    "remove": "Kaldır",
+    "byAgent": "Ajan ekledi",
+    "changedByAgent": "Ajan tarafından değiştirildi",
+    "askAgent": "Ajana sor",
+    "addPlaceholder": "Görev ekle",
+    "empty": "Bekleyen bir şey yok",
+    "emptyHint": "Bir mesaja sağ tıklayıp Yapılacaklara ekle seçeneğini seçin veya yukarıdan görev ekleyin.",
+    "notePlaceholder": "Bununla ilgili ne yapılacak",
+    "review": "Gözden geçir",
+    "reviewHint": "Hangi öğeleri zaten yanıtladığınızı ajana sorun",
+    "suggestions": {
+      "find": "Görev öner",
+      "findHint": "Ajandan son odalarınızdaki görevleri isteyin",
+      "prompt": "Bu çalışma alanında benim için görevler bul. Son 7 günde mesaj gelen odalarımı oku. İnsanların benden istediklerini, son tarihleri ve yapmaya söz verdiklerimi ara. Her biri için add_todo aracını `suggest: true`, `permalink` olarak mesajın bağlantısı, oda adı, yazar, kısa bir alıntı ve ne yapılacağını söyleyen bir notla çağır. Zaten yanıtladıklarımı ve Yapılacaklar listemde zaten olanları atla. Ardından kaç görev önerdiğini söyle.",
+      "accept": "Kabul et",
+      "dismiss": "Yok say"
+    },
+    "reviewPrompt": "Bu çalışma alanındaki açık Yapılacaklar öğelerimi gözden geçir. Her öğeyi ve konuşmasını oku. Zaten yanıtladıklarımı tamamlandı olarak işaretle. Ardından kalanları en eskiden başlayarak listele ve her birinin benden ne beklediğini söyle.",
+    "views": {
+      "now": "Şimdi",
+      "suggested": "Önerilen",
+      "later": "Sonra",
+      "waiting": "Bekliyor",
+      "done": "Tamamlandı"
+    },
+    "viewWithCount": "{{view}} ({{count}})",
+    "emptyView": {
+      "suggested": "Öneri yok",
+      "later": "Sonraya bırakılan bir şey yok",
+      "waiting": "Beklemede olan bir şey yok",
+      "done": "Henüz tamamlanan bir şey yok"
+    },
+    "lists": {
+      "filter": "Liste",
+      "all": "Tüm listeler",
+      "inbox": "Gelen Kutusu",
+      "actions": "Liste işlemleri",
+      "new": "Yeni liste",
+      "rename": "Listeyi yeniden adlandır",
+      "delete": "Listeyi sil",
+      "namePlaceholder": "Liste adı",
+      "moveTo": "Listeye taşı",
+      "deleteQuestion": "\"{{list}}\" listesi silinsin mi?",
+      "deleteDetail": "Öğeleri kalır ve Gelen Kutusu'na döner."
+    },
+    "actions": "Diğer işlemler",
+    "when": "Ne zaman",
+    "moveToNow": "Şimdi'ye taşı",
+    "laterTomorrow": "Sonra: yarın",
+    "laterNextWeek": "Sonra: gelecek hafta",
+    "laterPick": "Sonra: tarih seç",
+    "laterDate": "Tarih ve saat",
+    "laterUntil": "Geri geleceği zaman: {{date}}",
+    "waitingFor": "Beklenen…",
+    "waitingPlaceholder": "Neyi bekliyorsunuz?",
+    "waitingReason": "Beklenen: {{reason}}",
+    "waitingNoReason": "Bekliyor",
+    "nudge": {
+      "due": "Anımsatıcı",
+      "reply": "Yeni yanıt",
+      "answered": "Yanıtladınız"
+    },
+    "notification": {
+      "due": "Yapılacaklar: zamanı geldi",
+      "dueMany": "{{count}} Yapılacaklar öğesi yeniden Şimdi'de"
+    },
+    "reviewListPrompt": "Bu çalışma alanındaki \"{{list}}\" listesinde bulunan açık Yapılacaklar öğelerimi gözden geçir. Her öğeyi ve konuşmasını oku. Zaten yanıtladıklarımı tamamlandı olarak işaretle. Ardından kalanları en eskiden başlayarak listele ve her birinin benden ne beklediğini söyle.",
+    "cancel": "İptal"
+  },
+  "Avatar": "Avatar",
+  "Full_profile": "Tam profil",
+  "Loading": "Yükleniyor",
+  "Local_Time": "Yerel Zaman",
+  "Room_roles": "Oda rolleri",
+  "User_card": "Kullanıcı kartı",
+  "User_card_actions": "Kullanıcı kartı işlemleri",
+  "Username": "Kullanıcı adı",
+  "Workspace_roles": "Çalışma alanı rolleri",
+  "Collapse": "Daralt",
+  "Copied": "Kopyalandı",
+  "Copy": "Kopyala",
+  "Expand": "Genişlet",
+  "Go_to_href": "Git: {{href}}",
+  "Highlighted_chosen_word": "Seçilen kelime vurgulandı",
+  "Mentions_all_room_members": "Odadaki tüm üyelerden bahseder",
+  "Mentions_channel": "Kanaldan bahseder",
+  "Mentions_online_room_members": "Çevrimiçi oda üyelerinden bahseder",
+  "No_results_found": "Sonuç bulunamadı",
+  "Not_in_channel": "Kanalda değil",
+  "Results": "Sonuçlar",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler gizli. Göstermek için etkinleştirin.",
+  "Suggestion_from_recent_messages": "Son mesajlardan öneri",
+  "Unavailable_in_encrypted_channels": "Şifreli kanallarda kullanılamaz",
+  "Upload_failed": "Yükleme başarısız"
 }

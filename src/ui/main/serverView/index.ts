@@ -87,6 +87,19 @@ const webContentsByServerUrl = new Map<Server['url'], WebContents>();
 
 const VIDEO_CALL_PRELOAD_PATH = 'app/preload/preload.js';
 
+// The agent and the to-dos belong to the app's own windows. No workspace page calls them.
+const APP_ONLY_CHANNELS = /^(?:agent|todos)\//;
+
+// A workspace page reports what happens in it, and nothing else. An agent setting names the
+// program that the app starts, so an action that is not listed here is refused.
+const WORKSPACE_ACTIONS =
+  /^(?:(?:webview|notifications)\/|side-bar\/downloads-button-clicked$)/;
+
+const isAppOnly = (channel: string, args: unknown[] = []): boolean =>
+  APP_ONLY_CHANNELS.test(channel) ||
+  (channel === 'redux/action-dispatched' &&
+    !WORKSPACE_ACTIONS.test(String((args[0] as { type?: unknown })?.type)));
+
 // Chrome keeps its tab audio icon for ~2s after audio goes quiet, so a brief
 // silent gap mid speech (observed ~500ms mid voice-message on the dev app)
 // doesn't blink the indicator off and back on.
@@ -326,7 +339,7 @@ const initializeServerWebContentsAfterReady = (
     if (!select(selectIsContextMenuEnabled)) {
       return;
     }
-    const menu = createPopupMenuForServerView(guestWebContents, params);
+    const menu = await createPopupMenuForServerView(guestWebContents, params);
     menu.popup({ window: rootWindow });
   };
   guestWebContents.addListener('context-menu', handleContextMenu);
@@ -1019,16 +1032,17 @@ export const attachGuestWebContentsEvents = async (): Promise<void> => {
     }
   });
 
-  setTrustedSenderCheck((event) => {
+  setTrustedSenderCheck((event, channel, args) => {
     const serverUrl = getServerUrlByWebContentsId(event.sender.id);
     if (
       !serverUrl ||
-      isRequestFromKnownServer(event.senderFrame?.url, [{ url: serverUrl }])
+      (!isAppOnly(channel, args) &&
+        isRequestFromKnownServer(event.senderFrame?.url, [{ url: serverUrl }]))
     ) {
       return true;
     }
     loggers.servers.warn(
-      `Ignored a desktop API call from ${event.senderFrame?.origin} in ${serverUrl}`
+      `Ignored a desktop API call (${channel}) from ${event.senderFrame?.origin} in ${serverUrl}`
     );
     return false;
   });

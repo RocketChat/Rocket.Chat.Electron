@@ -26,11 +26,15 @@ export const invoke = <N extends Channel>(
     webContents.send(channel, id, ...args);
   });
 
-let isTrustedSender: (event: IpcMainInvokeEvent) => boolean = () => true;
+type TrustedSenderCheck = (
+  event: IpcMainInvokeEvent,
+  channel: string,
+  args: unknown[]
+) => boolean;
 
-export const setTrustedSenderCheck = (
-  check: (event: IpcMainInvokeEvent) => boolean
-): void => {
+let isTrustedSender: TrustedSenderCheck = () => true;
+
+export const setTrustedSenderCheck = (check: TrustedSenderCheck): void => {
   isTrustedSender = check;
 };
 
@@ -42,7 +46,7 @@ export const handle = <N extends Channel>(
   ) => Promise<ReturnType<Handler<N>>>
 ): (() => void) => {
   ipcMain.handle(channel, (event, ...args: any[]) => {
-    if (!isTrustedSender(event)) {
+    if (!isTrustedSender(event, channel, args)) {
       return undefined;
     }
     return handler(event.sender, ...(args as Parameters<Handler<N>>));

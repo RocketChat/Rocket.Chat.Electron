@@ -22,6 +22,8 @@ export type SettingsSectionItem = {
   id: string;
   label: string;
   icon: IconName;
+  /** A short tag after the label, such as "Experimental". */
+  tag?: string;
   /** Settings inside this section that the query matched, if any. */
   matches: string[];
 };
@@ -153,6 +155,7 @@ export const SettingsSidebar = ({
                   controlsId={SETTINGS_TABPANEL_ID}
                   label={section.label}
                   icon={section.icon}
+                  tag={section.tag}
                   // Why the section matched, when it was not the name itself.
                   description={section.matches.join(' · ') || undefined}
                   isSelected={section.id === currentSection}

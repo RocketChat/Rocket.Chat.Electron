@@ -5,7 +5,15 @@ import { findTicketKeys } from './ticketKeys.lib';
 
 const files = execFileSync(
   'git',
-  ['ls-files', '--', 'src', 'scripts', '.github/workflows'],
+  [
+    'ls-files',
+    '--',
+    'src',
+    'scripts',
+    '.github/workflows',
+    // Exact copies of core, which `lint:core-ui` keeps unchanged.
+    ':(exclude)src/vendor',
+  ],
   { encoding: 'utf8' }
 )
   .split('\n')

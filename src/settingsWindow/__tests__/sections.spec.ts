@@ -32,6 +32,19 @@ describe('SETTINGS_SECTIONS', () => {
     expect(ids).toContain('videoCalls');
   });
 
+  it('gives dictation its own section after video calls, before advanced', () => {
+    const ids = SETTINGS_SECTIONS.map((section) => section.id);
+    expect(ids.indexOf('dictation')).toBe(ids.indexOf('videoCalls') + 1);
+    expect(ids.indexOf('advanced')).toBeGreaterThan(ids.indexOf('dictation'));
+  });
+
+  it('hides the dictation section outside Developer Mode', () => {
+    const dictation = SETTINGS_SECTIONS.find(
+      (section) => section.id === 'dictation'
+    );
+    expect(dictation?.isDeveloperOnly).toBe(true);
+  });
+
   it('lists every section, gating developer content inside Advanced instead', () => {
     const ids = SETTINGS_SECTIONS.map((section) => section.id);
     expect(ids).toContain('advanced');

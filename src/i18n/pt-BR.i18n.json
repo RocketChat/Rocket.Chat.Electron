@@ -1,5 +1,18 @@
 {
+  "Failed_to_copy": "Falha ao copiar",
   "contextMenu": {
+    "sendToAgent": "Enviar para o agente",
+    "agent": {
+      "ask": "Perguntar sobre isto",
+      "summarize": "Resumir",
+      "summarizePrompt": "Resuma isto: o que as pessoas precisam, o que decidiram e o que ainda está em aberto.",
+      "reply": "Escrever uma resposta",
+      "replyPrompt": "Proponha uma resposta minha para isto.",
+      "translate": "Traduzir",
+      "translatePrompt": "Traduza isto para {{language}}. Se já estiver em {{language}}, diga isso em vez de traduzir.",
+      "thread": "Perguntar sobre esta thread",
+      "threadPrompt": "Leia esta thread inteira e depois proponha uma resposta que eu possa enviar nela."
+    },
     "cut": "Recor&tar",
     "copy": "&Copiar",
     "paste": "Co&lar",
@@ -208,6 +221,7 @@
       }
     },
     "item": {
+      "retryFailed": "Abra a mensagem original e baixe o arquivo novamente.",
       "cancel": "Cancelar",
       "copyLink": "Copiar link",
       "errored": "Download cancelado",
@@ -216,8 +230,7 @@
       "remove": "Remover da lista",
       "resume": "Continuar",
       "retry": "Tentar novamente",
-      "showInFolder": "Mostrar na Pasta",
-      "retryFailed": "Abra a mensagem original e baixe o arquivo novamente."
+      "showInFolder": "Mostrar na Pasta"
     },
     "showingResults": "Mostrando resultados {{first}} - {{last}} de {{count}}",
     "empty": {
@@ -228,6 +241,13 @@
       "title": "Nenhum download encontrado",
       "subtitle": "Tente ajustar seus filtros ou a busca."
     }
+  },
+  "dictation": {
+    "listening": "● Ouvindo… {{shortcut}} para parar",
+    "transcribing": "Transcrevendo…",
+    "failed": "O ditado falhou. Tente de novo.",
+    "copied": "Seu ditado está na área de transferência. Cole onde quiser.",
+    "micBlocked": "Permita que o Rocket.Chat use o microfone nas configurações do sistema."
   },
   "certificatesManager": {
     "title": "Gerenciador de certificados",
@@ -243,6 +263,7 @@
     "title": "Configurações",
     "general": "Geral",
     "certificates": "Certificados",
+    "dictation": "Ditado",
     "options": {
       "report": {
         "title": "Relatar erros aos desenvolvedores",
@@ -259,6 +280,29 @@
       "downloadsPercentage": {
         "title": "Percentual de download",
         "description": "Mostrar o percentual de progresso do download na barra de abas."
+      },
+      "dictation": {
+        "title": "Ditado",
+        "description": "Pressione {{shortcut}} em um campo de texto para ditar. A fala é transcrita neste computador, e o áudio nunca sai dele.",
+        "shortcut": "Atalho",
+        "shortcutNeedsModifier": "Use Ctrl, Cmd ou Alt no atalho, para que digitar não inicie o ditado.",
+        "models": "Modelos de fala",
+        "inUse": "Em uso",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Melhor precisão",
+          "balanced": "Equilibrado",
+          "fast": "Rápido",
+          "fastest": "Mais rápido, menor precisão"
+        },
+        "modelMissing": "Não baixado",
+        "modelDownloading": "Baixando {{receivedBytes, byteSize}} de {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Baixado",
+        "modelError": "Falha no download: {{message}}",
+        "selectedMissing": "O ditado precisa do {{name}}. Baixe-o ou escolha um modelo já baixado.",
+        "download": "Baixar modelo",
+        "cancel": "Cancelar",
+        "remove": "Remover modelo"
       },
       "hardwareAcceleration": {
         "title": "Aceleração de hardware",
@@ -311,38 +355,6 @@
         "systemDefault": "Sistema Padrão",
         "loading": "Carregando navegadores...",
         "current": "Usando atualmente:"
-      },
-      "clearE2eeSearchIndex": {
-        "title": "Limpar índice de busca",
-        "description": "Apaga o índice de busca deste dispositivo, para todos os workspaces. Cada workspace cria o índice de novo a partir do servidor.",
-        "confirm": {
-          "title": "Limpar índice de busca",
-          "message": "Isso apaga o índice de busca deste dispositivo, para todos os workspaces. Cada workspace cria o índice de novo a partir do servidor. Até lá, a busca encontra menos mensagens criptografadas.",
-          "confirm": "Limpar índice",
-          "cancel": "Cancelar"
-        }
-      },
-      "e2eeSearchIndexStats": {
-        "title": "Índice de busca neste dispositivo",
-        "empty": "Este dispositivo não tem índice de busca.",
-        "removedServer": "Workspace removido",
-        "countWhenOpen": "A contagem de mensagens aparece quando o workspace abre o índice",
-        "messages_one": "{{count}} mensagem",
-        "messages_other": "{{count}} mensagens",
-        "messages_many": "{{count}} de mensagens",
-        "onDisk": "{{size, byteSize}} no disco",
-        "encrypted": "Criptografado no disco",
-        "limit": {
-          "native-module-unavailable": "Índice rápido indisponível neste sistema. A busca continua funcionando, mas a indexação é mais lenta."
-        },
-        "unavailable": {
-          "no-encryption": "Este sistema não consegue criptografar arquivos para o app, então a busca de mensagens criptografadas está desligada neste dispositivo. O app não mantém um índice de busca sem criptografia.",
-          "basic-text-backend": "Nenhum chaveiro do sistema está disponível, então a busca de mensagens criptografadas está desligada neste dispositivo. Instale o gnome-keyring ou o KWallet, desbloqueie-o e reinicie o app. Se o app não reconhecer o seu ambiente de trabalho, inicie-o com --password-store=gnome-libsecret.",
-          "keychain-timeout": "O chaveiro do sistema não respondeu a tempo, então a busca de mensagens criptografadas está desligada por enquanto. Desbloqueie o chaveiro, ou crie-o quando o sistema pedir, e depois recarregue o workspace.",
-          "hard-coded-wrap": "Nenhum chaveiro do sistema está disponível, então a busca de mensagens criptografadas está desligada neste dispositivo. Instale o gnome-keyring ou o KWallet, desbloqueie-o e reinicie o app. Se o app não reconhecer o seu ambiente de trabalho, inicie-o com --password-store=gnome-libsecret.",
-          "snap": "O pacote snap não consegue acessar o chaveiro do sistema, então a busca de mensagens criptografadas está desligada neste dispositivo. Execute sudo snap connect rocketchat-desktop:password-manager-service em um terminal e reinicie o app.",
-          "user-limit": "Este workspace já tem o índice de busca de 4 usuários neste computador, então o índice de outro usuário não abre. Use “Limpar índice de busca local” para liberar espaço."
-        }
       },
       "clearPermittedScreenCaptureServers": {
         "title": "Limpar Permissões de Captura de Tela",
@@ -415,6 +427,423 @@
           "closed": "Fechado"
         }
       },
+      "agentGroups": {
+        "panel": "Painel",
+        "conversations": "Novas conversas",
+        "conversationsDescription": "Como uma nova conversa começa. Você pode mudar o agente e o acesso dele em cada conversa, no campo de mensagem.",
+        "folders": "Pastas",
+        "agents": "Agentes",
+        "agentsDescription": "Os agentes que o painel pode usar. Cada agente roda neste computador com o próprio login.",
+        "access": "Acesso aos workspaces",
+        "accessDescription": "Os workspaces que o agente pode ler como o seu usuário. Depois de revogar o acesso, você pode conectar de novo pelo painel.",
+        "experimental": "Recursos experimentais",
+        "experimentalPrompts": "Prompts e mensagens",
+        "experimentalConversation": "Em uma conversa",
+        "experimentalList": "Lista de conversas",
+        "experimentalBackground": "Execuções em segundo plano e notificações",
+        "experimentalTools": "Habilidades e ferramentas"
+      },
+      "agentTodos": {
+        "title": "Lista de tarefas",
+        "description": "Mostra a aba Tarefas no painel do agente. Quando está desligada, os itens ficam guardados, mas você não recebe lembretes e os agentes não podem lê-los."
+      },
+      "agentDraftTool": {
+        "title": "Salvar rascunhos",
+        "description": "O agente pode colocar sozinho uma mensagem no campo de mensagem de uma sala ou thread. Ele nunca substitui um rascunho seu. Desligado, ele só propõe mensagens. Experimental."
+      },
+      "agentSendTool": {
+        "title": "Enviar mensagens",
+        "description": "O agente pode enviar mensagens sozinho em seu nome. Ele também lê mensagens de outras pessoas, e uma delas pode fazê-lo postar. No modo Supervisionado, ele pergunta antes de cada envio. Experimental."
+      },
+      "agentDefaultProvider": {
+        "title": "Agente padrão",
+        "description": "O agente que responde em uma nova conversa."
+      },
+      "agentDefaultRuntimeMode": {
+        "title": "Acesso padrão",
+        "description": "O que o agente de uma nova conversa pode fazer antes de perguntar a você."
+      },
+      "agentAboutUser": {
+        "title": "Como eu trabalho",
+        "description": "O que o agente deve saber sobre você, como a sua função, como você escreve e o que é importante para você. O agente recebe isso no início de cada nova conversa.",
+        "placeholder": "Eu lidero a equipe de suporte. Escreva mensagens curtas, sem saudação.",
+        "write": "Escrever com o agente",
+        "writeHint": "Você escolhe as salas. O agente lê as suas mensagens nelas e sugere um texto, que você edita e salva."
+      },
+      "agentMemories": {
+        "title": "O que o agente lembra",
+        "description": "O que uma nova conversa pode usar das anteriores. Exclua ou desligue um item, e a próxima conversa começa sem ele.",
+        "empty": "O agente não lembra nada sobre você entre as conversas.",
+        "aboutUser": "Como eu trabalho",
+        "savedAt": "Salvo em {{date}}",
+        "delete": "Excluir \"Como eu trabalho\"",
+        "deleted": "\"Como eu trabalho\" foi excluído.",
+        "undo": "Desfazer",
+        "pastConversations": "Conversas anteriores",
+        "conversationCount_one": "O agente pode buscar em {{count}} conversa neste computador.",
+        "conversationCount_many": "O agente pode buscar em {{count}} conversas neste computador.",
+        "conversationCount_other": "O agente pode buscar em {{count}} conversas neste computador.",
+        "ownWorkspaceOnly": "Cada busca cobre só o workspace da própria conversa.",
+        "turnOff": "Desligar",
+        "turnOffPastConversations": "Desligar \"Buscar conversas anteriores\"",
+        "notes": "Notas salvas",
+        "note": "Nota",
+        "editNote": "Editar nota",
+        "deleteNote": "Excluir nota",
+        "noteDeleted": "A nota foi excluída.",
+        "saveNote": "Salvar",
+        "cancelEdit": "Cancelar"
+      },
+      "agentWorkingFolder": {
+        "title": "Pasta de trabalho",
+        "description": "A pasta onde o agente é executado. Deixe vazio para usar a pasta do próprio agente.",
+        "placeholder": "/caminho/da/pasta"
+      },
+      "agentCodeFolders": {
+        "title": "Pastas de código",
+        "description": "Pastas de código que o agente pode ler para responder perguntas. Descreva cada uma, para o agente consultar a pasta certa. O Claude Agent e o OpenCode se recusam a alterá-las com as próprias ferramentas de arquivo, mas um script ou comando de shell ainda pode. Os outros agentes só recebem a instrução de não alterá-las.",
+        "about": "O que {{folder}} contém",
+        "aboutPlaceholder": "O que contém, por exemplo: o app desktop",
+        "remove": "Remover {{folder}}",
+        "add": "Adicionar pasta"
+      },
+      "agentStarterPrompts": {
+        "title": "Sugestões iniciais",
+        "description": "As sugestões que uma nova conversa oferece. As sugestões padrão perguntam sobre a sala aberta, ou sobre todo o workspace quando nenhuma sala vai com a mensagem. Escreva uma sugestão por linha. Deixe o campo vazio para não mostrar sugestões.",
+        "restore": "Restaurar padrões"
+      },
+      "agentSuggestReplies": {
+        "title": "Sugerir respostas",
+        "description": "Depois de uma resposta, mostra uma próxima pergunta acima do campo de texto. Pressione Tab ou clique para usar. Só o Claude Agent faz sugestões, e cada uma usa uma solicitação da sua conta Claude."
+      },
+      "agentDailyBrief": {
+        "title": "Resumo da manhã",
+        "description": "De segunda a sexta, inicia uma conversa sobre o que espera por você e avisa quando estiver pronta. Se o aplicativo estiver fechado nesse horário, ela começa quando você o abrir. Ela só lê e usa o seu plano do agente. O Grok não pode criá-la.",
+        "time": "Horário do resumo",
+        "workspace": "Workspace do resumo"
+      },
+      "agentCompactShare": {
+        "title": "Encurtar conversas longas",
+        "description": "Quando uma conversa ocupa mais do que esta parte do que o modelo consegue lembrar, o aplicativo pede ao agente para encurtá-la antes da sua próxima mensagem. Uma parte menor usa menos tokens, mas o agente guarda menos detalhes."
+      },
+      "agentSkills": {
+        "title": "Habilidades",
+        "description": "Instruções que você executa com / e o nome delas no campo de mensagem. Para adicionar as suas, crie uma pasta com o nome da habilidade e coloque nela um arquivo SKILL.md com as instruções.",
+        "open": "Abrir a pasta de habilidades"
+      },
+      "agentProvider": {
+        "status": {
+          "checking": "Verificando…",
+          "ready": "Pronto",
+          "signedIn": "Conectado",
+          "notSignedIn": "Não conectado",
+          "notInstalled": "Não instalado",
+          "unavailable": "Indisponível",
+          "disabled": "Desligado",
+          "version": "Versão {{version}}"
+        },
+        "offHint": "Ligue para oferecer o {{agent}} no painel do agente.",
+        "checkAgain": "Verificar novamente",
+        "options": "Opções de inicialização",
+        "optionsAgent": "Opções de inicialização do {{agent}}",
+        "binaryPath": {
+          "title": "Caminho do executável",
+          "description": "O executável do {{agent}}. Deixe vazio para usar o que está no seu PATH."
+        },
+        "homePath": {
+          "title": "Caminho de {{variable}}",
+          "description": "A pasta onde o {{agent}} guarda a configuração. Deixe vazio para usar {{folder}}."
+        },
+        "launchArgs": {
+          "title": "Argumentos de inicialização",
+          "description": "Argumentos extras para {{command}} quando uma sessão começa.",
+          "placeholder": "ex.: {{example}}"
+        },
+        "userSetup": {
+          "title": "Usar minha configuração do {{agent}}",
+          "description": "Carrega seu CLAUDE.md, settings, hooks, skills, plugins e servidores MCP, como o {{agent}} faz no terminal. Suas regras de permissão passam a decidir quais ferramentas rodam sem as perguntas do modo Supervisionado, também ferramentas MCP que enviam ou alteram coisas. Mensagens de outras pessoas no workspace chegam ao agente, então permita só as ferramentas em que você confia."
+        },
+        "update": {
+          "available": "A versão {{version}} está disponível",
+          "copy": "Copiar comando",
+          "copied": "Copiado"
+        },
+        "usage": {
+          "checking": "Verificando uso…",
+          "unavailable": "Os limites de uso não são mostrados para este agente. Você ainda pode usá-lo.",
+          "session": "Sessão",
+          "weekly": "Semanal",
+          "monthly": "Mensal",
+          "left": "{{left}}% restante",
+          "resets": "Reinicia {{resets}}"
+        }
+      },
+      "agentWorkspaceAccess": {
+        "revoke": "Revogar acesso",
+        "none": "O agente não está conectado a nenhum workspace."
+      },
+      "agentQueueWhileWorking": {
+        "title": "Enviar enquanto o agente trabalha",
+        "description": "Durante uma resposta, Enviar guarda o próximo prompt em uma fila acima do campo de mensagem. Ele começa sozinho quando a resposta termina. Você pode removê-lo antes de começar."
+      },
+      "agentUndoSend": {
+        "title": "Desfazer envio",
+        "description": "Depois que você clica em Enviar em uma mensagem que o agente escreveu, você tem 5 segundos para desfazer. Depois a mensagem é enviada."
+      },
+      "agentSendLater": {
+        "title": "Enviar mais tarde",
+        "description": "Uma mensagem que o agente escreveu ganha um botão Enviar mais tarde. O aplicativo envia a mensagem como você no horário que você escolher, se estiver aberto e on-line. Se perder o horário, ele pergunta de novo. Desativado, nenhuma mensagem agendada é enviada."
+      },
+      "agentNotificationChoice": {
+        "title": "Escolher as notificações do agente",
+        "description": "Adiciona a opção abaixo. Sem ela, o app avisa sobre cada resposta, pedido de permissão e falha enquanto você olha outra coisa."
+      },
+      "agentNotifyOnlyWhenNeeded": {
+        "title": "Só quando precisar de mim",
+        "description": "Sem notificação quando uma resposta fica pronta. Você ainda recebe uma quando o agente espera sua permissão ou não consegue terminar."
+      },
+      "agentFollowUps": {
+        "title": "Pendências",
+        "description": "Adiciona a skill /follow-ups: o agente lista as menções dos últimos 7 dias que você não respondeu, com links, e escreve respostas em cartões para você enviar."
+      },
+      "agentPastConversations": {
+        "title": "Buscar conversas anteriores",
+        "description": "Dá ao agente uma ferramenta que busca nas suas outras conversas com agentes neste computador (títulos, seus prompts e as respostas dele) quando você menciona algo dito antes. O texto encontrado vai para o agente desta conversa e pode vir de uma conversa com outro provedor de agente. Vale a partir da próxima conversa."
+      },
+      "agentKeepOut": {
+        "title": "Manter fora das conversas anteriores",
+        "description": "O menu de uma conversa tem Manter fora das conversas anteriores. Assim, o agente não encontra nada dela quando trabalha em outra conversa, e a sua própria busca ainda a encontra. Enquanto uma conversa for mantida fora, os agentes também não usam as anotações que fazem por conta própria entre conversas. Quando desativado, só o item do menu some: as conversas que você manteve fora continuam fora."
+      },
+      "agentSavedNotes": {
+        "title": "Notas salvas",
+        "description": "Quando você pede ao agente para lembrar um fato, ele mostra uma nota em um cartão, e só o seu clique a salva. O agente de cada nova conversa no mesmo workspace recebe as suas notas salvas. Elas ficam em O que o agente lembra, onde você pode editar e excluir. Desligado, o agente não propõe notas nem as recebe, e as notas que você salvou são mantidas."
+      },
+      "agentAskQuestions": {
+        "title": "Perguntas com opções",
+        "description": "Quando o Claude Agent pede que você escolha, as opções aparecem em um cartão, e um clique responde no mesmo turno. Desligado, ele pergunta no texto da resposta e você responde com uma nova mensagem. Vale a partir da próxima conversa."
+      },
+      "agentRetryFailedAnswers": {
+        "title": "Tentar de novo após uma resposta com falha",
+        "description": "Quando a última resposta falha, a mensagem dela tem um botão que envia o mesmo pedido de novo, com os links e as imagens. Quando o agente não pode usar o modelo selecionado, um segundo botão abre o menu de modelos. Uma resposta iniciada por um agendamento ou por uma vigia não tem botão."
+      },
+      "agentResumeTurns": {
+        "title": "Continuar respostas interrompidas",
+        "description": "Quando o aplicativo fecha durante uma resposta, a conversa mostra isso na próxima abertura com um botão Continuar, que pede ao agente para terminá-la na mesma conversa."
+      },
+      "agentResumeOnStart": {
+        "title": "Retomar respostas interrompidas ao iniciar",
+        "description": "Na próxima abertura, o aplicativo pede ao agente que termine cada resposta interrompida, sem nenhum clique. Cada uma é mais uma solicitação ao agente, com o acesso da conversa. As respostas do Grok, das tarefas agendadas, do resumo da manhã e dos vigias ainda esperam o seu clique, assim como uma resposta interrompida de novo."
+      },
+      "agentScheduledTasks": {
+        "title": "Tarefas agendadas",
+        "description": "Executa um prompt ou uma /skill em uma nova conversa nos dias e no horário que você escolher, e avisa você. O agente só lê; o que ele propõe espera por você.",
+        "prompt": "Prompt ou /skill",
+        "promptPlaceholder": "Por exemplo: /follow-ups ou \"Resuma o #general desde ontem\"",
+        "time": "Horário",
+        "when": "{{days}} às {{time}}",
+        "workspace": "Workspace",
+        "runsIn": "Executa em {{workspace}}",
+        "held": "Em espera: {{workspace}} não está conectado. A tarefa espera até o agente se conectar a ele de novo.",
+        "paused": "Pausada",
+        "next": "Próxima execução: {{when}}",
+        "add": "Adicionar tarefa",
+        "runNow": "Executar agora",
+        "pause": "Pausar",
+        "resume": "Retomar",
+        "edit": "Editar",
+        "editTask": "Editar tarefa",
+        "save": "Salvar",
+        "delete": "Excluir",
+        "showInstructions": "Mostrar instruções",
+        "hideInstructions": "Ocultar instruções",
+        "lastRun": "Última execução: {{when}} · {{result}}",
+        "result": {
+          "running": "Em execução",
+          "answered": "Respondida",
+          "failed": "Falhou",
+          "urgent": "Urgente, você foi notificado",
+          "quiet": "Nada urgente, sem notificação"
+        },
+        "openConversation": "Abrir conversa",
+        "schedule": "Agendar uma tarefa",
+        "cancel": "Cancelar",
+        "empty": "Nenhuma tarefa agendada ainda. Agende uma para executar um prompt ou uma /skill em um horário definido.",
+        "needPrompt": "Escreva um prompt ou uma /skill para salvar a tarefa.",
+        "needDay": "Escolha pelo menos um dia para salvar a tarefa.",
+        "needRooms": "Escreva os nomes das salas entre colchetes para salvar a tarefa.",
+        "onlyUrgent": "Check-in: ler minhas menções não lidas e me notificar só quando algo for urgente",
+        "checkIn": "Check-in: notifica só quando algo é urgente",
+        "repeat": "Repetir",
+        "onceADay": "Uma vez por dia",
+        "everyHours_one": "A cada hora",
+        "everyHours_many": "A cada {{count}} horas",
+        "everyHours_other": "A cada {{count}} horas",
+        "whenEvery_one": "{{days}}, a cada hora desde {{time}}",
+        "whenEvery_many": "{{days}}, a cada {{count}} horas desde {{time}}",
+        "whenEvery_other": "{{days}}, a cada {{count}} horas desde {{time}}",
+        "starters": {
+          "title": "Começar por uma rotina",
+          "endOfDay": "Fechamento do dia",
+          "endOfDayHint": "Lista o que você fez hoje e o que ainda está em aberto. Roda nos dias úteis às {{time}}.",
+          "endOfDayPrompt": "Faça o fechamento do meu dia. Leia as mensagens e menções de hoje e liste o que consegui fazer, o que ainda está em aberto e o que preciso responder amanhã. Apenas leia e proponha respostas para eu revisar. Não envie nenhuma mensagem.",
+          "weekly": "Destaques da semana",
+          "weeklyHint": "Lista as decisões, os resultados e as perguntas em aberto mais importantes da semana. Roda às sextas às {{time}}.",
+          "weeklyPrompt": "Me dê os destaques desta semana. Leia as mensagens dos últimos sete dias nas salas que eu acompanho e liste as cinco decisões, resultados e perguntas em aberto mais importantes, cada um com um link para a sua mensagem. Apenas leia e proponha para eu revisar. Não envie nenhuma mensagem.",
+          "recap": "Resumo de salas escolhidas",
+          "recapHint": "Resume as últimas 24 horas nas salas que você indicar, com uma seção por sala. Roda todos os dias às {{time}}.",
+          "recapPrompt": "Resuma as mensagens das últimas 24 horas nestas salas: [nomes das salas aqui, separados por vírgulas]. Escreva uma seção para cada sala, com o nome da sala como título, um resumo curto e um link para cada mensagem importante. Apenas leia. Não envie nenhuma mensagem."
+        }
+      },
+      "agentTaskWorkspace": {
+        "title": "Escolher o workspace de uma tarefa agendada",
+        "description": "Com dois ou mais workspaces conectados, cada tarefa agendada tem um workspace onde é executada. Quando ele não está conectado, a tarefa espera. Com isto desativado, cada tarefa é executada no primeiro workspace conectado."
+      },
+      "agentScheduledTaskStarters": {
+        "title": "Rotinas iniciais para tarefas agendadas",
+        "description": "O formulário de uma tarefa agendada oferece três modelos: Fechamento do dia, Destaques da semana e Resumo de salas escolhidas. Um modelo preenche o texto, os dias e o horário, e não salva nada. Os modelos aparecem enquanto o texto estiver vazio."
+      },
+      "agentKeepAwake": {
+        "title": "Manter o computador acordado",
+        "description": "Enquanto o agente responde, uma tarefa agendada roda ou uma vigia o acorda, o computador não entra em repouso. A tela ainda pode desligar. Uma pergunta que espera por você não o mantém acordado."
+      },
+      "agentUnattendedLimits": {
+        "title": "Horário silencioso e Pausar tudo",
+        "description": "Segura as tarefas agendadas, o resumo da manhã e os alertas de observação. O que espera começa quando a pausa ou o horário silencioso termina. Executar agora continua funcionando, e as mensagens de Enviar mais tarde não são seguradas: elas saem no horário que você escolheu.",
+        "pauseAll": "Pausar tudo",
+        "pauseAllDescription": "Segura tudo isso até você desligar esta opção.",
+        "quietHours": "Horário silencioso",
+        "quietHoursDescription": "Segura tudo isso todos os dias entre dois horários.",
+        "from": "De",
+        "until": "Até",
+        "range": "{{start}} às {{end}}",
+        "rangeNextDay": "{{start}} às {{end}} do dia seguinte",
+        "paused": "Estes horários estão desativados porque Pausar tudo está ligado. Eles voltam a valer quando você desligar essa opção."
+      },
+      "agentSuggestedTodos": {
+        "title": "Tarefas sugeridas",
+        "description": "A lista de tarefas ganha o botão Sugerir tarefas. Ele pede ao agente as tarefas que encontrar nas suas salas recentes: o que lhe pediram, prazos e o que você prometeu. Cada uma aparece como sugestão com Aceitar e Descartar. Aceitar a torna uma tarefa normal, e Descartar a remove."
+      },
+      "agentArchiveConversations": {
+        "title": "Arquivar conversas",
+        "description": "O menu de uma conversa tem Arquivar. Uma conversa arquivada sai da lista e fica em Arquivadas, onde você pode restaurá-la. A busca ainda a encontra, e uma nova mensagem a restaura. As mensagens agendadas e as vigias dela continuam ativas. Quando desativado, todas as conversas aparecem na lista."
+      },
+      "agentGroupTaskRuns": {
+        "title": "Agrupar as execuções de uma tarefa agendada",
+        "description": "A lista de conversas mostra as execuções de uma tarefa agendada como um item com a quantidade. Clique nele para ver cada execução. Uma execução fixada mantém o seu lugar, e a busca ainda encontra cada execução. Com esta opção desativada, cada execução tem a sua linha."
+      },
+      "agentNeedsYouFilter": {
+        "title": "Filtro de conversas que aguardam você",
+        "description": "A lista de conversas ganha o botão Aguardam você, com a quantidade de conversas que esperam a sua resposta ou aprovação. Clique nele para mostrar só essas. O filtro termina quando nenhuma espera mais. Com esta opção desativada, a lista não tem esse botão."
+      },
+      "agentFindInConversation": {
+        "title": "Buscar na conversa",
+        "description": "Ctrl+F (Cmd+F no Mac) no agente busca palavras nas suas mensagens e nas respostas da conversa aberta, e também abre as etapas recolhidas que as contêm. Uma conversa aberta a partir de uma busca na lista mostra a primeira ocorrência. No painel lateral, clique antes no painel; no workspace, as teclas continuam buscando na página do workspace."
+      },
+      "agentAskAboutThread": {
+        "title": "Perguntar sobre esta thread",
+        "description": "O menu Enviar para o agente de uma mensagem ganha Perguntar sobre esta thread. Ele abre uma nova conversa com um link para a thread e um pedido para o agente ler a thread e propor uma resposta. O pedido espera no campo de mensagem até você enviá-lo, e a resposta espera em um cartão até você clicar em Enviar. Quando uma vigia acorda o agente por uma resposta em uma thread, ele também lê essa thread e propõe a resposta nela."
+      },
+      "agentTranslate": {
+        "title": "Traduzir",
+        "description": "O menu Enviar para o agente de uma mensagem ganha Traduzir. Ele abre uma nova conversa com um prompt que pede ao agente que traduza a mensagem para o idioma do aplicativo, ou que diga isso quando a mensagem já estiver nesse idioma. O prompt fica no campo de escrita até você enviá-lo, e nada vai para a sala."
+      },
+      "agentMcpServers": {
+        "title": "Mais servidores MCP",
+        "description": "Novas conversas também recebem os servidores MCP que você adicionar aqui, junto com o workspace. O agente pergunta antes de cada chamada a uma ferramenta deles, como para qualquer ferramenta que não é do workspace, a menos que o modo de acesso da conversa permita agir. Execuções que ninguém inicia (tarefas agendadas, o resumo da manhã, observações) não os recebem. Um token é criptografado com o chaveiro do sistema e fica no app.",
+        "name": "Nome do servidor",
+        "namePlaceholder": "Nome, por exemplo docs",
+        "url": "URL do servidor",
+        "token": "Token",
+        "tokenPlaceholder": "Token (opcional), enviado como cabeçalho Bearer",
+        "add": "Adicionar",
+        "withToken": "{{url}} · com token",
+        "enabled": "Usar {{name}} em novas conversas",
+        "delete": "Excluir {{name}}",
+        "problem": {
+          "name": "Use apenas letras, números, - e _, e um nome que não seja rocketchat e não comece com rocketchat_desktop.",
+          "taken": "Já existe um servidor com este nome na lista.",
+          "url": "Digite uma URL http:// ou https://.",
+          "insecure": "Use https:// para enviar um token. http:// simples funciona com um token apenas neste computador (localhost).",
+          "full": "A lista comporta 20 servidores. Exclua um para adicionar outro."
+        }
+      },
+      "agentWatches": {
+        "title": "Vigias",
+        "description": "O agente pode propor vigiar uma sala por uma palavra ou uma menção, e um clique no cartão adiciona a vigia. Uma nova mensagem que corresponde acorda o agente naquela conversa, e você recebe uma notificação. Esse agente só lê; o que ele propõe espera por você.",
+        "empty": "Nenhuma vigia ainda. Peça ao agente, por exemplo: \"Me avise quando alguém mencionar release em #general\".",
+        "keyword": "Contém \"{{keyword}}\"",
+        "mention": "Menciona você",
+        "paused": "Pausada",
+        "pause": "Pausar",
+        "resume": "Retomar",
+        "delete": "Excluir vigia",
+        "full": "Este workspace já tem {{count}} vigias ativas. Pause ou exclua uma antes.",
+        "unreadable": "Não consegue ler esta sala. Entre de novo neste workspace, confirme que você ainda está na sala, ou exclua a vigia."
+      },
+      "agentAutoTitles": {
+        "title": "Títulos automáticos",
+        "description": "Depois da primeira resposta em uma nova conversa, o agente escreve um título de no máximo 6 palavras a partir da sua primeira mensagem e dessa resposta. O menu da conversa tem Gerar novo título, que escreve outro. Claude Agent, Codex e OpenCode escrevem títulos. O Grok não, porque nunca pergunta antes de agir. Cada título é mais uma solicitação curta ao agente, e o Codex e o OpenCode podem guardá-la no próprio histórico. Um título que você digita fica até você escolher Gerar novo título. Desligado, o título é o começo da sua mensagem."
+      },
+      "agentRecentConversationKeys": {
+        "title": "Trocar de conversa com Ctrl+Tab",
+        "description": "No agente, Ctrl+Tab abre a conversa que você usou antes. Segure Ctrl e pressione Tab de novo para voltar mais, ou pressione Ctrl+Shift+Tab para ir na outra direção. As conversas arquivadas são puladas. Com esta opção desligada, ou fora do agente, Ctrl+Tab funciona como no resto do app: no Windows e no Linux, vai para o próximo workspace."
+      },
+      "agentMarkUnread": {
+        "title": "Marcar como não lida",
+        "description": "O menu de uma conversa tem Marcar como não lida, que traz de volta o ponto da conversa até você abri-la de novo. Uma conversa que está trabalhando ou esperando por você, ou que está arquivada, não tem essa opção. Quando desativado, só uma nova resposta traz o ponto."
+      },
+      "agentQuoteSelection": {
+        "title": "Citar só o texto selecionado",
+        "description": "Quando você seleciona um texto em uma resposta do agente, um botão Citar aparece junto da seleção. Ele coloca só esse texto como citação no campo de mensagem, e Responder nessa resposta faz o mesmo. Sem seleção, ou com uma que passa da resposta, não há botão Citar e Responder cita a resposta inteira. Quando desativado, não há botão Citar e Responder sempre cita a resposta inteira."
+      },
+      "agentConversationInstructions": {
+        "title": "Instruções por conversa",
+        "description": "O menu de cada conversa tem Instruções: um texto que o agente segue em cada resposta somente daquela conversa. Desligado, o agente não recebe o texto salvo, e o item do menu e sua marca não aparecem."
+      },
+      "agentRoomInstructions": {
+        "title": "Instruções padrão de uma sala",
+        "description": "Em uma conversa, Instruções também pode salvar o texto como padrão da sala aberta. As novas conversas que você inicia com essa sala aberta começam com ele. Tarefas agendadas, vigias e o resumo da manhã não o recebem. Desligado, as novas conversas começam sem os padrões salvos, que são mantidos."
+      },
+      "agentContextMeter": {
+        "title": "Medidor de contexto",
+        "description": "O cabeçalho de uma conversa mostra quanto do contexto do modelo a conversa ocupa, depois que o agente informa. Um agente que não informa não mostra o medidor."
+      },
+      "agentPlanList": {
+        "title": "Lista do plano",
+        "description": "Quando o agente escreve um plano para uma tarefa, os passos aparecem acima da caixa de mensagem, cada um marcado como não iniciado, em andamento ou concluído. Um agente que não escreve plano não mostra a lista. No Claude Agent, esta opção também ativa as ferramentas de tarefas, então ele faz mais chamadas de ferramentas e usa mais tokens."
+      },
+      "clearE2eeSearchIndex": {
+        "title": "Limpar índice de busca",
+        "description": "Apaga o índice de busca deste dispositivo, para todos os workspaces. Cada workspace cria o índice de novo a partir do servidor.",
+        "confirm": {
+          "title": "Limpar índice de busca",
+          "message": "Isso apaga o índice de busca deste dispositivo, para todos os workspaces. Cada workspace cria o índice de novo a partir do servidor. Até lá, a busca encontra menos mensagens criptografadas.",
+          "confirm": "Limpar índice",
+          "cancel": "Cancelar"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Índice de busca neste dispositivo",
+        "empty": "Este dispositivo não tem índice de busca.",
+        "removedServer": "Workspace removido",
+        "countWhenOpen": "A contagem de mensagens aparece quando o workspace abre o índice",
+        "messages_one": "{{count}} mensagem",
+        "messages_other": "{{count}} mensagens",
+        "messages_many": "{{count}} de mensagens",
+        "onDisk": "{{size, byteSize}} no disco",
+        "encrypted": "Criptografado no disco",
+        "limit": {
+          "native-module-unavailable": "Índice rápido indisponível neste sistema. A busca continua funcionando, mas a indexação é mais lenta."
+        },
+        "unavailable": {
+          "no-encryption": "Este sistema não consegue criptografar arquivos para o app, então a busca de mensagens criptografadas está desligada neste dispositivo. O app não mantém um índice de busca sem criptografia.",
+          "basic-text-backend": "Nenhum chaveiro do sistema está disponível, então a busca de mensagens criptografadas está desligada neste dispositivo. Instale o gnome-keyring ou o KWallet, desbloqueie-o e reinicie o app. Se o app não reconhecer o seu ambiente de trabalho, inicie-o com --password-store=gnome-libsecret.",
+          "keychain-timeout": "O chaveiro do sistema não respondeu a tempo, então a busca de mensagens criptografadas está desligada por enquanto. Desbloqueie o chaveiro, ou crie-o quando o sistema pedir, e depois recarregue o workspace.",
+          "hard-coded-wrap": "Nenhum chaveiro do sistema está disponível, então a busca de mensagens criptografadas está desligada neste dispositivo. Instale o gnome-keyring ou o KWallet, desbloqueie-o e reinicie o app. Se o app não reconhecer o seu ambiente de trabalho, inicie-o com --password-store=gnome-libsecret.",
+          "snap": "O pacote snap não consegue acessar o chaveiro do sistema, então a busca de mensagens criptografadas está desligada neste dispositivo. Execute sudo snap connect rocketchat-desktop:password-manager-service em um terminal e reinicie o app.",
+          "user-limit": "Este workspace já tem o índice de busca de 4 usuários neste computador, então o índice de outro usuário não abre. Use “Limpar índice de busca local” para liberar espaço."
+        }
+      },
       "e2eeSearchSettings": {
         "title": "Busca de mensagens criptografadas",
         "noServers": "Adicione um workspace para configurar a busca de mensagens criptografadas.",
@@ -473,10 +902,11 @@
       }
     },
     "sections": {
+      "experimental": "Experimental",
       "uiPreview": "Prévia de UI web",
       "performance": "Desempenho",
-      "localSearch": "Busca de mensagens criptografadas",
-      "experimental": "Experimental"
+      "agent": "Agente",
+      "localSearch": "Busca de mensagens criptografadas"
     },
     "performanceDescription": "Estas configurações mudam como o Rocket.Chat desenha suas janelas e quanto de CPU, GPU e bateria ele usa.",
     "overriddenByAdministrator": "Esta configuração é controlada pelo seu administrador."
@@ -760,7 +1190,730 @@
     "moreExceptions": "... e mais {{count}}",
     "noExceptions": "Nenhuma exceção de versão configurada"
   },
+  "agent": {
+    "title": "Agente",
+    "openInWindow": "Abrir em nova janela",
+    "closePanel": "Fechar o painel do agente",
+    "expandPanel": "Expandir",
+    "resizePanel": "Redimensionar o painel do agente",
+    "resizeList": "Redimensionar a lista de conversas",
+    "showAsPanel": "Mostrar como painel lateral",
+    "showInMainWindow": "Mostrar na janela principal",
+    "workspace": "Workspace",
+    "conversations": "Conversas",
+    "newConversation": "Nova conversa",
+    "accountMismatch": {
+      "title": "Entre como o usuário do agente",
+      "description": "O agente está autorizado como @{{username}}, e este workspace está conectado como outro usuário, ou como ninguém. O agente lê o workspace apenas como o usuário conectado aqui. Entre como @{{username}}, ou conecte o agente de novo como o usuário conectado aqui.",
+      "descriptionUnknown": "Este workspace está conectado como outro usuário que não o usuário autorizado do agente, ou como ninguém. O agente lê o workspace apenas como o usuário conectado aqui. Entre como esse usuário, ou conecte o agente de novo.",
+      "connectAgain": "Conectar de novo"
+    },
+    "workspaceAccess": {
+      "access": {
+        "title": "Sem acesso ao agente",
+        "description": "O agente lê este workspace pelo MCP, e o seu usuário não tem a permissão access-mcp. Peça a um administrador do workspace para dá-la a um dos seus papéis em Administração > Permissões."
+      },
+      "mcpOff": {
+        "title": "O MCP está desligado neste workspace",
+        "description": "O agente lê o workspace pelo MCP. Um administrador do workspace pode ligá-lo em Administração > AI Center > MCP. O MCP precisa do Rocket.Chat 9.0.0 ou mais recente e da licença de IA."
+      },
+      "token": {
+        "title": "O workspace recusou a autorização do agente",
+        "description": "O workspace não aceita mais a autorização do agente. Ela pode ter sido revogada ou expirado. Conecte o agente de novo."
+      },
+      "checkAgain": "Verificar de novo"
+    },
+    "deleteDialog": {
+      "menuItem": "Excluir conversa…",
+      "message": "Excluir “{{title}}”?",
+      "detail": "A conversa e o histórico dela são removidos deste computador. Não é possível desfazer.",
+      "scheduled_one": "{{count}} mensagem agendada não será enviada.",
+      "scheduled_many": "{{count}} de mensagens agendadas não serão enviadas.",
+      "scheduled_other": "{{count}} mensagens agendadas não serão enviadas.",
+      "delete": "Excluir",
+      "cancel": "Cancelar"
+    },
+    "needsYou": {
+      "open": "Aguardam você",
+      "title_one": "{{count}} conversa aguarda você",
+      "title_many": "{{count}} conversas aguardam você",
+      "title_other": "{{count}} conversas aguardam você"
+    },
+    "archived": {
+      "title": "Arquivadas",
+      "open": "Arquivadas ({{count}})",
+      "back": "Voltar às conversas",
+      "all": "Todas as conversas estão arquivadas."
+    },
+    "conversationMenu": {
+      "clearContext": "Limpar contexto",
+      "archive": "Arquivar",
+      "archiveBusy": "Arquivar (depois que a resposta terminar)",
+      "restore": "Restaurar",
+      "rename": "Renomear",
+      "regenerateTitle": "Gerar novo título",
+      "pin": "Fixar",
+      "unpin": "Desafixar",
+      "markUnread": "Marcar como não lida",
+      "keepOut": "Manter fora das conversas anteriores",
+      "letIn": "Permitir nas conversas anteriores",
+      "keptOut": "Mantida fora das conversas anteriores",
+      "pinned": "Fixada",
+      "open": "Opções da conversa",
+      "instructions": "Instruções"
+    },
+    "noConversations": "Ainda não há conversas neste workspace.",
+    "search": {
+      "placeholder": "Pesquisar",
+      "none": "Nenhuma conversa corresponde à pesquisa."
+    },
+    "noWorkspaces": "Adicione um workspace para usar o agente.",
+    "empty": {
+      "title": "O que você quer saber sobre {{workspace}}?",
+      "description": "Escreva uma mensagem abaixo, ou clique com o botão direito em uma mensagem de uma sala e escolha Enviar para o agente.",
+      "continue": "Continuar daqui"
+    },
+    "roomStarterPrompts": {
+      "summary": "Resuma o que foi dito aqui.",
+      "open": "O que ainda está em aberto aqui, e quem deve responder?",
+      "waiting": "O que aqui ainda espera uma resposta minha?",
+      "decisions": "O que as pessoas decidiram aqui?"
+    },
+    "starterPrompts": {
+      "today": "O que aconteceu nas minhas salas hoje?",
+      "mentions": "Quais mensagens me mencionam e ainda esperam minha resposta?",
+      "missed": "Resuma as discussões que perdi nesta semana.",
+      "decisions": "O que as pessoas decidiram nas minhas salas nesta semana?"
+    },
+    "composerPlaceholder": "Pergunte algo. Digite / para habilidades, cole links ou imagens.",
+    "suggestion": "Resposta sugerida. Pressione Tab para usar: {{text}}",
+    "send": "Enviar",
+    "stop": "Parar",
+    "view": {
+      "thread": "{{room}} · Tópico",
+      "direct": "Mensagem direta",
+      "live": "Omnichannel",
+      "remove": "Remover do contexto",
+      "add": "Adicionar ao contexto"
+    },
+    "removeLink": "Remover link",
+    "removeQuote": "Remover citação",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "reply": "Responder",
+    "quote": "Citar",
+    "share": {
+      "action": "Compartilhar em uma sala",
+      "search": "Pesquisar uma sala",
+      "hint": "Você pode editar a mensagem antes de enviar.",
+      "empty": "Nenhuma sala encontrada",
+      "failed": "A mensagem para {{room}} não foi preparada. Verifique se você é membro da sala e tente de novo."
+    },
+    "editPrompt": "Editar e enviar de novo",
+    "jumpToLatest": "Ir para o mais recente",
+    "find": {
+      "placeholder": "Buscar na conversa"
+    },
+    "thinking": "Pensando",
+    "sources": {
+      "title": "Fontes ({{count}})",
+      "room_one": "{{room}} · {{count}} mensagem",
+      "room_many": "{{room}} · {{count}} mensagens",
+      "room_other": "{{room}} · {{count}} mensagens"
+    },
+    "status": {
+      "starting": "Iniciando o agente…",
+      "working": "O agente está trabalhando… · {{time}}",
+      "error": "O agente parou por causa de um erro."
+    },
+    "error": {
+      "login": "O {{agent}} não está conectado neste computador. Entre no {{agent}} novamente e envie sua mensagem de novo.",
+      "model": "Sua conta do {{agent}} não pode usar o modelo selecionado. Escolha outro modelo no menu de modelos e envie sua mensagem de novo.",
+      "token": "O workspace não aceita mais a autorização do agente. Ela pode ter sido revogada ou expirado. Conecte o agente de novo.",
+      "access": "O administrador do workspace não deu acesso ao agente para você. Peça a permissão access-mcp e envie a mensagem de novo.",
+      "mcpOff": "O MCP está desligado neste workspace, então o agente não consegue lê-lo. Peça a um administrador do workspace para ligar o MCP no AI Center e envie a mensagem de novo.",
+      "network": "O {{agent}} não consegue acessar o seu serviço de IA. Verifique sua conexão com a internet ou o proxy e envie sua mensagem de novo.",
+      "rateLimit": "Sua conta do {{agent}} atingiu o limite de uso. Aguarde o limite ser renovado e envie sua mensagem de novo.",
+      "tooLong": "Esta pergunta precisou de mais texto do workspace do que o modelo consegue guardar de uma vez, também depois que o aplicativo encurtou a sessão. Pergunte sobre menos salas ou um período mais curto. A sua próxima mensagem inicia uma nova sessão do agente, que não lembra as respostas anteriores desta conversa.",
+      "folder": "A pasta de trabalho do agente não existe neste computador. Altere-a em Configurações > Agente e envie sua mensagem de novo.",
+      "workspace": "O agente não consegue usar as ferramentas do workspace, então parou antes de responder sem o seu workspace. Verifique a conexão com o workspace e envie a mensagem de novo.",
+      "notice": "Aviso das ferramentas do agente:",
+      "other": "O agente parou por causa de um erro. Envie sua mensagem de novo.",
+      "details": "Detalhes",
+      "retry": "Tentar de novo",
+      "chooseModel": "Escolher um modelo"
+    },
+    "tool": {
+      "running": "Executando",
+      "done": "Concluído",
+      "failed": "Falhou",
+      "failedSteps_one": "{{count}} etapa falhou",
+      "failedSteps_many": "{{count}} etapas falharam",
+      "failedSteps_other": "{{count}} etapas falharam",
+      "error": "Erro",
+      "label": {
+        "readMessages": "Ler mensagens recentes de uma sala",
+        "readMessagesIn": "Ler mensagens recentes de {{room}}",
+        "openLink": "Abrir um link do workspace",
+        "open_room": "Abrir {{room}}",
+        "open_message": "Abrir uma mensagem em {{room}}",
+        "open_thread": "Abrir uma thread em {{room}}",
+        "search": "Pesquisar mensagens",
+        "searchFor": "Pesquisar mensagens por \"{{query}}\"",
+        "lookUp": "Procurar \"{{query}}\"",
+        "readThread": "Ler uma thread",
+        "readMessage": "Ler uma mensagem",
+        "readImage": "Ver uma imagem",
+        "readRoom": "Ler detalhes da sala",
+        "readRoomOf": "Ler detalhes de {{room}}",
+        "readOther": "Ler dados do workspace: {{what}}",
+        "sendMessage": "Enviar uma mensagem como você",
+        "saveDraft": "Salvar um rascunho",
+        "proposeMessage": "Propor uma mensagem",
+        "proposeAboutUser": "Sugerir um texto para Como eu trabalho",
+        "proposeSkill": "Sugerir uma habilidade",
+        "proposeNote": "Sugerir uma nota para lembrar",
+        "proposeDeletion": "Propor a exclusão de uma mensagem"
+      },
+      "workedFor": "Trabalhou por {{duration}}",
+      "group": {
+        "readRooms_one": "Ler {{count}} sala",
+        "readRooms_many": "Ler {{count}} salas",
+        "readRooms_other": "Ler {{count}} salas",
+        "searches_one": "Fazer {{count}} pesquisa",
+        "searches_many": "Fazer {{count}} pesquisas",
+        "searches_other": "Fazer {{count}} pesquisas",
+        "openLinks_one": "Abrir {{count}} link",
+        "openLinks_many": "Abrir {{count}} links",
+        "openLinks_other": "Abrir {{count}} links",
+        "tools_one": "Usar {{count}} ferramenta",
+        "tools_many": "Usar {{count}} ferramentas",
+        "tools_other": "Usar {{count}} ferramentas"
+      }
+    },
+    "permission": {
+      "alwaysAllow": "Permitir, não perguntar de novo",
+      "answered": "Resposta: {{option}}",
+      "cancelled": "Cancelado",
+      "send": "Enviar esta mensagem como você: {{text}}",
+      "sendTo": "Enviar esta mensagem como você em {{room}}: {{text}}"
+    },
+    "action": {
+      "room": "Sala",
+      "message": "Mensagem",
+      "approve": "Aprovar",
+      "retry": "Tentar de novo",
+      "deny": "Recusar",
+      "running": "Executando…",
+      "denied": "Recusado. Nada mudou.",
+      "failed": "Falhou: {{error}}",
+      "followUp_one": "Respondi ao cartão de ação.",
+      "followUp_many": "Respondi a {{count}} de cartões de ação.",
+      "followUp_other": "Respondi a {{count}} cartões de ação.",
+      "titles": {
+        "invite_to_room": "Adicionar pessoas à sala",
+        "watch_room": "Vigiar uma sala",
+        "delete_message": "Excluir a mensagem para todos"
+      }
+    },
+    "credentials": {
+      "title": "Conecte o agente a este workspace",
+      "description": "O agente lê este workspace como o seu usuário. Autorize-o no workspace.",
+      "dataNotice": "As mensagens e os arquivos que o agente lê vão para o provedor de IA do agente que você escolher, como a Anthropic ou a OpenAI. Eles vão pela sua própria conta nesse provedor, e os termos dele se aplicam.",
+      "connect": "Autorizar no workspace"
+    },
+    "consent": {
+      "title": "Autorizar o acesso à sua conta",
+      "loggedInAs": "Você está conectado como",
+      "warning": "<strong>{{appName}}</strong> terá acesso total e irrestrito à sua conta, incluindo a capacidade de realizar qualquer ação em seu nome. Somente prossiga se você confiar totalmente nesse aplicativo.",
+      "authorize": "Autorizar",
+      "cancel": "Cancelar"
+    },
+    "image": {
+      "loading": "Carregando imagem",
+      "load": "Carregar imagem",
+      "seen": "Esta URL foi publicada no workspace.",
+      "unseen": "Esta URL não está nos dados do workspace. O agente a escreveu.",
+      "unavailable": "Imagem indisponível",
+      "preview": "Abrir imagem",
+      "close": "Fechar",
+      "fit": "Ajustar à janela",
+      "zoom": "Zoom",
+      "zoomable": "{{name}}, imagem com zoom. Clique ou pressione Enter para ampliar, use o gesto de pinça ou as teclas mais e menos para mudar o zoom, arraste para mover.",
+      "save": "Salvar imagem",
+      "previous": "Imagem anterior",
+      "next": "Próxima imagem",
+      "workspace": "Imagem do workspace",
+      "external": "Imagem externa",
+      "from": "De {{host}}",
+      "approved": "Carregada depois que você aprovou a URL."
+    },
+    "attach": "Anexar imagens",
+    "attachment": {
+      "caption": "Imagem anexada {{index}}",
+      "remove": "Remover imagem",
+      "unreadable": "O agente lê somente imagens. Um ou mais arquivos não foram adicionados.",
+      "tooMany": "Uma mensagem pode ter até {{count}} imagens."
+    },
+    "runtimeMode": {
+      "title": "Acesso",
+      "approval-required": {
+        "label": "Supervisionado",
+        "description": "Pergunta antes de comandos e alterações de arquivos."
+      },
+      "auto-accept-edits": {
+        "label": "Aceitar edições automaticamente",
+        "description": "Aprova edições automaticamente e pergunta antes de outras ações."
+      },
+      "auto": {
+        "label": "Automático",
+        "description": "Agentes compatíveis aprovam ações de rotina; os outros continuam perguntando."
+      },
+      "full-access": {
+        "label": "Acesso total",
+        "description": "Permite comandos e edições sem perguntar."
+      },
+      "messages": {
+        "title": "Mensagens",
+        "draft": {
+          "label": "Salvar rascunhos",
+          "description": "Coloca uma mensagem no compositor de uma sala por conta própria. Nunca substitui o seu rascunho."
+        },
+        "send": {
+          "label": "Enviar mensagens",
+          "description": "Envia como você por conta própria. No modo Supervisionado, o agente pergunta antes de cada envio.",
+          "unavailable": "Este agente não pergunta antes de agir, então não pode enviar mensagens."
+        }
+      },
+      "actions": {
+        "title": "Agir sem perguntar",
+        "personal": {
+          "label": "Reagir e marcar",
+          "description": "Reage, marca com estrela, segue, marca como lido, favorita, oculta salas e define seu status."
+        },
+        "membership": {
+          "label": "Entrar e adicionar pessoas",
+          "description": "Entra em salas, abre mensagens diretas, adiciona pessoas a canais, grupos e times e responde convites."
+        },
+        "rooms": {
+          "label": "Salas e times",
+          "description": "Cria canais, discussões e times, fixa mensagens e altera configurações de salas e times."
+        }
+      },
+      "workspace": {
+        "title": "Workspace",
+        "none": "Pergunta antes de cada mensagem e ação.",
+        "back": "Voltar aos modos"
+      }
+    },
+    "provider": {
+      "title": "Agente",
+      "locked": "Esta conversa continua com {{agent}}",
+      "unavailable": "Indisponível",
+      "off": "Desativado",
+      "turnOnQuestion": "{{agent}} está instalado, mas desativado. Quer usá-lo?",
+      "grokWarning": "O Grok pode alterar arquivos neste computador sem perguntar antes, também no modo Supervisionado.",
+      "grokSandboxed": "O Grok nunca pergunta antes de agir. No modo Supervisionado, ele pode ler arquivos, mas não pode alterá-los, exceto em pastas temporárias. Nos outros modos, ele pode alterar arquivos neste computador.",
+      "turnOn": "Ativar {{agent}}"
+    },
+    "mention": {
+      "people": "Pessoas",
+      "rooms": "Salas"
+    },
+    "skills": {
+      "title": "Habilidades",
+      "recent": "Recente",
+      "silent": "{{command}} terminou, e o agente não devolveu nenhum texto.",
+      "dailyPriorities": "O que espera por você hoje e quem está pedindo",
+      "incidentReview": "Linha do tempo, causa e pendências do incidente nesta sala",
+      "weeklyUpdate": "O seu trabalho dos últimos sete dias, como um resumo para a equipe",
+      "distillToSkill": "Transformar o trabalho desta conversa em uma habilidade que você pode executar de novo",
+      "howIWork": "Aprender como você trabalha com as suas mensagens e escrever isso",
+      "followUps": "Menções dos últimos 7 dias que você não respondeu, com respostas para enviar"
+    },
+    "brief": {
+      "title": "Resumo da manhã, {{date}}"
+    },
+    "watch": {
+      "woke_one": "Nova mensagem em {{room}} para sua vigia",
+      "woke_many": "{{count}} de novas mensagens em {{room}} para sua vigia",
+      "woke_other": "{{count}} novas mensagens em {{room}} para sua vigia",
+      "neverAsks": "A vigia em {{room}} foi pausada. {{agent}} não pergunta antes de agir, por isso não pode rodar sem ninguém acompanhando. Peça esta vigia em uma conversa com outro agente."
+    },
+    "linkChip": {
+      "encrypted": "Mensagem criptografada",
+      "attachment": "Anexo",
+      "message": "Mensagem em {{room}}",
+      "thread": "Thread em {{room}}",
+      "direct": {
+        "room": "Mensagem direta",
+        "message": "Mensagem em uma mensagem direta",
+        "thread": "Thread em uma mensagem direta"
+      }
+    },
+    "userCard": {
+      "label": "Cartão de usuário de @{{username}}",
+      "notFound": "Nenhum usuário do workspace tem este nome de usuário.",
+      "directMessage": "Mensagem direta"
+    },
+    "activity": {
+      "working": "Trabalhando…",
+      "waiting": "Aguardando você",
+      "unread": "Nova resposta",
+      "cut": "Resposta interrompida"
+    },
+    "notification": {
+      "notSent": "Uma mensagem agendada não foi enviada",
+      "answered": "Resposta pronta",
+      "waiting": "O agente precisa da sua permissão",
+      "failed": "O agente não conseguiu terminar",
+      "urgent": "Um check-in encontrou algo urgente"
+    },
+    "model": {
+      "title": "Modelo",
+      "search": "Buscar modelos…",
+      "none": "Nenhum modelo encontrado.",
+      "favorites": "Favoritos",
+      "noFavorites": "Nenhum favorito ainda. Marque um modelo com a estrela.",
+      "addFavorite": "Adicionar {{model}} aos favoritos",
+      "removeFavorite": "Remover {{model}} dos favoritos",
+      "loading": "Carregando modelos…",
+      "unavailable": "{{agent}} não informou os modelos dele."
+    },
+    "setup": {
+      "checkAgain": "Verificar novamente",
+      "instructions": "Abrir instruções de instalação",
+      "claude": {
+        "title": "Instale o Claude Code",
+        "description": "O agente usa o Claude Code deste computador, e ele não foi encontrado. Selecione Instalar para executar o instalador oficial, ou execute este comando em um terminal."
+      },
+      "claude-broken": {
+        "title": "O Claude Code não inicia",
+        "description": "O Claude Code está instalado, mas termina com um erro. Execute este comando em um terminal para ver o problema. Corrija-o e selecione Verificar novamente."
+      },
+      "login": {
+        "title": "Faça login no Claude Code",
+        "description": "O Claude Code está instalado, mas não está conectado. Selecione Abrir terminal para executar o comando de login dele e siga os passos na janela."
+      },
+      "install": "Instalar",
+      "installFailed": "A instalação não terminou. Este é o fim da saída:",
+      "logIn": "Abrir terminal"
+    },
+    "speed": {
+      "standard": "Padrão",
+      "fast": "Rápido"
+    },
+    "note": {
+      "contextCleared": "Contexto limpo. O agente não conhece as mensagens acima.",
+      "modelChanged": "Modelo alterado de {{from}} para {{to}}",
+      "stopped": "Você interrompeu a resposta",
+      "stoppedToSend": "Você interrompeu a resposta para enviar: {{prompt}}",
+      "interrupted": "O app fechou antes do fim desta resposta.",
+      "continue": "Continuar",
+      "dismiss": "Dispensar",
+      "continueHint": "Continuar pede ao agente que termine a resposta nesta conversa. Dispensar a deixa como está.",
+      "continuePrompt": "O aplicativo fechou antes de sua última resposta terminar. Continue de onde ela parou.",
+      "interruptedQuit": "O app foi encerrado às {{time}}, antes do fim desta resposta.",
+      "interruptedCrash": "O app parou inesperadamente antes do fim desta resposta. A última alteração foi às {{time}}.",
+      "resumed_one": "{{count}} resposta retomada.",
+      "resumed_other": "{{count}} respostas retomadas.",
+      "resumed_many": "{{count}} de respostas retomadas."
+    },
+    "scheduled": {
+      "title": "Mensagens agendadas",
+      "notSent": "Não enviada, prevista para {{time}}",
+      "cancel": "Cancelar a mensagem agendada"
+    },
+    "proposal": {
+      "label": "Mensagem para {{room}}",
+      "links": "Os links desta mensagem levam a:",
+      "inThread": "na thread: {{thread}}",
+      "thread": "uma thread",
+      "send": "Enviar",
+      "edit": "Editar",
+      "done": "Concluir",
+      "saveDraft": "Salvar como rascunho",
+      "saveDraftAgain": "Salvar como rascunho de novo",
+      "sending": "Enviando…",
+      "saving": "Salvando o rascunho…",
+      "sent": "Enviada",
+      "sentByAgent": "Enviada pelo agente",
+      "draft": "Salva como rascunho",
+      "draftByAgent": "Salva como rascunho pelo agente",
+      "openMessage": "Abrir mensagem",
+      "openRoom": "Abrir sala",
+      "conflict": "Você já tem um rascunho ali:",
+      "keepBoth": "Manter os dois",
+      "replace": "Substituir",
+      "cancel": "Cancelar",
+      "sendPending": "Enviando em 5 segundos",
+      "sendLater": "Enviar mais tarde",
+      "sendAt": "Data e hora do envio",
+      "schedule": "Agendar",
+      "inAnHour": "Em uma hora",
+      "tomorrow": "Amanhã neste horário",
+      "changeTime": "Mudar horário",
+      "saveTime": "Salvar horário",
+      "leaveTime": "Não mudar",
+      "scheduled": "Agendada para {{time}}",
+      "pastTime": "Escolha um horário no futuro.",
+      "missed": "Não enviada. O aplicativo não estava em execução ou on-line em {{time}}. Envie agora ou escolha outro horário.",
+      "undo": "Desfazer"
+    },
+    "aboutUser": {
+      "hint": "Edite como quiser. Depois de salvar, cada nova conversa começa com ele.",
+      "replaces": "Salvar substitui o texto que você tem agora.",
+      "saved": "Salvo. Cada nova conversa começa com ele.",
+      "save": "Salvar",
+      "failed": "O texto não foi salvo. Tente de novo.",
+      "sources": "Onde ele leu as suas mensagens",
+      "sourcesHint": "Falta alguma sala ou pessoa, ou alguma não deve contar? Diga ao agente abaixo.",
+      "rooms": {
+        "title": "Quais mensagens o agente deve ler?",
+        "description": "Você escreveu aqui nos últimos 30 dias. O agente procura as suas mensagens no que você escolher e não lê nada antes de você começar.",
+        "loading": "Procurando as salas onde você escreveu por último…",
+        "none": "Nenhuma sala encontrada. Diga as salas no campo de mensagem, por exemplo /how-i-work #general.",
+        "messages_one": "{{count}} mensagem",
+        "messages_many": "{{count}} mensagens",
+        "messages_other": "{{count}} mensagens",
+        "many": "{{count}}+ mensagens",
+        "add": "Adicionar uma sala ou pessoa",
+        "start_one": "Ler {{count}} conversa",
+        "start_many": "Ler {{count}} conversas",
+        "start_other": "Ler {{count}} conversas",
+        "noMatch": "Nenhuma outra sala em que você escreveu corresponde.",
+        "loadFailed": "As salas não carregaram. Tente de novo ou diga as salas no campo de mensagem, por exemplo /how-i-work #general.",
+        "retry": "Tentar de novo",
+        "startFailed": "O agente não começou. Se ele ainda estiver respondendo, espere terminar. Depois, tente de novo.",
+        "deep": "Ler a fundo",
+        "deepHint": "Lê até um ano das suas mensagens nessas salas, em vez das 100 mais recentes de cada uma. Pode levar vários minutos e usa mais do plano do seu agente.",
+        "reading": "Lendo as suas mensagens",
+        "readSoFar_one": "{{count}} mensagem lida até agora",
+        "readSoFar_many": "{{count}} mensagens lidas até agora",
+        "readSoFar_other": "{{count}} mensagens lidas até agora",
+        "readingHint": "O workspace limita a velocidade de leitura do app, então ele pode pausar por até um minuto. Você pode fazer outras coisas enquanto isso.",
+        "useThese": "Parar e usar estas",
+        "stop": "Parar"
+      }
+    },
+    "skillDraft": {
+      "title": "Nova habilidade",
+      "name": "Nome",
+      "description": "Descrição",
+      "instructions": "Instruções",
+      "hint": "Leia e edite como quiser. O agente segue estas instruções sempre que você executa a habilidade.",
+      "saved": "Salva. Digite /{{name}} no campo de mensagem para executá-la.",
+      "taken": "Uma habilidade ou um comando já tem este nome. Escolha outro nome.",
+      "failed": "A habilidade não foi salva. O nome precisa de letras de a a z, números ou hifens. Verifique e tente de novo.",
+      "save": "Salvar habilidade"
+    },
+    "savedNote": {
+      "title": "Nota para lembrar",
+      "hint": "Edite como quiser. Depois de salvar, as novas conversas neste workspace a usam.",
+      "saved": "Salva. As novas conversas neste workspace a usam. Edite ou exclua em Configurações > Agente.",
+      "off": "As notas salvas estão desligadas em Configurações > Agente.",
+      "save": "Salvar",
+      "failed": "A nota não foi salva. Um workspace pode ter {{max}} notas: exclua uma em Configurações > Agente ou tente de novo."
+    },
+    "queue": {
+      "title": "Prompts na fila",
+      "position": "{{position}} de {{count}}",
+      "edit": "Editar",
+      "startsAfter": "O primeiro começa quando a resposta terminar",
+      "escHint": "Esc para a resposta",
+      "paused": "Pausada",
+      "resume": "Retomar a fila",
+      "pausedHint": "Nada começa até você retomar a fila ou enviar",
+      "remove": "Remover da fila",
+      "add": "Enviar quando o agente terminar",
+      "expand": "Mostrar o prompt inteiro",
+      "collapse": "Mostrar menos",
+      "moveUp": "Mover para cima",
+      "moveDown": "Mover para baixo",
+      "editing": "Editando na caixa de texto",
+      "cancelEdit": "Cancelar",
+      "sendNow": "Enviar agora",
+      "stopAndSendNow": "Parar e enviar agora"
+    },
+    "question": {
+      "skip": "Pular",
+      "previous": "Anterior",
+      "next": "Próxima",
+      "step": "{{index}} de {{total}}",
+      "collapse": "Ocultar as opções",
+      "expand": "Mostrar as opções",
+      "typed": "Ou digite sua resposta no campo de mensagem",
+      "typedChosen": "Você digitou uma resposta. Digite outra no campo de mensagem ou escolha uma opção",
+      "answer": "Responder"
+    },
+    "instructions": {
+      "title": "Instruções desta conversa",
+      "description": "O agente segue este texto em cada resposta desta conversa. Outras conversas não o recebem.",
+      "descriptionInRoom": "O agente segue este texto em cada resposta desta conversa. Outras conversas não o recebem, a menos que você o salve como padrão da sala aberta abaixo.",
+      "placeholder": "Por exemplo: responda em português, em listas curtas.",
+      "save": "Salvar",
+      "cancel": "Cancelar",
+      "remove": "Remover",
+      "mark": "Esta conversa tem instruções. Clique para editá-las.",
+      "chip": "Instruções ativas",
+      "scheduled": "Tarefas agendadas abrem as próprias conversas e não recebem estas instruções.",
+      "room": {
+        "title": "Padrão da sala aberta",
+        "description": "As novas conversas que você inicia nesta sala podem começar com o texto acima.",
+        "saved": "As novas conversas que você inicia nesta sala começam com este texto:",
+        "save": "Salvar como padrão",
+        "remove": "Remover padrão"
+      }
+    },
+    "scheduledMark": "Iniciada por uma tarefa agendada",
+    "taskRuns_one": "{{count}} execução",
+    "taskRuns_many": "{{count}} execuções",
+    "taskRuns_other": "{{count}} execuções",
+    "cutNotice": {
+      "title_one": "{{count}} resposta interrompida",
+      "title_other": "{{count}} respostas interrompidas",
+      "title_many": "{{count}} de respostas interrompidas",
+      "quit": "O app foi encerrado às {{time}}.",
+      "crash": "O app parou inesperadamente. A última alteração foi às {{time}}.",
+      "open": "Abrir",
+      "openLabel": "Abrir {{title}}",
+      "resumeAll": "Retomar todas",
+      "hint": "Retomar todas pede a cada agente que termine a resposta. Dispensar as deixa como estão."
+    },
+    "contextMeter": "Contexto: {{used}} / {{size}} tokens ({{percent}})",
+    "contextDetails": {
+      "title": "Contexto",
+      "tokens": "{{used}} de {{size}} tokens usados",
+      "free": "{{free}} livres",
+      "almostFull": "Quase cheio. O agente pode perder detalhes das mensagens mais antigas.",
+      "holdsTitle": "O que ele guarda",
+      "holds": "Tudo o que o agente lembra desta conversa: as instruções com que ele começa, suas mensagens, as respostas dele e as mensagens e arquivos que ele leu. É medido em tokens, que são pequenos pedaços de texto.",
+      "fullTitle": "Quando ele enche",
+      "full": "Acima de {{percent}}, o aplicativo pede ao agente para encurtá-lo antes da sua próxima mensagem. O agente mantém um resumo da parte mais antiga.",
+      "clearHint": "O agente esquece as mensagens acima. Elas continuam na tela."
+    },
+    "plan": {
+      "title": "Plano",
+      "progress": "{{done}} de {{total}} concluídos",
+      "allDone": "Tudo concluído {{done}}/{{total}}",
+      "step": "Etapa {{index}} de {{total}}:",
+      "expand": "Mostrar os passos do plano",
+      "collapse": "Ocultar os passos do plano",
+      "status": {
+        "pending": "Não iniciado",
+        "in_progress": "Em andamento",
+        "completed": "Concluído"
+      }
+    }
+  },
   "notifications": {
     "reply": "Responder"
-  }
+  },
+  "todos": {
+    "title": "Tarefas",
+    "tabWithCount": "Tarefas ({{count}})",
+    "contextMenu": {
+      "add": "Adicionar às tarefas"
+    },
+    "open": "Abrir a mensagem",
+    "markDone": "Marcar como feita",
+    "reopen": "Reabrir",
+    "message": "Mensagem",
+    "task": "Tarefa",
+    "note": "Nota",
+    "editNote": "Editar nota",
+    "remove": "Remover",
+    "byAgent": "Adicionada pelo agente",
+    "changedByAgent": "Alterada pelo agente",
+    "askAgent": "Perguntar ao agente",
+    "addPlaceholder": "Adicionar uma tarefa",
+    "empty": "Tudo em dia",
+    "emptyHint": "Clique com o botão direito em uma mensagem e escolha Adicionar às tarefas, ou adicione uma tarefa acima.",
+    "notePlaceholder": "O que fazer a respeito",
+    "review": "Revisar",
+    "reviewHint": "Perguntar ao agente quais tarefas você já respondeu",
+    "suggestions": {
+      "find": "Sugerir tarefas",
+      "findHint": "Pedir ao agente tarefas das suas salas recentes",
+      "prompt": "Encontre tarefas para mim neste workspace. Leia minhas salas com mensagens dos últimos 7 dias. Procure o que me pediram, prazos e o que eu prometi fazer. Para cada uma, chame add_todo com `suggest: true`, o link da mensagem como `permalink`, o nome da sala, o autor, uma citação curta e uma nota que diga o que fazer. Pule o que eu já respondi e o que já está na minha lista de tarefas. Depois me diga quantas tarefas você sugeriu.",
+      "accept": "Aceitar",
+      "dismiss": "Descartar"
+    },
+    "reviewPrompt": "Revise minhas tarefas abertas neste workspace. Leia cada tarefa e a conversa dela. Marque como feitas as que eu já respondi. Depois liste o que falta, da mais antiga para a mais nova, e diga o que cada uma precisa de mim.",
+    "views": {
+      "now": "Agora",
+      "suggested": "Sugestões",
+      "later": "Depois",
+      "waiting": "Aguardando",
+      "done": "Feitas"
+    },
+    "viewWithCount": "{{view}} ({{count}})",
+    "emptyView": {
+      "suggested": "Nenhuma sugestão",
+      "later": "Nada para depois",
+      "waiting": "Nada aguardando",
+      "done": "Nada feito ainda"
+    },
+    "lists": {
+      "filter": "Lista",
+      "all": "Todas as listas",
+      "inbox": "Caixa de entrada",
+      "actions": "Ações da lista",
+      "new": "Nova lista",
+      "rename": "Renomear lista",
+      "delete": "Excluir lista",
+      "namePlaceholder": "Nome da lista",
+      "moveTo": "Mover para a lista",
+      "deleteQuestion": "Excluir a lista \"{{list}}\"?",
+      "deleteDetail": "As tarefas dela continuam e voltam para a Caixa de entrada."
+    },
+    "actions": "Mais ações",
+    "when": "Quando",
+    "moveToNow": "Mover para Agora",
+    "laterTomorrow": "Depois: amanhã",
+    "laterNextWeek": "Depois: semana que vem",
+    "laterPick": "Depois: escolher uma data",
+    "laterDate": "Data e hora",
+    "laterUntil": "Volta em {{date}}",
+    "waitingFor": "Aguardando…",
+    "waitingPlaceholder": "O que você está aguardando?",
+    "waitingReason": "Aguardando: {{reason}}",
+    "waitingNoReason": "Aguardando",
+    "nudge": {
+      "due": "Lembrete",
+      "reply": "Nova resposta",
+      "answered": "Você respondeu"
+    },
+    "notification": {
+      "due": "Tarefas: chegou a hora",
+      "dueMany": "{{count}} tarefas voltaram para Agora"
+    },
+    "reviewListPrompt": "Revise minhas tarefas abertas da lista \"{{list}}\" neste workspace. Leia cada tarefa e a conversa dela. Marque como feitas as que eu já respondi. Depois liste o que falta, da mais antiga para a mais nova, e diga o que cada uma precisa de mim.",
+    "cancel": "Cancelar"
+  },
+  "Avatar": "Avatar",
+  "Loading": "Carregando",
+  "Local_Time": "Hora local",
+  "User_card": "Cartão do usuário",
+  "User_card_actions": "Ações do cartão do usuário",
+  "Username": "Nome de usuário",
+  "Full_profile": "Perfil completo",
+  "Room_roles": "Funções na sala",
+  "Workspace_roles": "Funções no workspace",
+  "Collapse": "Retrair",
+  "Copied": "Copiado",
+  "Copy": "Copiar",
+  "Expand": "Expandir",
+  "Go_to_href": "Ir para: {{href}}",
+  "Highlighted_chosen_word": "Palavra escolhida em destaque",
+  "Mentions_all_room_members": "Menciona todos os membros da sala",
+  "Mentions_channel": "Canal de menções",
+  "Mentions_online_room_members": "Menciona os membros da sala on-line",
+  "No_results_found": "Nenhum resultado encontrado",
+  "Not_in_channel": "Não está no canal",
+  "Results": "Resultados",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler oculto. Ative para revelar.",
+  "Suggestion_from_recent_messages": "Sugestão das mensagens recentes",
+  "Unavailable_in_encrypted_channels": "Indisponível em canais criptografados",
+  "Upload_failed": "Falha no upload"
 }

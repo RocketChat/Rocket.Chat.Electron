@@ -1,5 +1,18 @@
 {
+  "Failed_to_copy": "Kopiering misslyckades",
   "contextMenu": {
+    "sendToAgent": "Skicka till agenten",
+    "agent": {
+      "ask": "Fråga om det här",
+      "summarize": "Sammanfatta",
+      "summarizePrompt": "Sammanfatta det här: vad folk behöver, vad de har bestämt och vad som fortfarande är öppet.",
+      "reply": "Skriv ett svarsutkast",
+      "replyPrompt": "Föreslå ett svar på det här åt mig.",
+      "translate": "Översätt",
+      "translatePrompt": "Översätt det här till {{language}}. Om det redan är på {{language}} säger du det i stället.",
+      "thread": "Fråga om den här tråden",
+      "threadPrompt": "Läs hela den här tråden och föreslå sedan ett svar som jag kan skicka i den."
+    },
     "cut": "Cu&t",
     "copy": "&Kopiera",
     "paste": "&Klistra in",
@@ -230,8 +243,8 @@
       "remove": "Ta bort från listan",
       "resume": "Återuppta",
       "retry": "Försök igen",
-      "showInFolder": "Visa i mapp",
-      "retryFailed": "Öppna det ursprungliga meddelandet och ladda ner filen igen."
+      "retryFailed": "Öppna det ursprungliga meddelandet och ladda ner filen igen.",
+      "showInFolder": "Visa i mapp"
     },
     "showingResults": "Visar resultat {{first}} - {{last}} av {{count}}",
     "empty": {
@@ -242,6 +255,13 @@
       "title": "Inga matchande nedladdningar",
       "subtitle": "Försök att justera dina filter eller sökning."
     }
+  },
+  "dictation": {
+    "listening": "● Lyssnar… {{shortcut}} för att stoppa",
+    "transcribing": "Transkriberar…",
+    "failed": "Dikteringen misslyckades. Försök igen.",
+    "copied": "Din diktering finns i urklipp. Klistra in den där du vill.",
+    "micBlocked": "Tillåt Rocket.Chat att använda mikrofonen i systeminställningarna."
   },
   "certificatesManager": {
     "title": "Certifikatsansvarig",
@@ -257,6 +277,14 @@
     "title": "Inställningar",
     "general": "Allmänt",
     "certificates": "Certifikat",
+    "dictation": "Diktering",
+    "sections": {
+      "performance": "Prestanda",
+      "experimental": "Experimentellt",
+      "uiPreview": "Förhandsvisning av webbgränssnitt",
+      "agent": "Agent",
+      "localSearch": "Sökning i krypterade meddelanden"
+    },
     "options": {
       "report": {
         "title": "Rapportera fel till utvecklare",
@@ -273,6 +301,29 @@
       "downloadsPercentage": {
         "title": "Nedladdningsprocent",
         "description": "Visa nedladdningsförloppsandelen i fliken."
+      },
+      "dictation": {
+        "title": "Diktering",
+        "description": "Tryck på {{shortcut}} i ett textfält för att diktera. Talet transkriberas på den här datorn och ljudet lämnar den aldrig.",
+        "shortcut": "Kortkommando",
+        "shortcutNeedsModifier": "Använd Ctrl, Cmd eller Alt i kortkommandot, så att skrivande inte startar diktering.",
+        "models": "Talmodeller",
+        "inUse": "Används",
+        "size": "{{size, byteSize}}",
+        "quality": {
+          "best": "Bäst noggrannhet",
+          "balanced": "Balanserad",
+          "fast": "Snabb",
+          "fastest": "Snabbast, lägst noggrannhet"
+        },
+        "modelMissing": "Inte nedladdad",
+        "modelDownloading": "Laddar ned {{receivedBytes, byteSize}} av {{totalBytes, byteSize}} ({{ratio, percentage}})",
+        "modelReady": "Nedladdad",
+        "modelError": "Nedladdningen misslyckades: {{message}}",
+        "selectedMissing": "Diktering behöver {{name}}. Ladda ned den eller välj en nedladdad modell.",
+        "download": "Ladda ned modell",
+        "cancel": "Avbryt",
+        "remove": "Ta bort modell"
       },
       "hardwareAcceleration": {
         "title": "Hårdvaruacceleration",
@@ -325,37 +376,6 @@
         "systemDefault": "Systemstandard",
         "loading": "Laddar webbläsare...",
         "current": "Använder för närvarande:"
-      },
-      "clearE2eeSearchIndex": {
-        "title": "Töm sökindex",
-        "description": "Tar bort sökindexet på den här enheten, för alla arbetsytor. Varje arbetsyta bygger upp det igen från servern.",
-        "confirm": {
-          "title": "Töm sökindex",
-          "message": "Detta tar bort sökindexet på den här enheten, för alla arbetsytor. Varje arbetsyta bygger upp det igen från servern. Fram till dess hittar sökningen färre krypterade meddelanden.",
-          "confirm": "Töm index",
-          "cancel": "Avbryt"
-        }
-      },
-      "e2eeSearchIndexStats": {
-        "title": "Sökindex på den här enheten",
-        "empty": "Den här enheten har inget sökindex.",
-        "removedServer": "Borttagen arbetsyta",
-        "countWhenOpen": "Antalet meddelanden visas när arbetsytan öppnar indexet",
-        "messages_one": "{{count}} meddelande",
-        "messages_other": "{{count}} meddelanden",
-        "onDisk": "{{size, byteSize}} på disk",
-        "encrypted": "Krypterad på disk",
-        "limit": {
-          "native-module-unavailable": "Snabbt index är inte tillgängligt på det här systemet. Sökningen fungerar fortfarande, men indexeringen går långsammare."
-        },
-        "unavailable": {
-          "no-encryption": "Det här systemet kan inte kryptera filer åt appen, så sökning i krypterade meddelanden är avstängd på den här enheten. Appen sparar inget sökindex utan kryptering.",
-          "basic-text-backend": "Ingen systemnyckelring finns tillgänglig, så sökning i krypterade meddelanden är avstängd på den här enheten. Installera gnome-keyring eller KWallet, lås upp den och starta sedan om appen. Om appen inte känner igen ditt skrivbord startar du den med --password-store=gnome-libsecret.",
-          "keychain-timeout": "Systemnyckelringen svarade inte i tid, så sökning i krypterade meddelanden är avstängd tills vidare. Lås upp nyckelringen, eller skapa den när systemet frågar, och läs sedan in arbetsytan igen.",
-          "hard-coded-wrap": "Ingen systemnyckelring finns tillgänglig, så sökning i krypterade meddelanden är avstängd på den här enheten. Installera gnome-keyring eller KWallet, lås upp den och starta sedan om appen. Om appen inte känner igen ditt skrivbord startar du den med --password-store=gnome-libsecret.",
-          "snap": "Snap-paketet når inte systemnyckelringen, så sökning i krypterade meddelanden är avstängd på den här enheten. Kör sudo snap connect rocketchat-desktop:password-manager-service i en terminal och starta sedan om appen.",
-          "user-limit": "Den här arbetsytan har redan sökindexet för 4 användare på den här datorn, så indexet för en annan användare öppnas inte. Använd ”Töm lokalt sökindex” för att frigöra plats."
-        }
       },
       "clearPermittedScreenCaptureServers": {
         "title": "Rensa behörigheter för skärmdumpning",
@@ -428,6 +448,419 @@
           "closed": "Stängd"
         }
       },
+      "agentGroups": {
+        "panel": "Panel",
+        "conversations": "Nya konversationer",
+        "conversationsDescription": "Det här börjar en ny konversation med. Du kan ändra agenten och dess åtkomst för varje konversation i meddelandefältet.",
+        "folders": "Mappar",
+        "agents": "Agenter",
+        "agentsDescription": "Agenterna som panelen kan använda. Varje agent körs på den här datorn med sin egen inloggning.",
+        "access": "Åtkomst till arbetsytor",
+        "accessDescription": "Arbetsytorna som agenten kan läsa som din användare. När du har återkallat åtkomsten kan du ansluta igen från panelen.",
+        "experimental": "Experimentella funktioner",
+        "experimentalPrompts": "Promptar och meddelanden",
+        "experimentalConversation": "I en konversation",
+        "experimentalList": "Konversationslista",
+        "experimentalBackground": "Bakgrundskörningar och aviseringar",
+        "experimentalTools": "Färdigheter och verktyg"
+      },
+      "agentTodos": {
+        "title": "Att göra-lista",
+        "description": "Visa fliken Att göra i agentpanelen. När den är av finns posterna kvar, men du får inga påminnelser och agenterna kan inte läsa dem."
+      },
+      "agentDraftTool": {
+        "title": "Spara utkast",
+        "description": "Agenten kan på egen hand lägga ett meddelande i meddelandefältet i ett rum eller en tråd. Den ersätter aldrig ditt eget utkast. När det här är av föreslår den bara meddelanden. Experimentellt."
+      },
+      "agentSendTool": {
+        "title": "Skicka meddelanden",
+        "description": "Agenten kan på egen hand skicka meddelanden som du. Den läser också meddelanden från andra, och ett av dem kan få den att skriva något. I läget Övervakat frågar den dig före varje meddelande. Experimentellt."
+      },
+      "agentDefaultProvider": {
+        "title": "Standardagent",
+        "description": "Agenten som svarar i en ny konversation."
+      },
+      "agentDefaultRuntimeMode": {
+        "title": "Standardåtkomst",
+        "description": "Vad agenten i en ny konversation kan göra innan den frågar dig."
+      },
+      "agentAboutUser": {
+        "title": "Så arbetar jag",
+        "description": "Vad agenten bör veta om dig, till exempel din roll, hur du skriver och vad som är viktigt för dig. Det skickas till agenten i början av varje ny konversation.",
+        "placeholder": "Jag leder supportteamet. Skriv korta meddelanden utan hälsningsfras.",
+        "write": "Skriv den med agenten",
+        "writeHint": "Du väljer rummen. Agenten läser dina meddelanden där och föreslår en text som du redigerar och sparar."
+      },
+      "agentMemories": {
+        "title": "Det här minns agenten",
+        "description": "Vad en ny konversation kan använda från tidigare konversationer. Ta bort en post eller stäng av den, så börjar nästa konversation utan den.",
+        "empty": "Agenten minns ingenting om dig mellan konversationer.",
+        "aboutUser": "Så arbetar jag",
+        "savedAt": "Sparades {{date}}",
+        "delete": "Ta bort ”Så arbetar jag”",
+        "deleted": "”Så arbetar jag” har tagits bort.",
+        "undo": "Ångra",
+        "pastConversations": "Tidigare konversationer",
+        "conversationCount_one": "Agenten kan söka i {{count}} konversation på den här datorn.",
+        "conversationCount_other": "Agenten kan söka i {{count}} konversationer på den här datorn.",
+        "ownWorkspaceOnly": "Varje sökning omfattar bara arbetsytan som konversationen hör till.",
+        "turnOff": "Stäng av",
+        "turnOffPastConversations": "Stäng av ”Sök i tidigare konversationer”",
+        "notes": "Sparade anteckningar",
+        "note": "Anteckning",
+        "editNote": "Redigera anteckning",
+        "deleteNote": "Ta bort anteckning",
+        "noteDeleted": "Anteckningen har tagits bort.",
+        "saveNote": "Spara",
+        "cancelEdit": "Avbryt"
+      },
+      "agentWorkingFolder": {
+        "title": "Arbetsmapp",
+        "description": "Mappen där agenten körs. Lämna fältet tomt för att använda agentens egen mapp.",
+        "placeholder": "/sökväg/till/mapp"
+      },
+      "agentCodeFolders": {
+        "title": "Kodmappar",
+        "description": "Mappar med kod som agenten kan läsa för att svara på frågor. Beskriv varje mapp så att agenten letar på rätt ställe. Claude Agent och OpenCode vägrar att ändra i dem med sina filverktyg, men ett skript eller ett skalkommando kan fortfarande göra det. Andra agenter får bara en instruktion om att inte ändra i dem.",
+        "about": "Vad {{folder}} innehåller",
+        "aboutPlaceholder": "Vad den innehåller, till exempel: skrivbordsappen",
+        "remove": "Ta bort {{folder}}",
+        "add": "Lägg till mapp"
+      },
+      "agentStarterPrompts": {
+        "title": "Startpromptar",
+        "description": "Promptarna som en ny konversation erbjuder. Standardpromptarna gäller det öppna rummet, eller hela arbetsytan när inget rum följer med meddelandet. Skriv en prompt per rad. Lämna fältet tomt för att inte visa några promptar.",
+        "restore": "Återställ standard"
+      },
+      "agentSuggestReplies": {
+        "title": "Föreslå svar",
+        "description": "Visa en möjlig nästa fråga ovanför meddelandefältet efter ett svar. Tryck på Tab eller klicka för att använda den. Bara Claude Agent ger förslag, och varje förslag förbrukar en begäran från ditt Claude-konto."
+      },
+      "agentDailyBrief": {
+        "title": "Morgonöversikt",
+        "description": "Starta måndag till fredag en konversation om det som väntar på dig, och få en avisering när den är klar. Om appen är stängd vid den tiden startar den när du öppnar appen. Den bara läser, och den använder ditt agentabonnemang. Grok kan inte göra den.",
+        "time": "Tid för översikten",
+        "workspace": "Arbetsyta för översikten"
+      },
+      "agentCompactShare": {
+        "title": "Korta ner långa konversationer",
+        "description": "När en konversation tar upp mer än den här andelen av det modellen kan minnas ber appen agenten att korta ner den före ditt nästa meddelande. En mindre andel använder färre token, men agenten behåller färre detaljer."
+      },
+      "agentSkills": {
+        "title": "Färdigheter",
+        "description": "Instruktioner som du kör med / och deras namn i meddelandefältet. Skapa egna genom att göra en mapp med färdighetens namn och lägga en SKILL.md-fil med instruktionerna i den.",
+        "open": "Öppna mappen med färdigheter"
+      },
+      "agentProvider": {
+        "status": {
+          "checking": "Kontrollerar…",
+          "ready": "Redo",
+          "signedIn": "Inloggad",
+          "notSignedIn": "Inte inloggad",
+          "notInstalled": "Inte installerad",
+          "unavailable": "Inte tillgänglig",
+          "disabled": "Av",
+          "version": "Version {{version}}"
+        },
+        "offHint": "Slå på den för att kunna välja {{agent}} i agentpanelen.",
+        "checkAgain": "Kontrollera igen",
+        "options": "Startalternativ",
+        "optionsAgent": "Startalternativ för {{agent}}",
+        "binaryPath": {
+          "title": "Sökväg till programfilen",
+          "description": "Den körbara filen för {{agent}}. Lämna fältet tomt för att använda den som finns i din PATH."
+        },
+        "homePath": {
+          "title": "Sökväg för {{variable}}",
+          "description": "Mappen där {{agent}} har sin konfiguration. Lämna fältet tomt för att använda {{folder}}."
+        },
+        "launchArgs": {
+          "title": "Startargument",
+          "description": "Extra argument för {{command}} när en session startar.",
+          "placeholder": "t.ex. {{example}}"
+        },
+        "userSetup": {
+          "title": "Använd min konfiguration av {{agent}}",
+          "description": "Läser in din CLAUDE.md, dina inställningar, hookar, färdigheter, insticksprogram och MCP-servrar, precis som {{agent}} gör i en terminal. Dina behörighetsregler avgör då vilka verktyg som körs utan frågorna i läget Övervakat, även MCP-verktyg som skickar eller ändrar saker. Meddelanden från andra i arbetsytan når agenten, så tillåt bara verktyg som du litar på."
+        },
+        "update": {
+          "available": "Version {{version}} är tillgänglig",
+          "copy": "Kopiera kommando",
+          "copied": "Kopierat"
+        },
+        "usage": {
+          "checking": "Kontrollerar användningen…",
+          "unavailable": "Användningsgränser visas inte för den här agenten. Du kan ändå använda den.",
+          "session": "Session",
+          "weekly": "Per vecka",
+          "monthly": "Per månad",
+          "left": "{{left}} % kvar",
+          "resets": "Återställs {{resets}}"
+        }
+      },
+      "agentWorkspaceAccess": {
+        "revoke": "Återkalla åtkomst",
+        "none": "Agenten är inte ansluten till någon arbetsyta."
+      },
+      "agentQueueWhileWorking": {
+        "title": "Skicka medan agenten arbetar",
+        "description": "När ett svar pågår lägger Skicka nästa prompt i en kö ovanför meddelandefältet. Den startar av sig själv när svaret är klart. Du kan ta bort den innan den startar."
+      },
+      "agentUndoSend": {
+        "title": "Ångra skickat meddelande",
+        "description": "När du klickar på Skicka för ett meddelande som agenten har skrivit har du 5 sekunder på dig att ångra. Sedan skickas meddelandet."
+      },
+      "agentSendLater": {
+        "title": "Skicka senare",
+        "description": "Ett meddelande som agenten har skrivit får knappen Skicka senare. Appen skickar meddelandet som du vid den tid du väljer, om appen är öppen och online. Om den missar tiden frågar den dig igen. När det här är av skickas inga schemalagda meddelanden."
+      },
+      "agentNotificationChoice": {
+        "title": "Välj aviseringar från agenten",
+        "description": "Lägger till valet nedan. Utan det meddelar appen dig om varje svar, begäran om tillstånd och fel när du har fokus på annat."
+      },
+      "agentNotifyOnlyWhenNeeded": {
+        "title": "Bara när den behöver mig",
+        "description": "Ingen avisering när ett svar är klart. Du får ändå en när agenten väntar på ditt tillstånd eller inte kan slutföra."
+      },
+      "agentFollowUps": {
+        "title": "Uppföljningar",
+        "description": "Lägger till färdigheten /follow-ups: agenten listar omnämnanden från de senaste 7 dagarna som du inte har svarat på, med länkar, och skriver svar på kort som du kan skicka."
+      },
+      "agentPastConversations": {
+        "title": "Sök i tidigare konversationer",
+        "description": "Ger agenten ett verktyg som söker i dina andra agentkonversationer på den här datorn (titlar, dina promptar och svaren) när du hänvisar till något som har sagts tidigare. Texten den hittar skickas till agenten i den här konversationen, och den kan komma från en konversation med en annan agentleverantör. Gäller från och med nästa konversation."
+      },
+      "agentKeepOut": {
+        "title": "Håll utanför tidigare konversationer",
+        "description": "Menyn för en konversation har Håll utanför tidigare konversationer. Agenten hittar då inget från den när den arbetar i en annan konversation, men din egen sökning hittar den fortfarande. Så länge en konversation hålls utanför använder agenterna inte heller de anteckningar som de själva gör mellan konversationer. När det här är av försvinner bara menyalternativet: de konversationer som du har hållit utanför förblir utanför."
+      },
+      "agentSavedNotes": {
+        "title": "Sparade anteckningar",
+        "description": "När du ber agenten att komma ihåg något visar den en anteckning på ett kort, och den sparas bara om du klickar. Agenten i varje ny konversation i samma arbetsyta får dina sparade anteckningar. De finns under Det här minns agenten, där du kan redigera och ta bort dem. När det här är av föreslår agenten inga anteckningar och får inga, men de du har sparat finns kvar."
+      },
+      "agentAskQuestions": {
+        "title": "Frågor med alternativ",
+        "description": "När Claude Agent ber dig välja visas alternativen på ett kort, och ett klick svarar direkt i samma svar. När det här är av frågar den i svarstexten och du svarar med ett nytt meddelande. Gäller från och med nästa konversation."
+      },
+      "agentRetryFailedAnswers": {
+        "title": "Försök igen efter ett misslyckat svar",
+        "description": "När det senaste svaret misslyckas har dess meddelande en knapp som skickar samma prompt igen, med länkar och bilder. När agenten inte kan använda den valda modellen öppnar en andra knapp modellmenyn. Ett svar som startades av ett schema eller en bevakning har ingen knapp."
+      },
+      "agentResumeTurns": {
+        "title": "Fortsätt avbrutna svar",
+        "description": "När appen avslutas eller stängs under ett svar visar konversationen det vid nästa start med knappen Fortsätt, som ber agenten att slutföra svaret i samma konversation."
+      },
+      "agentResumeOnStart": {
+        "title": "Återuppta avbrutna svar vid start",
+        "description": "Vid nästa start ber appen agenten att slutföra varje avbrutet svar, utan att du klickar. Varje svar är ytterligare en begäran till agenten, med den åtkomst som konversationen har. Svar från Grok, schemalagda uppgifter, morgonöversikten och bevakningar väntar fortfarande på ditt klick, liksom ett svar som avbryts igen."
+      },
+      "agentScheduledTasks": {
+        "title": "Schemalagda uppgifter",
+        "description": "Kör en prompt eller en /färdighet i en ny konversation de dagar och den tid du väljer, och aviserar dig. Agenten läser bara, och det den föreslår väntar på dig.",
+        "prompt": "Prompt eller /färdighet",
+        "promptPlaceholder": "Till exempel: /follow-ups eller ”Sammanfatta #general sedan i går”",
+        "time": "Tid",
+        "when": "{{days}} kl. {{time}}",
+        "workspace": "Arbetsyta",
+        "runsIn": "Körs i {{workspace}}",
+        "held": "Väntar: {{workspace}} är inte ansluten. Uppgiften väntar tills agenten är ansluten till den igen.",
+        "paused": "Pausad",
+        "next": "Nästa körning: {{when}}",
+        "add": "Lägg till uppgift",
+        "runNow": "Kör nu",
+        "pause": "Pausa",
+        "resume": "Återuppta",
+        "edit": "Redigera",
+        "editTask": "Redigera uppgift",
+        "save": "Spara",
+        "delete": "Ta bort",
+        "showInstructions": "Visa instruktioner",
+        "hideInstructions": "Dölj instruktioner",
+        "lastRun": "Senaste körning: {{when}} · {{result}}",
+        "result": {
+          "running": "Körs",
+          "answered": "Besvarad",
+          "failed": "Misslyckades",
+          "urgent": "Brådskande, du fick en avisering",
+          "quiet": "Inget brådskande, ingen avisering"
+        },
+        "openConversation": "Öppna konversation",
+        "schedule": "Schemalägg en uppgift",
+        "cancel": "Avbryt",
+        "empty": "Inga schemalagda uppgifter ännu. Schemalägg en för att köra en prompt eller en /färdighet vid en bestämd tid.",
+        "needPrompt": "Skriv en prompt eller en /färdighet för att spara uppgiften.",
+        "needDay": "Välj minst en dag för att spara uppgiften.",
+        "needRooms": "Skriv rumsnamnen inom hakparenteserna för att spara uppgiften.",
+        "onlyUrgent": "Avstämning: läs mina olästa omnämnanden och avisera mig bara när något är brådskande",
+        "checkIn": "Avstämning: aviserar bara när något är brådskande",
+        "repeat": "Upprepa",
+        "onceADay": "En gång om dagen",
+        "everyHours_one": "Varje timme",
+        "everyHours_other": "Var {{count}}:e timme",
+        "whenEvery_one": "{{days}}, varje timme från kl. {{time}}",
+        "whenEvery_other": "{{days}}, var {{count}}:e timme från kl. {{time}}",
+        "starters": {
+          "title": "Utgå från en rutin",
+          "endOfDay": "Summering av dagen",
+          "endOfDayHint": "Listar vad du fick gjort i dag och vad som fortfarande är öppet. Körs på vardagar kl. {{time}}.",
+          "endOfDayPrompt": "Summera min dag. Läs dagens meddelanden och omnämnanden och lista vad jag fick gjort, vad som fortfarande är öppet och vad jag måste svara på i morgon. Läs bara, och föreslå svar som jag kan granska. Skicka inga meddelanden.",
+          "weekly": "Veckans höjdpunkter",
+          "weeklyHint": "Listar veckans viktigaste beslut, resultat och öppna frågor. Körs på fredagar kl. {{time}}.",
+          "weeklyPrompt": "Ge mig höjdpunkterna från den här veckan. Läs meddelandena från de senaste sju dagarna i rummen jag följer och lista de fem viktigaste besluten, resultaten och öppna frågorna, vart och ett med en länk till meddelandet. Läs bara, och ge förslag som jag kan granska. Skicka inga meddelanden.",
+          "recap": "Sammanfattning av valda rum",
+          "recapHint": "Sammanfattar de senaste 24 timmarna i rummen du anger, med ett avsnitt per rum. Körs varje dag kl. {{time}}.",
+          "recapPrompt": "Sammanfatta meddelandena från de senaste 24 timmarna i de här rummen: [rumsnamn här, separerade med kommatecken]. Skriv ett avsnitt för varje rum, med rummets namn som rubrik, en kort sammanfattning och en länk till varje meddelande som är viktigt. Läs bara. Skicka inga meddelanden."
+        }
+      },
+      "agentTaskWorkspace": {
+        "title": "Välj arbetsyta för en schemalagd uppgift",
+        "description": "Med två eller fler anslutna arbetsytor har varje schemalagd uppgift en arbetsyta att köras i. När den inte är ansluten väntar uppgiften. När det här är av körs varje uppgift i den första anslutna arbetsytan."
+      },
+      "agentScheduledTaskStarters": {
+        "title": "Färdiga rutiner för schemalagda uppgifter",
+        "description": "Formuläret för en ny schemalagd uppgift erbjuder tre rutiner: Summering av dagen, Veckans höjdpunkter och Sammanfattning av valda rum. En rutin fyller i prompten, dagarna och tiden, men sparar inget. Rutinerna visas så länge prompten är tom."
+      },
+      "agentKeepAwake": {
+        "title": "Håll datorn vaken",
+        "description": "Medan agenten svarar, en schemalagd uppgift körs eller en bevakning väcker den går datorn inte in i viloläge. Skärmen kan fortfarande stängas av. En fråga som väntar på dig håller inte datorn vaken."
+      },
+      "agentUnattendedLimits": {
+        "title": "Tysta timmar och Pausa allt",
+        "description": "Håll inne schemalagda uppgifter, morgonöversikten och varningar från bevakningar. Det som väntar startar när pausen eller de tysta timmarna är slut. Kör nu fungerar fortfarande, och meddelanden med Skicka senare hålls inte inne: de skickas vid den tid du valde.",
+        "pauseAll": "Pausa allt",
+        "pauseAllDescription": "Håll inne allt detta tills du stänger av det här.",
+        "quietHours": "Tysta timmar",
+        "quietHoursDescription": "Håll inne allt detta varje dag mellan två tider.",
+        "from": "Från",
+        "until": "Till",
+        "range": "{{start}} till {{end}}",
+        "rangeNextDay": "{{start}} till {{end}} nästa dag",
+        "paused": "De här tiderna gäller inte eftersom Pausa allt är på. De gäller igen när du stänger av det."
+      },
+      "agentSuggestedTodos": {
+        "title": "Föreslagna uppgifter",
+        "description": "Att göra-listan får knappen Föreslå uppgifter. Den ber agenten om uppgifter som den hittar i dina senaste rum: vad andra har bett dig om, deadlines och vad du har lovat. Varje uppgift visas som ett förslag med Acceptera och Avfärda. Acceptera gör den till en vanlig post i Att göra, och Avfärda tar bort den."
+      },
+      "agentArchiveConversations": {
+        "title": "Arkivera konversationer",
+        "description": "Menyn för en konversation har Arkivera. En arkiverad konversation försvinner från listan och finns i Arkiverade, där du kan återställa den. Sökningen hittar den fortfarande, och ett nytt meddelande återställer den. Dess schemalagda meddelanden och bevakningar fortsätter att köras. När det här är av visas alla konversationer i listan."
+      },
+      "agentGroupTaskRuns": {
+        "title": "Gruppera körningarna av en schemalagd uppgift",
+        "description": "Konversationslistan visar körningarna av en schemalagd uppgift som en enda post med antalet. Klicka på den för att se varje körning. En fäst körning behåller sin egen plats, och sökningen hittar fortfarande varje körning. När det här är av har varje körning en egen rad."
+      },
+      "agentNeedsYouFilter": {
+        "title": "Filtret Väntar på dig",
+        "description": "Konversationslistan får knappen Väntar på dig med antalet konversationer som väntar på ditt svar eller godkännande. Klicka på den för att bara visa dem. Filtret upphör när ingen väntar. När det här är av saknar listan knappen."
+      },
+      "agentFindInConversation": {
+        "title": "Sök i konversationen",
+        "description": "Ctrl+F (Cmd+F på en Mac) i agenten hittar ord i dina meddelanden och i svaren i den öppna konversationen, och öppnar även de hopfällda steg som innehåller dem. En konversation som du öppnar från en sökning i listan visar den första träffen. Klicka först i panelen när du använder sidopanelen. I arbetsytan söker tangenterna fortfarande på arbetsytans sida."
+      },
+      "agentAskAboutThread": {
+        "title": "Fråga om den här tråden",
+        "description": "Menyn Skicka till agenten för ett meddelande får Fråga om den här tråden. Den startar en ny konversation med en länk till tråden och en prompt som ber agenten att läsa tråden och föreslå ett svar. Prompten väntar i meddelandefältet tills du skickar den, och svaret väntar på ett kort tills du klickar på Skicka. En bevakning som väcker agenten för ett svar i en tråd ber den också att läsa tråden och föreslå svaret i den."
+      },
+      "agentTranslate": {
+        "title": "Översätt",
+        "description": "Menyn Skicka till agenten för ett meddelande får Översätt. Den startar en ny konversation med en prompt som ber agenten att översätta meddelandet till appens språk, eller att säga till om meddelandet redan är på det språket. Prompten väntar i meddelandefältet tills du skickar den, och inget skickas till rummet."
+      },
+      "agentMcpServers": {
+        "title": "Fler MCP-servrar",
+        "description": "Nya konversationer får också de MCP-servrar som du lägger till här, utöver arbetsytan. Agenten frågar före varje anrop till något av deras verktyg, precis som för alla verktyg som inte hör till arbetsytan, om inte konversationens åtkomstläge låter den agera. Körningar som ingen startar (schemalagda uppgifter, morgonöversikten, bevakningar) får dem inte. En token krypteras med systemnyckelringen och stannar i appen.",
+        "name": "Serverns namn",
+        "namePlaceholder": "Namn, till exempel docs",
+        "url": "Serverns URL",
+        "token": "Token",
+        "tokenPlaceholder": "Token (valfritt), skickas som en Bearer-header",
+        "add": "Lägg till",
+        "withToken": "{{url}} · med en token",
+        "enabled": "Använd {{name}} i nya konversationer",
+        "delete": "Ta bort {{name}}",
+        "problem": {
+          "name": "Använd bara bokstäver, siffror, - och _, och ett namn som inte är rocketchat och inte börjar med rocketchat_desktop.",
+          "taken": "En server med det här namnet finns redan i listan.",
+          "url": "Ange en URL med http:// eller https://.",
+          "insecure": "Använd https:// för att skicka en token. Vanlig http:// fungerar med en token bara på den här datorn (localhost).",
+          "full": "Listan rymmer 20 servrar. Ta bort en för att lägga till en annan."
+        }
+      },
+      "agentWatches": {
+        "title": "Bevakningar",
+        "description": "Agenten kan föreslå att bevaka ett rum efter ett ord eller ett omnämnande, och ett klick på kortet lägger till bevakningen. Ett nytt meddelande som matchar väcker agenten i den konversationen, och du får en avisering. Den agenten läser bara, och det den föreslår väntar på dig.",
+        "empty": "Inga bevakningar ännu. Be agenten, till exempel: ”Säg till när någon nämner release i #general”.",
+        "keyword": "Innehåller ”{{keyword}}”",
+        "mention": "Omnämner dig",
+        "paused": "Pausad",
+        "pause": "Pausa",
+        "resume": "Återuppta",
+        "delete": "Ta bort bevakning",
+        "full": "Den här arbetsytan har redan {{count}} aktiva bevakningar. Pausa eller ta bort en först.",
+        "unreadable": "Det går inte att läsa det här rummet. Logga in på arbetsytan igen, kontrollera att du fortfarande är med i rummet eller ta bort bevakningen."
+      },
+      "agentAutoTitles": {
+        "title": "Automatiska titlar",
+        "description": "Efter det första svaret i en ny konversation skriver agenten en titel på högst 6 ord utifrån ditt första meddelande och svaret. Konversationsmenyn har Skapa ny titel, som skriver en annan. Claude Agent, Codex och OpenCode skriver titlar. Grok gör det inte, eftersom den aldrig frågar innan den agerar. Varje titel är ytterligare en kort begäran till agenten, och Codex och OpenCode kan spara den i sin egen historik. En titel som du skriver finns kvar tills du väljer Skapa ny titel. När det här är av är titeln början på ditt meddelande."
+      },
+      "agentRecentConversationKeys": {
+        "title": "Byt konversation med Ctrl+Tab",
+        "description": "I agenten öppnar Ctrl+Tab konversationen som du använde innan. Håll ned Ctrl och tryck på Tab igen för att gå längre bakåt, eller tryck på Ctrl+Skift+Tab för att gå åt andra hållet. Arkiverade konversationer hoppas över. När det här är av, eller när du inte är i agenten, gör Ctrl+Tab samma sak som i resten av appen: i Windows och Linux går det till nästa arbetsyta."
+      },
+      "agentMarkUnread": {
+        "title": "Markera som oläst",
+        "description": "Menyn för en konversation har Markera som oläst, som tar tillbaka pricken tills du öppnar konversationen igen. Alternativet finns inte för en konversation som arbetar eller väntar på dig, eller som är arkiverad. När det här är av är det bara ett nytt svar som ger pricken."
+      },
+      "agentQuoteSelection": {
+        "title": "Citera bara den markerade texten",
+        "description": "När du markerar text i ett svar från agenten visas knappen Citera vid markeringen. Den lägger bara den texten som citat i meddelandefältet, och det gör även Svara på det svaret. Utan markering, eller med en som går utanför svaret, visas inte knappen Citera och Svara citerar hela svaret. När det här är av finns ingen Citera-knapp och Svara citerar alltid hela svaret."
+      },
+      "agentConversationInstructions": {
+        "title": "Instruktioner per konversation",
+        "description": "Menyn för varje konversation har Instruktioner: text som agenten följer i varje svar i bara den konversationen. När det här är av får agenten inte den sparade texten, och menyalternativet och dess markering visas inte."
+      },
+      "agentRoomInstructions": {
+        "title": "Standardinstruktioner för ett rum",
+        "description": "I en konversation kan Instruktioner även spara texten som standard för det öppna rummet. Nya konversationer som du startar när det rummet är öppet börjar med den. Schemalagda uppgifter, bevakningar och morgonöversikten får den inte. När det här är av startar nya konversationer utan de sparade standardtexterna, som finns kvar."
+      },
+      "agentContextMeter": {
+        "title": "Kontextmätare",
+        "description": "Konversationens rubrik visar hur mycket av modellens kontext som konversationen upptar, när agenten har rapporterat det. En agent som inte rapporterar det visar ingen mätare."
+      },
+      "agentPlanList": {
+        "title": "Planlista",
+        "description": "När agenten skriver en plan för en uppgift visas stegen ovanför meddelandefältet, vart och ett markerat som inte påbörjat, pågående eller klart. En agent som inte skriver någon plan visar ingen lista. För Claude Agent slår det här reglaget även på dess uppgiftsverktyg, så den gör fler verktygsanrop och använder fler token."
+      },
+      "clearE2eeSearchIndex": {
+        "title": "Töm sökindex",
+        "description": "Tar bort sökindexet på den här enheten, för alla arbetsytor. Varje arbetsyta bygger upp det igen från servern.",
+        "confirm": {
+          "title": "Töm sökindex",
+          "message": "Detta tar bort sökindexet på den här enheten, för alla arbetsytor. Varje arbetsyta bygger upp det igen från servern. Fram till dess hittar sökningen färre krypterade meddelanden.",
+          "confirm": "Töm index",
+          "cancel": "Avbryt"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Sökindex på den här enheten",
+        "empty": "Den här enheten har inget sökindex.",
+        "removedServer": "Borttagen arbetsyta",
+        "countWhenOpen": "Antalet meddelanden visas när arbetsytan öppnar indexet",
+        "messages_one": "{{count}} meddelande",
+        "messages_other": "{{count}} meddelanden",
+        "onDisk": "{{size, byteSize}} på disk",
+        "encrypted": "Krypterad på disk",
+        "limit": {
+          "native-module-unavailable": "Snabbt index är inte tillgängligt på det här systemet. Sökningen fungerar fortfarande, men indexeringen går långsammare."
+        },
+        "unavailable": {
+          "no-encryption": "Det här systemet kan inte kryptera filer åt appen, så sökning i krypterade meddelanden är avstängd på den här enheten. Appen sparar inget sökindex utan kryptering.",
+          "basic-text-backend": "Ingen systemnyckelring finns tillgänglig, så sökning i krypterade meddelanden är avstängd på den här enheten. Installera gnome-keyring eller KWallet, lås upp den och starta sedan om appen. Om appen inte känner igen ditt skrivbord startar du den med --password-store=gnome-libsecret.",
+          "keychain-timeout": "Systemnyckelringen svarade inte i tid, så sökning i krypterade meddelanden är avstängd tills vidare. Lås upp nyckelringen, eller skapa den när systemet frågar, och läs sedan in arbetsytan igen.",
+          "hard-coded-wrap": "Ingen systemnyckelring finns tillgänglig, så sökning i krypterade meddelanden är avstängd på den här enheten. Installera gnome-keyring eller KWallet, lås upp den och starta sedan om appen. Om appen inte känner igen ditt skrivbord startar du den med --password-store=gnome-libsecret.",
+          "snap": "Snap-paketet når inte systemnyckelringen, så sökning i krypterade meddelanden är avstängd på den här enheten. Kör sudo snap connect rocketchat-desktop:password-manager-service i en terminal och starta sedan om appen.",
+          "user-limit": "Den här arbetsytan har redan sökindexet för 4 användare på den här datorn, så indexet för en annan användare öppnas inte. Använd ”Töm lokalt sökindex” för att frigöra plats."
+        }
+      },
       "e2eeSearchSettings": {
         "title": "Sökning i krypterade meddelanden",
         "noServers": "Lägg till en arbetsyta för att ställa in sökning i krypterade meddelanden.",
@@ -485,12 +918,6 @@
         }
       }
     },
-    "sections": {
-      "uiPreview": "Förhandsvisning av webbgränssnitt",
-      "performance": "Prestanda",
-      "localSearch": "Sökning i krypterade meddelanden",
-      "experimental": "Experimentellt"
-    },
     "performanceDescription": "De här inställningarna ändrar hur Rocket.Chat ritar sina fönster och hur mycket processor-, GPU- och batterikraft appen använder.",
     "overriddenByAdministrator": "Den här inställningen styrs av din administratör."
   },
@@ -517,6 +944,7 @@
     "copy": "&Kopiera",
     "cut": "Klipp ut",
     "developerMode": "Utvecklarläge",
+    "simulateDisconnected": "Simulera frånkoppling",
     "disableGpu": "Avaktivera GPU",
     "documentation": "Dokumentation",
     "downloads": "Nedladdningar",
@@ -560,7 +988,6 @@
     "windowMenu": "&Fönster",
     "zoomIn": "Zooma in",
     "zoomOut": "Zooma ut",
-    "simulateDisconnected": "Simulera frånkoppling",
     "restoreServerUi": "Återställ serverns gränssnitt"
   },
   "findInPage": {
@@ -776,7 +1203,714 @@
     "moreExceptions": "... och {{count}} till",
     "noExceptions": "Inga versionsundantag har konfigurerats"
   },
+  "agent": {
+    "title": "Agent",
+    "openInWindow": "Öppna i nytt fönster",
+    "closePanel": "Stäng agentpanelen",
+    "expandPanel": "Expandera",
+    "resizePanel": "Ändra storlek på agentpanelen",
+    "resizeList": "Ändra storlek på konversationslistan",
+    "showAsPanel": "Visa som sidopanel",
+    "showInMainWindow": "Visa i huvudfönstret",
+    "workspace": "Arbetsyta",
+    "conversations": "Konversationer",
+    "newConversation": "Ny konversation",
+    "accountMismatch": {
+      "title": "Logga in som agentens användare",
+      "description": "Agenten är auktoriserad som @{{username}}, och i den här arbetsytan är en annan användare eller ingen inloggad. Agenten läser bara arbetsytan som den användare som är inloggad här. Logga in som @{{username}}, eller anslut agenten igen som användaren som är inloggad här.",
+      "descriptionUnknown": "I den här arbetsytan är en annan användare inloggad än den som agenten är auktoriserad som, eller ingen alls. Agenten läser bara arbetsytan som den användare som är inloggad här. Logga in som den användaren, eller anslut agenten igen.",
+      "connectAgain": "Anslut igen"
+    },
+    "workspaceAccess": {
+      "access": {
+        "title": "Agenten saknar åtkomst",
+        "description": "Agenten läser den här arbetsytan via MCP, och din användare har inte behörigheten access-mcp. Be en administratör för arbetsytan att ge den till en av dina roller i Administration > Behörigheter."
+      },
+      "mcpOff": {
+        "title": "MCP är avstängt i den här arbetsytan",
+        "description": "Agenten läser arbetsytan via MCP. En administratör för arbetsytan kan slå på det i Administration > AI Center > MCP. MCP kräver Rocket.Chat 9.0.0 eller senare och AI-licensen."
+      },
+      "token": {
+        "title": "Arbetsytan nekade agentens auktorisering",
+        "description": "Arbetsytan godtar inte längre agentens auktorisering. Den kan ha återkallats eller gått ut. Anslut agenten igen."
+      },
+      "checkAgain": "Kontrollera igen"
+    },
+    "deleteDialog": {
+      "menuItem": "Ta bort konversation…",
+      "message": "Ta bort ”{{title}}”?",
+      "detail": "Konversationen och dess historik tas bort från den här datorn. Detta kan inte ångras.",
+      "scheduled_one": "{{count}} schemalagt meddelande kommer inte att skickas.",
+      "scheduled_other": "{{count}} schemalagda meddelanden kommer inte att skickas.",
+      "delete": "Ta bort",
+      "cancel": "Avbryt"
+    },
+    "needsYou": {
+      "open": "Väntar på dig",
+      "title_one": "{{count}} konversation väntar på dig",
+      "title_other": "{{count}} konversationer väntar på dig"
+    },
+    "archived": {
+      "title": "Arkiverade",
+      "open": "Arkiverade ({{count}})",
+      "back": "Tillbaka till konversationerna",
+      "all": "Alla konversationer är arkiverade."
+    },
+    "conversationMenu": {
+      "clearContext": "Rensa kontexten",
+      "archive": "Arkivera",
+      "archiveBusy": "Arkivera (när svaret är klart)",
+      "restore": "Återställ",
+      "rename": "Byt namn",
+      "regenerateTitle": "Skapa ny titel",
+      "pin": "Fäst",
+      "unpin": "Lossa",
+      "markUnread": "Markera som oläst",
+      "keepOut": "Håll utanför tidigare konversationer",
+      "letIn": "Tillåt i tidigare konversationer",
+      "keptOut": "Hålls utanför tidigare konversationer",
+      "pinned": "Fäst",
+      "open": "Konversationsalternativ",
+      "instructions": "Instruktioner"
+    },
+    "noConversations": "Inga konversationer i den här arbetsytan ännu.",
+    "search": {
+      "placeholder": "Sök",
+      "none": "Inga konversationer matchar din sökning."
+    },
+    "noWorkspaces": "Lägg till en arbetsyta för att använda agenten.",
+    "empty": {
+      "title": "Vad vill du veta om {{workspace}}?",
+      "description": "Skriv ett meddelande nedan, eller högerklicka på ett meddelande i ett rum och välj Skicka till agenten.",
+      "continue": "Fortsätt härifrån"
+    },
+    "roomStarterPrompts": {
+      "summary": "Sammanfatta vad som har sagts här.",
+      "open": "Vad är fortfarande öppet här, och vem bör svara på det?",
+      "waiting": "Vad här väntar fortfarande på mitt svar?",
+      "decisions": "Vad har bestämts här?"
+    },
+    "starterPrompts": {
+      "today": "Vad har hänt i mina rum i dag?",
+      "mentions": "Vilka meddelanden omnämner mig och väntar fortfarande på mitt svar?",
+      "missed": "Sammanfatta diskussionerna jag har missat den här veckan.",
+      "decisions": "Vad har bestämts i mina rum den här veckan?"
+    },
+    "composerPlaceholder": "Fråga vad som helst. Skriv / för färdigheter, klistra in länkar eller bilder.",
+    "suggestion": "Föreslaget svar. Tryck på Tab för att använda det: {{text}}",
+    "send": "Skicka",
+    "stop": "Stoppa",
+    "view": {
+      "thread": "{{room}} · Tråd",
+      "direct": "Direktmeddelande",
+      "live": "Omnichannel",
+      "remove": "Ta bort från kontexten",
+      "add": "Lägg till i kontexten"
+    },
+    "removeLink": "Ta bort länk",
+    "removeQuote": "Ta bort citat",
+    "copy": "Kopiera",
+    "copied": "Kopierat",
+    "reply": "Svara",
+    "quote": "Citera",
+    "share": {
+      "action": "Dela till ett rum",
+      "search": "Sök efter ett rum",
+      "hint": "Du kan redigera meddelandet innan du skickar det.",
+      "empty": "Inget rum hittades",
+      "failed": "Meddelandet till {{room}} kunde inte förberedas. Kontrollera att du är medlem i rummet och försök sedan igen."
+    },
+    "editPrompt": "Redigera och skicka igen",
+    "jumpToLatest": "Gå till det senaste",
+    "find": {
+      "placeholder": "Sök i konversationen"
+    },
+    "thinking": "Tänker",
+    "sources": {
+      "title": "Källor ({{count}})",
+      "room_one": "{{room}} · {{count}} meddelande",
+      "room_other": "{{room}} · {{count}} meddelanden"
+    },
+    "status": {
+      "starting": "Startar agenten…",
+      "working": "Agenten arbetar… · {{time}}",
+      "error": "Agenten stoppades av ett fel."
+    },
+    "error": {
+      "login": "{{agent}} är inte inloggad på den här datorn. Logga in på {{agent}} igen och skicka sedan ditt meddelande på nytt.",
+      "model": "Ditt {{agent}}-konto kan inte använda den valda modellen. Välj en annan modell i modellmenyn och skicka sedan ditt meddelande igen.",
+      "token": "Arbetsytan godtar inte längre agentens auktorisering. Den kan ha återkallats eller gått ut. Anslut agenten igen.",
+      "access": "Administratören för arbetsytan har inte gett dig åtkomst till agenten. Be om behörigheten access-mcp och skicka sedan ditt meddelande igen.",
+      "mcpOff": "MCP är avstängt i den här arbetsytan, så agenten kan inte läsa den. Be en administratör för arbetsytan att slå på MCP i AI Center och skicka sedan ditt meddelande igen.",
+      "network": "{{agent}} når inte sin AI-tjänst. Kontrollera din internetanslutning eller proxy och skicka sedan ditt meddelande igen.",
+      "rateLimit": "Ditt {{agent}}-konto har nått sin användningsgräns. Vänta tills gränsen återställs och skicka sedan ditt meddelande igen.",
+      "tooLong": "Den här frågan krävde mer text från arbetsytan än modellen kan hantera på en gång, även efter att appen hade kortat sessionen. Fråga om färre rum eller en kortare tid. Ditt nästa meddelande startar en ny agentsession, som inte minns de tidigare svaren i den här konversationen.",
+      "folder": "Agentens arbetsmapp finns inte på den här datorn. Ändra den i Inställningar > Agent och skicka sedan ditt meddelande igen.",
+      "workspace": "Agenten kan inte använda arbetsytans verktyg, så den stoppade innan den svarade utan din arbetsyta. Kontrollera anslutningen till arbetsytan och skicka sedan ditt meddelande igen.",
+      "notice": "Meddelande från agentens verktyg:",
+      "other": "Agenten stoppades av ett fel. Skicka ditt meddelande igen.",
+      "details": "Detaljer",
+      "retry": "Försök igen",
+      "chooseModel": "Välj en modell"
+    },
+    "tool": {
+      "running": "Körs",
+      "done": "Klar",
+      "failed": "Misslyckades",
+      "failedSteps_one": "{{count}} steg misslyckades",
+      "failedSteps_other": "{{count}} steg misslyckades",
+      "error": "Fel",
+      "label": {
+        "readMessages": "Läs de senaste meddelandena i ett rum",
+        "readMessagesIn": "Läs de senaste meddelandena i {{room}}",
+        "openLink": "Öppna en länk i arbetsytan",
+        "open_room": "Öppna {{room}}",
+        "open_message": "Öppna ett meddelande i {{room}}",
+        "open_thread": "Öppna en tråd i {{room}}",
+        "search": "Sök i meddelanden",
+        "searchFor": "Sök efter ”{{query}}” i meddelanden",
+        "lookUp": "Slå upp ”{{query}}”",
+        "readThread": "Läs en tråd",
+        "readMessage": "Läs ett meddelande",
+        "readImage": "Titta på en bild",
+        "readRoom": "Läs information om rummet",
+        "readRoomOf": "Läs information om {{room}}",
+        "readOther": "Läs data från arbetsytan: {{what}}",
+        "sendMessage": "Skicka ett meddelande som du",
+        "saveDraft": "Spara ett utkast",
+        "proposeMessage": "Föreslå ett meddelande",
+        "proposeAboutUser": "Föreslå en text för Så arbetar jag",
+        "proposeSkill": "Föreslå en färdighet",
+        "proposeNote": "Föreslå en anteckning att minnas",
+        "proposeDeletion": "Föreslå att ta bort ett meddelande"
+      },
+      "workedFor": "Arbetade i {{duration}}",
+      "group": {
+        "readRooms_one": "Läs {{count}} rum",
+        "readRooms_other": "Läs {{count}} rum",
+        "searches_one": "Gör {{count}} sökning",
+        "searches_other": "Gör {{count}} sökningar",
+        "openLinks_one": "Öppna {{count}} länk",
+        "openLinks_other": "Öppna {{count}} länkar",
+        "tools_one": "Använd {{count}} verktyg",
+        "tools_other": "Använd {{count}} verktyg"
+      }
+    },
+    "permission": {
+      "alwaysAllow": "Tillåt, fråga inte igen",
+      "answered": "Besvarad: {{option}}",
+      "cancelled": "Avbruten",
+      "send": "Skicka det här meddelandet som du: {{text}}",
+      "sendTo": "Skicka det här meddelandet som du i {{room}}: {{text}}"
+    },
+    "action": {
+      "room": "Rum",
+      "message": "Meddelande",
+      "approve": "Godkänn",
+      "retry": "Försök igen",
+      "deny": "Neka",
+      "running": "Körs…",
+      "denied": "Nekad. Inget har ändrats.",
+      "failed": "Misslyckades: {{error}}",
+      "followUp_one": "Jag har svarat på åtgärdskortet.",
+      "followUp_other": "Jag har svarat på {{count}} åtgärdskort.",
+      "titles": {
+        "invite_to_room": "Lägg till personer i rummet",
+        "watch_room": "Bevaka ett rum",
+        "delete_message": "Ta bort meddelandet för alla"
+      }
+    },
+    "credentials": {
+      "title": "Anslut agenten till den här arbetsytan",
+      "description": "Agenten läser den här arbetsytan som din användare. Auktorisera den i arbetsytan.",
+      "dataNotice": "Meddelandena och filerna som agenten läser skickas till AI-leverantören för den agent du väljer, till exempel Anthropic eller OpenAI. De skickas under ditt eget konto hos leverantören, och dess villkor gäller.",
+      "connect": "Auktorisera i arbetsytan"
+    },
+    "consent": {
+      "title": "Auktorisera åtkomst till ditt konto",
+      "loggedInAs": "Du är inloggad som",
+      "warning": "<strong>{{appName}}</strong> får fullständig, obegränsad åtkomst till ditt konto, inklusive möjligheten att utföra alla åtgärder åt dig. Fortsätt bara om du litar helt på det här programmet.",
+      "authorize": "Auktorisera",
+      "cancel": "Avbryt"
+    },
+    "image": {
+      "loading": "Läser in bild",
+      "load": "Läs in bild",
+      "seen": "Den här URL:en har publicerats i arbetsytan.",
+      "unseen": "Den här URL:en finns inte i arbetsytans data. Agenten har skrivit den.",
+      "unavailable": "Bilden är inte tillgänglig",
+      "preview": "Öppna bild",
+      "close": "Stäng",
+      "fit": "Anpassa till fönstret",
+      "zoom": "Zooma",
+      "zoomable": "{{name}}, bild som du kan zooma. Klicka eller tryck på Enter för att zooma, nyp eller tryck på plus och minus för att ändra zoomningen, dra för att flytta.",
+      "save": "Spara bild",
+      "previous": "Föregående bild",
+      "next": "Nästa bild",
+      "workspace": "Bild från arbetsytan",
+      "external": "Extern bild",
+      "from": "Från {{host}}",
+      "approved": "Lästes in när du hade godkänt dess URL."
+    },
+    "attach": "Bifoga bilder",
+    "attachment": {
+      "caption": "Bifogad bild {{index}}",
+      "remove": "Ta bort bild",
+      "unreadable": "Agenten läser bara bilder. En eller flera filer lades inte till.",
+      "tooMany": "Ett meddelande kan ha högst {{count}} bilder."
+    },
+    "runtimeMode": {
+      "title": "Åtkomst",
+      "approval-required": {
+        "label": "Övervakat",
+        "description": "Fråga före kommandon och filändringar."
+      },
+      "auto-accept-edits": {
+        "label": "Godkänn redigeringar automatiskt",
+        "description": "Godkänn redigeringar automatiskt, fråga före andra åtgärder."
+      },
+      "auto": {
+        "label": "Automatiskt",
+        "description": "Agenter som stöder det godkänner rutinåtgärder, andra frågar fortfarande."
+      },
+      "full-access": {
+        "label": "Fullständig åtkomst",
+        "description": "Tillåt kommandon och redigeringar utan frågor."
+      },
+      "messages": {
+        "title": "Meddelanden",
+        "draft": {
+          "label": "Spara utkast",
+          "description": "Lägger på egen hand ett meddelande i meddelandefältet i ett rum. Ersätter aldrig ditt utkast."
+        },
+        "send": {
+          "label": "Skicka meddelanden",
+          "description": "Skickar på egen hand som du. I läget Övervakat frågar agenten dig före varje meddelande.",
+          "unavailable": "Den här agenten frågar inte innan den agerar, så den kan inte skicka meddelanden."
+        }
+      },
+      "actions": {
+        "title": "Agera utan att fråga",
+        "personal": {
+          "label": "Reagera och markera",
+          "description": "Reagerar, stjärnmärker, följer, markerar som läst, lägger till favoriter, döljer rum och anger din status."
+        },
+        "membership": {
+          "label": "Gå med och lägg till personer",
+          "description": "Går med i rum, öppnar direktmeddelanden, lägger till personer i kanaler, grupper och team och svarar på inbjudningar."
+        },
+        "rooms": {
+          "label": "Rum och team",
+          "description": "Skapar kanaler, diskussioner och team, fäster meddelanden och ändrar inställningar för rum och team."
+        }
+      },
+      "workspace": {
+        "title": "Arbetsyta",
+        "none": "Frågar före varje meddelande och åtgärd.",
+        "back": "Tillbaka till lägena"
+      }
+    },
+    "provider": {
+      "title": "Agent",
+      "locked": "Den här konversationen stannar hos {{agent}}",
+      "unavailable": "Inte tillgänglig",
+      "off": "Avstängd",
+      "turnOnQuestion": "{{agent}} är installerad men avstängd. Vill du använda den?",
+      "grokWarning": "Grok kan ändra filer på den här datorn utan att fråga först, även i läget Övervakat.",
+      "grokSandboxed": "Grok frågar aldrig innan den agerar. I läget Övervakat kan den läsa filer men inte ändra dem, utom i tillfälliga mappar. I de andra lägena kan den ändra filer på den här datorn.",
+      "turnOn": "Slå på {{agent}}"
+    },
+    "mention": {
+      "people": "Personer",
+      "rooms": "Rum"
+    },
+    "skills": {
+      "title": "Färdigheter",
+      "recent": "Senaste",
+      "silent": "{{command}} är klar, men agenten gav ingen text tillbaka.",
+      "dailyPriorities": "Vad som väntar på dig i dag och vem som frågar",
+      "incidentReview": "Tidslinje, orsak och öppna punkter för incidenten i det här rummet",
+      "weeklyUpdate": "Ditt arbete de senaste sju dagarna, som en uppdatering till ditt team",
+      "distillToSkill": "Gör arbetet i den här konversationen till en färdighet som du kan köra igen",
+      "howIWork": "Lär sig hur du arbetar utifrån dina meddelanden och skriver ned det",
+      "followUps": "Omnämnanden från de senaste 7 dagarna som du inte har svarat på, med svar att skicka"
+    },
+    "brief": {
+      "title": "Morgonöversikt, {{date}}"
+    },
+    "watch": {
+      "woke_one": "Nytt meddelande i {{room}} för din bevakning",
+      "woke_other": "{{count}} nya meddelanden i {{room}} för din bevakning",
+      "neverAsks": "Bevakningen av {{room}} är pausad. {{agent}} frågar inte innan den agerar, så den kan inte köras när ingen tittar. Be om den här bevakningen i en konversation med en annan agent."
+    },
+    "linkChip": {
+      "encrypted": "Krypterat meddelande",
+      "attachment": "Bilaga",
+      "message": "Meddelande i {{room}}",
+      "thread": "Tråd i {{room}}",
+      "direct": {
+        "room": "Direktmeddelande",
+        "message": "Meddelande i ett direktmeddelande",
+        "thread": "Tråd i ett direktmeddelande"
+      }
+    },
+    "userCard": {
+      "label": "Användarkort för @{{username}}",
+      "notFound": "Ingen användare i arbetsytan har det här användarnamnet.",
+      "directMessage": "Direktmeddelande"
+    },
+    "activity": {
+      "working": "Arbetar…",
+      "waiting": "Väntar på dig",
+      "unread": "Nytt svar",
+      "cut": "Avbrutet svar"
+    },
+    "notification": {
+      "notSent": "Ett schemalagt meddelande skickades inte",
+      "answered": "Svaret är klart",
+      "waiting": "Agenten behöver ditt tillstånd",
+      "failed": "Agenten kunde inte slutföra",
+      "urgent": "En avstämning hittade något brådskande"
+    },
+    "model": {
+      "title": "Modell",
+      "search": "Sök modeller…",
+      "none": "Ingen modell matchar.",
+      "favorites": "Favoriter",
+      "noFavorites": "Inga favoriter ännu. Stjärnmärk en modell för att lägga till den.",
+      "addFavorite": "Lägg till {{model}} i favoriter",
+      "removeFavorite": "Ta bort {{model}} från favoriter",
+      "loading": "Läser in modeller…",
+      "unavailable": "{{agent}} rapporterade inte sina modeller."
+    },
+    "setup": {
+      "checkAgain": "Kontrollera igen",
+      "instructions": "Öppna installationsanvisningar",
+      "claude": {
+        "title": "Installera Claude Code",
+        "description": "Agenten körs med Claude Code på den här datorn, men det hittades inte. Välj Installera för att köra det officiella installationsprogrammet, eller kör det här kommandot i en terminal."
+      },
+      "claude-broken": {
+        "title": "Claude Code startar inte",
+        "description": "Claude Code är installerat, men det stoppas av ett fel. Kör det här kommandot i en terminal för att se problemet. Åtgärda det och välj sedan Kontrollera igen."
+      },
+      "login": {
+        "title": "Logga in på Claude Code",
+        "description": "Claude Code är installerat, men inte inloggat. Välj Öppna terminalen för att köra inloggningskommandot och följ sedan stegen där."
+      },
+      "install": "Installera",
+      "installFailed": "Installationen slutfördes inte. Så här slutade utdata:",
+      "logIn": "Öppna terminalen"
+    },
+    "speed": {
+      "standard": "Standard",
+      "fast": "Snabb"
+    },
+    "note": {
+      "contextCleared": "Kontexten är rensad. Agenten känner inte till meddelandena ovanför.",
+      "modelChanged": "Modellen byttes från {{from}} till {{to}}",
+      "stopped": "Du stoppade svaret",
+      "stoppedToSend": "Du stoppade svaret för att skicka: {{prompt}}",
+      "interrupted": "Appen stängdes innan det här svaret var klart.",
+      "continue": "Fortsätt",
+      "dismiss": "Avfärda",
+      "continueHint": "Fortsätt ber agenten att slutföra svaret i den här konversationen. Avfärda lämnar det som det är.",
+      "continuePrompt": "Appen stängdes innan ditt senaste svar var klart. Fortsätt det där det slutade.",
+      "interruptedQuit": "Appen avslutades {{time}}, innan det här svaret var klart.",
+      "interruptedCrash": "Appen stoppades oväntat innan det här svaret var klart. Den senaste ändringen gjordes {{time}}.",
+      "resumed_one": "Återupptog {{count}} svar.",
+      "resumed_other": "Återupptog {{count}} svar."
+    },
+    "scheduled": {
+      "title": "Schemalagda meddelanden",
+      "notSent": "Skickades inte, planerat till {{time}}",
+      "cancel": "Avbryt det schemalagda meddelandet"
+    },
+    "proposal": {
+      "label": "Meddelande till {{room}}",
+      "links": "Länkarna i det här meddelandet leder till:",
+      "inThread": "i tråden: {{thread}}",
+      "thread": "en tråd",
+      "send": "Skicka",
+      "edit": "Redigera",
+      "done": "Klar",
+      "saveDraft": "Spara som utkast",
+      "saveDraftAgain": "Spara som utkast igen",
+      "sending": "Skickar…",
+      "saving": "Sparar utkastet…",
+      "sent": "Skickat",
+      "sentByAgent": "Skickat av agenten",
+      "draft": "Sparat som utkast",
+      "draftByAgent": "Sparat som utkast av agenten",
+      "openMessage": "Öppna meddelandet",
+      "openRoom": "Öppna rummet",
+      "conflict": "Du har redan ett utkast där:",
+      "keepBoth": "Behåll båda",
+      "replace": "Ersätt det",
+      "cancel": "Avbryt",
+      "sendPending": "Skickas om 5 sekunder",
+      "sendLater": "Skicka senare",
+      "sendAt": "Datum och tid för att skicka",
+      "schedule": "Schemalägg",
+      "inAnHour": "Om en timme",
+      "tomorrow": "I morgon vid samma tid",
+      "changeTime": "Ändra tid",
+      "saveTime": "Spara tid",
+      "leaveTime": "Ändra inte",
+      "scheduled": "Schemalagt till {{time}}",
+      "pastTime": "Välj en tid i framtiden.",
+      "missed": "Skickades inte. Appen var inte igång eller inte online {{time}}. Skicka det nu eller välj en annan tid.",
+      "undo": "Ångra"
+    },
+    "aboutUser": {
+      "hint": "Redigera den som du vill. Varje ny konversation börjar med den när du har sparat.",
+      "replaces": "När du sparar ersätts den text du har nu.",
+      "saved": "Sparad. Varje ny konversation börjar med den.",
+      "save": "Spara",
+      "failed": "Texten sparades inte. Försök igen.",
+      "sources": "Här läste den dina meddelanden",
+      "sourcesHint": "Saknas ett rum eller en person, eller är det någon som inte ska räknas? Säg det till agenten nedan.",
+      "rooms": {
+        "title": "Vilka meddelanden ska agenten läsa?",
+        "description": "Här har du skrivit de senaste 30 dagarna. Agenten letar efter dina meddelanden i det du väljer, och läser inget innan du startar.",
+        "loading": "Letar efter rummen där du har skrivit på sistone…",
+        "none": "Inga rum hittades. Ange rummen i meddelandefältet i stället, till exempel /how-i-work #general.",
+        "messages_one": "{{count}} meddelande",
+        "messages_other": "{{count}} meddelanden",
+        "many": "{{count}}+ meddelanden",
+        "add": "Lägg till ett rum eller en person",
+        "start_one": "Läs {{count}} konversation",
+        "start_other": "Läs {{count}} konversationer",
+        "noMatch": "Inget annat rum där du har skrivit matchar.",
+        "loadFailed": "Rummen kunde inte läsas in. Försök igen, eller ange dem i meddelandefältet, till exempel /how-i-work #general.",
+        "retry": "Försök igen",
+        "startFailed": "Agenten startade inte. Om den fortfarande svarar väntar du tills den är klar. Försök sedan igen.",
+        "deep": "Läs grundligt",
+        "deepHint": "Läser upp till ett år av dina meddelanden i de här rummen, i stället för de senaste 100 i varje. Det kan ta flera minuter och använder mer av ditt agentabonnemang.",
+        "reading": "Läser dina meddelanden",
+        "readSoFar_one": "{{count}} meddelande läst hittills",
+        "readSoFar_other": "{{count}} meddelanden lästa hittills",
+        "readingHint": "Arbetsytan begränsar hur snabbt appen kan läsa, så den kan pausa i upp till en minut. Du kan göra annat under tiden.",
+        "useThese": "Stoppa och använd dessa",
+        "stop": "Stoppa"
+      }
+    },
+    "skillDraft": {
+      "title": "Ny färdighet",
+      "name": "Namn",
+      "description": "Beskrivning",
+      "instructions": "Instruktioner",
+      "hint": "Läs den och redigera den som du vill. Agenten följer instruktionerna varje gång du kör färdigheten.",
+      "saved": "Sparad. Skriv /{{name}} i meddelandefältet för att köra den.",
+      "taken": "En färdighet eller ett kommando har redan det här namnet. Välj ett annat namn.",
+      "failed": "Färdigheten sparades inte. Namnet behöver bokstäver från a till z, siffror eller bindestreck. Kontrollera det och försök igen.",
+      "save": "Spara färdighet"
+    },
+    "savedNote": {
+      "title": "Anteckning att minnas",
+      "hint": "Redigera den som du vill. Nya konversationer i den här arbetsytan använder den när du har sparat.",
+      "saved": "Sparad. Nya konversationer i den här arbetsytan använder den. Redigera eller ta bort den i Inställningar > Agent.",
+      "off": "Sparade anteckningar är avstängt i Inställningar > Agent.",
+      "save": "Spara",
+      "failed": "Anteckningen sparades inte. En arbetsyta kan ha {{max}} anteckningar: ta bort en i Inställningar > Agent, eller försök igen."
+    },
+    "queue": {
+      "title": "Promptar i kö",
+      "position": "{{position}} av {{count}}",
+      "edit": "Redigera",
+      "startsAfter": "Den första startar när svaret är klart",
+      "escHint": "Esc stoppar svaret",
+      "paused": "Pausad",
+      "resume": "Återuppta kön",
+      "pausedHint": "Inget startar förrän du återupptar kön eller skickar",
+      "remove": "Ta bort från kön",
+      "add": "Skicka när agenten är klar",
+      "expand": "Visa hela prompten",
+      "collapse": "Visa mindre",
+      "moveUp": "Flytta upp",
+      "moveDown": "Flytta ned",
+      "editing": "Redigeras i meddelandefältet",
+      "cancelEdit": "Avbryt",
+      "sendNow": "Skicka nu",
+      "stopAndSendNow": "Stoppa och skicka nu"
+    },
+    "question": {
+      "skip": "Hoppa över",
+      "previous": "Föregående",
+      "next": "Nästa",
+      "step": "{{index}} av {{total}}",
+      "collapse": "Dölj alternativen",
+      "expand": "Visa alternativen",
+      "typed": "Eller skriv ditt svar i meddelandefältet",
+      "typedChosen": "Du har skrivit ett svar. Skriv ett nytt i meddelandefältet eller välj ett alternativ",
+      "answer": "Svara"
+    },
+    "instructions": {
+      "title": "Instruktioner för den här konversationen",
+      "description": "Agenten följer den här texten i varje svar i den här konversationen. Andra konversationer får den inte.",
+      "descriptionInRoom": "Agenten följer den här texten i varje svar i den här konversationen. Andra konversationer får den inte, om du inte sparar den som standard för det öppna rummet nedan.",
+      "placeholder": "Till exempel: svara på portugisiska, i korta listor.",
+      "save": "Spara",
+      "cancel": "Avbryt",
+      "remove": "Ta bort",
+      "mark": "Den här konversationen har instruktioner. Klicka för att redigera dem.",
+      "chip": "Instruktioner på",
+      "scheduled": "Schemalagda uppgifter startar egna konversationer och får inte de här instruktionerna.",
+      "room": {
+        "title": "Standard för det öppna rummet",
+        "description": "Nya konversationer som du startar i det här rummet kan börja med texten ovan.",
+        "saved": "Nya konversationer som du startar i det här rummet börjar med den här texten:",
+        "save": "Spara som standard",
+        "remove": "Ta bort standard"
+      }
+    },
+    "scheduledMark": "Startad av en schemalagd uppgift",
+    "taskRuns_one": "{{count}} körning",
+    "taskRuns_other": "{{count}} körningar",
+    "cutNotice": {
+      "title_one": "{{count}} avbrutet svar",
+      "title_other": "{{count}} avbrutna svar",
+      "quit": "Appen avslutades {{time}}.",
+      "crash": "Appen stoppades oväntat. Den senaste ändringen gjordes {{time}}.",
+      "open": "Öppna",
+      "openLabel": "Öppna {{title}}",
+      "resumeAll": "Återuppta alla",
+      "hint": "Återuppta alla ber varje agent att slutföra sitt svar. Avfärda lämnar svaren som de är."
+    },
+    "contextMeter": "Kontext: {{used}} / {{size}} token ({{percent}})",
+    "contextDetails": {
+      "title": "Kontext",
+      "tokens": "{{used}} av {{size}} token använda",
+      "free": "{{free}} lediga",
+      "almostFull": "Nästan full. Agenten kan tappa detaljer från de äldre meddelandena.",
+      "holdsTitle": "Vad den innehåller",
+      "holds": "Allt som agenten minns av den här konversationen: instruktionerna den börjar med, dina meddelanden, dess svar samt de meddelanden och filer som den har läst. Den räknas i token, som är korta textbitar.",
+      "fullTitle": "När den fylls",
+      "full": "Över {{percent}} ber appen agenten att korta ner den före ditt nästa meddelande. Agenten behåller en sammanfattning av den äldre delen.",
+      "clearHint": "Agenten glömmer meddelandena ovanför. De finns kvar på skärmen."
+    },
+    "plan": {
+      "title": "Plan",
+      "progress": "{{done}} av {{total}} klara",
+      "allDone": "Alla klara {{done}}/{{total}}",
+      "step": "Steg {{index}} av {{total}}:",
+      "expand": "Visa planens steg",
+      "collapse": "Dölj planens steg",
+      "status": {
+        "pending": "Inte påbörjat",
+        "in_progress": "Pågår",
+        "completed": "Klart"
+      }
+    }
+  },
   "notifications": {
     "reply": "Svara"
-  }
+  },
+  "todos": {
+    "title": "Att göra",
+    "tabWithCount": "Att göra ({{count}})",
+    "contextMenu": {
+      "add": "Lägg till i Att göra"
+    },
+    "open": "Öppna meddelandet",
+    "markDone": "Markera som klar",
+    "reopen": "Öppna igen",
+    "message": "Meddelande",
+    "task": "Uppgift",
+    "note": "Anteckning",
+    "editNote": "Redigera anteckning",
+    "remove": "Ta bort",
+    "byAgent": "Tillagd av agenten",
+    "changedByAgent": "Ändrad av agenten",
+    "askAgent": "Fråga agenten",
+    "addPlaceholder": "Lägg till en uppgift",
+    "empty": "Du är i kapp",
+    "emptyHint": "Högerklicka på ett meddelande och välj Lägg till i Att göra, eller lägg till en uppgift ovan.",
+    "notePlaceholder": "Vad du ska göra åt det",
+    "review": "Gå igenom",
+    "reviewHint": "Fråga agenten vilka poster du redan har svarat på",
+    "suggestions": {
+      "find": "Föreslå uppgifter",
+      "findHint": "Be agenten om uppgifter i dina senaste rum",
+      "prompt": "Hitta uppgifter åt mig i den här arbetsytan. Läs mina rum med meddelanden från de senaste 7 dagarna. Leta efter vad andra har bett mig om, deadlines och vad jag har lovat att göra. Anropa add_todo för varje uppgift med `suggest: true`, länken till meddelandet som `permalink`, rummets namn, författaren, ett kort citat och en anteckning som säger vad som ska göras. Hoppa över det jag redan har svarat på och det som redan finns på min Att göra-lista. Berätta sedan hur många uppgifter du har föreslagit.",
+      "accept": "Acceptera",
+      "dismiss": "Avfärda"
+    },
+    "reviewPrompt": "Gå igenom mina öppna poster i Att göra i den här arbetsytan. Läs varje post och dess konversation. Markera dem som jag redan har svarat på som klara. Lista sedan det som är kvar, det äldsta först, och säg vad varje post kräver av mig.",
+    "views": {
+      "now": "Nu",
+      "suggested": "Föreslagna",
+      "later": "Senare",
+      "waiting": "Väntar",
+      "done": "Klara"
+    },
+    "viewWithCount": "{{view}} ({{count}})",
+    "emptyView": {
+      "suggested": "Inga förslag",
+      "later": "Inget för senare",
+      "waiting": "Inget väntar",
+      "done": "Inget är klart ännu"
+    },
+    "lists": {
+      "filter": "Lista",
+      "all": "Alla listor",
+      "inbox": "Inkorg",
+      "actions": "Liståtgärder",
+      "new": "Ny lista",
+      "rename": "Byt namn på lista",
+      "delete": "Ta bort lista",
+      "namePlaceholder": "Listans namn",
+      "moveTo": "Flytta till lista",
+      "deleteQuestion": "Ta bort listan ”{{list}}”?",
+      "deleteDetail": "Posterna finns kvar och flyttas tillbaka till Inkorg."
+    },
+    "actions": "Fler åtgärder",
+    "when": "När",
+    "moveToNow": "Flytta till Nu",
+    "laterTomorrow": "Senare: i morgon",
+    "laterNextWeek": "Senare: nästa vecka",
+    "laterPick": "Senare: välj datum",
+    "laterDate": "Datum och tid",
+    "laterUntil": "Kommer tillbaka {{date}}",
+    "waitingFor": "Väntar på…",
+    "waitingPlaceholder": "Vad väntar du på?",
+    "waitingReason": "Väntar på: {{reason}}",
+    "waitingNoReason": "Väntar",
+    "nudge": {
+      "due": "Påminnelse",
+      "reply": "Nytt svar",
+      "answered": "Du har svarat"
+    },
+    "notification": {
+      "due": "Att göra: det är dags",
+      "dueMany": "{{count}} poster i Att göra är tillbaka i Nu"
+    },
+    "reviewListPrompt": "Gå igenom mina öppna poster i Att göra på listan ”{{list}}” i den här arbetsytan. Läs varje post och dess konversation. Markera dem som jag redan har svarat på som klara. Lista sedan det som är kvar, det äldsta först, och säg vad varje post kräver av mig.",
+    "cancel": "Avbryt"
+  },
+  "Avatar": "Avatar",
+  "Full_profile": "Fullständig profil",
+  "Loading": "Läser in",
+  "Local_Time": "Lokal tid",
+  "Room_roles": "rum roller",
+  "User_card": "Användarkort",
+  "User_card_actions": "Åtgärder för användarkort",
+  "Username": "Användarnamn",
+  "Workspace_roles": "Roller i arbetsytan",
+  "Collapse": "Komprimera",
+  "Copied": "Kopierad",
+  "Copy": "Kopiera",
+  "Expand": "Expandera",
+  "Go_to_href": "Gå till: {{href}}",
+  "Highlighted_chosen_word": "Markerat valt ord",
+  "Mentions_all_room_members": "Nämner alla medlemmar i rummet",
+  "Mentions_channel": "Kanal för omnämnanden",
+  "Mentions_online_room_members": "Omnämningar av medlemmar som är online i rum ",
+  "No_results_found": "Inga resultat funna",
+  "Not_in_channel": "Inte i kanalen",
+  "Results": "Resultat",
+  "Spoiler_hidden_activate_to_reveal": "Spoiler gömd. Aktivera för att avslöja.",
+  "Suggestion_from_recent_messages": "Förslag från senaste meddelanden",
+  "Unavailable_in_encrypted_channels": "Otillgänglig i krypterade kanaler",
+  "Upload_failed": "Uppladdning misslyckades"
 }

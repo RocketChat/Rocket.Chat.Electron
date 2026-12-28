@@ -1,4 +1,4 @@
-import { Box, Icon } from '@rocket.chat/fuselage';
+import { Box, Icon, Tag } from '@rocket.chat/fuselage';
 import type { Keys as IconName } from '@rocket.chat/icons';
 import type { KeyboardEvent } from 'react';
 import { useCallback } from 'react';
@@ -11,6 +11,8 @@ export type NavRowProps = {
   /** Secondary line, e.g. why a search matched this row. */
   description?: string;
   icon?: IconName;
+  /** A short tag after the label, such as "Experimental". */
+  tag?: string;
   isSelected: boolean;
   surfaces: Surfaces;
   onSelect: () => void;
@@ -31,6 +33,7 @@ export const NavRow = ({
   label,
   description,
   icon,
+  tag,
   isSelected,
   surfaces,
   onSelect,
@@ -63,7 +66,7 @@ export const NavRow = ({
       marginBlockEnd='x2'
       borderRadius='medium'
       className={FILTER_ROW_CLASS}
-      title={label}
+      title={tag ? `${label} (${tag})` : label}
       style={{
         cursor: 'pointer',
         backgroundColor: isSelected ? surfaces.selected : undefined,
@@ -86,6 +89,7 @@ export const NavRow = ({
           </Box>
         )}
       </Box>
+      {tag && <Tag variant='featured'>{tag}</Tag>}
     </Box>
   );
 };

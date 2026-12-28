@@ -17,7 +17,12 @@ import {
   getTaggedRelease,
   overrideAsset,
 } from './github';
-import { packOnLinux, setupSnapcraft, uploadSnap } from './linux';
+import {
+  getSnapChannels,
+  packOnLinux,
+  setupSnapcraft,
+  uploadSnap,
+} from './linux';
 import { disableSpotlightIndexing, packOnMacOS } from './macos';
 import { packOnWindows } from './windows/index';
 
@@ -123,7 +128,7 @@ const releaseDevelopment = async (commitSha: string) => {
 
     await overrideAsset(release, assets, name, size, data);
     if (extension === '.snap') {
-      await uploadSnap(path, 'edge');
+      await uploadSnap(path, ['edge']);
     }
   }
 };
@@ -156,7 +161,7 @@ const releaseSnapshot = async (commitSha: string) => {
 
     await overrideAsset(release, assets, name, size, data);
     if (extension === '.snap') {
-      await uploadSnap(path, 'edge');
+      await uploadSnap(path, ['edge']);
     }
   }
 };
@@ -182,14 +187,11 @@ const releaseTagged = async (version: SemVer, commitSha: string) => {
     const data = await promises.readFile(path);
 
     const uploaded = await overrideAsset(release, assets, name, size, data);
-    if (uploaded && extension === '.snap') {
-      await uploadSnap(
-        path,
-        (!version.prerelease && 'stable') ||
-          (version.prerelease[0] === 'candidate' && 'candidate') ||
-          (version.prerelease[0] === 'beta' && 'beta') ||
-          'edge'
-      );
+    if (extension === '.snap') {
+      const channels = await getSnapChannels(version, {
+        replaceSameVersion: uploaded,
+      });
+      await uploadSnap(path, channels);
     }
   }
 };

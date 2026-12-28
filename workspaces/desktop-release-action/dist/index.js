@@ -43201,16 +43201,52 @@ var linux_awaiter = (undefined && undefined.__awaiter) || function (thisArg, _ar
 };
 
 
+
 const setupSnapcraft = () => lib_core.group('Setup Snapcraft', () => linux_awaiter(void 0, void 0, void 0, function* () {
     yield run(`sudo snap install snapcraft --classic --channel stable`);
 }));
 const packOnLinux = (targets = 'tar.gz deb rpm snap AppImage') => runElectronBuilder(`--linux ${targets}`);
+const STORE_URL = 'https://api.snapcraft.io/v2/snaps/info/rocketchat-desktop?fields=version';
 const snapChannels = ['edge', 'beta', 'candidate', 'stable'];
-const uploadSnap = (snapFilePath, level) => linux_awaiter(void 0, void 0, void 0, function* () {
-    const channels = snapChannels.slice(0, snapChannels.indexOf(level) + 1);
-    for (const channel of channels) {
-        yield lib_core.group(`uploading ${snapFilePath} to Snapcraft in channel ${channel}`, () => run(`snapcraft upload --release=${channel} "${snapFilePath}"`));
+const getTargetChannels = ([suffix]) => {
+    switch (suffix) {
+        case undefined:
+            return snapChannels;
+        case 'candidate':
+        case 'rc':
+            return ['edge', 'beta', 'candidate'];
+        case 'beta':
+            return ['edge', 'beta'];
+        default:
+            return ['edge'];
     }
+};
+// An empty channel serves the next more stable one.
+const getServedVersion = (released, name) => snapChannels
+    .slice(snapChannels.indexOf(name))
+    .map((fallback) => { var _a; return (_a = released.find(({ channel }) => channel.name === fallback)) === null || _a === void 0 ? void 0 : _a.version; })
+    .find(Boolean);
+/**
+ * The channels that the version moves forward. Snap clients follow a channel
+ * even when its version goes back, and a snap is live while its GitHub release
+ * is still a draft, so the store decides.
+ */
+const getSnapChannels = (version_1, _a) => linux_awaiter(void 0, [version_1, _a], void 0, function* (version, { replaceSameVersion }) {
+    const { 'channel-map': released } = JSON.parse(yield runAndBuffer(`curl -sSf --retry 3 -H "Snap-Device-Series: 16" "${STORE_URL}"`));
+    const isAllowedOver = replaceSameVersion ? semver.gte : semver.gt;
+    return getTargetChannels(version.prerelease).filter((name) => {
+        const served = getServedVersion(released, name);
+        return served === undefined || isAllowedOver(version, served);
+    });
+});
+// One upload for all channels, because each upload creates a new revision.
+const uploadSnap = (snapFilePath, channels) => linux_awaiter(void 0, void 0, void 0, function* () {
+    if (channels.length === 0) {
+        lib_core.warning(`skipping the Snapcraft upload of ${snapFilePath}: its channels already have this version or a newer one`);
+        return;
+    }
+    const list = channels.join(',');
+    yield lib_core.group(`uploading ${snapFilePath} to Snapcraft in channels ${list}`, () => run(`snapcraft upload --release=${list} "${snapFilePath}"`));
 });
 
 ;// CONCATENATED MODULE: ./src/macos.ts
@@ -55906,7 +55942,7 @@ const releaseDevelopment = (commitSha) => src_awaiter(void 0, void 0, void 0, fu
         const data = yield external_fs_.promises.readFile(path);
         yield overrideAsset(release, assets, name, size, data);
         if (extension === '.snap') {
-            yield uploadSnap(path, 'edge');
+            yield uploadSnap(path, ['edge']);
         }
     }
 });
@@ -55932,7 +55968,7 @@ const releaseSnapshot = (commitSha) => src_awaiter(void 0, void 0, void 0, funct
         const data = yield external_fs_.promises.readFile(path);
         yield overrideAsset(release, assets, name, size, data);
         if (extension === '.snap') {
-            yield uploadSnap(path, 'edge');
+            yield uploadSnap(path, ['edge']);
         }
     }
 });
@@ -55951,11 +55987,11 @@ const releaseTagged = (version, commitSha) => src_awaiter(void 0, void 0, void 0
         const { size } = yield external_fs_.promises.stat(path);
         const data = yield external_fs_.promises.readFile(path);
         const uploaded = yield overrideAsset(release, assets, name, size, data);
-        if (uploaded && extension === '.snap') {
-            yield uploadSnap(path, (!version.prerelease && 'stable') ||
-                (version.prerelease[0] === 'candidate' && 'candidate') ||
-                (version.prerelease[0] === 'beta' && 'beta') ||
-                'edge');
+        if (extension === '.snap') {
+            const channels = yield getSnapChannels(version, {
+                replaceSameVersion: uploaded,
+            });
+            yield uploadSnap(path, channels);
         }
     }
 });

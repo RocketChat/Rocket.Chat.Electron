@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 
-import { toMatch } from './sanitize';
+import { normalizeText, queryWords, toIndexText, toMatch } from './sanitize';
 import {
   DROP_SQL,
   SCHEMA_SQL,
@@ -25,6 +25,7 @@ import type {
 } from './types';
 import {
   E2EESearchQuotaError,
+  MAX_BODY_LENGTH,
   MAX_SEARCH_LIMIT,
   validateRecentQuery,
 } from './validate';
@@ -65,8 +66,7 @@ type MessageRow = {
   uid: string;
   username: string;
   ts: number;
-  snippet: string;
-};
+} & ({ snippet: string } | { snippet: null; body: string });
 
 type RoomStateRow = {
   last_update: number | null;
@@ -120,6 +120,72 @@ const toSnippetHtml = (raw: string): string =>
     .replace(/[&<>"']/g, (char) => HTML_ESCAPES[char])
     .replaceAll(MARK_OPEN, '<mark>')
     .replaceAll(MARK_CLOSE, '</mark>');
+
+const SNIPPET_BEFORE = 40;
+const SNIPPET_LENGTH = 120;
+const MAX_SNIPPET_MATCHES = 1000;
+
+// The snippet of a body that is too long for snippet() (schema.ts), in one pass:
+// the place with the most different words of the query, among the first matches.
+// NFD puts the accents after their letter, so the pattern can skip them, like
+// the index does.
+// shortcut: it skips the accents of all scripts and the index only the Latin
+// ones, so it can mark more words, use the tokenizer rules if that matters.
+const longSnippet = (body: string, query: string): string => {
+  const text = normalizeText(body, 'NFD');
+  const words = queryWords(query).map((word) =>
+    Array.from(
+      normalizeText(word, 'NFD').replace(/[\u0300-\u036F]/g, ''),
+      (char) => `${char}[\\u0300-\\u036F]*`
+    ).join('')
+  );
+  const wordChar = '[[\\p{L}\\p{N}\\p{M}\\p{Co}]--[\\uFE0E\\uFE0F]]';
+  const pattern = new RegExp(
+    `(?<!${wordChar})(?:${words.map((word) => `(${word})`).join('|')})${wordChar}*`,
+    'giv'
+  );
+
+  const lastSeen = words.map(() => -Infinity);
+  let start = 0;
+  let most = 0;
+  let count = 0;
+  for (const match of text.matchAll(pattern)) {
+    lastSeen[match.slice(1).findIndex((word) => word !== undefined)] =
+      match.index;
+    const near = lastSeen.filter((at) => at > match.index - SNIPPET_LENGTH / 2);
+    if (near.length > most) {
+      most = near.length;
+      start = Math.min(...near);
+    }
+    count += 1;
+    if (most === words.length || count === MAX_SNIPPET_MATCHES) break;
+  }
+
+  const from = Math.max(0, start - SNIPPET_BEFORE);
+  const to = start + SNIPPET_LENGTH;
+  // Without half of a surrogate pair at a cut.
+  const before = text.slice(from, start).replace(/^[\uDC00-\uDFFF]/, '');
+  const after = text.slice(start, to).replace(/[\uD800-\uDBFF]$/, '');
+  const marked = after.replace(pattern, `${MARK_OPEN}$&${MARK_CLOSE}`);
+  return `${from > 0 ? '…' : ''}${before}${marked}${to < text.length ? '…' : ''}`.normalize(
+    'NFC'
+  );
+};
+
+const toHit = (row: MessageRow, query: string): E2EESearchHit => {
+  const { id, rid, tmid, uid, username, ts } = row;
+  return {
+    id,
+    rid,
+    ...(tmid !== null && { tmid }),
+    uid,
+    username,
+    ts,
+    snippet: toSnippetHtml(
+      row.snippet === null ? longSnippet(row.body, query) : row.snippet
+    ),
+  };
+};
 
 // The ts in whole ms, in the range that keeps the rowid in 63 bits.
 const tsKey = (ts: number): number =>
@@ -294,8 +360,12 @@ export const createSearchEngine = (
             ts: doc.ts,
             updatedAt: doc.updatedAt,
             kind: doc.kind,
-            // The same form as the query, so full-width text matches.
-            body: doc.body.replace(MARKERS, '').normalize('NFKC'),
+            // The same form as the query, so full-width text matches. NFKC can
+            // make the text longer, so it is cut to the limit again.
+            body: toIndexText(doc.body.replace(MARKERS, '')).slice(
+              0,
+              MAX_BODY_LENGTH
+            ),
           });
         }
         checkCaps();
@@ -395,15 +465,7 @@ export const createSearchEngine = (
         }
       }
 
-      return rows.map(({ id, rid, tmid, uid, username, ts, snippet }) => ({
-        id,
-        rid,
-        ...(tmid !== null && { tmid }),
-        uid,
-        username,
-        ts,
-        snippet: toSnippetHtml(snippet),
-      }));
+      return rows.map((row) => toHit(row, query.text));
     },
 
     searchRecentPage(input, rids) {
@@ -442,17 +504,7 @@ export const createSearchEngine = (
             })
           : searchRecentPageFiltersOnly.all(params)
       ) as MessageRow[];
-      const hits = rows
-        .slice(0, limit)
-        .map(({ id, rid, tmid, uid, username, ts, snippet }) => ({
-          id,
-          rid,
-          ...(tmid !== null && { tmid }),
-          uid,
-          username,
-          ts,
-          snippet: toSnippetHtml(snippet),
-        }));
+      const hits = rows.slice(0, limit).map((row) => toHit(row, query.text));
       const last = hits[hits.length - 1];
       return {
         hits,

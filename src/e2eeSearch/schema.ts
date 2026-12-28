@@ -74,9 +74,18 @@ DROP TABLE IF EXISTS meta;
 const CHOSEN_ROOMS = `
   AND (:rids IS NULL OR m.rid IN (SELECT value FROM json_each(:rids)))`;
 
+// The time of snippet() grows with the square of the matches in one message, so
+// a message that repeats a word could block the worker for seconds. For a longer
+// body the snippet is NULL and the engine makes it. octet_length, because
+// length() stops at a NUL character.
+const MAX_SNIPPET_BODY_BYTES = 1024;
+const SNIPPET = `
+       CASE WHEN octet_length(messages_fts.body) <= ${MAX_SNIPPET_BODY_BYTES}
+            THEN snippet(messages_fts, 0, char(57344), char(57345), '…', 12)
+       END AS snippet`;
+
 const SEARCH_SELECT = `
-SELECT m.id, m.rid, m.tmid, m.uid, m.username, m.ts,
-       snippet(messages_fts, 0, char(57344), char(57345), '…', 12) AS snippet
+SELECT m.id, m.rid, m.tmid, m.uid, m.username, m.ts, m.body,${SNIPPET}
 FROM messages_fts
 JOIN messages m ON m.rowid = messages_fts.rowid
 WHERE messages_fts MATCH :match
@@ -104,8 +113,7 @@ const RECENT_PAGE_CONTINUATION = `
 // in the cursor if same-ms messages become common.
 // min() makes one upper rowid bound, because FTS5 uses only one.
 export const SEARCH_RECENT_PAGE_SQL = `
-SELECT m.id, m.rid, m.tmid, m.uid, m.username, m.ts,
-       snippet(messages_fts, 0, char(57344), char(57345), '…', 12) AS snippet
+SELECT m.id, m.rid, m.tmid, m.uid, m.username, m.ts, m.body,${SNIPPET}
 FROM messages_fts
 JOIN messages m ON m.rowid = messages_fts.rowid
 WHERE messages_fts MATCH :match
@@ -126,8 +134,7 @@ LIMIT :limit`;
 // It makes a snippet only for those rows. The rowid range is the date
 // filter in rowid form: FTS5 skips the matches outside it.
 export const SEARCH_BY_RECENT_SQL = `
-SELECT m.id, m.rid, m.tmid, m.uid, m.username, m.ts,
-       snippet(messages_fts, 0, char(57344), char(57345), '…', 12) AS snippet
+SELECT m.id, m.rid, m.tmid, m.uid, m.username, m.ts, m.body,${SNIPPET}
 FROM messages_fts
 JOIN messages m ON m.rowid = messages_fts.rowid
 WHERE messages_fts MATCH :match
@@ -145,10 +152,9 @@ LIMIT :limit`;
 // matches a large part of the index, and the join of each match cost about a
 // quarter of the query time (200,000 messages, a word in half of them).
 export const SEARCH_UNFILTERED_BY_RELEVANCE_SQL = `
-SELECT m.id, m.rid, m.tmid, m.uid, m.username, m.ts, f.snippet
+SELECT m.id, m.rid, m.tmid, m.uid, m.username, m.ts, m.body, f.snippet
 FROM (
-  SELECT rowid,
-         snippet(messages_fts, 0, char(57344), char(57345), '…', 12) AS snippet,
+  SELECT rowid,${SNIPPET},
          bm25(messages_fts) AS score
   FROM messages_fts
   WHERE messages_fts MATCH :match
@@ -166,7 +172,7 @@ const FILTER_ONLY_SNIPPET_LENGTH = 80;
 
 export const SEARCH_FILTERS_ONLY_SQL = `
 SELECT m.id, m.rid, m.tmid, m.uid, m.username, m.ts,
-       CASE WHEN length(m.body) > ${FILTER_ONLY_SNIPPET_LENGTH}
+       CASE WHEN octet_length(m.body) > octet_length(substr(m.body, 1, ${FILTER_ONLY_SNIPPET_LENGTH}))
             THEN substr(m.body, 1, ${FILTER_ONLY_SNIPPET_LENGTH}) || '…'
             ELSE m.body
        END AS snippet
@@ -186,7 +192,7 @@ ORDER BY m.ts DESC`;
 
 export const SEARCH_RECENT_PAGE_FILTERS_ONLY_SQL = `
 SELECT m.id, m.rid, m.tmid, m.uid, m.username, m.ts,
-       CASE WHEN length(m.body) > ${FILTER_ONLY_SNIPPET_LENGTH}
+       CASE WHEN octet_length(m.body) > octet_length(substr(m.body, 1, ${FILTER_ONLY_SNIPPET_LENGTH}))
             THEN substr(m.body, 1, ${FILTER_ONLY_SNIPPET_LENGTH}) || '…'
             ELSE m.body
        END AS snippet

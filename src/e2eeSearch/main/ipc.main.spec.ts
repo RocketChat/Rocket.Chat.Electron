@@ -35,6 +35,7 @@ import {
   MAX_BATCH_BODY_LENGTH,
   MAX_BATCH_SIZE,
   MAX_BODY_LENGTH,
+  MAX_ID_LENGTH,
 } from '../validate';
 import { createWorkerHandler } from '../workerHandler';
 import type { WorkerResponse } from '../workerProtocol';
@@ -748,7 +749,7 @@ describe('E2EE search IPC handler', () => {
     expect(logged).toEqual([]);
   });
 
-  it('rejects an oversize batch, an oversize body and a bad user id', async () => {
+  it('rejects an oversize batch and a bad user id', async () => {
     await handle(webviewA, 'open', { userId: 'user1' });
     const tooMany = Array.from({ length: MAX_BATCH_SIZE + 1 }, (_, i) =>
       doc(`m${i}`, 'x')
@@ -756,15 +757,6 @@ describe('E2EE search IPC handler', () => {
     await expect(handle(webviewA, 'upsert', tooMany)).rejects.toBeInstanceOf(
       E2EESearchInputError
     );
-    await expect(
-      handle(webviewA, 'upsert', [doc('m1', 'x'.repeat(MAX_BODY_LENGTH + 1))])
-    ).rejects.toBeInstanceOf(E2EESearchInputError);
-    // U+FDFA is one character that NFKC turns into 18.
-    await expect(
-      handle(webviewA, 'upsert', [
-        doc('m1', '\uFDFA'.repeat(Math.ceil(MAX_BODY_LENGTH / 18) + 1)),
-      ])
-    ).rejects.toBeInstanceOf(E2EESearchInputError);
     await expect(
       handle(webviewA, 'remove', Array(MAX_BATCH_SIZE + 1).fill('m1'))
     ).rejects.toBeInstanceOf(E2EESearchInputError);
@@ -778,6 +770,20 @@ describe('E2EE search IPC handler', () => {
     await expect(
       handle(webviewA, 'upsert', [doc('m1', 'x'.repeat(MAX_BODY_LENGTH))])
     ).resolves.toBeUndefined();
+  });
+
+  it('writes and removes the other messages when one id is not usable', async () => {
+    await handle(webviewA, 'open', { userId: 'user1' });
+    const longId = 'x'.repeat(MAX_ID_LENGTH + 1);
+    await handle(webviewA, 'upsert', [
+      doc('m1', 'first'),
+      doc(longId, 'long id'),
+      doc('', 'empty id'),
+      doc('m2', 'second'),
+    ]);
+    await expect(handle(webviewA, 'stats')).resolves.toMatchObject({ docs: 2 });
+    await handle(webviewA, 'remove', [longId, '', 'm1']);
+    await expect(handle(webviewA, 'stats')).resolves.toMatchObject({ docs: 1 });
   });
 
   it('rejects an upsert whose bodies together pass the call limit', async () => {

@@ -203,6 +203,22 @@ describe('E2EE search settings bridge', () => {
     ]);
   });
 
+  it('cuts a too long room name and keeps the names of the other rooms', async () => {
+    const { handle, store } = fixture();
+    const page = sender(1);
+    await handle({ sender: page }, 'getSettings', 'u1');
+
+    await handle({ sender: page }, 'setRoomNames', [
+      { rid: 'r1', name: 'n'.repeat(600) },
+      { rid: 'r2', name: 'Room' },
+    ]);
+
+    expect(store.roomNamesOf(serverOf(1), 'u1')).toEqual([
+      { rid: 'r1', name: 'n'.repeat(512) },
+      { rid: 'r2', name: 'Room' },
+    ]);
+  });
+
   it('rejects invalid input and unknown methods', async () => {
     const { handle } = fixture();
     const page = sender(1);

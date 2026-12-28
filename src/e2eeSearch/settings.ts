@@ -100,15 +100,11 @@ export const validateRoomInfos = (value: unknown): E2EESearchRoomInfo[] => {
     throw new E2EESearchInputError('rooms must be an array');
   }
   return value.map((room) => {
-    if (
-      !isRecord(room) ||
-      !isRid(room.rid) ||
-      typeof room.name !== 'string' ||
-      room.name.length > MAX_ROOM_NAME_LENGTH
-    ) {
+    if (!isRecord(room) || !isRid(room.rid) || typeof room.name !== 'string') {
       throw new E2EESearchInputError('room is invalid');
     }
-    return { rid: room.rid, name: room.name };
+    // Cut, not refused: one long name must not hide the names of all rooms.
+    return { rid: room.rid, name: room.name.slice(0, MAX_ROOM_NAME_LENGTH) };
   });
 };
 

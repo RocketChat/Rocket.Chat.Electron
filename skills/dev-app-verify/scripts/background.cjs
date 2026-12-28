@@ -3,6 +3,7 @@
 // development profile. Runbook: skills/dev-app-verify/SKILL.md, "Background
 // instance". Load it with `electron -r <this file> . --user-data-dir=<dir>`.
 const EventEmitter = require('node:events');
+const fs = require('node:fs');
 const Module = require('node:module');
 const path = require('node:path');
 
@@ -10,20 +11,47 @@ const electron = require('electron');
 
 const { app } = electron;
 
+// The app replaces console.log and drops these lines at its default log level.
+const print = (line) => {
+  const profile = app.getPath('userData');
+  // "Reset app data" removes the folder.
+  fs.mkdirSync(profile, { recursive: true });
+  fs.appendFileSync(
+    path.join(profile, 'background.log'),
+    `[background] ${line}\n`
+  );
+};
+
 // A native dialog of a hidden app blocks the main process where nobody sees
 // it, also the alert of an error at load, so the dialogs are patched first.
 // Each dialog prints its text and gets its cancel answer. Check dialogs in
 // the foreground lane.
+// Some dialogs set no cancelId, and the app translates its buttons, so the
+// cancel button is found by the "cancel" and "no" labels of every language.
+const i18nDir = path.join(__dirname, '..', '..', '..', 'src', 'i18n');
+const cancelLabels = new Set(['cancel', 'no']);
+for (const file of fs.readdirSync(i18nDir)) {
+  if (file.endsWith('.i18n.json')) {
+    const { dialog = {} } = JSON.parse(
+      fs.readFileSync(path.join(i18nDir, file), 'utf8')
+    );
+    for (const { cancel, no } of Object.values(dialog)) {
+      [cancel, no]
+        .filter(Boolean)
+        .forEach((label) => cancelLabels.add(label.toLowerCase()));
+    }
+  }
+}
 const answerOf = (args) => {
   const options =
     args.find((arg) => arg && typeof arg === 'object' && 'message' in arg) ??
     {};
-  console.log(
-    `[background] dialog answered: ${options.title ?? ''} ${options.message ?? ''} ${options.detail ?? ''}`
+  print(
+    `dialog answered: ${options.title ?? ''} ${options.message ?? ''} ${options.detail ?? ''}`
   );
   // Electron's own default: the first "Cancel" or "No" button, else 0.
   const cancelIndex = (options.buttons ?? []).findIndex((label) =>
-    /^(cancel|no)$/i.test(String(label).replace(/&/g, ''))
+    cancelLabels.has(String(label).replace(/&/g, '').toLowerCase())
   );
   const response = options.cancelId ?? Math.max(0, cancelIndex);
   return { response, checkboxChecked: false };
@@ -31,7 +59,28 @@ const answerOf = (args) => {
 electron.dialog.showMessageBox = async (...args) => answerOf(args);
 electron.dialog.showMessageBoxSync = (...args) => answerOf(args).response;
 electron.dialog.showErrorBox = (title, content) =>
-  console.log(`[background] error box: ${title} ${content}`);
+  print(`error box: ${title} ${content}`);
+electron.dialog.showOpenDialog = async (...args) => {
+  answerOf(args);
+  return { canceled: true, filePaths: [] };
+};
+electron.dialog.showSaveDialog = async (...args) => {
+  answerOf(args);
+  return { canceled: true, filePath: '' };
+};
+
+// The app relaunches itself without this preload and profile. That would start
+// a visible app on the real development profile, so a relaunch repeats the
+// arguments of the first launch and adds the new ones, such as --disable-gpu.
+// The environment keeps the first arguments: a one-time --reset-app-data must
+// not come back in the next relaunch.
+process.env.RC_VERIFY_ARGS ??= JSON.stringify(process.argv.slice(1));
+const launchArgs = JSON.parse(process.env.RC_VERIFY_ARGS);
+const relaunch = app.relaunch.bind(app);
+app.relaunch = ({ args = [] } = {}) =>
+  relaunch({
+    args: [...launchArgs, ...args.filter((arg) => !launchArgs.includes(arg))],
+  });
 
 // setUserDataDirectory() moves a development build to the real dev profile
 // and takes its single-instance lock. Keep the --user-data-dir profile.
@@ -42,19 +91,9 @@ app.setPath = (name, value) => {
   }
 };
 // The logs of the user's app are in ~/Library/Logs/<app name>. Keep this
-// instance's logs in its profile. electron-log builds its own default path.
+// instance's logs in its profile.
 const logsDir = path.join(app.getPath('userData'), 'logs');
 app.setAppLogsPath(logsDir);
-// Load the app's own electron-log: a second copy from another checkout would
-// register its IPC handler again, and the app would fail at load.
-try {
-  Module.createRequire(path.join(app.getAppPath(), 'package.json'))(
-    'electron-log'
-  ).transports.file.resolvePathFn = (variables) =>
-    path.join(logsDir, variables.fileName);
-} catch {
-  // The app does not use electron-log.
-}
 
 // A window created with `show: true` appears from native code, so the
 // constructor gets `show: false`. The electron exports are read-only getters,
@@ -110,6 +149,11 @@ const patched = new Proxy(electron, {
 const load = Module._load;
 Module._load = function loadElectron(request, ...rest) {
   const loaded = load.call(this, request, ...rest);
+  if (request === 'electron-log') {
+    // electron-log builds its own default path and ignores setAppLogsPath().
+    loaded.transports.file.resolvePathFn = (variables) =>
+      path.join(logsDir, variables.fileName);
+  }
   return request === 'electron' ? patched : loaded;
 };
 
@@ -148,6 +192,4 @@ app.on('web-contents-created', (_event, contents) => {
   contents.setWindowOpenHandler(() => ({ action: 'allow' }));
 });
 
-console.log(
-  `[background] userData=${app.getPath('userData')} pid=${process.pid}`
-);
+print(`userData=${app.getPath('userData')} pid=${process.pid}`);

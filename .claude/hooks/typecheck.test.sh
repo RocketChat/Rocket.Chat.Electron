@@ -56,7 +56,8 @@ check "the error text reaches stderr" 1 "$(grep -c 'error TS1' "$TMP/err.3")"
 export TYPECHECK_WAIT=0
 FAKE_TSC_SECONDS=20 edit 1 & wait_until started; edit 2 & wait
 check "a newer edit stops the running check" "2 1" "$(count start) $(count finish)"
-check "the stopped check leaves no compiler running" "" "$(ps -o pid= -p "$(head -1 "$LOG.pids")")"
+COMPILER=$(head -1 "$LOG.pids")
+check "the stopped check leaves no compiler running" "started, stopped" "${COMPILER:+started}, $(kill -0 "$COMPILER" 2>/dev/null || echo stopped)"
 check "the stopped check stays silent" 0 "$(cat "$TMP/exit.1")"
 check "the newer check reports the error" 2 "$(cat "$TMP/exit.2")"
 

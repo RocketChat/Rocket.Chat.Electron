@@ -137,6 +137,7 @@ describe('updates/setupUpdates automatic checks', () => {
     actionListeners = new Map();
     autoUpdater = {
       checkForUpdates: jest.fn(async () => null),
+      setFeedURL: jest.fn(),
       addListener: (event: string, fn: Listener) =>
         updaterListeners.set(event, fn),
     };
@@ -186,6 +187,8 @@ describe('updates/setupUpdates automatic checks', () => {
   describe('in a pull request build', () => {
     beforeEach(() => {
       version = '4.20.0-pr.3700.12';
+      // setupUpdates saves the build's own channel; this store mock drops it.
+      state.updateChannel = 'pr-3700';
     });
 
     it('checks every 5 min', async () => {
@@ -270,6 +273,43 @@ describe('updates/setupUpdates automatic checks', () => {
       );
       expect(autoUpdater.checkForUpdates.mock.calls.length).toBeGreaterThan(3);
     });
+  });
+
+  it('checks every 5 min when a pull request channel is chosen during a check', async () => {
+    Object.assign(state, {
+      isDeveloperModeEnabled: true,
+      isDeveloperModeEnabledOverride: null,
+      isPullRequestUpdatesEnabled: true,
+      isEachUpdatesSettingConfigurable: true,
+    });
+    let finishCheck: (value: null) => void = () => undefined;
+    autoUpdater.checkForUpdates.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishCheck = resolve;
+      })
+    );
+    await setup();
+    await flush();
+    expect(autoUpdater.checkForUpdates).toHaveBeenCalledTimes(1);
+
+    state.updateChannel = 'pr-3700';
+    actionListeners.get('about-dialog/update-channel-changed')?.({
+      type: 'about-dialog/update-channel-changed',
+      payload: 'pr-3700',
+    });
+    // The store mock drops dispatches, so run the check the switch requests.
+    void actionListeners.get('updates/check-for-updates-requested')?.({
+      type: 'updates/check-for-updates-requested',
+    });
+    await jest.advanceTimersByTimeAsync(100);
+    finishCheck(null);
+    await jest.advanceTimersByTimeAsync(200);
+    const checksAfterSwitch = autoUpdater.checkForUpdates.mock.calls.length;
+
+    await jest.advanceTimersByTimeAsync(PULL_REQUEST_UPDATE_CHECK_INTERVAL_MS);
+    expect(autoUpdater.checkForUpdates.mock.calls.length).toBeGreaterThan(
+      checksAfterSwitch
+    );
   });
 
   it('retries a failed automatic check after 1 h, silently', async () => {

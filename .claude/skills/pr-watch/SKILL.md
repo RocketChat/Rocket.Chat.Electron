@@ -34,7 +34,7 @@ Never commit here.
 
 ### 2. Arm exactly one monitor
 
-Check `TaskList`/`ListAgents` first. If a monitor for this PR is already
+Check the running tasks of this session first. If a monitor for this PR is already
 running, do not arm another.
 
 ```
@@ -47,8 +47,11 @@ Monitor({
 ```
 
 The script exits on its own when all required checks are no longer pending.
-The default required checks are the six `test (<os>, <shard>)` jobs of
-`validate-pr.yml`. Override them with `PR_WATCH_REQUIRED`. Run
+The default required checks are the `yarn lint` job of `lint.yml` and the four
+jobs that run the tests in `validate-pr.yml`. A PR that changes only
+Markdown, `.claude/`, `docs/`, `qa/` or `skills/` has no test jobs. For such a
+PR, set `PR_WATCH_REQUIRED="yarn lint"`, and start a new watch without it when a
+later push changes other files. Run
 `bash .claude/skills/pr-watch/scripts/watch.sh <pr> --once` to see the
 current snapshot without waiting.
 
@@ -59,12 +62,13 @@ current snapshot without waiting.
 | `CHECK <name>: pending`          | A check started. One sentence per notification, however many CHECK lines it carries.                        |
 | `CHECK <name>: pass`             | Passed. Same rule: one sentence per notification naming what passed and what is still pending.              |
 | `CHECK <name>: fail` / `cancel`  | Failed. Go to step 4 now, do not wait for the rest.                                                         |
+| `STALL <name>: ...`              | The check runs longer than normal. Go to step 5 now.                                                        |
 | `COMMENT <path>:<line> ...`      | CodeRabbit inline comment. Summarize in one sentence and name `/coderabbit-triage` as the way to act on it. |
 | `REVIEW ...`                     | CodeRabbit summary. Report the actionable count only.                                                       |
 | `DONE CI green`                  | Final table of every check and its state. Stop.                                                             |
 | `DONE CI finished with failures` | Final table, then step 4.                                                                                   |
 
-Between events, do nothing. Do not call `TaskOutput` to peek.
+Between events, do nothing. Do not read the task output to peek.
 
 ### 4. On a failed check
 
@@ -77,7 +81,24 @@ existing monitor picks up the new pending state, so do not arm another. For
 a real failure, report the excerpt and let the monitor run to `DONE`; fixing
 the failure is a new task.
 
-### 5. Timeout
+### 5. On a stalled check
+
+Tell the user at once. Do not wait for the job limit: a job on a dead runner
+can pass its `timeout-minutes` and stay open. The link of the event holds the
+run ID and the job ID.
+
+1. Read the step that runs:
+   `gh api repos/{owner}/{repo}/actions/jobs/<job-id> --jq '.steps[] | select(.status == "in_progress") | .name'`.
+   A `pending` step has not started, so it is not the cause.
+2. Offer to cancel the run and rerun it. After the user agrees, stop the
+   monitor first. Otherwise it reports your own cancel as a failure, or exits
+   before it sees the rerun.
+3. Run `gh run cancel <run-id>`. If the run is still open after one minute, run
+   `gh api -X POST repos/{owner}/{repo}/actions/runs/<run-id>/force-cancel`.
+4. When the run is `completed`, run `gh run rerun <run-id> --failed`. When the
+   run is `in_progress` or `queued` again, arm one new monitor.
+
+### 6. Timeout
 
 If the monitor hits its 60 minute timeout with checks still pending, report
 which checks are pending and re-arm once. Do not re-arm a third time; ask
@@ -89,7 +110,7 @@ the user instead.
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Dispatching a subagent to "keep monitoring"           | Use `Monitor`; agents return early on long waits.                                                |
 | Foreground `sleep 60; gh pr checks` loops             | Blocked by the harness and wastes turns. Monitor only.                                           |
-| Two monitors on the same PR after a resume            | Check `TaskList` before arming.                                                                  |
+| Two monitors on the same PR after a resume            | Check the running tasks before arming.                                                           |
 | Replying to or resolving CodeRabbit threads from here | That is `/coderabbit-triage`, which the user invokes.                                            |
 | Reporting green before the platform jobs registered   | The script waits for the required checks to exist; trust `DONE`, not an early all-pass snapshot. |
 | Committing or pushing "since we are watching anyway"  | Push only on explicit request; never commit.                                                     |

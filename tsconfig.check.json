@@ -1,0 +1,17 @@
+{
+  // TypeScript 7 type check (`yarn typecheck`). ts-node, ts-jest and ESLint
+  // still read tsconfig.json, which needs a module resolution that version 7
+  // removed.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "tsBuildInfoFile": "./node_modules/.cache/tsconfig.check.tsbuildinfo",
+    "paths": {
+      // Its "exports" field does not list the types that it ships.
+      "better-sqlite3-multiple-ciphers": [
+        "./node_modules/better-sqlite3-multiple-ciphers/index.d.ts"
+      ]
+    }
+  }
+}

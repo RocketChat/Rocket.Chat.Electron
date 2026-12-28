@@ -95,10 +95,33 @@ The script finds the `origin/release/*` branches at run time with
 | English key added since the previous release tag is not translated | `--allow-missing-translations` |
 | Tag already exists                                                 | none — not even `--force`      |
 | Version not greater than latest tag **in its channel**             | `--force`                      |
+| `mac.bundleVersion` not above the largest shipped value            | `--force`                      |
 
 If a guard fires, treat it as a real finding. Report it and fix the cause.
 Use `--force`, `--allow-unverified-ref` or `--allow-missing-translations`
 only when the release owner agrees explicitly.
+
+### Bundle version
+
+The script reads `mac.bundleVersion` from `electron-builder.json` at HEAD.
+It reads the same key at the latest tag of each channel and takes the largest
+value. The HEAD value must be higher than that value. The check reads the
+committed file, so commit the bump before you run the script. A channel whose
+latest tag has no `mac.bundleVersion` is skipped. The script does not read
+older tags, so check an older shipped value by hand before you pick a number.
+
+The error message names the HEAD value, the largest value and its tag. To fix
+it, raise `mac.bundleVersion` in a pull request to the branch that you tag,
+merge it, and then tag again. The branch depends on the channel:
+
+- Pre-release (alpha, beta, rc): the branch that carries the tag, `dev` or
+  `release/X.Y.x`.
+- Stable: `dev`. The release PR carries the bump to `master`, and you tag
+  `master`.
+- Patch: `release/X.Y.x`. A bump that reaches only `dev` leaves the release
+  branch at its old value.
+
+The format rule is in [build-and-packaging.md](build-and-packaging.md).
 
 ### Translation coverage
 
@@ -200,7 +223,9 @@ Cut alphas directly from `dev`. There is no dedicated branch.
    resets to `00` at the start of each month. For example, the first build
    shipped in November 2026 is `261100`, and the second same-month build is
    `261101`. The new value must be higher than the value on `dev`, on
-   `master` and on every `release/X.Y.x` branch. Check the current value and the date of its last bump
+   `master` and on every `release/X.Y.x` branch. `yarn release:tag` checks
+   only the latest tag of each channel, so it does not enforce this rule for
+   earlier tags. Check the current value and the date of its last bump
    (`git log -p --follow -- electron-builder.json`) before you increment it.
    NEVER guess an arbitrary increment.
 
@@ -234,7 +259,10 @@ Cut alphas directly from `dev`. There is no dedicated branch.
      The jobs are `windows-nsis`, `windows-msi`, `windows-appx`, `macos-dmg`
      (dmg + zip + pkg, universal, notarized), `macos-mas`, `linux-appimage`
      (AppImage + deb + rpm + tar.gz) and `linux-snap`. The `linux-snap` job
-     also publishes to the Snapcraft channel for the version.
+     also publishes to Snapcraft, before anyone publishes the draft: an alpha
+     to `edge`, a beta to `edge` and `beta`, a candidate also to `candidate`,
+     and a stable version to all four channels, `stable` included. It skips
+     a channel that already has a newer version.
    - Exactly one job per platform uploads the electron-updater metadata:
      `latest.yml` from `windows-nsis`, `latest-mac.yml` from `macos-dmg`, and
      `latest-linux.yml` from `linux-appimage`. The metadata lists the files
@@ -248,7 +276,7 @@ Cut alphas directly from `dev`. There is no dedicated branch.
      clients.
    - Lint and the Jest suite do not run here. `yarn release:tag` accepts
      only a HEAD that is already on `dev`, `master` or a `release/*` branch.
-     `validate-pr.yml` gates all of these branches.
+     `lint.yml` and `validate-pr.yml` gate all of these branches.
 
    **Dry run without a tag.** `build-release.yml` also accepts
    `workflow_dispatch`, which is always a dry run. Run it from any branch
@@ -260,7 +288,7 @@ Cut alphas directly from `dev`. There is no dedicated branch.
 
 5. Publish the release. Open the draft on GitHub Releases, review the notes,
    and click "Publish release". No client sees the release until a human
-   publishes it.
+   publishes it, except Snap clients, which get it from the tag build.
 
 ## Promoting to a stable release (`dev` → `master`)
 
@@ -459,7 +487,7 @@ Typical release progression:
 - Alpha and beta releases are marked as "Pre-release" on GitHub.
 - A semver tag push (never a branch push) creates a **draft** release, and a
   human reviews and publishes it explicitly. No client receives a release
-  before that. A manual `workflow_dispatch` run is a dry run and publishes
+  before that, except Snap clients, which get it from the tag build. A manual `workflow_dispatch` run is a dry run and publishes
   nothing.
 - The app persists the channel selection, and it survives restarts.
 - Users can switch channels at any time in App settings.

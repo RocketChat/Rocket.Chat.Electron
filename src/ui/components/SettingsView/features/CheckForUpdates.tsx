@@ -18,6 +18,13 @@ import { ToggleField } from './ToggleField';
 /** How long a finished check keeps reporting its result before resetting. */
 const RESULT_MESSAGE_TIMEOUT = 5000;
 
+/** Whether this install can check for updates, so the row has something to show. */
+export const useIsUpdateCheckAvailable = (): boolean =>
+  useSelector(
+    ({ isUpdatingAllowed, isUpdatingEnabled, updateStore }: RootState) =>
+      updateStore !== null || (isUpdatingAllowed && isUpdatingEnabled)
+  );
+
 type CheckForUpdatesProps = {
   className?: string;
 };
@@ -45,18 +52,11 @@ export const CheckForUpdates = (props: CheckForUpdatesProps) => {
     ({ isEachUpdatesSettingConfigurable }: RootState) =>
       isEachUpdatesSettingConfigurable
   );
-  const isUpdatingAllowed = useSelector(
-    ({ isUpdatingAllowed }: RootState) => isUpdatingAllowed
-  );
-  const isUpdatingEnabled = useSelector(
-    ({ isUpdatingEnabled }: RootState) => isUpdatingEnabled
-  );
+  const isUpdateCheckAvailable = useIsUpdateCheckAvailable();
   const newUpdateVersion = useSelector(
     ({ newUpdateVersion }: RootState) => newUpdateVersion
   );
   const updateError = useSelector(({ updateError }: RootState) => updateError);
-  const updateStore = useSelector(({ updateStore }: RootState) => updateStore);
-  const isStoreUpdate = updateStore !== null;
 
   const [resultMessage, setResultMessage] = useState<string | null>(null);
 
@@ -138,7 +138,7 @@ export const CheckForUpdates = (props: CheckForUpdatesProps) => {
   // mas/windows there on purpose), but they still get a user-initiated check
   // via the store's own lookup/page. Store builds have their own check
   // listener despite isUpdatingAllowed being false, so they stay exempt.
-  if (!isStoreUpdate && (!isUpdatingAllowed || !isUpdatingEnabled)) return null;
+  if (!isUpdateCheckAvailable) return null;
 
   return (
     <ToggleField

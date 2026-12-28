@@ -43122,13 +43122,18 @@ const getSnapshotRelease = (commitSha) => __awaiter(void 0, void 0, void 0, func
     return (yield octokit.request('POST /repos/{owner}/{repo}/releases', Object.assign(Object.assign({}, getRepoParams()), { draft: true, name: 'Snapshot', body, tag_name: `snapshot-${commitSha}`, target_commitish: commitSha }))).data;
 });
 const getTaggedRelease = (version, commitSha) => __awaiter(void 0, void 0, void 0, function* () {
-    const body = yield getChangelog();
     const isPrerelease = version.prerelease.length > 0;
     const release = yield findRelease((release) => release.tag_name === version.version);
-    if (release) {
-        return (yield octokit.request('PATCH /repos/{owner}/{repo}/releases/{release_id}', Object.assign(Object.assign({}, getRepoParams()), { release_id: release.id, draft: true, prerelease: isPrerelease, body, tag_name: version.version, target_commitish: commitSha }))).data;
+    // A job that finishes after a human published the release must not turn it
+    // back into a draft or change its notes.
+    if (release && !release.draft) {
+        lib_core.warning(`release ${version.version} is already published; keeping its state and notes, and uploading only missing assets`);
+        return release;
     }
-    return (yield octokit.request('POST /repos/{owner}/{repo}/releases', Object.assign(Object.assign({}, getRepoParams()), { draft: true, prerelease: isPrerelease, name: version.version, body, tag_name: version.version, target_commitish: commitSha }))).data;
+    if (release) {
+        return (yield octokit.request('PATCH /repos/{owner}/{repo}/releases/{release_id}', Object.assign(Object.assign(Object.assign(Object.assign({}, getRepoParams()), { release_id: release.id, draft: true, prerelease: isPrerelease }), (release.body ? {} : { body: yield getChangelog() })), { tag_name: version.version, target_commitish: commitSha }))).data;
+    }
+    return (yield octokit.request('POST /repos/{owner}/{repo}/releases', Object.assign(Object.assign({}, getRepoParams()), { draft: true, prerelease: isPrerelease, name: version.version, body: yield getChangelog(), tag_name: version.version, target_commitish: commitSha }))).data;
 });
 const getReleaseAssets = (releaseId) => __awaiter(void 0, void 0, void 0, function* () {
     return octokit.paginate('GET /repos/{owner}/{repo}/releases/{release_id}/assets', Object.assign(Object.assign({}, getRepoParams()), { release_id: releaseId }));
@@ -43160,6 +43165,11 @@ const forceCleanOldAssets = (releaseId_1, ...args_1) => __awaiter(void 0, [relea
 });
 const overrideAsset = (release, assets, name, size, data) => __awaiter(void 0, void 0, void 0, function* () {
     const asset = assets.find((asset) => asset.name === name);
+    // Users already download the assets of a published release.
+    if (asset && !release.draft) {
+        lib_core.info(`keeping existing asset ${name} of the published release`);
+        return false;
+    }
     if (asset) {
         lib_core.info(`deleting existing asset ${name}`);
         yield octokit.request('DELETE /repos/{owner}/{repo}/releases/assets/{asset_id}', Object.assign(Object.assign({}, getRepoParams()), { asset_id: asset.id }));
@@ -43176,6 +43186,7 @@ const overrideAsset = (release, assets, name, size, data) => __awaiter(void 0, v
         label: name,
         data,
     });
+    return true;
 });
 
 ;// CONCATENATED MODULE: ./src/linux.ts
@@ -43190,16 +43201,52 @@ var linux_awaiter = (undefined && undefined.__awaiter) || function (thisArg, _ar
 };
 
 
+
 const setupSnapcraft = () => lib_core.group('Setup Snapcraft', () => linux_awaiter(void 0, void 0, void 0, function* () {
     yield run(`sudo snap install snapcraft --classic --channel stable`);
 }));
 const packOnLinux = (targets = 'tar.gz deb rpm snap AppImage') => runElectronBuilder(`--linux ${targets}`);
+const STORE_URL = 'https://api.snapcraft.io/v2/snaps/info/rocketchat-desktop?fields=version';
 const snapChannels = ['edge', 'beta', 'candidate', 'stable'];
-const uploadSnap = (snapFilePath, level) => linux_awaiter(void 0, void 0, void 0, function* () {
-    const channels = snapChannels.slice(0, snapChannels.indexOf(level) + 1);
-    for (const channel of channels) {
-        yield lib_core.group(`uploading ${snapFilePath} to Snapcraft in channel ${channel}`, () => run(`snapcraft upload --release=${channel} "${snapFilePath}"`));
+const getTargetChannels = ([suffix]) => {
+    switch (suffix) {
+        case undefined:
+            return snapChannels;
+        case 'candidate':
+        case 'rc':
+            return ['edge', 'beta', 'candidate'];
+        case 'beta':
+            return ['edge', 'beta'];
+        default:
+            return ['edge'];
     }
+};
+// An empty channel serves the next more stable one.
+const getServedVersion = (released, name) => snapChannels
+    .slice(snapChannels.indexOf(name))
+    .map((fallback) => { var _a; return (_a = released.find(({ channel }) => channel.name === fallback)) === null || _a === void 0 ? void 0 : _a.version; })
+    .find(Boolean);
+/**
+ * The channels that the version moves forward. Snap clients follow a channel
+ * even when its version goes back, and a snap is live while its GitHub release
+ * is still a draft, so the store decides.
+ */
+const getSnapChannels = (version_1, _a) => linux_awaiter(void 0, [version_1, _a], void 0, function* (version, { replaceSameVersion }) {
+    const { 'channel-map': released } = JSON.parse(yield runAndBuffer(`curl -sSf --retry 3 -H "Snap-Device-Series: 16" "${STORE_URL}"`));
+    const isAllowedOver = replaceSameVersion ? semver.gte : semver.gt;
+    return getTargetChannels(version.prerelease).filter((name) => {
+        const served = getServedVersion(released, name);
+        return served === undefined || isAllowedOver(version, served);
+    });
+});
+// One upload for all channels, because each upload creates a new revision.
+const uploadSnap = (snapFilePath, channels) => linux_awaiter(void 0, void 0, void 0, function* () {
+    if (channels.length === 0) {
+        lib_core.warning(`skipping the Snapcraft upload of ${snapFilePath}: its channels already have this version or a newer one`);
+        return;
+    }
+    const list = channels.join(',');
+    yield lib_core.group(`uploading ${snapFilePath} to Snapcraft in channels ${list}`, () => run(`snapcraft upload --release=${list} "${snapFilePath}"`));
 });
 
 ;// CONCATENATED MODULE: ./src/macos.ts
@@ -51492,7 +51539,7 @@ const signBuiltPackages = (distPath) => sign_packages_awaiter(void 0, void 0, vo
       const config = {
         path: '${file.replace(/\\/g, '\\\\')}',
         name: 'Rocket.Chat',
-        site: 'https://rocket.chat'
+        site: 'https://rocketchat.com'
       };
       
       sign(config).then(() => {
@@ -55895,7 +55942,7 @@ const releaseDevelopment = (commitSha) => src_awaiter(void 0, void 0, void 0, fu
         const data = yield external_fs_.promises.readFile(path);
         yield overrideAsset(release, assets, name, size, data);
         if (extension === '.snap') {
-            yield uploadSnap(path, 'edge');
+            yield uploadSnap(path, ['edge']);
         }
     }
 });
@@ -55921,7 +55968,7 @@ const releaseSnapshot = (commitSha) => src_awaiter(void 0, void 0, void 0, funct
         const data = yield external_fs_.promises.readFile(path);
         yield overrideAsset(release, assets, name, size, data);
         if (extension === '.snap') {
-            yield uploadSnap(path, 'edge');
+            yield uploadSnap(path, ['edge']);
         }
     }
 });
@@ -55933,21 +55980,18 @@ const releaseTagged = (version, commitSha) => src_awaiter(void 0, void 0, void 0
     }
     yield pack();
     const release = yield getTaggedRelease(version, commitSha);
-    if (!release.draft) {
-        throw new Error(`not updating a published release`);
-    }
     const assets = yield getReleaseAssets(release.id);
     for (const path of yield getFilesToUpload()) {
         const name = (0,external_path_.basename)(path);
         const extension = (0,external_path_.extname)(path).toLowerCase();
         const { size } = yield external_fs_.promises.stat(path);
         const data = yield external_fs_.promises.readFile(path);
-        yield overrideAsset(release, assets, name, size, data);
+        const uploaded = yield overrideAsset(release, assets, name, size, data);
         if (extension === '.snap') {
-            yield uploadSnap(path, (!version.prerelease && 'stable') ||
-                (version.prerelease[0] === 'candidate' && 'candidate') ||
-                (version.prerelease[0] === 'beta' && 'beta') ||
-                'edge');
+            const channels = yield getSnapChannels(version, {
+                replaceSameVersion: uploaded,
+            });
+            yield uploadSnap(path, channels);
         }
     }
 });

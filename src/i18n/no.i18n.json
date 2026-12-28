@@ -17,6 +17,13 @@
     "copyImage": "Kopier bildet"
   },
   "dialog": {
+    "deepLinkSignIn": {
+      "title": "Logg inn fra en lenke",
+      "message": "En lenke vil logge deg inn på \"{{- host}}\" med kontoen den inneholder.",
+      "detail": "Fortsett bare hvis du har bedt om denne innloggingen. Den erstatter kontoen du bruker nå i dette arbeidsområdet.",
+      "signIn": "Logg inn",
+      "cancel": "Kansellere"
+    },
     "transparencyRestart": {
       "title": "Omstart kreves",
       "message": "Rocket.Chat må startes på nytt for å endre vinduets gjennomsiktighet. Starte på nytt nå? Hvis du avbryter, gjenopprettes den forrige innstillingen.",
@@ -35,7 +42,8 @@
         "label": "Oppdater kanal",
         "latest": "Stabil",
         "beta": "Beta",
-        "alpha": "Alfa (eksperimentell)"
+        "alpha": "Alfa (eksperimentell)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -46,7 +54,8 @@
     },
     "addServerError": {
       "title": "Ugyldig vert",
-      "message": "Verten \"{{- host}}\" kunne ikke valideres, så den ble ikke lagt til."
+      "message": "Verten \"{{- host}}\" kunne ikke valideres, så den ble ikke lagt til.",
+      "unreachableMessage": "Verten \"{{- host}}\" kunne ikke valideres. Arbeidsområdet er fortsatt i listen din."
     },
     "certificateError": {
       "title": "Sertifikatfeil",
@@ -61,7 +70,8 @@
       "keepLoginData": "Fortsett påloggingsøkten",
       "deleteLoginData": "Slette påloggingsøkten",
       "clearingWait": "Vent",
-      "cancel": "Kansellere"
+      "cancel": "Kansellere",
+      "removeSearchData": "Slå av søk i krypterte meldinger og slett indeksen"
     },
     "downloadRemoval": {
       "title": "Er du sikker?",
@@ -155,7 +165,7 @@
     "outlookCalendar": {
       "title": "Outlook-kalender",
       "encryptionUnavailableTitle": "Kryptering utilgjengelig",
-      "encryptionUnavailable": "Operativsystemet ditt støtter ikke kryptering.\nPåloggingsinformasjonen din vil bli lagret i ren tekst.",
+      "encryptionUnavailable": "Operativsystemet ditt støtter ikke kryptering.\nPåloggingsinformasjonen din blir bare lagret til du avslutter appen.",
       "field_required": "Dette feltet er obligatorisk",
       "remember_credentials": "Husk påloggingsinformasjonen min",
       "cancel": " Kansellere",
@@ -227,7 +237,8 @@
       "remove": "Fjern fra listen",
       "resume": "Gjenoppta",
       "retry": "Prøv på nytt",
-      "showInFolder": "Vis i mappe"
+      "showInFolder": "Vis i mappe",
+      "retryFailed": "Åpne den opprinnelige meldingen og last ned filen på nytt."
     },
     "showingResults": "Viser resultater {{first}} - {{last}} av {{count}}",
     "empty": {
@@ -256,7 +267,10 @@
     "developer": "Utvikler",
     "sections": {
       "logging": "Logging",
-      "uiPreview": "Forhåndsvisning av nettgrensesnitt"
+      "experimental": "Eksperimentelt",
+      "uiPreview": "Forhåndsvisning av nettgrensesnitt",
+      "localSearch": "Søk i krypterte meldinger",
+      "performance": "Ytelse"
     },
     "options": {
       "report": {
@@ -277,7 +291,8 @@
       },
       "hardwareAcceleration": {
         "title": "Maskinvareakselerasjon",
-        "description": "Muliggjør maskinvareakselerasjon når tilgjengelig. Applikasjonen vil lastes inn på nytt ved endring."
+        "description": "Bruker grafikkprosessoren (GPU) til å tegne appen. Rulling og animasjoner blir jevnere, og prosessoren får mindre arbeid. Slå den av hvis du ser grafikkfeil, tomme vinduer eller krasj.",
+        "hint": "Rocket.Chat starter på nytt når du endrer denne innstillingen."
       },
       "resetWindowBounds": {
         "title": "Tilbakestill vindusstørrelser og -posisjoner",
@@ -326,6 +341,37 @@
         "loading": "Laster inn nettlesere ...",
         "current": "Bruker for øyeblikket:"
       },
+      "clearE2eeSearchIndex": {
+        "title": "Tøm søkeindeks",
+        "description": "Sletter søkeindeksen på denne enheten, for alle arbeidsområder. Hvert arbeidsområde bygger den opp igjen fra serveren.",
+        "confirm": {
+          "title": "Tøm søkeindeks",
+          "message": "Dette sletter søkeindeksen på denne enheten, for alle arbeidsområder. Hvert arbeidsområde bygger den opp igjen fra serveren. Frem til da finner søket færre krypterte meldinger.",
+          "confirm": "Tøm indeks",
+          "cancel": "Avbryt"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Søkeindeks på denne enheten",
+        "empty": "Denne enheten har ingen søkeindeks.",
+        "removedServer": "Fjernet arbeidsområde",
+        "countWhenOpen": "Antall meldinger vises når arbeidsområdet åpner indeksen",
+        "messages_one": "{{count}} melding",
+        "messages_other": "{{count}} meldinger",
+        "onDisk": "{{size, byteSize}} på disk",
+        "encrypted": "Kryptert på disk",
+        "limit": {
+          "native-module-unavailable": "Den raske indeksen er ikke tilgjengelig på dette systemet. Søk fungerer fortsatt, men indeksering går tregere."
+        },
+        "unavailable": {
+          "no-encryption": "Dette systemet kan ikke kryptere filer for appen, så søk i krypterte meldinger er slått av på denne enheten. Appen beholder ikke en søkeindeks uten kryptering.",
+          "basic-text-backend": "Ingen systemnøkkelring er tilgjengelig, så søk i krypterte meldinger er slått av på denne enheten. Installer gnome-keyring eller KWallet, lås den opp og start appen på nytt. Hvis appen ikke gjenkjenner skrivebordet ditt, start den med --password-store=gnome-libsecret.",
+          "keychain-timeout": "Systemnøkkelringen svarte ikke i tide, så søk i krypterte meldinger er slått av inntil videre. Lås opp nøkkelringen, eller opprett den når systemet ber om det, og last deretter inn arbeidsområdet på nytt.",
+          "hard-coded-wrap": "Ingen systemnøkkelring er tilgjengelig, så søk i krypterte meldinger er slått av på denne enheten. Installer gnome-keyring eller KWallet, lås den opp og start appen på nytt. Hvis appen ikke gjenkjenner skrivebordet ditt, start den med --password-store=gnome-libsecret.",
+          "snap": "Snap-pakken når ikke systemnøkkelringen, så søk i krypterte meldinger er slått av på denne enheten. Kjør sudo snap connect rocketchat-desktop:password-manager-service i en terminal og start appen på nytt.",
+          "user-limit": "Dette arbeidsområdet har allerede søkeindeksen til 4 brukere på denne datamaskinen, så indeksen til en annen bruker åpnes ikke. Bruk «Tøm lokal søkeindeks» for å gjøre plass."
+        }
+      },
       "clearPermittedScreenCaptureServers": {
         "title": "Fjern skjermopptakstillatelser",
         "description": "Fjern skjermopptakstillatelsene på videosamtaler som ble valgt for ikke å spørre igjen."
@@ -345,7 +391,8 @@
       },
       "transparentWindow": {
         "title": "Gjennomsiktig vinduseffekt",
-        "description": "Aktiver innfødt vibrans/gjennomsiktighetseffekt for vinduet. Krever omstart for å brukes."
+        "description": "Viser vibrancy-materialet i macOS, slik at skrivebordet synes gjennom appvinduet. Effekten bruker mer GPU-kraft, også når appen er inaktiv.",
+        "hint": "Rocket.Chat ber om omstart når du endrer denne innstillingen."
       },
       "themeAppearance": {
         "title": "Tema",
@@ -364,6 +411,20 @@
       },
       "detailedEventsLogging": {
         "title": "Detaljert hendelseslogging"
+      },
+      "pullRequestUpdates": {
+        "title": "Oppdateringer fra pull requester",
+        "description": "Oppdater denne appen til builden fra en pull request for Desktop, og bytt mellom pull requester og utgivelser uten å installere for hånd. Et bytte kan installere en eldre versjon, og en eldre versjon klarer kanskje ikke å lese dataene til en nyere. Bruk dette bare til å teste pull requester.",
+        "unavailable": "Ikke tilgjengelig: denne appen kan ikke oppdatere seg selv, eller en administrator styrer oppdateringene dens.",
+        "placeholder": "Nummer på pull request, for eksempel 3700",
+        "add": "Legg til",
+        "reading": "Leser pull requesten…",
+        "noBuild": "Ingen build for denne plattformen ennå.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, bygget {{- date}}",
+        "switch": "Bytt til denne builden",
+        "current": "Gjeldende oppdateringskanal",
+        "remove": "Fjern fra listen"
       },
       "uiPreview": {
         "title": "Last inn en build av nettgrensesnittet",
@@ -392,15 +453,74 @@
           "merged": "Flettet",
           "closed": "Lukket"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Søk i krypterte meldinger",
+        "noServers": "Legg til et arbeidsområde for å sette opp søk i krypterte meldinger.",
+        "signIn": "Åpne dette arbeidsområdet og logg inn for å sette opp søk i krypterte meldinger.",
+        "enabled": {
+          "title": "Indekser krypterte meldinger på denne datamaskinen",
+          "description": "Gjør det mulig å søke i krypterte meldinger fra panelet Søk i meldinger i rommet. Serveren får ikke indeksen eller disse innstillingene. Når du slår den av, slettes indeksen til arbeidsområdet på denne enheten med én gang."
+        },
+        "experimental": "Eksperimentelt",
+        "rooms": {
+          "title": "Indekserte rom",
+          "description": "Bare rommene på denne listen blir indeksert. Du kan også legge til rom fra panelet Søk i meldinger i rommet.",
+          "empty": "Denne enheten indekserer ingen rom i dette arbeidsområdet.",
+          "left": "Du er ikke lenger medlem av rommet",
+          "remove": "Fjern",
+          "removeAll": "Fjern alle rom",
+          "add": "Indekser rom",
+          "addPlaceholder": "Velg et kryptert rom",
+          "openWorkspace": "Åpne dette arbeidsområdet for å liste opp de krypterte rommene.",
+          "status": {
+            "done": "Alle meldinger er indeksert",
+            "since": "Indeksert siden {{date}}. Eldre meldinger blir indeksert.",
+            "limited": "Indeksert siden {{date}}. Eldre meldinger er utenfor historikkgrensen.",
+            "waiting": "Venter på indeksering",
+            "unavailable": "Åpne dette arbeidsområdet og lås opp de krypterte meldingene for å se indekseringsstatus for hvert rom."
+          }
+        },
+        "pace": {
+          "title": "Indeksering av gamle meldinger",
+          "description": "Hvor langt tilbake og hvor raskt denne enheten indekserer de gamle meldingene i rommene på listen. Raskere verdier gir mer belastning på serveren.",
+          "backfillMonths": {
+            "title": "Historikkdybde (måneder)",
+            "description": "Hvor langt tilbake appen indekserer gamle krypterte meldinger. 0 indekserer bare nye meldinger. Standard: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Historikkgrense for rommet (meldinger)",
+            "description": "Appen slutter å indeksere de gamle meldingene i et rom etter så mange meldinger, eller ved historikkdybden, avhengig av hva som kommer først. 0 betyr ingen grense. Standard: 0. Nye meldinger indekseres alltid."
+          },
+          "pageSize": {
+            "title": "Meldinger per historikkforespørsel",
+            "description": "Hvor mange gamle meldinger appen ber om i hver forespørsel, fra 10 til 100. Standard: 100. Større sider gir mer belastning på serveren for hver forespørsel."
+          },
+          "pauseSeconds": {
+            "title": "Pause mellom forespørsler (sekunder)",
+            "description": "Hvor lenge appen venter mellom to forespørsler når den indekserer gamle krypterte meldinger. Standard: 12. Lavere verdier gir mer belastning på serveren. Serverens grense for forespørsler gjelder fortsatt."
+          },
+          "backoffMinSeconds": {
+            "title": "Minste ventetid før nytt forsøk (sekunder)",
+            "description": "Hvor lenge appen venter før den prøver igjen etter en serverfeil. Ventetiden dobles etter hver feil, opp til maksimum. Standard: 10."
+          },
+          "backoffMaxSeconds": {
+            "title": "Lengste ventetid før nytt forsøk (sekunder)",
+            "description": "Den lengste ventetiden til appen før den prøver igjen etter serverfeil. Standard: 600."
+          }
+        }
       }
-    }
+    },
+    "performanceDescription": "Disse innstillingene endrer hvordan Rocket.Chat tegner vinduene sine, og hvor mye prosessor-, GPU- og batterikraft appen bruker.",
+    "overriddenByAdministrator": "Denne innstillingen styres av administratoren din."
   },
   "error": {
     "authNeeded": "Godkjenning kreves, prøv <strong>{{- auth}}</strong>",
     "connectTimeout": "Tidsavbrudd prøver å koble til",
     "differentCertificate": "Sertifikatet er forskjellig fra det forrige.\n\n {{- detail}}",
     "noValidServerFound": "Ingen gyldig server funnet på URL-en",
-    "offline": "Sjekk Internett-tilkoblingen din!"
+    "offline": "Sjekk Internett-tilkoblingen din!",
+    "addServerDisabled": "Administratoren din har slått av muligheten til å legge til arbeidsområder."
   },
   "landing": {
     "invalidUrl": "Ugyldig URL",
@@ -581,7 +701,12 @@
       "failed": "Mislyktes",
       "dismiss": "Lukk"
     },
-    "uiPreview": "Forhåndsvisning av grensesnitt: {{- label}}"
+    "uiPreview": "Forhåndsvisning av grensesnitt: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Tilbakestill"
+    }
   },
   "touchBar": {
     "formatting": "Formatering",

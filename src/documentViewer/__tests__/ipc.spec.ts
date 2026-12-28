@@ -7,6 +7,11 @@ jest.mock('electron', () => ({
   webContents: { fromId: (...args: unknown[]) => mockFromId(...args) },
 }));
 
+jest.mock('../../documentViewerWindow/ipc', () => ({
+  isOpenDocument: () => true,
+  isDocumentViewerGuest: () => true,
+}));
+
 jest.mock('../../ipc/main', () => ({ handle: jest.fn() }));
 
 jest.mock('../../store', () => ({

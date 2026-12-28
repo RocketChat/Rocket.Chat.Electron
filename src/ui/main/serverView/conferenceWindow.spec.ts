@@ -24,6 +24,7 @@ jest.mock('electron', () => ({
 
 jest.mock('../../../ipc/main', () => ({
   handle: jest.fn(),
+  setTrustedSenderCheck: jest.fn(),
 }));
 
 jest.mock('../../../navigation/main', () => ({
@@ -77,7 +78,7 @@ const createServerWebContents = () => {
     addListener: jest.fn((event: string, listener: any) => {
       listeners.set(event, listener);
     }),
-    session: { on: jest.fn(), removeAllListeners: jest.fn() },
+    session: { on: jest.fn(), off: jest.fn() },
     navigationHistory: {
       canGoBack: jest.fn(() => true),
       goBack: jest.fn(),

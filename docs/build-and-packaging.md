@@ -33,8 +33,12 @@ The repository uses two patch systems. Put each patch in the system that
 already owns its package:
 
 - Yarn patch protocol: `.yarn/patches/`, configured in `package.json`. Today
-  it patches `@ewsjs/xhr` and `app-builder-lib` (the macOS keychain fix from
-  #3499).
+  it patches `@ewsjs/xhr`, `app-builder-lib` (the macOS keychain fix from
+  #3499) and `better-sqlite3-multiple-ciphers`. The last patch deletes
+  `binding.gyp`, so that `yarn install` and `@electron/rebuild` do not run
+  node-gyp, which needs Visual Studio on Windows. The app loads the Node-API
+  prebuild that the package ships for each platform. When you bump the
+  package, make the patch again with `yarn patch`.
 - `patch-package`: `patches/`. Today it patches
   `@kayahr/jest-electron-runner`.
 
@@ -42,8 +46,15 @@ Never add an `@ewsjs/xhr` patch to `patches/`. That causes CI conflicts.
 
 ## Packaging
 
-- Windows builds must include all three architectures: `x64`, `ia32` and
-  `arm64`.
+- Windows release builds must include all three architectures: `x64`,
+  `ia32` and `arm64`.
+- Pull request builds (the `build-artifacts` label) are smaller, so that
+  testers get them sooner. Windows builds only an `x64` NSIS installer.
+  macOS builds only an Apple silicon (`arm64`) dmg and zip. This applies only
+  to the installers of a pull request: `yarn build-mac` and the release builds
+  stay universal.
+- Do not update an older pull request build on an Intel Mac. The newer build
+  does not start there. Install a release build instead.
 - Code signing uses Google Cloud KMS in two phases. This prevents MSI build
   failures from KMS CNG provider conflicts.
 
@@ -63,5 +74,9 @@ Never add an `@ewsjs/xhr` patch to `patches/`. That causes CI conflicts.
     stopped in October 2026, when one month needed more than ten builds.
   - The new value must be higher than the value on `dev`, on `master` and on
     every `release/X.Y.x` branch. Apple compares the values as integers.
+  - `yarn release:tag` enforces this rule. It reads the committed value at
+    HEAD. It refuses a value that is not higher than the largest value at the
+    latest tag of each channel. Commit the bump before you run the script.
+    `--force` overrides the check.
   - Before you increment it, read the current value and the date of its last
     bump (`git log -p --follow -- electron-builder.json`). Do not guess.

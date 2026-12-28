@@ -1,6 +1,6 @@
 import path from 'path';
 
-import type { Event, Rectangle } from 'electron';
+import type { Rectangle } from 'electron';
 import { app, BrowserWindow, dialog, screen, nativeTheme } from 'electron';
 import i18next from 'i18next';
 
@@ -10,12 +10,14 @@ import { dispatch, listen, select } from '../store';
 import type { RootState } from '../store/rootReducer';
 import {
   SETTINGS_WINDOW_OPEN_STATE_CHANGED,
+  SETTINGS_WINDOW_SECTION_REQUESTED,
   SIDE_BAR_SETTINGS_BUTTON_CLICKED,
   WINDOW_BOUNDS_RESET,
 } from '../ui/actions';
 import { getRootWindow } from '../ui/main/rootWindow';
 import { watchWindowControls } from '../ui/main/secondaryWindowControls';
 import { focusSecondaryWindow } from '../ui/main/secondaryWindowFocus';
+import { lockWindowNavigation } from '../ui/main/secondaryWindowNavigation';
 import {
   getSavedWindowBounds,
   onWindowBoundsReset,
@@ -168,14 +170,7 @@ const buildSettingsWindow = async (focusOnShow: boolean): Promise<void> => {
     }
   });
 
-  settingsWindow.webContents.on(
-    'will-navigate',
-    (event: Event, url: string) => {
-      if (!url.startsWith('file://')) {
-        event.preventDefault();
-      }
-    }
-  );
+  lockWindowNavigation(settingsWindow);
 
   watchWindowBounds('settings', settingsWindow);
   watchWindowControls(settingsWindow);
@@ -229,6 +224,11 @@ export const startSettingsWindowHandler = (): void => {
   // Every entry point — the app menu, the meatball menu and the telephony
   // prompt — already dispatches this, so hooking it here redirects all of them.
   listen(SIDE_BAR_SETTINGS_BUTTON_CLICKED, () => {
+    openSettingsWindow();
+  });
+
+  // The window reads the requested section from the state when it shows.
+  listen(SETTINGS_WINDOW_SECTION_REQUESTED, () => {
     openSettingsWindow();
   });
 

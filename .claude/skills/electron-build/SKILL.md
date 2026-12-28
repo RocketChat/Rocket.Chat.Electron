@@ -33,13 +33,13 @@ If `skip-worktree` is not "true":
 yarn lint
 ```
 
-`yarn lint` runs ESLint and `tsc --noEmit`. Fix each lint and type error
+`yarn lint` runs ESLint and `yarn typecheck`. Fix each lint and type error
 before you continue.
 
 ### 3. Test
 
 ```bash
-yarn test
+yarn test:parallel
 ```
 
 All tests must pass before you build.

@@ -4,8 +4,11 @@ import path from 'path';
 import { app } from 'electron';
 import type { WebContents } from 'electron';
 
+import { ownerOnlyFileMode } from '../app/main/ownerOnlyFile';
 import { listen } from '../store';
 import { WEBVIEW_SERVER_VERSION_UPDATED } from '../ui/actions';
+import { redactServerUrl } from './common';
+import { withoutUrlSecrets } from './withoutUrlSecrets';
 
 const BOOT_DEADLINE_MS = 90_000;
 const CONSOLE_BUFFER_LIMIT = 150;
@@ -148,7 +151,7 @@ const writeReport = async (
   const report = {
     ts: now(),
     reason,
-    serverUrl,
+    serverUrl: redactServerUrl(serverUrl),
     appVersion: app.getVersion(),
     electronVersion: process.versions.electron,
     pageUrl: destroyed ? undefined : webContents.getURL(),
@@ -164,10 +167,11 @@ const writeReport = async (
   try {
     await fs.promises.appendFile(
       reportFilePath(),
-      `${JSON.stringify(report)}\n`
+      `${JSON.stringify(report)}\n`,
+      { mode: ownerOnlyFileMode }
     );
     console.warn(
-      `[bootWatchdog] ${reason} for ${serverUrl} — report appended to ${reportFilePath()}`
+      `[bootWatchdog] ${reason} for ${redactServerUrl(serverUrl)} — report appended to ${reportFilePath()}`
     );
   } catch (error) {
     console.error('[bootWatchdog] failed to write report:', error);
@@ -274,7 +278,7 @@ export const attachBootWatchdog = (
       record(state, 'did-fail-load', {
         errorCode,
         errorDescription,
-        validatedURL,
+        validatedURL: withoutUrlSecrets(validatedURL),
         isMainFrame,
       });
       if (isMainFrame) {

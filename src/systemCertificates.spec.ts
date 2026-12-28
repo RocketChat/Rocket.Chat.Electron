@@ -19,6 +19,7 @@ jest.mock('electron', () => ({
 }));
 
 jest.mock('fs', () => ({
+  existsSync: jest.fn().mockReturnValue(false),
   readFileSync: jest.fn(),
 }));
 
@@ -270,5 +271,52 @@ describe('systemCertificates', () => {
       applied: false,
       certCount: 0,
     });
+  });
+
+  it('reads the machine-wide file on macOS in place of the bundle file', () => {
+    const machineFile =
+      '/Library/Preferences/Rocket.Chat/overridden-settings.json';
+    const bundleFile = path.join(
+      '/tmp/desktop/app.asar',
+      '..',
+      'overridden-settings.json'
+    );
+    const { existsSync } = jest.requireMock<{ existsSync: jest.Mock }>('fs');
+    const originalPlatform = process.platform;
+    Object.defineProperty(process, 'platform', {
+      value: 'darwin',
+      configurable: true,
+    });
+    existsSync.mockImplementation(
+      (filePath: string) => filePath === machineFile
+    );
+    mockAppGetAppPath.mockReturnValue('/tmp/desktop/app.asar');
+    (readFileSync as jest.Mock).mockImplementation((pathToRead: string) =>
+      pathToRead === machineFile
+        ? '{"useSystemCertificates":false}'
+        : '{"useSystemCertificates":true}'
+    );
+    mockGetCACertificates.mockReturnValue(['bundled']);
+
+    try {
+      const { applySystemCertificates, getSystemCertificateStatus } =
+        loadSystemCertificates();
+      applySystemCertificates();
+
+      expect(mockLoggerInfo).toHaveBeenCalledWith(
+        'System CA certificates: disabled by overridden-settings.json'
+      );
+      expect(readFileSync).not.toHaveBeenCalledWith(bundleFile, 'utf8');
+      expect(getSystemCertificateStatus()).toEqual({
+        applied: false,
+        certCount: 0,
+      });
+    } finally {
+      Object.defineProperty(process, 'platform', {
+        value: originalPlatform,
+        configurable: true,
+      });
+      existsSync.mockReturnValue(false);
+    }
   });
 });

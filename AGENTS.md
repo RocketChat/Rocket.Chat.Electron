@@ -1,12 +1,7 @@
 # Rocket.Chat Desktop
 
-The Electron app for Rocket.Chat. Main-process code lives in
-`src/<module>/main/`. Renderer code lives in the other `src/<module>/`
-folders. The release GitHub Action lives in
-`workspaces/desktop-release-action/`.
-
-This file is the guide for every coding agent. It holds the core rules, the
-traps and the doc index. An `AGENTS.md` file in a subdirectory adds rules for
+The Electron app for Rocket.Chat. This file is the guide for every coding
+agent. It holds the core rules, the traps and the doc index. An `AGENTS.md` file in a subdirectory adds rules for
 the files under it.
 
 Do not add a root `CLAUDE.md`. Claude Code 2.1.277 and later reads
@@ -21,7 +16,7 @@ this to CLAUDE.md", add it here or to the matching doc. If a tool creates a
 ```sh
 yarn install && yarn start   # Dev mode
 yarn build                   # Rollup compile to app/
-yarn lint && yarn test       # Lint + test
+yarn lint && yarn test:parallel  # Lint + full suite (Windows: yarn test)
 yarn test <path>             # One spec (never a bare npx jest)
 yarn workspaces:build        # Build all workspaces
 ```
@@ -62,7 +57,6 @@ workspace directory, because it writes an incorrect output structure.
 - Never commit directly to `master`, `dev` or `release/X.Y.x`. Create a
   branch, test, and open a PR.
 - Do not add AI attribution to a commit message, a PR title or a PR body.
-  That includes `Co-Authored-By: Claude ...` and "Generated with" lines.
   Before a squash merge, remove such lines that other commits carry into the
   default message. Keep the `Co-authored-by` lines of real people.
   `.claude/settings.json` turns off the Claude Code trailer and session link
@@ -81,8 +75,8 @@ workspace directory, because it writes an incorrect output structure.
 
 - Feature and fix PRs target `dev`. Squash-merge them. Merge a
   `dev`→`master` or `release/X.Y.x`→`master` PR with a true merge commit
-  (`gh pr merge --merge`). NEVER squash it, because a squash forks the history
-  permanently. Never back-merge `master` or a release branch into `dev`.
+  (`gh pr merge --merge`), because a squash forks the history permanently.
+  GitHub refuses the other methods on `dev` and `master`. Never back-merge `master` or a release branch into `dev`.
   [docs/development-and-release-flow.md](docs/development-and-release-flow.md)
 
 ## Traps
@@ -98,8 +92,10 @@ before you work in that area.
 - **Dependency patches**: put each patch in the system that already owns its
   package (`.yarn/patches/` or `patches/`). Never add an `@ewsjs/xhr` patch to
   `patches/`. [docs/build-and-packaging.md](docs/build-and-packaging.md)
-- **Windows builds** include all three architectures: `x64`, `ia32` and
-  `arm64`. [docs/build-and-packaging.md](docs/build-and-packaging.md)
+- **Windows release builds** include all three architectures: `x64`, `ia32`
+  and `arm64`. Pull request builds are `x64` only, and macOS pull request
+  builds are Apple silicon only.
+  [docs/build-and-packaging.md](docs/build-and-packaging.md)
 - **Specs**: the location of a spec decides which Jest project runs it, and a
   flat `src/<module>/*.spec.ts` file never runs. Make each spec pass on
   Windows, macOS and Linux. Do not change the Jest runner or transformer
@@ -137,6 +133,9 @@ Read the doc that matches the task. Do not scan `docs/` wholesale.
 - QA assets under `qa/`: [qa/AGENTS.md](qa/AGENTS.md). A QA pass on a PR,
   branch or release candidate:
   [skills/desktop-qa-flows/SKILL.md](skills/desktop-qa-flows/SKILL.md).
+- A demo video, or a step-by-step guide with screenshots, of a branch's
+  features:
+  [skills/feature-tour/SKILL.md](skills/feature-tour/SKILL.md).
 - The build, `src/public` and `app/`, patches, `yarn build-assets`, code
   signing and `mac.bundleVersion`:
   [docs/build-and-packaging.md](docs/build-and-packaging.md).
@@ -163,22 +162,15 @@ Read the doc that matches the task. Do not scan `docs/` wholesale.
   that owns it. Read it to find a control that a request, a bug report or a
   QA flow names.
 
-## Working principles
+## Checks
 
-- **Understand before you change.** Treat working code as correct until you
-  prove otherwise. If the change depends on a reason that the code, the history and
-  the docs do not give, ask.
-- **Prove that it works.** Run the tests and the type check
-  (`npx tsc --noEmit`). Start with the narrowest meaningful check. Broaden the
-  checks when the risk justifies it.
-- **Diagnose before you iterate.** When an approach fails, find WHY before you
-  try the next one.
-- **Check libraries.** Read the official docs and the `.d.ts` files in
-  `node_modules/`, such as Fuselage's `Theme.d.ts`. Never assume that a prop,
-  token or API works.
-- Prefer an edit to an existing file over a new abstraction. Add an
-  abstraction only when it removes real complexity or matches an existing
-  pattern.
+- Run the specs for what you changed and the type check (`yarn typecheck`),
+  once. Run the full `yarn lint && yarn test:parallel` once at the end. On
+  Windows, use `yarn test` for the full suite. For a risky
+  change, such as startup, the updater or a preload, check as much as you need.
+- Read the `.d.ts` files in `node_modules/` before you use a Fuselage prop or
+  token, such as `Theme.d.ts`. Do not assume that
+  one works.
 
 ## Writing
 

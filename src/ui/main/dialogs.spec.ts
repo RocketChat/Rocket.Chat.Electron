@@ -1,11 +1,13 @@
 import type { BrowserWindow } from 'electron';
 import { dialog, shell } from 'electron';
+import i18next from 'i18next';
 
 import {
   AskForCertificateTrustResponse,
   AskUpdateInstallResponse,
   askForAppDataReset,
   askForTransparencyRestart,
+  askForDeepLinkSignIn,
   askForServerAddition,
   askUpdateInstall,
   askForCertificateTrust,
@@ -14,6 +16,7 @@ import {
   askForClearScreenCapturePermission,
   askForMediaPermissionSettings,
   warnAboutInvalidServerUrl,
+  warnAboutUnreachableServer,
   warnAboutUpdateSkipped,
   warnAboutInstallUpdateLater,
   showMicrophonePermissionDeniedMessage,
@@ -30,7 +33,7 @@ jest.mock('electron', () => ({
 }));
 
 jest.mock('i18next', () => ({
-  t: (key: string) => key,
+  t: jest.fn((key: string) => key),
 }));
 
 jest.mock('./rootWindow', () => ({
@@ -91,6 +94,17 @@ describe('ui/main/dialogs', () => {
     expect(getRootWindowMock).toHaveBeenCalledTimes(1);
   });
 
+  it('treats closing the server addition dialog as Cancel', async () => {
+    showMessageBox.mockResolvedValue({ response: 1 } as never);
+
+    await askForServerAddition('https://chat.example.com');
+
+    expect(showMessageBox).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ cancelId: 1 })
+    );
+  });
+
   it('asks for server addition and maps the response', async () => {
     showMessageBox.mockResolvedValue({ response: 0 } as never);
     const parent = getMockWindow();
@@ -119,6 +133,24 @@ describe('ui/main/dialogs', () => {
     );
   });
 
+  it('signs in from a link only on the explicit button', async () => {
+    const rootWindow = getMockWindow();
+    getRootWindowMock.mockResolvedValue(rootWindow);
+    showMessageBox.mockResolvedValueOnce({ response: 0 } as never);
+    showMessageBox.mockResolvedValueOnce({ response: 1 } as never);
+
+    await expect(askForDeepLinkSignIn('https://a.example/')).resolves.toBe(
+      true
+    );
+    await expect(askForDeepLinkSignIn('https://a.example/')).resolves.toBe(
+      false
+    );
+    expect(showMessageBox).toHaveBeenCalledWith(
+      rootWindow,
+      expect.objectContaining({ defaultId: 1, cancelId: 1 })
+    );
+  });
+
   it('updates install answer mapping', async () => {
     showMessageBox.mockResolvedValue({ response: 1 } as never);
     await expect(askUpdateInstall()).resolves.toBe(
@@ -144,10 +176,69 @@ describe('ui/main/dialogs', () => {
     );
   });
 
-  it('warns about invalid server URLs by throwing', async () => {
-    expect(() => warnAboutInvalidServerUrl('x', 'y')).toThrow(
-      'not implemented'
+  it('shows an Invalid Host error dialog for an invalid server URL', async () => {
+    const parent = getMockWindow();
+    showMessageBox.mockResolvedValue({ response: 0 } as never);
+
+    await expect(
+      warnAboutInvalidServerUrl('https://bad.example', 'timeout', parent)
+    ).resolves.toBeUndefined();
+    expect(parent.show).toHaveBeenCalled();
+    expect(showMessageBox).toHaveBeenCalledWith(parent, {
+      type: 'error',
+      title: 'dialog.addServerError.title',
+      message: 'dialog.addServerError.message',
+      detail: 'timeout',
+    });
+    expect(i18next.t).toHaveBeenCalledWith('dialog.addServerError.message', {
+      host: 'https://bad.example',
+    });
+  });
+
+  it('does not say "not added" for a workspace that is already added', async () => {
+    const parent = getMockWindow();
+    showMessageBox.mockResolvedValue({ response: 0 } as never);
+
+    await warnAboutUnreachableServer('https://chat.example', 'timeout', parent);
+
+    expect(showMessageBox).toHaveBeenCalledWith(parent, {
+      type: 'error',
+      title: 'dialog.addServerError.title',
+      message: 'dialog.addServerError.unreachableMessage',
+      detail: 'timeout',
+    });
+    expect(i18next.t).toHaveBeenCalledWith(
+      'dialog.addServerError.unreachableMessage',
+      { host: 'https://chat.example' }
     );
+    expect(i18next.t).not.toHaveBeenCalledWith(
+      'dialog.addServerError.message',
+      expect.anything()
+    );
+  });
+
+  it('shows the Invalid Host dialog on the root window when no parent is given', async () => {
+    const root = getMockWindow();
+    getRootWindowMock.mockResolvedValue(root);
+    showMessageBox.mockResolvedValue({ response: 0 } as never);
+
+    await warnAboutInvalidServerUrl('https://bad.example', '');
+
+    expect(showMessageBox).toHaveBeenCalledWith(
+      root,
+      expect.objectContaining({ type: 'error', detail: undefined })
+    );
+  });
+
+  it('does not reject when the root window is gone', async () => {
+    getRootWindowMock.mockRejectedValue(
+      new Error('Root window has been destroyed')
+    );
+
+    await expect(
+      warnAboutInvalidServerUrl('https://bad.example', '')
+    ).resolves.toBeUndefined();
+    expect(showMessageBox).not.toHaveBeenCalled();
   });
 
   it('asks for certificate trust and maps yes/no', async () => {

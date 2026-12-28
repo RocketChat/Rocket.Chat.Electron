@@ -47,8 +47,6 @@ const selectPersistableValuesA = createStructuredSelector({
 });
 
 const selectPersistableValuesB = createStructuredSelector({
-  isAddNewServersEnabled: ({ isAddNewServersEnabled }: RootState) =>
-    isAddNewServersEnabled,
   isDeveloperModeEnabled: ({ isDeveloperModeEnabled }: RootState) =>
     isDeveloperModeEnabled,
   hasHideOnTrayNotificationShown: ({
@@ -76,6 +74,12 @@ const selectPersistableValuesB = createStructuredSelector({
     isVideoCallScreenCaptureFallbackEnabled,
   }: RootState) => isVideoCallScreenCaptureFallbackEnabled,
   updateChannel: ({ updateChannel }: RootState) => updateChannel,
+  isPullRequestUpdatesEnabled: ({ isPullRequestUpdatesEnabled }: RootState) =>
+    isPullRequestUpdatesEnabled,
+  trackedPullRequests: ({ trackedPullRequests }: RootState) =>
+    trackedPullRequests,
+  pullRequestBuildLeft: ({ pullRequestBuildLeft }: RootState) =>
+    pullRequestBuildLeft,
   userThemePreference: ({ userThemePreference }: RootState) =>
     userThemePreference,
   outlookCalendarSyncInterval: ({ outlookCalendarSyncInterval }: RootState) =>

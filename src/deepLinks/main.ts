@@ -6,14 +6,17 @@ import {
   packageJsonInformation,
 } from '../app/main/app';
 import { loggers } from '../logging/scopes';
-import { ServerUrlResolutionStatus } from '../servers/common';
-import { resolveServerUrl } from '../servers/main';
+import { getServerLoadUrl, ServerUrlResolutionStatus } from '../servers/common';
+import { convertToURL, resolveServerUrl } from '../servers/main';
 import { select, dispatch } from '../store';
 import { openTelephonyDialpad } from '../telephony/dialpad';
 import { parseTelephonyLink } from '../telephony/links';
 import {
+  askForDeepLinkSignIn,
   askForServerAddition,
   warnAboutInvalidServerUrl,
+  warnAboutServerAdditionDisabled,
+  warnAboutUnreachableServer,
 } from '../ui/main/dialogs';
 import { getRootWindow } from '../ui/main/rootWindow';
 import { getWebContentsByServerUrl } from '../ui/main/serverView';
@@ -27,6 +30,8 @@ import {
   parseUiPreviewFlag,
   requestUiPreviewWithDialog,
 } from '../ui/main/serverView/uiPreview';
+import { selectIsAddNewServersEnabled } from '../ui/selectors';
+import * as urls from '../urls';
 import { DEEP_LINKS_SERVER_FOCUSED, DEEP_LINKS_SERVER_ADDED } from './actions';
 
 export type { TelephonyLink } from '../telephony/common';
@@ -114,20 +119,86 @@ type InviteParams = {
   path: string;
 };
 
+const parseServerUrl = (url: string): URL | undefined => {
+  try {
+    return convertToURL(url);
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * Finds the address to use for a link to an added workspace, with the scheme of
+ * the saved one. A link can name a rocket.chat workspace by its subdomain
+ * alone. A link that asks for HTTPS never goes to a workspace saved with HTTP,
+ * because it can carry credentials.
+ */
+const findAddedServerAddress = (link: string): string | undefined => {
+  const addedUrls = select(({ servers }) => servers).map((server) =>
+    parseServerUrl(server.url)
+  );
+  const addresses = /^[\w-]+$/.test(link)
+    ? [link, urls.rocketchat.subdomain(link)]
+    : [link];
+
+  for (const address of addresses) {
+    const url = parseServerUrl(address);
+    const added =
+      url &&
+      (addedUrls.find((saved) => saved?.origin === url.origin) ??
+        addedUrls.find((saved) => saved?.host === url.host));
+    const isDowngrade =
+      link.startsWith('https://') && added?.protocol === 'http:';
+    if (added && !isDowngrade) {
+      url.protocol = added.protocol;
+      return url.href;
+    }
+  }
+
+  return undefined;
+};
+
+const confirmServerAddition = async (serverUrl: string): Promise<boolean> => {
+  if (select(selectIsAddNewServersEnabled) === false) {
+    await warnAboutServerAdditionDisabled();
+    return false;
+  }
+
+  return askForServerAddition(serverUrl);
+};
+
+/**
+ * Runs a deep link action on the workspace the link names. A link can come from
+ * anywhere, so no request goes to a host that is not an added workspace until
+ * the user agrees to add it.
+ */
 const performOnServer = async (
   url: string,
   action: (serverUrl: string) => Promise<void>
 ): Promise<void> => {
-  const [serverUrl, status, error] = await resolveServerUrl(url);
+  const addedAddress = findAddedServerAddress(url);
+  // A link without a valid host goes on, to get the invalid address message.
+  const newServerUrl = addedAddress ? undefined : parseServerUrl(url);
 
-  if (status !== ServerUrlResolutionStatus.OK) {
-    await warnAboutInvalidServerUrl(serverUrl, error?.message ?? '');
+  if (newServerUrl && !(await confirmServerAddition(newServerUrl.href))) {
     return;
   }
+
+  const [serverUrl, status, error] = await resolveServerUrl(
+    addedAddress ?? url
+  );
 
   const isServerAdded = select(({ servers }) =>
     servers.some((server) => server.url === serverUrl)
   );
+
+  if (status !== ServerUrlResolutionStatus.OK) {
+    const warn = isServerAdded
+      ? warnAboutUnreachableServer
+      : warnAboutInvalidServerUrl;
+    await warn(serverUrl, error?.message ?? '');
+    return;
+  }
 
   if (isServerAdded) {
     dispatch({ type: DEEP_LINKS_SERVER_FOCUSED, payload: serverUrl });
@@ -135,9 +206,13 @@ const performOnServer = async (
     return;
   }
 
-  const permitted = await askForServerAddition(serverUrl);
+  // The answer covers only the origin the user saw: not another host, and not
+  // plain HTTP in place of HTTPS.
+  const hasConsent =
+    newServerUrl !== undefined &&
+    parseServerUrl(serverUrl)?.origin === newServerUrl.origin;
 
-  if (!permitted) {
+  if (!hasConsent && !(await confirmServerAddition(serverUrl))) {
     return;
   }
 
@@ -147,6 +222,11 @@ const performOnServer = async (
   });
   await action(serverUrl);
 };
+
+// A workspace URL can hold user:pass credentials for the HTTP login handler,
+// but its pages must load without them (see getServerLoadUrl).
+const getServerPageUrl = (path: string, serverUrl: string): URL =>
+  new URL(path, getServerLoadUrl(serverUrl));
 
 function getWebContents(serverUrl: string): Promise<WebContents>;
 function getWebContents(
@@ -180,18 +260,60 @@ function getWebContents(
   });
 }
 
+// The URL can carry a `resumeToken` or a SAML `credentialToken`, so a failed
+// navigation logs only the origin and the error code.
+const navigateServerView = (webContents: WebContents, url: string): void => {
+  webContents.loadURL(url).catch((error: { code?: string }) => {
+    loggers.main.warn('Deep link navigation failed', {
+      origin: new URL(url).origin,
+      code: error?.code,
+    });
+  });
+};
+
+// Only a plain room, invite or conference page opens without a question. The
+// web client signs in from several paths and parameters, and a link can put any
+// of them in its `path`.
+const canSignIn = (url: URL, serverUrl: string): boolean => {
+  const { pathname: basePath } = getServerPageUrl('', serverUrl);
+  const page = url.pathname.startsWith(basePath)
+    ? url.pathname.slice(basePath.length)
+    : url.pathname;
+
+  return (
+    !/^(direct|group|channel|livechat|invite|conference)\//.test(page) ||
+    [...url.searchParams.keys()].some((key) =>
+      /token|credential|^login/i.test(key)
+    )
+  );
+};
+
+/**
+ * Asks before a page from a deep link can sign the user in, also on an added
+ * workspace: the link can come from anyone.
+ */
+const confirmSignIn = async (url: URL, serverUrl: string): Promise<boolean> =>
+  !canSignIn(url, serverUrl) || askForDeepLinkSignIn(serverUrl);
+
+const openServerPage = async (url: URL, serverUrl: string): Promise<void> => {
+  if (!(await confirmSignIn(url, serverUrl))) {
+    return;
+  }
+  const webContents = await getWebContents(serverUrl);
+  navigateServerView(webContents, url.href);
+};
+
 const performAuthentication = async ({
   host,
   token,
   userId,
 }: AuthenticationParams): Promise<void> =>
   performOnServer(host, async (serverUrl) => {
-    const url = new URL('home', serverUrl);
+    const url = getServerPageUrl('home', serverUrl);
     url.searchParams.append('resumeToken', token);
     url.searchParams.append('userId', userId);
 
-    const webContents = await getWebContents(serverUrl);
-    webContents.loadURL(url.href);
+    await openServerPage(url, serverUrl);
   });
 
 const performSamlAuthentication = async ({
@@ -199,17 +321,16 @@ const performSamlAuthentication = async ({
   credentialToken,
 }: SamlAuthenticationParams): Promise<void> => {
   return performOnServer(host, async (serverUrl) => {
-    const url = new URL(
+    const url = getServerPageUrl(
       `saml/${encodeURIComponent(credentialToken)}`,
       serverUrl
     );
 
-    const webContents = await getWebContents(serverUrl);
-    webContents.loadURL(url.href);
+    await openServerPage(url, serverUrl);
   });
 };
 
-// https://developer.rocket.chat/rocket.chat/deeplink#channel-group-dm
+// https://docs.rocket.chat/docs/deep-linking#room-links
 const performOpenRoom = async ({
   host,
   path,
@@ -223,14 +344,13 @@ const performOpenRoom = async ({
     if (!/^\/?(direct|group|channel|livechat)\/[0-9a-zA-Z-_.]+/.test(path)) {
       return;
     }
-    const url = new URL(path, serverUrl);
+    const url = getServerPageUrl(path, serverUrl);
     if (token && userId) {
       url.searchParams.append('resumeToken', token);
       url.searchParams.append('userId', userId);
     }
 
-    const webContents = await getWebContents(serverUrl);
-    webContents.loadURL(url.href);
+    await openServerPage(url, serverUrl);
   });
 
 const performInvite = async ({ host, path }: InviteParams): Promise<void> =>
@@ -238,8 +358,7 @@ const performInvite = async ({ host, path }: InviteParams): Promise<void> =>
     if (!/^invite\//.test(path)) {
       return;
     }
-    const webContents = await getWebContents(serverUrl);
-    webContents.loadURL(new URL(path, serverUrl).href);
+    await openServerPage(getServerPageUrl(path, serverUrl), serverUrl);
   });
 
 const performConference = async ({ host, path }: InviteParams): Promise<void> =>
@@ -247,7 +366,11 @@ const performConference = async ({ host, path }: InviteParams): Promise<void> =>
     if (!/^conference\//.test(path)) {
       return;
     }
-    const { href } = new URL(path, serverUrl);
+    const url = getServerPageUrl(path, serverUrl);
+    if (!(await confirmSignIn(url, serverUrl))) {
+      return;
+    }
+    const { href } = url;
     const webContents = await getWebContents(serverUrl);
 
     if (isConferenceCallPageUrl(href, serverUrl)) {
@@ -255,7 +378,7 @@ const performConference = async ({ host, path }: InviteParams): Promise<void> =>
       return;
     }
 
-    webContents.loadURL(href);
+    navigateServerView(webContents, href);
   });
 
 const performAuthDeepLink = async (args: URLSearchParams): Promise<void> => {
@@ -429,6 +552,9 @@ export const setupDeepLinks = (): void => {
     const args = getDeepLinkArgs(process.argv);
 
     for (const arg of args) {
+      // --start-hidden leaves the window in the tray.
+      // eslint-disable-next-line no-await-in-loop
+      await focusRootWindow();
       // eslint-disable-next-line no-await-in-loop
       await processDeepLink(arg);
     }

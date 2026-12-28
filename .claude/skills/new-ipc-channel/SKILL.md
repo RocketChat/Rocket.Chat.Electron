@@ -58,7 +58,7 @@ Add the `invoke` call on the calling side, next to the code that needs the resul
 Run the type check to make sure the new channel compiles:
 
 ```bash
-npx tsc --noEmit
+yarn typecheck
 ```
 
 ## Pattern Reference

@@ -100,11 +100,14 @@ export const findSettingsLabelKeys = (root: string): LabelSource[] => {
       ...readSource(root, sectionFile).matchAll(
         /from '(\.\.\/[\w./]*SettingsView\/features\/\w+)'/g
       ),
-    ].map(([, importPath]) =>
-      relative(root, join(root, dirname(sectionFile), `${importPath}.tsx`))
-        .split('\\')
-        .join('/')
-    )
+    ].map(([, importPath]) => {
+      const base = join(root, dirname(sectionFile), importPath);
+      // A feature can be a folder with an index.tsx.
+      const file = existsSync(`${base}.tsx`)
+        ? `${base}.tsx`
+        : join(base, 'index.tsx');
+      return relative(root, file).split('\\').join('/');
+    })
   );
 
   // Follow the value imports from the same folder, such as Telephony.tsx

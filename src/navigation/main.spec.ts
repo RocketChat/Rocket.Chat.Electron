@@ -489,6 +489,55 @@ describe('navigation/main.ts', () => {
       });
     });
 
+    it('asks separately for each host that presents the same certificate', async () => {
+      const firstCallback = jest.fn();
+      const secondCallback = jest.fn();
+      const resolvers: Array<(value: AskForCertificateTrustResponse) => void> =
+        [];
+      askForCertificateTrustMock.mockImplementation(
+        () =>
+          new Promise((resolve) => {
+            resolvers.push(resolve);
+          })
+      );
+      const certificate = makeCertificate({
+        fingerprint: 'shared',
+        issuerName: 'Test CA',
+        data: 'DATA',
+      });
+      setNavigationState({ trustedCertificates: {} });
+
+      await setup();
+      const certificateErrorListener = getListener('certificate-error');
+      const firstResponse = certificateErrorListener(
+        { preventDefault: jest.fn() } as never,
+        {} as never,
+        'https://first.local/',
+        'ERR',
+        certificate,
+        firstCallback
+      );
+      const secondResponse = certificateErrorListener(
+        { preventDefault: jest.fn() } as never,
+        {} as never,
+        'https://second.local/',
+        'ERR',
+        certificate,
+        secondCallback
+      );
+
+      expect(askForCertificateTrustMock).toHaveBeenCalledTimes(2);
+
+      resolvers[0](AskForCertificateTrustResponse.YES);
+      await firstResponse;
+      expect(firstCallback).toHaveBeenCalledWith(true);
+      expect(secondCallback).not.toHaveBeenCalled();
+
+      resolvers[1](AskForCertificateTrustResponse.NO);
+      await secondResponse;
+      expect(secondCallback).toHaveBeenCalledWith(false);
+    });
+
     it('uses the different-certificate message when host was previously trusted', async () => {
       const event = { preventDefault: jest.fn() };
       const callback = jest.fn();
@@ -657,6 +706,26 @@ describe('navigation/main.ts', () => {
       expect(callback).toHaveBeenCalledWith('login-user', 'login-pass');
     });
 
+    it('passes decoded credentials to the login callback', async () => {
+      const event = { preventDefault: jest.fn() };
+      const callback = jest.fn();
+      setNavigationState({
+        servers: [{ url: 'https://login%40corp:p%40ss%20word@server.local' }],
+      });
+      await setup();
+      const loginListener = getListener('login');
+
+      await loginListener(
+        event as never,
+        {} as never,
+        { url: 'https://server.local/path' } as never,
+        {} as never,
+        callback
+      );
+
+      expect(callback).toHaveBeenCalledWith('login@corp', 'p@ss word');
+    });
+
     it('skips non-matching servers and applies credentials from a later match', async () => {
       const event = { preventDefault: jest.fn() };
       const callback = jest.fn();
@@ -724,6 +793,48 @@ describe('navigation/main.ts', () => {
         callback
       );
 
+      expect(callback).toHaveBeenCalledWith();
+    });
+
+    it('does not send server credentials to a server on a different port', async () => {
+      const event = { preventDefault: jest.fn() };
+      const callback = jest.fn();
+      setNavigationState({
+        servers: [{ url: 'https://login-user:login-pass@server.local' }],
+      });
+      await setup();
+      const loginListener = getListener('login');
+
+      await loginListener(
+        event as never,
+        {} as never,
+        { url: 'https://server.local:8443/path' } as never,
+        {} as never,
+        callback
+      );
+
+      expect(callback).toHaveBeenCalledWith();
+    });
+
+    it('does not send server credentials to a proxy challenge on the same origin', async () => {
+      const event = { preventDefault: jest.fn() };
+      const callback = jest.fn();
+      setNavigationState({
+        servers: [{ url: 'https://login-user:login-pass@server.local' }],
+      });
+      await setup();
+      const loginListener = getListener('login');
+
+      await loginListener(
+        event as never,
+        {} as never,
+        { url: 'https://server.local/path' } as never,
+        { isProxy: true } as never,
+        callback
+      );
+
+      expect(event.preventDefault).toHaveBeenCalled();
+      expect(callback).toHaveBeenCalledTimes(1);
       expect(callback).toHaveBeenCalledWith();
     });
 

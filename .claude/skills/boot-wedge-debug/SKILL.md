@@ -113,7 +113,7 @@ Also useful live:
 1. Reproduce or justify the fix with report evidence. Quote the relevant timeline lines in the PR.
 2. Fix on a new branch from `origin/dev`, in a worktree under
    `../Rocket.Chat.Electron-worktrees/`.
-3. Run `npx tsc --noEmit`, `yarn lint`, `yarn test` and `yarn build`.
+3. Run `yarn typecheck`, `yarn lint`, `yarn test:parallel` and `yarn build`.
    Then run a watchdog smoke test: run the app ≥150s with healthy servers. It
    must produce zero new reports (this guards against false positives).
 4. When the user asks, push and open a PR. In the PR description, write what the report revealed

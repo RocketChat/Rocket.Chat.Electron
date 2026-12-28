@@ -1,13 +1,13 @@
 ---
 name: ship-release
-description: Ship a Rocket.Chat.Electron release end-to-end, from merged fixes to a published GitHub release with the full asset matrix. Handles alpha (on dev), stable promotion (dev→master), and patch releases (release/X.Y.x). Trigger when the user says "ship release X.Y.Z", "release 4.16.0", "cut a patch release", "promote alpha to stable", or "/ship-release".
+description: Ship a Rocket.Chat.Electron release end-to-end, from merged fixes to a verified draft GitHub release with the full asset matrix. Handles alpha (on dev), stable promotion (dev→master), and patch releases (release/X.Y.x). Trigger when the user says "ship release X.Y.Z", "release 4.16.0", "cut a patch release", "promote alpha to stable", or "/ship-release".
 ---
 
 # Ship Release
 
-This skill drives a release from "fixes merged on dev" to "published GitHub
-release with all platform assets checked". The user must approve each
-irreversible step (merge, tag push, release publish) explicitly.
+This skill drives a release from "fixes merged on dev" to "draft GitHub
+release with all platform assets checked". One approval covers the merges and
+the tag. The user publishes the draft.
 
 ## Invocation
 
@@ -28,25 +28,35 @@ irreversible step (merge, tag push, release publish) explicitly.
 
 ## Hard rules
 
-- **NEVER merge, tag, or publish without explicit user approval at that
-  gate.** You can undo the preparation of a branch or PR. You cannot undo a
-  merge, a tag, or a publish.
+- **Ask for one release approval, before the first push.** You cannot undo a
+  merge or a tag, so show all of them in one message: the version and type, the
+  shipped changes, the bump diff, each PR with its target and merge method, the
+  tag, and the Snapcraft channels. The tag build uploads the snap to Snapcraft
+  before the user publishes the draft (see `docs/release-process.md`). The
+  approval covers the commits, pushes, PRs, merges, tag and upload that the
+  message names. A request that already says to merge and tag is that approval.
+  Then still show the message before the first push, but do not wait.
+- Ask again only when the plan changes: a check fails, a merge conflicts, a
+  commit appears that the message did not show, a guard needs an override flag,
+  or a draft or tag must be deleted.
+- **Leave the release as a draft.** The user checks it and publishes it, because
+  publishing sends the update to every installed client.
 - **Merge a stable release PR (`dev`→`master`) with a true merge commit**
-  (`gh pr merge --merge`), and NEVER squash it. A squash forks history
+  (`gh pr merge --merge`), not a squash. A squash forks history
   permanently, and `master` stops being a subset of `dev`'s commit graph.
   Every other bump PR (alpha on `dev`, patch on `release/X.Y.x`) still
   squash-merges as usual.
-- Tag only AFTER the relevant bump or release PR is merged. Tag the exact
+- Tag only after the relevant bump or release PR is merged. Tag the exact
   commit that carries the target version. A tag on any other commit ships
   the wrong tree.
 - The tag name is the bare version (`4.15.1`, no `v` prefix).
   `build-release.yml` triggers only on semver tag pushes. The auto-updater
-  feed derives from the `package.json` version, which MUST match the tag.
+  feed derives from the `package.json` version, so that version must match the tag.
 - Squash-merge bump PRs. The history convention is
   `chore: bump version to X.Y.Z (#NNNN)`.
 - All seven build jobs of `build-release.yml` must be green before the
   release counts as buildable. No partial releases.
-- A release without the full asset matrix (below) is NOT done. Report
+- A release without the full asset matrix (below) is not done. Report
   exactly which assets are missing.
 - The rules above are the complete blocker list. Put older untranslated
   strings (gaps that the previous release tag already had) and manual
@@ -56,10 +66,11 @@ irreversible step (merge, tag push, release publish) explicitly.
   previous release tag must have a translation, with every plural form, in
   each loaded locale. A missing plural form of an older key blocks too.
   Only the release owner can approve `--allow-missing-translations`.
-- Monitor CI in the background (`run_in_background` Bash or a subagent),
-  so the session stays free while CI runs.
+- Monitor CI in the background, so the session stays free while CI runs. Use
+  the `pr-watch` skill for a PR, because it reports a check that stalls. Give
+  every other wait a deadline, because a hung job never ends.
 - Create tags with `yarn release:tag` (`scripts/release-tag.ts`).
-  NEVER use a bare `git tag` push. The script is channel-aware. Before it
+  Do not push a tag made with `git tag`. The script is channel-aware. Before it
   tags, it checks that HEAD is an ancestor of the allowed ref for the tag's
   channel. An alpha uses `origin/dev`. A stable or patch uses `origin/master`
   or the matching `origin/release/*`. The escape hatch
@@ -86,7 +97,7 @@ irreversible step (merge, tag push, release publish) explicitly.
    - Patch: `git log <last-tag>..origin/release/X.Y.x --oneline --no-merges`
      plus the cherry-pick candidates that are still only on `dev`.
      Filter out chore/version-bump commits.
-5. If the relevant branch has nothing new since the last tag → STOP and
+5. If the relevant branch has nothing new since the last tag, stop and
    tell the user that there is nothing to release.
 6. Run `yarn i18n:check-coverage --head origin/<branch>` (`dev`, or the
    `release/X.Y.x` branch for a patch). It lists the English keys added since
@@ -96,14 +107,12 @@ irreversible step (merge, tag push, release publish) explicitly.
 
 ## Phase 1 — Release notes draft
 
-1. Map each shipped commit to its PR (`(#NNNN)` suffix) and pull the titles:
-   `gh pr view NNNN --json title,labels`.
-2. Draft the notes in these groups: 🐛 Fixes / ✨ Improvements / 🔧 Internal.
-   Use straightforward language. Say what changed and why. Invent no metrics.
-3. **Apply the customer-facing framing rule**: describe a partial-scope fix
-   as "hardening" or "did not cover path X". Never write "was broken" or
-   "regression".
-4. Show the draft to the user. Phase 5 applies the notes to the GitHub
+1. Write the notes with the `release-notes` skill
+   (`.claude/skills/release-notes/SKILL.md`). It owns the range, the groups,
+   the wording and the coverage check.
+   For a patch, also include the fixes from Phase 0 that are still only on
+   `dev`, because the range of the release branch does not show them yet.
+2. Show the draft to the user. Phase 5 applies the notes to the GitHub
    release.
 
 ## Phase 2 — Bump branch & PR
@@ -120,11 +129,11 @@ irreversible step (merge, tag push, release publish) explicitly.
 2. Bump `"version"` in `package.json` and `mac.bundleVersion` in
    `electron-builder.json`. See `docs/release-process.md` for the
    `bundleVersion` format and increment rule.
-3. **GATE: show the diff and STOP for explicit user approval** before the
-   first commit and push.
+3. **Release approval**: show the message from "Hard rules" and wait for the
+   user, unless the request already gave the approval.
 4. Commit `chore: bump version to <version>`, push, and open a PR to **`dev`**.
-5. Wait for the `validate-pr` checks. **GATE: show the PR URL and the checks
-   status. STOP until the user says merge.**
+5. Wait for the `yarn lint` and `validate-pr` checks. Report the PR URL and the
+   checks status, and continue when they pass.
 6. Squash-merge: `gh pr merge <PR> --squash`. Branch protection requires 1
    approving review, so this typically needs `--admin` (the release manager
    has bypass). Without it, `gh pr merge` refuses with "requirements have
@@ -140,20 +149,19 @@ irreversible step (merge, tag push, release publish) explicitly.
    `origin/release/*` branch (`git show <ref>:electron-builder.json`). Set
    the new value higher than all of them, because Apple rejects a
    `CFBundleVersion` that does not increase.
-3. **GATE**, commit, push, and open a bump PR to **`dev`**. Wait for the
-   checks. **GATE: STOP until the user says merge.** Squash-merge. Branch
+3. Get the release approval (see "Hard rules"). Commit, push, and open a bump PR
+   to **`dev`**. Squash-merge it when the checks pass. Branch
    protection requires 1 approving review, so this typically needs
    `--admin`.
 4. Run `git -C "$RELEASE_WT" fetch origin dev`. Check that the merge commit
    is HEAD of `origin/dev` with `package.json` at TARGET.
 5. Open the **release PR** `dev` → `master`
    (`gh pr create --base master --head dev --title "chore: release <version>"`).
-   Use the shipped-changes list from Phase 1 as the body. **GATE: show the PR
-   URL and the checks status. STOP until the user explicitly approves the
-   promotion merge.** History becomes irreversible at this point.
+   Use the shipped-changes list from Phase 1 as the body. Report the PR
+   URL and the checks status.
 
    If the PR conflicts, `master` has a patch version bump that `dev` does
-   not have. NEVER resolve it in the GitHub UI, because that merges
+   not have. Do not resolve it in the GitHub UI, because that merges
    `master` into `dev`. Close the PR and use a promotion branch:
 
    ```sh
@@ -167,68 +175,66 @@ irreversible step (merge, tag push, release publish) explicitly.
    git -C "$RELEASE_WT" diff origin/dev
    ```
 
-   **GATE: show the remaining diff from `dev`.** A fix in it is a hotfix
-   that nobody forward-ported to `dev`. STOP, and forward-port it first.
-   Then push `promote/<version>` and open the release PR from it into
+   Show the remaining diff from `dev` and ask the user, because the conflict
+   changed the plan. A fix in the diff is a hotfix that nobody forward-ported
+   to `dev`. Forward-port it first. Then push `promote/<version>` and open the release PR from it into
    `master`.
 
 ### Patch
 
-1. Make sure that the patch line exists. Cut it from the stable tag that it
-   patches:
+1. Make sure that the patch line exists:
    ```sh
    git fetch origin --tags
-   git ls-remote --heads origin release/<X.Y.x> # check if it already exists
-   RELEASE_WT=$(pwd)/../Rocket.Chat.Electron-worktrees/release-<X.Y.x>
-   # if missing:
-   git worktree add "$RELEASE_WT" -b release/<X.Y.x> <X.Y.0>
-   git push origin release/<X.Y.x>
-   # if it already exists:
+   git ls-remote --heads origin release/<X.Y.x>
+   ```
+   If it is missing, ask the user to create it from the tag `<X.Y.0>` (see
+   `docs/release-process.md`), because a hook denies your push to `release/*`.
+   Then start a branch from it:
+   ```sh
+   RELEASE_WT=$(pwd)/../Rocket.Chat.Electron-worktrees/release-<X.Y.Z>
    git fetch origin release/<X.Y.x>
-   git worktree add "$RELEASE_WT" -b release/<X.Y.x> origin/release/<X.Y.x>
+   git worktree add "$RELEASE_WT" -b chore/release-<X.Y.Z> origin/release/<X.Y.x>
    ```
    Run every command below inside `$RELEASE_WT`.
-2. Cherry-pick the target fixes from `dev` onto the release branch, in a
-   worktree checked out to `release/<X.Y.x>`:
+2. Cherry-pick the target fixes from `dev` onto this branch:
    ```sh
    git cherry-pick <fix-commit-sha> [...]
    ```
-   **GATE: show the cherry-picked commits and STOP for approval** before
-   the push.
 3. Bump `"version"` in `package.json` to `X.Y.Z` and `mac.bundleVersion` in
    `electron-builder.json`.
    Read `mac.bundleVersion` on `origin/dev`, `origin/master` and each
    `origin/release/*` branch (`git show <ref>:electron-builder.json`). Set
    the new value higher than all of them, because Apple rejects a
    `CFBundleVersion` that does not increase.
-   Commit, and push a bump PR that targets **`release/<X.Y.x>`**. Wait for
-   the checks.
-   **GATE: STOP until the user says merge.** Squash-merge. Branch protection
+4. Get the release approval (see "Hard rules"). Its message lists the
+   cherry-picked commits and shows the bump diff.
+5. Commit the bump, push the branch, and open a PR that targets
+   **`release/<X.Y.x>`**. Wait for the checks.
+   Squash-merge it when they pass. Branch protection
    requires 1 approving review, so this typically needs `--admin`.
 
 ## Phase 3 — Merge & tag
 
 Run all commands in this phase inside `$RELEASE_WT`
-(`git -C "$RELEASE_WT" ...`, or stay `cd`'d in). NEVER run them in the
-user's own checkout.
+(`git -C "$RELEASE_WT" ...`, or stay `cd`'d in), not in the user's own
+checkout.
 
 ### Alpha
 
 1. Run `git -C "$RELEASE_WT" fetch origin dev`. Check that the squash-merge
    commit is HEAD of `origin/dev` with `package.json` at TARGET.
-2. **GATE: ask the user for confirmation before the tag push.**
-3. Detach onto the `dev` tip and tag:
+2. Detach onto the `dev` tip and tag:
    ```sh
    MERGE_SHA=$(git -C "$RELEASE_WT" rev-parse origin/dev)
    git -C "$RELEASE_WT" checkout "$MERGE_SHA"
-   node -p "require('$RELEASE_WT/package.json').version"   # MUST print TARGET
+   node -p "require('$RELEASE_WT/package.json').version"   # must print TARGET
    (cd "$RELEASE_WT" && yarn release:tag)
    ```
 
 ### Stable
 
-1. **After** the user approves the Phase 2 release PR, merge it with a
-   **true merge commit — never squash**:
+1. When the checks of the Phase 2 release PR pass, merge it with a **true merge
+   commit**, not a squash:
    ```sh
    gh pr merge <RELEASE_PR> --merge
    ```
@@ -237,12 +243,11 @@ user's own checkout.
    refuses with "requirements have not been met".
 2. Run `git -C "$RELEASE_WT" fetch origin master`. Check that the merge
    commit is HEAD of `origin/master` and that its `package.json` has TARGET.
-3. **GATE: ask the user for confirmation before the tag push.**
-4. Detach onto the `master` merge commit and tag:
+3. Detach onto the `master` merge commit and tag:
    ```sh
    MERGE_SHA=$(git -C "$RELEASE_WT" rev-parse origin/master)
    git -C "$RELEASE_WT" checkout "$MERGE_SHA"
-   node -p "require('$RELEASE_WT/package.json').version"   # MUST print TARGET
+   node -p "require('$RELEASE_WT/package.json').version"   # must print TARGET
    (cd "$RELEASE_WT" && yarn release:tag)
    ```
 
@@ -251,12 +256,11 @@ user's own checkout.
 1. Run `git -C "$RELEASE_WT" fetch origin release/<X.Y.x>`. Check that the
    squash-merge commit is HEAD of `origin/release/<X.Y.x>` with
    `package.json` at TARGET.
-2. **GATE: ask the user for confirmation before the tag push.**
-3. Detach onto the release-branch tip and tag:
+2. Detach onto the release-branch tip and tag:
    ```sh
    MERGE_SHA=$(git -C "$RELEASE_WT" rev-parse origin/release/<X.Y.x>)
    git -C "$RELEASE_WT" checkout "$MERGE_SHA"
-   node -p "require('$RELEASE_WT/package.json').version"   # MUST print TARGET
+   node -p "require('$RELEASE_WT/package.json').version"   # must print TARGET
    (cd "$RELEASE_WT" && yarn release:tag)
    ```
 
@@ -271,8 +275,10 @@ user's own checkout.
    (`--allow-missing-translations` overrides it, only with the release
    owner's agreement). The `prepare` job of `build-release.yml` runs the
    same check.
-4. It refuses when the tag already exists or is not greater than the latest
-   tag in its channel.
+4. It refuses when the tag already exists, when it is not greater than the
+   latest tag in its channel, or when `mac.bundleVersion` at HEAD is not above
+   the largest value at the latest tag of each channel (`--force` overrides
+   the last two).
 5. It tags the current HEAD as the bare version and pushes the tag.
 
 It prompts `Proceed? (y/N)`. For a non-interactive run, pass the `--yes`
@@ -308,8 +314,11 @@ reads a real TTY. See `docs/release-process.md` for the full guard table.
 3. You can sometimes re-run a single failed job:
    `gh run rerun <run-id> --failed`. Ask the user first.
 4. Do not report progress on every poll. Report only completion, failure, or
-   a stall. A stall is a job that runs more than 45 min, or a run with no
-   finished job after 2h.
+   a stall. A stall is a job that is `in_progress` for more than twice its time
+   in the last release run. Measure from its `startedAt`, so that queue time
+   does not count. Read the step that runs, and report the stall at once. A
+   macOS notarize step can wait for Apple (see "Failure modes"). For another
+   step, ask the user to approve a cancel and a rerun of that job.
 
 ## Phase 4b — Re-tag an unpublished release
 
@@ -323,14 +332,13 @@ no release).
 Check each precondition. Abort if any one fails:
 
 1. `gh release view <version> --json isDraft -q .isDraft` prints `true`.
-   **NEVER re-tag a published release.** Clients may already have fetched
+   **Do not re-tag a published release.** Clients may already have fetched
    `latest*.yml` for it. Ship the next patch version instead.
 2. The old tag run is not `in_progress`
    (`gh run view <run-id> --json status`). If it is, run
    `gh run cancel <run-id>` first. Otherwise it recreates the draft after you
    delete it.
-3. **GATE: ask for explicit user approval to delete the draft and the remote
-   tag.**
+3. The user approves the deletion of the draft and the remote tag.
 
 Procedure (in `$RELEASE_WT`):
 
@@ -349,7 +357,7 @@ git ls-remote --tags origin <version> | grep -q . && { echo "remote tag still ex
 # 3. tag the new tip exactly as in Phase 3
 MERGE_SHA=$(git -C "$RELEASE_WT" rev-parse origin/<branch>)
 git -C "$RELEASE_WT" checkout "$MERGE_SHA"
-node -p "require('$RELEASE_WT/package.json').version"   # MUST print TARGET
+node -p "require('$RELEASE_WT/package.json').version"   # must print TARGET
 (cd "$RELEASE_WT" && yarn release:tag --yes)
 ```
 
@@ -363,12 +371,12 @@ deletion never leaves a tag on the old commit.
 If you wrote the fix directly on a `release/X.Y.x` branch, forward-port it to
 `dev` with a cherry-pick PR (Phase 6 step 6). Otherwise a toolchain fix like
 this also breaks the next `dev` release. A fix for a stable tag on `master`
-lands on `dev` first. NEVER back-merge `master` into `dev`.
+lands on `dev` first. Do not back-merge `master` into `dev`.
 
-## Phase 5 — Check release & publish
+## Phase 5 — Check the release draft
 
 1. Run `gh release view <version> --json name,isDraft,url,assets`.
-2. Assert the full asset matrix. A missing entry means the release is NOT
+2. Assert the full asset matrix. A missing entry means the release is not
    done:
 
    | Platform | Expected assets                                                                                            |
@@ -379,15 +387,33 @@ lands on `dev` first. NEVER back-merge `master` into `dev`.
 
    (4.15.1 reference: 27 assets total.)
 
+   Then check that clients can download each file. A file can have the right
+   name, size and digest and still not download in full. This happened to the
+   macOS zip of the 4.20.0 draft. The script reads about 3 GB, so run it in
+   the background:
+
+   ```sh
+   .claude/skills/ship-release/check-release-assets.py <version>
+   ```
+
+   Every file must pass before you hand over the draft. For a `FAILED` file, ask the
+   user to approve a rerun of the job that built it. The command is
+   `gh run rerun --job <job-id>`. Then run the script again.
+
 3. Apply the Phase 1 release notes: `gh release edit <version> --notes-file <file>`.
+   Do this after the last build job rerun, because a rerun can empty the notes.
+   Read the notes of the draft again before you hand it over.
+   Before you apply them, run the coverage check of the `release-notes` skill
+   again with the final tag as `TO`, and correct the notes if it finds a gap.
 4. For alphas, mark the release as prerelease
    (`gh release edit <version> --prerelease`) **while it is still a draft**.
-   Do this before the publish gate and never after, so that stable clients
+   Do this before the user publishes, so that stable clients
    never see the alpha.
-5. If the release is a draft: **GATE — ask before publishing**
-   (`gh release edit <version> --draft=false`). Publishing exposes the update
-   feed (`latest*.yml`) to every installed client. This is the point of no
-   return for auto-update.
+5. Give the user the draft URL, the asset count and the result of the download
+   check, and stop. The user publishes the draft. Publishing exposes the update
+   feed (`latest*.yml`) to every installed client, and you cannot undo it.
+   Continue with Phase 6 when `gh release view <version> --json isDraft` shows
+   that the release is published.
 
 ## Phase 6 — Wrap up
 
@@ -431,8 +457,8 @@ lands on `dev` first. NEVER back-merge `master` into `dev`.
    ```sh
    gh pr create --base master --head release/<X.Y.x> --title "chore: merge <version> into master"
    ```
-   **GATE: STOP until the user says merge.** Merge with
-   `gh pr merge <PR> --merge` (a true merge commit, NEVER squash). Branch
+   The release approval covers this merge when its message named it. Merge with
+   `gh pr merge <PR> --merge` (a true merge commit, not a squash). Branch
    protection typically needs `--admin`.
 6. **Patch only**: you may have written the fix directly on the release
    branch (not cherry-picked from `dev`). If so, remind the user to

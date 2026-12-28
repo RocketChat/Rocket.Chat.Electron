@@ -16,8 +16,8 @@ Spec names and locations decide which Jest project runs a spec (`testMatch` in
   `src/<module>/<subdir>/*.spec.ts(x)`, or they are named
   `src/<module>/renderer.spec.ts(x)`. Jest does not discover any other flat
   `src/<module>/*.spec.ts` file.
-- Specs under `scripts/` run in their own Jest project, with
-  `testEnvironment: 'node'`.
+- Specs under `scripts/` and `workspaces/desktop-release-action/src/` run in
+  their own Jest project, with `testEnvironment: 'node'`.
 - A spec with the `@jest-environment jsdom` docblock runs in its own Jest
   project, in plain Node. `jest.config.js` finds these specs by the docblock.
   Do not put such a spec under `src/<module>/main/`. The main-process project
@@ -34,6 +34,12 @@ When you are not sure that Jest finds a new spec, run
 Run specs with `yarn test <path>`. The script adds `--forceExit` and
 `xvfb-maybe`. A bare `npx jest` has no `--forceExit`, and it has hung after
 the suite passed.
+
+Run the full suite with `yarn test:parallel`. It runs four `--shard` parts at the
+same time and prints the output of each part when that part ends. It exits with
+an error if one part fails. On Windows, use `yarn test`, which runs the same specs
+one after the other. Parts that run at the same time there can wait forever
+([CI speed rules](#test-runner-and-ci-speed)).
 
 ## Make each spec pass on every platform
 
@@ -98,15 +104,22 @@ Read this before you change `jest.config.js`, the test runner, or the
 [postmortem-validate-pr-ci-speed.md](postmortem-validate-pr-ci-speed.md).
 
 - `@kayahr/jest-electron-runner` simulates the Electron environment. It forces
-  `--maxWorkers=1` and spawns one Electron process per spec file. The only CI
-  parallelism is the cross-job `--shard`, and since the transform fix that
-  spawn is most of each shard's ~3 min. Do NOT try more workers, other runner
-  classes or a faster transformer to cut that floor.
+  `--maxWorkers=1` and spawns one Electron process per spec file. The only
+  parallelism is `--shard`. On macOS and Linux, `.github/scripts/test-shards.sh`
+  runs three shards as three processes on one CI runner. Do NOT try more
+  workers, other runner classes or a faster transformer to cut the time of a
+  shard.
+- Keep one macOS job in each run. The organization shares five macOS runners, so
+  a second macOS job makes every pull request wait longer. Four or six
+  shards on one runner were not faster than three (measured Dec 2026).
+- Keep one shard per Windows job. With three shards on one Windows runner, the
+  window process of a test ended in 5 of 24 runs. The Electron runner then
+  waits forever, because it does not notice that the process is gone.
 - ts-jest runs transpile-only (`tsconfig: { isolatedModules: true }` inline in
   `jest.config.js`, with `tsconfig.json` unchanged). Do NOT switch back to
   `preset: 'ts-jest'`. That default builds a type-checking Program per spec
   file, CI has no warm Jest cache, and the Test step became 4× slower.
-  `tsc --noEmit` in `yarn lint` catches type errors in specs.
+  `yarn typecheck` in `yarn lint` catches type errors in specs.
 - Do NOT switch the transformer to `@swc/jest` before you fix the two spec
   patterns that it breaks. The measured gain is ~20 s per shard.
   - An assignment onto `require(mod).fn` fails, because swc emits read-only
@@ -116,9 +129,12 @@ Read this before you change `jest.config.js`, the test runner, or the
 - `validate-pr` runs the ubuntu shards on `ubuntu-24.04-arm`.
   - Cache keys MUST include `runner.arch`, because both architectures report
     `runner.os == Linux`.
-  - The test job sets `PUPPETEER_SKIP_DOWNLOAD`, because the puppeteer
-    postinstall has no arm64 Linux Chromium. Only `yarn build-assets` uses
-    puppeteer.
+  - Every workflow sets `PUPPETEER_SKIP_DOWNLOAD`, because the puppeteer
+    postinstall has no arm64 Linux Chromium and no CI job starts Chromium. Only
+    `yarn build-assets` and `yarn probe:web-signals` use puppeteer.
+  - Only the `ubuntu-latest` build job runs `yarn install` in hardened mode,
+    which compares each lockfile entry with the npm registry. Keep exactly one
+    such job in each `validate-pr` run.
 - Before you blame the CI runners for a slowdown, compare the per-step timings
   (`gh run view <id> --json jobs`) across months. Suite growth and per-file
   type-checking can explain a large slowdown with no runner change.

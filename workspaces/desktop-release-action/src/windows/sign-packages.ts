@@ -72,7 +72,7 @@ export const signBuiltPackages = async (distPath: string): Promise<void> => {
       const config = {
         path: '${file.replace(/\\/g, '\\\\')}',
         name: 'Rocket.Chat',
-        site: 'https://rocket.chat'
+        site: 'https://rocketchat.com'
       };
       
       sign(config).then(() => {

@@ -23,7 +23,7 @@ export const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : String(error);
 
 // Merged takes GitHub's purple; closed reads as a warning only in its text.
-const pullRequestTagVariants = {
+export const pullRequestTagVariants = {
   open: 'primary',
   draft: 'secondary',
   merged: 'featured',

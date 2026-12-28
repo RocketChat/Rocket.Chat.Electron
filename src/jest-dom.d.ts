@@ -1,5 +1,5 @@
 // Registers @testing-library/jest-dom matcher types on jest's global
-// `expect` for type-checking (`tsc --noEmit`). The package ships the same
+// `expect` for type-checking (`yarn typecheck`). The package ships the same
 // augmentation, but it is only reachable through a nested triple-slash
 // reference that TypeScript does not propagate under this project's classic
 // `node` module resolution. It also cannot live under `src/.jest/`, because

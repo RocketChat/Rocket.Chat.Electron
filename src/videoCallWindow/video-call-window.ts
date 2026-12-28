@@ -11,6 +11,7 @@ import {
   createScreenPicker,
   InternalPickerProvider,
 } from '../screenSharing/screenPicker';
+import { withoutUrlSecrets } from '../servers/withoutUrlSecrets';
 import type { ScreenSharePickerModuleType } from './screenSharePickerMount';
 import { validateVideoCallUrl } from './validateVideoCallUrl';
 
@@ -496,7 +497,7 @@ const setupWebviewEventHandlers = (webview: HTMLElement): void => {
     const errorInfo = {
       errorCode: event.errorCode,
       errorDescription: event.errorDescription,
-      validatedURL: event.validatedURL,
+      validatedURL: withoutUrlSecrets(event.validatedURL),
       isMainFrame: event.isMainFrame,
     };
 
@@ -623,10 +624,7 @@ const createWebview = (url: string, partition?: string | null): void => {
 
   const webview = document.createElement('webview');
   webview.setAttribute('preload', preloadPath);
-  webview.setAttribute(
-    'webpreferences',
-    'nodeIntegration,nativeWindowOpen=true'
-  );
+  webview.setAttribute('webpreferences', 'nativeWindowOpen=true');
   webview.setAttribute('allowpopups', 'true');
   // Partition is supplied by the main process (which owns the default).
   if (partition) {

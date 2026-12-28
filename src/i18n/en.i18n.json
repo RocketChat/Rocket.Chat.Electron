@@ -17,6 +17,13 @@
     "copyImage": "Copy image"
   },
   "dialog": {
+    "deepLinkSignIn": {
+      "title": "Sign in from a link",
+      "message": "A link wants to sign you in to \"{{- host}}\" with the account it contains.",
+      "detail": "Continue only if you requested this sign-in. It replaces the account you use now on this workspace.",
+      "signIn": "Sign in",
+      "cancel": "Cancel"
+    },
     "transparencyRestart": {
       "title": "Restart required",
       "message": "Rocket.Chat needs to restart to change window transparency. Restart now? Cancel will restore your previous setting.",
@@ -39,7 +46,8 @@
         "description": "Which release stream this app updates from.",
         "latest": "Stable",
         "beta": "Beta",
-        "alpha": "Alpha (Experimental)"
+        "alpha": "Alpha (Experimental)",
+        "pullRequest": "Pull request #{{pr}}"
       }
     },
     "addServer": {
@@ -50,7 +58,8 @@
     },
     "addServerError": {
       "title": "Invalid Host",
-      "message": "The host \"{{- host}}\" could not be validated, so was not added."
+      "message": "The host \"{{- host}}\" could not be validated, so was not added.",
+      "unreachableMessage": "The host \"{{- host}}\" could not be validated. The workspace is still in your list."
     },
     "certificateError": {
       "title": "Certificate error",
@@ -65,7 +74,8 @@
       "keepLoginData": "Keep login session",
       "deleteLoginData": "Delete login session",
       "clearingWait": "Please wait",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "removeSearchData": "Turn off encrypted message search and delete its index"
     },
     "downloadRemoval": {
       "title": "Are you sure?",
@@ -176,7 +186,7 @@
     "outlookCalendar": {
       "title": "Outlook Calendar",
       "encryptionUnavailableTitle": "Encryption unavailable",
-      "encryptionUnavailable": "Your operational system don't support encryption.\nYour credentials will be stored in plain text.",
+      "encryptionUnavailable": "Your operational system don't support encryption.\nYour credentials will be kept only until you quit the app.",
       "field_required": "This field is required",
       "remember_credentials": "Remember my credentials",
       "cancel": " Cancel",
@@ -199,7 +209,7 @@
     },
     "clearDownloads": {
       "title": "Clear all downloads",
-      "message": "Remove every download from this list? Downloaded files stay on disk.",
+      "message": "Clear download history? Active and paused downloads stay in the list. Downloaded files stay on disk.",
       "yes": "Clear all",
       "cancel": "Cancel"
     },
@@ -274,6 +284,7 @@
       "remove": "Remove from list",
       "resume": "Resume",
       "retry": "Retry",
+      "retryFailed": "Open the original message and download the file again.",
       "showInFolder": "Show in folder",
       "openFile": "Open {{fileName}}",
       "preview": "Quick look"
@@ -342,8 +353,11 @@
       "logging": "Logging",
       "telephony": "Telephony",
       "videoCalls": "Video calls",
+      "performance": "Performance",
       "advanced": "Advanced",
-      "uiPreview": "Web UI preview"
+      "experimental": "Experimental",
+      "uiPreview": "Web UI preview",
+      "localSearch": "Encrypted message search"
     },
     "options": {
       "report": {
@@ -364,8 +378,8 @@
       },
       "hardwareAcceleration": {
         "title": "Hardware acceleration",
-        "description": "Improves visual rendering and performance. Disable if you experience visual glitches or instability.",
-        "hint": "Reloads app on change."
+        "description": "Uses the graphics processor (GPU) to draw the app. Scrolling and animations are smoother, and the CPU does less work. Turn it off if you see visual glitches, blank windows or crashes.",
+        "hint": "Rocket.Chat restarts when you change this setting."
       },
       "resetWindowBounds": {
         "title": "Reset window sizes and positions",
@@ -444,6 +458,37 @@
         "reservedByApp": "{{accelerator}} is already used by Rocket.Chat. Pick a different combination.",
         "reservedByOS": "{{accelerator}} is reserved by your operating system. Pick a different combination."
       },
+      "clearE2eeSearchIndex": {
+        "title": "Clear search index",
+        "description": "Deletes the search index on this device, for all workspaces. Each workspace builds it again from the server.",
+        "confirm": {
+          "title": "Clear search index",
+          "message": "This deletes the search index on this device, for all workspaces. Each workspace builds it again from the server. Until then, search finds fewer encrypted messages.",
+          "confirm": "Clear index",
+          "cancel": "Cancel"
+        }
+      },
+      "e2eeSearchIndexStats": {
+        "title": "Search index on this device",
+        "empty": "This device has no search index.",
+        "removedServer": "Removed workspace",
+        "countWhenOpen": "Message count shows when the workspace opens the index",
+        "messages_one": "{{count}} message",
+        "messages_other": "{{count}} messages",
+        "onDisk": "{{size, byteSize}} on disk",
+        "encrypted": "Encrypted on disk",
+        "limit": {
+          "native-module-unavailable": "Fast index unavailable on this system. Search still works, but indexing is slower."
+        },
+        "unavailable": {
+          "no-encryption": "This system cannot encrypt files for the app, so encrypted message search is off on this device. The app does not keep a search index without encryption.",
+          "basic-text-backend": "No system keyring is available, so encrypted message search is off on this device. Install gnome-keyring or KWallet and unlock it, then restart the app. If the app does not recognize your desktop, start it with --password-store=gnome-libsecret.",
+          "keychain-timeout": "The system keyring did not answer in time, so encrypted message search is off for now. Unlock the keyring, or create it when the system asks, then reload the workspace.",
+          "hard-coded-wrap": "No system keyring is available, so encrypted message search is off on this device. Install gnome-keyring or KWallet and unlock it, then restart the app. If the app does not recognize your desktop, start it with --password-store=gnome-libsecret.",
+          "snap": "The snap cannot reach the system keyring, so encrypted message search is off on this device. Run sudo snap connect rocketchat-desktop:password-manager-service in a terminal, then restart the app.",
+          "user-limit": "This workspace already has the search index of 4 users on this computer, so the index of another user does not open. Use Clear local search index to make room."
+        }
+      },
       "clearPermittedScreenCaptureServers": {
         "title": "Clear screen capture permissions",
         "description": "Clear permissions even if “do not ask again” was previously selected for calling."
@@ -463,7 +508,8 @@
       },
       "transparentWindow": {
         "title": "Transparent window effect",
-        "description": "Enable native vibrancy on app windows. On macOS, changing this setting requires restarting the app to update the main window."
+        "description": "Shows the macOS vibrancy material, so the desktop shows through the app window. This effect uses more GPU power, also when the app is idle.",
+        "hint": "Rocket.Chat asks to restart when you change this setting."
       },
       "themeAppearance": {
         "title": "Theme",
@@ -492,6 +538,20 @@
         "title": "PDF preview size limit in encrypted rooms (MB)",
         "description": "Encrypted files are loaded into memory for previews. Files larger than this limit will be downloaded directly."
       },
+      "pullRequestUpdates": {
+        "title": "Updates from pull requests",
+        "description": "Update this app to the build of a Desktop pull request, and switch between pull requests and releases without installing by hand. A switch can install an older version, and an older version can fail to read the data of a newer one. Use it only to test pull requests.",
+        "unavailable": "Not available: this app cannot update itself, or an administrator manages its updates.",
+        "placeholder": "Pull request number, for example 3700",
+        "add": "Add",
+        "reading": "Reading the pull request…",
+        "noBuild": "No build for this platform yet.",
+        "build": "Build {{- version}}",
+        "buildAt": "Build {{- version}}, built {{- date}}",
+        "switch": "Switch to this build",
+        "current": "Current update channel",
+        "remove": "Remove from the list"
+      },
       "uiPreview": {
         "title": "Load a web UI build",
         "description": "Run a Rocket.Chat web client build in place of a workspace's own UI, keeping your session. Add \"develop\" or a Rocket.Chat PR number (both pulled from ghcr.io), or the URL of a served bundle, then apply it to a workspace. Refreshing an entry checks for a newer build and reloads the workspaces running it.",
@@ -519,18 +579,77 @@
           "merged": "Merged",
           "closed": "Closed"
         }
+      },
+      "e2eeSearchSettings": {
+        "title": "Encrypted message search",
+        "noServers": "Add a workspace to set up encrypted message search.",
+        "signIn": "Open this workspace and sign in to set up encrypted message search.",
+        "enabled": {
+          "title": "Index encrypted messages on this computer",
+          "description": "Allows searching of encrypted messages from the in-room search messages panel. The server does not receive the index or these settings. Turning it off deletes the workspace's on-device index immediately."
+        },
+        "experimental": "Experimental",
+        "rooms": {
+          "title": "Indexed rooms",
+          "description": "Only rooms on this list will be indexed. Rooms can also be added from the in-room search messages panel.",
+          "empty": "This device indexes no rooms of this workspace.",
+          "left": "You are no longer a room member",
+          "remove": "Remove",
+          "removeAll": "Remove all rooms",
+          "add": "Index room",
+          "addPlaceholder": "Select an encrypted room",
+          "openWorkspace": "Open this workspace to list its encrypted rooms.",
+          "status": {
+            "done": "All messages are indexed",
+            "since": "Indexed since {{date}}. Older messages are being indexed.",
+            "limited": "Indexed since {{date}}. Older messages are past the history limit.",
+            "waiting": "Waiting to index",
+            "unavailable": "Open this workspace and unlock its encrypted messages to see the indexing status of each room."
+          }
+        },
+        "pace": {
+          "title": "Indexing of old messages",
+          "description": "How far back and how fast this device indexes old messages of the listed rooms. Faster values add load on the server.",
+          "backfillMonths": {
+            "title": "History depth (months)",
+            "description": "How far back the app indexes old encrypted messages. 0 indexes only new messages. Default: 12."
+          },
+          "maxMessagesPerRoom": {
+            "title": "Room history limit (messages)",
+            "description": "The app stops indexing the old messages of a room after this many messages, or at the history depth, whichever comes first. 0 means no limit. Default: 0. New messages are always indexed."
+          },
+          "pageSize": {
+            "title": "Messages per history request",
+            "description": "How many old messages the app asks for in each request, from 10 to 100. Default: 100. Larger pages add load on the server for each request."
+          },
+          "pauseSeconds": {
+            "title": "Pause between requests (seconds)",
+            "description": "How long the app waits between two requests when it indexes old encrypted messages. Default: 12. Lower values add load on the server. The server rate limit still applies."
+          },
+          "backoffMinSeconds": {
+            "title": "Minimum retry wait (seconds)",
+            "description": "How long the app waits before it retries after a server error. The wait doubles after each error, up to the maximum. Default: 10."
+          },
+          "backoffMaxSeconds": {
+            "title": "Maximum retry wait (seconds)",
+            "description": "The longest the app waits before it retries after server errors. Default: 600."
+          }
+        }
       }
     },
     "appearance": "Appearance",
     "search": "Search settings",
-    "noResults": "No matching settings"
+    "noResults": "No matching settings",
+    "performanceDescription": "These settings change how Rocket.Chat draws its windows, and how much CPU, GPU and battery power it uses.",
+    "overriddenByAdministrator": "Your administrator controls this setting."
   },
   "error": {
     "authNeeded": "Auth needed, try <strong>{{- auth}}</strong>",
     "connectTimeout": "Timeout trying to connect",
     "differentCertificate": "Certificate is different from previous one.\n\n {{- detail}}",
     "noValidServerFound": "No valid server found at the URL",
-    "offline": "Check your Internet connection!"
+    "offline": "Check your Internet connection!",
+    "addServerDisabled": "Your administrator turned off adding workspaces."
   },
   "landing": {
     "invalidUrl": "Invalid url",
@@ -724,7 +843,12 @@
       "failed": "Failed",
       "dismiss": "Dismiss"
     },
-    "uiPreview": "UI preview: {{- label}}"
+    "uiPreview": "UI preview: {{- label}}",
+    "zoom": {
+      "label": "Zoom: {{- percent}}%",
+      "percent": "{{- percent}}%",
+      "reset": "Reset"
+    }
   },
   "touchBar": {
     "formatting": "Formatting",

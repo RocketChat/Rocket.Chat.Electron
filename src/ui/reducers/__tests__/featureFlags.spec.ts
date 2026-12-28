@@ -4,7 +4,7 @@ import { UPDATES_READY } from '../../../updates/actions';
 import * as uiActions from '../../actions';
 import { e2ePdfPreviewSizeLimit } from '../e2ePdfPreviewSizeLimit';
 import { hasHideOnTrayNotificationShown } from '../hasHideOnTrayNotificationShown';
-import { isAddNewServersEnabled } from '../isAddNewServersEnabled';
+import { isAddNewServersEnabledOverride } from '../isAddNewServersEnabledOverride';
 import { isDebugLoggingEnabled } from '../isDebugLoggingEnabled';
 import { isDetailedEventsLoggingEnabled } from '../isDetailedEventsLoggingEnabled';
 import { isDeveloperModeEnabled } from '../isDeveloperModeEnabled';
@@ -25,20 +25,20 @@ import { isVideoCallDevtoolsAutoOpenEnabled } from '../isVideoCallDevtoolsAutoOp
 import { isVideoCallScreenCaptureFallbackEnabled } from '../isVideoCallScreenCaptureFallbackEnabled';
 import { isVideoCallWindowPersistenceEnabled } from '../isVideoCallWindowPersistenceEnabled';
 
-describe('isAddNewServersEnabled', () => {
+describe('isAddNewServersEnabledOverride', () => {
   const actionPayload = {
     type: APP_SETTINGS_LOADED,
-    payload: { isAddNewServersEnabled: false },
+    payload: { isAddNewServersEnabledOverride: false },
   } as const;
 
   it('uses default state when no state is passed', () => {
-    expect(isAddNewServersEnabled(undefined, { type: 'UNKNOWN' } as any)).toBe(
-      true
-    );
+    expect(
+      isAddNewServersEnabledOverride(undefined, { type: 'UNKNOWN' } as any)
+    ).toBeNull();
   });
 
-  it('reads isAddNewServersEnabled from APP_SETTINGS_LOADED', () => {
-    expect(isAddNewServersEnabled(true, actionPayload)).toBe(false);
+  it('reads isAddNewServersEnabledOverride from APP_SETTINGS_LOADED', () => {
+    expect(isAddNewServersEnabledOverride(null, actionPayload)).toBe(false);
   });
 });
 

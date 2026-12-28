@@ -102,6 +102,32 @@ describe('i18n locale parity', () => {
     expect(findDuplicateKeys(json)).toEqual([]);
   });
 
+  // i18next picks `key_<category>` by the plural rules of the language, so a
+  // missing form shows the English fallback.
+  it.each(localeFiles)('%s has each plural form of its language', (file) => {
+    const language = file.replace('.i18n.json', '');
+    const keys = flatten(
+      JSON.parse(readFileSync(join(localeDirectory, file), 'utf8'))
+    );
+    const pluralSuffix = /_(zero|one|two|few|many|other)$/;
+    const bases = new Set(
+      [...keys.keys()]
+        .filter((key) => pluralSuffix.test(key))
+        .map((key) => key.replace(pluralSuffix, ''))
+    );
+    const { pluralCategories } = new Intl.PluralRules(
+      language
+    ).resolvedOptions();
+
+    const missing = [...bases].flatMap((base) =>
+      pluralCategories
+        .map((category) => `${base}_${category}`)
+        .filter((key) => !keys.has(key))
+    );
+
+    expect(missing).toEqual([]);
+  });
+
   it.each(COMPLETE_LOCALES)(
     '%s translates every English key',
     async (language) => {

@@ -44,7 +44,7 @@
     "test:coverage": "xvfb-maybe jest --coverage --forceExit --maxWorkers=1",
     "test:debug": "xvfb-maybe jest --forceExit --detectOpenHandles --maxWorkers=1",
     "changelog": "conventional-changelog -p angular -i CHANGELOG.md -s",
-    "lint": "run-s .:lint:eslint .:lint:tsc .:lint:ticket-keys .:lint:docs",
+    "lint": "run-p -c .:lint:eslint .:lint:tsc .:lint:ticket-keys .:lint:docs",
     ".:lint:eslint": "eslint . --cache --cache-strategy content",
     ".:lint:tsc": "yarn typecheck",
     "typecheck": "node node_modules/@typescript/native/bin/tsc -p tsconfig.check.json",

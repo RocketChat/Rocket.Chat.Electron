@@ -98,10 +98,17 @@ Read this before you change `jest.config.js`, the test runner, or the
 [postmortem-validate-pr-ci-speed.md](postmortem-validate-pr-ci-speed.md).
 
 - `@kayahr/jest-electron-runner` simulates the Electron environment. It forces
-  `--maxWorkers=1` and spawns one Electron process per spec file. The only CI
-  parallelism is the cross-job `--shard`, and since the transform fix that
-  spawn is most of each shard's ~3 min. Do NOT try more workers, other runner
-  classes or a faster transformer to cut that floor.
+  `--maxWorkers=1` and spawns one Electron process per spec file. The only
+  parallelism is `--shard`. On macOS and Linux, `.github/scripts/test-shards.sh`
+  runs three shards as three processes on one CI runner. Do NOT try more
+  workers, other runner classes or a faster transformer to cut the time of a
+  shard.
+- Keep one macOS test job. The organization shares five macOS runners, so a
+  second macOS job in each run makes every pull request wait longer. Four or six
+  shards on one runner were not faster than three (measured Dec 2026).
+- Keep one shard per Windows job. With three shards on one Windows runner, the
+  window process of a test ended in 5 of 24 runs. The Electron runner then
+  waits forever, because it does not notice that the process is gone.
 - ts-jest runs transpile-only (`tsconfig: { isolatedModules: true }` inline in
   `jest.config.js`, with `tsconfig.json` unchanged). Do NOT switch back to
   `preset: 'ts-jest'`. That default builds a type-checking Program per spec

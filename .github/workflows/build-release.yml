@@ -18,9 +18,14 @@ concurrency:
 
 # Lint and the Jest suite are NOT run here on purpose: tags are cut with
 # `yarn release:tag`, which only accepts a HEAD that is on dev, master or a
-# release/* branch, and every commit on those branches passed validate-pr.yml.
+# release/* branch, and every commit on those branches passed lint.yml and
+# validate-pr.yml.
 # Re-running the suite on every packaging job would triple the release time
 # for no additional signal (see docs/postmortem-validate-pr-ci-speed.md).
+
+env:
+  # No job here starts Chromium, so the install does not download it.
+  PUPPETEER_SKIP_DOWNLOAD: 'true'
 
 jobs:
   # Creates (or finds) the draft release for the tag once, so the seven build

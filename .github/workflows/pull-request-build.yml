@@ -17,6 +17,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref }}${{ github.event.action == 'labeled' && github.event.label.name != 'build-artifacts' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: true
 
+env:
+  # No job here starts Chromium, so the install does not download it.
+  PUPPETEER_SKIP_DOWNLOAD: 'true'
+
 jobs:
   build:
     permissions:

@@ -47,8 +47,11 @@ Monitor({
 ```
 
 The script exits on its own when all required checks are no longer pending.
-The default required checks are the four jobs that run the tests in
-`validate-pr.yml`. Override them with `PR_WATCH_REQUIRED`. Run
+The default required checks are the `yarn lint` job of `lint.yml` and the four
+jobs that run the tests in `validate-pr.yml`. A PR that changes only
+Markdown, `.claude/`, `docs/`, `qa/` or `skills/` has no test jobs. For such a
+PR, set `PR_WATCH_REQUIRED="yarn lint"`, and start a new watch without it when a
+later push changes other files. Run
 `bash .claude/skills/pr-watch/scripts/watch.sh <pr> --once` to see the
 current snapshot without waiting.
 

@@ -6,12 +6,21 @@ on:
       - master
       - dev
       - 'release/**'
+    # These files are not in the app. Lint still checks them.
     paths-ignore:
       - '**.md'
+      - '.claude/**'
+      - 'docs/**'
+      - 'qa/**'
+      - 'skills/**'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref }}
   cancel-in-progress: true
+
+env:
+  # No job here starts Chromium, so the install does not download it.
+  PUPPETEER_SKIP_DOWNLOAD: 'true'
 
 permissions: {}
 jobs:
@@ -19,14 +28,13 @@ jobs:
     name: ${{ matrix.name }}
     permissions:
       contents: read
-    # The longest job takes about 7 minutes; a wedged Electron child under
+    # The longest job takes about 9 minutes; a wedged Electron child under
     # jest-electron-runner otherwise burns the 6 h default.
     timeout-minutes: 25
     env:
-      # puppeteer is only used by `yarn build-assets` (the one spec touching it
-      # mocks the module); its postinstall would download Chromium, which has
-      # no arm64 Linux build and is dead weight on every test shard.
-      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      # On a public pull request, Yarn compares every lockfile entry with the
+      # npm registry in each install. One job per run is enough for that check.
+      YARN_ENABLE_HARDENED_MODE: ${{ matrix.os == 'ubuntu-latest' && '1' || '0' }}
     strategy:
       fail-fast: false
       matrix:
@@ -117,10 +125,6 @@ jobs:
           name: coverage-report
           path: coverage/
           if-no-files-found: warn
-      - name: Lint
-        # The result does not depend on the system, and macOS runners are scarce.
-        if: ${{ matrix.os == 'ubuntu-latest' }}
-        run: yarn lint
       - name: Setup Electron download cache
         if: ${{ matrix.build }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

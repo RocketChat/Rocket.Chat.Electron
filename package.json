@@ -44,7 +44,7 @@
     "test:coverage": "xvfb-maybe jest --coverage --forceExit --maxWorkers=1",
     "test:debug": "xvfb-maybe jest --forceExit --detectOpenHandles --maxWorkers=1",
     "changelog": "conventional-changelog -p angular -i CHANGELOG.md -s",
-    "lint": "run-s .:lint:eslint .:lint:tsc .:lint:ticket-keys .:lint:docs",
+    "lint": "run-p -c --aggregate-output .:lint:eslint .:lint:tsc .:lint:ticket-keys .:lint:docs",
     ".:lint:eslint": "eslint . --cache --cache-strategy content",
     ".:lint:tsc": "tsc --noEmit",
     ".:lint:ticket-keys": "ts-node -O '{\"module\":\"commonjs\"}' scripts/check-ticket-keys.ts",

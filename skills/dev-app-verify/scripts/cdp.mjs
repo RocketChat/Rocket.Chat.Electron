@@ -7,6 +7,7 @@
 // The poll loops wait for app state one step at a time, by design.
 /* eslint-disable no-await-in-loop */
 
+import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 // setTimeout runs a longer delay at once. The socket request adds 5000 ms.
@@ -47,6 +48,8 @@ Options:
   --port <n>      CDP port (default 9339 or 9222, see above).
   --timeout <ms>  Time limit for each command (default 30000).
   --main-world    frame: use the page's own world (page globals).
+  --file <path>   main, webview, eval, frame: read <expr> from this file and
+                  leave it out of the arguments. Use it for code with quotes.
   -h, --help      Show this help.
   --              Stop option parsing (for an expression that starts with --).
 
@@ -83,6 +86,7 @@ const parseArgs = (argv) => {
     timeout: 30000,
     help: false,
     mainWorld: false,
+    file: null,
   };
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
@@ -97,6 +101,14 @@ const parseArgs = (argv) => {
     }
     if (arg === '--main-world') {
       options.mainWorld = true;
+      continue;
+    }
+    const fileMatch = /^--file(?:=(.*))?$/.exec(arg);
+    if (fileMatch) {
+      options.file = fileMatch[1] ?? argv[++i];
+      if (!options.file) {
+        throw new CliError('--file needs a path.', 2);
+      }
       continue;
     }
     const match = /^--(port|timeout)(?:=(.*))?$/.exec(arg);
@@ -812,6 +824,20 @@ const run = async () => {
   };
   if (!commands[command]) {
     throw new CliError(`Unknown command "${command}". Run with --help.`, 2);
+  }
+  if (options.file !== null) {
+    const takesCode = ['main', 'webview', 'eval', 'frame'];
+    if (!takesCode.includes(command)) {
+      throw new CliError(`--file works only with ${takesCode.join(', ')}.`, 2);
+    }
+    try {
+      args.push(readFileSync(options.file, 'utf8'));
+    } catch (error) {
+      throw new CliError(
+        `Cannot read --file ${options.file}: ${error.message}`,
+        2
+      );
+    }
   }
   need(args, ...commands[command]);
   const packaged = ['targets', 'eval', 'frame'].includes(command);

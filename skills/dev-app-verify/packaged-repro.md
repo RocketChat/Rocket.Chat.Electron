@@ -82,7 +82,24 @@ Run the commands from the repository root.
     `<target>` is a target id or a part of the target URL. The command
     stops when more than one page, webview or iframe URL contains it, and
     lists the targets.
-11. Reach an iframe inside a webview (a video provider, for example) with
+    Code that has quotes breaks in the shell. Write it to a file and give
+    `--file <path>` in place of `'<expr>'`.
+11. Run a menu or panel action without a click. The root window page
+    (`index.html`) has `require`, so it can send an action to the main
+    process, the same way the menu item or the button does:
+
+    ```sh
+    node $CDP --port "$PORT" eval index.html \
+      "require('electron').ipcRenderer.invoke('redux/action-dispatched', { type: '<action type>' })"
+    ```
+
+    Find the action type in `src/<module>/actions.ts`. Examples:
+    `updates/check-for-updates-requested` (the "Check for updates" menu item)
+    and `updates/download-requested` (the download button in the update
+    panel). Use this when a native menu, a panel that needs window focus, or a
+    locked screen blocks the click.
+
+12. Reach an iframe inside a webview (a video provider, for example) with
     `node $CDP --port "$PORT" frame <target> <frame-url-part> '<expr>'`.
     Such an iframe can share the webview's process, and then it has no
     target of its own. `frame` finds it in the webview's frame tree. The code
@@ -90,7 +107,7 @@ Run the commands from the repository root.
     but not the page's globals. Add `--main-world` to run in the page's own
     world. The command fails when the frame URL no longer contains
     `<frame-url-part>` at the time the code runs.
-12. Clean up.
+13. Clean up.
     - Log out the scratch session with `POST /api/v1/logout` and the token
       headers (`X-Auth-Token`, `X-User-Id`). A deleted token file does not
       end the session on the server.

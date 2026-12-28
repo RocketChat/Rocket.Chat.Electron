@@ -60,6 +60,8 @@ node $CDP --help
 | ------------------------------------------ | ------------------------------------------------------------------------------------- |
 | `main '<expr>'`                            | Evaluates in the main process and prints the result as JSON.                          |
 | `webview <url-part> '<expr>'`              | Runs JS in the page of the one server webview whose URL includes `<url-part>`.        |
+| `window <url-part> '<expr>'`               | Runs JS in the page of the one window whose URL includes `<url-part>`.                |
+| `screenshot <url-part> <file>`             | Shows and focuses that window, then saves it as a PNG file.                           |
 | `add-server <url>`                         | Opens the add-server view, fills the form, submits it, and waits for the new webview. |
 | `login <url-part>`                         | Logs in on that webview with `DEV_APP_USER` and `DEV_APP_PASSWORD`.                   |
 | `reload-webview <url-part>`                | Reloads that webview from the root window.                                            |
@@ -73,6 +75,11 @@ Options and exit codes:
 - `--port <n>` sets the CDP port. The default is 9339 for the dev app
   commands and 9222 for `targets`, `eval` and `frame`.
 - `--timeout <ms>` sets the time limit of one command. The default is 30000.
+- `--no-gesture` runs the JS of `webview` and `window` without a user
+  gesture. By default the JS counts as a user click. Use `--no-gesture` to
+  test an API that needs a click, or the check passes when it must fail.
+  A click stays active for about 5 seconds, so the call first waits up to 6
+  seconds for a click from an earlier call to end, and fails if it does not.
 - Put `--` before an expression that starts with `--`.
 - Exit code 0 is success. Exit code 1 is a failure: an exception, a timeout,
   no matching webview or target, or no inspector. Exit code 2 is a usage error.

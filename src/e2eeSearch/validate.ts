@@ -1,4 +1,4 @@
-import { MAX_QUERY_TOKENS, queryWords } from './sanitize';
+import { cutText, MAX_QUERY_TOKENS, queryWords } from './sanitize';
 import type {
   E2EESearchHistoryLimit,
   E2EESearchDoc,
@@ -50,6 +50,10 @@ const string = (value: unknown, name: string, max: number): string => {
   return value;
 };
 
+// For a text that another user can make longer than the limit.
+const cut = (value: unknown, name: string, max: number): string =>
+  cutText(string(value, name, Infinity), max);
+
 const id = (value: unknown, name: string): string => {
   const text = string(value, name, MAX_ID_LENGTH);
   if (text.length === 0) return fail(`${name} is empty`);
@@ -85,6 +89,13 @@ const batch = (value: unknown, name: string): unknown[] => {
   return value;
 };
 
+// The index never holds a message with an empty or too long id. Another user can
+// send one with a too long id, and the web client stops the indexing of a room
+// when a call fails, so such an id must not make the call fail.
+const isUnusableId = (value: unknown): boolean =>
+  typeof value === 'string' &&
+  (value.length === 0 || value.length > MAX_ID_LENGTH);
+
 const KINDS = new Set(['text', 'file', 'attachment']);
 
 const doc = (value: unknown): E2EESearchDoc => {
@@ -95,21 +106,18 @@ const doc = (value: unknown): E2EESearchDoc => {
   return {
     id: id(value.id, 'doc.id'),
     rid: id(value.rid, 'doc.rid'),
-    tmid: optional(value.tmid, (tmid) => id(tmid, 'doc.tmid')),
+    // A reply to a message with such an id stays findable.
+    tmid: isUnusableId(value.tmid)
+      ? undefined
+      : optional(value.tmid, (tmid) => id(tmid, 'doc.tmid')),
     uid: id(value.uid, 'doc.uid'),
-    username: string(value.username, 'doc.username', MAX_USERNAME_LENGTH),
+    username: cut(value.username, 'doc.username', MAX_USERNAME_LENGTH),
     ts: timestamp(value.ts, 'doc.ts'),
     updatedAt: timestamp(value.updatedAt, 'doc.updatedAt'),
     kind: value.kind as E2EESearchDoc['kind'],
-    // The index stores the NFKC form, which can be longer, so the limit
-    // applies to it.
-    body: string(
-      typeof value.body === 'string'
-        ? value.body.normalize('NFKC')
-        : value.body,
-      'doc.body',
-      MAX_BODY_LENGTH
-    ),
+    // Not normalized here: this runs in the main process, and the text comes
+    // from another user.
+    body: cut(value.body, 'doc.body', MAX_BODY_LENGTH),
   };
 };
 
@@ -143,7 +151,9 @@ export const validateScope = (
 };
 
 export const validateDocs = (value: unknown): E2EESearchDoc[] => {
-  const docs = batch(value, 'docs').map(doc);
+  const docs = batch(value, 'docs')
+    .filter((item) => !isRecord(item) || !isUnusableId(item.id))
+    .map(doc);
   const total = docs.reduce((sum, item) => sum + item.body.length, 0);
   if (total > MAX_BATCH_BODY_LENGTH) {
     return fail(`docs have more than ${MAX_BATCH_BODY_LENGTH} body characters`);
@@ -152,7 +162,9 @@ export const validateDocs = (value: unknown): E2EESearchDoc[] => {
 };
 
 export const validateIds = (value: unknown): string[] =>
-  batch(value, 'ids').map((item) => id(item, 'id'));
+  batch(value, 'ids')
+    .filter((item) => !isUnusableId(item))
+    .map((item) => id(item, 'id'));
 
 export const validateRid = (value: unknown): string => id(value, 'rid');
 
@@ -247,8 +259,10 @@ export const validateRoomState = (value: unknown): E2EESearchRoomState => {
     lastUpdate: optional(value.lastUpdate, (lastUpdate) =>
       timestamp(lastUpdate, 'state.lastUpdate')
     ),
+    // `<ms>_<message id>`. The backfill reads the messages before it, so with
+    // a cut id it goes on from the same place.
     backfillCursor: optional(value.backfillCursor, (cursor) =>
-      string(cursor, 'state.backfillCursor', MAX_CURSOR_LENGTH)
+      cut(cursor, 'state.backfillCursor', MAX_CURSOR_LENGTH)
     ),
     backfillCount: optional(value.backfillCount, (count) =>
       Number.isSafeInteger(count) && (count as number) >= 0

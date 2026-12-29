@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 
-import { toMatch } from './sanitize';
+import { cutText, queryWords, toIndexText, toMatch } from './sanitize';
 import {
   DROP_SQL,
   SCHEMA_SQL,
@@ -25,6 +25,7 @@ import type {
 } from './types';
 import {
   E2EESearchQuotaError,
+  MAX_BODY_LENGTH,
   MAX_SEARCH_LIMIT,
   validateRecentQuery,
 } from './validate';
@@ -65,8 +66,7 @@ type MessageRow = {
   uid: string;
   username: string;
   ts: number;
-  snippet: string;
-};
+} & ({ snippet: string } | { snippet: null; body: string });
 
 type RoomStateRow = {
   last_update: number | null;
@@ -120,6 +120,96 @@ const toSnippetHtml = (raw: string): string =>
     .replace(/[&<>"']/g, (char) => HTML_ESCAPES[char])
     .replaceAll(MARK_OPEN, '<mark>')
     .replaceAll(MARK_CLOSE, '</mark>');
+
+const SNIPPET_BEFORE = 40;
+const SNIPPET_LENGTH = 120;
+const MAX_SNIPPET_MATCHES = 1000;
+
+// The separate accents that the index skips. SQLite gave this list, from a check
+// of all code points. It keeps the other accents as a part of the word.
+const SKIPPED_ACCENT =
+  '[\\u0300-\\u0304\\u0306-\\u030C\\u030F\\u0311\\u031B\\u0323-\\u0328\\u032D\\u032E\\u0330\\u0331]';
+
+// Drops the accents that the index drops: only those of the letters A to Z, and
+// not that of U+01E0 and U+01E1. Each character stays one character, so a place
+// in the result is the same place in the text.
+const dropAccents = (text: string): string =>
+  text.replace(/[\u00C0-\u01DF\u01E2-\u024F\u1E00-\u1EFF]/g, (char) => {
+    const letter = char.normalize('NFD')[0];
+    return /[a-z]/i.test(letter) ? letter : char;
+  });
+
+// The snippet of a body that is too long for snippet() (schema.ts), in one pass:
+// the place with the most different words of the query, among the first matches.
+const longSnippet = (body: string, query: string): string => {
+  const text = dropAccents(body);
+  const plainWords = queryWords(query).map((word) =>
+    dropAccents(word).replace(new RegExp(SKIPPED_ACCENT, 'g'), '').toLowerCase()
+  );
+  // Skipped accents can stand after each letter.
+  const words = [...new Set(plainWords)].map((word) =>
+    Array.from(word, (char) => `${char}${SKIPPED_ACCENT}*`).join('')
+  );
+  const wordChar = '[[\\p{L}\\p{N}\\p{M}\\p{Co}]--[\\uFE0E\\uFE0F]]';
+  // Skipped accents can also stand before the word. A match starts at its first
+  // letter, so that a long run of them does not fill the snippet.
+  const pattern = new RegExp(
+    `(?!${SKIPPED_ACCENT})(?<![${wordChar}--${SKIPPED_ACCENT}]${SKIPPED_ACCENT}*)(?:${words.join('|')})${wordChar}*`,
+    'giv'
+  );
+  const starts = words.map((word) => new RegExp(`^${word}`, 'iv'));
+
+  const lastSeen = words.map(() => -Infinity);
+  let start = 0;
+  let most = 0;
+  let count = 0;
+  for (const match of text.matchAll(pattern)) {
+    starts.forEach((word, i) => {
+      if (word.test(match[0])) lastSeen[i] = match.index;
+    });
+    // The words that fit in one snippet with the whole of this match.
+    const length = Math.min(match[0].length, SNIPPET_LENGTH);
+    const near = lastSeen.filter(
+      (at) => at >= match.index + length - SNIPPET_LENGTH
+    );
+    if (near.length > most) {
+      most = near.length;
+      start = Math.min(...near);
+    }
+    count += 1;
+    if (most === words.length || count === MAX_SNIPPET_MATCHES) break;
+  }
+
+  // Without half of a surrogate pair at a cut.
+  let from = Math.max(0, start - SNIPPET_BEFORE);
+  if (/[\uDC00-\uDFFF]/.test(body[from])) from += 1;
+  const to = start + cutText(body.slice(start), SNIPPET_LENGTH).length;
+  let snippet = from > 0 ? '…' : '';
+  let done = from;
+  pattern.lastIndex = from;
+  for (const { 0: word, index } of text.matchAll(pattern)) {
+    if (index >= to) break;
+    const end = Math.min(index + word.length, to);
+    snippet += `${body.slice(done, index)}${MARK_OPEN}${body.slice(index, end)}${MARK_CLOSE}`;
+    done = end;
+  }
+  return `${snippet}${body.slice(done, to)}${to < body.length ? '…' : ''}`;
+};
+
+const toHit = (row: MessageRow, query: string): E2EESearchHit => {
+  const { id, rid, tmid, uid, username, ts } = row;
+  return {
+    id,
+    rid,
+    ...(tmid !== null && { tmid }),
+    uid,
+    username,
+    ts,
+    snippet: toSnippetHtml(
+      row.snippet === null ? longSnippet(row.body, query) : row.snippet
+    ),
+  };
+};
 
 // The ts in whole ms, in the range that keeps the rowid in 63 bits.
 const tsKey = (ts: number): number =>
@@ -294,8 +384,12 @@ export const createSearchEngine = (
             ts: doc.ts,
             updatedAt: doc.updatedAt,
             kind: doc.kind,
-            // The same form as the query, so full-width text matches.
-            body: doc.body.replace(MARKERS, '').normalize('NFKC'),
+            // The same form as the query, so full-width text matches. NFKC can
+            // make the text longer, so it is cut to the limit again.
+            body: cutText(
+              toIndexText(doc.body.replace(MARKERS, '')),
+              MAX_BODY_LENGTH
+            ),
           });
         }
         checkCaps();
@@ -395,15 +489,7 @@ export const createSearchEngine = (
         }
       }
 
-      return rows.map(({ id, rid, tmid, uid, username, ts, snippet }) => ({
-        id,
-        rid,
-        ...(tmid !== null && { tmid }),
-        uid,
-        username,
-        ts,
-        snippet: toSnippetHtml(snippet),
-      }));
+      return rows.map((row) => toHit(row, query.text));
     },
 
     searchRecentPage(input, rids) {
@@ -442,17 +528,7 @@ export const createSearchEngine = (
             })
           : searchRecentPageFiltersOnly.all(params)
       ) as MessageRow[];
-      const hits = rows
-        .slice(0, limit)
-        .map(({ id, rid, tmid, uid, username, ts, snippet }) => ({
-          id,
-          rid,
-          ...(tmid !== null && { tmid }),
-          uid,
-          username,
-          ts,
-          snippet: toSnippetHtml(snippet),
-        }));
+      const hits = rows.slice(0, limit).map((row) => toHit(row, query.text));
       const last = hits[hits.length - 1];
       return {
         hits,

@@ -92,8 +92,24 @@ core).
 | User indexes for one server      | 4                                             |
 
 - The index keeps the NFKC form of the text, and the query uses the same
-  form. So `ＯＫ` and `OK` find the same messages. The body limit applies to
-  the NFKC form, and snippets show it (`x²` shows as `x2`).
+  form. So `ＯＫ` and `OK` find the same messages. Snippets show the NFKC form
+  (`x²` shows as `x2`).
+- NFKC of message text runs in the worker process, never in the main process.
+  The main process normalizes only the query text, to count its words.
+- One NFKC call gets at most 128 characters of a word, or one run of white
+  space. Some texts make one long call take seconds, for example a long run of
+  combining marks. White space does not.
+- A hit in a message over 1 KB gets its snippet from the engine
+  (`longSnippet`), not from FTS5. The time of the FTS5 `snippet()` grows with
+  the square of the matches in one message.
+- Another user can make a message id, a username, a room name or a body of any
+  length, and the web client stops the indexing of a room when a call for it
+  fails. So one such value never makes a call fail:
+  - The app cuts a longer body, username, room name (512) or crawler cursor to
+    its limit. It cuts the NFKC form of the body again.
+  - `upsert` leaves out a message with an empty or longer id, and writes the
+    others. `remove` ignores such an id, because the index never holds it.
+  - A reply to a message with such an id is indexed without its `tmid`.
 - Search finds a word only at the start of a word. The index splits text into
   words at spaces and punctuation (FTS5 `unicode61`). Vowel signs and other
   marks stay in the word, so Hindi and other Indic text works. Emoji variation
@@ -105,7 +121,7 @@ core).
 ### 1.5 Errors
 
 - A call that breaks a limit or has a wrong type rejects with
-  `E2EESearchInputError`.
+  `E2EESearchInputError`. Section 1.4 lists the values that do not reject.
 - A write that makes the index larger than its caps (bytes, documents or
   rooms, `src/e2eeSearch/engine.ts`) rejects with `E2EESearchQuotaError`.
 - An `open` with a wrap key that does not open the index rejects with

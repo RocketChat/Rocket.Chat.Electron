@@ -11,6 +11,7 @@ import { MAX_QUERY_TOKENS, toMatch } from '../sanitize';
 import { SCHEMA_VERSION, SEARCH_RECENT_PAGE_SQL } from '../schema';
 import type {
   E2EESearchDoc,
+  E2EESearchHit,
   E2EESearchRecentCursor,
   E2EESearchRecentPage,
   E2EESearchRecentQuery,
@@ -18,6 +19,7 @@ import type {
 import {
   E2EESearchInputError,
   E2EESearchQuotaError,
+  MAX_BODY_LENGTH,
   MAX_ID_LENGTH,
   validateDocs,
 } from '../validate';
@@ -168,6 +170,288 @@ describe('e2eeSearch engine', () => {
     ]);
     expect(ids(engine, 'heart \u2764\uFE0F')).toEqual(['em']);
     expect(ids(engine, 'love')).toEqual(['em2']);
+  });
+
+  describe('text that makes normalize() slow', () => {
+    const fill = (unit: string) =>
+      unit.repeat(Math.floor((MAX_BODY_LENGTH - 7) / unit.length));
+    const storedBody = (id: string) =>
+      db.prepare('SELECT body FROM messages WHERE id = ?').get(id)?.body;
+
+    // The time grows with the square of the length of one normalize() call, so
+    // the length of the longest call is the proof, not a time.
+    it.each([
+      ['marks to sort', '\u0301'.repeat(16000) + '\u0316'.repeat(16000)],
+      ['letters that become marks', '\uFF9E\u0334'],
+      ['a letter that joins the text before it', '\u0F73\u{16D68}'],
+      ['runs split by the markers', `${'\u0301\u0316'.repeat(15)}\uE000`],
+    ])('normalizes %s in short parts', (_name, unit) => {
+      const docs = validateDocs(
+        Array.from({ length: 4 }, (_, i) =>
+          doc({ id: `slow${i}`, body: `needle ${fill(unit)}` })
+        )
+      );
+      const normalize = jest.spyOn(String.prototype, 'normalize');
+      let lengths: number[];
+      try {
+        engine.upsert(docs);
+        lengths = normalize.mock.contexts.map((text) => String(text).length);
+      } finally {
+        normalize.mockRestore();
+      }
+      expect(lengths.length).toBeGreaterThan(0);
+      expect(lengths.filter((length) => length > 256)).toEqual([]);
+      expect(ids(engine, 'needle')).toHaveLength(4);
+    });
+
+    it('gives the same text as one normalize() call for real words', () => {
+      const text = [
+        'Reunião de orçamento amanhã'.normalize('NFD'),
+        'Tiếng Việt'.normalize('NFD'),
+        '회의 일정'.normalize('NFD'),
+        'ガイドブック.pdf'.normalize('NFD'),
+        'मैं कल दिल्ली में मीटिंग',
+        'ＯＫ\u3000x²\u00A0ﬁn \u{1F469}\u200D\u{1F467} \u2764\uFE0F',
+        `https://example.com/${'a1b2'.repeat(80)}`,
+      ].join('\n');
+      engine.upsert(validateDocs([doc({ id: 'real', body: text })]));
+      expect(storedBody('real')).toBe(text.normalize('NFKC'));
+    });
+
+    it.each([
+      ['Japanese', 'ガイドブック'.normalize('NFD'), 'あ'],
+      ['half-width Japanese', 'ｶﾞｲﾄﾞ', 'あ'],
+      ['Korean', '한국어'.normalize('NFD'), '가'],
+      ['Korean letters', 'ㅎㅏㄴㄱㅡㄹ', '가'],
+      ['half-width Korean', 'ﾡￂﾤ', '가'],
+      ['Portuguese', 'reunião'.normalize('NFD'), 'x'],
+    ])(
+      'keeps %s text the same at each place of a cut',
+      (_name, word, fillChar) => {
+        const texts = Array.from(
+          { length: 130 },
+          (_, before) => fillChar.repeat(before) + word + fillChar.repeat(130)
+        );
+        engine.upsert(texts.map((body, i) => doc({ id: `cut${i}`, body })));
+        expect(texts.map((_, i) => storedBody(`cut${i}`))).toEqual(
+          texts.map((body) => body.normalize('NFKC'))
+        );
+      }
+    );
+
+    it('joins the letters of a long Korean word in the same way at each place', () => {
+      const word = `x${'ㅎㅏㄴㄱㅡㄹ'.repeat(200)}`;
+      engine.upsert([doc({ id: 'jamo', body: word })]);
+      expect(storedBody('jamo')).toBe(word.normalize('NFKC'));
+    });
+
+    it('finds a word with a long run of accents at each place of a cut', () => {
+      const word = `α${'\u0315'.repeat(32)}\u0300`;
+      engine.upsert(
+        Array.from({ length: 100 }, (_, i) =>
+          doc({ id: `run${i}`, body: `${'x'.repeat(i + 30)}.${word}` })
+        )
+      );
+      expect(engine.search({ text: word, limit: 100 })).toHaveLength(100);
+    });
+
+    it('does not cut a character in half at the limit of a body', () => {
+      // NFKC turns U+FDFA into 18 characters, so the cut comes after it.
+      const grown = '\uFDFA'.repeat(3640);
+      const room = MAX_BODY_LENGTH - grown.normalize('NFKC').length;
+      const body = `${grown}${'a'.repeat(room - 1)}\u{1F600}`;
+      engine.upsert(validateDocs([doc({ id: 'emoji', body })]));
+      expect(storedBody('emoji')).toBe(body.normalize('NFKC').slice(0, -2));
+    });
+
+    it('keeps the start of a body that NFKC makes longer than the limit', () => {
+      // NFKC turns U+FDFA into 18 characters.
+      engine.upsert(
+        validateDocs([doc({ id: 'grown', body: `needle ${fill('\uFDFA')}` })])
+      );
+      expect(storedBody('grown')).toHaveLength(MAX_BODY_LENGTH);
+      expect(ids(engine, 'needle')).toEqual(['grown']);
+    });
+  });
+
+  describe('snippet of a long message', () => {
+    const filler = 'lorem ipsum dolor sit amet '.repeat(100);
+    const snippetOf = (hits: E2EESearchHit[], id = 'long') =>
+      hits.find((hit) => hit.id === id)?.snippet ?? '';
+    const searches: [string, (text: string) => string][] = [
+      ['relevance', (text) => snippetOf(engine.search({ text }))],
+      [
+        'relevance with a filter',
+        (text) => snippetOf(engine.search({ text, rid: 'r1' })),
+      ],
+      ['recent', (text) => snippetOf(engine.search({ text, order: 'recent' }))],
+      [
+        'recent page',
+        (text) => snippetOf(engine.searchRecentPage({ text }).hits),
+      ],
+    ];
+
+    // The time of FTS5 snippet() grows with the square of the matches: this
+    // body took about 2 s for each search. One pass takes some ms.
+    it.each(searches)(
+      'does not block on a word that repeats (%s)',
+      (_name, search) => {
+        engine.upsert([doc({ id: 'long', body: 'zz '.repeat(20000) })]);
+        const start = performance.now();
+        const snippet = search('zz');
+        expect(performance.now() - start).toBeLessThan(1000);
+        expect(snippet).toMatch(/^<mark>zz<\/mark> <mark>zz<\/mark> .*…$/);
+      }
+    );
+
+    it.each(searches)(
+      'shows the text around the match, with marks (%s)',
+      (_name, search) => {
+        engine.upsert([
+          doc({
+            id: 'long',
+            body: `${filler}<b> Reunião de ORÇAMENTOS amanhã ${filler}`,
+          }),
+        ]);
+        const snippet = search('orcamento reuniao');
+        expect(snippet).toContain(
+          '&lt;b&gt; <mark>Reunião</mark> de <mark>ORÇAMENTOS</mark> amanhã'
+        );
+        expect(snippet).toMatch(/^….*…$/);
+        expect(snippet.length).toBeLessThan(300);
+      }
+    );
+
+    it('shows the place with the most words of the query', () => {
+      engine.upsert([
+        doc({
+          id: 'long',
+          body: `contract ${filler} signed ${filler} the contract is signed`,
+        }),
+      ]);
+      expect(snippetOf(engine.search({ text: 'signed contract' }))).toMatch(
+        /the <mark>contract<\/mark> is <mark>signed<\/mark>$/
+      );
+    });
+
+    it('counts each word of the query that a word of the text starts with', () => {
+      engine.upsert([doc({ id: 'long', body: `cat ${filler} the cat cats` })]);
+      expect(snippetOf(engine.search({ text: 'cat cats' }))).toMatch(
+        /the <mark>cat<\/mark> <mark>cats<\/mark>$/
+      );
+    });
+
+    it('counts the words of the query that the snippet has room for', () => {
+      const place = `alpha ${'x'.repeat(60)} beta`;
+      engine.upsert([doc({ id: 'long', body: `alpha ${filler} ${place}` })]);
+      expect(snippetOf(engine.search({ text: 'alpha beta' }))).toMatch(
+        /<mark>alpha<\/mark> x{60} <mark>beta<\/mark>$/
+      );
+    });
+
+    it.each([
+      [
+        'a word that the query repeats',
+        'alpha Alpha beta gamma',
+        'alpha',
+        'beta</mark> <mark>gamma',
+      ],
+      [
+        'a word that the end of the snippet cuts',
+        'alpha cat',
+        `alpha ${'x'.repeat(111)} cat`,
+        'alpha</mark> <mark>cat',
+      ],
+    ])('does not count %s', (_, text, first, best) => {
+      const place = best.replace(/<.*>/, ' ');
+      engine.upsert([doc({ id: 'long', body: `${first} ${filler} ${place}` })]);
+      const snippet = snippetOf(engine.search({ text }));
+      expect(snippet.endsWith(`<mark>${best}</mark>`)).toBe(true);
+    });
+
+    it('shows a word that many accents stand before', () => {
+      const body = `${filler}${'\u0301'.repeat(200)}cat`;
+      engine.upsert([doc({ id: 'long', body })]);
+      expect(snippetOf(engine.search({ text: 'cat' }))).toMatch(
+        /<mark>cat<\/mark>$/
+      );
+    });
+
+    it.each([
+      [
+        'an accent before the word',
+        'cat',
+        '\u0301cat',
+        '\u0301<mark>cat</mark>',
+      ],
+      ['an accent that the index keeps', 'cat', 'c\u0305at', 'c\u0305at'],
+      ['a letter that the index keeps', 'aq', '\u01E1q', '\u01E1q'],
+    ])('marks %s like the index', (_, text, word, marked) => {
+      engine.upsert([
+        doc({ id: 'short', body: `${text} ${word}` }),
+        doc({ id: 'long', body: `${filler} ${text} ${word}` }),
+      ]);
+      const end = `<mark>${text}</mark> ${marked}`;
+      const hits = engine.search({ text });
+      // Only the mark of a short message holds the accent before the word.
+      const short = snippetOf(hits, 'short');
+      expect(short.replace('<mark>\u0301', '\u0301<mark>')).toBe(end);
+      expect(snippetOf(hits).endsWith(` ${end}`)).toBe(true);
+    });
+
+    it('skips the accents of the same scripts as the index', () => {
+      engine.upsert([
+        doc({ id: 'long', body: `μαθημα и ${filler} μάθημα й São` }),
+      ]);
+      expect(snippetOf(engine.search({ text: 'μάθημα' }))).toMatch(
+        /ipsum dolor sit amet {2}<mark>μάθημα<\/mark> й São$/
+      );
+      expect(snippetOf(engine.search({ text: 'й sao' }))).toMatch(
+        /<mark>й<\/mark> <mark>São<\/mark>$/
+      );
+    });
+
+    it('marks only words that start with a word of the query', () => {
+      engine.upsert([
+        doc({
+          id: 'long',
+          body: `${filler}recontrato \u2764\uFE0Fcontrato, contratos मीटिंग`,
+        }),
+      ]);
+      expect(snippetOf(engine.search({ text: 'contrato' }))).toMatch(
+        /\u2764\uFE0F<mark>contrato<\/mark>, <mark>contratos<\/mark> मीटिंग$/
+      );
+      expect(snippetOf(engine.search({ text: 'contrato मीटिं' }))).toContain(
+        '<mark>मीटिंग</mark>'
+      );
+    });
+
+    it('does not cut a character in half', () => {
+      engine.upsert([
+        doc({ id: 'long', body: `a${'\u{1F600}'.repeat(400)} needle` }),
+        doc({ id: 'long2', body: `needle a${'\u{1F600}'.repeat(400)}` }),
+      ]);
+      const snippets = engine.search({ text: 'needle' }).map((h) => h.snippet);
+      expect(snippets).toHaveLength(2);
+      for (const snippet of snippets) {
+        expect(snippet).toContain('<mark>needle</mark>');
+        expect(() => encodeURIComponent(snippet)).not.toThrow();
+      }
+    });
+
+    it('keeps the snippet short with and without a query text', () => {
+      engine.upsert([
+        doc({ id: 'long', body: `needle ${'&'.repeat(60000)}` }),
+        doc({ id: 'nul', body: `\0needle ${'&'.repeat(60000)}` }),
+      ]);
+      const hits = [
+        ...engine.search({ text: 'needle' }),
+        ...engine.search({ text: '', rid: 'r1' }),
+        ...engine.searchRecentPage({ text: '', rid: 'r1' }).hits,
+      ].filter(({ id }) => id === 'long' || id === 'nul');
+      expect(hits).toHaveLength(6);
+      expect(hits.filter(({ snippet }) => snippet.length > 1000)).toEqual([]);
+    });
   });
 
   it('keeps private-use characters in a word, like the index', () => {

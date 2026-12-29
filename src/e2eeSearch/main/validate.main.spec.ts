@@ -2,14 +2,103 @@ import { MAX_SEARCH_LIMIT } from '../engine';
 import { MAX_QUERY_TOKENS } from '../sanitize';
 import {
   E2EESearchInputError,
+  MAX_BODY_LENGTH,
   MAX_CLOCK_LEAD_MS,
   MAX_ID_LENGTH,
   MAX_QUERY_TEXT_LENGTH,
   MAX_USERNAME_LENGTH,
+  validateDocs,
+  validateIds,
   validateQuery,
   validateRecentQuery,
   validateRoomState,
 } from '../validate';
+
+describe('e2eeSearch values that another user controls', () => {
+  const longId = 'x'.repeat(MAX_ID_LENGTH + 1);
+  const valid = {
+    id: 'm1',
+    rid: 'r1',
+    uid: 'u1',
+    username: 'ana',
+    ts: 1000,
+    updatedAt: 1000,
+    kind: 'text',
+    body: 'hello',
+  };
+
+  it.each([
+    ['too long', longId],
+    ['empty', ''],
+  ])('leaves out only the message with a %s id', (_name, badId) => {
+    const docs = ['a', badId, 'c'].map((id) => ({ ...valid, id }));
+    expect(validateDocs(docs).map(({ id }) => id)).toEqual(['a', 'c']);
+    expect(validateIds(['a', badId, 'c'])).toEqual(['a', 'c']);
+    expect(validateDocs([{ ...valid, tmid: badId }])).toEqual([
+      { ...valid, tmid: undefined },
+    ]);
+  });
+
+  it.each([
+    ['an id', { id: { $ne: 1 } }],
+    ['a thread id', { tmid: 5 }],
+    ['a sender', { uid: ['u1'] }],
+    ['a username', { username: 5 }],
+    ['a body', { body: { text: 'x' } }],
+    ['a time', { ts: Number.NaN }],
+    ['a kind', { kind: 'call' }],
+  ])('still refuses %s of a wrong type', (_name, bad) => {
+    expect(() => validateDocs([{ ...valid, ...bad }])).toThrow(
+      E2EESearchInputError
+    );
+  });
+
+  it('cuts a too long body and username, and keeps the document', () => {
+    const [doc] = validateDocs([
+      {
+        ...valid,
+        username: 'u'.repeat(MAX_USERNAME_LENGTH + 1),
+        body: 'b'.repeat(MAX_BODY_LENGTH + 1),
+      },
+    ]);
+    expect(doc.username).toHaveLength(MAX_USERNAME_LENGTH);
+    expect(doc.body).toHaveLength(MAX_BODY_LENGTH);
+  });
+
+  it('does not cut a character in half', () => {
+    const [doc] = validateDocs([
+      {
+        ...valid,
+        username: `${'u'.repeat(MAX_USERNAME_LENGTH - 1)}\u{1F600}`,
+        body: `${'b'.repeat(MAX_BODY_LENGTH - 1)}\u{1F600}`,
+      },
+    ]);
+    expect(doc.username).toBe('u'.repeat(MAX_USERNAME_LENGTH - 1));
+    expect(doc.body).toBe('b'.repeat(MAX_BODY_LENGTH - 1));
+  });
+
+  it('does not normalize the text, which would block the main process', () => {
+    const normalize = jest.spyOn(String.prototype, 'normalize');
+    try {
+      validateDocs([{ ...valid, body: '\u0301\u0316'.repeat(100) }]);
+      expect(normalize).not.toHaveBeenCalled();
+      'control'.normalize();
+      expect(normalize).toHaveBeenCalledTimes(1);
+    } finally {
+      normalize.mockRestore();
+    }
+  });
+
+  it('cuts a cursor that ends with a too long message id', () => {
+    const cursor = `1700000000000_${'x'.repeat(5000)}`;
+    const state = validateRoomState({
+      backfillDone: false,
+      backfillCursor: cursor,
+    });
+    expect(state.backfillCursor).toHaveLength(1024);
+    expect(cursor.startsWith(`${state.backfillCursor}`)).toBe(true);
+  });
+});
 
 describe('e2eeSearch room state validation', () => {
   it('accepts the time of a backfill that stopped at the history limit', () => {

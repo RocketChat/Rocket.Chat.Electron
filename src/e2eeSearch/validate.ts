@@ -1,4 +1,4 @@
-import { MAX_QUERY_TOKENS, queryWords } from './sanitize';
+import { cutText, MAX_QUERY_TOKENS, queryWords } from './sanitize';
 import type {
   E2EESearchHistoryLimit,
   E2EESearchDoc,
@@ -52,7 +52,7 @@ const string = (value: unknown, name: string, max: number): string => {
 
 // For a text that another user can make longer than the limit.
 const cut = (value: unknown, name: string, max: number): string =>
-  string(value, name, Infinity).slice(0, max);
+  cutText(string(value, name, Infinity), max);
 
 const id = (value: unknown, name: string): string => {
   const text = string(value, name, MAX_ID_LENGTH);

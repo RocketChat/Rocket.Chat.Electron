@@ -65,6 +65,18 @@ describe('e2eeSearch values that another user controls', () => {
     expect(doc.body).toHaveLength(MAX_BODY_LENGTH);
   });
 
+  it('does not cut a character in half', () => {
+    const [doc] = validateDocs([
+      {
+        ...valid,
+        username: `${'u'.repeat(MAX_USERNAME_LENGTH - 1)}\u{1F600}`,
+        body: `${'b'.repeat(MAX_BODY_LENGTH - 1)}\u{1F600}`,
+      },
+    ]);
+    expect(doc.username).toBe('u'.repeat(MAX_USERNAME_LENGTH - 1));
+    expect(doc.body).toBe('b'.repeat(MAX_BODY_LENGTH - 1));
+  });
+
   it('does not normalize the text, which would block the main process', () => {
     const normalize = jest.spyOn(String.prototype, 'normalize');
     try {

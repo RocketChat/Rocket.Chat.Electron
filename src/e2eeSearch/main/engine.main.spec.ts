@@ -239,6 +239,21 @@ describe('e2eeSearch engine', () => {
       }
     );
 
+    it('joins the letters of a long Korean word in the same way at each place', () => {
+      const word = `x${'ㅎㅏㄴㄱㅡㄹ'.repeat(200)}`;
+      engine.upsert([doc({ id: 'jamo', body: word })]);
+      expect(storedBody('jamo')).toBe(word.normalize('NFKC'));
+    });
+
+    it('does not cut a character in half at the limit of a body', () => {
+      // NFKC turns U+FDFA into 18 characters, so the cut comes after it.
+      const grown = '\uFDFA'.repeat(3640);
+      const room = MAX_BODY_LENGTH - grown.normalize('NFKC').length;
+      const body = `${grown}${'a'.repeat(room - 1)}\u{1F600}`;
+      engine.upsert(validateDocs([doc({ id: 'emoji', body })]));
+      expect(storedBody('emoji')).toBe(body.normalize('NFKC').slice(0, -2));
+    });
+
     it('keeps the start of a body that NFKC makes longer than the limit', () => {
       // NFKC turns U+FDFA into 18 characters.
       engine.upsert(
@@ -306,6 +321,25 @@ describe('e2eeSearch engine', () => {
       ]);
       expect(snippetOf(engine.search({ text: 'signed contract' }))).toMatch(
         /the <mark>contract<\/mark> is <mark>signed<\/mark>$/
+      );
+    });
+
+    it('counts each word of the query that a word of the text starts with', () => {
+      engine.upsert([doc({ id: 'long', body: `cat ${filler} the cat cats` })]);
+      expect(snippetOf(engine.search({ text: 'cat cats' }))).toMatch(
+        /the <mark>cat<\/mark> <mark>cats<\/mark>$/
+      );
+    });
+
+    it('skips the accents of the same scripts as the index', () => {
+      engine.upsert([
+        doc({ id: 'long', body: `μαθημα и ${filler} μάθημα й São` }),
+      ]);
+      expect(snippetOf(engine.search({ text: 'μάθημα' }))).toMatch(
+        /ipsum dolor sit amet {2}<mark>μάθημα<\/mark> й São$/
+      );
+      expect(snippetOf(engine.search({ text: 'й sao' }))).toMatch(
+        /<mark>й<\/mark> <mark>São<\/mark>$/
       );
     });
 

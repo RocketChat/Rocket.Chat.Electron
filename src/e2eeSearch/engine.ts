@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 
-import { normalizeText, queryWords, toIndexText, toMatch } from './sanitize';
+import { cutText, queryWords, toIndexText, toMatch } from './sanitize';
 import {
   DROP_SQL,
   SCHEMA_SQL,
@@ -125,33 +125,41 @@ const SNIPPET_BEFORE = 40;
 const SNIPPET_LENGTH = 120;
 const MAX_SNIPPET_MATCHES = 1000;
 
+// Drops the accents that the index drops: only those of the letters A to Z. Each
+// character stays one character, so a place in the result is the same place in
+// the text.
+const dropAccents = (text: string): string =>
+  text.replace(/[\u00C0-\u024F\u1E00-\u1EFF]/g, (char) => {
+    const letter = char.normalize('NFD')[0];
+    return /[a-z]/i.test(letter) ? letter : char;
+  });
+
 // The snippet of a body that is too long for snippet() (schema.ts), in one pass:
 // the place with the most different words of the query, among the first matches.
-// NFD puts the accents after their letter, so the pattern can skip them, like
-// the index does.
-// shortcut: it skips the accents of all scripts and the index only the Latin
-// ones, so it can mark more words, use the tokenizer rules if that matters.
 const longSnippet = (body: string, query: string): string => {
-  const text = normalizeText(body, 'NFD');
+  const text = dropAccents(body);
+  // A separate accent can stand after each letter, and the index skips it.
   const words = queryWords(query).map((word) =>
     Array.from(
-      normalizeText(word, 'NFD').replace(/[\u0300-\u036F]/g, ''),
+      dropAccents(word).replace(/[\u0300-\u036F]/g, ''),
       (char) => `${char}[\\u0300-\\u036F]*`
     ).join('')
   );
   const wordChar = '[[\\p{L}\\p{N}\\p{M}\\p{Co}]--[\\uFE0E\\uFE0F]]';
   const pattern = new RegExp(
-    `(?<!${wordChar})(?:${words.map((word) => `(${word})`).join('|')})${wordChar}*`,
+    `(?<!${wordChar})(?:${words.join('|')})${wordChar}*`,
     'giv'
   );
+  const starts = words.map((word) => new RegExp(`^${word}`, 'iv'));
 
   const lastSeen = words.map(() => -Infinity);
   let start = 0;
   let most = 0;
   let count = 0;
   for (const match of text.matchAll(pattern)) {
-    lastSeen[match.slice(1).findIndex((word) => word !== undefined)] =
-      match.index;
+    starts.forEach((word, i) => {
+      if (word.test(match[0])) lastSeen[i] = match.index;
+    });
     const near = lastSeen.filter((at) => at > match.index - SNIPPET_LENGTH / 2);
     if (near.length > most) {
       most = near.length;
@@ -161,15 +169,20 @@ const longSnippet = (body: string, query: string): string => {
     if (most === words.length || count === MAX_SNIPPET_MATCHES) break;
   }
 
-  const from = Math.max(0, start - SNIPPET_BEFORE);
-  const to = start + SNIPPET_LENGTH;
   // Without half of a surrogate pair at a cut.
-  const before = text.slice(from, start).replace(/^[\uDC00-\uDFFF]/, '');
-  const after = text.slice(start, to).replace(/[\uD800-\uDBFF]$/, '');
-  const marked = after.replace(pattern, `${MARK_OPEN}$&${MARK_CLOSE}`);
-  return `${from > 0 ? '…' : ''}${before}${marked}${to < text.length ? '…' : ''}`.normalize(
-    'NFC'
-  );
+  let from = Math.max(0, start - SNIPPET_BEFORE);
+  if (/[\uDC00-\uDFFF]/.test(body[from])) from += 1;
+  const to = start + cutText(body.slice(start), SNIPPET_LENGTH).length;
+  let snippet = from > 0 ? '…' : '';
+  let done = from;
+  pattern.lastIndex = from;
+  for (const { 0: word, index } of text.matchAll(pattern)) {
+    if (index >= to) break;
+    const end = Math.min(index + word.length, to);
+    snippet += `${body.slice(done, index)}${MARK_OPEN}${body.slice(index, end)}${MARK_CLOSE}`;
+    done = end;
+  }
+  return `${snippet}${body.slice(done, to)}${to < body.length ? '…' : ''}`;
 };
 
 const toHit = (row: MessageRow, query: string): E2EESearchHit => {
@@ -362,8 +375,8 @@ export const createSearchEngine = (
             kind: doc.kind,
             // The same form as the query, so full-width text matches. NFKC can
             // make the text longer, so it is cut to the limit again.
-            body: toIndexText(doc.body.replace(MARKERS, '')).slice(
-              0,
+            body: cutText(
+              toIndexText(doc.body.replace(MARKERS, '')),
               MAX_BODY_LENGTH
             ),
           });

@@ -211,11 +211,13 @@ describe('E2EE search settings bridge', () => {
     await handle({ sender: page }, 'setRoomNames', [
       { rid: 'r1', name: 'n'.repeat(600) },
       { rid: 'r2', name: 'Room' },
+      { rid: 'r3', name: `${'n'.repeat(511)}\u{1F600}` },
     ]);
 
     expect(store.roomNamesOf(serverOf(1), 'u1')).toEqual([
       { rid: 'r1', name: 'n'.repeat(512) },
       { rid: 'r2', name: 'Room' },
+      { rid: 'r3', name: 'n'.repeat(511) },
     ]);
   });
 

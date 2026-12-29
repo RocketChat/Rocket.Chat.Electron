@@ -1,3 +1,4 @@
+import { cutText } from './sanitize';
 import type {
   E2EESearchRoomInfo,
   E2EESearchRoomState,
@@ -104,7 +105,7 @@ export const validateRoomInfos = (value: unknown): E2EESearchRoomInfo[] => {
       throw new E2EESearchInputError('room is invalid');
     }
     // Cut, not refused: one long name must not hide the names of all rooms.
-    return { rid: room.rid, name: room.name.slice(0, MAX_ROOM_NAME_LENGTH) };
+    return { rid: room.rid, name: cutText(room.name, MAX_ROOM_NAME_LENGTH) };
   });
 };
 
